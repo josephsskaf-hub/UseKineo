@@ -3,15 +3,17 @@
 import { KineoBoltText } from '@/components/KineoBolt'
 import { usePathname } from 'next/navigation'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { INTERFACE_LANGUAGE_KEY, INTERFACE_LANGUAGE_OPTIONS, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { INTERFACE_LANGUAGE_KEY, INTERFACE_LANGUAGE_OPTIONS, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, preferredInterface, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
 import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
 import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
 import { loadInterfaceDictionary, type InterfaceDictionary } from '@/lib/ui/interfaceDictionaries'
+import seriesCopy from '@/lib/ui/seriesCopy.json'
 import refinementCopy from '@/lib/ui/refinementCopy.json'
 
 const refinementDictionary: Record<string, Record<string, string>> = refinementCopy
+const seriesDictionary: Record<string, Record<string, string>> = seriesCopy
 function refinedCopy(language: string, text: string) { return refinementDictionary[language]?.[text] }
 
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o contexto carrega o dicionário da língua escolhida (13 novas, sob
@@ -25,13 +27,28 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   // Server and initial client render agree. Storage is optional and never read on the server.
   const [language, setLanguage] = useState<InterfaceLanguage>('en')
   const [dict, setDict] = useState<InterfaceDictionary | null>(null)
+  const revision = useRef(0)
   useEffect(() => {
-    try { setLanguage(parseInterfaceLanguage(localStorage.getItem(INTERFACE_LANGUAGE_KEY))) } catch { /* private mode */ }
+    const controller = new AbortController()
+    const resolve = (saved: string | null) => {
+      const ticket = ++revision.current
+      const browser = navigator.languages?.length ? navigator.languages : [navigator.language]
+      const choice = preferredInterface(saved, browser)
+      if (choice) { setLanguage(choice); return }
+      setLanguage('en')
+      void fetch('/api/geo', { credentials: 'omit', cache: 'no-store', signal: controller.signal })
+        .then(r => r.ok ? r.json() : null).then(data => {
+          if (ticket === revision.current && !controller.signal.aborted) setLanguage(preferredInterface(null, [], data?.country) ?? 'en')
+        }).catch(() => {})
+    }
+    let saved = null
+    try { saved = localStorage.getItem(INTERFACE_LANGUAGE_KEY) } catch { /* private mode */ }
+    resolve(saved)
     const sync = (event: StorageEvent) => {
-      if (event.key === INTERFACE_LANGUAGE_KEY || event.key === null) setLanguage(parseInterfaceLanguage(event.newValue))
+      if (event.key === INTERFACE_LANGUAGE_KEY || event.key === null) resolve(event.newValue)
     }
     window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    return () => { controller.abort(); window.removeEventListener('storage', sync) }
   }, [])
   useEffect(() => {
     // Metadata/accessibility follows the explicit preference; user-authored content stays untouched.
@@ -39,6 +56,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   }, [contentLanguage, language])
   useEffect(() => {
+    setDict(null)
     const p = loadInterfaceDictionary(language)
     if (!p) { setDict(null); return }
     let alive = true
@@ -46,6 +64,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     return () => { alive = false }
   }, [language])
   const choose = useCallback((value: InterfaceLanguage) => {
+    revision.current++
     const next = parseInterfaceLanguage(value)
     setLanguage(next)
     try { localStorage.setItem(INTERFACE_LANGUAGE_KEY, next) } catch { /* choice still works for this visit */ }
@@ -60,7 +79,7 @@ export function useInterfaceLanguage() { return useContext(InterfaceLanguageCont
 function translateAuthoredCopy(language: InterfaceLanguage, dict: InterfaceDictionary | null, text: string): string | undefined {
   if (language === 'en') return undefined
   const normalized = normalizeInterfaceCopy(text)
-  const translated = (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
+  const translated = seriesDictionary[language]?.[normalized] ?? (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
     : language === 'hi' ? (INTERFACE_HI[normalized] ?? canonicalCopyHindi(normalized))
     : dict?.[normalized]) ?? refinedCopy(language, normalized)
   return translated === undefined ? undefined : (text.match(/^\s+/)?.[0] ?? '') + translated + (text.match(/\s+$/)?.[0] ?? '')

@@ -61,6 +61,7 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
         </div>
         <span className="kcs12-cast">{cast.slice(0, 3).map(c => <img alt="" src={c.portrait} key={c.id} />)}</span>
       </header>
+      <p style={{fontSize:14,margin:'4px 0 10px',fontWeight:600}} data-cartoon-setup="">Standard · {memory.duration} s · {memory.language.toUpperCase()}</p>
       <div className="kcs12-end" lang={memory.language}>“{memory.ending}”</div>
       <div className="kcs12-choices" ref={choices}>
         {nextCartoonIdeas(memory, ui).map((choice, index) => (

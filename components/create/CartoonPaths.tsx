@@ -1,9 +1,12 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 import { useRef, useState } from 'react'
 import type { KidsCharacter, KidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
 import { CARTOON_WORLDS, PORTRAIT_STORIES, type CartoonWorld, type PortraitStory } from '@/lib/create/cartoonWorld'
 import './cartoon-paths.css'
+import OwnCharacter from './OwnCharacter'
 
 const teasers = {
   lumi: ['One light goes out', 'A library in an oak', 'A moon made of smoke'],
@@ -21,6 +24,7 @@ type CastProps = {
 }
 
 export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
+  const t = useUiCopy()
   const dialog = useRef<HTMLDialogElement>(null)
   const [opened, setOpened] = useState(false)
   const featured = CARTOON_WORLDS.map(w => cast.find(c => c.id === w.id)).filter((c): c is KidsCharacter => !!c)
@@ -47,16 +51,17 @@ export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
         aria-label={'All '+cast.length+' characters'} onClick={()=>{setOpened(true); dialog.current?.showModal()}}>
         <span aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
           {[3,14].flatMap(x=>[3,14].map(y=><rect key={x+'-'+y} x={x} y={y} width="7" height="7" rx="2"/>))}
-        </svg></span>All {cast.length}
+        </svg></span>{t('All')} {cast.length}
       </button>
     </div>
     <dialog ref={dialog} className="toon-gallery" aria-label="Choose your character"
       onClose={()=>setOpened(false)} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
-      <header><h2>Choose your character</h2><button type="button" aria-label="Close characters" onClick={()=>dialog.current?.close()}>×</button></header>
+      <header><h2>{t('Choose your character')}</h2><button type="button" aria-label="Close characters" onClick={()=>dialog.current?.close()}>×</button></header>
       {opened && <div className="toon-grid-scroll">
-        <h3>New arrivals</h3>
+        <OwnCharacter busy={busy}/>
+        <h3>{t('New arrivals')}</h3>
         <div className="toon-grid">{newcomers.map(tile)}</div>
-        <h3>More characters</h3>
+        <h3>{t('More characters')}</h3>
         <div className="toon-grid">{others.map(tile)}</div>
       </div>}
     </dialog>
@@ -71,10 +76,11 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
   choose: (idea: string) => void
   revert?: () => void
 }) {
+  const t = useUiCopy()
   const active = world.paths.find(path => path.idea === idea)
   return <div className="toon-paths">
     <div className="toon-path-heading">
-      <span>Choose what happens next</span>
+      <span>{t('Choose what happens next')}</span>
       {revert && <button type="button" disabled={busy} data-cartoon-revert="" onClick={revert}>Restore my idea</button>}
     </div>
     <div className="toon-path-options" role="group" aria-label="Story ideas">

@@ -17,7 +17,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
   const verbatim = query.script_mode === 'verbatim'
   const idea = query.ideia ?? query.prompt
   const requested = typeof query.duration === 'string' && /^\d{1,3}$/.test(query.duration) && Number(query.duration) > 0 ? Number(query.duration) : undefined
-  const supported = duracoesDoMotor(motorDaCaixa(query.engine))
+  const supported = duracoesDoMotor(motorDaCaixa(query.engine), query.engine === 'hollywood' && requested === 30)
   const duration = requested ? supported.find(d => d >= requested) ?? supported[supported.length - 1] : undefined
   const adjustment = requested && requested !== duration ? `Requested ${requested} s. This engine offers ${duration} s for this film.` : ''
   const look: FilmLook | undefined = query.look === 'photoreal' || query.look === 'anime' || query.look === 'animated3d' ? query.look : undefined
@@ -126,7 +126,7 @@ export function bindHomeFilmPasswordLogin(path: string, owner: string) {
 
 export function validEditorFilmDraft(draft: GuestFilmDraft | null): draft is GuestFilmDraft {
   const settingsValid = (s: GuestFilmDraft | NonNullable<GuestFilmDraft['dialogue']>) =>
-    s && durations.includes(s.duration) && languageAllowed(s.language) && aspects.includes(s.aspect)
+    s && (durations.includes(s.duration) || (s.duration === 30 && s.engine === 'hollywood')) && languageAllowed(s.language) && aspects.includes(s.aspect)
   return Boolean(draft && settingsValid(draft) && typeof draft.engine === 'string' && typeof draft.verbatim === 'boolean' &&
     typeof draft.text === 'string' && draft.text.length <= analyzePromptMaxChars(draft.verbatim ? 'verbatim' : 'ai') &&
     (draft.dialogue === null || (settingsValid(draft.dialogue) && draft.duration === 15 && draft.language === 'en' && draft.aspect === '9:16')))

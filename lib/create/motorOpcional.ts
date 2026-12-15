@@ -87,7 +87,13 @@ export function kling4AoVivo(av: unknown): boolean {
 export function duracoesDoMotor(motor: string, kling4Live = false): readonly number[] {
   if (motor === MOTOR_PADRAO) return DURACOES_DA_CAIXA
   const aceitas = supportedDurationsFor(motor)
-  return DURACOES_DA_CAIXA.filter((d) => aceitas.includes(d) && (motor !== 'hollywood' || !kling4Live || [15, 30, 60].includes(d)))
+  if (motor === 'hollywood' && kling4Live) return [15, 30, 60].filter(d => aceitas.includes(d))
+  return DURACOES_DA_CAIXA.filter(d => aceitas.includes(d))
+}
+
+/** The preview and the click must agree, including a switch between 30 s and 35 s. */
+export function durationOnSwitch(seconds: number, choices: readonly number[]) {
+  return choices.find(s => s >= seconds) ?? choices[choices.length - 1]
 }
 
 /** Créditos que o servidor debita (conta paga) para motor × duração — a função que cobra, nunca tabela da tela. O Kling 4.0 pago, como no

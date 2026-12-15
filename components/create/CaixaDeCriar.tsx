@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 // KINEO-CAIXA-NOVA-1511 [dono 15/11: "o mais importante é o fluxo onde a pessoa faz a magia acontecer… deixar um lugar mais confortável, que mais
 // pessoas olhem e confiem… olhar todos os líderes de mercado e repetir igual"] — a CAIXA DE CRIAR no padrão de Higgsfield, Kling, Hailuo e Dreamina
 // (docs/DESENHO-CAIXA-DE-CRIAR-1511.md): uma caixa grande e calma; o "+" da foto DENTRO dela, à esquerda; ajustes em chips que abrem menus
@@ -67,6 +69,7 @@ export interface CaixaDeCriarProps {
 const ALTURA_MAX = 320
 
 export default function CaixaDeCriar(p: CaixaDeCriarProps) {
+  const t = useUiCopy()
   const caixaDeFora = useRef<HTMLDivElement>(null)
   const botaoDoMenu = useRef<HTMLButtonElement | null>(null)
   const painelDoMenu = useRef<HTMLDivElement>(null)
@@ -121,7 +124,7 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
   return <section className="cx" aria-labelledby="cx-titulo">
     <h1 id="cx-titulo" className="cx-titulo">{p.titulo}</h1>
     <div className="cx-caixa" ref={caixaDeFora} data-caixa-nova="">
-      <div className="cx-corpo">
+      <div className="cx-corpo" data-film-label={t('Your film idea')} data-cartoon-label={t('Your cartoon story')}>
         {p.foto ? <Foto foto={p.foto} onChip={(id, botao) => { const chip = p.chips.find(c => c.id === id); if (chip) abrir(chip, botao) }} onSettings={botao => {
           if (aberto === 'mais') { fechar(); return }
           botaoDoMenu.current = botao
@@ -152,12 +155,12 @@ export default function CaixaDeCriar(p: CaixaDeCriarProps) {
         </div>
         {perto ? <span className="cx-conta" aria-live="polite">{p.texto.trim().length} / {p.limiteMax}</span> : null}
         <button type="button" className="cx-gerar" data-testid={p.gerar.testId} disabled={!temTexto || p.gerar.checking} onClick={p.gerar.aoClicar} aria-describedby="cx-confianca">
-          <span>{p.gerar.label ?? 'Generate'}</span>{p.gerar.custo !== null ? <span className="cx-custo" aria-label={`${p.gerar.custo} credits`}>✦ {p.gerar.custo}</span> : null}
+          <span>{t(p.gerar.label ?? 'Generate')}</span>{p.gerar.custo !== null ? <span className="cx-custo" aria-label={`${p.gerar.custo} credits`}>✦ {p.gerar.custo}</span> : null}
         </button>
       </div>
       {chipAberto && !painelEmLinha ? <div className="cx-menu-fundo" aria-hidden="true" /> : null}
       {chipAberto ? <div ref={painelDoMenu} className={chipAberto.inline ? "cx-inline-settings" : "cx-menu"} role="dialog" aria-label={chipAberto.nome} tabIndex={chipAberto.inline ? undefined : -1} data-cx-menu={chipAberto.id}>
-        {chipAberto.inline ? <header><h2>{chipAberto.nome}</h2><button type="button" onClick={() => { fechar(); caixaDeFora.current?.querySelector<HTMLButtonElement>('[data-cx-chip="mais"]')?.focus() }}>Done</button></header> : <div className="cx-menu-topo"><p className="cx-menu-nome">{chipAberto.nome}</p><button type="button" aria-label="Close settings" onClick={() => { fechar(); botaoDoMenu.current?.focus({ preventScroll: true }) }}>×</button></div>}
+        {chipAberto.inline ? <header><h2>{chipAberto.nome}</h2><button type="button" onClick={() => { fechar(); caixaDeFora.current?.querySelector<HTMLButtonElement>('[data-cx-chip="mais"]')?.focus() }}>Done</button></header> : <div className="cx-menu-topo"><p className="cx-menu-nome">{t(chipAberto.nome)}</p><button type="button" aria-label="Close settings" onClick={() => { fechar(); botaoDoMenu.current?.focus({ preventScroll: true }) }}>×</button></div>}
         {chipAberto.menu(chipAberto.inline ? fechar : () => { fechar(); botaoDoMenu.current?.focus({ preventScroll: true }) })}
       </div> : null}
     </div>

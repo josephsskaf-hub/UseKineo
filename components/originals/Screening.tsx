@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Story } from '@/lib/originals/story'
 import { tally, artFile, artwork } from '@/lib/originals/story'
@@ -48,6 +50,7 @@ function time(seconds:number) {
 function Cinema({src,poster,kind,title,watch,change}:{
   src:string; poster?:string; kind:Story['kind']; title:string; watch:boolean; change:(value:boolean)=>void
 }) {
+  const t=useUiCopy()
   const player=useRef<HTMLVideoElement>(null)
   const ambient=useRef<HTMLCanvasElement>(null)
   const playButton=useRef<HTMLButtonElement>(null)
@@ -145,7 +148,7 @@ function Cinema({src,poster,kind,title,watch,change}:{
           {failed ? <button type="button" className="ko-retry" onClick={()=>{setFailed(false);setRetry(n=>n+1)}}><Icon name="replay"/> Retry video</button> :
             <button ref={playButton} type="button" className="ko-play" onClick={play} aria-label={viewed?'Replay episode':'Play episode'}>
               <span>{viewed?<Icon name="replay"/>:<svg width="21" height="22" viewBox="0 0 21 22" aria-hidden="true"><path d="M4 2q0-2 2-1l14 9q1 1 0 2L6 21q-2 1-2-1Z" fill="currentColor"/></svg>}</span>
-              <strong>{viewed?'Watch again':'Watch episode'}</strong>
+              <strong>{t(viewed?'Watch again':'Watch episode')}</strong>
             </button>}
         </div>
       </>}
@@ -175,6 +178,7 @@ export function Choices({story,counts,selected,choose,source,compact=false}:{
   story:Story; counts?:number[]; selected:number; choose?:(n:number)=>void; source?:string; compact?:boolean
 }) {
   const {percent} = tally(counts ?? [])
+  const t=useUiCopy()
   const [peek,setPeek]=useState(-1)
   const art=artwork(story)
   const node=useRef<HTMLDivElement>(null)
@@ -194,19 +198,19 @@ export function Choices({story,counts,selected,choose,source,compact=false}:{
           </span>
           <span className="ko-number" aria-hidden="true">{active?<Icon name="check"/>:String.fromCharCode(65+i)}</span>
           <span className="ko-idea">
-            <strong>{p.title}</strong>
+            <strong>{t(p.title)}</strong>
             {counts ? <>
               <b>{percent[i]}%</b>
               <span className="ko-meter"><i style={{width:percent[i]+'%'}}/></span>
               <span className="ko-amount">{counts[i]} {counts[i]===1?'vote':'votes'}</span>
-            </> : <span className="ko-description">{p.hint}</span>}
+            </> : <span className="ko-description">{t(p.hint)}</span>}
           </span>
         </Tag>
       })}
     </div>
     {compact && choose && <p className="ko-detail" aria-live="polite">{show>=0 ? story.paths[show].hint : 'Select any path to preview it before sharing.'}</p>}
     {!counts && !compact && <p className="ko-line" aria-live="polite" data-active={show>=0}>
-      {show>=0 ? story.paths[show].hint : 'Tap a scene to see where it leads.'}
+      {t(show>=0 ? story.paths[show].hint : 'Tap a scene to see where it leads.')}
     </p>}
   </>
 }

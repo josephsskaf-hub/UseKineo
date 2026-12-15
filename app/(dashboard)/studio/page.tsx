@@ -23,6 +23,7 @@ import { isChatGptQuickstartChoice } from '@/lib/growth/chatgptQuickstart'
 import { publicFilmEditor } from '@/lib/create/publicFilmEditorServer'
 import { signedInFounder } from '@/lib/auth/signedInFounder'
 import { createClient } from '@/lib/supabase/server'
+import { origemDoEpisodioNaPagina } from '@/lib/proximoEpisodioLink'
 import { voiceModeFields } from '@/lib/cinematic/filmVoice2511'
 import { filmLookEnabled, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import { filmLookAccount, selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
@@ -114,14 +115,31 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   }
   const quickstartChoice = searchParams.chatgpt_quickstart
   const publicQuickstartLook = typeof quickstartChoice === 'string' && isChatGptQuickstartChoice(quickstartChoice) && publicFilmEditor()
-  const advancedEntry = (initialFilmLook?: FilmLook) => (
+  const advancedEntry = (initialFilmLook?: FilmLook, inherited = false) => (
     <>
       {lcpPoster ? <link rel="preload" as="image" href={lcpPoster} fetchPriority="high" /> : null}
       <StudioIdeaArrival />
-      <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} publicQuickstartLook={publicQuickstartLook} />
+      <StudioClient key={initialFilmLook} {...(initialVoiceMode ? { initialVoiceMode } : {})} engineHeroes={engineHeroes} bestFilms={bestFilms} initialFilmLook={initialFilmLook} publicQuickstartLook={publicQuickstartLook || inherited} />
     </>
   )
   const { look, look_source, ...entryWithoutLook } = entryParams
+  // Direct Library and checkout return links can predate style-aware episode links.
+  const parent = origemDoEpisodioNaPagina(searchParams)
+  if (!look && parent && publicFilmEditor()) {
+    return (async () => {
+      try {
+        const db = createClient()
+        const { data: { user } } = await db.auth.getUser()
+        if (!user) return advancedEntry()
+        const { data } = await db.from('videos').select('render_id').eq('id', parent)
+          .eq('user_id', user.id).eq('status', 'completed').maybeSingle()
+        if (!data?.render_id) return advancedEntry()
+        const { lookForRender } = await import('@/lib/library/episodeLookServer')
+        const recovered = await lookForRender(user.id, data.render_id)
+        return advancedEntry(recovered, !!recovered)
+      } catch { return advancedEntry() }
+    })()
+  }
   if ((!filmLookEnabled(true) && look_source !== 'create_film' && !publicQuickstartLook) || typeof look !== 'string') return advancedEntry()
   return filmStyleEmail().then(email => {
     const lookRequest = publicQuickstartLook ? { ...searchParams, look_source: 'create_film' } : searchParams

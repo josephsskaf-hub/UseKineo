@@ -1,3 +1,6 @@
+'use client'
+
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { useId } from 'react'
 import type { FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 
@@ -28,13 +31,14 @@ export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled
   notice?: string
   undo?: () => void
 }) {
+  const t = useUiCopy()
   const label = useId()
   const hint = useId()
   return <div className="film-voice-picker" role="group" aria-labelledby={label} aria-describedby={hint}>
     <style>{CSS}</style>
-    <span className="film-voice-label" id={label}>Voice</span>
+    <span className="film-voice-label" id={label}>{t('Voice')}</span>
     <div className="film-voice-options">
-      {OPTIONS.map(option => <button key={option.mode} type="button" aria-pressed={(available ? value : 'narrator') === option.mode} disabled={disabled || !onSelect || (!adjustOnSelect && !available && option.mode === 'characters')} onClick={() => onSelect?.(option.mode)}>{option.label}</button>)}
+      {OPTIONS.map(option => <button key={option.mode} type="button" aria-pressed={(available ? value : 'narrator') === option.mode} disabled={disabled || !onSelect || (!adjustOnSelect && !available && option.mode === 'characters')} onClick={() => onSelect?.(option.mode)}>{t(option.label)}</button>)}
     </div>
     {/* KINEO-ATIVACAO-1O-FILME-0112 [dono 01/12: "sem jargão de contagem de palavras"] — na caixa nova, a linha só fala quando há algo a dizer:
         o aviso da troca, ou o limite curto do "Characters talk". A linha do filme grátis mora na caixa (CaixaNovaDoFilme). */}

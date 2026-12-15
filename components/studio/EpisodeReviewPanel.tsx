@@ -1,10 +1,13 @@
 'use client'
 
+import { episodeRecommendation } from '@/lib/growth/episodeGuide'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import type { MouseEvent } from 'react'
 import { episodeReviewPlansHref, type EpisodeReviewDraft } from '@/lib/growth/episodeReview1212'
 
-export default function EpisodeReviewPanel({ draft, engineName, duration, speech, available, confirmed, enoughCredits, onConfirm, onEdit, onPlans }: {
+export default function EpisodeReviewPanel({ draft, engineName, currentMode, duration, speech, available, confirmed, enoughCredits, onConfirm, onEdit, onPlans }: {
   draft: EpisodeReviewDraft
+  currentMode: string
   engineName: string
   duration: number
   speech: number
@@ -15,38 +18,72 @@ export default function EpisodeReviewPanel({ draft, engineName, duration, speech
   onEdit: () => void
   onPlans: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
-  const shortest = speech > 0 ? available.find(seconds => seconds >= speech) : undefined
+  const t = useUiCopy()
+  const option = episodeRecommendation(speech, draft.previousSeconds, available, confirmed ? duration :
+    draft.setup?.engine === currentMode ? draft.setup.seconds : undefined)
   const fits = speech > 0 && available.includes(duration) && speech <= duration
-  const option = confirmed && fits ? duration : shortest
+  const sameMode = draft.previousMode ? currentMode === draft.previousMode : draft.previousEngine === engineName
+  const sameSettings = sameMode && option !== undefined && draft.previousSeconds === option
   const previous = draft.previousSeconds !== null ? Math.round(draft.previousSeconds) : null
-  const card = { border: '1px solid var(--border)', borderRadius: 8, padding: 8, minWidth: 0 }
-
+  const action = option && !confirmed ? <button type="button" className="eg-go" onClick={() => onConfirm(option)}>
+    {t(sameSettings ? 'Keep' : sameMode ? 'Choose' : 'Switch to')} {engineName} · {option} s
+  </button> : null
   return (
-    <section aria-label="Episode timing" data-episode-review="1212" style={{ marginTop: 10, padding: 12, border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)', background: 'var(--card)' }}>
-      <p aria-live="polite" style={{ fontWeight: 700, fontSize: 14 }}>{speech > 0 ? `About ${Math.round(speech)} s of speech` : 'Add narration to estimate speech time'}</p>
-      <p style={{ fontSize: 12, marginTop: 3 }}>Based on reading this draft as written. Pauses, voice and AI edits can change the timing.</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6, marginTop: 8 }}>
-        <div style={card} data-episode-previous>
-          <p style={{ fontSize: 12, color: 'var(--muted)' }}>Previous film</p>
-          <b style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{draft.previousEngine ?? 'Engine unavailable'}</b>
-          <p style={{ fontSize: 13 }}>{previous !== null ? `${previous} s` : 'Duration unavailable'}</p>
+    <section aria-label={t('Next episode')} data-episode-review="1212" className="episode-guide">
+      <style>{GUIDE_CSS}</style>
+      <div className="eg-head" aria-live="polite">
+        <strong>{t('Next episode')}</strong>
+        <span>{speech > 0 ? t('Speech · about {n} s').replace('{n}', String(Math.round(speech))) : t('Add narration to estimate speech time')}</span>
+      </div>
+      <div className="eg-pair">
+        <div data-episode-previous>
+          <small>{t('Previous film')}</small>
+          <b>{draft.previousMode === 'seedance' ? 'Standard' : draft.previousEngine ?? t('Engine unavailable')}</b>
+          <strong>{previous !== null ? previous+' s' : '—'}</strong>
         </div>
-        <div style={card} data-episode-option>
-          <p style={{ fontSize: 12, color: 'var(--muted)' }}>{confirmed ? 'Selected next film' : 'Next film option'}</p>
-          <b style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{engineName}</b>
-          <p style={{ fontSize: 13 }}>{option !== undefined ? `${option} s` : 'No duration fits yet'}</p>
+        <div data-episode-option>
+          <small>{t(confirmed ? 'Selected next film' : 'Next film option')}</small>
+          <b>{engineName}</b>
+          <strong>{option !== undefined ? option+' s' : '—'}</strong>
         </div>
       </div>
-      <p style={{ fontSize: 12, marginTop: 6 }}>{confirmed ? 'Duration confirmed for this draft.' : `Editor currently set to ${duration} s. Confirm your choice to continue.`}</p>
-      {shortest === undefined && speech > 0 && <p role="status" style={{ fontSize: 13, marginTop: 4 }}>Shorten the narration or choose another available engine.</p>}
-      <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        {!confirmed && option !== undefined && <button className="pill on" type="button" onClick={() => onConfirm(option)}>{draft.previousEngine === engineName ? 'Choose' : 'Switch to'} {engineName} · {option} s</button>}
-        {!confirmed && fits && option !== duration && <button className="pill" type="button" onClick={() => onConfirm(duration)}>Use {engineName} · {duration} s</button>}
-        <button className="pill" type="button" onClick={onEdit}>{previous !== null && speech > previous ? `Edit script for ${previous} s` : 'Edit script'}</button>
-        <a className="pill" href="#episode-review-duration">Change duration</a>
-        {confirmed && fits && enoughCredits === false && <a className="pill on" data-episode-plans href={episodeReviewPlansHref(draft.parent)} onClick={onPlans}>See plans</a>}
-        {confirmed && fits && enoughCredits && <a className="pill on" href="#studio-generation-review">Review and generate</a>}
+      <p role="status" data-guide={sameSettings ? 'continue' : 'review'}>
+        {confirmed ? t('Duration confirmed for this draft.') : sameSettings
+          ? t('Keep these settings for a consistent series.')
+          : speech > 60 ? t('Shorten your script to fit a 60 s episode.')
+          : draft.previousSeconds && speech > draft.previousSeconds
+            ? t('Your script needs more time. Shorten it or choose a longer episode.')
+            : t('Check the format and duration before continuing.')}
+      </p>
+      {action}
+      {confirmed && fits && enoughCredits === false && <a className="eg-go" data-episode-plans href={episodeReviewPlansHref(draft.parent)} onClick={onPlans}>{t('See plans')}</a>}
+      {confirmed && fits && enoughCredits && <a className="eg-go" href="#studio-generation-review">{t('Review and generate')}</a>}
+      <div className="eg-tools">
+        <button type="button" onClick={onEdit}>{t('Edit script')}</button>
+        <a href="#episode-review-duration">{t('Change duration')}</a>
       </div>
+      {!confirmed && available.length > 1 && <div className="eg-choices" role="group" aria-label={t('Length')}>
+        {available.map(s => <button key={s} type="button" disabled={speech <= 0 || s < speech} aria-pressed={option===s}
+          onClick={() => onConfirm(s)}>{s} s</button>)}
+      </div>}
     </section>
   )
 }
+
+const GUIDE_CSS = `
+.episode-guide{background:var(--card,#181a21);border:1px solid var(--border,#333740);border-radius:19px;padding:clamp(14px,2vw,22px);margin:14px 0 16px;color:var(--text,#f7f7f4);font:500 15px/1.45 Manrope,system-ui,sans-serif}
+.episode-guide .eg-head,.episode-guide .eg-tools{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.episode-guide .eg-head strong{font-size:19px;letter-spacing:-.04em}.episode-guide .eg-head span{font-size:13px;color:var(--muted,#b9c0cb)}
+.episode-guide .eg-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 12px}
+.episode-guide .eg-pair>div{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--border,#424651);background:color-mix(in srgb,currentColor 3%,transparent)}
+.episode-guide .eg-pair small{font-size:12px;line-height:1.25;opacity:.82;flex:1}
+.episode-guide .eg-pair b{font-size:14px;overflow-wrap:anywhere}.episode-guide .eg-pair strong{font-size:26px;line-height:1.1;letter-spacing:-.04em}
+.episode-guide .eg-pair [data-episode-option]{border-color:#dfa14a;background:linear-gradient(130deg,#e9a5352c,#f2a63f0a)}
+.episode-guide p[data-guide]{margin:12px 0;font-size:14px;line-height:1.5;color:inherit}
+.episode-guide :is(button,a){min-height:42px;font:inherit;cursor:pointer;color:inherit;border:0;text-decoration:none;background:none;padding:4px 0;display:inline-flex;align-items:center;justify-content:center}
+.episode-guide .eg-go{box-sizing:border-box;display:flex;width:100%;min-height:48px;background:#ffb250;border-radius:12px;color:#281500;font-weight:750;text-align:center;padding:8px 10px}
+.episode-guide .eg-tools{font-size:14px;font-weight:650;margin:3px 0}
+.episode-guide .eg-choices{display:flex;gap:6px}.episode-guide .eg-choices button{border:1px solid var(--border,#454954);border-radius:10px;flex:1;color:inherit;font-weight:650}
+.episode-guide .eg-choices [aria-pressed=true]{border-color:#dc9534;background:#ffa63a1a}
+.episode-guide button:disabled{opacity:.42;cursor:default}.episode-guide :is(button,a):focus-visible{outline:2px solid #ffb14a;outline-offset:2px}
+`

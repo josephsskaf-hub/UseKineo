@@ -5,6 +5,9 @@ import { kidsCharacter, KIDS_IDEA_MAX_CHARS, type KidsCharacterId, type KidsIdea
 import { episodeIdea, savedSeries, startCoraSeries, startSeries, storedSeries, storeSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { cartoonMemory, nextCartoonIdeas } from '@/lib/kidsCartoon/cartoonSequel'
 import { KIDS_CARTOON_DEFAULT_DURATION } from '@/lib/kidsCartoon/kidsCartoon'
+import StoryFile from '@/components/create/StoryFile'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import { portablePlan, importPlan } from '@/lib/create/ownCast'
 import { trackEvent } from '@/lib/analytics'
 
 const copy = {
@@ -16,6 +19,7 @@ type Props = { lang: keyof typeof copy; idea: string; preset: KidsIdeaId | null;
   coraAllowed?: boolean; current: SeriesPlan | null; continuation?: boolean; onSave: (p: SeriesPlan, idea?: string) => void }
 
 export default function SeriesPlanner({ lang, idea, preset, character, actor, current, coraAllowed = false, continuation = false, onSave }: Props) {
+  const t = useUiCopy()
   const c = copy[lang]
   const dateLabel = { en: 'Planned date', pt: 'Data planejada', es: 'Fecha prevista' }[lang]
   const dialog = useRef<HTMLDialogElement>(null)
@@ -119,6 +123,17 @@ export default function SeriesPlanner({ lang, idea, preset, character, actor, cu
           setDraft(next)
         }} /></label>)}
         <small>{brief.length}/{KIDS_IDEA_MAX_CHARS} {c.count}{brief.length > KIDS_IDEA_MAX_CHARS && ' · ' + c.limit}</small>
+        <StoryFile kind="series" value={portablePlan(draft)} error={()=>setError(t('Could not open or save this draft.'))}
+          receive={value=>{
+            const plan = importPlan(value, coraAllowed)
+            if (!plan) return false
+            if (!window.confirm(t('Open a copy? Unsaved edits will be lost.'))) return true
+            openedVersion.current = 'null'
+            setDraft(plan)
+            setChapter(plan.previousEnding ? 1 : 0)
+            setError('')
+            return true
+          }}/>
         {error && <p role="alert">{error}</p>}
         <div className="series-actions"><button type="button" onClick={() => dialog.current?.close()}>{c.close}</button><button type="button" onClick={() => save(false)}>{c.save}</button>
         <button type="button" className="series-use" disabled={Boolean(draft.line && chapter === 0) || !draft.episodes[chapter].some(s => s.trim()) || brief.length > KIDS_IDEA_MAX_CHARS} onClick={() => save(true)}>{c.use}</button></div>

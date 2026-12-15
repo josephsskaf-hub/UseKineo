@@ -150,15 +150,15 @@ async function precoEPedidoChecks(o) {
     ok(q.get('engine') === k && q.get('duration') === String(d) && (formato === '9:16' ? !q.has('aspect') : q.get('aspect') === formato) && [...q.keys()].sort().join() === [...new URL(s.log.pushes[0], 'https://x').searchParams.keys()].sort().join(), `E ${k} ${d} s ${formato}: mesmos campos do Studio`)
     if (caixaTemDuracao) ok(t.log.pushes[0] === s.log.pushes[0] && JSON.stringify([...t.log.storage].map(([a, v]) => [a, JSON.parse(v).engine])) === JSON.stringify([...s.log.storage].map(([a, v]) => [a, JSON.parse(v).engine])), `E ${k} ${d} s ${formato}: pedido idêntico ao /studio?engine=${k} (${t.log.pushes[0]})`)
   }
-  // Kling 4.0 pago no ar (a MESMA leitura do Studio antigo): durações 15/60 da caixa e o número da tabela que o servidor cobra.
+  // Kling 4.0 pago no ar (a MESMA leitura do Studio antigo): durações 15/30/60 da caixa e o número da tabela que o servidor cobra.
   if (livres.includes('hollywood')) {
     const k4 = aba(o).m('lib/kling4PaidPricing')
-    for (const d of [15, 60]) {
+    for (const d of [15, 30, 60]) {
       const t = await frame(o, ME_PAGO, PAID, K4_AO_VIVO)
       await abrir(t)
       t.click(p => p['data-studio-engine'] === 'hollywood', 'Kling 4.0')
       const durs = [...t.html().matchAll(/data-studio-duration="(\d+)"/g)].map(x => +x[1])
-      ok(durs.join() === '15,60', `D Kling 4.0 ao vivo: só as durações que ele cobra (${durs})`)
+      ok(durs.join() === '15,30,60', `D Kling 4.0 ao vivo: só as durações que ele cobra (${durs})`)
       if (d !== 60) t.click(p => p['data-studio-duration'] === d, 'duração')
       t.type(p => p.id === 'sm-idea', IDEA, 'ideia')
       ok(button(t.html()).includes(`Generate<span>✦ ${k4.kling4PaidCredits(d)}</span>`) && t.html().includes('data-kling4-film-limits'), `D Kling 4.0 ao vivo ${d} s: "✦ ${k4.kling4PaidCredits(d)}" (kling4PaidCredits) + o aviso de limites do Studio`)

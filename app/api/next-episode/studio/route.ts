@@ -111,7 +111,9 @@ export async function POST(req: NextRequest) {
 
     // A língua: a da tela vence; sem ela, a do texto do filme (escrita própria, depois o vocabulário da casa); senão en.
     const amostra = narracao || pedido
-    const language = narrationLanguage(body.language)
+    const original = filme.render_id ? await import('@/lib/library/episodeLookServer')
+      .then(m => m.settingsForRender(user.id, filme.render_id)).catch(() => undefined) : undefined
+    const language = original?.language ?? narrationLanguage(body.language)
       ?? linguaPelaEscrita(amostra)
       ?? detectNarrationLanguage(amostra).language
       ?? 'en'
@@ -119,7 +121,7 @@ export async function POST(req: NextRequest) {
     // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — a leitura da ficha começa JÁ (o escritor em processo pega a mesma, em voo).
     const fichaP = lerFichaDoFilme({ pedido, narracao, titulo: filme.title }, { prazoTotalMs: 5_000 })
     const alvoTela = typeof body.durationSeconds === 'number' && body.durationSeconds > 0 && body.durationIsTarget === true
-    const duracaoP = alvoTela ? Promise.resolve(null) : duracaoPedida(user.id, filme.render_id ?? null)
+    const duracaoP = original?.seconds || alvoTela ? Promise.resolve(null) : duracaoPedida(user.id, filme.render_id ?? null)
 
     // (2) o escritor de sempre, em processo. Falha = segue sem o episódio escrito.
     let episodio: { title?: string; script?: string; episodeNumber?: number } | null = null
@@ -166,13 +168,13 @@ export async function POST(req: NextRequest) {
     })
 
     if (direction) montada.ideia = directedIdea(montada.ideia, direction, narracao)
-    const engine = motorDoStudio(body.engine) ?? motorDoStudio(filme.quality_mode)
+    const engine = original?.engine ?? motorDoStudio(filme.quality_mode) ?? motorDoStudio(body.engine)
     const pedida = await duracaoP
-    const segundos = alvoTela
+    const segundos = original?.seconds ?? (alvoTela
       ? body.durationSeconds
-      : pedida ?? (typeof body.durationSeconds === 'number' && body.durationSeconds > 0 ? body.durationSeconds : filme.duration_seconds ?? filme.duration)
+      : pedida ?? (typeof body.durationSeconds === 'number' && body.durationSeconds > 0 ? body.durationSeconds : filme.duration_seconds ?? filme.duration))
     const duration = duracaoDoStudio(engine, segundos)
-    const studioHref = linkDoProximoEpisodio({ prompt: montada.ideia, engine, duration, language, parentVideoId: fromVideoId })
+    const studioHref = linkDoProximoEpisodio({ prompt: montada.ideia, engine, duration, language, parentVideoId: fromVideoId, look: original?.look, aspect: original?.aspect })
     if (!studioHref) return NextResponse.json({ error: 'no usable idea' }, { status: 422 })
 
     if (montada.episodioFora) console.info('[next-episode/studio] episódio escrito fora do assunto, descartado da ideia', fromVideoId)
@@ -191,7 +193,7 @@ export async function POST(req: NextRequest) {
       // KINEO-PROXIMO-EPISODIO-0111-SEMANTICA — auditoria (o cliente grava no next_episode_link_ready)
       characterSource: montada.modo,
       characterReading: { ...fichaLida.auditoria, protagonista_do_episodio: protagonistaEp === undefined ? 'nao_lido' : protagonistaEp },
-      durationSource: alvoTela ? 'target' : pedida ? 'requested' : 'measured',
+      durationSource: original?.seconds ? 'requested' : alvoTela ? 'target' : pedida ? 'requested' : 'measured',
       writerStatus: escritor,
       marker: PROXIMO_EPISODIO_MARCA,
     })

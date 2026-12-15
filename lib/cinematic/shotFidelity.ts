@@ -1,3 +1,5 @@
+import { alignDoor } from './sceneAnchor'
+
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
 export const SHOT_DIRECTION = 'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it. Never substitute a generic setting or add an unrequested person. Carry the result into the next cut. Keep each returning subject’s species, markings, outfit and props tied to its owner. Respect exits, handoffs, deliberate changes and time jumps. Show the final action completing once, not a reaction in its place. For a still moment preserve stillness.'
@@ -69,12 +71,17 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const line = fold(lines[i])
     const last = prior
     prior = undefined
-    if (!line || change.test(line) || guarded.test(original)) return original
+    // "no chão" is a Portuguese location. Keep the negation guard everywhere else.
+    const location = line.replace(/\bporta no (chao|piso)\b/g, 'porta em $1')
+    if (!line || change.test(location) || guarded.test(original)) return original
     const start = prefix.exec(original)?.[0].length ?? 0
     const end = suffix.exec(original)?.index ?? original.length
     const subject = original.slice(start, end)
     const rewrap = (value: string) => original.slice(0, start) + value + original.slice(end)
     if (!subject || change.test(subject)) return original
+    const anchored = alignDoor(subject, line)
+    if (anchored !== subject) return rewrap(anchored)
+    if (change.test(line)) return original
     const seen = visualColor.exec(subject)
     if (!seen) return rewrap(enact(subject, line))
     const m = spokenColor.exec(line)

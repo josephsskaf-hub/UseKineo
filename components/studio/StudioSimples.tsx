@@ -21,7 +21,7 @@ import { nomeDoMotorEscolhido, pedidoDoStudioSimples, type FilmeDaCaixa } from '
 import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA-MOLDURA-ABRE-1011
-import { motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
+import { durationOnSwitch, motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
@@ -133,6 +133,8 @@ export interface CaixaNaMoldura {
   filmVoicePicker?: ReactNode
 }
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false }:  { entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
   const registrar = useMrrStudioFunnel()
@@ -190,6 +192,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [flags, setFlags] = useState<FlagsDoSeletor | null>(null)
   const [motoresEstado, setMotoresEstado] = useState<'fechado' | 'lendo' | 'pronto' | 'falhou'>('fechado')
   const [kling4, setKling4] = useState<unknown>(null)
+  const translateEngine = useUiCopy()
+  // Refresh the short-lived quote on demand. Never infer price or plan from a draft.
+  const checkKling = async () => {
+    try {
+      const r = await fetch('/api/kling4-paid/availability', { cache: 'no-store', credentials: 'same-origin' })
+      const next = r.ok ? rebaseKling4Lease(await r.json(), Date.now()) : null
+      setKling4(next)
+      return next
+    } catch { setKling4(null); return null }
+  }
   const motor = moldura ? escolhido : motorDoLink
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? DURACOES : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
@@ -261,16 +273,17 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   useEffect(() => {
     if (!entry || entry.draftId || entry.resumed || entry.verbatim || ideiaInicial || actor === undefined) return
     const hash = window.location.hash ?? ''
-    if (!hash.startsWith('#home-film=')) return
+    const customCast = entry.look === 'animated3d' && hash.startsWith('#own-cast=')
+    if (!customCast && !hash.startsWith('#home-film=')) return
     let text: string | null = null
     try {
-      const owner = siteNovoActive && !typedInEditor.current && (entry.visitor ? actor === null : Boolean(actor)) ? actor : undefined
-      text = takeHomeFilmIdea(hash, entry.visitor && actor === null && !typedInEditor.current, sessionStorage, Date.now(), owner, siteNovoActive)
+      const owner = (customCast || siteNovoActive) && !typedInEditor.current && (entry.visitor ? actor === null : Boolean(actor)) ? actor : undefined
+      text = takeHomeFilmIdea(customCast ? hash.replace('#own-cast=', '#home-film=') : hash, entry.visitor && actor === null && !typedInEditor.current, sessionStorage, Date.now(), owner, customCast || siteNovoActive)
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     } catch { /* Continue with the ordinary editor when local browser storage is blocked. */ }
     if (text !== null) {
       homeIdea.current = true
-      homeIdeaActor.current = siteNovoActive ? actor : null
+      homeIdeaActor.current = customCast || siteNovoActive ? actor : null
       setTexto(text)
     }
   }, [siteNovoActive, actor, entry, ideiaInicial])
@@ -411,6 +424,20 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       }
       return recusar('This engine needs an eligible plan. Choose Standard or check your plan.')
     }
+    if (moldura && motor === 'hollywood' && duracao === 30) {
+      if (formato !== '9:16' || paths.length) return recusar(translateEngine('Kling 4.0 requires 9:16 without face references. Change the format or choose Standard.'))
+      if (!kling4AoVivo(kling4)) {
+        if (verifyingOffer.current) return
+        verifyingOffer.current = true
+        setCheckingAccount(true)
+        const live = await checkKling()
+        verifyingOffer.current = false
+        setCheckingAccount(false)
+        if (currentOrder.current !== order) return
+        return recusar(translateEngine(kling4AoVivo(live) ? 'Review the cost on Generate.' : 'Check Kling availability or choose Standard.'))
+      }
+    }
+    if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (firstFilmFree) {
       if (verifyingOffer.current) return
       verifyingOffer.current = true
@@ -451,16 +478,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     // KINEO-MOTOR-OPCIONAL-1011 — abrir a linha lê as flags uma vez; falhou = só o padrão (falha fechada, como o picker do Studio).
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }
+      if (!kling4AoVivo(kling4)) void checkKling()
       if (motoresEstado !== 'fechado') return
       setMotoresEstado('lendo')
       void fetch('/api/me/credits', { cache: 'no-store', credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => { const f = flagsDoCorpo(d, filmsDelivered); setFlags(f); setMotoresEstado(f ? 'pronto' : 'falhou') })
         .catch(() => setMotoresEstado('falhou'))
-      void fetch('/api/kling4-paid/availability', { cache: 'no-store', credentials: 'same-origin' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => setKling4(rebaseKling4Lease(d, Date.now())))
-        .catch(() => setKling4(null))
     }
     const motores = motoresEstado === 'pronto' && flags ? motoresOpcionais(flags) : motoresEstado === 'falhou' ? [] : null
     // Só escolhe o que a régua deixa livre (o padrão sempre); trancado e pausado nunca viram o motor do pedido.
@@ -471,7 +495,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (k !== 'seedance') switchToNarrator('Narrator selected because dialogue uses the Standard engine.')
       setEscolhido(k)
       const opcoes = duracoesDoMotor(k, kling4AoVivo(kling4))
-      if (!opcoes.includes(duracao)) setDuracao(opcoes.find((d) => d >= duracao) ?? opcoes[opcoes.length - 1])
+      if (!opcoes.includes(duracao)) setDuracao(durationOnSwitch(duracao, opcoes))
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 

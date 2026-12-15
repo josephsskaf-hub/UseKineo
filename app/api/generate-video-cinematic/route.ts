@@ -4240,9 +4240,14 @@ ${prompt}`) } catch { return null } })()
       return { prompts: v.prompts, narracoes: v.narracoes, protagonista: v.protagonista ? { descricao: v.protagonista, naParte1: v.protagonistaNaParte1, pessoa: v.protagonistaPessoa, noStill: v.protagonistaNoStill } : null } // KINEO-PROTAGONISTA-VOLTA-1112: + pessoa e noStill
     }
     const seriesParentVideoId0612 = !qualidadeHerdada && herancaPersonagemAtiva0612(HERANCA_DO_PERSONAGEM_0612, casaExata0212) ? lerSeriesParentVideoId0612(body) : null // KINEO-HERANCA-DO-PERSONAGEM-0612
+    // Text-only continuation. The existing image-reference experiment stays independent and off.
+    const castParent = !qualidadeHerdada && !seriesParentVideoId0612 && !desenhoInfantil.ativo && !body.characterId && !estrelaAtiva && !tagFacelessPresente
+      ? lerSeriesParentVideoId0612({ series_parent_video_id: (body as {series_text_parent?: unknown}).series_text_parent }) : null
     const herancaPersonagem0612: HerancaDoPersonagem0612 | null = seriesParentVideoId0612
       ? await carregarHerancaDoFilme1_0612(cinematicAdmin, user.id, seriesParentVideoId0612, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
-      : null // KINEO-HERANCA-DO-PERSONAGEM-0612 — chave 'off' = null, zero query, 046aec7af byte a byte
+      : castParent ? await import('@/lib/cinematic/episodeCast').then(m => m.readEpisodeCast(
+        cinematicAdmin, serviceRoleKey, user.id, castParent, prompt, n => semFamosoNoTextoDoMotor2511(n, { contexto:n })
+      )).catch(() => null) : null // KINEO-HERANCA-DO-PERSONAGEM-0612 — chave 'off' = null, zero query, 046aec7af byte a byte
     const portaCartoon0612 = desenhoInfantil.ativo
       ? resolverPortaCartoon0612({ modo: CARTOON_DUAS_PORTAS_0612, casaExata: casaExata0212, characterId: desenhoInfantil.personagem.id })
       : null // KINEO-CARTOON-DUAS-PORTAS-0612 — chave 'off' = null, 046aec7af byte a byte

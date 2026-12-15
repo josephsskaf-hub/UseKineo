@@ -27,7 +27,7 @@ assert.ok(nextCartoonIdeas({...memory, ending:'At the oak door.'}, 'en').every(c
   c.idea.includes('Same place and props.') && c.idea.includes('At the oak door.')))
 assert.deepEqual(cartoonMemory({ ...input, script: 'Fynne and Lumina.' }).cast, ['lumi'])
 assert.deepEqual(cartoonMemory({ ...input, language:'pt', script: 'Lumi trouxe uma pipa. Pipa de papel voa no céu.' }).cast, ['lumi'])
-for (const bad of [{ character: 'cora' }, { character:'forged' }, { language:'zz' }, { script:'' }, { captions:'yes' }, { duration:60 }]) {
+for (const bad of [{ character: 'cora' }, { character:'forged' }, { language:'zz' }, { script:'' }, { captions:'yes' }, { duration:30 }, { duration:45 }, { duration:90 }]) {
   assert.equal(cartoonMemory({ ...input, ...bad }), null)
 }
 assert.equal(cartoonMemory({ ...input, character:'cora' }, true).character, 'cora')
@@ -153,7 +153,7 @@ for (const [before, after, broken] of [
 let count = 0
 for (const lead of cartoonCharacters()) for (const [language, ending] of [
   ['en', end], ['pt','Um floco de neve.'], ['es','La orilla del río.'], ['ja','星'.repeat(350)+'。'],
-]) for (const duration of [15,35]) {
+]) for (const duration of [15,35,60]) {
   const m = cartoonMemory({ ...input, character: lead.id, duration, language, script: 'Fynn joins in. '+ending })
   const choices = nextCartoonIdeas(m, language === 'ja' ? 'en' : language)
   assert.equal(choices.length, 3)

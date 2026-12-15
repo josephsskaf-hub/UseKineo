@@ -65,7 +65,7 @@
 .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa{background:linear-gradient(180deg,rgba(32,34,38,.80),rgba(17,18,21,.80));box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .25s,box-shadow .25s}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa:focus-within{border-color:color-mix(in srgb,var(--sp-action,#e9a74b) 55%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--sp-action,#e9a74b) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.07)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-corpo{position:relative;flex-wrap:wrap}
-.recreate.cx-tela.edition-palette.site-film-edition .cx-corpo::before{content:'Your film idea';display:block;flex:0 0 100%;margin:0 0 10px;font:700 10.5px/1 var(--font-sans,system-ui),sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(242,240,235,.5)}
+.recreate.cx-tela.edition-palette.site-film-edition .cx-corpo::before{content:attr(data-film-label);display:block;flex:0 0 100%;margin:0 0 10px;font:700 10.5px/1 var(--font-sans,system-ui),sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(242,240,235,.5)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea.cx-texto{font-family:var(--font-cinema),Georgia,serif;font-size:24px;line-height:1.38;letter-spacing:0;color:#f4f1ea;min-height:118px;padding:0;caret-color:var(--sp-action,#e9a74b)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-caixa textarea.cx-texto::placeholder{font-style:italic;color:rgba(242,240,235,.4)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-ideias{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);gap:8px;align-items:center}

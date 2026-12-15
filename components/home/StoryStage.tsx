@@ -57,11 +57,11 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
   const [genre, title, italic, logline] = covers[active.id]
   const position = kind === 'film' ? 1 : 2
   const lead = heroName(active)
-  const label = kind === 'film' ? 'Use this idea'
-    : continueLabel(active, language)
+  const label = kind === 'film' ? copy('Use this idea')
+    : copy('Continue with {name}').replace('{name}', heroName(active))
   const watch = language === 'pt' ? 'Assistir' : copy('Watch')
-  const choose = language === 'pt' ? 'Escolha uma história' : language === 'es' ? 'Elige una historia' : 'Choose a story'
-  const chooseLead = language === 'pt' ? 'Quem ganha o próximo episódio?' : language === 'es' ? '¿Quién protagoniza el próximo episodio?' : 'Who gets the next episode?'
+  const choose = language === 'pt' ? 'Escolha uma história' : language === 'es' ? 'Elige una historia' : copy('Choose a story')
+  const chooseLead = language === 'pt' ? 'Quem ganha o próximo episódio?' : language === 'es' ? '¿Quién protagoniza el próximo episodio?' : copy('Who gets the next episode?')
   const prompt = lead ? chooseLead : choose
   const head = <div className="ks-header">
     <div className="ks-nav" role="group" aria-label={choose}>

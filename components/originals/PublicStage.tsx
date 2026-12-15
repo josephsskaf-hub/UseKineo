@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 import { useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { cartoonMemory } from '@/lib/kidsCartoon/cartoonSequel'
@@ -23,6 +25,7 @@ const features = {
 }
 
 export function PublicStage({kind,initial}:{kind:Story['kind']; initial:number}) {
+  const t = useUiCopy()
   const [choice,choose] = useState(initial)
   const [manual,setManual] = useState(false)
   const [copied,setCopied] = useState<'done'|'manual'|''>('')
@@ -46,14 +49,14 @@ export function PublicStage({kind,initial}:{kind:Story['kind']; initial:number})
       <a href="/originals?story=film" aria-current={kind==='film'?'page':undefined}>Film</a>
       <a href="/originals?story=cartoon" aria-current={kind==='cartoon'?'page':undefined}>Cartoon</a>
     </nav>}>
-    <p className="ko-kicker"><Icon name="spark"/> Your turn to direct</p>
-    <h1>What happens <em>next?</em></h1>
+    <p className="ko-kicker"><Icon name="spark"/> {t('Your turn to direct')}</p>
+    <h1>{t('What happens')} <em>{t('next?')}</em></h1>
     <Choices story={story} selected={choice} choose={i=>{choose(i);setCopied('');setManual(false)}}/>
     <button type="button" className="ko-main" disabled={choice<0} onClick={create}>
-      {choice<0?'Choose a scene':kind==='film'?'Make my own film':'Make my own cartoon'} <Icon name="arrow"/>
+      {t(choice<0?'Choose a scene':kind==='film'?'Make my own film':'Make my own cartoon')} <Icon name="arrow"/>
     </button>
-    <div className="ko-under"><span>Edit before generating</span>
-      <button type="button" onClick={copy}><Icon name={copied==='done'?'check':'copy'}/>{copied==='done'?'Link copied':'Copy link'}</button>
+    <div className="ko-under"><span>{t('Edit before generating')}</span>
+      <button type="button" onClick={copy}><Icon name={copied==='done'?'check':'copy'}/>{t(copied==='done'?'Link copied':'Copy link')}</button>
     </div>
     {copied==='manual' && <input aria-label="Copy story link" className="ko-copy" value={location.origin+link} readOnly onFocus={e=>e.currentTarget.select()}/>}
     {manual && choice>=0 && <>

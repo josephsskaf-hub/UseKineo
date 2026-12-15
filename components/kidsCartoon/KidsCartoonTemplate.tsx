@@ -32,7 +32,7 @@ import Link from 'next/link'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge' // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante sem saldo (recarga/troca), o MESMO do Studio
@@ -236,7 +236,9 @@ export default function KidsCartoonTemplate(props: EditorProps) {
 
 function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage()
-  const t = kidsTemplateCopy(ui)
+  const translate = useUiCopy()
+  const sourceCopy = kidsTemplateCopy(ui)
+  const t = Object.fromEntries(Object.entries(sourceCopy).map(([k,v])=>[k,translate(v)])) as typeof sourceCopy
   const tela = kidsTelaCopy(ui) // KINEO-CARTOON-TELA-0411
   useProductStage('ads') // KINEO-CARTOON-TELA-0411 — o mesmo fundo e a mesma barra lateral da tela de anúncios
   const ideaLang: 'en' | 'pt' | 'es' = ui === 'pt' || ui === 'es' ? ui : 'en' // KINEO-IDIOMAS-FORMATOS-2410 — idioma editorial da interface separado da narração

@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 // KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
 // Regras: zero preço literal, selo honesto (engineLabelFor), nada gera sozinho (clique leva ao editor),
 // eventos de impressão e clique (film_next_step_* + library_ep2_hero_*), escuro e claro iguais, 1920 e 390 px.
@@ -16,6 +18,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, ROTULO_ESPERANDO, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { episodeSetup } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import {
@@ -114,6 +117,7 @@ export default function LibraryCinema0912({
   episode2: LibraryEpisode2Draft | null
   loadError?: boolean
 }) {
+  const t = useUiCopy()
   const router = useRouter()
   const finishedId = useSyncExternalStore(libraryReadyStore.subscribe, libraryReadyStore.read, () => null)
   const refreshed = useRef<string | null>(null)
@@ -181,6 +185,7 @@ export default function LibraryCinema0912({
     const saved = readEpisodeReview(actor, parent)
     if (!saveEpisodeReview(saved ?? {
       owner: actor, parent, script: reviewScript, choice: null,
+      setup: episodeSetup(episode2.parentSettings), previousMode: episode2.parentSettings?.engine,
       previousEngine: episode2.parentEngineLabel, previousSeconds: episode2.parentDuration,
     })) {
       setEpisodeReviewError(true)
@@ -418,7 +423,7 @@ export default function LibraryCinema0912({
       {/* ── Top Bar ── */}
       <header className="klib0912-header">
         <div className="klib0912-header-left">
-          <h1>Library</h1>
+          <h1>{t('Library')}</h1>
           {!loadError && films.length > 0 && (
             <span className="klib0912-count-pill">
               {films.length === 1 ? '1 film' : `${films.length} films · ${readyCount} ready`}
@@ -504,7 +509,7 @@ export default function LibraryCinema0912({
             )}
 
             <div className="klib0912-ep2-cta-row">
-              {reviewScript && <button className="klib0912-cta-primary" type="button" onClick={reviewSavedEpisode}>Continue this story</button>}
+              {reviewScript && <button className="klib0912-cta-primary" type="button" onClick={reviewSavedEpisode}>{t('Continue this story')}</button>}
               {(!reviewScript || ep2Model.needsPlan) && (
               <a
                 href={ep2Model.ctaHref}
@@ -555,7 +560,7 @@ export default function LibraryCinema0912({
           <div className="klib0912-empty-emblem" aria-hidden="true">
             ▷
           </div>
-          <h2>Your screening room is ready</h2>
+          <h2>{t('Your screening room is ready')}</h2>
           <p>
             Create your first narrated film. As soon as it finishes, Episode 2 is written automatically and waits for you right at the top.
           </p>
@@ -587,7 +592,7 @@ export default function LibraryCinema0912({
                   className="klib0912-act-btn is-primary"
                   onClick={() => void handleDownload(activeFilm)}
                 >
-                  ↓ Download
+                  ↓ {t('Download')}
                 </button>
               )}
               <button
@@ -685,7 +690,7 @@ export default function LibraryCinema0912({
       {!loadError && films.length > 1 && (
         <section aria-label="Your films">
           <div className="klib0912-section-head">
-            <h2>Your films</h2>
+            <h2>{t('Your films')}</h2>
             <span>
               {filteredFilms.length} of {films.length} shown · hover to preview
             </span>

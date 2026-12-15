@@ -33,10 +33,10 @@ for (const actor of all) {
     assert.equal(W.cartoonArrival(actor.id,'').ideiaInicial,world.paths[0].idea)
     assert.equal(W.cartoonArrival(actor.id,'My idea.').ideiaInicial,'My idea.')
   }
-  for(const duration of requested) for(const language of ['de','en','es','pt','fr']) {
+  for(const duration of requested) for(const language of ['de','en','es','pt','fr','it']) {
     for(const path of world?.paths ?? [{idea:'finds a glowing stone beside a stream.'}]){
       const v=K.validateKidsCartoonRequest({character:actor.id,duration,language,idea:path.idea})
-      if (![15,35].includes(duration)){
+      if (![15,35,60].includes(duration)){
         assert.equal(v.ok,false)
         assert.equal(v.field,'duration')
         continue

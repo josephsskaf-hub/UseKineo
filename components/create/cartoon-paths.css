@@ -163,3 +163,10 @@
   .toon-portrait figcaption {padding:4%;background:linear-gradient(60deg,#050d1ec7,transparent 65%)}
   .toon-portrait span{font-size:8px}
 }
+
+.toon-gallery .own-lead{background:linear-gradient(115deg,#33271e,#211e20 65%);color:#fff7ed;border:1px solid #ad8049;border-radius:16px;padding:0 16px;margin:2px 0 20px;font:500 15px/1.4 system-ui;text-align:left}
+.own-lead summary{cursor:pointer;padding:15px 0;font-weight:650;list-style:none}.own-lead summary b{color:#ffb852;margin-right:8px}.own-lead summary::after{content:'+';float:right;color:#ffca83;font-size:18px}.own-lead[open] summary::after{content:'−'}
+.own-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.own-fields label{display:grid;align-content:start;gap:6px;color:#ffe2bc;font-size:13px}
+.own-fields textarea{border:1px solid #ffffff3d;background:#100f11;color:#fff;resize:vertical;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:400 16px/1.4 system-ui}.own-fields textarea::placeholder{color:#a7a3a1}
+.toon-gallery .own-lead button{font:600 14px/1.25 system-ui;padding:11px 14px;border:1px solid #ffffff50;border-radius:10px;background:#ffffff10;color:inherit;cursor:pointer;min-height:44px}.toon-gallery .own-lead .own-start{display:block;background:#ffb455;color:#201408;width:100%}.toon-gallery .own-lead button:disabled{opacity:.47;cursor:default}.own-lead small{display:block;padding:9px 0 16px;color:#ded8d0}.own-lead :is(summary,textarea,button):focus-visible{outline:2px solid #ffbf71;outline-offset:2px}
+@media(max-width:600px){.own-fields{grid-template-columns:1fr}.own-fields textarea{min-height:46px}.toon-gallery .own-lead{padding:0 12px}}

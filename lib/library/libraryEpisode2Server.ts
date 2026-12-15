@@ -8,7 +8,9 @@ import { attachCartoonSeries } from './cartoonSeriesServer'
 import { readCartoonMemory } from './cartoonSequelServer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
-import { engineLabelFor } from '@/lib/engineLabel'
+import { engineLabelFor, verifiedFilmEngine } from '@/lib/engineLabel'
+import { settingsFromDelivery } from './episodeLookServer'
+import { productForSeries, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { temporadaGravada } from '@/lib/temporadaServer'
 import { creditCostForDuration, normalizeQuality } from '@/lib/credits/engineCost'
@@ -133,8 +135,9 @@ export async function loadLibraryCinemaData(
 
   // One lookup for the most recent delivery. Older films are resolved on selection.
   const latestRow = rawRows[films.indexOf(latest)]
+  let previous: EpisodeSettings | undefined
   const [latestMemory] = await Promise.all([
-    latest.canCheckCartoon ? readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed) : null,
+    latest.canCheckCartoon ? readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed, claim => { previous = settingsFromDelivery(claim) }) : null,
     attachCartoonSeries(reader, userId, svcKey, films, rawRows, coraAllowed),
   ])
   latest.cartoon = latestMemory
@@ -180,10 +183,13 @@ export async function loadLibraryCinemaData(
     return { films, episode2: null, balance, loadError: false }
   }
 
+  const previousMode = previous?.engine ?? productForSeries(latest.quality_mode)
+  const duration = previous?.seconds ?? latest.duration
+  const provider = verifiedFilmEngine(latest.engine_used) ?? previous?.provider
   let estimatedCost: number | null = null
   try {
     const quality = normalizeQuality(latest.quality_mode)
-    const secs = latest.duration && latest.duration > 0 ? latest.duration : 15
+    const secs = duration && duration > 0 ? duration : 15
     estimatedCost = creditCostForDuration(quality, treatAsPaid, secs)
   } catch {
     estimatedCost = null
@@ -194,9 +200,10 @@ export async function loadLibraryCinemaData(
     parentTitle: latest.title,
     parentThumbnailUrl: latest.thumbnail_url,
     parentVideoUrl: latest.enhanced_url || latest.video_url,
-    parentEngineLabel: engineLabelFor(latest.quality_mode, latest.engine_used),
+    parentEngineLabel: engineLabelFor(null, provider) ?? (previousMode === 'seedance' ? 'Standard' : null),
+    parentSettings: { ...previous, engine: previousMode, seconds: duration ?? undefined },
     parentQualityMode: latest.quality_mode,
-    parentDuration: latest.duration,
+    parentDuration: duration,
     episodeNumber: resolved.episodeNumber,
     source: resolved.source,
     episodeTitle: resolved.episodeTitle,

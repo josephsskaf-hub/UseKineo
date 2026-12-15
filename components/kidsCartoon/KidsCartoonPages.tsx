@@ -71,8 +71,8 @@ export function kidsPageCitation(lang: KidsLang) {
   return {
     answer: !salesOpen
       ? (pt
-        ? `A Kineo cria desenhos infantis 3D narrados a partir de uma ideia, usando um de ${KIDS_CHARACTERS.length} personagens. Escolha português, inglês ou espanhol e uma história de 15 ou 35 segundos. Leia e edite antes de gerar. Os desenhos fazem parte dos planos pagos e usam os créditos do plano; o custo aparece antes da confirmação. Pequenos detalhes do personagem podem variar entre cenas.`
-        : `Kineo creates narrated 3D kids cartoons from an idea, using one of ${KIDS_CHARACTERS.length} characters. Choose English, Portuguese or Spanish and a 15- or 35-second story. Read and edit the story before generating. Cartoons are included in paid plans and use your plan credits; the credit cost appears before confirmation. Small character details can vary between scenes.`)
+        ? `A Kineo cria desenhos infantis 3D narrados a partir de uma ideia, usando um de ${KIDS_CHARACTERS.length} personagens. Escolha português, inglês ou espanhol e uma história de 15, 35 ou 60 segundos. Leia e edite antes de gerar. Os desenhos fazem parte dos planos pagos e usam os créditos do plano; o custo aparece antes da confirmação. Pequenos detalhes do personagem podem variar entre cenas.`
+        : `Kineo creates narrated 3D kids cartoons from an idea, using one of ${KIDS_CHARACTERS.length} characters. Choose English, Portuguese or Spanish and a 15-, 35- or 60-second story. Read and edit the story before generating. Cartoons are included in paid plans and use your plan credits; the credit cost appears before confirmation. Small character details can vary between scenes.`)
       : pt
       ? `A Kineo transforma uma ideia em desenho infantil 3D narrado, com legendas e um de ${KIDS_CHARACTERS.length} personagens recorrentes. Escolha português, inglês ou espanhol e revise a história escrita antes de gerar. A assinatura inclui ${total} episódios de ${duration} segundos mensais; também existe pack avulso.`
       : `Kineo turns an idea into a narrated 3D kids cartoon with captions and one of ${KIDS_CHARACTERS.length} recurring characters. Choose English, Portuguese or Spanish, and review the written story first. The dedicated subscription includes ${total} episodes of ${duration} seconds per month; a one-time ${KIDS_VIDEOS.pack}-episode pack is also available.`,
@@ -87,8 +87,8 @@ export function kidsPageCitation(lang: KidsLang) {
     ],
     currencyNote,
     manualNote: pt
-      ? 'No gerador manual, você também pode escolher 15 ou 35 segundos. Escrever e editar a história não usa créditos; o custo do filme em créditos aparece antes da confirmação.'
-      : 'In the manual generator, you can also choose 15 or 35 seconds. Writing and editing the story uses no credits; the film credit cost appears before confirmation.',
+      ? 'No gerador manual, você também pode escolher 15, 35 ou 60 segundos. Escrever e editar a história não usa créditos; o custo do filme em créditos aparece antes da confirmação.'
+      : 'In the manual generator, you can also choose 15, 35 or 60 seconds. Writing and editing the story uses no credits; the film credit cost appears before confirmation.',
     updated: pt ? 'Atualizado em: 22 de outubro de 2026' : 'Updated: October 22, 2026',
     faqs: (pt ? [
       { q: 'Quais idiomas estão disponíveis?', a: 'Português do Brasil, inglês e espanhol, com narração e legendas no idioma escolhido.' },

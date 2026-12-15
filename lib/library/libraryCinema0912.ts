@@ -55,6 +55,7 @@ export type LibraryEpisode2Draft = {
   parentEngineLabel: string | null
   parentQualityMode: string | null
   parentDuration: number | null
+  parentSettings?: import('@/lib/growth/episodeGuide').EpisodeSettings
   episodeNumber: number
   source: Episode2Source
   /** Título real do episódio 2 gravado (null quando não há roteiro gravado). */
@@ -183,7 +184,7 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
     draft.estimatedCost > 0 &&
     draft.balance < draft.estimatedCost
 
-  const studioEngine = motorDoStudio(draft.parentQualityMode)
+  const studioEngine = draft.parentSettings?.engine ?? motorDoStudio(draft.parentQualityMode)
   const studioDuration = duracaoDoStudio(studioEngine, draft.parentDuration)
   const fallbackPrompt =
     draft.fullScript ||
@@ -198,6 +199,7 @@ export function buildEpisode2CardModel(draft: LibraryEpisode2Draft): LibraryEpis
       parentVideoId: draft.parentVideoId,
       engine: studioEngine,
       duration: studioDuration,
+      look: draft.parentSettings?.look, language: draft.parentSettings?.language, aspect: draft.parentSettings?.aspect,
     }) ?? `/create/film?ideia=${encodeURIComponent(draft.parentTitle)}&intent_campaign=library_episode2`
 
   const eyebrow = hasWrittenScript

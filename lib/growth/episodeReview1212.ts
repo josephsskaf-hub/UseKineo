@@ -22,6 +22,7 @@ export type EpisodeReviewSetup = EpisodeReviewChoice & {
 export type EpisodeReviewDraft = {
   owner: string
   parent: string
+  previousMode?: EpisodeReviewChoice['engine']
   previousEngine: string | null
   previousSeconds: number | null
   script: string
@@ -83,6 +84,7 @@ export function readEpisodeReview(owner: string, parent: string): EpisodeReviewD
     if (!Number.isFinite(age) || age < 0 || age >= lifetime || draft?.owner !== owner || draft.parent !== parent ||
         typeof draft.script !== 'string' || draft.script.length > 20_000 || !validChoice(draft.choice) || !validSetup(draft.setup) ||
         (draft.confirmedEngine !== undefined && typeof draft.confirmedEngine !== 'string') ||
+        (draft.previousMode !== undefined && draft.previousMode !== 'seedance' && draft.previousMode !== 'hollywood') ||
         (draft.previousEngine !== null && typeof draft.previousEngine !== 'string') ||
         (draft.previousSeconds !== null && (!Number.isFinite(draft.previousSeconds) || draft.previousSeconds <= 0))) return null
     return draft

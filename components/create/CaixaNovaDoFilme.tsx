@@ -1,5 +1,7 @@
 'use client'
 
+import { useUiCopy } from '@/components/InterfaceLanguage'
+
 import { publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 
 // The Film box uses the same Studio draft and generation handoff. More edits optional settings in place.
@@ -17,7 +19,7 @@ import { SHOWCASE_FILMS, SHOWCASE_ROTATION_FASE1 } from '@/lib/home/twoDoorsShow
 import { CREATE_EVENTS, CREATE_EXAMPLES, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
-import { MOTOR_PADRAO, ROTULO_PADRAO, kling4AoVivo } from '@/lib/create/motorOpcional'
+import { MOTOR_PADRAO, ROTULO_PADRAO, kling4AoVivo, duracoesDoMotor, durationOnSwitch } from '@/lib/create/motorOpcional'
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
 import { engineDisplayName } from '@/lib/enginePlanGate'
 import { CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_FOTO_FILME, CAIXA_NOVA_PLACEHOLDER, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
@@ -62,12 +64,23 @@ export type OrigemDoTexto = 'chip' | 'exemplo' | 'link' | 'pre_preenchido' | 'di
 
 const linguaCurta =(l: string) => l === 'auto' ? 'Auto voice' : NARRATION_LANGUAGES.find(x => x.code === l)?.native ?? l
 
-export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useFilmAdvanced>): ChipDaCaixa[] {
+export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useFilmAdvanced>, t: (v: string) => string = v => v): ChipDaCaixa[] {
+  const routeHint = (key: string) => {
+    if (key === 'hollywood' && !kling4AoVivo(c.kling4)) return <small>{t('Check Kling availability or choose Standard.')}</small>
+    const choices = duracoesDoMotor(key, kling4AoVivo(c.kling4))
+    const next = durationOnSwitch(c.duracao, choices)
+    if (!next) return null
+    return <small className="cx-engine-guide">
+      {t(key === MOTOR_PADRAO ? 'Start here for a narrated story' : 'Vertical film with narration')}
+      <span>{choices.join(' · ')} s</span>
+      {c.motor !== key && <span data-switch-duration={next}>{t(next === c.duracao ? 'Keep this length' : 'Length changes')} · {next === c.duracao ? next : c.duracao+' → '+next} s</span>}
+    </small>
+  }
   const opcao = (pressed: boolean, rotulo: string, aoClicar: () => void, dado: Record<string, string>) =>
     <button key={rotulo} type="button" className="cx-opcao" aria-pressed={pressed} onClick={aoClicar} {...dado}>{rotulo}</button>
   return [
     { id: 'duracao', nome: 'Length', icone: ICONE.tempo, valor: `${c.duracao} s`,
-      menu: f => <div className="cx-opcoes">{c.opcoesDuracao.map(d => opcao(c.duracao === d, `${d} s`, () => { c.setDuracao(d); f() }, { 'data-studio-duration': String(d) }))}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{c.opcoesDuracao.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={c.duracao === d} data-studio-duration={String(d)} onClick={() => { c.setDuracao(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : [30,35].includes(d) ? 'Short story' : d === 60 ? 'Full episode' : '')}</small></button>)}</div> },
     { id: 'formato', nome: 'Format', icone: c.formato === '16:9' ? <span style={{display:'flex',transform:'rotate(90deg)'}}>{ICONE.formato}</span> : ICONE.formato, valor: c.formato,
       menu: f => <div className="cx-opcoes">{c.formatos.map(x => opcao(c.formato === x, x, () => { c.setFormato(x); f() }, { 'data-studio-format': x }))}</div> },
     { id: 'narracao', nome: 'Narration', icone: ICONE.voz, valor: linguaCurta(c.lingua) + (c.palavraPorPalavra ? ' · word for word' : ''),
@@ -80,24 +93,25 @@ export function chipsDoFilme(c: CaixaNaMoldura, advanced: ReturnType<typeof useF
     // a conta pode usar; trancado leva aos planos e nunca vira o motor do pedido. Selo honesto: o nome é o do motor real (engineDisplayName).
     { id: 'motor', nome: 'Engine', icone: ICONE.motor, valor: c.motor === MOTOR_PADRAO ? ROTULO_PADRAO : engineDisplayName(c.motor), aoAbrir: c.abrirMotores,
       menu: f => <div className="cx-pilha" data-create-engine="">
-        {c.motoresEstado === 'lendo' ? <p className="cx-nota-menu" role="status">Checking which engines your account can use…</p> : null}
+        {c.motoresEstado === 'lendo' ? <p className="cx-nota-menu" role="status">{t('Checking available engines…')}</p> : null}
         {c.motores ? <div className="cx-lista" role="group" aria-label="Engine">
-          <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === MOTOR_PADRAO} data-studio-engine={MOTOR_PADRAO} onClick={() => { c.escolherMotor(MOTOR_PADRAO); f() }}>{ROTULO_PADRAO}<small>Recommended</small></button>
+          <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === MOTOR_PADRAO} data-studio-engine={MOTOR_PADRAO} onClick={() => { c.escolherMotor(MOTOR_PADRAO); f() }}>{ROTULO_PADRAO}{routeHint(MOTOR_PADRAO)}</button>
           {c.motores.map(o => o.estado === 'livre'
-            ? <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === o.key} data-studio-engine={o.key} onClick={() => { c.escolherMotor(o.key); f() }}>{o.nome}</button>
+            ? <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === o.key} data-studio-engine={o.key} onClick={() => { c.escolherMotor(o.key); f() }}>{o.nome}{routeHint(o.key)}</button>
             : o.estado === 'trancado'
               ? <a key={o.key} className="cx-opcao cx-opcao-larga cx-trancado" href={o.href} data-studio-engine-locked={o.key}>{o.nome}<small>{o.aviso}</small></a>
               : <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" disabled aria-disabled="true" data-studio-engine-paused={o.key}>{o.nome}<small>{o.aviso}</small></button>)}
         </div> : null}
-        {c.motoresEstado === 'falhou' ? <p className="cx-nota-menu" role="status">Could not check the other engines right now. Standard is ready.</p> : null}
+        {c.motoresEstado === 'falhou' ? <p className="cx-nota-menu" role="status">{t('Only Standard is available right now.')}</p> : null}
         {c.motor === 'hollywood' && kling4AoVivo(c.kling4) ? <p className="cx-nota-menu" data-kling4-film-limits="">{KLING4_PAID_COPY.limits}</p> : null}
-        {c.motores ? <p className="cx-nota-menu">The cost of your choice shows on the Generate button.</p> : null}
+        {c.motores ? <p className="cx-nota-menu">{t('Review the cost on Generate.')}</p> : null}
       </div> },
     { id: 'mais', nome: 'Advanced setup', icone: ICONE.mais, valor: 'More', inline: true, aoAbrir: advanced.open, menu: () => advanced.panel },
   ]
 }
 
 export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, reference }: { reference?: FilmReference; c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean }) {
+  const t = useUiCopy()
   const advanced = useFilmAdvanced(c)
   const standardOffer = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
   const exemplos = CREATE_EXAMPLES.film
@@ -201,15 +215,15 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, ref
       {preview && <FilmReferencePlayer settings={{ format: c.formato, seconds: c.duracao }} film={preview} key={preview.id} />}
       <div className="cx-coluna">
         <CaixaDeCriar
-          titulo={preview ? 'Make it yours' : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : CAIXA_NOVA_TITULO /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}
+          titulo={preview ? t('Make it yours') : isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : t(CAIXA_NOVA_TITULO) /* KINEO-GEMINI-100-0112: "free" só com o grátis provado (fora da lista de países ou conta paga, não há grátis) */}
           filmStylePicker={c.filmStylePicker}
           filmVoicePicker={c.filmVoicePicker}
-          texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={isChatGpt ? 'Paste your ChatGPT script here…' : CAIXA_NOVA_PLACEHOLDER} aviso={c.aviso} limiteMax={c.limiteMax}
+          texto={c.texto} aoEscrever={escrever} caixaRef={c.caixa} placeholder={isChatGpt ? 'Paste your ChatGPT script here…' : t(CAIXA_NOVA_PLACEHOLDER)} aviso={c.aviso} limiteMax={c.limiteMax}
           foto={modoGratis ? null : { tipo: 'settings', rotulo: CAIXA_NOVA_FOTO_FILME.rotulo, dica: CAIXA_NOVA_FOTO_FILME.dica }}
-          chips={chipsDoFilme(c, advanced).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
-          chipsRecolhidos={modoGratis ? { rotulo: 'Advanced options', aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
+          chips={chipsDoFilme(c, advanced, t).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
+          chipsRecolhidos={modoGratis ? { rotulo: t('Advanced options'), aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
           ideias={<>{ideias}{avisoGratis}</>}
-          depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : 'Voiced, scored and captioned automatically'}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
+          depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : t('Voiced, scored and captioned automatically')}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA}
           nota={c.visitor ? <GoogleNoTopo c={c} /> : <>{c.temFilmeGratis && <p className="cx-gratis" data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{filmReadyPermission.option}</>}

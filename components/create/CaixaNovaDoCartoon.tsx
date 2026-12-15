@@ -28,6 +28,8 @@ import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import FundoDeCinema from './FundoDeCinema'
 import { CARTOON_WORLDS, worldFor } from '@/lib/create/cartoonWorld'
 import FilmReferencePlayer from './FilmReferencePlayer'
+import { conflictingDoor } from '@/lib/cinematic/sceneAnchor'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { CartoonCast, CartoonPaths } from './CartoonPaths'
 import '@/app/recreate/recreate.css'
 import './create.css'
@@ -66,7 +68,7 @@ export const CARTOON_CAIXA_CSS = `
 .cx-debaixo{display:flex;flex-direction:column;gap:10px;margin:12px 4px 0}
 .cx-debaixo:empty{display:none}
 .cx-sala{border:1px solid var(--rc-line);border-radius:22px;background:var(--rc-card);padding:18px}
-.recreate.cx-tela.edition-palette.site-film-edition[data-create-shell="cartoon"] .cx-corpo::before{content:'Your cartoon story'}
+.recreate.cx-tela.edition-palette.site-film-edition[data-create-shell="cartoon"] .cx-corpo::before{content:attr(data-cartoon-label)}
 
 .recreate.cx-tela.edition-palette.site-film-edition .cx-foto-avatar{border-color:color-mix(in srgb,var(--sp-action,#e9a74b) 70%,transparent)}
 .recreate.cx-tela.edition-palette.site-film-edition .cx-rosto[aria-pressed="true"] img{border-color:var(--sp-action,#e9a74b)}
@@ -150,7 +152,9 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
 
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'cartoon', box: 'caixa_nova' }) }, [])
 
+  const t = useUiCopy()
   const revisando = k.reviewing
+  const reviewDoor = revisando && conflictingDoor(k.idea, k.script)
   const review = {
     en: { title: 'Edit your story', info: 'Narration & guidelines' },
     pt: { title: 'Edite sua história', info: 'Narração e orientações' },
@@ -204,9 +208,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     window.requestAnimationFrame(() => caixaRef.current?.focus())
   }
 
-  const opcao = (pressed: boolean, rotulo: string, aoClicar: () => void, dado: Record<string, string>) =>
-    <button key={rotulo} type="button" className="cx-opcao" aria-pressed={pressed} disabled={k.busy} onClick={aoClicar} {...dado}>{rotulo}</button>
-  const chipLegenda: ChipDaCaixa = { id: 'legenda', nome: k.t.captionsToggle, icone: ICONE.legenda, valor: k.captions ? 'Captions on' : 'No captions',
+  const chipLegenda: ChipDaCaixa = { id: 'legenda', nome: k.t.captionsToggle, icone: ICONE.legenda, valor: t(k.captions ? 'Captions on' : 'No captions'),
     menu: () => <div className="cx-pilha">
       <label className="cx-marcar" data-kids-captions="1"><input type="checkbox" checked={k.captions} onChange={e => k.setCaptions(e.target.checked)} />{k.t.captionsToggle}</label>
       <p className="cx-nota-menu">{k.t.captionsHint}</p>
@@ -223,7 +225,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
         </button>)}
       </div> },
     { id: 'duracao', nome: k.t.duration, icone: ICONE.tempo, valor: `${k.duration} s`,
-      menu: f => <div className="cx-opcoes">{KIDS_CARTOON_DURATIONS.map(d => opcao(k.duration === d, `${d} s`, () => { k.setDuration(d); f() }, { 'data-kids-duration': String(d) }))}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d === 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'narracao', nome: k.t.language, icone: ICONE.voz, valor: k.languageLabel,
       menu: () => <div className="cx-pilha">
         <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>
@@ -262,7 +264,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     </div>
     : k.sequel ? <div className="toon-carry" data-cartoon-continuation={k.character}>
       <img alt="" width="38" height="38" src={k.char.portrait} />
-      <span>{k.episodeNumber && <small>{{ en: 'Chapter', pt: 'Capítulo', es: 'Capítulo' }[k.ideaLang]} {k.episodeNumber}</small>}<b>{k.char.name}</b>{k.nextTitle && <> · {k.nextTitle}</>}</span>
+      <span>{k.episodeNumber && <small>{{ en: 'Chapter', pt: 'Capítulo', es: 'Capítulo' }[k.ideaLang]} {k.episodeNumber}</small>}<b>{k.char.name}</b> · Standard · {k.duration} s{k.nextTitle && <> · {k.nextTitle}</>}</span>
     </div>
     : world ? <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy}
       choose={choosePath} revert={previous && isPath ? restoreIdea : undefined} />
@@ -272,10 +274,11 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     </div> : null
 
   const depoisDosAjustes = revisando
-    ? <><details className="toon-info"><summary>{review.info}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
+    ? <>{reviewDoor && <p role="status" data-scene-warning="door" style={{ color:'var(--accent)',fontWeight:600 }}>{t('The door changes location. Check the story before generating.')}</p>}
+      <details className="toon-info"><summary>{review.info}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>
       {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
-    : <><p className="cx-linha-filme" data-cx-linha-filme="">{`${k.languageLabel} narration · captions ${k.captions ? 'on' : 'off'} · review first`}</p>{k.series}</>
+    : <><p className="cx-linha-filme" data-cx-linha-filme="">{t('Standard · Narrated cartoon')} · {k.languageLabel} · {t(k.captions ? 'Captions on' : 'No captions')}</p>{k.series}</>
 
   const debaixo = revisando
     ? <div className="cx-debaixo">
@@ -322,11 +325,11 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
-          titulo={revisando ? review.title : k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? `What happens to ${k.char.name}?` : CAIXA_NOVA_TITULO}
+          titulo={revisando ? review.title : k.sequel ? (k.ideaLang === 'pt' ? 'Próximo episódio' : k.ideaLang === 'es' ? 'Próximo episodio' : 'Next episode') : world ? t('What happens to {name}?').replace('{name}', k.char.name) : t(CAIXA_NOVA_TITULO)}
           texto={revisando ? k.script : textoDaIdeia}
           aoEscrever={revisando ? (v => k.setScript(v.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS))) : escreverIdeia}
           caixaRef={caixaRef}
-          placeholder={revisando ? k.t.storyHint : CAIXA_NOVA_CARTOON_PLACEHOLDER}
+          placeholder={revisando ? k.t.storyHint : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
           aviso={revisando ? (k.editedRefusal ?? k.error) : k.error}
           limiteMax={revisando ? KIDS_HANDOFF_PROMPT_MAX_CHARS : CARTOON_IDEA_MAX_CHARS}
           foto={revisando ? null : { tipo: 'avatar', src: k.char.portrait, rotulo: `${k.t.character}: ${k.char.name}`, dica: 'Change the character', chip: 'personagem' }}

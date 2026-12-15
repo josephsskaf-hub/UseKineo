@@ -308,7 +308,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const [reviewLoadedFor, setReviewLoadedFor] = useState<string | null>(null)
   const [reviewStorageError, setReviewStorageError] = useState(false)
   const review = reviewDraft && reviewDraft.owner === episodeActor && reviewDraft.parent === reviewParent ? reviewDraft : null
-  const parentId = siteNovoActive ? filmeDeOrigemDoLink(searchParams) : null
+  const episodeOrigin = filmeDeOrigemDoLink(searchParams)
+  const parentId = siteNovoActive ? episodeOrigin : null
   const episodeHandoff = useEpisodeHandoff(episodeActor, parentId, searchParams.get('prompt'))
   // KINEO-PRECO-VISIVEL-2026-09-02 — o padrao volta a ser o Kineo 1.
   // Medido em 30 dias, 427 pessoas com primeiro video: quem comeca no Seedance
@@ -732,10 +733,10 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const shortOffer = standardSelected && contaPaga && trialOn !== true ? shortStandard : null
   useEffect(() => {
     const avoidDefaultH3 = episodeHandoff || (siteNovoActive && ASSINANTE_SEM_H3_0712 === 'public' && !userPickedEngineRef.current)
-    if (avoidDefaultH3 && engine === 'seedance' && !shortStandard && !(review?.setup ?? review?.choice)) {
+    if (!episodeOrigin && avoidDefaultH3 && engine === 'seedance' && !shortStandard && !(review?.setup ?? review?.choice)) {
       setEngine('hollywood')
     }
-  }, [episodeHandoff, siteNovoActive, engine, shortStandard, review?.setup, review?.choice])
+  }, [episodeOrigin, episodeHandoff, siteNovoActive, engine, shortStandard, review?.setup, review?.choice])
   const cost = engine === 'hollywood' && kling4Availability?.paidLive ? (estrelaCr === 0 && kling4PromoZeroCredits(kling4Availability, duration) ? 0 : kling4PaidCredits([15, 30, 60].includes(duration) ? duration : 60) + estrelaCr) : creditCostForDuration(ENGINE_QUALITY[eng.key] ?? 'cinematic_ai', true, duration) + estrelaCr
 
   // ═══ KINEO-PRECO-VISIVEL-2026-09-02 — O SALDO EM FILMES ═══════════════════
@@ -805,7 +806,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const marcarEscolhaDeDuracao = () => { duracaoExplicitaRef.current = engine; setDuracaoAjustada(null) }
   const reviewLanguageBlocked = engine === 'hollywood' && !isHollywoodLanguage(language)
   const reviewFormatBlocked = engine === 'hollywood' && kling4Availability?.paidLive && (aspect !== '9:16' || estrelaLigada)
-  const reviewOptions = review && isPublicFilmEngine(engine)
+  const reviewOptions = (review || episodeOrigin) && isPublicFilmEngine(engine)
     ? engine === 'hollywood' && (kling4Availability === null || reviewLanguageBlocked || reviewFormatBlocked) ? []
       : publicFilmDurations([...new Set(engine === 'seedance'
         ? [...(seedance15Ok ? [15] : []), 35, 60]
@@ -882,7 +883,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     }
   }
   useEffect(() => {
-    if (!flagsProntas || scriptMode === 'clip' || estrelaLigada) return
+    // Continuations must keep the selected timing, even with a low balance.
+    if (episodeOrigin || !flagsProntas || scriptMode === 'clip' || estrelaLigada) return
     const r = duracaoQueOSaldoPaga({
       atual: duration,
       opcoes: engine === 'hollywood' && kling4Availability?.paidLive ? [15, 30, 60] : [...publicFilmDurations(curtasDoMotor(engine)), MIN_DURATION_ALL_ENGINES, 60],
@@ -895,7 +897,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     setDuration(r.duracao as StudioDuration)
     setDuracaoAjustada({ engine, de: r.de, para: r.duracao })
     void trackEvent(DURACAO_PELO_SALDO_EVENT, { engine, from: r.de, to: r.duracao, balance, from_cost: r.custoDe, to_cost: r.custoPara, version: DURACAO_PELO_SALDO_VERSION })
-  }, [flagsProntas, balance, engine, duration, contaPaga, seedance15Ok, curtasOk, scriptMode, estrelaLigada]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [episodeOrigin, flagsProntas, balance, engine, duration, contaPaga, seedance15Ok, curtasOk, scriptMode, estrelaLigada]) // eslint-disable-line react-hooks/exhaustive-deps
   const notaDuracaoAjustada = duracaoAjustada && duracaoAjustada.engine === engine && duracaoAjustada.para === duration && balance !== null && scriptMode !== 'clip'
     ? notaDaDuracaoPeloSaldo({ engine, para: duration, saldo: balance, segundosDoFilmeGratis: SEEDANCE_SHORT_SECONDS })
     : null
@@ -1352,14 +1354,20 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 : chatGptQuickstart === 'idea'
                   ? (t('Paste the idea from ChatGPT here…', 'Pega aquí la idea de ChatGPT…'))
                   : (t('What’s your video about? One idea in — a finished film out: voiced, scored and captioned.', '¿De qué trata tu vídeo? Una idea se convierte en un vídeo con voz, música y subtítulos.'))} />
-            {review && <EpisodeReviewPanel draft={review} engineName={reviewEngineName}
+            {episodeOrigin && !reviewParent && <div data-series-summary="" role="status" style={{marginBlock:10,fontSize:14}}>
+              <b>{t('Next episode')} · {reviewEngineName} · {duration} s</b>
+              <p>{!reviewOptions.includes(duration) ? t('Check the format and duration before continuing.') :
+                (searchParams.get('engine') === engine && Number(searchParams.get('duration')) === duration)
+                ? t('Keep these settings for a consistent series.') : t('Settings have changed. Review the duration and cost.')}</p>
+            </div>}
+            {review && <EpisodeReviewPanel draft={review} currentMode={engine} engineName={reviewEngineName}
               enoughCredits={balance === null ? null : balance >= cost}
               duration={duration} speech={reviewSpeech} available={reviewOptions} confirmed={reviewConfirmed}
               onConfirm={confirmEpisode} onEdit={() => promptRef.current?.focus()} onPlans={openEpisodePlans} />}
-            {review && reviewLanguageBlocked && <p role="status" className="mt-2 text-xs">Choose Standard for this narration language, or change the language.</p>}
-            {review && reviewFormatBlocked && <p role="status" className="mt-2 text-xs">Kling 4.0 requires 9:16 without face references. Change the format or choose Standard.</p>}
-            {review?.setup && !reviewConfirmed && <p role="status" className="mt-2 text-xs">Review the settings and confirm again to continue.</p>}
-            {reviewStorageError && <p role="alert">Your draft could not be saved in this tab. Copy your text before leaving.</p>}
+            {review && reviewLanguageBlocked && <p role="status" className="mt-2 text-xs">{t('Choose Standard for this narration language, or change the language.')}</p>}
+            {review && reviewFormatBlocked && <p role="status" className="mt-2 text-xs">{t('Kling 4.0 requires 9:16 without face references. Change the format or choose Standard.')}</p>}
+
+            {reviewStorageError && <p role="alert">{t('Your draft could not be saved in this tab. Copy your text before leaving.')}</p>}
             {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
             {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}
             {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {

@@ -10552,6 +10552,7 @@ export default function GenerateClient({
           ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
           ...(filmLook ? { look: filmLook } : {}),
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
+          ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
           generationId: cinematicGenerationId,
           prompt: trimmed,

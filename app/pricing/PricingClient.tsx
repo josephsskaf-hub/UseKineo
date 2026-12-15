@@ -196,7 +196,7 @@ import {
 import { CARD_TRIAL_LIVE, CARD_TRIAL_SECONDARY_LABEL } from '@/lib/checkoutPricing'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
-import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
 import { FilmsLikeThisNote, FilmsMadeProof } from '@/components/checkout/ValorNoCheckout' // KINEO-VALOR-NO-CHECKOUT-3110 — "Which plan fits me?", prova social real e "≈ N more films like this"
@@ -433,6 +433,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const OFFER = useFreeTierOffer()
   const kling4Availability = useKling4PaidAvailability()
   const klingPaidName = kling4PaidName(kling4Availability)
+  const pricingText = useUiCopy()
   const interfaceLanguage = useInterfaceLanguage()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
@@ -1654,7 +1655,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                 billing === 'monthly' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              Monthly
+              {pricingText('Monthly')}
             </button>
             <button
               type="button"
@@ -1663,7 +1664,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                 billing === 'annual' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              Annual
+              {pricingText('Annual')}
               <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-black text-[var(--accent)]">
                 {annualOfferLive ? <>Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%</> : <>Save {ANNUAL_DISCOUNT_PERCENT}%</>}
               </span>
@@ -2408,7 +2409,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           </div>}
           {referencePeople}
         </details>
-        <div className="pricing-final"><a href="#plans">Choose your plan</a></div>
+        <div className="pricing-final"><a href="#plans">{pricingText('Choose your plan')}</a></div>
         </section>
 
       {/* KINEO-PRECOS-0511 [fundador 05/11, print: "tire essas coisas de starter, creator e estúdio que está lá embaixo"] — a barra fixa de baixo saiu. */}

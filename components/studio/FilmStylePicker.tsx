@@ -1,3 +1,6 @@
+'use client'
+
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 
@@ -19,13 +22,14 @@ const CSS = `
 `
 
 export default function FilmStylePicker({ look, text, onSelect }: { look?: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
-  return <div className="film-style-picker" role="group" aria-label="Film style">
+  const t = useUiCopy()
+  return <div className="film-style-picker" role="group" aria-label={t('Film style')}>
     <style>{CSS}</style>
-    <span className="film-style-picker-label" aria-hidden="true">Film style</span>
+    <span className="film-style-picker-label" aria-hidden="true">{t('Film style')}</span>
     <div className="film-style-picker-options">
       {OPTIONS.map(option => (
         <button key={option.look} type="button" aria-pressed={look === option.look} onClick={() => onSelect(option.look)}>
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>

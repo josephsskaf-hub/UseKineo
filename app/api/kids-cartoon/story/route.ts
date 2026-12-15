@@ -46,7 +46,7 @@ const PATH = '/api/kids-cartoon/story'
 
 /** A faixa de palavras do Seedance 1.5 na duração e na língua (a mesma conta do /api/generate-script para 'cinematic_ai'). */
 function kidsStoryWordBand(duration: number, language: string, idea: string): { min: number; max: number; aceita: number } { // KINEO-DESENHO-15S-ACEITA-2710
-  if (duration === 35) return cartoonVoiceBand35(idea, language)
+  if (duration === 35 || duration === 60) return cartoonVoiceBand35(idea, language, duration)
   const regua = writerRateFor('cinematic_ai', idea, language)
   const idioma = duration === SEEDANCE_SHORT_SECONDS ? language : undefined
   const min = minWordsFor(duration, regua.wordsPerSecond, regua.coverage, idioma)
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
       return recusa(503, lang === 'pt' ? 'O escritor está ocupado agora. Nada foi cobrado — tente de novo em um minuto.' : 'The story writer is busy right now. Nothing was charged — try again in a minute.', 'writer_unavailable')
     }
     // The actual script can select a different voice than the idea. Keep the existing retry and never cut a sentence.
-    const spoken = request.duration === 35 ? cartoonVoiceBand35(texto, request.language) : null
+    const spoken = request.duration === 35 || request.duration === 60 ? cartoonVoiceBand35(texto, request.language, request.duration) : null
     const conferida = kidsStoryCheck(texto, { character: request.character, minWords: spoken?.min ?? band.min, maxWords: band.aceita }) // KINEO-DESENHO-15S-ACEITA-2710
     if (conferida.ok) {
       if (spoken && narrationWordCount(conferida.script, request.language) > spoken.aceita) { motivo = 'too_long'; continue }
