@@ -8,6 +8,8 @@ import { useEffect, useRef } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import './cartoonSequel.css'
+import InviteSlot from '@/components/originals/InviteSlot'
+import { cartoonStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
 
 const copy = {
   en: ['Next episode', 'What happens next?', 'Choose an idea to edit. No credits used.', 'Open my episode plan'],
@@ -73,6 +75,7 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
       </div>
       <div className="kcs12-edit">{hint}</div>
       {onPlan && <button type="button" className="kcs12-plan" onClick={onPlan}>{plan} →</button>}
+      {ORIGINALS_PREVIEW && parent && source && <InviteSlot key={parent} film={parent} name={cast[0]?.name || 'My cartoon'} story={cartoonStory(memory)} src={source} edit={index=>onChoose(nextCartoonIdeas(memory,ui)[index])}/>}
     </section>
   )
 }

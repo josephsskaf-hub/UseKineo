@@ -7,6 +7,8 @@ import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, type NextStepSurface } from '@/lib/
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { duracaoDoStudio, ideiaDeReserva, linkDoProximoEpisodio, motorDoStudio } from '@/lib/proximoEpisodioLink'
 import './filmDirections.css'
+import InviteSlot from '@/components/originals/InviteSlot'
+import { filmStory, ORIGINALS_PREVIEW } from '@/lib/originals/story'
 
 import { useStoryStills } from './useStoryStills'
 
@@ -58,22 +60,26 @@ export default function FilmDirections({ source, poster, videoId, title, surface
   if (!valid || !title.trim()) return null
   const custom = linkDoProximoEpisodio({prompt:ideiaDeReserva(title),parentVideoId:videoId,
     engine:motor,duration:duracaoDoStudio(motor,duration),language})
+  const choiceHref = (idea:string) => {
+    return linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
+      engine: motor, duration: duracaoDoStudio(motor,duration), language })!
+  }
+  function openChoice(i:number, ev?: React.MouseEvent<HTMLAnchorElement>) {
+    const { id, idea } = options[i]
+    if (proximoEpisodioOcupado()) { ev?.preventDefault(); return }
+    setPick(id)
+    void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions', choice:i+1})
+    void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId,
+      fallbackHref:choiceHref(idea), engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
+      direction:id, directionIdea:idea},ev)
+  }
   return <section aria-labelledby={heading} className="k-direction kc-story">
     {surface === 'delivery' && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
     <div className="kd-heading"><h3 id={heading}>What happens <em>next?</em></h3></div>
     {surface === 'delivery' && <p className="kd-intro">Pick a direction, then edit your next episode in Studio.</p>}
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
-        const href = linkDoProximoEpisodio({ prompt: directedIdea(ideiaDeReserva(title), idea), parentVideoId: videoId,
-          engine: motor, duration: duracaoDoStudio(motor,duration), language })!
-        return <a key={id} href={href} aria-disabled={!!busy} onClick={ev => {
-          if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
-          setPick(id)
-          void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions', choice:i+1})
-          void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId,
-            fallbackHref:href, engine, durationSeconds:duration, durationIsTarget:surface === 'delivery', language,
-            direction:id, directionIdea:idea},ev)
-        }}>
+        return <a key={id} href={choiceHref(idea)} aria-disabled={!!busy} onClick={ev => openChoice(i,ev)}>
           {stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
           <span><strong>{busy === videoId && id === pick ? 'Opening…' : label}</strong><small>{idea}</small></span>
         </a>
@@ -84,5 +90,6 @@ export default function FilmDirections({ source, poster, videoId, title, surface
         if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
         void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'custom'})
       }}>✎　Write my own</a>}
+    {ORIGINALS_PREVIEW && source && <InviteSlot key={videoId} film={videoId} name={title} story={filmStory(title)} src={source} poster={poster ?? undefined} edit={openChoice}/>}
   </section>
 }
