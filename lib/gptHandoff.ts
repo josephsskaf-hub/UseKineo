@@ -118,7 +118,7 @@ export type HandoffEngine = (typeof HANDOFF_ENGINES)[number]
 // ChatGPT (/llms.txt, /api/facts) é só esta lista: ninguém recomenda a uma conta nova um motor que ela não vê.
 // O contrato do app do ChatGPT em revisão (lib/mcp/chatgptContract.ts CHATGPT_V1_ENGINES) NÃO lê daqui de propósito.
 // KINEO-MOTORES-SAEM-0511 — Kling 2.5 e Veo 3.1 entram aqui: link velho não quebra (o Studio abre no Seedance 1.5, lib/growth/entradaSeedance15.ts motorDaUrl), e ninguém mais os ensina.
-export const UNADVERTISED_HANDOFF_ENGINES: readonly HandoffEngine[] = ['fast', 'omni', 'kling', 'veo']
+export const UNADVERTISED_HANDOFF_ENGINES: readonly HandoffEngine[] = ['fast', 'omni', 'kling', 'veo', 'h3']
 export const ADVERTISED_HANDOFF_ENGINES: readonly HandoffEngine[] = HANDOFF_ENGINES.filter(
   (engine) => !UNADVERTISED_HANDOFF_ENGINES.includes(engine),
 )

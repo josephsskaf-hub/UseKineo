@@ -112,7 +112,10 @@ function fixture(options = {}) {
     },
   })
   claims = load('@/lib/cinematic/claim'); compose = load('@/lib/composeClaim')
-  const quality = 'cinematic_h3', cost = 45, model = options.model ?? modelH3
+  // Exercise an eligible signed Gemini slot. Retired H3 requests must stop before the lock.
+  const model = options.model ?? modelOmni
+  const quality = model === modelOmni ? 'cinematic_ai' : 'cinematic_h3'
+  const cost = model === modelOmni ? 35 : 45
   const body = { generationId, sceneIndex: 0, oldRequestId: options.nullId ? null : 'old-request-id', model, sanitize: true, ...(options.body ?? {}) }
   for (const key of options.omit ?? []) delete body[key]
   const birthId = claims.cinematicClaimId(userId, generationId)
@@ -153,6 +156,14 @@ function fixture(options = {}) {
   return api
 }
 
+for (const model of [modelH3, modelI2V]) {
+  const f = fixture({ model })
+  const result = await f.post()
+  eq(result.status, 410, 'Retired scene cannot be retried')
+  eq(f.openaiPosts.length + f.posts.length, 0, 'No provider call for retired models')
+  eq(f.operations.length, 0, 'Retired engine is rejected before any claim or lock operation')
+}
+
 for (const options of [
   { anonymous: true }, { noKey: true }, { omit: ['generationId'] }, { omit: ['oldRequestId'] }, { omit: ['sceneIndex'] }, { omit: ['model'] },
   { forged: true }, { status: 'released' }, { status: 'pending' }, { status: 'done' }, { notTerminal: true }, { readyTarget: true }, { noReadyClip: true },
@@ -190,12 +201,12 @@ async function attemptCompose(f) {
   const exports = {}
   vm.runInNewContext(ts.transpileModule(`export ${claimFn.getText(ast)}`, { compilerOptions: { module: 1, target: 9 } }).outputText, {
     exports, composeAdmin: f.db, authenticatedUserId: f.userId, generationId: f.generationId, claimId: f.compose.composeClaimId(f.userId, f.generationId),
-    ...f.compose, serviceRoleKey: f.secret, quality: 'cinematic_h3', duration: 60, body: {}, voiceoverScript: '', episodeNarrationForMemory: () => '',
+    ...f.compose, serviceRoleKey: f.secret, quality: f.birth.metadata.quality, duration: 60, body: {}, voiceoverScript: '', episodeNarrationForMemory: () => '',
     ownsSubmissionClaim: false, submissionClaimIsCreditHold: false, console: { error() {} }, unavailableClaimResponse: blocked,
     submissionOwner: 'compose-fixture-owner', submissionAuthority: '', cinematicBirthClaim: null,
     responseForClaimRow: async row => { ok(row.metadata.scene_retry, 'Actual compose sees retry-owned row'); return { pending: true } },
   })
-  const result = await exports.claimGenerationSubmission(45, false)
+  const result = await exports.claimGenerationSubmission(f.birth.metadata.credit_cost, false)
   eq(result.kind, 'existing', 'Actual compose INSERT collides on same mutex PK')
 }
 {
@@ -208,7 +219,9 @@ async function attemptCompose(f) {
   eq(f.posts[0].body.duration, 8, 'Duration comes from signed response, not mutable request')
   ok(!JSON.stringify(f.posts).includes('attacker.invalid'), 'Anchor not replaced from browser payload')
   eq(f.openaiPosts[0].messages[1].content, f.birth.metadata.response.scene_prompts[0], 'Sanitize receives signed source, not arbitrary browser prompt')
-  eq(f.posts[0].body.generate_audio, undefined, 'No unsupported H3 audio switch')
+  eq(f.posts[0].url, 'https://queue.fal.run/' + modelOmni, 'Only the signed Gemini model is submitted')
+  eq(f.posts[0].body.image_url, f.birth.metadata.response.scene_anchor_urls[0], 'Anchor from signed source')
+  eq(f.posts[0].body.generate_audio, undefined, 'No unsupported audio switch on this Gemini route')
   const verified = await f.claims.loadVerifiedCinematicClaim(f)
   ok(verified.ok && verified.claim.falRequestIds[0] === 'new-request-id', 'Successful retarget passes real HMAC and response binding')
   eq(Boolean(f.mutex()), false, 'Mutex deleted ONLY AFTER retarget')

@@ -56,14 +56,14 @@ function fixture(transform = null) {
     { type: 'text', track: 5, text: 'The canonical spoken words.', time: 0, duration: 15 },
   ] }
   const inputs = [0, 1, 2].map(index => ({ prompt: `Scene ${index}: the same cat discovers a golden key beside the old door.`, duration: '6', image_url: 'https://fixture.invalid/scene-0-base.jpg', resolution: '720p', aspect_ratio: '9:16', generate_audio: false, seed: 100 + index }))
-  const claim = { engine: 'seedance', quality: 'cinematic_ai', generationId: 'generation-source-2610', status: 'settled', userId: 'owner-source',
-    falModels: Array(3).fill(classic.SEEDANCE_I2V_MODEL), authorizedCompletedUrls: [0, 1, 2].map(index => `https://fixture.invalid/scene-${index}.mp4`),
+  const claim = { engine: 'kling', quality: 'cinematic_kling', generationId: 'generation-source-2610', status: 'settled', userId: 'owner-source',
+    falModels: Array(3).fill(classic.KLING_I2V_MODEL), authorizedCompletedUrls: [0, 1, 2].map(index => `https://fixture.invalid/scene-${index}.mp4`),
     response: { scene_fal_inputs: inputs, scene_narrations: ['It opens.', 'It finds a key.', 'It returns.'], original_source: source }, resolutionReference: 'cinematic-offline-2610' }
   const initial = { version: 'free15-gate-v1', status: 'ready', source, captionElements: [], captionEvidence: null, attempted: false, reason: 'awaiting_assembly', updatedAt: Date.now(),
     context: { asked: 'A cat finds a key.', narration: 'It opens the door, finds a key, and returns.', language: 'en' } }
   const server = load('@/lib/free15GateServer')
   const context = { db, secret: 'offline-signing-key', userId: claim.userId, renderId: 'original-render-source' }
-  return { calls, core, source, claim, inputs, saved, initial, context,
+  return { calls, core, classic, kling4: load('@/lib/freeRedo/kling4Scene'), source, claim, inputs, saved, initial, context,
     seed: () => server.storeFree15Gate({ ...context, state: initial }),
     run: () => server.runFree15Gate({ ...context, claim, media }),
     finishScene: () => { sceneDone = true }, finishRender: () => { renderDone = true },
@@ -87,20 +87,58 @@ async function completeRepair(transform = null) {
 
 let checks = 0
 const check = async (name, fn) => { await fn(); checks++; console.log('PASS ' + name) }
+await check('retired inputs never submit a repair or pass a rejected frame', async () => {
+  for (const key of ['SEEDANCE_I2V_MODEL', 'H3_TURBO_I2V_MODEL']) {
+    const h = fixture()
+    assert.ok(h.classic[key])
+    h.claim.falModels.fill(h.classic[key])
+    assert.equal(await h.seed(), true)
+    assert.equal((await h.run()).status, 'pending')
+    const verdict = await h.run()
+    assert.equal(verdict.status, 'failed')
+    assert.equal(h.calls.judgments, 1)
+    assert.equal(h.calls.scenes.length + h.calls.renders.length, 0)
+  }
+})
+// A five-second cut inside one finished Kling 4 film cannot be sent to a retired fallback.
+// Distinguish a valid scene plan with no permitted adapter from an invalid source.
+await check('Kling 4 source with no allowed repair provider cannot queue H3 or pass a defective shot', async () => {
+  const h = fixture()
+  const url = 'https://fixture.invalid/whole-kling4.mp4'
+  const shots = h.inputs.map(({ prompt, image_url }, index) => ({
+    prompt, still_url: image_url, start_seconds: index * 5, duration_seconds: 5,
+  }))
+  h.source.elements.splice(0, 3, { type: 'video', track: 2, source: url, time: 0, duration: 15 })
+  Object.assign(h.claim, { engine: 'seedance', quality: 'cinematic_ai', falModels: ['kling/v4/image-to-video'], authorizedCompletedUrls: [url] })
+  Object.assign(h.claim.response, {
+    duration: 15, aspect: '9:16', quality: 'cinematic_ai',
+    kling4_trial: { version: 'kling4_trial_2810', engine_used: 'kling4', scene_plan: shots },
+    scene_fal_inputs: [{ multi_prompt: shots.map(({ prompt }) => ({ prompt, duration: 5 })) }],
+  })
+  const raw = h.kling4.cenasKling4ParaRefazer(h.claim, h.source)
+  assert.equal(raw.length, 3)
+  assert.ok(raw.every(scene => scene.model === h.classic.H3_TURBO_I2V_MODEL))
+  assert.equal(h.core.cenasDoFilme(h.claim, h.claim.userId, h.source).length, 0)
+  assert.equal(await h.seed(), true)
+  await h.run()
+  const rejected = await h.run()
+  assert.equal(rejected.status, 'failed')
+  assert.equal(rejected.reason, 'scene_defect_not_located')
+  assert.equal(h.calls.scenes.length + h.calls.renders.length, 0)
+})
 await check('legacy signed text-bearing prop is made blank before the single repair submit', async () => {
   const h = fixture(); h.inputs[1].prompt = 'A woman in a red coat holds a phone screen displaying a dramatic message.'
   await h.seed(); await h.run()
+  assert.equal(h.calls.scenes.length, 1, 'One authorized image-to-video repair')
   const sent = h.calls.scenes[0].input
   assert.match(sent.prompt, /woman in a red coat holds a phone screen filled with abstract/)
   assert.doesNotMatch(sent.prompt, /displaying a dramatic message/)
-  assert.equal(sent.image_url, h.inputs[1].image_url); assert.equal(sent.duration, Number(h.inputs[1].duration)) // KINEO-SEEDANCE-SAI-1111: a cena Seedance é refeita no H3 Turbo (duração número)
+  assert.equal(sent.image_url, h.inputs[1].image_url); assert.equal(sent.duration, h.inputs[1].duration)
 })
 function assertSignedInput(h) {
-  const vivo = h.core.cenaNoMotorVivo(h.claim.falModels[1], h.inputs[1]) // KINEO-SEEDANCE-SAI-1111 — cena Seedance 1.5 refeita no H3 Turbo, com a foto e o texto assinados
-  assert.equal(h.calls.scenes[0].model, vivo.model)
-  assert.equal(vivo.model, 'minimax/h3-max-turbo/image-to-video')
+  assert.equal(h.calls.scenes[0].model, h.classic.KLING_I2V_MODEL)
   const { prompt, ...sent } = h.calls.scenes[0].input
-  const { prompt: originalPrompt, ...original } = vivo.input
+  const { prompt: originalPrompt, ...original } = h.inputs[1]
   assert.deepEqual(sent, original)
   assert.equal(originalPrompt, h.inputs[1].prompt)
   assert.match(prompt, /^Repair this shot:/)

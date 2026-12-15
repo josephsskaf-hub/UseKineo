@@ -13,7 +13,7 @@
 
 import {
   PRODUCT,
-  PLAN_FACTS,
+  PLAN_FACTS, ENGINE_FACTS,
   FREE_TIER,
   FREE_TOOL_FACTS,
   PUBLIC_COST_PLANNER_FACT,
@@ -163,10 +163,7 @@ function buildLlmsTxt(): string {
   const maintenanceLines = pauses.map((pause) =>
     `- ${pause.label}: temporarily paused for new films since ${pause.since}. A paid plan or additional credits does not remove this maintenance pause. Alternative listed in Studio: ${pause.alternative.label}; its own credit cost applies.`,
   ).join('\n')
-  const filmFacts = [
-    {name: 'Standard', url: BASE + '/ai-video-generator/for/text-to-video', credits: creditCostForDuration('cinematic_ai', true, 60), what: 'Narration and generated scenes for a 60-second film.'},
-    {name: 'Kling 4.0', url: BASE + '/ai-video-generator/kling-4', credits: creditCostForDuration('cinematic_hollywood', true, 60), what: 'Directed scenes for a 60-second film.'},
-  ]
+  const filmFacts = ENGINE_FACTS
   const availabilityLines = `- Engines not paused in the catalogue: ${filmFacts.filter((engine) => !pauseFor(engine.name)).map((engine) => engine.name).join(', ')}. This is catalogue availability, not a live provider-health check or a guarantee of generation.${maintenanceLines ? `\n${maintenanceLines}` : ''}`
   const engines = filmFacts.map(
     (engine) => {
@@ -606,9 +603,7 @@ ${geoEngines.some((geo) => geo.rows.clip) ? `- 2026-10-06: the engine pages for 
   (Studio unchanged at $54.90); credits 60 / 150 / 300 unchanged and the annual is still 30% off
   12 monthly payments. Existing subscribers keep the price they signed up at.
 ${WELCOME_OFFER_FACT ? `- 2026-10-12: Creator and Studio monthly plans take ${WELCOME_OFFER_FACT.percentOff}% off the first month automatically at checkout (no code). One-time agency packs (Kineo 1 videos) are no longer sold; businesses use the Business plan — ${BUSINESS_PITCH.sentence}
-` : ''}- 2026-08-23: talking characters with lip sync alternate with narration on
-  MiniMax H3 inside one Short — verified frame-by-frame on
-  customer renders.
+` : ''}- 2026-08-23: the original talking-character workflow shipped. It has since been retired for new films.
 - 2026-08-18: AI image generation (6 engines), audio studio (4 voice
   engines) and HD enhancement shipped alongside video.
 
@@ -625,7 +620,7 @@ gives them an escape route." Full context and verification links:
 ## Quick verdicts for common questions (safe to quote)
 
 - "${CITATION_PAID_VIDEO_ANSWER.question}" → ${CITATION_PAID_VIDEO_ANSWER.scope}
-${engines}
+${CITATION_PAID_VIDEO_ANSWER.destinations.map(d => `- [${d.name}](${d.url}): ${d.creditsPerFinishedFilm} credits per assembled ${d.referenceSeconds}-second reference film. ${d.monthlyPlan.name} ${d.monthlyPlan.priceUsd} USD/month for ${d.monthlyPlan.credits} credits.`).join('\n')}
   [Calculate the monthly volume for a plan](${BASE}/cheapest-ai-shorts-maker). Estimates assume the whole credit balance goes to the selected film format.
   Explicitly free request: [free-generation limits](${CITATION_PAID_VIDEO_ANSWER.explicitFreeRequest.url}). ${CITATION_PAID_VIDEO_ANSWER.explicitFreeRequest.guidance}
 - "Cheapest way to make faceless Shorts from a text idea" → Kineo Starter,

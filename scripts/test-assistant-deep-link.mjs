@@ -30,8 +30,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { moduleAt } from './gpt-5h-test-support.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
@@ -71,20 +71,10 @@ const stripComments = (src) =>
     .join('\n')
 
 // ═══ (A) EXECUÇÃO da lib pura ═══════════════════════════════════════════════
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('@/')) {
-      const abs = path.join(ROOT, specifier.slice(2))
-      const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
-      return { url: pathToFileURL(file).href, shortCircuit: true }
-    }
-    return nextResolve(specifier, context)
-  },
-})
 
 let L = null
 try {
-  L = await import(pathToFileURL(path.join(ROOT, LIB)).href)
+  L = await moduleAt(LIB)
 } catch (e) {
   check('(A0) lib/gptHandoff.ts EXECUTA neste Node', false, `${process.version}: ${e && e.message}`)
 }
@@ -119,8 +109,8 @@ if (L) {
   const expectedChannels = ['gpt_store', 'assistant_link', 'paste_page', 'claude_connector', 'chatgpt_plugin']
   check('(A3) catálogo exato de cinco canais aprovados, na ordem histórica', JSON.stringify(L.HANDOFF_CHANNELS) === JSON.stringify(expectedChannels))
   check('(A3) todos os canais têm etiquetas próprias e passam pelo validador', expectedChannels.every(channel => L.isHandoffChannel(channel) && utm(L.buildStudioDestination({ ...base, channel })).get('utm_source') === L.CHANNEL_TAGS[channel].utmSource) && new Set(expectedChannels.map(channel => L.CHANNEL_TAGS[channel].utmSource)).size === expectedChannels.length)
-  check('(A3) motores legados continuam aceitos, mas não anunciados', L.isHandoffEngine('fast') && L.isHandoffEngine('omni') && JSON.stringify(L.UNADVERTISED_HANDOFF_ENGINES) === JSON.stringify(['fast', 'omni']))
-  check('(A3) lista anunciada vem do filtro canônico, sem remover outro motor', JSON.stringify(L.ADVERTISED_HANDOFF_ENGINES) === JSON.stringify(L.HANDOFF_ENGINES.filter(engine => !['fast', 'omni'].includes(engine))))
+  check('(A3) links antigos continuam aceitos sem anunciar motores retirados', ['fast','omni','kling','veo','h3'].every(key => L.isHandoffEngine(key) && L.UNADVERTISED_HANDOFF_ENGINES.includes(key)))
+  check('(A3) novos links anunciam Standard e Kling', JSON.stringify(L.ADVERTISED_HANDOFF_ENGINES) === JSON.stringify(['seedance', 'hollywood']))
   check('(A3) DEFAULT_CHANNEL executado = gpt_store', L.DEFAULT_CHANNEL === 'gpt_store', String(L.DEFAULT_CHANNEL))
   check('(A3) isHandoffChannel aceita os dois e recusa o resto', L.isHandoffChannel('gpt_store') && L.isHandoffChannel('assistant_link') && !L.isHandoffChannel('chatgpt_gpt') && !L.isHandoffChannel(null))
   check('(A3) CHANNEL_TAGS.gpt_store == constantes de sempre', L.CHANNEL_TAGS.gpt_store.utmSource === L.HANDOFF_UTM_SOURCE && L.CHANNEL_TAGS.gpt_store.intentCampaign === L.HANDOFF_INTENT_CAMPAIGN)
@@ -180,7 +170,7 @@ check("(B5) ASSISTANT_LINK_PATH = '/make' na lib (única fonte)", /export const 
 // GPT-LOJA-2026-09-24 — reancorado com motivo: @/lib/textLanguage entrou (idioma do roteiro vai ao Studio); é folha pura, zero import.
 // Reancorado 29/09 (revisão da E2b, achado 3): @/lib/scriptParser e @/lib/durationByEngine entraram (a régua e o teto de
 // fala do filme de 15 s) — folhas puras, zero import (test-gpt-handoff A0 confere a pureza das duas).
-check('(B5) a lib importa só @/lib/aspect, @/lib/narrationFit, @/lib/textLanguage, @/lib/scriptParser, @/lib/durationByEngine e node:crypto (continua sem banco/rede)', [...lib.matchAll(/^import (?:\{[^}]*\}|[^\n{]*) from '([^']+)'/gm)].map((m) => m[1]).every((s) => s === '@/lib/aspect' || s === '@/lib/narrationFit' || s === '@/lib/textLanguage' || s === '@/lib/scriptParser' || s === '@/lib/durationByEngine' || s === 'node:crypto'))
+check('(B5) a lib importa só @/lib/aspect, @/lib/narrationFit, @/lib/textLanguage, @/lib/scriptParser, @/lib/durationByEngine, @/lib/kling4PaidPolicy e node:crypto (continua sem banco/rede)', [...lib.matchAll(/^import (?:\{[^}]*\}|[^\n{]*) from '([^']+)'/gm)].map((m) => m[1]).every((s) => s === '@/lib/aspect' || s === '@/lib/narrationFit' || s === '@/lib/textLanguage' || s === '@/lib/scriptParser' || s === '@/lib/durationByEngine' || s === '@/lib/kling4PaidPolicy' || s === 'node:crypto'))
 
 // ═══ (C) app/make/route.ts ══════════════════════════════════════════════════
 const makePath = path.join(ROOT, MAKE)

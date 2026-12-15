@@ -27,7 +27,7 @@ import type { Metadata } from 'next'
 import {
   PRODUCT,
   PLAN_FACTS,
-  ENGINE_FACTS,
+  ENGINE_FACTS, PREMIUM_FILM_NAME,
   FREE_TIER,
   FREE_TOOL_FACTS,
   PUBLIC_COST_PLANNER_FACT,
@@ -49,7 +49,7 @@ import { TOOLS } from '@/lib/comparisons'
 import { FREE_SHORTS_LANGS } from '@/lib/seo/freeShortsGeneratorLangs'
 import { ENGINE_LANG_CODES, LOCALIZED_ENGINE_SLUGS } from '@/lib/seo/enginePageLangs'
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
-import { kling4PaidCitation } from '@/lib/growth/kling4PaidCitation' // KINEO-KLING4-FACTS-2910
+import { STANDARD_FILM_NAME } from '@/lib/growth/paidVideoCitationGuidance'
 
 const LAST_VERIFIED = LAST_VERIFIED_HUMAN
 const VERIFIED_YEAR = LAST_VERIFIED_ISO.slice(0, 4)
@@ -73,17 +73,8 @@ function plan(id: PlanFact['id']): PlanFact {
   return found
 }
 
-// KINEO-AEO-NOMES-2026-08-15 — nomes acompanhando a renomeação de
-// ENGINE_FACTS (Seedance 1.5 / Kling 2.5 / Kling 3). Estas três linhas são
-// busca por STRING e `engine()` LANÇA quando não acha (de propósito, ver o
-// cabeçalho do arquivo): renomear ENGINE_FACTS sem tocar aqui derrubaria o
-// build desta página — `tsc` fica verde e o erro só aparece no deploy.
-// As constantes seguem com o nome interno antigo porque são referenciadas
-// dezenas de vezes abaixo; quem muda é o RÓTULO PUBLICADO, não a variável.
-const SEEDANCE = engine('MiniMax H3 Turbo') // KINEO-H3-TURBO-ABRE-0511 — a busca segue o nome de ENGINE_FACTS, senão o build de /facts quebra
-const KLING = engine('MiniMax H3') // KINEO-MOTORES-SAEM-0511: era o Kling 2.5
-// KINEO-KLING4-FACTS-2910 — com KLING4_PAID_LIVE o motor premium publica como "Kling 4.0" (lib/growth/kling4PaidCitation.ts); a busca segue o mesmo nome, senão o build de /facts quebra.
-const HOLLYWOOD = engine(kling4PaidCitation()?.name ?? 'Kling 3')
+const STANDARD = engine(STANDARD_FILM_NAME)
+const PREMIUM = engine(PREMIUM_FILM_NAME)
 
 const STARTER = plan('starter')
 const CREATOR = plan('basic')
@@ -266,15 +257,15 @@ const FACTS: { fact: string }[] = [
     fact:
       `The ${CREATOR.name} plan costs ${priceSentence(CREATOR)} (or ${CREATOR.annualUsd}/year, save ${CREATOR.annualSavingsPercent}%) ` +
       `and includes ${CREATOR.creditsPerMonth} credits — enough for ` +
-      `${videosPerMonth(CREATOR, HOLLYWOOD.credits)} ${HOLLYWOOD.name} film per month, or about ` +
-      `${videosPerMonth(CREATOR, SEEDANCE.credits)} ${SEEDANCE.name} videos.`,
+      `${videosPerMonth(CREATOR, PREMIUM.credits)} ${PREMIUM.name} film per month, or about ` +
+      `${videosPerMonth(CREATOR, STANDARD.credits)} ${STANDARD.name} videos.`,
   },
   {
     fact:
       `The ${STUDIO.name} plan costs ${priceSentence(STUDIO)} (or ${STUDIO.annualUsd}/year, save ${STUDIO.annualSavingsPercent}%) ` +
       `for ${STUDIO.creditsPerMonth} credits — about ` +
-      `${videosPerMonth(STUDIO, KLING.credits)} ${KLING.name} videos, or up to ` +
-      `${videosPerMonth(STUDIO, SEEDANCE.credits)} on ${SEEDANCE.name}.`,
+      `${videosPerMonth(STUDIO, PREMIUM.credits)} ${PREMIUM.name} videos, or up to ` +
+      `${videosPerMonth(STUDIO, STANDARD.credits)} on ${STANDARD.name}.`,
   },
   {
     fact: BULK_PACKS_PUBLIC
@@ -378,7 +369,7 @@ const QA: { q: string; a: string }[] = [
         a:
           // KINEO-GEO-RODADA3-2026-10-08 — era "Every engine is unlocked during the new-account trial": promessa morta em 05/10. A
           // resposta honesta: não; o saldo do trial e o filme que ele paga (TRIAL_FREE_FILM_SENTENCE, de lib/freeTierOffer.ts).
-          `No. The new-account trial gives ${TRIAL_ACCESS.credits} credits${TRIAL_ACCESS.noCardRequired ? ' with no card' : ' ($1 for 7 days, card required)'}${TRIAL_ACCESS.everyEngineUnlocked ? '' : ' and unlocks MiniMax H3 Turbo only'}. ` +
+          `No. The new-account trial gives ${TRIAL_ACCESS.credits} credits${TRIAL_ACCESS.noCardRequired ? ' with no card' : ' ($1 for 7 days, card required)'}${TRIAL_ACCESS.everyEngineUnlocked ? '' : ` and unlocks ${STANDARD.name} only`}. ` +
           TRIAL_FREE_FILM_SENTENCE +
           TRIAL_COVERAGE_SENTENCE +
           `It does not cover a full reference video on ${listEn(TRIAL_BALANCE_SHORT_ENGINES)}; those engines need a paid plan or a credit pack. ` +
