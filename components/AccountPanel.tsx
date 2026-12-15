@@ -223,6 +223,10 @@ export default function AccountPanel({
         <div className="kmc-sep" />
         </>}
         {loading ? <p className="kmc-status" role="status">{t('Loading…')}</p> : <>
+        <a href="/install" target="_blank" rel="noopener" onClick={go} className="kmc-row kmc-install">
+          <RowIcon d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+          <span>{({ es: 'Instalar Kineo', de: 'Kineo installieren', fr: 'Installer Kineo', it: 'Installa Kineo' } as Record<string, string>)[language] ?? 'Install Kineo'}</span>
+        </a>
         <label className="kmc-row kmc-row-control">
           <RowIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
           <span>{t('Language')}</span>
@@ -291,6 +295,7 @@ const MENU_CSS = `
 .kmc .kmc-row:hover{background:var(--card2);color:var(--text)}
 .kmc .kmc-row:hover>svg{color:var(--text)}
 .kmc .kmc-row-accent,.kmc .kmc-row-accent>svg,.kmc .kmc-row-accent:hover,.kmc .kmc-row-accent:hover>svg{color:var(--accent);font-weight:600}
+@media(display-mode:standalone){.kmc .kmc-install{display:none}}
 .kmc .kmc-row-control{cursor:default;padding-block:3px}
 .kmc .kmc-row-control:hover{background:transparent;color:var(--text2)}
 .kmc .kmc-row-control:hover>svg{color:var(--muted)}

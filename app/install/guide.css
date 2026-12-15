@@ -1,0 +1,27 @@
+.ki-guide {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 0, #37281b 0, #111317 55%, #0b0c0e 100%);
+  font: 500 17px/1.5 system-ui, sans-serif;
+  color: #fff9ee;
+  padding: 36px 20px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.ki-guide > div { width: min(100%, 420px); min-width: 0; }
+.ki-guide img { display: block; margin: auto; border-radius: 20px; box-shadow: 0 10px 40px #0005; }
+.ki-guide p { color: #ffbc66; font: bold 12px system-ui; margin: 22px 0 6px; text-transform: uppercase; letter-spacing: .15em; }
+.ki-guide h1 { font: 600 clamp(28px, 7vw, 42px)/1.15 system-ui; letter-spacing: -.045em; margin: 0 0 26px; }
+.ki-guide button, .ki-guide a { cursor: pointer; font: inherit; color: inherit; min-height: 48px; border: 0; border-radius: 13px; background: transparent; }
+.ki-guide .ki-switch { display: grid; grid-template-columns: 1fr 1fr; background: #0005; padding: 5px; border-radius: 17px; border: 1px solid #fff2; }
+.ki-guide button[aria-pressed=true] { background: #fff4df; color: #19130d; font-weight: 700; }
+.ki-guide ol { list-style: none; counter-reset: step; margin: 18px 0; padding: 0; text-align: start; }
+.ki-guide li { counter-increment: step; display: flex; align-items: center; gap: 16px; padding: 16px 4px; }
+.ki-guide li + li { border-top: 1px solid #fff2; }
+.ki-guide li::before { content: counter(step); flex: 0 0 34px; text-align: center; font: 700 15px/34px system-ui; color: #ffbc66; background: #ffbc661c; border-radius: 50%; }
+.ki-guide .ki-install { background: #ffb354; color: #221609; width: 100%; font-weight: 700; margin-bottom: 12px; }
+.ki-guide a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #ffc27c; }
+.ki-guide a:hover { text-decoration: underline; }
+.ki-guide :focus-visible { outline: 3px solid #ffbd6b; outline-offset: 3px; }

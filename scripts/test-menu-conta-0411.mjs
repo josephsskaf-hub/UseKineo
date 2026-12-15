@@ -84,7 +84,7 @@ function verificar(fontes = {}) {
   // ── 1. largura e tela de celular ──
   const position = menu.placeAccountMenu({ right: 378, top: 18, bottom: 62 }, { width: 390, height: 844 }, 420)
   const guest = corpo(html({ guest: true, placement: position, onBuyCredits() {} }))
-  checa(guest.includes('Language') && guest.includes('Appearance') && guest.includes('Sign in') && guest.includes('See plans'), 'visitante: quatro ações no AccountPanel')
+  checa(guest.includes('Language') && guest.includes('Appearance') && guest.includes('Sign in') && guest.includes('See plans'), 'visitante: preferências e acesso no AccountPanel')
   checa(!/kmc-credits|Library|Buy credits|Sign out/.test(guest), 'visitante: nenhum saldo ou atalho de conta')
   checa(guest.indexOf('Language') < guest.indexOf('Appearance') && guest.indexOf('Appearance') < guest.indexOf('Sign in'), 'visitante: preferências antes da conta')
   checa(position.left >= 12 && position.left + position.width <= 378 && position.top === 70, 'menu móvel cabe com margem nos dois lados')
@@ -115,6 +115,9 @@ function verificar(fontes = {}) {
   checa(css.length > 0 && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(css), 'CSS só com tokens do tema, nenhuma cor fixa')
   checa(/\.kmc\{[^}]*z-index:(\d+)/.test(css) && +/\.kmc\{[^}]*z-index:(\d+)/.exec(css)[1] > 71, 'acima das faixas de instalar e notificação e da barra do celular')
 
+  for (const panel of [guest, creator]) {
+    checa(panel.split('href="/install"').length === 2 && /href="\/install" target="_blank" rel="noopener"/.test(panel), 'instalação acessível sem sair do editor')
+  }
   // ── 2. linhas e destinos, na ordem ──
   const achados = [...corpo(creator).matchAll(/<a href="([^"]+)" class="kmc-row[^"]*">[\s\S]*?<span>([^<]+)<\/span><\/a>/g)].map((m) => [m[2], m[1]])
   checa(JSON.stringify(achados) === JSON.stringify([['Upgrade', '/pricing'], ...LINHAS]), 'linhas e destinos: ' + JSON.stringify(achados))
@@ -157,6 +160,7 @@ function verificar(fontes = {}) {
   checa(/Balance unavailable/.test(falha) && !/kmc-credits-n/.test(falha) && !/kmc-bar/.test(falha), 'leitura falhou: diz que falhou, nunca zero')
   checa(/credit left/.test(corpo(html({ credits: 1 }))) && !/credits left/.test(corpo(html({ credits: 1 }))), 'um crédito no singular')
   const mC = regras.accountCreditMeter
+  checa(mC(120, 85).of === null && mC(85, 85).of === 85, 'saldo extra não mostra limite inferior ao saldo')
   checa(mC(0, 85).pct === 0 && mC(0, 85).low === true, '0 crédito: barra vazia e em alerta')
   checa(mC(4, 85).low === true && mC(40, 85).low === false, 'alerta de saldo baixo')
   checa(mC(12, null).pct === null && mC(12, null).of === null, 'sem grant não existe barra')
@@ -246,6 +250,7 @@ mutante('aba errada em Usage', REGRAS, "href: '/account?tab=usage'", "href: '/ac
 mutante('linha removida', REGRAS, `{ id: 'affiliate', href: '/affiliate', label: 'Affiliate program', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.5 5.8 4.5 0 1.3-1.3 2.1-3 2.1-1.4 0-2.5-.6-3-1.6M12 6v12' },`, '')
 mutante('Join Community inventado', REGRAS, "] as const", `${LINK('community', '/community', 'Join Community')}\n] as const`)
 mutante('Add members inventado', REGRAS, "] as const", `${LINK('members', '/team', 'Add members')}\n] as const`)
+mutante('atalho de instalação quebrado', PAINEL, 'href="/install"', 'href="/missing"')
 mutante('sem seletor de língua', PAINEL, '<InterfaceLanguageSelect />', '')
 mutante('sem aparência', PAINEL, `<AppearanceSettingsButton compact={false} className="kmc-row" />`, '')
 mutante('Sign out fecha o menu', PAINEL, 'onClick={() => { if (!signingOut) onSignOut() }}', 'onClick={() => { onClose(); onSignOut() }}')
