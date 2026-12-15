@@ -1,6 +1,7 @@
 import { alignEditorBeats } from '../cinematic/cartoonShotContinuity'
 import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
 import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
+import { EDITOR_SHOT_OUTFIT } from '../cinematic/folhaDePersonagem'
 import { NO_READABLE_TEXT_SUFFIX } from '../cinematic/sceneStyle'
 import { scriptVisualMarkers } from '../scriptParser'
 import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProtagonista, type AncoraDoDesenho, type KidsCharacter } from './kidsCartoon'
@@ -69,7 +70,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   // anchor. After a cut, fall back to that opening design for this lead only.
   const opening = beats[0].outfit
   const episodeOutfit = opening && opening.description === anchor.objeto ? opening : undefined
-  const changedSheets = new Map<number, string>()
+  const changedSheets = new Map<number, { sheet: string; outfit: string }>()
   const prompts = split.map((part, i) => {
     const { header, guests, before, after } = part!
     const { visual, onlyObject } = beats[i]
@@ -77,7 +78,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     if (onlyObject && !guests) return header + before + visual + after
     // A deliberate wardrobe choice is local to this shot, never to the catalog.
     const sheet = outfit ? lead.sheet.replace(outfit.pattern, outfit.description) : lead.sheet
-    if (sheet !== lead.sheet) changedSheets.set(i, sheet)
+    if (outfit && sheet !== lead.sheet) changedSheets.set(i, {sheet, outfit: outfit.description})
     const lock = outfit && anchor.nucleoObjeto === outfit.garment
       ? fraseDaAncora({ ...anchor, objeto: null }) ?? '' : continuity
     const pose = 'Lead character: ' + sheet + '. '
@@ -88,9 +89,9 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   // The paid path adds character sheets again after the camera pass. Apply
   // only our own per-shot replacement and leave guests and unrelated sheets alone.
   function sheetFor<T extends { nome: string; canonica: string }>(index: number, actor: T): T {
-    const sheet = changedSheets.get(index)
-    return sheet && actor.nome === lead.name && actor.canonica === lead.sheet
-      ? { ...actor, canonica: sheet } : actor
+    const change = changedSheets.get(index)
+    return change && actor.nome === lead.name && actor.canonica === lead.sheet
+      ? { ...actor, canonica: change.sheet, [EDITOR_SHOT_OUTFIT]: change.outfit } : actor
   }
   return { prompts, sheetFor }
 }

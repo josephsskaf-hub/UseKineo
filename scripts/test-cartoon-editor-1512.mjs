@@ -209,6 +209,12 @@ for(const edit of [dressed[1],'Tico changes into a green scarf.', 'Tico puts on 
     const p=paidInput(prepare([dressed[0],edit,'Tico closes the chest.'],dressed,{id:'tico',animals}))
     const guest={nome:'Lumi',canonica:'Lumi wearing a red scarf'}
     assert.equal(p.editorCartoon15.sheetFor(1,guest),guest)
+    assert.match(p.stills[0],/same hair and same outfit\./)
+    for(const still of p.stills.slice(1)) {
+      assert.match(still,/same species, same body shape and size, same face, same hair/)
+      assert.match(still,/except for the scripted green scarf worn by Tico in this scene/)
+      assert.doesNotMatch(still,/same hair and same outfit\./)
+    }
     for(const view of [p.prompts,p.framed,p.stills,...['text','still','reference'].map(source=>renderInput(p,source))]) {
       assert.match(view[0], /red scarf/)
       for(const shot of view.slice(1)) {
@@ -238,6 +244,10 @@ assert.match(unchanged.prompts[2],/red scarf closes/)
 assert.doesNotMatch(unchanged.prompts[2],/green scarf/)
 const next=prepare(lines,actions,{id:'tico'})
 assert.match(next.lead.sheet,/red scarf/)
+const {promptDoStillComFolha}=load('lib/cinematic/folhaDePersonagem.ts')
+const safe=k.elencoDoDesenho(next.lead,[])[0]
+const posted=JSON.parse(JSON.stringify({...safe,editorShotOutfit:'arbitrary',EDITOR_SHOT_OUTFIT:'arbitrary'}))
+assert.equal(promptDoStillComFolha('Tico walks.',[posted]),promptDoStillComFolha('Tico walks.',[safe]))
 assert.deepEqual(actors.map(a=>a.sheet),sheets)
 assert.deepEqual(prepare(lines,actions).prompts,prepare(lines,actions,{captions:true}).prompts)
 console.log('PASS · approved text, custom images, character, final choice, intentional changes and exclusions')

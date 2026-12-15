@@ -103,7 +103,11 @@ export function decidirPersonagem(args: {
 
 // ═══ 1. O ELENCO (determinístico) ════════════════════════════════════════════════════════════════════════════════
 export type TipoDePersonagem = 'humano' | 'animal' | 'criatura'
+// Per-shot override generated on the server. It cannot be set by a JSON
+// request or persisted in the character catalog.
+export const EDITOR_SHOT_OUTFIT = Symbol('editorShotOutfit')
 export interface FichaDePersonagem {
+  [EDITOR_SHOT_OUTFIT]?: string
   /** Como o roteiro chama ("Dino", "Ravan") ou, sem nome, o papel ("boy", "young man"). */
   nome: string
   /** Como a cena o cita: o nome ou o substantivo-núcleo do papel ("boy"). */
@@ -621,6 +625,12 @@ const PROMPT_MAX = 2400
 export function promptDoStillComFolha(scenePrompt: string, fichas: ReadonlyArray<FichaDePersonagem>): string {
   const cena = limpa(scenePrompt).slice(0, PROMPT_MAX - 700)
   const quem = fichas.map((f) => `${f.nome} is ${f.canonica.replace(new RegExp(`^${escapaRe(f.nome)},\\s*`, 'i'), '')}`).join('; ')
+  const edited = fichas.find(f => f[EDITOR_SHOT_OUTFIT])
+  if (edited) {
+    const identity = PERSONAGEM_IDENTIDADE.replace('same colours, same face, same hair and same outfit.',
+      () => `same face, same hair, same colours and same outfit except for the scripted ${edited[EDITOR_SHOT_OUTFIT]} worn by ${edited.nome} in this scene.`)
+    return `${cena}\n\nCharacter in this scene: ${quem}.\n${identity} ${PERSONAGEM_UM_QUADRO}`
+  }
   return `${cena}\n\nCharacter in this scene: ${quem}.\n${PERSONAGEM_IDENTIDADE} ${PERSONAGEM_UM_QUADRO}`
 }
 
