@@ -65,3 +65,17 @@
 .k-entry section[aria-labelledby] [data-clarity-mask] p{font-size:14px;line-height:1.4}
 .edition-auth.k-entry.k-entry{border-radius:22px!important}
 .edition-auth.k-entry.k-entry .auth-form :is(button.w-full,input){border-radius:12px!important}
+
+/* Keep the email controls reachable while the translated cookie notice is open.
+   The desktop notice sits beside the form. Embedded dialogs have their own scroll area. */
+@media(max-width:900px){
+  :is(.min-h-screen.edition-auth-backdrop,.min-h-screen:has(>.k-entry)){
+    padding-bottom:var(--kineo-fixed-cookie-reserve,var(--auth-page-bottom,1rem));
+  }
+  :is(.min-h-screen.edition-auth-backdrop,.min-h-screen:has(>.k-entry)) :is(input,button,a){
+    scroll-margin-bottom:var(--kineo-fixed-cookie-reserve,0px);
+  }
+}
+@media(min-width:768px) and (max-width:900px){
+  .min-h-screen:has(>.k-entry){--auth-page-bottom:2rem}
+}
