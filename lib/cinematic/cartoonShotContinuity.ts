@@ -24,7 +24,7 @@ const animals = vocabulary([
 const items = vocabulary([
   'chest|baú|cofre|coffre|truhe', 'box|caixa|caja|boîte|kiste', 'door|porta|puerta|porte|tür',
   'book|livro|libro|livre|buch', 'umbrella|guarda-chuva|paraguas|parapluie|regenschirm',
-  'key|chave|llave|clé|schlüssel', 'lantern|lanterna|farol|lanterne|laterne',
+  'key|chave|llave|clé|schlüssel', 'lantern|lanterna|farol|linterna|lanterne|laterne',
   'ball|bola|pelota|balle', 'suitcase|mala|maleta|valise|koffer',
 ])
 const verbs = vocabulary([

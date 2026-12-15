@@ -49,6 +49,9 @@ for (const story of ['The fox closes the chest.', 'A raposa fecha o baú.', 'El 
   assert.match(result[3],/closes the chest/)
   assert.doesNotMatch(result[3], /schließt|fecha o baú|cierra el|ferme le/)
 }
+const lantern = [...original.slice(0,2), 'The fox lowers the lantern.']
+assert.match(directed(lantern,[words[0],words[1],'El zorro eleva la linterna.'])[3], /fox lifts the lantern/)
+assert.match(directed(lantern,[words[0],words[1],'El zorro no eleva la linterna.'])[3], /fox lowers the lantern/)
 for (const [wrong,right] of [['closes the box','opens the box'],['lifts the lantern','lowers the lantern'],['puts down the key','picks up the key']]) {
   const result = directed([...original.slice(0,2),'The dragon '+wrong+'.'],['One.','Two.','The dragon '+right+'.'])
   assert.ok(result[3].includes('The dragon '+right+'.'))
