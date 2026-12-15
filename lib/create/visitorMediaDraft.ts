@@ -37,7 +37,8 @@ export async function saveMediaDraft(surface: Surface, fields: Stored['fields'],
   const ref = await persistMediaDraft(surface, fields, photos)
   // The signup URL names the transfer. Only the initiating tab can claim it.
   if (surface === 'cartoon') sessionStorage.setItem(cartoonTransferKey(ref), String(Date.now() + ttl))
-  const query = new URLSearchParams({ draft: ref, volta: '1' })
+  const query = new URLSearchParams({ draft: ref })
+  query.set(surface === 'cartoon' ? 'resume' : 'volta', '1')
   for (const [key, value] of new URLSearchParams(window.location.search)) {
     if (['entry', 'style', 'bf_template', 'bf_lang'].includes(key)) query.set(key, value)
   }

@@ -59,7 +59,9 @@ function checkNext(href,route,origin){
     assert.equal(back.searchParams.get(key),value,'return '+key)
   }
   assert.equal(back.searchParams.get('draft'),approvedId)
-  assert.equal(back.searchParams.get(route==='/create/film'?'resume':'volta'),'1')
+  const editor = route === '/create/film' || route === '/create/cartoon'
+  assert.deepEqual(back.searchParams.getAll(editor ? 'resume' : 'volta'), ['1'])
+  assert.equal(back.searchParams.has(editor ? 'volta' : 'resume'), false)
 }
 async function verify(overrides={}){
  const source= {utm_source:'chatgpt',utm_medium:'answer',utm_campaign:'original',utm_source_platform:'assistant_app',intent_campaign:'origem'}
