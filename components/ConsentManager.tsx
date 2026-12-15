@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useInterfaceLanguage, useExplicitInterfaceLanguage } from '@/components/InterfaceLanguage'
 import {
   CONSENT_API_PATH,
   CONSENT_COOKIE,
@@ -85,6 +85,7 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage()
+  const explicitLanguage = useExplicitInterfaceLanguage()
   const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
   const [panelOpen, setPanelOpen] = useState(false)
   const [browserLanguages, setBrowserLanguages] = useState<readonly string[]>([])
@@ -142,7 +143,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     if (wasAllowed && choice === 'denied') window.setTimeout(() => window.location.reload(), 300)
   }, [allowed, panelOpen])
 
-  const copy = consentCopyFor(language, browserLanguages)
+  const copy = consentCopyFor(language, browserLanguages, explicitLanguage)
   const showUi = bannerVisible || panelOpen
   const pathname = usePathname()
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)

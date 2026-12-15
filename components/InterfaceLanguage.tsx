@@ -19,13 +19,14 @@ function refinedCopy(language: string, text: string) { return refinementDictiona
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o contexto carrega o dicionário da língua escolhida (13 novas, sob
 // demanda) e expõe `dict`; es/hi continuam pelos dicionários já no bundle. Enquanto o dicionário carrega, a
 // interface fica em inglês (nunca em branco); frase desconhecida cai em inglês, nunca em texto inventado.
-const InterfaceLanguageContext = createContext({ language: 'en' as InterfaceLanguage, dict: null as InterfaceDictionary | null, choose: (_value: InterfaceLanguage) => {} })
+const InterfaceLanguageContext = createContext({ explicit: false, language: 'en' as InterfaceLanguage, dict: null as InterfaceDictionary | null, choose: (_value: InterfaceLanguage) => {} })
 
 export function InterfaceLanguageProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const contentLanguage = pathname?.match(/^\/(de|fr|es)(?:\/|$)/)?.[1]
   // Server and initial client render agree. Storage is optional and never read on the server.
   const [language, setLanguage] = useState<InterfaceLanguage>('en')
+  const [explicit, setExplicit] = useState(false)
   const [loaded, setLoaded] = useState<{ language: InterfaceLanguage; dict: InterfaceDictionary } | null>(null)
   const dict = loaded?.language === language ? loaded.dict : null
   const revision = useRef(0)
@@ -34,6 +35,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     const resolve = (saved: string | null) => {
       const ticket = ++revision.current
       const browser = navigator.languages?.length ? navigator.languages : [navigator.language]
+      setExplicit(preferredInterface(saved, []) !== null)
       const choice = preferredInterface(saved, browser)
       if (choice) { setLanguage(choice); return }
       setLanguage('en')
@@ -66,14 +68,16 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   const choose = useCallback((value: InterfaceLanguage) => {
     revision.current++
     const next = parseInterfaceLanguage(value)
+    setExplicit(true)
     setLanguage(next)
     try { localStorage.setItem(INTERFACE_LANGUAGE_KEY, next) } catch { /* choice still works for this visit */ }
   }, [])
-  const value = useMemo(() => ({ language, dict, choose }), [language, dict, choose])
+  const value = useMemo(() => ({ language, dict, choose, explicit }), [language, dict, choose, explicit])
   return <InterfaceLanguageContext.Provider value={value}>{children}</InterfaceLanguageContext.Provider>
 }
 
 export function useInterfaceLanguage() { return useContext(InterfaceLanguageContext).language }
+export function useExplicitInterfaceLanguage() { return useContext(InterfaceLanguageContext).explicit }
 
 /** Authored UI copy in the chosen language, or undefined when there is no reviewed translation (caller keeps English). */
 function translateAuthoredCopy(language: InterfaceLanguage, dict: InterfaceDictionary | null, text: string): string | undefined {

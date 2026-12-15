@@ -120,6 +120,7 @@ function problems(rep = {}) {
   if (L.CONSENT_MAX_AGE_SECONDS !== 365 * 24 * 60 * 60) p.push('A12 cookie da escolha não dura 12 meses')
   if (L.CONSENT_EVENT !== 'cookie_consent_set') p.push('A12 nome do evento mudou')
   if (L.consentCopyFor('en', ['pt-BR', 'en']).accept !== 'Aceitar') p.push('A13 brasileiro não lê o banner em português')
+  if (L.consentCopyFor('en', ['pt-BR', 'en'], true).reject !== 'Reject') p.push('A13 inglês escolhido não vence português do navegador')
   if (L.consentCopyFor('de', ['en-US']).reject !== 'Ablehnen') p.push('A13 escolha explícita de interface não vence')
   if (L.consentCopyFor('en', ['ja-JP']).accept !== 'Accept') p.push('A13 língua sem texto não cai em inglês')
   for (const [lang, c] of Object.entries(L.CONSENT_COPY)) {
