@@ -2,6 +2,8 @@ import { validFilmDraftId } from '@/lib/create/publicEditor'
 import type { KidsCartoonDuration, KidsCartoonLanguage, KidsCharacterId, KidsIdeaId } from './kidsCartoon'
 
 export type CartoonReturnDraft = {
+  activeGeneration?: string
+  deliveredVideo?: string | null
   series?: string
   idea: string; ideaId: KidsIdeaId | null; character: KidsCharacterId
   language: KidsCartoonLanguage; duration: KidsCartoonDuration; captions: boolean
@@ -31,8 +33,9 @@ export function saveCartoonReturn(ref: string, actor: Actor, draft: CartoonRetur
         if (!stored || !(JSON.parse(stored).expires > now)) sessionStorage.removeItem(key)
       } catch { sessionStorage.removeItem(key) }
     }
-    sessionStorage.setItem(storageKey(ref, actor), JSON.stringify({ expires: now + lifetime, draft }))
-    return true
+    const value = JSON.stringify({ expires: now + lifetime, draft })
+    sessionStorage.setItem(storageKey(ref, actor), value)
+    return sessionStorage.getItem(storageKey(ref, actor)) === value
   } catch { return false }
 }
 
@@ -46,4 +49,47 @@ export function readCartoonReturn(ref: unknown, actor: Actor): CartoonReturnDraf
       || (draft.stage !== 'idle' && draft.stage !== 'review')) return null
     return draft
   } catch { return null }
+}
+
+// Re-authentication is an editor return, never a checkout or permission to resubmit.
+export function cartoonLoginHref(ref: string, actor: Actor, draft: CartoonReturnDraft): string | null {
+  if (!actor || !saveCartoonReturn(ref, actor, draft)) return null
+  return '/login?redirect=' + encodeURIComponent('/create/cartoon?resume=1&draft=' + ref)
+}
+
+type PendingCartoon = {
+  draftRef?: string; ownerId?: string; generationId: string; character: KidsCharacterId
+  boundDraft?: boolean; line?: unknown
+}
+
+// Only an accepted job may resume. A fresh tab can lose its session copy, but
+// must still present the exact reference and own the live job on this device.
+export function matchesCartoonReturn(ref: unknown, actor: Actor, job: PendingCartoon) {
+  if (!actor || job.ownerId !== actor || !validFilmDraftId(ref) || job.draftRef !== ref || !job.generationId) return false
+  const draft = readCartoonReturn(ref, actor)
+  if (draft) {
+    if (draft.deliveredVideo !== undefined || draft.character !== job.character) return false
+    if (draft.activeGeneration !== undefined) return draft.activeGeneration === job.generationId
+    return !job.boundDraft && Boolean(job.line) // older in-flight sequels
+  }
+  try {
+    // Do not override an expired or unreadable draft.
+    return job.boundDraft === true && sessionStorage.getItem(storageKey(ref, actor)) === null
+  } catch { return false }
+}
+
+// Replace the in-flight marker, never a different draft. Null means that the
+// order finished without a usable ID: offer the Library, never another order.
+export function markCartoonDelivered(actor: Actor, job: PendingCartoon & {
+  language: KidsCartoonLanguage; duration: KidsCartoonDuration; captionChoice?: boolean
+}, video: unknown) {
+  const ref = job.draftRef
+  if (!actor || !job.boundDraft || !ref || !matchesCartoonReturn(ref, actor, job)) return false
+  const draft = readCartoonReturn(ref, actor)
+  return saveCartoonReturn(ref, actor, {
+    character: job.character, language: job.language, duration: job.duration,
+    captions: job.captionChoice ?? true, idea: draft?.idea ?? '', ideaId: draft?.ideaId ?? null,
+    series: draft?.series, caption: draft?.caption ?? '', script: '', stage: 'idle',
+    deliveredVideo: validFilmDraftId(video) ? video : null,
+  })
 }

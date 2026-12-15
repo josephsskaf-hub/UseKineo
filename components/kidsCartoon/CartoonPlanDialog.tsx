@@ -18,9 +18,10 @@ type Props = {
   prepare: () => boolean
   dismiss: () => void
   onActivated: () => void
+  onSessionExpired: () => boolean
 }
 
-export default function CartoonPlanDialog({ character, duration, story, compareHref, prepare, dismiss, onActivated }: Props) {
+export default function CartoonPlanDialog({ character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
   const t = cartoonPlanCopy(useInterfaceLanguage())
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -88,6 +89,10 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
       })
       const status = response.ok ? await response.json() : null
       if (!dialog.current?.open || controller.signal.aborted) return
+      if (response.status === 401) {
+        if (!onSessionExpired()) setProblem('storage')
+        return
+      }
       if (status?.cartoon_plan === true) {
         onActivated()
         return

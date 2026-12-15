@@ -35,7 +35,7 @@ for (const seconds of KIDS_CARTOON_DURATIONS) {
   }
 }
 assert.throws(() => cartoonCheckout('basic&billing=annual'))
-const { saveCartoonReturn, readCartoonReturn } = load('lib/kidsCartoon/cartoonReturnDraft.ts')
+const { saveCartoonReturn, readCartoonReturn, cartoonLoginHref, matchesCartoonReturn, markCartoonDelivered } = load('lib/kidsCartoon/cartoonReturnDraft.ts')
 const { rememberEditorCheckout, editorCheckoutHref } = load('lib/create/editorCheckoutReturn1112.ts')
 const ref = '91111111-1111-4111-8111-111111111111'
 const draft = { character: 'fynn', idea: 'Fireflies', ideaId: null, language: 'es', duration: 35,
@@ -64,3 +64,48 @@ for (const [id, lead, link] of [
   ['bad id', 'fynn', line], [child, 'fynn', { ...line, part: 1 }],
 ]) assert.equal(Object.keys(secondEpisodeLink(id, lead, link)).length, 0)
 console.log('Cartoon plans, checkout routing, owner, expiry and second episode OK')
+
+// Expired auth may only carry an opaque pointer. It does not submit a render,
+// create a checkout marker or let another account retrieve a reviewed story.
+const loginRef = '91111111-1111-4111-8111-222222222222'
+const jobRef = '91111111-1111-4111-8111-333333333333'
+const pending = { ownerId: 'owner', draftRef: jobRef, generationId: 'accepted-job', character: 'fynn', boundDraft: true }
+assert.equal(cartoonLoginHref(loginRef, null, draft), null)
+assert.equal(cartoonLoginHref('not-a-reference', 'owner', draft), null)
+assert.equal(cartoonLoginHref(loginRef, 'owner', draft),
+  '/login?redirect=' + encodeURIComponent('/create/cartoon?resume=1&draft=' + loginRef))
+assert.equal(editorCheckoutHref(), null)
+assert.equal(readCartoonReturn(loginRef, 'other'), null)
+assert.deepEqual(JSON.parse(JSON.stringify(readCartoonReturn(loginRef, 'owner'))), draft)
+assert.equal(matchesCartoonReturn(loginRef, 'owner', pending), false)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', { ...pending, boundDraft: undefined }), false)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', pending), true, 'a new tab can resume only its own bound job')
+assert.equal(matchesCartoonReturn(jobRef, 'other', pending), false)
+assert.equal(matchesCartoonReturn(jobRef, null, { ...pending, ownerId: undefined }), false)
+assert.equal(saveCartoonReturn(jobRef, 'owner', { ...draft, activeGeneration: pending.generationId }), true)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', pending), true)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', { ...pending, character: 'lumi' }), false)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', { ...pending, generationId: 'different' }), false)
+assert.equal(matchesCartoonReturn(jobRef, 'owner', { ...pending, ownerId: undefined }), false)
+assert.equal(matchesCartoonReturn(loginRef, 'owner', { ...pending, draftRef: loginRef }), false)
+assert.equal(matchesCartoonReturn(loginRef, 'owner', { ...pending, draftRef: loginRef, boundDraft: undefined, line }), true)
+const finished = { ...pending, duration: 35, language: 'es', captionChoice: false }
+assert.equal(markCartoonDelivered('other', finished, child), false)
+assert.equal(markCartoonDelivered('owner', { ...finished, generationId: 'different' }, child), false)
+assert.equal(markCartoonDelivered('owner', finished, child), true)
+const replay = readCartoonReturn(jobRef, 'owner')
+assert.equal(replay.deliveredVideo, child)
+assert.equal(replay.activeGeneration, undefined)
+assert.equal(replay.captions, false)
+assert.equal(replay.script, '')
+assert.equal(matchesCartoonReturn(jobRef, 'owner', pending), false)
+assert.equal(markCartoonDelivered('owner', finished, parent), false)
+assert.equal(readCartoonReturn(jobRef, 'other'), null)
+const cold = { ...finished, draftRef: parent }
+assert.equal(markCartoonDelivered('owner', cold, 'https://example.invalid/private.mp4'), true)
+assert.equal(readCartoonReturn(parent, 'owner').deliveredVideo, null)
+assert.ok(!JSON.stringify([...store.values()]).includes('private.mp4'))
+assert.equal(saveCartoonReturn(jobRef, 'owner', { ...draft, activeGeneration: pending.generationId }), true)
+now += 2 * 60 * 60 * 1000
+assert.equal(matchesCartoonReturn(jobRef, 'owner', pending), false, 'expired record is not a fresh tab')
+console.log('Cartoon sign-in and accepted-order resume OK')

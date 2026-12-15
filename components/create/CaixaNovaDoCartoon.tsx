@@ -335,7 +335,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
       <div className="cx-coluna">
         {!revisando && !k.renderView && !k.sequel && <CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={chooseLead} />}
         {k.renderView ? <section className="cx kkc" aria-labelledby="cx-titulo">
-          <h1 id="cx-titulo" className="cx-titulo">{CAIXA_NOVA_TITULO}</h1>
+          <h1 id="cx-titulo" className="cx-titulo" aria-live="polite">{k.renderTitle}</h1>
           <div className="cx-sala">{k.estreia}</div>
         </section> : <CaixaDeCriar
           storyPreview={preview}

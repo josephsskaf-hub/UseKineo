@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     { status, headers: { 'Cache-Control': 'private, no-store' } })
   const params = new URL(request.url).searchParams
   const id = params.get('video')
-  if (!id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return reply(null, 400)
+  if (params.getAll('video').length !== 1 || params.getAll('include').length > 1 || !id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return reply(null, 400)
   try {
     const db = createClient()
     const { data: { user } } = await db.auth.getUser()
@@ -33,6 +33,10 @@ export async function GET(request: Request) {
         const { engine, seconds, language, aspect, look } = verified
         settings = { engine, seconds, language, aspect, look }
       } : undefined)
+    // Reopen only the caller's own completed episode. Do not put media URLs in a draft.
+    if (params.get('include') === 'playback') {
+      return reply({ owner: user.id, id, source: data.enhanced_url || data.video_url, cartoon })
+    }
     return reply(includeSetup ? { cartoon, settings } : cartoon)
   } catch { return reply(null, 503) }
 }

@@ -269,6 +269,12 @@ try {
   const response = await get(id)
   assert.match(response.headers.get('cache-control'),/no-store/)
   assert.deepEqual(await response.json(),memory)
+  const playback = id + '&include=playback'
+  const play = await get(playback)
+  assert.match(play.headers.get('cache-control'), /private, no-store/)
+  assert.deepEqual(await play.json(), { owner, id, source: 'sample', cartoon: memory })
+  assert.equal((await get(playback + '&video=' + id)).status, 400)
+  assert.equal((await get(playback + '&include=setup')).status, 400)
   const setup = id + '&include=setup'
   assert.deepEqual(await (await get(setup)).json(),{cartoon:memory})
   receipt={...base,quality:'cinematic_ai',response:{requested_duration:60,duration:35,language:'es',
@@ -279,12 +285,14 @@ try {
   receipt={...receipt,userId:'other'}
   assert.deepEqual(await (await get(setup)).json(),{cartoon:null})
   actor='other'
+  assert.equal((await get(playback)).status,404)
   assert.equal((await get(setup)).status,404)
   assert.equal((await get(id)).status,404)
   actor=null
+  assert.equal((await get(playback)).status,401)
   assert.equal((await get(id)).status,401)
   assert.equal((await get(setup)).status,401)
-  assert.equal(calls,5)
+  assert.equal(calls,6)
 } finally { process.env=env }
 console.log('OK: '+count+' choices through draft and writer, two surfaces, signed receipt boundary, private GET, four mutants including identity and closing lessons')
 

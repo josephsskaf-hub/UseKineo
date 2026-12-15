@@ -18,7 +18,7 @@ import { readMediaDraft, saveMediaDraft } from '@/lib/create/visitorMediaDraft'
 import CartoonSequel from './CartoonSequel'
 import { cartoonMemory, nextCartoonDraft, type CartoonMemory, type NextCartoon } from '@/lib/kidsCartoon/cartoonSequel'
 import SeriesPlanner from './SeriesPlanner'
-import { nextEpisodeLine, rememberEpisode, secondEpisodeLink, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
+import { episodeLinks, nextEpisodeLine, rememberEpisode, secondEpisodeLink, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
@@ -26,7 +26,7 @@ import { editorBackRef, tagGuestEditor, validFilmDraftId } from '@/lib/create/pu
 import { nextSceneDraft, transferredScript } from '@/lib/kidsCartoon/nextScene'
 import { seasonGuide } from '@/lib/library/seasonGuide'
 import { CREATE_TRACKING_PARAM } from '@/lib/create/arrivalParams'
-import { forgetGuestCartoon, readCartoonReturn, saveCartoonReturn, type CartoonReturnDraft } from '@/lib/kidsCartoon/cartoonReturnDraft'
+import { cartoonLoginHref, forgetGuestCartoon, markCartoonDelivered, matchesCartoonReturn, readCartoonReturn, saveCartoonReturn, type CartoonReturnDraft } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
@@ -95,6 +95,7 @@ function newGenerationId(): string {
 /** O que precisa sobreviver a um recarregar de página (só dados do próprio pedido; nada de segredo). */
 interface KidsRender {
   draftRef?: string
+  boundDraft?: boolean
   line?: EpisodeLine
   generationId: string
   deliveredLanguage?: KidsCartoonLanguage
@@ -180,6 +181,7 @@ export interface CartoonNaCaixa {
   busy: boolean
   reviewing: boolean
   renderView: boolean
+  renderTitle: string
   characters: ReturnType<typeof cartoonCharacters>
   character: KidsCharacterId
   setCharacter: (c: KidsCharacterId) => void
@@ -275,6 +277,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const sceneArrival = useRef<{ draft: NonNullable<ReturnType<typeof nextSceneDraft>>; ref: string } | null>(null)
   const pairFile = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
+  const resumedDraft = useRef<string | null>(null)
+  const submitting = useRef(false)
   usePremiereBeacon(stage === 'done' && Boolean(videoUrl), 'cartoon') // KINEO-ESTREIA-3110
 
   const cost = kidsCartoonCost(duration)
@@ -343,6 +347,28 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         if (latest) {
           if (!coraAllowed && (latest.character === 'cora' || readSeries(latest.series, true)?.character === 'cora')) return
           applyDraft(latest)
+          if (actor && latest.deliveredVideo !== undefined) {
+            // Refreshing a delivery is a read, never another ready event or a render.
+            setStage('done')
+            setVideoUrl(null)
+            setCaption(latest.caption)
+            const id = latest.deliveredVideo
+            if (!validFilmDraftId(id) || query.getAll('draft').length !== 1) return
+            const replay = await fetch('/api/library/cartoon-sequel?video=' + id + '&include=playback', {
+              cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(12000),
+            }).then(res => res.ok ? res.json() : null).catch(() => null)
+            if (!active || replay?.owner !== actor || replay.id !== id ||
+              typeof replay.source !== 'string' || !replay.source) return
+            setVideoUrl(replay.source)
+            const memory: CartoonMemory | null = replay.cartoon
+            if (memory?.character === latest.character) {
+              setDeliveredCartoon(memory)
+              setDeliveredEnding(memory.ending)
+              setNextLine(nextEpisodeLine(id, latest.character, episodeLinks(actor, latest.character).get(id)))
+              if (planSeries) setSeries(readSeries(latest.series, coraAllowed))
+            }
+            return
+          }
           if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + requested && actor) {
             void trackEvent('kids_cartoon_checkout_restored', { duration: latest.duration, stage: latest.stage })
           }
@@ -351,7 +377,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + requested) clearEditorCheckout()
         } else if (actor) {
           const saved = await readMediaDraft('cartoon', actor)
-          if (!active) return
+          if (!active || resumedDraft.current === requested) return
           if (saved) {
             forgetGuestCartoon(requested)
             if (!coraAllowed && (saved.fields.character === 'cora' || readSeries(saved.fields.series, true)?.character === 'cora')) return
@@ -419,14 +445,13 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           if (!raw) continue
           const r = JSON.parse(raw) as KidsRender
           if (key === RENDER_KEY ? r?.character === 'cora' : r?.character !== 'cora' || r.ownerId !== actor) continue
-          if (r?.ownerId && r.ownerId !== actor) continue
-          // A reload of an episode may resume only its own in-flight render.
-          // Never replace a different story, checkout return or expired draft.
-          if (returning && (!actor || r?.ownerId !== actor || !r.line ||
-              !validFilmDraftId(requested) || r.draftRef !== requested ||
-              readCartoonReturn(requested, actor)?.character !== r.character)) continue
-          if (r && typeof r.generationId === 'string' && Date.now() - r.startedAt < CLIPS_DEADLINE_MS + COMPOSE_DEADLINE_MS) {
+          if (!actor || r?.ownerId !== actor) continue
+          if (returning && (route.getAll('draft').length !== 1 || !matchesCartoonReturn(requested, actor, r))) continue
+          const age = Date.now() - r.startedAt
+          if (typeof r.generationId === 'string' && r.generationId && age >= 0 && age < CLIPS_DEADLINE_MS + COMPOSE_DEADLINE_MS) {
+            if (returning) resumedDraft.current = requested
             setCharacter(r.character); setLanguage(r.language); setDuration(r.duration); setScript(r.script); setCaption(r.caption)
+            if (typeof r.captionChoice === 'boolean') setCaptions(r.captionChoice)
             void follow(r)
             break
           }
@@ -514,6 +539,23 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (actor && !visitante) setPlanOwner(actor)
   }
 
+  function editorDraft(step: CartoonReturnDraft['stage'], seconds = duration): CartoonReturnDraft {
+    return { character, idea, ideaId, language, duration: seconds, captions,
+      ...(series && { series: JSON.stringify(series) }), stage: step,
+      script: step === 'review' ? script : '', caption: step === 'review' ? caption : '' }
+  }
+
+  function signInAgain(step: CartoonReturnDraft['stage'], seconds = duration) {
+    if (!actor || !alive.current) return false
+    try {
+      const href = cartoonLoginHref(crypto.randomUUID(), actor, editorDraft(step, seconds))
+      if (!href) return false
+      if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + reference) clearEditorCheckout()
+      window.location.assign(href)
+      return true
+    } catch { return false }
+  }
+
   function dismissPlans() {
     setPlanOwner(null)
     if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + reference) clearEditorCheckout()
@@ -524,6 +566,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       character={char} duration={duration} compareHref={plansHref}
       story={(stage === 'review' || stage === 'failed' ? script.trim() : '') || idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''}
       prepare={keepForPlans} dismiss={dismissPlans}
+      onSessionExpired={() => signInAgain(stage === 'review' || (stage === 'failed' && script) ? 'review' : 'idle')}
       onActivated={() => { dismissPlans(); setSemPlano(false); setFilmeGratis(false); readBalance() }}
     />
   ) : null
@@ -543,7 +586,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         if (ref !== reference) forgetGuestCartoon(reference)
         window.location.assign(signup)
       }
-      catch { setError('Could not keep your draft. Allow browser storage and try again.') }
+      catch { setError(translate('Could not keep your draft. Allow browser storage and try again.')) }
       return
     }
     const canRestoreReview = Boolean(script) && (stage !== 'idle' || !filmVoiceEnabled())
@@ -554,6 +597,12 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ character, language, duration: dur, idea: idea.trim(), ideaId, ...voiceModeFields('narrator') }),
       })
+      if (res.status === 401) {
+        const step = canRestoreReview ? 'review' : 'idle'
+        setStage(step)
+        if (!signInAgain(step, dur)) setError(translate('Could not keep your draft. Allow browser storage and try again.'))
+        return
+      }
       const data = await res.json().catch(() => ({})) as { script?: string; caption?: string; error?: string; reason?: string }
       if (data.reason === 'kids_plan_required') {
         showRequiredPlans(canRestoreReview ? 'review' : 'idle')
@@ -594,6 +643,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       setError('Choose the original Cora-Mia.jpg. Nothing was charged.')
       return
     }
+    if (submitting.current) return
+    submitting.current = true
     const generationId = newGenerationId()
     setStage('starting'); setError(null); setNeedPlans(false); setVideoUrl(null); setClips({ done: 0, total: 0 }); setComposePct(0)
     setSceneClips([]); setSceneLines([]) // KINEO-ESTREIA-3110 — filme novo começa com a sala vazia
@@ -607,8 +658,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       }) : null
       const { res, data } = await postJson('/api/generate-video-cinematic', { ...(frame && { cartoon_pair_frame: frame }), ...kidsCinematicPayload({ generationId, script: texto, request: { character, language, duration }, captions }), ...voiceModeFields('narrator') })
       if (res.status === 401) {
-        if (filmVoiceEnabled()) guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor)
-        window.location.href = `/login?redirect=${encodeURIComponent('/kids-cartoon')}`
+        setStage('review')
+        if (!signInAgain('review')) setError(translate('Could not keep your draft. Allow browser storage and try again.'))
         return
       }
       const msg = typeof data.error === 'string' ? data.error : null
@@ -639,6 +690,18 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         quality: typeof data.quality === 'string' ? data.quality : 'cinematic_ai',
         retried: 0, renderId: null,
       }
+      // Bind the accepted order to a new opaque reference. Old links (including
+      // the one from checkout) can never select a different render with the same cast.
+      if (actor && alive.current && window.location.pathname === '/create/cartoon') {
+        try {
+          const ref = crypto.randomUUID()
+          if (rememberChapter(ref, { ...editorDraft('review'), activeGeneration: generationId })) {
+            setReference(ref)
+            r.draftRef = ref
+            r.boundDraft = true
+          }
+        } catch { /* Optional recovery must never stop an accepted order. */ }
+      }
       save(r)
       try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* nada */ }
       // A voz aquecida no mesmo instante do /generate (fogo-e-esquece: se falhar, o compose sintetiza como sempre).
@@ -646,6 +709,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       await follow(r)
     } catch {
       fail('Network error. If anything was charged, it is returned automatically when the cartoon does not finish.', 'network')
+    } finally {
+      submitting.current = false
     }
   }
 
@@ -731,6 +796,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           save(null, r.character)
           setDeliveredEnding(actor && r.ownerId === actor ? r.captions.filter(line => line.trim()).at(-1)?.trim() ?? '' : null)
           if (actor && r.ownerId === actor) {
+            markCartoonDelivered(actor, r, s.data.video_id)
             rememberEpisode(actor, s.data.video_id, r.character, r.line)
             setNextLine(nextEpisodeLine(s.data.video_id, r.character, r.line))
             setDeliveredCartoon(cartoonMemory({ character: r.character, language: r.deliveredLanguage ?? r.language, duration: r.duration,
@@ -773,8 +839,10 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     new URLSearchParams(window.location.search).forEach((value, key) => {
       if (CREATE_TRACKING_PARAM.test(key)) params.append(key, value)
     })
-    try { window.history.replaceState(window.history.state, '', '/create/cartoon?' + params) }
-    catch { /* The current edit is still usable if history is disabled. */ }
+    try {
+      window.history.replaceState(window.history.state, '', '/create/cartoon?' + params)
+      return true
+    } catch { return false }
   }
 
   function applyPlan(next: SeriesPlan, brief?: string) {
@@ -839,12 +907,16 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   // KINEO-ESTREIA-3110 — a sala ao vivo do desenho: um cartão por cena (com o rosto do personagem até a cena ficar pronta),
   // que vira o clipe real no poll em que a cena fica pronta; a linha "agora" é a fala da próxima cena.
   const premiereCount = sceneClips.length || clips.total || sceneLines.length
+  const renderTitle = stage === 'done' ? t.stepReady
+    : stage === 'starting' ? translate('Starting…')
+    : stage === 'composing' ? (captions ? t.stepVoice : translate('Adding the voice'))
+    : t.stepScenes
   const premiereItems: PremiereItem[] = Array.from({ length: premiereCount }, (_, i) => {
     const c = sceneClips[i]
     const pronta = c?.status === 'done' && Boolean(c.url)
     return {
       key: `k${i}`,
-      label: `Scene ${i + 1}`,
+      label: `${translate('Scene')} ${i + 1}`,
       status: pronta ? 'ready' as const : c?.status === 'failed' ? (stage === 'clips' ? 'failed' as const : 'waiting' as const) : stage === 'clips' ? 'working' as const : 'waiting' as const,
       url: pronta ? c!.url : null,
       posterUrl: char.portrait || null,
@@ -853,15 +925,19 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const premiereNext = premiereItems.findIndex((it) => it.status !== 'ready')
   const premiereLine = stage === 'clips' && premiereNext >= 0 ? (sceneLines[premiereNext] ?? '').trim() : ''
   const premiereNow = premiereLine
-    ? { label: `Scene ${premiereNext + 1} · the narrator says`, text: `“${premiereLine.length > 180 ? `${premiereLine.slice(0, 177)}…` : premiereLine}”` }
-    : { label: 'Now', text: stage === 'composing' ? t.stepVoice : t.stepScenes }
+    ? { label: `${translate('Scene')} ${premiereNext + 1} · ${translate('Narration')}`, text: `“${premiereLine.length > 180 ? `${premiereLine.slice(0, 177)}…` : premiereLine}”` }
+    : moldura ? null : { label: translate('Now'), text: renderTitle }
   const premiereTitle = (() => { const first = (script.match(/^[^.!?。！？]*[.!?。！？]?/)?.[0] ?? '').trim(); return first ? (first.length > 110 ? `${first.slice(0, 107)}…` : first) : `${char.name}’s cartoon` })()
 
   // KINEO-ESTREIA-3110 — a sala do filme (espera e estreia). KINEO-CARTOON-IGUAL-FILM-0812 — a MESMA nas duas cascas.
   const estreia = renderView ? (
     <section className="kkc-sec" data-kids-render={stage}>
       <div className="kkc-who"><img src={char.portrait} alt="" /><div><b>{char.name}</b><span>{kidsDurationChip(ui, duration, cost)} · {LANG_LABEL[language]}</span></div></div>
-      {stage === 'done' && videoUrl ? (
+      {stage === 'done' && !videoUrl ? (
+        <div className="kkc-actions" aria-busy={!restored}>
+          <Link className="kkc-ghost" href="/library">{t.library}</Link>
+        </div>
+      ) : stage === 'done' && videoUrl ? (
         // Player open on delivery. Playback and download both wait for the viewer.
         <PremiereResult
           surface="cartoon"
@@ -917,7 +993,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     </label>
   )
   if (moldura) return <>{planDialog}{moldura({
-    pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
+    pairInput, ui, ideaLang, t, visitante, stage, busy, reviewing, renderView, renderTitle, characters, character, setCharacter: (id) => { if (id !== character) setSeries(null); setCharacter(id) }, char,
     idea, setIdea, ideaId, setIdeaId, language, setLanguage, languageLabel: LANG_LABEL[language], duration, setDuration, captions, setCaptions,
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
