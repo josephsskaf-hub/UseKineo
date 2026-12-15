@@ -92,7 +92,8 @@ for(const [lang,line] of Object.entries({en:'A door in the tree.',pt:'Uma porta 
  assert(!conflictingDoor(line,'A second door in the floor.'))
  const a=cartoonVoiceBand35('Sol goes home',lang,35),b=cartoonVoiceBand35('Sol goes home',lang,60)
  assert(b.max>a.max && b.aceita>=b.max && b.min<b.max)
- assert.equal(preferredInterface(null,[lang+'-XX'],'ES'),lang)
+ assert.equal(preferredInterface(null,[lang+'-XX'],'ES'),'en')
+ assert.equal(preferredInterface(lang),lang==='pt'?'en':lang)
 }
 const floorLine = 'Sol abre uma porta no chão.'
 const treeShot = 'Sol opens the door in the tree trunk.'
@@ -106,9 +107,9 @@ for(const line of ['Another door in the tree.','No door in the tree.','A door in
  assert.equal(directNarratedShots([before],[line],line,false)[0],before)
 }
 assert.equal(preferredInterface('en',['pt-BR'],'BR'),'en')
-assert.equal(preferredInterface('hi',['de-DE'],'IT'),'hi')
-assert.equal(preferredInterface(null,['ja-JP'],'DE'),'de')
-assert.equal(preferredInterface(null,[],null),null)
+assert.equal(preferredInterface('hi',['de-DE'],'IT'),'en')
+assert.equal(preferredInterface(null,['ja-JP'],'DE'),'en')
+assert.equal(preferredInterface(null,[],null),'en')
 const store=new Map()
 const shelf={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)}
 const own={name:'Sol',look:'Red panda',anchor:'Golden key',story:'Sol finds a door in the oak.'}

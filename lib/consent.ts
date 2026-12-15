@@ -224,17 +224,9 @@ export const CONSENT_COPY: Readonly<Record<'en' | 'pt' | 'es' | 'fr' | 'de' | 'i
   },
 }
 
-/**
- * Manual English wins over the browser just like any other explicit choice.
- * Default English keeps the existing fallback to reviewed browser languages.
- */
-export function consentCopyFor(interfaceLanguage: string | null | undefined, browserLanguages: readonly string[] = [], chosen = false): ConsentCopy {
-  const table = CONSENT_COPY as Record<string, ConsentCopy>
-  const explicit = String(interfaceLanguage ?? '').toLowerCase()
-  if (explicit && (chosen || explicit !== 'en') && Object.prototype.hasOwnProperty.call(table, explicit)) return table[explicit]
-  for (const raw of browserLanguages) {
-    const code = String(raw ?? '').toLowerCase().split('-')[0]
-    if (table[code]) return table[code]
-  }
-  return CONSENT_COPY.en
+/** Banner language follows the UI. Region still determines the consent rules. */
+export function consentCopyFor(interfaceLanguage: string | null | undefined): ConsentCopy {
+  const code = (interfaceLanguage ?? '').toLowerCase()
+  return Object.prototype.hasOwnProperty.call(CONSENT_COPY, code)
+    ? CONSENT_COPY[code as keyof typeof CONSENT_COPY] : CONSENT_COPY.en
 }

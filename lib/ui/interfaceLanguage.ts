@@ -1,7 +1,6 @@
 /** Localized UI only. Never changes narration, prompts, currency or URLs. */
-// KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o site falava 3 línguas (en/es/hi) enquanto o filme
-// já sai em 16. Agora a interface aceita as mesmas 16 do narrador: es/hi seguem no bundle;
-// as 13 novas carregam o dicionário sob demanda (lib/ui/interface/<code>.ts) só quando escolhidas.
+// Full catalogue for existing translations, shared pages and their explicit URLs.
+// The public UI uses the smaller menu below, independently of film languages.
 export type InterfaceLanguage = 'en' | 'es' | 'hi' | 'pt' | 'fr' | 'de' | 'it' | 'nl' | 'pl' | 'tr' | 'ru' | 'uk' | 'ar' | 'ur' | 'id' | 'vi'
 export const INTERFACE_LANGUAGE_KEY = 'kineo:interface-language:v1'
 export const INTERFACE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: InterfaceLanguage; native: string; rtl?: true }> = [
@@ -28,36 +27,20 @@ export const BUNDLED_INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 
 export function parseInterfaceLanguage(value: unknown): InterfaceLanguage {
   return typeof value === 'string' && CODES.has(value) ? (value as InterfaceLanguage) : 'en'
 }
-const initialLanguages = ['en','es','de','pt','fr','it'] as const
+const menu = INTERFACE_LANGUAGE_OPTIONS.filter(({ code }) => ['en', 'es', 'de', 'fr', 'it'].includes(code))
+export function menuLanguages(): typeof INTERFACE_LANGUAGE_OPTIONS { return menu }
 
-// Keep saved choices readable, including RTL. This is a menu filter only.
-// Voice, caption and creative-language pickers use their own full catalogues.
-export function menuLanguages(active: InterfaceLanguage) {
-  return INTERFACE_LANGUAGE_OPTIONS.filter(o => o.code === active || initialLanguages.some(code => code === o.code))
-}
-const regional: Record<string, typeof initialLanguages[number]> = {
-  DE:'de', AT:'de', FR:'fr', IT:'it', BR:'pt', PT:'pt', ES:'es', MX:'es', AR:'es', BO:'es',
-  CO:'es', CL:'es', EC:'es', PE:'es', UY:'es', PY:'es', CR:'es', GT:'es', DO:'es',
-}
-
-// A manual selection, including English, wins across tabs. Do not infer narration
-// or billing country from the language. Missing preference is deliberately null.
-export function preferredInterface(saved: unknown, tags: readonly string[], country?: unknown): InterfaceLanguage | null {
-  if (typeof saved === 'string' && INTERFACE_LANGUAGE_OPTIONS.some(o => o.code === saved)) return parseInterfaceLanguage(saved)
-  for (const tag of tags) {
-    if (typeof tag !== 'string' || !/^[a-z]{2}(?:[-_][a-z0-9]{1,8})*$/i.test(tag)) continue
-    const match = initialLanguages.find(l => l === tag.toLowerCase().slice(0,2))
-    if (match) return match
-  }
-  if (typeof country !== 'string' || !/^[a-z]{2}$/i.test(country)) return null
-  return regional[country.toUpperCase()] ?? 'en'
+// Only a manual choice from the current menu overrides English. Older saved
+// choices stay in storage and never add an extra option or change narration.
+export function preferredInterface(saved: unknown): InterfaceLanguage {
+  return menu.find(({ code }) => code === saved)?.code ?? 'en'
 }
 
 // Only the primary language code and an explicit, supported override. Never send
 // a regional tag, the full browser preference list or the text of a film.
 export function landingLanguages(browser: unknown, saved: unknown) {
   const browser_language = typeof browser === 'string' ? /^([a-z]{2})(?:[-_][a-z0-9]{1,8})*$/i.exec(browser)?.[1].toLowerCase() : undefined
-  const ui_language = typeof saved === 'string' && CODES.has(saved) ? saved : undefined
+  const ui_language = menu.find(({ code }) => code === saved)?.code
   return { browser_language, ui_language }
 }
 export function interfaceLanguageIsRtl(language: InterfaceLanguage): boolean {

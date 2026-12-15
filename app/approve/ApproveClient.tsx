@@ -3,6 +3,7 @@
 // e manda a decisão. Nenhum dado da agência além do nome da marca que ela mesma escreveu; nenhum link para o resto do site.
 import { useEffect, useState } from 'react'
 import { adsV2PosEntregaCopy, fillPosEntrega } from '@/lib/ads/v2PostDeliveryCopy'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { interfaceLanguageIsRtl, parseInterfaceLanguage } from '@/lib/ui/interfaceLanguage'
 import { demoPageCopy, fillDemo } from '@/lib/ads/demoSobMedida' // KINEO-DEMO-SOB-MEDIDA-1510 — "Sample made by Kineo for <Brand>", a nota de honestidade e o aviso do apresentador de IA
 import { adsV2AiLabelNotice } from '@/lib/ads/v2AiLabel' // KINEO-DEMO-SOB-MEDIDA-1510 — feito com IA: a página SEMPRE diz
@@ -43,11 +44,10 @@ export default function ApproveClient() {
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
-  const [browserLang, setBrowserLang] = useState('en')
+  const interfaceLanguage = useInterfaceLanguage()
   const [fmt, setFmt] = useState(0) // KINEO-DEMO-SOB-MEDIDA-1510 — o formato à vista (0 = o vídeo da aprovação)
 
   useEffect(() => {
-    setBrowserLang(parseInterfaceLanguage((navigator.language || 'en').slice(0, 2).toLowerCase()))
     const t = decodeURIComponent(window.location.hash.replace(/^#/, '')).trim()
     if (!t) { setState('invalid'); return }
     setToken(t)
@@ -67,7 +67,7 @@ export default function ApproveClient() {
     return () => { stop = true }
   }, [])
 
-  const lang = parseInterfaceLanguage(view?.lang ?? browserLang)
+  const lang = parseInterfaceLanguage(view?.lang ?? interfaceLanguage)
   const c = adsV2PosEntregaCopy(lang)
   const dir = interfaceLanguageIsRtl(lang) ? 'rtl' : 'ltr'
   const dc = demoPageCopy(lang) // KINEO-DEMO-SOB-MEDIDA-1510

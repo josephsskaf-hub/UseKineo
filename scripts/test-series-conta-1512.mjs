@@ -54,15 +54,17 @@ const loader = flag => createOfflineLoader({
 })
 const route = 'app/api/story-shelf/route'
 const {menuLanguages,preferredInterface,landingLanguages,interfaceLanguageIsRtl,INTERFACE_LANGUAGE_OPTIONS} = loader(false)('lib/ui/interfaceLanguage')
-const primary = ['de','en','es','fr','it','pt']
+const primary = ['de','en','es','fr','it']
 for (const {code} of INTERFACE_LANGUAGE_OPTIONS) {
-  assert.equal(preferredInterface(code,['de-DE'],'BR'),code)
-  assert.deepEqual(Array.from(menuLanguages(code), item=>item.code).sort(),[...new Set([...primary,code])].sort())
+  assert.equal(preferredInterface(code),primary.includes(code) ? code : 'en')
+  assert.deepEqual(Array.from(menuLanguages(code), item=>item.code).sort(),primary)
 }
-assert.equal(preferredInterface(null,['de-DE'],'BR'),'de')
-assert.equal(preferredInterface(null,['pt-BR'],'US'),'pt')
-assert.equal(preferredInterface(null,[],'MX'),'es')
-assert.equal(preferredInterface(null,[],null),null)
+assert.equal(preferredInterface(null,['de-DE'],'BR'),'en')
+assert.equal(preferredInterface(null,['pt-BR'],'US'),'en')
+assert.equal(preferredInterface(null,[],'MX'),'en')
+for(const saved of [null,undefined,'','pt-BR','pt','ar','__proto__',true,{}]) assert.equal(preferredInterface(saved),'en')
+assert.equal(JSON.stringify(landingLanguages('pt-BR','pt')),'{"browser_language":"pt"}')
+for(const code of primary) assert.equal(landingLanguages('pt-BR',code).ui_language,code)
 assert.equal(interfaceLanguageIsRtl('ar'),true)
 assert.equal(interfaceLanguageIsRtl('en'),false)
 assert.equal(JSON.stringify(landingLanguages('pt-BR','en')),'{"browser_language":"pt","ui_language":"en"}')

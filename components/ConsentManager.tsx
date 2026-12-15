@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useInterfaceLanguage, useExplicitInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import {
   CONSENT_API_PATH,
   CONSENT_COOKIE,
@@ -85,17 +85,14 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage()
-  const explicitLanguage = useExplicitInterfaceLanguage()
   const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
   const [panelOpen, setPanelOpen] = useState(false)
-  const [browserLanguages, setBrowserLanguages] = useState<readonly string[]>([])
 
   useEffect(() => {
     let alive = true
     let choice: ConsentChoice | null = null
     try { choice = parseConsentCookie(document.cookie) } catch { /* sem cookie legível = sem escolha */ }
     const gpc = readGpc()
-    try { setBrowserLanguages(Array.isArray(navigator.languages) ? navigator.languages : [navigator.language]) } catch { /* inglês */ }
     const cached = readCachedRegion()
     if (cached) {
       setState({ region: cached, choice, gpc, ready: true })
@@ -143,7 +140,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     if (wasAllowed && choice === 'denied') window.setTimeout(() => window.location.reload(), 300)
   }, [allowed, panelOpen])
 
-  const copy = consentCopyFor(language, browserLanguages, explicitLanguage)
+  const copy = consentCopyFor(language)
   const showUi = bannerVisible || panelOpen
   const pathname = usePathname()
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
