@@ -61,6 +61,10 @@ type AffiliateRouteOnlyDestination = {
   key: 'client_brief'
   path: '/client-video-brief-generator'
   campaign: 'affiliate_client_brief'
+} | {
+  key: 'perrengue'
+  path: '/perrengue'
+  campaign: 'affiliate_perrengue'
 }
 export type AffiliateRouteDestination = AffiliateDestination | AffiliateRouteOnlyDestination
 export type AffiliateRouteDestinationKey = AffiliateRouteDestination['key']
@@ -82,6 +86,7 @@ const CLIENT_BRIEF_ROUTE_DESTINATION: AffiliateRouteOnlyDestination = {
 const ROUTE_DESTINATION_BY_KEY = new Map<string, AffiliateRouteDestination>([
   ...AFFILIATE_DESTINATIONS.map((destination) => [destination.key, destination] as const),
   [CLIENT_BRIEF_ROUTE_DESTINATION.key, CLIENT_BRIEF_ROUTE_DESTINATION] as const,
+  ['perrengue', { key: 'perrengue', path: '/perrengue', campaign: 'affiliate_perrengue' }] as const,
 ])
 
 // KINEO-AFILIADO-DESTINO-1610 — o destino padrão passa a ser `video` (/free-ai-shorts-generator).

@@ -14,6 +14,7 @@ import { getEngineHero, getTrending } from '@/lib/engineWall'
 // linha "free in supported countries" a todo visitante (lib/ui/caixaPresente0511.ts).
 import { homeReferralBridgeSource } from '@/lib/growth/homeReferralBridge'
 import { BRAND_ALIASES, BRAND_URL } from '@/lib/brandIdentity'
+import { homeSocial } from '@/lib/seo/socialCards'
 // KINEO-SEO-FAQ-SO-ONDE-VISIVEL-2026-09-07 — o FAQPage de 13 perguntas só é
 // servido aqui, a única página onde as 13 são texto visível (KineoLanding
 // #faq). Antes saía do layout em 187 páginas; ver components/StructuredData.tsx.
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
   // KINEO-KINEO1-FORA-2026-09-29 — sem "or Kineo 1": o motor saiu da vitrine pública (lib/engineLaunch.ts KINEO1_PUBLIC).
   title: HOME_TITLE_1510,
   description: HOME_DESCRIPTION_1510,
+  ...homeSocial,
   alternates: { canonical: 'https://www.usekineo.com/' },
 }
 
