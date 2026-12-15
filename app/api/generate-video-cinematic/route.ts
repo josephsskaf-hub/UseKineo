@@ -4097,7 +4097,14 @@ ${prompt}`) } catch { return null } })()
     const porta0212Base: PortaDoFilme15s0212 | null = KLING4_TRIAL_LIVE ? portaDoFilme15s0212({ ligado: filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212), filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, // KINEO-FILME-15S-SEM-H3-0212
       desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo /* KINEO-GEMINI-15S-PUBLICO-0212 [revisão 03/12, achado 3] — o template /kids-cartoon também fica fora da porta (só o preço mudou, não o motor) */, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, casaExata: casaExata0212, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), // KINEO-FILME-15S-SEM-H3-0212
       admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FILME-15S-SEM-H3-0212
-    const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({ casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate, desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested, pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan), admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado }) : null // KINEO-FATIA-16S-SEM-H3-0612
+    const fatia16s0612: PortaFatia16s0612 | null = !porta0212Base && KLING4_TRIAL_LIVE ? portaFatia16s0612({
+      cartoonNarradoAssinante: desenhoInfantil.ativo && !kidsPedidoAdmitido && isPayingPlan(planVal) &&
+        vozPedida2511(body) === 'narrador' && filme15sSemH3Ligado(FILME_15S_SEM_H3_0212, casaExata0212),
+      casaExata: casaExata0212, filme15s: seedanceShortFilm, candidatoGratis: kling4TrialCandidate,
+      desenhoInfantil: kidsPedidoAdmitido || desenhoInfantil.ativo, ensaioK4: k4GratisEnsaio, estrela: estrelaAtiva, aspecto: aspectRequested,
+      pago: isPaidUser || currentProfile.has_paid === true || PAID_PLANS.has(currentPlan),
+      admitidoGratis: trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted, filmesAntes: prior0212.filmes, debitosAntes: prior0212.debitos, barradoNaTrava: prior0212.barrado
+    }) : null // KINEO-FATIA-16S-SEM-H3-0612
     const porta0212: PortaDoFilme15s0212 | null = porta0212Base ?? fatia16s0612?.porta ?? null // KINEO-FATIA-16S-SEM-H3-0612 — off/cliente = porta0212Base byte a byte
     if (porta0212) kling4TrialCandidate = true
     const ehStandardMultiBloco0612 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai' // KINEO-OMNI-PAGANTE-35S-0612

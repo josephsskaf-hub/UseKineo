@@ -42,7 +42,8 @@ export interface PortaFatia16s0612 {
 /**
  * Segunda porta cirúrgica para filmes de 15 s que a porta0212 deixou cair no H3 por serem 16:9 ou /kids-cartoon pago/casa.
  * Nunca admite candidato ao grátis, barrado na trava antifraude, estrela, ou aspecto fora de 9:16 / 16:9.
- * Chave 'off' ou 'internal' sem casaExata = null (1335829cc byte a byte).
+ * Com a fatia geral interna, só o Cartoon narrado de assinante tem entrada pública própria.
+ * A chave 'off' desliga também essa entrada. O ritmo e o 16:9 continuam com a chave geral.
  */
 export function portaFatia16s0612(f: {
   modo?: ModoFatia16sSemH30612
@@ -50,6 +51,7 @@ export function portaFatia16s0612(f: {
   filme15s: boolean
   candidatoGratis: boolean
   desenhoInfantil: boolean
+  cartoonNarradoAssinante?: boolean
   ensaioK4: boolean
   estrela: boolean
   aspecto: string
@@ -59,7 +61,10 @@ export function portaFatia16s0612(f: {
   debitosAntes: number | null
   barradoNaTrava: boolean
 }): PortaFatia16s0612 | null {
-  if (!fatia16sLigada(f.modo ?? FATIA_16S_SEM_H3_0612, f.casaExata)) return null
+  const modo = f.modo ?? FATIA_16S_SEM_H3_0612
+  const cartoonVertical = modo === 'internal' && f.cartoonNarradoAssinante === true &&
+    f.pago && f.desenhoInfantil && f.aspecto === '9:16'
+  if (!cartoonVertical && !fatia16sLigada(modo, f.casaExata)) return null
   if (!f.filme15s || f.candidatoGratis || f.ensaioK4 || f.estrela || f.barradoNaTrava) return null
   if (f.aspecto !== '9:16' && f.aspecto !== '16:9') return null
   const eh16x9 = f.aspecto === '16:9'
