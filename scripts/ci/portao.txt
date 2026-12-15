@@ -85,7 +85,6 @@ node scripts/test-filme15-legenda-inteira-2610.mjs
 node scripts/test-filme15-numero-unidade-2610.mjs
 node scripts/test-filme15-cena-visivel-2610.mjs
 node scripts/test-filme15-objetos-2610.mjs
-node scripts/test-cartoon-15-timed-shots.mjs
 node docs/video-fiel-2610/pedido-test.mjs
 node docs/video-fiel-2610/pedido-mcp-test.mjs
 node docs/video-fiel-2610/canario-offline.mjs

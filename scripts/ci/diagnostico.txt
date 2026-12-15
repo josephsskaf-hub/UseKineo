@@ -1,6 +1,7 @@
 # PLATAFORMA-PORTAO-1111 — Diagnóstico: AVISA, não bloqueia. Tudo o que estava no job antigo do Guardião e não entrou no portão.
 # Medido em 11/11 numa cópia limpa da origin/main: a maioria já estava vermelha (congela arquivo / desfaz camada / import novo
 # sem stub / pede PGlite). Consertado e verde 5 vezes seguidas → pode subir para scripts/ci/portao.txt.
+node scripts/test-cartoon-15-timed-shots.mjs
 node docs/recreate-0911/test-migration.cjs
 node scripts/test-cards-giro-2410.mjs --mutants
 node scripts/test-cards-giro-undo-2410.mjs

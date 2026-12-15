@@ -71,6 +71,16 @@ for(const bad of [p.replace('5-10 s','6-10 s'),p.replace('shot 2','shot 1'),p.re
 assert.ok(!sceneLinesV2([scene,scene]).includes('Action-3.'))
 assert.ok(!sceneLinesV2([{...scene,prompt:'x'.repeat(1500)+'OVERFLOW'}]).includes('OVERFLOW'))
 const ctx={ casaExata:false, look:'animated3d', falas:words.slice(0,3) }
+// Exercise the active pronoun rule as well. A public-only negative assertion
+// cannot catch accidentally restoring it on an image-anchored drawing.
+const withPronouns = { casaExata:true, falas:['A baker waits.', 'She opens a box.', 'She smiles.'] }
+assert.match(direct(p,{...withPronouns,look:'photoreal'}), /GENDER LOCK/)
+for (const look of ['animated3d','illustration']) {
+  const anchored = direct(p,{...withPronouns,look})
+  assert.match(anchored,/opening image as the model sheet/)
+  assert.doesNotMatch(anchored,/GENDER LOCK/)
+  assert.match(direct(build([5,5,5],false).prompt,{...withPronouns,look}), /GENDER LOCK/)
+}
 for(const look of ['anime','photoreal',undefined]) assert.doesNotMatch(direct(p,{...ctx,look}),/model sheet/)
 assert.doesNotMatch(direct(build([5,5,5],false).prompt,ctx),/model sheet/)
 assert.doesNotMatch(direct(p,{...ctx,modos:{identidade:'off'}}),/model sheet/)
