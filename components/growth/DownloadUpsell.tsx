@@ -47,6 +47,7 @@ type DownloadCardProps = {
 
 type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy' | 'confirmPlan'> & {
   sameFilm: true
+  expired?: boolean
   copy: SameFilmCopy
   showReexportNotice: boolean
   impressionRef: RefObject<HTMLDivElement>
@@ -59,7 +60,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
   const offer = 'sameFilm' in props ? props : null
   const legacy = 'sameFilm' in props ? null : props
   const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
-  const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true)
+  const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true, offer?.copy)
   useEffect(() => {
     if (offer) return
     const key = `${surface}:${videoId ?? 'sem-id'}`
@@ -97,10 +98,20 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
     >
       {legacy && <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{legacy.copy.eyebrow}</div>}
       <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
+      {offer?.expired && <p role="status" className="same-film-reexport">{offer.copy.expired}</p>}
+      {offer && <div className="same-film-price">
+        <strong>{offer.copy.priceLine}</strong>
+        <span style={{ display: 'block', fontWeight: 500, fontSize: 13, marginTop: 3, color: 'var(--muted2)' }}>{offer.copy.features}</span>
+      </div>}
+      {offer?.copy.welcome && <p className="same-film-welcome">
+        <strong>{offer.copy.welcome.terms}</strong>
+        <span>{offer.copy.welcome.ends} <time role="timer" aria-live="off">{offer.copy.welcome.clock}</time></span>
+      </p>}
       {offer?.showReexportNotice && <p className="same-film-reexport">{offer.copy.detail}</p>}
       <button
         type="button"
-        onClick={() => planStep.open('starter', copy.sub, onBuy)}
+        onClick={() => planStep.open('starter', offer ? [offer.copy.title, copy.sub, offer.copy.welcome?.terms,
+          offer.showReexportNotice && offer.copy.detail].filter(Boolean).join(' · ') : copy.sub, onBuy)}
         disabled={pending}
         data-download-upsell-cta="plan"
         style={{
@@ -111,12 +122,8 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
         }}
       >
         <span>{pending && pendingOption !== 'one_time' ? copy.pending : copy.button}</span>
-        <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4 }}>{copy.sub}</span>
+        {legacy && <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4 }}>{copy.sub}</span>}
       </button>
-      {offer?.copy.welcome && <p className="same-film-welcome">
-        <strong>{offer.copy.welcome.terms}</strong>
-        <span>{offer.copy.welcome.ends} <time role="timer" aria-live="off">{offer.copy.welcome.clock}</time></span>
-      </p>}
       {/* KINEO-AVULSO-GARANTIA-2810 — a segunda opção, do MESMO tamanho e peso: só este filme, pagamento único. */}
       {legacy && FILM_PASS_LIVE && (      <button
         type="button"

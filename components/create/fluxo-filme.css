@@ -137,6 +137,9 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme[data-um-quadro] .done-result:has(.ff-mais:not([open])) .done-result-support{display:none!important}
 /* e o que vem depois do cartão pronto (próximos 3 Shorts, pacote de publicação, review, acompanhar, recomeçar) também é "More" */
 main.fluxo-filme[data-um-quadro]:has(.done-result .ff-mais:not([open])) > .done-result ~ *{display:none!important}
-.same-film-welcome { margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font-size: 0.75rem; line-height: 1.4; color: var(--text); }
+.fluxo-filme .kc-delivery:has([data-same-film-offer]) { width:100%; min-width:0; }
+.fluxo-filme .kc-delivery > [data-same-film-offer] { box-sizing:border-box; max-width:580px; margin:16px auto 0!important; padding:18px 18px 2px!important; border-color:var(--border)!important; box-shadow:none!important; }
+.same-film-price { margin-top: 8px; font-size: 15px; font-weight: 650; line-height: 1.45; color: var(--text); text-wrap: balance; }
+.same-film-welcome { margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font-size: 0.8125rem; line-height: 1.4; color: var(--text); }
 .same-film-welcome span { color: var(--muted); white-space: nowrap; }
 .same-film-welcome time { font-variant-numeric: tabular-nums; }

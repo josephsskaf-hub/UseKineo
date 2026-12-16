@@ -1,5 +1,6 @@
 'use client'
 
+import StarterRetryTerms from './StarterRetryTerms'
 import { CAMINHO_DA_COMPRA_0312, planAction } from '@/lib/growth/purchasePath0312'
 
 // Push #063 — Checkout cancelled page.
@@ -497,8 +498,11 @@ function CheckoutCancelledContent() {
             </div>
           ) : (
             <>
-          <p style={{ fontSize: '0.92rem', color: 'var(--text)', fontWeight: 700, margin: 0 }}>{planName} — {todayPrice}</p>
-          <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '4px 0 14px', lineHeight: 1.5 }}>{renewalCopy}</p>
+          {tier === 'starter' && billing === 'monthly' && !cardTrial && !promo && !introPrice &&
+            !isAutopilotReturn && !returnToWatermark && !checkingEpisode ? <StarterRetryTerms /> : <>
+            <p style={{ fontSize: '0.92rem', color: 'var(--text)', fontWeight: 700, margin: 0 }}>{planName} — {todayPrice}</p>
+            <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '4px 0 14px', lineHeight: 1.5 }}>{renewalCopy}</p>
+          </>}
           {planFitReturn && (
             <div
               aria-label="Saved Plan Fit goal"

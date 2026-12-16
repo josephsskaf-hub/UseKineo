@@ -24,6 +24,9 @@ export const SAME_FILM_EVENTS = {
 
 const copy = {
   en: {
+    checkout: 'Continue to secure checkout', back: 'Back', resumed: 'Checkout closed. Your free film is still available.',
+    premiere: 'Premiere', watch: 'Watch', close: 'Close', download: 'Download', share: 'Share', copied: 'Link copied', ready: 'Ready', films: 'My films', another: 'Make another film',
+    expired: 'The welcome price has ended. The monthly price is shown below.',
     title: 'This film, without the watermark', detail: 'We’ll re-export the same scenes. Narration, music and timing may change.',
     buy: 'Get {plan}', monthly: '{price}/month', credits: '{credits} credits/month', cancel: 'Cancel anytime',
     first: '{price} first payment', ends: 'Ends in', terms: '',
@@ -31,6 +34,9 @@ const copy = {
     plans: 'See all plans', pending: 'Opening checkout…', retry: 'Check again', error: 'We couldn’t check the clean copy for this film.',
   },
   de: {
+    checkout: 'Weiter zur sicheren Zahlung', back: 'Zurück', resumed: 'Zahlung abgebrochen. Dein kostenloser Film ist weiterhin verfügbar.',
+    premiere: 'Premiere', watch: 'Ansehen', close: 'Schließen', download: 'Herunterladen', share: 'Teilen', copied: 'Link kopiert', ready: 'Fertig', films: 'Meine Filme', another: 'Neuer Film',
+    expired: 'Das Begrüßungsangebot ist abgelaufen. Unten steht der Monatspreis.',
     title: 'Dein Film ohne Wasserzeichen', detail: 'Wir exportieren dieselben Szenen erneut. Erzählung, Musik und Timing können sich ändern.',
     buy: '{plan} wählen', monthly: '{price} pro Monat', credits: '{credits} Credits/Monat', cancel: 'Jederzeit kündbar',
     first: 'Erste Zahlung {price}', ends: 'Endet in', terms: '{percent} % Rabatt im ersten Monat, danach {price} pro Monat.',
@@ -38,6 +44,9 @@ const copy = {
     plans: 'Alle Tarife ansehen', pending: 'Zahlung wird geöffnet…', retry: 'Erneut prüfen', error: 'Die Verfügbarkeit der Kopie konnte nicht geprüft werden.',
   },
   fr: {
+    checkout: 'Continuer vers le paiement sécurisé', back: 'Retour', resumed: 'Paiement interrompu. Votre film gratuit reste disponible.',
+    premiere: 'Première', watch: 'Voir', close: 'Fermer', download: 'Télécharger', share: 'Partager', copied: 'Lien copié', ready: 'Prêt', films: 'Mes films', another: 'Créer un autre film',
+    expired: 'Le tarif de bienvenue a expiré. Le tarif mensuel figure ci-dessous.',
     title: 'Votre film sans filigrane', detail: 'Nous réexportons les mêmes scènes. La narration, la musique et le rythme peuvent changer.',
     buy: 'Choisir {plan}', monthly: '{price}/mois', credits: '{credits} crédits/mois', cancel: 'Résiliable à tout moment',
     first: 'Premier paiement de {price}', ends: 'Se termine dans', terms: '−{percent} % le premier mois, puis {price}/mois.',
@@ -45,16 +54,29 @@ const copy = {
     plans: 'Voir tous les forfaits', pending: 'Ouverture du paiement…', retry: 'Vérifier à nouveau', error: 'Impossible de vérifier la copie sans filigrane de ce film.',
   },
   es: {
+    checkout: 'Continuar al pago seguro', back: 'Volver', resumed: 'Se cerró el pago. Tu película gratuita sigue disponible.',
+    premiere: 'Estreno', watch: 'Ver', close: 'Cerrar', download: 'Descargar', share: 'Compartir', copied: 'Enlace copiado', ready: 'Listo', films: 'Mis películas', another: 'Crear otra película',
+    expired: 'La oferta de bienvenida ha terminado. Abajo verás el precio mensual.',
     title: 'Tu película sin marca de agua', detail: 'Volvemos a exportar las mismas escenas. Pueden cambiar la narración, la música y el ritmo.',
     buy: 'Elegir {plan}', monthly: '{price}/mes', credits: '{credits} créditos/mes', cancel: 'Cancela cuando quieras',
     first: 'Primer pago de {price}', ends: 'Termina en', terms: '{percent} % de descuento el primer mes, después {price}/mes.',
     guarantee: 'Para rehacer tu primera película, responde al recibo. Para un reembolso total, escríbenos por correo en los {days} días siguientes al primer pago mensual.',
     plans: 'Ver todos los planes', pending: 'Abriendo el pago…', retry: 'Volver a comprobar', error: 'No se pudo comprobar la copia sin marca de esta película.',
   },
+  pt: {
+    checkout: 'Ir para o pagamento seguro', back: 'Voltar', resumed: 'Você saiu do pagamento. Seu filme grátis continua disponível.',
+    premiere: 'Estreia', watch: 'Assistir', close: 'Fechar', download: 'Baixar', share: 'Compartilhar', copied: 'Link copiado', ready: 'Pronto', films: 'Meus filmes', another: 'Criar outro filme',
+    expired: 'O desconto de boas-vindas terminou. Confira o valor mensal abaixo.',
+    title: 'Seu filme sem marca d’água', detail: 'Vamos exportar as mesmas cenas de novo. Narração, música e ritmo podem mudar.',
+    buy: 'Assinar {plan}', monthly: '{price}/mês', credits: '{credits} créditos/mês', cancel: 'Cancele quando quiser',
+    first: 'Primeiro pagamento de {price}', ends: 'Termina em', terms: '{percent}% de desconto no primeiro mês, depois {price}/mês.',
+    guarantee: 'Para refazer o primeiro filme, responda ao recibo. Para receber o reembolso integral, envie um e-mail em até {days} dias após o primeiro pagamento mensal.',
+    plans: 'Ver todos os planos', pending: 'Abrindo pagamento…', retry: 'Verificar de novo', error: 'Não conseguimos verificar a cópia sem marca deste filme.',
+  },
 }
 
 export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0) {
-  const t = language === 'de' || language === 'fr' || language === 'es' ? copy[language] : copy.en
+  const t = language === 'de' || language === 'fr' || language === 'es' || language === 'pt' ? copy[language] : copy.en
   let priceLine: string | null = null
   let welcome: { terms: string; ends: string; clock: string } | undefined
   if (currency) {
@@ -69,8 +91,10 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
       }
     }
   }
+  const plan = INDIVIDUAL_PLAN_NAMES.starter
   return {
-    ...t, button: t.buy.replace('{plan}', INDIVIDUAL_PLAN_NAMES.starter),
+    ...t, plan, button: t.buy.replace('{plan}', plan), priceLine,
+    features: [t.credits.replace('{credits}', String(TIER_CREDITS.starter)), t.cancel].join(' · '),
     sub: [priceLine, t.credits.replace('{credits}', String(TIER_CREDITS.starter)), t.cancel].filter(Boolean).join(' · '),
     welcome,
     guarantee: t.guarantee.replace('{days}', String(MONTHLY_REFUND_DAYS)),

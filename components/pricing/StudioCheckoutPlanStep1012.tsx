@@ -12,7 +12,8 @@ const PLAN_NAME: Record<Tier, string> = { starter: 'Starter', basic: 'Creator', 
 type Offer = Tier | 'one_time'
 type Step = { tier: Offer; summary?: string | null; proceed: () => void }
 
-export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECKOUT_PLAN_STEP_1012) {
+export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECKOUT_PLAN_STEP_1012,
+  labels?: { checkout: string; back: string }) {
   const [step, setStep] = useState<Step | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef(false)
@@ -74,15 +75,15 @@ export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECK
       style={{ boxSizing: 'border-box', padding: 24, border: '1px solid var(--border)', borderRadius: 16, width: 'min(440px, calc(100% - 32px))', margin: 'auto', background: 'var(--card)', color: 'var(--text)' }}>
       <h2 id={title} style={{ margin: '0 0 12px', fontSize: 24, fontWeight: 800 }}>{step.tier === 'one_time' ? 'One-time purchase' : PLAN_NAME[step.tier]}</h2>
       {step.summary && <p>{step.summary}</p>}
-      {step.tier !== 'one_time' && <PlanStandardFilmCount tier={step.tier} />}
+      {step.tier !== 'one_time' && !labels && <PlanStandardFilmCount tier={step.tier} />}
       <button type="button" className="btn btn-primary" style={{ minHeight: 44, width: '100%' }}
         onClick={() => {
           if (!pending.current) return
           pending.current = false
           void trackEvent('studio_checkout_plan_step', { source, tier: step.tier, phase: 'continued' })
           try { step.proceed() } finally { close() }
-        }}>Continue to secure checkout</button>
-      <button type="button" className="btn" style={{ minHeight: 44 }} onClick={close}>Back</button>
+        }}>{labels?.checkout ?? 'Continue to secure checkout'}</button>
+      <button type="button" className="btn" style={{ minHeight: 44 }} onClick={close}>{labels?.back ?? 'Back'}</button>
     </dialog>
   )
 

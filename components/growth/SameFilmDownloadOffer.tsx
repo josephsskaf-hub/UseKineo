@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -9,13 +9,15 @@ import { useSameFilmQuote } from './useSameFilmQuote'
 
 type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
-export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan }: {
+export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download' }: {
   actor: string
   film: string
   language: string
   campaign: string | null
   impression: MutableRefObject<SameFilmImpression | null>
   confirmPlan?: boolean
+  fallback?: ReactNode
+  placement?: 'ready' | 'download' | 'checkout_return'
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
@@ -24,9 +26,15 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
   const text = sameFilmCopy(language, quote.region, quote.currency, msLeft)
+  // Never leave a confirmation for a different currency or first payment open.
+  const priceKey = text.sub + (text.welcome?.terms ?? '')
 
   useEffect(() => {
     const controller = new AbortController()
+    const timer = typeof window === 'undefined' ? null : window.setTimeout(() => {
+      controller.abort()
+      setStatus('error')
+    }, 6000)
     const options = { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } as const
     // Only a positive response for THIS film and this authenticated session can open its checkout.
     void fetch('/api/compose/clean-copy?video_id=' + encodeURIComponent(film), options)
@@ -36,7 +44,8 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
         if (result?.video_id !== film || !['stored', 'reexport', 'unavailable'].includes(result.status)) throw new Error('wrong_film_or_status')
         if (!controller.signal.aborted) setStatus(result.checkout_ready === true ? result.status : 'unavailable')
       }).catch(() => { if (!controller.signal.aborted) setStatus('error') })
-    return () => controller.abort()
+      .finally(() => { if (timer !== null) window.clearTimeout(timer) })
+    return () => { controller.abort(); if (timer !== null) window.clearTimeout(timer) }
   }, [actor, film, attempt])
 
   useEffect(() => {
@@ -51,7 +60,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
       if (alreadySeen() || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
       observer.disconnect()
       impression.current = { actor, film, kind: status, deadline: quote.deadline }
-      void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', video_id: film, clean_copy: status,
+      void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', placement, video_id: film, clean_copy: status,
         ...sameFilmPriceMetadata(quote.deadline !== null && quote.deadline > performance.now()) })
     }, { threshold: 0.5 })
     const recheck = () => {
@@ -60,25 +69,30 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
     observer.observe(element)
     document.addEventListener('visibilitychange', recheck)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', recheck) }
-  }, [actor, film, status, impression, quote.ready, quote.deadline])
+  }, [actor, film, status, impression, quote.ready, quote.deadline, priceKey, placement])
 
-  if (status === 'loading' || status === 'unavailable') return null
+  if (status === 'loading') return null
+  if (status === 'unavailable') return fallback ?? null
+  if (status === 'error' && fallback) return fallback
   if (status === 'error') return <p role="status" className="same-film-retry">{text.error}{' '}
     <button type="button" onClick={() => { setStatus('loading'); setAttempt(n => n + 1) }}>{text.retry}</button></p>
   if (!quote.ready) return null
+  if (!quote.currency) return fallback ?? <p role="status">{text.error}</p>
 
   const params = new URLSearchParams({ tier: 'starter', billing: 'monthly', intro: '1', return: 'wm', video_id: film })
   const plans = new URLSearchParams()
   if (campaign) { params.set('intent_campaign', campaign); plans.set('intent_campaign', campaign) }
-  const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', video_id: film, clean_copy: status, tier: 'starter',
+  const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', placement, video_id: film, clean_copy: status, tier: 'starter',
     ...sameFilmPriceMetadata(quote.remaining() > 0) })
-  return <DownloadUpsellCard sameFilm copy={text} surface="done_screen_top" videoId={film}
+  return <DownloadUpsellCard key={priceKey} sameFilm copy={text} surface="done_screen_top" videoId={film}
     confirmPlan={confirmPlan}
+    expired={quote.deadline !== null && msLeft <= 0}
     showReexportNotice={status === 'reexport'} impressionRef={root}
     pending={checkout.pending !== null} error={checkout.error}
     plansHref={plans.size ? '/pricing?' + plans.toString() + '#plans' : '/pricing#plans'}
     onPlans={() => { void trackEvent(SAME_FILM_EVENTS.plans, metadata()) }}
     onBuy={() => {
+      if (text.welcome && quote.remaining() <= 0) return
       const clicked = metadata()
       if (checkout.launch('starter', '/api/stripe/checkout?' + params.toString(), clicked)) {
         void trackEvent(SAME_FILM_EVENTS.plan, clicked)

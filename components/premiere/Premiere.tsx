@@ -325,6 +325,8 @@ export function PremiereResult(props: {
   downloadHref?: string
   downloadLabel?: string
   shareLabel?: string
+  premiereLabel?: string
+  copiedLabel?: string
   cinemaTitle?: string
   cinemaLabel?: string
   next?: PremiereNext | null
@@ -397,7 +399,7 @@ export function PremiereResult(props: {
     <section className={s.result} aria-label="Premiere">
       <div className={s.head}>
         <div style={{ minWidth: 0 }}>
-          <p className={s.kicker}>Premiere</p>
+          <p className={s.kicker}>{props.premiereLabel ?? 'Premiere'}</p>
           {props.title ? <h2 className={s.title}>{props.title}</h2> : null}
         </div>
         {props.meta ? <span className={`${s.count} ${s.countReady}`}>{props.meta}</span> : null}
@@ -426,7 +428,7 @@ export function PremiereResult(props: {
             ⬇ {props.downloadLabel ?? 'Download'}
           </button>
         )}
-        <button type="button" className={s.btn} onClick={share}>{shared ? '✓ Link copied' : 'Share'}</button>
+        <button type="button" className={s.btn} onClick={share}>{shared ? '✓ ' + (props.copiedLabel ?? 'Link copied') : props.shareLabel ?? 'Share'}</button>
       </div>
       {props.children}
       {props.next ? <PremiereNextCard surface={surface} next={props.next} /> : null}

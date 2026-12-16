@@ -9,6 +9,10 @@
 // Só leitura: o filme e o perfil são lidos com a sessão da própria pessoa (RLS) e filtrados pelo user.id. Filme de outra
 // conta, apagado ou não pronto: a tela diz isso e leva à Library. Nada é gerado nem cobrado aqui.
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { createClient } from '@/lib/supabase/server'
 import { videoIdValido, emailFilmeOrigemValida } from '@/lib/growth/emailFilmePronto'
 import { ofertaDaRevelacao, type OfertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
@@ -36,6 +40,8 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
 
   let film: { id: string; url: string; poster: string | null; title: string; seconds: number | null } | null = null
   let oferta: OfertaDaRevelacao = 'none'
+  let retryOwner: string | null = null
+  const retry = um(searchParams.cancelled) === 'wm'
   if (videoId) {
     const [{ data: v }, { data: p }] = await Promise.all([
       supabase.from('videos')
@@ -48,9 +54,15 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
       const titulo = (row.title ?? '').trim() || (row.topic ?? '').split('\n')[0].trim().slice(0, 120) || 'Your film'
       film = { id: row.id, url: row.video_url, poster: row.thumbnail_url, title: titulo, seconds: typeof row.duration === 'number' ? row.duration : null }
       const perfil = p as { has_paid?: unknown; plan?: unknown } | null
+      if (retry && perfil?.plan === 'free' && perfil.has_paid === false &&
+          sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers()))) {
+        retryOwner = user.id
+      }
       oferta = ofertaDaRevelacao({ plan: perfil?.plan, hasPaid: perfil?.has_paid, quality: row.quality_mode, seconds: row.duration, delivered: true })
     }
   }
 
-  return <FilmReadyReveal film={film} requestedId={videoId} oferta={oferta} from={from} />
+  const campaign = um(searchParams.intent_campaign)
+  return <FilmReadyReveal film={film} requestedId={videoId} oferta={retry ? 'none' : oferta} from={retry ? null : from}
+    retryOwner={retryOwner} campaign={campaign && /^[A-Za-z0-9._~-]{1,100}$/.test(campaign) ? campaign : null} />
 }

@@ -49,6 +49,7 @@ function webhookGrant(src, mods) {
     module, exports: module.exports,
     TIER_CREDITS: mods.Pr.TIER_CREDITS, CARD_TRIAL_GRANT_CREDITS: mods.Pr.CARD_TRIAL_GRANT_CREDITS, TRIAL_GRANT_CREDITS: mods.TRIAL_GRANT_CREDITS,
     renewalCreditsFor: mods.Pr.renewalCreditsFor, renewalCreditsForInvoice: mods.S.renewalCreditsForInvoice,
+    creditosPeloValorDoPlano0812: mods.S.creditosPeloValorDoPlano0812,
     RetryableEntitlementError: class extends Error {},
   })
   return module.exports
@@ -120,16 +121,16 @@ async function problemas(repl = {}) {
 
   // 2. o preço mostrado = o que a Stripe cobra com percent_off 30 (desconto arredondado ao centavo sobre o valor da sessão)
   const stripeCobra = (minor) => minor - Math.round(minor * 0.3)
-  const usdEsperado = { starter: 630, basic: 1330, pro: 4130 }
-  const brlEsperado = { starter: 3143, basic: 6643, pro: 20643 }
+  const usdEsperado = { starter: 630, basic: 1330, pro: 2730 }
+  const brlEsperado = { starter: 3143, basic: 6643, pro: 13643 }
   for (const t of TIERS) {
     const usd = Pr.TIER_PRICES[t].usd, brl = S.BRL_PLAN_PRICES_MINOR[t].monthly
     checa(`${t}: 1º mês USD = ${usdEsperado[t]}`, R.monthlyFirstMonthMinor(usd) === usdEsperado[t] && R.monthlyFirstMonthMinor(usd) === stripeCobra(usd))
     checa(`${t}: 1º mês BRL = ${brlEsperado[t]}`, R.monthlyFirstMonthMinor(brl) === brlEsperado[t] && R.monthlyFirstMonthMinor(brl) === stripeCobra(brl))
     checa(`${t}: a cobrança em reais da sessão é a tabela (o cupom cai sobre ela)`, S.planSettlementAmountMinor(t, 'monthly', 'brl', usd) === brl)
   }
-  checa('rótulos', Pr.formatCheckoutMoney('usd', 630) === '$6.30' && Pr.formatCheckoutMoney('usd', 1330) === '$13.30' && Pr.formatCheckoutMoney('usd', 4130) === '$41.30' && S.formatSettlementMoney('brl', 3143).includes('31,43'))
-  checa('preço de lista intocado', Pr.TIER_PRICES.starter.usd === 900 && Pr.TIER_PRICES.basic.usd === 1900 && Pr.TIER_PRICES.pro.usd === 5900 && Pr.ANNUAL_PRICES.basic.usd === 16000 && Pr.ANNUAL_WELCOME_PRICES.basic.usd === 11400)
+  checa('rótulos', Pr.formatCheckoutMoney('usd', 630) === '$6.30' && Pr.formatCheckoutMoney('usd', 1330) === '$13.30' && Pr.formatCheckoutMoney('usd', 2730) === '$27.30' && S.formatSettlementMoney('brl', 3143).includes('31,43'))
+  checa('preço de lista intocado', Pr.TIER_PRICES.starter.usd === 900 && Pr.TIER_PRICES.basic.usd === 1900 && Pr.TIER_PRICES.pro.usd === 3900 && Pr.ANNUAL_PRICES.basic.usd === 16000 && Pr.ANNUAL_WELCOME_PRICES.basic.usd === 11400)
   checa('frase da Stripe com o preço depois', R.monthlyFirstMonthSubmitLine('$19') === '30% off your first month, then $19/month.')
 
   // 3. CRÉDITO — a lógica real do webhook com a sessão de um 1º mês a 30%

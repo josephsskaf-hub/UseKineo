@@ -4,6 +4,11 @@
 // O filme toca na estreia de sempre (PremiereResult: player, Download, Share) e a oferta da tela de pronto vem logo abaixo.
 
 import { useEffect, useRef } from 'react'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
+import { sameFilmCopy, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import './film-retry.css'
+import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912'
 import { trackEvent, trackClosedEvent } from '@/lib/analytics'
 import { createCrossTabResultVideoEmitter, createResultVideoValueSampler } from '@/lib/growth/resultVideoValueSample'
 import { PremiereResult } from '@/components/premiere/Premiere'
@@ -20,7 +25,9 @@ export interface FilmeDaRevelacao {
   seconds: number | null
 }
 
-export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
+export default function FilmReadyReveal({ film, requestedId, oferta, from, retryOwner, campaign }: {
+  retryOwner?: string | null
+  campaign?: string | null
   film: FilmeDaRevelacao | null
   requestedId: string | null
   oferta: OfertaDaRevelacao
@@ -29,6 +36,17 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
 }) {
   const reveal = useRef<HTMLElement>(null)
   const videoId = film?.id
+  const language = useInterfaceLanguage()
+  const labels = sameFilmCopy(language, 'standard', null)
+  const impression = useRef<SameFilmImpression | null>(null)
+  const returned = useRef<string | null>(null)
+  useEffect(() => {
+    if (!retryOwner || !videoId || returned.current === videoId) return
+    returned.current = videoId
+    marcarStripeAberta0912()
+    void trackEvent('checkout_cancelled', { tier: 'starter', billing: 'monthly', return_to_watermark: true,
+      video_id: videoId, intent_campaign: campaign ?? null })
+  }, [videoId, retryOwner, campaign])
   // Measure actual visible playback separately from both opening the link and editor autoplay.
   useEffect(() => {
     const el = reveal.current?.querySelector('video')
@@ -100,18 +118,28 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from }: {
         url={film.url}
         posterUrl={film.poster}
         title={film.title}
-        meta={film.seconds ? `Ready · ${Math.round(film.seconds)} s` : 'Ready'}
+        meta={film.seconds ? `${labels.ready} · ${Math.round(film.seconds)} s` : labels.ready}
+        downloadLabel={labels.download} shareLabel={labels.share}
+        premiereLabel={labels.premiere} copiedLabel={labels.copied}
         downloadHref={film.url}
-        next={{ label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
+        next={retryOwner ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
       >
-        {oferta === 'full_version' ? (
+        {retryOwner ? (
+          <div className="film-retry">
+            <p role="status">{labels.resumed}</p>
+            <SameFilmDownloadOffer key={`${retryOwner}:${film.id}`} actor={retryOwner} film={film.id}
+              campaign={campaign ?? null} language={language} impression={impression} placement="checkout_return"
+              confirmPlan />
+          </div>
+        ) : oferta === 'full_version' ? (
           <FilmReadyFullVersionUpsell videoId={film.id} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
       </PremiereResult>
       <p className="mt-4 text-center text-xs" style={{ color: 'var(--muted2)' }}>
-        <a href="/library" style={{ color: 'var(--muted2)' }}>All my films</a>
+        <a href="/library" style={{ color: 'var(--muted2)' }}>{labels.films}</a>
+        {retryOwner && <a href="/studio/create" style={{ color: 'var(--muted2)', marginInlineStart: 16 }}>{labels.another}</a>}
       </p>
     </main>
   )

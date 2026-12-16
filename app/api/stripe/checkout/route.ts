@@ -14,6 +14,7 @@ import { PAID_CLICK_COOKIE, paidClickEventMetadata, parsePaidClick } from '@/lib
 import { headers as requestHeaders } from 'next/headers' // KINEO-CHECKOUT-HONESTO-2026-10-07 — quem abriu o pagamento (só telemetria)
 import { clientIp, hashIp } from '@/lib/requestIdentity' // KINEO-CHECKOUT-HONESTO-2026-10-07 — o MESMO ip_hash do sink /api/events
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { previousMonthlyOffer } from '@/lib/billing/previousMonthlyOffer'
 import { stripe } from '@/lib/stripe'
 import { ensureAffiliateBaseCoupon } from '@/lib/affiliateCoupon'
 import { AFFILIATE_LINK_PROMO_SOURCE, affiliateDiscountEligible, partnerOfferBeatsWelcome, subscriptionAcceptsManualPromotions } from '@/lib/affiliateDiscount'
@@ -2986,6 +2987,24 @@ async function buildAndRedirect(
     }
   }
 
+  // A regular checkout can follow an earlier 3h offer, even on a different device.
+  // Check after all automatic discounts. Never replace a saved-price promise.
+  const returnNotice = await previousMonthlyOffer({
+    decision: monthlyFirstMonth, userId: user.id, tier, now: Date.now(),
+    hasPaid: (profile as { has_paid?: boolean | null }).has_paid,
+    competingOffer: isAnnual || wantsTrial || checkoutRecovery || discountApplied || !!sessionParams.discounts?.length ||
+      !!rawPromo || !!affiliateOffer || !!promisedPublicPromo || !!checkoutMetadata.affiliate_code || privatePackPromo,
+    locale: req.nextUrl.searchParams.get('ui_lang') || req.headers.get('accept-language') || 'en',
+  }, () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    return url && key ? createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null
+  })
+  if (returnNotice) {
+    sessionParams.custom_text!.submit = { message: `${returnNotice} ${checkoutValueContext.submitMessage}` }
+    checkoutMetadata.expired_monthly_offer_explained = true
+  }
+
   // A recovery banner displays the exact price saved on the abandoned
   // Session. If an intro or supplied promotion can no longer be reproduced,
   // fail closed instead of opening a full-price Checkout behind that promise.
@@ -3044,6 +3063,15 @@ async function buildAndRedirect(
   const copiaLimpa0712 = returnToWatermark && req.nextUrl.searchParams.get('video_id') ? await import('@/lib/copiaLimpa0712Server').then((m) => m.vincularCheckout0712({ userId: user.id, email: user.email, videoId: req.nextUrl.searchParams.get('video_id') })).catch(() => ({ ok: false as const })) : null // KINEO-COPIA-LIMPA-0712 — import só quando a tela manda o filme; null (chave 'off' ou sem video_id) = checkout igual à main
   if (copiaLimpa0712 && !copiaLimpa0712.ok) return isGet ? redirectError('This film is not available without the watermark.') : jsonError('This film is not available without the watermark.', 409) // KINEO-COPIA-LIMPA-0712 — filme de outra conta, indisponível ou leitura falhou: a compra NÃO abre
   if (copiaLimpa0712?.ok) { Object.assign(sessionParams.metadata!, copiaLimpa0712.metadata); Object.assign(sessionParams.subscription_data!.metadata!, copiaLimpa0712.metadata); sessionParams.success_url += `&clean_copy_video=${copiaLimpa0712.videoId}` } // KINEO-COPIA-LIMPA-0712 — par assinado na sessão; o filme entra na success_url, logo na chave de idempotência (duas abas = duas sessões)
+
+  // A generic retry loses the link to the purchased film. Return only the
+  // verified id, never a download URL, receipt or entitlement.
+  if (copiaLimpa0712?.ok && tier === 'starter' && !isAnnual && !wantsTrial && !filmCompleteIntent &&
+      !checkoutRecovery && !rawPromo && !promisedPublicPromo && !privatePackPromo) {
+    const resumeFilm = new URLSearchParams({ v: copiaLimpa0712.videoId, cancelled: 'wm' })
+    if (intentCampaign) resumeFilm.set('intent_campaign', intentCampaign)
+    sessionParams.cancel_url = `${appUrl}/studio/film-ready?${resumeFilm}`
+  }
 
   // Apply last: promotion/intro branches cannot discard the person's saved story or return path.
   if (filmCompleteIntent) {

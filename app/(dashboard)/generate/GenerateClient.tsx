@@ -184,7 +184,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
-import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
 import { cleanLibraryFilmQuality, cleanUpsellFilmCost, cleanUpsellOffer, trialCanAffordAnotherCleanFilm } from '@/lib/growth/funil2Pricing0112'
@@ -15010,6 +15010,16 @@ export default function GenerateClient({
   // muda a contagem de hooks e o React derruba a tela (erro 310) em todo filme. Nenhum hook pode vir depois daquele return.
   const fullVersionOfferRef = useDeliveryOfferImpression(fullVersionOfferEligible ? publicVideoId : null, 'zero_click_ready',
     'full_version', 'done_screen_top')
+  // Keep the player and free MP4 outside this slot. Only replace the longer-film
+  // offer on a playable, marked, free delivery. The server verifies the copy.
+  const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null) : null
+  const readyOfferForFilm = (ordinaryOffer: React.ReactNode) =>
+    sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
+      ? <SameFilmDownloadOffer key={`ready:${initialUserId}:${publicVideoId}`} actor={initialUserId}
+          film={publicVideoId} language={capacityLocale} campaign={intentCampaign} placement="ready"
+          impression={sameFilmImpression} confirmPlan={postFilmPlans}
+          fallback={sameFilmRequested ? undefined : ordinaryOffer} />
+      : ordinaryOffer
 
   // Bare/attribution-only legacy entries must not paint the retired form
   // while the existing recovery check and client navigation settle.
@@ -18400,6 +18410,7 @@ export default function GenerateClient({
               <div className="done-result-heading" data-cinema-delivery="">
               <div className="kc-delivery">
               <CinemaHero key={finalVideoUrl} title={analysis?.title?.trim() || 'Your film'}
+                watch={readyLabels?.watch} closeLabel={readyLabels?.close}
                 label={`Film · ${finalVideoSeconds ?? duration}s`} failed={playerFailed}
                 actions={<>
                 <a
@@ -18413,10 +18424,10 @@ export default function GenerateClient({
                   className="done-download-primary inline-flex items-center justify-center gap-1.5 rounded-lg mt-3 py-2 px-4 text-sm font-bold"
                   style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none' }}
                 >
-                  <span aria-hidden="true">⬇</span> Download MP4
+                  <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={<>
+              followUp={readyOfferForFilm(<>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
@@ -18428,7 +18439,7 @@ export default function GenerateClient({
                         : firstFilmContinuation}
                   </div>
                 )}
-              </>}
+              </>)}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}

@@ -1,0 +1,10 @@
+.film-retry { min-width: 0; text-align: center; }
+.film-retry > p { margin: 6px 0; color: var(--muted2); font-size: 14px; line-height: 1.45; }
+.film-retry [data-same-film-offer] { box-sizing: border-box; max-width: 100%; padding: 16px 16px 2px !important; border-color: var(--border) !important; }
+.film-retry [data-same-film-offer] > div:first-child { font-size: 20px !important; letter-spacing: -.025em; }
+.film-retry .same-film-price, .film-retry .same-film-welcome, .film-retry .same-film-reexport { margin: 6px 0 0; font-size: 14px; line-height: 1.45; text-wrap: balance; }
+.film-retry .same-film-welcome span { display: block; font-variant-numeric: tabular-nums; }
+.film-retry .same-film-reexport, .film-retry .same-film-welcome span { color: var(--muted2); }
+.film-retry [data-download-upsell-cta] { min-height: 48px; font-size: 16px !important; }
+.film-retry [data-first-film-guarantee] { font-size: 12px !important; }
+.film-retry .same-film-plans, .film-retry .same-film-retry button { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; font-weight: 650; color: var(--text); text-underline-offset: 3px; text-decoration: underline; }
