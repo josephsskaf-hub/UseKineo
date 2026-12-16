@@ -47,6 +47,8 @@ shot('translation','animated3d','Um gato e uma raposa atravessam a ponte.',pairS
   s=>s.includes('The cat and the fox cross the bridge.'),pair)
 shot('translation ES','realistic','Ana entrega la llave a Bruno.',reversed,
   s=>s.includes('Ana gives the key to Bruno.'),give)
+shot('accented PT','animated3d','Ana dá a chave para Bruno.',reversed,
+  s=>s.includes(give)&&!s.includes(reversed),'Ana entrega a chave a Bruno.')
 function preserve(brief, line, visual, {original, plan=[], literal=false, first=false, lines=[line]}={}) {
   const policy=cartoonShotPolicy(brief,original,literal,plan)
   const shots=[visual]
@@ -78,6 +80,8 @@ preserve(pair,pair,'Two cats run together.')
 preserve(pair,pair,'Two dogs cross the bridge.')
 preserve(prop,prop,'A hand holds a key on the table.')
 preserve(give,give,'Bruno gives the book to Ana.')
+preserve('Ana dá a chave para Bruno.', 'Ana não dá a chave para Bruno.', reversed)
+preserve('Ana dá a chave para Bruno.', 'Ana dá a chave para Bruno.', reversed, {literal:true})
 preserve(give,give,'Bruno gives the key to Ava.')
 preserve('She gives the key to Ada.','She gives the key to Ada.','Ada gives the key to She.')
 preserve('A cat and a fox cross the bridge? ',pair,pairShot)

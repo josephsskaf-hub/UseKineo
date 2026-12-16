@@ -123,7 +123,7 @@ const paths = vocabulary([
 ])
 const animalPlurals = new Map([...animals.values()].map(a => [a === 'fox' ? 'foxes' : a + 's', a]))
 const pairAction = new RegExp('^' + article + '([a-z]+) (?:and|e|y) ' + article + '([a-z]+) ([a-z ]{3,35})[.!]?$')
-const gift = /^(\p{Lu}\p{Ll}{1,23}) (?:gives|hands|passes|entrega|da|pasa) (?:the|a|o|la|el) ([\p{L}]+) (?:to|a|ao|para|para a|para o) (\p{Lu}\p{Ll}{1,23})[.!]?$/u
+const gift = /^(\p{Lu}\p{Ll}{1,23}) (?:gives|hands|passes|entrega|d[aá]|pasa) (?:the|a|o|la|el) ([\p{L}]+) (?:to|a|ao|para|para a|para o) (\p{Lu}\p{Ll}{1,23})[.!]?$/u
 const keyAlone = /^(?:(?:insert shot|close-up|plano detalhe|plano detalle)[.,]? )?(?:only|apenas|so|solo) (?:the |a |uma |una |la )?(golden )?(key|chave|llave)(?: (dourada|dorada))?(?: on the table| na mesa| en la mesa)?[.!]?$/
 
 function plannerFact(text: string) {
