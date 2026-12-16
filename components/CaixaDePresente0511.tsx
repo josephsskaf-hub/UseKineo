@@ -14,6 +14,13 @@ import { CAIXA_CLIQUE_EVENTO, CAIXA_SEM_LEITURA, lerCaixa, linhasAindaValidas, l
 
 const PAINEL_ID = 'kineo-caixa-presente-painel'
 
+function GiftIcon({ id }: { id: CaixaLinha['id'] }) {
+  const path = id === 'afiliado' ? 'M4 19h16M6 15v-3m6 3V8m6 7V4'
+    : id === 'claude' || id === 'chatgpt' ? 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 8l5 3-5 3z'
+    : 'M3 6h18v13H3zM3 10h18M8 6l2 4m4-4 2 4'
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', color: 'var(--accent)' }}><path d={path} /></svg>
+}
+
 function RelogioDoAnual({ venceEmMs, aoVencer }: { venceEmMs: number; aoVencer: () => void }) {
   const [agoraMs, setAgoraMs] = useState(() => Date.now())
   useEffect(() => {
@@ -125,10 +132,14 @@ export default function CaixaDePresente0511({ visitante = false }: { visitante?:
             const destino = evento.relatedTarget as Node | null
             if (destino && !painelRef.current?.contains(destino) && !botaoRef.current?.contains(destino)) fechar(false)
           }}
-          className="absolute top-full z-40 mt-1.5 rounded-xl p-2 outline-none"
+          className="absolute top-full z-40 mt-1.5 rounded-2xl p-2 outline-none"
           style={{
             insetInlineEnd: 8,
-            width: 'min(340px, calc(100vw - 16px))',
+            width: 'min(390px, calc(100vw - 20px))',
+            maxHeight: 'min(72vh, calc(100dvh - 148px))',
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
+            fontFamily: 'var(--font-sans)',
             background: 'var(--card)',
             border: '1px solid var(--border)',
             boxShadow: '0 14px 40px rgba(0,0,0,.28)',
@@ -136,8 +147,11 @@ export default function CaixaDePresente0511({ visitante = false }: { visitante?:
           }}
         >
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {linhas.map((linha) => (
-              <li key={linha.id}>
+            {linhas.map((linha) => {
+              // A logged-in partner may have a different rate from the public offer.
+              const accountLink = !visitante && linha.id === 'afiliado'
+              return (
+              <li key={linha.id} style={accountLink ? { marginTop: 5, background: 'var(--accent-soft)', borderRadius: 11 } : undefined}>
                 <Link
                   href={linha.href}
                   onClick={() => {
@@ -146,16 +160,17 @@ export default function CaixaDePresente0511({ visitante = false }: { visitante?:
                   }}
                   data-kineo={`caixa-presente-${linha.id}`}
                   data-auth-modal={linha.modal}
-                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-[13px] hover:bg-[var(--card2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  style={{ minHeight: 44, color: 'inherit', textDecoration: 'none' }}
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 hover:bg-[var(--card2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  style={{ minHeight: 54, color: 'inherit', textDecoration: 'none' }}
                 >
-                  <span className="min-w-0">
-                    <span className="block font-semibold"><UiLabel>{linha.titulo}</UiLabel></span>
-                    {linha.detalhe && <span className="block text-xs" style={{ color: 'var(--muted)' }}><UiLabel>{linha.detalhe}</UiLabel></span>}
+                  <GiftIcon id={linha.id} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block" style={{ fontWeight: 700, fontSize: '.94rem', lineHeight: 1.35, letterSpacing: '-.015em' }}><UiLabel>{accountLink ? 'Affiliate program' : linha.titulo}</UiLabel></span>
+                    {linha.detalhe && <span className="block" style={{ color: 'var(--text2)', fontSize: '.82rem', lineHeight: 1.45, marginTop: 3 }}><UiLabel>{accountLink ? 'Track referrals and commissions' : linha.detalhe}</UiLabel></span>}
                     {linha.venceEmMs !== undefined && <span className="block text-xs" style={{ color: 'var(--muted)' }}><RelogioDoAnual venceEmMs={linha.venceEmMs} aoVencer={tirarVencidas} /></span>}
                   </span>
                   {linha.acao ? (
-                    <span className="shrink-0 whitespace-nowrap text-xs font-semibold" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--border)', color: 'var(--text)' }}>
+                    <span className="shrink-0 whitespace-nowrap text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                       <UiLabel>{linha.acao}</UiLabel> <span aria-hidden="true">→</span>
                     </span>
                   ) : (
@@ -163,7 +178,8 @@ export default function CaixaDePresente0511({ visitante = false }: { visitante?:
                   )}
                 </Link>
               </li>
-            ))}
+              )
+            })}
           </ul>
           {lendo && <p role="status" className="px-3 pb-1 pt-1.5 text-xs" style={{ color: 'var(--muted)', margin: 0 }}><UiLabel>Checking your account…</UiLabel></p>}
         </div>

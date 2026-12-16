@@ -401,6 +401,7 @@ async function problems(S) {
             maybeSingle: async () => (table === 'affiliates'
               ? { data: { id: 'fixture-affiliate', code: 'FIXTURE1', status: 'active', commission_rate: 0.4, coupon_code: 'EXISTING', created_at: '2026-10-01T00:00:00Z' } }
               : { data: null, error: { message: 'sem tabela' } }),
+            range: async () => ({ data: [], error: null }),
             then(ok, bad) { return Promise.resolve(table === 'affiliate_commissions' ? { data: [] } : { count: 0 }).then(ok, bad) },
           }
           return api
@@ -416,6 +417,8 @@ async function problems(S) {
         '@/lib/partnerPack': compile(read('lib/partnerPack.ts'), {}),
         '@/lib/affiliateCommission': compile(read('lib/affiliateCommission.ts'), {}),
         '@/lib/affiliatePostStats': { readAffiliateLinkStats: statsImpl },
+        '@/lib/supabase/readAll': readAllMod,
+        '@/lib/partnerStatement': compile(read('lib/partnerStatement.ts'), {}),
       })
       return mod.GET()
     }
@@ -431,7 +434,7 @@ async function problems(S) {
     const pg = S.page
     fail(pg.includes('<YourLinksTable links={data.links} />'), 'painel não mostra "Your links"')
     fail(pg.includes('<PostLinkGenerator') && pg.includes('Name this post') && pg.includes('Copy post link') && pg.includes('buildAffiliatePostShareLink(baseLink, destinationKey, tag)'), 'gerador "name this post" ausente')
-    fail(/robots and link previews are excluded/.test(pg) && /first partner link the person clicked, for 90 days/.test(pg) && /Visits are people, not page loads/.test(pg), 'rodapé honesto ausente')
+    fail(/robots and link previews are excluded/.test(pg) && /first partner link the person clicked, for 90 days/.test(pg) && /Visits count tracked link opens/.test(pg) && /One person can use multiple devices/.test(pg), 'rodapé honesto ausente')
     fail(/Never who signed up|never who signed up/.test(pg), 'rodapé não diz que só há contagens')
     for (const col of ['>Visits<', '>Signups<', '>Made a 1st film<', '>Paid<', '>From<', '>Post<', '>1st film<']) fail(pg.includes(col), `coluna ${col} ausente`)
   }

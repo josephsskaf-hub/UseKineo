@@ -41,6 +41,8 @@ import {
 import { resolveAffiliateNextMission } from '@/lib/growth/affiliateNextMission'
 // KINEO-AFILIADOS-FABLE-0912 — a entrada do programa (quem ainda não é afiliado) virou uma página de verdade.
 import AffiliateProgramLanding from '@/components/affiliate/AffiliateProgramLanding'
+import PartnerOverview from '@/components/affiliate/PartnerOverview'
+import type { CommissionDay } from '@/lib/partnerStatement'
 
 // KINEO-ORFAOS-CLIQUE-2026-08-14 — este helper era `fetch('/api/events')` cru,
 // sem `session_id`, e os quatro helpers desta família nasceram um do outro por
@@ -83,6 +85,7 @@ interface AffiliateMe {
   link?: string
   stats?: { clicks: number; signups: number; paid: number }
   earnings?: { pending: number; approved: number; paid: number; total: number }
+  commission_days?: CommissionDay[]
   recent?: Commission[]
   // KINEO-AFILIADO-POR-POST-1610 — "Your links": por post (`&p=`) e origem, 30 dias, só contagens.
   links?: AffiliateLinks | { available: false }
@@ -383,9 +386,9 @@ function YourLinksTable({ links }: { links: AffiliateMe['links'] }) {
         </table>
       </div>
       <p data-testid="affiliate-your-links-footnote" className="text-[11px] mt-2 mb-0" style={{ color: MUTED, lineHeight: 1.55 }}>
-        Visits are people, not page loads: robots and link previews are excluded
-        {links.robots_excluded > 0 ? ` (${n(links.robots_excluded)} removed)` : ''}, and reopening the link in the same
-        browser counts once. A signup belongs to the first partner link the person clicked, for 90 days. Links shared
+        Visits count tracked link opens. Known robots and link previews are excluded
+        {links.robots_excluded > 0 ? ` (${n(links.robots_excluded)} removed)` : ''}. The same browser normally counts once.
+        One person can use multiple devices. A signup belongs to the first partner link the person clicked, for 90 days. Links shared
         without a name show as &ldquo;(no post name)&rdquo;; signups through your coupon, or from before per-post
         tracking, show as &ldquo;Not linked to a post&rdquo;. Only counts are shown here — never who signed up.
       </p>
@@ -396,33 +399,18 @@ function YourLinksTable({ links }: { links: AffiliateMe['links'] }) {
 // KINEO-AFILIADOS-FABLE-0912 — a régua do programa no topo do painel: gente que FEZ FILME e gente que PAGOU, não clique.
 // Lê os mesmos totais de 30 dias de "Your links" (readAffiliateLinkStats); sem eles, o bloco não aparece (nada inventado).
 function FunnelStrip({ links }: { links: AffiliateMe['links'] }) {
-  if (!links || !links.available) return null
+  if (!links?.available) return <p className="ko-error mb-4" role="status">Post performance unavailable. Refresh to try again.</p>
   const t = links.totals
-  const n = (v: number) => v.toLocaleString('en-US')
-  const rate = (part: number, whole: number, of: string) => (whole > 0 ? `${Math.round((part / whole) * 100)}% of ${of}` : '—')
-  const steps = [
-    { label: 'Visits', value: t.clicks, note: 'people who opened your link', strong: false },
-    { label: 'Signups', value: t.signups, note: rate(t.signups, t.clicks, 'visits'), strong: false },
-    { label: 'Made a 1st film', value: t.first_film, note: rate(t.first_film, t.signups, 'signups'), strong: true },
-    { label: 'Paid', value: t.paid, note: rate(t.paid, t.signups, 'signups'), strong: true },
-  ]
+  const steps = [['Visits', t.clicks], ['Signups', t.signups], ['First film', t.first_film], ['Paid', t.paid]] as const
   return (
-    <section data-testid="affiliate-funnel-strip" className="rounded-2xl p-5 mb-4" style={{ background: CARD, border: BORDER }} aria-label="From your posts to paying customers">
-      <div className="text-[10px] font-black uppercase tracking-[.16em] mb-3" style={{ color: CYAN }}>
-        From your posts to paying customers · last {links.window_days} days
+    <section data-testid="affiliate-funnel-strip" className="ko-funnel" aria-label="From your posts to paying customers">
+      <div className="ko-split">
+        <h2>Referrals · last {links.window_days} days</h2>
+        <a href="#affiliate-links">By post <span aria-hidden="true">↓</span></a>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {steps.map((s) => (
-          <div key={s.label} className="rounded-xl px-3 py-3" style={{ background: s.strong ? 'var(--accent-soft)' : 'var(--card2)', border: BORDER }}>
-            <div className="text-[10px] font-black uppercase tracking-wider" style={{ color: s.strong ? CYAN : MUTED }}>{s.label}</div>
-            <div className="font-black tabular-nums" style={{ fontSize: '1.7rem', lineHeight: 1.15, color: TEXT }}>{n(s.value)}</div>
-            <div className="text-[11px]" style={{ color: MUTED }}>{s.note}</div>
-          </div>
-        ))}
-      </div>
-      <p className="text-xs mt-3 mb-0" style={{ color: MUTED, lineHeight: 1.5 }}>
-        The two highlighted numbers are the ones that pay: a person who makes a first film is the one who subscribes.
-      </p>
+      <ol>{steps.map(([label, amount]) => <li key={label}>{label}<b>{amount.toLocaleString('en-US')}</b></li>)}</ol>
+      <p>{t.signups > 0 ? <><strong style={{ color: TEXT }}>{(t.paid * 100 / t.signups).toLocaleString('en-US', { maximumFractionDigits: 1 })}%</strong> of these signups became paying customers. </> : null}
+        Signups, first films and customers are grouped by first referral date.</p>
     </section>
   )
 }
@@ -456,25 +444,13 @@ function OwnFilmCard({ ownFilms }: { ownFilms: number | null | undefined }) {
   )
 }
 
-function Kpi({ label, value, accent }: { label: string; value: string; accent?: string }) {
-  return (
-    <div className="rounded-2xl p-4" style={{ background: CARD, border: BORDER }}>
-      <div className="text-[10px] font-black uppercase tracking-[.14em] mb-2" style={{ color: accent ?? MUTED }}>
-        {label}
-      </div>
-      <div className="font-black" style={{ fontSize: '1.6rem', lineHeight: 1.1, color: accent ?? TEXT }}>
-        {value}
-      </div>
-    </div>
-  )
-}
-
 export default function AffiliatePage() {
   const [data, setData] = useState<AffiliateMe | null>(null)
   const [loading, setLoading] = useState(true)
   const [authRequired, setAuthRequired] = useState(false)
   const [applying, setApplying] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [manualCopy, setManualCopy] = useState(false)
   const [couponCopied, setCouponCopied] = useState(false)
   const [copiedAsset, setCopiedAsset] = useState<'caption' | 'spoken' | 'widget' | null>(null)
   const [missionCopied, setMissionCopied] = useState(false)
@@ -572,6 +548,7 @@ export default function AffiliatePage() {
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
+      setManualCopy(false)
       setCopied(true)
       trackAffiliateEvent('affiliate_link_copied', {
         just_applied: justApplied,
@@ -580,7 +557,10 @@ export default function AffiliatePage() {
       })
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      /* clipboard blocked — ignore */
+      setManualCopy(true)
+      const field = document.getElementById('affiliate-campaign-share-link') as HTMLInputElement | null
+      field?.focus()
+      field?.select()
     }
   }
 
@@ -594,6 +574,13 @@ export default function AffiliatePage() {
       </div>
     )
   }
+
+  if (!data && !authRequired) return (
+    <div className={wrap} role="alert">
+      <p>We couldn’t load your affiliate account.</p>
+      <button type="button" onClick={() => { setLoading(true); void load() }}>Try again</button>
+    </div>
+  )
 
   // ── Not signed in, or signed in and not an affiliate yet → the program page ──
   // KINEO-AFILIADOS-FABLE-0912 — as duas entradas eram um cartão com emoji; agora são a mesma página do programa,
@@ -665,11 +652,10 @@ export default function AffiliatePage() {
   }
 
   // ── Active ───────────────────────────────────────────────────────────────
-  const stats = data.stats ?? { clicks: 0, signups: 0, paid: 0 }
-  const earnings = data.earnings ?? { pending: 0, approved: 0, paid: 0, total: 0 }
+  const stats = data.stats
   const recent = data.recent ?? []
   const ratePct = `${Math.round((a.commission_rate ?? 0) * 100)}%`
-  const needsFirstClick = stats.clicks === 0
+  const needsFirstClick = stats?.clicks === 0
 
   // PUSH #101 — one-tap first share. Copy-to-clipboard alone still leaves the
   // affiliate to go find somewhere to paste it; these hand them a pre-written
@@ -751,30 +737,20 @@ export default function AffiliatePage() {
   return (
     <div className={wrap}>
         <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS }} />
-      <header className="mb-6">
-        <div className="font-black uppercase tracking-[.18em] mb-2" style={{ fontSize: '0.62rem', color: CYAN }}>
-          Affiliate
-        </div>
-        <h1 className="font-black tracking-tight mb-1" style={{ fontSize: 'clamp(1.6rem, 4vw, 2rem)', color: TEXT }}>
-          Your affiliate dashboard
-        </h1>
-        <p className="text-sm" style={{ color: MUTED }}>
-          Earning <span style={{ color: GREEN, fontWeight: 800 }}>{ratePct}</span> recurring on eligible
-          referred subscription payments.
-        </p>
-      </header>
+      <PartnerOverview rate={ratePct} days={data.commission_days} balance={data.earnings}
+        paid={stats?.paid} copy={copyLink} copied={copied} link={link} destination={selectedDestination.label} />
+      <FunnelStrip links={data.links} />
 
       {/* Growth funnel mission. The same lifetime counters already loaded by
           /api/affiliate/me now choose exactly one next move: distribution,
           signup conversion, first paid customer or durable scale. */}
       {nextMission ? (
+        <details className="ko-mission" open={justApplied || needsFirstClick}>
+          <summary>Next step · {nextMission.eyebrow}</summary>
         <div
           className="rounded-2xl p-5 mb-4"
           style={{ background: 'var(--card2)', border: '1px solid var(--border)' }}
         >
-          <div className="text-[10px] font-black uppercase tracking-[.16em] mb-2" style={{ color: CYAN }}>
-            {nextMission.eyebrow}
-          </div>
           <div className="font-black mb-1" style={{ fontSize: '1.05rem', color: TEXT }}>
             {justApplied && nextMission.stage === 'first_click'
               ? 'You\'re in — your link is already live.'
@@ -798,9 +774,9 @@ export default function AffiliatePage() {
             {missionCopied ? '✓ Copied — publish it where your audience already is' : nextMission.cta}
           </button>
         </div>
+        </details>
       ) : null}
 
-      <FunnelStrip links={data.links} />
       <OwnFilmCard ownFilms={data.own_films} />
 
       {/* Campaign selector. Competitor programs hand partners generic brand
@@ -874,6 +850,7 @@ export default function AffiliatePage() {
           Visitors land on a free page that matches your post instead of the generic homepage.{' '}
           {selectedDestination.description}
         </div>
+        {manualCopy && <p role="status" className="text-sm">Select and copy this link manually.</p>}
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             id="affiliate-campaign-share-link"
@@ -1106,22 +1083,17 @@ export default function AffiliatePage() {
 
       {data.partner_pack ? <PartnerPackCard pack={data.partner_pack} onSaved={() => void load()} /> : null}
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-        <Kpi label="Link visits" value={stats.clicks.toLocaleString('en-US')} accent={CYAN} />
-        <Kpi label="Signups" value={stats.signups.toLocaleString('en-US')} accent={CYAN} />
-        <Kpi label="Paid customers" value={stats.paid.toLocaleString('en-US')} accent={GREEN} />
-        <Kpi label="Pending $" value={dollars(earnings.pending)} accent="var(--warning)" />
-        <Kpi label="Approved $" value={dollars(earnings.approved)} accent={GREEN} />
-        <Kpi label="Paid out $" value={dollars(earnings.paid)} accent={GREEN} />
-        <Kpi label="Total earned" value={dollars(earnings.total)} accent={CYAN} />
+      <div id="affiliate-links"><YourLinksTable links={data.links} /></div>
+      <div id="affiliate-statement">
+        {stats && <p className="text-sm mb-3">
+          All time · Link visits {stats.clicks.toLocaleString('en-US')} · {stats.signups.toLocaleString('en-US')} signups · {stats.paid.toLocaleString('en-US')} paid customers
+        </p>}
+        <p className="text-xs mb-3" style={{color:MUTED}}>Totals include pending commissions. BRL entries are converted to USD at Kineo’s rate. Reversed commissions are excluded.</p>
       </div>
       {/* KINEO-AFILIADO-TERMOS-2026-09-09 — os termos de repasse ao lado dos números, da fonte única. */}
       <p data-testid="affiliate-payout-terms" className="text-xs mb-6" style={{ color: 'var(--muted)', lineHeight: 1.5 }}>
         {AFFILIATE_PAYOUT_TERMS} {AFFILIATE_BONUS_TERMS} {AFFILIATE_BUSINESS_TERMS}
       </p>
-
-      <YourLinksTable links={data.links} />
 
       {/* Recent commissions */}
       <section>
@@ -1157,7 +1129,7 @@ export default function AffiliatePage() {
               {recent.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-3 py-6 text-center" style={{ color: MUTED }}>
-                    No commissions yet — share your link to start earning.
+                    {data.earnings ? 'No commissions yet — share your link to start earning.' : 'Statement temporarily unavailable.'}
                   </td>
                 </tr>
               ) : null}

@@ -22,6 +22,8 @@ import {
 } from '@/lib/partnerPack'
 // KINEO-AFILIADO-POR-POST-1610 — "Your links": desempenho por post (`&p=`) e origem, 30 dias, só contagens do próprio.
 import { readAffiliateLinkStats } from '@/lib/affiliatePostStats'
+import { readAll } from '@/lib/supabase/readAll'
+import { partnerStatement } from '@/lib/partnerStatement'
 
 export const dynamic = 'force-dynamic'
 // ═══ KINEO-DATA-CACHE-2026-09-02 (sprint-assinaturas #17) ═══════════════════
@@ -74,12 +76,13 @@ export async function GET() {
     })
 
     // Find the affiliate owned by this user.
-    const { data: affiliate } = await admin
+    const { data: affiliate, error: affiliateError } = await admin
       .from('affiliates')
       .select('id, code, status, commission_rate, coupon_code, created_at')
       .eq('user_id', user.id)
       .maybeSingle()
 
+    if (affiliateError) return NextResponse.json({ error: 'Account unavailable' }, { status: 503 })
     if (!affiliate) {
       return NextResponse.json({ isAffiliate: false, offer: PUBLIC_OFFER })
     }
@@ -95,7 +98,7 @@ export async function GET() {
     })
 
     // Lifetime click + referral counts.
-    const [{ count: clicks }, { count: signups }, { count: paid }] = await Promise.all([
+    const [{ count: clicks, error: clickError }, { count: signups, error: signupError }, { count: paid, error: paidError }] = await Promise.all([
       admin
         .from('affiliate_clicks')
         .select('id', { count: 'exact', head: true })
@@ -111,29 +114,21 @@ export async function GET() {
         .eq('status', 'paid'),
     ])
 
-    // All commissions for this affiliate — used for earnings sums + recent list.
-    const { data: commissions } = await admin
-      .from('affiliate_commissions')
-      .select('created_at, type, amount_gross, commission_amount, currency, status')
-      .eq('affiliate_id', affiliateId)
-      .order('created_at', { ascending: false })
-
-    const rows = (commissions ?? []) as CommissionRow[]
-
-    // KINEO-MOEDA-LOCAL-2026-09-09 — desde 09/09 o indicado brasileiro paga em
-    // REAIS e a comissão nasce em BRL (primeira linha real: 1497 BRL). Somar
-    // centavos de BRL com centavos de USD num número só mentia por 5×. O painel
-    // fala em USD: BRL converte pelo câmbio da casa (a mesma tabela que cobra).
-    // 'void' (teste anulado) e 'clawed_back' ficam fora de tudo.
-    const toUsdMinor = (c: CommissionRow, amt: number) => (String(c.currency ?? 'usd').toLowerCase() === 'brl' ? Math.round(amt / BRL_PER_USD_HOUSE) : amt)
-    const earnings = { pending: 0, approved: 0, paid: 0, total: 0 }
-    for (const c of rows) {
-      if (c.status === 'void' || c.status === 'clawed_back') continue
-      const amt = toUsdMinor(c, c.commission_amount ?? 0)
-      if (c.status === 'pending') earnings.pending += amt
-      else if (c.status === 'approved') earnings.approved += amt
-      else if (c.status === 'paid') earnings.paid += amt
-      earnings.total += amt
+    // Keep the entire ledger owner-scoped and paginated, including when it exceeds
+    // PostgREST's default page. Never present a failed or partial read as zero.
+    let rows: CommissionRow[] = []
+    let statement: ReturnType<typeof partnerStatement> = null
+    try {
+      const ledger = await readAll<CommissionRow>(
+        () => admin.from('affiliate_commissions')
+          .select('id, created_at, type, amount_gross, commission_amount, currency, status')
+          .eq('affiliate_id', affiliateId),
+        { route: '/api/affiliate/me', table: 'affiliate_commissions' },
+      )
+      rows = (ledger.data ?? []).sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''))
+      statement = partnerStatement(rows, BRL_PER_USD_HOUSE)
+    } catch {
+      console.warn('[affiliate/me] commission statement unavailable')
     }
 
     const recent = rows.slice(0, 20).map((c) => ({
@@ -213,12 +208,10 @@ export async function GET() {
         coupon_code: couponCode,
       },
       link: 'https://www.usekineo.com/a/' + affiliate.code,
-      stats: {
-        clicks: clicks ?? 0,
-        signups: signups ?? 0,
-        paid: paid ?? 0,
-      },
-      earnings,
+      stats: clickError || signupError || paidError || clicks == null || signups == null || paid == null
+        ? undefined : { clicks, signups, paid },
+      earnings: statement?.earnings,
+      commission_days: statement?.days,
       recent,
     })
   } catch (err) {

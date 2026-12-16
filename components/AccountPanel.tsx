@@ -214,12 +214,14 @@ export default function AccountPanel({
         )}
 
         <div className="kmc-sep" />
-        {ACCOUNT_MENU_LINKS.map((row) => (
-          <Link key={row.id} href={row.href} onClick={go} className="kmc-row">
-            <RowIcon d={row.icon} />
-            <span>{t(row.label)}</span>
-          </Link>
-        ))}
+        <div className="kmc-pages">
+          {ACCOUNT_MENU_LINKS.map((row) => (
+            <Link key={row.id} href={row.href} onClick={go} className="kmc-row" data-page={row.id}>
+              <RowIcon d={row.icon} />
+              <span>{t(row.label)}</span>
+            </Link>
+          ))}
+        </div>
         <div className="kmc-sep" />
         </>}
         {loading ? <p className="kmc-status" role="status">{t('Loading…')}</p> : <>
@@ -317,4 +319,28 @@ const MENU_CSS = `
 .kmc-close{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:20px}
 .kmc-close:hover{background:var(--card2)}
 .kmc-status{padding-inline:10px;color:var(--muted);font-size:14px}
+.kmc{font-family:var(--font-sans);border-radius:19px;scroll-padding-block:10px;padding:10px}
+.kmc>*{flex-shrink:0}
+.kmc .kmc-name{font-size:.99rem;letter-spacing:-.02em}
+.kmc .kmc-row{font-size:.91rem;font-weight:600;line-height:1.35;color:var(--text)}
+.kmc .kmc-row>svg{height:18px;width:18px;color:var(--text2)}
+.kmc .kmc-row-accent,.kmc .kmc-row-accent>svg{color:var(--accent)}
+.kmc .kmc-row[data-page=affiliate]{background:var(--accent-soft);color:var(--text);font-weight:700;margin-top:4px}
+.kmc .kmc-row[data-page=affiliate]:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.kmc .kmc-row[data-page=affiliate]>svg{color:var(--accent)}
+.kmc .kmc-row[data-page=affiliate]::after{content:"↗";margin-inline-start:auto;color:var(--accent);font-size:1.05rem}
+.kmc .kmc-row-out{color:var(--text2)}
+.kmc .kmc-renew{align-items:center;margin-top:2px;font-size:.8rem}
+.kmc .kmc-credits{padding:12px 13px 4px;background:linear-gradient(118deg,var(--accent-soft),var(--card2) 84%)}
+.kmc .kmc-credits-n{font-size:1.55rem;font-weight:700;letter-spacing:-.04em}
+.kmc .kmc-credits-of{font-size:.86rem;color:var(--text2)}
+@media(max-width:767px) {
+  .kmc[data-unified-account]{padding-bottom:max(10px,env(safe-area-inset-bottom));scrollbar-width:thin}
+  .kmc-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .kmc .kmc-pages .kmc-row{min-width:0;padding:8px;gap:8px;overflow-wrap:anywhere;font-size:.85rem}
+  .kmc-pages .kmc-row[data-page=affiliate]{grid-column:1/-1;margin-top:1px;font-size:.92rem}
+  .kmc .kmc-row:not([data-page]){padding-block:5px}
+  .kmc .kmc-row-control{justify-content:space-between}
+}
+
 `
