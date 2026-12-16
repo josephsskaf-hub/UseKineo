@@ -34,12 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · voz piloto Cartoon · codex/voz-1612-quadro | 6b1ed695d | 16/12 18:08 BRT |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 16/12 17:53 −03:00 | CEO Codex · revisão pedida pelo fundador | Piloto interno de voz e continuidade no Cartoon de 15 s e conferência da programação social. Sem alterar clientes, preço ou ofertas | app/api/compose/route.ts, lib/captionEvidenceGuard.ts, lib/cinematic/omni15*, testes offline | codex/cartoon-porta-1612 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -77,6 +75,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 16/12 18:13 −03 | CEO Codex · Piloto interno de voz Standard 15 s. Vercel success. Uma nova narração se houver divergência grave comprovada. Conferência de áudio do piloto em curso. Continuidade visual permanece em teste local. Sem liberação para clientes. | 6b1ed695d · deploy 63816ecf3 |
 | 15/12 15:57 −03 | GPT · App · Home com botão de instalação em Film e Cartoon. Vercel success. Link e troca de formato verificados em 6 larguras no site, sem login. | 36f6af9ab |
 | 15/12 15:46 −03 | GPT · App · Instalação web via menu e /install. Vercel success, guia e retorno pela home validados sem login em 390 e 360 px emulados. Falta aparelho físico. | a40bf8979 + 5bc1f9c9f |
 | 13/11 10:23 −03:00 | Codex · otimizar GPT · medição body v2: corrige marcos de rolagem quando body rola e window.scrollY fica zero; não muda texto/layout. Base reproduziu falha; guardiões novos/anteriores, mutantes e tsc verdes; oito SSR/metadata idênticos. READY dpl_88Ef17ujhwRtQmBKKFtxUsKdmxbT, HTTP 8/8 e bundle guides_20261113_v2 conferidos. Ingestão real ainda desconhecida; v1 histórica separada. Reserva encerrada. | Código f9b5d764c4abfe2017ea78452dc626377a8fbce9; lote b01a4ca12498321bfa57a86c401b2382aaaa9bfc |
