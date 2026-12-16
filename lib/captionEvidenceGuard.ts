@@ -128,6 +128,53 @@ export function assessOwnTtsCaptionEvidence(input: CaptionEvidenceInput): Captio
   return finish('unverified', 'partial_alignment_not_proof')
 }
 
+// Narrow pilot for the account's own Standard 15 s tests. A cached track can
+// have the right alphabet but almost none of the requested words. Today the
+// normal caption fallback can hide this. Do not use a disagreement as a grade
+// or a refund decision. Low evidence or a few different names do not qualify.
+export function quarantineCachedNarration(
+  input: CaptionEvidenceInput,
+  ownerPilot: boolean,
+): boolean {
+  if (!ownerPilot || input.quality !== 'cinematic_ai' || input.duration !== 15 || !input.ownTts) return false
+  const report = assessOwnTtsCaptionEvidence(input)
+  return report.status === 'mismatch' &&
+    report.reason === 'broad_text_disagreement' &&
+    report.expectedCoverage !== null && report.expectedCoverage < 0.4 &&
+    report.observedCoverage !== null && report.observedCoverage < 0.4 &&
+    (report.longestExpectedGap >= 8 ||
+      (report.expectedTokens >= 20 && report.observedTokens >= 12 &&
+       report.expectedCoverage < 0.3 && report.observedCoverage < 0.3))
+}
+
+// Only the owner pilot can request another recording. Keep the words, timing
+// and audio from a single take. Never let captions stand in for a failed take.
+export async function recoverPilotNarration<T, W extends CaptionEvidenceWord>(
+  input: CaptionEvidenceInput,
+  ownerPilot: boolean,
+  discardedCacheSeconds: number | null,
+  record: () => Promise<{ audio: T; seconds: number; words: W[] }>,
+): Promise<{ kind: 'keep' | 'stop' } | { kind: 'replace'; audio: T; seconds: number; words: W[] }> {
+  if (!ownerPilot || input.quality !== 'cinematic_ai' || input.duration !== 15 || !input.ownTts) return { kind: 'keep' }
+  const usable = (words: readonly CaptionEvidenceWord[] | undefined, seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds <= 0.5 || seconds > input.duration || !words?.length) return false
+    if (!words.some(w => w.end > w.start) || words.some(w => w.end > seconds + 0.25 || w.end < w.start)) return false
+    const check = assessOwnTtsCaptionEvidence({ ...input, words })
+    // Allow a small naming/accent difference, never a missing passage.
+    return check.status === 'consistent' ||
+      (check.reason === 'partial_alignment_not_proof' && (check.expectedCoverage ?? 0) >= 0.9 &&
+       (check.observedCoverage ?? 0) >= 0.9 && check.longestExpectedGap <= 1 && check.longestObservedGap <= 1)
+  }
+  // A cache miss caused by a bad take already incurred one new synthesis.
+  if (discardedCacheSeconds !== null) return { kind: usable(input.words, discardedCacheSeconds) ? 'keep' : 'stop' }
+  if (!quarantineCachedNarration(input, true)) return { kind: 'keep' }
+  try {
+    const take = await record()
+    if (usable(take.words, take.seconds)) return { ...take, kind: 'replace' }
+  } catch { /* Fall through to the existing failure and credit recovery path. */ }
+  return { kind: 'stop' }
+}
+
 export interface CaptionAlignment {
   version: 'own-tts-caption-source-v2'
   source: 'existing_caption_path' | 'canonical_tts_script'

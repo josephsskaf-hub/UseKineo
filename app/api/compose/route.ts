@@ -75,7 +75,7 @@ import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-L
 import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
 import { reviewTimeline } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
-import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource } from '@/lib/captionEvidenceGuard'
+import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource, quarantineCachedNarration, recoverPilotNarration } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
 import { transcreverNoIdiomaDoFilme } from '@/lib/whisperNaEscrita' // KINEO-META95-ESCRITA-2010 · KINEO-FILME15-FIEL-2610 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping'
@@ -3083,6 +3083,24 @@ export async function POST(req: NextRequest) {
     // Kineo-AudioCache-2026 — populated ONLY for the standard default-TTS path
     // (never avatar/user-voice/cloned). On a cache hit we skip TTS + Whisper +
     // upload entirely and reuse the stored mp3, Whisper words and duration.
+    // Check the original transcription before spelling correction, never captions.
+    // Only the internal narrated 15 s pilot. A background finish must prove
+    // ownership against Auth, never against an email supplied by the caller.
+    const ownPilotTts = !avatarMode && !hasUserVoice && !faladoPrevisto2611
+    const voicePilot = quality === 'cinematic_ai' && duration === 15 && ownPilotTts &&
+      /^(pt|en|es)(?:-|$)/i.test(language) && contaDaCasaExata(user.email) &&
+      (!isServiceFinish || await (async () => {
+        try {
+          const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
+          return !error && contaDaCasaExata(data?.user?.email)
+        } catch { return false }
+      })())
+    const pilotEvidence = (words: readonly WhisperWord[] | undefined) => ({
+      quality, duration, ownTts: ownPilotTts, language, script: scaledScript, words,
+    })
+    const rejectVoiceForReuse = (words: readonly WhisperWord[] | undefined) =>
+      voicePilot && quarantineCachedNarration(pilotEvidence(words), true)
+    let discardedVoiceCache = false
     let voiceoverCacheKey: string | null = null
     let cachedVoiceover: CachedVoiceoverEntry | null = null
     if (avatarMode || hasUserVoice) {
@@ -3134,6 +3152,11 @@ export async function POST(req: NextRequest) {
           })
           cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKey)
           if (!cachedVoiceover) cachedVoiceover = await audioDoClique.voz(voiceoverCacheKey) // KINEO-FILME-RAPIDO-1710 — a MESMA chave pode estar sendo feita agora pelo clique: espera um pouco por ela
+          if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words)) {
+            discardedVoiceCache = true
+            voiceoverCacheKey = null
+            cachedVoiceover = null
+          }
           if (cachedVoiceover && escritaDivergente(cachedVoiceover.words, scaledScript)) { console.warn('[compose] KINEO-META95-ESCRITA-2010: voz em cache com o Whisper em outra escrita (ex.: urdu sobre roteiro em hindi) — sintetiza de novo e regrava a chave'); cachedVoiceover = null } // KINEO-META95-ESCRITA-2010 — cache antigo não herda a escrita errada
           if (cachedVoiceover) {
             console.log('[compose] reusing cached voiceover — skipping TTS + Whisper')
@@ -3427,9 +3450,13 @@ export async function POST(req: NextRequest) {
             })
         : Promise.resolve(undefined)
 
-      const uploadPromise: Promise<{ url: string } | { uploadError: unknown }> = typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer ? Promise.resolve({ url: '' }) : (avatarMode || hasUserVoice) // KINEO-FALA-PARA-CLIENTE-2611 (4) nada a guardar
-        ? Promise.resolve({ url: externalVoiceUrl })
-        : uploadVoiceoverToSupabase(user.id, audioBuffer as Buffer)
+      // Pilot only: defer upload until the recording has passed the severe mismatch check.
+      const uploadPromise: Promise<{ url: string } | { uploadError: unknown }> =
+        voicePilot || (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !audioBuffer)
+          ? Promise.resolve({ url: '' })
+          : (avatarMode || hasUserVoice) // KINEO-FALA-PARA-CLIENTE-2611 (4) nada a guardar
+          ? Promise.resolve({ url: externalVoiceUrl })
+          : uploadVoiceoverToSupabase(user.id, audioBuffer as Buffer)
             .then((url) => {
               console.log(`[compose] voiceover stored at: ${url}`)
               return { url }
@@ -3456,6 +3483,39 @@ export async function POST(req: NextRequest) {
       }
       whisperWords = words
       voiceoverUrl = uploadResult.url
+      if (voicePilot && audioBuffer) {
+        const recovery = await recoverPilotNarration(
+          pilotEvidence(words), voicePilot, discardedVoiceCache ? realAudioDuration : null, async () => {
+            const audio = await generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)
+            const seconds = estimateMp3DurationSeconds(audio)
+            const observed = seconds > 0.5 && seconds <= duration
+              ? await transcreverNoIdiomaDoFilme(audio, scaledScript, language) : []
+            return { audio, seconds, words: observed }
+          },
+        )
+        if (recovery.kind !== 'keep' || discardedVoiceCache) {
+          console.info('[voice-pilot]', { recovery: recovery.kind, discardedVoiceCache })
+        }
+        if (recovery.kind === 'stop') {
+          return rejectBeforeProviderSubmission(NextResponse.json({
+            error: 'We could not confirm the narration. Your script is kept.',
+            code: 'cinematic_narration_unverified',
+          }, { status: 502 }))
+        }
+        if (recovery.kind === 'replace') {
+          audioBuffer = recovery.audio
+          realAudioDuration = recovery.seconds
+          whisperWords = recovery.words
+          voiceoverCacheKey = null
+        }
+        try {
+          voiceoverUrl = await uploadVoiceoverToSupabase(user.id, audioBuffer)
+        } catch {
+          return rejectBeforeProviderSubmission(NextResponse.json({
+            error: 'Could not store the voiceover. Please try again.', code: 'cinematic_voice_unavailable',
+          }, { status: 502 }))
+        }
+      }
 
       // Kineo-AudioCache-2026 — best-effort: populate the cache for future
       // identical renders (only the default-TTS path is cacheable). Awaited so
@@ -3464,7 +3524,7 @@ export async function POST(req: NextRequest) {
       // KINEO-PLANO-B-OPENAI-2026-09-28 — a voz reserva NUNCA entra no cache: a chave é a da voz da OpenAI,
       // e o próximo filme com o mesmo roteiro (já com a OpenAI de volta) herdaria a voz errada.
       const cacheable = !avatarMode && !hasUserVoice && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
-      if (cacheable && voiceoverCacheKey && audioBuffer && realAudioDuration > 0) {
+      if (cacheable && voiceoverCacheKey && audioBuffer && realAudioDuration > 0 && !rejectVoiceForReuse(whisperWords)) {
         try {
           await storeCachedVoiceover(voiceoverCacheKey, audioBuffer, whisperWords ?? [], realAudioDuration)
         } catch (storeErr) {
