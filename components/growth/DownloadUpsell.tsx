@@ -97,14 +97,14 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
       }}
     >
       {legacy && <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{legacy.copy.eyebrow}</div>}
-      <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
+      <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: offer ? 700 : 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
       {offer?.expired && <p role="status" className="same-film-reexport">{offer.copy.expired}</p>}
       {offer && <div className="same-film-price">
-        <strong>{offer.copy.priceLine}</strong>
-        <span style={{ display: 'block', fontWeight: 500, fontSize: 13, marginTop: 3, color: 'var(--muted2)' }}>{offer.copy.features}</span>
+        <strong style={{ fontWeight: 650, fontSize: '1rem' }}>{offer.copy.priceLine}</strong>
+        <span style={{ display: 'block', fontWeight: 500, fontSize: 14, marginTop: 3, color: 'var(--muted2)' }}>{offer.copy.features}</span>
       </div>}
       {offer?.copy.welcome && <p className="same-film-welcome">
-        <strong>{offer.copy.welcome.terms}</strong>
+        <strong style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.5, textWrap: 'balance' }}>{offer.copy.welcome.terms}</strong>
         <span>{offer.copy.welcome.ends} <time role="timer" aria-live="off">{offer.copy.welcome.clock}</time></span>
       </p>}
       {offer?.showReexportNotice && <p className="same-film-reexport">{offer.copy.detail}</p>}
@@ -117,7 +117,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
         style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           width: '100%', marginTop: 9, padding: '11px 12px', borderRadius: 11, border: '2px solid var(--accent)',
-          background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 900, fontSize: '0.9rem',
+          background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: offer ? 700 : 900, fontSize: '0.9rem',
           cursor: pending ? 'wait' : 'pointer', opacity: pending ? 0.7 : 1,
         }}
       >

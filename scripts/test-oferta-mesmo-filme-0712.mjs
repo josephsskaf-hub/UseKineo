@@ -183,6 +183,9 @@ async function exercise(s) {
   active.el.props.onPlans()
   assert(active.events.every(e=>e.meta.offer===billing.MONTHLY_FIRST_MONTH_MARKER&&e.meta.offer_version===p.sameFilmPriceMetadata(true).offer_version),'Active price attribution')
   active.advance(900);active.el.props.onBuy()
+  assert.equal(active.checkout.length,0,'Expired confirmation cannot open a full-price checkout')
+  assert.equal(active.events.filter(e=>e.name===p.SAME_FILM_EVENTS.plan).length,0,'No phantom checkout click')
+  active.el.props.onPlans()
   assert.equal(active.events.at(-1).meta.offer,'regular_monthly','Price at the instant of the click')
   for(const [body,code] of [[{video_id:film,status:'unavailable',checkout_ready:true},200],[{video_id:'wrong',status:'stored',checkout_ready:true},200],[{video_id:film,status:'stored',checkout_ready:true},503],[{video_id:film,status:'unknown',checkout_ready:true},200],[{video_id:film,status:'stored'},200],[{video_id:film,status:'reexport',checkout_ready:false},200],[{},200]]){
     const m=await mount(s,p,body,{code})
@@ -220,6 +223,7 @@ const mutants=[
  [downloadFile,"if (opts.stayOnPage) return 'unavailable'","if (false) return 'unavailable'",/No popup/],
  [policyFile,"INDIVIDUAL_PLAN_NAMES.starter","'Starter'",/Canonical plan name/],
  [componentFile,'sameFilmPriceMetadata(quote.remaining() > 0)','sameFilmPriceMetadata(msLeft > 0)',/Price at the instant/],
+ [componentFile,'if (text.welcome && quote.remaining() <= 0) return','',/Expired confirmation/],
  [cardFile,'{offer?.copy.welcome &&','{false &&',/Countdown rendered/],
 ]
 for(const [file,old,replacement,why] of mutants){
