@@ -117,6 +117,22 @@ export type SpeechVerification =
   | { ok: true }
   | { ok: false; reason: 'missing_script' | 'missing_speech' | 'invalid_timestamps' | 'script_mismatch' | 'speech_overruns_clip' }
 
+// Narrated shorts only. The text that generated this block's audio owns the
+// spelling (including names). ASR supplies timing only. If timings drift out of
+// the MP3 or the words disagree, let the renderer segment the canonical text.
+export function captionWordsForNarrated15<T extends ObservedSpeechWord>(
+  words: T[] | undefined, text: string, audioSeconds: number,
+): T[] | undefined {
+  if (!words?.length || !Number.isFinite(audioSeconds) || audioSeconds <= 0 ||
+      !verifyObservedSpeech(text, words, { maxEndSeconds: audioSeconds }).ok ||
+      words.some(w => w.start >= audioSeconds)) return undefined
+  const tokens = text.trim().split(/\s+/)
+  // Keep verified number expansions, compact scripts and non-1:1 segmentation.
+  if (tokens.length !== words.length ||
+      tokens.some((token, i) => !spokenTextKey(token) || spokenTextKey(token) !== spokenTextKey(words[i].word))) return words
+  return words.map((word, i) => ({ ...word, word: tokens[i] }))
+}
+
 /** ASR verifies words/timing only; it cannot certify face identity or lip motion. */
 export function verifyObservedSpeech(
   expected: string | undefined,

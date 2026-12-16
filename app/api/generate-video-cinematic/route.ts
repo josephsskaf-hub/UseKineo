@@ -4573,7 +4573,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
       scenes = generated.map((s) => ({
         description: s.description,
         voiceover: s.voiceover ?? '',
-        caption: s.caption ?? shortCaptionFromVoiceover(s.description),
+        caption: s.caption ?? shortCaptionFromVoiceover(duration === 15 ? s.voiceover ?? '' : s.description),
         stockSearchQuery: s.stockSearchQuery,
         // generateScenes already returns cinematic prose — feed THAT to the AI
         // engine instead of the keyword query.
@@ -4804,7 +4804,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
           recuperadas = generated.map((s) => ({
             description: s.description,
             voiceover: s.voiceover ?? '',
-            caption: s.caption ?? shortCaptionFromVoiceover(s.description),
+            caption: s.caption ?? shortCaptionFromVoiceover(duration === 15 ? s.voiceover ?? '' : s.description),
             stockSearchQuery: s.stockSearchQuery,
             aiPrompt: s.description,
           }))

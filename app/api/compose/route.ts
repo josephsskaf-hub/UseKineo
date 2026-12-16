@@ -116,7 +116,7 @@ import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/fal
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { generoDoNarradorNoClaim } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
-import { collectSceneNarrations, verifyObservedSpeech } from '@/lib/cinematic/speechContract'
+import { captionWordsForNarrated15, collectSceneNarrations, verifyObservedSpeech } from '@/lib/cinematic/speechContract'
 // KINEO-COMPOSE-REJECT-NOREFUND-2026-08-10 — ver o cabeçalho do arquivo: numa
 // recusa TERMINAL do fornecedor nenhum render_id nasce, logo /api/compose/status
 // nunca é chamado e o estorno ao vivo de lá é inalcançável. Sem isto, o único
@@ -2790,14 +2790,16 @@ export async function POST(req: NextRequest) {
           if (!c) continue
           const janela = janelas.get(m.sceneIdx)
           const time = janela?.time ?? starts[m.sceneIdx]
-          narrationBlocks.push({
+          const block: HollywoodNarrationBlock = {
             time,
             endCap: janela?.endCap ?? Math.round((time + secondsOf(c)) * 1000) / 1000,
             url: m.url,
             audioDuration: m.dur,
             text: m.text,
             words: restaurarNumerosNaLegenda(m.words, m.text, language), // KINEO-NUMEROS-FALADOS-0311 — "nineteen eighty-three" do Whisper volta a "1983" na legenda (tempo medido)
-          })
+          }
+          if (duration === 15) block.words = captionWordsForNarrated15(block.words, block.text, block.audioDuration)
+          narrationBlocks.push(block)
         }
       }
       console.log(

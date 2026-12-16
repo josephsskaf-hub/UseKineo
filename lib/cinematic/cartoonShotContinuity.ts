@@ -29,14 +29,12 @@ const items = vocabulary([
   'ball|bola|pelota|balle', 'suitcase|mala|maleta|valise|koffer',
 ])
 const verbs = vocabulary([
-  'opens|abre|abriu|abrió|ouvre|öffnet', 'closes|fecha|fechou|cierra|cerró|ferme|schließt',
-  'lifts|ergue|eleva|soulève|hebt', 'lowers|abaixa|baja|abaisse|senkt',
-  'picks up|recolhe|recoge|ramasse', 'puts down|posa|dépose',
+  'opens|opened|abre|abriu|abrió|ouvre|öffnet', 'closes|closed|shuts|fecha|fechou|cierra|cerró|ferme|schließt',
+  'lifts|lifted|ergue|ergueu|eleva|levanta|levantou|levantó|soulève|hebt', 'lowers|lowered|abaixa|abaixou|baixou|baja|bajó|abaisse|senkt',
+  'picks up|picked up|pega|pegou|recolhe|recolheu|recoge|recogió|ramasse', 'puts down|put down|posa|pousa|pousou|dépose',
 ])
 const editorVerbs = vocabulary([
-  'opens|opened|abriu|abrió', 'closes|closed|shuts',
-  'lifts|lifted|levanta|levantou|levantó', 'lowers|lowered|baixou|abaixou|bajó',
-  'picks up|picked up|pega|pegou|recogió', 'puts down|put down|pousa|pousou|solta|suelta',
+  'puts down|solta|suelta',
 ])
 const opposites = new Map<string, string>()
 for (const [a, b] of [['opens', 'closes'], ['lifts', 'lowers'], ['picks up', 'puts down']]) {
@@ -52,7 +50,7 @@ const clothing = 'scarf|hat|cap|cape|coat|raincoat|vest|collar|backpack|jacket|s
 const dressed = '(?: (?:wearing|in) (?:a |an |the )?(' + colors + ') (' + clothing + '))?'
 const object = article + '(?:(' + colors + '|wooden|brass|tiny|small|old) )?([a-z-]+)'
 const action = new RegExp('^' + article + '([a-z]+)' + dressed +
-  ' (picks up|puts down|[a-z]+) ' + object + '[.!]?$')
+  ' (picks up|picked up|puts down|put down|[a-z]+) ' + object + '[.!]?$')
 const insert = new RegExp('^(?:insert shot\\. )?(?:only )?' + object +
   ' (?:glitters|shines|rolls|falls|rests|lies)(?: on the (?:table|floor|ground))?[.!]?$')
 
@@ -96,6 +94,24 @@ const instructions = vocabulary([
   'picks up|pick up|picked up|picking up|recolher|pegar|recoger|ramasser|aufheben',
   'puts down|put down|putting down|deixar|soltar|dejar|déposer|ablegen',
 ])
+// An explicit single setting, not a keyword such as "knight", "old" or "Rome".
+// Do not impose a period on mixed timelines, modern references or reenactments.
+const settings = [
+  ['ancient Rome', /\b(?:ancient rome|roma antiga|roma antigua|rome antique|antiken rom)\b/],
+  ['ancient Egypt', /\b(?:ancient egypt|egito antigo|egipto antiguo|egypte antique|alten agypten)\b/],
+  ['medieval Europe', /\b(?:medieval europe|europa medieval|europe medievale|mittelalterlichen europa)\b/],
+  ['Victorian London', /\b(?:victorian london|londres vitoriana|londres victoriana|londres victorien|viktorianischen london)\b/],
+] as const
+function singleSetting(text: string) {
+  if (/\d|\b(?:modern\w*|today|hoje|hoy|heute|nowadays|present|atual|actual|heutig\w*|future\w*|futur\w*|zukunft|time\W*(?:travel\w*|machine)|tempo|tiempo|temps|zeitreise\w*|portal|flashback|dream|sonho|museum|museu|museo|musee|cosplay|costume|fantasia|disfraz|film set|screen|reenact\w*|party|themed|painting|photo\w*|game|robot\w*|cars?|phones?|smartphone\w*|cameras?|comput\w*|aut(o|omovel)s?|celular\w*|internet|versus|vs|between|entre|alternate|other eras?)\b/.test(text)) return
+  const matches = settings.filter(([, pattern]) => pattern.test(text))
+  if (matches.length !== 1) return
+  const [period, pattern] = matches[0]
+  const rest = text.replace(new RegExp(pattern.source, 'g'), '')
+  if (/\b(?:ancient|antig\w*|medieval|victorian\w*|century|seculo|siglo|siecle|jahrhundert|renaissance|viking\w*|roman\w*|pharaoh\w*|middle ages|idade media|edad media)\b/.test(rest)) return
+  return period
+}
+
 export function cartoonShotPolicy(request: unknown, original: unknown, literal: boolean, plan: readonly unknown[]) {
   if (literal !== false || !Array.isArray(plan) || plan.length || typeof request !== 'string' || !request.trim() ||
       (original != null && typeof original !== 'string')) return false
@@ -109,7 +125,21 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
     const verb = verbs.get(word) ?? instructions.get(word)
     if (verb) requested.add(verb)
   }
-  return { costume: !clothingInBrief.test(text), requested }
+  // Permit a species correction only for an unambiguous single-lead request.
+  const leads = [request, original].filter((s): s is string => typeof s === 'string' && !!s.trim()).map(s => {
+    const lead = /^(?:(?:(?:tell|write|make|create) )?(?:a )?(?:story|cartoon) about )?(?:a|an|the|uma?|a|o|el|la|un|una|le|une|der|die|das) ([a-z]+)[.!]?$/.exec(normalize(s.trim()))
+    return lead && animals.get(lead[1])
+  })
+  const solo = leads[0] && leads.every(l => l === leads[0]) ? leads[0] : undefined
+  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text) }
+}
+
+export function periodDirection(policy: ReturnType<typeof cartoonShotPolicy>, lines: readonly string[]) {
+  if (!policy || !policy.period || !lines.length || lines.some(line => !line.trim())) return
+  const period = singleSetting(policy.period.toLowerCase() + ' ' + normalize(lines.join(' ')))
+  if (period && period === policy.period) {
+    return 'Set every shot in ' + period + '. Keep architecture, clothing, transport and props period-accurate. Exclude modern equipment.'
+  }
 }
 
 type Outfit = { actor: string; garment: string; color: string }
@@ -181,18 +211,45 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
   })
 }
 
-export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>): void {
+export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string): void {
   if (shots.length < 2 || shots.length > 6 || shots.length !== speech.length || speech.some(s => !s.trim())) return
   // Carry an outfit only across a proven single-object cutaway. Any other
   // intervening beat (including an exchange or change of clothes) resets it.
   const visuals = shots.map(subject)
   const lines = speech.map(s => normalize(s.trim()))
+  // Both the customer and every spoken beat agree. Change one isolated
+  // substitution, never a hand-off, outfit, photo, second lead or a new action.
+  if (identity && solo && shots.length >= 3) {
+    const drift: number[] = []
+    const anchored = visuals.every((scene, i) => {
+      const seen = action.exec(scene)
+      const said = action.exec(lines[i])
+      if (!seen || !said || seen[2] || said[2] || !animals.has(seen[1]) || animals.get(said[1]) !== solo ||
+          !items.has(seen[6]) || items.get(said[6]) !== seen[6] || seen[5] !== said[5] ||
+          !verbs.has(said[4]) || verbs.get(said[4]) !== seen[4]) return false
+      if (seen[1] !== solo) drift.push(i)
+      return true
+    })
+    if (anchored && drift.length === 1 && drift[0] > 0) {
+      const i = drift[0]
+      const seen = action.exec(visuals[i])!
+      if (visuals[i].startsWith('the ')) {
+        shots[i] = shots[i].replace(new RegExp('\\bthe ' + seen[1] + ' ' + seen[4] + '\\b', 'i'),
+          part => part.replace(new RegExp('\\b' + seen[1] + '\\b', 'i'), solo))
+      }
+    }
+  }
   let outfit: Outfit | undefined
   for (let i = 0; i < shots.length; i++) {
     const scene = visuals[i]
     const line = lines[i]
     const prop = propInsert(scene)
-    if (prop && prop === propInsert(line)) continue
+    if (prop && prop === propInsert(line)) {
+      if (/^(?:insert shot\. |only )/.test(scene)) {
+        shots[i] += ' Object-only insert. Keep the cast off camera. No extra people or animals.'
+      }
+      continue
+    }
     const prior: Outfit | undefined = outfit
     outfit = undefined
     const visual = action.exec(scene)

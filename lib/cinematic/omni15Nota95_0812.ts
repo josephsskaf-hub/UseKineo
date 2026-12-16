@@ -6,7 +6,7 @@
 // por plano. Fora desse formato, nada muda.
 import { recurringTraits, memoryForShots } from './visualMemory'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
-import { alignCartoonShots, type cartoonShotPolicy } from './cartoonShotContinuity'
+import { alignCartoonShots, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
@@ -243,8 +243,12 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   const falas = (ctx.falas ?? []).map(value => limpa0812(value)
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const corpo = continuity ? reconcileShots(originais, falas) : originais
-  if (continuity && fiel && ctx.plannerShots && ctx.look === 'animated3d') {
-    alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested)
+  if (continuity && fiel && ctx.plannerShots) {
+    const period = falas.length === corpo.length && periodDirection(ctx.plannerShots, falas)
+    if (period) cabeca = anexa0812(cabeca, period)
+    if (ctx.look === 'animated3d') {
+      alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested, ctx.plannerShots.solo)
+    }
   }
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.

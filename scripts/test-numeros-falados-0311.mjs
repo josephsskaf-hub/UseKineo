@@ -63,7 +63,7 @@ async function provasVoz(L) {
   await C.generateTTS('No numbers in this one.', 1.0, undefined, 'free', 'en')
   if (gravado.openai[1]?.input !== 'No numbers in this one.') erros.push('B generateTTS sem número mudou o pedido')
   await C.generateTTS('Em 1983, o mundo quase acabou.', 1.0, undefined, 'free', 'pt')
-  if (gravado.minimax[0]?.texto !== 'Em mil novecentos e oitenta e três, o mundo quase acabou.') erros.push('B generateTTS (MiniMax pt) não mandou a forma falada: ' + gravado.minimax[0]?.texto)
+  if (gravado.openai[2]?.input !== 'Em mil novecentos e oitenta e três, o mundo quase acabou.' || gravado.minimax.length) erros.push('B generateTTS pt precisa da forma falada pela OpenAI, sem MiniMax')
   const H = L('lib/hollywood/hostVoice.ts')
   gravado.openai.length = 0; gravado.minimax.length = 0
   await H.synthesizeHostSpeech({ text: PETROV, voice: 'onyx', speed: 1, language: 'en' })
@@ -71,7 +71,7 @@ async function provasVoz(L) {
   await H.synthesizeHostSpeech({ text: 'Em 1983, 40% sumiram.', voice: 'nova', speed: 1, language: 'pt' })
   if (gravado.openai[0]?.input !== 'In nineteen eighty-three, Stanislav Petrov saw five missiles on his screen.') erros.push('B synthesizeHostSpeech en não mandou a forma falada')
   if (gravado.openai[1]?.input !== PETROV) erros.push('B synthesizeHostSpeech sem língua mudou o texto')
-  if (gravado.minimax[0]?.texto !== 'Em mil novecentos e oitenta e três, quarenta por cento sumiram.') erros.push('B synthesizeHostSpeech pt (MiniMax) sem a forma falada: ' + gravado.minimax[0]?.texto)
+  if (gravado.openai[2]?.input !== 'Em mil novecentos e oitenta e três, quarenta por cento sumiram.' || gravado.minimax.length) erros.push('B synthesizeHostSpeech pt precisa da forma falada pela OpenAI, sem MiniMax')
   return erros
 }
 
@@ -102,7 +102,7 @@ const eA = provasTexto(mundo())
 checa('ano/milhar/%/moeda/ordinal por extenso; arriscado e sem número intocados' + (eA.length ? ' — ' + eA.join(' | ') : ''), eA.length === 0)
 console.log('B) o que vai à voz (generateTTS e synthesizeHostSpeech reais)')
 const eB = await provasVoz(mundo())
-checa('a TTS recebe a forma falada (tts-1-hd e MiniMax); sem número e sem língua, o pedido de antes' + (eB.length ? ' — ' + eB.join(' | ') : ''), eB.length === 0)
+checa('a TTS recebe a forma falada em inglês e português sem MiniMax. Sem número e sem língua, o pedido de antes' + (eB.length ? ' — ' + eB.join(' | ') : ''), eB.length === 0)
 console.log('C) a legenda volta à grafia do roteiro')
 const eC = provasLegenda(mundo())
 checa('o Whisper por extenso vira "1983"/"40%"/"2,600" com o tempo medido; a conferência de fala aceita' + (eC.length ? ' — ' + eC.join(' | ') : ''), eC.length === 0)
