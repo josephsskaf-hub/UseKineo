@@ -146,6 +146,7 @@ export async function synthesizeElevenVoice(
   script: string,
   voice: string,
   ctx: { userId?: string | null; generationId?: string | null } = {},
+  languageCode?: 'pt',
 ): Promise<Buffer> {
   if (!(ADS_PRESENTER_ELEVEN_VOICES as readonly string[]).includes(voice)) throw new Error(`eleven voice not allowed: ${voice}`)
   try {
@@ -156,7 +157,10 @@ export async function synthesizeElevenVoice(
     if (!text) throw new Error('eleven TTS: narration is empty after marker strip')
     fal.config({ credentials: falKey })
     const result = (await fal.subscribe(ADS_PRESENTER_ELEVEN_MODEL, {
-      input: elevenTtsInput(text, voice as (typeof ADS_PRESENTER_ELEVEN_VOICES)[number]),
+      input: {
+        ...elevenTtsInput(text, voice as (typeof ADS_PRESENTER_ELEVEN_VOICES)[number]),
+        ...(languageCode === 'pt' ? { language_code: 'pt' } : {}),
+      },
       timeout: TTS_FALLBACK_TIMEOUT_MS,
     })) as { data?: { audio?: { url?: string } }; audio?: { url?: string } }
     const url = result?.data?.audio?.url ?? result?.audio?.url ?? null

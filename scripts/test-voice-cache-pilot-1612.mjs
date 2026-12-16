@@ -66,18 +66,70 @@ assert.equal(recordings,prev)
 const code = readFileSync('app/api/compose/route.ts','utf8')
 const indices = ['cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKey)',
   'cachedVoiceover = await audioDoClique.voz(voiceoverCacheKey)',
-  'if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words)) {',
+  'if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words, cachedVoiceover.audioDuration)) {',
   'discardedVoiceCache = true','cachedVoiceover = null',
   'audioBuffer = await generateTTS(scaledScript, explicitSpeed',
   'const recovery = await recoverPilotNarration(',
   "if (recovery.kind === 'stop')", 'audioBuffer = recovery.audio',
   'realAudioDuration = recovery.seconds', 'whisperWords = recovery.words',
   'voiceoverUrl = await uploadVoiceoverToSupabase(user.id, audioBuffer)',
-  '!rejectVoiceForReuse(whisperWords)', 'await storeCachedVoiceover(voiceoverCacheKey, audioBuffer',
+  '!rejectVoiceForReuse(whisperWords, realAudioDuration)', 'await storeCachedVoiceover(voiceoverCacheKey, audioBuffer',
   'const captionEvidence = assessOwnTtsCaptionEvidence({'].map(s=>code.indexOf(s))
 assert.ok(indices.every((n,i)=>n>=0 && (!i || n>indices[i-1])),String(indices))
 assert.match(code,/const ownPilotTts = !avatarMode && !hasUserVoice && !faladoPrevisto2611/)
 assert.match(code,/const voicePilot = quality === 'cinematic_ai' && duration === 15 && ownPilotTts &&[^;]{0,170}contaDaCasaExata\(user.email\) &&\s*\(!isServiceFinish \|\| await/)
 assert.match(code,/voicePilot && quarantineCachedNarration\(pilotEvidence\(words\), true\)/)
 assert.match(code,/if \(recovery.kind === 'stop'\)[^;]{1,220}cinematic_narration_unverified/)
+const {canTryPortugueseVoice: allowed,verifiedPilotTake: verified}=load('lib/captionEvidenceGuard.ts')
+const now=Date.parse('2026-12-16T18:40:00-03:00')
+assert.equal(allowed(test,true,'fynn',now),true)
+assert.equal(allowed(test,false,'fynn',now),false)
+for (const character of ['lumi','leo',undefined,'Fynn']) assert.equal(allowed(test,true,character,now),false)
+for (const badTime of [NaN,0,Date.parse('2026-12-16T20:00:00-03:00')]) assert.equal(allowed(test,true,'fynn',badTime),false)
+for (const override of [{language:'en'},{language:'es'},{language:'pt-PT'},{quality:'fast'},{ownTts:false},
+  {script:'   '},{script:'x'.repeat(301)},...[30,35,45,60].map(duration=>({duration}))])
+  assert.equal(allowed({...test,...override},true,'fynn',now),false)
+assert.equal(verified({...test,words:ok.words},ok.seconds),true)
+assert.equal(verified({...test,words:words(script.replace('raposa','raposinha'))},ok.seconds),true)
+assert.equal(verified({...test,words:[null]},ok.seconds),false)
+let tries=0
+const reserve=async()=>{tries++;return ok}
+assert.equal((await recover({...test,words:ok.words},true,null,reserve,ok.seconds)).kind,'keep')
+assert.equal(tries,0)
+assert.equal((await recover({...test,words:[]},true,null,reserve,10)).kind,'replace')
+assert.equal((await recover({...test,words:ok.words},true,null,reserve,17)).kind,'replace')
+assert.equal(tries,2)
+assert.equal((await recover({...test,words:ok.words},true,ok.seconds,reserve,ok.seconds)).kind,'keep')
+assert.equal((await recover(test,true,10,reserve,10)).kind,'stop')
+assert.equal(tries,2)
+assert.match(code,/portuguesePilot = voicePilot && cinematicBirthClaim\?\.userId === authenticatedUserId &&\s+canTryPortugueseVoice\(pilotEvidence\(undefined\), isServiceFinish \? verifiedServiceFounder : isConfirmedFounder\(user\),\s+desenhoDoClaim\(cinematicBirthClaim.response\)\?\.character, Date.now\(\)\)/)
+assert.match(code,/verifiedServiceFounder = !error && data\?\.user\?\.id === authenticatedUserId && isConfirmedFounder\(data.user\)/)
+assert.match(code,/if \(discardedVoiceCache && portuguesePilot\) audioBuffer = await recordReplacement\(\)/)
+assert.match(code,/const audio = await recordReplacement\(\)[\s\S]{0,360}portuguesePilot \? realAudioDuration : undefined/)
+assert.match(code,/synthesizeElevenVoice\(scaledScript, 'Aria', \{ userId: authenticatedUserId \}, 'pt'\)/)
+const calls=[]
+const offline = createOfflineLoader({
+  env:{FAL_KEY:'offline-test'},
+  mocks:{
+    '@fal-ai/client':{fal:{config(){},subscribe:async(model,request)=>{
+      calls.push({model,input:request.input})
+      return {data:{audio:{url:'https://offline.invalid/audio.mp3'}}}
+    }}},
+    '@/lib/scriptParser':{stripScriptMarkers:s=>s},
+    '@/lib/serverEvents':{},'@/lib/openaiAlert':{},'@/lib/llmFallback':{},'@/lib/falAlert':{},'@/lib/textLanguage':{},
+  },
+  globals:{AbortSignal:{timeout(){return undefined}},fetch:async url=>{
+    assert.equal(url,'https://offline.invalid/audio.mp3')
+    return {ok:true,arrayBuffer:async()=>Uint8Array.of(3,4,5).buffer}
+  }}
+})
+const {synthesizeElevenVoice:speak}=offline('lib/ttsFallback.ts')
+assert.equal((await speak(script,'Aria',{},'pt')).length,3)
+await speak(script,'Aria')
+assert.equal(calls.length,2)
+assert.equal(calls[0].model,'fal-ai/elevenlabs/tts/eleven-v3')
+assert.deepEqual({...calls[0].input},{text:script,voice:'Aria',stability:0.5,language_code:'pt'})
+assert.deepEqual({...calls[1].input},{text:script,voice:'Aria',stability:0.5})
+await assert.rejects(()=>speak(script,'Not a listed voice',{},'pt'))
+assert.equal(calls.length,2)
 console.log('PASS · isolated speech pilot, one retry, new timing and audio, failed retry, cache quarantine and ordering')

@@ -147,6 +147,26 @@ export function quarantineCachedNarration(
        report.expectedCoverage < 0.3 && report.observedCoverage < 0.3))
 }
 
+// One bounded Portuguese voice experiment. The caller authenticates the owner
+// and reads the character from the signed birth claim, never the editor body.
+export function canTryPortugueseVoice(input: CaptionEvidenceInput, founder: boolean, character: string | undefined, now: number): boolean {
+  return founder && character === 'fynn' && input.quality === 'cinematic_ai' &&
+    input.duration === 15 && input.ownTts && /^pt(?:-BR)?$/i.test(input.language ?? '') &&
+    input.script.trim().length > 0 && input.script.length <= 300 &&
+    now >= Date.parse('2026-12-16T18:25:00-03:00') && now < Date.parse('2026-12-16T20:00:00-03:00')
+}
+
+export function verifiedPilotTake(input: CaptionEvidenceInput, seconds: number): boolean {
+  const { words } = input
+  if (!Number.isFinite(seconds) || seconds <= 0.5 || seconds > input.duration || !words?.length) return false
+  if (words.some(w => !w || w.end > seconds + 0.25 || w.end < w.start) || !words.some(w => w.end > w.start)) return false
+  const check = assessOwnTtsCaptionEvidence(input)
+  // Allow a small naming/accent difference, never a missing passage.
+  return check.status === 'consistent' ||
+    (check.reason === 'partial_alignment_not_proof' && (check.expectedCoverage ?? 0) >= 0.9 &&
+     (check.observedCoverage ?? 0) >= 0.9 && check.longestExpectedGap <= 1 && check.longestObservedGap <= 1)
+}
+
 // Only the owner pilot can request another recording. Keep the words, timing
 // and audio from a single take. Never let captions stand in for a failed take.
 export async function recoverPilotNarration<T, W extends CaptionEvidenceWord>(
@@ -154,23 +174,17 @@ export async function recoverPilotNarration<T, W extends CaptionEvidenceWord>(
   ownerPilot: boolean,
   discardedCacheSeconds: number | null,
   record: () => Promise<{ audio: T; seconds: number; words: W[] }>,
+  requireVerifiedSeconds?: number,
 ): Promise<{ kind: 'keep' | 'stop' } | { kind: 'replace'; audio: T; seconds: number; words: W[] }> {
   if (!ownerPilot || input.quality !== 'cinematic_ai' || input.duration !== 15 || !input.ownTts) return { kind: 'keep' }
-  const usable = (words: readonly CaptionEvidenceWord[] | undefined, seconds: number) => {
-    if (!Number.isFinite(seconds) || seconds <= 0.5 || seconds > input.duration || !words?.length) return false
-    if (!words.some(w => w.end > w.start) || words.some(w => w.end > seconds + 0.25 || w.end < w.start)) return false
-    const check = assessOwnTtsCaptionEvidence({ ...input, words })
-    // Allow a small naming/accent difference, never a missing passage.
-    return check.status === 'consistent' ||
-      (check.reason === 'partial_alignment_not_proof' && (check.expectedCoverage ?? 0) >= 0.9 &&
-       (check.observedCoverage ?? 0) >= 0.9 && check.longestExpectedGap <= 1 && check.longestObservedGap <= 1)
-  }
   // A cache miss caused by a bad take already incurred one new synthesis.
-  if (discardedCacheSeconds !== null) return { kind: usable(input.words, discardedCacheSeconds) ? 'keep' : 'stop' }
-  if (!quarantineCachedNarration(input, true)) return { kind: 'keep' }
+  if (discardedCacheSeconds !== null) return { kind: verifiedPilotTake(input, discardedCacheSeconds) ? 'keep' : 'stop' }
+  if (requireVerifiedSeconds === undefined
+    ? !quarantineCachedNarration(input, true)
+    : verifiedPilotTake(input, requireVerifiedSeconds)) return { kind: 'keep' }
   try {
     const take = await record()
-    if (usable(take.words, take.seconds)) return { ...take, kind: 'replace' }
+    if (verifiedPilotTake({ ...input, words: take.words }, take.seconds)) return { ...take, kind: 'replace' }
   } catch { /* Fall through to the existing failure and credit recovery path. */ }
   return { kind: 'stop' }
 }
