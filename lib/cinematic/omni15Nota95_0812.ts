@@ -6,7 +6,7 @@
 // por plano. Fora desse formato, nada muda.
 import { recurringTraits, memoryForShots } from './visualMemory'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
-import { alignCartoonShots, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
+import { alignCartoonShots, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
@@ -246,6 +246,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (continuity && fiel && ctx.plannerShots) {
     const period = falas.length === corpo.length && periodDirection(ctx.plannerShots, falas)
     if (period) cabeca = anexa0812(cabeca, period)
+    if (identidade) matchPlannerFact(corpo, falas, ctx.plannerShots, cabeca.includes('The provided image is the first frame of shot 1.'))
     if (ctx.look === 'animated3d') {
       alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested, ctx.plannerShots.solo)
     }

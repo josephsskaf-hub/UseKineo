@@ -112,6 +112,81 @@ function singleSetting(text: string) {
   return period
 }
 
+// Three exact conflicts in an automatically generated plan. Require the
+// current brief AND its narration to agree. No free text from either source
+// may be copied into the visual. Edit a single span in the generated shot.
+const paths = vocabulary([
+  'cross the bridge|atravessam a ponte|cruzam a ponte|cruzan el puente',
+  'run together|correm juntos|corren juntos',
+  'walk together|caminham juntos|caminan juntos',
+  'play together|brincam juntos|juegan juntos',
+])
+const animalPlurals = new Map([...animals.values()].map(a => [a === 'fox' ? 'foxes' : a + 's', a]))
+const pairAction = new RegExp('^' + article + '([a-z]+) (?:and|e|y) ' + article + '([a-z]+) ([a-z ]{3,35})[.!]?$')
+const gift = /^(\p{Lu}\p{Ll}{1,23}) (?:gives|hands|passes|entrega|da|pasa) (?:the|a|o|la|el) ([\p{L}]+) (?:to|a|ao|para|para a|para o) (\p{Lu}\p{Ll}{1,23})[.!]?$/u
+const keyAlone = /^(?:(?:insert shot|close-up|plano detalhe|plano detalle)[.,]? )?(?:only|apenas|so|solo) (?:the |a |uma |una |la )?(golden )?(key|chave|llave)(?: (dourada|dorada))?(?: on the table| na mesa| en la mesa)?[.!]?$/
+
+function plannerFact(text: string) {
+  const value = normalize(text.trim())
+  const pair = pairAction.exec(value)
+  if (pair) {
+    const first = animals.get(pair[1]), second = animals.get(pair[2]), path = paths.get(pair[3])
+    if (first && second && first !== second && path) return { kind:'pair' as const, first, second, path }
+  }
+  const alone = keyAlone.exec(value)
+  if (alone) return { kind:'key' as const, gold: !!(alone[1] || alone[3]) }
+  const handoff = gift.exec(text.trim())
+  const pronoun = /^(?:he|she|we|you|they|her|him|them|ele|ela|eles|elas|voce|eu|nos|el|ella|ellas|ellos|usted|yo|tu|me|it)$/
+  if (handoff && handoff[1] !== handoff[3] &&
+      !pronoun.test(normalize(handoff[1])) && !pronoun.test(normalize(handoff[3]))) {
+    const item = items.get(normalize(handoff[2]))
+    if (item) return { kind:'handoff' as const, giver:handoff[1], receiver:handoff[3], item }
+  }
+}
+
+type PlannerFact = NonNullable<ReturnType<typeof plannerFact>>
+function agreesWith(fact: PlannerFact, text: string) {
+  const other = plannerFact(text)
+  switch (fact.kind) {
+    case 'pair': return other?.kind === 'pair' && fact.first === other.first && fact.second === other.second && fact.path === other.path
+    case 'key': return other?.kind === 'key' && fact.gold === other.gold
+    case 'handoff': return other?.kind === 'handoff' && fact.giver === other.giver && fact.receiver === other.receiver && fact.item === other.item
+  }
+}
+
+function repairFact(visual: string, fact: PlannerFact) {
+  const core = subject(visual)
+  const pos = visual.toLowerCase().indexOf(core)
+  if (pos < 0 || pos !== visual.toLowerCase().lastIndexOf(core)) return visual
+  const body = visual.slice(pos, pos + core.length)
+  let fixed: string
+  if (fact.kind === 'pair') {
+    const doubled = /^two ([a-z]+) ([a-z ]+)[.!]?$/.exec(core)
+    if (!doubled || doubled[2] !== fact.path) return visual
+    const repeated = animalPlurals.get(doubled[1])
+    if (repeated !== fact.first && repeated !== fact.second) return visual
+    fixed = body.replace(/^Two [a-z]+ /i, 'The ' + fact.first + ' and the ' + fact.second + ' ')
+  } else if (fact.kind === 'key') {
+    const held = /^(?:a|the) hand holds (?:a|the) (golden )?key on the table[.!]?$/.exec(core)
+    if (!held || !!held[1] !== fact.gold) return visual
+    fixed = 'Only the ' + (fact.gold ? 'golden ' : '') + 'key rests on the table. Object-only insert. No hands or characters in frame.'
+  } else {
+    const reversed = /^(\p{Lu}\p{Ll}{1,23})( (?:gives|hands|passes) the ([a-z]+) to )(\p{Lu}\p{Ll}{1,23})([.!]?)$/u.exec(body)
+    if (!reversed || reversed[1] !== fact.receiver || reversed[4] !== fact.giver || reversed[3] !== fact.item) return visual
+    fixed = reversed[4] + reversed[2] + reversed[1] + reversed[5]
+  }
+  return visual.slice(0, pos) + fixed + visual.slice(pos + core.length)
+}
+
+export function matchPlannerFact(shots: string[], lines: readonly string[], policy: ReturnType<typeof cartoonShotPolicy>, firstFrame: boolean) {
+  if (!policy || !policy.fact || shots.length !== lines.length || lines.some(line => !line.trim())) return
+  const fact = policy.fact
+  const matches = lines.map(line => agreesWith(fact, line))
+  const i = matches.indexOf(true)
+  if (i < 0 || (i === 0 && firstFrame) || matches.lastIndexOf(true) !== i) return
+  shots[i] = repairFact(shots[i], fact)
+}
+
 export function cartoonShotPolicy(request: unknown, original: unknown, literal: boolean, plan: readonly unknown[]) {
   if (literal !== false || !Array.isArray(plan) || plan.length || typeof request !== 'string' || !request.trim() ||
       (original != null && typeof original !== 'string')) return false
@@ -131,7 +206,9 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
     return lead && animals.get(lead[1])
   })
   const solo = leads[0] && leads.every(l => l === leads[0]) ? leads[0] : undefined
-  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text) }
+  const fact = plannerFact(request)
+  const confirmed = fact && (!original || agreesWith(fact, original))
+  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined }
 }
 
 export function periodDirection(policy: ReturnType<typeof cartoonShotPolicy>, lines: readonly string[]) {

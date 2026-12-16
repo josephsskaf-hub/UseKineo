@@ -17,6 +17,7 @@ function beat(text: string): Beat {
   // A colour and a state can both qualify one noun ("porta azul fechada no
   // tronco"). Parse the location without discarding the state for the hold.
   const located = subject.replace(/\b(porta|puerta|trampilla) (?:fechada|trancada|cerrada) (?=no |na |en )/g, '$1 ')
+    .replace(/^(a porta|la puerta) (?:fica|esta) (?=(?:no chao|en el suelo)(?: do jardim| del jardin)?[.!]?$)/, '$1 ')
   const tree = /\b(?:door|hatch|porta|puerta|trampilla) (?:set |carved |embutida |tallada )?(?:in|on|into|no|na|en) (?:the |a |an |el |la )?(?:old |ancient |velho |viejo )?(?:oak|tree|trunk|arvore|tronco|arbol|carvalho|roble)\b/.test(located)
   const ground = /\b(?:door|hatch|porta|puerta|trampilla) (?:in|on|no|en) (?:the |el )?(?:floor|ground|chao|suelo|piso)\b/.test(located)
   const closed = /\b(?:stays?|remains?|still|is|was|keeps? it|kept it) (?:tightly )?(?:closed|shut|locked|sealed)\b|\b(?:segue|continua|permanece|sigue|esta|fica) (?:bem |bien )?(?:fechada|trancada|cerrada)\b|\b(?:closed|locked|sealed) (?:\w+ )?door\b|\b(?:porta|puerta) (?:fechada|trancada|cerrada)\b/.test(subject)
