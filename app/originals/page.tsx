@@ -1,11 +1,13 @@
 import { headers } from 'next/headers'
+import { originalsSocial } from '@/lib/seo/socialCards'
 import { ORIGINALS_PREVIEW } from '@/lib/originals/story'
 import { PublicStage } from '@/components/originals/PublicStage'
 import { GuestScreening } from '@/components/originals/Originals'
 
 export const metadata = {
+  ...originalsSocial,
   title:'Kineo Originals', robots:{index:false,follow:false}, referrer:'no-referrer' as const,
-  description:'Watch a short film or cartoon, choose what happens next and edit your own version.',
+  description: originalsSocial.openGraph?.description,
 }
 
 export default function Originals({searchParams}:{searchParams:{story?:string; path?:string}}) {

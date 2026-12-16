@@ -15,8 +15,8 @@ function run(file) {
   } })
   return exports
 }
-const { homeSocial, perrengueSocial } = run('lib/seo/socialCards.ts')
-for (const [card, path, locale] of [[homeSocial, '/', 'en_US'], [perrengueSocial, '/perrengue', 'pt_BR']]) {
+const { homeSocial, originalsSocial, perrengueSocial } = run('lib/seo/socialCards.ts')
+for (const [card, path, locale] of [[homeSocial, '/', 'en_US'], [originalsSocial, '/originals', 'en_US'], [perrengueSocial, '/perrengue', 'pt_BR']]) {
   const og = card.openGraph
   assert.equal(og.url, origin + path)
   assert.equal(og.locale, locale)
@@ -39,6 +39,10 @@ for (const [card, path, locale] of [[homeSocial, '/', 'en_US'], [perrengueSocial
 }
 assert.notEqual(homeSocial.openGraph.images[0].url, perrengueSocial.openGraph.images[0].url)
 assert.match(read('app/page.tsx'), /\.\.\.homeSocial,/)
+assert.match(read('app/originals/page.tsx'), /\.\.\.originalsSocial,/)
+assert.match(originalsSocial.openGraph.title, /Kineo Originals/)
+assert.equal(originalsSocial.openGraph.images[0].url, homeSocial.openGraph.images[0].url)
+assert.equal(originalsSocial.openGraph.description, originalsSocial.twitter.description)
 const page = read('app/perrengue/page.tsx')
 assert.match(page, /\.\.\.perrengueSocial,/)
 assert.match(page, /lang="pt-BR"/)
@@ -71,4 +75,4 @@ for (const p of ['fic-story-01', 'fic-bio-01']) {
 assert.equal(api.getAffiliateRouteDestination('//example.invalid'), null)
 assert.equal(api.defaultAffiliateRouteDestination().key, 'video')
 assert.equal(api.getAffiliateRouteDestination('client_brief').path, '/client-video-brief-generator')
-console.log('OK · cards for home and perrengue, 3 clips, Film and Cartoon, 2 tagged placements and fallback')
+console.log('OK · cards for home, originals and perrengue, 3 clips, Film and Cartoon, 2 tagged placements and fallback')
