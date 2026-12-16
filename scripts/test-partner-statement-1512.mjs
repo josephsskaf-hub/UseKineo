@@ -99,6 +99,21 @@ assert.equal(ok.body.commission_days.length,30)
 assert.equal(ok.body.affiliate.commission_rate,.4)
 assert.doesNotMatch(JSON.stringify(ok.body),/forbidden|test-partner|owner/)
 assert.equal((await run('new')).body.affiliate.commission_rate,.3)
+// Both the header and the terms must display the owner's rate, including
+// legacy agreements. The Business exception uses the two published rates.
+const page = fs.readFileSync('app/(dashboard)/affiliate/page.tsx','utf8')
+const terms = page.match(/<p data-testid="affiliate-payout-terms"[^>]*>([\s\S]*?)<\/p>/)?.[1]
+assert.ok(terms)
+assert.match(page, /<PartnerOverview rate=\{ratePct\}/)
+assert.match(terms, /\{ratePct\}/)
+assert.match(terms, /\{BUSINESS_AFFILIATE_COMMISSION_PCT\}/)
+assert.match(terms, /\{AGENCY_BUSINESS_COMMISSION_PCT\}/)
+assert.doesNotMatch(terms, /AFFILIATE_BUSINESS_TERMS|\{AFFILIATE_COMMISSION_PCT\}|\d+%/)
+const rules = load('lib/affiliateCommission.ts')
+for (const partner of ['creator','agency']) {
+  const displayed = partner === 'agency' ? rules.AGENCY_BUSINESS_COMMISSION_PCT : rules.BUSINESS_AFFILIATE_COMMISSION_PCT
+  assert.equal(displayed, Math.round(100 * rules.affiliateCommissionRateForPlan(.45,'business','2026-09-10',partner))+'%')
+}
 assert.equal((await run('partial')).body.earnings,undefined)
 assert.equal((await run('nocount')).body.stats,undefined)
 assert.equal((await run('anon')).status,401)
