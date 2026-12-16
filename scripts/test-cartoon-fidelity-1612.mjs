@@ -1,0 +1,168 @@
+// No production data, model, credential, or external request. Exercise the actual
+// planners and capture the final payloads in memory, including the review pass.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const load = createOfflineLoader({evaluationTimeoutMs: 20000, globals:{AbortSignal, AbortController, setTimeout, clearTimeout}})
+const { STANDARD_DURATIONS } = load('lib/standardDurations.ts')
+const { reconcileShots } = load('lib/cinematic/omni15Continuity.ts')
+const { cartoonShotPolicy } = load('lib/cinematic/cartoonShotContinuity.ts')
+const { aplicarOmni15Nota95_0812: direct } = load('lib/cinematic/omni15Nota95_0812.ts')
+const { buildKling4TrialInput: wire } = load('lib/kling4Trial.ts')
+const { geminiDoGratis0212: adapt } = load('lib/cinematic/geminiNaEsteira2511.ts')
+const { NO_READABLE_TEXT_SUFFIX: noText } = load('lib/cinematic/sceneStyle.ts')
+const { FRASE_ACAO_ATE_O_FIM: motion } = load('lib/acaoAteOFim3011.ts')
+const { montarBlocosOmni0612: plan } = load('lib/cinematic/omniMultiBloco0612.ts')
+const { despacharOmniMultiBloco0612: dispatch } = load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
+const { planejarFalaPorBloco0912: time } = load('lib/cinematic/falaXImagemBlocos0912.ts')
+const tail = noText + ' Mouth closed, no speaking.'
+const closed = 'A porta azul no tronco continua fechada.'
+const hatch = 'A wooden hatch opens in the ground'
+const fixed = 'A blue wooden door stays closed in the tree trunk'
+const crowd = 'Three kittens play in the park'
+const kids = 'Four kittens play in the park'
+let cases = 0, failures = 0
+async function check(id, run) {
+  cases++
+  try { await run() } catch(e) {
+    if (++failures <= 7) console.error(id, e.message.slice(0,180), e.stack.split('\n').find(s=>s.includes('1612.mjs')))
+  }
+}
+
+const ordered = ['The fox opens the chest.', 'The fox picks up the key.', 'The fox closes the chest.']
+await check('editor directions survive the actual dispatch paths',()=>{
+  const route=readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
+  assert.match(route,/if \(q && a\.timing\.manualShots\) Object\.assign\(r\.timing, \{ manualShots: true \}\)/)
+  assert.equal((route.match(/despacharOmniMultiBloco0612\(\{\s*manualShots,/g)??[]).length,2)
+  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots/g)??[]).length,2)
+})
+function short(shots, lines, opts={}) {
+  const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15,manualShots:opts.manual}
+  const {model,input}=wire(shots,opts.photo?['https://example.invalid/start.jpg']:[],timing)
+  const base=adapt('on',model,input).entrada.prompt
+  const policy=cartoonShotPolicy(opts.brief??lines.join(' '),opts.original,!!opts.literal,opts.plan??[])
+  const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual})
+  assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),base.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
+  return result.split('\n').slice(1)
+}
+for (const look of ['animated3d','photoreal','anime']) {
+  await check('wrapped 15 '+look,()=>{
+    const result=short([crowd+tail,hatch+tail,'The fox opens the door.'+tail],
+      ['Cuatro gatitos juegan en el parque.',closed,'A raposa abre a porta.'],{look})
+    assert.ok(result[0].includes(kids+tail))
+    assert.ok(result[1].includes(fixed+tail))
+    assert.ok(result[2].includes('opens the blue door'))
+    assert.ok(!result.join('').includes('gatitos'))
+  })
+}
+for(const suffix of [tail,'. Mouth closed, no speaking.','. '+motion+' '+tail.slice(2)]) {
+  await check('suffix '+suffix.slice(0,18),()=>{
+    const corrected = reconcileShots([hatch+suffix,crowd+suffix],[closed,'Four kittens play.'])
+    assert.deepEqual([...corrected],[fixed+suffix,kids+suffix])
+    assert.deepEqual([...reconcileShots(corrected,[closed,'Four kittens play.'])],[...corrected])
+  })
+}
+for(const [v,s] of [['No other door in the ground',closed],['A second door opens in the ground',closed],
+  ['The hatch is not in the ground',closed],[hatch,'Is the blue door in the tree shut?'],
+  [crowd,'If four kittens play.'],[crowd,'Only four kittens play.'],[crowd,'Never show four kittens.'],
+  [crowd,'Three kittens arrive and four kittens leave.'],['One of three kittens plays','Four kittens play.'],
+  ['Three kittens play, no other pets','Four kittens play.'],['Three kittens play, no readable text on the banner','Four kittens play.']]) {
+  await check('preserve '+s,()=>assert.equal(reconcileShots([v+tail],[s])[0],v+tail))
+}
+await check('Portuguese location',()=>{
+  assert.equal(reconcileShots(['Two dogs run.'+tail],['Três cachorras brincam no parque.'])[0],'Three dogs run.'+tail)
+})
+for(const manual of [false,true]) await check('preserve storyboard and safety '+manual,()=>{
+  const passive='The fox looks at the chest'
+  const result=short([passive+tail,crowd+tail,hatch+tail],
+    [ordered[0],'Four kittens play.',closed],{manual})
+  assert.ok(result[0].includes((manual?passive:'The fox opens the chest')+tail))
+  assert.ok(result[1].includes((manual?crowd:kids)+tail))
+  assert.ok(result[2].includes((manual?hatch:fixed)+tail))
+})
+const wrong = [ordered[0],ordered[1],ordered[0]]
+const pt = ['A raposa abre o baú.', 'A raposa pega a chave.', 'A raposa fecha o baú.']
+const es = ['El zorro abre el cofre.', 'El zorro recoge la llave.', 'El zorro cierra el cofre.']
+for(const lines of [ordered,pt,es]) await check('return '+lines[0],()=>{
+  const result=short(wrong,lines,{original:ordered.join(' '),photo:true})
+  assert.match(result[0],/opens the chest/)
+  assert.match(result[2],/closes the chest/)
+})
+for (const opt of [{literal:true},{plan:[{}]},{brief:'Open and close the chest.'},{original:'The fox opens the chest.'},
+  {look:'photoreal'},{look:'anime'},{modes:{fiel:'off'}},{modes:{identidade:'off'}},{modes:{continuidade:'off'}}]) {
+  await check('preserve '+JSON.stringify(opt),()=>assert.match(short(wrong,ordered,opt)[2],/opens the chest/))
+}
+for(const last of ['The fox closes the chest?', 'The fox closes the box.', 'The rabbit closes the chest.',
+  'The fox closes the red chest.', 'The fox closes the chest in a dream.', 'The fox never closes the chest.']) {
+  await check('deny '+last,()=>assert.match(short(wrong,[...ordered.slice(0,2),last],{brief:ordered.join(' ')})[2],/opens the chest/))
+}
+await check('word-for-word',()=>{
+  const speech=Array.from({length:2},()=>Array(30).fill('voice').join(' ')).join(' ')
+  const a={cenas:Array.from({length:2},()=>({voiceover:Array(30).fill('voice').join(' ')})),narracaoCompleta:speech,
+    duracoes:[15,15],palavrasPorSegundo:2.1,frasesDaCena:s=>[s]}
+  assert.ok(time(a))
+  assert.equal(time({...a,narracaoCompleta:speech.replace('voice','other')}),null)
+  assert.equal(time({...a,frasesDaCena:s=>[s.replace('voice','other')]}),null)
+})
+for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['9:16','16:9']) for(const cartoon of [undefined,{lead:{sheet:'Green dragon with orange wings'}}]) {
+  const label=[seconds,aspecto,cartoon?'cartoon':'film'].join(' ')
+  const voice=['Four kittens play in the park.',closed,'The fox opens the blue door.',
+    'Inside the room a candle glows softly.', 'The small lantern brightens the room.', 'The candle illuminates the entire room.']
+  const args={modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,aspecto,cartoon,
+    cenas:voice.map((voiceover,i)=>({voiceover,prompt:([crowd+tail,hatch+tail][i]??voiceover),seconds:seconds/6})),
+    narracaoCompleta:voice.join(' '),guias0812:true}
+  const submit=async (_input,model)=>({requestId:'offline',model})
+  const original=await dispatch({...args,submit})
+  await check('manual '+label,()=>{
+    const manual=plan({...args,manualShots:true})
+    assert.ok(manual.blocos.some(b=>b.input.prompt.includes(hatch)))
+    assert.ok(manual.blocos.some(b=>b.input.prompt.includes(crowd)))
+    assert.equal(manual.blocos.map(b=>b.narracaoDoBloco).join(' '),args.narracaoCompleta)
+  })
+  await check('alignment '+label,()=>{
+    assert.equal(original.ok,true)
+    assert.equal(original.clipSeconds.reduce((n,s)=>n+s,0),seconds)
+    assert.equal(original.posts,Math.ceil(seconds/15))
+    assert.ok(original.prompts.join('').includes(fixed))
+    assert.ok(original.prompts.join('').includes(kids))
+    assert.equal(original.narracoes.join(' '),args.narracaoCompleta)
+  })
+  await check('same length different script '+label,()=>{
+    const old=args.cenas.map(c=>({...c,voiceover:c.voiceover.replace(/^\S+/, 'Stale')}))
+    const frozen=JSON.stringify(old)
+    const next=plan({...args,cenas:old,modosGuias0812:{g3:'public'}})
+    assert.equal(next.blocos.map(b=>b.narracaoDoBloco).join(' '),args.narracaoCompleta)
+    assert.ok(!next.blocos.some(b=>b.input.prompt.includes('Stale')))
+    assert.equal(JSON.stringify(old),frozen)
+  })
+  await check('obsolete directions '+label,()=>{
+    const current = 'The rain starts falling in the valley. The friends run home before the storm.'
+    const old = 'Stale instructions sent to an earlier storyboard. Stale instructions never belonged in the movie.'
+    const scenes = Array.from({length:Math.ceil(seconds/15)},()=>({prompt:'Two friends walk home.',voiceover:old}))
+    const finalText = scenes.map(()=>current).join(' ')
+    const next=plan({...args,cenas:scenes,narracaoCompleta:finalText})
+    assert.ok(!next.blocos.some(b=>b.input.prompt.includes('Stale')))
+    assert.equal(next.blocos.map(b=>b.narracaoDoBloco).join(' '),finalText)
+  })
+  await check('review '+label,async()=>{
+    const reviewed=await dispatch({...args,submit,revisarBlocos1112:async({blocos})=>({
+      prompts:blocos.map((b,i)=>i?b.prompt.replace(/\n0-/, '\n1-'):b.prompt.split('\n').slice(0,-1).join('\n')),
+      narracoes:blocos.map(()=> 'Invented narration.')
+    })})
+    assert.deepEqual(reviewed.prompts,original.prompts)
+    assert.deepEqual(reviewed.narracoes,original.narracoes)
+    assert.equal(reviewed.posts,original.posts)
+  })
+  await check('safe visual correction '+label,async()=>{
+    const revised=await dispatch({...args,submit,revisarBlocos1112:async({blocos})=>({
+      prompts:blocos.map(b=>b.prompt.replace('play in the park','play in the sunny park')),
+      narracoes:blocos.map(b=>b.narracaoDoBloco)
+    })})
+    assert.ok(revised.prompts.some(p=>p.includes('sunny park')))
+    assert.deepEqual(revised.clipSeconds,original.clipSeconds)
+    assert.deepEqual(revised.narracoes,original.narracoes)
+    assert.equal(revised.posts,original.posts)
+  })
+}
+console.log(cases+' offline checks, '+failures+' failures')
+if(failures) process.exitCode=1

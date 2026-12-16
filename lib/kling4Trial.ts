@@ -208,7 +208,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
 // kettlebell; o HIIT só aparece depois de a fala acabar). `pelaVoz` (só quando o despacho mede a voz e o interruptor está ligado):
 // cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o
 // último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.
-export type Kling4TrialTiming = { papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
+export type Kling4TrialTiming = { manualShots?: boolean; papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
 export const KLING4_PISO_PELA_VOZ = 2
 /** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s
  *  contra a fala 4,0/7,0 s) e escolheu "A", ligar para todos. Reverter: 'off' devolve a régua antiga, byte a byte, a todo mundo;
@@ -316,7 +316,7 @@ export function buildKling4TrialInput(
   prompts: readonly string[], approvedStills: readonly (string | null)[] = [], timing?: Kling4TrialTiming,
 ) {
   // Align text before either provider builds its wire format. Never repaint a reference.
-  const align = timing && !timing.fixedCharacter && !timing.referenciaUnica && !approvedStills.some(Boolean) &&
+  const align = timing && !timing.manualShots && !timing.fixedCharacter && !timing.referenciaUnica && !approvedStills.some(Boolean) &&
     kling4TrialClipTotal(timing.clipSeconds) === 15 && timing.voiceovers.length === prompts.length
   const visuals = align ? alignVisualFacts(prompts, timing.voiceovers).map((s,i) =>
     s !== prompts[i] && Array.from(s).length > KLING4_TETO_DO_PLANO ? prompts[i] : s) : prompts

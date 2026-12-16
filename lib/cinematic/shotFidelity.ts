@@ -62,7 +62,7 @@ const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+'
 // Only remove known camera/style wrappers for matching. Preserve every byte
 // around the action, including speech restrictions added by the provider adapter.
 const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
-const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: Mouth closed, no speaking\.)?$/
+const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?:, no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 type Fact = { owner: string | undefined; item: string; hue: string }
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]

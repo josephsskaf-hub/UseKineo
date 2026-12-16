@@ -367,13 +367,14 @@ function desdobrarGrupoPorFrase0612(
   refs: readonly ReferenciaOmni0612[],
   natural0812 = false,
   preparaPlano: (prompt: string) => string = (p) => p, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — identidade (padrão) = como antes
+  manualShots = false,
 ): Array<{ indice: number; peso: number; prompt: string }> {
   const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
   const itens: Array<{ indice: number; peso: number; prompt: string }> = []
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
     const frases = frasesDeAcaoDaCena0612(g.cena.voiceover)
-    const podeDesdobrar = frases.length >= 2 && slotsLivres > 0
+    const podeDesdobrar = !manualShots && frases.length >= 2 && slotsLivres > 0
     if (!podeDesdobrar) {
       const promptCena = preparaPlano(g.cena.prompt) // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — a ação antes da ficha, para o teto de 512 não cortar a ação
       const traduzido = natural0812
@@ -641,6 +642,7 @@ function distribuirCenas(
 
 export function montarBlocosOmni0612(args: {
   cartoon?: CartoonCast
+  manualShots?: boolean
   segundosAlvo: number
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
@@ -670,20 +672,25 @@ export function montarBlocosOmni0612(args: {
 
   // Reconcile before segmentation, not after a sentence is split across blocks.
   // Equal word counts alone do not prove that the script still matches.
-  const aligned = isMultiBlockDuration(args.segundosAlvo) &&
-    cenasOriginais.every(c => typeof c.voiceover === 'string' && limpaEspaco(c.voiceover)) &&
-    limpaEspaco(cenasOriginais.map(c => c.voiceover).join(' ')) === narracaoCompleta
   const lines = cenasOriginais.map(c => c.voiceover)
+  const sameScript = limpaEspaco(lines.join(' ')) === narracaoCompleta
+  const aligned = isMultiBlockDuration(args.segundosAlvo) && sameScript &&
+    cenasOriginais.length === args.cenas.length && lines.every(l => typeof l === 'string' && limpaEspaco(l))
   const cartoon = isMultiBlockDuration(args.segundosAlvo) ? args.cartoon : undefined
   // Move only the automatic foreground prefix into conditional cast guidance.
   const visuals = cenasOriginais.map(c => cartoon?.foreground
     ? c.prompt.replace(cartoon.foreground.trim(), '').trim() || c.prompt
     : c.prompt)
-  const directed = directNarratedShots(visuals, lines, narracaoCompleta,
+  const directed = args.manualShots ? visuals : directNarratedShots(visuals, lines, narracaoCompleta,
     !!args.referencias?.length || cenasOriginais.length !== args.cenas.length || cenasOriginais.some(c => !!c.stillUrl))
-  const corrected = aligned ? reconcileShots(directed, lines) : directed
-  const cenasValidas = cenasOriginais.map((c, i) =>
-    corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] })
+  const corrected = aligned && !args.manualShots ? reconcileShots(directed, lines) : directed
+  const cenasValidas = cenasOriginais.map((c, i) => {
+    // Never regenerate shots from stale lines, even when their word count
+    // matches. Keep scene order, visual prompts, durations and stills. The
+    // fallback below takes its caption windows from the final script.
+    if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '' }
+    return corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
+  })
   const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta) : []
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
@@ -709,10 +716,10 @@ export function montarBlocosOmni0612(args: {
   const usarFalaExataDosGrupos =
     sincroniaAtiva &&
     falasReaisDosGrupos.every((f) => f.length > 0) &&
-    palavras(falasReaisDosGrupos.join(' ')).length === todasPalavras.length
+    falasReaisDosGrupos.join(' ') === narracaoCompleta
   const blocos: BlocoOmni0612[] = []
   // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a fala monta os blocos: palavras pela janela de cada bloco na montagem, plano no segundo da frase
-  const falaXImagem0912 = falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
+  const falaXImagem0912 = !args.manualShots && falaXImagemLigada0912(args.modoFalaXImagem0912 ?? FALA_X_IMAGEM_BLOCOS_0912, args.casaExata === true)
     ? planejarFalaPorBloco0912({ cenas: cenasValidas, narracaoCompleta, duracoes, palavrasPorSegundo: args.palavrasPorSegundo, frasesDaCena: frasesDeAcaoDaCena0612 })
     : null
 
@@ -734,7 +741,7 @@ export function montarBlocosOmni0612(args: {
     const planosExpandidos = falado0912
       ? falado0912.planos.map((pl) => ({ indice: pl.cena, peso: pl.end - pl.start, prompt: promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912) }))
       : OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
-      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912)
+      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)
       : grupo.map((g) => ({
           indice: g.indice,
           peso: g.peso,
@@ -743,7 +750,7 @@ export function montarBlocosOmni0612(args: {
           ),
         }))
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
-    if (acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
+    if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
       ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
     }

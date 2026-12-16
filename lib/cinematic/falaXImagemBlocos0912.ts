@@ -113,9 +113,10 @@ export function planejarFalaPorBloco0912(args: {
     const vo = limpa(args.cenas[c]?.voiceover)
     if (!vo) return null
     const fs = args.frasesDaCena(vo).map(limpa).filter(Boolean)
-    if (fs.length === 0) return null
+    if (fs.length === 0 || fs.join(' ') !== vo) return null
     for (const f of fs) {
       const n = palavrasDe(f).length
+      if (narr.slice(cursor, cursor + n).join(' ') !== f) return null
       frases.push({ cena: c, frase: f, frasesNaCena: fs.length, a: cursor, b: cursor + n })
       cursor += n
     }

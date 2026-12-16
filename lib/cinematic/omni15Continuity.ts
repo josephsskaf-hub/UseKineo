@@ -62,16 +62,20 @@ const counts = [
 const subjects = [
   ['ducklings','patinhos','patitos'], ['kittens','gatinhos','gatitos'],
   ['puppies','cachorrinhos','cachorros'], ['birds','passaros','pajaros'], ['boats','barcos','botes'],
+  ['dogs','cachorras','perros','perras'], ['cats','gatos','gatas'], ['rabbits','coelhos','conejos'],
+  ['foxes','raposas','zorros'], ['dragons','dragoes','dragones'], ['squirrels','esquilos','ardillas'],
 ]
 const numberWords = counts.flat().join('|')
 const countInStory = new RegExp('\\b(' + numberWords + '|10|[2-9]) (' + subjects.flat().join('|') + ')\\b', 'g')
 function reconcileCount(shot: string, t: string): string {
+  // Portuguese location, not a Spanish negation. Keep actual "no" protected.
+  t = t.replace(/\bno (?:parque|quintal|jardim|lago|bosque|condominio|campo)\b/g, ' ')
   const matches = Array.from(t.matchAll(countInStory))
-  if (matches.length !== 1 || /\b(?:no|not|never|nao|nunca|only|except|one of|um dos|uno de|menos|mais|more|fewer|left|return\w*|volta\w*|regresa\w*|out of|of the)\b|\?/.test(t)) return shot
+  if (matches.length !== 1 || /\b(?:no|not|never|nao|nunca|only|except|one of|um dos|uno de|menos|mais|more|fewer|left|return\w*|volta\w*|regresa\w*|out of|of the|if|unless|without|would|could|might|maybe|se|si|sem|sin|talvez|apenas|solo|restam|quedan|faltam|missing|remain\w*)\b|n['’]t\b|[?"“”]/.test(t)) return shot
   const [, count, animal] = matches[0]
   const english = subjects.find(row => row.includes(animal))![0]
   const n = Number(count) || counts.findIndex(row => row.includes(count)) + 2
-  if (shot.toLowerCase().split(english).length !== 2 || /\b(?:no|not|some|other|remaining|more|of the|one of|another|few|missing|among|behind|than)\b/i.test(shot)) return shot
+  if (shot.toLowerCase().split(english).length !== 2 || /\b(?:no|not|never|only|some|other|remaining|more|of the|one of|another|few|missing|among|behind|than|except|without|reflection|picture|drawing|painting|photo|sign|poster|caption|reads)\b|[?"“”]/i.test(shot)) return shot
   const otherCount = new RegExp('\\b(?:' + counts.map(row => row[0]).join('|') + '|10|[2-9]) ' + english + '\\b', 'i')
   if (otherCount.test(shot)) return shot.replace(otherCount, (match, index: number) => {
     const word = counts[n - 2][0]
@@ -99,6 +103,11 @@ export function doorRevealDirection(speech: readonly string[]): string {
     'Open the door exactly once at the narrated action. Start the opening immediately in that shot, with the key turn already underway if scripted. Show the interior before the next beat. Keep it open and show the revealed interior through the last frame. Never replay the reach or reset the door.'
 }
 
+// The provider adds technical negatives ("no speaking", "no readable text")
+// after the scene. Only these exact trailing directions may be separated.
+// Keep real negations, ambiguous references and quoted instructions intact.
+const stockTail = /(?:\.? The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
+
 export function reconcileShots(visuals: readonly string[], speech: readonly string[]): string[] {
   if (visuals.length !== speech.length) return [...visuals]
   const words = speech.map(text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())
@@ -113,7 +122,10 @@ export function reconcileShots(visuals: readonly string[], speech: readonly stri
     if (!speech[i]) return original
     const t = words[i]
     const b = beats[i]
-    let shot = original
+    const tail = stockTail.exec(original)?.[0] ?? ''
+    const core = original.slice(0, original.length - tail.length)
+    if (!core.trim() || /@(?:image|audio|video)|<image_ref_|\b(?:caption|sign says|reads|written|dialogue)\b|[?”“"]/i.test(core)) return original
+    let shot = core
     if (!b.ambiguous && doorway.test(t) && !/\b(?:doors|hatches|portas|puertas|trampillas)\b/.test(t)) {
       const place = b.place ?? (sameDoor ? beats.find(v => v.place)?.place : undefined)
       const hold = b.closed || (sameDoor && reveal > i && !/\b(?:open|ajar|aberta|abierta)\b/.test(t))
@@ -125,6 +137,6 @@ export function reconcileShots(visuals: readonly string[], speech: readonly stri
         /\blighthouse\b/i.test(shot)) {
       shot = shot.replace(/\bits (?:bright )?beam (?:sweeping|sweeps|rotating|rotates|shining|shines)(?: (?:over|across|on) the (?:harbou?r|water|waves|sea|ocean))?\b/gi, 'its lantern dark and still')
     }
-    return reconcileCount(shot, t)
+    return reconcileCount(shot, t) + tail
   })
 }

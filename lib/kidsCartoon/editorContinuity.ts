@@ -1,4 +1,5 @@
 import { alignEditorBeats } from '../cinematic/cartoonShotContinuity'
+import { reconcileShots } from '../cinematic/omni15Continuity'
 import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
 import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
 import { EDITOR_SHOT_OUTFIT } from '../cinematic/folhaDePersonagem'
@@ -65,7 +66,8 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     return { header, guests, before:body.slice(0,at), core:clean, after:body.slice(at+clean.length) }
   })
   if (split.some(s => !s)) return null
-  const beats = alignEditorBeats(split.map(s => s!.core), lines, lead.name)
+  const visuals = reconcileShots(split.map(s => s!.core), lines)
+  const beats = alignEditorBeats(visuals, lines, lead.name)
   // An outfit explicitly established at the opening can itself be the story
   // anchor. After a cut, fall back to that opening design for this lead only.
   const opening = beats[0].outfit

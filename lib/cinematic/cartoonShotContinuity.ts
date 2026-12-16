@@ -187,6 +187,29 @@ export function matchPlannerFact(shots: string[], lines: readonly string[], poli
   shots[i] = repairFact(shots[i], fact)
 }
 
+// A verb can belong to a different beat ("opens ... closes"). Require a
+// complete, ordered agreement with the brief, never just a keyword match.
+function beatAction(s: string) {
+  const m = action.exec(normalize(s.trim()))
+  if (!m || m[2] || m[5]) return
+  const actor = animals.get(m[1]), verb = verbs.get(m[4]), item = items.get(m[6])
+  if (actor && verb && item) return {actor, verb, item}
+}
+type Beat = NonNullable<ReturnType<typeof beatAction>>
+function sameAction(a: Beat, b: Beat | undefined) {
+  return !!b && a.actor === b.actor && a.verb === b.verb && a.item === b.item
+}
+function orderedActions(request: string, original: string | null | undefined) {
+  const split = (s: string) => s.trim().split(/(?:[.!]\s+|\r?\n)+/, 7).map(beatAction)
+  const order = split(request)
+  if (order.length < 2 || order.length > 6 || !order.every((a): a is Beat => !!a)) return
+  if (original) {
+    const prior = split(original)
+    if (prior.length !== order.length || !order.every((a,i) => sameAction(a, prior[i]))) return
+  }
+  return order
+}
+
 export function cartoonShotPolicy(request: unknown, original: unknown, literal: boolean, plan: readonly unknown[]) {
   if (literal !== false || !Array.isArray(plan) || plan.length || typeof request !== 'string' || !request.trim() ||
       (original != null && typeof original !== 'string')) return false
@@ -208,7 +231,8 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
   const solo = leads[0] && leads.every(l => l === leads[0]) ? leads[0] : undefined
   const fact = plannerFact(request)
   const confirmed = fact && (!original || agreesWith(fact, original))
-  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined }
+  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined,
+    order: orderedActions(request, original) }
 }
 
 export function periodDirection(policy: ReturnType<typeof cartoonShotPolicy>, lines: readonly string[]) {
@@ -288,12 +312,16 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
   })
 }
 
-export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string): void {
+export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string, order?: readonly Beat[]): void {
   if (shots.length < 2 || shots.length > 6 || shots.length !== speech.length || speech.some(s => !s.trim())) return
   // Carry an outfit only across a proven single-object cutaway. Any other
   // intervening beat (including an exchange or change of clothes) resets it.
   const visuals = shots.map(subject)
   const lines = speech.map(s => normalize(s.trim()))
+  // Protect the opening frame. One reversed action may be repaired only when
+  // every other shot is in place and the same action is requested elsewhere.
+  const ordered = identity && order?.length === lines.length && order.every((a,i) => sameAction(a, beatAction(lines[i])))
+  const drift = ordered ? visuals.flatMap((v,i) => sameAction(order[i], beatAction(v)) ? [] : [i]) : []
   // Both the customer and every spoken beat agree. Change one isolated
   // substitution, never a hand-off, outfit, photo, second lead or a new action.
   if (identity && solo && shots.length >= 3) {
@@ -337,7 +365,9 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
         items.get(spoken[6]) !== item || spoken[5] !== qualifier) continue
 
     const verb = verbs.get(spoken[4])
-    if (verb && verb === opposites.get(motion) && !requested.has(motion)) {
+    const repeated = drift.length === 1 && i > 0 && i === drift[0] && !garment && !qualifier &&
+      order?.some(a => a.actor === actor && a.item === item && a.verb === motion)
+    if (verb && verb === opposites.get(motion) && (!requested.has(motion) || repeated)) {
       shots[i] = shots[i].replace(new RegExp(' ' + motion + ' ', 'i'), ' ' + verb + ' ')
     }
     if (!identity || !garment) continue

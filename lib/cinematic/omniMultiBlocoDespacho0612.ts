@@ -1,4 +1,5 @@
 import { directRiverFilm } from './continuityPilot1412'
+import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
@@ -108,14 +109,21 @@ function erroHttp4xx(err: unknown): number | null {
 
 type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 
-// Keep the full shot schedule, part number, cast and image bindings from the planner.
-// Only the action lines can change when the director revises a Cartoon.
+// A proposed visual correction may not delete, add, reorder or retime shots.
+// Fall back to this block's existing plan, without another submission.
 function reviewedPrompt(block: PlannedBlock, revision: string): string {
-  if (!block.cartoon) return revision
   const original = String(block.input.prompt)
-  const index = revision.indexOf('\n')
-  if (index < 0 || revision.length > OMNI_PROMPT_MAX_CHARS) return original
-  const restored = original.split('\n', 1)[0] + revision.slice(index)
+  if (revision === original || revision.length > OMNI_PROMPT_MAX_CHARS) return original
+  const before = original.split('\n'), after = revision.split('\n')
+  if (before.length < 2 || before.length !== after.length || !after[0].trim()) return original
+  for (let i = 1; i < before.length; i++) {
+    const timing = /^\d+-\d+ s \(shot \d+, hard cut\): /.exec(before[i])?.[0]
+    if (!timing || !after[i].startsWith(timing) || !after[i].slice(timing.length).trim()) return original
+  }
+  // The film reviewer can append approved style and continuity instructions.
+  // Preserve the original heading if it lost part, style or reference data.
+  if (!block.cartoon && after[0].startsWith(before[0])) return revision
+  const restored = before[0] + revision.slice(after[0].length)
   return restored.length <= OMNI_PROMPT_MAX_CHARS ? restored : original
 }
 
@@ -184,6 +192,7 @@ export async function despacharOmniMultiBloco0612(args: {
   estiloVisual?: string | null
   referencias?: readonly ReferenciaOmni0612[]
   cartoon?: CartoonCast
+  manualShots?: boolean
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
@@ -206,6 +215,7 @@ export async function despacharOmniMultiBloco0612(args: {
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
     cartoon: args.cartoon,
+    manualShots: args.manualShots,
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
@@ -231,7 +241,11 @@ export async function despacharOmniMultiBloco0612(args: {
         escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
         plano.blocos.forEach((b, i) => {
           b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt) }
-          if (typeof rev.narracoes[i] === 'string' && rev.narracoes[i].trim()) b.narracaoDoBloco = rev.narracoes[i]
+          // The review can remove a known stage direction. It cannot replace
+          // narration or change word boundaries used to align audio and clips.
+          const line = rev.narracoes?.[i]
+          if (typeof line === 'string' && line.trim() && line !== b.narracaoDoBloco &&
+              line === falaSemRubrica1112(b.narracaoDoBloco).texto) b.narracaoDoBloco = line
         })
       }
       // KINEO-PROTAGONISTA-POR-STILL-1112 [CEO 11/12 16:01] — sem referência e com protagonista na Parte 1: o still do bloco 1 vira a referência dos blocos 2+
