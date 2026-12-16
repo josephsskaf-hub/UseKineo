@@ -29,6 +29,24 @@ function unwrapLiteral(node) {
   return current
 }
 
+// A canonical list may refer to an earlier string constant in the same
+// module. Resolve one level of the AST only, without importing application
+// code or dropping an exclusion if the declaration cannot be read.
+function arrayLiteralValue(element) {
+  const value = unwrapLiteral(element)
+  if (!ts.isIdentifier(value)) return value
+  for (const stmt of value.getSourceFile().statements) {
+    if (stmt.end > value.pos) break
+    if (!ts.isVariableStatement(stmt) || !(stmt.declarationList.flags & ts.NodeFlags.Const)) continue
+    for (const decl of stmt.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.name.text === value.text && decl.initializer) {
+        return unwrapLiteral(decl.initializer)
+      }
+    }
+  }
+  return value
+}
+
 export function readCanonicalStringArray(sourceUrlOrExportName, maybeExportName) {
   const sourceUrl = maybeExportName ? sourceUrlOrExportName : INTERNAL_ACCOUNTS_SOURCE
   const exportName = maybeExportName ?? sourceUrlOrExportName
@@ -37,7 +55,7 @@ export function readCanonicalStringArray(sourceUrlOrExportName, maybeExportName)
     throw new Error(`${exportName} must remain an array literal in ${sourceUrl.pathname}`)
   }
   return initializer.elements.map((element) => {
-    const literal = unwrapLiteral(element)
+    const literal = arrayLiteralValue(element)
     if (!ts.isStringLiteralLike(literal)) {
       throw new Error(`${exportName} must contain string literals only`)
     }
