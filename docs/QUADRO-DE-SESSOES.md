@@ -34,12 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · recuperação da voz no piloto · codex/voz-1612-quadro | 31ec59301 | 16/12 18:33 BRT |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 16/12 18:28 −03 | CEO Codex · pedido do fundador | Recuperação da voz em português no piloto interno de 15 s, limitada ao ensaio autorizado. Sem mudança para clientes. | app/api/compose/route.ts, lib/ttsFallback.ts, lib/captionEvidenceGuard.ts, testes offline | codex/voz-1612-quadro |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -77,6 +75,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 16/12 18:36 −03 | CEO Codex · Vercel success. Recuperação de narração em português por voz com idioma explícito, só para o piloto assinado do fundador até 20h de 16/12. Checagem de tipos e testes de voz aprovados. Prévia da interface segue com falha de CSS reproduzida na base. Nenhuma liberação a clientes. | 31ec59301 · deploy 409767a4d |
 | 16/12 18:13 −03 | CEO Codex · Piloto interno de voz Standard 15 s. Vercel success. Uma nova narração se houver divergência grave comprovada. Conferência de áudio do piloto em curso. Continuidade visual permanece em teste local. Sem liberação para clientes. | 6b1ed695d · deploy 63816ecf3 |
 | 15/12 15:57 −03 | GPT · App · Home com botão de instalação em Film e Cartoon. Vercel success. Link e troca de formato verificados em 6 larguras no site, sem login. | 36f6af9ab |
 | 15/12 15:46 −03 | GPT · App · Instalação web via menu e /install. Vercel success, guia e retorno pela home validados sem login em 390 e 360 px emulados. Falta aparelho físico. | a40bf8979 + 5bc1f9c9f |
