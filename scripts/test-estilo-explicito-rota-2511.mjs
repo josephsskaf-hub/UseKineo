@@ -74,6 +74,22 @@ function exec(code, context) {
   const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   return new vm.Script(js).runInNewContext(context, { timeout: 2500 })
 }
+// The classic renderer receives the marker decision made earlier in the route.
+// Exercise the real expression, including cues that only existed before writing.
+const manualDecision = src.match(/^    const manualShots = [\s\S]*?(?=\n    \S)/m)?.[0]
+assert.ok(manualDecision, 'manual shot policy missing')
+function hasDirections(prompt, promptDoPedido = prompt, planScenes = [], original_idea) {
+  return exec(manualDecision + '\nmanualShots', {
+    prompt, promptDoPedido, planScenes, body: { original_idea }, parseUserScript, parsedScript: parseUserScript(prompt),
+  })
+}
+const plain = 'A guard watches the ocean.'
+assert.equal(hasDirections(plain), false)
+assert.equal(hasDirections(alcatraz), true)
+assert.equal(hasDirections(plain, alcatraz), true)
+assert.equal(hasDirections(plain, plain, [], alcatraz), true)
+assert.equal(hasDirections(plain, plain, [{prompt: 'Ocean at night.'}]), true)
+assert.equal(hasDirections(alcatraz, plain), false, 'server markers are not authored shots')
 function alcatrazPrompts(look, opts = {}, stage = {}) {
   const parsedScript = parseUserScript(alcatraz)
   assert.equal(parsedScript.segments[1].pexelsQuery, 'cartoon guard at prison gate')
@@ -89,7 +105,7 @@ function alcatrazPrompts(look, opts = {}, stage = {}) {
   const rendered = exec((stage.classicScrub ?? classicScrub) + '\n' + classic + '\nreturn cinematicBruto\n})\nclassicScenePrompts[0]', {
     ...style, buildClassicVisualPrompt, classicVisualPolicy, eraSuffix: '', scenes, visualLookOverride: after,
     directNarratedShots: loader('@/lib/cinematic/shotFidelity').directNarratedShots,
-    verbatim: true, parsedScript, qualidadeHerdada: opts.inherited, herancaPersonagem0612: null, body: {},
+    manualShots: hasDirections(alcatraz), verbatim: true, parsedScript, qualidadeHerdada: opts.inherited, herancaPersonagem0612: null, body: {},
   })
   const q = opts.grouped === false ? null : { grupos: [[1]] }
   const kling = { prompts: ['Photoreal film. Wide shot.'] }

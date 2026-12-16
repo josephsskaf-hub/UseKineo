@@ -69,6 +69,13 @@ for(const [v,s] of [['No other door in the ground',closed],['A second door opens
   ['Three kittens play, no other pets','Four kittens play.'],['Three kittens play, no readable text on the banner','Four kittens play.']]) {
   await check('preserve '+s,()=>assert.equal(reconcileShots([v+tail],[s])[0],v+tail))
 }
+for (const marker of ['@Image1', '<IMAGE_REF_0>', '@video2', '@Audio3']) {
+  await check('preserve reference '+marker,()=>{
+    const shot = marker+' opens a wooden hatch in the ground'+tail
+    assert.equal(reconcileShots([shot],[closed])[0],shot)
+    assert.notEqual(reconcileShots([shot.slice(marker.length+1)],[closed])[0],shot.slice(marker.length+1))
+  })
+}
 await check('Portuguese location',()=>{
   assert.equal(reconcileShots(['Two dogs run.'+tail],['Três cachorras brincam no parque.'])[0],'Three dogs run.'+tail)
 })

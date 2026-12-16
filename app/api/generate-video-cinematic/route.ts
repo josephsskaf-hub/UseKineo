@@ -2199,13 +2199,13 @@ async function manipularPost(req: NextRequest) {
       }
     } // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
     const parsedScript = parseUserScript(prompt)
+    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (só a casa; nunca no falado)
+    if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     // Only adapt visuals the server planned. Keep submitted shot directions,
     // including those in the original idea before the writer ran.
     const manualShots = planScenes.length > 0 || (promptDoPedido === prompt
       ? parsedScript.hasMarkers : parseUserScript(promptDoPedido).hasMarkers) ||
       (typeof body.original_idea === 'string' && parseUserScript(body.original_idea).hasMarkers)
-    const falaSemRotulo0812 = typeof falaSemRotuloLigada0812 === 'function' && falaSemRotuloLigada0812({ casaExata: contaDaCasaExata2511(user.email), falado: faladoPedido2511 }) // KINEO-OMNI15-NOTA95-0812 — rótulo de quem fala fora da voz e da legenda (só a casa; nunca no falado)
-    if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     // KINEO-REGUA-UNICA-2026-09-14 — portão, degrau e dry-run medem com a régua da
     // família (clássicos 3,1 / hollywood 2,3, × velocidade). Estimativa, não áudio.
     // KINEO-RITMO-POR-VOZ-2026-09-15 — no clássico a régua anda no passo da persona que o
