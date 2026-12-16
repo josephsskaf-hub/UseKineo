@@ -16,6 +16,11 @@ function load(file, mocks = {}) {
 }
 
 const ledger = load('lib/partnerStatement.ts')
+const classes = path => new Set(fs.readFileSync(path, 'utf8').match(/\.[a-zA-Z][\w-]*/g))
+const originals = classes('components/originals/originals.css')
+const partner = classes('components/affiliate/partner-overview.css')
+assert.ok(partner.has('.kpartner-caption'))
+assert.deepEqual([...partner].filter(name => originals.has(name)), [], 'Affiliate CSS cannot style Originals on client navigation')
 const now = Date.parse('2026-12-15T21:00:00Z')
 const entry = (commission_amount, status = 'paid', currency = 'usd', created_at = '2026-12-15T10:20:00Z') =>
   ({ commission_amount, status, currency, created_at })
@@ -33,6 +38,13 @@ assert.deepEqual(statement.days[0], { date:'2026-11-16', cents:100 })
 assert.deepEqual(statement.days.at(-1), { date:'2026-12-15', cents:51 })
 assert.equal(statement.days.slice(-7).reduce((a,d) => a+d.cents, 0), 51)
 assert.equal(ledger.partnerStatement([], 5, now).earnings.total, 0)
+const at = t => [entry(200, 'pending', 'usd', new Date(t).toISOString())]
+assert.equal(ledger.partnerStatement(at(now + 1), 5, now).earnings.total, 200)
+assert.equal(ledger.partnerStatement(at(now + 5000), 5, now).days.at(-1).cents, 200)
+assert.equal(ledger.partnerStatement(at(now + 5001), 5, now), null)
+const midnight = Date.parse('2026-12-16T00:00:00.000Z')
+assert.equal(ledger.partnerStatement(at(midnight), 5, midnight - 1), null)
+assert.equal(ledger.partnerStatement(at(midnight), 5, midnight).days.at(-1).cents, 200)
 for (const corrupted of [entry(null), entry(2, 'other'), entry(5, 'pending', 'EUR'), entry(7, 'approved', 'brl', 'bad')]) {
   assert.equal(ledger.partnerStatement([entry(5000), corrupted], 5, now), null)
 }

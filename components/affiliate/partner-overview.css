@@ -1,87 +1,87 @@
-.affiliate-workspace .ko-overview, .affiliate-workspace .ko-funnel {
-  --ko-edge: color-mix(in srgb, var(--text) 13%, transparent);
-  --ko-sub: color-mix(in srgb, var(--text) 72%, var(--card));
+.affiliate-workspace .kpartner-overview, .affiliate-workspace .kpartner-funnel {
+  --kpartner-edge: color-mix(in srgb, var(--text) 13%, transparent);
+  --kpartner-sub: color-mix(in srgb, var(--text) 72%, var(--card));
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   margin-bottom: 16px;
 }
-.ko-overview :is(p,h1,h2,dl,dt,dd), .ko-funnel :is(p,h2) { margin:0 }
-.ko-split { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
-.ko-intro { gap:16px; margin:0 0 22px }
-.ko-intro h1 { font-size:clamp(1.65rem,3.4vw,2.15rem); font-weight:700; letter-spacing:-.04em; line-height:1.16 }
-.ko-intro p { margin-top:6px; color:var(--ko-sub); font-size:.88rem }
-.ko-intro strong { color:var(--accent); font-weight:700 }
-.ko-actions { display:flex; align-items:center; gap:9px }
-.ko-actions :is(button,a) { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; padding:0 16px; min-height:46px; border-radius:12px; font:inherit; font-size:.88rem; font-weight:700; cursor:pointer }
-.ko-actions .ko-primary { background:var(--accent); color:var(--on-accent); border:0 }
-.ko-actions a { background:var(--card); border:1px solid var(--ko-edge); color:var(--text) }
-.ko-overview :is(a,button):focus-visible,.ko-plot:focus-within,.ko-funnel a:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
-.ko-money,.ko-funnel,.ko-error { background:var(--card); border:1px solid var(--ko-edge); border-radius:20px; box-shadow:var(--sh-card) }
-.ko-money { display:grid; grid-template-columns:1.3fr 1fr; overflow:hidden }
-.ko-money > div,.ko-error,.ko-funnel { min-width:0; padding:22px 26px }
-.ko-money h2,.ko-funnel h2 { font-size:1rem; letter-spacing:-.018em; line-height:1.3; font-weight:700 }
-.ko-money .ko-chart { padding-top:14px; padding-bottom:10px; background:radial-gradient(ellipse at 8% 0%, color-mix(in srgb,var(--accent) 10%, transparent), transparent 85%) }
-.ko-period { display:flex; align-items:center; gap:2px }
-.ko-period button,.ko-caption button { font:inherit; background:transparent; color:var(--ko-sub); border:0; cursor:pointer; font-weight:700; font-size:.8rem }
-.ko-period button { width:46px; position:relative; isolation:isolate }
-.ko-period button::before { content:""; position:absolute; inset:5px 0; border-radius:10px; z-index:-1 }
-.ko-period button:hover::before { background:var(--card2) }
-.ko-period button[aria-pressed=true] { color:var(--accent) }
-.ko-period button[aria-pressed=true]::before { background:var(--accent-soft); border:1px solid color-mix(in srgb,var(--accent) 35%,transparent) }
-.ko-figure { font-size:clamp(2.25rem,4.2vw,3rem); font-weight:700; letter-spacing:-.045em; line-height:1.25; overflow-wrap:anywhere }
-.ko-figure small,.ko-caption,.ko-foot,.ko-all dt,.ko-funnel p { color:var(--ko-sub); font-size:.81rem; font-weight:500; letter-spacing:0 }
-.ko-plot { height:96px; margin:10px 5px 0; color:var(--accent); position:relative }
-.ko-plot svg { width:100%; height:100% }
-.ko-dot { position:absolute; width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid var(--card); box-shadow:0 0 0 4px var(--accent-soft); transform:translate(-50%,-50%); pointer-events:none }
-.affiliate-workspace .ko-plot input { position:absolute; inset:0; margin:0; padding:0; width:100%; height:100%; cursor:ew-resize; opacity:0; touch-action:pan-y }
-.ko-empty { display:flex; align-items:center; min-height:106px; color:var(--ko-sub); font-size:.9rem; max-width:39ch; line-height:1.6 }
-.ko-caption { min-height:44px; font-size:.77rem }
-.ko-caption button { color:var(--text); padding:0; font-size:inherit }
-.ko-all { display:flex; flex-direction:column; justify-content:space-between; border-inline-start:1px solid var(--ko-edge); gap:12px }
-.ko-all b { font-size:1.38rem; letter-spacing:-.025em; overflow-wrap:anywhere }
-.ko-all dl { display:grid; gap:12px }
-.ko-all dl div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px }
-.ko-all dt { font-size:.9rem }
-.ko-all dd { font-weight:650; font-size:1rem; line-height:1.4; overflow-wrap:anywhere }
-.ko-all dl div:last-child dd { color:var(--success) }
-.ko-all .ko-foot { border-top:1px solid var(--ko-edge); margin-bottom:-8px; padding-top:5px }
-.ko-foot a,.ko-funnel a { color:var(--accent); display:inline-flex; gap:6px; align-items:center; font-weight:700; min-height:44px }
-.ko-funnel { padding-block:12px 17px; font-size:.85rem }
-.ko-funnel ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:12px 0 16px; list-style:none; padding:0; gap:12px }
-.ko-funnel li { border-inline-start:1px solid var(--ko-edge); min-width:0; padding-inline-start:18px; color:var(--ko-sub); font-weight:600 }
-.ko-funnel li:first-child { border:0; padding:0 }
-.ko-funnel li b { display:block; font-size:1.8rem; font-weight:700; color:var(--text); letter-spacing:-.035em; overflow-wrap:anywhere }
-.ko-funnel li:last-child b { color:var(--success) }
-.ko-funnel p { line-height:1.55 }
-.ko-funnel summary { cursor:pointer; min-height:44px; padding:11px 0 }
-.ko-mission summary { cursor:pointer; min-height:44px; padding:12px 18px; font-size:.92rem; font-weight:650 }
+.kpartner-overview :is(p,h1,h2,dl,dt,dd), .kpartner-funnel :is(p,h2) { margin:0 }
+.kpartner-split { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.kpartner-intro { gap:16px; margin:0 0 22px }
+.kpartner-intro h1 { font-size:clamp(1.65rem,3.4vw,2.15rem); font-weight:700; letter-spacing:-.04em; line-height:1.16 }
+.kpartner-intro p { margin-top:6px; color:var(--kpartner-sub); font-size:.88rem }
+.kpartner-intro strong { color:var(--accent); font-weight:700 }
+.kpartner-actions { display:flex; align-items:center; gap:9px }
+.kpartner-actions :is(button,a) { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; padding:0 16px; min-height:46px; border-radius:12px; font:inherit; font-size:.88rem; font-weight:700; cursor:pointer }
+.kpartner-actions .kpartner-primary { background:var(--accent); color:var(--on-accent); border:0 }
+.kpartner-actions a { background:var(--card); border:1px solid var(--kpartner-edge); color:var(--text) }
+.kpartner-overview :is(a,button):focus-visible,.kpartner-plot:focus-within,.kpartner-funnel a:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.kpartner-money,.kpartner-funnel,.kpartner-error { background:var(--card); border:1px solid var(--kpartner-edge); border-radius:20px; box-shadow:var(--sh-card) }
+.kpartner-money { display:grid; grid-template-columns:1.3fr 1fr; overflow:hidden }
+.kpartner-money > div,.kpartner-error,.kpartner-funnel { min-width:0; padding:22px 26px }
+.kpartner-money h2,.kpartner-funnel h2 { font-size:1rem; letter-spacing:-.018em; line-height:1.3; font-weight:700 }
+.kpartner-money .kpartner-chart { padding-top:14px; padding-bottom:10px; background:radial-gradient(ellipse at 8% 0%, color-mix(in srgb,var(--accent) 10%, transparent), transparent 85%) }
+.kpartner-period { display:flex; align-items:center; gap:2px }
+.kpartner-period button,.kpartner-caption button { font:inherit; background:transparent; color:var(--kpartner-sub); border:0; cursor:pointer; font-weight:700; font-size:.8rem }
+.kpartner-period button { width:46px; position:relative; isolation:isolate }
+.kpartner-period button::before { content:""; position:absolute; inset:5px 0; border-radius:10px; z-index:-1 }
+.kpartner-period button:hover::before { background:var(--card2) }
+.kpartner-period button[aria-pressed=true] { color:var(--accent) }
+.kpartner-period button[aria-pressed=true]::before { background:var(--accent-soft); border:1px solid color-mix(in srgb,var(--accent) 35%,transparent) }
+.kpartner-figure { font-size:clamp(2.25rem,4.2vw,3rem); font-weight:700; letter-spacing:-.045em; line-height:1.25; overflow-wrap:anywhere }
+.kpartner-figure small,.kpartner-caption,.kpartner-foot,.kpartner-all dt,.kpartner-funnel p { color:var(--kpartner-sub); font-size:.81rem; font-weight:500; letter-spacing:0 }
+.kpartner-plot { height:96px; margin:10px 5px 0; color:var(--accent); position:relative }
+.kpartner-plot svg { width:100%; height:100% }
+.kpartner-dot { position:absolute; width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid var(--card); box-shadow:0 0 0 4px var(--accent-soft); transform:translate(-50%,-50%); pointer-events:none }
+.affiliate-workspace .kpartner-plot input { position:absolute; inset:0; margin:0; padding:0; width:100%; height:100%; cursor:ew-resize; opacity:0; touch-action:pan-y }
+.kpartner-empty { display:flex; align-items:center; min-height:106px; color:var(--kpartner-sub); font-size:.9rem; max-width:39ch; line-height:1.6 }
+.kpartner-caption { min-height:44px; font-size:.77rem }
+.kpartner-caption button { color:var(--text); padding:0; font-size:inherit }
+.kpartner-all { display:flex; flex-direction:column; justify-content:space-between; border-inline-start:1px solid var(--kpartner-edge); gap:12px }
+.kpartner-all b { font-size:1.38rem; letter-spacing:-.025em; overflow-wrap:anywhere }
+.kpartner-all dl { display:grid; gap:12px }
+.kpartner-all dl div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px }
+.kpartner-all dt { font-size:.9rem }
+.kpartner-all dd { font-weight:650; font-size:1rem; line-height:1.4; overflow-wrap:anywhere }
+.kpartner-all dl div:last-child dd { color:var(--success) }
+.kpartner-all .kpartner-foot { border-top:1px solid var(--kpartner-edge); margin-bottom:-8px; padding-top:5px }
+.kpartner-foot a,.kpartner-funnel a { color:var(--accent); display:inline-flex; gap:6px; align-items:center; font-weight:700; min-height:44px }
+.kpartner-funnel { padding-block:12px 17px; font-size:.85rem }
+.kpartner-funnel ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:12px 0 16px; list-style:none; padding:0; gap:12px }
+.kpartner-funnel li { border-inline-start:1px solid var(--kpartner-edge); min-width:0; padding-inline-start:18px; color:var(--kpartner-sub); font-weight:600 }
+.kpartner-funnel li:first-child { border:0; padding:0 }
+.kpartner-funnel li b { display:block; font-size:1.8rem; font-weight:700; color:var(--text); letter-spacing:-.035em; overflow-wrap:anywhere }
+.kpartner-funnel li:last-child b { color:var(--success) }
+.kpartner-funnel p { line-height:1.55 }
+.kpartner-funnel summary { cursor:pointer; min-height:44px; padding:11px 0 }
+.kpartner-mission summary { cursor:pointer; min-height:44px; padding:12px 18px; font-size:.92rem; font-weight:650 }
 .affiliate-workspace :is(#affiliate-post-name,#affiliate-links,#affiliate-statement,#partner-campaign-kit) { scroll-margin-top:130px }
 .affiliate-workspace #affiliate-post-name:target { box-shadow:0 0 0 2px var(--accent) }
 @media (max-width:800px) {
-  .ko-money { grid-template-columns:minmax(0,1fr) }
-  .ko-money > div, .ko-funnel { padding:14px 18px }
-  .ko-money .ko-chart { padding-block:9px 2px }
-  .ko-plot { height:76px; margin-top:6px }
-  .ko-empty { min-height:82px }
-  .ko-all { border-inline:0; border-top:1px solid var(--ko-edge); gap:11px }
-  .ko-all dl { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
-  .ko-all dl div { display:block }
-  .ko-all dt { font-size:.8rem; margin-bottom:3px }
-  .ko-all dd { font-size:.98rem }
-  .ko-intro { margin-bottom:15px; gap:13px }
-  .ko-intro p { font-size:.82rem }
-  .ko-actions { width:100% }
-  .ko-actions :is(button,a) { flex:1; padding-inline:4px; font-size:.84rem }
-  .ko-caption { font-size:.73rem }
-  .ko-funnel { padding-block:6px 12px }
-  .ko-funnel li { padding-inline-start:9px }
-  .ko-funnel li b { font-size:1.44rem }
-  .ko-funnel ol { gap:6px; font-size:.775rem; margin-block:6px 10px }
+  .kpartner-money { grid-template-columns:minmax(0,1fr) }
+  .kpartner-money > div, .kpartner-funnel { padding:14px 18px }
+  .kpartner-money .kpartner-chart { padding-block:9px 2px }
+  .kpartner-plot { height:76px; margin-top:6px }
+  .kpartner-empty { min-height:82px }
+  .kpartner-all { border-inline:0; border-top:1px solid var(--kpartner-edge); gap:11px }
+  .kpartner-all dl { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+  .kpartner-all dl div { display:block }
+  .kpartner-all dt { font-size:.8rem; margin-bottom:3px }
+  .kpartner-all dd { font-size:.98rem }
+  .kpartner-intro { margin-bottom:15px; gap:13px }
+  .kpartner-intro p { font-size:.82rem }
+  .kpartner-actions { width:100% }
+  .kpartner-actions :is(button,a) { flex:1; padding-inline:4px; font-size:.84rem }
+  .kpartner-caption { font-size:.73rem }
+  .kpartner-funnel { padding-block:6px 12px }
+  .kpartner-funnel li { padding-inline-start:9px }
+  .kpartner-funnel li b { font-size:1.44rem }
+  .kpartner-funnel ol { gap:6px; font-size:.775rem; margin-block:6px 10px }
 }
 @media(max-width:365px) {
-  .ko-actions { flex-wrap:wrap }
-  .ko-funnel ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .ko-funnel li:nth-child(3) { border:0; padding:0 }
-  .ko-all dl { grid-template-columns:1fr }
-  .ko-all dl div { display:flex }
+  .kpartner-actions { flex-wrap:wrap }
+  .kpartner-funnel ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .kpartner-funnel li:nth-child(3) { border:0; padding:0 }
+  .kpartner-all dl { grid-template-columns:1fr }
+  .kpartner-all dl div { display:flex }
 }

@@ -7,6 +7,7 @@ import ts from 'typescript'
 
 const routeSource = fs.readFileSync('app/api/affiliate/me/route.ts', 'utf8')
 const settlementSource = fs.readFileSync('lib/settlementCurrency.ts', 'utf8')
+const statementSource = fs.readFileSync('lib/partnerStatement.ts', 'utf8')
 function compile(source, imports, globals = {}) {
   const box = { exports: {} }
   const code = ts.transpileModule(source, {
@@ -29,7 +30,7 @@ const row = (amount, currency, status) => ({
   created_at: '2026-09-09T22:00:00Z', type: 'initial', amount_gross: amount * 10,
   commission_amount: amount, currency, status,
 })
-async function run(rows, { source = routeSource, user = true, rate = settlement.BRL_PER_USD_HOUSE } = {}) {
+async function run(rows, { statement = statementSource, user = true, rate = settlement.BRL_PER_USD_HOUSE } = {}) {
   let dbCalls = 0
   let prohibitedCalls = 0
   const prohibit = () => { prohibitedCalls++; throw new Error('External side effect prohibited') }
@@ -51,7 +52,11 @@ async function run(rows, { source = routeSource, user = true, rate = settlement.
       const query = {
         select(_fields, options) { countOnly = options?.head === true; return query },
         eq(key, value) { filters.push([key, value]); return query },
-        order() { return query },
+        order(key) { assert.equal(key, 'id'); return query },
+        async range(first, last) {
+          assert.equal(table, 'affiliate_commissions')
+          return { data: resolve().data.slice(first, last + 1), error: null }
+        },
         maybeSingle() { return Promise.resolve(resolve()) },
         then(ok, bad) { return Promise.resolve().then(resolve).then(ok, bad) },
         update: prohibit, insert: prohibit, delete: prohibit,
@@ -59,7 +64,9 @@ async function run(rows, { source = routeSource, user = true, rate = settlement.
       return query
     },
   }
-  const route = compile(source, {
+  const route = compile(routeSource, {
+    '@/lib/supabase/readAll': compile(fs.readFileSync('lib/supabase/readAll.ts', 'utf8'), { '../serverEvents': { writeServerEvent: prohibit } }),
+    '@/lib/partnerStatement': compile(statement, {}),
     'next/server': { NextResponse: { json: (body, opts) => ({ body, status: opts?.status ?? 200 }) } },
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: user ? { id: 'fixture-owner' } : null } }) } }) },
     '@supabase/supabase-js': { createClient: () => db },
@@ -120,12 +127,12 @@ eq(rounding.body.earnings.pending, Math.round(1497 / settlement.BRL_PER_USD_HOUS
 eq((await run([row(200, null, 'paid')])).body.earnings.paid, 200, 'Legacy null currency retains USD fallback')
 
 // Red controls execute mutant handlers, rather than checking variable names.
-const noFxSource = routeSource.replace('Math.round(amt / BRL_PER_USD_HOUSE)', 'amt')
-assert.notEqual(noFxSource, routeSource, 'FX mutation must apply')
-assert.notEqual((await run(fixtures, { source: noFxSource })).body.earnings.pending, mixed.body.earnings.pending)
+const noFxSource = statementSource.replace('Math.round(amount / brlPerDollar)', 'amount')
+assert.notEqual(noFxSource, statementSource, 'FX mutation must apply')
+assert.notEqual((await run(fixtures, { statement: noFxSource })).body.earnings.pending, mixed.body.earnings.pending)
 checks++
-const countVoidSource = routeSource.replace("c.status === 'void' || ", '')
-assert.notEqual(countVoidSource, routeSource, 'Void mutation must apply')
-assert.notEqual((await run(fixtures, { source: countVoidSource })).body.earnings.total, mixed.body.earnings.total)
+const countVoidSource = statementSource.replace("if (status === 'void' || status === 'clawed_back') continue", "if (status === 'void') { earnings.total += amount; continue } if (status === 'clawed_back') continue")
+assert.notEqual(countVoidSource, statementSource, 'Void mutation must apply')
+assert.notEqual((await run(fixtures, { statement: countVoidSource })).body.earnings.total, mixed.body.earnings.total)
 checks++
 console.log(`affiliate-me currency contract: ${checks} checks passed; real GET, 2 red controls; no external calls`)

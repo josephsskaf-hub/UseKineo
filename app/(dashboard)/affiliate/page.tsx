@@ -399,12 +399,12 @@ function YourLinksTable({ links }: { links: AffiliateMe['links'] }) {
 // KINEO-AFILIADOS-FABLE-0912 — a régua do programa no topo do painel: gente que FEZ FILME e gente que PAGOU, não clique.
 // Lê os mesmos totais de 30 dias de "Your links" (readAffiliateLinkStats); sem eles, o bloco não aparece (nada inventado).
 function FunnelStrip({ links }: { links: AffiliateMe['links'] }) {
-  if (!links?.available) return <p className="ko-error mb-4" role="status">Post performance unavailable. Refresh to try again.</p>
+  if (!links?.available) return <p className="kpartner-error mb-4" role="status">Post performance unavailable. Refresh to try again.</p>
   const t = links.totals
   const steps = [['Visits', t.clicks], ['Signups', t.signups], ['First film', t.first_film], ['Paid', t.paid]] as const
   return (
-    <section data-testid="affiliate-funnel-strip" className="ko-funnel" aria-label="From your posts to paying customers">
-      <div className="ko-split">
+    <section data-testid="affiliate-funnel-strip" className="kpartner-funnel" aria-label="From your posts to paying customers">
+      <div className="kpartner-split">
         <h2>Referrals · last {links.window_days} days</h2>
         <a href="#affiliate-links">By post <span aria-hidden="true">↓</span></a>
       </div>
@@ -745,7 +745,7 @@ export default function AffiliatePage() {
           /api/affiliate/me now choose exactly one next move: distribution,
           signup conversion, first paid customer or durable scale. */}
       {nextMission ? (
-        <details className="ko-mission" open={justApplied || needsFirstClick}>
+        <details className="kpartner-mission" open={justApplied || needsFirstClick}>
           <summary>Next step · {nextMission.eyebrow}</summary>
         <div
           className="rounded-2xl p-5 mb-4"

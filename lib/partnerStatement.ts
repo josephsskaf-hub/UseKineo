@@ -9,6 +9,7 @@ export type CommissionDay = { date: string; cents: number }
 export type CommissionBalance = { pending: number; approved: number; paid: number; total: number }
 
 const DAY = 86400000
+const MAX_CLOCK_SKEW_MS = 5000
 
 export function partnerStatement(rows: CommissionEntry[], brlPerDollar: number, now = Date.now()) {
   if (!Number.isFinite(brlPerDollar) || brlPerDollar <= 0) return null
@@ -26,7 +27,8 @@ export function partnerStatement(rows: CommissionEntry[], brlPerDollar: number, 
     if (currency !== 'usd' && currency !== 'brl') return null
     if (amount === null || !Number.isSafeInteger(amount)) return null
     const time = Date.parse(row.created_at ?? '')
-    if (!Number.isFinite(time) || time > now) return null
+    // Allow a small DB/app clock difference, never a credit dated tomorrow in UTC.
+    if (!Number.isFinite(time) || time > now + MAX_CLOCK_SKEW_MS || time >= start + days.length * DAY) return null
     // Same per-entry conversion as the original dashboard. Never sum mixed currencies.
     const cents = currency === 'brl' ? Math.round(amount / brlPerDollar) : amount
     earnings[status] += cents
