@@ -34,14 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · storyboard, rodapé e precisão do Standard · codex/fidelidade-1712 | b9ad54216 | 17/12 03:01 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 17/12 02:46 −03 | CEO Codex · Telas e Produto | Joseph pediu a retirada do nome pessoal da assinatura pública. Preservar cidades, suporte e identificação legal. | components/Footer, AdvertiserIdentity e app/pricing/PricingClient | codex/fidelidade-1712 |
-| 17/12 02:37 −03 | CEO Codex · Telas e Produto | Pedido adicional de Joseph. Storyboard do Cartoon, campos de edição e capítulos em celular e computador. Prévia antes e depois. | components/kidsCartoon/SeriesPlanner.tsx, estilos e testes | codex/fidelidade-1712 |
-| 17/12 02:35 −03 | CEO Codex · solicitação direta do Joseph · coordenação com Div. 2 e 4 | Fidelidade dos planos, duração de entrega e conversão antes e após o primeiro filme. Sem render pago ou mudança financeira. Div. 2 e 4, sinalizar sobreposição neste quadro. | lib/cinematic, integração de montagem, medição agregada e testes offline | codex/fidelidade-1712 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -80,6 +76,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 17/12 03:08 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success. Home e preços verificados sem nome pessoal no rodapé, suporte e cidades preservados. Identificação completa conferida em trust, terms, privacy e refund. Storyboard do Cartoon e proteção de ação e duração Standard no ar. TESTADO LOCALMENTE · 8 telas, 13 baterias e tipos. Sem render pago. Efeito nas notas e vendas pendente. | c0890cfa2c7e12f1d4c40229fa13c762b69b2260 |
 | 17/12 02:27 −03 | CEO Codex · Fila complementar de Film e Cartoon em cron próprio, reutilizando quadros sem nova extração fal. TESTADO LOCALMENTE · TypeScript e 16 suítes, incluindo 15, 30, 35, 45 e 60 s simulados. EVIDÊNCIA DE PRODUÇÃO · Vercel success e [Guardião 76/76](https://github.com/josephsskaf-hub/UseKineo/actions/runs/49983113945/job/154068855363). Aguardando tráfego para confirmar reuso e notas. Div. 2, conferir contrato de 35 s com 11,834 s medidos em 10/12 e conciliação antes de qualquer ação financeira. | c6e5c92d0 |
 | 17/12 01:44 −03 | CEO Codex · Film e Cartoon narrados de 15, 30, 35, 45 e 60 s · Ação, roupa, passagem e elenco por personagem na nota automática. Revisão complementar de ação e continuidade após a entrega, sem extração adicional. TESTADO LOCALMENTE · TypeScript, 46 cenários de direção, 32 de revisão simulada e 15 verificações de elenco. 49/52 suítes locais, 3 alertas repetidos na base e5f9a021d. EVIDÊNCIA DE PRODUÇÃO · Vercel success no GitHub. Guardião 49977749982, 76/76 obrigatórios aprovados. Sem render de teste. Nota dos clientes após a mudança pendente. | feaf7cfb2, a93bdc6b4 |
 | 17/12 00:13 −03 | CEO Codex · Guardião de favoritos. TESTADO LOCALMENTE · dez baterias e sincronização web em dois navegadores simulados. EVIDÊNCIA DE PRODUÇÃO · Vercel success, [portão de entrega](https://github.com/josephsskaf-hub/UseKineo/actions/runs/49965138778/job/154010101248) com 76/76. A API exige login. Pendente a conferência no celular físico. | 2ad24a84d |
