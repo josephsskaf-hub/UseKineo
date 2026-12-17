@@ -2193,7 +2193,10 @@ async function manipularPost(req: NextRequest) {
     // inteiras; oração ou palavra só se nenhuma combinação de frases couber) e o filme segue. "Use my script as is" continua recusando.
     { // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
       const motorIa1112 = typeof body.engine === 'string' ? body.engine : null
-      const condensa1112 = condensarRoteiroDaIa1112({ scriptMode: body.script_mode, roteiro: prompt, language: narrationLanguage.language, cabe: (t) => cabeNasGuardasCurtas1112({ roteiro: t, engine: motorIa1112, seconds: duration, language: narrationLanguage.language }) })
+      const fitWriter = duration === 15 && typeof planScenes !== 'undefined' && planScenes.length === 0 &&
+        !faladoPedido2511 && !parseUserScript(promptDoPedido).hasMarkers &&
+        !(typeof body.original_idea === 'string' && parseUserScript(body.original_idea).hasMarkers)
+      const condensa1112 = condensarRoteiroDaIa1112({ scriptMode: body.script_mode, roteiro: prompt, language: narrationLanguage.language, target: fitWriter ? { engine: motorIa1112, seconds: duration } : undefined, cabe: (t) => cabeNasGuardasCurtas1112({ roteiro: t, engine: motorIa1112, seconds: duration, language: narrationLanguage.language }) })
       if (condensa1112.mudou) {
         prompt = condensa1112.roteiro
         await writeServerEvent({ name: IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO, engine: motorIa1112, requested_seconds: duration, words_before: condensa1112.palavrasAntes, words_after: condensa1112.palavrasDepois, cut: condensa1112.corte, generation_id: typeof body.generationId === 'string' ? body.generationId : null, refusal_avoided: true } })
@@ -3229,7 +3232,8 @@ ${prompt}`) } catch { return null } })()
         return metadata.status === 'released' &&
           typeof metadata.authority === 'string' && /^[a-f0-9]{64}$/i.test(metadata.authority) &&
           typeof metadata.resolution_reason === 'string' &&
-          /^provider_.*_refunded$/.test(metadata.resolution_reason) &&
+          // The narration can fail after paid stills. Keep the existing cooldown for this case.
+          (/^provider_.*_refunded$/.test(metadata.resolution_reason) || metadata.resolution_reason === 'narration_over_short_clip_refunded') &&
           !estornoPorSaldo(metadata.resolution_reason) // KINEO-RESFRIAMENTO-SALDO-1111 — a fal sem saldo é da casa, não da pessoa
       }).length
       if (recentRefundedFailures >= 2) {
@@ -9304,8 +9308,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const reMedida0712 = await medirFalaK4Crua({ ...a, scriptSpeed: ajusteRitmoAssinanteAntes0712.novoSpeed })
         if (reMedida0712.cabe) { ritmoFatia16s0612.speed = ajusteRitmoAssinanteAntes0712.novoSpeed; return reMedida0712 }
       }
-      if (porta0212 && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — "Use my script as is" na porta: o texto NUNCA é reescrito; não cabe em 15,5 s = a reserva H3 com o texto inteiro (o caminho de antes)
+      if (porta0212 && verbatim) return fala // Longer-speech paths keep the full text.
+      if (verbatim && verbatimDoCliente2011) return fala // Includes approved narration in the Cartoon editor.
       const encaixe = await encaixarFalaNoKling4({ falas: kling4Timing.voiceovers, fala, language: a.language, medir: (texto) => medirFalaK4Crua({ ...a, voiceoverScript: texto }), reguaDoFecho: reguaDoFechoLigada(K4_REGUA_DO_FECHO_1911, isDryRunAccount(user.email)), /* KINEO-REGUA-DO-FECHO-1911 — o fecho fica palavra por palavra (off = o de antes) */
+        diagnostic: true,
         ...(typeof insistirNoEncaixeAssinante0712 === 'function' && insistirNoEncaixeAssinante0712({ casaExata: casaExata0212, porta: porta0212, verbatim }) ? { insiste: true } : {}), // KINEO-ASSINANTE-SEM-H3-0712 — assinante não desiste na 1ª recusa transitória do encurtador
         aoFalhar: (motivo, detalhe) => { void writeServerEvent({ name: ENCAIXE_FALHOU_EVENTO, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, motivo, ...detalhe, segundos_antes: fala.seconds, language: a.language, palavras_antes: kling4Timing.voiceovers.join(' ').split(/\s+/).filter(Boolean).length /* KINEO-RESERVA-GRATIS-1911 — era /s+/ (cortava na letra s) */ } }) } }) // KINEO-K4-ENCAIXE-MOTIVO-1111 — o motivo de ir à reserva fica no banco
       if (!encaixe) {
@@ -9333,7 +9339,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     { const clipK4 = kling4Fala?.cabe ? kling4TrialClipSeconds(kling4Fala.seconds, k4GratisMaxSeconds) : null; if (clipK4 !== null && clipK4 > 15) kling4Timing.clipSeconds = clipK4 } // KINEO-K4-GRATIS-20S-1711
     // KINEO-K4-DURACAO-PELA-VOZ-1311 — a voz MEDIDA (o mp3 que a montagem vai usar) decide onde cada plano corta; só com o interruptor (lib/kling4Trial.ts).
     if (kling4Fala?.cabe && typeof kling4Fala.seconds === 'number' && duracaoPelaVozLigada(KLING4_DURACAO_PELA_VOZ, isInternalEmail(user.email))) kling4Timing.pelaVoz = { segundosDaVoz: kling4Fala.seconds }
-    if (kling4Fala && !kling4Fala.cabe) console.warn(`[cinematic] KINEO-K4-NARRACAO-CABE-0111 fala medida ${kling4Fala.seconds ?? '?'}s (teto ${kling4Fala.maxSeconds}s, ${kling4Fala.reason}) → Seedance 15 s, não Kling 4`) // KINEO-K4-NARRACAO-CABE-0111
+    if (kling4Fala && !kling4Fala.cabe) console.warn(`[cinematic] KINEO-K4-NARRACAO-CABE-0111 fala medida ${kling4Fala.seconds ?? '?'}s (teto ${kling4Fala.maxSeconds}s, ${kling4Fala.reason}) → verificar alternativas permitidas antes de liberar`) // KINEO-K4-NARRACAO-CABE-0111
     // KINEO-GEMINI-NA-ESTEIRA-2511 [CEO 25/11 11:05] — só a casa exata e só com a referência admitida: o pedido do Kling 4 já montado vira o do Gemini (um texto só,
     // os planos byte a byte); a entrada EXATA do Kling 4 fica guardada no claim para a queda. 4xx no envio = o Kling 4 na hora, com a mesma entrada; 5xx ou prazo
     // = ambíguo, sem reenviar (como o Kling 4 hoje). Cliente e 'off': nenhum pedido ao Gemini, nada muda.
@@ -9716,6 +9722,24 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       ctxDespacho().attempts[0].unshift({ model: buildKling4TrialInput(kling4Prompts, kling4ApprovedStills, kling4Timing).model,
         status: null, ambiguous: true, accepted: false })
       ctxDespacho().outcomes[0].attempt_count++
+    }
+    // A measured overrun with zero submissions is an editing decision. Wait for
+    // every eligible longer-speech route first. Never intercept a partial job.
+    if (duration === 15 && activeBirthClaim?.debitConfirmed === true && cost > 0 && ehStandardMultiBloco0612 && kling4Fala?.reason === 'narration_over_kling4_15s' &&
+        !kling4Fala.cabe && typeof kling4Fala.seconds === 'number' && kling4Fala.seconds > kling4Fala.maxSeconds &&
+        !kling4Trial?.job && !despachoMultiBloco0612 && !despachoFalaLongaAssinante0712 &&
+        !submittedScenes.ids.length && kling4Posts === 0 && ctxDespacho().totalPosts === 0 && !ctxDespacho().balanceExhausted) {
+      const released = await releaseBirthClaim('narration_over_short_clip')
+      const c = ctxDespacho()
+      c.claimAction = released ? 'released' : 'release_failed'
+      c.refundConfirmed = released
+      return NextResponse.json({
+        generationId, qualityCheckFailed: true, reason: 'narration_over_short_clip', retryable: false,
+        refunded: released, refundConfirmed: released, claimReleased: released, scenePosts: 0,
+        error: released
+          ? 'The narration went over 15 seconds. Keep one action and a short ending. Your credits were returned.'
+          : 'We could not confirm your credit balance. Please wait before starting another video.',
+      }, { status: released ? 422 : 503 })
     }
     // Use the very same section boundaries as the submitted multi-prompt. A
     // single narrated scene can have become two shots by this point.

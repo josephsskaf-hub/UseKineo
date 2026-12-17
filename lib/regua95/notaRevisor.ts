@@ -351,11 +351,11 @@ export const NOTA_AUTO_BAIXA_EVENT = 'nota_auto_baixa'
 export const NOTA_AUTO_CORTE_BAIXA = 7
 
 /** O que o juiz precisa saber de um filme. */
-export type NotaAutoAlvo = { pedido: string; roteiro: string | null; motor: string | null; plano?: PlanoFilme | null; segundosPedidos?: number | null; lingua?: string | null }
+export type NotaAutoAlvo = { pedido: string; roteiro: string | null; motor: string | null; plano?: PlanoFilme | null; segundosPedidos?: number | null; lingua?: string | null; visualLook?: string | null }
 /** O que um juiz devolve para ser gravado (v2 por cena ou v3 régua inteira). */
 export type ResultadoJuizNotaAuto = { version: string; nota: number; defeitos: ReadonlyArray<{ categoria: string; evidencia: string; m?: number; quadros?: number[]; gravidade?: string }>; resumo: string; model: string; provedor?: string; usd: number; [k: string]: unknown }
 /** Um juiz plugável: recebe o plano, os quadros e o alvo; devolve a nota e os defeitos (o JSON cru do modelo vem em `bruto`, que não é gravado). */
-export type JuizNotaAuto = (a: { alvo: NotaAutoAlvo; plano: PlanoFilme; quadros: QuadroCena[]; entrega: EntregaNotaAuto; usdQuadros: number; fetchImpl?: typeof fetch; tokenGateway?: string | null }) => Promise<(ResultadoJuizNotaAuto & { bruto?: unknown }) | null>
+export type JuizNotaAuto = (a: { shadow?: boolean; alvo: NotaAutoAlvo; plano: PlanoFilme; quadros: QuadroCena[]; entrega: EntregaNotaAuto; usdQuadros: number; fetchImpl?: typeof fetch; tokenGateway?: string | null }) => Promise<(ResultadoJuizNotaAuto & { bruto?: unknown }) | null>
 /** O juiz padrão desta função (v2 por cena). A produção passa o v3 (lib/regua95/notaAutoFilme.ts). */
 export const juizV2PorCena: JuizNotaAuto = async (a) => julgarNotaCena({ plano: a.plano, quadros: a.quadros, pedido: a.alvo.pedido, produto: a.entrega.product, motor: a.alvo.motor }, { fetchImpl: a.fetchImpl, usdQuadros: a.usdQuadros, tokenGateway: a.tokenGateway })
 /**
@@ -439,7 +439,7 @@ export async function julgarEGravarNotaAuto(
     const ex = plano ? await extrairQuadrosPorTempoFal(e.video_url, plano, { fetchImpl: x.fetchImpl }) : null
     const sample = e.product === 'filme' && ex?.sample ? sealFilmFrames(e, ex.sample) : null
     const handoff = sample ? { film_frames_v1: sample } : {}
-    const julgado = plano && ex ? await juiz({ alvo, plano, quadros: ex.quadros, entrega: e, usdQuadros: ex.usd, fetchImpl: x.fetchImpl, tokenGateway: x.tokenGateway }) : null
+    const julgado = plano && ex ? await juiz({ shadow: x.modo === 'sombra', alvo, plano, quadros: ex.quadros, entrega: e, usdQuadros: ex.usd, fetchImpl: x.fetchImpl, tokenGateway: x.tokenGateway }) : null
     // o JSON cru do modelo não vai para o evento (as respostas normalizadas e os defeitos com evidência já estão lá)
     const r = julgado ? (({ bruto: _bruto, ...resto }) => resto)(julgado) : null
     if (!r) {

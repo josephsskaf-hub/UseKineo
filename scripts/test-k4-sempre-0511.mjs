@@ -68,7 +68,7 @@ async function prova(fonte = ler(LIB), rota = ler(ROTA), status = ler(STATUS), c
   const bloco = rota.slice(iEmbrulho, iMedir)
   const iCrua = bloco.indexOf('let fala = await medirFalaK4Crua(a)'), iRetentar = bloco.indexOf('if (fala.seconds === null) fala = await medirFalaK4Crua({ ...a, prazoMs: 15_000 })'), iEncaixe = bloco.indexOf('const encaixe = await encaixarFalaNoKling4(')
   if (!(iCrua > 0 && iRetentar > iCrua && iEncaixe > iRetentar)) e.push('D1 a ordem medir, nova medida, encurtar')
-  if (!/if \(!encaixe\) return fala[\s\S]*s\.voiceover = encaixe\.falas\[i\]; kling4Timing\.voiceovers\[i\] = encaixe\.falas\[i\][\s\S]*parsedScript\.narration = encaixe\.falas\.join\(' '\)[\s\S]*return encaixe\.fala/.test(bloco)) e.push('D2 fala, tempo e voz trocam juntos, só com o encaixe confirmado')
+  if (!/if \(!encaixe\) \{[\s\S]*?return fala\s*\}\s*kling4Encaixe\.r = encaixe[\s\S]*?s\.voiceover = encaixe\.falas\[i\]; kling4Timing\.voiceovers\[i\] = encaixe\.falas\[i\][\s\S]*parsedScript\.narration = encaixe\.falas\.join\(' '\)[\s\S]*return encaixe\.fala/.test(bloco)) e.push('D2 fala, tempo e voz trocam juntos, só com o encaixe confirmado')
   if (!/\.narration_refit = kling4Encaixe\.r\.rastro/.test(rota)) e.push('D3 rastro no claim')
   if (!/kling4Trial = \{ engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala\.cabe \? kling4Fala\.reason/.test(rota)) e.push('D4 a reserva continua')
   // E) a tela diz a verdade
@@ -95,6 +95,7 @@ const MUT = [
   ['sem prazo', /C11/, () => [L.replace("if (agora() - inicio >= prazo) return falha('prazo', { rodada }) // KINEO-K4-ENCAIXE-MOTIVO-1111", '') /* KINEO-K4-ENCAIXE-MOTIVO-1111 */]],
   ['rota paga antes de encurtar', /D1/, () => [L, R.replace('const medirFalaDoKling4Trial = async (a: Parameters<typeof medirFalaK4Crua>[0]): Promise<FalaK4> => {', 'const semEmbrulho = async (a: Parameters<typeof medirFalaK4Crua>[0]): Promise<FalaK4> => {')]],
   ['voz sem nova tentativa', /D1/, () => [L, R.replace('if (fala.seconds === null) fala = await medirFalaK4Crua({ ...a, prazoMs: 15_000 })', '')]],
+  ['medida rejeitada troca a fala', /D2/, () => [L, R.replace('if (!encaixe) {', 'if (false) {')]],
   ['fala troca e o tempo não', /D2/, () => [L, R.replace('s.voiceover = encaixe.falas[i]; kling4Timing.voiceovers[i] = encaixe.falas[i]', 's.voiceover = encaixe.falas[i]')]],
   ['verbatim fica com o texto velho', /D2/, () => [L, R.replace("if (verbatim && parsedScript.narration) parsedScript.narration = encaixe.falas.join(' ')", '')]],
   ['sem reserva', /D4/, () => [L, R.replace("kling4Trial = { engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala", "kling4Trial = { engineUsed: 'kling4', costUsd: 0, reason: kling4Fala")]],

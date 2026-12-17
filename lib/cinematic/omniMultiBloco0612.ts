@@ -11,6 +11,7 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
 import { recurringTraits, blockMemory, memoryForShots, DETAIL_MEMORY_1312 } from './visualMemory'
 import { crossingScene, reconcileShots } from './omni15Continuity'
+import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -127,7 +128,7 @@ export interface ReferenciaOmni0612 {
 
 // A name alone cannot select a catalog guest. Mia may be a squirrel in this story.
 export interface CartoonCast {
-  lead?: { sheet: string; companions?: ReadonlyMap<string, string> }
+  lead?: { name?: string; sheet: string; companions?: ReadonlyMap<string, string> }
   foreground?: string
 }
 
@@ -356,7 +357,7 @@ function extrairEpocaEEstilo0612(promptPai: string): string {
   const partes: string[] = []
   const epoca = /Period setting:\s*[^.;]+\./i.exec(promptPai)?.[0]
   if (epoca) partes.push(epoca.trim())
-  const meio = /^(?:Photoreal film\.|3D animated film\.|2D animated film\.)/i.exec(limpaEspaco(promptPai))?.[0]
+  const meio = /^(?:Photoreal|3D animated|2D animated|Anime|Illustrated|Black and white noir) film\./i.exec(limpaEspaco(promptPai))?.[0]
   if (meio) partes.push(meio.trim())
   return partes.join(' ')
 }
@@ -685,7 +686,15 @@ export function montarBlocosOmni0612(args: {
     !!args.referencias?.length || cenasOriginais.length !== args.cenas.length || cenasOriginais.some(c => !!c.stillUrl))
   const autoCast = aligned && !args.manualShots && !args.referencias?.length && !cenasOriginais.some(c => c.stillUrl)
   const crossing = autoCast ? crossingScene(lines) : -1
-  const corrected = aligned && !args.manualShots ? reconcileShots(directed, lines, autoCast) : directed
+  const reconciled = aligned && !args.manualShots ? reconcileShots(directed, lines, autoCast) : directed
+  // Apply the same opposite-action protection to every aligned narrated block.
+  // Do not redirect authored scenes, character references or a stale script.
+  const corrected = aligned && cartoon && !args.manualShots
+    ? reconciled.map((shot, i) => {
+        const styled = cartoonMedium(shot)
+        return cenasOriginais[i].stillUrl ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
+      })
+    : reconciled
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The

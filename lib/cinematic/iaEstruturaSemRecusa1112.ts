@@ -11,7 +11,7 @@
 import { frasesDoRoteiro1112 } from '../shortFilmScript'
 import { parseUserScript } from '../scriptParser'
 import { narrationWordCount } from '../textLanguage'
-import { checarFalaCurtaDoMotor, checarFalaDoFilmeCurto, fatorDoRitmoDoIdioma } from '../durationByEngine'
+import { checarFalaCurtaDoMotor, checarFalaDoFilmeCurto, fatorDoRitmoDoIdioma, faixaAceitaNoFilmeCurto, ritmoDoFilmeCurto } from '../durationByEngine'
 
 export type ModoIaEstrutura1112 = 'off' | 'public'
 /** Nasce 'public' (CEO 11/12 15:15: "vale para o cliente: sim"). 'off' = a recusa de antes. */
@@ -72,6 +72,8 @@ export function condensarRoteiroDaIa1112(args: {
   roteiro: string
   language?: string | null
   cabe: (t: string) => boolean
+  /** Only the Standard 15 s AI writer. Never applied to an approved script. */
+  target?: { engine: string | null; seconds: number }
 }): CondensaIa1112 {
   const roteiro = String(args.roteiro ?? '')
   const contar = (t: string): number => narrationWordCount(parseUserScript(t).narration, args.language)
@@ -86,6 +88,22 @@ export function condensarRoteiroDaIa1112(args: {
     const primeira = frases[0], ultima = frases[frases.length - 1], meio = frases.slice(1, -1)
     const pesos = meio.map((f) => contar(f))
     menor = [primeira, ultima].join(' ')
+    // The legacy admission limit permits 22.5 s of speech over a 15 s shot.
+    // Prefer a whole-sentence fit inside the writer's window BEFORE planning
+    // images. Preserve both ends and at least one middle beat. The measured
+    // voice remains authoritative. No extra model call or new hard cut.
+    if (args.target?.seconds === 15 && ['seedance', 'cinematic_ai'].includes(args.target.engine ?? '') &&
+        meio.length && !frases.some(pistaAberta)) {
+      const { min } = faixaAceitaNoFilmeCurto(15, 0.95, args.language)
+      const max = Math.floor(15.5 * ritmoDoFilmeCurto(args.language))
+      const sobra = max - contar(menor)
+      if (sobra > 0) {
+        const escolha = melhorSubconjunto1112(pesos, sobra)
+        const inteira = [primeira, ...meio.filter((_, i) => escolha.has(i)), ultima].join(' ')
+        const n = contar(inteira)
+        if (escolha.size && n >= min && n <= max && args.cabe(inteira)) return pronto(inteira, 'frases')
+      }
+    }
     if (args.cabe(menor)) {
       for (let orcamento = pesos.reduce((a, b) => a + b, 0); orcamento >= 0; orcamento--) {
         const escolha = melhorSubconjunto1112(pesos, orcamento)

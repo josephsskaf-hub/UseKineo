@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { readAll as ReadAllRows } from '../supabase/readAll'
 import { evidenceFromBirth } from '@/lib/regua95/coherenceV2'
 import { produtoDoVideo } from '@/lib/regua95/contexto'
+import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { planoDoNascimento } from '@/lib/regua95/notaPorCena'
 import { JUIZ19_VERSION, alvoDeDuracao, julgar19 } from '@/lib/regua95/juizRegua19'
 import { lerProvedorNotaAuto } from '@/lib/regua95/visaoProvedor'
@@ -38,7 +39,8 @@ export const juizV3ReguaInteira: JuizNotaAuto = async (a) => {
   // custa ~5× o de 432 px do ensaio, mas viu no Milo a troca de desenho e o resgate que faltava (432 px não viu). O custo fica
   // contido pelo teto diário (NOTA_AUTO_TETO_DIA_USD, US$ 2).
   return julgar19(
-    { plano: a.plano, quadros: a.quadros, pedido: a.alvo.pedido, roteiro: a.alvo.roteiro, produto: a.entrega.product, motor: a.alvo.motor, segundos: a.entrega.seconds ?? a.plano.segundos, segundosPedidos: a.alvo.segundosPedidos ?? null, linguaEscolhida: a.alvo.lingua ?? null },
+    { plano: a.plano, quadros: a.quadros, pedido: a.alvo.pedido, roteiro: a.alvo.roteiro, produto: a.entrega.product, motor: a.alvo.motor, segundos: a.entrega.seconds ?? a.plano.segundos, segundosPedidos: a.alvo.segundosPedidos ?? null, linguaEscolhida: a.alvo.lingua ?? null,
+      ...(a.shadow && { shadowReview: true, visualLook: a.alvo.visualLook }) },
     { fetchImpl: a.fetchImpl, tokenGateway: a.tokenGateway, usdQuadros: a.usdQuadros, tarifa: lerProvedorNotaAuto().tarifa, model: modeloDoJuizDoFilme() },
   )
 }
@@ -57,13 +59,16 @@ export async function entregaDoFilme(admin: SupabaseClient, videoId: string): Pr
   const v = data as VideoLinha | null
   if (!v || v.status !== 'completed' || !v.video_url || produtoDoVideo(v.quality_mode) !== 'filme') return null
   let response: Record<string, unknown> | null = null
+  let visualLook: string | null = null
   if (v.render_id) {
-    const c = await admin.from('events').select('metadata').eq('name', 'compose_submission_claim').eq('metadata->>render_id', v.render_id).order('created_at', { ascending: true }).limit(1)
+    const c = await admin.from('events').select('metadata').eq('user_id', v.user_id).eq('name', 'compose_submission_claim').eq('metadata->>render_id', v.render_id).order('created_at', { ascending: true }).limit(1)
     const gen = str(((c.data ?? [])[0] as { metadata?: Record<string, unknown> } | undefined)?.metadata?.generation_id)
     if (gen) {
-      const b = await admin.from('events').select('metadata').eq('name', 'cinematic_submission_claim').eq('session_id', gen).order('created_at', { ascending: true }).limit(1)
+      const b = await admin.from('events').select('metadata').eq('user_id', v.user_id).eq('name', 'cinematic_submission_claim').eq('session_id', gen).order('created_at', { ascending: true }).limit(1)
       const meta = ((b.data ?? [])[0] as { metadata?: Record<string, unknown> } | undefined)?.metadata
       response = meta?.response && typeof meta.response === 'object' ? (meta.response as Record<string, unknown>) : null
+      const saved = readFilmQualitySnapshot(response?.quality_snapshot)
+      if (saved?.sourceGenerationId === gen && saved.provenance === 'snapshot') visualLook = saved.style?.look ?? null
     }
   }
   const evd = evidenceFromBirth(response)
@@ -82,6 +87,7 @@ export async function entregaDoFilme(admin: SupabaseClient, videoId: string): Pr
       plano: planoDoNascimento(response, v.duration),
       segundosPedidos: alvoDeDuracao(response),
       lingua: typeof response?.language === 'string' ? response.language : null,
+      visualLook,
     },
   }
 }

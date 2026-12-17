@@ -23,13 +23,14 @@ import { limparPedido, type PlanoFilme, type QuadroCena } from '@/lib/regua95/no
 import { chamarVisaoJson, type DetalheImagem, type ParteVisao, type ProvedorVisao } from '@/lib/regua95/visaoProvedor'
 
 export const JUIZ19_VERSION = 'nota_auto_v3_regua19'
-export type Categoria19 = CategoriaRevisor | 'EPOCA_ERRADA' | 'LINGUA_ERRADA' | 'ESTILO_MUDOU'
+export type Categoria19 = CategoriaRevisor | 'EPOCA_ERRADA' | 'LINGUA_ERRADA' | 'ESTILO_MUDOU' | 'ESTILO_ERRADO'
 const DEF_EXTRA = {
   EPOCA_ERRADA: 'clothing, technology, vehicles or buildings belong to another era than the era of the story',
   ESTILO_MUDOU: 'the visual style changes in the middle of the film (photorealistic ↔ cartoon/3D/anime/illustration), without the story asking for it',
+  ESTILO_ERRADO: 'the whole film uses a different medium from the specified visual target. Cite the actual medium and target across two or more distinct scenes. Exclude screens, artwork, inserts and intentional changes',
 } as const
-const definicao = (c: Categoria19) => (c === 'EPOCA_ERRADA' || c === 'ESTILO_MUDOU' ? DEF_EXTRA[c] : DEFINICAO_REVISOR[c as CategoriaRevisor] ?? '')
-const CENTRAIS19 = new Set<Categoria19>([...Array.from(CATEGORIAS_CENTRAIS), 'EPOCA_ERRADA', 'ESTILO_MUDOU'])
+const definicao = (c: Categoria19) => (c === 'EPOCA_ERRADA' || c === 'ESTILO_MUDOU' || c === 'ESTILO_ERRADO' ? DEF_EXTRA[c] : DEFINICAO_REVISOR[c as CategoriaRevisor] ?? '')
+const CENTRAIS19 = new Set<Categoria19>([...Array.from(CATEGORIAS_CENTRAIS), 'ESTILO_ERRADO', 'EPOCA_ERRADA', 'ESTILO_MUDOU'])
 
 /** A história tem época? (ano, século, período, povo antigo, guerra, "antigamente"…). Sem época, EPOCA_ERRADA não existe. */
 export function pedeEpoca(texto: string): boolean {
@@ -57,11 +58,26 @@ export type Entrada19 = {
   segundosPedidos?: number | null
   /** língua escolhida no pedido (response.language), quando há */
   linguaEscolhida?: string | null
+  shadowReview?: boolean
+  visualLook?: string | null
 }
 
 const textoDaHistoria = (e: Pick<Entrada19, 'pedido' | 'plano'>) => `${limparPedido(e.pedido)} ${e.plano.momentos.map((m) => m.fala).join(' ')}`
-export function categoriasParaVisao(e: Pick<Entrada19, 'pedido' | 'plano'>): Categoria19[] {
-  return [...CATEGORIAS_REVISOR.filter((c) => c !== 'DURACAO_CURTA'), ...(pedeEpoca(textoDaHistoria(e)) ? (['EPOCA_ERRADA'] as const) : []), 'ESTILO_MUDOU']
+// Never interpolate a customer-supplied string or infer a medium from the story.
+type ReviewLook = Pick<Entrada19, 'shadowReview' | 'visualLook'>
+function expectedMedium(e: ReviewLook) {
+  if (!e.shadowReview) return null
+  switch (e.visualLook) {
+    case 'animated3d': return '3D animation'
+    case 'photoreal': return 'photorealistic live action'
+    case 'anime': return 'anime'
+    case 'illustration': return 'illustrated storybook'
+    case 'noir': return 'black and white film noir'
+    default: return null
+  }
+}
+export function categoriasParaVisao(e: Pick<Entrada19, 'pedido' | 'plano'> & ReviewLook): Categoria19[] {
+  return [...CATEGORIAS_REVISOR.filter((c) => c !== 'DURACAO_CURTA'), ...(pedeEpoca(textoDaHistoria(e)) ? (['EPOCA_ERRADA'] as const) : []), 'ESTILO_MUDOU', ...(expectedMedium(e) ? (['ESTILO_ERRADO'] as const) : [])]
 }
 
 /** Quadros que o plano liga a cada personagem recorrente (o 1º momento é a referência). */
@@ -95,6 +111,10 @@ export function buildJuiz19(e: Entrada19, detail: DetalheImagem = 'high'): { sys
     'Step 2: compare the scenes WITH EACH OTHER. Does the visual style stay the same from the first to the last frame (photorealistic, cartoon, 3D animation, anime, illustration)? Does the main character keep the same design in every scene (species, colours, fur or hair, outfit, face, size)? A change the story does not ask for is a defect: style → ESTILO_MUDOU; the character\'s design → PERSONAGEM_TROCOU.',
     'Defect categories (use these exact names):',
     cats,
+    ...(expectedMedium(e) ? [
+      'Configured visual target = ' + expectedMedium(e) + '. Compare the actual subjects and scenery to it. For a mid-film switch use only ESTILO_MUDOU. Ignore ambiguous media and deliberate exceptions in the request.',
+    ] : []),
+    ...(e.shadowReview ? ['For TEXTO_INVENTADO identify the surface and exact stray lettering. An unreadable background alone is insufficient. For FINAL_FRACO inspect the last visible result. Do not assume an unsampled ending is missing.'] : []),
     porPers.size
       ? 'For PERSONAGEM_TROCOU compare EACH returning character separately, even in group scenes. Cite its name and visible differences in at least two different moments listed for that same character below. Compare against its first clear appearance. An insert, hidden face or different cast member is not a swap.'
       : e.plano.momentos.some(m => m.nomes.length > 0)
@@ -128,12 +148,12 @@ export function buildJuiz19(e: Entrada19, detail: DetalheImagem = 'high'): { sys
 }
 
 /** Do JSON do modelo para defeitos válidos (travas da 1ª tentativa + plano para PERSONAGEM_TROCOU + marca da casa + época). */
-export function normalizar19(json: unknown, e: Pick<Entrada19, 'plano' | 'quadros'> & Partial<Pick<Entrada19, 'pedido'>>): { defeitos: Defeito19[]; descartados: number; resumo: string } {
+export function normalizar19(json: unknown, e: Pick<Entrada19, 'plano' | 'quadros'> & ReviewLook & Partial<Pick<Entrada19, 'pedido'>>): { defeitos: Defeito19[]; descartados: number; resumo: string } {
   const o = json && typeof json === 'object' ? (json as Record<string, unknown>) : {}
   const n = e.quadros.length
   const porPers = quadrosPorPersonagem(e.plano, e.quadros)
-  const validas = new Set<string>(categoriasParaVisao({ pedido: e.pedido ?? '', plano: e.plano }))
-  const todasConhecidas = new Set<string>([...CATEGORIAS_REVISOR, 'EPOCA_ERRADA', 'ESTILO_MUDOU'])
+  const validas = new Set<string>(categoriasParaVisao({ pedido: e.pedido ?? '', plano: e.plano, shadowReview: e.shadowReview, visualLook: e.visualLook }))
+  const todasConhecidas = new Set<string>([...CATEGORIAS_REVISOR, 'EPOCA_ERRADA', 'ESTILO_MUDOU', 'ESTILO_ERRADO'])
   const defeitos: Defeito19[] = []
   let descartados = 0
   for (const raw of Array.isArray(o.defects) ? o.defects : []) {
@@ -145,12 +165,12 @@ export function normalizar19(json: unknown, e: Pick<Entrada19, 'plano' | 'quadro
     const categoria = (validas.has(nome) ? nome : 'OUTRO') as Categoria19
     const quadros = Array.from(new Set((Array.isArray(d.frames) ? d.frames : []).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < n))).sort((a, b) => a - b)
     const ev = String(d.evidence ?? '').trim()
-    const minimo = categoria === 'REPETICAO' || categoria === 'PERSONAGEM_TROCOU' || categoria === 'ESTILO_MUDOU' ? 2 : 1
+    const minimo = categoria === 'REPETICAO' || categoria === 'PERSONAGEM_TROCOU' || categoria === 'ESTILO_MUDOU' || categoria === 'ESTILO_ERRADO' ? 2 : 1
     if (quadros.length < minimo || ev.split(/\s+/).length < 3) { descartados++; continue }
     // a nossa marca no canto nunca é defeito (conserto 1)
     if (MARCA_DA_CASA.test(ev) && categoria !== 'PERSONAGEM_TROCOU' && categoria !== 'ESTILO_MUDOU') { descartados++; continue }
     if (MARCA_GENERICA.test(ev) && categoria === 'EPOCA_ERRADA') { descartados++; continue }
-    if (categoria === 'PERSONAGEM_TROCOU' || categoria === 'ESTILO_MUDOU') {
+    if (categoria === 'PERSONAGEM_TROCOU' || categoria === 'ESTILO_MUDOU' || categoria === 'ESTILO_ERRADO') {
       // tem de cruzar cenas: quadros de ≥ 2 momentos diferentes
       const momentos = new Set(quadros.map((i) => e.quadros[i].m))
       if (momentos.size < 2) { descartados++; continue }
@@ -168,7 +188,8 @@ export function normalizar19(json: unknown, e: Pick<Entrada19, 'plano' | 'quadro
   // o mesmo defeito não conta duas vezes: troca de personagem nos MESMOS quadros de uma troca de estilo é consequência dela
   const estilo = defeitos.find((d) => d.categoria === 'ESTILO_MUDOU')
   const final = estilo
-    ? defeitos.filter((d) => !(d.categoria === 'PERSONAGEM_TROCOU' && d.quadros.filter((i) => estilo.quadros.includes(i)).length >= 2) || (descartados++, false))
+    ? defeitos.filter((d) => !(d.categoria === 'ESTILO_ERRADO' ||
+        (d.categoria === 'PERSONAGEM_TROCOU' && d.quadros.filter((i) => estilo.quadros.includes(i)).length >= 2)) || (descartados++, false))
     : defeitos
   return { defeitos: final, descartados, resumo: typeof o.summary === 'string' ? o.summary.trim().slice(0, 240) : '' }
 }
@@ -215,7 +236,19 @@ export function nota19(defeitos: ReadonlyArray<Pick<Defeito19, 'categoria' | 'gr
   return Math.max(r.piso, Math.min(10, Math.round(nota * 2) / 2))
 }
 
-export type Resultado19 = { version: typeof JUIZ19_VERSION; story_review?: 'story_v1'; nota: number; defeitos: Defeito19[]; descartados: number; resumo: string; model: string; provedor: ProvedorVisao; frames: number; usd: number; ms: number; bruto: unknown }
+// Shadow sensitivity check. Keep both the defect and score. The alternative
+// is a diagnostic only, never the displayed grade, a release gate or a retry.
+export function shadowCalibration(defects: Defeito19[], regua?: ReguaJuiz19) {
+  const text = defects.filter(d => d.categoria === 'TEXTO_INVENTADO')
+  const isolated = text.length === 1 && text[0].quadros.length === 1
+  return {
+    rubric: 'visual_target_v1' as const,
+    isolated_text: isolated,
+    score_without_isolated_text: isolated ? nota19(defects.filter(d => d !== text[0]), regua) : null,
+  }
+}
+
+export type Resultado19 = { version: typeof JUIZ19_VERSION; story_review?: 'story_v1'; calibration?: ReturnType<typeof shadowCalibration>; nota: number; defeitos: Defeito19[]; descartados: number; resumo: string; model: string; provedor: ProvedorVisao; frames: number; usd: number; ms: number; bruto: unknown }
 
 export async function julgar19(e: Entrada19, opts?: { provedor?: ProvedorVisao; model?: string; tokenGateway?: string | null; fetchImpl?: typeof fetch; apiKey?: string; detail?: DetalheImagem; regua?: ReguaJuiz19; usdQuadros?: number; maxTokens?: number; tarifa?: { inPerM: number; outPerM: number } }): Promise<Resultado19 | null> {
   const t0 = Date.now()
@@ -225,5 +258,5 @@ export async function julgar19(e: Entrada19, opts?: { provedor?: ProvedorVisao; 
   if (!r) return null
   const { defeitos, descartados, resumo } = normalizar19(r.json, e)
   const todos = [...defeitos, ...defeitosDoCodigo(e)]
-  return { version: JUIZ19_VERSION, story_review: 'story_v1', nota: nota19(todos, opts?.regua), defeitos: todos, descartados, resumo, model: r.modelo, provedor: r.provedor, frames: e.quadros.length, usd: Math.round((r.usd + (opts?.usdQuadros ?? 0)) * 1e6) / 1e6, ms: Date.now() - t0, bruto: r.json }
+  return { version: JUIZ19_VERSION, story_review: 'story_v1', ...(e.shadowReview && { calibration: shadowCalibration(todos, opts?.regua) }), nota: nota19(todos, opts?.regua), defeitos: todos, descartados, resumo, model: r.modelo, provedor: r.provedor, frames: e.quadros.length, usd: Math.round((r.usd + (opts?.usdQuadros ?? 0)) * 1e6) / 1e6, ms: Date.now() - t0, bruto: r.json }
 }

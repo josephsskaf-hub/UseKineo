@@ -43,11 +43,12 @@ export function designRole(sheet: string) {
 const items = vocabulary([
   'chest|baú|cofre|coffre|truhe', 'box|caixa|caja|boîte|kiste', 'door|porta|puerta|porte|tür',
   'book|livro|libro|livre|buch', 'umbrella|guarda-chuva|paraguas|parapluie|regenschirm',
-  'key|chave|llave|clé|schlüssel', 'lantern|lanterna|farol|linterna|lanterne|laterne',
-  'ball|bola|pelota|balle', 'suitcase|mala|maleta|valise|koffer',
+  'key|chave|llave|clé|schlüssel|chiave', 'lantern|lanterna|farol|linterna|lanterne|laterne',
+  'window|janela|ventana|fenêtre|fenster|finestra', 'gate|portão|portón|portail|cancello',
+  'ball|bola|pelota|balle|palla', 'suitcase|mala|maleta|valise|koffer|valigia',
 ])
 const verbs = vocabulary([
-  'opens|opened|abre|abriu|abrió|ouvre|öffnet', 'closes|closed|shuts|fecha|fechou|cierra|cerró|ferme|schließt',
+  'opens|opened|abre|abriu|abrió|ouvre|öffnet|apre', 'closes|closed|shuts|fecha|fechou|cierra|cerró|ferme|schließt|chiude',
   'lifts|lifted|ergue|ergueu|eleva|levanta|levantou|levantó|soulève|hebt', 'lowers|lowered|abaixa|abaixou|baixou|baja|bajó|abaisse|senkt',
   'picks up|picked up|pega|pegou|recolhe|recolheu|recoge|recogió|ramasse', 'puts down|put down|posa|pousa|pousou|dépose',
 ])
@@ -62,7 +63,7 @@ for (const [a, b] of [['opens', 'closes'], ['lifts', 'lowers'], ['picks up', 'pu
 
 // Whole affirmative clauses only. No pronouns, questions, dialogue, conditions,
 // negations, multiple actions or descriptions of an action in a picture.
-const article = '(?:(?:a|an|the|o|um|uma|el|la|un|una|le|une|der|die|das|den|ein|eine|einen) )?'
+const article = '(?:(?:a|an|the|o|um|uma|el|la|un|una|le|une|der|die|das|den|ein|eine|einen|il|lo) )?'
 const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golden|silver|gray|grey|teal'
 const clothing = 'scarf|hat|cap|cape|coat|raincoat|vest|collar|backpack|jacket|sweater|satchel'
 const dressed = '(?: (?:wearing|in) (?:a |an |the )?(' + colors + ') (' + clothing + '))?'
@@ -78,11 +79,18 @@ const framing = PLANOS_DO_FILME_GRATIS.flatMap(([, text]) => {
   const short = text.split(', ').slice(0, 2).join(', ')
   return [short + '. ', short.replace(/, slow pull-back$/, '') + '. ']
 })
+/** Repair only a generated, standalone camera directive. "An anime poster",
+ * quotes, negations and other props are story content, never style switches. */
+export function cartoonMedium(shot: string) {
+  return shot.replace(/^((?:3D animated film\. |Film visual medium: [^.]+\. )?)(?:Style: )?(?:photoreal(?:istic)?(?: film| live[- ]action)?|live[- ]action(?: film)?|2D animated film|anime film|illustrated film)\. +(?=\S)/i,
+    (_, header: string) => header || '3D animated film. ')
+}
+
 function subject(s: string) {
   const body = s.replace(FRASE_DO_FINAL, '').replace(FRASE_ACAO_ATE_O_FIM, '')
     .replace(/ Mouth closed, no speaking\.$/, '')
     .replace(/,? no readable text, letters, numbers, labels or signage(?: anywhere in the frame)?(?:, no subtitles)?(?:, no watermarks)?\.?$/, '')
-    .trim().replace(/^3D animated film\. +/, '')
+    .trim().replace(/^(?:3D animated film|Film visual medium: [^.]+)\. +/, '')
   const frame = framing.find(prefix => body.startsWith(prefix))
   if (frame) return body.slice(frame.length).toLowerCase()
   return body.replace(/^(?:wide shot|medium shot|close[- ]up|full shot|wide angle|tracking shot)[.:,] /i, '')
@@ -334,18 +342,38 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
   })
 }
 
-// The earlier door pass can restore its color while leaving a reversed
-// action. Compare the exact spoken color with the English adjective. Never
-// translate or copy arbitrary words into the visual, or replace the color.
-const doorColors = vocabulary([
-  'blue|azul', 'red|vermelha|roja', 'green|verde', 'yellow|amarela|amarilla',
-  'black|preta|negra', 'white|branca|blanca', 'purple|roxa|morada',
+// Match the adjective next to a known prop, never an actor's name or outfit.
+// Only the action can be repaired. A color mismatch is ambiguous (two props).
+const propColors = vocabulary([
+  'blue|azul|bleu|bleue|blu|blaue|blauen', 'red|vermelha|vermelho|roja|rojo|rouge|rossa|rosso|rote|roten',
+  'green|verde|vert|verte|grüne|grünen', 'yellow|amarela|amarelo|amarilla|amarillo|jaune|gialla|giallo|gelbe|gelben',
+  'black|preta|preto|negra|negro|noir|noire|nera|nero|schwarze|schwarzen',
+  'white|branca|branco|blanca|blanco|blanc|blanche|bianca|bianco|weiße|weißen',
+  'purple|roxa|roxo|morada|morado|violet|violette|viola', 'golden|dourada|dourado|dorada|dorado|dorée|doré',
 ])
 function spokenAction(line: string) {
-  const postposed = / (porta|puerta) ([a-z]+)([.!]?)$/.exec(line)
-  const hue = postposed && doorColors.get(postposed[2])
-  if (!postposed || !hue) return action.exec(line)
-  return action.exec(line.slice(0,postposed.index) + ' ' + hue + ' ' + postposed[1] + postposed[3])
+  const end = / ([a-z-]+) ([a-z-]+)([.!]?)$/.exec(line)
+  if (end) {
+    const last = items.has(end[1]) && propColors.get(end[2])
+    const first = items.has(end[2]) && propColors.get(end[1])
+    if (last || first) return action.exec(line.slice(0,end.index) + ' ' + (last || first) + ' ' + (last ? end[1] : end[2]) + end[3])
+  }
+  return action.exec(line)
+}
+
+/** Only a proven matching actor and prop, in the same location. No new actors or free text. */
+export function alignLongCartoonBeat(visual: string, speech: string, lead?: string) {
+  const core = subject(visual)
+  const line = normalize(speech.trim())
+  const seen = action.exec(scenePlace(core).core)
+  const said = spokenAction(scenePlace(line).core)
+  if (!seen || !said || !items.has(seen[6]) || items.get(said[6]) !== seen[6] || seen[5] !== said[5]) return visual
+  const named = lead && normalize(lead) === seen[1] && seen[1] === said[1]
+  const role = animals.has(seen[1]) && animals.get(said[1]) === seen[1]
+  const verb = verbs.get(said[4])
+  if (!(named || role) || !verb || verb !== opposites.get(seen[4])) return visual
+  return correctActionInPlace(visual, core, line, picture =>
+    picture.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' '))
 }
 
 export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string, order?: readonly Beat[]): void {

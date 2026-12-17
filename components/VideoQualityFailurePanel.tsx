@@ -2,7 +2,7 @@
 
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
-import type { VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
+import { shortNarrationExit, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import type { QualityFailureExit } from '@/lib/qualityFailureExit'
 
 const COPY = {
@@ -65,6 +65,7 @@ const COPY = {
 export default function VideoQualityFailurePanel({ failure, exit = null, onEdit }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit: () => void }) {
   const language = useInterfaceLanguage()
   const copy = pickInterfaceCopy(COPY, language)
+  const overrun = shortNarrationExit(failure, language)
   // Same support address as components/Footer.tsx and app/trust/page.tsx.
   // This opens the user's mail client; it never sends a message automatically.
   const supportHref = `mailto:support@usekineo.com?subject=${encodeURIComponent(`Video quality check — ${failure.generationId || 'reference unavailable'}`)}`
@@ -78,18 +79,18 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit 
     <section role="alert" aria-labelledby="video-quality-failure-title" lang={language}
       style={{ background: '#181a20', border: '1px solid #756044', borderRadius: 16, padding: 24, marginBottom: 24, color: '#f5f5f7' }}>
       <p style={{ margin: '0 0 10px', color: '#e9bf79', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em' }}>KINEO · QUALITY</p>
-      <h2 id="video-quality-failure-title" style={{ margin: '0 0 12px', fontSize: 21, lineHeight: 1.3 }}>{engineExit ? copy.engineTitle : wordsToAdd !== null ? copy.wordsTitle : copy.title}</h2>
-      <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>
+      <h2 id="video-quality-failure-title" style={{ margin: '0 0 12px', fontSize: 21, lineHeight: 1.3 }}>{overrun ? overrun.title : engineExit ? copy.engineTitle : wordsToAdd !== null ? copy.wordsTitle : copy.title}</h2>
+      <p style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{overrun ? overrun.detail : engineExit ? copy.engineDetail : wordsToAdd !== null ? copy.wordsDetail(wordsToAdd) : copy.detail}</p>
       {setAside > 0 ? <p data-quality-set-aside="" style={{ margin: '0 0 14px', color: '#c0c4ce', fontSize: 14, lineHeight: 1.6 }}>{copy.setAside(setAside)}</p> : null}
       <p style={{ margin: '0 0 18px', color: '#f5f5f7', fontSize: 14, lineHeight: 1.6 }}>
-        {failure.canEdit ? failure.noDebit ? copy.noDebit : copy.refunded : copy.pending}
+        {overrun ? overrun.settled : failure.canEdit ? failure.noDebit ? copy.noDebit : copy.refunded : copy.pending}
       </p>
       {failure.generationId ? <p style={{ margin: '0 0 16px', fontSize: 12, color: '#a9afbc', overflowWrap: 'anywhere' }}>
         {copy.reference}: <code>{failure.generationId}</code>
       </p> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px', alignItems: 'center' }}>
         {failure.canEdit ? <button type="button" onClick={onEdit}
-          style={{ background: '#2997ff', color: '#fff', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{engineExit ? copy.changeEngine : wordsToAdd !== null ? copy.addWords : copy.edit}</button> : null}
+          style={{ background: '#2997ff', color: '#fff', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{overrun ? overrun.edit : engineExit ? copy.changeEngine : wordsToAdd !== null ? copy.addWords : copy.edit}</button> : null}
         <a href={supportHref} style={linkStyle}>{copy.support}</a>
         <a href="/library" style={linkStyle}>{copy.history}</a>
       </div>

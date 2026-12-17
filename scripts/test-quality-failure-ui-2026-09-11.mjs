@@ -53,9 +53,19 @@ function renderPanel(language, failure, exit = null) {
     if (name === '@/components/InterfaceLanguage') return { useInterfaceLanguage: () => language }
     // KINEO-INTERFACE-16-LINGUAS-2026-09-21: o painel escolhe a tabela pelo seletor puro com fallback para en
     if (name === '@/lib/ui/interfaceLanguage') return { pickInterfaceCopy: (table, lang) => table[lang] ?? table.en }
+    if (name === '@/lib/cinematic/qualityFailureUi') return helpers
     throw Error(`Unexpected panel import: ${name}`)
   } }).default
   return renderToStaticMarkup(React.createElement(Panel, { failure, exit, onEdit() { throw Error('SSR must not execute action') } }))
+}
+for (const language of ['en', 'es', 'de', 'fr', 'it']) {
+  const over = helpers.parseVideoQualityFailure({...response, reason:'narration_over_short_clip'},id)
+  const waiting = helpers.parseVideoQualityFailure({...response, reason:'narration_over_short_clip',claimReleased:false},id)
+  const copy = helpers.shortNarrationExit(over,language)
+  const html = renderPanel(language, over)
+  ok(html.includes(copy.title) && html.includes(copy.settled) && html.includes(copy.edit), 'Narration overrun explains the limit and confirmed release')
+  const pendingHtml = renderPanel(language, waiting)
+  ok(!pendingHtml.includes(copy.settled) && !pendingHtml.includes('<button'), 'No suggested retry or refund claim before confirmation')
 }
 for (const language of ['en', 'es', 'hi']) {
   const good = renderPanel(language, confirmed)
@@ -64,7 +74,7 @@ for (const language of ['en', 'es', 'hi']) {
   ok(good.includes('<button'), 'Settled state offers explicit edit')
   ok(!uncertain.includes('<button'), 'Uncertain state offers no retry or edit action')
   ok(uncertain.includes('mailto:support@usekineo.com'), 'Support matches existing app contact')
-  ok(uncertain.includes('href="/history"'), 'History remains reachable')
+  ok(uncertain.includes('href="/library"'), 'Library remains reachable')
   ok(uncertain.includes(id), 'App generation reference is visible')
   ok(!/retry safely|have been returned|were returned/.test(uncertain), 'Uncertain state does not claim a refund')
 }

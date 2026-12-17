@@ -10,6 +10,20 @@ export interface VideoQualityFailure {
   retryable: false
 }
 
+/** Only offer edits after the same generation has a confirmed settlement. */
+export function shortNarrationExit(failure: VideoQualityFailure | null, language: string) {
+  if (failure?.reason !== 'narration_over_short_clip' || !failure.canEdit || !failure.refundConfirmed ||
+      !failure.refunded || !failure.claimReleased || failure.noDebit) return null
+  switch (language) {
+    case 'es': return { title: 'La narración supera los 15 segundos', detail: 'Prueba con una acción y un final breve.', settled: 'Te devolvimos los créditos.', edit: 'Editar la historia' }
+    case 'de': return { title: 'Der Text dauert länger als 15 Sekunden', detail: 'Versuche es mit einer Handlung und einem kurzen Schluss.', settled: 'Deine Credits wurden zurückgebucht.', edit: 'Geschichte bearbeiten' }
+    case 'fr': return { title: 'La narration dépasse 15 secondes', detail: 'Essaie une seule action et une fin courte.', settled: 'Tes crédits ont été remboursés.', edit: 'Modifier mon histoire' }
+    case 'it': return { title: 'La narrazione supera i 15 secondi', detail: 'Prova una sola azione e un finale breve.', settled: 'I crediti sono stati restituiti.', edit: 'Modifica la storia' }
+    case 'pt': return { title: 'A narração passou de 15 segundos', detail: 'Tente uma ação e um final curto.', settled: 'Seus créditos foram devolvidos.', edit: 'Editar história' }
+    default: return { title: 'The narration ran over 15 seconds', detail: 'Try one action and a short ending.', settled: 'Your credits were returned.', edit: 'Edit my story' }
+  }
+}
+
 const safeGenerationId = (value: unknown): string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{8,100}$/.test(value) ? value : ''
 

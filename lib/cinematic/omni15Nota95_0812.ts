@@ -6,7 +6,7 @@
 // por plano. Fora desse formato, nada muda.
 import { recurringTraits, memoryForShots } from './visualMemory'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
-import { alignCartoonShots, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
+import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
 export const OMNI15_NOTA95_0812_VERSAO = 'omni15_nota95_0812_v3'
@@ -236,6 +236,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (until !== 15) return prompt
   let cabeca = linhas[0]
   const originais = planos.map((m) => (m as RegExpExecArray)[4])
+  if (continuity && fiel && !ctx.manualShots && ctx.look === 'animated3d') {
+    for (let i = 0; i < originais.length; i++) originais[i] = cartoonMedium(originais[i])
+  }
   // Image-to-video gets only the opening frame, even with several planned
   // keyframes. Only bind returning designs to an image the engine received.
   const anchoredCartoon = identidade && continuity && (ctx.look === 'animated3d' || ctx.look === 'illustration') &&

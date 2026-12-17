@@ -36,6 +36,7 @@ import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonO
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+import { parseVideoQualityFailure, shortNarrationExit } from '@/lib/cinematic/qualityFailureUi'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge' // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante sem saldo (recarga/troca), o MESMO do Studio
@@ -672,6 +673,18 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         // credits_held_by_render: o saldo está preso num filme que ainda volta sozinho — pedir compra aqui seria o defeito de 15/08.
         fail(msg ?? `You need ${cost} credits.`, `dispatch_402_${typeof data.reason === 'string' ? data.reason : 'credits'}`, data.reason !== 'credits_held_by_render')
         readBalance(); return
+      }
+      if (!res.ok && data.reason === 'narration_over_short_clip') {
+        const overrun = res.status === 422 && data.generationId === generationId
+          ? shortNarrationExit(parseVideoQualityFailure(data, generationId), ui) : null
+        if (overrun) {
+          setStage('review')
+          setError([overrun.title + '.', overrun.detail, overrun.settled].join(' '))
+        } else {
+          fail(translate('We could not confirm your credit balance. Please wait before starting another video.'), 'narration_settlement_unconfirmed')
+        }
+        readBalance()
+        return
       }
       if (!res.ok) { fail(msg ?? 'The cartoon could not start. Nothing was charged — please try again.', `dispatch_${res.status}`); return }
       if (data.generationId !== generationId) { fail('We could not verify this cartoon. Nothing was composed — please try again.', 'generation_id_mismatch'); return }
