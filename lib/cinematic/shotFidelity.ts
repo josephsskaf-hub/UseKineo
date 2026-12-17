@@ -10,7 +10,7 @@ export const SHOT_DIRECTION = [
 ].join(' ')
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
-const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
+const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','snowman|boneco de neve|muneco de nieve','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
 const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','door|porta|puerta','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
 const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron','golden|dourad[oa]|dorad[oa]']
 const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
@@ -29,7 +29,22 @@ const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] 
 // Keep the actor's clothing separate from the object of the action.
 const clothing = '(?: (?:in|wearing) (?:a |an |the )?(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie))?'
 const singleAction = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
-function enact(shot: string, line: string): string {
+// When the script both opens and closes a prop, only the ordered Cartoon
+// pass has the brief and the complete sequence. An early repair would bypass
+// its intent checks, including on the second pass through the provider adapter.
+function reversibleStates(lines: readonly string[]) {
+  const states = new Set<string>()
+  for (const raw of lines) {
+    const beat = action.exec(fold(raw))
+    if (!beat) continue
+    const item = objects.find(t => t.test.test(beat[4]))?.word
+    if (!item) continue
+    if (/^(open|ab)/.test(beat[2])) states.add('opens ' + item)
+    if (/^(clos|fe|ci|ce)/.test(beat[2])) states.add('closes ' + item)
+  }
+  return states
+}
+function enact(shot: string, line: string, states: ReadonlySet<string>): string {
   const requested = action.exec(line)
   const m = singleAction.exec(shot)
   if (!requested || !m) return shot
@@ -46,6 +61,7 @@ function enact(shot: string, line: string): string {
   // Never substitute a different active gesture (e.g. picking up an open book).
   const shown = m[2].toLowerCase()
   if ((shown === 'opens' || shown === 'closes') && verb !== 'opens' && verb !== 'closes') return shot
+  if (shown !== verb && states.has(shown + ' ' + object)) return shot
   if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
   if (verb === 'reads' && object !== 'book') return shot
   if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot
@@ -77,6 +93,7 @@ const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft dayl
 type Fact = { owner: string | undefined; item: string; hue: string }
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]
+  const states = reversibleStates(lines)
   let prior: Fact | undefined
   return shots.map((original, i) => {
     const line = fold(lines[i])
@@ -93,7 +110,7 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const anchored = alignDoor(subject, line)
     if (anchored !== subject) return rewrap(anchored)
     if (change.test(line)) return original
-    const directed = enact(subject, line)
+    const directed = enact(subject, line, states)
     const seen = visualColor.exec(directed)
     const adjusted = directed === subject ? original : rewrap(directed)
     if (!seen) return adjusted

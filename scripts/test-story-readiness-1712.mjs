@@ -33,6 +33,51 @@ assert.deepEqual([...directNarratedShots(['The fox closes the red door.','The fo
   ['The fox opens the blue door.','The fox holds the same door.'],
   'The fox opens the blue door. The fox holds the same door.',false)],
   ['The fox opens the blue door.','The fox holds the blue door.'])
+// Explicit transitions remain unresolved until the automatic director sees
+// the whole order. A narration-only guess cannot override a customer's edit.
+const {cartoonShotPolicy} = load('lib/cinematic/cartoonShotContinuity.ts')
+const {buildKling4TrialInput} = load('lib/kling4Trial.ts')
+const {geminiDoGratis0212} = load('lib/cinematic/geminiNaEsteira2511.ts')
+const {aplicarOmni15Nota95_0812} = load('lib/cinematic/omni15Nota95_0812.ts')
+const transitions = [
+ ['Lumi', ['A raposa abre o baú.', 'A raposa pega a chave.', 'A raposa fecha o baú.'],
+   ['The fox opens the chest.', 'The fox picks up the key.', 'The fox opens the chest.'],2,'fox closes the chest'],
+ ['Tico', ['O boneco de neve abre o guarda-chuva.', 'O boneco de neve pega a bola.', 'O boneco de neve fecha o guarda-chuva.'],
+   ['The snowman opens the umbrella.', 'The snowman picks up the ball.', 'The snowman opens the umbrella.'],2,'snowman closes the umbrella'],
+ ['Nori', ['El lobo abre la caja.', 'El lobo recoge la llave.', 'El lobo cierra la caja.'],
+   ['The wolf opens the box.', 'The wolf picks up the key.', 'The wolf opens the box.'],2,'wolf closes the box'],
+ ['Fynn', ['O dragão espera.', 'O dragão abre a porta azul.', 'Uma borboleta passa pela porta.'],
+   ['The dragon waits.', 'The dragon closes the red door.', 'A butterfly flies through the door.'],1,'dragon opens the blue door'],
+ ['Bibi', ['The rabbit opens the book.', 'The rabbit lifts the lantern.', 'The rabbit closes the book.'],
+   ['The rabbit opens the book.', 'The rabbit lifts the lantern.', 'The rabbit opens the book.'],2,'rabbit closes the book'],
+]
+for (const [name,lines,scenes,index,expected] of transitions) {
+  const brief = lines.join(' ')
+  const policy = cartoonShotPolicy(brief,brief,false,[])
+  if (index===2) assert.deepEqual([...directNarratedShots(scenes,lines,brief,false)],scenes,name)
+  for (const image of [true,false]) for (const manualShots of [true,false]) {
+    const {model,input} = buildKling4TrialInput(scenes,image?['https://example.invalid/frame.webp']:[],
+      {voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15,manualShots})
+    const raw = geminiDoGratis0212('on',model,input).entrada.prompt
+    for (const casaExata of [true,false]) {
+      const run = plannerShots => aplicarOmni15Nota95_0812(raw,
+        {look:'animated3d',casaExata,plannerShots,falas:lines,manualShots}).split('\n').slice(1)
+      const final = run(policy)
+      assert.equal(final.length,3)
+      assert.match(final[2],/^\d+-15 s /)
+      for (const [i,v] of final.entries()) {
+        const correct = i===index && !manualShots ? expected : scenes[i].slice(0,-1).toLowerCase()
+        assert.ok(v.toLowerCase().includes(correct),name+' '+v)
+      }
+      if (index===2) {
+        const last = scenes[index].slice(0,-1).toLowerCase()
+        for (const missing of [false,cartoonShotPolicy('Open and close.',null,false,[])]) {
+          assert.ok(run(missing)[index].toLowerCase().includes(last))
+        }
+      }
+    }
+  }
+}
 const signed = (duration) => ({duration,standard_timing_v1:true})
 for (const n of STANDARD_DURATIONS) {
   assert.equal(shortStandardCut(signed(n),n * 0.9 - 0.01),true)
@@ -60,4 +105,4 @@ const check=delivery.indexOf('shortStandardCut(prepaidCinematicClaim.response, a
 assert.ok(check>delivery.indexOf('await runFree15Gate') && check<delivery.indexOf('const result = await persistCompletedVideo'))
 assert.match(delivery.slice(check-190,check+300),/!free15GateFailure[\s\S]*status === 'settled'[\s\S]*status: 'failed', url: null[\s\S]*break entregaDoArquivo/)
 assert.match(delivery.slice(check),/refundRenderCredits\(billingReference\)[\s\S]*shortDelivery \? 'cinematic_timeline_too_short'/)
-console.log('PASS · 5 fixtures, polarity, identity, owner, edits, references, pre-debit choice and 5 delivery floors')
+console.log('PASS · 5 Cartoon transitions with and without opening frames, 5 fixtures, polarity, identity, owner, edits, references, pre-debit choice and 5 delivery floors')

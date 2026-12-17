@@ -20,6 +20,7 @@ const animals = vocabulary([
   'squirrel|esquilo|ardilla|écureuil|eichhörnchen', 'capybara|capivara|carpincho|capibara|wasserschwein',
   'rabbit|coelho|conejo|lapin|kaninchen', 'dog|cachorro|cachorra|cão|perro|perra|chien|hund',
   'cat|gato|gata|chat|katze', 'bear|urso|oso|ours|bär', 'owl|coruja|búho|hibou|eule',
+  'snowman|boneco de neve|muñeco de nieve|schneemann|bonhomme de neige', 'wolf|lobo|loba|loup',
   'duck|pato|canard|ente', 'bird|pássaro|pájaro|oiseau|vogel', 'robot|robô|roboter',
 ])
 const items = vocabulary([
@@ -49,7 +50,7 @@ const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golde
 const clothing = 'scarf|hat|cap|cape|coat|raincoat|vest|collar|backpack|jacket|sweater|satchel'
 const dressed = '(?: (?:wearing|in) (?:a |an |the )?(' + colors + ') (' + clothing + '))?'
 const object = article + '(?:(' + colors + '|wooden|brass|tiny|small|old) )?([a-z-]+)'
-const action = new RegExp('^' + article + '([a-z]+)' + dressed +
+const action = new RegExp('^' + article + '(boneco de neve|muneco de nieve|bonhomme de neige|[a-z]+)' + dressed +
   ' (picks up|picked up|puts down|put down|[a-z]+) ' + object + '[.!]?$')
 const insert = new RegExp('^(?:insert shot\\. )?(?:only )?' + object +
   ' (?:glitters|shines|rolls|falls|rests|lies)(?: on the (?:table|floor|ground))?[.!]?$')
@@ -121,7 +122,8 @@ const paths = vocabulary([
   'walk together|caminham juntos|caminan juntos',
   'play together|brincam juntos|juegan juntos',
 ])
-const animalPlurals = new Map([...animals.values()].map(a => [a === 'fox' ? 'foxes' : a + 's', a]))
+const plurals: Record<string,string> = { fox:'foxes', wolf:'wolves', snowman:'snowmen' }
+const animalPlurals = new Map([...animals.values()].map(a => [plurals[a] ?? a + 's', a]))
 const pairAction = new RegExp('^' + article + '([a-z]+) (?:and|e|y) ' + article + '([a-z]+) ([a-z ]{3,35})[.!]?$')
 const gift = /^(\p{Lu}\p{Ll}{1,23}) (?:gives|hands|passes|entrega|d[aá]|pasa) (?:the|a|o|la|el) ([\p{L}]+) (?:to|a|ao|para|para a|para o) (\p{Lu}\p{Ll}{1,23})[.!]?$/u
 const keyAlone = /^(?:(?:insert shot|close-up|plano detalhe|plano detalle)[.,]? )?(?:only|apenas|so|solo) (?:the |a |uma |una |la )?(golden )?(key|chave|llave)(?: (dourada|dorada))?(?: on the table| na mesa| en la mesa)?[.!]?$/
@@ -312,6 +314,20 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
   })
 }
 
+// The earlier door pass can restore its color while leaving a reversed
+// action. Compare the exact spoken color with the English adjective. Never
+// translate or copy arbitrary words into the visual, or replace the color.
+const doorColors = vocabulary([
+  'blue|azul', 'red|vermelha|roja', 'green|verde', 'yellow|amarela|amarilla',
+  'black|preta|negra', 'white|branca|blanca', 'purple|roxa|morada',
+])
+function spokenAction(line: string) {
+  const postposed = / (porta|puerta) ([a-z]+)([.!]?)$/.exec(line)
+  const hue = postposed && doorColors.get(postposed[2])
+  if (!postposed || !hue) return action.exec(line)
+  return action.exec(line.slice(0,postposed.index) + ' ' + hue + ' ' + postposed[1] + postposed[3])
+}
+
 export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string, order?: readonly Beat[]): void {
   if (shots.length < 2 || shots.length > 6 || shots.length !== speech.length || speech.some(s => !s.trim())) return
   // Carry an outfit only across a proven single-object cutaway. Any other
@@ -358,7 +374,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     const prior: Outfit | undefined = outfit
     outfit = undefined
     const visual = action.exec(scene)
-    const spoken = action.exec(line)
+    const spoken = spokenAction(line)
     if (!visual || !spoken) continue
     const [, actor, color, garment, motion, qualifier, item] = visual
     if (!animals.has(actor) || animals.get(spoken[1]) !== actor || !items.has(item) ||
