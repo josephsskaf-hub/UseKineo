@@ -3938,7 +3938,11 @@ ${prompt}`) } catch { return null } })()
           floorSeconds: hollywoodPath ? AUTOFIT_DOWN_FLOOR_SECONDS_HOLLYWOOD : 15,
           capacidade: { fator: CAPACIDADE_NATURAL_DA_VOZ_1112, duracoes: SUPPORTED_DURATIONS }, // KINEO-FIM-INTEIRO-1112 — nunca descer para baixo da fala (b6513e02: 51 s de fala num filme de 35 s)
         })
-        if (seguir) {
+        // Standard episodes keep their chosen length. Fall through to the existing
+        // pre-debit editor choices unless the caller expressly accepts a shorter cut.
+        const keepSelection = costQuality === 'cinematic_ai' && !wantsKling && !wantsVeo && !wantsSora &&
+          isMultiBlockDuration(requestedDuration) && body.allow_shorter_duration !== true
+        if (seguir && !keepSelection) {
           const faltavam = fit.missingWords
           duration = seguir.to
           fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
@@ -9898,6 +9902,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       aspect: aspectRequested, // KINEO-VIGIA-FORMATO-2026-09-11
       autofit_down: degrau?.applied === true,
       scenes: scenes.map((s) => s.description),
+      ...(ehStandardAssinante0712 && !faladoPedido2511 && (seedanceShortFilm || despachoMultiBloco0612?.ok)
+        ? { standard_timing_v1: true } : {}),
       scene_captions: scenes.map((s) => s.caption),
       voiceover_script: voiceoverScript,
       ...(seedanceShortFilm ? { free15_gate_version: FREE15_GATE_VERSION } : {}), // KINEO-FILME15-PERFEITO-2610 — inside the hashed/signed birth response

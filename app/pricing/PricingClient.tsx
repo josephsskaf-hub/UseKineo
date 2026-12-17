@@ -2436,7 +2436,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <span aria-hidden className="text-[12px] text-[var(--muted)] opacity-40">·</span>
           <a href="mailto:support@usekineo.com" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Contact</a>
         </div>
-        <AdvertiserIdentity className="px-4 pb-6 text-center text-[12px] text-[var(--muted)]" />
+        <AdvertiserIdentity footer className="px-4 pb-6 text-center text-[12px] text-[var(--muted)]" />
       </footer>
     </div>
   )

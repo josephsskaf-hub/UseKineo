@@ -6,7 +6,7 @@ export const SHOT_DIRECTION = [
   'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it.',
   'Track who acts, who receives and what changes. Start each cut from the preceding result. Do not replay an earlier action or reveal the outcome too soon.',
   'Each time a character returns, repeat its species or role and a distinctive visible trait instead of a pronoun. Keep markings, outfit and props tied to their owner.',
-  'Respect exits, handoffs, deliberate changes and time jumps. Keep object inserts free of unrequested people. Show the final action completing once. For a still moment preserve stillness.',
+  'Respect exits, handoffs, deliberate changes and time jumps. Keep object inserts free of unrequested people. Show the final action completing once and hold the visible result. An opened object stays open until the story closes it, and vice versa. For a still moment preserve stillness.',
 ].join(' ')
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
@@ -28,20 +28,24 @@ const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] 
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
 // Keep the actor's clothing separate from the object of the action.
 const clothing = '(?: (?:in|wearing) (?:a |an |the )?(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie))?'
-const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing+' (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
+const singleAction = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
 function enact(shot: string, line: string): string {
   const requested = action.exec(line)
-  const m = passive.exec(shot)
+  const m = singleAction.exec(shot)
   if (!requested || !m) return shot
   const actor = cast.find(t => t.test.test(requested[1]))?.word
   const object = objects.find(t => t.test.test(requested[4]))?.word
-  if (!actor || !object || m[1].toLowerCase() !== actor || m[2].toLowerCase() !== object) return shot
+  if (!actor || !object || m[1].toLowerCase() !== actor || m[3].toLowerCase() !== object) return shot
   if (requested[3] && requested[5]) return shot
   const hue = hues.find(t => t.test.test(requested[3] ?? requested[5] ?? ''))?.word
   const v = requested[2]
   const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks'
     : /^(reads|le|leu|lee|leyo)$/.test(v) ? 'reads' : /^(throws|lanc|lanz)/.test(v) ? 'throws'
     : /^(picks|picked|recog|pega|pegou|apanh)/.test(v) ? 'picks up' : 'lifts'
+  // Correct a reversed state only for an explicit matching actor and prop.
+  // Never substitute a different active gesture (e.g. picking up an open book).
+  const shown = m[2].toLowerCase()
+  if ((shown === 'opens' || shown === 'closes') && verb !== 'opens' && verb !== 'closes') return shot
   if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
   if (verb === 'reads' && object !== 'book') return shot
   if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot
@@ -57,7 +61,7 @@ function enact(shot: string, line: string): string {
     const det = /^ the /i.test(part[0]) ? 'the' : /^[aeiou]/.test(hue) ? 'an' : 'a'
     shot = shot.slice(0,part.index) + ' '+det+' '+hue+' '+noun
   }
-  return shot.replace(/ (?:looks at|stares at|watches|stands beside|stands by|gazes at) /i, ' '+verb+' ')
+  return shot.replace(' '+m[2]+' ', ' '+verb+' ')
 }
 
 // Require the same single owner and object. Never infer a change from lighting,
@@ -89,22 +93,24 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const anchored = alignDoor(subject, line)
     if (anchored !== subject) return rewrap(anchored)
     if (change.test(line)) return original
-    const seen = visualColor.exec(subject)
-    if (!seen) return rewrap(enact(subject, line))
+    const directed = enact(subject, line)
+    const seen = visualColor.exec(directed)
+    const adjusted = directed === subject ? original : rewrap(directed)
+    if (!seen) return adjusted
     const m = spokenColor.exec(line)
     const back = same.exec(line)
-    if (!m && !back) return original
+    if (!m && !back) return adjusted
     const owner = cast.find(t => t.test.test(m?.[1] ?? back?.[1] ?? ''))?.word
     const item = objects.find(t => t.test.test(m?.[3] ?? m?.[4] ?? back?.[2] ?? ''))?.word
-    if (!item || item !== seen[3].toLowerCase() || owner !== seen[1]?.toLowerCase()) return original
+    if (!item || item !== seen[3].toLowerCase() || owner !== seen[1]?.toLowerCase()) return adjusted
     const hue = m ? hues.find(t => t.test.test(m[2] ?? m[5]))?.word
       : last && last.item === item && last.owner === owner ? last.hue : undefined
-    if (!hue) return original
+    if (!hue) return adjusted
     prior = {owner, item, hue}
     const old = seen[2]
-    if (hue === old.toLowerCase()) return original
+    if (hue === old.toLowerCase()) return adjusted
     const replacement = /^[A-Z]/.test(old) ? hue[0].toUpperCase()+hue.slice(1) : hue
-    return rewrap(subject.replace(old, replacement))
+    return rewrap(directed.replace(old, replacement))
   })
 }
 

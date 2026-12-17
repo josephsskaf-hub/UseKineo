@@ -46,7 +46,7 @@ import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { reviewBeforeDelivery } from '@/lib/cinematic/preDeliveryVision'
-import { reviewDuration } from '@/lib/cinematic/deliveryReview'
+import { reviewDuration, shortStandardCut } from '@/lib/cinematic/deliveryReview'
 import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
 import { produtoDoVideo } from '@/lib/regua95/contexto' // KINEO-NOTA-AUTO-1MIN-1311
@@ -618,6 +618,7 @@ export async function GET(
     }
 
     let barradoPorNudez = false // KINEO-FILTRO-NUDEZ-3011 — o arquivo pronto barrou no portão de nudez: vai ao ramo de falha (estorno oficial), nunca ao cliente
+    let shortDelivery = false
     entregaDoArquivo: if (state.status === 'succeeded' && state.url) { // KINEO-FILTRO-NUDEZ-3011 — + rótulo (o portão de nudez sai daqui para o ramo de falha); era: if (state.status === 'succeeded' && state.url) {
       const deliveredEngine = recordedFilmEngine(filmEngineUsed(prepaidCinematicClaim, prepaidAvatarClaim ? 'avatar' : intent?.quality))
       if (prepaidCinematicClaim?.status === 'released') {
@@ -697,9 +698,16 @@ export async function GET(
       // replacement runtime after a retry. Never infer success from missing data.
       if (quality === 'cinematic_ai' && prepaidCinematicClaim) {
         const ordered = prepaidCinematicClaim.response?.duration
-        const actual = ordered === 15 ? state.durationSeconds : state.exactDurationSeconds
+        const actual = priorVisualGate !== null ? state.durationSeconds : state.exactDurationSeconds
         const verdict = reviewDuration(ordered, actual)
         if (verdict === 'short') console.warn('[standard-delivery-review]', { ordered, actual, deliveredEngine })
+        // A failed free gate has already reconciled its credits. Never settle twice.
+        if (!free15GateFailure && prepaidCinematicClaim.status === 'settled' &&
+            prepaidCinematicClaim.userId === user.id && shortStandardCut(prepaidCinematicClaim.response, actual)) {
+          shortDelivery = true
+          state = { ...state, status: 'failed', url: null, error: 'The finished video was shorter than the confirmed duration.' }
+          break entregaDoArquivo
+        }
       }
       if (typeof state.durationSeconds === 'number' && state.durationSeconds > 0) {
         duration = Math.round(state.durationSeconds)
@@ -1864,7 +1872,7 @@ export async function GET(
         // KINEO-FAILURE-REASON-2026-07-30 — the ONLY branch where the render
         // provider genuinely reported failure. Everything else that reaches the
         // client as `phase:'failed'` is ours.
-        failure_reason: barradoPorNudez ? 'content_safety_blocked' : state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed', // KINEO-FILTRO-NUDEZ-3011 — era: state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed',
+        failure_reason: barradoPorNudez ? 'content_safety_blocked' : shortDelivery ? 'cinematic_timeline_too_short' : state.status === 'cancelled' ? 'provider_render_cancelled' : 'provider_render_failed',
         error:
           (state.error ?? 'Render failed.') +
           (prepaidCinematicClaim

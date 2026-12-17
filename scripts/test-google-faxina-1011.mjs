@@ -169,7 +169,7 @@ async function provaCheckout(ov = {}) {
     if (ua.includes('Googlebot') && copia.action === 'pass') p.push('3 Googlebot passa só copiando kc=1')
   }
   const mw = src(ov, MW)
-  if (!mw.includes('checkoutGateHtml(checkoutGatePageReason(gate))') || !mw.includes('status: checkoutGateStatus(gate)')) p.push('3 o middleware não usa a mesma página/status do portão')
+  if (!mw.includes('checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))') || !mw.includes('status: checkoutGateStatus(gate)')) p.push('3 o middleware não usa a mesma página/status do portão')
   return p
 }
 
@@ -249,6 +249,11 @@ async function provaRefundELegal(ov = {}) {
   if (A.ADVERTISER_US_LOCATION !== 'Miami, FL, USA') p.push(`7 o local dos EUA não é só a cidade: "${A.ADVERTISER_US_LOCATION}"`)
   const Comp = L(ADV_C).default
   const out = JSON.stringify(Comp({}))
+  const footer = JSON.stringify(Comp({ footer: true }))
+  if (footer.includes(A.ADVERTISER_OPERATOR) || ![A.ADVERTISER_LOCATION, A.ADVERTISER_US_LOCATION, '/trust', `mailto:${A.ADVERTISER_SUPPORT_EMAIL}`].every(part => footer.includes(part))) p.push('7 rodapé público deve exibir só marca, cidades e suporte')
+  for (const rel of ['components/Footer.tsx', 'app/pricing/PricingClient.tsx']) {
+    if (!/<AdvertiserIdentity footer\b/.test(src(ov, rel))) p.push(`7 ${rel} não usa o rodapé sem nome pessoal`)
+  }
   if (!out.includes(A.ADVERTISER_IDENTITY_LINE) || !out.includes(`mailto:${A.ADVERTISER_SUPPORT_EMAIL}`)) p.push('7 o componente não mostra a frase + o e-mail da constante')
   for (const rel of ['components/Footer.tsx', 'app/terms/page.tsx', 'app/privacy/page.tsx', 'app/pricing/PricingClient.tsx', REFUND, ADV_C]) {
     if (/Joseph Selim|São Paulo, Brazil|operated by/.test(src(ov, rel))) p.push(`7 ${rel} digita a identidade (fora da fonte única)`)
@@ -293,7 +298,7 @@ const MUTANTES = [
   ['M8 portão volta a levar 403', provaCheckout, troca(GATE, '  return 200\n}', "  return _decision.action === 'gate' ? 403 : 200\n}")],
   ['M9 página do robô leva o nome dele', provaCheckout, troca(GATE, "  return decision.action === 'pass' ? decision.reason : 'no_click_proof'", '  return decision.reason')],
   ['M10 marca copiada passa', provaCheckout, troca(GATE, '&& clickMark && userActivation)', '&& (clickMark || userActivation))')],
-  ['M11 middleware põe o motivo cru na página', provaCheckout, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate))', 'checkoutGateHtml(gate.reason)')],
+  ['M11 middleware põe o motivo cru na página', provaCheckout, troca(MW, 'checkoutGateHtml(checkoutGatePageReason(gate), checkoutGatePlan(request.nextUrl.searchParams))', 'checkoutGateHtml(gate.reason, checkoutGatePlan(request.nextUrl.searchParams))')],
   ['M12 caixa volta a depender do país', provaCaixa, troca(CAIXA, "  const linhas: CaixaLinha[] = [{ id: 'filme',", "  const linhas: CaixaLinha[] = arguments[0] === false ? [] : [{ id: 'filme',")],
   ['M13 caixa perde a cláusula', provaCaixa, troca(CAIXA, 'Your first film is free${FREE_FILM_COUNTRY_CLAUSE}`', 'Your first film is free`')],
   ['M14 home volta a ler o país', provaCaixa, troca('app/page.tsx', '        initialUser={user ? { id: user.id } : null}\n', "        initialUser={user ? { id: user.id } : null}\n        freeFilmInCountry={filmeGratisPermitido(headers().get('x-vercel-ip-country'))}\n")],
@@ -308,7 +313,7 @@ const MUTANTES = [
   ['M21 CEP na constante', provaRefundELegal, troca(ADV, "export const ADVERTISER_LOCATION = 'São Paulo, Brazil'", "export const ADVERTISER_LOCATION = 'São Paulo, Brazil, 01310-100'")],
   ['M22 componente digita o nome', provaRefundELegal, troca(ADV_C, '      {ADVERTISER_IDENTITY_LINE} Contact:', '      Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil. Contact:')],
   ['M23 componente sem o e-mail', provaRefundELegal, troca(ADV_C, 'href={`mailto:${ADVERTISER_SUPPORT_EMAIL}`}', 'href="/support"')],
-  ['M24 rodapé digita a identidade', provaRefundELegal, troca('components/Footer.tsx', "        <AdvertiserIdentity style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />", "        <p>Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil.</p>")],
+  ['M24 rodapé digita a identidade', provaRefundELegal, troca('components/Footer.tsx', "        <AdvertiserIdentity footer style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />", "        <p>Kineo is operated by Joseph Selim Skaf, São Paulo, Brazil.</p>")],
   ['M25 /trust volta a digitar o nome', provaEmBreve, troca('app/trust/page.tsx', 'built and operated by ${ADVERTISER_OPERATOR} (${ADVERTISER_LOCATIONS}).', 'built and operated by Joseph Skaf.')],
   ['M20 Terms sem a identidade', provaRefundELegal, troca('app/terms/page.tsx', "          <AdvertiserIdentity style={{ margin: 0, fontSize: '0.92rem', color: '#CBD5E1' }} />\n", '')],
 ]

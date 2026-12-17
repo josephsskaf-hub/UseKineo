@@ -13,6 +13,12 @@ export function reviewDuration(requested: unknown, actual: unknown) {
   return actual < requested * 0.9 ? 'short' : 'within_floor'
 }
 
+// Only new signed Standard orders opt in. Past library items and unmeasured cuts
+// must not be rejected on a later poll or on the basis of a rounded player value.
+export function shortStandardCut(order: Record<string, unknown> | null | undefined, seconds: unknown): boolean {
+  return order?.standard_timing_v1 === true && reviewDuration(order.duration, seconds) === 'short'
+}
+
 export function reviewTimeline(source: Source, requested: unknown) {
   const end = source.duration
   const duration = reviewDuration(requested, end)

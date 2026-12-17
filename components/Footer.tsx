@@ -423,7 +423,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
             Contact
           </UiLabel></a>
         </div>
-        <AdvertiserIdentity style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />
+        <AdvertiserIdentity footer style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />
       </div>
       <style dangerouslySetInnerHTML={{ __html: footerCss }} />
     </footer>

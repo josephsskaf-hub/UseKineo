@@ -73,7 +73,7 @@ import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
 import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
-import { reviewTimeline } from '@/lib/cinematic/deliveryReview'
+import { reviewTimeline, shortStandardCut } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource, quarantineCachedNarration, recoverPilotNarration, canTryPortugueseVoice, verifiedPilotTake } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
@@ -3849,6 +3849,15 @@ export async function POST(req: NextRequest) {
       if (review && (review.duration === 'short' || review.outside || review.clipped || (review.gapMs ?? 0) > 80)) {
         console.warn('[standard-timeline-review]', review)
       }
+    }
+
+    // The server-signed target is independent of the browser duration and the TTS clock.
+    if (quality === 'cinematic_ai' && !isServiceFinish && !avatarMode && !hasUserVoice && !composeInputs.falaDoMotor &&
+        cinematicBirthClaim?.userId === authenticatedUserId && shortStandardCut(cinematicBirthClaim.response, source.duration)) {
+      return rejectBeforeProviderSubmission(NextResponse.json({
+        error: 'The assembled scenes are too short for the selected duration. The final render was stopped.',
+        qualityCheckFailed: true, reason: 'cinematic_timeline_too_short', retryable: false, generationId,
+      }, { status: 422 }))
     }
 
     // Use only the server's Standard claim and our final, unedited narration.
