@@ -285,6 +285,33 @@ assert.doesNotMatch(repeated.prompts[2],/wolf opens the box/i)
 const landing=["A green baby dragon opens a blue door in the tree trunk.","A yellow butterfly flies through the door.","A yellow butterfly lands on a child's nose."]
 const spoken=['Fynn abre a porta azul no tronco da árvore.','Uma borboleta amarela abre as asas.','Ela pousa no nariz do dragãozinho.']
 const fynn = prepare(spoken,landing,{id:'fynn',lang:'pt'})
+// Regression from the Fynn pilot. These are generated test variants, not
+// transcripts of actual prompts. Check what reaches all three adapters.
+const flight = ['Fynn encontra uma chave dourada e abre a porta azul no tronco da árvore.',
+  'Lá dentro uma borboleta amarela abre as asas.', 'Voa pela porta ainda aberta e pousa no nariz do dragãozinho.']
+const approaches = [
+  "A yellow butterfly lands gently on a boy's nose.",
+  "Close-up of a golden yellow butterfly landing on the small boy's nose.",
+  "Close shot: a bright yellow butterfly flies through the open doorway and lands on the smiling child's nose.",
+  "A yellow butterfly flies through the open door and lands gently on his nose.",
+  "A yellow butterfly lands on his nose, making him smile.",
+  "A yellow butterfly flies onto the nose of a little boy.",
+]
+for (const last of approaches) {
+  const draft=prepare(flight,[...landing.slice(0,2),last],{id:'fynn',lang:'pt',captions:true})
+  for (const [input,mode] of [[draft,'text'],[draft,'still'],[paidInput(draft),'reference']]) {
+    const shot=renderInput(input,mode)[2]
+    assert.match(shot,/same dragon's nose/i)
+    assert.doesNotMatch(shot.replace('gentle child-friendly scene',''),/\b(?:boy|child|kid|girl)\b/i)
+    if (last.includes('through')) assert.match(shot,/through the open door/)
+  }
+}
+for (const last of ["A yellow butterfly lands on the child's nose as a girl watches.",
+    'A yellow butterfly lands on his nose?','A yellow butterfly lands on the fox’s nose.',
+    "A yellow butterfly does not land on a boy's nose."]) {
+  const draft=prepare(flight,[...landing.slice(0,2),last],{id:'fynn',lang:'pt'})
+  assert.doesNotMatch(draft.prompts[2],/same dragon's nose/)
+}
 for(const [input,mode] of [[fynn,'text'],[fynn,'still'],[paidInput(fynn),'reference']]) {
   const shot=renderInput(input,mode)[2]
   assert.match(shot,/same dragon's nose/)
@@ -300,6 +327,8 @@ for (const [initial,ending,id,options] of [
 ]) {
   const story=prepare([initial,spoken[1],ending],landing,{id,lang:'pt',...options})
   assert.doesNotMatch(story.prompts[2],/same dragon's nose/)
+  const longer=prepare([initial,spoken[1],ending],[...landing.slice(0,2),approaches[2]],{id,lang:'pt',...options})
+  assert.doesNotMatch(longer.prompts[2],/same dragon's nose/)
 }
 for (const [first,end,id] of [
   ['Another fox arrives.','The fox closes the chest.','lumi'],

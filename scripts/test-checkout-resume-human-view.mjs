@@ -68,7 +68,7 @@ const offer = {
 }
 
 equal(policy.CHECKOUT_RESUME_HUMAN_VIEW_VERSION, 'checkout_resume_human_view_v1', 'version is stable')
-equal(policy.CHECKOUT_RESUME_CHOICE_VERSION, 'resume_own_film_v2', 'commercial choice version identifies owner-film proof')
+equal(policy.CHECKOUT_RESUME_CHOICE_VERSION, 'resume_own_film_v3', 'commercial choice version identifies owner-film proof')
 equal(policy.CHECKOUT_RESUME_VISIBLE_RATIO, 0.5, 'threshold is 50%')
 equal(policy.CHECKOUT_RESUME_DWELL_MS, 1000, 'dwell is one second')
 equal(policy.CHECKOUT_RESUME_RETRY_DELAY_MS, 1500, 'retry is bounded')
@@ -78,7 +78,7 @@ equal(metadata.surface, 'checkout_resume_banner', 'surface is explicit')
 equal(metadata.placement, 'global_fixed_bottom', 'placement is explicit')
 equal(metadata.actor_unit, 'authenticated_user', 'actor unit is a person')
 equal(metadata.event_unit, 'resume_choice_human_view', 'event unit is explicit')
-equal(metadata.resume_choice_version, 'resume_own_film_v2', 'metadata joins the commercial variant')
+equal(metadata.resume_choice_version, 'resume_own_film_v3', 'metadata joins the commercial variant')
 equal(metadata.dedupe_scope, 'browser_tab', 'dedupe scope is honest')
 equal(metadata.tier, 'basic', 'tier is categorical')
 equal(metadata.billing, 'monthly', 'billing is categorical')
@@ -101,7 +101,7 @@ const standardOffer = { ...offer, planFit: null }
 equal(policy.checkoutResumeHumanViewMetadata(standardOffer).checkout_origin, 'standard', 'standard checkout is separate')
 const marker = policy.checkoutResumeHumanViewMarker(offer)
 check(marker.includes(policy.CHECKOUT_RESUME_HUMAN_VIEW_VERSION), 'marker carries version')
-check(marker.includes('resume_own_film_v2:basic:monthly:usd:open_session'), 'marker carries variant and offer identity')
+check(marker.includes('resume_own_film_v3:basic:monthly:usd:open_session'), 'marker carries variant and offer identity')
 check(marker !== policy.checkoutResumeHumanViewMarker(offer, 'resume_smaller_choice_v2'), 'new commercial variant gets a new marker')
 check(marker !== policy.checkoutResumeHumanViewMarker({ ...offer, destinationKind: 'internal_retry' }), 'destination change creates a new offer key')
 check(marker !== policy.checkoutResumeHumanViewMarker({ ...offer, tier: 'starter' }), 'tier change creates a new offer key')
@@ -360,7 +360,8 @@ check(clientSource.includes('humanViewStopRef.current?.()'), 'actions stop the d
 // R15 added deliveryState as a real visibility invalidator: while a film is in
 // flight the choice is not rendered and must not earn the human denominator.
 // This updates the exact dependency contract; it does not weaken the check.
-check(clientSource.includes('[checkout.pending, deliveryState, offer, pathname, stalled]'), 'every visibility invalidator restarts the effect')
+check(clientSource.includes('[checkout.pending, deliveryState, film, offer, pathname, stalled]'), 'every visibility invalidator including the film proof restarts the effect')
+check(clientSource.includes('const metadata = { ...view, ...checkoutResumeFilmTelemetry(film) }'), 'human exposure carries the same closed proof fields as the click')
 check(policySource.includes("'checkout_resume_choice_viewed'"), 'human event is declared in the policy')
 
 console.log('checkout-resume-human-view: ' + checks + '/' + checks + ' checks passed')

@@ -97,7 +97,7 @@ ok(source('lib/checkoutResumeSurface.ts').includes("'autopilot'"), 'shared respo
 ok(banner.includes("'/pricing'"), 'global banner is suppressed where the contextual card owns recovery')
 ok(banner.includes('{savedGoal}'), 'global banner restores the concrete video goal')
 ok(banner.includes("film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'"), 'global CTA names delivered value, saved goal, and ordinary recovery')
-ok(source('lib/growth/checkoutResumeHumanView.ts').includes("'resume_own_film_v2' as const"), 'resume choice is attributable to its canonical stable version')
+ok(source('lib/growth/checkoutResumeHumanView.ts').includes("'resume_own_film_v3' as const"), 'resume choice is attributable to its canonical stable version')
 ok(banner.includes("COMPARE_PLANS_HREF = '/pricing?intent_campaign=checkout_resume_smaller_v1#plans'"), 'secondary choice lands on the exact pricing-card anchor')
 ok(banner.includes("aria-label={offer.tier === 'starter' ? 'Compare plans' : 'See smaller subscription plans'}"), 'Starter compares plans without promising a lower tier')
 ok(banner.includes("trackEvent('checkout_resume_smaller_plan_clicked'"), 'smaller-plan navigation is measurable')

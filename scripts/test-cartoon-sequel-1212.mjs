@@ -25,6 +25,12 @@ const dragon = 'Fynn enters the meadow. He puffs smoke. He finds a candle. Fynn 
 assert.deepEqual(cartoonBeats(dragon), ['Fynn enters the meadow.', 'He finds a candle.', 'Fynn lights the candle.'])
 assert.deepEqual(cartoonBeats('A pergunta?'), ['A pergunta?'])
 assert.deepEqual(cartoonBeats('誰が来た？猫が来た。'), ['猫が来た。'])
+const key = 'Fynn encontra uma chave. Fynn abre a porta azul. Uma borboleta passa pela porta. Ela pousa no nariz do dragãozinho.'
+assert.deepEqual(cartoonBeats(key, 15), ['Fynn encontra uma chave.', 'Fynn abre a porta azul. Uma borboleta passa pela porta.', 'Ela pousa no nariz do dragãozinho.'])
+assert.equal(cartoonBeats(dragon, 15).join(' '), dragon)
+assert.equal(cartoonBeats('誰が来た？猫が来た。ねこが走る。どこへ？', 15).join(''), '誰が来た？猫が来た。ねこが走る。どこへ？')
+assert.deepEqual(cartoonBeats(key, 35), cartoonBeats(key))
+assert.deepEqual(cartoonBeats('', 15), [])
 const candle = cartoonMemory({...input, character:'fynn', script:dragon})
 assert.match(candle.ending, /lights the candle/)
 assert.equal(nextCartoonIdeas(candle, 'en')[0].title, 'A wish with wings')

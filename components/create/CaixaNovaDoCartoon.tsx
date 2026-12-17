@@ -161,8 +161,8 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const [editing, setEditing] = useState(false)
   const fullScript = editing || Boolean(k.editedRefusal) || !k.script.trim() || reviewDoor
   useEffect(() => { if (!revisando) setEditing(false) }, [revisando])
-  const preview = revisando && !fullScript ? <ol className="toon-beats" lang={k.language} translate="no">
-    {cartoonBeats(k.script).map((beat,i) => <li key={i}><span aria-hidden="true">0{i+1}</span><p dir="auto">{beat}</p></li>)}
+  const preview = revisando && !fullScript ? <ol className="toon-beats" data-complete={k.duration === 15 || undefined} lang={k.language} translate="no">
+    {cartoonBeats(k.script, k.duration).map((beat,i) => <li key={i}><span aria-hidden="true">0{i+1}</span><p dir="auto">{beat}</p></li>)}
   </ol> : undefined
   const review = {
     en: { title: 'Edit your story', info: 'Narration & guidelines' },

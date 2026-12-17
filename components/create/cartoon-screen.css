@@ -20,6 +20,7 @@ main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-caixa {border-radi
 .toon-beats span {font:700 12px/1.5 var(--reading);letter-spacing:.06em;color:var(--sp-action,#ffbd6d)}
 html[data-theme=light] .toon-beats span {color:#925200}
 .toon-beats p {margin:0;font:500 clamp(16px,1.06vw,19px)/1.47 var(--reading);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-align:start}
+.toon-beats[data-complete] p {display:block;-webkit-line-clamp:unset;overflow:visible}
 main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-acoes {flex-wrap:wrap;margin:0 0 16px}
 main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-acao {min-height:42px}
 main.recreate.cx-tela[data-cartoon-etapa=review] .cx-area .cx-base {display:flex;flex-wrap:wrap;gap:10px}

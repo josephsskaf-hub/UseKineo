@@ -165,7 +165,22 @@ function landingOwner(visuals: readonly string[], lines: readonly string[]): str
   return new RegExp('\\b' + species + '\\b', 'i').test(prior) ? species : undefined
 }
 
-function correctLanding(shot: string, owner: string): string {
+// Editor only. Match a single camera cue, a small flying animal, an optional
+// doorway crossing and one landing. Keep the actual approach and camera words.
+// A second actor, a quote or an unrelated action makes the whole match fail.
+const approach = /^(?:(?:close-up|close shot)(?: of| on|:)? )?(?:(?:the|a|an) )?(?:(?:little|tiny|bright|yellow|blue|red|golden|small) ){0,3}(?:butterfly|bird|ladybug|moth|bee) (?:flies through the (?:open )?(?:doorway|door) and )?(?:(?:gently )?(?:lands|landing|settles|perches)(?: gently)? on|flies onto) /i
+const contact = /^(?:(?:the |a )?(?:(?:little|small|young|smiling) ){0,2}(?:boy|girl|child|kid)['’]s|his|her|its) (nose|snout)(, making (?:him|her) smile)?([.!]?)$/i
+const invertedContact = /^the (nose|snout) of (?:the |a )?(?:(?:little|small|young|smiling) ){0,2}(?:boy|girl|child|kid)([.!]?)$/i
+
+function correctLanding(shot: string, owner: string, editor: boolean): string {
+  if (editor) {
+    const prefix = approach.exec(shot)?.[0]
+    if (!prefix) return shot
+    const target = shot.slice(prefix.length)
+    const match = contact.exec(target) ?? invertedContact.exec(target)
+    if (!match) return shot
+    return prefix + 'the same ' + owner + "'s " + match[1] + match.slice(2).join('')
+  }
   // Exact, single-action camera descriptions only. No free-form substitution.
   return shot.replace(/^((?:Close-up (?:of |on )?)?(?:the |a |an )?(?:little |tiny |yellow |blue |red |golden )?(?:butterfly|bird|ladybug|moth|bee) (?:lands|settles|perches) on )(?:(?:(?:the |a )?(?:young |little )?(?:boy|girl|child|kid)['’]s)|his|her|its) (nose|snout)([.!]?)$/i,
     (_, start, part, end) => start + 'the same ' + owner + "'s " + part + end)
@@ -192,7 +207,7 @@ export function reconcileShots(visuals: readonly string[], speech: readonly stri
     const tail = stockTail.exec(original)?.[0] ?? ''
     const core = original.slice(0, original.length - tail.length)
     if (!core.trim() || /@(?:image|audio|video)|<image_ref_|\b(?:caption|sign says|reads|written|dialogue)\b|[?”“"]/i.test(core)) return original
-    let shot = returning && i === visuals.length - 1 ? correctLanding(core, returning) : core
+    let shot = returning && i === visuals.length - 1 ? correctLanding(core, returning, typeof autoCast === 'string') : core
     if (!b.ambiguous && doorway.test(t) && !/\b(?:doors|hatches|portas|puertas|trampillas)\b/.test(t)) {
       const place = b.place ?? (sameDoor ? beats.find(v => v.place)?.place : undefined)
       const hold = b.closed || (sameDoor && reveal > i && !/\b(?:open|ajar|aberta|abierta)\b/.test(t))

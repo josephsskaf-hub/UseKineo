@@ -63,7 +63,21 @@ export default function CheckoutResumeBanner() {
   const [deliveryState, setDeliveryState] = useState<CheckoutResumeDeliveryState>('checking')
   const viewedKey = useRef<string | null>(null)
   const deliverySuppressedKey = useRef<string | null>(null)
-  const film = useCheckoutResumeFilm(offer !== null)
+  // A render can finish without navigation. Fetch the owner's latest film
+  // when the delivery guard clears, not while the last clip is still pending.
+  const film = useCheckoutResumeFilm(offer !== null && deliveryState === 'clear')
+  const [showPreview, setShowPreview] = useState(false)
+  // CSS hides the video on narrow screens or for reduced motion. Avoid
+  // downloading it and counting a loaded preview behind that hidden slot.
+  const hasProof = Boolean(film)
+  useEffect(() => {
+    if (!hasProof || typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('(min-width: 376px) and (prefers-reduced-motion: no-preference)')
+    const sync = () => setShowPreview(media.matches)
+    sync()
+    media.addEventListener?.('change', sync)
+    return () => media.removeEventListener?.('change', sync)
+  }, [hasProof])
   const filmLoadedKey = useRef<string | null>(null)
   const choiceRef = useRef<HTMLDivElement | null>(null)
   const humanViewStopRef = useRef<(() => void) | null>(null)
@@ -265,7 +279,10 @@ export default function CheckoutResumeBanner() {
       offer,
       storage,
       withExclusiveClaim: async (claimName, task) => await lockManager.request(claimName, task),
-      transport: (eventName, metadata) => trackClosedEvent(eventName, metadata),
+      transport: (eventName, view) => {
+        const metadata = { ...view, ...checkoutResumeFilmTelemetry(film) }
+        return trackClosedEvent(eventName, metadata)
+      },
     })
     if (recorder.wasSettled()) return
 
@@ -358,7 +375,7 @@ export default function CheckoutResumeBanner() {
     document.addEventListener('visibilitychange', handleVisibility)
 
     return () => stop()
-  }, [checkout.pending, deliveryState, offer, pathname, stalled])
+  }, [checkout.pending, deliveryState, film, offer, pathname, stalled])
 
   if (!offer || shouldHide(pathname) || stalled || deliveryState !== 'clear') return null
 
@@ -423,7 +440,7 @@ export default function CheckoutResumeBanner() {
       }}
     >
       <div className={styles.art}>
-      {film ? (
+      {film && showPreview ? (
         <video
           src={film.playbackUrl}
           poster={film.posterUrl ?? undefined}
@@ -439,12 +456,12 @@ export default function CheckoutResumeBanner() {
             })
           }}
         />
-      ) : <span aria-hidden="true" className={styles.mark}>✦</span>}
+      ) : !film ? <span aria-hidden="true" className={styles.mark}>✦</span> : null}
       </div>
       <div className={styles.copy} style={{ minWidth: 0, flex: 1 }}>
         <div className={styles.label}>{offer.planName} · <CheckoutText>{film ? 'Your latest film is ready' : 'Saved checkout'}</CheckoutText></div>
         <div className={styles.heading}>
-          <CheckoutText>{film ? 'Make the next episode' : 'Start with your own story'}</CheckoutText>
+          <CheckoutText>{film ? 'Make your next episode without a watermark' : 'Create a narrated film from an idea'}</CheckoutText>
         </div>
         {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
 
