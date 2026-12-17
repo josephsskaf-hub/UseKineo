@@ -30,6 +30,7 @@ import { assessEvidence, inspectFrameEvidence, isScore, objectRecord, type Evide
 // EM 03/11/2026 — notas de filme depois desta data podem ganhar os tetos novos (época 70, pessoa 75, plano parado 80).
 import { PIXEL_ISSUES_0311, contextoDasPerguntas0311, rubricaHonesta0311, segundosParados0311 } from '@/lib/regua95/perguntasHonestas'
 
+import { combineStoryReviews, reviewEvidence, storyRubric, type StoryPass, type StoryReview } from './storyReview'
 export const PIXEL_SCORE_EVENT = 'pixel_score'
 // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — DEGRAU NO HISTÓRICO EM 02/11/2026: a partir desta data, no cron da régua, a marca d'água
 // MEDIDA ("usekineo.com/free" no topo, quando o RenderScript gravado a tem) deixa de contar como "texto inventado" (teto 85).
@@ -137,6 +138,8 @@ export async function extractFramesFal(
 
 /** O que o vídeo deveria mostrar — o "brief" do juiz de visão, por produto. */
 export type PixelContext = {
+  /** Post-delivery film measurement only, never inferred for free-trial gates. */
+  reviewStory?: boolean
   product: ProdutoRegua
   engine?: string | null
   /** o que a pessoa pediu (ideia original, brief do anúncio, prompt do clipe) */
@@ -164,6 +167,7 @@ const PIXEL_ISSUES_ACEITOS: readonly string[] = [...PIXEL_ISSUES, ...PIXEL_ISSUE
 export type PixelFrameVerdict = { i: number; t: number | null; subject: string; score: number; issues: PixelIssue[]; note: string }
 
 export type PixelResult = EvidenceAssessment & {
+  story_review?: StoryReview
   version: string
   score: number | null
   frames: PixelFrameVerdict[]
@@ -208,10 +212,11 @@ const PRODUCT_RULES: Record<ProdutoRegua, string> = {
 }
 
 /** Mensagens do juiz de visão (conteúdo multimodal). Exportado para o guardião. */
-export function buildPixelMessages(ctx: PixelContext, frames: Frame[], detail: PixelDetail = 'low', opts?: { marcaMedida?: boolean }) {
+export function buildPixelMessages(ctx: PixelContext, frames: Frame[], detail: PixelDetail = 'low', opts?: { storyPass?: StoryPass; marcaMedida?: boolean }) {
   const system =
     'You are a strict video QA reviewer measuring whether a delivered video is a 95+/100 video. You see frames sampled in time order from the FINAL MP4 the customer received. ' +
     PRODUCT_RULES[ctx.product] +
+    (ctx.product === 'filme' && ctx.reviewStory && opts?.storyPass ? storyRubric(opts.storyPass) : '') +
     ' CAPTIONS: burned-in captions are part of the product; flag caption_broken when a caption block is a single orphan word, ends on a preposition/article ("STRAIGHT AT", "GRIDS FOR"), cuts a phrase awkwardly, or covers the center of the subject; flag caption_illegible when it is hard to read (contrast, size, overlap). Text that is not a caption/overlay of the brief (random words, "UNTITLED", gibberish signage) is invented_text. ' +
     // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — só no cron da régua (marcaMedida): o juiz diz O QUE leu e ONDE; o portão do filme de 15 s não muda.
     (opts?.marcaMedida ? ' Whenever you flag invented_text on a frame, add to that frame "seen_text": [{"text": the exact letters you read, "where": "top_band" (a short overlay line at the very top edge), "caption_band" (burned-in caption block) or "inside_scene" (letters on signs, screens, documents, objects, packaging, clothing)}]. ' : '') +
@@ -299,7 +304,7 @@ export function textoEhSoAMarca(frame: Record<string, unknown>): boolean {
  */
 export function normalizePixel(
   parsed: Record<string, unknown>,
-  ctx: { product: ProdutoRegua; frames: Frame[]; via: PixelResult['frame_via']; model: string | null; usdFrames: number; usdVision: number; ms: number; marcaMedida?: boolean; perguntasHonestas?: boolean /* KINEO-JUIZ-PERGUNTAS-0311 */ },
+  ctx: { storyPass?: StoryPass; spokenByScene?: readonly string[] | null; product: ProdutoRegua; frames: Frame[]; via: PixelResult['frame_via']; model: string | null; usdFrames: number; usdVision: number; ms: number; marcaMedida?: boolean; perguntasHonestas?: boolean /* KINEO-JUIZ-PERGUNTAS-0311 */ },
 ): PixelResult {
   parsed = objectRecord(parsed)
   const evidence = inspectFrameEvidence(parsed, ctx.frames, PIXEL_FRAMES, (r) =>
@@ -307,6 +312,8 @@ export function normalizePixel(
     r.issues.every((c) => typeof c === 'string' && PIXEL_ISSUES_ACEITOS.includes(c)) && // KINEO-JUIZ-PERGUNTAS-0311 — era: (PIXEL_ISSUES as readonly string[]).includes(c)
     typeof r.note === 'string' && (r.score === 100 && r.issues.length === 0 || !!r.note.trim()))
   const raw = Array.isArray(parsed.frames) ? (parsed.frames as Array<Record<string, unknown>>) : []
+  const story = ctx.product === 'filme' && ctx.storyPass && evidence.evidence_status === 'complete'
+    ? reviewEvidence(raw, ctx.spokenByScene ?? []) : null
   const overlayIgnored: number[] = [] // KINEO-PAINEL-MOTOR-ENTREGUE-0211
   const verdicts: PixelFrameVerdict[] = ctx.frames.map((f, idx) => {
     const r = raw.find((x) => x?.i === idx + 1) ?? null
@@ -320,6 +327,7 @@ export function normalizePixel(
       // faixa do teto (85-89). Nota abaixo de 85 diz que o juiz viu mais que a marca — fica como está.
       if (issues.length === 0 && frameScore >= 85 && frameScore < 90) frameScore = 90
     }
+    if (story?.conflicts.some(c => c.frame === idx + 1) && !issues.includes('off_topic')) issues.push('off_topic')
     const nearBlack = typeof f.bytes === 'number' && f.bytes > 0 && f.bytes < NEAR_BLACK_JPEG_BYTES
     if (nearBlack && !issues.includes('near_black')) issues.push('near_black')
     return { i: idx + 1, t: f.t, subject: typeof r?.subject === 'string' ? r.subject.trim().slice(0, 60) : '', score: frameScore, issues, note: typeof r?.note === 'string' ? r.note.trim().slice(0, 120) : r ? '' : 'sem leitura do juiz para este quadro' }
@@ -334,6 +342,9 @@ export function normalizePixel(
   }
   const count = (code: PixelIssue) => verdicts.filter((v) => v.issues.includes(code)).length
   const trocas = Array.isArray(parsed.identity_changes) ? (parsed.identity_changes as Array<Record<string, unknown>>).filter((x) => x && typeof x === 'object') : []
+  for (const change of story?.changes ?? []) {
+    if (!trocas.some(t => t.from === change.from && t.to === change.to && typeof t.what === 'string' && t.what.trim())) trocas.push(change)
+  }
   // a troca nomeada pelo modelo (quadro a quadro) vale mais que o booleano: "consistent: true" com uma troca listada = troca.
   const identity = trocas.length > 0 ? false : bool(parsed.identity_consistent)
   const captionPresent = bool(parsed.caption_present)
@@ -366,6 +377,7 @@ export function normalizePixel(
   return {
     ...validated,
     version: PIXEL_SCORE_VERSION,
+    ...(story && ctx.storyPass ? { story_review: { version: 'story_v1' as const, passes: [ctx.storyPass], conflicts: story.conflicts } } : {}),
     score: validated.evidence_status === 'complete' ? score : null,
     frames: verdicts,
     readings: validated.evidence_status === 'complete' ? [score] : [],
@@ -398,7 +410,12 @@ export async function judgeFrames(
 ): Promise<PixelResult | null> {
   const started = opts?.startedAt ?? Date.now()
   const n = Math.max(1, Math.min(3, opts?.readings ?? PIXEL_READINGS))
-  const leituras = (await Promise.all(Array.from({ length: n }, () => judgeFramesOnce(ctx, frames, { ...opts, usdFrames: 0, startedAt: started })))).filter((r): r is PixelResult => r !== null)
+  // Use the same frames, model and request count. Distinct tasks are not
+  // independent assessments. The pre-delivery decision keeps its own rubric.
+  const leituras = (await Promise.all(Array.from({ length: n }, (_,i) => {
+    const storyPass = ctx.reviewStory && ctx.product === 'filme' ? (i % 2 ? 'cast' : 'action') : undefined
+    return judgeFramesOnce(ctx, frames, { ...opts, storyPass, usdFrames: 0, startedAt: started })
+  }))).filter((r): r is PixelResult => r !== null)
   return combinePixelReadings(leituras, { usdFrames: opts?.usdFrames ?? 0, ms: Date.now() - started, expectedReadings: Math.max(n, PIXEL_READINGS) })
 }
 
@@ -418,13 +435,19 @@ export function combinePixelReadings(leituras: PixelResult[], ctx: { usdFrames: 
   const evidence = assessEvidence(reasons, { ...dura.coverage, expected_readings: expectedReadings, valid_readings: validas.length, readings_identical: signatures.length > 1 && new Set(signatures).size === 1 })
   const capLimit = Math.min(...leituras.map((r) => r.cap_limit))
   const usdVision = leituras.reduce((a, r) => a + r.usd_vision, 0)
+  const reviews = leituras.flatMap(r => r.story_review ? [r.story_review] : [])
+  const swaps = leituras.flatMap(r => r.identity_changes ?? [])
   return {
     ...dura,
     ...evidence,
+    ...(reviews.length ? { story_review: combineStoryReviews(reviews) } : {}),
+    ...(reviews.length && leituras.some(r => r.identity_consistent === false) ? { identity_consistent: false } : {}),
     score: evidence.evidence_status === 'complete' ? Math.min(capLimit, Math.round(validas.reduce((a, r) => a + r.score, 0) / validas.length)) : null,
     cap_limit: capLimit,
     caps: [...new Set(leituras.flatMap((r) => r.caps))],
-    identity_changes: leituras.flatMap(r => r.identity_changes ?? []),
+    identity_changes: reviews.length
+      ? swaps.filter((s, i) => swaps.findIndex(t => t.from === s.from && t.to === s.to) === i)
+      : swaps,
     gate_evidence: { identity_changed: leituras.some(r => r.identity_consistent === false), caption_illegible: leituras.some(r => r.caption_legible === false), caption_language_wrong: leituras.some(r => r.caption_language_ok === false) },
     defect_frames: leituras.flatMap(r => r.frames.filter(f => f.issues.length > 0)),
     readings: validas.map((r) => r.score),
@@ -438,7 +461,7 @@ export function combinePixelReadings(leituras: PixelResult[], ctx: { usdFrames: 
 async function judgeFramesOnce(
   ctx: PixelContext,
   frames: Frame[],
-  opts?: { fetchImpl?: typeof fetch; model?: string; apiKey?: string; timeoutMs?: number; via?: PixelResult['frame_via']; usdFrames?: number; startedAt?: number; detail?: PixelDetail; marcaMedida?: boolean },
+  opts?: { storyPass?: StoryPass; fetchImpl?: typeof fetch; model?: string; apiKey?: string; timeoutMs?: number; via?: PixelResult['frame_via']; usdFrames?: number; startedAt?: number; detail?: PixelDetail; marcaMedida?: boolean },
 ): Promise<PixelResult | null> {
   const started = opts?.startedAt ?? Date.now()
   if (frames.length === 0) return null
@@ -453,7 +476,7 @@ async function judgeFramesOnce(
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, temperature: 0, max_tokens: 1100, response_format: { type: 'json_object' }, messages: buildPixelMessages(ctx, frames, opts?.detail ?? 'low', opts?.marcaMedida ? { marcaMedida: true } : undefined) }),
+      body: JSON.stringify({ model, temperature: 0, max_tokens: 1100, response_format: { type: 'json_object' }, messages: buildPixelMessages(ctx, frames, opts?.detail ?? 'low', { marcaMedida:opts?.marcaMedida, storyPass:opts?.storyPass }) }),
     })
     if (!res.ok) return null
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
@@ -463,7 +486,7 @@ async function judgeFramesOnce(
     } catch {
       return null
     }
-    return normalizePixel(parsed, { product: ctx.product, frames, via: opts?.via ?? null, model, usdFrames: opts?.usdFrames ?? 0, usdVision: usdFromUsage(data.usage, PIXEL_MODEL_RATES[model] ?? PIXEL_MODEL_RATES[AI_TEXT_MODELS.writer]), ms: Date.now() - started, ...(opts?.marcaMedida ? { marcaMedida: true } : {}), ...(ctx.perguntasHonestas === true ? { perguntasHonestas: true } : {}) }) // KINEO-JUIZ-PERGUNTAS-0311 — + perguntasHonestas
+    return normalizePixel(parsed, { product: ctx.product, storyPass:opts?.storyPass, spokenByScene:ctx.spokenByScene, frames, via: opts?.via ?? null, model, usdFrames: opts?.usdFrames ?? 0, usdVision: usdFromUsage(data.usage, PIXEL_MODEL_RATES[model] ?? PIXEL_MODEL_RATES[AI_TEXT_MODELS.writer]), ms: Date.now() - started, ...(opts?.marcaMedida ? { marcaMedida: true } : {}), ...(ctx.perguntasHonestas === true ? { perguntasHonestas: true } : {}) }) // KINEO-JUIZ-PERGUNTAS-0311 — + perguntasHonestas
   } catch {
     return null
   } finally {

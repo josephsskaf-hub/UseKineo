@@ -5,6 +5,8 @@ node scripts/test-library-favorites-1612.mjs
 node scripts/test-library-organization-1612.mjs
 node scripts/test-cartoon-15-timed-shots.mjs
 node scripts/test-cartoon-fidelity-1612.mjs
+node scripts/test-story-direction-1712.mjs
+node scripts/test-story-review-1712.mjs
 node scripts/test-cartoon-shot-continuity-1512.mjs
 node scripts/test-cartoon-editor-1512.mjs
 node scripts/test-cartoon-paid-15.mjs

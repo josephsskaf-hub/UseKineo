@@ -12,7 +12,44 @@ const worn = new RegExp('\\b(' + roles + ') (?:in|wearing|with) (?:a |an |the )?
 function negated(noun: string, description: string): boolean {
   return new RegExp('\\b(?:not|never|no|without|neither|nor|except|missing|absent)\\b[^.,;]{0,24}\\b' + noun + '\\b', 'i').test(description)
 }
-export function recurringTraits(visuals: readonly string[], narration: string): string[] {
+// A costume may appear only in the first visual. Bind it to a returning
+// role, never to the whole cast. Names, raw dialogue and camera directions
+// are not copied into the resulting memory.
+const garment = new RegExp('\\b(' + roles + ') (?:in|wearing|wears) (?:a |an |the )?(' + colors + ') (' + outfits + ')\\b', 'gi')
+const transfer = /\b(?:gave|gives?|giving|hands? over|hands (?:the|a|an)|handed|passed|passes|trades?|shares?|borrows?|lends?|loses?|lost|drops?|dropped|leaves? (?:the|a|it)|left behind|exchanges?|disguis\w*|dyes?|missing|absent|no longer|never|not|dreams?|imagines?|twins?|identical|later|earlier|flashback|entreg\w*|passou|deixa|deixou|perdeu|empresta|sem|nao|nunca|despues|cambio|sin|perdio|regala|deja|quita|tiro[ua]?|tirou|trocou)\b|[?“”"]|<image_ref_|@image/i
+function costumeBindings(visuals: readonly string[], narration: string): string[] {
+  const story = [...visuals,narration].join('. ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+  // A wardrobe cue in another language has priority over a visual inference.
+  if (!narration.trim() || transfer.test(story) ||
+      /\b(?:vest\w*|roupas?|traje\w*|viste|ropa|chapeu|sombrero|casaco|jaqueta|chaqueta|abrigo|gorro|cachecol|bufanda|mochila|coleira|capa|schal|mantel|jacke|echarpe|manteau)\b/.test(story)) return []
+  // "A puppy in a backpack" can be a passenger. Only explicit wear counts.
+  const found = Array.from(story.matchAll(garment)).filter(m =>
+    !((m[3] === 'backpack' || m[3] === 'satchel') && m[0].includes(' in ')))
+  const result: string[] = []
+  for (const item of new Set(found.map(m => m[3]))) {
+    const matches = found.filter(m => m[3] === item)
+    // An unassigned garment, plural, or a second colour can mean a hand-off.
+    if ((story.match(new RegExp('\\b' + item + '(?:s|es)?\\b', 'g')) ?? []).length !== matches.length) continue
+    const bindings = new Map<string,string>()
+    for (const [,role,color] of matches) {
+      if (bindings.has(role) && bindings.get(role) !== color) { bindings.clear(); break }
+      bindings.set(role,color)
+    }
+    // Never keep only half of a pair when one of the owners is ambiguous.
+    const group: string[] = []
+    for (const [role,color] of bindings) {
+      const roleWord = new RegExp('\\b' + role + '\\b','gi')
+      const present = visuals.filter(v => v.match(roleWord))
+      if (present.length < 2 || present.some(v => v.match(roleWord)?.length !== 1) ||
+          !Array.from(present[0].toLowerCase().matchAll(garment)).some(m => m[1] === role && m[2] === color && m[3] === item) ||
+          new RegExp('\\b(?:two|three|several|both|no) (?:\\w+ ){0,2}' + role + '\\b|\\b' + role + '(?:s|es)\\b').test(story)) break
+      group.push(role + ' wearing ' + color + ' ' + item)
+    }
+    if (group.length === bindings.size && result.length + group.length <= 5) result.push(...group)
+  }
+  return result
+}
+export function recurringTraits(visuals: readonly string[], narration: string, inferWardrobe = true): string[] {
   if (visuals.length < 2 || change.test(narration) || visuals.some(s => change.test(s))) return []
   const candidates = new Map<string, Set<string>>()
   for (const s of [...visuals,narration]) {
@@ -62,10 +99,17 @@ export function recurringTraits(visuals: readonly string[], narration: string): 
     } else if (mentions.length >= 2 && owners.size <= 1) stable.push(item)
     if (stable.length >= 5) break
   }
-  return stable
+  if (!inferWardrobe) return stable
+  const bindings = costumeBindings(visuals, narration)
+  if (!bindings.length) return stable
+  const bound = new Set(bindings.map(b => b.split(' wearing ')[1]))
+  return [...new Set([...bindings, ...stable.filter(t => !bound.has(t))])].slice(0,5)
 }
 export function memoryForShots(traits: readonly string[], visuals: readonly string[]): string {
-  const present = traits.filter(t => visuals.some(v => new RegExp('\\b' + (t.includes(' wearing ') ? t.split(' ')[0] : t.split(' ')[1]) + '\\b','i').test(v)))
+  const present = traits.filter(t => {
+    const role = t.includes(' wearing ') ? t.split(' ')[0] : t.split(' ')[1]
+    return visuals.some(v => new RegExp('\\b' + role + '\\b','i').test(v) && !negated(role,v))
+  })
   return present.length ? 'Keep these designs consistent only when present: ' + present.join(', ') + '. Maintain each design from its first appearance, including markings, scale and ownership unless explicitly changed. Do not add them to other shots.' : ''
 }
 

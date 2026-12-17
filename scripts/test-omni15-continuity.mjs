@@ -45,8 +45,26 @@ assert.match(reveal(['Abrió la puerta. Dentro había luz.']), /Keep it open/)
 for (const phrase of ['Téo abriu a porta. Lá dentro, ela se fechou.', 'She never opened the door. Inside it was dark.',
   'He opened the door. Inside he shut it.', 'He opened two doors.', 'He opened the door. Inside was another door.',
   'Ela abriu a porta e foi embora.', 'He tries to open the door. Light inside.']) assert.equal(reveal([phrase]),'')
+const passage = ['Uma raposa encontra uma chave.', 'Ela abre uma portinha azul no tronco.', 'Um passarinho sai pela porta e pousa no nariz dela.']
+for (const speech of [passage, [passage.join(' ')], ['Abrió una puertita. Un pájaro sale por la puerta.'],
+  ['She opened a tiny door.', 'A moth flew through the doorway.']]) {
+  assert.match(reveal(speech), /exactly once.*Keep it open across cuts.*clear gap/)
+}
+assert.match(reveal(['A chave gira e a portinha se abre. Lá dentro voam vaga-lumes.']), /Keep it open/)
+assert.match(fix(['The fox opens the hatch in the ground.'],[passage[1]])[0], /blue door in the tree trunk/)
+for (const phrase of ['Ela não abre uma portinha. O pássaro sai pela porta.', 'No abre una puerta. El pájaro sale por la puerta.',
+  'Ela abre uma portinha. Ele sai pela porta e fecha a porta.', 'Ela abre uma portinha. Ele sai pela outra porta.',
+  'Ela abre uma porta azul. Ele passa pela porta vermelha.', 'Abre una puerta. No pasa por la puerta.',
+  'Ela abre uma portinha no tronco. Ele sai pela porta no chão.', 'A porta não se abre. Lá dentro há luz.',
+  'Ela sonha que abre uma porta. Um passarinho sai pela porta.', 'Ela abre uma portinha. Um passarinho sai pela janela.', 'Ela abre uma portinha. Ela abre a porta de novo. Lá dentro há luz.']) {
+  assert.equal(reveal([phrase]), '')
+}
 const pilot = '15-second vertical film.\n0-5 s (shot 1, hard cut): A fox finds a key.\n5-9 s (shot 2, hard cut): A wooden hatch opens in the ground.\n9-15 s (shot 3, hard cut): A kitten opens the door.'
 for (const casaExata of [false,true]) {
+  const opts = {casaExata, look:'animated3d', falas:passage}
+  assert.match(stage(pilot,opts).split('\n')[0], /Keep it open across cuts/)
+  assert.doesNotMatch(stage(pilot,{...opts,manualShots:true}), /Keep it open/)
+  assert.doesNotMatch(stage(pilot,{...opts,falas:passage.slice(1)}), /Keep it open/)
   const directive = stage(pilot,{casaExata,look:'animated3d',falas:pt})
   assert.match(directive.split('\n')[0], /Keep it open/)
   assert.match(directive.split('\n')[2], /blue wooden door stays closed in the tree trunk/)

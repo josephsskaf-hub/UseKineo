@@ -10,7 +10,7 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
 import { recurringTraits, blockMemory, memoryForShots, DETAIL_MEMORY_1312 } from './visualMemory'
-import { reconcileShots } from './omni15Continuity'
+import { crossingScene, reconcileShots } from './omni15Continuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -683,7 +683,9 @@ export function montarBlocosOmni0612(args: {
     : c.prompt)
   const directed = args.manualShots ? visuals : directNarratedShots(visuals, lines, narracaoCompleta,
     !!args.referencias?.length || cenasOriginais.length !== args.cenas.length || cenasOriginais.some(c => !!c.stillUrl))
-  const corrected = aligned && !args.manualShots ? reconcileShots(directed, lines) : directed
+  const autoCast = aligned && !args.manualShots && !args.referencias?.length && !cenasOriginais.some(c => c.stillUrl)
+  const crossing = autoCast ? crossingScene(lines) : -1
+  const corrected = aligned && !args.manualShots ? reconcileShots(directed, lines, autoCast) : directed
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
@@ -691,7 +693,7 @@ export function montarBlocosOmni0612(args: {
     if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '' }
     return corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
   })
-  const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta) : []
+  const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta, autoCast) : []
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
     .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true } : r)
@@ -827,10 +829,13 @@ export function montarBlocosOmni0612(args: {
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
-    const hint = !aligned || !planosCurtos.length || (DETAIL_MEMORY_1312 === 'internal' && !casa0812)
+    const design = !aligned || !planosCurtos.length || (DETAIL_MEMORY_1312 === 'internal' && !casa0812)
       ? memoryForShots(memory, planosCurtos.map(p => p.prompt))
       : blockMemory(memory, planosCurtos.map(p => p.prompt),
       cenasValidas.map(c => c.voiceover), planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice)
+    const passage = crossing >= 0 && planosCurtos.some(p => p.cenaIndice === crossing && /\b(?:door|doorway|hatch)\b/i.test(p.prompt))
+      ? 'For the crossing, keep the same door open with matching hinges. Pass through the clear gap, never the solid panel. Do not repeat the opening.' : ''
+    const hint = [design, passage].filter(Boolean).join(' ')
     const original = escritaDoBloco1112.prompt
     const promptBloco = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS
       ? original.replace('\n', ' ' + hint + '\n') : original

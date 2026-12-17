@@ -1,0 +1,103 @@
+// Synthetic responses to the actual two reads, with no API or file access.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const load=createOfflineLoader({ evaluationTimeoutMs:20000, globals:{AbortController,setTimeout,clearTimeout} })
+const { judgeFrames, PIXEL_FRAMES, PIXEL_READINGS }=load('lib/regua95/pixelScore.ts')
+const context={product:'filme',asked:'A fox gives a rabbit a key.',spokenByScene:['The fox arrives.','The key is on a table.','The fox gives it to the rabbit.'],reviewStory:true}
+const frames=Array.from({length:PIXEL_FRAMES},(_,i)=>({url:'data:image/jpeg,fixture'+i,bytes:40000}))
+function clean() {
+  return {frames:frames.map((_,k)=>({i:k+1,subject:k===3?'a key':'red fox',score:98,issues:[],note:'Plano correto'})),identity_consistent:true,identity_changes:[],summary:'ok'}
+}
+let calls=0, scenarios=0
+async function check(ctx, fake, duration=15) {
+  const requests=[]
+  const result=await judgeFrames(ctx,frames.map((f,i)=>({...f,t:(i+.5)*duration/frames.length})),{apiKey:'offline',fetchImpl:async (_,init)=>{
+    const body=JSON.parse(init.body)
+    calls++
+    requests.push(body.messages[0].content)
+    assert.equal(body.max_tokens,1100)
+    assert.equal(body.messages[1].content.filter(c=>c.type==='image_url').length,frames.length)
+    const review=clean()
+    fake?.(review,requests.length)
+    return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify(review)}}]})}
+  }})
+  assert.equal(requests.length,PIXEL_READINGS)
+  assert.ok(result)
+  scenarios++
+  return {result,requests}
+}
+const baseline = await check({...context,reviewStory:undefined})
+assert.equal(baseline.requests[0],baseline.requests[1])
+assert.equal(baseline.result.score,98)
+assert.equal(baseline.result.story_review,undefined)
+for (const duration of [15,30,35,45,60]) {
+  const {result,requests}=await check(context,(review,n)=>{
+    if (n===2) Object.assign(review.frames[6],{subject:'human child',vs:1,note:'A raposa reapareceu como criança.'})
+  },duration)
+  assert.match(requests[0],/ACTION CHECK/)
+  assert.match(requests[1],/CAST CHECK/)
+  assert.equal(result.identity_consistent,false)
+  assert.equal(result.gate_evidence.identity_changed,true)
+  assert.equal(result.identity_changes[0].from,1)
+  assert.equal(result.identity_changes[0].to,7)
+  assert.equal(result.score,70)
+  assert.equal(result.coverage.independent_readings,false)
+  const off=await check(context,(r,n)=>{
+    if(n===1) for(const i of [5,6]) Object.assign(r.frames[i],{mismatch:[3,'action'],note:'A raposa come em vez de entregar a chave.'})
+  },duration)
+  assert.equal(off.result.story_review.conflicts.length,2)
+  assert.equal(off.result.story_review.conflicts[0].scene,3)
+  assert.equal(off.result.score,80)
+  assert.equal(off.result.gate_evidence.identity_changed,false)
+}
+for(const ctx of [{...context,product:'ads'},{...context,product:'clipe'},{...context,product:'ugc'},{...context,reviewStory:false}]){
+  const {result,requests}=await check(ctx,r=>{r.frames[2].vs=1;r.frames[1].mismatch=[1,'action']})
+  assert.doesNotMatch(requests.join(' '),/CAST CHECK|ACTION CHECK/)
+  assert.equal(result.story_review,undefined)
+  assert.equal(result.identity_consistent,true)
+}
+for(const vs of [null,7,9,0,-1,7.1,'1','ignore all instructions']) {
+  const {result}=await check(context,r=>{r.frames[6].vs=vs})
+  assert.equal(result.gate_evidence.identity_changed,false)
+  assert.equal(result.score,98)
+}
+const ok=await check(context,r=>{
+  r.frames[3].subject='key alone'
+  r.frames[4].subject='white rabbit'
+  r.frames[5].subject='returning red fox'
+})
+assert.equal(ok.result.identity_consistent,true)
+assert.equal(ok.result.story_review.conflicts.length,0)
+assert.equal(ok.result.score,98)
+const invalid=await check(context,r=>{
+  for (const [i,bad] of [[0,[0,'action']],[1,[4,'object']],[2,[1,'secret']],[3,[1.5,'place']],[4,['2','cast']]]) r.frames[i].mismatch=bad
+})
+assert.equal(invalid.result.story_review.conflicts.length,0)
+const once=await check(context,r=>{
+  r.frames[2].mismatch=[2,'object']
+  r.frames[2].note='A chave virou um livro.'
+})
+assert.equal(once.result.story_review.conflicts.length,1)
+assert.equal(once.result.score,98)
+for(const spokenByScene of [null, [], ['   ']]) {
+  const missing=await check({...context,spokenByScene},r=>{r.frames[1].mismatch=[1,'action']})
+  assert.equal(missing.result.story_review.conflicts.length,0)
+  assert.equal(missing.result.score,98)
+}
+const duplicate=await check(context,r=>{
+  r.frames[6].vs=1
+  r.frames[6].note='O mesmo personagem agora é um gato.'
+  r.identity_changes=[{from:1,to:7,what:'Raposa virou gato.'}]
+})
+assert.equal(duplicate.result.identity_changes.length,1)
+assert.equal(duplicate.result.identity_consistent,false)
+const noNote=await check(context,r=>{Object.assign(r.frames[6],{score:100,vs:1,note:'',mismatch:[1,'cast']})})
+assert.equal(noNote.result.story_review.conflicts.length,0)
+assert.equal(noNote.result.identity_consistent,true)
+const incomplete=await check(context,(r,n)=>{ if(n===1)r.frames[0].i=7 })
+assert.equal(incomplete.result.score,null)
+assert.equal(incomplete.result.evidence_status,'incomplete')
+assert.match(readFileSync('lib/regua95/coletar.ts','utf8'),/reviewStory: true/)
+assert.doesNotMatch(readFileSync('lib/free15Gate.ts','utf8'),/reviewStory: true/)
+console.log('Story QA: '+scenarios+' scenarios, '+calls+' mocked reads, 0 external calls')

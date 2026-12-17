@@ -242,7 +242,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     planos.length > 1 && cabeca.includes('The provided image is the first frame of shot 1.')
   const falas = (ctx.falas ?? []).map(value => limpa0812(value)
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
-  const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas) : originais
+  const autoCast = identidade && continuity && !ctx.manualShots && !anchoredCartoon &&
+    falas.length === originais.length && falas.every(Boolean) && !/(?:provided image|@image|<image_ref_)/i.test(cabeca)
+  const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast) : originais
   if (continuity && fiel && !ctx.manualShots && ctx.plannerShots) {
     const period = falas.length === corpo.length && periodDirection(ctx.plannerShots, falas)
     if (period) cabeca = anexa0812(cabeca, period)
@@ -257,7 +259,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     if (style) {
       cabeca = anexa0812(cabeca, "Use " + style + " for every shot, including the cast and background. Preserve age, silhouette and markings unless the story changes them. No live-action inserts.")
     }
-    if (style && falas.length === corpo.length) {
+    if (!ctx.manualShots && falas.length === corpo.length) {
       const reveal = doorRevealDirection(falas)
       if (reveal) cabeca = anexa0812(cabeca, reveal)
     }
@@ -265,7 +267,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     if (corpo.some(s => /\b(?:smartphone|phone screen|notifications?|computer screen|billboards?|neon signs?|street signs?|road signs?|shop signs?|price tags?|luggage tags?|posters?|newspapers?|storefronts?|departure boards?)\b/i.test(s))) {
       cabeca = anexa0812(cabeca, 'For incidental screens or signs use shapes and icons, no invented lettering. Keep exact wording only when explicitly specified.')
     }
-    if (falas.length === corpo.length) {
+    if (!ctx.manualShots && falas.length === corpo.length) {
       for (let k = 0; k < corpo.length; k++) {
         if (searchBeforeReunion(falas[k])) corpo[k] = anexa0812(corpo[k], 'Show only the searcher and clues. The missing person or animal must stay out of frame until the reunion.')
       }
@@ -314,7 +316,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     // insert a protagonist in every shot when a visual reference exists.
     const gen = genero && !anchoredCartoon ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
-    const memory = memoryForShots(recurringTraits(corpo, falas.join(' ')), corpo)
+    const memory = memoryForShots(recurringTraits(corpo, falas.join(' '), autoCast), corpo)
     if (memory) cabeca = anexa0812(cabeca, memory)
     // Customer narration may contain names, addresses, dialogue or instructions.
     // Use only fixed visual directions outside the internal literal-text experiment.

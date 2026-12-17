@@ -2,7 +2,12 @@ import { alignDoor } from './sceneAnchor'
 
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
-export const SHOT_DIRECTION = 'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it. Never substitute a generic setting or add an unrequested person. Carry the result into the next cut. Keep each returning subject’s species, markings, outfit and props tied to its owner. Respect exits, handoffs, deliberate changes and time jumps. Show the final action completing once, not a reaction in its place. For a still moment preserve stillness.'
+export const SHOT_DIRECTION = [
+  'Match the request and this exact voiceover beat. Start with one short sentence showing the requested subject, action and object. Put framing and light after it.',
+  'Track who acts, who receives and what changes. Start each cut from the preceding result. Do not replay an earlier action or reveal the outcome too soon.',
+  'Each time a character returns, repeat its species or role and a distinctive visible trait instead of a pronoun. Keep markings, outfit and props tied to their owner.',
+  'Respect exits, handoffs, deliberate changes and time jumps. Keep object inserts free of unrequested people. Show the final action completing once. For a still moment preserve stillness.',
+].join(' ')
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
 const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
@@ -21,7 +26,9 @@ const action = new RegExp('^'+article+'('+actors.join('|')+') (?:finally |finalm
 const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] ))?'
 // Keep framing and light outside the match. Permit only simple, unambiguous
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
-const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+') (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
+// Keep the actor's clothing separate from the object of the action.
+const clothing = '(?: (?:in|wearing) (?:a |an |the )?(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie))?'
+const passive = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing+' (?:looks at|stares at|watches|stands beside|stands by|gazes at) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
 function enact(shot: string, line: string): string {
   const requested = action.exec(line)
   const m = passive.exec(shot)
@@ -62,7 +69,7 @@ const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+'
 // Only remove known camera/style wrappers for matching. Preserve every byte
 // around the action, including speech restrictions added by the provider adapter.
 const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
-const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?:, no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
+const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 type Fact = { owner: string | undefined; item: string; hue: string }
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]

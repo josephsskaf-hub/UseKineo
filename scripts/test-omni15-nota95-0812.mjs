@@ -300,7 +300,7 @@ const troca = (de, para) => (t) => { if (!t.includes(de)) throw new Error('mutan
 const MUTANTES = [
   ['rota sem proteger as cenas manuais', ROUTE, troca('manualShots: e.timing?.manualShots, plannerShots', 'manualShots: false, plannerShots')],
   ['rota referência ignora os marcadores', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: false')],
-  ['continuity: cliente sem correção de ação', MOD, troca('continuity && !ctx.manualShots ? reconcileShots(originais, falas)', 'false ? reconcileShots(originais, falas)')],
+  ['continuity: cliente sem correção de ação', MOD, troca('continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast)', 'false ? reconcileShots(originais, falas, autoCast)')],
   ['1 cliente recebe o conserto (chave ignora a casa)', MOD, troca("guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)", "guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, true)")],
   ['1 sem a cláusula literal no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)', 'cabeca = cabeca')],
   ['1 fala do plano errado (deslocada)', MOD, troca('cortaFala0812(falas[k].replace', 'cortaFala0812(falas[(k + 1) % falas.length].replace')],

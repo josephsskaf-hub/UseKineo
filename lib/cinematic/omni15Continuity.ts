@@ -9,6 +9,12 @@ const palette: Record<string, string> = {
 }
 type Beat = { place?: Place; color?: string; closed: boolean; opens: boolean; ambiguous: boolean }
 
+// Match diminutives in the analysis copy only. Never rewrite narration or captions.
+function doorWords(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/\bportinha(s?)\b/g, 'porta$1').replace(/\bpuertita(s?)\b/g, 'puerta$1')
+}
+
 function beat(text: string): Beat {
   const t = text
   const hue = /\b(blue|red|green|yellow|black|white) (?:wooden )?(?:door|hatch)\b|\b(?:porta|puerta) (azul|vermelha|roja|verde|amarela|amarilla|preta|negra|branca|blanca)\b/.exec(t)
@@ -88,19 +94,52 @@ function reconcileCount(shot: string, t: string): string {
 
 // A reveal must survive the rest of the cut. The renderer sometimes resets
 // the door to its first pose, even when all of the shot descriptions agree.
-export function doorRevealDirection(speech: readonly string[]): string {
-  const story = speech.join(' ').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  if (/\b(?:other|another|two|second|doors|hatches|outra|otra|duas|portas|puertas|segunda|again|novamente|vez|volta|if|never|not|nao|nunca|tries|tenta|intenta|imagina|would|could|might|will)\b|n['’]t\b|\?/.test(story)) return ''
-  const opening = /\b(?:opens|opened|abriu|abre|abrio)\s+(?:(?:the|a|an|o|la|el)\s+)?(?:(?:blue|wooden|small|tiny|old)\s+){0,2}(?:door|hatch|porta|puerta|trampilla)\b/g
+const crossingCue = /\b(?:(?:sai|saiu|voa|voou|passa|passou) pela (?:mesma )?porta|(?:sale|salio|vuela|volo|pasa|paso) por la (?:misma )?puerta|(?:flies|flew|comes|came|passes|passed|emerges|emerged) (?:out )?(?:through|from) the (?:same )?(?:open )?door(?:way)?)\b/
+function doorSequence(speech: readonly string[]) {
+  const story = doorWords(speech.join(' '))
+  if (/\b(?:other|another|two|second|doors|hatches|outra|otra|duas|portas|puertas|segunda|again|novamente|vez|volta|if|never|not|nao|nunca|tries|tenta|intenta|imagina|would|could|might|will)\b|n['’]t\b|\?/.test(story)) return null
+  const opening = /\b(?:opens|opened|abriu|abre|abrio)\s+(?:(?:the|a|an|o|la|el|uma|una)\s+)?(?:(?:blue|wooden|small|tiny|old)\s+){0,2}(?:door|hatch|porta|puerta|trampilla)\b|\b(?:porta|puerta|trampilla) se (?:abre|abriu|abrio)\b|\b(?:door|hatch) swings open\b/g
   const actions = Array.from(story.matchAll(opening))
-  if (actions.length !== 1) return ''
+  if (actions.length !== 1 || !speech.every(s => s.trim())) return null
   const after = story.slice((actions[0].index ?? 0) + actions[0][0].length)
-  if (!/\b(?:inside|beyond|dentro|adentro|interior)\b/.test(after) ||
-      /\b(?:clos\w*|shut\w*|slam\w*|fech\w*|cerr\w*|cierr\w*|before|antes|depois de|tranc\w*)\b/.test(after)) return ''
+  // A visible crossing implies an open passage even without the word "inside".
+  // Do not force this state in a negation, a story with a second door or a reset.
+  if (/\b(?:no (?:se )?(?:abre|abrio|sale|salio|pasa|paso|vuela|volo)|sin abrir|sem abrir|without opening|noutra|volvio|de novo|de nuevo|once more|talvez|maybe|dreams?|sonha|imagines?|quiere|quer|wanted to|antes de abrir|se abrir|si abre)\b/.test(story)) return null
+  const doors = story.split(/[.!?;,]|\b(?:and|e|y)\b/).map(beat)
+  if (new Set(doors.map(d => d.color).filter(Boolean)).size > 1 ||
+      new Set(doors.map(d => d.place).filter(Boolean)).size > 1) return null
+  const crossing = crossingCue.test(after)
+  if ((!crossing && !/\b(?:inside|beyond|dentro|adentro|interior)\b/.test(after)) ||
+      /\b(?:clos\w*|shut\w*|slam\w*|fech\w*|cerr\w*|cierr\w*|before|antes|depois de|tranc\w*)\b/.test(after)) return null
   const useKey = /\b(?:key|chave|llave)\b/.test(story) &&
     !/\b(?:keys|chaves|llaves|lost|disappears|drops|without|sem|sin|sumiu|perdeu|perdio|deixou)\b/.test(story)
+  return { useKey, crossing, openingAt: actions[0].index ?? 0 }
+}
+
+// Indexed to the actual source scene, not to an assumed time per block.
+// Never tell a later part to open a door again or introduce one in a cutaway.
+export function crossingScene(speech: readonly string[]): number {
+  const plan = doorSequence(speech)
+  if (!plan?.crossing) return -1
+  let start = 0
+  for (const [index, line] of speech.entries()) {
+    const text = doorWords(line)
+    const hit = crossingCue.exec(text)
+    if (hit && start + hit.index > plan.openingAt) return index
+    start += text.length + 1
+  }
+  return -1
+}
+
+export function doorRevealDirection(speech: readonly string[]): string {
+  const plan = doorSequence(speech)
+  if (!plan) return ''
+  const { useKey, crossing } = plan
   return (useKey ? 'Track the same key visibly. Show any handoff before the handle moves. ' : '') +
-    'Open the door exactly once at the narrated action. Start the opening immediately in that shot, with the key turn already underway if scripted. Show the interior before the next beat. Keep it open and show the revealed interior through the last frame. Never replay the reach or reset the door.'
+    'Open the door exactly once at the narrated action. Start the opening immediately in that shot, with the key turn already underway if scripted. Show the interior before the next beat. Keep it open ' +
+    (crossing
+      ? 'across cuts. Keep the same hinge side and camera axis. Show the subject crossing the clear gap between the frame and the open door, never through the solid panel.'
+      : 'and show the revealed interior through the last frame. Never replay the reach or reset the door.')
 }
 
 // The provider adds technical negatives ("no speaking", "no readable text")
@@ -108,9 +147,34 @@ export function doorRevealDirection(speech: readonly string[]): string {
 // Keep real negations, ambiguous references and quoted instructions intact.
 const stockTail = /(?:\.? The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 
-export function reconcileShots(visuals: readonly string[], speech: readonly string[]): string[] {
+// A close-up of a landing may invent a human face for "his nose".
+// Require the explicit species in the script and a prior matching design.
+// A name alone never selects a catalog identity. Change only the target.
+function landingOwner(visuals: readonly string[], lines: readonly string[]): string | undefined {
+  if (lines.length < 2 || !lines.every(s => s.trim())) return
+  const story = lines.join(' ')
+  if (/\b(?:transfor\w*|turns? into|becomes?|became|morph\w*|vira|virou|torna|tornou|convi\w*|sonha\w*|dream\w*|imagina\w*|not|nao|nunca|never|without|another|other|outr[ao]|otr[ao]|two|both|dois|duas|dos|human\w*|boys?|girls?|child\w*|kids?|meninos?|meninas?|criancas?|nin[ao]s?)\b|n['’]t\b|[?!"“”]/.test(story) ||
+      visuals.some(s => /@(?:image|video|audio)|<image_ref_|https?:/i.test(s))) return
+  const target = /\b(?:pous(?:a|ou) no (?:nariz|focinho) (?:do|da) |(?:lands?|landed|settles?) on (?:the )?(?:little |baby )?|se posa en (?:la nariz|el hocico) (?:del |de la ))(dragon(?:cito)?|dragao(?:zinho)?|fox|raposa|zorr[ao]|dog|cao|cachorr[ao]|perr[oa]|cat|gat[ao]|rabbit|coelho|conejo)(?:['’]s (?:nose|snout))?\.?$/.exec(lines[lines.length - 1])
+  if (!target || !/\b(?:nariz|focinho|nose|snout|hocico)\b/.test(target[0]) || /\b(?:no se posa|no aterriza|sem pousar|if|could|would|maybe|talvez|quiza|tenta|tries|wishes|quer|quiere|sonha|finge|before|antes)\b/.test(story)) return
+  const species = /^(dragon|dragao)/.test(target[1]) ? 'dragon'
+    : /^(fox|raposa|zorr)/.test(target[1]) ? 'fox' : /^(dog|cao|cachorr|perr)/.test(target[1]) ? 'dog'
+    : /^(cat|gat)/.test(target[1]) ? 'cat' : 'rabbit'
+  const prior = visuals.slice(0,-1).map(s => s.replace(stockTail, '')).join(' ')
+  if (/\b(?:twins?|two|both|another|other|several|dragons|foxes|dogs|cats|rabbits|kids?|child\w*|boys?|girls?|people|humans?|turns? into|transforms?|becomes?|no|never|not|without)\b/i.test(prior)) return
+  return new RegExp('\\b' + species + '\\b', 'i').test(prior) ? species : undefined
+}
+
+function correctLanding(shot: string, owner: string): string {
+  // Exact, single-action camera descriptions only. No free-form substitution.
+  return shot.replace(/^((?:Close-up (?:of |on )?)?(?:the |a |an )?(?:little |tiny |yellow |blue |red |golden )?(?:butterfly|bird|ladybug|moth|bee) (?:lands|settles|perches) on )(?:(?:(?:the |a )?(?:young |little )?(?:boy|girl|child|kid)['’]s)|his|her|its) (nose|snout)([.!]?)$/i,
+    (_, start, part, end) => start + 'the same ' + owner + "'s " + part + end)
+}
+
+export function reconcileShots(visuals: readonly string[], speech: readonly string[], autoCast = false): string[] {
   if (visuals.length !== speech.length) return [...visuals]
-  const words = speech.map(text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())
+  const words = speech.map(doorWords)
+  const returning = autoCast ? landingOwner(visuals, words) : undefined
   const beats = words.map(beat)
   const places = new Set(beats.map(b => b.place).filter(Boolean))
   const single = places.size === 1 && !beats.some(b => b.ambiguous) &&
@@ -125,7 +189,7 @@ export function reconcileShots(visuals: readonly string[], speech: readonly stri
     const tail = stockTail.exec(original)?.[0] ?? ''
     const core = original.slice(0, original.length - tail.length)
     if (!core.trim() || /@(?:image|audio|video)|<image_ref_|\b(?:caption|sign says|reads|written|dialogue)\b|[?”“"]/i.test(core)) return original
-    let shot = core
+    let shot = returning && i === visuals.length - 1 ? correctLanding(core, returning) : core
     if (!b.ambiguous && doorway.test(t) && !/\b(?:doors|hatches|portas|puertas|trampillas)\b/.test(t)) {
       const place = b.place ?? (sameDoor ? beats.find(v => v.place)?.place : undefined)
       const hold = b.closed || (sameDoor && reveal > i && !/\b(?:open|ajar|aberta|abierta)\b/.test(t))

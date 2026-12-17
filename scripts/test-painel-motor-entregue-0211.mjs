@@ -158,7 +158,10 @@ console.log('== 1. painel /admin "online agora": motor entregue (só o texto) ==
   const linhaProntos = 'const prontos = Math.min(v.n, delivered24.get(`${p.id as string}|${q}`) ?? 0)'
   checa('1.13 agrupamento e conta de "prontos" idênticos à base', rota.includes(linhaProntos) && rotaBase.includes(linhaProntos) && rota.includes('const cur = m.get(q) ?? { n: 0, cr: 0 }') && rota.includes("const q = jobQuality.get(String(d.render_id)) ?? '?'") && !/chaveMotor|lerChaveMotor/.test(rota))
   const painel = rd('components/LiveNowPanel.tsx')
-  checa('1.14 o par LiveNowPanel mostra spentOn como veio (celular e mesa), sem rótulo de motor próprio', (painel.match(/\{v\.spentOn\}/g) ?? []).length === 2 && !/ENGINE_SHORT|engineLabelFor|Seedance/.test(painel))
+  // A tabela responsiva usa o mesmo campo nas duas larguras.
+  const compartilhada = /<table className="lnp-tabela [^"]*"[^>]*>[\s\S]*?\{v\.spentOn\}[\s\S]*?<\/table>/.test(painel)
+  const celular = /@container\s*\(max-width:\s*\d+px\)\s*\{[^@]*?\.lnp-tabela tbody tr\s*\{\s*display:\s*grid/.test(painel)
+  checa('1.14 LiveNowPanel mostra spentOn como veio na tabela de mesa e nos cartões de celular, sem rótulo de motor próprio', compartilhada && celular && (painel.match(/\{v\.spentOn\}/g) ?? []).length === 1 && !/ENGINE_SHORT|engineLabelFor|Seedance/.test(painel))
 }
 
 // ═══ 2. publish_pack: só a língua explícita no pedido ═════════════════════════════════════════════════════════════════
