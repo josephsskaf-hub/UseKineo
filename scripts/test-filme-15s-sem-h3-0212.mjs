@@ -388,14 +388,16 @@ async function bateria(over = {}) {
   const retry = (marker) => avalia(condRetry, ['kling4TrialReplacement', 'loaded', 'args', 'reservaTardiaDaPorta0212'], [kTR, { claim: { response: resp(marker) } }, { generationId: 'gen' }, m.reservaTardiaDaPorta0212])
   await checa('H2c a retomada da cena (trecho real, avaliado): recusa SÓ a reserva congelada do grátis; a da porta passa', () => condRetry.length > 0 && retry(gratisTardia) === true && retry(tardia) === false)
   const rodaRecovery = async (marker) => {
+    // The recovery code samples now before loading the claim. Keep both on one clock.
+    const now = Date.parse('2026-12-03T10:30:00.000Z')
     const log = []
     const R = loader(over, {
       '@/app/api/retry-hollywood-scene/route': { POST: proibido('retomada real') }, 'next/server': { NextRequest: class {} },
-      './claim': { authorizeCinematicCompletedUrls: proibido('authorize'), authorizeCinematicTerminalFailures: proibido('terminal'), loadVerifiedCinematicClaim: async () => ({ ok: true, claim: { status: 'settled', startedAt: new Date().toISOString(), falRequestIds: ['a', 'b', 'c'], response: { kling4_trial: marker } } }) },
-      './sceneRetry': { readVerifiedSceneRetryHold: async () => { log.push('passou_do_portao'); return { startedAt: new Date().toISOString() } } },
+      './claim': { authorizeCinematicCompletedUrls: proibido('authorize'), authorizeCinematicTerminalFailures: proibido('terminal'), loadVerifiedCinematicClaim: async () => ({ ok: true, claim: { status: 'settled', startedAt: new Date(now - 60000).toISOString(), falRequestIds: ['a', 'b', 'c'], response: { kling4_trial: marker } } }) },
+      './sceneRetry': { readVerifiedSceneRetryHold: async () => { log.push('passou_do_portao'); return { startedAt: new Date(now - 1000).toISOString() } } },
       './sceneRetryPolicy': { CENA_RETRY_EVENT: 'x', classificarFalhaDeCena: () => 'retentavel', executarRetentativas: proibido('exec') }, '@/lib/stuckScene': { HOLLYWOOD_SCENE_RETRIED_EVENT: 'y' }, '@/lib/sceneRetryBudget': { SCENE_RETRY_BUDGET_EVENT: 'z', sceneRetryBudgetId: () => 'id' },
     })(RECOVERY)
-    const r = await R.recoverSceneFailures({ db: { from: proibido('banco') }, secret: 's', userId: 'u', generationId: 'gen', failures: [{ index: 1, requestId: 'b', model: 'm', http: 503 }], completed: [], via: 'cron' })
+    const r = await R.recoverSceneFailures({ now, db: { from: proibido('banco') }, secret: 's', userId: 'u', generationId: 'gen', failures: [{ index: 1, requestId: 'b', model: 'm', http: 503 }], completed: [], via: 'cron' })
     return { log: log.join(), segurar: r.segurar }
   }
   await checa('H2d a recuperação (lib real, executada): a reserva tardia da porta passa do portão do grátis; o grátis congelado para nele', async () => {
