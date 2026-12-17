@@ -136,7 +136,7 @@ check(pricing.includes("import PricingJourneyProof from '@/components/growth/Pri
 // Compare the rendered order instead of matching a literal LF. On Windows the
 // checkout may contain CRLF; line-ending style is not a product invariant.
 check(
-  pricing.indexOf('<PricingSavedCheckout />') < pricing.indexOf('<PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} />'),
+  pricing.indexOf('<PricingSavedCheckout film={deliveredFilm} />') < pricing.indexOf('<PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} />'),
   'saved checkout remains before the new bridge',
 )
 check(pricing.includes('setPricingIntentCampaign(intentCampaign)'), 'live pricing passes only its sanitized intent campaign')

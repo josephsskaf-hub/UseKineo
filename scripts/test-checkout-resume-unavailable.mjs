@@ -65,7 +65,7 @@ ok(pricing.includes('CHECKOUT_RESUME_UNAVAILABLE_COPY.title'), 'buyer sees a nam
 ok(pricing.includes('CHECKOUT_RESUME_UNAVAILABLE_COPY.body'), 'buyer sees what to do next')
 ok(pricing.includes("'checkout_resume_unavailable_viewed'"), 'visible state has a named denominator')
 ok(pricing.includes('checkoutResumeUnavailableStorageKey()'), 'view event is navigation-deduped')
-ok(pricing.includes('<PricingSavedCheckout />') && pricing.includes('<PricingJourneyProof'), 'terminal explanation stays inside the live pricing decision area')
+ok(pricing.includes('<PricingSavedCheckout film={deliveredFilm} />') && pricing.includes('<PricingJourneyProof'), 'terminal explanation stays inside the live pricing decision area')
 
 const eventsRoute = source('app/api/events/route.ts')
 ok(!eventsRoute.includes("'checkout_resume_unavailable_viewed'"), 'client view event is not incorrectly blocked as server-only')

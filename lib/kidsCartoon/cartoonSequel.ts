@@ -259,7 +259,44 @@ const hat: Paths = {
   ],
 }
 
+const butterfly: Paths = {
+  en: [
+    ['A tiny passenger','The butterfly folds one wing. A drop weighs it down. A gentle breath sets it free.'],
+    ['A secret signal','The butterfly flaps twice. Two tiny lights answer. More butterflies appear.'],
+    ['A pattern in the air','The butterfly traces a loop. A second loop crosses it. The loops form a heart.'],
+  ],
+  pt: [
+    ['Passageira de asas','A borboleta dobra uma asa. Uma gota pesa nela. Um sopro leve a liberta.'],
+    ['Um sinal secreto','A borboleta bate as asas duas vezes. Duas luzes respondem. Outras borboletas aparecem.'],
+    ['Desenho no ar','A borboleta desenha um arco. Outro arco cruza o primeiro. Juntos formam um coração.'],
+  ],
+  es: [
+    ['Pasajera con alas','La mariposa dobla un ala. Una gota le pesa. Un soplo suave la libera.'],
+    ['Una señal secreta','La mariposa aletea dos veces. Dos luces responden. Aparecen más mariposas.'],
+    ['Dibujo en el aire','La mariposa traza un arco. Otro arco cruza el primero. Juntos forman un corazón.'],
+  ],
+}
+
+const puppies: Paths = {
+  en: [
+    ['A familiar scent','A familiar scent drifts past. Three noses turn. A friend waves from nearby.'],
+    ['One small squeak','A squeak stops the trio. A ball rolls out. Three tails wag together.'],
+    ['The secret whistle','Someone whistles twice. Their ears perk up. The trio finds a familiar face.'],
+  ],
+  pt: [
+    ['Um cheiro conhecido','Chega um cheiro conhecido. Três focinhos se viram. Alguém acena ali perto.'],
+    ['Um barulhinho','Um chiado faz as três pararem. Uma bolinha rola. Três rabinhos abanam juntos.'],
+    ['O assobio secreto','Alguém assobia duas vezes. As orelhas se erguem. As três veem um rosto conhecido.'],
+  ],
+  es: [
+    ['Un olor conocido','Llega un olor familiar. Tres hocicos se giran. Alguien las saluda desde cerca.'],
+    ['Un ruidito','Un chirrido detiene al trío. Rueda una pelota. Las tres mueven la cola.'],
+    ['El silbido secreto','Alguien silba dos veces. Se levantan las orejas. Las tres ven una cara conocida.'],
+  ],
+}
+
 function storyPaths(ending: string) {
+  if (/\b(?:butterfl(?:y|ies)|borboletas?|mariposas?)\b/iu.test(ending)) return butterfly
   if (/(?:^|[^\p{L}])(?:lantern|firefl(?:y|ies)|lanterna|vaga-lumes?|farol|luciérnagas?)(?!\p{L})/iu.test(ending)) return light
   if (/(?:^|[^\p{L}])(?:shadows?|stage|umbrella|sombras?|palco|guarda-chuva|escenario|paraguas)(?!\p{L})/iu.test(ending)) return shadow
   if (/(?:^|[^\p{L}])(?:candles?|smoke|sparks?|flame|fire|velas?|fumaça|faísca|fogo|humo|chispa|fuego)(?!\p{L})/iu.test(ending)) return spark
@@ -280,7 +317,8 @@ export function chapterTheme(ending: string) {
 }
 
 export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
-  const paths = storyPaths(memory.ending)
+  const paths = ['preta','guilhermina','amora'].every(id => memory.cast.some(c => c === id))
+    ? puppies : storyPaths(memory.ending)
   const lang = memory.language === 'pt' || memory.language === 'es' ? memory.language : 'en'
   const cast = memory.cast.map((id, i) => {
     const friend = kidsCharacter(id, true)!
@@ -307,7 +345,7 @@ export function nextCartoonIdeas(memory: CartoonMemory, ui: Local) {
     // Spend the character budget on cast and plot first. Preserve the tail even in CJK.
     const cap = KIDS_IDEA_MAX_CHARS - beat.length - 1
     const tail = memory.ending.length > cap ? '…' + memory.ending.slice(1 - cap).replace(/^[\uDC00-\uDFFF]/, '').trimStart() : memory.ending
-    return { title, hint: hint.split(/(?<=[.!?])\s+/u).slice(0, 2).join(' '), scenes, idea: tail + '\n' + beat, beat, tail }
+    return { title, plot: paths[lang][index][1], hint: hint.split(/(?<=[.!?])\s+/u).slice(0, 2).join(' '), scenes, idea: tail + '\n' + beat, beat, tail }
   })
 }
 

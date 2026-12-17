@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useImperativeHandle, type Ref, useRef, useState, type ReactNode } from 'react'
 import './cinema14.css'
 
 export function ShareGlyph() {
@@ -9,9 +9,10 @@ export function ShareGlyph() {
   </svg>
 }
 
-export default function CinemaHero({title, label, children, actions, share, followUp, publicFilm, failed, watch = 'Watch film', closeLabel = 'Close player'}:{
+export default function CinemaHero({playRef, title, label, children, actions, share, followUp, publicFilm, failed, watch = 'Watch film', closeLabel = 'Close player'}:{
   title: string; label: ReactNode; children: ReactNode; actions?: ReactNode; share?: ReactNode; followUp?: ReactNode
   publicFilm?: boolean; failed?: boolean; watch?: string; closeLabel?: string
+  playRef?: Ref<() => void>
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [watching, setWatching] = useState(false)
@@ -20,6 +21,7 @@ export default function CinemaHero({title, label, children, actions, share, foll
     const video = root.current?.querySelector('video')
     if (video) video.controls = !!full
   }, [full])
+  useImperativeHandle(playRef, () => start)
   const Heading = publicFilm ? 'h1' : 'h2'
   const words = title.trim().split(/\s+/)
   const tail = words.length > 1 ? words.pop() : ''
@@ -33,7 +35,7 @@ export default function CinemaHero({title, label, children, actions, share, foll
     if (video.readyState > 0) video.currentTime = 0
     void video.play().catch(() => { /* Native controls remain available. */ })
     video.focus({preventScroll:true})
-    root.current?.scrollIntoView({block:'nearest'})
+    root.current?.scrollIntoView({block:playRef ? 'center' : 'nearest'})
   }
   function close() {
     root.current?.querySelector('video')?.pause()

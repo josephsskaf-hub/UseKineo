@@ -99,14 +99,14 @@ ok(banner.includes('{savedGoal}'), 'global banner restores the concrete video go
 ok(banner.includes("film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'"), 'global CTA names delivered value, saved goal, and ordinary recovery')
 ok(source('lib/growth/checkoutResumeHumanView.ts').includes("'resume_own_film_v2' as const"), 'resume choice is attributable to its canonical stable version')
 ok(banner.includes("COMPARE_PLANS_HREF = '/pricing?intent_campaign=checkout_resume_smaller_v1#plans'"), 'secondary choice lands on the exact pricing-card anchor')
-ok(banner.includes('aria-label="See smaller subscription plans"'), 'smaller-plan choice has an explicit accessible name')
+ok(banner.includes("aria-label={offer.tier === 'starter' ? 'Compare plans' : 'See smaller subscription plans'}"), 'Starter compares plans without promising a lower tier')
 ok(banner.includes("trackEvent('checkout_resume_smaller_plan_clicked'"), 'smaller-plan navigation is measurable')
 ok(banner.indexOf("checkout.launch('resume'") < banner.indexOf('See smaller plans'), 'exact saved checkout remains visually and structurally primary')
 ok(!/\$\d/.test(banner), 'banner contains no literal commercial price')
 ok(pricing.includes("import PricingSavedCheckout from '@/components/PricingSavedCheckout'"), 'pricing imports the live card')
-ok(pricing.includes('<PricingSavedCheckout />'), 'pricing renders the live card before plan selection')
+ok(pricing.includes('<PricingSavedCheckout film={deliveredFilm} />'), 'pricing renders the live card before plan selection')
 // KINEO-WELCOME20-FAIXA-2026-10-09 — re-ancorado: a faixa de 20% do topo também chama setBilling('monthly'); a posição que importa é a do seletor mensal/anual.
-ok(pricing.indexOf('<PricingSavedCheckout />') < pricing.indexOf("onClick={() => setBilling('monthly')}"), 'saved choice is visible before a new billing choice')
+ok(pricing.indexOf('<PricingSavedCheckout film={deliveredFilm} />') < pricing.indexOf("onClick={() => setBilling('monthly')}"), 'saved choice is visible before a new billing choice')
 ok(pricing.includes('id="plans" className="scroll-mt-24 grid'), 'pricing exposes a stable, offset-aware destination on the real plan cards')
 
 console.log(`\n${checks}/${checks} pricing saved-checkout checks passed`)

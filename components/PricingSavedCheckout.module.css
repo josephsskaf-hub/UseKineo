@@ -1,0 +1,18 @@
+.resume { margin:0 auto 24px; max-width:780px; color:#fff; background:linear-gradient(105deg,#2b241d,#191b1e 57%); border:1px solid #ffba5b55; border-radius:18px; text-align:start }
+.layout { display:flex; gap:18px; padding:20px; align-items:center }
+.preview { object-fit:cover; width:68px; height:98px; border-radius:10px; background:#101012; flex:none }
+.body { flex:1; min-width:0 }
+.label { font-size:11px; color:#ffca81; letter-spacing:.1em; font-weight:800; text-transform:uppercase }
+.resume .heading { font:800 22px/1.15 var(--font-manrope,Arial),sans-serif; letter-spacing:-.035em; margin:5px 0; color:#fff8ec }
+.title { display:block; color:#cfc9bf; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-size:14px }
+.goal { font-size:13px; color:#ffdb9d; margin-top:4px }
+.resume .action { display:flex; justify-content:center; align-items:center; background:#ffb557; color:#201406; border-radius:12px; padding:12px 18px; font-size:14px; font-weight:800; min-height:46px; max-width:40%; text-align:center; text-decoration:none }
+.action:hover { filter:brightness(1.08) }
+@media(prefers-reduced-motion:reduce) { .preview {display:none} }
+.action:focus-visible { outline:3px solid #fff; outline-offset:3px }
+@media(max-width:680px){
+ .layout { flex-wrap:wrap; padding:16px; gap:12px }
+ .preview { width:52px; height:84px }
+ .resume .heading { font-size:19px }
+ .resume .action { width:100%; max-width:none }
+}

@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import CheckoutTerms from './checkout/CheckoutTerms'
+import styles from './PricingSavedCheckout.module.css'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
   formatCheckoutResumeMoney,
@@ -41,7 +44,8 @@ function eventMetadata(offer: CheckoutResumeOffer): Record<string, unknown> {
   }
 }
 
-export default function PricingSavedCheckout() {
+export default function PricingSavedCheckout({ film }: { film?: { title: string; url: string } | null }) {
+  const t = useUiCopy()
   const [offer, setOffer] = useState<CheckoutResumeOffer | null>(null)
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
@@ -60,7 +64,7 @@ export default function PricingSavedCheckout() {
         return response.json() as Promise<CheckoutResumeOffer | { available: false }>
       })
       .then((result) => {
-        if (!result || result.available !== true) return
+        if (controller.signal.aborted || !result || result.available !== true) return
         setOffer(result)
 
         const key = offerKey(result)
@@ -85,22 +89,24 @@ export default function PricingSavedCheckout() {
   return (
     <section
       aria-labelledby="pricing-saved-checkout-title"
-      className="mx-auto mb-8 max-w-3xl overflow-hidden rounded-2xl border border-[#2997ff]/45 bg-gradient-to-r from-[#111d2c] via-[#111820] to-[#141416] shadow-[0_20px_65px_-35px_rgba(41,151,255,.75)]"
+      className={styles.resume}
+      data-checkout-stage={film ? 'delivered' : 'plan'}
     >
-      <div className="flex flex-col gap-5 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="min-w-0">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#2997ff]/30 bg-[#2997ff]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[.14em] text-[#62b3ff]">
-            <span aria-hidden="true">✓</span>
-            Saved securely
-          </div>
-          <h2 id="pricing-saved-checkout-title" className="text-xl font-black tracking-[-.02em] text-white">
-            Continue your {offer.planName} checkout
+      <div className={styles.layout}>
+        {film && <video key={film.url} className={styles.preview} src={film.url} preload="metadata"
+          playsInline muted autoPlay loop aria-label={film.title} />}
+        <div className={styles.body}>
+          <div className={styles.label}>{offer.planName} · {t('Saved checkout')}</div>
+          <h2 id="pricing-saved-checkout-title" className={styles.heading}>
+            {t(film ? 'Your next films without a watermark' : 'Create a narrated film from an idea')}
           </h2>
-          <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-[#a9b4c5]">
-            {savedGoal
-              ? `Your saved goal is ${savedGoal}. First charge ${firstCharge}, then ${renewal}/${renewalUnit}.`
-              : `Your choice is still here: first charge ${firstCharge}, then ${renewal}/${renewalUnit}. No need to choose the plan again.`}
-          </p>
+          {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
+          {savedGoal && <div className={styles.goal}>
+            {offer.planFit?.selectedTierMatches
+              ? `Your saved goal is ${savedGoal}`
+              : t('Check plan fit for your goal') + ' · ' + savedGoal}
+          </div>}
+          <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />
           {checkout.error && (
             <p role="alert" className="mt-2 text-[12px] font-bold text-[#ff8f8f]">
               {checkout.error}
@@ -119,19 +125,16 @@ export default function PricingSavedCheckout() {
               billing: offer.billing,
             })
             if (!started) return
-            void trackEvent('pricing_saved_checkout_clicked', eventMetadata(offer))
+            void trackEvent('pricing_saved_checkout_clicked', { ...eventMetadata(offer), has_personal_film: !!film })
           }}
-          className="inline-flex min-h-11 flex-none items-center justify-center rounded-xl bg-[#2997ff] px-5 py-3 text-[13px] font-black text-white no-underline shadow-[0_12px_30px_-15px_rgba(41,151,255,.95)] transition hover:bg-[#4aa8ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#62b3ff]"
+          className={styles.action}
           style={{
             opacity: checkout.pending !== null ? 0.68 : 1,
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          {checkout.pending !== null
-            ? 'Opening secure checkout…'
-            : savedGoal
-              ? 'Continue this video plan →'
-              : 'Continue securely →'}
+          {checkout.pending !== null ? t('Opening…') : savedGoal
+            ? t('Continue this video plan →') : t('Continue to payment') + ' →'}
         </a>
       </div>
     </section>

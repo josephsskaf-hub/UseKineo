@@ -225,6 +225,7 @@ export interface CartoonNaCaixa {
   sequel?: boolean
   nextTitle?: string
   episodeNumber?: number
+  previousVideoId?: string
   series: ReactNode
   episodioGratis: ReactNode
   episodios: ReactNode
@@ -1004,6 +1005,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     readBalance, setBalance: (b: number) => setBalance(b),
     guardarRascunho: () => guardarRascunhoDoDesenho({ character, idea, ideaId, language, duration, ...voiceModeFields('narrator') }, actor),
     episodeNumber: series?.character === character ? series.line?.part : undefined,
+    previousVideoId: actor && series?.character === character && series.previousEnding ? series.line?.parent : undefined,
     nextTitle: series?.character === character ? series.name : undefined,
     sequel: Boolean(series?.previousEnding && series.character === character && idea.trim()),
     series: planSeries && actor !== undefined && restored ? <SeriesPlanner setup={{duration,language,captions}} coraAllowed={coraAllowed} lang={ideaLang} actor={actor} character={character} current={series} preset={ideaId} continuation={continuation}

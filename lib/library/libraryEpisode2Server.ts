@@ -5,6 +5,7 @@
 //   3. fallback honesto: tema do filme anterior ("your theme is already prefilled")
 
 import { attachCartoonSeries } from './cartoonSeriesServer'
+import { attachShelfStyles } from './libraryShelfServer'
 import { readCartoonMemory } from './cartoonSequelServer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -139,8 +140,10 @@ export async function loadLibraryCinemaData(
   const [latestMemory] = await Promise.all([
     latest.canCheckCartoon ? readCartoonMemory(reader, userId, latestRow.render_id, svcKey, coraAllowed, claim => { previous = settingsFromDelivery(claim) }) : null,
     attachCartoonSeries(reader, userId, svcKey, films, rawRows, coraAllowed),
+    svcKey && films.length > 1 ? attachShelfStyles(reader, userId, films, rawRows) : null,
   ])
   latest.cartoon = latestMemory
+  if (previous?.look) latest.shelfStyle = previous.look === 'anime' ? 'Anime' : previous.look === 'animated3d' ? 'Cartoon' : 'Film'
   if (latest.cartoon) return { films, episode2: null, balance, loadError: false }
 
   let written: ReturnType<typeof lerGravado> = null

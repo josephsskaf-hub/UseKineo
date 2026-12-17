@@ -480,13 +480,18 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // planos — a prova que convence não é a nossa vitrine, é o que a pessoa acabou de fazer. Lê /api/videos (as
   // últimas 6 linhas da própria conta), pega o primeiro concluído com URL. Falha aberta: sem filme, sem faixa.
   const [latestFilm, setLatestFilm] = useState<{ url: string; title: string; quality: string | null; seconds: number | null } | null>(null) // KINEO-VALOR-NO-CHECKOUT-3110: + motor e duração
+  const [completed, setCompleted] = useState<boolean | null>(null)
   useEffect(() => {
+    setLatestFilm(null)
+    setCompleted(null)
     if (signedIn !== true) return
     let cancelled = false
     void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { videos?: Array<{ status?: string; video_url?: string | null; title?: string | null; topic?: string | null; quality_mode?: string | null; duration?: number | null }> } | null) => {
+      .then((d: { completedCount?: number; videos?: Array<{ status?: string; video_url?: string | null; title?: string | null; topic?: string | null; quality_mode?: string | null; duration?: number | null }> } | null) => {
         if (cancelled || !d || !Array.isArray(d.videos)) return
+        setCompleted(typeof d.completedCount === 'number' ? d.completedCount > 0 || d.videos.some(x => x?.status === 'completed')
+          : d.videos.some(x => x?.status === 'completed') ? true : null)
         const v = d.videos.find((x) => x && x.status === 'completed' && typeof x.video_url === 'string' && x.video_url.startsWith('https://'))
         if (!v || !v.video_url) return
         const title = ((v.title ?? v.topic ?? '') as string).split('\n')[0].trim().slice(0, 80)
@@ -1478,22 +1483,8 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
 
   </>
   const siteNovoActive = SITE_NOVO_SALVIA_0712 || SITE_NOVO_SPLIT_MODE === 'all' || initialSiteNovoActive // KINEO-SITE-NOVO-TODOS-0812 — visitante sem sessão também
-  const [hasCompletedFilm, setHasCompletedFilm] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (!siteNovoActive || signedIn !== true) { setHasCompletedFilm(false); return }
-    setHasCompletedFilm(null)
-    let cancelled = false
-    void fetch('/api/videos', { credentials: 'same-origin', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { completedCount?: number | null; videos?: Array<{ status?: string }> } | null) => {
-        if (cancelled) return
-        if (!d) { setHasCompletedFilm(false); return }
-        const vids = Array.isArray(d.videos) ? d.videos : []
-        setHasCompletedFilm((typeof d.completedCount === 'number' && d.completedCount > 0) || vids.some((x) => x && x.status === 'completed'))
-      })
-      .catch(() => { if (!cancelled) setHasCompletedFilm(false) })
-    return () => { cancelled = true }
-  }, [siteNovoActive, signedIn])
+  const hasCompletedFilm = !siteNovoActive || signedIn !== true ? false : completed
+  const deliveredFilm = signedIn === true ? latestFilm : null
   useEffect(() => {
     if (siteNovoActive) document.documentElement.dataset.siteNovo = '1'
   }, [siteNovoActive])
@@ -1573,7 +1564,10 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             Pricing
           </div>
           <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
-            {watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.'}
+            {planSwitch.subscribed || audience !== 'individual'
+              ? (watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.')
+              : pricingText(deliveredFilm || completed === true ? 'Make the next episode' :
+                completed === false ? 'Start with your own story' : 'Choose your film plan')}
           </h1>
           {!watchPricing && !(siteNovoActive && signedIn === true && hasCompletedFilm !== false) && <Kling4TrialNotice surface="pricing" />}
           {!watchPricing && <Kling4PaidNotice surface="pricing" availability={kling4Availability} />}
@@ -1621,7 +1615,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             can ground that offer in the visitor's actual product experience. */}
 
         {!purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
-        <PricingSavedCheckout />
+        <PricingSavedCheckout film={deliveredFilm} />
         {checkoutResumeUnavailable && (
           <div
             role="status"
@@ -2279,7 +2273,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         )}
 
         {/* KINEO-MRR-3-FILME-PROPRIO-2026-09-16 — o filme da própria pessoa perto dos planos. */}
-        {latestFilm && (
+        {signedIn && latestFilm && (
           <div
             data-kineo="latest-film"
             className="mx-auto mb-7 flex max-w-2xl items-center gap-4 rounded-2xl px-4 py-3"

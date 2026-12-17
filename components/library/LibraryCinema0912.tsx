@@ -7,6 +7,9 @@ import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 // eventos de impressão e clique (film_next_step_* + library_ep2_hero_*), escuro e claro iguais, 1920 e 390 px.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { chapterVersions, relatedFilms, shelfStyle, type ShelfStyle } from '@/lib/library/libraryShelf'
+import './libraryShelf.css'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSyncExternalStore } from 'react'
@@ -132,11 +135,19 @@ export default function LibraryCinema0912({
 
   // Only an explicit pick or starting playback pins the player across a server refresh.
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const player = useRef<() => void>(null)
+  // Keep playback in the original tap (including mobile Safari). Never autoplay on arrival or refresh.
+  function watchDelivered(id: string) {
+    flushSync(() => setSelectedId(id))
+    player.current?.()
+    void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: id })
+  }
   // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
   const [localDates, setLocalDates] = useState(false)
   useEffect(() => setLocalDates(true), [])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
+  const [style, setStyle] = useState<ShelfStyle | 'all' | 'unknown'>('all')
   const [sort, setSort] = useState<SortKind>('newest')
   const [scriptExpanded, setScriptExpanded] = useState(false)
   // KINEO-SHARE-LIBRARY-0912 — o Share abre o menu (postar o vídeo + link público), não mais a folha com /history.
@@ -249,9 +260,15 @@ export default function LibraryCinema0912({
     [films],
   )
 
+  const styles = useMemo(() => {
+    const counts = { Film: 0, Cartoon: 0, Anime: 0, unknown: 0 }
+    for (const film of films) counts[shelfStyle(film) ?? 'unknown']++
+    return counts
+  }, [films])
   const filteredFilms = useMemo(() => {
     const q = query.trim().toLowerCase()
     const base = films.filter((f) => {
+      if (style !== 'all' && (shelfStyle(f) ?? 'unknown') !== style) return false
       if (filter === 'ready' && !(f.status === 'completed' && Boolean(filmPlayableUrl(f)))) return false
       if (filter === 'favorites' && !favorites.has(f.id)) return false
       if (!q) return true
@@ -266,13 +283,13 @@ export default function LibraryCinema0912({
       return [...base].sort((a, b) => a.title.localeCompare(b.title))
     }
     return base
-  }, [films, filter, favorites, query, sort])
+  }, [films, filter, style, favorites, query, sort])
 
   // KINEO-LIBRARY-LEVE-0912 [dono 09/12: "library está demorando muito para carregar" + "a pagina dos videos ta pesada precisa deixar
   // ela mais leve, sem perder qualidade"]: a grade monta 24 cartões por vez (não os 745 de uma conta grande); o resto entra ao rolar.
   // Cada cartão mostra a capa (img preguiçosa) e só cria o <video> quando o mouse passa: o mesmo arquivo, mesma qualidade.
   const [visiveis, setVisiveis] = useState(LIBRARY_LOTE)
-  useEffect(() => setVisiveis(LIBRARY_LOTE), [filter, query, sort])
+  useEffect(() => setVisiveis(LIBRARY_LOTE), [filter, style, query, sort])
   const filmesNaTela = useMemo(() => filteredFilms.slice(0, visiveis), [filteredFilms, visiveis])
   const sentinela = useRef<HTMLDivElement | null>(null)
   const temMais = filteredFilms.length > visiveis
@@ -333,10 +350,12 @@ export default function LibraryCinema0912({
     return merged
   }, [films, actor, lead, localGroup, own])
   const rootId = activeFilm && (links?.get(activeFilm.id)?.root ?? activeFilm.id)
-  const chapters = own && links && rootId ? films.filter(f => f.status === 'completed' &&
+  const chapters = useMemo(() => own && lead && rootId ? chapterVersions(films.filter(f => f.status === 'completed' &&
     (f.id === rootId || links.get(f.id)?.root === rootId) && (!f.cartoon || f.cartoon.character === lead))
-    .map(f => ({ id: f.id, title: f.title, part: links.get(f.id)?.part ?? 1 }))
-    .sort((a, b) => a.part - b.part) : []
+    .map(f => ({ id: f.id, title: f.title, created_at: f.created_at, playable: Boolean(filmPlayableUrl(f)), part: links.get(f.id)?.part ?? 1 }))) : [],
+    [films, links, lead, own, rootId])
+  const related = useMemo(() => own && activeFilm && activeFilm.status === 'completed'
+    ? relatedFilms(activeFilm,films,new Set(chapters.map(ch => ch.id))) : [],[activeFilm,chapters,films,own])
   useEffect(() => {
     if (!lookupId || !checking) return
     const controller = new AbortController()
@@ -429,6 +448,8 @@ export default function LibraryCinema0912({
   }
 
   const activePart = activeFilm && links.get(activeFilm.id)?.part || (chapters.length > 1 ? 1 : undefined)
+  const activeVersion = chapters.find(ch => ch.id === activeFilm?.id)?.version
+  const versionLabel = (version?: number | null) => version ? ' · ' + t('Version') + ' ' + version : ''
   const originalTitle = activeFilm?.title.trim() ?? ''
   const longTitle = originalTitle.length > 54
   const sourceLanguage = cartoon?.language ?? activeSettings?.language
@@ -603,9 +624,9 @@ export default function LibraryCinema0912({
       {/* ── SECTION 2: BIG CINEMA PLAYER (SCREENING STAGE) ── */}
       {!loadError && activeFilm && (
         <section className="klib0912-stage" aria-label={t('Screening player')}>
-          <CinemaHero key={activeFilm.id} title={longTitle ? t('Your film') : originalTitle || t('Untitled film')} failed={!activeSrc}
+          <CinemaHero playRef={player} key={activeFilm.id} title={longTitle ? t('Your film') : originalTitle || t('Untitled film')} failed={!activeSrc}
             watch={t('Watch film')} closeLabel={t('Close player')}
-            label={[cartoon ? 'Cartoon' : longTitle ? t('Original film') : t('Your film'), activePart ? t('Chapter') + ' ' + activePart : '', sourceLanguage?.toUpperCase()].filter(Boolean).join(' · ')}
+            label={[cartoon ? 'Cartoon' : longTitle ? t('Original film') : t('Your film'), activePart ? t('Chapter') + ' ' + activePart + versionLabel(activeVersion) : '', sourceLanguage?.toUpperCase()].filter(Boolean).join(' · ')}
             actions={<>
               {activeSrc && (
                 <button
@@ -683,16 +704,26 @@ export default function LibraryCinema0912({
               </Link>}
             </div>
             {cartoon && chapters.length > 1 && (
-              <nav className="kcs12-group" aria-label={t('Episodes in this series')}>
+              <nav className="kcs12-group story-chapters" aria-label={t('Episodes in this series')}>
+                <h3>{t('Episodes in this series')}</h3>
                 {chapters.map(ch => <button type="button" key={ch.id}
+                  disabled={!ch.playable} title={ch.title}
                   aria-current={ch.id === activeFilm.id ? 'step' : undefined}
-                  onClick={() => setSelectedId(ch.id)}>
-                  <b>{t('Chapter')} {ch.part}</b> <bdi translate="no">{ch.title}</bdi>
+                  onClick={() => watchDelivered(ch.id)}>
+                  <span className="shelf-play" aria-hidden="true">▶</span>
+                  <span><b>{t('Chapter')} {ch.part}{versionLabel(ch.version)}</b><bdi translate="no">{ch.title}</bdi></span>
                 </button>)}
               </nav>
             )}
+            {related.length > 0 && <details className="story-related">
+              <summary>{t('Similar stories')} · {related.length}</summary>
+              {related.map(f => <button type="button" key={f.id} onClick={() => watchDelivered(f.id)}>
+                <span aria-hidden="true">▶</span> <bdi translate="no">{f.title}</bdi></button>)}
+            </details>}
             {cartoon && activeSrc && activeFilm.status === 'completed' && (
-              <CartoonSequel source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon}
+              <CartoonSequel key={activeFilm.id} nextPart={(activePart ?? 1) + 1}
+                watchCurrent={() => watchDelivered(activeFilm.id)}
+                source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon}
                 ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
                 guide={seasonGuide(actor, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)))} />
             )}
@@ -733,6 +764,14 @@ export default function LibraryCinema0912({
 
           {films.length > 1 && (
             <div className="klib0912-toolbar">
+              {(styles.Film || styles.Anime || styles.Cartoon) > 0 && <div className="story-filters" role="group" aria-label={t('Film style')}>
+                {(['all','Film','Cartoon','Anime','unknown'] as const).map(kind =>
+                  kind !== 'all' && !styles[kind] ? null : <button key={kind} type="button"
+                    aria-pressed={style === kind} className="klib0912-pill" onClick={() => setStyle(kind)}>
+                    {t(kind === 'all' ? 'All styles' : kind === 'unknown' ? 'Other' : kind)}
+                    {kind !== 'all' && <small>{styles[kind]}</small>}
+                  </button>)}
+              </div>}
               <div className="klib0912-pills" role="group" aria-label={t('Filter films')}>
                 {(['all', 'ready', 'favorites'] as const).map((kind) => (
                   <button
@@ -783,6 +822,7 @@ export default function LibraryCinema0912({
                 onClick={() => {
                   setQuery('')
                   setFilter('all')
+                  setStyle('all')
                 }}
               >
                 {t('Reset filters')}
@@ -816,11 +856,12 @@ export default function LibraryCinema0912({
                     <button
                       type="button"
                       className="klib0912-card-media"
-                      onClick={() => {
-                        setSelectedId(film.id)
-                        void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: film.id })
+                      onClick={(e) => {
+                        if (e.detail > 1) return
+                        if (src && film.status === 'completed') watchDelivered(film.id)
+                        else setSelectedId(film.id)
                       }}
-                      aria-label={t('Play') + ' ' + film.title}
+                      aria-label={src && film.status === 'completed' ? t('Play') + ' ' + film.title : film.title}
                     >
                       {src ? (
                         <CardVideo src={src} poster={film.thumbnail_url} />
@@ -830,6 +871,7 @@ export default function LibraryCinema0912({
                       ) : null}
 
                       <div className="klib0912-card-scrim" />
+                      {src && film.status === 'completed' && <span aria-hidden="true" className="shelf-play">▶</span>}
 
                       {/* KINEO-LIBRARY-LIMPA-0912 [dono 09/12: "tirar o nome dos vídeos" + "ou é Gemini Flash 1.2 ou é a parte em branco.
                           Não dá para deixar os dois"]: sem o nome no cartão (o filme já traz o título queimado no quadro) e o selo do

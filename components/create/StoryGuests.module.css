@@ -1,0 +1,9 @@
+.row {display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}
+.row summary,.row button {display:inline-flex;align-items:center;justify-content:center;gap:10px;color:var(--text,#fff);font:700 14px/1.35 var(--font-manrope,Arial),sans-serif;background:none;border:none;cursor:pointer;min-height:44px;padding:2px 4px;text-align:start}
+.row summary::-webkit-details-marker {display:none}
+.row summary:hover,.row button:not(:disabled):hover {color:var(--accent,#ffb657)}
+.row button:disabled {opacity:.65;cursor:default}
+.faces {display:flex;padding-left:6px}
+.row .faces img {border-radius:50%;object-fit:cover;margin-left:-6px;border:1px solid var(--border,#777);width:28px;height:28px}
+.options {display:flex;flex-wrap:wrap;gap:5px;max-height:175px;overflow:auto;padding:5px}
+.row .options button {padding-inline:10px;border:1px solid var(--border,#777);border-radius:12px}

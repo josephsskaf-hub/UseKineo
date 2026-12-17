@@ -27,6 +27,8 @@ import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
 import FundoDeCinema from './FundoDeCinema'
 import { CARTOON_WORLDS, worldFor } from '@/lib/create/cartoonWorld'
+import StoryGuests from './StoryGuests'
+import PreviousCartoon from './PreviousCartoon'
 import FilmReferencePlayer from './FilmReferencePlayer'
 import { conflictingDoor } from '@/lib/cinematic/sceneAnchor'
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -167,7 +169,8 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     pt: { title: 'Edite sua história', info: 'Narração e orientações' },
     es: { title: 'Edita tu historia', info: 'Narración y pautas' },
   }[k.ideaLang]
-  const world = !revisando && !k.renderView ? worldFor(k.character) : undefined
+  const parent = !revisando && !k.renderView && k.sequel ? k.previousVideoId : undefined
+  const world = !parent && !revisando && !k.renderView ? worldFor(k.character) : undefined
   const [previous, setPrevious] = useState<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
   const isPath = world?.paths.some(path => path.idea === k.idea)
   const ideiaPronta = k.ideaId ? KIDS_IDEAS.find(i => i.id === k.ideaId) ?? null : null
@@ -315,9 +318,10 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
     data-kids-cartoon="template" data-stage={k.stage} data-cartoon-etapa={revisando ? 'review' : k.renderView ? 'render' : 'idea'}>
     {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    {siteNovoActive && !world && !revisando && !k.renderView && <FundoDeCinema />}
+    {siteNovoActive && !parent && !world && !revisando && !k.renderView && <FundoDeCinema cartoon />}
     <header className="rc-nav ct-nav"><Link href="/" className="rc-brand"><KineoBrandIcon size={28} /><span>Kineo</span></Link><CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />{signedIn && <CreateNavConta />}</header>
-    <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={world?.id}>
+    <div className="cx-area" data-cartoon-world={world?.id} data-film-reference={parent ? 'previous' : world?.id}>
+      {parent && <PreviousCartoon key={parent + k.character} id={parent} character={k.character} part={k.episodeNumber} />}
       {world && !('example' in world) && <figure className="film-ref toon-portrait" key={world.id} data-portrait={world.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={k.char.portrait} alt={k.char.kind.en} />
@@ -349,12 +353,15 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
           limiteMax={revisando ? KIDS_HANDOFF_PROMPT_MAX_CHARS : CARTOON_IDEA_MAX_CHARS}
           foto={revisando ? null : { tipo: 'avatar', src: k.char.portrait, rotulo: `${k.t.character}: ${k.char.name}`, dica: t('Change the character'), chip: 'personagem' }}
           chips={chips}
-          ideias={ideias}
+          ideias={<>{ideias}
+            {!revisando && !k.sequel && <StoryGuests key={k.character} lead={k.char} cast={k.characters}
+              idea={textoDaIdeia} language={k.language} busy={k.busy} onChange={escreverIdeia} />}
+          </>}
           depoisDosAjustes={depoisDosAjustes}
           gerar={gerar}
           confianca={revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA}
           nota={debaixo}
-          exemplos={revisando ? [] : exemplos} exemplosComTitulo exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
+          exemplos={revisando || parent ? [] : exemplos} exemplosComTitulo exemplosTitulo={CAIXA_NOVA_EXEMPLOS_TITULO} exemplosDica={CAIXA_NOVA_EXEMPLOS_DICA}
           exemploAtivo={ativo?.id ?? null} aoEscolherExemplo={escolherExemplo}
         />}
         {k.episodios}

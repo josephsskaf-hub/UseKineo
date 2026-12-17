@@ -5,7 +5,7 @@ import { chapterTheme, nextCartoonIdeas, type CartoonMemory, type NextCartoon } 
 import { useStoryStills } from '../library/useStoryStills'
 import type { SeasonGuide } from '@/lib/library/seasonGuide'
 import ChapterArt from './ChapterArt'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import './cartoonSequel.css'
@@ -19,8 +19,10 @@ const copy = {
   es: ['Próximo episodio', '¿Qué pasa ahora?', 'Elige una idea para editar sin usar créditos.', 'Abrir mi plan de episodios'],
 }
 
-export default function CartoonSequel({ source, memory, surface, onChoose, onPlan, ui = 'en', videoId, guide, translate: t = text => text }: {
+export default function CartoonSequel({ nextPart, watchCurrent, source, memory, surface, onChoose, onPlan, ui = 'en', videoId, guide, translate: t = text => text }: {
   guide?: SeasonGuide; translate?: (text:string)=>string
+  nextPart?: number
+  watchCurrent?: () => void
   memory: CartoonMemory; surface: 'library' | 'delivery'
   source?: string; videoId?: string
   onChoose: (choice: NextCartoon) => void; onPlan?: () => void; ui?: keyof typeof copy
@@ -30,6 +32,10 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
   const part = guide?.part
   const season = group === 'guide' ? guide : undefined
   const choices = useRef<HTMLDivElement>(null)
+  const ideas = nextCartoonIdeas(memory, ui)
+  const [picked, pick] = useState<number | null>(null)
+  const preview = nextPart && picked != null ? ideas[picked] : undefined
+  const opening = useRef(false)
   const art = ORIGINALS_PREVIEW ? artwork(cartoonStory(memory)) : null
   const stills = useStoryStills(choices,art ? undefined : source)
   const seen = useRef(new Set<string>())
@@ -58,12 +64,16 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
   const ending = <div className="kcs12-end" translate="no" dir="auto" lang={memory.language}>“{memory.ending}”</div>
   const theme = chapterTheme(memory.ending)
   const cast = memory.cast.map(id => kidsCharacter(id, true)!)
+  function edit(choice: NextCartoon, index: number) {
+    if (parent) void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: parent, surface, suggestion:'continue', format:'cartoon', choice:index+1, ...(group ? {season_1512:group, chapter:part} : {})})
+    onChoose({ ...choice, title: t(choice.title) })
+  }
   const names = [...cast.map(c => c.name), ...(memory.guests ?? []).map(g => g.kind ? g.name + ' (' + g.kind + ')' : g.name)]
   return (
     <section className="kcs12 kc-story" aria-label={t(label)} data-cartoon-sequel={surface}>
       <header className="kcs12-head">
         <div>
-          <div className="kcs12-line">{t(label)} <span>·</span> {names.join(' & ')}</div>
+          <div className="kcs12-line">{nextPart ? t('Chapter') + ' ' + nextPart + ' · ' + t('Story ideas') : t(label)} <span>·</span> {names.join(' & ')}</div>
           <h3>{season ? t(season.part === 1 ? 'Make this a trilogy' : 'Plan the finale') : t(heading)}</h3>
         </div>
         <span className="kcs12-cast">{cast.slice(0, 3).map(c => <img alt="" src={c.portrait} key={c.id} />)}</span>
@@ -85,12 +95,12 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
         {ending}
       </details>
       <div className="kcs12-choices" ref={choices}>
-        {nextCartoonIdeas(memory, ui).map((choice, index) => (
+        {ideas.map((choice, index) => (
           <button className="kcs12-choice" key={choice.title} type="button" data-cartoon-choice={index + 1}
+            aria-pressed={nextPart ? picked === index : undefined}
             onClick={() => {
-              if (parent) void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: parent, surface, suggestion:'continue', format:'cartoon', choice:index+1, ...(group ? {season_1512:group, chapter:part} : {})})
-              // Only the suggested title is UI copy. Never translate the script or the previous ending.
-              onChoose({ ...choice, title: t(choice.title) })
+              if (nextPart) { pick(index); return }
+              edit(choice,index)
             }}>
             {art ? <EpisodeArt art={art} index={index}/> : stills[index] || cast.length ? <img alt="" src={stills[index] || cast[index % cast.length].portrait} /> : <ChapterArt theme={theme} index={index} />}
             <span><b>{t(choice.title)}</b><span className="kcs12-hint">{t(choice.hint)}</span></span>
@@ -98,7 +108,20 @@ export default function CartoonSequel({ source, memory, surface, onChoose, onPla
           </button>
         ))}
       </div>
-      <div className="kcs12-edit">{t(hint)}</div>
+      {preview && picked !== null ? <div className="story-draft" aria-live="polite">
+        <div><b>{t('Draft')} · {t(preview.title)}</b>
+          <p lang={memory.language} dir="auto" translate="no">{preview.plot}</p>
+          <small>{t('No credits used.')}</small>
+          {watchCurrent && <button type="button" style={{display:'block',color:'#fff',background:'none',padding:'10px 0',fontSize:13}} onClick={watchCurrent}>▶ {t('Watch film')} · {t('Chapter')} {(nextPart ?? 2) - 1}</button>}
+        </div>
+        <button type="button" onClick={() => {
+          if (opening.current) return
+          opening.current = true
+          edit(preview,picked)
+          // Storage may be disabled or the user may return here from the editor.
+          window.setTimeout(() => { opening.current = false }, 1000)
+        }}>{t('Edit chapter')} {nextPart} →</button>
+      </div> : <div className="kcs12-edit">{t(nextPart ? 'Preview an idea here. No credits used.' : hint)}</div>}
       {onPlan && <button type="button" className="kcs12-plan" onClick={onPlan}>{t(plan)} →</button>}
       {ORIGINALS_PREVIEW && parent && source && <InviteSlot key={parent} film={parent} name={cast[0]?.name || 'My cartoon'} story={cartoonStory(memory)} src={source} edit={index=>onChoose(nextCartoonIdeas(memory,ui)[index])}/>}
     </section>

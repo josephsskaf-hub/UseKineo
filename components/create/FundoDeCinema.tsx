@@ -10,6 +10,11 @@ import type { Cena } from '@/components/media/AutoLoopVideo'
 // Parede de cenas curtas dos filmes da casa (as mesmas da home: 384×240, 4 s, mudas, até 350 KB) atrás da caixa do estúdio.
 // Freios (Fable 16:27): a parede escurece quando a pessoa entra no campo; com "menos movimento" não toca vídeo; no celular só 3 cenas.
 // Selo sem nome de motor: a parede mistura filmes; o que ela promete é só que foram feitos aqui.
+const DESENHOS = [
+  ['raposa-lanterna', 'dragaozinho', 'pumpkin', 'wolf'],
+  ['pumpkin', 'wolf', 'dragaozinho', 'raposa-lanterna'],
+  ['dragaozinho', 'pumpkin', 'raposa-lanterna', 'wolf'],
+] as const
 const FILEIRAS: readonly (readonly string[])[] = [
   ['nazare', 'mary', 'lamen', 'volcano'],
   ['pescador', 'tunguska', 'leopardo', 'mars'],
@@ -21,21 +26,23 @@ function cena(nome: string, n: number): Cena | null {
   return lista && lista.length ? lista[n % lista.length] : null
 }
 
-export default function FundoDeCinema() {
+export default function FundoDeCinema({ cartoon = false }: { cartoon?: boolean }) {
   const [modo, setModo] = useState<'nada' | 'curto' | 'cheio'>('nada') // o servidor e o 1º quadro não tocam nada
   useEffect(() => {
     try {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
       setModo(window.matchMedia('(min-width: 760px)').matches ? 'cheio' : 'curto')
     } catch { /* sem matchMedia: fica o fundo liso */ }
   }, [])
 
-  const fileiras = modo === 'cheio' ? FILEIRAS : modo === 'curto' ? [FILEIRAS[0].slice(0, 3)] : []
+  const library = cartoon ? DESENHOS : FILEIRAS
+  const fileiras = modo === 'cheio' ? library : modo === 'curto' ? [library[0].slice(0, 3)] : []
   return <div className="cx-fundo" aria-hidden="true" data-cx-fundo={modo}>
     <div className="cx-parede">
       {fileiras.map((fila, i) => <div key={i} className={`cx-parede-fila cx-parede-fila-${i}`}>
         {fila.map((nome, j) => {
-          const c = cena(nome, i + j)
+          const c = cena(nome, cartoon ? i : i + j)
           if (!c) return null
           return <video key={`${nome}-${j}`} muted loop playsInline autoPlay preload="auto">
             {c.webm ? <source src={c.webm} type="video/webm" /> : null}

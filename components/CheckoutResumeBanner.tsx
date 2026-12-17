@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { isNonCommercialSurface } from '@/lib/nonCommercialSurface'
 import { withCheckoutSession } from '@/lib/growth/checkoutResumeSession'
 import styles from './CheckoutResumeBanner.module.css'
+import CheckoutTerms, { CheckoutText } from './checkout/CheckoutTerms'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch, useStalledCheckout } from '@/lib/checkoutTelemetry'
 import {
@@ -398,6 +399,7 @@ export default function CheckoutResumeBanner() {
   return (
     <aside
       className={styles.banner}
+      data-checkout-stage={film ? 'delivered' : 'plan'}
       aria-label="Resume secure checkout"
       aria-live="polite"
       style={{
@@ -411,15 +413,16 @@ export default function CheckoutResumeBanner() {
         alignItems: 'center',
         gap: 14,
         padding: '12px 14px',
-        border: '1px solid rgba(41,151,255,.4)',
-        borderRadius: 16,
-        background: 'rgba(11,17,32,.97)',
+        border: '1px solid #ffbd6655',
+        borderRadius: 18,
+        background: 'rgba(21,23,26,.98)',
         color: '#f8fafc',
         boxShadow: '0 18px 55px rgba(0,0,0,.48)',
         backdropFilter: 'blur(14px)',
         fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
       }}
     >
+      <div className={styles.art}>
       {film ? (
         <video
           src={film.playbackUrl}
@@ -436,23 +439,21 @@ export default function CheckoutResumeBanner() {
             })
           }}
         />
-      ) : null}
+      ) : <span aria-hidden="true" className={styles.mark}>✦</span>}
+      </div>
       <div className={styles.copy} style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: '0.88rem', lineHeight: 1.25, fontWeight: 850 }}>
-          {film ? 'Your latest film is ready' : <>Your {offer.planName} checkout is saved</>}
+        <div className={styles.label}>{offer.planName} · <CheckoutText>{film ? 'Your latest film is ready' : 'Saved checkout'}</CheckoutText></div>
+        <div className={styles.heading}>
+          <CheckoutText>{film ? 'Make the next episode' : 'Start with your own story'}</CheckoutText>
         </div>
-        {film ? (
-          <div style={{ marginTop: 3, color: '#62b3ff', fontSize: '0.76rem', lineHeight: 1.35, fontWeight: 800 }}>“{film.title}”</div>
-        ) : null}
+        {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
 
         {savedGoal ? (
-          <div style={{ marginTop: 3, color: '#62b3ff', fontSize: '0.76rem', lineHeight: 1.35, fontWeight: 800 }}>
-            {savedGoal}
+          <div style={{ marginTop: 3, color: '#ffce8d', fontSize: '0.76rem', lineHeight: 1.35, fontWeight: 800 }}>
+            <CheckoutText>{offer.planFit?.selectedTierMatches ? 'Goal' : 'Check plan fit for your goal'}</CheckoutText> · {savedGoal}
           </div>
         ) : null}
-        <div style={{ marginTop: 3, color: '#aeb9cc', fontSize: '0.76rem', lineHeight: 1.35 }}>
-          First charge {firstCharge} · renews at {renewal}/{renewalUnit}. Cancel anytime.
-        </div>
+        <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />
         {checkout.error && (
           <div role="alert" style={{ marginTop: 6, color: '#ff8f8f', fontSize: '0.74rem', fontWeight: 700, lineHeight: 1.35 }}>
             {checkout.error}
@@ -478,10 +479,10 @@ export default function CheckoutResumeBanner() {
           }}
           style={{
             borderRadius: 10,
-            padding: '9px 12px',
-            background: 'linear-gradient(135deg, #2997ff, #1d6fe0)',
-            color: '#fff',
-            fontSize: '0.78rem',
+            padding: '12px 15px',
+            background: '#ffb656',
+            color: '#231504',
+            fontSize: '0.84rem',
             fontWeight: 850,
             textDecoration: 'none',
             whiteSpace: 'nowrap',
@@ -489,11 +490,11 @@ export default function CheckoutResumeBanner() {
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          {checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}
+          <CheckoutText>{checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
         </a>
         <Link
           href={COMPARE_PLANS_HREF}
-          aria-label="See smaller subscription plans"
+          aria-label={offer.tier === 'starter' ? 'Compare plans' : 'See smaller subscription plans'}
           onClick={() => {
             humanViewStopRef.current?.()
             void trackEvent('checkout_resume_smaller_plan_clicked', {
@@ -502,8 +503,8 @@ export default function CheckoutResumeBanner() {
             })
           }}
           style={{
-            color: '#9ccfff',
-            fontSize: '0.7rem',
+            color: '#eedbc0',
+            fontSize: '0.77rem',
             fontWeight: 800,
             lineHeight: 1.2,
             textDecoration: 'underline',
@@ -511,7 +512,7 @@ export default function CheckoutResumeBanner() {
             whiteSpace: 'nowrap',
           }}
         >
-          See smaller plans
+          <CheckoutText>{offer.tier === 'starter' ? 'Compare plans' : 'See smaller plans'}</CheckoutText>
         </Link>
       </div>
       <button
