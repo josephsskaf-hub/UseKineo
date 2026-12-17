@@ -61,6 +61,29 @@ export interface PlacarFilmeGratis {
   meta: number
   semana: LinhaPlacar
   dias: LinhaPlacar[]
+  fila?: FilaDeRevisao
+}
+
+/** Age at the time of this snapshot. Never combine preliminary and final scores. */
+export type FilaDeRevisao = {
+  pendentes: number
+  esperaMin: number | null
+  comPrevia: number
+  semPreviaApos5min: number
+  divergenciasHoje: number
+}
+
+function filaDeRevisao(filmes: FilmeDoPlacar[], agora: number, hoje: string): FilaDeRevisao {
+  const pendentes = filmes.filter(f => f.notaRevisor === null)
+  const minutos = (f: FilmeDoPlacar) => Math.max(0, Math.floor((agora - Date.parse(f.criadoEm)) / 60_000))
+  return {
+    pendentes: pendentes.length,
+    esperaMin: pendentes.length ? Math.max(...pendentes.map(minutos)) : null,
+    comPrevia: pendentes.filter(f => f.notaAuto !== null).length,
+    semPreviaApos5min: pendentes.filter(f => f.notaAuto === null && minutos(f) >= 5).length,
+    divergenciasHoje: filmes.filter(f => diaBrasilia(f.criadoEm) === hoje && f.notaAuto !== null &&
+      f.notaRevisor !== null && Math.abs(f.notaRevisor - f.notaAuto) >= 3).length,
+  }
 }
 
 const arred1 = (n: number) => Math.round(n * 10) / 10
@@ -130,10 +153,11 @@ export function linhaDoPlacar(chave: string, rotulo: string, filmes: FilmeDoPlac
 export function montarPlacar(filmes: FilmeDoPlacar[], agora: number): PlacarFilmeGratis {
   const primeiros = filmes.filter((f) => f.primeiro)
   const desde = agora - DIAS * 86400_000
-  const semana = linhaDoPlacar('7d', 'Últimos 7 dias', primeiros.filter((f) => { const t = Date.parse(f.criadoEm); return t >= desde && t <= agora }))
   const hoje = diaBrasilia(agora)
-  const dias = ultimosDias(agora).map((dia) => linhaDoPlacar(dia, dia === hoje ? 'Hoje' : `${dia.slice(8, 10)}/${dia.slice(5, 7)}`, primeiros.filter((f) => diaBrasilia(f.criadoEm) === dia)))
-  return { geradoEm: new Date(agora).toISOString(), meta: META_PCT, semana, dias }
+  const naJanela = primeiros.filter((f) => { const t = Date.parse(f.criadoEm); return t >= desde && t <= agora })
+  const semana = linhaDoPlacar('7d', 'Últimos 7 dias', naJanela)
+  const dias = ultimosDias(agora).map((dia) => linhaDoPlacar(dia, dia === hoje ? 'Hoje' : `${dia.slice(8, 10)}/${dia.slice(5, 7)}`, naJanela.filter((f) => diaBrasilia(f.criadoEm) === dia)))
+  return { geradoEm: new Date(agora).toISOString(), meta: META_PCT, semana, dias, fila: filaDeRevisao(naJanela, agora, hoje) }
 }
 
 /** "37 de 41" e a porcentagem, ou "—" sem base. */
@@ -143,6 +167,8 @@ export function fracao(a: number, b: number): string {
 
 /** Rótulo de defeito legível no painel (o código do revisor fica no title). */
 export const NOME_DEFEITO: Record<string, string> = {
+  ESTILO_ERRADO: 'estilo diferente do pedido',
+  ESTILO_MUDOU: 'mudança de estilo entre cenas',
   CENA_FORA_DO_PEDIDO: 'cena fora do pedido',
   PERSONAGEM_TROCOU: 'personagem trocou',
   PESSOA_FALTANDO: 'pessoa faltando',

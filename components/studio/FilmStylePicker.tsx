@@ -3,6 +3,7 @@
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { decidirRomanceAdulto } from '@/lib/cinematic/romanceGuard'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+import { filmStyleNotice } from '@/lib/create/filmStyleNotice'
 
 const OPTIONS: readonly { look: FilmLook; label: string }[] = [
   { look: 'photoreal', label: 'Realistic' },
@@ -23,6 +24,8 @@ const CSS = `
 
 export default function FilmStylePicker({ look, text, onSelect }: { look?: FilmLook; text: string; onSelect: (look: FilmLook) => void }) {
   const t = useUiCopy()
+  const romance = look && look !== 'photoreal' && decidirRomanceAdulto(text).ativo
+  const notice = romance ? null : filmStyleNotice(look, text)
   return <div className="film-style-picker" role="group" aria-label={t('Film style')}>
     <style>{CSS}</style>
     <span className="film-style-picker-label" aria-hidden="true">{t('Film style')}</span>
@@ -33,6 +36,9 @@ export default function FilmStylePicker({ look, text, onSelect }: { look?: FilmL
         </button>
       ))}
     </div>
-    {look && look !== 'photoreal' && decidirRomanceAdulto(text).ativo && <p role="status">Romance films use Realistic.</p>}
+    {romance && <p role="status">Romance films use Realistic.</p>}
+    {notice && <p role="status" style={{ borderInlineStart: '2px solid var(--rc-accent, #e69a39)', paddingInlineStart: 9 }}>
+      {notice === 'flat' ? t('Your text mentions 2D. Cartoon uses 3D. Choose Anime for a hand-drawn look.') : t('Your text asks for live action. Choose Realistic to match it.')}
+    </p>}
   </div>
 }

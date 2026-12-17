@@ -36,17 +36,28 @@ export async function lerFilmesDoPlacar(admin: SupabaseClient, agora: number): P
   const jaTinha = new Set(antes.map((v) => v.user_id))
   const primeiroNaJanela = new Map<string, Video>()
   for (const v of videos ?? []) { const p = primeiroNaJanela.get(v.user_id); if (!p || v.created_at < p.created_at) primeiroNaJanela.set(v.user_id, v) }
-  const links = filmes.map((v) => v.video_url).filter((l): l is string => !!l)
-  const notas = await emLotes(links, async (ls) => (await readAll<{ link: string; nota: number | string | null; defeitos: string[] | null; fonte: string | null }>(() => admin.from('film_review_notes').select('link,nota,defeitos,fonte').eq('produto','filme').in('link', ls) as never, { route: ROTA, table: 'film_review_notes', key: 'link' })).data ?? [])
-  const notaPorLink = new Map(notas.filter((n) => n.fonte !== 'auto' && n.nota !== null && Number.isFinite(Number(n.nota))).map((n) => [n.link, n]))
-  const autoPorVideo = await readAutoFilmNotes(admin, filmes.map(v => v.id), ROTA)
+  const estreia = (v: Video) => !jaTinha.has(v.user_id) && primeiroNaJanela.get(v.user_id)?.id === v.id
+  const primeiros = filmes.filter(estreia)
+  const links = primeiros.map((v) => v.video_url).filter((l): l is string => !!l)
+  type Nota = { link: string; nota: number | string | null; defeitos: string[] | null; fonte: string | null; updated_at?: string }
+  const notas = await emLotes(links, async (ls) => (await readAll<Nota>(() => admin.from('film_review_notes')
+    .select('link,nota,defeitos,fonte,updated_at').eq('produto','filme').in('link', ls) as never,
+    { route: ROTA, table: 'film_review_notes', key: ['link','updated_at','fonte','nota'] })).data ?? [])
+  const notaPorLink = new Map<string, Nota>()
+  for (const n of notas) {
+    if (n.fonte === 'auto' || n.nota === null || !String(n.nota).trim() || !Number.isFinite(Number(n.nota)) ||
+        Number(n.nota) < 0 || Number(n.nota) > 10) continue
+    const anterior = notaPorLink.get(n.link)
+    if (!anterior || (Date.parse(n.updated_at ?? '') || 0) > (Date.parse(anterior.updated_at ?? '') || 0)) notaPorLink.set(n.link, n)
+  }
+  const autoPorVideo = await readAutoFilmNotes(admin, primeiros.map(v => v.id), ROTA)
   return filmes.map((v) => {
     const n = v.video_url ? notaPorLink.get(v.video_url) : undefined
     return {
       id: v.id,
       criadoEm: v.created_at,
       motor: v.engine_used,
-      primeiro: !jaTinha.has(v.user_id) && primeiroNaJanela.get(v.user_id)?.id === v.id,
+      primeiro: estreia(v),
       notaRevisor: n ? Number(n.nota) : null,
       defeitos: n?.defeitos ?? [],
       notaAuto: autoPorVideo.get(v.id)?.score ?? null,

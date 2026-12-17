@@ -22,6 +22,15 @@ const FILMES = [
   f({ t: '2026-11-09T21:00:00Z', rev: 2 }), // 7 dias e 1h45 atrás: fora das 168 h
 ]
 const pl = P.montarPlacar(FILMES, AGORA)
+checa('espera só dos primeiros filmes, a partir da entrega', pl.fila.pendentes === 1 && pl.fila.esperaMin === 825)
+checa('diferença de 3 pontos em ambos os sentidos', pl.fila.divergenciasHoje === 2)
+const at = minutes => new Date(AGORA - minutes*60000).toISOString()
+const fila = P.montarPlacar([f({ t:at(1),auto:0 }),f({ t:at(5) }),f({ t:at(4) }),f({ t:at(1900),auto:9 }),
+  f({ t:at(-1) }),f({ t:at(3000),primeiro:false }),f({ t:at(10081) })],AGORA)
+checa('fila atravessa a meia-noite e descarta futuros e antigos',fila.fila.esperaMin === 1900 && fila.fila.pendentes === 4)
+checa('prévia zero é válida, atraso começa em cinco minutos',fila.fila.comPrevia === 2 && fila.fila.semPreviaApos5min === 1)
+checa('o dia não mistura prévia com nota',fila.dias[0].semNota === 3 && fila.dias[0].media === null && fila.dias[0].auto.media === 0)
+checa('sem espera fictícia',P.montarPlacar([],AGORA).fila.esperaMin === null)
 const s = pl.semana
 checa('meta de 70%', pl.meta === 70)
 checa('7 dias contam só 1ºs filmes dentro das 168 h', s.filmes === 6)
@@ -97,6 +106,14 @@ function falsoBanco() {
 }
 const L = createOfflineLoader()('lib/admin/placarFilmeGratisLeitura.ts')
 const lidos = await L.lerFilmesDoPlacar(falsoBanco(), AGORA)
+const rows = T.film_review_notes.length
+T.film_review_notes.push(...[
+  {nota:0,fonte:'gemini', updated_at:at(4)}, {nota:8,fonte:'revisor',updated_at:at(9)},
+  {nota:10,fonte:'auto',updated_at:at(1)}, {nota:20,fonte:'gemini',updated_at:at(2)},
+].map(n=>({...n,link:'L1',produto:'filme',defeitos:[]})))
+const latest = await L.lerFilmesDoPlacar(falsoBanco(),AGORA)
+checa('prevalece a nota principal válida mais recente inclusive zero, em qualquer ordem', latest.find(v=>v.id==='v1').notaRevisor===0)
+T.film_review_notes.length=rows
 const withBlocks = falsoBanco()
 withBlocks.auth = {admin:{getUserById:async id=>({data:{user:{id,banned_until:id==='u1'?'2099-01-01T00:00:00Z':null}}})}}
 const eligible = await L.lerFilmesDoPlacar(withBlocks, AGORA)

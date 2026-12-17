@@ -9,7 +9,7 @@ import { montarPlacar, type PlacarFilmeGratis } from '@/lib/admin/placarFilmeGra
 import { lerFilmesDoPlacar } from '@/lib/admin/placarFilmeGratisLeitura'
 
 export const dynamic = 'force-dynamic'
-const cache = createLiveCache<PlacarFilmeGratis>(5 * 60_000)
+const cache = createLiveCache<PlacarFilmeGratis>(60_000)
 
 export async function GET() {
   const supabase = createClient()
