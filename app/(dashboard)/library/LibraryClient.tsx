@@ -138,7 +138,7 @@ export default function LibraryClient({ videoCollection }: { videoCollection?: R
   // memoria (zero rede), por aba: video=titulo, imagem=motor, audio=texto/
   // voz/motor. Contadores das abas seguem contando o acervo TOTAL.
   const [q, setQ] = useState('')
-  const organization = useLibraryOrganization()
+  const organization = useLibraryOrganization([...vids,...imgs,...auds])
   const needle = q.trim().toLowerCase()
   const fVids = organizeAssets(needle ? vids.filter((v) => (v.title ?? '').toLowerCase().includes(needle)) : vids, organization.favorites, organization.favoritesOnly, organization.sort, v => v.title ?? '')
   const fImgs = organizeAssets(needle ? imgs.filter((im) => (im.model ?? '').toLowerCase().includes(needle)) : imgs, organization.favorites, organization.favoritesOnly, organization.sort, im => im.model ?? '')

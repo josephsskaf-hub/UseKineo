@@ -1,5 +1,7 @@
 {
   "pt": {
+    "Favorites sync across devices.": "Os favoritos são sincronizados entre dispositivos.",
+    "Favorites not synced. Retry": "Favoritos não sincronizados. Tentar de novo",
     "All styles": "Todos os estilos",
     "Other": "Outros",
     "Version": "Versão",
@@ -448,6 +450,8 @@
     "Could not load the episode settings.": "Não foi possível carregar os ajustes do episódio."
   },
   "es": {
+    "Favorites sync across devices.": "Los favoritos se sincronizan entre dispositivos.",
+    "Favorites not synced. Retry": "Favoritos sin sincronizar. Reintentar",
     "All styles": "Todos los estilos",
     "Other": "Otros",
     "Version": "Versión",
@@ -896,6 +900,8 @@
     "Could not load the episode settings.": "No se pudieron cargar los ajustes del episodio."
   },
   "de": {
+    "Favorites sync across devices.": "Favoriten werden auf allen Geräten synchronisiert.",
+    "Favorites not synced. Retry": "Favoriten nicht synchronisiert. Erneut versuchen",
     "All styles": "Alle Stile",
     "Other": "Weitere",
     "Version": "Version",
@@ -1344,6 +1350,8 @@
     "Could not load the episode settings.": "Die Einstellungen für diese Folge konnten nicht geladen werden."
   },
   "fr": {
+    "Favorites sync across devices.": "Vos favoris sont synchronisés sur vos appareils.",
+    "Favorites not synced. Retry": "Favoris non synchronisés. Réessayer",
     "All styles": "Tous les styles",
     "Other": "Autres",
     "Version": "Version",
@@ -1792,6 +1800,8 @@
     "Could not load the episode settings.": "Impossible de charger les réglages de l’épisode."
   },
   "it": {
+    "Favorites sync across devices.": "I preferiti si sincronizzano su tutti i dispositivi.",
+    "Favorites not synced. Retry": "Preferiti non sincronizzati. Riprova",
     "All styles": "Tutti gli stili",
     "Other": "Altro",
     "Version": "Versione",

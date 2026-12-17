@@ -442,7 +442,7 @@ export default function MyVideosClient({ videos: initialVideos, snapshotTime, lo
   // sprint-ui #9 (29-30/08) — busca por titulo/tema. O fundador tem 327 videos
   // e achar um era rolagem infinita; cliente com 20+ sofre igual. Client-side.
   const [query, setQuery] = useState('')
-  const organization = useLibraryOrganization()
+  const organization = useLibraryOrganization(videos,actor)
   const [format, setFormat] = useState('all')
   const visibleVideos = useMemo(() => {
     const q = query.trim().toLowerCase()

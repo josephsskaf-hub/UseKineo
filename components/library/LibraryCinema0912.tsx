@@ -21,6 +21,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
 import { LIBRARY_NEXT_STEPS_0412, NEXT_STEP_CLICKED, NEXT_STEP_SHOWN } from '@/lib/growth/filmNextSteps'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { useLibraryFavorites } from './useLibraryFavorites'
 import { episodeSetup, type EpisodeSettings } from '@/lib/growth/episodeGuide'
 import { EPISODE_REVIEW_1212, episodeReviewHref, readEpisodeReview, saveEpisodeReview } from '@/lib/growth/episodeReview1212'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
@@ -48,7 +49,6 @@ type Continuation = { cartoon: CartoonMemory | null; settings?: EpisodeSettings 
 type FilterKind = 'all' | 'ready' | 'favorites'
 type SortKind = 'newest' | 'title'
 
-const FAV_STORAGE_KEY = 'kineo:library:favorites:v1'
 /** KINEO-LIBRARY-LEVE-0912 — cartões montados por vez na grade. */
 const LIBRARY_LOTE = 24
 
@@ -153,34 +153,9 @@ export default function LibraryCinema0912({
   // KINEO-SHARE-LIBRARY-0912 — o Share abre o menu (postar o vídeo + link público), não mais a folha com /history.
   const [shareId, setShareId] = useState<string | null>(null)
   const [publishedMap, setPublishedMap] = useState<Record<string, boolean>>({})
-  const [favorites, setFavorites] = useState<Set<string>>(() => new Set())
+  const stars = useLibraryFavorites(films,ownerId)
+  const {favorites,toggle:toggleFavorite} = stars
   const busyVideoId = useProximoEpisodioEmVoo()
-
-  // Carregar favoritos locais (compatível com o navegador sem quebrar SSR)
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(FAV_STORAGE_KEY)
-      if (!raw) return
-      const arr = JSON.parse(raw)
-      if (Array.isArray(arr)) setFavorites(new Set(arr.filter((x): x is string => typeof x === 'string')))
-    } catch {
-      /* ignore */
-    }
-  }, [])
-
-  function toggleFavorite(id: string) {
-    setFavorites((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      try {
-        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...next]))
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }
 
   const actor = useAccountActor()
   const [continuations, setContinuations] = useState<Record<string, Continuation | 'failed'>>({})
@@ -755,6 +730,9 @@ export default function LibraryCinema0912({
       {/* ── SECTION 3: SEARCH, FILTERS & LIVING HOVER-PLAY GALLERY (2+ FILMS) ── */}
       {!loadError && films.length > 1 && (
         <section aria-label={t('Your films')}>
+          {stars.failed && <button type="button" className="klib0912-pill" onClick={stars.retry}>
+            {t('Favorites not synced. Retry')}
+          </button>}
           <div className="klib0912-section-head">
             <h2>{t('Your films')}</h2>
             <span>
@@ -785,7 +763,7 @@ export default function LibraryCinema0912({
                       ? `${t('All')} (${films.length})`
                       : kind === 'ready'
                         ? `${t('Ready')} (${readyCount})`
-                        : `${t('Favorites')} (${favorites.size})`}
+                        : `${t('Favorites')} (${films.filter(f => favorites.has(f.id)).length})`}
                   </button>
                 ))}
                 <button
@@ -845,6 +823,7 @@ export default function LibraryCinema0912({
                       className="klib0912-fav-btn"
                       aria-label={t(isFav ? 'Remove from favorites' : 'Add to favorites')}
                       aria-pressed={isFav}
+                      disabled={!stars.enabled}
                       onClick={(e) => {
                         e.stopPropagation()
                         toggleFavorite(film.id)

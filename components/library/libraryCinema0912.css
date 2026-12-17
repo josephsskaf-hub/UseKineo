@@ -739,8 +739,9 @@ html[data-theme='light'] .klib0912,
   top: 9px;
   right: 9px;
   z-index: 3;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(12, 14, 16, 0.68);
@@ -753,9 +754,11 @@ html[data-theme='light'] .klib0912,
   transition: transform 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.klib0912-fav-btn.is-fav {
-  color: #f0a44a;
-  border-color: rgba(240, 164, 74, 0.6);
+.klib0912-fav-btn[aria-pressed="true"] {
+  color: #211609;
+  border-color: #ffd099;
+  background: #ffb657;
+  font-size: 18px;
 }
 
 .klib0912-card-bottom {
