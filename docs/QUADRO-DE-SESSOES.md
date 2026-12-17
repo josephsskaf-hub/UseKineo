@@ -34,7 +34,6 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · Film e Cartoon · codex/fidelidade-1712 | c3d2c2690 | 17/12 01:26 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
@@ -62,7 +61,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 17/12 01:26 −03 | CEO Codex · Div. 2 avisada pelo quadro | IMPLEMENTADO · Film e Cartoon de 15, 30, 35, 45 e 60 s. Verificação final em fila única BelowNormal, Global\KineoTestePesado. Base e5f9a021d. node scripts/test-story-direction-1712.mjs, node scripts/test-story-review-1712.mjs, guardiões e tsc --noEmit --incremental false. Recibos em C:/Users/josep/.codex/visualizations/2026/11/09/01a1c25e-66b5-7bd2-ae9a-49bd77d9ee2d/motores-1712/final.txt | codex/fidelidade-1712 · c3d2c2690 |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
 | 11/11 ~01:40 | Div. 3 · Google Ads e Anúncio Pago | Faxina do Google: /coming-soon 308, checkout 200 igual p/ robô (Stripe protegida), caixa de presente e Kling 4 "in supported countries", /refund, Support+Refunds no rodapé, /about→/trust, identidade numa constante. tsc ok, guardião 31 ok/25 mutantes. ⚠ toca home (app/page.tsx, CaixaDePresente0511) e rodapé (components/Footer.tsx) = área GPT, linhas mínimas | codex/google-faxina-1011 · 593ea7269 (sobre origin/main 8c7c7c44d) |
@@ -78,6 +76,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 17/12 01:44 −03 | CEO Codex · Film e Cartoon narrados de 15, 30, 35, 45 e 60 s · Ação, roupa, passagem e elenco por personagem na nota automática. Revisão complementar de ação e continuidade após a entrega, sem extração adicional. TESTADO LOCALMENTE · TypeScript, 46 cenários de direção, 32 de revisão simulada e 15 verificações de elenco. 49/52 suítes locais, 3 alertas repetidos na base e5f9a021d. EVIDÊNCIA DE PRODUÇÃO · Vercel success no GitHub. Guardião 49977749982, 76/76 obrigatórios aprovados. Sem render de teste. Nota dos clientes após a mudança pendente. | feaf7cfb2, a93bdc6b4 |
 | 17/12 00:13 −03 | CEO Codex · Guardião de favoritos. TESTADO LOCALMENTE · dez baterias e sincronização web em dois navegadores simulados. EVIDÊNCIA DE PRODUÇÃO · Vercel success, [portão de entrega](https://github.com/josephsskaf-hub/UseKineo/actions/runs/49965138778/job/154010101248) com 76/76. A API exige login. Pendente a conferência no celular físico. | 2ad24a84d |
 | 16/12 23:55 −03 | CEO Codex · Favoritos. VALIDADO EM PRODUÇÃO · Vercel success. Library autenticada carregou o filtro com estrelas, rota anônima 401. TESTADO LOCALMENTE · TypeScript, oito suítes, dois navegadores isolados, importação e remoção nos dois sentidos. Falta verificar o aparelho físico. | 362fb7ec4 |
 | 16/12 23:18 −03 | CEO Codex · Library, Cartoon e checkout por etapa. EVIDÊNCIA DE PRODUÇÃO · Vercel success. Pricing, Cartoon e Originals em HTTP 200, novos controles no código público. Library anônima volta à Home. TESTADO LOCALMENTE · TypeScript, 24 suítes e Edge 390 e 1920, 3 diagnósticos antigos reproduzidos na base. Sem render ou pagamento. Falta validar uso autenticado e conversão externa. | 897ab16a8 |
