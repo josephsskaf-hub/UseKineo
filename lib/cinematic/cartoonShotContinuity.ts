@@ -23,6 +23,22 @@ const animals = vocabulary([
   'snowman|boneco de neve|muñeco de nieve|schneemann|bonhomme de neige', 'wolf|lobo|loba|loup',
   'duck|pato|canard|ente', 'bird|pássaro|pájaro|oiseau|vogel', 'robot|robô|roboter',
 ])
+
+// Read the design, never infer a species from a name or a catalog id.
+const castRoles = vocabulary([
+  'dragon|dragãozinho|dragão|dragoncito|dragón', 'rabbit|bunny|coelhinha|coelho|conejo',
+  'dog|puppy|bulldog|cão|cachorra|cachorro|perro|perra', 'cat|kitten|gato|gatinho|gatito',
+  'girl|menina|niña|fille|mädchen', 'boy|menino|niño|garçon|junge',
+  'dinosaur|dinossauro|dinosaurio', 'elephant|elefante|éléphant|elefant',
+  'pumpkin|abóbora|calabaza|citrouille|kürbis', 'jaguar|onça', 'macaw|arara|guacamayo',
+  'otter|lontra|nutria|loutre', 'armadillo|tatu|tatou|gürteltier', 'axolotl|axolote|ajolote', 'cloud|nuvem|nube|nuage|wolke',
+])
+const roleOf = (s: string) => castRoles.get(s) ?? animals.get(s)
+export function designRole(sheet: string) {
+  const description = normalize(sheet.slice(sheet.indexOf(',') + 1)).split(/\b(?:with|wearing|holding|carrying)\b|,/)[0]
+  const roles = new Set(description.split(/[^a-z]+/).map(roleOf).filter(Boolean))
+  return roles.size === 1 ? [...roles][0] : undefined
+}
 const items = vocabulary([
   'chest|baú|cofre|coffre|truhe', 'box|caixa|caja|boîte|kiste', 'door|porta|puerta|porte|tür',
   'book|livro|libro|livre|buch', 'umbrella|guarda-chuva|paraguas|parapluie|regenschirm',
@@ -292,7 +308,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     const said = spokenAction(line)
     const standalone = wears.exec(line)
     // Only a single catalog lead may answer both to its name and its role.
-    const named = !!said && (said[1] === lead || (!!role && animals.get(said[1]) === role)) && items.has(said[6])
+    const named = !!said && (said[1] === lead || (!!role && roleOf(said[1]) === role)) && items.has(said[6])
     const verb = named ? verbs.get(said[4]) ?? editorVerbs.get(said[4]) : undefined
     const hasAction = named && (verb || /^(?:finds|holds|sees|carries)$/.test(said[4]))
     if (standalone?.[1] === lead) {
@@ -304,7 +320,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
       outfit = undefined
     }
 
-    if (seen && (seen[1] === lead || (!!role && seen[1] === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
+    if (seen && (seen[1] === lead || (!!role && roleOf(seen[1]) === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && verb === opposites.get(seen[4])) {
       visual = visual.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' ')
     }

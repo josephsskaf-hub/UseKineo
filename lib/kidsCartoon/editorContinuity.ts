@@ -1,4 +1,4 @@
-import { alignEditorBeats } from '../cinematic/cartoonShotContinuity'
+import { alignEditorBeats, designRole } from '../cinematic/cartoonShotContinuity'
 import { reconcileShots } from '../cinematic/omni15Continuity'
 import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
 import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
@@ -21,13 +21,6 @@ type EditorInput = {
 
 const spaces = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
 const medium = (s: string) => /^Film visual medium: [^.]*\.\s*/.exec(s)?.[0] ?? ''
-
-// Canonical roles only. Personal casts and characters without an exact
-// match keep the existing name-only policy.
-const roles: Partial<Record<KidsCharacter['id'], string>> = {
-  fynn:'dragon', lumi:'fox', tico:'snowman', nori:'wolf', bibi:'rabbit',
-  cora:'capybara', miso:'cat', orbit:'robot',
-}
 
 // In the dedicated editor "verbatim" protects the approved narration. The
 // pictures are still generated unless the author supplied visual instructions.
@@ -78,7 +71,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   if (split.some(s => !s)) return null
   const role = split.some(s => s!.guests) ||
     /\b(?:both|two|twins|another|other|dois|duas|outro|outra|ambos|ambas|dos|otro|otra)\b/i.test(approved)
-    ? undefined : roles[lead.id]
+    ? undefined : designRole(lead.sheet)
   const visuals = reconcileShots(split.map(s => s!.core), lines, role ?? false)
   const beats = alignEditorBeats(visuals, lines, lead.name, role)
   // "The wolf opens the box" can yield "wolf opens the box" as the

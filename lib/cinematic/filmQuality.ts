@@ -273,6 +273,48 @@ export function perdeuObjetoDaPrimeiraFraseV6(acao: string, cortada: string, fic
 }
 
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — leave room for Kling's keyframe directive inside its 512-code-point limit.
+
+// Reserve the action before the provider truncates to its core budget. Keep
+// camera / safety text outside this operation. Only unwrap our own templates.
+function cartoonCore(prefix: string, actor: string, action: string, limit: number): string | null {
+  const header = /^(?:Lead character: ([^.]+)\. |Main character in the foreground of this shot, clearly visible and doing the action: ([^.]+)\. Any animal or other character in this scene is secondary, smaller and beside [^.]+, never replacing [^.]+\. )/u.exec(action)
+  if (!header || (!actor && header[1]) || /@(?:Image|Video|Audio)|<IMAGE_REF_|https?:/i.test(action)) return null
+  const full = header[1] ?? header[2]
+  const name = full.split(',')[0].trim()
+  if (!name || name.length > 48) return null
+  let rest = action.slice(header[0].length)
+  const wrappers = /^(?:(?:Story continuity in every scene|Keep distinct designs): [^.]+\.\s*)+/u.exec(rest)?.[0] ?? ''
+  rest = rest.slice(wrappers.length).trim()
+  const beat = rest.split(/(?:Story continuity in every scene:|Keep distinct designs:|(?:9:16|16:9|1:1) (?:vertical|horizontal|square) framing|gentle child-friendly scene)/u)[0].replace(/[.,\s]+$/, '')
+  if (!beat || !/\p{L}/u.test(beat)) return null
+  const lengths = (s: string) => Array.from(s).length
+  const lead = 'Lead character: ' + full + '. '
+  const description = actor.replace(/^Identity: /,'').replace(/\.\s*$/,'')
+  const duplicate = actor.startsWith('Identity: ') && (description === full || description.startsWith(full + '; drawn in the film'))
+  const distinct = duplicate ? '' : actor
+  // A second animal may get a long photographic anatomy template in a cartoon.
+  // Retain the descriptive noun and any extra details, removing only boilerplate.
+  const companion = distinct.replace(/, a[n]? ([a-z-]+) with realistic \1 anatomy and natural colours(?=[,.])/iu, '')
+  const extras = (wrappers + rest.slice(beat.length).replace(/^[\s.,]+/u,'')).trim()
+  const design = full.replace(/,? 3D cartoon character\b/g, '')
+  const options = [
+    lead + companion,
+    'Lead character: ' + design + '. ' + companion,
+    'Lead character: ' + design.split(/, /).slice(0,2).join(', ') + '. ' + companion,
+  ]
+  for (const who of options) {
+    const core = prefix + who + beat
+    if (lengths(core) > limit) continue
+    const extra = extras ? core + '. ' + extras : core
+    if (lengths(extra) <= limit) return extra
+    const stable = extras.match(/(?:Story continuity in every scene|Keep distinct designs): [^.]+/g) ?? []
+    return stable.reduce((s, part) => lengths(s + '. ' + part) <= limit ? s + '. ' + part : s,core)
+  }
+  // Never shorten the name to stand in for a whole design. If the whole
+  // movement cannot fit, retain both actors but reclaim the duplicate space.
+  return duplicate || companion !== distinct || header[2] ? prefix + lead + companion + beat : null
+}
+
 export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opcoes?: OpcoesPromptCurtoKling4): string {
   const v6Ativo = orcamentoFichaObjetoV6Ligado(opcoes?.modoOrcamentoV6 ?? ORCAMENTO_FICHA_OBJETO_V6_1012, opcoes?.contaDaCasa === true)
   const medium = { photoreal: 'Photoreal film', animated3d: '3D animated film', anime: 'Anime film', illustration: 'Illustrated film', noir: 'Black and white noir film' }[style.look]
@@ -406,6 +448,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
   let core = prefix + who(identityBudget) + action
   const fullTextProtection = originalTextDirections.length ? ' ' + originalTextDirections.join(' ') : ''
   const textProtectionBase = fullTextProtection && Array.from(core + fullTextProtection).length <= 410
+    && !(style.look === 'animated3d' && compactTextProtection && !/no readable text|no legible words/i.test(fullTextProtection))
     ? fullTextProtection : compactTextProtection
   // KINEO-PESSOA-DO-PEDIDO-1111 (degrau 4) — com a frase positiva da superfície, as negativas que ela substitui (", writing out of focus
   // and unreadable", ", phone screen off or blurred") saem: dizem a mesma coisa em negação e tomavam o lugar da roupa da ficha.
@@ -413,6 +456,9 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
     ? `${textProtectionBase.replace(', writing out of focus and unreadable', '').replace(', phone screen off or blurred', '').replace(/[\s,.]+$/, '')}. ${superficie}`
     : textProtectionBase
   let coreBudget = 410 - Array.from(textProtection).length // KINEO-PESSOA-DO-PEDIDO-1111: let — a ficha do cliente sem elenco ganha +14 (abaixo)
+  if (style.look === 'animated3d') {
+    core = cartoonCore(prefix, who(identityBudget), action, coreBudget) ?? core
+  }
   // KINEO-SEM-PROTECAO-GUARDA-ACAO-0312 [N3-a] — sem proteção de texto (prompt sem "no readable text"), a ficha longa enchia o núcleo e o corte
   // final caía depois de "Wide shot.": a ação sumia (Arthur Hale 1912). Com ficha ou elenco, o mesmo resgate de sempre (ação com piso, ficha antes).
   if ((textProtection || (SEM_PROTECAO_GUARDA_ACAO_0312 && (identity || cast))) && Array.from(core).length > coreBudget) {

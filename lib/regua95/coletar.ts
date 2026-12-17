@@ -13,6 +13,7 @@ import type { readAll as ReadAllRows } from '../supabase/readAll'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { HANDOFF_MS, openFilmFrames } from '@/lib/regua95/filmFrameHandoff'
 import type { Frame } from '@/lib/regua95/pixelScore'
+import { crossCheckStory } from './storyReview'
 import {
   COHERENCE_V2_EVENT,
   COHERENCE_V2_VERSION,
@@ -236,20 +237,23 @@ export function resumoRegua95(r: { candidatas: number; pendentes: number; semAmo
 /** Never re-extract a film to answer the complementary questions. A missing,
  * expired or invalid handoff stays visible and does not consume a retry. */
 async function amostrasDaNota(admin: SupabaseClient, filmes: EntregaRegua[], readAll: typeof ReadAllRows, route: string) {
-  const samples = new Map<string, Frame[]>()
+  const samples = new Map<string, { frames: Frame[]; reading: Parameters<typeof crossCheckStory>[0]; created: string }>()
   const byKey = new Map(filmes.map(f => [f.key, f]))
   const now = Date.now()
   for (const ids of chunks([...byKey.keys()])) {
     const result = await readAll(() => admin.from('events')
-      .select('user_id,session_id,created_at,packet:metadata->>film_frames_v1')
+      .select('user_id,session_id,created_at,packet:metadata->>film_frames_v1,version:metadata->>version,defects:metadata->defeitos,count:metadata->frames')
       .eq('name', 'nota_auto').in('session_id', ids).gte('created_at', new Date(now - HANDOFF_MS).toISOString()),
     { route, table: 'events' })
     if (result.error) throw new Error('regua95_amostras_indisponiveis')
-    for (const row of (result.data ?? []) as { user_id: string; session_id: string; packet?: unknown }[]) {
+    for (const row of (result.data ?? []) as { user_id: string; session_id: string; packet?: unknown; created_at: string; version?: unknown; defects?: unknown; count?: unknown }[]) {
       const target = byKey.get(row.session_id)
       if (!target || row.user_id !== target.user_id) continue
       const frames = openFilmFrames(target, row.packet, now)
-      if (frames) samples.set(target.key, frames)
+      const prior = samples.get(target.key)
+      if (frames && (!prior || prior.created < row.created_at)) {
+        samples.set(target.key, { frames, reading: { version:row.version, defects:row.defects, count:row.count }, created: row.created_at })
+      }
     }
   }
   return samples
@@ -306,7 +310,7 @@ export async function julgarPendentesRegua(
           // KINEO-META95-REGUA-AJUSTE-1910 — quadros e visão separados: o resumo e o evento de falha dizem QUAL dos dois falhou.
           const inicio = Date.now()
           const ex = e.product === 'filme'
-            ? { frames: samples.get(e.key)!, via: 'nota_auto' as const, usd: 0 }
+            ? { frames: samples.get(e.key)!.frames, via: 'nota_auto' as const, usd: 0 }
             : await extractFramesFal(e.video_url, e.seconds, { fetchImpl: opts.fetchImpl })
           r.frame_via = ex?.via ?? null
           // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — desconto da marca d'água só aqui (cron da régua) e só com a marca medida.
@@ -314,7 +318,13 @@ export async function julgarPendentesRegua(
           if (p) {
             r.pixel = p.score
             r.usd += p.usd
-            await gravar(PIXEL_SCORE_EVENT, { ...p, ...base, video_url: e.video_url, asked: String(e.pixel.asked ?? '').slice(0, 600) })
+            // Same owner, video and render as the authenticated sample. Preserve both
+            // raw grades. Disputed evidence cannot certify the film as a success.
+            const check = e.product === 'filme' ? crossCheckStory(samples.get(e.key)?.reading, p) : null
+            const audit = check && check.unresolved.length ? {
+              evidence_status: 'incomplete', evidence_reasons: [...p.evidence_reasons, ...check.unresolved.map(k => 'story_review_disputed_' + k)],
+            } : {}
+            await gravar(PIXEL_SCORE_EVENT, { ...p, ...base, ...audit, ...(check ? { story_crosscheck:check } : {}), video_url: e.video_url, asked: String(e.pixel.asked ?? '').slice(0, 600) })
           } else {
             const falha = ex ? 'visao_sem_resposta' : 'quadros_indisponiveis'
             r.erro = [r.erro, falha].filter(Boolean).join(' · ')

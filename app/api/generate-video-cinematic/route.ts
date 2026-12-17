@@ -238,6 +238,7 @@ import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCirc
 import { parseUserScript } from '@/lib/scriptParser'
 import { cartoonShotPolicy } from '@/lib/cinematic/cartoonShotContinuity'
 import { protectEditorCartoon15 } from '@/lib/kidsCartoon/editorContinuity'
+import { ownIdentity, returningIdentity, snapshotCast, withOwnIdentity, withOwnShot } from '@/lib/cinematic/characterContinuity'
 import { condensarRoteiroDaIa1112, cabeNasGuardasCurtas1112, IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO } from '@/lib/cinematic/iaEstruturaSemRecusa1112' // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
 import { REGRA_DA_PISTA_CLIMA_2511 } from '@/lib/cinematic/pistaNaoManda' // KINEO-PLANO-SEM-LUGAR-2511 (A)
@@ -4392,10 +4393,16 @@ ${prompt}`) } catch { return null } })()
     if (desenhoInfantil.ativo) Object.assign(styleAnchor, desenhoInfantil.estilo) // KINEO-BEBE-QUE-FALA-2010 — desenho infantil: o look 3D fixo (vence o texto) e, por ser desenhado, a estrada vira character_story
     if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910
     // The resolved look and the validated catalog entry are server-side. A word in the idea cannot opt in.
+    const castRequest = !qualidadeHerdada && !desenhoInfantil.ativo && !manualShots && !estrelaAtiva &&
+      !body.characterId && !tagFacelessPresente && styleAnchor.look === 'animated3d' && !privatePair
+      ? ownIdentity(ideiaDaTela1311, prompt) ?? (castParent && herancaPersonagem0612
+        ? returningIdentity(herancaPersonagem0612.fichas, prompt) : null) : null
+    const customLead = castRequest && semFamosoNoTextoDoMotor2511(castRequest.sheet, { contexto:prompt }) === castRequest.sheet
+      ? castRequest : null
     const longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration(duration) && !privatePair
       ? (desenhoInfantil.ativo
           ? { lead: desenhoInfantil.personagem, foreground: prefixoDoProtagonista(desenhoInfantil.personagem) }
-          : {})
+          : customLead ? { lead: customLead, foreground: 'Lead character: ' + customLead.sheet + '. ' } : {})
       : undefined
     const visualLookOverride = explicitFilmLook && !qualidadeHerdada?.style && !desenhoInfantil.ativo ? styleAnchor.look : undefined
     if (visualLookOverride) {
@@ -4546,8 +4553,15 @@ ${prompt}`, narracao: null, style: styleAnchor })
         if (secH0612.length > 0) classicVisualPolicy.elenco = secH0612
       }
     }
+    if (customLead) {
+      personagemElenco.elenco = withOwnIdentity(personagemElenco.elenco, customLead)
+      if (personagem.ativo && classicVisualMode === 'character_story' && personagemElenco.elenco.length) {
+        classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco)
+        classicVisualPolicy.elenco = elencoSecundario(personagemElenco.elenco)
+      }
+    }
     // KINEO-QUALIDADE-TODOS-MOTORES-2910 — signed snapshot shared by both engine branches.
-    qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: personagemElenco.elenco,
+    qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast(personagemElenco.elenco, customLead),
       style: { ...styleAnchor }, characterReferences: [...(qualidadeHerdada?.characterReferences ?? []), ...(herancaPersonagem0612?.referencias.map((r) => ({ nome: r.nome, url: r.url })) ?? [])], approvedStills: [...(qualidadeHerdada?.approvedStills ?? [])],
       characterSheet: qualidadeHerdada?.characterSheet ?? herancaPersonagem0612?.characterSheet ?? fichaDoProtagonista(personagemElenco.elenco), styleSheet: styleAnchor.lookPhrase + styleAnchor.suffix,
       environmentSheet: qualidadeHerdada?.environmentSheet ?? null, portraitUrl: qualidadeHerdada?.portraitUrl ?? null,
@@ -7974,6 +7988,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
 ${prompt}`, personagemElenco.elenco, { estrela: estrelaAtiva || !!estrelaFicha, leitura: pedidoSemantico /* volta 3: só com o leitor do elenco que RODOU e não leu gente */ }) } catch { return false } })()
     const genteDosVisuais0112 = soBichos0112 && elencoFilme15 ? elencoFilme15.elenco.length : 0 // volta 3: a contagem vai ao evento
     if (soBichos0112 && elencoFilme15 && typeof semGenteInventada0112 === 'function') elencoFilme15.elenco = semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco) // volta 2: sai só quem os visuais puseram (nunca a "Lucy" lida do pedido)
+    if (customLead && elencoFilme15) elencoFilme15.elenco = withOwnIdentity(elencoFilme15.elenco, customLead)
     const elencoDoAjuste = elencoFilme15 && elencoFilme15.elenco.length > 0 ? elencoFilme15.elenco : personagemElenco.elenco // KINEO-FILME15-ELENCO-2610
     let canonico0112: ElencoCanonico | null = null
     if (typeof elencoCanonicoLigado === 'function' && typeof travarElencoCanonico === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) { // typeof: as fatias que os guardiões executam (test-quem-aparece-2511) não têm a trava no escopo
@@ -8133,6 +8148,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       console.log(`[cinematic] KINEO-DESENHO-LEO: protagonista=${desenhoInfantil.personagem.name} em ${classicScenePrompts.length} cena(s) · objeto=${ancoraDesenho.objeto ?? '-'} · cenário=${ancoraDesenho.cenario ?? '-'} · estação=${ancoraDesenho.estacao ?? '-'}`) // KINEO-DESENHO-LEO-0111
     } // KINEO-DESENHO-LEO-0111
+    if (customLead) {
+      for (let i = 0; i < classicScenePrompts.length; i++) {
+        classicScenePrompts[i] = withOwnShot(classicScenePrompts[i], customLead)
+      }
+    }
     const editorCartoon15Ativo = !!editorCartoon15
     const fichaDoPlano15 = (i: number, f: FichaDePersonagem) => editorCartoon15?.sheetFor(i, f) ?? f
     // Leave room for the image reference added later by buildKling4TrialInput.
@@ -8967,7 +8987,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (semReferenciaP.length > 0) console.warn(`[personagem] gen=${generationId} KINEO-ELENCO-TRAVA: cenas sem still com folha → ${semReferenciaP.map((c) => `${c.indice + 1}:${referenciaP[c.indice]}${vizinhaDeP[c.indice] ? `(da ${vizinhaDeP[c.indice]})` : ''}`).join(' ')}`) // KINEO-ELENCO-TRAVA-0311
       // KINEO-QUALIDADE-TODOS-MOTORES-2910 — save final approved stills, not rejected intermediate frames.
       if (qualitySnapshot) {
-        qualitySnapshot.characters = [...elencoP]
+        qualitySnapshot.characters = snapshotCast([...elencoP], customLead)
         qualitySnapshot.characterReferences = folhaDescartada ? [] : qualitySnapshot.characterReferences.filter(ref => cenasP.some(c => c.nomes.includes(ref.nome) && relatosP.some(r => r.cena === c.indice + 1 && !!stillsP[c.indice] && stillFoiAprovado(r, stillsP[c.indice]!)))) // KINEO-QUALIDADE-TODOS-MOTORES-2910
         if (portaCartoon0612?.ativa && desenhoInfantil.ativo && portaCartoon0612.usarFolhaPronta && portaCartoon0612.urlFolhaPronta) { // KINEO-CARTOON-DUAS-PORTAS-0612 — folha pronta do personagem escolhido fica sempre no slot 0
           const urlPronta = portaCartoon0612.urlFolhaPronta

@@ -1,6 +1,7 @@
 'use client'
 
 import { capNewFilmDuration, isPublicFilmEngine, MAX_NEW_FILM_SECONDS, publicFilmDurations, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
+import { castingIdea } from '@/lib/cinematic/characterContinuity'
 
 import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
@@ -10584,7 +10585,7 @@ export default function GenerateClient({
           brollScenes: cineBrollScenes,
           globalStyle: cineUsable ? cinePlan!.globalStyle : undefined,
           // KINEO-K4-SUJEITO-0111 — a ideia original só acompanha o roteiro que nasceu dela (par exato); qualquer outro texto vai sem ela.
-          ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed ? { original_idea: ideiaDoRoteiroRef.current.ideia.slice(0, 600) } : resumedStyle(trimmed) ? { original_idea: previewStyleCue(resumedStyle(trimmed)) } : {}),
+          ...(ideiaDoRoteiroRef.current && ideiaDoRoteiroRef.current.roteiro === trimmed ? { original_idea: castingIdea(ideiaDoRoteiroRef.current.ideia, trimmed) } : resumedStyle(trimmed) ? { original_idea: previewStyleCue(resumedStyle(trimmed)) } : {}),
           ...(aiEngine === 'hollywood' && selectedCharacterId ? { characterId: selectedCharacterId } : {}),
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — as fotos da estrela (caminhos + autorização) só num motor com âncora.
           ...(estrelaRef.current && estrelaDisponivelNoMotor(aiEngine) ? { estrela: estrelaRef.current } : {}),

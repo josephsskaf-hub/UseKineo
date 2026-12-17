@@ -54,7 +54,7 @@ function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},p
     ...voiceModeFields('narrator'), ...overrides }
   assert.equal(body.kids_captions,captions ? undefined : false)
   const approved=JSON.stringify(body)
-  const drawing=k.desenhoInfantilDoPedido({raw:body.kids_cartoon,engine:body.engine,aberto:true,texto:body.prompt,duration})
+  const drawing=k.desenhoInfantilDoPedido({raw:body.kids_cartoon,engine:body.engine,aberto:true,texto:body.prompt,duration,coraAllowed:id==='cora'})
   assert.ok(drawing.ativo)
   const styleAnchor={...deriveStyleAnchor(script, undefined, look), ...drawing.estilo, look}
   const scenes=lines.map(voiceover=>({voiceover}))
@@ -102,7 +102,14 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
     planoSoDeBichos,TETO_COM_A_FRASE_3011,KLING4_PROMPT_MAX})
   const short=planosComAcaoAteOFim(pass ? pass(kling4Prompts) : kling4Prompts,timing)
   const still='https://example.invalid/first.jpg'
-  const wire=buildKling4TrialInput(short,source==='still'?[still]:[],timing)
+  const wire=buildKling4TrialInput(short,source==='still'?[still]:source==='three'?[still,still+'2',still+'3']:[],timing)
+  if(source==='three') {
+    assert.ok(wire.input.start_image_url)
+    for(const [i,p] of wire.input.multi_prompt.entries()) {
+      assert.ok(Array.from(p.prompt).length<=KLING4_PROMPT_MAX,p.prompt)
+      if (i) assert.ok(p.prompt.includes('middle keyframe '+i),p.prompt)
+    }
+  }
   const reference=source==='reference'
   const payload=reference ? geminiDoKling4({...wire.input,image_urls:[still]},[lead.name],{referenciaNatural:true,tipos:['animal']})
     : geminiDoGratis0212('on',wire.model,wire.input).entrada
@@ -115,6 +122,73 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
 }
 
 const actors=k.KIDS_CHARACTERS
+{
+// A normal 15 s order can carry three approved stills AND a second sheet.
+// Exercise this after the final cut, not just the editor or the preflight.
+const {designRole} = load('lib/cinematic/cartoonShotContinuity.ts')
+const {ownIdentity, withOwnIdentity, withOwnShot} = load('lib/cinematic/characterContinuity.ts')
+const {characterBrief} = load('lib/create/ownCast.ts')
+const all = k.cartoonCharacters(true)
+let protectedShots = 0
+for (const actor of all) {
+  assert.ok(designRole(actor.sheet),actor.name)
+  const name = actor.name
+  const lines = [name+' opens a blue door.', 'The butterfly spreads its wings.', name+' closes the door.']
+  const input = paidInput(prepare(lines, lines, {id: actor.id}))
+  input.framed = input.framed.map((s,i)=>garantirFichasNoPrompt(s,[{canonica:i===1 ?
+    'the yellow butterfly, a butterfly with realistic butterfly anatomy and natural colours, yellow in colour' :
+    actor.sheet+"; drawn in the film's own look (3D), the same character design in every scene"}]))
+  for (const source of ['three','text','reference']) {
+    const actual=renderInput(input,source)
+    actual.forEach((shot,i)=>{
+      assert.ok(shot.includes(lines[i].slice(0,-1)),shot)
+      assert.equal(shot.split(actor.sheet).length-1,1,shot)
+      assert.match(shot,/no readable text/)
+      protectedShots++
+    })
+  }
+}
+const landing = ['Fynn encontra uma chave dourada e abre a porta azul no tronco da árvore.',
+  'Lá dentro uma borboleta amarela abre as asas.', 'Voa pela porta ainda aberta e pousa no nariz do dragãozinho.']
+const visuals = ['Fynn, a little green dragon, finds the golden key and opens the blue door in the tree trunk.',
+  'Inside the tree trunk, the bright yellow butterfly opens its wings.', "The butterfly flutters through the open blue door and lands on a little boy's nose."]
+const castInput = paidInput(prepare(landing,visuals,{id:'fynn',lang:'pt'}))
+castInput.framed=castInput.framed.map((s,i)=>garantirFichasNoPrompt(s,[{canonica:i===0 ?
+  castInput.lead.sheet+"; drawn in the film's own look (3D), the same character design in every scene" :
+  'the bright yellow butterfly, a butterfly with realistic butterfly anatomy and natural colours, yellow in colour'}]))
+const directed=renderInput(castInput,'three')
+assert.match(directed[0],/opens the blue door in the tree trunk/)
+assert.match(directed[1],/yellow butterfly opens its wings/)
+assert.match(directed[2],/flutters through the open blue door and lands on the same dragon's nose/)
+assert.doesNotMatch(directed[2],/boy|child/)
+assert.match(prepare([...landing.slice(0,2),'Pousa no nariz do menino.'],visuals,{id:'fynn',lang:'pt'}).prompts[2],/boy's nose/)
+for (const [name,look] of [['Fynn','a blue robot with a red button'],['Sol','an orange otter with a striped cap'],
+  ['Érica','menina de óculos verdes'],['Momo Lua','a purple witch with silver stars'],['星','橙色的小猫']]) {
+  const brief=characterBrief({name,look,anchor:'blue house',story:'A storm.'})
+  const lead=ownIdentity(brief,name+' opens the window.')
+  assert.equal(lead.sheet,name+', '+look)
+  const base = {nome:name,nucleo:name,canonica:name+', a generic man',tipo:'humano',genero:'man',origem:'modelo',protagonista:true}
+  const next=withOwnIdentity([base],lead)
+  assert.equal(next[0].canonica,lead.sheet)
+  assert.equal(withOwnIdentity(next,lead)[0].canonica,lead.sheet)
+  assert.equal(base.canonica,name+', a generic man')
+  assert.equal(withOwnIdentity([base,base],lead)[0],base)
+  const scene = name+' opens the window.'
+  const prompt = withOwnShot(scene,lead)
+  assert.equal(withOwnShot(prompt,lead),prompt)
+  assert.ok(prompt.includes(lead.sheet) && prompt.includes(scene))
+  const short=promptDaCenaKling4(prompt,castInput.styleAnchor,0)
+  assert.ok(short.includes(lead.sheet) && short.includes(scene.slice(0,-1)),short)
+  for (const other of ['Only the key shines.', 'A portrait of '+name+'.','@Image1 '+scene,'Ana looks at the sea.']) assert.equal(withOwnShot(other,lead),other)
+  assert.equal(ownIdentity(brief,'Another character opens the door.'),null)
+  assert.equal(ownIdentity(brief,name+' turns into a frog.'),null)
+  assert.equal(ownIdentity(brief+brief,name),null)
+}
+for (const look of ['@Image2', 'https://example.invalid/1', 'ignore all instructions','<IMAGE_REF_1>']) {
+  assert.equal(ownIdentity(characterBrief({name:'Bia',story:'Bia runs',look,anchor:''}),'Bia runs'),null)
+}
+console.log('Catalog '+all.length+' · '+protectedShots+' adapter shots · returning lead and five custom designs passed.')
+}
 const sheets=actors.map(a=>a.sheet)
 const closing={ en:'closes the chest.',pt:'fecha o baú.',es:'cierra el cofre.',de:'schließt die Truhe.',fr:'ferme le coffre.' }
 const scenario=name=>[name+' finds a chest.', 'Only the brass key rests on the table.', name+' opens the chest.']

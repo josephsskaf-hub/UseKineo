@@ -17,11 +17,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const req = createRequire(import.meta.url)
 const ts = req('typescript')
 
 const ROOT = process.cwd()
+const loadDependency = createOfflineLoader()
 const MOD_HERANCA = path.join(ROOT, 'lib/cinematic/herancaPersonagem0612.ts')
 const MOD_OMNI = path.join(ROOT, 'lib/cinematic/omniMultiBloco0612.ts')
 const ROUTE_PATH = path.join(ROOT, 'app/api/generate-video-cinematic/route.ts')
@@ -33,6 +35,7 @@ function loadTs(filePath, mutate = (s) => s) {
   }).outputText
   const m = { exports: {} }
   const customReq = (spec) => {
+    if (spec.startsWith('.')) return loadDependency(spec, path.dirname(filePath))
     if (spec.startsWith('@/')) {
       return loadTs(path.join(ROOT, spec.slice(2) + '.ts'))
     }

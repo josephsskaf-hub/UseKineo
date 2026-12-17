@@ -168,7 +168,7 @@ function landingOwner(visuals: readonly string[], lines: readonly string[]): str
 // Editor only. Match a single camera cue, a small flying animal, an optional
 // doorway crossing and one landing. Keep the actual approach and camera words.
 // A second actor, a quote or an unrelated action makes the whole match fail.
-const approach = /^(?:(?:close-up|close shot)(?: of| on|:)? )?(?:(?:the|a|an) )?(?:(?:little|tiny|bright|yellow|blue|red|golden|small) ){0,3}(?:butterfly|bird|ladybug|moth|bee) (?:flies through the (?:open )?(?:doorway|door) and )?(?:(?:gently )?(?:lands|landing|settles|perches)(?: gently)? on|flies onto) /i
+const approach = /^(?:(?:close-up|close shot)(?: of| on|:)? )?(?:(?:the|a|an) )?(?:(?:little|tiny|bright|yellow|blue|red|golden|small) ){0,3}(?:butterfly|bird|ladybug|moth|bee) (?:(?:flies|flutters|glides) through the (?:open )?(?:(?:blue|green|red|yellow|golden|wooden) )?(?:doorway|door)(?:, then| and) )?(?:(?:gently )?(?:lands|landing|settles|perches)(?: gently)? on|flies onto) /i
 const contact = /^(?:(?:the |a )?(?:(?:little|small|young|smiling) ){0,2}(?:boy|girl|child|kid)['’]s|his|her|its) (nose|snout)(, making (?:him|her) smile)?([.!]?)$/i
 const invertedContact = /^the (nose|snout) of (?:the |a )?(?:(?:little|small|young|smiling) ){0,2}(?:boy|girl|child|kid)([.!]?)$/i
 

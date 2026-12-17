@@ -244,3 +244,24 @@ for (const lead of catalog) {
   }
 }
 console.log('OK · public catalog', catalog.length, { films, blocks, continuations })
+
+// An original character with the same name as a catalog member is still the
+// customer's own design. No reference or network request is needed here.
+const { ownIdentity, withOwnShot } = load('lib/cinematic/characterContinuity.ts')
+const { characterBrief } = load('lib/create/ownCast.ts')
+for (const seconds of [30,35,45,60]) {
+  const speech = Array(Math.ceil(seconds/7.5)).fill('Fynn opens a window. A blue star glows softly.')
+  const card = characterBrief({ name:'Fynn', look:'a silver robot with a red button', story:'Find the star.', anchor:'' })
+  const lead = ownIdentity(card,speech.join(' '))
+  const args = request(seconds, speech)
+  const result = await send({...args, referencias:[], cartoon:{ lead, foreground:'Lead character: '+lead.sheet+'. ' },
+    cenas:args.cenas.map(c=>({...c,prompt:withOwnShot(c.voiceover,lead)}))})
+  assert.equal(result.ok,true)
+  assert.deepEqual([...result.clipSeconds],durations[seconds])
+  assert.equal(result.narracoes.join(' '),speech.join(' '))
+  for(const part of result.prompts) {
+    assert.equal(part.split(lead.sheet).length,2,part)
+    assert.doesNotMatch(part,/dragon|mint-green/)
+    assert.match(part,/opens a window/)
+  }
+}

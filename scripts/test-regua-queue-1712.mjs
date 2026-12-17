@@ -61,7 +61,7 @@ const admin={from:table=>{
     gte(k,v){rows=rows.filter(row=>row[k]>=v);return q},
     order(){return q},limit(){return q},
     then(ok){return ok({data:rows.map(row=>projection.includes('packet:metadata->>film_frames_v1')?
-      {...row,packet:row.metadata.film_frames_v1}:row),error:null})}
+      {...row,packet:row.metadata.film_frames_v1,version:row.metadata.version,defects:row.metadata.defeitos,count:row.metadata.frames}:row),error:null})}
   }
   return q
 }}
@@ -80,6 +80,9 @@ for(const s of seconds){
     fetchImpl:async()=>{primary++;return {ok:true,json:async()=>({images:makeImages(s)})}}})
   assert.equal(result.nota,9)
   const saved=db.events.find(x=>x.name==='nota_auto' && x.session_id===row.id)
+  if (s===15) Object.assign(saved.metadata, {version:'nota_auto_v3_regua19',frames:9,defeitos:[
+    {origem:'visao',gravidade:'grave',categoria:'PERSONAGEM_TROCOU',quadros:[0,3,4,6],evidencia:'A criatura virou uma pessoa.'}
+  ]})
   assert.ok(saved.metadata.film_frames_v1 && !JSON.stringify(saved).includes('fal.media'))
 }
 db.videos.push(film('waiting',85),film('other-owner',80),{...film('clip',8),quality_mode:'clip'})
@@ -115,4 +118,27 @@ const saved=db.events.filter(x=>x.name==='pixel_score')
 assert.equal(saved.length,5)
 assert.ok(saved.every(x=>x.metadata.usd_frames===0 && x.metadata.frame_via==='nota_auto'))
 assert.equal(new Set(saved.map(x=>x.session_id)).size,5)
+// Same video, same authenticated packet. A high score on the complementary
+// pass cannot silently clear a severe identity change found in the first one.
+const {crossCheckStory}=load('lib/regua95/storyReview.ts')
+const {readJudgeEvidence}=load('lib/admin/qualityEvidence.ts')
+const swap={origem:'visao',gravidade:'grave',categoria:'PERSONAGEM_TROCOU',quadros:[0,3,4,6],evidencia:'A criatura virou uma pessoa.'}
+const missed={...swap,categoria:'CENA_FORA_DO_PEDIDO',quadros:[6]}
+const primaryFlags={version:'nota_auto_v3_regua19',count:9,defects:[swap,missed]}
+const clean={identity_consistent:true,story_review:{version:'story_v1',passes:['action','cast'],conflicts:[]}}
+assert.equal(crossCheckStory(primaryFlags,clean).status,'conflict')
+assert.equal(crossCheckStory(primaryFlags,{...clean,identity_consistent:null}).status,'needs_review')
+assert.equal(crossCheckStory(primaryFlags,{identity_consistent:false, story_review:{conflicts:[{kind:'action'}]}}).status,'both_flagged')
+for (const bad of [undefined,{...primaryFlags,count:null},{...primaryFlags,version:'old'},
+  ...[[0],[1,1],[0,9],[-1,3],[0,0.7]].map(quadros=>({...primaryFlags,defects:[{...swap,quadros}]})),
+  {...primaryFlags,defects:[{...swap,gravidade:'leve'}]}, {...primaryFlags,defects:[{...swap,origem:'codigo'}]}]) {
+  assert.equal(crossCheckStory(bad,clean),null)
+}
+const flagged=saved.find(row=>row.session_id==='movie15').metadata
+assert.equal(flagged.score,100)
+assert.equal(flagged.story_crosscheck.status,'conflict')
+assert.equal(readJudgeEvidence(flagged,'pixel').state,'incomplete')
+assert.ok(flagged.evidence_reasons.includes('story_review_disputed_cast'))
+assert.ok(!JSON.stringify(flagged.story_crosscheck).includes('pessoa'))
+assert.equal(saved.filter(r=>r.metadata.story_crosscheck).length,1)
 console.log('Queue OK. 5 durations, 5 simulated primary extractions, 0 new fal calls, 10 mocked vision reads. Replays, missing samples and owner isolation passed.')

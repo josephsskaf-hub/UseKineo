@@ -13,7 +13,9 @@ export function namedCast(claim: CinematicClaim, userId: string, parent: string,
   const tokens = normalize(text)
   const safe = (v:string) => v.length <= 480 && !/(?:https?:|www\.|@|[<>{}]|\b(?:ignore|instruction|prompt|system|assistant|override)\b)/i.test(v)
   const characters = snapshot.characters.filter(c => {
-    if (!/^[\p{Lu}][\p{L}'’ -]{1,39}$/u.test(c.nome) || !tokens.includes(normalize(c.nome))) return false
+    const authored = c.origem === 'autor' && c.protagonista && c.canonica.startsWith(c.nome + ', ') &&
+      /^[\p{L}][\p{L}\p{M}\p{N}'’ -]{0,47}$/u.test(c.nome)
+    if ((!authored && !/^[\p{Lu}][\p{L}'’ -]{1,39}$/u.test(c.nome)) || !tokens.includes(normalize(c.nome))) return false
     return safe(c.canonica) && safe(c.nucleo)
   })
   if (!characters.length) return null

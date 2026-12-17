@@ -20,6 +20,34 @@ const {lookForRender,settingsForRender} = load('lib/library/episodeLookServer')
 const {episodeRecommendation,productForSeries,episodeSetup,supportsEpisode}=load('lib/growth/episodeGuide')
 const {linkDoProximoEpisodio}=load('lib/proximoEpisodioLink')
 const {namedCast}=load('lib/cinematic/episodeCast')
+{
+  const {ownIdentity,returningIdentity,snapshotCast,castingIdea}=load('lib/cinematic/characterContinuity')
+  const {characterBrief}=load('lib/create/ownCast')
+  for (const name of ['Fynn','Zoé','星','dudu','Pip 2']) {
+    const line=name+' opens a box.'
+    const brief=characterBrief({name,story:'a'.repeat(400),look:'a blue robot with a red button',anchor:'b'.repeat(120)})
+    assert.ok(brief.length>600)
+    assert.equal(castingIdea(brief,line),brief)
+    assert.equal(castingIdea('a'.repeat(700),line).length,600)
+    const card=ownIdentity(brief,line)
+    const characters=snapshotCast([],card)
+    const guest={...characters[0],nome:'Guest',canonica:'Guest, a brown bear'}
+    const recovered=snapshotCast([guest,{...characters[0],protagonista:false}],card)
+    assert.deepEqual(recovered.map(c=>c.protagonista),[false,true])
+    assert.equal(returningIdentity(recovered,line).sheet,card.sheet)
+    assert.equal(guest.protagonista,true)
+    const ambiguous=[characters[0],{...characters[0]}]
+    assert.equal(snapshotCast(ambiguous,card),ambiguous)
+    assert.equal(returningIdentity(ambiguous,line),null)
+    const claim={...original,response:{quality_snapshot:{...snapshot,characters}}}
+    const memory=namedCast(claim,userId,id,line,x=>x)
+    assert.equal(returningIdentity(memory.fichas,line).sheet,card.sheet)
+    assert.equal(memory.referencias.length,0)
+    assert.equal(namedCast(claim,'someone-else',id,line,x=>x),null)
+    assert.equal(namedCast(claim,userId,id,'A cat runs.',x=>x),null)
+    assert.equal(returningIdentity(memory.fichas,name+' turns into a dragon.'),null)
+  }
+}
 const {directNarratedShots}=load('lib/cinematic/shotFidelity')
 const {conflictingDoor}=load('lib/cinematic/sceneAnchor')
 const {cartoonVoiceBand35}=load('lib/kidsCartoon/cartoonVoiceBand35')
