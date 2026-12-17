@@ -192,13 +192,13 @@ function provasRota(r) {
   const i = (s) => r.indexOf(s)
   const um = (s) => r.split(s).length === 2
   if (!um("import { elencoComFichaDoPedido } from '@/lib/cinematic/fichaDoPedido'")) e.push('import')
-  const p1 = 'if (!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0) { const fichaDoPedido = elencoComFichaDoPedido(body.original_idea, personagemElenco.elenco); if (fichaDoPedido.literais.length > 0) { personagemElenco.elenco = fichaDoPedido.elenco;'
+  const p1 = 'if (!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0) { const fichaDoPedido = elencoComFichaDoPedido(body.original_idea, personagemElenco.elenco, { aparencia1311 }); if (fichaDoPedido.literais.length > 0) { personagemElenco.elenco = fichaDoPedido.elenco;'
   if (!um(p1)) e.push('caminho principal: chamada')
   const depoisDe = ['const personagemElenco: { elenco: FichaDePersonagem[]; casting: string; ms: number } = qualidadeHerdada', 'if (desenhoInfantil.ativo) { personagemElenco.elenco = elencoDoDesenho(']
-  const antesDe = ["classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); const secundarios = elencoSecundario(personagemElenco.elenco);", 'const fichaLiteral = !qualidadeHerdada && personagem.ativo', 'const origemDoFilme = montarOrigemDoFilme(', 'const travaEstiloDoPedido = ', 'qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: personagemElenco.elenco,']
+  const antesDe = ["classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); const secundarios = elencoSecundario(personagemElenco.elenco);", 'const fichaLiteral = !qualidadeHerdada && personagem.ativo', 'const origemDoFilme = montarOrigemDoFilme(', 'const travaEstiloDoPedido = ', 'qualitySnapshot = { version: FILM_QUALITY_VERSION, sourceGenerationId: generationId, characters: snapshotCast(personagemElenco.elenco, customLead),']
   if (!depoisDe.every((s) => i(s) >= 0 && i(s) < i(p1))) e.push('caminho principal: depois do casting e do desenho')
   if (!antesDe.every((s) => i(s) > i(p1))) e.push('caminho principal: antes da política, do juiz, da origem, da trava e do snapshot')
-  const p2 = 'if (!qualidadeHerdada && personagem.ativo && elencoDoAjuste.length > 0) { const fichaDoPedido15 = elencoComFichaDoPedido(body.original_idea, elencoDoAjuste); if (fichaDoPedido15.trocas.length > 0) { elencoDoAjuste.splice(0, elencoDoAjuste.length, ...fichaDoPedido15.elenco); for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = trocarFichaNoPrompt(classicScenePrompts[i], fichaDoPedido15.trocas);'
+  const p2 = 'if (!qualidadeHerdada && personagem.ativo && elencoDoAjuste.length > 0) { const fichaDoPedido15 = elencoComFichaDoPedido(body.original_idea, elencoDoAjuste, { aparencia1311 }); if (fichaDoPedido15.trocas.length > 0) { elencoDoAjuste.splice(0, elencoDoAjuste.length, ...fichaDoPedido15.elenco); for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = trocarFichaNoPrompt(classicScenePrompts[i], fichaDoPedido15.trocas);'
   if (!um(p2)) e.push('ajuste de 15 s: chamada')
   if (!(i('const elencoDoAjuste = ') >= 0 && i('const elencoDoAjuste = ') < i(p2) && i('const fichaLiteral15 = ') > i(p2) && i('const origemNaCena = ') > i(p2) && i('const travaEstiloDaCena = ') > i(p2))) e.push('ajuste de 15 s: depois do elenco das cenas, antes do juiz, da origem e da trava')
   if (r.split('elencoComFichaDoPedido(').length !== 3) e.push('só dois pontos chamam o leitor, e os dois com body.original_idea')
@@ -247,7 +247,8 @@ for (const [nome, de, para, esperada] of MUTANTES) {
 const MUTANTES_DA_ROTA = [
   ['MR1 a rota sem o ponto do caminho principal', R.split('\n').filter((l) => !l.includes('const fichaDoPedido = elencoComFichaDoPedido(')).join('\n')],
   ['MR2 a rota sem o ponto do ajuste de 15 s', R.split('\n').filter((l) => !l.includes('const fichaDoPedido15 = elencoComFichaDoPedido(')).join('\n')],
-  ['MR3 a rota entregando o ROTEIRO ao leitor', troca(R, 'elencoComFichaDoPedido(body.original_idea, personagemElenco.elenco)', 'elencoComFichaDoPedido(prompt, personagemElenco.elenco)')],
+  ['MR3 a rota entregando o ROTEIRO ao leitor', troca(R, 'elencoComFichaDoPedido(body.original_idea, personagemElenco.elenco, { aparencia1311 })', 'elencoComFichaDoPedido(prompt, personagemElenco.elenco, { aparencia1311 })')],
+  ['MR6 o ajuste perde a opção de aparência', troca(R, 'elencoComFichaDoPedido(body.original_idea, elencoDoAjuste, { aparencia1311 })','elencoComFichaDoPedido(body.original_idea, elencoDoAjuste)')],
   ['MR4 o ponto principal depois da política da cena', (() => { const linhas = R.split('\n'); const k = linhas.findIndex((l) => l.includes('const fichaDoPedido = elencoComFichaDoPedido(')); const [l] = linhas.splice(k, 1); linhas.splice(k + 1, 0, l); return linhas.join('\n') })()],
   ['MR5 a continuação (ficha herdada) passando pelo leitor', troca(R, 'if (!qualidadeHerdada && personagem.ativo && personagemElenco.elenco.length > 0) { const fichaDoPedido = ', 'if (personagem.ativo && personagemElenco.elenco.length > 0) { const fichaDoPedido = ')],
 ]
@@ -255,14 +256,29 @@ for (const [nome, r] of MUTANTES_DA_ROTA) checa(`${nome}: pego`, provasRota(r).l
 
 console.log('== (R) recibo exato ==')
 const sha = (t) => createHash('sha256').update(t).digest('hex')
+// The exact 09/11 receipt concerns its original tree. Current sources are verified above, including both calls and all mutants.
+const ORIGINAL = 'd6886487dc664cfe49620213ba765dcdb2d683d9'
+const historico = f => lf(execFileSync('git', ['show', ORIGINAL + ':' + f], { encoding: 'utf8', maxBuffer: 64 << 20 }))
 const ROTA_BASE = lf(execFileSync('git', ['show', `${BASE}:${ROTA}`], { encoding: 'utf8', maxBuffer: 64 << 20 }))
-checa('desfazer o recibo devolve exatamente a rota da base', lf(semFichaDoPedido0911(R, ROTA)) === ROTA_BASE)
-checa('a rota de hoje é exatamente base + esta entrega', deltaFichaDoPedido0911Exato(R, ROTA_BASE, ROTA) === true)
-checa('uma rota mexida fora do recibo não passa por "exato"', deltaFichaDoPedido0911Exato(R + '\n// x\n', ROTA_BASE, ROTA) === false)
-checa('o leitor novo é o arquivo do recibo', FICHA_DO_PEDIDO_0911.addedSources[LEITOR] === sha(FONTE) && deltaFichaDoPedido0911Exato(FONTE, null, LEITOR) === true && deltaFichaDoPedido0911Exato(FONTE + '\n// x\n', null, LEITOR) === false)
+const LEITOR_ORIGINAL = historico(LEITOR)
+// The merged parent already carried a parallel patch. Recover only the four inserted lines
+// from the merged diff, applied to the original base, then verify BOTH SHA-256 values.
+const patch = execFileSync('git', ['diff','--no-ext-diff','--unified=0', ORIGINAL+'^', ORIGINAL, '--', ROTA], {encoding:'utf8',maxBuffer:64<<20})
+const insertions = lf(patch).split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++')).map(line=>line.slice(1))
+checa('a entrega integrada acrescentou os quatro trechos originais',insertions.length===4 && insertions.every(line=>line.includes('KINEO-FICHA-DO-PEDIDO-0911')))
+let R_ORIGINAL = ROTA_BASE
+for (const h of FICHA_DO_PEDIDO_0911.scope[ROTA].hunks) {
+  if(R_ORIGINAL.split(h.before).length!==2) throw Error('trecho histórico ausente ou repetido')
+  R_ORIGINAL = R_ORIGINAL.replace(h.before,()=>h.after)
+}
+checa('as quatro linhas integradas coincidem com o recibo', insertions.every(line=>R_ORIGINAL.includes(line)))
+checa('desfazer o recibo devolve exatamente a rota da base', lf(semFichaDoPedido0911(R_ORIGINAL, ROTA)) === ROTA_BASE)
+checa('a rota da entrega original é exatamente base + esta entrega', deltaFichaDoPedido0911Exato(R_ORIGINAL, ROTA_BASE, ROTA) === true)
+checa('uma rota mexida fora do recibo não passa por "exato"', deltaFichaDoPedido0911Exato(R_ORIGINAL + '\n// x\n', ROTA_BASE, ROTA) === false)
+checa('o leitor novo é o arquivo do recibo', FICHA_DO_PEDIDO_0911.addedSources[LEITOR] === sha(LEITOR_ORIGINAL) && deltaFichaDoPedido0911Exato(LEITOR_ORIGINAL, null, LEITOR) === true && deltaFichaDoPedido0911Exato(LEITOR_ORIGINAL + '\n// x\n', null, LEITOR) === false)
 checa('o recibo aponta para a base certa', FICHA_DO_PEDIDO_0911.base === BASE)
-checa('toda linha nova da rota leva o marcador', R.split('\n').filter((l) => !ROTA_BASE.includes(l)).every((l) => l.includes('KINEO-FICHA-DO-PEDIDO-0911')) && R.split('\n').filter((l) => !ROTA_BASE.includes(l)).length === 4)
-checa('a rota só ganhou linhas (nenhuma linha da base saiu ou mudou)', ROTA_BASE.split('\n').every((l) => R.includes(l)) && R.split('\n').length === ROTA_BASE.split('\n').length + 4)
+checa('toda linha nova da rota leva o marcador', R_ORIGINAL.split('\n').filter((l) => !ROTA_BASE.includes(l)).every((l) => l.includes('KINEO-FICHA-DO-PEDIDO-0911')) && R_ORIGINAL.split('\n').filter((l) => !ROTA_BASE.includes(l)).length === 4)
+checa('a rota só ganhou linhas (nenhuma linha da base saiu ou mudou)', ROTA_BASE.split('\n').every((l) => R_ORIGINAL.includes(l)) && R_ORIGINAL.split('\n').length === ROTA_BASE.split('\n').length + 4)
 
 console.log(`\n${ok} ok, ${falhas} falha(s); rede 0, render 0, banco 0`)
 if (falhas) process.exit(1)

@@ -8,7 +8,7 @@ import React from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-import { semRoteiroCurto2210 } from './test-support/desfaz-roteiro-curto-2210.mjs' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — restore only the exact approved delta before the historical callback harness.
+// Exercise the live callbacks directly. Historical reversal assumed the retired H3 editor.
 
 let checks = 0
 const eq = (a, b, label) => { assert.deepEqual(JSON.parse(JSON.stringify(a)), b, label); checks++ }
@@ -79,7 +79,7 @@ for (const language of ['en', 'es', 'hi']) {
   ok(!/retry safely|have been returned|were returned/.test(uncertain), 'Uncertain state does not claim a refund')
 }
 
-const clientSource = semRoteiroCurto2210(fs.readFileSync('app/(dashboard)/generate/GenerateClient.tsx', 'utf8'), 'app/(dashboard)/generate/GenerateClient.tsx') // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
+const clientSource = fs.readFileSync('app/(dashboard)/generate/GenerateClient.tsx', 'utf8')
 const ast = ts.createSourceFile('GenerateClient.tsx', clientSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 const nodes = []
 function visit(node) { nodes.push(node); ts.forEachChild(node, visit) }
@@ -122,7 +122,12 @@ evaluate(`export const run = ${cleanupEffect.arguments[0].getText(ast)}`, {
 checks++
 for (const name of ['handleGenerate', 'handleGenerateGuarded']) {
   const fn = nodes.find(n => ts.isFunctionDeclaration(n) && n.name?.text === name)
-  const exports = evaluate(`export ${fn.getText(ast)}`, { qualityFailureRef: { current: pending } })
+  const exports = evaluate(`export ${fn.getText(ast)}`, {
+    duration: 15, MAX_NEW_FILM_SECONDS: 60, mode: 'cinematic_ai', aiEngine: 'seedance',
+    isPublicFilmEngine: m => m === 'seedance', isStandaloneHttpUrl: () => false,
+    structuredScriptRef: {current: null}, prompt: 'A boat at sea', setScriptLinkRejected: v => assert.equal(v,false),
+    qualityFailureRef: { current: pending },
+  })
   await exports[name]() // Any work past the guard has no dependencies and fails.
   checks++
 }
@@ -255,8 +260,8 @@ for (const language of ['en', 'es', 'hi']) {
   ok(settled.includes(thisAttempt) && pending.includes(thisAttempt), `${language}: the explanation is scoped to this attempt`)
   const universal = /cannot voice|has no voice|no puede dar voz|no tiene voz|आवाज़ नहीं दे सकता|आवाज़ नहीं है|cannot (make|do|voice) (a |an )?presenter|does not support/i
   ok(!universal.test(settled) && !universal.test(pending), `${language}: the card never declares Seedance 2.5 universally unable to voice a presenter (healthy host path proven, Board R2/R4)`)
-  // KINEO-OMNI-FORA-2026-10-12 — reancorado com motivo: o Omni Flash saiu da oferta e não pode mais ser oferecido como saída.
-  ok(settled.includes('Kling 3') && settled.includes('MiniMax H3') && !settled.includes('Omni Flash'), `${language}: the exit names the engines that are options for a presenter`)
+  const narration = { en: 'narrated film without an on-camera presenter', es: 'video narrado sin presentador en cámara', hi: 'प्रस्तुतकर्ता के बिना नैरेशन' }[language]
+  ok(settled.includes(narration) && !/MiniMax|H3|Kling 3|Omni Flash/i.test(settled + pending), `${language}: offer an edit, never a retired engine`)
   const guarantee = /will work|guarantee|guaranteed|funcionar[áa]|garantiza|ज़रूर काम|automatically retry|retry automatically|we will retry|volveremos a intentar|reintentaremos|फिर से कोशिश करेंगे/i
   ok(!guarantee.test(settled) && !guarantee.test(pending), `${language}: alternatives are choices, not a guarantee, and no automatic retry or provider recovery is promised`)
   const silent = { en: 'silent presenter', es: 'presentador mudo', hi: 'मूक प्रस्तुतकर्ता' }[language]

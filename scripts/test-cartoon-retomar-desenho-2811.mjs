@@ -12,6 +12,7 @@ const { create, act } = reactRequire('react-test-renderer');
 const Module = require('node:module');
 const original = Module._load;
 const ts = project('typescript');
+require.extensions['.css'] = mod => { mod.exports = new Proxy({}, {get: (_,key) => key === '__esModule' ? false : key}); };
 for (const ext of ['.ts','.tsx']) require.extensions[ext] = (mod, filename) => {
   let source = fs.readFileSync(filename,'utf8');
   if (process.argv.includes('--mutate-cora-sheet') && filename === path.join(root,'lib/kidsCartoon/kidsCartoon.ts')) {
@@ -43,7 +44,7 @@ const mocks = {
   '@/components/AccountActorContext': {useAccountActor:()=>actor}, react: React, 'react/jsx-runtime': reactRequire('react/jsx-runtime'), 'next/link': 'a',
   '@/components/ProductStage': { ProductStageStyles: empty, useProductStage: empty },
   '@/components/premiere/Premiere': { usePremiereBeacon: empty, PremiereStage: empty, PremiereResult: empty },
-  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' },
+  '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en },
   '@/components/studioKit': {}, '@/app/(dashboard)/ads/v2/AdsV2Quadro': {}, '@/app/(dashboard)/ads/new/adsWizardTheme': {}
 };
 for (const name of ['studio/FilmVoicePicker','billing/BuyCreditsEntry','billing/SubscriberUpgradeNudge','kidsCartoon/KidsEpisodioGratis']) mocks['@/components/'+name]=empty;
@@ -61,7 +62,14 @@ global.sessionStorage = storage(); global.localStorage = storage();
 let outbound, plan, tree;
 const requests=[];
 global.window={location:{}, history:{state:null,replaceState(_state,_title,url){window.location=new URL(url);window.location.assign=value=>{outbound=value};}}, sessionStorage,localStorage,addEventListener(){},removeEventListener(){}};
-global.document={referrer:'',cookie:''};
+window.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+window.setTimeout=setTimeout; window.clearTimeout=clearTimeout;
+window.setInterval=setInterval; window.clearInterval=clearInterval;
+global.requestAnimationFrame=cb=>setTimeout(()=>cb(16),0);
+global.cancelAnimationFrame=clearTimeout;
+global.document={referrer:'',cookie:'',body:{style:{}},addEventListener(){},removeEventListener(){},activeElement:null};
+global.HTMLElement=class HTMLElement {};
+const nodes={createNodeMock:node=>node.type==='dialog'?{open:false,showModal(){this.open=true},close(){this.open=false},querySelector(){return null}}:null};
 const records = new Map();
 function idbResult(result, afterRead) {
   const request = { result };
@@ -91,7 +99,8 @@ global.indexedDB = {
 global.fetch=async (url,init={})=>{
   requests.push([url, init.method??'GET']);
   let result;
-  if(url==='/api/me/credits') result={credits:0};
+  if(url==='/api/geo') result={settlement_currency:'usd'};
+  else if(url==='/api/me/credits') result={credits:0};
   else if(url==='/api/kids-venda/status') result={cartoon_plan:plan};
   else if(url==='/api/kids-cartoon/story') result={script:'Synthetic paper boat in the rain.',caption:'Synthetic caption'};
   else throw Error('Unexpected fixture request: '+url);
@@ -113,7 +122,7 @@ async function mount(url,visitor,hasPlan=false, id=visitor?null:'fixture-a', pla
   if(tree) await act(async()=>tree.unmount());
   actor=id;
   const loc=new URL(url,'https://local.invalid');loc.assign=x=>{outbound=x};window.location=loc;outbound=undefined;plan=hasPlan;
-  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,planSeries,coraAllowed,personagemInicial:loc.searchParams.get('character') ?? undefined,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}));});
+  await act(async()=>{tree=create(React.createElement(Editor,{visitante:visitor,accountId:id,planSeries,coraAllowed,personagemInicial:loc.searchParams.get('character') ?? undefined,ideiaInicial:watchExampleIdea(loc.searchParams.get('example'),'cartoon')}),nodes);});
 }
 const snapshot=()=>({idea:a()?.props.value,character:find('input',p=>p.type==='radio'&&p.checked)?.props.value,
  language:find('select')?.props.value,duration:find('button',(p,n)=>p['aria-pressed']===true&&n.children.includes(' s'))?.children.join('')});
@@ -139,7 +148,12 @@ async function priceReturn(url, identity) {
   mocks['./PricingClient']=empty;
   mocks['@/components/PreviewPricingStrip']=empty;
   const Pricing=read('app/pricing/page.tsx').default;
-  await act(async()=>{tree=create(React.createElement(Pricing,{searchParams:Object.fromEntries(u.searchParams)}));});
+  // Resolve the server page to its actual client return island. Keep the async plan/auth siblings on the server.
+  const page=Pricing({searchParams:Object.fromEntries(u.searchParams)});
+  const Return=read('components/kidsCartoon/CartoonPricingReturn.tsx').default;
+  const island=React.Children.toArray(page.props.children).find(el=>el.type===Return);
+  assert.equal(island?.props.reference,reference,'the pricing page must pass the same draft to the client');
+  await act(async()=>{tree=create(island);});
   return tree.root.findAllByType('a')[0]?.props.href;
 }
 await mount(entry,true);
@@ -164,7 +178,11 @@ await mount(back,false);
 assert.deepEqual(snapshot(),edits);
 await change(a(),'A silver compass under a leaf.');
 await click(find('button',p=>p['data-kineo']==='kids-ver-planos'));
-const planForm=outbound;
+assert.equal(outbound,undefined,'open the plan chooser before navigating');
+const comparePlans=tree.root.findByType('dialog').findByType('a');
+const planForm=comparePlans.props.href;
+await click(comparePlans);
+assert.equal(requests.filter(r=>r[1]==='POST').length,0,'comparing plans cannot buy or render');
 assert.equal(new URL(planForm,'https://local.invalid').searchParams.get('draft'),new URL(back,'https://local.invalid').searchParams.get('draft'));
 await mount(back,false,true);
 assert.equal(a().props.value,'A silver compass under a leaf.','old signup URL restores latest edit of the same reservation');
@@ -191,13 +209,13 @@ await mount(entry+'&utm_source=chatgpt.com',true,false,null,true);
 await click(find('button',p=>p.className==='series-entry'));
 const modal=()=>tree.root.findByType('dialog');
 const button=label=>modal().findAllByType('button').find(n=>n.children.join('')===label);
-await change(modal().findByType('input'),'Lantern');
-await change(modal().findAllByType('textarea')[2],'The lantern opens.');
+await change(modal().findAllByType('input').find(n=>n.props.maxLength===80),'Lantern');
+await change(modal().findAllByType('textarea').filter(n=>n.props.dir==='auto')[2],'The lantern opens.');
 await click(button('Chapter 2'));
 assert.ok(button('Use this chapter').props.disabled, 'an inherited ending alone is not a new episode');
-await change(modal().findAllByType('textarea')[0],'x'.repeat(300));
+await change(modal().findAllByType('textarea').filter(n=>n.props.dir==='auto')[0],'x'.repeat(300));
 assert.ok(button('Use this chapter').props.disabled, 'the inherited ending counts toward the server limit');
-await change(modal().findAllByType('textarea')[0],'A compass falls out.');
+await change(modal().findAllByType('textarea').filter(n=>n.props.dir==='auto')[0],'A compass falls out.');
 const priorPosts=requests.filter(r=>r[1]==='POST').length;
 await click(button('Use this chapter'));
 const planned='The lantern opens.\nA compass falls out.';

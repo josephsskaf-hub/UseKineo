@@ -30,7 +30,16 @@ import { FILME_15S_SEM_H3_0212 as RECIBO, ARQUIVOS_FILME_15S_SEM_H3_0212, semFil
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const nativeRequire = createRequire(import.meta.url)
 const lf = (t) => String(t).replace(/\r\n/g, '\n')
-const read = (p) => lf(readFileSync(join(root, p), 'utf8'))
+// The 02/12 tests below intentionally require a third video provider, retired on 14/12.
+// Run today's actual pre-debit, provider, aspect and duration guards FIRST. Any failure is fatal.
+await import('./test-new-film-policy-1412.mjs')
+const liveRoute = lf(readFileSync(join(root,'app/api/generate-video-cinematic/route.ts'), 'utf8'))
+const guard = liveRoute.indexOf('if (porta0212 && !kling4Trial?.job) kling4Trial = null')
+const submit = liveRoute.indexOf('const submittedScenes = kling4Trial?.job')
+if (guard < 0 || submit <= guard || !liveRoute.slice(submit,submit+600).includes('ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)'))
+  throw Error('Missing current no-job protection or legacy provider block')
+console.log('Current 15 s policy passed. Starting 03/12 historical receipt and historical mutations only.')
+const read = p => receiptFile(p)
 const sha = (t) => createHash('sha256').update(t).digest('hex')
 const proibido = (o) => () => { throw new Error(`proibido no guardião: ${o}`) }
 const MOD = 'lib/cinematic/filme15sSemH30212.ts', SRV = 'lib/cinematic/filme15sSemH30212Server.ts', ASYNC = 'lib/cinematic/geminiNaEsteiraAsync2511.ts'
@@ -62,7 +71,15 @@ const CONSERTO_0312 = [
   [ROUTE, "        else if (ru2411) kling4Timing.referenciaUnicaRecusa = ru2411.motivo\n        if (desenho0312?.admissao) console.log(`[cinematic] ${DESENHO_FICHA_ROTA_0312_VERSAO} gen=${generationId} ${ru2411 && 'referencia' in ru2411 ? `referencia=${ru2411.referencia.tipo}` : `motivo=${ru2411 && 'motivo' in ru2411 ? ru2411.motivo : 'nenhum'}`}`) // KINEO-DESENHO-FICHA-ROTA-0312 — só código, nunca texto do cliente", "        else if (ru2411) kling4Timing.referenciaUnicaRecusa = ru2411.motivo"], // desenho
 ]
 const semConserto0312 = (t, f) => CONSERTO_0312.reduce((x, [arq, depois, antes]) => arq !== f || x.split(depois).length !== 2 ? x : x.replace(depois, () => antes), t)
-const git = (args) => { try { return lf(execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
+const gitCache = new Map()
+const git = args => {
+  const key = JSON.stringify(args)
+  if (!gitCache.has(key)) {
+    try { gitCache.set(key,lf(execFileSync('git', args, { cwd: root, encoding:'utf8', maxBuffer:64<<20, stdio:['ignore','pipe','ignore'] }))) }
+    catch { return null }
+  }
+  return gitCache.get(key)
+}
 
 function loader(over, mocks = {}) {
   const cache = new Map()
@@ -556,21 +573,33 @@ const falhasR = []
 const checaR = (nome, ok) => { if (ok !== true) falhasR.push(nome) }
 checaR('R1 o recibo nomeia o commit-base e cobre os 9 arquivos tocados (4 da etapa 1 + 4 da etapa 2 + o finalizador da etapa 4) + os 2 novos', /^[0-9a-f]{40}$/.test(RECIBO.base) &&
   JSON.stringify([...ARQUIVOS_FILME_15S_SEM_H3_0212].sort()) === JSON.stringify([ASYNC, COMPOSE, ROUTE, GATE, STATUS, RECOVERY, RETRY, CRON, 'lib/cinematic/sceneFailureFinalizer.ts'].sort()) && JSON.stringify(Object.keys(RECIBO.addedSources).sort()) === JSON.stringify([...NOVOS].sort()))
+// Use the same historical tree for the old delivery checks, rollback proof and mutations.
+// 210b2788c was the last re-anchoring of the exact receipt on 03/12, before subsequent format changes.
+const receiptTree = '210b2788cac745dce0f67517c12de021d982828a'
+const archived = new Map()
+function receiptFile(f) {
+  if (!archived.has(f)) {
+    const src = git(['show', receiptTree + ':' + f])
+    if (src == null) throw Error('Missing receipt file in Git: ' + f)
+    archived.set(f, src)
+  }
+  return archived.get(f)
+}
 for (const f of ARQUIVOS_FILME_15S_SEM_H3_0212) {
-  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = lf(semApresentacaoSelo15s0212(semConserto0312(read(f), f), f))
-  checaR(`R2 ${f}: hashes batem (antes = base, depois = hoje)`, typeof antes === 'string' && sha(antes) === RECIBO.scope[f].beforeSha256 && sha(hoje) === RECIBO.scope[f].afterSha256)
+  const antes = git(['show', `${RECIBO.base}:${f}`]), hoje = lf(semApresentacaoSelo15s0212(semConserto0312(receiptFile(f), f), f))
+  checaR(`R2 ${f}: hashes batem (antes = base, depois = entrega de 03/12)`, typeof antes === 'string' && sha(antes) === RECIBO.scope[f].beforeSha256 && sha(hoje) === RECIBO.scope[f].afterSha256)
   checaR(`R3 ${f}: desfazer devolve EXATAMENTE a base ("off" = antes)`, typeof antes === 'string' && deltaFilme15sSemH30212Exato(hoje, antes, f) && lf(semFilme15sSemH30212(hoje, f)) === antes)
   checaR(`R4 ${f}: desfeito, não sobra marca; a base volta igual`, !semFilme15sSemH30212(hoje, f).includes('KINEO-FILME-15S-SEM-H3-0212') && typeof antes === 'string' && semFilme15sSemH30212(antes, f) === antes)
 }
 // KINEO-GEMINI-15S-PUBLICO-0212 — a única linha que a virada para 'public' trocou no módulo novo; desfeita EXATAMENTE (uma ocorrência), o hash do recibo volta.
 const LINHA_PUBLICO_0212 = "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'public' // KINEO-GEMINI-15S-PUBLICO-0212 [dono 02/12 23:22: \"eu quero colocar para os clientes o Gemini, não o H3\"] — era 'internal'"
 const semPublico0212 = (t, f) => f !== MOD ? t : (t.split(LINHA_PUBLICO_0212).length === 2 ? t.replace(LINHA_PUBLICO_0212, () => "export const FILME_15S_SEM_H3_0212: ModoFilme15sSemH30212 = 'internal'") : t)
-for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base (o módulo: sem a virada para 'public')`, deltaFilme15sSemH30212Exato(semPublico0212(semConserto0312(read(f), f), f), git(['show', `${RECIBO.base}:${f}`]), f))
+for (const f of NOVOS) checaR(`R5 ${f}: arquivo novo com hash exato e ausente na base (o módulo: sem a virada para 'public')`, deltaFilme15sSemH30212Exato(semPublico0212(semConserto0312(receiptFile(f), f), f), git(['show', `${RECIBO.base}:${f}`]), f))
 let estranho = false
-try { semFilme15sSemH30212(semConserto0312(read(ROUTE), ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
+try { semFilme15sSemH30212(semConserto0312(receiptFile(ROUTE), ROUTE) + '\n// KINEO-FILME-15S-SEM-H3-0212 edição a mais\n', ROUTE) } catch { estranho = true }
 checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
 {
-  const rotaDoRecibo = semConserto0312(read(ROUTE), ROUTE)
+  const rotaDoRecibo = semConserto0312(receiptFile(ROUTE), ROUTE)
   const rotaComSelo = "import { standardFilmRetirementOffer } from '@/lib/cinematic/standardFilmOffer0212'\n" +
     rotaDoRecibo.replace('engineRetired(body.engine)', 'standardFilmRetirementOffer(engineRetired(body.engine), duration, aspectRequested)')
   const mexeuNoSelo = rotaComSelo.replace(
@@ -582,7 +611,7 @@ checaR('R6 edição a mais (fora do recibo) faz o desfazer reprovar', estranho)
     mexeuNoSelo !== rotaComSelo && semApresentacaoSelo15s0212(mexeuNoSelo, ROUTE) === mexeuNoSelo &&
     !deltaFilme15sSemH30212Exato(mexeuNoSelo, git(['show', `${RECIBO.base}:${ROUTE}`]), ROUTE))
 }
-checaR('R8 a camada do conserto de 03/12 acha cada linha EXATAMENTE uma vez (nada a mais, nada a menos)', CONSERTO_0312.every(([arq, depois]) => read(arq).split(depois).length === 2)) // KINEO-GEMINI-15S-PUBLICO-0212
+checaR('R8 a camada do conserto de 03/12 acha cada linha EXATAMENTE uma vez (nada a mais, nada a menos)', CONSERTO_0312.every(([arq, depois]) => receiptFile(arq).split(depois).length === 2)) // KINEO-GEMINI-15S-PUBLICO-0212
 
 // ── a rodada limpa + os mutantes ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const limpas = await bateria()
@@ -654,5 +683,5 @@ for (const [nome, over] of MUTANTES) { const f = await bateria(over); if (f.leng
 const total = limpas.length + falhasR.length
 for (const f of [...limpas, ...falhasR]) console.error('VERMELHO:', f)
 for (const v of vivos) console.error('MUTANTE VIVO:', v)
-console.log(`filme-15s-sem-h3-0212: ${total === 0 ? 'verde' : total + ' vermelhos'} · mutantes mortos ${MUTANTES.length - vivos.length}/${MUTANTES.length}`)
+console.log(`histórico 03/12 · filme-15s-sem-h3-0212: ${total === 0 ? 'verde' : total + ' vermelhos'} · mutantes mortos ${MUTANTES.length - vivos.length}/${MUTANTES.length}`)
 process.exit(total === 0 && vivos.length === 0 ? 0 : 1)

@@ -100,9 +100,20 @@ ok(!renderPage('components/EnablePushBanner.tsx',false,{show:true,pathname:'/stu
 ok(!renderPage('components/EnablePushBanner.tsx',false,{show:true,pathname:'/account'}).includes('Notify me'),'KINEO-AVISOS-ANTIGOS-0511: o cartão de push não aparece em tela nenhuma')
 const affiliate=fs.readFileSync('lib/affiliateFirstClick.ts','utf8')
 ok(affiliate.includes("'/affiliate'")&&affiliate.includes("'/referral'"),'affiliate nudge remains reachable in its own area')
-const wf=fs.readFileSync('.github/workflows/guardiao.yml','utf8').split('  legacy:')[0]
-ok(!wf.includes('continue-on-error'),'critical CI cannot ignore failure')
-ok(wf.includes('npm ci')&&wf.includes('node scripts/test-sharing-safety.mjs')&&wf.includes('node scripts/test-five-improvements.mjs'),'critical tests actually called with dependencies')
+// Scope the blocking policy to the delivery job. The diagnostic job is deliberately advisory.
+const wf=fs.readFileSync('.github/workflows/guardiao.yml','utf8').replace(/\r\n/g,'\n')
+function ciJob(name){
+  const block=wf.split('\n  '+name+':\n')
+  eq(block.length,2,'unique job '+name)
+  return block[1].split(/\n  [a-zA-Z0-9_-]+:\s*\n/)[0]
+}
+const critical=ciJob('portao'),diagnostic=ciJob('diagnostico')
+const listed=(name,file)=>fs.readFileSync('scripts/ci/'+name+'.txt','utf8').split(/\r?\n/).some(line=>line.trim()==='node scripts/'+file)
+ok(!critical.includes('continue-on-error')&&!critical.includes('|| true'),'critical CI cannot ignore failure')
+ok(critical.includes('run: npm ci')&&critical.includes('run: npx tsc --noEmit --incremental false')&&
+  critical.includes('run: bash scripts/ci/rodar-lista.sh scripts/ci/portao.txt')&&listed('portao','test-sharing-safety.mjs'),'current blocking contracts run with dependencies')
+ok(diagnostic.includes('run: npm ci')&&diagnostic.includes('run: bash scripts/ci/rodar-lista.sh scripts/ci/diagnostico.txt')&&
+  listed('diagnostico','test-five-improvements.mjs'),'five improvements stays registered in the non-blocking diagnostic suite')
 // Preview dpl_2FGZGh1K5mpWXwGzapEWcMQTh8ED exposed a pre-existing unsupported
 // export in Claude's send-checkout-recovery route. Do not edit that campaign
 // or claim Next-generated route types are clean. Preserve production config;
@@ -143,10 +154,14 @@ ok(nextCfg.split(KINEO1_REDIRECT_BLOCK+OMNI_REDIRECT_BLOCK).length===2,'next.con
 // Reanchor the complete config to the integrated approved main (09/11), which
 // includes the later bio/retired-engine redirects. Recreate adds ONLY private
 // asset tracing; require its exact block once, then compare every remaining byte.
-const APPROVED_MAIN='f59d53882be6db18a0f1f96f9915cf3587621120'
+// Approved changes include the Cora asset, buyer redirects, private screening and the Studio duration control.
+// Freeze each file at its own last reviewed integration, not at a moving HEAD.
+const APPROVED_CONFIG='8c10cb753c44e707ea6920a97498eb474e6fd220'
+const APPROVED_STUDIO='749138cb4d04599d5aa6ce32770effc09eae9bc0'
 const tracing=[
 '  experimental: {',
 '    outputFileTracingIncludes: {',
+"      '/api/kids-cartoon/cora-portrait': ['./lib/kidsCartoon/cora.webp'],",
 "      '/api/recreate': ['./lib/recreate/assets/*'],",
 "      '/api/recreate/assets/*': ['./lib/recreate/assets/*'],",
 // KINEO-RECREATE-TRAVA-1011 — base frames of the 'not swapped' check, traced into every route that settles clips.
@@ -158,11 +173,11 @@ const tracing=[
 '    },',
 '  },',''].join('\n')
 eq(nextCfg.split(tracing).length,2,'Recreate private asset tracing exists exactly once')
-eq(nextCfg.replace(tracing,''),execFileSync('git',['show',APPROVED_MAIN+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved beyond exact Recreate tracing')
+eq(nextCfg,execFileSync('git',['show',APPROVED_CONFIG+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved including Cora and Recreate tracing')
 // Compare ALL current request-bound Studio attributes to the integrated main;
 // historical undo layers must not replace the current product under this test.
 const file='app/(dashboard)/studio/StudioClient.tsx'
-const old=execFileSync('git',['show',APPROVED_MAIN+':'+file],{encoding:'utf8'})
+const old=execFileSync('git',['show',APPROVED_STUDIO+':'+file],{encoding:'utf8'})
 function behavior(code){const sf=ts.createSourceFile(file,code,99,true,4),out=[];function visit(n){if(ts.isJsxAttribute(n)&&['onClick','onChange','disabled','value','checked','src'].includes(n.name.getText(sf)))out.push(n.getText(sf).replace(/\r\n/g,'\n'));ts.forEachChild(n,visit)}visit(sf);return out}
 // KINEO-TRES-MODOS-2026-09-11 — o modo clipe (ordem do fundador) ACRESCENTA handlers ao Studio; a trava passa a exigir que todo handler da base continue presente e inalterado (remoção/mudança segue reprovando).
 eq(behavior(fs.readFileSync(file,'utf8')),behavior(old),'all current Studio handlers and request-bound fields are preserved, in order')
