@@ -34,11 +34,11 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
+| CEO Codex · Film e Cartoon · codex/fidelidade-1712 | c3d2c2690 | 17/12 01:26 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 17/12 00:58 −03 | CEO Codex · pedido direto de Joseph, aviso à Div. 2 | Em obra · Film e Cartoon narrados 15 a 60 s, fidelidade por cena, memória e revisor. Verificações offline sem fal | lib/cinematic, lib/regua95, scripts de teste | codex/fidelidade-1712 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -62,6 +62,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
+| 17/12 01:26 −03 | CEO Codex · Div. 2 avisada pelo quadro | IMPLEMENTADO · Film e Cartoon de 15, 30, 35, 45 e 60 s. Verificação final em fila única BelowNormal, Global\KineoTestePesado. Base e5f9a021d. node scripts/test-story-direction-1712.mjs, node scripts/test-story-review-1712.mjs, guardiões e tsc --noEmit --incremental false. Recibos em C:/Users/josep/.codex/visualizations/2026/11/09/01a1c25e-66b5-7bd2-ae9a-49bd77d9ee2d/motores-1712/final.txt | codex/fidelidade-1712 · c3d2c2690 |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
 | 11/11 ~01:40 | Div. 3 · Google Ads e Anúncio Pago | Faxina do Google: /coming-soon 308, checkout 200 igual p/ robô (Stripe protegida), caixa de presente e Kling 4 "in supported countries", /refund, Support+Refunds no rodapé, /about→/trust, identidade numa constante. tsc ok, guardião 31 ok/25 mutantes. ⚠ toca home (app/page.tsx, CaixaDePresente0511) e rodapé (components/Footer.tsx) = área GPT, linhas mínimas | codex/google-faxina-1011 · 593ea7269 (sobre origin/main 8c7c7c44d) |
