@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { readAll as ReadAllRows } from '../supabase/readAll'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { isInternalEmail } from '@/lib/internalAccounts'
+import { sealFilmFrames } from '@/lib/regua95/filmFrameHandoff'
 import { usdFromUsage } from '@/lib/regua95/coherenceV2'
 import { FAL_NTH_FRAME_MODEL, FAL_USD_PER_COMPUTE_SECOND, PIXEL_FPS_ASSUMED, pickEvenly } from '@/lib/regua95/pixelScore'
 import { NOTA_AUTO_RATES, NOTA_CENA_VERSION, extrairQuadrosPorTempoFal, julgarNotaCena, limparPedido, type NotaAutoDetail, type PlanoFilme, type QuadroCena } from '@/lib/regua95/notaPorCena'
@@ -362,7 +363,7 @@ export const juizV2PorCena: JuizNotaAuto = async (a) => julgarNotaCena({ plano: 
  * NÃO PASSOU no ensaio e fica só como registro: ninguém o chama. Filme sem plano de cenas = falha registrada, sem nota.
  */
 export const NOTA_AUTO_VERSAO_DO_CRON = NOTA_CENA_VERSION
-export type EntregaNotaAuto = { key: string; user_id: string; delivered_at: string; video_url: string; seconds: number | null; product: string; notaAuto?: NotaAutoAlvo | null }
+export type EntregaNotaAuto = { key: string; user_id: string; render_id?: string | null; delivered_at: string; video_url: string; seconds: number | null; product: string; notaAuto?: NotaAutoAlvo | null }
 
 /** Chaves que NÃO entram agora: nota de verdade = feito; julgando há < 5 min = em andamento; falha = espera 1 h, até 3 vezes. */
 export async function notasAutoFeitas(admin: SupabaseClient, keys: string[], readAll: typeof ReadAllRows, route = '/api/cron/nota-auto', agora: number = Date.now(), versao: string = NOTA_AUTO_VERSAO_DO_CRON): Promise<Set<string>> {
@@ -436,12 +437,14 @@ export async function julgarEGravarNotaAuto(
     await gravar(NOTA_AUTO_INICIO_EVENT, { version: versao, modo: x.modo, ...x.base })
     const plano = alvo.plano && alvo.plano.momentos.length ? alvo.plano : null
     const ex = plano ? await extrairQuadrosPorTempoFal(e.video_url, plano, { fetchImpl: x.fetchImpl }) : null
+    const sample = e.product === 'filme' && ex?.sample ? sealFilmFrames(e, ex.sample) : null
+    const handoff = sample ? { film_frames_v1: sample } : {}
     const julgado = plano && ex ? await juiz({ alvo, plano, quadros: ex.quadros, entrega: e, usdQuadros: ex.usd, fetchImpl: x.fetchImpl, tokenGateway: x.tokenGateway }) : null
     // o JSON cru do modelo não vai para o evento (as respostas normalizadas e os defeitos com evidência já estão lá)
     const r = julgado ? (({ bruto: _bruto, ...resto }) => resto)(julgado) : null
     if (!r) {
       const falha = !plano ? 'nota_auto_sem_plano_de_cenas' : ex ? 'nota_auto_visao_sem_resposta' : 'nota_auto_quadros_indisponiveis'
-      await gravar(NOTA_AUTO_EVENT, { version: versao, score: null, falha, modo: x.modo, frame_count: ex?.quadros.length ?? 0, ...x.base, video_url: e.video_url })
+      await gravar(NOTA_AUTO_EVENT, { version: versao, score: null, falha, modo: x.modo, frame_count: ex?.quadros.length ?? 0, ...x.base, ...handoff, video_url: e.video_url })
       return { nota: null, usd: ex?.usd ?? 0, painel: 'pular', erro: [erro, falha].filter(Boolean).join(' · ') }
     }
     let painel: string = 'pular'
@@ -471,7 +474,7 @@ export async function julgarEGravarNotaAuto(
     }
     // KINEO-NOTA-AUTO-CUSTO-1311 — custo separado (modelo × extração dos quadros) e o tempo total, do marcador à nota
     const usdQuadros = Math.round((ex?.usd ?? 0) * 1e6) / 1e6
-    await gravar(NOTA_AUTO_EVENT, { ...r, score: r.nota, modo: x.modo, painel, ...x.base, video_url: e.video_url, pedido: alvo.pedido.slice(0, 600), usd_quadros: usdQuadros, usd_modelo: Math.round((r.usd - usdQuadros) * 1e6) / 1e6, ms_total: Date.now() - t0 })
+    await gravar(NOTA_AUTO_EVENT, { ...r, score: r.nota, modo: x.modo, painel, ...x.base, ...handoff, video_url: e.video_url, pedido: alvo.pedido.slice(0, 600), usd_quadros: usdQuadros, usd_modelo: Math.round((r.usd - usdQuadros) * 1e6) / 1e6, ms_total: Date.now() - t0 })
     if (r.nota < NOTA_AUTO_CORTE_BAIXA) {
       // FRENTE 3 — o conserto não espera o revisor do PC: vídeo, nota, defeitos e a evidência de cada um
       await gravar(NOTA_AUTO_BAIXA_EVENT, {

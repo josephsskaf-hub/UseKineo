@@ -69,6 +69,7 @@ export async function entregaDoFilme(admin: SupabaseClient, videoId: string): Pr
   const evd = evidenceFromBirth(response)
   return {
     key: v.id,
+    render_id: v.render_id,
     user_id: v.user_id,
     delivered_at: v.created_at,
     video_url: v.video_url,

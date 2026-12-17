@@ -189,7 +189,7 @@ export type PixelResult = EvidenceAssessment & {
   summary: string
   /** nota de cada leitura (a média é `score`) */
   readings: number[]
-  frame_via: 'nth_frame' | 'extract_frame' | 'local' | null
+  frame_via: 'nth_frame' | 'extract_frame' | 'local' | 'nota_auto' | null
   frame_count: number
   /** URLs dos quadros julgados (os da fal expiram em dias; data: URLs do calibrador não são gravados) */
   frame_urls: string[]

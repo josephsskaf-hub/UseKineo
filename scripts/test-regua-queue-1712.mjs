@@ -1,0 +1,118 @@
+// Real handlers, collectors, sampling and normalization. Only in-memory storage and synthetic images.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const env = { CRON_SECRET:'fixture', NEXT_PUBLIC_SUPABASE_URL:'local', SUPABASE_SERVICE_ROLE_KEY:'fixture',
+  FAL_KEY:'fixture', OPENAI_API_KEY:'fixture' }
+const globals = { setTimeout:()=>1, clearTimeout:()=>{}, AbortController }
+const cron = JSON.parse(readFileSync('vercel.json','utf8')).crons
+const seen = []
+const handlers = createOfflineLoader({env,globals,mocks:{
+  'next/server':{NextResponse:{json:(o,init)=>({...o,status:init?.status})}},
+  '@supabase/supabase-js':{createClient:()=>({})},
+  '@/lib/supabase/readAll':{}, '@/lib/lifecycle/freshFetch':{}, '@/lib/supplier/notify':{},
+  '@/lib/qualityRadar':{}, '@/lib/admin/fastCoherence':{listFastCoherence:async()=>[]},
+  '@/lib/regua95/coletar':{REGUA95_JANELA_HORAS:168,resumoRegua95:()=>'',
+    julgarPendentesRegua:async(_db,options)=>{seen.push([options.scope,options.maxJudge]);return {julgadas:[]}}}
+}})
+for (const path of ['/api/cron/regua-95','/api/cron/quality-radar']){
+  assert.ok(cron.find(c=>c.path===path))
+  const route = handlers('app'+path+'/route.ts')
+  const req=qs=>({headers:{get:()=> 'Bearer fixture'}, nextUrl:new URL('https://offline.invalid'+path+qs)})
+  if(path.endsWith('95')) assert.equal((await route.GET({...req(''),headers:{get:()=>null}})).status,401)
+  for(const q of (path.endsWith('95')?['','?max=0','?max=','?max=bad','?max=-5','?max=999','?max=1']:[''])){
+    assert.equal((await route.GET(req(q))).ok,true)
+  }
+}
+assert.deepEqual(seen, [2,0,0,0,0,12,1].map(v=>['films',v]).concat([['others',2]]))
+
+const load=createOfflineLoader({env,globals,evaluationTimeoutMs:20000})
+const {openFilmFrames,sealFilmFrames,HANDOFF_MS}=load('lib/regua95/filmFrameHandoff.ts')
+const {julgarEGravarNotaAuto}=load('lib/regua95/notaRevisor.ts')
+const {julgarPendentesRegua}=load('lib/regua95/coletar.ts')
+const {buildCoherenceV2Messages,normalizeReadingV2}=load('lib/regua95/coherenceV2.ts')
+const now=Date.now()
+const makeImages=n=>Array.from({length:n},(_,i)=>({url:'https://v3.fal.media/files/fixture/a'+i+'.jpg',file_size:54000}))
+const target={key:'sample',user_id:'principal',render_id:'render'}
+const packet=sealFilmFrames(target,makeImages(15),now)
+assert.ok(packet && !packet.includes('fal.media'))
+assert.equal(openFilmFrames(target,packet,now).length,8)
+assert.equal(openFilmFrames(target,packet,now+HANDOFF_MS),null)
+assert.equal(openFilmFrames(target,packet,now-1),null)
+assert.equal(openFilmFrames(target,'q'+packet,now),null)
+for(const key of Object.keys(target)) assert.equal(openFilmFrames({...target,[key]:'another'},packet,now),null)
+for(const url of ['https://example.invalid/files/a.jpg','https://fal.media/files/a.jpg?token=private','http://fal.media/files/a','https://fal.media.evil.invalid/files/a','https://fal.media/files/../private']){
+  assert.equal(sealFilmFrames(target,[...makeImages(7),{url}]),null)
+}
+assert.equal(sealFilmFrames(target,[...makeImages(7),...makeImages(2)]),null)
+assert.equal(createOfflineLoader()('lib/regua95/filmFrameHandoff.ts').sealFilmFrames(target,makeImages(15)),null)
+assert.equal(normalizeReadingV2({idea_fidelity:95,narration_vs_scenes:80,problems:['Cena incorreta'],summary:'x',worst_scene:null},true,[1]).score,null)
+assert.match(JSON.stringify(buildCoherenceV2Messages({idea:'a',narration:'a',ideaSource:'roteiro',scenes:[{scene:1,spoken:'a',prompt:'a'}]})),/actual integer Scene IDs/)
+
+const db={events:[],videos:[],clips:[]}
+const admin={from:table=>{
+  let rows=db[table]??[],projection=''
+  const q={
+    select:s=>{projection=s;return q},
+    insert:async entry=>{assert.equal(table,'events');db.events.push({...entry,created_at:new Date().toISOString()});return {error:null}},
+    eq(k,v){rows=rows.filter(row=>row[k]===v);return q},
+    in(k,v){rows=rows.filter(row=>v.includes(row[k]));return q},
+    gte(k,v){rows=rows.filter(row=>row[k]>=v);return q},
+    order(){return q},limit(){return q},
+    then(ok){return ok({data:rows.map(row=>projection.includes('packet:metadata->>film_frames_v1')?
+      {...row,packet:row.metadata.film_frames_v1}:row),error:null})}
+  }
+  return q
+}}
+const readAll=async build=>await build()
+const film=(id,s)=>({id,user_id:'owner-'+id,render_id:'render-'+id,duration:s,quality_mode:'cinematic_ai',
+  created_at:new Date(now-s*1000).toISOString(),status:'completed',video_url:'https://storage.invalid/'+id})
+const seconds=[15,30,35,45,60]
+let primary=0,vision=0,bad=0
+for(const s of seconds){
+  const row=film('movie'+s,s)
+  db.videos.push(row)
+  const e={key:row.id,product:'filme',render_id:row.render_id,user_id:row.user_id,video_url:'https://compose.invalid/'+s,
+    seconds:s,delivered_at:row.created_at,notaAuto:{pedido:'fixture',plano:{segundos:s,momentos:[{m:1,inicio:0,fim:s}]}}}
+  const result=await julgarEGravarNotaAuto(admin,{modo:'shadow',entrega:e,base:{product:'filme',video_id:e.key},route:'/api/compose/status',
+    juiz:async()=>({nota:9,defeitos:[],resumo:'ok',model:'offline',usd:0,version:'test'}),
+    fetchImpl:async()=>{primary++;return {ok:true,json:async()=>({images:makeImages(s)})}}})
+  assert.equal(result.nota,9)
+  const saved=db.events.find(x=>x.name==='nota_auto' && x.session_id===row.id)
+  assert.ok(saved.metadata.film_frames_v1 && !JSON.stringify(saved).includes('fal.media'))
+}
+db.videos.push(film('waiting',85),film('other-owner',80),{...film('clip',8),quality_mode:'clip'})
+db.events.push({...db.events.find(x=>x.name==='nota_auto'),session_id:'other-owner',user_id:'owner-other-owner'})
+const run=(scope='films',maxJudge=2)=>julgarPendentesRegua(admin,{scope,maxJudge,fetchImpl:async(url,init)=>{
+  if(!url.startsWith('https://api.openai.com/')){bad++;throw Error('Unexpected provider')}
+  vision++
+  const body=JSON.parse(init.body)
+  const images=body.messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter(m=>m.type==='image_url')
+  assert.equal(images.length,8)
+  assert.ok(images[0].image_url.url.endsWith('/a0.jpg'))
+  const frames=images.map((_,k)=>({i:k+1,subject:'fox',score:100,issues:[],note:''}))
+  return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({frames,identity_consistent:true,identity_changes:[],caption_present:false,summary:'ok'})}}]})}
+}},readAll)
+assert.equal((await run('others',0)).candidatas,1)
+assert.equal((await run('films',0)).julgadas.length,0)
+assert.equal(vision,0)
+const a=await run()
+assert.equal(a.candidatas,7)
+assert.equal(a.semAmostra,2)
+assert.equal(a.julgadas.length,2)
+assert.ok(a.julgadas.every(j=>j.frame_via==='nota_auto' && j.pixel===100))
+assert.deepEqual(a.julgadas.map(j=>j.key).sort().join(','),'movie45,movie60')
+assert.equal((await run()).julgadas.length,2)
+assert.equal((await run()).julgadas.length,1)
+const final=await run()
+assert.equal(final.julgadas.length,0)
+assert.equal(final.pendentes,2)
+assert.equal(vision,10)
+assert.equal(primary,5)
+assert.equal(bad,0)
+const saved=db.events.filter(x=>x.name==='pixel_score')
+assert.equal(saved.length,5)
+assert.ok(saved.every(x=>x.metadata.usd_frames===0 && x.metadata.frame_via==='nota_auto'))
+assert.equal(new Set(saved.map(x=>x.session_id)).size,5)
+console.log('Queue OK. 5 durations, 5 simulated primary extractions, 0 new fal calls, 10 mocked vision reads. Replays, missing samples and owner isolation passed.')

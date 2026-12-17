@@ -424,7 +424,7 @@ export async function extrairQuadrosPorTempoFal(
   videoUrl: string,
   plano: PlanoFilme,
   opts?: { fetchImpl?: typeof fetch; falKey?: string; timeoutMs?: number },
-): Promise<{ quadros: QuadroCena[]; usd: number } | null> {
+): Promise<{ quadros: QuadroCena[]; usd: number; sample: { url?: unknown; file_size?: unknown }[] } | null> {
   const key = opts?.falKey ?? process.env.FAL_KEY ?? process.env.FAL_API_KEY
   if (!key || !videoUrl || !plano.momentos.length) return null
   const doFetch = opts?.fetchImpl ?? fetch
@@ -455,7 +455,7 @@ export async function extrairQuadrosPorTempoFal(
       }
     })
     if (!quadros.length) return null
-    return { quadros, usd: ((Date.now() - started) / 1000) * FAL_USD_PER_COMPUTE_SECOND }
+    return { quadros, usd: ((Date.now() - started) / 1000) * FAL_USD_PER_COMPUTE_SECOND, sample: data.images ?? [] }
   } catch {
     return null
   } finally {

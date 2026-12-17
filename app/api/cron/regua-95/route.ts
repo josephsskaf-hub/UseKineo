@@ -1,8 +1,8 @@
 // KINEO-META95-REGUA-1910 — cron da RÉGUA 95 (vercel.json, a cada 10 min). Ver lib/regua95/coletar.ts.
-// Julga as entregas novas de todos os produtos (Filmes, Ads, UGC/avatar, Clipes) com as duas notas novas — coherence_v2
+// Julga os filmes com os quadros da nota automática. O radar cobre os outros produtos. Medidas complementares — coherence_v2
 // (texto contra a ideia original, prompt inteiro, 2 leituras) e pixel_score (quadros do MP4 final num modelo de visão) — e
 // grava um evento por nota. Só medição: roda depois da entrega, nunca bloqueia nem muda o que o cliente recebe.
-// ?hours=N (1–336, padrão 6) e ?max=N (0–12, padrão 4) para recuperar uma janela maior à mão.
+// ?hours=N (1–336, padrão 168) e ?max=N (0–12, padrão 2). Zero é só inventário.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
@@ -32,7 +32,9 @@ export async function GET(req: NextRequest) {
   if (!url || !key) return NextResponse.json({ error: 'service unavailable' }, { status: 503 })
   const admin = createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: freshFetch } })
   const hoursRaw = Number(req.nextUrl.searchParams.get('hours'))
-  const maxRaw = Number(req.nextUrl.searchParams.get('max'))
+  const raw = req.nextUrl.searchParams.get('max')
+  // Number(null) used to disable every scheduled pass. Malformed limits fail closed.
+  const maxJudge = raw === null ? 2 : /^\d+$/.test(raw) ? Math.min(12, Number(raw)) : 0
   const t0 = Date.now()
   try {
     // KINEO-META95-REGUA-AJUSTE-1910 — janela padrão de 7 dias (era 6 h, e o 1º giro pós-deploy não achava nada novo) e UMA linha
@@ -40,7 +42,8 @@ export async function GET(req: NextRequest) {
     const r = await julgarPendentesRegua(admin, {
       route: '/api/cron/regua-95',
       hours: Number.isFinite(hoursRaw) && hoursRaw > 0 ? hoursRaw : REGUA95_JANELA_HORAS,
-      maxJudge: Number.isFinite(maxRaw) && maxRaw >= 0 ? maxRaw : 4,
+      maxJudge,
+      scope: 'films',
       limit: 300,
     }, readAll)
     console.log('[cron/regua-95]', resumoRegua95(r, Date.now() - t0))

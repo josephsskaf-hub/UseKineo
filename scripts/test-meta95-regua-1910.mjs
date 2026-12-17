@@ -270,7 +270,7 @@ async function provas(L) {
   })
   await tenta('A3', () => {
     const q = rd('app/api/cron/quality-radar/route.ts')
-    return q.includes("julgarPendentesRegua(admin, { route: '/api/cron/quality-radar', maxJudge: 2 }, readAll).catch(() => null)") && q.includes("setTimeout(() => resolve('tempo'), 60_000)") && q.includes("console.log('[cron/quality-radar] regua95', resumoRegua95(regua95, Date.now() - t95))") && q.lastIndexOf('julgarPendentesRegua(') > q.indexOf('notifyFounder(subject, text)')
+    return q.includes("julgarPendentesRegua(admin, { route: '/api/cron/quality-radar', maxJudge: 2, scope: 'others' }, readAll).catch(() => null)") && q.includes("setTimeout(() => resolve('tempo'), 60_000)") && q.includes("console.log('[cron/quality-radar] regua95', resumoRegua95(regua95, Date.now() - t95))") && q.lastIndexOf('julgarPendentesRegua(') > q.indexOf('notifyFounder(subject, text)')
   })
   return r
 }

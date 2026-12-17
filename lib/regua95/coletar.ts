@@ -11,6 +11,8 @@ import type { readAll as ReadAllRows } from '../supabase/readAll'
 // Idempotente: só julga o que ainda não tem evento NA VERSÃO VIGENTE. Teto por execução (maxJudge) e falha aberta: um juiz
 // que cai não derruba os outros, e nada aqui escreve fora da tabela `events`.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { HANDOFF_MS, openFilmFrames } from '@/lib/regua95/filmFrameHandoff'
+import type { Frame } from '@/lib/regua95/pixelScore'
 import {
   COHERENCE_V2_EVENT,
   COHERENCE_V2_VERSION,
@@ -218,30 +220,62 @@ export type ResultadoRegua = { key: string; product: ProdutoRegua; engine: strin
  * só escrevia no log quando quebrava: a Vercel só guarda o que a função imprime, e um giro silencioso era indistinguível de um
  * giro que nunca aconteceu (o 1º diagnóstico pós-deploy, 19/10 23h, não conseguiu dizer se o cron rodava).
  */
-export function resumoRegua95(r: { candidatas: number; pendentes: number; julgadas: ResultadoRegua[]; porProduto?: Record<string, { candidatas: number; pendentes: number }> } | null | 'tempo', ms: number): string {
+export function resumoRegua95(r: { candidatas: number; pendentes: number; semAmostra?: number; julgadas: ResultadoRegua[]; porProduto?: Record<string, { candidatas: number; pendentes: number }> } | null | 'tempo', ms: number): string {
   if (r === 'tempo') return JSON.stringify({ regua95: 'tempo_esgotado', ms })
   if (!r) return JSON.stringify({ regua95: 'falhou', ms })
   return JSON.stringify({
     candidatas: r.candidatas,
     pendentes: r.pendentes,
+    sem_amostra: r.semAmostra,
     por_produto: r.porProduto ?? {},
     julgadas: r.julgadas.map((j) => ({ k: j.key.slice(0, 8), p: j.product, c: j.coerencia, px: j.pixel, ...(j.ugc != null ? { ugc: j.ugc } : {}) /* KINEO-META95-UGC-1910 */, via: j.frame_via ?? null, usd: Math.round(j.usd * 1e4) / 1e4, ...(j.erro ? { erro: j.erro } : {}) })),
     ms,
   })
 }
 
-/** Julga as pendentes (até maxJudge entregas), grava um evento por nota. Nunca lança. */
+/** Never re-extract a film to answer the complementary questions. A missing,
+ * expired or invalid handoff stays visible and does not consume a retry. */
+async function amostrasDaNota(admin: SupabaseClient, filmes: EntregaRegua[], readAll: typeof ReadAllRows, route: string) {
+  const samples = new Map<string, Frame[]>()
+  const byKey = new Map(filmes.map(f => [f.key, f]))
+  const now = Date.now()
+  for (const ids of chunks([...byKey.keys()])) {
+    const result = await readAll(() => admin.from('events')
+      .select('user_id,session_id,created_at,packet:metadata->>film_frames_v1')
+      .eq('name', 'nota_auto').in('session_id', ids).gte('created_at', new Date(now - HANDOFF_MS).toISOString()),
+    { route, table: 'events' })
+    if (result.error) throw new Error('regua95_amostras_indisponiveis')
+    for (const row of (result.data ?? []) as { user_id: string; session_id: string; packet?: unknown }[]) {
+      const target = byKey.get(row.session_id)
+      if (!target || row.user_id !== target.user_id) continue
+      const frames = openFilmFrames(target, row.packet, now)
+      if (frames) samples.set(target.key, frames)
+    }
+  }
+  return samples
+}
+
+/** Os dois crons são disjuntos. O inventário com maxJudge zero não compra análises. */
 export async function julgarPendentesRegua(
   admin: SupabaseClient,
-  opts: { hours?: number; limit?: number; maxJudge?: number; route?: string; fetchImpl?: typeof fetch },
+  opts: { hours?: number; limit?: number; maxJudge?: number; route?: string; fetchImpl?: typeof fetch; scope?: 'films' | 'others' },
   readAll: typeof ReadAllRows,
-): Promise<{ candidatas: number; pendentes: number; julgadas: ResultadoRegua[]; porProduto: Record<string, { candidatas: number; pendentes: number }> }> {
+): Promise<{ candidatas: number; pendentes: number; semAmostra: number; julgadas: ResultadoRegua[]; porProduto: Record<string, { candidatas: number; pendentes: number }> }> {
   const route = opts.route ?? '/api/cron/regua-95'
-  const entregas = await listarEntregasRegua(admin, { hours: opts.hours, limit: opts.limit, route }, readAll)
+  const all = await listarEntregasRegua(admin, { hours: opts.hours, limit: opts.limit, route }, readAll)
+  const entregas = all.filter(e => !opts.scope || (e.product === 'filme') === (opts.scope === 'films'))
   const done = await notasExistentes(admin, entregas.map((e) => e.key), readAll, route)
   const pendentes = entregas.filter((e) => !done.has(`${PIXEL_SCORE_EVENT}:${e.key}`) || (e.coherence && !done.has(`${COHERENCE_V2_EVENT}:${e.key}`)) || (e.ugc && !done.has(`${UGC_SCORE_EVENT}:${e.key}`)) /* KINEO-META95-UGC-1910 */)
   const maxJudge = Math.max(0, Math.min(12, opts.maxJudge ?? 4))
-  const lote = pendentes.slice(0, maxJudge)
+  const needsPixel = (e: EntregaRegua) => !done.has(PIXEL_SCORE_EVENT + ':' + e.key)
+  const needsText = (e: EntregaRegua) => e.coherence && !done.has(COHERENCE_V2_EVENT + ':' + e.key)
+  const waiting = pendentes.filter(e => e.product === 'filme' && needsPixel(e))
+  const samples = await amostrasDaNota(admin, waiting, readAll, route)
+  const semAmostra = waiting.filter(e => !samples.has(e.key)).length
+  // Missing samples cannot starve other films. Take the oldest available first.
+  const ready = pendentes.filter(e => e.product !== 'filme' || samples.has(e.key) || needsText(e))
+  if (opts.scope === 'films') ready.reverse()
+  const lote = ready.slice(0, maxJudge)
   const deploySha = process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'
   const julgadas: ResultadoRegua[] = []
   // 2 por vez: cada pixel leva ~10-30 s (fal + visão); 4 entregas cabem com folga em maxDuration 300.
@@ -268,10 +302,12 @@ export async function julgarPendentesRegua(
             await gravar(COHERENCE_V2_EVENT, { version: COHERENCE_V2_VERSION, score: null, falha: 'coerencia_sem_resposta', ...base })
           }
         }
-        if (!done.has(`${PIXEL_SCORE_EVENT}:${e.key}`)) {
+        if (needsPixel(e) && (e.product !== 'filme' || samples.has(e.key))) {
           // KINEO-META95-REGUA-AJUSTE-1910 — quadros e visão separados: o resumo e o evento de falha dizem QUAL dos dois falhou.
           const inicio = Date.now()
-          const ex = await extractFramesFal(e.video_url, e.seconds, { fetchImpl: opts.fetchImpl })
+          const ex = e.product === 'filme'
+            ? { frames: samples.get(e.key)!, via: 'nota_auto' as const, usd: 0 }
+            : await extractFramesFal(e.video_url, e.seconds, { fetchImpl: opts.fetchImpl })
           r.frame_via = ex?.via ?? null
           // KINEO-PAINEL-MOTOR-ENTREGUE-0211 — desconto da marca d'água só aqui (cron da régua) e só com a marca medida.
           const p = ex ? await judgeFrames(e.pixel, ex.frames, { fetchImpl: opts.fetchImpl, via: ex.via, usdFrames: ex.usd, startedAt: inicio, ...(e.pixel.expectedKineoWatermark === true ? { marcaMedida: true } : {}) }) : null
@@ -314,5 +350,5 @@ export async function julgarPendentesRegua(
   const porProduto: Record<string, { candidatas: number; pendentes: number }> = {}
   for (const e of entregas) { const k = porProduto[e.product] ?? { candidatas: 0, pendentes: 0 }; k.candidatas++; porProduto[e.product] = k }
   for (const e of pendentes) porProduto[e.product].pendentes++
-  return { candidatas: entregas.length, pendentes: pendentes.length, julgadas, porProduto }
+  return { candidatas: entregas.length, pendentes: pendentes.length, semAmostra, julgadas, porProduto }
 }
