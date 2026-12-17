@@ -75,8 +75,8 @@ for(const s of seconds){
   db.videos.push(row)
   const e={key:row.id,product:'filme',render_id:row.render_id,user_id:row.user_id,video_url:'https://compose.invalid/'+s,
     seconds:s,delivered_at:row.created_at,notaAuto:{pedido:'fixture',plano:{segundos:s,momentos:[{m:1,inicio:0,fim:s}]}}}
-  const result=await julgarEGravarNotaAuto(admin,{modo:'shadow',entrega:e,base:{product:'filme',video_id:e.key},route:'/api/compose/status',
-    juiz:async()=>({nota:9,defeitos:[],resumo:'ok',model:'offline',usd:0,version:'test'}),
+  const result=await julgarEGravarNotaAuto(admin,{modo:'sombra',entrega:e,base:{product:'filme',video_id:e.key},route:'/api/compose/status',
+    juiz:async({shadow})=>{assert.equal(shadow,true);return {nota:9,defeitos:[],resumo:'ok',model:'offline',usd:0,version:'test'}},
     fetchImpl:async()=>{primary++;return {ok:true,json:async()=>({images:makeImages(s)})}}})
   assert.equal(result.nota,9)
   const saved=db.events.find(x=>x.name==='nota_auto' && x.session_id===row.id)
@@ -146,3 +146,37 @@ assert.ok(flagged.evidence_reasons.includes('story_review_disputed_cast'))
 assert.ok(!JSON.stringify(flagged.story_crosscheck).includes('pessoa'))
 assert.equal(saved.filter(r=>r.metadata.story_crosscheck).length,1)
 console.log('Queue OK. 5 durations, 5 simulated primary extractions, 0 new fal calls, 10 mocked vision reads. Replays, missing samples and owner isolation passed.')
+
+// Invalid model JSON must not masquerade as a clean eight or prompt another paid read.
+const {notasAutoFeitas}=load('lib/regua95/notaRevisor.ts')
+const {shadowEvidence}=load('lib/regua95/juizRegua19.ts')
+const {gastoDoDia}=load('lib/regua95/notaAutoFilme.ts')
+const spent = await gastoDoDia(admin,readAll,'/fixture',now)
+let reads=0
+for (const [key,body,grade] of [['missing',{},null],['invalid',{defects:'none'},null],['clean',{defects:[]},8]]) {
+  const alvo={pedido:'synthetic',plano:{segundos:15,momentos:[{m:1,inicio:0,fim:15}]}}
+  const entrega={key,product:'filme',user_id:'fixture',render_id:'fixture-'+key,video_url:'https://example.invalid/'+key,
+    seconds:15,delivered_at:new Date(now).toISOString(),notaAuto:alvo}
+  const result=await julgarEGravarNotaAuto(admin,{modo:'sombra',entrega,base:{product:'filme'},route:'/fixture',versao:'fixture',
+    juiz:async({shadow,plano,quadros})=>{
+      assert.equal(shadow,true)
+      reads++
+      return {version:'fixture',model:'offline',nota:8,defeitos:[],resumo:'',usd:0.12,
+        bruto:{private:'never saved'},calibration:{vision:shadowEvidence({plano,quadros},body,0)}}
+    },
+    fetchImpl:async()=>({ok:true,json:async()=>({images:makeImages(15)})})})
+  assert.equal(result.nota,grade)
+  assert.equal(result.painel,'pular')
+  const rows=db.events.filter(x=>x.name==='nota_auto' && x.session_id===key)
+  assert.equal(rows.length,1)
+  const data=rows[0].metadata
+  assert.equal(data.usd,0.12)
+  assert.equal(data.score,grade)
+  assert.equal(data.nota,grade)
+  assert.ok(data.film_frames_v1 && !('bruto' in data))
+  if (grade===null) assert.equal(data.falha,'nota_auto_visao_formato_invalido')
+  assert.ok((await notasAutoFeitas(admin,[key],readAll,'/fixture',now+75*60000,'fixture')).has(key))
+}
+assert.equal(reads,3)
+assert.ok(Math.abs(await gastoDoDia(admin,readAll,'/fixture',now)-spent-0.36)<1e-6)
+console.log('PASS shadow malformed JSON, valid empty list, cost, no automatic retry')

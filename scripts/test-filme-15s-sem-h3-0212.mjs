@@ -1,3 +1,4 @@
+// Current guard and live policy first. The dated receipt below exercises the retired 02/12 rules only.
 // KINEO-FILME-15S-SEM-H3-0212 [dono 02/12, "Caminho A"] — guardião OFFLINE (sem rede, sem fal, sem banco de verdade, sem chave) do filme PADRÃO de 15 s
 // (seedanceShortFilm, cinematic_ai, 9 créditos) na esteira do grátis: Gemini Omni Flash 1.2 → Kling 4.0 (recusa/falha do Gemini, com teto por dia) → a
 // reserva H3 Turbo de hoje. Executa as libs REAIS (lib/cinematic/filme15sSemH30212.ts, filme15sSemH30212Server.ts com um banco falso, o acompanhamento
@@ -38,6 +39,32 @@ const guard = liveRoute.indexOf('if (porta0212 && !kling4Trial?.job) kling4Trial
 const submit = liveRoute.indexOf('const submittedScenes = kling4Trial?.job')
 if (guard < 0 || submit <= guard || !liveRoute.slice(submit,submit+600).includes('ehStandardMultiBloco0612 || usedModel === SEEDANCE_MODEL || retiredVideoModel(usedModel)'))
   throw Error('Missing current no-job protection or legacy provider block')
+// Exercise the actual two live decisions too. A Standard refusal must never
+// send the scenes to a retired provider, even if a stale model is present.
+const endGuard = liveRoute.indexOf('const papelMultiBloco0612 =',guard)
+const endDispatch = liveRoute.indexOf('if (desfechoMultiBloco0612.desfechoEvento',submit)
+if (endGuard <= guard || endGuard >= submit || endDispatch <= submit) throw Error('Live dispatch bounds missing')
+const dispatchBody = liveRoute.slice(guard,endGuard) + '\n' + liveRoute.slice(submit,endDispatch)
+const checkDispatch = async source => {
+  const execute = new Function('input', 'return (async () => { let { porta0212, kling4Trial, usedModel, SEEDANCE_MODEL, retiredVideoModel, despachoMultiBloco0612, ehStandardMultiBloco0612, submitAllScenes } = input;\n' + source + '\nreturn {kling4Trial,submittedScenes} })()')
+  const calls = []
+  const run = extra => execute({porta0212:true, kling4Trial:{job:null}, usedModel:'standard', SEEDANCE_MODEL:'standard',
+    retiredVideoModel: m => m==='retired', despachoMultiBloco0612:null, ehStandardMultiBloco0612:false,
+    submitAllScenes:async m=>{calls.push(m);return {ids:['direct'],models:[m]}},...extra})
+  for(const opts of [{},{usedModel:'retired'},{usedModel:'other',ehStandardMultiBloco0612:true}]) {
+    const r = await run(opts)
+    if (r.kling4Trial!==null || calls.length || r.submittedScenes.ids.length || r.submittedScenes.models.length) return false
+  }
+  const ok = await run({kling4Trial:{job:{requestId:'approved',model:'approved-model'}}})
+  const multi = await run({despachoMultiBloco0612:{ok:true,ids:['a','b'],models:['approved-model','approved-model']},ehStandardMultiBloco0612:true})
+  if(calls.length || ok.submittedScenes.ids.join()!=='approved' || multi.submittedScenes.ids.join()!=='a,b') return false
+  const direct=await run({porta0212:false,usedModel:'other'})
+  return direct.submittedScenes.ids.join()==='direct' && calls.join()==='other'
+}
+if (!await checkDispatch(dispatchBody)) throw Error('Current submission behavior regressed')
+for(const removed of [liveRoute.slice(guard,endGuard),'usedModel === SEEDANCE_MODEL','retiredVideoModel(usedModel)','ehStandardMultiBloco0612']) {
+  if (await checkDispatch(dispatchBody.replace(removed,'false'))) throw Error('Live negative control survived: '+removed.slice(0,45))
+}
 console.log('Current 15 s policy passed. Starting 03/12 historical receipt and historical mutations only.')
 const read = p => receiptFile(p)
 const sha = (t) => createHash('sha256').update(t).digest('hex')

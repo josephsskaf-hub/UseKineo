@@ -190,3 +190,19 @@ assert.equal(j.nota19(single),6)
 assert.equal(j.shadowCalibration(inspect([defect('TEXTO_INVENTADO',[2,4])])).score_without_isolated_text,null)
 assert.equal(j.shadowCalibration([...single,...single]).score_without_isolated_text,null)
 console.log('PASS shadow review only, validated medium, multi-moment evidence, no double penalty, unchanged primary score')
+
+// Evidence from before and after the 8-second cut must concern the same role.
+// Synthetic observations only. No frames or model calls from a customer.
+for (const name of ['Fynn','Tico','Milo the original sea otter']) {
+  const sequence={...entry,plano:{...entry.plano,elenco:[name,'Ana'],
+    momentos:entry.plano.momentos.map((m,i)=>({...m,nomes:[i===2?'Ana':name]}))},
+    quadros:entry.quadros.map((q,i)=>({...q,t:[1,4,6,8,11,14][i]}))}
+  const change=frames=>j.normalizar19({defects:[{category:'PERSONAGEM_TROCOU',frames,severity:'grave',
+    evidence:'The same animal becomes a human boy at eight seconds.'}]},sequence).defeitos
+  assert.equal(change([0,3]).length,1)
+  assert.equal(change([0,0,1]).length,0)
+  assert.equal(change([0,1,4]).length,0)
+  assert.equal(change([0,12]).length,0)
+  assert.ok(j.nota19(change([0,3])) < j.nota19([]))
+}
+console.log('PASS identity evidence across 8s, different actor and repeated-frame controls')

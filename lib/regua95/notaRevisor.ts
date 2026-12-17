@@ -353,7 +353,7 @@ export const NOTA_AUTO_CORTE_BAIXA = 7
 /** O que o juiz precisa saber de um filme. */
 export type NotaAutoAlvo = { pedido: string; roteiro: string | null; motor: string | null; plano?: PlanoFilme | null; segundosPedidos?: number | null; lingua?: string | null; visualLook?: string | null }
 /** O que um juiz devolve para ser gravado (v2 por cena ou v3 régua inteira). */
-export type ResultadoJuizNotaAuto = { version: string; nota: number; defeitos: ReadonlyArray<{ categoria: string; evidencia: string; m?: number; quadros?: number[]; gravidade?: string }>; resumo: string; model: string; provedor?: string; usd: number; [k: string]: unknown }
+export type ResultadoJuizNotaAuto = { version: string; nota: number; defeitos: ReadonlyArray<{ categoria: string; evidencia: string; m?: number; quadros?: number[]; gravidade?: string }>; resumo: string; model: string; provedor?: string; usd: number; calibration?: { vision?: { state: string } }; [k: string]: unknown }
 /** Um juiz plugável: recebe o plano, os quadros e o alvo; devolve a nota e os defeitos (o JSON cru do modelo vem em `bruto`, que não é gravado). */
 export type JuizNotaAuto = (a: { shadow?: boolean; alvo: NotaAutoAlvo; plano: PlanoFilme; quadros: QuadroCena[]; entrega: EntregaNotaAuto; usdQuadros: number; fetchImpl?: typeof fetch; tokenGateway?: string | null }) => Promise<(ResultadoJuizNotaAuto & { bruto?: unknown }) | null>
 /** O juiz padrão desta função (v2 por cena). A produção passa o v3 (lib/regua95/notaAutoFilme.ts). */
@@ -364,6 +364,10 @@ export const juizV2PorCena: JuizNotaAuto = async (a) => julgarNotaCena({ plano: 
  */
 export const NOTA_AUTO_VERSAO_DO_CRON = NOTA_CENA_VERSION
 export type EntregaNotaAuto = { key: string; user_id: string; render_id?: string | null; delivered_at: string; video_url: string; seconds: number | null; product: string; notaAuto?: NotaAutoAlvo | null }
+
+// Resposta de visão sem a lista de defeitos não é uma avaliação. Em sombra,
+// conservar o custo e a amostra, mas não contar a nota-base nem pagar outra leitura.
+const PREVIA_INVALIDA = 'nota_auto_visao_formato_invalido'
 
 /** Chaves que NÃO entram agora: nota de verdade = feito; julgando há < 5 min = em andamento; falha = espera 1 h, até 3 vezes. */
 export async function notasAutoFeitas(admin: SupabaseClient, keys: string[], readAll: typeof ReadAllRows, route = '/api/cron/nota-auto', agora: number = Date.now(), versao: string = NOTA_AUTO_VERSAO_DO_CRON): Promise<Set<string>> {
@@ -379,6 +383,7 @@ export async function notasAutoFeitas(admin: SupabaseClient, keys: string[], rea
         if (agora - (Date.parse(ev.created_at) || 0) < NOTA_AUTO_JULGANDO_MS) feitas.add(ev.session_id)
         continue
       }
+      if (ev.metadata?.modo === 'sombra' && ev.metadata.falha === PREVIA_INVALIDA) { feitas.add(ev.session_id); continue }
       if (typeof ev.metadata?.score === 'number') { feitas.add(ev.session_id); continue }
       const f = falhas.get(ev.session_id) ?? { n: 0, ultima: 0 }
       f.n += 1
@@ -474,6 +479,15 @@ export async function julgarEGravarNotaAuto(
     }
     // KINEO-NOTA-AUTO-CUSTO-1311 — custo separado (modelo × extração dos quadros) e o tempo total, do marcador à nota
     const usdQuadros = Math.round((ex?.usd ?? 0) * 1e6) / 1e6
+    if (x.modo === 'sombra' && r.calibration?.vision?.state === 'malformed') {
+      await gravar(NOTA_AUTO_EVENT, {
+        ...x.base, ...handoff, version: r.version, modo: x.modo, painel, falha: PREVIA_INVALIDA,
+        score: null, nota: null, calibration: r.calibration, frame_count: ex?.quadros.length ?? 0,
+        video_url: e.video_url, model: r.model, provedor: r.provedor, usd: r.usd, usd_quadros: usdQuadros,
+        usd_modelo: Math.round((r.usd - usdQuadros) * 1e6) / 1e6, ms_total: Date.now() - t0,
+      })
+      return { nota: null, usd: r.usd, painel, erro: [erro, PREVIA_INVALIDA].filter(Boolean).join(' · ') }
+    }
     await gravar(NOTA_AUTO_EVENT, { ...r, score: r.nota, modo: x.modo, painel, ...x.base, ...handoff, video_url: e.video_url, pedido: alvo.pedido.slice(0, 600), usd_quadros: usdQuadros, usd_modelo: Math.round((r.usd - usdQuadros) * 1e6) / 1e6, ms_total: Date.now() - t0 })
     if (r.nota < NOTA_AUTO_CORTE_BAIXA) {
       // FRENTE 3 — o conserto não espera o revisor do PC: vídeo, nota, defeitos e a evidência de cada um
