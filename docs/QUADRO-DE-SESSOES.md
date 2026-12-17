@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 17/12 02:37 −03 | CEO Codex · Telas e Produto | Pedido adicional de Joseph. Storyboard do Cartoon, campos de edição e capítulos em celular e computador. Prévia antes e depois. | components/kidsCartoon/SeriesPlanner.tsx, estilos e testes | codex/fidelidade-1712 |
 | 17/12 02:35 −03 | CEO Codex · solicitação direta do Joseph · coordenação com Div. 2 e 4 | Fidelidade dos planos, duração de entrega e conversão antes e após o primeiro filme. Sem render pago ou mudança financeira. Div. 2 e 4, sinalizar sobreposição neste quadro. | lib/cinematic, integração de montagem, medição agregada e testes offline | codex/fidelidade-1712 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
