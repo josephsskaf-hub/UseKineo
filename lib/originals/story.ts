@@ -5,7 +5,25 @@ export const ORIGINALS_PREVIEW = process.env.NODE_ENV === 'development' &&
   process.env.NEXT_PUBLIC_KINEO_ORIGINALS_PREVIEW === '1'
 
 export type Path = { title: string; hint: string }
-export type Story = { kind: 'film' | 'cartoon'; paths: Path[] }
+export type Story = { kind: 'film' | 'cartoon'; paths: Path[]; hero?: 'tico' }
+
+// The public short ends with these two choices, in this order. No private
+// screening, vote or previous creator's prompt is needed to start a new draft.
+export const ticoStory: Story = {
+  kind: 'cartoon', hero: 'tico',
+  paths: [
+    { title: 'Lumi', hint: 'Lumi leads Tico into the shade of an ice bridge.' },
+    { title: 'Fynn', hint: 'Fynn blows a cloud across the sun to shade Tico.' },
+  ],
+}
+
+export function publicSelection({story, path}: {story?:string; path?:string}) {
+  // Unqualified links are printed in the short. Old numbered links without
+  // a title still belong to Lumi, as do explicit ?story=cartoon links.
+  const kind = story === 'film' ? 'film' : story === 'tico' || (!story && !path) ? 'tico' : 'cartoon'
+  const options = kind === 'tico' ? ['1','2'] : ['1','2','3']
+  return { kind, index: options.indexOf(path ?? '') } as const
+}
 export type Screening = Story & {
   title: string
   expires: number
@@ -69,6 +87,13 @@ export function viewerIdea(story:Story,index:number) {
   const path = story.paths[index]
   if (!path) throw new Error('Missing direction')
   if (story.kind==='cartoon') {
+    if (story.hero==='tico') {
+      const opening = 'Tico, a little snowman in a red scarf, holds his blue umbrella behind a tree in the hot sun.'
+      const rescue = index === 0
+        ? 'Lumi, a little orange fox with a lantern, leads Tico to the shade under an ice bridge.'
+        : 'Fynn, a mint-green baby dragon, blows a cloud across the sun. Its shadow falls on Tico.'
+      return opening+' '+rescue+' Tico smiles and folds his umbrella.'
+    }
     if (artwork(story)==='forest') {
       const openings=[
         'Lumi holds a lantern up to an ancient oak.',

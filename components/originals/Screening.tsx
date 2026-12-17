@@ -47,8 +47,8 @@ function time(seconds:number) {
 
 // Use the actual aspect ratio for viewing. A short muted cover can play once
 // without changing the starting position or volume of the full episode.
-function Cinema({src,poster,kind,title,watch,change}:{
-  src:string; poster?:string; kind:Story['kind']; title:string; watch:boolean; change:(value:boolean)=>void
+function Cinema({src,poster,kind,title,watch,change,stillCover}:{
+  src:string; poster?:string; kind:Story['kind']; title:string; watch:boolean; change:(value:boolean)=>void; stillCover?:boolean
 }) {
   const t=useUiCopy()
   const player=useRef<HTMLVideoElement>(null)
@@ -79,7 +79,7 @@ function Cinema({src,poster,kind,title,watch,change}:{
       started=true
       const layer=ambient.current
       if (layer) layer.getContext('2d')?.drawImage(v,0,0,layer.width,layer.height)
-      if (data || document.hidden || m.matches || v.controls || !v.muted) return
+      if (stillCover || data || document.hidden || m.matches || v.controls || !v.muted) return
       preview.current=true
       void v.play().catch(()=>{preview.current=false})
     }
@@ -98,7 +98,7 @@ function Cinema({src,poster,kind,title,watch,change}:{
       m.removeEventListener('change',limit)
       preview.current=false
     }
-  },[src,retry])
+  },[src,retry,stillCover])
 
   function leave(ended=false) {
     const v=player.current
@@ -139,6 +139,7 @@ function Cinema({src,poster,kind,title,watch,change}:{
       }} onError={()=>{setFailed(true);if(watch) leave()}}/>
     {watch ? <button ref={back} className="ko-round ko-exit" type="button" aria-label="Back to story" onClick={()=>leave()}><Icon name="close"/></button> :
       <>
+        {stillCover && poster && <img className="ko-clean-cover" src={poster} alt="" />}
         <div className="ko-scrim"/>
         <div className="ko-caption">
           <div className="ko-heading">
@@ -168,7 +169,7 @@ export function RoomLayout({story,title,src,poster,onClose,nav,children}:{
   return <div className="ko-room" data-kind={story.kind} data-host={!!onClose} data-theatre={watch}>
     {!watch && <Header onClose={onClose} nav={nav}/>}
     <div className="ko-layout">
-      <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch}/>
+      <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch} stillCover={story.hero==='tico' && !!poster}/>
       <section className="ko-panel" style={watch?{visibility:'hidden'}:undefined}>{children}</section>
     </div>
   </div>
@@ -185,7 +186,7 @@ export function Choices({story,counts,selected,choose,source,compact=false}:{
   const stills=useStoryStills(node,art ? undefined : source)
   const show=peek<0?selected:peek
   return <>
-    <div ref={node} className="ko-choices" role="group" aria-label={counts ? 'Voting results' : 'Story choices'} data-compact={compact}>
+    <div ref={node} className="ko-choices" role="group" aria-label={counts ? 'Voting results' : 'Story choices'} data-compact={compact} data-hero={story.hero}>
       {story.paths.map((p,i)=>{
         const active = selected===i
         const Tag = choose ? 'button' : 'div'
@@ -193,7 +194,8 @@ export function Choices({story,counts,selected,choose,source,compact=false}:{
           {...(choose ? {type:'button' as const,'aria-pressed':active,onClick:()=>{setPeek(-1);choose(i)},
             onMouseEnter:()=>setPeek(i),onMouseLeave:()=>setPeek(-1),onFocus:()=>setPeek(i),onBlur:()=>setPeek(-1)} : {})}>
           <span className="ko-art" aria-hidden="true">
-            {art ? <span style={{backgroundImage:'url('+artFile+')',backgroundPosition:(i*50)+'% '+(art==='sea'?100:0)+'%'}}/> :
+            {story.hero==='tico' ? <img alt="" src={i===0?'/posters/galeria/raposa-lanterna.webp':'/posters/galeria/dragaozinho.webp'} /> :
+              art ? <span style={{backgroundImage:'url('+artFile+')',backgroundPosition:(i*50)+'% '+(art==='sea'?100:0)+'%'}}/> :
               stills[i] ? <img alt="" src={stills[i]} /> : <ChapterPrint title={p.title} index={i}/>}
           </span>
           <span className="ko-number" aria-hidden="true">{active?<Icon name="check"/>:String.fromCharCode(65+i)}</span>

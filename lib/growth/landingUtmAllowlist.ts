@@ -45,6 +45,9 @@ export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   'misterio_1012',
   // Ponte (Instagram DM / Bio / YouTube / marca-d'água)
   'ponte_1012',
+  // Seven edited cuts of the same public episode. Only fixed day labels.
+  'tico_1612_d1', 'tico_1612_d2', 'tico_1612_d3', 'tico_1612_d4',
+  'tico_1612_d5', 'tico_1612_d6', 'tico_1612_d7',
   'radio_1212',
   'bio',
   'yt_related',

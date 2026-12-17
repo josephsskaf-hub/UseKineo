@@ -47,6 +47,9 @@
   background:var(--ink); min-height:100%; color:#fff }
 .ko-ambient,.ko-screen video,.ko-scrim { position:absolute; inset:0; width:100%; height:100%; display:block; max-width:none; max-height:none; border:0; border-radius:0; margin:0 }
 .ko-ambient { filter:blur(32px) saturate(1.15); transform:scale(1.14); opacity:.8 }
+/* Tico has titles and captions baked into the short. Use its clean key art until play. */
+.ko-screen:has(.ko-clean-cover) video { visibility:hidden }
+.ko-screen .ko-clean-cover { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 57%;pointer-events:none }
 .ko-room .ko-screen video { object-fit:cover; object-position:50% 50%; background:transparent; pointer-events:none }
 .ko-room .ko-screen[data-tall=true] video {
   width:min(100%,76svh); left:50%; transform:translateX(-50%); object-position:50% 29%;
@@ -87,6 +90,9 @@
 .ko-room h1 em { color:#ffca82; font-weight:400 }
 .ko-room .ko-intro {color:#ced5dc; font-size:clamp(15px,1vw,19px); margin-top:-7px}
 .ko-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1vw,23px); width:100%; margin:6px 0 }
+.ko-choices[data-hero=tico] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.ko-choices[data-hero=tico] .ko-idea strong { font-size:clamp(20px,1.65vw,32px) }
+.ko-choices[data-hero=tico] .ko-art img { object-position:50% 40% }
 .ko-room .ko-option {
   position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch;
   height:clamp(254px,min(18vw,33svh),437px); width:100%; min-width:0; color:#fff; background:#111b2a;
@@ -263,6 +269,6 @@
   .ko-room .ko-under {font-size:12.5px;margin-top:-4px}
 }
 @media (max-width:374px) {
-  .ko-logo:has(.ko-home) span {letter-spacing:.08em; padding-left:7px; margin-left:7px;font-size:9px}
+  .ko-logo:has(.ko-home) span {display:none}
   .ko-room .ko-switch a {padding-inline:9px}
 }

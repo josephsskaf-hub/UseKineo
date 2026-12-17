@@ -63,6 +63,9 @@ const acqMod = loadTs(read('lib/acquisitionSource.ts'), 'lib/acquisitionSource.t
 const eligMod = loadTs(read('lib/growth/landingSessionEligibility.ts'), 'lib/growth/landingSessionEligibility.ts', () => {
   throw new Error('unexpected import in landingSessionEligibility.ts')
 })
+const uiMod = loadTs(read('lib/ui/interfaceLanguage.ts'), 'lib/ui/interfaceLanguage.ts', () => {
+  throw new Error('unexpected import in interfaceLanguage.ts')
+})
 
 function runClientLanding(files, urlStr, referrer = '') {
   const allowMod = loadTs(files['lib/growth/landingUtmAllowlist.ts'], 'lib/growth/landingUtmAllowlist.ts', () => {
@@ -106,6 +109,7 @@ function runClientLanding(files, urlStr, referrer = '') {
         }
       }
       if (id === '@/lib/deviceClass') return { deviceClass: () => 'mobile' }
+      if (id === '@/lib/ui/interfaceLanguage') return uiMod
       if (id === '@/lib/referral') return { captureRefOnce: () => {} }
       if (id === '@/lib/growth/paidClickAttribution') return { paidClickCookieWrite: () => null }
       if (id === '@/lib/acquisitionSource') return acqMod
@@ -324,6 +328,19 @@ async function verifyContract(files) {
   assert(srvDm?.metadata?.utm_medium === 'dm' && srvDm?.metadata?.utm_campaign === 'ponte_1012',
     `coletor: DM rejeitado: ${JSON.stringify(srvDm?.metadata)}`)
 
+  for (const channel of ['instagram','youtube','tiktok']) {
+    for (let day=1; day<=7; day++) {
+      const tag='tico_1612_d'+day
+      const landing=runClientLanding(files,'https://www.usekineo.com/originals?story=tico&utm_source='+channel+'&utm_medium=social&utm_campaign='+tag)
+      assert(landing?.utm_source===channel && landing?.utm_medium==='social' && landing?.utm_campaign===tag, 'Tico landing '+channel+' '+tag)
+      const result=await postLanding(collector,{utm_source:channel,utm_medium:'social',utm_campaign:tag,surface:null})
+      assert(result?.metadata?.utm_source===channel && result?.metadata?.utm_campaign===tag && result?.metadata?.utm_medium==='social','Tico collector '+channel+' '+tag)
+    }
+  }
+  for(const tag of ['tico_1612_d0','tico_1612_d8','tico_1612_d1_extra']) {
+    const result=await postLanding(collector,{utm_source:'instagram',utm_medium:'social',utm_campaign:tag,surface:null})
+    assert(result?.metadata?.utm_campaign===null,'Tico invalid tag '+tag)
+  }
   for (const tag of ['radio_1212', 'radio_1212_extra']) {
     const saved = await postLanding(collector, { utm_source: 'instagram', utm_medium: 'dm', utm_campaign: tag, surface: null })
     assert(saved?.metadata?.utm_medium === 'dm' && saved.metadata.utm_campaign === (tag === 'radio_1212' ? tag : null),
