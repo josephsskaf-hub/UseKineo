@@ -250,7 +250,7 @@ async function provaRefundELegal(ov = {}) {
   const Comp = L(ADV_C).default
   const out = JSON.stringify(Comp({}))
   const footer = JSON.stringify(Comp({ footer: true }))
-  if (footer.includes(A.ADVERTISER_OPERATOR) || ![A.ADVERTISER_LOCATION, A.ADVERTISER_US_LOCATION, '/trust', `mailto:${A.ADVERTISER_SUPPORT_EMAIL}`].every(part => footer.includes(part))) p.push('7 rodapé público deve exibir só marca, cidades e suporte')
+  if (footer.includes(A.ADVERTISER_OPERATOR) || footer.includes('São Paulo') || !['Kineo', A.ADVERTISER_US_LOCATION, '/trust', `mailto:${A.ADVERTISER_SUPPORT_EMAIL}`].every(part => footer.includes(part))) p.push('7 rodapé público deve exibir só marca, Miami e suporte')
   for (const rel of ['components/Footer.tsx', 'app/pricing/PricingClient.tsx']) {
     if (!/<AdvertiserIdentity footer\b/.test(src(ov, rel))) p.push(`7 ${rel} não usa o rodapé sem nome pessoal`)
   }

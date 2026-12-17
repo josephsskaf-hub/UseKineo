@@ -1,7 +1,7 @@
 // KINEO-GOOGLE-FAXINA-1011 — a linha da identidade do anunciante (lib/legal/advertiser.ts) + o e-mail de suporte.
 // Sem estado: serve a componente de servidor e de cliente.
 import type { CSSProperties } from 'react'
-import { ADVERTISER_IDENTITY_LINE, ADVERTISER_LOCATION, ADVERTISER_US_LOCATION, ADVERTISER_SUPPORT_EMAIL } from '@/lib/legal/advertiser'
+import { ADVERTISER_IDENTITY_LINE, ADVERTISER_US_LOCATION, ADVERTISER_SUPPORT_EMAIL } from '@/lib/legal/advertiser'
 
 export default function AdvertiserIdentity({ style, className, footer = false }: { style?: CSSProperties; className?: string; footer?: boolean }) {
   const contact = (
@@ -11,7 +11,7 @@ export default function AdvertiserIdentity({ style, className, footer = false }:
   )
   if (footer) return (
     <p data-advertiser-identity="" className={className} style={style}>
-      <a href="/trust" style={{ color: 'inherit' }}>Kineo</a> · {ADVERTISER_LOCATION} · {ADVERTISER_US_LOCATION}{' '}
+      <a href="/trust" style={{ color: 'inherit' }}>Kineo</a> · {ADVERTISER_US_LOCATION}{' '}
       {contact}
     </p>
   )
