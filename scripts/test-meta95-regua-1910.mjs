@@ -208,7 +208,12 @@ async function provas(L) {
     const s = rd(F.script)
     const i = s.indexOf("name: 'script_written'")
     const bloco = s.slice(i, i + 1500)
-    const rastro = /metadata: \{ original_idea: topic\.slice\(0, 4000\), script_head: script\.slice\(0, 200\),/.test(bloco) && /\[TRAVA 8\.2 — vai do fundador 19\/10 "Vai pra meta do 95"\]/.test(bloco)
+    // A telemetria do filme curto precede os dois campos. Ambos continuam obrigatórios.
+    const temRastro = (evento) => /metadata:\s*\{\s*(?:\.\.\.shortStats,\s*)?original_idea:\s*topic\.slice\(0, 4000\),\s*script_head:\s*script\.slice\(0, 200\),/.test(evento)
+    const rastro = i >= 0 && temRastro(bloco)
+      && !temRastro(bloco.replace('original_idea:', 'outra_ideia:'))
+      && !temRastro(bloco.replace('script_head:', 'outro_roteiro:'))
+      && /\[TRAVA 8\.2 — vai do fundador 19\/10 "Vai pra meta do 95"\]/.test(bloco)
     const resposta = s.includes('return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })')
     return rastro && resposta
   })
