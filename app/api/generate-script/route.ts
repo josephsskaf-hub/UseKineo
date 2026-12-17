@@ -35,6 +35,7 @@ import { moderateTopic } from '@/lib/safety/topicModeration' // KINEO-MODERACAO-
 // KINEO-ROTEIRO-CURTO-15S-2026-09-29 [TRAVA 8.2 — "vai" do 15 s] — o roteiro de ≤ 20 s nunca sai acima do teto que a guarda
 // do filme curto da rota do cinematic aceita (lib/durationByEngine.ts), contado na MESMA régua dela (parseUserScript).
 import { parseUserScript } from '@/lib/scriptParser'
+import { newShortPlan, joinWriterBeats } from '@/lib/cinematic/shortScenePlan'
 import { maxWordsForShortFilm, isSeedance15 } from '@/lib/durationByEngine'
 import { isClassicShortEngine, maxWordsCurtoDoMotor, faixaAceitaNoFilmeCurtoDoMotor } from '@/lib/durationByEngine' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — o 15 s do Kling 2.5 e do Veo 3.1 nasce na régua do 15 s do Seedance
 import { faixaAceitaNoFilmeCurto } from '@/lib/durationByEngine' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
@@ -122,7 +123,29 @@ const WRITER_PAID_PLANS = new Set(['starter', 'starter_trial', 'basic', 'basic_t
 // a mesma função de régua do portão do Kineo 1). Sem `engine` no corpo, tudo como antes (2,3 pal/s, 0,95).
 // KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — `ritmoLanguage`: a língua da régua do filme curto do Seedance (a rota passa
 // idiomaDoRitmo; undefined fora dele = o prompt de sempre).
-function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number } | null): string {
+function buildSystemPrompt(language: Language, targetSeconds: number = 60, wordsPerSecond: number = WORDS_PER_SECOND, coverage: number = MIN_COVERAGE, ritmoLanguage?: string, emBlocos0912?: { min: number; max: number; palavrasPorSegundo: number } | null, shortPlan?: { min: number; max: number } | null): string {
+  if (shortPlan) {
+    // A single word budget and structure. The long template also asks for
+    // extra beats, cliffhangers and pauses that don't fit a 15 s narration.
+    const languageName = language === 'en' ? 'US English' : LANGUAGE_NAMES[language]
+    return `Write one 15-second film narrated in ${languageName}. Keep the four headers and footage cues in English.
+${regraDaDataReal()}
+
+Total script: ${shortPlan.min}-${shortPlan.max} spoken words. Count the narration only, excluding headers and cues.
+Output exactly four lines with a complete short sentence on each. Check the word count silently. No additional text or call to action.
+
+HOOK: [Pexels: FOOTAGE_CUE] The first visible action or the specific question this film answers.
+MICRO REWARD 1: [Pexels: FOOTAGE_CUE] The next action or first concrete clue.
+MICRO REWARD 2: [Pexels: FOOTAGE_CUE] Its immediate consequence, visible in the same middle shot.
+PAYOFF: [Pexels: FOOTAGE_CUE] The requested final action or the concrete answer, in the last sentence.
+
+Preserve the customer's characters, relationships, appearance, objects, setting, sequence, numbers, claims and ending.
+For stories, keep the same cast, props and visual style across the four lines. Never add trivia, a new lead or a moral.
+For facts, use a specific verifiable detail. Never invent names, dates, numbers, quotes or results. Label uncertain theories as such.
+Keep the two middle actions continuous. Describe exactly what is visible during each sentence in a 2-5 word lowercase English cue.
+Avoid proper names, abstract terms, dancing, parties, nightclubs or selfies in cues. Never speak directions or labels.
+Use common words and short sentences. Avoid ellipses, long pauses, teasers and follow-up questions.`
+  }
   // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [revisor 09/12, defeito 1] — duração que vai em blocos ao Gemini: a faixa é [alvo, teto] da régua calibrada
   // (a voz acaba antes da última imagem) e a régua dita é a medida (2,85 pal/s), não o piso de 3,1 × segundos (93 palavras para 30 s = fim cortado).
   const pisoDoPrompt0912 = emBlocos0912 ? emBlocos0912.min : minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)
@@ -551,13 +574,17 @@ export async function POST(req: NextRequest) {
     const storyOrder = chronological
       ? '\nFor narrative stories, prioritize the requested chronology over the generic hook template. Start on the first visible story beat. Never preview a later action in the hook and then replay it. No teaser filler like "wait for the twist". Each visual cue must show the current spoken action. Carry the same outfit and props across cuts unless the story changes them. Show the result when spoken and leave the last beat to see it. Respect explicit flashbacks or repetitions.'
       : ''
-    const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+    const shortPlan = faixaK4 && newShortPlan({
+      requested: body.align_short_plan === true, engine: body.engine, seconds: alvoSegundos,
+      pasted: colado.pasted, forceAuthoring, dialogue: lerVoiceMode(body.voice_mode) === 'characters', idea: topic,
+    }) ? faixaK4 : null
+    const SYSTEM_PROMPT = buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
       + (colado.reason === 'production_brief' ? `\n\n${PRODUCTION_BRIEF_RULE}` : '') // KINEO-BRIEF-NAO-E-FALA-3010 [TRAVA 8.2 — vai do fundador 30/10 "estão todos autorizados"]: pedido de produção vira história, nunca a narração do pedido
       + (colado.reason === 'scene_description' ? `\n\n${SCENE_DESCRIPTION_RULE}` : '') // KINEO-NARRADOR-DESCRICAO-0111 [TRAVA 8.2 — vai do fundador 01/11]: descrição do que VER vira história narrada + pistas [Pexels] do sujeito descrito
     // KINEO-ROTEIRO-NO-TAMANHO-0111 — o plano vai só nas chamadas do escritor (1ª e nova tentativa); o resgate da recusa segue com o SYSTEM_PROMPT e os 700 tokens de sempre
     const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT + (planoDoTamanho ? `\n\n${instrucaoDoPlano(planoDoTamanho, alvoSegundos)}` : '') // KINEO-ROTEIRO-NO-TAMANHO-0111
-      + (faixaK4 ? `\n\n${instrucaoDoKling4NoEscritor(faixaK4)}` : '') // KINEO-K4-NARRACAO-CABE-0111 — a faixa do Kling 4 grátis substitui a do prompt (1ª e nova tentativa)
+      + (faixaK4 && !shortPlan ? `\n\n${instrucaoDoKling4NoEscritor(faixaK4)}` : '') // KINEO-K4-NARRACAO-CABE-0111 — a faixa do Kling 4 grátis substitui a do prompt (1ª e nova tentativa)
       + (faixaK4 && colado.pasted ? `\n\n${instrucaoDoColadoNoKling4(faixaK4)}` : '') // KINEO-K4-FAIXA-TETO-0511 — colado condensado: a faixa vence o "±10 %" da regra do colado
     const temaDoEscritor = colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
       : colado.reason === 'scene_description' ? temaDaDescricao(topic) : topic // KINEO-NARRADOR-DESCRICAO-0111 — a pergunta diz que é a imagem, não a fala
@@ -966,6 +993,14 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    // Keep the exact same spoken text in the editor, writer history and plan.
+    const aligned = shortPlan ? joinWriterBeats(script) : null
+    if (aligned) script = aligned
+    const shortStats = filmeCurto ? {
+      short_film_spoken_words: falaNaReguaDaGuarda(script),
+      short_film_in_band: falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto,
+      ...(shortPlan ? { short_plan: aligned ? 'joined' : 'unchanged' } : {}),
+    } : {}
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
     await aguardarComLimite0212(limiteDoEscrito0212Ms, inicioDaRota, async () => { // KINEO-FALA-15S-GRATIS-0212 volta 3 — null (sempre, salvo quando a reescrita chamou o modelo) = o await de sempre
@@ -976,7 +1011,7 @@ export async function POST(req: NextRequest) {
       // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-REGUA-1910 — só RASTRO (nada muda na resposta): a IDEIA
       // ORIGINAL que a pessoa digitou, antes da IA escrever o roteiro, e o começo do roteiro que saiu (para o juiz coherence_v2
       // casar este evento com o nascimento do filme e julgar a fidelidade à ideia, não ao roteiro que a própria IA escreveu).
-      metadata: { original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: scriptWordCount(script), fits: filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
+      metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: scriptWordCount(script), fits: filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
     })
     }) // KINEO-FALA-15S-GRATIS-0212 volta 3 — fim do script_written com limite
     return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })

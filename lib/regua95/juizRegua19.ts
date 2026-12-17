@@ -236,6 +236,22 @@ export function nota19(defeitos: ReadonlyArray<Pick<Defeito19, 'categoria' | 'gr
   return Math.max(r.piso, Math.min(10, Math.round(nota * 2) / 2))
 }
 
+// An empty list is compatible with both a good film and a missed defect.
+// Tag the sample separately for the offline comparison, without retrying a
+// provider or overwriting a grade. Never put frame content in this summary.
+export function shadowEvidence(input: Pick<Entrada19, 'plano' | 'quadros'>, json: unknown, accepted: number) {
+  const raw = json && typeof json === 'object' ? (json as Record<string, unknown>).defects : null
+  const expected = new Set(input.plano.momentos.map(m => m.m))
+  const sampled = new Set(input.quadros.map(q => q.m).filter(m => expected.has(m)))
+  const full = expected.size > 0 && sampled.size === expected.size
+  const state = !Array.isArray(raw) ? 'malformed'
+    : !full ? 'partial'
+    : accepted > 0 ? 'evidence'
+    : raw.length > 0 ? 'discarded_only'
+    : 'none_detected'
+  return { state, planned_moments: expected.size, sampled_moments: sampled.size }
+}
+
 // Shadow sensitivity check. Keep both the defect and score. The alternative
 // is a diagnostic only, never the displayed grade, a release gate or a retry.
 export function shadowCalibration(defects: Defeito19[], regua?: ReguaJuiz19) {
@@ -248,7 +264,7 @@ export function shadowCalibration(defects: Defeito19[], regua?: ReguaJuiz19) {
   }
 }
 
-export type Resultado19 = { version: typeof JUIZ19_VERSION; story_review?: 'story_v1'; calibration?: ReturnType<typeof shadowCalibration>; nota: number; defeitos: Defeito19[]; descartados: number; resumo: string; model: string; provedor: ProvedorVisao; frames: number; usd: number; ms: number; bruto: unknown }
+export type Resultado19 = { version: typeof JUIZ19_VERSION; story_review?: 'story_v1'; calibration?: ReturnType<typeof shadowCalibration> & { vision: ReturnType<typeof shadowEvidence> }; nota: number; defeitos: Defeito19[]; descartados: number; resumo: string; model: string; provedor: ProvedorVisao; frames: number; usd: number; ms: number; bruto: unknown }
 
 export async function julgar19(e: Entrada19, opts?: { provedor?: ProvedorVisao; model?: string; tokenGateway?: string | null; fetchImpl?: typeof fetch; apiKey?: string; detail?: DetalheImagem; regua?: ReguaJuiz19; usdQuadros?: number; maxTokens?: number; tarifa?: { inPerM: number; outPerM: number } }): Promise<Resultado19 | null> {
   const t0 = Date.now()
@@ -258,5 +274,8 @@ export async function julgar19(e: Entrada19, opts?: { provedor?: ProvedorVisao; 
   if (!r) return null
   const { defeitos, descartados, resumo } = normalizar19(r.json, e)
   const todos = [...defeitos, ...defeitosDoCodigo(e)]
-  return { version: JUIZ19_VERSION, story_review: 'story_v1', ...(e.shadowReview && { calibration: shadowCalibration(todos, opts?.regua) }), nota: nota19(todos, opts?.regua), defeitos: todos, descartados, resumo, model: r.modelo, provedor: r.provedor, frames: e.quadros.length, usd: Math.round((r.usd + (opts?.usdQuadros ?? 0)) * 1e6) / 1e6, ms: Date.now() - t0, bruto: r.json }
+  const calibration = e.shadowReview
+    ? { ...shadowCalibration(todos, opts?.regua), vision: shadowEvidence(e, r.json, defeitos.length) }
+    : undefined
+  return { version: JUIZ19_VERSION, story_review: 'story_v1', ...(calibration && { calibration }), nota: nota19(todos, opts?.regua), defeitos: todos, descartados, resumo, model: r.modelo, provedor: r.provedor, frames: e.quadros.length, usd: Math.round((r.usd + (opts?.usdQuadros ?? 0)) * 1e6) / 1e6, ms: Date.now() - t0, bruto: r.json }
 }

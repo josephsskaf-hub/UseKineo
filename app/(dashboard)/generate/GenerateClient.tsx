@@ -426,6 +426,7 @@ import { reguaDoServidorNaTela, contadorVoz, fraseDoContador, falaNaReguaDaTela,
 // `Voice:` como fala e infla o número: era metade da razão de ele prever uma
 // recusa que não vinha.
 import { parseUserScript } from '@/lib/scriptParser'
+import { planMatchesScript } from '@/lib/cinematic/shortScenePlan'
 // sprint-retencao #9 — quem cola a ORDEM que deu ao ChatGPT ("Create a 2–4
 // minute, 16:9 widescreen…") pedia coisas que a casa ignorava em silencio.
 // 46 pessoas comecaram assim e so 8,7% fizeram um segundo filme, contra 27,5%
@@ -9149,7 +9150,14 @@ export default function GenerateClient({
           // pedida e o motor (a régua do Kineo 1 é a voz da persona, ~2,8 pal/s; a hollywood é 2,3). Sem
           // isso ele dimensionava tudo a 2,3 pal/s e 60 s, e o portão do Kineo 1 recusava o roteiro recém-
           // nascido ("narração curta": 38 pessoas em 7 dias, 10 nunca fizeram filme).
-          body: JSON.stringify({ topic: rawSource, language, targetSeconds: duracaoPedida, engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}) }),
+          body: JSON.stringify({
+            topic: rawSource, language, targetSeconds: duracaoPedida,
+            engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality,
+            ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
+              (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
+              !opts?.completionApproved ? { align_short_plan: true } : {}),
+            ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
+          }),
         })
         if (sgRes.ok) {
           const sgData = await sgRes.json()
@@ -9497,7 +9505,7 @@ export default function GenerateClient({
           const bpRes = await fetch('/api/generate-broll-plan', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: 52, language }),
+            body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
           })
           if (bpRes.ok) {
             const bpData = await bpRes.json()
@@ -9540,14 +9548,14 @@ export default function GenerateClient({
               bpRes = await fetch('/api/generate-broll-plan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: 52, language }),
+                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
               })
             } catch {
               await new Promise((resolve) => setTimeout(resolve, 2000))
               bpRes = await fetch('/api/generate-broll-plan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: 52, language }),
+                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
               })
             }
             if (bpRes.ok) {
@@ -9794,7 +9802,7 @@ export default function GenerateClient({
           script: prompt,
           niche: analysis.niche,
           tone: 'energetic',
-          duration: 52,
+          duration,
           language,
         }),
       })
@@ -10548,7 +10556,9 @@ export default function GenerateClient({
         // L2B - thread the smart BrollPlan into the AI engine (same plan Fast uses)
         let cinePlan: BrollPlan | null = brollPlan
         if (!cinePlan && brollPlanPromiseRef.current) { try { cinePlan = await brollPlanPromiseRef.current } catch { cinePlan = null } }
-        const cineUsable = !!cinePlan && cinePlan.degraded !== true && Array.isArray(cinePlan.scenes) && cinePlan.scenes.length > 0
+        const cineUsable = !!cinePlan && cinePlan.degraded !== true && Array.isArray(cinePlan.scenes) && cinePlan.scenes.length > 0 &&
+          (aiEngine !== 'seedance' || duration !== 15 || !parseUserScript(trimmed).hasMarkers ||
+            planMatchesScript(trimmed, cinePlan.scenes))
         // KINEO-HOLLYWOOD-HOST-2026-07-13 — thread the user's selected My
         // Footage clips into the cinematic call too (same in-order mapping the
         // Fast path uses). Today the server uses them as the demo-scene hook

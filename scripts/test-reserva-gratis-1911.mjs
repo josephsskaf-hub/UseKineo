@@ -170,7 +170,14 @@ async function prova(over = {}) {
   const iCurta = bloco.indexOf('fala = falaCurtaSemEscala(fala, velocidadeFixada1911)'), iVolta = bloco.indexOf("if (fala.reason !== 'narration_over_kling4_15s') return fala")
   no(!(iVel > 0 && iCrua > iVel), 'D2 a medida (e o encurtamento, que usa o mesmo a) vai a 1,0')
   no(!(iCurta > iCrua && iVolta > iCurta), 'D3 o piso de 10 s vale antes de decidir')
-  no(!rota.includes('speed: velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed }),'), 'D4 o claim assina o que foi medido')
+  // The short film may now have a measured override. Test the exact expression
+  // that is signed, including the fallback when the engine or speed is absent.
+  const signedSpeed = '(kling4Trial?.job && ritmoFatia16s0612.speed !== null) ? ritmoFatia16s0612.speed : velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed })'
+  no(rota.split('speed: ' + signedSpeed + ',').length !== 2, 'D4 a assinatura usa a velocidade medida uma única vez')
+  const speedOf = Function('kling4Trial', 'ritmoFatia16s0612', 'velocidadeAssinadaNoClaim', 'velocidadeFixada1911', 'parsedScript', 'return ' + signedSpeed)
+  const signed = (job, measured, fixed, speed) => speedOf({ job }, { speed:measured }, R.velocidadeAssinadaNoClaim, fixed, { speed })
+  no(signed(true, 1.07, true, null) !== 1.07 || signed(true, null, true, null) !== 1, 'D4a a fatia medida vence a velocidade fixada')
+  no(signed(false, 1.07, true, null) !== null || signed(false, null, false, 1.1) !== 1.1, 'D4b sem job não leva a velocidade de outro motor')
   no((rota.match(/^\s+speed: parsedScript\.speed,$/gm) ?? []).length !== 1 || !rota.includes('quality: claimQuality, verbatim, speed: parsedScript.speed,'), 'D5 só a resposta do filme clássico/grátis muda (salvamento e Kling 4 pago intactos)')
   no(!rota.includes(".split(/\\s+/).filter(Boolean).length /* KINEO-RESERVA-GRATIS-1911"), 'D6 palavras_antes conta palavras')
   return p
@@ -198,7 +205,8 @@ const MUT = [
   ['C: falhou vira tempo', 'lib/kling4TrialAsyncStatus.ts', (s) => s.replace("if (decisao === 'provider_failed') reason = 'provider_failed'", '')],
   ['D: rota mede sem fixar', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('if (velocidadeFixada1911) a = { ...a, scriptSpeed: 1 }', '')],
   ['D: rota sem piso', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('fala = falaCurtaSemEscala(fala, velocidadeFixada1911)', '')],
-  ['D: claim com o speed de antes', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('speed: velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed }),', 'speed: parsedScript.speed,')],
+  ['D: claim com o speed de antes', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('speed: (kling4Trial?.job && ritmoFatia16s0612.speed !== null) ? ritmoFatia16s0612.speed : velocidadeAssinadaNoClaim({ fixada: velocidadeFixada1911, foiAoKling4: Boolean(kling4Trial?.job), speed: parsedScript.speed }),', 'speed: parsedScript.speed,')],
+  ['D: fatia sem job de vídeo', 'app/api/generate-video-cinematic/route.ts', (s) => s.replace('speed: (kling4Trial?.job && ritmoFatia16s0612.speed !== null)', 'speed: (ritmoFatia16s0612.speed !== null)')],
 ]
 
 const p0 = await prova()

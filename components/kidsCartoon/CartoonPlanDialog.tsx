@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
-import { trackEvent } from '@/lib/analytics'
+import { trackClosedEvent, trackEvent } from '@/lib/analytics'
+import { checkCartoonPlan } from '@/lib/kidsCartoon/cartoonPlanCheck'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
@@ -76,34 +77,41 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
 
   async function pay() {
     if (!currency || pending || request.current || current.episodes < 1) return
-    if (!prepare()) { setProblem('storage'); return }
+    const step = (outcome: 'attempt' | 'storage' | 'timeout' | 'verify' | 'sign_in' | 'active' | 'suppressed') => {
+      void trackClosedEvent('kids_cartoon_plan_check', { duration, tier, outcome }, '/create/cartoon')
+    }
+    step('attempt')
+    if (!prepare()) { step('storage'); setProblem('storage'); return }
     const controller = new AbortController()
     request.current = controller
     setChecking(true)
     setProblem(null)
     // The same tab may have returned from checkout, or another tab may have activated a plan.
-    const timeout = setTimeout(() => controller.abort(), 8000)
+    let timedOut = false
+    const timeout = setTimeout(() => { timedOut = true; controller.abort() }, 8000)
     try {
-      const response = await fetch('/api/kids-venda/status', {
-        cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
-      })
-      const status = response.ok ? await response.json() : null
-      if (!dialog.current?.open || controller.signal.aborted) return
-      if (response.status === 401) {
-        if (!onSessionExpired()) setProblem('storage')
+      const status = await checkCartoonPlan(controller.signal)
+      if (!dialog.current?.open || request.current !== controller) return
+      if (timedOut) { step('timeout'); setProblem('verify'); return }
+      if (controller.signal.aborted || status === 'aborted') return
+      if (status === 'sign_in') {
+        step('sign_in')
+        if (!onSessionExpired()) { step('storage'); setProblem('storage') }
         return
       }
-      if (status?.cartoon_plan === true) {
+      if (status === 'active') {
+        step('active')
         onActivated()
         return
       }
-      if (status?.cartoon_plan !== false) { setProblem('verify'); return }
+      if (status !== 'eligible') { step('verify'); setProblem('verify'); return }
       const started = checkout.launch(tier, cartoonCheckout(tier), {
         tier, billing: 'monthly', intent_campaign: CARTOON_PLAN_CAMPAIGN, pricing_surface: CARTOON_PLAN_CAMPAIGN,
       })
       if (started) void trackEvent('kids_cartoon_checkout_clicked', { duration, tier, billing: 'monthly' })
+      else step('suppressed')
     } catch {
-      if (dialog.current?.open) setProblem('verify')
+      if (dialog.current?.open && !controller.signal.aborted) { step('verify'); setProblem('verify') }
     } finally {
       clearTimeout(timeout)
       request.current = null
