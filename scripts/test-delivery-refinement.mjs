@@ -54,7 +54,10 @@ const changes=planChanges(original,next)
 check(changes.narration&&changes.overlays&&changes.shots.length===1,'removal and narration detected')
 check(original.shots[0].photo==='a','comparison never mutates prior plan')
 const props={embedded:true,snapshotTime:1790632800000,videos:[{...video,topic:long,status:'completed',quality_mode:'seedance',created_at:'2026-09-29T10:00:00Z'}]}
-const html=renderPage(history,false,{enhUrls:{demo:'enhanced.mp4'},fileVersions:{demo:'original'}},props)
+const captureControls=[]
+const html=renderPage(history,false,{enhUrls:{demo:'enhanced.mp4'},fileVersions:{demo:'original'},captureControls},props)
+const star=captureControls.find(({props})=>props['aria-label']==='Add to favorites')
+check(star?.props.disabled===true && star.props['aria-pressed']===false,'no favorite shown or editable before the account is resolved')
 check(html.includes('Original file')&&html.includes('Enhanced file'),'both existing versions displayed')
 check(html.includes('delivery-title')&&html.includes(titleCtx.extractTitle(long,false)),'full title reaches accessible disclosure')
 const copy=JSON.parse(read('lib/ui/refinementCopy.json'))

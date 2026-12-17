@@ -52,6 +52,9 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
     const shim=id=>{
       if(file==='app/tools/editor/VideoEditor.tsx' && id==='./editor.css')return {}
       if(file==='components/library/CinemaHero.tsx' && id==='./cinema14.css')return {}
+      if(file==='components/premiere/Premiere.tsx' && id==='../create/cartoon-screen.css')return {}
+      // Run the real hook during static rendering. Effects stay off and fetch remains forbidden.
+      if(file==='components/LibraryOrganization.tsx' && id==='./library/useLibraryFavorites')return load('components/library/useLibraryFavorites.ts')
       if(id==='../new/adsWizardTheme')return load('app/(dashboard)/ads/new/adsWizardTheme.ts')
       if(id==='./AdsV2Simple')return load('app/(dashboard)/ads/v2/AdsV2Simple.tsx')
       if(id==='react')return react
