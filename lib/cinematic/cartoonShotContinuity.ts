@@ -279,7 +279,7 @@ function garmentChoice(color: string, garment: string) {
   }
 }
 
-export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string) {
+export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string) {
   const lead = normalize(name)
   let outfit: ReturnType<typeof garmentChoice> | undefined
   return shots.map((visual, i) => {
@@ -289,9 +289,10 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     if (prop && prop === propInsert(line)) return { visual, onlyObject: true, outfit: undefined }
 
     const seen = action.exec(core)
-    const said = action.exec(line)
+    const said = spokenAction(line)
     const standalone = wears.exec(line)
-    const named = said?.[1] === lead && items.has(said[6])
+    // Only a single catalog lead may answer both to its name and its role.
+    const named = !!said && (said[1] === lead || (!!role && animals.get(said[1]) === role)) && items.has(said[6])
     const verb = named ? verbs.get(said[4]) ?? editorVerbs.get(said[4]) : undefined
     const hasAction = named && (verb || /^(?:finds|holds|sees|carries)$/.test(said[4]))
     if (standalone?.[1] === lead) {
@@ -303,7 +304,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
       outfit = undefined
     }
 
-    if (seen?.[1] === lead && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
+    if (seen && (seen[1] === lead || (!!role && seen[1] === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && verb === opposites.get(seen[4])) {
       visual = visual.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' ')
     }

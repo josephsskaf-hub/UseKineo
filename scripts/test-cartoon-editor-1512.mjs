@@ -251,3 +251,63 @@ assert.equal(promptDoStillComFolha('Tico walks.',[posted]),promptDoStillComFolha
 assert.deepEqual(actors.map(a=>a.sheet),sheets)
 assert.deepEqual(prepare(lines,actions).prompts,prepare(lines,actions,{captions:true}).prompts)
 console.log('PASS · approved text, custom images, character, final choice, intentional changes and exclusions')
+
+// Exercise the same approved narration through the dedicated Cartoon editor.
+// The catalog sheet, the first image, and the paid reference must all preserve
+// the action. The general shot director cannot see through these wrappers.
+const transitions = [
+  ['lumi','pt','Lumi','The fox','A raposa','opens the chest','fecha o baú','closes the chest'],
+  ['tico','pt','Tico','The snowman','O boneco de neve','opens the umbrella','fecha o guarda-chuva','closes the umbrella'],
+  ['nori','es','Nori','The wolf','El lobo','opens the box','cierra la caja','closes the box'],
+  ['fynn','pt','Fynn','The dragon','O dragão','closes the red door','abre a porta azul','opens the blue door'],
+  ['bibi','en','Bibi','The rabbit','The rabbit','opens the book','closes the book','closes the book'],
+]
+for (const [id,lang,name,who,role,wrong,said,right] of transitions) {
+  for (const named of [true,false]) for (const animals of [true,false]) {
+    const actor=named?name:who
+    const subject=named?name:role
+    const speech=[subject+' waits.',subject+' smiles.',subject+' '+said+'.']
+    const visuals=[actor+' waits.',actor+' smiles.',actor+' '+wrong+'.']
+    const draft=prepare(speech,visuals,{id,lang,animals})
+    assert.ok(draft.editorCartoon15Ativo)
+    const paid=paidInput(draft)
+    for (const [input,mode] of [[draft,'text'],[draft,'still'],[paid,'reference']]) {
+      const final=renderInput(input,mode)
+      assert.ok(final[2].includes(actor+' '+right),id+' '+mode+' '+final[2])
+      assert.ok(!final[2].includes(actor+' '+wrong))
+      assert.match(final[2],/no readable text, letters, numbers, labels or signage/)
+    }
+  }
+}
+const repeated=prepare(['El lobo abre la caja.','El lobo recoge la llave.','El lobo cierra la caja.'],
+  ['The wolf opens the box.','The wolf picks up the key.','The wolf opens the box.'],{id:'nori',lang:'es'})
+assert.doesNotMatch(repeated.prompts[2],/wolf opens the box/i)
+const landing=["A green baby dragon opens a blue door in the tree trunk.","A yellow butterfly flies through the door.","A yellow butterfly lands on a child's nose."]
+const spoken=['Fynn abre a porta azul no tronco da árvore.','Uma borboleta amarela abre as asas.','Ela pousa no nariz do dragãozinho.']
+const fynn = prepare(spoken,landing,{id:'fynn',lang:'pt'})
+for(const [input,mode] of [[fynn,'text'],[fynn,'still'],[paidInput(fynn),'reference']]) {
+  const shot=renderInput(input,mode)[2]
+  assert.match(shot,/same dragon's nose/)
+  assert.doesNotMatch(shot,/child's nose/)
+}
+for (const [initial,ending,id,options] of [
+  ['Fynn virou um menino.',spoken[2],'fynn',{}],
+  ['Um menino encontra Fynn.',spoken[2],'fynn',{}],
+  [spoken[0],'Ela pousa no nariz dele.','fynn',{}],
+  [spoken[0],'Ela pousa no nariz da criança.','fynn',{}],
+  [spoken[0],spoken[2],'lumi',{}],
+  [spoken[0],spoken[2],'fynn',{plan:[{brollPrompt:landing[2]}]}],
+]) {
+  const story=prepare([initial,spoken[1],ending],landing,{id,lang:'pt',...options})
+  assert.doesNotMatch(story.prompts[2],/same dragon's nose/)
+}
+for (const [first,end,id] of [
+  ['Another fox arrives.','The fox closes the chest.','lumi'],
+  ['Two foxes arrive.','The fox closes the chest.','lumi'],
+  ['Fynn waits.','The fox closes the chest.','fynn'],
+  ['Lumi waits.','The fox never closes the chest.','lumi'],
+]) {
+  const out=prepare([first,'A key glitters.',end],['The fox waits.','A key glitters.','The fox opens the chest.'],{id})
+  assert.ok(out.prompts[2].includes('The fox opens the chest.'))
+}
+console.log('PASS · editor role and name, 5 leads x 2 names x 2 guard modes x 3 adapters, landing and explicit exclusions')

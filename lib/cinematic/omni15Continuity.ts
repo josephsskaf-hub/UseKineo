@@ -171,10 +171,13 @@ function correctLanding(shot: string, owner: string): string {
     (_, start, part, end) => start + 'the same ' + owner + "'s " + part + end)
 }
 
-export function reconcileShots(visuals: readonly string[], speech: readonly string[], autoCast = false): string[] {
+// A catalog role is a veto, never evidence by itself. Script and preceding
+// shots must independently identify that same animal before a face can change.
+export function reconcileShots(visuals: readonly string[], speech: readonly string[], autoCast: boolean | string = false): string[] {
   if (visuals.length !== speech.length) return [...visuals]
   const words = speech.map(doorWords)
-  const returning = autoCast ? landingOwner(visuals, words) : undefined
+  const owner = autoCast ? landingOwner(visuals, words) : undefined
+  const returning = typeof autoCast === 'string' && owner !== autoCast ? undefined : owner
   const beats = words.map(beat)
   const places = new Set(beats.map(b => b.place).filter(Boolean))
   const single = places.size === 1 && !beats.some(b => b.ambiguous) &&

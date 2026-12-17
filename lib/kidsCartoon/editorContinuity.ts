@@ -3,7 +3,7 @@ import { reconcileShots } from '../cinematic/omni15Continuity'
 import { semMolduraParaKling4 } from '../cinematic/cenaKling4'
 import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
 import { EDITOR_SHOT_OUTFIT } from '../cinematic/folhaDePersonagem'
-import { NO_READABLE_TEXT_SUFFIX } from '../cinematic/sceneStyle'
+import { NO_READABLE_TEXT_SUFFIX, textSafetySuffix } from '../cinematic/sceneStyle'
 import { scriptVisualMarkers } from '../scriptParser'
 import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProtagonista, type AncoraDoDesenho, type KidsCharacter } from './kidsCartoon'
 
@@ -21,6 +21,13 @@ type EditorInput = {
 
 const spaces = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
 const medium = (s: string) => /^Film visual medium: [^.]*\.\s*/.exec(s)?.[0] ?? ''
+
+// Canonical roles only. Personal casts and characters without an exact
+// match keep the existing name-only policy.
+const roles: Partial<Record<KidsCharacter['id'], string>> = {
+  fynn:'dragon', lumi:'fox', tico:'snowman', nori:'wolf', bibi:'rabbit',
+  cora:'capybara', miso:'cat', orbit:'robot',
+}
 
 // In the dedicated editor "verbatim" protects the approved narration. The
 // pictures are still generated unless the author supplied visual instructions.
@@ -58,7 +65,10 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     if (!body.trim()) return null
     // Match on a copy with the stock camera and style instructions removed.
     // Only a single intact span can be edited in the real prompt.
+    // A book or sign adds a second safety suffix. Strip it solely from the
+    // matching copy. The untouched suffix in body remains in the real prompt.
     const sample = body.replace(KIDS_SAFE_SCENE_SUFFIX,'').replace(KIDS_STYLE_ANCHOR.suffix,'')
+      .replace(textSafetySuffix(body),'')
     const clean = semMolduraParaKling4(sample, KIDS_STYLE_ANCHOR)
       .replace(NO_READABLE_TEXT_SUFFIX.slice(2),'').replace(/[\s,]+$/, '')
     const at = body.indexOf(clean)
@@ -66,8 +76,15 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     return { header, guests, before:body.slice(0,at), core:clean, after:body.slice(at+clean.length) }
   })
   if (split.some(s => !s)) return null
-  const visuals = reconcileShots(split.map(s => s!.core), lines)
-  const beats = alignEditorBeats(visuals, lines, lead.name)
+  const role = split.some(s => s!.guests) ||
+    /\b(?:both|two|twins|another|other|dois|duas|outro|outra|ambos|ambas|dos|otro|otra)\b/i.test(approved)
+    ? undefined : roles[lead.id]
+  const visuals = reconcileShots(split.map(s => s!.core), lines, role ?? false)
+  const beats = alignEditorBeats(visuals, lines, lead.name, role)
+  // "The wolf opens the box" can yield "wolf opens the box" as the
+  // object description. Do not repeat that action in subsequent shots.
+  const stable = anchor.adjetivosObjeto.some(w => /^(?:opens|closes|lifts|lowers|picks|puts)$/.test(w))
+    ? fraseDaAncora({ ...anchor, objeto: anchor.nucleoObjeto }) ?? '' : continuity
   // An outfit explicitly established at the opening can itself be the story
   // anchor. After a cut, fall back to that opening design for this lead only.
   const opening = beats[0].outfit
@@ -82,7 +99,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     const sheet = outfit ? lead.sheet.replace(outfit.pattern, outfit.description) : lead.sheet
     if (outfit && sheet !== lead.sheet) changedSheets.set(i, {sheet, outfit: outfit.description})
     const lock = outfit && anchor.nucleoObjeto === outfit.garment
-      ? fraseDaAncora({ ...anchor, objeto: null }) ?? '' : continuity
+      ? fraseDaAncora({ ...anchor, objeto: null }) ?? '' : stable
     const pose = 'Lead character: ' + sheet + '. '
     const extra = (guests + lock).trim()
     const core = visual + (extra ? (/[.!?]$/.test(visual) ? ' ' : '. ') + extra : '')
