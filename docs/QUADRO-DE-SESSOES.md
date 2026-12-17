@@ -34,12 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · Cartoon editor e personagem · codex/fidelidade-1712 | 27d1a0354 | 17/12 04:31 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 17/12 04:24 −03 | CEO Codex · Cartoon no editor | Provar com o editor de 15 s, fichas e três adaptadores o ajuste de ações e a cena final do dragão. Preservar os desenhos e o roteiro do autor. | lib/kidsCartoon/editorContinuity.ts, lib/cinematic/cartoonShotContinuity.ts, lib/cinematic/omni15Continuity.ts, scripts/test-cartoon-editor-1512.mjs | codex/fidelidade-1712 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -78,6 +76,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 17/12 04:49 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success e [portão de entrega](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50002522253) aprovado. Editor Cartoon narrado de 15 s. TESTADO LOCALMENTE · 51 verificações com TypeScript, editor, continuidades e checkout. Nas cenas com erro induzido, 9/33 → 33/33 instruções esperadas. Cinco roteiros completos passaram em 60 variações simuladas, também com a configuração da casa. Sem geração nova ou prova de nota audiovisual. | 51286df37 |
 | 17/12 04:24 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success. Correção de abre e fecha com mesmo objeto no Cartoon e do vocabulário de lobo, boneco de neve e porta. TESTADO LOCALMENTE · 140 casos de fidelidade e TypeScript passaram. Diagnóstico test-five-improvements ainda espera o formato antigo do workflow. Prova com ficha do editor segue em obra. Sem gasto de render e sem nota audiovisual nova. | 2820d15c0 |
 | 17/12 03:21 −03 | CEO Codex · VALIDADO EM PRODUÇÃO · Rodapé da Home e de Preços com Miami, FL, USA como única localização. Suporte e link de confiança preservados. Conferidos também Trust, Termos, Privacidade e Reembolso sem mudanças nos dados legais. TESTADO LOCALMENTE · 320, 390 e 1440 px, 34 verificações e TypeScript. | 0c337df8eae02e8d700bfc9fc5ad58004cf9b3c8 |
 | 17/12 03:08 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success. Home e preços verificados sem nome pessoal no rodapé, suporte e cidades preservados. Identificação completa conferida em trust, terms, privacy e refund. Storyboard do Cartoon e proteção de ação e duração Standard no ar. TESTADO LOCALMENTE · 8 telas, 13 baterias e tipos. Sem render pago. Efeito nas notas e vendas pendente. | c0890cfa2c7e12f1d4c40229fa13c762b69b2260 |
