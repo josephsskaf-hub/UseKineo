@@ -13,7 +13,7 @@ import type { readAll as ReadAllRows } from '../supabase/readAll'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { HANDOFF_MS, openFilmFrames } from '@/lib/regua95/filmFrameHandoff'
 import type { Frame } from '@/lib/regua95/pixelScore'
-import { crossCheckStory } from './storyReview'
+import { crossCheckStory, sceneRepairPreview } from './storyReview'
 import {
   COHERENCE_V2_EVENT,
   COHERENCE_V2_VERSION,
@@ -321,10 +321,12 @@ export async function julgarPendentesRegua(
             // Same owner, video and render as the authenticated sample. Preserve both
             // raw grades. Disputed evidence cannot certify the film as a success.
             const check = e.product === 'filme' ? crossCheckStory(samples.get(e.key)?.reading, p) : null
+            const preview = e.product === 'filme' && e.pixel.reviewStory ? sceneRepairPreview(p, e.pixel.spokenByScene, check) : null
             const audit = check && check.unresolved.length ? {
               evidence_status: 'incomplete', evidence_reasons: [...p.evidence_reasons, ...check.unresolved.map(k => 'story_review_disputed_' + k)],
             } : {}
-            await gravar(PIXEL_SCORE_EVENT, { ...p, ...base, ...audit, ...(check ? { story_crosscheck:check } : {}), video_url: e.video_url, asked: String(e.pixel.asked ?? '').slice(0, 600) })
+            await gravar(PIXEL_SCORE_EVENT, { ...p, ...base, ...audit, ...(check ? { story_crosscheck:check } : {}),
+              ...(preview ? { scene_repair_preview: preview } : {}), video_url: e.video_url, asked: String(e.pixel.asked ?? '').slice(0, 600) })
           } else {
             const falha = ex ? 'visao_sem_resposta' : 'quadros_indisponiveis'
             r.erro = [r.erro, falha].filter(Boolean).join(' · ')

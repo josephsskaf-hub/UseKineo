@@ -1,4 +1,5 @@
 import { alignDoor } from './sceneAnchor'
+import { correctActionInPlace, scenePlace } from './scenePlace'
 
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
@@ -35,7 +36,7 @@ const singleAction = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|yo
 function reversibleStates(lines: readonly string[]) {
   const states = new Set<string>()
   for (const raw of lines) {
-    const beat = action.exec(fold(raw))
+    const beat = action.exec(scenePlace(fold(raw)).core)
     if (!beat) continue
     const item = objects.find(t => t.test.test(beat[4]))?.word
     if (!item) continue
@@ -100,7 +101,8 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const last = prior
     prior = undefined
     // "no chão" is a Portuguese location. Keep the negation guard everywhere else.
-    const location = line.replace(/\bporta no (chao|piso)\b/g, 'porta em $1')
+    const withoutPlace = scenePlace(line).core
+    const location = withoutPlace.replace(/\bporta no (chao|piso)\b/g, 'porta em $1')
     if (!line || change.test(location) || guarded.test(original)) return original
     const start = prefix.exec(original)?.[0].length ?? 0
     const end = suffix.exec(original)?.index ?? original.length
@@ -109,8 +111,9 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     if (!subject || change.test(subject)) return original
     const anchored = alignDoor(subject, line)
     if (anchored !== subject) return rewrap(anchored)
-    if (change.test(line)) return original
-    const directed = enact(subject, line, states)
+    if (change.test(withoutPlace)) return original
+    const directed = correctActionInPlace(subject, subject, line,
+      (picture, spoken) => enact(picture, spoken, states))
     const seen = visualColor.exec(directed)
     const adjusted = directed === subject ? original : rewrap(directed)
     if (!seen) return adjusted

@@ -137,6 +137,10 @@ for (const bad of [undefined,{...primaryFlags,count:null},{...primaryFlags,versi
 const flagged=saved.find(row=>row.session_id==='movie15').metadata
 assert.equal(flagged.score,100)
 assert.equal(flagged.story_crosscheck.status,'conflict')
+assert.equal(flagged.scene_repair_preview.status,'review_only')
+assert.equal(flagged.scene_repair_preview.reason,'disputed')
+assert.equal(flagged.scene_repair_preview.targets.length,0)
+assert.equal(saved.filter(r=>r.metadata.scene_repair_preview).length,1)
 assert.equal(readJudgeEvidence(flagged,'pixel').state,'incomplete')
 assert.ok(flagged.evidence_reasons.includes('story_review_disputed_cast'))
 assert.ok(!JSON.stringify(flagged.story_crosscheck).includes('pessoa'))

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load=createOfflineLoader({ evaluationTimeoutMs:20000, globals:{AbortController,setTimeout,clearTimeout} })
 const { judgeFrames, PIXEL_FRAMES, PIXEL_READINGS }=load('lib/regua95/pixelScore.ts')
+const { sceneRepairPreview }=load('lib/regua95/storyReview.ts')
+const preview=(p,lines=context.spokenByScene)=>JSON.parse(JSON.stringify(sceneRepairPreview(p,lines,null)))
 const context={product:'filme',asked:'A fox gives a rabbit a key.',spokenByScene:['The fox arrives.','The key is on a table.','The fox gives it to the rabbit.'],reviewStory:true}
 const frames=Array.from({length:PIXEL_FRAMES},(_,i)=>({url:'data:image/jpeg,fixture'+i,bytes:40000}))
 function clean() {
@@ -43,6 +45,7 @@ for (const duration of [15,30,35,45,60]) {
   assert.equal(result.identity_changes[0].to,7)
   assert.equal(result.score,70)
   assert.equal(result.coverage.independent_readings,false)
+  assert.equal(preview(result).status,'review_only') // An earlier frame alone does not identify a scene.
   const off=await check(context,(r,n)=>{
     if(n===1) for(const i of [5,6]) Object.assign(r.frames[i],{mismatch:[3,'action'],note:'A raposa come em vez de entregar a chave.'})
   },duration)
@@ -50,6 +53,17 @@ for (const duration of [15,30,35,45,60]) {
   assert.equal(off.result.story_review.conflicts[0].scene,3)
   assert.equal(off.result.score,80)
   assert.equal(off.result.gate_evidence.identity_changed,false)
+  const before=JSON.stringify(off.result)
+  assert.deepEqual(preview(off.result),{version:'scene_repair_preview_v1',mode:'diagnostic_only',status:'suggestion',
+    targets:[{spoken_scene:3,change:'restore_requested_action',pixel_frames:[6,7]}]})
+  assert.equal(JSON.stringify(off.result),before)
+  assert.equal(preview(off.result,[]).reason,'unmapped')
+  assert.equal(preview({...off.result,evidence_status:'incomplete'}).reason,'incomplete')
+  const cast=await check(context,(r,n)=>{
+    if (n===2) Object.assign(r.frames[6],{vs:1,mismatch:[3,'cast'],note:'A raposa virou uma pessoa.'})
+  },duration)
+  assert.deepEqual(preview(cast.result).targets,[{spoken_scene:3,change:'match_original_cast',pixel_frames:[7],reference_frames:[1]}])
+  assert.equal(preview({...cast.result,identity_changes:[]}).reason,'unverified_cast')
 }
 for(const ctx of [{...context,product:'ads'},{...context,product:'clipe'},{...context,product:'ugc'},{...context,reviewStory:false}]){
   const {result,requests}=await check(ctx,r=>{r.frames[2].vs=1;r.frames[1].mismatch=[1,'action']})
@@ -70,6 +84,7 @@ const ok=await check(context,r=>{
 assert.equal(ok.result.identity_consistent,true)
 assert.equal(ok.result.story_review.conflicts.length,0)
 assert.equal(ok.result.score,98)
+assert.equal(preview(ok.result),null)
 const invalid=await check(context,r=>{
   for (const [i,bad] of [[0,[0,'action']],[1,[4,'object']],[2,[1,'secret']],[3,[1.5,'place']],[4,['2','cast']]]) r.frames[i].mismatch=bad
 })
@@ -80,6 +95,15 @@ const once=await check(context,r=>{
 })
 assert.equal(once.result.story_review.conflicts.length,1)
 assert.equal(once.result.score,98)
+assert.deepEqual(preview(once.result).targets,[{spoken_scene:2,change:'restore_original_object',pixel_frames:[3]}])
+const conflict=(frame,scene,kind='action')=>({frame,scene,kind})
+const inspect=(...conflicts)=>preview({...once.result,story_review:{...once.result.story_review,conflicts}})
+assert.equal(inspect(conflict(3,2),conflict(3,2)).reason,'single_frame')
+assert.equal(inspect(conflict(3,2),conflict(3,1)).reason,'ambiguous')
+assert.equal(inspect(conflict(5,2),conflict(6,1)).reason,'ambiguous')
+assert.equal(inspect(conflict(0,2)).reason,'unmapped')
+assert.equal(inspect(conflict(9,1)).reason,'unmapped')
+assert.equal(inspect(conflict(5,3,'place')).targets[0].change,'restore_location')
 for(const spokenByScene of [null, [], ['   ']]) {
   const missing=await check({...context,spokenByScene},r=>{r.frames[1].mismatch=[1,'action']})
   assert.equal(missing.result.story_review.conflicts.length,0)

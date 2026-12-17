@@ -1,5 +1,7 @@
 // Existing post-delivery reads, with different questions. Nothing here
 // authorizes a render, refund, retry or a change to a reviewer's own grade.
+import type { PixelResult } from './pixelScore'
+
 export type StoryPass = 'action' | 'cast'
 export type StoryConflict = { frame: number; scene: number; kind: 'action' | 'object' | 'place' | 'cast' }
 export type StoryReview = { version: 'story_v1'; passes: StoryPass[]; conflicts: StoryConflict[] }
@@ -73,4 +75,49 @@ export function crossCheckStory(primary: Reading | undefined, pixel: Visual) {
     status: flags.has('cast') && !cast && pixel.identity_consistent === true ? 'conflict'
       : unresolved.length ? 'needs_review' : 'both_flagged', unresolved,
   } as const
+}
+
+// A target is a spoken beat, never a provider segment. Keep the plan inside
+// the existing diagnostic event. No text, frame URLs or retry instructions.
+const repairs = {
+  action: 'restore_requested_action', object: 'restore_original_object',
+  place: 'restore_location', cast: 'match_original_cast',
+} as const
+
+export function sceneRepairPreview(pixel: PixelResult, lines: readonly string[] | null | undefined, check: ReturnType<typeof crossCheckStory>) {
+  const review = pixel.story_review
+  if (!check && !review?.conflicts.length && pixel.identity_consistent !== false) return null
+  const base = { version: 'scene_repair_preview_v1', mode: 'diagnostic_only' } as const
+  const manual = (reason: string) => ({ ...base, status: 'review_only', reason, targets: [] } as const)
+  if (check?.unresolved.length) return manual('disputed')
+  if (pixel.evidence_status !== 'complete' || pixel.score === null ||
+      !review?.passes.includes('action') || !review.passes.includes('cast') ||
+      pixel.frames.length !== pixel.frame_count || pixel.frames.some((f,i) => f.i !== i+1)) return manual('incomplete')
+  if (!lines?.length || !review.conflicts.length) return manual('unmapped')
+  const beats = new Map<number, number>()
+  const groups = new Map<string, { scene: number; kind: StoryConflict['kind']; frames: Set<number> }>()
+  for (const {frame, scene, kind} of review.conflicts) {
+    if (!Number.isInteger(frame) || frame < 1 || frame > pixel.frame_count ||
+        !Number.isInteger(scene) || !lines[scene-1]?.trim()) return manual('unmapped')
+    if (beats.has(frame) && beats.get(frame) !== scene) return manual('ambiguous')
+    beats.set(frame, scene)
+    const key = scene + '/' + kind
+    const group = groups.get(key) ?? { scene, kind, frames: new Set<number>() }
+    group.frames.add(frame)
+    groups.set(key, group)
+  }
+  const order = [...beats.entries()].sort(([a],[b]) => a-b)
+  if (order.some(([,scene],i) => i > 0 && scene < order[i-1][1])) return manual('ambiguous')
+  if (pixel.identity_consistent === false && !review.conflicts.some(c => c.kind === 'cast')) return manual('unmapped_cast')
+  const targets = []
+  for (const {scene, kind, frames} of groups.values()) {
+    const sample = [...frames].sort((a,b) => a-b)
+    if (kind === 'action' && sample.length < 2) return manual('single_frame')
+    const references = (pixel.identity_changes ?? []).filter(s => frames.has(s.to) &&
+      Number.isInteger(s.from) && s.from >= 1 && s.from < sample[0]).map(s => s.from)
+    if (kind === 'cast' && (pixel.identity_consistent !== false || !references.length)) return manual('unverified_cast')
+    targets.push({ spoken_scene: scene, change: repairs[kind], pixel_frames: sample,
+      ...(kind === 'cast' ? { reference_frames: [...new Set(references)] } : {}) })
+  }
+  return { ...base, status: 'suggestion', targets: targets.sort((a,b) => a.spoken_scene-b.spoken_scene) } as const
 }

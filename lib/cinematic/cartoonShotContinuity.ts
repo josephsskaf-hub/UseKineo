@@ -2,6 +2,7 @@ import { FRASE_ACAO_ATE_O_FIM } from '../acaoAteOFim3011'
 import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { scriptVisualMarkers } from '../scriptParser'
+import { correctActionInPlace, scenePlace } from './scenePlace'
 
 // Cartoon 3D, narrated 15 s. Resolve only an explicit contradiction between a
 // narration beat and its paired shot. Never paste narration, names or commands
@@ -208,7 +209,7 @@ export function matchPlannerFact(shots: string[], lines: readonly string[], poli
 // A verb can belong to a different beat ("opens ... closes"). Require a
 // complete, ordered agreement with the brief, never just a keyword match.
 function beatAction(s: string) {
-  const m = action.exec(normalize(s.trim()))
+  const m = action.exec(scenePlace(normalize(s.trim())).core)
   if (!m || m[2] || m[5]) return
   const actor = animals.get(m[1]), verb = verbs.get(m[4]), item = items.get(m[6])
   if (actor && verb && item) return {actor, verb, item}
@@ -235,7 +236,8 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
   if (scriptVisualMarkers(brief).length) return false
   const text = normalize(brief).replace(/\s+/g, ' ')
   // A negative instruction may exclude the narrated action itself.
-  if (/\b(?:no|not|never|without|nao|nunca|sem|sin|ne|pas|jamais|sans|nicht|nie|ohne|kein\w*)\b|n['’]t\b/.test(text)) return false
+  const statements = text.split(/[.!]/).map(s => scenePlace(s.trim()).core).join(' ')
+  if (/\b(?:no|not|never|without|nao|nunca|sem|sin|ne|pas|jamais|sans|nicht|nie|ohne|kein\w*)\b|n['’]t\b/.test(statements)) return false
   const requested = new Set<string>()
   for (const word of text.match(/\b(?:pick(?:s|ed|ing)? up|put(?:s|ting)? down|[a-z]+)\b/g) ?? []) {
     const verb = verbs.get(word) ?? instructions.get(word)
@@ -304,8 +306,8 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     const prop = propInsert(core)
     if (prop && prop === propInsert(line)) return { visual, onlyObject: true, outfit: undefined }
 
-    const seen = action.exec(core)
-    const said = spokenAction(line)
+    const seen = action.exec(scenePlace(core).core)
+    const said = spokenAction(scenePlace(line).core)
     const standalone = wears.exec(line)
     // Only a single catalog lead may answer both to its name and its role.
     const named = !!said && (said[1] === lead || (!!role && roleOf(said[1]) === role)) && items.has(said[6])
@@ -322,7 +324,8 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
 
     if (seen && (seen[1] === lead || (!!role && roleOf(seen[1]) === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && verb === opposites.get(seen[4])) {
-      visual = visual.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' ')
+      visual = correctActionInPlace(visual, core, line, picture =>
+        picture.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' '))
     }
     if (outfit && (seen?.[1] === lead && seen[3] === outfit.garment || wears.exec(core)?.[1] === lead)) {
       visual = visual.replace(outfit.pattern, outfit.description)
@@ -390,8 +393,8 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     }
     const prior: Outfit | undefined = outfit
     outfit = undefined
-    const visual = action.exec(scene)
-    const spoken = spokenAction(line)
+    const visual = action.exec(scenePlace(scene).core)
+    const spoken = spokenAction(scenePlace(line).core)
     if (!visual || !spoken) continue
     const [, actor, color, garment, motion, qualifier, item] = visual
     if (!animals.has(actor) || animals.get(spoken[1]) !== actor || !items.has(item) ||
@@ -401,7 +404,8 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     const repeated = drift.length === 1 && i > 0 && i === drift[0] && !garment && !qualifier &&
       order?.some(a => a.actor === actor && a.item === item && a.verb === motion)
     if (verb && verb === opposites.get(motion) && (!requested.has(motion) || repeated)) {
-      shots[i] = shots[i].replace(new RegExp(' ' + motion + ' ', 'i'), ' ' + verb + ' ')
+      shots[i] = correctActionInPlace(shots[i], scene, line, picture =>
+        picture.replace(new RegExp(' ' + motion + ' ', 'i'), ' ' + verb + ' '))
     }
     if (!identity || !garment) continue
     if (color === spoken[2] && garment === spoken[3] &&

@@ -54,6 +54,31 @@ function costumeBindings(visuals: readonly string[], narration: string): string[
   }
   return result
 }
+// Keep a distinctive marking established in the first visual of a returning
+// animal. Never derive a design from a name or import words from the script.
+const markings = new RegExp('\\b(' + actors + '|snowman|panda|otter|turtle|raccoon|dinosaur|elephant|monkey) (?:with|has) (?:a |an )?(' + colors +
+  ') (tail tip|tipped tail|ear tips|paws|wing tips|chest patch|(?:star|spot|stripe|patch) on (?:its|the) (?:forehead|chest|left ear|right ear)|patch (?:over|around) (?:its|the) (?:left|right) eye)\\b','gi')
+const bodyDetail = /\b(?:tail|paws?|ears?|wings?|forehead|patch(?:es)?|stripes?|spots?|markings?|scar|cauda|rabo|cola|orelhas?|orejas?|patas?|manchas?|listras?|rayas?|aufkleber|fleck|schwanz|tache|queue)\b/i
+function markingBindings(visuals: readonly string[], narration: string): string[] {
+  const story = [...visuals, narration].join('. ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+  if (!narration.trim() || transfer.test(story) || bodyDetail.test(narration) ||
+      /\b(?:mirrors?|reflection|painting|portrait|statue|poster|photograph|picture|photo|drawing|sticker|costume|mask|toy|tattoo|printed|striped|spotted|double|clones?|siblings|two|both|dois|duas|dos|deux|zwei)\b/.test(story)) return []
+  const result: string[] = []
+  for (const [i, shot] of visuals.entries()) {
+    for (const match of shot.toLowerCase().matchAll(markings)) {
+      const [, role, color, detail] = match
+      const word = new RegExp('\\b' + role + '\\b','gi')
+      const appearances = visuals.filter(v => v.match(word))
+      if (appearances.length < 2 || appearances[0] !== shot || many(role, story) ||
+          appearances.some(v => v.match(word)?.length !== 1 || negated(role,v))) continue
+      // A conflicting or unowned mark can indicate two different actors.
+      if (visuals.some(v => bodyDetail.test(v.toLowerCase().split(match[0]).join('')))) continue
+      if (visuals.slice(0,i).some(v => v.match(word))) continue
+      result.push(role + ' with ' + (/^(?:paws|ear tips|wing tips)$/.test(detail) ? '' : /^[aeiou]/.test(color) ? 'an ' : 'a ') + color + ' ' + detail)
+    }
+  }
+  return result
+}
 export function recurringTraits(visuals: readonly string[], narration: string, inferWardrobe = true): string[] {
   if (visuals.length < 2 || change.test(narration) || visuals.some(s => change.test(s))) return []
   const candidates = new Map<string, Set<string>>()
@@ -105,14 +130,14 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     if (stable.length >= 5) break
   }
   if (!inferWardrobe) return stable
-  const bindings = costumeBindings(visuals, narration)
+  const bindings = [...costumeBindings(visuals, narration), ...markingBindings(visuals, narration)]
   if (!bindings.length) return stable
-  const bound = new Set(bindings.map(b => b.split(' wearing ')[1]))
+  const bound = new Set(bindings.filter(b => b.includes(' wearing ')).map(b => b.split(' wearing ')[1]))
   return [...new Set([...bindings, ...stable.filter(t => !bound.has(t))])].slice(0,5)
 }
 export function memoryForShots(traits: readonly string[], visuals: readonly string[]): string {
   const present = traits.filter(t => {
-    const role = t.includes(' wearing ') ? t.split(' ')[0] : t.split(' ')[1]
+    const role = t.includes(' wearing ') || t.includes(' with ') ? t.split(' ')[0] : t.split(' ')[1]
     return visuals.some(v => new RegExp('\\b' + role + '\\b','i').test(v) && !negated(role,v))
   })
   return present.length ? 'Keep these designs consistent only when present: ' + present.join(', ') + '. Maintain each design from its first appearance, including markings, scale and ownership unless explicitly changed. Do not add them to other shots.' : ''
@@ -134,7 +159,10 @@ export function blockMemory(traits: readonly string[], shots: readonly string[],
     const mentioned = (s: string) => new RegExp('\\b' + owner + '\\b', 'i').test(s) && !negated(owner, s)
     if (lines.slice(0, first).some(mentioned) && lines.slice(last + 1).some(mentioned)) sleeve.push(owner)
   }
-  const design = memoryForShots(local, [...shots, ...scene, ...sleeve])
+  // Spoken mentions alone (e.g. during an insert) cannot summon the actor.
+  const visible = local.filter(t => !t.includes(' with ') || shots.some(s =>
+    new RegExp('\\b' + t.split(' ')[0] + '\\b','i').test(s) && !negated(t.split(' ')[0], s)))
+  const design = memoryForShots(visible, [...shots, ...scene, ...sleeve])
   const hints = [design]
   if (design.includes(' wearing ')) {
     hints.push('Match hair length, headwear, face and clothing layers across reverse angles. Match sleeves in hand close-ups only when they belong to that character. Show any scripted change on camera.')
