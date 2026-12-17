@@ -53,6 +53,9 @@ check('memory on re-entry',()=>{
   assert.ok(pair.includes(owner) && pair.includes('owl wearing blue scarf'))
   assert.ok(!recurringTraits(['A puppy in a blue backpack.', 'The puppy smiles.'],'A puppy goes for a ride.').includes('puppy wearing blue backpack'))
   assert.equal(recurringTraits(['A fox in a red scarf and a bird in a blue scarf.','The bird meets the fox.'],'Two foxes run.').length,0)
+  for (const [role, plural] of [['puppy','puppies'], ['child','children'], ['woman','women'], ['fox','foxes'], ['wolf','wolves']]) {
+    assert.equal(recurringTraits(['A '+role+' wears a red hat.','The '+role+' smiles.'],'Two '+plural+' play.').length,0)
+  }
 })
 check('preserve ambiguous intent',()=>{
   for(const line of ['A raposa não abre o baú.','A raposa quer abrir o baú.','The fox opens the door.', 'The bear opens the chest.', '“The fox opens the chest.”']) {

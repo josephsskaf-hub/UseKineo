@@ -101,3 +101,36 @@ assert.equal(incomplete.result.evidence_status,'incomplete')
 assert.match(readFileSync('lib/regua95/coletar.ts','utf8'),/reviewStory: true/)
 assert.doesNotMatch(readFileSync('lib/free15Gate.ts','utf8'),/reviewStory: true/)
 console.log('Story QA: '+scenarios+' scenarios, '+calls+' mocked reads, 0 external calls')
+
+// The 0–10 judge uses a separate path. Check the three named roles even
+// when they leave the frame and return together. The prop has no owner on screen.
+const { buildJuiz19, quadrosPorPersonagem, normalizar19 }=load('lib/regua95/juizRegua19.ts')
+const cast=['Lua','Brisa','Mel']
+let checks=0
+for(const segundos of [15,30,35,45,60]) {
+  const momentos=[cast,[],cast].map((nomes,i)=>({
+    m:i+1,cena:i+1,fala:['As três cachorras chegam.', 'Uma bola rola.', 'As três aparecem no jardim.'][i],
+    nomes,inicio:segundos*i/3,fim:segundos*(i+1)/3,
+  }))
+  const plano={momentos,elenco:cast,segundos}
+  const quadros=[1,1,2,2,3,3].map((m,i)=>({url:'data:image/jpeg,fixture'+i,t:segundos*(i+.5)/6,m}))
+  const args={plano,quadros,pedido:'Três cachorras no jardim.',produto:'filme',segundos,motor:null,roteiro:null}
+  const map=quadrosPorPersonagem(plano,quadros)
+  const {system,content}=buildJuiz19(args)
+  const request=content.filter(c=>c.type==='text').map(c=>c.text).join('\n')
+  assert.equal(content.filter(c=>c.type==='image_url').length,quadros.length)
+  assert.match(system,/visible contradiction/)
+  for(const name of cast) {
+    assert.deepEqual([...map.get(name)],[0,1,4,5])
+    assert.ok(request.includes('"'+name+'": frames #0, #1, #4, #5'))
+    checks++
+  }
+  function swaps(frames,plan=plano) {
+    const defects=[{category:'PERSONAGEM_TROCOU',frames,severity:'grave',evidence:'Brisa mudou de espécie no jardim.'}]
+    return normalizar19({defects},{...args,plano:plan}).defeitos.length
+  }
+  assert.equal(swaps([1,4]),1)
+  for (const invalid of [[0,1,2],[null,4],[false,5],[1,1],[1,3],[6,1]]) assert.equal(swaps(invalid),0)
+  assert.equal(swaps([0,5],{...plano,momentos:momentos.map((m,i)=>({...m,nomes:[cast[i]]}))}),0)
+}
+console.log('Automatic 0-10 review: '+checks+' returning-role checks plus invalid evidence controls, offline')

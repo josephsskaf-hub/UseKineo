@@ -8,6 +8,11 @@ const props = 'key|door|suitcase|umbrella|lantern|box|chest|compass|kite|ball|bi
 const trait = new RegExp('\\b(' + colors + ') (?:wooden |little |tiny |small )?(' + actors + '|' + outfits + '|' + props + ')\\b', 'gi')
 const change = /\b(?:changes?|changed|turns? into|turns? (?:red|blue|green|yellow|black|white)|transforms?|paints?|painted|removes?|takes? off|puts? on|swaps?|another|different|second|other|instead|without|muda|troca|tira|pinta|outr[oa]|cambia|quita|otr[oa])\b/i
 const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + actors
+const plurals: Record<string,string> = { child:'children', man:'men', woman:'women', wolf:'wolves', puppy:'puppies', bunny:'bunnies', scarf:'scarves' }
+function many(role: string, story: string): boolean {
+  const plural = plurals[role] ?? role + '(?:s|es)'
+  return new RegExp('\\b(?:two|three|four|several|both|another|pair of|no) (?:\\w+ ){0,2}' + role + '\\b|\\b' + plural + '\\b','i').test(story)
+}
 const worn = new RegExp('\\b(' + roles + ') (?:in|wearing|with) (?:a |an |the )?(' + colors + ') (' + outfits + ')\\b', 'gi')
 function negated(noun: string, description: string): boolean {
   return new RegExp('\\b(?:not|never|no|without|neither|nor|except|missing|absent)\\b[^.,;]{0,24}\\b' + noun + '\\b', 'i').test(description)
@@ -42,7 +47,7 @@ function costumeBindings(visuals: readonly string[], narration: string): string[
       const present = visuals.filter(v => v.match(roleWord))
       if (present.length < 2 || present.some(v => v.match(roleWord)?.length !== 1) ||
           !Array.from(present[0].toLowerCase().matchAll(garment)).some(m => m[1] === role && m[2] === color && m[3] === item) ||
-          new RegExp('\\b(?:two|three|several|both|no) (?:\\w+ ){0,2}' + role + '\\b|\\b' + role + '(?:s|es)\\b').test(story)) break
+          many(role,story)) break
       group.push(role + ' wearing ' + color + ' ' + item)
     }
     if (group.length === bindings.size && result.length + group.length <= 5) result.push(...group)
@@ -73,7 +78,7 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     for (const role of owners) {
       const colorsForRole = new Set(pair.filter(m => m[1] === role).map(m => m[2]))
       const word = new RegExp('\\b' + role + '\\b', 'gi')
-      if (colorsForRole.size !== 1 || new RegExp('\\b(?:' + role + 's|two ' + role + '|another ' + role + ')\\b').test(all) ||
+      if (colorsForRole.size !== 1 || many(role,all) ||
           visuals.filter(v => v.match(word)).length < 2 || visuals.some(v => (v.match(word)?.length ?? 0) > 1)) break
       bindings.push(role + ' wearing ' + [...colorsForRole][0] + ' ' + outfit)
     }
@@ -93,7 +98,7 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     const owners = new Set(Array.from(narration.toLowerCase().matchAll(worn))
       .filter(m => m[2] + ' ' + m[3] === item).map(m => m[1]))
     const owner = owners.size === 1 ? [...owners][0] : ''
-    if (owner && !negated(owner,narration) && !new RegExp('\\b' + owner + 's\\b','i').test(narration) &&
+    if (owner && !negated(owner,narration) && !many(owner,all) &&
         visuals.filter(v => new RegExp('\\b' + owner + '\\b','i').test(v)).length >= 2) {
       stable.push(owner + ' wearing ' + item)
     } else if (mentions.length >= 2 && owners.size <= 1) stable.push(item)
