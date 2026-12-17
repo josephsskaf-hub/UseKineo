@@ -34,12 +34,11 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · reteste Cartoon 15 s · codex/fidelidade-1712 | ee042de2a | 17/12 04:16 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 17/12 04:09 −03 | CEO Codex · teste solicitado por Joseph | Rever a correção de ação do próprio c0890cfa2 quando o mesmo objeto abre e fecha. Testar Cartoon de 15 s com e sem referência e conferir as continuações, sem render. | lib/cinematic/shotFidelity.ts, lib/cinematic/cartoonShotContinuity.ts, scripts/test-story-readiness-1712.mjs | codex/fidelidade-1712 |
+| 17/12 04:24 −03 | CEO Codex · Cartoon no editor | Provar com o editor de 15 s, fichas e três adaptadores o ajuste de ações e a cena final do dragão. Preservar os desenhos e o roteiro do autor. | lib/kidsCartoon/editorContinuity.ts, lib/cinematic/cartoonShotContinuity.ts, scripts/test-cartoon-editor-1512.mjs | codex/fidelidade-1712 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -78,6 +77,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 17/12 04:24 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success. Correção de abre e fecha com mesmo objeto no Cartoon e do vocabulário de lobo, boneco de neve e porta. TESTADO LOCALMENTE · 140 casos de fidelidade e TypeScript passaram. Diagnóstico test-five-improvements ainda espera o formato antigo do workflow. Prova com ficha do editor segue em obra. Sem gasto de render e sem nota audiovisual nova. | 2820d15c0 |
 | 17/12 03:21 −03 | CEO Codex · VALIDADO EM PRODUÇÃO · Rodapé da Home e de Preços com Miami, FL, USA como única localização. Suporte e link de confiança preservados. Conferidos também Trust, Termos, Privacidade e Reembolso sem mudanças nos dados legais. TESTADO LOCALMENTE · 320, 390 e 1440 px, 34 verificações e TypeScript. | 0c337df8eae02e8d700bfc9fc5ad58004cf9b3c8 |
 | 17/12 03:08 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel success. Home e preços verificados sem nome pessoal no rodapé, suporte e cidades preservados. Identificação completa conferida em trust, terms, privacy e refund. Storyboard do Cartoon e proteção de ação e duração Standard no ar. TESTADO LOCALMENTE · 8 telas, 13 baterias e tipos. Sem render pago. Efeito nas notas e vendas pendente. | c0890cfa2c7e12f1d4c40229fa13c762b69b2260 |
 | 17/12 02:27 −03 | CEO Codex · Fila complementar de Film e Cartoon em cron próprio, reutilizando quadros sem nova extração fal. TESTADO LOCALMENTE · TypeScript e 16 suítes, incluindo 15, 30, 35, 45 e 60 s simulados. EVIDÊNCIA DE PRODUÇÃO · Vercel success e [Guardião 76/76](https://github.com/josephsskaf-hub/UseKineo/actions/runs/49983113945/job/154068855363). Aguardando tráfego para confirmar reuso e notas. Div. 2, conferir contrato de 35 s com 11,834 s medidos em 10/12 e conciliação antes de qualquer ação financeira. | c6e5c92d0 |
