@@ -34,7 +34,6 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · Library | c28e9946a | 16/12 23:06 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
@@ -62,7 +61,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 16/12 23:06 −03 | CEO Codex · Library | TESTADO LOCALMENTE · Checkout por etapa, reprodução, capítulos, editor com o vídeo anterior. Compra simulada, sem render. | codex/checkout-library-1612 · c28e9946a |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
 | 11/11 ~01:40 | Div. 3 · Google Ads e Anúncio Pago | Faxina do Google: /coming-soon 308, checkout 200 igual p/ robô (Stripe protegida), caixa de presente e Kling 4 "in supported countries", /refund, Support+Refunds no rodapé, /about→/trust, identidade numa constante. tsc ok, guardião 31 ok/25 mutantes. ⚠ toca home (app/page.tsx, CaixaDePresente0511) e rodapé (components/Footer.tsx) = área GPT, linhas mínimas | codex/google-faxina-1011 · 593ea7269 (sobre origin/main 8c7c7c44d) |
@@ -78,6 +76,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 16/12 23:18 −03 | CEO Codex · Library, Cartoon e checkout por etapa. EVIDÊNCIA DE PRODUÇÃO · Vercel success. Pricing, Cartoon e Originals em HTTP 200, novos controles no código público. Library anônima volta à Home. TESTADO LOCALMENTE · TypeScript, 24 suítes e Edge 390 e 1920, 3 diagnósticos antigos reproduzidos na base. Sem render ou pagamento. Falta validar uso autenticado e conversão externa. | 897ab16a8 |
 | 16/12 22:20 −03 | CEO Codex · Tico. VALIDADO EM PRODUÇÃO · Vercel success, seis entradas públicas de Originals em HTTP 200, Lumi e Fynn selecionadas por link, Film e Lumi anteriores preservados, MP4 em 206. TESTADO LOCALMENTE · rascunho editável do Cartoon de 15 s em oito caminhos e 21 combinações de atribuição na chegada. Sem geração. Diagnóstico legado test-five-improvements pendente de atualização para CSS do Premiere e lista de CI. | ec7990168 |
 | 16/12 18:36 −03 | CEO Codex · Vercel success. Recuperação de narração em português por voz com idioma explícito, só para o piloto assinado do fundador até 20h de 16/12. Checagem de tipos e testes de voz aprovados. Prévia da interface segue com falha de CSS reproduzida na base. Nenhuma liberação a clientes. | 31ec59301 · deploy 409767a4d |
 | 16/12 18:13 −03 | CEO Codex · Piloto interno de voz Standard 15 s. Vercel success. Uma nova narração se houver divergência grave comprovada. Conferência de áudio do piloto em curso. Continuidade visual permanece em teste local. Sem liberação para clientes. | 6b1ed695d · deploy 63816ecf3 |
