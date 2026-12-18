@@ -256,11 +256,17 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested, ctx.plannerShots.solo, ctx.plannerShots.order)
     }
   }
+  // Infer from the reconciled storyboard, before adding directions such as
+  // "missing person". Those directions are not wardrobe or casting changes.
+  const memoryShots = corpo.slice()
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
     const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null
     if (style) {
       cabeca = anexa0812(cabeca, "Use " + style + " for every shot, including the cast and background. Preserve age, silhouette and markings unless the story changes them. No live-action inserts.")
+      if (identidade && ctx.look === 'animated3d' && !ctx.manualShots) {
+        cabeca = anexa0812(cabeca, 'Keep each visible character’s markings and clothing on their original owner across cuts. Never merge characters. Follow scripted changes and handoffs.')
+      }
     }
     if (!ctx.manualShots && falas.length === corpo.length) {
       const reveal = doorRevealDirection(falas)
@@ -319,7 +325,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     // insert a protagonist in every shot when a visual reference exists.
     const gen = genero && !anchoredCartoon ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
-    const memory = memoryForShots(recurringTraits(corpo, falas.join(' '), autoCast), corpo)
+    const memory = memoryForShots(recurringTraits(memoryShots, falas.join(' '), autoCast), memoryShots)
     if (memory) cabeca = anexa0812(cabeca, memory)
     // Customer narration may contain names, addresses, dialogue or instructions.
     // Use only fixed visual directions outside the internal literal-text experiment.
