@@ -3,12 +3,29 @@ export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'public'
 // inferred names or instructions from narration. The current shot controls presence.
 const colors = 'red|blue|green|yellow|orange|purple|pink|white|black|brown|golden|silver|gray|grey|teal'
 const actors = 'fox|wolf|dog|puppy|kitten|cat|rabbit|bunny|squirrel|bear|dragon|owl|bird|duck|penguin|capybara|robot'
-const outfits = 'hoodie|cap|scarf|raincoat|coat|hat|jacket|backpack|satchel|collar|cape|sweater|dress|helmet'
+const outfits = 'hoodie|cap|scarf|raincoat|coat|hat|jacket|backpack|satchel|collar|cape|sweater|dress|helmet|shirt'
+const isOutfit = new RegExp('^(?:' + outfits + ')$')
 const props = 'key|door|suitcase|umbrella|lantern|box|chest|compass|kite|ball|bicycle|boat|car|book'
 const trait = new RegExp('\\b(' + colors + ') (?:wooden |little |tiny |small )?(' + actors + '|' + outfits + '|' + props + ')\\b', 'gi')
 const change = /\b(?:changes?|changed|turns? into|turns? (?:red|blue|green|yellow|black|white)|transforms?|paints?|painted|removes?|takes? off|puts? on|swaps?|another|different|second|other|instead|without|muda|troca|tira|pinta|outr[oa]|cambia|quita|otr[oa])\b/i
-const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + actors
-const plurals: Record<string,string> = { child:'children', man:'men', woman:'women', wolf:'wolves', puppy:'puppies', bunny:'bunnies', scarf:'scarves' }
+// A pause ("for a second") doesn't introduce a second actor. A noun, adjective
+// or hyphen could still signal a new design. Mask only clear time expressions
+// for this check, leaving the original shot text and any other change intact.
+const pause = /\b(?:for|wait(?:s|ed)?)\s+(?:a|one)\s+second\b(?=\s*(?:$|[.!?;…])|,?\s+(?:i|we|you|he|she|it|they|then|before|while|until)\b|\s+and\s+(?:then|listen(?:s|ed)?|look(?:s|ed)?|turn(?:s|ed)?)\b)/gi
+// A second prop rules out a shared design for that prop, not for the cast.
+// Require the end of a noun phrase. "A second door keeper" is still ambiguous.
+const ordinalProp = new RegExp('\\b(?:a|the)\\s+second\\s+(?:(?:' + colors + ')\\s+)?(' + props + ')\\b(?=\\s*(?:$|[.,!?;…])|\\s+(?:in|at|to|from|behind|near|on|beside|under|with|opens|closes)\\b)', 'gi')
+function hasVisualChange(text: string, ambiguous: Set<string>): boolean {
+  const checked = text.replace(pause, ' ').replace(ordinalProp, (_, prop: string) => {
+    ambiguous.add(prop.toLowerCase())
+    return ' '
+  })
+  return change.test(checked)
+}
+const cartoonActors = actors + '|snowman|panda|otter|turtle|raccoon|dinosaur|elephant|monkey|bulldog'
+const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + cartoonActors
+const rolePresent = new RegExp('\\b(?:' + roles + ')\\b', 'i')
+const plurals: Record<string,string> = { child:'children', man:'men', woman:'women', snowman:'snowmen', wolf:'wolves', puppy:'puppies', bunny:'bunnies', scarf:'scarves' }
 function many(role: string, story: string): boolean {
   const plural = plurals[role] ?? role + '(?:s|es)'
   return new RegExp('\\b(?:two|three|four|several|both|another|pair of|no) (?:\\w+ ){0,2}' + role + '\\b|\\b' + plural + '\\b','i').test(story)
@@ -22,10 +39,16 @@ function negated(noun: string, description: string): boolean {
 // are not copied into the resulting memory.
 const garment = new RegExp('\\b(' + roles + ') (?:in|wearing|wears) (?:a |an |the )?(' + colors + ') (' + outfits + ')\\b', 'gi')
 const transfer = /\b(?:gave|gives?|giving|hands? over|hands (?:the|a|an)|handed|passed|passes|trades?|shares?|borrows?|lends?|loses?|lost|drops?|dropped|leaves? (?:the|a|it)|left behind|exchanges?|disguis\w*|dyes?|missing|absent|no longer|never|not|dreams?|imagines?|twins?|identical|later|earlier|flashback|entreg\w*|passou|deixa|deixou|perdeu|empresta|sem|nao|nunca|despues|cambio|sin|perdio|regala|deja|quita|tiro[ua]?|tirou|trocou)\b|[?“”"]|<image_ref_|@image/i
-function costumeBindings(visuals: readonly string[], narration: string): string[] {
-  const story = [...visuals,narration].join('. ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+// Exempt only a search for a generic friend. Never mask a missing garment,
+// a named species, a change of clothes or a handoff elsewhere in the story.
+function bindingStory(visuals: readonly string[], narration: string): string {
+  return [...visuals, narration].join('. ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+    .replace(/\b((?:search(?:es|ing)?|look(?:s|ing)?) for (?:a |the |his |her |their |its )?)(?:lost|missing) friend(?=[.,;!]|$|\s+(?:in|at|behind|near|under|beside|by|through)\b)/g, '$1friend')
+}
+const depiction = /\b(?:mirrors?|reflection|painting|portrait|statue|poster|photograph|picture|photo|drawing|sticker|costume|mask|toy|tattoo|printed|double|clones?|siblings)\b/
+function costumeBindings(visuals: readonly string[], narration: string, story: string): string[] {
   // A wardrobe cue in another language has priority over a visual inference.
-  if (!narration.trim() || transfer.test(story) ||
+  if (!narration.trim() || transfer.test(story) || depiction.test(story) ||
       /\b(?:vest\w*|roupas?|traje\w*|viste|ropa|chapeu|sombrero|casaco|jaqueta|chaqueta|abrigo|gorro|cachecol|bufanda|mochila|coleira|capa|schal|mantel|jacke|echarpe|manteau)\b/.test(story)) return []
   // "A puppy in a backpack" can be a passenger. Only explicit wear counts.
   const found = Array.from(story.matchAll(garment)).filter(m =>
@@ -56,13 +79,12 @@ function costumeBindings(visuals: readonly string[], narration: string): string[
 }
 // Keep a distinctive marking established in the first visual of a returning
 // animal. Never derive a design from a name or import words from the script.
-const markings = new RegExp('\\b(' + actors + '|snowman|panda|otter|turtle|raccoon|dinosaur|elephant|monkey) (?:with|has) (?:a |an )?(' + colors +
+const markings = new RegExp('\\b(' + cartoonActors + ') (?:with|has) (?:a |an )?(' + colors +
   ') (tail tip|tipped tail|ear tips|paws|wing tips|chest patch|(?:star|spot|stripe|patch) on (?:its|the) (?:forehead|chest|left ear|right ear)|patch (?:over|around) (?:its|the) (?:left|right) eye)\\b','gi')
 const bodyDetail = /\b(?:tail|paws?|ears?|wings?|forehead|patch(?:es)?|stripes?|spots?|markings?|scar|cauda|rabo|cola|orelhas?|orejas?|patas?|manchas?|listras?|rayas?|aufkleber|fleck|schwanz|tache|queue)\b/i
-function markingBindings(visuals: readonly string[], narration: string): string[] {
-  const story = [...visuals, narration].join('. ').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
-  if (!narration.trim() || transfer.test(story) || bodyDetail.test(narration) ||
-      /\b(?:mirrors?|reflection|painting|portrait|statue|poster|photograph|picture|photo|drawing|sticker|costume|mask|toy|tattoo|printed|striped|spotted|double|clones?|siblings|two|both|dois|duas|dos|deux|zwei)\b/.test(story)) return []
+function markingBindings(visuals: readonly string[], narration: string, story: string): string[] {
+  if (!narration.trim() || transfer.test(story) || bodyDetail.test(narration) || depiction.test(story) ||
+      /\b(?:striped|spotted|two|both|dois|duas|dos|deux|zwei)\b/.test(story)) return []
   const result: string[] = []
   for (const [i, shot] of visuals.entries()) {
     for (const match of shot.toLowerCase().matchAll(markings)) {
@@ -80,7 +102,8 @@ function markingBindings(visuals: readonly string[], narration: string): string[
   return result
 }
 export function recurringTraits(visuals: readonly string[], narration: string, inferWardrobe = true): string[] {
-  if (visuals.length < 2 || change.test(narration) || visuals.some(s => change.test(s))) return []
+  const ambiguous = new Set<string>()
+  if (visuals.length < 2 || hasVisualChange(narration, ambiguous) || visuals.some(s => hasVisualChange(s, ambiguous))) return []
   const candidates = new Map<string, Set<string>>()
   for (const s of [...visuals,narration]) {
     for (const [,color,noun] of s.toLowerCase().matchAll(trait)) {
@@ -93,7 +116,9 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
   // Bind only explicit, unambiguous assignments. No inference from names or pronouns.
   const stable: string[] = []
   const all = [...visuals, narration].join('. ').toLowerCase().replace(/\bno (?:speaking|dialogue|speech|text|added ending)\b/g, '')
-  const assignments = Array.from(all.matchAll(worn))
+  const story = bindingStory(visuals, narration)
+  const unsafeOutfit = transfer.test(story) || depiction.test(story)
+  const assignments = unsafeOutfit ? [] : Array.from(all.matchAll(worn))
   for (const outfit of new Set(assignments.map(m => m[3]))) {
     const pair = assignments.filter(m => m[3] === outfit)
     const owners = Array.from(new Set(pair.map(m => m[1])))
@@ -113,13 +138,20 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     }
   }
   for (const [noun,set] of candidates) {
-    if (set.size !== 1 || negated(noun,narration)) continue
+    if (ambiguous.has(noun) || set.size !== 1 || negated(noun,narration)) continue
+    if (isOutfit.test(noun) && unsafeOutfit) continue
     const word = new RegExp('\\b' + noun + '\\b', 'gi')
     const group = new RegExp('\\b(?:two|three|four|both|several|pair of)\\b[^.,;]{0,26}\\b' + noun + '\\b|\\b' + noun + '(?:s|es)\\b', 'i')
     if (group.test(narration) || visuals.some(v => group.test(v))) continue
     const mentions = visuals.filter(v => v.match(word))
     if (mentions.some(v => negated(noun,v) || v.match(word)!.length !== 1)) continue
     const item = [...set][0] + ' ' + noun
+    // Never fall back to a floating costume if an item has several owners,
+    // or their species is ambiguous (e.g. two rabbits in matching shirts).
+    if (isOutfit.test(noun)) {
+      const seen = new Set(Array.from(story.matchAll(garment)).filter(m => m[3] === noun).map(m => m[1]))
+      if (seen.size > 1 || [...seen].some(role => many(role,story))) continue
+    }
     const owners = new Set(Array.from(narration.toLowerCase().matchAll(worn))
       .filter(m => m[2] + ' ' + m[3] === item).map(m => m[1]))
     const owner = owners.size === 1 ? [...owners][0] : ''
@@ -130,7 +162,7 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     if (stable.length >= 5) break
   }
   if (!inferWardrobe) return stable
-  const bindings = [...costumeBindings(visuals, narration), ...markingBindings(visuals, narration)]
+  const bindings = [...costumeBindings(visuals, narration, story), ...markingBindings(visuals, narration, story)]
   if (!bindings.length) return stable
   const bound = new Set(bindings.filter(b => b.includes(' wearing ')).map(b => b.split(' wearing ')[1]))
   return [...new Set([...bindings, ...stable.filter(t => !bound.has(t))])].slice(0,5)
@@ -151,17 +183,23 @@ export function blockMemory(traits: readonly string[], shots: readonly string[],
   const scene = lines.slice(first, last + 1)
   const local = traits.filter(t => !scene.some(s => (t.includes(' wearing ') && negated(t.split(' ')[0], s)) || negated(t.slice(t.lastIndexOf(' ') + 1), s)))
   // Carry a sleeve across a hand insert only for one established owner
-  // bracketed by two mentions. Never infer that a new hand belongs to them.
+  // named in the same beat or bracketed by two mentions, with no other actor.
   const cast = traits.filter(t => t.includes(' wearing '))
   const sleeve: string[] = []
-  if (cast.length === 1 && local.includes(cast[0]) && shots.some(s => /\b(?:hands?|sleeves?|fingers?)\b/i.test(s))) {
+  if (cast.length === 1 && local.includes(cast[0]) && shots.some(s => /\b(?:hands?|sleeves?|fingers?)\b/i.test(s)) &&
+      !shots.some(s => rolePresent.test(s))) {
     const owner = cast[0].split(' ')[0]
     const mentioned = (s: string) => new RegExp('\\b' + owner + '\\b', 'i').test(s) && !negated(owner, s)
-    if (lines.slice(0, first).some(mentioned) && lines.slice(last + 1).some(mentioned)) sleeve.push(owner)
+    const otherActor = scene.some(s => rolePresent.test(s.replace(new RegExp('\\b' + owner + '\\b','gi'), '')))
+    if (!otherActor && (scene.some(mentioned) || (lines.slice(0, first).some(mentioned) && lines.slice(last + 1).some(mentioned)))) sleeve.push(owner)
   }
   // Spoken mentions alone (e.g. during an insert) cannot summon the actor.
-  const visible = local.filter(t => !t.includes(' with ') || shots.some(s =>
-    new RegExp('\\b' + t.split(' ')[0] + '\\b','i').test(s) && !negated(t.split(' ')[0], s)))
+  const visible = local.filter(t => {
+    if (!t.includes(' with ') && !t.includes(' wearing ')) return true
+    const owner = t.split(' ')[0]
+    return (t.includes(' wearing ') && sleeve.includes(owner)) ||
+      shots.some(s => new RegExp('\\b' + owner + '\\b','i').test(s) && !negated(owner, s))
+  })
   const design = memoryForShots(visible, [...shots, ...scene, ...sleeve])
   const hints = [design]
   if (design.includes(' wearing ')) {
