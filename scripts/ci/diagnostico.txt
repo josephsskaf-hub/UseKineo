@@ -111,3 +111,9 @@ node scripts/test-planner-conflicts-1612.mjs
 node scripts/test-checkout-handoff-1812.mjs
 node scripts/test-camera-memory-1812.mjs
 node scripts/test-scene-planning-1812.mjs
+
+# Foto de referência e conversão do Cartoon sem acionar qualquer provedor.
+node scripts/test-photo-continuity-1812.mjs
+node scripts/test-next-film-plans-1812.mjs
+node scripts/test-paginas-que-pagam-1012.mjs
+node scripts/test-cartoon-oferta-regional-2811.mjs

@@ -217,6 +217,31 @@ async function handoffs(overrides = {}) {
 await regionCases()
 await handoffs()
 
+// Both fox entry points should carry Lumi into the private draft. A custom
+// story still takes precedence (including whitespace and punctuation above).
+const starter = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' })
+assert.ok(descend(starter.draw(), n => n.props.href === '#cartoon-plans'))
+assert.ok(descend(starter.draw(), n => n.props.id === 'cartoon-plans' && n.props.tabIndex === -1))
+const intro = click(starter, '/create/film')
+const fox = starter.load('lib/create/publicEditor').restoreFilm(intro.searchParams.get('draft'))
+assert.match(fox.text, /Lumi.*fox.*lantern/)
+assert.equal(fox.duration, 15)
+assert.ok(!intro.href.includes('Lumi') && intro.searchParams.get('look') === 'animated3d')
+globalThis.document = { getElementById: () => null }
+try {
+  for (const label of ['Try Lumi’s story →', 'Use the fox story idea']) {
+    const tab = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' })
+    const choose = descend(tab.draw(), n => n.type === 'button' && n.props.children === label)
+    choose.props.onClick()
+    const plans = click(tab, '/pricing')
+    assertHandoff(plans, '/pricing')
+    const copy = tab.load('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(plans.searchParams.get('draft'), null)
+    assert.equal(copy.character, 'lumi')
+    assert.equal(copy.idea, fox.text)
+    assert.ok(!plans.href.includes('Lumi'))
+  }
+} finally { delete globalThis.document }
+
 const plain = () => null
 const makePage = overrides => loader({
   [analytics]: {}, [actor]: { useAccountActor: () => null },

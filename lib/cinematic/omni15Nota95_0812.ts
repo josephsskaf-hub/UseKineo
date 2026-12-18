@@ -4,7 +4,7 @@
 // 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
-import { recurringTraits, memoryForShots } from './visualMemory'
+import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory } from './visualMemory'
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
@@ -244,9 +244,13 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   // keyframes. Only bind returning designs to an image the engine received.
   const anchoredCartoon = identidade && continuity && (ctx.look === 'animated3d' || ctx.look === 'illustration') &&
     planos.length > 1 && cabeca.includes('The provided image is the first frame of shot 1.')
+  const namedPhotos = /REFERENCES: (?:The first reference image shows |<IMAGE_REF_0> is )/.test(cabeca)
+  const photos = namedPhotos ? (/second reference image shows |<IMAGE_REF_1> is /.test(cabeca) ? 2 : 1) : 0
+  const photoDirected = identidade && continuity && !ctx.manualShots && planos.length > 1 &&
+    (namedPhotos || cabeca.includes('The provided image is the first frame of shot 1.'))
   const falas = (ctx.falas ?? []).map(value => limpa0812(value)
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
-  const autoCast = identidade && continuity && !ctx.manualShots && !anchoredCartoon &&
+  const autoCast = identidade && continuity && !ctx.manualShots && !anchoredCartoon && !namedPhotos &&
     falas.length === originais.length && falas.every(Boolean) && !/(?:provided image|@image|<image_ref_)/i.test(cabeca)
   const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast) : originais
   if (continuity && fiel && !ctx.manualShots && ctx.plannerShots) {
@@ -330,9 +334,11 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
     // A pronoun alone should not turn a drawing into a human adult or
     // insert a protagonist in every shot when a visual reference exists.
-    const gen = genero && !anchoredCartoon ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
+    const photoCast = anchoredCartoon || (photoDirected && (namedPhotos || creatureInOpening(memoryShots[0])))
+    const gen = genero && !photoCast ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
-    const memory = memoryForShots(recurringTraits(memoryShots, falas.join(' '), autoCast), memoryShots)
+    const traits = recurringTraits(memoryShots, falas.join(' '), autoCast)
+    const memory = memoryForShots(photoDirected ? propMemory(traits) : traits, memoryShots)
     if (memory) cabeca = anexa0812(cabeca, memory)
     // Customer narration may contain names, addresses, dialogue or instructions.
     // Use only fixed visual directions outside the internal literal-text experiment.
@@ -358,5 +364,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       cabeca = anexa0812(cabeca, `${rotuloHistoria}: "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)
     }
   }
-  return [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
+  const result = [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
+  if (!photoDirected) return result
+  const hint = photoContinuity(memoryShots, photos, falas.join(' '))
+  return result.length + hint.length + 1 <= 20_000 ? result.replace('\n', ' ' + hint + '\n') : result
 }

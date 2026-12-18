@@ -23,7 +23,12 @@ const Shared = marker('AdsV2Workspace'), Arrival = marker('StudioIdeaArrival'), 
 function redirect(href) { throw Object.assign(new Error('redirect'), { redirect: href }) }
 function loader(stubs, overrides = {}) {
   const cache = new Map()
-  const pure = new Set(['lib/ads/sampleEntry.ts', 'lib/ads/bfCampaign.ts', 'lib/ads/entradaDoMenu.ts', 'lib/growth/visitanteEscreveAntes.ts', 'lib/ads/v2Contract.ts', 'lib/create/entry.ts'])
+  const pure = new Set(['lib/ads/sampleEntry.ts', 'lib/ads/bfCampaign.ts', 'lib/ads/entradaDoMenu.ts', 'lib/growth/visitanteEscreveAntes.ts', 'lib/ads/v2Contract.ts', 'lib/create/entry.ts',
+    'lib/create/clipRecreateJuntos.ts', 'lib/create/clipNaMoldura.ts', 'lib/create/clipNaMolduraRelease.ts',
+    'lib/create/release.ts', 'lib/recreate/release.ts', 'lib/internalAccounts.ts',
+    'lib/create/arrivalParams.ts', 'lib/create/publicFilmEditorServer.ts', 'lib/create/publicEditorServer.ts', 'lib/create/publicEditorRelease.ts', 'lib/recreate/flowRelease.ts',
+    'lib/kidsCartoon/kidsCartoon.ts', 'lib/standardDurations.ts', 'lib/textLanguage.ts',
+    'lib/clips/clipLaunchAccess.ts', 'lib/clips/clipLaunch.ts'])
   function load(p) {
     if (Object.hasOwn(stubs, p)) return stubs[p]
     if (Object.hasOwn(stubs, '@/' + p)) return stubs['@/' + p]
@@ -80,6 +85,7 @@ function fixture(opts = {}) {
     '@/lib/serverEvents': { async writeServerEvent(event) { calls.push(['event', event]) } },
     '@/lib/ads/offer': { KINEO1_35S_CREDITS: 777 },
     '@/lib/ads/access': { isAdsInternalEmail: email => email === 'internal@example.org' },
+    '@/lib/recreate/access': { recreateVisible: () => true, releaseVisible: (_email, release) => release === 'public' },
     '@/lib/ads/producao': { PRODUCAO_PUBLIC: true, producaoVisibleFor: () => true },
     '@/lib/ads/workspace': { async loadAdsWorkspaceLabel(admin, uid) { assert.equal(admin, db); calls.push(['workspaceLabel', uid]); return 'Fixture owner' } },
     '@/lib/ads/team': { isTeamOwnerPlan: plan => plan === 'business' },
@@ -93,7 +99,6 @@ function fixture(opts = {}) {
     '@/lib/ads/eligibility': { async loadAdsEligibility(admin, who, why, context) { assert.equal(admin, db); calls.push(['eligibility', who, why, context]); return eligibility } },
     '@/components/ads/AdsEligibilityNotice': { default: Notice, __esModule: true },
     '@/lib/ads/v2Tiers': { ADS_V2_PUBLIC: true, adsV2Credits: () => 999 },
-    '@/lib/recreate/access': { recreateVisible: () => true },
     '@/lib/create/clipNaMoldura': { clipNaMolduraVisivel: () => false },
   }
   return { stubs, calls }
@@ -110,7 +115,7 @@ async function execute(which, options, query, moldura = false, source) {
   }
 }
 const scenarios = [
-  { name: 'signed out', options: { user: null }, query: {}, redirect: '/login?redirect=%2Fads%2Fv2' },
+  { name: 'signed out', options: { user: null }, query: {}, publicFrame: true, redirect: '/login?redirect=%2Fads%2Fv2' },
   { name: 'signed out owned resume and upgrade', options: { user: null }, query: { entry: ['ugc', 'product'], order: ORDER.toUpperCase(), upgrade: '1' }, redirect: '/login?redirect=' + encodeURIComponent('/ads/v2?entry=ugc&order=' + ORDER + '&upgrade=1') },
   { name: 'guest product', options: { user: null }, query: { entry: 'product', utm_source: 'home_card' }, guest: true },
   { name: 'guest UGC', options: { user: null }, query: { entry: 'ugc', utm_source: 'ads_door' }, guest: true },
@@ -137,7 +142,17 @@ async function main() {
     assert.deepEqual(framed.calls, legacy.calls, s.name + ': presentation adds no server reads or writes'); checks++
     if (s.redirect) {
       assert.equal(legacy.redirect, s.redirect, s.name); checks++
-      assert.equal(framed.redirect, s.redirect.replaceAll('%2Fads%2Fv2', '%2Fcreate%2Fads').replace(/^\/ads\/v2(?=\?)/, '/create/ads'), s.name + ': stays in its shell'); checks++
+      if (s.publicFrame) {
+        // A new guest can compose in the frame. An owned resume still requires login in both routes.
+        const guest = elements(framed.tree, Client)[0]
+        assert.equal(framed.redirect, undefined)
+        assert.deepEqual(framed.calls, [['getUser']])
+        check(guest?.moldura === true && guest.guest === true && guest.escolhaOwnerKey === 'visitante', 'public editor only')
+        check(guest.initialBalance === null && guest.workspace === null && guest.business === null, 'no account details for a guest')
+        check(guest.sample && !guest.variations && !guest.producao && !guest.advancedModes && !guest.escolhaInternal && !guest.escolhaTestControls, 'no paid access for a guest')
+      } else {
+        assert.equal(framed.redirect, s.redirect.replaceAll('%2Fads%2Fv2', '%2Fcreate%2Fads').replace(/^\/ads\/v2(?=\?)/, '/create/ads'), s.name + ': stays in its shell'); checks++
+      }
     } else {
       const props = elements(legacy.tree, Client)[0], newProps = elements(framed.tree, Client)[0]
       check(!!props && !!newProps && newProps.moldura === true, s.name + ': the same real client is framed')
@@ -190,6 +205,20 @@ async function main() {
     f.stubs['@/lib/growth/ideiaDaPagina'] = { ideiaDoLink: () => '' }
     f.stubs['@/lib/recreate/formats'] = { recreateFormat: () => null }
     f.stubs['@/components/StudioIdeaArrival'] = { default: Arrival, __esModule: true }
+    // Other create tabs are not allowed to open their editor or contact a service in the Ads route test.
+    const outsideAds = () => { throw Error('Unexpected request outside the Ads tab') }
+    f.stubs['@/lib/create/motorOpcional'] = { motoresCandidatos: outsideAds }
+    f.stubs['@/lib/create/homeFilmSignupReceipt'] = { HOME_FILM_CALLBACK_COOKIE: 'fixture' }
+    f.stubs['@/lib/create/publicEditor'] = { filmEntry: outsideAds, validFilmDraftId: outsideAds }
+    f.stubs['@/lib/growth/cardEntryResumeDraft'] = { CHECKOUT_EDITOR_RETURN_1112: true }
+    f.stubs['@/lib/freeFilmPolicy'] = { paisDaListaConfirmado: outsideAds, paisDoRequest: outsideAds }
+    f.stubs['@/lib/home/watchEntry'] = { watchExampleIdea: outsideAds, watchExampleText: outsideAds }
+    f.stubs['@/components/create/KidsCartoonNaCaixa'] = f.stubs['@/components/kidsCartoon/KidsVendaPanel'] = { default: outsideAds, __esModule: true }
+    f.stubs['@/lib/cinematic/filmLook2511Server'] = { filmLookAccount: outsideAds }
+    f.stubs['@/lib/cinematic/filmVoice2511'] = { voiceModeFields: outsideAds }
+    f.stubs['@/lib/create/legacyRedirectEvent'] = { recordCreateEntryLegacyRedirect: outsideAds }
+    f.stubs['@/lib/siteNovoServer'] = { isSiteNovoExposedForEmail: () => true }
+    f.stubs['@/lib/siteNovoContext'] = { SiteNovoProvider: marker('SiteNovoProvider') }
     let tree, failure
     try { tree = await loader(f.stubs)(ROUTE).default({ params: { tab: 'ads' }, searchParams: query }) } catch (error) { failure = error }
     if (failure && !failure.redirect && !failure.notFound) throw failure

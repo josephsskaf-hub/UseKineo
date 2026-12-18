@@ -45,6 +45,8 @@ async function raceWorld(over = {}, readMode = 'fresh') {
   }
   const forbidden = label => { effects.push([label]); throw new Error('Offline unexpected ' + label) }
   const mocks = {
+    '@fal-ai/client': { fal: { config: () => forbidden('fal-config'), queue: { status: () => forbidden('fal-status'), result: () => forbidden('fal-result') } } },
+    '@/lib/falQueue': { submitFalQueueOnce: () => forbidden('fal-submit') },
     '@/lib/openai': { openai: { chat: { completions: { create: () => forbidden('model') } } } },
     '../v2Billing': { failAdsV2Order: async () => { effects.push(['failed-order']); return { won: false } } },
     '../v2Shots': {
@@ -103,7 +105,7 @@ export async function proveEscolhaSampleRace(over = {}) {
 
 export async function proveEscolhaSampleRaceMutant(over = {}) {
   const source = read(RUNTIME, over), ast = ts.createSourceFile(RUNTIME, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS), matches = []
-  function visit(node) { if (ts.isIfStatement(node) && node.expression.getText(ast) === 'isEscolhaSamplePlan(state.plan)') matches.push(node); ts.forEachChild(node, visit) }
+  function visit(node) { if (ts.isIfStatement(node) && node.expression.getText(ast) === "isEscolhaSamplePlan(state.plan) || state.route === 'kling4'") matches.push(node); ts.forEachChild(node, visit) }
   visit(ast); assert.equal(matches.length, 1, 'the post-claim sample reread mutant applies exactly once')
   const node = matches[0], mutated = source.slice(0, node.getStart(ast)) + '{ /* mutant: use the delayed old NULL-lease snapshot */ }' + source.slice(node.end)
   assert.notEqual(mutated, source)

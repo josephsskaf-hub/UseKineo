@@ -27,6 +27,9 @@ function verify(changes = {}) {
   const html = renderToStaticMarkup(page.default({ pageKey: key }))
   const meta = page.lote1LandingMetadata(key)
   assert.doesNotMatch(html.replace(/<\/?h3\b[^>]*>/gi, '') + JSON.stringify(meta), /MiniMax|\bH3\b|Seedance|Kling 3/i, 'retired engine')
+  const offer = load('lib/growth/buyCreatorOffer.ts').buyCreatorCopy('en', false, 'off', false, 'short_film')
+  assert.doesNotMatch(offer.note, /MiniMax|\bH3\b|Seedance|Kling 3/i, 'retired engine')
+  assert.match(offer.note, /Check the cost for your engine/, 'product-specific credit guidance')
   const video = lote1LandingFilm(key)
   assert.equal(video?.engine, 'cinematic_omni', 'approved example')
   const engine = load('lib/cinematic/geminiNaEsteiraChave2511.ts').GEMINI_OMNI_NOME_PUBLICO_2511
@@ -45,8 +48,10 @@ function verify(changes = {}) {
 }
 verify()
 for (const [file, from, to, reason] of [
-  [data, 'In supported countries, your first', 'Your first', /regional trial/],
-  ['lib/growth/buyCreatorOffer.ts', "page === 'short_film'", 'false', /retired engine/],
+  [data, "metaDescription: publicFreeFirstFilmOfferSentence('en')", 'metaDescription: false', /regional trial/],
+  [data, 'In supported countries, eligible accounts get their first ${FREE_S}-second film free,', 'All accounts get their first ${FREE_S}-second film free,', /regional trial/],
+  ['lib/growth/buyCreatorOffer.ts', "page === 'short_film'", 'false', /product-specific credit guidance/],
+  ['lib/growth/buyCreatorOffer.ts', 'Paid films have no watermark.', 'Seedance films have no watermark.', /retired engine/],
   [data, 'Watch a real Kineo film made with', 'Seedance 1.5 or', /retired engine/],
   [data, 'b00c9ae8-', 'deadbeef-', /approved example/],
   [landing, '<LiveStatsBadge filmsOnly', '<LiveStatsBadge', /count near action/],
@@ -55,4 +60,4 @@ for (const [file, from, to, reason] of [
   assert.equal(src.split(from).length, 2, from)
   assert.throws(() => verify({ [file]: src.replace(from, to) }), reason)
 }
-console.log('PASS · regional trial, metadata, FAQ, video schema, approved media, three counters, 5/5 mutants')
+console.log('PASS · regional trial, metadata, FAQ, video schema, approved media, three counters, 7/7 mutants')

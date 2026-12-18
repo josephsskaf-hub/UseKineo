@@ -26,11 +26,49 @@ export function decideFilmDeliveryOffer(evidence: DeliveryEvidence, release: 'on
     : 'next_film'
 }
 
-export default function FilmDeliveryPlanOffer({ currency, region, canContinue, compact = false }: {
+// Preserve the acquisition campaign all the way to plans, independently of
+// the UI variant recorded in analytics. Never copy the editor URL or draft.
+function plansPath(campaign: string | null | undefined, fallback: string) {
+  return campaign && /^[A-Za-z0-9._~-]{1,100}$/.test(campaign)
+    ? `/pricing?from=post_film&intent_campaign=${encodeURIComponent(campaign)}#plans` : fallback
+}
+
+const nextFilmCopy = {
+  en: ['Continue your series', 'Make another film', 'With a paid plan, your next film has no watermark.', 'See plans'],
+  de: ['Serie fortsetzen', 'Weiteren Film erstellen', 'Mit Abo erscheint dein nächster Film ohne Wasserzeichen.', 'Tarife ansehen'],
+  es: ['Continúa tu serie', 'Crea otra película', 'Con un plan, tu próxima película sale sin marca de agua.', 'Ver planes'],
+  fr: ['Continuez votre série', 'Créez un autre film', 'Avec un abonnement, votre prochain film sera sans filigrane.', 'Voir les offres'],
+  it: ['Continua la serie', 'Crea un altro film', 'Con un piano il tuo prossimo film sarà senza filigrana.', 'Vedi piani'],
+  pt: ['Continue sua série', 'Crie outro filme', 'Com um plano, seu próximo filme sai sem marca d’água.', 'Ver planos'],
+} as const
+
+function copyFor(language: string) {
+  return Object.prototype.hasOwnProperty.call(nextFilmCopy, language)
+    ? nextFilmCopy[language as keyof typeof nextFilmCopy] : nextFilmCopy.en
+}
+
+export function NextFilmBenefit({ language, canContinue }: { language: string; canContinue: boolean }) {
+  const copy = copyFor(language)
+  return <span className="done-plans-benefit">{copy[canContinue ? 0 : 1]}<small>{copy[2]}</small></span>
+}
+
+export function ShortPlanLink({ campaign, language }: { campaign: string | null; language: string }) {
+  const { root } = useMrrVisible('film_delivery_next_offer', 'post_film')
+  return <div ref={root}>
+    <a className="done-result-plans-link" data-cta-primario="" href={plansPath(campaign, '/pricing?from=post_film#plans')}
+      onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: 'post_film', target: 'pricing', surface: 'film_ready' }) }}>
+      {copyFor(language)[3]}
+    </a>
+  </div>
+}
+
+export default function FilmDeliveryPlanOffer({ currency, region, canContinue, compact = false, campaign, language = 'en' }: {
   currency: CheckoutCurrency | null
   region: PriceRegion
   canContinue: boolean
   compact?: boolean
+  campaign?: string | null
+  language?: string
 }) {
   const { root } = useMrrVisible('film_delivery_next_offer', CAMPAIGN)
   const price = currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : null
@@ -44,11 +82,11 @@ export default function FilmDeliveryPlanOffer({ currency, region, canContinue, c
         {canContinue ? 'Keep your series going with a paid plan.' : 'Create longer films without a watermark.'}
         {price ? <> Plans from {price}/month.</> : null}
       </p>
-      <a href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} data-cta-primario=""
+      <a href={plansPath(campaign, `/pricing?intent_campaign=${CAMPAIGN}#plans`)} data-cta-primario=""
         onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: CAMPAIGN, target: 'pricing', surface: 'film_ready' }) }}
         className={compact ? 'done-result-plans-link' : 'mt-3 flex w-full items-center justify-center rounded-xl px-4 text-center text-sm font-semibold'}
         style={compact ? undefined : { background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', minHeight: 44 }}>
-        See plans
+        {copyFor(language)[3]}
       </a>
     </div>
   )

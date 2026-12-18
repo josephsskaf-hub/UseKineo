@@ -25,6 +25,45 @@ function hasVisualChange(text: string, ambiguous: Set<string>): boolean {
 const cartoonActors = actors + '|snowman|panda|otter|turtle|raccoon|dinosaur|elephant|monkey|bulldog'
 const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + cartoonActors
 const rolePresent = new RegExp('\\b(?:' + roles + ')\\b', 'i')
+const visualRole = new RegExp('\\b(?:' + roles + ')\\b', 'gi')
+const animalOrCreature = new RegExp('\\b(?:' + cartoonActors + ')\\b', 'i')
+export function creatureInOpening(shot: string): boolean {
+  return animalOrCreature.test(shot)
+}
+const propOnly = new RegExp('^(?:' + colors + ') (?:' + props + ')$')
+
+// The photo already defines the cast. Textual inferences about colour or
+// wardrobe can contradict it, even when automatic casting is switched off.
+export function propMemory(traits: readonly string[]): string[] {
+  return traits.filter(t => propOnly.test(t))
+}
+
+// Bind a return to the first frame, not to the person/animal in the preceding
+// shot. Only emit a role from the fixed vocabulary and actual shot numbers.
+// No attempt to infer an identity from dialogue, or to introduce an absent actor.
+export function photoContinuity(shots: readonly string[], referenceCount: number, spoken: string): string {
+  if (!shots.length) return ''
+  if (referenceCount > 0) {
+    const owner = referenceCount === 1 ? 'Use the photo for its subject only.' :
+      'Keep each photo paired with its own subject, even when positions reverse. Never blend faces or exchange markings.'
+    return owner + ' On re-entry, match the original face, markings and scale. Follow scripted changes. Do not add anyone to an empty shot.'
+  }
+  if (shots.length < 2) return ''
+  const rule = 'On re-entry, match the opening cast to the image, including face proportions, markings and relative size. Keep scripted changes.'
+  const narrative = bindingStory(shots, spoken)
+  const ambiguous = conflictingNamedRoles([...shots, spoken])
+  if (hasVisualChange(narrative, ambiguous) || depiction.test(narrative) || transfer.test(narrative)) return rule
+  const cues: string[] = []
+  for (const role of new Set(shots[0].toLowerCase().match(visualRole) ?? [])) {
+    if (ambiguous.has(role) || many(role, narrative)) continue
+    const word = new RegExp('\\b' + role + '\\b', 'gi')
+    if (shots.some(s => (s.match(word)?.length ?? 0) > 1 || negated(role, s))) continue
+    const returns = shots.flatMap((s, i) => i > 0 && s.match(word) ? [i + 1] : [])
+    if (returns.length) cues.push(role + ' in ' + (returns.length === 1 ? 'shot ' : 'shots ') + returns.join(', '))
+    if (cues.length === 3) break
+  }
+  return cues.length ? 'Match the opening image when visible (' + cues.join('; ') + '). Preserve face proportions, markings and relative size across cuts. Keep scripted changes.' : rule
+}
 // Names only discriminate repeated roles. They are never appended to prompts.
 // Do not infer a shared costume or a continuous action just because two
 // separately introduced characters are both described as "the bulldog".

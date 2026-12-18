@@ -8,7 +8,6 @@ import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
-import { WATCH_PUBLIC_STARTERS } from '@/lib/home/watchStarters'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
@@ -48,6 +47,12 @@ const CSS = `
 .kpl .niche-cartoon-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:11px;background:var(--set-night-action,#f0a44a);color:var(--set-night-action-ink,#121416)!important;font:700 15px/1.2 Manrope,Arial,sans-serif;text-decoration:none;white-space:nowrap;border:0}
 .kpl .nc-trust{margin:0;max-width:700px;font:500 13px/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 84%,transparent)!important;text-shadow:0 1px 14px rgba(0,0,0,.85)}
 .kpl .nc-trust strong,.kpl .nc-trust span{color:inherit!important}
+.kpl .nc-choices{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
+.kpl .nc-choices button,.kpl .nc-choices a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;border-radius:24px;padding:8px 15px;font:700 14px/1.3 Manrope,Arial,sans-serif}
+.kpl .nc-choices button{color:#fff;background:#16191bdb;border:1px solid #ffffff60}
+.kpl .nc-choices a{color:var(--set-night-action,#ffb65b)!important;text-decoration:underline;text-underline-offset:4px}
+.kpl .nc-choices :focus-visible{outline:2px solid #fff;outline-offset:3px}
+.kpl #cartoon-plans{scroll-margin-top:92px}
 .kpl .nc-below{max-width:780px;margin:20px auto 0;padding:18px clamp(16px,3vw,24px);border:1px solid var(--kpl-line,#E4E4E0);border-radius:16px;background:var(--kpl-card,#FFFFFF);color:var(--kpl-text,#0E1116);text-align:left}
 .kpl .nc-below p{margin:0 0 10px;font-size:.92rem;line-height:1.5;color:var(--kpl-body,#2A2F37)}
 .kpl .nc-below .nc-below-heading{font-size:1rem;font-weight:750;margin:0 0 8px;color:var(--kpl-text,#0E1116)}
@@ -141,7 +146,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
 
   function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary') {
     void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
-    const text = idea.trim() ? idea : destination === 'film' ? ideas[0] : ''
+    const text = idea.trim() ? idea : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
     if (!text) return
     event.preventDefault()
     setIssue('')
@@ -183,11 +188,13 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
         <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
-          : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
+          : offer?.eligible
+            ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
+            : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
-            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder="e.g. A tiny dinosaur hears music at bedtime…" aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value, lumi); setIssue('') }} />
+            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder={example.id === 'raposa-lanterna' ? 'Write your idea or start with Lumi the fox…' : 'e.g. A tiny dinosaur hears music at bedtime…'} aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value, lumi); setIssue('') }} />
             {offer?.eligible === false ? (
               <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon', 'primary')}>Open Cartoon editor →</a>
             ) : (
@@ -197,10 +204,13 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             )}
           </div>
         </div>
-        {example.id === 'raposa-lanterna' && !idea.trim() && (
-          <button type="button" disabled={!ready} style={{ minHeight: 44, cursor: 'pointer', color: '#fff', background: '#16191bdb', border: '1px solid #ffffff60', padding: '8px 16px', borderRadius: 24, font: 'inherit' }} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
-        )}
-        {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
+        <div className="nc-choices">
+          {example.id === 'raposa-lanterna' && !idea.trim() && (
+            <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
+          )}
+          {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
+          <a href="#cartoon-plans">Credits &amp; plans ↓</a>
+        </div>
         <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
         <div className="nc-trust" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
@@ -209,7 +219,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
       </div>
     </section>
-    <div className="nc-below">
+    <div className="nc-below" id="cartoon-plans" tabIndex={-1}>
       <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
       {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
       <p>A {seconds}-second story in the Cartoon editor uses {cartoonCost} paid credits. Choose a character, edit the script and review it before generating.</p>
@@ -237,7 +247,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           <p>Start with one small adventure and give the viewer something to notice. In the Kineo example above, the fox looks down at a glowing lantern, then looks up at the fireflies. The change in gaze gives the clip a story beat while the cape and lantern connect the two moments.</p>
           <p>Edit the fox’s adventure in the idea box, then open the editor to choose how to tell it. When your video is ready, <a href="https://support.google.com/youtube/answer/12779649?hl=en">YouTube’s upload guide</a> explains how to upload a vertical file as a Short. For another example, see <a href="/ai-kids-cartoon-videos">AI cartoon videos for kids’ stories</a>.</p>
           <div className="niche-cartoon-ideas">
-            <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(WATCH_PUBLIC_STARTERS[example.id])}>Use the fox story idea</button>
+            <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Use the fox story idea</button>
           </div>
         </section>
       )}

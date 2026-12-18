@@ -9,7 +9,7 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 //   · duration inteiro 3..15 s por bloco
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
-import { recurringTraits, blockMemory, memoryForShots, DETAIL_MEMORY_1312 } from './visualMemory'
+import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312 } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
@@ -839,9 +839,13 @@ export function montarBlocosOmni0612(args: {
     const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
+    const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    const stillInicial = cenaDoStill?.stillUrl && /^https?:\/\//i.test(cenaDoStill.stillUrl) ? cenaDoStill.stillUrl : null
+    const photoDirected = aligned && !args.manualShots && !!(refs.length || stillInicial)
+    const visibleMemory = photoDirected ? propMemory(memory) : memory
     const design = !aligned || !planosCurtos.length || (DETAIL_MEMORY_1312 === 'internal' && !casa0812)
-      ? memoryForShots(memory, planosCurtos.map(p => p.prompt))
-      : blockMemory(memory, planosCurtos.map(p => p.prompt),
+      ? memoryForShots(visibleMemory, planosCurtos.map(p => p.prompt))
+      : blockMemory(visibleMemory, planosCurtos.map(p => p.prompt),
       cenasValidas.map(c => c.voiceover), planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice)
     const passage = crossing >= 0 && planosCurtos.some(p => p.cenaIndice === crossing && /\b(?:door|doorway|hatch)\b/i.test(p.prompt))
       ? 'For the crossing, keep the same door open with matching hinges. Pass through the clear gap, never the solid panel. Do not repeat the opening.' : ''
@@ -853,12 +857,24 @@ export function montarBlocosOmni0612(args: {
       ? [cameraNotes(planosCurtos.map(p => p.prompt)), matchMovement(cenasValidas.map(c => c.prompt),
           narracaoCompleta, planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice)]
           .filter(Boolean).join(' ') : ''
-    const promptBloco = camera && withMemory.length + 1 + camera.length <= OMNI_PROMPT_MAX_CHARS
+    let promptBloco = camera && withMemory.length + 1 + camera.length <= OMNI_PROMPT_MAX_CHARS
       ? withMemory.replace('\n', ' ' + camera + '\n') : withMemory
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
-
-    const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912
-    const stillInicial = cenaDoStill?.stillUrl && /^https?:\/\//i.test(cenaDoStill.stillUrl) ? cenaDoStill.stillUrl : null
+    if (photoDirected) {
+      const note = photoContinuity(planosCurtos.map(p => p.prompt), refs.length, narracaoCompleta)
+      if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS) {
+        // Keep this inside the removable reference clause. A retry without
+        // images must never refer to a photograph that was not submitted.
+        if (cast?.references) {
+          if (promptBloco.split('\n')[0].includes(cast.references)) {
+            promptBloco = promptBloco.replace(cast.references, match => match + ' ' + note)
+            cast.references += ' ' + note
+          }
+        } else if (!refs.length || promptBloco.split('\n')[0].includes('REFERENCES:')) {
+          promptBloco = promptBloco.replace('\n', ' ' + note + '\n')
+        }
+      }
+    }
     const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
     const input: Record<string, unknown> = refs.length > 0
       ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }

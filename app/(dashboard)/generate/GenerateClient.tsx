@@ -338,7 +338,7 @@ import FilmReadyExits from '@/components/FilmReadyExits' // KINEO-FLUXO-NOVO-202
 import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
-import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer } from '@/components/premiere/FilmDeliveryPlanOffer'
+import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer, NextFilmBenefit, ShortPlanLink } from '@/components/premiere/FilmDeliveryPlanOffer'
 import { firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
@@ -15172,6 +15172,7 @@ export default function GenerateClient({
     !cleanDownloadUpsell.visible && !downloadUpsell.visible && !fullVersionOfferEligible && deliveryOfferSlot === 'next_film'
   const shortPlansBelowPlayer = postFilmPlans && !showReadyOffer && !sameFilmRequested &&
     !cleanDownloadUpsell.visible && !downloadUpsell.visible
+  const showNextFilmBenefit = postVideoOfferDecision.chatgptContext || intentCampaign === 'push63_niche_cartoon'
   const pronto = pecasDoPronto({
     umQuadro,
     caixaExportacao: showPostVideoExportChoice,
@@ -15233,6 +15234,8 @@ export default function GenerateClient({
         .done-episode-plans { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; box-sizing:border-box; width:100%; padding:12px 4.5%; color:#fffaf1; background:#0e1013; font-weight:650; font-size:15px; }
         .done-episode-plans .done-result-plans-link { background:#ffb65b; color:#1c1208; padding:0 17px; border-radius:12px; text-decoration:none; font-size:14px; }
         .done-episode-plans .done-result-plans-link:focus-visible { outline:2px solid white; outline-offset:3px }
+        .done-episode-plans .done-plans-benefit { flex:1 1 175px; min-width:0; line-height:1.35; }
+        .done-plans-benefit small { display:block; margin-top:3px; color:#d4d7dd; font-size:13px; font-weight:500; }
         .done-result-export { grid-column: 2; grid-row: 2; min-width: 0; }
         .done-result-export:empty { display: none; }
         .done-result-export > div { margin-top: 0!important; }
@@ -18488,7 +18491,7 @@ export default function GenerateClient({
                     {fullVersionOfferEligible
                       ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'
-                        ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} />
+                        ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} />
                         : firstFilmContinuation}
                   </div>
                 )}
@@ -18627,11 +18630,12 @@ export default function GenerateClient({
               </CinemaHero>
               {(readyPlansBelowPlayer || shortPlansBelowPlayer) && (
                 <div className="done-episode-plans">
-                  <span>{episode2Seed ? 'Continue your series' : 'Make another film'}</span>
+                  {showNextFilmBenefit
+                    ? <NextFilmBenefit language={capacityLocale} canContinue={Boolean(episode2Seed)} />
+                    : <span>{episode2Seed ? 'Continue your series' : 'Make another film'}</span>}
                   <div>
-                    {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} compact />}
-                    {shortPlansBelowPlayer && <a className="done-result-plans-link" data-cta-primario=""
-                      onClick={() => { void trackEvent('film_delivery_next_offer_clicked', { version: 'post_film', target: 'pricing', surface: 'film_ready' }) }} href={withIntentCampaign('/pricing?from=post_film') + '#plans'}><UiLabel>See plans</UiLabel></a>}
+                    {readyPlansBelowPlayer && <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} compact />}
+                    {shortPlansBelowPlayer && <ShortPlanLink key={publicVideoId || finalVideoUrl} campaign={intentCampaign} language={capacityLocale} />}
                   </div>
                 </div>
               )}
