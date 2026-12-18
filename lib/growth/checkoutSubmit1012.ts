@@ -2,6 +2,23 @@ import { CHECKOUT_POST_IGUAL_1012 } from './checkoutPostRelease1012'
 
 let preparing: { href: string; cancel: () => void } | undefined
 const PREPARE_MS = 5_000
+const POST_TAP_GUARD_MS = 1200
+
+// A plain checkout link has no disabled state. Keep the exact destination
+// until pagehide or the end of a double tap, even if HEAD was very fast.
+// A different explicit choice can still replace this local guard.
+function guardSubmittedLink(href: string) {
+  const guard = { href, cancel }
+  const timeout = window.setTimeout(cancel, POST_TAP_GUARD_MS)
+  function cancel() {
+    if (preparing === guard) preparing = undefined
+    window.clearTimeout(timeout)
+    window.removeEventListener('pagehide', cancel)
+  }
+  preparing = guard
+  window.addEventListener('pagehide', cancel)
+  return cancel
+}
 
 function checkoutDestination(raw: string): URL | null {
   try {
@@ -53,7 +70,8 @@ export function submitCheckout1012(raw: string): boolean {
     // GET only shows Kineo's confirmation page. A late lock or HEAD can
     // never submit the form after timeout, navigation or a newer choice.
     if (verified) {
-      try { submitForm(url); return } catch { /* Fall back to read-only confirmation. */ }
+      const release = guardSubmittedLink(url.href)
+      try { submitForm(url); return } catch { release() }
     }
     try { window.location.assign(url.href) } catch { /* Shared navigation watchdog. */ }
   }

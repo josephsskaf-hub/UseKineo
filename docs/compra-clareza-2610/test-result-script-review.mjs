@@ -16,9 +16,9 @@ const COMPONENT = 'components/growth/ResultScriptReview.tsx'
 const BASE = '563d7f30064cb0e7ee392490d0e9e48e95c4e1bc'
 const read = file => readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n')
 const source = read(FILE), componentSource = read(COMPONENT)
-const baseSource = execFileSync('git', ['show', `${BASE}:${FILE}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
+const atCommit = revision => execFileSync('git', ['show', `${revision}:${FILE}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).replace(/\r\n/g, '\n')
 const parse = (text, file = FILE) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-const ast = parse(source), baseAst = parse(baseSource)
+const ast = parse(source)
 const printer = ts.createPrinter({ removeComments: true })
 const denied = name => () => { throw new Error(`Offline QA forbids ${name}`) }
 const find = (root, predicate) => {
@@ -84,6 +84,7 @@ function machine({ prompt = 'Original exact script', structured = { scenes: ['or
   const events = [], cancelled = []
   const context = {
     ...fixed, prompt, phase: 'done', error: 'previous-warning',
+    searchParams: new URLSearchParams(),
     structuredScriptRef: { current: structured }, pollTimerRef: { current: timer },
     exports: {},
     setPrompt(value) { events.push(['prompt', value]); context.prompt = value },
@@ -160,6 +161,27 @@ check('actual SSR: markup, escaped text, version-only metadata, no callback', ()
 })
 check('actual component interactions: draft, whitespace, empty guard, explicit click', () => componentContract())
 check('actual handlers: changed/identical text, timer, idle phase, unrelated state untouched', () => handlerContract())
+check('Studio review returns to the film editor once, without submitting a generation', () => {
+  const m = machine(), urls = []
+  m.context.searchParams.set('studio', '1')
+  const routeAst = parse(read('lib/create/fluxoDoFilme.ts'), 'fluxoDoFilme.ts')
+  const route = named(routeAst, 'rotaDeMudarIdeia').getText(routeAst)
+  const context = { exports: {}, URLSearchParams }
+  vm.runInNewContext(compile(route, 'route.ts'), context, { timeout: 3000 })
+  m.context.rotaDeMudarIdeia = context.exports.rotaDeMudarIdeia
+  m.context.window = { location: { assign(url) { urls.push(url) } } }
+  m.review('   ')
+  assert.deepEqual(urls, [])
+  const text = 'Story #1 & story two'
+  m.review(text)
+  assert.equal(urls.length, 1)
+  const u = new URL(urls[0], 'https://example.invalid')
+  assert.equal(u.origin, 'https://example.invalid')
+  assert.equal(u.pathname, '/create/film')
+  assert.deepEqual([...u.searchParams], [['prompt', text]])
+  assert.deepEqual(m.events, [])
+  m.assertFixed()
+})
 check('component → actual Generate handler end to end without network or billing', () => {
   const m = machine()
   const h = interactive(m.context.prompt, m.review)
@@ -206,39 +228,46 @@ function canonical(node, root, stripVersion = false) {
   const text = printer.printNode(ts.EmitHint.Unspecified, transformed.transformed[0], root)
   transformed.dispose(); return text
 }
-check('AST telemetry: existing event bodies preserved, additions contain only version constant', () => {
-  const events = root => find(root, n => ts.isCallExpression(n) && n.expression.getText(root) === 'trackEvent')
-  const current = events(ast), before = events(baseAst)
-  assert.equal(current.length, before.length, 'no additional event carries the edited script')
-  for (let i = 0; i < current.length; i++) assert.equal(canonical(current[i], ast, true), canonical(before[i], baseAst, true), `event ${i} payload preserved`)
-  const versions = find(ast, n => ts.isPropertyAssignment(n) && n.name.getText(ast) === 'value_copy_version')
-  assert.ok(versions.length > 0)
-  for (const p of versions) assert.equal(p.initializer.getText(ast), 'POST_VIDEO_CAPACITY_VERSION')
-  const componentAst = parse(componentSource, COMPONENT)
-  const dataAttrs = find(componentAst, n => ts.isJsxAttribute(n) && n.name.text.startsWith('data-'))
-  assert.equal(dataAttrs.length, 1)
-  assert.equal(dataAttrs[0].initializer.expression.getText(componentAst), 'POST_VIDEO_CAPACITY_VERSION')
-})
-check('AST checkout/dispatch callback bodies and legacy back-to-edit preserved', () => {
-  const declarations = root => find(root, n => ts.isFunctionDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n))
-  const before = declarations(baseAst), current = declarations(ast)
-  const sensitive = n => {
-    const text = n.getText(baseAst)
-    // Choose callback bodies that actually call financial/dispatch paths, not their labels.
-    return find(n, call => ts.isCallExpression(call) && /checkout|Checkout|handleRemoveWatermark|handleSingleExport|handleUnlock|handleGenerate|GenerateGuarded/.test(call.expression.getText(baseAst))).length > 0 && n !== named(baseAst, 'GenerateClient')
-  }
-  const currentSet = new Set(current.map(n => canonical(n, ast, true)))
-  let protectedCount = 0
-  for (const n of before.filter(sensitive)) {
-    // The top-level GenerateClient is intentionally excluded above; nested
-    // existing functions and JSX callbacks must still be byte-equivalent ASTs.
-    assert.ok(currentSet.has(canonical(n, baseAst, true)), `sensitive callback changed at ${baseAst.getLineAndCharacterOfPosition(n.pos).line + 1}`)
-    protectedCount++
-  }
-  assert.ok(protectedCount > 5)
-  assert.equal(canonical(named(ast, 'handleBackToEdit'), ast), canonical(named(baseAst, 'handleBackToEdit'), baseAst))
-  console.log(`Protected ${protectedCount} existing billing/dispatch callback bodies`)
-})
+// The October launch and the last reviewed editor are distinct comparisons.
+// Keep the original checks for that release and guard *all* current events
+// and financial handlers against the approved editor, including unrelated additions.
+function verifyBillingAndEvents(baseAst, ast) {
+  check('AST telemetry: existing event bodies preserved, additions contain only version constant', () => {
+    const events = root => find(root, n => ts.isCallExpression(n) && n.expression.getText(root) === 'trackEvent')
+    const current = events(ast), before = events(baseAst)
+    assert.equal(current.length, before.length, 'no additional event carries the edited script')
+    for (let i = 0; i < current.length; i++) assert.equal(canonical(current[i], ast, true), canonical(before[i], baseAst, true), `event ${i} payload preserved`)
+    const versions = find(ast, n => ts.isPropertyAssignment(n) && n.name.getText(ast) === 'value_copy_version')
+    assert.ok(versions.length > 0)
+    for (const p of versions) assert.equal(p.initializer.getText(ast), 'POST_VIDEO_CAPACITY_VERSION')
+    const componentAst = parse(componentSource, COMPONENT)
+    const dataAttrs = find(componentAst, n => ts.isJsxAttribute(n) && n.name.text.startsWith('data-'))
+    assert.equal(dataAttrs.length, 1)
+    assert.equal(dataAttrs[0].initializer.expression.getText(componentAst), 'POST_VIDEO_CAPACITY_VERSION')
+  })
+  check('AST checkout/dispatch callback bodies and legacy back-to-edit preserved', () => {
+    const declarations = root => find(root, n => ts.isFunctionDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n))
+    const before = declarations(baseAst), current = declarations(ast)
+    const sensitive = n => {
+      const text = n.getText(baseAst)
+      // Choose callback bodies that actually call financial/dispatch paths, not their labels.
+      return find(n, call => ts.isCallExpression(call) && /checkout|Checkout|handleRemoveWatermark|handleSingleExport|handleUnlock|handleGenerate|GenerateGuarded/.test(call.expression.getText(baseAst))).length > 0 && n !== named(baseAst, 'GenerateClient')
+    }
+    const currentSet = new Set(current.map(n => canonical(n, ast, true)))
+    let protectedCount = 0
+    for (const n of before.filter(sensitive)) {
+      // The top-level GenerateClient is intentionally excluded above; nested
+      // existing functions and JSX callbacks must still be byte-equivalent ASTs.
+      assert.ok(currentSet.has(canonical(n, baseAst, true)), `sensitive callback changed at ${baseAst.getLineAndCharacterOfPosition(n.pos).line + 1}`)
+      protectedCount++
+    }
+    assert.ok(protectedCount > 5)
+    assert.equal(canonical(named(ast, 'handleBackToEdit'), ast), canonical(named(baseAst, 'handleBackToEdit'), baseAst))
+    console.log(`Protected ${protectedCount} existing billing/dispatch callback bodies`)
+  })
+}
+verifyBillingAndEvents(parse(atCommit(BASE)), parse(atCommit('0f9c3815b7a5f163c0c37d72405206679931c1cd')))
+verifyBillingAndEvents(parse(atCommit('5ccf7d51647e217fd55f6e12c209f94cc90d7773')), ast)
 
 check('behavioral mutants are rejected', () => {
   let killed = 0

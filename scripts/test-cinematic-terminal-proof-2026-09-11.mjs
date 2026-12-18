@@ -5,6 +5,7 @@ import vm from 'node:vm'
 import crypto from 'node:crypto'
 import ts from 'typescript'
 import assert from 'node:assert/strict'
+import { classicPoll } from './test-support/scene-poll-classic.mjs'
 
 let checks = 0
 const eq = (a, b, label) => { assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), label); checks++ }
@@ -21,7 +22,11 @@ function load(file, imports, extras = {}) {
   return exports
 }
 const compose = load('lib/composeClaim.ts', { 'node:crypto': crypto })
-const claimLib = load('lib/cinematic/claim.ts', { 'node:crypto': crypto, '@/lib/composeClaim': compose })
+const claimLib = load('lib/cinematic/claim.ts', {
+  'node:crypto': crypto, '@/lib/composeClaim': compose,
+  '@/lib/cinematic/reservaComImagem2011': load('lib/cinematic/reservaComImagem2011.ts', {}),
+  '@/lib/cinematic/trialOmni0212': load('lib/cinematic/trialOmni0212.ts', {}),
+})
 const secret = 'offline-test-signing-only'
 const userId = 'test-owner'
 const generationId = 'test-terminal-generation-20260911'
@@ -178,6 +183,7 @@ async function poll({ state = database(), status = 'IN_PROGRESS', mismatched = f
     // KINEO-FAL-SALDO-ALERTA-2026-09-28 — import novo da rota (alarme de saldo no poll); provado em test-fal-saldo-alerta-2026-09-28.
     '@/lib/falAlert': { alertFalExhausted: async () => 'duplicate' },
   }
+  Object.assign(imports, classicPoll(imports))
   const route = load('app/api/cinematic-clip-status/route.ts', imports, {
     process: { env: { FAL_KEY: 'offline-test-only', NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: secret } },
     console: { warn: (...args) => logs.push(args), error: (...args) => logs.push(args) },
@@ -266,7 +272,17 @@ const unconfirmed = await poll({ state: allFailedStorage, status: 'FAILED' })
 eq(unconfirmed.reply.status, 503, 'All-failed write error is not financial proof')
 eq([unconfirmed.refunds, unconfirmed.releases], [0, 0], 'All-failed write error preserves debit')
 const stored = database(fixture({ urls: ['https://video.invalid/a.mp4', null, null], failures: [proof('job-b')] }))
+const original = clone(stored.row)
 const replay = await poll({ state: stored, errorStage: 'status', http: 403 })
 eq(replay.reply.body.allDone, true, 'Verified durable evidence survives unavailable provider status')
-eq(replay.calls, [], 'Already terminal jobs require no further provider lookups')
+// Failed jobs alone are re-read for retry classification. A signed URL
+// still short-circuits polling and a terminal failure cannot turn into success.
+eq(replay.calls, [['status', 'job-b']], 'Only the failed slot may be reclassified')
+const late = await poll({ state: stored, status: 'COMPLETED' })
+for (const result of [replay, late]) {
+  eq(result.reply.body.clips[0], { id:'job-a', status:'done', url:'https://video.invalid/a.mp4' }, 'The signed clip remains unchanged')
+  eq(result.reply.body.clips[1], { id:'job-b', status:'failed', url:null }, 'Never resurrect a signed terminal failure')
+  eq([result.refunds, result.releases, result.state.writes], [0, 0, 0], 'Reclassification never writes or refunds')
+  eq(result.state.row, original, 'Signed terminal evidence is intact')
+}
 console.log(`cinematic-terminal-proof: ${checks} passed; actual claim HMAC/CAS and route GET; no external calls`)

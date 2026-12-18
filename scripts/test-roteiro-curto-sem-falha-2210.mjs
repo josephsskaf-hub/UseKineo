@@ -1,6 +1,7 @@
 // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — offline guardian: real files, AST extraction, VM and reversible disk mutants.
 // No render, SDK, production, environment files, engineWall or homeVideoCuration are loaded.
 import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
@@ -87,7 +88,13 @@ async function group(name, run) { try { await run() } catch (e) { failures.push(
 async function checks() {
   const G = parse(F.generate), S = parse(F.studio), A = parse(F.live), B = parse(F.banner)
   const INPUT = moduleFromDisk(F.input), ADMIN = moduleFromDisk(F.admin)
-  const withInput = (extra = {}, sf = G) => setup({ ...INPUT, ...extra }, sf)
+  const load = createOfflineLoader({ globals: { AbortController, setTimeout, clearTimeout } })
+  const { readEditorJson, EditorTimeout } = load('lib/create/scenePlanning.ts')
+  const { isPublicFilmEngine, MAX_NEW_FILM_SECONDS } = load('lib/create/publicFilmControls1112.ts')
+  const withInput = (extra = {}, sf = G) => setup({
+    ...INPUT, readEditorJson, EditorTimeout, isPublicFilmEngine, MAX_NEW_FILM_SECONDS,
+    reviewParent: null, editorRevisionRef: { current: 0 }, writerVoiceFields: () => ({}), ...extra,
+  }, sf)
 
   await group('URLs reais', async () => {
     const links = ['https://chatgpt.com/s/p_123', ' https://chatgpt.com/share/123\n', 'https://chat.openai.com/share/123', 'http://example.com/script', 'https://example.com/a?x=1#s', 'chatgpt.com/s/p_123', 'www.chatgpt.com/share/123', 'chat.openai.com/share/123', 'chatgpt.com/s/', 'chatgpt.com/share/', 'chat.openai.com/share/'] // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -102,7 +109,19 @@ async function checks() {
 
   await group('Ramos 422 reais', async () => {
     const gen = callable(functionNode(G, 'handleGenerate'))
-    const cinematic = nodes(gen, (n) => ts.isIfStatement(n) && n.expression.getText(G).includes('res.status === 422') && n.expression.getText(G).includes('narrationTooShort'))[0]
+    const shortBranches = nodes(gen, n => ts.isIfStatement(n) && n.expression.getText(G).includes('res.status === 422') && n.expression.getText(G).includes('narrationTooShort'))
+    const cinematic = shortBranches.find(n => !n.expression.getText(G).includes('fala_curta_cliente'))
+    const dialogue = shortBranches.find(n => n.expression.getText(G).includes('fala_curta_cliente'))
+    check(dialogue && cinematic && dialogue.pos < cinematic.pos, 'Fala literal tem prioridade sobre o autor automático')
+    if (dialogue && cinematic) {
+      const w = withInput({ res: { status: 422 }, data: { narrationTooShort: true, reason: 'fala_curta_cliente', missingWords: 3 }, trimmed: 'Keep my dialogue.' })
+      const wrapper = parse('literal.ts', 'async function handle(){' + dialogue.getText(G) + '\n' + cinematic.getText(G) + '\n globalThis.__fellThrough=true }')
+      await invoke(wrapper, 'handle', w)
+      check(!w.box.__fellThrough && w.b.prompt === 'Keep my dialogue.' && w.b.phase === 'idle' && w.b.scriptMode === 'verbatim' &&
+        w.b.dialogueEditHint === 'Add about 3 more spoken words.' && w.b.error === null &&
+        !w.b.generationInFlightRef.current && !w.b.activationAutoGenerateRef.current && !w.b.onboardingAutoGenerateRef.current &&
+        !w.log.writes.length && !w.log.generates && !w.log.requests.length, 'Fala literal permanece editável sem reescrever ou cobrar')
+    }
     const fast = nodes(gen, (n) => ts.isIfStatement(n) && n.expression.getText(G).includes('res.status === 422') && n.expression.getText(G).includes("'narration_too_short'"))[0]
     for (const [label, branch, data] of [['cinematic', cinematic, { narrationTooShort: true, speechSeconds: 2, missingWords: 100 }], ['Kineo 1', fast, { reason: 'narration_too_short', speech_seconds: 2, missing_words: 100 }]]) {
       check(Boolean(branch), label + ': ramo 422 existe no código real')
@@ -263,11 +282,11 @@ function mutantFunctionBody(rel, name, replacement) {
 }
 const mutants = [
   ['phase-failed', F.generate, (s) => replaceOnce(s, "setPhase('script_completion')", "setPhase('failed')")],
-  ['failure-cause', F.generate, (s) => replaceOnce(s, 'function offerScriptCompletion(speechSeconds: number, missingWords: number) {', "function offerScriptCompletion(speechSeconds: number, missingWords: number) { trackGenerationFailure('generating', 'narration_too_short');")],
+  ['failure-cause', F.generate, (s) => replaceOnce(s, 'function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) {', "function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) { trackGenerationFailure('generating', 'narration_too_short');")],
   ['url-false', F.input, mutantFunctionBody(F.input, 'isStandaloneHttpUrl', '{ return false }')],
   ['studio-url-bypass', F.studio, (s) => { const sf = parse(F.studio, s), fn = callable(functionNode(sf, 'generate')), guard = nodes(fn, (n) => ts.isIfStatement(n) && n.expression.getText(sf) === 'isStandaloneHttpUrl(prompt)')[0]; return replaceNode(s, sf, guard, '/* mutant: URL guard removed */') }],
   ['admin-counts-short', F.admin, mutantFunctionBody(F.admin, 'isNarrationCompletionEvent', '{ return false }')],
-  ['c1-auto-render', F.generate, (s) => replaceOnce(s, 'function offerScriptCompletion(speechSeconds: number, missingWords: number) {', 'function offerScriptCompletion(speechSeconds: number, missingWords: number) { void handleGenerate();')],
+  ['c1-auto-render', F.generate, (s) => replaceOnce(s, 'function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) {', "function offerScriptCompletion(speechSeconds: number, missingWords: number, gateWordsPerSecond?: number) { void handleGenerate();")],
   ['reuse-released-attempt', F.generate, (s) => replaceOnce(s, " || phase === 'script_completion') {", ') {')],
   ['stale-duration', F.generate, (s) => replaceOnce(s, 'if (ajusteDuracao) setDuration(ajusteDuracao.effectiveSeconds as Duration)', 'if (false && ajusteDuracao) setDuration(ajusteDuracao.effectiveSeconds as Duration)')],
   ['offered-wrong-words', F.generate, (s) => replaceOnce(s, "words_after: ready.trim().split(/\\s+/).filter(Boolean).length", 'words_after: 0')],

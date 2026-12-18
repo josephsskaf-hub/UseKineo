@@ -106,3 +106,8 @@ node scripts/test-checkout-confirmacao-2711.mjs
 node scripts/test-partner-statement-1512.mjs
 node scripts/test-measurement-constants-1612.mjs
 node scripts/test-planner-conflicts-1612.mjs
+
+# 18/12 — proteger entrada no checkout, planejamento da cena e memória visual sem chamadas remotas.
+node scripts/test-checkout-handoff-1812.mjs
+node scripts/test-camera-memory-1812.mjs
+node scripts/test-scene-planning-1812.mjs

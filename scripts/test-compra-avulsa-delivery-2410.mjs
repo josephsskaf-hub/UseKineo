@@ -96,7 +96,7 @@ function compile(text = source) {
         qualityFailureResponse: facts => json({ ...facts, qualityCheckFailed: true }, { status: 422 }),
         quality: options.quality ?? 'cinematic_ai', clientRequestedCinematic: true,
         cinematicQualities: new Set(['cinematic_ai']), clipUrls: options.clipUrls ?? [clipUrl],
-        isServiceFinish: false, duration: options.duration ?? 35, estrelaSobretaxaAssinada: 0, creditCostForDuration: cost,
+        isServiceFinish: false, paidKling4PriceVerified: false, paidKling4PromoVerified: false, duration: options.duration ?? 35, estrelaSobretaxaAssinada: 0, creditCostForDuration: cost,
         isFreePlan: options.isFreePlan ?? true, hasPaid: options.hasPaid ?? true, creditBalance: options.balance ?? 0,
         ent: { isTrial: options.trial ?? false }, REVERSE_TRIAL_ENABLED: options.flag ?? false,
         body: { upstream_debited: true, has_paid: true, cinematicUpstreamDebited: true, ...options.body },
@@ -114,11 +114,12 @@ async function proofs(text = source) {
     assert.equal(result.status, 200, 'one paid 35s film consumed the exact 21 credits and must finish, independently of trial rollback')
     assert.equal(result.body.authorized, true); checks++
   }
-  // Complete truth table uses the actual production initializer; only the newly approved paid+verified term is added.
+  // The verified promotion is a separate server-side entitlement.
   for (const isFreePlan of [false, true]) for (const hasPaid of [false, true]) for (const creditBalance of [0, 1])
-  for (const isTrial of [false, true]) for (const flag of [false, true]) for (const settled of [false, true]) {
-    const actual = vm.runInNewContext(route.initializer, { isFreePlan, hasPaid, creditBalance, ent: { isTrial }, REVERSE_TRIAL_ENABLED: flag, cinematicUpstreamDebited: settled })
-    const expected = !isFreePlan || hasPaid && creditBalance > 0 || isTrial || flag && settled || hasPaid && settled
+  for (const isTrial of [false, true]) for (const flag of [false, true]) for (const settled of [false, true])
+  for (const paidKling4PromoVerified of [false, true]) {
+    const actual = vm.runInNewContext(route.initializer, { paidKling4PromoVerified, isFreePlan, hasPaid, creditBalance, ent: { isTrial }, REVERSE_TRIAL_ENABLED: flag, cinematicUpstreamDebited: settled })
+    const expected = paidKling4PromoVerified || !isFreePlan || hasPaid && creditBalance > 0 || isTrial || flag && settled || hasPaid && settled
     assert.equal(actual, expected, 'no unrelated free/paid/trial entitlement changes'); checks++
   }
   assert.equal((await route.run({ flag: false, hasPaid: false })).status, 402, 'unpaid accounts do not gain the new exact-balance entitlement')

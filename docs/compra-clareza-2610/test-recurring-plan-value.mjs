@@ -48,6 +48,16 @@ check('paid cost and whole-film capacity from real grant, engine and duration', 
       const cost = f.costs.creditCostForDuration(quality, true, seconds)
       const films = Math.floor(monthly / cost)
       assert.equal(result.monthlyCredits, monthly)
+      // Legacy Kling 2.5 and Veo were withdrawn. No projection even for old accounts.
+      if (engine === 'kling' || engine === 'veo') {
+        assert.equal(result.status, 'unavailable')
+        assert.equal(result.reason, 'engine_unavailable')
+        assert.equal(result.creditsPerFilm, undefined)
+        assert.equal(result.filmsPerMonth, undefined)
+        assert.doesNotMatch(f.html({ tier, quality, seconds, profileCreatedAt: beforeGate }), /new films? \/ month/)
+        combinations += 1
+        continue
+      }
       assert.equal(result.creditsPerFilm, cost)
       if (films > 0) {
         assert.equal(result.status, 'ready')
@@ -66,9 +76,11 @@ check('paid cost and whole-film capacity from real grant, engine and duration', 
   assert.ok(combinations > 90)
 })
 
-check('known canonical examples: Starter Kineo 1 60s=12; Seedance 15s=6 and 60s=1', () => {
-  assert.equal(f.capacity(fast).filmsPerMonth, 12)
-  assert.equal(f.capacity(base).filmsPerMonth, 6)
+check('canonical Starter examples at 40 credits, including 15s Standard at 10 credits', () => {
+  assert.equal(f.capacity(fast).filmsPerMonth, 8)
+  assert.equal(f.capacity(base).creditsPerFilm, 10)
+  assert.equal(f.capacity(base).filmsPerMonth, 4)
+  for (const seconds of [30, 35, 45]) assert.equal(f.capacity({ ...base, seconds }).status, 'ready')
   assert.equal(f.capacity({ ...base, seconds: 60 }).filmsPerMonth, 1)
 })
 
@@ -82,10 +94,10 @@ check('Kineo 1 requires resolved eligibility on every offered tier', () => {
 
 check('premium gate: unknown/new account denied, grandfathered or Studio allowed', () => {
   for (const profileCreatedAt of [undefined, null, 'invalid', afterGate]) {
-    assert.equal(f.capacity({ ...base, quality: 'cinematic_kling', profileCreatedAt }).reason, 'engine_access_unconfirmed')
+    assert.equal(f.capacity({ ...base, quality: 'cinematic_hollywood', profileCreatedAt }).reason, 'engine_access_unconfirmed')
   }
-  assert.equal(f.capacity({ ...base, quality: 'cinematic_kling', profileCreatedAt: beforeGate }).status, 'ready')
-  assert.equal(f.capacity({ ...base, tier: 'pro', quality: 'cinematic_kling' }).status, 'ready')
+  assert.equal(f.capacity({ ...base, quality: 'cinematic_hollywood', profileCreatedAt: beforeGate }).status, 'ready')
+  assert.equal(f.capacity({ ...base, tier: 'pro', quality: 'cinematic_hollywood' }).status, 'ready')
 })
 
 check('missing/unknown/retired quality never falls back to Seedance or invents capacity', () => {
@@ -102,24 +114,24 @@ check('unknown duration never silently becomes 60s; unsupported requests have no
     assert.equal(f.capacity({ ...base, seconds }).reason, 'unknown_duration')
     assert.doesNotMatch(f.html({ ...base, seconds }), /seconds each|new films? \/ month/)
   }
-  for (const seconds of [1, 10, 20, 30, 91, 180, 1000]) {
+  for (const seconds of [1, 10, 20, 31, 91, 180, 1000]) {
     assert.equal(f.capacity({ ...base, seconds }).reason, 'duration_unavailable')
   }
 })
 
 check('real SSR: localized context, expandable math and shared balance; no extra purchase control', () => {
   const html = f.html(base)
-  assert.match(html, /Up to <strong>6<\/strong> new films \/ month/)
-  assert.match(html, /Seedance 1\.5 · 15 seconds each/)
-  assert.match(html, /<details><summary[^>]*>60 monthly credits · see the calculation/)
-  assert.match(html, /60 ÷ 9 credits per film → 6 complete films/)
+  assert.match(html, /Up to <strong>4<\/strong> new films \/ month/)
+  assert.match(html, /Standard · 15 seconds each/)
+  assert.match(html, /<details><summary[^>]*>40 monthly credits · see the calculation/)
+  assert.match(html, /40 ÷ 10 credits per film → 4 complete films/)
   assert.match(html, /Other creations use the same balance/)
   assert.match(html, /data-capacity-version="purchase_clarity_20261026_v1"/)
   assert.doesNotMatch(html, /<(?:button|a|form|select|script)\b|unlimited|\$|fetch\(/)
   assert.match(f.html({ ...base, seconds: 60 }), /<strong>1<\/strong> new film \/ month/)
-  assert.match(f.html({ ...base, locale: 'pt-BR' }), /Até <strong>6<\/strong> novos filmes \/ mês/)
-  assert.match(f.html({ ...base, locale: 'es-ES' }), /Hasta <strong>6<\/strong> películas nuevas \/ mes/)
-  assert.match(f.html({ ...base, locale: 'de' }), /Up to <strong>6<\/strong>/)
+  assert.match(f.html({ ...base, locale: 'pt-BR' }), /Até <strong>4<\/strong> novos filmes \/ mês/)
+  assert.match(f.html({ ...base, locale: 'es-ES' }), /Hasta <strong>4<\/strong> películas nuevas \/ mes/)
+  assert.match(f.html({ ...base, locale: 'de' }), /Up to <strong>4<\/strong>/)
   assert.match(f.html({ ...base, quality: 'cinematic_s25', profileCreatedAt: beforeGate, seconds: 60 }), /more credits per film/)
 })
 
@@ -136,18 +148,18 @@ check('canonical changes propagate: no copied grant, cost or launch settings', (
     if (file !== 'lib/checkoutPricing.ts') return text
     const block = text.match(/export const TIER_CREDITS: Record<CheckoutPlanTier, number> = \{[\s\S]*?\n\}/)?.[0]
     assert.ok(block, 'Canonical monthly grant declaration found')
-    const changed = replaceOnce(file, 'starter: 60,', 'starter: 63,')(file, block)
+    const changed = replaceOnce(file, 'starter: 40,', 'starter: 70,')(file, block)
     return text.replace(block, changed)
   })
   assert.equal(biggerGrant.capacity(base).filmsPerMonth, 7)
   const doubleCost = fixture(replaceOnce('lib/credits/engineCost.ts', 'const base = creditCostFor(quality, isPaidUser)', 'const base = 2 * creditCostFor(quality, isPaidUser)'))
-  assert.equal(doubleCost.capacity(fast).filmsPerMonth, 6)
+  assert.equal(doubleCost.capacity(fast).filmsPerMonth, 4)
   assert.equal(doubleCost.capacity(fast).creditsPerFilm, 10)
   const gateEnabled = fixture(replaceOnce('lib/enginePlanGate.ts', "ENGINE_GATE_SINCE = '2099-01-01T00:00:00.000Z'", "ENGINE_GATE_SINCE = '2020-01-01T00:00:00.000Z'"))
-  assert.equal(gateEnabled.capacity({ ...base, quality: 'cinematic_kling', profileCreatedAt: '2026-01-01T00:00:00Z' }).reason, 'engine_access_unconfirmed')
+  assert.equal(gateEnabled.capacity({ ...base, quality: 'cinematic_hollywood', profileCreatedAt: '2026-01-01T00:00:00Z' }).reason, 'engine_access_unconfirmed')
   for (const [flag, props] of [
     ['SEEDANCE_15S_PUBLIC', base],
-    ['DURACOES_CURTAS_PUBLIC', { ...base, tier: 'pro', quality: 'cinematic_kling' }],
+    ['DURACOES_CURTAS_PUBLIC', { ...base, tier: 'pro', quality: 'cinematic_hollywood' }],
     ['H3MAX_PUBLIC', { ...base, tier: 'pro', quality: 'cinematic_h3max' }],
     ['S25_PUBLIC', { ...base, tier: 'pro', quality: 'cinematic_s25' }],
   ]) {
@@ -157,12 +169,12 @@ check('canonical changes propagate: no copied grant, cost or launch settings', (
 })
 
 const mutants = [
-  ['free price', 'creditCostForDuration(quality as Quality, true, seconds)', 'creditCostForDuration(quality as Quality, false, seconds)', m => assert.equal(m.capacity(fast).filmsPerMonth, 12)],
-  ['rounding up', 'Math.floor(monthlyCredits / creditsPerFilm)', 'Math.ceil(monthlyCredits / creditsPerFilm)', m => assert.equal(m.capacity(base).filmsPerMonth, 6)],
-  ['fixed duration', 'creditCostForDuration(quality as Quality, true, seconds)', 'creditCostForDuration(quality as Quality, true, 60)', m => assert.equal(m.capacity(base).filmsPerMonth, 6)],
+  ['free price', 'creditCostForDuration(quality as Quality, true, seconds)', 'creditCostForDuration(quality as Quality, false, seconds)', m => assert.equal(m.capacity(fast).filmsPerMonth, 8)],
+  ['rounding up', 'Math.floor(monthlyCredits / creditsPerFilm)', 'Math.ceil(monthlyCredits / creditsPerFilm)', m => assert.equal(m.capacity({ ...base, seconds: 35 }).filmsPerMonth, 1)],
+  ['fixed duration', 'creditCostForDuration(quality as Quality, true, seconds)', 'creditCostForDuration(quality as Quality, true, 60)', m => assert.equal(m.capacity(base).filmsPerMonth, 4)],
   ['unknown duration defaults', 'const seconds = input.seconds', 'const seconds = input.seconds ?? 60', m => assert.equal(m.capacity({ ...base, seconds: undefined }).status, 'unavailable')],
   ['Kineo 1 leaked', "(engine === 'fast' && input.kineo1Allowed !== true)", 'false', m => assert.equal(m.capacity({ ...fast, kineo1Allowed: false }).status, 'unavailable')],
-  ['premium gate bypassed', 'if (!decideEngineGate({', 'if (false && !decideEngineGate({', m => assert.equal(m.capacity({ ...base, quality: 'cinematic_kling', profileCreatedAt: afterGate }).status, 'unavailable')],
+  ['premium gate bypassed', 'if (!decideEngineGate({', 'if (false && !decideEngineGate({', m => assert.equal(m.capacity({ ...base, quality: 'cinematic_hollywood', profileCreatedAt: afterGate }).status, 'unavailable')],
 ]
 for (const [name, find, replacement, invariant] of mutants) {
   check(`behavioral guard rejects mutant: ${name}`, () => {

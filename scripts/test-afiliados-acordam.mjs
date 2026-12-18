@@ -66,7 +66,10 @@ const codeOnly = src.split('\n').filter((l) => {
   return !t.startsWith('//') && !t.startsWith('*') && !t.startsWith('/*')
 }).join('\n')
 
-const engine = loadTs('lib/credits/engineCost.ts')
+const engine = loadTs('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': loadTs('lib/kling4PaidPolicy.ts'),
+  '@/lib/kling4PaidPricing': loadTs('lib/kling4PaidPricing.ts'),
+})
 const autopilot = loadTs('lib/autopilot/config.ts', { '@/lib/credits/engineCost': engine })
 const pricing = loadTs('lib/checkoutPricing.ts', { '@/lib/credits/engineCost': engine, '@/lib/autopilot/config': autopilot })
 const trialFee = loadTs('lib/lifecycle/trialEntryFee.ts', { '@/lib/checkoutPricing': pricing })

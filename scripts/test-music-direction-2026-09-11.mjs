@@ -47,6 +47,7 @@ function runtime(options = {}) {
       require(specifier) {
         // Personas is a static voice dependency; never invoke voice functions.
         if (specifier === './personas') return { VOICE_PERSONAS: {} }
+        if (specifier === './generoDoNarrador0112') return load('lib/narration/generoDoNarrador0112.ts')
         if (specifier.startsWith('@/')) return load(`${specifier.slice(2)}.ts`)
         throw new Error(`Unapproved import ${specifier}`)
       },
@@ -171,7 +172,7 @@ for (const { block, unlock } of callers) {
   const shared = rt.load('lib/musicScore.ts').selectMusicForScript
   const run = vm.runInNewContext(`(async () => { let musicUrl = null; let hollywoodMusicUrl = null; ${ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText}; return musicUrl || hollywoodMusicUrl; })`, {
     voiceoverScript: 'An unsolved mystery.', scaledScript: 'An epic historical war.',
-    rawVoiceover: 'An unsolved mystery.', body: { topic: 'Music: none' }, vertical: 'history', audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710: a trilha do clique (ausente aqui = o caminho de sempre) */
+    rawVoiceover: 'An unsolved mystery.', body: { topic: 'Music: none' }, vertical: 'history', paidKling4EngineUsed: false, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710: a trilha do clique (ausente aqui = o caminho de sempre) */
     console: rt.context.console,
     selectMusicForScript: async input => { selectedInput = input; return shared(input) },
   })
@@ -179,12 +180,23 @@ for (const { block, unlock } of callers) {
   check('actual caller uses original, not scaled narration', selectedInput?.script === 'An unsolved mystery.')
   check('actual caller retains author instruction', selectedInput?.rawScript.includes('Music: none'))
   check('actual caller silence makes no provider call', rt.requests.length === 0)
-  check('unlock generation switch correct', unlock ? selectedInput.allowGeneration === false : selectedInput.allowGeneration === undefined)
+  const expectedGeneration = unlock ? false : block.includes('hollywoodMusicUrl') ? true : undefined
+  check('unlock and classic generation switches correct', !!selectedInput && selectedInput.allowGeneration === expectedGeneration)
+  if (!unlock && block.includes('hollywoodMusicUrl')) {
+    const calls = []
+    const runPaid = vm.runInNewContext(`(async () => { let hollywoodMusicUrl = null; ${ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText} })`, {
+      paidKling4EngineUsed: true, voiceoverScript: 'A mystery.', rawVoiceover: 'A mystery.',
+      body: {}, vertical: 'history', audioDoClique: {}, console: rt.context.console,
+      selectMusicForScript: async input => { calls.push(input); return null },
+    })
+    await runPaid()
+    check('paid Kling calls the selector without new music generation', calls.length === 1 && calls[0].allowGeneration === false)
+  }
   for (const [script, expected] of [['She is grieving.', 'grief'], ['They celebrated.', 'celebration'], ['A mystery.', 'tension']]) {
     const moods = []
     const runEmotion = vm.runInNewContext(`(async () => { let musicUrl = null; let hollywoodMusicUrl = null; ${ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText}; })`, {
       voiceoverScript: script, scaledScript: 'An unrelated epic historical war.', rawVoiceover: script,
-      body: { topic: script }, vertical: 'history', console: rt.context.console, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
+      body: { topic: script }, vertical: 'history', console: rt.context.console, paidKling4EngineUsed: false, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
       selectMusicForScript: async input => { moods.push(direction(input)); return null },
     })
     await runEmotion()
@@ -262,7 +274,7 @@ for (const { block, unlock } of callers) {
   const shared = rt.load('lib/musicScore.ts').selectMusicForScript
   const run = vm.runInNewContext(`(async () => { let musicUrl = null; let hollywoodMusicUrl = null; ${ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText}; return musicUrl || hollywoodMusicUrl; })`, {
     voiceoverScript: 'Um mistério inquietante.', scaledScript: 'Uma guerra épica.',
-    rawVoiceover: 'Um mistério inquietante.', body: { topic: 'Música: sem música' }, vertical: 'history', audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
+    rawVoiceover: 'Um mistério inquietante.', body: { topic: 'Música: sem música' }, vertical: 'history', paidKling4EngineUsed: false, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
     console: rt.context.console,
     selectMusicForScript: async input => { selectedInput = input; return shared(input) },
   })
@@ -273,7 +285,7 @@ for (const { block, unlock } of callers) {
     const moods = []
     const runEmotion = vm.runInNewContext(`(async () => { let musicUrl = null; let hollywoodMusicUrl = null; ${ts.transpileModule(block, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText}; })`, {
       voiceoverScript: script, scaledScript: 'Uma guerra épica sem relação.', rawVoiceover: script,
-      body: { topic: script }, vertical: 'history', console: rt.context.console, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
+      body: { topic: script }, vertical: 'history', console: rt.context.console, paidKling4EngineUsed: false, audioDoClique: { musica: undefined }, /* reancorado KINEO-FILME-RAPIDO-1710 */
       selectMusicForScript: async input => { moods.push(direction(input)); return null },
     })
     await runEmotion()

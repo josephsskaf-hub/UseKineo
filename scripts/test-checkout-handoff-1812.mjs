@@ -68,6 +68,25 @@ for (const address of [basic,next]) {
     same(b.posts,[[url(address),'post','checkout_confirm','1']],'one form, campaign intact')
     same(b.gets,[],'no secondary navigation')
   }
+  // A second physical tap may arrive after HEAD resolves but before navigation.
+  for (const exit of ['pagehide','expiry','switch']) {
+    const b=browser(), submit=b.submit()
+    submit(address)
+    await b.advance(100)
+    same(b.posts.length,1,'first submit returned before navigation')
+    same(submit(address),true,'consume repeated tap after POST')
+    await b.advance(100)
+    same([b.heads.length,b.posts.length,b.gets.length],[1,1,0],'no extra request while leaving')
+    if (exit==='pagehide') {
+      b.win.dispatchEvent(new Event('pagehide'))
+      b.win.dispatchEvent(new Event('pageshow'))
+    }
+    if (exit==='expiry') await b.advance(2000)
+    const choice=exit==='switch'?(address===basic?next:basic):address
+    submit(choice)
+    await b.advance(1)
+    same(b.posts.map(p=>p[0]),[url(address),url(choice)],'explicit action works on '+exit)
+  }
   for (const stop of ['timeout','leave','route','switch','failed','throw']) {
     const b=browser(), gate=later()
     let late,signal
@@ -91,6 +110,17 @@ for (const address of [basic,next]) {
     same(b.posts.map(p=>p[0]),stop==='switch'?[url(address===basic?next:basic)]:[],'late lock cannot submit')
     same(b.heads.length,b.posts.length,'no stale request')
   }
+  // If form submission is blocked, do not lock the explicit retry.
+  const blocked=browser(), retry=blocked.submit()
+  const create=blocked.env.document.createElement
+  blocked.env.document.createElement=()=>({...create(), submit(){throw Error('disabled form')}})
+  retry(address)
+  await blocked.advance(1)
+  same(blocked.gets,[url(address)],'form failure goes to the safe confirmation')
+  blocked.env.document.createElement=create
+  retry(address)
+  await blocked.advance(1)
+  same(blocked.posts.map(p=>p[0]),[url(address)],'form failure clears the tap guard')
   const hang=browser(), late=later()
   hang.env.fetch=()=>late.promise
   const submit=hang.submit()

@@ -181,7 +181,7 @@ async function mustReject(name, file, before, after, proof) {
   check(caught, `Mutation rejected: ${name}`)
   rejected++
 }
-await mustReject('drop shared direction from actual descriptor', 'lib/cinematic/visualPromptPolicy.ts', '. ${SCENE_FIDELITY_DIRECTION}`', '.`', source => directionChecks(createOfflineLoader({ source })('@/lib/cinematic/visualPromptPolicy')))
+await mustReject('drop shared direction from actual descriptor', 'lib/cinematic/visualPromptPolicy.ts', '${SCENE_FIDELITY_DIRECTION} ${ELENCO_EPOCA_DIRECTION}', '${ELENCO_EPOCA_DIRECTION}', source => directionChecks(createOfflineLoader({ source })('@/lib/cinematic/visualPromptPolicy')))
 await mustReject('force a number on fiction', 'lib/runway.ts', '${specificityRule} Exact TTS text.', 'MUST include at least one SPECIFIC number. Exact TTS text.', writerChecks)
 await mustReject('reintroduce invented single human', 'lib/hollywood/router.ts', 'preserve the input\'s cast, including multiple characters, animals or objects; never replace them with one invented human.', 'invent EXACTLY ONE fictional person.', hollywoodChecks)
 await mustReject('allow raw narration as fallback hint', 'lib/cinematic/sceneDescriptions.ts', '!hintIsSpeech && !instruction', '!instruction', source => fallbackChecks(createOfflineLoader({ source })('@/lib/cinematic/sceneDescriptions')))

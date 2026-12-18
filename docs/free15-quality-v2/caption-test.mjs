@@ -149,7 +149,7 @@ function routeRun({ fixture = actual, source = route, avatarMode = false, hasUse
   const forbidden = () => { throw new Error('No render, network, rejection, credit, refund or transcription allowed') }
   const result = vm.runInNewContext(ts.transpileModule('(function(){' + code + '})()', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     quality: built.input.quality, duration: built.input.duration, language: 'pt',
-    avatarMode, hasUserVoice, isServiceFinish, scaledScript: fixture.script,
+    idiomaDeSentido: undefined, falaMontada2511: false, avatarMode, hasUserVoice, isServiceFinish, scaledScript: fixture.script,
     whisperWords: setup.words ?? fixture.words, source: built.source, composeInputs: built.input,
     assessOwnTtsCaptionEvidence: module.assessOwnTtsCaptionEvidence,
     selectOwnTtsCaptionSource: module.selectOwnTtsCaptionSource,

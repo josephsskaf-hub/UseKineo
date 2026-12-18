@@ -6,7 +6,10 @@ const { getKineoFacts, FREE_TIER, TRIAL_ACCESS, RECURRING_FREE_ACCESS, START_HER
 const { getFreeTierOffer } = await moduleAt('lib/freeTierOffer.ts')
 // KINEO-LLMS-K4-2910 — expectativa vem da política, para detectar divergência na copy.
 const { KLING4_TRIAL_LIVE } = await moduleAt('lib/kling4TrialPolicy.ts')
-const expectedEngine = KLING4_TRIAL_LIVE ? 'Kling 4.0' : 'Seedance 1.5'
+const { GEMINI_NA_ESTEIRA_2511, GEMINI_OMNI_NOME_PUBLICO_2511 } = await moduleAt('lib/cinematic/geminiNaEsteiraChave2511.ts')
+// Build the expectation from the rollout flags, independently from the public copy.
+const expectedEngine = !KLING4_TRIAL_LIVE ? 'Standard'
+  : GEMINI_NA_ESTEIRA_2511 === 'public' ? `${GEMINI_OMNI_NOME_PUBLICO_2511} / Kling 4.0` : 'Kling 4.0'
 const expectedFreeFilm = `free 15-second film (${expectedEngine})`
 const { buildRecurringFreeAccessFact } = await moduleAt('lib/growth/trialAccessFacts.ts')
 const { estimateHandoff, HANDOFF_ENGINES, engineFamily } = await moduleAt('lib/gptHandoff.ts')
@@ -49,6 +52,11 @@ for(const [family,budget] of [['classic',[[35,105,115],[60,180,195],[90,270,290]
   }
  }
 }
-const ops=Object.values(schema.paths).flatMap(p=>Object.values(p)).map(o=>o.operationId).sort()
-check('only approved handoff POST and facts GET exist', JSON.stringify(ops)===JSON.stringify(['createKineoHandoff','getKineoFacts']) && schema.paths['/api/facts'].get.operationId==='getKineoFacts')
+const ops = Object.entries(schema.paths).flatMap(([path, methods]) =>
+  Object.entries(methods).map(([method, op]) => `${method} ${path} ${op.operationId}`)).sort()
+check('only one handoff POST and two read-only endpoints exist', JSON.stringify(ops) === JSON.stringify([
+  'get /api/facts getKineoFacts',
+  'get /api/kling4-paid/availability getKling4Availability',
+  'post /api/gpt/handoff createKineoHandoff',
+]))
 finish()

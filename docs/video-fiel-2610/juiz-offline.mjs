@@ -9,7 +9,11 @@ const root = path.resolve(rootArg ? rootArg.slice(7) : process.cwd())
 const require = createRequire(path.join(root, 'package.json'))
 const ts = require('typescript')
 const files = ['evidence', 'coherenceV2', 'pixelScore', 'ugcJudge', 'contexto', 'coletar', 'taskFulfillmentCanary']
-const allowed = new Set([...files.map((x) => `lib/regua95/${x}.ts`), 'lib/aiModels.ts', 'lib/fastCoherence.ts', 'lib/promptGuard.ts', 'lib/modelRefusal.ts'])
+const allowed = new Set([...files.map((x) => `lib/regua95/${x}.ts`), 'lib/aiModels.ts', 'lib/fastCoherence.ts', 'lib/promptGuard.ts', 'lib/modelRefusal.ts',
+  'lib/regua95/perguntasHonestas.ts', 'lib/cinematic/elencoEpoca.ts', 'lib/hollywood/realPeople.ts',
+  'lib/cinematic/seresFieis.ts', 'lib/cinematic/pessoasDaNarracao.ts', 'lib/cinematic/citadoNaoAge.ts',
+  'lib/regua95/storyReview.ts', 'lib/regua95/filmFrameHandoff.ts',
+])
 function loadAll(mutations = {}) {
   const cache = new Map()
   function load(rel) {
@@ -20,8 +24,13 @@ function loadAll(mutations = {}) {
     const module = { exports: {} }; cache.set(rel, module)
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
     vm.runInNewContext(compiled, {
+      require(spec) {
+        if (spec === './storyReview') return load('lib/regua95/storyReview.ts')
+        if (rel === 'lib/regua95/filmFrameHandoff.ts' && spec === 'node:crypto') return require('node:crypto')
+        assert(spec.startsWith('@/'), `external import prohibited: ${spec}`)
+        return load(spec.slice(2) + '.ts')
+      },
       module, exports: module.exports,
-      require(spec) { assert(spec.startsWith('@/'), `external import prohibited: ${spec}`); return load(spec.slice(2) + '.ts') },
       process: { env: new Proxy({}, { get() { throw new Error('environment access prohibited') } }) },
       fetch() { throw new Error('network prohibited') },
       AbortController, setTimeout: () => 0, clearTimeout() {}, URL, console,

@@ -182,6 +182,7 @@ function prepare(kind, { routeSource = desfazLembreteCheckout2611(routes[kind], 
     '../_shared/mrr': { PAID_PLANS: new Set(['pro']) },
   }
   if (kind === 'momentum') Object.assign(dependencies, {
+    '@/lib/admin/filmNotesRead': { readBlockedUserIds: async () => new Set() }, // fixture without blocked accounts
     '@/lib/momentumLadder': load(read('lib/momentumLadder.ts')),
     '@/lib/momentumTopic': load(read('lib/momentumTopic.ts'), {
       './resumeStrip': load(read('lib/resumeStrip.ts')),
