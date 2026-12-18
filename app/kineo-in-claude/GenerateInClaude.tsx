@@ -165,6 +165,9 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
   const p: CSSProperties = { fontSize: '0.95rem', color: C.body, lineHeight: 1.6, margin: 0 }
   const card: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 18, boxShadow: C.shadow, minWidth: 0 }
   const pill: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, padding: '13px 24px', fontWeight: 800, fontSize: '1rem', textDecoration: 'none', minHeight: 48, cursor: 'pointer', border: 0 }
+  const guideStyle: CSSProperties = tab === 'chatgpt'
+    ? { ...pill, color: C.body, paddingInline: 6, textDecoration: 'underline' }
+    : { ...pill, color: C.text, background: C.card, border: `1px solid ${C.line}` }
   const chip: CSSProperties = { fontSize: 11, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.accent, background: C.accentSoft, borderRadius: 999, padding: '3px 9px' }
   const chipQuiet: CSSProperties = { ...chip, color: C.muted, background: C.cardHi }
 
@@ -208,12 +211,20 @@ export default function GenerateInClaude({ serverUrl, cards, credits, tools, scr
             <p style={{ fontSize: 'clamp(1rem, 2.4vw, 1.14rem)', color: C.body, lineHeight: 1.65, margin: '20px auto 0', maxWidth: 700 }}>
               Ask {name} for a narrated film in plain words. Kineo makes it in your Kineo account, using your account&apos;s credits,
               and {name} hands you the link when it is ready.
+              {tab === 'chatgpt' && ' You can also open Film here without connecting ChatGPT.'}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, margin: '28px 0 0' }}>
               <button type="button" onClick={addConnector} style={{ ...pill, background: C.accent, color: C.onAccent }}>
                 Add Kineo in {name}
               </button>
-              <a href={`#${GENERATE_IN_CLAUDE_STEPS_ANCHOR}`} style={{ ...pill, color: C.text, background: C.card, border: `1px solid ${C.line}` }}>
+              {tab === 'chatgpt' && (
+                <a href="/create/film?intent_campaign=chatgpt_web_film"
+                  onClick={() => track('organic_cta_clicked', { source: 'chatgpt_web_film', placement: 'hero', assistant: tab, destination: '/create/film' })}
+                  style={{ ...pill, color: C.text, background: C.card, border: `1px solid ${C.line}` }}>
+                  Create on the website
+                </a>
+              )}
+              <a href={`#${GENERATE_IN_CLAUDE_STEPS_ANCHOR}`} style={guideStyle}>
                 How to connect?
               </a>
             </div>

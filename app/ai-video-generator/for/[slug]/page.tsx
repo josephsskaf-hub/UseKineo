@@ -1,3 +1,4 @@
+import { creditCostForDuration } from '@/lib/credits/engineCost'
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
 import CitationToolPage, { citationToolMetadata } from '@/components/seo/CitationToolPage2411'
@@ -27,7 +28,7 @@ import { CitationDirectAnswer, CitationDetails } from '@/components/seo/TrafficC
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 import { isChatgptCita0712Path } from '@/lib/seo/chatgptCita0712Paths'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-import { activeFreeFirstFilmOfferSentence, FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, FREE_FILM_LABEL, getFreeTierOffer, swapFreeTierCopy as ft, trialFilmsForEngine, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { STARTER_MONTH, STARTER_CREDITS, creditsPerReferenceVideo } from '@/lib/marketingPrice'
 import { PUBLIC_ENGINE_EXAMPLES } from '@/lib/publicExamples'
 import { getDraftCitationIntentPage, getIntentPage, INTENT_FAMILY_LABEL, INTENT_HUB_PATH, INTENT_PAGES, INTENT_SLUGS, intentPagePath, type IntentEngine } from '@/lib/seo/intentPages'
@@ -122,14 +123,14 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const pageHeading = story ? 'AI story video generator' : textVideo ? 'AI text-to-video generator' : p.h1
   const offerName = story || textVideo ? 'Standard' : OFFER_ENGINE_NAME[p.engine]
   const example = story
-    ? 'A fox carries a lantern through the snow. The light goes out. Fireflies rise from the snow and guide the fox home.'
-    : textVideo ? 'Show a paper boat floating beside a sinking coin. Place the coin in the boat. Explain why they now float together.' : undefined
+    ? 'A fox carries a lantern through a moonlit forest. A firefly blinks between the trees. The fox lifts the lantern to answer.'
+    : textVideo ? 'Follow a child in a werewolf costume down a moonlit street. The last door opens. The costume starts breathing on its own.' : undefined
   const scriptExample = story
-    ? 'The fox was almost home when the lantern went dark. Then one tiny light blinked. A hundred fireflies lit the path home.'
-    : textVideo ? 'A coin sinks on its own. Put it in a paper boat and it floats. The boat pushes aside enough water to support them both.' : undefined
+    ? 'Lumi thought she was alone in the forest. Then a tiny light blinked twice. She lifted her lantern and blinked back.'
+    : textVideo ? 'At midnight, a child in a werewolf costume knocks on the last door. It swings open. Then the costume starts breathing on its own.' : undefined
   const answer = story
-    ? 'Kineo turns an idea or a narration script into a video with scenes, music and captions. Edit your story before you start.'
-    : 'Paste a script or describe an idea. Kineo creates a narrated MP4 with generated scenes, music and timed captions. No camera or existing footage needed.'
+    ? 'Kineo turns an idea or a narration script into a short film. Try Lumi’s story or paste a script from ChatGPT.'
+    : 'This sample used Kling 4.0. Try the scene in Standard or paste your own script for a narrated video.'
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -216,10 +217,15 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
 
         <section style={{ marginTop: 30, textAlign: 'center' }}>
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
-            {offerName} · {engineCost} credits per 60-second film
+            {offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing" style={{color:'inherit'}}>See plans</Link></> : <>{engineCost} credits per 60-second film</>}
           </div>
           {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
-            <ArrivalFold heading={heading} form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} /></>} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
+            <ArrivalFold
+              film={story ? { src: '/previews/galeria/raposa-lanterna.mp4', poster: '/posters/galeria/raposa-lanterna.webp', title: 'Lumi and the lantern · sample animation' } : undefined}
+              heading={heading}
+              form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} /></>}
+              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <Link href="/ai-shorts-series#cartoon">See how a series works →</Link>}{textVideo && <Link href="/ai-shorts-series#cartoon">See episode costs →</Link>}</>}
+            />
           )}
           {!example && <PaginaClaraCards />}
           {formatHero && (
