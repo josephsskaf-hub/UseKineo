@@ -7,6 +7,13 @@ const outfits = 'hoodie|cap|scarf|raincoat|coat|hat|jacket|backpack|satchel|coll
 const props = 'key|door|suitcase|umbrella|lantern|box|chest|compass|kite|ball|bicycle|boat|car|book'
 const trait = new RegExp('\\b(' + colors + ') (?:wooden |little |tiny |small )?(' + actors + '|' + outfits + '|' + props + ')\\b', 'gi')
 const change = /\b(?:changes?|changed|turns? into|turns? (?:red|blue|green|yellow|black|white)|transforms?|paints?|painted|removes?|takes? off|puts? on|swaps?|another|different|second|other|instead|without|muda|troca|tira|pinta|outr[oa]|cambia|quita|otr[oa])\b/i
+// A pause ("for a second") doesn't introduce a second actor. A noun, adjective
+// or hyphen could still signal a new design. Mask only clear time expressions
+// for this check, leaving the original shot text and any other change intact.
+const pause = /\b(?:for|wait(?:s|ed)?)\s+(?:a|one)\s+second\b(?=\s*(?:$|[.!?;…])|,?\s+(?:i|we|you|he|she|it|they|then|before|while|until)\b|\s+and\s+(?:then|listen(?:s|ed)?|look(?:s|ed)?|turn(?:s|ed)?)\b)/gi
+function hasVisualChange(text: string): boolean {
+  return change.test(text.replace(pause, ' '))
+}
 const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + actors
 const plurals: Record<string,string> = { child:'children', man:'men', woman:'women', wolf:'wolves', puppy:'puppies', bunny:'bunnies', scarf:'scarves' }
 function many(role: string, story: string): boolean {
@@ -80,7 +87,7 @@ function markingBindings(visuals: readonly string[], narration: string): string[
   return result
 }
 export function recurringTraits(visuals: readonly string[], narration: string, inferWardrobe = true): string[] {
-  if (visuals.length < 2 || change.test(narration) || visuals.some(s => change.test(s))) return []
+  if (visuals.length < 2 || hasVisualChange(narration) || visuals.some(hasVisualChange)) return []
   const candidates = new Map<string, Set<string>>()
   for (const s of [...visuals,narration]) {
     for (const [,color,noun] of s.toLowerCase().matchAll(trait)) {

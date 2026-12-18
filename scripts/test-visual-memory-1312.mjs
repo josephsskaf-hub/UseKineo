@@ -6,6 +6,32 @@ const { recurringTraits, memoryForShots } = load('lib/cinematic/visualMemory.ts'
 const { montarBlocosOmni0612: plan } = load('lib/cinematic/omniMultiBloco0612.ts')
 const { aplicarOmni15Nota95_0812: stage, falaSemRotuloLigada0812 } = load('lib/cinematic/omni15Nota95_0812.ts')
 const looks = ['photoreal','anime','animated3d']
+// Time is not a second actor. Test both the narrative and shot descriptions.
+const foxShots = ['A red fox waits at the station.', 'The fox lifts its head.']
+const elapsed = [
+  'A red fox waits for a second.', 'Wait a second!', 'For a second I froze.',
+  'For one second, she stood still.', 'The fox pauses for a second and listens.',
+  'FOR A SECOND', 'The fox waited a second. It blinked for a second.',
+  'The fox rests for two seconds.', 'A raposa espera um segundo.',
+]
+const ordinalOrChange = [
+  'A second fox arrives.', 'The fox waits for a second fox.', 'For a second, smaller fox.',
+  'For a second chance.', 'Wait a second. A second fox enters.',
+  'The fox looks for a second-hand coat.', 'The fox turns blue for a second.',
+  'A second, much smaller fox waits.', 'The fox waits for a second red fox.',
+  'Another fox leaves for a second.', 'For a second the fox changes into a bird.',
+  'The fox looks for a second and final fox.', 'For a second and a third fox.',
+]
+for (const [cases, expected] of [[elapsed, true], [ordinalOrChange, false]]) {
+  for (const text of cases) for (const infer of [false,true]) {
+    assert.equal(recurringTraits(foxShots, text, infer).includes('red fox'), expected, text)
+    assert.equal(recurringTraits([...foxShots, text], 'A train arrives.', infer).includes('red fox'), expected, text)
+  }
+}
+const marked = ['A fox with a white tail tip runs.', 'The fox stops.']
+assert.ok(recurringTraits(marked, 'For a second it freezes.').includes('fox with a white tail tip'))
+assert.ok(!recurringTraits(marked, 'It waits for a second fox.').includes('fox with a white tail tip'))
+assert.deepEqual([...recurringTraits(['A red fox pauses for a second.', 'A blue fox runs.'], 'It waits.')], [])
 const keep = 'keeper wearing yellow raincoat'
 const actions = ['The keeper waits by a lighthouse. No speaking.', 'The keeper climbs the stairs.', 'The keeper lights a match.']
 const speech = ['The lighthouse went dark.', 'A keeper in a yellow raincoat climbed the narrow stairs.', 'The beam returned.']
@@ -14,6 +40,9 @@ assert.equal(falaSemRotuloLigada0812({ casaExata:false }), false)
 for (const look of looks) for (const casaExata of [false,true]) {
   const req = { look, casaExata, falas:speech }
   const prompt = stage(pilot,req)
+  const firstLine = cue => stage(pilot,{ ...req, falas:[cue,...speech.slice(1)] }).split('\n')[0]
+  assert.ok(firstLine('The keeper waited for a second.').includes(keep), look)
+  assert.ok(!firstLine('The keeper waited for a second keeper.').includes(keep), look)
   assert.ok(prompt.split('\n')[0].includes(keep))
   if (!casaExata) {
     assert.match(prompt.split('\n')[1],/no beam/)
@@ -53,6 +82,21 @@ for (const segundosAlvo of [35,60]) for (const casaExata of [false,true]) for(co
   assert.match(mismatch.blocos.map(b=>b.input.prompt).join(' '),/hatch opens in the ground/i)
 }
 console.log('PASS: 3 looks x 2 profiles at 15s, 35/60s x 2 profiles x 2 aspects + ambiguity, mismatched script, timing, shot budgets')
+
+// Check the last actual provider block without changing timing or rewriting the script.
+for (const segundosAlvo of [30,35,45,60]) for (const casaExata of [false,true]) for (const aspecto of ['9:16','16:9']) {
+  for (const [cue, expected] of [['The rabbit waits for a second.', true],['The rabbit waits for a second rabbit.', false]]) {
+    const narration = [cue,...lines.slice(1)]
+    const req = { segundosAlvo,casaExata,aspecto,modo:'public',narracaoCompleta:narration.join(' '),
+      cenas:narration.map((voiceover,i)=>({prompt:shots[i],voiceover,seconds:segundosAlvo/6})) }
+    const original = JSON.stringify(req)
+    const built = plan(req)
+    assert.equal(JSON.stringify(req),original)
+    assert.equal(built.blocos.reduce((n,b)=>n+b.duration,0),segundosAlvo)
+    assert.equal(built.blocos.at(-1).input.prompt.split('\n')[0].includes('white rabbit'),expected,segundosAlvo+'s '+cue)
+  }
+}
+console.log('PASS: temporal vs ordinal in narration, visuals, 15/30/35/45/60s prompts and both profiles')
 
 const { DETAIL_MEMORY_1312 } = load('lib/cinematic/visualMemory.ts')
 const bakeryLines=['Rain hammered the glass roof of the empty station.','A baker in a red coat stood beside the last train, holding a golden key.','Every evening, the baker tried the same locked blue door beneath the station clock.','Tonight, the key finally turned.','The blue door opened onto a tiny bakery, warm and bright.','Fresh bread waited on the counter.','The baker broke the first loaf in half.','Steam rose like a little cloud, and the station clock started ticking again.']
