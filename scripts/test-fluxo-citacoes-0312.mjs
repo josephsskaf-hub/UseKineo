@@ -30,6 +30,9 @@ const replacements = {
 }
 const load = offlineModules({ mocks, replacements })
 const baseSitemap = execFileSync('git', ['show', '3e53b0ff7:app/sitemap.ts'], { encoding: 'utf8' })
+// Preserve the exact six-page historical change. Later independent publications
+// also add paths and advance dates, so verify today's sitemap separately.
+const reviewedSitemap = execFileSync('git', ['show', '449553ca378cb61e5f7f99b5d985f99e95b4d21e:app/sitemap.ts'], { encoding: 'utf8' })
 const historicalFiles = [story, horror, 'app/sitemap.ts', 'lib/growth/storyVideoPage.ts', 'lib/seo/intentPages.ts', 'lib/seo/paginasCitadas0511.ts', 'lib/seo/paginasLote1.ts', 'lib/seo/paginasLote1Paths.ts', 'lib/seo/trafego2310.ts']
 const historical = offlineModules({ mocks, replacements: {
   ...replacements,
@@ -109,10 +112,13 @@ for (const mode of ['off', 'internal', 'public']) {
   assert.equal(candidate(seal).FILME_15S_SEM_H3_0212, mode)
   const base = offlineModules({ mocks, replacements: { ...modeReplacements, 'app/sitemap.ts': baseSitemap } })
   const oldDates = dates(base)
-  const newDates = dates(candidate)
+  const newDates = dates(offlineModules({ mocks, replacements: { ...modeReplacements, 'app/sitemap.ts': reviewedSitemap } }))
+  const liveDates = dates(candidate)
+  assert.deepEqual([...candidate('lib/seo/citationFilmReview0312.ts').CITATION_FILM_REVIEW_PATHS].sort(), revisedPaths)
   assert.deepEqual([...newDates.keys()], [...oldDates.keys()])
   assert.deepEqual([...newDates.keys()].filter(path => newDates.get(path) !== oldDates.get(path)).sort(), revisedPaths)
   for (const path of revisedPaths) {
+    assert.ok(liveDates.has(path) && liveDates.get(path) >= newDates.get(path), 'Missing or regressed ' + path)
     assert.equal(newDates.get(path), '2026-12-03T18:47:00.000Z', mode + ' ' + path)
     assert.ok(newDates.get(path) > oldDates.get(path), mode + ' ' + path)
     if (mode === 'public') console.log(path, oldDates.get(path), '→', newDates.get(path))

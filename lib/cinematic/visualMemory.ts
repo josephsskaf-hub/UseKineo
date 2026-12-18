@@ -25,6 +25,27 @@ function hasVisualChange(text: string, ambiguous: Set<string>): boolean {
 const cartoonActors = actors + '|snowman|panda|otter|turtle|raccoon|dinosaur|elephant|monkey|bulldog'
 const roles = 'keeper|sailor|baker|pilot|rider|child|girl|boy|woman|man|' + cartoonActors
 const rolePresent = new RegExp('\\b(?:' + roles + ')\\b', 'i')
+// Names only discriminate repeated roles. They are never appended to prompts.
+// Do not infer a shared costume or a continuous action just because two
+// separately introduced characters are both described as "the bulldog".
+const namedBefore = new RegExp('(?:^|[^\\p{L}])([\\p{Lu}][\\p{L}’-]{1,39}),? (?:the|an?) (?:(?:tiny|little|young|baby|small|' + colors + ') ){0,2}(' + roles + ')\\b','gu')
+const namedAfter = new RegExp('\\b(' + roles + ') (?:named|called) ([\\p{Lu}][\\p{L}’-]{1,39})(?![\\p{L}’-])','gu')
+export function conflictingNamedRoles(lines: readonly string[]): Set<string> {
+  const names = new Map<string, string>()
+  const conflict = new Set<string>()
+  function add(role: string, name: string) {
+    const previous = names.get(role)
+    if (previous && previous !== name) conflict.add(role)
+    names.set(role, name)
+  }
+  for (const line of lines) {
+    for (const [,name,role] of line.matchAll(namedBefore)) {
+      if (!/^(?:Then|Now|When|Suddenly|Finally|Meanwhile|Next|Behind|Above|Below|Inside|Outside|While|As|But|If|And|Beside|Near|Under|After|Before|Only|With|At|On|In|By|Is)$/.test(name)) add(role, name)
+    }
+    for (const [,role,name] of line.matchAll(namedAfter)) add(role,name)
+  }
+  return conflict
+}
 const plurals: Record<string,string> = { child:'children', man:'men', woman:'women', snowman:'snowmen', wolf:'wolves', puppy:'puppies', bunny:'bunnies', scarf:'scarves' }
 function many(role: string, story: string): boolean {
   const plural = plurals[role] ?? role + '(?:s|es)'
@@ -101,8 +122,22 @@ function markingBindings(visuals: readonly string[], narration: string, story: s
   }
   return result
 }
+// Resolve just the two adjacent, explicit attributes of the same subject.
+// Do not remove any action, other actor, handoff or negation from the checks.
+// These views are for matching only. The rendered shot itself stays untouched.
+const markThenWear = new RegExp(markings.source + ',? (?:and )?(?=(?:wears|wearing) )', 'gi')
+const wearThenMark = new RegExp(garment.source + '(?:,? (?:and )?(?=has )|, (?=with ))', 'gi')
+function characterBindings(visuals: readonly string[], narration: string, story: string): string[] {
+  if (transfer.test(story) || depiction.test(story)) return []
+  const wardrobe = visuals.map(shot => shot.replace(markThenWear,
+    (phrase, owner) => / with | and $/i.test(phrase) ? owner + ' ' : phrase))
+  const markingsOnly = visuals.map(shot => shot.replace(wearThenMark,
+    (phrase, owner) => / wearing | wears .* and $/i.test(phrase) ? owner + ' ' : phrase))
+  return [...costumeBindings(wardrobe, narration, bindingStory(wardrobe, narration)),
+    ...markingBindings(markingsOnly, narration, story)]
+}
 export function recurringTraits(visuals: readonly string[], narration: string, inferWardrobe = true): string[] {
-  const ambiguous = new Set<string>()
+  const ambiguous = conflictingNamedRoles([...visuals,narration])
   if (visuals.length < 2 || hasVisualChange(narration, ambiguous) || visuals.some(s => hasVisualChange(s, ambiguous))) return []
   const candidates = new Map<string, Set<string>>()
   for (const s of [...visuals,narration]) {
@@ -128,7 +163,7 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     for (const role of owners) {
       const colorsForRole = new Set(pair.filter(m => m[1] === role).map(m => m[2]))
       const word = new RegExp('\\b' + role + '\\b', 'gi')
-      if (colorsForRole.size !== 1 || many(role,all) ||
+      if (colorsForRole.size !== 1 || ambiguous.has(role) || many(role,all) ||
           visuals.filter(v => v.match(word)).length < 2 || visuals.some(v => (v.match(word)?.length ?? 0) > 1)) break
       bindings.push(role + ' wearing ' + [...colorsForRole][0] + ' ' + outfit)
     }
@@ -150,11 +185,12 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     // or their species is ambiguous (e.g. two rabbits in matching shirts).
     if (isOutfit.test(noun)) {
       const seen = new Set(Array.from(story.matchAll(garment)).filter(m => m[3] === noun).map(m => m[1]))
-      if (seen.size > 1 || [...seen].some(role => many(role,story))) continue
+      if (seen.size > 1 || [...seen].some(role => ambiguous.has(role) || many(role,story))) continue
     }
     const owners = new Set(Array.from(narration.toLowerCase().matchAll(worn))
       .filter(m => m[2] + ' ' + m[3] === item).map(m => m[1]))
     const owner = owners.size === 1 ? [...owners][0] : ''
+    if (isOutfit.test(noun) && [...owners].some(role => ambiguous.has(role))) continue
     if (owner && !negated(owner,narration) && !many(owner,all) &&
         visuals.filter(v => new RegExp('\\b' + owner + '\\b','i').test(v)).length >= 2) {
       stable.push(owner + ' wearing ' + item)
@@ -162,7 +198,7 @@ export function recurringTraits(visuals: readonly string[], narration: string, i
     if (stable.length >= 5) break
   }
   if (!inferWardrobe) return stable
-  const bindings = [...costumeBindings(visuals, narration, story), ...markingBindings(visuals, narration, story)]
+  const bindings = characterBindings(visuals, narration, story).filter(t => !ambiguous.has(t.split(' ')[0]))
   if (!bindings.length) return stable
   const bound = new Set(bindings.filter(b => b.includes(' wearing ')).map(b => b.split(' wearing ')[1]))
   return [...new Set([...bindings, ...stable.filter(t => !bound.has(t))])].slice(0,5)

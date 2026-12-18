@@ -101,7 +101,11 @@ const BLOCOS = [
 
 /** Tira os consertos do GenerateClient (em memória). Arquivo sem a marca = volta igual (o conserto ainda não está nesta árvore). */
 export function desfazStudioFantasma1510(rel, src) {
-  src = semConsertos2710(src, rel) // KINEO-CONSERTOS-2710
+  return desfazSomenteStudioFantasma1510(rel, semConsertos2710(src, rel))
+}
+
+// Historical snapshots at the original release have no later changes to undo.
+export function desfazSomenteStudioFantasma1510(rel, src) {
   if (rel !== GEN || typeof src !== 'string' || !src.includes(MARCA_STUDIO_FANTASMA_1510)) return src
   const crlf = src.includes('\r\n')
   let s = crlf ? src.replace(/\r\n/g, '\n') : src

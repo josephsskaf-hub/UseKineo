@@ -120,6 +120,7 @@ async function fetchResilienteSemDinheiro(url: string, init: RequestInit): Promi
   let ultimoErro: unknown = null
   for (let i = 0; i < esperas.length; i += 1) {
     if (esperas[i] > 0) await new Promise((r) => setTimeout(r, esperas[i]))
+    if (init.signal?.aborted) throw new EditorTimeout()
     try {
       return await fetch(url, init)
     } catch (e) {
@@ -134,6 +135,8 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { normalizePngForUpload } from '@/lib/ads/uploadFootage' // KINEO-PNG-CINZA-2026-09-28
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { BrollPlan } from '@/lib/broll/types'
+import { startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, type ScenePlanning } from '@/lib/create/scenePlanning'
+import { activeRenderDuration } from '@/lib/standardDurations'
 // KINEO-TRIAL-SURFACES-2026-08-07 — import de TIPO apenas (apagado no build,
 // nenhum codigo de servidor viaja), mesmo padrao de components/TrialDowngradeModal.
 // O tipo vem da MESMA definicao que /api/credits serializa: renomear a fase la
@@ -2097,9 +2100,17 @@ export default function GenerateClient({
   // sub-render race the disabled button can't: two clicks before React
   // re-renders both see phase==='options'. The ref flips synchronously.
   const generationInFlightRef = useRef(false)
-  // #359 Camera B — holds the in-flight broll-plan fetch so handleGenerate can
-  // AWAIT it (no more fire-and-forget) before calling generate-video-fast.
-  const brollPlanPromiseRef = useRef<Promise<BrollPlan | null> | null>(null)
+  // #359 Camera B — share the bounded plan between review and dispatch.
+  // Invalidating the handle also disarms any late callback from a prior plan.
+  const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const editorRevisionRef = useRef(0)
+  const cancelScenePlanning = useCallback(() => {
+    editorRevisionRef.current++
+    const current = scenePlanningRef.current
+    scenePlanningRef.current = null
+    current?.cancel()
+  }, [])
+  useEffect(() => cancelScenePlanning, [cancelScenePlanning])
   // Clear the guard once we settle into any non-processing phase so the next
   // legitimate generation is allowed.
   useEffect(() => {
@@ -8048,20 +8059,41 @@ export default function GenerateClient({
   // never introduce a new dead end.
   async function refreshServerActiveRender(): Promise<ServerActiveRenderProbe | null> {
     try {
-      const res = await fetch('/api/compose/active', { cache: 'no-store' })
+      // A silent status endpoint must not pin the editor. Keep the prior
+      // resumable job until a complete, authoritative response replaces it.
+      const read = async (signal?: AbortSignal) => {
+        const response = await fetch('/api/compose/active', { cache: 'no-store', signal })
+        if (!response.ok) return null
+        return await response.json() as Record<string, unknown> | null
+      }
+      let data: Record<string, unknown> | null
+      if (typeof setTimeout === 'function') {
+        const controller = typeof AbortController === 'function' ? new AbortController() : undefined
+        let timer: ReturnType<typeof setTimeout> | undefined
+        try {
+          const deadline = new Promise<null>(resolve => {
+            timer = setTimeout(() => { resolve(null); controller?.abort() }, 15_000)
+          })
+          data = await Promise.race([read(controller?.signal), deadline])
+        } finally { clearTimeout(timer) }
+      } else {
+        data = await read()
+      }
       // KINEO-GATE-SERVER-IDLE-2026-08-16 — 401/500/rede caida NAO sao "idle".
       // A pior hipotese desta sessao e justamente a sessao do cliente quebrada,
       // e ela devolve 401 aqui: tratar 401 como prova de ociosidade abriria o
       // portao pelo motivo errado. So um 200 lido ate o fim afirma alguma coisa.
-      if (!res.ok) { serverProbeProvesIdleRef.current = false; return null }
-      const data = await res.json().catch(() => null) as Record<string, unknown> | null
-      if (!data) { serverProbeProvesIdleRef.current = false; return null }
-      serverProbeProvesIdleRef.current = data.state !== 'rendering'
+      if (!data || typeof data.state !== 'string' || !['rendering','none','completed','failed'].includes(data.state) ||
+          (data.degraded !== undefined && typeof data.degraded !== 'boolean')) {
+        serverProbeProvesIdleRef.current = false
+        return null
+      }
       serverProbeDegradedRef.current = data.degraded === true
+      if (serverProbeDegradedRef.current) { serverProbeProvesIdleRef.current = false; return null }
+      serverProbeProvesIdleRef.current = data.state !== 'rendering'
       let probe: ServerActiveRenderProbe | null = null
       if (data.state === 'rendering') {
         const startedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')
-        const rawDuration = Number(data.duration)
         const renderId =
           typeof data.render_id === 'string' && data.render_id.trim() ? data.render_id.trim() : null
         probe = {
@@ -8070,7 +8102,7 @@ export default function GenerateClient({
           resumable: data.resumable === false ? false : Boolean(renderId),
           startedAtMs: Number.isFinite(startedAtMs) ? startedAtMs : Date.now(),
           quality: typeof data.quality === 'string' && data.quality ? data.quality : 'fast',
-          duration: rawDuration === 60 ? 60 : rawDuration === 90 ? 90 : 45,
+          duration: activeRenderDuration(data.duration),
         }
       } else if (data.state === 'completed') {
         const completedAtMs = Date.parse(typeof data.completed_at === 'string' ? data.completed_at : '')
@@ -8541,6 +8573,8 @@ export default function GenerateClient({
     const ideia = (structuredScriptRef.current ?? prompt).trim()
     if (!ideia) return
     if (isStandaloneHttpUrl(ideia)) { setScriptLinkRejected(true); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
+    const revision = editorRevisionRef.current
+    const staleIdea = () => revision !== editorRevisionRef.current || (structuredScriptRef.current ?? prompt).trim() !== ideia
     setAuthoring(true)
     setError(null)
     void trackEvent('script_authoring_requested', {
@@ -8551,8 +8585,8 @@ export default function GenerateClient({
     try {
       // KINEO-REDE-OSCILA-2026-08-28 — rota pura, sem débito: rede piscou,
       // tenta de novo sozinho em vez de mostrar erro (ver helper no topo).
-      const res = await fetchResilienteSemDinheiro('/api/generate-script', {
-        method: 'POST',
+      const { res, data } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
+        method: 'POST', signal,
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         // KINEO-351 — o CTA mandava só { topic, language }, e a rota é calibrada
@@ -8567,8 +8601,8 @@ export default function GenerateClient({
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
           engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality, // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — writer uses the same speech ruler as the guard
         }),
-      })
-      const data = await res.json().catch(() => ({}))
+      }), 75_000)
+      if (staleIdea()) return
       if (res.status === 401) {
         setExpandState({ kind: 'auth_required' })
         void trackEvent('script_authoring_failed', { http: 401, reason: 'auth_required' })
@@ -8598,12 +8632,13 @@ export default function GenerateClient({
         target_seconds: data?.targetSeconds ?? null,
       })
       setAuthoredScript(data.script.trim())
-    } catch {
+    } catch (error) {
+      if (staleIdea()) return
       setExpandState({
         kind: 'transient_failure',
         canRetry: true,
         retryOp: 'authoring',
-        message: 'We could not reach the writer. Check your connection and try again.',
+        message: error instanceof EditorTimeout ? scriptExpiredMessage(capacityLocale) : 'We could not reach the writer. Check your connection and try again.',
       })
       void trackEvent('script_authoring_failed', { http: 0 })
     } finally {
@@ -9033,7 +9068,9 @@ export default function GenerateClient({
     // Manual, onboarding and URL-triggered analysis all share this gate. A
     // click during the auth lookup must not race a restored composing job and
     // orphan it when the later analysis response commits its own phase.
+    const beforeRestore = editorRevisionRef.current
     if (!(await waitForActiveRenderRestore())) {
+      if (beforeRestore !== editorRevisionRef.current) return
       // KINEO-GATE-UX-2026-07-31 — production data (31/07 08:44Z) killed the
       // "zombie snapshot" theory: the blocked user had a REAL render in
       // flight (compose claimed 08:35:06Z, completed 08:46:54Z) and hammered
@@ -9063,6 +9100,7 @@ export default function GenerateClient({
       })
       return
     }
+    if (beforeRestore !== editorRevisionRef.current) return
     const override = typeof overridePrompt === 'string' ? overridePrompt : undefined
     const rawSource = (override ?? structuredScriptRef.current ?? prompt).trim()
     if (!rawSource) {
@@ -9077,6 +9115,10 @@ export default function GenerateClient({
       generationAttemptRef.current = newGenerationAttemptId()
       preserveGenerationAttemptRef.current = false // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
     }
+    cancelScenePlanning()
+    const revision = editorRevisionRef.current
+    setBrollPlan(null)
+    setBrollPlanLoading(false)
     trackEvent('analyze_idea_clicked', {
       attempt_id: generationAttemptRef.current,
       mode,
@@ -9143,8 +9185,8 @@ export default function GenerateClient({
       try {
         // KINEO-REDE-OSCILA-2026-08-28 — idem: o wifi do cliente não pode
         // ser sentença de morte de um roteiro que ainda nem custou nada.
-        const sgRes = await fetchResilienteSemDinheiro('/api/generate-script', {
-          method: 'POST',
+        const { res: sgRes, data: sgData } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
+          method: 'POST', signal,
           headers: { 'Content-Type': 'application/json' },
           // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — o escritor precisa saber PARA QUEM escreve: a duração
           // pedida e o motor (a régua do Kineo 1 é a voz da persona, ~2,8 pal/s; a hollywood é 2,3). Sem
@@ -9158,10 +9200,10 @@ export default function GenerateClient({
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
           }),
-        })
+        }), 75_000)
+        if (revision !== editorRevisionRef.current) return
         if (sgRes.ok) {
-          const sgData = await sgRes.json()
-          if (typeof sgData.script === 'string' && sgData.script.trim()) {
+          if (typeof sgData?.script === 'string' && sgData.script.trim()) {
             source = sgData.script.trim()
             // #362 — keep the marked script for submission; show clean text.
             structuredScriptRef.current = source
@@ -9210,7 +9252,7 @@ export default function GenerateClient({
           // "Your free videos and credits are untouched" é verdadeira.
           let capacityDown = false
           try {
-            const sgErr = await sgRes.clone().json()
+            const sgErr = sgData
             capacityDown = sgErr?.code === 'engine_capacity'
             if (capacityDown && typeof sgErr?.error === 'string' && sgErr.error.trim()) {
               // A copy vem do SERVIDOR (ENGINE_CAPACITY_MESSAGE, fonte única em
@@ -9232,6 +9274,11 @@ export default function GenerateClient({
         // If generate-script fails for any reason, we fall through with the
         // original raw prompt — degraded but not broken.
       } catch (err) {
+        if (revision !== editorRevisionRef.current) return
+        if (err instanceof EditorTimeout) {
+          returnToScriptAfterPlanTimeout('scripting')
+          return
+        }
         // Non-blocking — proceed with rawSource if the extra step throws.
         // KINEO-ANALYZE-CEGO-2026-08-14 — mesmo ponto cego, mesmo remédio: 10
         // pessoas em 14 dias, a última hoje 14:47Z, e o banco só sabia
@@ -9263,8 +9310,6 @@ export default function GenerateClient({
 
     setPhase('analyzing')
 
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 50000)
     // KINEO-FETCH-ARRANCADO-2026-08-15 — relógio do fetch, lido só no catch.
     const analyzeStartedAt = Date.now()
     // KINEO-ANALYZE-CEGO-2026-08-14 — dívida nomeada em 16h e 19h de hoje e não
@@ -9352,7 +9397,7 @@ export default function GenerateClient({
       }
 
       const analyzeBody = JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode }) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — analyze the exact approved narration, even before React commits the mode
-      const analyzeOnce = () =>
+      const analyzeOnce = (signal: AbortSignal) =>
         fetch('/api/analyze-idea', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -9363,20 +9408,23 @@ export default function GenerateClient({
           // in code; GPT only generates the visual layer).
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — com a estrela, só a MARCA estrela:true (liga a exceção estreita da regra REAL PEOPLE), nunca as fotos.
           body: estrelaRef.current ? JSON.stringify({ ...JSON.parse(analyzeBody), estrela: true }) : analyzeBody,
-          signal: controller.signal,
+          signal,
         })
-      let res: Response
-      try {
-        res = await analyzeOnce()
-      } catch (firstErr) {
-        if (firstErr instanceof Error && firstErr.name === 'AbortError') throw firstErr
-        await new Promise((resolve) => setTimeout(resolve, 2000))
-        res = await analyzeOnce()
-      }
-      // KINEO-ANALYZE-CEGO-2026-08-14 — a partir daqui o servidor respondeu, e
-      // qualquer throw posterior é NOSSO, não da rede nem do fornecedor.
-      analyzeResponded = true
-      analyzeHttpStatus = res.status
+      const { res, data } = await readEditorJson(async signal => {
+        let response: Response
+        try {
+          response = await analyzeOnce(signal)
+        } catch (firstErr) {
+          if (signal.aborted || (firstErr instanceof Error && firstErr.name === 'AbortError')) throw firstErr
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+          if (signal.aborted || revision !== editorRevisionRef.current || Date.now() - analyzeStartedAt >= 50_000) throw firstErr
+          response = await analyzeOnce(signal)
+        }
+        analyzeResponded = true
+        analyzeHttpStatus = response.status
+        return response
+      }, 50_000)
+      if (revision !== editorRevisionRef.current) return
       if (res.status === 401) {
         // PUSH #96 — an expired session silently bounces the user to /login.
         // It never reached the funnel, so it looked like abandonment.
@@ -9384,7 +9432,7 @@ export default function GenerateClient({
         redirectToLoginPreservingPrompt()
         return
       }
-      const data = await res.json()
+      if (res.ok && (!data || typeof data !== 'object' || Array.isArray(data))) throw new Error('invalid_analysis_response')
       if (!res.ok) setRecusaResposta(data && typeof data === 'object' ? data : null) // KINEO-RECUSA-BOTAO-3110
       if (!res.ok) {
         console.error('[generate] analyze failed:', data?.error)
@@ -9496,95 +9544,47 @@ export default function GenerateClient({
       setBrollPlan(null)
       approvedCompletionRef.current = opts?.completionApproved === true // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — arm only after successful fresh analysis
 
-      if (mode === 'creator' && !opts?.completionApproved) { // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — review already supplied consent
-        // Creator Mode: show the planning phase, then the VisualDirector.
-        setPhase('broll_planning')
-        // #358 — instrumentation: timestamp the broll-plan call (Creator path).
-        if (process.env.NODE_ENV === 'development') console.log('[gen-client] broll-plan CALL', { mode: 'creator', ts: Date.now(), niche })
-        try {
-          const bpRes = await fetch('/api/generate-broll-plan', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
-          })
-          if (bpRes.ok) {
-            const bpData = await bpRes.json()
-            if (process.env.NODE_ENV === 'development') console.log('[gen-client] broll-plan RESOLVED', { mode: 'creator', ts: Date.now(), degraded: bpData?.degraded ?? null, scenes_count: Array.isArray(bpData?.scenes) ? bpData.scenes.length : 0 })
-            if (bpData.globalStyle && Array.isArray(bpData.scenes)) {
-              setBrollPlan(bpData as BrollPlan)
-              setPhase('visual_director')
-              setBrollPlanLoading(false)
-              return // Wait for user to approve via VisualDirector
-            }
-          }
-          // PUSH #96 — a Creator-mode user who silently loses the
-          // VisualDirector lands on a different screen than the one the CTA
-          // promised. Record it instead of degrading invisibly.
-          trackGenerationFailure('broll_planning', 'broll_plan_unavailable_creator', {
-            httpStatus: bpRes.status,
-          })
-        } catch (err) {
-          // Fall through — show options phase without VisualDirector
-          trackGenerationFailure('broll_planning', 'broll_plan_threw_creator', {
-            detail: err instanceof Error ? err.name : 'unknown',
-            message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
+      const review = mode === 'creator' && !opts?.completionApproved
+      const attempt = generationAttemptRef.current
+      const planning = startScenePlanning({ script: source, niche, duration: alvoAnalise, language }, !review)
+      scenePlanningRef.current = planning
+      const startedAt = Date.now()
+      void trackEvent('scene_plan_started', { attempt_id: attempt, duration: alvoAnalise, mode })
+      if (review) setPhase('broll_planning')
+      else setPhase('options')
+      const applyPlan = async () => {
+        const outcome = await planning.result
+        if (scenePlanningRef.current !== planning || outcome.state === 'cancelled') return
+        setBrollPlanLoading(false)
+        const meta = { attempt_id: attempt, duration: alvoAnalise, mode, elapsed_ms: Date.now() - startedAt }
+        void trackEvent('scene_plan_finished', { ...meta, outcome: outcome.state })
+        if (outcome.state === 'ready') {
+          setBrollPlan(outcome.plan)
+          if (review) setPhase('visual_director')
+          return
+        }
+        if (outcome.state === 'expired') {
+          // Background mode waits for explicit generation before returning the
+          // editor. A fast render might already belong to the server.
+          if (review) returnToScriptAfterPlanTimeout()
+          return
+        }
+        if (outcome.state === 'unavailable') {
+          const reason = outcome.status === null ? 'broll_plan_threw_' : 'broll_plan_unavailable_'
+          trackGenerationFailure('broll_planning', reason + (review ? 'creator' : 'autopilot'), {
+            httpStatus: outcome.status, elapsedMs: meta.elapsed_ms,
           })
         }
-        setBrollPlanLoading(false)
-        setPhase('options')
-      } else {
-        // Autopilot: kick off the broll plan AND store its promise so
-        // handleGenerate can AWAIT it before generate-video-fast (#359 Camera B).
-        setPhase('options')
-        const bpCallTs = Date.now()
-        if (process.env.NODE_ENV === 'development') console.log('[gen-client] broll-plan CALL', { mode: 'autopilot', ts: bpCallTs, niche, awaited: true })
-        brollPlanPromiseRef.current = (async (): Promise<BrollPlan | null> => {
-          try {
-            // KINEO-FAST-RETRY-2026-08-02 — one silent in-place retry on a
-            // network throw. Losing this plan silently degrades every scene to
-            // generic Pexels queries (the "random girl" regression #346 fixed).
-            let bpRes: Response
-            try {
-              bpRes = await fetch('/api/generate-broll-plan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
-              })
-            } catch {
-              await new Promise((resolve) => setTimeout(resolve, 2000))
-              bpRes = await fetch('/api/generate-broll-plan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ script: source, niche, tone: 'energetic', duration: alvoAnalise, language }),
-              })
-            }
-            if (bpRes.ok) {
-              const bpData = await bpRes.json()
-              if (process.env.NODE_ENV === 'development') console.log('[gen-client] broll-plan RESOLVED', { mode: 'autopilot', ts: Date.now(), elapsed_ms: Date.now() - bpCallTs, degraded: bpData?.degraded ?? null, scenes_count: Array.isArray(bpData?.scenes) ? bpData.scenes.length : 0 })
-              if (bpData.globalStyle && Array.isArray(bpData.scenes)) {
-                setBrollPlan(bpData as BrollPlan)
-                return bpData as BrollPlan
-              }
-            }
-            // PUSH #96 — losing the plan here means #346 falls back to generic
-            // Pexels queries, which is the exact "random girl" regression the
-            // v3.0 B-roll work fixed. It must be measurable.
-            trackGenerationFailure('broll_planning', 'broll_plan_unavailable_autopilot', {
-              httpStatus: bpRes.status,
-            })
-          } catch (err) {
-            // Non-blocking — Autopilot continues without the plan
-            trackGenerationFailure('broll_planning', 'broll_plan_threw_autopilot', {
-              detail: err instanceof Error ? err.name : 'unknown',
-              message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
-            })
-          } finally {
-            setBrollPlanLoading(false)
-          }
-          return null
-        })()
+        if (review) setPhase('options')
       }
+      if (review) await applyPlan()
+      else void applyPlan()
     } catch (err) {
+      if (revision !== editorRevisionRef.current) return
+      if (err instanceof EditorTimeout) {
+        returnToScriptAfterPlanTimeout('analyzing', { responded: analyzeResponded, httpStatus: analyzeHttpStatus, elapsedMs: Date.now() - analyzeStartedAt })
+        return
+      }
       console.error('[generate] analyze threw:', err)
       setError(opts?.fromTopic ? 'Could not analyze topic. Please try again.' : 'Could not analyze that idea. Please try again.')
       // PUSH #96 — separate the 50s AbortController timeout from a genuine
@@ -9606,8 +9606,6 @@ export default function GenerateClient({
         },
       )
       setPhase('idle')
-    } finally {
-      clearTimeout(timeoutId)
     }
   }
 
@@ -9657,18 +9655,19 @@ export default function GenerateClient({
     setApplyingSuggestion(index)
     setError(null)
     trackEvent('viral_suggestion_apply', { suggestion: suggestion.slice(0, 80) })
+    const revision = editorRevisionRef.current
     try {
-      const res = await fetch('/api/apply-suggestion', {
-        method: 'POST',
+      const { res, data } = await readEditorJson(signal => fetch('/api/apply-suggestion', {
+        method: 'POST', signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ script: baseScript, suggestion, language, duration }),
-      })
+      }), 50_000)
+      if (revision !== editorRevisionRef.current || (structuredScriptRef.current ?? analysis?.voiceoverScript ?? prompt).trim() !== baseScript) return
       if (res.status === 401) {
         redirectToLoginPreservingPrompt()
         return
       }
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || typeof data.script !== 'string' || !data.script.trim()) {
+      if (!res.ok || typeof data?.script !== 'string' || !data.script.trim()) {
         setError('Could not apply that suggestion. Please try again.')
         return
       }
@@ -9676,6 +9675,7 @@ export default function GenerateClient({
       // skipPreview keeps the user in flow (no script-review gate).
       await handleAnalyze(data.script.trim(), { skipPreview: true })
     } catch {
+      if (revision !== editorRevisionRef.current) return
       setError('Could not apply that suggestion. Please try again.')
     } finally {
       setApplyingSuggestion(null)
@@ -9684,7 +9684,28 @@ export default function GenerateClient({
 
   // Phase 3 — Creator Mode: user approved the VisualDirector plan.
   // Store the approved plan and move to the options step for final generation.
+  // No cinematic request, claim or debit has been made for this click.
+  // Preserve the editor and script. A new submission must be explicit.
+  function returnToScriptAfterPlanTimeout(stage: 'scripting' | 'analyzing' | 'broll_planning' = 'broll_planning',
+    info: { responded: boolean; httpStatus?: number | null; elapsedMs?: number } = { responded: false }) {
+    cancelScenePlanning()
+    setBrollPlanLoading(false)
+    generationInFlightRef.current = false
+    approvedCompletionRef.current = false
+    activationAutoGenerateRef.current = false
+    onboardingAutoGenerateRef.current = false
+    studioAutoFirePendingRef.current = false
+    filmeGratisDespachoRef.current = null
+    recusaDespachoRef.current = null
+    const reason = stage === 'analyzing' ? 'analyze_timeout_50s' : stage === 'scripting' ? 'script_timeout_before_dispatch' : 'scene_plan_timeout_before_dispatch'
+    trackGenerationFailure(stage, reason, info)
+    setError(stage === 'scripting' ? scriptExpiredMessage(capacityLocale) : scenePlanExpiredMessage(capacityLocale))
+    setPhase('idle')
+  }
+
   function handleApproveVisualDirector(approvedPlan: BrollPlan) {
+    cancelScenePlanning()
+    setBrollPlanLoading(false)
     setBrollPlan(approvedPlan)
     setPhase('options')
   }
@@ -9709,9 +9730,10 @@ export default function GenerateClient({
     const current = brollPlan.scenes.find((s) => s.sceneNumber === sceneNumber)
     if (!current) return
     setSceneRegenError(null)
+    const revision = editorRevisionRef.current
     try {
-      const res = await fetch('/api/regenerate-scene', {
-        method: 'POST',
+      const { res, data } = await readEditorJson(signal => fetch('/api/regenerate-scene', {
+        method: 'POST', signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sceneNumber,
@@ -9722,8 +9744,8 @@ export default function GenerateClient({
           currentPrompt: current.brollPrompt,
           globalStyle: brollPlan.globalStyle,
         }),
-      })
-      const data = await res.json().catch(() => null)
+      }), 50_000)
+      if (revision !== editorRevisionRef.current) return
       const newPrompt = typeof data?.brollPrompt === 'string' ? data.brollPrompt.trim() : ''
       if (!res.ok || !newPrompt) {
         // PUSH #93 — no longer swallowed: show the failure on the scene card.
@@ -9742,7 +9764,7 @@ export default function GenerateClient({
         return {
           ...prev,
           scenes: prev.scenes.map((s) => {
-            if (s.sceneNumber !== sceneNumber) return s
+            if (s.sceneNumber !== sceneNumber || s !== current) return s
             // PUSH #93 — merge the flat partial; keep narration/caption/timing.
             return {
               ...s,
@@ -9782,6 +9804,7 @@ export default function GenerateClient({
       // scene by sceneNumber; other cards keep their local draft state.
       setBrollPlanRevision((n) => n + 1)
     } catch {
+      if (revision !== editorRevisionRef.current) return
       // PUSH #93 — previously "// Non-blocking", which hid every failure.
       setSceneRegenError({
         sceneNumber,
@@ -9790,36 +9813,22 @@ export default function GenerateClient({
     }
   }
 
-  // Phase 3 — Creator Mode: regenerate the entire broll plan.
+  // Keep the last reviewed plan if a replacement fails or is cancelled.
   async function handleRegenerateAllScenes() {
     if (!analysis || !prompt) return
+    cancelScenePlanning()
+    const planning = startScenePlanning({ script: prompt, niche: analysis.niche, duration, language }, false)
+    scenePlanningRef.current = planning
     setBrollPlanLoading(true)
-    try {
-      const res = await fetch('/api/generate-broll-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          script: prompt,
-          niche: analysis.niche,
-          tone: 'energetic',
-          duration,
-          language,
-        }),
-      })
-      if (res.ok) {
-        const data = await res.json()
-        if (data.globalStyle && Array.isArray(data.scenes)) {
-          setBrollPlan(data as BrollPlan)
-          // PUSH #94 — a whole new plan: every scene's content differs, so
-          // VisualDirector's diff marks them all changed and re-seeds each card.
-          setSceneRegenError(null)
-          setBrollPlanRevision((n) => n + 1)
-        }
-      }
-    } catch {
-      // Non-blocking
-    } finally {
-      setBrollPlanLoading(false)
+    const outcome = await planning.result
+    if (scenePlanningRef.current !== planning) return
+    setBrollPlanLoading(false)
+    if (outcome.state === 'ready') {
+      setBrollPlan(outcome.plan)
+      setSceneRegenError(null)
+      setBrollPlanRevision((n) => n + 1)
+    } else if (outcome.state === 'expired') {
+      setError(scenePlanExpiredMessage(capacityLocale))
     }
   }
 
@@ -10250,7 +10259,9 @@ export default function GenerateClient({
     generationInFlightRef.current = true
     dispatchedPromptRef.current = prompt // KINEO-TOPICO-DO-DESPACHO
 
+    const dispatchRevision = editorRevisionRef.current
     if (!(await waitForActiveRenderRestore())) {
+      if (dispatchRevision !== editorRevisionRef.current) return
       // The gate rejected the attempt: release the claim taken above, or the
       // page stays permanently un-clickable — the exact failure mode this
       // commit exists to remove.
@@ -10279,6 +10290,7 @@ export default function GenerateClient({
       })
       return
     }
+    if (dispatchRevision !== editorRevisionRef.current) return
     // Adversarial review 2/2 — the claim above is NOT hermetic across the await:
     // the effect at the top of this component clears generationInFlightRef on
     // every transition to a non-processing phase, and the restore effect can
@@ -10308,6 +10320,13 @@ export default function GenerateClient({
       Date.now() - serverActiveRenderRef.current.startedAtMs < SERVER_ACTIVE_RENDER_WINDOW_MS
     ) {
       const freshProbe = await refreshServerActiveRender()
+      if (dispatchRevision !== editorRevisionRef.current) return
+      if (!freshProbe && (!serverProbeProvesIdleRef.current || serverProbeDegradedRef.current)) {
+        generationInFlightRef.current = false
+        setError(renderCheckMessage(capacityLocale))
+        trackGenerationFailure('idle', 'generate_previous_render_unconfirmed')
+        return
+      }
       if (
         freshProbe?.state === 'rendering' &&
         freshProbe.resumable &&
@@ -10366,12 +10385,13 @@ export default function GenerateClient({
       const inChars = trimmed.length
       let outChars = 0
       try {
-        const cr = await fetch('/api/diretor/suggest', {
+        const { res: cr, data: cd } = await readEditorJson(signal => fetch('/api/diretor/suggest', {
           method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+          signal,
           body: JSON.stringify({ text: trimmed, mode: 'ai', engine: motorDoEnvio, duration: duration <= MAX_NEW_FILM_SECONDS ? duration : MAX_NEW_FILM_SECONDS, language, aspect: aspectRequested, rewriteConsent: false }),
-        })
-        const cd = (await cr.json().catch(() => ({}))) as { suggestion?: { text?: string } }
-        const condensado = typeof cd.suggestion?.text === 'string' ? cd.suggestion.text.trim() : ''
+        }), 50_000)
+        if (dispatchRevision !== editorRevisionRef.current || !generationInFlightRef.current) return
+        const condensado = typeof cd?.suggestion?.text === 'string' ? cd.suggestion.text.trim() : ''
         if (cr.ok && condensado && condensado.length <= tetoEnvio) {
           trimmed = condensado
           outChars = condensado.length
@@ -10379,6 +10399,7 @@ export default function GenerateClient({
           setPrompt(condensado)
         }
       } catch { /* falha aberta */ }
+      if (dispatchRevision !== editorRevisionRef.current || !generationInFlightRef.current) return
       void trackEvent('long_text_condensed_before_dispatch', { in_chars: inChars, out_chars: outChars, ok: outChars > 0, limit: tetoEnvio, engine: motorDoEnvio })
     }
     // KINEO-PROMPT-LONGO-0312 [CEO 03/12, afiliado 8a686106 em 02/12] — a condensação acima falha ABERTA (sem condensado, ou condensado acima do teto, segue o
@@ -10419,8 +10440,7 @@ export default function GenerateClient({
       series_continuation: searchParams?.get('series') === '1',
       continuation_source: searchParams?.get('continuation_source') ?? null,
     }
-    // These legacy dashboard events now mean an actual render dispatch, not an
-    // analysis click (which historically double-counted preview confirmation).
+    // Client intent only. Confirm dispatch separately after scene planning.
     geracaoInicioRef.current = Date.now() // KINEO-STUDIO-FANTASMA-1510
     trackEvent('generate_started', dispatchMetadata)
     trackEvent('video_generation_started', dispatchMetadata)
@@ -10555,7 +10575,17 @@ export default function GenerateClient({
         generationAttemptRef.current = cinematicGenerationId
         // L2B - thread the smart BrollPlan into the AI engine (same plan Fast uses)
         let cinePlan: BrollPlan | null = brollPlan
-        if (!cinePlan && brollPlanPromiseRef.current) { try { cinePlan = await brollPlanPromiseRef.current } catch { cinePlan = null } }
+        const pendingPlan = scenePlanningRef.current
+        if (!cinePlan && pendingPlan) {
+          const outcome = await pendingPlan.result
+          if (scenePlanningRef.current !== pendingPlan || generationAttemptRef.current !== cinematicGenerationId ||
+              !generationInFlightRef.current || outcome.state === 'cancelled') return
+          if (outcome.state === 'expired') {
+            returnToScriptAfterPlanTimeout()
+            return
+          }
+          if (outcome.state === 'ready') cinePlan = outcome.plan
+        }
         const cineUsable = !!cinePlan && cinePlan.degraded !== true && Array.isArray(cinePlan.scenes) && cinePlan.scenes.length > 0 &&
           (aiEngine !== 'seedance' || duration !== 15 || !parseUserScript(trimmed).hasMarkers ||
             planMatchesScript(trimmed, cinePlan.scenes))
@@ -10645,6 +10675,7 @@ export default function GenerateClient({
         }
         while (true) {
           try {
+            if (!reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -10652,6 +10683,9 @@ export default function GenerateClient({
               // Sem teto, uma lambda que morre sem responder deixa este `await`
               // pendurado para sempre — e nem o laço nem a instrumentação rodam.
               signal: dispatchTimeoutSignal(CINEMATIC_DISPATCH_TIMEOUT_MS),
+            })
+            void trackEvent('cinematic_request_response', {
+              attempt_id: cinematicGenerationId, duration, http_status: res.status, retry: reconnectAttempt > 0,
             })
             data = await res.json().catch(() => ({})) as Record<string, unknown>
           } catch {
@@ -10986,8 +11020,15 @@ export default function GenerateClient({
         // (degraded=false). A degraded plan = generic built-template queries, so
         // we fall back to the script's [Pexels:] markers in that case.
         let plan: BrollPlan | null = brollPlan
-        if (!plan && brollPlanPromiseRef.current) {
-          try { plan = await brollPlanPromiseRef.current } catch { plan = null }
+        const pendingPlan = scenePlanningRef.current
+        if (!plan && pendingPlan) {
+          const attempt = generationAttemptRef.current
+          const outcome = await pendingPlan.result
+          if (scenePlanningRef.current !== pendingPlan || generationAttemptRef.current !== attempt ||
+              outcome.state === 'cancelled') return
+          // The existing server job may already be running. Use the standard
+          // no-plan path for the same attempt instead of offering a new job.
+          if (outcome.state === 'ready') plan = outcome.plan
         }
         const planUsable = !!plan && plan.degraded !== true && Array.isArray(plan.scenes) && plan.scenes.length > 0
         const brollQueries = planUsable
@@ -12079,6 +12120,7 @@ export default function GenerateClient({
   }
 
   function handleReset() {
+    cancelScenePlanning()
     selectedInThisEditor.current = (PAREDE_EPISODIO_0712 || SITE_NOVO_SALVIA_0712 || siteNovoActive) ? '' : null
     originalEpisodeText.current = null
     setEpisodeWall(null)

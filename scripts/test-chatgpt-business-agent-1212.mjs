@@ -47,7 +47,7 @@ function browser(allowlist, capture, entry = url, referrer = 'https://chatgpt.co
   const window = { location: entry }
   const document = { referrer, cookie: '' }
   const globals = {
-    window, document, localStorage: storage(local), sessionStorage: storage(session),
+    window, document, navigator: { language: 'pt-BR' }, localStorage: storage(local), sessionStorage: storage(session),
     fetch: (_path, req) => {
       posted.push(JSON.parse(req.body))
       return Promise.resolve({ ok: true, json: async () => ({ ok: true }) })
@@ -60,6 +60,7 @@ function browser(allowlist, capture, entry = url, referrer = 'https://chatgpt.co
   }, globals)
   const client = load(capture, {
     react: { useEffect: (fn) => fn() },
+    '@/lib/ui/interfaceLanguage': load(read('lib/ui/interfaceLanguage.ts')),
     '@/lib/analytics': { ...analytics, trackEvent: (name, data) => calls.push([name, data]) },
     '@/lib/deviceClass': { deviceClass: () => 'desktop' },
     '@/lib/referral': { captureRefOnce: () => {} },
@@ -95,6 +96,23 @@ function verify(allowlistCode, captureCode) {
   positive.analytics.trackSignupSource()
   assert.equal(positive.posted[0].signup_utm_source, source)
   assert.equal(positive.posted[0].signup_utm_campaign, campaign)
+
+  for (const path of ['/create/film','/create/cartoon','/ai-shorts-series','/chatgpt-to-youtube-shorts','/originals','/pricing']) {
+    const entry = new URL(path + url.search, url)
+    const page = browser(allowlist, captureCode, entry, '')
+    const landing = page.calls.find(([key]) => key === name)?.[1]
+    assert.equal(landing?.source, source, path)
+    assert.equal(landing?.utm_campaign, campaign, path)
+    page.analytics.trackSignupSource()
+    assert.equal(page.posted[0]?.signup_utm_source, source, path)
+    assert.equal(page.posted[0]?.signup_utm_campaign, campaign, path)
+    if (path.startsWith('/create/')) {
+      const redirect = new URL(page.analytics.publicEditorSignup(path, entry.searchParams), entry)
+      const resume = new URL(redirect.searchParams.get('redirect'), entry)
+      assert.equal(resume.pathname, path)
+      assert.equal(resume.searchParams.get('utm_campaign'), campaign)
+    }
+  }
 
   const earlier = browser(allowlist, captureCode, new URL('https://www.usekineo.com/?utm_source=google'), '')
   earlier.window.location = url

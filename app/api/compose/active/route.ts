@@ -5,6 +5,7 @@ import { COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
 import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH } from '@/lib/cinematic/claim'
 import { readVerifiedQualityRejection } from '@/lib/cinematic/qualityRejection'
 import { readVerifiedSceneRetryHold } from '@/lib/cinematic/sceneRetry'
+import { activeRenderDuration } from '@/lib/standardDurations'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-RESUME-RENDER-2026-08-04 — READ-ONLY probe: "what is the truth about
@@ -281,7 +282,6 @@ export async function GET() {
       }
       if (diedAfter(activeClaimAt)) return deadRenderResponse(activeClaim.created_at)
       const renderId = typeof metadata.render_id === 'string' ? metadata.render_id.trim() : ''
-      const rawDuration = Number(metadata.duration)
       // KINEO-PILULA-FANTASMA-2026-09-03 (#9) — este ramo dizia
       // `resumable: true` FIXO, inclusive quando a claim ainda nao tinha o id
       // do Creatomate (ela nasce antes do POST ao provedor). Quem religa e
@@ -296,7 +296,7 @@ export async function GET() {
         started_at: activeClaim.created_at,
         elapsed_ms: Math.max(0, Date.now() - activeClaimAt),
         quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'fast',
-        duration: rawDuration === 60 || rawDuration === 90 ? rawDuration : 45,
+        duration: activeRenderDuration(metadata.duration),
       })
     }
 
@@ -335,7 +335,7 @@ export async function GET() {
           started_at: activeCinematic.created_at,
           elapsed_ms: Math.max(0, Date.now() - cinematicAt),
           quality: typeof metadata.quality === 'string' && metadata.quality ? metadata.quality : 'cinematic_ai',
-          duration: 45,
+          duration: activeRenderDuration((metadata.response as { duration?: unknown } | null)?.duration ?? metadata.duration),
         })
       }
     } else if (cinematicResult.error) {

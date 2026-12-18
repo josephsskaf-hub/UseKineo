@@ -5,6 +5,7 @@
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
 import { recurringTraits, memoryForShots } from './visualMemory'
+import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
@@ -284,11 +285,17 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   }
   if (corte && corpo.length > 1) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_CORTE_0812)
+    const movement = autoCast ? matchMovement(memoryShots, falas.join(' ')) : ''
+    if (movement) cabeca = anexa0812(cabeca, movement)
     let anterior: Enquadramento0812 | null = null
     for (let k = 0; k < corpo.length; k++) {
       let enq = enquadramentoDoPlano0812(corpo[k])
-      if (!enq && !(k === 0 && cabeca.includes('provided image is the first frame'))) {
+      if (!enq && !(continuity && hasCameraChoice(corpo[k])) && !ctx.manualShots &&
+          !(k === 0 && cabeca.includes('provided image is the first frame'))) {
+        const frame = autoCast ? actionFraming(memoryShots[k]) : null
+        const preferred = frame && enquadramentoDoPlano0812(frame)
         enq = k === 0 ? 'aberto' : (ORDEM_ENQ_0812.find((e) => e !== anterior) as Enquadramento0812)
+        if (preferred && preferred !== anterior) enq = preferred
         corpo[k] = `${NOME_ENQ_0812[enq]}. ${corpo[k]}`
       }
       anterior = enq

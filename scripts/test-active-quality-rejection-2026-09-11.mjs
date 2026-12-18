@@ -64,7 +64,7 @@ async function run(options = {}) {
   const mutex = {
     id: composeId, name: compose.COMPOSE_CLAIM_EVENT, path: compose.COMPOSE_CLAIM_PATH,
     user_id: userId, session_id: generationId, created_at: createdAt,
-    metadata: { generation_id: generationId, status: 'pending', quality, cost, duration: 60,
+    metadata: { generation_id: generationId, status: 'pending', quality, cost, duration: options.duration ?? 60,
       authority: compose.signComposeClaim(secret, { claimId: composeId, userId, generationId, status: 'pending', quality, cost }) },
   }
   const reason = 'native_dialogue_unverified'
@@ -81,7 +81,7 @@ async function run(options = {}) {
   if (options.forgedMutex) mutex.metadata.authority = '0'.repeat(64)
   if (options.wrongSession) mutex.session_id = 'another-generation-111'
   if (options.providerJob) mutex.metadata.render_id = 'existing-render'
-  const response = { generationId, quality, fal_request_ids: ['fixture-request'], fal_models: ['fixture-model'], scene_seconds: [10] }
+  const response = { generationId, quality, duration: options.duration ?? 60, fal_request_ids: ['fixture-request'], fal_models: ['fixture-model'], scene_seconds: [10] }
   const authority = {
     claimId: birthId, userId, generationId, status: options.pending ? 'settled' : 'released',
     fingerprint: 'a'.repeat(64), creditCost: cost, quality, engine: 'fixture-model',
@@ -101,7 +101,8 @@ async function run(options = {}) {
     },
   }
   if (options.forgedBirth) birth.metadata.authority = '0'.repeat(64)
-  events.push(mutex, birth)
+  if (!options.beforeCompose) events.push(mutex)
+  events.push(birth)
   debits.push({ user_id: userId, render_id: billingReference, kind: 'video', amount: cost, refunded_at: options.pending ? null : createdAt })
   if (options.newerLive) events.unshift({ ...mutex, id: 'newer-compose', session_id: 'newer-generation-111', created_at: new Date(Date.now() - 1000).toISOString(), metadata: { status: 'pending', generation_id: 'newer-generation-111', render_id: 'newer-render', quality, duration: 60 } })
   if (options.newerVideo) videos.push({ user_id: userId, status: 'completed', id: 'video-ready', video_url: 'https://fixture.invalid/final.mp4', render_id: 'completed-render', created_at: new Date(Date.now() - 1000).toISOString() })
@@ -109,6 +110,15 @@ async function run(options = {}) {
   return { reply: clone(reply), operations, logs }
 }
 
+for (const duration of [15,30,35,45,60,90,'15',0,[],[60],999]) {
+  const expected = typeof duration === 'number' && duration > 0 && duration <= 90 ? duration : duration === '15' ? 15 : 45
+  for (const beforeCompose of [false,true]) {
+    const {reply} = await run({ duration, beforeCompose, pending:true, noMarker:true, providerJob:true })
+    eq(reply.body.state,'rendering','Active job found')
+    eq(reply.body.duration,expected,'Keep the actual duration throughout the job')
+    eq(reply.body.resumable,!beforeCompose,'Never resume a job without a composition id')
+  }
+}
 for (const options of [{}, { pending: true }, { ledgerError: true }, { forgedBirth: true }]) {
   const r = await run(options)
   eq(r.reply.status, 200, 'Read-only active probe retains existing successful response status')

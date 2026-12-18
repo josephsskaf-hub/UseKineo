@@ -10,6 +10,7 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
 import { recurringTraits, blockMemory, memoryForShots, DETAIL_MEMORY_1312 } from './visualMemory'
+import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
@@ -846,8 +847,14 @@ export function montarBlocosOmni0612(args: {
       ? 'For the crossing, keep the same door open with matching hinges. Pass through the clear gap, never the solid panel. Do not repeat the opening.' : ''
     const hint = [design, passage].filter(Boolean).join(' ')
     const original = escritaDoBloco1112.prompt
-    const promptBloco = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS
+    const withMemory = hint && original.length + 1 + hint.length <= OMNI_PROMPT_MAX_CHARS
       ? original.replace('\n', ' ' + hint + '\n') : original
+    const camera = autoCast && planosCurtos.length && (!hint || withMemory !== original)
+      ? [cameraNotes(planosCurtos.map(p => p.prompt)), matchMovement(cenasValidas.map(c => c.prompt),
+          narracaoCompleta, planosCurtos[0].cenaIndice, planosCurtos[planosCurtos.length - 1].cenaIndice)]
+          .filter(Boolean).join(' ') : ''
+    const promptBloco = camera && withMemory.length + 1 + camera.length <= OMNI_PROMPT_MAX_CHARS
+      ? withMemory.replace('\n', ' ' + camera + '\n') : withMemory
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
 
     const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912

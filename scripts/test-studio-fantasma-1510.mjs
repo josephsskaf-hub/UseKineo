@@ -10,13 +10,13 @@
 // Mutantes no fim: cada um precisa ficar vermelho.
 import fs from 'node:fs'
 import path from 'node:path'
-import { tmpdir } from 'node:os' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — virtual historical diff only; source files are never rewritten.
+
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import { desfazStudioFantasma1510 } from './test-support/desfaz-studio-fantasma-1510.mjs'
-import { semFilmeRapido1710 } from './test-support/desfaz-filme-rapido-1710.mjs' // reancorado KINEO-FILME-RAPIDO-1710 [TRAVA 8.2 — vai do fundador 17/10 "vai pra tudo"]: o GenerateClient ganhou só linhas marcadas (link trocado depois da resposta)
-import { semRoteiroCurto2210 } from './test-support/desfaz-roteiro-curto-2210.mjs' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — reverse this exact delta only for the historical byte comparison; keep feature and mutant checks intact.
+import { desfazSomenteStudioFantasma1510 as desfazStudioFantasma1510 } from './test-support/desfaz-studio-fantasma-1510.mjs'
+
+
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -94,7 +94,7 @@ function checksPuro(src) {
 // ── A fiação no GenerateClient ───────────────────────────────────────────────────────────────────────────────────────
 function efeitoAuto(G) {
   const i0 = G.indexOf("const auto = searchParams?.get('autoanalyze') === '1'")
-  const i1 = G.indexOf('}, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading])', i0)
+  const i1 = G.indexOf('}, [searchParams, activeRenderRestoreResolved, credits, autoWaitTick, creditsLoading, phase])', i0)
   return i0 > 0 && i1 > i0 ? G.slice(i0, i1) : ''
 }
 function corpoFuncao(G, assinatura) {
@@ -108,7 +108,7 @@ function checksFonte(G, CINEMATIC) {
   const c = (cond, nome) => { if (!cond) f.push(nome) }
   const eff = efeitoAuto(G)
   c(eff.length > 0, 'efeito do autoanalyze achado (deps com creditsLoading)')
-  const iAnalisa = eff.indexOf("handleAnalyze(sp, { fromTopic: true, skipPreview: true })")
+  const iAnalisa = eff.indexOf("handleAnalyze(sp,")
   const iPasso = eff.indexOf('const passoAuto = decidirAutoanalyze({ auto, prompt: sp, chaveDaMontagem: autoAnalyzeKeyRef.current, consumidoNaSessao, credits, creditsLoading })')
   const iJa = eff.indexOf("if (passoAuto === 'ja_consumido') {")
   const iChec = eff.indexOf("if (passoAuto === 'checando_saldo') { setAutoanalyzeSaldo('checando_saldo'); return }")
@@ -118,7 +118,8 @@ function checksFonte(G, CINEMATIC) {
   c(eff.includes("jaConsumidoNaAba({ marcaRaw: sessionStorage.getItem(autoanalyzeSessionKey(key)), studioGoRaw: sessionStorage.getItem('kineo:studio:go:v1'), agoraMs: Date.now() })"), '(1) o efeito lê a marca da aba e o token do clique do /studio')
   c(/try \{ consumidoNaSessao = jaConsumidoNaAba\([\s\S]*?\} catch \{/.test(eff), '(1) leitura do sessionStorage com try/catch')
   c(iPasso > 0 && iJa > iPasso && iAnalisa > iJa, '(1) "já consumido" é decidido ANTES de qualquer análise')
-  c(/if \(passoAuto === 'ja_consumido'\) \{[^}]*consumirAutoanalyze\(key, false\)[\s\S]*?return\n\s+\} \/\/ KINEO-STUDIO-FANTASMA-1510/.test(eff), '(1) já consumido: tira o gatilho da URL e sai sem analisar')
+  const ja = eff.slice(iJa,iChec)
+  c(/consumirAutoanalyze\(key, false\)[\s\S]*?return\n\s+\} \/\/ KINEO-STUDIO-FANTASMA-1510/.test(ja) && !ja.includes('handleAnalyze(') && /window\.location\.replace\(rotaDeMudarIdeia\(searchParams, key\)\)\s+return/.test(ja), '(1) recarga preserva a ideia sem nova geração nem análise')
   c((eff.match(/consumirAutoanalyze\(key\)/g) || []).length === 2, '(1) consumido UMA vez nos dois desfechos (parede e análise)')
   c(!/autoAnalyzeKeyRef\.current = key\n/.test(eff), '(1) nenhum desfecho marca só a chave da montagem (sem marca de aba e sem limpar a URL)')
   const iConsAnalise = eff.lastIndexOf('consumirAutoanalyze(key)')
@@ -132,7 +133,9 @@ function checksFonte(G, CINEMATIC) {
   c((G.match(/limparMarcasAutoanalyze\(\) \/\/ KINEO-STUDIO-FANTASMA-1510/g) || []).length === 2, '(1) série e ideia da fila (cliques explícitos) reabrem o auto-start')
   // nenhum render pago sem clique: o efeito só ANALISA; o disparo do render continua preso ao token do clique (2 min, consumido na leitura)
   c(!/handleGenerate|handleGenerateGuarded/.test(eff), '(1) o efeito do autoanalyze nunca dispara render')
-  c(G.includes("sessionStorage.removeItem('kineo:studio:go:v1')\n      const tok = JSON.parse(raw) as { t?: number }\n      if (!tok?.t || Date.now() - tok.t > 120_000)"), '(1) o one-click continua exigindo o token do clique (consumido na leitura, 2 min)')
+  const tokenStart = G.indexOf("const confirmouNaRevisao = confirmouNaRevisaoRef.current > 0 && Date.now() - confirmouNaRevisaoRef.current < 120_000")
+  const click = G.slice(tokenStart, G.indexOf('handleGenerateGuarded()',tokenStart))
+  c(tokenStart > 0 && click.includes("if (raw) sessionStorage.removeItem('kineo:studio:go:v1')") && click.includes('const tokenValido = Boolean(tok?.t && Date.now() - (tok.t as number) <= 120_000)') && click.includes('if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }') && click.lastIndexOf('confirmouNaRevisaoRef.current = 0') > click.indexOf('if (!tokenValido'), '(1) só um clique recente no Studio ou na revisão permite gerar e o clique é consumido')
   // (2)
   c(!eff.includes('setTimeout(() => setAutoWaitTick((t) => t + 1), 1500)') && !G.includes('autoWaitScheduledRef'), '(2) o "espera 1,5 s e segue" morreu')
   c(iChec > iPasso && iFalhou > iPasso && iGuarda > iFalhou && iAnalisa > iGuarda, '(2) checando/falhou saem ANTES da guarda e do roteiro')
@@ -161,14 +164,14 @@ function checksFonte(G, CINEMATIC) {
   c(/if \(filmeDoAvisoChegou\([\s\S]*?setAindaNoForno\(null\)/.test(G) && G.includes('}, STILL_RENDERING_POLL_EVERY_MS)'), '(3) a tela segue perguntando e o aviso dá lugar ao "Your video is ready"')
   c(G.includes('hasBlockingUi: Boolean(error || showUpgradeModal || activeRenderGateBlocked || aindaNoForno)'), '(3) o aviso segura a tela (o redirecionamento ao /studio não o engole)')
   // (4)
-  const iHead = G.indexOf('<div className="done-result-heading">')
+  const iHead = G.indexOf('<div className="done-result-heading" data-cinema-delivery="">')
   const iTop = G.indexOf('data-testid="done-download-top"', iHead)
-  const iFrame = G.indexOf('className="gv-done-frame rounded-2xl overflow-hidden mt-6"', iHead)
+  const iFrame = G.indexOf('<div className="done-result-preview">', iHead)
   c(iHead > 0 && iTop > iHead && iFrame > iTop, '(4) "Download MP4" no cabeçalho da tela pronta, ANTES do player')
   const botao = iTop > 0 ? G.slice(G.lastIndexOf('<a\n', iTop), G.indexOf('</a>', iTop)) : ''
   c(botao.includes('href={finalVideoUrl}') && botao.includes('void handleDownload(e)') && botao.includes('download={'), '(4) mesmo arquivo e mesmo download do botão grande (lib/videoDownload, o do /history)')
-  c(/Download MP4\n/.test(botao), '(4) rótulo em texto ("Download MP4"), não só ícone')
-  c(G.indexOf('{analysis?.title?.trim() || \'Untitled Video\'}') > iTop, '(4) o título segue sendo o último <p> do cabeçalho (CSS :last-child)')
+  c(botao.includes("{readyLabels?.download ?? 'Download'} MP4") && botao.includes('aria-label="Download MP4"'), '(4) download com texto e rótulo acessível')
+  c(G.slice(iHead,iTop).includes("<CinemaHero key={finalVideoUrl} title={analysis?.title?.trim() || 'Your film'}") && G.slice(iHead,iTop).includes('actions={<>'), '(4) o título e o download continuam juntos no destaque do filme')
   return f
 }
 
@@ -182,36 +185,20 @@ for (const n of fFonte) ok(false, n)
 ok(fFonte.length === 0, `fiação: ${fFonte.length} falha(s)`)
 
 // ── O desfaz (para os guardiões byte a byte): tirado este conserto, o GenerateClient é a base exata ──────────────────
-// Base = pai do 1º commit com a marca (depois de publicado, origin/main já contém o conserto); antes do commit, origin/main.
-const BASE_REF = (() => {
-  try {
-    const shas = execFileSync('git', ['-C', ROOT, 'log', '--format=%H', '--grep=KINEO-STUDIO-FANTASMA-1510', 'HEAD'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)
-    return shas.length ? shas[shas.length - 1] + '^' : 'origin/main'
-  } catch { return 'origin/main' }
-})()
+// Test current behavior above. Reverse the original release against its parent,
+// without making unrelated future edits part of that historical byte comparison.
+const INTRO_REF = 'f4e520ab845a5e8344bd68ea73c8fc124df0465c'
+const BASE_REF = INTRO_REF + '^'
 console.log('— desfaz (base ' + BASE_REF + ')')
 const NL = String.fromCharCode(10)
 const semCR = (t) => t.split(String.fromCharCode(13)).join('')
 const baseGen = semCR(execFileSync('git', ['-C', ROOT, 'show', BASE_REF + ':' + GEN_REL], { encoding: 'utf8', maxBuffer: 1 << 28 }))
-ok(desfazStudioFantasma1510(GEN_REL, semFilmeRapido1710(semRoteiroCurto2210(GEN, GEN_REL), GEN_REL) /* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 · reancorado KINEO-FILME-RAPIDO-1710 */) === baseGen, 'desfeito este conserto, o GenerateClient é a base byte a byte')
+const introduced = semCR(execFileSync('git', ['-C', ROOT, 'show', INTRO_REF + ':' + GEN_REL], { encoding: 'utf8', maxBuffer: 1 << 28 }))
+ok(desfazStudioFantasma1510(GEN_REL, introduced) === baseGen, 'desfeito o commit de outubro, o GenerateClient é a base byte a byte')
 ok(desfazStudioFantasma1510('lib/x.ts', 'a KINEO-STUDIO-FANTASMA-1510') === 'a KINEO-STUDIO-FANTASMA-1510' && desfazStudioFantasma1510(GEN_REL, 'x' + NL + 'y') === 'x' + NL + 'y', 'o desfaz não toca outro arquivo nem arquivo sem a marca')
-ok((() => { try { desfazStudioFantasma1510(GEN_REL, GEN.replace('data-testid="done-download-top"', 'data-testid="x"')); return false } catch { return true } })(), 'o desfaz recusa conserto pela metade')
+ok((() => { try { desfazStudioFantasma1510(GEN_REL, introduced.replace('data-testid="done-download-top"', 'data-testid="x"')); return false } catch { return true } })(), 'o desfaz recusa conserto pela metade')
 // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — keep the original hunk assertion against the exact source with only our delta undone.
-const diffHistorico2210 = (() => {
-  const scratch = fs.mkdtempSync(path.join(tmpdir(), 'kineo-studio-fantasma-2210-'))
-  const before = path.join(scratch, 'before.tsx')
-  const after = path.join(scratch, 'after.tsx')
-  try {
-    fs.writeFileSync(before, baseGen, 'utf8')
-    fs.writeFileSync(after, semRoteiroCurto2210(GEN, GEN_REL), 'utf8')
-    try { return execFileSync('git', ['diff', '--no-index', '-U0', '--no-color', '--', before, after], { encoding: 'utf8', maxBuffer: 1 << 28 }) }
-    catch (e) { if (e.status === 1 && typeof e.stdout === 'string') return e.stdout; throw e }
-  } finally {
-    fs.rmSync(before, { force: true })
-    fs.rmSync(after, { force: true })
-    fs.rmdirSync(scratch)
-  }
-})()
+const diffHistorico2210 = execFileSync('git', ['-C', ROOT, 'diff', '--no-ext-diff', '--no-color', '-U0', BASE_REF, INTRO_REF, '--', GEN_REL], {encoding:'utf8',maxBuffer:1<<28})
 const hunks = semCR(diffHistorico2210).split(NL + '@@').slice(1) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 ok(hunks.length > 0 && hunks.every((h) => { const add = h.split(NL).filter((l) => l.startsWith('+') && !l.startsWith('+++')); return add.length === 0 || add.some((l) => l.includes('KINEO-STUDIO-FANTASMA-1510')) || add.every((l) => l.includes('KINEO-FILME-RAPIDO-1710')) || add.every((l) => l.includes('KINEO-FILME-RAPIDO-1710') || l.includes('KINEO-BEBE-QUE-FALA-2010')) /* reancorado KINEO-BEBE-QUE-FALA-2010: blocos do kids_cartoon (um deles colado no import da filme-rápido), todos marcados */ /* reancorado KINEO-FILME-RAPIDO-1710: blocos dela, todos marcados */ }), 'todo bloco novo no GenerateClient traz a marca KINEO-STUDIO-FANTASMA-1510')
 
@@ -238,7 +225,9 @@ const mutFonte = [
   ['aviso grava generation_stage_error', (s) => mut(s, "    void trackEvent('generation_still_rendering_shown', {", "    trackGenerationFailure(etapa, motivo, {})\n    void trackEvent('generation_still_rendering_shown', {")],
   ['pedido do Kineo 1 conta sem 200', (s) => mut(s, '}).then((r) => { if (r.ok) renderJobAbertoRef.current = pedidoAttemptId })', '}).then(() => { renderJobAbertoRef.current = pedidoAttemptId })')],
   ['download volta só para baixo do player', (s) => mut(s, 'data-testid="done-download-top"', 'data-testid="done-download-top-x"')],
-  ['download sem texto', (s) => mut(s, '<span aria-hidden="true">⬇</span> Download MP4\n', '<span aria-hidden="true">⬇</span>\n')],
+  ['download sem texto', (s) => mut(s, "{readyLabels?.download ?? 'Download'} MP4", '')],
+  ['sem trava de clique', (s) => mut(s, 'if (!tokenValido && !confirmouNaRevisao)', 'if (false)')],
+  ['recarga perde a ideia', (s) => mut(s, 'window.location.replace(rotaDeMudarIdeia(searchParams, key))', 'window.location.replace("/")')],
 ]
 for (const [nome, fn] of mutFonte) ok(checksFonte(fn(GEN), CINE).length > 0, 'mutante da fiação reprovado: ' + nome)
 
