@@ -1,4 +1,49 @@
-export const CHECKOUT_FALLBACK_COPY_VERSION = 'checkout_fallback_truth_v1' as const
+export const CHECKOUT_FALLBACK_COPY_VERSION = 'checkout_fallback_truth_v2' as const
+
+// Only the server can confirm a payment page or an existing subscription.
+// Timeout alone says nothing about a bank charge or a completed purchase.
+const recovery = {
+  en: {
+    ready: 'Your checkout is ready', review: 'Review the details before paying.', first: 'first charge',
+    continue: 'Continue to payment', retry: 'Checkout took too long to open', again: 'Try secure checkout again',
+    unknown: 'We couldn’t confirm a payment page. Check your connection and try again.',
+    active: 'Your plan is already active. Manage it in your account.', dismiss: 'Dismiss',
+  },
+  es: {
+    ready: 'Tu página de pago está lista', review: 'Revisa los datos antes de pagar.', first: 'primer cobro',
+    continue: 'Continuar al pago', retry: 'El pago tardó demasiado en abrirse', again: 'Reintentar el pago seguro',
+    unknown: 'No pudimos confirmar la página de pago. Revisa tu conexión y vuelve a intentarlo.',
+    active: 'Tu plan ya está activo. Puedes gestionarlo en tu cuenta.', dismiss: 'Cerrar',
+  },
+  fr: {
+    ready: 'Votre page de paiement est prête', review: 'Vérifiez les détails avant de payer.', first: 'premier prélèvement',
+    continue: 'Accéder au paiement', retry: 'La page de paiement tarde à s’ouvrir', again: 'Réessayer le paiement sécurisé',
+    unknown: 'La page de paiement n’a pas pu être confirmée. Vérifiez votre connexion et réessayez.',
+    active: 'Votre abonnement est déjà actif. Gérez-le dans votre compte.', dismiss: 'Fermer',
+  },
+  de: {
+    ready: 'Die Zahlungsseite ist bereit', review: 'Prüfe vor dem Bezahlen die Angaben.', first: 'erste Zahlung',
+    continue: 'Weiter zur Zahlung', retry: 'Das Öffnen der Zahlungsseite dauert zu lange', again: 'Zahlungsseite erneut öffnen',
+    unknown: 'Wir konnten die Zahlungsseite nicht bestätigen. Prüfe deine Verbindung und versuche es erneut.',
+    active: 'Dein Abo ist bereits aktiv. Du kannst es in deinem Konto verwalten.', dismiss: 'Schließen',
+  },
+  it: {
+    ready: 'La pagina di pagamento è pronta', review: 'Controlla i dettagli prima di pagare.', first: 'primo addebito',
+    continue: 'Vai al pagamento', retry: 'La pagina di pagamento tarda ad aprirsi', again: 'Riprova ad aprire il pagamento',
+    unknown: 'Non abbiamo potuto confermare la pagina di pagamento. Controlla la connessione e riprova.',
+    active: 'Il tuo piano è già attivo. Puoi gestirlo dal tuo account.', dismiss: 'Chiudi',
+  },
+  pt: {
+    ready: 'Sua página de pagamento está pronta', review: 'Confira os dados antes de pagar.', first: 'primeira cobrança',
+    continue: 'Continuar para o pagamento', retry: 'A página de pagamento demorou para abrir', again: 'Tentar abrir o pagamento de novo',
+    unknown: 'Não conseguimos confirmar a página de pagamento. Confira a conexão e tente novamente.',
+    active: 'Seu plano já está ativo. Você pode gerenciá-lo na sua conta.', dismiss: 'Fechar',
+  },
+}
+
+export function checkoutRecoveryText(language = 'en') {
+  return Object.prototype.hasOwnProperty.call(recovery, language) ? recovery[language as keyof typeof recovery] : recovery.en
+}
 
 export type CheckoutFallbackCopyKind =
   | 'stripe_direct'
@@ -11,6 +56,7 @@ export type CheckoutFallbackCopy = {
   actionLabel: string
   actionAriaLabel: string
   regionAriaLabel: string
+  dismiss: string
   confirmedCheckout: boolean
 }
 
@@ -18,36 +64,24 @@ export function checkoutFallbackCopy({
   kind,
   planLabel,
   priceLabel,
+  language,
 }: {
   kind: CheckoutFallbackCopyKind
   planLabel?: string | null
   priceLabel?: string | null
+  language?: string
 }): CheckoutFallbackCopy {
-  const planDetail = planLabel && priceLabel
-    ? `${planLabel} · first charge ${priceLabel}.`
-    : null
-
-  if (kind === 'idempotent_retry') {
-    return {
-      title: 'Checkout took too long to open',
-      detail: planDetail
-        ? `${planDetail} This attempt did not charge you. Try secure checkout again.`
-        : 'This attempt did not charge you. Try secure checkout again.',
-      actionLabel: 'Try secure checkout again →',
-      actionAriaLabel: 'Try secure checkout again',
-      regionAriaLabel: 'Retry secure checkout',
-      confirmedCheckout: false,
-    }
-  }
-
+  const words = checkoutRecoveryText(language)
+  const confirmed = kind === 'stripe_direct' || kind === 'resume_endpoint'
+  const plan = confirmed && planLabel && priceLabel ? `${planLabel} · ${words.first} ${priceLabel}. ` : ''
+  const action = confirmed ? words.continue : words.again
   return {
-    title: 'Your checkout is ready — your browser did not open it',
-    detail: planDetail
-      ? `${planDetail} You have not been charged yet.`
-      : 'Your payment page is ready. You have not been charged yet.',
-    actionLabel: 'Continue to payment →',
-    actionAriaLabel: 'Continue to payment',
-    regionAriaLabel: 'Continue to payment',
-    confirmedCheckout: true,
+    title: confirmed ? words.ready : words.retry,
+    detail: confirmed ? plan + words.review : words.unknown,
+    actionLabel: action + ' →',
+    actionAriaLabel: action,
+    regionAriaLabel: confirmed ? words.ready : words.retry,
+    dismiss: words.dismiss,
+    confirmedCheckout: confirmed,
   }
 }

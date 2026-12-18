@@ -30,7 +30,7 @@ let checks = 0
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++ }
 const ok = (value, message) => { assert.ok(value, message); checks++ }
 
-equal(policy.CHECKOUT_FALLBACK_COPY_VERSION, 'checkout_fallback_truth_v1', 'variant has a stable version')
+equal(policy.CHECKOUT_FALLBACK_COPY_VERSION, 'checkout_fallback_truth_v2', 'localized variant has a stable version')
 
 const direct = policy.checkoutFallbackCopy({
   kind: 'stripe_direct',
@@ -38,13 +38,13 @@ const direct = policy.checkoutFallbackCopy({
   priceLabel: '$15.00',
 })
 equal(direct.confirmedCheckout, true, 'direct Stripe URL is a confirmed checkout')
-equal(direct.title, 'Your checkout is ready — your browser did not open it', 'direct title remains unchanged')
-equal(direct.detail, 'Creator · first charge $15.00. You have not been charged yet.', 'direct detail remains unchanged')
+equal(direct.title, 'Your checkout is ready', 'direct title reflects the verified session')
+equal(direct.detail, 'Creator · first charge $15.00. Review the details before paying.', 'direct detail uses the amount returned by the server')
 equal(direct.actionLabel, 'Continue to payment →', 'direct CTA remains unchanged')
 
 const resume = policy.checkoutFallbackCopy({ kind: 'resume_endpoint' })
 equal(resume.confirmedCheckout, true, 'owned resume endpoint is a confirmed checkout')
-equal(resume.detail, 'Your payment page is ready. You have not been charged yet.', 'resume fallback detail remains unchanged')
+equal(resume.detail, 'Review the details before paying.', 'resume without plan details never asserts charge status')
 equal(resume.actionLabel, direct.actionLabel, 'confirmed paths share the existing CTA')
 
 const retry = policy.checkoutFallbackCopy({
@@ -54,13 +54,21 @@ const retry = policy.checkoutFallbackCopy({
 })
 equal(retry.confirmedCheckout, false, 'idempotent retry does not claim a confirmed checkout')
 equal(retry.title, 'Checkout took too long to open', 'retry title states the observed failure')
-equal(retry.detail, 'Starter · first charge $7.00. This attempt did not charge you. Try secure checkout again.', 'retry detail distinguishes a new attempt')
+equal(retry.detail, 'We couldn’t confirm a payment page. Check your connection and try again.', 'unverified attempts do not assert a price or charge status')
 equal(retry.actionLabel, 'Try secure checkout again →', 'retry CTA names the operation truthfully')
 equal(retry.actionAriaLabel, 'Try secure checkout again', 'retry action has an honest accessible name')
 ok(!retry.title.includes('ready') && !retry.detail.includes('page is ready'), 'degraded copy never claims a ready payment page')
 
 const retryWithoutLabels = policy.checkoutFallbackCopy({ kind: 'idempotent_retry' })
-equal(retryWithoutLabels.detail, 'This attempt did not charge you. Try secure checkout again.', 'retry stays truthful without plan labels')
+equal(retryWithoutLabels.detail, retry.detail, 'retry stays truthful without plan labels')
+for (const language of ['en', 'es', 'fr', 'it', 'de', 'pt']) {
+  const full = policy.checkoutFallbackCopy({ kind: 'resume_endpoint', language, planLabel: 'Creator', priceLabel: '14,25 €' })
+  const pending = policy.checkoutFallbackCopy({ kind: 'idempotent_retry', language, planLabel: 'Creator', priceLabel: '14,25 €' })
+  ok(full.detail.includes('14,25 €') && !pending.detail.includes('14,25 €'), language + ' only confirmed amounts')
+  ok(full.actionLabel !== pending.actionLabel && full.dismiss, language + ' correct actions')
+  ok(pending.title !== full.title && pending.detail !== full.detail, language + ' separates verified and unknown')
+  if (language !== 'en') ok(full.actionLabel !== direct.actionLabel && pending.actionLabel !== retry.actionLabel, language + ' translated actions')
+}
 ok(!/\$\d/.test(source('lib/growth/checkoutFallbackTruth.ts')), 'policy has no literal commercial price')
 
 ok(component.includes("from '@/lib/growth/checkoutFallbackTruth'"), 'live component imports the executable policy')

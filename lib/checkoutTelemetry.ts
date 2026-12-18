@@ -65,6 +65,8 @@
 // perderia a próxima venda.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { checkoutRecoveryText } from '@/lib/growth/checkoutFallbackTruth'
 import { trackEvent } from '@/lib/analytics'
 import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import { withCheckoutClickMark } from '@/lib/growth/checkoutRobotGate' // KINEO-CHECKOUT-ROBO-1510
@@ -115,8 +117,7 @@ const RESUME_UPGRADE_PROBE_MS = 5_000
 
 export type CheckoutFailureStage = 'click' | 'redirect' | 'session' | 'resume'
 
-export const CHECKOUT_RETRY_MESSAGE =
-  'We could not open the secure checkout. Check your connection and try again — you have not been charged.'
+export const CHECKOUT_RETRY_MESSAGE = checkoutRecoveryText().unknown
 
 // KINEO-CHECKOUT-REDIRECT-2026-08-08 — quando EXISTE link de resgate a mensagem
 // não pode ser "tente de novo": a sessão já está criada e o próximo passo é
@@ -124,11 +125,9 @@ export const CHECKOUT_RETRY_MESSAGE =
 // KINEO-CHECKOUT-RESCUE-BLIND-2026-08-09 — a sonda tardia pode descobrir, com o
 // card já na tela, que este comprador JÁ assina. Aí o card sai — mas alguma
 // palavra tem que ficar no lugar dele.
-export const CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE =
-  'You already have an active plan — nothing was charged. Open Account to manage your subscription.'
+export const CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE = checkoutRecoveryText().active
 
-export const CHECKOUT_STALLED_MESSAGE =
-  'Your secure checkout is ready, but your browser did not open it. Use the "Continue to payment" button — you have not been charged.'
+export const CHECKOUT_STALLED_MESSAGE = checkoutRecoveryText().ready
 
 // ─── Stalled-checkout store ─────────────────────────────────────────────────
 // Um único fallback por vez, por construção: um comprador só pode estar preso
@@ -163,6 +162,9 @@ export type StalledCheckout = {
 }
 
 let stalledCheckout: StalledCheckout | null = null
+// Pricing, editor and Library can each have their own hook on one page.
+// The shared card must always belong to the most recent explicit choice.
+let latestCheckout = 0
 const stalledListeners = new Set<() => void>()
 
 function publishStalledCheckout(next: StalledCheckout | null): void {
@@ -364,6 +366,7 @@ export type CheckoutLaunch = {
 }
 
 export function useCheckoutLaunch(surface: string): CheckoutLaunch {
+  const words = checkoutRecoveryText(useInterfaceLanguage())
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Ref, not state: React has not painted the disabled button yet when a second
@@ -443,6 +446,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
     const onPageShow = () => {
       clearStalledCheckout()
       release()
+      setError(message => message === CHECKOUT_RETRY_MESSAGE || message === CHECKOUT_STALLED_MESSAGE ? null : message)
     }
     // The navigation actually happened — stop the "nothing happened" watchdog.
     const onPageHide = () => clearWatchdog()
@@ -645,6 +649,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
           /* never block */
         }
       }
+      const choice = ++latestCheckout
       lockedRef.current = true
       lockedAtRef.current = Date.now() // KINEO-BOTAO-VIVO-0912
       hiddenSinceLockRef.current = false
@@ -696,7 +701,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         ? []
         : RESUME_PROBE_SCHEDULE_MS.map((delay, index) =>
             setTimeout(() => {
-              if (gen !== probeGenRef.current) return
+              if (gen !== probeGenRef.current || choice !== latestCheckout) return
               // As duas saídas abaixo registram: `attempt` sem denominador faz
               // "tentativa 2 pulada" virar indistinguível de "tentativa 2 nunca
               // agendada", e foi por isto que a 1ª correção passou.
@@ -712,7 +717,12 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                 )
                 return
               }
-              void probeResume(gen, index + 1, 'pre_timeout', key, metadata)
+              void probeResume(gen, index + 1, 'pre_timeout', key, metadata).then(() => {
+                // A probe that started before the watchdog can finish after it.
+                if (choice !== latestCheckout || gen !== probeGenRef.current || !rescueBlockedRef.current) return
+                clearStalledCheckout()
+                setError(CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE)
+              })
             }, delay),
           )
 
@@ -721,6 +731,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         lockedRef.current = false
         lockedAtRef.current = null // KINEO-BOTAO-VIVO-0912
         setPending(null)
+        if (gen !== probeGenRef.current || choice !== latestCheckout) return
 
         // KINEO-CHECKOUT-REDIRECT-2026-08-08 — AQUI ESTAVA A VENDA PERDIDA.
         // Antes: só `setError(...)` + um evento. Agora a tela ganha um link
@@ -728,8 +739,8 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
         // senão caímos na própria URL do clique, que o servidor colapsa na
         // MESMA sessão Stripe por 5 minutos (checkoutIdempotencyKeyFor /
         // oneTimeIdempotencyKey), então o botão não pode cobrar duas vezes.
-        const rescue = rescueRef.current
-        const fallbackUrl = rescue?.url ?? (rescueBlockedRef.current ? null : url)
+        const rescue = rescueBlockedRef.current ? null : rescueRef.current
+        const fallbackUrl = rescueBlockedRef.current ? null : (rescue?.url ?? url)
         // Três estados, não dois: link direto da Stripe · rota de resume para
         // uma sessão VIVA · repetição idempotente da rota que travou. O último é
         // o caso degradado que o incidente de 08/08 produziu.
@@ -747,7 +758,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
             priceLabel: rescue?.priceLabel ?? null,
             metadata,
           })
-          setError(CHECKOUT_STALLED_MESSAGE)
+          setError(rescue ? CHECKOUT_STALLED_MESSAGE : CHECKOUT_RETRY_MESSAGE)
 
           // KINEO-CHECKOUT-RESCUE-BLIND-2026-08-09 — o card subiu com o link
           // DEGRADADO (a própria rota que acabou de travar). Uma última sonda,
@@ -757,7 +768,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
           if (product.eligible && !rescue?.direct) {
             probeTimersRef.current.push(
               setTimeout(() => {
-                if (gen !== probeGenRef.current) return
+                if (gen !== probeGenRef.current || choice !== latestCheckout) return
                 void probeResume(
                   gen,
                   RESUME_PROBE_SCHEDULE_MS.length + 1,
@@ -766,7 +777,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                   metadata,
                 )
                   .then((got) => {
-                    if (gen !== probeGenRef.current) return
+                    if (gen !== probeGenRef.current || choice !== latestCheckout) return
 
                     // Esta sonda roda com o card JÁ na tela. Se ela descobrir
                     // agora que o comprador já assina, deixar o botão "Continue
@@ -807,6 +818,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                       priceLabel: upgraded.priceLabel,
                       metadata,
                     })
+                    if (result === 'upgraded') setError(CHECKOUT_STALLED_MESSAGE)
                     try {
                       void trackEvent(
                         result === 'upgraded' ? 'checkout_fallback_upgraded' : 'checkout_fallback_upgrade_skipped',
@@ -831,7 +843,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
             )
           }
         } else {
-          setError(CHECKOUT_RETRY_MESSAGE)
+          setError(rescueBlockedRef.current ? CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE : CHECKOUT_RETRY_MESSAGE)
         }
 
         try {
@@ -880,7 +892,10 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
     [surface, clearWatchdog, release, probeResume],
   )
 
-  return { pending, error, setError, launch, release }
+  const message = error === CHECKOUT_RETRY_MESSAGE ? words.unknown
+    : error === CHECKOUT_STALLED_MESSAGE ? words.ready
+    : error === CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE ? words.active : error
+  return { pending, error: message, setError, launch, release }
 }
 
 /**

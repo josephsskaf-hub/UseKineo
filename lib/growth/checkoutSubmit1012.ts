@@ -1,6 +1,7 @@
 import { CHECKOUT_POST_IGUAL_1012 } from './checkoutPostRelease1012'
 
-let preparing: Promise<void> | undefined
+let preparing: { href: string; cancel: () => void } | undefined
+const PREPARE_MS = 5_000
 
 function checkoutDestination(raw: string): URL | null {
   try {
@@ -27,20 +28,48 @@ function submitForm(url: URL): void {
  * preparation and tabs supporting Web Locks serialize the initial handshake. */
 export function submitCheckout1012(raw: string): boolean {
   if (!CHECKOUT_POST_IGUAL_1012) return false
-  const url = checkoutDestination(raw)
-  if (!url) return false
-  if (preparing) return true
-  const prepare = async () => {
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    try {
-      const response = await fetch(url.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal })
-      if (!response.ok) throw new Error('checkout preparation unavailable')
-    } finally { window.clearTimeout(timeout) }
+  const destination = checkoutDestination(raw)
+  if (!destination) return false
+  const url: URL = destination
+  if (preparing?.href === url.href) return true
+  // A different explicit choice supersedes a pending HEAD, never an issued POST.
+  preparing?.cancel()
+  const from = window.location.pathname
+  const controller = new AbortController()
+  const { signal } = controller
+  function cancel() {
+    if (preparing !== attempt) return
+    preparing = undefined
+    window.clearTimeout(timeout)
+    window.removeEventListener('pagehide', cancel)
+    controller.abort()
   }
-  preparing = (navigator.locks ? navigator.locks.request('kineo-checkout-prepare', prepare) : prepare())
-    .then(() => submitForm(url)).catch(() => window.location.assign(url.href))
-    .finally(() => { preparing = undefined })
+  const attempt = { href: url.href, cancel }
+  preparing = attempt
+  function finish(verified: boolean) {
+    if (preparing !== attempt) return
+    cancel()
+    if (window.location.pathname !== from) return
+    // GET only shows Kineo's confirmation page. A late lock or HEAD can
+    // never submit the form after timeout, navigation or a newer choice.
+    if (verified) {
+      try { submitForm(url); return } catch { /* Fall back to read-only confirmation. */ }
+    }
+    try { window.location.assign(url.href) } catch { /* Shared navigation watchdog. */ }
+  }
+  // Include the cross-tab lock in the deadline, even if the browser never
+  // delivers the abort rejection. Only the active attempt can navigate.
+  const timeout = window.setTimeout(() => finish(false), PREPARE_MS)
+  window.addEventListener('pagehide', cancel)
+  const prepare = async () => {
+    if (signal.aborted) return false
+    const response = await fetch(url.href, { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+    return response.ok
+  }
+  const handshake = async () => navigator.locks
+    ? navigator.locks.request('kineo-checkout-prepare', { signal }, prepare)
+    : prepare()
+  void handshake().then(finish, () => finish(false))
   return true
 }
 
