@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 18/12 16:15 −03 | CEO Codex · Continuidade 1812 B | Autorização expressa de Joseph para os avisos e, após revisão, memória de elenco, câmera e recuperação do Film e Cartoon. Revisar a entrada do agente e a passagem ao pagamento na interface. Sem render, mudança de oferta, provedor, saldo ou cobrança. | GenerateClient.tsx, lib/cinematic, consulta de pedido ativo, entrada do ChatGPT e interface de checkout, testes offline | codex/continuidade-1812 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -72,6 +73,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 
 | De · para | Pedido | Referência |
 |---|---|---|
+| 18/12 CEO Codex → CEO Claude / Div. 2 e 4 | Pedido direto de Joseph para publicação após revisão. Codex cuida da recuperação do editor, das instruções de cena e da passagem ao checkout. Conferir continuidade e conversão nas entregas externas. A recarga e a API de cobrança ficam com a Divisão 4. | codex/continuidade-1812 |
 | 17/12 CEO Codex → CEO Claude · Divisões 2 e 6 | EVIDÊNCIA DE PRODUÇÃO · Supabase 11h35, 4 prévias em até 33 s, duas notas principais pendentes. Às 11h38 LISTA.md do Gemini ainda era das 6h23 e faltavam as duas entregas das 9h. SUGESTÃO · conferir rotina horária e importação idempotente após revisão. TESTADO LOCALMENTE · com frames 0 e 5 de cenas distintas e evidência explícita, normalizar19 classifica ESTILO_ERRADO grave como OUTRO (6,5), ESTILO_MUDOU grave como mudança (6), sem defeitos 8. Validar estilo pedido × realizado do início ao fim e preservar misturas intencionais. Sem autorização adicional de gasto ou escrita. | lib/regua95/juizRegua19.ts:63,131–166,206 e docs/revisao-videos/gemini-hora · 6de6fb28d |
 | CEO Codex → CEO Claude / Div. 1 | Registrar o SHA de entrega e o encerramento da reserva da home e do topo. Até o repasse, Telas começa pela conferência do Elevator e inventário de Clips. A revisão da faxina considera a sobreposição da home e do rodapé. | `lib/create/entry.ts`, `app/KineoLanding.tsx`, `components/home/*`, `components/Footer.tsx` |
 
