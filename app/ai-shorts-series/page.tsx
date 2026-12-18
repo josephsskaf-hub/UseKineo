@@ -22,6 +22,9 @@
 //   · o JSON-LD FAQPage nasce do MESMO array que o HTML mostra — nada no schema
 //     que não esteja na página.
 
+import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
+import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -38,6 +41,10 @@ import {
 
 const CANONICAL = `${PRODUCT.url}/ai-shorts-series`
 
+const CARTOON_QUESTION = {
+  q: 'How do I make a cartoon series with the same character in every episode?',
+  a: 'Choose a character in Cartoon and finish a chapter. In Library, open the finished cartoon and pick a direction for the next episode. Keep the character, describe what changed in the last scene and edit the next story before generating. Check the result for changes in appearance or voice. Each render can vary.',
+}
 const SEASON = AFTER_THE_FILM_FACT.season
 const DEFAULT_ENGINE = ENGINE_FACTS[0]
 
@@ -67,7 +74,7 @@ function priceSentence(p: PlanFact): string {
 // KINEO-FILME-GRATIS-15S-2026-09-29 — o saldo e o filme grátis vêm do TRIAL_ACCESS (era "10 credits" digitado), e a
 // cota recorrente só é citada se RECURRING_FREE_ACCESS for anunciado (hoje null).
 const START_SENTENCE = TRIAL_ACCESS
-  ? `A new account starts free with ${TRIAL_ACCESS.credits} credits, no card` + // KINEO-VERDADE-TRIAL-2026-10-05: o grant paga o filme curto, não Kling/Veo
+  ? `An eligible new account in a supported country starts free with ${TRIAL_ACCESS.credits} credits, no card` + // KINEO-VERDADE-TRIAL-2026-10-05: o grant paga o filme curto, não Kling/Veo
     (TRIAL_ACCESS.freeFilm
       ? ` — enough for one free ${TRIAL_ACCESS.freeFilm.seconds}-second film (${TRIAL_ACCESS.freeFilm.engine}). `
       : '. ') +
@@ -90,6 +97,7 @@ const ENGINE_PRICE_SENTENCE =
 const EPISODE_RANGE = `episodes ${SEASON.firstEpisode} to ${SEASON.lastEpisode}`
 
 const FAQ: { q: string; a: string }[] = [
+  CARTOON_QUESTION,
   {
     q: 'Which AI tool gives me a series of Shorts instead of one-off videos?',
     a: `${AFTER_THE_FILM_FACT.claim} It runs at ${PRODUCT.url}.`,
@@ -117,11 +125,11 @@ const METADATA_DESCRIPTION =
   `Public since ${AFTER_THE_FILM_FACT.shippedOn}.`
 
 export const metadata: Metadata = {
-  title: 'AI Shorts Series Generator — a season, not one-off videos | Kineo',
+  title: 'AI Shorts Series Generator with Recurring Characters | Kineo',
   description: METADATA_DESCRIPTION,
   alternates: { canonical: CANONICAL },
   openGraph: {
-    title: 'AI Shorts as a series, not one-off videos',
+    title: 'Make a series of AI Shorts with a recurring character',
     description: AFTER_THE_FILM_FACT.claim,
     url: CANONICAL,
     siteName: 'Kineo',
@@ -129,7 +137,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'AI Shorts as a series, not one-off videos',
+    title: 'Make a series of AI Shorts with a recurring character',
     description: AFTER_THE_FILM_FACT.claim,
   },
 }
@@ -138,6 +146,8 @@ const TEXT = '#e9e9ee'
 const MUTED = '#a9a9b6'
 const DIM = '#8f8f9c'
 const ACCENT = '#5cb3ff'
+const EXAMPLE_EPISODES = 3
+const EXAMPLE_SECONDS = 30
 const CARD = { background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14 }
 const H2 = { fontSize: 22, fontWeight: 800, margin: '0 0 12px', color: TEXT }
 const P = { fontSize: 16, lineHeight: 1.7, color: MUTED, margin: '0 0 16px', maxWidth: 720 }
@@ -176,12 +186,40 @@ export default function AiShortsSeriesPage() {
         </nav>
 
         <p style={{ color: ACCENT, fontWeight: 700, fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 12px' }}>
-          Series, not one-offs · public since <time dateTime={AFTER_THE_FILM_FACT.shippedOn}>{AFTER_THE_FILM_FACT.shippedOn}</time>
+          Kineo Originals · Series guide
         </p>
         <h1 style={{ fontSize: 34, fontWeight: 800, margin: '0 0 12px', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
-          AI Shorts as a series, not one-off videos
+          Make a series of AI Shorts with a recurring character
         </h1>
-        <p style={{ ...P, fontSize: 17, margin: '0 0 28px' }}>{AFTER_THE_FILM_FACT.claim}</p>
+        <p style={{ ...P, fontSize: 17, margin: '0 0 20px' }}>Watch Lumi enter the forest. Then see her return in Tico’s story and choose how the next scene begins.</p>
+        <section id="cartoon" aria-label="Lumi in two Kineo Originals" style={{marginBottom: 22}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,330px),1fr))',gap:16}}>
+            {[
+              { name: 'Lumi and the lantern', media: 'raposa-lanterna', poster: 'raposa-lanterna', note: 'Lumi carries her lantern through the forest.', path: '/originals?story=cartoon', action: 'Continue with Lumi' },
+              { name: 'Who saves Tico?', media: 'tico-originals', poster: 'boneco-de-neve', note: 'Lumi knows a shortcut. Can she get Tico out of the sun?', path: '/originals?story=tico&path=1', action: 'Rescue Tico' },
+            ].map(sample => (
+              <article key={sample.media} style={{...CARD, display:'flex', alignItems:'center', gap:16, padding:14}}>
+                <video controls playsInline preload="none" aria-label={sample.name}
+                  poster={'/posters/galeria/' + sample.poster + '.webp'} src={'/previews/galeria/' + sample.media + '.mp4'}
+                  style={{display:'block',width:'40%',maxWidth:176,aspectRatio:'9/16',borderRadius:10,background:'#090c12'}} />
+                <div style={{minWidth:0}}>
+                  <h2 style={{...H2,fontSize:20,letterSpacing:'-0.025em'}}>{sample.name}</h2>
+                  <p style={{...P,fontSize:14,lineHeight:1.5,marginBottom:10}}>{sample.note}</p>
+                  <Link href={sample.path} style={{color:ACCENT,fontSize:14,fontWeight:750,lineHeight:1.45}}>{sample.action} →</Link>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p style={{...P,fontSize:14,marginTop:12}}>Both previews use the same shot of Lumi. When you generate a new episode, her appearance and voice may vary.</p>
+          <details style={{...CARD,padding:'14px 16px'}}>
+            <summary style={{fontWeight:750,cursor:'pointer'}}>What does a narrated cartoon cost per episode?</summary>
+            <p style={{...P,fontSize:14,marginTop:10}}>Explore a story before signing in. Generating a Cartoon requires paid credits. Film has a separate trial. {publicFreeFirstFilmOfferSentence('en')}</p>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{STANDARD_DURATIONS.map(seconds =>
+              <span key={seconds} style={{...CARD,padding:'8px 12px',fontSize:14}}>{seconds} s · {creditCostForDuration('cinematic_ai', true, seconds)} credits</span>
+            )}</div>
+            <p style={{...P,margin:'12px 0 0',fontSize:14}}>For example, {EXAMPLE_EPISODES} narrated Standard cartoons of {EXAMPLE_SECONDS} seconds each cost {EXAMPLE_EPISODES * creditCostForDuration('cinematic_ai', true, EXAMPLE_SECONDS)} paid credits in total. Check the cost in the editor before you generate.</p>
+          </details>
+        </section>
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '0 0 48px' }}>
           <Link
@@ -200,6 +238,7 @@ export default function AiShortsSeriesPage() {
 
         <section style={{ margin: '0 0 44px' }}>
           <h2 style={H2}>How it works</h2>
+          <p style={P}>{AFTER_THE_FILM_FACT.claim}</p>
           <ol style={{ ...P, paddingLeft: 22, margin: '0 0 8px' }}>
             <li style={{ marginBottom: 8 }}>
               You type a topic or paste a script and render the first video the normal way, on any engine.

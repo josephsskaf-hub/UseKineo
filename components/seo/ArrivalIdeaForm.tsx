@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
@@ -13,6 +14,16 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
   const [verbatim, setVerbatim] = useState(false)
   const [edited, setEdited] = useState(false)
   const modes = !!example && !!scriptExample
+  const input = useRef<HTMLTextAreaElement>(null)
+  const limit = modes ? analyzePromptMaxChars(verbatim ? 'verbatim' : 'ai') : 2000
+  const overLimit = modes && idea.trim().length > limit
+  function toggleSample() {
+    const blank = !idea.trim()
+    setIdea(blank ? (verbatim ? scriptExample : example) ?? '' : '')
+    setEdited(!blank)
+    setError('')
+    input.current?.focus()
+  }
   function chooseMode(exact: boolean) {
     if (!example || !scriptExample) return
     if (!edited) setIdea(exact ? scriptExample : example)
@@ -26,7 +37,7 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
   function continueToEditor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const prompt = idea.trim()
-    if (!ready) return
+    if (!ready || overLimit) return
     if (!prompt) { setError('Write a film idea first.'); return }
 
     if (example) {
@@ -65,22 +76,35 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
           {exact ? 'Exact script' : 'Story idea'}
         </button>)}
       </div>}
+      <div style={modes ? {display:'flex', gap:8, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap'} : {display:'contents'}}>
       <label htmlFor={IDEA_ID} style={{ color: 'var(--kpl-text)', fontWeight: 700 }}>{verbatim ? 'What should the narrator say?' : 'What should your film be about?'}</label>
+      {modes && (!edited || !idea.trim()) && (
+        <button type="button" disabled={!ready} onClick={toggleSample}
+          style={{background:'transparent', color:'var(--kpl-accent)', border:0, cursor:'pointer', font:'inherit', fontWeight:700, minHeight:36, padding:0}}>
+          {idea.trim() ? 'Start blank' : 'Use example'}
+        </button>
+      )}
+      </div>
       <textarea
+        ref={input}
+        aria-invalid={overLimit || undefined}
+        aria-describedby={modes ? 'arrival-help' : undefined}
         id={IDEA_ID}
         required
         disabled={!ready}
         value={idea}
         onChange={(event) => { setEdited(true); setIdea(event.target.value); setError('') }}
         rows={example ? 5 : undefined}
-        maxLength={2000}
+        maxLength={modes ? undefined : limit}
         placeholder={verbatim ? 'Paste your narration here' : 'Write a scene or a short story idea'}
         style={{ width: '100%', minHeight: example ? 128 : 92, height: example ? 128 : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
       />
-      {modes && <small aria-live="polite" style={{fontSize:14,lineHeight:1.4,color:'var(--kpl-text)'}}>
-        {verbatim ? 'Use your words as narration. Check the length in Film.' : 'Kineo writes the narration from your idea.'}
+      {modes && <small id="arrival-help" aria-live="polite" style={{fontSize:14,lineHeight:1.4,color:'var(--kpl-text)'}}>
+        {overLimit
+          ? 'Your text is intact. Shorten it by ' + (idea.trim().length - limit) + (idea.trim().length === limit + 1 ? ' character' : ' characters') + ' to continue.'
+          : verbatim ? 'Keep your wording. Review timing in Film before generating.' : 'Kineo writes the narration. Opening the editor costs no credits.'}
       </small>}
-      <button type="submit" disabled={!ready} style={{ minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
+      <button type="submit" disabled={!ready || overLimit} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>
         Open in the Film editor
       </button>
       {error && <p role="alert">{error} {example && <a href="/create/film">Open Film</a>}</p>}

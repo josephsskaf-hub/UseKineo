@@ -52,7 +52,7 @@ export type AskCard = {
   kind: string
   title: string
   line: string
-  duration: 15 | 35 | 60 | 90
+  duration: 15 | 30 | 35 | 60
   aspect: AskAspect
   /** Código de língua da narração (NARRATION_LANGUAGE_CODES). */
   language: string
@@ -163,13 +163,13 @@ export const ASK_CARDS: readonly AskCard[] = [
     format: 'film',
     kind: 'Narrated film',
     title: 'Widescreen for YouTube',
-    line: 'The same kind of film in 16:9 and up to 90 seconds.',
-    duration: 90,
+    line: 'A narrated 60-second film in 16:9.',
+    duration: 60,
     aspect: '16:9',
     language: 'en',
     mode: 'idea',
     clip: film('door-07252598-1392-4226-b5d5-d02bd892d69b'),
-    prompt: 'Using Kineo Studio, make a 90-second narrated widescreen (16:9) film about the robots that explore the deepest parts of the ocean.',
+    prompt: 'Using Kineo Studio, make a 60-second narrated widescreen (16:9) film about the robots that explore the deepest parts of the ocean.',
   },
 ]
 
