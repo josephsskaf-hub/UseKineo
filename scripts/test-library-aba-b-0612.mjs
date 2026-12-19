@@ -166,11 +166,12 @@ function surfaces() {
     ['lib/ui/accountMenu.ts', "href: '/library'"], ['app/checkout/success/page.tsx', 'href="/library"'],
     ['app/recreate-preview/SeuVideoRecreateClient.tsx', 'href="/library">Check Library'],
     ['app/(dashboard)/library/LibraryClient.tsx', 'clps.slice(0, 6)'],
-    ['components/studio/StudioSimples.tsx', 'leaveFilmForLibrary(actor,'], ['components/studio/StudioSimples.tsx', 'takeLibraryFilmDraft(actor)'],
+    ['components/studio/StudioSimples.tsx', 'leaveFilmForLibrary(actor,'], ['components/studio/StudioSimples.tsx', 'takeLibraryFilmDraft(actor, checkoutId)'],
   ]
   for (const [file, target] of entries) check(raw(file).includes(target), file + ' missing ' + target)
   const editor = raw('components/studio/StudioSimples.tsx')
-  check(editor.includes('const saved = libraryReturn ?? (entry.draftId') && editor.includes('!libraryReturn && entry.draftId'), 'the current edit outranks an older signup snapshot on Back')
+  check(editor.includes('const checkoutId = checkoutParam ?? undefined') && editor.includes('const saved = libraryReturn ?? (draftId') &&
+    editor.includes('!libraryReturn && draftId && draftId === restoredDraft.current'), 'the current edit outranks an older signup snapshot on Back')
   const names = execFileSync('git', ['ls-files', '-z', 'app','components','lib'], {encoding:'utf8', maxBuffer:8e6}).split('\0')
   const old = /\bmy videos\b/i
   const allowed = new Set(['Can I make my videos sharper?', 'Can I use the voices in my videos?', 'Does quso.ai publish my videos for me?', 'Filmes — Make my videos / Studio', 'Filmes (Make my videos)', 'sitelink "My Videos Library" (vercel.app/my-videos)'])
