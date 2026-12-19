@@ -129,6 +129,7 @@ function mount(shortFilm, answer) {
     '@/lib/engineLaunch': { SEEDANCE_15S_PUBLIC: shortFilm },
     '@/lib/growth/trialBalanceBridge': bridge,
     '@/lib/growth/checkoutCancelledRecovery': policy,
+    '@/lib/create/editorAttempt': load('lib/create/editorAttempt.ts'),
     '@/lib/checkoutPricing': load('lib/checkoutPricing.ts'),
     '@/lib/growth/autopilotCheckoutReturn': load('lib/growth/autopilotCheckoutReturn.ts'),
     '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },

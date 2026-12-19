@@ -81,9 +81,13 @@ assert.ok(writer.indexOf('if (aligned) script = aligned') < writer.indexOf('name
 assert.ok(writer.includes('short_film_in_band:'))
 assert.ok(client.includes("aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15"))
 assert.ok(client.includes('planMatchesScript(trimmed, cinePlan.scenes)'))
-assert.equal((client.match(/tone: 'energetic', duration: alvoAnalise, language/g) ?? []).length, 3)
-assert.doesNotMatch(client, /duration: 52,/)
-assert.match(client, /tone: 'energetic',\s+duration,\s+language,/)
+// Both planner entries now go through the same request builder.
+const scenePlanning = read('lib/create/scenePlanning.ts')
+assert.equal((client.match(/startScenePlanning\(\{/g) ?? []).length, 2)
+assert.ok(client.includes('startScenePlanning({ script: source, niche, duration: alvoAnalise, language }, !review)'))
+assert.ok(client.includes('startScenePlanning({ script: prompt, niche: analysis.niche, duration, language }, false)'))
+assert.ok(scenePlanning.includes("body: JSON.stringify({ ...input, tone: 'energetic' })"))
+assert.doesNotMatch(client + scenePlanning, /duration: 52,/)
 console.log('Writer and planner OK')
 
 const { checkCartoonPlan } = load('lib/kidsCartoon/cartoonPlanCheck.ts')
@@ -131,6 +135,8 @@ async function click({ result, saved=true, expired=true, close=false, timeout=fa
     setProblem:v=>problems.push(v), setChecking:()=>{},prepare:()=>saved,dialog,
     setTimeout:handler=>{alarm=handler;return 1},clearTimeout:()=>{},CARTOON_PLAN_CAMPAIGN:'cartoon_series',
     cartoonCheckout:()=>'/offline-only',checkout:{launch:(...a)=>{launches.push(a);return true}},
+    actor:'local', URL, window:{location:{origin:'https://kineo.invalid'}}, compareHref:'/pricing',
+    editorCheckoutLink:href=>href,
     onActivated:()=>actions.push('active'),onSessionExpired:()=>{actions.push('login');return expired},
     checkCartoonPlan:async ()=>{
       if (close) { dialog.current.open=false;request.current.abort() }

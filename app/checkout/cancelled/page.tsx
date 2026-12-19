@@ -11,6 +11,7 @@ import { trackEvent } from '@/lib/analytics'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
 import CartoonCheckoutBack from '@/components/kidsCartoon/CartoonCheckoutBack'
+import { editorAttemptId, editorParam } from '@/lib/create/editorAttempt'
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
 import { attemptParam } from '@/lib/growth/episodeAttempt1212'
@@ -142,6 +143,12 @@ function CheckoutCancelledContent() {
     ? rawIntentCampaign
     : null
   const retryParams = new URLSearchParams({ tier, billing })
+  const editorAttempt = editorAttemptId(new URLSearchParams(searchParams.toString()))
+  const planOptions = new URLSearchParams()
+  if (intentCampaign) planOptions.set('intent_campaign', intentCampaign)
+  if (editorAttempt) planOptions.set(editorParam, editorAttempt)
+  const comparePlans = planOptions.toString() ? '/pricing?' + planOptions : '/pricing'
+  if (editorAttempt) retryParams.set(editorParam, editorAttempt)
   if (cardTrial) retryParams.set('trial', '1')
   if (intro) retryParams.set('intro', '1')
   if (promo) retryParams.set('promo', promo)
@@ -246,6 +253,7 @@ function CheckoutCancelledContent() {
   if (cheaperIntro) cheaperParams.set('intro', '1')
   if (returnToWatermark) cheaperParams.set('return', 'wm')
   if (intentCampaign) cheaperParams.set('intent_campaign', intentCampaign)
+  if (editorAttempt) cheaperParams.set(editorParam, editorAttempt)
   for (const key of PLAN_FIT_RETRY_PARAM_KEYS) {
     const value = searchParams.get(key)
     if (value) cheaperParams.set(key, value)
@@ -855,9 +863,7 @@ function CheckoutCancelledContent() {
               ? '/studio'
               : isAutopilotReturn
                 ? '/pricing#autopilot'
-                : intentCampaign
-                  ? `/pricing?intent_campaign=${encodeURIComponent(intentCampaign)}`
-                  : '/pricing')}
+                : comparePlans)}
             style={{ color: '#2997ff', textDecoration: 'none', fontWeight: 700 }}
           >
             {cancelledPrimary === 'first_delivery' ? '← Back to studio' : '← Go back to pricing'}

@@ -13,6 +13,14 @@ export function leaveFilmForLibrary(owner: string, draft: GuestFilmDraft, checko
 }
 
 export function takeLibraryFilmDraft(owner: string, checkoutId?: string): GuestFilmDraft | null {
+  return readLibraryFilmDraft(owner, checkoutId, 'consume')
+}
+
+export function hasFilmCheckoutDraft(owner: string, checkoutId: string, renew = false) {
+  return validFilmDraftId(checkoutId) && Boolean(readLibraryFilmDraft(owner, checkoutId, renew ? 'renew' : 'check'))
+}
+
+function readLibraryFilmDraft(owner: string, checkoutId: string | undefined, mode: 'check' | 'renew' | 'consume'): GuestFilmDraft | null {
   try {
     const storage = window.sessionStorage
     const fromCheckout = validFilmDraftId(checkoutId)
@@ -24,6 +32,11 @@ export function takeLibraryFilmDraft(owner: string, checkoutId?: string): GuestF
         Date.now() - receipt.at >= (fromCheckout ? 45 * 60_000 : 2 * 3600_000)) {
       if (!fromCheckout) storage.removeItem(destination)
       return null
+    }
+    if (mode !== 'consume') {
+      if (!fromCheckout || !validEditorFilmDraft(receipt.draft)) return null
+      if (mode === 'renew') storage.setItem(destination, JSON.stringify({ ...receipt, at: Date.now() }))
+      return receipt.draft
     }
     storage.removeItem(destination)
     if (window.location.hash || (!fromCheckout && window.location.search && window.location.search !== receipt.search)) return null

@@ -21,6 +21,7 @@ import SeriesPlanner from './SeriesPlanner'
 import { episodeLinks, nextEpisodeLine, rememberEpisode, secondEpisodeLink, type EpisodeLine, readSeries, savedSeries, removeGuestSeries, storedSeries, storeSeries, episodeIdea, startSeries, type SeriesPlan } from '@/lib/kidsCartoon/seriesPlan'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
+import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { editorBackRef, tagGuestEditor, validFilmDraftId } from '@/lib/create/publicEditor'
 import { nextSceneDraft, transferredScript } from '@/lib/kidsCartoon/nextScene'
@@ -514,9 +515,16 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   useEffect(() => {
     if (!actor) return
     function keepFromMenu(event: MouseEvent) {
-      if (!editorPricingLink(event)) return
+      const link = editorPricingLink(event)
+      if (!link) return
       clearEditorCheckout()
-      keepForPlans()
+      if (keepForPlans() && actor && reference && !new URL(link.href).searchParams.has('draft')) {
+        const plans = editorPlansHref(link.href, actor, 'cartoon', reference)
+        if (plans !== link.href) {
+          event.preventDefault()
+          window.location.assign(plans)
+        }
+      }
     }
     document.addEventListener('click', keepFromMenu, true)
     return () => document.removeEventListener('click', keepFromMenu, true)

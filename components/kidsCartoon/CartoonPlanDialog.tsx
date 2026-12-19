@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { checkCartoonPlan } from '@/lib/kidsCartoon/cartoonPlanCheck'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
@@ -25,6 +27,7 @@ type Props = {
 export default function CartoonPlanDialog({ character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
   const t = cartoonPlanCopy(useInterfaceLanguage())
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
+  const actor = useAccountActor()
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
@@ -108,7 +111,8 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
         return
       }
       if (status !== 'eligible') { step('verify'); setProblem('verify'); return }
-      const started = checkout.launch(tier, cartoonCheckout(tier), {
+      const source = new URL(compareHref, window.location.origin).searchParams
+      const started = checkout.launch(tier, editorCheckoutLink(cartoonCheckout(tier), actor, source), {
         tier, billing: 'monthly', intent_campaign: CARTOON_PLAN_CAMPAIGN, pricing_surface: CARTOON_PLAN_CAMPAIGN,
       })
       if (started) void trackEvent('kids_cartoon_checkout_clicked', { duration, tier, billing: 'monthly' })

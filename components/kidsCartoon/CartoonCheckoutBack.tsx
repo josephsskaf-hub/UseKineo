@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
-import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
-import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
+import { purchasedEditorHref } from '@/lib/create/editorAttemptClient'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
 import { CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
 
@@ -14,10 +13,9 @@ export default function CartoonCheckoutBack({ campaign }: { campaign: string | n
   const [saved, setSaved] = useState<{ actor: string; href: string } | null>(null)
   useEffect(() => {
     if (!actor || campaign !== CARTOON_PLAN_CAMPAIGN) return
-    const href = editorCheckoutHref()
+    const href = purchasedEditorHref(new URLSearchParams(window.location.search), actor)
     if (!href?.startsWith('/create/cartoon?')) return
-    const reference = new URL(href, window.location.origin).searchParams.get('draft')
-    if (readCartoonReturn(reference, actor)) setSaved({ actor, href })
+    setSaved({ actor, href })
   }, [actor, campaign])
   if (campaign !== CARTOON_PLAN_CAMPAIGN || !saved || saved.actor !== actor) return null
   return (

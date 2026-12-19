@@ -16,14 +16,18 @@ export function editorCheckoutHref(): string | null {
     const entry = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
     const age = Date.now() - entry?.at
     if (!Number.isFinite(age) || age < 0 || age >= TTL) return null
-    if (typeof entry.draft !== 'string' || !draftId.test(entry.draft)) return null
-    if (entry.surface === 'film') return '/create/film?checkout_return=' + entry.draft
-    if (entry.surface === 'cartoon') return '/create/cartoon?resume=1&draft=' + entry.draft
-    if (entry.surface === 'clip') return '/create/clip?volta=1&draft=' + entry.draft + '&checkout_return=1'
-    return null
+    return editorDraftPath(entry.surface, entry.draft)
   } catch {
     return null
   }
+}
+
+export function editorDraftPath(surface: unknown, draft: unknown): string | null {
+  if (typeof draft !== 'string' || !draftId.test(draft)) return null
+  if (surface === 'film') return '/create/film?checkout_return=' + draft
+  if (surface === 'cartoon') return '/create/cartoon?resume=1&draft=' + draft
+  if (surface === 'clip') return '/create/clip?volta=1&draft=' + draft + '&checkout_return=1'
+  return null
 }
 
 export function clearEditorCheckout() {

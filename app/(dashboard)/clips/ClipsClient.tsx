@@ -38,6 +38,7 @@ import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-DOWNLOAD-CLIPE-
 import { PremiereStage, PremiereResult, usePremiereBeacon } from '@/components/premiere/Premiere' // KINEO-ESTREIA-3110 — a espera vira a estreia
 import { saveMediaDraft, readMediaDraft, saveClipCheckoutDraft } from '@/lib/create/visitorMediaDraft'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
+import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { cadastroComVolta } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CRIAR-SEM-PAREDE-1511
 import { useUiCopy } from '@/components/InterfaceLanguage' // KINEO-ESTREIA-3110 — textos da estreia (props de texto) na língua da tela
@@ -350,12 +351,14 @@ export default function ClipsClient({ publicEditorGuest, measurementActor = null
         prompt, engine: engineKey, seconds: String(seconds), aspect, effect: effectKey ?? '',
         remix: remixId ?? '', consent: String(remixConsent), photo: photos.length ? '' : photoUrl ?? '', face: faceUrl ?? '',
       }
+      let plans = link.href
       void saveClipCheckoutDraft(owner, fields, photos).then(ref => {
         rememberEditorCheckout('clip', ref)
         tagEditorCheckoutHistory('clip', ref)
+        plans = editorPlansHref(plans, owner, 'clip', ref)
       }).catch(() => { /* The plans remain available if draft storage fails. */ }).finally(() => {
         checkoutNavigation.current = false
-        window.location.assign(link.href)
+        window.location.assign(plans)
       })
     }
     document.addEventListener('click', keepForPricing, true)

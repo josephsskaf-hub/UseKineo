@@ -1,4 +1,5 @@
 import { linkEpisodeAttempt } from '@/lib/growth/episodeAttemptServer1212'
+import { linkEditorAttempt } from '@/lib/create/editorAttempt'
 import { EPISODE_PAYMENT_CAMPAIGN, episodePaymentParent, episodeStudioHref } from '@/lib/offers/episodePaymentReturn'
 import { TOPUPS_LIVE } from '@/lib/checkoutPricing' // KINEO-PRECO-MERCADO-0411
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
@@ -3103,6 +3104,7 @@ async function buildAndRedirect(
   }
 
   const episodeAttemptHash = linkEpisodeAttempt(req.nextUrl.searchParams, tier, billing, appUrl, sessionParams)
+  if (!episodeAttemptHash) linkEditorAttempt(req.nextUrl.searchParams, tier, billing, appUrl, sessionParams)
 
   // KINEO-CHECKOUT-IDEMPOTENCY-2026-07-15 — 19 of 37 historical expired
   // subscription sessions were repeats; one account created eight sessions in

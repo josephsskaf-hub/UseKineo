@@ -29,7 +29,8 @@ import {
 import { CARD_ENTRY_DRAFT_KEY, checkoutFilmDraftSummary } from '@/lib/growth/cardEntryResumeDraft'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
-import { editorCheckoutHref } from '@/lib/create/editorCheckoutReturn1112'
+import { purchasedEditorHref } from '@/lib/create/editorAttemptClient'
+import { editorParam } from '@/lib/create/editorAttempt'
 // KINEO-PAREDE-V1-2026-09-23 — quem pagou na parede volta para o PRÓPRIO
 // roteiro, sem disparo automático (regra 18-19/09). Ver lib/growth/wallV1.ts.
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
@@ -95,7 +96,9 @@ export default function CheckoutSuccessPage() {
   const [credits, setCredits] = useState<number | null>(null)
   const [syncing, setSyncing] = useState(true)
   const [hasSavedDraft, setHasSavedDraft] = useState(false)
-  const [editorReturn, setEditorReturn] = useState<string | null>(null)
+  const [editorAttempt, setEditorAttempt] = useState(false)
+  const [editorReceipt, setEditorReceipt] = useState<{ actor: string; href: string } | null>(null)
+  const editorReturn = editorReceipt && actor === editorReceipt.actor ? editorReceipt.href : null
   // KINEO-PAREDE-V1-2026-09-23 — rascunho FRESCO (dentro do TTL) com texto: o CTA
   // principal vira "Back to your script →" e leva a /studio/create?resume=wall_v1,
   // que restaura e ESPERA o clique em Generate. Nulo = copy padrão intacta.
@@ -118,10 +121,7 @@ export default function CheckoutSuccessPage() {
     }
     setEpisodeParent(episodePaymentParent(new URLSearchParams(window.location.search).get('episode_return')))
     setFlow(resolved)
-    if (resolved.kind === 'self_serve') {
-      const href = editorCheckoutHref()
-      if (!href?.startsWith('/create/cartoon?')) setEditorReturn(href)
-    }
+    setEditorAttempt(resolved.kind === 'self_serve' && new URLSearchParams(window.location.search).has(editorParam))
     setPackPurchase(new URLSearchParams(window.location.search).has('pack'))
     try {
       // KINEO-RESUME-1DOLAR-FIEL-2026-09-09 — a chave vem do modulo que a define.
@@ -283,14 +283,12 @@ export default function CheckoutSuccessPage() {
     hasPaid: accountHasPaid,
     plan: accountPlan,
   })
-  // A draft key alone must not direct a different account to an unavailable cartoon.
+  // An older payment cannot claim the last project opened in this tab.
   useEffect(() => {
-    if (!isSelfServe || episodeAttempt || packPurchase) return
-    const href = editorCheckoutHref()
-    if (!href?.startsWith('/create/cartoon?')) return
-    const draft = new URL(href, window.location.origin).searchParams.get('draft')
-    setEditorReturn(actor && readCartoonReturn(draft, actor) ? href : null)
-  }, [actor, isSelfServe, episodeAttempt, packPurchase])
+    if (!isSelfServe || !editorAttempt || episodeAttempt || packPurchase) return
+    const href = purchasedEditorHref(new URLSearchParams(window.location.search), actor)
+    setEditorReceipt(actor && href ? { actor, href } : null)
+  }, [actor, isSelfServe, editorAttempt, episodeAttempt, packPurchase])
 
   const selfServeReady = isSelfServe && selfServeState === 'ready'
   const episode = useEpisodeReturn(true, episodeAttempt && selfServeReady)
@@ -315,6 +313,7 @@ export default function CheckoutSuccessPage() {
     // KINEO-VERSAO-60S-2026-10-13 — a compra nasceu no bloco da versão de 60 s (bilhete gravado no clique, minutos antes):
     // botão E relógio vão ao Studio com Seedance · 60 s · Let AI structure, e o Studio preenche o texto do filme e ESPERA.
     if (film60Pending && !editorReturn) destination = film60StudioHref()
+    if (editorAttempt && !editorReturn && !packPurchase) destination = '/library'
     if (episodeParent) destination = episodeStudioHref(episodeParent)
     if (episodeAttempt) destination = episode.resolved ? episode.href ?? '/library' : null
   }
@@ -727,7 +726,7 @@ export default function CheckoutSuccessPage() {
                 letterSpacing: '-0.01em',
               }}
             >
-              {episodeAttempt && !episode.href ? 'Back to Library →'
+              {destination === '/library' ? 'Back to Library →'
                 : episodeParent || episode.href ? 'Back to my episode →'
                 : editorReturn ? (editorReturn.startsWith('/create/cartoon?') ? 'Back to your cartoon →' : editorReturn.startsWith('/create/clip?') ? 'Back to your clip →' : 'Back to your film →')
                   : film60Pending ? 'Make the 60-second version →' : freshDraft ? 'Back to your script →' : 'Go to Generate Video'}

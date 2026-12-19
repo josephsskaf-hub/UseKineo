@@ -27,6 +27,7 @@ import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
 import { leaveFilmForLibrary, takeLibraryFilmDraft } from '@/lib/create/libraryFilmDraft'
 import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEditorCheckout, tagEditorCheckoutHistory } from '@/lib/create/editorCheckoutReturn1112'
+import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
 import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
@@ -359,6 +360,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (checkoutId && saved) {
         rememberEditorCheckout('film', checkoutId)
         tagEditorCheckoutHistory('film', checkoutId)
+        const plans = editorPlansHref(link.href, actor, 'film', checkoutId)
+        if (plans !== link.href) {
+          event.preventDefault()
+          window.location.assign(plans)
+        }
       }
     }
     document.addEventListener('click', save, true)
