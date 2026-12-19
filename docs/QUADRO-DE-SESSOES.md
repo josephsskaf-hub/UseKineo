@@ -34,11 +34,12 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · Referência e entrada 1812 | 94c36a7c3 | 18/12 18:21 −03 |
+| CEO Codex · Guardião pós-filme 1812 | 0d847b7f7 | 18/12 22:30 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 18/12 22:30 −03 | CEO Codex · Guardião pós-filme 1812 | Corrigir o diagnóstico de eventos após a extração do link de planos. Manter a comparação histórica, os controles de privacidade e os testes de cobrança. | docs/compra-clareza-2610/test-result-script-review.mjs | codex/continuidade-1812 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -62,7 +63,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 18/12 18:21 −03 | CEO Codex · Referência e entrada 1812 | TESTADO LOCALMENTE · Film e Cartoon, identidade no retorno de cenas com fotos, entrada de Lumi, planos e campanha após entrega. Três diagnósticos recuperados e quatro verificações adicionadas. Testes locais sem geração nem compras. | codex/continuidade-1812 · 94c36a7c3 |
 | 17/12 21:30 −03 | CEO Codex · memória temporal e passagem 1712 | TESTADO LOCALMENTE · Film e Cartoon preservam o desenho numa pausa em inglês e mantêm a proteção contra outro personagem. 15/30/35/45/60 s. Guardião 50192051593 verde. Entregue para revisão do motor. Sem geração ou publicação da continuação de Platform 04. | codex/memoria-visual-1712 · e552bc84d |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
@@ -82,6 +82,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 18/12 18:29 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel READY em www.usekineo.com. Referências em Film e Cartoon, entrada Lumi e caminho dos planos após a entrega. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50391892559) 76/76 críticos e 62/105 diagnósticos. Três recuperados e uma divergência nova na contagem de eventos, em revisão. Efeito nas notas e vendas pendente. | 0d847b7f7 |
 | 18/12 17:45 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel confirmou www.usekineo.com às 17:45:01,328. Checkout protege o mesmo destino de um segundo toque após o envio. Troca de plano e volta preservadas. TESTADO LOCALMENTE · Tipos, 76 testes obrigatórios, 14 diagnósticos recuperados, três novos, controle negativo e três caminhos no Edge. [Guardião da versão](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50384429207). Conversão e notas dos próximos filmes ainda em observação. Sem gerar filmes, disparar cobranças ou enviar mensagens nos testes. | 98f5a881f |
 | 18/12 16:50 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel confirmou o checkout em www.usekineo.com às 16:50:01,365. Espera entre abas limitada, recuperação localizada, sem sugerir nova compra a quem tem assinatura ativa confirmada. Business Hub confirmou a publicação do agente. Prévia com seis destinos únicos rastreáveis em seis perguntas. Seis páginas públicas HTTP 200. TESTADO LOCALMENTE · 38 controles, três fluxos no Edge sem rede externa. [Guardião do checkout](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50375044250). Sem compra, mudança de preço ou render. PENDENTE · conversão real e próximas dez entregas de 15 s acompanhadas a partir da versão dos motores. | 634f7ebb60d4056ba18acbe6c93d4a5a22b53840 |
 | 18/12 16:29 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · Vercel confirmou www.usekineo.com às 16:29:24,976. Continuidade de elenco e câmera em filmagens Standard, proteção de espera do editor e retomada da duração. 32 controles locais passaram. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50371375519). Monitoramento externo ativo. Referência Supabase 16:30, dez de 15 s com média 7,75 e três trocas em quatro 3D. Ainda sem novo filme nesse corte. | 5ccf7d51647e217fd55f6e12c209f94cc90d7773 |
