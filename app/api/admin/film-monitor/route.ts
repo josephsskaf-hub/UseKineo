@@ -21,9 +21,10 @@ import {
 } from '@/lib/admin/filmNotes'
 import { readAutoFilmNotes, readBlockedUserIds, readFilmAccountOrdinals, readFilmBatches, readFilmEngineData, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
 import { createLiveCache } from '@/lib/admin/liveCache'
-import { MONITOR_LIMIT, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
+import { MONITOR_LIMIT, filmNoteRevision, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 const headers = { 'Cache-Control': 'private, no-store' }
 const cache = createLiveCache<FilmMonitorSnapshot>(5_000)
 type StatsBundle = {
@@ -31,7 +32,8 @@ type StatsBundle = {
   engineWindows: ActiveEngineWindow[]
   ordinalDurationStats: OrdinalDurationSegment[]
 }
-const statsCache = createLiveCache<StatsBundle>(60_000)
+let statsCache = createLiveCache<StatsBundle>(60_000)
+let statsRevision: string | undefined
 const route = '/api/admin/film-monitor'
 const columns = 'id,user_id,topic,title,created_at,engine_used,video_url,render_id,duration'
 const reviewColumns = 'link,nota,quando,motor,defeitos,fonte,updated_at'
@@ -87,7 +89,7 @@ export async function GET() {
   const db = serviceClient()
   if (!db) return NextResponse.json({ error: 'Unavailable' }, { status: 503, headers })
   try {
-    const stats = statsCache.get(async () => {
+    const loadStats = async () => {
       const now = Date.now()
       const since = new Date(now - 168 * FILM_NOTE_HOUR_MS).toISOString()
       const { data } = await readAll<Video>(() => db.from('videos').select('id,user_id,created_at,engine_used,video_url,render_id,duration')
@@ -98,7 +100,7 @@ export async function GET() {
         readFilmBatches(videos.flatMap(film => film.user_id ? [film.user_id] : []), async batch =>
           (await readAll<OwnerProfile>(() => db.from('profiles')
             .select('id,email,plan').in('id', batch) as never, { route, table: 'profiles' })).data ?? []),
-        readBlockedUserIds(db, videos.flatMap(film => film.user_id ? [film.user_id] : []), now),
+        readBlockedUserIds(db, videos.flatMap(film => film.user_id ? [film.user_id] : []), now, true),
       ])
       const ownerById = new Map<string, OwnerProfile>()
       for (const owner of owners) {
@@ -130,7 +132,7 @@ export async function GET() {
         engineWindows: activeDeliveredEngineWindows(enriched, now),
         ordinalDurationStats: summarizeGeminiOrdinalDuration(enriched),
       }
-    }).catch(() => null)
+    }
 
     const snapshot = await cache.get(async () => {
       const films = () => db.from('videos').select(columns).like('quality_mode','cinematic%').eq('status','completed')
@@ -187,7 +189,14 @@ export async function GET() {
       const visibleRecent = videos.filter(f => !f.user_id || !blockedUsers.has(f.user_id))
       return { recent: visibleRecent.map(f => render(f,byReview.get(f.video_url))), reviews: [...reviewedFilms.values()], checked: new Date().toISOString() }
     })
-    const resolvedStats = await stats
+    // Only a new film or reviewer revision invalidates the one-minute summary.
+    // Concurrent readers of the same revision share the same promise.
+    const revision = filmNoteRevision(snapshot)
+    if (statsRevision !== revision) {
+      statsRevision = revision
+      statsCache = createLiveCache<StatsBundle>(60_000)
+    }
+    const resolvedStats = await statsCache.get(loadStats).catch(() => null)
     return NextResponse.json({
       ...snapshot,
       noteStats: resolvedStats?.noteStats ?? null,

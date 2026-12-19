@@ -41,6 +41,8 @@ export function scenePlace(text: string): { core: string; place?: string } {
 
 // Preserve the visual's own setting and framing. Only insert a missing
 // location on a proven action match. Refuse conflicting locations.
+// undefined means the action was not proven. An unchanged string means it
+// was already right and may still need the narrated setting.
 export function correctActionInPlace(visual: string, core: string, line: string,
     correct: (picture: string, spoken: string) => string | undefined): string {
   const speech = scenePlace(line)
@@ -50,7 +52,7 @@ export function correctActionInPlace(visual: string, core: string, line: string,
   const shot = scenePlace(original)
   if (shot.place && speech.place && shot.place !== speech.place) return visual
   const updated = correct(shot.core, speech.core)
-  if (!updated || updated === shot.core) return visual
+  if (!updated || (updated === shot.core && (shot.place || !speech.place))) return visual
   const final = shot.place
     ? original.replace(shot.core.replace(/[.!]$/, ''), () => updated.replace(/[.!]$/, ''))
     : speech.place ? updated.replace(/([.!]?)$/, ' ' + speech.place + '$1') : updated

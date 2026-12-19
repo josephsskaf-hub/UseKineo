@@ -311,7 +311,7 @@ type ProbeOutcome =
   | 'skipped_have_rescue'
   | 'skipped_blocked'
 
-type LaunchProduct = { eligible: boolean; tier: string | null; billing: string | null }
+type LaunchProduct = { eligible: boolean; tier: string | null; billing: string | null; specificIntent?: boolean }
 
 const NOT_RESCUABLE: LaunchProduct = { eligible: false, tier: null, billing: null }
 
@@ -336,7 +336,12 @@ function checkoutProductFromLaunchUrl(url: string): LaunchProduct {
     // O servidor trata qualquer coisa != 'annual' como mensal; espelhar essa
     // decisão em vez de inventar uma terceira.
     const billing = params.get('billing')?.trim().toLowerCase() === 'annual' ? 'annual' : 'monthly'
-    return { eligible: true, tier, billing }
+    // A passive resume confirms plan and cycle, but not the offer or the episode.
+    // Keep checking for an existing subscription, then retry the exact original
+    // URL on explicit action if the probe cannot confirm all those details.
+    const specificIntent = ['promo', 'intro', 'video_id', 'trial', 'm1_attempt', 'episode_return', 'film_complete', 'clean_copy_video', 'episode_review']
+      .some(key => params.has(key))
+    return { eligible: true, tier, billing, specificIntent }
   } catch {
     return NOT_RESCUABLE
   }
@@ -558,6 +563,9 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
               // ser 10×–20× maior (anual $99 contra mensal $9,90 / intro $4,90).
               outcome = 'rejected_product'
               reason = `billing_mismatch:${resolvedBilling ?? 'unknown'}`
+            } else if (product.specificIntent) {
+              outcome = 'rejected_product'
+              reason = 'unconfirmed_intent'
             } else {
               const direct = rescueUrl === result.directUrl
               // Duas sondas podem estar em voo ao mesmo tempo — é justamente na
@@ -679,6 +687,40 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
       // This offer is bound to one delivered film. A generic Starter session could belong to another film.
       const product = surface === 'same_film_download' ? NOT_RESCUABLE : checkoutProductFromLaunchUrl(url)
       launchProductRef.current = product
+      // Both a slow pre-timeout probe and the final check can complete after
+      // the fallback is visible. Only upgrade this click's still-visible card.
+      const promoteRescue = (got: boolean) => {
+        if (gen !== probeGenRef.current || choice !== latestCheckout || rescueBlockedRef.current || !getStalledCheckout()) return
+        if (!got) return
+        const upgraded = rescueRef.current
+        if (!upgraded) return
+        const upgradedKind: StalledCheckoutKind = upgraded.direct ? 'stripe_direct' : 'resume_endpoint'
+        const result = upgradeStalledCheckout({
+          url: upgraded.url,
+          direct: upgraded.direct,
+          kind: upgradedKind,
+          surface,
+          selection: key,
+          planLabel: upgraded.planLabel,
+          priceLabel: upgraded.priceLabel,
+          metadata,
+        })
+        if (result === 'upgraded') setError(CHECKOUT_STALLED_MESSAGE)
+        try {
+          void trackEvent(
+            result === 'upgraded' ? 'checkout_fallback_upgraded' : 'checkout_fallback_upgrade_skipped',
+            {
+              ...metadata,
+              surface,
+              selection: key,
+              fallback_kind: upgradedKind,
+              reason: result,
+            },
+          )
+        } catch {
+          /* never block */
+        }
+      }
       const skipProbe = (attempt: number, outcome: ProbeOutcome, reason: string) => {
         try {
           void trackEvent('checkout_resume_probe', {
@@ -717,9 +759,9 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                 )
                 return
               }
-              void probeResume(gen, index + 1, 'pre_timeout', key, metadata).then(() => {
-                // A probe that started before the watchdog can finish after it.
-                if (choice !== latestCheckout || gen !== probeGenRef.current || !rescueBlockedRef.current) return
+              void probeResume(gen, index + 1, 'pre_timeout', key, metadata).then(got => {
+                if (choice !== latestCheckout || gen !== probeGenRef.current) return
+                if (!rescueBlockedRef.current) return promoteRescue(got)
                 clearStalledCheckout()
                 setError(CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE)
               })
@@ -804,35 +846,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                       return
                     }
 
-                    if (!got) return
-                    const upgraded = rescueRef.current
-                    if (!upgraded) return
-                    const upgradedKind: StalledCheckoutKind = upgraded.direct ? 'stripe_direct' : 'resume_endpoint'
-                    const result = upgradeStalledCheckout({
-                      url: upgraded.url,
-                      direct: upgraded.direct,
-                      kind: upgradedKind,
-                      surface,
-                      selection: key,
-                      planLabel: upgraded.planLabel,
-                      priceLabel: upgraded.priceLabel,
-                      metadata,
-                    })
-                    if (result === 'upgraded') setError(CHECKOUT_STALLED_MESSAGE)
-                    try {
-                      void trackEvent(
-                        result === 'upgraded' ? 'checkout_fallback_upgraded' : 'checkout_fallback_upgrade_skipped',
-                        {
-                          ...metadata,
-                          surface,
-                          selection: key,
-                          fallback_kind: upgradedKind,
-                          reason: result,
-                        },
-                      )
-                    } catch {
-                      /* never block */
-                    }
+                    promoteRescue(got)
                   })
                   .catch(() => {
                     // `probeResume` não rejeita hoje (tudo está em try/catch),

@@ -45,14 +45,14 @@ function reversibleStates(lines: readonly string[]) {
   }
   return states
 }
-function enact(shot: string, line: string, states: ReadonlySet<string>): string {
+function enact(shot: string, line: string, states: ReadonlySet<string>): string | undefined {
   const requested = action.exec(line)
   const m = singleAction.exec(shot)
-  if (!requested || !m) return shot
+  if (!requested || !m) return
   const actor = cast.find(t => t.test.test(requested[1]))?.word
   const object = objects.find(t => t.test.test(requested[4]))?.word
-  if (!actor || !object || m[1].toLowerCase() !== actor || m[3].toLowerCase() !== object) return shot
-  if (requested[3] && requested[5]) return shot
+  if (!actor || !object || m[1].toLowerCase() !== actor || m[3].toLowerCase() !== object) return
+  if (requested[3] && requested[5]) return
   const hue = hues.find(t => t.test.test(requested[3] ?? requested[5] ?? ''))?.word
   const v = requested[2]
   const verb = /^(open|ab)/.test(v) ? 'opens' : /^(clos|fe|ci|ce)/.test(v) ? 'closes' : /^(kick|chu|pa)/.test(v) ? 'kicks'
@@ -61,24 +61,24 @@ function enact(shot: string, line: string, states: ReadonlySet<string>): string 
   // Correct a reversed state only for an explicit matching actor and prop.
   // Never substitute a different active gesture (e.g. picking up an open book).
   const shown = m[2].toLowerCase()
-  if ((shown === 'opens' || shown === 'closes') && verb !== 'opens' && verb !== 'closes') return shot
-  if (shown !== verb && states.has(shown + ' ' + object)) return shot
-  if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return shot
-  if (verb === 'reads' && object !== 'book') return shot
-  if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return shot
-  if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','door','suitcase','umbrella','backpack'].includes(object)) return shot
-  if (object === 'door' && verb !== 'opens' && verb !== 'closes') return shot
+  if ((shown === 'opens' || shown === 'closes') && verb !== 'opens' && verb !== 'closes') return
+  if (shown !== verb && states.has(shown + ' ' + object)) return
+  if ((verb === 'kicks' || verb === 'throws') && object !== 'ball') return
+  if (verb === 'reads' && object !== 'book') return
+  if (verb === 'picks up' && !['book','ball','key','hat','lantern','umbrella'].includes(object)) return
+  if ((verb === 'opens' || verb === 'closes') && !['box','book','chest','door','suitcase','umbrella','backpack'].includes(object)) return
+  if (object === 'door' && verb !== 'opens' && verb !== 'closes') return
   // Change only the object after the verb. A red fox can open a blue door.
   // Leave complex materials, ambiguous colors and names untouched.
   if (hue) {
     const simple = new RegExp(' (?:the|a|an) (?:('+english(colors)+') )?'+object+'[.!]?$', 'i')
     const part = simple.exec(shot)
-    if (!part) return shot
+    if (!part) return
     const noun = part[0].slice(part[0].lastIndexOf(' ') + 1)
     const det = /^ the /i.test(part[0]) ? 'the' : /^[aeiou]/.test(hue) ? 'an' : 'a'
     shot = shot.slice(0,part.index) + ' '+det+' '+hue+' '+noun
   }
-  return shot.replace(' '+m[2]+' ', ' '+verb+' ')
+  return shown === verb ? shot : shot.replace(' '+m[2]+' ', ' '+verb+' ')
 }
 
 // Require the same single owner and object. Never infer a change from lighting,

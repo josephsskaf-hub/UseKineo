@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const requireFromRepo = createRequire(join(root, 'package.json'))
@@ -67,10 +69,10 @@ ok(page.includes('new AbortController()'), 'obsolete probes are aborted')
 ok(page.includes("decideCheckoutCancelledPrimary({"), 'live page executes the pure recovery policy')
 ok(page.includes("cancelledPrimary === 'checking'"), 'page has an honest resolving state')
 ok(page.includes("cancelledPrimary === 'first_delivery'"), 'page has a bounded first-delivery state')
-ok(page.includes('Build my {TRIAL_FIRST_DELIVERY_DURATION}s film →'), 'primary CTA names the included film (KINEO-CANCELADO-SEM-MOTOR-1211: sem nome de motor)')
+ok(page.includes('Build my {firstDelivery.duration}s film →'), 'primary CTA names the included film without naming the engine')
 ok(page.includes('No card · no automatic charge · your saved plan stays available'), 'copy states the three safety guarantees')
-ok(page.includes('engine=seedance&duration=' + dollar + '{TRIAL_FIRST_DELIVERY_DURATION}'), 'CTA prepares the canonical premium engine and duration')
-ok(page.includes('intent_campaign=' + dollar + '{TRIAL_FIRST_DELIVERY_VERSION}'), 'CTA carries the canonical measurement version')
+ok(page.includes('engine=seedance&duration=' + dollar + '{firstDelivery.duration}'), 'CTA prepares the canonical premium engine and duration')
+ok(page.includes('intent_campaign=' + dollar + '{firstDelivery.version}'), 'CTA carries the canonical measurement version')
 ok(page.includes("trackEvent('checkout_cancelled_trial_delivery_offered'"), 'offer exposure is measurable')
 ok(page.includes("trackEvent('checkout_cancelled_trial_delivery_clicked'"), 'delivery continuation is measurable')
 ok(page.includes("display: cancelledPrimary === 'checkout' ? undefined : 'none'"), 'checkout objections cannot compete with trial delivery')
@@ -92,8 +94,114 @@ ok(page.includes('startSavedCheckout()'), 'the saved-plan retry remains reachabl
 ok(!page.includes('Start Starter — $7/month'), 'the new CTA contains no hardcoded Starter price')
 ok(resumeRoute.includes("'trial_first_delivery_pending'"), 'server still owns the explicit eligibility reason')
 ok(resumeRoute.includes('decideTrialFirstDelivery({'), 'server reason still comes from the canonical trial policy')
-ok(trialPolicy.includes("TRIAL_FIRST_DELIVERY_VERSION = 'trial_first_seedance_35s_v2'"), 'destination version is pinned by the shared policy')
-ok(page.includes('for {TRIAL_FIRST_DELIVERY_COST} credits and keep the rest of your trial for more videos'), 'cancel recovery preserves the repetition budget truth')
+ok(resumeRoute.includes('shortFilm: SEEDANCE_15S_PUBLIC'), 'the server uses the public first-film flag')
+ok(trialPolicy.includes("TRIAL_FIRST_DELIVERY_VERSION = 'trial_first_seedance_35s_v2'"), 'legacy destination stays valid')
+ok(!page.includes('keep the rest of your trial'), 'the included film may consume the full balance')
 ok(!/\$\d/.test(source('lib/growth/checkoutCancelledRecovery.ts')), 'new policy contains no commercial price')
+
+// Run the page with a synthetic checkout, a controlled /resume and a manual clock.
+const load = createOfflineLoader()
+const bridge = load('lib/growth/trialBalanceBridge.ts')
+const compiled = ts.transpileModule(page, {
+  fileName: 'page.tsx',
+  compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText
+const flush = () => new Promise(resolve => setImmediate(resolve))
+const trial = { reason: 'trial_first_delivery_pending' }
+function mount(shortFilm, answer) {
+  let index = 0, signal
+  const hooks = [], events = [], timers = new Set(), launches = []
+  const jsx = (type, props) => ({ type, props })
+  const imports = {
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    react: {
+      useState(value) {
+        const i = index++
+        return [i in hooks ? hooks[i] : value, next => { hooks[i] = next }]
+      },
+      useEffect(effect, deps) {
+        const i = index++
+        if (!hooks[i] || deps.some((v, j) => v !== hooks[i].deps[j])) hooks[i] = { deps, cleanup: effect() }
+      },
+    },
+    'next/link': { default: 'a' },
+    'next/navigation': { useSearchParams: () => new URLSearchParams('tier=starter&billing=annual&intent_campaign=fixture') },
+    '@/lib/engineLaunch': { SEEDANCE_15S_PUBLIC: shortFilm },
+    '@/lib/growth/trialBalanceBridge': bridge,
+    '@/lib/growth/checkoutCancelledRecovery': policy,
+    '@/lib/checkoutPricing': load('lib/checkoutPricing.ts'),
+    '@/lib/growth/autopilotCheckoutReturn': load('lib/growth/autopilotCheckoutReturn.ts'),
+    '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },
+    '@/lib/growth/umaSuperficie0912': { marcarStripeAberta0912() {} },
+    '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ retry: href => href }) },
+    '@/components/FreeTierOfferProvider': { useFreeTierOffer: () => null },
+    '@/components/checkout/SavedPlanActions': { useSavedPlanRelease: () => false, shouldPrioritizeSavedPlan: () => false },
+    '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
+    '@/lib/trackClick': { trackCheckoutClick() {} },
+    '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, launch: (key, href) => launches.push([key, href]) }) },
+  }
+  const exports = {}
+  const reads = []
+  runInNewContext(compiled, {
+    exports, URLSearchParams, AbortController, require: id => imports[id] ?? {},
+    window: { setTimeout(fn, ms) { timers.add(fn); equal(ms, 5000, 'bounded deadline'); return fn }, clearTimeout: fn => timers.delete(fn) },
+    fetch(path, opts) { reads.push([path, opts.method || 'GET']); signal = opts.signal; return answer() },
+  })
+  const render = () => {
+    index = 0
+    const nodes = []
+    function walk(node) {
+      if (Array.isArray(node)) node.forEach(walk)
+      else if (node?.props) { nodes.push(node); walk(node.props.children) }
+    }
+    walk(exports.default().props.children.type())
+    return nodes
+  }
+  ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
+  assert.deepEqual(reads, [['/api/stripe/checkout/resume', 'GET']])
+  return { render, events, timers, launches, signal, unmount: () => hooks.forEach(h => h?.cleanup?.()) }
+}
+
+for (const shortFilm of [true, false]) {
+  const t = mount(shortFilm, async () => ({ ok: true, json: async () => trial }))
+  await flush()
+  const expected = bridge.decideTrialFirstDelivery({ trialPhase: 'active', credits: shortFilm ? 10 : 25, creditsUsed: 0, shortFilm })
+  ok(expected.eligible, 'fixture fits the trial')
+  const nodes = t.render()
+  const link = nodes.find(n => n.props.href?.startsWith('/studio/create?'))
+  equal(link?.props.href, `/studio/create?engine=seedance&duration=${expected.duration}&intent_campaign=${expected.version}`, 'exact editor destination')
+  ok(nodes.some(n => n.type === 'p' && [n.props.children].flat().join('').includes(`${expected.duration}s film (${expected.cost} credits)`)), 'display matches the same budget')
+  link.props.onClick()
+  for (const step of ['offered', 'clicked']) {
+    const data = t.events.find(([name]) => name === 'checkout_cancelled_trial_delivery_' + step)?.[1]
+    equal(data?.target_duration, expected.duration, 'tracked duration')
+    equal(data?.version, expected.version, 'tracked version')
+  }
+  equal(t.timers.size, 0, 'successful probe cancels deadline')
+  equal(t.launches.length, 0, 'opening the editor never starts payment')
+  t.unmount()
+}
+
+for (const stage of ['fetch', 'body', 'unmount']) {
+  let resolve
+  const gate = new Promise(done => { resolve = done })
+  const t = mount(true, () => stage === 'body' ? Promise.resolve({ ok: true, json: () => gate }) : gate)
+  await flush()
+  if (stage === 'unmount') t.unmount()
+  else for (const fire of t.timers) fire()
+  equal(t.signal.aborted, true, 'pending read stopped at ' + stage)
+  resolve(stage === 'body' ? trial : { ok: true, json: async () => trial })
+  await flush()
+  equal(t.timers.size, 0, 'no timer left behind')
+  if (stage === 'unmount') continue
+  const nodes = t.render()
+  ok(!nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
+  equal(t.launches.length, 0, 'timeout never launches checkout')
+  const retry = nodes.find(n => n.props.children === 'Try secure checkout again →')
+  ok(retry, 'manual retry appears after a stalled ' + stage)
+  retry.props.onClick({ preventDefault() {} })
+  assert.deepEqual(t.launches, [['starter', '/api/stripe/checkout?tier=starter&billing=annual&intent_campaign=fixture']])
+  t.unmount()
+}
 
 console.log('\n' + checks + '/' + checks + ' checkout-cancel deliver-first checks passed')

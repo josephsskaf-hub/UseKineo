@@ -8,7 +8,7 @@ import { startVisiblePolling } from '@/lib/admin/visiblePolling'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { BOM_DESDE, REGRA_ACERTO_PCT, REGRA_ALARME_PCT, RUIM_ABAIXO, fracao, nomeDefeito, type LinhaPlacar, type PlacarFilmeGratis as Dados } from '@/lib/admin/placarFilmeGratis'
 
-const REFRESH_MS = 2 * 60_000
+const REFRESH_MS = 60_000
 const CARD: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14 }
 const TH: React.CSSProperties = { fontSize: '0.56rem', letterSpacing: '0.05em', color: 'var(--muted2)', padding: '8px 8px', whiteSpace: 'nowrap' }
 const TD: React.CSSProperties = { padding: '7px 8px', fontSize: '0.74rem', color: 'var(--text)', whiteSpace: 'nowrap' }
@@ -99,12 +99,32 @@ export function usePlacarFilmeGratis() {
   const [erro, setErro] = useState(false)
   useEffect(() => {
     let cancelado = false
-    const carregar = () => fetch('/api/admin/placar-filme-gratis', { cache: 'no-store' })
-      .then(async (r) => (r.ok ? (r.json() as Promise<Dados>) : Promise.reject()))
-      .then((d) => { if (!cancelado) { setDados(d); setErro(false) } })
-      .catch(() => { if (!cancelado) setErro(true) })
+    let current: AbortController | undefined
+    const carregar = async (changed = false) => {
+      current = new AbortController()
+      const timeout = window.setTimeout(() => current?.abort(), 12_000)
+      try {
+        const r = await fetch('/api/admin/placar-filme-gratis', {
+          cache: 'no-store', signal: current.signal,
+          headers: changed ? { 'X-Admin-Read': 'changed' } : undefined,
+        })
+        if (!r.ok) throw Error('Placar indisponível')
+        const d: Dados = await r.json()
+        if (!cancelado) { setDados(d); setErro(false) }
+      } catch {
+        if (!cancelado) setErro(true)
+      } finally {
+        window.clearTimeout(timeout)
+      }
+    }
     const parar = startVisiblePolling(carregar, REFRESH_MS)
-    return () => { cancelado = true; parar() }
+    window.addEventListener('kineo:film-notes', parar.refresh)
+    return () => {
+      cancelado = true
+      window.removeEventListener('kineo:film-notes', parar.refresh)
+      parar()
+      current?.abort()
+    }
   }, [])
   return { dados, erro }
 }

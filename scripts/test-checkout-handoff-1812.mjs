@@ -216,4 +216,27 @@ for(const late of [live,paid]){
   same(t.card(),null,'back clears recovery')
   same(t.show('history_film',100).error,null,'back clears warning')
 }
+// The passive probe cannot prove the coupon, return episode or other special terms.
+for (const intent of ['promo=SPRING','intro=1','video_id=first','trial=1','m1_attempt=attempt','episode_return=second','film_complete=first','clean_copy_video=first','episode_review=1']) {
+  const href = basic+'&'+intent
+  for (const reply of [live, paid]) {
+    const t = fixture(() => reply)
+    t.show().launch('basic',href)
+    await t.advance(20000)
+    same(t.card()?.url,reply===live ? href : undefined,'specific intent preserved or subscription blocked '+intent)
+    same(t.show().error,reply===live ? de.unknown : de.active,'no misleading generic rescue')
+  }
+}
+for (const dismiss of [false,true]) {
+  const gate=later(), t=fixture(n=>n===3 ? gate.promise : {available:false})
+  t.show().launch('basic',basic)
+  await t.advance(16000)
+  same(t.card()?.kind,'idempotent_retry','retry at watchdog')
+  if(dismiss) t.dismiss()
+  gate.resolve(live)
+  await flush()
+  same(t.card()?.url,dismiss ? undefined : live.directUrl,'late live session before last probe')
+  await t.advance(5000)
+  same(t.card()?.url,dismiss ? undefined : live.directUrl,'late answer never revives dismissed card or loses direct link')
+}
 console.log(checks+' offline checkout checks passed')

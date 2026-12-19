@@ -244,6 +244,15 @@ type Beat = NonNullable<ReturnType<typeof beatAction>>
 function sameAction(a: Beat, b: Beat | undefined) {
   return !!b && a.actor === b.actor && a.verb === b.verb && a.item === b.item && a.place === b.place
 }
+function canCheckOrder(order: readonly Beat[], visuals: readonly string[]) {
+  if (order.every(a => a.actor)) return true
+  // A replay after an insert is safe only when the final picture repeats
+  // the opening beat and the same actor uses the same prop in the same place.
+  // The single-drift check below also requires every detail to match exactly.
+  const first = order[0], last = order[order.length - 1]
+  return !!first.actor && first.actor === last.actor && first.item === last.item && first.place === last.place &&
+    order.slice(1,-1).every(a => !a.actor) && sameAction(first,beatAction(visuals[visuals.length - 1]))
+}
 function orderedActions(request: string, original: string | null | undefined) {
   const split = (s: string) => s.trim().split(/(?:[.!]\s+|\r?\n)+/, 7).map(beatAction)
   const order = split(request)
@@ -323,6 +332,11 @@ function garmentChoice(color: string, garment: string) {
   }
 }
 
+function alignMotion(visual: string, core: string, line: string, shown: string, verb: string) {
+  return correctActionInPlace(visual, core, line, picture =>
+    shown === verb ? picture : picture.replace(new RegExp(' ' + shown + ' ', 'i'), ' ' + verb + ' '))
+}
+
 export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string) {
   const lead = normalize(name)
   let outfit: ReturnType<typeof garmentChoice> | undefined
@@ -349,9 +363,8 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     }
 
     if (seen && (seen[1] === lead || (!!role && roleOf(seen[1]) === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
-        verb && verb === opposites.get(seen[4])) {
-      visual = correctActionInPlace(visual, core, line, picture =>
-        picture.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' '))
+        verb && (verb === seen[4] || verb === opposites.get(seen[4]))) {
+      visual = alignMotion(visual, core, line, seen[4], verb)
     }
     if (outfit && (seen?.[1] === lead && seen[3] === outfit.garment || wears.exec(core)?.[1] === lead)) {
       visual = visual.replace(outfit.pattern, outfit.description)
@@ -389,9 +402,8 @@ export function alignLongCartoonBeat(visual: string, speech: string, lead?: stri
   const named = lead && normalize(lead) === seen[1] && seen[1] === said[1]
   const role = animals.has(seen[1]) && animals.get(said[1]) === seen[1]
   const verb = verbs.get(said[4])
-  if (!(named || role) || !verb || verb !== opposites.get(seen[4])) return visual
-  return correctActionInPlace(visual, core, line, picture =>
-    picture.replace(new RegExp(' ' + seen[4] + ' ', 'i'), ' ' + verb + ' '))
+  if (!(named || role) || !verb || (verb !== seen[4] && verb !== opposites.get(seen[4]))) return visual
+  return alignMotion(visual, core, line, seen[4], verb)
 }
 
 export function alignCartoonShots(shots: string[], speech: readonly string[], identity: boolean, requested: ReadonlySet<string>, solo?: string, order?: readonly Beat[]): void {
@@ -403,7 +415,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
   // Protect the opening frame. One reversed action may be repaired only when
   // every other shot is in place and the same action is requested elsewhere.
   const ordered = identity && order?.length === lines.length && order.every((a,i) => sameAction(a, beatAction(lines[i])))
-  const drift = ordered && order.every(a => a.actor) ? visuals.flatMap((v,i) => sameAction(order[i], beatAction(v)) ? [] : [i]) : []
+  const drift = ordered && canCheckOrder(order, visuals) ? visuals.flatMap((v,i) => sameAction(order[i], beatAction(v)) ? [] : [i]) : []
   // Both the customer and every spoken beat agree. Change one isolated
   // substitution, never a hand-off, outfit, photo, second lead or a new action.
   const lead = solo || (ordered && order.every(a => !a.actor || a.actor === order[0].actor) ? order[0].actor : undefined)
@@ -454,9 +466,8 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     const verb = verbs.get(spoken[4])
     const repeated = drift.length === 1 && i > 0 && i === drift[0] && !garment && !qualifier &&
       order?.some(a => a.actor === actor && a.item === item && a.verb === motion)
-    if (verb && verb === opposites.get(motion) && (!requested.has(motion) || repeated)) {
-      shots[i] = correctActionInPlace(shots[i], scene, line, picture =>
-        picture.replace(new RegExp(' ' + motion + ' ', 'i'), ' ' + verb + ' '))
+    if (verb && ((identity && verb === motion) || (verb === opposites.get(motion) && (!requested.has(motion) || repeated)))) {
+      shots[i] = alignMotion(shots[i], scene, line, motion, verb)
     }
     if (!identity || !garment) continue
     if (color === spoken[2] && garment === spoken[3] &&

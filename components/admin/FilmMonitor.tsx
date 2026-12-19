@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MONITOR_DEFAULT_RECENT_LIMIT, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
+import { MONITOR_DEFAULT_RECENT_LIMIT, filmNoteRevision, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 import countryNames from '@/lib/admin/countryNames.pt-BR.json'
 import './film-monitor.css'
 import { useLiveNow } from './LiveNowData'
@@ -72,10 +72,11 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
       const json = await res.json() as FilmMonitorSnapshot
       if (!Array.isArray(json.recent) || !Array.isArray(json.reviews) || !Number.isFinite(Date.parse(json.checked))) throw Error('Resposta indisponível.')
       if (active.current === request) {
-        const signature = JSON.stringify([...json.recent,...json.reviews].map(f=>[f.id,f.reviewed,f.score]))
+        const signature = filmNoteRevision(json, true)
         if (lastFilm.current !== null && lastFilm.current !== signature) {
           window.dispatchEvent(new Event('kineo:business'))
           window.dispatchEvent(new Event('kineo:growth'))
+          window.dispatchEvent(new Event('kineo:film-notes'))
         }
         lastFilm.current=signature
         setSnap(json)
@@ -101,6 +102,7 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
   const recent = snap?.recent ?? []
   const needsReviewer = (f: MonitorFilm) => f.notes ? !f.notes.gemini : f.score === null
   const pending = recent.filter(needsReviewer).length
+  const ungraded = recent.filter(f => needsReviewer(f) && !f.notes?.claude).length
   const now = snap ? Date.parse(snap.checked) : Date.now()
   const search = query.trim().toLocaleLowerCase()
   const list = (mode==='reviews' ? snap?.reviews ?? [] : recent).filter(f =>
@@ -134,16 +136,16 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
   },[])
   const report = <>
     <details className="fm-inspect" id="fm-films">
-      <summary>Filmes e avaliações <span>{snap ? pending ? pending+' sem nota' : 'Últimos filmes' : 'Ver detalhes'}</span></summary>
+      <summary>Filmes e avaliações <span>{snap ? ungraded ? ungraded+' sem avaliação' : 'Últimos filmes' : 'Ver detalhes'}</span></summary>
     <div className="fm-monitor">
       <header className="fm-heading"><div><h2>Qualidade dos filmes</h2><p>Nota do Gemini · escala de 0 a 10</p></div>
         <div className="fm-actions"><button type="button" aria-pressed={!paused} onClick={()=>setPaused(!paused)}>{paused?'Retomar':'Pausar'}</button><button type="button" disabled={loading} onClick={()=>void refresh()}>{loading?'Atualizando…':'Atualizar'}</button></div>
       </header>
       <p className={'fm-status'+(error?' fm-error':'')} role="status">{error ? error+' ' : paused ? 'Atualização pausada · ' : 'Atualiza a cada 15 s · '}{snap?'Última leitura '+day(snap.checked)+' às '+time(snap.checked)+' BRT':loading?'Carregando notas…':'Sem leitura confirmada'}</p>
-      <div className="fm-controls"><div role="group" aria-label="Filtrar filmes">{([['recent','Filmes recentes'],['reviews','Últimas avaliações'],['pending','Pendentes'+(snap?' · '+pending:'')]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>tab(key)}>{label}</button>)}</div><input type="search" aria-label="Buscar no recorte" placeholder="Buscar filme, pessoa ou motor" value={query} onChange={e=>setQuery(e.target.value)} /></div>
+      <div className="fm-controls"><div role="group" aria-label="Filtrar filmes">{([['recent','Filmes recentes'],['reviews','Últimas avaliações'],['pending','Sem Gemini'+(snap?' · '+pending:'')]] as const).map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>tab(key)}>{label}</button>)}</div><input type="search" aria-label="Buscar no recorte" placeholder="Buscar filme, pessoa ou motor" value={query} onChange={e=>setQuery(e.target.value)} /></div>
       <div className="fm-grid"><div>
         <div className="fm-range-bar">
-          <p className="fm-range">{mode==='reviews'?'Até 30 filmes com avaliações recentes':mode==='pending'?'Filmes aguardando nota do Gemini':showAllRecent?`Mostrando ${visibleList.length} de até 30 filmes concluídos mais recentes`:`Mostrando os ${visibleList.length} últimos de ${list.length} filmes concluídos`}</p>
+          <p className="fm-range">{mode==='reviews'?'Até 30 filmes com avaliações recentes':mode==='pending'?'Sem nota do Gemini · inclui filmes já avaliados por outro revisor':showAllRecent?`Mostrando ${visibleList.length} de até 30 filmes concluídos mais recentes`:`Mostrando os ${visibleList.length} últimos de ${list.length} filmes concluídos`}</p>
           {canToggleRecent && <button type="button" className="fm-more-btn" onClick={()=>setShowAllRecent(v=>!v)}>{showAllRecent ? 'Mostrar só os 5 últimos' : `Ver mais (${list.length})`}</button>}
         </div>
         <div className="fm-list" data-expanded={showAllRecent || mode !== 'recent' || Boolean(search) || undefined} aria-label="Lista de filmes">{visibleList.map(f=>(
@@ -160,13 +162,14 @@ export default function FilmMonitor({ business: initialBusiness, filtros: initia
               <span className="fm-rating-main">
                 <b>{f.title}</b>
                 <small>{f.engine || (f.reviewEngine ? 'Nota · ' + f.reviewEngine : 'Motor não registrado')}{f.created?' · '+day(f.created)+' '+time(f.created)+' BRT':''}</small>
+                {f.notes?.claude && !f.notes.gemini && <small>Já avaliado pelo revisor · fora da média Gemini</small>}
                 {f.notes && <FilmNoteCards notes={f.notes} deliveredAt={f.created} now={now} />}
               </span>
               {!f.notes && <strong className={f.score===null?'fm-pending':'fm-score'}>{f.score===null?'Pendente':formatScore(f.score)}</strong>}
             </button>
           </article>
         ))}
-        {!visibleList.length && <p>{error && !snap?'Não foi possível carregar os filmes.':!snap?'Aguardando leitura.':query?'Nenhum filme corresponde à busca.':mode==='pending'?'Nenhuma nota pendente neste recorte.':'Nenhum registro neste recorte.'}</p>}</div>
+        {!visibleList.length && <p>{error && !snap?'Não foi possível carregar os filmes.':!snap?'Aguardando leitura.':query?'Nenhum filme corresponde à busca.':mode==='pending'?'Todos os filmes deste recorte têm nota do Gemini.':'Nenhum registro neste recorte.'}</p>}</div>
       </div><FilmDetail film={film} now={now} /></div>
       <FilmNoteStats windows={snap?.engineWindows} />
       <FilmOrdinalDurationStats segments={snap?.ordinalDurationStats} />

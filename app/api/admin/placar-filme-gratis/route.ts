@@ -9,16 +9,21 @@ import { montarPlacar, type PlacarFilmeGratis } from '@/lib/admin/placarFilmeGra
 import { lerFilmesDoPlacar } from '@/lib/admin/placarFilmeGratisLeitura'
 
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 const cache = createLiveCache<PlacarFilmeGratis>(60_000)
 
-export async function GET() {
+export async function GET(request?: Request) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user || !isAdminEmail(user.email)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const admin = serviceClient()
   if (!admin) return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
   try {
-    const data = await cache.get(async () => { const agora = Date.now(); return montarPlacar(await lerFilmesDoPlacar(admin, agora), agora) })
+    const changed = request?.headers?.get('X-Admin-Read') === 'changed'
+    const data = await cache.get(async () => {
+      const agora = Date.now()
+      return montarPlacar(await lerFilmesDoPlacar(admin, agora), agora)
+    }, changed ? 15_000 : undefined)
     return NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     console.warn('[admin/placar-filme-gratis] falhou:', e instanceof Error ? e.message : String(e))

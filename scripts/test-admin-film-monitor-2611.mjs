@@ -105,5 +105,32 @@ haveDb=false
 assert.equal((await route()()).status,503)
 haveDb=true; broken=true
 assert.equal((await route()()).status,502)
+// A score of zero remains valid. Even if the score is identical, a change
+// of source must refresh all windows without waiting a minute.
+broken=false; testHouse=false
+const realNow=Date.now
+let clock=realNow()
+Date.now=()=>clock
+try {
+  const poll=route()
+  const original=await (await poll()).json()
+  const differentAuto=structuredClone(original)
+  differentAuto.recent[0].notes.auto.score=5
+  assert.equal(helpers.filmNoteRevision(original),helpers.filmNoteRevision(differentAuto))
+  assert.notEqual(helpers.filmNoteRevision(original,true),helpers.filmNoteRevision(differentAuto,true))
+  const getExternalReads=()=>calls.filter(c=>c.table==='videos' && c.actions.some(([op])=>op==='gte')).length
+  const first=getExternalReads()
+  assert.ok(first>0)
+  clock+=6000
+  await poll()
+  assert.equal(getExternalReads(),first)
+  r.fonte='gemini'
+  clock+=6000
+  const [updated,parallel]=await Promise.all([poll(),poll()].map(res=>res.then(x=>x.json())))
+  assert.equal(getExternalReads(),first+1)
+  assert.equal(updated.noteStats[0].engines[0].gemini.count,1)
+  assert.equal(updated.noteStats[0].engines[0].gemini.mean,0)
+  assert.deepEqual(updated.noteStats,parallel.noteStats)
+} finally { Date.now=realNow; r.fonte='revisor' }
 console.log('Admin monitor: access before reads, private cache, source, limits, matching, grade zero and failure paths passed.')
 

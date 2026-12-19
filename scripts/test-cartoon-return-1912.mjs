@@ -53,6 +53,26 @@ for(const lines of [
 }
 const inGarden=[open,cut,'A raposa fecha a caixa no jardim.']
 assert.match(run({lines:inGarden,idea:inGarden.join(' '),scenes:[open,cut,'In the garden, the wolf closes the box.']})[3],/In the garden, the fox closes/)
+// The cutaway can also cause the planner to replay the opening action.
+const replay=[open,cut,open]
+for (const house of [false,true]) {
+  const result=run({scenes:replay,house})
+  assert.ok(result[1].includes(open))
+  assert.ok(result[2].includes(cut))
+  assert.match(result[2],/Object-only insert/)
+  assert.ok(result[3].includes(close) && !result[3].includes(open),result[3])
+}
+const pt=['A raposa abre a caixa.','Apenas a chave.','A raposa fecha a caixa.']
+assert.match(run({scenes:[open,'Only the key.','3D animated film. Close-up. '+open+' Mouth closed, no speaking.'],
+  lines:pt,idea:pt.join(' ')})[3],/Close-up\. The fox closes the box\. Mouth closed, no speaking\./)
+for (const test of [
+  {scenes:[open,'Only the ball glitters.',open]}, {scenes:[open,'Only the key falls.',open]},
+  {scenes:[open,'The wolf arrives.',open]}, {scenes:[close,cut,open]},
+  {lines:inGarden,idea:inGarden.join(' ')}, {lines:[open,cut,'The fox never closes the box.']},
+  {lines:[open,cut,'The fox closes the chest.']}, {original:replay.join(' ')}, {refs:[0]}, {refs:[0,1]},
+  {options:{manualShots:true}}, {options:{modos:{identidade:'off'}}}, {options:{modos:{continuidade:'off'}}},
+  {options:{plannerShots:policy(brief,null,true,[])}}, {options:{look:'photoreal'}},
+]) assert.ok(run({scenes:replay,...test})[3].includes(open),JSON.stringify(test))
 for (const test of [
   {idea:'The fox turns into a wolf.'},{idea:'A fox and a wolf.'},{original:'The wolf is the hero.'},
   {lines:shots},{lines:[open,cut,'Someone closes the box.']},{lines:[open,cut,'The fox does not close the box.']},

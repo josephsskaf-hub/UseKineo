@@ -1,7 +1,6 @@
 // KINEO-CANCELADO-SEM-MOTOR-1211 — guardião: a /checkout/cancelled não mostra nome de motor no filme incluído do trial.
-// Regra do fundador (11/11: "Tira, com certeza" / "Tira também"): tela logada do caminho do dinheiro sem nome de motor. Aqui, além do
-// nome, a frase estava velha — o filme do trial não é mais Seedance (o trilho 'seedance' é feito pelo MiniMax H3 Turbo).
-// Prova: (1) as três frases do filme incluído não citam motor; (2) link, motor de destino, custo, eventos e versão intocados;
+// Regra do fundador (11/11): tela logada do caminho do dinheiro sem nome de motor.
+// Prova: (1) as três frases do filme incluído não citam motor; (2) link, custo e eventos seguem o mesmo filme;
 // (3) a linha do "plano que cabe" (engineLabel) fica: ela descreve o motor que a pessoa escolheu e é listada, não reescrita.
 // Rodar: node scripts/test-cancelado-sem-motor-1211.mjs
 import { readFileSync } from 'node:fs'
@@ -16,9 +15,9 @@ const MOTORES = /\b(Seedance|MiniMax|Kling|Veo|Hailuo|Sora|Runway|Wan|Topaz|Kine
 function battery(src) {
   const p = []
   const textos = [
-    '`Your included ${TRIAL_FIRST_DELIVERY_DURATION}s film is still available.`',
-    'Start with a {TRIAL_FIRST_DELIVERY_DURATION}s film for {TRIAL_FIRST_DELIVERY_COST} credits and keep the rest of your trial for more videos. Nothing starts until you choose Generate.',
-    'Build my {TRIAL_FIRST_DELIVERY_DURATION}s film →',
+    '`Your included ${firstDelivery.duration}s film is still available.`',
+    'Your trial covers this {firstDelivery.duration}s film ({firstDelivery.cost} credits). Nothing starts until you choose Generate.',
+    'Build my {firstDelivery.duration}s film →',
   ]
   for (const t of textos) if (!src.includes(t)) p.push(`falta a frase sem motor: ${t.slice(0, 60)}`)
   // nenhum nome de motor em texto visível: tira o que é técnico (link, evento) e procura no resto do JSX/strings
@@ -30,7 +29,7 @@ function battery(src) {
   const m = visivel.match(MOTORES)
   if (m) p.push(`nome de motor visível na página: ${m[0]}`)
   // intocados
-  if (!src.includes('const firstDeliveryHref = `/studio/create?engine=seedance&duration=${TRIAL_FIRST_DELIVERY_DURATION}&intent_campaign=${TRIAL_FIRST_DELIVERY_VERSION}`')) p.push('o link do filme incluído mudou')
+  if (!src.includes('const firstDeliveryHref = `/studio/create?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`')) p.push('o link do filme incluído mudou')
   if (src.split("target_engine: 'seedance',").length !== 3) p.push('o motor de destino nos eventos mudou')
   if (!src.includes("trackEvent('checkout_cancelled_trial_delivery_clicked'")) p.push('o evento do clique mudou')
   if (!src.includes('{planFitReturn.monthlyVideos} × {planFitReturn.seconds}s {planFitReturn.engineLabel} video')) p.push('a linha do "plano que cabe" foi reescrita (era para só listar)')
@@ -45,8 +44,8 @@ if (base.length) failed++
 const muta = (from, to) => { if (!SRC.includes(from)) throw new Error('mutante sem âncora: ' + from.slice(0, 60)); return SRC.replace(from, to) }
 const MUTANTES = [
   ['Seedance volta no aviso', muta('s film is still available.`', 's Seedance episode is still available.`')],
-  ['Seedance volta no botão', muta('Build my {TRIAL_FIRST_DELIVERY_DURATION}s film →', 'Build my {TRIAL_FIRST_DELIVERY_DURATION}s Seedance episode →')],
-  ['MiniMax no texto', muta('Start with a {TRIAL_FIRST_DELIVERY_DURATION}s film for', 'Start with a {TRIAL_FIRST_DELIVERY_DURATION}s MiniMax H3 Turbo film for')],
+  ['Seedance volta no botão', muta('Build my {firstDelivery.duration}s film →', 'Build my {firstDelivery.duration}s Seedance episode →')],
+  ['MiniMax no texto', muta('Your trial covers this {firstDelivery.duration}s film', 'Your trial covers this {firstDelivery.duration}s MiniMax H3 Turbo film')],
   ['link mudou', muta('engine=seedance&duration=', 'engine=h3&duration=')],
   ['plano-que-cabe reescrito', muta('{planFitReturn.seconds}s {planFitReturn.engineLabel} video', '{planFitReturn.seconds}s video')],
 ]

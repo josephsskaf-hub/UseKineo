@@ -3,9 +3,6 @@
 import StarterRetryTerms from './StarterRetryTerms'
 import { CAMINHO_DA_COMPRA_0312, planAction } from '@/lib/growth/purchasePath0312'
 
-// Push #063 — Checkout cancelled page.
-// Push #123 — auto-redirect to /pricing after 5 seconds.
-
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -41,10 +38,14 @@ import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import { swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 import { readAutopilotCheckoutReturn } from '@/lib/growth/autopilotCheckoutReturn'
 import { readPlanFitCheckoutReturn } from '@/lib/growth/planFitCheckout'
+import { SEEDANCE_15S_PUBLIC } from '@/lib/engineLaunch'
 import {
   TRIAL_FIRST_DELIVERY_DURATION,
   TRIAL_FIRST_DELIVERY_COST,
   TRIAL_FIRST_DELIVERY_VERSION,
+  TRIAL_SHORT_FILM_DURATION,
+  TRIAL_SHORT_FILM_COST,
+  TRIAL_FIRST_DELIVERY_SHORT_VERSION,
 } from '@/lib/growth/trialBalanceBridge'
 import { decideCheckoutCancelledPrimary } from '@/lib/growth/checkoutCancelledRecovery'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
@@ -52,6 +53,13 @@ import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' 
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
 import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
+
+// Mirror the shortFilm flag used by /resume. Only that endpoint decides eligibility.
+const firstDelivery = SEEDANCE_15S_PUBLIC
+  ? { duration: TRIAL_SHORT_FILM_DURATION, cost: TRIAL_SHORT_FILM_COST, version: TRIAL_FIRST_DELIVERY_SHORT_VERSION }
+  : { duration: TRIAL_FIRST_DELIVERY_DURATION, cost: TRIAL_FIRST_DELIVERY_COST, version: TRIAL_FIRST_DELIVERY_VERSION }
+const firstDeliveryHref = `/studio/create?engine=seedance&duration=${firstDelivery.duration}&intent_campaign=${firstDelivery.version}`
+const RESUME_TIMEOUT_MS = 5_000
 
 const PLAN_FIT_RETRY_PARAM_KEYS = [
   'checkout_origin',
@@ -255,7 +263,6 @@ function CheckoutCancelledContent() {
     : isAutopilotReturn
       ? 'autopilot_subscription'
       : 'self_serve'
-  const firstDeliveryHref = `/studio/create?engine=seedance&duration=${TRIAL_FIRST_DELIVERY_DURATION}&intent_campaign=${TRIAL_FIRST_DELIVERY_VERSION}`
 
   const startSavedCheckout = () => {
     if (checkingEpisode) return
@@ -321,6 +328,11 @@ function CheckoutCancelledContent() {
   // eligibility rule. Failures fall back to the established checkout recovery.
   useEffect(() => {
     const controller = new AbortController()
+    // A stalled response or JSON body must not hide the manual retry forever.
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setTrialResumeProbe({ resolved: true, reason: null })
+    }, RESUME_TIMEOUT_MS)
 
     void fetch('/api/stripe/checkout/resume', {
       cache: 'no-store',
@@ -342,8 +354,12 @@ function CheckoutCancelledContent() {
         if (controller.signal.aborted) return
         setTrialResumeProbe({ resolved: true, reason: null })
       })
+      .finally(() => window.clearTimeout(timeout))
 
-    return () => controller.abort()
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [])
 
   useEffect(() => {
@@ -351,9 +367,9 @@ function CheckoutCancelledContent() {
     trackEvent('checkout_cancelled_trial_delivery_offered', {
       tier,
       billing,
-      version: TRIAL_FIRST_DELIVERY_VERSION,
+      version: firstDelivery.version,
       target_engine: 'seedance',
-      target_duration: TRIAL_FIRST_DELIVERY_DURATION,
+      target_duration: firstDelivery.duration,
     })
   }, [cancelledPrimary, tier, billing])
 
@@ -409,13 +425,13 @@ function CheckoutCancelledContent() {
           <Offer290RescueCard surface="cancelled" />
           <p style={{ marginTop: 10, fontSize: '0.88rem', color: '#2997ff', fontWeight: 700 }}>
             {cancelledPrimary === 'first_delivery'
-              ? `Your included ${TRIAL_FIRST_DELIVERY_DURATION}s film is still available.` /* KINEO-CANCELADO-SEM-MOTOR-1211 */
+              ? `Your included ${firstDelivery.duration}s film is still available.` /* KINEO-CANCELADO-SEM-MOTOR-1211 */
               : 'Your selected plan is saved below.'}
           </p>
         </div>
         <div style={{ marginTop: 22, background: 'linear-gradient(135deg, rgba(41,151,255,.10), rgba(41,151,255,.06))', border: '1px solid rgba(41,151,255,.30)', borderRadius: 16, padding: 18 }}>
           {cancelledPrimary === 'checking' ? (
-            <p style={{ margin: 0, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted2)', fontSize: '0.85rem', fontWeight: 750 }}>
+            <p role="status" style={{ margin: 0, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted2)', fontSize: '0.85rem', fontWeight: 750 }}>
               Checking your included trial…
             </p>
           ) : cancelledPrimary === 'first_delivery' ? (
@@ -424,20 +440,20 @@ function CheckoutCancelledContent() {
                 Use what is already included — no card
               </p>
               <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '6px 0 14px', lineHeight: 1.55 }}>
-                Start with a {TRIAL_FIRST_DELIVERY_DURATION}s film for {TRIAL_FIRST_DELIVERY_COST} credits and keep the rest of your trial for more videos. Nothing starts until you choose Generate.
+                Your trial covers this {firstDelivery.duration}s film ({firstDelivery.cost} credits). Nothing starts until you choose Generate.
               </p>
               <Link
                 href={firstDeliveryHref}
                 onClick={() => trackEvent('checkout_cancelled_trial_delivery_clicked', {
                   tier,
                   billing,
-                  version: TRIAL_FIRST_DELIVERY_VERSION,
+                  version: firstDelivery.version,
                   target_engine: 'seedance',
-                  target_duration: TRIAL_FIRST_DELIVERY_DURATION,
+                  target_duration: firstDelivery.duration,
                 })}
                 style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)' }}
               >
-                Build my {TRIAL_FIRST_DELIVERY_DURATION}s film →
+                Build my {firstDelivery.duration}s film →
               </Link>
               <p style={{ margin: '10px 0 0', fontSize: '0.78rem', color: 'var(--muted2)', textAlign: 'center', fontWeight: 600 }}>
                 No card · no automatic charge · your saved plan stays available

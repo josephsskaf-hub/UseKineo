@@ -127,17 +127,35 @@ checa('evento de outra versão não vale', porId.v2.notaAuto === null)
 checa('quem já tinha vídeo antes não é 1º filme', porId.v5.primeiro === false)
 
 // Porta da rota e lugar no painel.
-async function chamaRota(admin) {
+function rotaAdmin(admin) {
   const rota = createOfflineLoader({ mocks: {
     'next/server': { NextResponse: { json: (body, o = {}) => ({ status: o.status ?? 200, body }) } },
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { email: 'x@y' } } }) } }) },
     '../_shared/db': { isAdminEmail: () => admin, serviceClient: () => falsoBanco() },
   }, globals: { Date } })('app/api/admin/placar-filme-gratis/route.ts')
-  return rota.GET()
+  return rota.GET
 }
+const chamaRota=admin=>rotaAdmin(admin)()
 checa('rota recusa quem não é administrador', (await chamaRota(false)).status === 403)
 const ok = await chamaRota(true)
 checa('rota devolve o placar ao administrador', ok.status === 200 && ok.body.meta === 70 && Array.isArray(ok.body.dias))
+const agoraReal=Date.now
+let relogio=AGORA
+Date.now=()=>relogio
+try {
+  const ler=rotaAdmin(true)
+  const sinal={headers:{get:nome=>nome==='X-Admin-Read'?'changed':null}}
+  const gerado=async req=>(await ler(req)).body.geradoEm
+  const inicio=await gerado()
+  relogio+=14999
+  checa('sinais repetidos dividem a primeira leitura',await gerado(sinal)===inicio)
+  relogio++
+  checa('sem sinal preserva o cache normal',await gerado()===inicio)
+  const mudou=await gerado(sinal)
+  checa('atualiza após sinal sem esperar o minuto',mudou===new Date(relogio).toISOString() && mudou!==inicio)
+  relogio+=60000
+  checa('mesmo sem sinal relê no minuto seguinte',await gerado()!==mudou)
+} finally { Date.now=agoraReal }
 const painel = fs.readFileSync('components/LiveNowPanel.tsx', 'utf8')
 const lugar = painel.indexOf('<PlacarFilmeGratis />')
 checa('placar em largura cheia, depois do tráfego e antes da atividade', lugar > painel.indexOf('<CheckoutHonestoCard') && lugar < painel.indexOf('className="lnp-atividade"'))
