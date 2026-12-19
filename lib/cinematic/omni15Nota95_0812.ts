@@ -52,7 +52,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; falas?: readonly string[]; modos?: ModosOmni15_0812 }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; allowMissingHue?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -257,7 +257,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast) : originais
   if (continuity && fiel && !ctx.manualShots && ctx.plannerShots) {
     if (identidade && !namedPhotos && ctx.manualShots === false && ctx.plannerShots.confirmsSequence?.(falas)) {
-      directReturningAction(corpo, falas)
+      directReturningAction(corpo, falas, autoCast && ctx.allowMissingHue === true)
     }
     const period = falas.length === corpo.length && periodDirection(ctx.plannerShots, falas)
     if (period) cabeca = anexa0812(cabeca, period)

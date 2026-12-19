@@ -46,18 +46,43 @@ await check('editor directions survive the actual dispatch paths',()=>{
   const reviewer=readFileSync('lib/cinematic/juizMultiBloco1112.ts','utf8')
   assert.match(reviewer,/julgarEConsertarBlocos1112\(\{[^}]*manualShots:\s*args\.manualShots/)
   assert.equal((route.match(/confirmsSequence: plannerShots \? plannerShots\.confirmsSequence : undefined/g)??[]).length,2)
-  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots/g)??[]).length,2)
+  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, allowMissingHue, falas:/g)??[]).length,2)
+  const gate=route.match(/const allowMissingHue = [^\n]+\n\s+![^\n]+/)?.[0]
+  assert.ok(gate)
+  const stills=[null,'https://example.invalid/second.jpg',null]
+  const allow=(timing={},kling4Timing={},approvedStills=[],kling4ApprovedStills=[]) =>
+    runInNewContext(gate+'\nallowMissingHue',{ru:timing.referenciaUnica,e:{timing,approvedStills},kling4Timing,kling4ApprovedStills},{timeout:1000})
+  assert.equal(allow(),true)
+  assert.equal(allow({},{},stills),false)
+  assert.equal(allow({},{},[],stills),false)
+  for (const timing of [{fixedCharacter:{}},{referenciaUnica:{}}]) {
+    assert.equal(allow(timing),false)
+    assert.equal(allow({},timing),false)
+  }
 })
 function short(shots, lines, opts={}) {
   const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15,manualShots:opts.manual}
   const {model,input}=wire(shots,opts.photo?['https://example.invalid/start.jpg']:[],timing)
   const base=adapt('on',model,input).entrada.prompt
   const policy=cartoonShotPolicy(opts.brief??lines.join(' '),opts.original,!!opts.literal,opts.plan??[])
-  const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual})
+  const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual,allowMissingHue:opts.allowMissingHue})
   assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),base.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   return result.split('\n').slice(1)
 }
 for (const look of ['animated3d','photoreal','anime']) {
+  await check('15 s only supply a missing prop color on a confirmed clean plan '+look,()=>{
+    const card='Identity: A girl in a red dress. '
+    const run=(overrides={},item='wooden box',end='A menina sorri.')=>short([
+      card+'The girl arrives.',card+'The girl in a red dress watches the '+item+'.',card+'The girl smiles.'
+    ],['A menina chega.','A menina abre a caixa azul.',end],{look,manual:false,allowMissingHue:true,...overrides})[1]
+    assert.ok(run().includes('The girl in a red dress opens the blue wooden box.'))
+    for (const opts of [{allowMissingHue:undefined},{allowMissingHue:false},{manual:true},{manual:undefined},
+      {literal:true},{brief:'Uma ideia diferente.'},{original:'A menina não abre a caixa azul.'}]) {
+      assert.ok(run(opts).includes('watches the wooden box.'))
+    }
+    for (const prop of ['red wooden box','wooden chest']) assert.ok(run({},prop).includes('watches the '+prop+'.'))
+    assert.ok(run({},undefined,'A caixinha vermelha cai.').includes('watches the wooden box.'))
+  })
   await check('15 s explicit introduction survives the final adapter '+look,()=>{
     const card='Identity: A girl in a red dress. '
     const shots=[card+'The girl arrives.',card+'The girl in a red dress watches the wooden box.',card+'The girl smiles.']
@@ -233,6 +258,13 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
     const run=await dispatch(args)
     const gesture='The girl in a red dress opens the wooden box in the garden.'
     assert.equal(bodies(run).filter(s=>s.includes(gesture)).length,1)
+    const blueStory=story.replace('caixa','caixa azul')
+    const blueScenes=scenes.map(c=>({...c,voiceover:c.voiceover.replace('caixa','caixa azul')}))
+    const blueArgs={...args,cenas:blueScenes,narracaoCompleta:blueStory,confirmsSequence:cartoonShotPolicy(blueStory,null,false,[]).confirmsSequence}
+    const blueGesture='The girl in a red dress opens the blue wooden box in the garden.'
+    assert.equal(bodies(await dispatch(blueArgs)).filter(s=>s.includes(blueGesture)).length,1)
+    const withPhoto=await dispatch({...blueArgs,cenas:blueScenes.map((c,i)=>i===1?{...c,stillUrl:'https://example.invalid/frame.jpg'}:c)})
+    assert.ok(bodies(withPhoto).every(s=>!s.includes(blueGesture)))
     const revised=await dispatch({...args,revisarBlocos1112:async({blocos})=>({
       prompts:blocos.map(b=>b.prompt.replace('opens the wooden box','closes the wooden box').replace('A light glows.', 'A light glows softly.')),
       narracoes:blocos.map(b=>b.narracaoDoBloco)
@@ -287,7 +319,16 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
       assert.equal(reviewed.consertos.some(c=>c.tipo==='cena_sem_acao'),!manualShots)
       const first=r=>r.prompts[0].split('\n')[1]
       if (manualShots) assert.equal(first(result),first(original))
-      else assert.ok(first(result).includes('Depict this exact action and setting: The girl opens the wooden box.'))
+      else {
+        assert.ok(first(result).includes('Depict this exact action and setting: The girl opens the wooden box. Empty room.'))
+        for (const joined of [false,true]) {
+          const split=scenes.map((c,i)=>i!==0||!joined?c:{...c,voiceover:c.voiceover.slice(0,-1)})
+          const altered=await dispatch({...args,cenas:split,
+            narracaoCompleta:joined?split.map(c=>c.voiceover).join(' '):'Different story. '+lines.join(' '),
+            revisarBlocos1112:async e=>judge({...e,protagonista:null,rubricaNaFala:false})})
+          assert.ok(!first(altered).includes('Depict this exact action and setting:'))
+        }
+      }
     }
   })
 }

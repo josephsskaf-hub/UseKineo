@@ -109,6 +109,36 @@ function erroHttp4xx(err: unknown): number | null {
 
 type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 
+// The voice track can run into the next sentence before the visual cut.
+// Give the local reviewer only a complete, uniquely placed scene for an
+// automatic repair. A blank entry means the shot cannot safely borrow speech.
+function reviewLines(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[]) {
+  const clean = (s: string) => s.replace(/\s+/g,' ').trim()
+  const lines = scenes.filter(c => c && clean(c.prompt)).map(c => clean(c.voiceover ?? ''))
+  const voice = plan.costura.narracaoCompleta
+  const aligned = lines.every(Boolean) && lines.join(' ') === voice &&
+    clean(plan.blocos.map(b => b.narracaoDoBloco).join(' ')) === voice
+  const counts = lines.map(() => 0)
+  for (const block of plan.blocos) for (const p of block.planosCurtos) counts[p.cenaIndice]++
+  let word = 0
+  const spans = lines.map(line => {
+    const start = word
+    word += line.split(' ').length
+    return { start, end: word }
+  })
+  word = 0
+  return plan.blocos.map(block => {
+    const start = word
+    word += clean(block.narracaoDoBloco).split(' ').filter(Boolean).length
+    return block.planosCurtos.map(({ cenaIndice: i }) => {
+      const span = spans[i]
+      if (!aligned || counts[i] !== 1 || !span || span.start < start || span.end > word) return ''
+      if ((i > 0 && !/[.!?]$/.test(lines[i-1])) || (i < lines.length-1 && !/[.!?]$/.test(lines[i]))) return ''
+      return falaSemRubrica1112(lines[i]).texto
+    })
+  })
+}
+
 // A proposed visual correction may not delete, add, reorder or retime shots.
 // Fall back to this block's existing plan, without another submission.
 function reviewedPrompt(block: PlannedBlock, revision: string): string {
@@ -205,7 +235,7 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
+  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
@@ -240,8 +270,12 @@ export async function despacharOmniMultiBloco0612(args: {
       // por fala pode ter escolhido outro still inicial). Sem a cena, sem prova: o juiz não confirma e o still não vira referência.
       const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
+      const bound = args.manualShots === false ? reviewLines(plano,args.cenas) : undefined
       const rev = await args.revisarBlocos1112({
-        blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })),
+        blocos: plano.blocos.map((b,i) => ({
+          prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco,
+          ...(bound ? { falasPorPlano: bound[i] } : {}),
+        })),
         manualShots: args.manualShots, estiloVisual: args.estiloVisual ?? null, temReferencia,
         planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null,
       })

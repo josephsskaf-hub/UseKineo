@@ -770,7 +770,7 @@ export function montarBlocosOmni0612(args: {
   const gestures = new Map<number, { before: string; after: string }>()
   if (confirmedSequence) {
     const candidates = [...corrected]
-    const confirmed = directReturningAction(candidates, lines)
+    const confirmed = directReturningAction(candidates, lines, autoCast)
     const counts = lines.map(() => 0)
     if (falaXImagem0912) {
       for (const b of falaXImagem0912.blocos) for (const p of b.planos) counts[p.cena]++

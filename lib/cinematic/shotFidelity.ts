@@ -208,7 +208,21 @@ function introducedLead(line: string, role: string, outfit?: string) {
   if (!simpleArrival.test(rest)) return undefined
   return {name:intro[1],role}
 }
-export function directReturningAction(shots: string[], lines: readonly string[]) {
+// Both the material and the prop must survive byte for byte. Only a missing
+// color may be supplied, never a competing color or a reused prop.
+function fillsMissingHue(tail: string, directed: string, shots: readonly string[], lines: readonly string[], index: number) {
+  const plain = /^ the (?:(?:small|old|little) )?(wooden|leather) ([a-z]+)[.!]?$/.exec(tail)
+  if (!plain || !hues.some(h => directed.endsWith(tail.replace(plain[1]+' ', h.word+' '+plain[1]+' ')))) return false
+  const names = items.find(entry => entry.split('|')[0] === plain[2])
+  if (!names) return false
+  const mentioned = new RegExp('\\b(?:'+names+')(?:s|es)?\\b')
+  return !shots.some((s,i) => {
+    if (i === index) return false
+    const text = fold(s+' '+lines[i])
+    return mentioned.test(text) || mentioned.test(text.replace(/(?:inh|it)([oa]s?)\b/g,'$1'))
+  })
+}
+export function directReturningAction(shots: string[], lines: readonly string[], allowMissingHue = false) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
   if (!independentBeats(lines)) return
@@ -255,7 +269,9 @@ export function directReturningAction(shots: string[], lines: readonly string[])
         if (agrees || token === introduced.name) comparison = introduced.role+spoken.slice(token.length)
       }
       const directed = enact(visual,comparison,states)
-      if (!directed?.endsWith(visual.slice(before+seen[2].length+1))) return
+      if (!directed) return
+      const tail = visual.slice(before+seen[2].length+1)
+      if (!directed.endsWith(tail) && !(allowMissingHue && fillsMissingHue(tail,directed,shots,lines,i))) return
       // An exact active gesture is already right. Protect it from a later
       // reversal but never rewrite it or override another explicit action.
       if (/^(opens|closes)$/i.test(seen[2])) {

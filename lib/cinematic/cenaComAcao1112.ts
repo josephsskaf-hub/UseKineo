@@ -371,7 +371,7 @@ export type CenaSemAcao1112 = { bloco: number; plano: number; palavras: number; 
  * Confere os planos de um bloco; o plano com menos de 3 palavras de cena ganha o trecho da fala que ele cobre como ação,
  * logo depois do estilo e da câmera, e cabe no teto pela (i). Sem fala no bloco, só registra.
  */
-export function conferirCenaComAcao1112(planos: readonly string[], narracaoDoBloco: string, bloco: number, teto = 512): { planos: string[]; achados: CenaSemAcao1112[] } {
+export function conferirCenaComAcao1112(planos: readonly string[], narracaoDoBloco: string, bloco: number, teto = 512, falasPorPlano?: readonly string[]): { planos: string[]; achados: CenaSemAcao1112[] } {
   const achados: CenaSemAcao1112[] = []
   const tempos = planos.map((p) => LINHA_DO_PLANO_RE.exec(p))
   const duracao = Math.max(0, ...tempos.map((m) => (m ? Number(m[3]) : 0)))
@@ -383,7 +383,9 @@ export function conferirCenaComAcao1112(planos: readonly string[], narracaoDoBlo
     const palavras = palavrasDeCena1112(corpo)
     if (palavras.length >= MIN_PALAVRAS_DE_CENA_1112) return linha
     const palavrasDaFala = palavras.filter((w) => falaDoBloco.has(w)).length
-    const trecho = trechoDaFalaDoPlano1112(narracaoDoBloco, Number(m[2]), Number(m[3]), duracao)
+    const trecho = falasPorPlano
+      ? cortaNoTeto1112(falasPorPlano.length === planos.length ? falasPorPlano[idx] ?? '' : '', 220).replace(/[,;:\s]+$/, '')
+      : trechoDaFalaDoPlano1112(narracaoDoBloco, Number(m[2]), Number(m[3]), duracao)
     if (palavrasDeCena1112(`Depict this exact action and setting: ${trecho}`).length < MIN_PALAVRAS_DE_CENA_1112) {
       achados.push({ bloco, plano: idx, palavras: palavras.length, palavrasDaFala, consertou: false })
       return linha

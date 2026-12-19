@@ -33,7 +33,7 @@ export function juizMultiBlocoLigado1112(modo: ModoJuizMultiBloco1112 = JUIZ_MUL
 }
 
 export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | 'fecho' | 'estilo' | 'cena_sem_acao' // KINEO-CENA-COM-ACAO-1112
-export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string }
+export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string; falasPorPlano?: readonly string[] }
 export type EntradaJuizMultiBloco1112 = {
   blocos: readonly BlocoParaJuiz1112[]
   /** Explicit visual directions can intentionally be short or differ from the voiceover. */
@@ -115,7 +115,7 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
     // KINEO-CENA-COM-ACAO-1112 [CEO 11/12 19:40] — cena_sem_acao: plano com menos de 3 palavras de cena (fora ficha, vínculo, proteção,
     // câmera e estilo) ganha o trecho da fala do bloco que ele cobre como ação, e cabe no teto pela (i). Observa e conserta.
     if (!e.manualShots && cenaComAcaoLigada1112()) {
-      const c = conferirCenaComAcao1112(planos, narracao, i)
+      const c = conferirCenaComAcao1112(planos, narracao, i, undefined, bloco.falasPorPlano)
       if (c.achados.length) {
         falhas.push({ bloco: i, tipo: 'cena_sem_acao' })
         cenaSemAcao.push(...c.achados)
