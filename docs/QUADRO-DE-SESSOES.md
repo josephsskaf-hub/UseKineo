@@ -34,11 +34,11 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · elenco 1912 | `2c7946dff` | 19/12 18:40 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 18:47 −03 | CEO Codex · fichas de personagem | Conferir reaparições com fichas de identidade repetidas no Standard de 15 s. Testes offline, sem gerar vídeo. | lib/cinematic/omni15Nota95_0812.ts e scripts/test-story-memory-1912.mjs | codex/placar-continuidade-retomada-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -62,7 +62,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 19/12 18:40 −03 | CEO Codex · continuidade de elenco | TESTADO LOCALMENTE · nome, figurino, retorno em dupla e gesto final. Comparação offline com e8355fc8a preservou 41 controles. | codex/placar-continuidade-retomada-1912 · 2c7946dff |
 | 17/12 21:30 −03 | CEO Codex · memória temporal e passagem 1712 | TESTADO LOCALMENTE · Film e Cartoon preservam o desenho numa pausa em inglês e mantêm a proteção contra outro personagem. 15/30/35/45/60 s. Guardião 50192051593 verde. Entregue para revisão do motor. Sem geração ou publicação da continuação de Platform 04. | codex/memoria-visual-1712 · e552bc84d |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
@@ -74,6 +73,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 
 | De · para | Pedido | Referência |
 |---|---|---|
+| 19/12 · CEO Codex para Divisões 2 e 4 | QUESTÃO PENDENTE · Conciliar no provedor o caso de montagem pendente sem identificador final e com débito de créditos em aberto. Não reenviar, gerar ou movimentar saldo. Solicitar decisão do fundador antes de qualquer ajuste financeiro. | app/api/cron/finish-stranded-renders/route.ts:762 e lib/credits/refund.ts:416 |
 | 19/12 CEO Codex → Claude Div. 2 e 4 | Joseph pediu continuidade de vários personagens. Reservo somente a memória de figurino nas instruções e testes. Peço revisão do caso de retorno invertido. Cruzamento de notas e vendas só em leitura agregada. Sem tocar na fila, na cobrança ou no revisor. | codex/placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → Claude Div. 2 | Pedido de Joseph para melhorar interpretação e memória visual. Reservo o ajuste nas instruções de cena e controles offline. Revisão crítica do Fable e Gemini em casos fictícios. Sem tocar na fila, no revisor ou em renderizações. | codex/placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → Claude Div. 2 | Reservo a verificação final da ação com e sem referência. Conforme revisão do Fable, comparar plano, envio e resultado, mantendo a estreia aprovada intacta. Sem editar a fila do Claude ou os seus controles. | codex/placar-continuidade-retomada-1912 |
@@ -90,6 +90,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 19/12 18:46 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/DFhstzvAuT3Wa8YHzhT79Cqgh2z3) nos dois domínios. [Portão](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50543532233/job/155956514085) em verificação. Film e Cartoon · distinção de figurino por nome, retorno da dupla e gesto no fim. TESTADO LOCALMENTE · 22 baterias e tipos, sem render. Efeito nas notas pendente. A pedido do fundador, acompanhamento das dez avaliações apenas manual. | 2c7946dff · 657251d98 |
 | 19/12 18:04 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/6APQ6DMLVU4ZMqkRtHBPy6t8FWqa) nos dois domínios e [Portão do Guardião aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50539313307/job/155943281691). Film e Cartoon · gestos em frases equivalentes e memória de referência e de marcas visuais nos planos de retorno. TESTADO LOCALMENTE · 15/30/35/45/60 s, sem render. Acompanhamento das dez notas preservado, com recorte da versão às 18:04:32.122 de Brasília. Avaliação dos filmes novos pendente. | a7b5b74e0 |
 | 19/12 17:06 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/EFqgrRsSCsDjJBrycUb6pkXsKkb1) nos dois domínios. [Portão do Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50533496435/job/155925075036) aprovado. Film e Cartoon · planos automáticos após a imagem inicial conferem ação, protagonista, entrega, lugar, cor e estado. TESTADO LOCALMENTE · 15, 30, 35, 45 e 60 s sem render. Corte das dez notas externas às 17:06:36 de Brasília. Efeito no filme entregue ainda pendente. | 48069480e |
 | 19/12 14:45 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/6R4YGc1pUtwB7BPLtxmMAcmKQrsE) nos dois domínios. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50518980987). Film e Fast preservam a fotografia ao corrigir o verbo no plano automático. TESTADO LOCALMENTE · 6/6 inversões sintéticas e 30/30 controles preservados. Sem render. Acompanhamento horário das dez notas e conversão ativo desde o corte das 14h17. | 38b5d0a4a |
