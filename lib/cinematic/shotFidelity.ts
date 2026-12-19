@@ -50,7 +50,7 @@ function restoreObservation(shot: string, speech: string, card?: { label: string
   const next = correctActionInPlace(core,core,fold(speech),(visual,spoken) => {
     const requested = observation.exec(spoken)
     const shown = handling.exec(visual)
-    if (!requested || !shown || shown[3].toLowerCase() !== requested[2]) return
+    if (!requested || !shown || requested[3] === 'farol' || shown[3].toLowerCase() !== requested[2]) return
     const role = shown[1].toLowerCase()
     // "A girl" might introduce someone else. Portuguese "a menina"
     // instead refers back to the already identified girl.
@@ -68,19 +68,34 @@ function restoreObservation(shot: string, speech: string, card?: { label: string
 // "Leaves" can still be a departure, and a character or object can turn.
 // Keep the original text for every other decision, including timing.
 const ambientSentence = /(^|[.!] )(?:(?:the )?(?:(?:morning|evening) )?(?:light|sunlight) turns (?:gold|golden|red|pink|orange)(?: on the (?:garden )?wall)?|(?:the |autumn )leaves (?:fall|rustle|flutter)(?: in the wind)?)(?=[.!](?: |$))/gi
-export function restoreObservations(shots: string[], lines: readonly string[]) {
+export function restoreObservations(shots: string[], lines: readonly string[],
+    framing?: { axis: (index: number) => string; limit: number }) {
   if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
       unconfirmedClaim(lines.join(' ')) || !independentBeats(lines.map(l => l.replace(ambientSentence, '$1ambient')))) return
+  // Longer films rotate through stock camera instructions. Match only the
+  // exact direction for this index, not an arbitrary camera request.
+  const headers = shots.map((shot,i) => {
+    if (!framing) return
+    const medium = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(shot)?.[0]
+    if (!medium) return
+    const full = medium + framing.axis(i) + '. '
+    if (shot.startsWith(full)) return { medium, full }
+  })
+  const bodies = shots.map((shot,i) => shot.slice(headers[i]?.full.length ?? 0))
   // A card never supplies a missing subject. Only use a repeated outfit
   // immediately after the same solo introduction in both script and plan.
-  const recurring = returningCast(shots,lines)
+  const recurring = returningCast(bodies,lines)
   const card = recurring?.introduced && recurring.soloOpening && recurring.expectedOutfit && recurring.cards[1]
     ? { label: recurring.cards[1][0], design: recurring.design } : undefined
   const restored = new Set<number>()
   for (let i = 0; i < shots.length; i++) {
-    const next = restoreObservation(shots[i], lines[i], i === 1 ? card : undefined)
-    if (next === shots[i]) continue
-    shots[i] = next
+    const next = restoreObservation(bodies[i], lines[i], i === 1 ? card : undefined)
+    if (next === bodies[i]) continue
+    const header = headers[i]
+    const framed = (header?.full ?? '') + next
+    // As in promptDaCenaKling4, leave out optional camera text if it would
+    // truncate a corrected action, its location or the safety instructions.
+    shots[i] = framing && header && Array.from(framed).length > framing.limit ? header.medium + next : framed
     restored.add(i)
   }
   return restored

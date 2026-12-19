@@ -330,6 +330,49 @@ for(const animals of [false,true]) {
   assert.ok(!shots[1].includes('Lumi')&&shots[1].includes('Only the brass key'))
   assert.match(shots[2],/Lumi closes the chest/)
 }
+// The Cartoon editor submits approved narration as verbatim, not as an AI
+// brief. Check the actual editor branch and the final compacted payload.
+for (const id of ['lumi','fynn','tico','nori','bibi','yara']) {
+  const name=k.cartoonCharacters(true).find(c=>c.id===id).name
+  const start=name+' arrives.', end=name+' smiles.'
+  for (const [lang,spoken,wrong] of [
+    ['en','watches the box.','lifts'],['pt','observa a caixa.','opens'],['es','mira la caja.','picks up'],
+    ['en','watches the box in the living room.','lifts'],
+  ]) {
+    const speech=[start,name+' '+spoken,end]
+    const original=name+' '+wrong+' the box.'
+    const p=prepare(speech,[start,original,end],{id,lang})
+    assert.ok(p.editorCartoon15Ativo)
+    const control=prepare(speech,[start,original,end],{id,lang,overrides:{original_idea:'Keep the original direction.'}})
+    for (const source of ['text','still','three','reference']) {
+      const out=renderInput(source==='three'?paidInput(p):p,source)
+      const before=renderInput(source==='three'?paidInput(control):control,source)
+      assert.ok(out[1].includes(name+' views the box'))
+      assert.ok(!out[1].includes(name+' '+wrong+' the box'))
+      if (wrong.length===5) assert.equal(out[1],before[1].replace(name+' '+wrong+' the box',name+' views the box'))
+      for (const guard of ['9:16','gentle child-friendly','nothing scary','no readable text','Mouth closed, no speaking.']) {
+        if (before[1].includes(guard)) assert.ok(out[1].includes(guard),name+' '+source+' '+guard)
+      }
+    }
+    assert.deepEqual(p.lines,speech)
+  }
+}
+{
+  const speech='Fynn watches the box.', generated='Fynn lifts the box.'
+  for (const [line,shot,first,options] of [
+    [speech,generated,'Fynn arrives.',{overrides:{original_idea:'Show Fynn lifting the box during narration.'}}],
+    [speech,generated,'Another dragon arrives.'],[speech,generated,'What if'],
+    ['Fynn watches the box?',generated],['Fynn watches the blue box.',generated],
+    ['Fynn watches the door.',generated],['Fynn observa o farol.','Fynn lifts the lantern.'],
+    ['Fynn watches the box in the park.','Fynn lifts the box in the garden.'],
+    ['Fynn watches the box.', 'Lumi lifts the box.'],
+    ['Fynn watches the box.',generated,undefined,{plan:[{brollPrompt:generated}]}],
+  ]) {
+    const begin=first??'Fynn arrives.'
+    const p=prepare([begin,line,'Fynn smiles.'],['Fynn arrives.',shot,'Fynn smiles.'],{id:'fynn',...options})
+    assert.ok(p.prompts[1].includes(shot.slice(0,-1)),line)
+  }
+}
 // If the customer changes their mind, the final version wins over the initial idea.
 for (const [spoken,visual] of [['opens','closes'],['closes','opens'],['lifts','lowers'],['lowers','lifts'],
   ['picks up','puts down'],['puts down','picks up']]) {

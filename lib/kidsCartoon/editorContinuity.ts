@@ -79,7 +79,9 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     /\b(?:both|two|twins|another|other|dois|duas|outro|outra|ambos|ambas|dos|otro|otra)\b/i.test(approved)
     ? undefined : designRole(lead.sheet)
   const visuals = reconcileShots(split.map(s => s!.core), lines, role ?? false)
-  const beats = alignEditorBeats(visuals, lines, lead.name, role)
+  // A separate idea may carry visual instructions absent from the narration.
+  const confirmedScript = original == null || (typeof original === 'string' && spaces(original) === spaces(approved))
+  const beats = alignEditorBeats(visuals, lines, lead.name, role, confirmedScript)
   // "The wolf opens the box" can yield "wolf opens the box" as the
   // object description. Do not repeat that action in subsequent shots.
   const stable = anchor.adjetivosObjeto.some(w => /^(?:opens|closes|lifts|lowers|picks|puts)$/.test(w))

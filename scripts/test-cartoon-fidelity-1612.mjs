@@ -340,6 +340,51 @@ for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['
     assert.equal(revised.posts,original.posts)
   })
 }
+for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) {
+  await check('stock camera and confirmed final observation '+seconds,async()=>{
+    const {promptDaCenaKling4,eixoCurtoKling4}=load('lib/cinematic/cenaKling4.ts')
+    const {deriveStyleAnchor}=load('lib/cinematic/sceneStyle.ts')
+    const n=Math.ceil(seconds/15)
+    const lines=Array(n-1).fill('The girl smiles.').concat('A menina observa a caixa.')
+    const story=lines.join(' ')
+    const style=deriveStyleAnchor(story,undefined,'photoreal')
+    const scenes=lines.map((voiceover,i)=>({voiceover,seconds:seconds/n,
+      prompt:promptDaCenaKling4(i===n-1?'The girl opens the box.':'The girl smiles.',style,i)}))
+    const captured=[]
+    const r=await dispatch({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,
+      aspecto:'9:16',manualShots:false,cenas:scenes,narracaoCompleta:story,confirmsSequence:cartoonShotPolicy(story,null,false,[]).confirmsSequence,
+      submit:async(input,model)=>{captured.push(input.prompt);return {requestId:'offline',model}},
+      revisarBlocos1112:async({blocos})=>({
+        prompts:blocos.map(b=>b.prompt.replaceAll('watches the box','opens the box')),
+        narracoes:blocos.map(b=>b.narracaoDoBloco)
+      })})
+    const last=captured.at(-1).split('\n').at(-1)
+    assert.ok(last.includes(eixoCurtoKling4(n-1)+'. The girl watches the box.'))
+    assert.doesNotMatch(last,/opens the box|Final shot, medium-wide/)
+    assert.equal(r.narracoes.join(' '),story)
+    assert.equal(r.clipSeconds.reduce((a,b)=>a+b,0),seconds)
+    const {restoreObservations}=load('lib/cinematic/shotFidelity.ts')
+    const framing={axis:eixoCurtoKling4,limit:load('lib/cinematic/omniMultiBloco0612.ts').OMNI_SHOT_MAX_CODEPOINTS}
+    for(const [text,prompt] of [
+      ['A menina observa o farol.','The girl lifts the lantern.'],
+      ['A menina observa a caixa.',eixoCurtoKling4(n)+'. The girl lifts the box.'],
+    ]){
+      const original=scenes.map(s=>s.prompt)
+      original[n-1]='Photoreal film. '+prompt
+      const shots=original.slice()
+      restoreObservations(shots,[...lines.slice(0,-1),text],framing)
+      assert.deepEqual(shots,original)
+    }
+    const full=scenes.map(s=>s.prompt)
+    const tail=' Mouth closed, no speaking.'
+    const extra=' Warm light.'.repeat(Math.floor((framing.limit-full[n-1].length)/' Warm light.'.length))
+    full[n-1]=full[n-1].replace(tail,extra+tail)
+    restoreObservations(full,[...lines.slice(0,-1),'A menina observa a caixa no jardim.'],framing)
+    assert.ok(full[n-1].includes('The girl watches the box in the garden.'))
+    assert.ok(full[n-1].endsWith(tail))
+    assert.ok(full[n-1].length<=framing.limit)
+  })
+}
 for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
   await check('confirmed observation survives card reordering and length cap '+seconds+' '+!!cartoon,async()=>{
     const label='Identity: A girl in a red dress. '

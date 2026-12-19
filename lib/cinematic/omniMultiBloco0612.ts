@@ -14,6 +14,7 @@ import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
+import { eixoCurtoKling4 } from './cenaKling4'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -730,7 +731,9 @@ export function montarBlocosOmni0612(args: {
   const confirmedPlan = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true
   const confirmedSequence = confirmedPlan && independentBeats(lines)
   // Resolve the plan once so that the next block cannot inherit an invented action.
-  const observations = confirmedPlan ? restoreObservations(corrected, lines) : undefined
+  const observations = confirmedPlan
+    ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: OMNI_SHOT_MAX_CODEPOINTS })
+    : undefined
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
@@ -798,6 +801,11 @@ export function montarBlocosOmni0612(args: {
     ? claims[last] === limpaEspaco(lines[last]) || (!!ending && claims[last].toLowerCase().includes(ending.toLowerCase()))
     : !unconfirmedClaim(narracaoCompleta)
   const ultimaFrase0912 = ending && closingAllowed && !unconfirmedClaim(ending) ? ending : null
+  const visibleObservation = (index: number, prompt: string) => {
+    if (!observations?.has(index)) return false
+    const visible = cabePlano1112(preparaPlano0912(corrected[index]))
+    return visible.includes(' watches ') && prompt.includes(visible)
+  }
   // Match the original card before it is moved to the end of a shot. Only
   // substitute intact, single-use shots. Split beats must never replay a gesture.
   const gestures = new Map<number, { before: string; after: string }>()
@@ -851,7 +859,11 @@ export function montarBlocosOmni0612(args: {
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
     if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
-      if (!heldScenes.has(ult.indice)) {
+      // A confirmed observation already depicts the last line, including
+      // when it was narrated in another language. Do not add a second camera.
+      const finalObservation = ult.indice === last && ultimaFrase0912 === limpaEspaco(lines[last]) &&
+        visibleObservation(ult.indice, ult.prompt)
+      if (!heldScenes.has(ult.indice) && !finalObservation) {
         ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
@@ -861,10 +873,7 @@ export function montarBlocosOmni0612(args: {
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
       // Keep review from reintroducing a gesture on the corrected shot.
-      if (observations?.has(g.indice)) {
-        const visible = cabePlano1112(preparaPlano0912(corrected[g.indice]))
-        if (visible.includes(' watches ') && g.prompt.includes(visible)) return { ...shot, confirmedAction: true as const }
-      }
+      if (visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
       return gesture && gesture.before === g.prompt
         ? { ...shot, prompt: gesture.after, confirmedAction: true as const } : shot

@@ -3,6 +3,7 @@ import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { scriptVisualMarkers } from '../scriptParser'
 import { correctActionInPlace, scenePlace } from './scenePlace'
+import { independentBeats, unconfirmedClaim } from './shotFidelity'
 
 // Cartoon 3D, narrated 15 s. Resolve only an explicit contradiction between a
 // narration beat and its paired shot. Never paste narration, names or commands
@@ -341,8 +342,11 @@ function alignMotion(visual: string, core: string, line: string, shown: string, 
     shown === verb ? picture : picture.replace(new RegExp(' ' + shown + ' ', 'i'), ' ' + verb + ' '))
 }
 
-export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string) {
+export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string, confirmedScript = false) {
   const lead = normalize(name)
+  // The Cartoon editor approves narration verbatim. Only the server supplies
+  // the pictures here. Keep the named lead, not a possible second actor.
+  const solo = confirmedScript && !!role && independentBeats(speech) && !unconfirmedClaim(speech.join(' '))
   let outfit: ReturnType<typeof garmentChoice> | undefined
   return shots.map((visual, i) => {
     const core = subject(visual)
@@ -375,6 +379,14 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     if (seen && (seen[1] === lead || (!!role && roleOf(seen[1]) === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && (verb === seen[4] || verb === opposites.get(seen[4]))) {
       visual = alignMotion(visual, core, line, seen[4], verb)
+    } else if (solo && seen && said && seen[1] === lead && said[1] === lead && !seen[2] && !said[2] &&
+        /^(?:watches|observa|mira)$/.test(said[4]) && /^(?:opens|closes|lifts|picks up)$/.test(seen[4]) &&
+        said[6] !== 'farol' && items.get(said[6]) === seen[6] && said[5] === seen[5]) {
+      // Change only the verb. Lengthening it or appending a missing place
+      // can push child-safety and no-text guidance past the shot cap. Keep
+      // the place comparison when the image already has a setting.
+      const match = scenePlace(core).place ? line : scenePlace(line).core
+      visual = alignMotion(visual, core, match, seen[4], 'views')
     }
     if (outfit && (seen?.[1] === lead && seen[3] === outfit.garment || wears.exec(core)?.[1] === lead)) {
       visual = visual.replace(outfit.pattern, outfit.description)
