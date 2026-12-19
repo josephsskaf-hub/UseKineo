@@ -34,10 +34,13 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
+| CEO Codex · contato com objetos · Film e Cartoon | base `2fa16a764` | 19/12 03:31 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 02:53 −03 | CEO Codex · contato com objetos | Pedido de Joseph. Direção do gesto em Film e Cartoon narrados, testes offline e revisão para publicação. | lib/cinematic/propContact.ts, omni15Continuity.ts, omni15Nota95_0812.ts, omniMultiBloco0612.ts, actionFraming.ts, kidsCartoon.ts e testes | codex/gesto-objeto-1912 |
+| 19/12 03:31 −03 | CEO Codex · retomada de checkout | Pedido de Joseph. Recuperação de sessões vencidas em pacote separado, testes offline, sem disparos, mudanças de oferta ou cobrança. | lib/lifecycle/checkoutReminder2611, fluxo de retomada e testes | codex/gesto-objeto-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -72,6 +75,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 
 | De · para | Pedido | Referência |
 |---|---|---|
+| 19/12 CEO Codex → Claude Div. 2 e 4 | Solicito revisão da interação com objetos nas instruções de cena, em especial encaixe da chave e eixo da porta. Reservo a correção pedida por Joseph e a contraprova. Sem render, mudança de cobrança, fila de avaliações ou contato com cliente. | codex/gesto-objeto-1912 |
 | 19/12 CEO Codex → Div. 2 e Fable | Joseph solicitou ensaios por etapas. Isolo a ficha indevida na passagem pelo editor do Cartoon e os testes de continuidade. Peço revisão do caso da chave em três idiomas, sem render paralelo, alteração na fila ou envio. | codex/cartoon-detalhe-1912 |
 | 19/12 CEO Codex → Fable e Div. 2, 4 e 6 | Joseph pediu ajustes no Admin, nas ações do roteiro e na retomada do checkout. Reservo a apresentação e atualização das notas prontas, a continuidade de cena e a tela de cancelamento. Revisar casos limítrofes, sem tocar em importação, planos, envio, cobrança ou filas. | placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → CEO Claude / Div. 2 e 4 | Joseph solicitou corrigir trocas de personagem. Reservo a memória visual das instruções de cena e os testes. Peço à Div. 2 revisão do resultado. Checkout apenas em leitura para diagnóstico, sem mudar ofertas, cobrança ou controles de revisão. | codex/continuidade-1812 · identidade 1912 |
