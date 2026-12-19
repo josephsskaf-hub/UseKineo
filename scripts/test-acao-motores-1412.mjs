@@ -35,13 +35,21 @@ for(const [line,v,expected] of [
  ['El niño lanza la pelota.','A boy watches the ball.','A boy throws the ball.'],
  ['The girl picks up the key.',visuals[1],goal[1]],
  ['The fox does not open the chest.',visuals[0]],['The fox dreams of the chest.',visuals[0]],
- ['The fox closes the chest.',goal[0]],['The dog opens the chest.',visuals[0]],
+ // In a single confirmed action the requested direction wins. Do not
+ // reverse a negative, a pinned shot or a story that explicitly needs both.
+ ['The fox closes the chest.',goal[0],goal[0].replace('opens','closes')],
+ ['The fox opens the chest.',goal[0].replace('opens','closes'),goal[0]],
+ ['The fox never closes the chest.',goal[0]],['The dog opens the chest.',visuals[0]],
  ['A girl reads a book.','A girl watches the ball.'],
  ['A girl reads a book.','"A girl watches the book."'],
  ['The fox opens the chest.','@Image1 '+visuals[0]],
  ['The girl opens a book.','The girl watches the book, then leaves.'],
  ['The boy throws the ball.','The girl watches the ball.']
 ]) assert.equal(one(line,v),expected??v)
+const closing='The fox closes the chest.'
+assert.deepEqual([...direct([goal[0]],[closing],closing,true)],[goal[0]])
+const sequence=[speech[0],closing]
+assert.deepEqual([...direct([goal[0],goal[0]],sequence,sequence.join(' '),false)],[goal[0],goal[0]])
 const entry={caminho:'kling4_gratis',engine:'kling4',pedido:script,verbatim:true,seconds:15,conferirCenaA2:true,
  cenas:visuals.map((prompt,i)=>({prompt,fala:speech[i]}))}
 const first={plano:1,fala:'opens the chest',visual:'watches the wooden chest'}
