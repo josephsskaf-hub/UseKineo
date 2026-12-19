@@ -1,5 +1,9 @@
 import type OpenAI from 'openai'
 import { openai } from '@/lib/openai'
+import { directNarratedShots, independentBeats, unconfirmedClaim } from '../cinematic/shotFidelity'
+import { cartoonShotPolicy } from '../cinematic/cartoonShotContinuity'
+import { parseUserScript } from '../scriptParser'
+import { isStandardDuration } from '../standardDurations'
 import type {
   BrollEngineInput,
   BrollPlan,
@@ -17,6 +21,33 @@ import { buildScenePrompt } from './prompt-builder'
 // Aesthetic packs (13/06) — per-niche approved visual universe + banned
 // clichés, injected into the GPT prompt AND enforced on its output.
 import { packForNiche, enforcePackOnQueries, UNIVERSAL_BANNED } from './aesthetic-packs'
+
+export const BROLL_ACTION_DIRECTION = 'In each brollPrompt state who does what to which object. Preserve the actor, recipient and object across cuts. Show the previous state, perform the stated action once, then hold its result in the next shot. Never swap roles, replay an action, turn watching into touching, or invent motion for a question, denial or still moment.'
+
+// The editor and autopilot share this plain request. Any other field may
+// carry a reference, approved shot, user direction or an earlier plan.
+export function automaticBrollRequest(body: Partial<BrollEngineInput>) {
+  const script = body.script
+  return Object.keys(body).every(k => ['script','niche','tone','duration','language'].includes(k)) &&
+    isStandardDuration(body.duration) && typeof script === 'string' &&
+    !parseUserScript(script).hasMarkers && !unconfirmedClaim(script) &&
+    !/@(?:Image|Video|Audio)\s*\d|<IMAGE_REF_|https?:\/\/|[\[\]]/i.test(script) &&
+    !!cartoonShotPolicy(script, undefined, false, [])
+}
+
+// Only for newly generated scenes, before the first score or an automatic
+// retry. A subset of low-scoring scenes cannot stand in for the full script.
+export function directBrollDraft(scenes: BrollScene[], script: string): BrollScene[] {
+  const lines = scenes.map(s => s.narration)
+  if (!independentBeats(lines) || scenes.some((s,i) => s.sceneNumber !== i+1 || s.requiresExtension ||
+      /@(?:Image|Video|Audio)\s*\d|<IMAGE_REF_|https?:\/\//i.test(s.brollPrompt))) return scenes
+  const directed = directNarratedShots(scenes.map(s => s.brollPrompt), lines, script, false)
+  return scenes.map((scene, i) => {
+    const shot = scene.brollPrompt
+    const opposite = shot.replace(/ (opens|closes) /, (_, verb) => verb === 'opens' ? ' closes ' : ' opens ')
+    return directed[i] !== shot && directed[i] === opposite ? { ...scene, brollPrompt: directed[i] } : scene
+  })
+}
 
 const VISUAL_DIRECTOR_SYSTEM_PROMPT = `You are an expert visual director for YouTube Shorts with deep knowledge of viral video retention.
 Your job: given a narration segment, generate a highly specific, concrete B-roll description.
@@ -136,7 +167,7 @@ function pickShotType(index: number): ShotType {
  * Main B-roll engine. Generates a complete BrollPlan using GPT-4o-mini.
  * Uses a single GPT call for all scenes to minimize latency and cost.
  */
-export async function brollEngine(input: BrollEngineInput): Promise<BrollPlan> {
+export async function brollEngine(input: BrollEngineInput, automaticDraft = false): Promise<BrollPlan> {
   const { script, niche, tone, duration, globalStyle: overrides } = input
 
   // Step 1: Derive global style
@@ -268,7 +299,7 @@ Return a JSON object with a "scenes" array. No markdown, no code fences.`
       {
         model: 'gpt-4o-mini',
         messages: [
-          { role: 'system', content: VISUAL_DIRECTOR_SYSTEM_PROMPT },
+          { role: 'system', content: automaticDraft ? VISUAL_DIRECTOR_SYSTEM_PROMPT + '\n' + BROLL_ACTION_DIRECTION : VISUAL_DIRECTOR_SYSTEM_PROMPT },
           { role: 'user', content: userMsg },
         ],
         temperature: 0.6,

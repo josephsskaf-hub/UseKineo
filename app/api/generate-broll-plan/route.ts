@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { AI_TEXT_MODELS } from '@/lib/aiModels' // KINEO-MIGRACAO-OPENAI-F1-1410
 import { createClient } from '@/lib/supabase/server'
 import { openai } from '@/lib/openai'
-import { brollEngine } from '@/lib/broll/broll-engine'
+import { automaticBrollRequest, brollEngine, BROLL_ACTION_DIRECTION, directBrollDraft } from '@/lib/broll/broll-engine'
 import { scoreAllScenes } from '@/lib/broll/relevance-score'
 import { assignSources } from '@/lib/broll/hybrid-source'
 import type { BrollEngineInput, BrollScene, GlobalVisualStyle } from '@/lib/broll/types'
@@ -35,6 +35,7 @@ async function regenerateLowRelevanceScene(
   niche: string,
   globalStyle: GlobalVisualStyle,
   attempt: number,
+  automaticDraft: boolean,
 ): Promise<BrollScene> {
   const userMsg = `Scene ${scene.sceneNumber} narration: "${scene.narration}"
 
@@ -57,7 +58,7 @@ Return JSON with:
       {
         model: AI_TEXT_MODELS.scenePlannerLight, // KINEO-MIGRACAO-OPENAI-F1-1410 = gpt-4o-mini
         messages: [
-          { role: 'system', content: VISUAL_DIRECTOR_SYSTEM_PROMPT },
+          { role: 'system', content: automaticDraft ? VISUAL_DIRECTOR_SYSTEM_PROMPT + '\n' + BROLL_ACTION_DIRECTION : VISUAL_DIRECTOR_SYSTEM_PROMPT },
           { role: 'user', content: userMsg },
         ],
         temperature: 0.7 + attempt * 0.05, // slightly increase temperature each retry
@@ -153,9 +154,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Step 1: Generate the initial plan
-    const plan = await brollEngine(input)
+    const automaticDraft = automaticBrollRequest(body)
+    const plan = await brollEngine(input, automaticDraft)
+    const direct = automaticDraft && !plan.degraded
 
     // Step 2: Score all scenes with embeddings-based relevance
+    if (direct) plan.scenes = directBrollDraft(plan.scenes, script)
     plan.scenes = await scoreAllScenes(plan.scenes)
 
     // Step 3: Auto-regenerate any scene with relevanceScore < 70 (max 2 retries each)
@@ -196,10 +200,16 @@ export async function POST(req: NextRequest) {
       // Regenerate all low-score scenes in parallel
       const regenerated = await Promise.all(
         lowSceneIndexes.map(({ scene }) =>
-          regenerateLowRelevanceScene(scene, niche, plan.globalStyle, attempt),
+          regenerateLowRelevanceScene(scene, niche, plan.globalStyle, attempt, automaticDraft),
         ),
       )
 
+      if (direct) {
+        const draft = plan.scenes.slice()
+        lowSceneIndexes.forEach(({ i }, j) => { draft[i] = regenerated[j] })
+        const corrected = directBrollDraft(draft, script)
+        lowSceneIndexes.forEach(({ i }, j) => { regenerated[j] = corrected[i] })
+      }
       // Re-score the regenerated scenes
       const rescored = await Promise.all(
         regenerated.map((scene, idx) => {
