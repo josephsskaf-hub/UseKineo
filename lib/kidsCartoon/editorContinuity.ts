@@ -56,10 +56,9 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     // Only unwrap the exact cast instruction for the same lead in front of
     // the server style header. The editor reattaches that design after matching
     // the action, except when both narration and picture show an object alone.
-    if (!header && !guests && body.startsWith(forcedLead) && medium(body.slice(forcedLead.length))) {
-      body = body.slice(forcedLead.length)
-    }
-    const nested = header ? '' : medium(body)
+    const unwrap = !header && !guests && body.startsWith(forcedLead) && !!medium(body.slice(forcedLead.length))
+    if (unwrap) body = body.slice(forcedLead.length)
+    const nested = !header && (guard || unwrap) ? medium(body) : ''
     header += nested + guard
     body = body.slice(nested.length)
     if (!body.trim()) return null
