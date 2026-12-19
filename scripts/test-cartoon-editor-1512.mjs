@@ -8,6 +8,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const load = createOfflineLoader({globals:{ AbortController, setTimeout, clearTimeout }})
 const k = load('lib/kidsCartoon/kidsCartoon.ts')
+const { ORDEM_DO_PROTAGONISTA } = load('lib/filmes/filme15Elenco.ts')
 const { protectEditorCartoon15 } = load('lib/kidsCartoon/editorContinuity.ts')
 const { fichaSoOndeCita } = load('lib/cinematic/fichaSoOndeCita3011.ts')
 const { cenasDoElenco, promptDoStillComFolhaAjuste } = load('lib/cinematic/personagemAjuste.ts')
@@ -48,7 +49,7 @@ const paidSheetPass = new Script(ts.transpile([
   'for (const c of cenasTravaP) stills.push(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), "9:16"))',
 ].join('\n'),{target:ts.ScriptTarget.ES2022}))
 
-function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false}={}) {
+function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false,forced=''}={}) {
   const script=lines.join(' ')
   const body={ ...k.kidsCinematicPayload({generationId:'offline',script,request:{character:id,language:lang,duration},captions}),
     ...voiceModeFields('narrator'), ...overrides }
@@ -63,7 +64,8 @@ function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},p
   const classicScenePrompts=actions.map((a,i)=>{
     const raw=buildClassicVisualPrompt(a,{mode:'character_story',style:styleAnchor,character:deriveStoryCharacter(script),aspect:'9:16',opening:i===0})
     const wrapped=travarEstiloDoFilme(k.comPersonagemInfantil(raw,drawing.ficha),styleAnchor)
-    return animals ? planoSoDeBichos(wrapped) : wrapped
+    const order=forced && i===1 ? ORDEM_DO_PROTAGONISTA(forced) : ''
+    return animals ? planoSoDeBichos(order+wrapped) : order+wrapped
   })
   const anchor=k.ancoraDaHistoria(script+' '+actions[0])
   const context={ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing, editorCartoon15:null,
@@ -223,6 +225,28 @@ console.log('Approved action in the last shot · '+actors.length+' characters ·
 console.log('Missing action in previous input · '+missingBefore+'/'+count)
 
 const actions=scenario('Lumi')
+// The cast pass can prepend a second, identical lead before the style wrapper.
+// It used to consume the entire camera budget and push out the object action.
+{
+  const lumi=k.KIDS_CHARACTERS.find(c=>c.id==='lumi').sheet
+  const lines=['Lumi opens the box.', 'Only the golden key glitters.', 'Lumi closes the box.']
+  for (const animals of [false,true]) {
+    const input=prepare(lines,lines,{animals,forced:lumi})
+    assert.ok(!input.prompts[1].includes('The only person'),input.prompts[1])
+    const paid=paidInput(input)
+    for(const source of ['still','reference','three','named']) {
+      const out=renderInput(paid,source)
+      assert.match(out[1],/Only the golden key glitters/i)
+      assert.doesNotMatch(out[1],/Lumi|The only person/)
+      assert.ok(out[2].includes('Lumi closes the box'),out[2])
+    }
+    const paw=prepare(lines,[lines[0],"Close-up of Lumi's paw holding the golden key.",lines[2]],{animals,forced:lumi})
+    assert.ok(paw.prompts[1].includes(lumi) && paw.prompts[1].includes("Lumi's paw holding the golden key"))
+    const other=ORDEM_DO_PROTAGONISTA('Nori')
+    assert.ok(prepare(lines,lines,{animals,forced:'Nori'}).prompts[1].includes(other))
+    assert.ok(prepare(lines,lines,{animals,forced:lumi,plan:[{}]}).prompts[1].includes(ORDEM_DO_PROTAGONISTA(lumi)))
+  }
+}
 // The opening uses the full card. The final adapter sometimes removes only
 // the trailing medium tag to fit the shot. A paw close-up keeps its own pose.
 {

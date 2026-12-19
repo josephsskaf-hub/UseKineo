@@ -5,6 +5,7 @@ import { FRASE_SO_BICHOS_0112 } from '../cinematic/elencoCanonico0112'
 import { EDITOR_SHOT_OUTFIT } from '../cinematic/folhaDePersonagem'
 import { NO_READABLE_TEXT_SUFFIX, textSafetySuffix } from '../cinematic/sceneStyle'
 import { scriptVisualMarkers } from '../scriptParser'
+import { ORDEM_DO_PROTAGONISTA } from '../filmes/filme15Elenco'
 import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProtagonista, type AncoraDoDesenho, type KidsCharacter } from './kidsCartoon'
 
 type EditorInput = {
@@ -37,6 +38,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   // Strip only known server wrappers for matching. A stock foreground paragraph
   // was taking the entire short prompt allowance before a single action fit.
   const foreground = prefixoDoProtagonista(lead)
+  const forcedLead = ORDEM_DO_PROTAGONISTA(lead.sheet)
   const continuity = fraseDaAncora(anchor) ?? ''
   const split = shots.map(shot => {
     let header = medium(shot)
@@ -49,12 +51,17 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     // The animals-only guard can precede the style header. Restore that
     // header to the front for the camera adapter and keep the guard intact.
     const animals = FRASE_SO_BICHOS_0112 + ' '
-    if (body.startsWith(animals)) {
-      body = body.slice(animals.length)
-      const nested = header ? '' : medium(body)
-      header += nested + animals
-      body = body.slice(nested.length)
+    const guard = body.startsWith(animals) ? animals : ''
+    body = body.slice(guard.length)
+    // Only unwrap the exact cast instruction for the same lead in front of
+    // the server style header. The editor reattaches that design after matching
+    // the action, except when both narration and picture show an object alone.
+    if (!header && !guests && body.startsWith(forcedLead) && medium(body.slice(forcedLead.length))) {
+      body = body.slice(forcedLead.length)
     }
+    const nested = header ? '' : medium(body)
+    header += nested + guard
+    body = body.slice(nested.length)
     if (!body.trim()) return null
     // Match on a copy with the stock camera and style instructions removed.
     // Only a single intact span can be edited in the real prompt.
