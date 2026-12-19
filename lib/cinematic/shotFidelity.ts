@@ -142,7 +142,8 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
 const singleCard = new RegExp('^Identity: '+lead+'[.] ', 'i')
 export function directReturningAction(shots: string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2 || !lines.every(Boolean)) return
-  if (lines.some((s,i) => (i < lines.length-1 && !/[.!]$/.test(s)) || change.test(fold(s)))) return
+  // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
+  if (lines.some((s,i) => (i < lines.length-1 && !/[.!]$/.test(s)) || change.test(scenePlace(fold(s)).core))) return
   const cards = shots.map(s => singleCard.exec(s.slice(prefix.exec(s)?.[0].length ?? 0)))
   const first = cards[0]
   if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
@@ -151,6 +152,7 @@ export function directReturningAction(shots: string[], lines: readonly string[])
   const opening = shots[0].split(first[0])[1].toLowerCase().replace(/^(?:the|an?) /,'')
   if (!opening.startsWith(first[1].toLowerCase()+' ') && !opening.startsWith(design+' ')) return
   const states = reversibleStates(lines)
+  const confirmed = new Set<number>()
   for (let i=1; i<shots.length; i++) {
     const card = cards[i]
     const shot = shots[i]
@@ -158,15 +160,26 @@ export function directReturningAction(shots: string[], lines: readonly string[])
     if (!card || guarded.test(shot)) continue
     const start = shot.indexOf(card[0])+card[0].length
     const core = shot.slice(start,suffix.exec(shot)?.index ?? shot.length)
-    const seen = singleAction.exec(core)
-    if (!seen || card[1].toLowerCase() !== seen[1].toLowerCase() || /^(opens|closes)$/i.test(seen[2])) continue
-    const before = core.indexOf(' '+seen[2]+' ')
-    const actor = core.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
-    if (before < 0 || actor !== design) continue
-    const next = enact(core,line,states)
-    if (!next || !next.endsWith(core.slice(before+seen[2].length+1))) continue
-    shots[i] = shot.slice(0,start)+next+shot.slice(start+core.length)
+    const next = correctActionInPlace(core,core,line,(visual,spoken) => {
+      const seen = singleAction.exec(visual)
+      if (!seen || card[1].toLowerCase() !== seen[1].toLowerCase()) return
+      const before = visual.indexOf(' '+seen[2]+' ')
+      const actor = visual.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
+      if (before < 0 || actor !== design) return
+      const directed = enact(visual,spoken,states)
+      if (!directed?.endsWith(visual.slice(before+seen[2].length+1))) return
+      // An exact active gesture is already right. Protect it from a later
+      // reversal but never rewrite it or override another explicit action.
+      if (/^(opens|closes)$/i.test(seen[2])) {
+        if (directed === visual) confirmed.add(i)
+        return
+      }
+      confirmed.add(i)
+      return directed
+    })
+    if (next !== core) shots[i] = shot.slice(0,start)+next+shot.slice(start+core.length)
   }
+  return confirmed
 }
 
 // Only apply a per-shot correction if the complete script proves the mapping.

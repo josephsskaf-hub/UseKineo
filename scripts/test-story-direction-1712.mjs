@@ -83,6 +83,36 @@ check('a recurring card cannot hide a confirmed gesture on the second shot',()=>
     assert.ok(!changed.includes(narration[1]))
   }
 })
+check('a place is not a negation and never overrides an explicit setting or edit',()=>{
+  const at = 'A menina abre a caixa no jardim.'
+  for (const [prefix,look] of [['Photoreal film. ','photoreal'],['3D animated film. ','animated3d']]) {
+    for (const [first,middle,visual,expected] of [
+      ['A menina chega no jardim.',narration[1],picture,'opens the wooden box.'],
+      [narration[0],at,picture,'opens the wooden box in the garden.'],
+      [narration[0],'No jardim, a menina abre a caixa.',picture,'opens the wooden box in the garden.'],
+      [narration[0],'La niña abre la caja en el jardín.',picture,'opens the wooden box in the garden.'],
+      [narration[0],'The girl opens the box in the garden.',picture.replace('box.', 'box in the garden.'),'opens the wooden box in the garden.'],
+    ]) {
+      const [out,base]=cardFilm({prefix,look,visual,speech:[first,middle,narration[2]]})
+      const scene=out.split('\n')[2]
+      assert.ok(scene.includes(card+'The girl in a red dress '+expected+' Mouth closed, no speaking.'),scene)
+      assert.equal(out.split('\n')[1],base.split('\n')[1])
+      assert.equal(out.split('\n')[3],base.split('\n')[3])
+    }
+    for (const opts of [
+      {manual:true},{literal:true},{original:narration.join(' ')},{plan:[{}]},
+      {visual:picture.replace('box.', 'box in the kitchen.')},
+      {visual:picture.replace('wooden box.', 'wooden suitcase.')},
+      {visual:picture.replace('red dress', 'blue dress')},
+      {speech:['A menina não chega no jardim.',at,narration[2]]},
+      {speech:[narration[0],'No jardim, a menina não abre a caixa.',narration[2]]},
+      {speech:[narration[0],'A menina abre a caixa azul no jardim.',narration[2]]},
+    ]) {
+      const [out,base]=cardFilm({prefix,look,speech:[narration[0],at,narration[2]],...opts})
+      assert.equal(out.split('\n')[2],base.split('\n')[2])
+    }
+  }
+})
 check('card and request veto, no cross-shot or first-frame substitutions',()=>{
   for(const opts of [
     {manual:true},{literal:true},{plan:[{}]},{original:'A menina olha para a caixa.'},

@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots, directReturningAction } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -147,6 +147,7 @@ function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): str
 }
 
 export interface PlanoCurtoDoBloco0612 {
+  confirmedAction?: true
   cenaIndice: number
   start: number
   end: number
@@ -646,6 +647,7 @@ function distribuirCenas(
 export function montarBlocosOmni0612(args: {
   cartoon?: CartoonCast
   manualShots?: boolean
+  confirmsSequence?: (lines: readonly string[]) => boolean
   segundosAlvo: number
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
@@ -743,6 +745,26 @@ export function montarBlocosOmni0612(args: {
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
   const ultimaFrase0912 = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
+  // Match the original card before it is moved to the end of a shot. Only
+  // substitute intact, single-use shots. Split beats must never replay a gesture.
+  const gestures = new Map<number, { before: string; after: string }>()
+  if (autoCast && args.manualShots === false && args.confirmsSequence?.(lines)) {
+    const candidates = [...corrected]
+    const confirmed = directReturningAction(candidates, lines)
+    const counts = lines.map(() => 0)
+    if (falaXImagem0912) {
+      for (const b of falaXImagem0912.blocos) for (const p of b.planos) counts[p.cena]++
+    } else {
+      for (const group of grupos) for (const p of group) counts[p.indice]++
+    }
+    candidates.forEach((value, i) => {
+      if (!confirmed?.has(i) || counts[i] !== 1 || frasesDeAcaoDaCena0612(lines[i]).length !== 1) return
+      const after = preparaPlano0912(value)
+      if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
+        gestures.set(i, {before: preparaPlano0912(corrected[i]), after})
+      }
+    })
+  }
   let narracaoAnterior0912 = ''
   let palavraCursor = 0
 
@@ -770,12 +792,12 @@ export function montarBlocosOmni0612(args: {
     const tempos = falado0912
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
       : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
-    const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => ({
-      cenaIndice: g.indice,
-      start: tempos[idx].start,
-      end: tempos[idx].end,
-      prompt: g.prompt,
-    }))
+    const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
+      const gesture = gestures.get(g.indice)
+      return gesture && gesture.before === g.prompt
+        ? { ...shot, prompt: gesture.after, confirmedAction: true as const } : shot
+    })
 
     let narracaoDoBloco: string
     if (falado0912) {

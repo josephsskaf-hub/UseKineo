@@ -9369,6 +9369,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // Sem isso = nenhum campo novo, o pedido de hoje byte a byte. Com isso, o filme nasce NARRADO (com o motivo) até o pedido falado ao Gemini ser aceito.
     const fala2511: { marcador: MarcadorDaFala2511 | null } = { marcador: typeof falaDosPersonagensLigada === 'function' && vozPedida2511(body) === 'personagens' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email)
       ? { versao: FALA_DOS_PERSONAGENS_2511_VERSAO, pedida: 'characters', modo: 'narrado', motivo: narrationLanguage.language !== 'en' ? 'lingua' : 'sem_gemini' } : null } // [CEO 25/11] não depende de script_mode: sem linhas "Nome: fala" = roteiro_sem_falas
+    // Both paths use the request before server-side writing. Never pass the
+    // brief itself to the block planner or infer permission from generated text.
+    const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
+      typeof body !== 'undefined' && typeof verbatimDoCliente2011 === 'boolean' && typeof planScenes !== 'undefined' &&
+      cartoonShotPolicy(promptDoPedido, body.original_idea, verbatimDoCliente2011, planScenes)
     const tentarGemini2511 = async () => {
       // KINEO-TOMADA-DO-MOTOR-2511 [CEO 25/11 16:25] a chave sem deploy (tabela chaves_de_motor): 'kling4'/'reserva' = nenhum pedido ao Gemini; 'gemini' = o Gemini
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes
@@ -9382,11 +9387,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const e = kling4PorSecao({ prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: kling4Timing })
       const wire = buildKling4TrialInput(e.prompts, e.approvedStills, e.timing)
       const casa0812K4 = typeof casaExata0212 !== 'undefined' && casaExata0212 === true // KINEO-MOTORES-GUIAS-0812 (typeof: fatias dos guardiões)
-      // A structured visual or a literal script can be authored or edited by the customer.
-      // Check the submitted request before server-side writing. Unknown origin opts out.
-      const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
-        typeof body !== 'undefined' && typeof verbatimDoCliente2011 === 'boolean' && typeof planScenes !== 'undefined' &&
-        cartoonShotPolicy(promptDoPedido, body.original_idea, verbatimDoCliente2011, planScenes)
       const ru = e.timing?.referenciaUnica
       // [revisora 25/11, para todos] o nome do cabeçalho ("<IMAGE_REF_0> is …") passa pela MESMA limpeza de nomes de obra que o texto dos planos (timing.papelVisual2411,
       // aplicada em buildKling4TrialInput): nome de obra vira o papel, nome comum fica igual (a nota 10 continua byte a byte)
@@ -9530,6 +9530,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const papel0712 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411
         despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({
           manualShots,
+          confirmsSequence: plannerShots ? plannerShots.confirmsSequence : undefined,
           ...(privatePair && { privatePair }),
           modo: 'public',
           casaExata: casaExata0212,
@@ -9593,6 +9594,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         : !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
           manualShots,
+          confirmsSequence: plannerShots ? plannerShots.confirmsSequence : undefined,
           ...(privatePair && { privatePair }),
           modo: viaMultiBloco0612.modoDespacho,
           casaExata: casaExata0212,

@@ -41,6 +41,7 @@ await check('editor directions survive the actual dispatch paths',()=>{
     assert.deepEqual(r.timing,manualShots===undefined?{}:{manualShots})
   }
   assert.equal((route.match(/despacharOmniMultiBloco0612\(\{\s*manualShots,/g)??[]).length,2)
+  assert.equal((route.match(/confirmsSequence: plannerShots \? plannerShots\.confirmsSequence : undefined/g)??[]).length,2)
   assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots/g)??[]).length,2)
 })
 function short(shots, lines, opts={}) {
@@ -176,6 +177,47 @@ for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['
     assert.deepEqual(revised.clipSeconds,original.clipSeconds)
     assert.deepEqual(revised.narracoes,original.narracoes)
     assert.equal(revised.posts,original.posts)
+  })
+}
+for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('recurring card in '+seconds+'s '+(cartoon?'Cartoon':'Film'),async()=>{
+    const lines=['A menina chega.', 'A menina abre a caixa no jardim.', 'Ela sorri.', 'Uma luz brilha.', 'O sol surge.', 'A menina acena.']
+    const card='Identity: A girl in a red dress. '
+    const actions=['The girl arrives.', 'The girl in a red dress watches the wooden box.', 'The girl smiles.', 'A light glows.', 'The sun rises.', 'The girl waves.']
+    const scenes=actions.map((v,i)=>({voiceover:lines[i],prompt:card+v,seconds:seconds/6}))
+    const story=lines.join(' ')
+    const {confirmsSequence}=cartoonShotPolicy(story,null,false,[])
+    const args={modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,aspecto:'9:16',
+      estiloVisual:cartoon?'3D animated film':'Photoreal film',cartoon,manualShots:false,cenas:scenes,
+      narracaoCompleta:story,confirmsSequence,submit:async (_,model)=>({requestId:'offline',model})}
+    const initial=JSON.stringify(scenes)
+    const bodies=r=>r.prompts.flatMap(p=>p.split('\n').slice(1))
+    const run=await dispatch(args)
+    const gesture='The girl in a red dress opens the wooden box in the garden.'
+    assert.equal(bodies(run).filter(s=>s.includes(gesture)).length,1)
+    const revised=await dispatch({...args,revisarBlocos1112:async({blocos})=>({
+      prompts:blocos.map(b=>b.prompt.replace('opens the wooden box','closes the wooden box').replace('A light glows.', 'A light glows softly.')),
+      narracoes:blocos.map(b=>b.narracaoDoBloco)
+    })})
+    assert.equal(bodies(revised).filter(s=>s.includes(gesture)).length,1)
+    assert.ok(bodies(revised).some(s=>s.includes('A light glows softly.')))
+    assert.deepEqual(run.clipSeconds,revised.clipSeconds)
+    assert.deepEqual(run.narracoes,revised.narracoes)
+    const alreadyRight=scenes.map((c,i)=>i===1?{...c,prompt:card+gesture}:c)
+    const active=await dispatch({...args,cenas:alreadyRight,revisarBlocos1112:async({blocos})=>({
+      prompts:blocos.map(b=>b.prompt.replace('opens the wooden box','closes the wooden box')),
+      narracoes:blocos.map(b=>b.narracaoDoBloco)
+    })})
+    assert.equal(bodies(active).filter(s=>s.includes(gesture)).length,1)
+    for(const opts of [{manualShots:true},{manualShots:undefined},{confirmsSequence:undefined},
+      {confirmsSequence:()=>false},{narracaoCompleta:story+' Mudou.'},
+      {cenas:scenes.map((c,i)=>i?c:{...c,stillUrl:'https://example.invalid/frame.jpg'})},
+      {referencias:[{nome:'Ana',url:'https://example.invalid/ref.jpg'}]}]) {
+      const other=await dispatch({...args,...opts})
+      assert.ok(bodies(other).some(s=>s.includes('watches the wooden box')))
+      assert.ok(bodies(other).every(s=>!s.includes(gesture)))
+    }
+    assert.equal(JSON.stringify(scenes),initial)
   })
 }
 console.log(cases+' offline checks, '+failures+' failures')
