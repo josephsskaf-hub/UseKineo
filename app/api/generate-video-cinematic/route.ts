@@ -7926,9 +7926,17 @@ ${prompt}`, narracao: null, style: styleAnchor })
     // Never promote a stock search hint to a new action.
     const source1412 = scenes.map(scene => scene.aiPrompt || '')
     const lines1412 = scenes.map(scene => scene.voiceover ?? '')
+    // Respect authored visuals before the editor or camera has a chance to
+    // see them. A literal script reclassified as a brief is not an approval.
+    const preserveDirection = manualShots || !!qualidadeHerdada || !!herancaPersonagem0612 || !!body.characterId ||
+      body.globalStyle !== undefined || !!privatePair || !!estrelaAtiva || !!filmCompleteId || !!seriesParentVideoId0612 ||
+      (verbatimDoCliente2011 && !verbatim) || (desenhoInfantil.ativo &&
+        (!verbatimDoCliente2011 || !!explicitFilmLook || (body as { voice_mode?: unknown }).voice_mode !== 'narrator' ||
+          !longEditorApproval(body.prompt, body.original_idea)?.matches(lines1412)))
+    const allowMissingVisuals = !preserveDirection && !verbatim && !desenhoInfantil.ativo && !customLead &&
+      !faladoPedido2511 && ehStandardMultiBloco0612 && viaMultiBloco0612.ativa && isMultiBlockDuration(duration)
     const directed1412 = directNarratedShots(source1412, lines1412,
-      verbatim ? parsedScript.narration : lines1412.join(' '),
-      manualShots || !!qualidadeHerdada || !!herancaPersonagem0612?.referencias.length || !!body.characterId)
+      verbatim ? parsedScript.narration : lines1412.join(' '), preserveDirection, { allowMissingVisuals })
     const classicScenePrompts = scenes.map((scene, sceneIndex) => {
       const visualPrompt = directed1412[sceneIndex] || scene.stockSearchQuery || scene.description
       const cinematicBruto = buildClassicVisualPrompt(visualPrompt, {

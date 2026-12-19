@@ -153,6 +153,31 @@ const actors=k.KIDS_CHARACTERS
 {
   // A requested verbatim script may have become a brief. Keep the same
   // design in both cases, but only change motion on a confirmed script.
+  // Exercise the initial direction too. A generic role is recognizable
+  // before the later editor sees the catalog name or design.
+  const early = new Script(ts.transpile(route.slice(route.indexOf('const source1412 ='),
+    route.indexOf('const classicScenePrompts ='))+'\ndirected1412',{target:ts.ScriptTarget.ES2022}))
+  const {directNarratedShots}=load('lib/cinematic/shotFidelity.ts')
+  const {longEditorApproval}=load('lib/kidsCartoon/editorContinuity.ts')
+  const generic=['The girl arrives.', 'The girl opens the box.', 'The girl smiles.']
+  const pictures=[generic[0],'The girl closes the box.',generic[2]]
+  const script=generic.join(' ')
+  for(const [flags,overrides,expected] of [
+    [{},{},'opens'], [{},{globalStyle:{cameraStyle:'fixed'}},'closes'], [{verbatim:false},{},'closes'],
+    [{explicitFilmLook:'anime'},{},'closes'], [{manualShots:true},{},'closes'],
+    [{},{characterId:'private'},'closes'], [{herancaPersonagem0612:{}},{},'closes'],
+  ]) {
+    const scenes=generic.map((voiceover,i)=>({voiceover,aiPrompt:pictures[i]}))
+    const directed=early.runInNewContext({scenes,body:{prompt:script,voice_mode:'narrator',...overrides},
+      parsedScript:{narration:script},manualShots:false,qualidadeHerdada:null,herancaPersonagem0612:null,
+      privatePair:null,estrelaAtiva:false,filmCompleteId:null,seriesParentVideoId0612:null,
+      desenhoInfantil:{ativo:true},explicitFilmLook:null,verbatimDoCliente2011:true,verbatim:true,
+      directNarratedShots,longEditorApproval,...flags})
+    const expectedShot='The girl '+expected+' the box'
+    assert.equal(directed[1],expectedShot+'.')
+    const entry=prepare(generic,directed,{id:'lumi',flags,overrides})
+    for(const source of ['none','reference']) assert.ok(renderInput(entry,source)[1].includes(expectedShot))
+  }
   for(const [said,shown,wanted] of [['opens','closes','opens'],['watches','lifts','views']]) {
     const lines=['Fynn arrives.', 'Fynn '+said+' the box.', 'Fynn smiles.']
     const shots=[lines[0],'Fynn '+shown+' the box.',lines[2]]

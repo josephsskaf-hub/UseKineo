@@ -428,10 +428,22 @@ export function holdConfirmedResult(visual: string, speech: string): string | un
 
 // Only apply a per-shot correction if the complete script proves the mapping.
 // Never reconstruct narration from word counts or cross a reference boundary.
-export function directNarratedShots(shots: readonly string[], lines: readonly string[], narration: string, hasReference: boolean): string[] {
+export function directNarratedShots(shots: readonly string[], lines: readonly string[], narration: string, hasReference: boolean,
+    options?: { allowMissingVisuals: boolean }): string[] {
   const clean = (s: string) => s.trim().replace(/\s+/g,' ')
   if (hasReference || typeof narration !== 'string' || !shots.length || shots.length !== lines.length ||
-      shots.some(s => typeof s !== 'string' || !s.trim()) || lines.some(l => typeof l !== 'string' || !l.trim()) ||
+      shots.some(s => typeof s !== 'string') || lines.some(l => typeof l !== 'string' || !l.trim()) ||
       clean(lines.join(' ')) !== clean(narration)) return [...shots]
-  return alignVisualFacts(shots, lines)
+  if (shots.every(s => s.trim())) return alignVisualFacts(shots, lines)
+  // Setting cleanup can empty a neighboring picture. Keep its slot and all
+  // narration (even a retraction split across cuts). Never fill the gap or
+  // infer a pose, color or location from another picture or a search hint.
+  if (!options?.allowMissingVisuals) return [...shots]
+  const candidates = alignVisualFacts(shots, lines)
+  return shots.map((shot, i) => {
+    const shown = singleAction.exec(shot)?.[2]
+    if (shown !== 'opens' && shown !== 'closes') return shot
+    const opposite = shot.replace(' ' + shown + ' ', shown === 'opens' ? ' closes ' : ' opens ')
+    return candidates[i] === opposite ? opposite : shot
+  })
 }

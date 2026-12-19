@@ -730,7 +730,10 @@ export function montarBlocosOmni0612(args: {
           ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
       })
     : reconciled
-  const confirmedPlan = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true
+  // A reference protects the picture, but does not join a separate closing
+  // sentence to the action before it. Only autoCast may redirect the shot.
+  const confirmedScript = aligned && args.manualShots === false && args.confirmsSequence?.(lines) === true
+  const confirmedPlan = autoCast && confirmedScript
   const confirmedSequence = confirmedPlan && independentBeats(lines) && !unconfirmedClaim(narracaoCompleta)
   // Resolve the plan once so that the next block cannot inherit an invented action.
   const observations = confirmedPlan
@@ -828,7 +831,7 @@ export function montarBlocosOmni0612(args: {
   // Short phrases merge for timing. An independent closing scene ("She
   // smiles.") must not replay an earlier action just to reach that minimum.
   // This also applies to intact Cartoon shots and protected photo references.
-  if ((confirmedPlan || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
+  if ((confirmedScript || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
     const previous = limpaEspaco(lines[last - 1])
     const finalLine = limpaEspaco(lines[last])
     // A single label can end a scene ("locker B. She smiles."). Keep name
