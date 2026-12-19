@@ -789,12 +789,18 @@ export function montarBlocosOmni0612(args: {
   // Match the original card before it is moved to the end of a shot. Only
   // substitute intact, single-use shots. Split beats must never replay a gesture.
   const gestures = new Map<number, { before: string; after: string }>()
+  const last = lines.length - 1
+  // A standalone location question ("Where is the key?") is not a denial
+  // of an earlier gesture. Keep questions about the action itself protected.
+  const asksLocation = aligned && cartoon?.editor && last > 0 && /[.!]$/.test(lines[last-1]) &&
+    /^(?:where is the|onde est[áa] [oa]|¿?d[óo]nde est[áa] (?:el|la)) \p{L}+\?$/iu.test(lines[last].trim())
+  const editorStory = asksLocation ? lines.slice(0,last) : lines
   const editorLead = aligned && args.manualShots === false && cartoon?.editor?.matches(lines) &&
     !cenasOriginais.some(c => c.stillUrl) && (!args.referencias?.length ||
       (args.referencias.length === 1 && !!cartoon.editor.catalogUrl && args.referencias[0].url === cartoon.editor.catalogUrl &&
         args.referencias[0].descricao === cartoon.lead?.sheet)) &&
     !visuals.some(s => /Keep distinct designs:|@(?:Image|Video|Audio)|<IMAGE_REF_|https?:/i.test(s)) &&
-    independentBeats(lines) && !unconfirmedClaim(narracaoCompleta) ? cartoon.lead : undefined
+    independentBeats(editorStory) && !unconfirmedClaim(editorStory.join(' ')) ? cartoon.lead : undefined
   const fromEditor = new Map<number, { before: string; after: string }>()
   if (confirmedSequence || editorLead) {
     const candidates = [...corrected]
@@ -807,7 +813,7 @@ export function montarBlocosOmni0612(args: {
     }
     candidates.forEach((value, i) => {
       if (counts[i] !== 1 || frasesDeAcaoDaCena0612(lines[i]).length !== 1) return
-      if (editorLead) {
+      if (editorLead && i < editorStory.length) {
         const change = catalogGesture(corrected[i], lines[i], editorLead, eixoCurtoKling4(i))
         if (change) fromEditor.set(i, change)
       }
@@ -819,10 +825,10 @@ export function montarBlocosOmni0612(args: {
     })
   }
   let ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
-  const last = lines.length - 1
   // Short phrases merge for timing. An independent closing scene ("She
   // smiles.") must not replay an earlier action just to reach that minimum.
-  if ((confirmedPlan || fromEditor.size > 0) && !falaXImagem0912 && ending && last > 0) {
+  // This also applies to intact Cartoon shots and protected photo references.
+  if ((confirmedPlan || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
     const previous = limpaEspaco(lines[last - 1])
     const finalLine = limpaEspaco(lines[last])
     // A single label can end a scene ("locker B. She smiles."). Keep name

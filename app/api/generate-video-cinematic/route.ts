@@ -8158,6 +8158,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (typeof protectEditorCartoon15 === 'function' && duration === 15 && styleAnchor.look === 'animated3d') {
         editorCartoon15 = protectEditorCartoon15(classicScenePrompts, {
           seconds: duration, literal: verbatimDoCliente2011, voice: (body as { voice_mode?: unknown }).voice_mode,
+          // A literal request may have been reclassified as a brief. Preserve
+          // the character card but never overwrite an authored visual action.
+          allowMotion: verbatim && !manualShots && body.globalStyle === undefined && !body.characterId &&
+            !privatePair && !estrelaAtiva && !explicitFilmLook && !filmCompleteId &&
+            !seriesParentVideoId0612 && !herancaPersonagem0612 && !qualidadeHerdada,
           approved: body.prompt, original: body.original_idea, plan: planScenes,
           lines: scenes.map(s => s.voiceover ?? ''), lead: desenhoInfantil.personagem, anchor: ancoraDesenho,
         })
@@ -9434,7 +9439,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (!simples0212) return null
         if (typeof aplicarG2NaPrimeiraLinhaOmni0812 === 'function') simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812(simples0212.entrada.prompt, { casaExata: casa0812K4 }) /* KINEO-CONSERTO-LIGA-PARA-TODOS-1112 */ // KINEO-MOTORES-GUIAS-0812 G2
         if (typeof withBulldogTrio === 'function' && desenhoInfantil.ativo) simples0212.entrada.prompt = withBulldogTrio(simples0212.entrada.prompt, desenhoInfantil.personagem.id, promptDoPedido, (e.timing?.voiceovers ?? []) as string[])
-        if (typeof aplicarOmni15Nota95_0812 === 'function') simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots, plannerShots, noVisualReference, falas: (e.timing?.voiceovers ?? []) as string[] }) // KINEO-OMNI15-NOTA95-0812 — cliente com a chave em 'internal' = o texto de hoje
+        if (typeof aplicarOmni15Nota95_0812 === 'function') simples0212.entrada.prompt = aplicarOmni15Nota95_0812(simples0212.entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots, plannerShots, noVisualReference, falas: (e.timing?.voiceovers ?? []) as string[], preserveEditorMotion: editorCartoon15?.preserveMotion }) // KINEO-OMNI15-NOTA95-0812 — cliente com a chave em 'internal' = o texto de hoje
         try {
           const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }, simples0212.model)
           gemini2511.entrada = simples0212.entrada; gemini2511.kling4 = { model: wire.model, input: wire.input }
@@ -9462,7 +9467,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const tiposRef0412 = [ru?.tipo, tipoSeg0412] as const
       if (typeof ajustarPromptRefBicho0412 === 'function' && tiposRef0412.some((t) => t && t !== 'humano')) entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)
       if (typeof withBulldogTrio === 'function' && desenhoInfantil.ativo) entrada.prompt = withBulldogTrio(entrada.prompt, desenhoInfantil.personagem.id, promptDoPedido, (e.timing?.voiceovers ?? []) as string[])
-      if (typeof aplicarOmni15Nota95_0812 === 'function') entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots, plannerShots, noVisualReference, falas: (e.timing?.voiceovers ?? []) as string[] }) // KINEO-OMNI15-NOTA95-0812 — depois do ajuste do bicho (só narrado; o falado troca entrada2511 abaixo)
+      if (typeof aplicarOmni15Nota95_0812 === 'function') entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots, plannerShots, noVisualReference, falas: (e.timing?.voiceovers ?? []) as string[], preserveEditorMotion: editorCartoon15?.preserveMotion }) // KINEO-OMNI15-NOTA95-0812 — depois do ajuste do bicho (só narrado; o falado troca entrada2511 abaixo)
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o pedido FALADO troca só o texto do Gemini (a entrada do Kling 4 guardada para a queda fica a de hoje, narrada)
       let entrada2511: EntradaDoGemini = entrada, falado2511: MarcadorDaFala2511['falas'] | null = null
       const fm2511 = typeof fala2511 !== 'undefined' ? fala2511.marcador : null

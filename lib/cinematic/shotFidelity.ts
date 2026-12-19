@@ -194,8 +194,14 @@ export function unconfirmedClaim(text: string) {
 
 // A complete statement can be withdrawn in the next sentence. Do not
 // discard unrelated actions just because a later sentence asks a question.
-function retractsPrevious(next?: string) {
-  return !!next && /^(?:(?:it|that|this|the previous statement) (?:was|is) (?:a lie|false|untrue|not true)|(?:(?:isso|isto|eso|esto) )?(?:era|foi|fue|e|es) (?:(?:(?:uma|una) )?mentira|fals[oa]))(?:[.!]|$)/.test(fold(next))
+function retractsPrevious(lines: readonly string[], start: number) {
+  if (start >= lines.length) return false
+  // A cut may split even a short denial ("It was" / "a lie."). Look ahead
+  // only from each sentence boundary, never across the next statement.
+  let end = start
+  while (end + 1 < lines.length && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(lines[end].trim())) end++
+  const next = fold(lines.slice(start,end+1).join(' '))
+  return /^(?:(?:it|that|this|the previous statement) (?:was|is) (?:a lie|false|untrue|not true)|(?:(?:isso|isto|eso|esto) )?(?:(?:era|foi|fue|e|es) (?:(?:(?:uma|una) )?mentira|fals[oa])|nao e verdade|no es verdad))(?:[.!]|$)/.test(next)
 }
 
 // A question can straddle shots or follow a complete fact in one shot.
@@ -204,6 +210,7 @@ function retractsPrevious(next?: string) {
 export function visualClaims(lines: readonly string[]) {
   const result = lines.map(() => '')
   const parts = lines.flatMap((line, i) => line.split(/(?<=[.!?？؟]["'”’»)\]]{0,3})\s+/).map(text => ({i,text})))
+  const fragments = parts.map(p => p.text)
   let start = 0
   for (let j=0; j<parts.length; j++) {
     if (j < parts.length-1 && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(parts[j].text)) continue
@@ -212,7 +219,7 @@ export function visualClaims(lines: readonly string[]) {
     if (sentence.length === 1 && !/[?¿？؟]/.test(sentence[0].text)) {
       sentence[0].text = sentence[0].text.replace(/,\s+(?:(?:perhaps|maybe|possibly) because|talvez por|(?:tal vez|quiz[aá]s?) por)\b.*/iu, '.')
     }
-    if (!retractsPrevious(parts[j+1]?.text) && !unconfirmedClaim(sentence.map(p => p.text).join(' '))) {
+    if (!retractsPrevious(fragments,j+1) && !unconfirmedClaim(sentence.map(p => p.text).join(' '))) {
       for (const {i,text} of sentence) result[i] = (result[i] + ' ' + text).trim()
     }
     start = j+1
@@ -227,7 +234,7 @@ function ambiguousFragments(lines: readonly string[]) {
   for (let i=0; i<lines.length; i++) {
     if (i < lines.length-1 && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(lines[i].trim())) continue
     const parts = lines.slice(start,i+1)
-    if (retractsPrevious(lines[i+1]) || unconfirmedClaim(parts.join(' ')) || (start < i && parts.some(uncertainBeat))) {
+    if (retractsPrevious(lines,i+1) || unconfirmedClaim(parts.join(' ')) || (start < i && parts.some(uncertainBeat))) {
       for (let j=start; j<=i; j++) skip.add(j)
     }
     start = i+1

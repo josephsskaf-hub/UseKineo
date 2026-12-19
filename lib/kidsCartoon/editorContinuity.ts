@@ -11,6 +11,7 @@ import { fraseDaAncora, KIDS_SAFE_SCENE_SUFFIX, KIDS_STYLE_ANCHOR, prefixoDoProt
 type EditorInput = {
   seconds: number
   literal: boolean
+  allowMotion: boolean
   voice: unknown
   approved: unknown
   original: unknown
@@ -91,10 +92,11 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
   const role = split.some(s => s!.guests) ||
     /\b(?:both|two|twins|another|other|dois|duas|outro|outra|ambos|ambas|dos|otro|otra)\b/i.test(approved)
     ? undefined : designRole(lead.sheet)
-  const visuals = reconcileShots(split.map(s => s!.core), lines, role ?? false)
+  const cores = split.map(s => s!.core)
+  const visuals = input.allowMotion === true ? reconcileShots(cores, lines, role ?? false) : cores
   // A separate idea may carry visual instructions absent from the narration.
   const confirmedScript = original == null || (typeof original === 'string' && spaces(original) === spaces(approved))
-  const beats = alignEditorBeats(visuals, lines, lead.name, role, confirmedScript)
+  const beats = alignEditorBeats(visuals, lines, lead.name, role, confirmedScript, input.allowMotion === true)
   // "The wolf opens the box" can yield "wolf opens the box" as the
   // object description. Do not repeat that action in subsequent shots.
   const stable = anchor.adjetivosObjeto.some(w => /^(?:opens|closes|lifts|lowers|picks|puts)$/.test(w))
@@ -126,5 +128,5 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
     return change && actor.nome === lead.name && actor.canonica === lead.sheet
       ? { ...actor, canonica: change.sheet, [EDITOR_SHOT_OUTFIT]: change.outfit } : actor
   }
-  return { prompts, sheetFor }
+  return { prompts, sheetFor, preserveMotion: input.allowMotion !== true }
 }

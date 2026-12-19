@@ -342,12 +342,12 @@ function alignMotion(visual: string, core: string, line: string, shown: string, 
     shown === verb ? picture : picture.replace(new RegExp(' ' + shown + ' ', 'i'), ' ' + verb + ' '))
 }
 
-export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string, confirmedScript = false) {
+export function alignEditorBeats(shots: readonly string[], speech: readonly string[], name: string, role?: string, confirmedScript = false, allowMotion = true) {
   const lead = normalize(name)
   // The Cartoon editor approves narration verbatim. Only the server supplies
   // the pictures here. Keep the named lead, not a possible second actor.
   const claims = visualClaims(speech)
-  const solo = confirmedScript && !!role && independentBeats(speech) && !unconfirmedClaim(speech.join(' '))
+  const solo = allowMotion && confirmedScript && !!role && independentBeats(speech) && !unconfirmedClaim(speech.join(' '))
   let outfit: ReturnType<typeof garmentChoice> | undefined
   return shots.map((visual, i) => {
     const core = subject(visual)
@@ -379,7 +379,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
       outfit = undefined
     }
 
-    if (claims[i] === speech[i].trim() && seen && sameLead(seen[1], visual) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
+    if (allowMotion && claims[i] === speech[i].trim() && seen && sameLead(seen[1], visual) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && (verb === seen[4] || verb === opposites.get(seen[4]))) {
       visual = alignMotion(visual, core, line, seen[4], verb)
     } else if (solo && seen && said && seen[1] === lead && said[1] === lead && !seen[2] && !said[2] &&

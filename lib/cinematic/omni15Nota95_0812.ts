@@ -52,7 +52,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; noVisualReference?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812 }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; noVisualReference?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812; preserveEditorMotion?: boolean }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -254,8 +254,11 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     .replace(/(?:@(?:Image|Video|Audio)\s*\d+|<IMAGE_REF_\d+>)/gi, 'reference'))
   const autoCast = identidade && continuity && !ctx.manualShots && !anchoredCartoon && !namedPhotos &&
     falas.length === originais.length && falas.every(Boolean) && !/(?:provided image|@image|<image_ref_)/i.test(cabeca)
-  const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast) : originais
-  if (continuity && fiel && !ctx.manualShots && ctx.plannerShots) {
+  // The final camera pass must not undo the editor's decision to keep the
+  // authored action. Character memory and the reference still apply.
+  const directMotion = !ctx.manualShots && !ctx.preserveEditorMotion
+  const corpo = continuity && directMotion ? reconcileShots(originais, falas, autoCast) : originais
+  if (continuity && fiel && directMotion && ctx.plannerShots) {
     if (identidade && !namedPhotos && ctx.manualShots === false && ctx.plannerShots.confirmsSequence?.(falas)) {
       const unreferenced = autoCast && ctx.noVisualReference === true
       if (unreferenced) restoreObservations(corpo, falas)
@@ -281,7 +284,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
         cabeca = anexa0812(cabeca, 'Keep each visible character’s markings and clothing on their original owner across cuts. Never merge characters. Follow scripted changes and handoffs.')
       }
     }
-    if (!ctx.manualShots && falas.length === corpo.length) {
+    if (directMotion && falas.length === corpo.length) {
       const reveal = doorRevealDirection(falas)
       if (reveal) cabeca = anexa0812(cabeca, reveal)
     }

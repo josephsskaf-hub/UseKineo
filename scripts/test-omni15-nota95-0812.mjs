@@ -271,6 +271,12 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
   }
 
   const busca = ['15-second vertical 9:16 film, 2 shots with hard cuts.', '0-7 s (shot 1, hard cut): Dog on a path.', '7-15 s (shot 2, hard cut): Dog finds boy.'].join('\n')
+  const porta = (opts={}) => M.aplicarOmni15Nota95_0812(busca.replace('Dog on a path.', 'Fynn opens the door.'), {
+    casaExata:false,look:'animated3d',falas:['The door stays closed.', 'Fynn smiles.'],...opts
+  }).split('\n')[1]
+  checa('ação automática respeita a porta fechada', porta().includes('Fynn pauses at the door, still closed'))
+  checa('editor protege a ação até a câmera final', porta({preserveEditorMotion:true}).includes('Fynn opens the door.'))
+  checa('cena manual preservada até a câmera final', porta({manualShots:true}).includes('Fynn opens the door.'))
   const filme = (look, frase, corpo = busca) => M.aplicarOmni15Nota95_0812(corpo, { casaExata: false, look, falas: [frase, 'They are reunited.'] })
   const cachorro = filme('animated3d', 'A dog tries to find his lost boy.').split('\n')
   checa('busca antes do reencontro no cartoon externo', cachorro[0].includes('stylized 3D animation') && cachorro[1].includes('searcher') && !cachorro[2].includes('searcher'))
@@ -279,8 +285,8 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
 
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
-  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
-  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\], preserveEditorMotion: editorCartoon15\?\.preserveMotion \}\)/.test(ROUTE_SRC))
+  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\], preserveEditorMotion: editorCartoon15\?\.preserveMotion \}\)/.test(ROUTE_SRC))
   const iG2 = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812'), iN = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarOmni15Nota95_0812'), iSub = ROUTE_SRC.indexOf('submitGeminiTrialVideo(simples0212.entrada')
   checa('rota i2v/t2v: depois do G2 e antes do envio', iG2 > 0 && iN > iG2 && iSub > iN)
   const iBicho = ROUTE_SRC.indexOf('entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)'), iNr = ROUTE_SRC.indexOf('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt'), iFal = ROUTE_SRC.indexOf('let entrada2511: EntradaDoGemini = entrada')
@@ -301,7 +307,10 @@ const MUTANTES = [
   ['rota perde proteção de cor quando a referência some do texto', ROUTE, troca('plannerShots, noVisualReference, falas:', 'plannerShots, falas:')],
   ['rota sem proteger as cenas manuais', ROUTE, troca('manualShots: e.timing?.manualShots, plannerShots', 'manualShots: false, plannerShots')],
   ['rota referência ignora os marcadores', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: false')],
-  ['continuity: cliente sem correção de ação', MOD, troca('continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast)', 'false ? reconcileShots(originais, falas, autoCast)')],
+  ['continuity: cliente sem correção de ação', MOD, troca('continuity && directMotion ? reconcileShots(originais, falas, autoCast)', 'false ? reconcileShots(originais, falas, autoCast)')],
+  ['continuity: câmera ignora a escolha do editor', MOD, troca('!ctx.manualShots && !ctx.preserveEditorMotion', '!ctx.manualShots')],
+  ['continuity: câmera ignora a cena manual', MOD, troca('!ctx.manualShots && !ctx.preserveEditorMotion', '!ctx.preserveEditorMotion')],
+  ['rota ignora o veto do editor', ROUTE, troca('preserveEditorMotion: editorCartoon15?.preserveMotion', 'preserveEditorMotion: false')],
   ['1 cliente recebe o conserto (chave ignora a casa)', MOD, troca("guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)", "guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, true)")],
   ['1 sem a cláusula literal no cabeçalho', MOD, troca('cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)', 'cabeca = cabeca')],
   ['1 fala do plano errado (deslocada)', MOD, troca('cortaFala0812(falas[k].replace', 'cortaFala0812(falas[(k + 1) % falas.length].replace')],

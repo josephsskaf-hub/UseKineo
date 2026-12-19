@@ -49,7 +49,7 @@ const paidSheetPass = new Script(ts.transpile([
   'for (const c of cenasTravaP) stills.push(promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichasDaCena(c), "9:16"))',
 ].join('\n'),{target:ts.ScriptTarget.ES2022}))
 
-function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false,forced=''}={}) {
+function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},plan=[],look='animated3d',enabled=true,captions=false,animals=false,forced='',flags={}}={}) {
   const script=lines.join(' ')
   const body={ ...k.kidsCinematicPayload({generationId:'offline',script,request:{character:id,language:lang,duration},captions}),
     ...voiceModeFields('narrator'), ...overrides }
@@ -70,6 +70,8 @@ function prepare(lines, actions, {id='lumi',lang='en',duration=15,overrides={},p
   const anchor=k.ancoraDaHistoria(script+' '+actions[0])
   const context={ classicScenePrompts, scenes, styleAnchor, body, duration, planScenes:plan, desenhoInfantil:drawing, editorCartoon15:null,
     historiaIngles:script, primeiroPlano:actions[0], ancoraDesenho:anchor, travarDesenhoInfantil:k.travarDesenhoInfantil,
+    verbatim:body.script_mode==='verbatim',manualShots:!!plan.length,privatePair:null,estrelaAtiva:false,explicitFilmLook:null,
+    filmCompleteId:body.film_complete_id,seriesParentVideoId0612:null,herancaPersonagem0612:null,qualidadeHerdada:null,...flags,
     verbatimDoCliente2011:body.script_mode==='verbatim', protectEditorCartoon15:enabled?protectEditorCartoon15:undefined }
   step.runInNewContext(context)
   assert.equal(JSON.stringify(body),approved)
@@ -97,7 +99,7 @@ function paidInput(input) {
   return {...input,framed,stills,pass}
 }
 
-function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo,framed=eixosDoFilmeGratis(prompts,styleAnchor),pass},source,inspect) {
+function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo,editorCartoon15,framed=eixosDoFilmeGratis(prompts,styleAnchor),pass},source,inspect) {
   const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15}
   const kling4Prompts=framed.map((s,i)=>promptDaCenaKling4(animals ? semFraseSoDeBichos0112(s) : s,styleAnchor,i,true,{contaDaCasa:false}))
   wrapAnimalShots.runInNewContext({kling4Prompts,editorCartoon15Ativo,soBichos0112:animals,semGente0112:false,
@@ -119,7 +121,7 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
   const payload=named ? geminiDoKling4(wire.input,[lead.name],{referenciaNatural:true,tipos:['animal']})
     : reference ? geminiDoKling4({...wire.input,image_urls:[still]},[lead.name],{referenciaNatural:true,tipos:['animal']})
     : geminiDoGratis0212('on',wire.model,wire.input).entrada
-  const prompt=direct(payload.prompt,{casaExata:false,look:styleAnchor.look,plannerShots:false,falas:lines})
+  const prompt=direct(payload.prompt,{casaExata:false,look:styleAnchor.look,plannerShots:false,falas:lines,preserveEditorMotion:editorCartoon15?.preserveMotion})
   assert.deepEqual(prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),payload.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   assert.equal(prompt.split('Mouth closed, no speaking.').length-1,3)
   if (source==='still') assert.equal(payload.image_url,still)
@@ -138,6 +140,40 @@ const actors=k.KIDS_CHARACTERS
   assert.equal(first('Mia','La niña','A luz acende.'),'Mia opens the box.')
   assert.equal(first('Mia','Mia','Era uma mentira.'),'Mia closes the box.')
   assert.equal(first('Mia','Mia','Where is the key?'),'Mia opens the box.')
+  const {alignVisualFacts}=load('lib/cinematic/shotFidelity.ts')
+  for (const end of [['Era uma','mentira.'],['It was','a lie.'],['Fue','una mentira.'],['The previous','statement was','not true.'],
+    ['Isso não','é verdade.'],['Eso no es verdad.'],['Não','é','verdade.'],['No es','verdad.']]) {
+    const rest=end.map(()=>'A light shines.')
+    const visual=alignEditorBeats(['Mia closes the box.',...rest],['Mia abre a caixa.',...end],'Mia','girl',true)
+    assert.equal(visual[0].visual,'Mia closes the box.')
+    assert.equal(alignVisualFacts(['The girl watches the box.',...rest],['A menina abre a caixa.',...end])[0],'The girl watches the box.')
+  }
+  assert.equal(first('Mia','Mia','Ele sorri. Era uma mentira.'),'Mia opens the box.')
+}
+{
+  // A requested verbatim script may have become a brief. Keep the same
+  // design in both cases, but only change motion on a confirmed script.
+  for(const [said,shown,wanted] of [['opens','closes','opens'],['watches','lifts','views']]) {
+    const lines=['Fynn arrives.', 'Fynn '+said+' the box.', 'Fynn smiles.']
+    const shots=[lines[0],'Fynn '+shown+' the box.',lines[2]]
+    const check=(flags,overrides,verb)=>{
+      const entry=prepare(lines,shots,{id:'fynn',flags,overrides})
+      assert.ok(entry.editorCartoon15Ativo)
+      const pic=renderInput(entry,'none')[1]
+      assert.ok(pic.includes('Fynn,') && pic.includes('Fynn '+verb+' the box'),pic)
+    }
+    check({}, {}, wanted)
+    for(const flags of [{manualShots:true},{verbatim:false},{privatePair:{}},{estrelaAtiva:true},{explicitFilmLook:'anime'},
+      {seriesParentVideoId0612:'parent'},{qualidadeHerdada:{}},{herancaPersonagem0612:{}}]) check(flags,{},shown)
+    for(const patch of [{characterId:'own'},{film_complete_id:'edit'},{globalStyle:{cameraStyle:'fixed'}}]) check({},patch,shown)
+  }
+  for(const preserve of [true,false]) {
+    const lines=['Fynn arrives.','The door stays closed.','Fynn smiles.']
+    const entry=prepare(lines,[lines[0],'Fynn opens the door.',lines[2]],{id:'fynn',flags:{verbatim:!preserve}})
+    const wanted=preserve?'Fynn opens the door':'Fynn pauses at the door, still closed'
+    assert.ok(entry.prompts[1].includes(wanted))
+    for(const source of ['none','reference']) assert.ok(renderInput(entry,source)[1].includes(wanted))
+  }
 }
 {
   // Use the actual route guard, camera and dispatch. A matching word in the
@@ -149,6 +185,29 @@ const actors=k.KIDS_CHARACTERS
   assert.ok(cast.includes('longEditorApproval('))
   const select=new Script(ts.transpile(cast+'\nlongCartoon',{target:ts.ScriptTarget.ES2022}))
   const url='https://example.invalid/sheet.webp'
+  // A short ending must not put the previous gesture into the final shot
+  // a second time. Exercise both the catalog sheet and a protected photo.
+  for(const duration of [30,35,45,60]) for(const [ending,shown,expected,photo] of [
+    ['Lumi smiles.','opens','opens',false], ['Lumi smiles.','closes','closes',true],
+    ['Where is the key?','closes','opens',false], ['Was that true?','closes','closes',false],
+    ['It was a lie.','closes','closes',false],
+  ]) {
+    const setup=['The evening sun shines across the quiet green forest.','The wind blows softly in the trees.']
+    const lines=[...setup,'Lumi opens the red box.',ending]
+    const actions=['Lumi waits.','Lumi sits.','Lumi '+shown+' the red box.','Lumi smiles.']
+    const {prompts,lead,styleAnchor}=prepare(lines,actions,{duration})
+    const story=lines.join(' '), pictures=[]
+    const r=await despacharOmniMultiBloco0612({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,
+      segundosAlvo:duration,aspecto:'9:16',palavrasPorSegundo:2.4,manualShots:false,narracaoCompleta:story,
+      cartoon:{lead,foreground:k.prefixoDoProtagonista(lead),editor:longEditorApproval(story,undefined,url)},
+      referencias:[{url:photo?url+'?photo':url,descricao:lead.sheet}],
+      cenas:lines.map((voiceover,i)=>({voiceover,prompt:promptDaCenaKling4(prompts[i],styleAnchor,i),seconds:duration/lines.length})),
+      submit:async(input,model)=>{pictures.push(...input.prompt.split('\n').slice(1));return {requestId:'offline',model}}})
+    assert.equal(r.narracoes.join(' '),story)
+    assert.equal(r.clipSeconds.reduce((a,b)=>a+b,0),duration)
+    assert.deepEqual(pictures.join('\n').match(/Lumi (?:opens|closes) the red box/g),['Lumi '+expected+' the red box'])
+    assert.ok(pictures.at(-1).includes('Lumi smiles.'))
+  }
   for(const duration of [30,35,45,60]) for(const final of [true,false]) {
     const n=Math.max(3,Math.ceil(duration/15)),i=final?n-1:1
     const lines=['Lumi arrives.','Lumi smiles.','Lumi waits.','Lumi sits.'].slice(0,n)
