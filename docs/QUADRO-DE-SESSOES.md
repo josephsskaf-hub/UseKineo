@@ -34,13 +34,11 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · retomada do checkout | `271e66bbe` | 19/12 03:59 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
 | 19/12 03:59 −03 | CEO Codex · fidelidade ao roteiro | Pedido de Joseph. Diagnóstico agregado dos desvios de 15 s e reforço local do vínculo entre ação e objeto. Sem geração ou alterações na fila de notas. | lib/cinematic/shotFidelity.ts, direção e testes | codex/roteiro-1912 |
-| 19/12 03:31 −03 | CEO Codex · retomada de checkout | Pedido de Joseph. Recuperação de sessões vencidas em pacote separado, testes offline, sem disparos, mudanças de oferta ou cobrança. | lib/lifecycle/checkoutReminder2611, fluxo de retomada e testes | codex/gesto-objeto-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -88,6 +86,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 19/12 04:04 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/BR7Evgk49JJvghff4TBT57Zkrekj) nos dois domínios e [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50457558672/job/155690937371). Lembretes elegíveis preservam plano e ciclo ao retomar sessões perto de vencer ou com oferta temporária. TESTADO LOCALMENTE · 24 baterias e tipos, sem disparos. PENDENTE · medir conclusões pagas por conta externa. | `7548e5bcd` |
 | 19/12 03:37 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/5uL7X1PD2Q4KaUx8XGiU5xKDkjEj) nos dois domínios e [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50455182687/job/155682970258). Film e Cartoon narrados no Omni orientam o contato com o objeto quando ação e cena coincidem. TESTADO LOCALMENTE · 95 casos de gesto, 15 baterias e tipos. PENDENTE · verificar nas próximas entregas se a fidelidade e as notas melhoram. O checkout segue separado. | `d002b6712` |
 | 19/12 02:19 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/EPWihbdEoPvfVbVG6ALNj12oB8Cf) e [portão aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50447982716/job/155659595857). Film e Cartoon narrados de 15 s com voz própria do sistema e reconhecimento só de símbolos usam o texto do roteiro na duração medida. TESTADO LOCALMENTE · reprodução antes e depois, 22 grupos e 9 mutações, tipos e 8 suítes, preservando voz, cenas e cortes. PENDENTE · acompanhar legendas nas próximas entregas e medir efeito nas notas externas. | `4f8fdbf26` |
 | 19/12 02:13 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/4Ut4LiemY1JdPf71VJkByCmqtiFg). Cartoon de 15 s evita a repetição da ficha que podia ocupar o espaço da ação. TESTADO LOCALMENTE · reprodução antes e depois, tipos e 13 suítes. PENDENTE · validar nos próximos filmes, sem atribuir melhora de nota à mudança. | `9150ea092` |
