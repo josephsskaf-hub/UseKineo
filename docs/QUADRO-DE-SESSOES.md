@@ -34,7 +34,6 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · fidelidade na instrução final | 54f3c19f4 | 19/12 17:03 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
@@ -62,7 +61,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 19/12 17:03 −03 | CEO Codex · fidelidade na instrução final | TESTADO LOCALMENTE · Film e Cartoon de 15, 30, 35, 45 e 60 s. Abertura protegida, cinco desvios em planos automáticos e comparação no envio. Sem render. | codex/placar-continuidade-retomada-1912 · 54f3c19f4 |
 | 17/12 21:30 −03 | CEO Codex · memória temporal e passagem 1712 | TESTADO LOCALMENTE · Film e Cartoon preservam o desenho numa pausa em inglês e mantêm a proteção contra outro personagem. 15/30/35/45/60 s. Guardião 50192051593 verde. Entregue para revisão do motor. Sem geração ou publicação da continuação de Platform 04. | codex/memoria-visual-1712 · e552bc84d |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
@@ -88,6 +86,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 19/12 17:06 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/EFqgrRsSCsDjJBrycUb6pkXsKkb1) nos dois domínios. [Portão do Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50533496435/job/155925075036) aprovado. Film e Cartoon · planos automáticos após a imagem inicial conferem ação, protagonista, entrega, lugar, cor e estado. TESTADO LOCALMENTE · 15, 30, 35, 45 e 60 s sem render. Corte das dez notas externas às 17:06:36 de Brasília. Efeito no filme entregue ainda pendente. | 48069480e |
 | 19/12 14:45 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/6R4YGc1pUtwB7BPLtxmMAcmKQrsE) nos dois domínios. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50518980987). Film e Fast preservam a fotografia ao corrigir o verbo no plano automático. TESTADO LOCALMENTE · 6/6 inversões sintéticas e 30/30 controles preservados. Sem render. Acompanhamento horário das dez notas e conversão ativo desde o corte das 14h17. | 38b5d0a4a |
 | 19/12 14:29 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/4TUEeocNET1nGpTLeuesbuFooZx7) nos dois domínios. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50517285277). Film e Fast conferem o gesto antes de pontuar o plano automático sem marcações e na nova tentativa. TESTADO LOCALMENTE em cinco durações. Sem render. Aguardando novas avaliações e conversão. | ac1a2e70e |
 | 19/12 14:17 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/5c8DBjjqeRwixGvYdeE1LEXqr7c5) nos dois domínios. [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50516055887/job/155872417881). Checkout exige revisar condições vencidas e preserva o projeto da tentativa. Direção de Film e Cartoon protege personagem, intenção, ação e objeto. TESTADO LOCALMENTE com TypeScript e entradas simuladas de 15, 30, 35, 45 e 60 s. Aguardando notas externas e conversão em 48 h. | 16b0029ac |
