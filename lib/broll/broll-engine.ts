@@ -22,7 +22,18 @@ import { buildScenePrompt } from './prompt-builder'
 // clichés, injected into the GPT prompt AND enforced on its output.
 import { packForNiche, enforcePackOnQueries, UNIVERSAL_BANNED } from './aesthetic-packs'
 
-export const BROLL_ACTION_DIRECTION = 'In each brollPrompt state who does what to which object. Preserve the actor, recipient and object across cuts. Show the previous state, perform the stated action once, then hold its result in the next shot. Never swap roles, replay an action, turn watching into touching, or invent motion for a question, denial or still moment.'
+export const BROLL_ACTION_DIRECTION = 'Start each brollPrompt with a short sentence showing who does what to which object. Put camera and lighting in separate sentences. Keep the actor, recipient and object across cuts. Perform the stated action once, then hold its result. Never swap roles, replay an action, turn watching into touching or animate a question, denial or still moment.'
+
+// A 150–350 character draft can include production notes after the action.
+// Only detach complete technical cues. Even a location or a second clause
+// in the tail may change the meaning of the first sentence.
+const technicalCue = /^(?:close-up|medium close-up|medium shot|wide shot|eye-level framing|static camera|slow push-in|gentle tracking shot|shallow depth of field|soft focus|natural color grading|subtle film grain|soft shadows|(?:24|35|50|85)mm lens|(?:warm|cool|soft|natural|warm soft|soft warm|soft cool) (?:light|rim light|backlight|lighting|daylight))$/i
+function actionForComparison(shot: string): string {
+  const stop = shot.indexOf('. ')
+  if (stop < 1 || shot.length > 350 || !shot.endsWith('.')) return shot
+  const cues = shot.slice(stop + 2, -1).split(/[.,] +/)
+  return cues.every(cue => technicalCue.test(cue)) ? shot.slice(0, stop + 1) : shot
+}
 
 // The editor and autopilot share this plain request. Any other field may
 // carry a reference, approved shot, user direction or an earlier plan.
@@ -41,11 +52,16 @@ export function directBrollDraft(scenes: BrollScene[], script: string): BrollSce
   const lines = scenes.map(s => s.narration)
   if (!independentBeats(lines) || scenes.some((s,i) => s.sceneNumber !== i+1 || s.requiresExtension ||
       /@(?:Image|Video|Audio)\s*\d|<IMAGE_REF_|https?:\/\//i.test(s.brollPrompt))) return scenes
-  const directed = directNarratedShots(scenes.map(s => s.brollPrompt), lines, script, false)
+  const actions = scenes.map(s => actionForComparison(s.brollPrompt))
+  const directed = directNarratedShots(actions, lines, script, false)
   return scenes.map((scene, i) => {
-    const shot = scene.brollPrompt
+    const shot = actions[i]
     const opposite = shot.replace(/ (opens|closes) /, (_, verb) => verb === 'opens' ? ' closes ' : ' opens ')
-    return directed[i] !== shot && directed[i] === opposite ? { ...scene, brollPrompt: directed[i] } : scene
+    if (directed[i] === shot || directed[i] !== opposite) return scene
+    const brollPrompt = directed[i] + scene.brollPrompt.slice(shot.length)
+    // Never trim the original camera notes to fit the planner's budget.
+    if (brollPrompt.length > 350 || (scene.brollPrompt.length >= 150 && brollPrompt.length < 150)) return scene
+    return { ...scene, brollPrompt }
   })
 }
 
