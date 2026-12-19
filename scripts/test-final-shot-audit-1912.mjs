@@ -42,7 +42,7 @@ const action = cases[0][1], inverse = cases[0][2]
 const story = text => ['The girl arrives.',text,'The girl smiles.']
 for (const look of ['photoreal','animated3d']) {
   let fixed = 0
-  for (const [i,[type,right,wrong]] of cases.entries()) {
+  for (const [type,right,wrong] of cases) {
     const lines = story(right)
     const before = short(lines,wrong,look,{openingStillOnly:false})
     const after = short(lines,wrong,look)
@@ -53,14 +53,11 @@ for (const look of ['photoreal','animated3d']) {
     assert.equal(audit(before,lines)?.mismatched,1,type)
     assert.equal(audit(control,lines)?.mismatched,0,type)
     assert.equal(control,short(lines,right,look,{openingStillOnly:false}))
-    if (i < 3) {
-      assert.equal(after,before.replace(wrong,right))
-      assert.equal(audit(after,lines)?.mismatched,0)
-      fixed++
-    } else {
-      assert.equal(after,before)
-      assert.equal(audit(after,lines)?.[type],1)
-    }
+    // Rebuilding the subject can also restore the correct identity pointer in the header.
+    assert.equal(after,control,type)
+    if (type === 'action') assert.equal(after,before.replace(wrong,right))
+    assert.equal(audit(after,lines)?.mismatched,0)
+    fixed++
   }
   console.log(look,'15 s: 8 conflicts observed,',fixed,'safe corrections, 8 controls unchanged')
   for (const settings of [
@@ -110,8 +107,119 @@ for (const [shots,lines] of [
   assert.deepEqual(shots,original)
 }
 
-async function long(duration, cartoon, mode) {
-  const lines = ['The sun shines on the grass.', 'The girl waits in the garden.', action,'The girl smiles.']
+// Both independent reviews pointed to nonlocal dependencies. A superficially
+// correct second shot must not erase a deliberate change or break a later one.
+const [,handoff,reverse] = cases[4]
+const [,umbrella,wrongHue] = cases[6]
+const [,closed,opens] = cases[7]
+const refused = [
+  [story(reverse), story('The book is given to the boy by the girl.')],
+  [[opening,reverse,'She thanks him.'], ['The girl arrives.',handoff,'She thanks him.']],
+  [story(reverse), story('The girl gives the book to the fox.')],
+  [story(reverse), story('The girl gives the key to the boy.')],
+  [story(wrongHue), story('The girl trades a red umbrella for a blue one.')],
+  [story(wrongHue), story('The girl carries a red umbrella and a blue coat.')],
+  [story(wrongHue), story('The girl carries a red kite.')],
+  [story(wrongHue), story('A girl carries a red umbrella.')],
+  [[wrongHue,wrongHue,'The girl smiles.'], [wrongHue,umbrella,'The girl smiles.']],
+  [[opening,wrongHue,wrongHue], ['The girl arrives.',umbrella,umbrella]],
+  [story(cases[5][2]), story('The girl leaves the station and enters the office.')],
+  [story(opens), story('The girl opens doors to a new life.')],
+  [story(opens), story('The girl never opens the door.')],
+  [story(opens), story('The girl opens the door and walks in.')],
+  [story(opens), story('The girl keeps the box closed.')],
+  [[opening,opens,'The girl walks in.'], ['The girl arrives.',closed,'The girl walks in.']],
+  [story('The boy lifts the red book.'), story(cases[3][1])],
+  [story('The boy in a red coat lifts the blue book.'), story(cases[3][1])],
+  [story(cases[3][2]), story('The girl named Lia lifts the blue book.')],
+  [story(reverse), story('A menina devolve o livro ao menino na estação. A porta segue trancada.')],
+  [story('The boy gives the book to the girl.'), story('La niña no entrega el libro al niño.')],
+  [[opening.replace('the girl','the boy'),wrongHue,'The girl smiles.'],story(umbrella)],
+]
+for (const [visuals,words] of refused) {
+  const saved = [...visuals]
+  assert.equal(directAfterOpening(visuals,words).size,0,words.join(' '))
+  assert.deepEqual(visuals,saved)
+}
+const translated = [
+  ['A menina levanta o livro azul.', 'La niña levanta el libro azul.'],
+  ['A menina entrega o livro ao menino.', 'La niña entrega el libro al niño.'],
+  ['A menina espera na estação.', 'La niña espera en la estación.'],
+  ['A menina carrega um guarda-chuva vermelho.', 'La niña lleva un paraguas rojo.'],
+  ['A menina mantém a porta fechada.', 'La niña mantiene la puerta cerrada.'],
+]
+for (const [i,pair] of translated.entries()) {
+  const [type,right,wrong] = cases[i+3]
+  for (const [j,middle] of pair.entries()) {
+    const lines = j ? ['La niña llega.',middle,'La niña sonríe.'] : ['A menina chega.',middle,'A menina sorri.']
+    const visuals = [opening,wrong+' Soft daylight.', 'The girl smiles.']
+    assert.deepEqual([...directAfterOpening(visuals,lines)],[1],type+' '+middle)
+    assert.deepEqual(visuals,[opening,right+' Soft daylight.', 'The girl smiles.'])
+    assert.equal(directAfterOpening(visuals,lines).size,0)
+  }
+  for (const look of ['photoreal','animated3d']) {
+    const lines = story(right)
+    for (const settings of [{manualShots:true},{manualShots:undefined},{preserveEditorMotion:true},
+      {plannerShots:cartoonShotPolicy(lines.join(' '),story(wrong).join(' '),false,[])}]) {
+      assert.equal(short(lines,wrong,look,settings),short(lines,wrong,look,{...settings,openingStillOnly:false}))
+    }
+  }
+}
+console.log('OK:',refused.length,'ambiguous cases, 10 PT/ES corrections, 40 editor and brief controls')
+
+// Different faces, props and camera cues. The pass can't depend on a
+// particular example, and must be idempotent with the exact same input.
+const cast = ['fox','dog','cat','rabbit','girl','boy','woman','man','robot','squirrel',
+  'bear','bird','capybara','pilot','dragon','wolf','penguin','snowman','owl','puppy']
+let varied = 0
+for (const [k,who] of cast.entries()) {
+  const other = cast[(k+1) % cast.length]
+  const words = [
+    ['The '+who+' holds the lantern.', 'The '+other+' holds the lantern.'],
+    ['The '+who+' hands the key to the '+other+'.','The '+other+' hands the key to the '+who+'.'],
+    ['The '+who+' waits in the garden.', 'The '+who+' waits in the park.'],
+    ['The '+who+' carries an orange kite.', 'The '+who+' carries a green kite.'],
+    ['The '+who+' keeps the chest open.', 'The '+who+' closes the chest.'],
+  ]
+  const lead = 'The '+who+' arrives.'
+  for (const [right,wrong] of words) {
+    const visuals = [lead,'3D animated film. '+wrong+' Mouth closed, no speaking.']
+    assert.deepEqual([...directAfterOpening(visuals,[lead,right])],[1],right)
+    assert.deepEqual(visuals,[lead,'3D animated film. '+right+' Mouth closed, no speaking.'])
+    assert.equal(directAfterOpening(visuals,[lead,right]).size,0)
+    varied++
+  }
+}
+console.log('OK:',varied,'cross-role variations including non-human subjects')
+
+// One clear mismatch can sit inside a longer, nontrivial sequence. A
+// reference to the *same* object in a neighbouring action is not independent.
+for (const [kind,right,wrong] of cases.slice(3)) {
+  const before = 'The girl lifts the lantern.'
+  const after = 'The girl watches the ball.'
+  const visuals = [opening,before,wrong,after]
+  const lines = ['The girl arrives.',before,right,after]
+  assert.deepEqual([...directAfterOpening(visuals,lines)],[2],kind)
+  assert.deepEqual(visuals,[opening,before,right,after])
+  assert.equal(directAfterOpening(visuals,lines).size,0)
+}
+for (const [context,right,wrong] of [
+  ['The girl holds the blue umbrella.',umbrella,wrongHue],
+  ['The girl watches the door.',closed,opens],
+  ['The girl carries the book.',handoff,reverse],
+  ['The girl waits in the garden.',cases[5][1],cases[5][2]],
+  ['The girl waits.','The girl gives the book to a boy.',reverse],
+]) {
+  const visuals = [opening,context,wrong]
+  assert.equal(directAfterOpening(visuals,['The girl arrives.',context,right]).size,0)
+  assert.deepEqual(visuals,[opening,context,wrong])
+}
+console.log('OK: 5 independent beats, 5 dependent or ambiguous contexts')
+
+async function long(duration, cartoon, mode, detail) {
+  const [,action,inverse] = detail ?? cases[0]
+  const lines = detail ? ['The girl arrives.', 'The girl waits.', action,'The girl smiles.']
+    : ['The sun shines on the grass.', 'The girl waits in the garden.', action,'The girl smiles.']
   const prompt = lines.join(' ')
   const style = deriveStyleAnchor(prompt,undefined,cartoon?'animated3d':'photoreal')
   const {confirmsSequence} = cartoonShotPolicy(prompt,null,false,[])
@@ -151,6 +259,10 @@ async function long(duration, cartoon, mode) {
   const expected = mode==='single' ? action : inverse
   assert.ok(body.includes(expected),JSON.stringify({mode,cartoon,duration,body}))
   assert.ok(!body.includes(mode==='single' ? inverse : action))
+  if (detail && action.includes('book')) {
+    assert.ok(body.includes('Every page is clean blank paper.'))
+    assert.ok(body.includes('Any writing in this shot stays blurred, never legible.'))
+  }
 }
 for (const duration of [30,35,45,60]) {
   for (const cartoon of [false,true]) {
@@ -158,6 +270,12 @@ for (const duration of [30,35,45,60]) {
   }
 }
 console.log('OK: 40 long Film and Cartoon cases with a simulated second reviewer')
+for (const duration of [30,35,45,60]) {
+  for (const cartoon of [false,true]) {
+    for (const pair of cases.slice(3)) await long(duration,cartoon,'single',pair)
+  }
+}
+console.log('OK: 40 additional detail cases in timed Film and Cartoon blocks')
 
 // Exercise the actual dispatch code without environment access or any HTTP.
 const src = readFileSync('app/api/generate-video-cinematic/route.ts','utf8')

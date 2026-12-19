@@ -1,5 +1,6 @@
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
+import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, fields, withoutPageDirection, type Beat } from './shotBeat'
 
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
@@ -10,24 +11,6 @@ export const SHOT_DIRECTION = [
   'Respect exits, handoffs, deliberate changes and time jumps. Keep object inserts free of unrequested people. Show the final action completing once and hold the visible result. An opened object stays open until the story closes it, and vice versa. For a still moment preserve stillness.',
 ].join(' ')
 
-// Resolve the Spanish nouns before folding the tilde. Nina and Nino can
-// be other people's names, not the child established by a previous card.
-const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/\bniñ([ao])\b/g, 'menin$1')
-  .normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ')
-const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina','boy|menino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','snowman|boneco de neve|muneco de nieve','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
-const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','door|porta|puerta','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
-const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron','golden|dourad[oa]|dorad[oa]']
-const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
-const vocab = (options: string[]) => options.map(entry => ({ word:entry.split('|')[0], test:new RegExp('^(?:' + entry + ')$') }))
-const cast = vocab(actors), objects = vocab(items), hues = vocab(colors)
-
-// The final check uses the same closed vocabulary as the direction pass.
-// Never return an arbitrary name, customer text or an unrecognised adjective.
-export function shotTerm(kind: 'actor' | 'object' | 'color', token: string) {
-  const words = kind === 'actor' ? cast : kind === 'object' ? objects : hues
-  const value = fold(token)
-  return words.find(t => t.test.test(value))?.word
-}
 
 const article = '(?:(?:a|an|the|um|uma|o|un|una|el|la) )?'
 const change = /\b(?:another|other|both|second|two|different|changes?|changed|swaps?|switches|replaces?|turns?|takes? off|puts? on|hands over|trades?|gives?|drops?|leaves?|removes?|loses?|paints?|painted|new|later|next day|before|after|meanwhile|flashback|imagines?|dreams?|without|not|never|no|missing|except|instead|if|might|would|could|wants?|tries|outr[oa]|otr[oa]|nov[oa]|nuev[oa]|dois|duas|dos|segund[oa]|troca|muda|tira|pinta|larga|deixa|perde|entrega|depois|mais tarde|nao|sem|nunca|antes|sonha|cambia|quita|deja|despues|sin|talvez|tal vez|si|se)\b|n['’]t\b|[?"“”]/i
@@ -250,13 +233,88 @@ function ambiguousFragments(lines: readonly string[]) {
   }
   return skip
 }
-// A lone opening frame is the identity reference, not a pose to repeat.
-// Only the planner may opt in after confirming every beat. Work on a copy:
-// the frame, cast, props, clothes, camera, place and all other words are immutable.
+// Correct only a single, isolated fact with an established lead. Rendering
+// tokens come from the closed vocabulary, never from arbitrary narration.
+function restoreDetail(visual: string, want: Beat, seen: Beat) {
+  if (want.object !== seen.object || !visual.startsWith('The '+seen.actor+' ')) return
+  const diff = fields.filter(k => want[k] !== seen[k])
+  const only = (key: keyof Beat) => diff.length === 1 && diff[0] === key
+  if (only('actor') && /^(lifts|holds|carries|watches|picks up)$/.test(want.action) &&
+      !seen.place && !seen.recipient && /^(?:The \w+) (?:lifts|holds|carries|watches|picks up) the (?:\w+ )?\w+[.!]$/.test(visual)) {
+    return visual.replace('The '+seen.actor+' ', 'The '+want.actor+' ')
+  }
+  // A handoff is one directed relation. Require both roles, reversed exactly.
+  if (diff.length === 2 && want.action === 'gives' && seen.action === 'gives' &&
+      want.actor === seen.recipient && want.recipient === seen.actor &&
+      /^The \w+ (?:gives|hands) the (?:\w+ )?\w+ to the \w+[.!]$/.test(visual)) {
+    return visual.replace('The '+seen.actor+' ', 'The '+want.actor+' ')
+      .replace(' to the '+seen.recipient, ' to the '+want.recipient)
+  }
+  if (only('place') && want.action === 'waits' && seen.place && want.place &&
+      /^The \w+ waits (?:in|inside|at) the [a-z ]+[.!]$/.test(visual)) {
+    const place = want.place === 'office' ? 'inside the office'
+      : want.place === 'at the station' && visual.includes(' inside ') ? 'inside the station' : want.place
+    return visual.slice(0,visual.indexOf(' waits '))+' waits '+place+visual.slice(-1)
+  }
+  if (only('color') && want.color && seen.color && /^(holds|carries|lifts)$/.test(want.action) &&
+      !seen.place && /^(umbrella|suitcase|book|box|key|lantern|kite|ball|bicycle)$/.test(want.object ?? '') &&
+      visual.endsWith(' '+seen.color+' '+seen.object+visual.slice(-1))) {
+    const article = /^[aeiou]/.test(want.color) ? 'an' : 'a'
+    return visual.replace(' '+seen.color+' ', ' '+want.color+' ').replace(/ an? /, ' '+article+' ')
+  }
+  if (diff.length === 2 && diff.includes('action') && diff.includes('state') &&
+      want.action === 'keeps' && want.state && /^(opens|closes)$/.test(seen.action) &&
+      /^(door|box|chest)$/.test(want.object ?? '') &&
+      /^The \w+ (opens|closes) the (?:\w+ )?\w+[.!]$/.test(visual)) {
+    return visual.slice(0,-1).replace(' '+seen.action+' ', ' keeps ')+' '+want.state+visual.slice(-1)
+  }
+}
+
+const wardrobe = new RegExp('^Identity: the ('+english(actors)+') wears (?:a|an) '+garment+'\\. ', 'i')
+function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
+  // Require a simple complete scene on BOTH sides of every cut. Pronouns,
+  // reaction chains, off-screen instructions and intentional changes abstain.
+  let lead: string | undefined
+  let repair: { index: number; text: string; prop?: string } | undefined
+  const otherProps = new Set<string>()
+  for (const [i,shot] of shots.entries()) {
+    const line = lines[i].trim()
+    if (!/^(?:The|A|O|El|La) [\p{L} -]+[.!]$/u.test(line)) return
+    const start = prefix.exec(shot)?.[0].length ?? 0
+    const end = suffix.exec(shot)?.index ?? shot.length
+    const core = withoutPageDirection(shot.slice(start,end))
+    const card = i === 0 ? wardrobe.exec(core) : undefined
+    const visual = core.slice(card?.[0].length ?? 0)
+    if (!/^The [a-z ]+[.!]$/.test(visual)) return
+    const want = readBeat(line), seen = readBeat(visual)
+    if (!want || !seen || line.startsWith('A '+want.actor+' ') || (card && card[1].toLowerCase() !== want.actor)) return
+    if (!i) lead = want.actor
+    if (want.actor !== lead) return
+    if (fields.every(k => want[k] === seen[k])) {
+      // Other concrete actions are safe only on independent objects.
+      if (want.place || want.recipient) return
+      if (want.object && /^(lifts|holds|carries|watches|picks up)$/.test(want.action)) otherProps.add(want.object)
+      else if (!/^(arrives|smiles|waits)$/.test(want.action)) return
+      continue
+    }
+    if (!i || repair) return
+    if (want.recipient && !/ (?:to the|ao|à|al|a la|para [oa]) [\p{L}]+[.!]$/u.test(line)) return
+    const next = restoreDetail(visual,want,seen)
+    if (!next) return
+    const check = readBeat(next)
+    if (!check || fields.some(k => check[k] !== want[k])) return
+    repair = { index:i, text:shot.slice(0,start)+next+shot.slice(start+core.length), prop:want.object }
+  }
+  return repair?.prop && otherProps.has(repair.prop) ? undefined : repair
+}
+
+// Use after a single, generated opening frame and exact script confirmation.
+// Preserve the opening, camera, style, narration and all manual decisions.
 export function directAfterOpening(shots: string[], lines: readonly string[], axis?: (index: number) => string) {
   const changed = new Set<number>()
-  if (shots.length !== lines.length || shots.length < 2 || shots.some(s => guarded.test(s)) ||
-      unconfirmedClaim(lines.join(' ')) || !independentBeats(lines)) return changed
+  if (shots.length !== lines.length || shots.length < 2 ||
+      shots.some(s => typeof s !== 'string' || guarded.test(s)) ||
+      lines.some(l => typeof l !== 'string') || unconfirmedClaim(lines.join(' '))) return changed
   // Strip only a verified camera prefix; preserve it byte for byte in the result.
   const heads = shots.map((s,i) => {
     if (!axis) return ''
@@ -264,7 +322,14 @@ export function directAfterOpening(shots: string[], lines: readonly string[], ax
     const head = medium && medium + axis(i) + '. '
     return head && s.startsWith(head) ? head : ''
   })
-  const candidates = alignVisualFacts(shots.map((s,i) => s.slice(heads[i].length)), lines)
+  const visuals = shots.map((s,i) => s.slice(heads[i].length))
+  const repair = isolatedDetail(visuals,lines)
+  if (repair) {
+    shots[repair.index] = heads[repair.index] + repair.text
+    return changed.add(repair.index)
+  }
+  if (!independentBeats(lines)) return changed
+  const candidates = alignVisualFacts(visuals, lines)
   restoreObservations(candidates, lines)
   for (let i = 1; i < shots.length; i++) {
     const original = shots[i].slice(heads[i].length)
