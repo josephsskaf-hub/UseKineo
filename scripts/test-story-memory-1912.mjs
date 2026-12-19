@@ -352,6 +352,31 @@ for(const look of ['photoreal','animated3d','anime']) {
   assert.match(withFrame.split('\n')[2],/The father waves\./)
   assert.doesNotMatch(withFrame.split('\n')[2],/ginger|Identity:|yellow jacket/)
   assert.ok(withFrame.length<=20000)
+  // A reused planner card is insufficient when the narration changes actor.
+  for (const [start,end,same] of [
+    ['Lia espera.', 'Lia sorri.', true], ['Lia waits.', 'Sofia smiles.', false],
+    ['A Lia espera.', 'A Sofia sorri.', false], ['Lia espera.', 'Sofia sonríe.', false],
+    ['A menina Lia espera.', 'A menina Sofia sorri.', false],
+    ['The girl waits.', 'The boy smiles.', false], ['A menina espera.', 'O pai sorri.', false],
+    ['La niña espera.', 'El niño sonríe.', false], ['La niña espera.', 'La niña sonríe.', true],
+    ['Lia espera.', 'Ela sorri.', false], ['Lia espera.', 'Lia e Sofia voltam.', false],
+    ['In the park, Lia waits.', 'In the park, Sofia smiles.', false],
+    ['A menina de azul espera.', 'A menina de verde sorri.', false],
+    ['The girl in red waits.', 'The girl in blue smiles.', false],
+    ['En el parque, Lia espera.', 'En el parque, Sofia sonríe.', false],
+    ['No lago, Lia espera.', 'No lago, Sofia sorri.', false],
+    ['Lia espera.', 'Lia troca de casaco.', false], ['Lia waits.', 'Lia is gone.', false],
+  ]) {
+    const lines=[start,familyLines[1],end]
+    const framed=short(family,lines,{look,plannerShots:undefined})
+    assert.equal(framed.split(designCard).length-1,2)
+    for (const header of [shortCast(family,lines,{look}),framed.split('\n')[0]]) {
+      assert.equal(repeatCue.test(header),same,look+' / '+start+' / '+end)
+      assert.doesNotMatch(header,/\b(?:Lia|Sofia)\b/)
+      if (end.includes('Sofia')) assert.doesNotMatch(header,/yellow jacket|gray backpack/)
+    }
+    assert.doesNotMatch(shortCast(family,lines,{look,manualShots:true}),/Repeated Identity/)
+  }
 }
 assert.match(shortCast([family[0],'The key shines.',family[2]],familyLines),repeatCue)
 assert.match(shortCast(family.map(x=>x.replace('gray backpack','red key')),familyLines),/red key/)

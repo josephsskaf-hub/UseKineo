@@ -8,6 +8,7 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
+import { cast, fold } from './shotBeat'
 import { directAfterOpening, directReturningAction, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
@@ -219,11 +220,35 @@ function searchBeforeReunion(line: string): boolean {
     || /\b(?:procurando|procura|buscar|busca|buscando|encontrar) (?:a )?(?:o |a |seu |sua |el |la |su )?(?:menino|menina|filho|filha|amigo|amiga|cachorro|gato|perro|niño|niña|hijo|hija) (?:perdid[oa]|desaparecid[oa])\b/i.test(line)
 }
 
+// The planner sometimes reuses a visual card for different narrated actors.
+// Compare explicit subjects only within the shots with that card. Names are
+// local comparison keys, never instructions to put into the provider prompt.
+function narratedLead(line: string, owner: string | undefined) {
+  const words = line.normalize('NFC').trim().replace(/^(?:the|an?|o|um|uma|el|la|un|una)\s+/iu,'').split(/\s+/)
+  const noun = fold(words[0])
+  const role = cast.find(t => t.test.test(noun))?.word ??
+    (/^(?:father|dad|pai|padre)$/.test(noun) ? 'father' : /^(?:mother|mom|mae|madre)$/.test(noun) ? 'mother' : undefined)
+  if (owner && role && role !== owner) return
+  if (role) words.shift()
+  const lead = words[0] ?? ''
+  const name = /^\p{Lu}[\p{Ll}’'-]{1,39}$/u.test(lead) ? lead : undefined
+  if (name) {
+    // A pronoun or shared location/time opening is not a stable name.
+    if (/^(?:She|He|They|It|We|His|Her|Their|Ela|Ele|Elas|Eles|Sua|Seu|Ella|Él|Ellos|Ellas|Su|Then|When|Now|Depois|Agora|Luego|Mientras|In|On|At|By|From|Na|No|Em|En|Ao|Al|De|Da|Do)$/u.test(name)) return
+    words.shift()
+  }
+  if (!role && !name) return
+  const verb = words[0] ?? ''
+  if (!/^\p{Ll}/u.test(verb) || /^(?:and|or|e|ou|y|o|named|called|chamad[oa]|llamad[oa]|with|com|con|in|wearing|de|do|da|en|del|a|the|el|la)$/iu.test(verb)) return
+  return name ? 'name/'+name : 'role/'+role
+}
+
 // A generated character card can recur around a reverse angle or a prop
 // insert. Reference only the shot numbers. Never repeat customer data or
 // attach the card's wardrobe to an unrelated actor in the global header.
 function repeatedIdentity(shots: readonly string[], speech: readonly string[]) {
   const positions: number[] = []
+  const leads = new Set<string | undefined>()
   let design = ''
   if (shots.filter(s => s.includes('Identity:')).length < 2 ||
       shots.some(s => /(?:\b(?:Visible(?:, seen from behind)?|Lead character|Keep distinct designs):|@(?:Image|Audio|Video)|<IMAGE_REF_|https?:)/i.test(s))) return
@@ -238,10 +263,13 @@ function repeatedIdentity(shots: readonly string[], speech: readonly string[]) {
     const lead = shot.slice(card.end).replace(/^(?:The|A|An) (?:little |young |old |small )?/i,'')
     const actor = role.exec(lead)
     if (owner && actor?.index === 0 && owner !== actor[0].toLowerCase()) return
+    leads.add(narratedLead(speech[i], owner))
     design = card.design
     positions.push(i+1)
   }
   if (cardChange(shots,speech.join(' '))) return
+  // Still keep this card's outfit out of the global header on disagreement.
+  if (leads.size !== 1 || leads.has(undefined)) return { design: design.toLowerCase(), cue: '' }
   return {
     design: design.toLowerCase(),
     cue: 'Repeated Identity in shots '+positions.join(', ')+
@@ -460,7 +488,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       const at = offset + card.end
       return line.slice(0,at)+'Shot action: '+line.slice(at)
     }).join('\n')
-    if (repeated && labeled.length + repeated.cue.length + 1 <= 20_000)
+    if (repeated?.cue && labeled.length + repeated.cue.length + 1 <= 20_000)
       return labeled.replace('\n', ' ' + repeated.cue + '\n')
     if (labeled.length <= 20_000) return labeled
   }
