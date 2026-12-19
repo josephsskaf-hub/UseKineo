@@ -173,6 +173,41 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
 // rewrite the opening frame, repaint a prop, or change an explicit action.
 const singleCard = new RegExp('^Identity: '+lead+'[.] ', 'i')
 const visibleOutfit = new RegExp('^'+camera+leadRole+' (?:in|wearing|wears|is wearing|has on) (?:a |an |the )?('+garment+')\\b', 'i')
+const introduction = new RegExp('^(?:([a-z]{2,32}), )?'+article+'('+actors.join('|')+')(?= |,|[.!])')
+const garmentNoun = new RegExp('^'+garment+'$')
+const outfitNouns = vocab([...items, 'dress|vestido', 'sweater|sueter', 'hoodie']).filter(t => garmentNoun.test(t.word))
+const arrival = '(?:arrives|chega|llega|waits|espera|smiles|sorri|sonrie)'
+const afterArrival = new RegExp('^(?:, )?'+arrival+' ')
+const wearing = new RegExp('^(?:in|wearing|de|del|com|con|usando) '+article+'([a-z]+)(?: ([a-z]+))?(?=,|[.!]| '+arrival+'\\b)')
+const simpleArrival = new RegExp('^'+arrival+'[.!]$')
+
+// Resolve only the very next subject after a one-actor introduction. The
+// visual card and the first shot must independently identify the same role.
+// A conflict vetoes the card. No proof leaves ordinary role matching intact.
+function introducedLead(line: string, role: string, outfit?: string) {
+  const core = scenePlace(fold(line)).core
+  const intro = introduction.exec(core)
+  if (!intro) return undefined
+  if (cast.find(entry => entry.test.test(intro[2]))?.word !== role) return false
+  let rest = core.slice(intro[0].length).trimStart()
+  const beforeOutfit = afterArrival.exec(rest)?.[0] ?? ''
+  const worn = wearing.exec(rest.slice(beforeOutfit.length))
+  if (worn) {
+    const words = worn.slice(1).filter(Boolean)
+    const item = outfitNouns.find(entry => words.some(w => entry.test.test(w)))?.word
+    const hue = hues.find(entry => words.some(w => entry.test.test(w)))?.word
+    if (!item) return undefined // A carried prop isn't a change of clothing.
+    if ((words.length > 1 && !hue) || [hue,item].filter(Boolean).join(' ') !== outfit?.toLowerCase()) return false
+    rest = beforeOutfit.trimEnd()+rest.slice(beforeOutfit.length+worn[0].length).trimStart()
+  }
+  if (intro[1]) {
+    if (!/^\p{Lu}\p{Ll}{1,31}, /u.test(line) || !rest.startsWith(', ') ||
+        cast.some(entry => entry.test.test(intro[1])) || /^(he|she|it|ela|ele|ella|el)$/.test(intro[1])) return undefined
+    rest = rest.slice(2)
+  }
+  if (!simpleArrival.test(rest)) return undefined
+  return {name:intro[1],role}
+}
 export function directReturningAction(shots: string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
@@ -183,12 +218,15 @@ export function directReturningAction(shots: string[], lines: readonly string[])
       /(?:Identity|Visible)\b[^.:\n]*:|@(?:Image|Video|Audio)|<IMAGE_REF_/i.test(c ? shots[i].replace(c[0],'') : shots[i]))) return
   const design = first[0].slice('Identity: '.length,-2).toLowerCase().replace(/^(?:the|an?) /,'')
   const expectedOutfit = visibleOutfit.exec(design)?.[2]
-  const opening = shots[0].split(first[0])[1].toLowerCase().replace(/^(?:the|an?) /,'')
+  const opening = shots[0].split(first[0])[1].replace(suffix,'').toLowerCase().replace(/^(?:the|an?) /,'')
   const subject = opening.startsWith(design+' ') ? design : first[1].toLowerCase()
   // A bare role may omit wardrobe, but a conflicting outfit or second
   // subject cannot establish who returns. Require an actual opening verb.
   if (!opening.startsWith(subject+' ') ||
       !/^(?:arrives|waits|stands|sits|enters|walks|runs|smiles|waves|looks|watches|gazes|holds|finds|sees|carries|steps|approaches|stops|kneels|leans|opens|closes)\b/.test(opening.slice(subject.length+1))) return
+  const introduced = introducedLead(lines[0],first[1].toLowerCase(),expectedOutfit)
+  if (introduced === false) return
+  const soloOpening = /^(?:arrives|waits|smiles)[.!]$/.test(opening.slice(subject.length+1))
   const states = reversibleStates(lines)
   const confirmed = new Set<number>()
   for (let i=1; i<shots.length; i++) {
@@ -209,7 +247,14 @@ export function directReturningAction(shots: string[], lines: readonly string[])
       const before = visual.indexOf(' '+seen[2]+' ')
       const actor = visual.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
       if (before < 0 || actor !== design) return
-      const directed = enact(visual,spoken,states)
+      let comparison = spoken
+      if (i === 1 && introduced && soloOpening) {
+        const token = spoken.split(' ',1)[0]
+        const agrees = /^(girl|woman)$/.test(introduced.role) ? /^(she|ela|ella)$/.test(token)
+          : /^(boy|man)$/.test(introduced.role) && /^(he|ele|el)$/.test(token)
+        if (agrees || token === introduced.name) comparison = introduced.role+spoken.slice(token.length)
+      }
+      const directed = enact(visual,comparison,states)
       if (!directed?.endsWith(visual.slice(before+seen[2].length+1))) return
       // An exact active gesture is already right. Protect it from a later
       // reversal but never rewrite it or override another explicit action.

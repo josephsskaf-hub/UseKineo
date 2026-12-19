@@ -15,6 +15,7 @@ const { NO_READABLE_TEXT_SUFFIX: noText } = load('lib/cinematic/sceneStyle.ts')
 const { FRASE_ACAO_ATE_O_FIM: motion } = load('lib/acaoAteOFim3011.ts')
 const { montarBlocosOmni0612: plan } = load('lib/cinematic/omniMultiBloco0612.ts')
 const { despacharOmniMultiBloco0612: dispatch } = load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
+const { julgarEConsertarBlocos1112: judge } = load('lib/cinematic/juizMultiBloco1112.ts')
 const { planejarFalaPorBloco0912: time } = load('lib/cinematic/falaXImagemBlocos0912.ts')
 const tail = noText + ' Mouth closed, no speaking.'
 const closed = 'A porta azul no tronco continua fechada.'
@@ -41,6 +42,9 @@ await check('editor directions survive the actual dispatch paths',()=>{
     assert.deepEqual(r.timing,manualShots===undefined?{}:{manualShots})
   }
   assert.equal((route.match(/despacharOmniMultiBloco0612\(\{\s*manualShots,/g)??[]).length,2)
+  assert.match(route,/juizDoMultiBloco1112\(\{\s*\.\.\.e,/)
+  const reviewer=readFileSync('lib/cinematic/juizMultiBloco1112.ts','utf8')
+  assert.match(reviewer,/julgarEConsertarBlocos1112\(\{[^}]*manualShots:\s*args\.manualShots/)
   assert.equal((route.match(/confirmsSequence: plannerShots \? plannerShots\.confirmsSequence : undefined/g)??[]).length,2)
   assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots/g)??[]).length,2)
 })
@@ -54,6 +58,40 @@ function short(shots, lines, opts={}) {
   return result.split('\n').slice(1)
 }
 for (const look of ['animated3d','photoreal','anime']) {
+  await check('15 s explicit introduction survives the final adapter '+look,()=>{
+    const card='Identity: A girl in a red dress. '
+    const shots=[card+'The girl arrives.',card+'The girl in a red dress watches the wooden box.',card+'The girl smiles.']
+    for(const [intro,next,allow] of [
+      ['Ana, a menina, chega.','Ana abre a caixa.',true],
+      ['Ana, a menina de vestido vermelho, chega.','Ela abre a caixa.',true],
+      ['A menina chega de vestido vermelho.','Ela abre a caixa.',true],
+      ['A menina com uma chave chega.','A menina abre a caixa.',true],
+      ['Mia, the girl in a red dress, waits.','She opens the box.',true],
+      ['Eva, la niña del vestido rojo, llega.','Eva abre la caja.',true],
+      ['Ana chega.','Ana abre a caixa.',false],
+      ['Ana, a menina, chega.','Bia abre a caixa.',false],
+      ['Ana, a menina, chega com Bia.','Ela abre a caixa.',false],
+      ['A menina vê a irmã.','Ela abre a caixa.',false],
+      ['O menino chega.','A menina abre a caixa.',false],
+      ['A menina chega.','Ele abre a caixa.',false],
+      ['A menina chega.','Ela abre a porta.',false],
+      ['A menina chega.','Ela não abre a caixa.',false],
+      ['A menina de vestido azul chega.','A menina abre a caixa.',false],
+      ['A menina chega de vestido azul.','A menina abre a caixa.',false],
+    ]){
+      const speech=[intro,next,'A menina sorri.']
+      const lines=short(shots,speech,{look,manual:false})
+      assert.ok(lines[1].includes(allow?'opens the wooden box':'watches the wooden box'),lines[1])
+      if (!allow) continue
+      for(const opt of [{manual:true},{literal:true},{plan:[{}]},{original:'A menina fecha a caixa.'},
+        {brief:'A menina fecha a caixa.'}]) {
+        assert.ok(short(shots,speech,{look,manual:false,...opt})[1].includes('watches the wooden box'))
+      }
+    }
+    const lines=['A menina chega.','Ela abre a caixa.','Ela sorri.']
+    const others=[card+'The girl arrives with her friend.',...shots.slice(1)]
+    assert.ok(short(others,lines,{look,manual:false})[1].includes('watches the wooden box'))
+  })
   await check('wrapped 15 '+look,()=>{
     const result=short([crowd+tail,hatch+tail,'The fox opens the door.'+tail],
       ['Cuatro gatitos juegan en el parque.',closed,'A raposa abre a porta.'],{look})
@@ -218,6 +256,39 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
       assert.ok(bodies(other).every(s=>!s.includes(gesture)))
     }
     assert.equal(JSON.stringify(scenes),initial)
+  })
+}
+for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('review keeps authored cutaways '+seconds+(cartoon?' Cartoon':' Film'),async()=>{
+    const n=Math.ceil(seconds/15)
+    const lines=['The girl opens the wooden box.', 'A rose lies on the floor.',
+      'The girl walks into the room.', 'A small butterfly escapes the garden.'].slice(0,n)
+    lines[n-1]+=' Fade to black.'
+    const scenes=['Empty room. Mouth closed, no speaking.', 'A red rose lies on the floor. A big red title appears.',
+      'The girl in a red dress walks into the room.', 'A small butterfly escapes the garden.'].slice(0,n)
+      .map((prompt,i)=>({prompt,voiceover:lines[i],seconds:seconds/n}))
+    for (const manualShots of [true,false]) {
+      let calls=0,reviewed
+      const args={modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,
+        aspecto:'9:16',cartoon,manualShots,cenas:scenes,narracaoCompleta:lines.join(' '),
+        submit:async (_,model)=>{calls++;return {requestId:'offline',model}}}
+      const original=await dispatch(args)
+      const count=calls
+      const result=await dispatch({...args,revisarBlocos1112:async e=>{
+        reviewed=judge({...e,protagonista:null,rubricaNaFala:false})
+        return reviewed
+      }})
+      assert.equal(calls-count,count)
+      assert.deepEqual(result.clipSeconds,original.clipSeconds)
+      assert.deepEqual(result.narracoes,original.narracoes)
+      assert.ok(result.narracoes.join(' ').includes('Fade to black.'))
+      assert.ok(original.prompts.join(' ').includes('red title'))
+      assert.ok(!result.prompts.join(' ').includes('red title'))
+      assert.equal(reviewed.consertos.some(c=>c.tipo==='cena_sem_acao'),!manualShots)
+      const first=r=>r.prompts[0].split('\n')[1]
+      if (manualShots) assert.equal(first(result),first(original))
+      else assert.ok(first(result).includes('Depict this exact action and setting: The girl opens the wooden box.'))
+    }
   })
 }
 async function checkSplitReview(args,original,gesture,state) {

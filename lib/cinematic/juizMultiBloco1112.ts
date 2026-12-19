@@ -36,6 +36,8 @@ export type FalhaMultiBloco1112 = 'texto_na_tela' | 'rubrica' | 'personagem' | '
 export type BlocoParaJuiz1112 = { prompt: string; narracaoDoBloco: string }
 export type EntradaJuizMultiBloco1112 = {
   blocos: readonly BlocoParaJuiz1112[]
+  /** Explicit visual directions can intentionally be short or differ from the voiceover. */
+  manualShots?: boolean
   /** O estilo que a rota mandou (styleAnchor.lookPhrase + suffix) — o mesmo que o montador põe em "STYLE: …". */
   estiloVisual?: string | null
   temReferencia: boolean
@@ -112,7 +114,7 @@ export function julgarEConsertarBlocos1112(e: EntradaJuizMultiBloco1112): Veredi
     }
     // KINEO-CENA-COM-ACAO-1112 [CEO 11/12 19:40] — cena_sem_acao: plano com menos de 3 palavras de cena (fora ficha, vínculo, proteção,
     // câmera e estilo) ganha o trecho da fala do bloco que ele cobre como ação, e cabe no teto pela (i). Observa e conserta.
-    if (cenaComAcaoLigada1112()) {
+    if (!e.manualShots && cenaComAcaoLigada1112()) {
       const c = conferirCenaComAcao1112(planos, narracao, i)
       if (c.achados.length) {
         falhas.push({ bloco: i, tipo: 'cena_sem_acao' })
@@ -242,6 +244,7 @@ export function textoParaOProtagonista1112(blocos: readonly BlocoParaJuiz1112[],
  */
 export async function juizDoMultiBloco1112(args: {
   blocos: readonly BlocoParaJuiz1112[]
+  manualShots?: boolean
   estiloVisual?: string | null
   temReferencia: boolean
   rubricaNaFala?: boolean
@@ -275,7 +278,7 @@ export async function juizDoMultiBloco1112(args: {
       motivoProtagonista = d.motivo
       usd = d.usd
     }
-    const v = julgarEConsertarBlocos1112({ blocos: args.blocos, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
+    const v = julgarEConsertarBlocos1112({ blocos: args.blocos, manualShots: args.manualShots, estiloVisual: args.estiloVisual, temReferencia: args.temReferencia, protagonista, rubricaNaFala: args.rubricaNaFala })
     return { ...v, versao: JUIZ_MULTIBLOCO_VERSAO_1112, protagonista, protagonistaNaParte1, protagonistaPessoa, protagonistaNoStill, planoDoStillEnviado, motivoProtagonista, usd, ms: Date.now() - inicio }
   } catch {
     return null

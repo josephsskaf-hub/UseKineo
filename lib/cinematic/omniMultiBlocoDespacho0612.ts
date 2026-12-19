@@ -205,7 +205,7 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
+  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
@@ -240,7 +240,11 @@ export async function despacharOmniMultiBloco0612(args: {
       // por fala pode ter escolhido outro still inicial). Sem a cena, sem prova: o juiz não confirma e o still não vira referência.
       const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
-      const rev = await args.revisarBlocos1112({ blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), estiloVisual: args.estiloVisual ?? null, temReferencia, planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null })
+      const rev = await args.revisarBlocos1112({
+        blocos: plano.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })),
+        manualShots: args.manualShots, estiloVisual: args.estiloVisual ?? null, temReferencia,
+        planoDoStill: cenaDoStill ? String(cenaDoStill.prompt ?? '') : null,
+      })
       if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
         // KINEO-ESCRITA-EM-OBJETO-1112 — o juiz reescreve o pedido: a regra da escrita passa de novo no texto dele (idempotente), antes do protagonista guardar os originais
         const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata }))

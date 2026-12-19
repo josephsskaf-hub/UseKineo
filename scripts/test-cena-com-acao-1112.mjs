@@ -259,7 +259,7 @@ const MUTANTES = {
   M4_ficha_curta_sem_traco: { [MOD_CENA]: troca("  return `${rotulo}: ${nome}${traco ? ` (${traco})` : ''}.`", '  return `${rotulo}: ${nome}.`') },
   M5_final_pela_cabeca: { [MOD_LONGO]: troca('    ? caudaDaFrase1112(ultimaFrase, cps(ultimaFrase) + 1 <= tetoFrase ? tetoFrase : Math.min(TETO_DA_CAUDA_1112, tetoFrase))', '    ? cortaPorFrase(/[.!?]$/.test(ultimaFrase) ? ultimaFrase : `${ultimaFrase}.`, tetoFrase)') },
   M6_confere_pela_cabeca: { [MOD_LONGO]: troca('  const alvoConfere = cauda1112 ? chaveComparacao(ultimaFrase).slice(-40) : alvo', '  const alvoConfere = alvo') },
-  M7_juiz_sem_o_check: { [MOD_JUIZ]: troca('    if (cenaComAcaoLigada1112()) {\n      const c = conferirCenaComAcao1112', '    if (false) {\n      const c = conferirCenaComAcao1112') },
+  M7_juiz_sem_o_check: { [MOD_JUIZ]: troca('    if (!e.manualShots && cenaComAcaoLigada1112()) {\n      const c = conferirCenaComAcao1112', '    if (false) {\n      const c = conferirCenaComAcao1112') },
   M8_limiar_zero: { [MOD_CENA]: troca('export const MIN_PALAVRAS_DE_CENA_1112 = 3', 'export const MIN_PALAVRAS_DE_CENA_1112 = 0') },
   M9_juiz_nao_aplica: { [MOD_JUIZ]: troca('if (c.achados.some((a) => a.consertou)) { planos = c.planos;', 'if (c.achados.some((a) => a.consertou)) {') },
   M10_evento_sem_o_numero: { [MOD_ROUTE]: troca('cena_sem_acao: v.cenaSemAcao ?? [], ', '') },
