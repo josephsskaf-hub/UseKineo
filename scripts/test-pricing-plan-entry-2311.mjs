@@ -116,7 +116,11 @@ async function verifyPricingPage(overrides = {}) {
       AnnualOfferCountdown: empty,
       useWelcomeOffers: () => ({ annual: null, monthly: { deadlineMs: null } }),
     },
-    '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useInterfaceLanguage: () => 'en' },
+    '@/components/InterfaceLanguage': {
+      UiLabel: ({ children }) => children,
+      useInterfaceLanguage: () => 'en',
+      useUiCopy: () => english => english,
+    },
     '@/components/FreeTierOfferProvider': { useFreeTierOffer: () => load('lib/freeTierOffer').buildFreeTierOffer(false) },
     '@/lib/growth/useWelcome20Deadline': { useWelcome20Deadline: () => ({ ready: false }) },
     '@/lib/analytics': { trackEvent: () => {}, rememberSignupCampaign: () => {} },

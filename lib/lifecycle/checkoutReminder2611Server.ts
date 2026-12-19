@@ -63,14 +63,14 @@ export function liveRecoveryUrl(session: {
   after_expiration?: { recovery?: { enabled?: boolean; url?: string | null; expires_at?: number | null } | null } | null
 }, now: number): string | null {
   const recovery = session.after_expiration?.recovery
-  if (session.status !== 'expired' || !recovery?.enabled || typeof recovery.expires_at !== 'number'
+  if (session.status !== 'expired' || !recovery?.enabled || typeof recovery.expires_at !== 'number' || !Number.isFinite(recovery.expires_at)
     || recovery.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null
   return stripeRecoveryUrl(recovery.url)
 }
 
-// KINEO-LEMBRETE-1H-0912 — the letter now leaves ~1 h after the opening, while the Session is usually still OPEN (it lives
-// 24 h). The way back is that same Session's own URL, if it still has at least an hour to live; after expiry, Stripe's
-// recovery link as before; otherwise /pricing.
+// A short open session may expire before the email is read. Use the plan
+// review page throughout the last three hours, without extending the offer.
+const OPEN_SESSION_MIN_LIFE = 3 * 60 * 60 * 1000
 export function liveCheckoutUrl(session: {
   status?: string | null
   url?: string | null
@@ -78,7 +78,7 @@ export function liveCheckoutUrl(session: {
   after_expiration?: { recovery?: { enabled?: boolean; url?: string | null; expires_at?: number | null } | null } | null
 }, now: number): string | null {
   if (session.status === 'open') {
-    if (typeof session.expires_at !== 'number' || session.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null
+    if (typeof session.expires_at !== 'number' || !Number.isFinite(session.expires_at) || session.expires_at * 1000 - now <= OPEN_SESSION_MIN_LIFE) return null
     return stripeRecoveryUrl(session.url)
   }
   return liveRecoveryUrl(session, now)
@@ -124,7 +124,15 @@ async function verifyCheckout(candidate: ReminderCandidate, local: Snapshot): Pr
   const live = sessions.data.find(s => s.id === session.id)
   if (sessions.data.length !== 1 || !live || live.payment_status !== 'unpaid'
     || (live.status !== 'open' && live.status !== 'expired')) return null
-  return { recoveryUrl: liveCheckoutUrl(session, Date.now()) } // KINEO-LEMBRETE-1H-0912: open Session first
+  if (live.livemode !== true || live.mode !== 'subscription' || sessionCustomer(live.customer) !== customer
+    || live.metadata?.supabase_user_id !== candidate.userId || live.metadata.tier !== local.tier
+    || live.metadata.billing !== local.billing || live.metadata.card_trial === '1') return null
+  // Use both snapshots to exclude short promotions, even across a status
+  // transition. Only the last verified snapshot may supply a direct URL.
+  if ([session, live].some(s => s.metadata?.monthly_first_month_3h === '1' || s.metadata?.annual_offer_ends_at)) {
+    return { recoveryUrl: null }
+  }
+  return { recoveryUrl: liveCheckoutUrl(live, Date.now()) }
 }
 
 // KINEO-LEMBRETE-CHECKOUT-0812 — a fila do lembrete é a janela da abertura.

@@ -1,7 +1,7 @@
 // Guardião do lembrete de checkout de 09/12 (dono 09/12 ~02:33: "E lembrete, sim, é importante").
 // O que mudou e o que este guardião segura:
-//  1. a carta de 24 h leva o link de retomada da própria Stripe (after_expiration.recovery.url)
-//     quando a sessão expirou e o link vive pelo menos mais 1 h; senão, /pricing como antes;
+//  1. o lembrete usa a sessão aberta com mais de 3 h ou uma retomada válida de pelo menos 1 h.
+//     Prazo curto ou oferta limitada leva à revisão do plano no /pricing.
 //  2. nunca sai para quem pagou: perfil local, assinatura/sessão/intent na Stripe, e pagamento
 //     que aparece na Stripe entre a 1ª e a 2ª leitura;
 //  3. nunca sai duas vezes: rodada repetida, duas aberturas da mesma conta, duas contas com a mesma caixa;
@@ -166,7 +166,7 @@ async function runBatch(src, rows, options = {}) {
       id, customer: r.customer, livemode: true, mode: 'subscription', status,
       ...(status === 'open' && r.openUrl ? { url: r.openUrl, expires_at: Math.floor((now + r.openExpiresIn) / 1000) } : {}), // KINEO-LEMBRETE-1H-0912
       payment_status: 'unpaid', created: Date.parse(r.created_at) / 1000,
-      metadata: { supabase_user_id: r.user_id, tier: 'starter', billing: 'monthly' },
+      metadata: { supabase_user_id: r.user_id, tier: 'starter', billing: 'monthly', ...r.stamp },
       after_expiration: { recovery },
     }
   }
@@ -181,7 +181,7 @@ async function runBatch(src, rows, options = {}) {
       list: async q => {
         const r = rowByCustomer(q.customer)
         const s = sessionFor(r.metadata.stripe_session_id)
-        return page([r.stripePaid === 'session' ? { ...s, status: 'complete', payment_status: 'paid' } : s])
+        return page([r.stripePaid === 'session' ? { ...s, status: 'complete', payment_status: 'paid' } : { ...s, ...r.live }])
       },
     } },
     subscriptions: { list: async q => page(paidNow(rowByCustomer(q.customer)) ? [{ id: 'sub_fixture', status: 'active' }] : []) },
@@ -298,7 +298,37 @@ const cases = {
     const links = Object.fromEntries(f.events.map(e => [e.metadata.stripe_session_id, e.metadata.link]))
     assert.deepEqual(links, { cs_live_000000000030: 'stripe_recovery', cs_live_000000000031: 'pricing', cs_live_000000000032: 'pricing' })
   },
-  // KINEO-LEMBRETE-1H-0912 — 1 h depois a sessão costuma estar ABERTA: a carta leva de volta à mesma sessão, se ela ainda vive 1 h.
+  'revisão de plano quando o prazo é curto ou a sessão mudou': async (src, core) => {
+    const OPEN = 'https://checkout.stripe.com/c/pay/cs_live_short_fixture'
+    const active = { status: 'open', openUrl: OPEN, openExpiresIn: 20 * hour }
+    const short = [59,60,74,114,180].map(minutes => ({ openExpiresIn: minutes * 60000 }))
+    for (const change of [...short, { stamp: { monthly_first_month_3h: '1' } },
+      { stamp: { annual_offer_ends_at: '2026-12-19T03:00:00Z' } },
+      { live: { status: 'expired', url: null, after_expiration: null } },
+      { live: { expires_at: (NOW + hour) / 1000 } }]) {
+      const f = await runBatch(src.server, [opening(90, 2, { ...active, ...change })], { core })
+      assert.equal(f.sent.length, 1)
+      const mail = f.sent[0]
+      const url = new URL(mail.text.split('\n\n').at(-1))
+      assert.equal(url.origin + url.pathname, 'https://www.usekineo.com/pricing')
+      assert.equal(url.searchParams.get('tier'), 'starter')
+      assert.equal(url.searchParams.get('billing'), 'monthly')
+      assert.equal(url.searchParams.get('intent_campaign'), 'checkout_reminder_24h_2611')
+      assert.equal(f.events.find(e => e.name === 'checkout_reminder_sent')?.metadata.link, 'pricing')
+      assert.ok(mail.html.includes(url.toString().replaceAll('&','&amp;')))
+      assert.doesNotMatch(mail.text + mail.html, /stripe\.com|cs_live|promo=|intro=|same plan and price|\/api\/stripe/)
+    }
+    const changed = await runBatch(src.server, [opening(91, 2, { ...active, live: { metadata: { tier:'pro' } } })], { core })
+    assert.equal(changed.sent.length, 0)
+    const recovery = { enabled:true, url:RECOVERY, expires_at:(NOW + 24 * hour) / 1000 }
+    const live = {status:'expired',url:null,after_expiration:{recovery}}
+    const renewed = await runBatch(src.server, [opening(92, 2, { ...active, live })], { core })
+    assert.ok(renewed.sent[0].text.includes(RECOVERY))
+    assert.ok(!renewed.sent[0].text.includes(OPEN))
+    const stale = await runBatch(src.server, [opening(93, 2, { ...active, live, stamp:{monthly_first_month_3h:'1'} })], { core })
+    assert.ok(stale.sent[0].text.includes('/pricing?'))
+  },
+  // O lembrete preserva a sessão aberta quando há tempo para usá-la.
   'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto': async (src, core) => {
     const OPEN = 'https://checkout.stripe.com/c/pay/cs_live_open_fixture'
     const THUMB = 'https://cqqukkvjjrguayiyjvhh.supabase.co/storage/v1/object/public/renders/thumbnails/f60.jpg'
@@ -372,7 +402,11 @@ const mutants = [
   ['retoma sem prova', 'server', [['!await hadCompetingNotice(admin, candidate.userId, start, Date.now())', 'false']], 'nova janela exige aviso concorrente e preserva as travas'],
   ['permite silêncio curto', 'server', [['now - CHECKOUT_REMINDER_MAX_AGE)', 'now)']], 'nova janela exige aviso concorrente e preserva as travas'],
   ['sessão aberta ignorada (1 h)', 'server', [["  if (session.status === 'open') {", '  if (false) {']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
-  ['sessão aberta quase vencida', 'server', [['session.expires_at * 1000 - now < RECOVERY_MIN_LIFE) return null', 'false) return null']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
+  ['sessão aberta quase vencida', 'server', [['session.expires_at * 1000 - now <= OPEN_SESSION_MIN_LIFE) return null', 'false) return null']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
+  ['volta à janela de uma hora', 'server', [['<= OPEN_SESSION_MIN_LIFE', '< RECOVERY_MIN_LIFE']], 'revisão de plano quando o prazo é curto ou a sessão mudou'],
+  ['link antigo depois de expirar', 'server', [['liveCheckoutUrl(live, Date.now())', 'liveCheckoutUrl(session, Date.now())']], 'revisão de plano quando o prazo é curto ou a sessão mudou'],
+  ['perde a proteção da oferta mensal', 'server', [["s.metadata?.monthly_first_month_3h === '1'", 'false']], 'revisão de plano quando o prazo é curto ou a sessão mudou'],
+  ['perde a proteção da oferta anual', 'server', [['|| s.metadata?.annual_offer_ends_at', '|| false']], 'revisão de plano quando o prazo é curto ou a sessão mudou'],
   ['carta sem o filme', 'server', [['film: await readOwnFilm(admin, candidate.userId),', 'film: null,']], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
   ['título sem escape', 'core', [["escapeHtml(film.label) + '</p>'", "film.label + '</p>'"]], 'carta de 1 h leva à sessão aberta e mostra o filme da pessoa, sem desconto'],
   ['pagou na Stripe passa', 'server', [['subscriptions.has_more || subscriptions.data.length || ', 'subscriptions.has_more || ']], 'não manda para quem pagou (perfil, Stripe e pagamento entre as leituras)'],

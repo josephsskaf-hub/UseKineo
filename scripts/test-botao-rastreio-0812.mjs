@@ -3,13 +3,13 @@
 // Garante que a origem buy_creator_<página> sobreviva de /pricing até Stripe session.metadata e payment_success
 // SEM quebrar nem perder a campanha MRR (mrr0610_v1_*), que viaja junto em mrr_campaign:
 //   R1. conversionCheckoutHref preserva intent_campaign=buy_creator_<página> e envia mrr_campaign=mrr0610_v1_*.
-//   R2. Sem buy_creator_, conversionCheckoutHref mantém intent_campaign=mrr0610_v1_* (0 regressão) e rejeita valores inválidos.
+//   R2. O lembrete mantém a origem nos seis planos/ciclos. As demais campanhas comuns usam o marcador MRR.
 //   R3. PricingClient.tsx + conversionCheckoutHref: clique em plano preserva buy_creator_* + mrr_campaign.
 //   R4. lib/stripe/guestCheckout.ts: buildGuestSubscriptionSessionParams propaga intent_campaign e mrr_campaign
 //       para session.metadata e subscription_data.metadata (e omite mrr_campaign quando ausente).
 //   R5. app/api/stripe/checkout/route.ts e app/api/stripe/webhook/route.ts propagam mrr_campaign + intent_campaign
 //       até Stripe metadata e payment_success (logado, convidado e pack).
-//   R6. 8 mutantes em memória (incl. sobrescrever intent_campaign de novo) — todos têm de morrer.
+//   R6. 9 mutantes em memória, incluindo a perda de atribuição da retomada.
 // Rodar: node scripts/test-botao-rastreio-0812.mjs
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -71,6 +71,26 @@ function runSuite(overrides = {}) {
 
   const mrr = loadModule(MRR_REL, overrides)
   const guest = loadModule(GUEST_REL, overrides)
+  const reminder = loadModule('lib/lifecycle/checkoutReminder2611.ts', overrides)
+  const choices = loadModule('lib/growth/pricingPlanChoiceAttribution.ts', overrides)
+  const handoff = loadModule('lib/growth/pricingTierHandoff.ts', overrides)
+  for (const tier of ['starter','basic','pro']) for (const billing of ['monthly','annual']) {
+    const mail = reminder.makeReminderLetter({tier,billing,mailbox:'fixture@example.invalid',recoveryUrl:null})
+    const plan = new URL(mail.text.split('\n\n').at(-1))
+    const params = Object.fromEntries(plan.searchParams)
+    const campaign = choices.sanitizePricingIntentCampaign(params.intent_campaign)
+    check(handoff.sanitizePricingTierHandoff(params.tier) === tier, 'plano original do lembrete')
+    check(choices.pricingBillingHandoff(params).initialBilling === billing, 'ciclo original do lembrete')
+    const href = '/api/stripe/checkout?' + new URLSearchParams({tier, billing, intent_campaign:campaign})
+    const result = new URL(mrr.conversionCheckoutHref(href,'pricing',tier+'_'+billing),plan)
+    check(result.searchParams.get('intent_campaign') === 'checkout_reminder_24h_2611','origem do lembrete preservada')
+    check(result.searchParams.get('mrr_campaign') === mrr.MRR_CONVERSION_VERSION+'_pricing_'+tier+'_'+billing,'versão da oferta preservada')
+    check(!result.searchParams.has('promo') && !result.searchParams.has('go'), 'sem reativar a oferta nem abrir o pagamento')
+  }
+  for (const [source,surface,offer] of [['checkout_reminder_24h_2611x','pricing','basic_monthly'],['checkout_reminder_24h_2611','upgrade','pro_annual'],['checkout_reminder_24h_2611','pricing','pass']]) {
+    const href = mrr.conversionCheckoutHref('/api/stripe/checkout?intent_campaign='+source,surface,offer)
+    check(!href.includes('checkout_reminder'), 'sem atribuir outro caminho ao lembrete')
+  }
 
   // R1. Preserva buy_creator_<página> em intent_campaign e leva mrr0610_v1 em mrr_campaign
   check(mrr.MRR_CONVERSION_ENABLED === true, 'R1: MRR_CONVERSION_ENABLED deve seguir true')
@@ -93,7 +113,7 @@ function runSuite(overrides = {}) {
     }
   }
 
-  // R2. Sem buy_creator_ (ou com valor inválido), comportamento MRR padrão intacto + fail-closed
+  // R2. Campanhas sem tratamento especial continuam usando o marcador MRR.
   const normalHref = mrr.conversionCheckoutHref('/api/stripe/checkout?tier=basic&billing=monthly&intro=1', 'pricing', 'basic_monthly')
   const normalUrl = new URL(normalHref, 'https://www.usekineo.com')
   check(normalUrl.searchParams.get('intent_campaign') === 'mrr0610_v1_pricing_basic_monthly', 'R2: sem buy_creator_, intent_campaign recebe mrr0610_v1')
@@ -207,10 +227,15 @@ const MUTANTS = [
     desc: 'conversionCheckoutHref volta a sobrescrever intent_campaign=buy_creator_* com mrr0610_v1',
     overrides: () => mutateOnce(
       MRR_REL,
-      "  if (isBuyCreatorIntentCampaign(url.searchParams.get('intent_campaign'))) {\n    url.searchParams.set('mrr_campaign', mrrToken)\n  } else {\n    url.searchParams.set('intent_campaign', mrrToken)\n  }",
+      "  if (isBuyCreatorIntentCampaign(campaign) || reminder) {\n    url.searchParams.set('mrr_campaign', mrrToken)\n  } else {\n    url.searchParams.set('intent_campaign', mrrToken)\n  }",
       "  url.searchParams.set('intent_campaign', mrrToken)",
       'M1',
     ),
+  },
+  {
+    id: 'M1b',
+    desc: 'sobrescreve somente a origem do lembrete',
+    overrides: () => mutateOnce(MRR_REL, 'isBuyCreatorIntentCampaign(campaign) || reminder', 'isBuyCreatorIntentCampaign(campaign)', 'M1b'),
   },
   {
     id: 'M2',

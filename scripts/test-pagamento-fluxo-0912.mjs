@@ -169,8 +169,8 @@ function suite(src) {
     check(plain.html.includes('https://www.usekineo.com/pricing?') && !plain.html.includes('<img'), 'no film and no session → plan page, no image')
   })
   if (LEMBRETE_1H_NESTE_RAMO) {
-    check(/export function liveCheckoutUrl[\s\S]{0,400}session\.status === 'open'[\s\S]{0,200}RECOVERY_MIN_LIFE\) return null[\s\S]{0,80}stripeRecoveryUrl\(session\.url\)/.test(src.reminderServer), 'an open session goes back to the same Stripe page while it lives 1 h more')
-    check(src.reminderServer.includes('return { recoveryUrl: liveCheckoutUrl(session, Date.now()) }'), 'verification uses the open-session link')
+    check(/export function liveCheckoutUrl[\s\S]{0,400}session\.status === 'open'[\s\S]{0,200}OPEN_SESSION_MIN_LIFE\) return null[\s\S]{0,80}stripeRecoveryUrl\(session\.url\)/.test(src.reminderServer), 'an open session must have enough time remaining')
+    check(src.reminderServer.includes('return { recoveryUrl: liveCheckoutUrl(live, Date.now()) }'), 'verification uses the most recent live snapshot')
     check(src.reminderServer.includes('film: await readOwnFilm(admin, candidate.userId),'), 'the batch reads the person own film')
     check(src.reminderServer.includes('html: letter.html + emailFooterHtml(facts.userId)'), 'the HTML letter carries the unsubscribe footer')
     check(/CHECKOUT_REMINDER_MAX_AGE = 24 \* 60 \* 60 \* 1000/.test(src.reminderServer), 'still inside the 24 h lifecycle window')
@@ -239,7 +239,7 @@ const MUTANTS_ALL = [
   ['letter without the film', mutate('letter', '  const filmBlock = film\n', '  const filmBlock = false\n')],
   ['letter accepts any image host', mutate('letter', "  const film = facts.film && FILM_THUMB.test(facts.film.imageUrl) ? facts.film : null", '  const film = facts.film ?? null')],
   ['letter title unescaped', mutate('letter', "'<p style=\"margin:0 0 16px;text-align:center;font-weight:bold;color:#0f172a\">' + escapeHtml(film.label)", "'<p style=\"margin:0 0 16px;text-align:center;font-weight:bold;color:#0f172a\">' + film.label")],
-  ['verification back to the expired-session link only', mutate('reminderServer', 'return { recoveryUrl: liveCheckoutUrl(session, Date.now()) }', 'return { recoveryUrl: liveRecoveryUrl(session, Date.now()) }')],
+  ['verification back to the expired-session link only', mutate('reminderServer', 'return { recoveryUrl: liveCheckoutUrl(live, Date.now()) }', 'return { recoveryUrl: liveRecoveryUrl(live, Date.now()) }')],
   ['suppression read removed', mutate('reminderServer', 'const suppression = await loadLifecycleSuppression(admin, [candidate.userId])', 'const suppression = { optedOut: new Set(), unsubscribed: new Set() }')],
   ['open session ignored', mutate('reminderServer', "  if (session.status === 'open') {", '  if (false) {')],
   ['batch skips the film', mutate('reminderServer', 'film: await readOwnFilm(admin, candidate.userId),', 'film: null,')],

@@ -38,7 +38,12 @@ export function conversionCheckoutHref(href: string, surface: ConversionSurface,
   const url = new URL(href, 'https://www.usekineo.com')
   if (url.pathname !== '/api/stripe/checkout' || !/^(pass|starter|basic|pro)(_(monthly|annual))?$/.test(offer)) return href
   const mrrToken = `${MRR_CONVERSION_VERSION}_${surface}_${offer}`
-  if (isBuyCreatorIntentCampaign(url.searchParams.get('intent_campaign'))) {
+  const campaign = url.searchParams.get('intent_campaign')
+  // Preserve reminder attribution separately from the offer version.
+  // This is a visit source, never proof of a recovered payment.
+  const reminder = surface === 'pricing' && campaign === 'checkout_reminder_24h_2611'
+    && /^(starter|basic|pro)_(monthly|annual)$/.test(offer)
+  if (isBuyCreatorIntentCampaign(campaign) || reminder) {
     url.searchParams.set('mrr_campaign', mrrToken)
   } else {
     url.searchParams.set('intent_campaign', mrrToken)
