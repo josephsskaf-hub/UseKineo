@@ -85,6 +85,15 @@ for (const text of ['The girl never opens the box.', 'The girl opens it?', 'A me
   assert.equal(audit(one(inverse),[text]).skipped,1,text)
 }
 assert.equal(audit(one(action+' '+inverse),[action]).skipped,1)
+for (const marker of ['','Shot action: ']) {
+  const portrait='Identity: a boy with brown eyes and a red shirt. '+marker
+  const shot=portrait+'The boy smiles.'
+  assert.equal(audit(one(shot),['A menina sorri.']).actor,1)
+  assert.equal(audit(one(shot),['El niño sonríe.']).checked,1)
+  for (const suspect of [portrait+'The girl smiles.',shot.replace('brown eyes','brown eyes and a girl'),
+    shot.replace('red shirt','red shirt with @Image1'),shot.replace('boy with','boy opens a box with'),
+    portrait+shot,shot+' He looks back.']) assert.equal(audit(one(suspect),['The girl smiles.']).skipped,1)
+}
 assert.equal(audit(one(action),['The girl opens the door.',action]),undefined)
 assert.equal(audit(one(action).replace('shot 1','shot 2'),[action]),undefined)
 assert.equal(audit(one(action).replace('0-15','1-15'),[action]),undefined)

@@ -1,4 +1,4 @@
-import { fields, readBeat, withoutPageDirection } from './shotBeat'
+import { fields, portraitAction, readBeat, withoutPageDirection } from './shotBeat'
 import { visualClaims } from './shotFidelity'
 import { eixoCurtoKling4, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { KLING25_SHOT_AXES } from './klingShots'
@@ -51,7 +51,8 @@ function compareShots(prompt: unknown, lines: readonly string[] | undefined, sec
     const standalone = (i === 0 || !lines[i-1] || /[.!?]$/.test(lines[i-1].trim())) &&
       (i === lines.length-1 || /[.!?]$/.test(lines[i].trim()))
     const requested = standalone && claims[i] === lines[i].trim() && readBeat(claims[i])
-    const shown = readBeat(visualPart(shot[4]))
+    const part = visualPart(shot[4])
+    const shown = portraitAction(part)?.beat ?? readBeat(part)
     if (!requested || !shown) { counts.skipped++; continue }
     // Missing detail is inconclusive. Only count a conflict on two explicit facts.
     const conflicts = fields.filter(k => requested[k] && shown[k] && requested[k] !== shown[k])

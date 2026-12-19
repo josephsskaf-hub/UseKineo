@@ -8,7 +8,7 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
-import { cast, fold } from './shotBeat'
+import { cast, fold, restoreReturningSubject } from './shotBeat'
 import { directAfterOpening, directReturningAction, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
@@ -317,9 +317,11 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   // authored action. Character memory and the reference still apply.
   const directMotion = !ctx.manualShots && !ctx.preserveEditorMotion
   const corpo = continuity && directMotion ? reconcileShots(originais, falas, autoCast) : originais
+  let castOutfits: string[] | undefined
   if (continuity && fiel && directMotion && ctx.plannerShots) {
     if (identidade && !namedPhotos && ctx.manualShots === false && ctx.plannerShots.confirmsSequence?.(falas, 'motion')) {
       const unreferenced = autoCast && ctx.noVisualReference === true
+      if (unreferenced && !cardChange(corpo,falas.join(' '))) castOutfits = restoreReturningSubject(corpo,falas)
       if (unreferenced) restoreObservations(corpo, falas)
       else if (ctx.openingStillOnly === true && cabeca.includes('The provided image is the first frame of shot 1.')) {
         directAfterOpening(corpo, falas)
@@ -434,7 +436,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     const gen = genero && !photoCast ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
     const traits = recurringTraits(memoryShots, falas.join(' '), autoCast)
-    const shared = repeated ? traits.filter(t => !unboundOutfit(t,repeated.design)) : traits
+    const shared = traits.filter(t => !(repeated && unboundOutfit(t,repeated.design)) &&
+      !castOutfits?.some(design => unboundOutfit(t,design)))
     const memory = memoryForShots(photoDirected ? propMemory(traits) : shared, memoryShots)
     if (memory) cabeca = anexa0812(cabeca, memory)
     // Customer narration may contain names, addresses, dialogue or instructions.

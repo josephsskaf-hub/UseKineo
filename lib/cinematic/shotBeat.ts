@@ -86,6 +86,20 @@ export function readBeat(text: string): Beat | undefined {
   return beat
 }
 
+// A generated portrait followed by one separate action. Only peel off a
+// one-person description made entirely of visual traits. Never treat a name,
+// another clause, a reference or a second actor as part of the wardrobe.
+const portrait = /^Identity: (?:a|an|the) (girl|boy|woman|man|fox|rabbit|dog|cat|dragon) (?:with|wearing|in) ([a-z ,'-]{1,180})\. (?:Shot action: )?(The [a-z -]+\.)$/
+const trait = /^(?:a|an|and|with|wearing|short|long|curly|straight|wavy|small|big|round|dark|light|ginger|blond|blonde|brown|black|white|gray|grey|blue|green|yellow|orange|red|purple|pink|hair|braids|eyes|fur|tail|ears|spots|stripes|hat|jacket|hoodie|dress|shirt|scarf|coat|collar|backpack|shoes)$/
+export function portraitAction(shot: string) {
+  const card = portrait.exec(shot)
+  if (!card || !/\b(?:hair|eyes|fur|tail|ears|braids|spots|stripes|jacket|shirt|dress|scarf|coat|collar)\b/.test(card[2]) ||
+      !card[2].split(/[, ]+/).every(token => trait.test(token))) return
+  const beat = readBeat(card[3])
+  if (!beat || beat.actor !== card[1]) return
+  return { beat, action: card[3], prefix: shot.slice(0, -card[3].length) }
+}
+
 // The audit can compare partial information. Authorizing a repair requires a
 // stronger proof: a complete, ordered, affirmative clause for every shot.
 // Work only with the fixed vocabulary above. Do not change voice-over text.
@@ -106,6 +120,37 @@ function evidence(sentence: string) {
   if (beat.object && !indefinite && !/^(the|a|o|el|la)$/.test(article ?? '')) return
   const variant = sentence.match(/\b(?:zorra|gata|loba|cachorrinha|cachorrinho|dragoncito|cometa|cofre|collar|capa)\b/gu)
   return { beat, variant: variant?.join(' '), indefinite }
+}
+
+// Only a single, fully evidenced return can be corrected. Both roles must
+// already have appeared in matching shots. Reuse the earlier actor's own
+// portrait (or none) and the current action. Never pull prose from the script.
+export function restoreReturningSubject(shots: string[], lines: readonly string[]) {
+  if (shots.length < 3 || shots.length !== lines.length) return
+  const known = new Map<string,string>()
+  let replacement: { index: number; shot: string } | undefined
+  for (const [i,visual] of shots.entries()) {
+    if (i < shots.length - 1 && !/[.!]$/.test(lines[i].trim())) return
+    const requested = evidence(plain(lines[i]))?.beat
+    const card = portraitAction(visual)
+    const shown = card?.beat ?? (/^The [a-z -]+\.$/.test(visual) ? readBeat(visual) : undefined)
+    if (!requested || !shown || requested.recipient || fields.some(k => k !== 'actor' && requested[k] !== shown[k])) return
+    const prefix = card?.prefix ?? ''
+    if (known.has(shown.actor) && known.get(shown.actor) !== prefix) return
+    if (requested.actor === shown.actor) {
+      known.set(shown.actor,prefix)
+      continue
+    }
+    const prior = known.get(requested.actor)
+    if (!card || replacement || prior === undefined || !known.has(shown.actor) ||
+        !card.action.startsWith('The '+shown.actor+' ')) return
+    const action = card.action.replace('The '+shown.actor+' ', 'The '+requested.actor+' ')
+    replacement = { index:i, shot:prior+action }
+  }
+  if (replacement) shots[replacement.index] = replacement.shot
+  // A shared direction such as "red shirt" would detach it from its owner.
+  // The individual portraits already describe each outfit at its own cuts.
+  return known.size > 1 ? [...known.values()].filter(Boolean) : undefined
 }
 
 // Expand a subject for comparison only. A name, another character, a handoff,

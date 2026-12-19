@@ -395,3 +395,54 @@ for(const variant of [family[2].replace('ginger','black'), 'The girl smiles.', '
 for (const own of ['two children with brown hair', 'the twins with red hair', 'the girl and boy with gray eyes', 'a visitor'])
   assert.doesNotMatch(shortCast(family.map(x=>x.replace(designCard,'Identity: '+own+'. ')),familyLines),/Repeated Identity/,own)
 console.log('Identity cards: isolated reverse angles and inserts, first-frame and text-only, three looks, guarded edits and conflicts')
+
+// An automatic close-up can accidentally reuse the first actor and card.
+// The independent audit must see that conflict even if repair is disabled.
+const otherCard='Identity: a boy with curly black hair, a red shirt and blue shoes. '
+const returningLines=[
+  ['The girl waits.', 'The boy arrives.', 'The boy smiles.'],
+  ['A menina espera.', 'O menino chega.', 'O menino sorri.'],
+  ['La niña espera.', 'El niño llega.', 'El niño sonríe.'],
+]
+function returnPrompt(scenes,lines,overrides={}) {
+  const input=single('on','kling/v4/text-to-video',{...base,multi_prompt:scenes.map(prompt=>({prompt,duration:5}))}).entrada
+  const config={...options,falas:lines,plannerShots:policy(lines.join(' '),lines.join(' '),false,[])}
+  const result=stage(input.prompt,{...config,...overrides})
+  assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),input.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
+  return result
+}
+for (const look of ['photoreal','animated3d','anime']) for (const lines of returningLines) for (const prior of [otherCard,'']) {
+  const shots=[family[0],prior+'The boy arrives.',family[2]]
+  const corrected=[...shots.slice(0,2),prior+'The boy smiles.']
+  const result=returnPrompt(shots,lines,{look})
+  assert.equal(result,returnPrompt(corrected,lines,{look}))
+  assert.doesNotMatch(result.split('\n')[0],/red shirt|yellow jacket|gray backpack/)
+  assert.match(result.split('\n').at(-1),/The boy smiles\./)
+  assert.doesNotMatch(result.split('\n').at(-1),/ginger|yellow jacket/)
+  assert.equal(audit(result,lines).checked,3)
+  assert.equal(audit(result,lines).mismatched,0)
+  const control=returnPrompt(shots,lines,{look,plannerShots:undefined})
+  assert.equal(audit(control,lines).checked,3)
+  assert.equal(audit(control,lines).actor,1)
+}
+const copied=[family[0],otherCard+'The boy arrives.',family[2]]
+const leads=returningLines[0]
+for (const protectedOptions of [{manualShots:true},{manualShots:undefined},{preserveEditorMotion:true},
+  {noVisualReference:false},{modos:{identidade:'off'}},{modos:{fiel:'off'}},{modos:{continuidade:'off'}},
+  {plannerShots:policy(leads.join(' '),'The girl smiles.',false,[])}]) {
+  assert.match(returnPrompt(copied,leads,protectedOptions).split('\n').at(-1),/The girl smiles\./)
+}
+assert.match(short(copied,leads,{plannerShots:policy(leads.join(' '),null,false,[])}).split('\n').at(-1),/The girl smiles\./)
+for (const last of ['He smiles.', 'The man smiles.', 'The boy waits.', 'A boy smiles.', 'The boy smiles at the station.']) {
+  assert.match(returnPrompt(copied,[leads[0],leads[1],last]).split('\n').at(-1),/The girl smiles\./)
+}
+assert.match(returnPrompt(copied,leads.map(line=>line.slice(0,-1))).split('\n').at(-1),/The girl smiles\./)
+const swappedBack=[copied[1],copied[0],otherCard+'The boy smiles.']
+const switched=returnPrompt(swappedBack,['The boy arrives.','The girl waits.','The girl smiles.'])
+assert.match(switched.split('\n').at(-1),/ginger hair.*The girl smiles\./)
+assert.doesNotMatch(switched.split('\n')[0],/red shirt|yellow jacket|gray backpack/)
+for (const last of [family[2].replace('ginger','black'),family[2].replace('hair','hair and a boy'),
+  family[2].replace('hair','hair and Nina'), family[2]+' A mirror shines.', 'The girl smiles.']) {
+  assert.match(returnPrompt([...copied.slice(0,2),last],leads).split('\n').at(-1),/The girl smiles\./)
+}
+console.log('18 returning-actor repairs, 18 audit controls and protected card, script, photo and motion cases')
