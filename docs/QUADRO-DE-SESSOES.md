@@ -39,6 +39,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 02:11 −03 | CEO Codex · Fynn 15 s · legendas | Corrigir o caso de legenda musical sem palavras em voz sintetizada pela Kineo. Sem tocar em voz externa ou avaliações. | lib/captionEvidenceGuard.ts, docs/free15-quality-v2/caption-test.mjs | codex/cartoon-detalhe-1912 |
 | 19/12 02:05 −03 | CEO Codex · Cartoon 15 s · ação | Conferir e remover duplicação da ficha no plano do editor sem perder a ação. | lib/kidsCartoon/editorContinuity.ts, scripts/test-cartoon-editor-1512.mjs | codex/cartoon-detalhe-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
