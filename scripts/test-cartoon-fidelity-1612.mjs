@@ -46,7 +46,8 @@ await check('editor directions survive the actual dispatch paths',()=>{
   const reviewer=readFileSync('lib/cinematic/juizMultiBloco1112.ts','utf8')
   assert.match(reviewer,/julgarEConsertarBlocos1112\(\{[^}]*manualShots:\s*args\.manualShots/)
   assert.equal((route.match(/confirmsSequence: plannerShots \? plannerShots\.confirmsSequence : undefined/g)??[]).length,2)
-  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas:/g)??[]).length,2)
+  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas:/g)??[]).length,1)
+  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, openingStillOnly: typeof openingStillOnly !== 'undefined' && openingStillOnly, falas:/g)??[]).length,1)
   const gate=route.match(/const noVisualReference = [^\n]+\n\s+![^\n]+/)?.[0]
   assert.ok(gate)
   const stills=[null,'https://example.invalid/second.jpg',null]

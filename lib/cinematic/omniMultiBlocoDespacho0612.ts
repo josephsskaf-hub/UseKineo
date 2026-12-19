@@ -1,6 +1,7 @@
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
 import { visualClaims } from './shotFidelity'
+import { inspectFinalShots, sumShotAudits } from './finalShotAudit'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
@@ -85,6 +86,7 @@ export type DespachoOmniMultiBlocoResultado0612 =
       custoEstUsd: number
       posts: number
       fallbacksSemRef: number
+      shotAudit?: ReturnType<typeof inspectFinalShots>
       /** KINEO-PROTAGONISTA-POR-STILL-1112 — blocos 2+ que passaram a usar o still do bloco 1 como referência (0 = o de antes) */
       stillComoReferencia1112?: number
       /** KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra da escrita fez no pedido (planejador + texto do juiz). */
@@ -186,7 +188,12 @@ function fallbackBlocoSemRef0612(
   const promptLimpo = bloco.cartoon ? cartoonWithoutImages(prompt, bloco.cartoon) : prompt
     .replace(/\s*REFERENCES:[^\n]*/g, '')
     .replace(/\s*CHARACTER CONTINUITY:[^\n]*/g, '')
-    .replace(/the (?:person|animal|character) in the (?:first|second) reference image/gi, 'the main character')
+    // A rejected group of photos leaves no usable image index. Keep the names
+    // in generated foreground notes. Never collapse two different roles into one.
+    .replace(/ \((?:<IMAGE_REF_[01]>|@Image[12]|the (?:person|animal|character) in the (?:first|second) reference image)\)(?= (?:and |clearly visible ))/gi, '')
+    .replace(/the (person|animal|character) in the (first|second) reference image/gi, 'the $2 $1')
+    .replace(/<IMAGE_REF_0>|@Image1\b/gi, 'the first character')
+    .replace(/<IMAGE_REF_1>|@Image2\b/gi, 'the second character')
     .trim()
   if (stillUrl && /^https:\/\/\S+$/.test(stillUrl)) {
     return {
@@ -230,6 +237,7 @@ export async function despacharOmniMultiBloco0612(args: {
   cartoon?: CartoonCast
   manualShots?: boolean
   confirmsSequence?: (lines: readonly string[]) => boolean
+  openingStillOnly?: boolean
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
@@ -254,6 +262,7 @@ export async function despacharOmniMultiBloco0612(args: {
     cartoon: args.cartoon,
     manualShots: args.manualShots,
     confirmsSequence: args.confirmsSequence,
+    openingStillOnly: args.openingStillOnly,
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
@@ -314,6 +323,11 @@ export async function despacharOmniMultiBloco0612(args: {
       })) : null
   const directed = !pair && args.aspecto === '9:16' && directRiverFilm(args.casaExata, args.segundosAlvo, args.narracaoCompleta, plano.blocos.map(b=>b.duration))
   if (directed) plano.blocos.forEach((b,i)=>{ b.input = { ...b.input, prompt: directed[i] } })
+  // Rebind after review. A split sentence or shifted narration is not evidence.
+  let auditLines: ReturnType<typeof reviewLines> | undefined
+  if (!pair && !directed && args.manualShots === false) {
+    try { auditLines = reviewLines(plano, args.cenas) } catch { /* diagnostic only */ }
+  }
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -326,8 +340,9 @@ export async function despacharOmniMultiBloco0612(args: {
           const job = await args.submit(request, model)
           return { ok: true as const, bloco, job, inputUsado: receipt }
         }
+        const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
         const job = await args.submit(bloco.input as unknown as Record<string, unknown>, bloco.model)
-        return { ok: true as const, bloco, job, inputUsado: bloco.input as unknown as Record<string, unknown> }
+        return { ok: true as const, bloco, audit, job, inputUsado: bloco.input as unknown as Record<string, unknown> }
       } catch (err) {
         const http4xx = erroHttp4xx(err)
         const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
@@ -340,8 +355,9 @@ export async function despacharOmniMultiBloco0612(args: {
             posts++
             fallbacksSemRef++
             args.onPost?.()
+            const audit = inspectFinalShots(alt.input.prompt, auditLines?.[index], bloco.duration)
             const jobAlt = await args.submit(alt.input, alt.model)
-            return { ok: true as const, bloco, job: jobAlt, inputUsado: alt.input }
+            return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: alt.input }
           } catch (err2) {
             return { ok: false as const, indice: bloco.indice, erro: String(err2 instanceof Error ? err2.message : err2) }
           }
@@ -368,6 +384,7 @@ export async function despacharOmniMultiBloco0612(args: {
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
+    shotAudit: sumShotAudits(aceitos.map(r => 'audit' in r ? r.audit : undefined)),
     ids: aceitos.map((r) => r.job.requestId),
     models: aceitos.map((r) => r.job.model),
     clipSeconds: aceitos.map((r) => r.bloco.duration),

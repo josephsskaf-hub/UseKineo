@@ -20,6 +20,15 @@ const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amar
 const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
 const vocab = (options: string[]) => options.map(entry => ({ word:entry.split('|')[0], test:new RegExp('^(?:' + entry + ')$') }))
 const cast = vocab(actors), objects = vocab(items), hues = vocab(colors)
+
+// The final check uses the same closed vocabulary as the direction pass.
+// Never return an arbitrary name, customer text or an unrecognised adjective.
+export function shotTerm(kind: 'actor' | 'object' | 'color', token: string) {
+  const words = kind === 'actor' ? cast : kind === 'object' ? objects : hues
+  const value = fold(token)
+  return words.find(t => t.test.test(value))?.word
+}
+
 const article = '(?:(?:a|an|the|um|uma|o|un|una|el|la) )?'
 const change = /\b(?:another|other|both|second|two|different|changes?|changed|swaps?|switches|replaces?|turns?|takes? off|puts? on|hands over|trades?|gives?|drops?|leaves?|removes?|loses?|paints?|painted|new|later|next day|before|after|meanwhile|flashback|imagines?|dreams?|without|not|never|no|missing|except|instead|if|might|would|could|wants?|tries|outr[oa]|otr[oa]|nov[oa]|nuev[oa]|dois|duas|dos|segund[oa]|troca|muda|tira|pinta|larga|deixa|perde|entrega|depois|mais tarde|nao|sem|nunca|antes|sonha|cambia|quita|deja|despues|sin|talvez|tal vez|si|se)\b|n['’]t\b|[?"“”]/i
 const guarded = /@(?:image|video|audio)|<image_ref_|https?:|(?:^|\s)(?:no|avoid) (?:extra )?(?:people|humans|characters)|\b(?:caption|reads|written|lettering|sign says|dialogue:)\b/i
@@ -241,6 +250,37 @@ function ambiguousFragments(lines: readonly string[]) {
   }
   return skip
 }
+// A lone opening frame is the identity reference, not a pose to repeat.
+// Only the planner may opt in after confirming every beat. Work on a copy:
+// the frame, cast, props, clothes, camera, place and all other words are immutable.
+export function directAfterOpening(shots: string[], lines: readonly string[], axis?: (index: number) => string) {
+  const changed = new Set<number>()
+  if (shots.length !== lines.length || shots.length < 2 || shots.some(s => guarded.test(s)) ||
+      unconfirmedClaim(lines.join(' ')) || !independentBeats(lines)) return changed
+  // Strip only a verified camera prefix; preserve it byte for byte in the result.
+  const heads = shots.map((s,i) => {
+    if (!axis) return ''
+    const medium = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(s)?.[0]
+    const head = medium && medium + axis(i) + '. '
+    return head && s.startsWith(head) ? head : ''
+  })
+  const candidates = alignVisualFacts(shots.map((s,i) => s.slice(heads[i].length)), lines)
+  restoreObservations(candidates, lines)
+  for (let i = 1; i < shots.length; i++) {
+    const original = shots[i].slice(heads[i].length)
+    if (original === candidates[i]) continue
+    const from = / (opens|closes|lifts|picks up) /.exec(original)
+    if (!from) continue
+    const alternatives = ['watches']
+    if (from[1] === 'opens') alternatives.push('closes')
+    if (from[1] === 'closes') alternatives.push('opens')
+    if (!alternatives.some(v => original.replace(from[0], ' '+v+' ') === candidates[i])) continue
+    shots[i] = heads[i] + candidates[i]
+    changed.add(i)
+  }
+  return changed
+}
+
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]
   const states = reversibleStates(lines)

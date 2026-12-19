@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
+import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -673,6 +673,7 @@ export function montarBlocosOmni0612(args: {
   cartoon?: CartoonCast
   manualShots?: boolean
   confirmsSequence?: (lines: readonly string[]) => boolean
+  openingStillOnly?: boolean
   segundosAlvo: number
   aspecto?: string | null
   cenas: readonly CenaParaBlocoOmni0612[]
@@ -739,6 +740,9 @@ export function montarBlocosOmni0612(args: {
   const observations = confirmedPlan
     ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: OMNI_SHOT_MAX_CODEPOINTS })
     : undefined
+  const afterOpening = confirmedScript && args.openingStillOnly === true && !cartoon?.editor &&
+    !args.referencias?.length && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)
+    ? directAfterOpening(corrected, lines, eixoCurtoKling4) : undefined
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
@@ -785,9 +789,9 @@ export function montarBlocosOmni0612(args: {
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
   const visibleObservation = (index: number, prompt: string) => {
-    if (!observations?.has(index)) return false
+    if (!observations?.has(index) && !afterOpening?.has(index)) return false
     const visible = cabePlano1112(preparaPlano0912(corrected[index]))
-    return visible.includes(' watches ') && prompt.includes(visible)
+    return !!visible && (afterOpening?.has(index) || visible.includes(' watches ')) && prompt.includes(visible)
   }
   // Match the original card before it is moved to the end of a shot. Only
   // substitute intact, single-use shots. Split beats must never replay a gesture.
