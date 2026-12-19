@@ -45,7 +45,7 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
   if (!shots.length) return ''
   if (referenceCount > 0) {
     const owner = referenceCount === 1 ? 'Use the photo for its subject only.' :
-      'Keep each photo paired with its own subject, even when positions reverse. Never blend faces or exchange markings.'
+      'Keep each photo paired with its own subject, even when positions reverse. Never assign identity by screen position. Never blend faces or exchange markings.'
     return owner + ' On re-entry, match the original face, markings and scale. Follow scripted changes. Do not add anyone to an empty shot.'
   }
   if (shots.length < 2) return ''
@@ -53,12 +53,21 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
   const narrative = bindingStory(shots, spoken)
   const ambiguous = conflictingNamedRoles([...shots, spoken])
   if (hasVisualChange(narrative, ambiguous) || depiction.test(narrative) || transfer.test(narrative)) return rule
+  // A generated model sheet is metadata, not evidence that its subject
+  // appears. Count roles only in the action. Different sheets can describe
+  // different individuals of the same species, so do not join them.
+  const sheets = new Set<string>()
+  const actions = shots.map(s => s.replace(/(?:^|\. )Identity: ([^.\r\n]+)\.(?= |$)/g, (_, sheet: string) => {
+    sheets.add(sheet)
+    return '. '
+  }))
+  if (sheets.size > 1 || actions.some(s => /\bIdentity:/.test(s))) return rule
   const cues: string[] = []
-  for (const role of new Set(shots[0].toLowerCase().match(visualRole) ?? [])) {
+  for (const role of new Set(actions[0].toLowerCase().match(visualRole) ?? [])) {
     if (ambiguous.has(role) || many(role, narrative)) continue
     const word = new RegExp('\\b' + role + '\\b', 'gi')
-    if (shots.some(s => (s.match(word)?.length ?? 0) > 1 || negated(role, s))) continue
-    const returns = shots.flatMap((s, i) => i > 0 && s.match(word) ? [i + 1] : [])
+    if (actions.some(s => (s.match(word)?.length ?? 0) > 1 || negated(role, s))) continue
+    const returns = actions.flatMap((s, i) => i > 0 && s.match(word) ? [i + 1] : [])
     if (returns.length) cues.push(role + ' in ' + (returns.length === 1 ? 'shot ' : 'shots ') + returns.join(', '))
     if (cues.length === 3) break
   }

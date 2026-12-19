@@ -214,17 +214,35 @@ export function matchPlannerFact(shots: string[], lines: readonly string[], poli
   shots[i] = repairFact(shots[i], fact)
 }
 
+// A detail is not a new actor. Accept only a closed, object-only clause.
+// Keep the full motion and qualifiers so a falling key cannot match a resting one.
+function detailBeat(text: string) {
+  const clause = text.replace(/^insert shot\. /, '').replace(/[.!]$/, '')
+  const key = keyAlone.exec(clause)
+  if (key) return (key[1] || key[3] ? 'golden key' : 'key') + (/(?:on the table|na mesa|en la mesa)$/.test(clause) ? ' on table' : '')
+  if (clause.startsWith('only ') && propInsert(clause)) return clause
+}
+
+// Read through a short generated card only if it names the same species
+// and matches the opening card exactly. Keep that card intact on the wire.
+const leadCard = new RegExp('^identity: (?:[a-z]+, )?(?:a |an |the )?(?:(?:tiny|little|young|baby|small|' + colors +
+  ') ){0,2}([a-z]+)(?: with (?:a |an )?(?:' + colors + ') (?:tail|tail tip|ears|paws|fur|eyes|markings|spots))?\\. ')
+
 // A verb can belong to a different beat ("opens ... closes"). Require a
 // complete, ordered agreement with the brief, never just a keyword match.
 function beatAction(s: string) {
-  const m = action.exec(scenePlace(normalize(s.trim())).core)
+  const text = normalize(s.trim())
+  const detail = detailBeat(text)
+  if (detail) return {actor: undefined, verb: undefined, item: detail, place: undefined}
+  const {core,place} = scenePlace(text)
+  const m = action.exec(core)
   if (!m || m[2] || m[5]) return
   const actor = animals.get(m[1]), verb = verbs.get(m[4]), item = items.get(m[6])
-  if (actor && verb && item) return {actor, verb, item}
+  if (actor && verb && item) return {actor, verb, item, place}
 }
 type Beat = NonNullable<ReturnType<typeof beatAction>>
 function sameAction(a: Beat, b: Beat | undefined) {
-  return !!b && a.actor === b.actor && a.verb === b.verb && a.item === b.item
+  return !!b && a.actor === b.actor && a.verb === b.verb && a.item === b.item && a.place === b.place
 }
 function orderedActions(request: string, original: string | null | undefined) {
   const split = (s: string) => s.trim().split(/(?:[.!]\s+|\r?\n)+/, 7).map(beatAction)
@@ -385,27 +403,32 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
   // Protect the opening frame. One reversed action may be repaired only when
   // every other shot is in place and the same action is requested elsewhere.
   const ordered = identity && order?.length === lines.length && order.every((a,i) => sameAction(a, beatAction(lines[i])))
-  const drift = ordered ? visuals.flatMap((v,i) => sameAction(order[i], beatAction(v)) ? [] : [i]) : []
+  const drift = ordered && order.every(a => a.actor) ? visuals.flatMap((v,i) => sameAction(order[i], beatAction(v)) ? [] : [i]) : []
   // Both the customer and every spoken beat agree. Change one isolated
   // substitution, never a hand-off, outfit, photo, second lead or a new action.
-  if (identity && solo && shots.length >= 3) {
-    const drift: number[] = []
+  const lead = solo || (ordered && order.every(a => !a.actor || a.actor === order[0].actor) ? order[0].actor : undefined)
+  if (identity && lead && shots.length >= 3) {
+    const substitutions: number[] = []
+    const openingCard = leadCard.exec(visuals[0])
+    const card = openingCard?.[1] === lead ? openingCard[0] : undefined
+    const actors = visuals.map(v => card && v.startsWith(card) ? v.slice(card.length) : v)
     const anchored = visuals.every((scene, i) => {
-      const seen = action.exec(scene)
-      const said = action.exec(lines[i])
-      if (!seen || !said || seen[2] || said[2] || !animals.has(seen[1]) || animals.get(said[1]) !== solo ||
+      const detail = detailBeat(scene)
+      if (detail) return i > 0 && detail === detailBeat(lines[i])
+      const picture = scenePlace(actors[i]), speech = scenePlace(lines[i])
+      const seen = action.exec(picture.core)
+      const said = action.exec(speech.core)
+      if (picture.place !== speech.place || !seen || !said || seen[2] || said[2] ||
+          animals.get(seen[1]) !== seen[1] || animals.get(said[1]) !== lead ||
           !items.has(seen[6]) || items.get(said[6]) !== seen[6] || seen[5] !== said[5] ||
           !verbs.has(said[4]) || verbs.get(said[4]) !== seen[4]) return false
-      if (seen[1] !== solo) drift.push(i)
+      if (seen[1] !== lead) substitutions.push(i)
       return true
     })
-    if (anchored && drift.length === 1 && drift[0] > 0) {
-      const i = drift[0]
-      const seen = action.exec(visuals[i])!
-      if (visuals[i].startsWith('the ')) {
-        shots[i] = shots[i].replace(new RegExp('\\bthe ' + seen[1] + ' ' + seen[4] + '\\b', 'i'),
-          part => part.replace(new RegExp('\\b' + seen[1] + '\\b', 'i'), solo))
-      }
+    if (anchored && substitutions.length === 1 && substitutions[0] > 0) {
+      const i = substitutions[0]
+      shots[i] = correctActionInPlace(shots[i], actors[i], lines[i], picture =>
+        picture.replace(/^(the )[a-z]+(?= )/i, (_, article: string) => article + lead))
     }
   }
   let outfit: Outfit | undefined
@@ -413,7 +436,7 @@ export function alignCartoonShots(shots: string[], speech: readonly string[], id
     const scene = visuals[i]
     const line = lines[i]
     const prop = propInsert(scene)
-    if (prop && prop === propInsert(line)) {
+    if ((prop && prop === propInsert(line)) || (keyAlone.test(scene) && detailBeat(scene) === detailBeat(line))) {
       if (/^(?:insert shot\. |only )/.test(scene)) {
         shots[i] += ' Object-only insert. Keep the cast off camera. No extra people or animals.'
       }

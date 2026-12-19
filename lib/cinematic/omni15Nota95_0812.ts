@@ -258,7 +258,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     if (period) cabeca = anexa0812(cabeca, period)
     if (identidade) matchPlannerFact(corpo, falas, ctx.plannerShots, cabeca.includes('The provided image is the first frame of shot 1.'))
     if (ctx.look === 'animated3d') {
-      alignCartoonShots(corpo, falas, identidade && ctx.plannerShots.costume, ctx.plannerShots.requested, ctx.plannerShots.solo, ctx.plannerShots.order)
+      alignCartoonShots(corpo, falas, identidade && !namedPhotos && ctx.plannerShots.costume, ctx.plannerShots.requested, ctx.plannerShots.solo, ctx.plannerShots.order)
     }
   }
   // Infer from the reconciled storyboard, before adding directions such as
