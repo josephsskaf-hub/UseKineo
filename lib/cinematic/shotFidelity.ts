@@ -33,6 +33,30 @@ const leadRole = '(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|blac
 const lead = leadRole+'(?: (?:in|wearing) (?:a |an |the )?'+garment+')?'
 const modifiers = '(?:(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}|(?:small|old|little) (?:'+english(colors)+') (?:wooden|leather) )'
 const singleAction = new RegExp('^'+camera+lead+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )'+modifiers+'('+english(items)+')[.!]?$', 'i')
+// Only for an exact, confirmed script and an automatic plan without a
+// reference. Looking at a prop does not imply picking it up or opening it.
+// Keep this separate from enact: the early adapter cannot verify authorship.
+const observation = new RegExp('^'+article+'('+actors.join('|')+') (?:only |apenas |solo )?(?:watches|looks at|observes|observa|olha para|mira) '+article+'('+modifiers+')('+items.join('|')+')[.!]$')
+const handling = new RegExp('^'+camera+'(?:the |an? )?('+english(actors)+') (opens|closes|lifts|picks up) (?:the |an? )('+modifiers+')('+english(items)+')[.!]?$', 'i')
+function restoreObservation(shot: string, speech: string) {
+  const requested = observation.exec(fold(speech))
+  if (!requested) return shot
+  const start = prefix.exec(shot)?.[0].length ?? 0
+  const end = suffix.exec(shot)?.index ?? shot.length
+  const core = shot.slice(start,end)
+  const shown = handling.exec(core)
+  if (!shown || shown[3].toLowerCase() !== requested[2]) return shot
+  if (cast.find(t => t.test.test(requested[1]))?.word !== shown[1].toLowerCase() ||
+      objects.find(t => t.test.test(requested[3]))?.word !== shown[4].toLowerCase()) return shot
+  return shot.slice(0,start) + core.replace(' '+shown[2]+' ', ' watches ') + shot.slice(end)
+}
+
+export function restoreObservations(shots: string[], lines: readonly string[]) {
+  if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
+      unconfirmedClaim(lines.join(' ')) || !independentBeats(lines)) return
+  for (let i = 0; i < shots.length; i++) shots[i] = restoreObservation(shots[i], lines[i])
+}
+
 // When the script both opens and closes a prop, only the ordered Cartoon
 // pass has the brief and the complete sequence. An early repair would bypass
 // its intent checks, including on the second pass through the provider adapter.

@@ -46,12 +46,12 @@ await check('editor directions survive the actual dispatch paths',()=>{
   const reviewer=readFileSync('lib/cinematic/juizMultiBloco1112.ts','utf8')
   assert.match(reviewer,/julgarEConsertarBlocos1112\(\{[^}]*manualShots:\s*args\.manualShots/)
   assert.equal((route.match(/confirmsSequence: plannerShots \? plannerShots\.confirmsSequence : undefined/g)??[]).length,2)
-  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, allowMissingHue, falas:/g)??[]).length,2)
-  const gate=route.match(/const allowMissingHue = [^\n]+\n\s+![^\n]+/)?.[0]
+  assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas:/g)??[]).length,2)
+  const gate=route.match(/const noVisualReference = [^\n]+\n\s+![^\n]+/)?.[0]
   assert.ok(gate)
   const stills=[null,'https://example.invalid/second.jpg',null]
   const allow=(timing={},kling4Timing={},approvedStills=[],kling4ApprovedStills=[]) =>
-    runInNewContext(gate+'\nallowMissingHue',{ru:timing.referenciaUnica,e:{timing,approvedStills},kling4Timing,kling4ApprovedStills},{timeout:1000})
+    runInNewContext(gate+'\nnoVisualReference',{ru:timing.referenciaUnica,e:{timing,approvedStills},kling4Timing,kling4ApprovedStills},{timeout:1000})
   assert.equal(allow(),true)
   assert.equal(allow({},{},stills),false)
   assert.equal(allow({},{},[],stills),false)
@@ -65,11 +65,32 @@ function short(shots, lines, opts={}) {
   const {model,input}=wire(shots,opts.photo?['https://example.invalid/start.jpg']:[],timing)
   const base=adapt('on',model,input).entrada.prompt
   const policy=cartoonShotPolicy(opts.brief??lines.join(' '),opts.original,!!opts.literal,opts.plan??[])
-  const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual,allowMissingHue:opts.allowMissingHue})
+  const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual,noVisualReference:opts.noVisualReference})
   assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),base.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   return opts.header ? result : result.split('\n').slice(1)
 }
 for (const look of ['animated3d','photoreal','anime']) {
+  await check('15 s keep observation distinct from handling '+look,()=>{
+    const run=(line,options={},opening='The girl arrives.',last='A bell rings.')=>
+      short([opening,'The girl lifts the box. Soft daylight.','A bell rings.'],
+        ['The girl arrives.',line,last],{look,manual:false,noVisualReference:true,...options})[1]
+    for(const line of ['The girl watches the box.','A menina observa a caixa.','La niña observa la caja.']) {
+      assert.match(run(line),/The girl watches the box\. Soft daylight\./)
+    }
+    for(const line of ['The boy watches the box.','The girl watches the key.','She watches the box.',
+      'The girl watches the box and then lifts it.','The girl watches the blue box.','The girl watches the box?']) {
+      assert.match(run(line),/lifts the box/)
+    }
+    const text='The girl watches the box.'
+    for(const opt of [{manual:true},{manual:undefined},{noVisualReference:false},{noVisualReference:undefined},
+      {literal:true},{photo:true},{plan:[{}]},{original:'Lift the box.'}]) assert.match(run(text,opt),/lifts the box/)
+    // An unbound media marker can be rejected before provider adaptation.
+    // Exercise the direction guard itself without pretending a valid upload.
+    const marked=['@Image1 The girl arrives.','The girl lifts the box.','A bell rings.']
+    load('lib/cinematic/shotFidelity.ts').restoreObservations(marked,['The girl arrives.',text,'A bell rings.'])
+    assert.match(marked[1],/lifts the box/)
+    assert.match(run(text,{},undefined,'The previous statement is false.'),/lifts the box/)
+  })
   await check('15 s verify the whole instruction, including continuity and contact '+look,()=>{
     for(const [speech,visual,hint] of [
       ['the girl opens the door and looks inside','The girl watches a closed door.',/Open the door exactly once/],
@@ -119,9 +140,9 @@ for (const look of ['animated3d','photoreal','anime']) {
     const card='Identity: A girl in a red dress. '
     const run=(overrides={},item='wooden box',end='A menina sorri.')=>short([
       card+'The girl arrives.',card+'The girl in a red dress watches the '+item+'.',card+'The girl smiles.'
-    ],['A menina chega.','A menina abre a caixa azul.',end],{look,manual:false,allowMissingHue:true,...overrides})[1]
+    ],['A menina chega.','A menina abre a caixa azul.',end],{look,manual:false,noVisualReference:true,...overrides})[1]
     assert.ok(run().includes('The girl in a red dress opens the blue wooden box.'))
-    for (const opts of [{allowMissingHue:undefined},{allowMissingHue:false},{manual:true},{manual:undefined},
+    for (const opts of [{noVisualReference:undefined},{noVisualReference:false},{manual:true},{manual:undefined},
       {literal:true},{brief:'Uma ideia diferente.'},{original:'A menina não abre a caixa azul.'}]) {
       assert.ok(run(opts).includes('watches the wooden box.'))
     }
@@ -288,6 +309,22 @@ for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['
   })
 }
 for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('do not carry an invented action to the next part '+seconds+' '+!!cartoon,async()=>{
+    const lines=['The girl watches the wooden box.', 'The girl smiles in the garden.', 'The girl opens the book.', 'The girl walks home.'].slice(0,Math.ceil(seconds/15))
+    const scenes=lines.map((voiceover,i)=>({voiceover,prompt:i?voiceover:'The girl lifts the wooden box.',seconds:seconds/lines.length}))
+    const story=lines.join(' ')
+    const {confirmsSequence}=cartoonShotPolicy(story,null,false,[])
+    for(const [over,keep] of [[{},false],[{manualShots:true},true],[{confirmsSequence:undefined},true],
+      [{cenas:scenes.map((c,i)=>i===1?{...c,stillUrl:'https://example.invalid/approved.jpg'}:c)},true]]) {
+      const r=await dispatch({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,aspecto:'9:16',
+        cartoon,manualShots:false,cenas:scenes,narracaoCompleta:story,confirmsSequence,...over,
+        submit:async(_,model)=>({requestId:'offline',model}),revisarBlocos1112:async e=>judge({...e,protagonista:null,rubricaNaFala:false})})
+      assert.equal(r.prompts.some(p=>p.includes('lifts the wooden box')),keep)
+      if(!keep)assert.ok(r.prompts[0].includes(lines[0]))
+      assert.equal(r.narracoes.join(' '),story)
+      assert.equal(scenes[0].prompt,'The girl lifts the wooden box.')
+    }
+  })
   await check('recurring card in '+seconds+'s '+(cartoon?'Cartoon':'Film'),async()=>{
     const lines=['A menina chega.', 'A menina abre a caixa no jardim.', 'Ela sorri.', 'Uma luz brilha.', 'O sol surge.', 'A menina acena.']
     const card='Identity: A girl in a red dress. '

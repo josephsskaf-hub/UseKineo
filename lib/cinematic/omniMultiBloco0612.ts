@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -727,6 +727,9 @@ export function montarBlocosOmni0612(args: {
         return cenasOriginais[i].stillUrl ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
       })
     : reconciled
+  const confirmedSequence = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true && independentBeats(lines)
+  // Resolve the plan once so that the next block cannot inherit an invented action.
+  if (confirmedSequence) restoreObservations(corrected, lines)
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
@@ -745,7 +748,6 @@ export function montarBlocosOmni0612(args: {
   const modos0812 = args.modosGuias0812 ?? {}
   const refNatural0812 = habilitarGuias0812 && guiaMotorLigado0812(modos0812.g1 ?? OMNI_MULTIBLOCO_REF_NATURAL_0812, casa0812) // KINEO-MOTORES-GUIAS-0812 G1
   const sincroniaAtiva = OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === true || (habilitarGuias0812 && sincroniaFalaV1Guia0812({ casaExata: casa0812, modo: modos0812.g3 })) // KINEO-MOTORES-GUIAS-0812 G3 (V1)
-  const confirmedSequence = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true && independentBeats(lines)
   const grupos = distribuirCenas(cenasValidas, duracoesBase, sincroniaAtiva, confirmedSequence)
   const totalSegundos = duracoesBase.reduce((a, b) => a + b, 0)
   const pesosDosGrupos = grupos.map((g) => g.reduce((acc, item) => acc + item.peso, 0))

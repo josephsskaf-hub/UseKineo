@@ -24,7 +24,7 @@ assert.equal(fromPlanner('Make a cartoon.',false,'[Pexels: a green scarf] Hi!'),
 assert.equal(fromPlanner('My own script.',true),false)
 assert.equal(fromPlanner(undefined),false)
 assert.equal(fromPlanner('   '),false)
-assert.equal((route.match(/aplicarOmni15Nota95_0812\([^\n]+, plannerShots, allowMissingHue, falas:/g) ?? []).length,2)
+assert.equal((route.match(/aplicarOmni15Nota95_0812\([^\n]+, plannerShots, noVisualReference, falas:/g) ?? []).length,2)
 const directed = (shots, falas, options = {}, image = true) => {
   const m = geminiDoGratis0212('on', image ? 'kling/v4/image-to-video' : 'kling/v4/text-to-video', {
     resolution:'720p', aspect_ratio:'9:16', duration:15,

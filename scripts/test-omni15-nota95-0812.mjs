@@ -279,8 +279,8 @@ function checagens(M, GEM, ROUTE_SRC, SP) {
 
   // Rota: os dois caminhos 9:16 do Omni 15 s passam pelo conserto com a casa exata e as falas por plano
   checa('rota importa o módulo', /import \{ aplicarOmni15Nota95_0812[^}]*\} from '@\/lib\/cinematic\/omni15Nota95_0812'/.test(ROUTE_SRC))
-  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, allowMissingHue, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
-  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, allowMissingHue, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota i2v/t2v aplica com casa0812K4', /simples0212\.entrada\.prompt = aplicarOmni15Nota95_0812\(simples0212\.entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
+  checa('rota referência aplica com casa0812K4', /\n\s+if \(typeof aplicarOmni15Nota95_0812 === 'function'\) entrada\.prompt = aplicarOmni15Nota95_0812\(entrada\.prompt, \{ casaExata: casa0812K4, look: typeof styleAnchor !== 'undefined' \? styleAnchor\?\.look : undefined, manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference, falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\] \}\)/.test(ROUTE_SRC))
   const iG2 = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarG2NaPrimeiraLinhaOmni0812'), iN = ROUTE_SRC.indexOf('simples0212.entrada.prompt = aplicarOmni15Nota95_0812'), iSub = ROUTE_SRC.indexOf('submitGeminiTrialVideo(simples0212.entrada')
   checa('rota i2v/t2v: depois do G2 e antes do envio', iG2 > 0 && iN > iG2 && iSub > iN)
   const iBicho = ROUTE_SRC.indexOf('entrada.prompt = ajustarPromptRefBicho0412(entrada.prompt, tiposRef0412)'), iNr = ROUTE_SRC.indexOf('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt'), iFal = ROUTE_SRC.indexOf('let entrada2511: EntradaDoGemini = entrada')
@@ -298,7 +298,7 @@ if (original.length) { ok = false; console.log('FALHA no original:\n  ' + origin
 // ── Mutantes: cada um tem de ser morto (pelo menos uma checagem falha) ──
 const troca = (de, para) => (t) => { if (!t.includes(de)) throw new Error('mutante sem alvo: ' + de.slice(0, 60)); return t.replace(de, para) }
 const MUTANTES = [
-  ['rota perde proteção de cor quando a referência some do texto', ROUTE, troca('plannerShots, allowMissingHue, falas:', 'plannerShots, falas:')],
+  ['rota perde proteção de cor quando a referência some do texto', ROUTE, troca('plannerShots, noVisualReference, falas:', 'plannerShots, falas:')],
   ['rota sem proteger as cenas manuais', ROUTE, troca('manualShots: e.timing?.manualShots, plannerShots', 'manualShots: false, plannerShots')],
   ['rota referência ignora os marcadores', ROUTE, troca('entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: e.timing?.manualShots', 'entrada.prompt = aplicarOmni15Nota95_0812(entrada.prompt, { casaExata: casa0812K4, look: typeof styleAnchor !== \'undefined\' ? styleAnchor?.look : undefined, manualShots: false')],
   ['continuity: cliente sem correção de ação', MOD, troca('continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast)', 'false ? reconcileShots(originais, falas, autoCast)')],
