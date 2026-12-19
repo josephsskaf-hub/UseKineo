@@ -601,6 +601,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const [requestedTier, setRequestedTier] = useState<PricingTierHandoffTier | null>(null)
   // KINEO-PLANO-SELECIONADO-2026-10-09 — o plano escolhido no cartão (começa no Creator; quem chega com ?tier= começa nele).
   const [selectedTier, setSelectedTier] = useState<'starter' | 'basic' | 'pro'>(purchaseEntry ?? 'basic')
+  const [changedSelection, setChangedSelection] = useState(false)
   const episodeOwner = useAccountActor()
   const planChoiceTaps = useRef(0)
   const conversionCheckoutHref: typeof standardCheckoutHref = purchaseEntry
@@ -609,6 +610,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
       )
     : standardCheckoutHref
   function choosePlan(tier: 'starter' | 'basic' | 'pro') {
+    setChangedSelection(true)
     if (purchaseEntry && selectedTier !== tier) planChoiceTaps.current++
     setSelectedTier(tier)
   }
@@ -1619,7 +1621,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             can ground that offer in the visitor's actual product experience. */}
 
         {!purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
-        <PricingSavedCheckout film={deliveredFilm} />
+        {!changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed &&
+          <PricingSavedCheckout film={deliveredFilm} />}
         {checkoutResumeUnavailable && (
           <div
             role="status"
@@ -1645,7 +1648,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {/* #381 — monthly / annual billing toggle */}
         <ConversionPricingEntry />
         <div className="mb-7 flex items-center justify-center">
-          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card2)] p-1">
+          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card2)] p-1"
+            onClickCapture={() => setChangedSelection(true)}>
             <button
               type="button"
               onClick={() => setBilling('monthly')}
@@ -1739,7 +1743,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
             settlement={settlementCurrency} creatorFirst={watchPricing} note={indiaPlanNote0912 /* KINEO-INDIA-B-0912 */}
             onChoose={tier => {
-              setSelectedTier(tier)
+              choosePlan(tier)
               void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
             }} />
         )}

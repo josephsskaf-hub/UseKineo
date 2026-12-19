@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createHash } from 'node:crypto'
+import { lerCheckout0712 } from '@/lib/copiaLimpa0712'
+import { attemptParam, attemptPattern, episodeCampaign, individual, one, otherFlow } from '@/lib/growth/episodeAttempt1212'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
@@ -66,6 +69,22 @@ type ResumeResolution = {
   firstChargeAmount: number
   renewalAmount: number
   planFit: CheckoutResumePlanFit | null
+}
+
+// Compare two authenticated reads. This digest grants no access and never
+// replaces the owner, subscription or expiry checks on the second read.
+function resumeChoice(value: ResumeResolution): string {
+  const { session, tier, billing, currency, firstChargeAmount, renewalAmount, destination, destinationKind } = value
+  return createHash('sha256').update(JSON.stringify([
+    session.id, session.metadata?.supabase_user_id, tier, billing, currency,
+    firstChargeAmount, renewalAmount, destinationKind, destination, session.expires_at,
+    session.success_url, session.cancel_url, session.metadata?.intent_campaign,
+    session.metadata?.checkout_origin, session.metadata?.clean_copy_render_id, value.planFit,
+  ])).digest('hex')
+}
+
+function resumePath(choice: string) {
+  return '/api/stripe/checkout/resume?go=1&choice=' + choice
 }
 
 function noStore<T extends NextResponse>(response: T): T {
@@ -161,8 +180,10 @@ function offerAmounts(session: Stripe.Checkout.Session): {
   if (
     !/^[a-z]{3}$/.test(currency) ||
     typeof firstChargeAmount !== 'number' ||
+    !Number.isSafeInteger(firstChargeAmount) ||
     firstChargeAmount < 0 ||
     typeof fullRecurringAmount !== 'number' ||
+    !Number.isSafeInteger(fullRecurringAmount) ||
     fullRecurringAmount < 0
   ) {
     return null
@@ -178,49 +199,85 @@ function offerAmounts(session: Stripe.Checkout.Session): {
   }
 }
 
-function promotionCodeFromCancelUrl(session: Stripe.Checkout.Session): string | null {
-  if (!session.cancel_url) return null
-  try {
-    const url = new URL(session.cancel_url)
-    if (url.pathname !== '/checkout/cancelled') return null
-    const promo = (url.searchParams.get('promo') ?? '').trim()
-    return /^[A-Za-z0-9_-]{1,64}$/.test(promo) ? promo : null
-  } catch {
-    return null
-  }
+function hasReturnParam(session: Stripe.Checkout.Session, keys: string[]) {
+  return [session.success_url, session.cancel_url].some(raw => {
+    if (!raw) return false
+    try {
+      const params = new URL(raw).searchParams
+      return keys.some(key => params.has(key))
+    } catch { return true }
+  })
 }
 
-function internalRetryUrl(req: NextRequest, session: Stripe.Checkout.Session): string | null {
+function hasConditionalTerms(session: Stripe.Checkout.Session) {
+  const m = session.metadata
+  return m?.intro === '1' || m?.card_trial === '1' ||
+    Boolean(m?.offer || m?.annual_offer || m?.annual_offer_ends_at || m?.public_promo_source ||
+      m?.monthly_first_month_3h || m?.monthly_first_month_3h_ends_at || m?.public_promo_first_charge_minor) ||
+    session.amount_total !== session.amount_subtotal || (session.total_details?.amount_discount ?? 0) > 0 ||
+    hasReturnParam(session, ['promo', 'intro', 'trial'])
+}
+
+function requiresMatchingChoice({session, destinationKind}: ResumeResolution) {
+  const m = session.metadata
+  return destinationKind !== 'open_session' || hasConditionalTerms(session) ||
+    Boolean(m?.intent_campaign || m?.mrr_campaign || (m?.checkout_origin && m.checkout_origin !== 'standard')) ||
+    hasReturnParam(session, ['m1_attempt', 'editor_attempt', 'clean_copy_video', 'episode_return', 'intent',
+      'return', 'video_id', 'intent_campaign', 'mrr_campaign', 'ads_sample_order', 'pf_video_id'])
+}
+
+// Only forward the opaque editor key when both return URLs of this owned
+// session agree. The editor still requires its original tab, account and draft.
+function editorAttempt(session: Stripe.Checkout.Session, origin: string, tier: Tier, billing: Billing) {
+  const meta = session.metadata
+  if (!session.success_url || !session.cancel_url || !individual(tier, billing) ||
+      (meta?.checkout_origin && meta.checkout_origin !== 'standard') || meta?.intent_campaign === episodeCampaign ||
+      meta?.clean_copy_video_id || meta?.clean_copy_render_id || meta?.film_complete_id) return null
+  try {
+    const success = new URL(session.success_url)
+    const cancel = new URL(session.cancel_url)
+    const id = one(success.searchParams, 'editor_attempt')
+    if (!attemptPattern.test(id) || one(cancel.searchParams, 'editor_attempt') !== id ||
+        success.pathname !== '/checkout/success' || cancel.pathname !== '/checkout/cancelled' ||
+        one(cancel.searchParams, 'tier') !== tier || one(cancel.searchParams, 'billing') !== billing ||
+        [success, cancel].some(url => url.origin !== origin || url.hash || url.username || url.password ||
+          otherFlow(url.searchParams) || url.searchParams.has(attemptParam))) return null
+    return id
+  } catch { return null }
+}
+
+// An expired session cannot quote a new subscription. Seasonal, introductory
+// and automatic offers can all change even when the plan and cycle match.
+// Keep the selection, and let the buyer review the current terms before buying.
+function reviewSelectionUrl(req: NextRequest, session: Stripe.Checkout.Session): string | null {
   const tier = tierOf(session)
   if (!tier) return null
   const billing = billingOf(session)
-  const promo = promotionCodeFromCancelUrl(session)
-  const privateOffer = session.metadata?.offer === 'kineo5_pack_upgrade'
-
-  // A private $5 promise may only be retried with the exact private code. The
-  // normal checkout route validates its customer, expiry and exact first price.
-  // If an older Session did not retain the code, hide recovery rather than ever
-  // substituting a full-price Creator checkout.
-  if (privateOffer && (!promo || !promo.toUpperCase().startsWith('KINEO5-'))) {
-    return null
-  }
-
-  const params = new URLSearchParams({ tier, billing })
-  params.set('recovery', '1')
-  if (session.metadata?.intro === '1') params.set('intro', '1')
-  if (promo) params.set('promo', promo)
+  // Private offers have no equivalent on the public pricing page.
+  if (session.metadata?.offer === 'kineo5_pack_upgrade' || session.metadata?.card_trial === '1') return null
+  const params = new URLSearchParams({ tier, billing, checkout_resume: 'review' })
   const intentCampaign = (session.metadata?.intent_campaign ?? '').trim()
   if (/^[A-Za-z0-9._~-]{1,100}$/.test(intentCampaign)) {
     params.set('intent_campaign', intentCampaign)
   }
-  if (session.metadata?.checkout_origin === 'post_video_clean_export') {
-    params.set('return', 'wm')
+  if (session.metadata?.checkout_origin === 'post_video_clean_export' && tier === 'starter' && billing === 'monthly') {
+    // Only restore a signed film belonging to this same Stripe owner. The
+    // film page checks availability again. Never copy a URL from metadata.
+    const film = lerCheckout0712(process.env.SUPABASE_SERVICE_ROLE_KEY, session.metadata)
+    if (film) {
+      params.set('v', film.videoId)
+      return new URL(`/studio/film-ready?${params}`, req.url).toString()
+    }
   }
+  // An episode requires the original, unexpired local review and a receipt.
+  // Without proof the buyer chooses again. Never infer it from the campaign.
+  const editor = editorAttempt(session, req.nextUrl.origin, tier, billing)
+  if (editor) params.set('editor_attempt', editor)
   const planFitParams = planFitRetrySearchParamsFromMetadata(session.metadata)
   if (planFitParams) {
     new URLSearchParams(planFitParams).forEach((value, key) => params.set(key, value))
   }
-  return new URL(`/api/stripe/checkout?${params.toString()}`, req.url).toString()
+  return new URL(`/pricing?${params}#plans`, req.url).toString()
 }
 
 async function latestAbandonedSessionId(userId: string): Promise<string | null> {
@@ -319,7 +376,7 @@ async function resolveCandidate(
   profileCustomerId: string | null,
 ): Promise<ResumeResolution | null> {
   const session = await retrieveOwnedSubscriptionSession(sessionId, userId)
-  if (!session || session.status === 'complete') return null
+  if (!session || session.id !== sessionId || session.status === 'complete') return null
 
   // Both the first display request and the click-through request audit all
   // known Customers. That closes the common duplicate-subscription race where
@@ -328,30 +385,27 @@ async function resolveCandidate(
 
   const tier = tierOf(session)
   const amounts = offerAmounts(session)
-  if (!tier || !amounts) return null
+  if (!tier || !amounts || !Number.isSafeInteger(session.expires_at) ||
+      (session.metadata?.billing !== 'monthly' && session.metadata?.billing !== 'annual')) return null
 
   let destination: string | null = null
   let destinationKind: DestinationKind | null = null
-  if (session.status === 'open' && session.url) {
+  const now = Math.floor(Date.now() / 1000)
+  if (session.status === 'open' && session.url && session.expires_at > now) {
     destination = session.url
     destinationKind = 'open_session'
   } else if (session.status === 'expired') {
     const recovery = session.after_expiration?.recovery
-    const now = Math.floor(Date.now() / 1000)
-    const requiresCurrentServerValidation =
-      session.metadata?.intro === '1' ||
-      session.metadata?.offer === 'kineo5_pack_upgrade' ||
-      Boolean(promotionCodeFromCancelUrl(session))
     if (
-      !requiresCurrentServerValidation &&
+      !hasConditionalTerms(session) &&
       recovery?.enabled &&
       recovery.url &&
-      (!recovery.expires_at || recovery.expires_at > now)
+      typeof recovery.expires_at === 'number' && recovery.expires_at > now
     ) {
       destination = recovery.url
       destinationKind = 'stripe_recovery'
     } else if (now - session.expires_at <= SESSION_MAX_AGE_SECONDS) {
-      destination = internalRetryUrl(req, session)
+      destination = reviewSelectionUrl(req, session)
       destinationKind = destination ? 'internal_retry' : null
     }
   }
@@ -382,6 +436,10 @@ async function resolveCandidate(
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const go = req.nextUrl.searchParams.get('go') === '1'
+  const choices = req.nextUrl.searchParams.getAll('choice')
+  if (go && (choices.length !== 1 || !/^[a-f0-9]{64}$/.test(choices[0]))) {
+    return unavailableResponse(req, true, 'selection_changed')
+  }
   const surface = parseCheckoutResumeSurface(req.nextUrl.searchParams.get('surface'))
 
   if (!process.env.STRIPE_SECRET_KEY) {
@@ -392,64 +450,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
     if (go) {
-      const redirect = encodeURIComponent('/api/stripe/checkout/resume?go=1')
+      const redirect = encodeURIComponent(resumePath(choices[0]))
       return noStore(NextResponse.redirect(new URL(`/login?reason=checkout&redirect=${redirect}`, req.url)))
     }
     return unavailableResponse(req, false, 'signed_out', { status: 401 })
   }
 
-  // KINEO-RESUME-DISMISS-BLOCKS-GO-2026-08-11 — o cookie de dispensa governa a
-  // superficie PASSIVA (o banner que aparece sozinho), nao um clique explicito.
-  //
-  // O QUE ISTO CONSERTA HOJE, e so isto: a corrida entre abas. O banner so
-  // busca a oferta quando o `pathname` muda (CheckoutResumeBanner.tsx), entao
-  // uma aba que ja renderizou o banner continua com o botao na tela depois de
-  // a pessoa dispensar em OUTRA aba. Antes, esse clique respondia com um
-  // redirect para /pricing; agora ele e atendido. Fora dessa corrida a mudanca
-  // e quase inerte: os dois emissores de `?go=1` (CheckoutResumeBanner e
-  // CheckoutStalledCta) so aparecem depois de esta rota responder
-  // `available: true`, o que nao acontece com o cookie de dispensa vivo — e o
-  // card do StalledCta ainda guarda a URL capturada no clique, entao ele pode
-  // sobreviver a rota parar de responder true.
-  //
-  // O QUE ISTO NAO AUTORIZA: `app/api/cron/send-recovery/route.ts` aponta
-  // `?go=1` como o caminho certo para o e-mail de recuperacao, mas com duas
-  // precondicoes escritas la e que este commit NAO remove — "quando houver QA"
-  // do fluxo de pagamento, e decisao do fundador. Este commit so garante que,
-  // no dia em que esse link existir, ele nao vai encontrar a rota recusando
-  // quem clicou nele.
-  //
-  // O QUE A PESSOA PERDIA NO REDIRECT: a sessao salva, o promo privado (KINEO5),
-  // o `intent_campaign` e a periodicidade escolhida. NAO perdia o `intro` mensal
-  // de starter/basic — /pricing reaplica esse (PricingClient.tsx). Ou seja, o
-  // dano era perder a oferta especifica dela, nao ser cobrada a mais.
-  //
-  // EFEITO COLATERAL QUE E DECISAO DESTE COMMIT, nao heranca: no destino
-  // `internal_retry` o hop seguinte passa por `rememberRecurringCheckout`
-  // (app/api/stripe/checkout/route.ts), que APAGA este mesmo cookie. Antes deste
-  // commit esse caminho era inalcancavel para quem tinha dispensado, entao a
-  // dispensa era vitalicia dentro dos 7 dias. Agora, quem clica em "Resume
-  // checkout" tem a dispensa revogada e volta a ver o banner se abandonar de
-  // novo. Assumo como certo: clicar para retomar e intencao nova, e mais recente
-  // que o "x". Em `open_session` e `stripe_recovery` o cookie sobrevive.
-  //
-  // Tamanho da coorte (medido 11/08, `events`, contas internas fora): das 31
-  // pessoas com `checkout_started` em 30 dias e sem `payment_success`, 17
-  // emitiram `checkout_resume_banner_dismissed` alguma vez e 13 nos ultimos 7
-  // dias. O evento registra o clique no "x", nao o estado do cookie: cookie e
-  // por-navegador e o servidor nao consegue observa-lo. 13 e o teto da coorte,
-  // nao a contagem de cookies vivos.
-  //
-  // Guardas nao afrouxadas: posse da sessao, assinatura ativa e duplicidade de
-  // Customer sao verificadas DEPOIS deste ponto, igual para `go` e para o
-  // banner. A que faltava — a de especulacao — entra logo abaixo.
-  // NAO adicionei aqui uma guarda de prefetch/scanner, e a omissao e deliberada:
-  // esta rota nao cunha nada (todos os `checkout.sessions.create` moram em
-  // app/api/stripe/checkout/route.ts) e o hop que cunha ja barra especulacao na
-  // PRIMEIRA instrucao do GET dele. Alem disso `send-recovery` documenta que
-  // `isSpeculativeRequest()` NAO detecta scanner corporativo — seria uma guarda
-  // com justificativa falsa. Se um dia o custo das leituras Stripe deste hop
-  // pesar, a guarda certa cobre `go` e `!go` e nasce com evento proprio.
+  // A dismissal only suppresses a passive prompt. A matching explicit click
+  // still checks the current subscription and the signed-in owner. Internal
+  // review never creates a session or revokes the dismissal by itself.
   const dismissalMode = parseCheckoutResumeDismissalMode(
     req.cookies.get(DISMISSED_COOKIE)?.value,
   )
@@ -577,11 +586,21 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     })
   }
 
-  if (go) return noStore(NextResponse.redirect(resolution.destination))
+  const choice = resumeChoice(resolution)
+  if (go) {
+    // A different tab can replace the cookie or finish payment while this
+    // card is visible. Never substitute the newly resolved checkout.
+    if (choices[0] !== choice) return unavailableResponse(req, true, 'selection_changed')
+    return noStore(NextResponse.redirect(resolution.destination))
+  }
 
+  const review = resolution.destinationKind === 'internal_retry'
   const response = NextResponse.json({
     available: true,
-    resumeUrl: '/api/stripe/checkout/resume?go=1',
+    resumeUrl: resumePath(choice),
+    // A regular checkout probe cannot establish the return path of a
+    // different attempt, even for the same plan and billing cycle.
+    requiresMatchingChoice: requiresMatchingChoice(resolution),
     // KINEO-CHECKOUT-REDIRECT-2026-08-08 — a URL hospedada pela Stripe, crua,
     // para quem precisa de uma ÂNCORA e não de mais um redirect nosso.
     // O incidente de 07/08 foi exatamente o salto final navegador→Stripe
@@ -592,17 +611,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // `?go=1` manda este mesmo usuário para esta mesma URL num 3xx. Devolvê-la
     // em JSON para o dono autenticado não concede nada novo.
     //
-    // `internal_retry` fica de fora de propósito: aquele destino é uma rota
-    // NOSSA que CUNHA sessão e precisa da validação de servidor (preço privado
-    // KINEO5, elegibilidade do intro). Ele continua só como `resumeUrl`.
+    // Internal review has no payment URL or current quote.
     directUrl: resolution.destinationKind === 'internal_retry' ? null : resolution.destination,
     destinationKind: resolution.destinationKind,
     planName: resolution.planName,
     tier: resolution.tier,
     billing: resolution.billing,
     currency: resolution.currency,
-    firstChargeAmount: resolution.firstChargeAmount,
-    renewalAmount: resolution.renewalAmount,
+    firstChargeAmount: review ? null : resolution.firstChargeAmount,
+    renewalAmount: review ? null : resolution.renewalAmount,
+    reviewFilm: review && new URL(resolution.destination).pathname === '/studio/film-ready',
     planFit: resolution.planFit,
     reopenedAfterDeliveryDismissal,
   })

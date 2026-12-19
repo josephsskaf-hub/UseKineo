@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import CheckoutTerms from './checkout/CheckoutTerms'
@@ -9,6 +10,7 @@ import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import {
   formatCheckoutResumeMoney,
   formatCheckoutResumePlanFitGoal,
+  matchesPricingSelection,
   type CheckoutResumeOffer,
 } from '@/lib/checkoutResumeSurface'
 
@@ -44,13 +46,16 @@ function eventMetadata(offer: CheckoutResumeOffer): Record<string, unknown> {
   }
 }
 
-export default function PricingSavedCheckout({ film }: { film?: { title: string; url: string } | null }) {
+export default function PricingSavedCheckout({ film: latestFilm }: { film?: { title: string; url: string } | null }) {
   const t = useUiCopy()
   const [offer, setOffer] = useState<CheckoutResumeOffer | null>(null)
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
+  const search = useSearchParams()?.toString() ?? ''
 
   useEffect(() => {
+    setOffer(null)
+    if (new URLSearchParams(search).has('checkout_resume')) return
     const controller = new AbortController()
 
     void fetch('/api/stripe/checkout/resume?surface=pricing', {
@@ -64,7 +69,7 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
         return response.json() as Promise<CheckoutResumeOffer | { available: false }>
       })
       .then((result) => {
-        if (controller.signal.aborted || !result || result.available !== true) return
+        if (controller.signal.aborted || !result || result.available !== true || !matchesPricingSelection(search, result)) return
         setOffer(result)
 
         const key = offerKey(result)
@@ -77,12 +82,15 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
       })
 
     return () => controller.abort()
-  }, [])
+  }, [search])
 
-  if (!offer) return null
+  if (!offer || !matchesPricingSelection(search, offer)) return null
 
-  const firstCharge = formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
-  const renewal = formatCheckoutResumeMoney(offer.renewalAmount, offer.currency)
+  const review = offer.destinationKind === 'internal_retry'
+  // The most recent delivery need not be the film attached to this checkout.
+  const film = offer.reviewFilm ? null : latestFilm
+  const firstCharge = offer.firstChargeAmount == null ? null : formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
+  const renewal = offer.renewalAmount == null ? null : formatCheckoutResumeMoney(offer.renewalAmount, offer.currency)
   const renewalUnit = offer.billing === 'annual' ? 'year' : 'month'
   const savedGoal = offer.planFit ? formatCheckoutResumePlanFitGoal(offer.planFit) : null
 
@@ -98,7 +106,7 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
         <div className={styles.body}>
           <div className={styles.label}>{offer.planName} · {t('Saved checkout')}</div>
           <h2 id="pricing-saved-checkout-title" className={styles.heading}>
-            {t(film ? 'Your next films without a watermark' : 'Create a narrated film from an idea')}
+            {t(offer.reviewFilm ? 'Your film' : film ? 'Your next films without a watermark' : 'Create a narrated film from an idea')}
           </h2>
           {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
           {savedGoal && <div className={styles.goal}>
@@ -106,7 +114,8 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
               ? `Your saved goal is ${savedGoal}`
               : t('Check plan fit for your goal') + ' · ' + savedGoal}
           </div>}
-          <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />
+          {review || !firstCharge || !renewal ? t(offer.billing === 'annual' ? 'Annual' : 'Monthly')
+            : <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />}
           {checkout.error && (
             <p role="alert" className="mt-2 text-[12px] font-bold text-[#ff8f8f]">
               {checkout.error}
@@ -118,6 +127,10 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
           href={offer.resumeUrl}
           aria-disabled={checkout.pending !== null}
           onClick={(event) => {
+            if (review) {
+              void trackEvent('pricing_saved_checkout_clicked', eventMetadata(offer))
+              return
+            }
             event.preventDefault()
             const started = checkout.launch('resume', offer.resumeUrl, {
               destination_kind: offer.destinationKind,
@@ -133,7 +146,7 @@ export default function PricingSavedCheckout({ film }: { film?: { title: string;
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          {checkout.pending !== null ? t('Opening…') : savedGoal
+          {review ? t(offer.reviewFilm ? 'Watch film' : 'See plans') + ' →' : checkout.pending !== null ? t('Opening…') : savedGoal
             ? t('Continue this video plan →') : t('Continue to payment') + ' →'}
         </a>
       </div>

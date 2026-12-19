@@ -217,7 +217,7 @@ for(const late of [live,paid]){
   same(t.show('history_film',100).error,null,'back clears warning')
 }
 // The passive probe cannot prove the coupon, return episode or other special terms.
-for (const intent of ['promo=SPRING','intro=1','video_id=first','trial=1','m1_attempt=attempt','episode_return=second','film_complete=first','clean_copy_video=first','episode_review=1']) {
+for (const intent of ['promo=SPRING','intro=1','video_id=first','trial=1','m1_attempt=attempt','editor_attempt=attempt','episode_return=second','film_complete=first','clean_copy_video=first','episode_review=1','return=wm','pf_video_id=first','intent_campaign=second','mrr_campaign=other','annual_offer=expired','monthly_first_month_3h=1']) {
   const href = basic+'&'+intent
   for (const reply of [live, paid]) {
     const t = fixture(() => reply)
@@ -225,6 +225,24 @@ for (const intent of ['promo=SPRING','intro=1','video_id=first','trial=1','m1_at
     await t.advance(20000)
     same(t.card()?.url,reply===live ? href : undefined,'specific intent preserved or subscription blocked '+intent)
     same(t.show().error,reply===live ? de.unknown : de.active,'no misleading generic rescue')
+  }
+}
+// The probe must not upgrade a card to a different tab's checkout, even
+// with identical tier/cycle. Keep the original server-validated selection.
+{
+  const path = '/api/stripe/checkout/resume?go=1&choice='
+  const saved = path + 'a'.repeat(64)
+  for (const resumeUrl of [saved, path + 'b'.repeat(64), undefined]) {
+    const t=fixture(()=>({...live,resumeUrl,requiresMatchingChoice:true}))
+    t.show('pricing_saved_checkout').launch('resume',saved)
+    await t.advance(20000)
+    same(t.card()?.url,resumeUrl===saved ? live.directUrl : saved,'rescue bound to click')
+  }
+  for (const extra of [{requiresMatchingChoice:true},{destinationKind:'internal_retry'}]) {
+    const t=fixture(()=>({...live,...extra}))
+    t.show().launch('basic',basic)
+    await t.advance(20000)
+    same(t.card()?.url,basic,'generic probe cannot borrow a private intent or expired selection')
   }
 }
 for (const dismiss of [false,true]) {

@@ -20,10 +20,25 @@ export type CheckoutResumeOffer = {
   tier: 'starter' | 'basic' | 'pro' | 'autopilot'
   billing: 'monthly' | 'annual'
   currency: string
-  firstChargeAmount: number
-  renewalAmount: number
+  // An expired checkout requiring a new selection has no current quote.
+  firstChargeAmount: number | null
+  renewalAmount: number | null
+  reviewFilm?: boolean
   planFit: CheckoutResumePlanFit | null
   reopenedAfterDeliveryDismissal: boolean
+}
+
+// A handoff from another film, campaign, coupon or terminal recovery screen
+// must never compete with a saved checkout. A plain plan link may match.
+export function matchesPricingSelection(search: string, offer: CheckoutResumeOffer): boolean {
+  const params = new URLSearchParams(search)
+  for (const key of ['tier', 'billing'] as const) {
+    const values = params.getAll(key)
+    if (values.length && (values.length !== 1 || values[0] !== offer[key])) return false
+  }
+  return !['checkout_resume', 'checkout_error', 'intent_campaign', 'promo', 'intro', 'trial', 'pack',
+    'return', 'video_id', 'clean_copy_video', 'film_complete', 'm1_attempt', 'editor_attempt',
+    'episode_return', 'episode_review', 'draft', 'checkout_origin', 'pf_video_id'].some(key => params.has(key))
 }
 
 export const CHECKOUT_RESUME_DISMISS_UNTIL_DELIVERY = 'until_delivery' as const

@@ -252,9 +252,11 @@ type ResumeProbe = {
   reason?: string
   directUrl?: string | null
   resumeUrl?: string
+  destinationKind?: string
+  requiresMatchingChoice?: boolean
   planName?: string
   currency?: string
-  firstChargeAmount?: number
+  firstChargeAmount?: number | null
   // KINEO-CHECKOUT-RESCUE-BLIND-2026-08-09 — o /resume SEMPRE devolveu `tier` e
   // `billing`, e este tipo não declarava NENHUM dos dois: o cliente nunca
   // conferiu qual produto, nem em que periodicidade, estava resgatando.
@@ -311,20 +313,17 @@ type ProbeOutcome =
   | 'skipped_have_rescue'
   | 'skipped_blocked'
 
-type LaunchProduct = { eligible: boolean; tier: string | null; billing: string | null; specificIntent?: boolean }
+type LaunchProduct = { eligible: boolean; tier: string | null; billing: string | null; specificIntent?: boolean; resumeUrl?: string }
 
 const NOT_RESCUABLE: LaunchProduct = { eligible: false, tier: null, billing: null }
 
 function checkoutProductFromLaunchUrl(url: string): LaunchProduct {
   try {
     const path = url.split('?')[0] ?? ''
-    // O banner de recuperação lança a PRÓPRIA sessão a retomar. Ela é
-    // assinatura por construção (o /resume recusa `mode !== 'subscription'`) e
-    // o produto é, por definição, o mesmo. Exigir `?tier=` aqui desligaria o
-    // resgate justamente na superfície do comprador que JÁ abandonou uma vez —
-    // seria trocar um defeito por outro, que é o que a 1ª correção fez.
+    // A later probe can see another tab's cookie. The server-issued choice
+    // binds the original click to its owner, terms, destination and attempt.
     if (path.endsWith('/api/stripe/checkout/resume')) {
-      return { eligible: true, tier: null, billing: null }
+      return { eligible: true, tier: null, billing: null, resumeUrl: url }
     }
     const queryStart = url.indexOf('?')
     if (queryStart < 0) return NOT_RESCUABLE
@@ -339,7 +338,9 @@ function checkoutProductFromLaunchUrl(url: string): LaunchProduct {
     // A passive resume confirms plan and cycle, but not the offer or the episode.
     // Keep checking for an existing subscription, then retry the exact original
     // URL on explicit action if the probe cannot confirm all those details.
-    const specificIntent = ['promo', 'intro', 'video_id', 'trial', 'm1_attempt', 'episode_return', 'film_complete', 'clean_copy_video', 'episode_review']
+    const specificIntent = ['promo', 'intro', 'video_id', 'trial', 'm1_attempt', 'editor_attempt', 'episode_return',
+      'film_complete', 'clean_copy_video', 'episode_review', 'return', 'pf_video_id', 'ads_sample_order',
+      'intent_campaign', 'mrr_campaign', 'annual_offer', 'monthly_first_month_3h', 'public_promo_source']
       .some(key => params.has(key))
     return { eligible: true, tier, billing, specificIntent }
   } catch {
@@ -563,7 +564,12 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
               // ser 10×–20× maior (anual $99 contra mensal $9,90 / intro $4,90).
               outcome = 'rejected_product'
               reason = `billing_mismatch:${resolvedBilling ?? 'unknown'}`
-            } else if (product.specificIntent) {
+            } else if (product.resumeUrl && (product.resumeUrl !== result.resumeUrl ||
+              !/^\/api\/stripe\/checkout\/resume\?go=1&choice=[a-f0-9]{64}$/.test(product.resumeUrl))) {
+              outcome = 'rejected_product'
+              reason = 'selection_changed'
+            } else if (product.specificIntent || result.destinationKind === 'internal_retry' ||
+              (!product.resumeUrl && result.requiresMatchingChoice)) {
               outcome = 'rejected_product'
               reason = 'unconfirmed_intent'
             } else {

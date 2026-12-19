@@ -65,7 +65,8 @@ export default function CheckoutResumeBanner() {
   const deliverySuppressedKey = useRef<string | null>(null)
   // A render can finish without navigation. Fetch the owner's latest film
   // when the delivery guard clears, not while the last clip is still pending.
-  const film = useCheckoutResumeFilm(offer !== null && deliveryState === 'clear')
+  const latestFilm = useCheckoutResumeFilm(offer !== null && deliveryState === 'clear')
+  const film = offer?.reviewFilm ? null : latestFilm
   const [showPreview, setShowPreview] = useState(false)
   // CSS hides the video on narrow screens or for reduced motion. Avoid
   // downloading it and counting a loaded preview behind that hidden slot.
@@ -126,7 +127,7 @@ export default function CheckoutResumeBanner() {
       })
       .then((result) => {
         if (controller.signal.aborted) return
-        if (!result || result.available !== true) {
+        if (!result || result.available !== true || (result.reviewFilm && pathname === '/studio/film-ready')) {
           setOffer(null)
           return
         }
@@ -379,8 +380,9 @@ export default function CheckoutResumeBanner() {
 
   if (!offer || shouldHide(pathname) || stalled || deliveryState !== 'clear') return null
 
-  const firstCharge = formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
-  const renewal = formatCheckoutResumeMoney(offer.renewalAmount, offer.currency)
+  const review = offer.destinationKind === 'internal_retry'
+  const firstCharge = offer.firstChargeAmount == null ? null : formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
+  const renewal = offer.renewalAmount == null ? null : formatCheckoutResumeMoney(offer.renewalAmount, offer.currency)
   const renewalUnit = offer.billing === 'annual' ? 'year' : 'month'
   const savedGoal = offer.planFit ? formatCheckoutResumePlanFitGoal(offer.planFit) : null
   const eventMetadata = {
@@ -461,7 +463,7 @@ export default function CheckoutResumeBanner() {
       <div className={styles.copy} style={{ minWidth: 0, flex: 1 }}>
         <div className={styles.label}>{offer.planName} · <CheckoutText>{film ? 'Your latest film is ready' : 'Saved checkout'}</CheckoutText></div>
         <div className={styles.heading}>
-          <CheckoutText>{film ? 'Make your next episode without a watermark' : 'Create a narrated film from an idea'}</CheckoutText>
+          <CheckoutText>{offer.reviewFilm ? 'Your film' : film ? 'Make your next episode without a watermark' : 'Create a narrated film from an idea'}</CheckoutText>
         </div>
         {film && <bdi className={styles.title} translate="no">{film.title}</bdi>}
 
@@ -470,7 +472,8 @@ export default function CheckoutResumeBanner() {
             <CheckoutText>{offer.planFit?.selectedTierMatches ? 'Goal' : 'Check plan fit for your goal'}</CheckoutText> · {savedGoal}
           </div>
         ) : null}
-        <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />
+        {review || !firstCharge || !renewal ? <CheckoutText>{offer.billing === 'annual' ? 'Annual' : 'Monthly'}</CheckoutText>
+          : <CheckoutTerms first={firstCharge} renewal={renewal} unit={renewalUnit} />}
         {checkout.error && (
           <div role="alert" style={{ marginTop: 6, color: '#ff8f8f', fontSize: '0.74rem', fontWeight: 700, lineHeight: 1.35 }}>
             {checkout.error}
@@ -482,6 +485,11 @@ export default function CheckoutResumeBanner() {
           href={offer.resumeUrl}
           aria-disabled={checkout.pending !== null}
           onClick={(e) => {
+            if (review) {
+              humanViewStopRef.current?.()
+              void trackEvent('checkout_resume_banner_clicked', eventMetadata)
+              return
+            }
             // KINEO-CHECKOUT-TRIAGE-2026-07-25 — one click = one resume. This
             // banner is shown to buyers who already abandoned once, so a second
             // impatient tap here is exactly the behaviour that produced the
@@ -507,7 +515,7 @@ export default function CheckoutResumeBanner() {
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          <CheckoutText>{checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
+          <CheckoutText>{review ? offer.reviewFilm ? 'Watch film' : 'See plans' : checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
         </a>
         <Link
           href={COMPARE_PLANS_HREF}
