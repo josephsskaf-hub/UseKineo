@@ -28,8 +28,9 @@ const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] 
 // Keep framing and light outside the match. Permit only simple, unambiguous
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
 // Keep the actor's clothing separate from the object of the action.
-const clothing = '(?: (?:in|wearing) (?:a |an |the )?(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie))?'
-const lead = '(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing
+const garment = '(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie)'
+const leadRole = '(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'
+const lead = leadRole+'(?: (?:in|wearing) (?:a |an |the )?'+garment+')?'
 const modifiers = '(?:(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}|(?:small|old|little) (?:'+english(colors)+') (?:wooden|leather) )'
 const singleAction = new RegExp('^'+camera+lead+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )'+modifiers+'('+english(items)+')[.!]?$', 'i')
 // When the script both opens and closes a prop, only the ordered Cartoon
@@ -163,6 +164,7 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
 // Only change a passive verb. Never use the card itself to supply a missing actor,
 // rewrite the opening frame, repaint a prop, or change an explicit action.
 const singleCard = new RegExp('^Identity: '+lead+'[.] ', 'i')
+const visibleOutfit = new RegExp('^'+camera+leadRole+' (?:in|wearing|wears|is wearing|has on) (?:a |an |the )?('+garment+')\\b', 'i')
 export function directReturningAction(shots: string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
@@ -172,6 +174,7 @@ export function directReturningAction(shots: string[], lines: readonly string[])
   if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
       /(?:Identity|Visible)\b[^.:\n]*:|@(?:Image|Video|Audio)|<IMAGE_REF_/i.test(c ? shots[i].replace(c[0],'') : shots[i]))) return
   const design = first[0].slice('Identity: '.length,-2).toLowerCase().replace(/^(?:the|an?) /,'')
+  const expectedOutfit = visibleOutfit.exec(design)?.[2]
   const opening = shots[0].split(first[0])[1].toLowerCase().replace(/^(?:the|an?) /,'')
   const subject = opening.startsWith(design+' ') ? design : first[1].toLowerCase()
   // A bare role may omit wardrobe, but a conflicting outfit or second
@@ -184,6 +187,11 @@ export function directReturningAction(shots: string[], lines: readonly string[])
     const card = cards[i]
     const shot = shots[i]
     const line = fold(lines[i])
+    // An intervening shot can introduce a different lead even if the
+    // planner repeated the old card. A prop cutaway alone proves no change.
+    const body = shot.slice(prefix.exec(shot)?.[0].length ?? 0)
+    const shown = visibleOutfit.exec(body.slice(card?.[0].length ?? 0))
+    if (shown && shown[1].toLowerCase() === first[1].toLowerCase() && shown[2].toLowerCase() !== expectedOutfit) break
     if (!card || guarded.test(shot)) continue
     const start = shot.indexOf(card[0])+card[0].length
     const core = shot.slice(start,suffix.exec(shot)?.index ?? shot.length)

@@ -221,6 +221,29 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
   })
 }
 for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('spoken cut holds the result through the final shot '+(cartoon?'Cartoon':'Film'),async()=>{
+    const opening='A menina caminha pelo jardim e escuta o canto de pássaros entre as árvores perto da casa pela manhã.'
+    for (const [verb,gesture,state] of [['abre','opens','open'],['fecha','closes','closed']]) {
+      const lines=[opening,'A menina '+verb+' a caixa no jardim.']
+      const story=lines.join(' ')
+      const scenes=['The girl arrives.','The girl in a red dress watches the wooden box. Mouth closed, no speaking.']
+        .map((prompt,i)=>({prompt,voiceover:lines[i],seconds:15}))
+      const args={modo:'public',casaExata:true,ehStandard:true,estrelaAtiva:false,segundosAlvo:30,aspecto:'9:16',
+        palavrasPorSegundo:1.5,cartoon,manualShots:false,cenas:scenes,narracaoCompleta:story,
+        submit:async (_,model)=>({requestId:'offline',model}),confirmsSequence:cartoonShotPolicy(story,null,false,[]).confirmsSequence}
+      const timeline=p=>p.blocos.map(b=>[b.narracaoDoBloco,b.planosCurtos.map(s=>[s.cenaIndice,s.start,s.end])])
+      const planned=plan(args)
+      const control=plan({...args,confirmsSequence:undefined})
+      assert.ok(planned.falaXImagem0912)
+      assert.deepEqual(timeline(planned),timeline(control))
+      assert.ok(!control.blocos.at(-1).planosCurtos.at(-1).prompt.includes('keeps the wooden box'))
+      const result=await dispatch(args)
+      const beats=result.prompts.flatMap(s=>s.split('\n').slice(1))
+      assert.equal(beats.filter(s=>s.includes(gesture+' the wooden box')).length,1)
+      assert.ok(beats.at(-1).includes('keeps the wooden box '+state+' in the garden. Mouth closed, no speaking.'))
+      assert.ok(!beats.at(-1).includes(lines[1]))
+    }
+  })
   await check('hold the result of a split beat '+(cartoon?'Cartoon':'Film'),async()=>{
     const role='The girl in a red dress'
     const card='Identity: A girl in a red dress. '

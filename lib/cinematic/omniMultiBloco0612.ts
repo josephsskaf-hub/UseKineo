@@ -417,18 +417,28 @@ function promptDoPlanoFalado0912(
   refs: readonly ReferenciaOmni0612[],
   natural0812: boolean,
   preparaPlano: (prompt: string) => string,
-): string {
+  confirmedSequence: boolean,
+): { prompt: string; held?: true } {
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
   if (plano.frasesNaCena <= 1) {
     corpo = vincularReferenciasNoPlano0612(traduz(preparaPlano(cena.prompt)), plano.frase, refs, natural0812)
+    // A spoken phrase can straddle a cut. The second half should see the
+    // result, without asking the character to repeat a completed gesture.
+    if (confirmedSequence && plano.continuacao && plano.frasesNaCena === 1) {
+      const held = holdConfirmedResult(corpo, plano.frase)
+      if (held) {
+        const prompt = `Continuation of the same moment: ${held}`
+        if (Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS) return { prompt, held: true }
+      }
+    }
   } else {
     const prefixo = extrairEpocaEEstilo0612(cena.prompt)
     const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${plano.frase} Mouth closed, no speaking.`
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
   const texto = plano.continuacao ? `${CONTINUACAO_0912} ${corpo}` : corpo
-  return cabePlano1112(texto) // KINEO-CENA-COM-ACAO-1112
+  return { prompt: cabePlano1112(texto) } // KINEO-CENA-COM-ACAO-1112
 }
 export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
 
@@ -779,7 +789,10 @@ export function montarBlocosOmni0612(args: {
     const grupo = grupos[b]
     const falado0912 = falaXImagem0912?.blocos[b] ?? null // KINEO-FALA-X-IMAGEM-BLOCOS-0912
     const planosExpandidos = falado0912
-      ? falado0912.planos.map((pl) => ({ indice: pl.cena, peso: pl.end - pl.start, prompt: promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912) }))
+      ? falado0912.planos.map((pl) => ({
+          indice: pl.cena, peso: pl.end - pl.start,
+          ...promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912, confirmedSequence),
+        }))
       : OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
       ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)
       : grupo.map((g) => ({
@@ -792,7 +805,9 @@ export function montarBlocosOmni0612(args: {
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
     if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
-      ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
+      if (!('held' in ult && ult.held)) {
+        ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
+      }
     }
     const tempos = falado0912
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita

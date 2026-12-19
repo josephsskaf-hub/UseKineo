@@ -144,6 +144,25 @@ check('card and request veto, no cross-shot or first-frame substitutions',()=>{
     assert.equal(out.split('\n').slice(1).join('\n'),base.split('\n').slice(1).join('\n'),JSON.stringify(opts))
   }
 })
+check('a changed outfit breaks the link to a later gesture, a cutaway does not',()=>{
+  for (const withCard of [true,false]) for (const [visual,spoken,allowed] of [
+    [picture.replace('red dress','blue dress'),'A menina de vestido azul olha para a caixa.',false],
+    ['The girl wearing a green coat waits.','A menina de casaco verde espera.',false],
+    ['Wide shot, the girl in a blue dress smiles.','A menina de vestido azul sorri.',false],
+    ['The girl wears a blue dress.','A menina usa um vestido azul.',false],
+    ['The girl is wearing a green coat.','A menina está de casaco verde.',false],
+    ['The girl carries a green coat.','A menina carrega um casaco verde.',true],
+    ['The boy wears a blue coat.','O menino usa um casaco azul.',true],
+    ['The girl wearing a red dress smiles.','A menina de vestido vermelho sorri.',true],
+    ['The girl watches the blue dress.','A menina olha para o vestido azul.',true],
+    ['The wooden box sits in a garden.','Uma caixa de madeira está em um jardim.',true],
+  ]) {
+    const parts=[card+'The girl arrives.',(withCard?card:'')+visual,card+picture]
+    const [out,base]=cardFilm({parts,speech:['A menina chega.',spoken,'A menina abre a caixa.']})
+    assert.equal(out.split('\n')[2],base.split('\n')[2])
+    assert.ok(out.split('\n')[3].includes(allowed?'opens the wooden box':'watches the wooden box'),visual)
+  }
+})
 check('a design trait is neither a gesture nor a camera instruction',()=>{
   const toy='Identity: A girl. The girl has a toy that presses a button.'
   for(const visual of [toy,toy+' The girl waits.']) {
