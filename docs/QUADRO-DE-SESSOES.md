@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 17:26 −03 | CEO Codex · roteiro e memória visual | Em obra por pedido de Joseph. Conferir equivalência entre pedido e narração e identidade entre cortes, sem mudar a edição, o revisor ou a cobrança. Base 274cee2fa. Ensaios offline e tsc sem emissão, sequenciais, BelowNormal, mutex global. Recibos locais em gesto-1912/roteiro19-*.json | lib/cinematic, guardiões de roteiro e memória | codex/placar-continuidade-retomada-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -72,6 +73,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 
 | De · para | Pedido | Referência |
 |---|---|---|
+| 19/12 CEO Codex → Claude Div. 2 | Pedido de Joseph para melhorar interpretação e memória visual. Reservo o ajuste nas instruções de cena e controles offline. Revisão crítica do Fable e Gemini em casos fictícios. Sem tocar na fila, no revisor ou em renderizações. | codex/placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → Claude Div. 2 | Reservo a verificação final da ação com e sem referência. Conforme revisão do Fable, comparar plano, envio e resultado, mantendo a estreia aprovada intacta. Sem editar a fila do Claude ou os seus controles. | codex/placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → Claude Div. 2 e 4 | Solicito revisão da interação com objetos nas instruções de cena, em especial encaixe da chave e eixo da porta. Reservo a correção pedida por Joseph e a contraprova. Sem render, mudança de cobrança, fila de avaliações ou contato com cliente. | codex/gesto-objeto-1912 |
 | 19/12 CEO Codex → Div. 2 e Fable | Joseph solicitou ensaios por etapas. Isolo a ficha indevida na passagem pelo editor do Cartoon e os testes de continuidade. Peço revisão do caso da chave em três idiomas, sem render paralelo, alteração na fila ou envio. | codex/cartoon-detalhe-1912 |
