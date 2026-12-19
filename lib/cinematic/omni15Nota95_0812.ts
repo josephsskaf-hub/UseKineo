@@ -311,8 +311,27 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       if (originais.some(s => /\bstick[- ]?(?:man|figure)\b/i.test(s)) || falas.some(s => /\bstick[- ]?(?:man|figure)\b/i.test(s))) {
         cabeca = anexa0812(cabeca, 'When a stick figure returns, retain its line limbs and head shape. Convey emotion through pose without inventing a human face or body unless explicitly transformed.')
       }
+      // "A hooded cape" describes the garment, not whether its hood was up.
+      // Bind only a repeated design to its visible state. A prop insert, another
+      // actor or a deliberate costume change must not inherit that direction.
+      // The short prompt adapter may drop the trailing style tag on a long
+      // last shot. Remove only that tag, never a part of the actual design.
+      const headwear = (s: string) => {
+        const card = /\bLead character: ([^.\n]{1,520})\. */.exec(s)
+        if (!card || !/\b(?:hooded cape|hood|hat|cap|helmet)\b/i.test(card[1])) return
+        const action = s.slice(card.index + card[0].length)
+        if (/\b(?:close[- ]up (?:of|on) (?:\w+['’]s |the )?(?:paw|hand|key|foot)|insert shot|object-only|hood|cap|hat|helmet)\b/i.test(action)) return
+        return card[1].replace(/, 3D cartoon character$/, '')
+      }
+      const opening = ctx.look === 'animated3d' && !ctx.manualShots && !namedPhotos &&
+        falas.length === corpo.length && falas.every(Boolean) &&
+        !/\b(?:hood|cap|hat|helmet|capuz|gorro|bone|chapeu|capacete|capucha|sombrero|casco|kapuze|hut|mutze|helm|capuche|chapeau|casque|cappuccio|cappello)\b/i.test(falas.join(' ').normalize('NFD').replace(/\p{M}/gu,''))
+        ? headwear(memoryShots[0]) : undefined
       for (let k = 1; k < corpo.length; k++) {
-        corpo[k] = anexa0812(corpo[k], 'Match returning designs to their first frame, even in close-up. Respect entrances, exits and object-only shots.')
+        const match = opening && headwear(memoryShots[k]) === opening
+          ? 'Match returning designs to the opening image. Keep headwear in its last position across cuts and during motion unless the story changes it.'
+          : 'Match returning designs to their first frame, even in close-up.'
+        corpo[k] = anexa0812(corpo[k], match + ' Respect entrances, exits and object-only shots.')
       }
     } else {
       cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_IDENTIDADE_0812)

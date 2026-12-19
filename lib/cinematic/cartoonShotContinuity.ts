@@ -344,7 +344,13 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     const core = subject(visual)
     const line = normalize(speech[i].trim())
     const prop = propInsert(core)
-    if (prop && prop === propInsert(line)) return { visual, onlyObject: true, outfit: undefined }
+    // A static insert ("Only the golden key.") has no motion verb. Require
+    // agreement on both the finish and location before omitting the lead.
+    // An early return also preserves the outfit for the next character shot.
+    const detail = detailBeat(normalize(core))
+    if ((prop && prop === propInsert(line)) || (detail && detail === detailBeat(line))) {
+      return { visual, onlyObject: true, outfit: undefined }
+    }
 
     const seen = action.exec(scenePlace(core).core)
     const said = spokenAction(scenePlace(line).core)

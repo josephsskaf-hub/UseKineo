@@ -102,7 +102,10 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
     planoSoDeBichos,TETO_COM_A_FRASE_3011,KLING4_PROMPT_MAX})
   const short=planosComAcaoAteOFim(pass ? pass(kling4Prompts) : kling4Prompts,timing)
   const still='https://example.invalid/first.jpg'
+  const named = source==='named'
+  if (named) timing.referenciaUnica = {imageUrl:still,nomes:[lead.name],descricao:lead.sheet,frase:'Keep the exact character design of @Image1.'}
   const wire=buildKling4TrialInput(short,source==='still'?[still]:source==='three'?[still,still+'2',still+'3']:[],timing)
+  if (named) assert.deepEqual(Array.from(wire.planosComFrase),[true,false,true])
   if(source==='three') {
     assert.ok(wire.input.start_image_url)
     for(const [i,p] of wire.input.multi_prompt.entries()) {
@@ -111,13 +114,14 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
     }
   }
   const reference=source==='reference'
-  const payload=reference ? geminiDoKling4({...wire.input,image_urls:[still]},[lead.name],{referenciaNatural:true,tipos:['animal']})
+  const payload=named ? geminiDoKling4(wire.input,[lead.name],{referenciaNatural:true,tipos:['animal']})
+    : reference ? geminiDoKling4({...wire.input,image_urls:[still]},[lead.name],{referenciaNatural:true,tipos:['animal']})
     : geminiDoGratis0212('on',wire.model,wire.input).entrada
   const prompt=direct(payload.prompt,{casaExata:false,look:styleAnchor.look,plannerShots:false,falas:lines})
   assert.deepEqual(prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),payload.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
   assert.equal(prompt.split('Mouth closed, no speaking.').length-1,3)
   if (source==='still') assert.equal(payload.image_url,still)
-  if (reference) assert.equal(payload.image_urls[0],still)
+  if (reference || named) assert.equal(payload.image_urls[0],still)
   return prompt.split('\n').slice(1)
 }
 
@@ -219,6 +223,68 @@ console.log('Approved action in the last shot · '+actors.length+' characters ·
 console.log('Missing action in previous input · '+missingBefore+'/'+count)
 
 const actions=scenario('Lumi')
+// The opening uses the full card. The final adapter sometimes removes only
+// the trailing medium tag to fit the shot. A paw close-up keeps its own pose.
+{
+  const card = k.KIDS_CHARACTERS.find(c=>c.id==='lumi').sheet
+  const short = card.replace(/, 3D cartoon character$/, '')
+  assert.notEqual(short,card)
+  const sequence = (last=short) => [
+    '15-second vertical 9:16 film, 3 shots with hard cuts. The provided image is the first frame of shot 1.',
+    '0-4 s (shot 1, hard cut): Place: a moonlit garden. Lead character: '+card+'. Lumi the little orange fox with a green hooded cape opens a wooden box.',
+    "4-6 s (shot 2, hard cut): Place: a moonlit garden. Lead character: "+card+". Close-up of Lumi's paw holding the golden key.",
+    '6-15 s (shot 3, hard cut): Place: a moonlit garden. Lead character: '+last+'. Lumi gently closes the wooden box.',
+  ].join('\n')
+  const opts = {casaExata:true, look:'animated3d', falas:['Lumi opens a box.', 'Only the golden key glitters.', 'Lumi closes the box.']}
+  const checked = direct(sequence(),opts).split('\n')
+  assert.ok(checked[2].includes("Lumi's paw") && !checked[2].includes('Keep headwear'))
+  assert.ok(checked[3].includes('Keep headwear in its last position'))
+  for (const input of [sequence(short.replace('dark green','blue')),sequence(short.replace('Lumi','Nina'))]) {
+    assert.ok(!direct(input,opts).includes('Keep headwear'))
+  }
+  for (const patch of [{manualShots:true},{look:'anime'},{falas:[]},{falas:['Boné azul.', 'Só a chave.', 'Lumi fecha a caixa.']}]) {
+    assert.ok(!direct(sequence(),{...opts,...patch}).includes('Keep headwear'))
+  }
+}
+// A standalone close-up has no action verb, but it still belongs to the
+// object alone. Exercise the paid path, including the final sheet pass.
+for (const [lang,opening,detail,ending] of [
+  ['pt','Lumi abre a caixa no jardim.', 'Apenas a chave dourada.', 'Lumi fecha a caixa no jardim.'],
+  ['es','Lumi abre la caja en el jardín.', 'Solo la llave dorada.', 'Lumi cierra la caja en el jardín.'],
+  ['en','Lumi opens the box in the garden.', 'Only the golden key.', 'Lumi closes the box in the garden.'],
+]) {
+  const frames = ['Lumi opens the box.', 'Only the golden key.', 'Lumi opens the box.']
+  for (const animals of [false,true]) {
+    const paid = paidInput(prepare([opening,detail,ending],frames,{lang,animals}))
+    for (const source of ['still','reference','three','named']) {
+      const out = renderInput(paid,source)
+      assert.ok(out[0].includes('Lumi opens the box in the garden'),out[0])
+      assert.ok(out[1].includes('Only the golden key') && !out[1].includes('Lumi'),out[1])
+      assert.ok(out[2].includes('Lumi closes the box in the garden') && out[2].includes(paid.lead.sheet),out[2])
+      assert.doesNotMatch(out[1],/Keep headwear|first reference image|<IMAGE_REF_0>|@Image1/i)
+      assert.equal(out[2].includes('Keep headwear in its last position'),source === 'still' || source === 'three',out[2])
+    }
+  }
+}
+{
+  const {alignEditorBeats} = load('lib/cinematic/cartoonShotContinuity.ts')
+  const match = (visual,spoken) => alignEditorBeats([visual],[spoken],'Lumi')[0].onlyObject
+  assert.ok(match('Only the golden key on the table.', 'Só a chave dourada na mesa.'))
+  for (const line of ['Only the key.', 'Only the golden key on the table.', 'Only the golden key falls.',
+    'Apenas a chave dourada e a raposa.', 'Lumi holds the golden key.', 'No golden key.', 'Solo la llave dorada?']) {
+    assert.equal(match('Only the golden key.',line),false,line)
+  }
+  assert.equal(match('Lumi holds the golden key.', 'Only the golden key.'),false)
+  for (const withCast of ['The golden key in a fox paw.', 'The golden key reflects Lumi.', 'Lumi casts a shadow on the key.']) {
+    assert.equal(match(withCast,'Only the golden key.'),false)
+  }
+  for (const line of ['Lumi lowers her hood.', 'Lumi tira o capuz.', 'Lumi se quita la capucha.']) {
+    const shots=renderInput(paidInput(prepare(['Lumi opens the box.', 'Only the key.', line],
+      ['Lumi opens the box.', 'Only the key.', 'Lumi lowers her hood.'])),'still')
+    assert.ok(!shots.join(' ').includes('Keep headwear'),line)
+    assert.ok(shots[2].includes('Lumi lowers her hood'),line)
+  }
+}
 const lines=['Lumi finds a chest.', 'A key glitters.', 'Lumi closes the chest.']
 for(const animals of [false,true]) {
   const paid=paidInput(prepare(lines,actions,{animals}))
