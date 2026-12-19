@@ -9,7 +9,7 @@ import { directAfterOpening, directNarratedShots, directReturningAction, holdCon
 //   · duration inteiro 3..15 s por bloco
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
-import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedMarkMemory } from './visualMemory'
+import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedCastMemory, namedWardrobe } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
@@ -834,11 +834,13 @@ export function montarBlocosOmni0612(args: {
       }
     })
   }
+  const canBindCast = autoCast && args.manualShots === false && !cartoon?.editor && !cartoon?.lead
   let ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
   // Short phrases merge for timing. An independent closing scene ("She
   // smiles.") must not replay an earlier action just to reach that minimum.
   // This also applies to intact Cartoon shots and protected photo references.
-  if ((confirmedMotion || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
+  const independentEnding = confirmedMotion || (aligned && cartoon?.lead && args.manualShots === false)
+  if ((independentEnding || canBindCast) && !falaXImagem0912 && ending && last > 0) {
     const previous = limpaEspaco(lines[last - 1])
     const finalLine = limpaEspaco(lines[last])
     // A single label can end a scene ("locker B. She smiles."). Keep name
@@ -846,7 +848,8 @@ export function montarBlocosOmni0612(args: {
     const initial = /\b\p{Lu}\.$/u.test(previous) &&
       (/\.\p{Lu}\.$/u.test(previous) || !/^(?:She|He|They|It|Ela|Ele|Ella)\b/.test(finalLine))
     if (ending.endsWith(' ' + finalLine) && /[.!?]$/.test(previous) &&
-        !initial && !ABREV_FIM_FRASE_RE.test(previous) && !/(?:\b(?:Jr|vs|etc)\.|\.\.)$/i.test(previous)) {
+        !initial && !ABREV_FIM_FRASE_RE.test(previous) && !/(?:\b(?:Jr|vs|etc)\.|\.\.)$/i.test(previous) &&
+        (independentEnding || namedWardrobe(visuals,lines,[{cenaIndice:last,prompt:corrected[last]}]))) {
       ending = ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(finalLine))
     }
   }
@@ -1004,13 +1007,15 @@ export function montarBlocosOmni0612(args: {
     let promptBloco = camera && withMemory.length + 1 + camera.length <= OMNI_PROMPT_MAX_CHARS
       ? withMemory.replace('\n', ' ' + camera + '\n') : withMemory
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
-    if (autoCast && args.manualShots === false && !cartoon?.editor && !cartoon?.lead) {
-      const note = namedMarkMemory(visuals,narracaoCompleta,planosCurtos)
+    if (canBindCast) {
+      const note = namedCastMemory(visuals,lines,planosCurtos)
       if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS)
         promptBloco = promptBloco.replace('\n', ' ' + note + '\n')
     }
     if (photoDirected) {
-      const note = photoContinuity(planosCurtos.map(p => p.prompt), refs.length, narracaoCompleta)
+      const note = photoContinuity(planosCurtos.map(p => p.prompt), refs.length, narracaoCompleta,
+        !refs.length && args.manualShots === false && !cartoon?.editor && !cartoon?.lead
+          ? planosCurtos.map(p => lines[p.cenaIndice]) : undefined)
       if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS) {
         // Keep this inside the removable reference clause. A retry without
         // images must never refer to a photograph that was not submitted.

@@ -4,7 +4,7 @@
 // 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
-import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory, namedMarkMemory } from './visualMemory'
+import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory, namedCastMemory } from './visualMemory'
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
@@ -399,10 +399,11 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   }
   let result = [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
   if (photoDirected) {
-    const hint = photoContinuity(memoryShots, photos, falas.join(' '))
+    const hint = photoContinuity(memoryShots, photos, falas.join(' '),
+      fiel && ctx.manualShots === false && !ctx.preserveEditorMotion ? falas : undefined)
     if (hint && result.length + hint.length + 1 <= 20_000) result = result.replace('\n', ' ' + hint + '\n')
   } else if (autoCast && fiel && ctx.manualShots === false && ctx.noVisualReference === true && !ctx.preserveEditorMotion) {
-    const hint = namedMarkMemory(memoryShots, falas.join(' '), memoryShots.map((prompt,cenaIndice) => ({prompt,cenaIndice})))
+    const hint = namedCastMemory(memoryShots, falas, memoryShots.map((prompt,cenaIndice) => ({prompt,cenaIndice})))
     if (hint && result.length + hint.length + 1 <= 20_000) result = result.replace('\n', ' ' + hint + '\n')
   }
   if (continuity && fiel && !ctx.manualShots && falas.length === memoryShots.length && falas.every(Boolean)) {

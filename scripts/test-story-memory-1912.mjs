@@ -225,3 +225,113 @@ for (const seconds of [30,35,45,60]) for (const aspecto of ['16:9','9:16']) {
     for(const block of plan({...data,...change}).blocos)assert.doesNotMatch(block.input.prompt,/returning subject distinct/)
 }
 console.log('Identity: named returns, isolates, camera framing, 2 photo formats and 8 cross-block plans verified')
+
+// The same role is introduced twice. A key insert must not reset the casting.
+const outfits = ['Nilo the rabbit wearing a blue scarf waits.', 'Luma the rabbit wearing a red scarf arrives.',
+  'Only the golden key shines.', 'Luma smiles.', 'Nilo sits.']
+const heard = ['Nilo espera.', 'Luma chega.', 'A chave brilha.', 'Luma sorri.', 'Nilo senta.']
+function shortCast(shots, speech, overrides={}) {
+  const input=single('on','kling/v4/text-to-video',{...base,multi_prompt:shots.map(prompt=>({prompt,duration:15/shots.length}))}).entrada
+  const result=stage(input.prompt,{...options,falas:speech,...overrides})
+  assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),input.prompt.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
+  return result.split('\n')[0]
+}
+const red=/shot 4: rabbit wearing a red scarf/
+const blue=/shot 5: rabbit wearing a blue scarf/
+for(const look of ['photoreal','animated3d']) {
+  const cue=shortCast(outfits,heard,{look})
+  assert.match(cue,red)
+  assert.match(cue,blue)
+  assert.doesNotMatch(cue,/Nilo|Luma|shot [123]: rabbit/)
+}
+const lock=/Keep outfits with their owners/
+const both='Nilo the rabbit wearing a blue scarf and Luma the rabbit wearing a red scarf wait.'
+const solo=[both,outfits[2],outfits[3]]
+const soloVoice=['Nilo e Luma esperam.',heard[2],heard[3]]
+const header=shortCast(solo,soloVoice)
+assert.match(header,/shot 3: rabbit wearing a red scarf/)
+assert.doesNotMatch(header,/blue scarf|Nilo|Luma/)
+for (const options of [{manualShots:true},{preserveEditorMotion:true},{noVisualReference:false},
+  {modos:{continuidade:'off'}},{falas:[heard[1],heard[0],...heard.slice(2)]}])
+  assert.doesNotMatch(shortCast(outfits,heard,options),lock,JSON.stringify(options))
+for (const line of ['Eles trocam os cachecóis.', 'Luma tira o cachecol.', 'They swap clothes.',
+  'Nilo gave his scarf to Luma.', 'Intercambiaron sus bufandas.', 'Una foto de Luma con bufanda.',
+  'Luma changes outfits.', 'A portrait of Luma.', 'Luma the fox arrives.', 'Luma swaps with Nilo.']) {
+  assert.doesNotMatch(shortCast(solo,[soloVoice[0],line,heard[3]]),lock,line)
+}
+for (const end of ['She smiles.','The rabbit on the right smiles.',"Luma's scarf falls.",
+  'Luma waits for Nilo.','Luma looks at Nilo.','Luma and Nilo smile.','Luma smiles in a blue scarf.']) {
+  assert.doesNotMatch(shortCast([both,outfits[2],end],soloVoice),lock,end)
+}
+for (const start of [both.replace('Luma','Nilo'),both.replace('red','blue'),both.replace('Luma the rabbit','Luma the fox'),
+  both.replace('Nilo the rabbit','He the rabbit'),both.replace('wearing','holding'),both.replace('blue scarf','blue shirt')]) {
+  assert.doesNotMatch(shortCast([start,...solo.slice(1)],soloVoice),lock,start)
+}
+const {namedCastMemory:cast}=load('lib/cinematic/visualMemory.ts')
+const shot=(cenaIndice,prompt=outfits[cenaIndice])=>({cenaIndice,prompt})
+const reunion=[both,outfits[2],'Luma and Nilo return.']
+const duet=[soloVoice[0],heard[2],'Luma e Nilo voltam.']
+assert.match(shortCast(reunion,duet),/shot 3: first named subject = rabbit wearing a red scarf, second named subject = rabbit wearing a blue scarf/)
+assert.doesNotMatch(shortCast(reunion,[duet[0],duet[1],'Nilo e Luma voltam.']),lock)
+assert.equal(cast(reunion,duet,[shot(2,'Nilo and Luma return.')]),'')
+assert.equal(cast(reunion,duet,[shot(2,'Only the key shines.')]),'')
+// Opening frame vs two separate references. Never infer costume from a still.
+const stillPair=single('on','kling/v4/image-to-video',{...base,start_image_url:still,
+  multi_prompt:reunion.map(prompt=>({prompt,duration:5}))}).entrada
+const photoHeader=stage(stillPair.prompt,{...options,noVisualReference:false,falas:duet}).split('\n')[0]
+assert.match(photoHeader,/shot 3: subject 2 and subject 1/)
+assert.doesNotMatch(photoHeader,/scarf|red|blue|Nilo|Luma|shot 2: /)
+assert.match(continuity(['Nilo the rabbit and Luma the rabbit wait.',solo[1],solo[2]],0,soloVoice.join(' '),soloVoice),/shot 3: subject 2\b/)
+for (const override of [{preserveEditorMotion:true},{manualShots:true},{falas:[]},
+  {falas:[...duet.slice(0,2),'Nilo e Luma voltam.']},{falas:[...duet.slice(0,2),'Luma e Nilo sumiram.']}]) {
+  assert.doesNotMatch(stage(stillPair.prompt,{...options,noVisualReference:false,falas:duet,...override}),/by name order/)
+}
+for (const variant of ['Luma waits for Nilo.', 'The rabbit returns.', "Luma's friend smiles.",'Only the key turns.'])
+  assert.doesNotMatch(continuity([both,solo[1],variant],0,duet.join(' '),duet),/by name order/)
+assert.doesNotMatch(continuity(reunion,2,duet.join(' '),duet),/by name order/)
+assert.doesNotMatch(continuity(reunion,0,'They exchange coats.',duet),/by name order/)
+assert.equal(cast(outfits,[...heard.slice(0,3),'Luma is gone.',heard[4]],[shot(3)]),'')
+assert.equal(cast(outfits,heard,[shot(3,'Luma smiles. A third guest waves.')]),'')
+assert.equal(cast(outfits,heard,[shot(3,'Nilo smiles.')]),'')
+assert.equal(cast(outfits,heard,[shot(2)]),'')
+assert.equal(cast(outfits,heard,[shot(3,'Luma waits for Nilo.')]),'')
+assert.equal(cast(outfits,[...heard.slice(0,3),'Nilo sorri.',heard[4]],[shot(3)]),'')
+assert.match(cast([both,'A blue flag waves.',solo[2]],soloVoice,[shot(2,solo[2])]),/shot 1: rabbit wearing a red scarf/)
+const trio=['Bela the bulldog wearing a yellow collar waits.','Lua the bulldog wearing a blue collar sits.',
+  'Kika the bulldog wearing a red collar stands.', 'A key shines.', 'Kika smiles.','Bela arrives.','Lua runs.']
+const trioVoice=['Bela espera.', 'Lua senta.', 'Kika levanta.', 'A chave brilha.', 'Kika sorri.', 'Bela chega.', 'Lua corre.']
+const back=cast(trio,trioVoice,[4,5,6].map(i=>shot(i,trio[i])))
+assert.match(back,/shot 1: bulldog wearing a red collar; shot 2: bulldog wearing a yellow collar; shot 3: bulldog wearing a blue collar/)
+assert.doesNotMatch(back,/Kika|Bela|Lua/)
+console.log('15s: owner assignment, reverse order, solo return, trio and guarded exceptions')
+
+for (const seconds of [30,35,45,60]) for (const cartoon of [false,true]) {
+  const data={segundosAlvo:seconds,modo:'public',aspecto:'9:16',casaExata:false,manualShots:false,referencias:[],
+    cartoon:cartoon?{}:undefined,
+    cenas:outfits.map((prompt,i)=>({prompt,voiceover:heard[i],seconds:seconds/outfits.length})),narracaoCompleta:heard.join(' ')}
+  const snapshot=JSON.stringify(data)
+  const sent=[]
+  const result=await dispatch({...data,ehStandard:true,estrelaAtiva:false,palavrasPorSegundo:2.4,
+    submit:async(input,model)=>{sent.push(input.prompt);return {requestId:'offline',model}}})
+  assert.ok(result.ok)
+  assert.equal(result.narracoes.join(' '),data.narracaoCompleta)
+  assert.equal(JSON.stringify(data),snapshot)
+  assert.equal(result.clipSeconds.reduce((sum,n)=>sum+n,0),seconds)
+  const finalShot=sent.at(-1).split('\n').at(-1)
+  assert.ok(finalShot.includes('Nilo sits.'),finalShot)
+  assert.doesNotMatch(finalShot,/Luma|Nilo espera|chave brilha/)
+  const found=new Set()
+  for(const prompt of sent) {
+    const [head,...shots]=prompt.split('\n')
+    for(const [,number,color] of head.matchAll(/shot (\d+): rabbit wearing a (red|blue) scarf/g)) {
+      assert.ok(shots[Number(number)-1].includes(color==='red'?'Luma smiles.':'Nilo sits.'),prompt)
+      found.add(color)
+    }
+  }
+  assert.deepEqual([...found].sort(),['blue','red'],JSON.stringify({seconds,cartoon,sent}))
+  for(const override of [{manualShots:true},{narracaoCompleta:'A different story.'},
+      {referencias:[{url:still,descricao:'Luma'}]},{cartoon:{lead:{sheet:'A rabbit in a green scarf.'}}}]) {
+    for(const block of plan({...data,...override}).blocos) assert.doesNotMatch(block.input.prompt,lock)
+  }
+}
+console.log('30/35/45/60s: 8 final requests with both correct owners, 32 preserved controls')

@@ -73,7 +73,7 @@ function referenceCuts(shots: readonly string[], count: number, story: string) {
 // Bind a return to the first frame, not to the person/animal in the preceding
 // shot. Only emit a role from the fixed vocabulary and actual shot numbers.
 // No attempt to infer an identity from dialogue, or to introduce an absent actor.
-export function photoContinuity(shots: readonly string[], referenceCount: number, spoken: string): string {
+export function photoContinuity(shots: readonly string[], referenceCount: number, spoken: string, lines?: readonly string[]): string {
   if (!shots.length) return ''
   if (referenceCount > 0) {
     const owner = referenceCount === 1 ? 'Use the photo for its subject only.' :
@@ -95,6 +95,10 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
     return '. '
   }))
   if (sheets.size > 1 || actions.some(s => /\bIdentity:/.test(s))) return rule
+  if (!sheets.size && lines && lines.length === shots.length && lines.every(Boolean)) {
+    const pair = openingPair(actions, lines, narrative)
+    if (pair) return pair
+  }
   const opening = namedLead(actions[0])
   if (opening && !sheets.size) {
     const returns = actions.flatMap((s,i) => i && returnsByName(s,opening.name) ? [i+1] : [])
@@ -222,10 +226,122 @@ const markings = new RegExp('\\b(' + cartoonActors + ') (?:with|has) (?:a |an )?
   ') (tail tip|tipped tail|ear tips|paws|wing tips|chest patch|(?:star|spot|stripe|patch) on (?:its|the) (?:forehead|chest|left ear|right ear)|patch (?:over|around) (?:its|the) (?:left|right) eye)\\b','gi')
 const bodyDetail = /\b(?:tail|paws?|ears?|wings?|forehead|patch(?:es)?|stripes?|spots?|markings?|scar|cauda|rabo|cola|orelhas?|orejas?|patas?|manchas?|listras?|rayas?|aufkleber|fleck|schwanz|tache|queue)\b/i
 
+// Role-level memory must abstain for two rabbits. We can still distinguish
+// them when both the spoken line and the shot explicitly name the same lead.
+// Keep the index local to the outgoing block. Never emit the names themselves.
+type MemoryShot = {cenaIndice: number; prompt: string}
+const outfitWord = new RegExp('\\b(?:(?:' + outfits + ')(?:s|es)?|scarves|clothes|outfits?|wardrobe)\\b','gi')
+const namedOutfit = new RegExp('^(' + roles + ') wearing (?:a|an|the) (' + colors + ') (' + outfits + ')\\b')
+const pluralAction = /^(?:wait|arrive|sit|smile|stand|return|walk|wave|run|nod|laugh|dance|jump|blink)[.!]?$/
+const outfitChange = /\b(?:switch\w*|swapp\w*|trade\w*|exchang\w*|dress\w*|undress\w*|replac\w*|disappear\w*|troca\w*|mud\w*|trocou|cambi\w*|intercambi\w*|couleur|tausch\w*|wechsel\w*|vest\w*|roupas?|trajes?|ropa|chapeu|sombrero|casaco|jaqueta|chaqueta|abrigo|gorro|cachecol|cachecois|bufandas?|mochila|coleira|capa|schal|mantel|jacke|echarpe|manteau|identity|reference|lead character)\b/
+
+// Order here is order of mention, not a left/right position on screen.
+function speakersMatch(line: string, owners: string[]) {
+  const speech = line.trim()
+  if (/\b(?:missing|gone|off[- ]screen|disappear\w*|absent|says?|asks?|diz|pergunta|dice|pregunta|desaparec\w*|sumiu|sumiram|somem|some|cadê|where|donde|onde)\b/i.test(speech)) return false
+  return (owners.length === 1 ? [' '] : [' and ',' e ',' y ']).some(join => speech.startsWith(owners.join(join)+' '))
+}
+function namedPair(action: string, names: string[]) {
+  const [first,join,second,verb,...rest] = subjectAction(action).trim().split(/\s+/)
+  return !rest.length && join === 'and' && first !== second && names.includes(first) && names.includes(second) &&
+    pluralAction.test(verb) ? [first,second] : []
+}
+
+// With an opening frame, refer to the two subjects in that frame. Never
+// override a photograph with colours or other guesses from the scene plan.
+function openingPair(shots: readonly string[], lines: readonly string[], narrative: string) {
+  const parts = subjectAction(shots[0]).split(' and ')
+  if (parts.length !== 2 || outfitChange.test(narrative)) return ''
+  const names: string[] = []
+  for (const [i,part] of parts.entries()) {
+    const match = part.matchAll(namedBefore).next().value
+    if (!match || match.index !== 0 || notName.test(match[1]) || !/^[\p{Lu}][\p{Ll}’-]+$/u.test(match[1]) ||
+        contradictsLead([...shots,...lines], {name:match[1],role:match[2]})) return ''
+    const tail = part.slice(match[0].length).trim()
+      .replace(new RegExp('^wearing (?:a|an|the) (?:'+colors+') (?:'+outfits+')(?: |$)'),'')
+    if (i === 0 ? !!tail : !pluralAction.test(tail)) return ''
+    names.push(match[1])
+  }
+  if (names[0].toLowerCase() === names[1].toLowerCase() || !speakersMatch(lines[0],names)) return ''
+  const descriptions:string[] = []
+  for (const [i,shot] of shots.entries()) {
+    if (!i) continue
+    const pair = namedPair(shot,names)
+    const returned = pair.length ? pair : names.filter(name=>returnsByName(shot,name))
+    if (!returned.length || !speakersMatch(lines[i],returned) ||
+        names.some(n => !returned.includes(n) && lines[i].includes(n))) continue
+    descriptions.push('shot '+(i+1)+': '+returned.map(n=>n===names[0]?'subject 1':'subject 2').join(' and '))
+  }
+  return descriptions.length && descriptions.length <= 6 ?
+    'Number the opening pair by name order in shot 1, never screen position. Match their faces, markings and scale to the opening frame '+
+    'in order of mention ('+descriptions.join('; ')+'). Respect scripted changes. Do not add an absent subject.' : ''
+}
+
+export function namedWardrobe(visuals: readonly string[], lines: readonly string[], shots: readonly MemoryShot[]) {
+  if (visuals.length < 2 || visuals.length > 24 || visuals.length !== lines.length || !lines.every(l => l.trim())) return ''
+  const story = bindingStory(visuals,lines.join(' '))
+  const count = story.match(outfitWord)?.length ?? 0
+  if (count < 2 || count > 3 || change.test(story) || transfer.test(story) || depiction.test(story) ||
+      outfitChange.test(story) || bodyDetail.test(story)) return ''
+
+  const cast = new Map<string,{index:number; color:string}>()
+  let role = '', item = ''
+  for (const [index,visual] of visuals.entries()) {
+    if (!visual.match(outfitWord)) continue
+    const parts = subjectAction(visual).split(' and ')
+    if (parts.length > 2) return ''
+    const owners: string[] = []
+    for (const [i,part] of parts.entries()) {
+      const lead = namedLead(part)
+      if (!lead || cast.has(lead.name) || visuals.slice(0,index).some(v => v.includes(lead.name))) return ''
+      const desc = part.slice(lead.name.length).replace(/^,? (?:the|an?) /,'')
+      const match = namedOutfit.exec(desc)
+      if (!match || match[1] !== lead.role || (role && role !== lead.role) || (item && item !== match[3])) return ''
+      const tail = desc.slice(match[0].length).trim()
+      if (parts.length === 1 && !returnsByName(lead.name+' '+tail,lead.name)) return ''
+      if (parts.length === 2 && (i === 0 ? !!tail : !pluralAction.test(tail))) return ''
+      role = lead.role
+      item = match[3]
+      owners.push(lead.name)
+      cast.set(lead.name,{index,color:match[2]})
+    }
+    if (!speakersMatch(lines[index],owners)) return ''
+  }
+  if (cast.size !== count || new Set([...cast.values()].map(c => c.color)).size !== count) return ''
+  const names = [...cast.keys()]
+  if (new Set(names.map(n=>n.toLowerCase())).size !== count ||
+      names.some(name => contradictsLead([...visuals,...lines],{name,role}))) return ''
+
+  function design(name: string) {
+    const color = cast.get(name)!.color
+    return role+' wearing '+(/^[aeiou]/.test(color) ? 'an ' : 'a ')+color+' '+item
+  }
+  const cues: string[] = []
+  for (const [i,{prompt,cenaIndice}] of shots.entries()) {
+    const original = visuals[cenaIndice]
+    if (!original || rolePresent.test(prompt) || rolePresent.test(original)) continue
+    const known = names.filter(name => cast.get(name)!.index < cenaIndice)
+    const pair = namedPair(original,known)
+    const named = pair.length ? pair : known.filter(name => returnsByName(original,name) && returnsByName(prompt,name))
+    if (!named.length || !speakersMatch(lines[cenaIndice],named)) continue
+    if (names.some(n => !named.includes(n) && lines[cenaIndice].includes(n))) continue
+    if (pair.length && namedPair(prompt,known).join(' ') !== pair.join(' ')) continue
+    const cue = named.length === 1 ? design(named[0]) :
+      'first named subject = '+design(named[0])+', second named subject = '+design(named[1])+', regardless of screen position'
+    cues.push('shot '+(i+1)+': '+cue)
+  }
+  return cues.length && cues.length <= 6
+    ? 'Keep outfits with their owners ('+cues.join('; ')+'). Do not add anyone to a shot. Respect framing and scripted changes.' : ''
+}
+
+export function namedCastMemory(visuals: readonly string[], lines: readonly string[], shots: readonly MemoryShot[]) {
+  return namedMarkMemory(visuals,lines.join(' '),shots) || namedWardrobe(visuals,lines,shots)
+}
+
 // A later text-only block cannot see an earlier frame. Carry the established
 // marking only on a shot led by that exact name. Never copy names or prose.
 export function namedMarkMemory(visuals: readonly string[], narration: string,
-  shots: readonly {cenaIndice:number; prompt:string}[]) {
+  shots: readonly MemoryShot[]) {
   if (visuals.length < 2 || visuals.length > 24 || !narration.trim() || bodyDetail.test(narration)) return ''
   const story = bindingStory(visuals,narration)
   if (change.test(story) || depiction.test(story) || transfer.test(story) ||
