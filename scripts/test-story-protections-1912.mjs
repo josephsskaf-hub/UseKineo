@@ -145,6 +145,15 @@ async function submitted(duration,lines,shots,author,styleAnchor=deriveStyleAnch
   return result
 }
 const denied='The girl never opens the red box.'
+for (const place of ['jardim','parque','bosque','quarto']) {
+  const pt='A menina no '+place+' abre a caixa.'
+  assert.ok(cartoonShotPolicy(pt,null,false,[]))
+  assert.equal(policy({prompt:pt}).manualShots,false)
+  for (const negative of ['La niña no abre la caja.', pt.replace(' abre',' não abre'), denied]) {
+    assert.equal(cartoonShotPolicy(pt,negative,false,[]),false)
+    assert.equal(policy({prompt:negative}).manualShots,true)
+  }
+}
 for(const duration of [15,...durations]) {
   const lines=['The girl watches the wooden box.','The girl smiles in the garden.','The girl opens the book.',
     'The girl walks home.'].slice(0,duration===15?3:Math.ceil(duration/15))

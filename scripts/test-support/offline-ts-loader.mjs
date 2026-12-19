@@ -10,7 +10,10 @@ const compiledSources = new Map()
 
 // `source(relPath, text)` (opcional) transforma a fonte antes de transpilar — ex.: um guardião histórico que precisa da
 // régua da época (scripts/test-support/desfaz-cobertura-15s.mjs). Sem ele, a fonte real, como sempre.
-export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source: transformSource = null, evaluationTimeoutMs = 5000 } = {}) {
+// This wall-clock limit also covers recursively transpiling dependency trees.
+// Leave the CI budget unchanged while supporting low-priority Windows runs.
+const moduleTimeout = process.platform === 'win32' ? 20_000 : 5_000
+export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source: transformSource = null, evaluationTimeoutMs = moduleTimeout } = {}) {
   const root = process.cwd(), cache = new Map()
   const unavailable = name => { throw new Error(`Offline test forbids ${name}`) }
   const external = {

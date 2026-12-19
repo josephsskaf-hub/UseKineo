@@ -272,7 +272,10 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
   if (scriptVisualMarkers(brief).length) return false
   const text = normalize(brief).replace(/\s+/g, ' ')
   // A negative instruction may exclude the narrated action itself.
+  // A Portuguese place may also sit between subject and verb. Mask only
+  // that adjunct for the veto, without rewriting the brief or matching "no abre".
   const statements = text.split(/[.!]/).map(s => scenePlace(s.trim()).core).join(' ')
+    .replace(/\b(a|o|uma?|as|os) ([a-z]+) no (?:jardim|parque|bosque|quarto)(?= [a-z])/g, '$1 $2')
   if (/\b(?:no|not|never|without|nao|nunca|sem|sin|ne|pas|jamais|sans|nicht|nie|ohne|kein\w*)\b|n['’]t\b/.test(statements)) return false
   const requested = new Set<string>()
   for (const word of text.match(/\b(?:pick(?:s|ed|ing)? up|put(?:s|ting)? down|[a-z]+)\b/g) ?? []) {
