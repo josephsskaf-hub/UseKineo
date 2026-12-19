@@ -189,6 +189,20 @@ function bindingStory(visuals: readonly string[], narration: string): string {
     .replace(/\b((?:search(?:es|ing)?|look(?:s|ing)?) for (?:a |the |his |her |their |its )?)(?:lost|missing) friend(?=[.,;!]|$|\s+(?:in|at|behind|near|under|beside|by|through)\b)/g, '$1friend')
 }
 const depiction = /\b(?:mirrors?|reflection|painting|portrait|statue|poster|photograph|picture|photo|drawing|sticker|costume|mask|toy|tattoo|printed|double|clones?|siblings)\b/
+
+// Repeated cards are advisory only. A handoff or change in either channel
+// overrides an automatic design, even if the generator left its card intact.
+export function cardChange(visuals: readonly string[], narration: string) {
+  const story = bindingStory(visuals,narration)
+  return change.test(story) || transfer.test(story) || depiction.test(story) ||
+    /\b(?:missing|gone|disappear\w*|off[- ]screen|transfor\w*|becomes?|swap\w*|switch\w*|trad(?:e|ing)\w*|exchang\w*|troc\w*|muda\w*|mudou|desaparec\w*|geme[oa]s?|foto\w*|retrato|espelho|sonh\w*|cambi\w*|intercambi\w*|espejo|gemel[oa]s?|wechsel\w*|tausch\w*|jumeau\w*|echange\w*)\b/.test(story)
+}
+
+export function unboundOutfit(trait: string, design: string) {
+  const parts = trait.split(' ')
+  return parts.length === 2 && isOutfit.test(parts[1]) && design.includes(trait)
+}
+
 function costumeBindings(visuals: readonly string[], narration: string, story: string): string[] {
   // A wardrobe cue in another language has priority over a visual inference.
   if (!narration.trim() || transfer.test(story) || depiction.test(story) ||

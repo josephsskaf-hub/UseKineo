@@ -335,3 +335,38 @@ for (const seconds of [30,35,45,60]) for (const cartoon of [false,true]) {
   }
 }
 console.log('30/35/45/60s: 8 final requests with both correct owners, 32 preserved controls')
+
+// The recurring subject is described in a separate generated Identity card.
+// Do not attach that design to the reverse angle, an insert or a reflection.
+const designCard='Identity: a girl with short ginger hair, brown eyes, a long yellow jacket and a gray backpack. '
+const family=[designCard+'The girl waits.', 'The father waves.', designCard+'The girl smiles.']
+const familyLines=['A menina espera.', 'O pai acena.', 'A menina sorri.']
+const repeatCue=/Repeated Identity in shots 1, 3\b/
+for(const look of ['photoreal','animated3d','anime']) {
+  const plain=shortCast(family,familyLines,{look})
+  assert.match(plain,repeatCue)
+  assert.doesNotMatch(plain,/ginger|brown eyes|gray backpack|yellow jacket|A menina/)
+  const withFrame=short(family,familyLines,{look,plannerShots:undefined})
+  assert.match(withFrame.split('\n')[0],repeatCue)
+  assert.equal(withFrame.split(designCard).length-1,2)
+  assert.match(withFrame.split('\n')[2],/The father waves\./)
+  assert.doesNotMatch(withFrame.split('\n')[2],/ginger|Identity:|yellow jacket/)
+  assert.ok(withFrame.length<=20000)
+}
+assert.match(shortCast([family[0],'The key shines.',family[2]],familyLines),repeatCue)
+assert.match(shortCast(family.map(x=>x.replace('gray backpack','red key')),familyLines),/red key/)
+assert.match(shortCast(['The father waves.',family[0],family[2]],[familyLines[1],familyLines[0],familyLines[2]]),/Repeated Identity in shots 2, 3\b/)
+for(const override of [{manualShots:true},{manualShots:undefined},{noVisualReference:false},{preserveEditorMotion:true},
+  {modos:{continuidade:'off'}},{modos:{identidade:'off'}},{modos:{fiel:'off'}},{falas:[]},{falas:['','',familyLines[2]]}])
+  assert.doesNotMatch(shortCast(family,familyLines,override),/Repeated Identity/)
+for(const change of ['Ela muda de roupa.', 'A foto mostra a menina.', 'She sees her twin.', 'They trade clothes.',
+  'She gives her jacket to him.', 'Ela entrega a jaqueta ao pai.', 'La niña deja el abrigo.',
+  'The girl is missing.', 'A menina desaparece.', 'She remembers a dream.', 'Un retrato de las dos.'])
+  assert.doesNotMatch(shortCast(family,[familyLines[0],change,familyLines[2]]),/Repeated Identity/,change)
+for(const variant of [family[2].replace('ginger','black'), 'The girl smiles.', 'Identity: a child. The girl smiles.',
+  'Identity: clipped', designCard+family[2], 'Visible: a boy. The boy runs.', 'Identity: a girl. The girl smiles.',
+  designCard+'The photo hangs on the wall.', designCard+'The mirror reflects a smile.', designCard+'The father waves.'])
+  assert.doesNotMatch(shortCast([family[0],family[1],variant],familyLines),/Repeated Identity/,variant)
+for (const own of ['two children with brown hair', 'the twins with red hair', 'the girl and boy with gray eyes', 'a visitor'])
+  assert.doesNotMatch(shortCast(family.map(x=>x.replace(designCard,'Identity: '+own+'. ')),familyLines),/Repeated Identity/,own)
+console.log('Identity cards: isolated reverse angles and inserts, first-frame and text-only, three looks, guarded edits and conflicts')

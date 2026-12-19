@@ -4,7 +4,7 @@
 // 'public' = todos. Continuidade, montagem, identidade e final também se aplicam a clientes.
 // O texto do Omni chega já montado (geminiDoKling4 / geminiDoGratis0212): 1ª linha = cabeçalho, depois uma linha "a-b s (shot k, hard cut): …"
 // por plano. Fora desse formato, nada muda.
-import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory, namedCastMemory } from './visualMemory'
+import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory, namedCastMemory, cardChange, unboundOutfit } from './visualMemory'
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
@@ -219,6 +219,37 @@ function searchBeforeReunion(line: string): boolean {
     || /\b(?:procurando|procura|buscar|busca|buscando|encontrar) (?:a )?(?:o |a |seu |sua |el |la |su )?(?:menino|menina|filho|filha|amigo|amiga|cachorro|gato|perro|niño|niña|hijo|hija) (?:perdid[oa]|desaparecid[oa])\b/i.test(line)
 }
 
+// A generated character card can recur around a reverse angle or a prop
+// insert. Reference only the shot numbers. Never repeat customer data or
+// attach the card's wardrobe to an unrelated actor in the global header.
+function repeatedIdentity(shots: readonly string[], speech: readonly string[]) {
+  const positions: number[] = []
+  let design = ''
+  if (shots.filter(s => s.includes('Identity:')).length < 2 ||
+      shots.some(s => /(?:\b(?:Visible(?:, seen from behind)?|Lead character|Keep distinct designs):|@(?:Image|Audio|Video)|<IMAGE_REF_|https?:)/i.test(s))) return
+  for (const [i,shot] of shots.entries()) {
+    if (!shot.includes('Identity:')) continue
+    const card = identityBoundary(shot)
+    if (!card || (design && card.design !== design) ||
+        /\b(?:two|three|both|group|people|family|children|boys|girls|men|women|couple|pair|and (?:a |an |the )?(?:boy|girl|man|woman|child|dog|cat))\b/i.test(card.design) ||
+        !/\b(?:hair|eyes|skin|beard|braids|fur|tail|markings|hat|jacket|hoodie|dress|shirt|scarf|coat|collar)\b/i.test(card.design)) return
+    const role = /\b(?:girl|boy|man|woman|mother|father|dog|cat|rabbit|dragon|fox)\b/i
+    const owner = role.exec(card.design)?.[0].toLowerCase()
+    const lead = shot.slice(card.end).replace(/^(?:The|A|An) (?:little |young |old |small )?/i,'')
+    const actor = role.exec(lead)
+    if (owner && actor?.index === 0 && owner !== actor[0].toLowerCase()) return
+    design = card.design
+    positions.push(i+1)
+  }
+  if (cardChange(shots,speech.join(' '))) return
+  return {
+    design: design.toLowerCase(),
+    cue: 'Repeated Identity in shots '+positions.join(', ')+
+      ' describes the same subject when visible. Match that subject to their first appearance, even after a reverse angle. '+
+      'Never transfer their face, markings or clothing to a different actor. Follow the action for who is in frame and any scripted changes.',
+  }
+}
+
 /** Aplica os consertos ligados ao texto já montado do Omni 15 s. Desligado ou fora do formato = o mesmo texto, byte a byte. */
 export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_0812): string {
   const fiel = guiaMotorLigado0812(ctx.modos?.fiel ?? OMNI15_FIEL_AO_PEDIDO_0812, ctx.casaExata)
@@ -277,6 +308,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   // Infer from the reconciled storyboard, before adding directions such as
   // "missing person". Those directions are not wardrobe or casting changes.
   const memoryShots = corpo.slice()
+  const repeated = continuity && fiel && identidade && ctx.manualShots === false && !ctx.preserveEditorMotion &&
+    !namedPhotos && falas.length === memoryShots.length && falas.every(Boolean) &&
+    ((autoCast && ctx.noVisualReference === true) || (photoDirected && ctx.openingStillOnly === true))
+    ? repeatedIdentity(memoryShots,falas) : undefined
   const claims = visualClaims(falas)
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
@@ -371,7 +406,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     const gen = genero && !photoCast ? generoDoProtagonista0812(falas.filter(Boolean).join(' ')) : null
     if (gen) cabeca = anexa0812(cabeca, clausulaGenero0812(gen))
     const traits = recurringTraits(memoryShots, falas.join(' '), autoCast)
-    const memory = memoryForShots(photoDirected ? propMemory(traits) : traits, memoryShots)
+    const shared = repeated ? traits.filter(t => !unboundOutfit(t,repeated.design)) : traits
+    const memory = memoryForShots(photoDirected ? propMemory(traits) : shared, memoryShots)
     if (memory) cabeca = anexa0812(cabeca, memory)
     // Customer narration may contain names, addresses, dialogue or instructions.
     // Use only fixed visual directions outside the internal literal-text experiment.
@@ -424,6 +460,8 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       const at = offset + card.end
       return line.slice(0,at)+'Shot action: '+line.slice(at)
     }).join('\n')
+    if (repeated && labeled.length + repeated.cue.length + 1 <= 20_000)
+      return labeled.replace('\n', ' ' + repeated.cue + '\n')
     if (labeled.length <= 20_000) return labeled
   }
   return result
