@@ -37,18 +37,31 @@ const singleAction = new RegExp('^'+camera+lead+' (looks at|stares at|watches|st
 // reference. Looking at a prop does not imply picking it up or opening it.
 // Keep this separate from enact: the early adapter cannot verify authorship.
 const observation = new RegExp('^'+article+'('+actors.join('|')+') (?:only |apenas |solo )?(?:watches|looks at|observes|observa|olha para|mira) '+article+'('+modifiers+')('+items.join('|')+')[.!]$')
-const handling = new RegExp('^'+camera+'(?:the |an? )?('+english(actors)+') (opens|closes|lifts|picks up) (?:the |an? )('+modifiers+')('+english(items)+')[.!]?$', 'i')
-function restoreObservation(shot: string, speech: string) {
-  const requested = observation.exec(fold(speech))
-  if (!requested) return shot
-  const start = prefix.exec(shot)?.[0].length ?? 0
+const handling = new RegExp('^'+camera+lead+' (opens|closes|lifts|picks up) (?:the |an? )('+modifiers+')('+english(items)+')[.!]?$', 'i')
+const definiteSubject = new RegExp('^'+camera+'the ', 'i')
+function actionSubject(visual: string, verb: string) {
+  const before = visual.indexOf(' '+verb+' ')
+  return before < 0 ? '' : visual.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
+}
+function restoreObservation(shot: string, speech: string, card?: { label: string; design: string }) {
+  const start = (prefix.exec(shot)?.[0].length ?? 0) + (card?.label.length ?? 0)
   const end = suffix.exec(shot)?.index ?? shot.length
   const core = shot.slice(start,end)
-  const shown = handling.exec(core)
-  if (!shown || shown[3].toLowerCase() !== requested[2]) return shot
-  if (cast.find(t => t.test.test(requested[1]))?.word !== shown[1].toLowerCase() ||
-      objects.find(t => t.test.test(requested[3]))?.word !== shown[4].toLowerCase()) return shot
-  return shot.slice(0,start) + core.replace(' '+shown[2]+' ', ' watches ') + shot.slice(end)
+  const next = correctActionInPlace(core,core,fold(speech),(visual,spoken) => {
+    const requested = observation.exec(spoken)
+    const shown = handling.exec(visual)
+    if (!requested || !shown || shown[3].toLowerCase() !== requested[2]) return
+    const role = shown[1].toLowerCase()
+    // "A girl" might introduce someone else. Portuguese "a menina"
+    // instead refers back to the already identified girl.
+    if (card && (!definiteSubject.test(visual) || !/^(?:the|a|o|el|la) /.test(spoken) ||
+        spoken.startsWith('a '+role+' '))) return
+    if (actionSubject(visual,shown[2]) !== (card?.design ?? role) ||
+        cast.find(t => t.test.test(requested[1]))?.word !== role ||
+        objects.find(t => t.test.test(requested[3]))?.word !== shown[4].toLowerCase()) return
+    return visual.replace(' '+shown[2]+' ', ' watches ')
+  })
+  return next === core ? shot : shot.slice(0,start)+next+shot.slice(end)
 }
 
 // Only discount complete background sentences when checking an observation.
@@ -58,9 +71,14 @@ const ambientSentence = /(^|[.!] )(?:(?:the )?(?:(?:morning|evening) )?(?:light|
 export function restoreObservations(shots: string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
       unconfirmedClaim(lines.join(' ')) || !independentBeats(lines.map(l => l.replace(ambientSentence, '$1ambient')))) return
+  // A card never supplies a missing subject. Only use a repeated outfit
+  // immediately after the same solo introduction in both script and plan.
+  const recurring = returningCast(shots,lines)
+  const card = recurring?.introduced && recurring.soloOpening && recurring.expectedOutfit && recurring.cards[1]
+    ? { label: recurring.cards[1][0], design: recurring.design } : undefined
   const restored = new Set<number>()
   for (let i = 0; i < shots.length; i++) {
-    const next = restoreObservation(shots[i], lines[i])
+    const next = restoreObservation(shots[i], lines[i], i === 1 ? card : undefined)
     if (next === shots[i]) continue
     shots[i] = next
     restored.add(i)
@@ -290,7 +308,7 @@ function fillsMissingHue(tail: string, directed: string, shots: readonly string[
     return mentioned.test(text) || mentioned.test(text.replace(/(?:inh|it)([oa]s?)\b/g,'$1'))
   })
 }
-export function directReturningAction(shots: string[], lines: readonly string[], allowMissingHue = false) {
+function returningCast(shots: readonly string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
   if (!independentBeats(lines)) return
@@ -309,6 +327,12 @@ export function directReturningAction(shots: string[], lines: readonly string[],
   const introduced = introducedLead(lines[0],first[1].toLowerCase(),expectedOutfit)
   if (introduced === false) return
   const soloOpening = /^(?:arrives|waits|smiles)[.!]$/.test(opening.slice(subject.length+1))
+  return { cards, first, design, expectedOutfit, introduced, soloOpening }
+}
+export function directReturningAction(shots: string[], lines: readonly string[], allowMissingHue = false) {
+  const context = returningCast(shots,lines)
+  if (!context) return
+  const { cards, first, design, expectedOutfit, introduced, soloOpening } = context
   const states = reversibleStates(lines)
   const confirmed = new Set<number>()
   for (let i=1; i<shots.length; i++) {
@@ -327,8 +351,7 @@ export function directReturningAction(shots: string[], lines: readonly string[],
       const seen = singleAction.exec(visual)
       if (!seen || card[1].toLowerCase() !== seen[1].toLowerCase()) return
       const before = visual.indexOf(' '+seen[2]+' ')
-      const actor = visual.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
-      if (before < 0 || actor !== design) return
+      if (actionSubject(visual,seen[2]) !== design) return
       let comparison = spoken
       if (i === 1 && introduced && soloOpening) {
         const token = spoken.split(' ',1)[0]

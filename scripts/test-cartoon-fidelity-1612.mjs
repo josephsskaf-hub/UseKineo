@@ -147,6 +147,27 @@ for (const look of ['animated3d','photoreal','anime']) {
     }
     assert.doesNotMatch(light(['It rains.','A wave rose, perhaps because the lighthouse went dark.','A wave.']),/Show the changed state/)
   })
+  await check('15 s observation requires the same outfit, actor and setting '+look,()=>{
+    const label='Identity: A girl in a red dress. '
+    const base='The girl in a red dress lifts the box.'
+    const watch='A menina observa a caixa no jardim.'
+    const run=(spoken=watch,visual=base,opt={},intro='A menina chega.',first=label+'The girl arrives.')=>
+      short([first,label+visual,label+'The girl smiles.'],[intro,spoken,'A menina sorri.'],
+        {look,manual:false,noVisualReference:true,...opt})[1]
+    assert.ok(run().includes(label+'The girl in a red dress watches the box in the garden.'))
+    assert.ok(run('La niña mira la caja.',base,{},'La niña llega.').includes('watches the box.'))
+    for(const phrase of ['Uma menina observa a caixa.','A girl watches the box.','Una niña mira la caja.',
+      'She watches the box.','The girl watches the book.','The girl watches the box and lifts it.']){
+      assert.ok(run(phrase).includes('lifts the box.'))
+    }
+    for(const visual of [base.replace('red','blue'),base.replace('The girl','A girl'),base.replace('box.','box in the park.')]){
+      assert.ok(run(watch,visual).includes(visual))
+    }
+    assert.ok(run(watch,base,{},'A menina de vestido azul chega.').includes(base))
+    assert.ok(run(watch,base,{},'A menina chega.',label+'The girl arrives with her sister.').includes(base))
+    for(const opt of [{manual:true},{manual:undefined},{noVisualReference:false},{literal:true},
+      {original:'A menina levanta a caixa.'},{plan:[{}]}]) assert.ok(run(watch,base,opt).includes(base))
+  })
   await check('15 s only supply a missing prop color on a confirmed clean plan '+look,()=>{
     const card='Identity: A girl in a red dress. '
     const run=(overrides={},item='wooden box',end='A menina sorri.')=>short([
@@ -320,6 +341,30 @@ for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['
   })
 }
 for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('confirmed observation survives card reordering and length cap '+seconds+' '+!!cartoon,async()=>{
+    const label='Identity: A girl in a red dress. '
+    const lines=['A menina chega.','A menina observa a caixa no jardim.','A menina sorri.']
+    const story=lines.join(' ')
+    const {confirmsSequence}=cartoonShotPolicy(story,null,false,[])
+    for (const tail of ['', ' Warm light.'.repeat(45)]) {
+      const scenes=['The girl arrives.', 'The girl in a red dress lifts the box.'+tail, 'The girl smiles.']
+        .map((v,i)=>({prompt:label+v,voiceover:lines[i],seconds:seconds/3}))
+      const submitted=[]
+      const r=await dispatch({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,
+        aspecto:'9:16',cartoon,manualShots:false,cenas:scenes,narracaoCompleta:story,confirmsSequence,
+        submit:async(input,model)=>{submitted.push(input.prompt);return {requestId:'offline',model}},
+        revisarBlocos1112:async({blocos})=>({
+          prompts:blocos.map(b=>b.prompt.split('\n').map((s,i)=>i?s.replace('watches the box','lifts the box'):s).join('\n')),
+          narracoes:blocos.map(b=>b.narracaoDoBloco)
+        })})
+      const shots=submitted.flatMap(p=>p.split('\n').slice(1))
+      assert.ok(shots.some(s=>s.includes('The girl in a red dress watches the box in the garden.')))
+      assert.ok(!shots.some(s=>s.includes('lifts the box')))
+      assert.ok(scenes[1].prompt.includes('lifts the box.'))
+      assert.equal(r.narracoes.join(' '),story)
+      assert.equal(r.clipSeconds.reduce((n,t)=>n+t,0),seconds)
+    }
+  })
   await check('protect observation and keep the short ending separate '+seconds+' '+!!cartoon,async()=>{
     const run=async (prior,ending,revise=false)=>{
       const lines=Array(Math.ceil(seconds/15)-2).fill('The girl arrives in a garden.').concat(prior,ending)

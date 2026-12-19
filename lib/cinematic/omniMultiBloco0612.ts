@@ -861,8 +861,9 @@ export function montarBlocosOmni0612(args: {
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
       // Keep review from reintroducing a gesture on the corrected shot.
-      if (observations?.has(g.indice) && g.prompt.includes(corrected[g.indice])) {
-        return { ...shot, confirmedAction: true as const }
+      if (observations?.has(g.indice)) {
+        const visible = cabePlano1112(preparaPlano0912(corrected[g.indice]))
+        if (visible.includes(' watches ') && g.prompt.includes(visible)) return { ...shot, confirmedAction: true as const }
       }
       const gesture = gestures.get(g.indice)
       return gesture && gesture.before === g.prompt
