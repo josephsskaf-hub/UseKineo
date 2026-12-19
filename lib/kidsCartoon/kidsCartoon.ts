@@ -406,7 +406,15 @@ export function ancoraDaHistoria(texto: string | null | undefined): AncoraDoDese
   const nucleo = primeiro ? primeiro[1].toLowerCase() : null // KINEO-DESENHO-LEO-0111
   let adjetivos: string[] = [] // KINEO-DESENHO-LEO-0111
   if (nucleo) for (const m of t.matchAll(new RegExp(String.raw`(?<![\p{L}])${DETERMINANTE_DESENHO}\s+((?:[a-z][a-z-]*,?\s+){0,3})${escapaReDesenho(nucleo)}(?![\p{L}])`, 'giu'))) { // KINEO-DESENHO-LEO-0111
-    const adj = m[1].split(/[\s,]+/).map((w) => w.toLowerCase()).filter((w) => w && !NAO_ADJETIVO_DESENHO.has(w)) // KINEO-DESENHO-LEO-0111
+    // In "the fox grabs his ball" only the words after "his" can
+    // describe the ball. Never promote the action to a recurring design.
+    const words = m[1].split(/[\s,]+/).filter(Boolean)
+    const adj: string[] = []
+    for (const word of words) {
+      const w = word.toLowerCase()
+      if (/^(?:a|an|the|his|her|their|its|my|your|our|one)$/.test(w)) adj.length = 0
+      else if (!NAO_ADJETIVO_DESENHO.has(w)) adj.push(w)
+    }
     if (adj.length > adjetivos.length) adjetivos = adj // KINEO-DESENHO-LEO-0111 — a menção mais detalhada vence ("a striped colorful mitten" > "the mitten")
   } // KINEO-DESENHO-LEO-0111
   // cenário: "in the autumn park", "at the beach" — até 2 adjetivos colados // KINEO-DESENHO-LEO-0111
@@ -420,7 +428,7 @@ export function ancoraDaHistoria(texto: string | null | undefined): AncoraDoDese
 export function fraseDaAncora(a: AncoraDoDesenho | null | undefined): string | null { // KINEO-DESENHO-LEO-0111
   if (!a || (!a.objeto && !a.cenario && !a.estacao)) return null // KINEO-DESENHO-LEO-0111
   const partes: string[] = [] // KINEO-DESENHO-LEO-0111
-  if (a.objeto) partes.push(`the same ${a.objeto}, identical colour and pattern in every shot`) // KINEO-DESENHO-LEO-0111
+  if (a.objeto) partes.push(`the same ${a.objeto}, identical colour and pattern only when present`) // KINEO-DESENHO-LEO-0111
   if (a.cenario) partes.push(`the same ${a.cenario} setting`) // KINEO-DESENHO-LEO-0111
   if (a.estacao) partes.push(`the same ${a.estacao} season and weather`) // KINEO-DESENHO-LEO-0111
   return `Story continuity in every scene: ${partes.join('; ')}. ` // KINEO-DESENHO-LEO-0111

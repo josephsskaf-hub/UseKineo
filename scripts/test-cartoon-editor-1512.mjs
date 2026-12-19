@@ -97,7 +97,7 @@ function paidInput(input) {
   return {...input,framed,stills,pass}
 }
 
-function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo,framed=eixosDoFilmeGratis(prompts,styleAnchor),pass},source) {
+function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativo,framed=eixosDoFilmeGratis(prompts,styleAnchor),pass},source,inspect) {
   const timing={voiceovers:lines,wordsPerSecond:2.4,clipSeconds:15}
   const kling4Prompts=framed.map((s,i)=>promptDaCenaKling4(animals ? semFraseSoDeBichos0112(s) : s,styleAnchor,i,true,{contaDaCasa:false}))
   wrapAnimalShots.runInNewContext({kling4Prompts,editorCartoon15Ativo,soBichos0112:animals,semGente0112:false,
@@ -124,6 +124,7 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
   assert.equal(prompt.split('Mouth closed, no speaking.').length-1,3)
   if (source==='still') assert.equal(payload.image_url,still)
   if (reference || named) assert.equal(payload.image_urls[0],still)
+  if (inspect) inspect(prompt)
   return prompt.split('\n').slice(1)
 }
 
@@ -162,11 +163,24 @@ const castInput = paidInput(prepare(landing,visuals,{id:'fynn',lang:'pt'}))
 castInput.framed=castInput.framed.map((s,i)=>garantirFichasNoPrompt(s,[{canonica:i===0 ?
   castInput.lead.sheet+"; drawn in the film's own look (3D), the same character design in every scene" :
   'the bright yellow butterfly, a butterfly with realistic butterfly anatomy and natural colours, yellow in colour'}]))
-const directed=renderInput(castInput,'three')
+const directed=renderInput(castInput,'three',prompt=>{
+  assert.match(prompt.split('\n')[0],/Shot 1: If using the key, align .*keyhole.*turn before the door moves/,prompt.split('\n')[1])
+  assert.equal(prompt.split('keyhole').length,2)
+})
 assert.match(directed[0],/opens the blue door in the tree trunk/)
 assert.match(directed[1],/yellow butterfly opens its wings/)
 assert.match(directed[2],/flutters through the open blue door and lands on the same dragon's nose/)
 assert.doesNotMatch(directed[2],/boy|child/)
+const animalInput=paidInput(prepare(landing,visuals,{id:'fynn',lang:'pt',animals:true}))
+renderInput(animalInput,'still',prompt=>{
+  assert.match(prompt.split('\n')[0],/Shot 1: If using the key, align .*keyhole.*turn before the door moves/,prompt.split('\n')[1])
+})
+// The transport fits the animal-only clause only in shorter shots.
+// Use the same delivery path with room for both the clause and action.
+renderInput({...animalInput,framed:['Fynn opens the blue door with a key.', 'A butterfly flies.', 'The butterfly lands.']},'still',prompt=>{
+  assert.ok(prompt.split('\n')[1].includes(FRASE_SO_BICHOS_0112),prompt.split('\n')[1])
+  assert.match(prompt.split('\n')[0],/Shot 1: If using the key, align .*keyhole.*turn before the door moves/,prompt.split('\n')[1])
+})
 assert.match(prepare([...landing.slice(0,2),'Pousa no nariz do menino.'],visuals,{id:'fynn',lang:'pt'}).prompts[2],/boy's nose/)
 for (const [name,look] of [['Fynn','a blue robot with a red button'],['Sol','an orange otter with a striped cap'],
   ['Érica','menina de óculos verdes'],['Momo Lua','a purple witch with silver stars'],['星','橙色的小猫']]) {

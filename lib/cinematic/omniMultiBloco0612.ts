@@ -12,6 +12,7 @@ import { directNarratedShots } from '@/lib/cinematic/shotFidelity'
 import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312 } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
+import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
@@ -897,6 +898,20 @@ export function montarBlocosOmni0612(args: {
     ultimoPromptAnterior = planosCurtos[planosCurtos.length - 1]?.prompt ?? ultimoPromptAnterior
   }
 
+  // A scene may be distributed over multiple cuts or even two blocks. Do
+  // not replay a gesture or assign it to the wrong half of a split scene.
+  if (aligned && !args.manualShots) {
+    const appearances = lines.map(() => 0)
+    for (const block of blocos) for (const shot of block.planosCurtos) appearances[shot.cenaIndice]++
+    for (const block of blocos) {
+      const notes = block.planosCurtos.map((p, i) => appearances[p.cenaIndice] === 1
+        ? contactDirection(p.prompt, lines[p.cenaIndice], i + 1) : '').filter(Boolean).join(' ')
+      const base = block.input.prompt
+      if (notes && typeof base === 'string' && base.length + 1 + notes.length <= OMNI_PROMPT_MAX_CHARS) {
+        block.input.prompt = base.replace('\n', ' ' + notes + '\n')
+      }
+    }
+  }
   const custo = custoOmniMultiBloco0612(totalSegundos, { comFolha: refs.length > 0 })
   if (!custo) return null
 

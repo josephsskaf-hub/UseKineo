@@ -97,11 +97,13 @@ function reconcileCount(shot: string, t: string): string {
 const crossingCue = /\b(?:(?:sai|saiu|voa|voou|passa|passou) pela (?:mesma )?porta|(?:sale|salio|vuela|volo|pasa|paso) por la (?:misma )?puerta|(?:flies|flew|comes|came|passes|passed|emerges|emerged) (?:out )?(?:through|from) the (?:same )?(?:open )?door(?:way)?)\b/
 function doorSequence(speech: readonly string[]) {
   const story = doorWords(speech.join(' '))
+  if (/\b(?:nadie|ninguem|nobody|no one|almost|quase|casi)\b/.test(story)) return null
   if (/\b(?:other|another|two|second|doors|hatches|outra|otra|duas|portas|puertas|segunda|again|novamente|vez|volta|if|never|not|nao|nunca|tries|tenta|intenta|imagina|would|could|might|will)\b|n['’]t\b|\?/.test(story)) return null
   const opening = /\b(?:opens|opened|abriu|abre|abrio)\s+(?:(?:the|a|an|o|la|el|uma|una)\s+)?(?:(?:blue|wooden|small|tiny|old)\s+){0,2}(?:door|hatch|porta|puerta|trampilla)\b|\b(?:porta|puerta|trampilla) se (?:abre|abriu|abrio)\b|\b(?:door|hatch) swings open\b/g
   const actions = Array.from(story.matchAll(opening))
   if (actions.length !== 1 || !speech.every(s => s.trim())) return null
   const after = story.slice((actions[0].index ?? 0) + actions[0][0].length)
+  if (/\b(?:stays|remains) (?:tightly )?(?:locked|shut)\b/.test(after)) return null
   // A visible crossing implies an open passage even without the word "inside".
   // Do not force this state in a negation, a story with a second door or a reset.
   if (/\b(?:no (?:se )?(?:abre|abrio|sale|salio|pasa|paso|vuela|volo)|sin abrir|sem abrir|without opening|noutra|volvio|de novo|de nuevo|once more|talvez|maybe|dreams?|sonha|imagines?|quiere|quer|wanted to|antes de abrir|se abrir|si abre)\b/.test(story)) return null
@@ -111,9 +113,11 @@ function doorSequence(speech: readonly string[]) {
   const crossing = crossingCue.test(after)
   if ((!crossing && !/\b(?:inside|beyond|dentro|adentro|interior)\b/.test(after)) ||
       /\b(?:clos\w*|shut\w*|slam\w*|fech\w*|cerr\w*|cierr\w*|before|antes|depois de|tranc\w*)\b/.test(after)) return null
-  const useKey = /\b(?:key|chave|llave)\b/.test(story) &&
-    !/\b(?:keys|chaves|llaves|lost|disappears|drops|without|sem|sin|sumiu|perdeu|perdio|deixou)\b/.test(story)
-  return { useKey, crossing, openingAt: actions[0].index ?? 0 }
+  const openingAt = actions[0].index ?? 0
+  // A key seen earlier may recur, but it need not open this door.
+  const priorKey = /\b(?:key|chave|llave)\b/.test(story.slice(0, openingAt)) &&
+    !/\b(?:keys|chaves|llaves|lost|disappears|drops|without|sem|sin|sumiu|perdeu|perdio|deixou|no usa|no uso)\b/.test(story)
+  return { priorKey, crossing, openingAt }
 }
 
 // Indexed to the actual source scene, not to an assumed time per block.
@@ -134,18 +138,24 @@ export function crossingScene(speech: readonly string[]): number {
 export function doorRevealDirection(speech: readonly string[]): string {
   const plan = doorSequence(speech)
   if (!plan) return ''
-  const { useKey, crossing } = plan
-  return (useKey ? 'Track the same key visibly. Show any handoff before the handle moves. ' : '') +
-    'Open the door exactly once at the narrated action. Start the opening immediately in that shot, with the key turn already underway if scripted. Show the interior before the next beat. Keep it open ' +
+  const { priorKey, crossing } = plan
+  return (priorKey ? 'If it reappears, keep the same key design. ' : '') +
+    'Open the door exactly once at the narrated action. Show the interior before the next beat. Keep it open ' +
     (crossing
       ? 'across cuts. Keep the same hinge side and camera axis. Show the subject crossing the clear gap between the frame and the open door, never through the solid panel.'
-      : 'and show the revealed interior through the last frame. Never replay the reach or reset the door.')
+      : 'with the same hinge side and camera axis. Show the interior through the last frame without replaying the opening.')
 }
 
 // The provider adds technical negatives ("no speaking", "no readable text")
 // after the scene. Only these exact trailing directions may be separated.
 // Keep real negations, ambiguous references and quoted instructions intact.
 const stockTail = /(?:\.? The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
+
+export function shotWithoutTechnicalTail(shot: string): string {
+  // The 512-character adapter may shorten just the signage suffix.
+  return shot.replace(stockTail, '')
+    .replace(/,? no readable text, letters, numbers, labels or signage(?: anywhere in the frame)?(?:, no subtitles)?(?:, no watermarks)?\.?$/, '')
+}
 
 // A close-up of a landing may invent a human face for "his nose".
 // Require the explicit species in the script and a prior matching design.

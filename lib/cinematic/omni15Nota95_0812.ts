@@ -7,6 +7,7 @@
 import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory } from './visualMemory'
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, reconcileShots } from './omni15Continuity'
+import { contactDirection } from './propContact'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
@@ -383,8 +384,14 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       cabeca = anexa0812(cabeca, `${rotuloHistoria}: "${cortaFala0812(falas.filter(Boolean).join(' ').replace(/"/g, "'"), TETO_FALA_INTEIRA_0812)}"`)
     }
   }
-  const result = [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
-  if (!photoDirected) return result
-  const hint = photoContinuity(memoryShots, photos, falas.join(' '))
-  return result.length + hint.length + 1 <= 20_000 ? result.replace('\n', ' ' + hint + '\n') : result
+  let result = [cabeca, ...planos.map((m, k) => `${(m as RegExpExecArray)[1]}-${(m as RegExpExecArray)[2]} s (shot ${(m as RegExpExecArray)[3]}, hard cut): ${corpo[k]}`)].join('\n')
+  if (photoDirected) {
+    const hint = photoContinuity(memoryShots, photos, falas.join(' '))
+    if (hint && result.length + hint.length + 1 <= 20_000) result = result.replace('\n', ' ' + hint + '\n')
+  }
+  if (continuity && fiel && !ctx.manualShots && falas.length === memoryShots.length && falas.every(Boolean)) {
+    const notes = memoryShots.map((shot, i) => contactDirection(shot, falas[i], i + 1)).filter(Boolean).join(' ')
+    if (notes && result.length + notes.length + 1 <= 20_000) result = result.replace('\n', ' ' + notes + '\n')
+  }
+  return result
 }

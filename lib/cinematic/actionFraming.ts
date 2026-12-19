@@ -1,4 +1,5 @@
 import { conflictingNamedRoles } from './visualMemory'
+import { shotWithoutTechnicalTail } from './omni15Continuity'
 
 // Use only fixed camera cues for clear visual actions. Do not transfer text,
 // props or directions from another scene or infer a new action from speech.
@@ -14,6 +15,7 @@ export type ActionFrame = 'Wide shot' | 'Close-up' | 'Medium shot'
 
 const uncertain = /(?:@image|<image_ref_|[?"“”]|\b(?:without|avoids?|no|not|never|instead|cannot|\w+n['’]t|pretends?|pictures?|poster|photo|reflection|imagines?|dreams?|painting|mirror|drawing|statue|portrait|screen|flashback)\b)/i
 export function actionFraming(visual: string): ActionFrame | null {
+  visual = shotWithoutTechnicalTail(visual)
   if (hasCameraChoice(visual) || uncertain.test(visual)) return null
   const moves = travel.test(visual)
   const touches = contact.test(visual)
@@ -41,7 +43,7 @@ export function matchMovement(visuals: readonly string[], narration: string, fir
   if (differentAction.test(narration)) return ''
   const ambiguous = conflictingNamedRoles([...visuals,narration])
   for (let i = Math.max(1,first); i <= Math.min(last,visuals.length-1); i++) {
-    const a = visuals[i-1], b = visuals[i]
+    const a = shotWithoutTechnicalTail(visuals[i-1]), b = shotWithoutTechnicalTail(visuals[i])
     if (differentAction.test(a) || differentAction.test(b) || uncertain.test(a) || uncertain.test(b)) continue
     const before = running.exec(a)?.[0].split(' ')[0].toLowerCase()
     const after = running.exec(b)?.[0].split(' ')[0].toLowerCase()
