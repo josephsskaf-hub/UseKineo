@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 // Os planos imitam o formato REAL que foi à fal em 09/12 06:23 UTC (60 s 835cd165 e 35 s f87abc7d):
 // "Photoreal film. period piece set strictly in the year 1912. Identity: …; appearance anchors: …; origin: …. <ação longa>".
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { withPhotoInstruction } from './test-support/photo-instruction-1812.mjs'
 
 let ok = 0
 const falhas = []
@@ -151,12 +152,17 @@ for (const g of [true, false]) {
 const cap = C.planoFinalComUltimaFrase0912(ERA_LONGA + 'Close-up of the machine. Marcus Hale (the person in the first reference image) and Irene Dukas (the person in the second reference image) clearly visible together in the foreground performing the action. Mouth closed, no speaking.', fraseLonga, 512)
 checa('2ª #1 plano final direto: ≤ 512 e o vínculo fica', Array.from(cap).length <= 512 && cap.endsWith('clearly visible together in the foreground performing the action. Mouth closed, no speaking.'))
 // #5 chave off = a montagem do commit anterior (c47c31aff), byte a byte — com o G2 desligado dos dois lados: desde KINEO-CONSERTO-LIGA-PARA-TODOS-1112
-// o G2 entra fora do habilitarGuias (dono 11/12); é a ÚNICA diferença permitida, o resto continua byte a byte
+// o G2 entra fora do habilitarGuias (dono 11/12). A base também recebe a instrução exata de fotos de 0d847b7f7.
 const antigo = (p) => execSync(`git show c47c31aff:${p}`, { encoding: 'utf8' }).replace(/\r\n/g, '\n')
 const MOff2 = carrega(MOD_MULTI, MUT_OFF)
 const MOld = carrega(MOD_MULTI, { [MOD_MULTI]: () => antigo(MOD_MULTI), [MOD_CONT]: () => antigo(MOD_CONT) })
 const combos = [base(), baseFim(), base({ referencias: [] }), base({ guias0812: false }), base({ segundosAlvo: 35 }), base({ segundosAlvo: 45, aspecto: '16:9' })]
-checa('#5 off = commit anterior byte a byte (6 combinações)', combos.map((cfg) => ({ ...cfg, modosGuias0812: { ...(cfg.modosGuias0812 ?? {}), g2: 'off' } })).every((cfg) => JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(MOld.montarBlocosOmni0612(cfg))))
+checa('#5 off = base com instrução de fotos, byte a byte (6 combinações)', combos.every((args) => {
+  const cfg = { ...args, modosGuias0812: { ...(args.modosGuias0812 ?? {}), g2: 'off' } }
+  const expected = MOld.montarBlocosOmni0612(cfg)
+  for (const b of expected.blocos) b.input.prompt = withPhotoInstruction(b.input.prompt, cfg.referencias?.length)
+  return JSON.stringify(MOff2.montarBlocosOmni0612(cfg)) === JSON.stringify(expected)
+}))
 // 4. Mutantes: cada pedaço do conserto tem um guardião que o pega
 const mutantes = [
   ['ficha não sai da frente', { [MOD_CONT]: (s) => s.replace('    t = resto\n    ficha = fichas', '    ficha = fichas') }],

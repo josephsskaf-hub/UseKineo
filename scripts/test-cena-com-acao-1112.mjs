@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { withPhotoInstruction } from './test-support/photo-instruction-1812.mjs'
 
 const BASE = '36566e0f0' // as duas chaves de cenaComAcao1112 em 'off' = a escrita v3, de que o ramo nasce
 let ok = 0
@@ -195,10 +196,12 @@ async function bateria(muts = {}) {
   r.C10e_ficha_generica_nao_e_cena = !!vMara && vMara.cenaSemAcao.length === 1 && vMara.cenaSemAcao[0].consertou && /Depict this exact action and setting: The storm/.test(vMara.prompts[0])
   r.C14_evento_leva_o_numero = /cena_sem_acao: v\.cenaSemAcao \?\? \[\]/.test(rota) && J.JUIZ_MULTIBLOCO_VERSAO_1112 === 'juiz_multibloco_1112_v2'
 
-  // ── 'off' = a base, byte a byte ──
+  // ── 'off' = a base mais a instrução exata de fotos de 0d847b7f7, byte a byte ──
   const MBbase = carrega(MOD_MULTI, {}, true)
-  const iguais = (a, b) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) === JSON.stringify(b.blocos.map((x) => x.input.prompt))
-  r.C9_off_igual_a_base = iguais(pLeoOff, monta(MBbase, cenasLeo(), POEMA, REFS_LEO)) && iguais(monta(MBoff, cenasMara(), narrMara, REFS_MARA), monta(MBbase, cenasMara(), narrMara, REFS_MARA))
+  const iguais = (a, b, refs) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) ===
+    JSON.stringify(b.blocos.map((x) => withPhotoInstruction(x.input.prompt, refs.length)))
+  r.C9_off_igual_a_base = iguais(pLeoOff, monta(MBbase, cenasLeo(), POEMA, REFS_LEO), REFS_LEO) &&
+    iguais(monta(MBoff, cenasMara(), narrMara, REFS_MARA), monta(MBbase, cenasMara(), narrMara, REFS_MARA), REFS_MARA)
   const Joff = carrega(MOD_JUIZ, { ...muts, ...DESLIGA })
   const vOff = await Joff.juizDoMultiBloco1112({ blocos: BLOCOS_REAIS, estiloVisual: null, temReferencia: true, descrever: async () => ({ descricao: null, motivo: 'x', usd: 0, ms: 0 }) })
   const Jbase = carrega(MOD_JUIZ, {}, true)
