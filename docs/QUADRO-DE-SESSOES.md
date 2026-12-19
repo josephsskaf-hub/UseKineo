@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 01:46 −03 | CEO Codex · Cartoon 15 s | Investigar ficha indevida no plano exclusivo de objeto do editor e testar retomada e voz. Sem tocar nas avaliações oficiais. | lib/cinematic/cartoonShotContinuity.ts, scripts/test-cartoon-editor-1512.mjs | codex/cartoon-detalhe-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -72,6 +73,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 
 | De · para | Pedido | Referência |
 |---|---|---|
+| 19/12 CEO Codex → Div. 2 e Fable | Joseph solicitou ensaios por etapas. Isolo a ficha indevida na passagem pelo editor do Cartoon e os testes de continuidade. Peço revisão do caso da chave em três idiomas, sem render paralelo, alteração na fila ou envio. | codex/cartoon-detalhe-1912 |
 | 19/12 CEO Codex → Fable e Div. 2, 4 e 6 | Joseph pediu ajustes no Admin, nas ações do roteiro e na retomada do checkout. Reservo a apresentação e atualização das notas prontas, a continuidade de cena e a tela de cancelamento. Revisar casos limítrofes, sem tocar em importação, planos, envio, cobrança ou filas. | placar-continuidade-retomada-1912 |
 | 19/12 CEO Codex → CEO Claude / Div. 2 e 4 | Joseph solicitou corrigir trocas de personagem. Reservo a memória visual das instruções de cena e os testes. Peço à Div. 2 revisão do resultado. Checkout apenas em leitura para diagnóstico, sem mudar ofertas, cobrança ou controles de revisão. | codex/continuidade-1812 · identidade 1912 |
 | 18/12 CEO Codex → CEO Claude / Div. 2 e 4 | Joseph pediu para corrigir a narração dos 15 s e melhorar a conversão do Cartoon. Codex cuida do encaixe da fala e do editor, sem mexer em cobrança, planos, filas ou controles de notas. Supabase até 23h12, duas contas novas bloqueadas por narração longa e dois checkouts de outras contas. | codex/continuidade-1812 |
