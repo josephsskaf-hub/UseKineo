@@ -94,14 +94,37 @@ const visualColor = new RegExp('^'+camera+'(?:(?:the |an? )?('+english(actors)+'
 const prefix = /^(?:(?:Photoreal|3D animated|Anime|Illustrated) film\. )?(?:(?:Medium shot, subject centered and clearly readable|Close-up on a telling detail of the action, shallow depth of field|Clear well-lit shot of the final moment with the subject fully recognizable, slow pull-back)\. )?/
 const suffix = /(?:, (?:slow push-in|shallow depth of field|warm light|soft daylight|natural light|soft lighting|gentle tracking shot)(?:, (?:warm light|soft daylight|natural light|soft lighting))?\.)?(?: (?:Warm light|Soft daylight|Natural light|Slow push-in|Shallow depth of field|Static camera)\.)*(?: The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 type Fact = { owner: string | undefined; item: string; hue: string }
+function uncertainBeat(line: string) {
+  return change.test(scenePlace(fold(line)).core)
+}
+export function independentBeats(lines: readonly string[]) {
+  return lines.every((s,i) => !!s && (i === lines.length-1 || /[.!]$/.test(s)) && !uncertainBeat(s))
+}
+
+// A word-aligned cut can separate "if" from the gesture it qualifies.
+// Leave only that fragmented sentence alone, not the entire story.
+function ambiguousFragments(lines: readonly string[]) {
+  const skip = new Set<number>()
+  let start = 0
+  for (let i=0; i<lines.length; i++) {
+    if (i < lines.length-1 && !/[.!?]$/.test(lines[i].trim())) continue
+    if (start < i && lines.slice(start,i+1).some(uncertainBeat)) {
+      for (let j=start; j<=i; j++) skip.add(j)
+    }
+    start = i+1
+  }
+  return skip
+}
 export function alignVisualFacts(shots: readonly string[], lines: readonly string[]): string[] {
   if (shots.length !== lines.length || !lines.every(l => typeof l === 'string')) return [...shots]
   const states = reversibleStates(lines)
+  const skip = ambiguousFragments(lines)
   let prior: Fact | undefined
   return shots.map((original, i) => {
     const line = fold(lines[i])
     const last = prior
     prior = undefined
+    if (skip.has(i)) return original
     // "no chão" is a Portuguese location. Keep the negation guard everywhere else.
     const withoutPlace = scenePlace(line).core
     const location = withoutPlace.replace(/\bporta no (chao|piso)\b/g, 'porta em $1')
@@ -141,16 +164,20 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
 // rewrite the opening frame, repaint a prop, or change an explicit action.
 const singleCard = new RegExp('^Identity: '+lead+'[.] ', 'i')
 export function directReturningAction(shots: string[], lines: readonly string[]) {
-  if (shots.length !== lines.length || shots.length < 2 || !lines.every(Boolean)) return
+  if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
-  if (lines.some((s,i) => (i < lines.length-1 && !/[.!]$/.test(s)) || change.test(scenePlace(fold(s)).core))) return
+  if (!independentBeats(lines)) return
   const cards = shots.map(s => singleCard.exec(s.slice(prefix.exec(s)?.[0].length ?? 0)))
   const first = cards[0]
   if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
       /(?:Identity|Visible)\b[^.:\n]*:|@(?:Image|Video|Audio)|<IMAGE_REF_/i.test(c ? shots[i].replace(c[0],'') : shots[i]))) return
   const design = first[0].slice('Identity: '.length,-2).toLowerCase().replace(/^(?:the|an?) /,'')
   const opening = shots[0].split(first[0])[1].toLowerCase().replace(/^(?:the|an?) /,'')
-  if (!opening.startsWith(first[1].toLowerCase()+' ') && !opening.startsWith(design+' ')) return
+  const subject = opening.startsWith(design+' ') ? design : first[1].toLowerCase()
+  // A bare role may omit wardrobe, but a conflicting outfit or second
+  // subject cannot establish who returns. Require an actual opening verb.
+  if (!opening.startsWith(subject+' ') ||
+      !/^(?:arrives|waits|stands|sits|enters|walks|runs|smiles|waves|looks|watches|gazes|holds|finds|sees|carries|steps|approaches|stops|kneels|leans|opens|closes)\b/.test(opening.slice(subject.length+1))) return
   const states = reversibleStates(lines)
   const confirmed = new Set<number>()
   for (let i=1; i<shots.length; i++) {
@@ -180,6 +207,24 @@ export function directReturningAction(shots: string[], lines: readonly string[])
     if (next !== core) shots[i] = shot.slice(0,start)+next+shot.slice(start+core.length)
   }
   return confirmed
+}
+
+// Only a synthetic continuation can hold a completed action. Never substitute
+// the original shot, a different object, or a gesture inferred from a name.
+export function holdConfirmedResult(visual: string, speech: string): string | undefined {
+  if (guarded.test(visual)) return
+  const start = prefix.exec(visual)?.[0].length ?? 0
+  const end = suffix.exec(visual)?.index ?? visual.length
+  const core = visual.slice(start,end)
+  const line = fold(speech)
+  if (!core || change.test(scenePlace(line).core) || change.test(core)) return
+  const held = correctActionInPlace(core,core,line,(shot,spoken) => {
+    const seen = singleAction.exec(shot)
+    if (!seen || !/^(opens|closes)$/i.test(seen[2]) || enact(shot,spoken,new Set()) !== shot) return
+    const state = seen[2].toLowerCase() === 'opens' ? 'open' : 'closed'
+    return shot.replace(' '+seen[2]+' ',' keeps ').replace(/([.!]?)$/, ' '+state+'$1')
+  })
+  return held === core ? undefined : visual.slice(0,start)+held+visual.slice(end)
 }
 
 // Only apply a per-shot correction if the complete script proves the mapping.

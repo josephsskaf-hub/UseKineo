@@ -220,5 +220,44 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
     assert.equal(JSON.stringify(scenes),initial)
   })
 }
+for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('hold the result of a split beat '+(cartoon?'Cartoon':'Film'),async()=>{
+    const role='The girl in a red dress'
+    const card='Identity: A girl in a red dress. '
+    for (const [spoken,gesture,state] of [['abre','opens','open'],['fecha','closes','closed']]) {
+      const lines=['A menina chega.', 'A menina '+spoken+' a caixa no jardim.', 'Ela sorri.']
+      const story=lines.join(' ')
+      const scenes=['The girl arrives.', role+' watches the wooden box.', 'The girl smiles.'].map((prompt,i)=>
+        ({prompt,voiceover:lines[i],seconds:[12,36,12][i]}))
+      const args={modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:60,aspecto:'9:16',
+        cartoon,manualShots:false,cenas:scenes,narracaoCompleta:story,submit:async (_,model)=>({requestId:'offline',model}),
+        confirmsSequence:cartoonShotPolicy(story,null,false,[]).confirmsSequence}
+      const planned=plan(args).blocos.flatMap(b=>b.planosCurtos)
+      assert.equal(planned.map(p=>p.cenaIndice).join(','),'0,1,1,2')
+      assert.ok(planned.every(p=>!p.confirmedAction))
+      const result=await dispatch(args)
+      const beats=result.prompts.flatMap(s=>s.split('\n').slice(1))
+      assert.ok(beats[1].includes(role+' '+gesture+' the wooden box in the garden.'))
+      assert.ok(beats[2].includes(role+' keeps the wooden box '+state+' in the garden.'))
+      assert.equal(beats.filter(s=>s.includes(gesture+' the wooden box')).length,1)
+      for (const opts of [{manualShots:true},{confirmsSequence:undefined},
+        {cenas:scenes.map(c=>({...c,prompt:card+c.prompt}))},
+        {referencias:[{nome:'Ana',url:'https://example.invalid/offline.jpg'}]}]) {
+        const control=plan({...args,...opts}).blocos.flatMap(b=>b.planosCurtos)
+        assert.ok(control.every(p=>!p.confirmedAction && !p.prompt.includes('keeps the wooden box')))
+      }
+      const parts=['Se','a menina '+spoken+' a caixa no jardim','ela sorri.']
+      const conditional=parts.join(' ')
+      for (const verb of ['watches',gesture]) {
+        const guarded=plan({...args,narracaoCompleta:conditional,
+          cenas:scenes.map((s,i)=>({...s,voiceover:parts[i],prompt:s.prompt.replace('watches',verb)})),
+          confirmsSequence:cartoonShotPolicy(conditional,null,false,[]).confirmsSequence})
+          .blocos.flatMap(b=>b.planosCurtos).filter(p=>p.cenaIndice===1)
+        assert.equal(guarded.length,2)
+        assert.ok(guarded.every(p=>p.prompt.includes(verb+' the wooden box') && !p.confirmedAction))
+      }
+    }
+  })
+}
 console.log(cases+' offline checks, '+failures+' failures')
 if(failures) process.exitCode=1

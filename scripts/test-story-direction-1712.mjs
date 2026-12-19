@@ -114,6 +114,14 @@ check('a place is not a negation and never overrides an explicit setting or edit
   }
 })
 check('card and request veto, no cross-shot or first-frame substitutions',()=>{
+  for (const opening of ['The girl arrives.', 'The girl in a red dress arrives.',
+    'The girl in a blue dress arrives.', 'The girl wearing a green coat arrives.',
+    'The girl and a boy arrive.', 'The girl in a red dress and a boy arrive.',
+    'The girl with a blue dress arrives.', 'The girl in a dress arrives.']) {
+    const [out]=cardFilm({parts:[card+opening,card+picture,card+'The girl smiles.']})
+    const certain = opening==='The girl arrives.' || opening==='The girl in a red dress arrives.'
+    assert.ok(out.split('\n')[2].includes(certain?'opens the wooden box':'watches the wooden box'),opening)
+  }
   for(const opts of [
     {manual:true},{literal:true},{plan:[{}]},{original:'A menina olha para a caixa.'},
     {idea:'A menina fecha a caixa.'},{idea:'A menina não abre a caixa.'},{idea:'Uma menina.'},
@@ -137,6 +145,12 @@ check('card and request veto, no cross-shot or first-frame substitutions',()=>{
   }
 })
 check('a design trait is neither a gesture nor a camera instruction',()=>{
+  const toy='Identity: A girl. The girl has a toy that presses a button.'
+  for(const visual of [toy,toy+' The girl waits.']) {
+    assert.equal(contactDirection(visual,'The girl presses a button.',2),'')
+    assert.equal(actionFraming(visual),null)
+  }
+  assert.match(contactDirection('Identity: A girl. The girl presses a button. Mouth closed, no speaking.','A menina aperta o botão.',2),/Show the press/)
   const design='Photoreal film. Identity: A girl holding a toy that presses a button. '
   assert.equal(contactDirection(design+'The girl waits.','The girl presses a button.',2),'')
   assert.equal(contactDirection('Identity: A boy with telekinesis. The boy lifts the box.','The boy lifts the box.',2),'')

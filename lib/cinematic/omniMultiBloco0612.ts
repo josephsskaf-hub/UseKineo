@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots, directReturningAction } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -538,6 +538,7 @@ function distribuirCenas(
   cenas: readonly CenaParaBlocoOmni0612[],
   duracoes: readonly number[],
   usarPesoDeFala = false,
+  confirmedSequence = false,
 ): Array<Array<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>> {
   const nBlocos = duracoes.length
   const itens = cenas.map((cena, indice) => {
@@ -555,10 +556,13 @@ function distribuirCenas(
       for (let i = 1; i < expandido.length; i++) if (expandido[i].peso > expandido[idxMaior].peso) idxMaior = i
       const alvo = expandido[idxMaior]
       const metade = alvo.peso / 2
+      // Repeated splits use the original beat, never an already expanded copy.
+      const source = cenas[alvo.indice]
+      const held = confirmedSequence ? holdConfirmedResult(source.prompt,source.voiceover) : undefined
       const cont: typeof alvo = {
         indice: alvo.indice,
         peso: metade,
-        cena: { ...alvo.cena, prompt: `Continuation of the same moment: ${limpaEspaco(alvo.cena.prompt)}`, voiceover: '' },
+        cena: { ...alvo.cena, prompt: `Continuation of the same moment: ${limpaEspaco(held ?? alvo.cena.prompt)}`, voiceover: '' },
       }
       expandido[idxMaior] = { ...alvo, peso: metade }
       expandido.splice(idxMaior + 1, 0, cont)
@@ -717,7 +721,8 @@ export function montarBlocosOmni0612(args: {
   const modos0812 = args.modosGuias0812 ?? {}
   const refNatural0812 = habilitarGuias0812 && guiaMotorLigado0812(modos0812.g1 ?? OMNI_MULTIBLOCO_REF_NATURAL_0812, casa0812) // KINEO-MOTORES-GUIAS-0812 G1
   const sincroniaAtiva = OMNI_MULTIBLOCO_SINCRONIA_FALA_0612 === true || (habilitarGuias0812 && sincroniaFalaV1Guia0812({ casaExata: casa0812, modo: modos0812.g3 })) // KINEO-MOTORES-GUIAS-0812 G3 (V1)
-  const grupos = distribuirCenas(cenasValidas, duracoesBase, sincroniaAtiva)
+  const confirmedSequence = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true && independentBeats(lines)
+  const grupos = distribuirCenas(cenasValidas, duracoesBase, sincroniaAtiva, confirmedSequence)
   const totalSegundos = duracoesBase.reduce((a, b) => a + b, 0)
   const pesosDosGrupos = grupos.map((g) => g.reduce((acc, item) => acc + item.peso, 0))
   const duracoes = sincroniaAtiva
@@ -748,7 +753,7 @@ export function montarBlocosOmni0612(args: {
   // Match the original card before it is moved to the end of a shot. Only
   // substitute intact, single-use shots. Split beats must never replay a gesture.
   const gestures = new Map<number, { before: string; after: string }>()
-  if (autoCast && args.manualShots === false && args.confirmsSequence?.(lines)) {
+  if (confirmedSequence) {
     const candidates = [...corrected]
     const confirmed = directReturningAction(candidates, lines)
     const counts = lines.map(() => 0)

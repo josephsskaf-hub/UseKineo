@@ -164,7 +164,12 @@ export function identityBoundary(shot: string) {
 export function shotWithoutTechnicalTail(shot: string): string {
   if (!shot.includes('Identity: ')) return withoutStockTail(shot)
   const card = identityBoundary(shot)
-  return card ? withoutStockTail(shot.slice(0,card.start)+shot.slice(card.end)) : ''
+  if (!card) return ''
+  // A second descriptive sentence or relative clause can attribute the
+  // action to a toy or another subject. Skip optional camera/contact hints.
+  const action = withoutStockTail(shot.slice(card.end))
+  if (/[.!?]\s+\S|\b(?:that|which|who)\b/i.test(action)) return ''
+  return shot.slice(0,card.start)+action
 }
 
 function withoutStockTail(shot: string) {
