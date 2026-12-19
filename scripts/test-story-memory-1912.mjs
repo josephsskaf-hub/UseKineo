@@ -104,7 +104,16 @@ for(const [idea,reading] of [
   ['The girl waits in the park.','The girl waits in the garden.'],
   ['A fox waits.','The fox waits.'],
   ['The girl holds the key.','The girl holds a key.'],
+  ['A menina ergue as chaves.','The girl lifts the key.'],
+  ['A menina ergue a chave da caixa vermelha.','The girl lifts the red box key.'],
 ]) assert.equal(policy(en[0]+' '+idea,null,false,[]).confirmsSequence([en[0],reading],'motion'),false,idea)
+for (const [first,full,ambiguous] of [
+  ['A menina ergue a boneca.','A menina cai.','Ela cai.'],
+  ['A menina ergue a bola.','A menina chega.','Ela chega.'],
+  ['La niña levanta la pelota.','La niña llega.','Ella llega.'],
+]) {
+  assert.equal(policy(first+' '+full,null,false,[]).confirmsSequence([first,ambiguous],'motion'),false)
+}
 assert.equal(approved.confirmsSequence([en[1],en[0],en[2]],'motion'),false)
 assert.equal(policy(pt.join(' '),null,true,[]),false)
 assert.equal(policy(pt.join(' '),null,false,[{}]),false)
@@ -154,6 +163,16 @@ const framed=animals.map((text,i)=>camera(text,style(all,undefined,'animated3d')
 assert.equal(marks(framed,all,framed.map((prompt,cenaIndice)=>({prompt,cenaIndice}))),cue)
 assert.ok(continuity(framed,0,all).includes('opening image in shot 4.'))
 const intro=continuity(animals,0,all)
+const luna='Luna the puppy with a white tail tip waits.'
+for (const prompt of ["A stray puppy plays with Luna's ball.","Luna's puppy sleeps on the rug.",
+    'Luna watches a stray puppy jump the fence.', 'Luna waits for Max.', 'Luna watches a horse.']) {
+  assert.doesNotMatch(continuity([luna,prompt],0,'Luna waits.'),/shot 2/,prompt)
+  assert.equal(marks([luna,prompt],'Luna waits.',[{prompt,cenaIndice:1}]),'',prompt)
+}
+for (const prompt of ['Luna sleeps.', 'Luna sits at the door.']) {
+  assert.match(continuity([luna,prompt],0,'Luna waits.'),/shot 2/,prompt)
+  assert.match(marks([luna,prompt],'Luna waits.',[{prompt,cenaIndice:1}]),/white tail tip/,prompt)
+}
 assert.match(intro,/opening image in shot 4\./)
 assert.doesNotMatch(intro,/Milo|Lola|shot [235]\b/)
 for(const extra of ['A portrait of Milo.', 'Milo changes into a bird.', 'Milo swaps coats.',

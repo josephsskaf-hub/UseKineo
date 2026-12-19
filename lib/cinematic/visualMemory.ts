@@ -103,6 +103,9 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
         (returns.length === 1 ? 'shot ' : 'shots ') + returns.join(', ') +
         '. Keep its face, markings and proportions distinct from other subjects. Respect scripted changes and framing.'
     }
+    // "Luna's puppy" or "a stray puppy plays with Luna's ball" is not
+    // evidence that Luna is back. Never fall through to a species match.
+    return rule
   }
   const cues: string[] = []
   for (const role of new Set(actions[0].toLowerCase().match(visualRole) ?? [])) {
@@ -130,9 +133,16 @@ function namedLead(shot: string): Lead | undefined {
   if (!visibleAction.test(rest) && !/^(?:wearing |in |with |has |wears )/.test(rest)) return
   return {name:first[1], role:first[2]}
 }
+// A second subject may be unnamed or absent from the species vocabulary.
+// Accept only a single action with an optional known prop or simple setting.
+const soloTail = new RegExp('^(?: (?:(?:at|by|near|under|through|on|in|toward|to|from) )?(?:a|an|the) (?:(?:'+colors+') )?(?:'+props+'|tree|window|lake|garden|path|park|bridge|gate|bench|table|station))?[.!]?$')
 function returnsByName(shot: string, name: string) {
   const action = subjectAction(shot)
-  return action.startsWith(name+' ') && visibleAction.test(action.slice(name.length+1))
+  if (!action.startsWith(name+' ')) return false
+  const rest = action.slice(name.length+1)
+  const verb = visibleAction.exec(rest)?.[0]
+  if (!verb) return false
+  return soloTail.test(rest.slice(verb.length).split(/(?<=[.!]) (?:Any writing in this shot stays blurred|Mouth closed|[Nn]o readable text|[Nn]o text)\b/)[0])
 }
 function contradictsLead(shots: readonly string[], lead: Lead) {
   return shots.some(s => [...s.matchAll(namedBefore)].some(([,name,role]) => name === lead.name && role !== lead.role) ||
@@ -235,9 +245,7 @@ export function namedMarkMemory(visuals: readonly string[], narration: string,
   for (const [i,shot] of shots.entries()) {
     for (const [name,entry] of established) {
       if (shot.cenaIndice <= entry.index || !returnsByName(shot.prompt,name) ||
-          !returnsByName(visuals[shot.cenaIndice] ?? '',name) || rolePresent.test(shot.prompt) ||
-          /\b(?:and|beside|together|meets|joins|behind|next to)\b/i.test(shot.prompt) ||
-          [...established.keys()].some(other => other !== name && shot.prompt.includes(other))) continue
+          !returnsByName(visuals[shot.cenaIndice] ?? '',name) || rolePresent.test(shot.prompt)) continue
       cues.push('shot '+(i+1)+': '+entry.mark)
     }
   }

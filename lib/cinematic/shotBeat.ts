@@ -122,16 +122,22 @@ export function comparisonLines(lines: readonly string[]): readonly string[] {
   const role = Object.keys(pronouns).find(key => first.startsWith(key+' '))
   if (!role) return lines
   const resolved = [first]
+  const opening = evidence(first)
+  if (!opening || opening.beat.recipient) return lines
+  let hasProp = !!opening.beat.object
   for (const item of lines.slice(1)) {
-    const line = plain(item).replace(/^(?:Then|Então|Em seguida|Luego|Después),? (\p{L})/u, (_,c:string)=>c.toUpperCase())
-      .replace(pronouns[role],role+' ')
+    const clause = plain(item).replace(/^(?:Then|Então|Em seguida|Luego|Después),? (\p{L})/u, (_,c:string)=>c.toUpperCase())
+    const line = clause.replace(pronouns[role],role+' ')
     if (!line.startsWith(role+' ')) return lines
+    const part = evidence(line)
+    if (!part || part.beat.recipient) return lines
+    // In "A menina ergue a bola. Ela chega.", either might arrive.
+    // After a prop, infer only a human reaction from the closed vocabulary.
+    if (hasProp && line !== clause && part.beat.action !== 'smiles') return lines
+    hasProp ||= !!part.beat.object
     resolved.push(line)
   }
-  return resolved.every(s => {
-    const part = evidence(s)
-    return !!part && !part.beat.recipient
-  }) ? resolved : lines
+  return resolved
 }
 
 export function sameVisualSequence(request: string, original: string | null | undefined, lines: readonly string[]) {

@@ -279,8 +279,8 @@ function restoreDetail(visual: string, want: Beat, seen: Beat) {
 
 const wardrobe = new RegExp('^Identity: the ('+english(actors)+') wears (?:a|an) '+garment+'\\. ', 'i')
 function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
-  // Require a simple complete scene on BOTH sides of every cut. Pronouns,
-  // reaction chains, off-screen instructions and intentional changes abstain.
+  // Require a simple complete scene on BOTH sides of every cut. Unresolved
+  // pronouns, off-screen instructions and intentional changes abstain.
   let lead: string | undefined
   let repair: { index: number; text: string; prop?: string } | undefined
   const otherProps = new Set<string>()

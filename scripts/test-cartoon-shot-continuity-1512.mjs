@@ -24,7 +24,21 @@ assert.equal(fromPlanner('Make a cartoon.',false,'[Pexels: a green scarf] Hi!'),
 assert.equal(fromPlanner('My own script.',true),false)
 assert.equal(fromPlanner(undefined),false)
 assert.equal(fromPlanner('   '),false)
-assert.equal((route.match(/aplicarOmni15Nota95_0812\([^\n]+, plannerShots, noVisualReference, falas:/g) ?? []).length,2)
+// Both 15s adapters must preserve the planner, voice and editor flags.
+// Only the single-frame adapter can authorize motion after the opening.
+const calls = route.match(/aplicarOmni15Nota95_0812\([^\n]+/g) ?? []
+assert.equal(calls.length,2)
+for (const call of calls) {
+  assert.match(call, /manualShots: e\.timing\?\.manualShots, plannerShots, noVisualReference,/)
+  assert.match(call, /falas: \(e\.timing\?\.voiceovers \?\? \[\]\) as string\[\], preserveEditorMotion: editorCartoon15\?\.preserveMotion/)
+  if (call.includes('(simples0212.entrada.prompt,')) {
+    assert.match(call, /openingStillOnly: typeof openingStillOnly !== 'undefined' && openingStillOnly, falas:/)
+  } else {
+    assert.match(call, /\(entrada\.prompt,/)
+    assert.doesNotMatch(call, /openingStillOnly/)
+  }
+}
+assert.equal(calls.filter(s => s.includes('(simples0212.entrada.prompt,')).length,1)
 const directed = (shots, falas, options = {}, image = true) => {
   const m = geminiDoGratis0212('on', image ? 'kling/v4/image-to-video' : 'kling/v4/text-to-video', {
     resolution:'720p', aspect_ratio:'9:16', duration:15,
