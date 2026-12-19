@@ -24,6 +24,11 @@ const M = 'lib/cinematic/geminiNaEsteira2511.ts', A = 'lib/cinematic/geminiNaEst
 const COMPOSE = 'app/api/compose/route.ts'
 const ROUTE = 'app/api/generate-video-cinematic/route.ts', STATUS = 'app/api/cinematic-clip-status/route.ts', SONDA = 'app/api/admin/engine-test/route.ts'
 const FIX = JSON.parse(read('scripts/test-support/gemini-499143ac.json'))
+// G2 is public. Keep the original shot-for-shot fixture intact and also
+// require the exact new header on the live path, independently of the adapter.
+const G2 = 'No dialogue. No on-screen text, no white text boxes, no subtitles.'
+const narratedReference = { ...FIX.gemini_input_nota_10,
+  prompt: FIX.gemini_input_nota_10.prompt.replace('\n', ' '+G2+'\n') }
 const CASA = 'josephsskaf@gmail.com', CLIENTE = 'cliente@example.org'
 const GEM = 'google/gemini-omni-flash/v1.2/reference-to-video', K4R = 'kling/v4/reference-to-video'
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
@@ -97,9 +102,10 @@ async function prova(over = {}) {
   try {
     // ── 1. o adaptador ──
     const g = m.geminiDoKling4(FIX.kling4_input, FIX.nomes)
-    no(JSON.stringify(g) !== JSON.stringify(FIX.gemini_input_nota_10), '1a o 499143ac: o pedido do Gemini = byte a byte o que levou nota 10')
+    no(JSON.stringify(m.geminiDoKling4(FIX.kling4_input, FIX.nomes, {modoG2:'off'})) !== JSON.stringify(FIX.gemini_input_nota_10), '1a sem G2 mantém a referência original byte a byte')
+    no(JSON.stringify(g) !== JSON.stringify(narratedReference), '1a com G2 mantém os planos e pede a narração fora de cena')
     const um = m.geminiDoKling4({ ...FIX.kling4_input, image_urls: [FIX.kling4_input.image_urls[0]], multi_prompt: [{ prompt: 'Elias walks. Keep the face and outfit of @Image1.', duration: 15 }] }, ['Elias Ward'])
-    no(um?.prompt !== '15-second vertical 9:16 film, 1 shot with hard cuts. REFERENCES: <IMAGE_REF_0> is Elias Ward, who keeps the same look in every shot where they appear.\n0-15 s (shot 1, hard cut): Elias walks. Keep the face and outfit of <IMAGE_REF_0>.', '1b uma foto: o cabeçalho de uma pessoa')
+    no(um?.prompt !== '15-second vertical 9:16 film, 1 shot with hard cuts. REFERENCES: <IMAGE_REF_0> is Elias Ward, who keeps the same look in every shot where they appear. '+G2+'\n0-15 s (shot 1, hard cut): Elias walks. Keep the face and outfit of <IMAGE_REF_0>.', '1b uma foto: o cabeçalho de uma pessoa')
     for (const [nome, i, n] of [['duração 10', { ...FIX.kling4_input, duration: 10 }, FIX.nomes], ['1080p', { ...FIX.kling4_input, resolution: '1080p' }, FIX.nomes], ['3 fotos', { ...FIX.kling4_input, image_urls: [...FIX.kling4_input.image_urls, FIX.kling4_input.image_urls[0]] }, [...FIX.nomes, 'X']],
       ['@Image2 sem a 2ª foto', { ...FIX.kling4_input, image_urls: [FIX.kling4_input.image_urls[0]] }, ['Elias Ward']], ['soma ≠ 15', { ...FIX.kling4_input, multi_prompt: FIX.kling4_input.multi_prompt.slice(0, 3) }, FIX.nomes],
       ['sem o nome da 2ª', FIX.kling4_input, ['Elias Ward']], ['nome com <', FIX.kling4_input, ['Elias <Ward>', 'Mara']], ['foto http', { ...FIX.kling4_input, image_urls: ['http://x/a.jpg', 'http://x/b.jpg'] }, FIX.nomes],
@@ -312,10 +318,10 @@ async function suite(over = {}) {
     // [dono 25/11 15:27] com a chave REAL ('public'): o cliente recebe o MESMO pedido do Gemini que a casa (o adaptador da nota 10), e a entrada do Kling 4 fica guardada
     for (const email of [CLIENTE, 'joseph@usekineo.com', CASA]) {
       const x = await t.rodar({ email })
-      t.no(x.job?.requestId !== 'gem-1' || JSON.stringify(x.envios) !== JSON.stringify([FIX.gemini_input_nota_10]) || JSON.stringify(x.gemini2511.kling4) !== JSON.stringify({ model: K4R, input: FIX.kling4_input }), `R1p ${email} com a chave real: o pedido do Gemini e a entrada do Kling 4 guardada`)
+      t.no(x.job?.requestId !== 'gem-1' || JSON.stringify(x.envios) !== JSON.stringify([narratedReference]) || JSON.stringify(x.gemini2511.kling4) !== JSON.stringify({ model: K4R, input: FIX.kling4_input }), `R1p ${email} com a chave real: o pedido do Gemini e a entrada do Kling 4 guardada`)
     }
     const casa = await t.rodar({ email: CASA, modo: 'internal' })
-    t.no(casa.job?.requestId !== 'gem-1' || JSON.stringify(casa.envios) !== JSON.stringify([FIX.gemini_input_nota_10]) || JSON.stringify(casa.gemini2511.kling4) !== JSON.stringify({ model: K4R, input: FIX.kling4_input }), 'R2 a casa: o pedido do adaptador, e a entrada do Kling 4 guardada')
+    t.no(casa.job?.requestId !== 'gem-1' || JSON.stringify(casa.envios) !== JSON.stringify([narratedReference]) || JSON.stringify(casa.gemini2511.kling4) !== JSON.stringify({ model: K4R, input: FIX.kling4_input }), 'R2 a casa: o pedido do adaptador, e a entrada do Kling 4 guardada')
     // G9 [revisora 25/11: dinheiro] a recusa 4xx no envio: nada aceito, o Kling 4 vai NA HORA (a tentativa devolve null e o envio segue); o envio ambíguo
     // lança (a regra de hoje do envio incerto: nenhum Kling 4 por cima de um Gemini talvez aceito)
     { const rec = await t.rodar({ email: CASA, envio: () => { throw new t.m.GeminiRecusadoNoEnvio(422) } })
@@ -329,19 +335,21 @@ async function suite(over = {}) {
       const p = obra.envios[0]?.prompt ?? ''
       t.no(!p || /Lara Croft|Indiana Jones/.test(p) || !p.includes('<IMAGE_REF_0> is figure 1 and <IMAGE_REF_1> is figure 2'), 'G-obra: o nome de obra sai do cabeçalho e dos planos (cabeçalho e planos dizem figure 1)')
       const comum = await t.rodar({ email: CLIENTE, timing: { referenciaUnica: { nomes: ['Elias Ward', 'Elias'], segundo: { nomes: ['Mara Quinn'] } }, papelVisual2411: papel } })
-      t.no(JSON.stringify(comum.envios) !== JSON.stringify([FIX.gemini_input_nota_10]), 'G-comum: nome comum com a limpeza ligada = o pedido da nota 10, byte a byte') }
+      t.no(JSON.stringify(comum.envios) !== JSON.stringify([narratedReference]), 'G-comum: nome comum com a limpeza ligada = os planos de referência com G2') }
     // KINEO-TOMADA-DO-MOTOR-2511 — a chave sem deploy: 'kling4'/'reserva' = nenhum pedido ao Gemini e nada montado; 'gemini' = o Gemini mesmo com o código 'off'
     for (const chave of ['kling4', 'reserva']) for (const email of [CLIENTE, CASA]) {
       const x = await t.rodar({ email, chave })
       t.no(x.job !== null || x.envios.length !== 0 || x.montagens !== 0, `T ${chave} ${email}: a chave tira o Gemini (o Kling 4 no próximo pedido)`) }
     { const x = await t.rodar({ email: CLIENTE, modo: 'off', chave: 'gemini' })
-      t.no(x.job?.requestId !== 'gem-1' || JSON.stringify(x.envios) !== JSON.stringify([FIX.gemini_input_nota_10]), "T gemini com o código 'off': a chave liga o Gemini (o mesmo pedido da nota 10)") }
+      t.no(x.job?.requestId !== 'gem-1' || JSON.stringify(x.envios) !== JSON.stringify([narratedReference]), "T gemini com o código 'off': a chave liga o Gemini (mesmas cenas e G2)") }
     { const x = await t.rodar({ email: CLIENTE, chave: null }); t.no(x.job?.requestId !== 'gem-1', 'T sem a chave: o código (public)') }
     const semRef = await t.rodar({ email: CASA, model: 'kling/v4/image-to-video' })
     t.no(semRef.job !== null || semRef.envios.length !== 0, 'R3 sem referência: o Kling 4 de sempre')
   } catch (e) { t.f.push('R lançou: ' + String(e?.message ?? e)) }
   const { no, rota, status, sonda } = t
-  no(!rota.includes('submit: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: \'gemini\', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */; { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } /* KINEO-GEMINI-NA-ESTEIRA-2511 */ if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: \'nascimento\' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } /* KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta: estourou = a reserva H3 */ Object.assign(envio0212, { fase: \'kling4\', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */; return submitKling4TrialVideo(kling4PorSecao({'), 'R4 o envio tenta o Gemini antes do Kling 4 e cai nele sem o Gemini')
+  // Verify both limits, including the separate resume path. Ignore comments only.
+  const submission = rota.replace(/ \/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  no(!submission.includes("submit: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }); { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) throw new Kling4TrialRefusedError(0); if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts }); return submitKling4TrialVideo(kling4PorSecao({"), 'R4 tenta Gemini antes de Kling e exige as reservas da retomada e da porta')
   no(!rota.includes("if (kling4Trial.job && (kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ && gemini2511.entrada && gemini2511.kling4) Object.assign(response.kling4_trial as Record<string, unknown>, { motor_do_clipe: 'gemini_omni_flash'"), 'R5 o marcador só com o Gemini aceito (KINEO-TRIAL-OMNI-0212: ref, i2v e t2v)')
   no(!rota.includes('kling4_reserva: gemini2511.kling4,'), 'R6 a entrada do Kling 4 guardada no claim')
   no(!rota.includes("if ((kling4Trial.job.model === GEMINI_OMNI_REF_MODEL || (typeof ehModeloGeminiDoGratis === 'function' && ehModeloGeminiDoGratis(kling4Trial.job.model))) && gemini2511.entrada) response.scene_fal_inputs = [gemini2511.entrada]"), 'R7 o claim registra o que foi à fal')
@@ -366,6 +374,8 @@ async function suite(over = {}) {
 const real = await suite()
 for (const x of real) console.error('FALHOU ' + x)
 const MUTANTES = [
+  [M, 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase,', 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase + " Extra.",'],
+  [ROUTE, 'if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212', 'if (false && !(await reservarKling4DaPorta0212'],
   [CHAVE_G, "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'public'", "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'internal'"], // [25/11] o cliente sem o Gemini
   [CHAVE_G, "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'public'", "export const GEMINI_NA_ESTEIRA_2511: ModoGeminiNaEsteira2511 = 'off'"],
   [M, "modo === 'public' || (modo === 'internal'", "(modo === 'internal'"], // 'public' deixa de ligar

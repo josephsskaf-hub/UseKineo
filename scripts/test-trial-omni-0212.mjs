@@ -28,6 +28,11 @@ const ROUTE = 'app/api/generate-video-cinematic/route.ts', STATUS = 'app/api/cin
 const GREF = 'google/gemini-omni-flash/v1.2/reference-to-video', GI2V = 'google/gemini-omni-flash/v1.2/image-to-video', GT2V = 'google/gemini-omni-flash/v1.2/text-to-video'
 const KREF = 'kling/v4/reference-to-video', KI2V = 'kling/v4/image-to-video', KT2V = 'kling/v4/text-to-video'
 const FIX = JSON.parse(read('scripts/test-support/gemini-499143ac.json'))
+// G2 is public. Keep the original shot-for-shot fixture intact and also
+// require the exact new header on the live path, independently of the adapter.
+const G2 = 'No dialogue. No on-screen text, no white text boxes, no subtitles.'
+const narratedReference = { ...FIX.gemini_input_nota_10,
+  prompt: FIX.gemini_input_nota_10.prompt.replace('\n', ' '+G2+'\n') }
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
 const CLIENTE = 'cliente@example.org'
 
@@ -113,11 +118,12 @@ async function suite(over = {}) {
     const segs = (k4t2v.input.multi_prompt).map((x) => x.duration)
     const linhas = (ps) => { let a = 0; return ps.map((p, i) => { const l = `${a}-${a + segs[i]} s (shot ${i + 1}, hard cut): ${p}`; a += segs[i]; return l }) }
     const t2v = m.geminiDoGratis0212('on', k4t2v.model, k4t2v.input)
-    igual(t2v, { model: GT2V, entrada: { prompt: ['15-second vertical 9:16 film, 3 shots with hard cuts.', ...linhas(PLANOS)].join('\n'), duration: 15, resolution: '720p', aspect_ratio: '9:16' } }, '1b sem foto: Omni t2v com os planos do Kling 4 byte a byte, 15 s, 720p, 9:16')
+    igual(t2v, { model: GT2V, entrada: { prompt: ['15-second vertical 9:16 film, 3 shots with hard cuts. '+G2, ...linhas(PLANOS)].join('\n'), duration: 15, resolution: '720p', aspect_ratio: '9:16' } }, '1b sem foto: Omni t2v com os planos do Kling 4 byte a byte, 15 s, 720p, 9:16')
     const i2v = m.geminiDoGratis0212('on', k4i2v.model, k4i2v.input)
-    igual(i2v, { model: GI2V, entrada: { prompt: ['15-second vertical 9:16 film, 3 shots with hard cuts. The provided image is the first frame of shot 1.', ...linhas(PLANOS)].join('\n'), image_url: STILL0, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }, '2a com a imagem-chave: Omni i2v, o 1º quadro é a imagem do 1º plano, sem as etiquetas do Kling 4')
+    igual(i2v, { model: GI2V, entrada: { prompt: ['15-second vertical 9:16 film, 3 shots with hard cuts. The provided image is the first frame of shot 1. '+G2, ...linhas(PLANOS)].join('\n'), image_url: STILL0, duration: 15, resolution: '720p', aspect_ratio: '9:16' } }, '2a com a imagem-chave: Omni i2v, o 1º quadro é a imagem do 1º plano, sem as etiquetas do Kling 4')
     no(m.geminiDoGratis0212('on', KREF, FIX.kling4_input) !== null, '2b a referência não passa por aqui (segue o adaptador de 25/11)')
-    igual(m.geminiDoKling4(FIX.kling4_input, FIX.nomes), FIX.gemini_input_nota_10, '2c com a foto de referência: o pedido da nota 10, byte a byte (Omni reference)')
+    igual(m.geminiDoKling4(FIX.kling4_input, FIX.nomes, {modoG2:"off"}), FIX.gemini_input_nota_10, '2c G2 off, com a foto de referência: o pedido da nota 10, byte a byte (Omni reference)')
+    igual(m.geminiDoKling4(FIX.kling4_input, FIX.nomes), narratedReference, '2d com a foto, G2 e os mesmos planos')
     for (const [nome, model, inp] of [["'off'", KT2V, k4t2v.input], ['10 s', KT2V, { ...k4t2v.input, duration: 10 }], ['1080p', KT2V, { ...k4t2v.input, resolution: '1080p' }], ['t2v 16:9', KT2V, { ...k4t2v.input, aspect_ratio: '16:9' }],
       ['i2v foto http', KI2V, { ...k4i2v.input, start_image_url: 'http://x/a.jpg' }], ['i2v sem foto', KI2V, { ...k4i2v.input, start_image_url: undefined }], ['soma ≠ 15', KT2V, { ...k4t2v.input, multi_prompt: k4t2v.input.multi_prompt.slice(0, 2) }],
       ['plano vazio', KT2V, { ...k4t2v.input, multi_prompt: [{ prompt: 'Scene 1: use the start image. ', duration: 15 }] }], ['@Image1', KT2V, { ...k4t2v.input, multi_prompt: [{ prompt: 'Keep @Image1', duration: 15 }] }], ['7 planos', KT2V, { ...k4t2v.input, multi_prompt: Array.from({ length: 7 }, () => ({ prompt: 'x', duration: 2 })) }]])
@@ -244,7 +250,7 @@ async function suite(over = {}) {
     { const x = await rodar({ model: k4i2v.model, input: k4i2v.input })
       igual([x.job?.model, x.envios, x.gemini2511.kling4], [GI2V, [[GI2V, i2v.entrada]], { model: KI2V, input: k4i2v.input }], '5d grátis com a imagem-chave → Omni i2v; a entrada do Kling 4 i2v guardada') }
     { const x = await rodar({ model: KREF, input: FIX.kling4_input, timing: { referenciaUnica: { nomes: ['Elias Ward', 'Elias'], segundo: { nomes: ['Mara Quinn'] } } } })
-      igual([x.job?.model, x.envios], [GREF, [[GREF, FIX.gemini_input_nota_10]]], '5e com a foto de referência → Omni reference, o pedido da nota 10') }
+      igual([x.job?.model, x.envios], [GREF, [[GREF, narratedReference]]], '5e com a foto de referência → Omni reference, os mesmos planos com G2') }
     { const x = await rodar({ model: k4t2v.model, input: k4t2v.input, modo: 'off' })
       no(x.job !== null || x.envios.length !== 0, "5f 'off': o Kling 4 de sempre (nenhum pedido ao Gemini)") }
     { const x = await rodar({ model: k4t2v.model, input: k4t2v.input, envio: () => { throw new m.GeminiRecusadoNoEnvio(422) } })
@@ -265,7 +271,7 @@ async function suite(over = {}) {
     no(/debit|credit/i.test(trecho.replace(/\/\/.*$/gm, '')) || /debit|credit/i.test(over[T] ?? read(T)), '6d nada do caminho novo toca crédito (débito só por debitVideoCredits, créditos iguais)')
     no(Math.round(15 * m.GEMINI_OMNI_REF_USD_PER_S_720P * 10000) / 10000 !== 1.2285, '6e o custo: 15 × US$ 0,0819 = US$ 1,2285 por filme')
     const nome = loader(over)(NOME)
-    no(nome.FREE_FILM_ALL_GEMINI !== true || nome.FREE_FILM_ON_KLING4_CLAUSE !== ', on Gemini Omni Flash 1.2 when the story fits 15 seconds, with Kling 4.0 or MiniMax H3 Turbo only as a backup' || nome.FREE_FILM_ENGINE_NAME !== 'Gemini Omni Flash 1.2 / Kling 4.0 / MiniMax H3 Turbo', '6f o selo honesto: o Gemini primeiro para todo filme que cabe em 15 s; Kling 4.0 e H3 Turbo só de reserva')
+    no(nome.FREE_FILM_ALL_GEMINI !== true || nome.FREE_FILM_ON_KLING4_CLAUSE !== ', on Gemini Omni Flash 1.2 when the story fits 15 seconds, with Kling 4.0 as a backup' || nome.FREE_FILM_ENGINE_NAME !== 'Gemini Omni Flash 1.2 / Kling 4.0', '6f o selo honesto: o Gemini primeiro para todo filme que cabe em 15 s; apenas Kling 4.0 de reserva')
     // o selo por filme: o modelo que entregou
     const fe = loader(over)('lib/filmEngineUsed.ts')
     const sel = (models) => fe.filmEngineUsed({ response: { kling4_trial: { engine_used: 'kling4' } }, falModels: models, falRequestIds: models.map(() => 'r'), authorizedCompletedUrls: models.map(() => 'https://v') })
@@ -277,6 +283,8 @@ async function suite(over = {}) {
 const real = await suite()
 for (const x of real) console.error('FALHOU ' + x)
 const MUTANTES = [
+  [M, 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase,', 'const cabeca = aplicarCabecalhoSemDialogoOmni0812(cabecaBase + " Extra.",'],
+  [NOME, "Kling 4.0 as a backup", "Kling 4.0 or MiniMax H3 Turbo only as a backup"],
   [T, "export const TRIAL_OMNI_0212: ModoTrialOmni0212 = 'on'", "export const TRIAL_OMNI_0212: ModoTrialOmni0212 = 'off'"],
   [T, "  if (kling4Model === 'kling/v4/image-to-video') return 'gemini_i2v'\n", ''],
   [T, "  if (kling4Model === 'kling/v4/text-to-video') return 'gemini_t2v'\n", ''],
