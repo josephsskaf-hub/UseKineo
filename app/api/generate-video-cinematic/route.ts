@@ -2211,7 +2211,7 @@ async function manipularPost(req: NextRequest) {
     if (falaSemRotulo0812) { const r0812 = rotulosDeFalante0812(parsedScript.narration); if (r0812.length) parsedScript.narration = semRotulosDeFalante0812(parsedScript.narration, r0812) } // KINEO-OMNI15-NOTA95-0812
     // Only adapt visuals the server planned. Keep submitted shot directions,
     // including those in the original idea before the writer ran.
-    const manualShots = planScenes.length > 0 || (promptDoPedido === prompt
+    const submittedShots = planScenes.length > 0 || (promptDoPedido === prompt
       ? parsedScript.hasMarkers : parseUserScript(promptDoPedido).hasMarkers) ||
       (typeof body.original_idea === 'string' && parseUserScript(body.original_idea).hasMarkers)
     // KINEO-REGUA-UNICA-2026-09-14 — portão, degrau e dry-run medem com a régua da
@@ -2270,6 +2270,13 @@ ${prompt}`) } catch { return null } })()
     const briefDetected = userSaysVerbatim && !parsedScript.hasMarkers && looksLikeBrief(prompt)
     if (briefDetected) await writeServerEvent({ name: 'brief_detected_ai_mode', userId: user.id, path: '/api/generate-video-cinematic', metadata: { prompt_length: prompt.length, engine: body.engine ?? 'seedance' } })
     const verbatim = (parsedScript.hasMarkers && parsedScript.segments.length > 0) || (userSaysVerbatim && !briefDetected)
+    // Resolve once from the original request. A rewritten narration cannot
+    // authorize an action the author ruled out, even at the last camera pass.
+    const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
+      typeof body !== 'undefined' && typeof verbatimDoCliente2011 === 'boolean' && typeof planScenes !== 'undefined' &&
+      cartoonShotPolicy(promptDoPedido, body.original_idea, verbatimDoCliente2011, planScenes)
+    const manualShots = submittedShots || body.globalStyle !== undefined ||
+      (verbatimDoCliente2011 ? !verbatim : !plannerShots)
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — a guarda de roteiro longo no RITMO
     // DA LÍNGUA (lib/durationByEngine ritmoDoFilmeCurto, a mesma régua do escritor, do plano 3x6 e do portão): 46 palavras turcas
     // são ~22,7 s de fala (46 ÷ 2,03), acima dos 22,5 s que 3 × 8 s cobrem — a guarda de 2,5 pal/s logo abaixo as deixava passar
@@ -4401,7 +4408,7 @@ ${prompt}`) } catch { return null } })()
     if (desenhoInfantil.ativo) Object.assign(styleAnchor, desenhoInfantil.estilo) // KINEO-BEBE-QUE-FALA-2010 — desenho infantil: o look 3D fixo (vence o texto) e, por ser desenhado, a estrada vira character_story
     if (qualidadeHerdada?.style) Object.assign(styleAnchor, qualidadeHerdada.style) // KINEO-QUALIDADE-TODOS-MOTORES-2910
     // The resolved look and the validated catalog entry are server-side. A word in the idea cannot opt in.
-    const castRequest = !qualidadeHerdada && !desenhoInfantil.ativo && !manualShots && !estrelaAtiva &&
+    const castRequest = !qualidadeHerdada && !desenhoInfantil.ativo && !submittedShots && !estrelaAtiva &&
       !body.characterId && !tagFacelessPresente && styleAnchor.look === 'animated3d' && !privatePair
       ? ownIdentity(ideiaDaTela1311, prompt) ?? (castParent && herancaPersonagem0612
         ? returningIdentity(herancaPersonagem0612.fichas, prompt) : null) : null
@@ -9391,11 +9398,6 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // Sem isso = nenhum campo novo, o pedido de hoje byte a byte. Com isso, o filme nasce NARRADO (com o motivo) até o pedido falado ao Gemini ser aceito.
     const fala2511: { marcador: MarcadorDaFala2511 | null } = { marcador: typeof falaDosPersonagensLigada === 'function' && vozPedida2511(body) === 'personagens' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email)
       ? { versao: FALA_DOS_PERSONAGENS_2511_VERSAO, pedida: 'characters', modo: 'narrado', motivo: narrationLanguage.language !== 'en' ? 'lingua' : 'sem_gemini' } : null } // [CEO 25/11] não depende de script_mode: sem linhas "Nome: fala" = roteiro_sem_falas
-    // Both paths use the request before server-side writing. Never pass the
-    // brief itself to the block planner or infer permission from generated text.
-    const plannerShots = typeof cartoonShotPolicy === 'function' && typeof promptDoPedido === 'string' &&
-      typeof body !== 'undefined' && typeof verbatimDoCliente2011 === 'boolean' && typeof planScenes !== 'undefined' &&
-      cartoonShotPolicy(promptDoPedido, body.original_idea, verbatimDoCliente2011, planScenes)
     const tentarGemini2511 = async () => {
       // KINEO-TOMADA-DO-MOTOR-2511 [CEO 25/11 16:25] a chave sem deploy (tabela chaves_de_motor): 'kling4'/'reserva' = nenhum pedido ao Gemini; 'gemini' = o Gemini
       // mesmo com a constante desligada; sem a chave (ou erro) = o código, como antes

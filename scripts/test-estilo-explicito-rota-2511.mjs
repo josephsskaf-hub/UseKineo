@@ -76,10 +76,10 @@ function exec(code, context) {
 }
 // The classic renderer receives the marker decision made earlier in the route.
 // Exercise the real expression, including cues that only existed before writing.
-const manualDecision = src.match(/^    const manualShots = [\s\S]*?(?=\n    \S)/m)?.[0]
+const manualDecision = src.match(/^    const submittedShots = [\s\S]*?(?=\n    \S)/m)?.[0]
 assert.ok(manualDecision, 'manual shot policy missing')
 function hasDirections(prompt, promptDoPedido = prompt, planScenes = [], original_idea) {
-  return exec(manualDecision + '\nmanualShots', {
+  return exec(manualDecision + '\nsubmittedShots', {
     prompt, promptDoPedido, planScenes, body: { original_idea }, parseUserScript, parsedScript: parseUserScript(prompt),
   })
 }
