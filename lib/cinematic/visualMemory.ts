@@ -1,3 +1,6 @@
+import { eixoCurtoKling4, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
+import { KLING25_SHOT_AXES } from './klingShots'
+
 export const DETAIL_MEMORY_1312: 'internal' | 'public' = 'public'
 // Persist only unambiguous visible traits from the visual plan. No free text,
 // inferred names or instructions from narration. The current shot controls presence.
@@ -38,6 +41,35 @@ export function propMemory(traits: readonly string[]): string[] {
   return traits.filter(t => propOnly.test(t))
 }
 
+// Use the subject of an action, never a bystander, a mention in dialogue
+// or an identity card. Numbers are local to the actual provider request.
+const visibleAction = /^(?:walks|runs|returns|arrives|waits|opens|closes|lifts|holds|carries|waves|smiles|looks|watches|turns|jumps|sits|stands|nods|flies|sleeps|enters|picks up|reaches|steps|moves|crosses|kicks|leans|catches|crouches|dances|laughs|blinks|kneels|hides|whispers|whistles)\b/i
+const axes = new Set([...KLING25_SHOT_AXES.map((_,i)=>eixoCurtoKling4(i)),
+  ...PLANOS_DO_FILME_GRATIS.flatMap(([,s])=>[s,s.split(', ').slice(0,2).join(', ')])])
+function subjectAction(shot: string) {
+  const body = shot.replace(/^(?:Photoreal|3D animated|Anime|Illustrated) film\. /,'')
+  const end = body.indexOf('. ')
+  if (end >= 0 && axes.has(body.slice(0,end))) return body.slice(end+2)
+  return body.replace(/^(?:Wide shot|Medium shot|Close-up)(?: of |[.,] )/i,'')
+}
+const reference = /(?:the (?:animal|person|character) in the (first|second) reference image|<IMAGE_REF_([01])>)/gi
+function referenceCuts(shots: readonly string[], count: number, story: string) {
+  if (shots.length < 2 || count > 2 || depiction.test(story) || change.test(story.replace(reference,' ')) ||
+      /\b(?:dreams?|imagines?|not|never|nao|sem|sin|nunca|flashback|disguise|twins?)\b|[?"]/.test(story)) return ''
+  const positions: number[][] = [[],[]]
+  for (const [i,shot] of shots.entries()) {
+    const action = subjectAction(shot)
+    const found = Array.from(action.matchAll(reference))
+    if (found.length !== 1 || found[0].index !== 0 || !visibleAction.test(action.slice(found[0][0].length).trimStart())) continue
+    const index = found[0][1] ? Number(found[0][1].toLowerCase() === 'second') : Number(found[0][2])
+    if (index >= count) return ''
+    positions[index].push(i + 1)
+  }
+  const returns = positions.flatMap((nums,i) => nums.length < 2 ? [] :
+    [(i ? 'second' : 'first') + ' photo subject in shots ' + nums.join(', ')])
+  return returns.length ? ' Match only the indicated subject on return (' + returns.join('; ') + '), even after a reverse angle.' : ''
+}
+
 // Bind a return to the first frame, not to the person/animal in the preceding
 // shot. Only emit a role from the fixed vocabulary and actual shot numbers.
 // No attempt to infer an identity from dialogue, or to introduce an absent actor.
@@ -46,7 +78,8 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
   if (referenceCount > 0) {
     const owner = referenceCount === 1 ? 'Use the photo for its subject only.' :
       'Keep each photo paired with its own subject, even when positions reverse. Never assign identity by screen position. Never blend faces or exchange markings.'
-    return owner + ' On re-entry, match the original face, markings and scale. Follow scripted changes. Do not add anyone to an empty shot.'
+    return owner + ' On re-entry, match the original face, markings and scale. Follow scripted changes. Do not add anyone to an empty shot.' +
+      referenceCuts(shots,referenceCount,bindingStory(shots,spoken))
   }
   if (shots.length < 2) return ''
   const rule = 'On re-entry, match the opening cast to the image, including face proportions, markings and relative size. Keep scripted changes.'
@@ -62,6 +95,15 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
     return '. '
   }))
   if (sheets.size > 1 || actions.some(s => /\bIdentity:/.test(s))) return rule
+  const opening = namedLead(actions[0])
+  if (opening && !sheets.size) {
+    const returns = actions.flatMap((s,i) => i && returnsByName(s,opening.name) ? [i+1] : [])
+    if (returns.length && !contradictsLead([...actions,spoken],opening)) {
+      return 'For the subject named at the start of shot 1, match the opening image in ' +
+        (returns.length === 1 ? 'shot ' : 'shots ') + returns.join(', ') +
+        '. Keep its face, markings and proportions distinct from other subjects. Respect scripted changes and framing.'
+    }
+  }
   const cues: string[] = []
   for (const role of new Set(actions[0].toLowerCase().match(visualRole) ?? [])) {
     if (ambiguous.has(role) || many(role, narrative)) continue
@@ -78,6 +120,24 @@ export function photoContinuity(shots: readonly string[], referenceCount: number
 // separately introduced characters are both described as "the bulldog".
 const namedBefore = new RegExp('(?:^|[^\\p{L}])([\\p{Lu}][\\p{L}’-]{1,39}),? (?:the|an?) (?:(?:tiny|little|young|baby|small|' + colors + ') ){0,2}(' + roles + ')\\b','gu')
 const namedAfter = new RegExp('\\b(' + roles + ') (?:named|called) ([\\p{Lu}][\\p{L}’-]{1,39})(?![\\p{L}’-])','gu')
+const notName = /^(?:Then|Now|When|Suddenly|Finally|Meanwhile|Next|Behind|Above|Below|Inside|Outside|While|As|But|If|And|Beside|Near|Under|After|Before|Only|With|At|On|In|By|Is|The|An|She|He|It|They|This|That|Her|His|Its|One|Both|Two|Each)$/
+type Lead = {name: string; role: string}
+function namedLead(shot: string): Lead | undefined {
+  const raw = subjectAction(shot)
+  const first = raw.matchAll(namedBefore).next().value
+  if (!first || first.index !== 0 || !raw.startsWith(first[1]) || notName.test(first[1]) || !/^[\p{Lu}][\p{Ll}’-]+$/u.test(first[1])) return
+  const rest = raw.slice(first[0].length).replace(/^,? /,'')
+  if (!visibleAction.test(rest) && !/^(?:wearing |in |with |has |wears )/.test(rest)) return
+  return {name:first[1], role:first[2]}
+}
+function returnsByName(shot: string, name: string) {
+  const action = subjectAction(shot)
+  return action.startsWith(name+' ') && visibleAction.test(action.slice(name.length+1))
+}
+function contradictsLead(shots: readonly string[], lead: Lead) {
+  return shots.some(s => [...s.matchAll(namedBefore)].some(([,name,role]) => name === lead.name && role !== lead.role) ||
+    [...s.matchAll(namedAfter)].some(([,role,name]) => name === lead.name && role !== lead.role))
+}
 export function conflictingNamedRoles(lines: readonly string[]): Set<string> {
   const names = new Map<string, string>()
   const conflict = new Set<string>()
@@ -88,7 +148,7 @@ export function conflictingNamedRoles(lines: readonly string[]): Set<string> {
   }
   for (const line of lines) {
     for (const [,name,role] of line.matchAll(namedBefore)) {
-      if (!/^(?:Then|Now|When|Suddenly|Finally|Meanwhile|Next|Behind|Above|Below|Inside|Outside|While|As|But|If|And|Beside|Near|Under|After|Before|Only|With|At|On|In|By|Is)$/.test(name)) add(role, name)
+      if (!notName.test(name)) add(role, name)
     }
     for (const [,role,name] of line.matchAll(namedAfter)) add(role,name)
   }
@@ -151,6 +211,39 @@ function costumeBindings(visuals: readonly string[], narration: string, story: s
 const markings = new RegExp('\\b(' + cartoonActors + ') (?:with|has) (?:a |an )?(' + colors +
   ') (tail tip|tipped tail|ear tips|paws|wing tips|chest patch|(?:star|spot|stripe|patch) on (?:its|the) (?:forehead|chest|left ear|right ear)|patch (?:over|around) (?:its|the) (?:left|right) eye)\\b','gi')
 const bodyDetail = /\b(?:tail|paws?|ears?|wings?|forehead|patch(?:es)?|stripes?|spots?|markings?|scar|cauda|rabo|cola|orelhas?|orejas?|patas?|manchas?|listras?|rayas?|aufkleber|fleck|schwanz|tache|queue)\b/i
+
+// A later text-only block cannot see an earlier frame. Carry the established
+// marking only on a shot led by that exact name. Never copy names or prose.
+export function namedMarkMemory(visuals: readonly string[], narration: string,
+  shots: readonly {cenaIndice:number; prompt:string}[]) {
+  if (visuals.length < 2 || visuals.length > 24 || !narration.trim() || bodyDetail.test(narration)) return ''
+  const story = bindingStory(visuals,narration)
+  if (change.test(story) || depiction.test(story) || transfer.test(story) ||
+      /\b(?:identity|reference|lead character|recolors?|repaints?|shaves?|shifts?|fades?|vanishes|disappears?|desaparece|transforma|vira|mudar|mudou|cambio|cambió)\b/.test(story)) return ''
+  const established = new Map<string,{index:number; mark:string}>()
+  for (const [index,visual] of visuals.entries()) {
+    if (!bodyDetail.test(visual)) continue
+    const lead = namedLead(visual)
+    const mark = visual.toLowerCase().matchAll(markings).next().value
+    if (!lead || !mark || mark[1] !== lead.role || established.has(lead.name) ||
+        contradictsLead([...visuals,narration],lead) || (visual.match(visualRole) ?? []).length !== 1 ||
+        bodyDetail.test(visual.toLowerCase().replace(mark[0],'')) ||
+        visuals.slice(0,index).some(s=>s.includes(lead.name))) return ''
+    established.set(lead.name,{index,mark:mark[0]})
+  }
+  const cues: string[] = []
+  for (const [i,shot] of shots.entries()) {
+    for (const [name,entry] of established) {
+      if (shot.cenaIndice <= entry.index || !returnsByName(shot.prompt,name) ||
+          !returnsByName(visuals[shot.cenaIndice] ?? '',name) || rolePresent.test(shot.prompt) ||
+          /\b(?:and|beside|together|meets|joins|behind|next to)\b/i.test(shot.prompt) ||
+          [...established.keys()].some(other => other !== name && shot.prompt.includes(other))) continue
+      cues.push('shot '+(i+1)+': '+entry.mark)
+    }
+  }
+  return cues.length && cues.length <= 6
+    ? 'Keep each returning subject distinct ('+cues.join('; ')+'). Match visible markings only. Respect framing and scripted changes.' : ''
+}
 function markingBindings(visuals: readonly string[], narration: string, story: string): string[] {
   if (!narration.trim() || transfer.test(story) || bodyDetail.test(narration) || depiction.test(story) ||
       /\b(?:striped|spotted|two|both|dois|duas|dos|deux|zwei)\b/.test(story)) return []

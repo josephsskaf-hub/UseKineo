@@ -9,7 +9,7 @@ import { directAfterOpening, directNarratedShots, directReturningAction, holdCon
 //   · duration inteiro 3..15 s por bloco
 //   · aspect_ratio '9:16' | '16:9'
 //   · resolution '720p' → US$ 0,0819/s nos 3 endpoints v1.2 (reference-to-video, image-to-video, text-to-video)
-import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312 } from './visualMemory'
+import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedMarkMemory } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
@@ -672,7 +672,7 @@ function distribuirCenas(
 export function montarBlocosOmni0612(args: {
   cartoon?: CartoonCast
   manualShots?: boolean
-  confirmsSequence?: (lines: readonly string[]) => boolean
+  confirmsSequence?: (lines: readonly string[], scope?: 'motion') => boolean
   openingStillOnly?: boolean
   segundosAlvo: number
   aspecto?: string | null
@@ -734,13 +734,16 @@ export function montarBlocosOmni0612(args: {
   // A reference protects the picture, but does not join a separate closing
   // sentence to the action before it. Only autoCast may redirect the shot.
   const confirmedScript = aligned && args.manualShots === false && args.confirmsSequence?.(lines) === true
+  // A verified translation can guide the picture, never the timing or grouping.
+  // The voice track and the cut points always come from the final narration.
+  const confirmedMotion = confirmedScript || (aligned && args.manualShots === false && args.confirmsSequence?.(lines, 'motion') === true)
   const confirmedPlan = autoCast && confirmedScript
   const confirmedSequence = confirmedPlan && independentBeats(lines) && !unconfirmedClaim(narracaoCompleta)
   // Resolve the plan once so that the next block cannot inherit an invented action.
-  const observations = confirmedPlan
+  const observations = autoCast && confirmedMotion
     ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: OMNI_SHOT_MAX_CODEPOINTS })
     : undefined
-  const afterOpening = confirmedScript && args.openingStillOnly === true && !cartoon?.editor &&
+  const afterOpening = confirmedMotion && args.openingStillOnly === true && !cartoon?.editor &&
     !args.referencias?.length && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)
     ? directAfterOpening(corrected, lines, eixoCurtoKling4) : undefined
   const cenasValidas = cenasOriginais.map((c, i) => {
@@ -835,7 +838,7 @@ export function montarBlocosOmni0612(args: {
   // Short phrases merge for timing. An independent closing scene ("She
   // smiles.") must not replay an earlier action just to reach that minimum.
   // This also applies to intact Cartoon shots and protected photo references.
-  if ((confirmedScript || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
+  if ((confirmedMotion || (aligned && cartoon?.lead && args.manualShots === false)) && !falaXImagem0912 && ending && last > 0) {
     const previous = limpaEspaco(lines[last - 1])
     const finalLine = limpaEspaco(lines[last])
     // A single label can end a scene ("locker B. She smiles."). Keep name
@@ -1001,6 +1004,11 @@ export function montarBlocosOmni0612(args: {
     let promptBloco = camera && withMemory.length + 1 + camera.length <= OMNI_PROMPT_MAX_CHARS
       ? withMemory.replace('\n', ' ' + camera + '\n') : withMemory
     if (promptBloco.length > OMNI_PROMPT_MAX_CHARS) return null
+    if (autoCast && args.manualShots === false && !cartoon?.editor && !cartoon?.lead) {
+      const note = namedMarkMemory(visuals,narracaoCompleta,planosCurtos)
+      if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS)
+        promptBloco = promptBloco.replace('\n', ' ' + note + '\n')
+    }
     if (photoDirected) {
       const note = photoContinuity(planosCurtos.map(p => p.prompt), refs.length, narracaoCompleta)
       if (note && promptBloco.length + 1 + note.length <= OMNI_PROMPT_MAX_CHARS) {

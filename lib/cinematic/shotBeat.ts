@@ -85,3 +85,67 @@ export function readBeat(text: string): Beat | undefined {
   if (action === 'opens' || action === 'closes') beat.state = action === 'opens' ? 'open' : 'closed'
   return beat
 }
+
+// The audit can compare partial information. Authorizing a repair requires a
+// stronger proof: a complete, ordered, affirmative clause for every shot.
+// Work only with the fixed vocabulary above. Do not change voice-over text.
+const plain = (s: string) => s.normalize('NFC').trim().replace(/\s+/g,' ')
+const past = / (?:opened|closed|abriu|abrió|fechou|cerró) /
+function evidence(sentence: string) {
+  if (sentence.length > 180 || !/^(?:The|O|A|El|La) [\p{Ll} -]+[.!]?$/u.test(sentence) ||
+      past.test(sentence)) return
+  const beat = readBeat(sentence)
+  if (!beat || (sentence.startsWith('A ') && sentence.startsWith('A '+beat.actor+' '))) return
+  // A new article can introduce a *different* individual. Preserve grammatical
+  // distinctions that readBeat intentionally folds for diagnostics.
+  if (beat.recipient && !/ (?:to the|ao|à|al|a la|para [oa]) [\p{Ll}-]+[.!]?$/u.test(sentence)) return
+  const tail = clause.exec(scenePlace(sentence.toLowerCase().replace(/[.!]$/,'')).core)?.[3]
+  // The same letter "a" is definite in Portuguese and indefinite in English.
+  const article = tail?.split(' ',1)[0]
+  const indefinite = article === 'a' ? sentence.startsWith('The ') : /^(an|um|uma|un|una)$/.test(article ?? '')
+  if (beat.object && !indefinite && !/^(the|a|o|el|la)$/.test(article ?? '')) return
+  const variant = sentence.match(/\b(?:zorra|gata|loba|cachorrinha|cachorrinho|dragoncito|cometa|cofre|collar|capa)\b/gu)
+  return { beat, variant: variant?.join(' '), indefinite }
+}
+
+// Expand a subject for comparison only. A name, another character, a handoff,
+// a pronoun of a different gender or a clause we cannot read vetoes the whole
+// inference. A temporal clause ("Before ...") is never a simple connector.
+const pronouns: Record<string,RegExp> = {
+  'The girl': /^She /, 'The woman': /^She /, 'The boy': /^He /, 'The man': /^He /,
+  'A menina': /^Ela /, 'A mulher': /^Ela /, 'O menino': /^Ele /, 'O homem': /^Ele /,
+  'La niña': /^Ella /, 'La mujer': /^Ella /, 'El niño': /^Él /, 'El hombre': /^Él /,
+}
+export function comparisonLines(lines: readonly string[]): readonly string[] {
+  if (lines.length < 2 || lines.length > 24 || lines.some(s=>s.length>240)) return lines
+  const first = plain(lines[0])
+  const role = Object.keys(pronouns).find(key => first.startsWith(key+' '))
+  if (!role) return lines
+  const resolved = [first]
+  for (const item of lines.slice(1)) {
+    const line = plain(item).replace(/^(?:Then|Então|Em seguida|Luego|Después),? (\p{L})/u, (_,c:string)=>c.toUpperCase())
+      .replace(pronouns[role],role+' ')
+    if (!line.startsWith(role+' ')) return lines
+    resolved.push(line)
+  }
+  return resolved.every(s => {
+    const part = evidence(s)
+    return !!part && !part.beat.recipient
+  }) ? resolved : lines
+}
+
+export function sameVisualSequence(request: string, original: string | null | undefined, lines: readonly string[]) {
+  if (lines.length < 2 || lines.length > 24 || lines.some(line => !line || line.length > 240)) return false
+  const narrated = comparisonLines(lines).map(line => evidence(plain(line)))
+  if (narrated.some(b => !b)) return false
+  return [request,original].every(text => {
+    if (!text) return true
+    if (text.length > 6000) return false
+    const ordered = comparisonLines(plain(text).split(/(?<=[.!]) /))
+    return ordered.length === lines.length && ordered.every((sentence,i) => {
+      const want = evidence(sentence), said = narrated[i]
+      return !!want && !!said && want.variant === said.variant && want.indefinite === said.indefinite &&
+        fields.every(key => want.beat[key] === said.beat[key])
+    })
+  })
+}

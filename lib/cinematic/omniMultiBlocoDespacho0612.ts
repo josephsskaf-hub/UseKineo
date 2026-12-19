@@ -236,7 +236,7 @@ export async function despacharOmniMultiBloco0612(args: {
   referencias?: readonly ReferenciaOmni0612[]
   cartoon?: CartoonCast
   manualShots?: boolean
-  confirmsSequence?: (lines: readonly string[]) => boolean
+  confirmsSequence?: (lines: readonly string[], scope?: 'motion') => boolean
   openingStillOnly?: boolean
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */

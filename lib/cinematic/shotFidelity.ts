@@ -1,6 +1,6 @@
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
-import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, fields, withoutPageDirection, type Beat } from './shotBeat'
+import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
 
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
@@ -239,6 +239,13 @@ function restoreDetail(visual: string, want: Beat, seen: Beat) {
   if (want.object !== seen.object || !visual.startsWith('The '+seen.actor+' ')) return
   const diff = fields.filter(k => want[k] !== seen[k])
   const only = (key: keyof Beat) => diff.length === 1 && diff[0] === key
+  // Holding something still and raising it are distinct on screen. Only
+  // correct an isolated hand motion, never a handoff, pickup or prior state.
+  if (only('action') && /^(holds|lifts)$/.test(want.action) && /^(holds|lifts)$/.test(seen.action) &&
+      /^(key|book|lantern|box|ball|umbrella|suitcase)$/.test(want.object ?? '') && !want.place &&
+      /^The \w+ (?:holds|lifts) the (?:\w+ )?\w+[.!]$/.test(visual)) {
+    return visual.replace(' '+seen.action+' ', ' '+want.action+' ')
+  }
   if (only('actor') && /^(lifts|holds|carries|watches|picks up)$/.test(want.action) &&
       !seen.place && !seen.recipient && /^(?:The \w+) (?:lifts|holds|carries|watches|picks up) the (?:\w+ )?\w+[.!]$/.test(visual)) {
     return visual.replace('The '+seen.actor+' ', 'The '+want.actor+' ')
@@ -323,7 +330,7 @@ export function directAfterOpening(shots: string[], lines: readonly string[], ax
     return head && s.startsWith(head) ? head : ''
   })
   const visuals = shots.map((s,i) => s.slice(heads[i].length))
-  const repair = isolatedDetail(visuals,lines)
+  const repair = isolatedDetail(visuals,comparisonLines(lines))
   if (repair) {
     shots[repair.index] = heads[repair.index] + repair.text
     return changed.add(repair.index)

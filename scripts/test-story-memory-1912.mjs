@@ -1,0 +1,208 @@
+// Compare the actual short and multi-block prompts. All requests are synthetic.
+import assert from 'node:assert/strict'
+import {createOfflineLoader} from './test-support/offline-ts-loader.mjs'
+
+const load = createOfflineLoader({evaluationTimeoutMs:25000})
+const {cartoonShotPolicy:policy} = load('lib/cinematic/cartoonShotContinuity.ts')
+const {aplicarOmni15Nota95_0812:stage} = load('lib/cinematic/omni15Nota95_0812.ts')
+const {buildKling4TrialInput:wire} = load('lib/kling4Trial.ts')
+const {geminiDoGratis0212:single,geminiDoKling4:photos} = load('lib/cinematic/geminiNaEsteira2511.ts')
+const {aplicarG2NaPrimeiraLinhaOmni0812:g2} = load('lib/cinematic/motoresGuias0812.ts')
+const {inspectFinalShots:audit} = load('lib/cinematic/finalShotAudit.ts')
+const {montarBlocosOmni0612:plan} = load('lib/cinematic/omniMultiBloco0612.ts')
+const {despacharOmniMultiBloco0612:dispatch} = load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
+const {deriveStyleAnchor:style} = load('lib/cinematic/sceneStyle.ts')
+const {promptDaCenaKling4:camera} = load('lib/cinematic/cenaKling4.ts')
+const {namedMarkMemory:marks,photoContinuity:continuity} = load('lib/cinematic/visualMemory.ts')
+const still='https://example.invalid/frame.png'
+const en=['The girl arrives.','The girl lifts the red key.','The girl smiles.']
+const pt=['A menina chega.','A menina ergue a chave vermelha.','A menina sorri.']
+const es=['La niña llega.','La niña levanta la llave roja.','La niña sonríe.']
+const bad='The girl holds the red key.'
+const swapped='The boy lifts the red key.'
+const approved=policy(pt.join(' '),es.join(' '),false,[])
+const pictures=middle=>['Identity: the girl wears a yellow jacket. '+en[0],middle,en[2]]
+const short=(visuals,voice,options={})=>{
+  const v=wire(visuals,[still,null,null],{voiceovers:voice,wordsPerSecond:2.5,clipSeconds:15,manualShots:false})
+  const input=single('on',v.model,v.input).entrada
+  assert.equal(input.image_url,still)
+  return stage(g2(input.prompt,{casaExata:false}),{casaExata:false,manualShots:false,look:'photoreal',
+    openingStillOnly:true,noVisualReference:false,plannerShots:approved,falas:voice,...options})
+}
+assert.equal(approved.confirmsSequence(en),false,'keep timing and grouping exact')
+for (const [request,original,voice] of [[pt,es,en],[es,en,pt],[en,pt,es]]) {
+  const plan=policy(request.join(' '),original.join(' '),false,[])
+  assert.equal(plan.confirmsSequence(voice,'motion'),true)
+  for(const look of ['photoreal','animated3d','anime']) {
+    const config={look,plannerShots:plan}
+    const control=short(pictures(en[1]),voice,config)
+    for(const wrong of [bad,swapped]) {
+      const result=short(pictures(wrong),voice,config)
+      assert.equal(result,control)
+      assert.equal(audit(result,voice).mismatched,0)
+      assert.match(result,/The girl lifts the red key\./)
+    }
+    for(const flag of [{manualShots:true},{manualShots:undefined},{preserveEditorMotion:true},
+      {openingStillOnly:false},{plannerShots:false},{modos:{identidade:'off'}}]) {
+      assert.ok(short(pictures(bad),voice,{...config,...flag}).includes(bad))
+    }
+  }
+}
+assert.ok(approved.confirmsSequence([en[0],'The girl lifts the red key!',en[2]],'motion'))
+for (const speech of [
+  [en[0],'Then she lifts the red key.','She smiles.'],
+  [pt[0],'Em seguida, ela levanta a chave vermelha.','Ela sorri.'],
+  [es[0],'Luego ella levanta la llave roja.','Ella sonríe.'],
+]) {
+  const saved=speech.join(' ')
+  assert.ok(approved.confirmsSequence(speech,'motion'))
+  assert.equal(policy(saved,null,false,[]).confirmsSequence(en,'motion'),true)
+  assert.match(short(pictures(swapped),speech),/The girl lifts the red key\./)
+  assert.equal(speech.join(' '),saved)
+}
+for (const speech of [
+  [en[0],'He lifts the red key.',en[2]],
+  ['The girl gives the book to the woman.','She lifts the red key.',en[2]],
+  ['The girl arrives.','She lifts the red key.','The woman smiles.'],
+  ['Lia arrives.','She lifts the red key.',en[2]],
+  [pt[0],'Antes, ela ergue a chave vermelha.',pt[2]],
+]) {
+  assert.equal(approved.confirmsSequence(speech,'motion'),false)
+  assert.ok(short(pictures(swapped),speech,{plannerShots:policy(speech.join(' '),null,false,[])}).includes(swapped))
+}
+console.log('3 unambiguous pronouns, 5 ambiguous or contradictory readings preserved')
+for(const [a,b] of [
+  ['A menina entrega o livro ao menino.', 'The girl hands the book to the boy.'],
+  ['A menina observa a chave.', 'The girl looks at the key.'],
+  ['La niña mantiene la puerta cerrada.', 'The girl keeps the door closed.'],
+  ['A menina levanta uma bola azul.', 'The girl lifts a blue ball.'],
+  ['A menina espera na estação.', 'The girl waits at the station.'],
+]) assert.equal(policy(pt[0]+' '+a,null,false,[]).confirmsSequence([en[0],b],'motion'),true,a)
+
+// Independent reviewer cases. An exact script is still required for structural edits.
+const adverse=[
+  'The red girl lifts the key.','The girl lifts the red door key.','The girl lifts two red keys.',
+  'The girl lifts the red key and the box.','The girl picks up the red key.',bad,swapped,
+  'The girl lifts a red key.','They lift the red key.','The girl lifted the red key.',
+  'The girl lifts the key.','The girl lifts the red key?','The girl never lifts the red key.',
+  'The girl lifts the red key in the park.','La niña sostiene la llave roja.',
+  'Antes de chegar, a menina ergue a chave.','A menina ergue a chave da porta vermelha.',
+  'The girl lifts the blue key.','The girl lifts the red key. The girl waits.',
+  'The girl lifts the red box.','Lia lifts the red key.','The girl @Image1 lifts the red key.',
+]
+for(const text of adverse) {
+  const other=[en[0],text,en[2]]
+  assert.equal(approved.confirmsSequence(other,'motion'),false,text)
+  const conflicting=policy(pt.join(' '),other.join(' '),false,[])
+  assert.equal(Boolean(conflicting && conflicting.confirmsSequence(en,'motion')),false,text)
+  assert.ok(short(pictures(bad),en,{plannerShots:conflicting}).includes(bad))
+}
+for(const [idea,reading] of [
+  ['The girl gives the key to the boy.','The boy gives the key to the girl.'],
+  ['The girl keeps the door closed.','The girl closes the door.'],
+  ['The girl opened the door.','The girl opens the door.'],
+  ['The girl waits in the park.','The girl waits in the garden.'],
+  ['A fox waits.','The fox waits.'],
+  ['The girl holds the key.','The girl holds a key.'],
+]) assert.equal(policy(en[0]+' '+idea,null,false,[]).confirmsSequence([en[0],reading],'motion'),false,idea)
+assert.equal(approved.confirmsSequence([en[1],en[0],en[2]],'motion'),false)
+assert.equal(policy(pt.join(' '),null,true,[]),false)
+assert.equal(policy(pt.join(' '),null,false,[{}]),false)
+console.log('15s: 18 role/motion repairs in translated scripts, 54 locked controls, 22 conflicts in narration and brief')
+
+async function checkLong(seconds,cartoon,change) {
+  const lines=[en[0],'The girl waits.',en[1],en[2]]
+  const script=lines.join(' ')
+  const {confirmsSequence}=policy([pt[0],'A menina espera.',pt[1],pt[2]].join(' '),null,false,[])
+  const look=style(script,undefined,cartoon?'animated3d':'photoreal')
+  const scenes=lines.map((voiceover,i)=>({voiceover,seconds:seconds/4,
+    prompt:camera(i===2?bad:voiceover,look,i),stillUrl:i===0 || change==='extra'&&i===1 ?still:null}))
+  const snapshot=JSON.stringify(scenes)
+  const sent=[]
+  const result=await dispatch({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,
+    segundosAlvo:seconds,aspecto:'9:16',palavrasPorSegundo:2.4,manualShots:change==='manual',
+    openingStillOnly:true,confirmsSequence,cenas:scenes,narracaoCompleta:script,
+    cartoon:cartoon?{lead:{sheet:'A girl in a yellow jacket.'}}:undefined,
+    referencias:change==='ref'?[{url:still,descricao:'The girl'}]:[],
+    revisarBlocos1112:async({blocos})=>({prompts:blocos.map(b=>b.prompt.replace(en[1],bad)),narracoes:blocos.map(b=>b.narracaoDoBloco)}),
+    submit:async(input,model)=>{ sent.push(input); return {requestId:'offline',model} }})
+  assert.ok(result.ok)
+  assert.equal(result.narracoes.join(' '),script)
+  assert.equal(JSON.stringify(scenes),snapshot)
+  assert.equal(result.clipSeconds.reduce((sum,n)=>sum+n,0),seconds)
+  const body=sent.flatMap(x=>x.prompt.split('\n').slice(1)).join(' ')
+  assert.ok(body.includes(change?bad:en[1]),body)
+  assert.ok(!body.includes(change?en[1]:bad),JSON.stringify({seconds,cartoon,change,body}))
+}
+for(const seconds of [30,35,45,60]) for(const cartoon of [true,false])
+  for(const change of [null,'manual','extra','ref']) await checkLong(seconds,cartoon,change)
+console.log('30/35/45/60s: 8 verified hand motions, 24 preserved controls after mock review')
+
+// Two characters of the same species. Their names are evidence, never output.
+const animals=['Milo the cat with a white tail tip waits.', 'Lola the cat with a black tail tip arrives.',
+  'A key shines.', 'Milo smiles.', 'Lola sits.']
+const voices=['Milo espera.', 'Lola chega.', 'A chave brilha.', 'Milo sorri.', 'Lola senta.']
+const all=voices.join(' ')
+const cuts=animals.map((prompt,cenaIndice)=>({prompt,cenaIndice}))
+const cue=marks(animals,all,cuts)
+assert.match(cue,/shot 4: cat with a white tail tip/)
+assert.match(cue,/shot 5: cat with a black tail tip/)
+assert.doesNotMatch(cue,/Milo|Lola|shot [123]/)
+assert.equal(marks(animals,all,[cuts[2]]),'')
+assert.match(marks(animals,all,[cuts[4]]),/shot 1: cat with a black tail tip/)
+const framed=animals.map((text,i)=>camera(text,style(all,undefined,'animated3d'),i))
+assert.equal(marks(framed,all,framed.map((prompt,cenaIndice)=>({prompt,cenaIndice}))),cue)
+assert.ok(continuity(framed,0,all).includes('opening image in shot 4.'))
+const intro=continuity(animals,0,all)
+assert.match(intro,/opening image in shot 4\./)
+assert.doesNotMatch(intro,/Milo|Lola|shot [235]\b/)
+for(const extra of ['A portrait of Milo.', 'Milo changes into a bird.', 'Milo swaps coats.',
+ 'Milo the dog runs.', 'Milo has a red tail tip.', 'Another cat enters.',
+ 'Milo removes the coat.', 'A poster of the cat.', 'Milo is missing.', 'A reflection in the lake.']) {
+  assert.equal(marks([...animals,extra],all,cuts),'',extra)
+}
+for(const prompt of ['Lola sees Milo.', 'Milo and Lola wait.', 'Only the key is visible.', 'No Milo.', 'Milo walks beside Lola.', 'Milo waits for Lola.']) {
+  assert.equal(marks(animals,all,[{prompt,cenaIndice:3}]),'',prompt)
+}
+const role=['the animal in the first reference image waits.', 'the animal in the second reference image arrives.',
+  'A key turns.', 'the animal in the first reference image smiles.']
+assert.match(continuity(role,2,all),/first photo subject in shots 1, 4/)
+assert.doesNotMatch(continuity(role,2,all),/second photo subject/)
+assert.doesNotMatch(continuity(role,1,all),/photo subject in shots/)
+assert.doesNotMatch(continuity(role,2,'A dream.'),/photo subject in shots/)
+assert.doesNotMatch(continuity([role[0], 'A portrait of '+role[3]],2,all),/photo subject in shots/)
+assert.doesNotMatch(continuity([role[0], 'No '+role[3]],2,all),/photo subject in shots/)
+assert.doesNotMatch(continuity([role[0], 'The dog watches '+role[3]],2,all),/photo subject in shots/)
+assert.doesNotMatch(continuity([role[0], 'the animal in the first reference image watches the animal in the second reference image.'],2,all),/photo subject in shots/)
+const base={multi_prompt:['@Image1 waits.','@Image2 waits.','@Image1 smiles.'].map(prompt=>({prompt,duration:5})),
+  duration:15,resolution:'720p',aspect_ratio:'9:16'}
+for(const referenciaNatural of [true,false]){
+  const input=photos({...base,image_urls:[still,'https://example.invalid/other.png']},['Milo','Lola'],{referenciaNatural,tipos:['animal','animal']})
+  const config={look:'animated3d',casaExata:false,manualShots:false,falas:[voices[0],voices[1],voices[3]]}
+  const result=stage(input.prompt,config)
+  assert.match(result.split('\n')[0],/first photo subject in shots 1, 3/)
+  assert.doesNotMatch(stage(input.prompt,{...config,manualShots:true}),/photo subject in shots/)
+  assert.equal(input.image_urls[0],still)
+}
+const plain=single('on','kling/v4/text-to-video',{...base,multi_prompt:animals.map(prompt=>({prompt,duration:3}))}).entrada
+const options={casaExata:false,manualShots:false,noVisualReference:true,falas:voices,look:'animated3d'}
+assert.match(stage(plain.prompt,options).split('\n')[0],/shot 4: cat with a white tail tip/)
+for(const change of [{manualShots:true},{preserveEditorMotion:true},{modos:{continuidade:'off'}},{noVisualReference:false}]) {
+  assert.doesNotMatch(stage(plain.prompt,{...options,...change}),/shot 4: cat with a white tail tip/)
+}
+for (const seconds of [30,35,45,60]) for (const aspecto of ['16:9','9:16']) {
+  const data={segundosAlvo:seconds,modo:'public',aspecto,casaExata:false,manualShots:false,referencias:[],
+    cenas:animals.map((prompt,i)=>({prompt,voiceover:voices[i],seconds:seconds/animals.length})),narracaoCompleta:all}
+  const blocks=plan(data).blocos
+  const headers=blocks.map(x=>x.input.prompt.split('\n')[0])
+  assert.ok(headers.some(s=>s.includes('cat with a white tail tip') && s.includes('returning subject distinct')),JSON.stringify(headers))
+  for(const block of blocks){
+    const [head,...shots]=block.input.prompt.split('\n')
+    for(const [,index,color] of head.matchAll(/shot (\d+): cat with a (white|black) tail tip/g)){
+      assert.ok(shots[Number(index)-1].includes(color==='white'?'Milo smiles.':'Lola sits.'))
+    }
+  }
+  for(const change of [{manualShots:true},{narracaoCompleta:'A different story.'},{referencias:[{url:still,descricao:'Milo'}]}])
+    for(const block of plan({...data,...change}).blocos)assert.doesNotMatch(block.input.prompt,/returning subject distinct/)
+}
+console.log('Identity: named returns, isolates, camera framing, 2 photo formats and 8 cross-block plans verified')

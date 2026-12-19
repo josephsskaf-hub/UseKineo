@@ -4,6 +4,7 @@ import { KLING4_ORCAMENTO_DA_CAMADA, PLANOS_DO_FILME_GRATIS } from './cenaKling4
 import { scriptVisualMarkers } from '../scriptParser'
 import { correctActionInPlace, scenePlace } from './scenePlace'
 import { independentBeats, unconfirmedClaim, visualClaims } from './shotFidelity'
+import { sameVisualSequence } from './shotBeat'
 
 // Cartoon 3D, narrated 15 s. Resolve only an explicit contradiction between a
 // narration beat and its paired shot. Never paste narration, names or commands
@@ -292,8 +293,9 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
   const confirmed = fact && (!original || agreesWith(fact, original))
   // Keep the brief internal. No inference from a shared keyword or a reordered line.
   const exact = (s: string) => s.normalize('NFC').trim().replace(/\s+/g,' ')
-  const confirmsSequence = (lines: readonly string[]) =>
-    exact(request) === exact(lines.join(' ')) && (!original || exact(original) === exact(request))
+  const confirmsSequence = (lines: readonly string[], scope?: 'motion') =>
+    (exact(request) === exact(lines.join(' ')) && (!original || exact(original) === exact(request))) ||
+    (scope === 'motion' && sameVisualSequence(request, original, lines))
   return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined, confirmsSequence,
     order: orderedActions(request, original) }
 }
