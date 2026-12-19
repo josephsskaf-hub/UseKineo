@@ -209,6 +209,29 @@ check('external voice, service, avatar, other duration/engine preserve existing 
     const r = routeRun(params); assert.deepEqual(json(r.source), r.snapshot); assert.equal(r.captionSelection.alignment, null)
   }
 })
+check('a symbol-only transcript never stands in for 33 narrated words', () => {
+  const script = 'Fynn encontra uma chave dourada e abre a porta azul no tronco da árvore. Lá dentro uma borboleta amarela abre as asas. Voa pela porta ainda aberta e pousa no nariz do dragãozinho.'
+  const fixture = { script, audioDuration: 10.58, words: [{ word: '♫', start: 0, end: 10.58 }] }
+  const e = assess(make(script, '', { words: fixture.words }))
+  assert.equal(e.status, 'unverified')
+  assert.equal(e.expectedTokens, 33)
+  assert.equal(e.observedTokens, 0)
+  const r = routeRun({fixture})
+  assert.match(textOf(r.snapshot), /♫/)
+  proveCanonical(r,fixture)
+  assert.doesNotMatch(textOf(r.source), /♫/)
+  assert.equal(r.captionSelection.alignment.reason,'asr_symbols_script_caption_fallback')
+  const symbols = {...fixture, words:mockWords('♪ ♫ …')}
+  proveCanonical(routeRun({fixture:symbols, setup:{format:false}}), symbols)
+  for (const params of [{hasUserVoice:true},{isServiceFinish:true},{avatarMode:true},{setup:{duration:35}},{setup:{measured:0}}]) {
+    const unchanged=routeRun({fixture,...params})
+    assert.deepEqual(json(unchanged.source), unchanged.snapshot)
+  }
+  for (const observed of ['♪ Fynn', '123', '歌', 'مرحبا']) {
+    const ctrl = routeRun({fixture:{...fixture,words:mockWords(observed)}})
+    assert.deepEqual(json(ctrl.source),ctrl.snapshot)
+  }
+})
 check('missing ASR and unavailable canonical output are explicitly inconclusive', () => {
   const built = buildCase(actual), evidence = assess({ ...realInput, words: undefined })
   const first = select({ source: built.source, compose: built.input, evidence, build: () => { throw Error('must not call') } })

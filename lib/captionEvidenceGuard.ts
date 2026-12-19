@@ -223,7 +223,14 @@ export function selectOwnTtsCaptionSource(input: {
     evidence_status: 'unverified', reason: evidence.reason,
     measured_audio_seconds: validDuration ? measured : null,
   }
-  if (evidence.status !== 'mismatch') return { source, alignment }
+  // A timestamped music glyph can fill a whole caption track even though
+  // the recognizer returned no words. Keep the raw evidence and timing for
+  // cuts. Only rebuild subtitles for a measured, internally narrated film.
+  const symbolsOnly = evidence.status === 'unverified' && evidence.reason === 'missing_evidence' &&
+    evidence.expectedTokens > 0 && evidence.observedTokens === 0 &&
+    Array.isArray(compose.whisperWords) && compose.whisperWords.length > 0 &&
+    compose.whisperWords.every(w => typeof w?.word === 'string' && !/[\p{L}\p{N}]/u.test(w.word))
+  if (evidence.status !== 'mismatch' && !symbolsOnly) return { source, alignment }
   if (!validDuration) return { source, alignment: { ...alignment, reason: 'measured_duration_unavailable' } }
   if (compose.quality !== 'cinematic_ai' || compose.duration !== 15 || !compose.voiceoverScript.trim() || !Array.isArray(source.elements)) {
     return { source, alignment: { ...alignment, reason: 'canonical_fallback_unavailable' } }
@@ -248,6 +255,7 @@ export function selectOwnTtsCaptionSource(input: {
   if (!inserted) elements.push(...captions)
   return {
     source: { ...source, elements },
-    alignment: { ...alignment, source: 'canonical_tts_script', timing: 'approximate', reason: 'asr_disagreement_script_caption_fallback' },
+    alignment: { ...alignment, source: 'canonical_tts_script', timing: 'approximate',
+      reason: symbolsOnly ? 'asr_symbols_script_caption_fallback' : 'asr_disagreement_script_caption_fallback' },
   }
 }
