@@ -34,7 +34,6 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · fichas 1912 | `5132ba260` | 19/12 18:50 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
@@ -62,7 +61,6 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Entregue à CEO (esperando revisão e publicação)
 | Quando | Sessão | O que | Branch · SHA |
 |---|---|---|---|
-| 19/12 18:50 −03 | CEO Codex · fichas de personagem | TESTADO LOCALMENTE · a ficha da protagonista deixou de espalhar o figurino nas orientações gerais de cenas com outra pessoa. 45 controles preservados. | codex/placar-continuidade-retomada-1912 · 5132ba260 |
 | 17/12 21:30 −03 | CEO Codex · memória temporal e passagem 1712 | TESTADO LOCALMENTE · Film e Cartoon preservam o desenho numa pausa em inglês e mantêm a proteção contra outro personagem. 15/30/35/45/60 s. Guardião 50192051593 verde. Entregue para revisão do motor. Sem geração ou publicação da continuação de Platform 04. | codex/memoria-visual-1712 · e552bc84d |
 | 16/12 18:53 −03 | CEO Codex · revisão do piloto | TESTADO LOCALMENTE · Cartoon 15 s, continuidade da passagem e do personagem de catálogo no último plano. Typecheck e 12 baterias offline passaram. Sem validação audiovisual da mudança. Piloto suspenso. Revisar somente os dois commits indicados, pois a branch inclui versões anteriores de voz. | codex/cartoon-porta-1612 · 4b2eebf96 e bdf66f03f (locais) |
 | 11/11 ~02:00 | Div. 2 Vídeo | Nada chama o Veo depois de 17/11: cinto no envio à fal (recusa sem POST), casa recebe o mesmo 410 no filme, anúncio interno com fala vai para kling3, refação grátis de cena Veo recusada; guardião test-veo-desligado-1711 (15 ok, 14 mutantes). tsc limpo | claude/div-video-3e0b73 · fdad1fd5a |
@@ -91,6 +89,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 19/12 18:57 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/8fHkK6CpF8J3k37rgMuDxRZQEKqf) nos dois domínios e [Portão aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50544611263/job/155961982111). Film e Cartoon de 15 s · proteger o figurino de quem volta ao plano sem passar a roupa para o outro personagem. TESTADO LOCALMENTE · tipos, 22 baterias e 45 controles, sem render. Efeito na qualidade dos filmes pendente. | 5132ba260 · 4b2dd60b0 |
 | 19/12 18:46 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/DFhstzvAuT3Wa8YHzhT79Cqgh2z3) nos dois domínios. [Portão](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50543532233/job/155956514085) aprovado. Film e Cartoon · distinção de figurino por nome, retorno da dupla e gesto no fim. TESTADO LOCALMENTE · 22 baterias e tipos, sem render. Efeito nas notas pendente. A pedido do fundador, acompanhamento das dez avaliações apenas manual. | 2c7946dff · 657251d98 |
 | 19/12 18:04 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/6APQ6DMLVU4ZMqkRtHBPy6t8FWqa) nos dois domínios e [Portão do Guardião aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50539313307/job/155943281691). Film e Cartoon · gestos em frases equivalentes e memória de referência e de marcas visuais nos planos de retorno. TESTADO LOCALMENTE · 15/30/35/45/60 s, sem render. Acompanhamento das dez notas preservado, com recorte da versão às 18:04:32.122 de Brasília. Avaliação dos filmes novos pendente. | a7b5b74e0 |
 | 19/12 17:06 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/EFqgrRsSCsDjJBrycUb6pkXsKkb1) nos dois domínios. [Portão do Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50533496435/job/155925075036) aprovado. Film e Cartoon · planos automáticos após a imagem inicial conferem ação, protagonista, entrega, lugar, cor e estado. TESTADO LOCALMENTE · 15, 30, 35, 45 e 60 s sem render. Corte das dez notas externas às 17:06:36 de Brasília. Efeito no filme entregue ainda pendente. | 48069480e |
