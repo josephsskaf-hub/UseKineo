@@ -64,8 +64,16 @@ const COPY = {
 
 export default function VideoQualityFailurePanel({ failure, exit = null, onEdit }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit: () => void }) {
   const language = useInterfaceLanguage()
-  const copy = pickInterfaceCopy(COPY, language)
   const overrun = shortNarrationExit(failure, language)
+  const defaults = pickInterfaceCopy(COPY, language)
+  const copy = overrun ? { ...defaults, ...pickInterfaceCopy({
+    en: { reference: 'Attempt reference', support: 'Contact support', history: 'Open Library' },
+    es: { reference: 'Referencia del intento', support: 'Contactar con soporte', history: 'Abrir la biblioteca' },
+    pt: { reference: 'Referência da tentativa', support: 'Falar com o suporte', history: 'Abrir a biblioteca' },
+    fr: { reference: 'Référence de la tentative', support: 'Contacter le support', history: 'Ouvrir la bibliothèque' },
+    it: { reference: 'Riferimento del tentativo', support: 'Contatta il supporto', history: 'Apri la raccolta' },
+    de: { reference: 'Referenz des Versuchs', support: 'Support kontaktieren', history: 'Bibliothek öffnen' },
+  }, language) } : defaults
   // Same support address as components/Footer.tsx and app/trust/page.tsx.
   // This opens the user's mail client; it never sends a message automatically.
   const supportHref = `mailto:support@usekineo.com?subject=${encodeURIComponent(`Video quality check — ${failure.generationId || 'reference unavailable'}`)}`

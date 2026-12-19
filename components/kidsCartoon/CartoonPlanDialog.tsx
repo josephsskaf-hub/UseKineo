@@ -7,7 +7,7 @@ import { checkCartoonPlan } from '@/lib/kidsCartoon/cartoonPlanCheck'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
-import { cartoonCheckout, cartoonPlans, CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
+import { cartoonCheckout, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import styles from './CartoonPlanDialog.module.css'
 
@@ -30,10 +30,13 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
   const seen = useRef(false)
   const [currency, setCurrency] = useState<'usd' | 'brl' | null>(null)
   const [tier, setTier] = useState<CheckoutTier>('basic')
+  const [goal, setGoal] = useState<number | null>(null)
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)
   const plans = cartoonPlans(duration, currency ?? 'usd')
   const current = plans.find(plan => plan.tier === tier)!
+  const goals = cartoonGoals(plans)
+  const chosen = goals.find(item => item.count === goal && item.tier === tier)
   const pending = checking || checkout.pending !== null
   const hint = problem ? t[problem] : checkout.error ? t.failure : ''
 
@@ -137,13 +140,31 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
         </figure>
         <section className={styles.content}>
           <h2 id="cartoon-plan-heading">{t.title}</h2>
-          <p className={styles.info}>{duration} s · {current.cost} {t.credit} {t.per}</p>
+          {goals.length > 0 && <div className={styles.goal} role="group" aria-label={t.goal}>
+            <span>{t.goal}</span>
+            {goals.map(item => (
+              <button key={item.count} type="button" disabled={pending} aria-pressed={chosen === item}
+                aria-label={item.count + ' ' + (item.count === 1 ? t.episode : t.episodes)}
+                onClick={() => {
+                  if (request.current || pending || chosen === item) return
+                  setGoal(item.count)
+                  setTier(item.tier)
+                  setProblem(null)
+                  void trackEvent('pricing_plan_selected', { tier: item.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN, episodes: item.count, duration })
+                }}>{item.count}</button>
+            ))}
+          </div>}
+          <p className={styles.info} role="status" aria-atomic="true">
+            {chosen ? <><strong>{current.name}</strong> · {chosen.count} × {duration} s · {chosen.spent} {t.credit} · {chosen.remaining} {t.remaining}</>
+              : <>{duration} s · {current.cost} {t.credit} {t.per}</>}
+          </p>
           <fieldset className={styles.choices} aria-labelledby="cartoon-plan-heading" disabled={pending}>
             {plans.map(plan => (
               <label key={plan.tier} className={styles.option} data-selected={plan.tier === tier}>
                 <input type="radio" name="cartoon-monthly" value={plan.tier} checked={plan.tier === tier}
                   disabled={plan.episodes < 1}
                   onChange={() => {
+                    setGoal(null)
                     setTier(plan.tier)
                     setProblem(null)
                     void trackEvent('pricing_plan_selected', { tier: plan.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN })
@@ -159,6 +180,7 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
           <button type="button" className={styles.go} onClick={pay} data-cartoon-checkout={tier}
             disabled={!currency || pending || current.episodes < 1}>
             {pending ? t.busy : t.go + ' ' + current.name}
+            {!pending && currency && <span> · {current.price}/{t.month}</span>}
             {!pending && <span aria-hidden="true"> →</span>}
           </button>
           {hint && <p className={styles.warning} role="alert">{hint}</p>}

@@ -22,6 +22,7 @@ import { moderationRefusalMessage, moderationRefusalStatus } from '@/lib/safety/
 import { trioWriter } from '@/lib/kidsCartoon/bulldogTrio'
 import { isMultiBlockDuration } from '@/lib/standardDurations'
 import { cartoonVoiceBand35 } from '@/lib/kidsCartoon/cartoonVoiceBand35'
+import { shortNarrationGuide } from '@/lib/shortNarrationGuide'
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { maxWordsForShortFilm, SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine'
 import {
@@ -45,7 +46,7 @@ import { CARTOON_DUAS_PORTAS_0612, cartoonDuasPortasAtivo0612, detectarChoqueDeN
 
 const PATH = '/api/kids-cartoon/story'
 
-/** A faixa de palavras do Seedance 1.5 na duração e na língua (a mesma conta do /api/generate-script para 'cinematic_ai'). */
+/** Aim for the voice window without lowering the existing acceptance ceiling for complete stories. */
 function kidsStoryWordBand(duration: number, language: string, idea: string): { min: number; max: number; aceita: number } { // KINEO-DESENHO-15S-ACEITA-2710
   if (isMultiBlockDuration(duration)) return cartoonVoiceBand35(idea, language, duration)
   const regua = writerRateFor('cinematic_ai', idea, language)
@@ -55,6 +56,7 @@ function kidsStoryWordBand(duration: number, language: string, idea: string): { 
   const max = duration === SEEDANCE_SHORT_SECONDS ? Math.min(teto, maxWordsForShortFilm(duration, language)) : teto
   // o pedido ao escritor segue min–max; a conferência aceita até o teto que o cinematic aceita no 15 s (56 em inglês) — passar do alvo é bom, recusar a história não é // KINEO-DESENHO-15S-ACEITA-2710 [TRAVA 8.2 — fundador 27/10 "puxa o sha": 3 das 5 amostras e 5 pedidos de 22/10 morreram em writer_too_long com 36–41]
   const aceita = duration === SEEDANCE_SHORT_SECONDS ? Math.max(max, maxWordsForShortFilm(duration, language)) : max // KINEO-DESENHO-15S-ACEITA-2710
+  if (duration === SEEDANCE_SHORT_SECONDS) return { ...shortNarrationGuide(language), aceita }
   return { min: Math.min(min, max), max, aceita } // KINEO-DESENHO-15S-ACEITA-2710
 }
 

@@ -21,8 +21,11 @@
 //    scripts/test-k4-narracao-cabe-0111.mts simula os 20 filmes reais no tamanho do alvo, com a duração real por palavra.
 import { stripScriptMarkers, salvageScriptNarration, parseUserScript } from '@/lib/scriptParser'
 import { campoDaVozAssinada, vozAssinadaDoClaim, type VozDoFilmeCurto } from '@/lib/vozDoFilmeCurto'
-import type { NarrationLanguage } from '@/lib/textLanguage'
-import { isSeedance15, SEEDANCE_SHORT_SECONDS, maxWordsForShortFilm, ritmoDoFilmeCurto, ritmoDaVozNoIdioma, fatorDoRitmoDoIdioma, VERBATIM_EST_WORDS_PER_SECOND } from '@/lib/durationByEngine'
+import { narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
+import { K4_MARGEM_DO_PORTAO, shortNarrationGuide } from '@/lib/shortNarrationGuide'
+import { FATIA_16S_RITMO_AJUSTE } from '@/lib/cinematic/fatia16sSemH30612'
+export { K4_MARGEM_DO_PORTAO, K4_FALA_MINIMA_SEGUNDOS, K4_PASSO_REAL_MAIS_RAPIDO, pisoDoPortaoNaVoz } from '@/lib/shortNarrationGuide'
+import { isSeedance15, SEEDANCE_SHORT_SECONDS, maxWordsForShortFilm, ritmoDaVozNoIdioma, fatorDoRitmoDoIdioma, VERBATIM_EST_WORDS_PER_SECOND } from '@/lib/durationByEngine'
 import { minCoverageFor, speechSeconds, WORDS_PER_SECOND } from '@/lib/narrationFit'
 import { speechRateFor, CLASSIC_VOICE_WORDS_PER_SECOND } from '@/lib/speechRate'
 import { VOICE_PERSONAS } from '@/lib/narration/personas'
@@ -132,12 +135,6 @@ export async function medirFalaDoKling4Trial(a: ArgsDaFalaK4, deps?: DepsDaFalaK
 //   · TETO = o que cabe em 15,5 s na voz PREVISTA (passo nominal × o fator real medido DESSA voz, K4_FATOR_REAL_POR_VOZ); sem voz
 //     prevista, a mais restritiva das vozes do 15 s; nunca menos que piso + 1, nunca acima da guarda do Seedance.
 // A medição da voz (≤ 15,5 s) continua decidindo: faixa é alvo, não garantia.
-/** Margem sobre o piso do portão (palavras). */
-export const K4_MARGEM_DO_PORTAO = 1
-/** Fala mínima (s) na voz real mais rápida medida. 11,1 s: com 32 palavras (11,5 s) o de7071ea (onyx, 0,470 s/palavra) passa de 15,5 s no teto. */
-export const K4_FALA_MINIMA_SEGUNDOS = 11.1
-/** Voz real mais rápida medida por língua (palavras/s no mp3, claims Kling 4 de 29/10–01/11). Sem medida: en × fator da língua. */
-export const K4_PASSO_REAL_MAIS_RAPIDO: Readonly<Record<string, number>> = { en: 2.79, pt: 2.12, ar: 2.12, pl: 1.83, de: 2.2, el: 1.42 }
 /** Fator real ÷ nominal mais baixo medido POR VOZ (en): echo 0,96 = e566cb2a; futuristic-ai = 6039e4e5; onyx 0,92 = de7071ea; alloy 0,9 = b4cbb871. */
 export const K4_FATOR_REAL_POR_VOZ: Readonly<Record<string, number>> = { 'echo@0.96': 0.89, 'alloy@0.98': 0.87, 'onyx@0.92': 0.92, 'alloy@0.9': 0.93 }
 /** Fator para voz sem medida (en): o pior medido entre todas. */
@@ -151,10 +148,6 @@ export function palavrasNoPortao(script: string): number {
   return Math.round(speechSeconds(parseUserScript(String(script ?? '')).narration) * WORDS_PER_SECOND)
 }
 
-/** Palavras mínimas que o portão do Seedance de 15 s aceita numa voz de passo `wps` (já na língua): ⌈15 × 75 % × wps⌉. */
-export function pisoDoPortaoNaVoz(wps: number): number {
-  return Math.ceil(SEEDANCE_SHORT_SECONDS * minCoverageFor(SEEDANCE_SHORT_SECONDS) * wps - 1e-9)
-}
 
 /** Passo nominal (pal/s, na língua) de uma voz do 15 s — a mesma conta da rota (narrationRate do cinematic, sem `speed:`). */
 export function passoDaVozNoFilmeCurto(voz: { voice: string; defaultSpeed: number }, language: string): number {
@@ -185,12 +178,29 @@ export interface FaixaK4DoEscritor { min: number; max: number; language: string;
  */
 export function faixaDoKling4NoEscritor(language: string | null | undefined, voz?: { voice: string; defaultSpeed: number } | null): FaixaK4DoEscritor {
   const lang = typeof language === 'string' && language.trim() ? language.trim().toLowerCase() : 'en'
-  const passoReal = K4_PASSO_REAL_MAIS_RAPIDO[lang] ?? K4_PASSO_REAL_MAIS_RAPIDO.en * fatorDoRitmoDoIdioma(lang)
-  const piso = Math.max(pisoDoPortaoNaVoz(ritmoDoFilmeCurto(lang)) + K4_MARGEM_DO_PORTAO, Math.ceil(K4_FALA_MINIMA_SEGUNDOS * passoReal - 1e-9))
+  const piso = shortNarrationGuide(lang).min
   const cabes = (voz ? [voz] : vozesDoFilmeCurto()).map((v) => cabeNaVoz(v, lang)).filter((n): n is number => n !== null)
   const cabe = cabes.length ? Math.min(...cabes) : 0
   const max = Math.min(maxWordsForShortFilm(SEEDANCE_SHORT_SECONDS, lang), Math.max(piso + 1, cabe))
   return { min: Math.min(piso, max), max, language: lang, voiceWordsPerSecond: voz ? passoDaVozNoFilmeCurto(voz, lang) : null }
+}
+
+// Keep approved wording. Set the pace ONCE before measuring, never infer that the audio fits.
+export function approvedShortPace(a: {
+  seconds: number
+  clipLimit: number
+  text: string
+  language: string
+  speed: unknown
+  voice: Pick<VozDoFilmeCurto, 'voice' | 'defaultSpeed'> | null | undefined
+  dialogue: boolean
+}) {
+  if (a.seconds !== SEEDANCE_SHORT_SECONDS || a.clipLimit !== SEEDANCE_SHORT_SECONDS ||
+      a.speed != null || a.dialogue || !a.voice || !a.text) return null
+  const words = narrationWordCount(a.text, a.language)
+  const { max } = faixaDoKling4NoEscritor(a.language, a.voice)
+  if (words <= max || words > maxWordsForShortFilm(a.seconds, a.language) || max < 1) return null
+  return Math.min(FATIA_16S_RITMO_AJUSTE, Math.ceil(words * 100 / max) / 100)
 }
 
 /** O pedido vai ao Kling 4 grátis? O mesmo predicado da rota (kling4TrialEligible), lido no escritor — falha = null. */

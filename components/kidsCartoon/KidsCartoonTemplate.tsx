@@ -36,6 +36,7 @@ import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonO
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+import { ShortSpeechHint } from './ShortSpeechHint'
 import { parseVideoQualityFailure, shortNarrationExit } from '@/lib/cinematic/qualityFailureUi'
 import { trackEvent } from '@/lib/analytics'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry' // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — "Buy credits" para o assinante com qualquer saldo
@@ -1120,6 +1121,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
               <div className="ace-field"><textarea className="kkc-edit" value={script} maxLength={KIDS_HANDOFF_PROMPT_MAX_CHARS} onChange={(e) => { setScript(e.target.value); if (stage === 'failed') setStage('review') }} aria-label={t.story} /></div>
               <p className="kkc-note">{t.storyHint} {t.rules}</p>
               {editedRefusal ? <p className="kkc-err" role="alert">{language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en}</p> : null}
+              {!editedRefusal && <ShortSpeechHint ui={ui} language={language} duration={duration} script={script} />}
               <div className="kkc-actions" style={{ marginTop: 10 }}>
                 <button type="button" className="kkc-ghost" onClick={() => { void write() }}>{t.again}</button>
                 <button type="button" className="kkc-ghost" onClick={() => { setStage('idle'); setScript(''); setError(null) }}>{t.back}</button>

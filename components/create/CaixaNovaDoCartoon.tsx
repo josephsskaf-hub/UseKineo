@@ -1,5 +1,7 @@
 'use client'
 
+import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
+
 // KINEO-CARTOON-IGUAL-FILM-0812 [dono 08/12 23:41, com a foto do /create/film e do /create/cartoon: "eu quero o fluxo dos cartoons igual ao fluxo
 // dos vídeos normais. Vamos deixar pelo menos essas coisas iguais."] — o /create/cartoon no MESMO esqueleto do /create/film (CaixaNovaDoFilme):
 // a parede de filmes atrás, "What do you want to make?", a caixa da ideia, "Try:" com ideias, os ajustes em chips (personagem, duração, narração,
@@ -292,6 +294,11 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
   const depoisDosAjustes = revisando
     ? <>{reviewDoor && <p role="status" data-scene-warning="door" style={{ color:'var(--accent)',fontWeight:600 }}>{t('The door changes location. Check the story before generating.')}</p>}
       {fullScript && <details className="toon-info"><summary>{t(review.info)}</summary><p>{k.t.storyHint}</p><p>{k.t.rules}</p></details>}
+      {!k.editedRefusal && <ShortSpeechHint ui={k.ui} language={k.language} duration={k.duration} script={k.script}
+        onEdit={fullScript || k.busy ? undefined : () => {
+          setEditing(true)
+          window.requestAnimationFrame(() => caixaRef.current?.focus())
+        }} />}
       {k.pairInput}
       <p className="cx-custo-linha" data-kids-cost="1" data-enough={String(k.costLine.enough)}><i aria-hidden="true" />{k.costLine.text}</p></>
     : <><p className="cx-linha-filme" data-cx-linha-filme="">{t('Standard · Narrated cartoon')} · {k.languageLabel} · {t(k.captions ? 'Captions on' : 'No captions')}</p>{k.series}</>

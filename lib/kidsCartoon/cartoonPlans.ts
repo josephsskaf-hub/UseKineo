@@ -20,6 +20,14 @@ export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementC
   })
 }
 
+/** Only suggest a plan after the customer asks for a particular monthly output. */
+export function cartoonGoals(plans: ReturnType<typeof cartoonPlans>) {
+  return [1, 3, 7, 15].flatMap(count => {
+    const plan = plans.find(p => p.episodes >= count)
+    return plan ? [{ count, tier: plan.tier, spent: count * plan.cost, remaining: plan.credits - count * plan.cost }] : []
+  })
+}
+
 export function cartoonCheckout(tier: CheckoutTier) {
   if (!tiers.includes(tier)) throw new Error('Unsupported cartoon plan')
   return '/api/stripe/checkout?tier=' + tier + '&billing=monthly&intent_campaign=' + CARTOON_PLAN_CAMPAIGN

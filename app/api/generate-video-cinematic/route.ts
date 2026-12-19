@@ -49,6 +49,7 @@ import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adap
 import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
+import { approvedShortPace } from '@/lib/kling4TrialScript'
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
 import { encaixarFalaNoKling4, ENCAIXE_FALHOU_EVENTO, type EncaixeK4 } from '@/lib/kling4TrialEncaixe' // KINEO-K4-SEMPRE-0511 · KINEO-K4-ENCAIXE-MOTIVO-1111: ENCAIXE_FALHOU_EVENTO
@@ -537,6 +538,7 @@ interface DispatchContext {
   engine: string | null
   quality: string | null
   claimAction: string
+  shortVoice?: { mode: 'approved' | 'generated' | 'dialogue'; paced: boolean; fits: boolean; seconds: number | null }
   refundConfirmed: boolean | null
   /** KINEO-STORY-MODE-2026-09-09 — o prompt EXATO submetido por cena (cortado em 240), para nunca mais adivinhar o que foi ao fornecedor. */
   submittedPrompts: string[]
@@ -631,6 +633,7 @@ async function finalizarDespacho(ctx: DispatchContext, res: Response): Promise<v
         ambiguous: resumo.ambiguous,
         not_attempted: (ctx.planned || resumo.planned) - resumo.accepted - resumo.rejected - resumo.ambiguous,
         total_posts: resumo.total_posts,
+        ...(ctx.shortVoice ? { short_voice: ctx.shortVoice } : {}),
         // Histogramas: nunca um "representante" pescado com find(), que
         // juntava reason_class de uma cena com status de outra.
         reason_histogram: resumo.reason_histogram,
@@ -9334,7 +9337,21 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // texto do voiceover_script, voz assinada em narration_voice × speed, língua e qualidade do claim — a chave do cache de voz
     // que o /api/compose lê, então a montagem não paga a TTS de novo) e a duração do mp3 decide: ≤ 15,5 s → Kling 4; acima, ou
     // sem medida → o Seedance de 3 clipes, que filma a fala inteira (farol e8f91bdf: 18,4 s sobre 15 s). lib/kling4TrialScript.
-    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
+    const approvedPace = kling4TrialCandidate && seedanceShortFilm && verbatim && verbatimDoCliente2011
+      ? approvedShortPace({
+          seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration,
+          language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: Boolean(faladoPedido2511),
+        })
+      : null
+    const kling4Fala: FalaK4 | null = kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) ? await medirFalaDoKling4Trial({ voiceoverScript: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '), verbatim, scriptSpeed: approvedPace ?? parsedScript.speed, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)}`, ...(k4GratisMaxSeconds > 15 ? { tetoSegundos: kling4TrialTetoDaFala(k4GratisMaxSeconds) } : {}) /* KINEO-K4-GRATIS-20S-1711 */ }) : null // KINEO-K4-NARRACAO-CABE-0111 — o mesmo voiceover_script da resposta abaixo
+    // Reuse the exact measured pace only on the signed short-clip path below.
+    if (approvedPace !== null && kling4Fala?.cabe && ritmoFatia16s0612.speed === null) ritmoFatia16s0612.speed = approvedPace
+    if (seedanceShortFilm && kling4Fala) {
+      ctxDespacho().shortVoice = {
+        mode: faladoPedido2511 ? 'dialogue' : verbatim && verbatimDoCliente2011 ? 'approved' : 'generated',
+        paced: approvedPace !== null, fits: kling4Fala.cabe, seconds: kling4Fala.seconds,
+      }
+    }
     // KINEO-K4-GRATIS-20S-1711 — o clipe nasce do tamanho da voz medida: 15 até 15,5 s (hoje); acima, ⌈voz⌉ até o teto. Só grava quando passa de 15.
     { const clipK4 = kling4Fala?.cabe ? kling4TrialClipSeconds(kling4Fala.seconds, k4GratisMaxSeconds) : null; if (clipK4 !== null && clipK4 > 15) kling4Timing.clipSeconds = clipK4 } // KINEO-K4-GRATIS-20S-1711
     // KINEO-K4-DURACAO-PELA-VOZ-1311 — a voz MEDIDA (o mp3 que a montagem vai usar) decide onde cada plano corta; só com o interruptor (lib/kling4Trial.ts).
@@ -9735,6 +9752,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       c.refundConfirmed = released
       return NextResponse.json({
         generationId, qualityCheckFailed: true, reason: 'narration_over_short_clip', retryable: false,
+        narrationSeconds: kling4Fala.seconds,
         refunded: released, refundConfirmed: released, claimReleased: released, scenePosts: 0,
         error: released
           ? 'The narration went over 15 seconds. Keep one action and a short ending. Your credits were returned.'

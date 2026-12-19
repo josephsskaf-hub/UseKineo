@@ -6,6 +6,7 @@ export interface VideoQualityFailure {
   refundConfirmed: boolean
   claimReleased: boolean
   noDebit: boolean
+  narrationSeconds?: number
   canEdit: boolean
   retryable: false
 }
@@ -14,6 +15,15 @@ export interface VideoQualityFailure {
 export function shortNarrationExit(failure: VideoQualityFailure | null, language: string) {
   if (failure?.reason !== 'narration_over_short_clip' || !failure.canEdit || !failure.refundConfirmed ||
       !failure.refunded || !failure.claimReleased || failure.noDebit) return null
+  const message = shortNarrationCopy(language)
+  if (failure.narrationSeconds !== undefined) {
+    const seconds = new Intl.NumberFormat(['pt','es','fr','de','it'].includes(language) ? language : 'en', { maximumFractionDigits: 1 }).format(failure.narrationSeconds)
+    return { ...message, title: message.title + ' (' + seconds + ' s)' }
+  }
+  return message
+}
+
+function shortNarrationCopy(language: string) {
   switch (language) {
     case 'es': return { title: 'La narración supera los 15 segundos', detail: 'Prueba con una acción y un final breve.', settled: 'Te devolvimos los créditos.', edit: 'Editar la historia' }
     case 'de': return { title: 'Der Text dauert länger als 15 Sekunden', detail: 'Versuche es mit einer Handlung und einem kurzen Schluss.', settled: 'Deine Credits wurden zurückgebucht.', edit: 'Geschichte bearbeiten' }
@@ -43,6 +53,8 @@ export function parseVideoQualityFailure(value: unknown, expectedGenerationId?: 
     generationId: expected || received,
     reason: typeof data.reason === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(data.reason) ? data.reason : 'quality_check_failed',
     refunded, refundConfirmed, claimReleased, noDebit,
+    ...(financialResult && data.reason === 'narration_over_short_clip' && typeof data.narrationSeconds === 'number' &&
+      data.narrationSeconds > 15.5 && data.narrationSeconds < 600 ? { narrationSeconds: data.narrationSeconds } : {}),
     canEdit: noDebit || (refunded && refundConfirmed && claimReleased),
     retryable: false,
   }

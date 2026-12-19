@@ -257,7 +257,9 @@ export function kidsStoryWriterPrompt(i: { request: KidsCartoonRequest; minWords
     'Keep it innocent, kind, warm and a little funny: no romance, no nudity, no violence, no weapons, no danger or scary moments, no making fun of anyone, no brands, no real people, no adult products.',
     plotted
       ? 'Keep the supplied plot and its ending. Preserve the named animals, colours, exact locations, initial state of objects, who acts and when. Trim filler before story facts. Never add a lesson or closing question unless requested.'
-      : 'Shape: a happy opening, a small everyday problem, a gentle solution, and one sentence with a kind lesson. End with one short friendly question to the child watching.',
+      : i.request.duration === 15
+        ? 'Open on the requested action. One small turn, then a visible result. Use short sentences. Keep the names and the ending. Skip any recap, lesson or closing question unless requested.'
+        : 'Shape: a happy opening, a small everyday problem, a gentle solution, and one sentence with a kind lesson. End with one short friendly question to the child watching.',
   ].join(' ')
   const startsWithLead = idea.startsWith(c.name) && !/^[\p{L}\p{N}]/u.test(idea.slice(c.name.length))
   const user = `Story idea: ${startsWithLead ? idea : c.name + ' ' + idea}`
