@@ -34,12 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| CEO Codex · contato com objetos · Film e Cartoon | base `2fa16a764` | 19/12 03:31 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 19/12 02:53 −03 | CEO Codex · contato com objetos | Pedido de Joseph. Direção do gesto em Film e Cartoon narrados, testes offline e revisão para publicação. | lib/cinematic/propContact.ts, omni15Continuity.ts, omni15Nota95_0812.ts, omniMultiBloco0612.ts, actionFraming.ts, kidsCartoon.ts e testes | codex/gesto-objeto-1912 |
 | 19/12 03:31 −03 | CEO Codex · retomada de checkout | Pedido de Joseph. Recuperação de sessões vencidas em pacote separado, testes offline, sem disparos, mudanças de oferta ou cobrança. | lib/lifecycle/checkoutReminder2611, fluxo de retomada e testes | codex/gesto-objeto-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
@@ -88,6 +86,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 19/12 03:37 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/5uL7X1PD2Q4KaUx8XGiU5xKDkjEj) nos dois domínios e [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50455182687/job/155682970258). Film e Cartoon narrados no Omni orientam o contato com o objeto quando ação e cena coincidem. TESTADO LOCALMENTE · 95 casos de gesto, 15 baterias e tipos. PENDENTE · verificar nas próximas entregas se a fidelidade e as notas melhoram. O checkout segue separado. | `d002b6712` |
 | 19/12 02:19 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/EPWihbdEoPvfVbVG6ALNj12oB8Cf) e [portão aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50447982716/job/155659595857). Film e Cartoon narrados de 15 s com voz própria do sistema e reconhecimento só de símbolos usam o texto do roteiro na duração medida. TESTADO LOCALMENTE · reprodução antes e depois, 22 grupos e 9 mutações, tipos e 8 suítes, preservando voz, cenas e cortes. PENDENTE · acompanhar legendas nas próximas entregas e medir efeito nas notas externas. | `4f8fdbf26` |
 | 19/12 02:13 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/4Ut4LiemY1JdPf71VJkByCmqtiFg). Cartoon de 15 s evita a repetição da ficha que podia ocupar o espaço da ação. TESTADO LOCALMENTE · reprodução antes e depois, tipos e 13 suítes. PENDENTE · validar nos próximos filmes, sem atribuir melhora de nota à mudança. | `9150ea092` |
 | 19/12 02:00 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/7THqpueRkKqE9EBRWhWyzSjCjwku) e editor Cartoon aberto no domínio principal. Plano de objeto sem personagem preserva a chave. Na volta do personagem, orientação para preservar a posição do capuz em 3D com quadro inicial. TESTADO LOCALMENTE · tipos e 17 suítes, incluindo Cartoon, memória e checkout. PENDENTE · validar o efeito na continuidade e nas notas externas. Sem alterar notas de clientes. | `159922174` |
