@@ -170,7 +170,7 @@ const mutantes = [
   ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS)', 'void ult') }],
   ['cabeçalho de figurino antigo', { [MOD_MULTI]: (s) => s.replace('? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`', "? `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`") }],
   ['sem cláusula de equipamento', { [MOD_MULTI]: (s) => s.replace('if (equip0912) cabecalhoPartes.push(equip0912)', 'void equip0912') }],
-  ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)', 'desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, undefined, args.manualShots)') }],
+  ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)', 'desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, undefined, args.manualShots)') }],
   ['época não deduplica', { [MOD_CONT]: (s) => s.replace("(vistas++ === 0 ? m : ' ')", '(m)') }],
 ]
 for (const [nome, mut0] of mutantes) {

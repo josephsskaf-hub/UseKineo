@@ -67,9 +67,30 @@ function short(shots, lines, opts={}) {
   const policy=cartoonShotPolicy(opts.brief??lines.join(' '),opts.original,!!opts.literal,opts.plan??[])
   const result=direct(base,{look:opts.look??'animated3d',casaExata:false,plannerShots:policy,falas:lines,modos:opts.modes,manualShots:opts.manual,allowMissingHue:opts.allowMissingHue})
   assert.deepEqual(result.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm),base.match(/^\d+-\d+ s \(shot \d+, hard cut\)/gm))
-  return result.split('\n').slice(1)
+  return opts.header ? result : result.split('\n').slice(1)
 }
 for (const look of ['animated3d','photoreal','anime']) {
+  await check('15 s verify the whole instruction, including continuity and contact '+look,()=>{
+    for(const [speech,visual,hint] of [
+      ['the girl opens the door and looks inside','The girl watches a closed door.',/Open the door exactly once/],
+      ['the girl looks for the missing dog','The girl sits with a dog.',/Show only the searcher/],
+      ['the lighthouse went dark','The lighthouse stands, its beam sweeping across the sea.',/lantern dark and still|Show the changed state/],
+      ['the girl presses the button','The girl presses the button.',/press in contact/],
+    ]){
+      const shots=['A quiet shore.',visual,'A boat passes.']
+      const run=(lines,opt={})=>short(shots,lines,{look,manual:false,header:true,...opt})
+      assert.match(run(['The sun sets.',speech+'.','Dawn breaks.']),hint)
+      for(const opt of [{},{photo:true},{manual:true}]) {
+        for(const lines of [['The rumor that',speech,'is false.'],['Is it true that',speech,'tonight?']]){
+          const result=run(lines,opt)
+          assert.doesNotMatch(result,hint)
+          assert.ok(result.includes(visual))
+        }
+      }
+    }
+    const speech=['The rumor about the weather was false.','The girl opens the door.','A bird flies through the door.']
+    assert.match(short(['A cloud passes.',speech[1],speech[2]],speech,{look,manual:false,header:true}),/Open the door exactly once/)
+  })
   await check('15 s reject retracted actions and speculative state changes '+look,()=>{
     const plan=['The girl arrives.','The girl watches the wooden box.','The girl smiles.']
     const action=lines=>short(plan,lines,{look,manual:false})[1]
@@ -369,6 +390,29 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
   })
 }
 for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const animated of [true,false]) {
+  await check('keep the final scene when a closing report is denied '+seconds+' '+animated,async()=>{
+    const n=Math.ceil(seconds/15)
+    const garden='The girl walks through the garden.'
+    const box='The girl watches the locked wooden box.'
+    for (const [voiceover,visual,forbidden] of [
+      ['It is false that '+'near the garden, '.repeat(32)+'the girl opens the wooden box.',box,/girl opens the wooden box/],
+      ['The girl opens the wooden box？',box,/girl opens the wooden box/],
+      ['Does she open the box?',box,/Final shot, medium-wide framing[^:]*: The girl walks/],
+      ['The rumor that the girl presses the button is false.','The girl presses the button.',/press in contact|is false/],
+    ]) {
+      const cenas=Array.from({length:n},(_,i)=>({prompt:i===n-1?visual:garden,voiceover:i===n-1?voiceover:garden,seconds:seconds/n}))
+      const narracaoCompleta=cenas.map(c=>c.voiceover).join(' ')
+      const args={modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,aspecto:'9:16',
+        manualShots:false,cartoon:animated?{lead:{name:'Ana',sheet:'A girl in a red dress'}}:undefined,cenas,narracaoCompleta}
+      const result=await dispatch({...args,submit:async(_,model)=>({requestId:'offline',model}),
+        revisarBlocos1112:async e=>judge({...e,protagonista:null,rubricaNaFala:false})})
+      assert.equal(result.narracoes.join(' '),narracaoCompleta)
+      assert.doesNotMatch(result.prompts.join('\n'),forbidden)
+      assert.ok(result.prompts.at(-1).includes(visual))
+      const edited=plan({...args,narracaoCompleta:garden+' What happens next?'})
+      assert.ok(!edited.blocos.at(-1).input.prompt.includes('Final shot, medium-wide framing'))
+    }
+  })
   await check('questions stay in the voice across sentence cuts '+seconds+' '+animated,()=>{
     const n=Math.ceil(seconds/15)
     const lines=Array.from({length:n},(_,i)=>i

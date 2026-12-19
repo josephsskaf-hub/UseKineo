@@ -269,6 +269,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   // Infer from the reconciled storyboard, before adding directions such as
   // "missing person". Those directions are not wardrobe or casting changes.
   const memoryShots = corpo.slice()
+  const claims = visualClaims(falas)
   if (continuity) {
     // Only the resolved look reaches the model here, never raw user instructions.
     const style = ctx.look === 'animated3d' ? 'stylized 3D animation' : ctx.look === 'anime' ? 'anime' : ctx.look === 'illustration' ? 'illustration' : null
@@ -288,7 +289,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
     if (!ctx.manualShots && falas.length === corpo.length) {
       for (let k = 0; k < corpo.length; k++) {
-        if (searchBeforeReunion(falas[k])) corpo[k] = anexa0812(corpo[k], 'Show only the searcher and clues. The missing person or animal must stay out of frame until the reunion.')
+        if (searchBeforeReunion(claims[k])) corpo[k] = anexa0812(corpo[k], 'Show only the searcher and clues. The missing person or animal must stay out of frame until the reunion.')
       }
     }
   }
@@ -344,7 +345,6 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
   }
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
-  const claims = visualClaims(falas)
   if (fiel && falas.some(Boolean)) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     const ausencia = guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)

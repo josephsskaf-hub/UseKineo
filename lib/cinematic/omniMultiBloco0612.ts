@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, unconfirmedClaim } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -368,6 +368,7 @@ function extrairEpocaEEstilo0612(promptPai: string): string {
 
 function desdobrarGrupoPorFrase0612(
   grupo: ReadonlyArray<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>,
+  canDirect: (index: number, phrase: string) => boolean,
   duracaoBloco: number,
   refs: readonly ReferenciaOmni0612[],
   natural0812 = false,
@@ -399,7 +400,7 @@ function desdobrarGrupoPorFrase0612(
     for (const frase of frasesFinais) {
       const pesoFrase = g.peso * (Math.max(1, palavras(frase).length) / somaPal)
       // Keep the cut and its duration, but never direct a question as an event.
-      const baseFrase = unconfirmedClaim(frase) ? preparaPlano(g.cena.prompt)
+      const baseFrase = !canDirect(g.indice, frase) ? preparaPlano(g.cena.prompt)
         : `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
       const traduzidoFrase = natural0812
         ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
@@ -421,10 +422,11 @@ function promptDoPlanoFalado0912(
   natural0812: boolean,
   preparaPlano: (prompt: string) => string,
   confirmedSequence: boolean,
+  canDirect: (index: number, phrase: string) => boolean,
 ): { prompt: string; held?: true } {
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
-  if (plano.frasesNaCena <= 1 || unconfirmedClaim(plano.frase)) {
+  if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
     corpo = vincularReferenciasNoPlano0612(traduz(preparaPlano(cena.prompt)), plano.frase, refs, natural0812)
     // A spoken phrase can straddle a cut. The second half should see the
     // result, without asking the character to repeat a completed gesture.
@@ -702,6 +704,11 @@ export function montarBlocosOmni0612(args: {
   const sameScript = limpaEspaco(lines.join(' ')) === narracaoCompleta
   const aligned = isMultiBlockDuration(args.segundosAlvo) && sameScript &&
     cenasOriginais.length === args.cenas.length && lines.every(l => typeof l === 'string' && limpaEspaco(l))
+  // Evaluate the complete sentence across scene boundaries before a timing
+  // cut or the final-shot character limit can strip a question or denial.
+  const claims = aligned ? visualClaims(lines.map(limpaEspaco)) : null
+  const canDirect = (index: number, phrase: string) =>
+    !unconfirmedClaim(phrase) && (!claims || claims[index].includes(limpaEspaco(phrase)))
   const cartoon = isMultiBlockDuration(args.segundosAlvo) ? args.cartoon : undefined
   // Move only the automatic foreground prefix into conditional cast guidance.
   const visuals = cenasOriginais.map(c => cartoon?.foreground
@@ -766,7 +773,14 @@ export function montarBlocosOmni0612(args: {
   const preparaPlano0912 = acaoPrimeiro0912
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
-  const ultimaFrase0912 = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
+  const ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
+  // A question in its own final scene must not replay the previous scene.
+  // A confirmed response in the same scene remains eligible.
+  const last = lines.length - 1
+  const closingAllowed = claims
+    ? claims[last] === limpaEspaco(lines[last]) || (!!ending && claims[last].toLowerCase().includes(ending.toLowerCase()))
+    : !unconfirmedClaim(narracaoCompleta)
+  const ultimaFrase0912 = ending && closingAllowed && !unconfirmedClaim(ending) ? ending : null
   // Match the original card before it is moved to the end of a shot. Only
   // substitute intact, single-use shots. Split beats must never replay a gesture.
   const gestures = new Map<number, { before: string; after: string }>()
@@ -799,10 +813,10 @@ export function montarBlocosOmni0612(args: {
     const planosExpandidos = falado0912
       ? falado0912.planos.map((pl) => ({
           indice: pl.cena, peso: pl.end - pl.start,
-          ...promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912, confirmedSequence),
+          ...promptDoPlanoFalado0912(cenasValidas[pl.cena], pl, refs, refNatural0812, preparaPlano0912, confirmedSequence, canDirect),
         }))
       : OMNI_MULTIBLOCO_PLANO_POR_FRASE_0612
-      ? desdobrarGrupoPorFrase0612(grupo, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)
+      ? desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)
       : grupo.map((g) => ({
           indice: g.indice,
           peso: g.peso,
@@ -967,7 +981,7 @@ export function montarBlocosOmni0612(args: {
     const appearances = lines.map(() => 0)
     for (const block of blocos) for (const shot of block.planosCurtos) appearances[shot.cenaIndice]++
     for (const block of blocos) {
-      const notes = block.planosCurtos.map((p, i) => appearances[p.cenaIndice] === 1
+      const notes = block.planosCurtos.map((p, i) => appearances[p.cenaIndice] === 1 && canDirect(p.cenaIndice, lines[p.cenaIndice])
         ? contactDirection(p.prompt, lines[p.cenaIndice], i + 1) : '').filter(Boolean).join(' ')
       const base = block.input.prompt
       if (notes && typeof base === 'string' && base.length + 1 + notes.length <= OMNI_PROMPT_MAX_CHARS) {

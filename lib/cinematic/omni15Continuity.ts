@@ -1,3 +1,5 @@
+import { visualClaims } from './shotFidelity'
+
 // Reconcile high-confidence visual facts before appending camera instructions.
 // Only closed vocabularies reach the image model. Never copy raw speech or
 // reintroduce names, URLs or directions removed by the upstream filters.
@@ -95,8 +97,15 @@ function reconcileCount(shot: string, t: string): string {
 // A reveal must survive the rest of the cut. The renderer sometimes resets
 // the door to its first pose, even when all of the shot descriptions agree.
 const crossingCue = /\b(?:(?:sai|saiu|voa|voou|passa|passou) pela (?:mesma )?porta|(?:sale|salio|vuela|volo|pasa|paso) por la (?:misma )?puerta|(?:flies|flew|comes|came|passes|passed|emerges|emerged) (?:out )?(?:through|from) the (?:same )?(?:open )?door(?:way)?)\b/
+function uncertainDoor(speech: readonly string[], claims: readonly string[]) {
+  return speech.some((line,i) => line !== claims[i] &&
+    /\b(?:doors?|doorway|hatch|portas?|puertas?|trampilla|inside|beyond|dentro|adentro|interior)\b/.test(doorWords(line)))
+}
 function doorSequence(speech: readonly string[]) {
   const story = doorWords(speech.join(' '))
+  // The opening and crossing can straddle shots. A retracted opening
+  // cannot serve as proof that a door must remain open across cuts.
+  if (uncertainDoor(speech, visualClaims(speech))) return null
   if (/\b(?:nadie|ninguem|nobody|no one|almost|quase|casi)\b/.test(story)) return null
   if (/\b(?:other|another|two|second|doors|hatches|outra|otra|duas|portas|puertas|segunda|again|novamente|vez|volta|if|never|not|nao|nunca|tries|tenta|intenta|imagina|would|could|might|will)\b|n['’]t\b|\?/.test(story)) return null
   const opening = /\b(?:opens|opened|abriu|abre|abrio)\s+(?:(?:the|a|an|o|la|el|uma|una)\s+)?(?:(?:blue|wooden|small|tiny|old)\s+){0,2}(?:door|hatch|porta|puerta|trampilla)\b|\b(?:porta|puerta|trampilla) se (?:abre|abriu|abrio)\b|\b(?:door|hatch) swings open\b/g
@@ -221,18 +230,20 @@ function correctLanding(shot: string, owner: string, editor: boolean): string {
 // shots must independently identify that same animal before a face can change.
 export function reconcileShots(visuals: readonly string[], speech: readonly string[], autoCast: boolean | string = false): string[] {
   if (visuals.length !== speech.length) return [...visuals]
-  const words = speech.map(doorWords)
-  const owner = autoCast ? landingOwner(visuals, words) : undefined
+  const claims = visualClaims(speech)
+  const complete = claims.every((line,i) => line === speech[i])
+  const words = claims.map(doorWords)
+  const owner = autoCast && complete ? landingOwner(visuals, words) : undefined
   const returning = typeof autoCast === 'string' && owner !== autoCast ? undefined : owner
   const beats = words.map(beat)
   const places = new Set(beats.map(b => b.place).filter(Boolean))
-  const single = places.size === 1 && !beats.some(b => b.ambiguous) &&
+  const single = places.size === 1 && !beats.some(b => b.ambiguous) && !uncertainDoor(speech,claims) &&
     !speech.some(s => /\b(?:doors|hatches|portas|puertas|trampillas|trapdoor)\b/i.test(s))
   const reveal = beats.findIndex(b => b.opens)
   const colors = new Set(beats.map(b => b.color).filter(Boolean))
   const sameDoor = single && colors.size < 2
   return visuals.map((original, i) => {
-    if (!speech[i]) return original
+    if (!claims[i]) return original
     const t = words[i]
     const b = beats[i]
     const tail = stockTail.exec(original)?.[0] ?? ''
