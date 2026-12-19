@@ -38,6 +38,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
+| 19/12 13:42 −03 | CEO Codex · checkout e revisão de cena · aviso às Div. 2 e 4 | Pedido expresso de Joseph. Retomar os mesmos termos e projeto, proteger imagens e cenas incompletas, revisar e publicar após os testes. Sem oferta nova, fal ou cobrança de teste. | retomada do checkout, retorno ao editor, direção e testes | codex/retorno-1912, codex/placar-continuidade-retomada-1912 e codex/roteiro-1912 |
 | 19/12 03:59 −03 | CEO Codex · fidelidade ao roteiro | Pedido de Joseph. Diagnóstico agregado dos desvios de 15 s e reforço local do vínculo entre ação e objeto. Sem geração ou alterações na fila de notas. | lib/cinematic/shotFidelity.ts, direção e testes | codex/roteiro-1912 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
