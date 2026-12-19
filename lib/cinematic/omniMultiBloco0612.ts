@@ -148,6 +148,7 @@ function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): str
 
 export interface PlanoCurtoDoBloco0612 {
   confirmedAction?: true
+  confirmedSequenceBeat?: true
   cenaIndice: number
   start: number
   end: number
@@ -538,6 +539,8 @@ export function duracoesBlocosPorFala0612(
   return durs
 }
 
+type GroupItem = { indice: number; cena: CenaParaBlocoOmni0612; peso: number; held?: true }
+
 /**
  * Agrupa `cenas` em `blocos.length` fatias contíguas ordenadas pelo peso de fala/segundos,
  * garantindo que todas as cenas entrem em ordem e nenhum bloco fique vazio.
@@ -549,9 +552,9 @@ function distribuirCenas(
   duracoes: readonly number[],
   usarPesoDeFala = false,
   confirmedSequence = false,
-): Array<Array<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>> {
+): GroupItem[][] {
   const nBlocos = duracoes.length
-  const itens = cenas.map((cena, indice) => {
+  const itens: GroupItem[] = cenas.map((cena, indice) => {
     const pal = palavras(cena.voiceover).length
     const seg = typeof cena.seconds === 'number' && Number.isFinite(cena.seconds) && cena.seconds > 0 ? cena.seconds : 0
     const peso = usarPesoDeFala
@@ -569,10 +572,12 @@ function distribuirCenas(
       // Repeated splits use the original beat, never an already expanded copy.
       const source = cenas[alvo.indice]
       const held = confirmedSequence ? holdConfirmedResult(source.prompt,source.voiceover) : undefined
+      const prompt = `Continuation of the same moment: ${limpaEspaco(held ?? alvo.cena.prompt)}`
       const cont: typeof alvo = {
         indice: alvo.indice,
         peso: metade,
-        cena: { ...alvo.cena, prompt: `Continuation of the same moment: ${limpaEspaco(held ?? alvo.cena.prompt)}`, voiceover: '' },
+        ...(held && Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS ? { held: true as const } : {}),
+        cena: { ...alvo.cena, prompt, voiceover: '' },
       }
       expandido[idxMaior] = { ...alvo, peso: metade }
       expandido.splice(idxMaior + 1, 0, cont)
@@ -781,6 +786,7 @@ export function montarBlocosOmni0612(args: {
     })
   }
   let narracaoAnterior0912 = ''
+  const heldScenes = new Set<number>()
   let palavraCursor = 0
 
   let escrita1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112
@@ -802,10 +808,17 @@ export function montarBlocosOmni0612(args: {
             refNatural0812 ? traduzirRefsNaturaisOmni0812(preparaPlano0912(g.cena.prompt), refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(preparaPlano0912(g.cena.prompt), refs.length),
           ),
         }))
+    // The spoken timeline supersedes the preliminary groups. Retain proof
+    // only from the timeline actually used, never from the text of a prompt.
+    if (falado0912) {
+      for (const p of planosExpandidos) if ('held' in p && p.held) heldScenes.add(p.indice)
+    } else {
+      for (const p of grupo) if (p.held) heldScenes.add(p.indice)
+    }
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
     if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
-      if (!('held' in ult && ult.held)) {
+      if (!heldScenes.has(ult.indice)) {
         ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
@@ -938,6 +951,12 @@ export function montarBlocosOmni0612(args: {
       narracaoDoBloco,
     })
     ultimoPromptAnterior = planosCurtos[planosCurtos.length - 1]?.prompt ?? ultimoPromptAnterior
+  }
+
+  // Mark both the establishing gesture and its later result for review.
+  // The first block was already assembled when the continuation was found.
+  if (heldScenes.size) for (const block of blocos) for (const shot of block.planosCurtos) {
+    if (heldScenes.has(shot.cenaIndice)) shot.confirmedSequenceBeat = true
   }
 
   // A scene may be distributed over multiple cuts or even two blocks. Do

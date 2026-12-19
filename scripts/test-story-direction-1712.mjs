@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader({ evaluationTimeoutMs: 20000 })
-const { alignVisualFacts, directNarratedShots, SHOT_DIRECTION } = load('lib/cinematic/shotFidelity.ts')
+const { alignVisualFacts, directNarratedShots, independentBeats, SHOT_DIRECTION } = load('lib/cinematic/shotFidelity.ts')
 const { recurringTraits, blockMemory } = load('lib/cinematic/visualMemory.ts')
 const { reconcileShots } = load('lib/cinematic/omni15Continuity.ts')
 const { aplicarOmni15Nota95_0812: stage } = load('lib/cinematic/omni15Nota95_0812.ts')
@@ -81,6 +81,28 @@ check('a recurring card cannot hide a confirmed gesture on the second shot',()=>
     assert.equal(changed.split('\n')[3],base.split('\n')[3])
     assert.equal(changed.split(card).length,4)
     assert.ok(!changed.includes(narration[1]))
+  }
+})
+check('Portuguese background sound does not imply two actors or override an edit',()=>{
+  for (const [prefix,look] of [['Photoreal film. ','photoreal'],['3D animated film. ','animated3d']]) {
+    for (const opening of ['A menina escuta o canto dos pássaros.', 'A menina ouve o som dos sinos.']) {
+      const speech=[opening,narration[1],narration[2]]
+      const [out]=cardFilm({prefix,look,speech})
+      assert.ok(out.split('\n')[2].includes('opens the wooden box.'))
+      for (const extra of [{manual:true},{literal:true},{original:'Uma história diferente.'}]) {
+        const [changed,base]=cardFilm({prefix,look,speech,...extra})
+        assert.equal(changed,base)
+      }
+    }
+  }
+  for (const opening of ['La niña escucha a dos niñas.', 'A menina escuta o canto dos meninos.',
+    'A menina escuta o canto dos pássaros e dos meninos.', 'A menina não ouve o som dos sinos.',
+    'A menina nem ouve o canto dos pássaros.', '"A menina escuta o canto dos pássaros."',
+    'Se a menina escuta o canto dos pássaros', 'A menina ouve o som dos sinos e o sino toca.']) {
+    assert.equal(independentBeats([opening,narration[1]]),false,opening)
+  }
+  for (const next of ['O pássaro abre a caixa.', 'La niña jamás abre la caja.', 'The bird opens the box.']) {
+    assert.equal(independentBeats(['A menina ouve o canto dos pássaros.',next]),false,next)
   }
 })
 check('a place is not a negation and never overrides an explicit setting or edit',()=>{

@@ -99,7 +99,15 @@ function uncertainBeat(line: string) {
   return change.test(scenePlace(fold(line)).core)
 }
 export function independentBeats(lines: readonly string[]) {
-  return lines.every((s,i) => !!s && (i === lines.length-1 || /[.!]$/.test(s)) && !uncertainBeat(s))
+  if (!lines.every((s,i) => !!s && (i === lines.length-1 || /[.!]$/.test(s)))) return false
+  if (!lines.some(uncertainBeat)) return true
+  // Portuguese "dos" can be part of a background sound. Only discount that
+  // specific token in the ambiguity check. A possible returning subject,
+  // another plural, a quotation or a negation still rules out the sequence.
+  const ambient = /\b(?:ouve|escuta) o (?:som|barulho|canto) dos (?:passaros|sinos)\b/g
+  const checked = lines.map(line => fold(line).replace(ambient, 'ambient sound'))
+  return !checked.some(s => uncertainBeat(s) ||
+    /\b(?:passaros?|pajaros?|birds?|sinos?|campanas?|bells?|nem|tampouco|jamais|ni|tampoco|jamas)\b/.test(s))
 }
 
 // A word-aligned cut can separate "if" from the gesture it qualifies.

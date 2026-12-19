@@ -121,7 +121,8 @@ function reviewedPrompt(block: PlannedBlock, revision: string): string {
     if (!timing || !after[i].startsWith(timing) || !after[i].slice(timing.length).trim()) return original
     // Preserve the proven gesture even if the proposed revision flips the
     // action at the same timestamp. Other shots can still be improved.
-    if (block.planosCurtos[i - 1]?.confirmedAction) after[i] = before[i]
+    const shot = block.planosCurtos[i - 1]
+    if (shot?.confirmedAction || shot?.confirmedSequenceBeat) after[i] = before[i]
   }
   // The film reviewer can append approved style and continuity instructions.
   // Preserve the original heading if it lost part, style or reference data.

@@ -220,9 +220,27 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
     assert.equal(JSON.stringify(scenes),initial)
   })
 }
+async function checkSplitReview(args,original,gesture,state) {
+  let sent=0
+  const revised=await dispatch({...args,submit:async (_,model)=>{sent++;return {requestId:'offline',model}},
+    revisarBlocos1112:async({blocos})=>({
+      prompts:blocos.map(b=>b.prompt.split('\n').map((line,i)=>!i?line:line
+        .replace(gesture+' the wooden box',(gesture==='opens'?'closes':'opens')+' the wooden box')
+        .replace('keeps the wooden box '+state+' in','keeps the wooden box '+(state==='open'?'closed':'open')+' in')
+        .replace('The girl arrives.', 'The girl arrives slowly.')).join('\n')),
+      narracoes:blocos.map(b=>b.narracaoDoBloco)
+    })
+  })
+  assert.equal(sent,original.prompts.length)
+  assert.deepEqual(revised.narracoes,original.narracoes)
+  assert.deepEqual(revised.clipSeconds,original.clipSeconds)
+  const bodies=r=>r.prompts.flatMap(p=>p.split('\n').slice(1))
+  assert.ok(bodies(revised).some(s=>s.includes('The girl arrives slowly.')))
+  assert.deepEqual(bodies(revised),bodies(original).map(s=>s.replace('The girl arrives.', 'The girl arrives slowly.')))
+}
 for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
   await check('spoken cut holds the result through the final shot '+(cartoon?'Cartoon':'Film'),async()=>{
-    const opening='A menina caminha pelo jardim e escuta o canto de pássaros entre as árvores perto da casa pela manhã.'
+    const opening='A menina caminha pelo jardim e escuta o canto dos pássaros entre as árvores perto da casa pela manhã.'
     for (const [verb,gesture,state] of [['abre','opens','open'],['fecha','closes','closed']]) {
       const lines=[opening,'A menina '+verb+' a caixa no jardim.']
       const story=lines.join(' ')
@@ -242,6 +260,7 @@ for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'
       assert.equal(beats.filter(s=>s.includes(gesture+' the wooden box')).length,1)
       assert.ok(beats.at(-1).includes('keeps the wooden box '+state+' in the garden. Mouth closed, no speaking.'))
       assert.ok(!beats.at(-1).includes(lines[1]))
+      await checkSplitReview(args,result,gesture,state)
     }
   })
   await check('hold the result of a split beat '+(cartoon?'Cartoon':'Film'),async()=>{
@@ -258,16 +277,18 @@ for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'
       const planned=plan(args).blocos.flatMap(b=>b.planosCurtos)
       assert.equal(planned.map(p=>p.cenaIndice).join(','),'0,1,1,2')
       assert.ok(planned.every(p=>!p.confirmedAction))
+      assert.deepEqual(Array.from(planned,p=>!!p.confirmedSequenceBeat),[false,true,true,false])
       const result=await dispatch(args)
       const beats=result.prompts.flatMap(s=>s.split('\n').slice(1))
       assert.ok(beats[1].includes(role+' '+gesture+' the wooden box in the garden.'))
       assert.ok(beats[2].includes(role+' keeps the wooden box '+state+' in the garden.'))
+      await checkSplitReview(args,result,gesture,state)
       assert.equal(beats.filter(s=>s.includes(gesture+' the wooden box')).length,1)
       for (const opts of [{manualShots:true},{confirmsSequence:undefined},
         {cenas:scenes.map(c=>({...c,prompt:card+c.prompt}))},
         {referencias:[{nome:'Ana',url:'https://example.invalid/offline.jpg'}]}]) {
         const control=plan({...args,...opts}).blocos.flatMap(b=>b.planosCurtos)
-        assert.ok(control.every(p=>!p.confirmedAction && !p.prompt.includes('keeps the wooden box')))
+        assert.ok(control.every(p=>!p.confirmedAction && !p.confirmedSequenceBeat && !p.prompt.includes('keeps the wooden box')))
       }
       const parts=['Se','a menina '+spoken+' a caixa no jardim','ela sorri.']
       const conditional=parts.join(' ')
