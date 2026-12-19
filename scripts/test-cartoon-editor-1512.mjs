@@ -130,6 +130,76 @@ function renderInput({prompts,styleAnchor,lead,lines,animals,editorCartoon15Ativ
 
 const actors=k.KIDS_CHARACTERS
 {
+  const {alignEditorBeats}=load('lib/cinematic/cartoonShotContinuity.ts')
+  const first=(name,spoken,end)=>alignEditorBeats([name+' closes the box.','A light shines.'],
+    [spoken+' abre a caixa.',end],'Mia','girl',true)[0].visual
+  assert.equal(first('Nina','Mia','A luz acende.'),'Nina closes the box.')
+  assert.equal(first('Mia','Nina','A luz acende.'),'Mia closes the box.')
+  assert.equal(first('Mia','La niña','A luz acende.'),'Mia opens the box.')
+  assert.equal(first('Mia','Mia','Era uma mentira.'),'Mia closes the box.')
+  assert.equal(first('Mia','Mia','Where is the key?'),'Mia opens the box.')
+}
+{
+  // Use the actual route guard, camera and dispatch. A matching word in the
+  // heading or the voice track is not evidence of a corrected picture.
+  const {longEditorApproval}=load('lib/kidsCartoon/editorContinuity.ts')
+  const {isMultiBlockDuration}=load('lib/standardDurations.ts')
+  const {despacharOmniMultiBloco0612}=load('lib/cinematic/omniMultiBlocoDespacho0612.ts')
+  const cast=route.slice(route.indexOf('const longCartoon ='),route.indexOf('const visualLookOverride ='))
+  assert.ok(cast.includes('longEditorApproval('))
+  const select=new Script(ts.transpile(cast+'\nlongCartoon',{target:ts.ScriptTarget.ES2022}))
+  const url='https://example.invalid/sheet.webp'
+  for(const duration of [30,35,45,60]) for(const final of [true,false]) {
+    const n=Math.max(3,Math.ceil(duration/15)),i=final?n-1:1
+    const lines=['Lumi arrives.','Lumi smiles.','Lumi waits.','Lumi sits.'].slice(0,n)
+    const actions=[...lines]
+    lines[i]=final?'Lumi observa a caixa.':'Lumi opens the box.'
+    actions[i]=final?'Lumi opens the box.':'Lumi closes the box.'
+    const desired=final?'Lumi views the box':'Lumi opens the box'
+    const wrong=actions[i].slice(0,-1)
+    const {prompts,lead,styleAnchor}=prepare(lines,actions,{duration})
+    const story=lines.join(' ')
+    const body={...k.kidsCinematicPayload({generationId:'offline',script:story,request:{character:'lumi',duration,language:'pt'},captions:false}),...voiceModeFields('narrator')}
+    const getCast=(patch={},config={})=>select.runInNewContext({body:{...body,...patch},duration,styleAnchor,
+      isMultiBlockDuration,privatePair:null,desenhoInfantil:{ativo:true,personagem:lead},prefixoDoProtagonista:k.prefixoDoProtagonista,
+      longEditorApproval,viaMultiBloco0612:{ativa:true},ehStandardMultiBloco0612:true,verbatimDoCliente2011:true,verbatim:true,
+      manualShots:false,estrelaAtiva:false,explicitFilmLook:null,filmCompleteId:null,seriesParentVideoId0612:null,
+      herancaPersonagem0612:null,qualidadeHerdada:null,portaCartoon0612:{ativa:true,usarFolhaPronta:true,urlFolhaPronta:url},...config})
+    const cartoon=getCast()
+    assert.ok(cartoon.editor.matches(lines))
+    assert.ok(!cartoon.editor.matches([...lines,'Another line.']))
+    for(const patch of [{globalStyle:{cameraStyle:'fixed'}},{original_idea:'Use the original idea.'},{voice_mode:'characters'},
+      {voice_mode:undefined},{characterId:'private'},{prompt:'Camera: fixed.'}]) assert.ok(!getCast(patch)?.editor)
+    for(const patch of [{manualShots:true},{verbatim:false},{privatePair:{}},{herancaPersonagem0612:{}},{estrelaAtiva:true},
+      {filmCompleteId:'edit'},{explicitFilmLook:'anime'},{qualidadeHerdada:{}}]) assert.ok(!getCast({},patch)?.editor)
+    const cenas=lines.map((voiceover,j)=>({voiceover,prompt:promptDaCenaKling4(prompts[j],styleAnchor,j),seconds:duration/n}))
+    for(const mode of ['none','catalog','still','photo','other','manual']) {
+      const captured=[]
+      const r=await despacharOmniMultiBloco0612({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,
+        segundosAlvo:duration,aspecto:'9:16',palavrasPorSegundo:2.4,manualShots:mode==='manual',cartoon,narracaoCompleta:story,
+        referencias:mode==='catalog'||mode==='photo'?[{url:mode==='catalog'?url:url+'?different',descricao:lead.sheet}]:[],
+        cenas:cenas.map((s,j)=>({...s,stillUrl:mode==='still'&&!j?url:null,
+          prompt:mode==='other'?s.prompt.replace(wrong,'Fynn lifts the box'):s.prompt})),
+        submit:async(input,model)=>{captured.push(input.prompt);return {requestId:'offline',model}},
+        revisarBlocos1112:async({blocos})=>({
+          prompts:blocos.map(b=>b.prompt.split('\n').map((line,k)=>k && (mode==='none'||mode==='catalog')
+            ? line.replace(desired,wrong) : line).join('\n')),
+          narracoes:blocos.map(b=>b.narracaoDoBloco)
+        })})
+      assert.equal(r.clipSeconds.reduce((a,b)=>a+b,0),duration)
+      assert.equal(r.narracoes.join(' '),story)
+      const pictures=captured.flatMap(p=>p.split('\n').slice(1))
+      if(mode==='none'||mode==='catalog') {
+        assert.equal(pictures.filter(s=>s.includes(desired)).length,1)
+        assert.ok(!pictures.some(s=>s.includes(wrong)))
+        const line=pictures.find(s=>s.includes(desired))
+        assert.ok(line.includes(lead.sheet) && line.includes('Mouth closed, no speaking.'))
+        if(final) assert.ok(!line.includes('Final shot, medium-wide'))
+      } else assert.ok(pictures.some(s=>s.includes(mode==='other'?'Fynn lifts the box':wrong)))
+    }
+  }
+}
+{
 // A normal 15 s order can carry three approved stills AND a second sheet.
 // Exercise this after the final cut, not just the editor or the preflight.
 const {designRole} = load('lib/cinematic/cartoonShotContinuity.ts')

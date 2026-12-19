@@ -239,7 +239,7 @@ import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { checkAiRenderDailyCap, AI_RENDER_CAP_MESSAGE } from '@/lib/aiRenderCircuitBreaker'
 import { parseUserScript } from '@/lib/scriptParser'
 import { cartoonShotPolicy } from '@/lib/cinematic/cartoonShotContinuity'
-import { protectEditorCartoon15 } from '@/lib/kidsCartoon/editorContinuity'
+import { longEditorApproval, protectEditorCartoon15 } from '@/lib/kidsCartoon/editorContinuity'
 import { ownIdentity, returningIdentity, snapshotCast, withOwnIdentity, withOwnShot } from '@/lib/cinematic/characterContinuity'
 import { condensarRoteiroDaIa1112, cabeNasGuardasCurtas1112, IA_ESTRUTURA_SEM_RECUSA_1112_EVENTO, IA_ESTRUTURA_SEM_RECUSA_1112_VERSAO } from '@/lib/cinematic/iaEstruturaSemRecusa1112' // KINEO-IA-ESTRUTURA-SEM-RECUSA-1112
 import { temMarcaDeBusca, REGRA_DA_PISTA } from '@/lib/cinematic/pistaNaoManda' // KINEO-PISTA-NAO-MANDA-0411
@@ -4409,7 +4409,16 @@ ${prompt}`) } catch { return null } })()
       ? castRequest : null
     const longCartoon = styleAnchor.look === 'animated3d' && isMultiBlockDuration(duration) && !privatePair
       ? (desenhoInfantil.ativo
-          ? { lead: desenhoInfantil.personagem, foreground: prefixoDoProtagonista(desenhoInfantil.personagem) }
+          ? {
+              lead: desenhoInfantil.personagem, foreground: prefixoDoProtagonista(desenhoInfantil.personagem),
+              editor: typeof longEditorApproval === 'function' && viaMultiBloco0612.ativa && ehStandardMultiBloco0612 &&
+                verbatimDoCliente2011 && verbatim && body.globalStyle === undefined && (body as { voice_mode?: unknown }).voice_mode === 'narrator' &&
+                !manualShots && !body.characterId && !estrelaAtiva && !explicitFilmLook && !filmCompleteId &&
+                !seriesParentVideoId0612 && !herancaPersonagem0612 && !qualidadeHerdada
+                ? longEditorApproval(body.prompt, body.original_idea,
+                    portaCartoon0612?.ativa && portaCartoon0612.usarFolhaPronta ? portaCartoon0612.urlFolhaPronta : null)
+                : undefined,
+            }
           : customLead ? { lead: customLead, foreground: 'Lead character: ' + customLead.sheet + '. ' } : {})
       : undefined
     const visualLookOverride = explicitFilmLook && !qualidadeHerdada?.style && !desenhoInfantil.ativo ? styleAnchor.look : undefined

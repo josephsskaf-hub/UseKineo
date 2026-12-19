@@ -11,7 +11,14 @@ for (const duration of [15,30,35,45,60]) {
     assert.equal(writer(idea).user, 'Story idea: ' + idea)
     assert.match(writer(idea).system, /Preserve the named animals/)
     assert.doesNotMatch(writer(idea).system, /End with one short friendly question/)
-    assert.match(writer('waves at a butterfly').system, /End with one short friendly question/)
+    const simple = writer('waves at a butterfly').system
+    if (duration === 15) {
+      assert.match(simple, /Open on the requested action\. One small turn, then a visible result\./)
+      assert.match(simple, /Skip any recap, lesson or closing question unless requested\./)
+      assert.doesNotMatch(simple, /End with one short friendly question/)
+    } else {
+      assert.match(simple, /End with one short friendly question/)
+    }
     const input = { raw:'lumi', engine:k.KIDS_CARTOON_ENGINE, duration, aberto:true, texto:idea, coraAllowed }
     const person = k.desenhoInfantilDoPedido(input).personagem
     assert.equal(person.companions.get('Pingo'), 'coelho branco')

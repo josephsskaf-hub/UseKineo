@@ -13,7 +13,7 @@ import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemo
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
-import { alignLongCartoonBeat, cartoonMedium } from './cartoonShotContinuity'
+import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
@@ -133,6 +133,7 @@ export interface ReferenciaOmni0612 {
 export interface CartoonCast {
   lead?: { name?: string; sheet: string; companions?: ReadonlyMap<string, string> }
   foreground?: string
+  editor?: { catalogUrl?: string | null; matches: (lines: readonly string[]) => boolean }
 }
 
 function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): string {
@@ -725,11 +726,12 @@ export function montarBlocosOmni0612(args: {
   const corrected = aligned && cartoon && !args.manualShots
     ? reconciled.map((shot, i) => {
         const styled = cartoonMedium(shot)
-        return cenasOriginais[i].stillUrl ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
+        return cenasOriginais[i].stillUrl || claims?.[i] !== limpaEspaco(lines[i])
+          ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
       })
     : reconciled
   const confirmedPlan = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true
-  const confirmedSequence = confirmedPlan && independentBeats(lines)
+  const confirmedSequence = confirmedPlan && independentBeats(lines) && !unconfirmedClaim(narracaoCompleta)
   // Resolve the plan once so that the next block cannot inherit an invented action.
   const observations = confirmedPlan
     ? restoreObservations(corrected, lines, { axis: eixoCurtoKling4, limit: OMNI_SHOT_MAX_CODEPOINTS })
@@ -779,11 +781,48 @@ export function montarBlocosOmni0612(args: {
   const preparaPlano0912 = acaoPrimeiro0912
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
+  const visibleObservation = (index: number, prompt: string) => {
+    if (!observations?.has(index)) return false
+    const visible = cabePlano1112(preparaPlano0912(corrected[index]))
+    return visible.includes(' watches ') && prompt.includes(visible)
+  }
+  // Match the original card before it is moved to the end of a shot. Only
+  // substitute intact, single-use shots. Split beats must never replay a gesture.
+  const gestures = new Map<number, { before: string; after: string }>()
+  const editorLead = aligned && args.manualShots === false && cartoon?.editor?.matches(lines) &&
+    !cenasOriginais.some(c => c.stillUrl) && (!args.referencias?.length ||
+      (args.referencias.length === 1 && !!cartoon.editor.catalogUrl && args.referencias[0].url === cartoon.editor.catalogUrl &&
+        args.referencias[0].descricao === cartoon.lead?.sheet)) &&
+    !visuals.some(s => /Keep distinct designs:|@(?:Image|Video|Audio)|<IMAGE_REF_|https?:/i.test(s)) &&
+    independentBeats(lines) && !unconfirmedClaim(narracaoCompleta) ? cartoon.lead : undefined
+  const fromEditor = new Map<number, { before: string; after: string }>()
+  if (confirmedSequence || editorLead) {
+    const candidates = [...corrected]
+    const confirmed = confirmedSequence && directReturningAction(candidates, lines, autoCast)
+    const counts = lines.map(() => 0)
+    if (falaXImagem0912) {
+      for (const b of falaXImagem0912.blocos) for (const p of b.planos) counts[p.cena]++
+    } else {
+      for (const group of grupos) for (const p of group) counts[p.indice]++
+    }
+    candidates.forEach((value, i) => {
+      if (counts[i] !== 1 || frasesDeAcaoDaCena0612(lines[i]).length !== 1) return
+      if (editorLead) {
+        const change = catalogGesture(corrected[i], lines[i], editorLead, eixoCurtoKling4(i))
+        if (change) fromEditor.set(i, change)
+      }
+      if (!confirmed || !confirmed.has(i)) return
+      const after = preparaPlano0912(value)
+      if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
+        gestures.set(i, {before: preparaPlano0912(corrected[i]), after})
+      }
+    })
+  }
   let ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
   const last = lines.length - 1
   // Short phrases merge for timing. An independent closing scene ("She
   // smiles.") must not replay an earlier action just to reach that minimum.
-  if (confirmedPlan && !falaXImagem0912 && ending && last > 0) {
+  if ((confirmedPlan || fromEditor.size > 0) && !falaXImagem0912 && ending && last > 0) {
     const previous = limpaEspaco(lines[last - 1])
     const finalLine = limpaEspaco(lines[last])
     // A single label can end a scene ("locker B. She smiles."). Keep name
@@ -801,31 +840,6 @@ export function montarBlocosOmni0612(args: {
     ? claims[last] === limpaEspaco(lines[last]) || (!!ending && claims[last].toLowerCase().includes(ending.toLowerCase()))
     : !unconfirmedClaim(narracaoCompleta)
   const ultimaFrase0912 = ending && closingAllowed && !unconfirmedClaim(ending) ? ending : null
-  const visibleObservation = (index: number, prompt: string) => {
-    if (!observations?.has(index)) return false
-    const visible = cabePlano1112(preparaPlano0912(corrected[index]))
-    return visible.includes(' watches ') && prompt.includes(visible)
-  }
-  // Match the original card before it is moved to the end of a shot. Only
-  // substitute intact, single-use shots. Split beats must never replay a gesture.
-  const gestures = new Map<number, { before: string; after: string }>()
-  if (confirmedSequence) {
-    const candidates = [...corrected]
-    const confirmed = directReturningAction(candidates, lines, autoCast)
-    const counts = lines.map(() => 0)
-    if (falaXImagem0912) {
-      for (const b of falaXImagem0912.blocos) for (const p of b.planos) counts[p.cena]++
-    } else {
-      for (const group of grupos) for (const p of group) counts[p.indice]++
-    }
-    candidates.forEach((value, i) => {
-      if (!confirmed?.has(i) || counts[i] !== 1 || frasesDeAcaoDaCena0612(lines[i]).length !== 1) return
-      const after = preparaPlano0912(value)
-      if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
-        gestures.set(i, {before: preparaPlano0912(corrected[i]), after})
-      }
-    })
-  }
   let narracaoAnterior0912 = ''
   const heldScenes = new Set<number>()
   let palavraCursor = 0
@@ -856,6 +870,17 @@ export function montarBlocosOmni0612(args: {
     } else {
       for (const p of grupo) if (p.held) heldScenes.add(p.indice)
     }
+    // Inspect the actual bounded shot after reference binding and camera
+    // direction. Never sacrifice a safety suffix to fit a longer verb.
+    const editorShots = new Set<number>()
+    for (const p of planosExpandidos) {
+      const edit = fromEditor.get(p.indice)
+      if (!edit || !p.prompt.includes(edit.before) || p.prompt.indexOf(edit.before) !== p.prompt.lastIndexOf(edit.before)) continue
+      const next = p.prompt.replace(edit.before, edit.after)
+      if (Array.from(next).length > OMNI_SHOT_MAX_CODEPOINTS) continue
+      p.prompt = next
+      editorShots.add(p.indice)
+    }
     const ultimoPlanoFalaUltimaFrase0912 = !falado0912 || (falado0912.planos[falado0912.planos.length - 1]?.frase ?? '') === (ultimaFrase0912 ?? '') // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — voz além da imagem: o último plano fica com a frase que ainda se ouve
     if (!args.manualShots && acaoPrimeiro0912 && duracoes.length > 1 && b === duracoes.length - 1 && planosExpandidos.length > 0 && ultimoPlanoFalaUltimaFrase0912) { // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — o último plano mostra a última frase
       const ult = planosExpandidos[planosExpandidos.length - 1]
@@ -863,7 +888,7 @@ export function montarBlocosOmni0612(args: {
       // when it was narrated in another language. Do not add a second camera.
       const finalObservation = ult.indice === last && ultimaFrase0912 === limpaEspaco(lines[last]) &&
         visibleObservation(ult.indice, ult.prompt)
-      if (!heldScenes.has(ult.indice) && !finalObservation) {
+      if (!heldScenes.has(ult.indice) && !finalObservation && !editorShots.has(ult.indice)) {
         ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
@@ -873,7 +898,7 @@ export function montarBlocosOmni0612(args: {
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
       // Keep review from reintroducing a gesture on the corrected shot.
-      if (visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
+      if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
       return gesture && gesture.before === g.prompt
         ? { ...shot, prompt: gesture.after, confirmedAction: true as const } : shot

@@ -131,6 +131,10 @@ for (const look of ['animated3d','photoreal','anime']) {
       assert.ok(action(lines).includes('watches the wooden box.'))
     }
     assert.ok(action(['“Who is there?”','The girl opens the box.','She smiles.']).includes('opens the wooden box.'))
+    for(const end of ['Era mentira.', 'Era uma mentira.', 'Fue mentira.', 'Fue una mentira.', 'It was a lie.']) {
+      assert.ok(action(['A menina chega.','A menina abre a caixa.',end]).includes('watches the wooden box.'))
+    }
+    assert.ok(action(['A menina chega.','A menina abre a caixa.','Where is the key?']).includes('opens the wooden box.'))
     const light=lines=>short(['A quiet shore.','The lighthouse shines.','A boat passes.'],lines,{look,manual:false})[1]
     for(const lines of [['It rains.','The lighthouse went dark?','It stays lit.'],
       ['The rumor that','the lighthouse went dark','is false.'],
@@ -191,6 +195,9 @@ for (const look of ['animated3d','photoreal','anime']) {
       ['A menina com uma chave chega.','A menina abre a caixa.',true],
       ['Mia, the girl in a red dress, waits.','She opens the box.',true],
       ['Eva, la niña del vestido rojo, llega.','Eva abre la caja.',true],
+      ['Eva, la niña, llega.','La nin\u0303a abre la caja.',true],
+      ['Nina, a menina, chega.','Nina abre a caixa.',true],
+      ['Ana, a menina, chega.','Nina abre a caixa.',false],
       ['Ana chega.','Ana abre a caixa.',false],
       ['Ana, a menina, chega.','Bia abre a caixa.',false],
       ['Ana, a menina, chega com Bia.','Ela abre a caixa.',false],
@@ -210,6 +217,10 @@ for (const look of ['animated3d','photoreal','anime']) {
         {brief:'A menina fecha a caixa.'}]) {
         assert.ok(short(shots,speech,{look,manual:false,...opt})[1].includes('watches the wooden box'))
       }
+    }
+    for (const end of ['Era mentira.', 'Foi mentira.', 'It was a lie.']) {
+      const out=short(shots,['A menina chega.','Ela abre a caixa.',end],{look,manual:false})
+      assert.ok(out[1].includes('watches the wooden box'),out[1])
     }
     const lines=['A menina chega.','Ela abre a caixa.','Ela sorri.']
     const others=[card+'The girl arrives with her friend.',...shots.slice(1)]

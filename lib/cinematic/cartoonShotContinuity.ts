@@ -1,9 +1,9 @@
 import { FRASE_ACAO_ATE_O_FIM } from '../acaoAteOFim3011'
 import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
-import { PLANOS_DO_FILME_GRATIS } from './cenaKling4'
+import { KLING4_ORCAMENTO_DA_CAMADA, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { scriptVisualMarkers } from '../scriptParser'
 import { correctActionInPlace, scenePlace } from './scenePlace'
-import { independentBeats, unconfirmedClaim } from './shotFidelity'
+import { independentBeats, unconfirmedClaim, visualClaims } from './shotFidelity'
 
 // Cartoon 3D, narrated 15 s. Resolve only an explicit contradiction between a
 // narration beat and its paired shot. Never paste narration, names or commands
@@ -346,6 +346,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
   const lead = normalize(name)
   // The Cartoon editor approves narration verbatim. Only the server supplies
   // the pictures here. Keep the named lead, not a possible second actor.
+  const claims = visualClaims(speech)
   const solo = confirmedScript && !!role && independentBeats(speech) && !unconfirmedClaim(speech.join(' '))
   let outfit: ReturnType<typeof garmentChoice> | undefined
   return shots.map((visual, i) => {
@@ -364,7 +365,9 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
     const said = spokenAction(scenePlace(line).core)
     const standalone = wears.exec(line)
     // Only a single catalog lead may answer both to its name and its role.
-    const named = !!said && (said[1] === lead || (!!role && roleOf(said[1]) === role)) && items.has(said[6])
+    const sameLead = (actor: string, raw: string) => actor === lead || (!!role &&
+      !/\bnin[ao]\b/i.test(raw.normalize('NFC')) && roleOf(actor) === role)
+    const named = !!said && sameLead(said[1], speech[i]) && items.has(said[6])
     const verb = named ? verbs.get(said[4]) ?? editorVerbs.get(said[4]) : undefined
     const hasAction = named && (verb || /^(?:finds|holds|sees|carries)$/.test(said[4]))
     if (standalone?.[1] === lead) {
@@ -376,7 +379,7 @@ export function alignEditorBeats(shots: readonly string[], speech: readonly stri
       outfit = undefined
     }
 
-    if (seen && (seen[1] === lead || (!!role && roleOf(seen[1]) === role)) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
+    if (claims[i] === speech[i].trim() && seen && sameLead(seen[1], visual) && hasAction && items.get(said[6]) === seen[6] && said[5] === seen[5] &&
         verb && (verb === seen[4] || verb === opposites.get(seen[4]))) {
       visual = alignMotion(visual, core, line, seen[4], verb)
     } else if (solo && seen && said && seen[1] === lead && said[1] === lead && !seen[2] && !said[2] &&
@@ -412,6 +415,32 @@ function spokenAction(line: string) {
     if (last || first) return action.exec(line.slice(0,end.index) + ' ' + (last || first) + ' ' + (last ? end[1] : end[2]) + end[3])
   }
   return action.exec(line)
+}
+
+// The long editor passes through a camera adapter before the block planner.
+// Require its exact catalog card, not just a name embedded in a visual.
+// Return only a verified verb swap. No other part of the shot is rewritten.
+export function catalogGesture(visual: string, speech: string, lead: { name?: string; sheet: string }, axis: string) {
+  if (!lead.name || !visual.endsWith(' Mouth closed, no speaking.')) return
+  const role = designRole(lead.sheet)
+  // promptDaCenaKling4 drops the optional axis for a long catalog card.
+  const camera = axis + '. '
+  const omit = Array.from(visual + camera).length > KLING4_ORCAMENTO_DA_CAMADA &&
+    visual.startsWith('3D animated film. Lead character: ')
+  const header = '3D animated film. ' + (omit ? '' : camera) + 'Lead character: ' + lead.sheet + '. '
+  if (!role || !visual.startsWith(header)) return
+  const before = visual.slice(header.length).split(/\. (?:Story continuity in every scene: |9:16 vertical framing, gentle child-friendly scene, )|, no readable text, /,1)[0]
+  const name = lead.name + ' '
+  if (!before.startsWith(name) || !speech.trim().startsWith(name) || /[.!?]/.test(before)) return
+  const picture = scenePlace(normalize(before)), spoken = scenePlace(normalize(speech.trim()))
+  if (spoken.place && spoken.place !== picture.place) return
+  const seen = action.exec(picture.core)
+  const said = spokenAction(spoken.core)
+  if (!seen || !said || seen[2] || said[2] || said[6] === 'farol') return
+  const after = alignEditorBeats([before], [speech], lead.name, role, true)[0].visual
+  if (before === after || ![opposites.get(seen[4]), 'views'].some(verb =>
+      verb && after === before.replace(name + seen[4] + ' ', name + verb + ' '))) return
+  return { before, after }
 }
 
 /** Only a proven matching actor and prop, in the same location. No new actors or free text. */

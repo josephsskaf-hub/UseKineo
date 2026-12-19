@@ -23,6 +23,20 @@ type EditorInput = {
 const spaces = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ')
 const medium = (s: string) => /^Film visual medium: [^.]*\.\s*/.exec(s)?.[0] ?? ''
 
+function cleanNarration(approved: string, original: unknown) {
+  return ![approved, original].some(s => typeof s === 'string' &&
+    (scriptVisualMarkers(s).length || /[\[\]{}<>@]|https?:|(?:^|\s)(?:camera|visual|shot|scene|b-roll|cena|plano|imagem|imagem de apoio|image)\s*\d*\s*:/i.test(s)))
+}
+
+// Approval of narration is scoped to this editor and this complete script.
+// Never pass the wording to the planner or enable the general AI-plan path.
+export function longEditorApproval(approved: unknown, original: unknown, catalogUrl?: string | null) {
+  if (typeof approved !== 'string' || !approved.trim() || !cleanNarration(approved, original)) return
+  const script = spaces(approved)
+  if (original != null && (typeof original !== 'string' || spaces(original) !== script)) return
+  return { catalogUrl, matches: (lines: readonly string[]) => spaces(lines.join(' ')) === script }
+}
+
 // In the dedicated editor "verbatim" protects the approved narration. The
 // pictures are still generated unless the author supplied visual instructions.
 // Never guess which beat owns an edit after a split, merge, trim or translation.
@@ -32,8 +46,7 @@ export function protectEditorCartoon15(shots: readonly string[], input: EditorIn
       !Array.isArray(plan) || plan.length || (original != null && typeof original !== 'string') ||
       shots.length < 1 || shots.length > 6 || shots.length !== lines.length ||
       lines.some(s => typeof s !== 'string' || !s.trim()) || spaces(lines.join(' ')) !== spaces(approved)) return null
-  if ([approved, original].some(s => typeof s === 'string' &&
-      (scriptVisualMarkers(s).length || /[\[\]{}<>@]|https?:|(?:^|\s)(?:camera|visual|shot|scene|b-roll|cena|plano|imagem|imagem de apoio|image)\s*\d*\s*:/i.test(s)))) return null
+  if (!cleanNarration(approved, original)) return null
 
   // Strip only known server wrappers for matching. A stock foreground paragraph
   // was taking the entire short prompt allowance before a single action fit.

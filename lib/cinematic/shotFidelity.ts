@@ -10,8 +10,11 @@ export const SHOT_DIRECTION = [
   'Respect exits, handoffs, deliberate changes and time jumps. Keep object inserts free of unrequested people. Show the final action completing once and hold the visible result. An opened object stays open until the story closes it, and vice versa. For a still moment preserve stillness.',
 ].join(' ')
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
-const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina|nina','boy|menino|nino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','snowman|boneco de neve|muneco de nieve','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
+// Resolve the Spanish nouns before folding the tilde. Nina and Nino can
+// be other people's names, not the child established by a previous card.
+const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/\bniñ([ao])\b/g, 'menin$1')
+  .normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ')
+const actors = ['fox|raposa|zorro|zorra','dog|cachorro|cao|perro','cat|gato|gata','rabbit|coelho|conejo','girl|menina','boy|menino','woman|mulher|mujer','man|homem|hombre','robot|robo','squirrel|esquilo|ardilla','bear|urso|oso','bird|passaro|pajaro','capybara|capivara|carpincho','pilot|piloto','dragon|dragao|dragoncito','wolf|lobo|loba','penguin|pinguim|pinguino','snowman|boneco de neve|muneco de nieve','owl|coruja|buho','puppy|cachorrinho|cachorrinha']
 const items = ['umbrella|guarda-chuva|paraguas','suitcase|mala|maleta','book|livro|libro','box|caixa|caja','chest|bau|cofre','door|porta|puerta','lantern|lanterna|farol','key|chave|llave','kite|pipa|cometa','ball|bola|pelota','bicycle|bicicleta','backpack|mochila','scarf|cachecol|bufanda','hat|chapeu|sombrero','jacket|jaqueta|chaqueta','collar|coleira','coat|casaco|abrigo','helmet|capacete|casco','cape|capa','raincoat|impermeable']
 const colors = ['red|vermelh[oa]|roj[oa]','blue|azul','green|verde','yellow|amarel[oa]|amarill[oa]','white|branc[oa]|blanc[oa]','black|pret[oa]|negr[oa]','purple|rox[oa]|morad[oa]','pink|rosa','orange|laranja|naranja','brown|marrom|marron','golden|dourad[oa]|dorad[oa]']
 const english = (options: string[]) => options.map(entry => entry.split('|')[0]).join('|')
@@ -186,7 +189,13 @@ export function unconfirmedClaim(text: string) {
   // A modal in a later clause ("she drew it before it could disappear")
   // does not invalidate the action that already happened.
   return /[?¿？؟]|^(?:e se|if|what if|even if)\b|\b(?:rumou?rs?|boatos?|rumores|perhaps|maybe|possibly|talvez|tal vez|quizas?|puede que|pode ser que)\b/.test(s) ||
-    /\b(?:(?:is|was|es|era|e|foi) (?:false|untrue|fals[oa]|mentira|a lie)|(?:is|was) not true|nao e verdade|no es verdad)\b/.test(s)
+    /\b(?:(?:is|was|es|era|e|foi|fue) (?:false|untrue|fals[oa]|(?:(?:uma|una) )?mentira|a lie)|(?:is|was) not true|nao e verdade|no es verdad)\b/.test(s)
+}
+
+// A complete statement can be withdrawn in the next sentence. Do not
+// discard unrelated actions just because a later sentence asks a question.
+function retractsPrevious(next?: string) {
+  return !!next && /^(?:(?:it|that|this|the previous statement) (?:was|is) (?:a lie|false|untrue|not true)|(?:(?:isso|isto|eso|esto) )?(?:era|foi|fue|e|es) (?:(?:(?:uma|una) )?mentira|fals[oa]))(?:[.!]|$)/.test(fold(next))
 }
 
 // A question can straddle shots or follow a complete fact in one shot.
@@ -203,7 +212,7 @@ export function visualClaims(lines: readonly string[]) {
     if (sentence.length === 1 && !/[?¿？؟]/.test(sentence[0].text)) {
       sentence[0].text = sentence[0].text.replace(/,\s+(?:(?:perhaps|maybe|possibly) because|talvez por|(?:tal vez|quiz[aá]s?) por)\b.*/iu, '.')
     }
-    if (!unconfirmedClaim(sentence.map(p => p.text).join(' '))) {
+    if (!retractsPrevious(parts[j+1]?.text) && !unconfirmedClaim(sentence.map(p => p.text).join(' '))) {
       for (const {i,text} of sentence) result[i] = (result[i] + ' ' + text).trim()
     }
     start = j+1
@@ -218,7 +227,7 @@ function ambiguousFragments(lines: readonly string[]) {
   for (let i=0; i<lines.length; i++) {
     if (i < lines.length-1 && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(lines[i].trim())) continue
     const parts = lines.slice(start,i+1)
-    if (unconfirmedClaim(parts.join(' ')) || (start < i && parts.some(uncertainBeat))) {
+    if (retractsPrevious(lines[i+1]) || unconfirmedClaim(parts.join(' ')) || (start < i && parts.some(uncertainBeat))) {
       for (let j=start; j<=i; j++) skip.add(j)
     }
     start = i+1
@@ -326,7 +335,7 @@ function fillsMissingHue(tail: string, directed: string, shots: readonly string[
 function returningCast(shots: readonly string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.length < 2) return
   // "No jardim" is a place, but "não abre" still vetoes the whole sequence.
-  if (!independentBeats(lines)) return
+  if (!independentBeats(lines) || unconfirmedClaim(lines.join(' '))) return
   const cards = shots.map(s => singleCard.exec(s.slice(prefix.exec(s)?.[0].length ?? 0)))
   const first = cards[0]
   if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
