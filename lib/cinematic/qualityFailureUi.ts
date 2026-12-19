@@ -7,6 +7,7 @@ export interface VideoQualityFailure {
   claimReleased: boolean
   noDebit: boolean
   narrationSeconds?: number
+  suggestedWords?: number
   canEdit: boolean
   retryable: false
 }
@@ -16,6 +17,17 @@ export function shortNarrationExit(failure: VideoQualityFailure | null, language
   if (failure?.reason !== 'narration_over_short_clip' || !failure.canEdit || !failure.refundConfirmed ||
       !failure.refunded || !failure.claimReleased || failure.noDebit) return null
   const message = shortNarrationCopy(language)
+  if (failure.suggestedWords !== undefined) {
+    const n = failure.suggestedWords
+    const target = {
+      pt: 'Tente usar cerca de ' + n + ' palavras no total.',
+      es: 'Prueba con unas ' + n + ' palabras en total.',
+      de: 'Versuche es mit insgesamt etwa ' + n + ' Wörtern.',
+      fr: 'Visez environ ' + n + ' mots en tout.',
+      it: 'Prova con circa ' + n + ' parole in tutto.',
+    }
+    message.detail += ' ' + (Object.hasOwn(target, language) ? target[language as keyof typeof target] : 'Aim for about ' + n + ' words in total.')
+  }
   if (failure.narrationSeconds !== undefined) {
     const seconds = new Intl.NumberFormat(['pt','es','fr','de','it'].includes(language) ? language : 'en', { maximumFractionDigits: 1 }).format(failure.narrationSeconds)
     return { ...message, title: message.title + ' (' + seconds + ' s)' }
@@ -53,6 +65,8 @@ export function parseVideoQualityFailure(value: unknown, expectedGenerationId?: 
     generationId: expected || received,
     reason: typeof data.reason === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(data.reason) ? data.reason : 'quality_check_failed',
     refunded, refundConfirmed, claimReleased, noDebit,
+    ...(financialResult && data.reason === 'narration_over_short_clip' && typeof data.suggestedWords === 'number' &&
+      Number.isSafeInteger(data.suggestedWords) && data.suggestedWords > 0 && data.suggestedWords <= 80 ? { suggestedWords: data.suggestedWords } : {}),
     ...(financialResult && data.reason === 'narration_over_short_clip' && typeof data.narrationSeconds === 'number' &&
       data.narrationSeconds > 15.5 && data.narrationSeconds < 600 ? { narrationSeconds: data.narrationSeconds } : {}),
     canEdit: noDebit || (refunded && refundConfirmed && claimReleased),

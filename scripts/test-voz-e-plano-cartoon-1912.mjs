@@ -81,11 +81,12 @@ const start = src.indexOf('    const approvedPace = ')
 const end = src.indexOf('\n    }',src.indexOf('ctxDespacho().shortVoice =',start))+6
 assert.ok(start>0 && end>start)
 const code = ts.transpileModule(src.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
-const run = new Function('ctx', 'return (async()=>{const {kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
+const run = new Function('ctx', 'return (async()=>{const {kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,shortNarrationGuide,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
 for (const [seconds,eligible,manual,dialogue] of [[14.8,true,null,false],[15.5,true,null,false],[15.51,true,null,false],[null,true,null,false],[14.8,true,1,false],[14.8,true,null,true],[14.8,false,null,false]]) {
   const log={}, pace={speed:null}, parsedScript={narration:base.text,speed:manual}
   const calls=[]
   const result=await run({
+    shortNarrationGuide,
     kling4TrialCandidate:eligible,seedanceShortFilm:true,verbatim:true,verbatimDoCliente2011:true,approvedShortPace,duration:15,k4GratisMaxSeconds:15,
     parsedScript,narrationLanguage:{language:'pt'},vozCurta:voice,faladoPedido2511:dialogue,scenes:[6,7,8].map(clipSeconds=>({clipSeconds})),
     claimQuality:'standard',generationId:'test_voice_19',ritmoFatia16s0612:pace,ctxDespacho:()=>log,
@@ -103,11 +104,15 @@ for (const [seconds,eligible,manual,dialogue] of [[14.8,true,null,false],[15.5,t
   assert.equal(result.cabe,!!seconds && seconds<=15.5)
   assert.equal(pace.speed,adjusted&&result.cabe?1.08:null)
   assert.equal(log.shortVoice.paced,adjusted)
+  assert.equal(log.shortVoice.suggestedWords,adjusted?31:undefined)
   assert.ok(!JSON.stringify(log).includes('paper'))
 }
 const failure={generationId:'example_1901',qualityCheckFailed:true,refunded:true,claimReleased:true,refundConfirmed:true,reason:'narration_over_short_clip',narrationSeconds:16.78}
 const exit=(patch={},id=failure.generationId)=>shortNarrationExit(parseVideoQualityFailure({...failure,...patch},id),'pt')
 assert.match(exit().title,/16,8 s/)
+assert.match(exit({suggestedWords:31}).detail,/31 palavras no total/)
+for(const bad of [-1,0,100,31.5,'31'])assert.equal(exit({suggestedWords:bad}).detail,exit().detail)
+assert.equal(exit({suggestedWords:31,refundConfirmed:false}),null)
 assert.equal(exit({refundConfirmed:false}),null)
 assert.equal(exit({},'another_1901'),null)
 for(const invalid of [0,15,Infinity,NaN,'17',{},800])assert.ok(!exit({narrationSeconds:invalid}).title.includes('('))

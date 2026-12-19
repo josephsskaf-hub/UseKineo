@@ -50,6 +50,7 @@ import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAss
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { approvedShortPace } from '@/lib/kling4TrialScript'
+import { shortNarrationGuide } from '@/lib/shortNarrationGuide'
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
 import { encaixarFalaNoKling4, ENCAIXE_FALHOU_EVENTO, type EncaixeK4 } from '@/lib/kling4TrialEncaixe' // KINEO-K4-SEMPRE-0511 · KINEO-K4-ENCAIXE-MOTIVO-1111: ENCAIXE_FALHOU_EVENTO
@@ -538,7 +539,7 @@ interface DispatchContext {
   engine: string | null
   quality: string | null
   claimAction: string
-  shortVoice?: { mode: 'approved' | 'generated' | 'dialogue'; paced: boolean; fits: boolean; seconds: number | null }
+  shortVoice?: { mode: 'approved' | 'generated' | 'dialogue'; paced: boolean; fits: boolean; seconds: number | null; suggestedWords?: number }
   refundConfirmed: boolean | null
   /** KINEO-STORY-MODE-2026-09-09 — o prompt EXATO submetido por cena (cortado em 240), para nunca mais adivinhar o que foi ao fornecedor. */
   submittedPrompts: string[]
@@ -9350,6 +9351,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       ctxDespacho().shortVoice = {
         mode: faladoPedido2511 ? 'dialogue' : verbatim && verbatimDoCliente2011 ? 'approved' : 'generated',
         paced: approvedPace !== null, fits: kling4Fala.cabe, seconds: kling4Fala.seconds,
+        ...(!faladoPedido2511 && parsedScript.speed == null && k4GratisMaxSeconds === 15
+          ? { suggestedWords: shortNarrationGuide(narrationLanguage.language).max } : {}),
       }
     }
     // KINEO-K4-GRATIS-20S-1711 — o clipe nasce do tamanho da voz medida: 15 até 15,5 s (hoje); acima, ⌈voz⌉ até o teto. Só grava quando passa de 15.
@@ -9753,6 +9756,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       return NextResponse.json({
         generationId, qualityCheckFailed: true, reason: 'narration_over_short_clip', retryable: false,
         narrationSeconds: kling4Fala.seconds,
+        suggestedWords: c.shortVoice?.suggestedWords,
         refunded: released, refundConfirmed: released, claimReleased: released, scenePosts: 0,
         error: released
           ? 'The narration went over 15 seconds. Keep one action and a short ending. Your credits were returned.'
