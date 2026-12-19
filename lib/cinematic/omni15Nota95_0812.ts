@@ -6,8 +6,9 @@
 // por plano. Fora desse formato, nada muda.
 import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, propMemory } from './visualMemory'
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
-import { doorRevealDirection, reconcileShots } from './omni15Continuity'
+import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
+import { directReturningAction } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
@@ -255,6 +256,9 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     falas.length === originais.length && falas.every(Boolean) && !/(?:provided image|@image|<image_ref_)/i.test(cabeca)
   const corpo = continuity && !ctx.manualShots ? reconcileShots(originais, falas, autoCast) : originais
   if (continuity && fiel && !ctx.manualShots && ctx.plannerShots) {
+    if (identidade && !namedPhotos && ctx.manualShots === false && ctx.plannerShots.confirmsSequence?.(falas)) {
+      directReturningAction(corpo, falas)
+    }
     const period = falas.length === corpo.length && periodDirection(ctx.plannerShots, falas)
     if (period) cabeca = anexa0812(cabeca, period)
     if (identidade) matchPlannerFact(corpo, falas, ctx.plannerShots, cabeca.includes('The provided image is the first frame of shot 1.'))
@@ -392,6 +396,22 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (continuity && fiel && !ctx.manualShots && falas.length === memoryShots.length && falas.every(Boolean)) {
     const notes = memoryShots.map((shot, i) => contactDirection(shot, falas[i], i + 1)).filter(Boolean).join(' ')
     if (notes && result.length + notes.length + 1 <= 20_000) result = result.replace('\n', ' ' + notes + '\n')
+  }
+  // Long cast descriptions can look like the instruction to perform. Separate
+  // the original action without shortening either text or shifting a timecode.
+  if (continuity && fiel && identidade && ctx.manualShots === false && !namedPhotos &&
+      falas.length === memoryShots.length && falas.every(Boolean)) {
+    const labeled = result.split('\n').map((line,i) => {
+      if (!i) return line
+      const shot = memoryShots[i-1]
+      const card = identityBoundary(shot)
+      if (!card || card.design.length < 80) return line
+      const offset = line.indexOf(shot)
+      if (offset < 0) return line
+      const at = offset + card.end
+      return line.slice(0,at)+'Shot action: '+line.slice(at)
+    }).join('\n')
+    if (labeled.length <= 20_000) return labeled
   }
   return result
 }

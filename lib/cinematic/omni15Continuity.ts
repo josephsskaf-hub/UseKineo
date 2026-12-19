@@ -151,7 +151,23 @@ export function doorRevealDirection(speech: readonly string[]): string {
 // Keep real negations, ambiguous references and quoted instructions intact.
 const stockTail = /(?:\.? The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame\.)?(?:,? no readable text, letters, numbers, labels or signage anywhere in the frame\.?)?(?: Mouth closed, no speaking\.)?$/
 
+// Only the generated one-sentence card has an unambiguous boundary. If the
+// card is clipped or composite, leave camera/contact inference off for the shot.
+export function identityBoundary(shot: string) {
+  if (!shot.includes('Identity: ')) return
+  const card = /(?:^|\. )Identity: ([^.\r\n]{1,220})\. (?=(?:The|A|An) [a-z])/i.exec(withoutStockTail(shot))
+  if (!card || /\b(?:dr|mr|mrs|ms|prof|jr|sr)$/i.test(card[1]) ||
+      shot.indexOf('Identity: ') !== shot.lastIndexOf('Identity: ') || /(?:Visible(?:, seen from behind)?:|<IMAGE_REF_|@Image)/i.test(shot)) return
+  return {start: shot.indexOf('Identity: '), end: card.index + card[0].length, design: card[1]}
+}
+
 export function shotWithoutTechnicalTail(shot: string): string {
+  if (!shot.includes('Identity: ')) return withoutStockTail(shot)
+  const card = identityBoundary(shot)
+  return card ? withoutStockTail(shot.slice(0,card.start)+shot.slice(card.end)) : ''
+}
+
+function withoutStockTail(shot: string) {
   // The 512-character adapter may shorten just the signage suffix.
   return shot.replace(stockTail, '')
     .replace(/,? no readable text, letters, numbers, labels or signage(?: anywhere in the frame)?(?:, no subtitles)?(?:, no watermarks)?\.?$/, '')

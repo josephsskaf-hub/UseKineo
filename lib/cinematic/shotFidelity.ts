@@ -29,7 +29,9 @@ const camera = '(?:(?:close-up|medium shot|wide shot|tracking shot)(?: of |[:,] 
 // modifiers. Never infer a subject from a pronoun, quote or a different shot.
 // Keep the actor's clothing separate from the object of the action.
 const clothing = '(?: (?:in|wearing) (?:a |an |the )?(?:(?:'+english(colors)+') )?(?:scarf|hat|collar|cape|helmet|coat|jacket|dress|raincoat|sweater|hoodie))?'
-const singleAction = new RegExp('^'+camera+'(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}('+english(items)+')[.!]?$', 'i')
+const lead = '(?:the |a |an )?(?:(?:little|tiny|young|small|white|brown|black|orange|red|grey|gray) ){0,2}('+english(actors)+')'+clothing
+const modifiers = '(?:(?:(?:'+english(colors)+'|wooden|small|old|little|brass|leather|silver) ){0,2}|(?:small|old|little) (?:'+english(colors)+') (?:wooden|leather) )'
+const singleAction = new RegExp('^'+camera+lead+' (looks at|stares at|watches|stands beside|stands by|gazes at|opens|closes) (?:the |a |an )'+modifiers+'('+english(items)+')[.!]?$', 'i')
 // When the script both opens and closes a prop, only the ordered Cartoon
 // pass has the brief and the complete sequence. An early repair would bypass
 // its intent checks, including on the second pass through the provider adapter.
@@ -71,12 +73,12 @@ function enact(shot: string, line: string, states: ReadonlySet<string>): string 
   // Change only the object after the verb. A red fox can open a blue door.
   // Leave complex materials, ambiguous colors and names untouched.
   if (hue) {
-    const simple = new RegExp(' (?:the|a|an) (?:('+english(colors)+') )?'+object+'[.!]?$', 'i')
+    const simple = new RegExp(' (the|a|an) ((?:(?:small|old|little) )?)(?:('+english(colors)+') )?((?:wooden |leather )?'+object+'[.!]?)$', 'i')
     const part = simple.exec(shot)
     if (!part) return
-    const noun = part[0].slice(part[0].lastIndexOf(' ') + 1)
-    const det = /^ the /i.test(part[0]) ? 'the' : /^[aeiou]/.test(hue) ? 'an' : 'a'
-    shot = shot.slice(0,part.index) + ' '+det+' '+hue+' '+noun
+    const noun = part[2]+hue+' '+part[4]
+    const det = part[1].toLowerCase()==='the' ? 'the' : /^[aeiou]/i.test(noun) ? 'an' : 'a'
+    shot = shot.slice(0,part.index) + ' '+det+' '+noun
   }
   return shown === verb ? shot : shot.replace(' '+m[2]+' ', ' '+verb+' ')
 }
@@ -132,6 +134,39 @@ export function alignVisualFacts(shots: readonly string[], lines: readonly strin
     const replacement = /^[A-Z]/.test(old) ? hue[0].toUpperCase()+hue.slice(1) : hue
     return rewrap(directed.replace(old, replacement))
   })
+}
+
+// A repeated design card may sit between the framing and the real action.
+// Only change a passive verb. Never use the card itself to supply a missing actor,
+// rewrite the opening frame, repaint a prop, or change an explicit action.
+const singleCard = new RegExp('^Identity: '+lead+'[.] ', 'i')
+export function directReturningAction(shots: string[], lines: readonly string[]) {
+  if (shots.length !== lines.length || shots.length < 2 || !lines.every(Boolean)) return
+  if (lines.some((s,i) => (i < lines.length-1 && !/[.!]$/.test(s)) || change.test(fold(s)))) return
+  const cards = shots.map(s => singleCard.exec(s.slice(prefix.exec(s)?.[0].length ?? 0)))
+  const first = cards[0]
+  if (!first || cards.some((c,i) => (c && c[0] !== first[0]) ||
+      /(?:Identity|Visible)\b[^.:\n]*:|@(?:Image|Video|Audio)|<IMAGE_REF_/i.test(c ? shots[i].replace(c[0],'') : shots[i]))) return
+  const design = first[0].slice('Identity: '.length,-2).toLowerCase().replace(/^(?:the|an?) /,'')
+  const opening = shots[0].split(first[0])[1].toLowerCase().replace(/^(?:the|an?) /,'')
+  if (!opening.startsWith(first[1].toLowerCase()+' ') && !opening.startsWith(design+' ')) return
+  const states = reversibleStates(lines)
+  for (let i=1; i<shots.length; i++) {
+    const card = cards[i]
+    const shot = shots[i]
+    const line = fold(lines[i])
+    if (!card || guarded.test(shot)) continue
+    const start = shot.indexOf(card[0])+card[0].length
+    const core = shot.slice(start,suffix.exec(shot)?.index ?? shot.length)
+    const seen = singleAction.exec(core)
+    if (!seen || card[1].toLowerCase() !== seen[1].toLowerCase() || /^(opens|closes)$/i.test(seen[2])) continue
+    const before = core.indexOf(' '+seen[2]+' ')
+    const actor = core.slice(0,before).replace(new RegExp('^'+camera,'i'),'').toLowerCase().replace(/^(?:the|an?) /,'')
+    if (before < 0 || actor !== design) continue
+    const next = enact(core,line,states)
+    if (!next || !next.endsWith(core.slice(before+seen[2].length+1))) continue
+    shots[i] = shot.slice(0,start)+next+shot.slice(start+core.length)
+  }
 }
 
 // Only apply a per-shot correction if the complete script proves the mapping.

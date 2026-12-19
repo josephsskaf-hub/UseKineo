@@ -9,6 +9,9 @@ const { aplicarOmni15Nota95_0812: stage } = load('lib/cinematic/omni15Nota95_081
 const { montarBlocosOmni0612: build } = load('lib/cinematic/omniMultiBloco0612.ts')
 const { buildKling4TrialInput: wire } = load('lib/kling4Trial.ts')
 const { geminiDoGratis0212: toGemini } = load('lib/cinematic/geminiNaEsteira2511.ts')
+const { cartoonShotPolicy } = load('lib/cinematic/cartoonShotContinuity.ts')
+const { contactDirection } = load('lib/cinematic/propContact.ts')
+const { actionFraming } = load('lib/cinematic/actionFraming.ts')
 
 const lines = ['A raposa abre o baú.', 'Uma chave dourada brilha.', 'A raposa pega a chave dourada.']
 const shots = ['The fox in a red scarf looks at the wooden chest.', 'A golden key glows.', 'The fox watches the golden key.']
@@ -35,6 +38,97 @@ check('costume + action',()=>{
   }
   assert.equal(alignVisualFacts(['A woman wearing a blue coat watches the suitcase.'],['A mulher abriu a mala.'])[0], 'A woman wearing a blue coat opens the suitcase.')
   assert.equal(alignVisualFacts(['The girl in a red dress watches the red box.'],['La niña abre la caja azul.'])[0], 'The girl in a red dress opens the blue box.')
+})
+check('color changes only the prop and preserves material, framing and owner',()=>{
+  for (const [before, after] of [
+    ['the wooden box','the blue wooden box'], ['the red wooden box','the blue wooden box'],
+    ['a small wooden box','a small blue wooden box'], ['an old box','an old blue box'],
+    ['the little red box','the little blue box'],
+    ['the small red wooden box','the small blue wooden box'],
+  ]) {
+    const pre='Wide shot, the girl in a red dress '
+    const voice=['A menina abre a caixa azul no jardim.']
+    const result=alignVisualFacts([pre+'watches '+before+'.'],voice)
+    assert.equal(result[0],pre+'opens '+after+' in the garden.')
+    assert.equal(alignVisualFacts(result,voice)[0],result[0])
+  }
+  for (const prop of ['silver','brass','blue red','red and blue','painted']) {
+    const v='The girl watches the '+prop+' box.'
+    assert.equal(alignVisualFacts([v],['The girl opens the blue box.'])[0],v)
+  }
+})
+const card='Identity: A girl in a red dress. '
+const picture='The girl in a red dress watches the wooden box.'
+const narration=['A menina chega.', 'A menina abre a caixa.', 'A menina sorri.']
+function cardFilm(opts={}) {
+  const speech=opts.speech??narration
+  const idea=opts.idea??speech.join(' ')
+  const policy=cartoonShotPolicy(idea,opts.original,!!opts.literal,opts.plan??[])
+  const prefix=opts.prefix??'Photoreal film. '
+  const v=opts.visual??picture
+  const id=opts.card??card
+  const parts=opts.parts??[id+'The girl arrives.',id+v,id+'The girl smiles.']
+  const prompt=[opts.head??'The provided image is the first frame of shot 1.',...parts.map((p,i)=>
+    (i*5)+'-'+(i*5+5)+' s (shot '+(i+1)+', hard cut): '+prefix+p+' Mouth closed, no speaking.')].join('\n')
+  const args={look:opts.look??'photoreal',casaExata:false,falas:speech,manualShots:!!opts.manual}
+  return [stage(prompt,{...args,plannerShots:policy}),stage(prompt,args)]
+}
+check('a recurring card cannot hide a confirmed gesture on the second shot',()=>{
+  for (const [prefix,look] of [['Photoreal film. ','photoreal'],['3D animated film. ','animated3d']]) {
+    const [changed,base]=cardFilm({prefix,look})
+    assert.ok(changed.includes(card+picture.replace('watches','opens')+' Mouth closed, no speaking.'))
+    assert.equal(changed.split('\n')[1],base.split('\n')[1])
+    assert.equal(changed.split('\n')[3],base.split('\n')[3])
+    assert.equal(changed.split(card).length,4)
+    assert.ok(!changed.includes(narration[1]))
+  }
+})
+check('card and request veto, no cross-shot or first-frame substitutions',()=>{
+  for(const opts of [
+    {manual:true},{literal:true},{plan:[{}]},{original:'A menina olha para a caixa.'},
+    {idea:'A menina fecha a caixa.'},{idea:'A menina não abre a caixa.'},{idea:'Uma menina.'},
+    {card:'Identity: A boy. '},{card:'Identity: A girl and a boy. '},{card:'Visible: A girl. '},
+    {visual:'The girl in a blue dress watches the wooden box.'},
+    {speech:['If','the girl opens the box','an alarm rings.']},
+    {speech:['The girl imagines that','the girl opens the box.', 'She wakes.']},
+    {speech:['The girl dreams.', 'The girl opens the box.', 'She wakes.']},
+    {card:'Identity: A white dog. ',visual:'The black dog watches the ball.',speech:['The dog arrives.','The dog kicks the ball.','The dog waits.']},
+    {parts:[card+'Only a key on the table.', card+picture,card+'The girl smiles.']},
+    {parts:[card+'The girl arrives.', 'Identity: A different girl. '+picture,card+'The girl smiles.']},
+    {visual:'The boy watches the wooden box.'},{visual:'The girl watches the suitcase.'},
+    {visual:'The girl closes the wooden box.'},{visual:'The girl watches the wooden box. Do not open it.'},
+    {head:'REFERENCES: The first reference image shows a girl.'},{speech:[narration[0],narration[1]]},
+    {parts:[card+picture,card+'The girl waits.',card+'The girl smiles.'],speech:[narration[1],narration[0],narration[2]]},
+    {speech:[narration[0],'A menina abre a caixa azul.',narration[2]],visual:'The girl watches the red box.'},
+    {speech:[narration[0],'A menina não abre a caixa.',narration[2]]}
+  ]) {
+    const [out,base]=cardFilm(opts)
+    assert.equal(out.split('\n').slice(1).join('\n'),base.split('\n').slice(1).join('\n'),JSON.stringify(opts))
+  }
+})
+check('a design trait is neither a gesture nor a camera instruction',()=>{
+  const design='Photoreal film. Identity: A girl holding a toy that presses a button. '
+  assert.equal(contactDirection(design+'The girl waits.','The girl presses a button.',2),'')
+  assert.equal(contactDirection('Identity: A boy with telekinesis. The boy lifts the box.','The boy lifts the box.',2),'')
+  assert.equal(actionFraming(design+'The girl waits.'),null)
+  assert.equal(actionFraming(design+'The girl runs across the garden.'),'Wide shot')
+  assert.match(contactDirection(design+'The girl presses a button.','A menina aperta o botão.',2),/Shot 2: Show the press/)
+})
+check('long identity stays intact, with the action clearly separated',()=>{
+  const id='Identity: A young girl wearing a red linen dress, white socks and brown shoes with a thin golden buckle, short dark curly hair and freckles. '
+  for(const look of ['photoreal','animated3d']) {
+    const opts={look,prefix:look==='photoreal'?'Photoreal film. ':'3D animated film. ',card:id}
+    const [result]=cardFilm(opts)
+    assert.equal(result.split(id+'Shot action: ').length,4)
+    assert.ok(result.includes(id+'Shot action: '+picture))
+    assert.equal(result.split('Mouth closed, no speaking.').length,4)
+    assert.doesNotMatch(cardFilm({...opts,manual:true})[0],/Shot action:/)
+    assert.doesNotMatch(cardFilm({...opts,card:'Identity: Dr. Lane, a doctor. '})[0],/Shot action:/)
+    assert.doesNotMatch(cardFilm({...opts,card:id+id})[0],/Shot action:/)
+    const technical='The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame.'
+    assert.doesNotMatch(cardFilm({...opts,parts:Array(3).fill(id+technical)})[0],/Shot action:/)
+    assert.doesNotMatch(cardFilm({...opts,head:'REFERENCES: The first reference image shows a girl.'})[0],/Shot action:/)
+  }
 })
 check('technical directions and real negations',()=>{
   const tail=' The action keeps moving through the final seconds of this shot, and the camera keeps a slow push-in until the last frame., no readable text, letters, numbers, labels or signage anywhere in the frame. Mouth closed, no speaking.'

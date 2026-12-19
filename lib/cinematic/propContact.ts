@@ -1,4 +1,4 @@
-import { shotWithoutTechnicalTail } from './omni15Continuity'
+import { identityBoundary, shotWithoutTechnicalTail } from './omni15Continuity'
 
 // Role-neutral directions only. Never use the full story, design card or
 // another shot as evidence that an object is being handled in this shot.
@@ -54,6 +54,9 @@ function target(text: string, motion: RegExp, targets: RegExp[]) {
 }
 
 export function contactDirection(visual: string, speech: string, shot: number): string {
+  // A trait may rule contact out (telekinesis), but never proves contact.
+  const card = identityBoundary(visual)
+  if (card && (ambiguous.test(words(card.design)) || indirect.test(words(card.design)))) return ''
   const line = words(speech)
   const plan = words(shotWithoutTechnicalTail(visual.replace('Natural animal anatomy, no human limbs, no human characters.', '').trim())
     .replace(/\bLead character: [^.\n]{1,520}\.\s*/g, '')

@@ -2,6 +2,7 @@
 // planners and capture the final payloads in memory, including the review pass.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const load = createOfflineLoader({evaluationTimeoutMs: 20000, globals:{AbortSignal, AbortController, setTimeout, clearTimeout}})
 const { STANDARD_DURATIONS } = load('lib/standardDurations.ts')
@@ -32,7 +33,13 @@ async function check(id, run) {
 const ordered = ['The fox opens the chest.', 'The fox picks up the key.', 'The fox closes the chest.']
 await check('editor directions survive the actual dispatch paths',()=>{
   const route=readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
-  assert.match(route,/if \(q && a\.timing\.manualShots\) Object\.assign\(r\.timing, \{ manualShots: true \}\)/)
+  const copy=route.match(/if \(q && typeof a\.timing\.manualShots === 'boolean'\) Object\.assign\(r\.timing, \{ manualShots: a\.timing\.manualShots \}\)/)?.[0]
+  assert.ok(copy)
+  for(const manualShots of [true,false,undefined]) {
+    const r={timing:{}}
+    runInNewContext(copy,{q:true,a:{timing:{manualShots}},r},{timeout:1000})
+    assert.deepEqual(r.timing,manualShots===undefined?{}:{manualShots})
+  }
   assert.equal((route.match(/despacharOmniMultiBloco0612\(\{\s*manualShots,/g)??[]).length,2)
   assert.equal((route.match(/manualShots: e\.timing\?\.manualShots, plannerShots/g)??[]).length,2)
 })

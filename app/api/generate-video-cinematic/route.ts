@@ -8234,7 +8234,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         r.prompts = r.prompts.map((p, i) => cues[i]?.trim() ? cues[i]!.trim() + '. ' + p : p)
         if (q) Object.assign(r.timing, { fixedCharacter: a.timing.fixedCharacter })
       }
-      if (q && a.timing.manualShots) Object.assign(r.timing, { manualShots: true })
+      // Splitting a shot must preserve all three states: authored, automatic, unknown.
+      if (q && typeof a.timing.manualShots === 'boolean') Object.assign(r.timing, { manualShots: a.timing.manualShots })
       if (q && a.timing.clipSeconds) Object.assign(r.timing, { clipSeconds: a.timing.clipSeconds }) // KINEO-K4-GRATIS-20S-1711 — o plano por seção leva o total do clipe (sem o campo = 15)
       if (q && a.timing.aspectRatio) Object.assign(r.timing, { aspectRatio: a.timing.aspectRatio }) // KINEO-KLING4-16X9-SEM-H3-0612 — preserva 16:9 em roteiros de 4+ seções
       if (q && a.timing.referenciaUnica) Object.assign(r.timing, { referenciaUnica: { ...a.timing.referenciaUnica, metades: q.grupos.flatMap((g) => g.map(() => g.length > 1)) } }) // KINEO-REFERENCIA-UNICA-2411 — o plano por seção leva a referência (sem o campo = o de hoje) · KINEO-REFERENCIA-UNICA-PUBLIC-2411: + quais planos são metade de cena fundida (a ficha ali é herança)

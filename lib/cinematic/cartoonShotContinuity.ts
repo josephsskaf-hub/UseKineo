@@ -286,7 +286,11 @@ export function cartoonShotPolicy(request: unknown, original: unknown, literal: 
   const solo = leads[0] && leads.every(l => l === leads[0]) ? leads[0] : undefined
   const fact = plannerFact(request)
   const confirmed = fact && (!original || agreesWith(fact, original))
-  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined,
+  // Keep the brief internal. No inference from a shared keyword or a reordered line.
+  const exact = (s: string) => s.normalize('NFC').trim().replace(/\s+/g,' ')
+  const confirmsSequence = (lines: readonly string[]) =>
+    exact(request) === exact(lines.join(' ')) && (!original || exact(original) === exact(request))
+  return { costume: !clothingInBrief.test(text), requested, solo, period: singleSetting(text), fact: confirmed ? fact : undefined, confirmsSequence,
     order: orderedActions(request, original) }
 }
 
