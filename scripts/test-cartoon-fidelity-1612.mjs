@@ -90,6 +90,17 @@ for (const look of ['animated3d','photoreal','anime']) {
     load('lib/cinematic/shotFidelity.ts').restoreObservations(marked,['The girl arrives.',text,'A bell rings.'])
     assert.match(marked[1],/lifts the box/)
     assert.match(run(text,{},undefined,'The previous statement is false.'),/lifts the box/)
+    const {independentBeats}=load('lib/cinematic/shotFidelity.ts')
+    for(const ambient of ['The leaves rustle.', 'The morning light turns gold on the garden wall.',
+      'Autumn leaves fall. The light turns golden.']) {
+      assert.equal(independentBeats([text,ambient]),false)
+      assert.match(run(text,{},undefined,ambient),/watches the box/)
+      assert.match(run(text,{manual:true},undefined,ambient),/lifts the box/)
+    }
+    for(const veto of ['The girl leaves.', 'The girl turns blue.', 'The light turns the box gold.',
+      'The leaves rustle as she lifts it.', 'The leaves rustle. The girl leaves.', 'The leaves rustle. The report is false.']) {
+      assert.match(run(text,{},undefined,veto),/lifts the box/)
+    }
   })
   await check('15 s verify the whole instruction, including continuity and contact '+look,()=>{
     for(const [speech,visual,hint] of [
@@ -309,6 +320,38 @@ for(const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const aspecto of ['
   })
 }
 for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of [undefined,{lead:{name:'Ana',sheet:'A girl in a red dress'}}]) {
+  await check('protect observation and keep the short ending separate '+seconds+' '+!!cartoon,async()=>{
+    const run=async (prior,ending,revise=false)=>{
+      const lines=Array(Math.ceil(seconds/15)-2).fill('The girl arrives in a garden.').concat(prior,ending)
+      const scenes=lines.map((voiceover,i)=>({voiceover,prompt:i===lines.length-1?'A light glows.':
+        voiceover.replace('watches','lifts'),seconds:seconds/lines.length}))
+      const story=lines.join(' ')
+      const r=await dispatch({modo:'public',casaExata:false,ehStandard:true,estrelaAtiva:false,segundosAlvo:seconds,
+        aspecto:'9:16',cartoon,manualShots:false,cenas:scenes,narracaoCompleta:story,
+        confirmsSequence:cartoonShotPolicy(story,null,false,[]).confirmsSequence,
+        submit:async(_,model)=>({requestId:'offline',model}),
+        revisarBlocos1112:revise?async({blocos})=>({
+          prompts:blocos.map(b=>b.prompt.replaceAll('watches the wooden box','lifts the wooden box').replace('A light glows.','A light glows softly.')),
+          narracoes:blocos.map(b=>b.narracaoDoBloco)
+        }):undefined})
+      assert.equal(r.narracoes.join(' '),story)
+      assert.equal(r.clipSeconds.reduce((n,t)=>n+t,0),seconds)
+      return r.prompts.flatMap(p=>p.split('\n').slice(1))
+    }
+    const first='The girl watches the wooden box.'
+    for(const ending of ['A light glows.','The leaves rustle.']) {
+      const shots=await run(first,ending,true)
+      assert.ok(shots.some(s=>s.includes(first)))
+      assert.ok(!shots.some(s=>s.includes('lifts the wooden box')))
+      assert.ok(!shots.at(-1).includes(first))
+      assert.ok(shots.at(-1).includes('A light glows softly.'))
+    }
+    assert.ok(!(await run('The girl opens locker B.','She smiles.')).at(-1).includes('opens locker B'))
+    for(const [before,after] of [['The girl gives a letter to Dr.','Brown.'],
+      ['Her friend Ben Jr.','waves goodbye.'],['The girl nods to J.','Brown.']]) {
+      assert.ok((await run(before,after)).at(-1).includes(before))
+    }
+  })
   await check('do not carry an invented action to the next part '+seconds+' '+!!cartoon,async()=>{
     const lines=['The girl watches the wooden box.', 'The girl smiles in the garden.', 'The girl opens the book.', 'The girl walks home.'].slice(0,Math.ceil(seconds/15))
     const scenes=lines.map((voiceover,i)=>({voiceover,prompt:i?voiceover:'The girl lifts the wooden box.',seconds:seconds/lines.length}))

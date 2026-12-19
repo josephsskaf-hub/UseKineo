@@ -727,9 +727,10 @@ export function montarBlocosOmni0612(args: {
         return cenasOriginais[i].stillUrl ? styled : alignLongCartoonBeat(styled, lines[i], cartoon.lead?.name)
       })
     : reconciled
-  const confirmedSequence = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true && independentBeats(lines)
+  const confirmedPlan = autoCast && args.manualShots === false && args.confirmsSequence?.(lines) === true
+  const confirmedSequence = confirmedPlan && independentBeats(lines)
   // Resolve the plan once so that the next block cannot inherit an invented action.
-  if (confirmedSequence) restoreObservations(corrected, lines)
+  const observations = confirmedPlan ? restoreObservations(corrected, lines) : undefined
   const cenasValidas = cenasOriginais.map((c, i) => {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
@@ -775,10 +776,24 @@ export function montarBlocosOmni0612(args: {
   const preparaPlano0912 = acaoPrimeiro0912
     ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
     : (p: string) => p
-  const ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
+  let ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
+  const last = lines.length - 1
+  // Short phrases merge for timing. An independent closing scene ("She
+  // smiles.") must not replay an earlier action just to reach that minimum.
+  if (confirmedPlan && !falaXImagem0912 && ending && last > 0) {
+    const previous = limpaEspaco(lines[last - 1])
+    const finalLine = limpaEspaco(lines[last])
+    // A single label can end a scene ("locker B. She smiles."). Keep name
+    // initials, titles, acronyms and ellipses attached to their continuation.
+    const initial = /\b\p{Lu}\.$/u.test(previous) &&
+      (/\.\p{Lu}\.$/u.test(previous) || !/^(?:She|He|They|It|Ela|Ele|Ella)\b/.test(finalLine))
+    if (ending.endsWith(' ' + finalLine) && /[.!?]$/.test(previous) &&
+        !initial && !ABREV_FIM_FRASE_RE.test(previous) && !/(?:\b(?:Jr|vs|etc)\.|\.\.)$/i.test(previous)) {
+      ending = ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(finalLine))
+    }
+  }
   // A question in its own final scene must not replay the previous scene.
   // A confirmed response in the same scene remains eligible.
-  const last = lines.length - 1
   const closingAllowed = claims
     ? claims[last] === limpaEspaco(lines[last]) || (!!ending && claims[last].toLowerCase().includes(ending.toLowerCase()))
     : !unconfirmedClaim(narracaoCompleta)
@@ -845,6 +860,10 @@ export function montarBlocosOmni0612(args: {
       : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
       const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
+      // Keep review from reintroducing a gesture on the corrected shot.
+      if (observations?.has(g.indice) && g.prompt.includes(corrected[g.indice])) {
+        return { ...shot, confirmedAction: true as const }
+      }
       const gesture = gestures.get(g.indice)
       return gesture && gesture.before === g.prompt
         ? { ...shot, prompt: gesture.after, confirmedAction: true as const } : shot

@@ -2,9 +2,10 @@
 // mostra a última ação filmável da narração; (b) a última frase que não cabe vai pela CAUDA, terminando na última palavra do roteiro.
 // Os 3 casos reais de 11/12 (narração como foi): a70e1fd3 Nvidia ("The story is far from over…"), a70e1fd3 Rajab ("Remember, Rajab is
 // sacred, but distinguish…") e 34d687f4 Leo (o poema sem ponto final). Mecânico: zero modelo, zero rede, zero gasto.
-// 'off' = a base byte a byte (git show).
+// 'off' = a base byte a byte (git show), mais a regra de fotos de 0d847b7f7.
 import { execSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { withPhotoInstruction } from './test-support/photo-instruction-1812.mjs'
 
 const BASE = '36566e0f0' // a escrita v3 (KINEO-ESCRITA-V3-1112), de que este ramo nasce
 let ok = 0
@@ -144,14 +145,15 @@ async function bateria(muts = {}) {
   const narrMara = VERSOS_MARA.join(' ')
   const cenasMara = VERSOS_MARA.map((v) => ({ prompt: `Photoreal film. Depict this exact action and setting: ${v} Mouth closed, no speaking.`, voiceover: v, seconds: 9 }))
   const REFS_MARA = [{ url: 'https://v3b.fal.media/files/b/mara.jpg', tipo: 'humano', descricao: 'Mara' }]
-  const iguais = (a, b) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) === JSON.stringify(b.blocos.map((x) => x.input.prompt))
+  const iguais = (a, b, fotosNaBase = 0) => JSON.stringify(a.blocos.map((x) => x.input.prompt)) ===
+    JSON.stringify(b.blocos.map((x) => withPhotoInstruction(x.input.prompt, fotosNaBase)))
   r.F8_fim_filmavel_igual_a_antes = iguais(monta(MB, cenasMara, narrMara, []), monta(MBoff, cenasMara, narrMara, [])) && iguais(monta(MB, cenasMara, narrMara, REFS_MARA), monta(MBoff, cenasMara, narrMara, REFS_MARA))
   const curta = 'She lit the wick herself and the beam swept out over the black water.'
   const pfCurta = 'Photoreal film. A lighthouse on a cliff at night. Mara (<IMAGE_REF_0>) clearly visible in the foreground. Mouth closed, no speaking.'
   r.F8c_frase_curta_igual_a_antes = L.planoFinalComUltimaFrase0912(pfCurta, curta, 512) === Loff.planoFinalComUltimaFrase0912(pfCurta, curta, 512)
   r.F12_off_igual_a_base = iguais(monta(MBoff, cenasDaFala(MBoff, NVIDIA), NVIDIA, []), monta(MBbase, cenasDaFala(MBbase, NVIDIA), NVIDIA, []))
     && iguais(monta(MBoff, cenasDaFala(MBoff, RAJAB), RAJAB, []), monta(MBbase, cenasDaFala(MBbase, RAJAB), RAJAB, []))
-    && iguais(monta(MBoff, cenasLeo, POEMA, REFS_LEO), monta(MBbase, cenasLeo, POEMA, REFS_LEO))
+    && iguais(monta(MBoff, cenasLeo, POEMA, REFS_LEO), monta(MBbase, cenasLeo, POEMA, REFS_LEO), REFS_LEO.length)
   return { r, fimNv, fimRj, fimLeo: ultimoPlano(monta(MB, cenasLeo, POEMA, REFS_LEO)) }
 }
 

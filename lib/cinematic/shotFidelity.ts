@@ -51,10 +51,21 @@ function restoreObservation(shot: string, speech: string) {
   return shot.slice(0,start) + core.replace(' '+shown[2]+' ', ' watches ') + shot.slice(end)
 }
 
+// Only discount complete background sentences when checking an observation.
+// "Leaves" can still be a departure, and a character or object can turn.
+// Keep the original text for every other decision, including timing.
+const ambientSentence = /(^|[.!] )(?:(?:the )?(?:(?:morning|evening) )?(?:light|sunlight) turns (?:gold|golden|red|pink|orange)(?: on the (?:garden )?wall)?|(?:the |autumn )leaves (?:fall|rustle|flutter)(?: in the wind)?)(?=[.!](?: |$))/gi
 export function restoreObservations(shots: string[], lines: readonly string[]) {
   if (shots.length !== lines.length || shots.some(s => guarded.test(s)) ||
-      unconfirmedClaim(lines.join(' ')) || !independentBeats(lines)) return
-  for (let i = 0; i < shots.length; i++) shots[i] = restoreObservation(shots[i], lines[i])
+      unconfirmedClaim(lines.join(' ')) || !independentBeats(lines.map(l => l.replace(ambientSentence, '$1ambient')))) return
+  const restored = new Set<number>()
+  for (let i = 0; i < shots.length; i++) {
+    const next = restoreObservation(shots[i], lines[i])
+    if (next === shots[i]) continue
+    shots[i] = next
+    restored.add(i)
+  }
+  return restored
 }
 
 // When the script both opens and closes a prop, only the ordered Cartoon
