@@ -70,6 +70,30 @@ function short(shots, lines, opts={}) {
   return result.split('\n').slice(1)
 }
 for (const look of ['animated3d','photoreal','anime']) {
+  await check('15 s reject retracted actions and speculative state changes '+look,()=>{
+    const plan=['The girl arrives.','The girl watches the wooden box.','The girl smiles.']
+    const action=lines=>short(plan,lines,{look,manual:false})[1]
+    for(const lines of [['The rumor that','the girl opens the box','is false.'],
+      ['A ideia de que','a menina abre a caixa','é falsa.'],['El rumor de que','la niña abre la caja','es falso.']]){
+      assert.ok(action(lines).includes('watches the wooden box.'))
+    }
+    assert.ok(action(['“Who is there?”','The girl opens the box.','She smiles.']).includes('opens the wooden box.'))
+    const light=lines=>short(['A quiet shore.','The lighthouse shines.','A boat passes.'],lines,{look,manual:false})[1]
+    for(const lines of [['It rains.','The lighthouse went dark?','It stays lit.'],
+      ['The rumor that','the lighthouse went dark','is false.'],
+      ['What if','the keeper was gone','tonight?'],
+      ['Será que','o farol apagou','mesmo?'],
+      ['La noche cae.','Quizás el faro se apagó.','Una ola.']]){
+      assert.doesNotMatch(light(lines),/Show the changed state|Show the absence through clues/)
+    }
+    for(const lines of [['“Quem está aí?”','O farol se apagou.','Silêncio.'],
+      ['It rains.','The lighthouse went dark. Did you hear that?','A wave.'],
+      ['Chovia.','O farol apagou, talvez por causa da chuva.','Silêncio.'],
+      ['Chovia.','O farol piscou e se apagou.','Silêncio.']]){
+      assert.ok(light(lines).includes('Show the changed state'))
+    }
+    assert.doesNotMatch(light(['It rains.','A wave rose, perhaps because the lighthouse went dark.','A wave.']),/Show the changed state/)
+  })
   await check('15 s only supply a missing prop color on a confirmed clean plan '+look,()=>{
     const card='Identity: A girl in a red dress. '
     const run=(overrides={},item='wooden box',end='A menina sorri.')=>short([
@@ -321,6 +345,18 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
       if (manualShots) assert.equal(first(result),first(original))
       else {
         assert.ok(first(result).includes('Depict this exact action and setting: The girl opens the wooden box. Empty room.'))
+        const qScenes=scenes.map((c,i)=>i?c:{...c,voiceover:'The girl opens the wooden box?'})
+        const question=await dispatch({...args,cenas:qScenes,narracaoCompleta:qScenes.map(c=>c.voiceover).join(' '),
+          revisarBlocos1112:async e=>judge({...e,protagonista:null,rubricaNaFala:false})})
+        assert.ok(question.narracoes.join(' ').includes('The girl opens the wooden box?'))
+        assert.ok(first(question).includes('Empty room.'))
+        assert.ok(!first(question).includes('Depict this exact action'))
+        assert.deepEqual(question.clipSeconds,original.clipSeconds)
+        const factThenQuestion=scenes.map((c,i)=>i?c:{...c,voiceover:'The girl opens the box. Why?'})
+        const fact=await dispatch({...args,cenas:factThenQuestion,narracaoCompleta:factThenQuestion.map(c=>c.voiceover).join(' '),
+          revisarBlocos1112:async e=>judge({...e,protagonista:null,rubricaNaFala:false})})
+        assert.ok(first(fact).includes('Depict this exact action and setting: The girl opens the box. Empty room.'))
+        assert.ok(fact.narracoes.join(' ').includes('The girl opens the box. Why?'))
         for (const joined of [false,true]) {
           const split=scenes.map((c,i)=>i!==0||!joined?c:{...c,voiceover:c.voiceover.slice(0,-1)})
           const altered=await dispatch({...args,cenas:split,
@@ -329,6 +365,25 @@ for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for (const cartoon of 
           assert.ok(!first(altered).includes('Depict this exact action and setting:'))
         }
       }
+    }
+  })
+}
+for (const seconds of STANDARD_DURATIONS.filter(s=>s>15)) for(const animated of [true,false]) {
+  await check('questions stay in the voice across sentence cuts '+seconds+' '+animated,()=>{
+    const n=Math.ceil(seconds/15)
+    const lines=Array.from({length:n},(_,i)=>i
+      ? 'A quiet summer breeze gently carries leaves across the garden. '.repeat(Math.ceil((seconds*2.79-12)/((n-1)*10))).trim()
+      : 'The girl opens the wooden box? No, she leaves the box locked.')
+    const cenas=lines.map((voiceover,i)=>({prompt:i?'Leaves float above the garden.':'The girl watches the locked wooden box.',voiceover,seconds:seconds/n}))
+    for (const mode of ['public','off']) {
+      const r=plan({modo:'public',casaExata:false,segundosAlvo:seconds,aspecto:'9:16',manualShots:false,
+        estiloVisual:animated?'3D animated film':'Photoreal film',cartoon:animated?{lead:{name:'Ana',sheet:'A girl in a red dress'}}:undefined,
+        cenas,narracaoCompleta:lines.join(' '),modoFalaXImagem0912:mode,palavrasPorSegundo:2.79})
+      assert.equal(!!r.falaXImagem0912,mode==='public')
+      const body=r.blocos.flatMap(b=>b.input.prompt.split('\n').slice(1))
+      assert.ok(body[0].includes('watches the locked wooden box.'))
+      assert.ok(!body.some(s=>s.includes('Depict this exact action')&&s.includes('?')))
+      assert.equal(r.blocos.map(b=>b.narracaoDoBloco).join(' '),lines.join(' '))
     }
   })
 }

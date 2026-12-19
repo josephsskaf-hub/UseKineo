@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats } from '@/lib/cinematic/shotFidelity'
+import { directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, unconfirmedClaim } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -398,7 +398,9 @@ function desdobrarGrupoPorFrase0612(
     const somaPal = frasesFinais.reduce((acc, f) => acc + Math.max(1, palavras(f).length), 0)
     for (const frase of frasesFinais) {
       const pesoFrase = g.peso * (Math.max(1, palavras(frase).length) / somaPal)
-      const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
+      // Keep the cut and its duration, but never direct a question as an event.
+      const baseFrase = unconfirmedClaim(frase) ? preparaPlano(g.cena.prompt)
+        : `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
       const traduzidoFrase = natural0812
         ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(baseFrase, refs.length)
@@ -422,7 +424,7 @@ function promptDoPlanoFalado0912(
 ): { prompt: string; held?: true } {
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
-  if (plano.frasesNaCena <= 1) {
+  if (plano.frasesNaCena <= 1 || unconfirmedClaim(plano.frase)) {
     corpo = vincularReferenciasNoPlano0612(traduz(preparaPlano(cena.prompt)), plano.frase, refs, natural0812)
     // A spoken phrase can straddle a cut. The second half should see the
     // result, without asking the character to repeat a completed gesture.

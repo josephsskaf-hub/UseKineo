@@ -8,7 +8,7 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
-import { directReturningAction } from './shotFidelity'
+import { directReturningAction, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
@@ -344,6 +344,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }
   }
   if (final) corpo[corpo.length - 1] = anexa0812(corpo[corpo.length - 1], OMNI15_CLAUSULA_FINAL_0812)
+  const claims = visualClaims(falas)
   if (fiel && falas.some(Boolean)) {
     cabeca = anexa0812(cabeca, OMNI15_CLAUSULA_FIEL_0812)
     const ausencia = guiaMotorLigado0812(ctx.modos?.ausencia ?? OMNI15_AUSENCIA_0812, ctx.casaExata)
@@ -370,10 +371,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
       if (boca) cabeca = anexa0812(cabeca, 'Off-screen narration only. No lip sync or invented dialogue. Keep mouths relaxed and closed except during scripted actions.')
       if (falas.length === corpo.length) {
         for (let k = 0; k < corpo.length; k++) {
-          if (ausencia && falaDeAusencia0812(falas[k])) corpo[k] = anexa0812(corpo[k], 'Show the absence through clues. Keep the missing subject out of frame, without removing witnesses or searchers.')
-          if (estado && falaDeEstado0812(falas[k])) {
+          if (ausencia && falaDeAusencia0812(claims[k])) corpo[k] = anexa0812(corpo[k], 'Show the absence through clues. Keep the missing subject out of frame, without removing witnesses or searchers.')
+          if (estado && falaDeEstado0812(claims[k])) {
             const light = /\b(?:light|lighthouse|lamp|lantern|farol|luz|faro)\b/i
-            const blackout = light.test(falas[k]) && light.test(corpo[k]) && /\b(?:went dark|went out|se apag[oó]|apagou)\b/i.test(falas[k])
+            const blackout = light.test(claims[k]) && light.test(corpo[k]) && /\b(?:went dark|went out|se apag[oó]|apagou)\b/i.test(claims[k])
             corpo[k] = anexa0812(corpo[k], blackout
               ? 'Show the changed state of the extinguished light: no beam or glow until the scripted relighting.'
               : 'Show the changed state of the affected object. No automatic restart or reset between cuts.')
@@ -394,7 +395,7 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     if (hint && result.length + hint.length + 1 <= 20_000) result = result.replace('\n', ' ' + hint + '\n')
   }
   if (continuity && fiel && !ctx.manualShots && falas.length === memoryShots.length && falas.every(Boolean)) {
-    const notes = memoryShots.map((shot, i) => contactDirection(shot, falas[i], i + 1)).filter(Boolean).join(' ')
+    const notes = memoryShots.map((shot, i) => claims[i] === falas[i] ? contactDirection(shot, falas[i], i + 1) : '').filter(Boolean).join(' ')
     if (notes && result.length + notes.length + 1 <= 20_000) result = result.replace('\n', ' ' + notes + '\n')
   }
   // Long cast descriptions can look like the instruction to perform. Separate

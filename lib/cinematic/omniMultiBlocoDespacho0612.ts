@@ -1,5 +1,6 @@
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
+import { visualClaims } from './shotFidelity'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
@@ -115,6 +116,7 @@ type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 function reviewLines(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[]) {
   const clean = (s: string) => s.replace(/\s+/g,' ').trim()
   const lines = scenes.filter(c => c && clean(c.prompt)).map(c => clean(c.voiceover ?? ''))
+  const claims = visualClaims(lines)
   const voice = plan.costura.narracaoCompleta
   const aligned = lines.every(Boolean) && lines.join(' ') === voice &&
     clean(plan.blocos.map(b => b.narracaoDoBloco).join(' ')) === voice
@@ -134,7 +136,7 @@ function reviewLines(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlo
       const span = spans[i]
       if (!aligned || counts[i] !== 1 || !span || span.start < start || span.end > word) return ''
       if ((i > 0 && !/[.!?]$/.test(lines[i-1])) || (i < lines.length-1 && !/[.!?]$/.test(lines[i]))) return ''
-      return falaSemRubrica1112(lines[i]).texto
+      return falaSemRubrica1112(claims[i]).texto
     })
   })
 }

@@ -110,14 +110,47 @@ export function independentBeats(lines: readonly string[]) {
     /\b(?:passaros?|pajaros?|birds?|sinos?|campanas?|bells?|nem|tampouco|jamais|ni|tampoco|jamas)\b/.test(s))
 }
 
-// A word-aligned cut can separate "if" from the gesture it qualifies.
-// Leave only that fragmented sentence alone, not the entire story.
+// A narrator can ask about an action or explicitly deny a report of it.
+// Never turn that speech into a new visual instruction. Keep the narration
+// intact, even when the question mark or denial falls in the next shot.
+export function unconfirmedClaim(text: string) {
+  const s = fold(text)
+  // A modal in a later clause ("she drew it before it could disappear")
+  // does not invalidate the action that already happened.
+  return /[?¿？؟]|^(?:e se|if|what if|even if)\b|\b(?:rumou?rs?|boatos?|rumores|perhaps|maybe|possibly|talvez|tal vez|quizas?|puede que|pode ser que)\b/.test(s) ||
+    /\b(?:(?:is|was|es|era|e|foi) (?:false|untrue|fals[oa]|mentira|a lie)|(?:is|was) not true|nao e verdade|no es verdad)\b/.test(s)
+}
+
+// A question can straddle shots or follow a complete fact in one shot.
+// Keep each confirmed fragment in its original shot. These lines are for
+// visual inference only, never for audio or subtitles.
+export function visualClaims(lines: readonly string[]) {
+  const result = lines.map(() => '')
+  const parts = lines.flatMap((line, i) => line.split(/(?<=[.!?？؟]["'”’»)\]]{0,3})\s+/).map(text => ({i,text})))
+  let start = 0
+  for (let j=0; j<parts.length; j++) {
+    if (j < parts.length-1 && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(parts[j].text)) continue
+    const sentence = parts.slice(start,j+1)
+    // A stated result can have a speculative cause. Keep only the result.
+    if (sentence.length === 1 && !/[?¿？؟]/.test(sentence[0].text)) {
+      sentence[0].text = sentence[0].text.replace(/,\s+(?:(?:perhaps|maybe|possibly) because|talvez por|(?:tal vez|quiz[aá]s?) por)\b.*/iu, '.')
+    }
+    if (!unconfirmedClaim(sentence.map(p => p.text).join(' '))) {
+      for (const {i,text} of sentence) result[i] = (result[i] + ' ' + text).trim()
+    }
+    start = j+1
+  }
+  return result
+}
+
+// A word-aligned cut can separate a negation from the gesture it qualifies.
 function ambiguousFragments(lines: readonly string[]) {
   const skip = new Set<number>()
   let start = 0
   for (let i=0; i<lines.length; i++) {
-    if (i < lines.length-1 && !/[.!?]$/.test(lines[i].trim())) continue
-    if (start < i && lines.slice(start,i+1).some(uncertainBeat)) {
+    if (i < lines.length-1 && !/[.!?？؟]["'”’»)\]]{0,3}$/.test(lines[i].trim())) continue
+    const parts = lines.slice(start,i+1)
+    if (unconfirmedClaim(parts.join(' ')) || (start < i && parts.some(uncertainBeat))) {
       for (let j=start; j<=i; j++) skip.add(j)
     }
     start = i+1
