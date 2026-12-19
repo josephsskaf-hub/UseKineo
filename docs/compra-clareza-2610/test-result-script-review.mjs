@@ -228,15 +228,45 @@ function canonical(node, root, stripVersion = false) {
   const text = printer.printNode(ts.EmitHint.Unspecified, transformed.transformed[0], root)
   transformed.dispose(); return text
 }
+const offerFile = 'components/premiere/FilmDeliveryPlanOffer.tsx'
+const offerAst = parse(read(offerFile), offerFile)
+const isEvent = n => ts.isCallExpression(n) && n.expression.getText() === 'trackEvent'
+// The short pricing link moved out of GenerateClient. Follow its actual
+// click handler at that JSX position, never all events in the shared module.
+function shortLinkClick(root, offer) {
+  const imports = find(root, n => ts.isImportDeclaration(n) && n.moduleSpecifier.text === '@/components/premiere/FilmDeliveryPlanOffer')
+  assert.ok(imports.some(n => n.importClause?.namedBindings?.elements?.some(e =>
+    e.name.text === 'ShortPlanLink' && (!e.propertyName || e.propertyName.text === e.name.text))))
+  const links = find(root, n => tag(n) === 'ShortPlanLink')
+  assert.equal(links.length, 1, 'one mounted short plan link')
+  const [link] = links
+  assert.equal(expression(link, 'campaign')?.getText(), 'intentCampaign')
+  assert.ok(ts.isBinaryExpression(link.parent) && link.parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+    link.parent.left.getText() === 'shortPlansBelowPlayer' && link.parent.right === link)
+  const component = named(offer, 'ShortPlanLink')
+  const anchors = find(component, n => tag(n) === 'a')
+  assert.equal(anchors.length, 1)
+  const click = expression(anchors[0], 'onClick')
+  assert.ok(click && ts.isArrowFunction(click))
+  const events = find(component, isEvent)
+  assert.equal(events.length, 1, 'only the original plan event')
+  assert.equal(find(click, isEvent)[0], events[0], 'event attached to the link click')
+  assert.equal(events[0].arguments[0]?.text, 'film_delivery_next_offer_clicked')
+  return { link, event: events[0] }
+}
 // The October launch and the last reviewed editor are distinct comparisons.
 // Keep the original checks for that release and guard *all* current events
 // and financial handlers against the approved editor, including unrelated additions.
-function verifyBillingAndEvents(baseAst, ast) {
+function verifyBillingAndEvents(baseAst, ast, offer) {
   check('AST telemetry: existing event bodies preserved, additions contain only version constant', () => {
-    const events = root => find(root, n => ts.isCallExpression(n) && n.expression.getText(root) === 'trackEvent')
-    const current = events(ast), before = events(baseAst)
+    const moved = offer && shortLinkClick(ast, offer)
+    const current = find(ast, n => isEvent(n) || n === moved?.link).map(n => n === moved?.link ? moved.event : n)
+    const before = find(baseAst, isEvent)
     assert.equal(current.length, before.length, 'no additional event carries the edited script')
-    for (let i = 0; i < current.length; i++) assert.equal(canonical(current[i], ast, true), canonical(before[i], baseAst, true), `event ${i} payload preserved`)
+    for (let i = 0; i < current.length; i++) {
+      const event = current[i]
+      assert.equal(canonical(event, event.getSourceFile(), event !== moved?.event), canonical(before[i], baseAst, true), `event ${i} payload preserved`)
+    }
     const versions = find(ast, n => ts.isPropertyAssignment(n) && n.name.getText(ast) === 'value_copy_version')
     assert.ok(versions.length > 0)
     for (const p of versions) assert.equal(p.initializer.getText(ast), 'POST_VIDEO_CAPACITY_VERSION')
@@ -267,7 +297,13 @@ function verifyBillingAndEvents(baseAst, ast) {
   })
 }
 verifyBillingAndEvents(parse(atCommit(BASE)), parse(atCommit('0f9c3815b7a5f163c0c37d72405206679931c1cd')))
-verifyBillingAndEvents(parse(atCommit('5ccf7d51647e217fd55f6e12c209f94cc90d7773')), ast)
+verifyBillingAndEvents(parse(atCommit('5ccf7d51647e217fd55f6e12c209f94cc90d7773')), ast, offerAst)
+check('a disconnected or renamed short link event fails the editor contract', () => {
+  for (const broken of [offerAst.text.replace('onClick=', 'onMouseOver='), offerAst.text.replace('film_delivery_next_offer_clicked', 'other_click')]) {
+    assert.throws(() => shortLinkClick(ast, parse(broken, offerFile)), assert.AssertionError)
+  }
+  assert.throws(() => shortLinkClick(parse(source.replace('<ShortPlanLink ', '<OtherLink ')), offerAst), /one mounted short plan link/)
+})
 
 check('behavioral mutants are rejected', () => {
   let killed = 0
