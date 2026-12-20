@@ -1,5 +1,6 @@
 import { fields, portraitAction, readBeat, withoutPageDirection } from './shotBeat'
 import { visualClaims } from './shotFidelity'
+import { readContinuity, shotCast } from './propContinuity'
 import { eixoCurtoKling4, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { KLING25_SHOT_AXES } from './klingShots'
 
@@ -42,24 +43,45 @@ function compareShots(prompt: unknown, lines: readonly string[] | undefined, sec
   if (!header.trim() || shots.length !== lines.length) return
   const claims = visualClaims(lines)
   const counts = { checked: 0, skipped: 0, mismatched: 0, actor: 0, action: 0, object: 0,
-    recipient: 0, place: 0, color: 0, state: 0 }
+    recipient: 0, place: 0, color: 0, state: 0, missingIdentity: 0 }
   let end = 0
+  const visuals = []
   for (const [i,row] of shots.entries()) {
     const shot = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/.exec(row)
     if (!shot || Number(shot[1]) !== end || Number(shot[2]) <= end || Number(shot[3]) !== i+1) return
     end = Number(shot[2])
+    visuals.push(readContinuity(visualPart(shot[4])))
+  }
+  if (end !== seconds) return
+  const cast = shotCast(visuals.map(v=>v.text))
+  const priorStates = new Map<string,string>()
+  for (const [i,{text:part,first,state,expectedActions}] of visuals.entries()) {
     const standalone = (i === 0 || !lines[i-1] || /[.!?]$/.test(lines[i-1].trim())) &&
       (i === lines.length-1 || /[.!?]$/.test(lines[i].trim()))
-    const requested = standalone && claims[i] === lines[i].trim() && readBeat(claims[i])
-    const part = visualPart(shot[4])
-    const shown = portraitAction(part)?.beat ?? readBeat(part)
+    if (!standalone || claims[i] !== lines[i].trim()) { counts.skipped++; continue }
+    const named = cast.at(i,claims[i])
+    const requested = named?.requested ?? readBeat(claims[i])
+    const shown = named?.shown ?? portraitAction(part)?.beat ?? readBeat(part)
     if (!requested || !shown) { counts.skipped++; continue }
     // Missing detail is inconclusive. Only count a conflict on two explicit facts.
     const conflicts = fields.filter(k => requested[k] && shown[k] && requested[k] !== shown[k])
+    if (expectedActions && !expectedActions.includes(requested.action) && !conflicts.includes('action'))
+      conflicts.push('action')
+    if (requested.object) {
+      const key = [requested.actor,requested.color,requested.object].join('/')
+      const expected = requested.state ?? priorStates.get(key)
+      if (state && expected && state !== expected && !conflicts.includes('state')) conflicts.push('state')
+      if (requested.state) priorStates.set(key,requested.state)
+    }
+    // A returning name alone can establish the action, but not the visual
+    // design. A missing anchor is a coverage gap, not a confirmed swap.
+    if (named?.missing && first === undefined) counts.missingIdentity++
+    if ((named?.wrongCard || (first !== undefined && (first >= i || first !== named?.first))) &&
+        !conflicts.includes('actor')) conflicts.push('actor')
     if (!conflicts.length && fields.some(k => requested[k] && !shown[k])) { counts.skipped++; continue }
     counts.checked++
     if (conflicts.length) counts.mismatched++
     for (const key of conflicts) counts[key]++
   }
-  return end === seconds ? counts : undefined
+  return counts
 }

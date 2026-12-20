@@ -1,6 +1,7 @@
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
-import { visualClaims } from './shotFidelity'
+import { independentBeats, visualClaims } from './shotFidelity'
+import { propDirections } from './propContinuity'
 import { inspectFinalShots, sumShotAudits } from './finalShotAudit'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
@@ -18,6 +19,7 @@ import { pairShot } from '@/lib/kidsCartoon/pair1312'
 import {
   OMNI_MULTIBLOCO_0612,
   OMNI_PROMPT_MAX_CHARS,
+  OMNI_SHOT_MAX_CODEPOINTS,
   OMNI_MULTIBLOCO_0612_VERSAO,
   omniMultiBlocoLigado,
   montarBlocosOmni0612,
@@ -141,6 +143,47 @@ function reviewLines(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlo
       return falaSemRubrica1112(claims[i]).texto
     })
   })
+}
+
+// An independent request for the next block cannot see a shot number in
+// the previous block. Require complete visual and spoken evidence in order,
+// without borrowing from split scenes or adding cross-block references.
+function protectPropSequence(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[],
+  confirms: (lines: readonly string[]) => boolean) {
+  const shots = plan.blocos.flatMap(b => b.planosCurtos)
+  if (shots.length !== scenes.length || shots.length > 24 ||
+      shots.some((shot,i) => shot.cenaIndice !== i || shot.prompt !== scenes[i].prompt)) return
+  const lines = reviewLines(plan,scenes).flat()
+  if (!lines.every(Boolean) || !independentBeats(lines) || !confirms(lines)) return
+  const notes = propDirections(shots.map(s=>s.prompt),lines,null,true)
+  if (!notes) return
+  const updates: string[] = []
+  for (const block of plan.blocos) {
+    const rows = String(block.input.prompt).split('\n')
+    if (rows.length !== block.planosCurtos.length+1) return
+    for (const [i,shot] of block.planosCurtos.entries()) {
+      const note = notes[shot.cenaIndice]
+      if (!note) continue
+      if (!rows[i+1].endsWith('hard cut): '+shot.prompt) ||
+          Array.from(shot.prompt+' '+note).length > OMNI_SHOT_MAX_CODEPOINTS) return
+      rows[i+1] += ' '+note
+    }
+    const prompt = rows.join('\n')
+    if (prompt.length > OMNI_PROMPT_MAX_CHARS) return
+    updates.push(prompt)
+  }
+  // Install both ends together, before any external review. Mark only the
+  // two proven actions so that other shots remain available for editing.
+  for (const [i,block] of plan.blocos.entries()) {
+    block.input.prompt = updates[i]
+    for (const shot of block.planosCurtos) {
+      const note = notes[shot.cenaIndice]
+      if (note) {
+        shot.prompt += ' '+note
+        shot.confirmedSequenceBeat = true
+      }
+    }
+  }
 }
 
 // A proposed visual correction may not delete, add, reorder or retime shots.
@@ -267,6 +310,10 @@ export async function despacharOmniMultiBloco0612(args: {
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
   if (!plano || plano.blocos.length < 2) return null
+  if (args.manualShots === false && args.confirmsSequence && !args.privatePair && !args.referencias?.length &&
+      !args.cartoon?.editor && !args.cenas.some(c=>c?.stillUrl)) {
+    protectPropSequence(plano,args.cenas,args.confirmsSequence)
+  }
   let escritaAposJuiz1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra ainda tirou do texto do juiz
   let stillComoReferencia1112 = 0 // KINEO-PROTAGONISTA-POR-STILL-1112 — quantos blocos passaram a usar o still do bloco 1 como referência
   let originaisDoStill1112: Record<number, { model: string; input: Record<string, unknown> }> = {} // KINEO-PROTAGONISTA-VOLTA-1112 (c) — o pedido de antes da troca, por bloco

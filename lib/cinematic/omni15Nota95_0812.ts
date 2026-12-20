@@ -8,8 +8,9 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
+import { propDirections, type ShotSources } from './propContinuity'
 import { cast, fold, restoreReturningSubject } from './shotBeat'
-import { directAfterOpening, directReturningAction, restoreObservations, visualClaims } from './shotFidelity'
+import { directAfterOpening, directReturningAction, independentBeats, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
@@ -53,7 +54,7 @@ export function semRotulosDeFalante0812(texto: string, rotulos: readonly string[
 export function falaSemRotuloLigada0812(ctx: { casaExata: boolean; falado?: boolean; modo?: ModoMotorGuia0812 }): boolean {
   return ctx.falado !== true && guiaMotorLigado0812(ctx.modo ?? OMNI15_FALA_SEM_ROTULO_0812, ctx.casaExata)
 }
-export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; noVisualReference?: boolean; openingStillOnly?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812; preserveEditorMotion?: boolean }
+export type ContextoOmni15_0812 = { casaExata: boolean; look?: string; manualShots?: boolean; plannerShots?: ReturnType<typeof cartoonShotPolicy>; noVisualReference?: boolean; openingStillOnly?: boolean; falas?: readonly string[]; modos?: ModosOmni15_0812; preserveEditorMotion?: boolean; shotSources?: ShotSources }
 
 const LINHA_DO_PLANO_0812 = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/
 const limpa0812 = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -493,6 +494,29 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
     }).join('\n')
     if (repeated?.cue && labeled.length + repeated.cue.length + 1 <= 20_000)
       return labeled.replace('\n', ' ' + repeated.cue + '\n')
+    // Preserve the approved opening and literal actions. Only the generated
+    // first frame is eligible, never customer photos or an inherited episode.
+    if (!repeated && directMotion && ctx.openingStillOnly === true && ctx.noVisualReference === false &&
+        photoDirected && ctx.shotSources !== undefined && ctx.plannerShots &&
+        ctx.plannerShots.confirmsSequence?.(falas) && independentBeats(falas) &&
+        !/(?:REFERENCES:|@(?:image|video|audio)|<image_ref_)/i.test(cabeca) &&
+        !cardChange(memoryShots,falas.join(' ')) &&
+        memoryShots.every((shot,i)=>shot === originais[i] && claims[i] === falas[i])) {
+      const cues = propDirections(memoryShots,falas,ctx.shotSources)
+      if (cues) {
+        const rows = labeled.split('\n')
+        const complete = cues.every((cue,i) => {
+          if (!cue) return true
+          const at = rows[i+1].indexOf(memoryShots[i])
+          if (at < 0) return false
+          const end = at + memoryShots[i].length
+          rows[i+1] = rows[i+1].slice(0,end)+' '+cue+rows[i+1].slice(end)
+          return true
+        })
+        const directed = rows.join('\n')
+        if (complete && directed.length <= 20_000) return directed
+      }
+    }
     if (labeled.length <= 20_000) return labeled
   }
   return result

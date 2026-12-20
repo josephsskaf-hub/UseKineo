@@ -91,10 +91,11 @@ export function readBeat(text: string): Beat | undefined {
 // another clause, a reference or a second actor as part of the wardrobe.
 const portrait = /^Identity: (?:a|an|the) (girl|boy|woman|man|fox|rabbit|dog|cat|dragon) (?:with|wearing|in) ([a-z ,'-]{1,180})\. (?:Shot action: )?(The [a-z -]+\.)$/
 const trait = /^(?:a|an|and|with|wearing|short|long|curly|straight|wavy|small|big|round|dark|light|ginger|blond|blonde|brown|black|white|gray|grey|blue|green|yellow|orange|red|purple|pink|hair|braids|eyes|fur|tail|ears|spots|stripes|hat|jacket|hoodie|dress|shirt|scarf|coat|collar|backpack|shoes)$/
+export const portraitTraits = (s: string) => s.split(/[, ]+/).every(token => trait.test(token))
 export function portraitAction(shot: string) {
   const card = portrait.exec(shot)
   if (!card || !/\b(?:hair|eyes|fur|tail|ears|braids|spots|stripes|jacket|shirt|dress|scarf|coat|collar)\b/.test(card[2]) ||
-      !card[2].split(/[, ]+/).every(token => trait.test(token))) return
+      !portraitTraits(card[2])) return
   const beat = readBeat(card[3])
   if (!beat || beat.actor !== card[1]) return
   return { beat, action: card[3], prefix: shot.slice(0, -card[3].length) }
