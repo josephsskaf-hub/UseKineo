@@ -8,9 +8,9 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
-import { directSceneSequence, type ShotSources } from './propContinuity'
+import { agreesWithShotSources, directSceneSequence, type ShotSources } from './propContinuity'
 import { cast, fold, restoreReturningSubject } from './shotBeat'
-import { directAfterOpening, directReturningAction, independentBeats, restoreObservations, visualClaims } from './shotFidelity'
+import { directAfterOpening, directReturningAction, independentBeats, repeatedMiddleBeat, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
 import { guiaMotorLigado0812, type ModoMotorGuia0812 } from './motoresGuias0812'
 
@@ -322,6 +322,13 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
   if (continuity && fiel && directMotion && ctx.plannerShots) {
     if (identidade && !namedPhotos && ctx.manualShots === false && ctx.plannerShots.confirmsSequence?.(falas, 'motion')) {
       const unreferenced = autoCast && ctx.noVisualReference === true
+      if ((unreferenced || (photoDirected && ctx.openingStillOnly === true && ctx.noVisualReference === false)) &&
+          !/(?:REFERENCES:|@(?:image|video|audio)|<image_ref_)/i.test(cabeca) && ctx.plannerShots.confirmsSequence(falas) &&
+          ctx.shotSources !== undefined && (!ctx.shotSources || (ctx.shotSources.groups.length === falas.length &&
+            ctx.shotSources.groups.every(g => g.length === 1))) && agreesWithShotSources(falas,ctx.shotSources)) {
+        const middle = repeatedMiddleBeat(corpo, falas)
+        if (middle) corpo[middle.index] = middle.text
+      }
       if (unreferenced && !cardChange(corpo,falas.join(' '))) castOutfits = restoreReturningSubject(corpo,falas)
       if (unreferenced) restoreObservations(corpo, falas)
       else if (ctx.openingStillOnly === true && cabeca.includes('The provided image is the first frame of shot 1.')) {

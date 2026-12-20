@@ -4,7 +4,7 @@ import type { SecaoDoRoteiro } from '../kling4QuatroPlanos'
 // The split adapter can drop a visual hint when it divides a shot. Require
 // agreement all the way back to each source section before adding direction.
 export type ShotSources = { groups: readonly (readonly number[])[]; sections: readonly SecaoDoRoteiro[] } | null
-function agrees(lines: readonly string[], source: ShotSources) {
+export function agreesWithShotSources(lines: readonly string[], source: ShotSources) {
   if (source === null) return true // route explicitly confirmed an unsplit plan
   const clean = (s: unknown) => typeof s === 'string' && s.length <= 320
     ? s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/\.$/,'') : ''
@@ -110,7 +110,7 @@ const definiteAction = /^(?:The [a-z]+|(?:O|A|El|La) \p{Ll}+|\p{Lu}\p{Ll}+) (?:(
 // Never infer left/right, a low starting position or another object's presence.
 export function propDirections(parts: readonly string[], lines: readonly string[], source: ShotSources, multiBlock = false) {
   if (parts.length < 2 || parts.length > (multiBlock ? 24 : 6) || parts.length !== lines.length ||
-      lines.some(v=>v.length>180) || parts.some(v=>v.length>640) || !agrees(lines,source)) return
+      lines.some(v=>v.length>180) || parts.some(v=>v.length>640) || !agreesWithShotSources(lines,source)) return
   const {at,members} = shotCast(parts)
   if (new Set([...members.keys()].map(fold)).size !== members.size ||
       new Set([...members.values()].map(m=>m.design)).size !== members.size) return
@@ -156,7 +156,7 @@ export function propDirections(parts: readonly string[], lines: readonly string[
 // whole cast before attaching any portrait (a later redesign vetoes reuse).
 export function directSceneSequence(parts: readonly string[], lines: readonly string[], source: ShotSources, multiBlock = false) {
   if (parts.length < 2 || parts.length > (multiBlock ? 24 : 6) || parts.length !== lines.length ||
-      lines.some(v=>v.length>180) || parts.some(v=>v.length>640) || !agrees(lines,source)) return
+      lines.some(v=>v.length>180) || parts.some(v=>v.length>640) || !agreesWithShotSources(lines,source)) return
   const {at,members} = shotCast(parts)
   const projected = [...parts]
   if (members.size >= 2 && members.size <= 3) {

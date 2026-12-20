@@ -1,5 +1,5 @@
 import { isMultiBlockDuration } from '@/lib/standardDurations'
-import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
+import { directAfterOpening, directNarratedShots, directReturningAction, holdConfirmedResult, independentBeats, repeatedMiddleBeat, restoreObservations, unconfirmedClaim, visualClaims } from '@/lib/cinematic/shotFidelity'
 // KINEO-OMNI-MULTIBLOCO-0612 [Missão 10x · CEO 06/12: levar filmes de 17-31 s e 35/60 s para o Gemini Omni Flash 1.2 em blocos de até 15 s,
 // atrás de chave 'internal', com costura visual contínua, voz única e legenda única no /api/compose].
 //
@@ -673,6 +673,7 @@ export function montarBlocosOmni0612(args: {
   cartoon?: CartoonCast
   manualShots?: boolean
   confirmsSequence?: (lines: readonly string[], scope?: 'motion') => boolean
+  privatePair?: boolean
   openingStillOnly?: boolean
   segundosAlvo: number
   aspecto?: string | null
@@ -812,7 +813,10 @@ export function montarBlocosOmni0612(args: {
     !visuals.some(s => /Keep distinct designs:|@(?:Image|Video|Audio)|<IMAGE_REF_|https?:/i.test(s)) &&
     independentBeats(editorStory) && !unconfirmedClaim(editorStory.join(' ')) ? cartoon.lead : undefined
   const fromEditor = new Map<number, { before: string; after: string }>()
-  if (confirmedSequence || editorLead) {
+  const middle = confirmedScript && !args.privatePair && !cartoon?.editor && !args.referencias?.length &&
+    (autoCast || (args.openingStillOnly === true && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)))
+    ? repeatedMiddleBeat(corrected,lines,eixoCurtoKling4) : undefined
+  if (confirmedSequence || editorLead || middle) {
     const candidates = [...corrected]
     const confirmed = confirmedSequence && directReturningAction(candidates, lines, autoCast)
     const counts = lines.map(() => 0)
@@ -827,7 +831,8 @@ export function montarBlocosOmni0612(args: {
         const change = catalogGesture(corrected[i], lines[i], editorLead, eixoCurtoKling4(i))
         if (change) fromEditor.set(i, change)
       }
-      if (!confirmed || !confirmed.has(i)) return
+      if (middle?.index === i && counts[i-1] === 1 && counts[i+1] === 1) value = middle.text
+      else if (!confirmed || !confirmed.has(i)) return
       const after = preparaPlano0912(value)
       if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
         gestures.set(i, {before: preparaPlano0912(corrected[i]), after})

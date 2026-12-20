@@ -83,6 +83,9 @@ for(const s of seconds){
   if (s===15) Object.assign(saved.metadata, {version:'nota_auto_v3_regua19',frames:9,defeitos:[
     {origem:'visao',gravidade:'grave',categoria:'PERSONAGEM_TROCOU',quadros:[0,3,4,6],evidencia:'A criatura virou uma pessoa.'}
   ]})
+  if (s===35) Object.assign(saved.metadata,{version:'nota_auto_v3_regua19',frames:makeImages(s).length,defeitos:[
+    {origem:'visao',gravidade:'grave',categoria:'PESSOA_FALTANDO',quadros:[2,3],evidencia:'Missing role in sample.'}
+  ]})
   assert.ok(saved.metadata.film_frames_v1 && !JSON.stringify(saved).includes('fal.media'))
 }
 db.videos.push(film('waiting',85),film('other-owner',80),{...film('clip',8),quality_mode:'clip'})
@@ -140,11 +143,36 @@ assert.equal(flagged.story_crosscheck.status,'conflict')
 assert.equal(flagged.scene_repair_preview.status,'review_only')
 assert.equal(flagged.scene_repair_preview.reason,'disputed')
 assert.equal(flagged.scene_repair_preview.targets.length,0)
-assert.equal(saved.filter(r=>r.metadata.scene_repair_preview).length,1)
+assert.equal(saved.filter(r=>r.metadata.scene_repair_preview).length,2)
 assert.equal(readJudgeEvidence(flagged,'pixel').state,'incomplete')
 assert.ok(flagged.evidence_reasons.includes('story_review_disputed_cast'))
 assert.ok(!JSON.stringify(flagged.story_crosscheck).includes('pessoa'))
-assert.equal(saved.filter(r=>r.metadata.story_crosscheck).length,1)
+assert.equal(saved.filter(r=>r.metadata.story_crosscheck).length,2)
+const absence=saved.find(row=>row.session_id==='movie35').metadata
+assert.equal(absence.score,100)
+assert.equal(absence.story_crosscheck.status,'needs_review')
+assert.deepEqual([...absence.story_crosscheck.primary_frames_zero_based.presence],[2,3])
+assert.ok(absence.evidence_reasons.includes('story_review_disputed_presence'))
+assert.equal(readJudgeEvidence(absence,'pixel').state,'incomplete')
+assert.equal(absence.scene_repair_preview.status,'review_only')
+assert.equal(absence.scene_repair_preview.targets.length,0)
+assert.ok(!JSON.stringify(absence.story_crosscheck).includes('Missing role'))
+assert.equal(db.events.find(x=>x.name==='nota_auto' && x.session_id==='movie35').metadata.nota,9)
+const absent={...swap,categoria:'PESSOA_FALTANDO',quadros:[2,3]}
+const withAbsence=(...defects)=>({...primaryFlags,defects:[absent,...defects]})
+for (const identity_consistent of [true, false, null]) {
+  const other={identity_consistent,story_review:{conflicts:[{kind:'cast'},{kind:'action'}]}}
+  const dispute=crossCheckStory(withAbsence(missed,swap),other)
+  assert.equal(dispute.status,'needs_review')
+  assert.deepEqual([...dispute.unresolved],['presence'])
+}
+for (const override of [{quadros:[2]},{quadros:[1,1]},{quadros:[2,3,9]},{quadros:[-1,2]},{quadros:[1,2.1]},
+  {quadros:['1',2]},{gravidade:'leve'},{origem:'codigo'},{evidencia:'  '},{categoria:'FINAL_FRACO'}]) {
+  assert.equal(crossCheckStory({...primaryFlags,defects:[{...absent,...override}]},clean),null)
+}
+assert.deepEqual([...crossCheckStory(withAbsence({...absent,quadros:[3,4]}),clean).primary_frames_zero_based.presence],[2,3,4])
+assert.equal(crossCheckStory({...primaryFlags,defects:[missed]},clean).status,'needs_review')
+assert.equal(saved.filter(r=>r.metadata.story_crosscheck===undefined).length,3)
 console.log('Queue OK. 5 durations, 5 simulated primary extractions, 0 new fal calls, 10 mocked vision reads. Replays, missing samples and owner isolation passed.')
 
 // Invalid model JSON must not masquerade as a clean eight or prompt another paid read.

@@ -182,3 +182,80 @@ for (const seconds of [30,35,45,60]) for (const look of ['photoreal','animated3d
 }
 assert.ok(counts.untimed>0)
 console.log('PASS separated temporal and scene diagnostics',counts)
+
+// A literal duplicate in the middle must not erase a confirmed transfer.
+// Count only the visual body, never the words embedded in the narration.
+const {repeatedMiddleBeat} = load('lib/cinematic/shotFidelity.ts')
+const key = ['The girl holds the red key.','The girl gives the red key to the boy.','The boy carries the red key.']
+const entries = [key,
+  ['The fox holds the blue ball.','The fox lifts the blue ball.','The fox carries the blue ball.'],
+  ['The girl holds the red box.','The girl opens the red box.','The girl carries the red box.']]
+const copy = (seq,source=0)=>[seq[0],seq[source],...seq.slice(2)]
+for (const script of [
+  key,
+  ['A menina segura a chave vermelha.','A menina entrega a chave vermelha ao menino.','O menino carrega a chave vermelha.'],
+  ['La niña sostiene la llave roja.','La niña entrega la llave roja al niño.','El niño lleva la llave roja.'],
+]) {
+  for (const source of [0,2]) assert.equal(repeatedMiddleBeat(copy(key,source),script).text,key[1])
+}
+for (const [visual,script] of [
+  [key,key], [copy(key),copy(key)], [copy(key),[key[0],key[1].replace('the boy','a boy'),key[2]]],
+  [copy(key),[key[0],key[1].replace('gives','never gives'),key[2]]],
+  [copy(key),[key[0],key[1].replace('The girl','She'),key[2]]],
+  [copy(key),[key[0],key[1].replace('red','blue'),key[2]]],
+  [copy(key),[key[0],key[1].replace('boy','fox'),key[2]]],
+  [copy(key),[key[0],key[1].replace('key','ball'),key[2]]],
+  [copy(key),[key[0],key[1].replace('.','?'),key[2]]],
+  [[key[0],key[0]+' @Image2',key[2]],key], [[key[0],key[0]+' She smiles.',key[2]],key],
+  [[key[0],key[0],key[0]],key], [[key[0],key[0].replace('holds','lifts'),key[2]],key],
+  [[...copy(key),key[2]],[...key,key[2]]],
+  [[key[0],key[0].replace('girl','woman'),key[2]],key],
+]) assert.equal(repeatedMiddleBeat(visual,script),undefined)
+
+let middleChecks=0, protectedCuts=0
+for (const seconds of [15,30,35,45,60]) for (const look of ['photoreal','animated3d','anime']) {
+  for (const opening of [false,true]) for (const trio of entries) {
+    const lines=[...trio,'The boy smiles.'], visual=copy(lines), story=lines.join(' ')
+    const policy=cartoonShotPolicy(story,null,false,[])
+    const body=s=>s.split('\n').filter(line=>line.includes('hard cut):')).map(row=>row.split(' Story beat (')[0])
+    let rows
+    if (seconds===15) {
+      const base=opening ? header : header.replace(' The provided image is the first frame of shot 1.','')
+      const medium=look==='animated3d'?'3D animated':look==='anime'?'Anime':'Photoreal'
+      const input=[base,...['0-4','4-8','8-12','12-15'].map((time,i)=>time+' s (shot '+(i+1)+', hard cut): '+medium+' film. '+visual[i])].join('\n')
+      const shotSources={groups:[[0],[1],[2],[3]],sections:lines.map(s=>({voiceover:s,pexelsQuery:s,descricao:s}))}
+      const options={...ctx,look,openingStillOnly:opening,noVisualReference:!opening,falas:lines,plannerShots:policy,shotSources}
+      rows=body(finish(input,options))
+      if (trio===key) for (const opt of [{manualShots:true},{preserveEditorMotion:true},
+        {plannerShots:cartoonShotPolicy(story,'A different title.',false,[])},{shotSources:undefined},
+        {shotSources:{...shotSources,groups:[[1],[0],[2],[3]]}},
+        {shotSources:{...shotSources,groups:[[0,1],[],[2],[3]]}},
+        {shotSources:{...shotSources,sections:shotSources.sections.map((s,i)=>i===1?{...s,descricao:'Only a shadow.'}:s)}},
+        {openingStillOnly:false,noVisualReference:false}]) {
+        assert.ok(body(finish(input,{...options,...opt}))[1].includes(trio[0]))
+        protectedCuts++
+      }
+    } else {
+      const style=deriveStyleAnchor(story,undefined,look)
+      const scenes=lines.map((voiceover,i)=>({voiceover,prompt:promptDaCenaKling4(visual[i],style,i),
+        seconds:seconds/4,stillUrl:i===0&&opening?'https://example.invalid/first.png':null}))
+      const cartoon=look==='animated3d'?{lead:{sheet:'A girl in a yellow jacket.'}}:undefined
+      // Even a later reviewer trying to repeat the opening must preserve the gesture.
+      const {all,result}=await film(seconds,scenes,{cartoon,revisarBlocos1112:async({blocos})=>({
+        prompts:blocos.map(b=>b.prompt.replace(trio[1],trio[0])),narracoes:blocos.map(b=>b.narracaoDoBloco)})})
+      rows=body(all)
+      assert.equal(result.clipSeconds.reduce((a,b)=>a+b,0),seconds)
+      if (trio===key) for (const opt of [{manualShots:true},{confirmsSequence:()=>false},
+        {referencias:[{url:photos[0].url,descricao:'Approved image'}]},
+        {cenas:scenes.map((s,i)=>i===1?{...s,stillUrl:'https://example.invalid/second.png'}:s)}]) {
+        const kept=await film(seconds,scenes,{cartoon,...opt})
+        assert.ok(!body(kept.all).some(s=>s.includes(trio[1])))
+        protectedCuts++
+      }
+    }
+    assert.ok(rows[0].includes(lines[0]) && rows[1].includes(lines[1]) && rows[2].includes(lines[2]))
+    assert.equal(rows.filter(s=>s.includes(lines[1])).length,1)
+    middleChecks++
+  }
+}
+console.log('PASS confirmed middle action, protected shots and 21 direct checks', {middleChecks,protectedCuts})

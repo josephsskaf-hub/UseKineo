@@ -357,6 +357,7 @@ export async function despacharOmniMultiBloco0612(args: {
     cartoon: args.cartoon,
     manualShots: args.manualShots,
     confirmsSequence: args.confirmsSequence,
+    privatePair: !!args.privatePair,
     openingStillOnly: args.openingStillOnly,
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912

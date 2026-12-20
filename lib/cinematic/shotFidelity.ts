@@ -1,6 +1,6 @@
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
-import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
+import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, definiteBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
 
 // Only fixed vocabulary crosses the narration → image boundary. Keep references,
 // framing, approved wording and safety edits intact. Never paste a line of speech.
@@ -313,6 +313,47 @@ function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
     repair = { index:i, text:shot.slice(0,start)+next+shot.slice(start+core.length), prop:want.object }
   }
   return repair?.prop && otherProps.has(repair.prop) ? undefined : repair
+}
+
+// A generated middle shot may repeat its neighbour and skip a transfer or
+// movement. Require one literal repeat, the same prop on both sides and an
+// explicit outcome. Never infer an absent role from a name or a pronoun.
+export function repeatedMiddleBeat(shots: readonly string[], lines: readonly string[], axis?: (index: number) => string) {
+  if (shots.length < 3 || shots.length > 24 || shots.length !== lines.length ||
+      shots.some(s => typeof s !== 'string' || s.length > 512 || guarded.test(s)) ||
+      lines.some(l => typeof l !== 'string' || l.length > 180 || !/[.!]$/.test(l))) return
+  const beats: Beat[] = []
+  const actions: string[] = []
+  let gap = -1
+  for (const [i,shot] of shots.entries()) {
+    const head = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(shot)?.[0] ?? ''
+    const camera = axis && head ? axis(i)+'. ' : ''
+    const start = head.length + (shot.startsWith(head+camera) ? camera.length : 0)
+    const body = withoutPageDirection(shot.slice(start).replace(/ Mouth closed, no speaking\.$/,''))
+    const want = definiteBeat(lines[i]), seen = definiteBeat(body)
+    if (!want || !seen || want.place || seen.place || !/^The [a-z ]+[.!]$/.test(body)) return
+    if (fields.some(k => want[k] !== seen[k])) {
+      if (gap !== -1 || !i || i === shots.length-1) return
+      gap = i
+    }
+    beats.push(want)
+    actions.push(body)
+  }
+  if (gap < 1 || (actions[gap] !== actions[gap-1] && actions[gap] !== actions[gap+1])) return
+  const from = beats[gap-1], step = beats[gap], to = beats[gap+1]
+  if (!step.object || !/^(key|ball|lantern|book|box|suitcase|umbrella)$/.test(step.object) ||
+      [from,to].some(b => b.object !== step.object || b.color !== step.color || b.recipient ||
+        !/^(holds|carries|lifts)$/.test(b.action) || b.action === step.action) ||
+      beats.some((b,i) => Math.abs(i-gap)>1 && (b.object === step.object || b.recipient)) ||
+      from.actor !== step.actor || to.actor !== (step.recipient ?? step.actor)) return
+  if (step.action !== 'gives' && step.action !== 'lifts' &&
+      !(/^(opens|closes)$/.test(step.action) && /^(box|suitcase|book|umbrella)$/.test(step.object))) return
+  const item = (step.color ? step.color+' ' : '')+step.object
+  const next = 'The '+step.actor+' '+step.action+' the '+item+(step.recipient ? ' to the '+step.recipient : '')+'.'
+  const check = readBeat(next)
+  if (!check || fields.some(k => check[k] !== step[k])) return
+  const text = shots[gap].replace(actions[gap], next)
+  if (text.length <= 512) return { index: gap, text }
 }
 
 // Use after a single, generated opening frame and exact script confirmation.

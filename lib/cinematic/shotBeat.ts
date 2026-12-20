@@ -123,6 +123,12 @@ function evidence(sentence: string) {
   return { beat, variant: variant?.join(' '), indefinite }
 }
 
+// Repeated props require a definite article and an unambiguous role.
+export function definiteBeat(sentence: string) {
+  const detail = evidence(sentence)
+  if (detail && !detail.indefinite && !detail.variant) return detail.beat
+}
+
 // Only a single, fully evidenced return can be corrected. Both roles must
 // already have appeared in matching shots. Reuse the earlier actor's own
 // portrait (or none) and the current action. Never pull prose from the script.

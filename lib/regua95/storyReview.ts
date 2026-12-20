@@ -60,16 +60,19 @@ export function crossCheckStory(primary: Reading | undefined, pixel: Visual) {
     if (defect?.origem !== 'visao' || defect.gravidade !== 'grave' || !Array.isArray(defect.quadros) ||
         typeof defect.evidencia !== 'string' || !defect.evidencia.trim()) continue
     const type = defect.categoria === 'PERSONAGEM_TROCOU' ? 'cast'
-      : defect.categoria === 'CENA_FORA_DO_PEDIDO' ? 'action' : null
+      : defect.categoria === 'CENA_FORA_DO_PEDIDO' ? 'action'
+      : defect.categoria === 'PESSOA_FALTANDO' ? 'presence' : null
     if (!type || !defect.quadros.every((i: unknown) => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < count)) continue
     const indices = [...new Set<number>(defect.quadros)]
-    if (indices.length < (type === 'cast' ? 2 : 1)) continue
+    if (indices.length < (type === 'action' ? 1 : 2)) continue
     flags.set(type, [...new Set([...(flags.get(type) ?? []), ...indices])])
   }
   if (!flags.size) return null
   const cast = pixel.identity_consistent === false || pixel.story_review?.conflicts.some(c => c.kind === 'cast')
   const action = pixel.story_review?.conflicts.some(c => c.kind !== 'cast')
-  const unresolved = [...flags.keys()].filter(type => !(type === 'cast' ? cast : action))
+  // A stable visible cast says nothing about a missing role. Neither pixel
+  // pass verifies full attendance, so keep this for review without a repair.
+  const unresolved = [...flags.keys()].filter(type => type === 'presence' || !(type === 'cast' ? cast : action))
   return {
     version: 'story_crosscheck_v1', primary_frames_zero_based: Object.fromEntries(flags),
     status: flags.has('cast') && !cast && pixel.identity_consistent === true ? 'conflict'
