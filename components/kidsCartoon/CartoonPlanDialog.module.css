@@ -159,3 +159,63 @@
   .goal span { flex-basis:100% }
   .go span { white-space:normal }
 }
+
+/* The sample is optional. No player or video request until the viewer asks. */
+.modal .sampleButton {
+  position:absolute; z-index:2; left:20px; top:20px; min-height:44px; max-width:calc(100% - 40px);
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  color:#fff; background:#0d1019de; border:1px solid #ffffff75; border-radius:24px;
+  font-size:13px; font-weight:800; line-height:1.25; padding:8px 14px;
+  box-shadow:0 3px 16px #07091042;
+}
+.modal .sampleButton svg { color:#ffc274; flex:none }
+.modal .sampleButton span { color:inherit; text-transform:none; font:inherit; letter-spacing:0 }
+.modal .sampleButton:hover { background:#10121b; border-color:#ffc274 }
+.modal .sampleButton:focus-visible { outline-color:#ffb65b }
+.poster[data-watching] { background:#070910 }
+.poster[data-watching] img { opacity:.18; filter:blur(14px) }
+.poster[data-watching]::after { display:none }
+.sampleVideo { position:absolute; width:100%; height:calc(100% - 72px); inset:72px 0 0; object-fit:contain }
+.poster[data-watching] .sampleButton { left:13px; top:13px; max-width:48%; padding-inline:10px; font-size:12px; gap:3px }
+.poster[data-watching] figcaption { pointer-events:none; inset:13px 14px auto auto; width:43%; text-align:right }
+.poster[data-watching] figcaption span { font-size:10px; letter-spacing:.07em }
+.poster[data-watching] strong { font:800 16px/1.2 var(--font-manrope,Manrope),system-ui,sans-serif; margin:2px 0; letter-spacing:-.02em }
+@media(max-width:880px) {
+  .poster[data-watching] .sampleButton span { display:none }
+  .poster[data-watching] .sampleButton { width:44px; padding:0 }
+  .poster[data-watching] figcaption { width:calc(100% - 82px) }
+}
+@media(max-width:700px) {
+  .modal .sampleButton { inset:auto 10px 10px auto; max-width:43%; font-size:12px; padding:6px 10px; gap:4px }
+  .poster[data-watching] { height:clamp(184px,32dvh,312px) }
+  .poster[data-watching] img { inset:0; width:100% }
+  .poster[data-watching] .sampleButton { inset:9px auto auto 9px }
+  .poster[data-watching] figcaption { inset:10px 60px auto; padding:0; width:auto; text-align:center; position:absolute }
+  .poster[data-watching] figcaption span { font-size:10px }
+  .poster[data-watching] strong { font-size:14px; margin-top:1px }
+  .sampleVideo { top:57px; height:calc(100% - 57px) }
+}
+/* Make room for the player without pushing the amount below a short
+   viewport. Returning to the poster restores the episode-count shortcuts. */
+@media(max-width:700px) and (max-height:820px) {
+  .poster[data-watching] + .content h2 {
+    position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .poster[data-watching] + .content .goal { display:none }
+  .poster[data-watching] + .content { padding-top:9px }
+  .poster[data-watching] + .content .choices { margin-top:7px }
+  .poster[data-watching] { height:clamp(154px,calc(85dvh - 325px),230px) }
+  .sampleVideo { top:0; height:100% }
+  .poster[data-watching] figcaption { inset:57px auto auto 8px; width:22%; line-height:1.12; text-align:left }
+  .poster[data-watching] figcaption span { display:block; text-wrap:balance; overflow-wrap:anywhere }
+  .poster[data-watching] figcaption span { font-size:9px; letter-spacing:.02em }
+  .poster[data-watching] strong { font-size:13px }
+}
+@media(max-width:700px) and (max-height:605px) {
+  .poster[data-watching] strong { display:none }
+  .modal .poster:not([data-watching]) .sampleButton { left:9px; right:auto; top:50%; bottom:auto; transform:translateY(-50%); width:44px; padding:0 }
+  .poster:not([data-watching]) .sampleButton span { display:none }
+  .poster[data-sample]:not([data-watching]) figcaption { padding-left:62px; width:66% }
+  .poster[data-sample]:not([data-watching]) span { letter-spacing:.03em }
+  .poster[data-sample]:not([data-watching]) strong { font-size:21px }
+}

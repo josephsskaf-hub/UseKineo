@@ -11,6 +11,7 @@ import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
 import { cartoonCheckout, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN, reopenCartoonPlan, type CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
+import { cartoonPlanSample } from '@/lib/kidsCartoon/cartoonPlanSample'
 import styles from './CartoonPlanDialog.module.css'
 
 type Props = {
@@ -33,6 +34,12 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
+  const sample = cartoonPlanSample(character)
+  const [watching, setWatching] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState<string | null>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const played = useRef(false)
+  const completed = useRef(false)
   const [currency, setCurrency] = useState<'usd' | 'brl' | null>(null)
   const plans = cartoonPlans(duration, currency ?? 'usd')
   const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
@@ -43,6 +50,26 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const chosen = goals.find(item => item.count === goal && item.tier === tier)
   const pending = checking || checkout.pending !== null
   const hint = problem ? t[problem] : checkout.error ? t.failure : ''
+
+  const showing = !!sample && watching === sample && !pending
+  // The editor can switch its selected character without remounting this dialog.
+  useEffect(() => {
+    setWatching(null)
+    setUnavailable(null)
+  }, [sample])
+
+  function leaveSample() {
+    setWatching(null)
+    if (document.activeElement instanceof HTMLVideoElement) toggle.current?.focus({ preventScroll: true })
+  }
+
+  function reportSample(outcome: 'playing' | 'complete' | 'error') {
+    if (outcome === 'playing' && played.current) return
+    if (outcome === 'complete' && completed.current) return
+    if (outcome === 'playing') played.current = true
+    if (outcome === 'complete') completed.current = true
+    void trackClosedEvent('kids_cartoon_plan_sample', { duration, outcome }, '/create/cartoon')
+  }
 
   function selectPlan(tier: CheckoutTier, goal: number | null) {
     setSelection({ tier, goal })
@@ -61,7 +88,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
     element.scrollTop = 0
     if (!seen.current) {
       seen.current = true
-      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN })
+      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN, sample_available: !!sample })
     }
     const geo = new AbortController()
     const timeout = setTimeout(() => geo.abort(), 3500)
@@ -135,18 +162,44 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
 
   return (
     <dialog ref={dialog} className={styles.modal} aria-labelledby="cartoon-plan-heading"
-      onCancel={event => { event.preventDefault(); close() }}
+      onCancel={event => { event.preventDefault(); if (showing) leaveSample(); else close() }}
       onClick={event => { if (event.target === event.currentTarget) close() }}>
       <div className={styles.layout}>
         <button type="button" aria-label={t.back} className={styles.close} onClick={close} disabled={!!checkout.pending}>
           <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" /></svg>
         </button>
-        <figure className={styles.poster}>
+        <figure className={styles.poster} data-watching={showing || undefined} data-sample={sample ? true : undefined}>
           <img src={character.portrait} alt="" />
+          {showing && sample && (
+            <video key={sample} src={sample} className={styles.sampleVideo} aria-label={t.sample + ' · ' + character.name}
+              autoPlay controls playsInline muted disablePictureInPicture
+              onPlaying={() => reportSample('playing')}
+              onEnded={() => reportSample('complete')}
+              onError={() => { reportSample('error'); setUnavailable(sample); leaveSample() }} />
+          )}
+          {sample && (
+            <button type="button" className={styles.sampleButton} ref={toggle} disabled={pending}
+              aria-label={(showing ? t.backToPlans : t.viewSample) + ' · ' + character.name}
+              aria-expanded={showing}
+              onClick={() => {
+                if (pending || request.current) return
+                if (showing) { leaveSample(); return }
+                played.current = false
+                completed.current = false
+                setUnavailable(null)
+                setWatching(sample)
+              }}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20">
+                {showing ? <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /> :
+                  <path d="M5 3.8a1 1 0 0 1 1.5-.87l10.3 6.2a1 1 0 0 1 0 1.74l-10.3 6.2A1 1 0 0 1 5 16.2Z" fill="currentColor" />}
+              </svg>
+              <span>{showing ? t.backToPlans : t.viewSample}</span>
+            </button>
+          )}
           <figcaption>
-            <span>{t.story} · {duration} s</span>
+            <span>{showing ? t.sample : t.story + ' · ' + duration + ' s'}</span>
             <strong>{character.name}</strong>
-            {story && <p dir="auto">{story}</p>}
+            {!showing && story && <p dir="auto">{story}</p>}
           </figcaption>
         </figure>
         <section className={styles.content}>
@@ -185,17 +238,19 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
               </label>
             ))}
           </fieldset>
-          <button type="button" className={styles.go} onClick={pay} data-cartoon-checkout={tier ?? undefined}
+          <button type="button" className={styles.go} onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
             disabled={!currency || pending || !current || current.episodes < 1}>
             {pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
             {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
             {!pending && current && <span aria-hidden="true"> →</span>}
           </button>
+          {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}
           {hint && <p className={styles.warning} role="alert">{hint}</p>}
           <p className={styles.note}>{t.note}</p>
           <div className={styles.secondary}>
             <button type="button" disabled={!!checkout.pending} onClick={close}>{t.back}</button>
             <a href={compareHref} aria-disabled={pending || undefined} onClick={event => {
+              setWatching(null)
               if (pending || !prepare()) { event.preventDefault(); if (!pending) setProblem('storage'); return }
               void trackEvent('kids_cartoon_compare_plans_clicked', { duration, tier })
             }}>{t.compare}</a>

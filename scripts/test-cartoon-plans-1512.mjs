@@ -133,3 +133,33 @@ assert.equal(saveCartoonReturn(jobRef, 'owner', { ...draft, activeGeneration: pe
 now += 2 * 60 * 60 * 1000
 assert.equal(matchesCartoonReturn(jobRef, 'owner', pending), false, 'expired record is not a fresh tab')
 console.log('Cartoon sign-in and accepted-order resume OK')
+
+// House samples are optional and bound to the exact public catalog portrait.
+const { existsSync } = await import('node:fs')
+const { cartoonPlanSample } = load('lib/kidsCartoon/cartoonPlanSample.ts')
+const { KIDS_CHARACTERS: catalog } = load('lib/kidsCartoon/kidsCartoon.ts')
+const expected = {
+  fynn: 'galeria/dragaozinho', lumi: 'galeria/raposa-lanterna', tico: 'galeria/tico-originals',
+  pipa: 'home-card-novo-pumpkin', nori: 'home-card-novo-werewolf_pup',
+}
+const animated = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora']
+const clips = new Set()
+for (const hero of catalog) {
+  const clip = cartoonPlanSample(hero)
+  assert.equal(clip, animated.includes(hero.id) ? '/kids-cartoon/loops/' + hero.id + '.mp4'
+    : expected[hero.id] ? '/previews/' + expected[hero.id] + '.mp4' : null)
+  assert.equal(cartoonPlanSample({ ...hero, portrait: 'blob:own-photo' }), null)
+  if (clip) {
+    assert.ok(existsSync('public' + clip) && existsSync('public' + hero.portrait))
+    clips.add(clip)
+  }
+}
+assert.equal(clips.size, 14)
+for (const id of ['cora','constructor','__proto__','../tico','user-character']) {
+  assert.equal(cartoonPlanSample({id, portrait:'/posters/galeria/boneco-de-neve.webp'}), null)
+}
+const { cartoonPlanCopy: previewText } = load('lib/kidsCartoon/cartoonPlanCopy.ts')
+for (const lang of ['en','pt','es','it','de','fr']) {
+  for (const k of ['viewSample','sample','backToPlans','sampleUnavailable']) assert.ok(previewText(lang)[k]?.trim())
+}
+console.log('Cartoon · 14 public samples checked, private and unknown portraits excluded')

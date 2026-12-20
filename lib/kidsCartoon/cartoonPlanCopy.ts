@@ -1,5 +1,7 @@
 const copy = {
   en: {
+    viewSample: 'Watch sample', sample: 'Kineo sample', backToPlans: 'Back to plans',
+    sampleUnavailable: 'Sample unavailable. You can still choose a plan.',
     reselect: 'The duration changed. Choose a plan for these episodes.',
     goal: 'Episodes per month', remaining: 'credits left',
     title: 'Choose a plan', story: 'Your cartoon', credit: 'credits', month: 'mo',
@@ -11,6 +13,8 @@ const copy = {
     verify: 'Unable to verify your plan. Try again.',
   },
   es: {
+    viewSample: 'Ver ejemplo', sample: 'Ejemplo de Kineo', backToPlans: 'Volver a los planes',
+    sampleUnavailable: 'Ejemplo no disponible. Puedes elegir un plan.',
     reselect: 'Cambió la duración. Elige un plan para estos episodios.',
     goal: 'Episodios al mes', remaining: 'créditos restantes',
     title: 'Elige un plan', story: 'Tu dibujo animado', credit: 'créditos', month: 'mes',
@@ -22,6 +26,8 @@ const copy = {
     verify: 'No se pudo verificar el plan. Vuelve a intentarlo.',
   },
   de: {
+    viewSample: 'Beispiel ansehen', sample: 'Kineo-Beispiel', backToPlans: 'Zurück zu den Tarifen',
+    sampleUnavailable: 'Beispiel nicht verfügbar. Du kannst einen Tarif wählen.',
     reselect: 'Die Dauer hat sich geändert. Wähle einen Tarif für diese Folgen.',
     goal: 'Folgen pro Monat', remaining: 'Credits übrig',
     title: 'Wähle einen Tarif', story: 'Dein Cartoon', credit: 'Credits', month: 'Monat',
@@ -33,6 +39,8 @@ const copy = {
     verify: 'Tarif konnte nicht geprüft werden. Versuche es erneut.',
   },
   fr: {
+    viewSample: 'Voir un extrait', sample: 'Extrait Kineo', backToPlans: 'Retour aux offres',
+    sampleUnavailable: 'Extrait indisponible. Vous pouvez choisir une offre.',
     reselect: 'La durée a changé. Choisissez un forfait pour ces épisodes.',
     goal: 'Épisodes par mois', remaining: 'crédits restants',
     title: 'Choisis ton forfait', story: 'Ton dessin animé', credit: 'crédits', month: 'mois',
@@ -44,6 +52,8 @@ const copy = {
     verify: 'Vérification du forfait impossible. Réessaie.',
   },
   it: {
+    viewSample: 'Vedi esempio', sample: 'Esempio di Kineo', backToPlans: 'Torna ai piani',
+    sampleUnavailable: 'Esempio non disponibile. Puoi scegliere un piano.',
     reselect: 'La durata è cambiata. Scegli un piano per questi episodi.',
     goal: 'Episodi al mese', remaining: 'crediti residui',
     title: 'Scegli un piano', story: 'Il tuo cartone', credit: 'crediti', month: 'mese',
@@ -55,6 +65,8 @@ const copy = {
     verify: 'Impossibile verificare il piano. Riprova.',
   },
   pt: {
+    viewSample: 'Ver exemplo', sample: 'Exemplo da Kineo', backToPlans: 'Voltar aos planos',
+    sampleUnavailable: 'Exemplo indisponível. Você pode escolher um plano.',
     reselect: 'A duração mudou. Escolha um plano para esses episódios.',
     goal: 'Episódios por mês', remaining: 'créditos restantes',
     title: 'Escolha um plano', story: 'Seu desenho', credit: 'créditos', month: 'mês',
