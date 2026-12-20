@@ -9,11 +9,13 @@ import { checkCartoonPlan } from '@/lib/kidsCartoon/cartoonPlanCheck'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
-import { cartoonCheckout, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
+import { cartoonCheckout, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN, reopenCartoonPlan, type CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import styles from './CartoonPlanDialog.module.css'
 
 type Props = {
+  previousChoice: CartoonPlanChoice | null
+  rememberChoice: (choice: CartoonPlanChoice) => void
   character: KidsCharacter
   duration: KidsCartoonDuration
   story: string
@@ -24,7 +26,7 @@ type Props = {
   onSessionExpired: () => boolean
 }
 
-export default function CartoonPlanDialog({ character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
+export default function CartoonPlanDialog({ previousChoice, rememberChoice, character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
   const t = cartoonPlanCopy(useInterfaceLanguage())
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const actor = useAccountActor()
@@ -32,16 +34,21 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
   const [currency, setCurrency] = useState<'usd' | 'brl' | null>(null)
-  const [tier, setTier] = useState<CheckoutTier>('basic')
-  const [goal, setGoal] = useState<number | null>(null)
+  const plans = cartoonPlans(duration, currency ?? 'usd')
+  const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)
-  const plans = cartoonPlans(duration, currency ?? 'usd')
-  const current = plans.find(plan => plan.tier === tier)!
+  const current = plans.find(plan => plan.tier === tier)
   const goals = cartoonGoals(plans)
   const chosen = goals.find(item => item.count === goal && item.tier === tier)
   const pending = checking || checkout.pending !== null
   const hint = problem ? t[problem] : checkout.error ? t.failure : ''
+
+  function selectPlan(tier: CheckoutTier, goal: number | null) {
+    setSelection({ tier, goal })
+    rememberChoice({ tier, goal, at: Date.now() })
+    setProblem(null)
+  }
 
   useEffect(() => {
     const element = dialog.current!
@@ -82,7 +89,7 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
   }
 
   async function pay() {
-    if (!currency || pending || request.current || current.episodes < 1) return
+    if (!currency || pending || request.current || !tier || !current || current.episodes < 1) return
     const step = (outcome: 'attempt' | 'storage' | 'timeout' | 'verify' | 'sign_in' | 'active' | 'suppressed') => {
       void trackClosedEvent('kids_cartoon_plan_check', { duration, tier, outcome }, '/create/cartoon')
     }
@@ -151,15 +158,13 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
                 aria-label={item.count + ' ' + (item.count === 1 ? t.episode : t.episodes)}
                 onClick={() => {
                   if (request.current || pending || chosen === item) return
-                  setGoal(item.count)
-                  setTier(item.tier)
-                  setProblem(null)
+                  selectPlan(item.tier, item.count)
                   void trackEvent('pricing_plan_selected', { tier: item.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN, episodes: item.count, duration })
                 }}>{item.count}</button>
             ))}
           </div>}
           <p className={styles.info} role="status" aria-atomic="true">
-            {chosen ? <><strong>{current.name}</strong> · {chosen.count} × {duration} s · {chosen.spent} {t.credit} · {chosen.remaining} {t.remaining}</>
+            {!current ? t.reselect : chosen ? <><strong>{current.name}</strong> · {chosen.count} × {duration} s · {chosen.spent} {t.credit} · {chosen.remaining} {t.remaining}</>
               : <>{duration} s · {current.cost} {t.credit} {t.per}</>}
           </p>
           <fieldset className={styles.choices} aria-labelledby="cartoon-plan-heading" disabled={pending}>
@@ -168,9 +173,8 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
                 <input type="radio" name="cartoon-monthly" value={plan.tier} checked={plan.tier === tier}
                   disabled={plan.episodes < 1}
                   onChange={() => {
-                    setGoal(null)
-                    setTier(plan.tier)
-                    setProblem(null)
+                    if (request.current || pending) return
+                    selectPlan(plan.tier, null)
                     void trackEvent('pricing_plan_selected', { tier: plan.tier, billing: 'monthly', placement: CARTOON_PLAN_CAMPAIGN })
                   }} />
                 <span className={styles.meta}>
@@ -181,11 +185,11 @@ export default function CartoonPlanDialog({ character, duration, story, compareH
               </label>
             ))}
           </fieldset>
-          <button type="button" className={styles.go} onClick={pay} data-cartoon-checkout={tier}
-            disabled={!currency || pending || current.episodes < 1}>
-            {pending ? t.busy : t.go + ' ' + current.name}
-            {!pending && currency && <span> · {current.price}/{t.month}</span>}
-            {!pending && <span aria-hidden="true"> →</span>}
+          <button type="button" className={styles.go} onClick={pay} data-cartoon-checkout={tier ?? undefined}
+            disabled={!currency || pending || !current || current.episodes < 1}>
+            {pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
+            {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
+            {!pending && current && <span aria-hidden="true"> →</span>}
           </button>
           {hint && <p className={styles.warning} role="alert">{hint}</p>}
           <p className={styles.note}>{t.note}</p>

@@ -28,6 +28,21 @@ export function cartoonGoals(plans: ReturnType<typeof cartoonPlans>) {
   })
 }
 
+// Explicit choices live only in the current editor. Recompute capacity on
+// reopen, never cache a price or silently change tiers for a different duration.
+export type CartoonPlanChoice = { tier: CheckoutTier; goal: number | null; at: number }
+
+export function reopenCartoonPlan(choice: CartoonPlanChoice | null, plans: ReturnType<typeof cartoonPlans>, now: number) {
+  if (!choice || !Number.isFinite(choice.at) || now < choice.at || now - choice.at >= 45 * 60 * 1000) {
+    return { tier: 'basic' as const, goal: null }
+  }
+  const plan = plans.find(row => row.tier === choice.tier && row.episodes >= 1)
+  if (!plan || (choice.goal !== null && !cartoonGoals(plans).some(row => row.count === choice.goal && row.tier === choice.tier))) {
+    return { tier: null, goal: null }
+  }
+  return { tier: choice.tier, goal: choice.goal }
+}
+
 export function cartoonCheckout(tier: CheckoutTier) {
   if (!tiers.includes(tier)) throw new Error('Unsupported cartoon plan')
   return '/api/stripe/checkout?tier=' + tier + '&billing=monthly&intent_campaign=' + CARTOON_PLAN_CAMPAIGN

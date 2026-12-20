@@ -1,5 +1,6 @@
 const copy = {
   en: {
+    reselect: 'The duration changed. Choose a plan for these episodes.',
     goal: 'Episodes per month', remaining: 'credits left',
     title: 'Choose a plan', story: 'Your cartoon', credit: 'credits', month: 'mo',
     episode: 'episode', episodes: 'episodes', upTo: 'Up to', per: 'per episode',
@@ -10,6 +11,7 @@ const copy = {
     verify: 'Unable to verify your plan. Try again.',
   },
   es: {
+    reselect: 'Cambió la duración. Elige un plan para estos episodios.',
     goal: 'Episodios al mes', remaining: 'créditos restantes',
     title: 'Elige un plan', story: 'Tu dibujo animado', credit: 'créditos', month: 'mes',
     episode: 'episodio', episodes: 'episodios', upTo: 'Hasta', per: 'por episodio',
@@ -20,6 +22,7 @@ const copy = {
     verify: 'No se pudo verificar el plan. Vuelve a intentarlo.',
   },
   de: {
+    reselect: 'Die Dauer hat sich geändert. Wähle einen Tarif für diese Folgen.',
     goal: 'Folgen pro Monat', remaining: 'Credits übrig',
     title: 'Wähle einen Tarif', story: 'Dein Cartoon', credit: 'Credits', month: 'Monat',
     episode: 'Folge', episodes: 'Folgen', upTo: 'Bis zu', per: 'pro Folge',
@@ -30,6 +33,7 @@ const copy = {
     verify: 'Tarif konnte nicht geprüft werden. Versuche es erneut.',
   },
   fr: {
+    reselect: 'La durée a changé. Choisissez un forfait pour ces épisodes.',
     goal: 'Épisodes par mois', remaining: 'crédits restants',
     title: 'Choisis ton forfait', story: 'Ton dessin animé', credit: 'crédits', month: 'mois',
     episode: 'épisode', episodes: 'épisodes', upTo: 'Jusqu’à', per: 'par épisode',
@@ -40,6 +44,7 @@ const copy = {
     verify: 'Vérification du forfait impossible. Réessaie.',
   },
   it: {
+    reselect: 'La durata è cambiata. Scegli un piano per questi episodi.',
     goal: 'Episodi al mese', remaining: 'crediti residui',
     title: 'Scegli un piano', story: 'Il tuo cartone', credit: 'crediti', month: 'mese',
     episode: 'episodio', episodes: 'episodi', upTo: 'Fino a', per: 'per episodio',
@@ -50,6 +55,7 @@ const copy = {
     verify: 'Impossibile verificare il piano. Riprova.',
   },
   pt: {
+    reselect: 'A duração mudou. Escolha um plano para esses episódios.',
     goal: 'Episódios por mês', remaining: 'créditos restantes',
     title: 'Escolha um plano', story: 'Seu desenho', credit: 'créditos', month: 'mês',
     episode: 'episódio', episodes: 'episódios', upTo: 'Até', per: 'por episódio',

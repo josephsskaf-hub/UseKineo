@@ -13,7 +13,7 @@ const load = offlineModules({ globals: {
   },
   Date: class extends Date { static now() { return now } },
 } })
-const { cartoonPlans, cartoonCheckout } = load('lib/kidsCartoon/cartoonPlans.ts')
+const { cartoonPlans, cartoonCheckout, cartoonGoals, reopenCartoonPlan } = load('lib/kidsCartoon/cartoonPlans.ts')
 const prices = load('lib/checkoutPricing.ts')
 const { planSettlementAmountMinor, formatSettlementMoney } = load('lib/settlementCurrency.ts')
 const { creditCostForDuration } = load('lib/credits/engineCost.ts')
@@ -35,6 +35,30 @@ for (const seconds of KIDS_CARTOON_DURATIONS) {
   }
 }
 assert.throws(() => cartoonCheckout('basic&billing=annual'))
+// No implicit checkout when the selected monthly output now requires
+// a different tier. A direct tier choice does not imply a quantity.
+let restored = 0, reselect = 0
+for (const before of KIDS_CARTOON_DURATIONS) {
+  const from = cartoonPlans(before, 'usd')
+  const choices = [...cartoonGoals(from).map(row => ({ tier: row.tier, goal: row.count })),
+    ...from.map(row => ({ tier: row.tier, goal: null }))]
+  for (const after of KIDS_CARTOON_DURATIONS) for (const currency of ['usd', 'brl']) {
+    const next = cartoonPlans(after, currency)
+    for (const choice of choices) {
+      const saved = { ...choice, at: now }
+      const compatible = choice.goal === null || next.find(row => row.episodes >= choice.goal)?.tier === choice.tier
+      const result = reopenCartoonPlan(saved, next, now + 1)
+      if (compatible) { assert.deepEqual({ ...result }, choice); restored++ }
+      else { assert.deepEqual({ ...result }, { tier: null, goal: null }); reselect++ }
+      for (const clock of [now - 1, now + 45 * 60 * 1000]) {
+        assert.deepEqual({ ...reopenCartoonPlan(saved, next, clock) }, { tier: 'basic', goal: null })
+      }
+    }
+  }
+}
+assert.ok(restored && reselect)
+assert.deepEqual({ ...reopenCartoonPlan(null, cartoonPlans(15, 'usd'), now) }, { tier: 'basic', goal: null })
+console.log('Cartoon plan reopening OK', { restored, reselect })
 const { saveCartoonReturn, readCartoonReturn, cartoonLoginHref, matchesCartoonReturn, markCartoonDelivered } = load('lib/kidsCartoon/cartoonReturnDraft.ts')
 const { rememberEditorCheckout, editorCheckoutHref } = load('lib/create/editorCheckoutReturn1112.ts')
 const ref = '91111111-1111-4111-8111-111111111111'

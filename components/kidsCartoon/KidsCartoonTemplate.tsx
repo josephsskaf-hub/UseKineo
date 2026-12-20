@@ -33,6 +33,7 @@ import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cin
 import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
 import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
+import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -305,6 +306,9 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
+  const [planChoice, setPlanChoice] = useState<CartoonPlanChoice | null>(null)
+  // A duration change is checked against the new plan capacities on reopen.
+  useEffect(() => { setPlanChoice(null) }, [actor, reference, character, idea, ideaId, series, script, semPlano, visitante])
   useEffect(() => {
     if (actor === undefined) return
     let active = true
@@ -574,6 +578,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
 
   const planDialog = actor && planOwner === actor && semPlano && !visitante ? (
     <CartoonPlanDialog
+      key={duration} previousChoice={planChoice} rememberChoice={setPlanChoice}
       character={char} duration={duration} compareHref={plansHref}
       story={(stage === 'review' || stage === 'failed' ? script.trim() : '') || idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''}
       prepare={keepForPlans} dismiss={dismissPlans}
