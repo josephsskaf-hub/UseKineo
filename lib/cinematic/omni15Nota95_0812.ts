@@ -8,7 +8,7 @@ import { creatureInOpening, recurringTraits, memoryForShots, photoContinuity, pr
 import { actionFraming, hasCameraChoice, matchMovement } from './actionFraming'
 import { doorRevealDirection, identityBoundary, reconcileShots } from './omni15Continuity'
 import { contactDirection } from './propContact'
-import { propDirections, type ShotSources } from './propContinuity'
+import { directSceneSequence, type ShotSources } from './propContinuity'
 import { cast, fold, restoreReturningSubject } from './shotBeat'
 import { directAfterOpening, directReturningAction, independentBeats, restoreObservations, visualClaims } from './shotFidelity'
 import { alignCartoonShots, cartoonMedium, matchPlannerFact, periodDirection, type cartoonShotPolicy } from './cartoonShotContinuity'
@@ -502,15 +502,15 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
         !/(?:REFERENCES:|@(?:image|video|audio)|<image_ref_)/i.test(cabeca) &&
         !cardChange(memoryShots,falas.join(' ')) &&
         memoryShots.every((shot,i)=>shot === originais[i] && claims[i] === falas[i])) {
-      const cues = propDirections(memoryShots,falas,ctx.shotSources)
-      if (cues) {
+      const sequence = directSceneSequence(memoryShots,falas,ctx.shotSources)
+      if (sequence) {
         const rows = labeled.split('\n')
-        const complete = cues.every((cue,i) => {
-          if (!cue) return true
+        const complete = sequence.every((shot,i) => {
+          if (shot === memoryShots[i]) return true
           const at = rows[i+1].indexOf(memoryShots[i])
           if (at < 0) return false
           const end = at + memoryShots[i].length
-          rows[i+1] = rows[i+1].slice(0,end)+' '+cue+rows[i+1].slice(end)
+          rows[i+1] = rows[i+1].slice(0,at)+shot+rows[i+1].slice(end)
           return true
         })
         const directed = rows.join('\n')

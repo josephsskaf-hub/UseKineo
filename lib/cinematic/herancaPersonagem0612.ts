@@ -110,19 +110,44 @@ export function extrairHerancaDoFilme1_0612(args: {
   }
 
   const fichas: FichaDePersonagem[] = []
+  const chaveNome = (s: string) => s.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ')
   const nomesVistos = new Set<string>()
+  const originais = new Map<string,string>()
+  const ambiguos = new Set<string>()
   for (const f of snap.characters ?? []) {
     const nomeLimpo = limpar(f.nome)
     const canonicaLimpa = limpar(f.canonica)
     if (!nomeLimpo || !canonicaLimpa) continue
-    const chave = nomeLimpo.toLowerCase()
-    if (nomesVistos.has(chave)) continue
+    const chave = chaveNome(nomeLimpo)
+    if (nomesVistos.has(chave)) {
+      ambiguos.add(chave)
+      continue
+    }
+    originais.set(chave,chaveNome(f.nome))
     nomesVistos.add(chave)
     fichas.push({ ...f, nome: nomeLimpo, nucleo: limpar(f.nucleo) || nomeLimpo, canonica: canonicaLimpa })
   }
 
   const referencias: ReferenciaHerdada0612[] = []
   const urlsVistas = new Set<string>()
+  // A reference belongs to one named character. Never attach the first actor's
+  // description to an unknown name, a shared photo or a sanitization collision.
+  const fotos = snap.characterReferences ?? []
+  const porNome = new Map<string,string>()
+  const porFoto = new Map<string,string>()
+  for (const ref of fotos) {
+    if (!ehUrlReferenciaSegura0612(ref.url)) continue
+    const chave = chaveNome(limpar(ref.nome))
+    const url = ref.url.trim()
+    const anterior = porFoto.get(url)
+    if (anterior !== undefined && anterior !== chave) {
+      ambiguos.add(chave)
+      ambiguos.add(anterior)
+    }
+    if (porNome.has(chave) && porNome.get(chave) !== url) ambiguos.add(chave)
+    porNome.set(chave,url)
+    porFoto.set(url,chave)
+  }
   const adicionarRef = (nomeRaw: string, urlRaw: unknown, origemFoto: ReferenciaHerdada0612['origemFoto']) => {
     if (referencias.length >= teto) return
     if (!ehUrlReferenciaSegura0612(urlRaw)) return
@@ -130,26 +155,30 @@ export function extrairHerancaDoFilme1_0612(args: {
     if (urlsVistas.has(url)) return
     const nome = limpar(nomeRaw)
     if (!nome) return
-    const fichaObj = fichas.find((f) => f.nome.toLowerCase() === nome.toLowerCase())
-      ?? fichas.find((f) => f.protagonista)
-      ?? fichas[0]
+    const chave = chaveNome(nome)
+    if (ambiguos.has(chave) || originais.get(chave) !== chaveNome(nomeRaw)) return
+    const fichaObj = fichas.find(f => chaveNome(f.nome) === chave)
+    if (!fichaObj) return
     urlsVistas.add(url)
     referencias.push({
       nome,
       url,
-      tipo: fichaObj?.tipo ?? 'humano',
-      descricao: fichaObj?.canonica ?? nome,
-      ehAnimal: fichaObj ? fichaObj.tipo !== 'humano' : false,
+      tipo: fichaObj.tipo,
+      descricao: fichaObj.canonica,
+      ehAnimal: fichaObj.tipo !== 'humano',
       origemFoto,
     })
   }
 
-  for (const ref of snap.characterReferences ?? []) {
-    adicionarRef(ref.nome, ref.url, 'character_reference')
-  }
-  if (referencias.length === 0 && snap.portraitUrl) {
-    const protagonista = fichas.find((f) => f.protagonista) ?? fichas[0]
-    adicionarRef(protagonista?.nome ?? 'Protagonist', snap.portraitUrl, 'portrait_url')
+  for (const ref of fotos) adicionarRef(ref.nome, ref.url, 'character_reference')
+  if (!fotos.length && snap.portraitUrl) {
+    const protagonistas = fichas.filter(f => f.protagonista)
+    const protagonista = protagonistas.length === 1 ? protagonistas[0] : fichas.length === 1 ? fichas[0] : null
+    if (protagonista) {
+      const original = originais.get(chaveNome(protagonista.nome))
+      const fonte = snap.characters?.find(f => chaveNome(f.nome) === original)
+      if (fonte) adicionarRef(fonte.nome, snap.portraitUrl, 'portrait_url')
+    }
   }
 
   const characterSheet = snap.characterSheet ? limpar(snap.characterSheet) : (fichas.map((f) => f.canonica).join('; ') || null)
@@ -204,6 +233,32 @@ export function combinarReferenciasEpisodio2_0612(
   for (const r of heranca?.referencias ?? []) push(r)
   for (const r of atuais ?? []) push(r)
   return out
+}
+
+// Local series planner. Work from the same approved episode for every return,
+// never a generated closing still. Select before applying a two-image cap so
+// the third actor can appear alone without inheriting the first two photos.
+// An explicit redesign or a missing/ambiguous reference needs a human choice.
+export function referenciasDaCena(args: Parameters<typeof extrairHerancaDoFilme1_0612>[0], cena: {
+  revisaoAprovada: string; nomes: readonly string[]; editada: boolean
+}) {
+  if (cena.editada !== false || !cena.revisaoAprovada ||
+      args.snapshot?.sourceGenerationId !== cena.revisaoAprovada) return {status:'revisar' as const}
+  const key = (s:string)=>s.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ')
+  const names = cena.nomes.map(key)
+  if (!names.length || names.some(n=>!n) || new Set(names).size !== names.length) return {status:'revisar' as const}
+  const cap = args.maxReferencias ?? HERANCA_MAX_REFERENCIAS_PADRAO
+  if (!Number.isSafeInteger(cap) || cap < 1 || cap > HERANCA_MAX_REFERENCIAS_PADRAO ||
+      names.length > cap) return {status:'limite' as const}
+  const source = extrairHerancaDoFilme1_0612({...args,maxReferencias:OMNI_V12_MAX_IMAGE_URLS})
+  if (!source) return {status:'revisar' as const}
+  const selected: ReferenciaHerdada0612[] = []
+  for (const name of names) {
+    const ref = source.referencias.find(r=>key(r.nome) === name)
+    if (!ref || ref.origemFoto !== 'character_reference') return {status:'revisar' as const}
+    selected.push(ref)
+  }
+  return {status:'planejado' as const, referencias:selected}
 }
 
 export interface RelatoEnsaioHeranca0612 {

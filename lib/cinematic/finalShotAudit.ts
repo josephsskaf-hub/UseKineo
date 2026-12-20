@@ -11,9 +11,25 @@ import { KLING25_SHOT_AXES } from './klingShots'
 const axes = new Set(['Wide shot','Medium shot','Close-up',...KLING25_SHOT_AXES.map((_,i) => eixoCurtoKling4(i)),
   ...PLANOS_DO_FILME_GRATIS.map(([,s]) => s.split(', ').slice(0,2).join(', '))])
 
+// Peel only complete adapter directions at the end. An extra action after
+// a familiar label must stay visible and make a simple match inconclusive.
+const endings = [
+  ' Mouth closed, no speaking.',
+  ' Any writing in this shot stays blurred, never legible.',
+  ' Same characters where present. Respect entrances and exits.',
+  ' Match returning designs to their first frame, even in close-up. Respect entrances, exits and object-only shots.',
+  ' Match returning designs to the opening image. Keep headwear in its last position across cuts and during motion unless the story changes it. Respect entrances, exits and object-only shots.',
+  ' Final shot: finish the specified beat clearly. Hold the result in focus with natural motion to the last frame. No added ending.',
+]
+const narrator = / Story beat \((?:voice-over added later(?:, never shown as text or spoken on screen)?|off-screen narrator voice-over added later; nobody on screen says these words and every mouth stays closed; never shown as text)\): "[^"\r\n]{1,220}"$/u
 function visualPart(text: string) {
-  // Ignore the known production suffixes, especially repeats of the narration.
-  const body = text.split(/ (?:Story beat \(|Same characters where present\.|Match returning designs to |Final shot: |Mouth closed, no speaking\.|Any writing in this shot stays blurred, never legible\.)/,1)[0]
+  text = text.replace(narrator,'')
+  for (let i=0; i<endings.length; i++) {
+    const tail = endings.find(value => text.endsWith(value))
+    if (!tail) break
+    text = text.slice(0,-tail.length)
+  }
+  const body = text
     .replace(/ [\p{L} '’-]{1,42}(?: \((?:<IMAGE_REF_[01]>|the (?:person|animal|character) in the (?:first|second) reference image)\))? clearly visible in the foreground\.$/u,'')
     .replace(/^(?:Photoreal|3D animated|Anime|Illustrated) film\. /,'')
   const end = body.indexOf('. ')
@@ -36,7 +52,25 @@ export function sumShotAudits(items: readonly (Counts | undefined)[]) {
   return total
 }
 
-function compareShots(prompt: unknown, lines: readonly string[] | undefined, seconds: number) {
+export type SceneCheck = {
+  index: number
+  start: number
+  end: number
+  evidence: 'unresolved' | 'aligned' | 'conflict'
+  differences: (typeof fields)[number][]
+  missingIdentity: boolean
+}
+
+// Movie-local offsets, never names, prompts, URLs or customer identifiers.
+// A text conflict only locates a shot for review. It cannot authorize a cut.
+export function inspectSceneSequence(prompt: unknown, lines: readonly string[] | undefined, seconds = 15) {
+  try {
+    const scenes: SceneCheck[] = []
+    return compareShots(prompt,lines,seconds,scenes) ? scenes : undefined
+  } catch { return undefined }
+}
+
+function compareShots(prompt: unknown, lines: readonly string[] | undefined, seconds: number, scenes?: SceneCheck[]) {
   if (typeof prompt !== 'string' || prompt.length > 20000 || !Array.isArray(lines) || lines.length > 24 ||
       !lines.length || lines.some(s => typeof s !== 'string' || s.length > 1200)) return
   const [header,...shots] = prompt.split('\n')
@@ -49,6 +83,8 @@ function compareShots(prompt: unknown, lines: readonly string[] | undefined, sec
   for (const [i,row] of shots.entries()) {
     const shot = /^(\d+)-(\d+) s \(shot (\d+), hard cut\): (.+)$/.exec(row)
     if (!shot || Number(shot[1]) !== end || Number(shot[2]) <= end || Number(shot[3]) !== i+1) return
+    if (!Number.isSafeInteger(Number(shot[2]))) return
+    scenes?.push({ index:i, start:end, end:Number(shot[2]), evidence:'unresolved', differences:[], missingIdentity:false })
     end = Number(shot[2])
     visuals.push(readContinuity(visualPart(shot[4])))
   }
@@ -75,10 +111,17 @@ function compareShots(prompt: unknown, lines: readonly string[] | undefined, sec
     }
     // A returning name alone can establish the action, but not the visual
     // design. A missing anchor is a coverage gap, not a confirmed swap.
-    if (named?.missing && first === undefined) counts.missingIdentity++
+    if (named?.missing && first === undefined) {
+      counts.missingIdentity++
+      if (scenes) scenes[i].missingIdentity = true
+    }
     if ((named?.wrongCard || (first !== undefined && (first >= i || first !== named?.first))) &&
         !conflicts.includes('actor')) conflicts.push('actor')
     if (!conflicts.length && fields.some(k => requested[k] && !shown[k])) { counts.skipped++; continue }
+    if (scenes) {
+      scenes[i].differences = conflicts
+      scenes[i].evidence = conflicts.length ? 'conflict' : scenes[i].missingIdentity ? 'unresolved' : 'aligned'
+    }
     counts.checked++
     if (conflicts.length) counts.mismatched++
     for (const key of conflicts) counts[key]++

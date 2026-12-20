@@ -1,8 +1,8 @@
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
 import { independentBeats, visualClaims } from './shotFidelity'
-import { propDirections } from './propContinuity'
-import { inspectFinalShots, sumShotAudits } from './finalShotAudit'
+import { directSceneSequence, portraitFirst, shotCast } from './propContinuity'
+import { inspectFinalShots, inspectSceneSequence, sumShotAudits, type SceneCheck } from './finalShotAudit'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 [Item 11 · SEM-H3-TOTAL-0612 · TESTE-LONGOS-SEM-H3-0612]:
 // Despacho real em paralelo (2..4 blocos <= 15 s) do Gemini Omni Flash v1.2 para filmes Standard de 16..60 s,
@@ -89,6 +89,7 @@ export type DespachoOmniMultiBlocoResultado0612 =
       posts: number
       fallbacksSemRef: number
       shotAudit?: ReturnType<typeof inspectFinalShots>
+      untimedSceneChecks?: SceneCheck[]
       /** KINEO-PROTAGONISTA-POR-STILL-1112 — blocos 2+ que passaram a usar o still do bloco 1 como referência (0 = o de antes) */
       stillComoReferencia1112?: number
       /** KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra da escrita fez no pedido (planejador + texto do juiz). */
@@ -145,41 +146,86 @@ function reviewLines(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlo
   })
 }
 
+// When a sentence straddles a cut we may still identify its intended visual.
+// Keep this separate from timed evidence, prompts, billing and official grades.
+// Require one original shot per sentence in order, with a verified full script.
+function untimedChecks(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[],
+  timed: string[][] | undefined, prompts: readonly unknown[], confirms?: (lines: readonly string[])=>boolean) {
+  try {
+    if (!timed || !confirms || !timed.some(group=>group.includes('')) || scenes.length > 24) return
+    const clean = (s:string) => s.trim().replace(/\s+/g,' ')
+    const script = scenes.map(s=>clean(s.voiceover ?? ''))
+    const shots = plan.blocos.flatMap(b=>b.planosCurtos)
+    if (shots.length !== scenes.length || shots.some((shot,i)=>shot.cenaIndice !== i || !script[i] ||
+        !clean(scenes[i].prompt) || (clean(shot.prompt) !== clean(scenes[i].prompt) &&
+          portraitFirst(shot.prompt) !== scenes[i].prompt))) return
+    if (script.join(' ') !== clean(plan.costura.narracaoCompleta) ||
+        script.join(' ') !== clean(plan.blocos.map(b=>b.narracaoDoBloco).join(' ')) ||
+        !confirms(script) || !independentBeats(script)) return
+    const claims = visualClaims(script)
+    const checks: SceneCheck[] = []
+    let offset = 0
+    for (const [b,block] of plan.blocos.entries()) {
+      if (timed[b].length !== block.planosCurtos.length) return
+      if (timed[b].includes('')) {
+        const lines = block.planosCurtos.map(({cenaIndice:i})=>claims[i] === script[i] ? script[i] : '')
+        const result = inspectSceneSequence(prompts[b],lines,block.duration)
+        if (!result) return
+        for (const shot of result) if (!timed[b][shot.index] && lines[shot.index]) {
+          checks.push({...shot, index:block.planosCurtos[shot.index].cenaIndice,
+            start:offset+shot.start, end:offset+shot.end})
+        }
+      }
+      offset += block.duration
+    }
+    return checks.length ? checks : undefined
+  } catch { return undefined }
+}
+
 // An independent request for the next block cannot see a shot number in
 // the previous block. Require complete visual and spoken evidence in order,
 // without borrowing from split scenes or adding cross-block references.
-function protectPropSequence(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[],
+function verifiedSequence(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaBlocoOmni0612[],
   confirms: (lines: readonly string[]) => boolean) {
   const shots = plan.blocos.flatMap(b => b.planosCurtos)
   if (shots.length !== scenes.length || shots.length > 24 ||
-      shots.some((shot,i) => shot.cenaIndice !== i || shot.prompt !== scenes[i].prompt)) return
+      shots.some((shot,i) => shot.cenaIndice !== i ||
+        (shot.prompt !== scenes[i].prompt && portraitFirst(shot.prompt) !== scenes[i].prompt))) return
   const lines = reviewLines(plan,scenes).flat()
   if (!lines.every(Boolean) || !independentBeats(lines) || !confirms(lines)) return
-  const notes = propDirections(shots.map(s=>s.prompt),lines,null,true)
-  if (!notes) return
+  return lines
+}
+
+function protectPropSequence(plan: PlanoOmniMultiBloco0612, lines: readonly string[]) {
+  const parts = plan.blocos.flatMap(b=>b.planosCurtos.map(s=>s.prompt))
+  const sequence = directSceneSequence(parts,lines,null,true)
+  if (!sequence) return
+  const cast = shotCast(parts)
+  const anchors = new Set<number>()
   const updates: string[] = []
   for (const block of plan.blocos) {
     const rows = String(block.input.prompt).split('\n')
     if (rows.length !== block.planosCurtos.length+1) return
     for (const [i,shot] of block.planosCurtos.entries()) {
-      const note = notes[shot.cenaIndice]
-      if (!note) continue
+      const next = sequence[shot.cenaIndice]
+      if (next === shot.prompt) continue
+      const binding = cast.at(shot.cenaIndice,lines[shot.cenaIndice])
+      if (binding?.missing && binding.first !== undefined) anchors.add(binding.first)
       if (!rows[i+1].endsWith('hard cut): '+shot.prompt) ||
-          Array.from(shot.prompt+' '+note).length > OMNI_SHOT_MAX_CODEPOINTS) return
-      rows[i+1] += ' '+note
+          Array.from(next).length > OMNI_SHOT_MAX_CODEPOINTS) return
+      rows[i+1] = rows[i+1].slice(0,-shot.prompt.length)+next
     }
     const prompt = rows.join('\n')
     if (prompt.length > OMNI_PROMPT_MAX_CHARS) return
     updates.push(prompt)
   }
-  // Install both ends together, before any external review. Mark only the
-  // two proven actions so that other shots remain available for editing.
+  // Protect both the restored shot and the original card it came from.
   for (const [i,block] of plan.blocos.entries()) {
     block.input.prompt = updates[i]
     for (const shot of block.planosCurtos) {
-      const note = notes[shot.cenaIndice]
-      if (note) {
-        shot.prompt += ' '+note
+      const next = sequence[shot.cenaIndice]
+      if (next !== shot.prompt || anchors.has(shot.cenaIndice)) {
+        shot.prompt = next
         shot.confirmedSequenceBeat = true
       }
     }
@@ -188,18 +234,24 @@ function protectPropSequence(plan: PlanoOmniMultiBloco0612, scenes: readonly Cen
 
 // A proposed visual correction may not delete, add, reorder or retime shots.
 // Fall back to this block's existing plan, without another submission.
-function reviewedPrompt(block: PlannedBlock, revision: string): string {
+function reviewedPrompt(block: PlannedBlock, revision: string, verified?: readonly string[]): string {
   const original = String(block.input.prompt)
   if (revision === original || revision.length > OMNI_PROMPT_MAX_CHARS) return original
   const before = original.split('\n'), after = revision.split('\n')
   if (before.length < 2 || before.length !== after.length || !after[0].trim()) return original
+  // Only undo an explicit contradiction introduced by the review itself.
+  // Keep all unrelated edits. Never infer a fix from incomplete narration.
+  const lines = verified && block.planosCurtos.map(p=>verified[p.cenaIndice])
+  const baseline = lines && inspectSceneSequence(original,lines,block.duration)
+  const proposal = baseline && inspectSceneSequence(revision,lines,block.duration)
   for (let i = 1; i < before.length; i++) {
     const timing = /^\d+-\d+ s \(shot \d+, hard cut\): /.exec(before[i])?.[0]
     if (!timing || !after[i].startsWith(timing) || !after[i].slice(timing.length).trim()) return original
     // Preserve the proven gesture even if the proposed revision flips the
     // action at the same timestamp. Other shots can still be improved.
     const shot = block.planosCurtos[i - 1]
-    if (shot?.confirmedAction || shot?.confirmedSequenceBeat) after[i] = before[i]
+    const reversal = baseline?.[i-1]?.evidence === 'aligned' && proposal?.[i-1]?.evidence === 'conflict'
+    if (shot?.confirmedAction || shot?.confirmedSequenceBeat || reversal) after[i] = before[i]
   }
   // The film reviewer can append approved style and continuity instructions.
   // Preserve the original heading if it lost part, style or reference data.
@@ -310,9 +362,11 @@ export async function despacharOmniMultiBloco0612(args: {
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
   if (!plano || plano.blocos.length < 2) return null
+  let verified: string[] | undefined
   if (args.manualShots === false && args.confirmsSequence && !args.privatePair && !args.referencias?.length &&
       !args.cartoon?.editor && !args.cenas.some(c=>c?.stillUrl)) {
-    protectPropSequence(plano,args.cenas,args.confirmsSequence)
+    verified = verifiedSequence(plano,args.cenas,args.confirmsSequence)
+    if (verified) protectPropSequence(plano,verified)
   }
   let escritaAposJuiz1112 = contagemVazia1112() // KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra ainda tirou do texto do juiz
   let stillComoReferencia1112 = 0 // KINEO-PROTAGONISTA-POR-STILL-1112 — quantos blocos passaram a usar o still do bloco 1 como referência
@@ -342,7 +396,7 @@ export async function despacharOmniMultiBloco0612(args: {
         const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata }))
         escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
         plano.blocos.forEach((b, i) => {
-          b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt) }
+          b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt, verified) }
           // The review can remove a known stage direction. It cannot replace
           // narration or change word boundaries used to align audio and clips.
           const line = rev.narracoes?.[i]
@@ -428,10 +482,13 @@ export async function despacharOmniMultiBloco0612(args: {
   }
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
+  const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
+    aceitos.map(r=>r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
     shotAudit: sumShotAudits(aceitos.map(r => 'audit' in r ? r.audit : undefined)),
+    ...(additional ? {untimedSceneChecks:additional} : {}),
     ids: aceitos.map((r) => r.job.requestId),
     models: aceitos.map((r) => r.job.model),
     clipSeconds: aceitos.map((r) => r.bloco.duration),

@@ -241,6 +241,21 @@ function runSuite(mut) {
     relatoDry.referencias_herdadas[0].url === URL_CLARA,
     JSON.stringify(relatoDry))
 
+  // The third reference in the legacy fixture is unbound. Independently test
+  // the cap with three *valid* cards, so ignoring it remains observable.
+  const trio = [...SNAPSHOT_FILME_1.characters, {
+    ...SNAPSHOT_FILME_1.characters[1], nome: 'Harbor Captain', nucleo: 'Harbor Captain',
+    canonica: 'Harbor Captain, a tall man in a blue uniform',
+  }]
+  const inherit = (snapshot, maxReferencias) => H.extrairHerancaDoFilme1_0612({
+    origemVideoId: UUID_EP1, donoVideoUserId: USER_DONO, solicitanteUserId: USER_DONO,
+    snapshot: { ...SNAPSHOT_FILME_1, ...snapshot }, maxReferencias,
+  })
+  assert('teto_com_tres_fichas_validas', inherit({characters:trio}).referencias.length === 2 &&
+    inherit({characters:trio},3).referencias[2]?.nome === 'Harbor Captain')
+  assert('sem_ficha_nao_herda_protagonista', inherit({},3).referencias.length === 2 &&
+    inherit({characterReferences:SNAPSHOT_FILME_1.characterReferences.slice(2)}).referencias.length === 0)
+
   // 7. Fallback portraitUrl quando characterReferences está vazio
   const hPortrait = H.extrairHerancaDoFilme1_0612({
     origemVideoId: UUID_EP1,
@@ -332,7 +347,7 @@ const MUTANTS = [
   ['M6_aceita_localhost_ssrf', (s) => s.replace("if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false", 'if (!host) return false')],
   ['M7_aceita_ip_privado_ssrf', (s) => s.replace("if (/^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.)/.test(host)) return false", 'if (false) return false')],
   ['M8_ignora_teto_2_referencias', (s) => s.replace('if (referencias.length >= teto) return', 'if (false) return')],
-  ['M9_perde_tipo_animal_na_ref', (s) => s.replace("tipo: fichaObj?.tipo ?? 'humano',", "tipo: 'humano',")],
+  ['M9_perde_tipo_animal_na_ref', (s) => s.replace("tipo: fichaObj.tipo,", "tipo: 'humano',")],
   ['M10_ignora_limparNome', (s) => s.replace("return args.limparNome ? String(args.limparNome(base) ?? '').replace(/\\s+/g, ' ').trim() : base", 'return base')],
 ]
 

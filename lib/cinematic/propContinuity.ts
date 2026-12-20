@@ -24,12 +24,21 @@ const reserved = /^(the|she|he|his|her|they|one|this|that|someone|who|another|th
 const unframe = (s: string) => s.replace(/^(?:Photoreal|3D animated|Anime|Illustrated) film\. /,'')
   .replace(/^(?:Wide shot|Medium shot|Close-up)\. /,'')
 
+// The long-film adapter puts a single action before its portrait. Invert
+// only that exact permutation, never remove a word to establish a match.
+export function portraitFirst(text:string) {
+  const boundary = text.indexOf(' Identity: ')
+  if (boundary < 1 || !definiteAction.test(text.slice(0,boundary))) return text
+  const card = text.slice(boundary+1)+' '
+  return portrait.exec(card)?.[0] === card ? card+text.slice(0,boundary) : text
+}
+
 // Both checks consume the same closed vocabulary. Names live only in this
 // request. The comparator uses ordinal IDs even for two actors of one species.
 export function shotCast(parts: readonly string[]) {
   const members = new Map<string,{role:string; design:string; first:number}>()
   const frames = parts.map((part,i) => {
-    let body = unframe(part)
+    let body = portraitFirst(unframe(part))
     const hasSetting = body.startsWith(setting)
     if (hasSetting) body = body.slice(setting.length)
     const card = portrait.exec(body)
@@ -139,4 +148,43 @@ export function propDirections(parts: readonly string[], lines: readonly string[
     } else return
   }
   if (notes.some(Boolean)) return notes.map((note,i) => note && links[i] ? note+' '+links[i] : note)
+}
+
+// A returning subject can appear with a different prop or in a different
+// request. Reuse only a literal portrait from this same verified sequence.
+// Never point another video request at a local shot number. Revalidate the
+// whole cast before attaching any portrait (a later redesign vetoes reuse).
+export function directSceneSequence(parts: readonly string[], lines: readonly string[], source: ShotSources, multiBlock = false) {
+  if (parts.length < 2 || parts.length > (multiBlock ? 24 : 6) || parts.length !== lines.length ||
+      lines.some(v=>v.length>180) || parts.some(v=>v.length>640) || !agrees(lines,source)) return
+  const {at,members} = shotCast(parts)
+  const projected = [...parts]
+  if (members.size >= 2 && members.size <= 3) {
+    if (new Set([...members.keys()].map(fold)).size !== members.size ||
+        new Set([...members.values()].map(m=>m.design)).size !== members.size) return
+    for (const [i,line] of lines.entries()) {
+      const pair = at(i,line)
+      if (!pair || pair.wrongCard || pair.first === undefined ||
+          fields.some(k=>pair.requested[k] !== pair.shown[k]) ||
+          !definiteAction.test(line) || !definiteAction.test(pair.body) ||
+          !pair.requested.object || pair.requested.place || pair.requested.recipient) return
+      if (!pair.missing) continue
+      const name = pair.body.split(' ',1)[0]
+      const member = members.get(name)
+      if (!member || member.first >= i || !parts[i].endsWith(pair.body)) return
+      const prefix = parts[i].slice(0,-pair.body.length)
+      const card = 'Identity: '+name+', '+member.design+'.'
+      projected[i] = prefix+(multiBlock ? pair.body+' '+card : card+' '+pair.body)
+    }
+  }
+  // Prefer the shorter existing cue for an in-block interaction. For a
+  // return with no shared prop, the portrait itself is the direction.
+  const original = propDirections(parts,lines,source,multiBlock)
+  const cues = original ?? propDirections(projected,lines,source,multiBlock)
+  const result = projected.map((text,i) => {
+    const cue = cues?.[i] ?? ''
+    const shot = !multiBlock && original?.[i] ? parts[i] : text
+    return cue ? shot+' '+cue : shot
+  })
+  return result.some((shot,i)=>shot !== parts[i]) ? result : undefined
 }
