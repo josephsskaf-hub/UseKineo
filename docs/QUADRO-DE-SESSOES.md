@@ -34,12 +34,10 @@ Antes de publicar, escreva aqui: sessão · SHA · hora. Se já houver linha de 
 Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmit` e os guardiões da área e confira a reserva novamente. Depois do deploy "success", apague só a sua linha e registre em "No ar" com o SHA. A divisão de teste do Claude confere a tela publicada e lista aqui os defeitos.
 | Sessão | SHA | Começou |
 |---|---|---|
-| Codex · Prévia do Cartoon | a717ada58 (base) · codex/previa-cartoon-2012 | 20/12 18:03 −03 |
 
 ## Em obra
 | Quando começou | Sessão | O que | Arquivos principais | Branch / worktree |
 |---|---|---|---|---|
-| 20/12 17:51 −03 | Codex · Telas e Produto | Revisão e publicação autorizadas. Exemplo do personagem no seletor de planos do Cartoon. Só acervo da Kineo, sem alterar oferta, pagamento ou motor. | components/kidsCartoon/CartoonPlanDialog.*, lib/kidsCartoon/cartoonPlan{Copy,Sample}.ts, scripts/test-cartoon-plans-1512.mjs | codex/previa-cartoon-2012 |
 | 11/11 00:27 −03:00 | CEO Codex | Coordenar Telas e Produto, Product Story e Citações. Revisar os SHAs locais, conciliar reservas e publicar uma entrega por vez | docs/QUADRO-DE-SESSOES.md | codex/ceo-coordenacao-1111 |
 | 11/11 00:30 −03:00 | Codex · Telas e Produto | Conferir Elevator com uma foto e o formato com duas. Primeiro diagnóstico somente leitura. Em seguida, inventariar o WIP de Clips | app/recreate/RecreateClient.tsx, docs/recreate-1011/test-photo-flow.cjs; leitura do WIP de Clips | `C:/Users/josep/.codex/worktrees/341b/kineo` |
 | 11/11 00:30 −03:00 | Codex · Product Story | Retomar a obra offline do Dia 2 e validar a correção do Dia 3: quadro real 1536×2752, falha terminal e retomada idempotente com quadro inválido | lib/ads/productStory/adapter.ts, lib/ads/productStory/preparation.ts, guardiões Product Story | `C:/Users/josep/.codex/worktrees/4081/kineo`; origem do WIP: codex/ads-product-story-day2-1011 |
@@ -93,6 +91,7 @@ Imediatamente antes da publicação, faça fetch e rebase, rode `npx tsc --noEmi
 ## No ar
 | Quando | O que | SHA |
 |---|---|---|
+| 20/12 18:11 −03 | Cartoon · exemplo opcional do personagem nos planos antes da compra. Mantém o retrato sem clipe correspondente e preserva a escolha do plano. TESTADO LOCALMENTE · 7 baterias, tipos e navegador. EVIDÊNCIA DE PRODUÇÃO · Vercel READY em www.usekineo.com, [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50680318876). Medir reprodução e compra por conta externa. | a0dc11c25 |
 | 20/12 17:06 −03 | Film e Cartoon · direção de gestos, estado dos objetos e volta de personagens em cenas confirmadas. Preserva escolhas do editor e fotos. Ensaio de reparo offline, sem regeneração automática. TESTADO LOCALMENTE · 26 baterias e tipos. EVIDÊNCIA DE PRODUÇÃO · Vercel READY em www.usekineo.com, [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50673375716). Medir uso externo separadamente. | 7d8857c88 |
 | 20/12 16:45 −03 | Cartoon · ao reabrir planos no mesmo editor, reaproveita escolha compatível e exige nova seleção se a duração não couber. Valor e renovação visíveis em telas baixas. Sem alteração de preços. TESTADO LOCALMENTE · 6 baterias e tipos. EVIDÊNCIA DE PRODUÇÃO · Vercel READY em www.usekineo.com, [Guardião](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50671274848). Medir uso externo separadamente. | 29ff4195f |
 | 19/12 19:40 −03 | CEO Codex · EVIDÊNCIA DE PRODUÇÃO · [Vercel READY](https://vercel.com/josephsskaf-hubs-projects/kineo/Fpyy3UVuUmNUup9eYt2iuPZ4GyH1) nos dois domínios e [Portão aprovado](https://github.com/josephsskaf-hub/UseKineo/actions/runs/50548983766/job/155974454200). Film e Cartoon 15 s · restaurar o personagem já apresentado na ação de retorno quando o roteiro é inequívoco. Auditoria de texto reconhece ação sob a ficha. TESTADO LOCALMENTE · 22 baterias, tipos e 216 pares em três estilos. Efeito nos vídeos reais pendente. | ba63c56a2 · 79d8a13de |
