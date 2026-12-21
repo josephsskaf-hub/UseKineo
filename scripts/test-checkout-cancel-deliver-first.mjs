@@ -108,9 +108,11 @@ const compiled = ts.transpileModule(page, {
 }).outputText
 const flush = () => new Promise(resolve => setImmediate(resolve))
 const trial = { reason: 'trial_first_delivery_pending' }
-function mount(shortFilm, answer) {
+function mount(shortFilm, answer, { actor, attempt, accept = true } = {}) {
   let index = 0, signal
-  const hooks = [], events = [], timers = new Set(), launches = []
+  const hooks = [], events = [], timers = new Set(), launches = [], refreshed = []
+  const params = new URLSearchParams('tier=starter&billing=annual&intent_campaign=fixture')
+  if (attempt) params.set('editor_attempt', attempt)
   const jsx = (type, props) => ({ type, props })
   const imports = {
     'react/jsx-runtime': { jsx, jsxs: jsx },
@@ -125,7 +127,9 @@ function mount(shortFilm, answer) {
       },
     },
     'next/link': { default: 'a' },
-    'next/navigation': { useSearchParams: () => new URLSearchParams('tier=starter&billing=annual&intent_campaign=fixture') },
+    'next/navigation': { useSearchParams: () => new URLSearchParams(params) },
+    '@/components/AccountActorContext': { useAccountActor: () => actor },
+    '@/lib/create/editorAttemptClient': { refreshCartoonRetry: (href, owner) => refreshed.push([href, owner]) },
     '@/lib/engineLaunch': { SEEDANCE_15S_PUBLIC: shortFilm },
     '@/lib/growth/trialBalanceBridge': bridge,
     '@/lib/growth/checkoutCancelledRecovery': policy,
@@ -139,7 +143,10 @@ function mount(shortFilm, answer) {
     '@/components/checkout/SavedPlanActions': { useSavedPlanRelease: () => false, shouldPrioritizeSavedPlan: () => false },
     '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
     '@/lib/trackClick': { trackCheckoutClick() {} },
-    '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, launch: (key, href) => launches.push([key, href]) }) },
+    '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, launch: (key, href) => {
+      launches.push([key, href])
+      return accept
+    } }) },
   }
   const exports = {}
   const reads = []
@@ -160,7 +167,7 @@ function mount(shortFilm, answer) {
   }
   ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
   assert.deepEqual(reads, [['/api/stripe/checkout/resume', 'GET']])
-  return { render, events, timers, launches, signal, unmount: () => hooks.forEach(h => h?.cleanup?.()) }
+  return { render, events, timers, launches, refreshed, signal, unmount: () => hooks.forEach(h => h?.cleanup?.()) }
 }
 
 for (const shortFilm of [true, false]) {
@@ -202,6 +209,25 @@ for (const stage of ['fetch', 'body', 'unmount']) {
   ok(retry, 'manual retry appears after a stalled ' + stage)
   retry.props.onClick({ preventDefault() {} })
   assert.deepEqual(t.launches, [['starter', '/api/stripe/checkout?tier=starter&billing=annual&intent_campaign=fixture']])
+  equal(t.refreshed.length, 0, 'ordinary retries do not refresh a draft')
+  t.unmount()
+}
+
+for (const accept of [true, false]) {
+  const attempt = '01234567-89ab-4def-8123-456789abcdef'
+  const actor = 'fixture-owner'
+  const t = mount(true, async () => ({ ok: true, json: async () => ({ reason: null }) }), { actor, attempt, accept })
+  await flush()
+  const retry = t.render().find(n => n.props.children === 'Try secure checkout again →')
+  ok(retry, 'draft keeps the manual checkout option')
+  equal(t.launches.length, 0, 'opening a cancelled checkout does not retry it')
+  equal(t.refreshed.length, 0, 'rendering recovery does not extend the return window')
+  retry.props.onClick({ preventDefault() {} })
+  equal(t.launches.length, 1, 'one checkout launch requested per click')
+  const href = t.launches[0][1]
+  equal(new URL(href, 'https://example.invalid').searchParams.get('editor_attempt'), attempt, 'same return key')
+  ok(!href.includes(actor), 'account stays out of the checkout link')
+  assert.deepEqual(t.refreshed, accept ? [[href, actor]] : [])
   t.unmount()
 }
 
