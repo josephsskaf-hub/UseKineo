@@ -546,7 +546,9 @@ export function trackSignupSource(): void {
         signup_utm_source: attributionSource,
         signup_utm_medium: src.utm_medium || utms.utm_medium || null,
         signup_utm_campaign: tagged.get('utm_campaign') || null,
-        signup_referrer: src.referrer || null,
+        // Older browser storage may still contain the complete referring URL.
+        signup_referrer: typeof src.referrer === 'string'
+          ? sanitizeAcquisitionReferrer(src.referrer, window.location.hostname) : null,
         // KINEO-ATTRIBUTION-SURFACE-2026-08-12 — a tela nossa onde o clique de
         // cadastro começou ('homepage' | 'sticky_cta'). Vai para a coluna
         // `profiles.signup_surface`; NUNCA para `signup_utm_source`, que

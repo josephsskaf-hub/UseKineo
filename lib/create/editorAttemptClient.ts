@@ -18,11 +18,12 @@ function tickets(): Ticket[] {
     editorDraftPath(t.surface, t.draft))
 }
 
-function issue(actor: string, surface: Ticket['surface'], draft: string) {
+function issue(actor: string, surface: Ticket['surface'], draft: string, retryId?: string) {
   if (!actor || !editorDraftPath(surface, draft)) return ''
   if (surface === 'film' && !hasFilmCheckoutDraft(actor, draft, true)) return ''
   const active = tickets()
   const found = active.find(t => t.actor === actor && t.surface === surface && t.draft === draft)
+  if (retryId && found?.id !== retryId) return ''
   // A new checkout gets its full return window, even after comparing plans.
   // Reading the receipt never extends that window.
   const id = found?.id ?? crypto.randomUUID()
@@ -73,6 +74,18 @@ export function editorCheckoutLink(href: string, actor: string | null | undefine
     q.set(editorParam, id)
     return url.pathname + url.search
   } catch { return href }
+}
+
+// Only after an explicit retry was accepted by the launcher. Never mint a new
+// key, touch the draft's lifetime, or change the URL or the payment session.
+export function refreshCartoonRetry(href: string, actor: string | null | undefined) {
+  if (!CHECKOUT_EDITOR_RETURN_1112 || !actor || !href.startsWith('/api/stripe/checkout?')) return
+  try {
+    const q = new URL(href, 'https://kineo.invalid').searchParams
+    if (!individual(one(q, 'tier'), one(q, 'billing'))) return
+    const t = lookup(q, actor)
+    if (t?.surface === 'cartoon') issue(actor, t.surface, t.draft, t.id)
+  } catch { /* A local return marker must never block checkout. */ }
 }
 
 export function purchasedEditorHref(q: URLSearchParams, actor: string | null | undefined) {

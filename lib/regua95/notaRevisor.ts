@@ -441,7 +441,9 @@ export async function julgarEGravarNotaAuto(
     const juiz = x.juiz ?? juizV2PorCena
     await gravar(NOTA_AUTO_INICIO_EVENT, { version: versao, modo: x.modo, ...x.base })
     const plano = alvo.plano && alvo.plano.momentos.length ? alvo.plano : null
-    const ex = plano ? await extrairQuadrosPorTempoFal(e.video_url, plano, { fetchImpl: x.fetchImpl }) : null
+    const ex = plano ? await extrairQuadrosPorTempoFal(e.video_url, plano, {
+      fetchImpl: x.fetchImpl, ...(x.modo === 'sombra' && { shadowTiming: true }),
+    }) : null
     const sample = e.product === 'filme' && ex?.sample ? sealFilmFrames(e, ex.sample) : null
     const handoff = sample ? { film_frames_v1: sample } : {}
     const julgado = plano && ex ? await juiz({ shadow: x.modo === 'sombra', alvo, plano, quadros: ex.quadros, entrega: e, usdQuadros: ex.usd, fetchImpl: x.fetchImpl, tokenGateway: x.tokenGateway }) : null

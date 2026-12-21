@@ -1,5 +1,8 @@
 const copy = {
   en: {
+    signIn: 'Sign in again to see prices',
+    loadingPrice: 'Loading prices…', retryPrice: 'Retry prices',
+    priceError: 'We couldn’t load prices. Your selection is still here.',
     viewSample: 'Watch sample', sample: 'Kineo sample', backToPlans: 'Back to plans',
     sampleUnavailable: 'Sample unavailable. You can still choose a plan.',
     reselect: 'The duration changed. Choose a plan for these episodes.',
@@ -13,6 +16,9 @@ const copy = {
     verify: 'Unable to verify your plan. Try again.',
   },
   es: {
+    signIn: 'Vuelve a iniciar sesión para ver los precios',
+    loadingPrice: 'Cargando precios…', retryPrice: 'Volver a cargar precios',
+    priceError: 'No pudimos cargar los precios. Conservamos tu selección.',
     viewSample: 'Ver ejemplo', sample: 'Ejemplo de Kineo', backToPlans: 'Volver a los planes',
     sampleUnavailable: 'Ejemplo no disponible. Puedes elegir un plan.',
     reselect: 'Cambió la duración. Elige un plan para estos episodios.',
@@ -26,6 +32,9 @@ const copy = {
     verify: 'No se pudo verificar el plan. Vuelve a intentarlo.',
   },
   de: {
+    signIn: 'Erneut anmelden, um Preise zu sehen',
+    loadingPrice: 'Preise werden geladen…', retryPrice: 'Preise erneut laden',
+    priceError: 'Preise konnten nicht geladen werden. Deine Auswahl bleibt erhalten.',
     viewSample: 'Beispiel ansehen', sample: 'Kineo-Beispiel', backToPlans: 'Zurück zu den Tarifen',
     sampleUnavailable: 'Beispiel nicht verfügbar. Du kannst einen Tarif wählen.',
     reselect: 'Die Dauer hat sich geändert. Wähle einen Tarif für diese Folgen.',
@@ -39,6 +48,9 @@ const copy = {
     verify: 'Tarif konnte nicht geprüft werden. Versuche es erneut.',
   },
   fr: {
+    signIn: 'Se reconnecter pour voir les tarifs',
+    loadingPrice: 'Chargement des tarifs…', retryPrice: 'Recharger les tarifs',
+    priceError: 'Impossible de charger les tarifs. Ta sélection est conservée.',
     viewSample: 'Voir un extrait', sample: 'Extrait Kineo', backToPlans: 'Retour aux offres',
     sampleUnavailable: 'Extrait indisponible. Vous pouvez choisir une offre.',
     reselect: 'La durée a changé. Choisissez un forfait pour ces épisodes.',
@@ -52,6 +64,9 @@ const copy = {
     verify: 'Vérification du forfait impossible. Réessaie.',
   },
   it: {
+    signIn: 'Accedi di nuovo per vedere i prezzi',
+    loadingPrice: 'Caricamento prezzi…', retryPrice: 'Ricarica i prezzi',
+    priceError: 'Impossibile caricare i prezzi. La tua scelta resta valida.',
     viewSample: 'Vedi esempio', sample: 'Esempio di Kineo', backToPlans: 'Torna ai piani',
     sampleUnavailable: 'Esempio non disponibile. Puoi scegliere un piano.',
     reselect: 'La durata è cambiata. Scegli un piano per questi episodi.',
@@ -65,6 +80,9 @@ const copy = {
     verify: 'Impossibile verificare il piano. Riprova.',
   },
   pt: {
+    signIn: 'Entrar de novo para ver os preços',
+    loadingPrice: 'Carregando preços…', retryPrice: 'Tentar carregar os preços',
+    priceError: 'Não foi possível carregar os preços. Sua seleção continua aqui.',
     viewSample: 'Ver exemplo', sample: 'Exemplo da Kineo', backToPlans: 'Voltar aos planos',
     sampleUnavailable: 'Exemplo indisponível. Você pode escolher um plano.',
     reselect: 'A duração mudou. Escolha um plano para esses episódios.',

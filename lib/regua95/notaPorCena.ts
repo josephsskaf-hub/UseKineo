@@ -211,7 +211,7 @@ export function checagensDeIdentidade(p: PlanoFilme): Map<number, { nome: string
   return out
 }
 
-export type QuadroCena = { url: string; t: number; m: number }
+export type QuadroCena = { url: string; t: number; m: number; sampledSecond?: number }
 export type NotaCenaEntrada = { plano: PlanoFilme; quadros: QuadroCena[]; pedido: string; produto: string; motor: string | null }
 
 export function buildNotaCenaMessages(e: NotaCenaEntrada, detail: NotaAutoDetail = 'high') {
@@ -423,7 +423,7 @@ export async function julgarNotaCena(
 export async function extrairQuadrosPorTempoFal(
   videoUrl: string,
   plano: PlanoFilme,
-  opts?: { fetchImpl?: typeof fetch; falKey?: string; timeoutMs?: number },
+  opts?: { fetchImpl?: typeof fetch; falKey?: string; timeoutMs?: number; shadowTiming?: boolean },
 ): Promise<{ quadros: QuadroCena[]; usd: number; sample: { url?: unknown; file_size?: unknown }[] } | null> {
   const key = opts?.falKey ?? process.env.FAL_KEY ?? process.env.FAL_API_KEY
   if (!key || !videoUrl || !plano.momentos.length) return null
@@ -451,7 +451,10 @@ export async function extrairQuadrosPorTempoFal(
     plano.momentos.forEach((m, mi) => {
       for (const t of tempos[mi]) {
         const i = Math.max(0, Math.min(urls.length - 1, Math.round((t * PIXEL_FPS_ASSUMED) / passo)))
-        if (urls[i]) quadros.push({ url: urls[i], t, m: m.m })
+        // Keep the requested time t intact. The image index may have been
+        // rounded or clamped. This is a nominal offset, never a decoded PTS.
+        if (urls[i]) quadros.push({ url: urls[i], t, m: m.m,
+          ...(opts?.shadowTiming && { sampledSecond: (i * passo) / PIXEL_FPS_ASSUMED }) })
       }
     })
     if (!quadros.length) return null

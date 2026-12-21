@@ -12,6 +12,8 @@ import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
 import CartoonCheckoutBack from '@/components/kidsCartoon/CartoonCheckoutBack'
 import { editorAttemptId, editorParam } from '@/lib/create/editorAttempt'
+import { refreshCartoonRetry } from '@/lib/create/editorAttemptClient'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { useEpisodeReturn } from '@/components/studio/useEpisodeReturn'
 import { EPISODE_REVIEW_1212 } from '@/lib/growth/episodeReview1212'
 import { attemptParam } from '@/lib/growth/episodeAttempt1212'
@@ -95,6 +97,7 @@ function CheckoutCancelledContent() {
   // buyer who already abandoned once and taps it twice created two Stripe
   // sessions and saw no feedback at all in between.
   const checkout = useCheckoutLaunch('checkout_cancelled')
+  const actor = useAccountActor()
   const episode = useEpisodeReturn(false)
   // KINEO-CANCEL-REASON-2026-08-03 — ver comentário no bloco do survey.
   const [reasonSent, setReasonSent] = useState<string | null>(null)
@@ -283,6 +286,7 @@ function CheckoutCancelledContent() {
       private_offer: privatePackPromo,
     })
     if (!started) return
+    if (editorAttempt) refreshCartoonRetry(retryHref, actor)
     trackEvent(isAutopilotPilot ? 'autopilot_pilot_checkout_retry_clicked' : `${tier}_checkout_retry_clicked`, {
       tier,
       billing,
@@ -310,6 +314,7 @@ function CheckoutCancelledContent() {
       checkout_origin: 'checkout_cancelled_downshift',
     })
     if (!started) return
+    if (editorAttempt) refreshCartoonRetry(cheaperHref, actor)
     const metadata = {
       from_tier: tier,
       to_tier: cheaperTier,
@@ -421,7 +426,7 @@ function CheckoutCancelledContent() {
             {cancelledPrimary === 'first_delivery' ? 'You can try Kineo before deciding.' : 'Payment was not completed.'}
           </h1>
           <p style={{ marginTop: 10, fontSize: '0.95rem', color: 'var(--muted2)', lineHeight: 1.55 }}>Your card was not charged if checkout was not completed.</p>
-          {!isAutopilotReturn && !cardTrial && !searchParams.has(attemptParam) && <CartoonCheckoutBack campaign={searchParams.get('intent_campaign')} />}
+          {!isAutopilotReturn && !cardTrial && !searchParams.has(attemptParam) && editorAttempt && <CartoonCheckoutBack key={editorAttempt} />}
           {checkingEpisode && <p role="status">Finding your episode…</p>}
           {episode.href && (
             <a href={episode.href} className="inline-flex min-h-11 items-center px-3 font-semibold underline">Back to your episode</a>

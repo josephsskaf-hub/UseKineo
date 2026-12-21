@@ -11,7 +11,7 @@ const tab = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(
   get length(){return values.size}, key:i=>Array.from(values.keys())[i] }
 const load = createOfflineLoader({globals:{URL,URLSearchParams,window:{location:{origin},sessionStorage:tab},sessionStorage:tab,
   crypto:{randomUUID},Date:class extends Date {static now(){return now}}}})
-const {editorPlansHref, editorCheckoutLink, purchasedEditorHref} = load('lib/create/editorAttemptClient.ts')
+const {editorPlansHref, editorCheckoutLink, purchasedEditorHref, refreshCartoonRetry} = load('lib/create/editorAttemptClient.ts')
 const {linkEditorAttempt,editorParam} = load('lib/create/editorAttempt.ts')
 const {rememberEditorCheckout} = load('lib/create/editorCheckoutReturn1112.ts')
 const {saveCartoonReturn} = load('lib/kidsCartoon/cartoonReturnDraft.ts')
@@ -99,6 +99,34 @@ for (const surface of ['film','cartoon','clip']) {
   assert.equal(takeLibraryFilmDraft(owner,draft)?.text,'Synthetic film')
   assert.equal(purchasedEditorHref(params(link),owner),null,'Back has already consumed this receipt')
   assert.equal(editorCheckoutLink(checkout,owner,plans),checkout)
+}
+// A second checkout click may refresh only the matching, live tab ticket.
+// Neither viewing the receipt nor retrying checkout may rewrite a user's draft.
+for(const age of [0,100]){
+  values.clear()
+  const draft=randomUUID(), plans=params(source('cartoon',draft))
+  now+=age*60000
+  const link=editorCheckoutLink(checkout,owner,plans)
+  const q=params(link)
+  assert.ok(q.has(editorParam))
+  const savedNow=()=>[...values].filter(([k])=>k.startsWith('kineo:cartoon:return:'))
+  const original=savedNow()
+  assert.equal(original.length,1)
+  const snapshot=[...values]
+  now+=10*60000
+  refreshCartoonRetry(link,wrong)
+  refreshCartoonRetry(link+'&'+editorParam+'='+q.get(editorParam),owner)
+  assert.deepEqual([...values],snapshot)
+  refreshCartoonRetry(link,owner)
+  assert.deepEqual(savedNow(),original)
+  const expiry=Math.min(120-age,55)
+  now+=(expiry-10)*60000-1
+  assert.ok(purchasedEditorHref(q,owner)?.includes(draft))
+  now++
+  assert.equal(purchasedEditorHref(q,owner),null)
+  refreshCartoonRetry(link,owner)
+  assert.equal(purchasedEditorHref(q,owner),null)
+  assert.deepEqual(savedNow(),original)
 }
 const read = file=>readFileSync(file,'utf8')
 const route=read('app/api/stripe/checkout/route.ts')

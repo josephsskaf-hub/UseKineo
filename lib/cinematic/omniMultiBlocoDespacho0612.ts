@@ -115,6 +115,23 @@ function erroHttp4xx(err: unknown): number | null {
 
 type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 
+// Supplementary SCRIPT comparisons for shots excluded from the timed pass.
+// Never add these counts to the timed totals. No media, offsets or free text.
+export function untimedAuditSummary(checks?: readonly SceneCheck[]) {
+  if (!checks?.length || checks.length > 24) return {}
+  const counts = { aligned: 0, conflict: 0, unresolved: 0 }
+  const seen = new Set<number>()
+  for (const shot of checks) {
+    if (!shot || !Number.isInteger(shot.index) || shot.index < 0 || shot.index >= 24 || seen.has(shot.index)) return {}
+    seen.add(shot.index)
+    if (shot.evidence === 'aligned') counts.aligned++
+    else if (shot.evidence === 'conflict') counts.conflict++
+    else if (shot.evidence === 'unresolved') counts.unresolved++
+    else return {}
+  }
+  return { comparacao_roteiro_sem_tempo_v1: counts }
+}
+
 // The voice track can run into the next sentence before the visual cut.
 // Give the local reviewer only a complete, uniquely placed scene for an
 // automatic repair. A blank entry means the shot cannot safely borrow speech.

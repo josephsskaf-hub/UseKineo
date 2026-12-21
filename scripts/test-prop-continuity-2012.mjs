@@ -183,3 +183,21 @@ for (const seconds of [30,35,45,60]) for (const cartoon of [true,false]) {
   }
 }
 console.log('PASS long prop continuity', {defended, safe})
+
+const { repeatedMiddleBeat } = load('lib/cinematic/shotFidelity.ts')
+for (const prop of ['box','key','book','lantern','ball','suitcase','umbrella']) {
+  const transfer = ['The fox holds the blue '+prop+'.','The fox gives the blue '+prop+' to the owl.','The owl carries the blue '+prop+'.']
+  for (const wrong of ['The fox gives the red '+prop+' to the owl.', 'The owl gives the blue '+prop+' to the fox.',
+    'The fox gives the blue '+prop+' to the dog.']) {
+    const repair = repeatedMiddleBeat([transfer[0],wrong,transfer[2]], transfer)
+    assert.equal(repair?.index,1)
+    assert.equal(repair?.text,transfer[1])
+  }
+  for (const tricky of ['The fox gives the red '+prop+' to the dog.', 'The fox offers the blue '+prop+' but pulls it back.',
+    'The fox gives it to the owl.']) {
+    assert.equal(repeatedMiddleBeat([transfer[0],tricky,transfer[2]],transfer),undefined)
+  }
+  const extra='The dog lifts the red '+prop+'.'
+  assert.equal(repeatedMiddleBeat([transfer[0],transfer[1].replace('blue','red'),transfer[2],extra],[...transfer,extra]),undefined)
+}
+console.log('PASS handoff, reversal, ambiguity and a second prop of the same type')

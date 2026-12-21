@@ -754,7 +754,6 @@ export function montarBlocosOmni0612(args: {
     if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '' }
     return corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
   })
-  const memory = aligned ? recurringTraits(cenasValidas.map(c => c.prompt), narracaoCompleta, autoCast) : []
 
   const refs = (args.referencias ?? []).filter((r) => typeof r?.url === 'string' && /^https?:\/\//i.test(r.url.trim()))
     .map(r => cartoon ? { ...r, tipo: r.tipo ?? 'criatura' as const, identityOnly: true } : r)
@@ -816,6 +815,7 @@ export function montarBlocosOmni0612(args: {
   const middle = confirmedScript && !args.privatePair && !cartoon?.editor && !args.referencias?.length &&
     (autoCast || (args.openingStillOnly === true && cenasOriginais[0].stillUrl && !cenasOriginais.slice(1).some(c => c.stillUrl)))
     ? repeatedMiddleBeat(corrected,lines,eixoCurtoKling4) : undefined
+  let memoryChange: typeof middle
   if (confirmedSequence || editorLead || middle) {
     const candidates = [...corrected]
     const confirmed = confirmedSequence && directReturningAction(candidates, lines, autoCast)
@@ -831,14 +831,20 @@ export function montarBlocosOmni0612(args: {
         const change = catalogGesture(corrected[i], lines[i], editorLead, eixoCurtoKling4(i))
         if (change) fromEditor.set(i, change)
       }
-      if (middle?.index === i && counts[i-1] === 1 && counts[i+1] === 1) value = middle.text
+      const transfer = middle?.index === i && counts[i-1] === 1 && counts[i+1] === 1 ? middle : undefined
+      if (transfer) value = transfer.text
       else if (!confirmed || !confirmed.has(i)) return
       const after = preparaPlano0912(value)
       if (Array.from(after).length <= OMNI_SHOT_MAX_CODEPOINTS) {
         gestures.set(i, {before: preparaPlano0912(corrected[i]), after})
+        if (transfer) memoryChange = transfer
       }
     })
   }
+  // Take the prop colour from the accepted, intact middle shot. An old
+  // colour here would suppress the consistency hint across all blocks.
+  const memory = aligned ? recurringTraits(cenasValidas.map((c, i) =>
+    memoryChange?.index === i ? memoryChange.text : c.prompt), narracaoCompleta, autoCast) : []
   const canBindCast = autoCast && args.manualShots === false && !cartoon?.editor && !cartoon?.lead
   let ending = acaoPrimeiro0912 ? ultimaFraseNarrada0912(frasesDeAcaoDaCena0612(narracaoCompleta)) : null
   // Short phrases merge for timing. An independent closing scene ("She

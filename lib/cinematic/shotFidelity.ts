@@ -315,9 +315,9 @@ function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
   return repair?.prop && otherProps.has(repair.prop) ? undefined : repair
 }
 
-// A generated middle shot may repeat its neighbour and skip a transfer or
-// movement. Require one literal repeat, the same prop on both sides and an
-// explicit outcome. Never infer an absent role from a name or a pronoun.
+// A middle shot may repeat its neighbour or misdirect a handoff. Require
+// one discrepancy, the same prop on both sides and the explicit outcome.
+// Never infer an absent role from a name or a pronoun.
 export function repeatedMiddleBeat(shots: readonly string[], lines: readonly string[], axis?: (index: number) => string) {
   if (shots.length < 3 || shots.length > 24 || shots.length !== lines.length ||
       shots.some(s => typeof s !== 'string' || s.length > 512 || guarded.test(s)) ||
@@ -339,7 +339,7 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
     beats.push(want)
     actions.push(body)
   }
-  if (gap < 1 || (actions[gap] !== actions[gap-1] && actions[gap] !== actions[gap+1])) return
+  if (gap < 1) return
   const from = beats[gap-1], step = beats[gap], to = beats[gap+1]
   if (!step.object || !/^(key|ball|lantern|book|box|suitcase|umbrella)$/.test(step.object) ||
       [from,to].some(b => b.object !== step.object || b.color !== step.color || b.recipient ||
@@ -349,7 +349,20 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   if (step.action !== 'gives' && step.action !== 'lifts' &&
       !(/^(opens|closes)$/.test(step.action) && /^(box|suitcase|book|umbrella)$/.test(step.object))) return
   const item = (step.color ? step.color+' ' : '')+step.object
-  const next = 'The '+step.actor+' '+step.action+' the '+item+(step.recipient ? ' to the '+step.recipient : '')+'.'
+  let next = 'The '+step.actor+' '+step.action+' the '+item+(step.recipient ? ' to the '+step.recipient : '')+'.'
+  if (actions[gap] !== actions[gap-1] && actions[gap] !== actions[gap+1]) {
+    // Both shots already agree on the transfer and the object. Only trust a
+    // literal, coloured prop. Change one role, the exact reversal, or the hue.
+    const handoff = /^The ([a-z]+) (gives|hands) the ([a-z]+) ([a-z]+) to the ([a-z]+)([.!])$/.exec(actions[gap])
+    if (!handoff || !step.color || step.action !== 'gives' || !step.recipient || handoff[4] !== step.object) return
+    const [,giver,verb,hue,,receiver,stop] = handoff
+    const seen = definiteBeat(actions[gap])
+    if (!seen || seen.actor !== giver || seen.recipient !== receiver || seen.color !== hue) return
+    const roles = Number(giver !== step.actor) + Number(receiver !== step.recipient)
+    if (roles && hue !== step.color) return
+    if (roles === 2 && (giver !== step.recipient || receiver !== step.actor)) return
+    next = 'The '+step.actor+' '+verb+' the '+item+' to the '+step.recipient+stop
+  }
   const check = readBeat(next)
   if (!check || fields.some(k => check[k] !== step[k])) return
   const text = shots[gap].replace(actions[gap], next)

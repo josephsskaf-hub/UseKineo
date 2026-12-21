@@ -53,7 +53,7 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   t('1h2 o escritor não importa o mrr no topo (ele puxa a Stripe; os guardiões offline do escritor carregam a rota sem ela)', !/^import [^\n]*admin\/_shared\/mrr/m.test(escr))
   t('1i o piso do escritor em blocos é o alvo calibrado', escr.includes(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,'))
   t('1j o prompt recebe a faixa e diz [alvo, teto] e o teto duro; sem ela, a conta de sempre',
-    escr.includes('buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912)')
+    escr.includes('buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan)')
     && escr.includes('const pisoDoPrompt0912 = emBlocos0912 ? emBlocos0912.min : minWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)')
     && escr.includes('const tetoDoPrompt0912 = emBlocos0912 ? emBlocos0912.max : maxWordsFor(targetSeconds, wordsPerSecond, coverage, ritmoLanguage)')
     && escr.includes('- Total script: ${pisoDoPrompt0912}-${tetoDoPrompt0912} spoken words.')
@@ -114,9 +114,9 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
     iCorretivo > 0 && iVoz > iCorretivo && iVoz < iStep2b && !blocoVoz.includes('claimVerbatim') && !blocoVoz.includes('explicitSpeed == null'))
   // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — regra nova: o CACHE re-sintetiza (é a nossa TTS do mesmo texto); clonada/reserva não.
   // Ao trocar, o cache sai de cena (Whisper e upload da voz nova) e a voz acelerada não é gravada na chave da velocidade normal.
-  t('3b6 re-síntese do MESMO texto, a partir da velocidade do áudio atual, só quando encurta; o cache re-sintetiza e sai de cena, clonada/reserva não, e o evento sai',
+  t('3b6 re-síntese do MESMO texto a partir da velocidade atual, só quando encurta. Preserva a voz enviada e o avatar, invalida o cache e registra o evento',
     blocoVoz.includes('await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)')
-    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("const semResintese0912 = clonedVoiceUsed ? 'voz_clonada' : ttsFallbackUsed ? 'voz_reserva' : null") && blocoVoz.includes('cachedVoiceover = null') && blocoVoz.includes('do_cache: doCache0912')
+    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null") && blocoVoz.includes('if (!semResintese0912) {') && blocoVoz.includes('cachedVoiceover = null') && blocoVoz.includes('do_cache: doCache0912')
     && mont.includes('!!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112')
     && blocoVoz.includes("name: 'multibloco_voz_acelerada'") && mont.includes('velocidadeDoAudio0912 = correctiveSpeed'))
 }
@@ -144,7 +144,8 @@ const MUT_TXT = [
   ['montagem: rede (b) pula o texto literal', 'mont', troca('if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
   ['montagem: rede (b) acelera do 1,0 e não da velocidade do áudio', 'mont', troca('await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator,', 'await generateTTS(scaledScript, acel0912.fator,')],
   ['escritor sem a faixa no piso', 'escr', troca(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,', ': minWordsFor(alvoSegundos,')],
-  ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912)', 'idiomaDoRitmo)')],
+  ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912, shortPlan)', 'idiomaDoRitmo, undefined, shortPlan)')],
+  ['montagem tenta refazer voz externa', 'mont', troca("hasUserVoice || avatarMode ? 'voz_externa' : null", 'null')],
   ['escritor sem a porta da rota', 'escr', troca('const ehMultiBloco = vaiEmBlocos0912({', 'const ehMultiBloco = true || vaiEmBlocos0912({')],
 ]
 let pegos = 0

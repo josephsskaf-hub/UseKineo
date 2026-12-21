@@ -30,7 +30,7 @@ import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEdi
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
-import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry } from '@/lib/create/publicEditor'
+import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
@@ -130,6 +130,7 @@ export interface CaixaNaMoldura {
   kling4: unknown
   camera: string; setCamera: (value: string) => void; gerarComReferencias: (paths: string[], selectionIsCurrent: () => boolean) => void
   visitor?: boolean; firstFilmFree?: boolean; checkingAccount?: boolean
+  signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
   filmVoicePicker?: ReactNode
 }
@@ -392,6 +393,17 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const order = JSON.stringify([texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, effectiveVoice, camera])
   currentOrder.current = order
   useEffect(() => () => { currentOrder.current = '' }, [])
+  function signupFilmDraft(): { draft: GuestFilmDraft; fromHome: boolean } {
+    const draft: GuestFilmDraft = {
+      text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
+      duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
+      dialogue: dialoguePreset && beforeDialogue ? {
+        look: beforeDialogue.style?.chosen ?? entry?.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
+        aspect: beforeDialogue.aspect, language: beforeDialogue.language,
+      } : null,
+    }
+    return { draft, fromHome: homeIdea.current }
+  }
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
     const idea = entry && palavraPorPalavra ? texto : texto.trim()
@@ -410,8 +422,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkingAccount) return
     if (entry?.visitor) {
       try {
-        const next = filmSignup({ text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry.look, engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
-          dialogue: dialoguePreset && beforeDialogue ? { look: beforeDialogue.style?.chosen ?? entry.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration, aspect: beforeDialogue.aspect, language: beforeDialogue.language } : null }, homeIdea.current)
+        const { draft, fromHome } = signupFilmDraft()
+        const next = filmSignup(draft, fromHome)
         const ref = editorBackRef(next,'film')
         if (ref) tagGuestEditor('film',ref)
         router.push(next)
@@ -505,7 +517,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 
-    return <>{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount } : {}), motor, texto, escrever, caixa, aviso, limiteMax: limite.max, duracao, opcoesDuracao,
+    return <>{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto, escrever, caixa, aviso, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       lingua, setLingua: l => { touched.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },

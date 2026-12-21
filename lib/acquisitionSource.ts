@@ -69,6 +69,9 @@ const NON_ACQUISITION_HOSTS = new Set([
 //     /youtube-shorts-from-topic). Conferido arquivo por arquivo, não suposto.
 const INTERNAL_SURFACE_LABELS = new Set([
   'homepage',
+  // The Cartoon and Ads editors use this internal navigation flag to restore
+  // the right editor. Keep it on the route, out of first-touch sources.
+  'home_card',
   'sticky_cta',
   'nav',
   'nav-mobile',
@@ -123,7 +126,10 @@ export function sanitizeAcquisitionReferrer(
 ): string | null {
   const parsed = parsedReferrer(value)
   if (!parsed || isNonAcquisitionHost(parsed.hostname, currentHostname)) return null
-  return parsed.toString().slice(0, 300)
+  // Channel classification needs the referring host only. Never persist paths,
+  // query strings, fragments or user info from a search result or conversation.
+  const source = parsed.protocol + '//' + parsed.hostname + '/'
+  return source.length <= 300 ? source : null
 }
 
 // ═══ KINEO-ORIGEM-SOCIAL-2026-09-21 — TikTok, Instagram e YouTube viram UMA origem cada, com ou sem utm ═══

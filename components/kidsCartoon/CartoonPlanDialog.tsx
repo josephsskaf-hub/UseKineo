@@ -34,13 +34,18 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
+  const exposed = useRef<'unknown' | 'not_detected' | 'detected'>('unknown')
+  const retried = useRef(false)
   const sample = cartoonPlanSample(character)
   const [watching, setWatching] = useState<string | null>(null)
   const [unavailable, setUnavailable] = useState<string | null>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const played = useRef(false)
   const completed = useRef(false)
-  const [currency, setCurrency] = useState<'usd' | 'brl' | null>(null)
+  const [priceState, setPriceState] = useState<'loading' | 'unavailable' | 'sign_in' | 'usd' | 'brl'>('loading')
+  const signingIn = useRef(false)
+  const [retryGuard, setRetryGuard] = useState(false)
+  const currency = priceState === 'usd' || priceState === 'brl' ? priceState : null
   const plans = cartoonPlans(duration, currency ?? 'usd')
   const [{ tier, goal }, setSelection] = useState(() => reopenCartoonPlan(previousChoice, plans, Date.now()))
   const [checking, setChecking] = useState(false)
@@ -80,7 +85,6 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   useEffect(() => {
     const element = dialog.current!
     const previous = document.activeElement
-    let mounted = true
     const overflow = document.body.style.overflow
     element.showModal()
     document.body.style.overflow = 'hidden'
@@ -88,37 +92,123 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
     element.scrollTop = 0
     if (!seen.current) {
       seen.current = true
-      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN, sample_available: !!sample })
+      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN, sample_available: !!sample, offer_probe: 1 })
     }
-    const geo = new AbortController()
-    const timeout = setTimeout(() => geo.abort(), 3500)
-    fetch('/api/geo', { signal: geo.signal, credentials: 'same-origin' })
-      .then(res => res.ok ? res.json() : null)
-      .then(value => { if (mounted && element.open) setCurrency(value?.settlement_currency === 'brl' ? 'brl' : 'usd') })
-      .catch(() => { if (mounted && element.open) setCurrency('usd') })
-      .finally(() => clearTimeout(timeout))
     return () => {
-      mounted = false
       element.close()
-      geo.abort()
-      clearTimeout(timeout)
       request.current?.abort()
       document.body.style.overflow = overflow
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [duration])
 
+  // This lookup only supplies the display price. Never guess the currency on failure.
+  // Retrying must not reopen the dialog, change the selected plan or launch checkout.
+  useEffect(() => {
+    if (priceState !== 'loading') return
+    const geo = new AbortController()
+    const timeout = setTimeout(() => {
+      geo.abort()
+      setPriceState('unavailable')
+    }, 3500)
+    // This dialog is account-only. As in monthly checkout, a previous Brazilian
+    // card decline can change the currency even when the current IP is abroad.
+    fetch('/api/library/offer-currency', { signal: geo.signal, credentials: 'same-origin', cache: 'no-store' })
+      .then(async res => {
+        if (geo.signal.aborted) return
+        if (res.status === 401) { setPriceState('sign_in'); return }
+        const value = res.ok ? await res.json() : null
+        if (geo.signal.aborted) return
+        const code = value?.settlement_currency
+        setPriceState(code === 'brl' || code === 'usd' ? code : 'unavailable')
+      })
+      .catch(() => { if (!geo.signal.aborted) setPriceState('unavailable') })
+      .finally(() => clearTimeout(timeout))
+    return () => {
+      clearTimeout(timeout)
+      geo.abort()
+    }
+  }, [priceState])
+
+  // A quick second tap on Retry can land on Continue in the same position.
+  // Start the guard when prices appear, not when the network request starts.
+  useEffect(() => {
+    if (!retryGuard || !currency) return
+    const timer = setTimeout(() => setRetryGuard(false), 500)
+    return () => clearTimeout(timer)
+  }, [retryGuard, currency])
+
+  function retryPrices() {
+    // The retry button unmounts. Keep keyboard focus on the choice, never on Pay.
+    const selected = dialog.current?.querySelector<HTMLInputElement>('input:checked')
+      ?? dialog.current?.querySelector<HTMLInputElement>('input:enabled')
+    selected?.focus({ preventScroll: true })
+    retried.current = true
+    setRetryGuard(true)
+    setPriceState('loading')
+  }
+
+  // One observation per open dialog, across selections. It only qualifies while
+  // the price-bearing checkout button is enabled and in view. No extra requests.
+  useEffect(() => {
+    const container = dialog.current
+    if (!currency || !tier || retryGuard || pending || !container?.open ||
+        exposed.current === 'detected' || typeof IntersectionObserver === 'undefined') return
+    const button = container.querySelector<HTMLButtonElement>('[data-cartoon-checkout]')
+    if (!button || button.disabled) return
+    let stopped = false
+    let observer: IntersectionObserver | undefined
+    function stop() {
+      stopped = true
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', check)
+      window.visualViewport?.removeEventListener('resize', check)
+    }
+    function check() {
+      if (stopped || !container?.open || !button?.isConnected || button.disabled ||
+          document.visibilityState !== 'visible') return
+      try {
+        const b = button.getBoundingClientRect(), d = container.getBoundingClientRect()
+        const vv = window.visualViewport
+        const x = vv?.offsetLeft ?? 0, y = vv?.offsetTop ?? 0
+        const inView = b.height > 0 && b.width > 0 &&
+          b.top >= Math.max(d.top, y) && b.bottom <= Math.min(d.bottom, y + (vv?.height ?? window.innerHeight)) &&
+          b.left >= Math.max(d.left, x) && b.right <= Math.min(d.right, x + (vv?.width ?? window.innerWidth))
+        if (inView && button.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) {
+          exposed.current = 'detected'
+          stop()
+        } else exposed.current = 'not_detected'
+      } catch { stop() }
+    }
+    try {
+      observer = new IntersectionObserver(check, { threshold: [0, 0.99, 1] })
+      observer.observe(button)
+      document.addEventListener('visibilitychange', check)
+      window.visualViewport?.addEventListener('resize', check)
+    } catch { stop() }
+    return stop
+  }, [currency, tier, retryGuard, pending, showing])
+
+  // Client-side diagnostics only. A missing observation cannot prove a blocked sale.
+  function offerSignals() {
+    return {
+      offer_probe: 1, offer_in_view: exposed.current, price_retried: retried.current,
+      offer_status: !currency ? priceState : retryGuard ? 'retry_guard' : pending ? 'checking'
+        : !current || current.episodes < 1 ? 'choose_plan' : 'enabled',
+    }
+  }
+
   function close() {
     if (checkout.pending) return
     request.current?.abort()
-    void trackEvent('kids_cartoon_plans_dismissed', { duration, tier, surface: CARTOON_PLAN_CAMPAIGN })
+    void trackEvent('kids_cartoon_plans_dismissed', { duration, tier, surface: CARTOON_PLAN_CAMPAIGN, ...offerSignals() })
     dismiss()
   }
 
   async function pay() {
-    if (!currency || pending || request.current || !tier || !current || current.episodes < 1) return
+    if (!currency || retryGuard || pending || request.current || !tier || !current || current.episodes < 1) return
     const step = (outcome: 'attempt' | 'storage' | 'timeout' | 'verify' | 'sign_in' | 'active' | 'suppressed') => {
-      void trackClosedEvent('kids_cartoon_plan_check', { duration, tier, outcome }, '/create/cartoon')
+      void trackClosedEvent('kids_cartoon_plan_check', { duration, tier, outcome, ...(outcome === 'attempt' ? offerSignals() : {}) }, '/create/cartoon')
     }
     step('attempt')
     if (!prepare()) { step('storage'); setProblem('storage'); return }
@@ -234,16 +324,30 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                   <strong>{plan.name}</strong>
                   <span>{plan.episodes !== 1 && t.upTo + ' '}{plan.episodes} {plan.episodes === 1 ? t.episode : t.episodes} · {plan.credits} {t.credit}</span>
                 </span>
-                <span className={styles.price}>{currency ? plan.price : '…'}<small>/{t.month}</small></span>
+                <span className={styles.price}>{currency ? <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
               </label>
             ))}
           </fieldset>
-          <button type="button" className={styles.go} onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
-            disabled={!currency || pending || !current || current.episodes < 1}>
-            {pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
-            {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
-            {!pending && current && <span aria-hidden="true"> →</span>}
-          </button>
+          {priceState === 'sign_in' ? (
+            <button type="button" className={styles.go} onClick={() => {
+              if (signingIn.current) return
+              signingIn.current = true
+              if (!onSessionExpired()) { signingIn.current = false; setProblem('storage') }
+            }}>{t.signIn}</button>
+          ) : priceState === 'unavailable' ? (
+            <>
+              <button type="button" className={styles.go} aria-describedby="cartoon-price-error"
+                onClick={retryPrices}>{t.retryPrice}</button>
+              <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
+            </>
+          ) : (
+            <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
+              disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
+              {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
+              {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
+              {!pending && current && currency && <span aria-hidden="true"> →</span>}
+            </button>
+          )}
           {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}
           {hint && <p className={styles.warning} role="alert">{hint}</p>}
           <p className={styles.note}>{t.note}</p>
@@ -252,7 +356,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
             <a href={compareHref} aria-disabled={pending || undefined} onClick={event => {
               setWatching(null)
               if (pending || !prepare()) { event.preventDefault(); if (!pending) setProblem('storage'); return }
-              void trackEvent('kids_cartoon_compare_plans_clicked', { duration, tier })
+              void trackEvent('kids_cartoon_compare_plans_clicked', { duration, tier, ...offerSignals() })
             }}>{t.compare}</a>
           </div>
         </section>

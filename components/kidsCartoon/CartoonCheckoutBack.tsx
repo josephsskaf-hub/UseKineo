@@ -5,21 +5,31 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { purchasedEditorHref } from '@/lib/create/editorAttemptClient'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
-import { CARTOON_PLAN_CAMPAIGN } from '@/lib/kidsCartoon/cartoonPlans'
 
-export default function CartoonCheckoutBack({ campaign }: { campaign: string | null }) {
+// Comparing prices changes the campaign. Only the exact attempt in this tab,
+// its current account and a live Cartoon draft can supply the destination.
+function currentCartoon(actor: string) {
+  const href = purchasedEditorHref(new URLSearchParams(window.location.search), actor)
+  return href?.startsWith('/create/cartoon?') ? href : null
+}
+
+export default function CartoonCheckoutBack() {
   const actor = useAccountActor()
   const lang = useInterfaceLanguage()
   const [saved, setSaved] = useState<{ actor: string; href: string } | null>(null)
   useEffect(() => {
-    if (!actor || campaign !== CARTOON_PLAN_CAMPAIGN) return
-    const href = purchasedEditorHref(new URLSearchParams(window.location.search), actor)
-    if (!href?.startsWith('/create/cartoon?')) return
-    setSaved({ actor, href })
-  }, [actor, campaign])
-  if (campaign !== CARTOON_PLAN_CAMPAIGN || !saved || saved.actor !== actor) return null
+    const href = actor && currentCartoon(actor)
+    setSaved(actor && href ? { actor, href } : null)
+  }, [actor])
+  if (!actor || !saved || saved.actor !== actor) return null
   return (
     <a href={saved.href} data-cartoon-cancel-return=""
+      onClick={event => {
+        if (currentCartoon(actor) !== saved.href) {
+          event.preventDefault()
+          setSaved(null)
+        }
+      }}
       style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 12, padding: '8px 20px',
         background: '#ffb45a', borderRadius: 12, fontWeight: 750, color: '#21160a', textDecoration: 'none' }}>
       <span aria-hidden="true">←&nbsp;</span>{cartoonPlanCopy(lang).back}

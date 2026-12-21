@@ -3285,6 +3285,11 @@ async function buildAndRedirect(
       monthly_first_month_3h: monthlyFirstMonth.reason,
       monthly_first_month_3h_ends_at: monthlyFirstMonth.endsAtMs !== null ? new Date(monthlyFirstMonth.endsAtMs).toISOString() : null,
       monthly_first_month_3h_first_charge_minor: monthlyFirstMonthApplied ? monthlyFirstMonthMinor(chargeAmount) : null,
+      // The policy window below can be longer than this session. Measure the
+      // returned lifetime once, without changing the payment or its expiry.
+      checkout_session_lifetime_seconds: Number.isSafeInteger(session.created) && session.created > 0 &&
+        Number.isSafeInteger(session.expires_at) && session.expires_at > session.created
+        ? session.expires_at - session.created : null,
       checkout_session_window_hours: RECURRING_CHECKOUT_WINDOW_HOURS,
       checkout_session_window_version: RECURRING_CHECKOUT_WINDOW_VERSION,
     },

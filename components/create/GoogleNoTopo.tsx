@@ -7,23 +7,38 @@
 import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
+import { saveGuestFilmDraft, tagGuestEditor, validEditorFilmDraft } from '@/lib/create/publicEditor'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 
 export const GOOGLE_NO_TOPO_EVENTO = 'create_google_top_clicked'
 
-export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'limiteMax' | 'duracao' | 'formato' | 'lingua' | 'palavraPorPalavra' | 'motor' | 'camera'>, storage: Storage): string {
-  // Texto acima do limite não vira rascunho: depois do login o restoreFilm o recusaria ("draft has expired").
-  const query = c.texto.trim() && c.texto.length <= c.limiteMax
-    ? saveGuestFilmDraft({ text: c.texto, ...(c.camera ? { camera: c.camera } : {}), engine: c.motor, duration: c.duracao, aspect: c.formato, language: c.lingua, verbatim: c.palavraPorPalavra, dialogue: null }, storage)
-    : new URLSearchParams()
+const messages = {
+  en: ['Your text is still here. Allow browser storage and try again.', 'Shorten your text before signing in to keep your draft.'],
+  es: ['Tu texto sigue aquí. Permite el almacenamiento del navegador y vuelve a intentarlo.', 'Acorta el texto antes de iniciar sesión para conservar el borrador.'],
+  de: ['Dein Text ist noch da. Erlaube das Speichern im Browser und versuche es erneut.', 'Kürze den Text vor der Anmeldung, damit dein Entwurf erhalten bleibt.'],
+  fr: ['Votre texte est toujours là. Autorisez le stockage dans le navigateur, puis réessayez.', 'Raccourcissez le texte avant de vous connecter pour conserver le brouillon.'],
+  it: ['Il testo è ancora qui. Consenti il salvataggio nel browser e riprova.', 'Accorcia il testo prima di accedere per conservare la bozza.'],
+  pt: ['Seu texto continua aqui. Permita o armazenamento no navegador e tente de novo.', 'Encurte o texto antes de entrar para manter seu rascunho.'],
+} as const
+
+export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'limiteMax' | 'signupFilmDraft'>, storage: Storage): string {
+  let query = new URLSearchParams()
+  if (c.texto.trim()) {
+    const saved = c.signupFilmDraft?.()
+    if (!saved || saved.draft.text !== c.texto || c.texto.length > c.limiteMax ||
+        !validEditorFilmDraft(saved.draft)) throw new Error('Draft unavailable')
+    query = saveGuestFilmDraft(saved.draft, storage, saved.fromHome)
+  }
   for (const [key, value] of editorSignupAttribution()) query.set(key, value)
   const q = query.toString()
   return '/create/film' + (q ? '?' + q : '')
 }
 
 export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
+  const language = useInterfaceLanguage()
+  const copy = messages[language as keyof typeof messages] ?? messages.en
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
@@ -35,7 +50,17 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     if (indo) return
     setIndo(true); setErro(null)
     let destino = '/create/film'
-    try { destino = destinoDoGoogleNoTopo(c, localStorage) } catch { /* sem armazenamento: entra sem o rascunho */ }
+    try {
+      destino = destinoDoGoogleNoTopo(c, localStorage)
+      const ref = new URLSearchParams(destino.split('?')[1]).get('draft')
+      if (ref) tagGuestEditor('film', ref)
+    } catch {
+      if (c.texto.trim()) {
+        setErro(copy[c.texto.length > c.limiteMax ? 1 : 0])
+        setIndo(false)
+        return
+      }
+    }
     void trackEvent(GOOGLE_NO_TOPO_EVENTO, { has_text: Boolean(c.texto.trim()), free_film: Boolean(c.firstFilmFree) })
     try {
       const { error } = await createClient().auth.signInWithOAuth({

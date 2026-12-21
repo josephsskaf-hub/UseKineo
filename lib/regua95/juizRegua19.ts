@@ -236,10 +236,46 @@ export function nota19(defeitos: ReadonlyArray<Pick<Defeito19, 'categoria' | 'gr
   return Math.max(r.piso, Math.min(10, Math.round(nota * 2) / 2))
 }
 
+// Shadow-only diagnostics. Several planned timestamps can point at one source
+// frame, or the last available image may stand in for an unsampled ending.
+// Compare the selected nominal offset with its own cut. Never log frame data,
+// infer a person's presence, filter findings or change the score here.
+function sampleCoverage(input: Pick<Entrada19, 'plano' | 'quadros'>, claims: readonly Defeito19[]) {
+  const { momentos } = input.plano
+  const seen = new Set<string>()
+  const covered = new Set<number>()
+  const supported = new Map<number, number>()
+  let outside = 0, unknown = 0
+  for (const [i, q] of input.quadros.entries()) {
+    seen.add(q.url)
+    const t = q.sampledSecond
+    const m = momentos.find(v => v.m === q.m)
+    if (!q.url || !m || t === undefined || !Number.isFinite(t) || t < 0) { unknown++; continue }
+    if (!(t >= m.inicio && t < m.fim)) { outside++; continue }
+    // The same image at incompatible offsets is not independent evidence.
+    if (input.quadros.some(other => other.url === q.url && other.sampledSecond !== t)) { unknown++; continue }
+    covered.add(m.m)
+    supported.set(i, m.m)
+  }
+  const cited = { presence_unverified: 0, repeat_unverified: 0, scene_unverified: 0 }
+  for (const d of claims) {
+    if (d.origem !== 'visao') continue
+    const beats = new Set(d.quadros.map(i => supported.get(i)).filter(m => m !== undefined))
+    if (d.categoria === 'PESSOA_FALTANDO' && beats.size < 2) cited.presence_unverified++
+    if (d.categoria === 'REPETICAO' && beats.size < 2) cited.repeat_unverified++
+    if (d.categoria === 'CENA_FORA_DO_PEDIDO' && beats.size === 0) cited.scene_unverified++
+  }
+  return {
+    nominal_moments: covered.size, repeated_sources: input.quadros.length - seen.size,
+    outside, unknown, interior_gaps: momentos.slice(1, -1).filter(m => !covered.has(m.m)).length,
+    ...cited,
+  }
+}
+
 // An empty list is compatible with both a good film and a missed defect.
 // Tag the sample separately for the offline comparison, without retrying a
 // provider or overwriting a grade. Never put frame content in this summary.
-export function shadowEvidence(input: Pick<Entrada19, 'plano' | 'quadros'>, json: unknown, accepted: number) {
+export function shadowEvidence(input: Pick<Entrada19, 'plano' | 'quadros'>, json: unknown, accepted: number, claims?: readonly Defeito19[]) {
   const raw = json && typeof json === 'object' ? (json as Record<string, unknown>).defects : null
   const expected = new Set(input.plano.momentos.map(m => m.m))
   const sampled = new Set(input.quadros.map(q => q.m).filter(m => expected.has(m)))
@@ -249,7 +285,9 @@ export function shadowEvidence(input: Pick<Entrada19, 'plano' | 'quadros'>, json
     : accepted > 0 ? 'evidence'
     : raw.length > 0 ? 'discarded_only'
     : 'none_detected'
-  return { state, planned_moments: expected.size, sampled_moments: sampled.size }
+  return { state, planned_moments: expected.size, sampled_moments: sampled.size,
+    ...(claims && input.quadros.some(q => q.sampledSecond !== undefined) &&
+      { sampling_v1: sampleCoverage(input, claims) }) }
 }
 
 // Shadow sensitivity check. Keep both the defect and score. The alternative
@@ -275,7 +313,7 @@ export async function julgar19(e: Entrada19, opts?: { provedor?: ProvedorVisao; 
   const { defeitos, descartados, resumo } = normalizar19(r.json, e)
   const todos = [...defeitos, ...defeitosDoCodigo(e)]
   const calibration = e.shadowReview
-    ? { ...shadowCalibration(todos, opts?.regua), vision: shadowEvidence(e, r.json, defeitos.length) }
+    ? { ...shadowCalibration(todos, opts?.regua), vision: shadowEvidence(e, r.json, defeitos.length, defeitos) }
     : undefined
   return { version: JUIZ19_VERSION, story_review: 'story_v1', ...(calibration && { calibration }), nota: nota19(todos, opts?.regua), defeitos: todos, descartados, resumo, model: r.modelo, provedor: r.provedor, frames: e.quadros.length, usd: Math.round((r.usd + (opts?.usdQuadros ?? 0)) * 1e6) / 1e6, ms: Date.now() - t0, bruto: r.json }
 }

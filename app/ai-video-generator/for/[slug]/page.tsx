@@ -130,7 +130,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     : textVideo ? 'At midnight, a child in a werewolf costume knocks on the last door. It swings open. Then the costume starts breathing on its own.' : undefined
   const answer = story
     ? 'Kineo turns an idea or a narration script into a short film. Try Lumi’s story or paste a script from ChatGPT.'
-    : 'This sample used Kling 4.0. Try the scene in Standard or paste your own script for a narrated video.'
+    : 'Choose Story idea or Exact script in Standard. This sample used Kling 4.0.'
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -206,7 +206,23 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       {example && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
       {formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
+      {textVideo && <style>{`
+        @media (max-width:640px) {
+          [data-text-arrival] { padding-top:14px!important }
+          [data-text-arrival] nav + section { margin-top:14px!important }
+          [data-text-offer] { font-size:11px!important; padding:0 8px!important; margin-bottom:6px }
+          [data-text-offer] a { display:inline-flex; min-height:44px; align-items:center; vertical-align:middle }
+          [data-text-arrival] .kpl-arrival-idea p:first-child { margin-bottom:10px!important; font-size:15px }
+          [data-text-arrival] .kpl-arrival-idea form label,
+          [data-text-arrival] .kpl-arrival-idea form label + button { font-size:14px!important }
+          [data-text-arrival] .kpl-arrival-idea form label + button { min-height:44px!important }
+          [data-text-arrival] .kpl-arrival-idea form button[type=submit] { width:100%; min-height:48px!important }
+        }
+        @media (min-width:355px) and (max-width:640px) {
+          [data-text-arrival] .kpl-arrival-idea textarea { height:112px!important; line-height:1.35!important }
+        }
+      `}</style>}
+      <div data-text-arrival={textVideo ? '' : undefined} style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: tint('#5A5F67'), fontSize: 13 }}>
           <Link href="/" style={{ color: tint('#0A5CFF'), fontWeight: 800, textDecoration: 'none' }}>Kineo</Link>
           <span aria-hidden> / </span>
@@ -216,7 +232,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         </nav>
 
         <section style={{ marginTop: 30, textAlign: 'center' }}>
-          <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
+          <div data-text-offer={textVideo ? '' : undefined} style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
             {offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing" style={{color:'inherit'}}>See plans</Link></> : <>{engineCost} credits per 60-second film</>}
           </div>
           {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (

@@ -125,12 +125,15 @@ console.log('Plan status checks OK')
 
 // Execute the actual click handler, including the duplicate-click lock and
 // expiry path. Fake every external boundary and never invoke a browser.
-async function click({ result, saved=true, expired=true, close=false, timeout=false, twice=false }) {
+async function click({ result, saved=true, expired=true, close=false, timeout=false, twice=false, retryGuard=false, currency='usd' }) {
   const launches=[],events=[],problems=[],actions=[]
   const request={current:null},dialog={current:{open:true}}
   let alarm
+  const offerSignals=fn(dialogSource,'offerSignals',{
+    exposed:{current:'detected'},retried:{current:true},currency,retryGuard,pending:false,current:{episodes:3},
+  })
   const pay=fn(body, 'pay', {
-    currency:'usd',pending:false,request,current:{episodes:3},tier:'basic',duration:15,
+    currency,retryGuard,offerSignals,pending:false,request,current:{episodes:3},tier:'basic',duration:15,
     trackClosedEvent:(name,fields,path)=>events.push({name,fields,path}), trackEvent:(name)=>actions.push(name),
     setProblem:v=>problems.push(v), setChecking:()=>{},prepare:()=>saved,dialog,
     setTimeout:handler=>{alarm=handler;return 1},clearTimeout:()=>{},CARTOON_PLAN_CAMPAIGN:'cartoon_series',
@@ -149,9 +152,15 @@ async function click({ result, saved=true, expired=true, close=false, timeout=fa
   await first
   for (const e of events) {
     assert.equal(e.path,'/create/cartoon')
-    assert.deepEqual(Object.keys(e.fields).sort(),['duration','outcome','tier'])
+    assert.deepEqual(e.fields, {duration:15,outcome:e.fields.outcome,tier:'basic',...(e.fields.outcome==='attempt'
+      ? {offer_probe:1,offer_in_view:'detected',price_retried:true,offer_status:'enabled'} : {})})
   }
   return { launches:launches.length, outcomes:events.map(e=>e.fields.outcome), problems,actions }
+}
+const dialogSource=dialog.slice(dialog.indexOf('  function offerSignals()'),dialog.indexOf('  function close()'))
+for(const gate of [{retryGuard:true},{currency:null}]){
+  const blocked=await click({result:'eligible',twice:true,...gate})
+  assert.deepEqual(blocked,{ launches:0,outcomes:[],problems:[],actions:[] })
 }
 const twice = await click({result:'eligible',twice:true})
 assert.equal(twice.launches,1)
@@ -226,4 +235,14 @@ assert.equal(judge.shadowEvidence(sample,{defects:[{}]},0).state,'discarded_only
 assert.equal(judge.shadowEvidence(sample,{defects:[{}]},1).state,'evidence')
 assert.equal(judge.shadowEvidence({...sample,quadros:[{m:1},{m:1},{m:8}]},{defects:[]},0).state,'partial')
 assert.equal(judge.nota19([]),8)
+const missedMiddle={plano:{momentos:[{m:1,inicio:0,fim:5},{m:2,inicio:5,fim:10},{m:3,inicio:10,fim:15}]},
+  quadros:[{m:1,url:'a',sampledSecond:0},{m:2,url:'a',sampledSecond:0},{m:3,url:'c',sampledSecond:10}]}
+const claims=[{categoria:'PESSOA_FALTANDO',origem:'visao',quadros:[0,1]},
+  {categoria:'CENA_FORA_DO_PEDIDO',origem:'visao',quadros:[1]},
+  {categoria:'REPETICAO',origem:'visao',quadros:[0,2]}]
+const report=judge.shadowEvidence(missedMiddle,{defects:claims},claims.length,claims)
+assert.equal(report.state,'evidence')
+assert.deepEqual({...report.sampling_v1},{nominal_moments:2,repeated_sources:1,outside:1,unknown:0,
+  interior_gaps:1,presence_unverified:1,scene_unverified:1,repeat_unverified:0})
+assert.equal(judge.shadowEvidence(sample,{defects:[]},0,[]).sampling_v1,undefined)
 console.log('Preview states OK, score unchanged')
