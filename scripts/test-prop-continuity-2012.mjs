@@ -219,3 +219,75 @@ const colored = ['The fox holds the golden key.','The fox gives the golden key t
 assert.equal(repeatedMiddleBeat([colored[0],'The rabbit hands the golden key to the fox.',colored[2]],colored)?.text,
   'The fox hands the golden key to the rabbit.')
 console.log('PASS handoff, reversal, ambiguity and a second prop of the same type')
+
+for (const prop of ['box','suitcase','book','umbrella']) {
+  for (const [verb,opposite] of [['opens','closes'],['closes','opens']]) {
+    for (const tint of ['blue ','']) {
+      const plan = ['holds',verb,'carries'].map(action=>'The fox '+action+' the '+tint+prop+'.')
+      const shot = 'The fox '+opposite+' the '+tint+prop+'!'
+      const repair = repeatedMiddleBeat([plan[0],'3D animated film. '+shot,plan[2]],plan)
+      assert.equal(repair?.index,1,prop+verb)
+      assert.equal(repair.text,'3D animated film. '+plan[1].slice(0,-1)+'!')
+      assert.equal(repeatedMiddleBeat(plan,plan),undefined)
+    }
+  }
+}
+const scriptBox = ['The fox holds the blue box.', 'The fox opens the blue box.', 'The fox carries the blue box.']
+for (const other of ['Camera closes in on the blue box.', 'The fox closes the red door while holding the blue box.',
+  'The fox never closes the blue box.', 'Later, the fox will close the blue box.',
+  'The fox closes the box.', 'The fox closes the red box.', 'The owl closes the blue box.',
+  'The fox closes the blue book.', 'The fox closes a blue box.', 'The fox closed the blue box.',
+  'The fox closes the blue box. The fox waits.', 'The fox closes the blue box. @image1']) {
+  assert.equal(repeatedMiddleBeat([scriptBox[0],other,scriptBox[2]],scriptBox),undefined,other)
+}
+const wrongBox = [scriptBox[0], 'The fox closes the blue box.', scriptBox[2]]
+for (const doubt of ['The fox carries a blue box.', 'The fox carries the red box.', 'The owl carries the blue box.']) {
+  assert.equal(repeatedMiddleBeat([...wrongBox.slice(0,2),doubt], [...scriptBox.slice(0,2),doubt]),undefined)
+}
+assert.equal(repeatedMiddleBeat([...wrongBox,scriptBox[0]],[...scriptBox,scriptBox[0]]),undefined)
+assert.equal(repeatedMiddleBeat(wrongBox,['A raposa segura a caixa azul.','A raposa abre a caixa azul.','A raposa carrega a caixa azul.'])?.text,scriptBox[1])
+assert.equal(repeatedMiddleBeat(wrongBox,['El zorro sostiene la caja azul.','El zorro abre la caja azul.','El zorro lleva la caja azul.'])?.text,scriptBox[1])
+console.log('PASS exact middle inversion, multilingual evidence and ambiguous camera/props')
+
+for (const [lead,other] of [['woman','man'],['fox','owl']]) {
+  const script = ['holds','opens','carries'].map(verb=>'The '+lead+' '+verb+' the blue box.')
+  script.push('The '+lead+' smiles.')
+  for(const wrong of [script[1].replace(lead,other),script[1].replace('blue','red')]){
+    const result = repeatedMiddleBeat([script[0],wrong,...script.slice(2)],script)
+    assert.equal(result?.text,script[1])
+    const multi = [...script.slice(0,3),'The '+other+' smiles.']
+    assert.equal(repeatedMiddleBeat([multi[0],wrong,...multi.slice(2)],multi),undefined)
+  }
+  for (const wrong of ['The '+lead+' opens the blue book.', 'The '+lead+' opens the box.',
+    'The '+other+' opens the red box.', 'The '+other+' closes the blue box.',
+    'The '+lead+' almost opens the blue box.', 'The '+lead+' opens the red box in the park.']) {
+    assert.equal(repeatedMiddleBeat([script[0],wrong,...script.slice(2)],script),undefined,wrong)
+  }
+}
+console.log('PASS single cast with explicit prop, mixed roles and double discrepancies preserved')
+
+// Realistic 15s, one confirmed adult. Keep the exact framing and suffix.
+const adultBook = ['holds','opens','carries'].map(verb=>'The woman '+verb+' the blue book.')
+for (const label of ['Close-up', 'Tracking shot', 'Medium shot', 'Wide shot']) {
+  for (const article of ['the', 'The']) {
+    const camera = 'Photoreal film. '+label+': '+article+' '
+    const tail = ' Every page is clean blank paper. Mouth closed, no speaking.'
+    for (const wrong of ['woman closes the blue book.', 'man opens the blue book.', 'woman opens the red book.']) {
+      const middle = camera+wrong+tail
+      const shots = [adultBook[0],middle,adultBook[2]]
+      const result = repeatedMiddleBeat(shots,adultBook)
+      assert.equal(result?.text,camera+'woman opens the blue book.'+tail)
+      assert.equal(repeatedMiddleBeat([shots[0],result.text,shots[2]],adultBook),undefined)
+      assert.equal(shots[1], middle)
+    }
+    const cast = [...adultBook,'The man smiles.']
+    assert.equal(repeatedMiddleBeat([cast[0],camera+'man opens the blue book.',...cast.slice(2)],cast),undefined)
+  }
+}
+for (const shot of ['The man closes a blue book beside her.', 'The woman watches another adult close the blue book.',
+  'While the woman opens the blue book, the man shuts his notebook.', 'The woman nearly closes the blue book.',
+  'The camera closes in on the blue book.', 'The woman closes a blue book.', 'The man closes the red book.',
+  'The woman opens the blue book. The man closes the blue box.', 'The woman closes the blue book. @image1']) {
+  assert.equal(repeatedMiddleBeat([adultBook[0],'Close-up: '+shot,adultBook[2]],adultBook),undefined,shot)
+}
+console.log('PASS framing, punctuation, clean pages, alternate actor and ambiguous adult scenes')

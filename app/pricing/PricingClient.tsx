@@ -616,6 +616,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   }
   useEffect(() => { if (requestedTier === 'starter' || requestedTier === 'basic' || requestedTier === 'pro') setSelectedTier(requestedTier) }, [requestedTier])
   const [pricingIntentCampaign, setPricingIntentCampaign] = useState<string | null>(null)
+  const [hasEditorDraft, setHasEditorDraft] = useState(false)
   const [checkoutSetupFailure, setCheckoutSetupFailure] = useState<CheckoutSetupFailureReturnContext | null>(null)
   const [checkoutResumeUnavailable, setCheckoutResumeUnavailable] = useState(false)
   const [checkoutErrorSignal, setCheckoutErrorSignal] = useState<CheckoutErrorSignal | null>(null)
@@ -795,6 +796,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     const params = new URLSearchParams(window.location.search)
     const intentCampaign = sanitizePricingIntentCampaign(params.get('intent_campaign'))
     setPricingIntentCampaign(intentCampaign)
+    setHasEditorDraft(params.has('draft') || params.get('from') === 'cartoon')
     setRequestedTier(sanitizePricingTierHandoff(params.get('tier')))
     if (intentCampaign) rememberSignupCampaign(intentCampaign)
     setArrivedWithPromo((params.get('promo') ?? '').trim().length > 0)
@@ -1638,7 +1640,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         )}
 
 
-        <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} />
+        {(watchPricing || audience === 'individual') &&
+          <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} />}
 
         {/* Push #267 — Free banner removed with Free card */}
 

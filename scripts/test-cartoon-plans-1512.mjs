@@ -35,6 +35,16 @@ for (const seconds of KIDS_CARTOON_DURATIONS) {
   }
 }
 assert.throws(() => cartoonCheckout('basic&billing=annual'))
+const { cartoonCompareHref } = load('lib/kidsCartoon/cartoonPlans.ts')
+const comparison = '/pricing?from=cartoon&draft=11111111-2222-4333-8444-555555555555'
+for (const tier of ['starter','basic','pro']) {
+  assert.equal(cartoonCompareHref(comparison,tier),comparison+'&billing=monthly&tier='+tier)
+  assert.equal(cartoonCompareHref('/pricing',tier),'/pricing?billing=monthly&tier='+tier)
+}
+assert.equal(cartoonCompareHref(comparison,null),comparison)
+assert.equal(cartoonCompareHref(comparison,'pro&billing=annual'),comparison)
+assert.equal(cartoonCompareHref('https://example.org/','basic'),'/pricing?billing=monthly&tier=basic')
+assert.equal(cartoonCompareHref(comparison+'&story=private',null),'/pricing')
 // No implicit checkout when the selected monthly output now requires
 // a different tier. A direct tier choice does not imply a quantity.
 let restored = 0, reselect = 0

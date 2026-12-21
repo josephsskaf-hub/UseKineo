@@ -1,4 +1,5 @@
 import { engineLabelFor } from '@/lib/engineLabel'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 export const PRICING_JOURNEY_PROOF_VERSION = 'pricing_journey_proof_v1' as const
 export const PRICING_JOURNEY_EMAIL_FILM_VERSION = 'pricing_journey_email_film_v1' as const
@@ -27,7 +28,6 @@ export type PricingJourneyProofInput = {
   hasActivePlan: boolean
   historyReliable: boolean
   recentVideos: readonly PricingJourneyVideo[] | null
-  reverseTrial: boolean
   savedCheckoutAvailable: boolean
   signedIn: boolean
 }
@@ -38,8 +38,8 @@ export type PricingJourneyProofDecision =
       state: 'before_first_delivery'
       completedCountBucket: '0'
       creationHref: string
-      engineLabel: 'MiniMax H3 Turbo' | 'Kineo 1'
-      duration: 35
+      engineLabel: null
+      duration: typeof TRIAL_FREE_FILM_SECONDS
       version: typeof PRICING_JOURNEY_PROOF_VERSION
     }
   | {
@@ -72,14 +72,16 @@ export function decidePricingJourneyProof(input: PricingJourneyProofInput): Pric
   const completedCount = input.completedCount as number
 
   if (completedCount === 0) {
-    const engine = input.reverseTrial ? 'seedance' : 'fast'
+    if (input.recentVideos?.some(video => video.status === 'completed')) {
+      return { state: 'hidden', reason: 'history_inconsistent' }
+    }
+    // Enter the current Film editor. The account and the server decide eligibility and routing.
     return {
       state: 'before_first_delivery',
       completedCountBucket: '0',
-      creationHref:
-        `/studio/create?engine=${engine}&duration=35&intent_campaign=${PRICING_JOURNEY_PROOF_VERSION}`,
-      engineLabel: input.reverseTrial ? 'MiniMax H3 Turbo' : 'Kineo 1',
-      duration: 35,
+      creationHref: `/create/film?duration=${TRIAL_FREE_FILM_SECONDS}&intent_campaign=${PRICING_JOURNEY_PROOF_VERSION}`,
+      engineLabel: null,
+      duration: TRIAL_FREE_FILM_SECONDS,
       version: PRICING_JOURNEY_PROOF_VERSION,
     }
   }

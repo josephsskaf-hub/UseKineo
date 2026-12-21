@@ -9,7 +9,7 @@ import { checkCartoonPlan } from '@/lib/kidsCartoon/cartoonPlanCheck'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
-import { cartoonCheckout, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN, reopenCartoonPlan, type CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
+import { cartoonCheckout, cartoonCompareHref, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN, recentCartoonChoice, reopenCartoonPlan, type CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonPlanSample } from '@/lib/kidsCartoon/cartoonPlanSample'
 import styles from './CartoonPlanDialog.module.css'
@@ -51,6 +51,8 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const [checking, setChecking] = useState(false)
   const [problem, setProblem] = useState<'storage' | 'verify' | null>(null)
   const current = plans.find(plan => plan.tier === tier)
+  const explicitTier = recentCartoonChoice(previousChoice, Date.now()) && previousChoice.tier === tier &&
+    current && current.episodes > 0 ? tier : null
   const goals = cartoonGoals(plans)
   const chosen = goals.find(item => item.count === goal && item.tier === tier)
   const pending = checking || checkout.pending !== null
@@ -88,11 +90,11 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
     const overflow = document.body.style.overflow
     element.showModal()
     document.body.style.overflow = 'hidden'
-    element.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true })
+    element.querySelector<HTMLElement>('#cartoon-plan-heading')?.focus({ preventScroll: true })
     element.scrollTop = 0
     if (!seen.current) {
       seen.current = true
-      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN, sample_available: !!sample, offer_probe: 1 })
+      void trackEvent('kids_cartoon_plans_viewed', { duration, surface: CARTOON_PLAN_CAMPAIGN, sample_available: !!sample, offer_probe: 1, layout: 'series_2112' })
     }
     return () => {
       element.close()
@@ -149,7 +151,8 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   }
 
   // One observation per open dialog, across selections. It only qualifies while
-  // the price-bearing checkout button is enabled and in view. No extra requests.
+  // the price-bearing checkout button is enabled and fully visible. Closing
+  // the dialog is not required to observe an impression.
   useEffect(() => {
     const container = dialog.current
     if (!currency || !tier || retryGuard || pending || !container?.open ||
@@ -177,6 +180,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
         if (inView && button.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) {
           exposed.current = 'detected'
           stop()
+          void trackClosedEvent('kids_cartoon_offer_visible', { duration, tier, layout: 'series_2112' }, '/create/cartoon')
         } else exposed.current = 'not_detected'
       } catch { stop() }
     }
@@ -187,7 +191,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
       window.visualViewport?.addEventListener('resize', check)
     } catch { stop() }
     return stop
-  }, [currency, tier, retryGuard, pending, showing])
+  }, [currency, tier, retryGuard, pending, showing, duration])
 
   // Client-side diagnostics only. A missing observation cannot prove a blocked sale.
   function offerSignals() {
@@ -293,7 +297,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
           </figcaption>
         </figure>
         <section className={styles.content}>
-          <h2 id="cartoon-plan-heading">{t.title}</h2>
+          <h2 id="cartoon-plan-heading" tabIndex={-1}>{t.title}</h2>
           {goals.length > 0 && <div className={styles.goal} role="group" aria-label={t.goal}>
             <span>{t.goal}</span>
             {goals.map(item => (
@@ -328,32 +332,34 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
               </label>
             ))}
           </fieldset>
-          {priceState === 'sign_in' ? (
-            <button type="button" className={styles.go} onClick={() => {
-              if (signingIn.current) return
-              signingIn.current = true
-              if (!onSessionExpired()) { signingIn.current = false; setProblem('storage') }
-            }}>{t.signIn}</button>
-          ) : priceState === 'unavailable' ? (
-            <>
-              <button type="button" className={styles.go} aria-describedby="cartoon-price-error"
-                onClick={retryPrices}>{t.retryPrice}</button>
-              <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
-            </>
-          ) : (
-            <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
-              disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
-              {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
-              {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
-              {!pending && current && currency && <span aria-hidden="true"> →</span>}
-            </button>
-          )}
-          {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}
-          {hint && <p className={styles.warning} role="alert">{hint}</p>}
-          <p className={styles.note}>{t.note}</p>
+          <div className={styles.purchase}>
+            {priceState === 'sign_in' ? (
+              <button type="button" className={styles.go} onClick={() => {
+                if (signingIn.current) return
+                signingIn.current = true
+                if (!onSessionExpired()) { signingIn.current = false; setProblem('storage') }
+              }}>{t.signIn}</button>
+            ) : priceState === 'unavailable' ? (
+              <>
+                <button type="button" className={styles.go} aria-describedby="cartoon-price-error"
+                  onClick={retryPrices}>{t.retryPrice}</button>
+                <p className={styles.warning} role="status" id="cartoon-price-error">{t.priceError}</p>
+              </>
+            ) : (
+              <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
+                disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
+                {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
+                {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
+                {!pending && current && currency && <span aria-hidden="true"> →</span>}
+              </button>
+            )}
+            {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}
+            {hint && <p className={styles.warning} role="alert">{hint}</p>}
+            <p className={styles.note}>{t.note}</p>
+          </div>
           <div className={styles.secondary}>
             <button type="button" disabled={!!checkout.pending} onClick={close}>{t.back}</button>
-            <a href={compareHref} aria-disabled={pending || undefined} onClick={event => {
+            <a href={cartoonCompareHref(compareHref, explicitTier)} aria-disabled={pending || undefined} onClick={event => {
               setWatching(null)
               if (pending || !prepare()) { event.preventDefault(); if (!pending) setProblem('storage'); return }
               void trackEvent('kids_cartoon_compare_plans_clicked', { duration, tier, ...offerSignals() })

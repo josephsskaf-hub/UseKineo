@@ -1,4 +1,5 @@
 import { CARTOON_ANSWER_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
+import { STANDARD_DURATIONS } from '@/lib/standardDurations'
 // KINEO-PAGINAS-LOTE1-2026-10-12 — LOTE 1 das "10 páginas novas por semana no estilo das que já vendem" (fundador, 12/10/2026).
 //
 // POR QUE ESTAS 10 (medido em 12/10, 30 dias de landing_session_started sem bot + profiles 60 dias, só SELECT):
@@ -107,12 +108,12 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
     // KINEO-CITACOES-FLUXO-D10 — a página com mais pouso do ChatGPT (78 em 15–21/11) ganha a resposta citável. Valores lidos do código.
     answer: {
       q: 'Can AI make a 3D cartoon Short from a text prompt?',
-      a: 'Yes: you type a character and a tiny plot, and Kineo writes the scenes, narrates them and renders a vertical 9:16 cartoon with captions. Each scene is generated separately, so small details of the character can change between shots; a short description repeated in every scene and a small cast keep the look close.',
+      a: 'Yes. Describe a character, a goal and one obstacle. Kineo turns the idea into a vertical 9:16 cartoon with narration and optional captions. In the Cartoon editor you can review the story before spending paid credits. For a series, reuse the same character description and start each episode with the previous ending.',
       reviewedIso: CARTOON_ANSWER_REVIEWED_ISO,
       reviewed: new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00Z`)),
       rows: [
         ['What you type', 'A character and a 3–4 beat plot, or your own full narration'],
-        ['What you get', 'A narrated vertical (9:16) MP4 with captions'],
+        ['What you get', 'A narrated vertical (9:16) MP4 with optional captions'],
         ['The cartoon look', 'Described in plain words in the prompt (for example: 3D animated, rounded shapes, bright colors); no studio or famous character names'],
         ['Film trial', `First ${FREE_S}-second film free for eligible accounts in supported countries, with a watermark and no card. Choose a 3D cartoon look in Film.`],
         ['Cartoon editor', 'Cartoon generation uses credits from a paid plan. The editor shows the cost before you generate.'],
@@ -124,7 +125,7 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
         h2: 'What makes an animated Short work in under a minute',
         paragraphs: [
           'One character, one wish, one twist. Children and adults scroll past cartoons that spend ten seconds on setup, so the best animated Shorts open on the character already doing something funny. Give your hero a name, a color and a single goal, then let something get in the way. The narration carries the story, so every scene can stay simple and bright.',
-          'Keep the cast small. Generated scenes are rendered shot by shot, and two characters are far easier to keep recognizable than five. A short, vivid description repeated the same way in every scene — "a small green dinosaur with orange spots and a red scarf" — is what holds the look together from the first shot to the last.',
+          'Keep the cast small. Repeat a short description such as “a small green dinosaur with orange spots and a red scarf” in each episode. Check the spots and scarf between shots, especially when a second character enters.',
         ],
       },
       {
@@ -149,11 +150,11 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'Will my character look exactly the same in every scene?',
-        a: 'Not guaranteed. Each scene is generated separately, so small changes in clothing or proportions can happen. A precise, repeated description and a small cast keep drift low; very long stories with many characters drift more.',
+        a: 'Small changes in clothing, color and proportions can happen. Choose the same character, repeat the details that matter, keep the cast small and review the result before publishing.',
       },
       {
         q: 'How many cartoon films does a paid plan make?',
-        a: 'The number depends on your plan credits and the length you choose: 15 or 35 seconds. Review the credit cost in Cartoon before you generate and see current plan prices on the Pricing page.',
+        a: `The number depends on the credits in your plan and the length of each episode. Standard narrated cartoons support ${new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))} seconds. Check the credit cost in the editor before you generate.`,
       },
       {
         q: 'How long does one animated Short take?',

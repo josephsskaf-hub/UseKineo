@@ -64,7 +64,7 @@ async function mount(response, overrides = {}, { failStorage = false, delayedAct
       },
       useEffect: effect => { if (!didMount) effects.push(effect) },
     },
-    [analytics]: { editorSignupAttribution: () => new URLSearchParams(tracking), trackEvent: (...args) => events.push(args) },
+    [analytics]: { editorSignupAttribution: () => new URLSearchParams(tracking), trackEvent: (...args) => events.push(args), trackClosedEvent: (...args) => events.push(args) },
     [actor]: { useAccountActor: () => account },
   }, overrides)
   const draw = () => {
@@ -240,6 +240,24 @@ try {
     assert.equal(copy.idea, fox.text)
     assert.ok(!plans.href.includes('Lumi'))
   }
+  const sequel = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' })
+  const nextButton = tab => descend(tab.draw(), n => n.type === 'button' && n.props.children === 'Edit episode 2 ↑')
+  nextButton(sequel).props.onClick()
+  assert.equal(sequel.actions.length, 0, 'selecting episode 2 never charges or navigates')
+  assert.equal(nextButton(sequel), undefined, 'a draft cannot be replaced by the sample')
+  assert.ok(sequel.events.some(([name]) => name === 'cartoon_sequel_idea_selected'))
+  assert.deepEqual(sequel.events.find(([name]) => name === 'cartoon_sequel_idea_selected'),
+    ['cartoon_sequel_idea_selected', { source:'push63_niche_cartoon', variant:'lumi_2112' }, '/free-ai-shorts/cartoon'])
+  assert.ok(!JSON.stringify(sequel.events).includes('glowing lantern home'))
+  const url = click(sequel, '/create/cartoon')
+  assertHandoff(url, '/create/cartoon')
+  const saved = sequel.load('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(url.searchParams.get('draft'), null)
+  assert.equal(saved.character, 'lumi')
+  assert.ok(saved.idea.includes('glowing lantern home') && !url.href.includes('lantern'))
+  const typed = await mount({ first_film_country_eligible: false, settlement_currency: 'usd' })
+  edit(typed)
+  assert.equal(nextButton(typed), undefined, 'protect manual work')
+  assert.equal(descend(typed.draw(), n => n.type === 'textarea').props.value, text)
 } finally { delete globalThis.document }
 
 const plain = () => null

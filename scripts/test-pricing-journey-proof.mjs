@@ -35,6 +35,7 @@ function executeTs(file, mocks) {
 }
 
 const policy = executeTs('lib/growth/pricingJourneyProof.ts', {
+  '@/lib/freeTierOffer': { TRIAL_FREE_FILM_SECONDS: 15 },
   '@/lib/engineLabel': {
     engineLabelFor: (value) => ({ cinematic_ai: 'Seedance 1.5', fast: 'Kineo 1' })[value] ?? null,
   },
@@ -67,14 +68,12 @@ equal(policy.decidePricingJourneyProof({ ...base, completedCount: -1 }), { state
 
 const trialBefore = policy.decidePricingJourneyProof(base)
 equal(trialBefore.state, 'before_first_delivery', 'zero-delivery reverse trial gets proof-first state')
-equal(trialBefore.engineLabel, 'MiniMax H3 Turbo', 'reverse trial names the premium proof engine')
-equal(trialBefore.duration, 35, 'proof duration is bounded')
-check(trialBefore.creationHref.includes('engine=seedance'), 'reverse trial routes to Seedance')
-check(trialBefore.creationHref.includes('intent_campaign=pricing_journey_proof_v1'), 'proof handoff is attributable')
-
+equal(trialBefore.engineLabel, null, 'before creation no production engine is known')
+equal(trialBefore.duration, 15, 'proof duration matches the current entry point')
+equal(trialBefore.creationHref, '/create/film?duration=15&intent_campaign=pricing_journey_proof_v1', 'open Film without forcing a provider')
 const legacyBefore = policy.decidePricingJourneyProof({ ...base, reverseTrial: false })
-equal(legacyBefore.engineLabel, 'Kineo 1', 'legacy free tier does not promise premium credits')
-check(legacyBefore.creationHref.includes('engine=fast'), 'legacy free tier routes to Fast')
+equal(legacyBefore.creationHref,trialBefore.creationHref,'legacy billing cannot force a different editor')
+equal(policy.decidePricingJourneyProof({ ...base, recentVideos: [{ status:'completed' }] }).state,'hidden','inconsistent zero count does not show first-film sample')
 
 equal(
   policy.decidePricingJourneyProof({ ...base, completedCount: 1, recentVideos: [] }),
@@ -123,8 +122,11 @@ for (const event of [
 }
 check(!component.includes('video_id:'), 'telemetry contains no video id')
 check(!component.includes('title:'), 'telemetry contains no customer title')
-check(component.includes('Nothing renders until you press Generate.'), 'proof-first copy preserves explicit user action')
-check(component.includes('I already want to subscribe'), 'high-intent buyer remains unblocked')
+const sample = read('components/growth/FirstFilmSample.tsx')
+check(component.includes('<FirstFilmSample') && component.includes('resume.available !== false') && component.includes('!resumeResponse.ok'), 'only verified non-resume accounts see samples')
+check(!sample.includes('fetch(') && !sample.includes('/api/') && sample.includes('No credits used'), 'catalog only, no generation')
+check(sample.includes('href="#plans"') && sample.includes('onClick={onPlans}'), 'high-intent buyer remains unblocked')
+check(sample.includes('onPlaying=') && sample.includes('onEnded=') && sample.includes('onError='), 'playback results measured separately')
 check(component.includes('selectCheckoutResumeFilm(recentVideos)'), 'email proof reuses the hardened owner-film selector')
 check(component.includes('data-pricing-email-film-proof={PRICING_JOURNEY_EMAIL_FILM_VERSION}'), 'email return renders a versioned playable film')
 check(component.includes('controls'), 'personal film playback stays under the owner control')
@@ -136,10 +138,12 @@ check(pricing.includes("import PricingJourneyProof from '@/components/growth/Pri
 // Compare the rendered order instead of matching a literal LF. On Windows the
 // checkout may contain CRLF; line-ending style is not a product invariant.
 check(
-  pricing.indexOf('<PricingSavedCheckout film={deliveredFilm} />') < pricing.indexOf('<PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} />'),
+  pricing.indexOf('<PricingSavedCheckout film={deliveredFilm} />') < pricing.indexOf('<PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} />'),
   'saved checkout remains before the new bridge',
 )
 check(pricing.includes('setPricingIntentCampaign(intentCampaign)'), 'live pricing passes only its sanitized intent campaign')
+check(pricing.includes("setHasEditorDraft(params.has('draft') || params.get('from') === 'cartoon')") && component.includes('preserveDraft ? null : decision.creationHref'), 'avoid a competing Film link during a Cartoon return')
+check(sample.includes("trackClosedEvent('pricing_catalog_sample', { version, stage }, '/pricing')"), 'sample telemetry omits query strings and visitor content')
 
 const previewPath = 'docs/previews/PRICING-JOURNEY-PROOF-2026-08-30.html'
 check(fs.existsSync(path.join(root, previewPath)), 'visual comparison exists')

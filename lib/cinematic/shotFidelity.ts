@@ -325,16 +325,22 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   const beats: Beat[] = []
   const actions: string[] = []
   let gap = -1
+  let gapOffset = 0
   for (const [i,shot] of shots.entries()) {
     const head = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(shot)?.[0] ?? ''
     const camera = axis && head ? axis(i)+'. ' : ''
     const start = head.length + (shot.startsWith(head+camera) ? camera.length : 0)
-    const body = withoutPageDirection(shot.slice(start).replace(/ Mouth closed, no speaking\.$/,''))
+    // Only a standalone camera label can prefix a literal action. Preserve
+    // its exact spelling and the article when splicing the correction back.
+    const visual = withoutPageDirection(shot.slice(start).replace(/ Mouth closed, no speaking\.$/,''))
+    const cue = /^(?:Close-up|Tracking shot|Medium shot|Wide shot): (?=[Tt]he )/.exec(visual)?.[0] ?? ''
+    const body = cue ? visual.slice(cue.length).replace(/^the /, 'The ') : visual
     const want = definiteBeat(lines[i]), seen = definiteBeat(body)
     if (!want || !seen || want.place || seen.place || !/^The [a-z ]+[.!]$/.test(body)) return
     if (fields.some(k => want[k] !== seen[k])) {
       if (gap !== -1 || !i || i === shots.length-1) return
       gap = i
+      gapOffset = start + cue.length
     }
     beats.push(want)
     actions.push(body)
@@ -350,7 +356,28 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
       !(/^(opens|closes)$/.test(step.action) && /^(box|suitcase|book|umbrella)$/.test(step.object))) return
   const item = (step.color ? step.color+' ' : '')+step.object
   let next = 'The '+step.actor+' '+step.action+' the '+item+(step.recipient ? ' to the '+step.recipient : '')+'.'
-  if (actions[gap] !== actions[gap-1] && actions[gap] !== actions[gap+1]) {
+  const inverse = step.action === 'opens' ? 'closes' : step.action === 'closes' ? 'opens' : undefined
+  const body = actions[gap]
+  const stop = body.slice(-1)
+  if (body !== actions[gap-1] && body !== actions[gap+1] && !step.recipient) {
+    // Only one literal discrepancy. Changing the object, a second role or a
+    // qualifier is not an inversion. A zoom ("closes in") is not an action.
+    if (from.state || to.state) return
+    const seen = definiteBeat(body)
+    if (!seen || seen.object !== step.object || seen.recipient ||
+        ![step.action, inverse].includes(seen.action)) return
+    const sameVerb = seen.action === step.action
+    const actorChange = seen.actor !== step.actor
+    const colorChange = seen.color !== step.color
+    if (Number(!sameVerb) + Number(actorChange) + Number(colorChange) !== 1) return
+    // A colour must be explicit on both sides. Never erase a character
+    // who also appears in the story, or borrow a colour from another prop.
+    if (sameVerb && (!seen.color || !step.color ||
+        beats.some(b => b.actor !== step.actor || b.recipient || (b.object && b.object !== step.object)))) return
+    const shown = (seen.color ? seen.color+' ' : '')+seen.object
+    if (body !== 'The '+seen.actor+' '+seen.action+' the '+shown+stop) return
+    next = next.slice(0,-1)+stop
+  } else if (body !== actions[gap-1] && body !== actions[gap+1]) {
     // With no identifying colour, only repair an exact reversal of the two
     // holders confirmed in the adjacent shots. Never add or drop a colour.
     const handoff = /^The ([a-z]+) (gives|hands) the (?:([a-z]+) )?([a-z]+) to the ([a-z]+)([.!])$/.exec(actions[gap])
@@ -366,7 +393,9 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   }
   const check = readBeat(next)
   if (!check || fields.some(k => check[k] !== step[k])) return
-  const text = shots[gap].replace(actions[gap], next)
+  const original = shots[gap]
+  if (original.startsWith('the ', gapOffset)) next = 'the ' + next.slice(4)
+  const text = original.slice(0, gapOffset) + next + original.slice(gapOffset + actions[gap].length)
   if (text.length <= 512) return { index: gap, text }
 }
 

@@ -3,7 +3,7 @@
 import LiveStatsBadge from '@/components/LiveStatsBadge'
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
-import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
+import { editorSignupAttribution, trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
@@ -14,6 +14,7 @@ import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurren
 
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
 const LUMI_STORY = 'Lumi, a little orange fox in a green cape, follows a trail of fireflies. When her lantern goes dark, they gather inside it and light her way home.'
+const LUMI_NEXT = 'Lumi, a little orange fox in a green cape, carries her glowing lantern home. One firefly taps the glass. Lumi opens the lantern and the firefly draws a heart in the dark.'
 const FILM_IDEA_LIMIT = 1000
 const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
@@ -65,6 +66,35 @@ const CSS = `
 .kpl .nc-below figcaption{font-size:.85rem;color:var(--kpl-muted,#5A5F67)}
 .kpl .nc-shell [role=alert]{margin:10px 0 0;color:var(--set-night-text,#f2efe9);font-size:13px}
 .kpl .nc-shell [role=alert] a{color:var(--set-night-action,#f0a44a)}
+.kpl .nc-series{scroll-margin-top:92px;background:linear-gradient(125deg,#132922,#0f191c);color:#fff5de;border-radius:18px;padding:clamp(16px,3vw,26px);margin:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;text-align:left}
+.kpl .nc-series h2{margin:6px 0 8px;font:500 clamp(24px,3vw,34px)/1.08 var(--font-cinema,Georgia,serif);color:#fff5de!important;letter-spacing:-.02em;text-wrap:balance}
+.kpl .nc-series p{color:#ebe8db!important;font-size:14px;margin:0}
+.kpl .nc-series .nc-tag{font:800 11px/1.4 Manrope,Arial,sans-serif;color:#ffc97c!important;text-transform:uppercase;letter-spacing:.11em}
+.kpl .nc-moments{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:center}
+.kpl .nc-moments img{display:block;width:100%;height:auto;border-radius:10px}
+.kpl .nc-moments p{margin:6px 0 0;font-size:12px;line-height:1.45}
+.kpl .nc-episode{grid-column:1/-1;background:#ffffff0d;border:1px solid #ffffff24;border-radius:12px;padding:16px}
+.kpl .nc-episode p{margin:0 0 8px}
+.kpl .nc-series .nc-episode .niche-cartoon-ideas{margin:12px 0 0;gap:8px}
+.kpl .nc-episode .niche-cartoon-ideas :is(button,a){cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#ffc577;border:1px solid #ffc577;padding:8px 14px;color:#211508!important;font:700 14px/1.3 Manrope,Arial,sans-serif;text-decoration:none}
+.kpl .nc-episode .niche-cartoon-ideas button:first-child{background:none;color:#ffe3bd!important;border-color:#ffe3bd66}
+.kpl .nc-series :focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:620px){.kpl .nc-series{grid-template-columns:1fr}.kpl .nc-episode .niche-cartoon-ideas button{width:100%}}
+.kpl .nc-composer textarea{overflow-y:auto;scroll-margin-block:100px}
+@media(min-width:920px){
+ .kpl .nc-hero{background:radial-gradient(ellipse at 64% 36%,#193344,#0e161c 72%)}
+ .kpl .niche-cartoon-bg{left:auto;width:53%;object-position:50% 42%;mask-image:linear-gradient(90deg,transparent,#000 43%)}
+ .kpl .nc-shade{background:linear-gradient(90deg,#0e161c44,transparent 76%),linear-gradient(0deg,#0e161c99,transparent 29%)}
+ .kpl .nc-foreground{margin:auto 0;width:60%;align-items:flex-start;text-align:left;padding:clamp(28px,4vw,88px);padding-right:1vw}
+ .kpl .nc-foreground h1,.kpl .nc-foreground h2{font-size:clamp(46px,5.3vw,86px);text-wrap:balance}
+ .kpl .nc-choices{justify-content:flex-start}
+ .kpl .nc-composer textarea{max-height:132px}
+}
+@media(max-width:919px){
+ .kpl .niche-cartoon-bg{height:clamp(300px,54svh,530px);object-position:50% 32%;mask-image:linear-gradient(#000 52%,transparent 100%)}
+ .kpl .nc-hero .nc-foreground{padding-top:clamp(180px,26svh,270px)}
+ .kpl .nc-shade{background:linear-gradient(0deg,#101316cc 34%,transparent 82%)}
+}
 @media(max-width:759px){
  .kpl .nc-hero{min-height:calc(100svh - 58px)}
  .kpl .nc-play{top:14px;bottom:auto;right:14px}
@@ -194,7 +224,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
-            <textarea id="niche-cartoon-idea" rows={1} value={idea} placeholder={example.id === 'raposa-lanterna' ? 'Write your idea or start with Lumi the fox…' : 'e.g. A tiny dinosaur hears music at bedtime…'} aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value, lumi); setIssue('') }} />
+            <textarea id="niche-cartoon-idea" rows={idea.trim() ? 3 : 1} value={idea} placeholder={example.id === 'raposa-lanterna' ? 'Write your idea or start with Lumi the fox…' : 'e.g. A tiny dinosaur hears music at bedtime…'} aria-describedby="niche-cartoon-length" onChange={event => { setIdea(event.currentTarget.value, lumi); setIssue('') }} />
             {offer?.eligible === false ? (
               <a className="niche-cartoon-primary" href={href('cartoon')} onClick={event => open(event, 'cartoon', 'primary')}>Open Cartoon editor →</a>
             ) : (
@@ -210,6 +240,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           )}
           {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
           <a href="#cartoon-plans">Credits &amp; plans ↓</a>
+          {example.id === 'raposa-lanterna' && <a href="#lumi-series">Plan episode 2 ↓</a>}
         </div>
         <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
         <div className="nc-trust" aria-live="polite">
@@ -229,26 +260,42 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>See Cartoon plans →</a>
         <a href={href('cartoon')} onClick={event => open(event, 'cartoon', 'secondary')}>Open the paid Cartoon editor →</a>
       </div>
-      {example.id === 'raposa-lanterna' && <div data-fox-frames="">
-        <h2 className="nc-below-heading">One fox, two moments</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
-            <div key={frame}>
-              <img loading="lazy" width={540} height={960} style={{ width: '100%', height: 'auto', borderRadius: 12 }} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
-              <p><strong>{frame / 10} s</strong> · {caption}</p>
-            </div>)}
-        </div>
-        <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
-      </div>}
+      {example.id === 'raposa-lanterna' && (
+        <section className="nc-series" id="lumi-series" data-fox-frames="" aria-labelledby="lumi-guide">
+          <div>
+            <p className="nc-tag">Lumi · One fox, two moments</p>
+            <h2 id="lumi-guide">How do I keep a cartoon character consistent across episodes?</h2>
+            <p>Repeat the same short description of your character, outfit and prop. Start the next episode where the last one ended, then change one action. Check each scene for differences.</p>
+          </div>
+          <div className="nc-moments">
+            {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
+              <div key={frame}>
+                <img loading="lazy" width={540} height={960} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
+                <p><strong>{frame / 10} s</strong> · {caption}</p>
+              </div>)}
+          </div>
+          <div className="nc-episode">
+            <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
+            <p className="nc-tag">Episode 2 · Story idea</p>
+            <p>{LUMI_NEXT}</p>
+            <div className="niche-cartoon-ideas">
+              {idea.trim() ? <a href="#niche-cartoon-idea">Back to your draft ↑</a> : <>
+                <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Use the fox story idea</button>
+                <button type="button" disabled={!ready} onClick={() => {
+                  chooseStoryIdea(LUMI_NEXT, true)
+                  void trackClosedEvent('cartoon_sequel_idea_selected', { source: CARTOON_LANDING_CAMPAIGN, variant: 'lumi_2112' }, '/free-ai-shorts/cartoon')
+                }}>Edit episode 2 ↑</button>
+              </>}
+            </div>
+          </div>
+        </section>
+      )}
       <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
       {example.id === 'raposa-lanterna' && (
         <section aria-labelledby="cartoon-story-idea-heading" data-cartoon-story-example="" style={{ marginBlock: 24 }}>
           <h2 className="nc-below-heading" id="cartoon-story-idea-heading">How do you turn a story idea into a cartoon YouTube Short?</h2>
           <p>Start with one small adventure and give the viewer something to notice. In the Kineo example above, the fox looks down at a glowing lantern, then looks up at the fireflies. The change in gaze gives the clip a story beat while the cape and lantern connect the two moments.</p>
           <p>Edit the fox’s adventure in the idea box, then open the editor to choose how to tell it. When your video is ready, <a href="https://support.google.com/youtube/answer/12779649?hl=en">YouTube’s upload guide</a> explains how to upload a vertical file as a Short. For another example, see <a href="/ai-kids-cartoon-videos">AI cartoon videos for kids’ stories</a>.</p>
-          <div className="niche-cartoon-ideas">
-            <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Use the fox story idea</button>
-          </div>
         </section>
       )}
       <div className="niche-cartoon-ideas" aria-label="Story ideas">

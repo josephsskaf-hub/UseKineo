@@ -1,5 +1,6 @@
 import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import type { KidsCartoonDuration } from './kidsCartoon'
 
@@ -32,8 +33,12 @@ export function cartoonGoals(plans: ReturnType<typeof cartoonPlans>) {
 // reopen, never cache a price or silently change tiers for a different duration.
 export type CartoonPlanChoice = { tier: CheckoutTier; goal: number | null; at: number }
 
+export function recentCartoonChoice(choice: CartoonPlanChoice | null, now: number): choice is CartoonPlanChoice {
+  return !!choice && Number.isFinite(choice.at) && now >= choice.at && now - choice.at < 45 * 60 * 1000
+}
+
 export function reopenCartoonPlan(choice: CartoonPlanChoice | null, plans: ReturnType<typeof cartoonPlans>, now: number) {
-  if (!choice || !Number.isFinite(choice.at) || now < choice.at || now - choice.at >= 45 * 60 * 1000) {
+  if (!recentCartoonChoice(choice, now)) {
     return { tier: 'basic' as const, goal: null }
   }
   const plan = plans.find(row => row.tier === choice.tier && row.episodes >= 1)
@@ -41,6 +46,16 @@ export function reopenCartoonPlan(choice: CartoonPlanChoice | null, plans: Retur
     return { tier: null, goal: null }
   }
   return { tier: choice.tier, goal: choice.goal }
+}
+
+// Carry only a deliberate selection to the comparison. Never forward story
+// content, arbitrary URL parameters or an old price into the pricing page.
+export function cartoonCompareHref(href: string, selected: CheckoutTier | null) {
+  const prefix = '/pricing?from=cartoon&draft='
+  const draft = href.startsWith(prefix) ? href.slice(prefix.length) : null
+  const target = validFilmDraftId(draft) ? prefix + draft : '/pricing'
+  if (!selected || !tiers.includes(selected)) return target
+  return target + (target === '/pricing' ? '?' : '&') + 'billing=monthly&tier=' + selected
 }
 
 export function cartoonCheckout(tier: CheckoutTier) {
