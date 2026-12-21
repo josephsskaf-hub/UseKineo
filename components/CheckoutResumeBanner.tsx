@@ -35,7 +35,10 @@ import {
 } from '@/lib/growth/checkoutResumeDeliveryGuard'
 
 
-const COMPARE_PLANS_HREF = '/pricing?intent_campaign=checkout_resume_smaller_v1#plans'
+function comparePlansHref({ tier, billing }: CheckoutResumeOffer) {
+  const period = tier !== 'autopilot' && billing === 'annual' ? 'annual' : 'monthly'
+  return '/pricing?intent_campaign=checkout_resume_smaller_v1&billing=' + period + '#plans'
+}
 
 const HIDDEN_PATHS = [
   '/login',
@@ -518,7 +521,7 @@ export default function CheckoutResumeBanner() {
           <CheckoutText>{review ? offer.reviewFilm ? 'Watch film' : 'See plans' : checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
         </a>
         <Link
-          href={COMPARE_PLANS_HREF}
+          href={comparePlansHref(offer)}
           aria-label={offer.tier === 'starter' ? 'Compare plans' : 'See smaller subscription plans'}
           onClick={() => {
             humanViewStopRef.current?.()

@@ -389,9 +389,8 @@ export function captureSourceOnce(): void {
     }
     // A campaign on an internal link identifies the page, not where the
     // visitor came from. Let the first actual referrer or UTM source win.
-    const local = storedSource()
-    const cookie = readSourceCookie()
-    if (local?.utm_source || local?.referrer || cookie?.utm_source || cookie?.referrer) return
+    const first = storedSource()
+    if (first.utm_source || first.referrer) return
 
     const sp = query
     const src: StoredSource = {}
@@ -412,6 +411,8 @@ export function captureSourceOnce(): void {
     try {
       const ref = sanitizeAcquisitionReferrer(document.referrer, window.location.hostname)
       if (ref) src.referrer = ref
+      // Our organic links carry this generic label across pages.
+      if (ref && src.utm_source === 'seo') delete src.utm_source
     } catch {
       /* referrer may be unavailable — ignore */
     }
@@ -453,15 +454,32 @@ export function captureSourceOnce(): void {
   }
 }
 
+// Older stores can contain a menu label or a campaign without a source.
+// Neither should hide a genuine first touch in the cookie or on a new visit.
+function usableSource(saved: StoredSource | null): StoredSource | null {
+  if (!saved || typeof saved !== 'object') return null
+  const referrer = typeof saved.referrer === 'string'
+    ? sanitizeAcquisitionReferrer(saved.referrer, window.location.hostname) : null
+  const source = typeof saved.utm_source === 'string' ? sanitizeAcquisitionUtmSource(saved.utm_source) : null
+  if (!source && !referrer) return null
+  if (!source && saved.utm_source && referrer) return { referrer }
+  return {
+    ...saved,
+    utm_source: source === 'seo' && referrer ? undefined : source ?? undefined,
+    referrer: referrer ?? undefined,
+  }
+}
+
 function storedSource(): StoredSource {
   if (typeof window === 'undefined') return {}
   try {
     const raw = localStorage.getItem(SRC_KEY)
-    if (raw) return JSON.parse(raw) as StoredSource
+    const local = raw && usableSource(JSON.parse(raw))
+    if (local) return local
   } catch {
     /* fall through to cookie */
   }
-  return readSourceCookie() ?? {}
+  return usableSource(readSourceCookie()) ?? {}
 }
 
 /** Preserve acquisition separately from the editor's preset and the visitor's saved draft. */

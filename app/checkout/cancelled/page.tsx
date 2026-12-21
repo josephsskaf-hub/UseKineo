@@ -147,10 +147,10 @@ function CheckoutCancelledContent() {
     : null
   const retryParams = new URLSearchParams({ tier, billing })
   const editorAttempt = editorAttemptId(new URLSearchParams(searchParams.toString()))
-  const planOptions = new URLSearchParams()
+  const planOptions = new URLSearchParams({ billing })
   if (intentCampaign) planOptions.set('intent_campaign', intentCampaign)
   if (editorAttempt) planOptions.set(editorParam, editorAttempt)
-  const comparePlans = planOptions.toString() ? '/pricing?' + planOptions : '/pricing'
+  const comparePlans = '/pricing?' + planOptions
   if (editorAttempt) retryParams.set(editorParam, editorAttempt)
   if (cardTrial) retryParams.set('trial', '1')
   if (intro) retryParams.set('intro', '1')
@@ -650,7 +650,7 @@ function CheckoutCancelledContent() {
                     <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }}>
                       {renewalCopy} You can review the full price before paying.
                     </p>
-                    <Link href="/pricing" style={{ color: '#62b3ff', fontWeight: 700 }}>
+                    <Link href={comparePlans + '#plans'} style={{ color: '#62b3ff', fontWeight: 700 }}>
                       Review plans and billing →
                     </Link>
                   </>
@@ -777,8 +777,8 @@ function CheckoutCancelledContent() {
                       takes one click and nothing is lost.
                     </p>
                     <Link
-                      href="/pricing"
-                      onClick={() => trackEvent('checkout_compare_plans_clicked', { tier })}
+                      href={comparePlans + '#plans'}
+                      onClick={() => trackEvent('checkout_compare_plans_clicked', { tier, billing })}
                       style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '11px 14px', borderRadius: 12, fontSize: '0.85rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)' }}
                     >
                       Compare all plans side by side →

@@ -140,12 +140,17 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
   try {
     if (!validFilmDraftId(id)) return null
     const key = prefix + id
-    const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key)
-    const { draft, at, home, homeOwner } = JSON.parse(raw ?? 'null')
-    if (home && (!authenticated || !owner || (homeOwner ?? callbackOwner) !== owner)) return null
+    // Landing pages save directly to this tab. Access to persistent storage
+    // can fail independently, and a tab-only draft needs no migration.
+    let persisted: string | null = null
+    try { persisted = localStorage.getItem(key) } catch { /* try this tab */ }
+    const raw = persisted ?? sessionStorage.getItem(key)
+    if (!raw) return null
+    const { draft, at, home, homeOwner } = JSON.parse(raw)
+    if (home && (!authenticated || !owner || (homeOwner ?? (persisted ? callbackOwner : undefined)) !== owner)) return null
     if (typeof at !== 'number' || at > Date.now() || Date.now() - at > 2 * 3600_000) return null
     if (!validEditorFilmDraft(draft)) return null
-    if (authenticated && raw) {
+    if (authenticated && persisted !== null) {
       sessionStorage.setItem(key, home ? JSON.stringify({ draft, at, home, homeOwner: owner }) : raw)
       localStorage.removeItem(key)
       if (home) sessionStorage.removeItem(passwordOriginKey(id))

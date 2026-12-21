@@ -15,6 +15,50 @@ const load = offlineModules({ globals: {
 const { captureSourceOnce } = load('lib/analytics.ts')
 const capture = search => { location.search = search; captureSourceOnce() }
 const key = 'kineo_src'
+const {acquisitionSource} = load('lib/acquisitionSource.ts')
+for (const host of ['chat.openai.com','chatgpt.com','www.google.com.br']) {
+  const channel = host.includes('google') ? 'google' : 'chatgpt'
+  const referrer = 'https://'+host+'/private/path?q=secret'
+  assert.equal(acquisitionSource({referrer}),channel)
+  assert.equal(acquisitionSource({utmSource:host}),channel)
+  for (const stale of ['nav','home_card']) {
+    local.clear()
+    const previous = JSON.stringify({utm_source:stale,utm_campaign:'internal'})
+    local.set(key,previous)
+    document.cookie = key+'='+encodeURIComponent(previous)
+    document.referrer = referrer
+    capture('?utm_source=seo')
+    const fresh = JSON.parse(local.get(key))
+    assert.equal(fresh.referrer,'https://'+host+'/')
+    assert.equal(fresh.utm_source,undefined)
+    assert.equal(fresh.utm_campaign,undefined)
+    assert.equal(load('lib/analytics.ts').editorSignupAttribution().has('utm_source'),false)
+  }
+}
+for (const host of ['chat.openai.com.invalid','notchat.openai.com','openai.com']) {
+  assert.notEqual(acquisitionSource({referrer:'https://'+host+'/'}),'chatgpt')
+}
+local.clear()
+local.set(key,JSON.stringify({utm_source:'home_card'}))
+document.cookie = key+'='+encodeURIComponent(JSON.stringify({utm_source:'partner',utm_campaign:'original'}))
+capture('?utm_source=chatgpt')
+const fromPartner=load('lib/analytics.ts').editorSignupAttribution()
+assert.equal(fromPartner.get('utm_source'),'partner')
+assert.equal(fromPartner.get('utm_campaign'),'original')
+local.clear()
+document.cookie = ''
+document.referrer = 'https://www.google.com/search?q=secret'
+capture('?gclid=paid-click&utm_campaign=guide')
+local.delete('sfa_utms')
+location.search = ''
+document.referrer = ''
+const preserved = load('lib/analytics.ts').editorSignupAttribution()
+assert.equal(preserved.get('gclid'),'paid-click')
+assert.equal(preserved.get('utm_campaign'),'guide')
+assert.ok(!local.get(key).includes('secret'))
+local.clear()
+document.cookie = ''
+document.referrer = ''
 capture('?utm_campaign=intent_story-videos')
 assert.equal(local.has(key), false)
 for (const prior of [null, '{"utm_campaign":"intent_story-videos"}', '{']) {

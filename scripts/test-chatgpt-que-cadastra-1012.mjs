@@ -83,6 +83,13 @@ async function check(overrides = {}) {
     assert.equal(draft.text, reel ? props.example : edit, 'editable idea')
     assert.equal(draft.look, cartoon ? 'animated3d' : undefined, 'style')
     assert.equal(draft.duration, load('lib/freeTierOffer.ts').TRIAL_FREE_FILM_SECONDS)
+    // The landing form only needs this tab. Blocking persistent storage must
+    // not blank a script after navigation, including for signed-in visitors.
+    const persistent = globalThis.localStorage
+    try {
+      globalThis.localStorage = {getItem(){throw new Error('storage blocked')}}
+      assert.equal(editor.restoreFilm(entry.draftId,!!owner,owner)?.text,draft.text)
+    } finally { globalThis.localStorage = persistent }
     assert.equal(events.length, 1)
     assert.ok(!JSON.stringify(events).includes(edit) && !decodeURIComponent(url.href).includes(edit))
   }

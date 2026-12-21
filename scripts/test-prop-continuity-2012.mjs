@@ -199,5 +199,23 @@ for (const prop of ['box','key','book','lantern','ball','suitcase','umbrella']) 
   }
   const extra='The dog lifts the red '+prop+'.'
   assert.equal(repeatedMiddleBeat([transfer[0],transfer[1].replace('blue','red'),transfer[2],extra],[...transfer,extra]),undefined)
+  const plain = transfer.map(s => s.replace('blue ',''))
+  for (const verb of ['hands','gives']) {
+    const inverse = 'The owl '+verb+' the '+prop+' to the fox!'
+    const result = repeatedMiddleBeat([plain[0],inverse,plain[2]],plain)
+    assert.equal(result?.index,1)
+    assert.equal(result?.text,'The fox '+verb+' the '+prop+' to the owl!')
+    assert.equal(repeatedMiddleBeat([plain[0],inverse,plain[2],extra],[...plain,extra]),undefined)
+  }
+  for (const uncertain of ['The fox gives the '+prop+' to the cat.', 'The owl hands the red '+prop+' to the fox.',
+    'The owl hands the '+prop+' to the cat.', 'The owl never gives the '+prop+' to the fox.',
+    'The '+prop+' is handed to the owl by the fox.', 'Pan from the owl to the fox with the '+prop+'.',
+    'Later, the owl will take the coin. The fox keeps the '+prop+'.']) {
+    assert.equal(repeatedMiddleBeat([plain[0],uncertain,plain[2]],plain),undefined)
+  }
+  assert.equal(repeatedMiddleBeat([transfer[0],'The owl gives the '+prop+' to the fox.',transfer[2]],transfer),undefined)
 }
+const colored = ['The fox holds the golden key.','The fox gives the golden key to the rabbit.','The rabbit carries the golden key.']
+assert.equal(repeatedMiddleBeat([colored[0],'The rabbit hands the golden key to the fox.',colored[2]],colored)?.text,
+  'The fox hands the golden key to the rabbit.')
 console.log('PASS handoff, reversal, ambiguity and a second prop of the same type')

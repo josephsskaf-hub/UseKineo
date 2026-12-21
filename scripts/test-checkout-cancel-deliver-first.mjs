@@ -108,10 +108,10 @@ const compiled = ts.transpileModule(page, {
 }).outputText
 const flush = () => new Promise(resolve => setImmediate(resolve))
 const trial = { reason: 'trial_first_delivery_pending' }
-function mount(shortFilm, answer, { actor, attempt, accept = true } = {}) {
+function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'starter', billing = 'annual' } = {}) {
   let index = 0, signal
   const hooks = [], events = [], timers = new Set(), launches = [], refreshed = []
-  const params = new URLSearchParams('tier=starter&billing=annual&intent_campaign=fixture')
+  const params = new URLSearchParams({ tier, billing, intent_campaign: 'fixture' })
   if (attempt) params.set('editor_attempt', attempt)
   const jsx = (type, props) => ({ type, props })
   const imports = {
@@ -210,6 +210,19 @@ for (const stage of ['fetch', 'body', 'unmount']) {
   retry.props.onClick({ preventDefault() {} })
   assert.deepEqual(t.launches, [['starter', '/api/stripe/checkout?tier=starter&billing=annual&intent_campaign=fixture']])
   equal(t.refreshed.length, 0, 'ordinary retries do not refresh a draft')
+  t.unmount()
+}
+
+for (const [tier,billing,expected] of [['starter','annual','annual'],['basic','monthly','monthly'],
+  ['business','annual','monthly'],['pro','invalid','monthly']]) {
+  const attempt = '01234567-89ab-4def-8123-456789abcdef'
+  const t = mount(true, async () => ({ ok:true, json:async () => ({ reason:null }) }), { tier,billing,attempt })
+  await flush()
+  const back = t.render().find(n => n.props.children === '← Go back to pricing')
+  const url = new URL(back.props.href,'https://example.invalid')
+  equal(url.pathname, '/pricing', 'back to comparison')
+  assert.deepEqual(Object.fromEntries(url.searchParams), { billing:expected,intent_campaign:'fixture',editor_attempt:attempt })
+  equal(t.launches.length,0,'comparison does not open checkout')
   t.unmount()
 }
 

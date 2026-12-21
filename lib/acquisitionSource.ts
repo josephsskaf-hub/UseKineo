@@ -209,7 +209,7 @@ function sourceFromHost(hostname: string): string | null {
     GOOGLE_SEARCH_HOST_RE.test(host) ||
     host === 'com.google.android.googlequicksearchbox'
   ) return 'google'
-  if (host === 'chatgpt.com') return 'chatgpt'
+  if (host === 'chatgpt.com' || host === 'chat.openai.com') return 'chatgpt'
   return host
 }
 
@@ -241,7 +241,7 @@ export function sanitizeAcquisitionUtmSource(value: string | null | undefined): 
     GOOGLE_SEARCH_HOST_RE.test(token) ||
     token === 'com.google.android.googlequicksearchbox'
   ) return 'google'
-  if (token === 'chatgpt' || token === 'chatgpt.com') return 'chatgpt'
+  if (token === 'chatgpt' || token === 'chatgpt.com' || token === 'chat.openai.com') return 'chatgpt'
   return socialSourceFromHost(token) ?? token
 }
 

@@ -351,14 +351,15 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   const item = (step.color ? step.color+' ' : '')+step.object
   let next = 'The '+step.actor+' '+step.action+' the '+item+(step.recipient ? ' to the '+step.recipient : '')+'.'
   if (actions[gap] !== actions[gap-1] && actions[gap] !== actions[gap+1]) {
-    // Both shots already agree on the transfer and the object. Only trust a
-    // literal, coloured prop. Change one role, the exact reversal, or the hue.
-    const handoff = /^The ([a-z]+) (gives|hands) the ([a-z]+) ([a-z]+) to the ([a-z]+)([.!])$/.exec(actions[gap])
-    if (!handoff || !step.color || step.action !== 'gives' || !step.recipient || handoff[4] !== step.object) return
+    // With no identifying colour, only repair an exact reversal of the two
+    // holders confirmed in the adjacent shots. Never add or drop a colour.
+    const handoff = /^The ([a-z]+) (gives|hands) the (?:([a-z]+) )?([a-z]+) to the ([a-z]+)([.!])$/.exec(actions[gap])
+    if (!handoff || step.action !== 'gives' || !step.recipient || handoff[4] !== step.object) return
     const [,giver,verb,hue,,receiver,stop] = handoff
     const seen = definiteBeat(actions[gap])
     if (!seen || seen.actor !== giver || seen.recipient !== receiver || seen.color !== hue) return
     const roles = Number(giver !== step.actor) + Number(receiver !== step.recipient)
+    if (Boolean(hue) !== Boolean(step.color) || (!hue && roles !== 2)) return
     if (roles && hue !== step.color) return
     if (roles === 2 && (giver !== step.recipient || receiver !== step.actor)) return
     next = 'The '+step.actor+' '+verb+' the '+item+' to the '+step.recipient+stop

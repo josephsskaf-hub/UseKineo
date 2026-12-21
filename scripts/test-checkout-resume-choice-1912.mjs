@@ -200,6 +200,24 @@ for(const name of ['PricingSavedCheckout','CheckoutResumeBanner']) {
   assert.doesNotMatch(review,/First charge|Continue to payment|Resume checkout|\$/)
   assert.match(card(name,film),/Watch film/)
 }
+const {pricingBillingHandoff}=load('lib/growth/pricingPlanChoiceAttribution.ts')
+for (const billing of ['monthly','annual']) for (const offer of [a,editor]) {
+  const html=card('CheckoutResumeBanner',{...offer,billing})
+  const match=html.match(/href="(\/pricing\?[^"]+#plans)"/)
+  assert.ok(match)
+  const compare=new URL(match[1].replaceAll('&amp;','&'),origin)
+  assert.equal(compare.searchParams.get('intent_campaign'),'checkout_resume_smaller_v1')
+  assert.deepEqual([...compare.searchParams.keys()].sort(),['billing','intent_campaign'])
+  assert.equal(compare.searchParams.get('billing'),billing)
+  assert.equal(pricingBillingHandoff(Object.fromEntries(compare.searchParams)).initialBilling,billing)
+  assert.equal(card('PricingSavedCheckout',offer,compare.search),'')
+}
+for (const fields of [{tier:'autopilot',billing:'annual'},{billing:'other'},{billing:undefined}]) {
+  assert.ok(card('CheckoutResumeBanner',{...a,...fields}).includes('billing=monthly#plans'))
+}
+for (const promo of ['FIRST50','COMEBACK50']) {
+  assert.equal(pricingBillingHandoff({billing:'annual',promo}).initialBilling,'monthly')
+}
 assert.equal(card('PricingSavedCheckout',editor,pricing.search),'')
 assert.equal(card('PricingSavedCheckout',a,'tier=basic'),'')
 for (const change of [
