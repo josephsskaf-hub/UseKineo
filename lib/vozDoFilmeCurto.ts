@@ -26,6 +26,7 @@ import { stripScriptMarkers } from '@/lib/scriptParser'
 import { CLASSIC_VOICE_WORDS_PER_SECOND } from '@/lib/speechRate'
 import { SEEDANCE_SHORT_SECONDS, VERBATIM_EST_WORDS_PER_SECOND, isClassicShortEngine } from '@/lib/durationByEngine' // KINEO-DURACOES-CURTAS-2026-09-29: Seedance 1.5, Kling 2.5 e Veo 3.1
 import type { NarrationLanguage } from '@/lib/textLanguage'
+import { usaVozGemini2212 } from '@/lib/vozGemini2212'
 
 /** A voz de uma narração clássica no nível da persona: voz do tts-1-hd e velocidade base (o `speed` do roteiro multiplica por cima). */
 export interface VozDaNarracao { id: string; voice: OpenAIVoice; defaultSpeed: number }
@@ -69,6 +70,7 @@ export function vozDoFilmeCurto(args: { engine: unknown; seconds: number; narrat
   if (args.seconds !== SEEDANCE_SHORT_SECONDS || !isClassicShortEngine(typeof args.engine === 'string' ? args.engine : null)) return null
   const vertical = verticalComoOCompose(args.vertical) ?? null
   const base = vozQueOComposeEscolhe({ narration: args.narration, vertical, tier: 'cinematic', language: args.language })
+  if (usaVozGemini2212(args.language)) return { ...base, vertical, speedFactor: 1 } // VOZ-GEMINI-2212 — o limite abaixo é da voz da OpenAI; a persona fica só como régua da estimativa
   const passo = CLASSIC_VOICE_WORDS_PER_SECOND[base.voice]
   const teto = passo > 0 ? VERBATIM_EST_WORDS_PER_SECOND / passo : Infinity
   if (base.defaultSpeed <= teto + 1e-9) return { ...base, vertical, speedFactor: 1 }

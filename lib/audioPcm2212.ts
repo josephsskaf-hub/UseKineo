@@ -1,0 +1,82 @@
+// VOZ-GEMINI-2212 — o Gemini devolve WAV e não tem controle de velocidade; a casa inteira (duração, cache, transcrição, montagem) trabalha com
+// MP3. Aqui, só JavaScript: lê o WAV, encurta silêncio longo, muda o ritmo sem mudar o tom e grava o MP3 de 128 kbps da tts-1-hd.
+export type Pcm2212 = { amostras: Int16Array; taxa: number }
+
+/** Lê só o bloco 'data': a fal põe um bloco C2PA depois dele, que tocado viraria um chiado no fim. */
+export function lerWav2212(b: Buffer): Pcm2212 {
+  if (b.length < 44 || b.toString('latin1', 0, 4) !== 'RIFF' || b.toString('latin1', 8, 12) !== 'WAVE') throw new Error('wav_invalido')
+  let taxa = 0, canais = 0
+  for (let o = 12; o + 8 <= b.length;) {
+    const id = b.toString('latin1', o, o + 4), corpo = o + 8, tamanho = Math.min(b.readUInt32LE(o + 4), b.length - corpo)
+    if (id === 'fmt ' && tamanho >= 16) {
+      if (b.readUInt16LE(corpo) !== 1 || b.readUInt16LE(corpo + 14) !== 16) throw new Error('wav_formato')
+      canais = b.readUInt16LE(corpo + 2); taxa = b.readUInt32LE(corpo + 4)
+    } else if (id === 'data') {
+      if (!(taxa > 0) || canais < 1) throw new Error('wav_sem_formato')
+      const n = Math.floor(tamanho / 2 / canais), amostras = new Int16Array(n)
+      for (let i = 0; i < n; i++) amostras[i] = b.readInt16LE(corpo + i * 2 * canais)
+      return { amostras, taxa }
+    }
+    o = corpo + tamanho + (tamanho & 1)
+  }
+  throw new Error('wav_sem_audio')
+}
+
+const SILENCIO = 300 // de 32767: o fundo das amostras fica abaixo de 100 e a fala, acima de 1000
+/** Tira a espera do começo e deixa cada pausa em até `pausaMax` s. Nunca corta som: só tira do meio do silêncio. Áudio mudo volta vazio. */
+export function enxugarPausas2212({ amostras, taxa }: Pcm2212, pausaMax = 0.5): Pcm2212 {
+  const q = Math.round(taxa * 0.02), quadros = Math.floor(amostras.length / q), fala: boolean[] = []
+  for (let i = 0; i < quadros; i++) { let s = 0; for (let k = i * q; k < (i + 1) * q; k++) s += amostras[k] * amostras[k]; fala.push(Math.sqrt(s / q) > SILENCIO) }
+  const primeira = fala.indexOf(true), ultima = fala.lastIndexOf(true)
+  if (primeira < 0) return { amostras: new Int16Array(0), taxa }
+  const max = Math.round(pausaMax / 0.02), partes: Int16Array[] = []
+  let de = Math.max(0, primeira - 2)
+  for (let i = primeira; i <= ultima; i++) {
+    if (fala[i]) continue
+    let fim = i; while (!fala[fim]) fim++
+    if (fim - i > max) { const meia = max >> 1; partes.push(amostras.subarray(de * q, (i + meia) * q)); de = fim - (max - meia) }
+    i = fim
+  }
+  partes.push(amostras.subarray(de * q, Math.min(amostras.length, (ultima + 4) * q)))
+  return { amostras: juntar(partes, Math.round(taxa * 0.12)), taxa } // um respiro no fim: a última sílaba nunca encosta no corte
+}
+function juntar(partes: readonly Int16Array[], sobra = 0): Int16Array {
+  const r = new Int16Array(partes.reduce((n, p) => n + p.length, sobra)); let o = 0
+  for (const p of partes) { r.set(p, o); o += p.length }
+  return r
+}
+
+/** Mais rápido (> 1) ou mais devagar (< 1) no MESMO tom: soma janelas de 30 ms, cada uma encaixada onde a onda melhor continua a anterior (WSOLA). */
+export function mudarRitmo2212({ amostras, taxa }: Pcm2212, ritmo: number): Pcm2212 {
+  const n = amostras.length, janela = Math.round(taxa * 0.03) & ~1, salto = janela >> 1, busca = Math.round(taxa * 0.008)
+  if (!(ritmo > 0) || Math.abs(ritmo - 1) < 0.01 || n < janela * 4) return { amostras, taxa }
+  const total = Math.round(n / ritmo), soma = new Float32Array(total + janela), peso = new Float32Array(total + janela)
+  const hann = Float32Array.from({ length: janela }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / janela))
+  let continua = 0 // onde a janela anterior seguiria no original
+  for (let saida = 0; saida < total; saida += salto) {
+    const ideal = Math.round(saida * ritmo)
+    let melhor = Math.min(ideal, n - janela)
+    if (saida > 0 && continua + salto <= n) {
+      let nota = -Infinity
+      for (let c = Math.max(0, ideal - busca), fim = Math.min(n - janela, ideal + busca); c <= fim; c += 2) {
+        let cruz = 0, energia = 1
+        for (let k = 0; k < salto; k += 3) { const x = amostras[c + k]; cruz += x * amostras[continua + k]; energia += x * x }
+        const v = cruz / Math.sqrt(energia)
+        if (v > nota) { nota = v; melhor = c }
+      }
+    }
+    for (let k = 0; k < janela; k++) { soma[saida + k] += amostras[melhor + k] * hann[k]; peso[saida + k] += hann[k] }
+    continua = melhor + salto
+  }
+  const r = new Int16Array(total)
+  for (let i = 0; i < total; i++) r[i] = Math.max(-32768, Math.min(32767, Math.round(peso[i] > 1e-3 ? soma[i] / peso[i] : 0)))
+  return { amostras: r, taxa }
+}
+
+export async function gravarMp32212({ amostras, taxa }: Pcm2212): Promise<Buffer> {
+  const { Mp3Encoder } = await import('@breezystack/lamejs')
+  const lame = new Mp3Encoder(1, taxa, 128), partes: Buffer[] = []
+  for (let i = 0; i < amostras.length; i += 1152) partes.push(Buffer.from(lame.encodeBuffer(amostras.subarray(i, i + 1152))))
+  partes.push(Buffer.from(lame.flush()))
+  return Buffer.concat(partes)
+}

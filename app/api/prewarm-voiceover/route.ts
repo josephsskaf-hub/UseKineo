@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     const hit = await lookupCachedVoiceover(cacheKey)
     if (hit) return NextResponse.json({ warmed: true, cached: true })
 
-    const audio = await generateTTS(script, speed, vertical, narrationTier, language, genero) // KINEO-FILTROS-2-3-0112 (c)
+    const audio = await generateTTS(script, speed, vertical, narrationTier, language, genero, { prazoMs: 30_000 /* VOZ-GEMINI-2212 */ }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return NextResponse.json({ warmed: false, reason: 'tts_empty' })
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return NextResponse.json({ warmed: false, reason: 'duration' })
