@@ -177,7 +177,7 @@ const [CHAR, IDEIA, STAGE, SCRIPT] = cartoonEditorTestStates(ler(TPL), ['charact
 function dublesDoDesenho(useState) {
   return {
     react: { ...React, useState },
-    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', UiLabel: ({ children }) => children },
+    '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en', useUiCopy: () => (texto) => texto, UiLabel: ({ children }) => children },
     '@/lib/analytics': { trackEvent: async () => true },
     '@/components/premiere/Premiere': { PremiereResult: () => null, PremiereStage: () => React.createElement('div', { 'data-premiere': '1' }), usePremiereBeacon: () => {} },
     '@/components/kidsCartoon/KidsEpisodioGratis': { __esModule: true, default: () => React.createElement('span', { 'data-kineo': 'kids-episodio-gratis' }), KIDS_VENDA_MUDOU: 'x' },

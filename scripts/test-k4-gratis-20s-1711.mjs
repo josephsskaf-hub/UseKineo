@@ -85,7 +85,9 @@ function problemas(load, rota, rotaCompose) {
   precisa(rota, 'clip_seconds: [kling4TrialClipTotal(kling4Timing.clipSeconds)]', '(e) o claim não assina o clipe real')
   precisa(rota, '...(kling4Timing.clipSeconds ? { clip_duration: kling4Timing.clipSeconds,', '(e) o marcador não leva clip_duration')
   precisa(rota, "    else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&", '(e) a porta de hoje do filme grátis mudou')
-  if ((rota.match(/kling4Timing\.clipSeconds = /g) ?? []).length !== 1) p.push('(e) o total do clipe é escrito em mais de um lugar')
+  // 22/12: desde 07/12 o filme de 15 a 30 s do assinante tenta o Kling 4 como reserva: escreve o total dele e, se não sair, devolve o de antes.
+  const escritas = [...rota.matchAll(/kling4Timing\.clipSeconds = (\w+(?:\.\w+)*)/g)].map((m) => m[1]).join(' ')
+  if (escritas !== 'clipK4 planoFalaLonga0712.segundosNecessarios clipAntes0712' || !rota.includes('const clipAntes0712 = kling4Timing.clipSeconds\n        kling4Timing.clipSeconds = planoFalaLonga0712.segundosNecessarios')) p.push('(e) o total do clipe é escrito em mais de um lugar')
   precisa(rotaCompose, 'kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response)', '(e) a montagem não lê o clipe do claim')
   return p
 }

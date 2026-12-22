@@ -32,6 +32,7 @@ function loadClips(over = {}) {
     const mod = { exports: {} }
     cache.set(rel, mod)
     const req = (name) => {
+      if (name.startsWith('../')) return loadTs(path.posix.join(path.posix.dirname(rel), name + '.ts')) // 22/12: clipFlow lê o módulo puro ../cinematic/newFilmPolicy
       if (name.startsWith('./')) return loadTs(path.posix.join(path.posix.dirname(rel), name.slice(2) + '.ts'))
       if (name.startsWith('@/')) return loadTs(name.slice(2) + '.ts') // reancorado KINEO-PRECOS-CLIPES-KLING25-1610 — decisão do fundador 15/10: clipPricing passou a ler o piso de @/lib/checkoutPricing
       throw new Error(`${rel}: import inesperado ${name} (módulo precisa ser puro)`)

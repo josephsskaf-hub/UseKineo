@@ -27,7 +27,8 @@ let ok = 0
 const falhas = []
 const checa = (n, c) => { let v = false; try { v = typeof c === 'function' ? c() : c } catch { v = false } if (v) ok++; else falhas.push(n) }
 const trocar = (src, de, para) => { if (!src.includes(de)) throw new Error('âncora do mutante sumiu: ' + de.slice(0, 80)); return src.split(de).join(para) }
-const rodaPuro = (src) => { const exports = {}; vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText, { exports }); return exports }
+// 22/12: a régua passou a ler o nome do motor grátis em @/lib/freeFilmEngine; o carregador offline resolve os módulos reais.
+const rodaPuro = (src) => createOfflineLoader({ source: (p, s) => (p === 'lib/freeFilmPolicy.ts' ? src : s) })('lib/freeFilmPolicy.ts')
 
 // ── (a) régua pura ─────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('== (a) lib/freeFilmPolicy.ts ==')

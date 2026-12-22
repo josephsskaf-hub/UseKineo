@@ -46,6 +46,12 @@ function database(rows, errors = {}) {
         neq(k, v) { predicates.push(r => field(r, k) !== v); return q },
         is(k, v) { predicates.push(r => v === null ? field(r, k) == null : field(r, k) === v); return q },
         like(k, v) { predicates.push(r => String(r[k]).startsWith(v.replace(/%$/, ''))); return q },
+        // 14/11: a leitura das reservas pede a página seguinte pela última chave lida; o banco dublê entende esse filtro e só ele.
+        or(filtro) {
+          const m = /^created_at\.lt\."([^"]+)",and\(created_at\.eq\."\1",id\.lt\."([^"]+)"\)$/.exec(filtro)
+          assert.ok(m, 'filtro or() inesperado: ' + filtro)
+          predicates.push(r => r.created_at < m[1] || (r.created_at === m[1] && r.id < m[2])); return q
+        },
         lt(k, v) { predicates.push(r => r[k] < v); return q },
         gte(k, v) { predicates.push(r => r[k] >= v); return q },
         contains(k, v) { predicates.push(r => contains(r[k], v)); return q },

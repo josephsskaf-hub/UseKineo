@@ -118,8 +118,8 @@ async function bateria(over = {}) {
   await checa('C5 a chave do Gemini do grátis não foi tocada', () => load('lib/cinematic/geminiNaEsteiraChave2511.ts').GEMINI_NA_ESTEIRA_2511 === 'public')
 
   // ── D. o roteiro do cliente ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  await checa('D1 na porta, roteiro verbatim nunca é reescrito: passou de 15,5 s = a reserva H3 com o texto inteiro', () =>
-    r.includes("if (porta0212 && verbatim) return fala // KINEO-FILME-15S-SEM-H3-0212 etapa 2") && r.indexOf('if (porta0212 && verbatim) return fala') < r.indexOf('const encaixe = await encaixarFalaNoKling4({'))
+  await checa('D1 na porta, roteiro verbatim nunca é reescrito: passou de 15,5 s = o texto segue inteiro', () =>
+    r.includes('      if (porta0212 && verbatim) return fala // ') && r.indexOf('if (porta0212 && verbatim) return fala') < r.indexOf('const encaixe = await encaixarFalaNoKling4({'))
   await checa('D2 texto colado não ganha a faixa da porta (fica com as palavras da pessoa)', () =>
     e.faixaDaPortaParaOPedido0212({ engine: 'cinematic_ai', seconds: 15, language: 'en', colado: true, modo: 'public', casaExata: true }) === null && s.includes('colado: colado.pasted, modo: FILME_15S_SEM_H3_0212'))
 

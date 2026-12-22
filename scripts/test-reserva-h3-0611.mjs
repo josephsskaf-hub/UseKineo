@@ -21,7 +21,9 @@ const mut = await carrega(fonte.replace('shots.every(temImagemDaReserva)', 'shot
 checa('mutante (aceita filme com cena sem imagem) é pego', mut.modeloDaReservaDoTeste([img(1), { prompt: 'p', duration: 7 }, img(3)]) === mut.RESERVA_H3_MODEL)
 const envio = ler('lib/kling4TrialFallback.ts'), claim = ler('lib/cinematic/claim.ts'), rota = ler('app/api/generate-video-cinematic/route.ts'), selo = ler('lib/engineLabel.ts'), status = ler('app/api/compose/status/[renderId]/route.ts'), clip = ler('app/api/cinematic-clip-status/route.ts')
 checa('envio e claim usam a mesma regra', envio.includes('modeloDaReservaDoTeste(shots)') && claim.includes('modeloDaReservaDoTeste(shots)'))
-checa('envio sem repetição', envio.includes('submitKling4TrialH3Fallback') && !/retry/i.test(envio.slice(envio.indexOf('export async function submitKling4TrialH3Fallback'), envio.indexOf('/** Called only'))))
+// 22/12: desde 14/12 (MiniMax fora de filme novo) a reserva H3 só termina o que já existia: o envio recusa sem chamar o fornecedor.
+const corpoEnvio = envio.slice(envio.indexOf('export async function submitKling4TrialH3Fallback'), envio.indexOf('export async function ensureKling4TrialFallback'))
+checa('envio sem repetição: nenhum POST novo ao H3', corpoEnvio.length > 0 && !/retry|fetch\(/i.test(corpoEnvio) && corpoEnvio.includes('throw new Kling4FallbackSubmitError(false)') && envio.includes('if (marker.fallback_started !== true && retiredVideoModel(KLING4_TRIAL_FALLBACK_MODEL)) {'))
 checa('imagem aprovada viaja no plano assinado', rota.includes('image_url: kling4ApprovedStills[i]'))
 checa('caminho síncrono sem a trava do grátis; desenho segue no Seedance', rota.includes('h3TurboNoFilmePadrao(user.email) && !desenhoInfantil.ativo ? H3_TURBO_I2V_MODEL : SEEDANCE_I2V_MODEL'))
 checa('Kling 4 entregue mantém o selo', selo.includes("teste.engine_used !== 'seedance15_fallback' && teste.engine_used !== 'seedance15_cap'") && selo.includes('claim.response?.kling4_paid || claim.response?.kling4_trial'))

@@ -81,7 +81,8 @@ console.log('== 2. o pago tem janela própria (20 min), o grátis segue em 8 min
 { const x = await run(19.5, 'pending')
   ok(x.r.kind === 'pending' && !x.fallbackTried, '2 aos 19,5 min na fila: espera') }
 { const x = await run(21, 'processing')
-  ok(x.polls === 1 && x.fallbackTried, '2 aos 21 min sem clipe: consulta e só então vai à reserva (timeout)') }
+  // 22/12: em 14/12 o H3 (a reserva) saiu dos filmes. Depois da consulta o filme termina sem clipe, e o status devolve os créditos.
+  ok(x.polls === 1 && x.r.kind === 'fallback_empty' && !x.fallbackTried, '2 aos 21 min sem clipe: consulta e só então encerra (timeout), sem envio novo') }
 { const x = await run(21, 'done')
   ok(x.r.kind === 'ready' && !x.fallbackTried, '2 aos 21 min com clipe pronto: o Kling 4 atrasado ainda vence a reserva') }
 ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS intocado (8 min)')
@@ -120,7 +121,7 @@ ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS i
 
 console.log('== 3. falha real e reserva já começada continuam como antes ==')
 { const x = await run(3, 'failed')
-  ok(x.polls === 1 && x.fallbackTried, '3 a fal disse FAILED aos 3 min: reserva imediata (provider_failed)') }
+  ok(x.polls === 1 && x.r.kind === 'fallback_empty' && !x.fallbackTried, '3 a fal disse FAILED aos 3 min: encerra na hora (provider_failed), sem envio novo') }
 { const x = await run(3, 'done', { fallback_started: true, fallback_reason: 'timeout' })
   ok(x.polls === 0 && x.fallbackTried, '3 reserva já começada: não reconsulta o Kling, termina a reserva congelada') }
 

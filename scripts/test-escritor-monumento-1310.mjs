@@ -122,7 +122,7 @@ checa('controle: user prompt BYTE A BYTE igual ao da base', cNovo.user.length > 
 checa('controle: diz "21-23 words" como sempre', cNovo.sys.includes('one narration line (21-23 words — this line alone must fill'))
 const vNovo = await capturar(R, VERSAILLES, oV)
 const vBase = await capturar(RB, VERSAILLES, opcoesDaBase(2.45))
-checa('Versailles: o escritor ouve "22-22 words" + a regra do lugar', vNovo.sys.includes('one narration line (22-22 words — this line alone must fill') && vNovo.sys.includes(`describe people exactly as the idea describes them${oV.placeRule}). MUST include`))
+checa('Versailles: o escritor ouve "22-22 words" + a regra do lugar', vNovo.sys.includes('one narration line (22-22 words — this line alone must fill') && vNovo.sys.includes(`describe people exactly as the idea describes them${oV.placeRule}). Use only the specific subjects, events and facts supplied by the idea.`)) // 22/12: desde 26/10 a frase seguinte pede só os fatos da ideia (antes obrigava um número)
 checa('Versailles: a base ouvia "22-24 words" sem regra (o antes)', vBase.sys.includes('one narration line (22-24 words — this line alone must fill') && !vBase.sys.includes('real place'))
 checa('Versailles: só a faixa e a regra mudam no system prompt', vNovo.sys.replace(oV.placeRule, '').replace('(22-22 words', '(22-24 words') === vBase.sys)
 checa('Versailles: user prompt igual (o pedido não ganha vocabulário nem fatos)', vNovo.user === vBase.user && !vNovo.user.includes('Hall of Mirrors'))
