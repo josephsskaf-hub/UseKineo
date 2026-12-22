@@ -15,6 +15,16 @@ import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox' // KINEO-HOME-CAIXA-0112 — a caixa de pedido no topo
 
+// Keep this short enough for the two example cards at phone widths.
+const seriesCopy = {
+  en: ['A series with Lumi', 'Lumi follows the fireflies home. What will she discover when she opens her lantern?', 'Plan episode 2'],
+  es: ['Una serie con Lumi', 'Lumi sigue a las luciérnagas hasta casa. ¿Qué descubrirá al abrir su farol?', 'Planear el episodio 2'],
+  de: ['Eine Serie mit Lumi', 'Lumi folgt den Glühwürmchen nach Hause. Was entdeckt sie, als sie ihre Laterne öffnet?', 'Folge 2 planen'],
+  fr: ['Une série avec Lumi', 'Lumi suit les lucioles jusque chez elle. Que découvrira-t-elle en ouvrant sa lanterne ?', 'Préparer l’épisode 2'],
+  it: ['Una serie con Lumi', 'Lumi segue le lucciole fino a casa. Cosa scoprirà quando aprirà la lanterna?', 'Pianifica l’episodio 2'],
+  pt: ['Uma série com Lumi', 'Lumi segue os vaga-lumes até em casa. O que ela vai descobrir ao abrir a lanterna?', 'Planejar o episódio 2'],
+} as const
+
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
 const CARD = { film: 'films', cartoon: 'kids_cartoon' } as const
 type Selected = { item: ShowcaseExample; position: number }
@@ -142,6 +152,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   const trigger = useRef<HTMLButtonElement | null>(null)
   const language = useInterfaceLanguage()
   const copy = useUiCopy()
+  const [seriesTitle, seriesIdea, planEpisode] = seriesCopy[language as keyof typeof seriesCopy] ?? seriesCopy.en
 
   function title(item: ShowcaseExample) {
     if (item.id === 'mars') return marsCardCopy(language).title
@@ -261,14 +272,25 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
 
     <section className="hfc-demos" aria-label={language === 'pt' ? 'Do exemplo ao editor' : copy('From example to editor')}>
       <article data-showcase-demo="film">
-        <h2>{language === 'pt' ? 'Da ideia ao filme' : <UiLabel>From idea to film</UiLabel>}</h2>
-        <blockquote lang="en">“{SHOWCASE_FEATURED[0].idea}”</blockquote>
-        {editorLink('film', 'hfc-text-link', 'Use this idea', 11, SHOWCASE_FEATURED[0])}
+        <img className="hfc-demo-art" src={SHOWCASE_FEATURED[0].poster} alt="" loading="lazy" decoding="async" />
+        <div>
+          <h2>{language === 'pt' ? 'Da ideia ao filme' : <UiLabel>From idea to film</UiLabel>}</h2>
+          <blockquote lang="en">“{SHOWCASE_FEATURED[0].idea}”</blockquote>
+          {editorLink('film', 'hfc-text-link', 'Use this idea', 11, SHOWCASE_FEATURED[0])}
+        </div>
       </article>
       <article data-showcase-demo="cartoon">
-        <h2>{language === 'pt' ? 'Planeje o próximo capítulo' : <UiLabel>Plan the next chapter</UiLabel>}</h2>
-        <p>{language === 'pt' ? 'Mantenha a personagem e edite a abertura, a virada e o final dos dois capítulos.' : <UiLabel>Keep the character and edit the opening, turning point and ending of both chapters.</UiLabel>}</p>
-        {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}
+        <img className="hfc-demo-art" src={SHOWCASE_FEATURED[1].poster} alt="" loading="lazy" decoding="async" />
+        <div>
+          <h2>{seriesTitle}</h2>
+          <p>{seriesIdea}</p>
+          <div className="hfc-demo-actions">
+            {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}
+            <a href="/free-ai-shorts/cartoon#lumi-series" onClick={() => void trackEvent('organic_cta_clicked', {
+              source: 'home', placement: 'lumi_episode_2', destination: '/free-ai-shorts/cartoon',
+            }, '/')}>{planEpisode}</a>
+          </div>
+        </div>
       </article>
     </section>
 
