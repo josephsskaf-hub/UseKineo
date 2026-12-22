@@ -3111,7 +3111,7 @@ export async function POST(req: NextRequest) {
     // Never submit the same failed Portuguese take twice. An alternate recording
     // replaces the existing retry, whether the failure came from cache or fresh TTS.
     const recordReplacement = async () => {
-      if (!portuguesePilot) return generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador)
+      if (!portuguesePilot) return generateTTS(scaledScript, explicitSpeed ?? 1.0, vertical, narrationTier, language, generoDoNarrador, { novaTomada: true /* VOZ-GEMINI-2212 */ })
       const { synthesizeElevenVoice } = await import('@/lib/ttsFallback')
       return synthesizeElevenVoice(scaledScript, 'Aria', { userId: authenticatedUserId }, 'pt')
     }
@@ -3562,7 +3562,7 @@ export async function POST(req: NextRequest) {
           tetoSegundos: Math.min(duration, duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), multiBlocoNaMontagem0912 ? imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 }) ?? duration : duration),
           gravar: async (_tentativa, ritmo) => {
             ritmoDaVoz2212 = ritmo
-            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador)
+            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador, { novaTomada: ritmo === 1 /* VOZ-GEMINI-2212 */ })
             return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) }
           },
         })
