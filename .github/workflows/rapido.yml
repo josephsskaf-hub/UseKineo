@@ -1,0 +1,26 @@
+name: Rapido
+on:
+  push:
+    branches: ['testes/**-rapido-*']
+permissions:
+  contents: read
+jobs:
+  rapido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/extra" --ignore-scripts --no-audit --no-fund tsx@4.23.16
+      - run: |
+          diz() { sed 's/%/%25/g' "$2" | tail -c 3500 | awk -v t="$1" 'BEGIN{printf "::notice title=%s::",t}{printf "%s%%0A",$0}END{print ""}'; }
+          npx tsc --noEmit --incremental false > "$RUNNER_TEMP/tsc.txt" 2>&1 & p=$!
+          node "$RUNNER_TEMP/extra/node_modules/tsx/dist/cli.mjs" scripts/test-voz-gemini-2212.mts > "$RUNNER_TEMP/t.txt" 2>&1; a=$?
+          wait $p; b=$?
+          echo "saida tipos=$b" >> "$RUNNER_TEMP/tsc.txt"; echo "saida teste=$a" >> "$RUNNER_TEMP/t.txt"
+          grep -v '^✓' "$RUNNER_TEMP/t.txt" > "$RUNNER_TEMP/t2.txt"; grep -c '^✓' "$RUNNER_TEMP/t.txt" >> "$RUNNER_TEMP/t2.txt"
+          diz TIPOS "$RUNNER_TEMP/tsc.txt"; diz TESTE "$RUNNER_TEMP/t2.txt"; exit $((a+b))
