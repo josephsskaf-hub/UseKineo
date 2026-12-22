@@ -1,0 +1,28 @@
+execucao 51180734074 · tipos success
+
+## RESUMO
+total 35 · verdes 19 · novos 0 · vermelhos nos dois 16 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-k4-assunto-3010.mts
+test-k4-personagem-fixo-1811.mjs
+test-numeros-falados-0311.mjs
+test-voice-cache-pilot-1612.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-k4-despacho-0211.mts
+test-k4-faixa-teto-0511.mjs
+test-k4-narracao-cabe-0111.mts
+test-k4-sujeito-final-0111.mts
+test-kling4-plano-por-secao-1111.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-k4-pago-cabe-0211.mts
+test-k4-teto-filme-longo-1711.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-pago-silencio-0211.mts
+test-llms-filme-gratis-kling4-2910.mjs
+
+## SEM_RESULTADO
+nenhum
