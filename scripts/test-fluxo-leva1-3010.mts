@@ -22,7 +22,9 @@ check('1.6 ideia curta segue ideia curta', detectPastedScript('the secret life o
 check('1.7 texto sem preâmbulo fica igual', semPreambuloDeChat('A dog runs on the beach') === 'A dog runs on the beach')
 const rota = semK4FaixaTeto0511(readFileSync(new URL('../app/api/generate-script/route.ts', import.meta.url), 'utf8'), 'app/api/generate-script/route.ts')
 check('1.8 o escritor liga a regra do pedido de produção', rota.includes("colado.reason === 'production_brief' ? `\\n\\n${PRODUCTION_BRIEF_RULE}`"))
-check('1.9 as 2 chamadas ao escritor usam o tema sem preâmbulo', (rota.match(/this topic:\\n\\n' \+ temaDoEscritor/g) ?? []).length === 2)
+// 22/12: o escritor ganhou outras tentativas; TODA chamada segue lendo o tema sem preâmbulo (a única exceção é a história já condensada do pedido grande).
+const temas = [...rota.matchAll(/this topic:\\n\\n' \+ ([\w.]+)/g)].map((m) => m[1])
+check('1.9 toda chamada ao escritor usa o tema sem preâmbulo', temas.filter((t) => t === 'temaDoEscritor').length >= 2 && temas.every((t) => t === 'temaDoEscritor' || t === 'novaTentativa.story'))
 check('1.10 a regra proíbe narrar formato/música/duração', /Never narrate the request itself/.test(PRODUCTION_BRIEF_RULE))
 
 console.log('2) legenda')

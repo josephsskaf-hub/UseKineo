@@ -63,7 +63,8 @@ checa('pilula mostra a frase honesta de render morto', pill.includes("Render did
 // continua cobrada — so que agora na fonte unica que a pilula obedece.
 const alvos = fs.readFileSync(path.join(raiz, 'lib/renderPillTarget.ts'), 'utf8')
 const alvoDoMorto = "{ href: '/studio/create', badge: 'Try again', acao: 'retry', religavel: false }"
-const alvoDoPronto = "{ href: '/history', badge: 'Watch', acao: 'watch', religavel: false }"
+// 22/12: desde 10/12 o botão abre o filme certo (/history?v=<id>); sem id, a mesma tela de sempre.
+const alvoDoPronto = "{ href: film ? '/history?v=' + encodeURIComponent(film) : '/history', badge: 'Watch', acao: 'watch', religavel: false }"
 checa('botao vira "Try again"', alvos.includes(alvoDoMorto) && pillCode.includes('{alvo.badge}'))
 checa('render morto volta para o compositor',
   alvos.includes(alvoDoMorto) && pillCode.includes('router.push(alvo.href)'))
