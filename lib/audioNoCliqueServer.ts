@@ -57,6 +57,8 @@ export function vozClassicaAquecivel(a: {
   log?: string
   /** KINEO-FILTROS-2-3-0112 (c) — ≡ compose: o gênero do narrador assinado no claim (response.narration_gender). */
   genero?: GeneroDoNarrador | null
+  /** VOZ-GEMINI-2212 — quanto a voz Gemini pode demorar antes da voz de antes. */
+  prazoMs?: number
 }): { chave: string; produzir: () => Promise<boolean> } | null {
   if (!a.script) return null
   const tier = tierDa(a.quality)
@@ -65,7 +67,7 @@ export function vozClassicaAquecivel(a: {
   const chave = computeVoiceoverCacheKey({ script: a.script, voice: identity.voice, speed: identity.speed, model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}` })
   const produzir = async (): Promise<boolean> => {
     if (await lookupCachedVoiceover(chave)) return true
-    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero) // KINEO-FILTROS-2-3-0112 (c)
+    const audio = await generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs }) // KINEO-FILTROS-2-3-0112 (c)
     if (!audio || audio.length === 0) return false
     const duration = estimateMp3DurationSeconds(audio)
     if (!(duration > 0.5)) return false
