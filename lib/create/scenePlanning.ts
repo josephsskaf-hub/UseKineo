@@ -1,6 +1,54 @@
 import type { BrollPlan } from '@/lib/broll/types'
 
 export const PLAN_LIMIT_MS = 120_000
+// Only an already confirmed Film can use the existing no-plan dispatch.
+// Leave interactive planning and the director's retry budget unchanged.
+const SUBMITTED_PLAN_LIMIT_MS = 35_000
+
+// A confirmed Film can outlive the editor that submitted it. Keep that
+// reservation across client navigation. Only the transport deadline survives
+// a reload in this tab. Neither the script nor a resumable request is stored.
+const pendingFilms = new Map<string, { until: number }>()
+export function reserveFilmSubmission(owner: string | null) {
+  if (!owner) return undefined
+  const key = 'kineo:film-sending:' + owner
+  const storedUntil = () => {
+    try { return Number(window.sessionStorage.getItem(key)) || 0 } catch { return 0 }
+  }
+  const now = Date.now()
+  if ((pendingFilms.get(owner)?.until ?? 0) > now || storedUntil() > now) return null
+  const ticket = { until: now + PLAN_LIMIT_MS + 10_000 }
+  pendingFilms.set(owner, ticket)
+  let sent = false
+  return {
+    markSent(timeoutMs: number) {
+      // A suspended document must not supersede a newer submission on restore.
+      const other = storedUntil()
+      if (pendingFilms.get(owner) !== ticket || (!sent && Date.now() >= ticket.until) ||
+          (other > Date.now() && (!sent || other !== ticket.until))) return false
+      ticket.until = Date.now() + timeoutMs
+      sent = true
+      try { window.sessionStorage.setItem(key, String(ticket.until)) } catch { /* in memory only */ }
+      return true
+    },
+    release(detached: boolean) {
+      if (pendingFilms.get(owner) !== ticket) return
+      // After navigation the old editor cannot persist the active-render
+      // snapshot. Keep a bounded guard while the server takes ownership.
+      if (sent && detached) return
+      pendingFilms.delete(owner)
+      if (sent && storedUntil() === ticket.until) {
+        try { window.sessionStorage.removeItem(key) } catch { /* expires by itself */ }
+      }
+    },
+  }
+}
+
+export function canKeepFilmAlive(body: string) {
+  // The browser shares its 64 KiB keepalive budget across in-flight requests.
+  // Leave room for telemetry and count encoded bytes, not UTF-16 code units.
+  return typeof TextEncoder !== 'undefined' && new TextEncoder().encode(body).byteLength <= 60_000
+}
 
 // Only for pre-render JSON. A transport can hang after headers or ignore abort.
 // Keep the timeout outside the work, so a late response cannot update the editor.
@@ -41,9 +89,14 @@ export async function readEditorJson(
 type PlanResult =
   | { state: 'ready'; plan: BrollPlan }
   | { state: 'unavailable'; status: number | null }
-  | { state: 'expired' | 'cancelled' }
+  | { state: 'expired' | 'cancelled' | 'left' }
 
-export type ScenePlanning = { result: Promise<PlanResult>; cancel: () => void }
+export type ScenePlanning = {
+  result: Promise<PlanResult>
+  cancel: () => void
+  submitFilm: (duration: number) => Promise<PlanResult>
+  submitted: () => boolean
+}
 
 // One budget covers the connection, the existing network retry and the response
 // body. Abort releases resources. Settling separately also covers a frozen reader
@@ -53,20 +106,41 @@ export function startScenePlanning(
   retryNetwork: boolean,
 ): ScenePlanning {
   const controller = new AbortController()
-  const deadline = Date.now() + PLAN_LIMIT_MS
+  let deadline = Date.now() + PLAN_LIMIT_MS
   let settle!: (value: PlanResult) => void
   const result = new Promise<PlanResult>(resolve => { settle = resolve })
   let finished = false
   let retry: ReturnType<typeof setTimeout> | undefined
-  const timer = setTimeout(() => finish({ state: 'expired' }), PLAN_LIMIT_MS)
+  let timer = setTimeout(() => finish({ state: 'expired' }), PLAN_LIMIT_MS)
+  let submitted = false
+  // Release the one existing waiter, never start a second POST here. Merely
+  // switching tabs isn't a reason to discard a nearly finished plan.
+  function leave() { finish({ state: 'left' }) }
+  function submitFilm(duration: number) {
+    if (submitted) return result
+    submitted = true
+    if (!finished) {
+      const now = Date.now()
+      if (input.duration === 15 && duration === 15) deadline = Math.min(deadline, now + SUBMITTED_PLAN_LIMIT_MS)
+      clearTimeout(timer)
+      timer = setTimeout(() => finish({ state: 'expired' }), Math.max(0, deadline - now))
+      if (typeof window !== 'undefined') window.addEventListener('pagehide', leave)
+      if (typeof document !== 'undefined') document.addEventListener('freeze', leave)
+    }
+    return result
+  }
   function finish(outcome: PlanResult) {
     if (finished) return
     finished = true
     clearTimeout(timer)
     clearTimeout(retry)
-    if (outcome.state !== 'cancelled' && Date.now() >= deadline) outcome = { state: 'expired' }
+    if (submitted) {
+      if (typeof window !== 'undefined') window.removeEventListener('pagehide', leave)
+      if (typeof document !== 'undefined') document.removeEventListener('freeze', leave)
+    }
+    if (outcome.state !== 'cancelled' && outcome.state !== 'left' && Date.now() >= deadline) outcome = { state: 'expired' }
     settle(outcome)
-    if (outcome.state === 'expired' || outcome.state === 'cancelled') controller.abort()
+    if (outcome.state === 'expired' || outcome.state === 'cancelled' || outcome.state === 'left') controller.abort()
   }
   async function request(canRetry: boolean) {
     if (finished) return
@@ -102,7 +176,7 @@ export function startScenePlanning(
     finish({ state: 'unavailable', status: response.status })
   }
   void request(retryNetwork)
-  return { result, cancel: () => finish({ state: 'cancelled' }) }
+  return { result, cancel: () => finish({ state: 'cancelled' }), submitFilm, submitted: () => submitted }
 }
 
 const expiredCopy: Record<string, string> = {

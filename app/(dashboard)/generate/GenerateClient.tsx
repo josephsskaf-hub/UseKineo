@@ -135,7 +135,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { normalizePngForUpload } from '@/lib/ads/uploadFootage' // KINEO-PNG-CINZA-2026-09-28
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { BrollPlan } from '@/lib/broll/types'
-import { startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, type ScenePlanning } from '@/lib/create/scenePlanning'
+import { startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, canKeepFilmAlive, reserveFilmSubmission, type ScenePlanning } from '@/lib/create/scenePlanning'
 import { activeRenderDuration } from '@/lib/standardDurations'
 // KINEO-TRIAL-SURFACES-2026-08-07 — import de TIPO apenas (apagado no build,
 // nenhum codigo de servidor viaja), mesmo padrao de components/TrialDowngradeModal.
@@ -2104,13 +2104,22 @@ export default function GenerateClient({
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
   const editorRevisionRef = useRef(0)
+  const editorDetachedRef = useRef(false)
   const cancelScenePlanning = useCallback(() => {
     editorRevisionRef.current++
     const current = scenePlanningRef.current
     scenePlanningRef.current = null
     current?.cancel()
   }, [])
-  useEffect(() => cancelScenePlanning, [cancelScenePlanning])
+  useEffect(() => {
+    editorDetachedRef.current = false
+    return () => {
+      editorDetachedRef.current = true
+      // Leaving the editor after confirming a Film must not cancel its only
+      // pending submission. Explicit edits, resets and supersession still do.
+      if (!scenePlanningRef.current?.submitted()) cancelScenePlanning()
+    }
+  }, [cancelScenePlanning])
   // Clear the guard once we settle into any non-processing phase so the next
   // legitimate generation is allowed.
   useEffect(() => {
@@ -9577,15 +9586,15 @@ export default function GenerateClient({
         if (scenePlanningRef.current !== planning || outcome.state === 'cancelled') return
         setBrollPlanLoading(false)
         const meta = { attempt_id: attempt, duration: alvoAnalise, mode, elapsed_ms: Date.now() - startedAt }
-        void trackEvent('scene_plan_finished', { ...meta, outcome: outcome.state })
+        if (outcome.state !== 'left') void trackEvent('scene_plan_finished', { ...meta, outcome: outcome.state })
         if (outcome.state === 'ready') {
           setBrollPlan(outcome.plan)
           if (review) setPhase('visual_director')
           return
         }
         if (outcome.state === 'expired') {
-          // Background mode waits for explicit generation before returning the
-          // editor. A fast render might already belong to the server.
+          // Only the director needs a review here. An already confirmed Film
+          // can use the existing no-plan path and fast has a server job.
           if (review) returnToScriptAfterPlanTimeout()
           return
         }
@@ -10446,6 +10455,13 @@ export default function GenerateClient({
       trackGenerationFailure('idle', 'generate_avatar_not_attached')
       return
     }
+    const filmSubmission = mode === 'cinematic_ai' && !avatarImageUrl
+      ? reserveFilmSubmission(currentUserIdRef.current) : undefined
+    if (filmSubmission === null) {
+      generationInFlightRef.current = false
+      setError(renderCheckMessage(capacityLocale))
+      return
+    }
     const preserveExistingAttempt = preserveGenerationAttemptRef.current
     preserveGenerationAttemptRef.current = false
     if (!generationAttemptRef.current || ((phase === 'failed' || phase === 'done') && !preserveExistingAttempt)) {
@@ -10595,15 +10611,21 @@ export default function GenerateClient({
         generationAttemptRef.current = cinematicGenerationId
         // L2B - thread the smart BrollPlan into the AI engine (same plan Fast uses)
         let cinePlan: BrollPlan | null = brollPlan
+        let leavingPage = false
+        const dispatchOwner = currentUserIdRef.current
         const pendingPlan = scenePlanningRef.current
         if (!cinePlan && pendingPlan) {
-          const outcome = await pendingPlan.result
+          // Without a plan there is no scene index for user footage. Preserve
+          // the existing review path when clips are attached or ownership is unknown.
+          const canContinue = !!dispatchOwner && selectedFootageIds.length === 0
+          const outcome = await (canContinue ? pendingPlan.submitFilm(duration) : pendingPlan.result)
           if (scenePlanningRef.current !== pendingPlan || generationAttemptRef.current !== cinematicGenerationId ||
-              !generationInFlightRef.current || outcome.state === 'cancelled') return
-          if (outcome.state === 'expired') {
+              currentUserIdRef.current !== dispatchOwner || !generationInFlightRef.current || outcome.state === 'cancelled') return
+          if (outcome.state === 'expired' && !canContinue) {
             returnToScriptAfterPlanTimeout()
             return
           }
+          leavingPage = outcome.state === 'left'
           if (outcome.state === 'ready') cinePlan = outcome.plan
         }
         const cineUsable = !!cinePlan && cinePlan.degraded !== true && Array.isArray(cinePlan.scenes) && cinePlan.scenes.length > 0 &&
@@ -10661,6 +10683,7 @@ export default function GenerateClient({
         // encerrava nada. Mesmo portão único que `scheduleNextComposePoll` (13h de
         // hoje) e que o prazo do `fal_polling` (0ab61e3) já usam.
         const cinematicDispatchStartedAt = Date.now()
+        const cinematicBody = JSON.stringify(cinematicPayload)
         // Devolve true quando ainda pode reconectar; quando o prazo vence, conta a
         // verdade e devolve false.
         async function reconnectOrGiveUp(delayMs: number): Promise<boolean> {
@@ -10689,26 +10712,45 @@ export default function GenerateClient({
           await new Promise((resolve) => setTimeout(resolve, delayMs))
           return true
         }
-        if (primeiroFilmeAtivo && !primeiroFilmeStartedRef.current) {
+        if (!leavingPage && primeiroFilmeAtivo && !primeiroFilmeStartedRef.current) {
           primeiroFilmeStartedRef.current = true
           void trackEvent('first_film_started', { version: PRIMEIRO_FILME_VERSION, engine: aiEngine, duration })
         }
         while (true) {
+          if (reconnectAttempt && editorDetachedRef.current) return
+          if (dispatchOwner !== currentUserIdRef.current ||
+              (filmSubmission && !filmSubmission.markSent(CINEMATIC_DISPATCH_TIMEOUT_MS))) {
+            if (!editorDetachedRef.current) {
+              generationInFlightRef.current = false
+              setError(renderCheckMessage(capacityLocale))
+              setPhase('options')
+            }
+            return
+          }
           try {
-            if (!reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
+            if (!leavingPage && !reconnectAttempt) void trackEvent('cinematic_request_started', { attempt_id: cinematicGenerationId, duration })
             res = await fetch('/api/generate-video-cinematic', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(cinematicPayload),
-              // Sem teto, uma lambda que morre sem responder deixa este `await`
-              // pendurado para sempre — e nem o laço nem a instrumentação rodam.
-              signal: dispatchTimeoutSignal(CINEMATIC_DISPATCH_TIMEOUT_MS),
+              headers: {
+                'Content-Type': 'application/json',
+                ...(dispatchOwner ? { 'x-kineo-film-owner': dispatchOwner } : {}),
+              },
+              body: cinematicBody,
+              // Reserve unload bandwidth for this single POST. Regular
+              // requests still need their timeout to trigger reconnection.
+              ...(leavingPage && !reconnectAttempt && canKeepFilmAlive(cinematicBody)
+                ? { keepalive: true } : { signal: dispatchTimeoutSignal(CINEMATIC_DISPATCH_TIMEOUT_MS) }),
             })
             void trackEvent('cinematic_request_response', {
               attempt_id: cinematicGenerationId, duration, http_status: res.status, retry: reconnectAttempt > 0,
             })
+            // The server owns this submission now. An old editor must never
+            // redirect a different page to login, display a paywall or retry.
+            if (editorDetachedRef.current) return
             data = await res.json().catch(() => ({})) as Record<string, unknown>
+            if (editorDetachedRef.current) return
           } catch {
+            if (editorDetachedRef.current) return
             reconnectAttempt += 1
             if (!(await reconnectOrGiveUp(reconnectAttempt <= 4 ? 3000 : 10000))) return
             continue
@@ -11020,6 +11062,8 @@ export default function GenerateClient({
           message: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
         })
         setPhase('failed')
+      } finally {
+        filmSubmission?.release(editorDetachedRef.current)
       }
       return
     }
