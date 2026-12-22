@@ -1,0 +1,18 @@
+execucao 51189670881 · tipos success
+
+## RESUMO
+total 9 · verdes 7 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-personagens-falam-tela-2511.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   Error: Command failed: git show #c#a#d#d#ddd#b#badb#f#c#e#a#:components/create/CaixaNovaDoFilme.tsx
