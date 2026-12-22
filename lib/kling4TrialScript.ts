@@ -30,6 +30,7 @@ import { minCoverageFor, speechSeconds, WORDS_PER_SECOND } from '@/lib/narration
 import { speechRateFor, CLASSIC_VOICE_WORDS_PER_SECOND } from '@/lib/speechRate'
 import { VOICE_PERSONAS } from '@/lib/narration/personas'
 import { vozDoFilmeCurto } from '@/lib/vozDoFilmeCurto'
+import { usaVozGemini2212 } from '@/lib/vozGemini2212'
 import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-K4-PAGO-CABE-0211 — o mesmo interruptor da rota (paidKling4 = engine 'hollywood' && KLING4_PAID_LIVE)
 import { RITMO_HOLLYWOOD } from '@/lib/durationByEngine' // KINEO-K4-PAGO-CABE-0211 — a régua do portão pago (narrationFitAt na família hollywood)
@@ -39,6 +40,8 @@ import { palavrasPorSecao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-
 export const K4_TETO_MEDIDO_SEGUNDOS = 15.5
 /** Prazo próprio da medição (TTS + Whisper): estourou = sem medida = Seedance, sem segurar a rota. */
 export const K4_PRAZO_DA_MEDICAO_MS = 20_000
+/** VOZ-GEMINI-2212 — fora do inglês a voz leva mais: até 18 s de Gemini e, se não vier, ainda cabe a voz de antes. */
+export const K4_PRAZO_GEMINI_2212 = { medicao: 28_000, voz: 18_000 } as const
 
 export type MotivoDaFalaK4 = 'fits' | 'narration_over_kling4_15s' | 'narration_unmeasured_kling4' | 'narration_measure_timeout_kling4' | 'narration_short_unscaled_kling4' // KINEO-RESERVA-GRATIS-1911 (a): o último só nasce em lib/kling4TrialReserva1911.ts
 export interface FalaK4 { seconds: number | null; maxSeconds: number; cabe: boolean; reason: MotivoDaFalaK4 }
@@ -53,7 +56,7 @@ export function kling4TrialFalaCabe(seconds: number | null, teto: number = K4_TE
 
 /** O que a medição usa (injetável no teste): a voz clássica aquecível e a leitura do cache de voz — as do compose. */
 export interface DepsDaFalaK4 {
-  aquecivel: (a: { script: string; speed: number; vertical: string | undefined; language: NarrationLanguage; quality: string; log?: string }) => { chave: string; produzir: () => Promise<boolean> } | null
+  aquecivel: (a: { script: string; speed: number; vertical: string | undefined; language: NarrationLanguage; quality: string; log?: string; prazoMs?: number }) => { chave: string; produzir: () => Promise<boolean> } | null
   lookup: (chave: string) => Promise<{ audioDuration: number } | null>
 }
 
@@ -90,7 +93,7 @@ async function medirSemPrazo(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<Fala
     const explicitSpeed = Number.isFinite(s) && s > 0 ? Math.max(0.7, Math.min(1.3, s)) : null // ≡ compose
     if (explicitSpeed === null && !a.verbatim) return kling4TrialFalaCabe(null, teto)
     const d = deps ?? await depsDeProducao()
-    const voz = d.aquecivel({ script: narracao, speed: explicitSpeed ?? 1.0, vertical: assinada.vertical, language: a.language, quality: a.quality, log: a.log })
+    const voz = d.aquecivel({ script: narracao, speed: explicitSpeed ?? 1.0, vertical: assinada.vertical, language: a.language, quality: a.quality, log: a.log, ...(usaVozGemini2212(a.language) ? { prazoMs: Math.min(K4_PRAZO_GEMINI_2212.voz, (a.prazoMs ?? K4_PRAZO_GEMINI_2212.medicao) - 8_000) } : {}) })
     if (!voz) return kling4TrialFalaCabe(null, teto)
     if (!(await voz.produzir())) return kling4TrialFalaCabe(null, teto)
     const pronta = await d.lookup(voz.chave)
@@ -111,7 +114,7 @@ async function medirSemPrazo(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<Fala
  * explícita ou roteiro verbatim — fora disso ele reescreve antes da TTS e não há o que medir aqui (→ Seedance).
  */
 export async function medirFalaDoKling4Trial(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<FalaK4> {
-  const prazo = typeof a.prazoMs === 'number' && Number.isFinite(a.prazoMs) && a.prazoMs > 0 ? a.prazoMs : K4_PRAZO_DA_MEDICAO_MS
+  const prazo = typeof a.prazoMs === 'number' && Number.isFinite(a.prazoMs) && a.prazoMs > 0 ? a.prazoMs : usaVozGemini2212(a.language) ? K4_PRAZO_GEMINI_2212.medicao : K4_PRAZO_DA_MEDICAO_MS
   let timer: ReturnType<typeof setTimeout> | undefined
   const estouro = new Promise<FalaK4>((resolve) => {
     timer = setTimeout(() => {

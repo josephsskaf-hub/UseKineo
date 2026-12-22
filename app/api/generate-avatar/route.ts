@@ -805,7 +805,7 @@ export async function POST(req: NextRequest) {
           audioBuffer = await synthesizeWithVoice({ voiceId: cloneVoiceId, text: narration, language })
         } catch (cloneErr) {
           console.warn('[generate-avatar] cloned voice failed, falling back to default TTS:', cloneErr instanceof Error ? cloneErr.message : String(cloneErr))
-          audioBuffer = await generateTTS(ttsSource, speed ?? 1.0, vertical, 'cinematic', language)
+          audioBuffer = await generateTTS(ttsSource, speed ?? 1.0, vertical, 'cinematic', language, null, { prazoMs: 35_000 /* VOZ-GEMINI-2212 */ })
         }
       } else if (chosenVoice) {
         // KINEO-PRODUCAO-VOZ-2026-10-01 — a voz que a pessoa escolheu (Produção do Ads), sem o truque do [Pexels:] +
@@ -824,8 +824,8 @@ export async function POST(req: NextRequest) {
         // as a 9s video with a dead tail). Verbatim uses the FLAT pass: the
         // audio ends when the words end.
         audioBuffer = forceVerbatim && !verbatim
-          ? await generateTTS(ttsSource, 1.0, undefined, 'free', language)
-          : await generateTTS(ttsSource, speed ?? 1.0, vertical, 'cinematic', language)
+          ? await generateTTS(ttsSource, 1.0, undefined, 'free', language, null, { prazoMs: 35_000 /* VOZ-GEMINI-2212 */ })
+          : await generateTTS(ttsSource, speed ?? 1.0, vertical, 'cinematic', language, null, { prazoMs: 35_000 /* VOZ-GEMINI-2212 */ })
       }
     } catch (err) {
       console.error('[generate-avatar] TTS failed:', err instanceof Error ? err.message : String(err))
