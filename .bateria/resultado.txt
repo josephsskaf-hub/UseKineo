@@ -1,0 +1,49 @@
+execucao 51188197850 · tipos failure
+
+## RESUMO
+total 39 · verdes 31 · novos 1 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-primeira-tela-cartoon-0912.mjs
+
+## NOS_DOIS
+test-paginas-ia-claras-2110.mjs
+test-primeira-tela-home-0912.mjs
+test-gpt-handoff.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-chatgpt-paste-page.mjs
+test-site-novo-episodio-0712.mjs
+test-gpt-handoff-verdade.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## test-primeira-tela-cartoon-0912.mjs
+    '.kpl .niche-cartoon-actions a{color:var(--kpl-text,#0E1116);border:1px solid var(--kpl-line-2,#D2D2CD);background:transparent}\n' +
+    '.kpl .niche-cartoon-ideas button{color:var(--kpl-text,#0E1116);background:transparent;border:1px solid var(--kpl-line,#E4E4E0);text-align:left;cursor:pointer;font-size:.86rem}\n' +
+    '.kpl .nc-below figure{margin:14px 0 0;display:flex;align-items:center;gap:12px}\n' +
+    '.kpl .nc-below video{display:block;width:88px;max-width:32%;aspect-ratio:9/16;object-fit:contain;border-radius:9px;background:#101113}\n' +
+    '.kpl .nc-below figcaption{font-size:.85rem;color:var(--kpl-muted,#5A5F67)}\n' +
+    '.kpl .nc-shell [role=alert]{margin:10px 0 0;color:var(--set-night-text,#f2efe9);font-size:13px}\n' +
+    '.kpl .nc-shell [role=alert] a{color:var(--set-night-action,#f0a44a)}\n' +
+    '.kpl .nc-series{scroll-margin-top:92px;background:linear-gradient(130deg,#19372e,#0d191c 68%);color:#fff5de;border-radius:22px;padding:clamp(16px,3vw,30px);margin:28px 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:24px;text-align:left}\n' +
+    '.kpl .nc-series h2{grid-column:1/-1;margin:0;font:700 clamp(22px,2.6vw,31px)/1.14 Manrope,Arial,sans-serif;color:#fff5de!important;letter-spacing:-.035em;text-wrap:balance}\n' +
+    '.kpl .nc-series p{color:#e5ede8!important;font:500 14px/1.55 Manrope,Arial,sans-serif;margin:0}\n' +
+    '.kpl .nc-series .nc-tag{font:800 11px/1.4 Manrope,Arial,sans-serif;color:#ffc97c!important;text-transform:uppercase;letter-spacing:.11em}\n' +
+    '.kpl .nc-series .nc-lesson{grid-column:1/-1;margin-top:-12px}\n' +
+    '.kpl .nc-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}\n' +
+    '.kpl .nc-moments img{display:block;width:100%;height:auto;border-radius:12px}\n' +
+    '.kpl .nc-moments p{margin:6px 0 0;font-size:12px;line-height:1.45}\n' +
+    '.kpl .nc-episode{display:flex;flex-direction:column;gap:12px;min-width:0;background:#ffffff0a;border:1px solid #ffffff24;border-radius:16px;padding:clamp(14px,2vw,22px)}\n' +
+    '.kpl .nc-episode h3{color:#fff5de!important;font:750 20px/1.2 Manrope,Arial,sans-serif;margin:0}\n' +
+    '.kpl .nc-paths,.kpl .nc-episode .niche-cartoon-ideas{display:flex;flex-wrap:wrap;margin:0;gap:8px}\n' +
+    '.kpl .nc-episode :is(button,a){cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;back'... 16835 more characters,
+  expected: /MiniMax|H3\b/i,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
