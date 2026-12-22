@@ -226,7 +226,7 @@ async function verificar({ load, fonte }) {
   assert(compose.includes('selectPersonaForScript(voiceoverScript, vertical, narrationTier, language, generoDoNarrador)'), '(c) a régua do compose mede a mesma voz')
   const lib = fonte(F.composeLib)
   assert(lib.includes("= vozComGenero('onyx', genero)") && lib.includes("return { voice: vozComGenero('onyx', genero), speed, model }"), '(c) sem vertical: a voz do gênero também')
-  assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 4, '(c) ritmo, TTS, ElevenLabs e a identidade do cache escolhem com o gênero')
+  assert.equal(lib.split('selectPersonaForScript(cleaned, vertical, userTier, language, genero)').length - 1, 5, '(c) ritmo, TTS (Gemini e a de antes), ElevenLabs e a identidade do cache escolhem com o gênero')
   assert(lib.includes('selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed'), '(c) o ritmo usa a mesma voz')
   assert(lib.includes('        persona?.elevenVoiceId ||\n        vozElevenComGenero(undefined, genero) ||'), '(c) volta 3: ElevenLabs sem persona fala a voz do gênero antes da variável de ambiente')
   assert(!lib.includes('minimaxVoiceFor(') && !lib.includes('synthesizeTtsFallback(') &&

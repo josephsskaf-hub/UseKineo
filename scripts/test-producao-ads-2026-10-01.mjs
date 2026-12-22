@@ -70,7 +70,7 @@ checa('P22 estimativa de fala: 38 palavras ≈ 12,3 s (≥ 12); 30 palavras < 12
 // ── P23 voz do avatar sem o truque ──
 checa('P23 voz feminina = nova, masculina = onyx; outro valor = null', P.PRODUCAO_VOICE_IDS.female === 'nova' && P.PRODUCAO_VOICE_IDS.male === 'onyx' && P.producaoVoice('female') === 'female' && P.producaoVoice('nova') === null && P.producaoVoice(undefined) === null)
 checa('P24 generate-avatar: a voz escolhida entra DEPOIS da clonada e ANTES do caminho de sempre (onyx/persona intactos)',
-  ordem(avatarSrc, 'if (cloneVoiceId) {', '} else if (chosenVoice) {', "model: 'tts-1-hd'", "voice: PRODUCAO_VOICE_IDS[chosenVoice]", '} else {', "? await generateTTS(ttsSource, 1.0, undefined, 'free', language)"))
+  ordem(avatarSrc, 'if (cloneVoiceId) {', '} else if (chosenVoice) {', "model: 'tts-1-hd'", "voice: PRODUCAO_VOICE_IDS[chosenVoice]", '} else {', "? await generateTTS(ttsSource, 1.0, undefined, 'free', language, null, { prazoMs: 35_000"))
 checa('P25 a impressão digital só muda com a voz escolhida (sem voz = mesmo hash de antes)', avatarSrc.includes("...(chosenVoice ? { voiceGender: chosenVoice } : {}),") && avatarSrc.includes('const chosenVoice = producaoVoice(body.voiceGender)'))
 checa('P26 a tela manda voiceGender e scriptMode verbatim ao avatar, fabric, sem b-roll', clientSrc.includes("engine: PRODUCAO_AVATAR_ENGINE, scriptMode: 'verbatim', noBroll: true, voiceGender: s.voice") && !clientSrc.includes('[Pexels:') && !clientSrc.includes("vertical: 'curiosities'"))
 
