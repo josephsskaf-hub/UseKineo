@@ -28,7 +28,7 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import {
   ASSISTANT_PASTE_PROMPT,
   DEFAULT_DURATION,
@@ -180,6 +180,7 @@ export default function ChatgptPastePage() {
           prompt={ASSISTANT_PASTE_PROMPT}
           durations={DURATIONS}
           defaultDuration={DEFAULT_DURATION}
+          trialDuration={activeFreeFirstFilmOfferSentence(OFFER) ? TRIAL_FREE_FILM_SECONDS : undefined}
           scriptMaxChars={SCRIPT_MAX_CHARS}
           assistants={PASTE_ASSISTANTS.map((id) => ({ id, label: ASSISTANT_LABELS[id] }))}
           cardStyle={CARD}

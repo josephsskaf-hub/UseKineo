@@ -12,11 +12,10 @@ import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 import { isKidsCartoonLanguage, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import SalviaOpening, { type OpeningStage } from '@/components/siteNovo/SalviaOpening'
 import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
-import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { SHOWCASE_FILMS, SHOWCASE_FREE_FILM_LINE, showcaseEditorHref, type ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
 
@@ -135,7 +134,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedI
         ))}
       </div>
   )
-  const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE}</p> : null
+  const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null
 
   if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
     controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />

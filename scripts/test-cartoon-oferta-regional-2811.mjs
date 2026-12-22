@@ -258,6 +258,37 @@ try {
   edit(typed)
   assert.equal(nextButton(typed), undefined, 'protect manual work')
   assert.equal(descend(typed.draw(), n => n.type === 'textarea').props.value, text)
+  const option = (tab, label) => descend(tab.draw(), n => n.type === 'button' && n.props.children === label)
+  const bridge = 'A hidden bridge'
+  option(typed, bridge).props.onClick()
+  assert.equal(nextButton(typed), undefined)
+  assert.equal(descend(typed.draw(), n => n.type === 'textarea').props.value, text, 'preview keeps a manual draft intact')
+  for (const route of ['/create/film', '/create/cartoon', '/pricing']) {
+    const tab = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' })
+    option(tab, 'Try Lumi’s story →').props.onClick()
+    option(tab, bridge).props.onClick()
+    assert.equal(option(tab, bridge).props['aria-pressed'], true)
+    assert.equal(descend(tab.draw(), n => n.type === 'textarea').props.value, fox.text)
+    nextButton(tab).props.onClick()
+    const chosen = descend(tab.draw(), n => n.type === 'textarea').props.value
+    assert.match(chosen, /Lumi.*green cape.*lantern.*bridge/)
+    assert.equal(tab.actions.length, 0)
+    option(tab, 'A glowing heart').props.onClick()
+    assert.equal(nextButton(tab), undefined, 'only an untouched opening can switch to episode two')
+    const edited = chosen + ' Three bells ring.'
+    edit(tab, edited)
+    const result = click(tab, route)
+    assertHandoff(result, route)
+    assert.doesNotMatch(result.href + JSON.stringify(tab.events), /bridge|Three.bells/)
+    const id = result.searchParams.get('draft')
+    if (route === '/create/film') {
+      assert.equal(tab.load('lib/create/publicEditor').restoreFilm(id).text, edited)
+    } else {
+      const draft = tab.load('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(id, null)
+      assert.equal(draft.idea, edited)
+      assert.equal(draft.character, 'lumi')
+    }
+  }
 } finally { delete globalThis.document }
 
 const plain = () => null
