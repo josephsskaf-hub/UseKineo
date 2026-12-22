@@ -1,0 +1,22 @@
+execucao 51189890248 · tipos success
+
+## RESUMO
+total 39 · verdes 32 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-paginas-ia-claras-2110.mjs
+test-primeira-tela-home-0912.mjs
+test-gpt-handoff.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-chatgpt-paste-page.mjs
+test-site-novo-episodio-0712.mjs
+test-gpt-handoff-verdade.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
