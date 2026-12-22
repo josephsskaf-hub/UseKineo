@@ -34,6 +34,7 @@ type ChatgptPastePanelProps = {
   /** DURATIONS e DEFAULT_DURATION da lib. */
   durations: readonly number[]
   defaultDuration: number
+  trialDuration?: number
   /** SCRIPT_MAX_CHARS da lib — o MESMO teto do Studio. */
   scriptMaxChars: number
   /** PASTE_ASSISTANTS com rótulo humano (id é o que a rota normaliza). */
@@ -52,6 +53,7 @@ export default function ChatgptPastePanel({
   prompt,
   durations,
   defaultDuration,
+  trialDuration,
   scriptMaxChars,
   assistants,
   cardStyle,
@@ -139,6 +141,7 @@ export default function ChatgptPastePanel({
 
   const words = countWords(script)
   const chars = script.length
+  const trial = trialDuration && durations.includes(trialDuration) ? trialDuration : undefined
   const button: CSSProperties = {
     background: 'var(--kpl-accent, #f5f5f7)',
     color: 'var(--kpl-on-accent, #000)',
@@ -204,10 +207,10 @@ export default function ChatgptPastePanel({
           value={script}
           onChange={(e) => setScript(e.target.value)}
           maxLength={scriptMaxChars}
-          rows={12}
+          rows={6}
           required
           placeholder="Paste the narration your AI wrote here."
-          style={{ ...field, resize: 'vertical', lineHeight: 1.55 }}
+          style={{ ...field, fontSize: '1rem', resize: 'vertical', lineHeight: 1.55, scrollMarginTop: 120 }}
         />
         <p style={{ color: muted, fontSize: '0.82rem', margin: '6px 0 14px' }}>
           {words} {words === 1 ? 'word' : 'words'} · {chars.toLocaleString('en-US')} / {scriptMaxChars.toLocaleString('en-US')} characters
@@ -253,6 +256,20 @@ export default function ChatgptPastePanel({
           </div>
         </div>
 
+        {trial && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '12px 14px', marginBottom: 16, background: 'var(--kpl-bg)', border: '1px solid var(--kpl-line)', borderRadius: 12 }}>
+            <span role="status" style={{ flex: '1 1 220px', fontSize: '0.9rem', lineHeight: 1.5 }}>
+              <strong>{duration} s · {duration === trial ? 'Short script' : 'Paid length'}</strong><br />
+              Eligible new accounts in supported countries can try a {trial} s film with a watermark.
+            </span>
+            {duration !== trial && (
+              <button type="button" disabled={sending} onClick={() => setDuration(trial)}
+                style={{ ...button, padding: '10px 14px', minHeight: 44, background: 'transparent', color: 'var(--kpl-text)', border: '1px solid var(--kpl-line-2, currentColor)' }}>
+                Choose {trial} s
+              </button>
+            )}
+          </div>
+        )}
         {error && (
           <p role="alert" style={{ color: 'var(--kpl-warn, #ffb340)', fontSize: '0.95rem', lineHeight: 1.55, margin: '0 0 14px' }}>
             {error}
@@ -261,7 +278,7 @@ export default function ChatgptPastePanel({
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
           <button type="submit" disabled={sending} style={button}>
-            {sending ? 'Preparing your Studio…' : 'Make this video →'}
+            {sending ? 'Preparing your Studio…' : 'Review in Studio →'}
           </button>
           <span style={{ color: accent, fontSize: '0.85rem', fontWeight: 700 }}>
             Nothing renders until you press Generate in the Studio.

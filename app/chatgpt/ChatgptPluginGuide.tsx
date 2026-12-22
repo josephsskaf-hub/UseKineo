@@ -15,6 +15,10 @@ const css = `
   .kcg h2{font-size:clamp(1.25rem,3vw,1.75rem);font-weight:650}
   .kcg p{margin:0;color:var(--kpl-body);line-height:1.55}
   .kcg-intro{display:grid;gap:12px;max-width:600px}
+  .kcg-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .kcg-paste{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:9px 17px;border-radius:10px;background:var(--kpl-card);border:1px solid var(--kpl-line-2,#a8a9ab);color:var(--kpl-text)!important;font-weight:750;text-decoration:none}
+  .kcg-actions a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+  @media(max-width:440px){.kcg .kcg-actions a{justify-content:center;flex:1 0 100%}}
   .kcg-install{justify-self:start;display:inline-flex;align-items:center;min-height:46px;padding:9px 18px;border-radius:10px;background:var(--kpl-accent);color:var(--kpl-on-accent)!important;text-decoration:none;font-weight:750}
   .kcg-guides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
   .kcg-prompts,.kcg-how{display:grid;gap:10px;align-content:start}
@@ -46,10 +50,16 @@ export default function ChatgptPluginGuide() {
       <div className="kcg-intro">
         <h1 id="chatgpt-plugin-title">Kineo AI in ChatGPT</h1>
         <p>Draft a video narration, check its length, and save the script you approve. Open the link in Kineo Studio when you’re ready to make the film.</p>
-        <a className="kcg-install" href={CHATGPT_SCRIPTS_LISTING_URL}
-          onClick={() => void trackEvent('organic_cta_clicked', { source: 'chatgpt_plugin_guide', placement: 'install', destination: CHATGPT_SCRIPTS_LISTING_URL })}>
-          Install Kineo AI
-        </a>
+        <div className="kcg-actions">
+          <a className="kcg-paste" href="#chatgpt-paste-script"
+            onClick={() => void trackEvent('organic_cta_clicked', { source: 'chatgpt_plugin_guide', placement: 'paste_script', destination: '/chatgpt#chatgpt-paste-script' })}>
+            Paste my script ↓
+          </a>
+          <a className="kcg-install" href={CHATGPT_SCRIPTS_LISTING_URL}
+            onClick={() => void trackEvent('organic_cta_clicked', { source: 'chatgpt_plugin_guide', placement: 'install', destination: CHATGPT_SCRIPTS_LISTING_URL })}>
+            Install Kineo AI
+          </a>
+        </div>
       </div>
 
       <div className="kcg-guides">
