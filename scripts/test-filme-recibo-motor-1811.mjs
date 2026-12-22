@@ -75,6 +75,7 @@ function world(row, fail, mutate) {
         "import { createClient as createAdminClient } from '@supabase/supabase-js'",
         "import { existingFilmId } from '@/lib/duplicateFilmReceipt'",
         "import { escolherTemaDoFilme } from '@/lib/pedidoCerto'",
+        "import { tituloDoTema } from '@/lib/scriptParser'", // 22/12: desde 03/12 o título do filme passa por esta função
         productionFunction(code, 'safeUrlHost'),
         'export ' + productionFunction(code, 'persistCompletedVideo'),
       ].join('\n')

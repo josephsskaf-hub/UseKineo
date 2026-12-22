@@ -74,11 +74,13 @@ console.log('4. o corte por frases com teto duro = teto da faixa nunca devolve a
 console.log('5. a rota do escritor usa a faixa do pago (fonte)')
 {
   const gs = semK4FaixaTeto0511(rd('app/api/generate-script/route.ts'), 'app/api/generate-script/route.ts')
-  ok(/const faixaK4Pago = filmeCurto && !colado\.pasted \? faixaDoKling4PagoParaOPedido\(\{ engine: body\.engine, seconds: alvoSegundos, language \}\) : null/.test(gs), 'faixaK4Pago calculada no filme curto escrito pela IA (roteiro colado fica fora)')
-  ok(/const faixaK4 = faixaK4Pago \?\? \(filmeCurto && !colado\.pasted \? await faixaDoKling4ParaOPedido\(/.test(gs), 'faixaK4 = pago ?? grátis — piso, teto, instrução e "curto para o alvo" seguem a mesma faixa')
+  // 22/12: desde 02/12 o pago do Kling 4 tem nome próprio e a porta de 15 s entra só quando não há faixa grátis; o colado condensado (05/11) só entra na faixa grátis.
+  ok(/const faixaK4PagoHollywood = filmeCurto && !colado\.pasted \? faixaDoKling4PagoParaOPedido\(\{ engine: body\.engine, seconds: alvoSegundos, language \}\) : null/.test(gs), 'faixaK4Pago calculada no filme curto escrito pela IA (roteiro colado fica fora)')
+  ok(/const faixaK4Gratis0212 = faixaK4PagoHollywood \? null : \(filmeCurto && \(!colado\.pasted \|\| coladoVaiNaFaixaDoKling4\(colado, tetoFilmeCurto\)\) \? await faixaDoKling4ParaOPedido\(/.test(gs) &&
+    /const faixaK4Pago = faixaK4PagoHollywood \?\? \(faixaK4Gratis0212 \? null : faixaPorta0212\)/.test(gs) && /const faixaK4 = faixaK4Pago \?\? faixaK4Gratis0212/.test(gs), 'faixaK4 = pago ?? grátis — piso, teto, instrução e "curto para o alvo" seguem a mesma faixa')
   ok(/if \(faixaK4Pago\) tetoDuroFilmeCurto = faixaK4Pago\.max/.test(gs), 'no pago o teto duro do corte = teto da faixa (sem medição da voz, passar do teto não tem rede)')
   ok(/let tetoDuroFilmeCurto = /.test(gs), 'tetoDuroFilmeCurto virou let')
-  ok(gs.indexOf('if (faixaK4Pago) tetoDuroFilmeCurto') < gs.indexOf('const fim = finishShortFilmScript(t, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto'), 'o teto duro muda ANTES do fecho do filme curto')
+  ok(gs.indexOf('if (faixaK4Pago) tetoDuroFilmeCurto') > 0 && gs.indexOf('if (faixaK4Pago) tetoDuroFilmeCurto') < gs.indexOf('let fim = finishShortFilmScript(t, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto'), 'o teto duro muda ANTES do fecho do filme curto')
 }
 
 console.log(`\n${pass} ok, ${fail} falha(s)`)

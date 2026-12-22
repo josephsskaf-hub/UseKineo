@@ -60,19 +60,21 @@ await check('o Studio de filme e Cartoon leem a lista única; idioma da interfac
   const ui=rd('components/kidsCartoon/KidsCartoonTemplate.tsx'); assert.match(ui,/NARRATION_LANGUAGES\.map/); assert.match(ui,/ideaLang: 'en' \| 'pt' \| 'es'/); assert.ok(!ui.includes('var(--paper)')); assert.match(ui,/colorScheme: 'inherit'/)
   assert.equal((rd('lib/ads/cena/runtime.ts').match(/language: state\.plan\.input\.language/g)??[]).length,2)
 })
-await check('generateTTS e cache escolhem MiniMax apenas nas línguas novas', async () => {
+// 22/12: a voz fora do inglês passou à Gemini (o MiniMax saiu dos filmes em 14/12). A regra é a mesma: cada língua na voz que a fala, e o cache na mesma identidade.
+await check('generateTTS e cache escolhem a voz Gemini em toda língua que não é o inglês', async () => {
   // KINEO-NUMEROS-FALADOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] — regra nova:
   // a MiniMax recebe `falado` (o MESMO texto limpo, com número por extenso em en/pt/es; sem número = idêntico a `cleaned`). A prova da língua não muda.
-  const s=rd('lib/compose.ts'); assert.match(s,/const falado = falarNumerosParaTts\(cleaned, language\)\.texto[\s\S]*?if \(usesMiniMaxNarration\(language\)\) \{[\s\S]*?synthesizeTtsFallback\(falado, \{ language, speed, \.\.\.\(genero \? \{ gender: genero \} : \{\}\) \}\)/) // reancorado KINEO-FILTROS-2-3-0112: a voz MiniMax também respeita o gênero do narrador pedido (sem pedido, o objeto de sempre)
-  const M=modules(); const C=M.load('@/lib/compose')
-  for(const code of ['zh','yue','ja','ko','th','he','af']) { const id=C.resolveTtsVoiceIdentity('sample',1.1,undefined,'free',code,'tts-1-hd');assert.equal(id.model,'fal-ai/minimax/speech-2.8-hd');assert.equal(id.voice,M.T.minimaxVoiceFor(code));assert.equal(id.speed,1.1) }
-  assert.equal(C.resolveTtsVoiceIdentity('sample',1,undefined,'free','en','tts-1-hd').model,'tts-1-hd')
-  const calls = [], R = modules({}, { '@/lib/ttsFallback': { synthesizeTtsFallback: async (text, ctx) => { calls.push({ text, ctx }); return Buffer.from('offline-voice') } } }), raw = R.load('@/lib/compose')
-  for (const row of R.T.NARRATION_LANGUAGES.filter(l => l.minimaxPrimary)) {
+  const s=rd('lib/compose.ts'); assert.match(s,/const falado = falarNumerosParaTts\(cleaned, language\)\.texto[\s\S]*?if \(usaVozGemini2212\(language\) && !opcoes\?\.reserva\) \{[\s\S]*?narrarComGemini2212\(\{ texto: falado\.slice\(0, 3800\), vozDaCasa, velocidade: speed, lingua: language, \.\.\.opcoes \}\)/) // reancorado KINEO-FILTROS-2-3-0112: a voz MiniMax também respeita o gênero do narrador pedido (sem pedido, o objeto de sempre)
+  const M=modules(); const C=M.load('@/lib/compose'), G=M.load('@/lib/vozGemini2212')
+  for(const code of ['zh','yue','ja','ko','th','he','af']) { const id=C.resolveTtsVoiceIdentity('sample',1.1,undefined,'free',code,'tts-1-hd');assert.equal(id.voice,G.chaveDaVozGemini2212('Charon',code));assert.equal(id.speed,1.1) }
+  assert.equal(C.resolveTtsVoiceIdentity('sample',1,undefined,'free','en','tts-1-hd').voice,'onyx')
+  const calls = [], R = modules({}, { '@/lib/vozGeminiServidor2212': { narrarComGemini2212: async (p) => { calls.push(p); return Buffer.from('offline-voice') } } }), raw = R.load('@/lib/compose')
+  for (const row of R.T.NARRATION_LANGUAGES.filter(l => l.code !== 'en')) {
     const audio = await raw.generateTTS('A complete story.', 1.1, undefined, 'free', row.code)
-    assert.equal(audio.toString(), 'offline-voice'); assert.equal(calls.at(-1).ctx.language, row.code)
+    assert.equal(audio.toString(), 'offline-voice'); assert.equal(calls.at(-1).lingua, row.code)
   }
-  assert.equal(calls.length, 24) /* reancorado KINEO-VOZ-NATIVA-2610 */; assert.equal(R.calls.openai.length, 0)
+  assert.equal(calls.length, 38); assert.equal(R.calls.openai.length, 0)
+  await raw.generateTTS('A complete story.', 1.1, undefined, 'free', 'en'); assert.equal(calls.length, 38); assert.equal(R.calls.openai.length, 1)
 })
 await check('mutantes aplicados em memória derrubam o contrato', () => {
   const files={ T:'lib/textLanguage.ts', F:'lib/ttsFallback.ts' }

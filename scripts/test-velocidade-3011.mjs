@@ -155,12 +155,14 @@ function provaFios(src) {
   chk(/elencoSemFichaCortada\(elencoDoAjuste, fichaCortada1311\)\.forEach\(\(f, i\) => \{ const pedido = pedidoDaFolha3011\(f, i, semNome3011\); folhasAdiantadas3011\.guardar\(chaveDaFolha\(pedido\), gerarStillDaCasa3011\(pedido\)\) \}\)/.test(ro), 'rota: o mesmo elenco do bloco da folha, a mesma régua do sem-nome')
   chk(/const semNome3011 = fichaSemNomeLigada\(FICHA_SEM_NOME_2511, user\.email\)/.test(ro) && /const folhaSemNome2511 = fichaSemNomeLigada\(FICHA_SEM_NOME_2511, user\.email\)/.test(ro), 'rota: sem-nome igual nos dois lugares')
   // o pedido adiantado = o objeto da linha da folha, campo a campo
-  const linhaFolha = ro.split('\n').find((l) => l.includes('const folhasP = await Promise.all(elencoP.map((f, i) => qualidadeHerdada ? Promise.resolve(')) ?? ''
-  const objFolha = (linhaFolha.match(/generateCinematicSceneStill\((\{ scenePrompt: .*? aspect: aspectRequested \})\)/) ?? [])[1] ?? 'X'
+  // 22/12: desde 06/12 a folha herdada do episódio 1 (e a do desenho) sai antes do pedido; o bloco virou várias linhas e o PEDIDO ao gerador é o mesmo.
+  const iFolha = ro.indexOf('      const folhasP = await Promise.all(elencoP.map((f, i) => {'), fimFolha = '})) // KINEO-QUALIDADE-TODOS-MOTORES-2910'
+  const linhaFolha = iFolha < 0 ? '' : ro.slice(iFolha, ro.indexOf(fimFolha, iFolha) + fimFolha.length)
+  const objFolha = (linhaFolha.match(/: generateCinematicSceneStill\((\{ scenePrompt: .*? aspect: aspectRequested \})\)\n/) ?? [])[1] ?? 'X'
   const linhaPedido = ro.split('\n').find((l) => l.includes('const pedidoDaFolha3011 = ')) ?? ''
   const objPedido = (linhaPedido.match(/=> \((\{ scenePrompt: .*? aspect: aspectRequested \})\)/) ?? [])[1] ?? 'Y'
   chk(objFolha.replace('folhaSemNome2511', 'semNome') === objPedido, 'o pedido adiantado é o objeto da linha da folha, campo a campo e na mesma ordem')
-  chk(linhaFolha.endsWith('// KINEO-QUALIDADE-TODOS-MOTORES-2910') && !linhaFolha.includes('3011'), 'a linha da folha ficou byte a byte')
+  chk(linhaFolha.endsWith('// KINEO-QUALIDADE-TODOS-MOTORES-2910') && !linhaFolha.includes('3011') && linhaFolha.split('generateCinematicSceneStill(').length === 2, 'o bloco da folha não ganhou nada desta entrega e tem um pedido só')
   const iBloco = ro.indexOf('    if (qualidadeFilme.gerarFolha && anchorActive && !estrelaAtiva && elencoDaFolha1311.length > 0) {')
   const depois = ro.slice(ro.indexOf('\n', iBloco) + 1).split('\n')[0]
   chk(depois.startsWith('      const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = (pedido) => folhasAdiantadas3011.tomar(chaveDaFolha(pedido)) ?? gerarStillDaCasa3011(pedido)'), 'a sombra é a 1ª linha do bloco da folha (sem zona morta) e cai no gerador de sempre')
@@ -437,7 +439,7 @@ const mutantes = [
   ['pedido adiantado com outra semente', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace('seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011', 'seed: (generationSeed + 7_919 * (201 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011')) })],
   ['folha adiantada antes de marcar trabalho pago', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace('      providerSubmissionMayExist = true\n      const STILL_POOL = 3\n', '      const STILL_POOL = 3\n').replace("        if (folhasAdiantadas3011.tamanho() > 0) console.log", "        providerSubmissionMayExist = true\n        if (folhasAdiantadas3011.tamanho() > 0) console.log")) })],
   ['sombra fora do começo do bloco', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace(/(\n      const generateCinematicSceneStill: typeof gerarStillDaCasa3011 = [^\n]*)(\n      const t0Personagem = Date\.now\(\)[^\n]*)/, '$2$1')) })],
-  ['a linha da folha mudou', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace('styleSuffix: \'\', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }))) // KINEO-QUALIDADE-TODOS-MOTORES-2910', 'styleSuffix: \'\', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 12_000, aspect: aspectRequested }))) // KINEO-QUALIDADE-TODOS-MOTORES-2910')) })],
+  ['a linha da folha mudou', async () => provaFios({ ...fontes(), rota: mudar(fontes().rota, (t) => t.replace('styleSuffix: \'\', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested })\n      })) // KINEO-QUALIDADE-TODOS-MOTORES-2910', 'styleSuffix: \'\', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 12_000, aspect: aspectRequested })\n      })) // KINEO-QUALIDADE-TODOS-MOTORES-2910')) })],
 ]
 let mortos = 0
 for (const [nome, roda] of mutantes) {

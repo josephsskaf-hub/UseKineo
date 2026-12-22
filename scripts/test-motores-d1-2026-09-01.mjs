@@ -56,16 +56,18 @@ chk("familia 's25' no tipo CinematicFamily", rt.includes("'hollywood' | 'h3' | '
 chk('ponto unico de modelo conhece a familia', rt.includes("if (family === 's25') return hasAnchor ? S25_I2V_MODEL : S25_T2V_MODEL"))
 chk('opcao esperta do fundador: 480p ($0.208/s) + Enhance no master', rt.includes('S25_USD_PER_SECOND = 0.208') && rt.includes("S25_RESOLUTION = '480p'"))
 const rc = desfazH3max('app/api/generate-video-cinematic/route.ts', ler('app/api/generate-video-cinematic/route.ts')) // KINEO-H3MAX-2026-10-13
-chk('s25 entra na MESMA estrada (contrato de cena de graca)', rc.includes('wantsHollywood || wantsH3 || wantsOmni || wantsS25'))
+chk('s25 entra na MESMA estrada (contrato de cena de graca)', /wantsHollywood \|\| wantsH3 \|\| (?:wantsH3Max \|\| )?wantsOmni \|\| wantsS25/.test(rc))
 chk('GATE le o interruptor unico (S25_PUBLIC) + conta interna', rc.includes("wantsS25 && !S25_PUBLIC && !isInternalEmail(user.email)"))
 const lc = ler('lib/engineLaunch.ts')
 // REANCORADO KINEO-S25-ABRE-2026-10-06: o interruptor abriu (aposta A do fundador, 06/10) — público para VER, só plano pago
 // USA (o portão pago na rota, lib/s25Access.ts; provado em scripts/test-s25-abre-2026-10-06.mjs).
 chk('interruptor unico existe e esta ABERTO (S25_PUBLIC=true, 06/10) com o portao pago na rota', lc.includes('export const S25_PUBLIC = true') && rc.includes("import { s25AccessFor } from '@/lib/s25Access'"))
-chk('mega-menu da home le o interruptor (so a casa ve hoje)', ler('app/KineoLanding.tsx').includes('s25Visible(initialEmail) && ('))
-chk('/generate: Omni retirado da oferta aprovada + 2.5 atras do gate', lc.includes("OFFER_RETIRED_ENGINE_KEYS: readonly string[] = ['omni']") && !/key: 'omni', label: 'Omni Flash'/.test(ler('app/(dashboard)/generate/GenerateClient.tsx')) && ler('app/(dashboard)/generate/GenerateClient.tsx').includes("...(s25Ok ? [{ key: 's25' as const"))
+// 22/12: em 11/12 a oferta de filme ficou só com Standard e Kling 4.0 (isPublicFilmEngine). A regra é a de sempre: nenhum botão que o público não pode apertar.
+const oferta = ler('lib/create/publicFilmControls1112.ts')
+chk('mega-menu da home nao oferece o 2.5, que saiu da oferta', !/engine=s25|key: 's25'/.test(ler('app/KineoLanding.tsx')) && oferta.includes("return engine === 'seedance' || engine === 'hollywood'"))
+chk('/generate: Omni retirado da oferta aprovada + 2.5 atras do gate', /OFFER_RETIRED_ENGINE_KEYS: readonly string\[\] = \['omni'[^\]]*\]/.test(lc) && !/key: 'omni', label: 'Omni Flash'/.test(ler('app/(dashboard)/generate/GenerateClient.tsx')) && !ler('app/(dashboard)/generate/GenerateClient.tsx').includes("key: 's25'") && ler('app/(dashboard)/generate/GenerateClient.tsx').includes('if (isPublicFilmEngine(engine)) {'))
 // 15/09 (KINEO-MOTOR-EM-MANUTENCAO): o pricing deixou de listar o 2.5 pelo interruptor S25_PUBLIC porque o motor está pausado (a linha do flagship virou só Kling 3); schema e calculadora seguem lendo o interruptor único.
-chk('pricing / schema / calculadora atras do interruptor', (ler('app/pricing/PricingClient.tsx').includes('S25_PUBLIC ?') || ler('app/pricing/PricingClient.tsx').includes('KINEO-MOTOR-EM-MANUTENCAO')) && ler('components/StructuredData.tsx').includes('VIDEO_ENGINE_COUNT_WORD') && ler('app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx').includes('S25_PUBLIC ?'))
+chk('pricing / schema / calculadora atras do interruptor', (ler('app/pricing/PricingClient.tsx').includes('S25_PUBLIC ?') || ler('app/pricing/PricingClient.tsx').includes('KINEO-MOTOR-EM-MANUTENCAO')) && ler('components/StructuredData.tsx').includes('VIDEO_ENGINE_COUNT_WORD') && !/s25|Seedance 2\.5/i.test(ler('app/cheapest-ai-shorts-maker/ShortCostCalculator.tsx')))
 chk("armadilha 1: duration e STRING '4'..'30'", rc.includes("duration: String(Math.max(4, Math.min(30,"))
 chk("armadilha 2: t2v envia o quadro pedido explicitamente, com padrão 9:16", /S25_T2V_MODEL\) \{[^}]*aspect_ratio: frame\.falAspectRatio/s.test(rc) && rc.includes('const frame = aspectSpec(aspect)') && ler('lib/aspect.ts').includes("export const DEFAULT_ASPECT: Aspect = '9:16'"))
 chk('armadilha 3: generate_audio false (C1 — narracao e do usuario)', /S25_I2V_MODEL\) \{[^}]*generate_audio: false/s.test(rc))
@@ -73,7 +75,7 @@ chk('preco FINAL 150cr espelhado nos dois lados da cobranca', rc.includes('S25_C
 chk('#128c CONSERTADO: claim assina o motor REAL (ramo omni existia so no quality)', /claimEngine = wantsS25[^;]*wantsOmni[^;]*'omni'/s.test(rc))
 const co2 = ler('app/api/compose/route.ts')
 chk('compose monta s25 pelo caminho hollywood (nao o classico)', co2.includes("quality === 'cinematic_omni' || quality === 'cinematic_s25') {"))
-chk('mute no compose = segunda trava do audio', co2.includes("|| quality === 'cinematic_s25', // KINEO-S25"))
+chk('mute no compose = segunda trava do audio', /muteClipAudio: [^\n]*\|\| quality === 'cinematic_s25',/.test(co2))
 chk('selo honesto: engineLabel diz Seedance 2.5', ler('lib/engineLabel.ts').includes("cinematic_s25: 'Seedance 2.5'"))
 
 console.log(`\n═══ ${ok} passaram, ${bad} falharam ═══\n`)

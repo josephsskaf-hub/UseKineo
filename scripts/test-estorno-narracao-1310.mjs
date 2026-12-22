@@ -108,8 +108,10 @@ async function runChecks(over = {}, verbose = false) {
 
   // (5) /api/compose
   const route = src(over, F.ROUTE)
-  const narr = route.indexOf("const planoB = await narrarPeloPlanoB(err, 'primary', inicioTts)")
-  const blocoFalha = narr > 0 ? route.slice(narr, route.indexOf('ttsFallbackUsed = true', narr)) : ''
+  // 22/12: em 14/12 a voz reserva saiu da rota; a falha da narração começa neste log e o bloco vai até a checagem de áudio vazio.
+  const FALHA_TTS = "console.error('[compose] TTS failed:'"
+  const narr = route.split(FALHA_TTS).length === 2 ? route.indexOf(FALHA_TTS) : -1
+  const blocoFalha = narr > 0 ? route.slice(narr, route.indexOf('if (!cachedVoiceover && (!audioBuffer || audioBuffer.length === 0)', narr)) : ''
   check(/narracaoNoFinalizador \/\/ KINEO-ESTORNO-NARRACAO-2026-10-13\n\s*\? \{ error: 'Voiceover generation failed\. [^']*', code: 'cinematic_voice_unavailable' \}/.test(blocoFalha),
     '(5) TTS falhou com débito upstream → code cinematic_voice_unavailable (finalizador)')
   check(/:\s*\/\/ KINEO-ESTORNO-NARRACAO-2026-10-13\n\s*\{ error: 'Voiceover generation failed\. Please try again\.' \},\n\s*\{ status: 502 \}/.test(blocoFalha),
@@ -122,7 +124,7 @@ async function runChecks(over = {}, verbose = false) {
     /\{ error: 'Voiceover generation returned no audio\. Please try again\.' \}/.test(blocoVazio), '(5) TTS sem áudio: mesmo par (com débito → finalizador; sem → o de sempre)')
   check(/const narracaoNoFinalizador = cinematicUpstreamDebited && cinematicBirthClaim\?\.creditCost === creditCostForDuration\(quality, true, duration\) \/\/ KINEO-ESTORNO-NARRACAO-2026-10-13/.test(route) &&
     route.indexOf('const narracaoNoFinalizador') > 0 &&
-    route.indexOf('const narracaoNoFinalizador') < route.indexOf("const planoB = await narrarPeloPlanoB(err, 'primary', inicioTts)"),
+    route.indexOf('const narracaoNoFinalizador') < narr,
     '(5) só vai ao finalizador com débito upstream AMARRÁVEL (custo do nascimento == custo do claim do compose); senão o 502 de sempre')
   check(/cinematic_voice_unavailable: 'scene_narration_failed',/.test(route), '(5) o mapa de razões leva cinematic_voice_unavailable → scene_narration_failed')
   const rej = route.indexOf('async function rejectBeforeProviderSubmission(')
@@ -130,7 +132,7 @@ async function runChecks(over = {}, verbose = false) {
   check(/if \(reason && cinematicUpstreamDebited\) \{\n\s*const facts = await rejectCinematicQuality\(\{/.test(rejBody) &&
     /ownsComposeClaim: ownsSubmissionClaim, composeProviderAttempted, reason,/.test(rejBody), '(5) razão + débito upstream → rejectCinematicQuality com o mutex e o "nenhum POST ao Creatomate"')
   // A falha de TTS acontece ANTES do POST final: composeProviderAttempted só vira true no submit ao Creatomate.
-  const ttsAt = route.indexOf("const planoB = await narrarPeloPlanoB(err, 'primary', inicioTts)")
+  const ttsAt = narr
   const classicSubmit = route.indexOf('composeProviderAttempted = true', ttsAt)
   check(ttsAt > 0 && classicSubmit > ttsAt, '(5) no caminho clássico o TTS roda antes de composeProviderAttempted = true')
 
@@ -165,7 +167,7 @@ const MUTANTS = [
   ['tolerante antes do estrito', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', '  const cleaned = salvageScriptNarration(script) || stripScriptMarkers(script) // KINEO-ESTORNO-NARRACAO-2026-10-13\n', /\(2\) generateTTS: escada/],
   ['cache fora do espelho', F.COMPOSE_LIB, '  const cleaned = stripScriptMarkers(script) || salvageScriptNarration(script) // KINEO-ESTORNO-NARRACAO-2026-10-13 — espelho', '  const cleaned = stripScriptMarkers(script) // — espelho', /\(4\) resolveTtsVoiceIdentity espelha/],
   ['TTS falhou sem o code', F.ROUTE, "? { error: 'Voiceover generation failed. No film was assembled; see the credit details below. Your script is kept.', code: 'cinematic_voice_unavailable' }", "? { error: 'Voiceover generation failed. No film was assembled; see the credit details below. Your script is kept.' }", /\(5\) TTS falhou com débito/],
-  ['code também sem débito upstream', F.ROUTE, "              { error: 'Voiceover generation failed. Please try again.' },", "              { error: 'Voiceover generation failed. Please try again.', code: 'cinematic_voice_unavailable' },", /\(5\) sem débito upstream/],
+  ['code também sem débito upstream', F.ROUTE, "\n            { error: 'Voiceover generation failed. Please try again.' },", "\n            { error: 'Voiceover generation failed. Please try again.', code: 'cinematic_voice_unavailable' },", /\(5\) sem débito upstream/],
   ['sem áudio sem o code', F.ROUTE, "? { error: 'Voiceover generation returned no audio. No film was assembled; see the credit details below. Your script is kept.', code: 'cinematic_voice_unavailable' }", "? { error: 'Voiceover generation returned no audio. No film was assembled; see the credit details below. Your script is kept.' }", /\(5\) TTS sem áudio/],
   ['finalizador sem amarração de custo', F.ROUTE, 'const narracaoNoFinalizador = cinematicUpstreamDebited && cinematicBirthClaim?.creditCost === creditCostForDuration(quality, true, duration)', 'const narracaoNoFinalizador = cinematicUpstreamDebited', /\(5\) só vai ao finalizador/],
   ['mapa perde a voz', F.ROUTE, "        cinematic_voice_unavailable: 'scene_narration_failed',\n", '', /\(5\) o mapa de razões/],

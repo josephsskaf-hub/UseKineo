@@ -62,7 +62,8 @@ const deps = {
   '@/lib/analyzeLimits': roda(LIM_SRC),
 }
 const D = roda(DIR_SRC, deps)
-const tetoRota = Number(CIN.match(/if \(prompt\.length > (\d+)\) \{\n\s+return NextResponse\.json\(\{ error: 'Prompt is too long\.' \}/)?.[1])
+// 22/12: desde 03/12 a rota mede o texto que o cliente mandou (intake.text) e a recusa diz o limite.
+const tetoRota = Number(CIN.match(/if \(intake\.text\.length > (\d+)\) \{\n\s+void writeServerEvent\(\{ name: 'cinematic_prompt_too_long'/)?.[1])
 checa(`(4) teto cinematográfico do Diretor (${D.CINEMATIC_DISPATCH_MAX_CHARS}) = literal da rota protegida (${tetoRota})`, tetoRota > 0 && D.CINEMATIC_DISPATCH_MAX_CHARS === tetoRota)
 checa('(4) todos os motores de IA do Studio têm teto conhecido', ['seedance', 'kling', 'veo', 'hollywood', 'h3', 'omni', 's25'].every((e) => D.diretorCharLimit(e) === tetoRota) && D.diretorCharLimit('fast') === 5000)
 checa('(4) a condensação no /generate cobre Kineo 1 E motores de IA', G.includes("const motorDoEnvio = mode === 'fast' || mode === 'creator' ? 'fast' : mode === 'cinematic_ai' ? aiEngine : null") && G.includes('if (motorDoEnvio && scriptMode === \'ai\' && trimmed.length > tetoEnvio) {') && G.includes("engine: motorDoEnvio, duration:"))
@@ -75,7 +76,7 @@ checa('(5) a rota do clipe lê o teto da fonte única e diz o número', CLIP.inc
 const formatosRota = (CLIP.match(/type Aspect = ([^\n]+)/)?.[1] ?? '').match(/'[^']+'/g)?.map((x) => x.slice(1, -1)) ?? []
 checa(`(5) CLIP_ASPECTS = formatos que a rota do clipe renderiza (${formatosRota.join(', ')})`, formatosRota.length === 3 && formatosRota.every((f) => L.CLIP_ASPECTS.includes(f)) && L.CLIP_ASPECTS.length === 3)
 const iClip = S.indexOf("if (scriptMode === 'clip') {")
-checa('(5) o Studio confere o teto ANTES de gastar no clipe', iClip > 0 && S.slice(iClip, iClip + 80).includes('if (limit.over) return; void generateClip()'))
+checa('(5) o Studio confere o teto ANTES de gastar no clipe', iClip > 0 && /^if \(scriptMode === 'clip'\) \{\n\s+if \(limit\.over\) return\n/.test(S.slice(iClip, iClip + 80)) && S.indexOf('void generateClip()', iClip) > iClip && S.indexOf('void generateClip()') > iClip)
 checa('(5) 4:5 some no modo clipe e o formato volta ao 9:16 visível', S.includes("ASPECT_PILLS.filter((a) => scriptMode !== 'clip' || (CLIP_ASPECTS as readonly string[]).includes(a.value))") && S.includes("if (scriptMode === 'clip' && !(CLIP_ASPECTS as readonly string[]).includes(aspect)) setAspect('9:16')"))
 
 // (V1) roteiro NOSSO (modo 'ai') curto para a duração não é recusado: vira tema do escritor que enche a duração.
@@ -111,7 +112,7 @@ for (const [nome, de, para] of [
 
 // (V2) filme cinematográfico encurtado depois do preço: a diferença volta na hora, sem mexer no claim/débito.
 // Autorização nominal do fundador ("vai v2 e v3", 23/09) — trava 8.2.
-const COST = roda(rd('lib/credits/engineCost.ts'))
+const COST = roda(rd('lib/credits/engineCost.ts'), { '@/lib/kling4PaidPolicy': roda(rd('lib/kling4PaidPolicy.ts')), '@/lib/kling4PaidPricing': roda(rd('lib/kling4PaidPricing.ts')) }) // 22/12: a tabela lê dois módulos puros desde 28/10
 checa('(V2) caso real axel.dickburt: Veo 60→35 s devolve 41 (100 − 59)', COST.creditCostForDuration('cinematic_veo', true, 60) - COST.creditCostForDuration('cinematic_veo', true, 35) === 41)
 // Reancorado KINEO-ESTRELA-DO-FILME-2026-09-29 [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4']: o `cost` ganhou, NA MESMA LINHA, a
 // sobretaxa da estrela (+ estrelaSobretaxaDe(duration), 0 sem estrela) — continua um `const` só, antes do claim e do débito; a

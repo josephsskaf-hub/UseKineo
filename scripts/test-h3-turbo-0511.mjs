@@ -30,10 +30,12 @@ ok(S.includes("const H3_TURBO_I2V_MODEL = '" + M + "'") && S.includes('  H3_TURB
 ok(C.includes('VEO_I2V_MODEL, H3_TURBO_I2V_MODEL])'), 'a retomada de cena conhece o modelo')
 const ramo = R.slice(R.indexOf('if (model === H3_TURBO_I2V_MODEL) {'), R.indexOf('if (model === SEEDANCE_I2V_MODEL) {'))
 ok(ramo.includes("resolution: '768P'") && ramo.includes("prompt_expansion_mode: 'disabled'") && ramo.includes('image_url: imageUrl') && !ramo.includes('generate_audio'), 'a entrada segue o esquema da fal')
-ok(R.includes('const i2vDoFilmePadrao = H3_TURBO_I2V_MODEL // KINEO-SEEDANCE-SAI-1111'), 'o caminho clássico, incluindo filme grátis fora do Kling 4 e desenho infantil, usa H3 Turbo para animar a imagem')
+// 22/12: em 14/12 o MiniMax saiu de TODO filme novo. A regra virou o contrário: nenhum envio novo vai ao H3, e a fila da fal recusa se algum tentar.
+const fila = lf('lib/falQueue.ts'), politica = createOfflineLoader()('@/lib/cinematic/newFilmPolicy')
+ok(R.includes('const i2vDoFilmePadrao = SEEDANCE_I2V_MODEL // KINEO-SEEDANCE-SAI-1111') && politica.retiredVideoModel(M) === true && politica.retiredVideoModel('minimax/h3-max-turbo/text-to-video') === true, 'o caminho clássico não manda filme novo ao H3 Turbo para animar a imagem')
 ok(R.includes('model === SEEDANCE_MODEL ? i2vDoFilmePadrao') &&
-  R.includes('const t2vVivo = model === SEEDANCE_MODEL ? H3_TURBO_T2V_MODEL : model') &&
-  R.includes(': [t2vVivo] // KINEO-SEEDANCE-SAI-1111'), 'o envio clássico usa H3 Turbo com imagem e na reserva de texto')
+  R.includes('const t2vVivo = model\n') && fila.includes("throw new FalQueueSubmitError('Video model retired', { ambiguous: false, status: 410 })") &&
+  R.includes(': [t2vVivo] // KINEO-SEEDANCE-SAI-1111'), 'o envio clássico não troca o modelo pelo H3 Turbo, e a fila recusa motor aposentado antes do POST')
 ok(lf('lib/compose.ts').includes("{ volume: '0%' }"), 'a montagem clássica zera o som nativo do clipe')
 console.log('\n' + pass + ' ok, ' + fail + ' falha(s)')
 process.exit(fail ? 1 : 0)
