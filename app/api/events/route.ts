@@ -319,6 +319,10 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-NOVA-TENTATIVA-GRATIS-1412 — o veredito da nova tentativa do filme grátis depois de falha nossa (admitida ou o motivo, de lista
   // fechada), gravado pela rota do filme. Forjado pelo navegador, inventaria tentativas e estornos que não existiram.
   'free_film_retry_1412',
+  // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é do nosso escritor (a rota do filme só encurta o que casar com ela) e o desfecho da
+  // fala no filme grátis. Forjada pelo navegador, a prova mandaria encurtar o texto da pessoa.
+  'script_proof_2212',
+  'free_film_speech_2212',
   'film_complete_stuck', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   'film_complete_writer_rejected', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   // KINEO-E4-SAIDA-B-2026-09-29 — escritos SÓ pelo servidor: a recusa do Kineo 1 grátis (lib/kineo1Gate.ts, na

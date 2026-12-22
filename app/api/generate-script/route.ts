@@ -45,6 +45,7 @@ import { faixaDoKling4ParaOPedido, instrucaoDoKling4NoEscritor, palavrasNoPortao
 import { coladoVaiNaFaixaDoKling4, instrucaoDoColadoNoKling4, pedidoDeAparaDoKling4, aparaDoKling4Serve } from '@/lib/kling4TrialScript' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — texto colado que o escritor condensa entra na faixa; acima do teto, uma apara
 import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação
 import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto
+import { ROTEIRO_NOSSO_EVENTO_2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
 import { FILME_15S_SEM_H3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-GEMINI-15S-PUBLICO-0212
@@ -443,6 +444,15 @@ export async function POST(req: NextRequest) {
     console.log(`[generate-script] KINEO-REGUA-DO-ESCRITOR engine=${typeof body.engine === 'string' ? body.engine : '-'} family=${regua.family} voice=${regua.voice ?? '-'} rate=${regua.wordsPerSecond} target=${alvoSegundos}s${cotaSegundos ? ` (cota grátis: ${cotaSegundos}s, pedido ${pedido}s)` : ''} → min ${alvoPalavras} words`)
     /** Só o CTA "Turn this idea into a full script" manda isto. */
     const forceAuthoring = body.forceAuthoring === true
+    // KINEO-FALA-LONGA-GRATIS-2212 — a prova, só no servidor, de que o roteiro entregue é do NOSSO escritor (a impressão do texto inteiro, sem o texto): a rota do
+    // filme só encurta o que casar com ela. Texto colado que ficou com as palavras da pessoa não ganha prova. O script_written fica como sempre. Nunca lança.
+    const provarRoteiro2212 = async (roteiro: string, coladoInteiro: boolean): Promise<void> => {
+      try {
+        const pedidoNosso = forceAuthoring && await roteiroEscritoPorNos2212(null, user.id, topic)
+        const prova = provaDoRoteiro2212({ roteiro, pedido: topic, coladoInteiro, pedidoNosso })
+        if (prova) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova })
+      } catch { /* sem prova = texto da pessoa: o filme não encurta */ }
+    }
 
     // ═══ KINEO-ROTEIRO-CURTO-15S-2026-09-29 — o filme curto (≤ 20 s) sai do tamanho que a guarda do cinematic aceita ═══
     // Ensaio real (29/09): 15 s pedidos, 64 palavras em 7 blocos devolvidas, 422 'script_too_long_for_short_film' na rota
@@ -500,6 +510,8 @@ export async function POST(req: NextRequest) {
       await writeServerEvent({ name: DIALOGO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { ...dialogo2511.relato, ...recusadosParaACasa2511(user.email, dialogo2511.recusados), target_seconds: alvoSegundos, engine: typeof body.engine === 'string' ? body.engine : null } })
       if (dialogo2511.script) {
         await writeServerEvent({ name: ROTEIRO_ESCRITO_EVENTO, userId: user.id, path: '/api/generate-script', metadata: { original_idea: topic.slice(0, 4000), script_head: dialogo2511.script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, dialogo2511.script), voice_mode: 'characters', family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, engine: typeof body.engine === 'string' ? body.engine : null, target_seconds: alvoSegundos, dialogue: dialogo2511.relato } })
+        const falado2212 = dialogo2511.script // KINEO-FALA-LONGA-GRATIS-2212 — o diálogo é do nosso escritor: refeito em narração, continua nosso
+        await gravarComTeto0212(() => provarRoteiro2212(falado2212, colado.pasted)).catch(() => undefined)
         return NextResponse.json({ script: dialogo2511.script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: alvoSegundos, words: dialogo2511.relato.palavras, speakers: dialogo2511.relato.falantes })
       }
     }
@@ -964,6 +976,7 @@ export async function POST(req: NextRequest) {
       console.warn(`[generate-script] KINEO-ROTEIRO-CURTO-15S corte ${ajuste.cut}: ${antes} → ${palavrasDoFilmeCurto(script)} palavras (teto ${tetoFilmeCurto}, piso ${pisoFilmeCurto}, alvo ${alvoSegundos}s)`)
     }
 
+    const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
     // ═══ KINEO-351 — ESTADO HONESTO NO CAMINHO DA AUTORIA ═══════════════════
     // Para os chamadores antigos, nada muda: um roteiro degradado segue adiante
     // (auto-structure é melhoria, não requisito; travar ali seria pior).
@@ -980,6 +993,7 @@ export async function POST(req: NextRequest) {
           `[generate-script] forceAuthoring ainda curto: ${palavras}/${alvoPalavras} palavras para ${alvoSegundos}s`,
         )
       }
+      await gravarComTeto0212(() => provarRoteiro2212(script, coladoInteiro2212)).catch(() => undefined) // KINEO-FALA-LONGA-GRATIS-2212 — este caminho não grava script_written: a marca é própria
       return NextResponse.json({
         script,
         alreadyStructured: false,
@@ -1003,6 +1017,7 @@ export async function POST(req: NextRequest) {
     } : {}
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
+    const prova2212 = provarRoteiro2212(script, coladoInteiro2212) // KINEO-FALA-LONGA-GRATIS-2212 — sai junto com o script_written: o escritor não espera duas gravações em fila (nunca rejeita)
     await aguardarComLimite0212(limiteDoEscrito0212Ms, inicioDaRota, async () => { // KINEO-FALA-15S-GRATIS-0212 volta 3 — null (sempre, salvo quando a reescrita chamou o modelo) = o await de sempre
     await writeServerEvent({ // await: `void` antes do return morre na Vercel (memória da casa)
       name: 'script_written',
@@ -1013,6 +1028,7 @@ export async function POST(req: NextRequest) {
       // casar este evento com o nascimento do filme e julgar a fidelidade à ideia, não ao roteiro que a própria IA escreveu).
       metadata: { ...shortStats, original_idea: topic.slice(0, 4000), script_head: script.slice(0, 200), pessoa_inventada: pessoaInventadaNoRoteiro(topic, script), engine: typeof body.engine === 'string' ? body.engine : null, family: regua.family, voice: regua.voice, words_per_second: regua.wordsPerSecond, target_seconds: alvoSegundos, quota_seconds: cotaSegundos, requested_seconds: Number.isFinite(pedido) ? pedido : null, min_words: filmeCurto ? pisoFilmeCurto : alvoPalavras, min_words_long: alvoPalavras, words: scriptWordCount(script), fits: filmeCurto ? palavrasDoFilmeCurto(script) >= pisoFilmeCurto : scriptWordCount(script) >= alvoPalavras, /* KINEO-FITS-DO-15S-0311 — o filme curto mede pelo piso DELE (teto 41/31): o piso do roteiro longo/colado (86, 132) marcava fits:false em filme de 15 s certo */ language, ...(faixaK4 ? { kling4_writer_band: { min: faixaK4.min, max: faixaK4.max, language: faixaK4.language } } : {}), /* KINEO-K4-NARRACAO-CABE-0111 */ ...(faixaK4 && colado.pasted ? { kling4_pasted_condensed: true } : {}), ...(aparaDoK4 ? { kling4_trim: aparaDoK4 } : {}), /* KINEO-K4-FAIXA-TETO-0511 */ ...(planoDoTamanho ? { length_plan: { version: ROTEIRO_NO_TAMANHO_VERSAO, floor_words: planoDoTamanho.piso }, length_retry: tentativaDeTamanho, length_retry_skipped: scriptWordCount(script) < alvoPalavras ? tamanhoSemNovaTentativa : null, still_short_after_retry: scriptWordCount(script) < alvoPalavras } : {}), ...(filmeCurto ? { short_film_ceiling: tetoFilmeCurto, short_film_words: palavrasDoFilmeCurto(script), short_film_sections_dropped: secoesCortadas, short_film_cut: corteDoFilmeCurto, short_film_floor: pisoFilmeCurto, short_film_below_floor: palavrasDoFilmeCurto(script) < pisoFilmeCurto, short_film_blocks_dropped: fimDoFilmeCurto?.droppedBlocks ?? [], short_film_cta_removed: fimDoFilmeCurto?.ctaRemoved.length ?? 0, short_film_truncated_sentences: truncatedSentences(script).length, short_film_versions: versoesDoFilmeCurto, short_film_cinematic_range: faixaDoCinematic } : {}), ...(rastroDoFinal ? { final_resposta: rastroDoFinal } : {}), /* KINEO-FINAL-RESPOSTA-0111 — detector estreito + juiz semântico do fim (auditoria) */ ...(tetoNoEscritor0912 ? { teto_em_blocos_0912: tetoNoEscritor0912 } : {}), /* KINEO-ESCRITOR-TETO-BLOCOS-0912 — a condensação ao teto (só em blocos) */ ...(descricaoDeCena ? { scene_description: true, scene_description_read_aloud: leuADescricaoEmVozAlta(script, topic), scene_description_version: notaDeDescricaoDeCena(topic).version } : {}) }, // KINEO-NARRADOR-DESCRICAO-0111 — rastro: descrição detectada e se o roteiro final ainda a lê
     })
+    await prova2212 // KINEO-FALA-LONGA-GRATIS-2212 — dentro da mesma espera do script_written
     }) // KINEO-FALA-15S-GRATIS-0212 volta 3 — fim do script_written com limite
     return NextResponse.json({ script, alreadyStructured: false, wordsPerSecond: regua.wordsPerSecond, family: regua.family, targetSeconds: alvoSegundos, minWords: alvoPalavras, words: scriptWordCount(script), pastedScript: colado.pasted, pastedReason: colado.reason })
   } catch (err) {

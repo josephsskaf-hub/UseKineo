@@ -120,3 +120,5 @@ node scripts/test-cartoon-return-1912.mjs
 node scripts/test-next-film-plans-1812.mjs
 node scripts/test-paginas-que-pagam-1012.mjs
 node scripts/test-cartoon-oferta-regional-2811.mjs
+# KINEO-FALA-LONGA-GRATIS-2212 — o filme grátis cuja fala passa de 15,5 s: ritmo de 1,08x, roteiro nosso encurta, texto da pessoa nunca
+node scripts/test-fala-longa-gratis-2212.mjs

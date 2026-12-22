@@ -369,19 +369,21 @@ async function suite(change) {
   const hv = fn('missingElements') + fn('hasViralMarkers')
   const rodar = async (o = {}) => rodar0({ ...o, voice: 'voice' in o ? o.voice : 'characters' })
   const rodar0 = async ({ email = CASA, voice, language = 'en', alvo = 15, topic = 'A keeper and a radio operator save a ship in a storm.', resposta = JSON.stringify(BOM()), lanca = false, decorrido = 0, regra, chavesOff = false } = {}) => {
-    const chamadas = [], eventos = []
+    const chamadas = [], eventos = [], provas = []
     const escopo = { characterVoiceAvailable: load('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable, selectedFilmLook: load('@/lib/cinematic/filmLook2511Server').selectedFilmLook, body: { voice_mode: voice, engine: 'kling4', dialogue_rule: regra }, filmeCurto: alvo <= 20, language, topic, alvoSegundos: alvo, user: { id: 'u', email },
       lerVoiceMode: E.lerVoiceMode, DIALOGO_ESCRITO_EVENTO: E.DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO: E.ROTEIRO_ESCRITO_EVENTO, reguaDoDialogo2511: chavesOff ? (email, pedido) => E.reguaDoDialogo2511(email, pedido, { casa: 'off', cliente: 'off' }) : E.reguaDoDialogo2511, recusadosParaACasa2511: E.recusadosParaACasa2511, escreverDialogo2511: E.escreverDialogo2511,
       prazoDoDialogo2511: E.prazoDoDialogo2511, inicioDaRota: Date.now() - decorrido, regua: { family: 'kling4', voice: 'onyx', wordsPerSecond: 2.4 }, pessoaInventadaNoRoteiro: PI.pessoaInventadaNoRoteiro,
       OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (corpo, opts) => { chamadas.push({ corpo, opts }); if (lanca) throw new Error('rede'); return { choices: [{ message: { content: resposta } }] } } } } },
+      colado: { pasted: false }, gravarComTeto0212: async (gravar) => gravar(), provarRoteiro2212: async (...a) => { provas.push(a) }, // KINEO-FALA-LONGA-GRATIS-2212 — a prova de que o roteiro é nosso
       writeServerEvent: async (e) => { eventos.push(e); return true }, NextResponse: { json: (b) => ({ __resposta: b }) } }
     const corpo = ts.transpile(`${hv}\nreturn (async () => {\n${bloco}\nreturn null })()`, { target: ts.ScriptTarget.ES2022 })
     const r = await Function(...Object.keys(escopo), corpo)(...Object.values(escopo))
-    return { r: r?.__resposta ?? null, chamadas, eventos }
+    return { r: r?.__resposta ?? null, chamadas, eventos, provas }
   }
   { const x = await rodar()
     igual([x.chamadas.length, x.chamadas[0].opts, x.r], [1, { timeout: 12000, maxRetries: 0 }, { script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: 15, words: 27, speakers: 2 }], 'a casa com characters: o roteiro falado')
     igual(x.eventos.map((e) => e.name), ['dialogue_script_written', 'script_written'], 'os dois rastros')
+    igual(x.provas, [[script, false]], 'KINEO-FALA-LONGA-GRATIS-2212: a prova é do roteiro entregue, uma vez')
     igual([x.eventos[1].metadata.voice_mode, x.eventos[1].metadata.original_idea, x.eventos[0].metadata.ok], ['characters', 'A keeper and a radio operator save a ship in a storm.', true])
     assert.ok(!JSON.stringify(x.eventos[0].metadata).includes('lamp'), 'o rastro do diálogo não leva a fala')
     // volta 4: o script_written do falado traz os campos do narrado que as medidas leem (pessoa_inventada, family, voice, words_per_second)
