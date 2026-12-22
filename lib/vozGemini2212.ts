@@ -33,6 +33,9 @@ export function ritmoGemini2212(voz: VozGemini2212, velocidade: number): number 
 /** A identidade na chave da voz guardada: nunca se mistura com a da tts-1-hd nem entre línguas. */
 export const chaveDaVozGemini2212 = (voz: VozGemini2212, lingua: unknown): string => `gemini38:${voz}:${narrationLanguage(lingua) ?? '?'}:v1`
 
+/** A voz de antes que cobriu uma falha da Gemini mora em chave própria: só a medição da fala a lê, e o próximo filme do roteiro tenta a Gemini. */
+export const chaveDaReserva2212 = (chave: string): string => `${chave}-reserva`
+
 const NOME: Partial<Record<string, string>> = { pt: 'Brazilian Portuguese', es: 'Latin American Spanish', ar: 'Arabic' }
 /** O modelo não tem campo de língua: ela vai no estilo, com as mesmas palavras das amostras aprovadas. */
 export function estiloGemini2212(lingua: unknown): string {
