@@ -382,6 +382,9 @@ const SERVER_ONLY_EVENTS = new Set([
   // inventaria uma troca anual — e uma receita — que não existiu.
   // KINEO-ANUAL-2o-MES-2026-10-08 — o mesmo razão agora também nasce no autoatendimento (/api/stripe/switch-to-annual).
   'plan_switched_to_annual',
+  // KINEO-TRANCA-MINIATURA-2212 — o contador de 24 h da miniatura, gravado só pela rota antes de comprar imagem. Forjado pelo navegador,
+  // trancaria a própria pessoa fora da ferramenta.
+  'thumbnail_requested_2212',
   // KINEO-ANUAL-2o-MES-2026-10-08 — escrito SÓ por /api/cron/send-month2-annual-offer: o carimbo (id fixo por assinatura)
   // de "a oferta do anual saiu por e-mail". Está na lista canônica da supressão: forjado, calaria as cartas da casa.
   'month2_annual_offer_sent',

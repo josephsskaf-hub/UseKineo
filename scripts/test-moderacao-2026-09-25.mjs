@@ -144,7 +144,7 @@ const EXCECOES = {
   'app/api/audio/generate/route.ts': 'texto para voz, sem imagem — próxima rodada',
   'app/api/compose/status/[renderId]/route.ts': 'só acompanha e guarda render já enviado',
   'app/api/enhance/route.ts': 'amplia vídeo já gerado (o servidor não extrai quadro)',
-  'app/api/generate-thumbnail/route.ts': 'OpenAI Images já modera na origem; sem login no texto — dívida anotada ao fundador',
+  'app/api/generate-thumbnail/route.ts': 'OpenAI Images já modera na origem; desde 22/12 só com conta e teto por conta (KINEO-TRANCA-MINIATURA-2212)',
   'app/api/retry-hollywood-scene/route.ts': 'repete cena da esteira travada (8.2) — decisão do fundador',
   'app/api/free-redo/film/route.ts': 'KINEO-META95-REFAZER-1910 — reenvia o payload ASSINADO que a fal já aceitou no nascimento (já moderado na esteira travada) + um sufixo fixo de variação; o cliente não manda texto',
 }

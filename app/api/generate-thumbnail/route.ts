@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import OpenAI, { toFile } from 'openai'
 import { createClient } from '@/lib/supabase/server'
 import { getCharacter } from '@/lib/characters'
+import { fetchUserPlan } from '@/lib/plan' // KINEO-TRANCA-MINIATURA-2212
+import { isInternalEmail } from '@/lib/internalAccounts' // KINEO-TRANCA-MINIATURA-2212
+import { admitirMiniatura2212, recusaDaMiniatura2212 } from '@/lib/miniaturaPorta2212' // KINEO-TRANCA-MINIATURA-2212
 
 // KINEO-CHARLOCK-V2-2026-07-10 — images.edit takes 35-40s per image; give the
 // route room for a 3-variation locked set.
 export const maxDuration = 150
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // KINEO-TRANCA-MINIATURA-2212 — o contador de 24 h é sempre lido na hora
 
 // Lazy init - prevents build-time throw when OPENAI_API_KEY is not in env
 function getOpenAI() {
@@ -74,6 +78,13 @@ function buildCharacterPrompt(userChange: string, traits: string | null, style: 
 // POST /api/generate-thumbnail
 export async function POST(req: NextRequest) {
   try {
+    // KINEO-TRANCA-MINIATURA-2212 — sem conta, nenhuma imagem: a rota aceitava qualquer um da internet e gastava o saldo da OpenAI.
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Sign in to create thumbnails.' }, { status: 401 })
+    }
+
     const { prompt, style, count = 1, characterId, orientation } = await req.json()
 
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length < 3) {
@@ -85,16 +96,20 @@ export async function POST(req: NextRequest) {
 
     const validCount = Math.min(Math.max(Number(count) || 1, 1), 3)
     const openai = getOpenAI()
+    // KINEO-TRANCA-MINIATURA-2212 — a última porta antes de cada caminho que compra imagem.
+    // Pagante é o mesmo que a tela usa (/api/me/plan); a conta da casa, que a tela já deixa ir a 100, conta como pagante.
+    const pagante = isInternalEmail(user.email) || (await fetchUserPlan(supabase, user.id)).tier !== 'free'
+    const recusaSemGasto = async () => {
+      const veredito = await admitirMiniatura2212({ userId: user.id, pagante, imagens: validCount })
+      if (veredito === 'pode') return null
+      const { status, error } = recusaDaMiniatura2212(veredito, pagante)
+      return NextResponse.json({ error }, { status })
+    }
 
     // ── KINEO-CHARLOCK-V2 — character-locked path (images.EDIT, never
     // images.generate: text generation invents a new face every call; edit
     // COPIES the real face from the anchor photo). ────────────────────────
     if (typeof characterId === 'string' && characterId.trim().length > 0) {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        return NextResponse.json({ error: 'Sign in to use your characters.' }, { status: 401 })
-      }
       const character = await getCharacter(user.id, characterId.trim())
       if (!character) {
         return NextResponse.json({ error: 'Character not found.' }, { status: 404 })
@@ -113,6 +128,9 @@ export async function POST(req: NextRequest) {
       const quality: 'low' | 'medium' = (profile?.plan ?? '') === 'pro' ? 'medium' : 'low'
       const size = orientation === 'vertical' ? '1024x1536' : '1536x1024'
       const characterPrompt = buildCharacterPrompt(prompt, character.traits, style || '')
+
+      const recusa = await recusaSemGasto() // KINEO-TRANCA-MINIATURA-2212
+      if (recusa) return recusa
 
       // Rule 4: every variation from the SAME anchor, in parallel.
       const editTasks = Array.from({ length: validCount }, async () =>
@@ -147,6 +165,9 @@ export async function POST(req: NextRequest) {
     }
 
     const optimizedPrompt = buildOptimizedPrompt(prompt, style || 'cinematic')
+
+    const recusa = await recusaSemGasto() // KINEO-TRANCA-MINIATURA-2212
+    if (recusa) return recusa
 
     // Generate thumbnails in parallel
     const tasks = Array.from({ length: validCount }, () =>
@@ -190,6 +211,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    return NextResponse.json({ error: msg }, { status: 500 })
+    // KINEO-TRANCA-MINIATURA-2212 — o texto cru do fornecedor fica no registro, não na tela.
+    return NextResponse.json({ error: 'Could not create the thumbnail. Please try again.' }, { status: 500 })
   }
 }
