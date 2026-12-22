@@ -11,7 +11,10 @@ const fast = 'Typically ready in ~3 min. Keeping this tab open is fastest — if
 function check(text) {
   const stage = text.match(/className="gv-card render-workspace-primary[\s\S]*?<PremiereStage[\s\S]*?footnote=\{([^}]+)\}/)?.[1]
   assert.ok(stage, 'Mounted footnote in the main render stage')
-  const footnote = (mode, duration) => runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration })
+  const footnote = (mode, duration, pendingFilm = null) => runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration, pendingFilm })
+  for (const duration of [15,30,35,45,60]) {
+    assert.equal(footnote('cinematic_ai', duration, {note:'wait'}), 'wait', 'No email promise before confirmation')
+  }
   assert.equal(footnote('cinematic_ai', 15), renderWaitStageFootnoteForDuration(15, standard), 'Measured cinematic film')
   for (const duration of [35, 60, 90, undefined]) {
     assert.equal(footnote('cinematic_ai', duration), standard, 'Unmeasured duration keeps the existing copy')

@@ -126,3 +126,22 @@ export function renderWaitStageFootnoteForDuration(
   if (requestedDurationSec !== durationSec) return fallbackFootnote
   return renderWaitStageFootnote(m)
 }
+
+// The cinematic editor enters "generating" before awaiting its scene plan.
+// Only the transition to polling confirms that the request has been accepted.
+// Never promise background delivery while this tab still owns the submission.
+const SUBMISSION_COPY = {
+  en: ['Preparing your scenes', 'Waiting for confirmation', 'Keep this tab open until we confirm your film request.'],
+  pt: ['Preparando as cenas', 'Aguardando confirmação', 'Mantenha esta aba aberta até confirmarmos o pedido do seu filme.'],
+  es: ['Preparando las escenas', 'Esperando confirmación', 'Mantén esta pestaña abierta hasta que confirmemos tu solicitud.'],
+  de: ['Szenen werden vorbereitet', 'Warten auf Bestätigung', 'Lass diesen Tab offen, bis wir deinen Filmauftrag bestätigt haben.'],
+  fr: ['Préparation des scènes', 'En attente de confirmation', 'Gardez cet onglet ouvert jusqu’à la confirmation de votre demande.'],
+  it: ['Preparazione delle scene', 'In attesa di conferma', 'Tieni aperta questa scheda finché non confermiamo la tua richiesta.'],
+} as const
+
+export function filmSubmissionNotice(locale: string, planning: boolean) {
+  const language = locale.toLowerCase().split(/[-_]/)[0]
+  const copy = Object.prototype.hasOwnProperty.call(SUBMISSION_COPY, language)
+    ? SUBMISSION_COPY[language as keyof typeof SUBMISSION_COPY] : SUBMISSION_COPY.en
+  return { label: '', text: copy[planning ? 0 : 1], note: copy[2] }
+}

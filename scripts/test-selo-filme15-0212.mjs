@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -21,7 +22,10 @@ function checkOffer(mode, change) {
   const duration = load('lib/durationByEngine.ts')
   const legacyRetirement = load('lib/engineLaunch.ts').engineRetired('veo')
   const retirement = standardFilmRetirementOffer(legacyRetirement, 15, '9:16')
-  assert.equal(legacyRetirement.alternative.label, 'MiniMax H3 Turbo')
+  // b7c3087a6 retired MiniMax for new orders. Historical receipts below
+  // still need to identify the original provider.
+  assert.equal(legacyRetirement.alternative.label, 'Standard')
+  assert.equal(legacyRetirement.alternative.key, 'seedance')
   assert.equal(standardFilmRetirementOffer(legacyRetirement, 15, '16:9'), legacyRetirement)
   assert.equal(standardFilmRetirementOffer(legacyRetirement, 30, '9:16'), legacyRetirement)
   assert.equal(standardFilmRetirementOffer(null, 15, '9:16'), null)
@@ -36,11 +40,12 @@ function checkOffer(mode, change) {
   for (const empty of [null, false, 0, '', [], {}]) {
     assert.equal(filmDispatchErrorMessage(500, empty, 15, '9:16'), undefined)
   }
-  const expected = 'Gemini Omni Flash 1.2 first, with Kling 4.0 as backup and MiniMax H3 Turbo as the last fallback'
-  for (const seconds of [15, 30, 35, 60]) for (const aspect of ['9:16', '16:9', '1:1']) {
+  const expected = 'Gemini Omni Flash 1.2 first, with Kling 4.0 as backup'
+  for (const seconds of [15, 30, 35, 45, 60]) for (const aspect of ['9:16', '16:9', '1:1']) {
     assert.equal(standardFilm15Offer(seconds, aspect), mode === 'public' && seconds === 15 && aspect === '9:16' ? expected : null)
   }
   if (mode === 'public') {
+    assert.doesNotMatch(retirement.message + duration.ONLY_SEEDANCE_15S_MESSAGE, /MiniMax|H3 Turbo/i)
     assert.ok(duration.ONLY_SEEDANCE_15S_MESSAGE.includes(expected))
     assert.ok(retirement.message.includes(expected))
     assert.ok(retirement.message.includes('without a star photo'))
@@ -58,7 +63,7 @@ assert.match(route, /const aposentado = engineRetired\(body\.engine\)/)
 assert.match(route, /reason: ENGINE_RETIRED_REASON, engine: body\.engine,[^\n]+charged: false[^\n]+status: 410/)
 assert.doesNotMatch(route, /standardFilmRetirementOffer|filmDispatchErrorMessage/)
 assert.doesNotMatch(clips, /standardFilmRetirementOffer|filmDispatchErrorMessage/)
-assert.match(client, /setError\(filmDispatchErrorMessage\(res\.status, data, cinematicPayload\.duration, cinematicPayload\.aspect \?\? '9:16'\) \?\? GENERIC_ERROR\)[\s\S]{0,220}cinematic_dispatch_not_ok/)
+assert.match(client, /setError\(filmDispatchErrorMessage\(res\.status, data, cinematicPayload\.duration, cinematicPayload\.aspect \?\? '9:16', capacityLocale\) \?\? GENERIC_ERROR\)[\s\S]{0,220}cinematic_dispatch_not_ok/)
 for (const mode of ['off', 'internal', 'public']) checkOffer(mode)
 for (const [before, after] of [
   ["mode !== 'public'", "mode === 'off'"],
@@ -82,6 +87,9 @@ function checkBox(text) {
       [flag]: source(flag).replace(modeDeclaration, (_, assignment) => assignment + "'public'"),
     },
     mocks: {
+      'components/InterfaceLanguage.tsx': { useUiCopy: () => text => text },
+      'components/video/FilmReadyNotice1112.tsx': { useFilmReadyPermission: () => ({ open: false }) },
+      'components/create/FundoDeCinema.tsx': stub, 'components/create/FilmReferencePlayer.tsx': stub,
       'components/create/FilmAdvancedSettings.tsx': { useFilmAdvanced: () => ({ starActive: false, blocked: false, surcharge: 0 }) },
       'components/create/CaixaDeCriar.tsx': { __esModule: true, default: ({ depoisDosAjustes, nota }) => React.createElement('section', null, depoisDosAjustes, nota) },
       'components/create/CreateTabs.tsx': stub, 'components/create/CreateNavConta.tsx': stub,
@@ -114,10 +122,10 @@ function renderInvite(mode, expression) {
   const load = createOfflineLoader({ source: (file, text) => file === flag
     ? text.replace(modeDeclaration, (_, assignment) => assignment + "'" + mode + "'")
     : text })
-  const { standardFilm15Offer } = load(offer)
+  const { publicStandardShortFilmLabel } = load('lib/create/publicFilmControls1112.ts')
   const { describeSeedanceMix } = load(marketing)
   // Execute the mounted referral description's real expression using the real price ruler.
-  return new Function('describeSeedanceMix', 'standardFilm15Offer', 'return ' + expression)(describeSeedanceMix, standardFilm15Offer)
+  return new Function('describeSeedanceMix', 'publicStandardShortFilmLabel', 'return ' + expression)(describeSeedanceMix, publicStandardShortFilmLabel)
 }
 for (const mode of ['off', 'internal']) assert.equal(renderInvite(mode, invite), renderInvite(mode, 'describeSeedanceMix(30)'))
 const withPublicLabel = renderInvite('public', invite)
@@ -297,7 +305,30 @@ await assert.rejects(() => checkRedo(text => text.replace('if (motorSemRefacao(v
 console.log('Refação: Gemini sem botão ou polling mesmo com pedido falho ou em curso; H3 preservado; 2 mutantes.')
 
 const editorFile = 'app/(dashboard)/generate/GenerateClient.tsx'
-const editor = readFileSync(editorFile, 'utf8')
+// Exercise the current decision and label in both line endings. A free film,
+// a reference, or a different format must not promise the paid provider.
+function checkCurrentBadge(text) {
+  const summary = text.replaceAll('\r\n','\n').match(/const standard15Offer = publicStandardShortFilmLabel\(duration, aspectRequested\)\n  const engineSummary = ([\s\S]+?)\n  const showStep1/)[1]
+  assert.equal(text.split('AI Generated • ${engineSummary}.').length, 2)
+  const choose = new Function('aiEngine','standard15Offer','hasPaid','firstFilmFreeAvailable','referenceState','return '+summary)
+  const { publicStandardShortFilmLabel } = createOfflineLoader()('lib/create/publicFilmControls1112.ts')
+  const current = publicStandardShortFilmLabel(15,'9:16')
+  assert.equal(current, 'Starts with Gemini Omni Flash 1.2')
+  assert.equal(choose('seedance', current, true, false, 'none'), current)
+  assert.equal(choose('hollywood', current, true, false, 'none'), 'Kling 4.0')
+  assert.equal(choose('seedance', current, false, false, 'none'), 'Standard')
+  assert.equal(choose('seedance', current, true, true, 'none'), 'Standard')
+  assert.equal(choose('seedance', current, true, false, 'reference'), 'Standard')
+  assert.equal(choose('seedance', publicStandardShortFilmLabel(15,'16:9'), true, false, 'none'), 'Standard')
+}
+const today = client.replaceAll('\r\n','\n')
+for (const text of [today,today.replaceAll('\n','\r\n')]) checkCurrentBadge(text)
+assert.throws(() => checkCurrentBadge(today.replace('AI Generated • ${engineSummary}', 'AI Generated • other copy')), assert.AssertionError)
+assert.throws(() => checkCurrentBadge(today.replace("!firstFilmFreeAvailable && referenceState === 'none'", 'true')), assert.AssertionError)
+// The reversible H3 patch predates its removal. Prove that historical
+// operation on the commit that shipped the badge, separately from today's UI.
+const editor = execFileSync('git', ['show','e4557ddc1fb24cb3db91ca2c1b7829a304ae129b:'+editorFile],
+  {encoding:'utf8',maxBuffer:8<<20,windowsHide:true})
 const editorLf = editor.replace(/\r\n/g, '\n')
 for (const input of [editorLf, editorLf.replaceAll('\n', '\r\n')]) {
   const projected = semH3Turbo0511(input, editorFile)

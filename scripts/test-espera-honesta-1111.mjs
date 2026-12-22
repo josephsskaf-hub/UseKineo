@@ -17,7 +17,7 @@ function check(screen, copy = waitCopy) {
   const expression = screen.match(/footnote=\{(\(mode === 'fast' \|\| mode === 'creator'\)[^}]+)\}/)?.[1]
   assert(expression, 'O rodapé da estreia está ligado ao componente')
   const footnote = (mode, duration) => runInNewContext(expression, {
-    mode, duration, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
+    mode, duration, pendingFilm: null, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
   })
   for (const seconds of [15, 35, 60, 90, undefined]) {
     const text = footnote('cinematic_ai', seconds)

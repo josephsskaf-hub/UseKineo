@@ -32,11 +32,22 @@ export function standardFilmRetirementOffer(
 
 /** Presentation only. The cinematic API owns the refusal, retry and charge result. */
 export function filmDispatchErrorMessage(
-  status: number, body: unknown, duration: number, aspect: string,
+  status: number, body: unknown, duration: number, aspect: string, ui = 'en',
 ): string | undefined {
   if (!body || typeof body !== 'object') return undefined
   const result = body as Record<string, unknown>
   const message = typeof result.error === 'string' ? result.error : undefined
+  if (status === 422 && duration === 15 && result.reason === 'film_engine_unavailable' &&
+      result.freeAttemptUnavailable === true && result.charged === false && result.retryable === false) {
+    switch (ui) {
+      case 'pt': return 'O filme grátis está indisponível agora. Esta tentativa não usou créditos. Se seu primeiro filme não chegou, fale com o suporte da Kineo.'
+      case 'es': return 'La película gratis no está disponible ahora. Este intento no usó créditos. Si no recibiste tu primera película, contacta con el equipo de Kineo.'
+      case 'de': return 'Der Gratisfilm ist gerade nicht verfügbar. Dieser Versuch hat keine Credits verbraucht. Falls dein erster Film fehlt, melde dich beim Kineo-Support.'
+      case 'fr': return 'Le film gratuit est indisponible pour le moment. Cet essai n’a utilisé aucun crédit. Si ton premier film n’est pas arrivé, contacte le support Kineo.'
+      case 'it': return 'Il film gratuito non è disponibile al momento. Questo tentativo non ha usato crediti. Se non hai ricevuto il primo film, contatta l’assistenza Kineo.'
+      default: return message
+    }
+  }
   if (status !== 410 || result.reason !== ENGINE_RETIRED_REASON || result.charged !== false) return message
   const retired = engineRetired(typeof result.engine === 'string' ? result.engine : null)
   const offer = standardFilmRetirementOffer(retired, duration, aspect)

@@ -30,8 +30,11 @@ checa('es e hi têm a mesma frase', (painel.match(/wordsDetail: \(n: number\)/g)
 
 const cliente = norm('app/(dashboard)/generate/GenerateClient.tsx')
 const i = cliente.indexOf('const editAfterQualityFailure = useCallback(')
-const bloco = cliente.slice(i, cliente.indexOf('\n  }, [router])', i) + 15)
-checa('editar achado e fecha com deps [router]', i > 0 && bloco.endsWith('}, [router])'))
+const fim = '\n  }, [router, duration, mode, prompt])'
+const bloco = cliente.slice(i, cliente.indexOf(fim, i) + fim.length)
+checa('editar depende de router, duração, modo e prompt atuais', i > 0 && bloco.endsWith(fim))
+checa('silêncio não entra na edição curta de narração longa', bloco.includes("const tooLong = failed.reason === 'narration_over_short_clip'") &&
+  bloco.includes('const reviewSameScript = tooLong &&') && bloco.includes('if (reviewSameScript && structuredScriptRef.current)'))
 checa('chegada do studio (?studio=1) volta para /studio', /if \(atual\.get\('studio'\) === '1'\) \{[\s\S]*router\.push\(`\/studio\?\$\{volta\.toString\(\)\}`\)\s*\n\s*return/.test(bloco))
 checa('a volta leva texto, motor, duração, modo, língua e formato', ["'engine', 'prompt', 'duration', 'script_mode', 'language', 'aspect'"].every((x) => bloco.includes(x)))
 checa('a volta NÃO leva autoanalyze nem studio=1 (não redispara)', !/volta\.set\('(autoanalyze|studio)'/.test(bloco))

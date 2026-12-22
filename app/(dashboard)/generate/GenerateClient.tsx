@@ -346,7 +346,7 @@ import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILM
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
 import { BUY_CREATOR_FILM_SECONDS, buyCreatorPrice } from '@/lib/growth/buyCreatorOffer' // KINEO-PRIMEIRO-FILME-2026-10-13 — o preço da nota (o mesmo do bloco pós-filme)
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s' // KINEO-VERSAO-60S-2026-10-13
-import { renderWaitStageFootnoteForDuration } from '@/lib/renderWaitCopy'
+import { filmSubmissionNotice, renderWaitStageFootnoteForDuration } from '@/lib/renderWaitCopy'
 import { limparPreviaDoRoteiro, temaDoDespacho } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 — [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
 // KINEO-PAREDE-V1-2026-09-23 — a parede dos 10 créditos com o filme da pessoa na
 // frente (ver lib/growth/wallV1.ts para o dado que motivou). `filmsCoveredByTier`
@@ -464,7 +464,7 @@ import FirstFilmRedo from '@/components/growth/FirstFilmRedo' // KINEO-REFAZER-1
 import { getPostVideoCapacity, POST_VIDEO_CAPACITY_VERSION } from '@/lib/growth/postVideoCapacity'
 // END COMPRA-CLAREZA-2610 imports
 import VideoQualityFailurePanel from '@/components/VideoQualityFailurePanel'
-import { parseVideoQualityFailure, qualityFailureOwnsSnapshot, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
+import { parseVideoQualityFailure, qualityFailureOwnsSnapshot, shortNarrationExit, type VideoQualityFailure } from '@/lib/cinematic/qualityFailureUi'
 import { parseQualityFailureExit, type QualityFailureExit } from '@/lib/qualityFailureExit'
 import NicheOnboarding from '@/components/NicheOnboarding'
 import {
@@ -2173,6 +2173,7 @@ export default function GenerateClient({
   const [generationId, setGenerationId] = useState<string | null>(null)
   const [qualityFailure, setQualityFailure] = useState<VideoQualityFailure | null>(null)
   const qualityFailureRef = useRef<VideoQualityFailure | null>(null)
+  const [shortEditReview, setShortEditReview] = useState<{ script: string; failure: VideoQualityFailure } | null>(null)
   // KINEO-S25-RECUSA-NA-TELA-2026-09-14 (Board, MOTORES-ESPECIFICOS-R6) — o
   // pedido EXATO (texto enviado + motor) que o motor acabou de recusar para
   // este formato. "Change engine or format" volta ao formulário sem alterar
@@ -2211,6 +2212,14 @@ export default function GenerateClient({
   }, [])
   const editAfterQualityFailure = useCallback(() => {
     if (!qualityFailureRef.current?.canEdit) return
+    const failed = qualityFailureRef.current
+    const tooLong = failed.reason === 'narration_over_short_clip'
+    // A late edit click cannot clear a newer attempt or restore another script.
+    if (tooLong && generationAttemptRef.current && generationAttemptRef.current !== failed.generationId) return
+    const reviewSameScript = tooLong && failed.refunded && failed.refundConfirmed &&
+      failed.claimReleased && !failed.noDebit && failed.generationId === generationAttemptRef.current &&
+      duration === 15 && mode === 'cinematic_ai' && !!structuredScriptRef.current &&
+      cenasDoPlano(structuredScriptRef.current, filmVoiceEnabled() && voiceForFilm(duration, prompt) === 'characters').length > 1
     qualityFailureRef.current = null
     setQualityFailure(null)
     setQualityFailureExit(null)
@@ -2221,6 +2230,17 @@ export default function GenerateClient({
     composeStartedRef.current = false
     setRenderId(null)
     setClipUrls([])
+    if (reviewSameScript && structuredScriptRef.current) {
+      // Reopen the exact marked script, including the user's last scene edits.
+      // No new URL, analysis, generation or advance to the payment step.
+      confirmouNaRevisaoRef.current = 0
+      setShortEditReview({ script: structuredScriptRef.current, failure: failed })
+      setFilmPlanEdit(null)
+      setCenaAberta(null)
+      setFilmPlanSaveError(false)
+      setPhase('script_preview')
+      return
+    }
     // KINEO-EDITAR-VOLTA-AO-STUDIO-2026-09-23 — quem chegou do /studio
     // (?studio=1) caía na cortina "Directing your film…" com phase 'idle' e
     // ficava preso: a cortina espera um auto-disparo que a edição não faz
@@ -2241,7 +2261,7 @@ export default function GenerateClient({
     } catch {}
     // Preserve prompt, selected duration and mode; editing does not dispatch.
     setPhase('idle')
-  }, [router])
+  }, [router, duration, mode, prompt])
   const [clipUrls, setClipUrls] = useState<string[]>([])
   // Push #235 — when the user pastes a script with explicit [Pexels:] markers,
   // generate-video-fast returns the verbatim narration, captions, and a parsed
@@ -10719,6 +10739,8 @@ export default function GenerateClient({
         // não entra aqui e segue para os ramos de sempre.
         {
           const recusaTerminal = !res.ok ? parseVideoQualityFailure(data, cinematicGenerationId) : null
+          if (recusaTerminal?.reason === 'narration_over_short_clip' &&
+              generationAttemptRef.current !== cinematicGenerationId) return
           const saidaDaRecusa = parseQualityFailureExit(data, recusaTerminal)
           // KINEO-RECUSA-COM-NOME-2026-09-25 — recusa terminal SEM "saída" (sem cenas aceitas/retidas) também relata a causa
           if (recusaTerminal && !saidaDaRecusa) trackGenerationFailure('generating', recusaTerminal.reason, { httpStatus: res.status, detail: typeof data?.error === 'string' ? data.error : undefined, responded: true })
@@ -10900,7 +10922,7 @@ export default function GenerateClient({
           return
         }
         if (!res.ok) {
-          setError(filmDispatchErrorMessage(res.status, data, cinematicPayload.duration, cinematicPayload.aspect ?? '9:16') ?? GENERIC_ERROR)
+          setError(filmDispatchErrorMessage(res.status, data, cinematicPayload.duration, cinematicPayload.aspect ?? '9:16', capacityLocale) ?? GENERIC_ERROR)
           // KINEO-STAGE-ERROR-DETAIL-2026-08-15 — mesma dívida do compose_not_ok.
           trackGenerationFailure('generating', 'cinematic_dispatch_not_ok', {
             httpStatus: res.status,
@@ -14543,6 +14565,16 @@ export default function GenerateClient({
   const filmPlanSource = showScriptPreview ? structuredScriptRef.current ?? '' : ''
   const filmPlan = useMemo(() => cenasDoPlano(filmPlanSource, showDialoguePlan), [filmPlanSource, showDialoguePlan])
   const showFilmPlan = showDialoguePlan ? filmPlan.length > 0 : filmPlan.length > 1
+  const shortEditHint = shortEditReview && shortEditReview.script === filmPlanSource &&
+      mode === 'cinematic_ai' && duration === 15 && showFilmPlan
+    ? shortNarrationExit(shortEditReview.failure, capacityLocale) : null
+  // The measured audio belongs to the previous narration only. Keep the
+  // approximate target while editing, never predict a new recording's length.
+  const changedShortSpeech = shortEditHint && filmPlanEdit?.some((edit, i) => edit.texto !== filmPlan[i]?.texto)
+  useEffect(() => {
+    if (shortEditReview && (!showScriptPreview || shortEditReview.script !== filmPlanSource ||
+        duration !== 15 || mode !== 'cinematic_ai')) setShortEditReview(null)
+  }, [showScriptPreview, filmPlanSource, duration, mode, shortEditReview])
   const filmPlanLanguage = narrationLanguage(capacityLocale) ?? language
   const planCopy = planoCopy(capacityLocale)
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
@@ -15140,6 +15172,8 @@ export default function GenerateClient({
       })
   const premiereProxima = premiereItems.findIndex((it) => it.status !== 'ready')
   const premiereFala = premiereProxima >= 0 ? (sceneNarrationsRef.current[premiereProxima] ?? fastCaptions?.[premiereProxima] ?? '').trim() : ''
+  const pendingFilm = mode === 'cinematic_ai' && phase === 'generating' && !avatarImageUrl
+    ? filmSubmissionNotice(capacityLocale, brollPlanLoading) : null
   const premiereNow = phase === 'fal_polling' && premiereFala
     ? { label: `Scene ${premiereProxima + 1} · the narrator says`, text: `“${premiereFala.length > 180 ? `${premiereFala.slice(0, 177)}…` : premiereFala}”` }
     : premiereMontando
@@ -17202,6 +17236,11 @@ export default function GenerateClient({
           <div className="mb-4" ref={(el) => { if (el && !planoVistoRef.current) { planoVistoRef.current = true; void trackEvent(PLANO_EVENTOS.shown, { engine: aiEngine, mode, scenes: filmPlan.length, duration }) } }}>
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
             <div className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{planoCopy(capacityLocale).sub}</div>
+            {shortEditHint && <p role="status" data-short-speech-review="" className="mt-3 rounded-xl px-3 py-2 text-sm leading-relaxed"
+              style={{ color: 'var(--text)', background: 'rgba(255,181,73,.1)', border: '1px solid rgba(255,181,73,.35)' }}>
+              {!changedShortSpeech && <strong className="block">{shortEditHint.title}</strong>}
+              {shortEditHint.detail}
+            </p>}
           </div>
           <ol className="mb-3" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }} data-film-scenes="">
             {filmPlan.map((c, index) => (
@@ -18181,13 +18220,13 @@ export default function GenerateClient({
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
               <PremiereStage
                 surface="film"
-                notify={Boolean(initialUserId && generationAttemptRef.current)}
+                notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout="palco"
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 items={premiereItems}
-                now={premiereNow}
+                now={pendingFilm ?? premiereNow}
                 progress={displayProgress}
                 afterTitle={!umQuadro && firstFilmWaitOfferVisible({ /* KINEO-UM-QUADRO-3011 [CEO 30/11] — na espera do 1º filme a prévia é o centro: a oferta vem no pronto (clímax), não aqui */
                   mode,
@@ -18197,6 +18236,7 @@ export default function GenerateClient({
                 }) && <FirstFilmWaitOffer currency={postVideoCurrency} region={postVideoRegion} />}
                 footnote={(mode === 'fast' || mode === 'creator')
                   ? "Typically ready in ~3 min. Keeping this tab open is fastest — if you close it, we finish the film and email you the link."
+                  : pendingFilm ? pendingFilm.note
                   : renderWaitStageFootnoteForDuration(
                     mode === 'cinematic_ai' ? duration : null,
                     "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link.",

@@ -4158,6 +4158,15 @@ ${prompt}`) } catch { return null } })()
       multiEligible: viaMultiBloco0612.ativa, star: estrelaAtiva,
     }) || (duration === 15 && await motorDoFilmeGratis2511(cinematicAdmin) === 'reserva'))) {
       await releaseBirthClaim('film_engine_unavailable')
+      // A prior free-film check (account, device or admission) has already
+      // refused this request. Changing aspect ratio cannot clear that gate.
+      // Never disclose the specific check, promise an unlock time or retry.
+      if (duration === 15 && prior0212.barrado && !kling4TrialCandidate && !isPaidUser) {
+        return NextResponse.json({
+          ...unavailableFilm, freeAttemptUnavailable: true,
+          error: 'A free film is unavailable right now. No credits were used for this attempt. If your first film never arrived, contact Kineo support.',
+        }, { status: 422 })
+      }
       return NextResponse.json(unavailableFilm, { status: 422 })
     }
 
