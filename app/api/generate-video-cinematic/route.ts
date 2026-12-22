@@ -63,6 +63,7 @@ import { novaTentativaDoGratis1412, reservarNovaTentativaDoGratis1412 } from '@/
 import { medirFalaDoKling4Trial, type FalaK4 } from '@/lib/kling4TrialScript' // KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "2 c"]
 import { fixedCharacterEnabled, fixedCharacterReference, referenceRehearsal } from '@/lib/cinematic/kling4PersonagemFixo'
 import { KLING4_REFERENCE_MODEL, type Kling4CharacterReference } from '@/lib/kling4Trial'
+import { aberturaAprovada2212 } from '@/lib/cinematic/aberturaAprovada2212' // IMAGEM-APROVADA-2212
 import { Kling4TrialRefusedError } from '@/lib/kling4Trial' // KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta sai pela recusa (a reserva H3 de hoje, sem cobrança do Kling 4)
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, ajustarPromptRefBicho0412, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini, geminiDoGratis0212, TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, ehModeloGeminiDoGratis, type EntradaGeminiSimples } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212
 import { aplicarOmni15Nota95_0812, falaSemRotuloLigada0812, rotulosDeFalante0812, semRotulosDeFalante0812 } from '@/lib/cinematic/omni15Nota95_0812' // KINEO-OMNI15-NOTA95-0812
@@ -9043,6 +9044,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const novo = await generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(classicScenePrompts[c.indice]), styleSuffix: '', ...(romanceAdulto.ativo ? { adultSuffix: ROMANCE_ADULT_SUFFIX } : {}), seed: generationSeed, pollWindowMs: 15_000, aspect: aspectRequested }).catch(() => null) // KINEO-ELENCO-TRAVA-0311 — o MESMO gerador do still clássico; falhou = fica o FLUX de antes
         if (novo) sceneStills[c.indice] = novo // KINEO-ELENCO-TRAVA-0311
       })) // KINEO-ELENCO-TRAVA-0311
+      if (kling4TrialCandidate && typeof aberturaAprovada2212 === 'function') { // IMAGEM-APROVADA-2212 — juiz sem resposta ou quadro sem juiz não tiram a abertura aprovada
+        const abertura2212 = aberturaAprovada2212({ atual: sceneStills[0], original: fluxAntesP[0], relatosDoOriginal: bancoProvaCriticoFlux, relatosDoPersonagem: relatosP, extras: stillDecisionExtras })
+        if (abertura2212.voltou) {
+          sceneStills[0] = abertura2212.url
+          console.warn(`[personagem] gen=${generationId} IMAGEM-APROVADA-2212: a abertura aprovada voltou no lugar de imagem sem aprovação`)
+          void writeServerEvent({ name: 'abertura_aprovada_2212', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, voltou: true } })
+        }
+      }
       if (semReferenciaP.length > 0) console.warn(`[personagem] gen=${generationId} KINEO-ELENCO-TRAVA: cenas sem still com folha → ${semReferenciaP.map((c) => `${c.indice + 1}:${referenciaP[c.indice]}${vizinhaDeP[c.indice] ? `(da ${vizinhaDeP[c.indice]})` : ''}`).join(' ')}`) // KINEO-ELENCO-TRAVA-0311
       // KINEO-QUALIDADE-TODOS-MOTORES-2910 — save final approved stills, not rejected intermediate frames.
       if (qualitySnapshot) {
