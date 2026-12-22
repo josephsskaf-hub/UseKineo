@@ -1,0 +1,66 @@
+execucao 51186604123 · tipos success
+
+## RESUMO
+total 130 · verdes 80 · novos 0 · vermelhos nos dois 50 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-frente-0411.mjs
+test-parede-episodio-0712.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-oferta-3h-0411.mjs
+test-pais-sem-gratis-1310.mjs
+test-avulso-unico-3110.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-kit-bf-venda-2010.mjs
+test-paginas-que-vendem-1210.mjs
+test-saida-regiao-2026-10-07.mjs
+test-ads-parede-2026-10-06.mjs
+test-affiliate-payment-chain.mjs
+test-cartoon-tela-0411.mjs
+test-parede-mensal-1111.mjs
+test-regiao-filme-199-1011.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-welcome20-onde-anuncia.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-bf-so-starter-2311.mjs
+test-credit-minutes-ui.mjs
+test-garantia-assinatura-0111.mts
+test-modal-credito-continuacao-0612.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-regiao-paga-1011.mjs
+test-studio-novo-3011.mts
+test-checkout-clareza-1610.mjs
+test-ads-servidor-2026-09-25.mjs
+test-avulso-garantia-2810.mjs
+test-kids-sem-oferta-0411.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-resgate-cupom-rico-0111.mts
+test-troca-business-2026-10-10.mjs
+test-b2b-auth-context.mjs
+test-download-oferta-2810.mjs
+test-kids-venda-2010.mjs
+test-money-truth-contract.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-plan-fit.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-black-friday-2026.mts
+test-b2b-bulk-page.mjs
+test-business-84-2026-10-09.mjs
+test-kit-bf-contract-2810.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-precos-limpeza-1510.mjs
+test-restauracao-2026-09-09.mjs
+test-site-novo-episodio-0712.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-plan-fit.mjs
+   Error: Command failed: /opt/hostedtoolcache/node/#.#/x#/bin/node node_modules/typescript/bin/tsc /tmp/kineo-plan-fit-HFgobr/src/planFit.ts /tmp/kineo-plan-fit-HFgobr/src/planFitCheckout.ts /tmp/kineo-plan-fit-HFgobr/src/
