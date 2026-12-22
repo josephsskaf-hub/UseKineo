@@ -204,7 +204,9 @@
     display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
     min-height:116px; height:auto; padding:12px 14px; gap:8px;
   }
-  .poster[data-sample]:not([data-watching]) img { object-position:50% 56% }
+  .poster[data-sample]:not([data-watching]) img { object-position:50% 36% }
+  /* Tico sits below the umbrella, low in his vertical poster. */
+  .poster[data-low-subject]:not([data-watching]) img { object-position:50% 66% }
   .poster[data-sample]:not([data-watching]) figcaption { position:relative; inset:auto; width:55%; padding:0; order:-1 }
   .poster[data-sample]:not([data-watching]) strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:2px 0 4px }
   .poster[data-sample]:not([data-watching]) p { -webkit-line-clamp:1 }
@@ -232,4 +234,31 @@
   .poster[data-sample]:not([data-watching]) strong { font-size:22px; margin:0 }
   .poster[data-sample]:not([data-watching]) p { display:none }
   .poster[data-sample]:not([data-watching]) span { letter-spacing:.03em }
+}
+
+/* One focus target for the entire poster. Its containing block is the
+   figure, never the modal. Release the overlay when the video is open. */
+@media(min-width:701px) {
+  .poster[data-sample]:not([data-watching]) {
+    display:flex; align-items:flex-start; padding:20px;
+  }
+}
+.poster[data-sample]:not([data-watching]) .sampleButton {
+  position:static; max-width:100%; color:#fff9f0; gap:8px; padding:5px 15px 5px 6px;
+  background:#101317f2; border:1px solid #ffcb8ca3; box-shadow:0 3px 14px #0005;
+}
+.poster[data-sample]:not([data-watching]) .sampleButton::before {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+}
+.poster[data-sample]:not([data-watching]) .sampleButton svg {
+  width:32px; height:32px; padding:7px; color:#23160b; background:#ffbd68; border-radius:50%;
+}
+.poster[data-sample]:not([data-watching]) .sampleButton:enabled:hover {
+  background:#211910; border-color:#ffbd68;
+}
+@media(max-width:700px) {
+  .poster[data-sample]:not([data-watching]) .sampleButton {
+    max-width:60%; gap:6px; padding:4px 10px 4px 5px;
+  }
+  .poster[data-sample]:not([data-watching]) .sampleButton svg { width:28px; height:28px; padding:6px }
 }

@@ -59,6 +59,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const hint = problem ? t[problem] : checkout.error ? t.failure : ''
 
   const showing = !!sample && watching === sample && !pending
+  const [clipLength, setClipLength] = useState<number | null>(null)
   // The editor can switch its selected character without remounting this dialog.
   useEffect(() => {
     setWatching(null)
@@ -262,13 +263,18 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
         <button type="button" aria-label={t.back} className={styles.close} onClick={close} disabled={!!checkout.pending}>
           <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" /></svg>
         </button>
-        <figure className={styles.poster} data-watching={showing || undefined} data-sample={sample ? true : undefined}>
+        <figure className={styles.poster} data-watching={showing || undefined} data-sample={sample ? true : undefined}
+          data-low-subject={sample && character.id === 'tico' ? true : undefined}>
           <img src={character.portrait} alt="" />
           {showing && sample && (
             <video key={sample} src={sample} className={styles.sampleVideo} aria-label={t.sample + ' · ' + character.name}
               autoPlay controls playsInline muted disablePictureInPicture
+              onLoadedMetadata={event => {
+                const seconds = Math.round(event.currentTarget.duration)
+                setClipLength(Number.isFinite(seconds) && seconds > 0 ? seconds : null)
+              }}
               onPlaying={() => reportSample('playing')}
-              onEnded={() => reportSample('complete')}
+              onEnded={() => { reportSample('complete'); leaveSample() }}
               onError={() => { reportSample('error'); setUnavailable(sample); leaveSample() }} />
           )}
           {sample && (
@@ -281,6 +287,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                 played.current = false
                 completed.current = false
                 setUnavailable(null)
+                setClipLength(null)
                 setWatching(sample)
               }}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20">
@@ -291,7 +298,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
             </button>
           )}
           <figcaption>
-            <span>{showing ? t.sample : t.story + ' · ' + duration + ' s'}</span>
+            <span role="status">{showing ? t.sample + (clipLength ? ' · ' + clipLength + ' s' : '') : t.story + ' · ' + duration + ' s'}</span>
             <strong>{character.name}</strong>
             {!showing && story && <p dir="auto">{story}</p>}
           </figcaption>
