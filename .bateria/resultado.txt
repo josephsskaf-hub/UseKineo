@@ -1,0 +1,37 @@
+execucao 51183648974 · tipos success
+
+## RESUMO
+total 3 · verdes 2 · novos 1 · vermelhos nos dois 0 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-filtros-2-3-0112.mjs
+
+## NOS_DOIS
+nenhum
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## test-filtros-2-3-0112.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: (c) o aquecimento do clique fala a mesma voz
+    at verificar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filtros-2-3-0112.mjs:236:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filtros-2-3-0112.mjs:355:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
