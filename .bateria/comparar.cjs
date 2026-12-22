@@ -1,0 +1,11 @@
+// Vermelho novo = vermelho no código novo e verde (ou inexistente) no antigo. O resumo sai em avisos, que se leem sem login.
+const fs = require('node:fs'), path = require('node:path'), pasta = process.argv[2]
+const ler = (lado) => { const m = new Map(); for (let i = 0; i < 40; i++) { const f = path.join(pasta, `${lado}-${i}`, 'r.json'); if (fs.existsSync(f)) for (const x of JSON.parse(fs.readFileSync(f, 'utf8'))) m.set(x.t, x) } return m }
+const novo = ler('novo'), base = ler('base'), total = JSON.parse(fs.readFileSync(path.join(__dirname, 'partes.json'), 'utf8')).flat()
+const esc = (s) => s.replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A'), aviso = (titulo, s) => console.log(`::notice title=${titulo}::${esc(s)}`)
+const ruim = (x) => x && (x.r === 'vermelho' || x.r === 'teto'), faltou = total.filter((t) => !novo.has(t) || !base.has(t))
+const novos = total.filter((t) => ruim(novo.get(t)) && !ruim(base.get(t))), dois = total.filter((t) => ruim(novo.get(t)) && ruim(base.get(t))), sarou = total.filter((t) => novo.has(t) && !ruim(novo.get(t)) && ruim(base.get(t)))
+aviso('RESUMO', `total ${total.length} · verdes ${total.filter((t) => novo.get(t)?.r === 'verde').length} · novos ${novos.length} · vermelhos nos dois ${dois.length} · sararam ${sarou.length} · sem resultado ${faltou.length} · instaveis ${total.filter((t) => novo.get(t)?.instavel).length}`)
+aviso('NOVOS', novos.join('\n') || 'nenhum'); aviso('NOS_DOIS', dois.join('\n') || 'nenhum'); aviso('SEM_RESULTADO', faltou.join('\n') || 'nenhum')
+for (const t of novos.slice(0, 6)) aviso(t, novo.get(t).fim)
+if (novos.length || faltou.length) process.exitCode = 1
