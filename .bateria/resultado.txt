@@ -1,0 +1,23 @@
+execucao 51189746899 · tipos success
+
+## RESUMO
+total 27 · verdes 19 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-parede-2026-10-06.mjs
+test-parede-episodio-0712.mjs
+test-parede-mensal-1111.mjs
+test-parede-v1-2026-09-23.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-estilo-filme-ui-2511.mjs
+test-first-film-free-offer.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
