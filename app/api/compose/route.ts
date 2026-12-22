@@ -512,6 +512,7 @@ export async function POST(req: NextRequest) {
   // sintetizou `unreported_stage_failure`. Em 30 dias: 637 claims, 137 recusas, ZERO evento de falha do compose.
   // O catch final devolvia "Something went wrong" e não gravava nada. Agora: o contexto (quem, qual motor, qual
   // geração, em que estágio) vive fora do try, e a exceção vira `compose_failed` com a mensagem — para os 8 motores.
+  const inicioDaRota2212 = Date.now() // VOZ-CONFERIDA-2212
   const composeCtx: { userId: string | null; quality: string | null; generationId: string | null; stage: string } = { userId: null, quality: null, generationId: null, stage: 'start' }
   try {
     if (!process.env.OPENAI_API_KEY) {
@@ -3357,6 +3358,7 @@ export async function POST(req: NextRequest) {
     // Aqui, só no filme em blocos e inclusive no texto literal (texto idêntico, só o ritmo muda): mira acabar 0,5 s antes da imagem; acima de ×1,10
     // registra o evento e acelera mesmo assim (até ×1,25) — um pouco mais rápido em vez de cortar. Cache, voz clonada e voz reserva não re-sintetizam (evento).
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
+    let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
       const acel0912 = aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
@@ -3541,7 +3543,9 @@ export async function POST(req: NextRequest) {
       // KINEO-PLANO-B-OPENAI-2026-09-28 — a voz reserva NUNCA entra no cache: a chave é a da voz da OpenAI,
       // e o próximo filme com o mesmo roteiro (já com a OpenAI de volta) herdaria a voz errada.
       const cacheable = !avatarMode && !hasUserVoice && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
-      if (cacheable && voiceoverCacheKey && audioBuffer && realAudioDuration > 0 && !rejectVoiceForReuse(whisperWords, realAudioDuration)) {
+      const embolada2212 = !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords, language).estado === 'embolada' // VOZ-CONFERIDA-2212 — fala embolada não vira a voz guardada do roteiro
+      chaveDaVozBoa2212 = cacheable && embolada2212 ? voiceoverCacheKey : null
+      if (cacheable && !embolada2212 && voiceoverCacheKey && audioBuffer && realAudioDuration > 0 && !rejectVoiceForReuse(whisperWords, realAudioDuration)) {
         try {
           await storeCachedVoiceover(voiceoverCacheKey, audioBuffer, whisperWords ?? [], realAudioDuration)
         } catch (storeErr) {
@@ -3554,13 +3558,15 @@ export async function POST(req: NextRequest) {
     if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
       try {
         const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
-          roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, tetoSegundos: duration,
-          gravar: async () => {
-            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912, vertical, narrationTier, language, generoDoNarrador)
+          roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
+          tetoSegundos: Math.min(duration, duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), multiBlocoNaMontagem0912 ? imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 }) ?? duration : duration),
+          gravar: async (_tentativa, ritmo) => {
+            ritmoDaVoz2212 = ritmo
+            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador)
             return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) }
           },
         })
-        let trocou2212 = false
+        let trocou2212 = false, guardou2212 = false
         if (conferida2212.trocar) {
           const url2212 = await uploadVoiceoverToSupabase(user.id, conferida2212.trocar.audio) // endereço novo: o da chave fica 24 h na borda
           voiceoverUrl = url2212
@@ -3568,8 +3574,10 @@ export async function POST(req: NextRequest) {
           realAudioDuration = conferida2212.trocar.segundos
           whisperWords = conferida2212.trocar.palavras
           trocou2212 = true
+          // Só a chave que ainda não tem voz guardada, na velocidade normal: por cima de uma antiga, a borda serviria 24 h a fala velha com os tempos da nova.
+          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && conferida2212.depois?.estado === 'ok') guardou2212 = !!(await storeCachedVoiceover(chaveDaVozBoa2212, conferida2212.trocar.audio, conferida2212.trocar.palavras, conferida2212.trocar.segundos))
         }
-        if (conferida2212.antes.estado === 'embolada') void writeServerEvent({ name: VOZ_CONFERIDA_EVENTO_2212, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, antes: conferida2212.antes, depois: conferida2212.depois, tentativas: conferida2212.tentativas, trocou: trocou2212 } })
+        if (conferida2212.antes.estado === 'embolada') void writeServerEvent({ name: VOZ_CONFERIDA_EVENTO_2212, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, antes: conferida2212.antes, depois: conferida2212.depois, tentativas: conferida2212.tentativas, trocou: trocou2212, guardou: guardou2212 } })
       } catch (e) {
         console.warn('[compose] VOZ-CONFERIDA-2212: a regravação falhou, segue a voz original:', e instanceof Error ? e.message : String(e))
       }
@@ -3584,7 +3592,7 @@ export async function POST(req: NextRequest) {
       language, script: scaledScript, words: whisperWords,
     })
     // VOZ-CONFERIDA-2212 — a régua acima só conhece inglês, português e espanhol: voz que seguiu embolada em qualquer língua usa a legenda do roteiro.
-    const captionEvidence = !avatarMode && !hasUserVoice && !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords).estado === 'embolada'
+    const captionEvidence = !avatarMode && !hasUserVoice && !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords, language).estado === 'embolada'
       ? { ...captionEvidenceLida2212, status: 'mismatch' as const, reason: 'voz_embolada_2212' } : captionEvidenceLida2212
     if (captionEvidence.status !== 'not_applicable') console.log('[compose-caption-evidence]', captionEvidence)
 
