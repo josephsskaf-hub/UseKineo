@@ -9045,7 +9045,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (novo) sceneStills[c.indice] = novo // KINEO-ELENCO-TRAVA-0311
       })) // KINEO-ELENCO-TRAVA-0311
       if (kling4TrialCandidate && typeof aberturaAprovada2212 === 'function') { // IMAGEM-APROVADA-2212 — juiz sem resposta ou quadro sem juiz não tiram a abertura aprovada
-        const abertura2212 = aberturaAprovada2212({ atual: sceneStills[0], original: fluxAntesP[0], relatosDoOriginal: bancoProvaCriticoFlux, relatosDoPersonagem: relatosP, extras: stillDecisionExtras })
+        const abertura2212 = aberturaAprovada2212({ atual: sceneStills[0], original: fluxAntesP[0], relatosDoOriginal: bancoProvaCriticoFlux, relatosDoPersonagem: relatosP, extras: stillDecisionExtras,
+          personagemFixo: desenhoInfantil.ativo || !!qualidadeHerdada || !!herancaPersonagem0612 || !!body.characterId || !!privatePair || estrelaAtiva || ancorasLidasP.length > 0,
+          cenasAtuais: sceneStills, cenasOriginais: fluxAntesP })
         if (abertura2212.voltou) {
           sceneStills[0] = abertura2212.url
           console.warn(`[personagem] gen=${generationId} IMAGEM-APROVADA-2212: a abertura aprovada voltou no lugar de imagem sem aprovação`)
