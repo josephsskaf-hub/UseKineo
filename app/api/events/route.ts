@@ -67,6 +67,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'kling4_promo_carry_reserved',
   // KINEO-FILME15-PERFEITO-2610 — quality facts and the signed delivery lock are server-owned.
   'free15_delivery_gate',
+  'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
   'film15_full_intent', // private saved story + paid launch ledger; never browser-writable
   'film15_engine_used_0212', // signed render receipt; only the server writes this event

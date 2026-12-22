@@ -1,6 +1,7 @@
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL, KLING_I2V_MODEL, KLING_MODEL } from '@/lib/classicSceneRetry' // KINEO-SEEDANCE-SAI-1111 — era SEEDANCE_MODEL, SEEDANCE_I2V_MODEL (o Seedance 1.5 sai da fal em 11/11)
 import { seedanceSecondsForFreeKlingScene } from '@/lib/cinematic/refazerGratis2810'
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'
+import { classicVisualNegativePrompt } from '@/lib/cinematic/visualPromptPolicy' // KINEO-CONSERTO-GRATIS-2212
 import type { CenaRefazivel, ClaimParaRefazer } from '@/lib/freeRedo/core'
 
 type Obj = Record<string, unknown>
@@ -91,6 +92,9 @@ const CLIPES_DO_TRIAL_2212: ReadonlySet<string> = new Set([
   'google/gemini-omni-flash/v1.2/text-to-video', 'google/gemini-omni-flash/v1.2/image-to-video', 'google/gemini-omni-flash/v1.2/reference-to-video',
 ])
 
+/** The same request the classic Kling route sends. The film's look and its people are unknown here, so only quality and on-screen text are ruled out. */
+const NEGATIVO_DO_CONSERTO_2212 = classicVisualNegativePrompt('presenter', true)
+
 /** Whole sentences first; a hard cut only when the first sentence alone is over the ceiling. */
 export function encurtarPrompt2212(text: string, max: number): string {
   if (text.length <= max) return text
@@ -121,18 +125,20 @@ export function cenasDoTrialParaPortao2212(claim: ClaimParaRefazer, source: unkn
   const list = segments(source), out: CenaRefazivel[] = []
   for (let i = 0; i < plan.length; i++) {
     const p = plan[i] as Obj, start = num(p.start_seconds), duration = num(p.duration_seconds), until = start + duration
+    const room = i === plan.length - 1 ? 10 - duration : 0 // the longest repaired clip has 10 s
     const candidates = [...new Set(list.filter(s => s.start < until - EPS && s.end > start + EPS).map(s => s.item.source).filter(https))]
     // Anything that is not the signed clip has to be a shot repaired before, inside this same interval.
     const valid = candidates.filter(url => covers(list, url, start, until, original) &&
-      (url === original || list.every(s => s.item.source !== url || s.start >= start - EPS && s.end <= until + 1 + EPS)))
+      (url === original || list.every(s => s.item.source !== url || s.start >= start - EPS && s.end <= until + room + EPS)))
     if (valid.length !== 1) continue
     // A film a little over 15 s closes on the last frames of the clip: the repaired last shot has to reach that end too.
     const over = i === plan.length - 1 ? r6(Math.max(0, ...list.filter(s => s.item.source === valid[0]).map(s => s.end)) - 15) : 0
-    const tail = over > EPS && over <= 1 ? over : 0
+    if (over > room + EPS) continue // the old closing frames would come back after the repaired shot
+    const tail = over > EPS ? over : 0
     const seconds = duration + tail <= 5 ? 5 : 10
     const still = https(p.still_url) ? p.still_url : null
     out.push({ index: i, model: still ? KLING_I2V_MODEL : KLING_MODEL, seconds, text: String(p.text || p.description || '').slice(0, 280), clipUrl: valid[0],
-      input: { prompt: p.prompt, duration: String(seconds), ...(still ? { image_url: still } : { aspect_ratio: '9:16' }) },
+      input: { prompt: p.prompt, duration: String(seconds), negative_prompt: NEGATIVO_DO_CONSERTO_2212, cfg_scale: 0.6, ...(still ? { image_url: still } : { aspect_ratio: '9:16' }) },
       interval: { start, duration, originalUrl: original, originalSeconds: 15, ...(tail ? { tail } : {}) }, previewStart: valid[0] === original ? start : 0,
     })
   }

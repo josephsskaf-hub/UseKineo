@@ -31,6 +31,8 @@ export type GateState = {
   requestId?: string
   repairRenderId?: string
   pixel?: PixelResult | null
+  /** KINEO-CONSERTO-GRATIS-2212 — the second reading of a repaired film that was not approved; `pixel` stays with the film delivered. */
+  repairPixel?: PixelResult | null
   /** KINEO-ELENCO-TRAVA-0311 — o pedido do still com folha da cena refeita (troca de identidade). */
   stillRequestId?: string
   /** KINEO-ELENCO-TRAVA-0311 — o still novo que foi ao clipe refeito (ausente = o still assinado de sempre). */
@@ -62,7 +64,7 @@ function culpritAt(source: Record<string, unknown>, seconds: number | null, scen
       const duration = Number(el.duration)
       if (el.type === 'video' && Number.isFinite(duration) && seconds >= start && seconds < start + duration) {
         const scene = scenes.find(s => s.clipUrl === el.source && (!s.interval ||
-          seconds >= s.interval.start && seconds < s.interval.start + s.interval.duration))
+          seconds >= s.interval.start && seconds < s.interval.start + s.interval.duration + (s.interval.tail ?? 0)))
         if (scene) hits.push({ index: scene.index, start: Math.max(start, scene.interval?.start ?? start) })
       }
       walk(el.elements, start)
@@ -153,6 +155,8 @@ export interface Free15GateDeps {
   move(previous: GateState, next: GateState): Promise<boolean>
   judge(media: GateMedia, state: GateState): Promise<PixelResult | null>
   scenes(source: Record<string, unknown>): CenaRefazivel[]
+  /** KINEO-CONSERTO-GRATIS-2212 — holds one of the day's repairs BEFORE anything is bought (still or clip). False or an error = nothing is spent. */
+  reserveRepair?(scene: CenaRefazivel): Promise<boolean>
   submitScene(scene: CenaRefazivel, imageUrl?: string): Promise<string> // KINEO-ELENCO-TRAVA-0311 — imageUrl: o still refeito com a folha (1º quadro do clipe)
   /** KINEO-ELENCO-TRAVA-0311 — as cenas sem referência do personagem (claim assinado, elenco_trava). */
   semReferencia?(): number[]
@@ -181,6 +185,7 @@ const PROVIDER_STALE = 30 * 60_000
 export async function advanceFree15Gate(d: Free15GateDeps, original: GateMedia): Promise<GateOutcome> {
   let state = await d.read()
   let finalPixel: PixelResult | null | undefined
+  let approvedSource: Record<string, unknown> | undefined // KINEO-CONSERTO-GRATIS-2212
   if (!state) return { status: 'failed', media: original, reason: 'gate_context_missing' }
   const move = async (patch: Partial<GateState>): Promise<boolean> => {
     const next = { ...state!, ...patch, updatedAt: d.now() }
@@ -191,7 +196,7 @@ export async function advanceFree15Gate(d: Free15GateDeps, original: GateMedia):
   // KINEO-GRATIS-REFAZ-CENA-0311 — o prompt da cena refeita por teto novo leva a correção positiva (no clipe; o still com folha a recebe no servidor).
   const comCorrecao0311 = (scene: CenaRefazivel): CenaRefazivel => state?.refazCena0311 ? { ...scene, input: { ...scene.input, prompt: corrigirPrompt0311(scene.input.prompt, state.refazCena0311, TETO_PROMPT_CLIPE_0311) } } : scene
   const finish = async (status: 'passed' | 'failed', reason: string, media = state?.media ?? original, identityUnresolved = false): Promise<GateOutcome> =>
-    await move({ status, reason, media, ...(finalPixel === undefined ? {} : { pixel: finalPixel }), ...(identityUnresolved ? { identityUnresolved: true } : {}), ...(state?.refazCena0311 ? { refazCena0311: { ...state.refazCena0311, resultado: status } } : {}) /* KINEO-GRATIS-REFAZ-CENA-0311 — o desfecho da cena refeita fica no evento */ }) ? { status, reason, media, source: state?.mediaSource ?? state?.source, ...(identityUnresolved ? { identityUnresolved: true } : {}) } : pending // KINEO-ELENCO-TRAVA-0311 — + a marca da troca de personagem não resolvida
+    await move({ status, reason, media, ...(approvedSource ? { mediaSource: approvedSource } : {}), ...(finalPixel === undefined ? {} : { pixel: finalPixel }), ...(identityUnresolved ? { identityUnresolved: true } : {}), ...(state?.refazCena0311 ? { refazCena0311: { ...state.refazCena0311, resultado: status } } : {}) /* KINEO-GRATIS-REFAZ-CENA-0311 — o desfecho da cena refeita fica no evento */ }) ? { status, reason, media, source: state?.mediaSource ?? state?.source, ...(identityUnresolved ? { identityUnresolved: true } : {}) } : pending // KINEO-ELENCO-TRAVA-0311 — + a marca da troca de personagem não resolvida
   if (state.status === 'passed' || state.status === 'failed') return { status: state.status, reason: state.reason, media: state.media ?? original, source: state.mediaSource ?? state.source, ...(state.identityUnresolved ? { identityUnresolved: true } : {}) } // KINEO-ELENCO-TRAVA-0311
   const age = d.now() - state.updatedAt
   if (['checking', 'scene_submitting', 'render_submitting'].includes(state.status)) {
@@ -241,12 +246,25 @@ export async function advanceFree15Gate(d: Free15GateDeps, original: GateMedia):
     if (result.status !== 'succeeded' || !result.url) return age > PROVIDER_STALE ? finish('failed', 'render_timeout') : pending
     media = { url: result.url, snapshotUrl: result.snapshotUrl, durationSeconds: result.durationSeconds ?? null }
   }
+  // KINEO-CONSERTO-GRATIS-2212 — a film with a repaired shot is only a candidate: the original film and its source stay stored until it is approved.
+  const candidate = state.status === 'render' && state.sceneIndex !== undefined && !!state.media
+  if (candidate) { if (!await move({ status: 'checking' })) return pending } else
   if (!await move({ status: 'checking', media, mediaSource: state.source })) return pending
   let pixel: PixelResult | null = null
   try { pixel = await d.judge(media, state) } catch { /* explicit failed/unverified, never pass on exception */ }
   finalPixel = pixel
   const decision = decideFree15Gate(state, media, pixel, d.scenes(state.source), { semReferencia: d.semReferencia?.() ?? [] }) // KINEO-ELENCO-TRAVA-0311 — + as cenas sem referência
+  if (candidate && decision.kind === 'pass') approvedSource = state.source
   if (decision.kind === 'pass') return finish('passed', decision.reason, media)
+  if (candidate) {
+    // Not approved, or no reading: the original goes out, with its own reading. Its defect was found, so an unread repair is never "unverified".
+    finalPixel = undefined
+    if (!await move({ repairPixel: pixel })) return pending
+    media = state.media!
+    const first = state.pixel
+    decision.identity = first?.gate_evidence?.identity_changed ?? first?.identity_consistent === false
+    if (decision.reason === 'pixel_evidence_unverified') decision.reason = 'scene_repair_unverified'
+  }
   // KINEO-GRATIS-REFAZ-CENA-0311 [TRAVA 8.2 — fundador 03/11: "As 2 sim"] — teto novo do juiz (época/pessoa/parado) no 1º filme grátis de país
   // rico: a MESMA refação de uma cena (attempted=true antes de gastar; nunca duas refações). Refeita e ainda reprovada → a falha de sempre.
   const refaz0311 = !state.attempted && decision.kind === 'fail' && decision.reason === 'other_pixel_cap' && d.primeiroFilmeGratis0311 ? refazCenaGratis0311(state, pixel, d.scenes(state.source)) : null
@@ -269,6 +287,12 @@ export async function advanceFree15Gate(d: Free15GateDeps, original: GateMedia):
   }
   const scene = d.scenes(state.source).find(s => s.index === (refazAqui0311 ? refaz0311!.cena : decision.sceneIndex)) // KINEO-GRATIS-REFAZ-CENA-0311 — era: s.index === decision.sceneIndex
   if (!scene) return finish('failed', 'repair_scene_missing', media)
+  // KINEO-CONSERTO-GRATIS-2212 — the day's limit comes first: past it, or when it cannot be read, no still and no clip is bought.
+  if (d.reserveRepair) {
+    let reserved = false
+    try { reserved = await d.reserveRepair(scene) === true } catch { reserved = false }
+    if (!reserved) return finish('failed', 'scene_repair_daily_cap', media)
+  }
   if (!await move({ status: 'scene_submitting', attempted: true, sceneIndex: scene.index, reason: decision.reason, pixel, ...(refazAqui0311 ? { reason: `gratis_refaz_${refaz0311!.motivo}`, refazCena0311: refaz0311! } : {}) })) return pending // KINEO-GRATIS-REFAZ-CENA-0311 — + o motivo e o relato da cena
   // KINEO-ELENCO-TRAVA-0311 — troca de personagem: o clipe refeito com o MESMO still assinado repetia o rosto errado. Com folha no claim, o still da cena é refeito com ela primeiro.
   // KINEO-GRATIS-REFAZ-CENA-0311 — época errada com folha: o still (a roupa) também é refeito, com a correção de época no prompt dele.

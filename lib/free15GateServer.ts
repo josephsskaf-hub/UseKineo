@@ -40,13 +40,27 @@ export async function storeFree15Gate(a: Context & { state: GateState }): Promis
   return !old.error && verified(a, old.data?.metadata) !== null
 }
 
-/** KINEO-CONSERTO-GRATIS-2212 — at most this many repaired scenes in 24 h, all accounts together (US$ 0.35 or 0.70 each). */
+/** KINEO-CONSERTO-GRATIS-2212 — at most this many repaired films per UTC day, all accounts together (US$ 0.35 or 0.70 each). */
 export const CONSERTOS_POR_DIA_2212 = 10
-/** The gate row is already stored as attempted before any submission, so this film is in the count. An unread count never spends. */
-export async function consertoCabeNoDia2212(db: SupabaseClient, now = Date.now()): Promise<boolean> {
-  const { count, error } = await db.from('events').select('id', { count: 'exact', head: true }).eq('name', FREE15_GATE_EVENT)
-    .gte('created_at', new Date(now - 24 * 60 * 60_000).toISOString()).eq('metadata->state->>attempted', 'true').not('metadata->state->>sceneIndex', 'is', null)
-  return !error && typeof count === 'number' && count <= CONSERTOS_POR_DIA_2212
+export const CONSERTO_VAGA_EVENT_2212 = 'free15_scene_repair_slot'
+/**
+ * The day has ten numbered places and each one is a row with a fixed id, so the primary key decides who gets the last one.
+ * Asking again for the same film returns its own place. Anything unread or refused by the database = no repair, nothing spent.
+ */
+export async function reservarConserto2212(a: Context, now = Date.now()): Promise<boolean> {
+  const day = new Date(now).toISOString().slice(0, 10)
+  const ids = Array.from({ length: CONSERTOS_POR_DIA_2212 }, (_, n) => uuidFrom(`kineo:free15-repair-slot:v1:${day}:${n}`))
+  const taken = await a.db.from('events').select('id, session_id').in('id', ids)
+  if (taken.error || !Array.isArray(taken.data)) return false
+  if (taken.data.some(row => row.session_id === a.renderId)) return true
+  const busy = new Set(taken.data.map(row => row.id))
+  for (const id of ids) {
+    if (busy.has(id)) continue
+    const { error } = await a.db.from('events').insert({ id, name: CONSERTO_VAGA_EVENT_2212, user_id: a.userId, path: '/api/compose/status', session_id: a.renderId, metadata: { day } })
+    if (!error) return true
+    if (error.code !== '23505') return false
+  }
+  return false
 }
 
 async function pollScene(model: string, requestId: string) {
@@ -153,12 +167,12 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
       }, { timeoutMs: 25_000, fps: typeof state.source.frame_rate === 'number' ? state.source.frame_rate : undefined, exactFrameTimes: true })
     },
     scenes: source => cenasDoPortao2212(a.claim, a.userId, source), // KINEO-CONSERTO-GRATIS-2212 — era: cenasDoFilme
+    reserveRepair: async scene => !scene.interval || reservarConserto2212(a), // KINEO-CONSERTO-GRATIS-2212 — the trial film's shots; the older films keep their own rule
     submitScene: async (scene, imageUrl?: string) => { // KINEO-ELENCO-TRAVA-0311 — + o still refeito com a folha
       // Preserve signed I2V reference, scene duration, resolution and voice-free input.
       const instruction = 'Repair this shot: keep the exact reference character and subject. No readable text, letters, signs or captions in the image. '
       const pedido = sanitizarObjetos15(String(scene.input.prompt), true)
       const kling = scene.model === KLING_I2V_MODEL || scene.model === KLING_MODEL
-      if (scene.interval && !await consertoCabeNoDia2212(a.db)) throw new Error('scene_repair_daily_cap') // KINEO-CONSERTO-GRATIS-2212 — nothing is bought past the daily cap
       const input = { ...scene.input, prompt: instruction + (kling ? encurtarPrompt2212(pedido, PROMPT_MAX_CONSERTO_2212 - instruction.length) : pedido.slice(0, 6000 - instruction.length)), ...(imageUrl && CLASSIC_I2V.has(scene.model) ? { image_url: imageUrl } : {}) } // KINEO-ELENCO-TRAVA-0311 — o still refeito com a folha vira o 1º quadro; o resto do payload assinado (e o prompt com a ficha) fica
       return submitFalQueueOnce(scene.model, input)
     },
