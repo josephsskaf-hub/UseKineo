@@ -233,9 +233,9 @@ async function verificar({ load, fonte }) {
     lib.includes('resolvedVoice = persona.voice') && /openai\.audio\.speech\.create\(\s*\{\s*model: 'tts-1-hd',\s*voice: resolvedVoice,/.test(lib),
     '(c) a voz alternativa segue a persona selecionada sem reativar o MiniMax')
   const clique = fonte(F.clique)
-  assert(clique.includes('genero: generoDoNarradorNoClaim(r)') && clique.includes('resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero)') && clique.includes('generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero)'), '(c) o aquecimento do clique fala a mesma voz')
+  assert(clique.includes('genero: generoDoNarradorNoClaim(r)') && clique.includes('resolveTtsVoiceIdentity(a.script, a.speed, a.vertical, tier, a.language, model, a.genero)') && clique.includes('generateTTS(a.script, a.speed, a.vertical, tier, a.language, a.genero, { prazoMs: a.prazoMs })'), '(c) o aquecimento do clique fala a mesma voz')
   const pre = fonte(F.prewarm)
-  assert(pre.includes('genero = generoDoNarradorNoClaim(carga.claim?.response)') && pre.includes('resolveTtsVoiceIdentity(script, speed, vertical, narrationTier, language, model, genero)') && pre.includes('generateTTS(script, speed, vertical, narrationTier, language, genero)'), '(c) o prewarm da aba aquece a MESMA voz do filme (o gênero do claim)')
+  assert(pre.includes('genero = generoDoNarradorNoClaim(carga.claim?.response)') && pre.includes('resolveTtsVoiceIdentity(script, speed, vertical, narrationTier, language, model, genero)') && pre.includes('generateTTS(script, speed, vertical, narrationTier, language, genero, {'), '(c) o prewarm da aba aquece a MESMA voz do filme (o gênero do claim)')
   assert(pre.includes("if (!carga || !carga.ok) return NextResponse.json({ warmed: false, reason: 'claim_unread' })") && pre.indexOf("reason: 'claim_unread'") < pre.indexOf('const identity = resolveTtsVoiceIdentity('), '(c) claim ilegível: não paga uma TTS que o filme talvez não use')
 
   // ── (d) a lista pedida (volta 2: só padrão explícito; a 2ª tentativa falhou = fica o 1º roteiro) ────────────────
