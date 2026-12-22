@@ -40,12 +40,13 @@ function acharTsc(base) {
 }
 const TSC = acharTsc(raiz)
 
-// narrationFit.ts e engineCost.ts nao importam nada: compilam sozinhos.
+// 22/12: desde 29/10 o preço lê também a chave e a tabela do Kling 4 pago; as três fontes reais compilam juntas.
 const saida = mkdtempSync(join(tmpdir(), 'kineo-degrau-'))
 const requerer = createRequire(join(saida, 'x.cjs'))
 mkdirSync(join(saida, 'src'), { recursive: true })
 writeFileSync(join(saida, 'src', 'narrationFit.ts'), semIdiomasFormatos2410(readFileSync(join(raiz, 'lib/narrationFit.ts'), 'utf8'), 'lib/narrationFit.ts')) // KINEO-IDIOMAS-FORMATOS-2410
-writeFileSync(join(saida, 'src', 'engineCost.ts'), readFileSync(join(raiz, 'lib/credits/engineCost.ts'), 'utf8'))
+writeFileSync(join(saida, 'src', 'engineCost.ts'), readFileSync(join(raiz, 'lib/credits/engineCost.ts'), 'utf8').replaceAll("'@/lib/kling4Paid", "'./kling4Paid"))
+for (const nome of ['kling4PaidPolicy', 'kling4PaidPricing']) writeFileSync(join(saida, 'src', nome + '.ts'), readFileSync(join(raiz, 'lib', nome + '.ts'), 'utf8').replaceAll("'@/lib/kling4Paid", "'./kling4Paid"))
 try {
   execFileSync(process.execPath, [
     TSC,

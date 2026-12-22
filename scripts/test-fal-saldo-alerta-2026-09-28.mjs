@@ -558,6 +558,13 @@ console.log('== 6. poll de clipe (rota real) ==')
       },
       '@/lib/credits/refund': { refundRenderCredits: async () => 0 },
       '@/lib/falAlert': falAlert,
+      // 22/12: a rota ganhou o Kling 4 e o reenvio de cena (29-30/10, 02/12). Aqui o filme é comum: nenhum dos dois entra; o aviso de saldo segue o real.
+      '@/lib/kling4Trial': { KLING4_T2V_MODEL: 'k4-t2v', KLING4_I2V_MODEL: 'k4-i2v', KLING4_REFERENCE_MODEL: 'k4-ref' },
+      '@/lib/kling4TrialAsyncStatus': { advanceKling4TrialStatus: async (a) => ({ kind: 'ordinary', claim: a.claim }), kling4TrialPollIdsMatch: (pedidos, c) => pedidos.length === c.falRequestIds.length && pedidos.every((id, i) => id === c.falRequestIds[i]) },
+      '@/lib/kling4PaidAsyncStatus': { kling4PaidMarker: () => null, kling4PaidPollIdsMatch: () => false, advanceKling4PaidStatus: async () => { throw new Error('filme comum não passa pelo Kling 4 pago') } },
+      '@/lib/cinematic/sceneRecovery': { sceneRetryPollIdsMatch: () => false, recoverSceneFailures: async () => ({ reenviadas: 0, segurar: false, claim: null }) },
+      '@/lib/cinematic/sceneFailureFinalizer': { finalizeSceneFailure: async () => { throw new Error('nem todas as cenas terminaram') } },
+      '@/lib/cinematic/filme15sSemH30212': { reservaTardiaDaPorta0212: () => false, portaComSlotNuloAbaixoDoPiso0212: () => false },
     }, { process: { env: { FAL_KEY: 'offline-only', NEXT_PUBLIC_SUPABASE_URL: 'https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY: 'offline-only' } } }, codigo)
     return M.GET({ nextUrl: new URL(`https://offline.invalid/api/cinematic-clip-status?generationId=${generationId}&ids=${encodeURIComponent(JSON.stringify(ids))}`) })
   }
