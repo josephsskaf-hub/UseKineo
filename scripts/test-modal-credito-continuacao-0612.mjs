@@ -97,7 +97,10 @@ async function run(legacy, mutation, studio = false) {
     assert.equal(read({reason:'creator'}) !== null, legacy, 'other engine walls stay with their original flag')
   }
   const actions = [], events = []
-  const context = { EPISODE_CREDIT_ENABLED:live, episodeModalVariant:products.episodeModalVariant, selectedEpisodeOffer:products.selectedEpisodeOffer,
+  const { firstFilmRenderHoldsCreditsWall } = world.l('@/lib/growth/firstFilmReadyGate1012')
+  // 22/12: a tela parada, sem filme em andamento e sem pergunta de saldo aberta; o site novo desligado, como em produção.
+  const context = { phase:'idle',firstFilmRenderHoldsCreditsWall,paredePerguntaRef:{current:null},siteNovoActive:false,
+    setAutoanalyzeSaldo:v=>actions.push('saldo:'+v),consumirAutoanalyze:k=>actions.push('consumido:'+k), EPISODE_CREDIT_ENABLED:live, episodeModalVariant:products.episodeModalVariant, selectedEpisodeOffer:products.selectedEpisodeOffer,
     episodeActor:owner, initialUserId:owner, selectedInThisEditor:{current:null}, searchParams:new URL(url,'https://fixture.invalid').searchParams,
     filmeDeOrigemDoLink:links.filmeDeOrigemDoLink, trialUi:null, trialActive:false, hasPaid:false,isStarter:false,isCreator:false,isStudio:false,
     notPaidProven:true,activationAccountStatus:'free',firstFilmFreeAvailable:false,filmsDelivered:1,selectedCost:preset.cost,credits:0,recentVideos:[],prompt,
@@ -122,8 +125,17 @@ async function run(legacy, mutation, studio = false) {
   assert.equal(events.at(-1).variant,'control','new draft from a previous episode link')
   open({initialUserId:'other'}); assert.equal(events.at(-1).variant,'control','unconfirmed identity')
   open({CARD_TRIAL_LIVE:true}); assert.equal(events.at(-1).variant,'card_entry_door','existing door')
+  { // filme em andamento segura a janela; a pergunta de saldo aberta termina quando a pessoa abre os planos
+    const before = [actions.length, events.length]
+    for (const phase of ['generating','fal_polling','avatar_polling','clips_ready','composing']) open({phase})
+    assert.deepEqual([actions.length, events.length], before, 'film in progress keeps the purchase window closed')
+    const pending = {current:{chave:'idea'}}
+    open({paredePerguntaRef:pending})
+    assert.equal(pending.current, null, 'opening the plans ends the pending question')
+    assert.ok(actions.includes('saldo:null') && actions.includes('consumido:idea') && actions.at(-1) === 'modal', 'the pending trigger is spent once and the plans open')
+  }
   const choose = extra => fromSource('function render(){'+jsx.getText()+';return null}', 'render()', {
-    EPISODE_CREDIT_ENABLED:live,episodeOffer:{},notPaidProven:true,isSubscriber:false,firstFilmFree:false,trialKineo1:null,trialSeedance15:null,
+    EPISODE_CREDIT_ENABLED:live,siteNovoActive:false,episodeOffer:{},notPaidProven:true,isSubscriber:false,firstFilmFree:false,trialKineo1:null,trialSeedance15:null,
     reason:'credits',refundOnFailure:true,loading:false,checkoutError:null,onClose(){},onSeePlans(){},onUpgrade:(t,b)=>[t,b],
     React:{createElement:(_type,props)=>props},ContinuationCreditModal:'wall',...extra })
   if (live) {

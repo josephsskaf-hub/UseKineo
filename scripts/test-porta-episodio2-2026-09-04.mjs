@@ -166,7 +166,8 @@ ok(bloco.includes('inherited_fits') && bloco.includes('unknown_quota') && bloco.
 // So o bloco da porta nova — o trecho ate o YouTube contem o painel de
 // compartilhar e a oferta de plano, que nao sao desta jogada.
 const copy = blocoPorta
-ok(copy.includes('Episode 2 of this story'), '4.1 a porta se chama pelo que ela faz')
+// 22/12: desde 26/10 o rótulo é "Plan episode 2": o clique abre a revisão antes de um filme novo.
+ok(copy.includes('Plan episode 2 of this story'), '4.1 a porta se chama pelo que ela faz')
 ok(/renders on Kineo 1[\s\S]{0,120}watermark/.test(copy),
   '4.2 o ramo gratis diz, na MESMA frase, que o filme sai com marca d agua')
 ok(/free on your account/.test(copy),

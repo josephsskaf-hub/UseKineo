@@ -30,7 +30,7 @@ function fixture({ status = 'done', url = '', amount = 70, age = OLD, kind = 'vi
   const responseHash = response ? C.avatarValueHash(response) : ''
   const metadata = { generation_id: GEN, status, fingerprint: 'fp-estorno', credit_cost: 70, ...(response ? { response, response_hash: responseHash } : {}) }
   metadata.authority = C.signAvatarClaim(SECRET, { claimId, userId: USER, generationId: GEN, status, fingerprint: metadata.fingerprint, creditCost: 70, ...(responseHash ? { responseHash } : {}) })
-  return { credit_debits: [{ render_id: REF, user_id: USER, amount, created_at: age, kind, refunded_at: refunded }], events: [{ id: claimId, user_id: USER, name: C.AVATAR_CLAIM_EVENT, path: C.AVATAR_CLAIM_PATH, session_id: GEN, metadata }], videos: [], avatar_jobs: [] }
+  return { credit_debits: [{ render_id: REF, user_id: USER, amount, created_at: age, kind, refunded_at: refunded }], events: [{ id: claimId, user_id: USER, name: C.AVATAR_CLAIM_EVENT, path: C.AVATAR_CLAIM_PATH, session_id: GEN, metadata, created_at: age /* 22/12: coluna real; desde 14/11 a leitura das reservas pagina por ela e recusa linha sem data */ }], videos: [], avatar_jobs: [] }
 }
 const contains = (obj, sub) => obj != null && Object.entries(sub).every(([k, v]) => v && typeof v === 'object' ? contains(obj[k], v) : obj[k] === v)
 const field = (row, key) => key.split(/->>?/).reduce((v, k) => v?.[k], row)

@@ -22,9 +22,10 @@ check('1.6 ideia curta segue ideia curta', detectPastedScript('the secret life o
 check('1.7 texto sem preâmbulo fica igual', semPreambuloDeChat('A dog runs on the beach') === 'A dog runs on the beach')
 const rota = semK4FaixaTeto0511(readFileSync(new URL('../app/api/generate-script/route.ts', import.meta.url), 'utf8'), 'app/api/generate-script/route.ts')
 check('1.8 o escritor liga a regra do pedido de produção', rota.includes("colado.reason === 'production_brief' ? `\\n\\n${PRODUCTION_BRIEF_RULE}`"))
-// 22/12: o escritor ganhou outras tentativas; TODA chamada segue lendo o tema sem preâmbulo (a única exceção é a história já condensada do pedido grande).
+// 22/12: o escritor ganhou outras tentativas; TODA chamada segue lendo o tema sem preâmbulo. Exceções: a história já separada do pedido grande e, uma vez
+// só, a 3ª tentativa (13/11), que embrulha o texto inteiro no "condense" depois de duas recusas.
 const temas = [...rota.matchAll(/this topic:\\n\\n' \+ ([\w.]+)/g)].map((m) => m[1])
-check('1.9 toda chamada ao escritor usa o tema sem preâmbulo', temas.filter((t) => t === 'temaDoEscritor').length >= 2 && temas.every((t) => t === 'temaDoEscritor' || t === 'novaTentativa.story'))
+check('1.9 toda chamada ao escritor usa o tema sem preâmbulo', temas.filter((t) => t === 'temaDoEscritor').length >= 2 && temas.every((t) => t === 'temaDoEscritor' || t === 'novaTentativa.story' || t === 'temaCondensado') && temas.filter((t) => t === 'temaCondensado').length <= 1 && rota.includes('if (historiaAceita === null && tentaCondensar({'))
 check('1.10 a regra proíbe narrar formato/música/duração', /Never narrate the request itself/.test(PRODUCTION_BRIEF_RULE))
 
 console.log('2) legenda')

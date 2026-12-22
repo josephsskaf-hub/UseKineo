@@ -129,7 +129,8 @@ equal([veo.duration, veo.generate_audio, veo.resolution], ['6s', false, '1080p']
 const h3 = cat.buildClipFalInput(req('h3', 15, { aspect: '1:1' }))
 equal([h3.duration, h3.aspect_ratio, h3.resolution], [15, '1:1', '768P'], 'H3: inteiro, 1:1, 768P')
 const sd = cat.buildClipFalInput(req('seedance', 12, { imageUrl: PHOTO }))
-equal([sd.duration, sd.aspect_ratio, sd.generate_audio, sd.image_url], ['12', 'auto', false, PHOTO], 'Seedance i2v: auto, sem áudio')
+// 22/12: desde 11/11 (o Seedance 1.5 saiu da fal) este trilho manda o corpo do H3 Max Turbo: segundos inteiros, 768P, e a foto define o formato.
+equal([sd.duration, 'aspect_ratio' in sd, 'generate_audio' in sd, sd.resolution, sd.prompt_expansion_mode, sd.image_url], [12, false, false, '768P', 'disabled', PHOTO], 'trilho seedance i2v: inteiro, 768P, formato da foto, sem reescrever o pedido')
 const k3 = cat.buildClipFalInput(req('hollywood', 7))
 equal([k3.duration, k3.generate_audio], ['7', false], 'Kling 3: sem áudio (preço de US$ 0,112/s)')
 const om = cat.buildClipFalInput(req('omni', 10, { imageUrl: PHOTO, aspect: '16:9' }))

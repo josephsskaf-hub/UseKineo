@@ -117,7 +117,7 @@ checa('(V2) caso real axel.dickburt: Veo 60→35 s devolve 41 (100 − 59)', COS
 // Reancorado KINEO-ESTRELA-DO-FILME-2026-09-29 [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4']: o `cost` ganhou, NA MESMA LINHA, a
 // sobretaxa da estrela (+ estrelaSobretaxaDe(duration), 0 sem estrela) — continua um `const` só, antes do claim e do débito; a
 // linha seguinte segue sendo `const duracaoCobrada = duration`. O preço entregue (V2) soma a mesma sobretaxa da duração entregue.
-checa('(V2) o preço assinado continua sendo o da duração pedida (claim intacto)', /    const cost = creditCostForDuration\(costQuality, true, duration\)(?: \+ estrelaSobretaxaDe\(duration\) \/\/ [^\n]*KINEO-ESTRELA-DO-FILME-2026-09-29[^\n]*)?\n    const duracaoCobrada = duration/.test(CIN) && CIN.includes('const upfrontDebit = await ensureCinematicDebit(cost)') && !/\n\s+cost = /.test(CIN))
+checa('(V2) o preço assinado continua sendo o da duração pedida (claim intacto)', /    let cost = creditCostForDuration\(costQuality, true, duration\)(?: \+ estrelaSobretaxaDe\(duration\) \/\/ [^\n]*KINEO-ESTRELA-DO-FILME-2026-09-29[^\n]*)?\n(?:    let paidKling4(?:Promo|Admin): [^\n]* = null\n){0,2}    const duracaoCobrada = duration/.test(CIN) && CIN.includes('const upfrontDebit = await ensureCinematicDebit(cost)') && (CIN.match(/\n\s+cost = [^\n]*/g) ?? []).map((l) => l.trim()).join() === 'cost = paidKling4Promo?.isFree ? 0 : kling4PaidCredits(duration)' && CIN.indexOf('      cost = paidKling4Promo?.isFree') < CIN.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)')) // 22/12: desde 29/10 só o Kling 4 pago troca o preço, uma vez, pela tabela dele e antes do débito
 const iV2 = CIN.indexOf('V2-PRECO-DA-DURACAO-ENTREGUE-2026-09-23 — autorização nominal')
 checa('(V2) o ajuste roda DEPOIS do débito e DEPOIS de a duração poder mudar', iV2 > CIN.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)') && iV2 > CIN.indexOf('const seguir = decideDurationFollowsScript({'))
 const blocoV2 = CIN.slice(iV2, CIN.indexOf('// #442 — in verbatim mode', iV2))
@@ -168,7 +168,7 @@ function mutante(nome, src, de, para, prova) {
 }
 mutante('clipe volta a 20.000', LIM_SRC, "  if (scriptMode === 'clip') return CLIP_PROMPT_MAX_CHARS\n", '', (m) => roda(m).analyzePromptMaxChars('clip') === 6000)
 mutante('Diretor esquece motores de IA', DIR_SRC, '  if ((DIRETOR_CINEMATIC_ENGINES as readonly string[]).includes(engine)) return CINEMATIC_DISPATCH_MAX_CHARS\n', '', (m) => roda(m, deps).diretorCharLimit('seedance') === tetoRota)
-mutante('teto da rota muda sem o Diretor saber', CIN, 'if (prompt.length > 12000) {', 'if (prompt.length > 9000) {', (m) => Number(m.match(/if \(prompt\.length > (\d+)\) \{\n\s+return NextResponse\.json\(\{ error: 'Prompt is too long\.' \}/)?.[1]) === D.CINEMATIC_DISPATCH_MAX_CHARS)
+mutante('teto da rota muda sem o Diretor saber', CIN, 'if (intake.text.length > 12000) {', 'if (intake.text.length > 9000) {', (m) => Number(m.match(/if \(intake\.text\.length > (\d+)\) \{\n\s+void writeServerEvent\(\{ name: 'cinematic_prompt_too_long'/)?.[1]) === D.CINEMATIC_DISPATCH_MAX_CHARS)
 
 console.log(`test-varredura-limites-2026-09-23: ${ok} ok, ${falhas.length} falha(s)`)
 if (falhas.length) process.exit(1)

@@ -264,7 +264,7 @@ async function provaDaPagina(mutar = {}) {
       actor, visitante, coraAllowed: false, personagemInicial: undefined, ideiaInicial: textoInicial, crypto: { randomUUID: () => ref },
       planSeries: true, readSeries: carregador({ mutar })('lib/kidsCartoon/seriesPlan.ts').readSeries,
       window: { location: { search: publicDraft ? '?volta=1&draft=' + ref : '' } },
-      URLSearchParams, readCartoonReturn: () => null, sceneArrival: { current: null },
+      URLSearchParams, readCartoonReturn: () => null, sceneArrival: { current: null }, resumedDraft: { current: null } /* 22/12: desde 15/12 a volta não repete um rascunho já reaberto */,
       transferredScript: carregador({ mutar })('lib/kidsCartoon/nextScene.ts').transferredScript,
       forgetGuestCartoon(value) { assert.equal(value, ref) },
       setReference() {}, setRestored(v) { restored = v }, setError(v) { error = v },

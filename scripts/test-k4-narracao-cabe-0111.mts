@@ -252,7 +252,8 @@ ok(rt.includes("voiceoverScript: verbatim && parsedScript.narration ? parsedScri
 ok(rt.includes('voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality)') && rt.includes('if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)'), '6 voz = a assinada no claim (vozCurta), língua e qualidade do claim')
 ok(rt.includes('if (kling4TrialCandidate && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6)) && kling4Fala?.cabe) {'), '6 só fala medida ≤ 15,5 s vai ao Kling 4')
 ok(rt.includes("reason: kling4Fala && !kling4Fala.cabe ? kling4Fala.reason : 'fallback_plan_unavailable'") && rt.includes('...(kling4Fala ? { narration_fit: kling4Fala } : {})'), '6 o desvio para o Seedance fica no claim (motivo + duração medida)')
-ok(!rt.includes('kling4TrialNarracaoCabe(') && !rt.includes('kling4Timing.voiceovers.join(') && !rt.slice(iFala - 2000, iReserva).includes('estSeconds'), '6 nenhum estimador na decisão do Kling 4')
+// 22/12: desde 11/11 o evento de desistência conta as palavras (palavras_antes); é o único uso permitido do texto somado.
+ok(!rt.includes('kling4TrialNarracaoCabe(') && !rt.replace("palavras_antes: kling4Timing.voiceovers.join(' ')", '').includes('kling4Timing.voiceovers.join(') && !rt.slice(iFala - 2000, iReserva).includes('estSeconds'), '6 nenhum estimador na decisão do Kling 4')
 
 console.log('== 7. simulação ("vai 16"): os 20 filmes reais no tamanho do alvo, com a duração REAL por palavra de cada um ==')
 // Cada filme: s/palavra = segundos medidos ÷ palavras (nos 5 que pararam no piso de 15 s, um teto: a fala real foi menor).

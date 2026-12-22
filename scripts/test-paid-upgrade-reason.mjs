@@ -3,10 +3,12 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const file = 'app/(dashboard)/generate/GenerateClient.tsx'
 const source = fs.readFileSync(file, 'utf8')
 const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const { firstFilmRenderHoldsCreditsWall } = createOfflineLoader()('@/lib/growth/firstFilmReadyGate1012')
 let opener
 function visit(node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'openOutOfCreditsModal') opener = node.getText(ast)
@@ -24,7 +26,10 @@ function run(input = {}, requested = 'credits', implementation = opener) {
     MRR_CONVERSION_ENABLED: true,
     // Here no selected episode exists. The companion guard executes the
     // opener with real episode receipts and the release both on and off.
-    CONTINUATION_CREDIT_MODAL_0612: false,
+    EPISODE_CREDIT_ENABLED: false, siteNovoActive: false,
+    // Idle editor: no film in progress and no pending balance question.
+    phase: 'idle', firstFilmRenderHoldsCreditsWall, paredePerguntaRef: { current: null },
+    setAutoanalyzeSaldo() {}, consumirAutoanalyze() {},
     notPaidProven: input.hasPaid !== true,
     conversionMetadata: surface => ({ offer_version: 'mrr0610_v1', offer_surface: surface }),
     hasPaid: false, isStarter: false, isCreator: false, isStudio: false,

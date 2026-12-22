@@ -37,19 +37,20 @@ const P = rodaPuro(polSrc)
 // REANCORADO NA E4 (KINEO-E4-SAIDA-B-2026-09-29, motivo: a E4 cumpriu a condição deste guardião — cota de Kineo 1 em 0 e
 // portão do Kineo 1 no servidor — e LIGA a saída B). O padrão passa a ser 'pais_rico'; o ramo 'todos' segue provado
 // abaixo por política injetada. A prova completa da E4 mora em scripts/test-e4-saida-b-cota-seedance-2026-09-29.mjs.
-// Reancorado 03/10 (KINEO-BRASIL-VOLTA): o fundador devolveu o BR à lista (03/10); a exclusão segue provada com PK/IN/NG/MX.
-const provaPadrao = (M) => M.FREE_FILM_POLICY === 'pais_rico' && ['PK', 'IN', 'NG', 'MX'].every((c) => M.filmeGratisPermitido(c) === false) && ['US', null, undefined, ''].every((c) => M.filmeGratisPermitido(c) === true) && ['PK', 'US', null].every((c) => M.filmeGratisPermitido(c, 'todos') === true)
-checa("padrão 'pais_rico' (E4): PK, IN, NG, MX sem filme grátis; US e sem país com; 'todos' injetado concede a todos", provaPadrao(P))
+// Reancorado 03/10 (KINEO-BRASIL-VOLTA): o fundador devolveu o BR à lista (03/10); a exclusão segue provada com PK/IN/NG/CO.
+// 22/12: em 04/11 o fundador liberou AR, ZA, TR, MX, MY e PR; o México passou para o lado de quem recebe.
+const provaPadrao = (M) => M.FREE_FILM_POLICY === 'pais_rico' && ['PK', 'IN', 'NG', 'CO'].every((c) => M.filmeGratisPermitido(c) === false) && ['US', null, undefined, ''].every((c) => M.filmeGratisPermitido(c) === true) && ['PK', 'US', null].every((c) => M.filmeGratisPermitido(c, 'todos') === true)
+checa("padrão 'pais_rico' (E4): PK, IN, NG, CO sem filme grátis; US e sem país com; 'todos' injetado concede a todos", provaPadrao(P))
 const provaB = (M) =>
-  ['PK', 'IN', 'NG', 'MX', 'BD', 'KE'].every((c) => M.filmeGratisPermitido(c, 'pais_rico') === false) &&
-  ['US', 'ES', 'GB', 'DE', 'PL', 'JP', 'AE', 'IL', 'BR', 'br', 'us', ' es '].every((c) => M.filmeGratisPermitido(c, 'pais_rico') === true) &&
+  ['PK', 'IN', 'NG', 'CO', 'BD', 'KE'].every((c) => M.filmeGratisPermitido(c, 'pais_rico') === false) &&
+  ['US', 'ES', 'GB', 'DE', 'PL', 'JP', 'AE', 'IL', 'BR', 'AR', 'ZA', 'TR', 'MX', 'MY', 'PR', 'br', 'us', ' es '].every((c) => M.filmeGratisPermitido(c, 'pais_rico') === true) &&
   [null, undefined, '', 'XX', 'T1', 'zzz'].every((c) => M.filmeGratisPermitido(c, 'pais_rico') === true)
-checa("'pais_rico': PK/IN/NG/MX/BD/KE → false; US/ES/GB/DE/PL/JP/AE/IL/BR → true; sem país/'XX' → true", provaB(P))
-checa('BR na lista (03/10) e MX fora; a lista é ISO-2 sem repetição', P.PAISES_FILME_GRATIS.includes('BR') && !P.PAISES_FILME_GRATIS.includes('MX') && P.PAISES_FILME_GRATIS.every((c) => /^[A-Z]{2}$/.test(c)) && new Set(P.PAISES_FILME_GRATIS).size === P.PAISES_FILME_GRATIS.length)
+checa("'pais_rico': PK/IN/NG/CO/BD/KE → false; US/ES/GB/DE/PL/JP/AE/IL/BR/AR/ZA/TR/MX/MY/PR → true; sem país/'XX' → true", provaB(P))
+checa('BR (03/10) e MX (04/11) na lista, CO fora; a lista é ISO-2 sem repetição', P.PAISES_FILME_GRATIS.includes('BR') && P.PAISES_FILME_GRATIS.includes('MX') && !P.PAISES_FILME_GRATIS.includes('CO') && P.PAISES_FILME_GRATIS.every((c) => /^[A-Z]{2}$/.test(c)) && new Set(P.PAISES_FILME_GRATIS).size === P.PAISES_FILME_GRATIS.length)
 checa('lista pedida pelo fundador inteira', ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'PL', 'CZ', 'LT', 'LV', 'EE', 'SK', 'SI', 'HR', 'GR', 'HU', 'RO', 'PT', 'ES', 'IT', 'FR', 'DE', 'NL', 'BE', 'LU', 'AT', 'SE', 'NO', 'DK', 'FI', 'IS', 'CH', 'MT', 'CY', 'JP', 'KR', 'SG', 'HK', 'TW', 'AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'IL'].every((c) => P.PAISES_FILME_GRATIS.includes(c)))
 checa("mutante (padrão volta a 'todos') → vermelho em \"'pais_rico' é o padrão\"", !provaPadrao(rodaPuro(trocar(polSrc, "export const FREE_FILM_POLICY: FreeFilmPolicy = 'pais_rico'", "export const FREE_FILM_POLICY: FreeFilmPolicy = 'todos'"))))
 checa('mutante (BR sai da lista de novo) → vermelho', !provaB(rodaPuro(trocar(polSrc, "  'BR', // KINEO-BRASIL-VOLTA", "  // KINEO-BRASIL-VOLTA"))))
-checa('mutante (MX entra na lista) → vermelho', !provaB(rodaPuro(trocar(polSrc, "  'US', 'CA',", "  'MX', 'US', 'CA',"))))
+checa('mutante (CO entra na lista) → vermelho', !provaB(rodaPuro(trocar(polSrc, "  'US', 'CA',", "  'CO', 'US', 'CA',"))))
 checa('mutante (sem país vira recusa) → vermelho', !provaB(rodaPuro(trocar(polSrc, '  if (c === null) return true\n', '  if (c === null) return false\n'))))
 checa('paisDoRequest lê x-vercel-ip-country e normaliza', P.paisDoRequest({ get: (n) => (n === 'x-vercel-ip-country' ? 'pk' : null) }) === 'PK' && P.paisDoRequest({ get: () => null }) === null && P.paisDoRequest(null) === null)
 
@@ -115,12 +116,15 @@ async function ativa({ country, politica }) {
   // ganha, além do clipe, os créditos de UM filme Seedance de 15 s (REGION_FREE_FILM_CREDITS) — o número vem do interruptor, não cravado.
   const filmeDeRegiao = politicaReal.REGION_FREE_FILM_LIVE === true ? politicaReal.REGION_FREE_FILM_CREDITS : 0
   // Reancorado 05/10 (KINEO-CLIPE-GRATIS-REGIAO, fundador item 1A): continua sem filme grátis, mas nasce com os 5 cr de 1 clipe de 5 s.
-  checa(`'pais_rico' (padrão real desde a E4): cadastro do PK nasce region_paid_only com os 5 cr do clipe grátis (${padraoReal.r.reason})`, padraoReal.r.reason === 'region_paid_only' && padraoReal.db.perfil.video_credits === 5 + filmeDeRegiao)
+  // 22/12: em 28/10 o fundador tirou o clipe grátis de quem está fora da lista; o número segue o interruptor (hoje 0).
+  const clipeDeRegiao = politicaReal.REGION_FREE_CLIP_PUBLIC === true ? politicaReal.REGION_FREE_CLIP_CREDITS : 0
+  checa('fora da lista não ganha crédito no cadastro (28/10): clipe e filme de região desligados', politicaReal.REGION_FREE_CLIP_PUBLIC === false && politicaReal.REGION_FREE_FILM_LIVE === false)
+  checa(`'pais_rico' (padrão real desde a E4): cadastro do PK nasce region_paid_only sem crédito além do que o interruptor manda (${padraoReal.r.reason})`, padraoReal.r.reason === 'region_paid_only' && padraoReal.db.perfil.video_credits === clipeDeRegiao + filmeDeRegiao)
   const hoje = await ativa({ country: 'PK', politica: 'todos' })
   checa(`'todos' (injetado): cadastro do PK ganha o trial como antes (${hoje.r.reason}, ${hoje.db.perfil.video_credits} cr)`, hoje.r.activated === true && hoje.db.perfil.trial_status === 'active' && hoje.db.perfil.video_credits === hoje.RT.TRIAL_GRANT_CREDITS && !hoje.eventos.some((e) => e.name === 'trial_region_excluded'))
   const pk = await ativa({ country: 'PK', politica: 'pais_rico' })
   const marca = pk.db.updates.find((u) => u.patch?.trial_status === 'region_paid_only')
-  checa(`'pais_rico' + PK: region_paid_only, 5 cr do clipe grátis (não o trial), evento com o país (${pk.r.reason})`, pk.r.activated === false && pk.r.reason === 'region_paid_only' && pk.db.perfil.trial_status === 'region_paid_only' && pk.db.perfil.video_credits === 5 + filmeDeRegiao && pk.eventos.some((e) => e.name === 'region_free_clip_granted' && e.metadata?.granted === true) && !!marca && marca.filtros.some(([k, c, v]) => k === 'is' && c === 'trial_status' && v === null) && pk.eventos.some((e) => e.name === 'trial_region_excluded' && e.metadata?.country === 'PK') && !pk.eventos.some((e) => e.name === 'trial_credits_granted'))
+  checa(`'pais_rico' + PK: region_paid_only, só os créditos do interruptor (não o trial), evento com o país (${pk.r.reason})`, pk.r.activated === false && pk.r.reason === 'region_paid_only' && pk.db.perfil.trial_status === 'region_paid_only' && pk.db.perfil.video_credits === clipeDeRegiao + filmeDeRegiao && pk.eventos.some((e) => e.name === 'region_free_clip_granted' && e.metadata?.granted === true) === (clipeDeRegiao > 0) && !!marca && marca.filtros.some(([k, c, v]) => k === 'is' && c === 'trial_status' && v === null) && pk.eventos.some((e) => e.name === 'trial_region_excluded' && e.metadata?.country === 'PK') && !pk.eventos.some((e) => e.name === 'trial_credits_granted'))
   const us = await ativa({ country: 'US', politica: 'pais_rico' })
   checa("'pais_rico' + US: trial concedido", us.r.activated === true && us.db.perfil.trial_status === 'active')
   const semPais = await ativa({ country: null, politica: 'pais_rico' })
@@ -160,7 +164,7 @@ console.log('== (d) posição da guarda e os 4 chamadores ==')
   ]
   for (const [f, linha] of chamadores) {
     const src = rd(f)
-    checa(`${f}: passa o país do request ao grant`, src.split('\n').includes(linha) && src.includes("import { paisDoRequest } from '@/lib/freeFilmPolicy'") && (src.split('await maybeActivateReverseTrial({').length - 1) === 1)
+    checa(`${f}: passa o país do request ao grant`, src.split('\n').includes(linha) && /import \{ (?:paisDaListaConfirmado, )?paisDoRequest \} from '@\/lib\/freeFilmPolicy'/.test(src) && (src.split('await maybeActivateReverseTrial({').length - 1) === 1)
   }
 }
 
