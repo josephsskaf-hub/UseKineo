@@ -3,10 +3,13 @@
 // existiam só para a conta da casa (voicePilot). Aqui: compara o que a transcrição ouviu com o roteiro; se quase nada bate, regrava até 2 vezes
 // e fica com a melhor. NUNCA recusa o filme: sem tomada melhor, segue a original (a legenda sai do roteiro).
 import { escritaDivergente } from '@/lib/escritaDaLegenda'
+import { falarNumerosParaTts } from '@/lib/falaNumeros'
 
 export const VOZ_CONFERIDA_EVENTO_2212 = 'voz_conferida_2212'
 export const VOZ_CONFERIDA_TENTATIVAS_2212 = 2
 export const VOZ_CONFERIDA_ORCAMENTO_MS_2212 = 45_000
+/** A rota morre em 300 s: sem este tempo livre para montar e enviar, não regrava. */
+export const VOZ_CONFERIDA_RESERVA_MS_2212 = 150_000
 // Medido em 297 vozes de clientes (19/11 a 22/12): as boas ficam em 76% das letras ou mais; as emboladas, de 37% a 73%.
 export const VOZ_LETRAS_MINIMAS_2212 = 0.75
 export const VOZ_PALAVRAS_MINIMAS_2212 = 0.7
@@ -26,7 +29,16 @@ function emComum(a: readonly string[], b: readonly string[]): number {
   return antes[b.length]
 }
 
-export function notaDaVoz2212(roteiro: string, palavras: readonly Palavra[] | null | undefined): NotaDaVoz2212 {
+/** A narração lê número por extenso ("1987" vira "mil novecentos...") e a transcrição escreve de um jeito ou do outro: vale a melhor das leituras. */
+export function notaDaVoz2212(roteiro: string, palavras: readonly Palavra[] | null | undefined, lingua?: unknown): NotaDaVoz2212 {
+  const crua = notaCrua(roteiro, palavras)
+  if (crua.estado !== 'embolada') return crua
+  const falado = falarNumerosParaTts(String(roteiro ?? ''), lingua).texto, ouvido = (palavras ?? []).map((w) => String(w?.word ?? '')).join(' ')
+  const leituras = [crua, notaCrua(falado, palavras), notaCrua(falado, [{ word: falarNumerosParaTts(ouvido, lingua).texto, start: 0, end: 1 }])]
+  return leituras.find((n) => n.estado === 'ok') ?? leituras.filter((n) => n.estado === 'embolada').reduce((a, b) => (b.letras > a.letras ? b : a))
+}
+
+function notaCrua(roteiro: string, palavras: readonly Palavra[] | null | undefined): NotaDaVoz2212 {
   const semProva: NotaDaVoz2212 = { estado: 'sem_prova', palavras: 0, letras: 0 }
   const a = tokens(String(roteiro ?? '')), b = tokens((palavras ?? []).map((w) => String(w?.word ?? '')).join(' '))
   const A = Array.from(a.join('')), B = Array.from(b.join(''))
@@ -36,25 +48,39 @@ export function notaDaVoz2212(roteiro: string, palavras: readonly Palavra[] | nu
   return { estado: l < VOZ_LETRAS_MINIMAS_2212 && p < VOZ_PALAVRAS_MINIMAS_2212 ? 'embolada' : 'ok', palavras: Math.round(p * 1000) / 1000, letras: Math.round(l * 1000) / 1000 }
 }
 
+/** Uma gravação travada não come o tempo da montagem. */
+async function ate<T>(promessa: Promise<T>, ms: number): Promise<T> {
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([promessa, new Promise<never>((_, erro) => { relogio = setTimeout(() => erro(new Error('voz_conferida_tempo')), Math.max(1, ms)) })])
+  } finally { clearTimeout(relogio) }
+}
+
 export async function conferirVoz2212<A, W extends Palavra>(p: {
   roteiro: string
   palavras: readonly W[] | null | undefined
   segundos: number
-  /** A maior duração que cabe no filme; a tomada nova nunca fica mais longa que ela nem que a original. */
+  lingua?: unknown
+  /** O que cabe na imagem do filme. A tomada nova NUNCA passa disso, mesmo que a original passe: fala inteira além do fim recusaria o filme. */
   tetoSegundos: number
-  gravar: (tentativa: number) => Promise<{ audio: A; segundos: number; palavras: W[] }>
+  /** Tempo que ainda resta à rota (ms); sem folga, não regrava. */
+  restanteMs?: number
+  /** `ritmo` maior que 1 quando a tomada anterior passou do teto. */
+  gravar: (tentativa: number, ritmo: number) => Promise<{ audio: A; segundos: number; palavras: W[] }>
   agora?: () => number
 }): Promise<{ trocar: false | { audio: A; segundos: number; palavras: W[] }; antes: NotaDaVoz2212; depois: NotaDaVoz2212 | null; tentativas: number }> {
   const agora = p.agora ?? Date.now, inicio = agora()
-  const antes = notaDaVoz2212(p.roteiro, p.palavras)
+  const orcamento = Math.min(VOZ_CONFERIDA_ORCAMENTO_MS_2212, (p.restanteMs ?? Infinity) - VOZ_CONFERIDA_RESERVA_MS_2212)
+  const antes = notaDaVoz2212(p.roteiro, p.palavras, p.lingua)
   if (antes.estado !== 'embolada') return { trocar: false, antes, depois: null, tentativas: 0 }
-  let melhor: { audio: A; segundos: number; palavras: W[] } | null = null, nota: NotaDaVoz2212 | null = null, tentativas = 0
-  while (tentativas < VOZ_CONFERIDA_TENTATIVAS_2212 && nota?.estado !== 'ok' && agora() - inicio < VOZ_CONFERIDA_ORCAMENTO_MS_2212) {
+  let melhor: { audio: A; segundos: number; palavras: W[] } | null = null, nota: NotaDaVoz2212 | null = null, tentativas = 0, ritmo = 1
+  while (tentativas < VOZ_CONFERIDA_TENTATIVAS_2212 && nota?.estado !== 'ok' && agora() - inicio < orcamento) {
     tentativas++
     try {
-      const t = await p.gravar(tentativas)
-      if (!(t.segundos > 0.5) || t.segundos > Math.max(p.tetoSegundos, p.segundos)) continue
-      const n = notaDaVoz2212(p.roteiro, t.palavras)
+      const t = await ate(p.gravar(tentativas, ritmo), orcamento - (agora() - inicio))
+      if (!(t.segundos > 0.5)) continue
+      if (t.segundos > p.tetoSegundos) { ritmo = Math.min(1.15, (ritmo * t.segundos) / Math.max(1, p.tetoSegundos - 0.3)); continue }
+      const n = notaDaVoz2212(p.roteiro, t.palavras, p.lingua)
       // Só troca por prova: tomada boa, ou claramente melhor que a original.
       if (n.estado === 'ok' || (n.estado === 'embolada' && n.letras >= antes.letras + 0.15 && n.letras > (nota?.letras ?? 0))) { melhor = t; nota = n }
     } catch { /* a voz original continua; a falha da regravação nunca derruba o filme */ }
