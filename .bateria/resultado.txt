@@ -1,0 +1,18 @@
+execucao 51182712285 · tipos success
+
+## RESUMO
+total 8 · verdes 5 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-events-identity-stamp.mjs
+test-estorno-narracao-1310.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
