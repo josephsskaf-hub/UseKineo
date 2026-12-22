@@ -24,7 +24,7 @@
 import { retiredVideoModel } from '../cinematic/newFilmPolicy'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { CLASSIC, CLASSIC_I2V, SEEDANCE_MODEL, SEEDANCE_I2V_MODEL, KLING_MODEL, KLING_I2V_MODEL, VEO_MODEL, VEO_I2V_MODEL, H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
-import { cenasKling4ParaRefazer, emendarCenaKling4 } from '@/lib/freeRedo/kling4Scene'
+import { cenasDoTrialParaPortao2212, cenasKling4ParaRefazer, emendarCenaKling4 } from '@/lib/freeRedo/kling4Scene'
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'
 import { FREE_REDO_FILM_PATH, FREE_REDO_FILM_QUALITIES, filmQualityCovered } from '@/lib/freeRedo/public'
 
@@ -273,7 +273,7 @@ export interface CenaRefazivel {
   text: string
   clipUrl: string
   input: Record<string, unknown>
-  interval?: { start: number; duration: number; originalUrl: string; originalSeconds: 15 }
+  interval?: { start: number; duration: number; originalUrl: string; originalSeconds: 15; tail?: number } // KINEO-CONSERTO-GRATIS-2212 — tail: the closing frames past 15 s
   previewStart?: number
 }
 
@@ -328,6 +328,14 @@ export function cenasDoFilme(claim: ClaimParaRefazer | null | undefined, userId:
     out.push({ index: i, model: vivo.model, seconds: Number.isFinite(dur) && dur > 0 ? dur : null, text: textoDaCena(response, i), clipUrl, input: vivo.input }) // KINEO-SEEDANCE-SAI-1111 — era: model, input: raw
   }
   return out
+}
+
+/** KINEO-CONSERTO-GRATIS-2212 — as cenas que o portão do filme grátis pode consertar: no filme grátis de um clipe só (Gemini ou Kling), as três
+ * do plano assinado; em qualquer outro, a mesma lista de sempre. O botão de refazer da cliente continua em cenasDoFilme. */
+export function cenasDoPortao2212(claim: ClaimParaRefazer | null | undefined, userId: string, source: unknown): CenaRefazivel[] {
+  if (!claim || claim.userId !== userId || (claim.status !== 'settled' && claim.status !== 'released')) return []
+  if (kling4TrialEngineFromClaim(claim.response) === 'kling4') return cenasDoTrialParaPortao2212(claim, source).filter(scene => !retiredVideoModel(scene.model))
+  return cenasDoFilme(claim, userId, source)
 }
 
 /** A entrada da cena nova: o payload assinado, com o pedido de variação no fim do prompt e semente nova (se houver). */

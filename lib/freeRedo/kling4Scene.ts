@@ -1,4 +1,4 @@
-import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-SEEDANCE-SAI-1111 — era SEEDANCE_MODEL, SEEDANCE_I2V_MODEL (o Seedance 1.5 sai da fal em 11/11)
+import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL, KLING_I2V_MODEL, KLING_MODEL } from '@/lib/classicSceneRetry' // KINEO-SEEDANCE-SAI-1111 — era SEEDANCE_MODEL, SEEDANCE_I2V_MODEL (o Seedance 1.5 sai da fal em 11/11)
 import { seedanceSecondsForFreeKlingScene } from '@/lib/cinematic/refazerGratis2810'
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'
 import type { CenaRefazivel, ClaimParaRefazer } from '@/lib/freeRedo/core'
@@ -84,12 +84,67 @@ export function cenasKling4ParaRefazer(claim: ClaimParaRefazer, source: unknown,
   return out
 }
 
+/** Prompt ceiling of the current repair engine. */
+export const PROMPT_MAX_CONSERTO_2212 = 2500
+const CLIPES_DO_TRIAL_2212: ReadonlySet<string> = new Set([
+  'kling/v4/text-to-video', 'kling/v4/image-to-video', 'kling/v4/reference-to-video',
+  'google/gemini-omni-flash/v1.2/text-to-video', 'google/gemini-omni-flash/v1.2/image-to-video', 'google/gemini-omni-flash/v1.2/reference-to-video',
+])
+
+/** Whole sentences first; a hard cut only when the first sentence alone is over the ceiling. */
+export function encurtarPrompt2212(text: string, max: number): string {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '))
+  return end >= max * .5 ? cut.slice(0, end + 1) : cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trimEnd()
+}
+
+/**
+ * KINEO-CONSERTO-GRATIS-2212 — the delivery gate's own list. The 15 s trial film is one clip (Gemini or Kling) with a signed
+ * three-shot plan, and each shot keeps its own still. The gate repairs one shot on an engine still in use. The customer-facing
+ * scene redo keeps reading cenasDoFilme and does not change.
+ */
+export function cenasDoTrialParaPortao2212(claim: ClaimParaRefazer, source: unknown): CenaRefazivel[] {
+  const response = claim.response
+  if (kling4TrialEngineFromClaim(response) !== 'kling4' || claim.falModels.length !== 1 || !CLIPES_DO_TRIAL_2212.has(claim.falModels[0])) return []
+  const original = claim.authorizedCompletedUrls[0]
+  const plan = (response!.kling4_trial as Obj).scene_plan
+  if (!https(original) || !Array.isArray(plan) || plan.length !== 3) return []
+  let end = 0
+  for (const raw of plan) {
+    const p = raw as Obj
+    if (!p || typeof p !== 'object' || !near(num(p.start_seconds), end) || seedanceSecondsForFreeKlingScene(p.duration_seconds) === null ||
+        typeof p.prompt !== 'string' || p.prompt.trim().length < 20 || p.prompt.length > 5800 ||
+        !(p.still_url === null || p.still_url === undefined || https(p.still_url))) return []
+    end += num(p.duration_seconds)
+  }
+  if (!near(end, 15)) return []
+  const list = segments(source), out: CenaRefazivel[] = []
+  for (let i = 0; i < plan.length; i++) {
+    const p = plan[i] as Obj, start = num(p.start_seconds), duration = num(p.duration_seconds), until = start + duration
+    const candidates = [...new Set(list.filter(s => s.start < until - EPS && s.end > start + EPS).map(s => s.item.source).filter(https))]
+    // Anything that is not the signed clip has to be a shot repaired before, inside this same interval.
+    const valid = candidates.filter(url => covers(list, url, start, until, original) &&
+      (url === original || list.every(s => s.item.source !== url || s.start >= start - EPS && s.end <= until + 1 + EPS)))
+    if (valid.length !== 1) continue
+    // A film a little over 15 s closes on the last frames of the clip: the repaired last shot has to reach that end too.
+    const over = i === plan.length - 1 ? r6(Math.max(0, ...list.filter(s => s.item.source === valid[0]).map(s => s.end)) - 15) : 0
+    const tail = over > EPS && over <= 1 ? over : 0
+    const seconds = duration + tail <= 5 ? 5 : 10
+    const still = https(p.still_url) ? p.still_url : null
+    out.push({ index: i, model: still ? KLING_I2V_MODEL : KLING_MODEL, seconds, text: String(p.text || p.description || '').slice(0, 280), clipUrl: valid[0],
+      input: { prompt: p.prompt, duration: String(seconds), ...(still ? { image_url: still } : { aspect_ratio: '9:16' }) },
+      interval: { start, duration, originalUrl: original, originalSeconds: 15, ...(tail ? { tail } : {}) }, previewStart: valid[0] === original ? start : 0,
+    })
+  }
+  return out
+}
+
 /** Cut only the selected absolute interval. Split original Kling loops at 15s to preserve their exact source time. */
 export function emendarCenaKling4(source: Obj, scene: CenaRefazivel, newUrl: string): { source: Obj; trocados: number } {
   const window = scene.interval
   if (!window || !https(newUrl) || !covers(segments(source), scene.clipUrl, window.start, window.start + window.duration, window.originalUrl)) return { source, trocados: 0 }
   const copy = JSON.parse(JSON.stringify(source)) as Obj
-  const start = window.start, end = start + window.duration
+  const start = window.start, end = start + window.duration + (window.tail ?? 0) // KINEO-CONSERTO-GRATIS-2212 — + the closing frames past 15 s
   let inserted = false
   const walk = (parent: Obj, offset: number) => {
     if (!Array.isArray(parent.elements)) return
@@ -112,7 +167,7 @@ export function emendarCenaKling4(source: Obj, scene: CenaRefazivel, newUrl: str
       }
       keep(at, Math.min(start, until))
       if (!inserted) {
-        next.push({ ...item, time: r6(start - offset), duration: window.duration, source: newUrl, trim_start: 0, loop: true, volume: '0%' })
+        next.push({ ...item, time: r6(start - offset), duration: r6(end - start), source: newUrl, trim_start: 0, loop: true, volume: '0%' })
         inserted = true
       }
       keep(Math.max(end, at), until)

@@ -1,0 +1,151 @@
+// KINEO-CONSERTO-GRATIS-2212 — the delivery gate can repair one shot of the 15 s trial film again.
+// Runs the real modules with fake database and providers: no network, no environment files, no paid render.
+// Usage: node scripts/test-conserto-gratis-2212.mjs   (cwd = repository root)
+import assert from 'node:assert/strict'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const clone = x => JSON.parse(JSON.stringify(x))
+const forbidden = () => { throw Error('External action forbidden') }
+const CLIP = 'https://fixture.invalid/clip.mp4', NEW = 'https://fixture.invalid/repaired.mp4'
+const OMNI = 'google/gemini-omni-flash/v1.2/image-to-video', K4 = 'kling/v4/image-to-video'
+const K25_I2V = 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', K25_T2V = 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video'
+const seg = (time, duration, trim_start) => ({ type: 'video', track: 2, time, duration, trim_start, loop: false, source: CLIP })
+const source = (over = 0) => ({ duration: 15 + over, elements: [seg(0, 15, 0), ...(over ? [seg(15, over, 15 - over)] : []),
+  { type: 'text', track: 5, time: 0, duration: 15 + over, text: 'Canonical caption' }, { type: 'audio', track: 1, time: 0, duration: 15, source: 'https://fixture.invalid/voice.mp3' }] })
+const plan = ({ durations = [4, 6, 5], stills = [true, true, true], size = 0 } = {}) => {
+  let at = 0
+  return durations.map((d, i) => { const p = { start_seconds: at, duration_seconds: d, prompt: `Shot ${i}: a red fox carries a lantern through a misty forest at night.` + ' The lantern glows softly on wet leaves.'.repeat(size), text: `line ${i}`, still_url: stills[i] ? `https://fixture.invalid/still-${i}.jpg` : null }; at += d; return p })
+}
+const claimOf = ({ model = OMNI, scenes = plan(), engine = 'kling4', status = 'settled', userId = 'owner-a' } = {}) => ({
+  userId, engine: 'seedance', quality: 'cinematic_ai', generationId: 'generation-a', status, resolutionReference: 'cinematic-debit-a', falModels: [model], authorizedCompletedUrls: [CLIP],
+  response: { duration: 15, quality: 'cinematic_ai', aspect: '9:16', kling4_trial: { version: 'kling4_trial_2810', engine_used: engine, scene_plan: scenes, country: 'US' },
+    scene_fal_inputs: [{ prompt: 'whole film prompt', duration: 15, multi_prompt: model === K4 ? scenes.map(s => ({ prompt: s.prompt, duration: String(s.duration_seconds) })) : undefined }] },
+})
+const load = (mutate = {}, mocks = {}) => createOfflineLoader({ env: { FAL_KEY: 'offline-placeholder' }, mocks: {
+  '@fal-ai/client': { fal: { config: forbidden, queue: { status: forbidden, result: forbidden } } }, '@/lib/falQueue': { submitFalQueueOnce: forbidden },
+  '@/lib/compose': { pollCreatomateRender: forbidden, submitCreatomateRender: forbidden }, '@/lib/regua95/pixelScore': { scorePixel: forbidden },
+  '@/lib/credits/refund': { refundRenderCredits: forbidden }, ...mocks }, source: (rel, text) => mutate[rel] ? mutate[rel](text.replace(/\r\n/g, '\n')) : text })
+const swap = (from, to) => text => { assert.equal(text.split(from).length, 2, 'mutant target missing: ' + from.slice(0, 60)); return text.replace(from, () => to) }
+const CORE = 'lib/freeRedo/core.ts', SCENE = 'lib/freeRedo/kling4Scene.ts', SERVER = 'lib/free15GateServer.ts'
+let checks = 0
+const check = async (name, fn) => { await fn(); checks++; console.log('PASS ' + name) }
+
+const core = load()(CORE), scene = load()(SCENE)
+await check('Gemini and Kling trial films expose the three signed shots on an engine in use', () => {
+  for (const model of [OMNI, 'google/gemini-omni-flash/v1.2/reference-to-video', K4]) {
+    const list = core.cenasDoPortao2212(claimOf({ model }), 'owner-a', source())
+    assert.deepEqual(clone(list.map(s => [s.index, s.model, s.seconds, s.input.duration, s.input.image_url, s.interval.start, s.interval.duration])), [
+      [0, K25_I2V, 5, '5', 'https://fixture.invalid/still-0.jpg', 0, 4], [1, K25_I2V, 10, '10', 'https://fixture.invalid/still-1.jpg', 4, 6], [2, K25_I2V, 5, '5', 'https://fixture.invalid/still-2.jpg', 10, 5]])
+    assert.ok(list.every(s => !/minimax|hailuo|h3/.test(s.model) && !('aspect_ratio' in s.input)))
+  }
+})
+await check('a shot with no still goes text-to-video in 9:16', () => {
+  const s = core.cenasDoPortao2212(claimOf({ scenes: plan({ stills: [true, false, true] }) }), 'owner-a', source())[1]
+  assert.deepEqual([s.model, s.input.aspect_ratio, 'image_url' in s.input], [K25_T2V, '9:16', false])
+})
+await check('other owner, open claim, unknown clip engine, broken plan or foreign media: nothing to repair', () => {
+  assert.equal(core.cenasDoPortao2212(claimOf(), 'owner-b', source()).length, 0)
+  assert.equal(core.cenasDoPortao2212(claimOf({ status: 'pending' }), 'owner-a', source()).length, 0)
+  assert.equal(core.cenasDoPortao2212(claimOf({ model: 'minimax/h3-max-turbo/text-to-video' }), 'owner-a', source()).length, 0)
+  assert.equal(core.cenasDoPortao2212(claimOf({ scenes: plan({ durations: [4, 6, 6] }) }), 'owner-a', source()).length, 0)
+  const foreign = source(); foreign.elements[0].source = 'https://fixture.invalid/other.mp4'
+  assert.equal(core.cenasDoPortao2212(claimOf(), 'owner-a', foreign).length, 0)
+})
+await check('the customer-facing scene redo list did not change', () => {
+  assert.equal(core.cenasDoFilme(claimOf(), 'owner-a', source()).length, 0)
+  assert.equal(core.cenasDoFilme(claimOf({ model: K4 }), 'owner-a', source()).length, 0)
+})
+const videos = src => src.elements.filter(e => e.type === 'video').map(e => [e.time, e.duration, e.trim_start, e.source === NEW ? 'new' : 'old'])
+await check('only the chosen interval is replaced; voice, captions and the original object stay', () => {
+  const src = source(), before = clone(src), s = core.cenasDoPortao2212(claimOf(), 'owner-a', src)[1], out = core.trocarCena(src, s, NEW)
+  assert.equal(out.trocados, 1); assert.deepEqual(clone(src), before)
+  assert.deepEqual(clone(videos(out.source)), [[0, 4, 0, 'old'], [4, 6, 0, 'new'], [10, 5, 10, 'old']])
+  assert.deepEqual(clone(out.source.elements.filter(e => e.type !== 'video')), before.elements.filter(e => e.type !== 'video'))
+  assert.equal(core.cenasDoPortao2212(claimOf(), 'owner-a', out.source).length, 3, 'the repaired film can still be read')
+})
+await check('a film a little over 15 s never flashes the old last shot', () => {
+  const src = source(.4), s = core.cenasDoPortao2212(claimOf(), 'owner-a', src)[2], out = core.trocarCena(src, s, NEW)
+  assert.deepEqual([s.seconds, s.input.duration], [10, '10'])
+  assert.deepEqual(clone(videos(out.source)), [[0, 10, 0, 'old'], [10, 5.4, 0, 'new']])
+  const middle = core.trocarCena(src, core.cenasDoPortao2212(claimOf(), 'owner-a', src)[0], NEW)
+  assert.deepEqual(clone(videos(middle.source)), [[0, 4, 0, 'new'], [4, 11, 4, 'old'], [15, .4, 14.6, 'old']])
+})
+await check('long prompts end on a sentence inside the engine ceiling', () => {
+  const text = 'One short sentence here. '.repeat(200), cut = scene.encurtarPrompt2212(text, 2400)
+  assert.ok(cut.length <= 2400 && cut.length > 2300 && cut.endsWith('.')); assert.equal(scene.encurtarPrompt2212('Short.', 2400), 'Short.')
+  assert.ok(scene.encurtarPrompt2212('word '.repeat(900), 2400).length <= 2400)
+})
+
+const good = { score: 95, cap_limit: 100, caps: [], evidence_status: 'complete', caption_language_ok: true, caption_legible: true, identity_consistent: true, frames: [] }
+const badText = { ...good, score: 60, cap_limit: 85, caps: ['invented text'], frames: [{ i: 4, t: 7, issues: ['invented_text'] }] }
+function harness({ judgments, claim = claimOf(), repairs = 1, countError = null, mutate = {} } = {}) {
+  let row = null; const calls = { fal: [], render: [], filters: [] }, queue = [...judgments]
+  const db = { from() {
+    let op = 'select', patch = null, head = false; const filters = []
+    const q = { select(_c, o) { head = head || !!o?.head; return q }, eq(k, v) { filters.push([k, v]); return q }, gte(k, v) { filters.push([k, v]); return q }, not(...a) { filters.push(a); return q },
+      update(v) { op = 'update'; patch = v; return q }, async insert(v) { row = clone(v); return { error: null } }, async upsert() { return { error: null } },
+      then(ok, no) { if (head) calls.filters.push(clone(filters)); return Promise.resolve(head ? { count: countError ? null : repairs, error: countError } : { data: null, error: null }).then(ok, no) },
+      async maybeSingle() {
+        const hit = row && filters.every(([k, v]) => (k === 'metadata->>authority' ? row.metadata.authority : row[k]) === v)
+        if (op === 'update') { if (!hit) return { data: null, error: null }; row = { ...row, ...clone(patch) }; return { data: { id: row.id }, error: null } }
+        return { data: hit ? clone(row) : null, error: null }
+      } }
+    return q
+  } }
+  const lib = load(mutate, {
+    '@fal-ai/client': { fal: { config() {}, queue: { status: async (_m, { requestId }) => ({ status: 'COMPLETED', request_id: requestId }), result: async () => ({ data: { video: { url: NEW } } }) } } },
+    '@/lib/falQueue': { submitFalQueueOnce: async (model, input) => { calls.fal.push(clone({ model, input })); return 'request-a' } },
+    '@/lib/compose': { submitCreatomateRender: async src => { calls.render.push(clone(src)); return 'render-b' }, pollCreatomateRender: async () => ({ status: 'succeeded', url: 'https://fixture.invalid/final-b.mp4', snapshotUrl: null, exactDurationSeconds: 15 }) },
+    '@/lib/regua95/pixelScore': { scorePixel: async () => queue.shift() ?? good },
+  })(SERVER)
+  const context = { db, secret: 'offline-signing-key', userId: 'owner-a', renderId: 'render-a' }
+  const media = { url: 'https://fixture.invalid/final.mp4', snapshotUrl: null, durationSeconds: 15 }
+  return { calls, lib, state: () => row.metadata.state, async run() {
+    assert.equal(await lib.storeFree15Gate({ ...context, state: { version: 'free15-gate-v1', status: 'ready', source: source(), captionElements: [], captionEvidence: null, context: { asked: 'fox', narration: 'A fox.', language: 'en' }, attempted: false, reason: 'awaiting_assembly', updatedAt: Date.now() } }), true)
+    let out; for (let i = 0; i < 12; i++) { out = await lib.runFree15Gate({ ...context, claim, media }); if (out.status !== 'pending') return out } return out
+  } }
+}
+
+await check('defect in shot 1 → one repair, one new render, second reading passes', async () => {
+  const h = harness({ judgments: [badText, good] }), out = await h.run()
+  assert.equal(out.status, 'passed'); assert.equal(out.media.url, 'https://fixture.invalid/final-b.mp4')
+  assert.equal(h.calls.fal.length, 1); assert.equal(h.calls.render.length, 1)
+  assert.deepEqual([h.calls.fal[0].model, h.calls.fal[0].input.duration, h.calls.fal[0].input.image_url], [K25_I2V, '10', 'https://fixture.invalid/still-1.jpg'])
+  assert.ok(h.calls.fal[0].input.prompt.startsWith('Repair this shot:') && h.calls.fal[0].input.prompt.includes('red fox'))
+  assert.deepEqual(videos(h.calls.render[0]), [[0, 4, 0, 'old'], [4, 6, 0, 'new'], [10, 5, 10, 'old']])
+})
+await check('still bad after the repair → one attempt only, marked as failed', async () => {
+  const h = harness({ judgments: [badText, badText] }), out = await h.run()
+  assert.deepEqual([out.status, h.calls.fal.length, h.calls.render.length], ['failed', 1, 1])
+})
+await check('the prompt that reaches the engine never passes its ceiling', async () => {
+  const h = harness({ judgments: [badText, good], claim: claimOf({ scenes: plan({ size: 90 }) }) }); await h.run()
+  assert.ok(h.calls.fal[0].input.prompt.length <= 2500 && h.calls.fal[0].input.prompt.length > 1500)
+})
+await check('past the daily limit, or when it cannot be read: nothing is bought and the original film stands', async () => {
+  for (const extra of [{ repairs: 11 }, { countError: { message: 'down' } }]) {
+    const h = harness({ judgments: [badText], ...extra }), out = await h.run()
+    assert.deepEqual([out.status, out.reason, h.calls.fal.length, h.calls.render.length, out.media.url], ['failed', 'scene_repair_submit_failed', 0, 0, 'https://fixture.invalid/final.mp4'])
+  }
+  const last = harness({ judgments: [badText, good], repairs: 10 }); assert.equal((await last.run()).status, 'passed')
+  assert.deepEqual(last.calls.filters[0].filter(f => f[0] !== 'created_at'), [['name', 'free15_delivery_gate'], ['metadata->state->>attempted', 'true'], ['metadata->state->>sceneIndex', 'is', null]])
+})
+await check('a clean film spends nothing', async () => { const h = harness({ judgments: [good] }); assert.equal((await h.run()).status, 'passed'); assert.equal(h.calls.fal.length, 0) })
+
+await check('mutant: the old list leaves the defect with no shot to repair', async () => {
+  const h = harness({ judgments: [badText], mutate: { [SERVER]: swap('scenes: source => cenasDoPortao2212(', 'scenes: source => cenasDoFilme(') , } }).lib
+  assert.ok(h)
+  const old = core.cenasDoFilme(claimOf(), 'owner-a', source()), gate = load()('lib/free15Gate.ts')
+  const state = { source: source(), context: {}, attempted: false }
+  assert.equal(gate.decideFree15Gate(state, { durationSeconds: 15 }, badText, old).reason, 'scene_defect_not_located')
+  assert.equal(gate.decideFree15Gate(state, { durationSeconds: 15 }, badText, core.cenasDoPortao2212(claimOf(), 'owner-a', source())).sceneIndex, 1)
+})
+await check('mutant: without the daily check, the eleventh repair would be bought', async () => {
+  const h = harness({ judgments: [badText, good], repairs: 11, mutate: { [SERVER]: swap("if (scene.interval && !await consertoCabeNoDia2212(a.db)) throw new Error('scene_repair_daily_cap')", '') } })
+  await h.run(); assert.equal(h.calls.fal.length, 1)
+})
+await check('mutant: without the tail, the old last shot flashes at the end', () => {
+  const m = load({ [SCENE]: swap('+ (window.tail ?? 0)', '') })(CORE), src = source(.4)
+  assert.equal(videos(m.trocarCena(src, m.cenasDoPortao2212(claimOf(), 'owner-a', src)[2], NEW).source).at(-1)[3], 'old')
+})
+console.log(`\n${checks} checks ok`)

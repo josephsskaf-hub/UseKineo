@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fal } from '@fal-ai/client'
 import { cinematicValueHash, type CinematicClaim } from '@/lib/cinematic/claim'
-import { cenasDoFilme, uuidFrom, filmSourceMetadata, FILM_SOURCE_EVENT } from '@/lib/freeRedo/core'
+import { cenasDoPortao2212, uuidFrom, filmSourceMetadata, FILM_SOURCE_EVENT } from '@/lib/freeRedo/core'
 import { submitFalQueueOnce } from '@/lib/falQueue'
 import { pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
 import { scorePixel } from '@/lib/regua95/pixelScore'
@@ -12,7 +12,8 @@ import { sanitizarObjetos15 } from '@/lib/cinematic/objetosSemTexto15'
 import { FREE15_GATE_EVENT, FREE15_GATE_FAILED_EVENT, FREE15_GATE_VERSION, advanceFree15Gate, type GateState, type GateMedia, type GateOutcome } from '@/lib/free15Gate'
 import { cenaSemReferencia, referenciaDaCenaNoClaim } from '@/lib/cinematic/elencoTrava' // KINEO-ELENCO-TRAVA-0311 — a cena sem referência e a folha da cena, lidas do claim assinado
 import { postarStillComFolha, lerStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-ELENCO-TRAVA-0311 — o MESMO edit, formato e moderação do still com folha da rota
-import { CLASSIC_I2V } from '@/lib/classicSceneRetry' // KINEO-ELENCO-TRAVA-0311
+import { encurtarPrompt2212, PROMPT_MAX_CONSERTO_2212 } from '@/lib/freeRedo/kling4Scene' // KINEO-CONSERTO-GRATIS-2212
+import { CLASSIC_I2V, KLING_I2V_MODEL, KLING_MODEL } from '@/lib/classicSceneRetry' // KINEO-ELENCO-TRAVA-0311
 import { montagemFalada2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (3) — o filme falado não é reparado
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim' // KINEO-GRATIS-REFAZ-CENA-0311 — o marcador do 1º filme grátis (nasce com 0 filmes e 0 débitos)
 import { filmeGratisPermitido } from '@/lib/freeFilmPolicy' // KINEO-GRATIS-REFAZ-CENA-0311 — a lista de países do filme grátis (sem lista nova)
@@ -37,6 +38,15 @@ export async function storeFree15Gate(a: Context & { state: GateState }): Promis
   if (error.code !== '23505') return false
   const old = await a.db.from('events').select('metadata').eq('id', gateId(a)).eq('user_id', a.userId).eq('name', FREE15_GATE_EVENT).maybeSingle()
   return !old.error && verified(a, old.data?.metadata) !== null
+}
+
+/** KINEO-CONSERTO-GRATIS-2212 — at most this many repaired scenes in 24 h, all accounts together (US$ 0.35 or 0.70 each). */
+export const CONSERTOS_POR_DIA_2212 = 10
+/** The gate row is already stored as attempted before any submission, so this film is in the count. An unread count never spends. */
+export async function consertoCabeNoDia2212(db: SupabaseClient, now = Date.now()): Promise<boolean> {
+  const { count, error } = await db.from('events').select('id', { count: 'exact', head: true }).eq('name', FREE15_GATE_EVENT)
+    .gte('created_at', new Date(now - 24 * 60 * 60_000).toISOString()).eq('metadata->state->>attempted', 'true').not('metadata->state->>sceneIndex', 'is', null)
+  return !error && typeof count === 'number' && count <= CONSERTOS_POR_DIA_2212
 }
 
 async function pollScene(model: string, requestId: string) {
@@ -142,11 +152,14 @@ export async function runFree15Gate(a: Context & { claim: CinematicClaim; media:
       // (extração + juiz = no máximo 50 s) cabe no maxDuration 60 da rota de entrega.
       }, { timeoutMs: 25_000, fps: typeof state.source.frame_rate === 'number' ? state.source.frame_rate : undefined, exactFrameTimes: true })
     },
-    scenes: source => cenasDoFilme(a.claim, a.userId, source),
-    submitScene: (scene, imageUrl?: string) => { // KINEO-ELENCO-TRAVA-0311 — + o still refeito com a folha
+    scenes: source => cenasDoPortao2212(a.claim, a.userId, source), // KINEO-CONSERTO-GRATIS-2212 — era: cenasDoFilme
+    submitScene: async (scene, imageUrl?: string) => { // KINEO-ELENCO-TRAVA-0311 — + o still refeito com a folha
       // Preserve signed I2V reference, scene duration, resolution and voice-free input.
       const instruction = 'Repair this shot: keep the exact reference character and subject. No readable text, letters, signs or captions in the image. '
-      const input = { ...scene.input, prompt: instruction + sanitizarObjetos15(String(scene.input.prompt), true).slice(0, 6000 - instruction.length), ...(imageUrl && CLASSIC_I2V.has(scene.model) ? { image_url: imageUrl } : {}) } // KINEO-ELENCO-TRAVA-0311 — o still refeito com a folha vira o 1º quadro; o resto do payload assinado (e o prompt com a ficha) fica
+      const pedido = sanitizarObjetos15(String(scene.input.prompt), true)
+      const kling = scene.model === KLING_I2V_MODEL || scene.model === KLING_MODEL
+      if (scene.interval && !await consertoCabeNoDia2212(a.db)) throw new Error('scene_repair_daily_cap') // KINEO-CONSERTO-GRATIS-2212 — nothing is bought past the daily cap
+      const input = { ...scene.input, prompt: instruction + (kling ? encurtarPrompt2212(pedido, PROMPT_MAX_CONSERTO_2212 - instruction.length) : pedido.slice(0, 6000 - instruction.length)), ...(imageUrl && CLASSIC_I2V.has(scene.model) ? { image_url: imageUrl } : {}) } // KINEO-ELENCO-TRAVA-0311 — o still refeito com a folha vira o 1º quadro; o resto do payload assinado (e o prompt com a ficha) fica
       return submitFalQueueOnce(scene.model, input)
     },
     semReferencia: () => cenaSemReferencia(a.claim.response?.elenco_trava), // KINEO-ELENCO-TRAVA-0311
