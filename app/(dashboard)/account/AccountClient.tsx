@@ -2,6 +2,7 @@
 
 import './account.css'
 import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
 
@@ -129,6 +130,7 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
   const supabase = createClient()
 
   const rawTab = searchParams.get('tab')
+  const t = useUiCopy()
   // Legacy aliases — 'members' and 'manage' were folded into Billing.
   const normalizedTab = rawTab === 'members' || rawTab === 'manage' ? 'billing' : rawTab
   const activeTab: TabKey = isTabKey(normalizedTab) ? normalizedTab : 'profile'
@@ -493,6 +495,18 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
                   </button>
                   {cancelSaveOpen && <CancelSaveFlow onClose={() => setCancelSaveOpen(false)} />}
                 </>
+              ) : searchParams.get('checkout') === 'verify' ? (
+                <div className="flex flex-col gap-3">
+                  <p role="status" className="text-sm leading-relaxed" style={{ color: 'var(--text)' }}>
+                    {t('Before paying again, check for a subscription confirmation email. Your plan may take a few minutes to appear.')}
+                  </p>
+                  <button type="button" className="acc-row-btn w-full rounded-xl py-3 text-sm font-bold"
+                    style={{ color: 'var(--text)', border: '1px solid var(--border)' }}
+                    onClick={() => router.refresh()}>
+                    {t('Refresh plan details')}
+                  </button>
+                  <Link href="/support" className="text-center underline text-sm py-2">{t('Contact Kineo support')}</Link>
+                </div>
               ) : (
                 <Link
                   href="/pricing"

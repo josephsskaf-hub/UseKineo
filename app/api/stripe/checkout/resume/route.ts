@@ -123,8 +123,13 @@ function unavailableResponse(
   reason: string,
   options: { clearSession?: boolean; clearDismissed?: boolean; status?: number } = {},
 ): NextResponse {
+  // Completion does not by itself prove settlement. Use the account's
+  // billing view, never a success event or an invitation to buy again.
+  const verify = reason === 'checkout_finished' || reason === 'billing_state_unavailable'
+  const billing = reason === 'already_subscribed' || verify
+  const billingPath = verify ? '/account?tab=billing&checkout=verify' : '/account?tab=billing'
   const response = go
-    ? NextResponse.redirect(new URL(checkoutResumeUnavailablePath(), req.url))
+    ? NextResponse.redirect(new URL(billing ? billingPath : checkoutResumeUnavailablePath(), req.url))
     : NextResponse.json({ available: false, reason }, { status: options.status ?? 200 })
   if (options.clearSession) clearSessionCookie(response)
   if (options.clearDismissed) clearDismissedCookie(response)
@@ -315,7 +320,7 @@ function isMissingStripeResource(error: unknown): boolean {
 async function retrieveOwnedSubscriptionSession(
   sessionId: string,
   userId: string,
-): Promise<Stripe.Checkout.Session | null> {
+): Promise<Stripe.Checkout.Session | 'unverified' | null> {
   let session: Stripe.Checkout.Session
   try {
     session = await stripe.checkout.sessions.retrieve(sessionId, {
@@ -324,6 +329,7 @@ async function retrieveOwnedSubscriptionSession(
   } catch (error) {
     if (!isMissingStripeResource(error)) {
       console.warn('[stripe/checkout/resume] Stripe Session lookup failed')
+      return 'unverified'
     }
     return null
   }
@@ -354,7 +360,7 @@ async function hasBlockingStripeSubscription(
         status: 'all',
         limit: 100,
       })
-      if (subscriptions.data.some((subscription) => {
+      if (subscriptions.has_more || subscriptions.data.some((subscription) => {
         const owner = subscription.metadata?.supabase_user_id
         return owner !== userId || !TERMINAL_SUBSCRIPTION_STATUSES.has(subscription.status)
       })) {
@@ -369,19 +375,84 @@ async function hasBlockingStripeSubscription(
   return false
 }
 
+// A completed session may still be processing, or its subscription may
+// already have ended. Only a terminal, verified subscription can be ignored.
+async function endedSubscription(session: Stripe.Checkout.Session, userId: string): Promise<boolean> {
+  const id = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+  if (!id) return false
+  try {
+    const subscription = await stripe.subscriptions.retrieve(id)
+    const owner = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id
+    return subscription.id === id && subscription.metadata?.supabase_user_id === userId &&
+      owner === customerIdOf(session) && TERMINAL_SUBSCRIPTION_STATUSES.has(subscription.status)
+  } catch {
+    return false
+  }
+}
+
+// A phone can have no cookie, or an older one. A new checkout may have
+// used a different Stripe Customer before the profile webhook arrived.
+// Use the same server event ID as recordCheckoutEvent in the checkout route.
+// Events only locate candidates. Stripe confirms ownership and current status.
+// We never redirect to a different session or change anything at Stripe.
+async function competingCheckout(userId: string, selected: Stripe.Checkout.Session): Promise<boolean | 'finished'> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return true
+  try {
+    const admin = createAdminClient(url, key, { auth: {persistSession:false, autoRefreshToken:false} })
+    const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
+    const { data, error } = await admin.from('events')
+      .select('id,sid:metadata->>stripe_session_id')
+      .eq('user_id', userId).eq('name', 'checkout_started').eq('path', '/api/stripe/checkout')
+      .gte('created_at', cutoff).order('created_at', { ascending:false }).limit(5)
+    // Bound the cost of passive recovery. Direct plan selection is independent.
+    if (error || !Array.isArray(data) || data.length >= 5) return true
+    const seen = new Set([selected.id])
+    for (const row of data) {
+      const sid = readSessionId(row.sid)
+      if (!sid || seen.has(sid)) continue
+      const eventId = createHash('sha256').update('checkout_started:' + sid).digest('hex').slice(0,32)
+      if (typeof row.id !== 'string' || row.id.replaceAll('-', '') !== eventId) continue
+      seen.add(sid)
+      const other = await retrieveOwnedSubscriptionSession(sid, userId)
+      if (other === 'unverified') return true
+      if (!other) continue
+      if (other.id !== sid) return true
+      if (other.status === 'complete') {
+        if (await endedSubscription(other, userId)) continue
+        return 'finished'
+      }
+      if (other.status === 'open') {
+        // Do not hide a newer purchase choice behind an older abandoned one.
+        // An open session of uncertain order must not be silently substituted.
+        if (selected.status === 'open' && Number.isSafeInteger(selected.created) &&
+          Number.isSafeInteger(other.created) && other.created < selected.created) continue
+        return true
+      }
+      if (other.status !== 'expired') return true
+    }
+    return false
+  } catch { return true }
+}
+
 async function resolveCandidate(
   req: NextRequest,
   sessionId: string,
   userId: string,
   profileCustomerId: string | null,
-): Promise<ResumeResolution | null> {
+): Promise<ResumeResolution | 'blocked' | 'finished' | null> {
   const session = await retrieveOwnedSubscriptionSession(sessionId, userId)
-  if (!session || session.id !== sessionId || session.status === 'complete') return null
+  if (session === 'unverified') return 'blocked'
+  if (!session || session.id !== sessionId) return null
+  // The owner's latest attempt may have completed in another tab before
+  // the webhook reached the profile. Never replace it with an older offer.
+  if (session.status === 'complete') return await endedSubscription(session, userId) ? null : 'finished'
 
   // Both the first display request and the click-through request audit all
   // known Customers. That closes the common duplicate-subscription race where
   // another tab completed Checkout before the profile webhook arrived.
-  if (await hasBlockingStripeSubscription(session, profileCustomerId, userId)) return null
+  if (await hasBlockingStripeSubscription(session, profileCustomerId, userId)) return 'blocked'
 
   const tier = tierOf(session)
   const amounts = offerAmounts(session)
@@ -411,6 +482,9 @@ async function resolveCandidate(
   }
 
   if (!destination || !destinationKind) return null
+  const conflict = await competingCheckout(userId, session)
+  if (conflict === 'finished') return 'finished'
+  if (conflict) return 'blocked'
   const planFitReturn = amounts.currency === 'usd'
     ? readPlanFitCheckoutReturnFromMetadata(session.metadata, tier, 'usd')
     : null
@@ -512,7 +586,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     try {
       const subscription = await stripe.subscriptions.retrieve(String(profile.stripe_subscription_id))
       if (!TERMINAL_SUBSCRIPTION_STATUSES.has(subscription.status)) {
-        return unavailableResponse(req, go, 'already_subscribed', {
+        // The profile is still free. While Stripe reports a live or pending
+        // subscription, use the verification view without claiming payment.
+        return unavailableResponse(req, go, 'checkout_finished', {
           clearSession: true,
           clearDismissed: true,
         })
@@ -567,7 +643,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   // A stale but syntactically valid cookie must not hide a newer abandoned
   // checkout recorded by the webhook. Try that owned fallback in this same
   // request so the banner does not require another navigation to appear.
-  if (!resolution && cookieSessionId) {
+  if (resolution === null && cookieSessionId) {
     const fallbackSessionId = await latestAbandonedSessionId(user.id)
     if (fallbackSessionId && fallbackSessionId !== cookieSessionId) {
       resolution = await resolveCandidate(
@@ -579,6 +655,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
   }
 
+  // Keep the cookie through the next refresh. Forgetting it here would
+  // immediately expose the abandoned fallback while billing is catching up.
+  if (resolution === 'finished') return unavailableResponse(req, go, 'checkout_finished')
+  if (resolution === 'blocked') return unavailableResponse(req, go, 'billing_state_unavailable')
   if (!resolution) {
     return unavailableResponse(req, go, 'stale', {
       clearSession: true,
@@ -586,6 +666,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     })
   }
 
+  // The ownership and billing checks can outlast the remaining lifetime
+  // of a live link. Never hand off a quote that expired during those reads.
+  const deadline = resolution.destinationKind === 'open_session'
+    ? resolution.session.expires_at
+    : resolution.destinationKind === 'stripe_recovery'
+      ? resolution.session.after_expiration?.recovery?.expires_at : null
+  const remaining = typeof deadline === 'number' ? deadline * 1000 - Date.now() : null
+  if (resolution.destinationKind !== 'internal_retry' &&
+      (remaining === null || !Number.isSafeInteger(remaining) || remaining <= 0)) {
+    return unavailableResponse(req, go, 'stale')
+  }
   const choice = resumeChoice(resolution)
   if (go) {
     // A different tab can replace the cookie or finish payment while this
@@ -614,6 +705,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // Internal review has no payment URL or current quote.
     directUrl: resolution.destinationKind === 'internal_retry' ? null : resolution.destination,
     destinationKind: resolution.destinationKind,
+    // Server-relative interval. No reliance on the device's clock or timezone.
+    quoteLifetimeMs: remaining,
     planName: resolution.planName,
     tier: resolution.tier,
     billing: resolution.billing,

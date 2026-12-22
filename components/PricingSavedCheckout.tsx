@@ -11,6 +11,8 @@ import {
   formatCheckoutResumeMoney,
   formatCheckoutResumePlanFitGoal,
   matchesPricingSelection,
+  onSavedCheckoutRestore,
+  timelyCheckoutOffer,
   type CheckoutResumeOffer,
 } from '@/lib/checkoutResumeSurface'
 
@@ -52,11 +54,21 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
   const viewedKey = useRef<string | null>(null)
   const checkout = useCheckoutLaunch('pricing_saved_checkout')
   const search = useSearchParams()?.toString() ?? ''
+  const [returns, setReturns] = useState(0)
+
+  useEffect(() => {
+    if (!offer) return
+    return onSavedCheckoutRestore(() => {
+      setOffer(null)
+      setReturns(n => n + 1)
+    }, offer.quoteLifetimeMs)
+  }, [offer])
 
   useEffect(() => {
     setOffer(null)
     if (new URLSearchParams(search).has('checkout_resume')) return
     const controller = new AbortController()
+    const requestedAt = performance.now()
 
     void fetch('/api/stripe/checkout/resume?surface=pricing', {
       method: 'GET',
@@ -70,7 +82,9 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
       })
       .then((result) => {
         if (controller.signal.aborted || !result || result.available !== true || !matchesPricingSelection(search, result)) return
-        setOffer(result)
+        const current = timelyCheckoutOffer(result, performance.now() - requestedAt)
+        if (!current) return
+        setOffer(current)
 
         const key = offerKey(result)
         if (viewedKey.current === key) return
@@ -82,13 +96,13 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
       })
 
     return () => controller.abort()
-  }, [search])
+  }, [search, returns])
 
   if (!offer || !matchesPricingSelection(search, offer)) return null
 
   const review = offer.destinationKind === 'internal_retry'
   // The most recent delivery need not be the film attached to this checkout.
-  const film = offer.reviewFilm ? null : latestFilm
+  const film = offer.reviewFilm || returns > 0 ? null : latestFilm
   const firstCharge = offer.firstChargeAmount == null ? null : formatCheckoutResumeMoney(offer.firstChargeAmount, offer.currency)
   const renewal = offer.renewalAmount == null ? null : formatCheckoutResumeMoney(offer.renewalAmount, offer.currency)
   const renewalUnit = offer.billing === 'annual' ? 'year' : 'month'
@@ -146,7 +160,7 @@ export default function PricingSavedCheckout({ film: latestFilm }: { film?: { ti
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          {review ? t(offer.reviewFilm ? 'Watch film' : 'See plans') + ' →' : checkout.pending !== null ? t('Opening…') : savedGoal
+          {review ? t(offer.reviewFilm ? 'Watch film' : 'Review plan') + ' →' : checkout.pending !== null ? t('Opening…') : savedGoal
             ? t('Continue this video plan →') : t('Continue to payment') + ' →'}
         </a>
       </div>

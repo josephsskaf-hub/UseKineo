@@ -166,6 +166,28 @@ function fixture(answer) {
 const live={available:true,tier:'basic',billing:'monthly',directUrl:'https://example.invalid/confirmed',planName:'Creator'}
 const paid={available:false,reason:'already_subscribed'}
 const de=words.checkoutRecoveryText('de')
+// Recovery cannot equate a completed checkout with an active subscription
+// or offer a second payment while Stripe's state is still uncertain.
+for (const reason of ['checkout_finished','billing_state_unavailable']) {
+  for (const delay of ['first', 'last', 'after_direct']) {
+    const pending=later()
+    const reply={available:false,reason}
+    const t=fixture(n=>delay==='first' ? reply : delay==='last'
+      ? n===4 ? reply : {available:false}
+      : n===1 ? pending.promise : live)
+    t.show().launch('basic',basic)
+    await t.advance(15000)
+    if (delay==='after_direct') {
+      same(t.card()?.kind,'stripe_direct','direct link initially offered')
+      pending.resolve(reply)
+      await flush()
+    }
+    await t.advance(5000)
+    same(t.card(),null,'no retry after '+reason+' '+delay)
+    assert.ok(de.verify && de.verify!==de.active && de.verify!==de.unknown)
+    same(t.show().error,de.verify,'neutral guidance, no assertion of payment')
+  }
+}
 for(const surface of ['pricing_page','history_film']) {
   for(const answer of [live,{...live,billing:'annual'},{...live,tier:'pro'},{available:false},paid]) {
     const t=fixture(()=>answer)

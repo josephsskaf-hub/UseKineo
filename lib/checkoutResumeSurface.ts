@@ -15,6 +15,7 @@ export type CheckoutResumePlanFit = {
 export type CheckoutResumeOffer = {
   available: true
   resumeUrl: string
+  quoteLifetimeMs?: number | null
   destinationKind: 'open_session' | 'stripe_recovery' | 'internal_retry'
   planName: string
   tier: 'starter' | 'basic' | 'pro' | 'autopilot'
@@ -42,6 +43,50 @@ export function matchesPricingSelection(search: string, offer: CheckoutResumeOff
 }
 
 export const CHECKOUT_RESUME_DISMISS_UNTIL_DELIVERY = 'until_delivery' as const
+
+// Err on the side of hiding a stale quote. The interval from the server
+// was computed during this request, so subtracting the whole round trip is
+// conservative. A clock on another continent need not agree with Stripe.
+export function timelyCheckoutOffer(offer: CheckoutResumeOffer, elapsedMs: number): CheckoutResumeOffer | null {
+  if (offer.quoteLifetimeMs == null) return offer
+  const remaining = offer.quoteLifetimeMs - Math.ceil(Math.max(0, elapsedMs))
+  return Number.isSafeInteger(remaining) && remaining > 0 ? { ...offer, quoteLifetimeMs: remaining } : null
+}
+
+// A hosted tab can expire or finish while this card is still mounted.
+// Revalidate on return or once at the provider's deadline. Never poll.
+export function onSavedCheckoutRestore(refresh: () => void, quoteLifetimeMs?: number | null) {
+  let fired = false
+  let hidden = document.visibilityState === 'hidden'
+  const recheck = () => {
+    if (fired) return
+    fired = true
+    refresh()
+  }
+  const restore = (event: PageTransitionEvent) => {
+    if (event.persisted) recheck()
+  }
+  const visibility = () => {
+    if (document.visibilityState === 'hidden') hidden = true
+    else if (hidden && document.visibilityState === 'visible') recheck()
+  }
+  window.addEventListener('pageshow', restore)
+  document.addEventListener('visibilitychange', visibility)
+  // Intervals beyond the browser timer limit wrap to zero. Long recovery
+  // links are still checked on return to the tab and on every click.
+  const timer = typeof quoteLifetimeMs === 'number' && Number.isSafeInteger(quoteLifetimeMs) &&
+    quoteLifetimeMs > 0 && quoteLifetimeMs <= 2_147_483_647
+    ? window.setTimeout(() => {
+        if (document.visibilityState === 'visible') recheck()
+      }, quoteLifetimeMs)
+    : null
+  return () => {
+    fired = true
+    if (timer !== null) window.clearTimeout(timer)
+    window.removeEventListener('pageshow', restore)
+    document.removeEventListener('visibilitychange', visibility)
+  }
+}
 
 export type CheckoutResumeDismissalMode = 'none' | 'until_delivery' | 'persistent'
 

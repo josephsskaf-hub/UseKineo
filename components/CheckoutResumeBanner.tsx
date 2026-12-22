@@ -12,6 +12,8 @@ import { useCheckoutLaunch, useStalledCheckout } from '@/lib/checkoutTelemetry'
 import {
   formatCheckoutResumeMoney,
   formatCheckoutResumePlanFitGoal,
+  onSavedCheckoutRestore,
+  timelyCheckoutOffer,
   type CheckoutResumeOffer,
 } from '@/lib/checkoutResumeSurface'
 import {
@@ -65,6 +67,7 @@ export default function CheckoutResumeBanner() {
   const [offer, setOffer] = useState<CheckoutResumeOffer | null>(null)
   const [deliveryState, setDeliveryState] = useState<CheckoutResumeDeliveryState>('checking')
   const viewedKey = useRef<string | null>(null)
+  const dismissedChoice = useRef<string | null>(null)
   const deliverySuppressedKey = useRef<string | null>(null)
   // A render can finish without navigation. Fetch the owner's latest film
   // when the delivery guard clears, not while the last clip is still pending.
@@ -86,6 +89,16 @@ export default function CheckoutResumeBanner() {
   const choiceRef = useRef<HTMLDivElement | null>(null)
   const humanViewStopRef = useRef<(() => void) | null>(null)
   const checkout = useCheckoutLaunch('checkout_resume_banner')
+  const [returns, setReturns] = useState(0)
+  useEffect(() => {
+    if (!offer || shouldHide(pathname)) return
+    return onSavedCheckoutRestore(() => {
+      humanViewStopRef.current?.()
+      setOffer(null)
+      setDeliveryState('checking')
+      setReturns(n => n + 1)
+    }, offer.quoteLifetimeMs)
+  }, [offer, pathname])
   // KINEO-CHECKOUT-REDIRECT-2026-08-08 — os dois cards ocupam o MESMO canto.
   // Enquanto o CTA de resgate (checkout travado agora, sessão viva) está no ar,
   // este banner ("seu checkout está salvo") sai da frente: são dois pedidos
@@ -118,6 +131,7 @@ export default function CheckoutResumeBanner() {
     }
 
     const controller = new AbortController()
+    const requestedAt = performance.now()
     void withCheckoutSession(controller.signal, () => fetch('/api/stripe/checkout/resume', {
       method: 'GET',
       credentials: 'same-origin',
@@ -134,7 +148,16 @@ export default function CheckoutResumeBanner() {
           setOffer(null)
           return
         }
-        setOffer(result)
+        // The dismiss POST can still be in flight when a navigation or
+        // cached page restore finishes its GET. Respect the local choice.
+        if (dismissedChoice.current === result.resumeUrl && !result.reopenedAfterDeliveryDismissal) {
+          setOffer(null)
+          return
+        }
+        const current = timelyCheckoutOffer(result, performance.now() - requestedAt)
+        setOffer(current)
+        if (!current) return
+        dismissedChoice.current = null
         const key = [
           CHECKOUT_RESUME_CHOICE_VERSION,
           result.tier,
@@ -180,7 +203,7 @@ export default function CheckoutResumeBanner() {
       })
 
     return () => controller.abort()
-  }, [pathname])
+  }, [pathname, returns])
 
   // CAIXA R15 — a saved-checkout reminder used to compete with the product
   // while the buyer's film was still rendering. Keep the saved choice, hide
@@ -406,6 +429,7 @@ export default function CheckoutResumeBanner() {
   }
 
   const dismiss = () => {
+    dismissedChoice.current = offer.resumeUrl
     humanViewStopRef.current?.()
     setOffer(null)
     void trackEvent('checkout_resume_banner_dismissed', eventMetadata)
@@ -518,7 +542,7 @@ export default function CheckoutResumeBanner() {
             cursor: checkout.pending !== null ? 'wait' : 'pointer',
           }}
         >
-          <CheckoutText>{review ? offer.reviewFilm ? 'Watch film' : 'See plans' : checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
+          <CheckoutText>{review ? offer.reviewFilm ? 'Watch film' : 'Review plan' : checkout.pending !== null ? 'Opening…' : film ? 'Finish secure checkout' : savedGoal ? 'Resume this goal' : 'Resume checkout'}</CheckoutText>
         </a>
         <Link
           href={comparePlansHref(offer)}

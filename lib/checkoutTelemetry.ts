@@ -126,6 +126,7 @@ export const CHECKOUT_RETRY_MESSAGE = checkoutRecoveryText().unknown
 // card já na tela, que este comprador JÁ assina. Aí o card sai — mas alguma
 // palavra tem que ficar no lugar dele.
 export const CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE = checkoutRecoveryText().active
+const CHECKOUT_VERIFY_MESSAGE = checkoutRecoveryText().verify
 
 export const CHECKOUT_STALLED_MESSAGE = checkoutRecoveryText().ready
 
@@ -405,10 +406,9 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
   // ele lê o valor no instante em que dispara, não no instante em que foi
   // agendado.
   const rescueRef = useRef<{ url: string; direct: boolean; planLabel: string | null; priceLabel: string | null } | null>(null)
-  // 'blocked' = o resume disse que este comprador NÃO deve receber link nenhum
-  // (já assinante). Oferecer um botão de pagar a quem já pagou é pior que não
-  // oferecer nada.
-  const rescueBlockedRef = useRef(false)
+  // Never recover a payment link during settlement or an incomplete audit.
+  // Only a confirmed subscriber is shown the "active" message.
+  const rescueBlockedRef = useRef<'already_subscribed' | 'checkout_finished' | 'billing_state_unavailable' | null>(null)
 
   const clearWatchdog = useCallback(() => {
     if (watchdogRef.current) {
@@ -534,11 +534,12 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
           if (result?.available !== true) {
             outcome = 'unavailable'
             reason = typeof result?.reason === 'string' ? result.reason : null
-            // Só 'already_subscribed' é motivo para NÃO oferecer link nenhum.
-            // 'none' / 'stale' / 'dismissed' apenas significam que não há sessão
-            // recuperável AINDA — e 'none' é exatamente o que uma sonda cedo
-            // demais vê, que é o defeito que esta rodada existe para cobrir.
-            if (reason === 'already_subscribed') rescueBlockedRef.current = true
+            // A slow probe must also revoke an earlier, apparently live link.
+            // 'none' / 'stale' / 'dismissed' can simply be an early probe.
+            if (reason === 'already_subscribed' || reason === 'checkout_finished' || reason === 'billing_state_unavailable') {
+              if (rescueBlockedRef.current !== 'already_subscribed') rescueBlockedRef.current = reason
+              rescueRef.current = null
+            }
           } else {
             const rescueUrl = typeof result.directUrl === 'string' && result.directUrl
               ? result.directUrl
@@ -672,7 +673,9 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
       // Um novo clique invalida qualquer resgate anterior: a URL antiga pode
       // apontar para outro tier.
       rescueRef.current = null
-      rescueBlockedRef.current = false
+      rescueBlockedRef.current = null
+      const blockedMessage = () => rescueBlockedRef.current === 'already_subscribed'
+        ? CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE : CHECKOUT_VERIFY_MESSAGE
       clearStalledCheckout()
       try {
         void trackEvent('checkout_cta_clicked', { surface, selection: key, ...metadata })
@@ -754,7 +757,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
               // "tentativa 2 pulada" virar indistinguível de "tentativa 2 nunca
               // agendada", e foi por isto que a 1ª correção passou.
               if (rescueBlockedRef.current) {
-                skipProbe(index + 1, 'skipped_blocked', 'already_subscribed')
+                skipProbe(index + 1, 'skipped_blocked', rescueBlockedRef.current)
                 return
               }
               if (rescueRef.current) {
@@ -769,7 +772,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                 if (choice !== latestCheckout || gen !== probeGenRef.current) return
                 if (!rescueBlockedRef.current) return promoteRescue(got)
                 clearStalledCheckout()
-                setError(CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE)
+                setError(blockedMessage())
               })
             }, delay),
           )
@@ -838,13 +841,13 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
                       // deixaria o comprador 20 s depois com a tela limpa, o
                       // botão já re-habilitado e nenhuma explicação — e ele
                       // clicaria de novo, sendo que já assina.
-                      setError(CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE)
+                      setError(blockedMessage())
                       try {
                         void trackEvent('checkout_fallback_revoked', {
                           ...metadata,
                           surface,
                           selection: key,
-                          reason: 'already_subscribed',
+                          reason: rescueBlockedRef.current,
                         })
                       } catch {
                         /* never block */
@@ -863,7 +866,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
             )
           }
         } else {
-          setError(rescueBlockedRef.current ? CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE : CHECKOUT_RETRY_MESSAGE)
+          setError(rescueBlockedRef.current ? blockedMessage() : CHECKOUT_RETRY_MESSAGE)
         }
 
         try {
@@ -914,6 +917,7 @@ export function useCheckoutLaunch(surface: string): CheckoutLaunch {
 
   const message = error === CHECKOUT_RETRY_MESSAGE ? words.unknown
     : error === CHECKOUT_STALLED_MESSAGE ? words.ready
+    : error === CHECKOUT_VERIFY_MESSAGE ? words.verify
     : error === CHECKOUT_ALREADY_SUBSCRIBED_MESSAGE ? words.active : error
   return { pending, error: message, setError, launch, release }
 }
