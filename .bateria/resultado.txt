@@ -1,0 +1,61 @@
+execucao 51186752605 · tipos success
+
+## RESUMO
+total 37 · verdes 13 · novos 1 · vermelhos nos dois 23 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-numeros-falados-0311.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-events-identity-stamp.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-pago-cabe-0211.mts
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-fala-para-cliente-2611.mjs
+test-k4-gratis-20s-1711.mjs
+test-k4-pago-silencio-0211.mts
+test-meta95-escrita-2010.mjs
+test-filme-rapido-1710.mjs
+test-estorno-narracao-1310.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-k4-despacho-0211.mts
+test-k4-narracao-cabe-0111.mts
+test-veo-marcado-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-desenho-som-2110.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-despacho-0211.mts
+   FALHA # caminho grátis (status, transporte, portão da voz do #aba#a#) sem nenhuma mudança
+
+## test-numeros-falados-0311.mjs
+A) a forma falada
+  ok  ano/milhar/%/moeda/ordinal por extenso; arriscado e sem número intocados
+B) o que vai à voz (generateTTS e synthesizeHostSpeech reais)
+  ok  a TTS recebe a forma falada em inglês e português sem MiniMax. Sem número e sem língua, o pedido de antes
+C) a legenda volta à grafia do roteiro
+  ok  o Whisper por extenso vira "1983"/"40%"/"2,600" com o tempo medido; a conferência de fala aceita
+D) o /api/compose e o cache de voz
+  ok  clássica: a legenda é restaurada DEPOIS da evidência de legenda (Whisper bruto) e ANTES da grafia do roteiro, só com TTS do scaledScript
+  ok  hollywood: os blocos de narração levam as palavras restauradas pelo texto da cena
+  ok  hollywood: a fala nativa restaura a grafia DEPOIS da conferência (o veredito não muda)
+  ok  o cache de voz continua chaveado pelo texto de exibição (computeVoiceoverCacheKey intocado; a normalização mora DENTRO da síntese)
+  FALHA a fala medida do Kling 4 (aquecível) sintetiza pelo MESMO generateTTS da montagem
+M) mutantes
+  ok  mutante "generateTTS manda o texto de exibição" fica VERMELHO
+  ok  mutante "a legenda não é restaurada" fica VERMELHO
+  ok  mutante "ano inglês lido como quantidade" fica VERMELHO
+
+10 ok, 1 falha(s)
+FALHAS:
+ - a fala medida do Kling 4 (aquecível) sintetiza pelo MESMO generateTTS da montagem
