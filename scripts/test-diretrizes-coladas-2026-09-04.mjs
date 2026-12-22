@@ -179,7 +179,7 @@ check('11.7 a troca é guardada por suggestedDuration !== null',
 // O aviso é derivado do texto ao vivo e renderizado junto aos botões — se
 // virasse estado setado só na análise, ele piscaria e sumiria na troca de fase.
 check('11.8 o aviso é derivado de readPastedDirectives(prompt)',
-  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\)\)/.test(client))
+  /const avisoColado = fraseDoQueNaoDamosConta\(readPastedDirectives\(prompt\), capacityLocale\)/.test(client))
 check('11.9 o aviso é renderizado', /\{avisoColado &&/.test(client))
 check('11.6 nenhum débito/render é chamado nesse trecho', !/handleGenerate|\/api\/compose|\/api\/generate-video/.test(trecho))
 

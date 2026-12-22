@@ -193,7 +193,7 @@ const label = opening?.parent && ts.isJsxElement(opening.parent) ? opening.paren
 const labelText = (label.match(/<UiLabel>([^<]+)<\/UiLabel>/) ?? [])[1] ?? ''
 ok(labelText === 'Turn into video' && /<ControlIcon name="film"\s*\/>/.test(label), `rótulo e ícone de filme = "${labelText}"`)
 ok(labelText && !/\d/.test(labelText) && !/film/i.test(labelText), 'rótulo não digita crédito nem promete filme')
-ok(imagesSrc.includes("import { trackEvent } from '@/lib/analytics'"), 'ImagesClient importa trackEvent')
+ok(/import \{ trackEvent(?:, [A-Za-z]+)* \} from '@\/lib\/analytics'/.test(imagesSrc), /* 22/12: outra função entrou no mesmo import */ 'ImagesClient importa trackEvent')
 const dict = (file, name) => { const box = { exports: {} }; vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, { exports: box.exports }); return box.exports[name] }
 const refinements = JSON.parse(read('lib/ui/refinementCopy.json'))
 const es = dict('lib/ui/interfaceLabels.ts', 'INTERFACE_ES')[labelText] ?? refinements.es?.[labelText]

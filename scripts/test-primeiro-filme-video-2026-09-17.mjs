@@ -70,7 +70,7 @@ console.log('== (e) compose: espera onde o tempo existe ==')
 const cp = rd('app/api/compose/route.ts')
 const iWhisper = cp.lastIndexOf('whisperWords = words')
 const iMerge = cp.indexOf("if (quality === 'fast' && !avatarMode && generationId) {")
-const iBuild = cp.indexOf('source = buildCreatomateSource({')
+const iBuild = cp.indexOf('source = buildCreatomateSource(composeInputs)') // 22/12: desde 26/10 as entradas do montador vêm num objeto só
 checa('bloco depois do Whisper e antes do montador; só Kineo 1 sem avatar', iWhisper > 0 && iMerge > iWhisper && iBuild > iMerge)
 checa('lê o evento pelo nome + user_id + session_id (nunca pelo corpo do cliente)', cp.includes(".eq('name', FIRST_FILM_AI_CLIPS_EVENT)\n          .eq('user_id', authenticatedUserId)\n          .eq('session_id', generationId)"))
 checa('espera com o teto da lib, encaixa e entrega ao montador', cp.includes('const ready = await awaitPendingAiClips(pending, FIRST_FILM_AI_CLIPS_AWAIT_MS)') && cp.includes('composeClipUrls = spliceAiClips(clipUrls, ready)') && cp.includes('clipUrls: composeClipUrls,'))
