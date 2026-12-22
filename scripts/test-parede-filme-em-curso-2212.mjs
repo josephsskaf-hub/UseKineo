@@ -18,14 +18,17 @@ const fim = tela.indexOf('      openOutOfCreditsModal()\n      return', ini)
 assert.ok(ini > 0 && fim > ini, 'trecho da parede encontrado')
 assert.ok(tela.lastIndexOf('if (credits !== null && outOfCredits()) {', ini) > tela.lastIndexOf('setAutoanalyzeSaldo(null)', ini), 'só roda sem saldo')
 const trecho = js('function passo(key) {\n' + tela.slice(ini, fim) + '      openOutOfCreditsModal()\n      return\n}')
-function palco({ antes = null, contaDepois = 'a' } = {}) {
-  const visto = [], perguntas = [], conta = { current: 'a' }
-  const c = { filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
-    Date: { now: () => AGORA }, setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: () => visto.push('consumido'), trackEvent: (n) => visto.push(n),
+const encerra = tela.match(/ {4}if \(paredePerguntaRef\.current\) \{.*\n/)?.[0] ?? ''
+assert.ok(tela.indexOf(encerra) > tela.indexOf('  function openOutOfCreditsModal(') && tela.indexOf(encerra) < tela.indexOf('if (firstFilmRenderHoldsCreditsWall(phase)) return'), 'abrir os planos encerra a pergunta antes de tudo')
+const abrir = js('function abrir() {\n' + encerra + "  visto.push('PLANOS')\n}")
+function palco({ antes = null, conta: inicial = 'a', contaDepois = inicial } = {}) {
+  const visto = [], perguntas = [], gestos = {}, conta = { current: inicial }
+  const c = { visto, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
+    Date: { now: () => AGORA }, setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: (k) => visto.push('consumido:' + k), trackEvent: (n) => visto.push(n),
     refreshServerActiveRender: () => new Promise((ok, erro) => perguntas.push({ ok, erro })), rotaDeMudarIdeia: (_, ideia) => '/create/film?prompt=' + ideia,
-    window: { history: { replaceState: (_a, _b, u) => visto.push('guarda:' + u) }, location: { assign: (u) => visto.push('vai:' + u) } }, openOutOfCreditsModal: () => visto.push('PLANOS') }
-  runInNewContext(trecho + ';globalThis.passo = passo', c)
-  return { visto, perguntas, passo: c.passo, trocaConta: () => { conta.current = contaDepois } }
+    window: { addEventListener: (n, f) => { gestos[n] = f }, removeEventListener: (n, f) => { if (gestos[n] === f) delete gestos[n] }, history: { replaceState: (_a, _b, u) => visto.push('guarda:' + u) }, location: { assign: (u) => visto.push('vai:' + u) } } }
+  runInNewContext(abrir + trecho.replaceAll('openOutOfCreditsModal()', 'abrir()') + ';globalThis.passo = passo;globalThis.abrir = abrir', c)
+  return { visto, perguntas, gestos, passo: c.passo, abrir: c.abrir, trocaConta: () => { conta.current = contaDepois } }
 }
 const pausa = () => new Promise((r) => setTimeout(r, 0))
 async function volta(resposta, { vezes = 1, ...opcoes } = {}) {
@@ -52,6 +55,21 @@ const abrePlanos = (v, caso) => assert.ok(v.includes('PLANOS') && v.includes('wa
 for (const resposta of [null, 'falha', { state: 'completed', completedAtMs: AGORA }, vivo(45)]) abrePlanos((await volta(resposta)).visto, 'sem filme vivo')
 for (const resposta of [null, 'falha']) abrePlanos((await volta(resposta, { antes: vivo(2) })).visto, 'filme na resposta de antes e falha agora')
 abrePlanos((await volta(vivo(2), { contaDepois: 'b' })).visto, 'a conta mudou durante a pergunta')
+for (const filme of [vivo(2), null]) { // comprou por conta própria durante a espera (aberto ou já fechado): a resposta tardia não faz nada
+  const p = palco(); p.passo('ideia'); p.gestos.pointerdown(); p.abrir()
+  assert.ok(p.visto.includes('consumido:ideia'), 'a abertura manual gasta o gatilho')
+  const antes = p.visto.length
+  p.perguntas[0].ok(filme); await pausa()
+  assert.equal(p.visto.length, antes, 'resposta tardia: nem Library, nem segundo modal, nem nova decisão')
+  assert.deepEqual(Object.keys(p.gestos), [], 'os ouvintes saem com a resposta')
+}
+for (const gesto of ['pointerdown', 'keydown']) { // digitou ou tocou durante a espera
+  const com = palco(); com.passo('ideia'); com.gestos[gesto](); com.perguntas[0].ok(vivo(2)); await pausa(); com.passo('ideia')
+  assert.ok(!com.visto.some((v) => v.startsWith('vai:') || v === 'PLANOS') && com.visto.includes('consumido:ideia'), gesto + ' com filme: fica na página, sem planos')
+  const sem = palco(); sem.passo('ideia'); sem.gestos[gesto](); sem.perguntas[0].ok(null); await pausa(); sem.passo('ideia')
+  abrePlanos(sem.visto, gesto + ' sem filme')
+}
+abrePlanos((await volta(vivo(2), { conta: null })).visto, 'conta ainda desconhecida')
 { // duas ideias, respostas fora de ordem: a primeira, atrasada, não decide pela segunda
   const p = palco(); p.passo('um'); p.passo('dois'); p.perguntas[1].ok(null); await pausa()
   const ticks = p.visto.filter((v) => v === 'tick').length

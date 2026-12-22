@@ -2700,7 +2700,7 @@ export default function GenerateClient({
   const [autoWaitTick, setAutoWaitTick] = useState(0)
   // KINEO-STUDIO-FANTASMA-1510 (2) — o "espera 1,5 s e segue sem a guarda" morreu (Tab 15/10: 1 cr, filme a 9, roteiro escrito
   // KINEO-STUDIO-FANTASMA-1510 (2) — mesmo assim). Sem saldo lido, nada começa: a tela diz que está conferindo ou pede para tentar de novo.
-  const paredePerguntaRef = useRef<{ chave: string; conta: string | null; respondida: boolean; filme: ServerActiveRenderProbe | null; saiu: boolean } | null>(null) // PAREDE-2212
+  const paredePerguntaRef = useRef<{ chave: string; conta: string | null; respondida: boolean; filme: ServerActiveRenderProbe | null; saiu: boolean; agiu: boolean } | null>(null) // PAREDE-2212
   const [autoanalyzeSaldo, setAutoanalyzeSaldo] = useState<'checando_saldo' | 'saldo_falhou' | null>(null) // KINEO-STUDIO-FANTASMA-1510
   const autoanalyzeSaldoFalhouLoggedRef = useRef(false) // KINEO-STUDIO-FANTASMA-1510
   // KINEO-STUDIO-FANTASMA-1510 (3) — erro do NAVEGADOR com o filme ainda no forno do servidor: aviso honesto em vez de "falhou".
@@ -9930,12 +9930,16 @@ export default function GenerateClient({
       // Em 14 dias, 12 pessoas viram os planos com o filme em andamento, e as 12 o receberam depois. Havendo filme, a pessoa vai
       // à Library, que mostra o andamento. Sem filme ou sem resposta, vale a parede de sempre. O clique em comprar não muda.
       // Vale só a resposta DESTA pergunta: falha ou demora agora não reaproveita a de antes, nem a de outra conta. A ideia fica
-      // na caixa do Film, um "voltar" atrás da Library, sem gatilho.
+      // na caixa do Film, um "voltar" atrás da Library, sem gatilho. Quem tocou ou digitou durante a espera não é tirado da página, e
+      // abrir os planos por conta própria encerra a pergunta (openOutOfCreditsModal).
       if (paredePerguntaRef.current?.chave !== key) {
-        const nova = { chave: key, conta: currentUserIdRef.current, respondida: false, filme: null as ServerActiveRenderProbe | null, saiu: false }
+        const nova = { chave: key, conta: currentUserIdRef.current, respondida: false, filme: null as ServerActiveRenderProbe | null, saiu: false, agiu: false }
         paredePerguntaRef.current = nova
         setAutoanalyzeSaldo('checando_saldo')
+        const agiu = () => { nova.agiu = true }
+        for (const gesto of ['pointerdown', 'keydown']) window.addEventListener(gesto, agiu, true)
         void refreshServerActiveRender().then((filme) => { nova.filme = filme }, () => {}).then(() => {
+          for (const gesto of ['pointerdown', 'keydown']) window.removeEventListener(gesto, agiu, true)
           nova.respondida = true
           if (paredePerguntaRef.current === nova) setAutoWaitTick((t) => t + 1)
         })
@@ -9944,9 +9948,10 @@ export default function GenerateClient({
       const pergunta = paredePerguntaRef.current
       if (!pergunta.respondida) { setAutoanalyzeSaldo('checando_saldo'); return }
       if (pergunta.saiu) return
-      if ((!pergunta.conta || pergunta.conta === currentUserIdRef.current) && filmeEmCursoSeguraParede(pergunta.filme, Date.now())) {
+      if (pergunta.conta && pergunta.conta === currentUserIdRef.current && filmeEmCursoSeguraParede(pergunta.filme, Date.now())) {
+        void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration, stayed: pergunta.agiu })
+        if (pergunta.agiu) { paredePerguntaRef.current = null; consumirAutoanalyze(pergunta.chave); return }
         pergunta.saiu = true
-        void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration })
         try { window.history.replaceState(null, '', rotaDeMudarIdeia(searchParams, key)) } catch { /* history bloqueado: a Library abre do mesmo jeito */ }
         window.location.assign('/library')
         return
@@ -12379,6 +12384,8 @@ export default function GenerateClient({
   // 10-min countdown); everyone else keeps the standard out-of-credits
   // modal.
   function openOutOfCreditsModal(reason: 'credits' | 'studio' | 'creator' | 'trial_ended' | 'trial_stalled' | 'trial_spent' | 'footage' = 'credits') {
+    // PAREDE-2212 — os planos abriram: a pergunta em curso acaba aqui e a resposta tardia não tira ninguém da compra.
+    if (paredePerguntaRef.current) { const { chave } = paredePerguntaRef.current; paredePerguntaRef.current = null; setAutoanalyzeSaldo(null); consumirAutoanalyze(chave) }
     if (firstFilmRenderHoldsCreditsWall(phase)) return
     // #380 — unified: every out-of-credits moment now opens the 3-plan upgrade
     // modal (Spark/Basic/Pro) so the user picks a plan at peak intent.
