@@ -27,11 +27,18 @@ function wav(partes: Array<[som: boolean, s: number]>, canais = 1): Buffer {
 type Fal = { input: { prompt: string; voice: string; style_instructions: string } }
 const fala: Fal['input'][] = []
 let audioDaFal = wav([[true, 4]]), modo: 'ok' | 'erro' | 'saldo' | 'trava' = 'ok', atraso = 0
+const guardados = new Map<string, Buffer>()
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
 const deVerdade = globalThis.fetch
 globalThis.fetch = (async (u: RequestInfo | URL, o?: RequestInit) => {
   const url = String(u instanceof Request ? u.url : u)
   if (url.startsWith('http://127.0.0.1')) return deVerdade(u, o)
+  if (url.includes('banco.teste')) {
+    const nome = decodeURIComponent(url.split('?')[0].split('/').pop() ?? ''), metodo = (o?.method ?? (u instanceof Request ? u.method : 'GET')).toUpperCase()
+    if (!url.includes('/storage/v1/object/')) return json({})
+    if (metodo === 'POST' || metodo === 'PUT') { const corpo = o?.body; guardados.set(nome, corpo instanceof Uint8Array ? Buffer.from(corpo) : Buffer.from(await new Response(corpo as BodyInit).arrayBuffer())); return json({ Key: nome, Id: '1' }) }
+    const g = guardados.get(nome); return g ? new Response(metodo === 'HEAD' ? null : new Uint8Array(g)) : json({}, 404)
+  }
   if (url.includes('audio.teste')) return new Response(new Uint8Array(audioDaFal))
   if (!url.includes('queue.fal.run')) throw new Error(`rede proibida no teste: ${url}`)
   if ((o?.method ?? 'GET').toUpperCase() === 'POST') {
@@ -62,7 +69,7 @@ ok('lê só o som: o bloco C2PA fica de fora', lido.taxa === TAXA && Math.abs(se
 ok('estéreo vira um canal só', Math.abs(seg(P.lerWav2212(wav([[true, 1]], 2))) - 1) < 0.001)
 ok('arquivo que não é WAV é recusado', (() => { try { P.lerWav2212(Buffer.alloc(100)); return false } catch { return true } })())
 const seco = P.enxugarPausas2212(P.lerWav2212(wav([[false, 1], [true, 1], [false, 2], [true, 1], [false, 0.3], [true, 1], [false, 3]])))
-ok('pausa longa vira 0,5 s, a curta fica, a fala fica inteira', Math.abs(seg(seco) - (0.04 + 1 + 0.5 + 1 + 0.3 + 1 + 0.06 + 0.12)) < 0.06, seg(seco))
+ok('pausa longa vira 0,5 s, a curta fica, a fala fica inteira', Math.abs(seg(seco) - (0.1 + 1 + 0.5 + 1 + 0.3 + 1 + 0.06 + 0.12)) < 0.06, seg(seco))
 const energia = (a: Int16Array) => a.reduce((s, x) => s + (Math.abs(x) > 300 ? 1 : 0), 0) / TAXA
 ok('nenhum pedaço de fala é cortado', Math.abs(energia(seco.amostras) - energia(P.lerWav2212(wav([[true, 3]])).amostras)) < 0.02)
 ok('áudio mudo volta vazio', P.enxugarPausas2212(P.lerWav2212(wav([[false, 2]]))).amostras.length === 0)
@@ -117,6 +124,21 @@ ok('a chave separa língua, gênero e a voz de antes', new Set([id('pt', 'male')
 ok('fora do inglês a persona não entra na velocidade', id('pt').speed === 1 && C.velocidadeDaPersonaNaTts1112(PT, 'mystery', 'cinematic', 'pt') === 1)
 const curto = (l: 'pt' | 'en') => F.vozDoFilmeCurto({ engine: 'cinematic_ai', seconds: 15, narration: 'Artificial intelligence will change everything in science.', vertical: 'ai', language: l })
 ok('no filme de 15 s o limite da OpenAI não freia a Gemini', curto('pt')?.speedFactor === 1, curto('pt'))
+
+// 5. A voz de antes nunca é guardada com o nome da Gemini
+const K = await import('../lib/kling4TrialScript')
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://banco.teste'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'teste'
+const dizer = async (chave: string) => { const b = await C.generateTTS(PT, 1, 'mystery', 'cinematic', 'pt'); await C.storeCachedVoiceover(chave, b, [], 14.2); return b }
+zera(); await dizer('boa')
+ok('a voz Gemini é guardada na chave dela', guardados.has('boa.mp3') && (await C.lookupCachedVoiceover('boa'))?.audioDuration === 14.2, [...guardados.keys()])
+zera(); modo = 'erro'; await dizer('caiu')
+ok('a voz de antes vai para a chave da reserva', !guardados.has('caiu.mp3') && guardados.get('caiu-reserva.mp3')?.toString() === 'OPENAI' && (await C.lookupCachedVoiceover('caiu')) === null, [...guardados.keys()])
+const medir = (language: 'pt' | 'en', tem: string) => K.medirFalaDoKling4Trial({ voiceoverScript: PT, verbatim: true, scriptSpeed: 1, voz: F.vozDoFilmeCurto({ engine: 'cinematic_ai', seconds: 15, narration: PT, vertical: 'mystery', language }), language, quality: 'cinematic_ai' },
+  { aquecivel: () => ({ chave: 'x', produzir: async () => true }), lookup: async (c) => (c === tem ? { audioDuration: 14.2 } : null) })
+ok('a medição do filme grátis aceita a reserva: o filme não é cancelado', (await medir('pt', 'x-reserva')).reason === 'fits' && (await medir('pt', 'x')).reason === 'fits', await medir('pt', 'x-reserva'))
+ok('no inglês a medição não procura reserva', (await medir('en', 'x-reserva')).reason === 'narration_unmeasured_kling4')
+zera(); await dizer('caiu')
+ok('a Gemini voltou: o mesmo roteiro ganha a voz dela', guardados.has('caiu.mp3') && guardados.get('caiu.mp3')?.toString() !== 'OPENAI')
 
 srv.close()
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO VERDE')

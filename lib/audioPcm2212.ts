@@ -30,7 +30,7 @@ export function enxugarPausas2212({ amostras, taxa }: Pcm2212, pausaMax = 0.5): 
   const primeira = fala.indexOf(true), ultima = fala.lastIndexOf(true)
   if (primeira < 0) return { amostras: new Int16Array(0), taxa }
   const max = Math.round(pausaMax / 0.02), partes: Int16Array[] = []
-  let de = Math.max(0, primeira - 2)
+  let de = Math.max(0, primeira - 5) // 100 ms: a consoante soprada do começo fica abaixo do limite de som
   for (let i = primeira; i <= ultima; i++) {
     if (fala[i]) continue
     let fim = i; while (!fala[fim]) fim++
