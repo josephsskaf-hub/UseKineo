@@ -1,0 +1,99 @@
+execucao 51194207573 · tipos success
+
+## RESUMO
+total 52 · verdes 30 · novos 15 · vermelhos nos dois 7 · sararam 30 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-support/diag-2212.mjs test-filme-gratis-por-pais-2026-09-29.mjs
+test-support/diag-2212.mjs test-varredura-limites-2026-09-23.mjs
+test-support/diag-2212.mjs test-k4-narracao-cabe-0111.mts
+test-support/diag-2212.mjs test-narracao-degrau.mjs
+test-support/diag-2212.mjs test-porta-episodio2-2026-09-04.mjs
+test-support/diag-2212.mjs test-clipes-2026-09-29.mjs
+test-support/diag-2212.mjs test-diretrizes-coladas-2026-09-04.mjs
+test-support/diag-2212.mjs test-fal-saldo-alerta-2026-09-28.mjs
+test-support/diag-2212.mjs test-ritmo-por-voz-2026-09-15.mjs
+test-support/diag-2212.mjs test-clip-efeitos-2026-10-05.mjs
+test-support/diag-2212.mjs test-modal-credito-continuacao-0612.mjs
+test-support/diag-2212.mjs test-avatar-estorno-2010.mjs
+test-support/diag-2212.mjs test-cartoon-tela-0411.mjs
+test-support/diag-2212.mjs test-fluxo-leva1-3010.mts
+test-support/diag-2212.mjs test-paid-upgrade-reason.mjs
+
+## NOS_DOIS
+test-avatar-estorno-2010.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-narracao-degrau.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-clipes-2026-09-29.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-avatar-estorno-2010.mjs
+   AssertionError [ERR_ASSERTION]: lib/credits/refund.ts
+   '// AUTO-REFUND (TAAFT reviewer feedback) — when a render FAILS after credits\n' +
+   +   '// FALHA FECHADA: qualquer erro de consulta pula a linha (roda de novo na hora\n'... # more characters
+   -   '// FALHA FECHADA: qualquer erro de consulta pula a linha (roda de novo na hora\n'... # more characters
+   actual: '// AUTO-REFUND (TAAFT reviewer feedback) — when a render FAILS after credits\n' +
+   '// FALHA FECHADA: qualquer erro de consulta pula a linha (roda de novo na hora\n'... # more characters,
+   expected: '// AUTO-REFUND (TAAFT reviewer feedback) — when a render FAILS after credits\n' +
+test-porta-episodio2-2026-09-04.mjs
+   FALHAS: #
+   ✗ # a porta se chama pelo que ela faz
+test-clip-efeitos-2026-10-05.mjs
+   FAIL bring_to_life: submitClip recusou o efeito (engine_retired)
+   FAIL restore_old_photo: submitClip recusou o efeito (engine_retired)
+   FAIL (#-#) regras executadas na fonte real: # problema(s)
+test-fal-saldo-alerta-2026-09-28.mjs
+   ✗ finalizarDespacho: sem saldo → nenhum alarme
+test-clipes-2026-09-29.mjs
+   AssertionError [ERR_ASSERTION]: nada na trava # (inclui app/api/generate-video-*)
+
+## test-support/diag-2212.mjs test-filme-gratis-por-pais-2026-09-29.mjs
+DIAG:H4sIAAAAAAACAx3OMQrCQBAF0H5P8bvVIipBAmKlYC/kADJkN3EkZsJMDJYewhtYpLL0BHsTTyL4TvDinQesgJa7Mxk2Lssy1HxFIBhxIOfyYpkXGKNyzRWlKX2iueOuLPF9PGGU3oGwR8sNBUJHOKwx8z2xnZQr8fMtBEpXgR8kiHlYbG4RvcpIQdCLgrtLTFN6ycL9B1FVfrHP8eObAAAA:
+
+## test-support/diag-2212.mjs test-varredura-limites-2026-09-23.mjs
+DIAG:H4sIAAAAAAACAx3M0QmAMAwFwP9O8T4VDJSKom4TaMRgVUiqOL7gDXDyakUEip4bO1IgIqx6IDOcNXOo4pUeNpN8G1PRQ6s4pZhGijOlfsEw4do7RKxcNm68DX8jZtcHtgTDDGAAAAA=:
+
+## test-support/diag-2212.mjs test-k4-narracao-cabe-0111.mts
+DIAG:H4sIAAAAAAACA62PTWoCQRCF93OKt1SwoSf+hJjVRCQEQYNmF7Iop0stnOky3SNIDhDINjcICeQg3sSTiK4kyUbIphav4Hvv441UsEAhfkERF9YmxhjMpIQjRBJHCaBLAFdQ5Fqyr7YfQRROXrqIOg2E3dsXbKONiJWG5zWDELQilOz4GgqOeZBKA0oJ1MDxIdvv7afCcS6OkyTtXEKXDVjMqFhQLdaT4xIOQZPHZSF+3jJVECqeMLgb9kdm0DLDbDzOetnI9LKbvrFpmp6S6YA6noWuUdu9vmPC7MjnXO9CV+xJ0LbNc/Bc8FymUogjx/Anav7QechRm5FsCF5DSUW9i/vb8eSheV7Pb40VxahrOEbHoow/fP6L3fqDvQcxTEyAJAIAAA==:
+
+## test-support/diag-2212.mjs test-narracao-degrau.mjs
+DIAG:H4sIAAAAAAACA22TTU4bQRCF9z7FE6uxhA0GRKRIkbAC2QERP9laRXfZ7mi6a9zVbUxWPgRnyMF8kqhnPKAkLKdVVa/eV2944xImQO3CkhQn54PRaIS587AEJWdpsHvd7l63MOIbUcZu+wqCzZEMCUjVBbKEIDA1OY81B8MQPEkiQaXs4TTJZxyY2jUKKwiS4CmZ5cFwMPh0do41Rzd3hoywHmJyhjnVS6p0OB60+3CMMgA2cL6RmAiUk8xdupTnAIaUqU7ROBVt6yKvMmtie5kjJSelykhYcE1WML15uLqHZawy1avMEZbVFK+lt6Go/Kgc7010TaqaKL5JwzJhSb70P15PseZfH1WDjITEhnsRgcmauu2p14EKouypkXdhKYXBEyXnC2gEii3ffVsnXNr/dr5xmvif0ZXtLX+B5UWkPOb5nE1ya75nI8Hq8L8tGSaydemraPom8Y1ae+ymqV8uTiYn58cTGNF0MZq0mgJec0hSclKcNNF5dlHQSHllj1UuSTC145BA1rt+Z1QUEmsJWYq0puHeRPtR1ukBlKslFzJ1jS5YQRXZcgFPkFbiZnrb2ufczbHxZRZzQOQuLW9pOHojcbTnOLPyHDpxhc2kiKyNaCqfDM2GVcuRYuQF+fdRsx5z27yUun55FrEPFBecQC701gqHa0rLsadNdXp8iN329xDVz6ypzTykze37iKJ7etwTKSy5C8v+VsXPIna/4L7o/eEDXoO7q+93tz+ml7fjP47+xb3uAwAA:
+
+## test-support/diag-2212.mjs test-porta-episodio2-2026-09-04.mjs
+DIAG:H4sIAAAAAAACA53MsQ3CMBBA0d5T/AWMZAQU6dIgCjomODln5SQHBztBiEVomI5JkBiBN8DThy0EyHYdpXFwcOzPp/7SERzweb/YbQLCXOoiNCWOMgmz5sJtVTQLSZ7Oe0+yiUFoYoM4uGu1ZFFi0dax3/6f/3attXwBjmh1+LAAAAA=:
+
+## test-support/diag-2212.mjs test-clipes-2026-09-29.mjs
+DIAG:H4sIAAAAAAACA7WU30/bMBDH3/NX3FtgxaQJjI1IfUBaJ+1hA5WNl6qrrvYlPebYxnb4IbT/fUoKGox1K0j4xbLv+/X5Lp+YrjlCDqDZLDFAngghoOIGFEJAVpj0O+S9TaZSswsz6KZ5haxJQYhY0yi0i4YjeMJgzch5e8mK/NzTOclICsjUbGj0Q7Ope/sI74ZYLBYLIaWUQimlBD0YJVSoYb8oNs68Ws2xWXDd2ja8OHHkhmwb/5WYYtT0pOQ7zdO8MgdPFy2FOPJ0Mc/LvjBjFZVsInmDOmusajWFzLdm3iCbMh++SwAAoue6Jv/NSGzrZRxfS3KRrdnqo9+ToxDIdxtj762H6XgymR+dno4nXz8df5mVYFAhGITo8RLh/W4BW2ykbhnQuQwdZzUZ8hhJdGVY8WY7GQDK2KIGAXTt+u+YDGCaDAAgXWOTbKjByDLzto20G0O6szJoXmS/o4auPrJuTqxmebNWZRvDJ1ijibT3NgwP8mKt1Hn6QJovyd+ccWBr1iqDJEMTcsh+vSaiUehVd8fjqiI/LJ7mto2z4c8Sl1brmytrVba0IZ5Zlg8Vz+7a6xseFy41ctNFkwHMEgHTWQ8YRqCLDoWtID27GLJIIYqOawqiGBYHYngoisPd5jyUxbDcz7fvfRsY9vcOyhxuE4D7W6vPFALWqwcg0E4CILsfBdJHYKddYAVpCdM+47MaABuBCZuDCRuDCRuACc8CE/4KJvwXzJd17fUN68AEmHWK+yephGm/tq471voSUkXkTqNnGccdtP2BiquqhDRw4zSlyc9fxHVnXfcGAAA=:
+
+## test-support/diag-2212.mjs test-diretrizes-coladas-2026-09-04.mjs
+DIAG:H4sIAAAAAAACA7WOsQ3CMBQF+0zxBiAQBxFEQZEGUUBDi1J84h9hyY6RbVAKCoZgE4ToySZMghJlAQq6d684HTcqQABa1UfySOdRlkwygQs7VamSSsseJ/KeHBl8bncIrPLNOt/l2wi4Ani/IMYpLEz7kGdtoZUPBG4okOE6MKzHwYb2yR7SotSqfzvZsJf76WyUJQWM7QwDjhZJEcVxjEoZSIInJSn6LfC/cX0dO2e/Ojjz6kcBAAA=:
+
+## test-support/diag-2212.mjs test-fal-saldo-alerta-2026-09-28.mjs
+DIAG:H4sIAAAAAAACA53QMUrFQBAG4D6n+A9gouEpSCCdF5m3OyGDuztxdhNErD2AjY2dlSew993knURMUljbDT8/3w/Dj1LQAkHSSBntbdX3OBwbcFpEMVAYdcYlOBedbT0DxaMnRDXjuYNxXTgVKrLQBZxGSCpsCwUFo3BR9H0FPONXds0WecYBGZMaHCUKHRSTSWQx3RI8zAynaRCLBM9OPP+Rrht4Hlg2y3OeyI2KdPpQnD6RKfh9+Pz+hkESBXkiu9uLHTLHvXV+eUXiNM4RFMgiV3VdY5AIT8gknqqqvbmC3uP7C+36FMr/k1eazfQHx4MBkHkBAAA=:
+
+## test-support/diag-2212.mjs test-ritmo-por-voz-2026-09-15.mjs
+DIAG:H4sIAAAAAAACAx3MMQ5AQBAF0H5O8UuKDVGIZg8zyS4m2JFZEvdROIKei0m8A7x4yIYamCWNnNGRcw69LAiMzBKYvEcRS1hcTcP+Xu+pSAw1GSRVC0uC90RNC53w3KjR8zxypr+KZvoBefJ26WQAAAA=:
+
+## test-support/diag-2212.mjs test-clip-efeitos-2026-10-05.mjs
+DIAG:H4sIAAAAAAACA+3PQWobUQwG4P2c4l/aUC/GNSUYZhECgUJ7glIGed4/HpHnp4n0JoQeoAfoJXqCnCA3yUlCHHKBrL0SAun/JD5qRQtkLZMEdrsGuL3+/gMH13Lsq/VZR+4Ry+Gk9SbrDOewhC0wcKRWw4rlqIW9s6ozrT8inFHN2VtO/TxZtc/FrNrNtzWcR5cAHzksVZIEimC0Ugmn5D22mN0OmSdZxbrZbDYY9YQkCNEkDWB3wOpn22KZgzkjacziAoOzJDrC/miZbI2Xv//wQD8xT9Y0X6/eGh11kOf/z08M2N0XtBglTxLNmaK7Nb+GrHP8xlvpR9HMhKhyZBesNZ8PDSvd7Pagif4x8/53F2SSMvC83w0tnPcLo3bO+77dY7fdXogLcSEuxKeJV28JByfvBQAA:
+
+## test-support/diag-2212.mjs test-modal-credito-continuacao-0612.mjs
+DIAG:H4sIAAAAAAACAy2OMQrCQBBF+5zi926CiNhYiWBpGi8w2Z2Qgd2MzG6C97GwsvQEuZhErB/v8fghBVsgyjhQxq6q6xq9JARCJglUtZcLNmivR2SOvLyWpzoUKVMkc+glJnYwLSymiFLYKDokLTKrg9dCf8fYS6cIivPtBGOKYHhKdxoHanDAvLxHP0XNYOxwp2DLhzPWgcBmU0dB8xF7eE2djGt35YEy/EAz56b67bOZfgG57fC/2AAAAA==:
+
+## test-support/diag-2212.mjs test-avatar-estorno-2010.mjs
+DIAG:H4sIAAAAAAACA+2W4Y4aNxDHv/MUo3w5TmGBI02vQVHUDZhkVQ6uy5Jr1LRozh5Y53btje2FoKhSP/UBqr5En6NvkiepvAvNQS5SKrUfKpVPiz3+zfg/M7bprXRwBpBJlaKF3lkjCAJYyhwEgkUpsKFv4GKehJOEARaZ5Cg0vP/lV1iTySlLdR8KQwVKAVjgCsGQJbNG4DoHq7CwqXaw9pafgbLkXEY5KfdP0Lj543chnQayThvlDQwptJw8T0OqM9GodkzG6IbSgvpSOTIKs06uRZmR7ZhSLXKUqn/WPW8AADgjVysyc8WxXKWOveVUOKlVs5r9sRFaS8YPMGO0ge9ZHC/C2YzFSTSd/NCHTF53uCEhne0YWpZKtJ1t3AfkrsQMAqC3BXFHotFut2F2I4uChM8Q2QbASacD4TyZBjEbzSdDaCZhOErA0FrShgwsicQ18ptTeP/zb7BJSYFXUQkyMAqj8Qxw6cjALoJX6gTuV4F78IYMgaBr6Ui0YCXXBC6lHDwQsHQ6Ryc5ZtkWpLKOUIBegtGlk2rlTaG0ZMDpQ6wti0Ib14Ywy6DesoWVBpcaXa7SamE9vKgjXeyig9m3Y1iWins5D5nNGRvM4yh5CUM2iiYsboGvFMlpYXRGgVbZ9rQFm1TyFHiGMreVn5q8qDZpwejNkQLSpeDLTQnpnWIG88thmDBoXj1nMdvFSWKBDqIZTObjMfg8xSyZx5No8qwW3qVUg9vt9h5eD9zfeRqF4+chjNjgeTgM+/CmxOxNSaYqRRC+QpUtM4dQlBkC1i0KTaMF+mml1xoUQqoNvlInPoQHDx89fAi5NgQ8RYPckbGN4N/z1+32PvbnN4sOLDeycLbjyLoA1+jQBHUb6qDXPeu289e2/+BBr3/W2y/hKfEbaH7WyrPuef+L7unf89Z71D+Hdw2AFSky6EhckLW4oj4sMbPUagBwfwjAyUHTnviJuj37/zfgf6wB/9IAcwKDnAKLS4ICnT/oAa0nkjGYVT0hl9tqvdUf0sZRwYS9YDFcH0H3wYDbSE4tUBryCgyp3kCOaguFzjLbcXhtO9xoZasY2geYQ+aYxIoM3NDWq7Am5WWw0DwQrr3LkxSn/cPlAI+5IaxKhQIpnsDu53flLzIoZEH+OoEm13mhLXWsQ1faVl15oBXM5oMBm81Oj9GoZIV9vMQspjclWReJJxU6rKdgSehKQ9Asi6XRytXQj0gZrZBvg+NYPamegg4WsrPLQIEu/TTxnsx9ecM7qGg0yGT1grC7/6HIpaoHW+C2BcGsLPAa7d7yJ1gancPJ13Y33tl/BK/tySt17yNHg+nF5XTGFoNxGF0s2As2ST5QOtUVX2s78JV/NyKasIswiQa3IS0wlJGPTCqqmr0CHLP3kx1+hPfifhNN2DRI4igcB8Pp/OmYDabzSRL0ur0vg+5XQfe8knlNBjRcZ5prEPs3kgbKqxeKoTUZS4mRmLWdbd+ltiGujYhvWcZVP4y0ieu8HYZ9m3mnJHU7hdX5/VQalw59pkfajFBmJHYVd0Stj/vO7qXom+W2Hnv2rfoDeMYmLI4Gi9kVY5cL9t1gPB+y4eIyTBIWT2atA+PZy8lgccGGUbgYsnH0gsUvF1fRZDi9Wlx82vQyng7ng+TIgFSKilMt05C4tFKrO01eSEE6EiOj81rLSBzapWiHlMk1mW2krqQSelMb/AlZXbmO1AsAAA==:
+
+## test-support/diag-2212.mjs test-cartoon-tela-0411.mjs
+DIAG:H4sIAAAAAAACAx3OQQqDMBRF0XlW8XDUQgUH0v28mq/5GPNDEqXb6TY6dWPFzi+cK29tGICoKbBifLq+7zHrBk9UqqcDbAW2vTE1QbLD0KkXJfL5fUWdCGYuhKGwTnsKBm+Y6FlbsQ7zlRxSNonBkCUSy87ieRn5/Cya6Nw4wNYHBsyMgbd6d/8VKcV+A8p8cqUAAAA=:
+
+## test-support/diag-2212.mjs test-fluxo-leva1-3010.mts
+DIAG:H4sIAAAAAAACAx3NwQ3CMAwF0Lun+APUqIKKAdjEIi61sAmKo4gF2ILpOgmC27s9fVnHDLg9NkksCzEzVgsUQYoVoXoHcDkcIejqgluTIRiWvU5YzUOhuLo9lUMzKkumBdH+eeN0xtBWNCfMP4X6Jkn/RFurX3BUtsd/AAAA:
+
+## test-support/diag-2212.mjs test-paid-upgrade-reason.mjs
+DIAG:H4sIAAAAAAACAx3MwQmAMAwF0Hun+Ec9BKoncZvQpBrUtjQKji/4Bnj62o0InFZ2dsyBiJDtgjCcTTg0NqGnbZ1FqSt7LSumJSLtmg5HY3cVDDXn04qO4S+09/oBjktXuVwAAAA=:
