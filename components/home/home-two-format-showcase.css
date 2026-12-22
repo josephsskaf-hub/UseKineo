@@ -53,7 +53,26 @@
 .hfc .hfc-text-link { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 800; color: var(--home-action, var(--blue)); }
 .hfc .hfc-text-link::after { content: '↗'; margin-inline-start: 5px; }
 .hfc .hfc-demos { gap: 14px; margin-block: 32px; }
-.hfc .hfc-demos article { padding: 22px; border-radius: 17px; }
+.hfc .hfc-demos article {
+  display: grid; grid-template-columns: clamp(84px, 10vw, 144px) minmax(0, 1fr);
+  align-items: center; gap: clamp(15px, 1.7vw, 25px); padding: 18px; border-radius: 19px;
+}
+.hfc .hfc-demos .hfc-demo-art {
+  display: block; width: 100%; height: clamp(154px, 14vw, 208px); object-fit: cover;
+  border-radius: 12px; background: var(--line2);
+}
+.hfc .hfc-demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.hfc .hfc-demos .hfc-text-link, .hfc .hfc-demo-actions a { min-height: 44px; }
+.hfc .hfc-demo-actions a:last-child {
+  display: inline-flex; align-items: center; color: inherit; font-size: 14px;
+  font-weight: 700; text-decoration: underline; text-underline-offset: 4px;
+}
+.hfc .hfc-demos a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 430px) {
+  .hfc .hfc-demos article { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
+  .hfc .hfc-demos .hfc-demo-art { min-height: 0; height: 116px; align-self: start; }
+  .hfc .hfc-demos p, .hfc .hfc-demos blockquote { font-size: 14px; line-height: 1.5; }
+}
 .hfc .hfc-demos h2 { font-size: clamp(22px, 2vw, 30px); line-height: 1.1; letter-spacing: -.035em; }
 .hfc .hfc-demos blockquote, .hfc .hfc-demos p { color: var(--muted); margin-block: 12px; }
 .hfc .hfc-dialog { width: min(680px, calc(100vw - 24px)); max-width: none; margin: auto; padding: 16px; border: 1px solid var(--line2); border-radius: 17px; color: var(--txt); background: var(--card); }

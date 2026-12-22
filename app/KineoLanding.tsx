@@ -1201,7 +1201,7 @@ export default function KineoLanding({
           <div className="steps">
             <div className="step"><div className="n"><UiLabel>Step 1</UiLabel></div><div className="sv sv1"><span><UiLabel>&ldquo;the island too dangerous to visit&rdquo;</UiLabel></span></div><h3><UiLabel>Type a topic</UiLabel></h3><p><UiLabel>One line — &ldquo;the island too dangerous to visit&rdquo; — or paste your own script. Pick a niche and go.</UiLabel></p></div>
             <div className="step"><div className="n"><UiLabel>Step 2</UiLabel></div><div className="sv sv2" aria-hidden="true"><i></i><i></i><i></i></div><h3><UiLabel>Kineo builds it</UiLabel></h3><p><UiLabel>AI writes a retention-structured script, records the voiceover, matches the footage and burns in captions — a finished 9:16 video.</UiLabel></p></div>
-            <div className="step"><div className="n"><UiLabel>Step 3</UiLabel></div><div className="sv sv3" aria-hidden="true"><b>▶</b></div><h3><UiLabel>Download &amp; post</UiLabel></h3><p><UiLabel>Grab the clean MP4 and post to YouTube Shorts, TikTok or Reels. It&rsquo;s yours to keep and monetize.</UiLabel></p></div>
+            <div className="step"><div className="n"><UiLabel>Step 3</UiLabel></div><div className="sv sv3" aria-hidden="true"><b>▶</b></div><h3><UiLabel>Download &amp; post</UiLabel></h3><p><UiLabel>Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></div>
           </div>
         </div>
       </section>
