@@ -1,3 +1,4 @@
+import { repairContact } from './propPlacement'
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
 import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, definiteBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
@@ -322,6 +323,8 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   if (shots.length < 3 || shots.length > 24 || shots.length !== lines.length ||
       shots.some(s => typeof s !== 'string' || s.length > 512 || guarded.test(s)) ||
       lines.some(l => typeof l !== 'string' || l.length > 180 || !/[.!]$/.test(l))) return
+  const contact = repairContact(shots, lines, axis)
+  if (contact) return contact
   const beats: Beat[] = []
   const actions: string[] = []
   let gap = -1

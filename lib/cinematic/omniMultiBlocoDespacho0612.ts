@@ -1,6 +1,8 @@
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
-import { independentBeats, visualClaims } from './shotFidelity'
+import { independentBeats, repeatedMiddleBeat, visualClaims } from './shotFidelity'
+import { eixoCurtoKling4 } from './cenaKling4'
+import { explicitTransfer } from './propPlacement'
 import { directSceneSequence, portraitFirst, shotCast } from './propContinuity'
 import { inspectFinalShots, inspectSceneSequence, sumShotAudits, type SceneCheck } from './finalShotAudit'
 import { pairShot } from '@/lib/kidsCartoon/pair1312'
@@ -173,12 +175,21 @@ function untimedChecks(plan: PlanoOmniMultiBloco0612, scenes: readonly CenaParaB
     const clean = (s:string) => s.trim().replace(/\s+/g,' ')
     const script = scenes.map(s=>clean(s.voiceover ?? ''))
     const shots = plan.blocos.flatMap(b=>b.planosCurtos)
-    if (shots.length !== scenes.length || shots.some((shot,i)=>shot.cenaIndice !== i || !script[i] ||
-        !clean(scenes[i].prompt) || (clean(shot.prompt) !== clean(scenes[i].prompt) &&
-          portraitFirst(shot.prompt) !== scenes[i].prompt))) return
+    if (shots.length !== scenes.length || shots.some((shot,i) =>
+        shot.cenaIndice !== i || !script[i] || !clean(scenes[i].prompt))) return
     if (script.join(' ') !== clean(plan.costura.narracaoCompleta) ||
         script.join(' ') !== clean(plan.blocos.map(b=>b.narracaoDoBloco).join(' ')) ||
-        !confirms(script) || !independentBeats(script)) return
+        !confirms(script) || (!independentBeats(script) && !explicitTransfer(script))) return
+    // A corrected middle shot can differ from the original planner input.
+    // Accept only an exact replay of that one edit. Compare the submitted
+    // prompt independently, and keep the result outside timed counters.
+    const changed = shots.filter((shot,i) => clean(shot.prompt) !== clean(scenes[i].prompt) &&
+      portraitFirst(shot.prompt) !== scenes[i].prompt)
+    if (changed.length) {
+      if (changed.length !== 1) return
+      const edit = repeatedMiddleBeat(scenes.map(s => s.prompt), script, eixoCurtoKling4)
+      if (!edit || edit.index !== changed[0].cenaIndice || edit.text !== changed[0].prompt) return
+    }
     const claims = visualClaims(script)
     const checks: SceneCheck[] = []
     let offset = 0

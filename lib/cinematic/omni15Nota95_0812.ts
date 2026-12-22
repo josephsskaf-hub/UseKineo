@@ -247,6 +247,39 @@ function narratedLead(line: string, owner: string | undefined) {
 // A generated character card can recur around a reverse angle or a prop
 // insert. Reference only the shot numbers. Never repeat customer data or
 // attach the card's wardrobe to an unrelated actor in the global header.
+// Automatic shots without a visual reference. Restore only a repeated
+// wardrobe line that the script and the opening shot already agree on.
+function repeatedWardrobe(shots: string[], speech: readonly string[]) {
+  const style = /^(?:Photoreal|3D animated|Anime|Illustrated) film\. /.exec(shots[0])?.[0]
+  if (!style || shots.length < 3 || shots.length !== speech.length ||
+      shots.some(shot => !shot.startsWith(style)) || shots[0] !== style + speech[0]) return
+  const outfit = /^The ((?:(?:red|brown|white|gray|black|little|small) )?(diver|fox|girl|boy|woman|man|bear|rabbit|dog|cat|panda|dragon|pilot|robot)) wears (a|an|the) (navy|blue|white|black|green|red|gray|orange|yellow|pink|purple|brown) (suit|coat|scarf|jacket|hat|collar|vest|cape|raincoat|hoodie|helmet)(?: with (a|an|the) (navy|blue|white|black|green|red|gray|orange|yellow|pink|purple|brown) (stripe|patch|badge))?\.$/
+  const anchor = outfit.exec(speech[0])
+  if (!anchor) return
+  // Actor vocabulary is closed, so the interpolated names contain no operators.
+  const target = '(?:' + anchor[1] + '|' + anchor[2] + ')'
+  const obscured = new RegExp('^(?:(?:Bubbles|Snow|Mist|Fog|Smoke|A cloud of snow|A wave|A splash|A cloud of dust) (?:briefly )?(?:cover|covers|hide|hides)|A (?:train|bus|car) passes in front of) (?:the ' + target + '|her|him|it)\\.$')
+  const action = new RegExp('^The ' + target + ' (?:smiles|waves|waits|swims|stops|follows the (?:rope|trail|path))\\.$')
+  let index = -1
+  for (let i = 1; i < speech.length; i++) {
+    if (speech[i] !== speech[0] && !obscured.test(speech[i]) && !action.test(speech[i])) return
+    if (shots[i] === style + speech[i]) continue
+    if (index !== -1 || i === speech.length - 1 || speech[i] !== speech[0]) return
+    const candidate = outfit.exec(shots[i].slice(style.length))
+    if (!candidate || [1,5,8].some(k => candidate[k] !== anchor[k]) ||
+        [3,6].some(k => (candidate[k] === 'the') !== (anchor[k] === 'the')) ||
+        [4,7].filter(k => candidate[k] !== anchor[k]).length !== 1) return
+    index = i
+  }
+  if (index < 1) return
+  // After both descriptions pass the closed grammar, distinguish a vehicle
+  // passing in front of the subject from a handoff. Only adjust the guard's
+  // input. All dialogue and all other continuity protections stay intact.
+  const motion = (s: string) => s.replace(/^A (train|bus|car) passes in front of /, 'A $1 moves in front of ')
+  if (cardChange(shots.map(s => motion(s.slice(style.length))), speech.map(motion).join(' '))) return
+  shots[index] = shots[0]
+}
+
 function repeatedIdentity(shots: readonly string[], speech: readonly string[]) {
   const positions: number[] = []
   const leads = new Set<string | undefined>()
@@ -328,6 +361,10 @@ export function aplicarOmni15Nota95_0812(prompt: string, ctx: ContextoOmni15_081
             ctx.shotSources.groups.every(g => g.length === 1))) && agreesWithShotSources(falas,ctx.shotSources)) {
         const middle = repeatedMiddleBeat(corpo, falas)
         if (middle) corpo[middle.index] = middle.text
+        else if (unreferenced && ctx.shotSources && ctx.openingStillOnly === false &&
+            corpo.every((line, i) => line === originais[i])) {
+          repeatedWardrobe(corpo, falas)
+        }
       }
       if (unreferenced && !cardChange(corpo,falas.join(' '))) castOutfits = restoreReturningSubject(corpo,falas)
       if (unreferenced) restoreObservations(corpo, falas)

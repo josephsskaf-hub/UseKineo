@@ -1,3 +1,4 @@
+import { checkedContact } from './propPlacement'
 import { fields, portraitAction, readBeat, withoutPageDirection } from './shotBeat'
 import { visualClaims } from './shotFidelity'
 import { readContinuity, shotCast } from './propContinuity'
@@ -96,8 +97,9 @@ function compareShots(prompt: unknown, lines: readonly string[] | undefined, sec
       (i === lines.length-1 || /[.!?]$/.test(lines[i].trim()))
     if (!standalone || claims[i] !== lines[i].trim()) { counts.skipped++; continue }
     const named = cast.at(i,claims[i])
-    const requested = named?.requested ?? readBeat(claims[i])
-    const shown = named?.shown ?? portraitAction(part)?.beat ?? readBeat(part)
+    const requested = named?.requested ?? readBeat(claims[i]) ?? checkedContact(claims[i])
+    const shown = named?.shown ?? portraitAction(part)?.beat ?? readBeat(part) ??
+      checkedContact(part.replace(/^(?:Photoreal|3D animated|Anime|Illustrated) film\. /,''))
     if (!requested || !shown) { counts.skipped++; continue }
     // Missing detail is inconclusive. Only count a conflict on two explicit facts.
     const conflicts = fields.filter(k => requested[k] && shown[k] && requested[k] !== shown[k])
