@@ -339,7 +339,7 @@ import SceneRedoPanel from '@/components/video/SceneRedoPanel'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
 import FilmDeliveryPlanOffer, { decideFilmDeliveryOffer, NextFilmBenefit, ShortPlanLink } from '@/components/premiere/FilmDeliveryPlanOffer'
-import { firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
+import { filmeEmCursoSeguraParede, firstFilmRenderHoldsCreditsWall, rememberReadyView } from '@/lib/growth/firstFilmReadyGate1012'
 import { showPostFilmPlans } from '@/lib/growth/postFilmPlans1012'
 import { FILM_COMPLETE_TARGET_SECONDS, FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILME_GRATIS_EVENT, DESCIDA_FILME_GRATIS_PARAM, DESCIDA_FILME_GRATIS_VERSION } from '@/lib/growth/descidaFilmeGratis' // KINEO-PRIMEIRO-FILME-2026-10-13
@@ -2700,6 +2700,7 @@ export default function GenerateClient({
   const [autoWaitTick, setAutoWaitTick] = useState(0)
   // KINEO-STUDIO-FANTASMA-1510 (2) — o "espera 1,5 s e segue sem a guarda" morreu (Tab 15/10: 1 cr, filme a 9, roteiro escrito
   // KINEO-STUDIO-FANTASMA-1510 (2) — mesmo assim). Sem saldo lido, nada começa: a tela diz que está conferindo ou pede para tentar de novo.
+  const paredePerguntaRef = useRef<{ chave: string; respondida: boolean } | null>(null) // PAREDE-2212
   const [autoanalyzeSaldo, setAutoanalyzeSaldo] = useState<'checando_saldo' | 'saldo_falhou' | null>(null) // KINEO-STUDIO-FANTASMA-1510
   const autoanalyzeSaldoFalhouLoggedRef = useRef(false) // KINEO-STUDIO-FANTASMA-1510
   // KINEO-STUDIO-FANTASMA-1510 (3) — erro do NAVEGADOR com o filme ainda no forno do servidor: aviso honesto em vez de "falhou".
@@ -9925,6 +9926,23 @@ export default function GenerateClient({
         setAutoWaitTick((t) => t + 1)
         return
       } // KINEO-PRIMEIRO-FILME-2026-10-13
+      // PAREDE-2212 — antes de abrir os planos, uma pergunta ao servidor por texto: já há um filme desta conta sendo feito?
+      // Em 14 dias, 12 pessoas viram os planos com o filme em andamento, e as 12 o receberam depois. Havendo filme, a pessoa vai
+      // à Library, que mostra o andamento. Sem filme ou sem resposta, vale a parede de sempre. O clique em comprar não muda.
+      if (paredePerguntaRef.current?.chave !== key) {
+        const pergunta = { chave: key, respondida: false }
+        paredePerguntaRef.current = pergunta
+        setAutoanalyzeSaldo('checando_saldo')
+        void refreshServerActiveRender().finally(() => { pergunta.respondida = true; setAutoWaitTick((t) => t + 1) })
+        return
+      }
+      if (!paredePerguntaRef.current.respondida) { setAutoanalyzeSaldo('checando_saldo'); return }
+      if (filmeEmCursoSeguraParede(serverActiveRenderRef.current, Date.now())) {
+        consumirAutoanalyze(key)
+        void trackEvent('wall_held_film_rendering', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration })
+        window.location.replace('/library')
+        return
+      }
       consumirAutoanalyze(key) // KINEO-STUDIO-FANTASMA-1510 (era: autoAnalyzeKeyRef.current = key) — consumido UMA vez: chave, marca da aba e URL
       void trackEvent('wall_before_script', { surface: 'studio_create_autoanalyze', credits, mode, engine: aiEngine, duration })
       openOutOfCreditsModal()

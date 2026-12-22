@@ -27,6 +27,15 @@ export function rememberReadyView(actor: string, videoId: unknown) {
   window.dispatchEvent(new CustomEvent(FIRST_FILM_READY_VIEWED, { detail: { actor, film } }))
 }
 
+/** O servidor ainda faz um filme desta conta. Depois deste prazo a resposta não segura mais a tela. */
+export const FILME_EM_CURSO_PRAZO_MS = 30 * 60 * 1000
+
+/** Voltou ao Studio com um filme em andamento: a tela de planos não abre sozinha; a pessoa vai ver o filme. */
+export function filmeEmCursoSeguraParede(probe: { state?: unknown; startedAtMs?: unknown } | null, agoraMs: number): boolean {
+  if (!probe || probe.state !== 'rendering' || typeof probe.startedAtMs !== 'number' || !Number.isFinite(probe.startedAtMs)) return false
+  return agoraMs - probe.startedAtMs < FILME_EM_CURSO_PRAZO_MS
+}
+
 export function firstFilmRenderHoldsCreditsWall(phase: string): boolean {
   return phase === 'generating' || phase === 'fal_polling' || phase === 'avatar_polling' ||
     phase === 'clips_ready' || phase === 'composing'
