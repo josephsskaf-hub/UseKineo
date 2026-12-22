@@ -67,6 +67,9 @@ import {
 //   sem piso de seguidores → app/api/affiliate/apply/route.ts não pede nada além da conta
 // O que a Higgsfield promete e a Kineo NÃO executa (crédito mensal automático, vitrine dos melhores posts, acesso
 // antecipado, prazo de resposta) ficou FORA — decisão do fundador. Guardião: scripts/test-partners-criadores-1610.mjs.
+// KINEO-PARTNERS-SEM-CREDITO-2212 — dono 09/12: "0 creditos pra afiliados eu qus dizer". Com PARTNER_PACK_LIVE desligado
+// a página NÃO fala de cortesia, pacote, crédito extra nem motor aberto a parceiro (antes dizia "email us after you join"
+// e os afiliados cobravam os 25 + 25). Ligado, o texto volta com os números de lib/partnerPack.ts e a entrega na hora.
 import { PUBLIC_EXAMPLES, posterWebpPath } from '@/lib/publicExamples'
 // KINEO-AFILIADO-VIEWS-0911 — pago por views (fundador 09/11, "Sim para as 5", decisão 4): regra, tetos, prazo e e-mail de
 // aprovação vêm TODOS de lib/affiliateViewsOffer.ts; esta página não digita nenhum desses números. Pagamento é manual.
@@ -110,11 +113,11 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://www.usekineo.com'),
   title: `AI Video Affiliate Program — ${AFFILIATE_COMMISSION_PCT} Recurring, Compared | Kineo`,
   description:
-    `Kineo Creator Partners: post the films you make with Kineo and earn ${AFFILIATE_COMMISSION_PCT} recurring. No follower minimum, a courtesy Creator account to create with, a tracked link and a spoken coupon. Compared with OpusClip, InVideo and VEED.`,
+    `Kineo Creator Partners: post the films you make with Kineo and earn ${AFFILIATE_COMMISSION_PCT} recurring. No follower minimum,${PARTNER_PACK_LIVE ? ' a courtesy Creator account to create with,' : ''} a tracked link and a spoken coupon. Compared with OpusClip, InVideo and VEED.`,
   alternates: { canonical: 'https://www.usekineo.com/partners' },
   openGraph: {
     title: `Kineo Creator Partners — Post Your Films, Earn ${AFFILIATE_COMMISSION_PCT} Recurring`,
-    description: 'No follower minimum. A courtesy Creator account, a tracked link and a spoken coupon — and recurring commission while your referrals stay subscribed.',
+    description: `No follower minimum. ${PARTNER_PACK_LIVE ? 'A courtesy Creator account, a' : 'A'} tracked link and a spoken coupon — and recurring commission while your referrals stay subscribed.`,
     url: 'https://www.usekineo.com/partners',
     type: 'website',
   },
@@ -139,9 +142,6 @@ const SUPPORT = `mailto:${VIEWS_OFFER_CONTACT_EMAIL}?subject=Kineo%20affiliate%2
 const FILM_EXAMPLE = PUBLIC_EXAMPLES.find((e) => e.slug === 'north-sentinel-island') ?? PUBLIC_EXAMPLES[0]
 const AD_EXAMPLE = adsV2Style('giant_product')
 
-// O pacote do parceiro sai sozinho só com PARTNER_PACK_LIVE ligado; desligado, a equipe põe à mão depois do pedido.
-const PACK_DELIVERY = PARTNER_PACK_LIVE ? 'added the moment you join' : 'added by our team — email us after you join'
-
 const PARTNERS_CREATOR_CSS = `
 .partners-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px auto 0;padding:0;list-style:none}
 .partners-chips li{font-size:.8rem;color:var(--text2);background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 12px}
@@ -164,13 +164,13 @@ export default function PartnersPage() {
     { q: 'Who can join?', a: `Anyone with a Kineo account. There is no follower minimum and no fee to join. It works best if you already make videos with Kineo — a film you made yourself is the most convincing thing your audience can see.` },
     { q: 'Do I have to be approved first?', a: 'No. There is no review queue and no waiting. The moment you submit the application your affiliate link is active — it starts logging clicks and setting the 90-day attribution cookie on the very first visitor you send.' },
     { q: 'How much do I earn?', a: `Affiliates earn ${AFFILIATE_COMMISSION_PCT} of each eligible payment from customers they refer, including recurring payments while the customer remains subscribed and the affiliate account remains active. First-touch tracking lasts 90 days. ${AFFILIATE_BUSINESS_TERMS}` },
-    { q: 'What is the courtesy Creator account?', a: `If your account has no paid plan, your partner pack gives you ${PARTNER_PACK_STAGE1_CREDITS} credits with Creator-level engines for ${PARTNER_PACK_DAYS} days, ${PACK_DELIVERY}. Share one public post that shows your link or coupon and, after a quick review, you get ${PARTNER_PACK_STAGE2_CREDITS} more. While the courtesy account and your affiliate link are both active, Seedance 2.5 and Studio Ads are open to you too, paid with those credits. If you already pay for a plan, you keep your plan — courtesy never replaces it. When it ends and you are still posting, email us and we can grant it again.` },
+    { q: 'Do partners get free credits?', a: PARTNER_PACK_LIVE ? `Yes. If your account has no paid plan, your partner pack gives you ${PARTNER_PACK_STAGE1_CREDITS} credits with Creator-level engines for ${PARTNER_PACK_DAYS} days, added the moment you join. Share one public post that shows your link or coupon and, after a quick review, you get ${PARTNER_PACK_STAGE2_CREDITS} more. While the courtesy account and your affiliate link are both active, Seedance 2.5 and Studio Ads are open to you too, paid with those credits. If you already pay for a plan, you keep your plan — courtesy never replaces it. When it ends and you are still posting, email us and we can grant it again.` : `No. The program pays commission, not credits. You create with your own Kineo account, like any other customer, and you earn ${AFFILIATE_COMMISSION_PCT} of each eligible payment from the people you refer. If you are on a paid plan, joining does not change it.` },
     { q: 'Can Kineo make a video for me?', a: 'Only after you join. Once your partnership is active, our team can make your first film with you — on your channel’s topic, inside your own account, so it is yours to post. We do not make videos for people who have not joined.' },
     { q: 'What should I post?', a: 'The film you made with Kineo, in full — it is the demo. A before-and-after of a product ad (the plain photo, then the ad Studio Ads made from it). Or the idea you typed next to the finished film. Kineo turns one topic or script into a finished 9:16 Short with script structure, AI voice, matched visuals and captions.' },
     { q: 'What are the rules?', a: 'Label your posts as AI-made. Share only your real opinion — no fake reviews, no invented results. Say that your link or code is an affiliate link where your platform asks for it. Purchases through your own link or code do not earn commission.' },
     { q: 'How does Kineo compare with other AI video affiliate programs?', a: `Rates are not directly comparable unless duration is included. As verified ${AFFILIATE_COMPARISON_VERIFIED_HUMAN}, Kineo publishes ${AFFILIATE_COMMISSION_PCT} recurring while the referred customer stays subscribed; OpusClip publishes 25% recurring through the first year; InVideo publishes 50% on monthly or 25% on annual purchases for the first billing cycle only; and VEED publishes a 20% recurring base with performance bonuses up to 50%. The comparison on this page links every official source.` },
     // KINEO-LLMS-K4-2910 (o marcador saiu do fim da linha abaixo: a FAQ é uma pergunta por linha e o guardião avalia cada uma)
-    { q: 'Can I test Kineo first?', a: `Yes. Every new account${FREE_FILM_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card — enough for ${TRIAL_SEEDANCE15_FILMS === 1 ? 'one' : TRIAL_SEEDANCE15_FILMS} watermarked ${TRIAL_FREE_FILM_SECONDS}-second film${TRIAL_SEEDANCE15_FILMS === 1 ? '' : 's'} made with ${FREE_FILM_ENGINE_NAME}. Other engines and longer films need a paid plan. Partners can also get a demo pack to create with: ${PARTNER_PACK_STAGE1_CREDITS} credits with paid-plan engine access for ${PARTNER_PACK_DAYS} days, plus ${PARTNER_PACK_STAGE2_CREDITS} more after you share one public post with your link or coupon and we review it. ${PARTNER_PACK_LIVE ? 'The first part is added when you join.' : 'Email us after you join to get it.'}` },
+    { q: 'Can I test Kineo first?', a: `Yes. Every new account${FREE_FILM_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits, no card — enough for ${TRIAL_SEEDANCE15_FILMS === 1 ? 'one' : TRIAL_SEEDANCE15_FILMS} watermarked ${TRIAL_FREE_FILM_SECONDS}-second film${TRIAL_SEEDANCE15_FILMS === 1 ? '' : 's'} made with ${FREE_FILM_ENGINE_NAME}. Other engines and longer films need a paid plan.${PARTNER_PACK_LIVE ? ` Partners can also get a demo pack to create with: ${PARTNER_PACK_STAGE1_CREDITS} credits with paid-plan engine access for ${PARTNER_PACK_DAYS} days, plus ${PARTNER_PACK_STAGE2_CREDITS} more after you share one public post with your link or coupon and we review it. The first part is added when you join.` : ''}` },
     { q: 'How is attribution tracked?', a: 'Your Kineo affiliate link records first-touch clicks, signups, payments and renewals in your affiliate dashboard. The first affiliate link a visitor touches wins, and that attribution holds for 90 days.' },
     // KINEO-CUPOM-AFILIADO-2026-08-21 — esta pagina prometia SO o link, e link
     // nao existe dentro de um video de TikTok/Reels/Shorts, que e exatamente
@@ -210,8 +210,10 @@ export default function PartnersPage() {
   const viewsExamples = [VIEWS_OFFER_UNIT, VIEWS_OFFER_UNIT * 2, VIEWS_OFFER_VIEWS_AT_CAP, VIEWS_OFFER_VIEWS_AT_CAP * 5 / 2]
   const steps = [
     { n: '1', t: 'Join with your Kineo account', d: 'Sign in and press Apply. No forms, no follower count, no interview. Your link and your coupon code appear on the same screen, already active.' },
-    { n: '2', t: 'Get a courtesy account and your link', d: `No paid plan? Your partner pack: ${PARTNER_PACK_STAGE1_CREDITS} credits with Creator-level engines for ${PARTNER_PACK_DAYS} days, ${PACK_DELIVERY}. While you are an active partner, Seedance 2.5 and Studio Ads open too.` },
-    { n: '3', t: `Post and earn ${AFFILIATE_COMMISSION_PCT} recurring`, d: `Post what you made, with your link or coupon. Paste the post link in your dashboard for ${PARTNER_PACK_STAGE2_CREDITS} more credits after a quick review. Every subscriber you bring pays you ${AFFILIATE_COMMISSION_PCT} of each eligible payment for as long as they stay.` },
+    PARTNER_PACK_LIVE
+      ? { n: '2', t: 'Get a courtesy account and your link', d: `No paid plan? Your partner pack: ${PARTNER_PACK_STAGE1_CREDITS} credits with Creator-level engines for ${PARTNER_PACK_DAYS} days, added the moment you join. While you are an active partner, Seedance 2.5 and Studio Ads open too.` }
+      : { n: '2', t: 'Share your link or say your coupon', d: 'The link keeps a referral yours for 90 days after the first click. The coupon is for videos, where links do not work: your viewer types it at checkout and gets 50% off the first month of Creator or Studio monthly.' },
+    { n: '3', t: `Post and earn ${AFFILIATE_COMMISSION_PCT} recurring`, d: `Post what you made, with your link or coupon.${PARTNER_PACK_LIVE ? ` Paste the post link in your dashboard for ${PARTNER_PACK_STAGE2_CREDITS} more credits after a quick review.` : ''} Every subscriber you bring pays you ${AFFILIATE_COMMISSION_PCT} of each eligible payment for as long as they stay.` },
   ]
   const rules = [
     { t: 'Label it as AI', d: 'Everything Kineo makes is AI-generated. Use your platform’s AI label or say it in the caption.' },
@@ -230,12 +232,12 @@ export default function PartnersPage() {
           <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--accent)', background: 'var(--accent-soft)', borderRadius: 999, padding: '6px 14px' }}>Kineo Creator Partners</div>
           <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.4rem)', fontWeight: 650, lineHeight: 1.12, margin: '16px 0 0' }}>Post the films you make with Kineo. Earn {AFFILIATE_COMMISSION_PCT} Recurring</h1>
           <p style={{ fontSize: '1.05rem', color: 'var(--text2)', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
-            For creators who already make videos with Kineo — no follower minimum. You get a courtesy Creator account to create with (if you are not on a paid plan), a tracked link, a coupon your viewers can just type, and <b style={{ color: 'var(--text)' }}>{AFFILIATE_COMMISSION_PCT} of eligible payments</b> while referred customers stay subscribed.
+            For creators who already make videos with Kineo — no follower minimum. You get {PARTNER_PACK_LIVE ? 'a courtesy Creator account to create with (if you are not on a paid plan), ' : ''}a tracked link, a coupon your viewers can just type, and <b style={{ color: 'var(--text)' }}>{AFFILIATE_COMMISSION_PCT} of eligible payments</b> while referred customers stay subscribed.
           </p>
           <ul className="partners-chips" aria-label="What partners get">
             <li>No follower minimum</li>
             <li>Link live the moment you join</li>
-            <li>Courtesy Creator account</li>
+            <li>{PARTNER_PACK_LIVE ? 'Courtesy Creator account' : `${AFFILIATE_COMMISSION_PCT} recurring commission`}</li>
             <li>Spoken coupon for TikTok, Reels and Shorts</li>
           </ul>
           <OrganicCtaLink href={APPLY} source="partners" placement="hero" className="partners-primary" style={{ display: 'inline-block', marginTop: 22, background: 'var(--indigo)', color: 'var(--on-accent)', fontWeight: 650, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}>Join as a creator partner →</OrganicCtaLink>

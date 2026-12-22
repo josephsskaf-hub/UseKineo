@@ -147,16 +147,18 @@ export function adsV2SceneImagePrompt(sector: string, sceneIdx: number, hasProdu
   if (product && hasProduct) {
     const spec = ADS_V2_SECTOR_SPECS.store
     const action = ADS_V2_SCENE_PRODUCT_ACTIONS[((sceneIdx % ADS_V2_SCENE_PRODUCT_ACTIONS.length) + ADS_V2_SCENE_PRODUCT_ACTIONS.length) % ADS_V2_SCENE_PRODUCT_ACTIONS.length]
-    return (
-      'Photorealistic vertical 9:16 frame from a product commercial, shot on a cinema camera, subtle film grain. ' +
-      `${action}. ` +
-      `${adsV2SettingLine(clean)} ` +
-      'Use the attached photos only as the reference for the product itself. ' +
-      `${spec.sceneRule} ` +
-      'Build the place, the light and the weather from the setting; do not add other products, brands, logos or packaging. ' +
-      'Ordinary non-famous people with natural skin texture and everyday clothes; every hand has five natural fingers. ' +
-      'No text, no logos, no signs, no writing anywhere, no watermarks.'
-    )
+    // KINEO-TEXTO-CORTADO-2212 — lista juntada, nunca crase + crase: o compactador do Next 14.2.5 engolia "Use the attached photos only as
+    // the reference for the product itself." (48 de 48 pedidos com cena gravados no banco sem essa frase, 14 a 20/10/2026, todos da casa).
+    return [
+      'Photorealistic vertical 9:16 frame from a product commercial, shot on a cinema camera, subtle film grain.',
+      `${action}.`,
+      adsV2SettingLine(clean),
+      'Use the attached photos only as the reference for the product itself.',
+      spec.sceneRule,
+      'Build the place, the light and the weather from the setting; do not add other products, brands, logos or packaging.',
+      'Ordinary non-famous people with natural skin texture and everyday clothes; every hand has five natural fingers.',
+      'No text, no logos, no signs, no writing anywhere, no watermarks.',
+    ].join(' ')
   }
   const base = sceneImagePrompt(sec, sceneIdx, hasProduct)
   const mood = adsV2MoodLine(clean)

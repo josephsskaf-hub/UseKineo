@@ -73,8 +73,12 @@ function problems(pageSrc, overrides = {}) {
   const engineName = req('lib/freeFilmEngine.ts').FREE_FILM_ENGINE_NAME
   if (!a.includes(`${offer.TRIAL_FREE_FILM_SECONDS}-second film`) || !a.includes(`made with ${engineName}`) || !/watermarked/.test(a)) p.push('não diz o que os créditos pagam (filme curto do motor grátis da fonte, com marca)')
   if (!/Other engines and longer films need a paid plan/.test(a)) p.push('não diz que os outros motores pedem plano')
-  if (!a.includes(`${pack.PARTNER_PACK_STAGE1_CREDITS} credits`) || !a.includes(`${pack.PARTNER_PACK_DAYS} days`) || !a.includes(`plus ${pack.PARTNER_PACK_STAGE2_CREDITS} more`)) p.push('pacote de demonstração sem os números de lib/partnerPack')
-  if (pack.PARTNER_PACK_LIVE ? !/added when you join/.test(a) : (/added when you join/.test(a) || !/Email us after you join/.test(a))) p.push('copy do pacote não segue o interruptor PARTNER_PACK_LIVE')
+  // KINEO-PARTNERS-SEM-CREDITO-2212 (dono 09/12, "0 creditos pra afiliados eu qus dizer") — pacote desligado = nenhuma palavra
+  // sobre ele (antes a copy mandava pedir por e-mail); ligado = números da fonte e entrega na hora.
+  if (pack.PARTNER_PACK_LIVE) {
+    if (!a.includes(`${pack.PARTNER_PACK_STAGE1_CREDITS} credits`) || !a.includes(`${pack.PARTNER_PACK_DAYS} days`) || !a.includes(`plus ${pack.PARTNER_PACK_STAGE2_CREDITS} more`)) p.push('pacote de demonstração sem os números de lib/partnerPack')
+    if (!/added when you join/.test(a)) p.push('copy do pacote não segue o interruptor PARTNER_PACK_LIVE')
+  } else if (/demo pack|courtesy|partners can also get|after you join/i.test(a)) p.push('copy promete o pacote com o interruptor desligado')
   if (/week|weekly|semana/i.test(a)) p.push('copy anuncia a cota semanal (não anunciada)')
   // Reancorado 06/10 (KINEO-AFILIADOS-40-2026-10-06): com a taxa em 0.4, "0.4" deixou de ser mentira — a regra passa a ser
   // a de sempre por trás dela: o comentário cita AFFILIATE_COMMISSION_RATE, nunca um número cru que envelhece.
@@ -92,7 +96,8 @@ const idx = pageLines.findIndex((l) => l.includes("q: 'Can I test Kineo first?'"
 const withLine = (line) => pageLines.map((l, i) => (i === idx ? line : l)).join('\n')
 const mutants = [
   ['copy antiga ("every engine unlocked")', () => problems(withLine(OLD))],
-  ['copy promete entrega automática com o interruptor desligado', () => problems(PAGE.replace("${PARTNER_PACK_LIVE ? 'The first part is added when you join.' : 'Email us after you join to get it.'}", 'The first part is added when you join.'))],
+  ['copy promete o pacote com o interruptor desligado', () => problems(PAGE.replace('need a paid plan.${PARTNER_PACK_LIVE ? `', 'need a paid plan.${true ? `'))],
+  ['pacote ligado e a copy sem os números da fonte', () => problems(PAGE.replace(' Partners can also get a demo pack to create with: ${PARTNER_PACK_STAGE1_CREDITS} credits', ' Partners can also get a demo pack to create with: 99 credits'), { [path.join('lib', 'partnerPack.ts')]: read('lib/partnerPack.ts').replace('export const PARTNER_PACK_LIVE = false', 'export const PARTNER_PACK_LIVE = true') })],
   ['créditos digitados à mão', () => problems(PAGE.replace('starts free with ${TRIAL_CREDITS_SHOWN} credits', 'starts free with 30 credits'))],
   // Reancorado 13/10 (KINEO-AFILIADO-30-NOVOS-2026-10-13): o comentário agora diz (0.3,.
   ['comentário volta a digitar a taxa', () => problems(PAGE.replace('commission_rate: AFFILIATE_COMMISSION_RATE (0.3,', 'commission_rate: 0.3 (0.3,'))],

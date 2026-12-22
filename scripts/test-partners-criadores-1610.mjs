@@ -102,12 +102,7 @@ function problems(overrides = {}) {
   }
   const PCT = C.AFFILIATE_COMMISSION_PCT
 
-  // Constante da página que entra nas respostas (PACK_DELIVERY), avaliada com as fontes reais.
-  const packDeliveryM = page.match(/^const PACK_DELIVERY = (.+)$/m)
-  let PACK_DELIVERY = null
-  try { PACK_DELIVERY = packDeliveryM ? evalExpr(packDeliveryM[1]) : null } catch { PACK_DELIVERY = null }
-  if (typeof PACK_DELIVERY !== 'string') p.push('PACK_DELIVERY sumiu ou não avalia')
-  const local = { PACK_DELIVERY }
+  const local = {} // KINEO-PARTNERS-SEM-CREDITO-2212 — PACK_DELIVERY saiu da página: sem pacote não há entrega a descrever
 
   // ── (4) FAQ: uma lista, uma linha por pergunta, toda resposta avalia ────────────────────────────────────────────
   const faqBlock = page.match(/const faq = \[\n([\s\S]*?)\n  \]\n/)
@@ -130,7 +125,7 @@ function problems(overrides = {}) {
   const visible = page.match(/id="affiliate-program-faq"[\s\S]*?<\/section>/)?.[0] ?? ''
   if (!visible.includes('{faq.map((f) => (') || !visible.includes('{f.q}') || !visible.includes('{f.a}')) p.push('FAQ visível não desenha a lista inteira `faq`')
   if (/\?<\/div>|\?<\/p>|\?<\/summary>|<details/.test(visible)) p.push('FAQ visível tem pergunta escrita fora da lista (some do JSON-LD)')
-  for (const q of ['Who can join?', 'What is the courtesy Creator account?', 'Can Kineo make a video for me?', 'What should I post?', 'What are the rules?', 'How much do I earn?']) {
+  for (const q of ['Who can join?', 'Do partners get free credits?', 'Can Kineo make a video for me?', 'What should I post?', 'What are the rules?', 'How much do I earn?']) {
     if (!A(q)) p.push('FAQ sem: ' + q)
   }
 
@@ -155,11 +150,17 @@ function problems(overrides = {}) {
   if (!/50% off the first month of Creator or Studio monthly/.test(code) || coupon !== '50') p.push('cupom de 50% no 1º mês Creator/Studio mensal não bate com lib/affiliateCoupon.ts')
 
   // ── (2) cada benefício com fonte viva ──────────────────────────────────────────────────────────────────────────
-  const court = A('What is the courtesy Creator account?')
-  if (!court.includes(`${pack.PARTNER_PACK_STAGE1_CREDITS} credits`) || !court.includes(`${pack.PARTNER_PACK_DAYS} days`) || !court.includes(`${pack.PARTNER_PACK_STAGE2_CREDITS} more`)) p.push('cortesia sem os números de lib/partnerPack')
-  if (pack.PARTNER_PACK_LIVE ? !/added the moment you join/.test(court) : (/added the moment you join/.test(court) || !/email us after you join/.test(court))) p.push('cortesia não segue o interruptor PARTNER_PACK_LIVE')
+  // KINEO-PARTNERS-SEM-CREDITO-2212 (dono 09/12, "0 creditos pra afiliados eu qus dizer") — desligado, a FAQ diz que parceiro
+  // não ganha crédito e nenhuma resposta cita cortesia ou pacote; ligado, os números são os de lib/partnerPack.
+  const court = A('Do partners get free credits?')
+  if (pack.PARTNER_PACK_LIVE) {
+    if (!court.includes(`${pack.PARTNER_PACK_STAGE1_CREDITS} credits`) || !court.includes(`${pack.PARTNER_PACK_DAYS} days`) || !court.includes(`${pack.PARTNER_PACK_STAGE2_CREDITS} more`)) p.push('cortesia sem os números de lib/partnerPack')
+    if (!/added the moment you join/.test(court)) p.push('cortesia não segue o interruptor PARTNER_PACK_LIVE')
+  } else {
+    if (!/^No\. The program pays commission, not credits\./.test(court)) p.push('pacote desligado e a FAQ não diz que parceiro não ganha crédito')
+    for (const i of items) if (/courtesy|partner pack|demo pack|email us after you join/i.test(i.a)) p.push(`promete o pacote com o interruptor desligado: "${i.q}"`)
+  }
   if (pack.PARTNER_PACK_LEVEL !== 'creator_trial' && /Creator-level/.test(code)) p.push('página diz Creator-level, mas o nível do pacote mudou: ' + pack.PARTNER_PACK_LEVEL)
-  if (!/^const PACK_DELIVERY = PARTNER_PACK_LIVE \?/m.test(page)) p.push('PACK_DELIVERY não lê PARTNER_PACK_LIVE')
   if (/Seedance 2\.5|Studio Ads/.test(code)) {
     const pa = S(F.partnerAccess)
     const ligado = /export async function isActivePartner/.test(pa) && /isActivePartner\(/.test(S(F.adsServer)) && /isActivePartner\(/.test(S(F.cinematic))
@@ -273,7 +274,8 @@ const mutants = [
   ['M2 FAQ de ganho digita a taxa', F.page, 'a: `Affiliates earn ${AFFILIATE_COMMISSION_PCT} of each', 'a: `Affiliates earn 30% of each'],
   ['M3 promete acesso antecipado', F.page, "d: 'Everything Kineo makes is AI-generated.", "d: 'Everything Kineo makes is AI-generated. Partners get early access to new engines."],
   ['M4 promete cortesia renovada todo mês', F.page, 'email us and we can grant it again.', 'we renew it every month.'],
-  ['M5 ignora o interruptor do pacote', F.page, "const PACK_DELIVERY = PARTNER_PACK_LIVE ? 'added the moment you join' : 'added by our team — email us after you join'", "const PACK_DELIVERY = 'added the moment you join'"],
+  ['M5 promete crédito com o pacote desligado', F.page, "{ q: 'Do partners get free credits?', a: PARTNER_PACK_LIVE ? `Yes.", "{ q: 'Do partners get free credits?', a: true ? `Yes."],
+  ['M5b oferece o pacote de demonstração com ele desligado', F.page, 'need a paid plan.${PARTNER_PACK_LIVE ? `', 'need a paid plan.${true ? `'],
   ['M6 JSON-LD de outra lista', F.page, 'mainEntity: [...faq, ...viewsFaq].map((f) =>', 'mainEntity: [...faq.slice(1), ...viewsFaq].map((f) =>'],
   ['M6b JSON-LD perde a FAQ do pago por views', F.page, 'mainEntity: [...faq, ...viewsFaq].map((f) =>', 'mainEntity: faq.map((f) =>'],
   ['M7 FAQ visível filtra pergunta (JSON-LD ≠ visível)', F.page, '{faq.map((f) => (', "{faq.filter((f) => f.q !== 'Who can join?').map((f) => ("],
@@ -309,6 +311,13 @@ for (const [name, file, from, to] of mutants) {
   const r = o ? run(o) : { p: ['âncora da taxa sumiu'], items: [] }
   const earn = r.items.find((i) => i.q === 'How much do I earn?')?.a ?? ''
   ok(o && r.p.length === 0 && earn.includes('earn 35% of each eligible payment'), 'mutante verde: taxa da fonte 0.35 → a FAQ diz 35% sem tocar na página')
+}
+// Mutante POSITIVO: o pacote é ligado NA FONTE → a página volta a dizê-lo sozinha, com os números de lib/partnerPack.
+{
+  const o = mut(F.pack, 'export const PARTNER_PACK_LIVE = false', 'export const PARTNER_PACK_LIVE = true')
+  const r = o ? run(o) : { p: ['âncora do interruptor sumiu'], items: [] }
+  const court = r.items.find((i) => i.q === 'Do partners get free credits?')?.a ?? ''
+  ok(o && r.p.length === 0 && /^Yes\./.test(court) && court.includes('25 credits') && court.includes('added the moment you join'), 'mutante verde: pacote ligado na fonte → a FAQ volta a dizer 25 créditos sem tocar na página' + (r.p.length ? ' → ' + r.p.join(' | ') : ''))
 }
 ok(PAGE.includes('KINEO-PARTNERS-CRIADORES-1610'), 'marcador KINEO-PARTNERS-CRIADORES-1610 na página')
 

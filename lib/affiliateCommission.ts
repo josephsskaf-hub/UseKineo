@@ -92,10 +92,8 @@ export const AFFILIATE_PAYOUT_DAY_OF_MONTH = 15
 export const AFFILIATE_HOLD_DAYS = 30
 export const AFFILIATE_ACTIVATION_BONUS_USD = 3
 export const AFFILIATE_ACTIVATION_BONUS_CAP = 20
-export const AFFILIATE_PAYOUT_TERMS =
-  `Commissions are released ${AFFILIATE_HOLD_DAYS} days after the customer's payment (refund window), ` +
-  `paid via PayPal once a month by the ${AFFILIATE_PAYOUT_DAY_OF_MONTH}th, with a $${AFFILIATE_PAYOUT_MIN_USD} minimum balance. ` +
-  `Balances below the minimum roll over to the next month.`
-export const AFFILIATE_BONUS_TERMS =
-  `Activation bonus: a one-time $${AFFILIATE_ACTIVATION_BONUS_USD} after your first referred customer's first approved monthly payment, ` +
-  `for the first ${AFFILIATE_ACTIVATION_BONUS_CAP} affiliates to get there. It is added to your balance and paid together with your first commission, never as a separate payout.`
+// KINEO-TEXTO-CORTADO-2212 — cada termo numa crase SÓ. Com os pedaços somados por "+", o compactador do Next 14.2.5 junta os números e
+// PERDE o resto do primeiro pedaço: o site mostrava "Commissions are released 30paid via PayPal…" e "a one-time $3for the first 20…"
+// (visto no ar em 22/12/2026, /partners e /agencies). scripts/test-texto-cortado-2212.mjs monta o site e confere que nada some.
+export const AFFILIATE_PAYOUT_TERMS = `Commissions are released ${AFFILIATE_HOLD_DAYS} days after the customer's payment (refund window), paid via PayPal once a month by the ${AFFILIATE_PAYOUT_DAY_OF_MONTH}th, with a $${AFFILIATE_PAYOUT_MIN_USD} minimum balance. Balances below the minimum roll over to the next month.`
+export const AFFILIATE_BONUS_TERMS = `Activation bonus: a one-time $${AFFILIATE_ACTIVATION_BONUS_USD} after your first referred customer's first approved monthly payment, for the first ${AFFILIATE_ACTIVATION_BONUS_CAP} affiliates to get there. It is added to your balance and paid together with your first commission, never as a separate payout.`
