@@ -1,0 +1,56 @@
+# Bateria grande fora do PC: o commit anterior a este (código novo) contra a base, cada lado em 10 partes. Sem segredo nenhum.
+name: Contraste da Home
+on:
+  push:
+    branches: ['testes/**', '!testes/resultado-**']
+permissions:
+  contents: read
+concurrency:
+  group: bateria-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: 5ec36a998fee57c83b1a0c34bb160cf9ab76267a
+  TZ: America/Sao_Paulo
+  LANG: C.UTF-8
+jobs:
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 4, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/vis" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          TOOLS="$RUNNER_TEMP/vis/node_modules" node .bateria/prova.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: public-views, path: .bateria/telas/*.png, retention-days: 3 }
+  comparar:
+    needs: [telas]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/download-artifact@v4
+        with: { path: partes }
+      - run: echo 'Home ${{ github.run_id }} · telas ${{ needs.telas.result }}' > .bateria/resultado.txt
+      - name: Guarda o resultado num ramo
+        if: always()
+        run: |
+          git config user.name bateria; git config user.email bateria@users.noreply.github.com
+          git add .bateria/resultado.txt
+          if [ -d partes/public-views ]; then
+            mkdir -p .bateria/telas
+            for f in partes/public-views/*.png; do
+              test -f "$f" && cp "$f" .bateria/telas/
+            done
+            git add .bateria/telas/*.png
+          fi
+          git commit -qm 'Resultado da bateria (não publicar)'
+          git push origin "HEAD:refs/heads/testes/resultado-${GITHUB_REF_NAME#testes/}"
