@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import {createOfflineLoader} from './test-support/offline-ts-loader.mjs'
 
 const calls=[]
+const gemini=[] // VOZ-GEMINI-2212: fora do inglês a Gemini é pedida primeiro; aqui ela nunca responde e vale a voz de antes
 let fail=false
 const openai={audio:{speech:{create:async input=>{
   if(fail)throw Error('offline failure')
@@ -11,6 +12,7 @@ const openai={audio:{speech:{create:async input=>{
 }}}}
 const load=createOfflineLoader({mocks:{
   '@fal-ai/client':{fal:{}},'@/lib/avatar/veed':{},
+  '@/lib/vozGeminiServidor2212':{narrarComGemini2212:async p=>{gemini.push(p);return null}},
   '@/lib/openai':{openai,OPENAI_TTS_TIMEOUT_MS:7500},
   '@/lib/ttsFallback':{synthesizeTtsFallback:()=>assert.fail('retired voice')},
 }})
@@ -24,12 +26,24 @@ for(const language of lang.NARRATION_LANGUAGE_CODES){
       const identity=resolveTtsVoiceIdentity(text,1,vertical,'cinematic',language,'tts-1-hd',gender)
       assert.equal(identity.model,'tts-1-hd')
       assert.equal(velocidadeDaPersonaNaTts1112(text,vertical,'cinematic',language,gender),identity.speed)
+      const antes=gemini.length
       await generateTTS(text,1,vertical,'cinematic',language,gender)
       const call=calls.at(-1)
       assert.equal(call.model,'tts-1-hd')
-      assert.equal(call.voice,identity.voice)
       assert.equal(call.input,text)
-      assert.equal(call.speed,Math.max(0.7,Math.min(1.3,identity.speed)))
+      if(language==='en'){
+        assert.equal(gemini.length,antes)
+        assert.equal(call.voice,identity.voice)
+        assert.equal(call.speed,Math.max(0.7,Math.min(1.3,identity.speed)))
+      }else{
+        const pedido=gemini.at(-1)
+        assert.equal(gemini.length,antes+1)
+        assert.deepEqual([pedido.texto,pedido.lingua,pedido.velocidade],[text,language,1])
+        assert.equal(identity.voice,`gemini38:${gender==='female'?'Kore':'Charon'}:${language}:v1`)
+        assert.equal(identity.speed,1)
+        assert.equal(call.voice,pedido.vozDaCasa)
+        assert.ok(call.speed>=0.7&&call.speed<=1.3)
+      }
     }
     const voice=gender==='female'?'nova':'onyx'
     await synthesizeHostSpeech({text,language,voice,speed:1.05})
