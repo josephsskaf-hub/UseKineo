@@ -75,6 +75,7 @@ import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-L
 import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
 import { reviewTimeline, shortStandardCut } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
+import { conferirVoz2212, notaDaVoz2212, VOZ_CONFERIDA_EVENTO_2212 } from '@/lib/vozConferida2212' // VOZ-CONFERIDA-2212
 import { assessOwnTtsCaptionEvidence, selectOwnTtsCaptionSource, quarantineCachedNarration, recoverPilotNarration, canTryPortugueseVoice, verifiedPilotTake } from '@/lib/captionEvidenceGuard'
 import { escritaDivergente, legendaNaEscritaDoRoteiro } from '@/lib/escritaDaLegenda' // [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] KINEO-META95-ESCRITA-2010 — a legenda sai na escrita do roteiro (linha própria)
 import { transcreverNoIdiomaDoFilme } from '@/lib/whisperNaEscrita' // KINEO-META95-ESCRITA-2010 · KINEO-FILME15-FIEL-2610 — Whisper com o idioma que a escrita do roteiro diz (linha própria)
@@ -3549,14 +3550,42 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // VOZ-CONFERIDA-2212 — a voz embolada é regravada para TODAS as contas (a da casa segue no piloto acima). Nunca recusa o filme.
+    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirVoz2212 === 'function') {
+      try {
+        const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
+          roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, tetoSegundos: duration,
+          gravar: async () => {
+            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912, vertical, narrationTier, language, generoDoNarrador)
+            return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) }
+          },
+        })
+        let trocou2212 = false
+        if (conferida2212.trocar) {
+          const url2212 = await uploadVoiceoverToSupabase(user.id, conferida2212.trocar.audio) // endereço novo: o da chave fica 24 h na borda
+          voiceoverUrl = url2212
+          audioBuffer = conferida2212.trocar.audio
+          realAudioDuration = conferida2212.trocar.segundos
+          whisperWords = conferida2212.trocar.palavras
+          trocou2212 = true
+        }
+        if (conferida2212.antes.estado === 'embolada') void writeServerEvent({ name: VOZ_CONFERIDA_EVENTO_2212, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, antes: conferida2212.antes, depois: conferida2212.depois, tentativas: conferida2212.tentativas, trocou: trocou2212 } })
+      } catch (e) {
+        console.warn('[compose] VOZ-CONFERIDA-2212: a regravação falhou, segue a voz original:', e instanceof Error ? e.message : String(e))
+      }
+    }
+
     // FREE15-CAPTION-2610: compare raw ASR before spelling repair; cache hits too.
     // Founder approved C's voice/images after listening: mismatch is a caption fallback,
     // NOT a rejected film. Missing evidence stays unverified; never overwrite the ASR.
     const originalTtsWords = whisperWords?.map(({ word, start, end }) => ({ word, start, end }))
-    const captionEvidence = assessOwnTtsCaptionEvidence({
-      quality, duration, ownTts: !avatarMode && !hasUserVoice && !isServiceFinish,
+    const captionEvidenceLida2212 = assessOwnTtsCaptionEvidence({
+      quality, duration, ownTts: !avatarMode && !hasUserVoice, // VOZ-CONFERIDA-2212 — a montagem feita pelo servidor usa a MESMA voz nossa: também confere (4d684a6e saiu com a legenda embolada)
       language, script: scaledScript, words: whisperWords,
     })
+    // VOZ-CONFERIDA-2212 — a régua acima só conhece inglês, português e espanhol: voz que seguiu embolada em qualquer língua usa a legenda do roteiro.
+    const captionEvidence = !avatarMode && !hasUserVoice && !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords).estado === 'embolada'
+      ? { ...captionEvidenceLida2212, status: 'mismatch' as const, reason: 'voz_embolada_2212' } : captionEvidenceLida2212
     if (captionEvidence.status !== 'not_applicable') console.log('[compose-caption-evidence]', captionEvidence)
 
     // Phase 5 — Detect persona for response metadata (observability + future UI).
