@@ -1,0 +1,35 @@
+name: Classificação de testes de páginas
+on:
+  push:
+    branches: ['testes/publicas-triagem-2212-*']
+permissions:
+  contents: read
+env:
+  BASE: f42257c78e999fbcb7fae05f6304059705d4f443
+  LANG: C.UTF-8
+  TZ: America/Sao_Paulo
+jobs:
+  verificar:
+    name: 'grupo-${{ matrix.n }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - run: |
+          cp -r .bateria "$RUNNER_TEMP/bateria"
+          git checkout --detach "$BASE"
+          git log --oneline -1
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/extra" --ignore-scripts --no-audit --no-fund tsx@4.23.16 @electric-sql/pglite@0.5.11
+      - run: node "$RUNNER_TEMP/bateria/rodar.cjs" ${{ matrix.n }} "$RUNNER_TEMP/extra/node_modules/tsx/dist/cli.mjs"
+        env:
+          KINEO_PGLITE_PATH: ${{ runner.temp }}/extra/node_modules/@electric-sql/pglite
+          K4_PGLITE: ${{ runner.temp }}/extra/node_modules/@electric-sql/pglite
