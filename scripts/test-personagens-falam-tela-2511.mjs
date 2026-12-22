@@ -95,16 +95,9 @@ function launch(file, props, overrides, selection) {
   assert.equal(tab.log.pushes.length, 1)
   return { html, url: tab.log.pushes[0] }
 }
-// reancorado KINEO-ATIVACAO-1O-FILME-0112: tira só os nós que a caixa ganhou de propósito, cada um inteiro e sem aninhar a mesma tag;
-// nenhum deles pode levar estilo ou voz (senão o OFF esconderia um seletor ali dentro).
-const NO_NOVO = /<(p|div|button)\b[^>]*\bdata-cx-(?:ideias|avancado|linha-filme)=""[^>]*>[\s\S]*?<\/\1>/g
-function semNosNovos(html) {
-  return html.replace(NO_NOVO, (no, tag) => {
-    assert.equal(no.split('<' + tag).length, 2, 'nó novo sem a mesma tag aninhada: ' + no)
-    assert.doesNotMatch(no, /film-(style|voice)|Realistic|Cartoon|Anime|Narrator|Characters talk/, 'nó novo sem estilo nem voz: ' + no)
-    return ''
-  })
-}
+// Pin the released composer (new palette, photo controls and account header).
+// Compare the entire OFF markup and keep the older navigation and POST checks.
+const RELEASED_UI = '01dc415f03bdca09aace2f75297323e21a06b4b9'
 function makeWorld(enabled) {
   return createOfflineLoader({ source: (file, str) => file === release ? gateSource(str, enabled) : str })
 }
@@ -122,6 +115,8 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
   assert.equal(generator.length, 1)
   const context = {
     fetch: record, fetchResilienteSemDinheiro: record, voiceModeFields: fields, voiceMode, mode, filmLook: undefined, publicLookEntry: false,
+    myVoiceUrl: null, useClonedVoice: false, searchParams: null, signal: undefined,
+    dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
     quality: 'cinematic_ai', cinematicGenerationId: 'sample-voice-2511', trimmed: idea, duration: 15, language: 'en',
     aspectRequested: '9:16', scriptMode: 'ai', analysis: null, aiEngine: 'seedance', cineBrollScenes: undefined,
     cineUsable: false, ideiaDoRoteiroRef: { current: null }, estrelaRef: { current: null }, kidsCartoonId: null,
@@ -129,10 +124,13 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
     restoredPreview: { prompt: '', style: undefined }, previewStyleCue: live('@/lib/cinematic/characterVoiceAvailable').previewStyleCue,
     characterVoiceAvailable: live('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable,
     filmVoiceEnabled: () => fields === onFields,
-    ideia: idea, rawSource: idea, duracaoPedida: 15, alvo: { targetSeconds: 15 }, ...changes,
+    ideia: idea, rawSource: idea, duracaoPedida: 15, alvo: { targetSeconds: 15 },
+    alvoAnalise: 15, opts: { completionApproved: true }, modoDoTextoNoCurto: null, ...changes,
   }
   const voiceFunctions = matches(source, film, n => ts.isFunctionDeclaration(n) && ['voiceForFilm', 'voiceAvailableForFilm', 'writerVoiceFields', 'resumedStyle'].includes(n.name?.text)).map(n => n.getText())
-  evaluate(voiceFunctions.join('\n') + '\nconst cinematicPayload = ' + expression(source, 'cinematicPayload', film) + '\n' + [...writer, ...generator].join('\n'), context)
+  const body = source.includes('const cinematicBody =')
+    ? 'const cinematicBody = ' + expression(source, 'cinematicBody', film) + '\n' : ''
+  evaluate(voiceFunctions.join('\n') + '\nconst cinematicPayload = ' + expression(source, 'cinematicPayload', film) + '\n' + body + [...writer, ...generator].join('\n'), context)
   assert.deepEqual(captured.map(request => [request.method, request.path]), [
     ['POST', '/api/generate-script'], ['POST', '/api/generate-script'], ['POST', '/api/generate-video-cinematic'],
   ])
@@ -151,12 +149,12 @@ for (const [file, props] of [
       stable[path] = fromBase(path, '61c5a5d7d708ddd0b56badb088f9c096e2387a87')
     }
   }
-  // reancorado KINEO-ATIVACAO-1O-FILME-0112: a caixa ganhou de propósito 3 nós marcados (ideias, "Advanced options", linha do filme)
-  // que a base 61c5a5d não tem. A base continua a de antes; sai dos DOIS lados, com a mesma regra, só o nó marcado inteiro.
+  const released = Object.fromEntries(Object.keys(stable).map(path => [path, fromBase(path, RELEASED_UI)]))
   const desligado = launch(file, props, rollback, null)
   const base = launch(file, props, { ...stable, ...rollback }, null)
-  assert.equal(semNosNovos(base.html), base.html, 'a base não tem nó novo: a regra não apaga nada dela')
-  assert.deepEqual({ ...desligado, html: semNosNovos(desligado.html) }, { ...base, html: semNosNovos(base.html) }, 'OFF preserva montagem e destino')
+  const reference = launch(file, props, { ...released, ...rollback }, null)
+  assert.deepEqual(desligado, reference, 'OFF preserva toda a montagem e o destino publicados')
+  assert.equal(desligado.url, base.url, 'OFF preserva também o destino histórico')
   for (const selection of ['characters', 'narrator']) {
     const clicked = launch(file, props, active, selection)
     const path = new URL(clicked.url, 'https://example.invalid')
@@ -173,6 +171,9 @@ for (const [file, props] of [
 }
 assert.deepEqual(filmRequests(offFields, 'characters'), filmRequests(offFields, 'characters', fromBase(film)), 'OFF preserva os três corpos anteriores')
 assert.deepEqual(filmRequests(onFields, 'characters', read(film), 'fast').slice(0, 2).map(body => body.voice_mode), [undefined, undefined])
+const aligned = filmRequests(onFields, 'characters', read(film), 'cinematic_ai', { opts: undefined })
+assert.equal(aligned[1].align_short_plan, true)
+assert.deepEqual(aligned.map(body => body.voice_mode), ['characters', 'characters', 'characters'])
 
 {
   const tab = aba(active)
@@ -262,7 +263,10 @@ for (const gate of [live, off]) {
   assert.equal(previews.mesmaPreviaParaRetomar(literal, { ...matching, previewId: otherId }), false, 'mesmo prefixo e roteiro, outra reserva')
   assert.equal(previews.mesmaPreviaParaRetomar(literal, { ...matching, previewId: undefined }), false, 'sem id, o prefixo nunca prova identidade')
   const saved = draft.serializeCardEntryDraft({ prompt: idea, duration: 15, quality: 'cinematic_ai', mode: 'cinematic_ai', engine: 'seedance', at: 100, voiceMode: 'characters', scriptMode: 'verbatim' })
-  assert.equal(draft.readCardEntryDraft(saved, 101).script_mode, enabled ? 'verbatim' : undefined)
+  // Checkout return keeps an edited script even with the voice picker disabled.
+  assert.equal(draft.readCardEntryDraft(saved, 101).script_mode, 'verbatim')
+  const noMode = draft.readCardEntryDraft(JSON.stringify({ prompt: idea, at: 100 }), 101)
+  assert.equal(noMode.script_mode, undefined)
   assert.equal(draft.readCardEntryDraft(saved, 101).voice_mode, enabled ? 'characters' : undefined)
   assert.equal(draft.readCardEntryDraft(JSON.stringify({ prompt: idea, at: 100 }), 101).voice_mode, undefined, 'rascunho anterior à chave')
   const [story] = calls(cartoon, '/api/kids-cartoon/story')
@@ -274,7 +278,7 @@ for (const gate of [live, off]) {
     fetch: (_url, opts) => payloads.push(JSON.parse(opts.body)), postJson: (_url, body) => payloads.push(body),
     kidsCinematicPayload: kids.kidsCinematicPayload, generationId: 'sample-cartoon-2511', texto: idea,
     character: kids.KIDS_CHARACTERS[0].id, language: 'en', duration: 15, dur: 15,
-    captions: true, ideaId: null, idea, voiceMode: 'characters', voiceModeFields: enabled ? onFields : offFields,
+    captions: true, frame: null, ideaId: null, idea, voiceMode: 'characters', voiceModeFields: enabled ? onFields : offFields,
   })
   assert.deepEqual(payloads.map(body => body.voice_mode), enabled ? ['narrator', 'narrator'] : [undefined, undefined])
   assert.equal(payloads[1].engine, kids.KIDS_CARTOON_ENGINE)

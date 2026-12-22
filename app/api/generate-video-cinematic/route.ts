@@ -1723,6 +1723,12 @@ async function manipularPost(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 })
     }
+    // The account can change in another tab while the editor waits. The
+    // optional owner can only reject a mismatch, never authenticate a request.
+    const clickOwner = req.headers.get('x-kineo-film-owner')
+    if (clickOwner != null && clickOwner !== user.id) {
+      return NextResponse.json({ error: 'The signed-in account has changed. Check your account before continuing.' }, { status: 409 })
+    }
 
     // KINEO-HOLLYWOOD-2026-07-09 — `language` accepted (already sent by the
     // client) so the Hollywood planner knows the input language.

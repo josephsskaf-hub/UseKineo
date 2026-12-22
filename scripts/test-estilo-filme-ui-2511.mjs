@@ -85,7 +85,11 @@ function postExpression(source) {
 function interceptPost(filmLook, source = read(DISPATCH), publicLookEntry = false) {
   let call
   const payload = namedExpression(source, 'cinematicPayload', DISPATCH)
-  runJS('const cinematicPayload = ' + payload + '\n' + postExpression(source), {
+  const body = source.includes('const cinematicBody =')
+    ? 'const cinematicBody = ' + namedExpression(source, 'cinematicBody', DISPATCH) + '\n' : ''
+  runJS('const cinematicPayload = ' + payload + '\n' + body + postExpression(source), {
+    myVoiceUrl: null, useClonedVoice: false, searchParams: null,
+    dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
     filmLook, publicLookEntry, resumedStyle: () => undefined, voiceMode: 'narrator', voiceForFilm: () => 'narrator', voiceModeFields: load('@/lib/cinematic/filmVoice2511').voiceModeFields,
     cinematicGenerationId: 'synthetic-attempt', trimmed: ordinary, duration: 60, language: 'en', aspectRequested: '9:16',
     scriptMode: 'ai', analysis: null, aiEngine: mode, cineBrollScenes: undefined, cineUsable: false,
@@ -121,16 +125,11 @@ const submit = tab => {
   assert.equal(tab.log.pushes.length, before + 1, 'o clique navega uma vez')
   return new URL(tab.log.pushes[before], 'https://example.invalid')
 }
-// reancorado KINEO-ATIVACAO-1O-FILME-0112: tira só os nós que a caixa ganhou de propósito, cada um inteiro e sem aninhar a mesma tag;
-// nenhum deles pode levar estilo ou voz (senão o OFF esconderia um seletor ali dentro).
-const NO_NOVO = /<(p|div|button)\b[^>]*\bdata-cx-(?:ideias|avancado|linha-filme)=""[^>]*>[\s\S]*?<\/\1>/g
-function semNosNovos(html) {
-  return html.replace(NO_NOVO, (no, tag) => {
-    assert.equal(no.split('<' + tag).length, 2, 'nó novo sem a mesma tag aninhada: ' + no)
-    assert.doesNotMatch(no, /film-(style|voice)|Realistic|Cartoon|Anime|Narrator|Characters talk/, 'nó novo sem estilo nem voz: ' + no)
-    return ''
-  })
-}
+// Pin the released composer (new palette, photo controls and account header).
+// Compare the entire OFF markup and keep the older navigation and POST checks.
+const RELEASED_UI = '01dc415f03bdca09aace2f75297323e21a06b4b9'
+const currentUi = Object.fromEntries([SIMPLE, LINK, 'components/create/StudioNaMoldura.tsx', ...Object.keys(BASE_BOX)]
+  .map(file => [file, fromGit(file, RELEASED_UI)]))
 const styleEvents = tab => tab.log.events.filter(([name]) => name === 'studio_film_style_submitted').map(([, props]) => JSON.parse(JSON.stringify(props)))
 
 function manual(surface, overrides) {
@@ -165,12 +164,9 @@ for (const surface of ['simple', 'steps', 'box']) {
   assert.deepEqual(styleEvents(auto), [{ initial_look: 'animated3d', chosen_look: null, changed: false }])
   const off = mount(surface, false, voiceRollback, ordinary)
   const existing = mount(surface, false, { ...BASE_UI, ...(surface === 'box' ? BASE_BOX : {}), ...voiceRollback }, ordinary)
-  // Each harness shares the globals it installs. Compare markup before the click and keep the requests independent.
-  // reancorado KINEO-ATIVACAO-1O-FILME-0112: a caixa ganhou de propósito 3 nós marcados (ideias, "Advanced options", linha do filme)
-  // que a base 61c5a5d não tem. A base continua a de antes; sai dos DOIS lados, com a mesma regra, só o nó marcado inteiro.
-  const baseHtml = existing.html()
-  assert.equal(semNosNovos(baseHtml), baseHtml, 'a base não tem nó novo: a regra não apaga nada dela')
-  assert.equal(semNosNovos(off.html()), semNosNovos(baseHtml), 'OFF preserva o HTML da base')
+  const reference = mount(surface, false, { ...currentUi, ...voiceRollback }, ordinary)
+  assert.equal(off.html(), reference.html(), 'OFF preserva todo o HTML publicado')
+  assert.doesNotMatch(off.html(), /data-film-(style|voice)\b/)
   assert.equal(submit(off).href, submit(existing).href, 'OFF preserva o pedido da base byte a byte')
   assert.deepEqual(styleEvents(off), [])
 }
@@ -438,7 +434,8 @@ await checkQuickstartClick({ props: quickstartOff })
 for (const [before, after] of [
   ["(filmLook || (publicQuickstartLook && chatGptQuickstart))", 'filmLook'],
   ["q.set('look', filmLook)", "q.set('look', 'photoreal')"],
-  ["publicQuickstartLook || searchParams.get('look_source')", "searchParams.get('look_source')"],
+  // Mutate the live submit, not the separate draft writer that also checks look_source.
+  ["if (publicQuickstartLook || searchParams.get('look_source')", "if (searchParams.get('look_source')"],
 ]) {
   const mutant = advancedSource.replace(before, after)
   assert.notEqual(mutant, advancedSource)

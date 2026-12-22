@@ -22,18 +22,33 @@ collect(ast)
 const real = name => { assert.ok(functions.has(name)); return functions.get(name) }
 assert.match(real('handleReset'),/handleReset\(\)\s*\{\s*cancelScenePlanning\(\)/)
 assert.ok(real('handleAnalyze').includes('cancelScenePlanning()'))
-assert.ok(src.includes('useEffect(() => cancelScenePlanning, [cancelScenePlanning])'))
+assert.ok(src.includes('if (!scenePlanningRef.current?.submitted()) cancelScenePlanning()'))
 assert.ok(src.indexOf("trackEvent('cinematic_request_started'")>src.indexOf('if (!cinePlan && pendingPlan)'))
 assert.ok(src.indexOf("trackEvent('cinematic_request_response'")>src.indexOf("res = await fetch('/api/generate-video-cinematic'"))
 assert.ok(src.indexOf("void fetch('/api/render-jobs'")<src.indexOf('if (!plan && pendingPlan)'))
+const dispatch = real('handleGenerate')
+const lock = dispatch.slice(dispatch.indexOf('if (generationInFlightRef.current || isProcessingPhase(phase)) {'),
+  dispatch.indexOf('dispatchedPromptRef.current = prompt'))
+assert.ok(lock.includes('generationInFlightRef.current = true'))
 const code = [
-  span('const cancelScenePlanning = useCallback','  useEffect(() => cancelScenePlanning,'),
+  span('const cancelScenePlanning = useCallback','  // Clear the guard once'),
   ...['returnToScriptAfterPlanTimeout','handleApproveVisualDirector','handleRegenerateAllScenes','refreshServerActiveRender','handleWriteFullScript','handleSceneUpdateInDirector','handleApplySuggestion'].map(real),
   'async function begin(mode) { cancelScenePlanning(); setBrollPlanLoading(true); setBrollPlan(null);',
   span("const review = mode === 'creator' && !opts?.completionApproved",'    } catch (err) {'),'}',
   'async function cinematic() {',
   span('const cinematicGenerationId = generationAttemptRef.current ?? newGenerationAttemptId()','const cineUsable ='),
   'crossBoundary(cinePlan) }',
+  // Exercise the actual lock, plan, payload and transport against a fetch
+  // double. No API, credit operation or renderer is ever reached.
+  'async function confirmFilm() { const trimmed = prompt, mode = "cinematic_ai", avatarImageUrl = null;',
+  lock,
+  span('const filmSubmission = mode', 'const preserveExistingAttempt ='),
+  'try {',
+  span('const cinematicGenerationId = generationAttemptRef.current ?? newGenerationAttemptId()','async function reconnectOrGiveUp('),
+  span('if (!leavingPage && primeiroFilmeAtivo', 'if (reconnectAttempt > 0 && res.ok)'),
+  'return res.status',
+  span('} finally {\n        filmSubmission?.release(', '\n      return'),
+  '} globalThis.confirmFilm=confirmFilm;',
   'async function fast() {',
   span('let plan: BrollPlan | null = brollPlan','const planUsable ='),
   'crossBoundary(plan) }',
@@ -74,8 +89,25 @@ function world(duration=15) {
       requests.push({url,options,resolve,reject})
     }),
   }
+  const listeners = new Map()
+  function target() {
+    return {
+      addEventListener: (k,fn) => { assert.ok(!listeners.has(k)); listeners.set(k,fn) },
+      removeEventListener: (k,fn) => { if (listeners.get(k) === fn) listeners.delete(k) },
+    }
+  }
+  vars.window=target()
+  vars.document=target()
   const mod = createOfflineLoader({globals:vars})('lib/create/scenePlanning.ts')
+  let detach
   const state = {
+    useEffect:fn=>{detach=fn()},currentUserIdRef:ref(null),editorDetachedRef:ref(false),
+    isProcessingPhase:()=>false,process:{env:{}},selectedFootageIds:[],footageItems:[],filmLook:null,
+    myVoiceUrl:null,useClonedVoice:false,aspectRequested:'9:16',kidsCartoonId:null,searchParams:null,
+    parseUserScript:()=>({hasMarkers:false}),voiceModeFields:()=>({}),voiceForFilm:()=>null,resumedStyle:()=>null,
+    CINEMATIC_DISPATCH_TIMEOUT_MS:90000,dispatchTimeoutSignal:ms=>({timeout:ms}),
+    primeiroFilmeAtivo:true,primeiroFilmeStartedRef:ref(false),PRIMEIRO_FILME_VERSION:1,
+    reconnectOrGiveUp:()=>{throw Error('unexpected reconnect')},
     ...mod,...vars,...createOfflineLoader()('lib/standardDurations.ts'),useCallback:f=>f,editorRevisionRef:ref(0),estrelaRef:ref(false),
     isStandaloneHttpUrl:()=>false, DOMException, mode:'creator',authoring:false,
     scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),
@@ -109,7 +141,8 @@ function world(duration=15) {
     assert.equal(state.structuredScriptRef.current,expected)
     assert.equal(state.prompt,expected)
   }
-  return {s:state,h:state.handlers,tick,requests,events,failures,boundary,verify}
+  return {s:state,h:state.handlers,tick,requests,events,failures,boundary,verify,
+    detach,emit:key=>listeners.get(key)?.(),listeners,timers}
 }
 const start='cinematic_ai'
 for (const seconds of [15,30,35,45,60]) {
@@ -347,3 +380,176 @@ for (const duration of [15,30,35,45,60]) {
 }
 console.log('PASS',tests-beforeScript,'main script and optional shortening cases with real network retry logic')
 console.log('PASS',tests,'isolated cases with no render transport')
+
+// An account switch during a pending plan must not turn a confirmed click
+// into a submission paid by a different person. Execute the route's guard.
+const api=fs.readFileSync('app/api/generate-video-cinematic/route.ts','utf8')
+const owner=api.indexOf("const clickOwner = req.headers.get('x-kineo-film-owner')")
+const before=api.lastIndexOf('if (!user) {',owner)
+const after=api.indexOf('// KINEO-HOLLYWOOD-2026-07-09',owner)
+assert.ok(before>=0 && owner>before && after>owner && after<api.indexOf('body = await req.json()'))
+function admission(id,header) {
+  return vm.runInNewContext('(()=>{'+api.slice(before,after)+';return 200})()',{
+    user:id?{id}:null,req:{headers:{get:k=>k==='x-kineo-film-owner'?header:null}},
+    NextResponse:{json:(_,init)=>init.status},
+  })
+}
+assert.equal(admission(null,'a'),401)
+assert.equal(admission('b','a'),409)
+assert.equal(admission('a','a'),200)
+assert.equal(admission('a',null),200)
+
+const confirmedStart=tests
+for (const seconds of [15,30,35,45,60]) {
+  for(const action of ['navigate','before','leave','freeze','background','expire','near','reset','double',
+    'stale','account','offline','late','oversize','footage','footage-timeout','keep','cancel-on-leave','detached-error']) {
+    const {s,h,events,tick,requests:r,detach,emit,listeners,timers}=world(seconds)
+    s.currentUserIdRef.current='a'
+    s.generationInFlightRef.current=false
+    if (action==='oversize') s.prompt='é'.repeat(30001)
+    if (action.startsWith('footage')) s.selectedFootageIds=['clip']
+    await h.begin(start)
+    assert.equal(listeners.size,0)
+    assert.equal(r.length,1)
+    if (action==='before') {
+      detach();emit('pagehide');r[0].resolve(ok());await next()
+      assert.ok(r[0].options.signal.aborted)
+      assert.equal(r.length,1)
+      assert.equal(timers.size,0)
+      continue
+    }
+    const send=s.confirmFilm()
+    if (action==='double') await s.confirmFilm()
+    if (action==='navigate' || action==='detached-error') detach()
+    if (action==='stale') s.generationAttemptRef.current='replacement'
+    if (action==='account') s.currentUserIdRef.current='b'
+    if (action==='reset') h.cancelScenePlanning()
+    if (action==='background') {
+      emit('visibilitychange')
+      await tick(9000)
+      assert.equal(r.length,1)
+    }
+    if (action==='footage' || action==='footage-timeout') {
+      emit('pagehide');await tick(35000)
+      assert.equal(r.length,1)
+      if(action==='footage')h.cancelScenePlanning()
+      else await tick(85000)
+    } else if(['leave','freeze','oversize','cancel-on-leave'].includes(action)){
+      emit(action==='freeze'?'freeze':'pagehide')
+      if(action==='cancel-on-leave')h.cancelScenePlanning()
+      // Observe the first signal in isolation. A later pagehide used to
+      // hide a missing freeze listener (and vice versa).
+      await next()
+      assert.ok(r[0].options.signal.aborted,action)
+      assert.equal(r.length,action==='cancel-on-leave'?1:2,action)
+      assert.equal(listeners.size,0,action)
+      emit('pagehide');emit('freeze')
+    } else if (action==='expire' || action==='late') {
+      await tick(seconds===15 ? 34999 : 119999)
+      assert.equal(r.length,1)
+      await tick(1,action!=='late')
+      if (action==='late') r[0].resolve(ok())
+    } else if (action==='offline') {
+      r[0].reject(Error('net')); await tick(0);await tick(2000)
+      assert.equal(r.length,2)
+      r[1].reject(Error('net'))
+    } else {
+      if (action==='near')await tick(seconds===15 ? 34999 : 119999)
+      r[0].resolve(ok())
+    }
+    await next()
+    if(['reset','stale','account','footage','footage-timeout','cancel-on-leave'].includes(action)){
+      // A stray POST never settles in this fixture. Inspect it before
+      // awaiting the handler, so a regression fails for the right reason.
+      assert.equal(r.length,1,action)
+      await send
+      assert.equal(r.length,1,action)
+      assert.equal(listeners.size+timers.size,0)
+      continue
+    }
+    const posts=()=>r.filter(x=>x.url==='/api/generate-video-cinematic')
+    assert.equal(posts().length,1,action)
+    const last=posts()[0]
+    assert.equal(last.options.method,'POST')
+    const payload=JSON.parse(last.options.body)
+    assert.equal(payload.generationId,'attempt')
+    assert.equal(last.options.headers['x-kineo-film-owner'],'a')
+    assert.equal(payload.prompt,s.prompt)
+    assert.equal(payload.duration,seconds)
+    const left=['leave','freeze','oversize'].includes(action)
+    assert.equal(!!last.options.keepalive,left && action!=='oversize')
+    assert.equal(last.options.signal?.timeout,last.options.keepalive ? undefined : 90000)
+    assert.equal(events.filter(([e])=>e==='first_film_started'||e==='cinematic_request_started').length,left?0:2)
+    const outcome=left?'left':['late','expire'].includes(action)?'expired':action==='offline'?'unavailable':'ready'
+    assert.equal(payload.globalStyle,outcome==='ready'?'day':undefined)
+    assert.equal(Array.isArray(payload.brollScenes),outcome==='ready')
+    assert.deepEqual(events.filter(e=>e[0]==='scene_plan_finished').map(e=>e[1].outcome),left?[]:[outcome])
+    if(action==='detached-error')last.reject(Error('detached'))
+    else last.resolve(ok({}))
+    await send
+    r[0].resolve(ok());emit('pageshow');emit('pagehide');emit('freeze');await tick(120000)
+    assert.equal(posts().length,1,'no second submission after restore')
+    assert.equal(listeners.size+timers.size,0,action)
+  }
+}
+const bytes=createOfflineLoader()('lib/create/scenePlanning.ts')
+assert.ok(bytes.canKeepFilmAlive('é'.repeat(30000)))
+assert.ok(!bytes.canKeepFilmAlive('é'.repeat(30001)))
+console.log('PASS',tests-confirmedStart,'Film lifecycle cases, 4 owner checks and 2 UTF-8 limits')
+
+// An SPA navigation destroys React refs, but both mounts share the same
+// module. Two different attempt ids must not create two Film submissions.
+const remountStart=tests
+const submissions=x=>x.requests.filter(r=>r.url==='/api/generate-video-cinematic')
+for(const seconds of [15,30,35,45,60]) {
+  for(const stage of ['planning','sending','cancel','other-owner','reload','disabled-storage']) {
+    const [a,b]=[world(seconds),world(seconds)]
+    const storage=new Map()
+    for(const [i,x] of [a,b].entries()) {
+      x.s.currentUserIdRef.current=i && stage==='other-owner'?'B':'A'
+      x.s.generationAttemptRef.current='attempt-'+i
+      x.s.generationInFlightRef.current=false
+      Object.defineProperty(x.s.window,'sessionStorage',{get(){
+        if(stage==='disabled-storage')throw Error('storage blocked')
+        return {setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)??null}
+      }})
+    }
+    if(stage!=='reload') b.s.reserveFilmSubmission=a.s.reserveFilmSubmission
+    await a.h.begin(start)
+    const first=a.s.confirmFilm()
+    if(stage==='cancel')a.h.cancelScenePlanning()
+    else a.detach()
+    await a.tick(5000);await b.tick(5000)
+    if(stage!=='planning'){a.requests[0].resolve(ok());await next()}
+    await b.h.begin(start);b.requests[0].resolve(ok());await next()
+    const repeat=b.s.confirmFilm();await next()
+    if(stage==='planning'){a.requests[0].resolve(ok());await next()}
+    const independent=['other-owner','cancel'].includes(stage)
+    assert.equal(submissions(a).length,stage==='cancel'?0:1,stage)
+    assert.equal(submissions(b).length,independent?1:0,stage)
+    if(!independent) {
+      assert.equal(b.s.generationInFlightRef.current,false)
+      assert.equal(b.s.error,b.s.renderCheckMessage('pt'))
+    }
+    for(const req of [...submissions(a),...submissions(b)])req.resolve(ok({}))
+    await Promise.all([first,repeat])
+    if(!independent) {
+      await b.s.confirmFilm()
+      assert.equal(submissions(b).length,0,'still checking detached request')
+      await a.tick(90000);await b.tick(90000)
+      const after=b.s.confirmFilm();await next()
+      assert.equal(submissions(b).length,1,'bounded reservation')
+      submissions(b)[0].resolve(ok({}));await after
+      assert.equal(storage.size,0,'active editor released its reservation, '+stage)
+    }
+  }
+  const x=world(seconds)
+  x.s.currentUserIdRef.current='A';x.s.generationInFlightRef.current=false
+  await x.h.begin(start);await x.tick(110000)
+  const send=x.s.confirmFilm();await x.tick(9999)
+  assert.equal(submissions(x).length,0)
+  await x.tick(1)
+  assert.equal(submissions(x).length,1,'existing plan deadline never extended')
+  submissions(x)[0].resolve(ok({}));await send
+}
+console.log('PASS',tests-remountStart,'editor instances across navigation and late confirmation')
