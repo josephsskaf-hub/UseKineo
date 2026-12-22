@@ -205,6 +205,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'kit_bf_purchased', // KINEO-KIT-BF-VENDA-2010 — a compra do Kit Black Friday: só o webhook grava, depois de conceder
   'ads_access_denied',
   'ads_script_served',
+  'abertura_aprovada_2212', // IMAGEM-APROVADA-2212
   'ads_voice_preview_served',
   'ads_auto_brief_served', // KINEO-ADS-IA-FAZ-2026-09-26: conta o teto diário do modo IA; o navegador não pode forjar
   'ads_link_read', // KINEO-ADS-LINK-2026-09-26: idem, teto diário do link → anúncio
