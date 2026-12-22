@@ -109,7 +109,7 @@ checa('o Whisper por extenso vira "1983"/"40%"/"2,600" com o tempo medido; a con
 
 console.log('D) o /api/compose e o cache de voz')
 const rota = lf(fs.readFileSync('app/api/compose/route.ts', 'utf8'))
-const iEvid = rota.indexOf('const captionEvidence = assessOwnTtsCaptionEvidence({'), iRest = rota.indexOf('if (legendaPelaGrafiaDoRoteiro) whisperWords = restaurarNumerosNaLegenda(whisperWords, scaledScript, language)'), iGrafia = rota.indexOf('const grafia = legendaPelaGrafiaDoRoteiro && whisperWords ? alinharGrafiaDoRoteiro(whisperWords, scaledScript) : null')
+const iEvid = rota.indexOf('const captionEvidenceLida2212 = assessOwnTtsCaptionEvidence({'), iRest = rota.indexOf('if (legendaPelaGrafiaDoRoteiro) whisperWords = restaurarNumerosNaLegenda(whisperWords, scaledScript, language)'), iGrafia = rota.indexOf('const grafia = legendaPelaGrafiaDoRoteiro && whisperWords ? alinharGrafiaDoRoteiro(whisperWords, scaledScript) : null')
 checa('clássica: a legenda é restaurada DEPOIS da evidência de legenda (Whisper bruto) e ANTES da grafia do roteiro, só com TTS do scaledScript', iEvid > 0 && iRest > iEvid && iGrafia > iRest)
 checa('hollywood: os blocos de narração levam as palavras restauradas pelo texto da cena', rota.includes('words: restaurarNumerosNaLegenda(m.words, m.text, language),'))
 checa('hollywood: a fala nativa restaura a grafia DEPOIS da conferência (o veredito não muda)', /c\.speechWords = words\n\s+if \(c\.dialogueLine\) c\.speechWords = restaurarNumerosNaLegenda\(words, c\.dialogueLine, language\)/.test(rota))

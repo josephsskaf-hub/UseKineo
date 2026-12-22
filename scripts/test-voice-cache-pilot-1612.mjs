@@ -74,7 +74,7 @@ const indices = ['cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKe
   'realAudioDuration = recovery.seconds', 'whisperWords = recovery.words',
   'voiceoverUrl = await uploadVoiceoverToSupabase(user.id, audioBuffer)',
   '!rejectVoiceForReuse(whisperWords, realAudioDuration)', 'await storeCachedVoiceover(voiceoverCacheKey, audioBuffer',
-  'const captionEvidence = assessOwnTtsCaptionEvidence({'].map(s=>code.indexOf(s))
+  'const captionEvidenceLida2212 = assessOwnTtsCaptionEvidence({'].map(s=>code.indexOf(s))
 assert.ok(indices.every((n,i)=>n>=0 && (!i || n>indices[i-1])),String(indices))
 assert.match(code,/const ownPilotTts = !avatarMode && !hasUserVoice && !faladoPrevisto2611/)
 assert.match(code,/const voicePilot = quality === 'cinematic_ai' && duration === 15 && ownPilotTts &&[^;]{0,170}contaDaCasaExata\(user.email\) &&\s*\(!isServiceFinish \|\| await/)
