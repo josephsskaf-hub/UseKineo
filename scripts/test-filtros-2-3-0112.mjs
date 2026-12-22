@@ -400,7 +400,7 @@ const MUTANTES = [
   ['c8 "with a male voice" (personagem) volta a ser pedido', { [F.genero]: troca('(?:use|using|want|need|prefer|choose|pick)\\\\s+', '(?:use|using|want|need|prefer|choose|pick|with)\\\\s+') }],
   ['c10 o marcador na ponta do pedido não vale', { [F.genero]: troca(' || pontas.some((f) => marcadorDaPonta(f, g))', '') }],
   ['c11 a ElevenLabs da persona ignora o gênero', { [F.genero]: troca('  const eleven = vozElevenComGenero(persona.elevenVoiceId, genero)', '  const eleven = persona.elevenVoiceId') }],
-  ['c12 ElevenLabs sem persona cai na variável de ambiente', { [F.composeLib]: troca('        vozElevenComGenero(undefined, genero) ||', '') }],  ['c9 o prewarm aquece a voz sem o gênero', { [F.prewarm]: troca('generateTTS(script, speed, vertical, narrationTier, language, genero)', 'generateTTS(script, speed, vertical, narrationTier, language)') }],
+  ['c12 ElevenLabs sem persona cai na variável de ambiente', { [F.composeLib]: troca('        vozElevenComGenero(undefined, genero) ||', '') }],  ['c9 o prewarm aquece a voz sem o gênero', { [F.prewarm]: troca('generateTTS(script, speed, vertical, narrationTier, language, genero, {', 'generateTTS(script, speed, vertical, narrationTier, language, null, {') }],
   ['d1 toda lista é completa', { [F.lista]: troca('  if (!(itens >= 2)) return true', '  return true') }],
   ['d2 o escritor não refaz', { [F.ideia]: troca('    try { segunda = await args.escritor(', '    try { segunda = null; void (') }],
   ['d3 o rótulo "MICRO REWARD 3:" conta como item', { [F.lista]: troca(".replace(ROTULO_DE_SECAO_RE, ' ')", '') }],
