@@ -30,7 +30,7 @@ import { minCoverageFor, speechSeconds, WORDS_PER_SECOND } from '@/lib/narration
 import { speechRateFor, CLASSIC_VOICE_WORDS_PER_SECOND } from '@/lib/speechRate'
 import { VOICE_PERSONAS } from '@/lib/narration/personas'
 import { vozDoFilmeCurto } from '@/lib/vozDoFilmeCurto'
-import { usaVozGemini2212 } from '@/lib/vozGemini2212'
+import { chaveDaReserva2212, usaVozGemini2212 } from '@/lib/vozGemini2212'
 import { KLING4_TRIAL_LIVE, kling4TrialEligible } from '@/lib/kling4TrialPolicy'
 import { KLING4_PAID_LIVE } from '@/lib/kling4PaidPolicy' // KINEO-K4-PAGO-CABE-0211 — o mesmo interruptor da rota (paidKling4 = engine 'hollywood' && KLING4_PAID_LIVE)
 import { RITMO_HOLLYWOOD } from '@/lib/durationByEngine' // KINEO-K4-PAGO-CABE-0211 — a régua do portão pago (narrationFitAt na família hollywood)
@@ -96,7 +96,7 @@ async function medirSemPrazo(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<Fala
     const voz = d.aquecivel({ script: narracao, speed: explicitSpeed ?? 1.0, vertical: assinada.vertical, language: a.language, quality: a.quality, log: a.log, ...(usaVozGemini2212(a.language) ? { prazoMs: Math.min(K4_PRAZO_GEMINI_2212.voz, (a.prazoMs ?? K4_PRAZO_GEMINI_2212.medicao) - 8_000) } : {}) })
     if (!voz) return kling4TrialFalaCabe(null, teto)
     if (!(await voz.produzir())) return kling4TrialFalaCabe(null, teto)
-    const pronta = await d.lookup(voz.chave)
+    const pronta = await d.lookup(voz.chave) ?? (usaVozGemini2212(a.language) ? await d.lookup(chaveDaReserva2212(voz.chave)) : null) // VOZ-GEMINI-2212 — a Gemini falhou: a medida é a da voz de antes
     return kling4TrialFalaCabe(pronta?.audioDuration ?? null, teto)
   } catch (e) {
     console.warn('[kling4-trial] KINEO-K4-NARRACAO-CABE-0111 medição da fala falhou (→ Seedance):', e instanceof Error ? e.message : String(e))

@@ -7,7 +7,7 @@ import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/
 
 import { createHash } from 'node:crypto'
 import { vozComGenero, vozElevenComGenero, type GeneroDoNarrador } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
-import { chaveDaVozGemini2212, usaVozGemini2212, vozGemini2212 } from '@/lib/vozGemini2212'
+import { chaveDaReserva2212, chaveDaVozGemini2212, usaVozGemini2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
@@ -654,6 +654,9 @@ export function velocidadeDaPersonaNaTts1112(
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }
 
+/** VOZ-GEMINI-2212 — os áudios que saíram na voz de antes no lugar da Gemini: nunca são guardados com o nome dela. */
+const vozesDaReserva2212 = new WeakSet<Buffer>()
+
 export async function generateTTS(
   script: string,
   speed = 1.0,
@@ -661,7 +664,7 @@ export async function generateTTS(
   userTier: 'free' | 'premium' | 'cinematic' = 'free',
   language: NarrationLanguage = 'en', // KINEO-IDIOMAS-15
   genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido (assinado no claim); sem ele, a voz de sempre
-  opcoes?: { novaTomada?: boolean; prazoMs?: number }, // VOZ-GEMINI-2212 — só a voz Gemini usa
+  opcoes?: { novaTomada?: boolean; prazoMs?: number; reserva?: boolean }, // VOZ-GEMINI-2212 — só a voz Gemini usa
 ): Promise<Buffer> {
   // Push #236 — last line of defense: strip any residual script markers /
   // directives so the narrator can never speak "[Pexels: ...]" or a "speed:"
@@ -679,11 +682,14 @@ export async function generateTTS(
   if (!cleaned.trim()) throw new Error('TTS input is empty after sanitization') // KINEO-ESTORNO-NARRACAO-2026-10-13 — nunca chama a OpenAI com ''
 
   // VOZ-GEMINI-2212 — fora do inglês, a voz é a Gemini. Falhou, demorou ou sem saldo: segue tudo abaixo, a voz de antes.
-  if (usaVozGemini2212(language)) {
+  if (usaVozGemini2212(language) && !opcoes?.reserva) {
     const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
     const vozDaCasa = vertical ? selectPersonaForScript(cleaned, vertical, userTier, language, genero).voice : vozComGenero('onyx', genero)
     const gemini = await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
     if (gemini) return gemini
+    const deAntes = await generateTTS(script, speed, vertical, userTier, language, genero, { reserva: true })
+    vozesDaReserva2212.add(deAntes)
+    return deAntes
   }
 
   // ── Phase 2b: ElevenLabs premium provider (flag-gated, fail-open) ─────────
@@ -1897,6 +1903,7 @@ export async function storeCachedVoiceover(
 ): Promise<string | null> {
   try {
     if (!cacheKey || !buffer || buffer.length === 0 || !(audioDuration > 0)) return null
+    if (vozesDaReserva2212.has(buffer)) cacheKey = chaveDaReserva2212(cacheKey) // VOZ-GEMINI-2212
     const admin = getAdminClient()
     await ensureVoiceoverBucket(admin)
     const mp3Path = `${VOICEOVER_CACHE_PREFIX}/${cacheKey}.mp3`
