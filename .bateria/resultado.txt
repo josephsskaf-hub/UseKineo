@@ -1,0 +1,50 @@
+execucao 51191645505 · tipos success
+
+## RESUMO
+total 33 · verdes 22 · novos 0 · vermelhos nos dois 11 · sararam 22 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-avatar-estorno-2010.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-cartoon-tela-0411.mjs
+test-varredura-limites-2026-09-23.mjs
+test-clipes-2026-09-29.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-fluxo-leva1-3010.mts
+test-k4-narracao-cabe-0111.mts
+test-diretrizes-coladas-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-filme-gratis-por-pais-2026-09-29.mjs
+   FALHOU: padrão 'pais_rico' (E#): PK, IN, NG, MX sem filme grátis; US e sem país com; 'todos' injetado concede a todos
+   FALHOU: 'pais_rico': PK/IN/NG/MX/BD/KE → false; US/ES/GB/DE/PL/JP/AE/IL/BR → true; sem país/'XX' → true
+   FALHOU: BR na lista (#/#) e MX fora; a lista é ISO-# sem repetição
+   FALHOU: 'pais_rico' (padrão real desde a E#): cadastro do PK nasce region_paid_only com os # cr do clipe grátis (region_paid_only)
+   FALHOU: 'pais_rico' + PK: region_paid_only, # cr do clipe grátis (não o trial), evento com o país (region_paid_only)
+   FALHOU: app/(dashboard)/studio/create/page.tsx: passa o país do request ao grant
+test-porta-episodio2-2026-09-04.mjs
+   FALHAS: #
+   ✗ # a porta se chama pelo que ela faz
+test-ritmo-por-voz-2026-09-15.mjs
+   ReferenceError: VOZ_PISO_EFETIVO is not defined
+test-cartoon-tela-0411.mjs
+   FALHA a página: visitante sem painel, episódios com conta e ideia pública sem perder rascunho (a restauração concluiu sem erro; o rascunho do cadastro preserva o texto editado; o visitante ainda não o consome)
+test-varredura-limites-2026-09-23.mjs
+   ✗ (V#) o preço assinado continua sendo o da duração pedida (claim intacto)
+   ✗ mutante "teto da rota muda sem o Diretor saber" aplicou
+test-clipes-2026-09-29.mjs
+   AssertionError [ERR_ASSERTION]: Seedance i#v: auto, sem áudio
+test-clip-efeitos-2026-10-05.mjs
+   FAIL bring_to_life: submitClip recusou o efeito (engine_retired)
+   FAIL restore_old_photo: submitClip recusou o efeito (engine_retired)
+   FAIL (#-#) regras executadas na fonte real: # problema(s)
+test-fluxo-leva1-3010.mts
+   FAIL # toda chamada ao escritor usa o tema sem preâmbulo
