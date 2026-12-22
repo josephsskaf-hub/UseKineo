@@ -43,7 +43,16 @@ export function conversionCheckoutHref(href: string, surface: ConversionSurface,
   // This is a visit source, never proof of a recovered payment.
   const reminder = surface === 'pricing' && campaign === 'checkout_reminder_24h_2611'
     && /^(starter|basic|pro)_(monthly|annual)$/.test(offer)
-  if (isBuyCreatorIntentCampaign(campaign) || reminder) {
+  // Comparing individual plans must keep the Cartoon source alongside the
+  // pricing selection. Both tags describe navigation only.
+  const q = url.searchParams
+  const cartoon = surface === 'pricing' && campaign === 'cartoon_series' &&
+    ['intent_campaign', 'tier', 'billing'].every(key => q.getAll(key).length === 1) &&
+    /^(starter|basic|pro)_(monthly|annual)$/.test(offer) &&
+    offer === `${q.get('tier')}_${q.get('billing')}` &&
+    !['mrr_campaign', 'pack', 'trial', 'm1_attempt', 'episode_return', 'return', 'video_id',
+      'ads_sample_order', 'episode_review', 'film_complete', 'clean_copy_video'].some(key => q.has(key))
+  if (isBuyCreatorIntentCampaign(campaign) || reminder || cartoon) {
     url.searchParams.set('mrr_campaign', mrrToken)
   } else {
     url.searchParams.set('intent_campaign', mrrToken)

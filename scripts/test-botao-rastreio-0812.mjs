@@ -9,7 +9,7 @@
 //       para session.metadata e subscription_data.metadata (e omite mrr_campaign quando ausente).
 //   R5. app/api/stripe/checkout/route.ts e app/api/stripe/webhook/route.ts propagam mrr_campaign + intent_campaign
 //       até Stripe metadata e payment_success (logado, convidado e pack).
-//   R6. 9 mutantes em memória, incluindo a perda de atribuição da retomada.
+//   R6. 11 mutantes em memória, incluindo a perda de atribuição da retomada.
 // Rodar: node scripts/test-botao-rastreio-0812.mjs
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -90,6 +90,28 @@ function runSuite(overrides = {}) {
   for (const [source,surface,offer] of [['checkout_reminder_24h_2611x','pricing','basic_monthly'],['checkout_reminder_24h_2611','upgrade','pro_annual'],['checkout_reminder_24h_2611','pricing','pass']]) {
     const href = mrr.conversionCheckoutHref('/api/stripe/checkout?intent_campaign='+source,surface,offer)
     check(!href.includes('checkout_reminder'), 'sem atribuir outro caminho ao lembrete')
+  }
+
+  // Cartoon → comparar planos → checkout. A escolha MRR acompanha a origem do editor.
+  for (const tier of ['starter','basic','pro']) for (const billing of ['monthly','annual']) {
+    const url = new URL('/api/stripe/checkout', 'https://www.usekineo.com')
+    url.search = new URLSearchParams({ tier, billing, intent_campaign: 'cartoon_series', promo: 'KEPT' })
+    const choice = tier + '_' + billing
+    const tagged = new URL(mrr.conversionCheckoutHref(url.pathname + url.search, 'pricing', choice), url)
+    check(tagged.searchParams.get('mrr_campaign') === mrr.MRR_CONVERSION_VERSION + '_pricing_' + choice, 'Cartoon mantém a atribuição do plano')
+    tagged.searchParams.delete('mrr_campaign')
+    check(tagged.href === url.href, 'Cartoon mantém origem e parâmetros de compra')
+  }
+  const route = '/api/stripe/checkout?tier=basic&billing=monthly&intent_campaign=cartoon_series'
+  for (const [extra, surface, choice] of [
+    ['_other','pricing','basic_monthly'],['','upgrade','basic_monthly'],['','pricing','pro_monthly'],
+    ['&intent_campaign=other','pricing','basic_monthly'],['&tier=pro','pricing','basic_monthly'],
+    ['&billing=annual','pricing','basic_monthly'],['&return=wm','pricing','basic_monthly'],
+    ['&m1_attempt=test','pricing','basic_monthly'],['&pack=starter','pricing','basic_monthly'],
+  ]) {
+    const q = new URL(mrr.conversionCheckoutHref(route + extra, surface, choice), 'https://www.usekineo.com').searchParams
+    check(!q.has('mrr_campaign') && q.get('intent_campaign') === mrr.MRR_CONVERSION_VERSION + '_' + surface + '_' + choice,
+      'Cartoon não classifica origens parecidas, escolhas divergentes nem fluxos mistos')
   }
 
   // R1. Preserva buy_creator_<página> em intent_campaign e leva mrr0610_v1 em mrr_campaign
@@ -180,6 +202,26 @@ function runSuite(overrides = {}) {
 
   // R5. Checkout server route + webhook propagam intent_campaign e mrr_campaign até Stripe e payment_success
   const checkoutSrc = overrides[CHECKOUT_REL] ?? readSrc(CHECKOUT_REL)
+  // Compare only the JSON parameters that identify a checkout, using synthetic data.
+  const match = checkoutSrc.match(/const checkoutSignature = JSON\.stringify\((\{[\s\S]*?\n    \})\)/)
+  check(!!match, 'Cartoon identifica parâmetros do pedido')
+  if (match) {
+    const params = {
+      user: { id: 'offline' }, finalCustomerId: 'synthetic', tier: 'pro', billing: 'monthly', currency: 'usd',
+      unitAmount: 1, chargeCurrency: 'usd', chargeAmount: 1, interval: 'month', intro: false,
+      discountApplied: false, planFitContext: null, checkoutWindow: 1,
+    }
+    const inputs = new Function(...Object.keys(params), 'sessionParams', 'return (' + match[1] + ')')
+    const read = metadata => inputs(...Object.values(params), { metadata })
+    const source = {intent_campaign: 'cartoon_series'}
+    const viaPlans = {...source, mrr_campaign: mrr.MRR_CONVERSION_VERSION + '_pricing_pro_monthly'}
+    const direct = read(source), compared = read(viaPlans)
+    check(compared.mrr_campaign === viaPlans.mrr_campaign, 'Comparação distinta do pedido direto do Cartoon')
+    check(JSON.stringify(compared) === JSON.stringify(read(viaPlans)), 'Repetir o mesmo pedido preserva seus parâmetros')
+    delete compared.mrr_campaign
+    check(JSON.stringify(direct) === JSON.stringify(compared), 'Preço, plano e elegibilidade sem diferença')
+    check(!('mrr_campaign' in read({...viaPlans, intent_campaign:'buy_creator_demo'})), 'Demais origens sem mudança')
+  }
   const webhookSrc = overrides[WEBHOOK_REL] ?? readSrc(WEBHOOK_REL)
   check(/function mrrCampaignFrom\(req: NextRequest\)/.test(checkoutSrc), 'R5: checkout/route.ts define mrrCampaignFrom')
   check(checkoutSrc.includes('const mrrCampaign = mrrCampaignFrom(req)'), 'R5: buildAndRedirect lê mrrCampaign')
@@ -227,7 +269,7 @@ const MUTANTS = [
     desc: 'conversionCheckoutHref volta a sobrescrever intent_campaign=buy_creator_* com mrr0610_v1',
     overrides: () => mutateOnce(
       MRR_REL,
-      "  if (isBuyCreatorIntentCampaign(campaign) || reminder) {\n    url.searchParams.set('mrr_campaign', mrrToken)\n  } else {\n    url.searchParams.set('intent_campaign', mrrToken)\n  }",
+      "  if (isBuyCreatorIntentCampaign(campaign) || reminder || cartoon) {\n    url.searchParams.set('mrr_campaign', mrrToken)\n  } else {\n    url.searchParams.set('intent_campaign', mrrToken)\n  }",
       "  url.searchParams.set('intent_campaign', mrrToken)",
       'M1',
     ),
@@ -236,6 +278,16 @@ const MUTANTS = [
     id: 'M1b',
     desc: 'sobrescreve somente a origem do lembrete',
     overrides: () => mutateOnce(MRR_REL, 'isBuyCreatorIntentCampaign(campaign) || reminder', 'isBuyCreatorIntentCampaign(campaign)', 'M1b'),
+  },
+  {
+    id: 'M1c',
+    desc: 'sobrescreve apenas a origem da comparação do Cartoon',
+    overrides: () => mutateOnce(MRR_REL, ' || reminder || cartoon)', ' || reminder)', 'M1c'),
+  },
+  {
+    id: 'M1d',
+    desc: 'perde a diferença entre compra direta e comparação de Cartoon',
+    overrides: () => mutateOnce(CHECKOUT_REL, "metadata?.intent_campaign === 'cartoon_series' && sessionParams.metadata.mrr_campaign", "metadata?.intent_campaign === 'cartoon_offline' && sessionParams.metadata.mrr_campaign", 'M1d'),
   },
   {
     id: 'M2',

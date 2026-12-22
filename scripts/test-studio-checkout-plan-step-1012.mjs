@@ -27,10 +27,11 @@ for (const enabled of [false, true]) for (const door of sources) {
   const events = []
   globalThis.window = { location: { assign: url => routes.push(url) } }
   let refs = 0
+  const serial = { current: 0 }
   let effect
   const mocks = {
     react: { ...React, useId: () => 'plans', useState: () => [state, value => { state = value }],
-      useRef: () => refs++ % 2 === 0 ? dialog : pending, useEffect(fn) { effect = fn } },
+      useRef: () => [dialog, pending, serial][refs++ % 3], useEffect(fn) { effect = fn } },
     '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
     '@/components/pricing/PlanFilmExample': { PlanStandardFilmCount: () => null },
     '@/lib/growth/studioCheckoutPlanStep1012': { STUDIO_CHECKOUT_PLAN_STEP_1012: enabled },
@@ -76,3 +77,66 @@ for (const tier of ['starter', 'basic']) {
   }
 }
 console.log('PASS canonical price and currency for both downgrade buttons')
+
+// The first step is an intent, never proof of checkout or payment.
+{
+  const film = '83a07204-cb28-4f4a-a1de-3693c2edea6a'
+  let count = 0
+  for (const placement of ['ready','download','checkout_return','other']) for (const videoId of [film,'not-a-video']) {
+    for (const method of ['back','escape','dialog','confirm']) for (const native of [true,false]) {
+      let state = null, proceeds = 0, refs = 0, effect
+      const pending = {current:null}, events = [], serial = {current:0}
+      let lastDeps
+      const dialog = {current:{open:false,focus(){},setAttribute(){this.open=true},close(){this.open=false}}}
+      if (native) dialog.current.showModal = function () { this.open=true }
+      const mocks = {
+        react: {...React, useId:()=> 'test', useRef:()=> [dialog,pending,serial][refs++%3],
+          useState:()=>[state, value=>{state=value}], useEffect(fn,deps){effect=()=>{ if(!lastDeps || deps.some((v,i)=>!Object.is(v,lastDeps[i]))) fn(); lastDeps=deps }}},
+        '@/lib/analytics': {trackEvent:(name,data)=>events.push([name,data])},
+        '@/components/pricing/PlanFilmExample': {PlanStandardFilmCount:()=>null},
+      }
+      const {useStudioCheckoutPlanStep:usePlan}=loader(mocks)('components/pricing/StudioCheckoutPlanStep1012.tsx')
+      const view = (slot=placement) => usePlan('film_ready_download',true,undefined,{placement:slot,videoId})
+      const first = view()
+      first.open('starter','never send this text',()=>proceeds++)
+      first.open('starter','never send this text',()=>proceeds++)
+      const panel = view('other').panel
+      effect()
+      assert.equal(dialog.current.open,true)
+      const button = name => panel.props.children.find(c=>c?.props?.children===name)
+      if (method==='back') button('Back').props.onClick()
+      if (method==='escape') panel.props.onKeyDown({key:'Escape',preventDefault(){},stopPropagation(){}})
+      if (method==='dialog') panel.props.onClose()
+      if (method==='confirm') button('Continue to secure checkout').props.onClick()
+      panel.props.onClose()
+      button('Continue to secure checkout').props.onClick()
+      assert.equal(proceeds,Number(method==='confirm'))
+      const marked=placement!=='other' && videoId===film
+      assert.deepEqual(events.map(([,d])=>d.phase),method==='confirm' ? ['shown','continued'] : marked ? ['shown','dismissed'] : ['shown'])
+      for (const [event,data] of events) {
+        assert.equal(event,'studio_checkout_plan_step')
+        const expected={source:'film_ready_download',tier:'starter',phase:data.phase}
+        if(marked) Object.assign(expected,{placement,video_id:film})
+        if(data.phase==='dismissed')expected.exit=method
+        assert.deepEqual(data,expected)
+      }
+      const next=view()
+      next.open('starter','',()=>proceeds++)
+      panel.props.onClose()
+      button('Continue to secure checkout').props.onClick()
+      const reopened=view().panel
+      assert.ok(reopened)
+      assert.notEqual(reopened.key,panel.key,'new confirmation owns a separate dialog')
+      // Simulate a close and reopen coalesced before the null state was painted.
+      dialog.current.open=false
+      effect()
+      assert.equal(dialog.current.open,true,'reopened confirmation must call showModal even if mounted remained true')
+      panel.props.onClose()
+      assert.ok(view().panel,'late close belongs to prior dialog')
+      reopened.props.children.find(c=>c?.props?.children==='Continue to secure checkout').props.onClick()
+      assert.equal(proceeds,Number(method==='confirm')+1)
+      count++
+    }
+  }
+  console.log('PASS same-film confirmation, exit and retry for '+count+' flows')
+}

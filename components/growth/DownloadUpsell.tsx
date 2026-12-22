@@ -47,6 +47,7 @@ type DownloadCardProps = {
 
 type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy' | 'confirmPlan'> & {
   sameFilm: true
+  placement?: 'ready' | 'download' | 'checkout_return'
   expired?: boolean
   copy: SameFilmCopy
   showReexportNotice: boolean
@@ -60,7 +61,8 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
   const offer = 'sameFilm' in props ? props : null
   const legacy = 'sameFilm' in props ? null : props
   const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
-  const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true, offer?.copy)
+  const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true, offer?.copy,
+    offer?.placement && videoId ? { placement: offer.placement, videoId } : undefined)
   useEffect(() => {
     if (offer) return
     const key = `${surface}:${videoId ?? 'sem-id'}`

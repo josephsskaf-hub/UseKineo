@@ -84,7 +84,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   if (campaign) { params.set('intent_campaign', campaign); plans.set('intent_campaign', campaign) }
   const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', placement, video_id: film, clean_copy: status, tier: 'starter',
     ...sameFilmPriceMetadata(quote.remaining() > 0) })
-  return <DownloadUpsellCard key={priceKey} sameFilm copy={text} surface="done_screen_top" videoId={film}
+  return <DownloadUpsellCard key={priceKey} sameFilm copy={text} placement={placement} surface="done_screen_top" videoId={film}
     confirmPlan={confirmPlan}
     expired={quote.deadline !== null && msLeft <= 0}
     showReexportNotice={status === 'reexport'} impressionRef={root}

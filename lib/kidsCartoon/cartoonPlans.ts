@@ -53,7 +53,11 @@ export function reopenCartoonPlan(choice: CartoonPlanChoice | null, plans: Retur
 export function cartoonCompareHref(href: string, selected: CheckoutTier | null) {
   const prefix = '/pricing?from=cartoon&draft='
   const draft = href.startsWith(prefix) ? href.slice(prefix.length) : null
-  const target = validFilmDraftId(draft) ? prefix + draft : '/pricing'
+  // Both valid comparison entries need the source, including the one before
+  // the first checkout. A rejected input must not acquire an attribution.
+  const target = validFilmDraftId(draft)
+    ? prefix + draft + '&intent_campaign=' + CARTOON_PLAN_CAMPAIGN
+    : href === '/pricing' ? '/pricing?intent_campaign=' + CARTOON_PLAN_CAMPAIGN : '/pricing'
   if (!selected || !tiers.includes(selected)) return target
   return target + (target === '/pricing' ? '?' : '&') + 'billing=monthly&tier=' + selected
 }

@@ -3166,6 +3166,10 @@ async function buildAndRedirect(
       checkout_origin: sessionParams.metadata?.checkout_origin ?? 'standard',
       checkout_recovery: sessionParams.metadata?.checkout_recovery ?? '0',
       intent_campaign: sessionParams.metadata?.intent_campaign ?? null,
+      // A comparison and a direct Cartoon checkout can share the plan, editor and
+      // five-minute window but differ in Stripe metadata. Keep all other keys stable.
+      ...(sessionParams.metadata?.intent_campaign === 'cartoon_series' && sessionParams.metadata.mrr_campaign
+        ? { mrr_campaign: sessionParams.metadata.mrr_campaign } : {}),
       line_items: sessionParams.line_items,
       custom_text: sessionParams.custom_text,
       expires_at: sessionParams.expires_at,
