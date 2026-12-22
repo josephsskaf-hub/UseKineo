@@ -15,6 +15,7 @@ import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurren
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
 const LUMI_STORY = 'Lumi, a little orange fox in a green cape, follows a trail of fireflies. When her lantern goes dark, they gather inside it and light her way home.'
 const LUMI_NEXT = 'Lumi, a little orange fox in a green cape, carries her glowing lantern home. One firefly taps the glass. Lumi opens the lantern and the firefly draws a heart in the dark.'
+const LUMI_RIVER = 'Lumi, a little orange fox in a green cape, carries her glowing lantern home. A firefly leads her to a stream. She lifts the lantern and a trail of lights reveals a bridge.'
 const FILM_IDEA_LIMIT = 1000
 const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
@@ -66,20 +67,24 @@ const CSS = `
 .kpl .nc-below figcaption{font-size:.85rem;color:var(--kpl-muted,#5A5F67)}
 .kpl .nc-shell [role=alert]{margin:10px 0 0;color:var(--set-night-text,#f2efe9);font-size:13px}
 .kpl .nc-shell [role=alert] a{color:var(--set-night-action,#f0a44a)}
-.kpl .nc-series{scroll-margin-top:92px;background:linear-gradient(125deg,#132922,#0f191c);color:#fff5de;border-radius:18px;padding:clamp(16px,3vw,26px);margin:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;text-align:left}
-.kpl .nc-series h2{margin:6px 0 8px;font:500 clamp(24px,3vw,34px)/1.08 var(--font-cinema,Georgia,serif);color:#fff5de!important;letter-spacing:-.02em;text-wrap:balance}
-.kpl .nc-series p{color:#ebe8db!important;font-size:14px;margin:0}
+.kpl .nc-series{scroll-margin-top:92px;background:linear-gradient(130deg,#19372e,#0d191c 68%);color:#fff5de;border-radius:22px;padding:clamp(16px,3vw,30px);margin:28px 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:24px;text-align:left}
+.kpl .nc-series h2{grid-column:1/-1;margin:0;font:700 clamp(22px,2.6vw,31px)/1.14 Manrope,Arial,sans-serif;color:#fff5de!important;letter-spacing:-.035em;text-wrap:balance}
+.kpl .nc-series p{color:#e5ede8!important;font:500 14px/1.55 Manrope,Arial,sans-serif;margin:0}
 .kpl .nc-series .nc-tag{font:800 11px/1.4 Manrope,Arial,sans-serif;color:#ffc97c!important;text-transform:uppercase;letter-spacing:.11em}
-.kpl .nc-moments{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:center}
-.kpl .nc-moments img{display:block;width:100%;height:auto;border-radius:10px}
+.kpl .nc-series .nc-lesson{grid-column:1/-1;margin-top:-12px}
+.kpl .nc-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.kpl .nc-moments img{display:block;width:100%;height:auto;border-radius:12px}
 .kpl .nc-moments p{margin:6px 0 0;font-size:12px;line-height:1.45}
-.kpl .nc-episode{grid-column:1/-1;background:#ffffff0d;border:1px solid #ffffff24;border-radius:12px;padding:16px}
-.kpl .nc-episode p{margin:0 0 8px}
-.kpl .nc-series .nc-episode .niche-cartoon-ideas{margin:12px 0 0;gap:8px}
-.kpl .nc-episode .niche-cartoon-ideas :is(button,a){cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#ffc577;border:1px solid #ffc577;padding:8px 14px;color:#211508!important;font:700 14px/1.3 Manrope,Arial,sans-serif;text-decoration:none}
-.kpl .nc-episode .niche-cartoon-ideas button:first-child{background:none;color:#ffe3bd!important;border-color:#ffe3bd66}
+.kpl .nc-episode{display:flex;flex-direction:column;gap:12px;min-width:0;background:#ffffff0a;border:1px solid #ffffff24;border-radius:16px;padding:clamp(14px,2vw,22px)}
+.kpl .nc-episode #lumi-pick{color:#fff5de!important;font:750 20px/1.2 Manrope,Arial,sans-serif;margin:0}
+.kpl .nc-paths,.kpl .nc-episode .niche-cartoon-ideas{display:flex;flex-wrap:wrap;margin:0;gap:8px}
+.kpl .nc-episode :is(button,a){cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:transparent;border:1px solid #ffe3bd66;padding:8px 12px;color:#ffe3bd!important;font:700 14px/1.3 Manrope,Arial,sans-serif;text-decoration:none}
+.kpl .nc-episode .nc-paths button[aria-pressed=true]{background:#ffcc8021;border-color:#ffc577}
+.kpl .nc-episode .nc-paths button[aria-pressed=true]::before{content:'✓';margin-right:6px}
+.kpl .nc-episode .niche-cartoon-ideas{margin-top:auto}
+.kpl .nc-episode .niche-cartoon-ideas :last-child{background:#ffc577;color:#211508!important;border-color:#ffc577}
 .kpl .nc-series :focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:620px){.kpl .nc-series{grid-template-columns:1fr}.kpl .nc-episode .niche-cartoon-ideas button{width:100%}}
+@media(max-width:680px){.kpl .nc-series{grid-template-columns:1fr;gap:20px}.kpl .nc-moments img{aspect-ratio:4/5;object-fit:cover;object-position:center 44%}.kpl .nc-episode .niche-cartoon-ideas :is(button,a){width:100%}}
 .kpl .nc-composer textarea{overflow-y:auto;scroll-margin-block:100px}
 @media(min-width:920px){
  .kpl .nc-hero{background:radial-gradient(ellipse at 64% 36%,#193344,#0e161c 72%)}
@@ -115,14 +120,18 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
   const [offer, setOffer] = useState<Offer | null>(null)
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
-  const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor; lumi: boolean } | null>(null)
+  const [draftIdea, setDraftIdea] = useState<{ text: string; owner: typeof actor; lumi: boolean; opening: boolean } | null>(null)
   const idea = draftIdea && (draftIdea.owner === actor || (draftIdea.owner === undefined && actor === null)) ? draftIdea.text : ''
   const lumi = Boolean(idea.trim() && draftIdea?.lumi)
-  const setIdea = (text: string, useLumi = false) => setDraftIdea({ text, owner: actor, lumi: useLumi && Boolean(text.trim()) })
+  const setIdea = (text: string, useLumi = false, opening = false) =>
+    setDraftIdea({ text, owner: actor, lumi: useLumi && Boolean(text.trim()), opening })
   const [issue, setIssue] = useState('')
+  const [river, setRiver] = useState(false)
+  const nextStory = river ? LUMI_RIVER : LUMI_NEXT
+  const pristineOpening = lumi && draftIdea?.opening
 
   function chooseStoryIdea(suggestion: string, useLumi = false) {
-    setIdea(suggestion, useLumi)
+    setIdea(suggestion, useLumi, useLumi && suggestion === LUMI_STORY)
     setIssue('')
     document.getElementById('niche-cartoon-idea')?.focus()
   }
@@ -262,27 +271,32 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       </div>
       {example.id === 'raposa-lanterna' && (
         <section className="nc-series" id="lumi-series" data-fox-frames="" aria-labelledby="lumi-guide">
+          <h2 id="lumi-guide">How do I keep a cartoon character consistent across episodes?</h2>
+          <p className="nc-lesson">Keep the character, outfit and prop in your description. Pick up at the last scene and change one action. Check each new scene for differences.</p>
           <div>
-            <p className="nc-tag">Lumi · One fox, two moments</p>
-            <h2 id="lumi-guide">How do I keep a cartoon character consistent across episodes?</h2>
-            <p>Repeat the same short description of your character, outfit and prop. Start the next episode where the last one ended, then change one action. Check each scene for differences.</p>
-          </div>
-          <div className="nc-moments">
-            {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
-              <div key={frame}>
-                <img loading="lazy" width={540} height={960} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
-                <p><strong>{frame / 10} s</strong> · {caption}</p>
-              </div>)}
+            <p className="nc-tag">Episode 1 · Lumi and the lantern</p>
+            <div className="nc-moments">
+              {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
+                <div key={frame}>
+                  <img loading="lazy" width={540} height={960} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
+                  <p><strong>{frame / 10} s</strong> · {caption}</p>
+                </div>)}
+            </div>
+            <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
           </div>
           <div className="nc-episode">
-            <p>Two frames from the same clip by Kineo (usekineo.com). The gaze changes. The green cape and lantern stay the same.</p>
             <p className="nc-tag">Episode 2 · Story idea</p>
-            <p>{LUMI_NEXT}</p>
+            <strong id="lumi-pick">What does the firefly reveal?</strong>
+            <div className="nc-paths" role="group" aria-labelledby="lumi-pick">
+              <button type="button" aria-pressed={!river} onClick={() => setRiver(false)}>A glowing heart</button>
+              <button type="button" aria-pressed={river} onClick={() => setRiver(true)}>A hidden bridge</button>
+            </div>
+            <p aria-live="polite">{nextStory}</p>
             <div className="niche-cartoon-ideas">
-              {idea.trim() ? <a href="#niche-cartoon-idea">Back to your draft ↑</a> : <>
-                <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Use the fox story idea</button>
+              {idea.trim() && !pristineOpening ? <a href="#niche-cartoon-idea">Back to your draft ↑</a> : <>
+                {!pristineOpening && <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Use the fox story idea</button>}
                 <button type="button" disabled={!ready} onClick={() => {
-                  chooseStoryIdea(LUMI_NEXT, true)
+                  chooseStoryIdea(nextStory, true)
                   void trackClosedEvent('cartoon_sequel_idea_selected', { source: CARTOON_LANDING_CAMPAIGN, variant: 'lumi_2112' }, '/free-ai-shorts/cartoon')
                 }}>Edit episode 2 ↑</button>
               </>}

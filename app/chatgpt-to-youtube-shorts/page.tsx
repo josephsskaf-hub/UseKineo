@@ -31,7 +31,7 @@ import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { CREATION_HANDOFF_PROMPT_MAX_CHARS } from '@/lib/creationHandoff'
-import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
+import { activeFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS, getFreeTierOffer, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
 import { ASPECTS } from '@/lib/aspect'
 import { DEFAULT_LANGUAGE, DURATIONS, ENGINE_LABELS, HANDOFF_ENGINES, SCRIPT_MAX_CHARS, TOPIC_MAX_CHARS } from '@/lib/gptHandoff'
 import { DURATION_FOLLOWS_SCRIPT_CEILING_SECONDS } from '@/lib/durationFollowsScript'
@@ -496,7 +496,7 @@ export default function ChatGptToYouTubeShortsPage() {
               placeholder: `Paste up to ${CREATION_HANDOFF_PROMPT_MAX_CHARS.toLocaleString('en-US')} characters with labels intact — Voiceover:, Visual:, Camera: and timecodes included`,
               submit: 'Turn this script into a Short →',
               examplesLabel: 'Script examples',
-              note: 'If your script contains at least two Voiceover: or Narration: labels, Kineo reads only those speech blocks; recognized Visual:, Camera:, scene headers and timecodes stay out of narration. Your words, 35-second target, campaign and best eligible trial intent stay attached through signup. Kineo may adjust punctuation for voice pacing, but it will not rewrite your wording.',
+              note: `The full 35-second film uses paid credits. ${activeFreeFirstFilmOfferSentence(OFFER) ? `Eligible new accounts in supported countries can try a ${TRIAL_FREE_FILM_SECONDS} s watermarked film. ` : ''}Review the cost in Studio. If your script contains at least two Voiceover: or Narration: labels, Kineo reads only those speech blocks. Only recognized Visual:, Camera:, scene headers and timecodes stay out of narration. Kineo may adjust punctuation for voice pacing, but it will not rewrite your wording.`,
             }}
           />
         </section>
