@@ -179,7 +179,9 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     const root = document.documentElement
     const property = '--kineo-fixed-cookie-reserve'
     const measure = () => {
-      const reserve = Math.ceil(window.innerHeight - element.getBoundingClientRect().top) + 8
+      // Só reserva espaço embaixo quando o aviso está embaixo (na home ele fica no alto).
+      const top = element.getBoundingClientRect().top
+      const reserve = top < window.innerHeight / 3 ? 0 : Math.ceil(window.innerHeight - top) + 8
       root.style.setProperty(property, `${reserve}px`)
     }
     measure()

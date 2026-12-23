@@ -1,0 +1,55 @@
+'use client'
+
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import type { ShowcaseExample, ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import Abertura from './Abertura'
+import Criar from './Criar'
+import Parede from './Parede'
+import Passos from './Passos'
+import './homeZero.css'
+
+type Props = {
+  signedIn: boolean
+  openingOwner?: string | null
+  play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
+  editorLink: (kind: ShowcaseKind, className: string, label: string, position: number, item?: ShowcaseExample) => ReactNode
+  /** Endereço da página de instalação do conector no chat. */
+  chat: ReactNode
+  /** O que o visitante precisa saber do filme grátis, em tamanho de leitura. */
+  free: ReactNode
+}
+
+/** O menu some ao descer e volta ao subir; no topo fica transparente sobre o filme. */
+function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
+  useEffect(() => {
+    const zero = raiz.current
+    const menu = zero?.closest('main')?.querySelector<HTMLElement>(':scope > nav')
+    if (!zero || !menu) return
+    let antes = 0, pedido = 0
+    const mede = () => {
+      pedido = 0
+      const agora = -zero.getBoundingClientRect().top
+      if (agora < window.innerHeight * .5) delete menu.dataset.hz
+      else if (Math.abs(agora - antes) > 6) menu.dataset.hz = agora > antes ? 'desce' : 'volta'
+      if (Math.abs(agora - antes) > 6) antes = agora
+    }
+    const pede = () => { if (!pedido) pedido = requestAnimationFrame(mede) }
+    mede()
+    window.addEventListener('scroll', pede, { passive: true, capture: true })
+    return () => { cancelAnimationFrame(pedido); window.removeEventListener('scroll', pede, true); delete menu.dataset.hz }
+  }, [raiz])
+}
+
+export default function HomeZero({ signedIn, openingOwner, play, editorLink, chat, free }: Props) {
+  const t = useTextoZero()
+  const raiz = useRef<HTMLDivElement>(null)
+  useMenuSobreOFilme(raiz)
+  return <div ref={raiz} className="hz">
+    <Abertura signedIn={signedIn} openingOwner={openingOwner} play={play} />
+    <Passos />
+    <Parede play={play} action={item => editorLink(item.kind, 'hz-vidro', t(item.idea || item.example || item.character ? 'Use this idea' : 'Make a cartoon'), 20, item)} />
+    <Criar links={[editorLink('film', '', t('Films'), 51), editorLink('cartoon', '', t('Cartoons'), 52), chat]} />
+    {free && <div className="hz-livre">{free}</div>}
+  </div>
+}

@@ -76,6 +76,8 @@ import LandingPlanPrice from '@/components/LandingPlanPrice'
 // KINEO-HOME-TEXTOS-2026-10-12 — os 20% do 1º mês do Creator/Studio mensal saem do MESMO interruptor que o servidor usa
 // para aplicar o WELCOME20 sozinho (app/api/stripe/checkout/route.ts, public_promo_source auto_banner): desligou lá, o
 // cartão volta ao preço cheio aqui. As respostas da FAQ que mentiam moram em lib/growth/homeTextos.ts (espelho do JSON-LD).
+import Planos from '@/components/homeZero/Planos'
+import RotuloZero from '@/components/homeZero/Rotulo'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { HOME_FAQ_EDITING_ANSWER, HOME_FAQ_TIME_ANSWER } from '@/lib/growth/homeTextos'
 import { formatCheckoutMoney, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing' // KINEO-AEO-PRICE-TRUTH-2026-08-19
@@ -858,6 +860,41 @@ export default function KineoLanding({
   const starterCheckoutHref = pricingCheckoutHref('/api/stripe/checkout?tier=starter&intro=1', isSignedIn)
   const creatorCheckoutHref = pricingCheckoutHref('/api/stripe/checkout?tier=basic&intro=1', isSignedIn)
   const studioCheckoutHref = pricingCheckoutHref('/api/stripe/checkout?tier=pro', isSignedIn)
+  // A home nova (cinco cenas) já traz os passos e os planos; os blocos antigos ficam só para as outras aberturas.
+  const homeZero = editionHome && useFilmCartoonShowcase
+  const annualHref = (tier: 'starter' | 'basic' | 'pro') => pricingCheckoutHref(`/api/stripe/checkout?tier=${tier}&billing=annual`, isSignedIn)
+  // O que cada plano inclui, uma vez só, para os dois desenhos de preço.
+  const planIncludes = {
+    starter: <ul>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('starter')}</UiLabel></b></li>
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('starter')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('starter')}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('starter')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 4 voices</UiLabel></li>
+      {/* KINEO-HOME-TEXTOS-2026-10-12 — a linha velha ("todo motor, incluindo o H3") fazia crer que os 60 créditos rendem filmes no
+          H3; qualquer motor pode ser USADO, mas os premium gastam mais crédito por filme (a 1ª linha já diz quantos). */}
+      <li><span className="ck">✓</span><UiLabel> Any video engine — premium engines use more credits per film</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Watermark-free MP4 · 100 projects · files stay while your account is active</UiLabel></li>
+    </ul>,
+    basic: <ul>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic')}</UiLabel></b><UiLabel>, finished</UiLabel></li>
+      {/* KINEO-SEM-H3-PLANOS-0912 — dono 03/12 e 06/12: o H3 saiu dos filmes de cliente; o cartão Creator não vende mais "MiniMax H3 cinematic films" (selo honesto). */}
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('basic')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('basic')}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('basic')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · voice + karaoke captions + score</UiLabel></li>
+      {/* KINEO-HOME-TEXTOS-2026-10-12 — o armazenamento "para sempre" era promessa sem garantia: app/api/storage-usage/route.ts só CONTA
+          projetos ("Ainda NAO deleta nada"); não há retenção nem enforcement. Fica o que é verdade hoje. */}
+      <li><span className="ck">✓</span><UiLabel> 500 projects · your films stay in your library</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Cancel anytime — 7-day money-back</UiLabel></li>
+    </ul>,
+    pro: <ul>
+      <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro')}</UiLabel></b></li>
+      {/* KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o cartão Studio vendia "Or N films on
+          Omni Flash"; com o Omni fora da oferta a linha é sempre a do Kling 3 (sem ramo do Omni). */}
+      <li><span className="ck">✓</span><UiLabel> Or </UiLabel><b>{filmsOn('pro', 'cinematic_hollywood')}<UiLabel> Kling 4.0 films</UiLabel></b></li>
+      <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('pro')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('pro')}<UiLabel> on Nano Banana</UiLabel></li>
+      <li><span className="ck">✓</span> <b>{voiceoversFor('pro')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 2 free HD enhances / month</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Unlimited projects · your films stay in your library</UiLabel></li>
+      <li><span className="ck">✓</span><UiLabel> Everything in Creator</UiLabel></li>
+    </ul>,
+  }
   // KINEO-AVATAR-FORA-2026-09-28 — fundador (27/09): "avatar sai por hora". Um único booleano decide as 3 portas do
   // Avatar nesta página (mega-menu, menu mobile e tile do bento). Medido: 0 cliques no card do /studio e o último filme de apresentador em 15/07.
   // Contas da casa (isInternalEmail) continuam vendo tudo; o /avatar segue no ar por link direto.
@@ -990,8 +1027,8 @@ export default function KineoLanding({
               cadastro, so para visitante; no celular ele mora no menu. */}
           {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
           {initialUser
-            ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link></div>
-            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
+            ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link></div>
+            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
           <div className="nav-toggle-wrap">
             <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
             <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>
@@ -1018,7 +1055,7 @@ export default function KineoLanding({
               {/* KINEO-HOME-REMODELA-2010 — par do topo no celular: o rótulo "More tools" e os itens dele saíram (Images, Clips, Spaces, Examples seguem no rodapé) */}
               {initialUser
                 ? null
-                : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}><UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel></HomeFilmLink>}
+                : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
             </label>
           </div>
         </div>
@@ -1143,7 +1180,7 @@ export default function KineoLanding({
             </a>
           )}
           <div className="proofline">
-            {!editionHome && <><LiveStatsBadge /><span className="pl-badge">#2 Product of the Day on Fazier</span></>}
+            {(!editionHome || homeZero) && <><LiveStatsBadge /><span className="pl-badge">#2 Product of the Day on Fazier</span></>}
             <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer" className="pl-badge">Featured on There&apos;s An AI For That</a>
           </div>
           {/* KINEO-REVIEW-HOME-2026-08-24 — a citação REAL na home (pergunta do
@@ -1195,7 +1232,7 @@ export default function KineoLanding({
         </section>
       )}
 
-      <section id="how">
+      {!homeZero && <section id="how">
         <div id="how-it-works" className="wrap">
           <div className="sec-h"><span className="sec-eyebrow"><UiLabel>How it works</UiLabel></span><h2><UiLabel>From idea to posted Short in 3 steps.</UiLabel></h2><p><UiLabel>No filming, no editing, no timeline. Type once — Kineo does the rest.</UiLabel></p></div>
           <div className="steps">
@@ -1204,7 +1241,7 @@ export default function KineoLanding({
             <div className="step"><div className="n"><UiLabel>Step 3</UiLabel></div><div className="sv sv3" aria-hidden="true"><b>▶</b></div><h3><UiLabel>Download &amp; post</UiLabel></h3><p><UiLabel>Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* KINEO-HOME-LIMPA-1410 — fundador 14/10: o banner Business (sobretítulo de agências, preço mensal,
           botão verde do plano) saiu SÓ da home; as outras páginas que a usam seguem com a faixa de agências. */}
@@ -1293,7 +1330,7 @@ export default function KineoLanding({
 
       </MobileDetails>
 
-      <section id="pricing">
+      {!homeZero && <section id="pricing">
         <div className="wrap">
           <div className="sec-h"><span className="sec-eyebrow"><UiLabel>Pricing</UiLabel></span><h2><UiLabel>{CARD_ENTRY_ONLY ? 'Simple pricing. Start with 7 days for $1.' : 'Simple pricing. Start free first.'}</UiLabel></h2><p><UiLabel>{ft(OFFER, `Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`, `${activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} ` : ''}Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.</UiLabel></p></div>
           <HomePricingCheckoutGroup isSignedIn={isSignedIn}>
@@ -1322,15 +1359,7 @@ export default function KineoLanding({
                   card da home vira pilha de quantidades REAIS, tudo derivado
                   de TIER_CREDITS ÷ custo (lib/marketingPrice): reprice muda
                   os números sozinho. */}
-              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
-                <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('starter')}</UiLabel></b></li>
-                <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('starter')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('starter')}<UiLabel> on Nano Banana</UiLabel></li>
-                <li><span className="ck">✓</span> <b>{voiceoversFor('starter')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 4 voices</UiLabel></li>
-                {/* KINEO-HOME-TEXTOS-2026-10-12 — a linha velha ("todo motor, incluindo o H3") fazia crer que os 60 créditos rendem filmes no
-                    H3; qualquer motor pode ser USADO, mas os premium gastam mais crédito por filme (a 1ª linha já diz quantos). */}
-                <li><span className="ck">✓</span><UiLabel> Any video engine — premium engines use more credits per film</UiLabel></li>
-                <li><span className="ck">✓</span><UiLabel> Watermark-free MP4 · 100 projects · files stay while your account is active</UiLabel></li>
-              </ul></MobileDetails>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}>{planIncludes.starter}</MobileDetails>
               <HomePricingCheckoutLink href={starterCheckoutHref} tier="starter"><LandingPlanPrice tier="starter" variant="cta" ctaLabel="Start" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="starter" />
             </div>
@@ -1341,16 +1370,7 @@ export default function KineoLanding({
               <div className="pr"><LandingPlanPrice tier="basic" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="basic" variant="then" /></div> : null}
               <PlanStandardFilmCount tier="basic" />
-              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
-                <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('basic')}</UiLabel></b><UiLabel>, finished</UiLabel></li>
-                {/* KINEO-SEM-H3-PLANOS-0912 — dono 03/12 e 06/12: o H3 saiu dos filmes de cliente; o cartão Creator não vende mais "MiniMax H3 cinematic films" (selo honesto). */}
-                <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('basic')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('basic')}<UiLabel> on Nano Banana</UiLabel></li>
-                <li><span className="ck">✓</span> <b>{voiceoversFor('basic')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · voice + karaoke captions + score</UiLabel></li>
-                {/* KINEO-HOME-TEXTOS-2026-10-12 — o armazenamento "para sempre" era promessa sem garantia: app/api/storage-usage/route.ts só CONTA
-                    projetos ("Ainda NAO deleta nada"); não há retenção nem enforcement. Fica o que é verdade hoje. */}
-                <li><span className="ck">✓</span><UiLabel> 500 projects · your films stay in your library</UiLabel></li>
-                <li><span className="ck">✓</span><UiLabel> Cancel anytime — 7-day money-back</UiLabel></li>
-              </ul></MobileDetails>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}>{planIncludes.basic}</MobileDetails>
               <HomePricingCheckoutLink href={creatorCheckoutHref} tier="basic"><LandingPlanPrice tier="basic" variant="cta" ctaLabel="Go Creator" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="basic" />
             </div>
@@ -1362,16 +1382,7 @@ export default function KineoLanding({
               <div className="pr"><LandingPlanPrice tier="pro" variant="big" welcomeFirstMonth={WELCOME20_SITE_OFFER_LIVE} /></div>
               {WELCOME20_SITE_OFFER_LIVE ? <div className="pr-then"><LandingPlanPrice tier="pro" variant="then" /></div> : null}
               <PlanStandardFilmCount tier="pro" />
-              <MobileDetails label={<UiLabel>What’s included</UiLabel>}><ul>
-                <li><span className="ck">✓</span> <b><UiLabel>{filmsAndScenes('pro')}</UiLabel></b></li>
-                {/* KINEO-SELO-OMNI-POPUP-2026-09-30 · KINEO-OMNI-FORA-2026-10-12 — o cartão Studio vendia "Or N films on
-                    Omni Flash"; com o Omni fora da oferta a linha é sempre a do Kling 3 (sem ramo do Omni). */}
-                <li><span className="ck">✓</span><UiLabel> Or </UiLabel><b>{filmsOn('pro', 'cinematic_hollywood')}<UiLabel> Kling 4.0 films</UiLabel></b></li>
-                <li><span className="ck">✓</span><UiLabel> Up to </UiLabel><b>{imagesFor('pro')}<UiLabel> AI images</UiLabel></b> — {nanoBananasFor('pro')}<UiLabel> on Nano Banana</UiLabel></li>
-                <li><span className="ck">✓</span> <b>{voiceoversFor('pro')}<UiLabel> AI voiceovers</UiLabel></b><UiLabel> · 2 free HD enhances / month</UiLabel></li>
-                <li><span className="ck">✓</span><UiLabel> Unlimited projects · your films stay in your library</UiLabel></li>
-                <li><span className="ck">✓</span><UiLabel> Everything in Creator</UiLabel></li>
-              </ul></MobileDetails>
+              <MobileDetails label={<UiLabel>What’s included</UiLabel>}>{planIncludes.pro}</MobileDetails>
               <HomePricingCheckoutLink href={studioCheckoutHref} tier="pro"><LandingPlanPrice tier="pro" variant="cta" ctaLabel="Go Studio" /></HomePricingCheckoutLink>
               <PlanFilmExample tier="pro" />
             </div>
@@ -1382,7 +1393,7 @@ export default function KineoLanding({
             Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails
           </UiLabel></p>
         </div>
-      </section>
+      </section>}
 
       <MobileDetails label={<UiLabel>Formats, credits and common questions</UiLabel>}>
       <section id="from-the-founder">
@@ -1445,6 +1456,21 @@ export default function KineoLanding({
       </section>
 
       </MobileDetails>
+
+      {/* Dono 23/12: "tem que ter pricing só no final". Os planos fecham a página. */}
+      {homeZero && <div className="hz">
+        <Planos signedIn={isSignedIn}
+          links={{
+            starter: { mensal: starterCheckoutHref, anual: annualHref('starter') },
+            basic: { mensal: creatorCheckoutHref, anual: annualHref('basic') },
+            pro: { mensal: studioCheckoutHref, anual: annualHref('pro') },
+          }}
+          incluido={{
+            starter: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.starter}</details>,
+            basic: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.basic}</details>,
+            pro: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.pro}</details>,
+          }} />
+      </div>}
 
       {/* KINEO-PAGINA-IGUAL-0411 — fundador 04/11: "queria deixar tudo igual". A barra fixa de quem não está logado saiu da home: 1 cadastro e 0 pagantes em 30 dias. */}
       {/* KINEO-LOGIN-MODAL-1410 — o modal de entrar/criar conta (abre pelos links marcados com data-auth-modal e por /?auth=…). */}

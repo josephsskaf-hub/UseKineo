@@ -6,12 +6,12 @@
 // só para visitante) e a faixa de quem chega do ChatGPT.
 // REGRA DA FAXINA DE CLOAKING (10/11): nada aqui lê país, referrer nem navegador. A faixa do ChatGPT depende SÓ do utm_source do
 // próprio link (a mesma URL mostra a mesma página para pessoa e robô).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } from '@/lib/growth/homeScriptEntry0312'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
-import { isKidsCartoonLanguage, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { isKidsCartoonLanguage, isKidsCharacterId, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import SalviaOpening, { type OpeningStage } from '@/components/siteNovo/SalviaOpening'
 import { stageHomeFilmIdea } from '@/lib/create/homeFilmIdea'
@@ -28,7 +28,18 @@ export function veioDoChatGpt(search: string): boolean {
   return /^chatgpt/i.test(new URLSearchParams(search).get('utm_source') ?? '')
 }
 
-export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedIn: boolean; openingOwner?: string | null; stage?: OpeningStage }) {
+export type HomeIdeaOpening = (field: {
+  idea: string
+  changeIdea: (value: string) => void
+  submit: () => void
+  error: string
+  box: RefObject<HTMLDivElement>
+  controls: ReactNode
+}) => ReactNode
+
+/** `opening` desenha a abertura com o mesmo campo, envio e entradas daqui. `exampleIdea` é a frase que a tela mostra:
+ *  segue só quando a pessoa não escreveu nada. */
+export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea, opening }: { signedIn: boolean; openingOwner?: string | null; stage?: OpeningStage; exampleIdea?: string; opening?: HomeIdeaOpening }) {
   const language = useInterfaceLanguage()
   const cartoon = stage?.active.kind === 'cartoon'
   const siteNovoActive = useSiteNovoActive()
@@ -75,7 +86,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedI
     }
     if (openingOwner !== undefined) {
       if (stage?.active.kind === 'cartoon') {
-        const world = CARTOON_WORLDS.find(w => w.example === stage.active.id)
+        const character = stage.active.character ?? CARTOON_WORLDS.find(w => w.example === stage.active.id)?.id
         const href = showcaseEditorHref('cartoon', signedIn, stage.active)
         if (!texto.trim()) { window.location.assign(href); return }
         if (texto.length > KIDS_IDEA_MAX_CHARS) {
@@ -83,10 +94,10 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedI
           return
         }
         try {
-          if (!world || !href.startsWith('/create/cartoon?')) throw new Error()
+          if (!isKidsCharacterId(character) || !href.startsWith('/create/cartoon?')) throw new Error()
           const ref = crypto.randomUUID()
           const saved = saveCartoonReturn(ref, openingOwner, {
-            character: world.id, idea: texto, ideaId: null, language: isKidsCartoonLanguage(language) ? language : 'en',
+            character, idea: texto, ideaId: null, language: isKidsCartoonLanguage(language) ? language : 'en',
             duration: KIDS_CARTOON_DEFAULT_DURATION, captions: true, stage: 'idle', script: '', caption: '',
           })
           if (!saved || readCartoonReturn(ref, openingOwner)?.idea !== texto) throw new Error()
@@ -136,6 +147,11 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage }: { signedI
   )
   const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null
 
+  if (opening) return <>{opening({
+    idea, changeIdea: value => { setIdea(value); setError('') }, error, box,
+    submit: () => idea.trim() || !exampleIdea ? ir(idea, 'caixa') : ir(exampleIdea, 'ideia_pronta'),
+    controls: <div className="edition-extra">{!cartoon && scriptControl}</div>,
+  })}</>
   if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
     controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />
 
