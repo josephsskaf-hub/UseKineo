@@ -140,7 +140,13 @@ ok(!corpoIf.includes("setScriptMode('ai')"), 'a analise NAO troca o modo sozinha
 
 // o resto de handleAnalyze segue lendo o MESMO scriptMode (os guardioes
 // vizinhos test-script-preflight e test-chatgpt-script-handoff prendem isto)
-ok(client.slice(iChecagem, iChecagem + 200).includes("if (scriptMode === 'verbatim' && baseChecagem)"), 'espelho de roteiro longo intacto')
+// ROTEIRO-LONGO-2312: o clique do aviso manda scriptModeOverride 'verbatim' antes de o estado da tela mudar; o espelho mede esse texto também.
+const espelho = client.slice(iChecagem, iChecagem + 260).match(/^const baseChecagem = expandBaseRef\.current\n\s*if \((.+)\) \{\n/)
+ok(espelho, 'espelho de roteiro longo intacto: mede o texto que a pessoa mandou, sem passo no meio')
+const mede = new Function('scriptMode', 'opts', 'baseChecagem', `return Boolean(${espelho[1]})`)
+for (const [modo, override, texto, esperado] of [['verbatim', undefined, 'x', true], ['ai', 'verbatim', 'x', true], ['ai', undefined, 'x', false], ['ai', 'ai', 'x', false], ['verbatim', undefined, '', false]]) {
+  equal(mede(modo, { scriptModeOverride: override }, texto), esperado, `espelho(${modo}, ${override}, ${texto ? 'texto' : 'vazio'}) === ${esperado}`)
+}
 ok(client.includes('JSON.stringify({ prompt: source, duration: alvoAnalise, language, scriptMode: opts?.scriptModeOverride ?? scriptMode })'), '/api/analyze-idea recebe o scriptMode como antes')
 
 // ─── 3. O one-click do Studio nao gasta por cima do aviso ───────────────────

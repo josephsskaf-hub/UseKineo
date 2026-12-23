@@ -12173,7 +12173,7 @@ export default function GenerateClient({
   /** ROTEIRO-LONGO-2312 — este filme é a parte 1 de um roteiro dividido: o próximo é a parte 2, com as palavras da pessoa, na caixa do Film. */
   function abrirParte2(): boolean {
     if (!parte2DoFilme(initialUserId, lastFastRenderRef.current?.topic)) return false
-    void trackEvent('script_part_2_opened', { surface: 'done_screen', video_id: publicVideoId ?? null })
+    void trackEvent('script_part_2_opened', { surface: 'done_screen' }) // sem o id do vídeo
     handleReset()
     router.push('/create/film')
     return true
@@ -15359,8 +15359,8 @@ export default function GenerateClient({
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&
     !showUpgradeModal &&
-    !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') && // ROTEIRO-LONGO-2312
-    !engineFit // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
+    !engineFit && // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
+    !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
     return naLingua(
       // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do

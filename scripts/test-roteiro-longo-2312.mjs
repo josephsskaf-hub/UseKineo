@@ -129,6 +129,32 @@ checa('D Film para antes de navegar', antes(F, '  async function gerarComReferen
 checa('D a recusa do servidor abre o mesmo aviso antes da falha', antes(G, "data?.reason === 'script_too_long_for_duration'", "'server_refusal'); return", "'cinematic_dispatch_not_ok'"))
 checa('D sem guardar a parte 2, nenhuma tela corta o texto', [G, S, F].every(x => /&& !guardarParte2\(/.test(x)))
 checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle')"))
+// D, executando as funções reais da tela
+{
+  const ts = require('typescript')
+  const funcao = (nome, escopo) => {
+    const i = G.search(new RegExp('\\n  (async )?function ' + nome + '\\(')), codigo = G.slice(i + 1, G.indexOf('\n  }\n', i) + 5)
+    return new Function(...Object.keys(escopo), ts.transpileModule(codigo, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '; return ' + nome)(...Object.values(escopo))
+  }
+  const inteiro = 'The keeper walked down to the shore.\n\nHe waited for the boat.  '.repeat(40), visto = [], ref = () => ({ current: true }), nada = () => {}
+  const parar = funcao('pararNaCaixa', { generationInFlightRef: ref(), approvedCompletionRef: ref(), activationAutoGenerateRef: ref(), onboardingAutoGenerateRef: ref(), studioAutoFirePendingRef: ref(), structuredScriptRef: ref(), setPrompt: t => visto.push(t), setScriptMode: nada, setError: nada, setPhase: p => visto.push(p) })
+  parar(inteiro)
+  checa('D o aviso devolve o texto inteiro, letra por letra, e para', visto.length === 2 && visto[0] === inteiro && visto[1] === 'idle')
+
+  const eventos = [], trackEvent = (n, m) => { eventos.push([n, m]) }, ID = '11111111-2222-4333-8444-555555555555'
+  const convite = { shareText: 'x', rewardCredits: 1, inviteUrl: 'https://example.invalid/?ref=' + ID }
+  const janela = globalThis.window; globalThis.window = { prompt: nada }
+  await funcao('handleCopyPrivateReferral', { privateReferral: convite, PRIVATE_FILE_SHARE_REFERRAL_VARIANT: 'v', trackEvent, navigator: { clipboard: { writeText: async () => {} } }, setPrivateReferralCopied: nada, setTimeout: nada, publicVideoId: ID })()
+  const abriu = funcao('abrirParte2', { parte2DoFilme: () => ({}), initialUserId: 'a', lastFastRenderRef: { current: { topic: 'x' } }, trackEvent, handleReset: nada, router: { push: nada }, publicVideoId: ID })()
+  globalThis.window = janela
+  checa('D copiar o convite e abrir a parte 2 não mandam id de vídeo', abriu === true && eventos.length === 4 && !JSON.stringify(eventos).includes(ID) && !JSON.stringify(eventos).includes('video_id'))
+
+  const inicio = G.indexOf("    searchParams?.get('studio') === '1' &&\n    !(phase === 'idle' && editorParent)"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
+  const base = { searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
+  const cortina = mudou => { const e = { ...base, ...mudou }; return new Function(...Object.keys(e), ts.transpileModule('return Boolean(' + condicao + ')', { compilerOptions: { target: ts.ScriptTarget.ES2020, removeComments: true } }).outputText)(...Object.values(e)) }
+  checa('D a cortina aparece enquanto o filme é preparado', ['idle', 'analyzing', 'scripting', 'options'].every(phase => cortina({ phase })) && ['analyzing', 'scripting', 'options'].every(phase => cortina({ phase, caixaDoRoteiro: true })))
+  checa('D a cortina sai para cada aviso e para a caixa', [{ roteiroLongo: {} }, { falaGratis: {} }, { caixaDoRoteiro: true }, { engineFit: {} }, { error: 'x' }, { showUpgradeModal: true }].every(m => !cortina(m)))
+}
 const textos = JSON.parse(ler('lib/ui/roteiroLongoCopy.json'))
 const marcas = t => [...t.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join()
 checa('D textos nas línguas da tela, com os mesmos números', mod('lib/ui/interfaceLanguage.ts').menuLanguages().map(o => o.code).every(l => textos[l] && Object.keys(textos.en).every(k => textos[l][k] && marcas(textos[l][k]) === marcas(textos.en[k]))))
