@@ -4,7 +4,7 @@ import { KineoBoltText } from '@/components/KineoBolt'
 import { usePathname } from 'next/navigation'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { INTERFACE_LANGUAGE_KEY, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, parseInterfaceLanguage, preferredInterface, type InterfaceLanguage } from '@/lib/ui/interfaceLanguage'
+import { INTERFACE_LANGUAGE_KEY, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, preferredInterface, type InterfaceLanguage, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
 import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
 import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
@@ -19,14 +19,14 @@ function refinedCopy(language: string, text: string) { return refinementDictiona
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o contexto carrega o dicionário da língua escolhida (13 novas, sob
 // demanda) e expõe `dict`; es/hi continuam pelos dicionários já no bundle. Enquanto o dicionário carrega, a
 // interface fica em inglês (nunca em branco); frase desconhecida cai em inglês, nunca em texto inventado.
-const InterfaceLanguageContext = createContext({ language: 'en' as InterfaceLanguage, dict: null as InterfaceDictionary | null, choose: (_value: InterfaceLanguage) => {} })
+const InterfaceLanguageContext = createContext({ language: 'en' as MenuLanguage, dict: null as InterfaceDictionary | null, choose: (_value: MenuLanguage) => {} })
 
 export function InterfaceLanguageProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const contentLanguage = pathname?.match(/^\/(de|fr|es)(?:\/|$)/)?.[1]
   // Server and initial client render agree. Storage is optional and never read on the server.
-  const [language, setLanguage] = useState<InterfaceLanguage>('en')
-  const [loaded, setLoaded] = useState<{ language: InterfaceLanguage; dict: InterfaceDictionary } | null>(null)
+  const [language, setLanguage] = useState<MenuLanguage>('en')
+  const [loaded, setLoaded] = useState<{ language: MenuLanguage; dict: InterfaceDictionary } | null>(null)
   const dict = loaded?.language === language ? loaded.dict : null
   useEffect(() => {
     const sync = (event?: StorageEvent) => {
@@ -50,7 +50,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     p.then((d) => { if (alive) setLoaded(d ? { language, dict: d } : null) }).catch(() => { if (alive) setLoaded(null) })
     return () => { alive = false }
   }, [language])
-  const choose = useCallback((value: InterfaceLanguage) => {
+  const choose = useCallback((value: MenuLanguage) => {
     const next = preferredInterface(value)
     setLanguage(next)
     try { localStorage.setItem(INTERFACE_LANGUAGE_KEY, next) } catch { /* choice still works for this visit */ }
@@ -59,10 +59,14 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   return <InterfaceLanguageContext.Provider value={value}>{children}</InterfaceLanguageContext.Provider>
 }
 
-export function useInterfaceLanguage() { return useContext(InterfaceLanguageContext).language }
+/** A língua para tabelas, filmes e endereços. O hebraico só traduz a interface, então aqui ele vale inglês. */
+export function useInterfaceLanguage(): InterfaceLanguage {
+  const { language } = useContext(InterfaceLanguageContext)
+  return language === 'he' ? 'en' : language
+}
 
 /** Authored UI copy in the chosen language, or undefined when there is no reviewed translation (caller keeps English). */
-function translateAuthoredCopy(language: InterfaceLanguage, dict: InterfaceDictionary | null, text: string): string | undefined {
+function translateAuthoredCopy(language: MenuLanguage, dict: InterfaceDictionary | null, text: string): string | undefined {
   if (language === 'en') return undefined
   const normalized = normalizeInterfaceCopy(text)
   const translated = seriesDictionary[language]?.[normalized] ?? (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
@@ -114,7 +118,7 @@ export function InterfaceLanguageSelect({ emMenu = false }: { emMenu?: boolean }
   const nome = menuLanguages().find((o) => o.code === language)?.native ?? ''
   return (
     <select className={emMenu ? 'kineo-interface-language kineo-idioma-menu' : 'kineo-interface-language'} aria-label={t('Language', 'Idioma')} value={language}
-      onChange={event => choose(parseInterfaceLanguage(event.target.value))}
+      onChange={event => choose(preferredInterface(event.target.value))}
       style={emMenu
         ? ({ '--idioma-letras': nome.length } as CSSProperties)
         : { color: 'var(--text)', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 9, padding: '8px 6px', minHeight: 36, maxWidth: 110, fontSize: 12, cursor: 'pointer', colorScheme: 'inherit' }}>

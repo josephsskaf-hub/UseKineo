@@ -31,7 +31,7 @@ checa('cadastro e modal: Create account', ler('app/(auth)/signup/page.tsx').incl
 checa('barra lateral do visitante sem free', ler('components/Sidebar.tsx').includes("'Get started →'") && !ler('components/Sidebar.tsx').includes("'Get Started Free →'"))
 const botoes = carregar('lib/ui/interfaceBotoes0411.ts').INTERFACE_BOTOES_0411
 for (const l of ['pt', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ru', 'uk', 'ar', 'ur', 'id', 'vi']) checa(`Get started traduzido em ${l}, sem grátis`, typeof botoes[l]?.['Get started'] === 'string' && !grátis.test(botoes[l]['Get started']))
-checa('as tabelas de língua somam o rótulo novo', ler('lib/ui/interfaceDictionaries.ts').includes('{ ...m.DICT, ...INTERFACE_BOTOES_0411[language] }'))
+checa('as tabelas de língua somam o rótulo novo', ler('lib/ui/interfaceDictionaries.ts').includes('...m.DICT, ...INTERFACE_BOTOES_0411[language] }'))
 checa('o evento e o link do cartão não mudaram', cards.HOME_CARD_EVENT === 'home_card_clicked' && cards.homeCardHref('product_ads', false) === `/signup?redirect=${encodeURIComponent('/ads/v2?entry=product&utm_source=home_card')}`)
 checa('o filme grátis segue: a linha de oferta da home continua', ler('app/KineoLanding.tsx').includes("'First {s}-second film free, watermarked'"))
 

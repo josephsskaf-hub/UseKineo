@@ -54,7 +54,7 @@ const loader = flag => createOfflineLoader({
 })
 const route = 'app/api/story-shelf/route'
 const {menuLanguages,preferredInterface,landingLanguages,interfaceLanguageIsRtl,INTERFACE_LANGUAGE_OPTIONS} = loader(false)('lib/ui/interfaceLanguage')
-const primary = ['de','en','es','fr','it']
+const primary = ['de','en','es','fr','he','it','nl','pl','ru']
 for (const {code} of INTERFACE_LANGUAGE_OPTIONS) {
   assert.equal(preferredInterface(code),primary.includes(code) ? code : 'en')
   assert.deepEqual(Array.from(menuLanguages(code), item=>item.code).sort(),primary)

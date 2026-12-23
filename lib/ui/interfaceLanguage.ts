@@ -21,18 +21,24 @@ export const INTERFACE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: InterfaceLanguage
   { code: 'id', native: 'Bahasa Indonesia' },
   { code: 'vi', native: 'Tiếng Việt' },
 ]
+/** O que a pessoa escolhe no menu. O hebraico traduz só a interface: não é idioma de filme, de narração nem de endereço,
+ *  por isso fica fora do catálogo acima, que cria rotas e listas de voz. */
+export type MenuLanguage = InterfaceLanguage | 'he'
+type MenuOption = { code: MenuLanguage; native: string; rtl?: true }
 const CODES = new Set<string>(INTERFACE_LANGUAGE_OPTIONS.map((o) => o.code))
 /** Languages whose dictionary is bundled (synchronous); the rest load on demand. */
 export const BUNDLED_INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 'es', 'hi']
 export function parseInterfaceLanguage(value: unknown): InterfaceLanguage {
   return typeof value === 'string' && CODES.has(value) ? (value as InterfaceLanguage) : 'en'
 }
-const menu = INTERFACE_LANGUAGE_OPTIONS.filter(({ code }) => ['en', 'es', 'de', 'fr', 'it'].includes(code))
-export function menuLanguages(): typeof INTERFACE_LANGUAGE_OPTIONS { return menu }
+const HEBREW: MenuOption = { code: 'he', native: 'עברית', rtl: true }
+const MENU_ORDER: readonly MenuLanguage[] = ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
+const menu: ReadonlyArray<MenuOption> = MENU_ORDER.flatMap(code => [...INTERFACE_LANGUAGE_OPTIONS, HEBREW].filter(o => o.code === code))
+export function menuLanguages(): ReadonlyArray<MenuOption> { return menu }
 
 // Only a manual choice from the current menu overrides English. Older saved
 // choices stay in storage and never add an extra option or change narration.
-export function preferredInterface(saved: unknown): InterfaceLanguage {
+export function preferredInterface(saved: unknown): MenuLanguage {
   return menu.find(({ code }) => code === saved)?.code ?? 'en'
 }
 
@@ -43,8 +49,8 @@ export function landingLanguages(browser: unknown, saved: unknown) {
   const ui_language = menu.find(({ code }) => code === saved)?.code
   return { browser_language, ui_language }
 }
-export function interfaceLanguageIsRtl(language: InterfaceLanguage): boolean {
-  return INTERFACE_LANGUAGE_OPTIONS.some((o) => o.code === language && o.rtl === true)
+export function interfaceLanguageIsRtl(language: MenuLanguage): boolean {
+  return [...INTERFACE_LANGUAGE_OPTIONS, HEBREW].some((o) => o.code === language && o.rtl === true)
 }
 /** Tabela por língua (en obrigatório). Língua sem entrada revisada cai em inglês — nunca em texto inventado. */
 export function pickInterfaceCopy<T>(table: { en: T } & Partial<Record<InterfaceLanguage, T>>, language: InterfaceLanguage): T {

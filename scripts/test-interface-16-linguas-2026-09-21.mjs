@@ -1,4 +1,4 @@
-// KINEO-INTERFACE-16-LINGUAS-2026-09-21 — guardião: catálogo preservado com 16 línguas e menu público com cinco.
+// KINEO-INTERFACE-16-LINGUAS-2026-09-21 — guardião: catálogo preservado com 16 línguas e menu público com nove.
 // O que ele prova: (1) o catálogo de línguas tem 16 códigos, aceita cada um e marca ar/ur como RTL; (2) cada uma das 13
 // línguas novas tem dicionário em lib/ui/interface/<code>.ts com TODAS as frases vivas (as mesmas chaves do inglês que
 // já existem em INTERFACE_HI/INTERFACE_ES), números e "Kineo" preservados; (3) o carregador conhece as 13 e só elas;
@@ -70,7 +70,7 @@ console.log('3) carregador sob demanda')
 const loaderSrc = rd('lib/ui/interfaceDictionaries.ts')
 checa('um loader por língua nova, com import dinâmico do arquivo certo', NOVAS.every((c) => loaderSrc.includes(`${c}: () => import('@/lib/ui/interface/${c}')`)))
 checa('en/es/hi NÃO passam pelo loader (ficam no bundle)', !/\b(en|es|hi): \(\) => import/.test(loaderSrc))
-checa('cache por língua (Promise memoizada) e null para língua sem loader', loaderSrc.includes('const cache = new Map<InterfaceLanguage, Promise<InterfaceDictionary>>()') && loaderSrc.includes('if (!loader) return null'))
+checa('cache por língua (Promise memoizada) e null para língua sem loader', loaderSrc.includes('const cache = new Map<MenuLanguage, Promise<InterfaceDictionary>>()') && loaderSrc.includes('if (!loader) return null'))
 
 console.log('4) o componente')
 // Test the live component. Historical engine substitutions are unrelated to the language selector.
@@ -80,12 +80,13 @@ checa('tradução: es → INTERFACE_ES, hi → INTERFACE_HI, novas → dict; fra
 checa('UiText marca lang da língua escolhida só quando traduziu; senão lang="en"; ícone preserva o texto', comp.includes("return <span lang={translated === undefined ? 'en' : language} style={{ all: 'unset' }}><KineoBoltText>{translated ?? children}</KineoBoltText></span>"))
 checa('<html dir> segue a língua (rtl para ar/ur)', comp.includes("document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'"))
 checa('seletor usa o catálogo filtrado', comp.includes('{menuLanguages().map((o) => (') && !comp.includes('<option value="es" lang="es">Español</option>'))
-const primary = ['en','es','fr','de','it']
-checa('cinco opções mesmo com preferência antiga', L.INTERFACE_LANGUAGE_OPTIONS.every(({code}) => {
+const primary = ['en','es','fr','de','it','ru','he','nl','pl']
+checa('nove opções mesmo com preferência antiga', L.INTERFACE_LANGUAGE_OPTIONS.every(({code}) => {
   const actual = L.menuLanguages(code)
   return actual.length === primary.length && primary.every(x => actual.some(o => o.code === x))
 }))
 checa('escolha válida vence e idioma removido cai em inglês', L.INTERFACE_LANGUAGE_OPTIONS.every(({code}) => L.preferredInterface(code,['es-MX'],'DE') === (primary.includes(code) ? code : 'en')))
+checa('hebraico só no menu: fora do catálogo que cria endereços e listas de voz', L.preferredInterface('he') === 'he' && L.interfaceLanguageIsRtl('he') && L.parseInterfaceLanguage('he') === 'en' && !L.INTERFACE_LANGUAGE_OPTIONS.some(o => o.code === 'he'))
 checa('sem escolha, inglês em qualquer região', L.preferredInterface(null,['de-DE'],'BR') === 'en' && L.preferredInterface(null,[], 'BR') === 'en' && L.preferredInterface(null) === 'en')
 checa('sem seleção automática na interface', !comp.includes('navigator.language') && !comp.includes('/api/geo'))
 checa('useUiCopy: es continua honrando o texto inline; as novas vão pelo dicionário', comp.includes("if (language === 'es' && es !== undefined) return es") && comp.includes('return translateAuthoredCopy(language, dict, en) ?? en'))
