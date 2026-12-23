@@ -40,7 +40,7 @@ export function useFilmesEmAndamento(ativo: boolean, aoSair: () => void): FilmeE
         setFilmes(lidos)
         if (foiEmbora) saiu.current()
       }
-      if (antes.length && document.visibilityState !== 'hidden') timer = setTimeout(ler, DE_NOVO_MS)
+      if (antes.length && !document.hidden) timer = setTimeout(ler, DE_NOVO_MS)
     }
     void ler()
     document.addEventListener('visibilitychange', ler)
