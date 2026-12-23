@@ -22,6 +22,7 @@
 //      GET /api/dodo/checkout?pack=first_pack             (pacote único $4,90)
 //      POST idem no corpo JSON → { url, session_id }
 import { NextRequest, NextResponse } from 'next/server'
+import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MERCADO-0411
 import { dodoVendeOPlano0812 } from '@/lib/dodoCatalog' // KINEO-STUDIO39-OMNI16-0812
 import { createClient } from '@/lib/supabase/server'
@@ -209,6 +210,12 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
   }
 
   const tier = isDodoSubscriptionSku(sku) ? DODO_SKU_TO_TIER[sku] : null
+  // KINEO-COMPRA-APPLE-2312 — quem já assina pela Apple não abre uma segunda assinatura; o pacote avulso segue livre.
+  if (tier && (await hasLiveAppleSubscription(user.id))) {
+    return isGet
+      ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`)
+      : NextResponse.json({ error: APPLE_ALREADY_SUBSCRIBED }, { status: 409 })
+  }
   const credits = dodoSkuCredits(sku)
   const priceMinor = dodoSkuPriceMinorUsd(sku)
 
@@ -332,6 +339,8 @@ async function handleIndia0912(req: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(`${appUrl}/signup?reason=checkout&redirect=${encodeURIComponent(resume)}`)
   }
   if (mode === 'test' && !isInternalEmail(user.email)) return refuse('test_mode_internal_only', user.id, null)
+  // KINEO-COMPRA-APPLE-2312 — a segunda porta da Dodo também só vende assinatura.
+  if (await hasLiveAppleSubscription(user.id)) return NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`, 303)
 
   // O país do cadastro: lido do banco, nunca da tela. Erro de leitura fecha (não abre o preço indiano às cegas).
   const { data: profile, error: profileError } = await supabase.from('profiles').select('signup_country').eq('id', user.id).maybeSingle()

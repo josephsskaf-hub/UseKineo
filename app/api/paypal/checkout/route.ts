@@ -13,6 +13,7 @@ import {
   ensurePlan,
   PAYPAL_PACK,
 } from '@/lib/paypal'
+import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import {
   paypalCheckoutLoginPath,
   resolvePaypalCheckoutIntent,
@@ -50,6 +51,9 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.redirect(`${appUrl()}${paypalCheckoutLoginPath(intent)}`)
   }
+
+  // KINEO-COMPRA-APPLE-2312 — quem já assina pela Apple não abre uma segunda assinatura; o pacote avulso segue livre.
+  if (intent.kind !== 'pack' && (await hasLiveAppleSubscription(user.id))) return redirectError(APPLE_ALREADY_SUBSCRIBED)
 
   try {
     // ── One-time Starter Pack ────────────────────────────────────────────────
