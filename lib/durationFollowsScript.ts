@@ -40,9 +40,9 @@ export function recusaPorFalaMaior1112(a: { speechSeconds: number; requestedSeco
   const cabe = ofertas.find((d) => d > pedida && fala <= d * fator)
   return { precisa: cabe ?? (ofertas[ofertas.length - 1] ?? pedida), falaSegundos: Math.round(fala), nenhumaCabe: cabe === undefined }
 }
-/** ROTEIRO-LONGO-2312 — quando nem a maior duração cabe, a frase diz isso: mandar escolher a maior levaria à mesma recusa. */
-export function mensagemDaRecusaPorFalaMaior1112(precisa: number, semDuracaoQueCaiba?: { falaSegundos: number }): string {
-  if (semDuracaoQueCaiba) return `Your script takes about ${semDuracaoQueCaiba.falaSegundos} s to read aloud and the longest film is ${precisa} s. Shorten the script or split it into parts. Nothing was charged.`
+/** ROTEIRO-LONGO-2312 — a frase só manda escolher uma duração que cabe E que a tela oferece (até MAX_NEW_FILM_SECONDS). Fora disso (`semBotao`), diz o tempo real e as saídas que existem. */
+export function mensagemDaRecusaPorFalaMaior1112(precisa: number, semBotao?: { falaSegundos: number; pedida: number }): string {
+  if (semBotao) return `Your script takes about ${semBotao.falaSegundos} s to read aloud, too long for a ${semBotao.pedida} s film. Shorten the script or split it into parts. Nothing was charged.`
   return `Your script needs about ${precisa} s — choose ${precisa} s (or shorten the script). Nothing was charged.`
 }
 
