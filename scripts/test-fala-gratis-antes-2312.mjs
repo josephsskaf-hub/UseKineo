@@ -57,7 +57,7 @@ const bloco = R.slice(R.indexOf('const pedido2312 = body.prompt'), R.indexOf('co
 checa('E a medida vem antes da primeira imagem', uma(R, 'const pedido2312 = body.prompt') && bloco.length > 500 && bloco.length < 6000 && R.indexOf('const pedido2312 = body.prompt') < R.indexOf('const STILL_POOL = 3'))
 checa('E só o texto da própria pessoa, com estorno e sem encurtar', /verbatimDoCliente2011/.test(bloco) && /roteiroEscritoPorNos2212/.test(bloco) && /releaseBirthClaim\('narration_over_short_clip'\)/.test(bloco) && !/encurtar|encaixar/i.test(bloco.replace(/^\s*\/\/.*$/gm, '')))
 checa('E as duas recusas usam o ritmo medido', R.split('palavrasNoRitmo(').length === 3 && !R.includes('shortNarrationGuide('))
-checa('E o portão de fala curta aceita as palavras compridas', /if \(!fit\.ok && duration === 15 && seedanceShortFilm && letrasEnchem\(/.test(R) && /MIN_COVERAGE, minCoverageFor \} from '@\/lib\/narrationFit'/.test(R))
+checa('E o portão de fala curta aceita as palavras compridas', /if \(!fit\.ok && duration === SEEDANCE_SHORT_SECONDS && isSeedance15\(typeof body\.engine === 'string' \? body\.engine : null\) && letrasEnchem\(/.test(R) && !/\bseedanceShortFilm\b/.test(R.slice(0, R.indexOf('const seedanceShortFilm ='))) && /MIN_COVERAGE, minCoverageFor \} from '@\/lib\/narrationFit'/.test(R))
 
 // F — a tela para antes de qualquer pedido, e o clique filma o texto que a pessoa leu
 const analise = G.slice(G.indexOf('async function handleAnalyze('))
