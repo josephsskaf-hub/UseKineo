@@ -1,8 +1,9 @@
-/* Página de preços: sempre escura, com a luz âmbar da abertura, em qualquer tema guardado. As cores do site são trocadas aqui dentro. */
-.pc {
+/* Página de preços: sempre escura, com a luz âmbar da abertura, em qualquer tema guardado. As cores são trocadas na página inteira,
+   para o aviso de cookies, os menus e as janelas que abrem por cima também nascerem escuros. */
+html:has(.pc), .pc {
   color-scheme:dark;
   --luz:#f3b66a; --pc-suave:rgba(226,232,236,.72); --pc-fio:rgba(255,255,255,.13); --pc-g:clamp(18px,3.2vw,64px);
-  --bg:#050607; --sidebar-bg:#050607; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.08); --surface:var(--card); --surface-soft:var(--card2);
+  --bg:#050607; --sidebar-bg:#050607; --card:#0f1417; --card2:#171d21; --surface:var(--card); --surface-soft:var(--card2);
   --text:#eef1f3; --text2:#dbe0e4; --txt:var(--text); --txt2:var(--text2); --muted:var(--pc-suave); --muted2:var(--pc-suave);
   --border:var(--pc-fio); --border2:rgba(255,255,255,.22); --line:var(--pc-fio); --line2:rgba(255,255,255,.22);
   --indigo:var(--luz); --indigo-light:var(--luz); --purple:var(--luz); --purple-light:var(--luz); --blue:var(--luz); --brand:var(--luz);
@@ -11,8 +12,11 @@
   --public-nav:#050607; --public-nav-text:var(--text); --header-bg:#050607; --danger:#ff9aa5; --warning:var(--luz); --success:#8fd9b0;
   --pricing-error:#ff9aa5; --pricing-error-soft:rgba(255,120,135,.1); --pricing-warning:var(--luz); --pricing-success:#8fd9b0; --pricing-success-soft:rgba(143,217,176,.09);
   --sh-card:none; --sh-card-h:none; --card-shadow-color:transparent;
+}
+.pc {
   position:relative; z-index:0; min-height:100vh; min-height:100svh; overflow-x:clip; background:#050607; color:var(--text); font-family:inherit; font-size:16px; line-height:1.5; text-align:start;
 }
+html:root:has(.pc) { --kn-amber:#f3b66a; --kn-amber-ink:#0a0d0f; --kn-amber-soft:rgba(243,182,106,.1); --kn-amber-line:rgba(243,182,106,.34); }
 html:has(.pc), html:has(.pc) body { color-scheme:dark; background:#050607!important; }
 html:has(.pc) body::before, html:has(.pc) body::after { display:none; }
 .pc * { box-sizing:border-box; }
@@ -25,7 +29,6 @@ html body .pc .kpn { position:relative; background:none!important; border:0!impo
 html body .pc .kpn-in { height:80px; padding-inline:var(--pc-g); }
 html body .pc .kpn-logo { font-size:24px; letter-spacing:-.05em; }
 html body .pc .kpn-logo .mk { width:24px; height:28px; color:var(--text); }
-html body .pc .kpn-logo .mk * { --brand:#f3b66a; }
 html body .pc .kpn-links { gap:30px; font-size:16px; font-weight:600; }
 html body .pc .kpn-links a { color:rgba(238,241,243,.82)!important; transition:color .2s; }
 html body .pc .kpn-links a:is(:hover,[aria-current=page]) { color:#fff!important; }
@@ -38,6 +41,9 @@ html body .pc .kpn-bars i { background:var(--text); }
 html body .pc .kpn-menu { background:#0b0f11!important; border-bottom:1px solid var(--pc-fio)!important; }
 html body .pc .kpn-menu a { color:var(--text)!important; border-color:var(--pc-fio)!important; font-size:17px; }
 html body .pc .kpn-menu a.kpn-cta { color:#0a0d0f!important; }
+
+/* O aviso de cookies fica sobre o filme do primeiro plano: nem o preço nem o botão de compra somem atrás dele. */
+@media (min-width:861px) { html:has(.pc) body .kineo-consent { top:39vh!important; bottom:auto!important; } }
 
 /* Pergunta e mensal ou anual */
 .pc-folha { padding:0 var(--pc-g) clamp(56px,9vh,110px); }
@@ -256,5 +262,11 @@ html[dir=rtl] .pc-leque { direction:ltr; }
   .pc .pricing-engines-table :is(th,td) { padding:13px 8px 13px 0; font-size:15px; }
 }
 /* No celular de quem entrou, o Create mora no menu: a barra fica com os créditos e a conta. */
-@media (max-width:560px) { html body .pc .kpn-right { gap:10px; } html body .pc .kpn-right:not(:has(.kpn-login)) > .kpn-cta { display:none!important; } }
+@media (max-width:560px) {
+  html body .pc .kpn-in { gap:12px; }
+  html body .pc .kpn-logo .mk { display:none!important; }
+  html body .pc .kpn-right { gap:8px; }
+  html body .pc .kpn-right :is(.kpn-login,.kpn-cta) { font-size:15px; white-space:nowrap; }
+  html body .pc .kpn-right .kpn-cta { padding:0 16px; }
+  html body .pc .kpn-right:not(:has(.kpn-login)) > .kpn-cta { display:none!important; } }
 @media (prefers-reduced-motion:reduce) { .pc-carta, .pc-carta::after, .pc-carta video, .pc-botao, .pc-gaveta > summary::after { transition:none; } .pc-carta:is([data-saiu],[data-vira]) { animation:none; } }

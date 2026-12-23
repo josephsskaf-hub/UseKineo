@@ -44,7 +44,7 @@ ok('visitante e conta veem a mesma página e o mesmo menu', () => {
   assert.match(topo, /comoNaAbertura && <Link href="\/originals"/)
 })
 ok('a página é escura com qualquer tema guardado', () => {
-  assert.match(css, /^\.pc \{\n {2}color-scheme:dark;/m)
+  assert.match(css, /^html:has\(\.pc\), \.pc \{\n {2}color-scheme:dark;/m)
   assert.match(css, /html:has\(\.pc\) body \{ color-scheme:dark; background:#050607!important; \}/)
   assert.match(css, /--accent:var\(--luz\)/)
   assert.doesNotMatch(css, /data-theme|#8fd4dc|Georgia|--font-cinema/i)
