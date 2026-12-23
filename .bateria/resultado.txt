@@ -1,0 +1,61 @@
+execucao 51206137265 · tipos success
+
+## RESUMO
+total 64 · verdes 28 · novos 0 · vermelhos nos dois 36 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-citacoes-c4-0612.mjs
+test-citacoes-compradores-2111.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-motores-geo-2026-10-06.mjs
+test-precos-clipes-kling25-1610.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-elegibilidade-2411.mjs
+test-citacoes-formatos-2411.mjs
+test-citacoes-rotina-1711.mjs
+test-motores-pausados-2026-09-15.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citacoes-lastmod-0911.mjs
+test-motores-saem-0511.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-watch-precos-1311.mjs
+test-citacoes-filme-2411.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-preco-visivel-2026-09-02.mjs
+test-precos-limpeza-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citation-cost-current-engine-0811.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-s25-abre-2026-10-06.mjs
+test-h3max-motor-2026-10-13.mjs
+test-decisoes-preco-3110.mjs
+test-citacoes-comprador-2011.mjs
+test-citacoes-paginas-2311.mjs
+test-motores-dia-2026-09-22.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-selo-citacoes-0212.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-tres-jogadas-servidor-2026-09-23.mjs
+   FAIL models-pricing: 'The free trial gives # credits' morreu; interpola TRIAL_CREDITS_SHOWN (mesma constante do parágrafo acima)
+test-preco-visivel-2026-09-02.mjs
+   FAIL as três durações reais (#/#/#)
+   FAIL coluna de saldo trial lê o grant canônico
+   FAIL S# só aparece com o interruptor público ligado
+test-h3-turbo-abre-0511.mjs
+   FALHA app/models-pricing/page.tsx com o nome real
+
+## AUSENTES
+nenhum
