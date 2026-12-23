@@ -1,0 +1,25 @@
+execucao 51436309597 · tipos success
+
+## RESUMO
+total 25 · verdes 18 · novos 0 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-vitrine-filmes-undo-2610.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-galeria-cheia-2810.mjs
+test-home-mosaico-2910.mjs
+test-ux-mobile-navigation.mjs
+test-galeria-home-2710.mjs
+test-vitrine-filmes-2610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
