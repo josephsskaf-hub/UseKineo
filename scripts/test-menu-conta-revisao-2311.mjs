@@ -58,7 +58,7 @@ function world({ release = 'public', email = 'member@example.test', paid = false
   }
   const body = new NodeDouble()
   const documentDouble = Object.assign(new EventTarget(), { body, activeElement: body, cookie: email ? 'sb-proof-auth-token=1' : '', documentElement: { clientWidth: 390 }, querySelector: () => null })
-  const windowDouble = Object.assign(new EventTarget(), { innerHeight: 844, location: { pathname: '/pricing', search: '' } })
+  const windowDouble = Object.assign(new EventTarget(), { innerHeight: 844, matchMedia: () => ({ matches: false }), location: { pathname: '/pricing', search: '' } })
   class Observer {
     constructor(callback) { this.callback = callback; observers.add(this) }
     observe(element) { this.element = element }
@@ -142,14 +142,14 @@ function world({ release = 'public', email = 'member@example.test', paid = false
       if (Object.hasOwn(injections, id)) return injections[id]
       if (!id.startsWith('@/') && !id.startsWith('.')) return require(id)
       const bare = id.startsWith('@/') ? id.slice(2) : path.posix.join(path.posix.dirname(file), id)
-      const target = [bare + '.ts', bare + '.tsx', bare + '.json', bare + '/index.ts'].find(candidate => fs.existsSync(path.join(root, candidate)))
+      const target = [bare.endsWith('.json') ? bare : bare + '.ts', bare + '.tsx', bare + '.json', bare + '/index.ts'].find(candidate => fs.existsSync(path.join(root, candidate)))
       if (!target) throw Error('Importação sem dublê: ' + id)
       return target.endsWith('.json') ? JSON.parse(sourceOf(target)) : load(target)
     }
     const getStyle = () => ({ visibility: 'visible' })
     const fakeEnv = { env: { NEXT_PUBLIC_SUPABASE_URL: 'http://proof.invalid', SUPABASE_SERVICE_ROLE_KEY: 'fake-proof-key' } }
-    new Function('module', 'exports', 'require', 'fetch', 'window', 'document', 'HTMLElement', 'IntersectionObserver', 'getComputedStyle', 'process', transpiled.get(cacheKey))(
-      mod, mod.exports, req, fetchDouble, windowDouble, documentDouble, NodeDouble, Observer, getStyle, fakeEnv,
+    new Function('module', 'exports', 'require', 'fetch', 'window', 'document', 'HTMLElement', 'IntersectionObserver', 'getComputedStyle', 'process', 'matchMedia', transpiled.get(cacheKey))(
+      mod, mod.exports, req, fetchDouble, windowDouble, documentDouble, NodeDouble, Observer, getStyle, fakeEnv, windowDouble.matchMedia,
     )
     return mod.exports
   }
