@@ -50,17 +50,29 @@ create table if not exists public.apple_grants (
   balance_before integer,
   balance_after integer,
   created_at timestamptz not null default now(),
+  remaining integer not null default 0 check (remaining >= 0), -- quanto do saldo da conta ainda é crédito desta concessão
   reverted_at timestamptz,
   reverted_credits integer
 );
 create index if not exists apple_grants_tx_idx on public.apple_grants (environment, transaction_id);
 create index if not exists apple_grants_original_idx on public.apple_grants (environment, original_transaction_id, n);
+create index if not exists apple_grants_remaining_idx on public.apple_grants (user_id) where remaining > 0;
+
+create table if not exists public.apple_decisions (
+  environment text not null check (environment in ('Sandbox', 'Production')),
+  transaction_id text not null,
+  state text not null check (state in ('reverted', 'restored')),
+  signed_at timestamptz not null,
+  updated_at timestamptz not null default now(),
+  primary key (environment, transaction_id)
+);
 
 alter table public.apple_events enable row level security;
 alter table public.apple_subscriptions enable row level security;
 alter table public.apple_grants enable row level security;
-revoke all on table public.apple_events, public.apple_subscriptions, public.apple_grants from public, anon, authenticated;
-grant select, insert, update, delete on table public.apple_events, public.apple_subscriptions, public.apple_grants to service_role;
+alter table public.apple_decisions enable row level security;
+revoke all on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions from public, anon, authenticated;
+grant select, insert, update, delete on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions to service_role;
 
 create or replace function public.apple_plan_rank(p_plan text) returns integer
 language sql immutable set search_path to '' as $$
@@ -119,6 +131,13 @@ begin
   return true;
 end $$;
 
+-- Cota nova no lugar da antiga: o que sobrou das outras transações desta assinatura deixa de ser delas.
+create or replace function public.apple_close_quota(p_environment text, p_original_id text, p_transaction_id text) returns void
+language sql security definer set search_path to '' as $$
+  update public.apple_grants set remaining = 0
+   where environment = p_environment and original_transaction_id = p_original_id and transaction_id <> p_transaction_id and remaining > 0
+$$;
+
 create or replace function public.apple_apply_transaction(
   p_user uuid, p_environment text, p_transaction_id text, p_original_id text, p_product_id text, p_plan text,
   p_yearly boolean, p_reason text, p_credits integer, p_started timestamptz, p_expires timestamptz, p_signed timestamptz
@@ -133,7 +152,7 @@ declare
   vinculos text;
   outro_plano text;
   chave text := p_environment || '/' || p_transaction_id || '/0';
-  antes integer; depois integer; modo text; plano text; cota integer; feita record;
+  antes integer; depois integer; modo text; plano text; resto integer; feita record;
 begin
   if p_user is null or p_credits is null or p_credits <= 0 or p_plan is null or p_plan not in ('starter', 'basic', 'pro')
      or p_reason is null or p_reason not in ('PURCHASE', 'RENEWAL') or p_started is null or p_expires is null or p_signed is null
@@ -180,16 +199,16 @@ begin
   elsif p_reason = 'RENEWAL' then
     modo := 'set'; depois := greatest(antes, p_credits);              -- renovação: a regra de lib/credits/renewalBalance.ts (o comprado avulso fica)
   elsif assinatura.status in ('active', 'grace') and assinatura.expires_at > now() then
-    select g.credits into cota from public.apple_grants g
-     where g.environment = p_environment and g.original_transaction_id = p_original_id and g.mode <> 'blocked' order by g.n desc limit 1;
-    modo := 'raise'; depois := p_credits + greatest(0, antes - coalesce(cota, p_credits)); -- troca de plano: sai a cota antiga, entra a nova
+    select coalesce(sum(g.remaining), 0) into resto from public.apple_grants g where g.environment = p_environment and g.original_transaction_id = p_original_id;
+    modo := 'raise'; depois := p_credits + greatest(0, antes - resto); -- troca de plano: sai o que sobrou da cota antiga, entra a nova
   else
     modo := 'add'; depois := antes + p_credits;                       -- voltou a assinar depois de vencer
   end if;
   plano := case when outro and public.apple_plan_rank(outro_plano) > public.apple_plan_rank(p_plan) then outro_plano else p_plan end;
 
-  insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after)
-  values (chave, p_environment, p_transaction_id, p_original_id, p_user, p_plan, modo, p_credits, antes, depois);
+  if modo in ('set', 'raise') then perform public.apple_close_quota(p_environment, p_original_id, p_transaction_id); end if;
+  insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after, remaining)
+  values (chave, p_environment, p_transaction_id, p_original_id, p_user, p_plan, modo, p_credits, antes, depois, case when modo = 'raise' then p_credits else depois - antes end);
 
   insert into public.apple_subscriptions as s (environment, original_transaction_id, user_id, product_id, plan, yearly, status,
     period_started_at, expires_at, last_transaction_id, last_signed_at, other_plan, stale_links)
@@ -260,41 +279,47 @@ begin
   return jsonb_build_object('state', 'expired', 'dropped', caiu);
 end $$;
 
--- Reembolso: retira o que a transação somou e ainda sobrou, nunca abaixo de zero, uma vez só. O que já estava na conta quando ela chegou
--- (pacote avulso, resto de outro mês) fica. Cota que outra transação da mesma assinatura já substituiu não é retirada de novo.
+-- Última decisão da Apple sobre a transação (reembolsada ou reembolso desfeito), pela data em que ela assinou, seja qual for a ordem de chegada.
+-- 'stale' = mais velha que a guardada: não mexe em nada. 'same' = repetida: só anda a data. 'new' = aplicar. Na mesma data vale o desfeito,
+-- porque só se desfaz um reembolso que já existe. Quem chama já segura a trava da assinatura.
+create or replace function public.apple_decide(p_environment text, p_transaction_id text, p_state text, p_signed timestamptz) returns text
+language plpgsql security definer set search_path to '' as $$
+declare d public.apple_decisions%rowtype;
+begin
+  select * into d from public.apple_decisions where environment = p_environment and transaction_id = p_transaction_id for update;
+  if found and (p_signed < d.signed_at or (p_signed = d.signed_at and d.state = 'restored' and p_state = 'reverted')) then return 'stale'; end if;
+  insert into public.apple_decisions (environment, transaction_id, state, signed_at) values (p_environment, p_transaction_id, p_state, p_signed)
+  on conflict (environment, transaction_id) do update set state = excluded.state, signed_at = excluded.signed_at, updated_at = now();
+  return case when d.state = p_state then 'same' else 'new' end;
+end $$;
+
+-- Reembolso: retira só o que ainda sobra do crédito desta transação (apple_grants.remaining), uma vez. Crédito de outra origem não entra na conta.
 create or replace function public.apple_revert_transaction(p_environment text, p_transaction_id text, p_original_id text, p_signed timestamptz) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare assinatura public.apple_subscriptions%rowtype; g record; saldo integer; tirar integer; total integer := 0; proprio integer := 0; ultima text; caiu boolean := false; dono uuid; quem uuid; primeira boolean := false;
+declare assinatura public.apple_subscriptions%rowtype; g record; saldo integer; tirar integer; total integer := 0; caiu boolean := false; dono uuid; primeira boolean := false; decisao text;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
+  decisao := public.apple_decide(p_environment, p_transaction_id, 'reverted', p_signed);
+  if decisao <> 'new' then return jsonb_build_object('state', case decisao when 'stale' then 'stale' else 'recorded' end, 'credits', 0, 'dropped', false); end if;
   select user_id into dono from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and user_id is not null limit 1;
   if dono is null then
     select user_id into dono from public.apple_subscriptions where environment = p_environment and original_transaction_id = p_original_id;
   end if;
-  quem := dono;
   perform public.apple_lock_user(dono);
   -- O reembolso chegou antes da compra: bloqueia a concessão futura desta transação.
   insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, mode, credits, reverted_at, reverted_credits)
   values (p_environment || '/' || p_transaction_id || '/0', p_environment, p_transaction_id, p_original_id, 'blocked', 0, now(), 0)
   on conflict (key) do nothing;
+  perform pg_catalog.set_config('kineo.apple_write', '1', true);
   for g in select * from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and reverted_at is null order by n for update loop
     primeira := true;
-    -- Parte do saldo que é desta transação: a compra e, no anual, as recargas dela.
-    proprio := case when g.mode = 'raise' then least(g.credits, g.balance_after)
-      else greatest(g.balance_after - g.balance_before, 0) + least(g.balance_before, proprio) end;
-    update public.apple_grants set reverted_at = now(), reverted_credits = 0 where key = g.key;
-    if g.user_id is not null and not exists (select 1 from public.apple_grants d where d.environment = p_environment
-        and d.original_transaction_id = g.original_transaction_id and d.transaction_id <> p_transaction_id and d.n > g.n and d.mode in ('set', 'raise')) then
-      ultima := g.key; quem := g.user_id;
-    end if;
+    select greatest(coalesce(video_credits, 0), 0) into saldo from public.profiles where id = g.user_id;
+    tirar := least(coalesce(saldo, 0), g.remaining);
+    if tirar > 0 then update public.profiles set video_credits = saldo - tirar where id = g.user_id; end if;
+    update public.apple_grants set reverted_at = now(), reverted_credits = tirar, remaining = 0 where key = g.key;
+    total := total + tirar;
   end loop;
-  if ultima is not null then
-    select coalesce(video_credits, 0) into saldo from public.profiles where id = quem;
-    tirar := least(greatest(coalesce(saldo, 0), 0), proprio);
-    update public.profiles set video_credits = coalesce(video_credits, 0) - tirar where id = quem;
-    update public.apple_grants set reverted_credits = tirar where key = ultima;
-    total := tirar;
-  end if;
+  perform pg_catalog.set_config('kineo.apple_write', '', true);
   select * into assinatura from public.apple_subscriptions
    where environment = p_environment and original_transaction_id = p_original_id and last_transaction_id = p_transaction_id for update;
   if found then
@@ -302,15 +327,17 @@ begin
      where environment = p_environment and original_transaction_id = p_original_id;
     caiu := public.apple_drop_plan(assinatura.user_id, assinatura.plan, assinatura.other_plan, assinatura.stale_links);
   end if;
-  return jsonb_build_object('state', case when primeira then 'reverted' else 'recorded' end, 'user_id', quem, 'credits', total, 'dropped', caiu);
+  return jsonb_build_object('state', case when primeira then 'reverted' else 'recorded' end, 'user_id', dono, 'credits', total, 'dropped', caiu);
 end $$;
 
--- Reembolso desfeito: devolve exatamente o que tirou, uma vez, e o plano se o período ainda vale.
+-- Reembolso desfeito: devolve exatamente o que tirou, uma vez, e o plano se o período ainda vale. Se chegar antes do reembolso, só fica anotado.
 create or replace function public.apple_restore_transaction(p_environment text, p_transaction_id text, p_original_id text, p_signed timestamptz) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare g record; total integer := 0; assinatura public.apple_subscriptions%rowtype; perfil public.profiles%rowtype; vinculos text; outro boolean; dono uuid;
+declare g record; total integer := 0; assinatura public.apple_subscriptions%rowtype; perfil public.profiles%rowtype; vinculos text; outro boolean; dono uuid; decisao text;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
+  decisao := public.apple_decide(p_environment, p_transaction_id, 'restored', p_signed);
+  if decisao <> 'new' then return jsonb_build_object('state', case decisao when 'stale' then 'stale' else 'recorded' end, 'credits', 0); end if;
   select user_id into dono from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and user_id is not null limit 1;
   perform public.apple_lock_user(dono);
   delete from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and mode = 'blocked';
@@ -318,7 +345,7 @@ begin
     if g.user_id is not null then
       update public.profiles set video_credits = coalesce(video_credits, 0) + coalesce(g.reverted_credits, 0) where id = g.user_id;
     end if;
-    update public.apple_grants set reverted_at = null, reverted_credits = null where key = g.key;
+    update public.apple_grants set reverted_at = null, reverted_credits = null, remaining = coalesce(g.reverted_credits, 0) where key = g.key;
     total := total + coalesce(g.reverted_credits, 0);
   end loop;
   select * into assinatura from public.apple_subscriptions
@@ -360,8 +387,9 @@ begin
   outro := public.apple_other_links(perfil) <> '' and public.apple_other_links(perfil) is distinct from s.stale_links;
   antes := coalesce(perfil.video_credits, 0);
   depois := case when outro then antes + p_credits else greatest(antes, p_credits) end;
-  insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after)
-  values (chave, p_environment, s.last_transaction_id, p_original_id, s.user_id, s.plan, case when outro then 'add' else 'set' end, p_credits, antes, depois);
+  if not outro then perform public.apple_close_quota(p_environment, p_original_id, s.last_transaction_id); end if;
+  insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after, remaining)
+  values (chave, p_environment, s.last_transaction_id, p_original_id, s.user_id, s.plan, case when outro then 'add' else 'set' end, p_credits, antes, depois, depois - antes);
   update public.profiles set video_credits = depois, cinematic_tokens = case when s.plan = 'pro' then 1 else cinematic_tokens end where id = s.user_id;
   return jsonb_build_object('state', 'granted', 'user_id', s.user_id, 'plan', s.plan, 'before', antes, 'after', depois);
 end $$;
@@ -399,12 +427,41 @@ drop trigger if exists zz_apple_keep_plan on public.profiles;
 create trigger zz_apple_keep_plan before update of plan, is_pro on public.profiles for each row
   execute function public.apple_keep_plan();
 
+-- Quanto do saldo ainda veio da Apple. Só acompanha: não muda saldo nem débito, e em conta sem crédito da Apple não acha linha nenhuma.
+-- 'spent': saldo caiu, por qualquer caminho; sai primeiro da Apple, da concessão mais antiga para a mais nova.
+-- 'other_rail': o servidor gravou plano pago de conta com vínculo de outro trilho. A cota de lá pode ter coberto a da Apple sem o saldo se mexer,
+-- então dali em diante nada do que está na conta conta como da Apple. O navegador não aciona esta.
+create or replace function public.apple_track_balance() returns trigger
+language plpgsql security definer set search_path to '' as $$
+declare gasto integer;
+begin
+  if pg_catalog.current_setting('kineo.apple_write', true) = '1' then return null; end if;
+  if tg_argv[0] = 'other_rail' then
+    if pg_catalog.current_setting('role', true) in ('authenticated', 'anon') or public.apple_other_links(new) = '' then return null; end if;
+    update public.apple_grants set remaining = 0 where user_id = new.id and remaining > 0;
+    return null;
+  end if;
+  gasto := coalesce(old.video_credits, 0) - coalesce(new.video_credits, 0);
+  update public.apple_grants g set remaining = g.remaining - x.sai
+    from (select a.key, least(a.remaining, greatest(0, gasto - coalesce(sum(a.remaining) over (order by a.n rows between unbounded preceding and 1 preceding), 0)))::integer as sai
+            from public.apple_grants a where a.user_id = new.id and a.remaining > 0) x
+   where g.key = x.key and x.sai > 0;
+  return null;
+end $$;
+drop trigger if exists zz_apple_track_spent on public.profiles;
+create trigger zz_apple_track_spent after update of video_credits on public.profiles for each row
+  when (coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0)) execute function public.apple_track_balance('spent');
+drop trigger if exists zz_apple_track_other_rail on public.profiles;
+create trigger zz_apple_track_other_rail after update of plan, is_pro on public.profiles for each row
+  when (new.is_pro and new.plan <> 'free') execute function public.apple_track_balance('other_rail');
+
 revoke all on function public.apple_plan_rank(text), public.apple_sub_alive(text, timestamptz, timestamptz), public.apple_other_links(public.profiles),
   public.apple_lock_user(uuid), public.apple_drop_plan(uuid, text, text, text),
   public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz),
   public.apple_set_state(text, text, text, boolean, text, timestamptz, timestamptz, timestamptz), public.apple_expire_due(text, text),
   public.apple_revert_transaction(text, text, text, timestamptz), public.apple_restore_transaction(text, text, text, timestamptz),
-  public.apple_refill_month(text, text, integer, integer), public.apple_keep_plan() from public, anon, authenticated;
+  public.apple_refill_month(text, text, integer, integer), public.apple_keep_plan(), public.apple_track_balance(),
+  public.apple_decide(text, text, text, timestamptz), public.apple_close_quota(text, text, text) from public, anon, authenticated;
 grant execute on function
   public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz),
   public.apple_set_state(text, text, text, boolean, text, timestamptz, timestamptz, timestamptz), public.apple_expire_due(text, text),
