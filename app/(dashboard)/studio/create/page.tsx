@@ -44,6 +44,7 @@ import { decidirDescidaFilmeGratis, duracaoPedidaDaUrl, DESCIDA_FILME_GRATIS_EVE
 import { isTrialActive } from '@/lib/reverseTrial' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { regionFreeFilmEligibility } from '@/lib/freeFilmPolicy' // KINEO-PRIMEIRO-FILME-2026-10-13
 import { SEEDANCE_SHORT_SECONDS } from '@/lib/durationByEngine' // KINEO-PRIMEIRO-FILME-2026-10-13
+import { fluxoAVisivel } from '@/lib/create/access'
 
 // KINEO-PREVIA-CENAS-2026-10-03 — chave de motor do Studio → quality do cobrador (o mesmo mapa da rota do cinematic).
 const PREVIA_STUDIO_QUALITY: Record<string, 'fast' | 'cinematic_ai' | 'cinematic_kling' | 'cinematic_veo' | 'cinematic_hollywood' | 'cinematic_h3' | 'cinematic_h3max' | 'cinematic_omni' | 'cinematic_s25'> = { // KINEO-H3MAX-2026-10-13
@@ -337,6 +338,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         initialChipSeed={Math.random()}
         refusalNotice={refusalNotice}
         kineo1Visible={kineo1}
+        fluxoA={fluxoAVisivel(user.email)}
         seedance15={seedance15sVisible(user.email)}
         {...(sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers())) ? { sameFilmOfferEnabled: true } : {})}
         {...(filmLook ? { filmLook, publicLookEntry: searchParams?.look_source === 'create_film' } : {})}

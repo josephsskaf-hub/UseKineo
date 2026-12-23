@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { useUiCopy } from '@/components/InterfaceLanguage'
+import { useFluxoCopy } from './useFluxoCopy'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import CreateNavConta from '@/components/create/CreateNavConta'
@@ -21,9 +21,13 @@ export const PASSOS_DO_FLUXO = ['Idea', 'Script', 'Filming', 'Ready'] as const
 export type PassoDoFluxo = typeof PASSOS_DO_FLUXO[number]
 const PLANOS = '/pricing'
 
+/** O aviso de cookies mora aqui, dentro da coluna: ele nunca cobre o texto nem o botão. */
+export const LugarDoAviso = () => <div id="film-cookie-slot" ref={avisarLugar} />
+const avisarLugar = (lugar: HTMLElement | null) => { if (lugar) queueMicrotask(() => window.dispatchEvent(new Event('film-cookie-slot-ready'))) }
+
 /** As quatro palavras do topo. Só volta por aqui; ninguém pula para a frente. */
 export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   const agora = PASSOS_DO_FLUXO.indexOf(passo)
   return <ol className="fa-regua" aria-label={t('Steps')} data-fa-regua={passo}>
     {PASSOS_DO_FLUXO.map((nome, i) => {
@@ -35,13 +39,14 @@ export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial
   </ol>
 }
 
-export function Topo({ passo, voltar, visitante = false }: { passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean }) {
-  const t = useUiCopy()
-  return <header className="fa-topo">
+/** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles. */
+export function Topo({ passo, voltar, visitante = false, semConta = false }: { passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
+  const t = useFluxoCopy()
+  return <header className="fa-topo" data-conta={visitante ? undefined : ''}>
     <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
     {passo ? <Regua passo={passo} voltar={voltar} /> : <span />}
     <div className="fa-direita">
-      {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : <CreateNavConta />}
+      {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <CreateNavConta />}
     </div>
   </header>
 }
@@ -87,7 +92,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo }: { cartas: 
           style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => setFrente(i)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.imagem && <img src={c.imagem} alt="" loading={i ? 'lazy' : undefined} data-borrada={c.borrada || undefined} />}
-          {c.video && move && lugar === 0 && <video key={c.video} src={c.video} poster={c.imagem} muted loop playsInline autoPlay preload="metadata" aria-hidden="true" />}
+          {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}
           {c.texto && <span dir="auto">{c.texto}</span>}
           {c.selo && <small>{c.selo}</small>}
         </button>
@@ -136,7 +141,7 @@ export type Ajuste = Pick<ChipDaCaixa, 'id' | 'nome' | 'valor' | 'menu' | 'aoAbr
 
 /** Os ajustes em uma linha de palavras. O que não cabe na linha abre em More. */
 export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', antes }: { ajustes: readonly Ajuste[]; /** Conteúdo próprio de More, depois da lista. */ extra?: ReactNode; aoAbrirMais?: () => void; rotuloMais?: string; antes?: ReactNode }) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   const [aberto, setAberto] = useState<string | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const painel = useRef<HTMLDivElement>(null)
@@ -185,6 +190,6 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
 
 /** O botão principal da tela. O custo vem pronto de quem cobra. */
 export function Vai({ children, custo = null, ...resto }: { children: ReactNode; custo?: number | null } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & Atributos) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   return <button {...resto} type="button" className="fa-vai"><span>{children}</span>{custo !== null && <span className="fa-custo">{custo} {t('credits')}</span>}</button>
 }

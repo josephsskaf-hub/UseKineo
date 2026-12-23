@@ -1,7 +1,7 @@
 'use client'
 
 import { isValidElement, useEffect, useRef, useState } from 'react'
-import { useUiCopy } from '@/components/InterfaceLanguage'
+import { useFluxoCopy } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
@@ -16,7 +16,7 @@ import type { FilmReference } from '@/lib/create/filmReference'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
 import { MOTOR_PADRAO } from '@/lib/create/motorOpcional'
 import { miniZero } from '@/lib/home/homeZeroCenas'
-import { Ajustes, Cartas, Fundo, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { Ajustes, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cartasDoTexto, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { useCelular } from './useCelular'
 
@@ -26,7 +26,7 @@ const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no)
 
 /** Idea e Script do Film. O estado, as recusas, o preço e o pedido continuam sendo do StudioSimples. */
 export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   const celular = useCelular()
   const advanced = useFilmAdvanced(c)
   const aviso = useFilmReadyPermission()
@@ -179,6 +179,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
       </div>
       {roteiro && !c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
       {roteiro && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{confianca.map(f => <li key={f}>{t(f)}</li>)}</ul>}
+      {!c.visitor && <LugarDoAviso />}
     </section>
     {!roteiro && <nav className="fa-cenas" aria-label={t('Try one')}>
       {CENAS.map(x => <button key={x.nome} type="button" aria-pressed={x === cena} data-cx-exemplo={x.nome} aria-label={t(x.frase)} onClick={() => abrirCena(x.nome)}>
@@ -199,7 +200,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
 
 /** A gaveta das ideias prontas: escolher só preenche o texto. */
 export function Ideias({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: React.ReactNode }) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   const caixa = useRef<HTMLDialogElement>(null)
   useEffect(() => { const d = caixa.current; if (d && !d.open) d.showModal() }, [])
   return <dialog ref={caixa} className="fa-gaveta" aria-label={titulo} onClose={fechar} onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>

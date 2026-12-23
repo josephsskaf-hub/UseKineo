@@ -83,6 +83,9 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
   zIndex: 9990,
 }
 
+/** As telas de criar têm lugar próprio para o aviso, dentro da coluna: ele nunca cobre o texto nem o botão. */
+const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/studio/create'
+
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage()
   const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
@@ -152,7 +155,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     }
     const mobile = window.matchMedia('(max-width: 760px)')
     const sync = () => {
-      const filmSlot = pathname === '/create/film' ? document.getElementById('film-cookie-slot') : null
+      const filmSlot = noEditor(pathname) ? document.getElementById('film-cookie-slot') : null
       const pricingSlot = mobile.matches && pathname === '/pricing' ? document.getElementById('pricing-cookie-slot') : null
       setNoticeSlot(filmSlot ?? pricingSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
     }
@@ -170,7 +173,7 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
   }, [bannerVisible, panelOpen, pathname])
 
   const inlineSlot = !panelOpen && noticeSlot?.isConnected ? noticeSlot : null
-  const filmInline = pathname === '/create/film' && inlineSlot?.id === 'film-cookie-slot'
+  const filmInline = noEditor(pathname) && inlineSlot?.id === 'film-cookie-slot'
   const pricingInline = pathname === '/pricing' && inlineSlot?.id === 'pricing-cookie-slot'
   const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
