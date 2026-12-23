@@ -42,3 +42,7 @@ export const CAIXA_NOVA_RELEASE: InternalRelease = 'public'
 // KINEO-ABRE-TUDO-1511 — aberto ao público (conta logada) em 15/11/2026, com a revisão da CEO (sem vão no painel, caixa na largura do painel,
 // cada efeito uma vez só, título do modelo inteiro no celular). VOLTA: 'internal' fecha de novo (só a casa); 'off' tira de todos.
 export const CLIP_RECREATE_JUNTOS_RELEASE: InternalRelease = 'public'
+
+// O fluxo de criação em tela cheia (Idea, Cast, Script, Filming, Ready e Plans), para Film e Cartoon, com e sem conta.
+// Uma chave só: 'off' devolve as telas anteriores inteiras; 'internal' deixa só com a casa; 'public' vale para todos.
+export const FLUXO_A_RELEASE: InternalRelease = 'public'

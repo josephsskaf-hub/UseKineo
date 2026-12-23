@@ -1,0 +1,190 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import { KineoBrandIcon } from '@/components/KineoBolt'
+import SiteSettingsMenu from '@/components/SiteSettingsMenu'
+import CreateNavConta from '@/components/create/CreateNavConta'
+import { useMovimento } from '@/components/homeZero/emCena'
+import type { ChipDaCaixa } from '@/components/create/CaixaDeCriar'
+import { useSiteNovoActive } from '@/lib/siteNovoContext'
+import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
+import '@/app/recreate/recreate.css'
+import '@/components/create/create.css'
+import '@/components/create/caixa-nova.css'
+import '@/components/create/estudio-cinema.css'
+import './fluxoA.css'
+
+export const LUZ_PADRAO = '#8fd4dc'
+export const PASSOS_DO_FLUXO = ['Idea', 'Script', 'Filming', 'Ready'] as const
+export type PassoDoFluxo = typeof PASSOS_DO_FLUXO[number]
+const PLANOS = '/pricing'
+
+/** As quatro palavras do topo. Só volta por aqui; ninguém pula para a frente. */
+export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {
+  const t = useUiCopy()
+  const agora = PASSOS_DO_FLUXO.indexOf(passo)
+  return <ol className="fa-regua" aria-label={t('Steps')} data-fa-regua={passo}>
+    {PASSOS_DO_FLUXO.map((nome, i) => {
+      const ir = i < agora ? voltar?.[nome] : undefined
+      return <li key={nome} data-foi={i < agora || undefined} aria-current={i === agora ? 'step' : undefined}>
+        {ir ? <button type="button" onClick={ir}>{t(nome)}</button> : <span>{t(nome)}</span>}
+      </li>
+    })}
+  </ol>
+}
+
+export function Topo({ passo, voltar, visitante = false }: { passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean }) {
+  const t = useUiCopy()
+  return <header className="fa-topo">
+    <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
+    {passo ? <Regua passo={passo} voltar={voltar} /> : <span />}
+    <div className="fa-direita">
+      {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : <CreateNavConta />}
+    </div>
+  </header>
+}
+
+export type Atributos = Record<`data-${string}`, string | undefined>
+
+/** O palco inteiro. Só desenha: quem o usa traz o estado e os pedidos de sempre. */
+export function Palco({ tela, luz = LUZ_PADRAO, fundo, children, dados }: { tela: string; luz?: string; fundo?: ReactNode; children: ReactNode; dados?: Atributos }) {
+  const novo = useSiteNovoActive()
+  return <main className={'fa recreate create-shell' + (novo ? ' edition-palette site-film-edition' : '')} data-fluxo-a="" data-fa-tela={tela} style={{ '--luz': luz } as CSSProperties} {...dados}>
+    {novo && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE }} />}
+    {fundo}
+    {children}
+  </main>
+}
+
+export type Filme = { id: string; capa: string; video?: string; foco?: string }
+
+/** O filme atrás de tudo. Sem movimento liberado fica só a capa. */
+export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: boolean }) {
+  const move = useMovimento()
+  return <div className="fa-fundo" aria-hidden="true" data-apagado={apagado || undefined}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img key={'c' + filme.id} src={filme.capa} alt="" style={{ objectPosition: filme.foco }} />
+    {move && filme.video && !apagado && <video key={filme.id} src={filme.video} poster={filme.capa} style={{ objectPosition: filme.foco }} muted loop playsInline autoPlay preload="metadata" />}
+  </div>
+}
+
+export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean }
+
+/** O baralho em profundidade. Tocar numa carta a traz para a frente. */
+export function Cartas({ cartas, legenda, filmando = false, rotulo }: { cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string }) {
+  const [frente, setFrente] = useState(0)
+  const move = useMovimento()
+  const total = cartas.length
+  useEffect(() => { setFrente(f => f < total ? f : 0) }, [total])
+  if (!total) return null
+  return <figure className="fa-baralho" data-filmando={filmando || undefined}>
+    <div className="fa-cartas" role="group" aria-label={rotulo} style={{ '--n': total } as CSSProperties}>
+      {cartas.map((c, i) => {
+        const lugar = (i - frente + total) % total
+        return <button key={c.id} type="button" className="fa-carta" data-texto={c.texto ? '' : undefined} data-frente={lugar === 0 || undefined} aria-label={c.texto || `${rotulo} ${i + 1}`}
+          style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => setFrente(i)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c.imagem && <img src={c.imagem} alt="" loading={i ? 'lazy' : undefined} data-borrada={c.borrada || undefined} />}
+          {c.video && move && lugar === 0 && <video key={c.video} src={c.video} poster={c.imagem} muted loop playsInline autoPlay preload="metadata" aria-hidden="true" />}
+          {c.texto && <span dir="auto">{c.texto}</span>}
+          {c.selo && <small>{c.selo}</small>}
+        </button>
+      })}
+    </div>
+    {legenda && <figcaption>{legenda}</figcaption>}
+  </figure>
+}
+
+/** Frases da pessoa viram as cartas. Nada é inventado nem reescrito. */
+export function frasesDoTexto(texto: string, maximo = 6): string[] {
+  const partes = texto.replace(/\r/g, '').split(/\n+|(?<=[.!?…。！？])\s+/u).map(p => p.trim()).filter(p => p.length > 1)
+  if (partes.length <= maximo) return partes
+  const passo = Math.ceil(partes.length / maximo)
+  const juntas: string[] = []
+  for (let i = 0; i < partes.length; i += passo) juntas.push(partes.slice(i, i + passo).join(' '))
+  return juntas
+}
+
+const antesDaTela = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+export const tamanhoDoTexto = (texto: string) => texto.length <= 70 ? 'g' : texto.length <= 170 ? 'm' : texto.length <= 420 ? 'p' : 'pp'
+
+/** O campo cresce com o texto; passou do limite do CSS, rola por dentro. */
+export function useAlturaDoCampo(campo: RefObject<HTMLTextAreaElement>, ...quando: unknown[]) {
+  const mede = useCallback(() => {
+    const el = campo.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = el.scrollHeight + 'px'
+  }, [campo])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  antesDaTela(mede, [mede, ...quando])
+  useEffect(() => {
+    const el = campo.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let largura = el.clientWidth
+    const olho = new ResizeObserver(() => { if (el.clientWidth !== largura) { largura = el.clientWidth; mede() } })
+    olho.observe(el)
+    void document.fonts?.ready.then(mede)
+    return () => olho.disconnect()
+  }, [campo, mede])
+}
+
+export type Ajuste = Pick<ChipDaCaixa, 'id' | 'nome' | 'valor' | 'menu' | 'aoAbrir'> & { /** Fica na linha; os outros moram em More. */ naLinha?: boolean; disabled?: boolean }
+
+/** Os ajustes em uma linha de palavras. O que não cabe na linha abre em More. */
+export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', antes }: { ajustes: readonly Ajuste[]; /** Conteúdo próprio de More, depois da lista. */ extra?: ReactNode; aoAbrirMais?: () => void; rotuloMais?: string; antes?: ReactNode }) {
+  const t = useUiCopy()
+  const [aberto, setAberto] = useState<string | null>(null)
+  const caixa = useRef<HTMLDivElement>(null)
+  const painel = useRef<HTMLDivElement>(null)
+  const botao = useRef<HTMLButtonElement | null>(null)
+  const linha = ajustes.filter(a => a.naLinha), resto = ajustes.filter(a => !a.naLinha)
+  const atual = ajustes.find(a => a.id === aberto)
+  const fechar = useCallback(() => { setAberto(null); botao.current?.focus({ preventScroll: true }) }, [])
+  useEffect(() => {
+    if (!aberto) return
+    painel.current?.focus({ preventScroll: true })
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); fechar() } }
+    const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(null) }
+    window.addEventListener('keydown', tecla)
+    window.addEventListener('pointerdown', fora)
+    return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('pointerdown', fora) }
+  }, [aberto, fechar])
+  function abrir(id: string, quem?: HTMLButtonElement) {
+    if (quem) { if (aberto === id) { setAberto(null); return } botao.current = quem }
+    setAberto(id)
+    if (id === 'mais') aoAbrirMais?.()
+    else ajustes.find(a => a.id === id)?.aoAbrir?.()
+  }
+  const temMais = resto.length > 0 || Boolean(extra)
+  return <div className="fa-ajustes" ref={caixa}>
+    <div className="fa-linha" role="toolbar" aria-label={t('Settings')}>
+      {antes}
+      {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${a.valor}`} onClick={e => abrir(a.id, e.currentTarget)}>{a.valor}</button>)}
+      {temMais && <button type="button" data-cx-chip="mais" aria-haspopup="dialog" aria-expanded={aberto === 'mais'} onClick={e => abrir('mais', e.currentTarget)}>{t(rotuloMais)}</button>}
+    </div>
+    {aberto && <>
+      <div className="fa-sombra" aria-hidden="true" onPointerDown={() => setAberto(null)} />
+      <div className="fa-painel" ref={painel} role="dialog" tabIndex={-1} aria-label={t(atual?.nome ?? 'Settings')} data-cx-menu={aberto}>
+        <header>
+          {atual && !atual.naLinha && <button type="button" aria-label={t('Back')} onClick={() => setAberto('mais')}>‹</button>}
+          <h2>{t(atual?.nome ?? 'Settings')}</h2>
+          <button type="button" aria-label={t('Close')} onClick={fechar}>×</button>
+        </header>
+        {atual ? atual.menu(atual.naLinha ? fechar : () => setAberto('mais')) : <>
+          {resto.length > 0 && <div className="fa-lista">{resto.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} onClick={() => abrir(a.id)}><span>{t(a.nome)}</span><b>{a.valor}</b></button>)}</div>}
+          {extra}
+        </>}
+      </div>
+    </>}
+  </div>
+}
+
+/** O botão principal da tela. O custo vem pronto de quem cobra. */
+export function Vai({ children, custo = null, ...resto }: { children: ReactNode; custo?: number | null } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & Atributos) {
+  const t = useUiCopy()
+  return <button {...resto} type="button" className="fa-vai"><span>{children}</span>{custo !== null && <span className="fa-custo">{custo} {t('credits')}</span>}</button>
+}
