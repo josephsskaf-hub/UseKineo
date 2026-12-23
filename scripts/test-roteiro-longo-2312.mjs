@@ -1,0 +1,155 @@
+// ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe: a tela decide no clique, com a régua do servidor, e oferece uma saída real.
+//   A. a decisão (textos de 140, 80 e 50 s; saldo; sem pontuação; árabe e urdu; indicação de cena);
+//   B. a frase do servidor quando nenhuma duração cabe;
+//   C. a parte 2 guardada (dono, filme certo, prazo, esquecer);
+//   D. as telas param antes de navegar ou de chamar a rede; textos nas línguas da tela;
+//   E. contraprovas: cada regra quebrada tem de ser pega.
+import { readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+import vm from 'node:vm'
+import ts from 'typescript'
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
+const require = createRequire(import.meta.url)
+const jiti = require('jiti')(join(RAIZ, 'scripts', 'x.js'), { alias: { '@': RAIZ }, interopDefault: true, cache: false, requireCache: true })
+const ler = p => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
+const mod = p => jiti(join(RAIZ, p))
+let ok = 0; const falhas = []
+const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
+
+const deps = {
+  '@/lib/contadorVoz': mod('lib/contadorVoz.ts'), '@/lib/durationFollowsScript': mod('lib/durationFollowsScript.ts'),
+  '@/lib/narrationFit': mod('lib/narrationFit.ts'),
+}
+const CV = deps['@/lib/contadorVoz'], DFS = deps['@/lib/durationFollowsScript']
+function carrega(src) {
+  const exp = {}
+  vm.runInNewContext(ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText, { exports: exp, require: n => deps[n] ?? {}, Uint8Array })
+  return exp
+}
+const fonte = ler('lib/create/roteiroLongo.ts')
+const OPCOES = [15, 30, 35, 45, 60]
+const custo = s => mod('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, s)
+const nu = t => t.replace(/\s+/g, ' ').trim()
+const fala = (t, d, language = 'en') => CV.falaNaReguaDaTela(t, CV.reguaDoServidorNaTela({ engine: 'seedance', script: t, language, seconds: d }))
+/** Frases de 10 palavras até a fala passar do alvo. */
+function texto(segundos, { base = i => `The old lighthouse keeper number ${i} walked down to the shore`, fim = '.', language = 'en' } = {}) {
+  let t = ''
+  for (let i = 1; fala(t || 'a', 60, language) < segundos; i++) t += (t ? ' ' : '') + base(i) + fim
+  return t
+}
+
+function provas(L) {
+  const pede = (script, duration, extra = {}) => L.limiteDoRoteiro({ script, engine: 'seedance', language: 'en', duration, opcoes: OPCOES, saldo: 427, custo, ...extra })
+  const r = []
+  const c = (n, v) => r.push([n, Boolean(v)])
+  const inteiro = (l, t) => l?.tipo === 'divide' && nu(l.parte1 + ' ' + l.parte2) === nu(t)
+
+  const t140 = texto(140), a = pede(t140, 60)
+  c('140 s pedindo 60: divide em 60 s', a?.tipo === 'divide' && a.segundos === 60)
+  c('140 s: nada do texto se perde', inteiro(a, t140))
+  c('140 s: a parte 1 acaba em fim de frase', /\.$/.test(a?.parte1 ?? ''))
+  c('140 s: a parte 1 passa na recusa do servidor', a && DFS.recusaPorFalaMaior1112({ speechSeconds: fala(a.parte1, 60), requestedSeconds: 60, duracoes: OPCOES }) === null)
+  c('140 s: a parte 1 enche a duração', a && fala(a.parte1, 60) >= 60 * 0.85)
+  c('140 s: o preço é o do código', a?.creditos === custo(60))
+  c('140 s: diz o tempo real', a && Math.abs(a.falaSegundos - 140) <= 6)
+  const w = t140.split(/\s+/).slice(0, a?.palavrasQueCabem ?? 0).join(' ')
+  c('140 s: as palavras que a tela diz que cabem, cabem', a?.palavrasQueCabem > 50 && pede(w, 60) === null)
+
+  const t80 = texto(80), b = pede(t80, 60)
+  c('80 s pedindo 60: divide (a tela não oferece 90)', b?.tipo === 'divide' && b.segundos === 60 && inteiro(b, t80))
+  c('80 s: a parte 2 também enche um filme', b && OPCOES.some(d => fala(b.parte2, d) >= d * 0.75) && fala(b.parte2, 15) >= 11)
+  const c90 = pede(t80, 60, { opcoes: [...OPCOES, 90] })
+  c('80 s com 90 na lista: oferece 90', c90?.tipo === 'sobe' && c90.segundos === 90 && c90.creditos === custo(90))
+
+  const t50 = texto(50)
+  c('50 s pedindo 60: segue sem aviso', pede(t50, 60) === null)
+  const d = pede(t50, 35)
+  c('50 s pedindo 35: um clique para a duração maior', d?.tipo === 'sobe' && d.segundos > 35 && d.segundos <= 60 && fala(t50, d.segundos) <= d.segundos * 1.25)
+  c('50 s pedindo 35: encurtar à mão usa a duração escolhida', d?.cabemEm === 35)
+
+  const semPonto = texto(140, { fim: '' }), e = pede(semPonto, 60)
+  c('sem pontuação: corta entre palavras, sem perder nada', inteiro(e, semPonto) && fala(e.parte1, 60) <= 75)
+
+  for (const [language, base, fim] of [
+    ['ar', i => `مشى حارس المنارة القديم رقم ${i} نحو الشاطئ في الليل`, '؟'],
+    ['ur', i => `پرانے مینار کا محافظ نمبر ${i} رات کو ساحل کی طرف گیا`, '۔'],
+  ]) {
+    const t = texto(140, { base, fim, language }), l = pede(t, 60, { language })
+    c(`${language}: corta no fim da frase da língua`, inteiro(l, t) && l.parte1.endsWith(fim))
+  }
+
+  const so35 = pede(t140, 60, { saldo: custo(35) })
+  c('saldo que só paga 35: a parte 1 sai em 35, com esse preço', so35?.tipo === 'divide' && so35.segundos === 35 && so35.creditos === custo(35) && so35.limitadoPeloSaldo && inteiro(so35, t140))
+  const so60 = pede(t80, 60, { opcoes: [...OPCOES, 90], saldo: custo(60) })
+  c('saldo que só paga 60: não oferece 90', so60?.tipo === 'divide' && so60.segundos === 60)
+
+  const cenas = Array.from({ length: 14 }, (_, i) => `Visual: a wide shot. The camera moves slowly. Rain falls\nThe old lighthouse keeper number ${i} walked down to the shore and waited there for the last boat of the night.`).join('\n')
+  const f = pede(cenas, 60)
+  c('indicação de cena: a voz diz as mesmas palavras nas duas partes', f?.tipo === 'divide' && CV.narracaoDoContador(f.parte1).words + CV.narracaoDoContador(f.parte2).words === CV.narracaoDoContador(cenas).words)
+  const sigla = texto(140, { base: i => `Agent ${i} met Dr. Smith near the U.S. embassy at 3.5 miles` }), g = pede(sigla, 60)
+  c('abreviação não é fim de frase', g && !/(Dr|U\.S)\.$/.test(g.parte1) && inteiro(g, sigla))
+  const medido = pede(t50, 60, { falaDoServidor: 80 })
+  c('a medida do servidor manda quando a da tela dizia que cabia', medido?.tipo === 'divide' && medido.falaSegundos === 80)
+  return r
+}
+for (const [n, v] of provas(carrega(fonte))) checa('A ' + n, v)
+
+// B
+const semSaida = DFS.recusaPorFalaMaior1112({ speechSeconds: 160, requestedSeconds: 60, duracoes: [15, 35, 60, 90] })
+checa('B 160 s: o servidor sabe que nenhuma cabe', semSaida?.nenhumaCabe === true && semSaida.precisa === 90)
+const frase = DFS.mensagemDaRecusaPorFalaMaior1112(90, semSaida)
+checa('B a frase diz o tempo, o máximo e que nada foi cobrado, sem mandar escolher', /160 s/.test(frase) && /90 s/.test(frase) && /Nothing was charged/.test(frase) && !/choose/i.test(frase))
+checa('B 80 s: a frase de sempre', DFS.recusaPorFalaMaior1112({ speechSeconds: 80, requestedSeconds: 60, duracoes: [60, 90] })?.nenhumaCabe === false && DFS.mensagemDaRecusaPorFalaMaior1112(90).startsWith('Your script needs about 90 s — choose 90 s'))
+const rota = ler('app/api/generate-video-cinematic/route.ts')
+checa('B a rota usa a frase nova e só sugere duração que cabe', rota.includes('recusa1112.nenhumaCabe ? recusa1112 : undefined)') && rota.includes(': { suggestedDuration: recusa1112.precisa })'))
+
+// C
+{
+  const caixa = new Map()
+  globalThis.localStorage = { getItem: k => caixa.get(k) ?? null, setItem: (k, v) => caixa.set(k, String(v)), removeItem: k => caixa.delete(k) }
+  const P = mod('lib/create/parte2DoRoteiro.ts')
+  const draft = { text: 'The second half. It ends here.', engine: 'seedance', duration: 60, aspect: '9:16', language: 'auto', verbatim: true, dialogue: null }
+  checa('C sem conta, não guarda (e a tela não corta o texto)', P.guardarParte2(null, 'Part one.', draft) === false)
+  checa('C guarda e devolve à mesma conta', P.guardarParte2('a', 'Part one.', draft) && P.parte2Guardada('a')?.text === draft.text && P.parte2Guardada('b') === null)
+  checa('C só acompanha o filme da parte 1', P.parte2DoFilme('a', 'Part one.\n\n[camera: slow]')?.text === draft.text && P.parte2DoFilme('a', 'Another film.') === null && P.parte2DoFilme('a', undefined) === null)
+  P.esquecerParte2('a', 'Another film.'); checa('C outro texto não apaga', P.parte2Guardada('a') !== null)
+  const agora = Date.now; Date.now = () => agora() + 8 * 24 * 3600_000; checa('C vence em 7 dias', P.parte2Guardada('a') === null); Date.now = agora
+  P.esquecerParte2('a', draft.text); checa('C gerar a parte 2 a consome', P.parte2Guardada('a') === null)
+}
+
+// D
+const G = ler('app/(dashboard)/generate/GenerateClient.tsx'), S = ler('app/(dashboard)/studio/StudioClient.tsx'), F = ler('components/studio/StudioSimples.tsx')
+const antes = (src, inicio, a, b) => { const i = src.indexOf(inicio), x = src.indexOf(a, i), y = src.indexOf(b, i); return i > 0 && x > i && y > x }
+checa('D /studio/create para antes de qualquer chamada', antes(G, '  async function handleAnalyze(', "abrirRoteiroLongo(limite, baseChecagem, 'studio_create'); return", 'await '))
+checa('D /studio para antes de navegar', antes(S, '  const generate = () => {', 'setRoteiroLongo(limiteDoTexto); return', 'router.push(`/studio/create?'))
+checa('D Film para antes de navegar', antes(F, '  async function gerarComReferencias(', 'setLongo({ limite: limiteDoTexto', 'router.push(pedidoDoStudioSimples('))
+checa('D a recusa do servidor abre o mesmo aviso antes da falha', antes(G, "data?.reason === 'script_too_long_for_duration'", "'server_refusal'); return", "'cinematic_dispatch_not_ok'"))
+checa('D sem guardar a parte 2, nenhuma tela corta o texto', [G, S, F].every(x => /&& !guardarParte2\(/.test(x)))
+checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !(caixaDoRoteiro && phase === 'idle')"))
+const textos = JSON.parse(ler('lib/ui/roteiroLongoCopy.json'))
+const marcas = t => [...t.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join()
+checa('D textos nas línguas da tela, com os mesmos números', mod('lib/ui/interfaceLanguage.ts').menuLanguages().map(o => o.code).every(l => textos[l] && Object.keys(textos.en).every(k => textos[l][k] && marcas(textos[l][k]) === marcas(textos.en[k]))))
+checa('D nenhum preço digitado', !/\d+\s*(credits|créditos|Credits|crédits|crediti)/.test(JSON.stringify(textos)))
+
+// E
+const mutante = (n, de, para) => {
+  if (!fonte.includes(de)) return falhas.push('E mutante sem alvo: ' + n)
+  let r; try { r = provas(carrega(fonte.replaceAll(de, para))) } catch { r = [['', false]] }
+  checa('E pega: ' + n, r.some(([, v]) => !v))
+}
+mutante('ignora o saldo', 'p.saldo === null || p.custo(d) <= p.saldo', 'true')
+mutante('corta em qualquer lugar', 'return [frases, ', 'return [')
+mutante('perde a parte 2', 'parte2 = texto.slice(i).trimStart()', 'parte2 = texto.slice(i + 9).trimStart()')
+mutante('ignora a pontuação do árabe e do urdu', '؟۔', '')
+mutante('corta no meio da indicação de cena', '.words !== palavras) return []', '.words < 0) return []')
+mutante('abreviação vira fim de frase', '!ABREVIACAO.test(', '!/zzz/.test(')
+mutante('ignora a medida do servidor', 'doServidor > 0 ? doServidor / estimada : 1', '1')
+
+const t0 = performance.now(); carrega(fonte).limiteDoRoteiro({ script: texto(170), engine: 'seedance', language: 'en', duration: 60, opcoes: OPCOES, saldo: 427, custo }); const ms = performance.now() - t0
+checa('F a decisão é imediata (< 400 ms)', ms < 400)
+console.log(`test-roteiro-longo-2312: ${ok} ok, ${falhas.length} falhas, decisão em ${Math.round(ms)} ms`)
+for (const f of falhas) console.log('  ✗ ' + f)
+process.exit(falhas.length ? 1 : 0)

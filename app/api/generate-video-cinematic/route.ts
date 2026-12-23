@@ -2363,8 +2363,8 @@ ${prompt}`) } catch { return null } })()
       const motorRecusa1112 = typeof body.engine === 'string' ? body.engine : null
       const recusa1112 = recusaPorFalaMaior1112({ speechSeconds: narrationFitAt(parsedScript.narration, duration, narrationRate).speech, requestedSeconds: duration, duracoes: supportedDurationsFor(motorRecusa1112) })
       if (recusa1112) {
-        await writeServerEvent({ name: 'narration_guard_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: motorRecusa1112, reason: 'script_too_long_for_duration', version: 'fim_inteiro_1112_recusa', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, dry_run: body.dry_run === true } })
-        return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, suggestedDuration: recusa1112.precisa, retryable: false, charged: false }, { status: 422 })
+        await writeServerEvent({ name: 'narration_guard_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: motorRecusa1112, reason: 'script_too_long_for_duration', version: 'fim_inteiro_1112_recusa', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, fits_any_duration: !recusa1112.nenhumaCabe, dry_run: body.dry_run === true } })
+        return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa, recusa1112.nenhumaCabe ? recusa1112 : undefined), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, ...(recusa1112.nenhumaCabe ? { max_seconds: recusa1112.precisa, fits_any_duration: false } : { suggestedDuration: recusa1112.precisa }), retryable: false, charged: false }, { status: 422 })
       }
     }
     // #442 — base clip count on the selected duration for now; in verbatim mode

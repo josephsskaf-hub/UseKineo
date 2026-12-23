@@ -182,6 +182,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
       </>}>{campo}</CaixaDaIdeia>}
       {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
       {c.aviso && <p className="fa-aviso" role="alert">{c.aviso}</p>}
+      {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
       {roteiro && <>
         {modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso && <p className="fa-suave" role="status" data-cx-gratis-aviso="">{t('This idea asks for a longer film, so it uses credits. Your free film is 15 s.')}</p>}
         <Ajustes ajustes={ajustes} extra={modoGratis ? undefined : advanced.panel} aoAbrirMais={() => { setUsouAjustes(true); advanced.open() }}
