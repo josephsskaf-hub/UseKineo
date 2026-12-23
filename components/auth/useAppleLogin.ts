@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { APPLE_LOGIN_LIVE as defaultApple } from '@/lib/authProviders'
+import { APPLE_LOGIN_LIVE as defaultApple, APPLE_LOGIN_WEB_LIVE } from '@/lib/authProviders'
 
 // Use the same public project as the browser client, without a user's session.
 // Supabase is the source of truth. A failed discovery leaves Apple hidden.
@@ -25,9 +25,10 @@ function discoverApple() {
 export function useAppleLogin() {
   const [available, setAvailable] = useState(defaultApple)
   useEffect(() => {
+    if (!APPLE_LOGIN_WEB_LIVE) return
     let alive = true
     void discoverApple().then(active => { if (alive) setAvailable(active) })
     return () => { alive = false }
   }, [])
-  return available
+  return APPLE_LOGIN_WEB_LIVE && available
 }
