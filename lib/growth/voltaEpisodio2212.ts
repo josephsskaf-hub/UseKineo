@@ -1,4 +1,4 @@
-import { linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
+import { IDEIA_MAX_CHARS, linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
 import { NEXT_EPISODE_SECONDS } from '@/lib/growth/telaPronta2212'
 import { STUDIO_ENGINE_FOR_QUALITY } from '@/lib/navigation/reviewVideoRetry'
 
@@ -32,17 +32,20 @@ export function readPaidEpisode(owner: string, film: string, now = Date.now()): 
 // The engine the card prices the episode in (Standard).
 const EPISODE_ENGINE = STUDIO_ENGINE_FOR_QUALITY.cinematic_ai
 
-/** The card promised this length in Standard. The free film was shorter, and may have used another engine. */
-export function asTheCardPromised(href: string): string {
-  if (!href.startsWith('/studio?')) return href
+/** The written episode, word for word, at the length and in the engine the card promised. The server only checks it. */
+export function withPaidEpisode(href: string, episode: PaidEpisode): string {
   const query = new URLSearchParams(href.slice('/studio?'.length))
   query.set('engine', EPISODE_ENGINE)
   query.set('duration', String(NEXT_EPISODE_SECONDS))
+  query.set('script_mode', 'verbatim')
+  query.set('prompt', episode.script.trim())
   return '/studio?' + query.toString()
 }
 
-/** If the server does not answer, the Studio still opens with this same episode. */
-export function paidEpisodeFallback(film: string, episode: PaidEpisode, language: string): string {
-  return linkDoProximoEpisodio({ prompt: episode.title + '\n' + episode.script, engine: EPISODE_ENGINE, duration: NEXT_EPISODE_SECONDS,
-    language: language.toLowerCase().split('-')[0], parentVideoId: film }) ?? '/library'
+/** Null when the whole script does not fit the address: the receipt then shows it instead of losing the ending. */
+export function paidEpisodeHref(film: string, episode: PaidEpisode, language: string): string | null {
+  const script = episode.script.trim()
+  if (script.length > IDEIA_MAX_CHARS) return null
+  const href = linkDoProximoEpisodio({ prompt: script, language: language.toLowerCase().split('-')[0], parentVideoId: film })
+  return href && withPaidEpisode(href, episode)
 }

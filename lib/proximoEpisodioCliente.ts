@@ -97,7 +97,7 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
     })
     if (r.ok) {
       const d = (await r.json()) as { studioHref?: string; fichas?: string[]; wroteEpisode?: boolean; usedEpisode?: boolean; episodeOffTopic?: boolean; engine?: string | null; duration?: string | null; language?: string; characterSource?: string; characterReading?: Record<string, unknown>; durationSource?: string }
-      if (p.somenteEsteEpisodio && (d.usedEpisode !== true || d.episodeOffTopic)) {
+      if (p.somenteEsteEpisodio && (d.usedEpisode !== true || d.episodeOffTopic || !d.studioHref?.startsWith?.('/studio?'))) {
         href = ''
         via = 'refused'
         extras = { used_episode: d.usedEpisode === true, episode_off_topic: d.episodeOffTopic === true }

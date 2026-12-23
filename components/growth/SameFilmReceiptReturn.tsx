@@ -6,7 +6,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { createClient } from '@/lib/supabase/client'
 import { ehBlobDeVideo } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, useProximoEpisodioEmVoo, useProximoEpisodioVisto } from '@/lib/proximoEpisodioCliente'
-import { asTheCardPromised, paidEpisodeFallback, readPaidEpisode, type PaidEpisode } from '@/lib/growth/voltaEpisodio2212'
+import { paidEpisodeHref, readPaidEpisode, withPaidEpisode, type PaidEpisode } from '@/lib/growth/voltaEpisodio2212'
 
 const text = {
   en: {
@@ -211,8 +211,11 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
           <p className="my-4 text-sm" data-paid-script="" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{episode.script}</p>
           <Link className="text-sm underline" href="/studio/create">{t.create}</Link>
         </> : <button type="button" disabled={opening} aria-busy={opening} className="block min-h-11 rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)] disabled:opacity-60"
-          onClick={() => { void abrirProximoEpisodio({ surface: 'receipt_return', videoId: video, fallbackHref: paidEpisodeFallback(video, episode, language), language,
-            episodio: episode, somenteEsteEpisodio: true, navegar: href => window.location.assign(asTheCardPromised(href)) }).then(href => { if (!href) setRefused(true) }) }}>{opening ? t.opening : t.open}</button>}
+          onClick={() => {
+            const whole = paidEpisodeHref(video, episode, language)
+            if (!whole) { setRefused(true); return }
+            void abrirProximoEpisodio({ surface: 'receipt_return', videoId: video, fallbackHref: whole, language,
+            episodio: episode, somenteEsteEpisodio: true, navegar: href => window.location.assign(withPaidEpisode(href, episode)) }).then(href => { if (!href) setRefused(true) }) }}>{opening ? t.opening : t.open}</button>}
       </div>}
       <Link className="text-sm underline" href="/library">{t.library}</Link>
     </section>

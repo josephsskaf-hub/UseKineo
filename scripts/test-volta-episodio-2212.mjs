@@ -32,23 +32,28 @@ store.set('kineo:paid-next-episode:1', '{broken')
 assert.equal(rules.readPaidEpisode(owner, film), null)
 ok('kept per account and film, two hours, cleared by a purchase without it')
 
-// 2. The Studio opens at the length the card promised, with this episode even without the server
-const href = rules.asTheCardPromised('/studio?engine=h3max&duration=15&prompt=a%26b')
-assert.equal(new URLSearchParams(href.split('?')[1]).get('duration'), '60')
-assert.equal(new URLSearchParams(href.split('?')[1]).get('engine'), 'seedance', 'Standard, whatever engine made the free film')
-assert.equal(new URLSearchParams(href.split('?')[1]).get('prompt'), 'a&b')
-assert.equal(rules.asTheCardPromised('/library'), '/library')
-const fallback = new URLSearchParams(rules.paidEpisodeFallback(film, episode, 'pt-BR').split('?')[1])
-assert.deepEqual([fallback.get('engine'), fallback.get('duration'), fallback.get('language'), fallback.get('series_parent')], ['seedance', '60', 'pt', film])
-assert.ok(fallback.get('prompt').startsWith(episode.title) && fallback.get('prompt').includes('The lamp went out'))
-ok('60 seconds in both paths, same text when the server is silent')
+// 2. The Studio receives the whole written episode, word for word, as the card promised
+const read = href => new URLSearchParams(href.slice('/studio?'.length))
+const promised = q => [q.get('engine'), q.get('duration'), q.get('script_mode'), q.get('prompt')]
+const checked = read(rules.withPaidEpisode('/studio?engine=h3max&duration=15&script_mode=ai&language=fr&look=anime&prompt=summary', episode))
+assert.deepEqual(promised(checked), ['seedance', '60', 'verbatim', episode.script])
+assert.deepEqual([checked.get('language'), checked.get('look')], ['fr', 'anime'], 'Language and look still come from the film')
+const saved = read(rules.paidEpisodeHref(film, episode, 'pt-BR'))
+assert.deepEqual(promised(saved), ['seedance', '60', 'verbatim', episode.script])
+assert.deepEqual([saved.get('language'), saved.get('series_parent')], ['pt', film])
+for (const letter of ['a', 'é', '海', '🎬']) {
+  const fits = letter.repeat(1500 / letter.length), over = fits + '.'
+  assert.equal(read(rules.paidEpisodeHref(film, { title: 't', script: fits }, 'en')).get('prompt'), fits, '1500 travels whole')
+  assert.equal(rules.paidEpisodeHref(film, { title: 't', script: over }, 'en'), null, '1501 is never cut')
+}
+ok('whole script, word for word, Standard, 60 seconds; 1500 fits and 1501 is never cut')
 
 // 3. The receipt: paid film first, then the episode
 const file = 'components/growth/SameFilmReceiptReturn.tsx'
 const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), { fileName: file, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
-function receipt({ post, language = 'en', saved = true, enabled = true, bytes = true, answer = '/studio?engine=h3max&duration=15&prompt=x', video = true }) {
+function receipt({ post, language = 'en', saved = true, enabled = true, bytes = true, story = episode, answer = '/studio?engine=h3max&duration=15&prompt=x', video = true }) {
   store.clear()
-  if (saved) rules.savePaidEpisode(owner, film, episode)
+  if (saved) rules.savePaidEpisode(owner, film, story)
   let i = 0, call = 0
   const state = [], effects = [], timers = [], opened = [], went = [], shown = []
   const hooks = {
@@ -88,7 +93,7 @@ assert.doesNotMatch(flow.html(card), /lamp went out/, 'Only the title is on scre
 card.props.children.find(c => c.type === 'button').props.onClick()
 assert.deepEqual([flow.opened[0].videoId, flow.opened[0].episodio.script, flow.opened[0].surface], [film, episode.script, 'receipt_return'])
 assert.equal(flow.opened[0].somenteEsteEpisodio, true)
-assert.match(flow.went[0], /^\/studio\?engine=seedance&duration=60/)
+assert.deepEqual(promised(read(flow.went[0])), ['seedance', '60', 'verbatim', episode.script])
 ok('appears only after the paid film is delivered and opens the same episode at 60 seconds')
 
 const none = receipt({ post: () => good, saved: false })
@@ -114,6 +119,9 @@ ok('no episode without the delivered copy: unconfirmed, disabled, broken file, o
 const no = receipt({ post: () => good, answer: '' })
 no.find(await no.settle()).props.children.find(c => c.type === 'button').props.onClick(); const review = no.find(await no.settle())
 assert.equal(no.went.length, 0, 'A refused episode never opens another one')
+const long = receipt({ post: () => good, story: { title: 'Long', script: 'Word '.repeat(400) + 'THE ENDING' } })
+long.find(await long.settle()).props.children.find(c => c.type === 'button').props.onClick()
+assert.match(long.html(long.find(await long.settle())), /THE ENDING/); assert.deepEqual([long.opened.length, long.went.length], [0, 0])
 assert.match(no.html(review), /lamp went out/); assert.match(no.html(review), /href="\/studio\/create"/)
 assert.doesNotMatch(no.html(review), /<button/)
 ok('refused by the server: the saved script for review and a plain way out')
@@ -136,7 +144,7 @@ async function open(reply, only = true) {
 }
 const server = extra => ({ status: 200, body: { studioHref: '/studio?server=1', usedEpisode: true, episodeOffTopic: false, ...extra } })
 assert.deepEqual(await open(server()), ['/studio?server=1', ['/studio?server=1'], 'server'])
-for (const refused of [server({ usedEpisode: false }), server({ episodeOffTopic: true }), { status: 404 }, { status: 422 }]) assert.deepEqual(await open(refused), ['', [], 'refused'])
+for (const refused of [server({ usedEpisode: false }), server({ episodeOffTopic: true }), server({ studioHref: undefined }), server({ studioHref: 'https://elsewhere.example' }), { status: 404 }, { status: 422 }]) assert.deepEqual(await open(refused), ['', [], 'refused'])
 for (const silent of [null, { status: 503 }]) assert.deepEqual(await open(silent), ['/studio?saved=1', ['/studio?saved=1'], 'fallback'])
 assert.deepEqual(await open(server({ usedEpisode: false }), false), ['/studio?server=1', ['/studio?server=1'], 'server'], 'The other screens keep their behaviour')
 ok('the opener refuses a substitute, uses the saved text only when the server is silent, and leaves other screens as they were')
