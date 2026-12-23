@@ -1,0 +1,25 @@
+execucao 51253219370 · tipos success
+
+## RESUMO
+total 10 · verdes 4 · novos 0 · vermelhos nos dois 6 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-interface-16-linguas-2026-09-21.mjs
+test-menu-ugc-2010.mjs
+test-interface-language.mjs
+test-apresentador-v2-libera-1910.mjs
+test-locale-readiness.mjs
+test-frente-0411.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-apresentador-v2-libera-1910.mjs
+   FAIL D# encadeamento: o desfaz do ajuste # (e, por ele, o ajuste, o v#, a grade do juiz e a cadeia toda) tira esta camada PRIMEIRO; texto sem a marca, arquivo fora da lista e null passam igual
+
+## AUSENTES
+nenhum
