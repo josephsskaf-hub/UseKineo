@@ -1,5 +1,9 @@
 // O que falta em interface/pl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'The next film is yours.': 'Następny film należy do ciebie.',
+  'Guides and comparisons': 'Poradniki i porównania',
+  'Affiliates': 'Program partnerski',
+  'Product': 'Produkt',
   'Favorites sync across devices.': 'Ulubione synchronizują się między urządzeniami.',
   'Favorites not synced. Retry': 'Ulubione nie zostały zsynchronizowane. Ponów',
   'All styles': 'Wszystkie style',

@@ -1,5 +1,9 @@
 // O que falta em interface/nl.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'The next film is yours.': 'De volgende film is van jou.',
+  'Guides and comparisons': 'Gidsen en vergelijkingen',
+  'Affiliates': 'Affiliates',
+  'Product': 'Product',
   'Favorites sync across devices.': 'Favorieten worden gesynchroniseerd tussen apparaten.',
   'Favorites not synced. Retry': 'Favorieten niet gesynchroniseerd. Opnieuw proberen',
   'All styles': 'Alle stijlen',

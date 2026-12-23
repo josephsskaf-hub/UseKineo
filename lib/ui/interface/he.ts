@@ -1,6 +1,9 @@
 // Interface em hebraico: menus, home, criação, planos e séries. Frase fora daqui cai em inglês.
 // Nunca traduz roteiro, título, resultado ou erro de fornecedor.
 export const DICT: Record<string, string> = {
+  'The next film is yours.': 'הסרט הבא הוא שלכם.',
+  'Guides and comparisons': 'מדריכים והשוואות',
+  'Affiliates': 'שותפים',
   'Videos for businesses': 'סרטונים לעסקים',
   'Create video': 'יצירת סרטון',
   'For businesses': 'לעסקים',

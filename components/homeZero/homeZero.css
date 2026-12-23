@@ -290,7 +290,9 @@ html[dir=rtl] .klp.edition-home .hz :is(.hz-nome strong,.hz-plano p.hz-depois) {
 }
 
 /* O fim da página: um bloco fechado com as comparações e as perguntas, na mesma tinta do resto */
-html .klp.edition-home .hz-sobre { --g:clamp(20px,3.6vw,72px); margin:0; border:0; background:#050607; color:#eef1f3; }
+html .klp.edition-home .hz-sobre { --g:clamp(18px,3.2vw,64px); margin:0; border:0; background:#050607; color:#eef1f3; }
+/* O bloco é escuro sempre: quem tem o tema claro guardado no navegador lê com as mesmas cores do escuro. */
+html[data-theme=light] .klp.edition-home .hz-sobre { color-scheme:dark; --card:#1b1e21; --card2:#121416; --surface:#1b1e21; --surface-soft:#121416; --bg:#121416; --s0:#121416; --s3:#1b1e21; --text:#f2f0eb; --txt:#f2f0eb; --text2:#c9cfd8; --txt2:#f2f0eb; --muted:#aeb3b8; --muted2:#aeb3b8; --border:#596068; --border2:#2e3644; --line:color-mix(in srgb,#596068 55%,transparent); --line2:#596068; --line3:#3d4757; --accent:#f0a44a; --indigo:#f0a44a; --blue:#f0a44a; --brand:#f0a44a; --accent-soft:rgba(240,164,74,.09); --blue-soft:color-mix(in srgb,#f0a44a 14%,transparent); --on-accent:#1c1205; --danger:#ff8787; --warning:#ffbf58; --success:#5fd4a4; --sp-base:#121416; --sp-paper:#1b1e21; --sp-text:#f2f0eb; --sp-muted:#aeb3b8; --sp-rule:#596068; --sp-action:#f0a44a; --sp-action-ink:#1c1205; --kn-amber:#f0a44a; --kn-amber-ink:#1a1208; --kn-amber-soft:rgba(240,164,74,.09); --kn-amber-line:rgba(240,164,74,.32); --home-action:#4d8dff; --home-on-action:#04122e; --home-wash:#0e1a30; --sh-card:none; }
 html .klp.edition-home .hz-sobre>summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 28px; padding:clamp(26px,5vh,56px) var(--g); border-block:1px solid rgba(255,255,255,.12); cursor:pointer; list-style:none; font-family:Manrope,Arial,sans-serif; }
 html .klp.edition-home .hz-sobre>summary::-webkit-details-marker { display:none; }
 html .klp.edition-home .hz-sobre>summary span { font-size:clamp(30px,3.2vw,60px); font-weight:600; line-height:1.05; letter-spacing:-.05em; }
@@ -302,3 +304,24 @@ html .klp.edition-home .hz-sobre>div { padding-block:clamp(24px,4vh,48px); }
 html .klp.edition-home .hz-sobre .hfc { background:none; }
 html .klp.edition-home .hz-sobre [data-citation-answer],html .klp.edition-home .hz-sobre [data-citation-answer] p { color:rgba(226,232,236,.8)!important; }
 @media (max-width:860px) { html .klp.edition-home .hz-sobre>summary { position:relative; padding-inline-end:64px; } html .klp.edition-home .hz-sobre>summary small { flex:0 0 100%; } html .klp.edition-home .hz-sobre>summary::after { position:absolute; inset-inline-end:var(--g); top:calc(50% - 20px); } }
+
+/* A última cena: uma carta que cresce até encher a tela. --abre vai de 0 a 1 com a rolagem; sem JavaScript fica aberta. */
+html .klp.edition-home .hz .hz-final { --abre:1; --fecha:calc(1 - var(--abre)); height:100vh; height:100svh; min-height:560px; overflow:hidden; isolation:isolate; display:flex; align-items:flex-end; }
+.hz .hz-final-cena { position:absolute; inset:0; z-index:-1; clip-path:inset(calc(var(--fecha)*16%) calc(var(--fecha)*22%) round calc(var(--fecha)*40px)); }
+.hz .hz-final-cena :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:var(--foco); transform:scale(calc(1 + var(--fecha)*.18)); }
+.hz .hz-final-cena video { transition:opacity .8s linear; }
+.hz .hz-final-cena video[data-vira] { opacity:0; }
+.hz .hz-final-cena::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#050607 0,rgba(5,6,7,.5) 24%,rgba(5,6,7,0) 58%),linear-gradient(90deg,rgba(5,6,7,.62),rgba(5,6,7,0) 58%); }
+html .klp.edition-home .hz .hz-final-texto { padding:0 var(--hz-g) clamp(54px,10vh,120px); opacity:calc(var(--abre)*2.4 - 1.2); transform:translateY(calc(var(--fecha)*90px)); }
+html .klp.edition-home .hz .hz-final h2 { max-width:9.5ch; font-size:clamp(58px,min(8.6vw,17vh),172px); line-height:.94; text-wrap:balance; }
+html .klp.edition-home .hz .hz-final .hz-vai { margin-top:clamp(24px,4.4vh,48px); }
+html[dir=rtl] .klp.edition-home .hz .hz-final h2 { letter-spacing:-.02em; line-height:1.02; }
+[dir=rtl] .hz .hz-final-cena { transform:scaleX(-1); }
+@media (max-width:860px) {
+  .hz .hz-final-cena { clip-path:inset(calc(var(--fecha)*12%) calc(var(--fecha)*9%) round calc(var(--fecha)*28px)); }
+  .hz .hz-final-cena :is(img,video) { object-position:var(--foco-p); }
+  .hz .hz-final-cena::after { background:linear-gradient(0deg,#050607 4%,rgba(5,6,7,.72) 34%,rgba(5,6,7,0) 66%); }
+  html .klp.edition-home .hz .hz-final-texto { width:100%; padding-bottom:58px; }
+  html .klp.edition-home .hz .hz-final .hz-vai { box-shadow:0 0 44px -14px var(--luz); }
+  html .klp.edition-home .hz .hz-final h2 { font-size:clamp(46px,16vw,84px); }
+}

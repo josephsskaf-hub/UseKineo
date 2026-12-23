@@ -1,5 +1,9 @@
 // O que falta em interface/ru.ts: home nova, criação e séries. Carregado junto com ele, só para quem escolhe a língua.
 export const DICT: Record<string, string> = {
+  'The next film is yours.': 'Следующий фильм — ваш.',
+  'Guides and comparisons': 'Руководства и сравнения',
+  'Affiliates': 'Партнёрам',
+  'Product': 'Продукт',
   'Favorites sync across devices.': 'Избранное синхронизируется между устройствами.',
   'Favorites not synced. Retry': 'Избранное не синхронизировано. Повторить',
   'All styles': 'Все стили',

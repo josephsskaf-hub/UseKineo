@@ -17,11 +17,15 @@ import { PrivacyChoicesLink } from '@/components/ConsentManager'
 // kept inline to match the rest of the marketing chrome.
 
 import Link from 'next/link'
-import { publicCreateCtaHref } from '@/lib/create/entry'
+import { createEntryForContentHref, createEntryHref, publicCreateCtaHref } from '@/lib/create/entry'
 import ShowcaseLabel from '@/components/showcase/ShowcaseLabel'
 import { SHOWCASE_PUBLIC } from '@/lib/showcaseTelemetry'
 import { InterfaceLanguageSelect, UiLabel } from '@/components/InterfaceLanguage'
 import { FOOTER_PRESENTATION_CSS } from '@/lib/ui/footerPresentation'
+import RotuloZero from '@/components/homeZero/Rotulo'
+import { MADE_WITH_KINEO_HREF, MADE_WITH_KINEO_LABEL } from '@/lib/homeGaleria'
+import { MENU_CARTOON_HREF, MENU_CONNECTOR_HREF, MENU_CONNECTOR_LABEL } from '@/lib/ui/homeRemodela2010'
+import { NOMES_DE_PRODUTO } from '@/lib/ui/nomesDeProduto'
 import CostCalculatorLink from '@/components/CostCalculatorLink'
 import FooterBusinessLink from '@/components/FooterBusinessLink'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
@@ -242,127 +246,50 @@ const navGroups: { title: string; links: { href: string; label: string; costCalc
 
 export default function Footer({ showStats = true, homeCompact = false }: { showStats?: boolean; homeCompact?: boolean }) {
   const footerCss = isSiteNovoPublicSeoActive() ? FOOTER_PRESENTATION_CSS + '\n' + SEO_LUZ_FOOTER_CSS : FOOTER_PRESENTATION_CSS
-  return (
-    <footer
-      className="kineo-footer"
-      data-home={homeCompact ? '' : undefined}
-      style={{
-        borderTop: '1px solid rgba(255,255,255,.06)',
-        padding: '32px 16px 28px',
-        marginTop: 24,
-        background: 'transparent',
-        color: 'var(--muted)',
-        fontSize: 12,
-        lineHeight: 1.5,
-      }}
-    >
-      {/* Brand + positioning tagline */}
-      <div style={{ textAlign: 'center', marginBottom: 22 }}>
-        <Link
-          href="/"
-          style={{ ...linkStyle, color: 'var(--text)', fontWeight: 800, fontSize: 15 }}
-        >
-          <KineoBrandIcon size={20} /> Kineo
-        </Link>
-        <p style={{ margin: '6px auto 0', maxWidth: 460, color: 'var(--muted)' }}>{homeCompact ? (
-          <UiLabel>From one idea to a faceless YouTube Short.</UiLabel>
-        ) : <><UiLabel>
-          Turn one idea into a ready-to-post faceless YouTube Short — script,
-          AI voiceover, AI scenes &amp; captions in a few minutes. </UiLabel><UiLabel>{ft(OFFER, 'Create, download and share up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.
-        </UiLabel></>}</p>
-        <div style={{ marginTop: 16 }}><InterfaceLanguageSelect /></div>
-      </div>
-
-      {/* Internal navigation — improves crawl depth + accessibility */}
-      <nav
-        className="footer-navigation"
-        aria-label="Footer"
-        // KINEO-FOOTER-ALIGN-2026-08-15 — era flex-wrap com maxWidth 720: as 4
-        // colunas nao cabiam, a COMPARE caia pra segunda linha centralizada e o
-        // rodape parecia quebrado (print do fundador). Grid de colunas iguais,
-        // topo alinhado; auto-fit empilha sozinho no mobile.
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          alignItems: 'start',
-          gap: '28px 40px',
-          maxWidth: 1060,
-          margin: '0 auto 24px',
-          textAlign: 'left',
-        }}
-      >
-        {navGroups.map((group) => (
-          <details key={group.title} className="footer-group">
-            <summary>
-            <h2
-              style={{
-                margin: '0 0 10px',
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'var(--muted)',
-              }}
-            >
-              <UiLabel>{group.title}</UiLabel>
-            </h2>
-            </summary>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {group.links.map((link) => {
-                const businessDestination = footerBusinessDestinationForHref(link.href)
-                return (
-                  <li key={link.href} style={{ marginBottom: 7 }}>
-                    {link.costCalculator ? (
-                      <CostCalculatorLink placement="global_footer" style={linkStyle}>
-                        <UiLabel>{link.label}</UiLabel>
-                      </CostCalculatorLink>
-                    ) : businessDestination ? (
-                      <FooterBusinessLink
-                        destination={businessDestination}
-                        href={link.href}
-                        style={linkStyle}
-                      >
-                        <UiLabel>{link.label}</UiLabel>
-                      </FooterBusinessLink>
-                    ) : (
-                      <Link href={link.href} style={linkStyle}>
-                        {link.href === '/showcase' ? <ShowcaseLabel /> : <UiLabel>{link.label}</UiLabel>}
+  const lista = (group: (typeof navGroups)[number]) => (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      {group.links.map((link) => {
+        const businessDestination = footerBusinessDestinationForHref(link.href)
+        return (
+          <li key={link.href} style={{ marginBottom: 7 }}>
+            {link.costCalculator ? (
+              <CostCalculatorLink placement="global_footer" style={linkStyle}>
+                <UiLabel>{link.label}</UiLabel>
+              </CostCalculatorLink>
+            ) : businessDestination ? (
+              <FooterBusinessLink
+                destination={businessDestination}
+                href={link.href}
+                style={linkStyle}
+              >
+                <UiLabel>{link.label}</UiLabel>
+              </FooterBusinessLink>
+            ) : (
+              <Link href={link.href} style={linkStyle}>
+                {link.href === '/showcase' ? <ShowcaseLabel /> : <UiLabel>{link.label}</UiLabel>}
+              </Link>
+            )}
+            {link.sublist && (
+              <div className="footer-sublist" style={{ margin: '4px 0 0 12px' }}>
+                <span style={{ display: 'block', fontSize: 12 }}><UiLabel>{link.sublist.title}</UiLabel></span>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {link.sublist.links.map((item) => (
+                    <li key={item.href} style={{ marginBottom: 7 }}>
+                      <Link href={item.href} style={linkStyle}>
+                        <UiLabel>{item.label}</UiLabel>
                       </Link>
-                    )}
-                    {link.sublist && (
-                      <div className="footer-sublist" style={{ margin: '4px 0 0 12px' }}>
-                        <span style={{ display: 'block', fontSize: 12 }}><UiLabel>{link.sublist.title}</UiLabel></span>
-                        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                          {link.sublist.links.map((item) => (
-                            <li key={item.href} style={{ marginBottom: 7 }}>
-                              <Link href={item.href} style={linkStyle}>
-                                <UiLabel>{item.label}</UiLabel>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </details>
-        ))}
-      </nav>
-
-      {homeCompact && (
-        // KINEO-TAAFT-BADGE-2026-07-01 — verification embed, homepage only.
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px 14px', flexWrap: 'wrap', marginBottom: 18 }}>
-          <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer">
-            <img width={120} height={25} loading="lazy" decoding="async" src="https://media.theresanaiforthat.com/featured-on-taaft.png?width=600" alt="Featured on There's An AI For That" />
-          </a>
-          <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}><UiLabel>Launched on Fazier</UiLabel></a>
-        </div>
-      )}
-
-      {/* Legal + contact (preserved) */}
-      <div style={{ textAlign: 'center' }}>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+  const legal = (
+    <>
         {/* Real live stats — renders nothing when unavailable/low */}
         {showStats && (
           <div style={{ marginBottom: 10 }}>
@@ -424,6 +351,113 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
           </UiLabel></a>
         </div>
         <AdvertiserIdentity footer style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--muted)' }} />
+    </>
+  )
+  // KINEO-FIM-DA-HOME-2312 — dono 23/12: "essa parte a gente tem que inovar tudo". Na home e no conector o rodapé é curto: marca, seis
+  // caminhos, idioma e a linha legal inteira. Os guias, as ferramentas e as comparações continuam no HTML, num bloco só, fechado.
+  if (homeCompact) return (
+    <footer className="kineo-footer" data-home="">
+      <div className="kf-topo">
+        <Link href="/" className="kf-marca"><KineoBrandIcon size={34} /> Kineo</Link>
+        <nav className="kf-menu" aria-label="Footer">
+          <Link href={createEntryHref('film', '/studio', false)}><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></Link>
+          <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', false)}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>
+          <Link href={MADE_WITH_KINEO_HREF}>{MADE_WITH_KINEO_LABEL}</Link>
+          <Link href={MENU_CONNECTOR_HREF}>{MENU_CONNECTOR_LABEL}</Link>
+          <Link href="/pricing"><UiLabel>Pricing</UiLabel></Link>
+          <Link href="/partners"><RotuloZero>Affiliates</RotuloZero></Link>
+        </nav>
+        <InterfaceLanguageSelect />
+      </div>
+      <details className="kf-guias">
+        <summary><RotuloZero>Guides and comparisons</RotuloZero></summary>
+        <div>{navGroups.map((group) => <section key={group.title}><h2><UiLabel>{group.title}</UiLabel></h2>{lista(group)}</section>)}</div>
+      </details>
+      <div className="kf-legal">
+        <div>
+          {legal}
+        </div>
+        {/* KINEO-TAAFT-BADGE-2026-07-01 — verification embed. */}
+        <div className="kf-selos">
+          <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer">
+            <img width={120} height={25} loading="lazy" decoding="async" src="https://media.theresanaiforthat.com/featured-on-taaft.png?width=600" alt="Featured on There's An AI For That" />
+          </a>
+          <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}><UiLabel>Launched on Fazier</UiLabel></a>
+        </div>
+      </div>
+      <style dangerouslySetInnerHTML={{ __html: footerCss }} />
+    </footer>
+  )
+  return (
+    <footer
+      className="kineo-footer"
+      style={{
+        borderTop: '1px solid rgba(255,255,255,.06)',
+        padding: '32px 16px 28px',
+        marginTop: 24,
+        background: 'transparent',
+        color: 'var(--muted)',
+        fontSize: 12,
+        lineHeight: 1.5,
+      }}
+    >
+      {/* Brand + positioning tagline */}
+      <div style={{ textAlign: 'center', marginBottom: 22 }}>
+        <Link
+          href="/"
+          style={{ ...linkStyle, color: 'var(--text)', fontWeight: 800, fontSize: 15 }}
+        >
+          <KineoBrandIcon size={20} /> Kineo
+        </Link>
+        <p style={{ margin: '6px auto 0', maxWidth: 460, color: 'var(--muted)' }}><UiLabel>
+          Turn one idea into a ready-to-post faceless YouTube Short — script,
+          AI voiceover, AI scenes &amp; captions in a few minutes. </UiLabel><UiLabel>{ft(OFFER, 'Create, download and share up to 3 watermarked Fast videos every 24h, no card.', OFFER.copy.headline)}</UiLabel><UiLabel> Paid plans unlock clean MP4s.
+        </UiLabel></p>
+        <div style={{ marginTop: 16 }}><InterfaceLanguageSelect /></div>
+      </div>
+
+      {/* Internal navigation — improves crawl depth + accessibility */}
+      <nav
+        className="footer-navigation"
+        aria-label="Footer"
+        // KINEO-FOOTER-ALIGN-2026-08-15 — era flex-wrap com maxWidth 720: as 4
+        // colunas nao cabiam, a COMPARE caia pra segunda linha centralizada e o
+        // rodape parecia quebrado (print do fundador). Grid de colunas iguais,
+        // topo alinhado; auto-fit empilha sozinho no mobile.
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          alignItems: 'start',
+          gap: '28px 40px',
+          maxWidth: 1060,
+          margin: '0 auto 24px',
+          textAlign: 'left',
+        }}
+      >
+        {navGroups.map((group) => (
+          <details key={group.title} className="footer-group">
+            <summary>
+            <h2
+              style={{
+                margin: '0 0 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'var(--muted)',
+              }}
+            >
+              <UiLabel>{group.title}</UiLabel>
+            </h2>
+            </summary>
+            {lista(group)}
+          </details>
+        ))}
+      </nav>
+
+      {/* Legal + contact (preserved) */}
+      <div style={{ textAlign: 'center' }}>
+        {legal}
       </div>
       <style dangerouslySetInnerHTML={{ __html: footerCss }} />
     </footer>

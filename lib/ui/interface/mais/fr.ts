@@ -1,5 +1,6 @@
 // O que falta em interface/fr.ts: planos, rodapé e home, em francês. A tabela aprovada vem por cima.
 export const DICT: Record<string, string> = {
+  'Product': 'Produit',
   'What’s included': 'Ce qui est inclus',
   '/mo': '/mois',
   '≈ {1} finished film — {2} AI scenes': '≈ {1} film terminé — {2} scènes IA',

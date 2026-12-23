@@ -79,6 +79,7 @@ import LandingPlanPrice from '@/components/LandingPlanPrice'
 // cartão volta ao preço cheio aqui. As respostas da FAQ que mentiam moram em lib/growth/homeTextos.ts (espelho do JSON-LD).
 import Planos from '@/components/homeZero/Planos'
 import RotuloZero from '@/components/homeZero/Rotulo'
+import Fim from '@/components/homeZero/Fim'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { HOME_FAQ_EDITING_ANSWER, HOME_FAQ_TIME_ANSWER } from '@/lib/growth/homeTextos'
 import { formatCheckoutMoney, TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing' // KINEO-AEO-PRICE-TRUTH-2026-08-19
@@ -1212,6 +1213,11 @@ export default function KineoLanding({
   const criar = initialUser
     ? <Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link>
     : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>
+  // O mesmo Create da barra, grande, na última cena.
+  const seta = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+  const criarNoFim = initialUser
+    ? <Link className="hz-vai" href={createEntryHref('film', '/studio', isSignedIn)}><RotuloZero>Create</RotuloZero>{seta}</Link>
+    : <HomeFilmLink enableHandoff={handoffToFilm} className="hz-vai" data-purchase-start={showPlans || undefined} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}><RotuloZero>Create</RotuloZero>{seta}</HomeFilmLink>
   const planosZero = homeZero ?
       <div className="hz">
         <Planos signedIn={isSignedIn}
@@ -1376,6 +1382,7 @@ export default function KineoLanding({
       {useFilmCartoonShowcase ? <>
         <HomeTwoFormatShowcase signedIn={isSignedIn} openingOwner={initialUser?.id ?? null}
           planos={homeZero ? <><Kling4TrialNotice surface="home" />{boasVindas}{planosZero}</> : null} sobre={homeZero ? <>{sobreKineo}{comoFunciona}{perguntas}</> : null} />
+        {homeZero && <div className="hz"><Fim criar={criarNoFim} /></div>}
         {!homeZero && <Kling4TrialNotice surface="home" />}
       </> : <>
       {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)
