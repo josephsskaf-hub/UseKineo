@@ -10,7 +10,7 @@ import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { GRANDES_ZERO, PAREDE_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
 import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import { celular, useEmCena, useMovimento } from './emCena'
+import { useEmCena, useMovimento } from './emCena'
 import { Trecho } from './Parede'
 
 const PLANOS = [
@@ -33,7 +33,10 @@ function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number;
   const [manual, setManual] = useState<boolean | null>(null)
   const [sobre, setSobre] = useState(false)
   useEffect(() => { if (!movimento) setManual(null) }, [movimento])
-  const anda = naTela && !aberto && (manual ?? movimento)
+  const ligado = manual ?? movimento
+  // Cada quadro usa seu trecho curto. Pausar mantém o quadro atual e sair da tela libera os vídeos.
+  const montarTrechos = naTela && (movimento || manual !== null)
+  const anda = naTela && !aberto && ligado
   useEffect(() => {
     // Com o mouse ou o teclado em cima ninguém troca: o filme que a pessoa vai abrir é o que ela está vendo.
     if (!anda || sobre) return
@@ -47,13 +50,11 @@ function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number;
     }), ritmo)
     return () => clearInterval(relogio)
   }, [anda, sobre, ritmo, lista])
-  const tocam = naTela && (movimento || manual !== null) ? (celular() ? 2 : 3) : 0
-  const ligado = manual ?? movimento
   return <div ref={caixa} className="hz-exemplos" onPointerEnter={() => setSobre(true)} onPointerLeave={() => setSobre(false)}
     onFocus={e => { if (e.target.matches(':focus-visible')) setSobre(true) }} onBlur={() => setSobre(false)}>
     <div className="hz-quadros" data-lado={lado}>
       {filmes.map((id, i) => <button type="button" key={i} data-plan-film={id} aria-haspopup="dialog" aria-label={t('Watch') + ' · ' + PAREDE_ZERO[id].title} onClick={() => assiste(id)}>
-        <span key={id}><Trecho id={id} grande={grande} toca={i % 3 === 0 && i / 3 < tocam} parado={!anda} /></span></button>)}
+        <span key={id}><Trecho id={id} grande={grande} toca={montarTrechos} parado={!anda} /></span></button>)}
     </div>
     <button type="button" className="hz-pausa" data-plan-pause="" aria-label={t(ligado ? 'Pause the films' : 'Play the films')} onClick={() => setManual(!ligado)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ligado ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} /></svg></button>

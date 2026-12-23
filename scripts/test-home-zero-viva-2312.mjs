@@ -12,7 +12,7 @@ const D = 'components/homeZero/'
 const WALL = D + 'Parede.tsx', STEPS = D + 'Passos.tsx', PLANS = D + 'Planos.tsx', OPENING = D + 'Abertura.tsx', HOOKS = D + 'emCena.ts', BOX = 'components/home/HomeIdeaBox.tsx'
 
 /** A page small enough to read: hooks, elements with style and boxes, a clock and the two system preferences. */
-function screen({ calm = false } = {}) {
+function screen({ calm = false, width = 1600 } = {}) {
   let now = 0, turn = 0, dirty = false, current = null, root = null, timers = [], frames = []
   const listeners = new Map(), media = new Set()
   const on = (type, f) => listeners.set(type, [...(listeners.get(type) ?? []), f])
@@ -76,7 +76,7 @@ function screen({ calm = false } = {}) {
     throw Error('the page never settles')
   }
   const globals = {
-    window: { innerHeight: 1000, innerWidth: 1600, matchMedia: () => query, addEventListener: on, removeEventListener: off },
+    window: { innerHeight: 1000, innerWidth: width, matchMedia: () => query, addEventListener: on, removeEventListener: off },
     document: { hidden: false, readyState: 'complete', addEventListener() {}, removeEventListener() {} },
     navigator: {}, IntersectionObserver: class { constructor(f) { this.f = f } observe() { this.f([{ isIntersecting: true }]) } disconnect() {} },
     requestAnimationFrame: f => { frames.push([++turn, f]); return turn }, cancelAnimationFrame: id => { frames = frames.filter(([i]) => i !== id) },
@@ -174,16 +174,24 @@ const steps = o => live(STEPS, {}, o, {}, async page => {
 // 2. The films of each plan can be watched in full and paused.
 const none = { starter: null, basic: null, pro: null }, link = { mensal: '/m', anual: '/a' }
 const plansProps = { signedIn: false, links: { starter: link, basic: link, pro: link }, incluido: none }
-const plans = o => live(PLANS, plansProps, o, {}, async (page, load) => {
-  const { PAREDE_ZERO } = load('lib/home/homeZeroParede')
+const plans = (o, width = 1600) => live(PLANS, plansProps, o, { width }, async (page, load) => {
+  const { PAREDE_ZERO, trechoDaParede } = load('lib/home/homeZeroParede')
   const films = () => page.find(e => 'data-plan-film' in e.props), names = () => films().map(e => e.props['data-plan-film']).join()
   const playing = () => page.find(e => e.type === 'video' && !e.props.controls && !e.paused).length
   const pauses = () => page.find(e => 'data-plan-pause' in e.props)
+  const checkPreviews = () => {
+    for (const [i, tile] of films().entries()) {
+      const clip = tile.all.find(e => e.type === 'video')
+      assert.ok(clip && !clip.paused, 'every plan preview plays at ' + width + 'px, tile ' + i)
+      assert.equal(clip.props.src, trechoDaParede(tile.props['data-plan-film'], i === 0))
+      assert.ok(clip.props.muted && clip.props.loop && clip.props.playsInline)
+    }
+  }
   assert.equal(films().length, 14, 'one button for each film')
   assert.ok(page.all.every(e => !(e.props['aria-hidden'] && e.all.some(k => k.type === 'button'))), 'no button is hidden from the keyboard')
   assert.equal(pauses().length, 3, 'one pause for each plan')
   await page.pass(200)
-  assert.ok(playing() > 0, 'the films move')
+  checkPreviews()
   for (const b of pauses()) await page.fire(b, 'onClick')
   assert.equal(playing(), 0, 'pause stops the films')
   assert.ok(pauses().every(b => b.props['aria-label'] === 'Play the films'))
@@ -191,7 +199,7 @@ const plans = o => live(PLANS, plansProps, o, {}, async (page, load) => {
   assert.equal(names(), still, 'pause stops the exchange')
   for (const b of pauses()) await page.fire(b, 'onClick')
   await page.pass(4000)
-  assert.ok(playing() > 0, 'play starts them again'); assert.notEqual(names(), still)
+  checkPreviews(); assert.notEqual(names(), still)
   const chosen = films()[2], film = PAREDE_ZERO[chosen.props['data-plan-film']]
   assert.equal(chosen.props['aria-label'], 'Watch · ' + film.title)
   await page.fire(chosen, 'onClick')
@@ -200,10 +208,11 @@ const plans = o => live(PLANS, plansProps, o, {}, async (page, load) => {
   assert.equal(playing(), 0, 'the others wait')
   const open = names(); await page.pass(5000); assert.equal(names(), open)
   dialog.close(); await page.pass(50)
-  assert.equal(page.find(e => e.type === 'dialog').length, 0); assert.ok(playing() > 0, 'and come back')
+  assert.equal(page.find(e => e.type === 'dialog').length, 0); checkPreviews()
   // Reduced motion: nothing moves alone, and the person may still ask.
   await page.calm(true); assert.equal(playing(), 0, 'calm stops the films')
-  await page.fire(pauses()[0], 'onClick'); await page.pass(50); assert.ok(playing() > 0, 'the person asked')
+  await page.fire(pauses()[2], 'onClick'); await page.pass(50)
+  assert.equal(playing(), 9, 'manual play starts only the requested Studio grid')
 })
 
 // 3. The ChatGPT line sits under the box, so it cannot send anybody further down.
@@ -243,7 +252,7 @@ const opening = o => live(OPENING, { signedIn: false, play() {} }, o, {}, async 
   await arrive('tigre'); assert.equal(name(front()), 'tigre'); assert.equal(covers().length, 1)
 })
 
-const cases = { wall, steps, plans, chatgpt, opening }
+const cases = { wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
 for (const run of Object.values(cases)) await run({})
 
 const broken = [
@@ -253,6 +262,7 @@ const broken = [
   ['steps', STEPS, "el.style.removeProperty('opacity')", '', /three steps in sight/],
   ['steps', STEPS, "el.style.removeProperty('transform')", '', /nothing stays out of place/],
   ['plans', PLANS, 'data-lado={lado}>', 'data-lado={lado} aria-hidden="true">', /no button is hidden/],
+  ['plans', PLANS, 'toca={montarTrechos}', 'toca={montarTrechos && i % 3 === 0}', /every plan preview plays/],
   ['plans', PLANS, 'parado={!anda}', '', /pause stops the films/],
   ['plans', PLANS, 'if (!anda || sobre) return', 'if (sobre) return', /pause stops the exchange/],
   ['plans', PLANS, 'onClick={() => assiste(id)}', '', /watch opens the whole film/],
