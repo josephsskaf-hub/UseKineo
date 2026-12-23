@@ -1,0 +1,193 @@
+// Home of 23/12: the film that fills the screen, the film opened in layers, the wall, what you can create and the plans at the end.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const React = require('react')
+const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
+const { renderToStaticMarkup } = require('react-dom/server')
+const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const HOME = 'components/homeZero/'
+const F = {
+  opening: HOME + 'Abertura.tsx', create: HOME + 'Criar.tsx', steps: HOME + 'Passos.tsx', wall: HOME + 'Parede.tsx', plans: HOME + 'Planos.tsx',
+  home: HOME + 'HomeZero.tsx', hooks: HOME + 'emCena.ts', css: HOME + 'homeZero.css', label: HOME + 'Rotulo.tsx',
+  scenes: 'lib/home/homeZeroCenas.ts', films: 'lib/home/homeZeroParede.ts', text: 'lib/home/homeZeroTexto.ts',
+  box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx',
+}
+const count = (text, pattern) => (text.match(pattern) || []).length
+const exists = url => assert.ok(fs.statSync('public' + url, { throwIfNoEntry: false })?.size > 0, 'missing file ' + url)
+
+/** Frames per second of an MP4, read from its video track. */
+function fps(file) {
+  const b = fs.readFileSync(file)
+  const inside = (start, end, name) => {
+    const found = []
+    for (let i = start; i + 8 <= end;) {
+      const size = b.readUInt32BE(i)
+      if (size < 8) break
+      if (b.toString('latin1', i + 4, i + 8) === name) found.push([i + 8, i + size])
+      i += size
+    }
+    return found
+  }
+  const [moov] = inside(0, b.length, 'moov')
+  for (const trak of inside(...moov, 'trak')) {
+    const [mdia] = inside(...trak, 'mdia'), [hdlr] = inside(...mdia, 'hdlr')
+    if (b.toString('latin1', hdlr[0] + 8, hdlr[0] + 12) !== 'vide') continue
+    const [mdhd] = inside(...mdia, 'mdhd'), long = b[mdhd[0]] === 1
+    const scale = b.readUInt32BE(mdhd[0] + (long ? 20 : 12))
+    const [minf] = inside(...mdia, 'minf'), [stbl] = inside(...minf, 'stbl'), [stts] = inside(...stbl, 'stts')
+    let frames = 0, time = 0
+    for (let i = 0; i < b.readUInt32BE(stts[0] + 4); i++) {
+      const n = b.readUInt32BE(stts[0] + 8 + i * 8)
+      frames += n
+      time += n * b.readUInt32BE(stts[0] + 12 + i * 8)
+    }
+    return Math.round(frames * scale / time)
+  }
+  throw Error('no video track in ' + file)
+}
+
+/** What the server sends, with and without an account, in one language. */
+function render(overrides, language = 'en', signedIn = false) {
+  const load = loader({
+    '@/components/LiveStatsBadge': { __esModule: true, default: () => null },
+    'next/link': { __esModule: true, default: ({ prefetch, ...p }) => React.createElement('a', p) },
+    '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => language },
+    '@/lib/siteNovoContext': { useSiteNovoActive: () => true },
+    '@/lib/analytics': { trackEvent: () => { throw Error('tracked during render') } },
+  }, overrides)
+  return { load, html: renderToStaticMarkup(React.createElement(load('components/home/HomeTwoFormatShowcase').default, { signedIn })) }
+}
+
+function check(overrides = {}) {
+  const src = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, overrides[f] ?? read(f)]))
+  const { load, html } = render(overrides)
+
+  // The addresses that ads, links and search already use, once each, and one heading for the page.
+  for (const id of ['how', 'how-it-works', 'samples', 'edition-idea']) assert.equal(count(html, new RegExp(`id="${id}"`, 'g')), 1, 'one #' + id)
+  assert.equal(count(html, /<h1[ >]/g), 1, 'one h1')
+  const steps = html.split('class="hz-passos"')[1].split('</section>')[0]
+  assert.equal(count(steps, /<li/g), 3, 'three steps')
+  for (const text of ['Type a topic', 'Kineo builds it', 'Download &amp; post']) assert.ok(steps.includes(text), text)
+
+  // Light: no video before the page loads; only the first cover is asked for with priority.
+  assert.doesNotMatch(html, /<video|autoplay/i, 'no video in the server HTML')
+  assert.equal(count(html, /fetchPriority="high"/gi), 1, 'one priority image')
+  assert.match(src.opening, /window\.addEventListener\('load', pronta\)/, 'the film waits for the page')
+  assert.match(src.opening, /tocou === cena\.nome && proxima\.pronto/, 'the next film waits for this one')
+  // Below 768 px the body scrolls: every listener has to hear it and to leave the same way.
+  for (const k of ['home', 'create', 'hooks']) {
+    assert.equal(count(src[k], /addEventListener\('scroll'/g), count(src[k], /addEventListener\('scroll', \w+, \{ passive: true, capture: true \}\)/g), 'capture ' + k)
+    assert.equal(count(src[k], /addEventListener\('scroll'/g), count(src[k], /removeEventListener\('scroll', \w+, true\)/g), 'release ' + k)
+  }
+  // Reduced motion and data saving stop every film.
+  assert.match(src.hooks, /prefers-reduced-motion: reduce/)
+  assert.match(src.hooks, /setLivre\(calmo\?\.matches === false && !poupa\)/, 'motion guard')
+
+  // Every file on the screen exists; a scene only asks for a film that is there.
+  const { CENAS_ZERO, NAVIO, NAVIO_VIVO, capaZero, miniZero, videoZero } = load(F.scenes)
+  const { isKidsCharacterId } = load('lib/kidsCartoon/kidsCartoon')
+  exists(NAVIO); exists(NAVIO_VIVO)
+  assert.equal(CENAS_ZERO.length, 6)
+  for (const c of CENAS_ZERO) {
+    for (const phone of [false, true]) { exists(capaZero(c.nome, phone)); if (c.pronto) exists(videoZero(c.nome, phone)) }
+    exists(miniZero(c.nome))
+    assert.match(c.cor, /^#[0-9a-f]{6}$/)
+    if (c.tipo === 'cartoon') assert.ok(isKidsCharacterId(c.personagem), 'character ' + c.nome)
+  }
+  // Two or more clips at 24 frames slow the whole page to 30: the small ones are all at 60.
+  const { PAREDE_ZERO, FILEIRAS_ZERO, PLANOS_ZERO, GRANDES_ZERO } = load(F.films)
+  assert.deepEqual(FILEIRAS_ZERO.flat().sort(), Object.keys(PAREDE_ZERO).sort(), 'every film of the wall once')
+  assert.equal(FILEIRAS_ZERO.flat().length, 30)
+  for (const f of Object.values(PAREDE_ZERO)) if (f.src.startsWith('/')) exists(f.src)
+  const clips = [...FILEIRAS_ZERO.flat(), ...PLANOS_ZERO, ...GRANDES_ZERO.map(id => id + '-g')]
+  for (const id of new Set(clips)) {
+    exists(`/home-zero/parede/${id}.mp4`)
+    exists(`/home-zero/parede/${id}.webp`)
+    assert.equal(fps(`public/home-zero/parede/${id}.mp4`), 60, 'frames ' + id)
+  }
+
+  // One light: the scene writes it once, and the button of the menu, the main button and the plans read it.
+  assert.match(src.opening, /closest\('main'\)\?\.style\.setProperty\('--hz-luz', cena\.cor\)/, 'the scene gives the light')
+  assert.match(src.css, /--luz:var\(--hz-luz,#f3b66a\);/, 'the page follows the light')
+  const create = src.css.split('/* Create: o botão mais forte da barra. */')[1].split('}')[0]
+  assert.match(create, /background:var\(--hz-luz,#f3b66a\)!important/, 'Create follows the light')
+  assert.match(src.css, /\.hz \.hz-vai \{[^}]*background:var\(--luz\)/, 'Generate follows the light')
+  // The line under each word always has its place, so lighting one word never moves the others.
+  assert.match(src.css, /\.hz \.hz-criar li>span \{ display:block;[^}]*opacity:0;/, 'the line keeps its place')
+  assert.doesNotMatch(src.css, /\.hz-criar li(?:\.acesa)?>span \{[^}]*(?:display:none|height:0|position:absolute)/)
+
+  // The same page for everybody, no price typed by hand, no engine that left the house.
+  for (const k of ['opening', 'create', 'steps', 'wall', 'plans', 'home', 'hooks', 'label', 'scenes', 'films', 'text']) {
+    assert.doesNotMatch(src[k], /userAgent|referrer|country|geolocation/i, 'same page for everybody: ' + k)
+    assert.doesNotMatch(src[k], /[$€£]\s?\d|R\$|\bUS\$/, 'typed price: ' + k)
+    assert.doesNotMatch(src[k], /minimax|hailuo|\bH3\b/, 'engine: ' + k)
+  }
+
+  // Plans: after the questions, and each tab goes to its own checkout.
+  const landing = src.landing.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  assert.ok(landing.indexOf('<Planos') > landing.lastIndexOf('id="faq"'), 'plans come last')
+  assert.match(landing, /annualHref = \(tier: [^)]*\) => pricingCheckoutHref\(`\/api\/stripe\/checkout\?tier=\$\{tier\}&billing=annual`, isSignedIn\)/, 'annual checkout')
+  const tiers = ['starter', 'basic', 'pro']
+  const links = Object.fromEntries(tiers.map(t => [t, { mensal: '/m-' + t, anual: '/a-' + t }]))
+  const { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney } = load('lib/checkoutPricing')
+  const { contaDeFilmes } = load('lib/contaDeFilmes')
+  for (const annual of [false, true]) {
+    const tab = loader({
+      react: { ...React, useState(x) { return React.useState(annual && x === false ? true : x) } },
+      '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useUiCopy: () => en => en, useInterfaceLanguage: () => 'en' },
+      '@/lib/analytics': { trackEvent: () => { throw Error('tracked during render') } },
+      '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, launch: () => true }) },
+      '@/components/LandingPlanPrice': { __esModule: true, default: () => 'MONTHLY' },
+      './Parede': { Trecho: () => null }, './emCena': { useEmCena: () => false, useMovimento: () => false, celular: () => false },
+    }, overrides)(F.plans)
+    const plans = renderToStaticMarkup(React.createElement(tab.default, { signedIn: false, links, incluido: { starter: null, basic: null, pro: null } }))
+    assert.equal(count(plans, /id="pricing"/g), 1)
+    for (const t of tiers) {
+      const card = plans.split(`data-tier="${t}"`)[1].split('</article>')[0]
+      assert.ok(card.includes(`href="${annual ? '/a-' : '/m-'}${t}"`), (annual ? 'annual ' : 'monthly ') + t)
+      assert.equal(card.includes(formatCheckoutMoney('usd', ANNUAL_PRICES[t].usd)), annual, 'price ' + t)
+      assert.ok(card.includes(`<b>${contaDeFilmes(TIER_CREDITS[t]).padrao60}</b>`), 'films ' + t)
+      assert.ok(card.includes(String(TIER_CREDITS[t])), 'credits ' + t)
+    }
+  }
+
+  // Every sentence in the five languages, and the page follows the language.
+  const { TEXTO_ZERO } = load(F.text)
+  for (const [en, others] of Object.entries(TEXTO_ZERO)) {
+    assert.equal(others.length, 5, en)
+    assert.ok(others.every(x => x.trim()), 'translation of ' + en)
+    for (const x of others) assert.deepEqual(x.match(/\{\w+\}/g), en.match(/\{\w+\}/g), 'fields of ' + en)
+  }
+  for (const c of CENAS_ZERO) assert.ok(TEXTO_ZERO[c.frase], 'translation of ' + c.nome)
+  assert.match(render(overrides, 'pt').html, /Gerar vídeo<svg/)
+  assert.match(render(overrides, 'ar').html, /Generate video<svg/)
+  // The free film line speaks to visitors only.
+  assert.match(html, /data-home-idea-free/)
+  assert.doesNotMatch(render(overrides, 'en', true).html, /data-home-idea-free/, 'account sees no visitor line')
+}
+check()
+
+// Each protection has to fail when what it protects is broken.
+const broken = [
+  [F.steps, 'id="how-it-works"', 'id="steps"', /one #how-it-works/],
+  [F.opening, 'closest(\'main\')?.style.setProperty(\'--hz-luz\', cena.cor)', 'closest(\'main\')', /the scene gives the light/],
+  [F.css, 'background:var(--hz-luz,#f3b66a)!important', 'background:#f3b66a!important', /Create follows the light/],
+  [F.css, '.hz .hz-criar li>span { display:block;', '.hz .hz-criar li>span { display:none;', /the line keeps its place/],
+  [F.create, "removeEventListener('scroll', pede, true)", "removeEventListener('scroll', pede)", /release create/],
+  [F.hooks, 'calmo?.matches === false && !poupa', 'true', /motion guard/],
+  [F.scenes, "personagem: 'orbit'", "personagem: 'nobody'", /character robo/],
+  [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
+  [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],
+  [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],
+  [F.landing, '&billing=annual`, isSignedIn)', '`, isSignedIn)', /annual checkout/],
+  [F.text, "'Generate video': ['Gerar vídeo'", "'Generate video': [''", /translation of Generate video/],
+  [F.home, 'if (!zero || !menu) return', 'if (!zero || !menu || document.referrer) return', /same page for everybody/],
+]
+for (const [file, from, to, reason] of broken) {
+  const source = read(file)
+  assert.ok(source.includes(from), 'mutation lost its place: ' + from)
+  assert.throws(() => check({ [file]: source.replace(from, () => to) }), reason, from)
+}
+console.log(`Home zero · addresses, light, files, 60 fps, plans, languages · ${broken.length} mutations detected.`)
