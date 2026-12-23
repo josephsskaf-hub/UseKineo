@@ -22,9 +22,11 @@ type CastProps = {
   selected: KidsCharacterId
   busy: boolean
   choose: (character: KidsCharacterId) => void
+  /** O retrato grande, para quem tem um. */
+  foto?: (character: KidsCharacterId) => string | undefined
 }
 
-export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
+export function CartoonCast({ cast, selected, busy, choose, foto }: CastProps) {
   const t = useUiCopy(), naLingua = useNaLingua()
   const dialog = useRef<HTMLDialogElement>(null)
   const [opened, setOpened] = useState(false)
@@ -37,7 +39,7 @@ export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
   const tile = (actor: KidsCharacter) => <button key={actor.id} type="button" aria-pressed={actor.id === selected}
     disabled={busy} onClick={()=>{dialog.current?.close();choose(actor.id)}} data-cast-choice={actor.id}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img alt="" loading="lazy" src={actor.portrait} width={136} height={136}/>
+    <img alt="" loading="lazy" src={foto?.(actor.id) ?? actor.portrait} width={136} height={136}/>
     <strong>{actor.name}</strong>
   </button>
   return naLingua(<>
@@ -45,7 +47,7 @@ export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
       {featured.map(actor => <button key={actor.id} type="button" aria-pressed={actor.id === selected} disabled={busy}
         data-cartoon-actor={actor.id} onClick={() => choose(actor.id)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" width="44" height="44" src={actor.portrait} />
+        <img alt="" width="44" height="44" src={foto?.(actor.id) ?? actor.portrait} />
         {actor.name}
       </button>)}
       <button type="button" className="toon-more" aria-haspopup="dialog" disabled={busy}
@@ -82,7 +84,7 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
   return naLingua(<div className="toon-paths">
     <div className="toon-path-heading">
       <span>{t('Choose what happens next')}</span>
-      {revert && <button type="button" disabled={busy} data-cartoon-revert="" onClick={revert}>Restore my idea</button>}
+      {revert && <button type="button" disabled={busy} data-cartoon-revert="" onClick={revert}>{t('Restore my idea')}</button>}
     </div>
     <div className="toon-path-options" role="group" aria-label="Story ideas">
       {world.paths.map((path, i) => {

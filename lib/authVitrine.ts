@@ -1,4 +1,4 @@
-// Os filmes da tela de entrar e criar conta: as seis cenas da home (lib/home/homeZeroCenas.ts), na ordem de quem chega.
+// Os filmes da tela de entrar e criar conta: as cenas da home (lib/home/homeZeroCenas.ts), na ordem de quem chega.
 // Quem vem de Cartoons vê os cartoons, quem vem de Films vê os filmes, e quem chega sem origem vê os dois, começando por filme.
 import { normalizeInternalRedirect } from '@/lib/authRedirect'
 import { CENAS_ZERO, type CenaZero } from '@/lib/home/homeZeroCenas'

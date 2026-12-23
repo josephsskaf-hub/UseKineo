@@ -27,14 +27,14 @@ export const IDEIAS_DE_FILME = [
   { id: 'antena', frase: 'An antenna in the desert picks up the same signal every night.' },
 ] as const
 
-type Historia = { id: KidsCharacterId; frase: string; /** Sem `midia`, a carta usa o retrato grande do personagem. */ midia?: string; /** Só a capa: não há filme com 720 de largura. */ parada?: boolean; /** A frase é a ideia inteira, como na abertura. */ daAbertura?: boolean; /** Personagem da abertura: leva a etiqueta Kineo Originals. */ original?: boolean }
+type Historia = { id: KidsCharacterId; frase: string; /** Sem `midia`, a carta usa o retrato grande do personagem. */ midia?: string; /** A frase é a ideia inteira, como na abertura. */ daAbertura?: boolean; /** Personagem da abertura: leva a etiqueta Kineo Originals. */ original?: boolean }
 const HISTORIAS: readonly Historia[] = [
   { id: 'lumi', midia: 'raposinha', daAbertura: true, original: true, frase: 'A little fox crosses the night sky on a paper bird.' },
   { id: 'otto', midia: 'robo', original: true, frase: 'Finds the last green leaf and wakes a garden.' },
   { id: 'tilly', midia: 'menina', original: true, frase: 'Shares her lantern with a sleepy giant.' },
+  { id: 'fynn', midia: 'fynn', original: true, frase: 'Is afraid of his own fire.' },
   { id: 'lumi', midia: 'lumi', frase: 'Lights the way home for the last firefly.' },
-  { id: 'fynn', midia: 'fynn', parada: true, frase: 'Is afraid of his own fire.' },
-  { id: 'tico', midia: 'tico', parada: true, frase: 'Hides from the sun and starts a shadow show.' },
+  { id: 'miso', frase: 'Kneads two small doughs into one big heart.' },
   { id: 'nina', frase: 'Hears someone answer from inside a shell.' },
   { id: 'kiko', frase: 'Chases a flying seed through the clouds.' },
   { id: 'zuri', frase: 'Follows a glowing pawprint into the jungle.' },
@@ -47,4 +47,4 @@ const PASTA = '/home-zero/ideias/'
 export const capaDaIdeia = (id: string) => `${PASTA}${id}.webp`
 export const trechoDaIdeia = (id: string) => `${PASTA}${id}.mp4`
 /** O retrato grande de quem ainda tem o retrato antigo, de 540 de largura. */
-export const retratoGrande = (personagem: string) => HISTORIAS.some(h => h.id === personagem && h.midia === personagem) ? capaDaIdeia(personagem) : undefined
+export const retratoGrande = (personagem: string) => ['lumi', 'fynn', 'tico'].includes(personagem) ? capaDaIdeia(personagem) : undefined

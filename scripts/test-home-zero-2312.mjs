@@ -137,7 +137,8 @@ function check(overrides = {}) {
   const { CENAS_ZERO, NAVIO, NAVIO_VIVO, capaZero, miniZero, videoZero } = load(F.scenes)
   const { isKidsCharacterId, kidsCharacter } = load('lib/kidsCartoon/kidsCartoon')
   exists(NAVIO); exists(NAVIO_VIVO)
-  assert.equal(CENAS_ZERO.length, 6)
+  assert.equal(CENAS_ZERO.length, 8)
+  for (const kind of ['film', 'cartoon']) assert.equal(CENAS_ZERO.filter(c => c.tipo === kind).length, 4, 'four cards: ' + kind)
   for (const c of CENAS_ZERO) {
     for (const phone of [false, true]) { exists(capaZero(c.nome, phone)); if (c.pronto) exists(videoZero(c.nome, phone)) }
     exists(miniZero(c.nome))

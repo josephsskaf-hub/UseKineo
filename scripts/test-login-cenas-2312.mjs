@@ -10,9 +10,9 @@ const LIB = 'lib/authVitrine.ts'
 function regras(V) {
   const r = []
   const tipos = o => V.cenasDaEntrada(o).map(c => c.tipo).join()
-  r.push(['cartoons: só as três de cartoon', tipos('cartoon') === 'cartoon,cartoon,cartoon'])
-  r.push(['filmes: só as três de filme', tipos('film') === 'film,film,film'])
-  r.push(['sem origem: alterna, começando por filme', tipos(null) === 'film,cartoon,film,cartoon,film,cartoon' && new Set(V.cenasDaEntrada(null).map(c => c.nome)).size === 6])
+  r.push(['cartoons: só as quatro de cartoon', tipos('cartoon') === 'cartoon,cartoon,cartoon,cartoon'])
+  r.push(['filmes: só as quatro de filme', tipos('film') === 'film,film,film,film'])
+  r.push(['sem origem: alterna, começando por filme', tipos(null) === 'film,cartoon,film,cartoon,film,cartoon,film,cartoon' && new Set(V.cenasDaEntrada(null).map(c => c.nome)).size === 8])
   for (const [caminho, tipo] of [
     ['/create/cartoon', 'cartoon'], ['/create/cartoon?draft=abc&step=2', 'cartoon'], ['/kids-cartoon', 'cartoon'], ['/es/create/cartoon', 'cartoon'],
     ['/create/film?draft=abc#x', 'film'], ['/studio/create', 'film'], ['/generate', 'film'], ['/film-60', 'film'],

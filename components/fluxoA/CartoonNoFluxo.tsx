@@ -168,7 +168,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
   const rosto = retratoGrande(k.character) ?? k.char.portrait
   // A carta da frente da revisão é a cena da ideia escolhida, na abertura ou em More ideas. Texto da pessoa segue com o retrato.
   const escolhida = HISTORIAS_PRONTAS.find(h => h.id === k.character && h.midia && (h.midia === CENAS.find(c => c.personagem === k.character && mesmaIdeia(c.frase, k.idea, true))?.nome || k.idea.startsWith(h.ideia)))?.midia
-  const daFrente = escolhida ? { imagem: capaDaIdeia(escolhida), video: HISTORIAS_PRONTAS.some(h => h.midia === escolhida && h.parada) ? undefined : trechoDaIdeia(escolhida) } : { imagem: rosto }
+  const daFrente = escolhida ? { imagem: capaDaIdeia(escolhida), video: trechoDaIdeia(escolhida) } : { imagem: rosto }
   const retrato = { id: k.character, capa: rosto, foco: '50% 40%' }
 
   // A caixa clara é da primeira tela. Continuação e revisão seguem com o texto grande.
@@ -186,13 +186,13 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
     <Topo produto="cartoon" passo={passo} voltar={revisando ? { Idea: k.backToIdea } : undefined} visitante={k.visitante} />
 
     {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
-      {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
+      {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} foto={retratoGrande} /></div>}
       {anterior && <div className="fa-anterior"><PreviousCartoon key={anterior + k.character} id={anterior} character={k.character} part={k.episodeNumber} /></div>}
       {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, ...(i ? { imagem: rosto } : daFrente) }))} legenda={`${k.char.name} · ${t(`${k.duration} s`)} · ${k.languageLabel}`} />}
 
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {tela === 'cast'
-          ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia"><bdi>{ideia ? ideia : k.char.kind[k.ideaLang]}</bdi> <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
+          ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia"><bdi>{ideia ? (world?.paths.some(p => ideia.startsWith(p.idea)) ? `${k.char.name} ${ideia}` : ideia) : k.char.kind[k.ideaLang]}</bdi> <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
           : <h1 id="fa-titulo" className={caixa ? 'fa-pergunta' : 'fa-leitor'}>{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
         {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {t(`${k.duration} s`)}{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
         {tela !== 'cast' && (caixa ? <CaixaDaIdeia campo={campo} falta={falta} pe={<>
@@ -247,8 +247,8 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
 
     {ideias && <Ideias fechar={() => setIdeias(false)} cartas={HISTORIAS_PRONTAS.flatMap(h => {
       const ator = k.characters.find(x => x.id === h.id)
-      const filme = h.midia && !h.parada ? h.midia : undefined
-      return ator ? [{ id: h.chave, titulo: h.daAbertura ? undefined : ator.name, texto: t(h.frase), filme, imagem: filme ? undefined : h.midia ? capaDaIdeia(h.midia) : ator.portrait, selo: h.original ? 'Kineo Originals' : undefined, dados: { 'data-cx-exemplo': h.chave }, usar: () => usarHistoria(h.id, h.daAbertura ? ideiaDe(h.ideia) : h.ideia) }] : []
+      const filme = h.midia
+      return ator ? [{ id: h.chave, titulo: h.daAbertura ? undefined : ator.name, texto: t(h.frase), filme, imagem: filme ? undefined : ator.portrait, selo: h.original ? 'Kineo Originals' : undefined, dados: { 'data-cx-exemplo': h.chave }, usar: () => usarHistoria(h.id, h.daAbertura ? ideiaDe(h.ideia) : h.ideia) }] : []
     })}>
       <div className="fa-prontas" role="group" aria-label={t('Quick ideas')} data-cx-ideias="">{KIDS_IDEAS.map((i, n) => <button key={i.id} type="button" data-kids-idea={i.id} disabled={k.busy} onClick={() => usarIdeia(i.id, n + 1)}>{i[k.ideaLang]}</button>)}</div>
     </Ideias>}

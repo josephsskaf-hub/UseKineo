@@ -1186,6 +1186,8 @@ export const DICT: Record<string, string> = {
   'A whale rises beside a sailor who stopped believing.': 'לווייתן עולה ליד מלח שכבר הפסיק להאמין.',
   'A tiger runs out of the winter forest, straight at you.': 'טיגריס רץ מתוך היער החורפי, ישר אליכם.',
   'The last astronaut walks toward a planet that should not be there.': 'האסטרונאוט האחרון צועד אל כוכב לכת שלא אמור להיות שם.',
+  'The midnight train stops for one passenger.': 'רכבת חצות עוצרת בשביל נוסע אחד.',
+  'A tiny dragon meets his very first flame.': 'דרקון קטן פוגש את הלהבה הראשונה שלו.',
   'A little fox crosses the night sky on a paper bird.': 'שועל קטן חוצה את שמי הלילה על ציפור נייר.',
   'An old robot finds the last green leaf in the world.': 'רובוט זקן מוצא את העלה הירוק האחרון בעולם.',
   'A girl with a lantern wakes the giant of the forest.': 'ילדה עם פנס מעירה את ענק היער.',

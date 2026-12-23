@@ -9,6 +9,7 @@ const nomes = [
   ...readdirSync(new URL('../' + PASTA, import.meta.url)).map(n => PASTA + n),
   'lib/ui/fluxoACopy.json', 'lib/create/release.ts', 'lib/create/access.ts', 'app/create/[tab]/page.tsx', 'app/(dashboard)/studio/create/page.tsx',
   'app/(dashboard)/generate/GenerateClient.tsx', 'app/pricing/PricingClient.tsx', 'components/ConsentManager.tsx',
+  'components/create/StoryGuests.tsx', 'components/create/StoryGuests.module.css', 'components/create/CartoonPaths.tsx', 'components/create/cartoon-paths.css',
   'components/create/StudioNaMoldura.tsx', 'components/create/KidsCartoonNaCaixa.tsx', 'components/create/CaixaNovaDoFilme.tsx', 'components/create/CaixaNovaDoCartoon.tsx',
   'lib/produtosVisiveis.ts', 'components/create/CreateTabs.tsx', 'lib/home/homeZeroCenas.ts', 'lib/home/homeZeroParede.ts', 'lib/kidsCartoon/kidsCartoon.ts',
   'components/kidsCartoon/KidsCartoonTemplate.tsx', 'components/kidsCartoon/CartoonPlanDialog.tsx',
@@ -145,7 +146,7 @@ const REGRAS = {
     return comNumeros(t, 'Filming scene 2 of 14') === 'Rodando la escena 2 de 14' && comNumeros(t, 'Take 3') === 'Take 3'
   },
   'o desenho vira para o hebraico (nada preso à esquerda ou à direita)'(a) {
-    return Object.entries(a).filter(([n]) => n.endsWith('.css')).every(([, s]) => !/(^|[\s;{])((margin|padding|border)-(left|right)|left|right)\s*:(?!\s*auto)|text-align:\s*(left|right)|float:/m.test(s.replace(/\/\*[\s\S]*?\*\//g, '')))
+    return Object.entries(a).filter(([n]) => n.endsWith('.css')).every(([, s]) => !/(^|[\s;{])((margin|padding|border)-(left|right)|left|right)\s*:(?!\s*auto)|text-align:\s*(left|right)|float:(?!\s*inline)/m.test(s.replace(/\/\*[\s\S]*?\*\//g, '')))
   },
   'os planos usam o botão e o destino de sempre'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], p = a['app/pricing/PricingClient.tsx'], d = a['components/kidsCartoon/CartoonPlanDialog.tsx']
@@ -202,9 +203,9 @@ const REGRAS = {
     const nomes = new RegExp('\\b(' + elenco.map(m => m[2]).join('|') + ')\\b')
     return elenco.length > 20 && IDEIAS_DE_FILME.every(i => !desenhos.has(i.id) && !nomes.test(i.frase) && !/\b(cat|kitten|puppy|cartoon|wizard)\b/i.test(i.frase))
   },
-  'os três personagens da abertura levam a etiqueta Kineo Originals'(a) {
+  'os quatro personagens da abertura levam a etiqueta Kineo Originals'(a) {
     const { HISTORIAS_PRONTAS } = ideiasDe(a), { CENAS_ZERO } = executar(a['lib/home/homeZeroCenas.ts'], {})
-    return HISTORIAS_PRONTAS.filter(h => h.original).map(h => h.midia).join() === CENAS_ZERO.filter(c => c.tipo === 'cartoon').map(c => c.nome).join() && HISTORIAS_PRONTAS.slice(0, 3).every(h => h.original)
+    return HISTORIAS_PRONTAS.filter(h => h.original).map(h => h.midia).join() === CENAS_ZERO.filter(c => c.tipo === 'cartoon').map(c => c.nome).join() && HISTORIAS_PRONTAS.slice(0, 4).every(h => h.original)
       && a[PASTA + 'CartoonNoFluxo.tsx'].includes("selo: h.original ? 'Kineo Originals' : undefined") && a[PASTA + 'Ideias.tsx'].includes('{c.selo && <small>{c.selo}</small>}') && /\.fa-ideias-grade small \{[^}]*inset-inline-start/.test(a[PASTA + 'fluxoA.css'])
   },
   'a carta da frente do roteiro é a cena da ideia escolhida'(a) {
@@ -219,6 +220,22 @@ const REGRAS = {
     return cartas.length === 20 && escolhida && escolheu.props.c.texto === tigre && e(depois, 'tigre-p') && e(editou, 'tigre-p') && depois.fundo().every(c => !c.imagem.includes('tigre')) && e(chegaLeao, 'ideias/leao') && e(filme(a, tigre, baleia), 'tigre-p') && Object.values(d).every(l => e(filme(a, l[tigre]), 'tigre-p')) && e(doOutro, 'tigre-p')
       && e(daPessoa, 'baleia-p') && !daPessoa.frente().video && e(alheio, 'b.webp')
       && e(desenho(a, 'lumi', raposa), 'ideias/raposinha') && e(desenho(a, 'lumi', d.fr[raposa]), 'ideias/raposinha') && e(desenho(a, 'lumi', 'historia lumi'), 'ideias/lumi') && e(desenho(a, 'otto', 'historia otto'), 'ideias/robo') && e(desenho(a, 'nina', 'historia nina'), 'retrato/nina') && e(desenho(a, 'otto', 'My robot sings.'), 'retrato/otto')
+  },
+  'são quatro cartas em Films e quatro em Cartoons'(a) {
+    const { CENAS_ZERO } = executar(a['lib/home/homeZeroCenas.ts'], {})
+    return ['film', 'cartoon'].every(k => CENAS_ZERO.filter(c => c.tipo === k).length === 4)
+  },
+  'More ideas tem um botão de voltar sempre à vista'(a) {
+    return a[PASTA + 'Ideias.tsx'].includes('<button type="button" className="fa-ideias-volta" onClick={() => caixa.current?.close()}>') && a[PASTA + 'Ideias.tsx'].includes("</svg>{t('Back')}</button>")
+      && /\.fa-ideias header \{ position:sticky; top:0;/.test(a[PASTA + 'fluxoA.css'])
+  },
+  'a lista de convidados abre em janela, sem corte no meio da tela'(a) {
+    const g = a['components/create/StoryGuests.tsx']
+    return g.includes('className="toon-gallery"') && g.includes('galeria.current?.showModal()') && g.includes('apply(text); galeria.current?.close()') && !/max-height/.test(a['components/create/StoryGuests.module.css'])
+      && /\.fa \.toon-gallery \{[^}]*margin:auto/.test(a[PASTA + 'fluxoA.css'])
+  },
+  'o Cartoon usa a letra do site e traduz o botão de restaurar'(a) {
+    return !/Georgia|serif/.test(a['components/create/cartoon-paths.css'].replace(/sans-serif/g, '')) && a['components/create/CartoonPaths.tsx'].includes("{t('Restore my idea')}")
   },
   'sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], re = g.match(/semEnfeite \? head\.title\.replace\((\/.+?\/u), ''\) : head\.title/)
@@ -257,11 +274,15 @@ const CONTRAPROVAS = [
   ['toda ideia tem 720 de largura ou mais, em trecho leve e sem som', troca(PASTA + 'ideiasProntas.ts', "id: 'nina'", "id: 'nori'")],
   ['em Films só tem filme: nenhum personagem de desenho', troca(PASTA + 'ideiasProntas.ts', "id: 'leao'", "id: 'raposinha'")],
   ['em Films só tem filme: nenhum personagem de desenho', troca(PASTA + 'ideiasProntas.ts', 'A surfer waits all winter', 'A cat waits all winter')],
-  ['os três personagens da abertura levam a etiqueta Kineo Originals', troca(PASTA + 'ideiasProntas.ts', "midia: 'robo', original: true", "midia: 'robo'")],
+  ['os quatro personagens da abertura levam a etiqueta Kineo Originals', troca(PASTA + 'ideiasProntas.ts', "midia: 'robo', original: true", "midia: 'robo'")],
   ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'FilmeNoFluxo.tsx', 'if (nossa) setCenaId(nossa.nome)', '')],
   ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'FilmeNoFluxo.tsx', 'daCena && temTexto ? cenaNaCarta(cena) : ', '')],
   ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'CartoonNoFluxo.tsx', '...(i ? { imagem: rosto } : daFrente)', 'imagem: rosto')],
   ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', 'Is afraid of his own fire.', 'Fears fire.')],
+  ['são quatro cartas em Films e quatro em Cartoons', troca('lib/home/homeZeroCenas.ts', "nome: 'estacao', tipo: 'film'", "nome: 'estacao', tipo: 'cartoon'")],
+  ['More ideas tem um botão de voltar sempre à vista', troca(PASTA + 'fluxoA.css', '.fa-ideias header { position:sticky;', '.fa-ideias header { position:static;')],
+  ['a lista de convidados abre em janela, sem corte no meio da tela', troca(PASTA + 'fluxoA.css', 'max-height:90dvh; margin:auto', 'max-height:90dvh; margin:0')],
+  ['o Cartoon usa a letra do site e traduz o botão de restaurar', troca('components/create/CartoonPaths.tsx', "{t('Restore my idea')}", 'Restore my idea')],
   ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'semEnfeite={fluxoA}', 'semEnfeite')],
 ]
 

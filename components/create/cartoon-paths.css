@@ -58,7 +58,7 @@
 .toon-cast button:disabled,.toon-paths button:disabled { opacity: .65; cursor: default; }
 .toon-path-heading { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 3px 0; }
 .toon-path-heading span { color: var(--toon-muted); font: 650 12px/1.25 var(--font-sans,system-ui),sans-serif; }
-.toon-path-heading button { color: var(--toon-accent); min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.toon-path-heading button { display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border-radius:20px; background:rgba(255,255,255,.09); color:var(--toon-text); white-space:nowrap; flex:none; }
 .toon-path-options { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: 6px; }
 .toon-path-options button {
   display: flex;
@@ -97,7 +97,7 @@
   .toon-path-heading span { font-size: 14px; }
 }
 
-.toon-paths .toon-path-heading span {color:var(--txt,inherit);font:400 clamp(19px,2vw,25px)/1.18 var(--font-cinema,Georgia),serif;letter-spacing:-.02em}
+.toon-paths .toon-path-heading span {color:var(--txt,inherit);font:600 clamp(16px,1.4vw,19px)/1.3 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.02em}
 .toon-paths .toon-path-heading {margin-bottom:9px;gap:6px}
 .toon-paths .toon-path-options button {position:relative;min-height:52px;border-radius:14px;line-height:1.25}
 .toon-paths .toon-path-options button[aria-pressed=true] {box-shadow:inset 0 -3px var(--toon-accent)}
@@ -123,7 +123,7 @@
   .cx-area[data-cartoon-world] .cx-caixa .cx-chip {padding-inline:7px}
 }
 
-.cx-area[data-cartoon-world] .toon-path-heading span {font:400 clamp(20px,2vw,27px)/1.15 Georgia,Cambria,serif;letter-spacing:-.035em}
+.cx-area[data-cartoon-world] .toon-path-heading span {font:600 clamp(17px,1.5vw,20px)/1.3 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.02em}
 .cx-area[data-cartoon-world] .toon-cast button {font-weight:750}
 .cx-area[data-cartoon-world] .toon-carry small {display:block;text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:var(--sp-action);font-weight:750}
 .cx-area[data-cartoon-world] .toon-carry img {width:42px;height:42px}
@@ -143,23 +143,23 @@
 .toon-gallery::backdrop {background:#04070cdf;backdrop-filter:blur(8px)}
 .toon-gallery[open]{display:flex;flex-direction:column;max-height:90dvh}
 .toon-gallery header {display:flex;align-items:center;justify-content:space-between;padding:16px 24px 12px;gap:8px;border-bottom:1px solid #ffffff20}
-.toon-gallery h2{color:#fff;margin:0;font:normal clamp(23px,3.6vw,35px)/1.15 Georgia,serif;letter-spacing:-.04em}
+.toon-gallery h2{color:#fff;margin:0;font:600 clamp(24px,3vw,38px)/1.1 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.045em}
 .toon-gallery header button{cursor:pointer;flex:none;background:#ffffff0e;color:#fff;width:40px;height:40px;border:1px solid #ffffff38;border-radius:50%;font:24px/1 Arial}
 .toon-grid-scroll {overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 24px 30px}
-.toon-gallery h3 {text-transform:uppercase;font:800 11px/1.3 var(--font-sans,system-ui);letter-spacing:.16em;color:#ffca84;margin:22px 0 12px}
+.toon-gallery h3 {font:600 17px/1.3 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.01em;color:rgba(255,255,255,.72);margin:22px 0 12px}
 .toon-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .toon-grid button {display:block;position:relative;padding:0;cursor:pointer;isolation:isolate;background:#202937;border-radius:16px;overflow:hidden;aspect-ratio:1;border:0;min-width:0}
 .toon-grid button::after {content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff25;background:linear-gradient(transparent 46%,#080b13e6 100%);border-radius:inherit}
 .toon-grid button:is(:hover,[aria-pressed=true])::after {box-shadow:inset 0 0 0 3px #ffbd60}
 .toon-gallery button:focus-visible {outline:3px solid #ffdba1; outline-offset:2px}
 .toon-grid button img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
-.toon-grid button strong {font:750 clamp(12px,1.3vw,16px)/1.15 var(--font-sans,system-ui);position:absolute;bottom:10%;left:8%;color:#fff;z-index:1;text-shadow:0 1px 5px #000}
+.toon-grid button strong {font:750 clamp(12px,1.3vw,16px)/1.15 var(--font-sans,system-ui);position:absolute;bottom:10%;inset-inline-start:8%;color:#fff;z-index:1;text-shadow:0 1px 5px #000}
 .cx-area .film-ref.toon-portrait {isolation:isolate;padding:0;margin:0;position:relative;overflow:hidden;border-radius:20px;background:#0e1621;cursor:default}
 .toon-portrait img {position:absolute;inset:0;display:block;object-fit:cover;object-position:center 43%;width:100%;height:100%}
 .toon-portrait figcaption {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6%;color:#fff;background:linear-gradient(180deg,transparent 40%,#080e18cf 100%);text-align:start;text-shadow:0 2px 12px #0009}
-.toon-portrait strong {font:normal clamp(39px,5.8vw,100px)/1.04 Georgia,serif;letter-spacing:-.045em}
+.toon-portrait strong {font:600 clamp(36px,5vw,84px)/1.04 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.05em}
 .toon-portrait span {font:800 10px/1.3 var(--font-sans,system-ui);letter-spacing:.15em;text-transform:uppercase;padding:7px 11px;position:absolute;top:6%;border-radius:18px;background:#08111cb5}
-.toon-portrait em {font:italic clamp(16px,1.9vw,29px)/1.22 Georgia,serif;color:#ffdfab}
+.toon-portrait em {font:500 clamp(16px,1.6vw,24px)/1.3 var(--font-manrope,Manrope),Arial,sans-serif;color:#e9e4dc}
 @media(max-width:640px){
   .toon-gallery header{padding:12px}
   .toon-grid-scroll{padding:0 12px 22px}
@@ -170,9 +170,9 @@
   .toon-portrait span{font-size:8px}
 }
 
-.toon-gallery .own-lead{background:linear-gradient(115deg,#33271e,#211e20 65%);color:#fff7ed;border:1px solid #ad8049;border-radius:16px;padding:0 16px;margin:2px 0 20px;font:500 15px/1.4 system-ui;text-align:start}
-.own-lead summary{cursor:pointer;padding:15px 0;font-weight:650;list-style:none}.own-lead summary b{color:#ffb852;margin-right:8px}.own-lead summary::after{content:'+';float:right;color:#ffca83;font-size:18px}.own-lead[open] summary::after{content:'−'}
+.toon-gallery .own-lead{background:linear-gradient(115deg,#33271e,#211e20 65%);color:#fff7ed;border:1px solid #ad8049;border-radius:16px;padding:0 16px;margin:2px 0 20px;font:500 15px/1.4 var(--font-manrope,Manrope),Arial,sans-serif;text-align:start}
+.own-lead summary{cursor:pointer;padding:15px 0;font-weight:650;list-style:none}.own-lead summary b{color:#ffb852;margin-inline-end:8px}.own-lead summary::after{content:'+';float:inline-end;color:#ffca83;font-size:18px}.own-lead[open] summary::after{content:'−'}
 .own-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.own-fields label{display:grid;align-content:start;gap:6px;color:#ffe2bc;font-size:13px}
-.own-fields textarea{border:1px solid #ffffff3d;background:#100f11;color:#fff;resize:vertical;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:400 16px/1.4 system-ui}.own-fields textarea::placeholder{color:#a7a3a1}
-.toon-gallery .own-lead button{font:600 14px/1.25 system-ui;padding:11px 14px;border:1px solid #ffffff50;border-radius:10px;background:#ffffff10;color:inherit;cursor:pointer;min-height:44px}.toon-gallery .own-lead .own-start{display:block;background:#ffb455;color:#201408;width:100%}.toon-gallery .own-lead button:disabled{opacity:.47;cursor:default}.own-lead small{display:block;padding:9px 0 16px;color:#ded8d0}.own-lead :is(summary,textarea,button):focus-visible{outline:2px solid #ffbf71;outline-offset:2px}
+.own-fields textarea{border:1px solid #ffffff3d;background:#100f11;color:#fff;resize:vertical;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:400 16px/1.4 var(--font-manrope,Manrope),Arial,sans-serif}.own-fields textarea::placeholder{color:#a7a3a1}
+.toon-gallery .own-lead button{font:600 14px/1.25 var(--font-manrope,Manrope),Arial,sans-serif;padding:11px 14px;border:1px solid #ffffff50;border-radius:10px;background:#ffffff10;color:inherit;cursor:pointer;min-height:44px}.toon-gallery .own-lead .own-start{display:block;background:#ffb455;color:#201408;width:100%}.toon-gallery .own-lead button:disabled{opacity:.47;cursor:default}.own-lead small{display:block;padding:9px 0 16px;color:#ded8d0}.own-lead :is(summary,textarea,button):focus-visible{outline:2px solid #ffbf71;outline-offset:2px}
 @media(max-width:600px){.own-fields{grid-template-columns:1fr}.own-fields textarea{min-height:46px}.toon-gallery .own-lead{padding:0 12px}}

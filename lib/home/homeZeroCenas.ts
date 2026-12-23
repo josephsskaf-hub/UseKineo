@@ -1,6 +1,6 @@
 import type { ShowcaseExample, ShowcaseKind } from './twoDoorsShowcase'
 
-// As seis cenas da abertura. Este é o único lugar que diz quais filmes a primeira tela mostra.
+// As oito cenas da abertura, quatro de filme e quatro de desenho. Este é o único lugar que diz quais filmes a primeira tela mostra.
 // Vídeo novo: grave public/home-zero/<nome>-d.mp4 (computador, 16:9) e <nome>-p.mp4 (celular, em pé), sem som, com as capas .webp tiradas do primeiro quadro,
 // e troque `pronto` para true. Enquanto for false a tela usa só a capa e não pede o arquivo.
 export type CenaZero = {
@@ -21,9 +21,11 @@ export const CENAS_ZERO: readonly CenaZero[] = [
   { nome: 'baleia', tipo: 'film', frase: 'A whale rises beside a sailor who stopped believing.', cor: '#f3b66a', foco: '50% 38%', focoCelular: '50% 30%', pronto: true },
   { nome: 'tigre', tipo: 'film', frase: 'A tiger runs out of the winter forest, straight at you.', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pronto: true },
   { nome: 'astronauta', tipo: 'film', frase: 'The last astronaut walks toward a planet that should not be there.', cor: '#a9cdf5', foco: '50% 50%', focoCelular: '50% 40%', pronto: true },
+  { nome: 'estacao', tipo: 'film', frase: 'The midnight train stops for one passenger.', cor: '#ffb768', foco: '60% 50%', focoCelular: '50% 45%', pronto: true },
   { nome: 'raposinha', tipo: 'cartoon', frase: 'A little fox crosses the night sky on a paper bird.', cor: '#7fd0ff', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'lumi', pronto: true },
   { nome: 'robo', tipo: 'cartoon', frase: 'An old robot finds the last green leaf in the world.', cor: '#9be39a', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'otto', pronto: true },
   { nome: 'menina', tipo: 'cartoon', frase: 'A girl with a lantern wakes the giant of the forest.', cor: '#ffc46b', foco: '50% 40%', focoCelular: '50% 40%', personagem: 'tilly', pronto: true },
+  { nome: 'fynn', tipo: 'cartoon', frase: 'A tiny dragon meets his very first flame.', cor: '#ffc873', foco: '62% 45%', focoCelular: '50% 45%', personagem: 'fynn', pronto: true },
 ]
 
 const PASTA = '/home-zero/'

@@ -34,7 +34,10 @@ export default function Ideias({ cartas, fechar, children }: { cartas: readonly 
     setAcesa(longe.indexOf(Math.min(...longe)))
   }
   return <dialog ref={caixa} className="fa-ideias" aria-labelledby="fa-ideias-titulo" onClose={fechar} onScroll={rolou}>
-    <header><h2 id="fa-ideias-titulo">{t('More ideas')}</h2><button type="button" aria-label={t('Close')} onClick={() => caixa.current?.close()}>×</button></header>
+    <header>
+      <button type="button" className="fa-ideias-volta" onClick={() => caixa.current?.close()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{t('Back')}</button>
+      <h2 id="fa-ideias-titulo">{t('More ideas')}</h2>
+    </header>
     <div className="fa-ideias-grade" ref={grade}>
       {cartas.map((c, i) => <button key={c.id} type="button" {...c.dados} data-acesa={i === acesa || undefined} onPointerEnter={() => setAcesa(i)} onFocus={() => setAcesa(i)} onClick={c.usar}>
         {c.filme

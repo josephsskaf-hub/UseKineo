@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import type { KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { CARTOON_IDEA_MAX_CHARS } from '@/lib/create/tabs'
@@ -14,6 +14,8 @@ export default function StoryGuests({ lead, cast, idea, language, busy, onChange
   busy: boolean; onChange: (text: string) => void
 }) {
   const t = useUiCopy()
+  const galeria = useRef<HTMLDialogElement>(null)
+  const [aberta, setAberta] = useState(false)
   const [last, setLast] = useState<{ before: string; after: string }>()
   const dogs = bulldogs.includes(lead.id)
   const choices = cast.filter(c => c.id !== lead.id && (dogs ? bulldogs.includes(c.id) : c.id !== 'cora'))
@@ -47,14 +49,21 @@ export default function StoryGuests({ lead, cast, idea, language, busy, onChange
     {dogs ? <button type="button" disabled={busy || !together || together.length > CARTOON_IDEA_MAX_CHARS}
       data-story-trio="" onClick={() => apply(together)}>
       {portraits([lead,...group])} {t(together ? 'Bring all three together' : 'All three in the story')}
-    </button> : <details>
-      <summary>{portraits(group)} {t('Add a guest character')} ＋</summary>
-      <div className={styles.options}>{choices.map(c => {
-        const text = make([c])
-        return <button key={c.id} type="button" disabled={busy || !text || text.length > CARTOON_IDEA_MAX_CHARS}
-          onClick={() => apply(text)}>{portraits([c])}{c.name}</button>
-      })}</div>
-    </details>}
+    </button> : <>
+      <button type="button" disabled={busy} aria-haspopup="dialog" data-story-guest="" onClick={() => { setAberta(true); galeria.current?.showModal() }}>{portraits(group)} {t('Add a guest character')} ＋</button>
+      <dialog ref={galeria} className="toon-gallery" aria-label={t('Add a guest character')} onClose={() => setAberta(false)}
+        onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+        <header><h2>{t('Add a guest character')}</h2><button type="button" aria-label={t('Close')} onClick={() => galeria.current?.close()}>×</button></header>
+        {aberta && <div className="toon-grid-scroll"><div className={'toon-grid ' + styles.guests}>{choices.map(c => {
+          const text = make([c])
+          return <button key={c.id} type="button" data-guest-choice={c.id} disabled={busy || !text || text.length > CARTOON_IDEA_MAX_CHARS}
+            onClick={() => { apply(text); galeria.current?.close() }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.portrait} width={136} height={136} alt="" loading="lazy" /><strong>{c.name}</strong>
+          </button>
+        })}</div></div>}
+      </dialog>
+    </>}
     {undo && <button type="button" disabled={busy} onClick={() => { onChange(last.before); setLast(undefined) }}>{t('Undo')}</button>}
   </div>
 }
