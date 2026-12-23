@@ -10,6 +10,7 @@ export const ADMIN_GROUPS = [
   { label: 'Pessoas', pages: [['/admin/clientes', 'Clientes'], ['/admin/people', 'Pessoas'], ['/admin/users', 'Contas']] }, // KINEO-ADMIN-JORNADA-1510 — atalho da aba Clientes
   { label: 'Operação', pages: [['/admin/ads', 'Pedidos Ads'], ['/admin/pedidos', 'Pedidos 3 filmes'], ['/admin/supplier-health', 'Fornecedores'], ['/admin/coerencia', 'Qualidade'], ['/admin/metrics', 'Métricas']] }, // KINEO-PACOTE-3-FILMES-1610 — + Pedidos 3 filmes
   { label: 'Trial', pages: [['/admin/trial-roi', 'Retorno do trial'], ['/admin/trial-cohort', 'Coortes'], ['/admin/trial-abuse', 'Risco do trial']] },
+  { label: 'Privacidade', pages: [['/admin/exclusoes', 'Apagar conta']] }, // KINEO-APAGAR-CONTA-2312
 ] as const
 
 /** Presentation only. The existing server/page/API authorization remains authoritative. */
