@@ -6,7 +6,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { createClient } from '@/lib/supabase/client'
 import { ehBlobDeVideo } from '@/lib/videoDownload'
 import { abrirProximoEpisodio, useProximoEpisodioEmVoo, useProximoEpisodioVisto } from '@/lib/proximoEpisodioCliente'
-import { atEpisodeLength, paidEpisodeFallback, readPaidEpisode, type PaidEpisode } from '@/lib/growth/voltaEpisodio2212'
+import { asTheCardPromised, paidEpisodeFallback, readPaidEpisode, type PaidEpisode } from '@/lib/growth/voltaEpisodio2212'
 
 const text = {
   en: {
@@ -24,6 +24,8 @@ const text = {
     episode: 'Your next episode is written',
     open: 'Open this episode',
     opening: 'Opening…',
+    review: 'We couldn’t open it for you. Here is the script to review:',
+    create: 'Go to Create',
   },
   de: {
     title: 'Dein Film ohne Wasserzeichen',
@@ -40,6 +42,8 @@ const text = {
     episode: 'Deine nächste Folge ist geschrieben',
     open: 'Diese Folge öffnen',
     opening: 'Wird geöffnet…',
+    review: 'Wir konnten die Folge nicht öffnen. Hier ist das Skript zum Prüfen:',
+    create: 'Zum Erstellen',
   },
   fr: {
     title: 'Votre film sans filigrane',
@@ -56,6 +60,8 @@ const text = {
     episode: 'Votre prochain épisode est écrit',
     open: 'Ouvrir cet épisode',
     opening: 'Ouverture…',
+    review: 'Nous n’avons pas pu l’ouvrir. Voici le script à relire :',
+    create: 'Aller à la création',
   },
   es: {
     title: 'Tu película sin marca de agua',
@@ -72,6 +78,26 @@ const text = {
     episode: 'Tu próximo episodio está escrito',
     open: 'Abrir este episodio',
     opening: 'Abriendo…',
+    review: 'No pudimos abrirlo. Este es el guion para revisar:',
+    create: 'Ir a crear',
+  },
+  pt: {
+    title: 'Seu filme sem marca d’água',
+    checking: 'Conferindo seu recibo…',
+    payment: 'Aguardando a confirmação do pagamento.',
+    preparing: 'Estamos preparando sua cópia sem marca d’água.',
+    saving: 'Baixando seu MP4…',
+    sent: 'Download iniciado.',
+    failed: 'Não conseguimos buscar o arquivo. Você pode conferir de novo.',
+    unavailable: 'Este download não está disponível para esta conta.',
+    again: 'Baixar o MP4 de novo',
+    check: 'Conferir de novo',
+    library: 'Biblioteca',
+    episode: 'Seu próximo episódio já está escrito',
+    open: 'Abrir este episódio',
+    opening: 'Abrindo…',
+    review: 'Não conseguimos abrir o episódio. Este é o roteiro para você revisar:',
+    create: 'Ir para criar',
   },
 }
 type ReceiptState = 'checking' | 'payment' | 'preparing' | 'saving' | 'sent' | 'failed' | 'unavailable'
@@ -92,14 +118,15 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   owner: string; video: string; session: string; enabled: boolean
 }) {
   const language = useInterfaceLanguage()
-  const t = language === 'de' || language === 'fr' || language === 'es' ? text[language] : text.en
+  const spoken = language.toLowerCase().split('-')[0]
+  const t = Object.hasOwn(text, spoken) ? text[spoken as keyof typeof text] : text.en
   const valid = enabled && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(video) && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(session)
   const [state, setState] = useState<ReceiptState>(valid ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
-  const [paid, setPaid] = useState(false)
+  const [refused, setRefused] = useState(false)
   const [saved, setSaved] = useState<PaidEpisode | null>(null)
-  // The paid film comes first: leaving earlier would cut its download.
-  const episode = valid && (state === 'sent' || (state === 'failed' && paid)) ? saved : null
+  // Only after the clean copy of this film, for this account, reached the person.
+  const episode = valid && state === 'sent' ? saved : null
   const opening = useProximoEpisodioEmVoo() === video
   useProximoEpisodioVisto('receipt_return', episode ? 1 : 0, video)
 
@@ -139,7 +166,6 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         if (signal.aborted) return
         if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
           setState(receipt.status === 'awaiting_payment' ? 'payment' : 'preparing')
-          if (receipt.status === 'pending') setPaid(true)
           const delay = Number.isFinite(receipt.retry_after_ms) ? Math.min(15000, Math.max(1000, receipt.retry_after_ms)) : 5000
           next = setTimeout(() => { void receive() }, delay)
           return
@@ -150,7 +176,6 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         }
         const href = privateFileHref(receipt.url, owner)
         if (!href || !await sameOwner()) { if (!signal.aborted) stop('unavailable'); return }
-        setPaid(true)
         setState('saving')
         const file = await fetch(href, { credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'error', signal })
         if (!file.ok) throw new Error('Clean file unavailable')
@@ -181,9 +206,13 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
       {episode && <div className="mb-4 border-t border-[var(--border)] pt-4" data-paid-episode="">
         <p className="text-sm">{t.episode}</p>
         <h2 className="my-2 text-lg font-bold" style={{ overflowWrap: 'anywhere' }}>{episode.title}</h2>
-        <button type="button" disabled={opening} aria-busy={opening} className="block min-h-11 rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)] disabled:opacity-60"
+        {refused ? <>
+          <p className="my-2 text-sm">{t.review}</p>
+          <p className="my-4 text-sm" data-paid-script="" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{episode.script}</p>
+          <Link className="text-sm underline" href="/studio/create">{t.create}</Link>
+        </> : <button type="button" disabled={opening} aria-busy={opening} className="block min-h-11 rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)] disabled:opacity-60"
           onClick={() => { void abrirProximoEpisodio({ surface: 'receipt_return', videoId: video, fallbackHref: paidEpisodeFallback(video, episode, language), language,
-            episodio: episode, navegar: href => window.location.assign(atEpisodeLength(href)) }) }}>{opening ? t.opening : t.open}</button>
+            episodio: episode, somenteEsteEpisodio: true, navegar: href => window.location.assign(asTheCardPromised(href)) }).then(href => { if (!href) setRefused(true) }) }}>{opening ? t.opening : t.open}</button>}
       </div>}
       <Link className="text-sm underline" href="/library">{t.library}</Link>
     </section>

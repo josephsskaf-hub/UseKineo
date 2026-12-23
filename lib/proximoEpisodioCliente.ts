@@ -57,6 +57,8 @@ export interface PedidoDoEpisodio {
    *  Studio receber o mesmo texto e o servidor não chamar um 2º escritor em paralelo. */
   episodio?: { title?: string | null; script?: string | null } | null
   completedParent?: CompletedParent | null
+  /** VOLTA-EPISODIO-2212 — só serve o episódio que a tela mostrou: se o servidor não o aceitar, não navega e devolve ''. */
+  somenteEsteEpisodio?: boolean
   /** Como navegar (router.push da tela); sem ele, window.location.assign. */
   navegar?: (href: string) => void
 }
@@ -73,7 +75,7 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
   mudouEmVoo()
   void trackEvent(NEXT_EPISODE_CLICKED_EVENT, { surface: p.surface, video_id: p.videoId })
   let href = p.fallbackHref
-  let via: 'server' | 'fallback' = 'fallback'
+  let via: 'server' | 'fallback' | 'refused' = 'fallback'
   let extras: Record<string, unknown> = {}
   try {
     const r = await fetch('/api/next-episode/studio', {
@@ -95,7 +97,11 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
     })
     if (r.ok) {
       const d = (await r.json()) as { studioHref?: string; fichas?: string[]; wroteEpisode?: boolean; usedEpisode?: boolean; episodeOffTopic?: boolean; engine?: string | null; duration?: string | null; language?: string; characterSource?: string; characterReading?: Record<string, unknown>; durationSource?: string }
-      if (typeof d.studioHref === 'string' && d.studioHref.startsWith('/studio?')) {
+      if (p.somenteEsteEpisodio && (d.usedEpisode !== true || d.episodeOffTopic)) {
+        href = ''
+        via = 'refused'
+        extras = { used_episode: d.usedEpisode === true, episode_off_topic: d.episodeOffTopic === true }
+      } else if (typeof d.studioHref === 'string' && d.studioHref.startsWith('/studio?')) {
         href = d.studioHref
         if (EPISODE_CREDIT_ENABLED && d.usedEpisode === true && !d.episodeOffTopic &&
           p.completedParent?.id === p.videoId && p.episodio?.title && p.episodio.script) {
@@ -109,6 +115,7 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
       }
     } else {
       extras = { status: r.status }
+      if (p.somenteEsteEpisodio && r.status < 500) { href = ''; via = 'refused' }
     }
   } catch {
     extras = { status: 'network' }
@@ -116,6 +123,7 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
   void trackEvent(NEXT_EPISODE_LINK_READY_EVENT, { surface: p.surface, video_id: p.videoId, via, ...extras })
   EM_VOO.delete(p.videoId)
   mudouEmVoo()
+  if (!href) return ''
   if (p.navegar) p.navegar(href)
   else window.location.assign(href)
   return href

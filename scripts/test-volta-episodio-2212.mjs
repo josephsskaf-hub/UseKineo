@@ -33,19 +33,20 @@ assert.equal(rules.readPaidEpisode(owner, film), null)
 ok('kept per account and film, two hours, cleared by a purchase without it')
 
 // 2. The Studio opens at the length the card promised, with this episode even without the server
-const href = rules.atEpisodeLength('/studio?engine=h3max&duration=15&prompt=a%26b')
+const href = rules.asTheCardPromised('/studio?engine=h3max&duration=15&prompt=a%26b')
 assert.equal(new URLSearchParams(href.split('?')[1]).get('duration'), '60')
+assert.equal(new URLSearchParams(href.split('?')[1]).get('engine'), 'seedance', 'Standard, whatever engine made the free film')
 assert.equal(new URLSearchParams(href.split('?')[1]).get('prompt'), 'a&b')
-assert.equal(rules.atEpisodeLength('/library'), '/library')
+assert.equal(rules.asTheCardPromised('/library'), '/library')
 const fallback = new URLSearchParams(rules.paidEpisodeFallback(film, episode, 'pt-BR').split('?')[1])
-assert.deepEqual([fallback.get('duration'), fallback.get('language'), fallback.get('series_parent')], ['60', 'pt', film])
+assert.deepEqual([fallback.get('engine'), fallback.get('duration'), fallback.get('language'), fallback.get('series_parent')], ['seedance', '60', 'pt', film])
 assert.ok(fallback.get('prompt').startsWith(episode.title) && fallback.get('prompt').includes('The lamp went out'))
 ok('60 seconds in both paths, same text when the server is silent')
 
 // 3. The receipt: paid film first, then the episode
 const file = 'components/growth/SameFilmReceiptReturn.tsx'
 const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), { fileName: file, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
-function receipt({ post, language = 'en', saved = true, enabled = true, bytes = true }) {
+function receipt({ post, language = 'en', saved = true, enabled = true, bytes = true, answer = '/studio?engine=h3max&duration=15&prompt=x', video = true }) {
   store.clear()
   if (saved) rules.savePaidEpisode(owner, film, episode)
   let i = 0, call = 0
@@ -58,8 +59,8 @@ function receipt({ post, language = 'en', saved = true, enabled = true, bytes = 
   const imports = { react: hooks, 'react/jsx-runtime': jsx, 'next/link': { __esModule: true, default: ({ children, ...p }) => React.createElement('a', p, children) },
     '@/components/InterfaceLanguage': { useInterfaceLanguage: () => language },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: owner } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }) },
-    '@/lib/videoDownload': { ehBlobDeVideo: () => true }, '@/lib/growth/voltaEpisodio2212': rules,
-    '@/lib/proximoEpisodioCliente': { abrirProximoEpisodio: async p => { opened.push(p); p.navegar('/studio?engine=h3max&duration=15&prompt=x') },
+    '@/lib/videoDownload': { ehBlobDeVideo: () => video }, '@/lib/growth/voltaEpisodio2212': rules,
+    '@/lib/proximoEpisodioCliente': { abrirProximoEpisodio: async p => { opened.push(p); if (answer) p.navegar(answer); return answer },
       useProximoEpisodioEmVoo: () => null, useProximoEpisodioVisto: (surface, count) => { shown.push([surface, count]) } } }
   const exports = {}
   vm.runInNewContext(compiled, { exports, URL: LocalUrl, URLSearchParams, AbortController, Date, JSON, sessionStorage,
@@ -72,7 +73,7 @@ function receipt({ post, language = 'en', saved = true, enabled = true, bytes = 
   const settle = async () => { for (let k = 0; k < 4; k++) { paint(); await new Promise(r => setImmediate(r)) } return paint() }
   const find = node => !node || typeof node !== 'object' ? null : Array.isArray(node) ? node.map(find).find(Boolean) ?? null
     : node.props?.['data-paid-episode'] !== undefined ? node : find(node.props?.children)
-  return { settle, find, opened, went, shown, poll: () => timers.filter(t => t.ms <= 15000).pop().fn(), html: el => renderToStaticMarkup(el) }
+  return { settle, find, opened, went, shown, limit: () => timers.find(t => t.ms === 120000).fn(), retry: el => { const b = [el.props.children.props.children].flat(9).find(c => c?.type === 'button'); b.props.onClick() }, poll: () => timers.filter(t => t.ms <= 15000).pop().fn(), html: el => renderToStaticMarkup(el) }
 }
 const good = { status: 200, body: { video_id: film, url: SUPA + '/storage/v1/object/sign/copias-limpas/' + owner + '/' + film + '.mp4?token=x' } }
 const wait = status => ({ status: 202, body: { status, retry_after_ms: 1000 } })
@@ -86,7 +87,8 @@ assert.deepEqual(flow.shown.at(-1), ['receipt_return', 1])
 assert.doesNotMatch(flow.html(card), /lamp went out/, 'Only the title is on screen')
 card.props.children.find(c => c.type === 'button').props.onClick()
 assert.deepEqual([flow.opened[0].videoId, flow.opened[0].episodio.script, flow.opened[0].surface], [film, episode.script, 'receipt_return'])
-assert.match(flow.went[0], /^\/studio\?.*duration=60/)
+assert.equal(flow.opened[0].somenteEsteEpisodio, true)
+assert.match(flow.went[0], /^\/studio\?engine=seedance&duration=60/)
 ok('appears only after the paid film is delivered and opens the same episode at 60 seconds')
 
 const none = receipt({ post: () => good, saved: false })
@@ -96,20 +98,54 @@ assert.match(none.html(plain), /href="\/library"/)
 for (const post of [() => ({ status: 503, body: {} }), () => ({ status: 404, body: {} })]) { const r = receipt({ post }); assert.equal(r.find(await r.settle()), null, 'Unconfirmed receipt') }
 const off = receipt({ post: () => good, enabled: false })
 assert.equal(off.find(await off.settle()), null)
-const lost = receipt({ post: () => good, bytes: false })
-assert.ok(lost.find(await lost.settle()), 'Paid, but the file failed: the episode is still there')
-ok('no episode, unconfirmed or disabled receipt keeps today\'s screen; a paid download failure does not lose it')
+for (const broken of [{ bytes: false }, { video: false }, { post: () => ({ status: 200, body: { ...good.body, video_id: film2 } }) },
+  { post: () => ({ status: 200, body: { video_id: film, url: SUPA + '/storage/v1/object/sign/copias-limpas/' + other + '/' + film + '.mp4?token=x' } }) }]) {
+  const r = receipt({ post: () => good, ...broken }); assert.equal(r.find(await r.settle()), null, 'No clean copy of this film for this account, no episode')
+}
+const late = receipt({ post: () => wait('pending') }); await late.settle()
+late.limit(); assert.equal(late.find(await late.settle()), null, 'Paid but timed out: only the check button')
+let up = false
+const again = receipt({ post: () => up ? good : { status: 503, body: {} } })
+assert.equal(again.find(await again.settle()), null)
+up = true; again.retry(await again.settle()); assert.ok(again.find(await again.settle()), 'The retry that delivers brings it back')
+again.retry(await again.settle()); up = false
+ok('no episode without the delivered copy: unconfirmed, disabled, broken file, other film or account, timeout; a retry that delivers shows it')
 
-for (const [language, title] of [['de', 'nächste Folge'], ['fr', 'prochain épisode'], ['es', 'próximo episodio'], ['pt', 'next episode']]) {
+const no = receipt({ post: () => good, answer: '' })
+no.find(await no.settle()).props.children.find(c => c.type === 'button').props.onClick(); const review = no.find(await no.settle())
+assert.equal(no.went.length, 0, 'A refused episode never opens another one')
+assert.match(no.html(review), /lamp went out/); assert.match(no.html(review), /href="\/studio\/create"/)
+assert.doesNotMatch(no.html(review), /<button/)
+ok('refused by the server: the saved script for review and a plain way out')
+
+for (const [language, title] of [['de', 'nächste Folge'], ['fr', 'prochain épisode'], ['es', 'próximo episodio'], ['pt', 'próximo episódio'], ['pt-BR', 'próximo episódio'], ['ja', 'next episode']]) {
   const r = receipt({ post: () => good, language }); assert.ok(r.html(r.find(await r.settle())).includes(title), language)
 }
 ok('the languages this receipt already speaks')
 
-// 4. The purchase keeps it, and only with the layout that showed it
+// 4. The opener itself: only this episode, never a substitute
+const client = ts.transpileModule(fs.readFileSync('lib/proximoEpisodioCliente.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+async function open(reply, only = true) {
+  const went = [], events = [], exports = {}
+  const link = product('lib/proximoEpisodioLink.ts')
+  vm.runInNewContext(client, { exports, URL, AbortSignal, window: {}, fetch: async () => { if (!reply) throw Error('network'); return { ok: reply.status === 200, status: reply.status, json: async () => reply.body } },
+    require: id => id === 'react' ? {} : id === '@/lib/analytics' ? { trackEvent: (name, data) => events.push([name, data]) } : id === '@/lib/proximoEpisodioLink' ? link
+      : { EPISODE_CREDIT_ENABLED: false, forgetEpisodeChoice() {}, rememberEpisodeChoice() {} } })
+  const result = await exports.abrirProximoEpisodio({ surface: 'receipt_return', videoId: film, fallbackHref: '/studio?saved=1', episodio: episode, somenteEsteEpisodio: only, navegar: to => went.push(to) })
+  return [result, went, events.at(-1)[1].via]
+}
+const server = extra => ({ status: 200, body: { studioHref: '/studio?server=1', usedEpisode: true, episodeOffTopic: false, ...extra } })
+assert.deepEqual(await open(server()), ['/studio?server=1', ['/studio?server=1'], 'server'])
+for (const refused of [server({ usedEpisode: false }), server({ episodeOffTopic: true }), { status: 404 }, { status: 422 }]) assert.deepEqual(await open(refused), ['', [], 'refused'])
+for (const silent of [null, { status: 503 }]) assert.deepEqual(await open(silent), ['/studio?saved=1', ['/studio?saved=1'], 'fallback'])
+assert.deepEqual(await open(server({ usedEpisode: false }), false), ['/studio?server=1', ['/studio?server=1'], 'server'], 'The other screens keep their behaviour')
+ok('the opener refuses a substitute, uses the saved text only when the server is silent, and leaves other screens as they were')
+
+// 5. The purchase keeps it, and only with the layout that showed it
 const offer = fs.readFileSync('components/growth/SameFilmDownloadOffer.tsx', 'utf8').replaceAll('\r\n', '\n')
 const buy = offer.slice(offer.indexOf('onBuy={() => {'))
 assert.ok(buy.indexOf('savePaidEpisode(actor, film, episode && episodeTitle && episodeScript') > 0)
 assert.ok(buy.indexOf('savePaidEpisode(') < buy.indexOf('checkout.launch('), 'Saved before leaving the page')
 assert.doesNotMatch(offer.slice(offer.indexOf('const params = new'), offer.indexOf('return <DownloadUpsellCard')), /episodeScript/, 'The script never enters the checkout address')
 ok('saved at the purchase, outside the checkout address')
-console.log(`PASS · ${n}/6`)
+console.log(`PASS · ${n}/8`)

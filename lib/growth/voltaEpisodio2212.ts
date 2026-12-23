@@ -1,5 +1,6 @@
 import { linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
 import { NEXT_EPISODE_SECONDS } from '@/lib/growth/telaPronta2212'
+import { STUDIO_ENGINE_FOR_QUALITY } from '@/lib/navigation/reviewVideoRetry'
 
 // VOLTA-EPISODIO-2212: the episode the ready card showed, kept in this tab while the person pays.
 // Same tab only: Stripe returns to it, and the script never travels in the checkout address.
@@ -28,16 +29,20 @@ export function readPaidEpisode(owner: string, film: string, now = Date.now()): 
   } catch { return null }
 }
 
-/** The card promised the episode at this length. The free film was shorter and would pull the Studio down to its own. */
-export function atEpisodeLength(href: string): string {
+// The engine the card prices the episode in (Standard).
+const EPISODE_ENGINE = STUDIO_ENGINE_FOR_QUALITY.cinematic_ai
+
+/** The card promised this length in Standard. The free film was shorter, and may have used another engine. */
+export function asTheCardPromised(href: string): string {
   if (!href.startsWith('/studio?')) return href
   const query = new URLSearchParams(href.slice('/studio?'.length))
+  query.set('engine', EPISODE_ENGINE)
   query.set('duration', String(NEXT_EPISODE_SECONDS))
   return '/studio?' + query.toString()
 }
 
 /** If the server does not answer, the Studio still opens with this same episode. */
 export function paidEpisodeFallback(film: string, episode: PaidEpisode, language: string): string {
-  return linkDoProximoEpisodio({ prompt: episode.title + '\n' + episode.script, duration: NEXT_EPISODE_SECONDS,
+  return linkDoProximoEpisodio({ prompt: episode.title + '\n' + episode.script, engine: EPISODE_ENGINE, duration: NEXT_EPISODE_SECONDS,
     language: language.toLowerCase().split('-')[0], parentVideoId: film }) ?? '/library'
 }
