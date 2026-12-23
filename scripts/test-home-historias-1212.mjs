@@ -46,7 +46,7 @@ function check(overrides = {}) {
     const opening = html.split('<section class="hz-abre"')[1].split('</section>')[0]
     const thumbs = part => [...part.split('class="hz-fitas"')[1].matchAll(/<button[^>]*data-id="([^"]+)"/g)].map(m => m[1])
     assert.match(opening, /^ data-kind="film" data-id="baleia"/)
-    assert.deepEqual(thumbs(opening), ['baleia', 'tigre', 'astronauta', 'estacao'], 'film scenes')
+    assert.deepEqual(thumbs(opening), ['rancho', 'capitao', 'carro', 'cao'], 'film scenes')
     assert.equal((html.match(/id="edition-idea"/g) || []).length, 1)
     assert.ok(opening.includes('id="edition-idea"'), 'the idea box is in the opening')
     assert.doesNotMatch(html, /<video/, 'no video before the page loads')

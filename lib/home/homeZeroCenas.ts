@@ -18,15 +18,26 @@ export type CenaZero = {
 }
 
 export const CENAS_ZERO: readonly CenaZero[] = [
-  { nome: 'baleia', tipo: 'film', frase: 'A whale rises beside a sailor who stopped believing.', cor: '#f3b66a', foco: '50% 38%', focoCelular: '50% 30%', pronto: true },
-  { nome: 'tigre', tipo: 'film', frase: 'A tiger runs out of the winter forest, straight at you.', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pronto: true },
-  { nome: 'astronauta', tipo: 'film', frase: 'The last astronaut walks toward a planet that should not be there.', cor: '#a9cdf5', foco: '50% 50%', focoCelular: '50% 40%', pronto: true },
-  { nome: 'estacao', tipo: 'film', frase: 'The midnight train stops for one passenger.', cor: '#ffb768', foco: '60% 50%', focoCelular: '50% 45%', pronto: true },
+  { nome: 'rancho', tipo: 'film', frase: 'After eleven years, a truck turns up her road.', cor: '#f2b98a', foco: '50% 35%', focoCelular: '50% 35%', pronto: true },
+  { nome: 'capitao', tipo: 'film', frase: 'An old fisherman sees a light where no boat should be.', cor: '#e8bf72', foco: '50% 35%', focoCelular: '50% 35%', pronto: true },
+  { nome: 'carro', tipo: 'film', frase: 'She was about to drive away when the upstairs light came on.', cor: '#8fd0c8', foco: '50% 45%', focoCelular: '50% 45%', pronto: true },
+  { nome: 'cao', tipo: 'film', frase: 'Every night he waits for the same train. Tonight it stops.', cor: '#a9c6f0', foco: '50% 45%', focoCelular: '50% 45%', pronto: true },
   { nome: 'raposinha', tipo: 'cartoon', frase: 'A little fox crosses the night sky on a paper bird.', cor: '#7fd0ff', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'lumi', pronto: true },
   { nome: 'robo', tipo: 'cartoon', frase: 'An old robot finds the last green leaf in the world.', cor: '#9be39a', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'otto', pronto: true },
   { nome: 'menina', tipo: 'cartoon', frase: 'A girl with a lantern wakes the giant of the forest.', cor: '#ffc46b', foco: '50% 40%', focoCelular: '50% 40%', personagem: 'tilly', pronto: true },
   { nome: 'fynn', tipo: 'cartoon', frase: 'A tiny dragon meets his very first flame.', cor: '#ffc873', foco: '62% 45%', focoCelular: '50% 45%', personagem: 'fynn', pronto: true },
 ]
+
+/** Saíram da abertura em 23/12 e seguem no fundo de Criar, no fim da home, na Library vazia e em Made with Kineo. */
+const FORA_DA_ABERTURA: readonly CenaZero[] = [
+  { nome: 'baleia', tipo: 'film', frase: 'A whale rises beside a sailor who stopped believing.', cor: '#f3b66a', foco: '50% 38%', focoCelular: '50% 30%', pronto: true },
+  { nome: 'tigre', tipo: 'film', frase: 'A tiger runs out of the winter forest, straight at you.', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pronto: true },
+  { nome: 'astronauta', tipo: 'film', frase: 'The last astronaut walks toward a planet that should not be there.', cor: '#a9cdf5', foco: '50% 50%', focoCelular: '50% 40%', pronto: true },
+  { nome: 'estacao', tipo: 'film', frase: 'The midnight train stops for one passenger.', cor: '#ffb768', foco: '60% 50%', focoCelular: '50% 45%', pronto: true },
+]
+
+/** Qualquer cena da casa, esteja ou não na abertura. */
+export const cenaZero = (nome?: string | null) => [...CENAS_ZERO, ...FORA_DA_ABERTURA].find(c => c.nome === nome)
 
 const PASTA = '/home-zero/'
 export const capaZero = (nome: string, celular = false) => `${PASTA}${nome}${celular ? '-p' : '-d'}.webp`

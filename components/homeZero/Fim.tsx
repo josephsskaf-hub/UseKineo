@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CENAS_ZERO, capaZero, videoZero } from '@/lib/home/homeZeroCenas'
+import { capaZero, cenaZero, videoZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { celular, limita, useEmCena, useMovimento, useQuadros } from './emCena'
 
-const CENA = CENAS_ZERO.find(c => c.nome === 'estacao')!
+const CENA = cenaZero('estacao')!
 
 /** A última cena da home: o trem espera, a porta está aberta. A carta cresce até encher a tela enquanto a pessoa desce.
  *  Sem JavaScript, ou com menos movimento, é a capa parada em tela cheia. `criar` é o mesmo Create da barra. */

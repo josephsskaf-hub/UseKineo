@@ -1,5 +1,5 @@
 import { capaDaIdeia, IDEIAS_DE_FILME, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
-import { capaZero, CENAS_ZERO, videoZero } from './homeZeroCenas'
+import { capaZero, cenaZero, videoZero } from './homeZeroCenas'
 import type { ShowcaseExample } from './twoDoorsShowcase'
 
 // Os filmes da página Made with Kineo. Regras de quem entra: feito pela casa, 720 de largura ou mais vindos do original
@@ -26,7 +26,7 @@ const novo = (id: string, title: string, idea: string, inteiro = false): FilmeDa
 }
 /** Cena da abertura da home, deitada. */
 const cena = (nome: string, title: string): FilmeDaVitrine => {
-  const c = CENAS_ZERO.find(x => x.nome === nome)!
+  const c = cenaZero(nome)!
   return { id: nome, kind: c.tipo, title, idea: c.frase, character: c.personagem, focus: c.foco, larga: true, poster: capaZero(nome), trecho: videoZero(nome), src: videoZero(nome) }
 }
 const desenho = (id: string, title: string): FilmeDaVitrine => { const midia = proprio(id); return { id, kind: 'cartoon', title, character: id, ...midia, src: midia.trecho } }

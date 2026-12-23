@@ -236,20 +236,20 @@ const opening = o => live(OPENING, { signedIn: false, play() {} }, o, {}, async 
   const name = img => img.props.src.match(/home-zero\/(\w+)-/)[1]
   const arrive = async n => { const { img } = covers().find(c => name(c.img) === n); img.complete = true; img.naturalWidth = 1920; await page.fire(img, 'onLoad') }
   const scene = () => page.find(e => e.props.className === 'hz-abre')[0].props['data-id']
-  await arrive('baleia')
+  await arrive('rancho')
   await page.fire(thumbs()[1], 'onClick'); await page.pass(1500)
-  assert.equal(scene(), 'tigre'); assert.equal(name(front()), 'baleia', 'the whale stays while the tiger loads')
+  assert.equal(scene(), 'capitao'); assert.equal(name(front()), 'rancho', 'the first scene stays while the second loads')
   await page.fire(thumbs()[2], 'onClick'); await page.pass(1500)
-  assert.equal(name(front()), 'baleia', 'and while the astronaut loads')
-  await arrive('astronauta')
-  assert.equal(name(front()), 'astronauta', 'the next one enters with its image')
-  assert.deepEqual(covers().filter(c => c.role === 'sai').map(c => name(c.img)), ['baleia'], 'over the one that leaves')
+  assert.equal(name(front()), 'rancho', 'and while the third loads')
+  await arrive('carro')
+  assert.equal(name(front()), 'carro', 'the next one enters with its image')
+  assert.deepEqual(covers().filter(c => c.role === 'sai').map(c => name(c.img)), ['rancho'], 'over the one that leaves')
   // Back to the one that is leaving, whose image is already here.
-  await page.fire(thumbs()[0], 'onClick'); assert.equal(name(front()), 'baleia', 'a ready image enters at once')
+  await page.fire(thumbs()[0], 'onClick'); assert.equal(name(front()), 'rancho', 'a ready image enters at once')
   await page.pass(1500); assert.ok(covers().every(c => c.role !== 'sai'))
   // Reduced motion follows the same rule, without the falling card.
-  await page.calm(true); await page.fire(thumbs()[1], 'onClick'); assert.equal(name(front()), 'baleia', 'calm also waits')
-  await arrive('tigre'); assert.equal(name(front()), 'tigre'); assert.equal(covers().length, 1)
+  await page.calm(true); await page.fire(thumbs()[1], 'onClick'); assert.equal(name(front()), 'rancho', 'calm also waits')
+  await arrive('capitao'); assert.equal(name(front()), 'capitao'); assert.equal(covers().length, 1)
 })
 
 const cases = { wall, steps, plans, plansPhone: o => plans(o, 390), chatgpt, opening }
