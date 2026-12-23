@@ -9,6 +9,10 @@ import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
+import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
+import '@/components/pricing/planosEmCartas.css'
+import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import { BUSINESS_PRICE_LABEL } from '@/lib/businessPlan'
 import { WATCH_PRICING_PUBLIC, WATCH_PRICING_CSS } from '@/lib/pricingWatch'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -423,13 +427,15 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
   // KINEO-PRECOS-LIMPEZA-1510 — a tabela "Compare plans" saiu da página (fundador 15/10); a prop segue aceita para não mexer no servidor.
   characterLimits?: PricingCharacterLimits
   siteNovoActive?: boolean
+  /** O servidor já leu a sessão: o menu de cima nasce certo, sem piscar de visitante para conta. */
+  contaAberta?: boolean
 } = {}) {
   const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
@@ -439,6 +445,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const kling4Availability = useKling4PaidAvailability()
   const klingPaidName = kling4PaidName(kling4Availability)
   const pricingText = useUiCopy()
+  const textoZero = useTextoZero()
   const interfaceLanguage = useInterfaceLanguage()
   const menuLanguage = useInterfaceLanguage('avisos')
   const naLingua = useNaLingua()
@@ -1179,11 +1186,6 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           </a>
         </p>}
 
-        <div className="pricing-secondary">
-        {!watchPricing && <PricingIncludes0511 />}
-        </div>
-
-
         {/* KINEO-CEO-HOUR-2026-08-17 (#5) — o tradutor de creditos VISIVEL,
             nao so no FAQ: uma fita de precos por resultado. */}
         {/* KINEO-PRECOS-REFINO-2026-10-09 — com o cartão novo, cada plano já diz o que o crédito compra, motor por motor. */}
@@ -1231,7 +1233,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         {/* KINEO-PRICING-LIMPO-0411 — fundador 04/11: "quero tirar também essas duas coisas": Kit BF e Kids saem do /pricing; os produtos seguem nas páginas deles. */}
         {PRICING_SHOW_ADS_BLOCK ? <PricingAdsBlock /> : null}
         {TOPUPS_LIVE ? <PricingCreditsBlock /> : null}{/* KINEO-PRECO-MERCADO-0411 — sem top-up à venda, /pricing não anuncia crédito avulso */}
-        {ACCOUNT_MENU_MAY_RENDER && <PricingAccountCredits signedIn={signedIn} />}
+        {watchPricing && ACCOUNT_MENU_MAY_RENDER && <PricingAccountCredits signedIn={signedIn} />}
         {/* ══════════════════════════════════════════════════════════════
             KINEO-AUTOPILOT-299-2026-07-26 — DONE-FOR-YOU TIER.
 
@@ -1492,7 +1494,6 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
             lê um assinante de verdade, com nome e link verificável (mesmas
             regras da home #304: só citação autorizada, sem parede de estrelas). */}
         {watchPricing && <><details className="pricing-watch-availability"><summary>Plan availability</summary><Kling4TrialNotice surface="pricing" /><Kling4PaidNotice surface="pricing" availability={kling4Availability} /></details><section className="pricing-watch-teams" id="teams" aria-labelledby="pricing-watch-teams-title"><h2 id="pricing-watch-teams-title">For teams &amp; business</h2>{businessPlans}</section></>}
-        {!watchPricing && reviewQuote}
 
 
   </>
@@ -1502,261 +1503,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   useEffect(() => {
     if (siteNovoActive) document.documentElement.dataset.siteNovo = '1'
   }, [siteNovoActive])
-  const visibleFaqs = watchPricing ? FAQS : FAQS.filter(item => ['Do I need a credit card to start?', 'How fast are videos generated?', 'How do credits work?'].includes(item.q))
-  const pageBody = naLingua(
-    <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
-      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
-      {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e
-          aos planos, onde o botão do Creator/Studio aplica o WELCOME20. Some para assinante e para quem chegou com outro cupom. */}
-      {affiliateOffer && !arrivedWithPromo && !planSwitch.subscribed ? (
-        <aside data-testid="affiliate-link-offer" lang={interfaceLanguage} className="relative z-[60] border-b px-4 py-3 text-center" style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--text)' }}>
-          <p className="m-0 text-[14px] font-extrabold" style={{ overflowWrap: 'anywhere' }}>{affiliateOfferCopy(interfaceLanguage, affiliateOffer.partnerName)}</p>
-          <p className="mb-0 mt-1 text-[12px] leading-relaxed">{affiliateOfferScopeCopy(interfaceLanguage)}</p>
-        </aside>
-      ) : null}
-      {affiliateOfferChecked && !affiliateOffer && PRICING_WELCOME20_ON_CARD && !arrivedWithPromo && !planSwitch.subscribed && welcome20Allowed ? (
-        <PricingDealBar
-          percent={WELCOME20_PERCENT_OFF}
-          endsLabel={welcomeDeadline.label /* KINEO-CHECKOUT-CLAREZA-1610 — "Ends in 47h 12m", só com prazo ativo */}
-          onVisible={() => setWelcomeSeen((s) => s ?? 'pricing_deal_bar')}
-          onClaim={() => {
-            setBilling('monthly')
-            void trackEvent('pricing_deal_bar_clicked', { offer: 'welcome20' })
-            document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }}
-        />
-      ) : null}
-      <style dangerouslySetInnerHTML={{__html: `
-.pricing-after-plans{margin:24px auto 0;max-width:672px}.pricing-guarantee{text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}.pricing-after-plans [data-kineo=pricing-inclui]{margin-top:16px;padding:20px}.pricing-short-faq{margin-top:28px}.pricing-short-faq h2{font-size:22px}.pricing-reference{max-width:672px;margin:24px auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 4px}.pricing-reference>summary{padding:18px 0;cursor:pointer;font-size:14px;font-weight:650;color:var(--text)}.pricing-reference-faq details{margin:12px 0}.pricing-reference-faq summary{cursor:pointer}.pricing-reference-faq p{font-size:14px;line-height:1.6;color:var(--muted)}.pricing-reference .kc2310{color:var(--text)}.pricing-reference .kc2310 :is(table,td,th,.kc2310-faq div){background:var(--card);border-color:var(--border);color:var(--text)}.pricing-reference .kc2310 :is(p,caption){color:var(--muted)!important}.pricing-final{text-align:center;margin:24px 0 0}.pricing-final>a{display:inline-flex;align-items:center;min-height:44px;padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;text-decoration:none}
-.pricing-proof3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:48px auto 8px}.pricing-proof{margin:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:left}.pricing-proof blockquote{margin:0;font-size:15px;font-style:italic;line-height:1.5;color:var(--text2)}.pricing-proof-n{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.pricing-proof figcaption{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}.pricing-proof a{color:var(--accent);font-weight:650}
-@media(max-width:767px){.pricing-proof3{grid-template-columns:1fr;margin-top:36px}}
-.pricing-blue{--pricing-error:#b52b3b;--pricing-error-soft:#fff0f2;--pricing-warning:#965209;--pricing-success:#18724e;--pricing-success-soft:#edf8f2;background:var(--bg)!important;color:var(--text)}
-html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft:#381d29;--pricing-warning:#ffc17b;--pricing-success:#73d9aa;--pricing-success-soft:#163629}
-.pricing-blue>section{padding-top:32px!important}.pricing-blue h1{font-size:clamp(28px,4vw,42px);font-weight:650}.pricing-blue #plans{gap:20px}.pricing-blue #plans>div{min-width:0;border-radius:20px!important;box-shadow:none!important}.pricing-blue #plans>div:hover{transform:none!important}.pricing-blue #plans button{min-height:44px}.pricing-blue .plan-credit-summary{font-size:14px;color:var(--accent);margin:14px 0 0;font-weight:650}.pricing-blue .plan-detail-breakdown{margin:6px 0 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-blue .plan-detail-breakdown>summary{min-height:44px;align-content:center;cursor:pointer;font-size:12px;color:var(--muted)}.pricing-blue .plan-detail-breakdown[open]>summary{margin-bottom:10px}.pricing-blue :is(a,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}.pricing-blue #plans p,.pricing-blue #plans span{overflow-wrap:anywhere}.pricing-blue .pricing-secondary{margin-top:28px}.pricing-blue .pricing-intro{margin-bottom:24px!important}.pricing-blue .pricing-intro>p{display:none}
-@media(max-width:767px){.pricing-blue>section{padding-top:24px!important}.pricing-blue #plans{gap:28px}.pricing-blue #plans>div{padding:24px!important}.pricing-blue .pricing-intro h1{font-size:29px}}
-`}} />
-      {watchPricing ? <style dangerouslySetInnerHTML={{ __html: WATCH_PRICING_CSS }} /> : null}
-      {/* Subtle cyber-blue glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed -top-[300px] -right-[200px] h-[800px] w-[800px] rounded-full opacity-[0.07]"
-        style={{ background: 'var(--indigo)', filter: 'blur(140px)' }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none fixed -bottom-[400px] -left-[200px] h-[700px] w-[700px] rounded-full opacity-[0.05]"
-        style={{ background: 'var(--indigo)', filter: 'blur(160px)' }}
-      />
-
-      {siteNovoActive && signedIn
-        ? <CreateMolduraTopo surface="library_top" active={null} signedIn={true} showRecreate={false} showClip={false} />
-        : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
-
-      {/* ───────── Exit-intent modal (Starter Pack rescue offer) ───────── */}
-      {PRICING_EXIT_INTENT_1012 && <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />}{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}
-      {/* KINEO-WELCOME20-2026-08-25 — quem está OLHANDO O PREÇO recebe o
-          convite com nome mais rápido (1.5s): é o momento de maior intenção.
-          KINEO-POPUP-SEGURADO-2026-10-09 — fundador ("o 2 pode fazer sim", 09/10): em 1,5 s o pop-up cobria os planos
-          justo quando a pessoa começava a ler o cartão novo. Agora ele espera 20 s: chega para quem ficou na página
-          pensando, não para quem acabou de chegar. A oferta (20% no 1º mês, Creator/Studio) não muda. */}
-      {/* KINEO-WELCOME20-NO-CARTAO-2026-10-09 — com os 20% no cartão, o pop-up não abre mais aqui ("no lugar do pop-up"). */}
-      {/* KINEO-FUNIL2-0112 (2c) [dono 01/12] — no máximo 1 oferta por visita: com faixa, relógio ou selo de oferta na tela, o modal não abre (lib/growth/funil2Pricing0112.ts). */}
-      {pricingWelcomeModalAllowed({
-        affiliateChecked: affiliateOfferChecked,
-        affiliateOffer: Boolean(affiliateOffer),
-        welcome20OnCard: PRICING_WELCOME20_ON_CARD,
-        monthlyOfferLive: monthlyOfferDeadline !== null && !planSwitch.subscribed,
-        annualOfferLive,
-        welcomeInBfLive,
-        bfOpen: bf2026Open(),
-      }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
-
-      {/* ───────── Pricing ───────── */}
-      <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
-        <div className="pricing-intro mb-10 text-center">
-          <div className="mb-2 text-[12px] font-extrabold uppercase tracking-[.16em] text-[var(--accent)]">
-            Pricing
-          </div>
-          <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
-            {planSwitch.subscribed || audience !== 'individual'
-              ? (watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.')
-              : pricingText(deliveredFilm || completed === true ? 'Make the next episode' :
-                completed === false ? 'Start with your own story' : 'Choose your film plan')}
-          </h1>
-          {!watchPricing && !(siteNovoActive && signedIn === true && hasCompletedFilm !== false) && <Kling4TrialNotice surface="pricing" />}
-          {!watchPricing && <Kling4PaidNotice surface="pricing" availability={kling4Availability} />}
-          {/* KINEO-SHOWCASE-2026-07-10 — Joseph: parágrafo comparativo removido
-              ("texto sujo") — os CARDS de preço são a estrela do hero. */}
-
-          {/* ROBO1-PRICE-2026-06-28 — honest trust row. Replaced the
-              unverifiable "300+ Shorts created" + "4.8 / 5 average rating"
-              with real, checkable signals: 3 watermarked Fast videos / 24h,
-              cancel anytime, and the 7-day money-back guarantee. */}
-          <div className={`mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2${watchPricing ? ' pricing-watch-guarantee' : ''}`}>
-            {/* KINEO-PRICING-CLARITY-2026-08-03 — 3 selos viraram 2. Excesso de
-                reversão de risco lê como insegurança, não como confiança; e o
-                "3 grátis / 24h" saiu daqui porque a cota do free não é argumento
-                para quem já está decidindo QUAL plano pagar. */}
-            {/* KINEO-PRECOS-REFINO-2026-10-09 — no anual a política já está colada no seletor logo abaixo (data-testid=annual-refund-policy); repetir aqui era a mesma frase duas vezes acima dos planos. */}
-            {/* KINEO-CHECKOUT-CLAREZA-1610 — a frase única da garantia (mensal 7 dias do 1º pagamento, anual 14) nos dois modos. */}
-            {[MONEY_BACK_GUARANTEE].map((label) => ( /* KINEO-PRICING-DETALHE-0611 — fundador 06/11: cancelar perto do botão dá má impressão; nenhum dos 3 concorrentes faz */
-              <div key={label} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--muted)]">
-                <span aria-hidden="true" style={{ color: 'var(--accent)' }}>✓</span>
-                <span data-testid="pricing-refund-notice">{label}</span>
-              </div>
-            ))}
-          </div>
-          {/* KINEO-PACOTE-3-FILMES-1610 — link discreto para quem não quer assinar: a equipe faz 3 filmes por US$ 19, único. */}
-
-          {/* KINEO-ORDEM5-PROOF-2026-08-03 — Ordem 5: prova social com números
-              REAIS no ponto de decisão. Cada número é conferível no banco COM o
-              filtro de contas internas (04/08 14:50Z: 915 perfis ext, 456 vídeos
-              completed ext — era 896/432 em 03/08). Piso hardcoded ("+") —
-              atualizar semanalmente com o placar, nunca inflar. TAAFT entra como
-              "featured" (fato), não como nota. Métrica: pricing_view → checkout_started.
-              // banco 2026-09-27: 2.156 perfis externos, 1.563 vídeos completed externos */}
-          {!watchPricing && <p className="mt-3 text-center text-[12px] font-semibold text-[var(--muted2)]">
-            2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That
-          </p>}
-        </div>
-
-        {/* KINEO-SPRINT-OFFER-2026-07-14 — ROI slider REMOVED. The
-            "estimated N views/month" math and "any plan pays for itself
-            with just 1 viral Short" were unverifiable promises (nobody can
-            guarantee views) sitting right above the buy buttons — classic
-            trust-killer for the skeptical buyer. The plan cards remain the
-            offer; the owner-scoped journey bridge below only appears when it
-            can ground that offer in the visitor's actual product experience. */}
-
-        {!purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}{/* KINEO-PRICING-CONFIANCA-3011 — filme grátis + 3 filmes reais ACIMA dos planos; na /pricing substitui o ConviteFilmeGratisAntes do ataque ao checkout (mesma prova do servidor, mesmos eventos) */}
-        {!changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed &&
-          <PricingSavedCheckout film={deliveredFilm} />}
-        {checkoutResumeUnavailable && (
-          <div
-            role="status"
-            className="mx-auto mb-6 max-w-2xl rounded-2xl border border-[var(--border2)] bg-[var(--accent-soft)] px-5 py-4 text-center"
-          >
-            <p className="text-[14px] font-extrabold text-[var(--text)]">
-              {CHECKOUT_RESUME_UNAVAILABLE_COPY.title}
-            </p>
-            <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-[var(--muted)]">
-              {CHECKOUT_RESUME_UNAVAILABLE_COPY.body}
-            </p>
-          </div>
-        )}
-
-
-        {(watchPricing || audience === 'individual') &&
-          <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} />}
-
-        {/* Push #267 — Free banner removed with Free card */}
-
-        {!watchPricing && <PricingAudienceTabs audience={audience} onChange={(a) => { setAudience(a); void trackEvent('pricing_audience_tab_clicked', { audience: a }) }} />}{/* KINEO-PLANOS-ABAS-0411 */}
-        <div hidden={!watchPricing && audience === 'team'} data-testid="pricing-individual-panel">{/* KINEO-PLANOS-ABAS-0411 */}
-          <EpisodeReviewReturn />
-        {/* #381 — monthly / annual billing toggle */}
-        <ConversionPricingEntry />
-        <div className="mb-7 flex items-center justify-center">
-          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card2)] p-1"
-            onClickCapture={() => setChangedSelection(true)}>
-            <button
-              type="button"
-              onClick={() => setBilling('monthly')}
-              className={`rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
-                billing === 'monthly' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              {pricingText('Monthly')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBilling('annual')}
-              className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
-                billing === 'annual' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              {pricingText('Annual')}
-              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-black text-[var(--accent)]">
-                {annualOfferLive ? <>Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%</> : <>Save {ANNUAL_DISCOUNT_PERCENT}%</>}
-              </span>
-            </button>
-          </div>
-        </div>
-          {purchaseEntry && audience === 'individual' && !planSwitch.subscribed && <><PricingPlanEntry
-            billing={billing} currency={displayCurrency} region={resolvedRegion} settlement={settlementCurrency}
-            creatorFirst={purchaseEntry === 'basic'} selected={selectedTier} pending={Boolean(purchasing)} note={indiaPlanNote0912 /* KINEO-INDIA-B-0912 */}
-            onBuy={handleBuy} onChoose={tier => {
-              choosePlan(tier)
-              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
-            }} /><div id="pricing-cookie-slot" ref={notifyPricingCookieSlot} /></>}
-        {/* KINEO-BLACK-FRIDAY-2026 — o selo da aba anual: só de 24/11 a 01/12 (relógio do servidor), link para /black-friday. */}
-        {billing === 'annual' ? <Bf2026PricingBadge /> : null}
-        {/* KINEO-OFERTA-3H-0411 — uma linha discreta, com o fim que o servidor deu. A Black Friday tem o selo acima. */}
-        {/* KINEO-FILTROS-2-3-0112 (Filtro 3) — os relógios das 3 h cedem à faixa do parceiro ou do WELCOME20 no topo (uma oferta por vez). */}
-        {ofertaUnica0112.countdown ? (<>
-        {billing === 'annual' && annualOfferLive && annualOffer?.kind === 'welcome_3h' ? <AnnualOfferCountdown deadlineMs={annualOffer.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} /> : null}
-        {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
-        {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
-        {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
-        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
-        </>) : null}
-        {monthlyOfferEndedNotice ? (
-          <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
-            {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
-          </p>
-        ) : null}
-        {/* KINEO-CHECKOUT-CLAREZA-1610 — a política do anual colada no seletor saiu: a frase única da garantia (que já diz os
-            14 dias do anual) está na faixa de confiança do topo e sob o botão de cada cartão logo abaixo. */}
-        {/* KINEO-PRECO-NO-TOPO-1111 [CEO 11/11, tarefa 5 do fundador "design mais bonito"] — com os cartões novos, o aviso de moeda desce para baixo deles (antes ficava entre o seletor e o 1º cartão, empurrando o preço para fora da tela do celular) */}
-        {valueCards ? null : (
-        <p className="-mt-5 mb-7 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>
-          {linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly')}{/* KINEO-PRICING-CONFIANCA-3011 */}
-        </p>
-        )}
-        {welcomeEndedNotice ? (
-          <p role="status" data-testid="welcome20-ended-notice" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
-            {WELCOME20_DEADLINE_ENDED_NOTICE}{/* KINEO-CHECKOUT-CLAREZA-1610 */}
-          </p>
-        ) : null}
-
-        {/* KINEO-SPRINT-OFFER-2026-07-14 — SINGLE OFFER cleanup. Three stacked
-            competing offers used to sit here (FOUNDING50 "50% for life" banner,
-            the Starter-intro strip, and — pre-13/07 — the $4.90 one-time pack).
-            A buyer arriving saw 3 different "deals" before the cards. Now the
-            plan cards ARE the offer (intro badge lives on each card); the only
-            thing above them is the honest free-video nudge. The one-time pack
-            endpoint (?pack=starter) still exists for the watermark unlock flow —
-            it just has no public CTA here. */}
-        {/* KINEO-HOME-POLISH-R2-2026-07-27 — so forma. gap 5 -> 7 e um respiro
-            de topo (pt-5) para as fitas "Most Popular"/"Best Value", que ficam
-            em -top-3 e antes encostavam no bloco de cima. Nenhum numero,
-            rotulo ou plano mudou. */}
-        {/* KINEO-PRIMEIRA-COMPRA-POR-REGIAO-2026-09-07 — UMA linha de montagem;
-            toda a decisão (país, evento, copy) mora no componente. Ele devolve
-            null para todo mundo fora de IN/NG/PK/BD/KE, então esta página não
-            muda para 100% dos visitantes que hoje pagam. Fica ACIMA de #plans
-            de propósito: a ordem do fundador é "avulso primeiro, assinatura
-            logo abaixo". Ver o cabeçalho de components/RegionalFirstPack.tsx
-            para os 40 checkouts sem um pagamento que mandaram fazer isto. */}
-        {!MRR_CONVERSION_ENABLED && (
-          <RegionalFirstPack />
-        )}
-        {/* KINEO-STUDIO50-2026-09-22 — a oferta mora onde a pessoa volta sozinha; o servidor decide se ela existe. */}
-        <Studio50OfferBanner surface="pricing" />
-        {/* KINEO-AVULSO-290-2CHECKOUT-0111 — quem já abriu um checkout e voltou aos planos (o 2º checkout) vê a saída de US$ 2,90. */}
-        {ofertaUnica0112.rescueCard ? <Offer290RescueCard surface="pricing" onEligibility={setRescueCardShown0112} /> : null}{/* KINEO-FILTROS-2-3-0112 — só sem outra oferta na visita */}
-        {/* KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — com o cartão novo, os planos vêm logo depois do seletor mensal/anual (como
-            a InVideo); a prova do filme desce para baixo do palco, sem sumir. */}
-
-        {!purchaseEntry && !planSwitch.subscribed && (watchPricing || audience === 'individual') && (
-          <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
-            settlement={settlementCurrency} creatorFirst={watchPricing} note={indiaPlanNote0912 /* KINEO-INDIA-B-0912 */}
-            onChoose={tier => {
-              choosePlan(tier)
-              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
-            }} />
-        )}
-        {valueCards ? (() => {
+  const gradeDePlanos = valueCards ? (() => {
           // KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — o palco novo: mesmo plano, mesmo preço, mesmo handleBuy; muda o que o cartão
           // CONTA (o que os créditos compram, calculado dentro do cartão por lib/pricingPlanValue.ts) e a cara.
           // KINEO-PRECOS-REFINO-2026-10-09 — o desenho da InVideo (fundador, madrugada de 09/10): no anual, o mensal riscado ao
@@ -1764,13 +1511,10 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           // no pé, o que vem incluso. Nenhum número digitado: economia = 12 × getTierPrice − getAnnualPrice, na moeda da tela.
           const valuePlans = buildPricing(resolvedCurrency, resolvedRegion).filter((p) => p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro')
           if (watchPricing) valuePlans.sort((a, b) => Number(b.tier === 'basic') - Number(a.tier === 'basic'))
-          return (
-            <>
-              <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
-              <PlanDetails collapsed={Boolean(purchaseEntry)}>
-              <section className="pv-stage" data-direct-buy={purchaseEntry ? true : undefined} data-palette={valuePalette} aria-label="Plans">
-                <div id="plans" className="pv-grid scroll-mt-24">
-                  {valuePlans.map((p) => {
+          const Cartao = watchPricing ? PlanValueCard : PlanoEmCartas
+          // A luz âmbar fica em um botão só: o plano pedido no link, o Creator, ou o degrau acima de quem já assina.
+          const destaque = planSwitch.subscribed ? (planSwitch.tier === 'starter' ? 'basic' : planSwitch.tier === 'basic' ? 'pro' : null) : requestedTier ?? 'basic'
+          const cartoes = valuePlans.map((p) => {
                     const tier = p.tier as PaidTier
                     const annual = billing === 'annual'
                     const switchLabel = planSwitchLabel(planSwitch, p.tier as SwitchableTier, p.name)
@@ -1791,7 +1535,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                     const monthly3h = welcome === null && monthlyOfferOnCard(tier) && displayCurrency ? monthlyFirstMonthMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion)) : null
                     const monthly3hBrl = monthlyFirstMonthMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')))
                     return (
-                      <PlanValueCard
+                      <Cartao
                         directBuy={Boolean(purchaseEntry)}
                         key={p.tier}
                         compact={watchPricing}
@@ -1822,8 +1566,18 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                           )}${annual && brlSaving.perYearMinor > 0 ? ` · ${savingWords.save} ${formatSettlementMoney('brl', Math.round(brlSaving.perMonthMinor))}${savingWords.month} · ${formatSettlementMoney('brl', brlSaving.perYearMinor)}${savingWords.year}` : ''}`
                           : indiaPlanNote0912(tier)}
                         ctaLabel={buyLabel}
-                        ctaDisabled={purchasing === p.tier}
-                        onBuy={() => handleBuy(tier)}
+                        ctaDisabled={purchasing === p.tier || (!watchPricing && (switching !== null || (Boolean(purchaseEntry) && (purchasing !== null || !displayCurrency))))}
+                        ocupado={purchasing === p.tier || switching === p.tier}
+                        atual={planSwitch.subscribed && planSwitch.tier === p.tier}
+                        destaque={destaque === p.tier}
+                        onBuy={() => {
+                          // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
+                          if (!watchPricing && !purchaseEntry && selectedTier !== p.tier) {
+                            choosePlan(tier as 'starter' | 'basic' | 'pro')
+                            void trackEvent('pricing_plan_selected', { tier, billing })
+                          }
+                          handleBuy(tier)
+                        }}
                         save={annual && displayCurrency && annualSaving.perYearMinor > 0
                           ? <span data-testid={`annual-saving-${tier}`}>{savingWords.save} <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perMonthMinor)}{savingWords.month}</b> · <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perYearMinor)}{savingWords.year}</b> {savingWords.vs}</span>
                           : welcome !== null
@@ -1852,11 +1606,18 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                         ]}
                       />
                     )
-                  })}
+          })
+          if (!watchPricing) return <div id="plans" className="pc-tres" role="group" aria-label="Plans">{cartoes}</div>
+          return (
+            <>
+              <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
+              <PlanDetails collapsed={Boolean(purchaseEntry)}>
+              <section className="pv-stage" data-direct-buy={purchaseEntry ? true : undefined} data-palette={valuePalette} aria-label="Plans">
+                <div id="plans" className="pv-grid scroll-mt-24">
+                  {cartoes}
                 </div>
               </section>
               </PlanDetails>
-              {!watchPricing && <p className="mt-5 mb-2 text-center text-[12px] font-semibold text-[var(--muted)]" data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* KINEO-PRICING-CONFIANCA-3011 — o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>}{/* KINEO-PRECO-NO-TOPO-1111 */}
               <style dangerouslySetInnerHTML={{ __html: CREDITOS_POR_MOTOR_CSS }} />{/* KINEO-PRICING-CONFIANCA-3011 — as tabelas por motor (as 3 dos cartões e as do antigo "Compare what each engine costs") num acordeão só, fechado */}
               <details className="pricing-engines" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}><summary>See credits by engine</summary><CreditosPorMotor />{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}</details>
             </>
@@ -2167,8 +1928,58 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           })}
         </div>
         </PlanDetails>
+        )
+  const avisoDeRetomada = <>
+        {checkoutResumeUnavailable && (
+          <div
+            role="status"
+            className="mx-auto mb-6 max-w-2xl rounded-2xl border border-[var(--border2)] bg-[var(--accent-soft)] px-5 py-4 text-center"
+          >
+            <p className="text-[14px] font-extrabold text-[var(--text)]">
+              {CHECKOUT_RESUME_UNAVAILABLE_COPY.title}
+            </p>
+            <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-[var(--muted)]">
+              {CHECKOUT_RESUME_UNAVAILABLE_COPY.body}
+            </p>
+          </div>
         )}
-
+  </>
+  // Selo da Black Friday, relógios e avisos de fim: as mesmas regras, em qualquer desenho.
+  const relogiosDaOferta = <>
+        {/* KINEO-BLACK-FRIDAY-2026 — o selo da aba anual: só de 24/11 a 01/12 (relógio do servidor), link para /black-friday. */}
+        {billing === 'annual' ? <Bf2026PricingBadge /> : null}
+        {/* KINEO-OFERTA-3H-0411 — uma linha discreta, com o fim que o servidor deu. A Black Friday tem o selo acima. */}
+        {/* KINEO-FILTROS-2-3-0112 (Filtro 3) — os relógios das 3 h cedem à faixa do parceiro ou do WELCOME20 no topo (uma oferta por vez). */}
+        {ofertaUnica0112.countdown ? (<>
+        {billing === 'annual' && annualOfferLive && annualOffer?.kind === 'welcome_3h' ? <AnnualOfferCountdown deadlineMs={annualOffer.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} /> : null}
+        {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
+        {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
+        {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
+        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
+        </>) : null}
+        {monthlyOfferEndedNotice ? (
+          <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
+            {MONTHLY_FIRST_MONTH_ENDED_NOTICE}
+          </p>
+        ) : null}
+  </>
+  const fimDoBoasVindas = <>
+        {welcomeEndedNotice ? (
+          <p role="status" data-testid="welcome20-ended-notice" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">
+            {WELCOME20_DEADLINE_ENDED_NOTICE}{/* KINEO-CHECKOUT-CLAREZA-1610 */}
+          </p>
+        ) : null}
+  </>
+  const ofertasPessoais = <>
+        {!MRR_CONVERSION_ENABLED && (
+          <RegionalFirstPack />
+        )}
+        {/* KINEO-STUDIO50-2026-09-22 — a oferta mora onde a pessoa volta sozinha; o servidor decide se ela existe. */}
+        <Studio50OfferBanner surface="pricing" />
+        {/* KINEO-AVULSO-290-2CHECKOUT-0111 — quem já abriu um checkout e voltou aos planos (o 2º checkout) vê a saída de US$ 2,90. */}
+        {ofertaUnica0112.rescueCard ? <Offer290RescueCard surface="pricing" onEligibility={setRescueCardShown0112} /> : null}{/* KINEO-FILTROS-2-3-0112 — só sem outra oferta na visita */}
+  </>
+  const avisosDoCheckout = <>
         {/* ONDA1 #11 (13/08) — o erro de checkout aparece ONDE a pessoa esta
             olhando (logo abaixo dos planos), nao 250 linhas depois. */}
         {checkoutError && checkoutSetupFailure ? (
@@ -2236,7 +2047,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
         {alreadySubscribed && (
           <div className="mx-auto mt-4 max-w-2xl rounded-xl border border-[var(--border2)] bg-[var(--accent-soft)] px-5 py-4 text-center">
             <p className="text-[13px] font-bold text-[var(--accent)]">
-              ✅ You already have an active subscription!
+              You already have an active subscription!
             </p>
             <p className="mt-1 text-[12px] text-[var(--muted)]">
               Your plan is active. If your credits look low, they may still be syncing.
@@ -2249,19 +2060,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             </a>
           </div>
         )}
-
-        <div data-pricing-after-plans className="pricing-after-plans">
-          {purchaseEntry && !watchPricing && <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} />}
-          {!watchPricing && <p data-testid="pricing-first-film-guarantee" className="pricing-guarantee">{FIRST_FILM_GUARANTEE.en}</p>}
-          {watchPricing ? <PricingIncludes0511 condensed /> : <PricingIncludes0511 compact />}
-        </div>
-        </div>{/* KINEO-PLANOS-ABAS-0411 — fim do painel de pessoas */}
-        {!watchPricing && <div hidden={audience !== 'team'} data-testid="pricing-team-panel">{businessPlans}</div>}{/* KINEO-PLANOS-ABAS-0411 */}
-
-        {/* KINEO-PRICING-CLARITY-2026-08-03 — TODA a letra miúda que saiu dos
-            cards vive aqui, uma vez só, abaixo da grade. Mantém a divulgação
-            obrigatória (renovação + grant menor no 1º mês, proteção contra
-            chargeback) sem poluir a decisão. */}
+  </>
+  const renovacao = <>
         {/* KINEO-PROMO-CONTRADICTS-PAGE-2026-08-13 — ver o bloco de comentário
             em `arrivedWithPromo`. Com um `?promo=` na URL o intro não é o que
             se aplica, então esta letra miúda deixa de ser divulgação e vira
@@ -2288,7 +2088,8 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             before you pay. Cancel anytime.
           </p>
         )}
-
+  </>
+  const ultimoFilme = <>
         {/* KINEO-MRR-3-FILME-PROPRIO-2026-09-16 — o filme da própria pessoa perto dos planos. */}
         {signedIn && latestFilm && (
           <div
@@ -2312,46 +2113,221 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             </div>
           </div>
         )}
-
-        {!watchPricing && <FilmsMadeProof surface="pricing" />}
-        {/* KINEO-PRECOS-REFINO-2026-10-09 — fundador: "essa parte ficou muito poluída". Com o cartão novo, a caixa do convite
-            grátis vira uma linha só, e só para quem ainda não tem conta (quem tem conta já começou). */}
-        {valueCards ? (signedIn === false ? (
-          <p className="mx-auto mb-7 max-w-2xl text-center text-[13.5px] font-medium text-[var(--muted)]">
-            Not ready to choose?{' '}
-            <Link href="/signup" className="font-bold text-[var(--accent)] hover:underline">{OFFER.copy.ctaPrimary}</Link>
-          </p>
-        ) : null) : (
-        <div
-          className="mx-auto mb-7 max-w-2xl rounded-2xl px-5 py-4 text-center"
-          style={{ background: 'var(--accent-soft)', border: '1px solid var(--border2)' }}
+  </>
+  const referencia = <>
+        <details
+          className={watchPricing ? 'pricing-reference' : 'pc-gaveta'}
+          data-pricing-reference
+          onToggle={(event) => {
+            if (event.target === event.currentTarget && event.currentTarget.open) {
+              void trackEvent('pricing_reference_opened', { surface: 'pricing_page', billing, variant: watchPricing ? 'watch' : 'standard' })
+            }
+          }}
         >
-          <p className="text-[13px] leading-relaxed text-[var(--muted)]">{OFFER.copy.headline}</p>
-          <Link href="/signup" className="mt-3 inline-block font-semibold text-[var(--accent)]">{OFFER.copy.ctaPrimary}</Link>
-          <CostCalculatorLink
-            placement="pricing_pre_cards"
-            className="mt-2 inline-block text-[12.5px] font-extrabold text-[var(--accent)] hover:underline"
-          >
-            Calculate the exact monthly cost for your output →
-          </CostCalculatorLink>
+          <summary>See all formats, credits and cost per film</summary>
+          <CitationDirectAnswer page="home" />
+          <CitationDetails page="home" />
+          {referencePeople}
+        </details>
+  </>
+  const rodape = <footer className="pc-rodape">
+    {watchPricing && <div className="pricing-watch-footer-note"><p data-testid="pricing-currency-note">{CHECKOUT_CURRENCY_DISCLOSURE}</p><a href="/claude-connector?src=pricing_badge#connect" target="_blank" rel="noopener">✦ Works with Claude · add Kineo as a connector →</a></div>}
+    <span>© 2026 Kineo</span>
+    <Link href="/terms">Terms of Service</Link>
+    <Link href="/privacy">Privacy Policy</Link>
+    <Link href="/support">Support</Link>
+    <Link href="/refund">Refunds</Link>
+    <a href="mailto:support@usekineo.com">Contact</a>
+    <div className="pc-anunciante"><AdvertiserIdentity footer /></div>
+  </footer>
+  const ofertaDoTopo = <>
+      {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e
+          aos planos, onde o botão do Creator/Studio aplica o WELCOME20. Some para assinante e para quem chegou com outro cupom. */}
+      {affiliateOffer && !arrivedWithPromo && !planSwitch.subscribed ? (
+        <aside data-testid="affiliate-link-offer" lang={interfaceLanguage} className="relative z-[60] border-b px-4 py-3 text-center" style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent)', color: 'var(--text)' }}>
+          <p className="m-0 text-[14px] font-extrabold" style={{ overflowWrap: 'anywhere' }}>{affiliateOfferCopy(interfaceLanguage, affiliateOffer.partnerName)}</p>
+          <p className="mb-0 mt-1 text-[12px] leading-relaxed">{affiliateOfferScopeCopy(interfaceLanguage)}</p>
+        </aside>
+      ) : null}
+      {affiliateOfferChecked && !affiliateOffer && PRICING_WELCOME20_ON_CARD && !arrivedWithPromo && !planSwitch.subscribed && welcome20Allowed ? (
+        <PricingDealBar
+          percent={WELCOME20_PERCENT_OFF}
+          endsLabel={welcomeDeadline.label /* KINEO-CHECKOUT-CLAREZA-1610 — "Ends in 47h 12m", só com prazo ativo */}
+          onVisible={() => setWelcomeSeen((s) => s ?? 'pricing_deal_bar')}
+          onClaim={() => {
+            setBilling('monthly')
+            void trackEvent('pricing_deal_bar_clicked', { offer: 'welcome20' })
+            document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}
+        />
+      ) : null}
+  </>
+  const convite = <>
+      {/* ───────── Exit-intent modal (Starter Pack rescue offer) ───────── */}
+      {PRICING_EXIT_INTENT_1012 && <ExitIntentOffer allowed={ofertaUnica0112.exitIntent} />}{/* KINEO-FILTROS-2-3-0112 — uma oferta por visita */}
+      {/* KINEO-WELCOME20-2026-08-25 — quem está OLHANDO O PREÇO recebe o
+          convite com nome mais rápido (1.5s): é o momento de maior intenção.
+          KINEO-POPUP-SEGURADO-2026-10-09 — fundador ("o 2 pode fazer sim", 09/10): em 1,5 s o pop-up cobria os planos
+          justo quando a pessoa começava a ler o cartão novo. Agora ele espera 20 s: chega para quem ficou na página
+          pensando, não para quem acabou de chegar. A oferta (20% no 1º mês, Creator/Studio) não muda. */}
+      {/* KINEO-WELCOME20-NO-CARTAO-2026-10-09 — com os 20% no cartão, o pop-up não abre mais aqui ("no lugar do pop-up"). */}
+      {/* KINEO-FUNIL2-0112 (2c) [dono 01/12] — no máximo 1 oferta por visita: com faixa, relógio ou selo de oferta na tela, o modal não abre (lib/growth/funil2Pricing0112.ts). */}
+      {pricingWelcomeModalAllowed({
+        affiliateChecked: affiliateOfferChecked,
+        affiliateOffer: Boolean(affiliateOffer),
+        welcome20OnCard: PRICING_WELCOME20_ON_CARD,
+        monthlyOfferLive: monthlyOfferDeadline !== null && !planSwitch.subscribed,
+        annualOfferLive,
+        welcomeInBfLive,
+        bfOpen: bf2026Open(),
+      }) && ofertaUnica0112.welcomeModal ? <WelcomeOfferModal delayMs={20000} surface="pricing" /> : null}{/* KINEO-FILTROS-2-3-0112 */}
+  </>
+  const compraGuardada = !changedSelection && billing === initialBilling && audience === 'individual' && !planSwitch.subscribed
+    ? <PricingSavedCheckout film={deliveredFilm} /> : null
+  const provaDaJornada = watchPricing || audience === 'individual'
+    ? <PricingJourneyProof signedIn={signedIn} intentCampaign={pricingIntentCampaign} preserveDraft={hasEditorDraft} /> : null
+  const seletor = (
+          <div className={watchPricing ? 'inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card2)] p-1' : 'pc-ciclo'}
+            role="group" aria-label={textoZero('Billing')} onClickCapture={() => setChangedSelection(true)}>
+            <button
+              type="button"
+              aria-pressed={billing === 'monthly'}
+              onClick={() => setBilling('monthly')}
+              className={!watchPricing ? undefined : `rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
+                billing === 'monthly' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              {pricingText('Monthly')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={billing === 'annual'}
+              onClick={() => setBilling('annual')}
+              className={!watchPricing ? undefined : `flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-extrabold transition ${
+                billing === 'annual' ? 'bg-[var(--indigo)] text-[var(--on-accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              {pricingText('Annual')}
+              <small className={watchPricing ? 'rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-black text-[var(--accent)]' : undefined}>
+                {annualOfferLive ? <>Up to {ANNUAL_WELCOME_DISCOUNT_PERCENT}%</> : <>Save {ANNUAL_DISCOUNT_PERCENT}%</>}
+              </small>
+            </button>
+          </div>
+  )
+  const provas = <>
+    {reviewQuote}
+    <p className="pc-numeros">2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That</p>
+    <FilmsMadeProof surface="pricing" />
+  </>
+  const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{OFFER.copy.ctaPrimary}</Link></p>
+  const pageBody = naLingua(watchPricing ? (
+    <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}pricing-watch min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
+      {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
+      {ofertaDoTopo}
+      <style dangerouslySetInnerHTML={{__html: `
+.pricing-after-plans{margin:24px auto 0;max-width:672px}.pricing-guarantee{text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}.pricing-after-plans [data-kineo=pricing-inclui]{margin-top:16px;padding:20px}.pricing-short-faq{margin-top:28px}.pricing-short-faq h2{font-size:22px}.pricing-reference{max-width:672px;margin:24px auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 4px}.pricing-reference>summary{padding:18px 0;cursor:pointer;font-size:14px;font-weight:650;color:var(--text)}.pricing-reference-faq details{margin:12px 0}.pricing-reference-faq summary{cursor:pointer}.pricing-reference-faq p{font-size:14px;line-height:1.6;color:var(--muted)}.pricing-reference .kc2310{color:var(--text)}.pricing-reference .kc2310 :is(table,td,th,.kc2310-faq div){background:var(--card);border-color:var(--border);color:var(--text)}.pricing-reference .kc2310 :is(p,caption){color:var(--muted)!important}.pricing-final{text-align:center;margin:24px 0 0}.pricing-final>a{display:inline-flex;align-items:center;min-height:44px;padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;text-decoration:none}
+.pricing-proof3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:880px;margin:48px auto 8px}.pricing-proof{margin:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);text-align:left}.pricing-proof blockquote{margin:0;font-size:15px;font-style:italic;line-height:1.5;color:var(--text2)}.pricing-proof-n{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.pricing-proof figcaption{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--muted)}.pricing-proof a{color:var(--accent);font-weight:650}
+@media(max-width:767px){.pricing-proof3{grid-template-columns:1fr;margin-top:36px}}
+.pricing-blue{--pricing-error:#b52b3b;--pricing-error-soft:#fff0f2;--pricing-warning:#965209;--pricing-success:#18724e;--pricing-success-soft:#edf8f2;background:var(--bg)!important;color:var(--text)}
+html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft:#381d29;--pricing-warning:#ffc17b;--pricing-success:#73d9aa;--pricing-success-soft:#163629}
+.pricing-blue>section{padding-top:32px!important}.pricing-blue h1{font-size:clamp(28px,4vw,42px);font-weight:650}.pricing-blue #plans{gap:20px}.pricing-blue #plans>div{min-width:0;border-radius:20px!important;box-shadow:none!important}.pricing-blue #plans>div:hover{transform:none!important}.pricing-blue #plans button{min-height:44px}.pricing-blue .plan-credit-summary{font-size:14px;color:var(--accent);margin:14px 0 0;font-weight:650}.pricing-blue .plan-detail-breakdown{margin:6px 0 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-blue .plan-detail-breakdown>summary{min-height:44px;align-content:center;cursor:pointer;font-size:12px;color:var(--muted)}.pricing-blue .plan-detail-breakdown[open]>summary{margin-bottom:10px}.pricing-blue :is(a,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}.pricing-blue #plans p,.pricing-blue #plans span{overflow-wrap:anywhere}.pricing-blue .pricing-secondary{margin-top:28px}.pricing-blue .pricing-intro{margin-bottom:24px!important}.pricing-blue .pricing-intro>p{display:none}
+@media(max-width:767px){.pricing-blue>section{padding-top:24px!important}.pricing-blue #plans{gap:28px}.pricing-blue #plans>div{padding:24px!important}.pricing-blue .pricing-intro h1{font-size:29px}}
+`}} />
+      <style dangerouslySetInnerHTML={{ __html: WATCH_PRICING_CSS }} />
+      {/* Subtle cyber-blue glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed -top-[300px] -right-[200px] h-[800px] w-[800px] rounded-full opacity-[0.07]"
+        style={{ background: 'var(--indigo)', filter: 'blur(140px)' }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none fixed -bottom-[400px] -left-[200px] h-[700px] w-[700px] rounded-full opacity-[0.05]"
+        style={{ background: 'var(--indigo)', filter: 'blur(160px)' }}
+      />
+      {siteNovoActive && signedIn
+        ? <CreateMolduraTopo surface="library_top" active={null} signedIn={true} showRecreate={false} showClip={false} />
+        : <PublicSiteHeader signedIn={signedIn ?? undefined} currentPath="/pricing" />}
+      {convite}
+      <section className="relative z-10 mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
+        <div className="pricing-intro mb-10 text-center">
+          <div className="mb-2 text-[12px] font-extrabold uppercase tracking-[.16em] text-[var(--accent)]">
+            Pricing
+          </div>
+          <h1 className="text-balance text-4xl font-black tracking-tight sm:text-5xl text-[var(--text)]">
+            {planSwitch.subscribed || audience !== 'individual'
+              ? (watchPricing || MRR_CONVERSION_ENABLED ? 'Make your next film or clip.' : displayCurrency ? headline : 'Simple monthly plans. Cancel anytime.')
+              : pricingText(deliveredFilm || completed === true ? 'Make the next episode' :
+                completed === false ? 'Start with your own story' : 'Choose your film plan')}
+          </h1>
+          {/* KINEO-SHOWCASE-2026-07-10 — Joseph: parágrafo comparativo removido
+              ("texto sujo") — os CARDS de preço são a estrela do hero. */}
+
+          {/* ROBO1-PRICE-2026-06-28 — honest trust row. Replaced the
+              unverifiable "300+ Shorts created" + "4.8 / 5 average rating"
+              with real, checkable signals: 3 watermarked Fast videos / 24h,
+              cancel anytime, and the 7-day money-back guarantee. */}
+          <div className={`mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2${watchPricing ? ' pricing-watch-guarantee' : ''}`}>
+            {/* KINEO-PRICING-CLARITY-2026-08-03 — 3 selos viraram 2. Excesso de
+                reversão de risco lê como insegurança, não como confiança; e o
+                "3 grátis / 24h" saiu daqui porque a cota do free não é argumento
+                para quem já está decidindo QUAL plano pagar. */}
+            {/* KINEO-PRECOS-REFINO-2026-10-09 — no anual a política já está colada no seletor logo abaixo (data-testid=annual-refund-policy); repetir aqui era a mesma frase duas vezes acima dos planos. */}
+            {/* KINEO-CHECKOUT-CLAREZA-1610 — a frase única da garantia (mensal 7 dias do 1º pagamento, anual 14) nos dois modos. */}
+            {[MONEY_BACK_GUARANTEE].map((label) => ( /* KINEO-PRICING-DETALHE-0611 — fundador 06/11: cancelar perto do botão dá má impressão; nenhum dos 3 concorrentes faz */
+              <div key={label} className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--muted)]">
+                <span aria-hidden="true" style={{ color: 'var(--accent)' }}>✓</span>
+                <span data-testid="pricing-refund-notice">{label}</span>
+              </div>
+            ))}
+          </div>
+          {/* KINEO-PACOTE-3-FILMES-1610 — link discreto para quem não quer assinar: a equipe faz 3 filmes por US$ 19, único. */}
+
+          {/* KINEO-ORDEM5-PROOF-2026-08-03 — Ordem 5: prova social com números
+              REAIS no ponto de decisão. Cada número é conferível no banco COM o
+              filtro de contas internas (04/08 14:50Z: 915 perfis ext, 456 vídeos
+              completed ext — era 896/432 em 03/08). Piso hardcoded ("+") —
+              atualizar semanalmente com o placar, nunca inflar. TAAFT entra como
+              "featured" (fato), não como nota. Métrica: pricing_view → checkout_started.
+              // banco 2026-09-27: 2.156 perfis externos, 1.563 vídeos completed externos */}
         </div>
-        )}
-
-        {watchPricing && <div className="pricing-watch-proof"><FilmsMadeProof surface="pricing" /><p className="text-center text-[12px] text-[var(--muted)]">2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That</p>{reviewQuote}</div>}
+        {compraGuardada}
+        {avisoDeRetomada}
+        {provaDaJornada}
+        <div data-testid="pricing-individual-panel">
+          <EpisodeReviewReturn />
+          <ConversionPricingEntry />
+          <div className="mb-7 flex items-center justify-center">{seletor}</div>
+          {relogiosDaOferta}
+          {fimDoBoasVindas}
+          {ofertasPessoais}
+          {!planSwitch.subscribed && <PricingPlanEntry billing={billing} currency={displayCurrency} region={resolvedRegion}
+            settlement={settlementCurrency} creatorFirst note={indiaPlanNote0912}
+            onChoose={tier => {
+              choosePlan(tier)
+              void trackEvent('pricing_plan_selected', { tier, billing, placement: 'plan_entry' })
+            }} />}
+          {gradeDePlanos}
+          {avisosDoCheckout}
+          <div data-pricing-after-plans className="pricing-after-plans"><PricingIncludes0511 condensed /></div>
+        </div>
+        {renovacao}
+        {ultimoFilme}
+        {signedIn === false && naoEscolheu}
+        <div className="pricing-watch-proof">{provas}</div>
         {pricingOffers}
-
         <div className="pricing-short-faq mt-8">
           <div className="mb-4 text-center">
             <div className="mb-2 text-[12px] font-extrabold uppercase tracking-[.16em] text-[var(--accent)]">
               FAQ
             </div>
             <h2 className="text-balance text-2xl font-black tracking-tight sm:text-3xl text-[var(--text)]">
-              💬 Frequently Asked Questions
+              Frequently Asked Questions
             </h2>
           </div>
 
           <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)]">
-            {visibleFaqs.map((item, i) => {
+            {FAQS.map((item, i) => {
               const isOpen = openFaq === i
               return (
                 <div
@@ -2400,62 +2376,97 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             </a>
           </p>
         </div>
-
-        <details
-          className="pricing-reference"
-          data-pricing-reference
-          onToggle={(event) => {
-            if (event.target === event.currentTarget && event.currentTarget.open) {
-              void trackEvent('pricing_reference_opened', { surface: 'pricing_page', billing, variant: watchPricing ? 'watch' : 'standard' })
-            }
-          }}
-        >
-          <summary>See all formats, credits and cost per film</summary>
-          <CitationDirectAnswer page="home" />
-          <CitationDetails page="home" />
-          {!watchPricing && <div className="pricing-reference-faq">
-            {FAQS.filter(item => !visibleFaqs.includes(item)).map(item => (
-              <details key={item.q}><summary>{item.q}</summary><p>{faqTexto(item.a)}</p></details>
-            ))}
-          </div>}
-          {referencePeople}
-        </details>
+        {referencia}
         <div className="pricing-final"><a href="#plans">{pricingText('Choose your plan')}</a></div>
+      </section>
+      {rodape}
+    </div>
+  ) : (
+    <div className="pc" data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
+      {ofertaDoTopo}
+      <PublicSiteHeader signedIn={signedIn ?? (contaAberta || undefined)} currentPath="/pricing" comoNaAbertura />
+      {convite}
+      <section className="pc-folha">
+        <div className="pc-cab">
+          <h1>{textoZero('How many films a month?')}</h1>
+          {seletor}
+        </div>
+        <div className="pc-avisos">
+          {compraGuardada}
+          {avisoDeRetomada}
+          <EpisodeReviewReturn />
+          <ConversionPricingEntry />
+          {relogiosDaOferta}
+          {fimDoBoasVindas}
+          {ofertasPessoais}
+        </div>
+        {gradeDePlanos}
+        {avisosDoCheckout}
+        <div id="pricing-cookie-slot" ref={notifyPricingCookieSlot} />
+        {signedIn === true && ACCOUNT_MENU_MAY_RENDER && <div className="pc-conta-linha"><PricingAccountCredits signedIn={signedIn} soCompra /></div>}
+        <div data-pricing-after-plans className="pc-garantia">
+          <div>
+            <p data-testid="pricing-refund-notice">{MONEY_BACK_GUARANTEE}</p>
+            <p data-testid="pricing-first-film-guarantee">{FIRST_FILM_GUARANTEE.en}</p>
+          </div>
+          <div className="pc-miudo">
+            <p>{textoZero('Standard 60 s films, using the credits of each month. Cancel anytime.')}</p>
+            {renovacao}
+            <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
+            <Kling4PaidNotice surface="pricing" availability={kling4Availability} />
+            {signedIn !== true && <Kling4TrialNotice surface="pricing" />}
+          </div>
+        </div>
+        <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} semFilmes />
+        {ultimoFilme}
+        {provaDaJornada}
+        {pricingOffers}
+
+        <section className="pc-fim">
+          <details className="pc-gaveta" data-testid="pricing-team-panel" open={audience === 'team'} onToggle={event => {
+            const aberta = event.currentTarget.open
+            if (event.target !== event.currentTarget || aberta === (audience === 'team')) return
+            setAudience(aberta ? 'team' : 'individual')
+            void trackEvent('pricing_audience_tab_clicked', { audience: aberta ? 'team' : 'individual' })
+          }}>
+            <summary>For teams &amp; business <small>{BUSINESS_PRICE_LABEL}/mo</small></summary>
+            {businessPlans}
+          </details>
+          <details className="pc-gaveta" data-pricing-plan-details>
+            <summary>See plan details</summary>
+            <PlanoPorEscrito planos={buildPricing(resolvedCurrency, resolvedRegion).map(p => ({
+              tier: p.tier as PlanValueTier,
+              name: p.name,
+              linhas: [
+                ...alternativasDoPlano(TIER_CREDITS[p.tier as PaidTier]),
+                ...incluidoEmTodoPlano().filter(linha => linha.startsWith('Narration')),
+                ...('storageLine' in p && p.storageLine ? [p.storageLine] : []),
+                ...(p.tier === 'pro' ? studioPerks : []),
+              ],
+            }))} />
+            <PricingIncludes0511 />
+          </details>
+          <details className="pc-gaveta" data-pricing-engines onToggle={(event) => { if (event.currentTarget.open) void trackEvent('pricing_engines_opened', { billing }) }}>
+            <summary>See credits by engine</summary>
+            <CreditosPorMotor />
+            {PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}
+          </details>
+          <details className="pc-gaveta">
+            <summary>What people say and see</summary>
+            {provas}
+          </details>
         </section>
 
-      {/* KINEO-PRECOS-0511 [fundador 05/11, print: "tire essas coisas de starter, creator e estúdio que está lá embaixo"] — a barra fixa de baixo saiu. */}
-
-
-      {/* ───────── Footer ───────── */}
-      <footer className="relative z-10 border-t border-[var(--border)]">
-        {watchPricing && <div className="pricing-watch-footer-note"><p data-testid="pricing-currency-note">{CHECKOUT_CURRENCY_DISCLOSURE}</p><a href="/claude-connector?src=pricing_badge#connect" target="_blank" rel="noopener">✦ Works with Claude · add Kineo as a connector →</a></div>}
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--card)] border border-[var(--border2)] text-sm">
-              <KineoBolt size={13} />
-            </div>
-            <span className="text-[13px] font-bold text-[var(--text)]">
-              Kineo
-            </span>
-          </div>
-          <p className="text-[12px] text-[var(--muted)]">© 2026 Kineo</p>
-        </div>
-        {/* Push #116 — legal + contact strip. */}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 pb-6 sm:px-6">
-          <Link href="/terms" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Terms of Service</Link>
-          <span aria-hidden className="text-[12px] text-[var(--muted)] opacity-40">·</span>
-          <Link href="/privacy" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Privacy Policy</Link>
-          <span aria-hidden className="text-[12px] text-[var(--muted)] opacity-40">·</span>
-          {/* KINEO-GOOGLE-FAXINA-1011 — Support e Refunds também no rodapé do /pricing (ele não usa o Footer global). */}
-          <Link href="/support" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Support</Link>
-          <span aria-hidden className="text-[12px] text-[var(--muted)] opacity-40">·</span>
-          <Link href="/refund" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Refunds</Link>
-          <span aria-hidden className="text-[12px] text-[var(--muted)] opacity-40">·</span>
-          <a href="mailto:support@usekineo.com" className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--text)]">Contact</a>
-        </div>
-        <AdvertiserIdentity footer className="px-4 pb-6 text-center text-[12px] text-[var(--muted)]" />
-      </footer>
+        <section className="pc-fim">
+          <h2>Frequently Asked Questions</h2>
+          {FAQS.map(item => <details className="pc-gaveta" key={item.q}><summary>{item.q}</summary><p>{faqTexto(item.a)}</p></details>)}
+          {referencia}
+          <p className="pc-perguntas">Still have questions? <a href="mailto:support@usekineo.com">Email us</a></p>
+          {signedIn === false && naoEscolheu}
+        </section>
+      </section>
+      {rodape}
     </div>
-  )
+  ))
   return siteNovoActive ? <SiteNovoProvider active={siteNovoActive}>{pageBody}</SiteNovoProvider> : pageBody
 }

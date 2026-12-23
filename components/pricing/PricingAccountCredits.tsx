@@ -9,12 +9,13 @@ import { useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { PRICING_CREDITS_SURFACE } from '@/lib/ui/unifiedAccountMenu'
 
-export default function PricingAccountCredits({ signedIn }: { signedIn: boolean | null }) {
+/** `soCompra`: sem crédito à venda para esta conta, não mostra nada (a página já tem os planos à vista). */
+export default function PricingAccountCredits({ signedIn, soCompra = false }: { signedIn: boolean | null; soCompra?: boolean }) {
   const scope = useAccountMenuScope()
-  return scope ? <PricingCreditAction signedIn={signedIn} /> : null
+  return scope ? <PricingCreditAction signedIn={signedIn} soCompra={soCompra} /> : null
 }
 
-function PricingCreditAction({ signedIn }: { signedIn: boolean | null }) {
+function PricingCreditAction({ signedIn, soCompra }: { signedIn: boolean | null; soCompra: boolean }) {
   const t = useUiCopy()
   const region = useRef<HTMLDivElement>(null)
   const buy = useRef<HTMLButtonElement>(null)
@@ -28,7 +29,7 @@ function PricingCreditAction({ signedIn }: { signedIn: boolean | null }) {
       void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface: PRICING_CREDITS_SURFACE })
       setOpen(true)
     }}>{t(BUY_CREDITS_LABEL)}</button>
-      : <Link href="#plans" className={action}>{t(signedIn ? 'Upgrade' : 'See plans')}</Link>}
+      : soCompra ? null : <Link href="#plans" className={action}>{t(signedIn ? 'Upgrade' : 'See plans')}</Link>}
     {offer && open && <BuyCreditsModal offer={offer} surface={PRICING_CREDITS_SURFACE} onClose={() => setOpen(false)} />}
   </div>
 }

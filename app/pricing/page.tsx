@@ -1,5 +1,6 @@
 import { CAMINHO_DA_COMPRA_0312, visitorPlanEntry } from '@/lib/growth/purchasePath0312'
 import type { Metadata } from 'next'
+import { cloneElement } from 'react'
 import PricingClient from './PricingClient'
 import CartoonPricingReturn from '@/components/kidsCartoon/CartoonPricingReturn'
 import { validFilmDraftId } from '@/lib/create/publicEditor'
@@ -85,7 +86,7 @@ export default function PricingPage({ searchParams = {} }: {
   return plans
 }
 
-async function ViewerPlanEntry({ entry, usual }: {
+async function ViewerPlanEntry({ entry, usual: pagina }: {
   entry: 'starter' | 'basic' | undefined
   usual: React.ReactElement<React.ComponentProps<typeof PricingClient>>
 }) {
@@ -93,9 +94,11 @@ async function ViewerPlanEntry({ entry, usual }: {
   const { createClient } = await import('@/lib/supabase/server')
   let profileOwner: string | undefined
   let siteNovoActive = false
+  let usual = pagina
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
+    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true })
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
     const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
     if (CAMINHO_DA_COMPRA_0312 === 'on' && entry && confirmedVisitor(data.user, error)) {
