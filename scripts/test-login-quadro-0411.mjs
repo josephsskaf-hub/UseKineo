@@ -7,7 +7,7 @@ const V = createOfflineLoader()('lib/authVitrine.ts')
 // Desde 23/12 a vitrine são as cenas da home; a ordem por origem é provada em scripts/test-login-cenas-2312.mjs.
 const Z = createOfflineLoader()('lib/home/homeZeroCenas.ts')
 const S = V.cenasDaEntrada(null)
-checa('seis cenas, com pelo menos 3 s cada', S.length === 6 && V.TEMPO_DA_CENA >= 3000)
+checa('oito cenas, com pelo menos 3 s cada', S.length === 8 && V.TEMPO_DA_CENA >= 3000)
 checa('todo arquivo existe em public/, no computador e no celular', S.every((x) => [false, true].every((c) => fs.existsSync('public' + Z.capaZero(x.nome, c)) && fs.existsSync('public' + Z.videoZero(x.nome, c)))))
 const vitrineTela = fs.readFileSync('components/auth/AuthVitrine.tsx', 'utf8')
 const semMotor = (dados, tela) => !/Seedance|Veo|Kling/i.test(dados) && !/s\.motor|slide\.titulo|engines/i.test(tela)

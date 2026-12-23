@@ -46,7 +46,7 @@ function check(overrides = {}) {
     const opening = html.split('<section class="hz-abre"')[1].split('</section>')[0]
     const thumbs = part => [...part.split('class="hz-fitas"')[1].matchAll(/<button[^>]*data-id="([^"]+)"/g)].map(m => m[1])
     assert.match(opening, /^ data-kind="film" data-id="baleia"/)
-    assert.deepEqual(thumbs(opening), ['baleia', 'tigre', 'astronauta'], 'film scenes')
+    assert.deepEqual(thumbs(opening), ['baleia', 'tigre', 'astronauta', 'estacao'], 'film scenes')
     assert.equal((html.match(/id="edition-idea"/g) || []).length, 1)
     assert.ok(opening.includes('id="edition-idea"'), 'the idea box is in the opening')
     assert.doesNotMatch(html, /<video/, 'no video before the page loads')
@@ -66,9 +66,9 @@ function check(overrides = {}) {
     const cartoons = gallery.split('<section class="hz-abre"')[1].split('</section>')[0]
     assert.match(cartoons, /^ data-kind="cartoon" data-id="raposinha"/)
     assert.match(cartoons, /Your cartoon idea/)
-    assert.deepEqual(thumbs(cartoons), ['raposinha', 'robo', 'menina'], 'cartoon scenes')
+    assert.deepEqual(thumbs(cartoons), ['raposinha', 'robo', 'menina', 'fynn'], 'cartoon scenes')
     // The cartoon on screen opens with its own character.
-    for (const [name, character] of [['raposinha', 'lumi'], ['robo', 'otto'], ['menina', 'tilly']]) {
+    for (const [name, character] of [['raposinha', 'lumi'], ['robo', 'otto'], ['menina', 'tilly'], ['fynn', 'fynn']]) {
       const url = new URL(showcaseEditorHref('cartoon', signedIn, exemploDaCena(CENAS_ZERO.find(c => c.nome === name))), 'https://test.invalid')
       assert.equal(url.pathname, '/create/cartoon')
       assert.equal(url.searchParams.get('character'), character, 'scene ' + name)
@@ -96,4 +96,4 @@ assert.throws(() => check({ [scene]: read(scene).replace("personagem: 'otto'", "
 assert.throws(() => check({ [scene]: read(scene).replace("nome: 'tigre', tipo: 'film'", "nome: 'tigre', tipo: 'cartoon'") }), /film scenes/)
 assert.throws(() => check({ [data]: read(data).replace("query.set('ideia', item.idea)", '') }), /strictly equal/)
 assert.throws(() => check({ [catalog]: read(catalog).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)
-console.log('Home · 3 film scenes, 3 cartoon scenes, wall, 15 paths, guest / account, 5 mutations detected.')
+console.log('Home · 4 film scenes, 4 cartoon scenes, wall, 15 paths, guest / account, 5 mutations detected.')
