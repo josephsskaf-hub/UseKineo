@@ -15310,7 +15310,7 @@ export default function GenerateClient({
   // O fluxo em tela cheia: a mesma tela, com a régua e o palco novos.
   const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? null
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
-  const telaDoFluxo = !fluxoA ? undefined : !umQuadro && phase !== 'done' && phase !== 'failed' ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+  const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
 
   return (
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas

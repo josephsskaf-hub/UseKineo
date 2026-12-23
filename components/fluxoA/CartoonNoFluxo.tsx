@@ -109,7 +109,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     void trackEvent('create_cartoon_idea_chip_clicked', { idea: id, position: posicao })
     aoElenco()
   }
-  function usarExemplo(e: { id: string; idea?: string }) {
+  function usarExemplo(e: { id: string; idea: string | null }) {
     const origem = CARTOON_WORLDS.find(item => item.example === e.id)
     if (origem) { k.setCharacter(origem.id); escolherCaminho(origem.paths[0].idea) } else if (e.idea) escrever(e.idea)
     setIdeias(false)
