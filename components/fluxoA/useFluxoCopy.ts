@@ -20,6 +20,12 @@ export function useIdeiaDoExemplo() {
   return (en: string): string => (envio === tela ? t(en) : en)
 }
 
+/** O texto é esta ideia nossa, em qualquer língua da tela? `comeco` aceita o que a pessoa acrescentou depois. */
+export function mesmaIdeia(frase: string, texto: string, comeco = false): boolean {
+  const v = texto.trim()
+  return Boolean(v) && [frase, ...Object.values(DICIONARIO).map(d => d[frase])].some(f => f && (comeco ? v.startsWith(f) : v === f))
+}
+
 /** Frase com números ("Filming scene 2 of 4"): traduz o molde e devolve os números na mesma ordem. */
 export function comNumeros(t: (en: string) => string, frase: string): string {
   const numeros = frase.match(/\d+/g)

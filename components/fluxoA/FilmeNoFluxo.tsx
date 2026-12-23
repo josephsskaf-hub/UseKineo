@@ -1,7 +1,7 @@
 'use client'
 
 import { isValidElement, useEffect, useRef, useState } from 'react'
-import { useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
+import { mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
@@ -16,14 +16,16 @@ import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
 import { MOTOR_PADRAO } from '@/lib/create/motorOpcional'
 import { miniZero } from '@/lib/home/homeZeroCenas'
 import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
-import { cartasDoTexto, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
+import { cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
-import { capaDaParede, trechoDaParede } from '@/lib/home/homeZeroParede'
-import { IDEIAS_DE_FILME } from './ideiasProntas'
+import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
 const CENAS = cenasDe('film')
+/** A cena da abertura e a ideia pronta que este texto é, se for uma das nossas. */
+const cenaDoTexto = (texto: string) => CENAS.find(x => mesmaIdeia(x.frase, texto))
+const prontaDoTexto = (texto: string) => IDEIAS_DE_FILME.find(x => mesmaIdeia(x.frase, texto))?.id ?? null
 const ESTILOS: Record<string, string> = { photoreal: 'Realistic', animated3d: 'Cartoon', anime: 'Anime' }
 const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no) ? (no.props as Record<string, unknown>)[nome] : undefined
 
@@ -34,13 +36,15 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const advanced = useFilmAdvanced(c)
   const aviso = useFilmReadyPermission()
   const [etapa, setEtapa] = useState<'idea' | 'script'>(c.texto.trim() ? 'script' : 'idea')
-  const [cenaId, setCenaId] = useState((cenaPorId(reference?.id) ?? CENAS.find(x => ideiaDe(x.frase) === c.texto) ?? CENAS[0]).nome)
+  const [cenaId, setCenaId] = useState((cenaDoTexto(c.texto) ?? cenaPorId(reference?.id) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
   const [falta, setFalta] = useState(false)
   /** A ideia pronta que a pessoa escolheu: o filme dela abre o roteiro, até outra cena ou um texto novo. */
-  const [pronta, setPronta] = useState<string | null>(null)
+  const [pronta, setPronta] = useState<string | null>(() => prontaDoTexto(c.texto))
+  /** O texto nasceu da ideia desta cena: ela abre o roteiro. Texto da pessoa segue com o exemplo. */
+  const [daCena, setDaCena] = useState(() => Boolean(cenaDoTexto(c.texto) ?? cenaPorId(reference?.id)))
 
   useEffect(() => { guardarCena(cena.nome) }, [cena.nome])
 
@@ -76,9 +80,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     const deFora = c.texto !== textoVisto.current && c.texto !== ultimoTexto.current
     textoVisto.current = c.texto
     if (deFora && c.texto.trim()) setEtapa('script')
+    // A carta da frente é a cena da ideia escolhida, venha ela daqui ou de fora. Editar a ideia mantém a cena.
+    const nossa = cenaDoTexto(c.texto), outra = prontaDoTexto(c.texto)
+    if (nossa) setCenaId(nossa.nome)
+    if (nossa || outra || deFora) { setDaCena(Boolean(nossa)); setPronta(outra) }
   }, [c.texto])
   const chegou = useRef(reference?.id)
-  useEffect(() => { if (reference?.id && reference.id !== chegou.current) { chegou.current = reference.id; const nova = cenaPorId(reference.id); if (nova) setCenaId(nova.nome) } }, [reference?.id])
+  useEffect(() => { if (reference?.id && reference.id !== chegou.current) { chegou.current = reference.id; const nova = cenaPorId(reference.id); if (nova) { setCenaId(nova.nome); setDaCena(true) } } }, [reference?.id])
 
   function escrever(v: string) {
     if (!v.trim()) { origem.current = null; editado.current = false }
@@ -86,7 +94,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     else if (origem.current !== 'digitado') editado.current = true
     ultimoTexto.current = v
     setFalta(false)
-    if (!v.trim()) setPronta(null)
+    if (!v.trim()) { setPronta(null); setDaCena(false) }
     c.escrever(v)
   }
   function preencher(texto: string, de: OrigemDoTexto) {
@@ -104,11 +112,13 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   }
   function abrirCena(nome: string) {
     const nova = cenaPorId(nome)
-    setPronta(null)
     if (!nova) return
+    // A ideia da cena só entra se o campo está vazio ou guarda outra ideia nossa, sem mudança.
+    const troca = !temTexto || Boolean(cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto))
     setCenaId(nome)
-    // A ideia da cena só entra se o campo está vazio ou guarda a ideia de outra cena.
-    if (!temTexto || CENAS.some(x => ideiaDe(x.frase) === c.texto)) preencher(ideiaDe(nova.frase), 'exemplo')
+    setPronta(null)
+    setDaCena(troca)
+    if (troca) preencher(ideiaDe(nova.frase), 'exemplo')
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: nome, box: 'caixa_nova' })
   }
   function seguir() {
@@ -163,7 +173,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
   const frases = roteiro ? frasesDoTexto(c.texto) : []
-  const primeira = pronta ? { imagem: capaDaParede(pronta), video: trechoDaParede(pronta) } : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+  const primeira = pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
@@ -173,7 +183,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   return <Palco tela={etapa} luz={luzDaCena(cena.nome)} fundo={<Fundo filme={filmeDaCena(cena, celular)} apagado={roteiro} />}
     dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
     <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} />
-    {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [cena, ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
+    {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
       {roteiro ? campo : <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>

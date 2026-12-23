@@ -9,8 +9,8 @@ import { andou, celular, useEmCena, useMovimento, useQuadros } from './emCena'
 const PASSO = 9.6 // graus entre dois filmes
 const VOLTA = PASSO * 10
 
-/** O trecho curto de um filme. `grande` é a versão larga, para o plano que mostra um filme só. */
-export function Trecho({ id, toca, parado = false, grande = false }: { id: string; toca: boolean; parado?: boolean; grande?: boolean }) {
+/** O trecho curto de um filme. `grande` é a versão larga, para o plano que mostra um filme só; `capa` e `filme` servem a quem tem arquivo próprio. */
+export function Trecho({ id, toca, parado = false, grande = false, capa = capaDaParede(id, grande), filme = trechoDaParede(id, grande) }: { id: string; toca: boolean; parado?: boolean; grande?: boolean; capa?: string; filme?: string }) {
   const video = useRef<HTMLVideoElement>(null)
   const [visto, setVisto] = useState(false)
   useEffect(() => {
@@ -20,8 +20,8 @@ export function Trecho({ id, toca, parado = false, grande = false }: { id: strin
   }, [toca, parado])
   return <>
     {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
-    <img src={capaDaParede(id, grande)} alt="" loading="lazy" decoding="async" draggable={false} />
-    {toca && <video ref={video} className={visto ? 'visto' : ''} src={trechoDaParede(id, grande)} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" onPlaying={() => setVisto(true)} />}
+    <img src={capa} alt="" loading="lazy" decoding="async" draggable={false} />
+    {toca && <video ref={video} className={visto ? 'visto' : ''} src={filme} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" onPlaying={() => setVisto(true)} />}
   </>
 }
 
