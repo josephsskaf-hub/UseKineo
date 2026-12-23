@@ -73,6 +73,11 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano qu
   const filmes = contaDeFilmes(props.credits).padrao60
   const curtos = Math.floor(props.credits / SEEDANCE_SHORT_FILM_CREDITS)
   const preco = partesDoPreco(props.amount)
+  // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
+  const comprar = () => {
+    if (!props.directBuy && !props.selected) props.onSelect()
+    props.onBuy()
+  }
   return naLingua(<article className="pc-plano" id={props.cardId} data-tier={props.tier} data-destaque={props.destaque || undefined} data-atual={props.atual || undefined}
     data-requested={props.requested ? 'true' : undefined} aria-labelledby={`${props.cardId}-nome`}>
     <p className="pc-conta"><b>{filmes}</b><span>{t(filmes === 1 ? 'film a month' : 'films a month')}
@@ -89,7 +94,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano qu
       </div>
     </div>
     <p className="pc-per">{props.per}</p>
-    <button type="button" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={props.onBuy}>{props.ctaLabel}</button>
+    <button type="button" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
     {props.save ? <p className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
     {props.extra ? <div className="pc-extra">{props.extra}</div> : null}

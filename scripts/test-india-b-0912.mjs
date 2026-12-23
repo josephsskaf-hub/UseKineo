@@ -268,7 +268,9 @@ async function avalia(trocas = {}) {
   checa('tela: nenhum preço em ₹ digitado fora de comentário (o rótulo vem do /api/geo)', !/₹\s?\d/.test(pr.replace(/^\s*\/\/.*$/gm, '')))
   checa('tela: o preço indiano só acende com india_offer do servidor (estado começa null)', /useState<IndiaOffer0912 \| null>\(null\)/.test(pr) && /setIndiaOffer\(offer\)/.test(pr))
   checa('tela: o link vai ao checkout indiano do servidor', /\/api\/dodo\/checkout\?price=india&tier=\$\{plan\.tier\}/.test(pr))
-  checa('tela: o preço em ₹ também na entrada de planos do topo (as duas PricingPlanEntry)', (pr.match(/note=\{indiaPlanNote0912/g) || []).length === 2 && texto('components/pricing/PricingPlanEntry.tsx').includes('{note ? note(tier) : null}'))
+  // KINEO-PRECOS-CARTAS-2312: a página pública tem um cartão por plano; o preço em ₹ entra na nota dele (e na entrada da prévia).
+  checa('tela: o preço em ₹ no cartão de cada plano e na entrada da prévia', /:\s*indiaPlanNote0912\(tier\)\}\n\s+ctaLabel=/.test(pr) && /\{props\.note \? <div className="pc-nota">\{props\.note\}<\/div> : null\}/.test(texto('components/pricing/PlanoEmCartas.tsx')) &&
+    (pr.match(/note=\{indiaPlanNote0912/g) || []).length === 1 && texto('components/pricing/PricingPlanEntry.tsx').includes('{note ? note(tier) : null}'))
   checa('tela: o botão de compra global continua (handleBuy no cartão)', /onBuy=\{\(\) => handleBuy\(tier\)\}/.test(pr))
   checa('eventos de checkout e concessão indianos são só do servidor', ['india_price_checkout_started', 'india_price_checkout_refused', 'india_price_subscription_granted', 'india_price_leak'].every((n) => texto(F.events).includes(`'${n}'`)))
   return falhas

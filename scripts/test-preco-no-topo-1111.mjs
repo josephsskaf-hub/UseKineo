@@ -14,6 +14,7 @@ const { findPricingMarkers } = require('./test-support/pricing-markup.cjs')
 
 const STAGE = 'components/pricing/PlanValueStage.tsx'
 const PRICING = 'app/pricing/PricingClient.tsx'
+const CARTAS = 'components/pricing/PlanoEmCartas.tsx'
 let passed = 0
 const ok = (cond, msg) => { assert(cond, msg); passed++ }
 const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -45,17 +46,19 @@ function all(o = {}) {
   ok(/\.pv-head \.pv-price\{display:none\}/.test(cel) && !/\.pv-head \.pv-price\{display:none\}/.test(base), 'celular: o preço junto ao nome aparece uma vez; computador: aparece a versão horizontal')
   ok(!/\.pv-card\[data-popular=true\]\{order:-1\}/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'celular: o Creator não pula mais para antes do Starter')
   ok(!/\.pv-card\[data-tier=[^\]]*\]\{order:/.test(css), 'nenhuma outra troca de ordem')
-  // 3) /pricing: com os cartões novos, o aviso de moeda vem DEPOIS dos cartões (e uma vez só).
+  // 3) KINEO-PRECOS-CARTAS-2312 — /pricing: o aviso de moeda vem DEPOIS dos cartões, à vista e uma vez só; o preço de cada
+  // cartão aparece antes do botão de compra, os planos seguem do menor para o maior e o CSS não troca a ordem no celular.
   const stages = html => html.match(/<section class="pv-stage"[^>]*>[\s\S]*?<\/section>/)
   const notes = html => findPricingMarkers(html, 'data-testid', 'pricing-currency-note')
   for (const billing of ['monthly', 'annual']) {
-    const html = render(false, false, false, { billing, sourceOverride: src(PRICING) })
-    const grid = stages(html)
-    ok(grid, 'palco dos cartões novos renderizado')
-    const note = notes(html)
-    const afterGrid = /<\/section>\s*<p\b[^>]*data-testid="pricing-currency-note"/.test(html.slice(grid.index))
-    ok(note.length === 1 && note[0].visible && afterGrid, 'o único aviso de moeda visível vem logo depois dos cartões')
+    const html = render(false, false, false, { billing, sourceOverride: src(PRICING), moduleSources: { [CARTAS]: src(CARTAS) } })
+    const cartoes = [...html.matchAll(/<article class="pc-plano"[^>]*data-tier="(\w+)"[\s\S]*?<\/article>/g)]
+    ok(cartoes.map(c => c[1]).join() === 'starter,basic,pro', 'um cartão por plano, do menor para o maior')
+    for (const [cartao, tier] of cartoes) ok(cartao.indexOf('class="pc-preco"') > 0 && cartao.indexOf('class="pc-preco"') < cartao.indexOf('class="pc-botao"'), `${tier}: o preço vem antes do botão`)
+    const note = notes(html), fim = cartoes.at(-1).index + cartoes.at(-1)[0].length
+    ok(note.length === 1 && note[0].visible && html.indexOf('data-testid="pricing-currency-note"') > fim, 'o único aviso de moeda visível vem depois dos cartões')
   }
+  ok(!/(?:^|[\s;{])order:/m.test(src('components/pricing/planosEmCartas.css').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => /pc-plano|pc-tres/.test(l)).join('\n')), 'cartas: nenhuma troca de ordem no celular')
   const legacy = render(false, false, false, { valueCards: false })
   ok(!stages(legacy) && notes(legacy).length === 1 && notes(legacy)[0].visible, 'palco antigo mantém seu único aviso visível')
 }
@@ -63,7 +66,7 @@ function all(o = {}) {
 all()
 const real = passed
 const s = p => read(p)
-const currencyNotice = /\{!watchPricing && <p\b[^\n]*data-testid="pricing-currency-note"[^\n]*\}\{\/\* KINEO-PRECO-NO-TOPO-1111 \*\/\}/
+const currencyNotice = /^ {12}<p data-testid="pricing-currency-note"[^\n]*<\/p>\n/m
 const mutants = [
   ['preço do topo some', { [STAGE]: s(STAGE).replace(/<span className="pv-toprice" data-kineo="preco-no-topo">[^\n]*\n/, '') }],
   ['topo mostra outro número', { [STAGE]: s(STAGE).replace('<span className="pv-toprice-n">{preco ? <><span className="pv-cur">{preco.simbolo}</span>{preco.valor}</> : props.amount}</span>', '<span className="pv-toprice-n">{props.was ?? props.amount}</span>') }],
@@ -71,11 +74,13 @@ const mutants = [
   ['Creator volta a pular para o 1º lugar', { [STAGE]: s(STAGE).replace('@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}', '@media (max-width:900px){.pv-grid{grid-template-columns:1fr;gap:20px}.pv-card[data-popular=true]{order:-1}') }],
   ['computador também perde o preço', { [STAGE]: s(STAGE).replace('.pv-toprice{display:none;margin-left:auto', '.pv-head .pv-price{display:none}.pv-toprice{display:none;margin-left:auto') }],
   ['celular repete o preço', { [STAGE]: s(STAGE).replace('.pv-head .pv-price{display:none}', '') }],
-  ['aviso de moeda volta para cima', { [PRICING]: s(PRICING).replace(currencyNotice, '').replace('<section className="pv-stage"', match => {
+  ['aviso de moeda volta para cima', { [PRICING]: s(PRICING).replace(currencyNotice, '').replace('<div id="plans" className="pc-tres"', match => {
     const note = s(PRICING).match(currencyNotice)?.[0]
-    assert(note, 'encontrou o aviso usado de fato pelo palco novo')
-    return note + match
-  }) }],
+    assert(note, 'encontrou o aviso usado de fato pela página')
+    return '<>' + note.trim() + match
+  }).replace('{cartoes}</div>', '{cartoes}</div></>') }],
+  ['aviso de moeda some', { [PRICING]: s(PRICING).replace(currencyNotice, '') }],
+  ['preço desce para baixo do botão', { [CARTAS]: s(CARTAS).replace('className="pc-preco"', 'className="pc-valor"').replace('{props.save ?', '<div className="pc-preco" />{props.save ?') }],
 ]
 let bitten = 0
 for (const [name, o] of mutants) {

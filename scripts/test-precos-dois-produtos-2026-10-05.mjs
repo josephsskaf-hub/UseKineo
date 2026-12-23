@@ -99,15 +99,18 @@ function problems(replacements = {}) {
 // ─── 1. Interruptor e a página de hoje ───────────────────────────────────────
 console.log('1. interruptor')
 ok(/^export const PRECOS_DOIS_PRODUTOS_PUBLIC = true\b/m.test(MODEL_SRC), 'PRECOS_DOIS_PRODUTOS_PUBLIC = true (fundador ligou em 05/10)')
-ok((CLIENT_SRC.match(/<TwoProductsPricing \/>/g) || []).length === 1
-  // KINEO-PRICING-CONFIANCA-3011 [CEO 30/11] — o lugar mudou: as tabelas moram no acordeão único "See credits by engine", logo abaixo dos
-  // planos (antes: o "Compare what each engine costs" abaixo do "One-time credits"). Continua atrás do interruptor e montado uma vez só.
-  && /<details className="pricing-engines" data-pricing-engines [^\n]*<summary>See credits by engine<\/summary><CreditosPorMotor \/>\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing \/> : null\}<\/details>/.test(CLIENT_SRC)
-  && !/pricing-compare/.test(CLIENT_SRC), 'o /pricing só monta as tabelas atrás do interruptor, dentro do acordeão "See credits by engine"')
-ok((CLIENT_SRC.match(/TwoProductsPricing|PRECOS_DOIS_PRODUTOS_PUBLIC/g) || []).length === 5, 'PricingClient: só o import, o interruptor e a linha do bloco (mudança mínima)')
-ok(!/checkoutPricing|app\/api\/stripe/.test(MODEL_SRC.replace(/^\/\/.*$/gm, '')), 'o modelo não toca lib/checkoutPricing.ts nem app/api/stripe (planos chegam de fora)')
-ok(/TIER_PRICES\.basic\.usd, credits: TIER_CREDITS\.basic/.test(COMP_SRC) && /creator: PLANS\[1\]/.test(COMP_SRC), 'componente deriva o Creator de TIER_PRICES.basic / TIER_CREDITS.basic')
-ok(!/\b\d+\s*cr\b|\$\s?\d/.test(COMP_SRC.replace(/^\s*\/\/.*$/gm, '')), 'nenhum preço digitado no componente')
+// KINEO-PRECOS-CARTAS-2312: a página pública e a prévia fechada têm, cada uma, o seu acordeão "See credits by engine" com as tabelas.
+// Só uma das duas é desenhada por visita; em cada uma as tabelas aparecem uma vez, atrás do interruptor e recolhidas.
+const tabelasNoLugar = (fonte) => {
+  const i = fonte.indexOf('<div className="pc"')
+  const atras = '{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}'
+  const acordeao = /<details className="(?:pc-gaveta|pricing-engines)" data-pricing-engines [^\n]*>\s*<summary>See credits by engine<\/summary>\s*<CreditosPorMotor \/>\s*\{PRECOS_DOIS_PRODUTOS_PUBLIC \? <TwoProductsPricing \/> : null\}\s*<\/details>/g
+  return i > 0 && [fonte.slice(0, i), fonte.slice(i)].every(p => p.split(atras).length === 2 && p.split('<TwoProductsPricing />').length === 2 && (p.match(acordeao) || []).length === 1) && !/pricing-compare/.test(fonte)
+}
+ok(tabelasNoLugar(CLIENT_SRC), 'o /pricing só monta as tabelas atrás do interruptor, dentro do acordeão "See credits by engine"')
+ok(!tabelasNoLugar(CLIENT_SRC.replaceAll('{PRECOS_DOIS_PRODUTOS_PUBLIC ? <TwoProductsPricing /> : null}', '<TwoProductsPricing />')), 'contraprova: tabelas sem o interruptor reprovam')
+ok(!tabelasNoLugar(CLIENT_SRC.replace(/(            <CreditosPorMotor \/>\n)            \{PRECOS_DOIS_PRODUTOS_PUBLIC[^\n]*\n/, '$1')), 'contraprova: página pública sem as tabelas reprova')
+ok((CLIENT_SRC.match(/TwoProductsPricing|PRECOS_DOIS_PRODUTOS_PUBLIC/g) || []).length === 7, 'PricingClient: só o import, o interruptor e a linha do bloco em cada página')
 
 // ─── 2-5. Modelo executado e marcação ───────────────────────────────────────
 console.log('2. células derivadas')

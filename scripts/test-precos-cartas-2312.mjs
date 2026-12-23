@@ -50,8 +50,9 @@ ok('a página é escura com qualquer tema guardado', () => {
   assert.doesNotMatch(css, /data-theme|#8fd4dc|Georgia|--font-cinema/i)
 })
 ok('a compra é a de sempre: o mesmo handleBuy, sem preço escrito na carta', () => {
-  assert.match(pagina, /onBuy=\{\(\) => \{[\s\S]{0,700}?handleBuy\(tier\)\n {24}\}\}/)
-  assert.match(pagina, /if \(!watchPricing && !purchaseEntry && selectedTier !== p\.tier\)/)
+  assert.match(pagina, /onBuy=\{\(\) => handleBuy\(tier\)\}/)
+  assert.match(cartas, /if \(!props\.directBuy && !props\.selected\) props\.onSelect\(\)\n    props\.onBuy\(\)/)
+  assert.match(cartas, /onClick=\{comprar\}/)
   assert.doesNotMatch(cartas, /[$€£]\s?\d|R\$/)
   assert.doesNotMatch(cartas, /stripe|checkout\?|href=/i)
   assert.match(cartas, /disabled=\{props\.ctaDisabled \|\| props\.atual\}/)

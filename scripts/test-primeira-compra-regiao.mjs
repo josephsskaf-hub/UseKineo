@@ -131,9 +131,19 @@ ok('a peça é cliente (`use client`) — ela resolve o próprio país',
 
 // A montagem: UMA linha, acima dos planos, e nada mais tocado.
 ok('montada em /pricing com UMA linha', /^\s*<RegionalFirstPack \/>$/m.test(pricing))
-ok('a montagem fica ACIMA do bloco de planos (avulso primeiro)',
-  pricing.indexOf('<RegionalFirstPack />') < pricing.indexOf('<div id="plans"') &&
-  pricing.indexOf('<RegionalFirstPack />') > 0)
+// KINEO-PRECOS-CARTAS-2312: a página monta as ofertas pessoais por nome; o que vale é a posição na página pública.
+const ofertaAntesDosPlanos = (fonte) => {
+  const ofertas = fonte.match(/const ofertasPessoais = <>\n([\s\S]*?)\n  <\/>/)?.[1] ?? ''
+  const pagina = fonte.slice(fonte.indexOf('<div className="pc"'))
+  const lugar = pagina.indexOf('{ofertasPessoais}')
+  return ofertas.includes('<RegionalFirstPack />') && lugar > 0 && lugar < pagina.indexOf('{gradeDePlanos}') && fonte.includes('<div id="plans"')
+}
+ok('a montagem fica ACIMA do bloco de planos (avulso primeiro)', ofertaAntesDosPlanos(pricing))
+ok('contraprova: oferta depois dos planos reprova', (() => {
+  const i = pricing.indexOf('<div className="pc"')
+  const trocada = pricing.slice(0, i) + pricing.slice(i).replace('{ofertasPessoais}', '').replace('{gradeDePlanos}', '{gradeDePlanos}{ofertasPessoais}')
+  return trocada !== pricing && !ofertaAntesDosPlanos(trocada)
+})())
 ok('a peça é importada de components/', /import RegionalFirstPack from '@\/components\/RegionalFirstPack'/.test(pricing))
 ok('o denominador honesto continua vivo na MESMA página e com o MESMO país',
   /pricing_currency_resolved/.test(pricing))

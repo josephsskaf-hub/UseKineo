@@ -1570,14 +1570,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                         ocupado={purchasing === p.tier || switching === p.tier}
                         atual={planSwitch.subscribed && planSwitch.tier === p.tier}
                         destaque={destaque === p.tier}
-                        onBuy={() => {
-                          // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
-                          if (!watchPricing && !purchaseEntry && selectedTier !== p.tier) {
-                            choosePlan(tier as 'starter' | 'basic' | 'pro')
-                            void trackEvent('pricing_plan_selected', { tier, billing })
-                          }
-                          handleBuy(tier)
-                        }}
+                        onBuy={() => handleBuy(tier)}
                         save={annual && displayCurrency && annualSaving.perYearMinor > 0
                           ? <span data-testid={`annual-saving-${tier}`}>{savingWords.save} <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perMonthMinor)}{savingWords.month}</b> · <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perYearMinor)}{savingWords.year}</b> {savingWords.vs}</span>
                           : welcome !== null
@@ -2214,10 +2207,11 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
             </button>
           </div>
   )
+  const filmesFeitos = <FilmsMadeProof surface="pricing" />
   const provas = <>
     {reviewQuote}
     <p className="pc-numeros">2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That</p>
-    <FilmsMadeProof surface="pricing" />
+    {watchPricing && filmesFeitos}
   </>
   const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{OFFER.copy.ctaPrimary}</Link></p>
   const pageBody = naLingua(watchPricing ? (
@@ -2415,6 +2409,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />
             {signedIn !== true && <Kling4TrialNotice surface="pricing" />}
+            {filmesFeitos}
           </div>
         </div>
         <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} semFilmes />

@@ -92,7 +92,13 @@ const modal = rd('components/offers/ConversionUpgrade.tsx')
 const generate = rd('app/(dashboard)/generate/GenerateClient.tsx')
 const pricing = rd('app/pricing/PricingClient.tsx')
 assert.ok(modal.indexOf('surface="upgrade" onBuy={onFilmPass}') < modal.indexOf('Making more? Choose a plan.'))
-assert.ok(pricing.indexOf('<ConversionPricingEntry />') < pricing.indexOf('<div id="plans"'))
+// KINEO-PRECOS-CARTAS-2312: a posição que vale é a da página pública.
+const entryFirst = (source) => {
+  const page = source.slice(source.indexOf('<div className="pc"')), at = page.indexOf('<ConversionPricingEntry />')
+  return at > 0 && at < page.indexOf('{gradeDePlanos}')
+}
+assert.ok(entryFirst(pricing))
+assert.ok(!entryFirst(pricing.replaceAll('<ConversionPricingEntry />', '').replaceAll('{gradeDePlanos}', '{gradeDePlanos}<ConversionPricingEntry />')), 'entry after the plans must fail')
 assert.ok(modal.includes("['monthly', 'annual']"))
 assert.ok(modal.includes("v.status === 'completed'"))
 assert.ok(modal.includes('PUBLIC_ENGINE_EXAMPLES.find'))

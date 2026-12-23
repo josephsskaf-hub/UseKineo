@@ -150,7 +150,7 @@ const REGRAS = {
   },
   'os planos usam o botão e o destino de sempre'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], p = a['app/pricing/PricingClient.tsx'], d = a['components/kidsCartoon/CartoonPlanDialog.tsx']
-    return /onUpgrade\(tier\)\n\s+\}\}\n\s+data-fa-linha=/.test(g) && ['data-fa-selo', 'data-fa-texto', 'data-fa-acao'].every(x => g.includes(x)) && /data-fluxo-a=\{FLUXO_A_RELEASE === 'public' \? '' : undefined\}/.test(p) && /onBuy=\{handleBuy\}/.test(p) && d.includes('aria-labelledby="cartoon-plan-heading"') && d.includes('data-cartoon-checkout')
+    return /onUpgrade\(tier\)\n\s+\}\}\n\s+data-fa-linha=/.test(g) && ['data-fa-selo', 'data-fa-texto', 'data-fa-acao'].every(x => g.includes(x)) && /data-fluxo-a=\{FLUXO_A_RELEASE === 'public' \? '' : undefined\}/.test(p) && /onBuy=\{\(\) => handleBuy\(tier\)\}/.test(p) && d.includes('aria-labelledby="cartoon-plan-heading"') && d.includes('data-cartoon-checkout')
   },
   'a luz da cena escolhida segue até o filme pronto'(a) {
     const cenas = { cenasDe: () => [{ nome: 'baleia' }, { nome: 'tigre' }], luzDaCena: n => ({ baleia: '#f3b66a', tigre: '#ffb27a' })[n] ?? '#8fd4dc' }
@@ -260,7 +260,7 @@ const CONTRAPROVAS = [
   ['textos novos num arquivo só, sem português', a => { const d = JSON.parse(a['lib/ui/fluxoACopy.json']); delete d.fr.Ready; return { ...a, 'lib/ui/fluxoACopy.json': JSON.stringify(d) } }],
   ['frases com números traduzem sem perder o número', troca(PASTA + 'useFluxoCopy.ts', "numeros[i++] ?? ''", "''")],
   ['o desenho vira para o hebraico (nada preso à esquerda ou à direita)', troca(PASTA + 'planos.css', 'text-align:start', 'text-align:left')],
-  ['os planos usam o botão e o destino de sempre', troca('app/pricing/PricingClient.tsx', 'onBuy={handleBuy}', 'onBuy={() => {}}')],
+  ['os planos usam o botão e o destino de sempre', troca('app/pricing/PricingClient.tsx', 'onBuy={() => handleBuy(tier)}', 'onBuy={() => {}}')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'FilmeNoFluxo.tsx', 'guardarCena(cena.nome)', 'void 0')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'luz.ts', '* 145 + 105', '* 90')],
   ['a ideia tem uma caixa que se vê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'background:rgba(9,12,14,.82)', 'background:rgba(9,12,14,.1)')],
