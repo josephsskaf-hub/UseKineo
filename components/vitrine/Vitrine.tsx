@@ -117,7 +117,7 @@ export default function Vitrine({ signedIn }: { signedIn: boolean }) {
   })
 
   return <div ref={raiz} className="hz vt">
-    <Parede abertura filmes={PAREDE_DA_VITRINE} fileiras={FILEIRAS_DA_VITRINE} midia={naParede} play={(item, _, quem) => abre(item, quem)} action={item => acao(item, 'hz-vidro')} />
+    <Parede abertura texto={t} pausa={Boolean(aberto)} filmes={PAREDE_DA_VITRINE} fileiras={FILEIRAS_DA_VITRINE} midia={naParede} play={(item, _, quem) => abre(item, quem)} action={item => acao(item, 'hz-vidro')} />
 
     <section id="films" className="vt-parte" aria-labelledby="films-titulo">
       {cabeca('films')}

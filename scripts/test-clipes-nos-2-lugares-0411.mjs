@@ -170,7 +170,8 @@ function checa({ lib, mosaico }, fontes = {}, existe = (rel) => fs.existsSync(pa
   if (bytes > 14 * 1024 * 1024) e.push(`A ${(bytes / 1048576).toFixed(1)} MB de mídia nova (> 14)`)
   // (B) nos dois lugares, de verdade
   if (!/<HomeMosaic signedIn=\{isSignedIn\}(?:\s|\/)/.test(fonteLanding)) e.push('B a home não monta a vitrine')
-  if (!fontePagina.includes('<HomeMosaic signedIn={signedIn} full styles={adStyles} />')) e.push('B o /made-with-kineo não monta a vitrine')
+  // 23/12: /made-with-kineo deixou o mosaico e mostra só os filmes escolhidos (lib/home/vitrineKineo.ts, scripts/test-made-with-kineo-2312.mjs).
+  if (!fontePagina.includes('<Vitrine signedIn={signedIn} />')) e.push('B o /made-with-kineo não monta a vitrine')
   const lugares = { home: {}, galeria: { full: true, styles: estilos(17) }, 'galeria com 3 estilos': { full: true, styles: estilos(3) } } // 17 = os estilos de anúncio com vídeo hoje
   for (const [lugar, opts] of Object.entries(lugares)) {
     for (let d = 0; d < 7; d++) {

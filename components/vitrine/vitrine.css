@@ -12,7 +12,7 @@ html .klp.edition-home .hz.vt .hz-nomes h1 { margin:0; margin-inline-end:auto; f
 html .klp.edition-home .hz .vt-parte { padding:clamp(54px,9vh,112px) var(--hz-g) 0; scroll-margin-top:0; }
 .hz .vt-cab { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 clamp(18px,2.6vw,52px); margin-bottom:clamp(22px,4vh,48px); }
 html .klp.edition-home .hz .vt-cab :is(h2,a) { font-size:clamp(33px,5.8vw,108px); line-height:1.04; font-weight:600; letter-spacing:-.055em; }
-html .klp.edition-home .hz .vt-cab a { color:var(--hz-texto); opacity:.3; transition:opacity .25s; }
+html .klp.edition-home .hz .vt-cab a { display:inline-flex; align-items:center; min-height:44px; color:var(--hz-texto); opacity:.3; transition:opacity .25s; }
 html .klp.edition-home .hz .vt-cab a:is(:hover,:focus-visible) { opacity:.86; }
 .hz .vt-grade { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(26px,4vh,44px) clamp(10px,1.1vw,22px); }
 html .klp.edition-home .hz .vt-carta { display:block; min-width:0; text-align:start; }
@@ -85,8 +85,8 @@ html .klp.edition-home.vit .hz-sobre { --g:clamp(18px,3.2vw,64px); }
   html .klp.edition-home .hz.vt .hz-parede { height:170vh; }
   html .klp.edition-home .hz.vt .hz-nomes h1 { width:100%; font-size:12.4vw; }
   .hz.vt .hz-nomes { align-items:center; }
-  html .klp.edition-home .hz .vt-cab :is(h2,a) { font-size:min(9.4vw,58px); }
-  .hz .vt-cab { gap:0 5vw; }
+  html .klp.edition-home .hz .vt-cab :is(h2,a) { font-size:min(7.8vw,58px); }
+  .hz .vt-cab { gap:0 4.4vw; }
   .hz .vt-grade { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 10px; }
   .hz .vt-tela-carta { border-radius:12px; }
   .hz .vt-larga .vt-tela-carta { flex:none; aspect-ratio:16/11; }

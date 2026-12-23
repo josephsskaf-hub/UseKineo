@@ -2,7 +2,6 @@
 // No fim, fechado, o que a página já dizia e os filmes que os donos escolheram mostrar (KINEO-VITRINE-FILMES-2610: só com
 // consentimento, lidos a cada visita). As páginas de cada filme, /pt e /es seguem em components/MadeWithKineo.tsx.
 import Link from 'next/link'
-import { UiLabel } from '@/components/InterfaceLanguage'
 import { showcaseMetadata, showcasePageNumber } from '@/components/MadeWithKineo'
 import Sobre from '@/components/homeZero/Sobre'
 import TopoZero from '@/components/homeZero/TopoZero'
@@ -30,12 +29,12 @@ export default async function Page({ searchParams }: { searchParams: { page?: st
     <main className="klp edition-palette edition-home vit" data-made-with-kineo="">
       <TopoZero signedIn={signedIn} atual="/made-with-kineo" cadastro="/signup?utm_source=made_with_kineo" />
       <Vitrine signedIn={signedIn} />
-      <Sobre titulo={<RotuloDaVitrine>About these films</RotuloDaVitrine>} resumo={<UiLabel>Real renders from the Kineo team</UiLabel>}>
+      <Sobre titulo={<RotuloDaVitrine>About these films</RotuloDaVitrine>} resumo={<RotuloDaVitrine>Real renders from the Kineo team</RotuloDaVitrine>}>
         <div className="vt-sobre">
-          <p><UiLabel>Clips, effects, images and narrated films. Tap one to make yours in the same style.</UiLabel></p>
+          <p><RotuloDaVitrine>Clips, effects, images and narrated films. Tap one to make yours in the same style.</RotuloDaVitrine></p>
           <section id="shared" aria-labelledby="mwk-shared-title" className="vt-sobre" style={{ padding: 0 }}>
             <h2 id="mwk-shared-title"><RotuloDaVitrine>Films shared by their creators</RotuloDaVitrine></h2>
-            <p lang="en">{copy.intro}</p>
+            <p><RotuloDaVitrine>{copy.intro}</RotuloDaVitrine></p>
             <p className="vt-linguas">{(['en', 'pt', 'es'] as const).map(lang => <Link key={lang} href={showcasePath(lang)} hrefLang={lang} lang={lang} aria-current={lang === 'en' ? 'page' : undefined}>{lang.toUpperCase()}</Link>)}</p>
             {films.length ? (
               <div className="vt-divididos" lang="en">
@@ -50,13 +49,13 @@ export default async function Page({ searchParams }: { searchParams: { page?: st
                 ))}
               </div>
             ) : (
-              <div lang="en"><h3>{copy.empty}</h3><p>{copy.emptyDetail}</p></div>
+              <div><h3><RotuloDaVitrine>{copy.empty}</RotuloDaVitrine></h3><p><RotuloDaVitrine>{copy.emptyDetail}</RotuloDaVitrine></p></div>
             )}
             <div role="navigation" aria-label="Pagination" className="vt-linguas">
               {page > 1 ? <Link href={`${showcasePath('en')}?page=${page - 1}`}>← {copy.previous}</Link> : null}
               {hasNext ? <Link href={`${showcasePath('en')}?page=${page + 1}`}>{copy.next} →</Link> : null}
             </div>
-            <p lang="en">{copy.consent}</p>
+            <p><RotuloDaVitrine>{copy.consent}</RotuloDaVitrine></p>
           </section>
         </div>
       </Sobre>
