@@ -94,7 +94,7 @@ await check()
 const broken = [
   [F.menu, "'ru', 'he', 'nl', 'pl']", "'ru', 'nl', 'pl']", /menu/],
   [F.menu, "['en', 'es', 'de'", "['en', 'pt', 'es', 'de'", /menu/],
-  [F.menu, "native: 'עברית', rtl: true", "native: 'עברית'", /direction of he/],
+  [F.menu, "code: 'he', rtl: true }", "code: 'he' }", /direction of he/],
   [F.menu, "  { code: 'vi', native: 'Tiếng Việt' },", "  { code: 'vi', native: 'Tiếng Việt' }, { code: 'he' as never, native: 'עברית', rtl: true },", /catalogue|menu/],
   [F.context, "language === 'he' ? 'en' : language", 'language as InterfaceLanguage', /tables without Hebrew/],
   [F.he, "'Generate video': ", "'Generate  video': ", /home in he: Generate video/],

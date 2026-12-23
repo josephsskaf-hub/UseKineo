@@ -31,7 +31,7 @@ export const BUNDLED_INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ['en', 
 export function parseInterfaceLanguage(value: unknown): InterfaceLanguage {
   return typeof value === 'string' && CODES.has(value) ? (value as InterfaceLanguage) : 'en'
 }
-const HEBREW: MenuOption = { code: 'he', native: 'עברית', rtl: true }
+const HEBREW: MenuOption = { native: 'עברית', code: 'he', rtl: true }
 const MENU_ORDER: readonly MenuLanguage[] = ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
 const menu: ReadonlyArray<MenuOption> = MENU_ORDER.flatMap(code => [...INTERFACE_LANGUAGE_OPTIONS, HEBREW].filter(o => o.code === code))
 export function menuLanguages(): ReadonlyArray<MenuOption> { return menu }
