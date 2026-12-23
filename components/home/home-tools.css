@@ -1,0 +1,24 @@
+html .klp .hfc[data-story-stage] { max-width:none; margin:0; padding:0; }
+html .klp .hfc[data-story-stage] .hfc-demos,
+html .klp .hfc[data-story-stage] .ks-directory { margin-inline:auto; max-width:1512px; padding-inline:clamp(16px,3vw,30px); }
+html .klp .hfc .ks-directory summary { cursor:pointer; width:fit-content; padding:18px 0; color:inherit; font:650 15px Manrope,Arial,sans-serif; }
+html .klp.edition-home .ks-tools {
+  display:grid;align-items:start;max-width:1512px;margin:0 auto;padding:12px clamp(16px,3vw,30px);
+}
+html .klp .hfc[data-story-stage] .ks-tools .ks-directory {grid-area:1/1;margin:0;padding:0;width:100%}
+html .klp .hfc .ks-tools summary {padding:14px 0;max-width:45%}
+html .klp.edition-home .ks-tools .ks-plugin {grid-area:1/1;justify-self:end;position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+html .klp.edition-home .ks-tools .edition-plugin-card {
+  position:static;display:flex;align-items:center;color:inherit;width:auto;margin:0;padding:0;
+  background:transparent;border:0;box-shadow:none;backdrop-filter:none;
+}
+html .klp.edition-home .ks-tools .edition-plugin-card h2 {font-size:0;gap:0}
+html .klp.edition-home .ks-tools :is(.edition-plugin-link,.ks-install) {color:inherit;border:1px solid #898e9266;min-height:44px;font-size:14px;border-radius:24px}
+html .klp.edition-home .ks-tools .ks-install {display:inline-flex;align-items:center;padding:0 18px;font-family:Manrope,Arial,sans-serif;font-weight:650;text-decoration:none;white-space:nowrap}
+html .klp.edition-home .ks-plugin .edition-plugin-scene {display:none}
+html .klp .hfc[data-story-stage] .hfc-demos {margin-top:0}
+@media(max-width:800px) {
+  html .klp.edition-home .ks-tools .ks-plugin {grid-area:2/1;justify-self:start;margin-top:6px;flex-wrap:wrap}
+  html .klp .hfc .ks-tools summary {max-width:100%;padding:7px 0}
+  html .klp.edition-home .ks-tools .edition-plugin-card h2 {display:none}
+}

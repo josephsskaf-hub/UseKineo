@@ -2,7 +2,11 @@
 
 import Link from 'next/link'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
-import StoryStage, { continueLabel, heroName } from './StoryStage'
+import HomeZero from '@/components/homeZero/HomeZero'
+import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
+import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
+import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import './home-tools.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
@@ -12,6 +16,7 @@ import { SHOWCASE_CARTOONS, SHOWCASE_FEATURED, SHOWCASE_FILMS, SHOWCASE_FREE_FIL
 import './home-two-format-showcase.css'
 import AutoLoopVideo from '@/components/media/AutoLoopVideo' // KINEO-HOME-MEXENDO-0112 — os cartões da grade mexem e trocam de cena
 import { HOME_LOOPS_0112 } from '@/lib/home/homeLoops0112'
+import { MENU_CONNECTOR_HREF } from '@/lib/ui/homeRemodela2010'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import HomeIdeaBox from '@/components/home/HomeIdeaBox' // KINEO-HOME-CAIXA-0112 — a caixa de pedido no topo
 
@@ -28,6 +33,15 @@ const seriesCopy = {
 const CREATE_LABEL = { film: 'Make a film', cartoon: 'Make a cartoon' } as const
 const CARD = { film: 'films', cartoon: 'kids_cartoon' } as const
 type Selected = { item: ShowcaseExample; position: number }
+
+function heroName(item: ShowcaseExample) {
+  if (item.kind !== 'cartoon') return ''
+  return kidsCharacter(item.character ?? CARTOON_WORLDS.find(w => w.example === (item.example ?? item.id))?.id)?.name ?? ''
+}
+
+function continueLabel(item: ShowcaseExample, language: string) {
+  return (language === 'pt' ? 'Continuar com ' : language === 'es' ? 'Seguir con ' : 'Continue with ') + heroName(item)
+}
 
 // KINEO-HOME-GIRA-3011 — cada cartão grande gira os seus 4 vídeos (SHOWCASE_ROTATION). Troca a cada ~4 s ou no fim do vídeo,
 // o que vier antes, e só quando o próximo já pode tocar. No máximo 2 <video> por cartão em qualquer instante: o da vez e o
@@ -152,6 +166,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   const trigger = useRef<HTMLButtonElement | null>(null)
   const language = useInterfaceLanguage()
   const copy = useUiCopy()
+  const zero = useTextoZero()
   const [seriesTitle, seriesIdea, planEpisode] = seriesCopy[language as keyof typeof seriesCopy] ?? seriesCopy.en
 
   function title(item: ShowcaseExample) {
@@ -240,7 +255,9 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
     {shelf('cartoon', SHOWCASE_CARTOONS, 7)}
   </div>
   return <div className="hfc" data-home-two-formats data-story-stage={siteNovoActive || undefined}>
-    {siteNovoActive ? <StoryStage signedIn={signedIn} openingOwner={openingOwner} play={play} editorLink={editorLink} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
+    {siteNovoActive ? <HomeZero signedIn={signedIn} openingOwner={openingOwner} play={play} editorLink={editorLink}
+      chat={<Link href={MENU_CONNECTOR_HREF} prefetch={false}>Claude &amp; ChatGPT</Link>}
+      free={!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
       <div className="hfc-intro">
         <IntroHeading id="hfc-title">{language === 'pt' ? 'O que você vai criar?' : <UiLabel>What will you make?</UiLabel>}</IntroHeading>
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
@@ -265,7 +282,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
       </div>
     </section>}
 
-    {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /></div><details className="ks-directory">
+    {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /><a href="/install" className="ks-install" target="_blank" rel="noopener">{zero('Install Kineo')}</a></div><details className="ks-directory">
       <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : language === 'es' ? 'Comparar ejemplos' : 'Compare examples side by side'}</summary>
       {paired}
     </details></div> : paired}
