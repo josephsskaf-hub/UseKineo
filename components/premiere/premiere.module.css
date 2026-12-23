@@ -71,7 +71,7 @@
 .palcoDesfocado [data-capa-limpa] img, .palcoDesfocado [data-capa-limpa] video { filter: none; transform: none; }
 .palcoSelo { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; font-weight: 650; }
 .palco .foot { color: var(--rc-body, var(--text)); font-size: 13px; line-height: 1.5; }
-.palcoRodape { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; text-align: left; }
+.palcoRodape { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; text-align: start; }
 .palcoRodape:empty { display: none; }
 .palcoRodape .notifyDecline { min-height: 44px; }
 .palcoRodape .btn { min-height: 44px; padding: 6px 12px; font-size: 13px; }
@@ -81,7 +81,7 @@
 .notifyDecline:hover { color: var(--text); }
 .notifyDecline:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 /* KINEO-FILME-PRONTO-0912 — os outros filmes da pessoa renderizando, dentro do palco */
-.outros { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); text-align: left; }
+.outros { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); text-align: start; }
 .outrosTitulo { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted2); letter-spacing: .02em; }
 .outrosLista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .outrosItem { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }

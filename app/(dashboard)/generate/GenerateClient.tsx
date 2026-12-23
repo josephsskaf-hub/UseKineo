@@ -24187,7 +24187,7 @@ function UpgradeModal({
           border: '1px solid #2a2a2d',
           borderRadius: 10,
           overflow: 'hidden',
-          textAlign: 'left',
+          textAlign: 'start',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
         }}
       >
@@ -24239,7 +24239,7 @@ function UpgradeModal({
             <span style={{ display: 'block', color: '#5cb3ff', fontSize: '0.64rem', fontWeight: 900, letterSpacing: '0.1em', marginBottom: 4 }}>
               YOUR FILM
             </span>
-            <strong style={{ display: 'block', color: '#fff', fontSize: '1rem', lineHeight: 1.3, marginBottom: 4 }}>
+            <strong dir="auto" style={{ display: 'block', color: '#fff', fontSize: '1rem', lineHeight: 1.3, marginBottom: 4 }}>
               {wallV1Title(wallV1.prompt)}
             </strong>
             <span style={{ display: 'block', color: '#cfe6ff', fontSize: '0.82rem', lineHeight: 1.45, marginBottom: 10 }}>
@@ -24250,7 +24250,7 @@ function UpgradeModal({
               data-kineo="parede-v1-starter"
               disabled={loading}
               onClick={() => wallV1.onCheckout('starter')}
-              style={{ width: '100%', padding: '13px 14px', borderRadius: 10, border: 'none', background: loading ? 'rgba(41,151,255,0.5)' : '#2997ff', color: '#fff', fontWeight: 900, fontSize: '0.95rem', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: '0 10px 30px rgba(41,151,255,0.35)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 2 }}
+              style={{ width: '100%', padding: '13px 14px', borderRadius: 10, border: 'none', background: loading ? 'rgba(41,151,255,0.5)' : '#2997ff', color: '#fff', fontWeight: 900, fontSize: '0.95rem', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: '0 10px 30px rgba(41,151,255,0.35)', textAlign: 'start', display: 'flex', flexDirection: 'column', gap: 2 }}
             >
               <span>
                 {loading ? 'Opening checkout…' : `Starter — ${currency ? formatCheckoutMoney(currency, getTierPrice('starter', currency, region)) : '—'}/mo →`}
@@ -24461,7 +24461,7 @@ function UpgradeModal({
                 style={{
                   position: 'relative',
                   width: '100%',
-                  textAlign: 'left',
+                  textAlign: 'start',
                   padding: '14px 16px',
                   borderRadius: 18,
                   cursor: loading ? 'not-allowed' : 'pointer',
@@ -24565,7 +24565,7 @@ function UpgradeModal({
               fontSize: '0.76rem',
               fontWeight: 600,
               lineHeight: 1.45,
-              textAlign: 'left',
+              textAlign: 'start',
             }}
           >
             {checkoutError}

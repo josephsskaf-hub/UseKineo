@@ -49,7 +49,7 @@ export default function RecurringPlanValue({ locale = 'en', ...input }: Recurrin
     aria-label={copy.label}
     data-post-video-capacity={capacity.status}
     data-capacity-version={POST_VIDEO_CAPACITY_VERSION}
-    style={{ margin: '12px 0', padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 14, background: 'var(--card)', color: 'var(--text)', textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }}
+    style={{ margin: '12px 0', padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 14, background: 'var(--card)', color: 'var(--text)', textAlign: 'start', minWidth: 0, overflowWrap: 'anywhere' }}
   >
     <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 650, color: 'var(--muted2)' }}>{copy.label}</p>
     {capacity.status === 'ready' ? <>

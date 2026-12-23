@@ -16,6 +16,7 @@ const F = {
   studio: 'app/claude-connector/StudioSection.tsx', kids: 'components/kidsCartoon/KidsCartoonPages.tsx', baby: 'components/kidsCartoon/BabyPodcastPages.tsx',
   effects: 'app/effects/EffectPageClient.tsx', footer: 'components/Footer.tsx', css: 'components/homeZero/homeZero.css',
   walker: 'components/NaLingua.tsx', flow: 'components/fluxoA/useFluxoCopy.ts', flowText: 'lib/ui/fluxoACopy.json', citation: 'components/seo/TrafficCitation2310.tsx',
+  fluxCss: 'components/fluxoA/fluxoA.css', reviewCss: 'components/create/fluxo-filme.css', questions: 'components/premiere/EsperaPerguntas0511.tsx',
   film: 'app/(dashboard)/generate/GenerateClient.tsx', cartoon: 'components/kidsCartoon/KidsCartoonTemplate.tsx',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
@@ -145,6 +146,11 @@ async function check(overrides = {}) {
   assert.match(src('film'), /narrationLanguage\(linguaDoPedido\) \?\? language/, 'language of the film request')
   assert.match(src('cartoon'), /isKidsCartoonLanguage\(linguaDoPedido\) \? linguaDoPedido/, 'language of the cartoon request')
 
+  // Right to left: the empty field asks from the right, a scene keeps the side of its own text, nothing is held at the left.
+  assert.match(src('fluxCss'), /\[dir=rtl\] \.fa \.fa-texto:placeholder-shown \{ direction:rtl;/, 'side of the empty field')
+  assert.match(src('reviewCss'), /\.ff-cena-texto\{unicode-bidi:plaintext;/, 'side of a scene')
+  for (const k of ['reviewCss', 'questions']) assert.doesNotMatch(src(k), /text-align: ?left|textAlign: ?'left'/, `held at the left: ${F[k]}`)
+
   // The table, the questions and About Kineo of the home follow the menu; in English they are the same page.
   const table = l => l(F.citation).CitationDetails, about = l => l(F.citation).CitationDirectAnswer
   const page = (pick, props) => l => { const C = pick(l); return () => h(C, props) }
@@ -217,6 +223,9 @@ const broken = [
   [F.walker, "if (rtl) novo = viraSetas(novo)", '', /arrow of a translated button/],
   [F.walker, 'fim - i > 1 ? trechoNaLingua(inteira, t, rtl) : inteira', 'inteira', /pieces become one phrase/],
   [F.flow, '(envio === tela ? t(en) : en)', 't(en)', /Hebrew goes to the server/],
+  [F.fluxCss, '[dir=rtl] .fa .fa-texto:placeholder-shown', '.nada', /side of the empty field/],
+  [F.reviewCss, 'unicode-bidi:plaintext;', '', /side of a scene/],
+  [F.questions, "textAlign: 'start'", "textAlign: 'left'", /held at the left/],
   [F.film, 'narrationLanguage(linguaDoPedido)', 'narrationLanguage(capacityLocale)', /language of the film request/],
   [F.citation, 'return home ? <NaLingua>{secao}</NaLingua> : secao', 'return secao', /home still in English in es/],
   [F.de, "'Video duration': ", "'Video  duration': ", /home still in English in de/],

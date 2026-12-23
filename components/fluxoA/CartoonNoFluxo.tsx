@@ -129,7 +129,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
   // Na revisão a história já nasceu para este personagem, língua e duração: só a legenda ainda muda.
   const ajustes: Ajuste[] = revisando ? [legenda] : [
     { id: 'duracao', nome: k.t.duration, valor: `${k.duration} s`, naLinha: true, disabled: k.busy,
-      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{t(`${d} s`)}</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'narracao', nome: k.t.language, valor: k.languageLabel, naLinha: true, disabled: k.busy,
       menu: () => <div className="cx-pilha">
         <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>
@@ -168,14 +168,14 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
       {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
       {anterior && <div className="fa-anterior"><PreviousCartoon key={anterior + k.character} id={anterior} character={k.character} part={k.episodeNumber} /></div>}
-      {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, imagem: k.char.portrait }))} legenda={`${k.char.name} · ${k.duration} s · ${k.languageLabel}`} />}
+      {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, imagem: k.char.portrait }))} legenda={`${k.char.name} · ${t(`${k.duration} s`)} · ${k.languageLabel}`} />}
 
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {tela === 'idea' && <CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />}
         {tela === 'cast'
-          ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia">{ideia ? ideia : k.char.kind[k.ideaLang]} <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
+          ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia"><bdi>{ideia ? ideia : k.char.kind[k.ideaLang]}</bdi> <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
           : <h1 id="fa-titulo" className="fa-leitor">{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
-        {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {k.duration} s{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
+        {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {t(`${k.duration} s`)}{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
         {tela !== 'cast' && <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={1} dir="auto" data-kids-story={revisando ? '1' : undefined}
           data-tam={semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : ideia} disabled={!revisando && k.busy}
           aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : t('What do you want to make?')}

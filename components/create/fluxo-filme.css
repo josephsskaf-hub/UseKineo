@@ -17,7 +17,7 @@
 .fluxo-filme .ff-gratis{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border:1px solid var(--rc-line);border-radius:999px;background:var(--rc-input);font-size:13px;font-weight:600;color:var(--rc-body)}
 
 /* escrevendo o roteiro: a cortina, no mesmo cartão arredondado da caixa */
-.fluxo-filme .ff-cortina{max-width:720px;margin:7vh auto 0;padding:28px 26px;border:1px solid var(--rc-line);border-radius:22px;background:var(--rc-card);text-align:left}
+.fluxo-filme .ff-cortina{max-width:720px;margin:7vh auto 0;padding:28px 26px;border:1px solid var(--rc-line);border-radius:22px;background:var(--rc-card);text-align:start}
 .fluxo-filme .ff-giro{width:22px;height:22px;flex:none;border:2px solid var(--rc-line);border-top-color:var(--rc-primary);border-radius:50%;animation:ff-giro .8s linear infinite}
 .fluxo-filme .ff-linha{display:flex;align-items:center;gap:12px;margin-top:18px;font-size:14px;color:var(--rc-body)}
 @keyframes ff-giro{to{transform:rotate(360deg)}}
@@ -73,11 +73,11 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 .fluxo-filme [data-film-scenes]{gap:6px!important;grid-template-columns:minmax(0,1fr)}
 .fluxo-filme .ff-cena{min-width:0;padding:0!important}
 .fluxo-filme .ff-cena[data-cena-aberta]{padding:10px 12px!important}
-.fluxo-filme .ff-cena-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:14px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.fluxo-filme .ff-cena-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:14px;background:none;color:inherit;text-align:start;cursor:pointer;font:inherit}
 .fluxo-filme .ff-cena-linha:disabled{cursor:default}
 .fluxo-filme .ff-cena-linha:focus-visible{outline:2px solid var(--rc-primary);outline-offset:1px}
 .fluxo-filme .ff-cena-n{flex:none;min-width:58px;font-size:12px;font-weight:800}
-.fluxo-filme .ff-cena-texto{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--rc-text)}
+.fluxo-filme .ff-cena-texto{unicode-bidi:plaintext;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--rc-text)}
 .fluxo-filme .ff-cena-lapis{flex:none;font-size:13px;color:var(--rc-muted);opacity:.55}
 .fluxo-filme .ff-cena-linha:hover .ff-cena-lapis{opacity:1}
 @media (max-width:640px){.fluxo-filme .ff-cena-linha{min-height:44px;padding:7px 10px;gap:8px}.fluxo-filme .ff-cena-n{min-width:50px}}

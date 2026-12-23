@@ -89,7 +89,7 @@
 .secondary { margin-top:8px; display:flex; gap:0 15px; justify-content:space-between; align-items:center; font-size:13px; font-weight:700 }
 .secondary :is(a,button) { min-height:44px; display:flex; align-items:center; max-width:52%; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px }
 .secondary a { text-align:right; justify-content:flex-end }
-.secondary button { text-align:left }
+.secondary button { text-align:start }
 .secondary :is(a,button):hover { color:var(--focus) }
 @media(max-width:880px) {
   .layout { grid-template-columns:34% minmax(0,1fr) }
@@ -223,7 +223,7 @@
   .poster[data-watching] + .content .choices { margin-top:7px }
   .poster[data-watching] { height:clamp(154px,calc(85dvh - 325px),230px) }
   .sampleVideo { top:0; height:100% }
-  .poster[data-watching] figcaption { inset:57px auto auto 8px; width:22%; line-height:1.12; text-align:left }
+  .poster[data-watching] figcaption { inset:57px auto auto 8px; width:22%; line-height:1.12; text-align:start }
   .poster[data-watching] figcaption span { display:block; text-wrap:balance; overflow-wrap:anywhere }
   .poster[data-watching] figcaption span { font-size:9px; letter-spacing:.02em }
   .poster[data-watching] strong { font-size:13px }

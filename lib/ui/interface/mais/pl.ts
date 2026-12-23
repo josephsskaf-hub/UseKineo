@@ -661,7 +661,7 @@ export const DICT: Record<string, string> = {
   'for one Short.': 'za jeden Short.',
   'FINISHES THIS VIDEO': 'KOŃCZY TEN FILM',
   'MOST POPULAR': 'NAJCZĘŚCIEJ WYBIERANY',
-  '/ month': '/ miesiąc',
+  '/ month': '/ mies.',
   'month': 'miesiąc',
   '{1} AI film / month · {2} credits': 'Filmy AI miesięcznie: {1} · kredyty: {2}',
   '{1} AI films / month · {2} credits': 'Filmy AI miesięcznie: {1} · kredyty: {2}',
