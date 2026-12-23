@@ -36,6 +36,8 @@ body:has(.klp .hz) .kineo-consent { top:84px!important; bottom:auto!important; l
 /* Com uma faixa aberta em cima, o menu desce e o aviso desce junto. No celular a faixa de novidade não aparece. */
 body:has(.klp .hz):has(.klp .kineo-ready-return) .kineo-consent { top:146px!important; }
 @media (min-width:768px) { body:has(.klp .hz):has(.klp .knb) .kineo-consent { top:132px!important; } }
+/* No celular o aviso é mais baixo: em alemão ele chegava ao título. */
+@media (max-width:767px) { body:has(.klp .hz):not(:has(.klp .kineo-ready-return)) .kineo-consent { top:76px!important; padding:10px 14px!important; font-size:12px!important; } }
 /* O resto da home acompanha a letra da abertura. */
 html .klp.edition-home:has(.hz) :is(.hfc,.wrap) :is(h1,h2,h3) { font-family:Manrope,Arial,sans-serif!important; letter-spacing:-.045em; }
 
