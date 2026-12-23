@@ -153,15 +153,15 @@ function check(overrides = {}) {
     }
   }
 
-  // Every sentence in the five languages, and the page follows the language.
+  // Every sentence in the languages of this file (the others live in lib/ui/interface: test-idiomas-2312), and the page follows the language.
   const { TEXTO_ZERO } = load(F.text)
   for (const [en, others] of Object.entries(TEXTO_ZERO)) {
-    assert.equal(others.length, 5, en)
+    assert.equal(others.length, 4, en)
     assert.ok(others.every(x => x.trim()), 'translation of ' + en)
     for (const x of others) assert.deepEqual(x.match(/\{\w+\}/g), en.match(/\{\w+\}/g), 'fields of ' + en)
   }
   for (const c of CENAS_ZERO) assert.ok(TEXTO_ZERO[c.frase], 'translation of ' + c.nome)
-  assert.match(render(overrides, 'pt').html, /Gerar vídeo<svg/)
+  assert.match(render(overrides, 'de').html, /Video erstellen<svg/)
   assert.match(render(overrides, 'ar').html, /Generate video<svg/)
   // The free film line speaks to visitors only.
   assert.match(html, /data-home-idea-free/)
@@ -182,7 +182,7 @@ const broken = [
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],
   [F.landing, '&billing=annual`, isSignedIn)', '`, isSignedIn)', /annual checkout/],
-  [F.text, "'Generate video': ['Gerar vídeo'", "'Generate video': [''", /translation of Generate video/],
+  [F.text, "'Generate video': ['Generar video'", "'Generate video': [''", /translation of Generate video/],
   [F.home, 'if (!zero || !menu) return', 'if (!zero || !menu || document.referrer) return', /same page for everybody/],
 ]
 for (const [file, from, to, reason] of broken) {

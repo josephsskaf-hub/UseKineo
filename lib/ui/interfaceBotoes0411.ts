@@ -14,4 +14,5 @@ export const INTERFACE_BOTOES_0411: Readonly<Record<string, Readonly<Record<stri
   ur: { 'Get started': 'شروع کریں' },
   id: { 'Get started': 'Mulai' },
   vi: { 'Get started': 'Bắt đầu' },
+  he: { 'Get started': 'מתחילים' },
 }
