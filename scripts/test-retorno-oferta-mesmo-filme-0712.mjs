@@ -50,6 +50,7 @@ function studio(s,{user=owner,email=accounts.INTERNAL_EXACT_EMAILS[0],mode}={}){
     '@/lib/returningSeed':{escolherSementeDeRetorno:()=>null},'@/lib/lifecycle/emailReturnDoor':{arrivouDeEmailNosso:()=>false,escolherPortaDeAuth:()=>'/login'},
     '@/lib/entrega/refusalNoticeServer':{lerAvisoDeRecusa:noop},'../../generate/GenerateClient':clientModule(Generate),'@/components/growth/SameFilmReceiptReturn':clientModule(Receipt),
     '@/lib/proximoEpisodioLink':{origemDoEpisodioNaPagina:noop},'@/lib/previaDoEpisodio':{},'@/lib/scenePreview':{shouldRouteGenerateToPreview:()=>false},
+    '@/lib/create/access':product('lib/create/access.ts'),
     '@/lib/credits/engineCost':{},'@/lib/growth/descidaFilmeGratis':{duracaoPedidaDaUrl:noop},'@/lib/durationByEngine':{},
   }
   const page=module(s[root],root,plan).default,oldPage=module(s[door],door,{'next/navigation':{redirect}}).default
