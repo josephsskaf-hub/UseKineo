@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { contaDeFilmes } from '@/lib/contaDeFilmes'
+import { useNaLingua } from '@/components/NaLingua'
 import './planFilmExample.css'
 
 type Tier = 'starter' | 'basic' | 'pro'
@@ -14,7 +15,8 @@ const EXAMPLES: Record<Tier, { name: string; asset: string }> = {
 
 export function PlanStandardFilmCount({ tier }: { tier: Tier }) {
   const count = contaDeFilmes(TIER_CREDITS[tier]).padrao60
-  return <p className="plan-standard-films"><strong>{count}</strong> standard {count === 1 ? 'film' : 'films'} per month · 60 s</p>
+  const naLingua = useNaLingua()
+  return naLingua(<p className="plan-standard-films"><strong>{count}</strong> standard {count === 1 ? 'film' : 'films'} per month · 60 s</p>)
 }
 
 export default function PlanFilmExample({ tier }: { tier: Tier }) {
@@ -63,6 +65,7 @@ export default function PlanFilmExample({ tier }: { tier: Tier }) {
     if (expanded) dialog.current?.showModal()
   }, [expanded])
 
+  const naLingua = useNaLingua()
   const run = visible && !expanded && (manual ?? automatic)
   useEffect(() => {
     const video = clip.current
@@ -74,7 +77,7 @@ export default function PlanFilmExample({ tier }: { tier: Tier }) {
     return () => { active = false; video.pause() }
   }, [run])
 
-  return <div className="plan-film-example" ref={frame} onClick={event => event.stopPropagation()}>
+  return naLingua(<div className="plan-film-example" ref={frame} onClick={event => event.stopPropagation()}>
     <figure>
       <button type="button" className="pf-screen" onClick={() => {
         setExpanded(true)
@@ -95,5 +98,5 @@ export default function PlanFilmExample({ tier }: { tier: Tier }) {
       <button type="button" aria-label="Close preview" onClick={() => dialog.current?.close()}>×</button>
       <video controls autoPlay muted loop playsInline aria-label={name} poster={poster} src={src} />
     </dialog>}
-  </div>
+  </div>)
 }

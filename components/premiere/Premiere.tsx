@@ -20,6 +20,7 @@ import { ShareGlyph } from '../library/CinemaHero'
 import '../create/cartoon-screen.css'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useNaLingua } from '@/components/NaLingua'
 import { downloadVideoFile } from '@/lib/videoDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { estreiaBaixaPeloModulo, nomeDoVideoDaEstreia, superficieDaEstreia } from '@/lib/premiereDownload' // KINEO-ESTREIA-DOWNLOAD-1911
 import { useReadyBeacon } from '@/components/video/useReadyBeacon'
@@ -94,16 +95,16 @@ export function PremiereNotify({ surface }: { surface: PremiereSurface }) {
   const [perm, setPerm] = useState<Perm>('unsupported')
   const [declined, setDeclined] = useState(false)
   useEffect(() => { setPerm(readPerm()); setDeclined(readDeclined()) }, [])
-  const noun = NOUN[surface]
+  const naLingua = useNaLingua(), noun = NOUN[surface]
   const estado = estadoDoConvite(perm, declined)
   if (estado === 'ligado') {
-    return <span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>
+    return naLingua(<span className={`${s.btn} ${s.btnOn}`} role="status">✓ We&apos;ll ping you when your {noun} is ready</span>)
   }
   if (estado === 'aba') {
-    return <span className={s.foot}>This tab will flash when your {noun} is ready.</span>
+    return naLingua(<span className={s.foot}>This tab will flash when your {noun} is ready.</span>)
   }
   if (estado === 'nada') return null
-  return (
+  return naLingua(
     <span className={s.notifyInvite} data-notify-invite="">
       <button
         type="button"

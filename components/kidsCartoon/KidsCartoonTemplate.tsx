@@ -245,7 +245,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
 }
 
 function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
-  const ui = useInterfaceLanguage()
+  const ui = useInterfaceLanguage('avisos'), linguaDoPedido = useInterfaceLanguage() // a narração começa na língua de sempre; os avisos usam a do menu
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
   const t = Object.fromEntries(Object.entries(sourceCopy).map(([k,v])=>[k,translate(v)])) as typeof sourceCopy
@@ -256,7 +256,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [idea, setIdea] = useState(ideiaInicial) // WATCH: public seed only; restored visitor draft below retains priority.
   const [series, setSeries] = useState<SeriesPlan | null>(null)
   const [ideaId, setIdeaId] = useState<KidsIdeaId | null>(null)
-  const [language, setLanguage] = useState<KidsCartoonLanguage>(isKidsCartoonLanguage(ui) ? ui : 'en')
+  const [language, setLanguage] = useState<KidsCartoonLanguage>(isKidsCartoonLanguage(linguaDoPedido) ? linguaDoPedido : 'en')
   const [duration, setDuration] = useState<KidsCartoonDuration>(KIDS_CARTOON_DEFAULT_DURATION)
   const [stage, setStage] = useState<Stage>('idle')
   const [semPlano, setSemPlano] = useState(false) // KINEO-CARTOON-SO-PLANO-0411 — o servidor disse que esta conta não tem plano: o botão vira "See plans"

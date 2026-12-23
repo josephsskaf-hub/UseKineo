@@ -1,7 +1,7 @@
 'use client'
 
 import { isValidElement, useEffect, useRef, useState } from 'react'
-import { useFluxoCopy } from './useFluxoCopy'
+import { useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
@@ -27,12 +27,12 @@ const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no)
 
 /** Idea e Script do Film. O estado, as recusas, o preço e o pedido continuam sendo do StudioSimples. */
 export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
-  const t = useFluxoCopy()
+  const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const celular = useCelular()
   const advanced = useFilmAdvanced(c)
   const aviso = useFilmReadyPermission()
   const [etapa, setEtapa] = useState<'idea' | 'script'>(c.texto.trim() ? 'script' : 'idea')
-  const [cenaId, setCenaId] = useState((cenaPorId(reference?.id) ?? CENAS.find(x => t(x.frase) === c.texto) ?? CENAS[0]).nome)
+  const [cenaId, setCenaId] = useState((cenaPorId(reference?.id) ?? CENAS.find(x => ideiaDe(x.frase) === c.texto) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
@@ -104,7 +104,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
     if (!nova) return
     setCenaId(nome)
     // A ideia da cena só entra se o campo está vazio ou guarda a ideia de outra cena.
-    if (!temTexto || CENAS.some(x => t(x.frase) === c.texto)) preencher(t(nova.frase), 'exemplo')
+    if (!temTexto || CENAS.some(x => ideiaDe(x.frase) === c.texto)) preencher(ideiaDe(nova.frase), 'exemplo')
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: nome, box: 'caixa_nova' })
   }
   function seguir() {

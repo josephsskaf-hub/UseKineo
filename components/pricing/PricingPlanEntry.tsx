@@ -8,6 +8,7 @@ import { planSettlementAmountMinor, settlementNote, type SettlementCurrency } fr
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import type { PricingPlanChoiceBilling } from '@/lib/growth/pricingPlanChoiceAttribution'
 import PlanFilmExample from './PlanFilmExample'
+import { useNaLingua } from '@/components/NaLingua'
 import './pricing-plan-entry.css'
 
 const PricingPlanEntryVisibility = createContext(false)
@@ -36,12 +37,13 @@ export default function PricingPlanEntry({
   note?: (tier: EntryTier) => ReactNode
 }) {
   const visible = useContext(PricingPlanEntryVisibility)
+  const naLingua = useNaLingua()
   if (!visible && !selected) return null
   const annual = billing === 'annual'
   const readAmount = annual ? getAnnualPrice : getTierPrice
   const period = annual ? 'yr' : 'mo'
 
-  return <section className="pricing-plan-entry" aria-labelledby="pricing-plan-entry-title">
+  return naLingua(<section className="pricing-plan-entry" aria-labelledby="pricing-plan-entry-title">
     <div className="pricing-plan-entry-heading">
       <h2 id="pricing-plan-entry-title">Compare starting prices</h2>
       <span>Standard prices before offers</span>
@@ -81,5 +83,5 @@ export default function PricingPlanEntry({
         </li>
       })}
     </ul>
-  </section>
+  </section>)
 }

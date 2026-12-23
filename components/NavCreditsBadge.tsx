@@ -17,10 +17,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/analytics'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { isCreditsReadFailure, READ_FAILED_EVENT } from '@/lib/creditsReadFailure'
 
 export default function NavCreditsBadge({ labelOnly = false, opensAccount = false }: { labelOnly?: boolean; opensAccount?: boolean } = {}) {
-  const actor = useAccountActor()
+  const t = useUiCopy(), actor = useAccountActor()
   const menuScope = useAccountMenuScope()
   const creditsScope = useAccountCreditsScope()
   const [credits, setCredits] = useState<number | null>(null)
@@ -98,11 +99,11 @@ export default function NavCreditsBadge({ labelOnly = false, opensAccount = fals
     }
   }, [signedInHint])
 
-  if (opensAccount && menuScope) return <AccountMenuTrigger label="Credits and account" signedIn
+  if (opensAccount && menuScope) return <AccountMenuTrigger label={t('Credits and account')} signedIn
     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
       borderRadius: 980, padding: '4px 10px', border: '1px solid var(--border)', background: 'var(--card)',
       color: 'var(--text)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-    <KineoBolt /> {credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`}
+    <KineoBolt /> {t(credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`)}
   </AccountMenuTrigger>
 
   if (labelOnly) return credits === null ? <>Credits</> : <span><KineoBolt /> {credits} credit{credits === 1 ? '' : 's'}</span>

@@ -22,8 +22,8 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
       imagem: i.posterUrl ?? undefined,
       video: feita && !limpa(i) && (i.kind ?? 'video') === 'video' ? i.url ?? undefined : undefined,
       borrada: !clara && (Boolean(i.posterUrl) || feita),
-      texto: i.posterUrl || feita ? undefined : i.label,
-      selo: feita && !clara ? t('Clear picture after the safety check') : i.posterUrl || feita ? i.label : undefined,
+      texto: i.posterUrl || feita ? undefined : t(i.label),
+      selo: feita && !clara ? t('Clear picture after the safety check') : i.posterUrl || feita ? t(i.label) : undefined,
     }
   })
   // Retomado já na montagem, o filme não traz cenas soltas: fica uma carta com o nome dele.
@@ -35,12 +35,12 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
         <ol className="fa-fio" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-premiere-pct={pct} aria-label={t('Scenes')}>{itens.map(i => <li key={i.key} data-estado={i.status} />)}</ol>
         <p className="fa-suave">{prontas} / {total} {t('scenes ready')}</p>
       </>}
-      <p className="fa-dele" dir="auto">{agora || titulo}</p>
+      <p className="fa-dele" dir="auto">{agora ? t(agora) : titulo}</p>
       {depoisDoTitulo}
       <div className="fa-acoes">{aviso}</div>
       {children}
       {perguntas}
-      {rodape && <p className="fa-suave">{rodape}</p>}
+      {rodape && <p className="fa-suave">{t(rodape)}</p>}
       <LugarDoAviso />
     </div>
     <Cartas rotulo={t('Scene')} cartas={cartas} filmando={!total || prontas < total} />

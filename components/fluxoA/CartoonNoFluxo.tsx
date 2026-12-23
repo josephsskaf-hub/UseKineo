@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { useFluxoCopy } from './useFluxoCopy'
+import { useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
 import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
@@ -31,7 +31,7 @@ const CENAS = cenasDe('cartoon')
 
 /** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
 export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
-  const t = useFluxoCopy()
+  const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const celular = useCelular()
   const campo = useRef<HTMLTextAreaElement>(null)
   const revisando = k.reviewing
@@ -99,7 +99,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     if (!nova || k.busy) return
     setCenaId(nome)
     if (isKidsCharacterId(nova.personagem ?? '', false)) k.setCharacter(nova.personagem as KidsCharacterId)
-    if (!ideia.trim() || CENAS.some(x => t(x.frase) === k.idea)) escrever(t(nova.frase))
+    if (!ideia.trim() || CENAS.some(x => ideiaDe(x.frase) === k.idea)) escrever(ideiaDe(nova.frase))
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: nome, box: 'caixa_nova' })
   }
   function usarIdeia(id: KidsIdeaId, posicao: number) {
@@ -190,7 +190,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
           <StoryGuests key={k.character} lead={k.char} cast={k.characters} idea={ideia} language={k.language} busy={k.busy} onChange={escrever} />
         </div>}
 
-        {(revisando ? k.editedRefusal ?? k.error : k.error) && <p className="fa-aviso" role="alert">{revisando ? k.editedRefusal ?? k.error : k.error}</p>}
+        {(revisando ? k.editedRefusal ?? k.error : k.error) && <p className="fa-aviso" role="alert">{t((revisando ? k.editedRefusal ?? k.error : k.error) ?? '')}</p>}
         {naPorta && <p className="fa-aviso" role="status" data-scene-warning="door">{t('The door changes location. Check the story before generating.')}</p>}
         {revisando && !k.editedRefusal && <ShortSpeechHint ui={k.ui} language={k.language} duration={k.duration} script={k.script} onEdit={k.busy ? undefined : () => campo.current?.focus()} />}
         {revisando && k.pairInput}
@@ -205,10 +205,10 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
           {tela === 'idea' && !k.sequel
             ? <Vai data-testid="fluxo-ideia-segue" onClick={aoElenco} disabled={semTexto}>{t('Generate video')}</Vai>
             : <Vai data-testid="cartoon-caixa-generate" onClick={botao.ir} disabled={botao.parado} custo={botao.custo ?? null} aria-describedby="fa-confianca">{botao.rotulo}</Vai>}
-          {semSaldo && !k.semPlano && !importada && k.shorterFits && <button type="button" className="fa-vidro" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button>}
+          {semSaldo && !k.semPlano && !importada && k.shorterFits && <button type="button" className="fa-vidro" onClick={() => { k.setDuration(15); void k.write(15) }}>{t(k.shorterLabel)}</button>}
           {revisando && !k.semPlano && !k.visitante && k.costLine.enough !== false && <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} />}
         </div>
-        {revisando && <p className="fa-suave" data-kids-cost="1" data-enough={String(k.costLine.enough)}>{k.costLine.text}</p>}
+        {revisando && <p className="fa-suave" data-kids-cost="1" data-enough={String(k.costLine.enough)}>{t(k.costLine.text)}</p>}
         {k.stage === 'failed' && k.needPlans && !k.recargaPintou && <p className="fa-suave"><Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></p>}
         {revisando && !k.semPlano && !k.visitante && (semSaldo || (k.stage === 'failed' && k.needPlans)) && <SubscriberUpgradeNudge surface="kids_cartoon_sem_saldo" topup idea={k.idea.trim() || null}
           onShown={() => k.setRecargaPintou(true)} plansHref={k.plansHref}

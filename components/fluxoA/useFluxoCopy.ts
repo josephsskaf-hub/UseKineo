@@ -10,8 +10,14 @@ const DICIONARIO: Record<string, Record<string, string>> = textos
  * Língua nova entra lá, com as mesmas chaves. Frase sem tradução usa o dicionário do site e, por fim, o inglês.
  */
 export function useFluxoCopy() {
-  const lingua = useInterfaceLanguage(), t = useUiCopy()
+  const lingua = useInterfaceLanguage('avisos'), t = useUiCopy()
   return (en: string): string => DICIONARIO[lingua]?.[en] ?? t(en)
+}
+
+/** A frase do exemplo que entra na caixa e vai ao servidor. O hebraico só traduz a tela: ali o pedido segue em inglês, como sempre. */
+export function useIdeiaDoExemplo() {
+  const envio = useInterfaceLanguage(), tela = useInterfaceLanguage('avisos'), t = useFluxoCopy()
+  return (en: string): string => (envio === tela ? t(en) : en)
 }
 
 /** Frase com números ("Filming scene 2 of 4"): traduz o molde e devolve os números na mesma ordem. */

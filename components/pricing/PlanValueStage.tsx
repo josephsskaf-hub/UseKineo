@@ -23,6 +23,7 @@ import { contaDeFilmes } from '@/lib/contaDeFilmes' // KINEO-CARTAO-DUAS-CONTAS-
 import { creditCostForDuration } from '@/lib/credits/engineCost' // KINEO-PRICING-CONFIANCA-3011
 import { planValueCardLines, planValueFor, type PlanValue } from '@/lib/pricingPlanValue'
 import PlanFilmExample from './PlanFilmExample'
+import { useNaLingua } from '@/components/NaLingua'
 // KINEO-CHECKOUT-CLAREZA-1610 — o custo por filme (mesma régua da linha de filmes do cartão) e a garantia única sob o botão.
 // KINEO-AVULSO-GARANTIA-2810 — "refazemos ou devolvemos" sob o botão de compra (copy que o suporte honra à mão).
 
@@ -215,17 +216,19 @@ export function partesDoPreco(amount: string): { simbolo: string; valor: string 
 const FILM_CAPACITY_NOTE = 'Each count assumes you use all monthly credits on that engine.'
 
 export function StudioFilmCounts() {
+  const naLingua = useNaLingua()
   const films = planValueForPage(TIER_CREDITS.pro).films
-  return <details data-kineo="studio-film-counts" className="mt-3">
+  return naLingua(<details data-kineo="studio-film-counts" className="mt-3">
     <summary>See 60-second films by engine</summary>
     <ul className="pl-3">
       {films.map(film => <li key={film.engine}>{film.label} · up to {film.count}</li>)}
     </ul>
     <p>{FILM_CAPACITY_NOTE}</p>
-  </details>
+  </details>)
 }
 
 export function PlanValueCard(props: PlanValueCardProps) {
+  const naLingua = useNaLingua()
   const preco = partesDoPreco(props.amount)
   const value = planValueForPage(props.credits)
   const lines = planValueCardLines(value)
@@ -254,7 +257,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
     </table>
     <p className="pv-caption">{capacityNote}</p>
   </div>
-  if (props.compact) return (
+  if (props.compact) return naLingua(
     <div className="pv-card pv-compact" data-tier={props.tier} data-popular={props.popular ? 'true' : undefined} data-selected={props.selected ? 'true' : undefined} data-requested={props.requested ? 'true' : undefined} id={props.cardId} onClick={() => { if (!props.selected) props.onSelect() }}>
       <div className="pv-compact-heading"><h2>{props.name}</h2>{props.popular ? <span className="pv-chip">Most popular</span> : null}{props.deal ? <span className="pv-chip pv-deal">{props.deal}</span> : null}</div>
       <div className="pv-compact-price">
@@ -280,7 +283,7 @@ export function PlanValueCard(props: PlanValueCardProps) {
       </details>
     </div>
   )
-  return (
+  return naLingua(
     // KINEO-PLANO-SELECIONADO-2026-10-09 — fundador (pedido repetido): "dá o primeiro clique em cada uma e pré-selecionar e não já ir
     // direto para o pagamento". Clique no cartão = seleciona; o botão do cartão selecionado é o único que abre o pagamento.
     <div className="pv-card" data-tier={props.tier} data-popular={props.popular ? 'true' : undefined} data-selected={props.selected ? 'true' : undefined} data-requested={props.requested ? 'true' : undefined} id={props.cardId} onClick={() => { if (!props.selected) props.onSelect() }}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useNaLingua } from '@/components/NaLingua'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 
 import { useRef, useState } from 'react'
@@ -24,7 +25,7 @@ type CastProps = {
 }
 
 export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
-  const t = useUiCopy()
+  const t = useUiCopy(), naLingua = useNaLingua()
   const dialog = useRef<HTMLDialogElement>(null)
   const [opened, setOpened] = useState(false)
   const featured = CARTOON_WORLDS.map(w => cast.find(c => c.id === w.id)).filter((c): c is KidsCharacter => !!c)
@@ -39,7 +40,7 @@ export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
     <img alt="" loading="lazy" src={actor.portrait} width={136} height={136}/>
     <strong>{actor.name}</strong>
   </button>
-  return <>
+  return naLingua(<>
     <div className="toon-cast" role="group" aria-label="Choose the lead character">
       {featured.map(actor => <button key={actor.id} type="button" aria-pressed={actor.id === selected} disabled={busy}
         data-cartoon-actor={actor.id} onClick={() => choose(actor.id)}>
@@ -65,7 +66,7 @@ export function CartoonCast({ cast, selected, busy, choose }: CastProps) {
         <div className="toon-grid">{others.map(tile)}</div>
       </div>}
     </dialog>
-  </>
+  </>)
 }
 
 export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
@@ -76,9 +77,9 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
   choose: (idea: string) => void
   revert?: () => void
 }) {
-  const t = useUiCopy()
+  const t = useUiCopy(), naLingua = useNaLingua()
   const active = world.paths.find(path => path.idea === idea)
-  return <div className="toon-paths">
+  return naLingua(<div className="toon-paths">
     <div className="toon-path-heading">
       <span>{t('Choose what happens next')}</span>
       {revert && <button type="button" disabled={busy} data-cartoon-revert="" onClick={revert}>Restore my idea</button>}
@@ -95,5 +96,5 @@ export function CartoonPaths({ world, cast, idea, busy, choose, revert }: {
       })}
     </div>
     {active?.friend && <p className="toon-path-note">The friend is part of the idea. Their look may vary.</p>}
-  </div>
+  </div>)
 }

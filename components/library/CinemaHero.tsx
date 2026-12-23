@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useImperativeHandle, type Ref, useRef, useState, type ReactNode } from 'react'
+import { useNaLingua } from '@/components/NaLingua'
 import './cinema14.css'
 
 export function ShareGlyph() {
@@ -14,6 +15,7 @@ export default function CinemaHero({playRef, title, label, children, actions, sh
   publicFilm?: boolean; failed?: boolean; watch?: string; closeLabel?: string
   playRef?: Ref<() => void>
 }) {
+  const naLingua = useNaLingua()
   const root = useRef<HTMLDivElement>(null)
   const [watching, setWatching] = useState(false)
   const full = watching || failed
@@ -45,13 +47,13 @@ export default function CinemaHero({playRef, title, label, children, actions, sh
   return <><div ref={root} className="kc-hero" data-full={!!full} data-public={!!publicFilm}
     onKeyDown={e => { if (e.key === 'Escape' && watching) close() }}>
     <div className="kc-media" onEndedCapture={close}>{children}</div>
-    {watching && !failed && <button type="button" className="kc-close" aria-label={closeLabel} onClick={close}>×</button>}
+    {watching && !failed && <button type="button" className="kc-close" aria-label={naLingua(closeLabel)} onClick={close}>×</button>}
     <div className="kc-overlay">
-      <div className="kc-label">{label}</div>
+      <div className="kc-label">{naLingua(label)}</div>
       <Heading dir="auto" translate="no" className="kc-name" title={title}>{words.join(' ')}{tail && <> <em>{tail}</em></>}</Heading>
       <div className="kc-actions">
-        {!full && <button type="button" className="kc-watch" onClick={start}><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M2 1L15 8 2 15Z"/></svg>{watch}</button>}
-        {actions}{share}
+        {!full && <button type="button" className="kc-watch" onClick={start}><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M2 1L15 8 2 15Z"/></svg>{naLingua(watch)}</button>}
+        {naLingua(actions)}{naLingua(share)}
       </div>
     </div>
   </div>{followUp}</>
