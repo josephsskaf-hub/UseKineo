@@ -82,6 +82,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
     modules.set(name,exports)
     function importing(id) {
       if (id === './planFilmExample.css') return {}
+      if (id === '@/lib/growth/openFilmCheckout2312') return { openFilmCheckout: () => ({ finally() {} }) }
       if (id === 'react' && (name === component || name === 'components/pricing/StudioCheckoutPlanStep1012.tsx')) return measuredHooks
       if (id in mocks) return mocks[id]
       if (!id.startsWith('@/') && !id.startsWith('.')) return require(id)
@@ -143,7 +144,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
         observer.emit(0.5)
         observer.emit(0.75)
         assert.equal(capture.events.length, 1, 'a visible film emits one impression')
-        React.Children.toArray(markup.props.children).find(child => child.type === 'a').props.onClick()
+        React.Children.toArray(markup.props.children).find(child => child.type === 'a').props.onClick({ button: 0, preventDefault() {} })
         assert.equal(capture.events.length, 2, 'click emits its own event')
         return capture.events
       } finally {

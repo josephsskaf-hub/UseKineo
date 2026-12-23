@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useStudioCheckoutPlanStep } from '@/components/pricing/StudioCheckoutPlanStep1012'
 import { trackEvent } from '@/lib/analytics'
+import { openFilmCheckout } from '@/lib/growth/openFilmCheckout2312'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { filmCompleteCheckoutHref, filmCompleteCopy, filmCompleteStarterNumbers } from '@/lib/growth/filmCompleteCopy'
 import { MONEY_BACK_GUARANTEE, TIER_CREDITS } from '@/lib/checkoutPricing' // KINEO-UM-QUADRO-3011 — os créditos do plano que o botão compra · KINEO-FUNIL2-0112 — a garantia única
@@ -38,7 +39,6 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   // The first month's price for a new account, read from the server. Checkout applies the same discount and nothing shows once the window closes.
   const quote = useSameFilmQuote(actor)
   const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining()) : null
-  const planSummary = first?.welcome ? `${first.priceLine}. ${first.welcome.terms}` : linhaUnica
   // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
   const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
@@ -85,11 +85,20 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
         </p>
       ) : null}
       <a href={primaryCheckout}
-        data-cta-primario="" onClick={event => planStep.follow(event, primaryCheckout, copy.tier, planSummary, () => { void trackEvent('film15_full_offer_clicked', {
-          version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
-          surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome),
-          ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
-        }) })}
+        data-cta-primario="" onClick={event => {
+          // Plan, price and renewal are already on this card, so the tap goes straight to payment.
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          void trackEvent('film15_full_offer_clicked', {
+            version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
+            surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true,
+            ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
+          })
+          const button = event.currentTarget as HTMLElement | undefined
+          button?.setAttribute('aria-busy', 'true')
+          button?.style.setProperty('opacity', '0.65')
+          void openFilmCheckout(primaryCheckout).finally(() => { window.setTimeout(() => { button?.removeAttribute('aria-busy'); button?.style.removeProperty('opacity') }, 2_500) })
+        }}
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
