@@ -543,3 +543,17 @@ html[data-theme='dark'] .kpn-bars i{background:#F2F4F7!important}
 }
 .pv-stage[data-direct-buy] .pv-card{scroll-margin-top:84px}
 .pricing-after-plans .pfg-cta{background:transparent;color:var(--text);border:1px solid var(--border)}
+
+/* A conta no topo: bolinha, primeiro nome e plano. As cores vêm da barra em que ela está. No celular, só a bolinha. */
+.conta-topo.conta-topo{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;height:44px;margin:0;padding:0 5px;border:0;border-radius:22px;background:none;color:inherit;font-family:var(--font-sans);letter-spacing:-.015em;text-align:start;white-space:nowrap;cursor:pointer}
+.conta-topo.conta-topo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.conta-topo .conta-topo-bola{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,currentColor 15%,transparent);font-size:15px;font-weight:700;line-height:1;transition:background-color .2s}
+.conta-topo:is(:hover,[aria-expanded=true]) .conta-topo-bola{background:color-mix(in srgb,currentColor 26%,transparent)}
+.conta-topo .conta-topo-texto{display:grid;min-width:0;max-width:76px;line-height:1.2;animation:conta-topo-entra .3s ease-out}
+.conta-topo .conta-topo-texto>*{display:block;overflow:hidden;text-overflow:ellipsis}
+.conta-topo b{text-align:match-parent;font-size:15px;font-weight:600}
+.conta-topo small{font-size:13px;font-weight:500;opacity:.68}
+@keyframes conta-topo-entra{from{opacity:0;max-width:0}}
+@media(min-width:1440px){.conta-topo .conta-topo-texto{max-width:128px}}
+@media(max-width:1023px){.conta-topo .conta-topo-texto{display:none}}
+@media(prefers-reduced-motion:reduce){.conta-topo .conta-topo-texto{animation:none}}

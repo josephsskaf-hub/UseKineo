@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import AccountPanel from '@/components/AccountPanel'
-import { readAccountMenuCredits, useAccountMenuScope } from '@/components/AccountMenuScope'
+import { readAccountMenuCredits, readAccountMenuUser, useAccountMenuScope } from '@/components/AccountMenuScope'
 import { BUY_CREDITS_OPENED_EVENT, BuyCreditsModal } from '@/components/billing/BuyCreditsEntry'
 import { useAccountOfferImpression, useVisibleAccountOffer } from '@/components/billing/useVisibleAccountOffer'
 import { trackEvent } from '@/lib/analytics'
 import { sairDaConta } from '@/lib/auth/sairDaContaCliente'
 import { isCreditsReadFailure } from '@/lib/creditsReadFailure'
 import { createClient } from '@/lib/supabase/client'
+import { accountDisplayName } from '@/lib/ui/accountMenu'
 import type { OpenAccountMenuProps } from '@/components/AccountMenuTrigger'
 
 export default function AccountMenuContent(props: OpenAccountMenuProps) {
@@ -33,12 +34,11 @@ function OpenAccountMenu({ id, placement, signedIn, account, surface, onClose, o
     let active = true
     async function load() {
       try {
-        const { data: { user } } = await createClient().auth.getUser()
+        const user = scope ? await readAccountMenuUser(scope) : (await createClient().auth.getUser()).data.user
         if (!active) return
         if (!user) { setIdentity(null); return }
         const email = user.email ?? ''
-        const name = user.user_metadata?.full_name ?? user.user_metadata?.name
-        const base = { email, displayName: typeof name === 'string' && name.trim() ? name : email.split('@')[0], plan: null, credits: null }
+        const base = { email, displayName: accountDisplayName(user), plan: null, credits: null }
         setIdentity(base)
         try {
           const response = scope ? await readAccountMenuCredits(scope) : await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })

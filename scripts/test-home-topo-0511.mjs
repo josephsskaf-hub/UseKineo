@@ -14,6 +14,7 @@ const F = {
   regra: 'lib/ui/caixaPresente0511.ts',
   caixa: 'components/CaixaDePresente0511.tsx',
   porta: 'lib/growth/filmesDaPorta0511.ts',
+  painel: 'components/AccountPanel.tsx',
   studio: 'app/(dashboard)/studio/page.tsx',
   simples: 'components/studio/StudioSimples.tsx',
 }
@@ -39,7 +40,10 @@ function problemas(mut = {}) {
   const direita = home.slice(iDireita, iCompacto)
   const compacto = home.slice(iCompacto, iFimCompacto)
   checa('idioma dentro das configurações', fonte(F.settings).includes('<InterfaceLanguageSelect />'))
-  checa('menu comum ao desktop e celular', direita.includes('<SiteSettingsMenu signedIn={isSignedIn} />'))
+  // 23/12 — o mesmo menu: engrenagem à esquerda para o visitante; para quem entrou, o botão da conta na ponta, depois dos créditos.
+  checa('menu comum ao desktop e celular', home.includes('const ajustes = <SiteSettingsMenu signedIn={isSignedIn} />') && direita.includes('{!initialUser && ajustes}') && direita.indexOf('{initialUser && ajustes}') > direita.indexOf('<NavCreditsBadge'))
+  const criar = home.slice(home.indexOf('  const criar = initialUser'), home.indexOf('  const planosZero'))
+  checa('Create na home nova: um só, na ponta vazia da fila', /<div className="nav-right">\s*\{homeZero && criar\}/.test(direita) && direita.split('&& criar}').length === 4 && direita.includes('{!homeZero && criar}</div>') && direita.includes('{!initialUser && !homeZero && criar}'))
   // KINEO-PRICING-NO-MENU-1911 — o fundador moveu Pricing para a lista depois do conector em 19/11 às 19:38.
   const pricing = 'href="/pricing" data-nav-item="pricing"'
   checa('Pricing no topo depois do conector, no compacto e fora da direita', menu.split(pricing).length === 2 && menu.indexOf('MENU_CONNECTOR_HREF') < menu.indexOf(pricing) && compacto.split(pricing).length === 2 && !direita.includes('data-nav-item="pricing"'))
@@ -48,7 +52,7 @@ function problemas(mut = {}) {
   const css = (seletor) => { const i = home.indexOf(seletor + '{'); return i < 0 ? '' : home.slice(i + seletor.length + 1, home.indexOf('}', i)) }
   const login = css('.klp .nav-login')
   checa('Log in e Get started: mesma altura', /height:40px/.test(login) && /height:40px/.test(css('.klp .nav-right>.btn-w,.klp .nav-right .nav-dashboard')))
-  checa('Log in e Get started: mesma letra', /font-size:14px/.test(login) && /font-weight:650/.test(login) && direita.includes("fontSize: '14px'"))
+  checa('Log in e Get started: mesma letra', /font-size:14px/.test(login) && /font-weight:650/.test(login) && criar.split("fontSize: '14px'").length === 3)
   checa('o Log in segue escondido no compacto', home.indexOf('.klp .nav-login{display:inline-flex') < home.indexOf('.klp .nav-login{display:none}'))
   checa('foco visível no seletor', fonte(F.tema).includes('.site-settings-dialog select:focus-visible'))
   const lingua = fonte(F.lingua)
@@ -57,9 +61,10 @@ function problemas(mut = {}) {
 
   // ─── 2. O presente na home ───────────────────────────────────────────────────────────────────────────────────────────────────
   checa('o presente fica fora do .nav-cta, antes de Log in e dos créditos',
-    direita.includes('<CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />')
+    direita.includes("{(!initialUser || ACCOUNT_MENU_RELEASE !== 'public') && <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />}")
     && direita.indexOf('<CaixaDePresente0511') < direita.indexOf('nav-login')
     && direita.indexOf('<CaixaDePresente0511') < direita.indexOf('<NavCreditsBadge'))
+  checa('para quem entrou, o presente é linha do menu da conta', fonte('components/AccountPanel.tsx').includes('<PresenteNoMenu visitante={false} onNavigate={go} />'))
   checa('nada do presente dentro do .nav-cta', !direita.slice(direita.indexOf('className="nav-cta"')).includes('CaixaDePresente0511'))
   // KINEO-GOOGLE-FAXINA-1011 — a caixa do visitante é IGUAL para todo país (com a cláusula); a home não lê mais o país do IP.
   checa('a home NÃO lê o país do IP', !fonte(F.pagina).includes("headers().get('x-vercel-ip-country')") && !fonte(F.pagina).includes('freeFilmInCountry='))
@@ -115,6 +120,9 @@ const MUTANTES = {
   'o seletor volta para a direita': troca(F.home, '<div className="nav-right">\n', '<div className="nav-right">\n          <InterfaceLanguageSelect />\n'),
   'idioma sai das configurações': troca(F.settings, '<InterfaceLanguageSelect />', ''),
   'configurações somem do topo': troca(F.home, '<SiteSettingsMenu signedIn={isSignedIn} />', ''),
+  'a conta some do topo de quem entrou': troca(F.home, '{initialUser && ajustes}', ''),
+  'o Create volta para a ponta e empurra a fila': troca(F.home, '          {homeZero && criar}\n', ''),
+  'o presente some para quem entrou': troca(F.painel, '<PresenteNoMenu visitante={false} onNavigate={go} />', ''),
   'Pricing volta para a direita': { [F.home]: troca(F.home, '            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}\n', '')[F.home].replace('<div className="nav-right">', '<div className="nav-right"><Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>') },
   'Log in menor que Get started': troca(F.home, '.klp .nav-login{display:inline-flex;align-items:center;height:40px;font-size:14px;font-weight:650', '.klp .nav-login{display:inline-flex;align-items:center;height:32px;font-size:12px;font-weight:550'),
   'o seletor perde o foco do teclado': troca(F.tema, '.site-settings-dialog select:focus-visible', '.missing'),

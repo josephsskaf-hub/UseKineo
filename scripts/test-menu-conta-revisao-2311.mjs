@@ -16,6 +16,7 @@ const ts = require('typescript')
 
 const releaseFile = 'lib/ui/unifiedAccountMenu.ts'
 const settingsFile = 'components/SiteSettingsMenu.tsx'
+const accountFile = 'components/ContaDoTopo.tsx'
 const contentFile = 'components/AccountMenuContent.tsx'
 const pricesFile = 'components/pricing/PricingAccountCredits.tsx'
 const balanceFile = 'components/NavCreditsBadge.tsx'
@@ -31,7 +32,7 @@ const mutation = (file, before, after) => {
 }
 const actorFor = (email) => email ? { id: email, email, user_metadata: { full_name: 'Conta de prova' } } : null
 
-function world({ release = 'public', email = 'member@example.test', paid = false, changes = {}, waitForUser = false, firstOfferResponse, failFirstProfileRead = false } = {}) {
+function world({ release = 'public', email = 'member@example.test', paid = false, changes = {}, waitForUser = false, confirmed = email, firstOfferResponse, failFirstProfileRead = false } = {}) {
   const actor = actorFor(email)
   const requests = []
   const events = []
@@ -40,7 +41,7 @@ function world({ release = 'public', email = 'member@example.test', paid = false
   let profileReads = 0
   let resolveUser
   const pendingUser = waitForUser ? new Promise(resolve => { resolveUser = resolve }) : null
-  const userReply = { data: { user: actor } }
+  const userReply = { data: { user: actorFor(confirmed) } }
   const client = { auth: {
     getUser: () => pendingUser ?? Promise.resolve(userReply),
     onAuthStateChange: callback => {
@@ -56,7 +57,7 @@ function world({ release = 'public', email = 'member@example.test', paid = false
     getBoundingClientRect() { return box }
   }
   const body = new NodeDouble()
-  const documentDouble = Object.assign(new EventTarget(), { body, activeElement: body, documentElement: { clientWidth: 390 }, querySelector: () => null })
+  const documentDouble = Object.assign(new EventTarget(), { body, activeElement: body, cookie: email ? 'sb-proof-auth-token=1' : '', documentElement: { clientWidth: 390 }, querySelector: () => null })
   const windowDouble = Object.assign(new EventTarget(), { innerHeight: 844, location: { pathname: '/pricing', search: '' } })
   class Observer {
     constructor(callback) { this.callback = callback; observers.add(this) }
@@ -170,6 +171,8 @@ const h = React.createElement
 const textOf = node => typeof node === 'string' ? node : node.children.map(textOf).join('')
 const labeled = (tree, label) => tree.findAll(node => node.type === 'button' && textOf(node).trim() === label)
 const trigger = (tree, label) => tree.find(node => node.type === 'button' && node.props['aria-label'] === label)
+/** O botão que abre o menu: a engrenagem do visitante ou, com a conta aberta, o botão da conta. */
+const settings = tree => tree.find(node => node.type === 'button' && ['Settings', 'Account'].includes(node.props['aria-label']))
 const gets = caseWorld => caseWorld.requests.filter(x => x.path === api && x.method === 'GET').length
 const shown = caseWorld => caseWorld.events.filter(x => x.name === 'recarga_assinante_shown')
 const pricingRegion = props => Object.hasOwn(props, 'data-pricing-account-credits')
@@ -188,7 +191,7 @@ async function offUsesLegacy(changes) {
   const w = world({ release: 'off', changes })
   try {
     const tree = await w.mount(h(w.load(settingsFile).default))
-    assert.equal(trigger(tree, 'Settings').props['data-unified-account-trigger'], undefined, 'M2 · off usa a engrenagem legada')
+    assert.equal(settings(tree).props['data-unified-account-trigger'], undefined, 'M2 · off usa a engrenagem legada')
     assert.equal(gets(w), 0)
   } finally { await w.cleanup() }
 }
@@ -197,7 +200,7 @@ async function unknownAuthGetsAccount(changes) {
   const w = world({ waitForUser: true, changes })
   try {
     const tree = await w.mount(h(w.load(settingsFile).default))
-    await act(async () => trigger(tree, 'Settings').props.onClick())
+    await act(async () => settings(tree).props.onClick())
     const doc = w.document
     doc.activeElement = doc.body
     await act(async () => w.resolveUser())
@@ -212,8 +215,42 @@ async function balanceComesFromServer(changes, release = 'public') {
     const tree = await w.mount(h(React.Fragment, null, h(w.load(balanceFile).default, { opensAccount: true }), h(w.load(settingsFile).default)))
     const badge = trigger(tree, 'Credits and account')
     assert.match(badge.children.filter(x => typeof x === 'string').join(''), /137 credits?/, 'M4 · saldo vem da leitura real')
-    await act(async () => trigger(tree, 'Settings').props.onClick())
+    await act(async () => settings(tree).props.onClick())
     assert.equal(w.requests.filter(x => x.path === '/api/credits').length, 1, 'saldo da home é compartilhado com o menu')
+  } finally { await w.cleanup() }
+}
+
+const named = tree => settings(tree).findAll(node => node.type === 'b' || node.type === 'small').map(textOf)
+
+/** Até o servidor confirmar, só a bolinha; depois o primeiro nome e o plano da mesma leitura do saldo. */
+async function nameWaitsForTheServer(changes) {
+  const w = world({ paid: true, waitForUser: true, changes })
+  try {
+    const tree = await w.mount(h(React.Fragment, null, h(w.load(balanceFile).default, { opensAccount: true }), h(w.load(settingsFile).default, { signedIn: true })))
+    assert.equal(settings(tree).props['aria-label'], 'Account')
+    assert.deepEqual(named(tree), [], 'N1 · sem confirmação, nenhum nome')
+    await act(async () => w.resolveUser())
+    assert.deepEqual(named(tree), ['Conta', 'Creator'], 'N2 · primeiro nome e plano do servidor')
+    assert.equal(settings(tree).findByType('b').props['data-clarity-mask'], 'true', 'N3 · nome mascarado na gravação')
+    assert.equal(w.requests.filter(x => x.path === '/api/credits').length, 1, 'N4 · o plano vem da leitura do saldo, sem outra ida')
+  } finally { await w.cleanup() }
+}
+
+/** A sessão trocou de conta no meio do caminho: o nome confirmado é de outra pessoa e não aparece. */
+async function neverSomebodyElse(changes) {
+  const w = world({ confirmed: 'other@example.test', changes })
+  try {
+    const tree = await w.mount(h(w.load(settingsFile).default))
+    assert.deepEqual(named(tree), [], 'N5 · nunca o nome de outra conta')
+  } finally { await w.cleanup() }
+}
+
+async function visitorKeepsTheGear(changes) {
+  const w = world({ email: null, changes })
+  try {
+    const tree = await w.mount(h(w.load(settingsFile).default))
+    assert.equal(settings(tree).props['aria-label'], 'Settings', 'N6 · visitante continua com a engrenagem')
+    assert.equal(w.requests.length, 0, 'visitante não lê saldo')
   } finally { await w.cleanup() }
 }
 
@@ -229,7 +266,7 @@ async function offerAcrossSurfaces({ changes, paid, respond, failFirstProfileRea
   const w = world({ changes, paid, firstOfferResponse: respond, failFirstProfileRead })
   try {
     const tree = await w.mount(h(React.Fragment, null, h(w.load(pricesFile).default, { signedIn: true }), h(w.load(settingsFile).default)))
-    const openSettings = () => act(async () => trigger(tree, 'Settings').props.onClick())
+    const openSettings = () => act(async () => settings(tree).props.onClick())
     const menuRegion = props => Object.hasOwn(props, 'data-unified-account')
 
     if (concurrent) {
@@ -304,13 +341,19 @@ for (const [id, verify, file, before, after, check] of [
   ['M1', freeDoesNotBuy, pricesFile, 'signedIn === true, region)', "signedIn === true, region) ?? { show: true, qa: false, go: '/invented' }", /M1 ·/],
   ['M2', offUsesLegacy, settingsFile, 'if (menuScope) return', 'if (true) return', /M2 ·/],
   ['M3', unknownAuthGetsAccount, contentFile, 'if (signedIn === false || account) return', 'if (signedIn !== true || account) return', /M3 ·/],
-  ['M4', balanceComesFromServer, balanceFile, "{credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`}", "{'60 credits'}", /M4 ·/],
+  ['M4', balanceComesFromServer, balanceFile, "{t(credits === null ? 'Credits' : `${credits} credit${credits === 1 ? '' : 's'}`)}", "{'60 credits'}", /M4 ·/],
   ['M7', retry503, observerFile, '        scope.offer = undefined', '        // keep the failed promise', /M7 ·/],
   ['M8', cacheIneligible, observerFile, "        if (offer?.show === false) return null", "        if (offer?.show === false) throw new Error('ineligible')", /M8 ·/],
   ['M9', deduplicate, observerFile, 'if (!scope.offer)', 'if (true)', /M9 ·/],
   ['M10', databaseErrorIsRetryable, offerRouteFile, 'if (eligibilityOnly && error) return new NextResponse(null, { status: 503, headers: NO_STORE })', 'if (eligibilityOnly && error) return HIDE()', /M10 ·/],
   ['M11', confirmedFreeIsIneligible, offerRouteFile, 'eligibilityOnly && error', "eligibilityOnly && (error || row?.plan === 'free')", /M11 ·/],
   ['M12', profileErrorOnPurchaseGoesBack, offerRouteFile, 'eligibilityOnly && error', 'error', /M12 ·/],
+  ['N1', nameWaitsForTheServer, accountFile, '{person && <span className="conta-topo-texto">', '{<span className="conta-topo-texto"><small>Free</small></span>}{person && <span className="conta-topo-texto">', /N1 ·/],
+  ['N2', nameWaitsForTheServer, accountFile, 'accountFirstName(person.displayName)', 'person.displayName', /N2 ·/],
+  ['N3', nameWaitsForTheServer, accountFile, '<b data-clarity-mask="true"', '<b', /N3 ·/],
+  ['N4', nameWaitsForTheServer, accountFile, 'await readAccountMenuCredits(account)', "await fetch('/api/credits')", /N4 ·/],
+  ['N5', neverSomebodyElse, accountFile, 'if (!user || user.id !== actor) return', 'if (!user) return; user.id = actor', /N5 ·/],
+  ['N6', visitorKeepsTheGear, 'lib/ui/accountMenu.ts', 'if (signedIn === false || actor === null) return false', 'if (actor === null) return true', /N6 ·/],
   ['M6', offscreenDoesNotRead, observerFile, 'const stop = whenVisible(region.current, () => {', 'const stop = ((_el: HTMLElement, run: () => void) => { run(); return () => {} })(region.current, () => {', /M6 ·/],
 ]) {
   await verify({})
@@ -328,7 +371,7 @@ for (const [email, expected] of [[null, false], ['outsider@example.test', false]
   const w = world({ release: 'internal', email })
   try {
     const tree = await w.mount(h(w.load(settingsFile).default))
-    assert.equal(Object.hasOwn(trigger(tree, 'Settings').props, 'data-unified-account-trigger'), expected, 'internal só abre para o e-mail exato')
+    assert.equal(Object.hasOwn(settings(tree).props, 'data-unified-account-trigger'), expected, 'internal só abre para o e-mail exato')
   } finally { await w.cleanup() }
 }
 await balanceComesFromServer({}, 'internal')
@@ -351,7 +394,7 @@ try {
   await w.show(pricingRegion)
   await w.show(props => props['data-fixture-chip'] === true)
   await w.show(props => props['data-fixture-chip'] === true)
-  await act(async () => trigger(tree, 'Settings').props.onClick())
+  await act(async () => settings(tree).props.onClick())
   await w.show(props => Object.hasOwn(props, 'data-unified-account'))
   assert.equal(gets(w), 1, 'menu, preços e chip compartilham o GET')
   assert.equal(shown(w).length, 1, 'só o chip que entrou visível depois da elegibilidade foi medido')

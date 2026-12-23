@@ -92,7 +92,7 @@ cabecalhoAtivo()
 const real = passed
 const r = p => read(p)
 const mutants = [
-  ['Films perde o rascunho no clique', LAND, r(LAND).replace('<HomeFilmLink enableHandoff={handoffToFilm}', '<HomeFilmLink enableHandoff={false}')],
+  ['Films perde o rascunho no clique', LAND, r(LAND).replace('<HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref(', '<HomeFilmLink enableHandoff={false} href={createEntryHref(')],
   ['Claude & ChatGPT vai para o More (opção B)', LAND, r(LAND).replace(/(\n\s*<Link href=\{MENU_CONNECTOR_HREF\} data-nav-item=\{MENU_CONNECTOR_NAV_ITEM\} className="nav-connector">[^\n]*)\n/, '\n').replace('                <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>', '                <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>x</Link>\n                <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>')],
   ['Made with Kineo volta ao submenu', LAND, r(LAND).replace('<Link href={MADE_WITH_KINEO_HREF}', '<PublicNavDropdown item="more:menu" label="More"><Link href={MADE_WITH_KINEO_HREF}')],
   ['nome antigo volta à mão', LAND, r(LAND).replace('data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel>', 'data-nav-item="video" className="nav-primary"><UiLabel>Make a film</UiLabel>')], // KINEO-FILMS-DIRETO-1311 — alvo novo: Films é um link direto

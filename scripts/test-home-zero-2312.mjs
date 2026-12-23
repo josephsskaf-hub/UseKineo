@@ -69,12 +69,47 @@ function render(overrides, language = 'en', signedIn = false) {
   return { load, html: renderToStaticMarkup(React.createElement(load('components/home/HomeTwoFormatShowcase').default, { signedIn })) }
 }
 
+/** The bar of the home with a screen that can be scrolled by hand. */
+function barOf(overrides) {
+  const menu = { dataset: {} }, bar = { menu, watched: null }
+  let seen
+  const page = { closest: () => ({ querySelector: () => menu }), querySelector: name => name }
+  const before = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { seen = callback }
+    observe(target) { bar.watched = target }
+    disconnect() { bar.watched = null }
+  }
+  let release
+  const load = loader({ react: { ...React, useEffect: run => { release = run() } } }, overrides)
+  try { load('components/homeZero/HomeZero').useCreateDepoisDaAbertura({ current: page }) } finally { globalThis.IntersectionObserver = before }
+  bar.see = isIntersecting => seen([{ isIntersecting: !isIntersecting }, { isIntersecting }])
+  bar.leave = () => release()
+  return bar
+}
+
 function check(overrides = {}) {
   const src = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, overrides[f] ?? read(f)]))
   const { load, html } = render(overrides)
 
-  // With an account open, a phone shows the menu, the brand, the balance and Create; anything else pushes Create out of the screen.
-  assert.match(src.css, /@media \(max-width:480px\) \{\s*html \.klp\.edition-home:has\(\.hz\)>nav:has\(\.nav-cta\) \.nav-right>:not\(\.nav-cta,\.nav-toggle-wrap\) \{ display:none!important; \}/, 'Create fits the phone with an account open')
+  // The bar never repeats the big button: its Create stays out until that button leaves the screen, and goes away when it comes back.
+  assert.match(src.css, />nav:not\(\[data-criar\]\) \.nav-right>\.btn-w:not\(:focus-visible\) \{ display:none!important; \}/, 'Create waits for the big button')
+  const bar = barOf(overrides)
+  bar.see(true)
+  assert.equal('criar' in bar.menu.dataset, false, 'one Create at a time')
+  bar.see(false)
+  assert.equal('criar' in bar.menu.dataset, true, 'Create comes with the scroll')
+  bar.see(true)
+  assert.equal('criar' in bar.menu.dataset, false, 'one Create at a time')
+  assert.equal(bar.watched, '.hz-vai', 'watches the big button')
+  assert.ok(html.includes('class="hz-vai"'), 'the big button is there')
+  bar.leave()
+  assert.equal(bar.watched, null, 'stops watching')
+  // On a phone Create takes the room of what the menu already has, so the balance, the account and Log in stay.
+  const phone = src.css.split('@media (max-width:560px) {\n  html .klp.edition-home:has(.hz)>nav .nav-right {')[1]?.split('\n}')[0] ?? ''
+  assert.match(phone, />nav\[data-criar\] \.nav-right>\.home-plans-mobile \{ display:none; \}/, 'Create fits the phone')
+  assert.match(phone, />nav\[data-criar\]:has\(\.nav-cta\) \.logo \{ font-size:0!important;/, 'Create fits the phone with an account open')
+  assert.match(src.css, />nav \.nav-right \.nav-login \{ display:inline-flex;/, 'Log in is always there')
   assert.match(src.landing, /<NavCreditsBadge opensAccount \/>/, 'the balance opens the account settings')
 
   // The addresses that ads, links and search already use, once each, and one heading for the page.
@@ -232,7 +267,13 @@ check()
 
 // Each protection has to fail when what it protects is broken.
 const broken = [
-  [F.css, ':not(.nav-cta,.nav-toggle-wrap) { display:none!important; }', ':not(.nav-cta,.nav-toggle-wrap) { display:flex!important; }', /Create fits the phone/],
+  [F.css, '>nav:not([data-criar]) .nav-right>.btn-w:not(:focus-visible) { display:none!important; }', '>nav .nav-right>.btn-w.never { display:none!important; }', /Create waits for the big button/],
+  [F.home, "if (vistos[vistos.length - 1].isIntersecting) delete menu.dataset.criar", "if (vistos[0].isIntersecting) delete menu.dataset.criar", /one Create at a time/],
+  [F.home, "else menu.dataset.criar = ''\n", "\n", /Create comes with the scroll/],
+  [F.home, "querySelector('.hz-vai')", "querySelector('.hz-abre')", /watches the big button/],
+  [F.home, 'olho.disconnect(); ', '', /stops watching/],
+  [F.css, '>nav[data-criar] .nav-right>.home-plans-mobile { display:none; }', '>nav[data-criar] .nav-right>.home-plans-mobile { display:flex; }', /Create fits the phone/],
+  [F.css, '>nav .nav-right .nav-login { display:inline-flex;', '>nav .nav-right .nav-login { display:none;', /Log in is always there/],
   [F.landing, '<NavCreditsBadge opensAccount />', '<NavCreditsBadge />', /the balance opens/],
   [F.steps, 'id="how-it-works"', 'id="steps"', /one #how-it-works/],
   [F.opening, 'closest(\'main\')?.style.setProperty(\'--hz-luz\', cena.cor)', 'closest(\'main\')', /the scene gives the light/],
