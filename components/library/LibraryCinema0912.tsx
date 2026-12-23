@@ -3,7 +3,8 @@
 import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
 // KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
-// KINEO-LIBRARY-A-2312 — a tela no modelo A: a barra do fluxo, o último filme grande com o próximo episódio ao lado e o resto em cartas.
+// KINEO-LIBRARY-B-2312 — três partes: o palco (o filme mais recente em movimento), a parede com todos os filmes e a sala, que abre um filme por cima
+// da parede com tudo o que se faz com ele. O convite para continuar a história mora dentro da parede, depois das primeiras fileiras, e na sala.
 // Os dados, os cliques e os eventos são os de antes; o desenho mora em libraryA.css.
 // Regras: zero preço literal, selo honesto (engineLabelFor), nada gera sozinho (clique leva ao editor),
 // eventos de impressão e clique (film_next_step_* + library_ep2_hero_*), escuro e claro iguais, 1920 e 390 px.
@@ -47,6 +48,12 @@ import FilmDirections from './FilmDirections'
 import { Topo } from '@/components/fluxoA/Palco'
 import { useLuzDoFilme } from '@/components/fluxoA/luz'
 import { CartaMidia, useCartaViva, useFormato } from './cartaViva'
+import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
+import { useFluxoCopy } from '@/components/fluxoA/useFluxoCopy'
+import { nomeDoFilme } from '@/lib/library/filmName2312'
+import Baralho from './Baralho'
+import SalaDoFilme from './SalaDoFilme'
+import { Icone, Tocar } from './icones'
 import FilmesEmAndamento, { useFilmesEmAndamento } from './FilmesEmAndamento'
 import LibraryVazia from './LibraryVazia'
 import './libraryShelf.css'
@@ -54,11 +61,15 @@ import './libraryCinema0912.css'
 import './libraryA.css'
 
 type Continuation = { cartoon: CartoonMemory | null; settings?: EpisodeSettings }
-type FilterKind = 'all' | 'ready' | 'favorites'
+type FilterKind = 'all' | ShelfStyle | 'favorites'
 type SortKind = 'newest' | 'title'
 
 /** KINEO-LIBRARY-LEVE-0912 — cartões montados por vez na grade. */
 const LIBRARY_LOTE = 24
+/** Quantos filmes recentes esperam atrás do que está no palco. */
+const NO_BARALHO = 5
+/** Com menos filmes que isto, buscar e ordenar só ocupam lugar. */
+const POUCOS = 6
 
 function formatRelativeDate(iso: string, localDates: boolean, locale: string): string {
   try {
@@ -80,6 +91,10 @@ function filmStateLabel(f: CinemaFilm): string {
   return 'Rendering…'
 }
 
+/** Todo filme cai num grupo: o que não é cartoon nem anime é filme. */
+const grupoDe = (f: CinemaFilm): ShelfStyle => shelfStyle(f) ?? 'Film'
+const estaPronto = (f: CinemaFilm) => f.status === 'completed' && Boolean(filmPlayableUrl(f))
+
 export default function LibraryCinema0912({
   films,
   episode2: proposedEpisode,
@@ -92,6 +107,7 @@ export default function LibraryCinema0912({
   loadError?: boolean
 }) {
   const t = useUiCopy()
+  const tf = useFluxoCopy()
   const locale = useInterfaceLanguage()
   const datas = useInterfaceLanguage('avisos')
   const router = useRouter()
@@ -106,26 +122,34 @@ export default function LibraryCinema0912({
   // Only an explicit pick or starting playback pins the player across a server refresh.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const player = useRef<() => void>(null)
-  const palco = useRef<HTMLElement>(null)
+  const [aberta, setAberta] = useState(false)
+  const topoDaSala = useRef<() => void>(null)
+  const volta = useRef<{ id: string | null; foco: Element | null }>({ id: null, foco: null })
   // Keep playback in the original tap (including mobile Safari). Never autoplay on arrival or refresh.
   function watchDelivered(id: string) {
-    flushSync(() => setSelectedId(id))
+    openFilm(id)
     player.current?.()
     void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'select', video_id: id })
-    palco.current?.scrollIntoView({ block: 'start' })
   }
   function openFilm(id: string) {
-    setSelectedId(id)
-    palco.current?.scrollIntoView({ block: 'start' })
+    if (!aberta) volta.current = { id: selectedId, foco: document.activeElement }
+    flushSync(() => { setSelectedId(id); setAberta(true); setMenuId(null) })
+    topoDaSala.current?.()
+  }
+  function fecharSala() {
+    setAberta(false)
+    setSelectedId(volta.current.id)
+    const { foco } = volta.current
+    if (foco instanceof HTMLElement) requestAnimationFrame(() => foco.focus({ preventScroll: true }))
   }
   // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
   const [localDates, setLocalDates] = useState(false)
   useEffect(() => setLocalDates(true), [])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
-  const [style, setStyle] = useState<ShelfStyle | 'all' | 'unknown'>('all')
   const [sort, setSort] = useState<SortKind>('newest')
   const [scriptExpanded, setScriptExpanded] = useState(false)
+  const [buscando, setBuscando] = useState(false)
   // KINEO-SHARE-LIBRARY-0912 — o Share abre o menu (postar o vídeo + link público), não mais a folha com /history.
   const [shareId, setShareId] = useState<string | null>(null)
   const [publishedMap, setPublishedMap] = useState<Record<string, boolean>>({})
@@ -169,10 +193,10 @@ export default function LibraryCinema0912({
   }
 
   // Impressão 1× do cartão estratégico do 2º vídeo (IntersectionObserver)
-  const heroRef = useRef<HTMLElement>(null)
   const heroSeenRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!episode2 || !ep2Model || !heroRef.current) return
+    const cartoes = document.querySelectorAll('.la [data-ep2-hero]')
+    if (!episode2 || !ep2Model || !cartoes.length) return
     const key = `${episode2.parentVideoId}:${ep2Model.source}:${ep2Model.needsPlan ? 'plan' : 'editor'}`
     if (heroSeenRef.current === key) return
 
@@ -206,26 +230,23 @@ export default function LibraryCinema0912({
       },
       { threshold: 0.4 },
     )
-    obs.observe(heroRef.current)
+    cartoes.forEach((c) => obs.observe(c))
     return () => obs.disconnect()
-  }, [episode2, ep2Model, films])
+  }, [episode2, ep2Model, films, aberta, filter, query])
 
-  const readyCount = useMemo(
-    () => films.filter((f) => f.status === 'completed' && Boolean(filmPlayableUrl(f))).length,
-    [films],
-  )
-
-  const styles = useMemo(() => {
-    const counts = { Film: 0, Cartoon: 0, Anime: 0, unknown: 0 }
-    for (const film of films) counts[shelfStyle(film) ?? 'unknown']++
-    return counts
+  const grupos = useMemo(() => {
+    const quantos: Record<ShelfStyle, number> = { Film: 0, Cartoon: 0, Anime: 0 }
+    for (const film of films) quantos[grupoDe(film)]++
+    return quantos
   }, [films])
+  // Só existe filtro para o que a pessoa tem; um grupo sozinho é o mesmo que "All".
+  const comGrupos = (Object.keys(grupos) as ShelfStyle[]).filter((g) => grupos[g] > 0)
+  const temFavoritos = filter === 'favorites' || films.some((f) => favorites.has(f.id))
+  const filtros: FilterKind[] = ['all', ...(comGrupos.length > 1 ? comGrupos : []), ...(temFavoritos ? ['favorites' as const] : [])]
   const filteredFilms = useMemo(() => {
     const q = query.trim().toLowerCase()
     const base = films.filter((f) => {
-      if (style !== 'all' && (shelfStyle(f) ?? 'unknown') !== style) return false
-      if (filter === 'ready' && !(f.status === 'completed' && Boolean(filmPlayableUrl(f)))) return false
-      if (filter === 'favorites' && !favorites.has(f.id)) return false
+      if (filter === 'favorites' ? !favorites.has(f.id) : filter !== 'all' && grupoDe(f) !== filter) return false
       if (!q) return true
       const engine = engineLabelFor(f.quality_mode, f.engine_used) ?? ''
       return (
@@ -238,13 +259,13 @@ export default function LibraryCinema0912({
       return [...base].sort((a, b) => a.title.localeCompare(b.title))
     }
     return base
-  }, [films, filter, style, favorites, query, sort])
+  }, [films, filter, favorites, query, sort])
 
   // KINEO-LIBRARY-LEVE-0912 [dono 09/12: "library está demorando muito para carregar" + "a pagina dos videos ta pesada precisa deixar
   // ela mais leve, sem perder qualidade"]: a grade monta 24 cartões por vez (não os 745 de uma conta grande); o resto entra ao rolar.
   // Cada cartão mostra a capa (img preguiçosa) e só cria o <video> quando o mouse passa: o mesmo arquivo, mesma qualidade.
   const [visiveis, setVisiveis] = useState(LIBRARY_LOTE)
-  useEffect(() => setVisiveis(LIBRARY_LOTE), [filter, style, query, sort])
+  useEffect(() => setVisiveis(LIBRARY_LOTE), [filter, query, sort])
   const filmesNaTela = useMemo(() => filteredFilms.slice(0, visiveis), [filteredFilms, visiveis])
   const sentinela = useRef<HTMLDivElement | null>(null)
   const temMais = filteredFilms.length > visiveis
@@ -329,18 +350,22 @@ export default function LibraryCinema0912({
 
   const luz = useLuzDoFilme(activeFilm?.thumbnail_url)
   const { formato, medir } = useFormato(activeFilm?.id, activeFilm?.thumbnail_url)
+  // O palco só se mexe quando está à vista e nada está por cima dele.
+  const palco = useRef<HTMLElement>(null)
+  const palcoNaTela = useEmCena(palco, '-20% 0px'), move = useMovimento()
+  const palcoVivo = palcoNaTela && move && !aberta && !shareId
   // Um filme por vez: com o grande tocando, o menu aberto ou o Share na tela, nenhuma carta toca.
   useEffect(() => setTocando(false), [activeFilm?.id])
   const grade = useRef<HTMLDivElement>(null)
-  const { viva, acende, apaga } = useCartaViva(grade, filmesNaTela.map(f => f.id).join(), !tocando && !menuId && !shareId)
+  const { viva, acende, apaga } = useCartaViva(grade, filmesNaTela.map(f => f.id).join(), !aberta && !tocando && !menuId && !shareId)
 
-  function openCartoon(choice: NextCartoon) {
-    if (!own || !cartoon || !activeFilm) return
+  function openCartoon(filme: CinemaFilm, memoria: CartoonMemory, choice: NextCartoon) {
+    if (!own) return
     const ref = crypto.randomUUID()
-    const line = nextEpisodeLine(activeFilm.id, cartoon.character, links.get(activeFilm.id) ?? episodeLinks(actor, cartoon.character).get(activeFilm.id))
-    const draft = nextCartoonDraft(cartoon, choice, ref, line)
+    const line = nextEpisodeLine(filme.id, memoria.character, links.get(filme.id) ?? episodeLinks(actor, memoria.character).get(filme.id))
+    const draft = nextCartoonDraft(memoria, choice, ref, line)
     if (!saveCartoonReturn(ref, actor, draft)) {
-      setDraftError(activeFilm.id)
+      setDraftError(filme.id)
       return
     }
     window.location.assign('/create/cartoon?resume=1&draft=' + ref)
@@ -412,16 +437,178 @@ export default function LibraryCinema0912({
   const activePart = activeFilm && links.get(activeFilm.id)?.part || (chapters.length > 1 ? 1 : undefined)
   const activeVersion = chapters.find(ch => ch.id === activeFilm?.id)?.version
   const versionLabel = (version?: number | null) => version ? ' · ' + t('Version') + ' ' + version : ''
+  const nomeDe = (f: Pick<CinemaFilm, 'title' | 'topic'>) => nomeDoFilme(f) || t('Untitled film')
+  const nome = activeFilm ? nomeDe(activeFilm) : ''
   const originalTitle = activeFilm?.title.trim() ?? ''
-  const longTitle = originalTitle.length > 54
   const sourceLanguage = cartoon?.language ?? activeSettings?.language
   const activeSrc = activeFilm ? filmPlayableUrl(activeFilm) : null
   const activeHasEpisodeHero = Boolean(activeFilm && episode2?.parentVideoId === activeFilm.id && ep2Model)
-  const activeEngine = activeFilm ? engineLabelFor(activeFilm.quality_mode, activeFilm.engine_used) : null
-
   const concluido = Boolean(activeSrc && activeFilm?.status === 'completed')
-  const detalhes = activeFilm ? [t(filmStateLabel(activeFilm)), activeEngine, activeFilm.duration ? `${activeFilm.duration}s` : '', activeFilm.enhanced_url ? 'HD' : '',
-    formatRelativeDate(activeFilm.created_at, localDates, datas), sourceLanguage ? t('Audio') + ' ' + sourceLanguage.toUpperCase() : ''].filter(Boolean) : []
+  /** Motor, duração, data e língua: só no menu da carta e nos detalhes do filme aberto. */
+  const detalhesDe = (f: CinemaFilm, lingua?: string) => [engineLabelFor(f.quality_mode, f.engine_used), f.duration ? `${f.duration}s` : '', f.enhanced_url ? 'HD' : '',
+    formatRelativeDate(f.created_at, localDates, datas), lingua ? t('Audio') + ' ' + lingua.toUpperCase() : ''].filter(Boolean).join('\u00a0· ')
+
+  // O convite fala sempre do filme mais novo, mesmo com outro aberto na sala.
+  const recente = films.find(estaPronto) ?? null
+  const recenteLido = recente ? continuations[JSON.stringify([ownerId, recente.id])] : undefined
+  const recenteCartoon = own && recente ? recente.cartoon ?? (recenteLido && recenteLido !== 'failed' ? recenteLido.cartoon : undefined) : null
+  const recenteParte = (recente && activeFilm?.id === recente.id ? activePart : recente?.episodeLine?.part) ?? 1
+  const recenteRaiz = recente?.episodeLine?.root ?? recente?.id
+  const noBaralho = films.filter(estaPronto).slice(0, NO_BARALHO)
+  const baralho = activeFilm && !noBaralho.some((f) => f.id === activeFilm.id) ? [activeFilm, ...noBaralho.slice(0, NO_BARALHO - 1)] : noBaralho
+
+  const poucos = films.length <= POUCOS
+  const criar = <Link key="criar"
+    href="/create/film"
+    className={poucos && films.length > 1 ? 'la-novo' : 'la-vidro'}
+    onClick={() =>
+      void trackEvent('library_create_clicked', {
+        tab: 'videos',
+        video_count: films.length,
+        placement: 'header',
+      })
+    }
+  >
+    <span aria-hidden="true">+</span> {t('Create')}
+  </Link>
+
+  const refazer = (f: CinemaFilm, classe?: string) => <Link className={classe}
+    href={buildRemakeHref(f)}
+    onClick={() =>
+      void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: f.id })
+    }
+  >
+    {t(f.status === 'failed' ? 'Try again' : 'Remake')}
+  </Link>
+
+  /** O próximo episódio, já escrito ou só começado. */
+  function proximo(onde: 'convite' | 'sala') {
+    if (!episode2 || !ep2Model) return null
+    const escrito = ep2Model.episodeHeading && !/^Episode \d+$/i.test(ep2Model.episodeHeading) ? ep2Model.episodeHeading : ''
+    const Titulo = onde === 'convite' ? 'h2' : 'h3'
+    const dePai = nomeDe({ title: episode2.parentTitle, topic: films.find((f) => f.id === episode2.parentVideoId)?.topic ?? null })
+    return (
+      <section
+        className="la-ep2"
+        aria-label={t('Next video ready to film')}
+        data-ep2-hero="1"
+        data-ep2-source={ep2Model.source}
+        data-ep2-needs-plan={ep2Model.needsPlan ? '1' : '0'}
+      >
+        {escrito && <p className="la-luz">{t(ep2Model.headline)}</p>}
+        <Titulo dir="auto" translate={escrito ? 'no' : undefined}>{escrito || t(ep2Model.headline)}</Titulo>
+        {onde === 'convite' && <p className="la-suave">{t('Previous film')} · <bdi translate="no">{dePai}</bdi></p>}
+        {ep2Model.scriptExcerpt ? (
+          <div className="la-roteiro">
+            <p id={'la-roteiro-' + onde} dir="auto" translate="no" data-aberto={scriptExpanded || undefined}>
+              {scriptExpanded && ep2Model.fullScript ? ep2Model.fullScript : ep2Model.scriptExcerpt + (ep2Model.fullScript && ep2Model.fullScript.length > ep2Model.scriptExcerpt.length && !/[.!?…]$/.test(ep2Model.scriptExcerpt) ? '…' : '')}
+            </p>
+            {ep2Model.fullScript && ep2Model.fullScript.length > 160 && (
+              <button type="button" className="la-texto" aria-expanded={scriptExpanded} aria-controls={'la-roteiro-' + onde} onClick={() => setScriptExpanded((v) => !v)}>
+                {t(scriptExpanded ? 'Show less' : 'Read script')}
+              </button>
+            )}
+          </div>
+        ) : <p className="la-suave">{t(ep2Model.truthLine)}</p>}
+        <div className="la-acoes">
+          {reviewScript && <button className="la-claro" type="button" onClick={reviewSavedEpisode}>{t('Continue this story')}</button>}
+          {(!reviewScript || ep2Model.needsPlan) && (
+            <a
+              href={ep2Model.ctaHref}
+              className={reviewScript ? 'la-vidro' : 'la-claro'}
+              aria-disabled={!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? true : undefined}
+              onClick={(ev) => handleEpisode2Click(ev, episode2, ep2Model)}
+            >
+              {t(!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? 'Opening…' : ep2Model.ctaLabel)}
+            </a>
+          )}
+          <span className="la-suave">{t(reviewScript ? 'Review your script first.' : ep2Model.helperNote)}</span>
+        </div>
+        {reviewScript && episodeReviewError && <p role="alert">{t('Could not open or save this draft.')}</p>}
+      </section>
+    )
+  }
+
+  /** What happens next?: o que vem depois de um filme pronto, cartoon ou não. */
+  function eAgora(f: CinemaFilm, memoria: CartoonMemory | null | undefined, parte: number, temDepois: boolean, settings?: EpisodeSettings) {
+    const src = filmPlayableUrl(f)
+    if (!src || f.status !== 'completed') return null
+    if (memoria) return <>
+      <CartoonSequel key={f.id} nextPart={parte + 1}
+        watchCurrent={() => watchDelivered(f.id)}
+        source={src} surface="library" videoId={f.id} memory={memoria} onChoose={(choice) => openCartoon(f, memoria, choice)}
+        ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
+        guide={seasonGuide(actor, memoria, parte, temDepois)} />
+      {draftError === f.id && <p role="alert">{t('Allow storage to edit this idea.')}</p>}
+    </>
+    if (LIBRARY_NEXT_STEPS_0412) return <FilmNextSteps videoId={f.id} title={f.title} surface="library"
+      engine={f.quality_mode} duration={f.duration}
+      showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
+      showPlans={!activeHasEpisodeHero || ep2Model?.needsPlan !== true} />
+    return own ? <FilmDirections settings={settings} source={src} poster={f.thumbnail_url} key={f.id} videoId={f.id} title={f.title} surface="library"
+      engine={f.quality_mode} duration={f.duration} /> : null
+  }
+
+  const semFiltro = filter === 'all' && !query.trim()
+  const recenteSabido = recente && (recenteCartoon || recente.cartoon === null || !recente.canCheckCartoon || knownFilm(recente.id))
+  const convite = recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
+    {proximo('convite')}
+    {recenteSabido && eAgora(recente, recenteCartoon, recenteParte, films.some((f) => f.episodeLine?.root === recenteRaiz && f.episodeLine!.part > recenteParte),
+      episode2?.parentVideoId === recente.id ? episode2.parentSettings : recenteLido && recenteLido !== 'failed' ? recenteLido.settings : undefined)}
+  </div> : null
+
+  const carta = (film: CinemaFilm) => {
+    const src = filmPlayableUrl(film)
+    const isFav = favorites.has(film.id)
+    const pronto = estaPronto(film)
+    const aberto = menuId === film.id
+    const nomeDela = nomeDe(film)
+    return (
+      <article key={film.id} className="la-carta" data-carta={film.id} data-menu={aberto || undefined}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') acende(film.id) }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') apaga(film.id) }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !aberto) return
+          setMenuId(null)
+          e.currentTarget.querySelector<HTMLButtonElement>('.la-mais')?.focus()
+        }}>
+        <button
+          type="button"
+          className="la-abrir"
+          onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) acende(film.id) }}
+          onBlur={() => apaga(film.id)}
+          onClick={(e) => {
+            if (e.detail > 1) return
+            if (pronto) watchDelivered(film.id)
+            else openFilm(film.id)
+          }}
+          aria-label={pronto ? t('Play') + ' ' + nomeDela : nomeDela + ' · ' + t(filmStateLabel(film))}
+        >
+          <CartaMidia src={src} capa={film.thumbnail_url} viva={viva === film.id} />
+          {!pronto && <span className="la-estado" data-falhou={film.status === 'failed' || undefined}>{t(filmStateLabel(film))}</span>}
+        </button>
+
+        <div className="la-pe">
+          <strong dir="auto" translate="no">{nomeDela}</strong>
+          {isFav && <Icone nome="estrela" />}
+          <button type="button" className="la-mais" aria-label={t('More') + ': ' + nomeDela} aria-expanded={aberto}
+            onClick={() => setMenuId(aberto ? null : film.id)}>
+            <Icone nome={aberto ? 'fecha' : 'mais'} />
+          </button>
+        </div>
+
+        {aberto && <div className="la-menu">
+          {src && <button type="button" onClick={() => { setMenuId(null); void handleDownload(film) }}>{t('Download')}</button>}
+          <button type="button" onClick={() => { setMenuId(null); handleShare(film) }}>{t('Share')}</button>
+          <button type="button" aria-pressed={isFav} disabled={!stars.enabled} onClick={() => { setMenuId(null); toggleFavorite(film.id) }}>
+            {t(isFav ? 'Remove from favorites' : 'Add to favorites')}
+          </button>
+          {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && knownFilm(film.id))) && refazer(film)}
+          <small>{detalhesDe(film)}</small>
+        </div>}
+      </article>
+    )
+  }
 
   return (
     <>
@@ -431,244 +618,87 @@ export default function LibraryCinema0912({
     </div>
     <div className="klib0912 la edition-palette" data-library-cinema-0912="1" data-library-a="" style={{ '--luz': luz } as CSSProperties}>
       <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE }} />
-
-      <header className="la-cabeca">
-        <h1>{t('Library')}</h1>
-        {!loadError && films.length > 0 && (
-          <span className="la-conta">
-            {films.length === 1 ? t('1 film') : `${films.length} ${t('films')} · ${readyCount} ${t('ready')}`}
-          </span>
-        )}
-        {/* Um botão aceso por tela: quando há próximo episódio pronto, é ele; senão, é Create. */}
-        {(loadError || films.length > 0) && <Link
-          href="/create/film"
-          className={episode2 && ep2Model ? 'la-vidro' : 'la-vai'}
-          onClick={() =>
-            void trackEvent('library_create_clicked', {
-              tab: 'videos',
-              video_count: films.length,
-              placement: 'header',
-            })
-          }
-        >
-          <span aria-hidden="true">+</span> {t('Create')}
-        </Link>}
-      </header>
+      <h1 className="la-leitor">{t('Library')}</h1>
 
       {/* Erro de leitura nunca se confunde com Library vazia. */}
       {loadError && (
-        <div role="alert" className="la-erro">
+        <div role="alert" className="la-erro la-erro-tela">
           <p>{t('Could not load your library. Try again.')}</p>
-          <button type="button" className="la-vidro" onClick={() => window.location.reload()}>{t('Reload')}</button>
+          <div className="la-acoes">
+            <button type="button" className="la-claro" onClick={() => window.location.reload()}>{t('Reload')}</button>
+            {criar}
+          </div>
         </div>
       )}
 
-      <FilmesEmAndamento filmes={emAndamento} />
+      {!loadError && films.length === 0 && <LibraryVazia andando={emAndamento} />}
 
-      {!loadError && films.length === 0 && <LibraryVazia />}
-
-      {/* O filme aberto e, ao lado dele, o que vem depois. */}
+      {/* O palco: o filme mais recente, em movimento. */}
       {!loadError && activeFilm && (
-        <section ref={palco} id="mrr-library-films" className="la-palco" aria-label={t('Screening player')} data-formato={formato} data-com-ep2={episode2 && ep2Model ? '' : undefined}>
-          <CinemaHero playRef={player} key={activeFilm.id} title={longTitle ? t('Your film') : originalTitle || t('Untitled film')} failed={!activeSrc}
-            watch={t('Watch film')} closeLabel={t('Close player')}
-            label={[cartoon ? t('Cartoon') : longTitle ? t('Original film') : t('Your film'), activePart ? t('Chapter') + ' ' + activePart + versionLabel(activeVersion) : ''].filter(Boolean).join(' · ')}
-            actions={<>
-              {activeSrc && <button type="button" onClick={() => void handleDownload(activeFilm)}>{t('Download')}</button>}
-              <button type="button" onClick={() => handleShare(activeFilm)}>{t('Share')}</button>
-              {!cartoon && !hideFilmActions && <Link
-                href={buildRemakeHref(activeFilm)}
-                onClick={() =>
-                  void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: activeFilm.id })
-                }
-              >
-                {t(activeFilm.status === 'failed' ? 'Try again' : 'Remake')}
-              </Link>}
-            </>}>
-          <div className="klib0912-stage-screen">
-            {activeSrc ? (
-              <video
-                key={activeFilm.id}
-                onPlay={() => setSelectedId(activeFilm.id)}
-                onPlaying={() => setTocando(true)}
-                onPause={() => setTocando(false)}
-                onLoadedMetadata={e => medir(e.currentTarget)}
-                className="klib0912-stage-video"
-                src={comPrimeiroQuadro(activeSrc)}
-                poster={activeFilm.thumbnail_url ?? undefined}
-                controls
-                playsInline
-                preload={activeFilm.thumbnail_url ? 'none' : 'metadata'}
-              />
-            ) : <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {activeFilm.thumbnail_url && <img src={activeFilm.thumbnail_url} alt="" />}
-              <strong>{t(filmStateLabel(activeFilm))}</strong>
-            </>}
+        <section ref={palco} id="mrr-library-films" className="la-palco" aria-label={nome}>
+          <div className="la-ambiente" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {activeFilm.thumbnail_url && <img key={activeFilm.id} src={activeFilm.thumbnail_url} alt="" />}
           </div>
-          </CinemaHero>
-
-          <div className="la-sobre">
-            <p className="la-detalhes">{detalhes.map((d, i) => <span key={i}>{d}</span>)}</p>
-            {longTitle && <details><summary>{t('Original title')}</summary><p translate="no" dir="auto">{originalTitle}</p></details>}
-            {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== activeFilm.title.trim() && (
-              <details><summary>{t('Original idea')}</summary><p translate="no" dir="auto">{activeFilm.topic}</p></details>
-            )}
-            {related.length > 0 && <details className="la-parecidas">
-              <summary>{t('Similar stories')} · {related.length}</summary>
-              {related.map(f => <button type="button" key={f.id} onClick={() => watchDelivered(f.id)}>
-                <bdi translate="no">{f.title}</bdi></button>)}
-            </details>}
+          <FilmesEmAndamento filmes={emAndamento} />
+          <div className="la-fala">
+            {!concluido && <p className="la-suave" role="status">{t(filmStateLabel(activeFilm))}</p>}
+            <h2 dir="auto" translate="no">{nome}</h2>
+            <div className="la-acoes">
+              {activeSrc && <button type="button" className="la-vai" onClick={() => watchDelivered(activeFilm.id)}><Tocar />{t('Watch')}</button>}
+              {!activeSrc && activeFilm.status === 'failed' && !cartoon && !hideFilmActions && refazer(activeFilm, 'la-vai')}
+              {activeSrc && <button type="button" className="la-redondo" aria-label={t('Download')} title={t('Download')} onClick={() => void handleDownload(activeFilm)}><Icone nome="baixar" /></button>}
+              {activeSrc && <button type="button" className="la-redondo" aria-label={t('Share')} title={t('Share')} onClick={() => handleShare(activeFilm)}><Icone nome="partilhar" /></button>}
+              <button type="button" className="la-redondo" aria-label={t(favorites.has(activeFilm.id) ? 'Remove from favorites' : 'Add to favorites')} title={t('Favorites')}
+                aria-pressed={favorites.has(activeFilm.id)} disabled={!stars.enabled} onClick={() => toggleFavorite(activeFilm.id)}><Icone nome="estrela" /></button>
+              {films.length === 1 && criar}
+            </div>
           </div>
-
-          {cartoon && chapters.length > 1 && (
-            <nav className="la-capitulos" aria-label={t('Episodes in this series')}>
-              <h3>{t('Episodes in this series')}</h3>
-              <div>
-                {chapters.map(ch => <button type="button" key={ch.id}
-                  disabled={!ch.playable} title={ch.title}
-                  aria-current={ch.id === activeFilm.id ? 'step' : undefined}
-                  onClick={() => watchDelivered(ch.id)}>
-                  <b>{t('Chapter')} {ch.part}{versionLabel(ch.version)}</b><bdi translate="no">{ch.title}</bdi>
-                </button>)}
-              </div>
-            </nav>
-          )}
-
-          {/* O próximo episódio já escrito. */}
-          {episode2 && ep2Model && (
-            <section
-              ref={heroRef}
-              className="la-ep2"
-              aria-label={t('Next video ready to film')}
-              data-ep2-hero="1"
-              data-ep2-source={ep2Model.source}
-              data-ep2-needs-plan={ep2Model.needsPlan ? '1' : '0'}
-            >
-              <p className="la-ep2-selo">{t(ep2Model.eyebrow)}</p>
-              <h2>{t(ep2Model.headline)}</h2>
-              {ep2Model.episodeHeading && !/^Episode \d+$/i.test(ep2Model.episodeHeading) && <p className="la-ep2-nome" dir="auto" translate="no">{ep2Model.episodeHeading}</p>}
-              <p>{t(ep2Model.truthLine)}</p>
-              {/* De qual filme é a continuação. Quando ele é o filme aberto ao lado, a capa não se repete. */}
-              <div className="la-ep2-origem" aria-label={t('Continuation from previous film')} role="group">
-                {activeFilm.id !== episode2.parentVideoId && (episode2.parentThumbnailUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={episode2.parentThumbnailUrl} alt="" />
-                ) : episode2.parentVideoUrl ? (
-                  <video src={comPrimeiroQuadro(episode2.parentVideoUrl)} muted playsInline preload="metadata" aria-hidden="true" />
-                ) : null)}
-                <span>
-                  {t('Previous film')}{activeFilm.id !== episode2.parentVideoId && episode2.parentTitle.length <= 54 && <> · <bdi translate="no">{episode2.parentTitle}</bdi></>}
-                  {ep2Model.parentEngineLabel && ' · ' + ep2Model.parentEngineLabel}{episode2.parentDuration ? ` · ${episode2.parentDuration}s` : ''}
-                </span>
-              </div>
-
-              {ep2Model.scriptExcerpt && (
-                <div className="la-roteiro">
-                  <b>{t(ep2Model.source === 'next_episode_written' ? 'Saved script' : 'Story outline')}</b>
-                  <p id="la-roteiro" dir="auto" translate="no" data-aberto={scriptExpanded || undefined}>
-                    {scriptExpanded && ep2Model.fullScript ? ep2Model.fullScript : ep2Model.scriptExcerpt}
-                  </p>
-                  {ep2Model.fullScript && ep2Model.fullScript.length > 160 && (
-                    <button type="button" className="la-texto" aria-expanded={scriptExpanded} aria-controls="la-roteiro" onClick={() => setScriptExpanded((v) => !v)}>
-                      {t(scriptExpanded ? 'Show less' : 'Read script')}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div className="la-acoes">
-                {reviewScript && <button className="la-vai" type="button" onClick={reviewSavedEpisode}>{t('Continue this story')}</button>}
-                {(!reviewScript || ep2Model.needsPlan) && (
-                <a
-                  href={ep2Model.ctaHref}
-                  className={reviewScript ? 'la-vidro' : 'la-vai'}
-                  aria-disabled={!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? true : undefined}
-                  onClick={(ev) => handleEpisode2Click(ev, episode2, ep2Model)}
-                >
-                  {t(!ep2Model.needsPlan && busyVideoId === episode2.parentVideoId ? 'Opening…' : ep2Model.ctaLabel)}
-                </a>
-                )}
-                <span>{t(reviewScript ? 'Review your script first.' : ep2Model.helperNote)}</span>
-              </div>
-              {reviewScript && episodeReviewError && <p role="alert">{t('Could not open or save this draft.')}</p>}
-            </section>
-          )}
-
-          <div className="la-depois">
-            {cartoon && activeSrc && activeFilm.status === 'completed' && (
-              <CartoonSequel key={activeFilm.id} nextPart={(activePart ?? 1) + 1}
-                watchCurrent={() => watchDelivered(activeFilm.id)}
-                source={activeSrc} surface="library" videoId={activeFilm.id} memory={cartoon} onChoose={openCartoon}
-                ui={locale === 'pt' || locale === 'es' ? locale : 'en'} translate={t}
-                guide={seasonGuide(actor, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)))} />
-            )}
-            {failed && (
-              <div role="alert" className="la-erro" data-continuation-retry="">
-                <p>{t('Could not load the episode settings.')}</p>
-                <button className="la-vidro" type="button" onClick={() => setContinuations(previous => {
-                  const next = { ...previous }
-                  delete next[cacheKey]
-                  return next
-                })}>{t('Try again')}</button>
-              </div>
-            )}
-            {cartoon && draftError === activeFilm.id && <p role="alert">{t('Allow storage to edit this idea.')}</p>}
-            {own && !cartoon && !hideFilmActions && !LIBRARY_NEXT_STEPS_0412 && concluido && activeSrc && (
-              <FilmDirections settings={activeSettings} source={activeSrc} poster={activeFilm.thumbnail_url} key={activeFilm.id} videoId={activeFilm.id} title={activeFilm.title} surface="library"
-                engine={activeFilm.quality_mode} duration={activeFilm.duration} />
-            )}
-            {!cartoon && !hideFilmActions && LIBRARY_NEXT_STEPS_0412 && concluido && (
-              <FilmNextSteps videoId={activeFilm.id} title={activeFilm.title} surface="library"
-                engine={activeFilm.quality_mode} duration={activeFilm.duration}
-                showContinue={!activeHasEpisodeHero || ep2Model?.needsPlan === true}
-                showPlans={!activeHasEpisodeHero || ep2Model?.needsPlan !== true} />
-            )}
-          </div>
+          <Baralho rotulo={t('Your films')} cartas={baralho.map((f) => ({ id: f.id, nome: nomeDe(f), capa: f.thumbnail_url, src: filmPlayableUrl(f) }))}
+            frente={activeFilm.id} vivo={palcoVivo} rotuloDaFrente={(n) => t('Play') + ' ' + n}
+            abrir={(id) => (concluido ? watchDelivered(id) : openFilm(id))} escolher={setSelectedId}
+            aviso={!activeSrc && <span className="la-estado" data-falhou={activeFilm.status === 'failed' || undefined}>{t(filmStateLabel(activeFilm))}</span>} />
         </section>
       )}
 
-      {/* Todos os filmes, em cartas. */}
+      {!loadError && films.length === 1 && convite}
+
+      {/* A parede: todos os filmes. */}
       {!loadError && films.length > 1 && (
         <section className="la-todos" aria-label={t('Your films')}>
-          <div className="la-todos-topo">
-            <h2>{t('Your films')}</h2>
-            <span>{filteredFilms.length} / {films.length}</span>
+          <div className="la-parede-topo">
+            <h2>{t('Your films')} <span>{films.length}</span></h2>
+            {(filtros.length > 1 || films.length > POUCOS) && <div className="la-filtros" data-buscando={buscando || undefined}>
+            {filtros.length > 1 && <div className="la-grupos" role="group" aria-label={t('Filter films')}>
+              {filtros.map((kind) => (
+                <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
+                  {tf(kind === 'all' ? 'All' : kind === 'Film' ? 'Films' : kind === 'Cartoon' ? 'Cartoons' : kind === 'favorites' ? 'Favorites' : kind)}
+                </button>
+              ))}
+            </div>}
+            {films.length > POUCOS && <div className="la-ferramentas">
+              <button type="button" className="la-ordem" onClick={() => setSort((s) => (s === 'newest' ? 'title' : 'newest'))}>
+                <Icone nome="ordem" />{sort === 'newest' ? t('Newest') : 'A–Z'}
+              </button>
+              {buscando ? <div className="la-busca" role="search">
+                <Icone nome="busca" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); setBuscando(false) } }}
+                  placeholder={t('Search your films')}
+                  aria-label={t('Search your films')}
+                />
+                <button type="button" aria-label={t('Close')} onClick={() => { setQuery(''); setBuscando(false) }}><Icone nome="fecha" /></button>
+              </div> : <button type="button" className="la-redondo" aria-label={t('Search your films')} title={t('Search your films')} onClick={() => setBuscando(true)}><Icone nome="busca" /></button>}
+            </div>}
+          </div>}
+            {!poucos && criar}
             {stars.failed && <button type="button" className="la-texto" onClick={stars.retry}>
               {t('Favorites not synced. Retry')}
             </button>}
-          </div>
-
-          <div className="la-filtros">
-            <div role="group" aria-label={t('Filter films')}>
-              {(['all', 'ready', 'favorites'] as const).map((kind) => (
-                <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>
-                  {kind === 'all'
-                    ? `${t('All')} (${films.length})`
-                    : kind === 'ready'
-                      ? `${t('Ready')} (${readyCount})`
-                      : `${t('Favorites')} (${films.filter(f => favorites.has(f.id)).length})`}
-                </button>
-              ))}
-            </div>
-            {(styles.Film || styles.Anime || styles.Cartoon) > 0 && <div role="group" aria-label={t('Film style')}>
-              {(['all','Film','Cartoon','Anime','unknown'] as const).map(kind =>
-                kind !== 'all' && !styles[kind] ? null : <button key={kind} type="button"
-                  aria-pressed={style === kind} onClick={() => setStyle(kind)}>
-                  {t(kind === 'all' ? 'All styles' : kind === 'unknown' ? 'Other' : kind)}
-                  {kind !== 'all' && ` (${styles[kind]})`}
-                </button>)}
-            </div>}
-            <button type="button" className="la-ordem" onClick={() => setSort((s) => (s === 'newest' ? 'title' : 'newest'))}>
-              {sort === 'newest' ? t('Newest') : 'A–Z'}
-            </button>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Search by title or engine…')}
-              aria-label={t('Search your films')}
-            />
           </div>
 
           {filteredFilms.length === 0 ? (
@@ -679,8 +709,8 @@ export default function LibraryCinema0912({
                 className="la-vidro"
                 onClick={() => {
                   setQuery('')
+                  setBuscando(false)
                   setFilter('all')
-                  setStyle('all')
                 }}
               >
                 {t('Reset filters')}
@@ -688,72 +718,10 @@ export default function LibraryCinema0912({
             </div>
           ) : (
             <div className="la-grade" ref={grade}>
-              {filmesNaTela.map((film) => {
-                const src = filmPlayableUrl(film)
-                const engine = engineLabelFor(film.quality_mode, film.engine_used)
-                const isFav = favorites.has(film.id)
-                const pronto = Boolean(src) && film.status === 'completed'
-                const aberto = menuId === film.id
-                return (
-                  <article key={film.id} className="la-carta" data-carta={film.id} data-aberta={activeFilm?.id === film.id || undefined}
-                    onPointerEnter={(e) => { if (e.pointerType === 'mouse') acende(film.id) }}
-                    onPointerLeave={(e) => { if (e.pointerType === 'mouse') apaga(film.id) }}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'Escape' || !aberto) return
-                      setMenuId(null)
-                      e.currentTarget.querySelector<HTMLButtonElement>('.la-mais')?.focus()
-                    }}>
-                    <button
-                      type="button"
-                      className="la-abrir"
-                      onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) acende(film.id) }}
-                      onBlur={() => apaga(film.id)}
-                      onClick={(e) => {
-                        if (e.detail > 1) return
-                        if (pronto) watchDelivered(film.id)
-                        else openFilm(film.id)
-                      }}
-                      aria-current={activeFilm?.id === film.id ? 'true' : undefined}
-                      aria-label={pronto ? t('Play') + ' ' + film.title : film.title + ' · ' + t(filmStateLabel(film))}
-                    >
-                      <CartaMidia src={src} capa={film.thumbnail_url} viva={viva === film.id} />
-                      <span className="la-legenda">
-                        <strong dir="auto" translate="no">{film.title.trim() || t('Untitled film')}</strong>
-                        <small>{[t(filmStateLabel(film)), film.duration ? `${film.duration}s` : '', formatRelativeDate(film.created_at, localDates, datas)].filter(Boolean).join(' · ')}</small>
-                        {engine && <small>{engine}</small>}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="la-estrela"
-                      aria-label={t(isFav ? 'Remove from favorites' : 'Add to favorites')}
-                      aria-pressed={isFav}
-                      disabled={!stars.enabled}
-                      onClick={() => toggleFavorite(film.id)}
-                    >
-                      <span aria-hidden="true">{isFav ? '★' : '☆'}</span>
-                    </button>
-                    <button type="button" className="la-mais" aria-label={t('More') + ': ' + film.title} aria-expanded={aberto}
-                      onClick={() => setMenuId(aberto ? null : film.id)}>
-                      <span aria-hidden="true">{aberto ? '×' : '•••'}</span>
-                    </button>
-
-                    {aberto && <div className="la-menu">
-                      {src && <button type="button" onClick={() => { setMenuId(null); void handleDownload(film) }}>{t('Download')}</button>}
-                      <button type="button" onClick={() => { setMenuId(null); handleShare(film) }}>{t('Share')}</button>
-                      {!film.cartoon && (!film.canCheckCartoon || film.cartoon === null || (own && knownFilm(film.id))) && <Link
-                        href={buildRemakeHref(film)}
-                        onClick={() =>
-                          void trackEvent(LIBRARY_CINEMA_ACTION_EVENT, { action: 'remake', video_id: film.id })
-                        }
-                      >
-                        {t(film.status === 'failed' ? 'Try again' : 'Remake')}
-                      </Link>}
-                    </div>}
-                  </article>
-                )
-              })}
+              {filmesNaTela.slice(0, LIBRARY_LOTE / 2).map(carta)}
+              {poucos && semFiltro && criar}
+              {convite}
+              {filmesNaTela.slice(LIBRARY_LOTE / 2).map(carta)}
               {temMais && (
                 <div ref={sentinela} className="la-resto">
                   <button type="button" className="la-vidro" onClick={() => setVisiveis((v) => v + LIBRARY_LOTE)}>
@@ -765,6 +733,96 @@ export default function LibraryCinema0912({
           )}
         </section>
       )}
+
+      {/* A sala: um filme aberto e tudo o que se faz com ele. */}
+      {aberta && activeFilm && (
+        <SalaDoFilme rotulo={nome} fechar={t('Close player')} aoFechar={fecharSala} preso={Boolean(shareId)} topo={topoDaSala}>
+          <div className="la-sessao" data-formato={formato}>
+            <CinemaHero playRef={player} key={activeFilm.id} title={nome} failed={!activeSrc}
+              watch={t('Watch film')} closeLabel={t('Close player')}
+              label={!concluido ? t(filmStateLabel(activeFilm)) : activePart ? t('Chapter') + ' ' + activePart + versionLabel(activeVersion) : ''}
+              actions={<>
+                {activeSrc && <button type="button" onClick={() => void handleDownload(activeFilm)}>{t('Download')}</button>}
+                <button type="button" onClick={() => handleShare(activeFilm)}>{t('Share')}</button>
+                {!cartoon && !hideFilmActions && refazer(activeFilm)}
+                <button type="button" className="la-redondo" aria-label={t(favorites.has(activeFilm.id) ? 'Remove from favorites' : 'Add to favorites')}
+                  aria-pressed={favorites.has(activeFilm.id)} disabled={!stars.enabled} onClick={() => toggleFavorite(activeFilm.id)}><Icone nome="estrela" /></button>
+              </>}>
+              <div className="klib0912-stage-screen">
+                {activeSrc ? (
+                  <video
+                    key={activeFilm.id}
+                    onPlay={() => setSelectedId(activeFilm.id)}
+                    onPlaying={() => setTocando(true)}
+                    onPause={() => setTocando(false)}
+                    onLoadedMetadata={e => medir(e.currentTarget)}
+                    className="klib0912-stage-video"
+                    src={comPrimeiroQuadro(activeSrc)}
+                    poster={activeFilm.thumbnail_url ?? undefined}
+                    controls
+                    playsInline
+                    preload={activeFilm.thumbnail_url ? 'none' : 'metadata'}
+                  />
+                ) : <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {activeFilm.thumbnail_url && <img src={activeFilm.thumbnail_url} alt="" />}
+                  <strong>{t(filmStateLabel(activeFilm))}</strong>
+                </>}
+              </div>
+            </CinemaHero>
+
+            <details className="la-ficha">
+              <summary>{t('Details')}</summary>
+              <p>{detalhesDe(activeFilm, sourceLanguage)}</p>
+              {originalTitle && originalTitle !== nome && <><b>{t('Original title')}</b><p translate="no" dir="auto">{originalTitle}</p></>}
+              {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== originalTitle && (
+                <><b>{t('Original idea')}</b><p translate="no" dir="auto">{activeFilm.topic}</p></>
+              )}
+            </details>
+
+            {cartoon && chapters.length > 1 && (
+              <nav className="la-fila" aria-label={t('Episodes in this series')}>
+                <h3>{t('Episodes in this series')}</h3>
+                <div>
+                  {chapters.map(ch => <button type="button" key={ch.id}
+                    disabled={!ch.playable}
+                    aria-current={ch.id === activeFilm.id ? 'step' : undefined}
+                    onClick={() => watchDelivered(ch.id)}>
+                    <CartaMidia src={null} capa={films.find(f => f.id === ch.id)?.thumbnail_url ?? null} viva={false} />
+                    <span><b>{t('Chapter')} {ch.part}{versionLabel(ch.version)}</b><bdi translate="no">{nomeDe({ title: ch.title, topic: null })}</bdi></span>
+                  </button>)}
+                </div>
+              </nav>
+            )}
+
+            {activeHasEpisodeHero && proximo('sala')}
+
+            <div className="la-depois">
+              {failed && (
+                <div role="alert" className="la-erro" data-continuation-retry="">
+                  <p>{t('Could not load the episode settings.')}</p>
+                  <button className="la-vidro" type="button" onClick={() => setContinuations(previous => {
+                    const next = { ...previous }
+                    delete next[cacheKey]
+                    return next
+                  })}>{t('Try again')}</button>
+                </div>
+              )}
+              {!hideFilmActions && eAgora(activeFilm, cartoon, activePart ?? 1, chapters.some(ch => ch.part > (activePart ?? 1)), activeSettings)}
+            </div>
+
+            {related.length > 0 && <section className="la-fila" aria-label={t('Similar stories')}>
+              <h3>{t('Similar stories')}</h3>
+              <div>
+                {related.map(f => <button type="button" key={f.id} onClick={() => watchDelivered(f.id)}>
+                  <CartaMidia src={filmPlayableUrl(f)} capa={f.thumbnail_url} viva={false} />
+                  <span><bdi translate="no">{nomeDe(f)}</bdi></span></button>)}
+              </div>
+            </section>}
+          </div>
+        </SalaDoFilme>
+      )}
+
       {shareFilm && (
         <ShareMenu0912
           film={shareFilm}

@@ -473,4 +473,5 @@ export const DICT: Record<string, string> = {
   'Film': 'Film',
   'Cartoon': 'Cartone animato',
   'Film in progress': 'Film in lavorazione',
+  'Details': 'Dettagli',
 }
