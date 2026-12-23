@@ -2522,7 +2522,7 @@ const MUTANTS = [
   ['rota: eventos de checkout sem o clique pago', { [CHECKOUT]: [replaceOnce('      metadata: { ...metadata, ...paidClickMetadataFromRequest() },\n', '      metadata,\n', 'eventRow sem o clique')] }, sPaidClick, true],
   ['webhook: payment_success sem o clique pago', { [WEBHOOK]: [replaceOnce('      ...paidClickMetadata,\n', '', 'payment_success sem o clique')] }, sPaidClick, true],
   // KINEO-MSCLKID-2026-10-08 — o módulo sem o msclkid: o clique do Bing chega ao pagamento sem identificador.
-  ['módulo: clique pago sem o msclkid', { [PAID_CLICK]: [replaceOnce("export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid', 'msclkid'] as const\n", "export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid'] as const\n", 'sem msclkid')] }, sPaidClick, true],
+  ['módulo: clique pago sem o msclkid', { [PAID_CLICK]: [replaceOnce("export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'oppref'] as const\n", "export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid', 'oppref'] as const\n", 'sem msclkid')] }, sPaidClick, true],
 ]
 for (const [name, transforms, scenario, live, welcomeLive = false] of MUTANTS) {
   let problems
