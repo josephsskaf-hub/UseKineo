@@ -10,6 +10,32 @@ import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import { readSecondFilmWindow } from './secondFilmWindow'
 
 const route = '/api/admin/fluxo-pais'
+
+// KINEO-PAINEL-LEITURA-2312 — uma página de 21 dias ordenada por id fazia o banco percorrer a tabela
+// de eventos inteira e, com o banco ocupado, passar do limite de 8 s. Cada dia é uma leitura curta.
+export function janelasPorDia(start:string, end:string) {
+  const first = Date.parse(start), stop = Date.parse(end), dia = 86_400_000
+  const pieces: {start:string; end:string; last:boolean}[] = []
+  for (let at=first; at===first || at<stop; at+=dia) {
+    const last = at+dia >= stop
+    pieces.push({start:new Date(at).toISOString(), end:new Date(last ? stop : at+dia).toISOString(), last})
+  }
+  return pieces
+}
+
+/** Lê no máximo `limit` pedaços ao mesmo tempo e devolve na ordem pedida. Um erro derruba a leitura inteira. */
+export async function emLotes<T,R>(items:T[], limit:number, read:(item:T)=>Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0, failed = false
+  await Promise.all(Array.from({length:Math.min(limit,items.length)}, async () => {
+    while (!failed && next < items.length) {
+      const i = next++
+      try { out[i] = await read(items[i]) } catch (error) { failed = true; throw error }
+    }
+  }))
+  return out
+}
+
 export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(), growthOnly = false,
   timing?: (stage:'entradas'|'sessoes'|'indicadores') => void) {
   const since = new Date(dayRange(cutoff)[20]).toISOString(), until = new Date(cutoff).toISOString()
@@ -19,11 +45,15 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   // KINEO-VISITA-REAL-1012 — a origem vem junto para o admin reconhecer o pouso frio no cadastro (pousoEhRobo).
   const landingColumns = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source'
   const projectionGrowth = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface,bot_family:metadata->>bot_family,bot_reason:metadata->>bot_reason'
-  const readLandings = (start:string,end:string) => readAll<Landing>(() => {
-    const events = db.from('events')
-    const projected = growthOnly ? events.select(projectionGrowth) : events.select(landingColumns)
-    return projected.eq('name','landing_session_started').gte('created_at',start).lte('created_at',end)
-  }, {route,table:'events'})
+  const readLandings = async (start:string,end:string) => {
+    const pieces = await emLotes(janelasPorDia(start,end), 4, piece => readAll<Landing>(() => {
+      const events = db.from('events')
+      const projected = growthOnly ? events.select(projectionGrowth) : events.select(landingColumns)
+      const from = projected.eq('name','landing_session_started').gte('created_at',piece.start)
+      return piece.last ? from.lte('created_at',piece.end) : from.lt('created_at',piece.end)
+    }, {route,table:'events'}))
+    return {data:pieces.flatMap(piece => piece.data ?? []), error:null}
+  }
   // Exclude free-text replies, email, IP and full metadata from the new report.
   const projection = 'name,user_id,session_id,path,created_at,country:metadata->>country,is_bot:metadata->>is_bot,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch,stripe:metadata->>stripe_session_id,surface:metadata->>checkout_entry_surface,taps:metadata->>taps_to_checkout,tap_origin:metadata->>taps_to_checkout_origin,variant:metadata->>variant,origin:metadata->>origin,question_surface:metadata->>surface,reason:metadata->>reason,receipt:metadata->>receipt_id'
   const [profiles, house, landing, purchase] = await Promise.all([profilesRead(),houseRead(),readLandings(since,until),
