@@ -81,7 +81,7 @@ async function provas(src) {
   const iClaim = src.cine.indexOf('    activeBirthClaim = {')
   checa('E a rota recusa ANTES do custo e do claim (nada cobrado)', iRec > 0 && iRec < iCusto && iRec < iClaim)
   checa('E só verbatim, fora do Kling 4 pago e do falado, nas durações do motor', src.cine.includes("if (verbatim && parsedScript.narration && !paidKling4 && faladoPedido2511 !== true && body.script_mode !== 'ai') {") && src.cine.includes('duracoes: supportedDurationsFor(motorRecusa1112) })'))
-  checa('E a resposta é 422 com charged:false e a duração que cabe', /if \(recusa1112\) \{[\s\S]{0,900}return NextResponse\.json\(\{ error: mensagemDaRecusaPorFalaMaior1112\(recusa1112\.precisa, recusa1112\.nenhumaCabe \? recusa1112 : undefined\)[^\n]*suggestedDuration: recusa1112\.precisa[^\n]*charged: false \}, \{ status: 422 \}\)/.test(src.cine))
+  checa('E a resposta é 422 com charged:false e a duração que cabe', /if \(recusa1112\) \{[\s\S]{0,900}return NextResponse\.json\(\{ error: mensagemDaRecusaPorFalaMaior1112\(recusa1112\.precisa, temBotao2312 \? undefined : [^\n]*?\)[^\n]*suggestedDuration: recusa1112\.precisa[^\n]*charged: false \}, \{ status: 422 \}\)/.test(src.cine))
   checa('E o servidor não cresce o filme sozinho (nenhum "cresce" na rota)', !src.cine.includes('cresce1112') && !src.cine.includes('decideDurationFollowsScriptUp('))
   // B — a rota do cinematic
   const C = src.cine

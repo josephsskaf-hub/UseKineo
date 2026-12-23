@@ -100,11 +100,11 @@ for (const [n, v] of provas(carrega(fonte))) checa('A ' + n, v)
 // B
 const semSaida = DFS.recusaPorFalaMaior1112({ speechSeconds: 160, requestedSeconds: 60, duracoes: [15, 35, 60, 90] })
 checa('B 160 s: o servidor sabe que nenhuma cabe', semSaida?.nenhumaCabe === true && semSaida.precisa === 90)
-const frase = DFS.mensagemDaRecusaPorFalaMaior1112(90, semSaida)
-checa('B a frase diz o tempo, o máximo e que nada foi cobrado, sem mandar escolher', /160 s/.test(frase) && /90 s/.test(frase) && /Nothing was charged/.test(frase) && !/choose/i.test(frase))
-checa('B 80 s: a frase de sempre', DFS.recusaPorFalaMaior1112({ speechSeconds: 80, requestedSeconds: 60, duracoes: [60, 90] })?.nenhumaCabe === false && DFS.mensagemDaRecusaPorFalaMaior1112(90).startsWith('Your script needs about 90 s — choose 90 s'))
+const semBotao = { falaSegundos: semSaida.falaSegundos, pedida: 60 }, frase = DFS.mensagemDaRecusaPorFalaMaior1112(semSaida.precisa, semBotao)
+checa('B a frase diz o tempo, o filme pedido e que nada foi cobrado, sem mandar escolher', /160 s/.test(frase) && /60 s film/.test(frase) && /Nothing was charged/.test(frase) && !/choose|90/i.test(frase))
+checa('B 60 s cabe e a tela oferece: a frase de sempre', DFS.mensagemDaRecusaPorFalaMaior1112(60).startsWith('Your script needs about 60 s — choose 60 s'))
 const rota = ler('app/api/generate-video-cinematic/route.ts')
-checa('B a rota usa a frase nova e só sugere duração que cabe', rota.includes('recusa1112.nenhumaCabe ? recusa1112 : undefined)') && rota.includes(': { suggestedDuration: recusa1112.precisa })'))
+checa('B a rota usa a frase nova e só sugere duração que cabe', rota.includes('const temBotao2312 = !recusa1112.nenhumaCabe && recusa1112.precisa <= MAX_NEW_FILM_SECONDS') && rota.includes('temBotao2312 ? undefined : {') && rota.includes('...(temBotao2312 ? { suggestedDuration: recusa1112.precisa } :'))
 
 // C
 {
