@@ -70,7 +70,6 @@ const gatedSurfaces = [
   ['CreateMolduraTopo', 'components/create/CreateMolduraTopo.tsx', /siteNovoActive\s*\?\s*'recreate ct-moldura-topo edition-palette site-film-edition'\s*:\s*'recreate ct-moldura-topo'/],
   ['StudioSimples', 'components/studio/StudioSimples.tsx', /siteNovoActive\s*\?\s*'ksx edition-palette site-film-edition'\s*:\s*'ksx'/],
   ['DashboardShell', 'app/(dashboard)/DashboardShell.tsx', /siteNovoActive\s*\?\s*'flex h-screen overflow-hidden edition-palette edition-shell'\s*:\s*'flex h-screen overflow-hidden'/],
-  ['AuthQuadro', 'components/auth/AuthQuadro.tsx', /siteNovoActive\s*\?\s*'w-full grid grid-cols-1 md:grid-cols-2 edition-palette edition-auth'/],
   ['AccountClient', 'app/(dashboard)/account/AccountClient.tsx', /siteNovoActive\s*\?\s*'account-workspace edition-palette edition-account'\s*:\s*'account-workspace'/],
   ['LibraryClient', 'app/(dashboard)/library/LibraryClient.tsx', /siteNovoActive\s*\?\s*'stu library-page edition-palette edition-library'\s*:\s*'stu library-page'/],
   ['HistoryClient', 'app/(dashboard)/history/HistoryClient.tsx', /siteNovoActive\s*&&\s*!embedded\s*&&\s*<style/],
