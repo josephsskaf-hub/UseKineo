@@ -21,7 +21,7 @@ export default function PreviaFilmePronto({ tela }: { tela: 'espera' | 'revelaca
 
   if (tela === 'revelacao') {
     return (
-      <FilmReadyReveal
+      <FilmReadyReveal actor="preview"
         film={{ id: '00000000-0000-4000-8000-000000000000', url: '/videos/example-cities.mp4', poster: '/videos/example-cities.jpg', title: 'The city that never sleeps', seconds: 15 }}
         requestedId={null}
         oferta="full_version"
