@@ -76,7 +76,7 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano qu
   return naLingua(<article className="pc-plano" id={props.cardId} data-tier={props.tier} data-destaque={props.destaque || undefined} data-atual={props.atual || undefined}
     data-requested={props.requested ? 'true' : undefined} aria-labelledby={`${props.cardId}-nome`}>
     <p className="pc-conta"><b>{filmes}</b><span>{t(filmes === 1 ? 'film a month' : 'films a month')}
-      <small>{t('or {n} Shorts of {s} s').replace('{n}', String(curtos)).replace('{s}', String(SEEDANCE_SHORT_FILM_SECONDS))}</small></span></p>
+      <small>{t('or {n} Shorts of {s} s').replace('{n}', String(curtos)).replace('{s} ', `${SEEDANCE_SHORT_FILM_SECONDS}\u00a0`)}</small></span></p>
     <Maco tier={props.tier} quantos={filmes} />
     <div className="pc-linha">
       <div className="pc-preco">

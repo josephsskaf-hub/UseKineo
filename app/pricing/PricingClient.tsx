@@ -2410,7 +2410,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             <p data-testid="pricing-first-film-guarantee">{FIRST_FILM_GUARANTEE.en}</p>
           </div>
           <div className="pc-miudo">
-            <p>{textoZero('Standard 60 s films, using the credits of each month. Cancel anytime.')}</p>
+            <p>{textoZero('Standard 60 s films, using the credits of each month. Cancel anytime.').replace(/\b60 (?=\S)/, '60\u00a0')}</p>
             {renovacao}
             <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />

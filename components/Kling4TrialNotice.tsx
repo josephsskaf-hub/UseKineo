@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { UiLabel } from '@/components/InterfaceLanguage'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { NOTICE_CANCELLED, reportNoticeFailure } from '@/lib/kling4NoticeRequest'
 import { KLING4_TRIAL_LIVE } from '@/lib/kling4TrialPolicy'
 import { KLING4_TRIAL_NOTICE_COPY, KLING4_TRIAL_NOTICE_REFRESH_MS, kling4TrialNoticeVisible } from '@/lib/kling4TrialNotice'
@@ -71,6 +71,11 @@ export function useKling4TrialNoticeVisible(): boolean {
   return kling4TrialNoticeVisible(state, Date.now())
 }
 
+/** O número e a unidade andam juntos: no celular o "s" não sobra sozinho na última linha. */
+function Frase() {
+  return <span style={{ all: 'unset' }}>{useUiCopy()(KLING4_TRIAL_NOTICE_COPY).replace(/\b15 (?=\S)/, '15\u00a0')}</span>
+}
+
 /** Shared by home, auth (including its modal) and pricing. Never show an unverified or stale engine claim. */
 export default function Kling4TrialNotice({ surface }: { surface: 'home' | 'signup' | 'login' | 'pricing' }) {
   if (!useKling4TrialNoticeVisible()) return null
@@ -82,7 +87,7 @@ export default function Kling4TrialNotice({ surface }: { surface: 'home' | 'sign
       lineHeight: 1.5, overflowWrap: 'anywhere', margin: surface === 'pricing' ? '16px auto 0' : surface === 'home' ? '0 0 16px' : '0 0 20px',
     }}>
       <span aria-hidden="true" style={{ flex: '0 0 6px', width: 6, height: 6, borderRadius: '50%', background: 'var(--accent, #0A5CFF)' }} />
-      <UiLabel>{KLING4_TRIAL_NOTICE_COPY}</UiLabel>
+      <Frase />
     </aside>
   )
 }
