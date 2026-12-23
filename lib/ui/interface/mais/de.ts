@@ -460,4 +460,7 @@ export const DICT: Record<string, string> = {
   'Create': 'Erstellen',
   'The scenes could not be drawn. Your credits were refunded automatically.': 'Die Szenen konnten nicht erstellt werden. Deine Credits wurden automatisch erstattet.',
   'Credits and account': 'Credits und Konto',
+  'started just now': 'gerade gestartet',
+  'started {1} min ago': 'vor {1} Min. gestartet',
+  'Create your first cartoon': 'Erstelle deinen ersten Zeichentrick',
 }

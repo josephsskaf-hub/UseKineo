@@ -38,19 +38,21 @@ export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial
 }
 
 export type Produto = 'film' | 'cartoon'
+/** Onde a pessoa está no menu: uma das criações ou a Library. */
+export type LugarNoMenu = Produto | 'library'
 
 /** O menu de sempre: o mesmo em todas as telas do fluxo. A Library só existe para quem entrou na conta. */
-export function Menu({ produto, visitante = false }: { produto?: Produto; visitante?: boolean }) {
+export function Menu({ produto, visitante = false }: { produto?: LugarNoMenu; visitante?: boolean }) {
   const t = useFluxoCopy()
   const destinos: readonly (readonly [Produto, string, string])[] = [['film', '/create/film', 'Films'], ['cartoon', '/create/cartoon', 'Cartoons']]
   return <nav className="fa-menu" aria-label={t('Create')}>
     {destinos.map(([id, href, nome]) => <Link key={id} href={href} data-create-tab={id} aria-current={id === produto ? 'page' : undefined}>{t(nome)}</Link>)}
-    {!visitante && <Link href="/library" data-create-nav="videos">{t('Library')}</Link>}
+    {!visitante && <Link href="/library" data-create-nav="videos" aria-current={produto === 'library' ? 'page' : undefined}>{t('Library')}</Link>}
   </nav>
 }
 
 /** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles. */
-export function Topo({ produto, passo, voltar, visitante = false, semConta = false }: { produto?: Produto; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
+export function Topo({ produto, passo, voltar, visitante = false, semConta = false }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
   const t = useFluxoCopy()
   return <>
     <header className="fa-topo" data-conta={visitante ? undefined : ''}>

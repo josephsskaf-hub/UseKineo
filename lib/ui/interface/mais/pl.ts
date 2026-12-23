@@ -937,4 +937,7 @@ export const DICT: Record<string, string> = {
   'Not happy with your first film? We\'ll redo it or refund you — just reply to your receipt.': 'Pierwszy film ci się nie podoba? Zrobimy go od nowa albo zwrócimy pieniądze — po prostu odpowiedz na wiadomość z rachunkiem.',
   'The scenes could not be drawn. Your credits were refunded automatically.': 'Nie udało się stworzyć scen. Kredyty wróciły automatycznie.',
   'Credits and account': 'Kredyty i konto',
+  'started just now': 'rozpoczęto przed chwilą',
+  'started {1} min ago': 'rozpoczęto {1} min temu',
+  'Create your first cartoon': 'Stwórz swoją pierwszą kreskówkę',
 }
