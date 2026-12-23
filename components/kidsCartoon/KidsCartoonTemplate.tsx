@@ -236,7 +236,7 @@ export interface CartoonNaCaixa {
   estreia: ReactNode
 }
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode }
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -244,7 +244,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage()
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
@@ -1000,6 +1000,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         // KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere).
         <PremiereStage
           surface="cartoon"
+          {...(fluxoA ? { layout: 'fluxo' as const, status: renderTitle } : {})}
           title={premiereTitle}
           items={premiereItems}
           kind="video"

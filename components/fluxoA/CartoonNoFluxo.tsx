@@ -1,0 +1,231 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
+import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
+import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
+import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
+import CreateTabs from '@/components/create/CreateTabs'
+import StoryGuests from '@/components/create/StoryGuests'
+import PreviousCartoon from '@/components/create/PreviousCartoon'
+import { CartoonCast, CartoonPaths } from '@/components/create/CartoonPaths'
+import { CARTOON_CAIXA_CSS } from '@/components/create/CaixaNovaDoCartoon'
+import { trackClosedEvent, trackEvent } from '@/lib/analytics'
+import { conflictingDoor } from '@/lib/cinematic/sceneAnchor'
+import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER } from '@/lib/create/caixaNovaTexto'
+import { CARTOON_WORLDS, worldFor } from '@/lib/create/cartoonWorld'
+import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
+import { miniZero } from '@/lib/home/homeZeroCenas'
+import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, isKidsCharacterId, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
+import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
+import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
+import { Ajustes, Cartas, Fundo, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
+import { Ideias } from './FilmeNoFluxo'
+import { useCelular } from './useCelular'
+
+const CENAS = cenasDe('cartoon')
+
+/** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
+export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
+  const t = useUiCopy()
+  const celular = useCelular()
+  const campo = useRef<HTMLTextAreaElement>(null)
+  const revisando = k.reviewing
+  const signedIn = !k.visitante
+  const pronta = k.ideaId ? KIDS_IDEAS.find(i => i.id === k.ideaId) ?? null : null
+  // A ideia pronta segue indo ao servidor pelo código dela; aqui ela só aparece escrita.
+  const ideia = k.idea || (pronta ? `${k.char.name} ${pronta[k.ideaLang]}` : '')
+  const [etapa, setEtapa] = useState<'idea' | 'cast'>(ideia.trim() && !k.sequel ? 'cast' : 'idea')
+  const [cenaId, setCenaId] = useState((CENAS.find(c => c.personagem === k.character) ?? CENAS[0]).nome)
+  const [ideias, setIdeias] = useState(false)
+  const cena = cenaPorId(cenaId) ?? CENAS[0]
+  const tela = k.renderView ? (k.stage === 'done' ? 'ready' : 'filming') : revisando ? 'script' : k.sequel ? 'idea' : etapa
+  const anterior = !revisando && !k.renderView && k.sequel ? k.previousVideoId : undefined
+
+  useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'cartoon', box: 'caixa_nova' }) }, [])
+
+  // Ideia que chega de fora (home, rascunho, volta do cadastro) já abre o elenco. O que a pessoa digita aqui não pula de tela.
+  const daqui = useRef(ideia)
+  useEffect(() => {
+    if (ideia !== daqui.current && ideia.trim()) setEtapa('cast')
+    daqui.current = ideia
+  }, [ideia])
+
+  const world = !anterior && !revisando && !k.renderView ? worldFor(k.character) : undefined
+  const caminho = world?.paths.some(path => path.idea === k.idea)
+  const [antes, setAntes] = useState<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
+
+  function escolherPersonagem(id: KidsCharacterId) {
+    if (k.busy || k.character === id) return
+    const novo = worldFor(id)
+    k.setCharacter(id)
+    // Só a nossa sugestão muda com o personagem. O texto da pessoa e a ideia pronta ficam.
+    if (!k.ideaId && (caminho || !k.idea.trim())) k.setIdea(novo?.paths[0].idea ?? '')
+    if (!novo) setAntes(null)
+  }
+  function escolherCaminho(idea: string) {
+    if (k.busy || k.idea === idea) return
+    if (!caminho && (k.idea.trim() || k.ideaId)) setAntes({ idea: k.idea, ideaId: k.ideaId })
+    k.setIdeaId(null)
+    k.setIdea(idea)
+  }
+  function restaurar() {
+    if (!antes || k.busy) return
+    k.setIdea(antes.idea)
+    k.setIdeaId(antes.ideaId)
+    setAntes(null)
+  }
+  function escrever(v: string) {
+    setAntes(null)
+    const texto = v.slice(0, CARTOON_IDEA_MAX_CHARS)
+    daqui.current = texto
+    k.setIdea(texto)
+    k.setIdeaId(null)
+  }
+  function abrirCena(nome: string) {
+    const nova = cenaPorId(nome)
+    if (!nova || k.busy) return
+    setCenaId(nome)
+    if (isKidsCharacterId(nova.personagem ?? '', false)) k.setCharacter(nova.personagem as KidsCharacterId)
+    if (!ideia.trim() || CENAS.some(x => t(x.frase) === k.idea)) escrever(t(nova.frase))
+    void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: nome, box: 'caixa_nova' })
+  }
+  function usarIdeia(id: KidsIdeaId, posicao: number) {
+    k.setIdeaId(id)
+    k.setIdea('')
+    setIdeias(false)
+    void trackEvent('create_cartoon_idea_chip_clicked', { idea: id, position: posicao })
+    aoElenco()
+  }
+  function usarExemplo(e: { id: string; idea?: string }) {
+    const origem = CARTOON_WORLDS.find(item => item.example === e.id)
+    if (origem) { k.setCharacter(origem.id); escolherCaminho(origem.paths[0].idea) } else if (e.idea) escrever(e.idea)
+    setIdeias(false)
+    void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })
+    aoElenco()
+  }
+  const aoElenco = () => { setEtapa('cast'); window.scrollTo?.(0, 0) }
+  const aIdeia = () => { setEtapa('idea'); window.requestAnimationFrame(() => campo.current?.focus({ preventScroll: true })) }
+
+  useAlturaDoCampo(campo, revisando ? k.script : ideia, tela)
+
+  const legenda: Ajuste = { id: 'legenda', nome: k.t.captionsToggle, valor: t(k.captions ? 'Captions on' : 'No captions'), naLinha: true,
+    menu: () => <div className="cx-pilha">
+      <label className="cx-marcar" data-kids-captions="1"><input type="checkbox" checked={k.captions} onChange={e => k.setCaptions(e.target.checked)} />{k.t.captionsToggle}</label>
+      <p className="cx-nota-menu">{k.t.captionsHint}</p>
+    </div> }
+  // Na revisão a história já nasceu para este personagem, língua e duração: só a legenda ainda muda.
+  const ajustes: Ajuste[] = revisando ? [legenda] : [
+    { id: 'duracao', nome: k.t.duration, valor: `${k.duration} s`, naLinha: true, disabled: k.busy,
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{d} s</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
+    { id: 'narracao', nome: k.t.language, valor: k.languageLabel, naLinha: true, disabled: k.busy,
+      menu: () => <div className="cx-pilha">
+        <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>
+        <select id="cx-lingua-desenho" className="cx-sel" value={k.language} disabled={k.busy} onChange={e => { if (isKidsCartoonLanguage(e.target.value)) k.setLanguage(e.target.value) }}>
+          {NARRATION_LANGUAGES.map(l => <option key={l.code} value={l.code} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}>{l.native}</option>)}
+        </select>
+        <p className="cx-nota-menu">{k.t.rules}</p>
+      </div> },
+    legenda,
+  ]
+
+  const semSaldo = revisando && k.costLine.enough === false
+  const importada = revisando && k.character === 'lumi' && !k.idea && !k.ideaId
+  const naPorta = revisando && conflictingDoor(k.idea, k.script)
+  const semTexto = !(revisando ? k.script : ideia).trim()
+  // O mesmo botão de hoje, com o mesmo caminho para cada caso. Só o lugar mudou.
+  const botao: { ir: () => void; rotulo: string; custo?: number; parado?: boolean } = importada && k.visitante
+    ? { ir: () => { void k.write() }, rotulo: t('Sign in to continue'), parado: semTexto || Boolean(k.editedRefusal) }
+    : revisando && ((k.semPlano && !k.visitante) || (semSaldo && !k.recargaPintou))
+      ? { ir: k.plansFromReview, rotulo: k.t.plans }
+      : revisando
+        ? { ir: () => { if (!semSaldo) void k.make() }, rotulo: k.t.make, custo: k.cost, parado: semTexto || semSaldo || Boolean(k.editedRefusal) }
+        : k.semPlano && !k.visitante
+          ? { ir: k.irAosPlanos, rotulo: k.t.plans }
+          : { ir: () => { void k.write() }, rotulo: k.stage === 'writing' ? k.t.writing : k.sequel ? k.t.write : t('Choose {name}').replace('{name}', k.char.name), parado: semTexto || k.busy }
+
+  const passo = tela === 'ready' ? 'Ready' : tela === 'filming' ? 'Filming' : tela === 'script' ? 'Script' : 'Idea'
+  const retrato = { id: k.character, capa: k.char.portrait, foco: '50% 40%' }
+
+  return <Palco tela={tela} luz={luzDaCena(CENAS.find(c => c.personagem === k.character)?.nome ?? cena.nome)}
+    fundo={<Fundo filme={tela === 'idea' && !anterior ? filmeDaCena(cena, celular) : retrato} apagado={tela !== 'idea' || Boolean(anterior)} />}
+    dados={{ 'data-create-shell': 'cartoon', 'data-caixa-nova-tela': '', 'data-kids-cartoon': 'template', 'data-stage': k.stage, 'data-cartoon-etapa': revisando ? 'review' : k.renderView ? 'render' : 'idea' }}>
+    <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
+    <Topo passo={passo} voltar={revisando ? { Idea: k.backToIdea } : { Idea: aIdeia }} visitante={k.visitante} />
+
+    {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
+      {tela === 'cast' && <div className="fa-elenco" data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
+      {anterior && <div className="fa-anterior"><PreviousCartoon key={anterior + k.character} id={anterior} character={k.character} part={k.episodeNumber} /></div>}
+      {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, imagem: k.char.portrait }))} legenda={`${k.char.name} · ${k.duration} s · ${k.languageLabel}`} />}
+
+      <section className="fa-coluna" aria-labelledby="fa-titulo">
+        {tela === 'idea' && <CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />}
+        {tela === 'cast'
+          ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia">{ideia ? ideia : k.char.kind[k.ideaLang]} <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
+          : <h1 id="fa-titulo" className="fa-leitor">{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
+        {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {k.duration} s{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
+        {tela !== 'cast' && <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={1} dir="auto" data-kids-story={revisando ? '1' : undefined}
+          data-tam={semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : ideia} disabled={!revisando && k.busy}
+          aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : t('What do you want to make?')}
+          onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
+          onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else aoElenco() } }} />}
+        {tela === 'idea' && semTexto && <p className="fa-suave">{t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}</p>}
+        {tela === 'idea' && <p className="fa-suave">{t('Included in paid plans')}{k.semPlano && signedIn && <> <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></>}</p>}
+        {!revisando && ideia.length > CARTOON_IDEA_MAX_CHARS * .8 && tela === 'idea' && <p className="fa-suave" aria-live="polite">{ideia.length} / {CARTOON_IDEA_MAX_CHARS}</p>}
+
+        {tela === 'cast' && <div className="fa-caminhos">
+          {world && <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy} choose={escolherCaminho} revert={antes && caminho ? restaurar : undefined} />}
+          <StoryGuests key={k.character} lead={k.char} cast={k.characters} idea={ideia} language={k.language} busy={k.busy} onChange={escrever} />
+        </div>}
+
+        {(revisando ? k.editedRefusal ?? k.error : k.error) && <p className="fa-aviso" role="alert">{revisando ? k.editedRefusal ?? k.error : k.error}</p>}
+        {naPorta && <p className="fa-aviso" role="status" data-scene-warning="door">{t('The door changes location. Check the story before generating.')}</p>}
+        {revisando && !k.editedRefusal && <ShortSpeechHint ui={k.ui} language={k.language} duration={k.duration} script={k.script} onEdit={k.busy ? undefined : () => campo.current?.focus()} />}
+        {revisando && k.pairInput}
+
+        {(tela !== 'idea' || k.sequel) && <Ajustes ajustes={ajustes} antes={revisando ? <>
+          {!importada && <button type="button" disabled={k.busy} onClick={() => { void k.write() }}>{k.t.again}</button>}
+          <button type="button" onClick={k.backToIdea}>{k.t.back}</button>
+        </> : undefined}
+          extra={revisando ? <div className="cx-pilha"><p className="cx-nota-menu">{k.t.storyHint}</p><p className="cx-nota-menu">{k.t.rules}</p></div> : k.series ?? undefined} />}
+
+        <div className="fa-acoes">
+          {tela === 'idea' && !k.sequel
+            ? <Vai data-testid="fluxo-ideia-segue" onClick={aoElenco} disabled={semTexto}>{t('Generate video')}</Vai>
+            : <Vai data-testid="cartoon-caixa-generate" onClick={botao.ir} disabled={botao.parado} custo={botao.custo ?? null} aria-describedby="fa-confianca">{botao.rotulo}</Vai>}
+          {semSaldo && !k.semPlano && !importada && k.shorterFits && <button type="button" className="fa-vidro" onClick={() => { k.setDuration(15); void k.write(15) }}>{k.shorterLabel}</button>}
+          {revisando && !k.semPlano && !k.visitante && k.costLine.enough !== false && <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} />}
+        </div>
+        {revisando && <p className="fa-suave" data-kids-cost="1" data-enough={String(k.costLine.enough)}>{k.costLine.text}</p>}
+        {k.stage === 'failed' && k.needPlans && !k.recargaPintou && <p className="fa-suave"><Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></p>}
+        {revisando && !k.semPlano && !k.visitante && (semSaldo || (k.stage === 'failed' && k.needPlans)) && <SubscriberUpgradeNudge surface="kids_cartoon_sem_saldo" topup idea={k.idea.trim() || null}
+          onShown={() => k.setRecargaPintou(true)} plansHref={k.plansHref}
+          onChoice={choice => choice === 'plans' ? k.keepForPlans() : k.guardarRascunho()}
+          onDone={b => { if (typeof b === 'number') k.setBalance(b); else k.readBalance() }} />}
+        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta}</Link></p>}
+        {!revisando && k.episodioGratis}
+        {tela !== 'idea' && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{(revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA).map(f => <li key={f}>{t(f)}</li>)}</ul>}
+      </section>
+
+      {tela === 'idea' && !k.sequel && <nav className="fa-cenas" aria-label={t('Try one')}>
+        {CENAS.map(x => <button key={x.nome} type="button" aria-pressed={x === cena} data-cx-exemplo={x.nome} aria-label={t(x.frase)} onClick={() => abrirCena(x.nome)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={miniZero(x.nome)} alt="" />
+        </button>)}
+        <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
+      </nav>}
+    </>}
+    {k.episodios && <div className="fa-depois">{k.episodios}</div>}
+
+    {ideias && <Ideias titulo={t('More ideas')} fechar={() => setIdeias(false)}>
+      <div className="fa-prontas" role="group" aria-label={t('Quick ideas')} data-cx-ideias="">{KIDS_IDEAS.map((i, n) => <button key={i.id} type="button" data-kids-idea={i.id} disabled={k.busy} onClick={() => usarIdeia(i.id, n + 1)}>{i[k.ideaLang]}</button>)}</div>
+      <div className="fa-grade">{CARTOONS_DA_FILEIRA.map(e => <button key={e.id} type="button" data-cx-exemplo={e.id} aria-label={`${t('Use idea')} · ${t(e.title)}`} onClick={() => usarExemplo(e)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={e.poster} alt="" loading="lazy" /><span>{t(e.title)}</span>
+      </button>)}</div>
+    </Ideias>}
+  </Palco>
+}
