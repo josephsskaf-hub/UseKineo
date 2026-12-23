@@ -1,5 +1,6 @@
 'use client'
-import LastUsed from '@/components/auth/LastUsed'
+import LastUsed, { useLastLogin } from '@/components/auth/LastUsed'
+import { levaEmail, trouxeEmail } from '@/components/auth/trocaPorEmail'
 import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
@@ -7,7 +8,6 @@ import { accountError } from '@/lib/auth/accountWords'
 
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
-import Kling4TrialNotice from '@/components/Kling4TrialNotice'
 
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -64,13 +64,15 @@ function isCheckoutResume(): boolean {
 export default function LoginPage() {
   const { language, words } = useAccountCopy()
   const back = useGuestReturn()
+  // Só diz "Welcome back" a quem já entrou por este navegador. As contas servem para entrar e para criar.
+  const jaEntrou = useLastLogin() !== null
   const APPLE_LOGIN_LIVE = useAppleLogin()
   const siteNovoActive = useSiteNovoActive()
   const supabase = createClient()
   // KINEO-LOGIN-MODAL-1410 — fora do modal é sempre false: a página /login fica exatamente como antes.
   const { inModal } = useAuthSurface()
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => trouxeEmail() ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -195,13 +197,12 @@ export default function LoginPage() {
               className="text-2xl font-black mb-1 tracking-tight"
               style={{ color: 'var(--text)' }}
             >
-              {back || savedCreation ? words('continue') : words('title')}
+              {back || savedCreation ? words('continue') : words(jaEntrou ? 'title' : 'enter')}
             </h1>
             <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>
-              {back ? words('draft') : savedCreation ? words('again') : words('loginHint')}
+              {back ? words('draft') : savedCreation ? words('again') : words(jaEntrou ? 'loginHint' : 'enterHint')}
             </p>
             {new URLSearchParams(authSearch).get('error') === 'oauth_failed' && !error && <p role="status" className="text-sm mb-3">{words('oauth')}</p>}
-          <Kling4TrialNotice surface="login" />
 
             {/* KINEO-CHECKOUT-RESUME-2026-07-07 — buyer bounced off checkout */}
             {checkoutResume && (
@@ -412,20 +413,20 @@ export default function LoginPage() {
                 {loading ? words('logging') : words('signin')}
               </button>
             </form>
-            </AuthEmail>
-
             {!chatgptPlugin && <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
-              {words('new')}{' '}
+              {words('firstEmail')}{' '}
               {/* KINEO-CHECKOUT-RESUME-2026-07-07 — carry the pending checkout
                   redirect into signup so new buyers also resume the purchase. */}
               <Link
                 href={`/signup${authSearch}`}
                 className="inline-block -my-2 py-2 font-semibold transition-colors"
+                onClick={() => levaEmail(email)}
                 style={{ color: 'var(--accent)' }}
               >
                 {words('signup')}
               </Link>
             </p>}
+            </AuthEmail>
         </div>
       </AuthQuadro>
       {/* ONDA3 #17 (14/08) — Footer de marketing removido da tela de auth:

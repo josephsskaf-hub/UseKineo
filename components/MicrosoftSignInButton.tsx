@@ -1,5 +1,6 @@
 'use client'
 import LastUsed from '@/components/auth/LastUsed'
+import { rememberLoginTry } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
 
@@ -29,6 +30,7 @@ export default function MicrosoftSignInButton({ redirectTo, onError, onSelect, l
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : ''
       const callback = signupLandingCallback(`${origin}/auth/callback${redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''}`)
+      rememberLoginTry('azure')
       const { error } = await supabase.auth.signInWithOAuth({ provider: 'azure', options: { redirectTo: callback, scopes: 'email' } })
       if (error) {
         onError?.(error.message)

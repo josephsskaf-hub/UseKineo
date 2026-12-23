@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { AccountActorContext } from './AccountActorContext'
 import { createClient } from '@/lib/supabase/client'
 import { ACCOUNT_MENU_RELEASE, ACCOUNT_MENU_VISIBILITY_API } from '@/lib/ui/unifiedAccountMenu'
+import { rememberSessionLogin } from '@/lib/auth/lastSignIn'
 import type { RecargaAssinanteOffer } from '@/lib/billing/recargaAssinante'
 
 export type AccountOffer = RecargaAssinanteOffer & { shownToken?: string }
@@ -50,6 +51,7 @@ export function AccountMenuScopeProvider({ children }: { children: ReactNode }) 
       } else if (event === 'USER_UPDATED') setAccountVersion(version => version + 1) // trocou o nome no Profile
       last = id
       setActor(id)
+      rememberSessionLogin(session) // só a marca "Last used" da tela de entrada; não lê nem muda a sessão
     })
     return () => subscription.unsubscribe()
   }, [])

@@ -24,7 +24,6 @@ const FUNCOES = {
     'mostrar a senha': ["type={showPassword ? 'text' : 'password'}"],
     'preenchimento automático': ['autoComplete="email"', 'autoComplete="current-password"'],
     'última forma usada': ['<LastUsed method="email" />', 'rememberEmailLogin('],
-    'frase do filme grátis, do código': ['<Kling4TrialNotice surface="login" />'],
     'compra em andamento': ['checkoutResume'],
     'criação guardada volta': ['<AuthSavedCreationCard'],
     'erro do provedor e erro do formulário': ['oauth_failed', 'role="alert"'],
@@ -86,7 +85,7 @@ function regras(F) {
   r.push(['Manrope, sem serifa', /\.ap\{[^}]*Manrope/.test(F.css) && !/Georgia|Times/.test(F.css)])
   const linha = F.palavras.match(/withEmail: (\[.*\]),/)?.[1]
   const textos = linha ? JSON.parse(linha) : []
-  r.push(['"Continue with email" em todas as línguas do login, sem português', textos.length === 6 && textos.every(Boolean) && textos[1] === textos[0] && new Set(textos).size === 5])
+  r.push(['"Use email" em todas as línguas do login, sem português', textos.length === 6 && textos.every(Boolean) && textos[1] === textos[0] && new Set(textos).size === 5])
   return r
 }
 
