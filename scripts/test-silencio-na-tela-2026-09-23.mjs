@@ -26,7 +26,7 @@ const painel = norm('components/VideoQualityFailurePanel.tsx')
 checa('painel troca título pelo de palavras quando add_words', painel.includes("wordsToAdd !== null ? copy.wordsTitle : copy.title"))
 checa('painel diz o número do servidor', painel.includes('copy.wordsDetail(wordsToAdd)') && /Add about \$\{n\} more word/.test(painel))
 checa('painel lê add_words da saída, não recalcula', painel.includes("exit?.guidance === 'add_words' ? exit.wordsToAdd : null"))
-checa('es e hi têm a mesma frase', (painel.match(/wordsDetail: \(n: number\)/g) ?? []).length === 3)
+checa('as dez línguas do painel têm a mesma frase', (painel.match(/wordsDetail: \(n: number\)/g) ?? []).length === 10 && (painel.match(/wordsTitle: /g) ?? []).length === 10)
 
 const cliente = norm('app/(dashboard)/generate/GenerateClient.tsx')
 const i = cliente.indexOf('const editAfterQualityFailure = useCallback(')
