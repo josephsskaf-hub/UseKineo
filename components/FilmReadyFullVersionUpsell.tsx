@@ -79,6 +79,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
       <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.body}</p>
       {first?.welcome ? (
         <p data-kineo="film15-full-version-first-month" style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text)', lineHeight: 1.5 }}>
+          {first.welcome.holiday ? <><strong style={{ color: 'var(--accent)' }}>{first.welcome.holiday}</strong><br /></> : null}
           <strong>{first.priceLine}</strong>{' · '}{first.welcome.ends}{' '}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{first.welcome.clock}</strong><br />
           <span style={{ color: 'var(--muted2)' }}>{first.welcome.terms}</span>
         </p>

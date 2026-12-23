@@ -104,9 +104,10 @@ export function annualOfferSessionRecovery(applied: boolean): { recovery: { enab
   return applied ? { recovery: { enabled: false } } : null
 }
 
-/** "2:41:07" — o tempo que falta, nunca negativo. */
+/** "2:41:07" — o tempo que falta, nunca negativo. Acima de um dia, "8d 4h". */
 export function annualOfferClock(msLeft: number): string {
   const s = Number.isFinite(msLeft) ? Math.max(0, Math.floor(msLeft / 1000)) : 0
+  if (s >= 86400) return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`
   const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
   const ss = String(s % 60).padStart(2, '0')
   return `${Math.floor(s / 3600)}:${mm}:${ss}`

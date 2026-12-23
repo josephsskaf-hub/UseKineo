@@ -29,6 +29,27 @@ export const MONTHLY_FIRST_MONTH_ENDS_AT_KEY = 'monthly_first_month_3h_ends_at'
 export const MONTHLY_FIRST_MONTH_OFFER_KIND = 'first_month_3h' as const
 
 const TIERS_DO_MENSAL: readonly string[] = ['starter', 'basic', 'pro']
+
+// ═══ HOLIDAY 2026 (dono 23/12: "A, 30% no mês") — os MESMOS 30% do 1º mês, para quem nunca pagou, até 31/12 23:59 em Nova York (EST, UTC−5) ═══
+// Só estica o prazo: planos, preço, crédito, cupom 'once', carimbo e "nunca empilha" continuam os de cima. Vale também para quem compra sem conta.
+// O relógio é o do servidor. HOLIDAY_2026_LIVE = false volta às 3 h da conta nova na hora.
+export const HOLIDAY_2026_LIVE = true as boolean
+export const HOLIDAY_2026_STARTS_AT = '2026-12-23T05:00:00.000Z'
+/** Fim EXCLUSIVO: 01/01/2027 00:00 em Nova York. */
+export const HOLIDAY_2026_ENDS_AT = '2027-01-01T05:00:00.000Z'
+/** O nome que a pessoa lê na página da Stripe. O das 3 h diria um prazo que não é o dela. */
+export const HOLIDAY_2026_COUPON_ID = 'KINEO_HOLIDAY_2026_30'
+export const HOLIDAY_2026_COUPON_NAME = 'Holiday offer: 30% off first month'
+export function holiday2026Open(nowMs: number, live: boolean = HOLIDAY_2026_LIVE): boolean {
+  return live === true && nowMs >= Date.parse(HOLIDAY_2026_STARTS_AT) && nowMs < Date.parse(HOLIDAY_2026_ENDS_AT)
+}
+/** Até quando valem os 30% desta conta: o fim das 3 h dela ou o da oferta de fim de ano, o que vier depois. Na 1ª hora depois do fim, ainda ele (para o aviso de que acabou). */
+function firstMonthEndsAtMs(accountCreatedAt: unknown, nowMs: number, holiday: boolean): number | null {
+  const conta = annualWelcomeEndsAtMs(accountCreatedAt)
+  const fim = Date.parse(HOLIDAY_2026_ENDS_AT)
+  if (!holiday && !(HOLIDAY_2026_LIVE && nowMs >= fim && nowMs - fim < MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS)) return conta
+  return Math.max(fim, conta ?? fim)
+}
 /** Starter, Creator e Studio. Business, Autopilot e Autopilot Lite não. */
 export function monthlyFirstMonthCoversTier(tier: string): boolean { return TIERS_DO_MENSAL.includes(tier) }
 
@@ -68,13 +89,14 @@ export function monthlyFirstMonthDecision(input: {
   otherDiscount?: boolean
   usedBefore?: boolean
 }): MonthlyFirstMonthDecision {
-  const endsAtMs = annualWelcomeEndsAtMs(input.accountCreatedAt)
+  const holiday = holiday2026Open(input.nowMs)
+  const endsAtMs = firstMonthEndsAtMs(input.accountCreatedAt, input.nowMs, holiday)
   const nao = (reason: MonthlyFirstMonthReason): MonthlyFirstMonthDecision => ({ apply: false, reason, endsAtMs })
   if (input.live !== true) return nao('switch_off')
   if (input.isAnnual !== false || !monthlyFirstMonthCoversTier(input.tier)) return nao('plan_shape')
-  if (input.signedIn !== true) return nao('signed_out')
+  if (input.signedIn !== true && !holiday) return nao('signed_out')
   if (input.hasPaid === true) return nao('already_paid')
-  if (!annualWelcomeOpen({ accountCreatedAt: input.accountCreatedAt, hasPaid: input.hasPaid, nowMs: input.nowMs })) return nao('window_closed')
+  if (!holiday && !annualWelcomeOpen({ accountCreatedAt: input.accountCreatedAt, hasPaid: input.hasPaid, nowMs: input.nowMs })) return nao('window_closed')
   if (input.wantsTrial === true) return nao('card_trial')
   if (input.privatePromo === true) return nao('private_promo')
   if (input.affiliateOfferWins === true) return nao('affiliate_offer')
@@ -144,7 +166,7 @@ export function monthlyFirstMonthSubmitLine(thenPriceLabel: string): string {
 
 /** A janela acabou há pouco (até 1 h: quem abriu o /pricing no fim da janela e clicou depois) e a pessoa escolheu um mensal: a página da Stripe diz que este é o preço normal. */
 export const MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS = 60 * 60 * 1000
-export const MONTHLY_FIRST_MONTH_ENDED_NOTICE = `Your 3-hour offer of ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month has ended — this is the regular price.`
+export const MONTHLY_FIRST_MONTH_ENDED_NOTICE = `Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month has ended — this is the regular price.`
 export function monthlyFirstMonthJustEnded(d: MonthlyFirstMonthDecision, nowMs: number): boolean {
   return d.reason === 'window_closed' && d.endsAtMs !== null && nowMs >= d.endsAtMs && nowMs - d.endsAtMs < MONTHLY_FIRST_MONTH_ENDED_NOTICE_MS
 }

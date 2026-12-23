@@ -119,7 +119,7 @@ import { KIDS_AUTOPILOT_ID, KIDS_PACK_ID } from '@/lib/kidsVenda/kidsVenda' // K
 import { annualEarlyOfferPriceMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010 — "2 meses grátis no anual" até 21/11 (o MAIOR desconto, sem somar)
 import { BF2026_CAMPAIGN, BF2026_ENDS_AT, BF2026_EVENTS, BF2026_PROMO_SOURCE, bf2026CheckoutEligible, isBf2026PromoCode } from '@/lib/billing/blackFriday2026' // KINEO-BLACK-FRIDAY-2026 · KINEO-OFERTA-3H-0411 — o anual pelo preço de boas-vindas, para todos, de 24/11 a 01/12 (America/New_York)
 import { ANNUAL_WELCOME_APPLIED_EVENT, annualOfferSessionRecovery, resolveAnnualOffer } from '@/lib/billing/annualWelcomeOffer' // KINEO-OFERTA-3H-0411
-import { MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_ENDED_NOTICE, monthlyFirstMonthDecision, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { holiday2026Open, MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_ENDED_NOTICE, monthlyFirstMonthDecision, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { ensureMonthlyFirstMonthCoupon } from '@/lib/billing/monthlyFirstMonthCoupon' // KINEO-MENSAL-3H-0911
 import {
   attributeAffiliateForUser,
@@ -2909,7 +2909,7 @@ async function buildAndRedirect(
     if (usedBefore) monthlyFirstMonth = { ...monthlyFirstMonth, apply: false, reason: 'used_before' }
   }
   if (monthlyFirstMonth.apply && monthlyFirstMonth.endsAtMs !== null) {
-    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()
+    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, holiday2026Open(Date.now()))
     if (monthlyCoupon) {
       sessionParams.discounts = [{ coupon: monthlyCoupon }]
       discountApplied = true
@@ -3522,8 +3522,35 @@ async function buildGuestSubscriptionAndRedirect(
       })
     }
   }
+  // The holiday offer also covers a purchase without an account. The partner's discount and any requested code win, as they do when signed in.
+  let guestFirstMonth: Record<string, unknown> = {}
+  const guestDecision = monthlyFirstMonthDecision({
+    live: MONTHLY_FIRST_MONTH_3H_LIVE, tier: ctx.tier, isAnnual: ctx.isAnnual, signedIn: false, accountCreatedAt: null, hasPaid: null, nowMs: Date.now(),
+    affiliateOfferWins: partnerEligible, otherDiscount: Boolean(ctx.welcomePromo && !ctx.welcomePromo.auto) || Boolean(params.discounts?.length),
+  })
+  if (guestDecision.apply && guestDecision.endsAtMs !== null) {
+    const coupon = await ensureMonthlyFirstMonthCoupon(undefined, true)
+    if (coupon) {
+      params.discounts = [{ coupon }]
+      delete params.allow_promotion_codes
+      // Same rule as signed in: a session with a dated offer has no 30-day recovery copy and closes with the window.
+      Object.assign(params, { after_expiration: annualOfferSessionRecovery(true)! })
+      params.expires_at = monthlyFirstMonthSessionExpiresAt({ defaultExpiresAtSec: Number(params.expires_at), endsAtMs: guestDecision.endsAtMs, bucketStartSec: checkoutWindow * CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS })
+      const stamp = monthlyFirstMonthStamp(guestDecision.endsAtMs)
+      Object.assign(params.metadata!, stamp)
+      Object.assign(params.subscription_data!.metadata!, stamp)
+      params.custom_text!.submit = {
+        message: `${monthlyFirstMonthSubmitLine(settlement.chargeCurrency === 'brl' ? formatSettlementMoney('brl', settlement.chargeAmount) : formatCheckoutMoney('usd', settlement.chargeAmount))} ${ctx.checkoutValueContext.submitMessage}`,
+      }
+      params.success_url = buildGuestCheckoutSuccessUrl({
+        appUrl: ctx.appUrl, tier: ctx.tier, currency: settlement.chargeCurrency, amount: monthlyFirstMonthMinor(settlement.chargeAmount),
+      })
+      guestFirstMonth = { ...stamp, monthly_first_month_3h_applied: true, monthly_first_month_3h: 'applied', monthly_first_month_3h_first_charge_minor: monthlyFirstMonthMinor(settlement.chargeAmount) }
+    }
+  }
   const guestMetadata: Record<string, unknown> = {
     ...ctx.checkoutMetadata,
+    ...guestFirstMonth,
     settlement_currency: settlement.chargeCurrency,
     settlement_reason: settlement.settlementReason,
     settlement_amount_minor: settlement.chargeAmount,

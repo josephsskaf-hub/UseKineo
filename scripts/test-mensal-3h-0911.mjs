@@ -173,7 +173,7 @@ async function problemas(repl = {}) {
   checa('rota: nunca empilha', bloco.includes('otherDiscount: discountApplied || Boolean(sessionParams.discounts?.length),'))
   checa('rota: teste de cartão e link privado', bloco.includes('wantsTrial,') && bloco.includes('privatePromo: privatePackPromo,'))
   checa('rota: uma vez por conta (assinaturas da Stripe com o carimbo)', bloco.includes("stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 20 })") && bloco.includes('usedBefore = monthlyFirstMonthUsedBy(subs.data)') && bloco.includes("reason: 'used_before'"))
-  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
+  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, holiday2026Open(Date.now()))') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
   checa('rota: carimbo na sessão e na assinatura', bloco.includes('Object.assign(sessionParams.metadata!, monthlyStamp)') && bloco.includes('Object.assign(sessionParams.subscription_data!.metadata!, monthlyStamp)'))
   checa('rota: o bloco não grava intro (o grant do 1º mês é o do plano)', !/intro|plan_credits/.test(bloco.replace(/\/\/[^\n]*/g, '')))
   checa('rota: o WELCOME20 automático não entra por cima', bloco.includes('autoWelcome20 = false'))
@@ -266,7 +266,7 @@ const MUTANTES = [
   ['empilha com outro desconto', muta(F.regra, "  if (input.otherDiscount === true) return nao('other_discount')\n", '')],
   ['anual ganha os 30%', muta(F.regra, 'input.isAnnual !== false || ', '')],
   ['Business ganha os 30%', muta(F.regra, "['starter', 'basic', 'pro']", "['starter', 'basic', 'pro', 'business']")],
-  ['convidado ganha', muta(F.regra, "  if (input.signedIn !== true) return nao('signed_out')\n", '')],
+  ['convidado ganha', muta(F.regra, "  if (input.signedIn !== true && !holiday) return nao('signed_out')\n", '')],
   ['preço arredondado errado', muta(F.regra, 'return cheio - Math.round((cheio * MONTHLY_FIRST_MONTH_PERCENT_OFF) / 100)', 'return Math.floor(cheio * 0.69)')],
   ['carimbo com intro', muta(F.regra, "return { [MONTHLY_FIRST_MONTH_MARKER]: '1',", "return { intro: '1', [MONTHLY_FIRST_MONTH_MARKER]: '1',")],
   ['uso lido de outra chave', muta(F.regra, "s.metadata?.[MONTHLY_FIRST_MONTH_MARKER] === '1'", "s.metadata?.intro === '1'")],
@@ -289,7 +289,7 @@ const MUTANTES = [
   ['cupom para sempre', muta(F.cupom, "      duration: 'once',\n", "      duration: 'forever',\n")],
   ['cupom aceita qualquer duração', muta(F.regra, "    coupon!.duration === 'once' && ", '    ')],
   ['cupom aceita valor fixo', muta(F.regra, ' && !coupon!.amount_off', '')],
-  ['cupom sem corrida', muta(F.cupom, '      const corrida = await client.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID)\n', '      const corrida = null\n')],
+  ['cupom sem corrida', muta(F.cupom, '      const corrida = await client.coupons.retrieve(id)\n', '      const corrida = null\n')],
   ['API: has_paid ignorado', muta(F.api, 'monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid, nowMs })', 'monthlyFirstMonthWindow({ live: MONTHLY_FIRST_MONTH_3H_LIVE, signedIn, accountCreatedAt, hasPaid: false, nowMs })')],
   ['relógio inventado no /pricing', muta(F.hook, 'const monthlyLeft = j.monthlyEndsAtMs - j.nowMs', 'const monthlyLeft = 3 * 3600000')],
   ['relógio não some', muta(F.hook, 'if (alive) setMonthly({ deadlineMs: null, ended: true })', 'void alive')],
