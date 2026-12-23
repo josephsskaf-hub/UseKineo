@@ -94,7 +94,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
     void trackEvent(ATIVACAO_EVENTO_CHIP, { idea: i.id, position: posicao, free_mode: modoGratis })
     seguir()
   }
-  function usarExemplo(e: { id: string; idea?: string }) {
+  function usarExemplo(e: { id: string; idea: string | null }) {
     if (e.idea) preencher(e.idea, 'exemplo')
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: e.id, box: 'caixa_nova' })
     seguir()
