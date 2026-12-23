@@ -54,6 +54,7 @@ import type { LimitPurchaseFit, LimitPurchasePlanTier } from '@/lib/growth/limit
 import { PACK_ADVERTISED_SECONDS, PACK_CREDITS, PACK_PRICE_MINOR, TIER_CREDITS, packPriceLabel } from '@/lib/checkoutPricing'
 import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-CONVERSAO-P0-P1-0612
 import { trackEvent } from '@/lib/analytics'
+import { useNaLingua } from '@/components/NaLingua'
 
 export const FILM_PASS_OFFER_VERSION = 'film_pass_offer_v1' as const
 
@@ -155,8 +156,9 @@ export default function TopupUnavailableNote({
     }
   }, [activeFilmPass, fit])
   const passCopy = activeFilmPass ? filmPassCopy(fit) : null
+  const naLingua = useNaLingua()
 
-  return (
+  return naLingua(
     <div
       style={{
         marginTop: 12,

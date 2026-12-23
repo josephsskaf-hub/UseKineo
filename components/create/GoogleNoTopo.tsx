@@ -8,6 +8,7 @@ import { signupLandingCallback } from '@/lib/growth/signupLandingSession'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { saveGuestFilmDraft, tagGuestEditor, validEditorFilmDraft } from '@/lib/create/publicEditor'
+import { useNaLingua } from '@/components/NaLingua'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { editorSignupAttribution, trackEvent } from '@/lib/analytics'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
@@ -43,6 +44,7 @@ export function destinoDoGoogleNoTopo(c: Pick<CaixaNaMoldura, 'texto' | 'limiteM
 export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
   const language = useInterfaceLanguage('avisos')
   const copy = messages[language as keyof typeof messages] ?? messages.en
+  const naLingua = useNaLingua()
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     }
   }
 
-  return <><section className="cx-google-topo" data-create-google-top="" aria-label="Sign in">
+  return naLingua(<><section className="cx-google-topo" data-create-google-top="" aria-label="Sign in">
     <button type="button" className="cx-google-botao" onClick={entrar} disabled={indo} data-testid="create-google-top">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path d="M17.64 9.2045c0-.6381-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.209 1.125-.8431 2.0782-1.7973 2.7164v2.2581h2.9087c1.7018-1.5668 2.685-3.874 2.685-6.615z" fill="#4285F4" />
@@ -89,5 +91,5 @@ export default function GoogleNoTopo({ c }: { c: CaixaNaMoldura }) {
     </button>
     <p className="cx-google-nota">{c.firstFilmFree ? 'Sign in to save your idea and get your free film.' : 'Sign in to save your idea.'}</p>
     {erro ? <p className="cx-google-erro" role="alert">{erro}</p> : null}
-  </section><div id="film-cookie-slot" /></>
+  </section><div id="film-cookie-slot" /></>)
 }

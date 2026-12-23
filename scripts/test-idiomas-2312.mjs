@@ -15,6 +15,8 @@ const F = {
   de: 'lib/ui/interface/mais/de.ts', es: 'lib/ui/interface/mais/es.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Abertura.tsx',
   studio: 'app/claude-connector/StudioSection.tsx', kids: 'components/kidsCartoon/KidsCartoonPages.tsx', baby: 'components/kidsCartoon/BabyPodcastPages.tsx',
   effects: 'app/effects/EffectPageClient.tsx', footer: 'components/Footer.tsx', css: 'components/homeZero/homeZero.css',
+  walker: 'components/NaLingua.tsx', flow: 'components/fluxoA/useFluxoCopy.ts', flowText: 'lib/ui/fluxoACopy.json', citation: 'components/seo/TrafficCitation2310.tsx',
+  film: 'app/(dashboard)/generate/GenerateClient.tsx', cartoon: 'components/kidsCartoon/KidsCartoonTemplate.tsx',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
 const numbers = s => (s.match(/\d+(?:[.,]\d+)?/g) || []).sort()
@@ -86,7 +88,13 @@ async function check(overrides = {}) {
   assert.match(src('opening'), /\{t\(SHOWCASE_FREE_FILM_LINE\)\}/, 'free line goes through the languages')
   const INTERFACE = [SHOWCASE_FREE_FILM_LINE, 'What’s included', '/mo', '≈ 1 finished film — 7 AI scenes', '≈ 23 finished films — 164 AI scenes', 'About Kineo', 'How Kineo works',
     'Formats, credits and common questions', 'Free tools', 'Compare', 'Privacy Policy', 'Your privacy choices · Do not sell or share', 'Refunds', 'Launched on Fazier', 'is live',
-    'Secure checkout by Stripe · Cancel in one click · Credits refunded automatically if a render fails', 'From one idea to a faceless YouTube Short.', 'Continue with {name}']
+    'Secure checkout by Stripe · Cancel in one click · Credits refunded automatically if a render fails', 'From one idea to a faceless YouTube Short.', 'Continue with {name}',
+    // creation, review, waiting, ready, failure and the window without credits
+    'Review your script', 'Uses 35 of your 400 credits', 'Looks right — create my film', 'Nothing is charged until you confirm', 'Usually ready in 5–12 minutes. Stay on this page and your film plays right here the moment it\'s done — if you need to leave, we\'ll email you the link.',
+    'Your film is ready', 'Download MP4', 'Your film didn\'t finish', 'No credits were charged for this attempt.', 'You\'re out of credits', 'This film on Standard = 35 credits. You have 0.', 'Covers this video · 40 credits available', 'Maybe later',
+    '35-second cartoon · 20 credits · you have 400 → 380 left', 'Make another cartoon', 'Sign in to save your idea.', 'Continue with Google',
+    // plans
+    'Compare starting prices', '1 standard film per month · 60 s', '9 standard films per month · 60 s', 'Every paid plan includes', 'Full refund within 7 days on monthly, 14 days on annual', 'Do I need a credit card to start?']
   for (const code of MENU.slice(1)) {
     const dict = await loadInterfaceDictionary(code)
     const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
@@ -95,9 +103,61 @@ async function check(overrides = {}) {
     for (const en of INTERFACE) {
       assert.notEqual(say(en), en, `still in English in ${code}: ${en}`)
       assert.deepEqual(numbers(say(en)), numbers(en), `amounts in ${code}: ${en}`)
-      if (!en.includes('{')) assert.ok(renderToStaticMarkup(React.createElement(C.UiLabel, null, en)).includes(say(en).slice(0, 12)), `label in ${code}: ${en}`)
+      if (!en.includes('{')) assert.ok(renderToStaticMarkup(React.createElement(C.UiLabel, null, en)).replaceAll('&#x27;', "'").includes(say(en).slice(0, 12)), `label in ${code}: ${en}`)
     }
   }
+
+  // The walker: English stays as it came, only our phrases change and a field, a component or a person's text never do.
+  const { montaNaLingua, trechoNaLingua } = load(F.walker)
+  const h = React.createElement, words = { 'See plans': 'Tarife', 'You have {1} credits': 'Du hast {1} Credits', Ready: 'Fertig' }
+  const say2 = en => words[en] ?? en.replace(/^You have (\d+) credits$/, 'Du hast $1 Credits')
+  const html = (node, rtl) => renderToStaticMarkup(montaNaLingua(node, say2, rtl))
+  assert.equal(html(h('p', null, 'You have ', 12, ' credits')), '<p>Du hast 12 Credits</p>', 'pieces become one phrase')
+  assert.equal(html(h('a', { title: 'See plans' }, 'See plans →')), '<a title="Tarife">Tarife →</a>')
+  assert.equal(html(h('a', null, 'See plans →'), true), '<a>Tarife ←</a>', 'arrow of a translated button')
+  assert.equal(html(h('a', null, 'Kineo →'), true), '<a>Kineo ←</a>', 'arrow of a name')
+  assert.equal(html(h('p', null, 'my idea → my film'), true), '<p>my idea → my film</p>', 'the arrow inside a sentence stays')
+  assert.equal(html(h('div', null, h('textarea', { defaultValue: 'Ready' }), h('style', null, 'Ready'))), '<div><textarea>Ready</textarea><style>Ready</style></div>', 'what the person writes stays')
+  const Own = () => h('b', null, 'Ready')
+  assert.equal(html(h('div', null, h(Own), h('i', null, 'Ready'))), '<div><b>Ready</b><i>Fertig</i></div>', 'a component takes care of itself')
+  const warned = [], keep = console.error
+  console.error = (...a) => warned.push(a[0])
+  try { html(h('div', null, 'x', [h('i', null, 'Ready'), h('b', null, 'Ready')])) } finally { console.error = keep }
+  assert.deepEqual(warned.filter(w => /key/.test(w)).length <= 1, true, 'group of siblings')
+  assert.equal(trechoNaLingua('  ✓ Ready ', say2), '  ✓ Fertig ')
+  assert.doesNotMatch(src('context'), /__faltas|TEMP/, 'no measuring tool left behind')
+
+  // Creation screens: every phrase in every language of the menu, and the request goes on as before.
+  const flow = JSON.parse(src('flowText'))
+  assert.deepEqual(Object.keys(flow).sort(), MENU.slice(1).sort(), 'languages of the creation screens')
+  const inside = async (code, make) => {
+    const dict = code === 'en' ? {} : await loadInterfaceDictionary(code)
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const l = loader({ react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
+    return renderToStaticMarkup(h(make(l)))
+  }
+  const example = 'An old robot finds the last green leaf in the world.'
+  const sent = l => { const { useIdeiaDoExemplo } = l(F.flow); return () => useIdeiaDoExemplo()(example) }
+  const shown = l => { const { useFluxoCopy } = l(F.flow); return () => useFluxoCopy()(example) }
+  assert.equal(await inside('he', sent), example, 'Hebrew goes to the server')
+  assert.equal(await inside('he', shown), flow.he[example])
+  assert.equal(await inside('de', sent), flow.de[example])
+  assert.match(src('film'), /narrationLanguage\(linguaDoPedido\) \?\? language/, 'language of the film request')
+  assert.match(src('cartoon'), /isKidsCartoonLanguage\(linguaDoPedido\) \? linguaDoPedido/, 'language of the cartoon request')
+
+  // The table, the questions and About Kineo of the home follow the menu; in English they are the same page.
+  const table = l => l(F.citation).CitationDetails, about = l => l(F.citation).CitationDirectAnswer
+  const page = (pick, props) => l => { const C = pick(l); return () => h(C, props) }
+  const phrases = html => [...html.replace(/<style[\s\S]*?<\/style>/g, '').matchAll(/>([^<>]*[A-Za-z]{3}[^<>]*)</g)].map(m => m[1].trim())
+  for (const pick of [table, about]) {
+    const english = phrases(await inside('en', page(pick, { page: 'home' })))
+    assert.ok(english.length)
+    for (const code of MENU.slice(1)) {
+      const left = phrases(await inside(code, page(pick, { page: 'home' }))).filter(x => english.includes(x) && !/^(?:Plan|Credits|Starter|Creator|Studio|FAQ|60 s requested.*)$/.test(x))
+      assert.deepEqual(left, [], `home still in English in ${code}`)
+    }
+  }
+  assert.equal(await inside('de', page(about, { page: 'horror' })), await inside('en', page(about, { page: 'horror' })), 'cited pages keep their language')
 
   // Short notices of waiting and paying, and the cookie notice.
   const NOTICES = { 'lib/renderWaitCopy.ts': 1, 'lib/growth/telaPronta2212.ts': 1, 'lib/growth/ofertaMesmoFilme0712.ts': 1, 'lib/growth/checkoutFallbackTruth.ts': 1, 'lib/entrega/freeFilmNotice2212.ts': 1,
@@ -153,6 +213,14 @@ const broken = [
   [F.ru, "'{n} credits every month.': '{n}", "'{n} credits every month.': 'n", /ru fields/],
   [F.effects, '{choices.map(option =>', '{menuLanguages().map(option =>', /addresses that exist/],
   [F.footer, "{ href: '/generador-de-shorts-gratis'", "{ href: '/gerador-de-shorts-gratis', label: 'PT' }, { href: '/generador-de-shorts-gratis'", /Portuguese in the footer/],
+  [F.walker, 'PULA.has(el.type)', 'false', /what the person writes stays/],
+  [F.walker, "if (rtl) novo = viraSetas(novo)", '', /arrow of a translated button/],
+  [F.walker, 'fim - i > 1 ? trechoNaLingua(inteira, t, rtl) : inteira', 'inteira', /pieces become one phrase/],
+  [F.flow, '(envio === tela ? t(en) : en)', 't(en)', /Hebrew goes to the server/],
+  [F.film, 'narrationLanguage(linguaDoPedido)', 'narrationLanguage(capacityLocale)', /language of the film request/],
+  [F.citation, 'return home ? <NaLingua>{secao}</NaLingua> : secao', 'return secao', /home still in English in es/],
+  [F.de, "'Video duration': ", "'Video  duration': ", /home still in English in de/],
+  [F.ru, "'Review your script': ", "'Review  your script': ", /still in English in ru: Review your script/],
   [F.css, '.hz .hz-ver { margin-inline-start:auto;', '.hz .hz-ver { margin-left:auto;', /fixed side/],
 ]
 for (const [file, from, to, reason] of broken) {

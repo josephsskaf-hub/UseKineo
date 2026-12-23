@@ -87,7 +87,7 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/studio/create'
 
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const [state, setState] = useState<ManagerState>({ region: null, choice: null, gpc: false, ready: false })
   const [panelOpen, setPanelOpen] = useState(false)
 

@@ -460,6 +460,7 @@ import {
 import type { RefusalNotice } from '@/lib/entrega/refusalNotice'
 import { classificarEsperaDaGeracao } from '@/lib/entrega/generationWaitNotice'
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { useNaLingua } from '@/components/NaLingua'
 import RecusaBotao from '@/components/RecusaBotao' // KINEO-RECUSA-BOTAO-3110
 import { RECUSA_BOTAO_VERSION, fixDaRecusa, resolverBotoesDaRecusa, textoDoConserto, trocarDuracaoNoTexto, type RefusalFix, MURO_PRIMEIRO_FILME_VERSION, consertoAutomaticoDoPrimeiroFilme } from '@/lib/recusaBotao' // KINEO-RECUSA-BOTAO-3110 — a recusa vira botão · KINEO-MURO-PRIMEIRO-FILME-0311 — no 1º filme ela se aperta sozinha
 // BEGIN COMPRA-CLAREZA-2610 imports
@@ -2171,7 +2172,8 @@ export default function GenerateClient({
   // Push #316 — output language selector (en | pt | es). PUSH #36 preserves
   // the language promised by localized acquisition pages through auth.
   const [language, setLanguage] = useState<NarrationLanguage>(initialLanguage)
-  const capacityLocale = useInterfaceLanguage() // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
+  const naLingua = useNaLingua(), linguaDoPedido = useInterfaceLanguage() // os pedidos ao servidor seguem com a língua de sempre; os avisos usam a do menu
+  const capacityLocale = useInterfaceLanguage('avisos') // PEDIDO-FIEL-2610 — the notice follows the interface, not the narration language.
   const pedidoMudoVistoRef = useRef(false) // KINEO-PEDIDO-MUDO-3010 — o aviso do vídeo mudo conta uma vez por tela
   const [filmPlanEdit, setFilmPlanEdit] = useState<EdicaoDeCena[] | null>(null)
   const [cenaAberta, setCenaAberta] = useState<number | null>(null) // KINEO-UM-QUADRO-3011 — a cena que a pessoa tocou para editar (as outras ficam em 1 linha)
@@ -14663,7 +14665,7 @@ export default function GenerateClient({
     if (shortEditReview && (!showScriptPreview || shortEditReview.script !== filmPlanSource ||
         duration !== 15 || mode !== 'cinematic_ai')) setShortEditReview(null)
   }, [showScriptPreview, filmPlanSource, duration, mode, shortEditReview])
-  const filmPlanLanguage = narrationLanguage(capacityLocale) ?? language
+  const filmPlanLanguage = narrationLanguage(linguaDoPedido) ?? language
   const planCopy = planoCopy(capacityLocale)
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
   const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null
@@ -15221,7 +15223,7 @@ export default function GenerateClient({
     !showUpgradeModal &&
     !engineFit // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
   ) {
-    return (
+    return naLingua(
       // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
       // /create/film (era o título "Studio" num fundo vazio, na casca com a lateral antiga). Diz o que está acontecendo e que nada foi cobrado.
       <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? 'script' : undefined} data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
@@ -15312,7 +15314,7 @@ export default function GenerateClient({
   const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
   const telaDoFluxo = !fluxoA ? undefined : !umQuadro ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
 
-  return (
+  return naLingua(
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
@@ -23922,6 +23924,7 @@ function UpgradeModal({
   // KINEO-TOPUP-OFERTA-2026-09-06 (#29) — quem NAO pode comprar recarga nao ve
   // a escadinha de pacotes. Ver components/TopupUnavailableNote.tsx para o
   // caso medido que motivou isto (403 na cara de quem sacou a carteira).
+  const naLingua = useNaLingua()
   const topupPurchasable = canPurchaseCreditTopup(plan)
   const purchaseFit = reasonHasCreditFit
     ? calculateLimitPurchaseFit({ balance, requiredCredits, isSubscriber, plan })
@@ -24140,7 +24143,7 @@ function UpgradeModal({
         onStart: (variant: FilmeGratisVariante) => { if (variant === 'region_free_film') filmFirst.onRegionFreeFilm(); else onFirstFilmFree?.() },
       } : null} />
   }
-  return (
+  return naLingua(
     <div
       role="dialog"
       aria-modal="true"

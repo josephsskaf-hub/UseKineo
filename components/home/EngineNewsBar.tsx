@@ -6,7 +6,8 @@
 // Fechar vale para este navegador (localStorage com try/catch: sem storage, a faixa volta na próxima visita).
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { UiLabel } from '@/components/InterfaceLanguage'
+import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
+import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useKling4PaidAvailability } from '@/components/Kling4PaidNotice' // KINEO-FAIXA-OFERTA-2910
 import { kling4PromoVisible } from '@/lib/kling4PaidPresentation' // KINEO-FAIXA-OFERTA-2910
 import { WELCOME20_PERCENT_OFF, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth' // KINEO-FAIXA-OFERTA-2910
@@ -45,7 +46,6 @@ const CSS = `
 .knb-sep{width:1px;height:16px;background:rgba(255,255,255,.18);flex:none}
 .knb-cta{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;background:#fff;color:#0d1220 !important;font-size:12.5px;font-weight:650;text-decoration:none !important;white-space:nowrap}
 .knb-cta:hover{background:#e8f1ff}
-[dir="rtl"] .knb-seta{transform:scaleX(-1)}
 .knb-cta-h{background:rgba(255,179,92,.16);color:#ffcf96 !important;border:1px solid rgba(255,179,92,.35)}
 .knb-cta-h:hover{background:rgba(255,179,92,.26)}
 .knb-x{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:rgba(255,255,255,.7);cursor:pointer}
@@ -55,6 +55,11 @@ const CSS = `
 @media (max-width:900px){.knb-halloween,.knb-sep{display:none}.knb-emoji{display:inline-flex}}
 @media (max-width:640px){[data-kling4-trial-notice="home"]{display:none !important}.knb-sub{display:none}.knb{justify-content:flex-start;gap:8px;padding:8px 44px 8px 12px;font-size:12.5px}.knb-part{gap:8px}}
 `
+
+/** A seta do botão aponta para a esquerda nas línguas lidas da direita para a esquerda. */
+function Seta() {
+  return <>{interfaceLanguageIsRtl(useInterfaceLanguage('avisos')) ? ' ←' : ' →'}</>
+}
 
 export default function EngineNewsBar({ signedIn = false }: { signedIn?: boolean }) {
   const [hidden, setHidden] = useState(false)
@@ -72,9 +77,10 @@ export default function EngineNewsBar({ signedIn = false }: { signedIn?: boolean
   const firstFilmFree = useKling4TrialNoticeVisible() // KINEO-FAIXA-COERENTE-3110
   const [halloween, setHalloween] = useState(false) // KINEO-FAIXA-UNICA-2910
   useEffect(() => { setHalloween(halloweenSkinOn(Date.now(), window.location.search)) }, [])
+  const t = useUiCopy()
   if (hidden) return null
   return (
-    <div className="knb" role="region" aria-label="Offer">
+    <div className="knb" role="region" aria-label={t('Offer')}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {halloween ? <>{/* KINEO-FAIXA-UNICA-2910 */}
         <span className="knb-part knb-halloween">
@@ -87,10 +93,10 @@ export default function EngineNewsBar({ signedIn = false }: { signedIn?: boolean
         {halloween ? <Link className="knb-emoji" href="/ai-halloween-video" data-home-cta="halloween_bar" aria-label="Halloween effects">🎃</Link> : null}
         {firstFilmFree ? <>{/* KINEO-FAIXA-COERENTE-3110 — a mesma frase do selo da página, e o Creator vem como o passo seguinte */}
           <span className="knb-text"><UiLabel>{KLING4_TRIAL_NOTICE_COPY}</UiLabel>{kling4Promo ? <span className="knb-sub"> · <UiLabel>then 30 days free with Creator</UiLabel></span> : null}</span>
-          <Link className="knb-cta" href={engineNewsBarTrialHref(signedIn)} data-home-cta="news_bar_first_film"><UiLabel>Make my film</UiLabel> <span className="knb-seta" aria-hidden="true">→</span></Link>
+          <Link className="knb-cta" href={engineNewsBarTrialHref(signedIn)} data-home-cta="news_bar_first_film"><UiLabel>Make my film</UiLabel><Seta /></Link>
         </> : <>
           <span className="knb-text">{kling4Promo ? <><span className="knb-hi-k">Kling 4.0</span> <UiLabel>free for 30 days with Creator</UiLabel></> : <><span className="knb-hi-k">Kling 4.0</span> <UiLabel>is live</UiLabel></>}{/* KINEO-HOME-SEM-PROMO-0411 — quem não está logado não vê desconto na 1ª impressão */}{WELCOME20_SITE_OFFER_LIVE && signedIn ? <span className="knb-sub"> · <span className="knb-hi">{WELCOME20_PERCENT_OFF}% off</span> <UiLabel>your first month</UiLabel></span> : null}</span>
-          <Link className="knb-cta" href={ENGINE_NEWS_BAR_HREF}><UiLabel>{signedIn ? 'Upgrade' : 'See plans'}</UiLabel> <span className="knb-seta" aria-hidden="true">→</span></Link>{/* KINEO-FAIXA-UPGRADE-0411 — fundador 05/11: "colocar upgrade no plano" */}
+          <Link className="knb-cta" href={ENGINE_NEWS_BAR_HREF}><UiLabel>{signedIn ? 'Upgrade' : 'See plans'}</UiLabel><Seta /></Link>{/* KINEO-FAIXA-UPGRADE-0411 — fundador 05/11: "colocar upgrade no plano" */}
         </>}
       </span>
       <button
