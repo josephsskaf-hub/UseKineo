@@ -1,0 +1,50 @@
+execucao 51404473251 · tipos success
+
+## RESUMO
+total 29 · verdes 23 · novos 1 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-library-a-2312.mjs
+
+## NOS_DOIS
+test-download-oferta-2810.mjs
+test-estreia-download-1911.mjs
+test-library-visual-gallery.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-library-aba-b-0612.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-library-a-2312.mjs
+    '    setAgora(Date.now())\n' +
+    '    const relogio = setInterval(() => setAgora(Date.now()), 30_000)\n' +
+    '    return () => clearInterval(relogio)\n' +
+    '  }, [tem, filmes])\n' +
+    '  if (!tem) return null\n' +
+    `  return <section className="la-andando" aria-label={t('Film in progress')} data-em-andamento={filmes.length}>\n` +
+    "    <h2>{t('Your film is being made')}</h2>\n" +
+    '    <ul>\n' +
+    '      {filmes.map(f => {\n' +
+    '        const min = minutosDesde(f.started_at, agora)\n' +
+    '        return <li key={f.id} data-etapa={f.stage}>\n' +
+    `          <i aria-hidden="true"><b data-foi="" /><b data-foi={f.stage === 'final_cut' ? '' : undefined} /></i>\n` +
+    `          <strong role="status">{t(f.stage === 'final_cut' ? 'Putting your final film together' : 'Filming')}</strong>\n` +
+    "          <span>{t(min < 1 ? 'started just now' : `started ${min} min ago`)}</span>\n" +
+    '        </li>\n' +
+    '      })}\n' +
+    '    </ul>\n' +
+    '  </section>\n' +
+    '}\n',
+  expected: /if \(antes\.length && document\.visibilityState !== 'hidden'\) timer = setTimeout\(ler, DE_NOVO_MS\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
