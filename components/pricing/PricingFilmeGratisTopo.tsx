@@ -40,7 +40,8 @@ const CSS = `
 @media(max-width:767px){.pfg{padding:14px;border-radius:16px}.pfg-t{font-size:17px}.pfg-cta{width:100%;justify-content:center}.pfg-grid{gap:8px}.pfg-cap{font-size:11.5px}}
 `
 
-export default function PricingFilmeGratisTopo({ signedIn, paisComGratis }: { signedIn: boolean | null; paisComGratis: boolean | null | undefined }) {
+/** `semFilmes`: só o convite, em uma linha. */
+export default function PricingFilmeGratisTopo({ signedIn, paisComGratis, semFilmes = false }: { signedIn: boolean | null; paisComGratis: boolean | null | undefined; semFilmes?: boolean }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'decidindo' })
   const [reduzMovimento, setReduzMovimento] = useState(false)
   const visto = useRef(false)
@@ -78,9 +79,9 @@ export default function PricingFilmeGratisTopo({ signedIn, paisComGratis }: { si
   useEffect(() => {
     if (estado.tipo === 'decidindo' || visto.current) return
     visto.current = true
-    void trackEvent(FAIXA_EVENTOS.vista, { state: estado.tipo, films: FILMES.length })
+    void trackEvent(FAIXA_EVENTOS.vista, { state: estado.tipo, films: semFilmes ? 0 : FILMES.length })
     if (estado.tipo === 'conta_com_gratis') void trackEvent(EVENTOS_SAIDA.conviteVisto, { surface: 'pricing', has_idea: estado.comIdeia })
-  }, [estado])
+  }, [estado, semFilmes])
 
   if (!FILMES.length) return null
   // KINEO-PRICING-SEM-VITRINE-0812 [dono 08/12 15:07, print da /pricing: "precisa tirar essa parte"] — sem convite ao filme grátis, a faixa
@@ -108,14 +109,14 @@ export default function PricingFilmeGratisTopo({ signedIn, paisComGratis }: { si
       ) : (
         <div className="pfg-head"><h2 className="pfg-t">{FAIXA_FILMES_TITULO}</h2></div>
       )}
-      <ul className="pfg-grid">
+      {semFilmes ? null : <ul className="pfg-grid">
         {FILMES.map((f) => (
           <li key={f.id} className="pfg-film">
             <div className="pfg-v"><video src={f.video} poster={f.poster} muted loop playsInline autoPlay={!reduzMovimento} preload="metadata" aria-label={f.title} /></div>
             <p className="pfg-cap">{f.title}{f.views ? <span className="pfg-views">{f.views} views on {f.source}</span> : null}</p>{/* embaixo do vídeo: em cima, colidia com a legenda queimada do filme (foto de 390 px) */}
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   )
 }
