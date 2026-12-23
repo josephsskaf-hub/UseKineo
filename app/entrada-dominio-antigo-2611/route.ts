@@ -41,7 +41,6 @@ export function htmlDaEntrada2611(busca: string): string {
 <style>
 @font-face{font-family:Manrope;src:url(/fonts/manrope-v23/latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{--bg:#000;--card:#161618;--text:#f5f5f7;--muted:#86868b;--border:#2a2a2d;--accent:#2997ff;--btn-bg:#f5f5f7;--btn-text:#000;color-scheme:dark}
-@media (prefers-color-scheme: light){:root{--bg:#fff;--card:#f5f5f7;--text:#1d1d1f;--muted:#6e6e73;--border:#d2d2d7;--accent:#0071e3;--btn-bg:#1d1d1f;--btn-text:#fff;color-scheme:light}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
 main{max-width:1040px;margin:0 auto;padding:56px 16px 64px}

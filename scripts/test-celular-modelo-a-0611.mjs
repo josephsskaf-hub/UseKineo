@@ -1,4 +1,4 @@
-// KINEO-CELULAR-A-0611 — guardião sem rede: preferência salva vence e o padrão escuro independe da largura.
+// KINEO-CELULAR-A-0611 — guardião sem rede: a página é escura em toda largura, mesmo com o tema claro antigo guardado (dono, 23/12).
 import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
@@ -31,8 +31,8 @@ const casos = [
   ['criadores com storage bloqueado', '/for-creators', null, false, true, 'dark'],
   ['preços com storage bloqueado', '/pricing', null, true, true, 'dark'],
   ['escuro salvo', '/pricing', 'dark', false, false, 'dark'],
-  ['claro salvo no celular', '/for-creators', 'light', true, false, 'light'],
-  ['claro salvo no desktop', '/account', 'light', false, false, 'light'],
+  ['claro salvo no celular', '/for-creators', 'light', true, false, 'dark'],
+  ['claro salvo no desktop', '/account', 'light', false, false, 'dark'],
 ]
 function confereCaso(src, item) {
   const [, path, salvo, celular, bloqueado, esperado] = item
@@ -40,12 +40,11 @@ function confereCaso(src, item) {
 }
 for (const item of casos) {
   checa('boot · ' + item[0], confereCaso(boot, item))
-  checa('sincronização de preferência · ' + item[0], mod.exports.parseAppearance(item[4] ? null : item[2]) === item[5])
 }
-const mutanteClaro = boot.replace("let theme='dark'", "let theme='light'")
+const mutanteClaro = boot.replace("theme='dark'", "theme='light'")
 checa('mutante de padrão claro detectado no desktop e celular', !confereCaso(mutanteClaro, casos[0]) && !confereCaso(mutanteClaro, casos[1]))
-const mutanteSemPreferencia = boot.replace("theme='light'", "theme='dark'")
-checa('mutante que ignora claro salvo detectado nos dois tamanhos', !confereCaso(mutanteSemPreferencia, casos[8]) && !confereCaso(mutanteSemPreferencia, casos[9]))
+const mutanteClaroSalvo = boot + ";if(localStorage.getItem('kineo:appearance:v1')==='light')document.documentElement.dataset.theme='light'"
+checa('mutante que volta a obedecer o claro salvo detectado nos dois tamanhos', !confereCaso(mutanteClaroSalvo, casos[8]) && !confereCaso(mutanteClaroSalvo, casos[9]))
 const semMedia = { documentElement: { dataset: {} } }
 vm.runInNewContext(boot, { document: semMedia, localStorage: { getItem: () => null } })
 checa('sem matchMedia o padrão continua escuro', semMedia.documentElement.dataset.theme === 'dark')

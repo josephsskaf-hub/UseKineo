@@ -38,7 +38,6 @@ function portal(node: React.ReactNode) {
   return createPortal(node, document.body)
 }
 import PresenteNoMenu from '@/components/PresenteNoMenu'
-import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
 import LinhaInstalar from '@/components/conta/LinhaInstalar'
 import { useContaCopy } from '@/components/conta/useContaCopy'
 import { InterfaceLanguageSelect, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
@@ -235,14 +234,11 @@ export default function AccountPanel({
         <LinhaInstalar className="kmc-row" onClick={go}>
           <RowIcon d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
         </LinhaInstalar>
-        {guest && <>
-        <label className="kmc-row kmc-row-control">
+        {guest && <label className="kmc-row kmc-row-control">
           <RowIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
           <span>{t('Language')}</span>
           <InterfaceLanguageSelect />
-        </label>
-        <AppearanceSettingsButton compact={false} className="kmc-row" />
-        </>}
+        </label>}
         <div className="kmc-sep" />
         {guest ? <>
           <Link href="/login" onClick={go} className="kmc-row kmc-row-accent">

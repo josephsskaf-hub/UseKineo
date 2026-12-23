@@ -85,9 +85,9 @@ function verificar(fontes = {}) {
   // ── 1. largura e tela de celular ──
   const position = menu.placeAccountMenu({ right: 378, top: 18, bottom: 62 }, { width: 390, height: 844 }, 420)
   const guest = corpo(html({ guest: true, placement: position, onBuyCredits() {} }))
-  checa(guest.includes('Language') && guest.includes('Appearance') && guest.includes('Sign in') && guest.includes('See plans'), 'visitante: preferências e acesso no AccountPanel')
+  checa(guest.includes('Language') && !guest.includes('Appearance') && guest.includes('Sign in') && guest.includes('See plans'), 'visitante: preferências e acesso no AccountPanel')
   checa(!/kmc-credits|Library|Buy credits|Sign out/.test(guest), 'visitante: nenhum saldo ou atalho de conta')
-  checa(guest.indexOf('Language') < guest.indexOf('Appearance') && guest.indexOf('Appearance') < guest.indexOf('Sign in'), 'visitante: preferências antes da conta')
+  checa(guest.indexOf('Language') > 0 && guest.indexOf('Language') < guest.indexOf('Sign in'), 'visitante: preferências antes da conta')
   checa(position.left >= 12 && position.left + position.width <= 378 && position.top === 70, 'menu móvel cabe com margem nos dois lados')
   checa(menu.placeAccountMenu({ right: 160, top: 779, bottom: 823 }, { width: 390, height: 844 }, 420).bottom === 73, 'menu no rodapé abre para cima')
   checa(menu.unifiedAccountSurface('/') === 'account_home'
@@ -128,7 +128,7 @@ function verificar(fontes = {}) {
   checa(iUltimoLink > 0 && iSair > iUltimoLink, 'ordem: links, Sign out')
   checa(iSair > 0 && !/<a |<button|<select/.test(semCss.slice(iSair)), 'nada depois de Sign out')
   checa(/<select class="kineo-interface-language"[\s\S]*?English/.test(guest) && !semCss.includes('kineo-interface-language'), 'Language reaproveita o seletor da casa')
-  checa(pn.includes('<InterfaceLanguageSelect />') && pn.includes('<AppearanceSettingsButton compact={false}'), 'usa os componentes existentes de língua e aparência')
+  checa(pn.includes('<InterfaceLanguageSelect />') && !pn.includes('Appearance'), 'usa o seletor de língua da casa, sem opção de tema')
   checa(corpo(creator).includes('Maria') && corpo(html({ displayName: '', email: 'a@b.co' })).includes('a@b.co'), 'nome, ou e-mail quando não há nome')
   checa(/data-clarity-mask="true"[^>]*>Maria/.test(creator), 'identidade continua mascarada na gravação de sessão')
   // 23/12 — cabeçalho: nome, e-mail da conta e plano; o e-mail também mascarado, e uma vez só quando faz as vezes do nome.
@@ -270,7 +270,6 @@ mutante('Join Community inventado', REGRAS, "] as const", `${LINK('community', '
 mutante('Add members inventado', REGRAS, "] as const", `${LINK('members', '/team', 'Add members')}\n] as const`)
 mutante('instalar volta a aparecer no computador', PAINEL, '<LinhaInstalar className="kmc-row" onClick={go}>', '<a href="/install" /><LinhaInstalar className="kmc-row" onClick={go}>')
 mutante('sem seletor de língua', PAINEL, '<InterfaceLanguageSelect />', '')
-mutante('sem aparência', PAINEL, `<AppearanceSettingsButton compact={false} className="kmc-row" />`, '')
 mutante('Sign out fecha o menu', PAINEL, 'onClick={() => { if (!signingOut) onSignOut() }}', 'onClick={() => { onClose(); onSignOut() }}')
 mutante('Sign out sem disabled', PAINEL, 'disabled={signingOut}\n          aria-busy={signingOut}', 'aria-busy={signingOut}')
 mutante('visitante recebe saldo da conta', PAINEL, '{guest ? <div className="kmc-head">', '{false ? <div className="kmc-head">')
