@@ -124,3 +124,7 @@ node scripts/test-paginas-que-pagam-1012.mjs
 node scripts/test-cartoon-oferta-regional-2811.mjs
 # KINEO-FALA-LONGA-GRATIS-2212 — o filme grátis cuja fala passa de 15,5 s: ritmo de 1,08x, roteiro nosso encurta, texto da pessoa nunca
 node scripts/test-fala-longa-gratis-2212.mjs
+# KINEO-MESMA-PAGINA-2312 — a página é a mesma com e sem marca de origem; o domínio antigo mostra um aviso só
+node scripts/test-preco-igual-com-marca-2312.mjs
+node scripts/test-dominio-antigo-2611.mjs
+node scripts/test-create-entry-redirected-legacy-1012.mjs

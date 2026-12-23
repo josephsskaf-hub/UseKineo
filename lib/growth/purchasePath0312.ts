@@ -1,5 +1,3 @@
-import { CREATE_TRACKING_PARAM } from '../create/arrivalParams'
-
 export const CAMINHO_DA_COMPRA_0312: 'off' | 'on' = 'on'
 /** A missing session is expected for a visitor. A failed lookup does not identify a visitor. */
 export function confirmedVisitor(user: unknown, error?: { name?: string } | null) {
@@ -24,11 +22,12 @@ export function pricingTapMetadata(query: URLSearchParams) {
   return { taps_to_checkout: count, taps_to_checkout_origin: origin }
 }
 
-// Ad and search engines append their own tags to a link. A tag never changes which plans page a visitor receives.
-const planEntryAttribution = new Set(['intent_campaign', 'gclid', 'msclkid', 'fbclid', 'ttclid', 'ref'])
+// Only a parameter that this page acts on may change which plans page a visitor receives. Any other key (ad tags, analytics,
+// campaign fields, anything unknown) keeps the same page as the clean link.
+const PLAN_FUNCTIONAL_PARAM = /^(?:tier|promo|intro|preview|draft|resume|return|v|video_id|error|token|mp|tema|for|src|already_subscribed|(?:checkout|plan_fit|pf|editor|episode|taps?)_?[a-z0-9_]*)$/
 
 export function visitorPlanEntry(query: Record<string, string | string[] | undefined>) {
   if (query.from && query.from !== 'home_plans') return undefined
-  if (Object.keys(query).some(key => key !== 'from' && key !== 'billing' && !key.startsWith('utm_') && !planEntryAttribution.has(key) && !CREATE_TRACKING_PARAM.test(key))) return undefined
+  if (Object.keys(query).some(key => PLAN_FUNCTIONAL_PARAM.test(key))) return undefined
   return query.from === 'home_plans' || query.intent_campaign === 'home_news_bar_k4' ? 'starter' : 'basic'
 }
