@@ -32,7 +32,7 @@
   background: transparent;
   color: var(--toon-text);
   cursor: pointer;
-  font: 650 13px/1.2 var(--font-sans,system-ui),sans-serif;
+  font: 650 13px/1.2 var(--font-manrope,Manrope),Arial,sans-serif;
   border: 0;
   padding: 0;
 }
@@ -57,7 +57,7 @@
 .toon-cast button:focus-visible,.toon-paths button:focus-visible { outline: 2px solid var(--toon-accent); outline-offset: 2px; }
 .toon-cast button:disabled,.toon-paths button:disabled { opacity: .65; cursor: default; }
 .toon-path-heading { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 3px 0; }
-.toon-path-heading span { color: var(--toon-muted); font: 650 12px/1.25 var(--font-sans,system-ui),sans-serif; }
+.toon-path-heading span { color: var(--toon-muted); font: 650 12px/1.25 var(--font-manrope,Manrope),Arial,sans-serif; }
 .toon-path-heading button { display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border-radius:20px; background:rgba(255,255,255,.09); color:var(--toon-text); white-space:nowrap; flex:none; }
 .toon-path-options { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: 6px; }
 .toon-path-options button {
@@ -75,7 +75,7 @@
   background: color-mix(in srgb,var(--toon-accent) 12%,var(--toon-paper));
 }
 .toon-path-options button img { flex: none; }
-.toon-path-note { margin: 9px 0 0; color: var(--toon-muted); font: 500 12px/1.45 var(--font-sans,system-ui),sans-serif; }
+.toon-path-note { margin: 9px 0 0; color: var(--toon-muted); font: 500 12px/1.45 var(--font-manrope,Manrope),Arial,sans-serif; }
 @media(max-width:959px) {
   .cx-area[data-cartoon-world] .cx-coluna { position: relative; padding: 0 12px; margin-top: -16px; }
   .cx-area[data-cartoon-world] .film-ref-caption h2 { font-size: clamp(31px,9.4vw,48px); }
@@ -153,12 +153,14 @@
 .toon-grid button:is(:hover,[aria-pressed=true])::after {box-shadow:inset 0 0 0 3px #ffbd60}
 .toon-gallery button:focus-visible {outline:3px solid #ffdba1; outline-offset:2px}
 .toon-grid button img {width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
-.toon-grid button strong {font:750 clamp(12px,1.3vw,16px)/1.15 var(--font-sans,system-ui);position:absolute;bottom:10%;inset-inline-start:8%;color:#fff;z-index:1;text-shadow:0 1px 5px #000}
+.toon-grid button:is([data-guest-choice=tico],[data-cast-choice=tico]) img {object-position:50% 90%;transform:scale(1.35)}
+.toon-grid button:is([data-guest-choice=pipa],[data-cast-choice=pipa]) img {object-position:50% 68%;transform:scale(1.65)}
+.toon-grid button strong {font:750 clamp(12px,1.3vw,16px)/1.15 var(--font-manrope,Manrope),Arial,sans-serif;position:absolute;bottom:10%;inset-inline-start:8%;color:#fff;z-index:1;text-shadow:0 1px 5px #000}
 .cx-area .film-ref.toon-portrait {isolation:isolate;padding:0;margin:0;position:relative;overflow:hidden;border-radius:20px;background:#0e1621;cursor:default}
 .toon-portrait img {position:absolute;inset:0;display:block;object-fit:cover;object-position:center 43%;width:100%;height:100%}
 .toon-portrait figcaption {position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6%;color:#fff;background:linear-gradient(180deg,transparent 40%,#080e18cf 100%);text-align:start;text-shadow:0 2px 12px #0009}
 .toon-portrait strong {font:600 clamp(36px,5vw,84px)/1.04 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:-.05em}
-.toon-portrait span {font:800 10px/1.3 var(--font-sans,system-ui);letter-spacing:.15em;text-transform:uppercase;padding:7px 11px;position:absolute;top:6%;border-radius:18px;background:#08111cb5}
+.toon-portrait span {font:800 10px/1.3 var(--font-manrope,Manrope),Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;padding:7px 11px;position:absolute;top:6%;border-radius:18px;background:#08111cb5}
 .toon-portrait em {font:500 clamp(16px,1.6vw,24px)/1.3 var(--font-manrope,Manrope),Arial,sans-serif;color:#e9e4dc}
 @media(max-width:640px){
   .toon-gallery header{padding:12px}
