@@ -12,8 +12,10 @@ const F = {
   opening: HOME + 'Abertura.tsx', create: HOME + 'Criar.tsx', steps: HOME + 'Passos.tsx', wall: HOME + 'Parede.tsx', plans: HOME + 'Planos.tsx',
   home: HOME + 'HomeZero.tsx', hooks: HOME + 'emCena.ts', css: HOME + 'homeZero.css', label: HOME + 'Rotulo.tsx',
   scenes: 'lib/home/homeZeroCenas.ts', films: 'lib/home/homeZeroParede.ts', text: 'lib/home/homeZeroTexto.ts',
-  cast: 'lib/kidsCartoon/kidsCartoon.ts', box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx',
+  cast: 'lib/kidsCartoon/kidsCartoon.ts', box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx', page: 'app/page.tsx', bridge: 'lib/growth/homeReferralBridge.ts',
 }
+/** Folders whose films carry the mark of the free version in the picture. Checked frame by frame on 23/12. */
+const MARKED = /curation-sep|home-real-0812|examples-hd-sep24|examples-sep24|home-films-sep24/
 const count = (text, pattern) => (text.match(pattern) || []).length
 const exists = url => assert.ok(fs.statSync('public' + url, { throwIfNoEntry: false })?.size > 0, 'missing file ' + url)
 
@@ -46,6 +48,13 @@ function fps(file) {
     return Math.round(frames * scale / time)
   }
   throw Error('no video track in ' + file)
+}
+
+/** Width and height of an MP4, read from the picture entry of its video track. */
+function size(file) {
+  const b = fs.readFileSync(file), at = b.indexOf('avc1', b.indexOf('stsd'), 'latin1')
+  assert.ok(at > 0, 'no picture entry in ' + file)
+  return [b.readUInt16BE(at + 28), b.readUInt16BE(at + 30)]
 }
 
 /** What the server sends, with and without an account, in one language. */
@@ -112,7 +121,16 @@ function check(overrides = {}) {
   const { PAREDE_ZERO, FILEIRAS_ZERO, PLANOS_ZERO, GRANDES_ZERO } = load(F.films)
   assert.deepEqual(FILEIRAS_ZERO.flat().sort(), Object.keys(PAREDE_ZERO).sort(), 'every film of the wall once')
   assert.equal(FILEIRAS_ZERO.flat().length, 30)
-  for (const f of Object.values(PAREDE_ZERO)) if (f.src.startsWith('/')) exists(f.src)
+  for (const f of Object.values(PAREDE_ZERO)) {
+    exists(f.src)
+    assert.match(f.src, /^\/previews\//, 'Watch opens the film, not the small clip: ' + f.id)
+  }
+  // A paid plan never shows, or opens, a film with the mark of the free version.
+  for (const id of [...PLANOS_ZERO, ...GRANDES_ZERO]) assert.doesNotMatch(PAREDE_ZERO[id].src, MARKED, 'free mark in a paid plan: ' + id)
+  for (const [name, list, least] of [['plans', PLANOS_ZERO, 14], ['large', GRANDES_ZERO, 2]]) {
+    assert.equal(new Set(list).size, list.length, 'repeated film: ' + name)
+    assert.ok(list.length >= least, 'too few films: ' + name)
+  }
   const clips = [...FILEIRAS_ZERO.flat(), ...PLANOS_ZERO, ...GRANDES_ZERO.map(id => id + '-g')]
   for (const id of new Set(clips)) {
     exists(`/home-zero/parede/${id}.mp4`)
@@ -130,12 +148,32 @@ function check(overrides = {}) {
   assert.match(src.css, /\.hz \.hz-criar li>span \{ display:block;[^}]*opacity:0;/, 'the line keeps its place')
   assert.doesNotMatch(src.css, /\.hz-criar li(?:\.acesa)?>span \{[^}]*(?:display:none|height:0|position:absolute)/)
 
+  // Sharp where it is drawn: the one big film takes 708 x 810 dots on a phone at 2x, and the largest of the others 346.
+  for (const id of GRANDES_ZERO) {
+    assert.ok(size('public' + PAREDE_ZERO[id].src)[0] >= 720, 'original of ' + id)
+    const [w, h] = size('public/home-zero/parede/' + id + '-g.mp4')
+    assert.ok(w >= 708 && h >= 810, 'large clip ' + id)
+  }
+  for (const id of PLANOS_ZERO) assert.ok(size('public/home-zero/parede/' + id + '.mp4')[0] >= 346, 'clip width ' + id)
+  assert.deepEqual(PLANOS_ZERO.filter(id => GRANDES_ZERO.includes(id)), [], 'one film in two plans')
+
   // The same page for everybody, no price typed by hand, no engine that left the house.
   for (const k of ['opening', 'create', 'steps', 'wall', 'plans', 'home', 'hooks', 'label', 'scenes', 'films', 'text']) {
     assert.doesNotMatch(src[k], /userAgent|referrer|country|geolocation/i, 'same page for everybody: ' + k)
     assert.doesNotMatch(src[k], /[$€£]\s?\d|R\$|\bUS\$/, 'typed price: ' + k)
     assert.doesNotMatch(src[k], /minimax|hailuo|\bH3\b/, 'engine: ' + k)
   }
+
+  // An ad click, a campaign link, any browser and any country get the page everybody gets.
+  const { homeReferralBridgeSource } = load(F.bridge)
+  const click = ['gclid', 'gad_source', 'gad_campaignid', 'gbraid', 'wbraid', 'srsltid', 'msclkid', 'fbclid', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']
+  for (const from of [null, 'https://www.google.com/', 'https://www.bing.com/']) {
+    for (const key of click) assert.equal(homeReferralBridgeSource({ [key]: 'x1' }, from), null, 'same page with ' + key)
+    for (const ad of ['google', 'bing', 'youtube']) assert.equal(homeReferralBridgeSource({ utm_source: ad, utm_medium: 'cpc', gclid: 'x1' }, from), null, 'same page with utm_source ' + ad)
+  }
+  const code = src.page.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
+  assert.deepEqual([...new Set(code.match(/headers\(\)\.\w+\([^)]*\)/g))], ["headers().get('referer')"], 'headers the home reads')
+  assert.doesNotMatch(code, /user-agent|ip-country|cookies\(|gclid|gad_|utm_/i, 'what the home reads')
 
   // Plans: after the questions, and each tab goes to its own checkout.
   const landing = src.landing.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
@@ -207,6 +245,14 @@ const broken = [
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],
   [F.landing, '&billing=annual`, isSignedIn)', '`, isSignedIn)', /annual checkout/],
   [F.text, "'Generate video': ['Gerar vídeo'", "'Generate video': [''", /translation of Generate video/],
+  [F.films, "P + 'galeria/lion.mp4'", "'/home-zero/parede/leao.mp4'", /Watch opens the film/],
+  [F.films, "['lamen', 'lobinho',", "['lamen', 'aviao',", /free mark in a paid plan: aviao/],
+  [F.films, "['aguia', 'farol',", "['neve', 'farol',", /free mark in a paid plan: neve/],
+  [F.films, "motion-surf-0611.mp4", "galeria/lion.mp4", /original of surfe/],
+  [F.films, "'mago', 'kungfu']", "'mago', 'pompeia']", /clip width pompeia/],
+  [F.page, "headers().get('referer')", "headers().get('x-vercel-ip-country')", /headers the home reads/],
+  [F.page, "firstSearchParam(searchParams, HOME_PREVIEW_PARAM)", "firstSearchParam(searchParams, 'gclid')", /what the home reads/],
+  [F.bridge, "utmSource: first(searchParams?.utm_source)", "utmSource: first(searchParams?.gclid) ? 'chatgpt' : first(searchParams?.utm_source)", /same page with/],
   [F.home, 'if (!zero || !menu) return', 'if (!zero || !menu || document.referrer) return', /same page for everybody/],
 ]
 for (const [file, from, to, reason] of broken) {
