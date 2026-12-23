@@ -14,14 +14,14 @@ import { CAIXA_CLIQUE_EVENTO, CAIXA_SEM_LEITURA, lerCaixa, linhasAindaValidas, l
 
 const PAINEL_ID = 'kineo-caixa-presente-painel'
 
-function GiftIcon({ id }: { id: CaixaLinha['id'] }) {
+export function GiftIcon({ id }: { id: CaixaLinha['id'] }) {
   const path = id === 'afiliado' ? 'M4 19h16M6 15v-3m6 3V8m6 7V4'
     : id === 'claude' || id === 'chatgpt' ? 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 8l5 3-5 3z'
     : 'M3 6h18v13H3zM3 10h18M8 6l2 4m4-4 2 4'
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', color: 'var(--accent)' }}><path d={path} /></svg>
 }
 
-function RelogioDoAnual({ venceEmMs, aoVencer }: { venceEmMs: number; aoVencer: () => void }) {
+export function RelogioDoAnual({ venceEmMs, aoVencer }: { venceEmMs: number; aoVencer: () => void }) {
   const [agoraMs, setAgoraMs] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => {

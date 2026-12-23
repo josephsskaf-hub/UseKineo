@@ -41,10 +41,28 @@ function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
   }, [raiz])
 }
 
+/** O Create da barra é o mesmo botão da abertura: só aparece quando o grande saiu da tela. */
+export function useCreateDepoisDaAbertura(raiz: RefObject<HTMLDivElement>) {
+  useEffect(() => {
+    const menu = raiz.current?.closest('main')?.querySelector<HTMLElement>(':scope > nav')
+    const grande = raiz.current?.querySelector('.hz-vai')
+    if (!menu || !grande) return
+    if (typeof IntersectionObserver !== 'function') { menu.dataset.criar = ''; return }
+    // A folga de cima é a altura da barra: escondido atrás dela, o botão grande já não conta.
+    const olho = new IntersectionObserver(vistos => {
+      if (vistos[vistos.length - 1].isIntersecting) delete menu.dataset.criar
+      else menu.dataset.criar = ''
+    }, { rootMargin: '-64px 0px 0px 0px' })
+    olho.observe(grande)
+    return () => { olho.disconnect(); delete menu.dataset.criar }
+  }, [raiz])
+}
+
 export default function HomeZero({ signedIn, openingOwner, play, editorLink, chat, free }: Props) {
   const t = useTextoZero()
   const raiz = useRef<HTMLDivElement>(null)
   useMenuSobreOFilme(raiz)
+  useCreateDepoisDaAbertura(raiz)
   return <div ref={raiz} className="hz">
     <Abertura signedIn={signedIn} openingOwner={openingOwner} play={play} />
     <Passos />

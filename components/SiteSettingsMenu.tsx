@@ -8,10 +8,16 @@ import { InterfaceLanguageSelect, useUiCopy } from '@/components/InterfaceLangua
 import { createClient } from '@/lib/supabase/client'
 import { sairDaConta } from '@/lib/auth/sairDaContaCliente'
 import AccountMenuTrigger from '@/components/AccountMenuTrigger'
+import { useAccountActor } from '@/components/AccountActorContext'
 import { useAccountMenuScope } from '@/components/AccountMenuScope'
+import ContaDoTopo from '@/components/ContaDoTopo'
+import { accountOpensHere } from '@/lib/ui/accountMenu'
 
 export default function SiteSettingsMenu({ signedIn }: { signedIn?: boolean }) {
   const menuScope = useAccountMenuScope()
+  const actor = useAccountActor()
+  // Quem entrou vê a própria conta; a engrenagem fica para o visitante, que só tem ajustes.
+  if (menuScope && accountOpensHere(signedIn, actor)) return <ContaDoTopo signedIn={signedIn} />
   if (menuScope) return <AccountMenuTrigger signedIn={signedIn} className="appearance-icon site-settings-trigger" />
   return <LegacySiteSettingsMenu signedIn={signedIn} />
 }

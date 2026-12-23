@@ -33,6 +33,6 @@ export default function CreateNavConta() {
       <summary title="Credits and pricing"><NavCreditsBadge labelOnly /><span aria-hidden="true">⌄</span></summary>
       <Link href={CREATE_NAV_PRICING_HREF} className="ct-nav-link" data-create-nav="pricing">Pricing</Link>
     </details>}
-    <SiteSettingsMenu />
+    <SiteSettingsMenu signedIn />
   </div>
 }

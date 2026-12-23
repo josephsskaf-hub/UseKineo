@@ -1,6 +1,7 @@
 'use client'
 
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
+import { useAccountMenuScope } from '@/components/AccountMenuScope'
 import KineoBolt, { KineoBrandIcon } from '@/components/KineoBolt'
 
 import Link from 'next/link'
@@ -32,6 +33,8 @@ interface TopBarProps {
 // inline Sign in button for guests, so the duplicate header tail was just
 // noise. The TopBar now keeps only the breadcrumb + Pro badge.
 export default function TopBar({ title, subtitle, onMenuToggle, isPro, isLoggedIn, presente }: TopBarProps) {
+  // Com a conta aberta, o botão da conta leva o nome, o plano e o presente (que virou linha do menu).
+  const contaNaBarra = useAccountMenuScope() !== null && isLoggedIn === true
   return (
     <div
       className="kineo-topbar flex items-center gap-3 flex-shrink-0 sticky top-0 z-30 px-4 sm:px-6"
@@ -97,14 +100,14 @@ export default function TopBar({ title, subtitle, onMenuToggle, isPro, isLoggedI
           was removed on every page per Joseph: the sidebar entry is the single
           nav home for the Avatar product; the top bar stays clean. */}
       <div className="ml-auto flex items-center gap-2 flex-shrink-0">
-        <div className="kineo-topbar-extras flex items-center gap-2">{/* KINEO-CELULAR-A-0611 — no celular, idioma e aparência moram na gaveta */}
+        {!contaNaBarra && <div className="kineo-topbar-extras flex items-center gap-2">{/* KINEO-CELULAR-A-0611 — no celular, idioma e aparência moram na gaveta */}
           <SiteSettingsMenu />
-        </div>
-        {presente}
+        </div>}
+        {contaNaBarra ? null : presente}
         {/* Push #098 — header credits badge. Red link to /pricing when 0,
             amber when <=5 and not Pro, neutral otherwise. */}
         <CreditsBadge isPro={isPro} isLoggedIn={isLoggedIn} />
-        {isPro && (
+        {isPro && !contaNaBarra && (
           <div
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
             style={{
@@ -120,6 +123,7 @@ export default function TopBar({ title, subtitle, onMenuToggle, isPro, isLoggedI
             Pro
           </div>
         )}
+        {contaNaBarra && <SiteSettingsMenu signedIn />}
       </div>
     </div>
   )

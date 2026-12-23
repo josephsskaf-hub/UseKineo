@@ -39,7 +39,7 @@ function carregar(fontes) {
   const exec = (arq) => {
     const rel = arq.slice(ROOT.length + 1).replace(/\\/g, '/')
     const trocado = Object.hasOwn(fontes, rel)
-    const c = trocado || rel === PAINEL ? cache : cacheFixo
+    const c = trocado || rel === PAINEL || rel === 'components/PresenteNoMenu.tsx' ? cache : cacheFixo
     if (c.has(arq)) return c.get(arq).exports
     const mod = { exports: {} }
     c.set(arq, mod)
@@ -50,6 +50,7 @@ function carregar(fontes) {
       if (id === 'react-dom') return { createPortal: (no) => no }
       if (id === 'next/link') return { __esModule: true, default: ({ href, className, children }) => React.createElement('a', { href, className }, children) }
       if (id.startsWith('@/')) return exec(resolver(id))
+      if (id.startsWith('.')) return exec(resolver('@/' + join(dirname(rel), id).replace(/\\/g, '/')))
       return require(id)
     }
     new Function('module', 'exports', 'require', js)(mod, mod.exports, req)
@@ -60,8 +61,8 @@ function carregar(fontes) {
 
 const base = { email: 'maria@example.com', displayName: 'Maria', plan: 'basic', credits: 34, onClose() {}, onSignOut() {} }
 const LINHAS = [
-  ['Library', '/library'], ['Profile', '/account?tab=profile'], ['Usage &amp; activity', '/account?tab=usage'],
-  ['Help', '/support'], ['Affiliate program', '/affiliate'],
+  ['Library', '/library'], ['Usage &amp; activity', '/account?tab=usage'], ['Profile', '/account?tab=profile'], ['Billing', '/account?tab=billing'],
+  ['Affiliate program', '/affiliate'], ['Help', '/support'],
 ]
 
 // The Library tab and account menu share the primary interface dictionary.
@@ -125,13 +126,31 @@ function verificar(fontes = {}) {
   const iLingua = semCss.indexOf('kineo-interface-language')
   const iAparencia = semCss.indexOf('appearance-settings-row')
   const iSair = semCss.indexOf('kmc-row-out')
-  const iUltimoLink = semCss.indexOf('/affiliate')
+  const iUltimoLink = semCss.indexOf('/support')
   checa(iUltimoLink > 0 && iLingua > iUltimoLink && iAparencia > iLingua && iSair > iAparencia, 'ordem: links, Language, Appearance, Sign out')
   checa(iSair > 0 && !/<a |<button|<select/.test(semCss.slice(iSair)), 'nada depois de Sign out')
   checa(/<select class="kineo-interface-language"[\s\S]*?English/.test(creator), 'Language reaproveita o seletor da casa')
   checa(pn.includes('<InterfaceLanguageSelect />') && pn.includes('<AppearanceSettingsButton compact={false}'), 'usa os componentes existentes de língua e aparência')
   checa(corpo(creator).includes('Maria') && corpo(html({ displayName: '', email: 'a@b.co' })).includes('a@b.co'), 'nome, ou e-mail quando não há nome')
   checa(/data-clarity-mask="true"[^>]*>Maria/.test(creator), 'identidade continua mascarada na gravação de sessão')
+  // 23/12 — cabeçalho: nome, e-mail da conta e plano; o e-mail também mascarado, e uma vez só quando faz as vezes do nome.
+  checa(/kmc-email"[^>]*data-clarity-mask="true"[^>]*>maria@example\.com</.test(semCss) && /kmc-plan[^>]*>Creator</.test(semCss), 'cabeçalho com nome, e-mail mascarado e plano')
+  checa(corpo(html({ displayName: '', email: 'a@b.co' })).split('a@b.co').length === 2, 'sem nome, o e-mail aparece uma vez')
+  checa(/data-clarity-mask="true"[^>]*>M</.test(semCss), 'a inicial também vai mascarada')
+  // Quatro grupos: a conta, o resto, o aparelho e a saída.
+  const grupos = semCss.split('<div class="kmc-sep"></div>').slice(1)
+  const tem = (i, ...textos) => textos.every(x => grupos[i]?.includes(x))
+  checa(grupos.length === 4 && tem(0, 'Library', 'Usage &amp; activity', 'Profile', 'Billing') && tem(1, 'Affiliate program', 'Gifts and offers', 'Help') && tem(2, 'Install Kineo', 'Language', 'Appearance') && tem(3, 'Sign out'), 'as linhas ficam em quatro grupos')
+  // O presente da barra virou linha: fechado, mudo, e só abre no toque.
+  for (const [quem, h] of [['conta', semCss], ['visitante', guest]]) {
+    checa((h.match(/<button[^>]*aria-expanded="false"[^>]*>(?:(?!<\/button>)[\s\S])*Gifts and offers/g) ?? []).length === 1 && !h.includes('/kineo-in-claude'), 'presente: uma linha fechada no menu (' + quem + ')')
+  }
+  const presente = fonte('components/PresenteNoMenu.tsx')
+  checa(presente.includes('trackClosedEvent(CAIXA_CLIQUE_EVENTO, { entry: linha.id, visitor: visitante })') && presente.includes('href={linha.href}') && presente.includes('linhasDaCaixa(leituras, Date.now())') && presente.includes('linhasDoVisitante()'), 'presente: mesmas linhas, mesmo destino e mesma medição da caixa')
+  // O botão da conta: quem é, sem chutar.
+  checa([[true, undefined, true], [true, 'a', true], [undefined, 'a', true], [undefined, undefined, false], [undefined, null, false], [true, null, false], [false, 'a', false]].every(([s, a, r]) => regras.accountOpensHere(s, a) === r), 'o botão da conta só entra para quem está logado')
+  checa(regras.accountDisplayName({ email: 'ana.p@b.co', user_metadata: { full_name: ' ' } }) === 'ana.p' && regras.accountDisplayName({ email: 'a@b.co', user_metadata: { full_name: 'Ana Paula' } }) === 'Ana Paula', 'nome da conta, ou o começo do e-mail')
+  checa(regras.accountFirstName('Ana Paula Reis') === 'Ana' && regras.accountFirstName('ana@b.co') === 'ana' && regras.accountInitial('émile') === 'É' && regras.accountInitial('') === '', 'primeiro nome e inicial')
 
   // ── 3. sem top-up, sem comunidade, sem membros, sem preço ──
   const planos = ['free', 'starter', 'basic', 'pro', 'business', 'autopilot', null].map((plan) => corpo(html({ plan })))
@@ -178,7 +197,7 @@ function verificar(fontes = {}) {
   checa(R(f({}), true)?.kind === 'active', 'pago sem data (PayPal, Stripe fora): "Active subscription"')
   checa(R(f({}), false) === null, 'conta sem assinatura: nenhuma linha')
   checa(pn.includes("fetch('/api/me/subscription', { cache: 'no-store' })"), 'a data vem de /api/me/subscription')
-  checa(/\{renewal && \(/.test(pn) && /href="\/account\?tab=billing"/.test(pn), 'cobrança a um clique, na linha da data')
+  checa(/\{renewal && \(/.test(pn) && planos.every((h) => h.split('href="/account?tab=billing"').length === 2), 'cobrança a um clique, em todos os planos')
 
   // ── 6. o que não pode voltar ──
   checa(pn.includes('createPortal(node, document.body)'), 'KINEO-PAINEL-PORTAL-2026-10-05: portal para o <body>')
@@ -259,6 +278,13 @@ mutante('visitante recebe saldo da conta', PAINEL, '{guest ? <div className="kmc
 mutante('menu aceita clique antes da hidratação', TRIGGER, 'disabled={!mounted}', '')
 mutante('sessão fecha o menu', TRIGGER, 'setPurchase(null) }, [pathname])', 'setPurchase(null) }, [pathname, signedIn])')
 mutante('preços mostram recarga antes do clique', PRICING, 'offer && open && <BuyCreditsModal', 'offer && <BuyCreditsModal')
+mutante('Billing some do menu', REGRAS, "{ id: 'billing', href: '/account?tab=billing',", "{ id: 'billing', href: '/account',")
+mutante('presente some do menu da conta', PAINEL, '<PresenteNoMenu visitante={false} onNavigate={go} />', '')
+mutante('presente some do menu do visitante', PAINEL, '<PresenteNoMenu visitante onNavigate={go} />', '')
+mutante('presente abre sozinho', 'components/PresenteNoMenu.tsx', 'const [aberto, setAberto] = useState(false)', 'const [aberto, setAberto] = useState(true)')
+mutante('presente sem medição', 'components/PresenteNoMenu.tsx', 'void trackClosedEvent(CAIXA_CLIQUE_EVENTO, { entry: linha.id, visitor: visitante })', '')
+mutante('e-mail sem máscara', PAINEL, 'className="kmc-email" dir="auto" data-clarity-mask="true"', 'className="kmc-email" dir="auto"')
+mutante('visitante vê o botão da conta', REGRAS, 'if (signedIn === false || actor === null) return false', '')
 mutante('sem "Signing out…"', PAINEL, "t(signingOut ? 'Signing out…' : 'Sign out')", "t('Sign out')")
 mutante('Esc fecha durante a saída', PAINEL, 'if (!signingOut) onClose()', 'onClose()')
 mutante('sem portal', PAINEL, 'return createPortal(node, document.body)', 'return node')

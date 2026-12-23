@@ -331,7 +331,7 @@ async function problemas(mut = {}) {
   // ─── A costura e o que não pode existir ──────────────────────────────────────────────────────────────────────────────────────
   const semComentario = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
   checa('shell: só para quem está logado', fonte(F.shell).includes('presente={isLoggedIn ? <CaixaDePresente0511 /> : null'))
-  checa('barra de cima: o presente vem antes do chip de créditos', /\{presente\}\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*<CreditsBadge/.test(fonte(F.topo)))
+  checa('barra de cima: o presente vem antes do chip de créditos', /\{contaNaBarra \? null : presente\}\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)*<CreditsBadge/.test(fonte(F.topo)))
   checa('marcado no código', ['regra', 'comp', 'shell', 'topo'].every((k) => fonte(F[k]).includes('KINEO-CAIXA-PRESENTE-0511')))
   const compCodigo = semComentario(fonte(F.comp))
   checa('sem bolinha, sem animação, sem guardar no navegador', !/animate-|\bpulse\b|ping|badge|localStorage|sessionStorage|trackEvent/i.test(compCodigo))

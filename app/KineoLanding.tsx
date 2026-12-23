@@ -1,6 +1,6 @@
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import { ADS_VISIVEL, RECREATE_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011 — dono 30/11: Recreate sai do menu de cima
-import { ACCOUNT_MENU_MAY_RENDER } from '@/lib/ui/unifiedAccountMenu'
+import { ACCOUNT_MENU_MAY_RENDER, ACCOUNT_MENU_RELEASE } from '@/lib/ui/unifiedAccountMenu'
 import Kling4TrialNotice from '@/components/Kling4TrialNotice'
 
 import KineoBolt, { KineoBrandIcon } from '@/components/KineoBolt'
@@ -1205,6 +1205,13 @@ export default function KineoLanding({
       </section>
 
       </MobileDetails>
+  // O canto direito do topo. Quem entrou: créditos e, na ponta, a conta. Visitante: ajustes, presente e Log in.
+  const ajustes = <SiteSettingsMenu signedIn={isSignedIn} />
+  // Na home nova o Create abre a fila e fica escondido enquanto o botão grande está na tela (components/homeZero): ele cresce para o
+  // lado vazio, e nada do que já estava ali sai do lugar.
+  const criar = initialUser
+    ? <Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link>
+    : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>
   const planosZero = homeZero ?
       <div className="hz">
         <Planos signedIn={isSignedIn}
@@ -1310,16 +1317,17 @@ export default function KineoLanding({
 
           </div>
         <div className="nav-right">
+          {homeZero && criar}
           {showPlans && <HomePlansButton mobile />}
-          <SiteSettingsMenu signedIn={isSignedIn} />
-          {/* KINEO-HOME-TOPO-0511 — fundador 05/11: "cadê o presentinho?". Fora do .nav-cta, que some no celular; à esquerda de Log in para visitante e dos créditos para quem entrou. */}
-          <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />
+          {!initialUser && ajustes}
+          {/* KINEO-HOME-TOPO-0511 — fundador 05/11: "cadê o presentinho?". Fora do .nav-cta, que some no celular; à esquerda de Log in para visitante. Para quem entrou, o presente é uma linha do menu da conta (components/PresenteNoMenu.tsx). */}
+          {(!initialUser || ACCOUNT_MENU_RELEASE !== 'public') && <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />}
           {/* KINEO-NAV-4-ITENS-2026-09-25 — "Log in" em texto ao lado do CTA de
               cadastro, so para visitante; no celular ele mora no menu. */}
           {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
-          {initialUser
-            ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link></div>
-            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
+          {initialUser && <div className="nav-cta"><NavCreditsBadge opensAccount />{!homeZero && criar}</div>}
+          {!initialUser && !homeZero && criar}
+          {initialUser && ajustes}
           <div className="nav-toggle-wrap">
             <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
             <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>

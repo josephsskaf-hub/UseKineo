@@ -16,7 +16,10 @@
 //   · preço do plano: dizia "/mo" também para quem paga anual.
 //   · bloco da biblioteca e medidor de armazenamento: viraram a linha "My videos". O medidor segue em /library
 //     (KINEO-NOITE2-2026-08-17), e nenhum guardião pedia os números aqui.
-//   · "Manage billing": virou o link "Billing" ao lado da data, para cancelar seguir a um clique.
+//   · "Manage billing": virou a linha "Billing", logo abaixo dos créditos, para cancelar seguir a um clique.
+//
+// 23/12 — cabeçalho com nome, e-mail e plano; as linhas em grupos (a conta, o resto, o aparelho, a saída) e o presente da barra
+// de cima virou linha daqui. Nenhuma linha saiu.
 //
 // O QUE NÃO PODE VOLTAR:
 //   · KINEO-PAINEL-PORTAL-2026-10-05: o menu fica no <body>, senão o conteúdo do Studio de vidro passa na frente dele.
@@ -32,14 +35,17 @@ function portal(node: React.ReactNode) {
   if (typeof document === 'undefined') return null
   return createPortal(node, document.body)
 }
+import PresenteNoMenu from '@/components/PresenteNoMenu'
 import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
 import { InterfaceLanguageSelect, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { READ_FAILED_LABEL } from '@/lib/creditsReadFailure'
 import {
   ACCOUNT_MENU_LINKS,
+  ACCOUNT_MENU_OWN_ROWS,
   ACCOUNT_MENU_WIDTH_PX,
   accountCreditMeter,
+  accountInitial,
   accountPlanCanUpgrade,
   accountPlanIsSubscribed,
   accountPlanName,
@@ -153,6 +159,12 @@ export default function AccountPanel({
   const renewal = accountRenewalLine(sub, accountPlanIsSubscribed(planKey))
   const dateOf = (at: Date) => at.toLocaleDateString(language, { month: 'short', day: 'numeric', year: 'numeric' })
 
+  const link = (row: typeof ACCOUNT_MENU_LINKS[number]) => (
+    <Link key={row.id} href={row.href} onClick={go} className="kmc-row" data-page={row.id}>
+      <RowIcon d={row.icon} />
+      <span>{t(row.label)}</span>
+    </Link>
+  )
   const close = placement && <button type="button" className="kmc-close" aria-label={t('Close')}
     disabled={signingOut} onClick={dismiss}>×</button>
 
@@ -166,9 +178,10 @@ export default function AccountPanel({
         id={id} data-unified-account={placement ? '' : undefined} style={placement && { bottom: 'auto', ...placement }}>
         {guest ? <div className="kmc-head"><b className="kmc-who">{t('Account')}</b>{close}</div> : <>
         <div className="kmc-head">
-          <div className="kmc-avatar" aria-hidden="true">{(displayName || email || 'U')[0]?.toUpperCase()}</div>
+          <div className="kmc-avatar" data-clarity-mask="true" aria-hidden="true">{accountInitial(displayName || email || 'U')}</div>
           <div className="kmc-who">
-            <div className="kmc-name" data-clarity-mask="true">{displayName || email}</div>
+            <div className="kmc-name" dir="auto" data-clarity-mask="true">{displayName || email}</div>
+            {displayName && email && displayName !== email && <div className="kmc-email" dir="auto" data-clarity-mask="true">{email}</div>}
             {planName && <div className="kmc-plan" data-paid={accountPlanIsSubscribed(planKey) || undefined}>{planName}</div>}
           </div>
           {close}
@@ -195,7 +208,6 @@ export default function AccountPanel({
               {renewal.kind === 'cancels' && <span data-warn="true">{t('Cancels on')} <b>{dateOf(renewal.at)}</b> · {t('access until then')}</span>}
               {renewal.kind === 'due' && <span data-warn="true">{t('Payment issue — update your card')}</span>}
               {renewal.kind === 'active' && <span>{t('Active subscription')}</span>}
-              <Link href="/account?tab=billing" onClick={go} className="kmc-billing">{t('Billing')}</Link>
             </div>
           )}
         </div>
@@ -215,13 +227,12 @@ export default function AccountPanel({
 
         <div className="kmc-sep" />
         <div className="kmc-pages">
-          {ACCOUNT_MENU_LINKS.map((row) => (
-            <Link key={row.id} href={row.href} onClick={go} className="kmc-row" data-page={row.id}>
-              <RowIcon d={row.icon} />
-              <span>{t(row.label)}</span>
-            </Link>
-          ))}
+          {ACCOUNT_MENU_LINKS.filter(row => ACCOUNT_MENU_OWN_ROWS.includes(row.id)).map(link)}
         </div>
+        <div className="kmc-sep" />
+        {ACCOUNT_MENU_LINKS.filter(row => row.id === 'affiliate').map(link)}
+        <PresenteNoMenu visitante={false} onNavigate={go} />
+        {ACCOUNT_MENU_LINKS.filter(row => row.id !== 'affiliate' && !ACCOUNT_MENU_OWN_ROWS.includes(row.id)).map(link)}
         <div className="kmc-sep" />
         </>}
         {loading ? <p className="kmc-status" role="status">{t('Loading…')}</p> : <>
@@ -245,6 +256,7 @@ export default function AccountPanel({
             <RowIcon d="M12 19V5M6 11l6-6 6 6" />
             <span>{t('See plans')}</span>
           </Link>
+          <PresenteNoMenu visitante onNavigate={go} />
         </> : <button
           // KINEO-SAIR-DA-CONTA-1510 — o painel NÃO fecha mais no clique: fechava antes de qualquer resposta e a
           // pessoa, sem ver nada acontecer, clicava de novo. Agora fica aberto, desligado, dizendo "Signing out…".
@@ -270,15 +282,17 @@ export default function AccountPanel({
 // Só tokens do tema: claro e escuro saem daqui sem regra própria.
 const MENU_CSS = `
 .kmc-backdrop{position:fixed;inset:0;z-index:75;background:transparent}
-.kmc{position:fixed;left:14px;bottom:72px;z-index:76;width:min(${ACCOUNT_MENU_WIDTH_PX}px,calc(100vw - 24px));max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--modal-shadow);color:var(--text);animation:kmc-in .12s ease-out}
+.kmc{position:fixed;left:14px;bottom:72px;z-index:76;width:min(${ACCOUNT_MENU_WIDTH_PX}px,calc(100vw - 24px));max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:var(--modal-shadow);color:var(--text);animation:kmc-in .12s ease-out}
 @keyframes kmc-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .kmc-head{display:flex;align-items:center;gap:11px;padding:6px 8px 10px;min-width:0}
-.kmc-avatar{width:38px;height:38px;flex-shrink:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:.95rem;font-weight:800}
+.kmc-avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--text) 14%,transparent);color:var(--text);font-size:1.05rem;font-weight:700}
 .kmc-who{min-width:0;flex:1}
 .kmc-name{font-size:.88rem;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kmc-plan{margin-top:1px;font-size:.74rem;font-weight:600;color:var(--muted)}
+.kmc-who [dir=auto]{text-align:match-parent}
+.kmc-email{font-size:.82rem;line-height:1.4;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kmc-plan{font-size:.82rem;line-height:1.4;font-weight:600;color:var(--text2)}
 .kmc-plan[data-paid]{color:var(--accent)}
-.kmc-credits{margin:0 2px 5px;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.kmc-credits{margin:0}
 .kmc-credits-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;min-width:0}
 .kmc-credits-n{font-size:1.3rem;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--text)}
 .kmc-credits-line[data-low] .kmc-credits-n{color:var(--warning)}
@@ -289,10 +303,8 @@ const MENU_CSS = `
 .kmc-renew{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:9px;font-size:.73rem;line-height:1.35;color:var(--muted)}
 .kmc-renew b{font-weight:600;color:var(--text2)}
 .kmc-renew [data-warn],.kmc-renew [data-warn] b{color:var(--warning)}
-.kmc-billing{flex-shrink:0;font-weight:600;color:var(--accent);text-decoration:none;border-radius:4px}
-.kmc-billing:hover{text-decoration:underline}
-.kmc-sep{flex-shrink:0;height:1px;margin:4px 8px;background:var(--border)}
-.kmc .kmc-row{display:flex;align-items:center;gap:11px;flex-shrink:0;width:100%;min-height:38px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--text2);font:inherit;font-size:.84rem;font-weight:500;line-height:1.2;text-align:start;text-decoration:none;cursor:pointer}
+.kmc-sep{flex-shrink:0;height:1px;margin:7px 10px;background:var(--border)}
+.kmc .kmc-row{display:flex;align-items:center;gap:11px;flex-shrink:0;width:100%;min-height:38px;padding:7px 10px;border:0;border-radius:12px;background:transparent;color:var(--text2);font:inherit;font-size:.84rem;font-weight:500;line-height:1.2;text-align:start;text-decoration:none;cursor:pointer}
 .kmc .kmc-row>svg{width:16px;height:16px;flex-shrink:0;color:var(--muted)}
 .kmc .kmc-row:hover{background:var(--card2);color:var(--text)}
 .kmc .kmc-row:hover>svg{color:var(--text)}
@@ -305,40 +317,40 @@ const MENU_CSS = `
 .kmc .kmc-row-out:hover:not(:disabled),.kmc .kmc-row-out:hover:not(:disabled)>svg{color:var(--danger)}
 .kmc .kmc-row-out:disabled{cursor:progress;opacity:.7}
 .kmc a:focus-visible,.kmc button:focus-visible,.kmc select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.kmc .kmc-billing:focus-visible{outline-offset:2px}
 @media(max-width:767px){
 .kmc-backdrop{background:var(--modal-overlay)}
 .kmc{left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
 .kmc .kmc-row{min-height:44px}
 }
-@media(prefers-reduced-motion:reduce){.kmc{animation:none}.kmc-bar>span{transition:none}}
+@media(prefers-reduced-motion:reduce){.kmc{animation:none}.kmc-bar>span,.kmc-seta{transition:none}}
 .kmc[data-unified-account]{overflow-x:hidden}
 .kmc[data-unified-account] .kmc-row{min-height:44px}
-.kmc[data-unified-account] .kmc-billing{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 .kmc[data-unified-account] .kmc-row-control select{height:44px;max-width:55%}
-.kmc-close{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:20px}
+.kmc-close{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--text2);cursor:pointer;font:inherit;font-size:20px}
 .kmc-close:hover{background:var(--card2)}
 .kmc-status{padding-inline:10px;color:var(--muted);font-size:14px}
-.kmc{font-family:var(--font-sans);border-radius:19px;scroll-padding-block:10px;padding:10px}
+.kmc{font-family:var(--font-sans);scroll-padding-block:10px;padding:10px}
 .kmc>*{flex-shrink:0}
-.kmc .kmc-name{font-size:.99rem;letter-spacing:-.02em}
-.kmc .kmc-row{font-size:.91rem;font-weight:600;line-height:1.35;color:var(--text)}
+.kmc .kmc-name{font-size:1.06rem;line-height:1.3;letter-spacing:-.025em}
+.kmc .kmc-row{font-size:.94rem;font-weight:500;letter-spacing:-.01em;line-height:1.35;color:var(--text)}
 .kmc .kmc-row>svg{height:18px;width:18px;color:var(--text2)}
 .kmc .kmc-row-accent,.kmc .kmc-row-accent>svg{color:var(--accent)}
-.kmc .kmc-row[data-page=affiliate]{background:var(--accent-soft);color:var(--text);font-weight:700;margin-top:4px}
-.kmc .kmc-row[data-page=affiliate]:hover{box-shadow:inset 0 0 0 1px var(--accent)}
-.kmc .kmc-row[data-page=affiliate]>svg{color:var(--accent)}
-.kmc .kmc-row[data-page=affiliate]::after{content:"↗";margin-inline-start:auto;color:var(--accent);font-size:1.05rem}
+.kmc-seta{flex:none;width:8px;height:8px;margin-inline:auto 5px;border:solid var(--text2);border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.kmc [aria-expanded=true]>.kmc-seta{transform:translateY(2px) rotate(225deg)}
+.kmc-presentes{list-style:none;margin:0;padding:0;padding-inline-start:14px}
+.kmc .kmc-presente{align-items:flex-start;padding-block:9px}
+.kmc .kmc-presente>svg{margin-top:1px}
+.kmc-presente b{display:block;font-weight:600}
+.kmc-presente small{display:block;margin-top:2px;font-size:.82rem;line-height:1.4;color:var(--text2)}
 .kmc .kmc-row-out{color:var(--text2)}
-.kmc .kmc-renew{align-items:center;margin-top:2px;font-size:.8rem}
-.kmc .kmc-credits{padding:12px 13px 4px;background:linear-gradient(118deg,var(--accent-soft),var(--card2) 84%)}
+.kmc .kmc-renew{margin-top:8px;font-size:.84rem}
+.kmc .kmc-credits{padding:4px 10px 10px}
 .kmc .kmc-credits-n{font-size:1.55rem;font-weight:700;letter-spacing:-.04em}
 .kmc .kmc-credits-of{font-size:.86rem;color:var(--text2)}
 @media(max-width:767px) {
   .kmc[data-unified-account]{padding-bottom:max(10px,env(safe-area-inset-bottom));scrollbar-width:thin}
   .kmc-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-  .kmc .kmc-pages .kmc-row{min-width:0;padding:8px;gap:8px;overflow-wrap:anywhere;font-size:.85rem}
-  .kmc-pages .kmc-row[data-page=affiliate]{grid-column:1/-1;margin-top:1px;font-size:.92rem}
+  .kmc .kmc-pages .kmc-row{min-width:0;padding:8px;gap:8px;overflow-wrap:anywhere;font-size:.9rem}
   .kmc .kmc-row:not([data-page]){padding-block:5px}
   .kmc .kmc-row-control{justify-content:space-between}
 }
