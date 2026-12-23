@@ -109,7 +109,10 @@ const offFields = off('@/lib/cinematic/filmVoice2511').voiceModeFields
 function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_ai', changes = {}) {
   const captured = []
   const record = (path, request) => captured.push({ path, method: request.method, body: JSON.parse(request.body) })
-  const writer = calls(film, '/api/generate-script', source)
+  // FALA-GRATIS-ANTES-2312: "Shorten it for me" usa a mesma rota, mas só encurta a fala do narrador. Fica à parte e nunca leva a voz dos personagens.
+  const all = calls(film, '/api/generate-script', source), shortens = all.filter(code => code.includes('shorten_to_words:'))
+  assert(shortens.length <= 1 && shortens.every(code => !/writerVoiceFields|voice_mode|forceAuthoring/.test(code)), 'o encurtador é só do narrador')
+  const writer = all.filter(code => !shortens.includes(code))
   const generator = calls(film, '/api/generate-video-cinematic', source)
   assert.equal(writer.length, 2, 'writer normal e recuperação de 422')
   assert.equal(generator.length, 1)
