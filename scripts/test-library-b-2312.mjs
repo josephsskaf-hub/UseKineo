@@ -44,7 +44,7 @@ function confere(f) {
     ['The whale', 'x', 'The whale'],
     ['Your film', 'A lighthouse blinks over an empty sea. Nobody lit it.', 'A lighthouse blinks over an empty sea'],
     ['Untitled', 'Create a video about the last train home', 'The last train home'],
-    ['Your film', null, ''], ['', '', ''],
+    ['Your film', null, ''], ['', '', ''], ['Short story', null, 'Short story'], ['My cartoon 2', null, 'My cartoon 2'],
   ]) assert.equal(nomeDoFilme({ title, topic }), quer, 'nome de ' + JSON.stringify(title))
   const longo = nomeDoFilme({ title: 'Your film', topic: 'word '.repeat(60) })
   assert.ok(longo.length <= NOME_MAXIMO + 1 && longo.endsWith('…'), 'nome longo para numa palavra')
@@ -101,6 +101,9 @@ function confere(f) {
   assert.doesNotMatch(css, /text-decoration:underline|Georgia|Times|font-family:[^;}]*serif/i)
   assert.match(f[MACO], /viva=\{vivo && naFrente\}/, 'só o da frente se mexe')
 
+  assert.match(f[TELA], /function fecharSala\(\) \{\n    setAberta\(false\)\n    setTocando\(false\)/, 'fechar tocando não prende as cartas paradas')
+  assert.match(f[SALA], /return \(\) => \{ window\.clearTimeout\(reserva\.current\)/, 'a reserva de fechar não fecha o próximo filme')
+
   for (const [lingua, arquivo] of Object.entries(LINGUAS)) assert.ok(l('lib/ui/interface/' + arquivo).DICT.Details, lingua + ': Details')
 }
 
@@ -117,6 +120,9 @@ const provas = [
   ['Escape rouba a tecla da partilha', SALA, "e.key === 'Escape' && livre.current", "e.key === 'Escape'"],
   ['todas as folhas tocam', MACO, 'viva={vivo && naFrente}', 'viva={vivo}'],
   ['••• de volta à imagem', CSS, '.la .la-mais { position:relative;', '.la .la-mais { position:absolute;'],
+  ['cartas presas depois de fechar', TELA, '    setTocando(false)\n    setSelectedId', '    setSelectedId'],
+  ['o filme seguinte se fecha sozinho', SALA, 'window.clearTimeout(reserva.current); ', ''],
+  ['nome dado pela pessoa some', NOME, "SEM_NOME.test(titulo) ? '' : titulo.slice(0, NOME_MAXIMO)", "''"],
   ['Details sem tradução', 'lib/ui/interface/he.ts', "  'Details': 'פרטים',\n", ''],
 ]
 for (const [nome, arquivo, de, para] of provas) {

@@ -138,6 +138,7 @@ export default function LibraryCinema0912({
   }
   function fecharSala() {
     setAberta(false)
+    setTocando(false)
     setSelectedId(volta.current.id)
     const { foco } = volta.current
     if (foco instanceof HTMLElement) requestAnimationFrame(() => foco.focus({ preventScroll: true }))

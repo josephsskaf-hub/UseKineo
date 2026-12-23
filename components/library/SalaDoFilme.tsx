@@ -15,6 +15,7 @@ export default function SalaDoFilme({ rotulo, fechar, aoFechar, preso, topo, chi
   livre.current = !preso
   const fechaJa = useRef(() => {})
   const entrou = useRef(false)
+  const reserva = useRef(0)
   useImperativeHandle(topo, () => () => { if (sala.current) sala.current.scrollTop = 0 })
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export default function SalaDoFilme({ rotulo, fechar, aoFechar, preso, topo, chi
     window.addEventListener('popstate', voltou)
     document.addEventListener('keydown', tecla, true)
     if (!sala.current?.contains(document.activeElement)) botao.current?.focus({ preventScroll: true })
-    return () => { window.removeEventListener('popstate', voltou); document.removeEventListener('keydown', tecla, true) }
+    // Já fechou: a reserva não pode fechar o próximo filme aberto.
+    return () => { window.clearTimeout(reserva.current); window.removeEventListener('popstate', voltou); document.removeEventListener('keydown', tecla, true) }
   }, [])
 
   const saindo = useRef(false)
@@ -34,7 +36,7 @@ export default function SalaDoFilme({ rotulo, fechar, aoFechar, preso, topo, chi
     if (saindo.current) return
     saindo.current = true
     window.history.back()
-    window.setTimeout(() => sai.current(), 300)
+    reserva.current = window.setTimeout(() => sai.current(), 300)
   }
 
   fechaJa.current = fecha

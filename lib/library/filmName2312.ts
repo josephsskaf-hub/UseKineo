@@ -12,6 +12,9 @@ const PEDIDO = /^(?:please\s+)?(?:create|make|generate|produce|write|crie|faça|
 /** Palavrinha pendurada no fim do corte. */
 const SOLTA = /(?:[\s,;:–—-]+(?:a|an|the|for|of|to|and|or|with|in|on|at|from|that|by|de|da|do|e|o|la|el|en|y|un|una|le|les|et|der|die|das|und|mit|von))+$/i
 
+/** Sem nome de verdade. "Short story" e "My cartoon 2" foram escritos pela pessoa: valem quando não há nada melhor. */
+const SEM_NOME = /^(?:(?:your|untitled|new|latest|kineo|ai|the|a)\s+)*(?:untitled|film|filme|video|vídeo|movie|clip|project)?s?\s*#?\s*\d*$/i
+
 export const nomeGenerico = (texto: string) => !texto.trim() || GENERICO.test(texto.trim())
 
 function limpo(texto: string): string {
@@ -40,5 +43,5 @@ export function nomeDoFilme(filme: { title: string; topic?: string | null }): st
     const nome = curto(limpo(fonte))
     if (nome.length > 2 && !nomeGenerico(nome)) return nome
   }
-  return ''
+  return SEM_NOME.test(titulo) ? '' : titulo.slice(0, NOME_MAXIMO)
 }
