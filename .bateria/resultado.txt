@@ -1,0 +1,37 @@
+execucao 51252943805 · tipos success
+
+## RESUMO
+total 47 · verdes 28 · novos 0 · vermelhos nos dois 19 · sararam 1 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-frente-0411.mjs
+test-afiliados-40-2026-10-06.mjs
+test-home-clips-first-2026-10-05.mjs
+test-caixa-unica-0411.mjs
+test-pricing-monthly-campaign.mjs
+test-temas-iguais-1811.mjs
+test-caminho-da-compra-0312.mjs
+test-login-modal-1410.mjs
+test-agencias-destino-2711.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-regiao-filme-199-1011.mjs
+test-trafego-pages-2310.mjs
+test-engine-landing-intent.mjs
+test-regiao-paga-1011.mjs
+test-home-limpa-1410.mjs
+test-avulso-garantia-2810.mjs
+test-planos-botao-no-topo-0712.mjs
+test-remix-paginas-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
