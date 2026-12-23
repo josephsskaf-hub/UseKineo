@@ -30,6 +30,11 @@ html .klp.edition-home:has(.hz)>nav .nav-right .nav-cta { background:none!import
 @media (max-width:860px) {
   html .klp.edition-home:has(.hz)>nav .nav-right>.btn-w, html .klp.edition-home:has(.hz)>nav .nav-right .nav-cta .nav-dashboard { height:46px!important; padding:0 18px!important; font-size:17px!important; }
 }
+/* Com a conta aberta, a barra do celular leva menu, marca, saldo e Create. O saldo abre os mesmos ajustes, e o presente segue na barra de dentro: com os quatro, o Create saía da tela. */
+@media (max-width:480px) {
+  html .klp.edition-home:has(.hz)>nav:has(.nav-cta) .nav-right>:not(.nav-cta,.nav-toggle-wrap) { display:none!important; }
+  html .klp.edition-home:has(.hz)>nav .nav-right .nav-cta { gap:8px; min-width:0; }
+}
 
 /* O aviso de cookies fica no alto: embaixo ele cobriria o botão principal. */
 body:has(.klp .hz) .kineo-consent { top:84px!important; bottom:auto!important; left:auto!important; width:min(420px,calc(100vw - 32px)); }

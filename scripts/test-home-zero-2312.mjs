@@ -73,6 +73,10 @@ function check(overrides = {}) {
   const src = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, overrides[f] ?? read(f)]))
   const { load, html } = render(overrides)
 
+  // With an account open, a phone shows the menu, the brand, the balance and Create; anything else pushes Create out of the screen.
+  assert.match(src.css, /@media \(max-width:480px\) \{\s*html \.klp\.edition-home:has\(\.hz\)>nav:has\(\.nav-cta\) \.nav-right>:not\(\.nav-cta,\.nav-toggle-wrap\) \{ display:none!important; \}/, 'Create fits the phone with an account open')
+  assert.match(src.landing, /<NavCreditsBadge opensAccount \/>/, 'the balance opens the account settings')
+
   // The addresses that ads, links and search already use, once each, and one heading for the page.
   for (const id of ['how', 'how-it-works', 'samples', 'edition-idea']) assert.equal(count(html, new RegExp(`id="${id}"`, 'g')), 1, 'one #' + id)
   assert.equal(count(html, /<h1[ >]/g), 1, 'one h1')
@@ -228,6 +232,8 @@ check()
 
 // Each protection has to fail when what it protects is broken.
 const broken = [
+  [F.css, ':not(.nav-cta,.nav-toggle-wrap) { display:none!important; }', ':not(.nav-cta,.nav-toggle-wrap) { display:flex!important; }', /Create fits the phone/],
+  [F.landing, '<NavCreditsBadge opensAccount />', '<NavCreditsBadge />', /the balance opens/],
   [F.steps, 'id="how-it-works"', 'id="steps"', /one #how-it-works/],
   [F.opening, 'closest(\'main\')?.style.setProperty(\'--hz-luz\', cena.cor)', 'closest(\'main\')', /the scene gives the light/],
   [F.css, '.kineo-consent { top:132px!important; }', '.kineo-consent { top:84px!important; }', /the notice stays below the menu/],
