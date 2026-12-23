@@ -178,7 +178,8 @@ export default function GrowthNumbers({active,summary,children}:{
       try {
         const read = async (preferPrevious: boolean) => {
           window.clearTimeout(deadline)
-          deadline = window.setTimeout(() => controller.abort(), 12_000)
+          // A leitura completa pode levar perto de 30 s com o banco ocupado; a rota tem 60 s.
+          deadline = window.setTimeout(() => controller.abort(), 45_000)
           const r = await fetch('/api/admin/fluxo-pais?view=growth',{cache:'no-store',signal:controller.signal,
             headers:{'X-Growth-Read':changed?'changed':preferPrevious?'previous-or-fresh':'fresh'}})
           if (mounted && (r.status===401 || r.status===403)) {

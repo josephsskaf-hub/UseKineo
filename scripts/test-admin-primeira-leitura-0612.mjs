@@ -65,8 +65,9 @@ async function mount(replies, mutate = source => source) {
 
 async function recovery(answer, mutate) {
   const page = await mount([answer,'ok'],mutate)
-  await page.advance(18_000)
-  assert.equal(page.calls.length,2,'A primeira leitura deve se recuperar em até 18 s')
+  // KINEO-PAINEL-RAPIDO-2312 — a tela espera 45 s pela leitura completa e tenta de novo 2 s depois.
+  await page.advance(48_000)
+  assert.equal(page.calls.length,2,'A primeira leitura deve se recuperar em até 48 s')
   assert.equal(page.states[1],'loaded')
   if (answer === 'pending') assert.ok(page.calls[0].signal.aborted,'Abortou o pedido pendente antes de tentar outra vez')
   assert.ok(!page.calls[1].signal.aborted)
@@ -116,7 +117,7 @@ if (base) {
   assert.equal(left.calls.length,1)
   for (const [file, needle, replacement, first] of [
     [polling,'nextDelay = options.firstFailureRetryMs','nextDelay = delayMs','503'],
-    [component,'() => controller.abort(), 12_000','() => {}, 12_000','pending'],
+    [component,'() => controller.abort(), 45_000','() => {}, 45_000','pending'],
   ]) {
     let hit = false
     await assert.rejects(recovery(first,(src,f)=>{

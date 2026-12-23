@@ -7,6 +7,7 @@ import { brasilDay } from '@/lib/admin/growthDays0612'
 import { createHash } from 'node:crypto'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60 // acima da espera de 45 s da tela (components/admin/GrowthNumbers.tsx)
 const cache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(5 * 60_000)
 const growthCache = createLiveCache<Awaited<ReturnType<typeof readCountryFunnel>>>(45_000)
 const headers = {'Cache-Control':'private, no-store'}

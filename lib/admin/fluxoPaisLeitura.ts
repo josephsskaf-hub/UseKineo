@@ -3,6 +3,7 @@ import { FILM_QUALITIES } from '@/lib/billing/loadCreditBalanceNotice'
 import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '@/lib/internalAccounts'
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { POSTGREST_PAGE_SIZE, readAll } from '@/lib/supabase/readAll'
+import { emLotes } from './emLotes'
 import { readGrowthDays } from './readGrowthDays0612'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
 import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
@@ -21,19 +22,6 @@ export function janelasPorDia(start:string, end:string) {
     pieces.push({start:new Date(at).toISOString(), end:new Date(last ? stop : at+dia).toISOString(), last})
   }
   return pieces
-}
-
-/** Lê no máximo `limit` pedaços ao mesmo tempo e devolve na ordem pedida. Um erro derruba a leitura inteira. */
-export async function emLotes<T,R>(items:T[], limit:number, read:(item:T)=>Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length)
-  let next = 0, failed = false
-  await Promise.all(Array.from({length:Math.min(limit,items.length)}, async () => {
-    while (!failed && next < items.length) {
-      const i = next++
-      try { out[i] = await read(items[i]) } catch (error) { failed = true; throw error }
-    }
-  }))
-  return out
 }
 
 export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(), growthOnly = false,
@@ -56,14 +44,20 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   }
   // Exclude free-text replies, email, IP and full metadata from the new report.
   const projection = 'name,user_id,session_id,path,created_at,country:metadata->>country,is_bot:metadata->>is_bot,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch,stripe:metadata->>stripe_session_id,surface:metadata->>checkout_entry_surface,taps:metadata->>taps_to_checkout,tap_origin:metadata->>taps_to_checkout_origin,variant:metadata->>variant,origin:metadata->>origin,question_surface:metadata->>surface,reason:metadata->>reason,receipt:metadata->>receipt_id'
-  const [profiles, house, landing, purchase] = await Promise.all([profilesRead(),houseRead(),readLandings(since,until),
-    growthOnly ? Promise.resolve({data:[]}) : readAll<PurchaseEvent>(() => db.from('events').select(projection).in('name',purchaseEventNames).gte('created_at',since).lte('created_at',until),{route,table:'events'})])
+  const internalsRead = houseRead().then(house => (house.data ?? []).filter(p => isInternalEmail(p.email)).map(p => p.id))
+  // KINEO-PAINEL-RAPIDO-2312 — no painel, as sessões da casa só dependem das contas da casa: andam junto das visitas.
+  // 'sessoes' passa a medir só a espera que sobra depois das entradas.
+  const [[profiles, internals, landing, purchase], blockedGrowth] = await Promise.all([
+    Promise.all([profilesRead(),internalsRead,readLandings(since,until),
+      growthOnly ? Promise.resolve({data:[]}) : readAll<PurchaseEvent>(() => db.from('events').select(projection).in('name',purchaseEventNames).gte('created_at',since).lte('created_at',until),{route,table:'events'})])
+      .then(entries => { if (growthOnly) timing?.('entradas'); return entries }),
+    growthOnly ? blockedSessions(since,until) : null,
+  ])
   const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
-  const internals = (house.data ?? []).filter(p => isInternalEmail(p.email)).map(p => p.id)
   async function blockedSessions(start:string,end:string) {
-    const blocked = new Set<string>()
-    for (let i=0; i<internals.length; i+=100) {
-      const query = () => db.from('events').select('session_id').in('user_id',internals.slice(i,i+100))
+    const blocked = new Set<string>(), team = await internalsRead
+    for (let i=0; i<team.length; i+=100) {
+      const query = () => db.from('events').select('session_id').in('user_id',team.slice(i,i+100))
         .not('session_id','is',null).gte('created_at',start).lte('created_at',end)
       if (!growthOnly) {
         const {data} = await readAll<{session_id:string}>(query,{route,table:'events'})
@@ -99,9 +93,8 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
     }
     return { films, events }
   }
-  if (growthOnly) {
-    timing?.('entradas')
-    const blocked = await blockedSessions(since,until)
+  if (blockedGrowth) {
+    const blocked = blockedGrowth
     timing?.('sessoes')
     const landings = landing.data ?? []
     const rows = countryFunnel(cutoff,accounts,landings,blocked,[],[])

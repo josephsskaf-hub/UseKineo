@@ -32,6 +32,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { readAll } from '../supabase/readAll'
 import { isInternalEmail } from '../internalAccounts'
+import { emLotes } from './emLotes'
 
 export const CHECKOUT_HONESTO_VERSION = 'checkout-honesto-2026-10-07'
 
@@ -70,6 +71,8 @@ export const JANELA_CARTAO_MS = 24 * 60 * 60 * 1000
 export const JANELA_LIGACAO_MS = 7 * 24 * 60 * 60 * 1000
 /** Tamanho do lote de cada lista `in (…)` (cabe na URL do PostgREST mesmo com hashes de 64 caracteres). */
 export const LOTE_IN = 50
+/** Lotes lidos ao mesmo tempo em cada etapa. São até duas etapas juntas: no máximo o dobro disto no banco. */
+export const LEITURAS_JUNTAS = 2
 
 export type EventoDoCartao = {
   id?: string | null
@@ -469,42 +472,49 @@ export async function lerPeriodoCheckout(db: SupabaseClient, ler: typeof readAll
   )
   const eventos = ((lidos.data ?? []) as unknown as EventoDoCartao[]).filter(e => Date.parse(e.created_at) <= fim)
 
-  const sessoes: LigacaoDeSessao[] = []
-  for (const lote of lotes(unicos(eventos.map((e) => e.session_id)))) {
-    const r = await ler(
-      () => db.from('events').select('id, session_id, user_id, ip_hash:metadata->>ip_hash').in('session_id', lote).gte('created_at', ligacaoDesde),
-      { route, table: 'events' },
-    )
-    sessoes.push(...((r.data ?? []) as unknown as LigacaoDeSessao[]))
-  }
+  // KINEO-PAINEL-RAPIDO-2312 — os lotes de uma etapa andam juntos (no máximo LEITURAS_JUNTAS), na mesma ordem de antes, e a
+  // navegação, que só depende dos eventos, anda ao lado das ligações. Erro em qualquer lote derruba a leitura inteira.
+  const emTurnos = async <T>(lista: string[], leLote: (lote: string[]) => Promise<T[]>): Promise<T[]> =>
+    ([] as T[]).concat(...await emLotes(lotes(lista), LEITURAS_JUNTAS, leLote))
 
-  const ips: LigacaoDeIp[] = []
-  for (const lote of lotes(unicos([...eventos.map((e) => meta(e).ip_hash), ...sessoes.map((s) => s.ip_hash)]))) {
-    const r = await ler(
-      () => db.from('events').select('id, user_id, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('user_id', 'is', null).gte('created_at', ligacaoDesde),
-      { route, table: 'events' },
-    )
-    ips.push(...((r.data ?? []) as unknown as LigacaoDeIp[]))
-  }
-
-  const perfis: PerfilDoCartao[] = []
-  for (const lote of lotes(unicos([...eventos.map((e) => e.user_id), ...sessoes.map((s) => s.user_id), ...ips.map((r) => r.user_id)]))) {
-    const r = await ler(() => db.from('profiles').select('id, email').in('id', lote), { route, table: 'profiles' })
-    perfis.push(...((r.data ?? []) as unknown as PerfilDoCartao[]))
+  const lerLigacoes = async () => {
+    const sessoes = await emTurnos(unicos(eventos.map((e) => e.session_id)), async (lote) => {
+      const r = await ler(
+        () => db.from('events').select('id, session_id, user_id, ip_hash:metadata->>ip_hash').in('session_id', lote).gte('created_at', ligacaoDesde),
+        { route, table: 'events' },
+      )
+      return (r.data ?? []) as unknown as LigacaoDeSessao[]
+    })
+    const ips = await emTurnos(unicos([...eventos.map((e) => meta(e).ip_hash), ...sessoes.map((s) => s.ip_hash)]), async (lote) => {
+      const r = await ler(
+        () => db.from('events').select('id, user_id, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('user_id', 'is', null).gte('created_at', ligacaoDesde),
+        { route, table: 'events' },
+      )
+      return (r.data ?? []) as unknown as LigacaoDeIp[]
+    })
+    const perfis = await emTurnos(unicos([...eventos.map((e) => e.user_id), ...sessoes.map((s) => s.user_id), ...ips.map((r) => r.user_id)]), async (lote) => {
+      const r = await ler(
+        () => db.from('profiles').select('id, email').in('id', lote),
+        { route, table: 'profiles' },
+      )
+      return (r.data ?? []) as unknown as PerfilDoCartao[]
+    })
+    return { sessoes, ips, perfis }
   }
 
   // KINEO-CHECKOUT-ROBO-1510 — 5. rastro de navegador dos IPs das compras sem conta: eventos COM sessão do navegador
   // desses ip_hash, desde 30 min antes do começo do card (a janela de cada abertura é conferida na regra).
   const ipsDeConvidado = unicos(eventos.filter((e) => e.name === EVENTO_ABERTO && !texto(e.user_id)).map((e) => meta(e).ip_hash))
-  const navegacao: Array<{ created_at: string; ip_hash: string | null }> = []
   const rastroDesde = new Date(inicio - SEM_RASTRO_ANTES_MS).toISOString()
-  for (const lote of lotes(ipsDeConvidado)) {
+  const lerNavegacao = () => emTurnos(ipsDeConvidado, async (lote) => {
     const r = await ler(
       () => db.from('events').select('id, created_at, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('session_id', 'is', null).gte('created_at', rastroDesde),
       { route, table: 'events' },
     )
-    navegacao.push(...((r.data ?? []) as unknown as Array<{ created_at: string; ip_hash: string | null }>))
-  }
+    return (r.data ?? []) as unknown as Array<{ created_at: string; ip_hash: string | null }>
+  })
+
+  const [{ sessoes, ips, perfis }, navegacao] = await Promise.all([lerLigacoes(), lerNavegacao()])
 
   return {
     eventos,
