@@ -148,8 +148,8 @@ export default function ModelsPricingPage() {
 
       <h2 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 12px' }}>How credits turn into money</h2>
       <p style={{ fontSize: 16, lineHeight: 1.7, color: '#a9a9b6', margin: '0 0 28px', maxWidth: 720 }}>
-        The Starter plan is ${starterPrice}/month for {starterCredits} credits — {Math.floor(starterCredits / creditCostForDuration('cinematic_ai', true, 60))} films
-        of 60 seconds on Standard.
+        The Starter plan is ${starterPrice}/month for {starterCredits} credits — enough on Standard
+        for {Math.floor(starterCredits / creditCostForDuration('cinematic_ai', true, 60))} × 60-second film or {Math.floor(starterCredits / creditCostForDuration('cinematic_ai', true, 15))} × 15-second films.
         See all plans on the <Link href="/pricing" style={{ color: '#5cb3ff' }}>pricing page</Link> or start
         your film in the <Link href={publicCreateCtaHref("/studio")} style={{ color: '#5cb3ff' }}>studio</Link>.
       </p>
