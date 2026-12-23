@@ -24,6 +24,8 @@ import RoteiroLongo, { useDicaDoRoteiro, useRoteiroCopy } from '@/components/cre
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
 import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
+import FalaLongaGratis from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
+import { falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
@@ -2569,6 +2571,8 @@ export default function GenerateClient({
   const approvedCompletionRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — armed only by review's Generate click
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
   const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
+  const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration } | null>(null) // FALA-GRATIS-ANTES-2312
+  const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   const [scriptLinkRejected, setScriptLinkRejected] = useState(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — keep the arrival idea available without sending or opening the pasted URL.
@@ -8856,7 +8860,7 @@ export default function GenerateClient({
     return limiteDoRoteiro({ script: texto, engine: aiEngine, language, vertical: analysis?.niche ?? null, duration: segundos,
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor })
   }
-  function abrirRoteiroLongo(limite: LimiteDoRoteiro, texto: string, superficie: 'studio_create' | 'server_refusal') {
+  function pararNaCaixa(texto: string) {
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     activationAutoGenerateRef.current = false
@@ -8867,7 +8871,32 @@ export default function GenerateClient({
     setScriptMode('verbatim')
     setError(null)
     setPhase('idle')
+  }
+  function abrirRoteiroLongo(limite: LimiteDoRoteiro, texto: string, superficie: 'studio_create' | 'server_refusal') {
+    pararNaCaixa(texto)
     setRoteiroLongo({ limite, texto, superficie })
+  }
+  // FALA-GRATIS-ANTES-2312 — o filme grátis de 15 s com o texto da própria pessoa: avisa antes do plano de cenas, com a versão curta a um clique.
+  function falaLongaNoGratis(texto: string, segundos: number, contaPaga: boolean | null): FalaLongaDoGratis | null {
+    if (segundos !== SEEDANCE_SHORT_SECONDS || contaPaga !== false || mode !== 'cinematic_ai' || aiEngine !== 'seedance' || kidsCartoonId) return null
+    if (falaConferidaRef.current === texto.trim() || ideiaDoRoteiroRef.current?.roteiro.trim() === texto.trim()) return null // escolha já feita, ou roteiro nosso (o servidor o ajusta)
+    if (voiceMode === 'characters' && voiceAvailableForFilm(segundos, texto)) return null
+    return falaLongaDoGratis(texto, language)
+  }
+  async function encurtarFalaDoGratis(): Promise<string | null> {
+    if (!falaGratis) return null
+    const { res, data } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
+      method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: falaGratis.texto, language, targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words: falaGratis.fala.palavrasQueCabem }),
+    }), 45_000)
+    return res.ok && typeof data?.script === 'string' && data.script.trim() ? data.script.trim() : null
+  }
+  function filmarFalaDoGratis(versao?: string) {
+    if (!falaGratis) return
+    const texto = (versao ?? falaGratis.texto).trim()
+    falaConferidaRef.current = texto
+    setFalaGratis(null)
+    filmarTextoEscolhido(texto, falaGratis.segundos)
   }
   function seguirComRoteiro() {
     if (!roteiroLongo) return
@@ -8879,8 +8908,10 @@ export default function GenerateClient({
       setError('Your browser could not save this draft. Allow session storage and try again.')
       return
     }
-    const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
-    const segundos = limite.segundos as Duration
+    filmarTextoEscolhido(limite.tipo === 'divide' ? limite.parte1 : texto, limite.segundos as Duration)
+  }
+  /** O clique mostrou o texto, a duração e o preço: a análise recomeça com eles e o filme sai uma vez. */
+  function filmarTextoEscolhido(proximo: string, segundos: Duration) {
     setCaixaDoRoteiro(false)
     setPrompt(proximo)
     setDuration(segundos)
@@ -8904,10 +8935,13 @@ export default function GenerateClient({
     if (!roteiroLongo) return
     const { texto, limite } = roteiroLongo
     setRoteiroLongo(null)
+    voltarParaEditar(texto, limite.pedida)
+  }
+  function voltarParaEditar(texto: string, segundos: number) {
     setCaixaDoRoteiro(true)
     // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
     if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, {
-      text: texto, engine: aiEngine, duration: limite.pedida, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      text: texto, engine: aiEngine, duration: segundos, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
       window.location.assign('/create/film')
     }
   }
@@ -9108,6 +9142,8 @@ export default function GenerateClient({
           const alvoReal = searchParams?.get('studio') === '1' || opts?.targetSeconds !== undefined ? alvoAnalise : sobePara ?? alvoAnalise
           const limite = medirRoteiro(baseChecagem, alvoReal)
           if (limite) { abrirRoteiroLongo(limite, baseChecagem, 'studio_create'); return }
+          const longaNoGratis = falaLongaNoGratis(baseChecagem, alvoReal, contaPagaNaSubida)
+          if (longaNoGratis) { pararNaCaixa(baseChecagem); setFalaGratis({ fala: longaNoGratis, texto: baseChecagem, segundos: alvoReal as Duration }); return }
           esquecerParte2(initialUserId, baseChecagem)
         }
         if (sobePara !== undefined) {
@@ -15323,7 +15359,7 @@ export default function GenerateClient({
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&
     !showUpgradeModal &&
-    !roteiroLongo && !(caixaDoRoteiro && phase === 'idle') && // ROTEIRO-LONGO-2312
+    !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') && // ROTEIRO-LONGO-2312
     !engineFit // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
   ) {
     return naLingua(
@@ -15630,6 +15666,8 @@ export default function GenerateClient({
         </div>
       )}
       {roteiroLongo && <RoteiroLongo limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
+      {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
+        aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (
         <section role="status" className="gv-card rounded-2xl p-5 mb-6">

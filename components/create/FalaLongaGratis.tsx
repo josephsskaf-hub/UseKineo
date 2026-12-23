@@ -1,0 +1,71 @@
+'use client'
+
+// FALA-GRATIS-ANTES-2312 — a história da pessoa não cabe no filme grátis de 15 s. Aparece antes do plano de cenas: encurtamos a pedido (ela lê a versão
+// e só então filma), ela edita, ou filma o texto como está. Nada é gerado nem cobrado antes do clique.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { trackEvent } from '@/lib/analytics'
+import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
+import type { FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
+
+type Escolha = 'shorten_for_me' | 'film_short_version' | 'edit' | 'as_written'
+
+export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, aoEditar }: {
+  fala: FalaLongaDoGratis; creditos: number
+  /** Pede a versão curta. null = não deu. */
+  encurtar: () => Promise<string | null>
+  /** Filma este texto; sem texto, o que a pessoa escreveu. */
+  aoFilmar: (versao?: string) => void; aoEditar: () => void
+}) {
+  const t = useRoteiroCopy()
+  const [pronto, setPronto] = useState(false)
+  const [passo, setPasso] = useState<'aviso' | 'espera' | 'versao' | 'falhou'>('aviso')
+  const [versao, setVersao] = useState('')
+  const folha = useRef<HTMLDivElement>(null), saiu = useRef(false), editar = useRef(aoEditar)
+  editar.current = aoEditar
+  const contar = (nome: 'shown' | 'clicked', extra: Record<string, unknown> = {}) => void trackEvent(`script_too_long_offer_${nome}`, {
+    surface: 'free_15s', offer: 'free_15s', speech_seconds: fala.segundos, requested_seconds: 15, words: fala.palavras, words_that_fit: fala.palavrasQueCabem, ...extra })
+  const sair = (escolha: Escolha, acao: () => void) => {
+    if (saiu.current) return
+    saiu.current = true
+    contar('clicked', { choice: escolha })
+    acao()
+  }
+  useEffect(() => { setPronto(true); return () => { saiu.current = true } }, [])
+  useEffect(() => { if (pronto) { saiu.current = false; contar('shown') } }, [pronto]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pronto) (folha.current?.querySelector('button') ?? folha.current)?.focus() }, [pronto, passo])
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); sair('edit', editar.current) }
+      if (e.key !== 'Tab') return
+      const botoes = [...(folha.current?.querySelectorAll('button') ?? [])], ultimo = botoes[botoes.length - 1]
+      if (document.activeElement === (e.shiftKey ? botoes[0] : ultimo)) { e.preventDefault(); (e.shiftKey ? ultimo : botoes[0])?.focus() }
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }) // cada desenho: a tecla usa sempre as ações atuais
+  async function pedir() {
+    contar('clicked', { choice: 'shorten_for_me' })
+    setPasso('espera')
+    const curta = await encurtar().catch(() => null)
+    if (saiu.current) return
+    if (curta) setVersao(curta)
+    setPasso(curta ? 'versao' : 'falhou')
+  }
+  if (!pronto) return null
+  const n = { s: fala.segundos, p: fala.palavras, w: fala.palavrasQueCabem, n: creditos }
+  return createPortal(
+    <div className="rl-fundo" data-fala-longa-gratis={passo}>
+      <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
+      <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="flg-titulo" tabIndex={-1}>
+        <h2 id="flg-titulo">{t('gratisTitulo')}</h2>
+        <p role="status">{t(({ aviso: 'gratisTempo', espera: 'gratisEspera', versao: 'gratisVersao', falhou: 'gratisFalhou' } as const)[passo], n)}</p>
+        {passo === 'versao' && <blockquote dir="auto">{versao}</blockquote>}
+        {passo === 'aviso' && <button type="button" className="rl-ir" onClick={() => void pedir()}>{t('gratisEncurtar')}</button>}
+        {passo === 'versao' && <button type="button" className="rl-ir" onClick={() => sair('film_short_version', () => aoFilmar(versao))}>{t('gratisFilmar', n)}</button>}
+        <button type="button" className={passo === 'falhou' ? 'rl-ir' : 'rl-voltar'} onClick={() => sair('edit', aoEditar)}>{t('gratisEditar')}</button>
+        {(passo === 'aviso' || passo === 'falhou') && <button type="button" className="rl-voltar" onClick={() => sair('as_written', () => aoFilmar())}>{t('gratisAssim')}</button>}
+        <p><small>{t('cobranca')}</small></p>
+      </div>
+    </div>, document.body)
+}

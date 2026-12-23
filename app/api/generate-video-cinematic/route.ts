@@ -50,11 +50,11 @@ import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAss
 import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { approvedShortPace } from '@/lib/kling4TrialScript'
-import { shortNarrationGuide } from '@/lib/shortNarrationGuide'
 import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112' // ROTEIRO-LONGO-2312
+import { letrasEnchem, palavrasNoRitmo } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
-import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
+import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, ritmoDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { encaixarFalaNoKling4, ENCAIXE_FALHOU_EVENTO, type EncaixeK4 } from '@/lib/kling4TrialEncaixe' // KINEO-K4-SEMPRE-0511 · KINEO-K4-ENCAIXE-MOTIVO-1111: ENCAIXE_FALHOU_EVENTO
 import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'
 import { kling4GratisPassaNaTrava } from '@/lib/kling4GratisTravaServer' // KINEO-TRAVA-K4-GRATIS-1111
@@ -259,7 +259,7 @@ import { reviewRequestFidelity, briefRequiresReview, sceneDescriptionReviewMessa
 // KINEO-NARRACAO-ENCHE-2026-08-22 — a aritmética que impede um roteiro curto
 // demais de virar um filme com imagem muda. Ver o cabeçalho do módulo para a
 // medição que originou a regra.
-import { narrationTooShortMessage, MIN_COVERAGE } from '@/lib/narrationFit'
+import { narrationTooShortMessage, MIN_COVERAGE, minCoverageFor } from '@/lib/narrationFit'
 import { speechRateFor, narrationFitAt, autofitDownAt } from '@/lib/speechRate'
 import { vozDoFilmeCurto, campoDaVozAssinada } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { selectPersonaForScript } from '@/lib/narration/niche-mapping' // KINEO-RITMO-POR-VOZ-2026-09-15
@@ -3873,6 +3873,8 @@ ${prompt}`) } catch { return null } })()
     }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
+      // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
+      if (!fit.ok && duration === 15 && seedanceShortFilm && letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration))) fit = { ...fit, ok: true, missingWords: 0 }
       // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — a duração curta que o MOTOR oferece (15 s; 30 s na
       // [KINEO-DURACOES-CURTAS-2026-09-29] hollywood — lib/durationByEngine supportedDurationsFor) não é "alvo fantasma": sem isto o resgate/aterrissagem abaixo trocava o
       // [KINEO-DURACOES-CURTAS-2026-09-29] 15 pedido por 35 só para escrever a recusa ("you asked for a 35-second video" a quem pediu 15). Fora dos curtos, a lista de sempre.
@@ -8675,6 +8677,36 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     let bancoProvaCriticoFlux: RelatoCriticoStill[] = [] // KINEO-BANCO-PROVA-2710 — os relatos do crítico do still FLUX, içados do bloco para o relato do caso
     let bancoProvaStillsFlux = 0 // KINEO-BANCO-PROVA-2710
     let bancoProvaFolha: { folhas: number; stills: number; urls: string[]; relatos: RelatoCriticoStill[] } | null = null // KINEO-BANCO-PROVA-2710 — idem para a folha de personagem (filme de 15 s)
+    // FALA-GRATIS-ANTES-2312 — o texto da própria pessoa no filme grátis: a voz é medida AQUI, antes de pagar qualquer imagem. É a medida de sempre
+    // (mesmo texto, voz e velocidade, logo o mesmo cache: a medição mais abaixo reaproveita o áudio). Só para quando o resultado de baixo já seria
+    // a recusa: passou do que cabe, nem a 1,08x coube, e o roteiro não é do nosso escritor. Sem medida, segue como antes.
+    const pedido2312 = body.prompt
+    if (falaDoGratis2212({ candidato: kling4TrialCandidate, literal: verbatimDoCliente2011, cartoon: desenhoInfantil.ativo, personagens: Boolean(faladoPedido2511), porta: porta0212 }) &&
+        duration === 15 && seedanceShortFilm && k4GratisMaxSeconds === 15 && !casaExata0212 && verbatim && verbatimDoCliente2011 && parsedScript.narration && !providerSubmissionMayExist &&
+        activeBirthClaim?.debitConfirmed === true && cost > 0 && ehStandardMultiBloco0612 && scenes.length === 3 && scenes.every(s => [6, 7, 8].includes(s.clipSeconds ?? 6))) {
+      const ritmo2312 = approvedShortPace({ seconds: duration, clipLimit: k4GratisMaxSeconds, text: parsedScript.narration, language: narrationLanguage.language, speed: parsedScript.speed, voice: vozCurta, dialogue: false }) ?? parsedScript.speed
+      const fala2312 = await medirFalaK4Crua({ voiceoverScript: parsedScript.narration, verbatim, scriptSpeed: ritmo2312, voz: vozCurta, language: narrationLanguage.language, quality: String(claimQuality), log: `gen=${generationId.slice(0, 8)} antes` })
+      if (!fala2312.cabe && fala2312.reason === 'narration_over_kling4_15s' && typeof fala2312.seconds === 'number' &&
+          ritmoDoGratis2212(fala2312, ritmo2312) === null && !(await roteiroEscritoPorNos2212(cinematicAdmin, user.id, pedido2312))) {
+        const palavras2312 = narrationWordCount(parsedScript.narration, narrationLanguage.language)
+        const released = await releaseBirthClaim('narration_over_short_clip')
+        const c = ctxDespacho()
+        c.claimAction = released ? 'released' : 'release_failed'
+        c.refundConfirmed = released
+        await writeServerEvent({ name: FALA_GRATIS_EVENTO_2212, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: {
+          language: narrationLanguage.language, generation_id: generationId, literal: true, roteiro_nosso: false, cartoon: false, personagens: false, antes_das_imagens: true,
+          ...desfechoDaFala2212({ fala: fala2312, ritmo: null, base: ritmo2312, rastro: null, palavras: palavras2312 }) } }).catch(() => false)
+        return NextResponse.json({
+          generationId, qualityCheckFailed: true, reason: 'narration_over_short_clip', retryable: false,
+          narrationSeconds: fala2312.seconds,
+          suggestedWords: parsedScript.speed == null ? palavrasNoRitmo(palavras2312, fala2312.seconds * (ritmo2312 ?? 1)) : undefined,
+          refunded: released, refundConfirmed: released, claimReleased: released, scenePosts: 0,
+          error: released
+            ? 'The narration went over 15 seconds. Keep one action and a short ending. Your credits were returned.'
+            : 'We could not confirm your credit balance. Please wait before starting another video.',
+        }, { status: released ? 422 : 503 })
+      }
+    }
     const gerarStillDaCasa3011 = generateCinematicSceneStill // KINEO-VELOCIDADE-3011 — o gerador de sempre (o bloco da folha o sombreia para ler o caderno)
     const folhasAdiantadas3011 = novoCadernoDeFolhas<Awaited<ReturnType<typeof generateCinematicSceneStill>>>() // KINEO-VELOCIDADE-3011
     const pedidoDaFolha3011 = (f: (typeof elencoDoAjuste)[number], i: number, semNome: boolean) => ({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, semNome), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) // KINEO-VELOCIDADE-3011 — o MESMO objeto do bloco da folha, campo a campo e na mesma ordem
@@ -9435,7 +9467,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         mode: faladoPedido2511 ? 'dialogue' : verbatim && verbatimDoCliente2011 ? 'approved' : 'generated',
         paced: approvedPace !== null, fits: kling4Fala.cabe, seconds: kling4Fala.seconds,
         ...(!faladoPedido2511 && parsedScript.speed == null && k4GratisMaxSeconds === 15
-          ? { suggestedWords: shortNarrationGuide(narrationLanguage.language).max } : {}),
+          // FALA-GRATIS-ANTES-2312 — o número sai do ritmo MEDIDO desta fala (na velocidade normal), e nunca chega ao que a pessoa mandou.
+          ? { suggestedWords: kling4Fala.cabe || kling4Fala.seconds === null ? undefined : palavrasNoRitmo(
+              narrationWordCount(verbatim && parsedScript.narration ? parsedScript.narration : scenes.map(s => s.voiceover).filter(Boolean).join(' '), narrationLanguage.language),
+              kling4Fala.seconds * (approvedPace ?? 1)) } : {}),
       }
     }
     // KINEO-FALA-LONGA-GRATIS-2212 — como a fala do filme grátis terminou (inteira, no ritmo, encurtada ou recusada): só números, sem o texto e sem segurar o pedido.

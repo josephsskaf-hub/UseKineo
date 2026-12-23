@@ -5,6 +5,8 @@ import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-of
 
 const load = offlineModules({ globals: { setTimeout, clearTimeout } })
 const { shortNarrationGuide } = load('lib/shortNarrationGuide.ts')
+const { palavrasNoRitmo } = load('lib/create/falaDoFilmeGratis.ts')
+const { narrationWordCount } = load('lib/textLanguage.ts')
 const { approvedShortPace, medirFalaDoKling4Trial, faixaDoKling4NoEscritor } = load('lib/kling4TrialScript.ts')
 const { cartoonPlans, cartoonGoals, cartoonCheckout } = load('lib/kidsCartoon/cartoonPlans.ts')
 const { kidsStoryWriterPrompt } = load('lib/kidsCartoon/kidsCartoon.ts')
@@ -81,12 +83,12 @@ const start = src.indexOf('    const approvedPace = ')
 const end = src.indexOf('\n    }',src.indexOf('ctxDespacho().shortVoice =',start))+6
 assert.ok(start>0 && end>start)
 const code = ts.transpileModule(src.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
-const run = new Function('ctx', 'return (async()=>{const {kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,shortNarrationGuide,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
+const run = new Function('ctx', 'return (async()=>{const {kling4TrialCandidate,seedanceShortFilm,verbatim,verbatimDoCliente2011,approvedShortPace,palavrasNoRitmo,narrationWordCount,duration,k4GratisMaxSeconds,parsedScript,narrationLanguage,vozCurta,faladoPedido2511,scenes,medirFalaDoKling4Trial,claimQuality,generationId,ritmoFatia16s0612,ctxDespacho}=ctx;'+code+';return kling4Fala})()')
 for (const [seconds,eligible,manual,dialogue] of [[14.8,true,null,false],[15.5,true,null,false],[15.51,true,null,false],[null,true,null,false],[14.8,true,1,false],[14.8,true,null,true],[14.8,false,null,false]]) {
   const log={}, pace={speed:null}, parsedScript={narration:base.text,speed:manual}
   const calls=[]
   const result=await run({
-    shortNarrationGuide,
+    palavrasNoRitmo, narrationWordCount,
     kling4TrialCandidate:eligible,seedanceShortFilm:true,verbatim:true,verbatimDoCliente2011:true,approvedShortPace,duration:15,k4GratisMaxSeconds:15,
     parsedScript,narrationLanguage:{language:'pt'},vozCurta:voice,faladoPedido2511:dialogue,scenes:[6,7,8].map(clipSeconds=>({clipSeconds})),
     claimQuality:'standard',generationId:'test_voice_19',ritmoFatia16s0612:pace,ctxDespacho:()=>log,
@@ -104,7 +106,10 @@ for (const [seconds,eligible,manual,dialogue] of [[14.8,true,null,false],[15.5,t
   assert.equal(result.cabe,!!seconds && seconds<=15.5)
   assert.equal(pace.speed,adjusted&&result.cabe?1.08:null)
   assert.equal(log.shortVoice.paced,adjusted)
-  assert.equal(log.shortVoice.suggestedWords,adjusted?31:undefined)
+  // O número vem do ritmo medido desta fala, só quando ela não coube, e é sempre menor que o texto enviado.
+  const enviadas=narrationWordCount(base.text,'pt'), sugeridas=log.shortVoice.suggestedWords
+  assert.equal(sugeridas,adjusted&&seconds>15.5?Math.floor(enviadas*15.5/(seconds*1.08)):undefined)
+  if(sugeridas!==undefined)assert.ok(sugeridas<enviadas)
   assert.ok(!JSON.stringify(log).includes('paper'))
 }
 const failure={generationId:'example_1901',qualityCheckFailed:true,refunded:true,claimReleased:true,refundConfirmed:true,reason:'narration_over_short_clip',narrationSeconds:16.78}

@@ -1,0 +1,51 @@
+// FALA-GRATIS-ANTES-2312 — a fala do filme grátis de 15 s, estimada ANTES do plano de cenas e das imagens. Sem rede: serve à tela e ao servidor.
+//
+// A conta por palavras (2,5 por segundo) não vê palavras compridas: 30 delas davam 12 s e a voz mediu 17,8 s. Aqui a estimativa é a MAIOR de duas,
+// cada uma na voz mais RÁPIDA já medida (então ela erra para menos, e só avisa quem dificilmente caberia):
+//   · letras: as falas medidas em docs/DEFEITOS-KINEO1-10-ANUNCIOS-2026-09-28.md deram de 13,3 a 13,76 letras por segundo a 1,0 de velocidade;
+//   · palavras: a voz real mais rápida medida na língua (K4_PASSO_REAL_MAIS_RAPIDO).
+// Quem decide de verdade continua sendo a voz medida no servidor. A tela avisa e deixa a pessoa filmar o texto como está, se quiser.
+import { falaNaReguaDaTela, narracaoDoContador, reguaDoServidorNaTela } from '@/lib/contadorVoz'
+import { parseSpeed } from '@/lib/scriptParser'
+import { K4_PASSO_REAL_MAIS_RAPIDO } from '@/lib/shortNarrationGuide'
+import { narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
+
+/** A voz cabe no filme de 15 s até aqui (K4_TETO_MEDIDO_SEGUNDOS) e, com a fala 1,08x mais rápida, até o teto (GRATIS_TETO_DO_RITMO_S_2212). */
+export const GRATIS_CABE_S = 15.5
+export const GRATIS_TETO_S = 16.74
+export const LETRAS_POR_SEGUNDO = 13.76
+
+/** Quantas palavras cabem no ritmo em que ESTE texto é falado. Sempre menos do que a pessoa mandou; sem medida, nada é sugerido. */
+export function palavrasNoRitmo(palavras: number, segundos: number | null | undefined): number | undefined {
+  if (!(palavras > 1) || !(typeof segundos === 'number' && segundos > 0)) return undefined
+  return Math.max(1, Math.min(palavras - 1, Math.floor((palavras * GRATIS_CABE_S) / segundos)))
+}
+
+/** A fala deste texto, em segundos, pela conta de cima. null = sem base para estimar (outra língua, outra escrita ou velocidade escrita no texto). */
+export function falaEstimadaDoGratis(texto: string, language: string): number | null {
+  if (language !== 'en' || parseSpeed(texto) !== null) return null // as letras só foram medidas com a voz do inglês
+  const fala = narracaoDoContador(texto).narration.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
+  const letras = fala.match(/\p{L}/gu)?.length ?? 0
+  if (!letras || (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) < letras * 0.9) return null
+  const regua = reguaDoServidorNaTela({ engine: 'seedance', script: texto, language: language as NarrationLanguage, seconds: 15 })
+  if (!(falaNaReguaDaTela(texto, regua) > 0)) return null
+  const velocidade = Math.max(1, regua.persona?.defaultSpeed ?? 1)
+  return Math.max(fala.length / (LETRAS_POR_SEGUNDO * velocidade), narrationWordCount(fala, language) / K4_PASSO_REAL_MAIS_RAPIDO.en)
+}
+
+export interface FalaLongaDoGratis { segundos: number; palavras: number; palavrasQueCabem: number }
+/** O texto não cabe no filme grátis nem com a fala um pouco mais rápida? null = segue, sem aviso. */
+export function falaLongaDoGratis(texto: string, language: string): FalaLongaDoGratis | null {
+  const s = falaEstimadaDoGratis(texto, language)
+  if (s === null || s <= GRATIS_TETO_S) return null
+  const palavras = narrationWordCount(narracaoDoContador(texto).narration, language), cabem = palavrasNoRitmo(palavras, s)
+  return cabem === undefined ? null : { segundos: Math.round(s), palavras, palavrasQueCabem: cabem }
+}
+
+/** Letras por segundo que nenhuma voz medida alcançou (a mais rápida fez 14,8): serve de prova de que o texto ENCHE o filme. */
+export const LETRAS_POR_SEGUNDO_LIMITE = 17
+/** Poucas palavras, mas compridas: a fala enche `segundos` mesmo na voz mais rápida? Quem encurtou até o número sugerido não pode ouvir "curto demais". */
+export function letrasEnchem(narracao: string, segundos: number): boolean {
+  const fala = narracao.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), letras = fala.match(/\p{L}/gu)?.length ?? 0
+  return letras > 0 && (fala.match(/\p{Script=Latin}/gu)?.length ?? 0) >= letras * 0.9 && fala.length / LETRAS_POR_SEGUNDO_LIMITE >= segundos
+}

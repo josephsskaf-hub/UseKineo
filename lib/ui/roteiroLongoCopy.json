@@ -13,7 +13,17 @@
     "cobranca": "Nothing was charged. Your text is unchanged.",
     "dica": "Your script takes about {s} s to read aloud. About {w} words fit {max} s.",
     "pronta": "Part 2 of your script is ready. Review it and generate when you want.",
-    "parte2": "Part 2"
+    "parte2": "Part 2",
+    "gratisTitulo": "Your story is longer than this 15-second film",
+    "gratisTempo": "It takes about {s} s to read aloud. It has {p} words, and about {w} fit.",
+    "gratisEncurtar": "Shorten it for me",
+    "gratisEditar": "Edit it myself",
+    "gratisAssim": "Use my text as it is",
+    "gratisEspera": "Shortening your text…",
+    "gratisVersao": "Here is the shorter version. Nothing is filmed until you say so.",
+    "gratisFilmar": "Film this version · {n} credits",
+    "gratisFalhou": "We could not shorten it without losing your story. You can edit it yourself.",
+    "gratisDica": "About {w} words like yours fit this 15-second film. You have {p}."
   },
   "es": {
     "titulo": "Tu guion es más largo que esta película",
@@ -29,7 +39,17 @@
     "cobranca": "No se cobró nada. Tu texto sigue igual.",
     "dica": "Leer tu guion en voz alta lleva unos {s} s. En {max} s caben unas {w} palabras.",
     "pronta": "La parte 2 de tu guion está lista. Revísala y genera cuando quieras.",
-    "parte2": "Parte 2"
+    "parte2": "Parte 2",
+    "gratisTitulo": "Tu historia es más larga que esta película de 15 segundos",
+    "gratisTempo": "Leerla en voz alta lleva unos {s} s. Tiene {p} palabras y caben unas {w}.",
+    "gratisEncurtar": "Acortarla por mí",
+    "gratisEditar": "Editarla yo",
+    "gratisAssim": "Usar mi texto tal como está",
+    "gratisEspera": "Acortando tu texto…",
+    "gratisVersao": "Esta es la versión más corta. No se filma nada hasta que lo confirmes.",
+    "gratisFilmar": "Filmar esta versión · {n} créditos",
+    "gratisFalhou": "No pudimos acortarla sin perder tu historia. Puedes editarla tú.",
+    "gratisDica": "En esta película de 15 segundos caben unas {w} palabras como las tuyas. Tienes {p}."
   },
   "de": {
     "titulo": "Dein Skript ist länger als dieser Film",
@@ -45,7 +65,17 @@
     "cobranca": "Es wurde nichts berechnet. Dein Text ist unverändert.",
     "dica": "Dein Skript dauert vorgelesen etwa {s} s. In {max} s passen etwa {w} Wörter.",
     "pronta": "Teil 2 deines Skripts ist bereit. Prüfe ihn und starte, wann du willst.",
-    "parte2": "Teil 2"
+    "parte2": "Teil 2",
+    "gratisTitulo": "Deine Geschichte ist länger als dieser 15-Sekunden-Film",
+    "gratisTempo": "Vorgelesen dauert sie etwa {s} s. Sie hat {p} Wörter, etwa {w} passen hinein.",
+    "gratisEncurtar": "Für mich kürzen",
+    "gratisEditar": "Selbst bearbeiten",
+    "gratisAssim": "Meinen Text so verwenden",
+    "gratisEspera": "Dein Text wird gekürzt…",
+    "gratisVersao": "Hier ist die kürzere Fassung. Gefilmt wird erst, wenn du zustimmst.",
+    "gratisFilmar": "Diese Fassung filmen · {n} Credits",
+    "gratisFalhou": "Wir konnten sie nicht kürzen, ohne deine Geschichte zu verlieren. Du kannst sie selbst bearbeiten.",
+    "gratisDica": "In diesen 15-Sekunden-Film passen etwa {w} Wörter wie deine. Du hast {p}."
   },
   "fr": {
     "titulo": "Votre script est plus long que ce film",
@@ -61,7 +91,17 @@
     "cobranca": "Rien n’a été débité. Votre texte est inchangé.",
     "dica": "La lecture de votre script prend environ {s} s. Environ {w} mots tiennent en {max} s.",
     "pronta": "La partie 2 de votre script est prête. Relisez-la et générez quand vous voulez.",
-    "parte2": "Partie 2"
+    "parte2": "Partie 2",
+    "gratisTitulo": "Votre histoire est plus longue que ce film de 15 secondes",
+    "gratisTempo": "La lire à voix haute prend environ {s} s. Elle compte {p} mots, et environ {w} tiennent.",
+    "gratisEncurtar": "Raccourcir pour moi",
+    "gratisEditar": "La modifier moi-même",
+    "gratisAssim": "Garder mon texte tel quel",
+    "gratisEspera": "Nous raccourcissons votre texte…",
+    "gratisVersao": "Voici la version plus courte. Rien n’est filmé sans votre accord.",
+    "gratisFilmar": "Filmer cette version · {n} crédits",
+    "gratisFalhou": "Impossible de la raccourcir sans perdre votre histoire. Vous pouvez la modifier vous-même.",
+    "gratisDica": "Ce film de 15 secondes peut contenir environ {w} mots comme les vôtres. Vous en avez {p}."
   },
   "it": {
     "titulo": "Il tuo copione è più lungo di questo film",
@@ -77,7 +117,17 @@
     "cobranca": "Nessun addebito. Il tuo testo non è cambiato.",
     "dica": "Il tuo copione letto ad alta voce dura circa {s} s. In {max} s entrano circa {w} parole.",
     "pronta": "La parte 2 del tuo copione è pronta. Rivedila e genera quando vuoi.",
-    "parte2": "Parte 2"
+    "parte2": "Parte 2",
+    "gratisTitulo": "La tua storia è più lunga di questo film da 15 secondi",
+    "gratisTempo": "Leggerla ad alta voce richiede circa {s} s. Ha {p} parole e ce ne stanno circa {w}.",
+    "gratisEncurtar": "Accorciala per me",
+    "gratisEditar": "La modifico io",
+    "gratisAssim": "Usa il mio testo così com’è",
+    "gratisEspera": "Stiamo accorciando il testo…",
+    "gratisVersao": "Ecco la versione più breve. Non si filma nulla finché non confermi.",
+    "gratisFilmar": "Filma questa versione · {n} crediti",
+    "gratisFalhou": "Non siamo riusciti ad accorciarla senza perdere la tua storia. Puoi modificarla tu.",
+    "gratisDica": "In questo film da 15 secondi stanno circa {w} parole come le tue. Ne hai {p}."
   },
   "ru": {
     "titulo": "Ваш сценарий длиннее этого фильма",
@@ -93,7 +143,17 @@
     "cobranca": "Ничего не списано. Ваш текст не изменён.",
     "dica": "Чтение сценария вслух займёт около {s} с. В {max} с помещается примерно {w} слов.",
     "pronta": "Часть 2 вашего сценария готова. Проверьте её и создайте фильм, когда захотите.",
-    "parte2": "Часть 2"
+    "parte2": "Часть 2",
+    "gratisTitulo": "Ваша история длиннее этого 15-секундного фильма",
+    "gratisTempo": "Чтение вслух займёт около {s} с. Слов: {p}, помещается около {w}.",
+    "gratisEncurtar": "Сократить за меня",
+    "gratisEditar": "Изменю текст сам(а)",
+    "gratisAssim": "Оставить мой текст как есть",
+    "gratisEspera": "Сокращаем текст…",
+    "gratisVersao": "Вот короткая версия. Съёмка начнётся только после вашего согласия.",
+    "gratisFilmar": "Снять эту версию · кредиты: {n}",
+    "gratisFalhou": "Не получилось сократить, не потеряв историю. Вы можете изменить текст сами.",
+    "gratisDica": "В этот 15-секундный фильм помещается около {w} таких слов. Сейчас: {p}."
   },
   "he": {
     "titulo": "התסריט שלך ארוך יותר מהסרט הזה",
@@ -109,7 +169,17 @@
     "cobranca": "לא בוצע חיוב. הטקסט שלך לא השתנה.",
     "dica": "הקראת התסריט בקול אורכת כ-{s} שניות. ב-{max} שניות נכנסות בערך {w} מילים.",
     "pronta": "חלק 2 של התסריט שלך מוכן. אפשר לעבור עליו וליצור מתי שרוצים.",
-    "parte2": "חלק 2"
+    "parte2": "חלק 2",
+    "gratisTitulo": "הסיפור שלכם ארוך יותר מהסרט הזה של 15 שניות",
+    "gratisTempo": "הקראה בקול נמשכת כ-{s} שניות. יש בו {p} מילים, ונכנסות כ-{w}.",
+    "gratisEncurtar": "קצרו בשבילי",
+    "gratisEditar": "אערוך בעצמי",
+    "gratisAssim": "להשתמש בטקסט שלי כמו שהוא",
+    "gratisEspera": "מקצרים את הטקסט…",
+    "gratisVersao": "זו הגרסה הקצרה. שום דבר לא יצולם עד שתאשרו.",
+    "gratisFilmar": "לצלם את הגרסה הזאת · {n} קרדיטים",
+    "gratisFalhou": "לא הצלחנו לקצר בלי לאבד את הסיפור. אפשר לערוך אותו בעצמכם.",
+    "gratisDica": "בסרט הזה של 15 שניות נכנסות כ-{w} מילים כמו שלכם. יש לכם {p}."
   },
   "nl": {
     "titulo": "Je script is langer dan deze film",
@@ -125,7 +195,17 @@
     "cobranca": "Er is niets in rekening gebracht. Je tekst is ongewijzigd.",
     "dica": "Je script voorlezen duurt ongeveer {s} s. In {max} s passen ongeveer {w} woorden.",
     "pronta": "Deel 2 van je script staat klaar. Bekijk het en genereer wanneer je wilt.",
-    "parte2": "Deel 2"
+    "parte2": "Deel 2",
+    "gratisTitulo": "Je verhaal is langer dan deze film van 15 seconden",
+    "gratisTempo": "Voorlezen duurt ongeveer {s} s. Het heeft {p} woorden en er passen er ongeveer {w}.",
+    "gratisEncurtar": "Kort het voor me in",
+    "gratisEditar": "Ik bewerk het zelf",
+    "gratisAssim": "Mijn tekst gebruiken zoals die is",
+    "gratisEspera": "Je tekst wordt ingekort…",
+    "gratisVersao": "Dit is de kortere versie. Er wordt niets gefilmd tot jij akkoord geeft.",
+    "gratisFilmar": "Deze versie filmen · {n} credits",
+    "gratisFalhou": "We konden het niet inkorten zonder je verhaal te verliezen. Je kunt het zelf bewerken.",
+    "gratisDica": "In deze film van 15 seconden passen ongeveer {w} woorden zoals die van jou. Je hebt er {p}."
   },
   "pl": {
     "titulo": "Twój scenariusz jest dłuższy niż ten film",
@@ -141,6 +221,16 @@
     "cobranca": "Nic nie pobrano. Twój tekst się nie zmienił.",
     "dica": "Przeczytanie scenariusza na głos zajmuje około {s} s. W {max} s mieści się około {w} słów.",
     "pronta": "Część 2 scenariusza jest gotowa. Sprawdź ją i wygeneruj film, kiedy chcesz.",
-    "parte2": "Część 2"
+    "parte2": "Część 2",
+    "gratisTitulo": "Twoja historia jest dłuższa niż ten 15-sekundowy film",
+    "gratisTempo": "Przeczytanie jej na głos zajmuje około {s} s. Liczba słów: {p}, mieści się około {w}.",
+    "gratisEncurtar": "Skróćcie za mnie",
+    "gratisEditar": "Poprawię samodzielnie",
+    "gratisAssim": "Użyj mojego tekstu bez zmian",
+    "gratisEspera": "Skracamy tekst…",
+    "gratisVersao": "Oto krótsza wersja. Nic nie zostanie nagrane bez Twojej zgody.",
+    "gratisFilmar": "Nagraj tę wersję · kredyty: {n}",
+    "gratisFalhou": "Nie udało się skrócić tekstu bez utraty historii. Możesz go poprawić samodzielnie.",
+    "gratisDica": "W tym 15-sekundowym filmie mieści się około {w} takich słów. Masz: {p}."
   }
 }
