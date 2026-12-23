@@ -14,14 +14,14 @@ function socialCard({ title, description, alt, path, locale, art }: Card): Pick<
 }
 
 const filmsArt = {
-  art: 'kineo-films-v1',
-  alt: 'Kineo films and cartoons with a fox, a little dragon and a sailing ship.',
+  art: 'kineo-films-v2',
+  alt: 'Five film cards by Kineo: a whale beside a boat, a fox on a paper bird, a night train, a forest giant and a tiger in the snow.',
 }
 
 export const homeSocial = socialCard({
   path: '/', locale: 'en_US', ...filmsArt,
-  title: 'Kineo — Make AI films and cartoons',
-  description: 'Start with a story. Turn it into a film, then choose what happens in the next episode.',
+  title: 'Kineo',
+  description: 'Make films and cartoons from one idea.',
 })
 
 export const originalsSocial = socialCard({
