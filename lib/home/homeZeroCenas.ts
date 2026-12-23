@@ -18,10 +18,10 @@ export type CenaZero = {
 }
 
 export const CENAS_ZERO: readonly CenaZero[] = [
-  { nome: 'rancho', tipo: 'film', frase: 'After eleven years, a truck turns up her road.', cor: '#f2b98a', foco: '50% 35%', focoCelular: '50% 35%', pronto: true },
-  { nome: 'capitao', tipo: 'film', frase: 'An old fisherman sees a light where no boat should be.', cor: '#e8bf72', foco: '50% 35%', focoCelular: '50% 35%', pronto: true },
-  { nome: 'carro', tipo: 'film', frase: 'She was about to drive away when the upstairs light came on.', cor: '#8fd0c8', foco: '50% 45%', focoCelular: '50% 45%', pronto: true },
-  { nome: 'cao', tipo: 'film', frase: 'Every night he waits for the same train. Tonight it stops.', cor: '#a9c6f0', foco: '50% 45%', focoCelular: '50% 45%', pronto: true },
+  { nome: 'rancho', tipo: 'film', frase: 'After eleven years, a truck turns up her road.', cor: '#f2b98a', foco: '51% 35%', focoCelular: '62% 35%', pronto: true },
+  { nome: 'capitao', tipo: 'film', frase: 'An old fisherman sees a light where no boat should be.', cor: '#e8bf72', foco: '56% 35%', focoCelular: '60% 35%', pronto: true },
+  { nome: 'carro', tipo: 'film', frase: 'She was about to drive away when the upstairs light came on.', cor: '#8fd0c8', foco: '50% 32%', focoCelular: '40% 40%', pronto: true },
+  { nome: 'cao', tipo: 'film', frase: 'Every night he waits for the same train. Tonight it stops.', cor: '#a9c6f0', foco: '50% 40%', focoCelular: '60% 45%', pronto: true },
   { nome: 'raposinha', tipo: 'cartoon', frase: 'A little fox crosses the night sky on a paper bird.', cor: '#7fd0ff', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'lumi', pronto: true },
   { nome: 'robo', tipo: 'cartoon', frase: 'An old robot finds the last green leaf in the world.', cor: '#9be39a', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'otto', pronto: true },
   { nome: 'menina', tipo: 'cartoon', frase: 'A girl with a lantern wakes the giant of the forest.', cor: '#ffc46b', foco: '50% 40%', focoCelular: '50% 40%', personagem: 'tilly', pronto: true },
