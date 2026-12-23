@@ -122,6 +122,40 @@ assert.equal((await mount({ placement: 'download' })).el.props.episode, null)
 assert.equal((await mount({ status: 'unavailable' })).el, 'ordinary')
 ok('same checkout and events, layout recorded, one impression per layout')
 
+assert.equal(withEpisode.el.props.layout, 'next_episode_2212')
+late.paint(null); late.show(); late.paint(episode.title); late.show()
+assert.equal(late.events.length, 2, 'Going back to a layout already counted adds nothing')
+
+// The first touch opens the confirmation: it must carry the layout even when the person goes back
+function touch(enabled) {
+  let i = 0, bought = 0
+  const state = [], events = []
+  const hooks = { useId: () => 'id', useEffect() {}, useRef(v) { const k = i++; return state[k] ??= { current: v } },
+    useState(v) { const k = i++; if (!(k in state)) state[k] = v; return [state[k], x => { state[k] = typeof x === 'function' ? x(state[k]) : x }] } }
+  const { useStudioCheckoutPlanStep } = run('components/pricing/StudioCheckoutPlanStep1012.tsx', {
+    react: hooks, 'react/jsx-runtime': jsx, '@/lib/growth/checkoutSubmit1012': { submitCheckout1012() {} },
+    '@/lib/analytics': { trackEvent: (name, meta) => { events.push({ name, ...meta }) } },
+    '@/components/pricing/PlanFilmExample': {}, '@/lib/growth/studioCheckoutPlanStep1012': { STUDIO_CHECKOUT_PLAN_STEP_1012: true } })
+  const paint = () => { i = 0; return useStudioCheckoutPlanStep('film_ready_download', enabled, { checkout: 'Pay', back: 'Back' },
+    { placement: 'ready', videoId: film, layout: 'next_episode_2212' }) }
+  const find = (n, label) => !n || typeof n !== 'object' ? null : Array.isArray(n) ? n.map(x => find(x, label)).find(Boolean) ?? null
+    : n.type === 'button' && n.props.children === label ? n : find(n.props?.children, label)
+  paint().open('starter', 'secret summary', () => { bought++ })
+  return { events, bought: () => bought, press: label => find(paint().panel, label).props.onClick({ preventDefault() {} }) }
+}
+const back = touch(true)
+back.press('Back')
+assert.deepEqual(back.events.map(e => [e.phase, e.layout]), [['shown', 'next_episode_2212'], ['dismissed', 'next_episode_2212']])
+assert.equal(back.bought(), 0)
+const paid = touch(true)
+paid.press('Pay')
+assert.equal(paid.bought(), 1)
+assert.equal(paid.events.filter(e => e.phase === 'shown').length, 1)
+const direct = touch(false)
+assert.deepEqual([direct.bought(), direct.events.length], [1, 0])
+assert.doesNotMatch(JSON.stringify([back.events, paid.events]), /secret|Night/)
+ok('first touch: back, confirm and direct each count once, with the layout and no title')
+
 // 5. The real card
 const { DownloadUpsellCard } = run('components/growth/DownloadUpsell.tsx', {
   react: React, 'react/jsx-runtime': jsx, '@/lib/checkoutTelemetry': {}, '@/lib/analytics': {},
@@ -138,4 +172,4 @@ for (const same of [copy.priceLine, copy.features, copy.guarantee, copy.button, 
 assert.equal((card.match(/<button/g) || []).length, 1)
 assert.ok(html((await mount({ status: 'reexport' })).el).includes(copy.detail), 'The re-export notice stays')
 ok('card: episode first, one button, price, credits, guarantee and re-export notice unchanged')
-console.log(`PASS · ${n}/5`)
+console.log(`PASS · ${n}/6`)
