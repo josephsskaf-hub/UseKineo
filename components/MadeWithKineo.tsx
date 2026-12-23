@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { buildShowcaseSchema, showcasePath, type ShowcaseFilm, type ShowcaseLocale } from '@/lib/madeWithKineo'
 import { getShowcaseFilm, getShowcaseFilms } from '@/lib/madeWithKineoServer'
@@ -47,12 +48,13 @@ function Facts({ film, locale }: { film: ShowcaseFilm; locale: ShowcaseLocale })
     <p className={styles.production}>{showcaseProductionLine(film, locale)}</p>
   </>
 }
-export async function MadeWithKineoGallery({ locale, page = 1 }: { locale: ShowcaseLocale; page?: number }) {
+export async function MadeWithKineoGallery({ locale, page = 1, casa }: { locale: ShowcaseLocale; page?: number; /** Filmes da casa, logo abaixo da abertura. */ casa?: ReactNode }) {
   const { films, hasNext } = await getShowcaseFilms(page)
   const copy = SHOWCASE_COPY[locale]
   return <main className={styles.page} lang={locale}>
     <Header locale={locale} />
     <section className={styles.hero}><p className={styles.eyebrow}>{copy.eyebrow}</p><h1>{copy.title}<span>.</span></h1><p className={styles.intro}>{copy.intro}</p><Link className={styles.cta} href={publicCreateCtaHref(showcaseCreateHref(locale))}>{copy.cta} ↗</Link></section>
+    {casa}
     {films.length ? <section aria-label={copy.title} className={styles.grid}>{films.map(film => <article className={styles.card} key={film.slug}>
       <div className={styles.media}><video src={film.playbackUrl} poster={film.posterUrl ?? film.thumbnailUrl} controls playsInline preload="none" aria-label={film.title} /></div>
       <div className={styles.cardBody}><h2><Link href={showcasePath(locale, film.slug)}>{film.title} ↗</Link></h2><p className={styles.theme}><span>{copy.topic}: </span>{film.theme}</p><Facts film={film} locale={locale} /><Link className={styles.cardCta} href={publicCreateCtaHref(showcaseCreateHref(locale))}>{copy.cta} ↗</Link></div>

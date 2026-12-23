@@ -31,19 +31,23 @@ const daHome = (id: string): Midia => ({ capa: capaDaParede(id), filme: trechoDa
 /** Um cilindro visto por dentro, só com CSS: cada fileira gira inteira, com um transform por quadro.
  *  Sem `filmes`, `fileiras` e `midia`, mostra os filmes da home. `abertura` é a parede no alto da página: já vem montada
  *  do servidor, leva o título principal e entra girando. */
-export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = FILEIRAS_ZERO, midia = daHome, abertura = false }: {
+export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = FILEIRAS_ZERO, midia = daHome, abertura = false, texto, pausa = false }: {
   filmes?: Readonly<Record<string, ShowcaseExample>>
   fileiras?: readonly (readonly string[])[]
   midia?: (id: string) => Midia
   abertura?: boolean
+  /** Os textos da página que a usa, quando ela tem filmes que a home não tem. */
+  texto?: (en: string) => string
+  /** Um filme aberto por cima: a parede espera. */
+  pausa?: boolean
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   action: (item: ShowcaseExample) => ReactNode
 }) {
-  const t = useTextoZero()
+  const daCasa = useTextoZero(), t = texto ?? daCasa
   const secao = useRef<HTMLElement>(null)
   const palco = useRef<HTMLDivElement>(null)
   const chegando = useEmCena(secao, '70% 0px')
-  const naTela = useEmCena(secao)
+  const naTela = useEmCena(secao, abertura ? '-2px 0px' : '0px') && !pausa
   const movimento = useMovimento()
   const [montada, setMontada] = useState(abertura)
   const [centro, setCentro] = useState(fileiras[1][abertura ? 0 : 4])
@@ -109,7 +113,7 @@ export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = 
       <div className="hz-cilindro"><div ref={palco} className="hz-palco">
         {montada && fileiras.map((ids, f) => <div className="hz-fila" key={f}>
           {ids.map((id, i) => <button type="button" key={id} className="hz-filme" data-id={id} style={{ '--a': `${-inicio(i)}deg` } as CSSProperties} data-longe={abertura && Math.abs(inicio(i)) > 46 ? '' : undefined}
-            aria-label={t('Watch') + ' · ' + filmes[id].title}
+            aria-label={t('Watch') + ' · ' + (texto?.(filmes[id].title) ?? filmes[id].title)}
             onFocus={e => { if (e.currentTarget.matches(':focus-visible')) { const a = i * PASSO + angulo(f); g.current.giro -= (a - Math.round(a / VOLTA) * VOLTA) / (f === 1 ? -1 : .72); acorda.current() } }}
             onClick={e => { if (g.current.andou < 8) play(filmes[id], 20 + f * 10 + i, e.currentTarget) }}>
             <Trecho id={id} toca={naTela && tocando.includes(id)} {...midia(id)} logo={abertura && Math.abs(inicio(i)) < 30} />
@@ -118,7 +122,7 @@ export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = 
       </div></div>
       <div className="hz-nomes">
         <Titulo id="hz-parede-titulo">{t('Made with Kineo')}</Titulo>
-        <p>{item.title}</p>
+        <p>{texto?.(item.title) ?? item.title}</p>
         {action(item)}
       </div>
     </div>
