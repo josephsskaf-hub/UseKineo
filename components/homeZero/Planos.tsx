@@ -7,7 +7,7 @@ import LandingPlanPrice from '@/components/LandingPlanPrice'
 import { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
 import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
-import { GRANDES_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
+import { GRANDES_ZERO, PAREDE_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
 import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { celular, useEmCena, useMovimento } from './emCena'
@@ -19,8 +19,9 @@ const PLANOS = [
   { tier: 'pro', nome: 'Studio', para: 'For brands, agencies and daily posting.', botao: 'Select Studio', ritmo: 1100 },
 ] as const satisfies readonly { tier: CheckoutTier; nome: string; para: string; botao: string; ritmo: number }[]
 
-/** Um quadro por filme do mês. Eles viram e trocam de filme enquanto a pessoa olha. */
-function Quadros({ quantos, comeco, ritmo }: { quantos: number; comeco: number; ritmo: number }) {
+/** Um quadro por filme do mês. Eles viram e trocam de filme enquanto a pessoa olha; cada um abre o filme e o conjunto pausa. */
+function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number; comeco: number; ritmo: number; aberto: boolean; assiste: (id: string) => void }) {
+  const t = useTextoZero()
   const caixa = useRef<HTMLDivElement>(null)
   const naTela = useEmCena(caixa)
   const movimento = useMovimento()
@@ -28,8 +29,14 @@ function Quadros({ quantos, comeco, ritmo }: { quantos: number; comeco: number; 
   const lista = grande ? GRANDES_ZERO : PLANOS_ZERO
   const [filmes, setFilmes] = useState(() => Array.from({ length: total }, (_, i) => lista[(comeco + i) % lista.length]))
   const vez = useRef({ quadro: 0, filme: comeco + total })
+  // null: segue a preferência de movimento da pessoa. true ou false: ela apertou o botão.
+  const [manual, setManual] = useState<boolean | null>(null)
+  const [sobre, setSobre] = useState(false)
+  useEffect(() => { if (!movimento) setManual(null) }, [movimento])
+  const anda = naTela && !aberto && (manual ?? movimento)
   useEffect(() => {
-    if (!naTela || !movimento) return
+    // Com o mouse ou o teclado em cima ninguém troca: o filme que a pessoa vai abrir é o que ela está vendo.
+    if (!anda || sobre) return
     const relogio = setInterval(() => setFilmes(antes => {
       const v = vez.current
       let novo: string
@@ -39,11 +46,30 @@ function Quadros({ quantos, comeco, ritmo }: { quantos: number; comeco: number; 
       return antes.map((f, i) => i === onde ? novo : f)
     }), ritmo)
     return () => clearInterval(relogio)
-  }, [naTela, movimento, ritmo, lista])
-  const tocam = naTela && movimento ? (celular() ? 2 : 3) : 0
-  return <div ref={caixa} className="hz-quadros" data-lado={lado} aria-hidden="true">
-    {filmes.map((id, i) => <div key={i}><span key={id}><Trecho id={id} grande={grande} toca={i % 3 === 0 && i / 3 < tocam} /></span></div>)}
+  }, [anda, sobre, ritmo, lista])
+  const tocam = naTela && (movimento || manual !== null) ? (celular() ? 2 : 3) : 0
+  const ligado = manual ?? movimento
+  return <div ref={caixa} className="hz-exemplos" onPointerEnter={() => setSobre(true)} onPointerLeave={() => setSobre(false)}
+    onFocus={e => { if (e.target.matches(':focus-visible')) setSobre(true) }} onBlur={() => setSobre(false)}>
+    <div className="hz-quadros" data-lado={lado}>
+      {filmes.map((id, i) => <button type="button" key={i} data-plan-film={id} aria-haspopup="dialog" aria-label={t('Watch') + ' · ' + PAREDE_ZERO[id].title} onClick={() => assiste(id)}>
+        <span key={id}><Trecho id={id} grande={grande} toca={i % 3 === 0 && i / 3 < tocam} parado={!anda} /></span></button>)}
+    </div>
+    <button type="button" className="hz-pausa" data-plan-pause="" aria-label={t(ligado ? 'Pause the films' : 'Play the films')} onClick={() => setManual(!ligado)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ligado ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} /></svg></button>
   </div>
+}
+
+/** O filme inteiro do quadro escolhido, com som e controles. */
+function Cinema({ id, fecha }: { id: string; fecha: () => void }) {
+  const t = useTextoZero()
+  const tela = useRef<HTMLDialogElement>(null)
+  useEffect(() => { tela.current?.showModal() }, [])
+  const filme = PAREDE_ZERO[id]
+  return <dialog ref={tela} className="hz-cinema" aria-labelledby="hz-cinema-titulo" onClose={fecha} onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+    <div><h3 id="hz-cinema-titulo">{filme.title}</h3><button type="button" aria-label={t('Close')} onClick={() => tela.current?.close()}>×</button></div>
+    <video src={filme.src} poster={filme.poster} controls autoPlay playsInline aria-label={filme.title} />
+  </dialog>
 }
 
 export type LinksDosPlanos = Record<CheckoutTier, { mensal: string; anual: string }>
@@ -51,6 +77,7 @@ export type LinksDosPlanos = Record<CheckoutTier, { mensal: string; anual: strin
 export default function Planos({ signedIn, links, incluido }: { signedIn: boolean; links: LinksDosPlanos; incluido: Record<CheckoutTier, ReactNode> }) {
   const t = useTextoZero()
   const [anual, setAnual] = useState(false)
+  const [aberto, setAberto] = useState<string | null>(null)
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
     <div className="hz-cab">
       <h2 id="hz-planos-titulo">{t('How many films a month?')}</h2>
@@ -66,7 +93,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
         return <article key={tier} className="hz-plano" data-tier={tier}>
           <p className="hz-conta"><b>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}
             <small>{t('or {n} Shorts of {s} s').replace('{n}', String(Math.floor(TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS))).replace('{s}', String(SEEDANCE_SHORT_FILM_SECONDS))}</small></span></p>
-          <Quadros quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} />
+          <Quadros quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
           <div className="hz-nome"><h3>{nome}</h3><strong>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
             : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} />}</strong></div>
@@ -78,5 +105,6 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
       })}
     </div></HomePricingCheckoutGroup>
     <p className="hz-fim">{t('Standard 60 s films, using the credits of each month. Cancel anytime.')}<br /><UiLabel>Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails</UiLabel></p>
+    {aberto && <Cinema id={aberto} fecha={() => setAberto(null)} />}
   </section>
 }

@@ -40,10 +40,12 @@ export const vao = (x: number, a: number, b: number) => { const t = limita((x - 
 export const andou = (el: Element) => { const r = el.getBoundingClientRect(); return limita(-r.top / Math.max(1, r.height - window.innerHeight)) }
 
 /** Chama `desenha` a cada quadro só enquanto `ativo`. `desenha` devolve false quando não há mais nada a mover: o relógio
- *  para e volta na próxima rolagem. Abaixo de 768 px quem rola é o body, por isso a escuta é na captura. */
+ *  para e volta na próxima rolagem ou quando alguém chama o `acorda` devolvido. Abaixo de 768 px quem rola é o body, por
+ *  isso a escuta é na captura. */
 export function useQuadros(ativo: boolean, desenha: (dt: number) => boolean) {
   const atual = useRef(desenha)
   atual.current = desenha
+  const chama = useRef(() => {})
   useEffect(() => {
     if (!ativo) return
     let pedido = 0, antes = 0
@@ -54,13 +56,16 @@ export function useQuadros(ativo: boolean, desenha: (dt: number) => boolean) {
       if (!segue) antes = 0
     }
     const acorda = () => { if (!pedido) pedido = requestAnimationFrame(passo) }
+    chama.current = acorda
     acorda()
     window.addEventListener('scroll', acorda, { passive: true, capture: true })
     window.addEventListener('resize', acorda)
     return () => {
+      chama.current = () => {}
       cancelAnimationFrame(pedido)
       window.removeEventListener('scroll', acorda, true)
       window.removeEventListener('resize', acorda)
     }
   }, [ativo])
+  return chama
 }
