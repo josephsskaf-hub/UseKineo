@@ -102,5 +102,5 @@ export function sameFilmCopy(language: string, region: PriceRegion, currency: Se
 }
 
 export type SameFilmCopy = ReturnType<typeof sameFilmCopy>
-export type SameFilmImpression = { actor: string; film: string; kind: CleanCopyKind; deadline: number | null; layout?: string }
+export type SameFilmImpression = { actor: string; film: string; kind: CleanCopyKind; deadline: number | null; seen?: string[] }
 
