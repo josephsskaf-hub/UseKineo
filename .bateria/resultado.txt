@@ -1,0 +1,23 @@
+execucao 51458075480 · tipos success
+
+## RESUMO
+total 32 · verdes 27 · novos 0 · vermelhos nos dois 5 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-conversao-a-0112.mts
+test-studio-novo-3011.mts
+test-ads-amostra-data-2410.mjs
+test-parede-episodio-0712.mjs
+test-site-novo-episodio-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
