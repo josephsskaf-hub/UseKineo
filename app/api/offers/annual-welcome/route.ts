@@ -18,7 +18,9 @@ export async function GET(request?: Request) {
   let hasPaid: boolean | null = true // sem leitura confirmada, a janela fica fechada
   try {
     const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    // No session at all is a visitor, who may see an offer that needs no account. Any other failed read stays closed.
+    if (!user && (!authError || authError.name === 'AuthSessionMissingError')) hasPaid = null
     if (user) {
       signedIn = true
       accountCreatedAt = user.created_at
@@ -30,6 +32,7 @@ export async function GET(request?: Request) {
     }
   } catch {
     signedIn = false
+    hasPaid = true
   }
   // KINEO-BF-SO-STARTER-2311 [fundador 16/11] — a Black Friday vale só no Starter. Dois campos, cada um com o seu relógio:
   //   · `offer`/`endsAtMs`: o MESMO de antes (com a Black Friday aberta, 'black_friday_2026' até BF2026_ENDS_AT; fora dela, as 3 h ou nada). A barra do

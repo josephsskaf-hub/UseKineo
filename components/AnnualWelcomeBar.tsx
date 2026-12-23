@@ -21,7 +21,7 @@ import {
   annualWelcomeBarHidden,
   type AnnualWelcomeBarInitial,
 } from '@/lib/billing/annualWelcomeOffer'
-import { MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-BARRA-3H-MENSAL-1111
+import { holiday2026Open, MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-BARRA-3H-MENSAL-1111
 import { barra3hHref, barra3hJanela, barra3hMetadata, barra3hModo } from '@/lib/billing/barra3hMensal1111' // KINEO-BARRA-3H-MENSAL-1111
 
 // KINEO-BARRA-3H-MENSAL-1111 — o que a barra anuncia (o mensal de 30% com o interruptor ligado e a oferta mensal viva; senão o anual).
@@ -92,7 +92,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
         onClick={() => { void trackEvent(ANNUAL_WELCOME_BAR_CLICKED_EVENT, { placement, surface: pathname, ...MEDIDA }) }}
       >
         {MODO === 'monthly'
-          ? <>Your {MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month ends in {annualOfferClock(msLeft)} →</>
+          ? <>{holiday2026Open(Date.now()) ? 'Holiday offer:' : 'Your'} {MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month ends in {annualOfferClock(msLeft)} →</>
           : <>Your {ANNUAL_WELCOME_DISCOUNT_PERCENT}% annual offer ends in {annualOfferClock(msLeft)} →</>}
       </Link>
       <button

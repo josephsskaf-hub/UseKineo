@@ -6,6 +6,8 @@
 import type Stripe from 'stripe'
 import { stripe } from '@/lib/stripe'
 import {
+  HOLIDAY_2026_COUPON_ID,
+  HOLIDAY_2026_COUPON_NAME,
   MONTHLY_FIRST_MONTH_COUPON_ID,
   MONTHLY_FIRST_MONTH_COUPON_NAME,
   MONTHLY_FIRST_MONTH_PERCENT_OFF,
@@ -19,41 +21,49 @@ function faltando(error: unknown): boolean {
   return e?.code === 'resource_missing' || e?.statusCode === 404
 }
 
-const garantidos = new WeakMap<MonthlyFirstMonthCouponStripe, Promise<string | null>>()
+const garantidos = new WeakMap<MonthlyFirstMonthCouponStripe, Map<string, Promise<string | null>>>()
 
-async function garantir(client: MonthlyFirstMonthCouponStripe): Promise<string | null> {
+async function garantir(client: MonthlyFirstMonthCouponStripe, id: string, name: string): Promise<string | null> {
   try {
-    const existente = await client.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID)
-    return monthlyFirstMonthCouponAccepts(existente as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? MONTHLY_FIRST_MONTH_COUPON_ID : null
+    const existente = await client.coupons.retrieve(id)
+    return monthlyFirstMonthCouponAccepts(existente as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? id : null
   } catch (error) {
     if (!faltando(error)) return null
   }
   try {
     const criado = await client.coupons.create({
-      id: MONTHLY_FIRST_MONTH_COUPON_ID,
+      id,
       percent_off: MONTHLY_FIRST_MONTH_PERCENT_OFF,
       duration: 'once',
-      name: MONTHLY_FIRST_MONTH_COUPON_NAME,
+      name,
     })
-    return monthlyFirstMonthCouponAccepts(criado as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? MONTHLY_FIRST_MONTH_COUPON_ID : null
+    return monthlyFirstMonthCouponAccepts(criado as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? id : null
   } catch {
     // Outra requisição criou o mesmo cupom no meio: lê de novo.
     try {
-      const corrida = await client.coupons.retrieve(MONTHLY_FIRST_MONTH_COUPON_ID)
-      return monthlyFirstMonthCouponAccepts(corrida as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? MONTHLY_FIRST_MONTH_COUPON_ID : null
+      const corrida = await client.coupons.retrieve(id)
+      return monthlyFirstMonthCouponAccepts(corrida as Parameters<typeof monthlyFirstMonthCouponAccepts>[0]) ? id : null
     } catch {
       return null
     }
   }
 }
 
-/** O id do cupom pronto para `discounts`, ou null (a compra segue a preço cheio). Uma leitura por processo quando dá certo; falha não fica guardada. */
-export async function ensureMonthlyFirstMonthCoupon(client: MonthlyFirstMonthCouponStripe = stripe): Promise<string | null> {
-  const emCurso = garantidos.get(client)
+/** Uma leitura por processo quando dá certo; falha não fica guardada. */
+async function garantido(client: MonthlyFirstMonthCouponStripe, id: string, name: string): Promise<string | null> {
+  const doCliente = garantidos.get(client) ?? new Map<string, Promise<string | null>>()
+  garantidos.set(client, doCliente)
+  const emCurso = doCliente.get(id)
   if (emCurso) return emCurso
-  const pendente = garantir(client)
-  garantidos.set(client, pendente)
-  const id = await pendente
-  if (!id) garantidos.delete(client)
-  return id
+  const pendente = garantir(client, id, name)
+  doCliente.set(id, pendente)
+  const pronto = await pendente
+  if (!pronto) doCliente.delete(id)
+  return pronto
+}
+
+/** O id do cupom pronto para `discounts`, ou null (a compra segue a preço cheio). Na oferta de fim de ano muda só o nome que a Stripe mostra; sem ele, o das 3 h dá o mesmo desconto. */
+export async function ensureMonthlyFirstMonthCoupon(client: MonthlyFirstMonthCouponStripe = stripe, holiday = false): Promise<string | null> {
+  return (holiday ? await garantido(client, HOLIDAY_2026_COUPON_ID, HOLIDAY_2026_COUPON_NAME) : null) ??
+    garantido(client, MONTHLY_FIRST_MONTH_COUPON_ID, MONTHLY_FIRST_MONTH_COUPON_NAME)
 }

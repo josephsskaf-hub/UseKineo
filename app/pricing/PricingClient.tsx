@@ -79,7 +79,7 @@ import { PricingAudienceTabs, PricingTeamsBlock } from '@/components/pricing/Pri
 import { audienciaDoEndereco, type PricingAudience } from '@/lib/pricingAudience' // KINEO-PLANOS-ABAS-0411
 import { Bf2026PricingBadge } from '@/components/BlackFridayBanner' // KINEO-BLACK-FRIDAY-2026
 import { AnnualOfferCountdown, useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown' // KINEO-OFERTA-3H-0411 · KINEO-MENSAL-3H-0911 (uma leitura para as duas ofertas das 3 h)
-import { MONTHLY_FIRST_MONTH_ENDED_NOTICE, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { holiday2026Open, MONTHLY_FIRST_MONTH_ENDED_NOTICE, MONTHLY_FIRST_MONTH_PERCENT_OFF, monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { AnnualEarlyOfferBadge } from '@/components/ads/KitBfBuyCard' // KINEO-KIT-BF-VENDA-2010 — o Kit Black Friday (US$ 49) e o selo do anual (só quando baixa o preço)
 import { useAccountActor } from '@/components/AccountActorContext'
 import { episodeCheckoutHref } from '@/lib/growth/episodeCheckout1212'
@@ -1948,7 +1948,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
         {/* KINEO-BF-SO-STARTER-2311 — na Black Friday, o relógio das 3 h fala só do Creator (o Starter vai até 01/12, pelo selo acima). */}
         {billing === 'annual' && welcomeInBfLive && welcomeInBf ? <AnnualOfferCountdown deadlineMs={welcomeInBf.deadlineMs} percentOff={ANNUAL_WELCOME_DISCOUNT_PERCENT} what={`Creator ${ANNUAL_WELCOME_DISCOUNT_PERCENT}%`} testId="annual-welcome-creator-countdown" /> : null}
         {/* KINEO-MENSAL-3H-0911 — no mensal, a mesma linha com o MESMO relógio do servidor; ao fechar a janela com a página aberta, o aviso de que acabou. */}
-        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`Your ${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
+        {monthlyOfferShown && monthlyOfferDeadline !== null ? <AnnualOfferCountdown deadlineMs={monthlyOfferDeadline} percentOff={MONTHLY_FIRST_MONTH_PERCENT_OFF} what={`${holiday2026Open(Date.now()) ? 'Holiday offer: ' : 'Your '}${MONTHLY_FIRST_MONTH_PERCENT_OFF}% off the first month`} testId="monthly-first-month-countdown" /> : null}
         </>) : null}
         {monthlyOfferEndedNotice ? (
           <p role="status" data-testid="monthly-first-month-ended" className="-mt-4 mb-7 text-center text-[13px] font-bold text-[var(--text)]">

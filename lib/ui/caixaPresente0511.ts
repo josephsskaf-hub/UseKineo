@@ -11,7 +11,7 @@
 import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'
 import { ANNUAL_WELCOME_API, ANNUAL_WELCOME_WINDOW_MS } from '@/lib/billing/annualWelcomeOffer'
 import { ANNUAL_WELCOME_DISCOUNT_PERCENT } from '@/lib/checkoutPricing'
-import { MONTHLY_FIRST_MONTH_OFFER_KIND, MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { HOLIDAY_2026_ENDS_AT, holiday2026Open, MONTHLY_FIRST_MONTH_OFFER_KIND, MONTHLY_FIRST_MONTH_PERCENT_OFF } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa'
 import { KLING4_PAID_COPY, kling4PromoZeroCredits, rebaseKling4Lease } from '@/lib/kling4PaidPresentation'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-HOME-TOPO-0511
@@ -54,7 +54,8 @@ function objeto(v: unknown): Record<string, unknown> | null {
 function faltaDaJanela(nowMs: unknown, endsAtMs: unknown): number | null {
   if (typeof nowMs !== 'number' || typeof endsAtMs !== 'number' || !Number.isFinite(nowMs) || !Number.isFinite(endsAtMs)) return null
   const faltaMs = endsAtMs - nowMs
-  if (faltaMs <= 0 || faltaMs > ANNUAL_WELCOME_WINDOW_MS + FOLGA_DE_RELOGIO_MS) return null
+  const fimDeAno = endsAtMs === Date.parse(HOLIDAY_2026_ENDS_AT) && holiday2026Open(nowMs)
+  if (faltaMs <= 0 || (!fimDeAno && faltaMs > ANNUAL_WELCOME_WINDOW_MS + FOLGA_DE_RELOGIO_MS)) return null
   return faltaMs
 }
 
