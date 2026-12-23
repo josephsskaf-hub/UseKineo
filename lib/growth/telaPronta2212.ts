@@ -9,6 +9,8 @@ export type ReadyLayout = typeof NEXT_EPISODE_LAYOUT | typeof CLEAN_COPY_LAYOUT
 
 /** /api/next-episode writes 150 to 165 words: a 60-second narration. */
 export const NEXT_EPISODE_SECONDS = 60
+/** The length the person has just received for free. */
+export const SHORT_FILM_SECONDS = 15
 // Titles the client or the server fill in when the writer returned none.
 const PLACEHOLDER_TITLES = new Set(['next chapter', 'episode 2'])
 
@@ -24,39 +26,42 @@ export function readyEpisodeTitle(film: string | null, episode: Episode | null, 
 const copy = {
   en: {
     kicker: 'Your next episode is written',
-    covers: 'At {seconds} seconds in Standard, it uses {cost} of the {credits} monthly credits in {plan}.',
+    covers: '{plan}’s {credits} monthly credits cover it at {seconds} seconds, or {shorts} films of {shortSeconds} seconds, in Standard.',
     included: 'Also included: this film without the watermark.',
   },
   de: {
     kicker: 'Deine nächste Folge ist geschrieben',
-    covers: 'Mit {seconds} Sekunden in Standard braucht sie {cost} der {credits} monatlichen Credits von {plan}.',
+    covers: 'Die {credits} monatlichen Credits von {plan} reichen in Standard für sie mit {seconds} Sekunden oder für {shorts} Filme mit {shortSeconds} Sekunden.',
     included: 'Auch enthalten: dieser Film ohne Wasserzeichen.',
   },
   fr: {
     kicker: 'Votre prochain épisode est écrit',
-    covers: 'En {seconds} secondes avec Standard, il utilise {cost} des {credits} crédits mensuels de {plan}.',
+    covers: 'Les {credits} crédits mensuels de {plan} couvrent cet épisode en {seconds} secondes, ou {shorts} films de {shortSeconds} secondes, avec Standard.',
     included: 'Également inclus : ce film sans filigrane.',
   },
   es: {
     kicker: 'Tu próximo episodio ya está escrito',
-    covers: 'Con {seconds} segundos en Standard, usa {cost} de los {credits} créditos mensuales de {plan}.',
+    covers: 'Los {credits} créditos mensuales de {plan} alcanzan para este episodio de {seconds} segundos o para {shorts} películas de {shortSeconds} segundos, en Standard.',
     included: 'También incluye esta película sin marca de agua.',
   },
   pt: {
     kicker: 'Seu próximo episódio já está escrito',
-    covers: 'Com {seconds} segundos no Standard, ele usa {cost} dos {credits} créditos mensais do {plan}.',
+    covers: 'Os {credits} créditos mensais do {plan} pagam este episódio com {seconds} segundos ou {shorts} filmes de {shortSeconds} segundos, no Standard.',
     included: 'Também inclui este filme sem marca d’água.',
   },
 }
 
 /** Null when the plan's monthly credits cannot pay for this episode: never promise it then. */
 export function readyEpisodeCopy(language: string, title: string | null,
-  cost: number = creditCostForDuration('cinematic_ai', true, NEXT_EPISODE_SECONDS), credits: number = TIER_CREDITS.starter) {
-  if (!title || !(cost > 0) || cost > credits) return null
+  cost: number = creditCostForDuration('cinematic_ai', true, NEXT_EPISODE_SECONDS), credits: number = TIER_CREDITS.starter,
+  shortCost: number = creditCostForDuration('cinematic_ai', true, SHORT_FILM_SECONDS)) {
+  const shorts = shortCost > 0 ? Math.floor(credits / shortCost) : 0
+  if (!title || !(cost > 0) || cost > credits || shorts < 2) return null
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
   return {
     title, kicker: t.kicker, included: t.included,
-    covers: t.covers.replace('{seconds}', String(NEXT_EPISODE_SECONDS)).replace('{cost}', String(cost))
+    covers: t.covers.replace('{seconds}', String(NEXT_EPISODE_SECONDS)).replace('{shorts}', String(shorts))
+      .replace('{shortSeconds}', String(SHORT_FILM_SECONDS))
       .replace('{credits}', String(credits)).replace('{plan}', INDIVIDUAL_PLAN_NAMES.starter),
   }
 }
