@@ -87,7 +87,7 @@ const STEP_GRID: CSSProperties = {
   gap: 14,
 }
 
-export default function ConnectPanel({ serverUrl, startHref }: { serverUrl: string; startHref: string }) {
+export default function ConnectPanel({ serverUrl, startHref, id = CLAUDE_CONNECT_ANCHOR }: { serverUrl: string; startHref: string; id?: string }) {
   const [tab, setTab] = useState<TabKey>('claude')
   const [status, setStatus] = useState<CopyStatus>('idle')
   const [mobile, setMobile] = useState(false)
@@ -123,7 +123,7 @@ export default function ConnectPanel({ serverUrl, startHref }: { serverUrl: stri
   const cursorConfig = JSON.stringify({ mcpServers: { kineo: { url: serverUrl } } }, null, 2)
 
   return (
-    <div id={CLAUDE_CONNECT_ANCHOR} style={{ background: C.surface, border: `1px solid ${C.line}`, borderRadius: 22, padding: 'clamp(16px, 3vw, 26px)', scrollMarginTop: 24 }}>
+    <div id={id} style={{ background: C.surface, border: `1px solid ${C.line}`, borderRadius: 22, padding: 'clamp(16px, 3vw, 26px)', scrollMarginTop: 24 }}>
       <div role="tablist" aria-label="Where to use Kineo" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginBottom: 22 }}>
         {TABS.map((t) => {
           const on = t.key === tab
