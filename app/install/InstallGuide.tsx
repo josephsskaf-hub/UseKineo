@@ -11,11 +11,15 @@ const guides = {
   fr: ['Installer Kineo', 'App web', 'Ouvrez cette page dans Safari.', 'Touchez Partager puis Sur l’écran d’accueil.', 'Activez Ouvrir comme app web si proposé, puis touchez Ajouter.', 'Ouvrez cette page dans Chrome.', 'Touchez ⋮ puis Ajouter à l’écran d’accueil.', 'Choisissez Installer et confirmez.', 'Ouvrir Kineo', 'Kineo est installé'],
   de: ['Kineo installieren', 'Web-App', 'Öffne diese Seite in Safari.', 'Tippe auf Teilen und dann auf Zum Home-Bildschirm.', 'Aktiviere falls verfügbar Als Web-App öffnen und tippe auf Hinzufügen.', 'Öffne diese Seite in Chrome.', 'Tippe auf ⋮ und dann auf Zum Startbildschirm hinzufügen.', 'Wähle Installieren und bestätige.', 'Kineo öffnen', 'Kineo ist installiert'],
   it: ['Installa Kineo', 'App web', 'Apri questa pagina in Safari.', 'Tocca Condividi e Aggiungi alla schermata Home.', 'Attiva Apri come app web se disponibile e tocca Aggiungi.', 'Apri questa pagina in Chrome.', 'Tocca ⋮ e Aggiungi a schermata Home.', 'Scegli Installa e conferma.', 'Apri Kineo', 'Kineo è installato'],
+  ru: ['Установить Kineo', 'Веб-приложение', 'Откройте эту страницу в Safari.', 'Нажмите «Поделиться», затем «На экран „Домой“».', 'Включите «Открыть как веб-приложение», если есть такой пункт, и нажмите «Добавить».', 'Откройте эту страницу в Chrome.', 'Нажмите ⋮ и выберите «Добавить на главный экран».', 'Нажмите «Установить» и подтвердите.', 'Открыть Kineo', 'Kineo на главном экране'],
+  he: ['התקנת Kineo', 'אפליקציית אינטרנט', 'פתחו את הדף הזה ב-Safari.', 'הקישו על שיתוף ואז על הוספה למסך הבית.', 'הפעילו פתיחה כאפליקציית אינטרנט אם האפשרות מופיעה, והקישו על הוספה.', 'פתחו את הדף הזה ב-Chrome.', 'הקישו על ⋮ ובחרו הוספה למסך הבית.', 'בחרו התקנה ואשרו.', 'פתיחת Kineo', 'Kineo נוסף למסך הבית'],
+  nl: ['Kineo installeren', 'Web-app', 'Open deze pagina in Safari.', 'Tik op Deel en dan op Zet op beginscherm.', 'Zet Open als webapp aan als je die optie ziet en tik op Voeg toe.', 'Open deze pagina in Chrome.', 'Tik op ⋮ en kies Toevoegen aan startscherm.', 'Kies Installeren en bevestig.', 'Kineo openen', 'Kineo staat op je beginscherm'],
+  pl: ['Zainstaluj Kineo', 'Aplikacja webowa', 'Otwórz tę stronę w Safari.', 'Stuknij Udostępnij, a potem Do ekranu początkowego.', 'Włącz opcję Otwórz jako aplikację internetową, jeśli się pojawi, i stuknij Dodaj.', 'Otwórz tę stronę w Chrome.', 'Stuknij ⋮ i wybierz Dodaj do ekranu głównego.', 'Wybierz Zainstaluj i potwierdź.', 'Otwórz Kineo', 'Kineo jest na ekranie głównym'],
   pt: ['Instalar Kineo', 'App da web', 'Abra esta página no Safari.', 'Toque em Compartilhar e em Adicionar à Tela de Início.', 'Ative Abrir como App da Web se aparecer e toque em Adicionar.', 'Abra esta página no Chrome.', 'Toque em ⋮ e em Adicionar à tela inicial.', 'Escolha Instalar e confirme.', 'Abrir Kineo', 'Kineo instalado'],
 }
 
 export default function InstallGuide() {
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const [pt, setPt] = useState(false)
   const [android, setAndroid] = useState(false)
   const [offer, setOffer] = useState<InstallEvent | null>(null)

@@ -15,7 +15,7 @@ function currentCartoon(actor: string) {
 
 export default function CartoonCheckoutBack() {
   const actor = useAccountActor()
-  const lang = useInterfaceLanguage()
+  const lang = useInterfaceLanguage('avisos')
   const [saved, setSaved] = useState<{ actor: string; href: string } | null>(null)
   useEffect(() => {
     const href = actor && currentCartoon(actor)

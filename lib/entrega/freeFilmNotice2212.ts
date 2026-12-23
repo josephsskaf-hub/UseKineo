@@ -49,6 +49,30 @@ const COPY: Record<string, FreeFilmNoticeCopy> = {
     again: 'Riprovare adesso non cambierà nulla. Per creare film adesso, scegli un piano.',
     plans: 'Vedi i piani', library: 'I miei video', missing: 'Il tuo primo film non è mai arrivato?', support: 'Scrivi all’assistenza',
   },
+  ru: {
+    title: 'Бесплатный фильм сейчас недоступен',
+    body: 'Мы не можем начать бесплатный фильм по этому запросу. Кредиты не потрачены.',
+    again: 'Повторное нажатие сейчас ничего не изменит. Чтобы делать фильмы сейчас, выберите план.',
+    plans: 'Смотреть планы', library: 'Мои видео', missing: 'Ваш первый фильм так и не пришёл?', support: 'Написать в поддержку',
+  },
+  he: {
+    title: 'סרט חינם לא זמין כרגע',
+    body: 'אי אפשר להתחיל סרט חינם עבור הבקשה הזו. לא נוצלו קרדיטים.',
+    again: 'לחיצה חוזרת על יצירה לא תשנה את זה כרגע. כדי ליצור סרטים עכשיו, בחרו תוכנית.',
+    plans: 'לתוכניות', library: 'הסרטונים שלי', missing: 'הסרט הראשון שלך לא הגיע?', support: 'כתבו לתמיכה',
+  },
+  nl: {
+    title: 'Gratis film nu niet beschikbaar',
+    body: 'We kunnen voor deze aanvraag geen gratis film starten. Er zijn geen credits gebruikt.',
+    again: 'Nu opnieuw op maken drukken verandert dit niet. Kies een plan om nu films te maken.',
+    plans: 'Plannen bekijken', library: 'Mijn video’s', missing: 'Is je eerste film nooit aangekomen?', support: 'Schrijf naar support',
+  },
+  pl: {
+    title: 'Darmowy film jest teraz niedostępny',
+    body: 'Nie możemy rozpocząć darmowego filmu dla tego zamówienia. Nie zużyto żadnych kredytów.',
+    again: 'Ponowne naciśnięcie teraz tego nie zmieni. Aby robić filmy już teraz, wybierz plan.',
+    plans: 'Zobacz plany', library: 'Moje filmy', missing: 'Twój pierwszy film nigdy nie dotarł?', support: 'Napisz do pomocy',
+  },
 }
 export function freeFilmNoticeCopy(ui: string | null | undefined): FreeFilmNoticeCopy {
   return COPY[String(ui ?? 'en').toLowerCase().split('-')[0]] ?? EN

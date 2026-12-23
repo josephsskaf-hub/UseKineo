@@ -49,7 +49,7 @@ import {
 
 export default function CheckoutStalledCta() {
   const stalled = useStalledCheckout()
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   // ONDA4 #16 (14/08) — mesmo racional do CheckoutResumeBanner: /v/[id] e
   // superficie de aquisicao anonima, nao de resgate de checkout.
   const pathname = usePathname()

@@ -43,12 +43,12 @@ try {
     assert.ok(on[surface].includes(studioUrl), surface)
     assert.ok(on[surface].includes(`href="${scriptsListing}"`), surface)
   }
-  assert.match(on.bilingual, /workspace Business, Enterprise ou Edu/)
-  assert.match(on.bilingual, /permissão para usar ações de escrita/)
+  // 23/12: a parte em português fica guardada e não vai para a página.
+  assert.doesNotMatch(on.bilingual, /Em português|Enterprise ou Edu|permissão para/)
   assert.match(on.secondary, /href="\/chatgpt"/)
   assert.doesNotMatch(on.paste, /href="\/chatgpt"/)
   assert.equal(markup(true, 'claude').menu, markup(false, 'claude').menu)
-  console.log('PASS: three entries and Portuguese/English Studio section distinguish the public scripts listing from the OAuth film connector; Claude unaffected')
+  console.log('PASS: three entries and the English Studio section distinguish the public scripts listing from the OAuth film connector; Claude unaffected')
 } finally {
   if (original === undefined) delete process.env[flag]
   else process.env[flag] = original

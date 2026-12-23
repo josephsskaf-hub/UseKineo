@@ -11,6 +11,10 @@ const copy = {
   de: ['Entkommt Tico der Sonne?', 'Beispiel ansehen', 'Keine Credits nötig', 'Tarife vergleichen', 'Film-Editor öffnen', 'Schließen', 'Das Beispiel ist nicht verfügbar. Du kannst die Tarife vergleichen.'],
   fr: ['Tico échappera-t-il au soleil ?', 'Voir un exemple', 'Aucun crédit utilisé', 'Comparer les offres', 'Ouvrir l’éditeur Film', 'Fermer', 'Exemple indisponible. Vous pouvez comparer les offres.'],
   it: ['Tico sfuggirà al sole?', 'Guarda l’esempio', 'Nessun credito usato', 'Confronta i piani', 'Apri l’editor Film', 'Chiudi', 'Esempio non disponibile. Puoi confrontare i piani.'],
+  ru: ['Сможет ли Тико спастись от солнца?', 'Смотреть пример', 'Кредиты не тратятся', 'Сравнить планы', 'Открыть редактор Film', 'Закрыть', 'Не удалось показать пример. Планы всё равно можно сравнить.'],
+  he: ['האם טיקו יצליח לברוח מהשמש?', 'צפייה בדוגמה', 'בלי לנצל קרדיטים', 'השוואת תוכניות', 'פתיחת עורך Film', 'סגירה', 'לא ניתן להציג את הדוגמה. עדיין אפשר להשוות תוכניות.'],
+  nl: ['Kan Tico aan de zon ontsnappen?', 'Voorbeeld bekijken', 'Kost geen credits', 'Plannen vergelijken', 'Film-editor openen', 'Sluiten', 'Dit voorbeeld kon niet worden afgespeeld. Je kunt nog steeds plannen vergelijken.'],
+  pl: ['Czy Tico ucieknie przed słońcem?', 'Zobacz przykład', 'Bez zużycia kredytów', 'Porównaj plany', 'Otwórz edytor Film', 'Zamknij', 'Nie udało się odtworzyć przykładu. Nadal możesz porównać plany.'],
   pt: ['Será que Tico escapa do sol?', 'Ver exemplo', 'Sem gastar créditos', 'Comparar planos', 'Abrir editor Film', 'Fechar', 'Exemplo indisponível. Você ainda pode comparar os planos.'],
 }
 const poster = '/posters/galeria/boneco-de-neve.webp'
@@ -22,7 +26,7 @@ export default function FirstFilmSample({ creationHref, onCreate, onPlans }: {
   onCreate: () => void
   onPlans: () => void
 }) {
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const [title, watch, cost, plans, editor, close, error] = copy[language as keyof typeof copy] ?? copy.en
   const panel = useRef<HTMLElement>(null)
   const button = useRef<HTMLButtonElement>(null)

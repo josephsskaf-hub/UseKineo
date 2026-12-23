@@ -356,7 +356,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
           <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer">
             <img width={120} height={25} loading="lazy" decoding="async" src="https://media.theresanaiforthat.com/featured-on-taaft.png?width=600" alt="Featured on There's An AI For That" />
           </a>
-          <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}>Launched on Fazier</a>
+          <a href="https://fazier.com" target="_blank" rel="noreferrer" style={linkStyle}><UiLabel>Launched on Fazier</UiLabel></a>
         </div>
       )}
 
