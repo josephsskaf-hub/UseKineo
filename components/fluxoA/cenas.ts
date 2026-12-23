@@ -1,4 +1,4 @@
-import { CENAS_ZERO, capaZero, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
+import { CENAS_ZERO, capaZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { LUZ_PADRAO, type Carta, type Filme } from './Palco'
 
 // As cenas do fluxo são as mesmas da abertura da home. Vídeo novo lá aparece aqui.
@@ -13,6 +13,9 @@ export const filmeDaCena = (cena: CenaZero, celular = false): Filme => ({
   foco: celular ? cena.focoCelular : cena.foco,
 })
 
+/** A cena numa carta em pé: a versão do celular, nítida no tamanho da carta. */
+export const cenaNaCarta = (cena: CenaZero): Pick<Carta, 'imagem' | 'video'> => ({ imagem: capaZero(cena.nome, true), video: cena.pronto ? videoZero(cena.nome, true) : undefined })
+
 /** As frases da pessoa sobre cenas da Kineo. As imagens são exemplo e a tela diz isso. */
 export function cartasDoTexto(frases: readonly string[], cenas: readonly CenaZero[], primeira?: Pick<Carta, 'imagem' | 'video'>): Carta[] {
   const comTexto = frases.length > 1
@@ -22,7 +25,7 @@ export function cartasDoTexto(frases: readonly string[], cenas: readonly CenaZer
     return {
       id: 'carta-' + i,
       texto: comTexto ? frases[i] : undefined,
-      ...(i === 0 && primeira ? primeira : { imagem: miniZero(cena.nome), video: comTexto || !cena.pronto ? undefined : videoZero(cena.nome, true) }),
+      ...(i === 0 && primeira ? primeira : comTexto ? { imagem: cenaNaCarta(cena).imagem } : cenaNaCarta(cena)),
     }
   })
 }

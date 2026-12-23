@@ -10,7 +10,7 @@ const nomes = [
   'lib/ui/fluxoACopy.json', 'lib/create/release.ts', 'lib/create/access.ts', 'app/create/[tab]/page.tsx', 'app/(dashboard)/studio/create/page.tsx',
   'app/(dashboard)/generate/GenerateClient.tsx', 'app/pricing/PricingClient.tsx', 'components/ConsentManager.tsx',
   'components/create/StudioNaMoldura.tsx', 'components/create/KidsCartoonNaCaixa.tsx', 'components/create/CaixaNovaDoFilme.tsx', 'components/create/CaixaNovaDoCartoon.tsx',
-  'lib/produtosVisiveis.ts', 'components/create/CreateTabs.tsx',
+  'lib/produtosVisiveis.ts', 'components/create/CreateTabs.tsx', 'lib/home/homeZeroCenas.ts', 'lib/home/homeZeroParede.ts', 'lib/kidsCartoon/kidsCartoon.ts',
   'components/kidsCartoon/KidsCartoonTemplate.tsx', 'components/kidsCartoon/CartoonPlanDialog.tsx',
 ]
 const arquivos = Object.fromEntries(nomes.map(n => [n, readFileSync(new URL('../' + n, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]))
@@ -21,6 +21,82 @@ function executar(codigo, vizinhos) {
   const modulo = { exports: {} }
   new Function('module', 'exports', 'require', js)(modulo, modulo.exports, id => vizinhos[Object.keys(vizinhos).find(k => id.endsWith(k))] ?? {})
   return modulo.exports
+}
+
+// Mídia das ideias: tamanho, trilhas e ordem dos blocos lidos do próprio arquivo.
+const publico = url => new URL('../public' + url, import.meta.url)
+const existe = url => existsSync(publico(url))
+function medeWebp(url) {
+  const b = readFileSync(publico(url)), tipo = b.toString('latin1', 12, 16)
+  if (tipo === 'VP8 ') return b.readUInt16LE(26) & 0x3fff
+  if (tipo === 'VP8L') return (b.readUInt32LE(21) & 0x3fff) + 1
+  return b.readUIntLE(24, 3) + 1
+}
+function medeMp4(url) {
+  const b = readFileSync(publico(url)), dentro = new Set(['moov', 'trak', 'mdia']), r = { trilhas: [], ordem: [], largura: 0, segundos: 0, peso: b.length }
+  const anda = (i, fim, topo) => {
+    while (i + 8 <= fim) {
+      const n = b.readUInt32BE(i), tipo = b.toString('latin1', i + 4, i + 8), v1 = b[i + 8] === 1
+      if (n < 8) break
+      if (topo) r.ordem.push(tipo)
+      if (tipo === 'mvhd') r.segundos = v1 ? Number(b.readBigUInt64BE(i + 32)) / b.readUInt32BE(i + 28) : b.readUInt32BE(i + 24) / b.readUInt32BE(i + 20)
+      if (tipo === 'tkhd') r.largura = Math.max(r.largura, b.readUInt32BE(i + n - 8) / 65536)
+      if (tipo === 'hdlr') r.trilhas.push(b.toString('latin1', i + 16, i + 20))
+      if (dentro.has(tipo)) anda(i + 8, i + n)
+      i += n
+    }
+  }
+  anda(0, b.length, true)
+  return r
+}
+const ideiasDe = a => executar(a[PASTA + 'ideiasProntas.ts'], { cartoonWorld: { worldFor: id => ({ paths: [{ idea: 'historia ' + id }] }) } })
+const retratoDe = (a, id) => a['lib/kidsCartoon/kidsCartoon.ts'].match(new RegExp(`id: '${id}'[^\\n]*portrait: '([^']+)'`))?.[1]
+// Trechos olhados quadro a quadro: sem letra gravada. Trecho novo entra aqui depois de olhado.
+const SEM_LETRA = ['leao', 'trem', 'clarao', 'cavalo', 'gigantes', 'observatorio', 'surfe', 'deriva', 'farol', 'aguia', 'vulcao', 'carta', 'manta', 'cratera', 'aviao', 'navio', 'neve', 'mergulho', 'penhasco', 'antena', 'raposinha', 'robo', 'menina', 'lumi', 'fynn', 'tico']
+
+/** Roda uma tela do fluxo sem navegador: estado e efeitos de verdade, vizinhos de mentira. `cartas()` devolve o baralho desenhado. */
+function telaViva(a, arquivo, exporta, props) {
+  const memo = [], vazio = () => null
+  let n = 0, efeitos = []
+  const mudou = (x, y) => !x || !y || x.some((v, i) => !Object.is(v, y[i]))
+  const React = { createElement: (type, p, ...filhos) => ({ type, props: { ...p, filhos } }), Fragment: 'f' }
+  const hooks = {
+    useState: inicio => { const i = n++; memo[i] ??= [typeof inicio === 'function' ? inicio() : inicio]; return [memo[i][0], v => { memo[i][0] = typeof v === 'function' ? v(memo[i][0]) : v }] },
+    useRef: v => memo[n++] ??= { current: v },
+    useEffect: (f, deps) => { const i = n++; if (!memo[i] || mudou(memo[i], deps)) { memo[i] = deps; efeitos.push(f) } },
+    isValidElement: () => false,
+  }
+  const dic = JSON.parse(a['lib/ui/fluxoACopy.json'])
+  const zero = executar(a['lib/home/homeZeroCenas.ts'], {})
+  const copia = executar(a[PASTA + 'useFluxoCopy.ts'], { InterfaceLanguage: { useInterfaceLanguage: () => 'en', useUiCopy: () => en => en }, 'fluxoACopy.json': { default: dic, ...dic } })
+  const palco = new Proxy({ frasesDoTexto: t => t.split(/(?<=[.!?])\s+/), tamanhoDoTexto: () => 'g', useAlturaDoCampo() {} }, { get: (o, k) => o[k] ?? k })
+  const cenas = executar(a[PASTA + 'cenas.ts'], { homeZeroCenas: zero, './Palco': { LUZ_PADRAO: '#fff' } })
+  const nada = new Proxy({}, { get: (_, k) => k === '__esModule' ? true : k === 'default' ? 'X' : k === 'worldFor' ? () => undefined : k === 'isKidsCharacterId' ? () => true : /^[A-Z_0-9]+$/.test(String(k)) ? [] : vazio })
+  const especiais = {
+    react: hooks, useFluxoCopy: copia, homeZeroCenas: zero, './cenas': cenas, './Palco': palco, './Ideias': { default: 'Ideias', __esModule: true }, './ideiasProntas': ideiasDe(a), './useCelular': { useCelular: () => false },
+    'tabs': { CREATE_EVENTS: {}, FILM_IDEA_MAX_CHARS: 900, CARTOON_IDEA_MAX_CHARS: 900 }, FilmAdvancedSettings: { useFilmAdvanced: () => ({ blocked: false, surcharge: 0, open: vazio, generate: vazio }) },
+    CaixaNovaDoFilme: { chipsDoFilme: () => ['duracao', 'narracao', 'formato', 'motor'].map(id => ({ id })) }, FilmReadyNotice1112: { useFilmReadyPermission: () => ({}) },
+    reviewBeats: { cartoonBeats: s => s.split('|') },
+  }
+  const vizinhos = new Proxy({}, { ownKeys: () => [...Object.keys(especiais), ''], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }), get: (_, k) => especiais[k] ?? nada })
+  const w = globalThis.window, d = globalThis.document
+  globalThis.React = React; globalThis.window = { scrollTo() {}, requestAnimationFrame() {} }; globalThis.document = { querySelector: () => null }
+  try {
+    const Tela = executar(a[PASTA + arquivo], vizinhos)[exporta]
+    let arvore
+    const acha = (no, nome) => { if (!no || typeof no !== 'object') return; if (Array.isArray(no)) { for (const x of no) { const r = acha(x, nome); if (r) return r } return } return no.type === nome ? no : acha(Object.values(no.props ?? {}).filter(v => v && typeof v === 'object'), nome) }
+    const desenha = () => { for (let i = 0; i < 6; i++) { n = 0; efeitos = []; arvore = Tela(props); const agora = efeitos; agora.forEach(f => f()) } }
+    desenha()
+    return { props, desenha, frente: () => acha(arvore, 'Cartas')?.props.cartas[0], fundo: () => acha(arvore, 'Cartas')?.props.cartas.slice(1), abre: () => { acha(arvore, 'button').props.onClick(); desenha(); return acha(arvore, 'Ideias')?.props.cartas }, cena: nome => { const b = (function f(no) { if (!no || typeof no !== 'object') return; if (Array.isArray(no)) { for (const x of no) { const r = f(x); if (r) return r } return } return no.props?.['data-cx-exemplo'] === nome && no.type === 'button' ? no : f(Object.values(no.props ?? {}).filter(v => v && typeof v === 'object')) })(arvore); b.props.onClick(); desenha() }, volta: () => { acha(arvore, 'Topo').props.voltar.Idea(); desenha() } }
+  } finally { globalThis.window = w ?? globalThis.window; globalThis.document = d ?? globalThis.document }
+}
+function filme(a, texto, reference) {
+  const c = { texto, caixa: { current: null }, limiteMax: 900, visitor: true, duracao: 15, motor: 'x', escrever: v => { c.texto = v } }
+  return telaViva(a, 'FilmeNoFluxo.tsx', 'default', { c, preco: null, reference })
+}
+function desenho(a, character, idea) {
+  const k = { reviewing: true, idea, ideaId: null, ideaLang: 'en', character, char: { name: 'N', portrait: '/retrato/' + character + '.webp', kind: {} }, characters: [], t: {}, script: 'um|dois', duration: 15, costLine: {}, visitante: true, stage: 'review', cost: 1 }
+  return telaViva(a, 'CartoonNoFluxo.tsx', 'default', { k })
 }
 
 const REGRAS = {
@@ -104,11 +180,45 @@ const REGRAS = {
     return p.includes("{passo && passo !== 'Idea' && <Regua") && p.includes('volta && <button') && !/PASSOS_DO_FLUXO\.map[^\n]*<(button|a|Link)/.test(p)
   },
   'cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria'(a) {
-    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), COM_LETRA = ['mary', 'neve', 'alfabeto', 'vulcao', 'lua', 'aviao']
-    const { IDEIAS_DE_FILME, HISTORIAS_PRONTAS } = executar(a[PASTA + 'ideiasProntas.ts'], { cartoonWorld: { worldFor: id => ({ paths: [{ idea: 'historia ' + id }] }) } })
-    const tem = id => ['mp4', 'webp'].every(x => existsSync(new URL(`../public/home-zero/parede/${id}.${x}`, import.meta.url)))
-    return IDEIAS_DE_FILME.length === 10 && HISTORIAS_PRONTAS.length === 10 && [...IDEIAS_DE_FILME.map(i => i.id), ...HISTORIAS_PRONTAS.flatMap(h => h.filme ?? [])].every(id => tem(id) && !COM_LETRA.includes(id))
-      && [...IDEIAS_DE_FILME, ...HISTORIAS_PRONTAS].every(i => Object.values(d).every(l => l[i.frase])) && HISTORIAS_PRONTAS.every(h => h.ideia === 'historia ' + h.id)
+    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), { IDEIAS_DE_FILME, HISTORIAS_PRONTAS, capaDaIdeia, trechoDaIdeia } = ideiasDe(a)
+    const unicos = l => new Set(l).size === l.length
+    return IDEIAS_DE_FILME.length === 20 && HISTORIAS_PRONTAS.length === 10 && unicos(IDEIAS_DE_FILME.map(i => i.id)) && unicos(HISTORIAS_PRONTAS.map(h => h.chave)) && unicos([...IDEIAS_DE_FILME, ...HISTORIAS_PRONTAS].map(i => i.frase))
+      && IDEIAS_DE_FILME.every(i => SEM_LETRA.includes(i.id) && existe(capaDaIdeia(i.id)) && existe(trechoDaIdeia(i.id)))
+      && HISTORIAS_PRONTAS.every(h => !h.midia || (SEM_LETRA.includes(h.midia) && existe(capaDaIdeia(h.midia)) && (h.parada || existe(trechoDaIdeia(h.midia)))))
+      && [...IDEIAS_DE_FILME, ...HISTORIAS_PRONTAS].every(i => Object.values(d).every(l => l[i.frase]))
+      && HISTORIAS_PRONTAS.every(h => h.ideia === (h.daAbertura ? h.frase : 'historia ' + h.id))
+  },
+  'toda ideia tem 720 de largura ou mais, em trecho leve e sem som'(a) {
+    const { IDEIAS_DE_FILME, HISTORIAS_PRONTAS, capaDaIdeia, trechoDaIdeia } = ideiasDe(a)
+    const capas = [...IDEIAS_DE_FILME.map(i => capaDaIdeia(i.id)), ...HISTORIAS_PRONTAS.map(h => h.midia ? capaDaIdeia(h.midia) : retratoDe(a, h.id))]
+    const trechos = [...IDEIAS_DE_FILME.map(i => i.id), ...HISTORIAS_PRONTAS.filter(h => h.midia && !h.parada).map(h => h.midia)].map(trechoDaIdeia).map(medeMp4)
+    return capas.length === 30 && capas.every(c => medeWebp(c) >= 720)
+      && trechos.every(m => m.largura >= 720 && m.trilhas.join() === 'vide' && m.ordem.indexOf('moov') < m.ordem.indexOf('mdat') && m.segundos >= 2.8 && m.segundos <= 4.1 && m.peso <= 1_000_000)
+  },
+  'em Films só tem filme: nenhum personagem de desenho'(a) {
+    const { IDEIAS_DE_FILME, HISTORIAS_PRONTAS } = ideiasDe(a), { CENAS_ZERO } = executar(a['lib/home/homeZeroCenas.ts'], {}), { PAREDE_ZERO } = executar(a['lib/home/homeZeroParede.ts'], {})
+    const elenco = [...a['lib/kidsCartoon/kidsCartoon.ts'].matchAll(/\{ id: '(\w+)', name: '(\w+)'/g)]
+    const desenhos = new Set([...elenco.map(m => m[1]), ...HISTORIAS_PRONTAS.map(h => h.chave), ...CENAS_ZERO.filter(c => c.tipo === 'cartoon').map(c => c.nome), ...Object.values(PAREDE_ZERO).filter(p => p.kind === 'cartoon').map(p => p.id), 'mago', 'kungfu'])
+    const nomes = new RegExp('\\b(' + elenco.map(m => m[2]).join('|') + ')\\b')
+    return elenco.length > 20 && IDEIAS_DE_FILME.every(i => !desenhos.has(i.id) && !nomes.test(i.frase) && !/\b(cat|kitten|puppy|cartoon|wizard)\b/i.test(i.frase))
+  },
+  'os três personagens da abertura levam a etiqueta Kineo Originals'(a) {
+    const { HISTORIAS_PRONTAS } = ideiasDe(a), { CENAS_ZERO } = executar(a['lib/home/homeZeroCenas.ts'], {})
+    return HISTORIAS_PRONTAS.filter(h => h.original).map(h => h.midia).join() === CENAS_ZERO.filter(c => c.tipo === 'cartoon').map(c => c.nome).join() && HISTORIAS_PRONTAS.slice(0, 3).every(h => h.original)
+      && a[PASTA + 'CartoonNoFluxo.tsx'].includes("selo: h.original ? 'Kineo Originals' : undefined") && a[PASTA + 'Ideias.tsx'].includes('{c.selo && <small>{c.selo}</small>}') && /\.fa-ideias-grade small \{[^}]*inset-inline-start/.test(a[PASTA + 'fluxoA.css'])
+  },
+  'a carta da frente do roteiro é a cena da ideia escolhida'(a) {
+    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), tigre = 'A tiger runs out of the winter forest, straight at you.', leao = 'A lion walks out of the tall grass and stops one step away.', raposa = 'A little fox crosses the night sky on a paper bird.'
+    const baleia = { id: 'baleia', title: '', src: '/b.mp4', poster: '/b.webp' }, e = (t, id) => t.frente()?.imagem.includes('/' + id) ?? false
+    const depois = filme(a, ''); depois.props.c.texto = tigre; depois.desenha()
+    const chegaLeao = filme(a, ''); chegaLeao.props.c.texto = leao; chegaLeao.desenha()
+    const editou = filme(a, tigre); editou.props.c.texto = tigre + ' It is snowing.'; editou.desenha()
+    const escolheu = filme(a, ''), cartas = escolheu.abre(); cartas[0].usar(); escolheu.desenha(); const escolhida = e(escolheu, 'ideias/leao'); escolheu.volta(); escolheu.cena('tigre')
+    const doOutro = filme(a, leao); doOutro.props.c.texto = tigre; doOutro.desenha()
+    const daPessoa = filme(a, 'My dog sings. He is loud.'), alheio = filme(a, 'My dog sings.', { ...baleia, id: 'radio' })
+    return cartas.length === 20 && escolhida && escolheu.props.c.texto === tigre && e(depois, 'tigre-p') && e(editou, 'tigre-p') && depois.fundo().every(c => !c.imagem.includes('tigre')) && e(chegaLeao, 'ideias/leao') && e(filme(a, tigre, baleia), 'tigre-p') && Object.values(d).every(l => e(filme(a, l[tigre]), 'tigre-p')) && e(doOutro, 'tigre-p')
+      && e(daPessoa, 'baleia-p') && !daPessoa.frente().video && e(alheio, 'b.webp')
+      && e(desenho(a, 'lumi', raposa), 'ideias/raposinha') && e(desenho(a, 'lumi', d.fr[raposa]), 'ideias/raposinha') && e(desenho(a, 'lumi', 'historia lumi'), 'ideias/lumi') && e(desenho(a, 'otto', 'historia otto'), 'ideias/robo') && e(desenho(a, 'nina', 'historia nina'), 'retrato/nina') && e(desenho(a, 'otto', 'My robot sings.'), 'retrato/otto')
   },
   'sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], re = g.match(/semEnfeite \? head\.title\.replace\((\/.+?\/u), ''\) : head\.title/)
@@ -143,6 +253,14 @@ const CONTRAPROVAS = [
   ['o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library', troca('lib/produtosVisiveis.ts', 'IMAGEM_VISIVEL = false', 'IMAGEM_VISIVEL = true')],
   ['o passo só aparece depois da ideia e não parece menu', troca(PASTA + 'Palco.tsx', "passo !== 'Idea' && ", '')],
   ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', "id: 'trem'", "id: 'mary'")],
+  ['toda ideia tem 720 de largura ou mais, em trecho leve e sem som', troca(PASTA + 'ideiasProntas.ts', "'/home-zero/ideias/'", "'/home-zero/parede/'")],
+  ['toda ideia tem 720 de largura ou mais, em trecho leve e sem som', troca(PASTA + 'ideiasProntas.ts', "id: 'nina'", "id: 'nori'")],
+  ['em Films só tem filme: nenhum personagem de desenho', troca(PASTA + 'ideiasProntas.ts', "id: 'leao'", "id: 'raposinha'")],
+  ['em Films só tem filme: nenhum personagem de desenho', troca(PASTA + 'ideiasProntas.ts', 'A surfer waits all winter', 'A cat waits all winter')],
+  ['os três personagens da abertura levam a etiqueta Kineo Originals', troca(PASTA + 'ideiasProntas.ts', "midia: 'robo', original: true", "midia: 'robo'")],
+  ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'FilmeNoFluxo.tsx', 'if (nossa) setCenaId(nossa.nome)', '')],
+  ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'FilmeNoFluxo.tsx', 'daCena && temTexto ? cenaNaCarta(cena) : ', '')],
+  ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'CartoonNoFluxo.tsx', '...(i ? { imagem: rosto } : daFrente)', 'imagem: rosto')],
   ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', 'Is afraid of his own fire.', 'Fears fire.')],
   ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'semEnfeite={fluxoA}', 'semEnfeite')],
 ]
