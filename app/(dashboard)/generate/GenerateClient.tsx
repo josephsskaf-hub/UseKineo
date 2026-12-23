@@ -42,6 +42,8 @@ import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usa
 import { normalizeAspect } from '@/lib/aspect'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import { filmDispatchErrorMessage } from '@/lib/cinematic/standardFilmOffer0212'
+import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotice2212'
+import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -7919,7 +7921,7 @@ export default function GenerateClient({
   // mesmos que vão para `generation_stage_error`, e `retryAfterMs` é o campo
   // que o servidor já mandava e ninguém lia.
   const [sinalDaFalha, setSinalDaFalha] = useState<
-    { reason: string; httpStatus: number | null; retryAfterMs: unknown; at: number } | null
+    { reason: string; httpStatus: number | null; retryAfterMs: unknown; at: number; freeFilmRefused?: boolean } | null
   >(null)
 
   // ═══ KINEO-SEM-INICIO-AUTOMATICO-0211 — o pedido restaurado saiu do papel ═══════════════════════════════════════
@@ -7992,6 +7994,7 @@ export default function GenerateClient({
       // resposta. É opcional de propósito: quem não tem o número não passa
       // nada, e `segundosDeEspera` trata ausência como "não sei", nunca zero.
       retryAfterMs?: unknown
+      freeFilmRefused?: boolean // KINEO-AVISO-GRATIS-2212
     },
   ) {
     try {
@@ -8012,6 +8015,7 @@ export default function GenerateClient({
           // O relógio da espera conta a partir de QUANDO o servidor recusou,
           // não de quando a tela renderizou: re-render não devolve tempo.
           at: Date.now(),
+          freeFilmRefused: extra?.freeFilmRefused === true, // KINEO-AVISO-GRATIS-2212
         })
       } catch { /* estado nunca derruba a tentativa */ }
       const detalhe = typeof extra?.detail === 'string' && extra.detail.trim().length > 0
@@ -11005,6 +11009,7 @@ export default function GenerateClient({
             // ramo jogava fora. Era o número exato que faltava para a tela
             // parar de dizer "you can retry safely" dentro de uma tranca.
             retryAfterMs: (data as Record<string, unknown> | null)?.retry_after_ms,
+            freeFilmRefused: freeFilmRefused(res.status, data), // KINEO-AVISO-GRATIS-2212
           })
           setPhase('failed'); return
         }
@@ -15434,7 +15439,7 @@ export default function GenerateClient({
           <div>
             {/* KINEO-STUDIO-NOVO-3011 [dono 30/11] — o cabeçalho de cada etapa no desenho do /create/film. Era "Studio — rendering your film" já na
                 revisão do roteiro (a pessoa achava que já tinha gastado): agora a revisão se chama revisão e diz que nada foi cobrado. */}
-            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title }); return (
+            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title }); if (showGenericFailure && sinalDaFalha?.freeFilmRefused) { const c = freeFilmNoticeCopy(capacityLocale); e.titulo = c.title; e.sub = c.body /* KINEO-AVISO-GRATIS-2212 */ } return (
               <div className="ff-cabeca" data-fluxo-filme-etapa={e.id}>
                 <ReguaDoFilme passo={e.passo} />
                 <h1 className="ff-titulo">{e.titulo}</h1>
@@ -18425,8 +18430,9 @@ export default function GenerateClient({
 
           {phase === 'failed' && qualityFailure ? <VideoQualityFailurePanel failure={qualityFailure} exit={qualityFailureExit} onEdit={editAfterQualityFailure} /> : null}
 
-          {showGenericFailure && (
-            <section
+          {showGenericFailure && (sinalDaFalha?.freeFilmRefused
+            ? <FreeFilmNotice language={capacityLocale} plansHref={`${withIntentCampaign('/pricing')}#plans`} /> // KINEO-AVISO-GRATIS-2212
+            : <section
               className="gv-card rounded-2xl p-5 sm:p-6 mb-6"
               style={{ background: 'rgba(239,68,68,.06)', border: '1px solid rgba(239,68,68,.25)' }}
             >
