@@ -31,7 +31,7 @@ export default function EsperaPerguntas0511() {
   return (
     // KINEO-UM-QUADRO-3011 [dono 30/11] — uma linha pequena abaixo da prévia (era um cartão próprio, maior que o filme). "Skip" virou
     // "Not now": o dono leu "Skip" como pular o filme, que ainda não terminou.
-    <section data-kineo="espera-perguntas" style={{ margin: 0, padding: 0, textAlign: 'left', flex: '1 1 320px', minWidth: 0 }}>
+    <section data-kineo="espera-perguntas" style={{ margin: 0, padding: 0, textAlign: 'start', flex: '1 1 320px', minWidth: 0 }}>
       <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--muted, #5A5F67)' }}><UiLabel>{atual.q}</UiLabel></p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {atual.a.map((r) => <button key={r} type="button" onClick={() => responder(r)} style={{ padding: '4px 10px', minHeight: 44, border: '1px solid var(--border, #D2D2CD)', borderRadius: 999, background: 'transparent', color: 'var(--text, #0E1116)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><UiLabel>{r}</UiLabel></button>)}

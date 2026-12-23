@@ -116,6 +116,7 @@ async function verifyPricingPage(overrides = {}) {
       AnnualOfferCountdown: empty,
       useWelcomeOffers: () => ({ annual: null, monthly: { deadlineMs: null } }),
     },
+    '@/components/NaLingua': { __esModule: true, default: ({ children }) => children, useNaLingua: () => (node) => node },
     '@/components/InterfaceLanguage': {
       UiLabel: ({ children }) => children,
       useInterfaceLanguage: () => 'en',

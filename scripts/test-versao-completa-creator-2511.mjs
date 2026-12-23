@@ -85,6 +85,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
       if (id in mocks) return mocks[id]
       if (!id.startsWith('@/') && !id.startsWith('.')) return require(id)
       const base = id.startsWith('@/') ? id.slice(2) : path.join(path.dirname(name),id)
+      if (base.endsWith('.json')) return JSON.parse(read(base)) // the tables of the menu languages
       const resolved = ['.ts','.tsx'].map(ext=>base+ext).find(p=>fs.existsSync(path.join(root,p)))
       assert(resolved, id)
       return load(resolved)
