@@ -12,10 +12,10 @@ export default async function ManagePage({ searchParams }: { searchParams: { vid
   const videoId = typeof searchParams.videoId === 'string' ? searchParams.videoId : ''
   const { data: { user } } = await createClient().auth.getUser()
   if (!user) redirect(`/login?redirect=${encodeURIComponent(`/made-with-kineo/manage?videoId=${videoId}`)}`)
-  return <main style={{ minHeight: '100vh', background: '#080d16', color: '#edf3ff', padding: '40px 24px' }}>
+  return <main style={{ minHeight: '100vh', background: '#050607', color: '#eef1f3', padding: '40px 24px' }}>
     <div style={{ maxWidth: 520, margin: '0 auto' }}>
-      <Link href="/library" style={{ color: '#83c3ff' }}>← My library</Link>
-      <h1 style={{ fontSize: 32, fontWeight: 500, marginTop: 36 }}>Your film’s public visibility</h1>
+      <Link href="/library" style={{ color: '#f3b66a', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>← My library</Link>
+      <h1 style={{ fontSize: 'clamp(32px, 5vw, 56px)', lineHeight: 1.05, letterSpacing: '-.045em', fontWeight: 600, marginTop: 28 }}>Your film’s public visibility</h1>
       {videoId ? <ShowcaseConsent key={videoId} videoId={videoId} /> : <p>Open this page from the privacy link on one of your films.</p>}
     </div>
   </main>

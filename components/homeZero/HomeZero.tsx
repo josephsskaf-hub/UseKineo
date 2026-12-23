@@ -21,7 +21,7 @@ type Props = {
 }
 
 /** O menu some ao descer e volta ao subir; no topo fica transparente sobre o filme. */
-function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
+export function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
   useEffect(() => {
     const zero = raiz.current
     const menu = zero?.closest('main')?.querySelector<HTMLElement>(':scope > nav')
