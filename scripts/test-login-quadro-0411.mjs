@@ -20,7 +20,7 @@ checa('barra: cheia antes, enchendo no atual, vazia depois', V.estadoDaBarra(0, 
 const P = createOfflineLoader()('lib/authProviders.ts')
 checa('Apple escondido enquanto o Supabase recusa o provedor; Microsoft ligado em 04/11', P.APPLE_LOGIN_LIVE === false && P.MICROSOFT_LOGIN_LIVE === true)
 const ganchoApple = fs.readFileSync('components/auth/useAppleLogin.ts', 'utf8')
-checa('Apple ligada só para o aplicativo não mostra botão no site', P.APPLE_LOGIN_WEB_LIVE === false && ganchoApple.includes('if (!APPLE_LOGIN_WEB_LIVE) return') && ganchoApple.includes('return APPLE_LOGIN_WEB_LIVE && available'))
+checa('Apple ligada no site desde 23/12, e a chave ainda esconde o botão', P.APPLE_LOGIN_WEB_LIVE === true && ganchoApple.includes('if (!APPLE_LOGIN_WEB_LIVE) return') && ganchoApple.includes('return APPLE_LOGIN_WEB_LIVE && available'))
 for (const arq of ['app/(auth)/login/page.tsx', 'app/(auth)/signup/page.tsx']) {
   const t = fs.readFileSync(arq, 'utf8')
   checa(arq + ': quadro, Google, Apple e Microsoft', t.includes('<AuthQuadro inModal={inModal}>') && t.includes('<GoogleSignInButton') && t.includes('APPLE_LOGIN_LIVE && (') && t.includes('MICROSOFT_LOGIN_LIVE && (') && !t.includes('NEXT_PUBLIC_ENABLE_APPLE'))
