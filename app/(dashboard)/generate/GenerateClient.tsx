@@ -89,6 +89,7 @@ import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe,
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
 import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas, pecasDoPronto } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import ControlIcon from '@/components/ControlIcon'
 import { LugarDoAviso, SalaDoFilme, TopoDoFilme } from '@/components/fluxoA/FilmeReal' // o fluxo em tela cheia (FLUXO_A_RELEASE): só desenho
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
@@ -15317,7 +15318,7 @@ export default function GenerateClient({
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
     <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
-      {telaDoFluxo && <TopoDoFilme passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
+      {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} onClose={filmReadyReveal.close}
         onWatch={() => {
@@ -15948,6 +15949,7 @@ export default function GenerateClient({
           Analyze / Generate-Similar click when credits <= 0. */}
       {showUpgradeModal && !firstFilmRenderHoldsCreditsWall(phase) && (
         <UpgradeModal
+          semEnfeite={fluxoA}
           reason={upgradeReason}
           episodeOffer={visibleEpisodeWall}
           refundOnFailure={mode === 'cinematic_ai'}
@@ -18547,7 +18549,9 @@ export default function GenerateClient({
                       : { background: '#2997ff', border: 'none', cursor: 'pointer', color: '#fff' }
                 }
               >
+                {fluxoA ? <><ControlIcon name={retryTravadoPelaEspera ? 'lock' : 'again'} /> {retryTravadoPelaEspera ? `Retry in ${relogioDaEspera}` : 'Retry'}</> : <>
                 {retryTravadoPelaEspera ? `🔒 Retry in ${relogioDaEspera}` : '🔄 Retry'}
+                </>}
               </button>
               {/* O formulario guarda o prompt: voltar nao apaga nada e e o
                   unico caminho que pode mudar o resultado. */}
@@ -21452,11 +21456,11 @@ export default function GenerateClient({
             )
           ) : (
             <>
-              <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
+              {!fluxoA && <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
                 <p className="text-[10px] font-bold uppercase tracking-widest w-full text-center" style={{ color: 'var(--muted)', letterSpacing: '0.18em' }}>
                   Kineo v3.0
                 </p>
-              </div>
+              </div>}
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 <button
                   onClick={handleReset}
@@ -21468,7 +21472,7 @@ export default function GenerateClient({
                     cursor: 'pointer',
                   }}
                 >
-                  🔄 Start over
+                  {fluxoA ? <><ControlIcon name="again" /> Start over</> : <>🔄 Start over</>}
                 </button>
               </div>
             </>
@@ -23788,6 +23792,7 @@ function asCheckoutTier(tier: string): 'starter' | 'basic' | 'pro' | null {
 }
 
 function UpgradeModal({
+  semEnfeite = false,
   episodeOffer = null,
   refundOnFailure = false,
   onSeePlans,
@@ -23823,6 +23828,8 @@ function UpgradeModal({
   // KINEO-PAYWALL-FILME-PRIMEIRO-1510 — ausente = a caixa de hoje.
   filmFirst = null,
 }: {
+  /** Título sem figurinha, no fluxo em tela cheia. */
+  semEnfeite?: boolean
   episodeOffer?: EpisodeChoice | null
   refundOnFailure?: boolean
   onSeePlans?: () => void
@@ -24207,7 +24214,7 @@ function UpgradeModal({
           id="upgrade-modal-title"
           style={{ fontSize: '1.55rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#fff', lineHeight: 1.15, margin: 0, marginBottom: 8 }}
         >
-          {head.title}
+          {semEnfeite ? head.title.replace(/\s*\p{Extended_Pictographic}\uFE0F?$/u, '') : head.title}
         </h2>
         <p style={{ fontSize: '0.9rem', color: '#a1a1a8', lineHeight: 1.55, margin: 0, marginBottom: 12 }}>
           {head.sub}

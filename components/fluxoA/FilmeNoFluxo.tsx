@@ -18,6 +18,7 @@ import { MOTOR_PADRAO } from '@/lib/create/motorOpcional'
 import { miniZero } from '@/lib/home/homeZeroCenas'
 import { Ajustes, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cartasDoTexto, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
+import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 
 const CENAS = cenasDe('film')
@@ -36,6 +37,8 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
   const exemplos = CREATE_EXAMPLES.film
+
+  useEffect(() => { guardarCena(cena.nome) }, [cena.nome])
 
   useEffect(() => { void trackClosedEvent(CREATE_EVENTS.tabViewed, { tab: 'film', box: 'caixa_nova' }) }, [])
 

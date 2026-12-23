@@ -74,6 +74,24 @@ const REGRAS = {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], p = a['app/pricing/PricingClient.tsx'], d = a['components/kidsCartoon/CartoonPlanDialog.tsx']
     return /onUpgrade\(tier\)\n\s+\}\}\n\s+data-fa-linha=/.test(g) && ['data-fa-selo', 'data-fa-texto', 'data-fa-acao'].every(x => g.includes(x)) && /data-fluxo-a=\{FLUXO_A_RELEASE === 'public' \? '' : undefined\}/.test(p) && /onBuy=\{handleBuy\}/.test(p) && d.includes('aria-labelledby="cartoon-plan-heading"') && d.includes('data-cartoon-checkout')
   },
+  'a luz da cena escolhida segue até o filme pronto'(a) {
+    const cenas = { cenasDe: () => [{ nome: 'baleia' }, { nome: 'tigre' }], luzDaCena: n => ({ baleia: '#f3b66a', tigre: '#ffb27a' })[n] ?? '#8fd4dc' }
+    const { luzDosPontos, LUZ_DO_FILME } = executar(a[PASTA + 'luz.ts'], { './cenas': cenas, react: { useEffect() {}, useLayoutEffect() {}, useState() {} } })
+    const quadro = (r, g, b) => Array.from({ length: 1024 }, () => [r, g, b, 255]).flat()
+    const claro = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
+    return LUZ_DO_FILME === '#f3b66a' && luzDosPontos(quadro(90, 90, 92)) === null && [[20, 30, 120], [240, 40, 30], [30, 160, 60]].every(c => (claro(luzDosPontos(quadro(...c))) + .05) / (claro('#0a0d0f') + .05) >= 4.5)
+      && /guardarCena\(cena\.nome\)/.test(a[PASTA + 'FilmeNoFluxo.tsx']) && /main\[data-fluxo-a-filme\]\{--luz:\$\{luz\}\}/.test(a[PASTA + 'FilmeReal.tsx']) && !/#8fd4dc/.test(a[PASTA + 'filmeReal.css'])
+      && /quadro=\{telaDoFluxo === 'ready' \?/.test(a['app/(dashboard)/generate/GenerateClient.tsx'])
+  },
+  'o título de Idea se lê sobre qualquer filme'(a) {
+    const c = a[PASTA + 'fluxoA.css']
+    return Number(c.match(/\[data-fa-tela=idea\] \.fa-texto::placeholder \{ opacity:(\.\d+)/)?.[1]) >= .9 && Number(c.match(/\[data-fa-tela=idea\] \.fa-coluna::before \{[^}]*rgba\(5,6,7,(\.\d+)\)/)?.[1]) >= .4
+  },
+  'sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado'(a) {
+    const g = a['app/(dashboard)/generate/GenerateClient.tsx'], re = g.match(/semEnfeite \? head\.title\.replace\((\/.+?\/u), ''\) : head\.title/)
+    return re && "You're out of credits 🎉".replace(new Function('return ' + re[1])(), '') === "You're out of credits" && /semEnfeite=\{fluxoA\}/.test(g)
+      && /fluxoA \? <><ControlIcon name="again" \/> Start over<\/> : <>🔄 Start over<\/>/.test(g) && /\{!fluxoA && <div[^>]*>\n\s+<p[^>]*>\n\s+Kineo v3\.0/.test(g) && /'🔄 Retry'\}/.test(g)
+  },
 }
 const falhas = a => Object.entries(REGRAS).filter(([, r]) => { try { return !r(a) } catch { return true } }).map(([n]) => n)
 
@@ -93,6 +111,10 @@ const CONTRAPROVAS = [
   ['frases com números traduzem sem perder o número', troca(PASTA + 'useFluxoCopy.ts', "numeros[i++] ?? ''", "''")],
   ['o desenho vira para o hebraico (nada preso à esquerda ou à direita)', troca(PASTA + 'planos.css', 'text-align:start', 'text-align:left')],
   ['os planos usam o botão e o destino de sempre', troca('app/pricing/PricingClient.tsx', 'onBuy={handleBuy}', 'onBuy={() => {}}')],
+  ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'FilmeNoFluxo.tsx', 'guardarCena(cena.nome)', 'void 0')],
+  ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'luz.ts', '* 145 + 105', '* 90')],
+  ['o título de Idea se lê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'rgba(5,6,7,.42); filter:blur(56px)', 'rgba(5,6,7,.1); filter:blur(56px)')],
+  ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'semEnfeite={fluxoA}', 'semEnfeite')],
 ]
 
 let ruins = falhas(arquivos)

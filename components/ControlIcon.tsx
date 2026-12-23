@@ -9,6 +9,8 @@ const paths = {
   search: 'm16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
   star: 'm12 3 3 6 6 1-4.5 4.5 1 6L12 18l-5.5 2.5 1-6L3 10l6-1z',
   play: 'm8 4 12 8-12 8z',
+  again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
 } as const
 
 export default function ControlIcon({ name, style }: { name: keyof typeof paths; style?: CSSProperties }) {

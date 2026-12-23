@@ -648,7 +648,7 @@ const changes = [
   ['rastreio desconhecido redireciona Film', ...campaignMutation, ['B'], /rastreio não redireciona Film: future_campaign/],
   ['texto da aba não chega à caixa', PAGE, 'ideiaInicial={entry.text}', "ideiaInicial=''", ['B'], /mesma|motor \(|ideia.*studio/],
   ['aba perde campanha', PAGE, 'campanha={campaign}', 'campanha="lost"', ['B'], /motor \(|campanha/],
-  ['retorno sem atribuição', PAGE, 'return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova entry={entry}', 'return wrapSiteNovo(user?.email, <><StudioNaMoldura caixaNova entry={entry}', ['B'], /chegada do cadastro/],
+  ['retorno sem atribuição', PAGE, 'return wrapSiteNovo(user?.email, <><StudioIdeaArrival /><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry}', 'return wrapSiteNovo(user?.email, <><StudioNaMoldura caixaNova fluxoA={fluxoAVisivel(user?.email)} entry={entry}', ['B'], /chegada do cadastro/],
   ['visitante assumido logado', PAGE, 'filmEntry(searchParams, !loggedIn, trusted', 'filmEntry(searchParams, false, trusted', ['B'], /página Film antes do cadastro/],
   ['grátis para país desconhecido', PAGE, 'trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null', 'true', ['B'], /mercado sem confirmação/],
   // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o redirect novo do /studio leva a query inteira e não some
