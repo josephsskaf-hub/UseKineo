@@ -1621,6 +1621,8 @@ export const DICT: Record<string, string> = {
   'Your credits are refunded automatically, the moment the render fails — no support ticket needed. You only ever pay for videos you actually receive.': 'הקרדיטים מוחזרים אוטומטית ברגע שהרינדור נכשל, בלי לפנות לתמיכה. משלמים רק על סרטונים שקיבלתם בפועל.',
   'What’s the difference between AI Generated and Cinematic AI?': 'מה ההבדל בין AI Generated ל-Cinematic AI?',
   'Standard and Kling {1}.{2} make narrated films up to {3} seconds. A {4}-second Standard film takes {5} credits. Film options depend on the engine and the credit balance.': 'Standard ו-Kling {1}.{2} יוצרים סרטים עם קריינות עד {3} שניות. סרט Standard של {4} שניות עולה {5} קרדיטים. האפשרויות תלויות במנוע וביתרת הקרדיטים.',
+  'Plan details and questions': 'פרטי התוכניות ושאלות',
+  'What is included, credits by engine and answers': 'מה כלול, קרדיטים לפי מנוע ותשובות',
   'Still have questions?': 'יש עוד שאלות?',
   'Email us': 'כתבו לנו',
   'See all formats, credits and cost per film': 'כל הפורמטים, הקרדיטים והעלות לסרט',
