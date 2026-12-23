@@ -209,16 +209,16 @@ const REGRAS = {
       && a[PASTA + 'CartoonNoFluxo.tsx'].includes("selo: h.original ? 'Kineo Originals' : undefined") && a[PASTA + 'Ideias.tsx'].includes('{c.selo && <small>{c.selo}</small>}') && /\.fa-ideias-grade small \{[^}]*inset-inline-start/.test(a[PASTA + 'fluxoA.css'])
   },
   'a carta da frente do roteiro é a cena da ideia escolhida'(a) {
-    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), tigre = 'A tiger runs out of the winter forest, straight at you.', leao = 'A lion walks out of the tall grass and stops one step away.', raposa = 'A little fox crosses the night sky on a paper bird.'
-    const baleia = { id: 'baleia', title: '', src: '/b.mp4', poster: '/b.webp' }, e = (t, id) => t.frente()?.imagem.includes('/' + id) ?? false
-    const depois = filme(a, ''); depois.props.c.texto = tigre; depois.desenha()
+    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), velho = 'An old fisherman sees a light where no boat should be.', leao = 'A lion walks out of the tall grass and stops one step away.', raposa = 'A little fox crosses the night sky on a paper bird.'
+    const primeira = { id: 'rancho', title: '', src: '/b.mp4', poster: '/b.webp' }, e = (t, id) => t.frente()?.imagem.includes('/' + id) ?? false
+    const depois = filme(a, ''); depois.props.c.texto = velho; depois.desenha()
     const chegaLeao = filme(a, ''); chegaLeao.props.c.texto = leao; chegaLeao.desenha()
-    const editou = filme(a, tigre); editou.props.c.texto = tigre + ' It is snowing.'; editou.desenha()
-    const escolheu = filme(a, ''), cartas = escolheu.abre(); cartas[0].usar(); escolheu.desenha(); const escolhida = e(escolheu, 'ideias/leao'); escolheu.volta(); escolheu.cena('tigre')
-    const doOutro = filme(a, leao); doOutro.props.c.texto = tigre; doOutro.desenha()
-    const daPessoa = filme(a, 'My dog sings. He is loud.'), alheio = filme(a, 'My dog sings.', { ...baleia, id: 'radio' })
-    return cartas.length === 20 && escolhida && escolheu.props.c.texto === tigre && e(depois, 'tigre-p') && e(editou, 'tigre-p') && depois.fundo().every(c => !c.imagem.includes('tigre')) && e(chegaLeao, 'ideias/leao') && e(filme(a, tigre, baleia), 'tigre-p') && Object.values(d).every(l => e(filme(a, l[tigre]), 'tigre-p')) && e(doOutro, 'tigre-p')
-      && e(daPessoa, 'baleia-p') && !daPessoa.frente().video && e(alheio, 'b.webp')
+    const editou = filme(a, velho); editou.props.c.texto = velho + ' It is snowing.'; editou.desenha()
+    const escolheu = filme(a, ''), cartas = escolheu.abre(); cartas[0].usar(); escolheu.desenha(); const escolhida = e(escolheu, 'ideias/leao'); escolheu.volta(); escolheu.cena('capitao')
+    const doOutro = filme(a, leao); doOutro.props.c.texto = velho; doOutro.desenha()
+    const daPessoa = filme(a, 'My dog sings. He is loud.'), alheio = filme(a, 'My dog sings.', { ...primeira, id: 'radio' })
+    return cartas.length === 20 && escolhida && escolheu.props.c.texto === velho && e(depois, 'capitao-p') && e(editou, 'capitao-p') && depois.fundo().every(c => !c.imagem.includes('capitao')) && e(chegaLeao, 'ideias/leao') && e(filme(a, velho, primeira), 'capitao-p') && Object.values(d).every(l => e(filme(a, l[velho]), 'capitao-p')) && e(doOutro, 'capitao-p')
+      && e(daPessoa, 'rancho-p') && !daPessoa.frente().video && e(alheio, 'b.webp')
       && e(desenho(a, 'lumi', raposa), 'ideias/raposinha') && e(desenho(a, 'lumi', d.fr[raposa]), 'ideias/raposinha') && e(desenho(a, 'lumi', 'historia lumi'), 'ideias/lumi') && e(desenho(a, 'otto', 'historia otto'), 'ideias/robo') && e(desenho(a, 'nina', 'historia nina'), 'retrato/nina') && e(desenho(a, 'otto', 'My robot sings.'), 'retrato/otto')
   },
   'são quatro cartas em Films e quatro em Cartoons'(a) {
@@ -279,7 +279,7 @@ const CONTRAPROVAS = [
   ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'FilmeNoFluxo.tsx', 'daCena && temTexto ? cenaNaCarta(cena) : ', '')],
   ['a carta da frente do roteiro é a cena da ideia escolhida', troca(PASTA + 'CartoonNoFluxo.tsx', '...(i ? { imagem: rosto } : daFrente)', 'imagem: rosto')],
   ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', 'Is afraid of his own fire.', 'Fears fire.')],
-  ['são quatro cartas em Films e quatro em Cartoons', troca('lib/home/homeZeroCenas.ts', "nome: 'estacao', tipo: 'film'", "nome: 'estacao', tipo: 'cartoon'")],
+  ['são quatro cartas em Films e quatro em Cartoons', troca('lib/home/homeZeroCenas.ts', "nome: 'cao', tipo: 'film'", "nome: 'cao', tipo: 'cartoon'")],
   ['More ideas tem um botão de voltar sempre à vista', troca(PASTA + 'fluxoA.css', '.fa-ideias header { position:sticky;', '.fa-ideias header { position:static;')],
   ['a lista de convidados abre em janela, sem corte no meio da tela', troca(PASTA + 'fluxoA.css', 'max-height:90dvh; margin:auto', 'max-height:90dvh; margin:0')],
   ['o Cartoon usa a letra do site e traduz o botão de restaurar', troca('components/create/CartoonPaths.tsx', "{t('Restore my idea')}", 'Restore my idea')],

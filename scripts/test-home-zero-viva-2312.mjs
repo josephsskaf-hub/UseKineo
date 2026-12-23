@@ -267,8 +267,8 @@ const broken = [
   ['plans', PLANS, 'if (!anda || sobre) return', 'if (sobre) return', /pause stops the exchange/],
   ['plans', PLANS, 'onClick={() => assiste(id)}', '', /watch opens the whole film/],
   ['chatgpt', BOX, 'Paste your script.', 'Paste your script below.', /names no place/],
-  ['opening', OPENING, "[[naFrente, 'atual']]", "[[cena, 'atual']]", /the whale stays/],
-  ['opening', OPENING, '!img?.complete || !img.naturalWidth', 'false', /the whale stays/],
+  ['opening', OPENING, "[[naFrente, 'atual']]", "[[cena, 'atual']]", /the first scene stays/],
+  ['opening', OPENING, '!img?.complete || !img.naturalWidth', 'false', /the first scene stays/],
 ]
 for (const [name, file, from, to, reason] of broken) {
   const source = read(file)

@@ -56,9 +56,9 @@ function confere(troca = {}) {
   const criar = src.home.slice(src.home.indexOf('const criarNoFim'), src.home.indexOf('const planosZero'))
   for (const t of ["createEntryHref('film', '/studio', isSignedIn)", 'href={desktopStart}', 'enableHandoff={handoffToFilm}', "'/signup?') ? 'signup'"]) assert.ok(criar.includes(t), 'o Create do fim perdeu: ' + t)
   for (const t of ['fonte && movimento && <video', 'muted playsInline', 'naTela && movimento', "t('The next film is yours.')"]) assert.ok(src.fim.includes(t), 'a cena perdeu: ' + t)
-  const { CENAS_ZERO, videoZero } = loader()('lib/home/homeZeroCenas')
-  const cena = src.fim.match(/c\.nome === '(\w+)'/)[1]
-  assert.ok(CENAS_ZERO.some(c => c.nome === cena && c.pronto), 'cena fora da lista')
+  const { cenaZero, videoZero } = loader()('lib/home/homeZeroCenas')
+  const cena = src.fim.match(/cenaZero\('(\w+)'\)/)[1]
+  assert.ok(cenaZero(cena)?.pronto, 'cena fora da lista')
   const b = fs.readFileSync('public' + videoZero(cena))
   const pontos = b.indexOf('avc1', b.indexOf('stsd')) // largura gravada no filme, em pontos
   assert.ok(b.readUInt16BE(pontos + 28) >= 1920, 'cena com menos de 1920')
@@ -84,7 +84,7 @@ const contra = [
   ['folha', 'html[data-theme=light] .klp.edition-home .hz-sobre {', 'html .nada {'],
   ['home', '<Fim criar={criarNoFim} />', ''],
   ['fim', 'fonte && movimento && <video', 'fonte && <video'],
-  ['fim', "c.nome === 'estacao'", "c.nome === 'navio'"],
+  ['fim', "cenaZero('estacao')", "cenaZero('navio')"],
   ['texto', "'Guides and comparisons': ['Guías y comparaciones', ", "'Guides and comparisons': ["],
 ]
 for (const [qual, de, para] of contra) {
