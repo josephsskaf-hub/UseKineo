@@ -20,7 +20,6 @@ import { Analytics } from '@vercel/analytics/next'
 import { InterfaceLanguageProvider } from '@/components/InterfaceLanguage'
 import InstallAppBanner from '@/components/InstallAppBanner'
 import { installColors, iphoneStartupImages } from '@/lib/ui/installAppearance'
-import { AppearanceProvider } from '@/components/AppearanceSettings'
 import CreditBalanceNotice from '@/components/billing/CreditBalanceNotice'
 import { APPEARANCE_BOOT, DEFAULT_APPEARANCE } from '@/lib/ui/appearance'
 import { FreeTierOfferProvider } from '@/components/FreeTierOfferProvider'
@@ -72,10 +71,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   // Push #422 — PWA: paints the iOS/Android browser chrome in the brand
   // dark so the installed app feels native edge-to-edge.
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: installColors.light },
-    { media: '(prefers-color-scheme: dark)', color: installColors.dark },
-  ],
+  themeColor: installColors.dark,
 }
 
 // Push #297 — meta title + description rewritten for Google Ads Quality
@@ -282,7 +278,7 @@ export default function RootLayout({
       {/* [KINEO-TRIAL-SWAP-2026-08-07] — FreeTierOfferProvider envolve TODO o
           conteúdo: é o único caminho pelo qual client components leem a oferta
           do free tier (a env da flag não existe no browser). */}
-      <body><StructuredData /><InterfaceLanguageProvider><AppearanceProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></AppearanceProvider></InterfaceLanguageProvider><Analytics /></body>
+      <body><StructuredData /><InterfaceLanguageProvider><FreeTierOfferProvider offer={OFFER}><VisitPageSignal /><SourceCapture /><NavClickTelemetry /><CheckoutResumeBanner /><AutopilotPilotResumeBanner /><CheckoutStalledCta /><PerguntaSaidaCheckout origem="retorno" /><InstallAppBanner />{ACCOUNT_MENU_MAY_RENDER ? <AccountMenuScopeProvider>{children}</AccountMenuScopeProvider> : children}<CreditBalanceNotice /></FreeTierOfferProvider><ConsentManager marketing={withMicrosoftUet(marketingTags, MS_UET_TAG_ID)} clarity={CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null} /></InterfaceLanguageProvider><Analytics /></body>
     </html>
   )
 }

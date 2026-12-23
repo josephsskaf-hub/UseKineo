@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
-import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
 import { InterfaceLanguageSelect, useUiCopy } from '@/components/InterfaceLanguage'
 import { createClient } from '@/lib/supabase/client'
 import { sairDaConta } from '@/lib/auth/sairDaContaCliente'
@@ -60,7 +59,6 @@ function LegacySiteSettingsMenu({ signedIn }: { signedIn?: boolean }) {
       onClick={closeOnBackdrop}>
       <div className="site-settings-title"><h2 id={id+'-title'}>{t('Settings')}</h2><button type="button" className="appearance-icon" aria-label={t('Close')} onClick={() => dialog.current?.close()}>×</button></div>
       <label className="site-settings-row">{t('Language')}<InterfaceLanguageSelect /></label>
-      <AppearanceSettingsButton compact={false} className="site-settings-row" />
       {(signedIn ?? authenticated) && <div className="site-settings-account">
         <Link href="/library" className="site-settings-row" onClick={() => dialog.current?.close()}>{t('Library')}</Link>
         {/* KINEO-TIRA-EARN-3011 [dono 30/11] — o "Earn" saiu da lateral e do celular; o painel do afiliado fica aqui, discreto (par do menu de conta). */}

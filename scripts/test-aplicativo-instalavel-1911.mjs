@@ -22,7 +22,8 @@ for (const [size, purpose] of [[192, undefined], [512, undefined], [512, 'maskab
 for (const {url, media} of load('lib/ui/installAppearance.ts').iphoneStartupImages) {
   const [,w,h] = url.match(/start-(\d+)x(\d+)-/)
   assert.deepEqual(imageSize(url), [Number(w), Number(h)])
-  assert.match(media, /prefers-color-scheme/)
+  assert.match(url, /-dark\.png$/)
+  assert.doesNotMatch(media, /prefers-color-scheme/)
 }
 assert.doesNotMatch(readFileSync('public/sw.js','utf8'), /caches\.|addEventListener\(['"]fetch/)
 

@@ -1,7 +1,6 @@
 'use client'
 
 import '@/components/conta/conta.css'
-import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
 import { InterfaceLanguageSelect, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import LinhaInstalar from '@/components/conta/LinhaInstalar'
 import GanheNaConta from '@/components/conta/GanheNaConta'
@@ -308,7 +307,6 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
                 <span>{c('Language')}</span>
                 <InterfaceLanguageSelect />
               </label>
-              <div className="account-linha"><AppearanceSettingsButton compact={false} /></div>
               <Link className="account-linha" href={ACCOUNT_PAGE_LINKS.library.href}>
                 <span>{c('Your films')}</span><b>{c(ACCOUNT_PAGE_LINKS.library.label)}</b>
               </Link>

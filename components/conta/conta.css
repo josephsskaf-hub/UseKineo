@@ -48,7 +48,6 @@ html:has(.account-workspace), html:has(.account-workspace) body { background: #0
 .account-linha dd, .account-linha > b { min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-align: end; }
 a.account-linha:hover > * { color: var(--accent); }
 .account-linha .kineo-interface-language { min-height: 44px; font-size: 17px; }
-.account-linha .appearance-settings-row { width: 100%; min-height: 44px; padding: 0; background: none; border: 0; font-size: 17px; }
 
 .account-nome label { display: block; margin-bottom: 8px; color: var(--text2); }
 .account-nome > div, .account-copiar { display: flex; gap: 10px; }
