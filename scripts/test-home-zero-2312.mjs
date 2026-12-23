@@ -215,7 +215,7 @@ function check(overrides = {}) {
     for (const ad of ['google', 'bing', 'youtube']) assert.equal(homeReferralBridgeSource({ utm_source: ad, utm_medium: 'cpc', gclid: 'x1' }, from), null, 'same page with utm_source ' + ad)
   }
   const code = src.page.replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
-  assert.deepEqual([...new Set(code.match(/headers\(\)\.\w+\([^)]*\)/g))], ["headers().get('referer')"], 'headers the home reads')
+  assert.deepEqual([...new Set(code.match(/headers\(\)\.\w+\([^)]*\)/g) ?? [])], [], 'headers the home reads')
   assert.doesNotMatch(code, /user-agent|ip-country|cookies\(|gclid|gad_|utm_/i, 'what the home reads')
 
   // Plans: after the questions, and each tab goes to its own checkout.
@@ -303,7 +303,7 @@ const broken = [
   [F.films, "['aguia', 'farol',", "['neve', 'farol',", /free mark in a paid plan: neve/],
   [F.films, "motion-surf-0611.mp4", "galeria/lion.mp4", /original of surfe/],
   [F.films, "'mago', 'kungfu']", "'mago', 'pompeia']", /clip width pompeia/],
-  [F.page, "headers().get('referer')", "headers().get('x-vercel-ip-country')", /headers the home reads/],
+  [F.page, "await supabase.auth.getUser()", "(headers().get('referer'), await supabase.auth.getUser())", /headers the home reads/],
   [F.page, "firstSearchParam(searchParams, HOME_PREVIEW_PARAM)", "firstSearchParam(searchParams, 'gclid')", /what the home reads/],
   [F.bridge, "utmSource: first(searchParams?.utm_source)", "utmSource: first(searchParams?.gclid) ? 'chatgpt' : first(searchParams?.utm_source)", /same page with/],
   [F.home, 'if (!zero || !menu) return', 'if (!zero || !menu || document.referrer) return', /same page for everybody/],
