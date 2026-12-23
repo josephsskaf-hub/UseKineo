@@ -92,7 +92,7 @@ function confere(f) {
   assert.equal(vezes(faz('final_cut'), 'data-foi'), 2)
   assert.doesNotMatch(faz('scenes'), /%/)
   assert.equal(renderToStaticMarkup(React.createElement(anda.default, { filmes: [] })), '')
-  assert.match(f[ANDA], /if \(antes\.length && document\.visibilityState !== 'hidden'\) timer = setTimeout\(ler, DE_NOVO_MS\)/, 'só repete enquanto houver filme em andamento')
+  assert.match(f[ANDA], /if \(antes\.length && !document\.hidden\) timer = setTimeout\(ler, DE_NOVO_MS\)/, 'só repete enquanto houver filme em andamento')
   assert.match(tela, /<FilmesEmAndamento filmes=\{emAndamento\} \/>/)
 
   // O que só acontece no clique continua ligado
