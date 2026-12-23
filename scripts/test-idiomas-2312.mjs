@@ -18,11 +18,15 @@ const F = {
   walker: 'components/NaLingua.tsx', flow: 'components/fluxoA/useFluxoCopy.ts', flowText: 'lib/ui/fluxoACopy.json', citation: 'components/seo/TrafficCitation2310.tsx',
   fluxCss: 'components/fluxoA/fluxoA.css', reviewCss: 'components/create/fluxo-filme.css', questions: 'components/premiere/EsperaPerguntas0511.tsx',
   film: 'app/(dashboard)/generate/GenerateClient.tsx', cartoon: 'components/kidsCartoon/KidsCartoonTemplate.tsx',
+  pricing: 'app/pricing/PricingClient.tsx', saving: 'lib/annualSavingCopy.ts', cartoonBack: 'components/kidsCartoon/CartoonCheckoutBack.tsx', stalled: 'lib/growth/checkoutFallbackTruth.ts',
+  filmReady: 'components/home/HomeFilmReturnLink.tsx', pl: 'lib/ui/interface/mais/pl.ts', fr: 'lib/entrega/freeFilmNotice2212.ts',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
 const numbers = s => (s.match(/\d+(?:[.,]\d+)?/g) || []).sort()
 // The number is written in words in Hebrew.
 const IN_WORDS = /^(#1-ranked|3D figurine|You become a collectible 3D|Editable 3D cartoon|1 film$|Yes — Kineo includes)/
+
+const CONSENT_GERMAN = load => load(F.consent).CONSENT_COPY.de
 
 async function check(overrides = {}) {
   const load = loader({ 'next/navigation': { usePathname: () => '/' } }, overrides)
@@ -95,7 +99,9 @@ async function check(overrides = {}) {
     'Your film is ready', 'Download MP4', 'Your film didn\'t finish', 'No credits were charged for this attempt.', 'You\'re out of credits', 'This film on Standard = 35 credits. You have 0.', 'Covers this video · 40 credits available', 'Maybe later',
     '35-second cartoon · 20 credits · you have 400 → 380 left', 'Make another cartoon', 'Your cartoon is ready', 'Watch', 'Sign in to save your idea.', 'Continue with Google',
     // plans
-    'Compare starting prices', '1 standard film per month · 60 s', '9 standard films per month · 60 s', 'Every paid plan includes', 'Full refund within 7 days on monthly, 14 days on annual', 'Do I need a credit card to start?']
+    'Compare starting prices', '1 standard film per month · 60 s', '9 standard films per month · 60 s', 'Every paid plan includes', 'Full refund within 7 days on monthly, 14 days on annual', 'Do I need a credit card to start?',
+    // plans by the year
+    '/month, $76 billed yearly', 'Charged in BRL: R$ 377,90/yr', 'Charged in BRL: R$ 1.637,90/yr', '100 projects · files stay while your account is active', '500 projects · files stay while your account is active', 'Each count assumes you use all monthly credits on that engine.']
   for (const code of MENU.slice(1)) {
     const dict = await loadInterfaceDictionary(code)
     const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
@@ -131,10 +137,10 @@ async function check(overrides = {}) {
   // Creation screens: every phrase in every language of the menu, and the request goes on as before.
   const flow = JSON.parse(src('flowText'))
   assert.deepEqual(Object.keys(flow).sort(), MENU.slice(1).sort(), 'languages of the creation screens')
-  const inside = async (code, make) => {
+  const inside = async (code, make, stubs = {}, state) => {
     const dict = code === 'en' ? {} : await loadInterfaceDictionary(code)
-    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
-    const l = loader({ react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v }, ...(state ? { useState: () => [state, () => {}] } : {}) }
+    const l = loader({ ...stubs, react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
     return renderToStaticMarkup(h(make(l)))
   }
   const example = 'An old robot finds the last green leaf in the world.'
@@ -164,6 +170,44 @@ async function check(overrides = {}) {
     }
   }
   assert.equal(await inside('de', page(about, { page: 'horror' })), await inside('en', page(about, { page: 'horror' })), 'cited pages keep their language')
+
+  // The yearly saving of the plans: the words the plans page asks for, after the page itself was translated.
+  const name = src('pricing').match(/annualSavingWords\((\w+)\)/)[1], asked = src('pricing').match(new RegExp(`const ${name} = useInterfaceLanguage\\(([^)]*)\\)`))[1]
+  const saving = l => {
+    const { annualSavingWords } = l(F.saving), { useInterfaceLanguage } = l(F.context), { useNaLingua } = l(F.walker)
+    return () => {
+      const w = annualSavingWords(useInterfaceLanguage(...(asked ? [asked.slice(1, -1)] : [])))
+      return useNaLingua()(h('span', null, w.save, ' ', h('b', null, 'X', w.month), ' · ', h('b', null, 'Y', w.year), ' ', w.vs))
+    }
+  }
+  const plain = html => html.replace(/<[^>]+>/g, '').replaceAll('&#x27;', "'")
+  const { ANNUAL_SAVING_COPY } = load(F.saving)
+  for (const code of MENU) {
+    const w = ANNUAL_SAVING_COPY[code]
+    assert.equal(plain(await inside(code, saving)), `${w.save} X${w.month} · Y${w.year} ${w.vs}`, 'yearly saving in ' + code)
+  }
+
+  // Arrows of the way back and of the way forward follow the side of the language.
+  const { checkoutFallbackCopy } = load(F.stalled)
+  const actor = { '@/components/AccountActorContext': { useAccountActor: () => 'a' } }
+  for (const code of MENU) {
+    for (const kind of ['stripe_direct', 'idempotent_retry']) assert.ok(checkoutFallbackCopy({ kind, language: code }).actionLabel.endsWith(code === 'he' ? ' ←' : ' →'), 'forward arrow in ' + code)
+    assert.match(await inside(code, l => l(F.cartoonBack).default, actor, { actor: 'a', href: '/create/cartoon?x=1' }), code === 'he' ? />→/ : />←/, 'back arrow in ' + code)
+  }
+
+  // The finished film announced on the home.
+  const film = { id: '11111111-2222-4333-8444-555555555555', expires: 9e15 }
+  const ready = code => inside(code, l => { const C = l(F.filmReady).default; return () => h(C, { film, actor: 'a' }) }, {}, true)
+  const english = await ready('en')
+  assert.match(english, /Your film is ready.*Watch now/)
+  for (const code of MENU.slice(1)) assert.doesNotMatch(await ready(code), /Your film|Watch now|Dismiss/, 'finished film on the home in ' + code)
+
+  // One way of talking to the person in each language, and counts that hold for 2, 3 and 4.
+  for (const file of [F.he, F.flowText, F.stalled, F.fr, F.consent, 'lib/renderWaitCopy.ts', 'lib/growth/telaPronta2212.ts', 'components/growth/SameFilmReceiptReturn.tsx', 'components/VideoQualityFailurePanel.tsx'])
+    assert.doesNotMatch(overrides[file] ?? read(file), /(?<![א-ת])ו?ש?מ?(?:שלך|לך)(?![א-ת])/, 'singular in Hebrew: ' + file)
+  assert.doesNotMatch(Object.values(CONSENT_GERMAN(load)).join(' '), /\bIhre?[nrms]?\b/, 'formal German')
+  assert.doesNotMatch(src('fr'), /\bchoisis\b|\bTon\b/, 'familiar French')
+  for (const k of ['pl', 'ru']) for (const [en, x] of Object.entries(load(F[k]).DICT)) assert.doesNotMatch(x, /(?:–|mniej niż |чем за )\{\d\} минут|(?:–|mniej niż |poniżej )\{\d\} minut/, `minutes that break in ${k}: ${en}`)
 
   // Short notices of waiting and paying, and the cookie notice.
   const NOTICES = { 'lib/renderWaitCopy.ts': 1, 'lib/growth/telaPronta2212.ts': 1, 'lib/growth/ofertaMesmoFilme0712.ts': 1, 'lib/growth/checkoutFallbackTruth.ts': 1, 'lib/entrega/freeFilmNotice2212.ts': 1,
@@ -199,6 +243,15 @@ async function check(overrides = {}) {
 await check()
 
 const broken = [
+  [F.pricing, "const menuLanguage = useInterfaceLanguage('avisos')", 'const menuLanguage = useInterfaceLanguage()', /yearly saving in he/],
+  [F.cartoonBack, "interfaceLanguageIsRtl(lang) ? '→' : '←'", "'←'", /back arrow in he/],
+  [F.stalled, "(language === 'he' ? ' ←' : ' →')", "' →'", /forward arrow in he/],
+  [F.filmReady, "useInterfaceLanguage('avisos')", 'useInterfaceLanguage()', /finished film on the home in he/],
+  [F.filmReady, "  nl: ['Je film", "  xx: ['Je film", /finished film on the home in nl/],
+  [F.he, 'הסיפור שלכם', 'הסיפור שלך', /singular in Hebrew/],
+  [F.consent, 'Mit deiner Zustimmung', 'Mit Ihrer Zustimmung', /formal German/],
+  [F.fr, 'Votre premier film n’est', 'Ton premier film n’est', /familiar French/],
+  [F.pl, '{1}–{2} min.', '{1}–{2} minut.', /minutes that break in pl/],
   [F.context, "&& uso !== 'avisos'", '', /written notices know Hebrew/],
   [F.context, "    ?? pelaForma(normalized, (forma) => language === 'es' ? MAIS_ES[forma] : dict?.[forma])\n", '\n', /still in English in es/],
   [F.context, 'numeros[Number(i) - 1]', 'numeros[0]', /amounts in es/],

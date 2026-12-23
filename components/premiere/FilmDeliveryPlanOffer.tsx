@@ -40,7 +40,7 @@ const nextFilmCopy = {
   fr: ['Continuez votre série', 'Créez un autre film', 'Avec un abonnement, votre prochain film sera sans filigrane.', 'Voir les offres'],
   it: ['Continua la serie', 'Crea un altro film', 'Con un piano il tuo prossimo film sarà senza filigrana.', 'Vedi piani'],
   ru: ['Продолжите сериал', 'Создайте ещё фильм', 'С платным планом следующий фильм выйдет без водяного знака.', 'Смотреть планы'],
-  he: ['להמשיך את הסדרה', 'ליצור עוד סרט', 'עם תוכנית בתשלום, הסרט הבא שלך יוצא בלי סימן מים.', 'לתוכניות'],
+  he: ['להמשיך את הסדרה', 'ליצור עוד סרט', 'עם תוכנית בתשלום, הסרט הבא שלכם יוצא בלי סימן מים.', 'לתוכניות'],
   nl: ['Ga verder met je serie', 'Maak nog een film', 'Met een betaald plan heeft je volgende film geen watermerk.', 'Plannen bekijken'],
   pl: ['Kontynuuj serię', 'Zrób kolejny film', 'Z płatnym planem następny film będzie bez znaku wodnego.', 'Zobacz plany'],
   pt: ['Continue sua série', 'Crie outro filme', 'Com um plano, seu próximo filme sai sem marca d’água.', 'Ver planos'],

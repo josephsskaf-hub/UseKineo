@@ -22,7 +22,7 @@ const messages = {
   fr: ['Votre texte est toujours là. Autorisez le stockage dans le navigateur, puis réessayez.', 'Raccourcissez le texte avant de vous connecter pour conserver le brouillon.'],
   it: ['Il testo è ancora qui. Consenti il salvataggio nel browser e riprova.', 'Accorcia il testo prima di accedere per conservare la bozza.'],
   ru: ['Ваш текст на месте. Разрешите браузеру сохранять данные и попробуйте снова.', 'Сократите текст перед входом, чтобы черновик сохранился.'],
-  he: ['הטקסט שלך עדיין כאן. אפשרו שמירת נתונים בדפדפן ונסו שוב.', 'קצרו את הטקסט לפני ההתחברות כדי לשמור את הטיוטה.'],
+  he: ['הטקסט שלכם עדיין כאן. אפשרו שמירת נתונים בדפדפן ונסו שוב.', 'קצרו את הטקסט לפני ההתחברות כדי לשמור את הטיוטה.'],
   nl: ['Je tekst staat hier nog. Sta opslag in de browser toe en probeer het opnieuw.', 'Maak je tekst korter voordat je inlogt, zodat je concept bewaard blijft.'],
   pl: ['Twój tekst nadal tu jest. Zezwól przeglądarce na zapis danych i spróbuj ponownie.', 'Skróć tekst przed zalogowaniem, aby zachować szkic.'],
   pt: ['Seu texto continua aqui. Permita o armazenamento no navegador e tente de novo.', 'Encurte o texto antes de entrar para manter seu rascunho.'],

@@ -440,6 +440,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const klingPaidName = kling4PaidName(kling4Availability)
   const pricingText = useUiCopy()
   const interfaceLanguage = useInterfaceLanguage()
+  const menuLanguage = useInterfaceLanguage('avisos')
   const naLingua = useNaLingua()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
@@ -1783,7 +1784,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
                     // 12 × getTierPrice − o anual que este cartão cobra (com a oferta de 3 h, o preço dela). Nada digitado.
                     const annualSaving = annualSavingMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion), annualMinorFor(tier))
                     const brlSaving = annualSavingMinor(planSettlementAmountMinor(tier, 'monthly', 'brl', getTierPrice(tier, 'usd')), planSettlementAmountMinor(tier, 'annual', 'brl', annualMinorFor(tier), ofertaNoPlano(tier) ? 'welcome' : 'regular'))
-                    const savingWords = annualSavingWords(interfaceLanguage)
+                    const savingWords = annualSavingWords(menuLanguage)
                     // KINEO-WELCOME20-NO-CARTAO-2026-10-09 — mensal do Creator/Studio: o 1º mês com 20%, o preço cheio riscado ao lado.
                     const welcome = (affiliateOnCard(tier) || welcomeOnCard(tier)) && displayCurrency ? welcomeFirstMonthMinor(tier as 'basic' | 'pro') : null
                     // KINEO-MENSAL-3H-0911 — o 1º mês com 30%, calculado do preço de lista (como a Stripe calcula o cupom); o cheio riscado ao lado.

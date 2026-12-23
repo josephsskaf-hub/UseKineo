@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 
 type InstallEvent = Event & { prompt(): Promise<unknown> }
 
@@ -66,7 +67,7 @@ export default function InstallGuide() {
         <ol>{copy.slice(android ? 5 : 2, android ? 8 : 5).map(step => <li key={step}>{step}</li>)}</ol>
         {android && offer && <button className="ki-install" type="button" onClick={install}>{copy[0]}</button>}
       </>}
-      <a href="/app-launch">{copy[8]} <span aria-hidden="true">→</span></a>
+      <a href="/app-launch">{copy[8]} <span aria-hidden="true">{interfaceLanguageIsRtl(language) ? '←' : '→'}</span></a>
     </div>
   </main>
 }

@@ -187,7 +187,7 @@ const expiredCopy: Record<string, string> = {
   fr: 'La préparation des scènes a pris trop de temps. Vérifiez votre script ici et réessayez. La génération de la vidéo n’a pas démarré.',
   it: 'La preparazione delle scene ha richiesto troppo tempo. Rileggi il copione e riprova. La generazione del video non è iniziata.',
   ru: 'Планирование сцен заняло слишком много времени. Ваш сценарий здесь. Проверьте его и попробуйте снова. Эта попытка не ушла в работу.',
-  he: 'תכנון הסצנות לקח יותר מדי זמן. התסריט שלך עדיין כאן. בדקו אותו ונסו שוב. הניסיון הזה לא נשלח ליצירה.',
+  he: 'תכנון הסצנות לקח יותר מדי זמן. התסריט שלכם עדיין כאן. בדקו אותו ונסו שוב. הניסיון הזה לא נשלח ליצירה.',
   nl: 'Het plannen van de scènes duurde te lang. Je script staat hier nog. Controleer het en probeer het opnieuw. Deze poging is niet gestart.',
   pl: 'Planowanie scen trwało zbyt długo. Twój scenariusz nadal tu jest. Sprawdź go i spróbuj ponownie. Ta próba nie została wysłana do realizacji.',
 }
@@ -204,7 +204,7 @@ export function scriptExpiredMessage(locale: string) {
     fr: 'Le scénario a pris trop de temps. Votre idée est toujours là. Réessayez quand vous voulez.',
     it: 'La scrittura ha richiesto troppo tempo. La tua idea è ancora qui. Riprova quando vuoi.',
     ru: 'Сценарий писался слишком долго. Ваша идея по-прежнему здесь. Попробуйте снова, когда будете готовы.',
-    he: 'כתיבת התסריט לקחה יותר מדי זמן. הרעיון שלך עדיין כאן. נסו שוב מתי שנוח.',
+    he: 'כתיבת התסריט לקחה יותר מדי זמן. הרעיון שלכם עדיין כאן. נסו שוב מתי שנוח.',
     nl: 'Het script duurde te lang. Je idee staat hier nog. Probeer het opnieuw wanneer je wilt.',
     pl: 'Pisanie scenariusza trwało zbyt długo. Twój pomysł nadal tu jest. Spróbuj ponownie, kiedy chcesz.',
   }
