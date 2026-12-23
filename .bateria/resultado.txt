@@ -1,0 +1,20 @@
+execucao 51411584573 · tipos success
+
+## RESUMO
+total 19 · verdes 17 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-support/generate-rosto-cards-2810-undo.mjs
+test-support/ads-amostra-entry-2410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
