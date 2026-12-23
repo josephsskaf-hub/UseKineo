@@ -65,8 +65,8 @@ html .klp.edition-home .fl .fl-cta:hover {background:#ffbd70}
   html .klp.edition-home .fl h2 {font-size:clamp(30px,8.8vw,46px)!important;max-width:none}
   .fl .fl-lead {display:none}
   .fl .fl-steps {margin-top:12px}
-  .fl .fl-steps li {grid-area:1/1;align-content:start;padding:0;border:0;visibility:hidden;opacity:0;transition:opacity .3s ease}
-  .fl .fl-steps li.is-on {visibility:visible;opacity:1}
+  .fl .fl-steps li {grid-area:1/1;align-content:start;padding:0;border:0;opacity:0;pointer-events:none;transition:opacity .3s ease}
+  .fl .fl-steps li.is-on {opacity:1;pointer-events:auto}
   .fl .fl-action {margin-top:12px}
   html .klp.edition-home .fl .fl-cta {min-height:46px;font-size:15px}
   .fl .fl-deck {--h:min(52vh,470px);height:min(52svh,470px);align-self:center}
@@ -76,7 +76,7 @@ html .klp.edition-home .fl .fl-cta:hover {background:#ffbd70}
 @media(prefers-reduced-motion:reduce) {
   html .klp.edition-home section.fl {height:auto}
   .fl .fl-pin {position:relative;top:0;height:auto;min-height:88vh;padding-block:56px}
-  .fl .fl-steps li {grid-area:auto;visibility:visible;opacity:1;padding-block:8px}
+  .fl .fl-steps li {grid-area:auto;opacity:1;pointer-events:auto;padding-block:8px}
   .fl .fl-steps li,.fl h3 {transition:none}
 }
 

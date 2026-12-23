@@ -65,6 +65,9 @@ assert.match(light, /await import\('\.\/filmLight'\)/)
 assert.doesNotMatch(light + source, /\(\?<[=!]/, 'no lookbehind: older Safari refuses the whole file')
 assert.doesNotMatch(read('components/home/StoryStage.tsx'), /\(\?<[=!]/)
 
+// The three steps are always there for a screen reader: only their opacity follows the scroll.
+assert.doesNotMatch(read('components/home/film-layers.css').match(/\.fl-steps li[^{]*\{[^}]*\}/g).join(''), /visibility|display:none/)
+
 // Counter-proofs.
 assert.throws(() => check({ [layers]: read(layers).replace('id="how-it-works"', 'id="how-it"') }))
 assert.throws(() => check({ [layers]: read(layers).replace('preload="none"', 'preload="auto"') }))

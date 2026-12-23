@@ -94,7 +94,7 @@ export default function FilmLayers({ action }: { action: ReactNode }) {
       <div className="fl-copy">
         <h2 id="fl-title"><UiLabel>From idea to posted Short in 3 steps.</UiLabel></h2>
         <p className="fl-lead"><UiLabel>No filming, no editing, no timeline. Type once — Kineo does the rest.</UiLabel></p>
-        <ol className="fl-steps">
+        <ol className="fl-steps" role="list">
           <li className="is-on"><h3><UiLabel>Type a topic</UiLabel></h3><p><UiLabel>One line — &ldquo;the island too dangerous to visit&rdquo; — or paste your own script. Pick a niche and go.</UiLabel></p></li>
           <li><h3><UiLabel>Kineo builds it</UiLabel></h3><p><UiLabel>AI writes a retention-structured script, records the voiceover, matches the footage and burns in captions — a finished 9:16 video.</UiLabel></p></li>
           <li><h3><UiLabel>Download &amp; post</UiLabel></h3><p><UiLabel>Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></li>
