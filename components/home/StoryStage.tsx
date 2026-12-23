@@ -103,5 +103,5 @@ export default function StoryStage({ play, editorLink, signedIn, openingOwner }:
         </button>)}
       </div>
     </div>
-  return <HomeIdeaBox signedIn={signedIn} openingOwner={openingOwner ?? null} stage={{ head, story, rail, active }} />
+  return <HomeIdeaBox signedIn={signedIn} openingOwner={openingOwner ?? null} stage={{ head, story, rail, active, line: (active.idea ?? logline).match(/^[^.!?]+[.!?]?/)?.[0] ?? logline }} />
 }

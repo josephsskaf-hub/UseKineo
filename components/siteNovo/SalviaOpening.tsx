@@ -13,8 +13,10 @@ const pilot: { pluginLayout: 'console' | 'tabs' | 'caption' } = { pluginLayout: 
 // O vídeo é um recorte horizontal limpo do meio do filme vertical (sem legenda queimada e sem marca d'água); o selo diz o motor REAL.
 import type { ShowcaseExample } from '@/lib/home/twoDoorsShowcase'
 import { openingShip } from '@/lib/home/stageFilms'
+import { useFilmLight } from './useFilmLight' // KINEO-HOME-LUZ-2212
+import FinishedFilm from './FinishedFilm' // KINEO-HOME-FILME-PRONTO-2212
 export { openingShip }
-export type OpeningStage = { head: ReactNode; story: ReactNode; rail: ReactNode; active: ShowcaseExample }
+export type OpeningStage = { head: ReactNode; story: ReactNode; rail: ReactNode; active: ShowcaseExample; line?: string }
 
 type Props = {
   stage?: OpeningStage
@@ -32,6 +34,8 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
   const item = stage?.active ?? openingShip
   const cartoon = item.kind === 'cartoon'
   const video = useRef<HTMLVideoElement>(null)
+  const lightSurface = useRef<HTMLCanvasElement>(null)
+  const { typed, lit } = useFilmLight({ item, line: stage?.line ?? '', film: video, canvas: lightSurface, enabled: Boolean(stage?.line) })
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const [chatgptTab, setChatgptTab] = useState(false)
@@ -113,6 +117,7 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
   return <section className={stage ? 'edition-opening ks-stage' : 'edition-opening'} id={stage ? 'samples' : undefined} data-kind={item.kind} data-id={item.id} aria-labelledby="edition-film-title" data-plugin-layout={layout}>
     <video key={item.id} ref={video} className="edition-screen" poster={item.poster} src={item.src} muted playsInline loop preload={stage ? 'none' : 'metadata'}
       aria-label={item.title} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
+    {stage && <canvas ref={lightSurface} className="edition-screen edition-light" aria-hidden="true" />}
     <div className="edition-screen-shade" aria-hidden="true" />
     {stage?.head}
     <div className="edition-play-row">
@@ -123,6 +128,7 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
         </button>}
     </div>
     <div className="edition-foreground">
+      {stage && <FinishedFilm item={item} />}
       {stage?.story ?? <div className="edition-title-block">
         <h1 id="edition-film-title">
           <UiLabel>Turn an idea into</UiLabel>
@@ -132,14 +138,14 @@ export default function SalviaOpening({ stage, idea: value, changeIdea, submit, 
           <UiLabel>Type an idea or script — get a narrated 9:16 AI film with scenes and captions.</UiLabel>
         </p>
       </div>}
-      <div className="edition-composer" data-home-idea-box="" ref={box}>
+      <div className="edition-composer" data-home-idea-box="" data-lit={lit || undefined} ref={box}>
         {layout === 'tabs' && <div className="edition-plugin-choices" role="group" aria-label="Where to write">
           <button type="button" aria-pressed={!chatgptTab} onClick={() => setChatgptTab(false)}><UiLabel>Write here</UiLabel></button>
           <button type="button" aria-pressed={chatgptTab} onClick={() => setChatgptTab(true)}><UiLabel>Start in ChatGPT</UiLabel></button>
         </div>}
         {layout === 'tabs' && chatgptTab ? <HomePluginOpening /> : <form onSubmit={event => { event.preventDefault(); submit() }}>
           <label className="edition-sr" htmlFor="edition-idea"><UiLabel>{cartoon ? 'Your cartoon idea' : 'Your film idea'}</UiLabel></label>
-          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder={uiText(cartoon ? 'Write your cartoon idea…' : 'Write a film idea or paste a script…')} />
+          <textarea id="edition-idea" rows={1} value={value} onChange={e => changeIdea(e.target.value)} placeholder={typed || uiText(cartoon ? 'Write your cartoon idea…' : 'Write a film idea or paste a script…')} />
           {error && <p role="alert">{error}</p>}
           <button className="edition-open-editor" type="submit"><UiLabel>{cartoon ? 'Make my cartoon' : 'Make my film'}</UiLabel><span aria-hidden="true">→</span></button>
         </form>}

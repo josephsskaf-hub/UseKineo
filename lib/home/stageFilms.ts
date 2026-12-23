@@ -21,6 +21,13 @@ function feature(id: string, idea: string): ShowcaseExample {
   return { id, kind: 'film', title: title + ' ' + subtitle, poster: film.posterPath, src: film.homePreviewPath, idea }
 }
 
+/** KINEO-HOME-FILME-PRONTO-2212 — o filme vertical e legendado do mesmo item da abertura; desenho não tem. */
+export function finishedFilm(item: ShowcaseExample): string | null {
+  if (item.kind !== 'film') return null
+  if (item.id === id) return '/previews/site-novo-0812/navio-tempestade-ff52f3d4-v.mp4'
+  return HOME_ENGINE_EXAMPLES.find(film => film.id === item.id)?.videoPath ?? null
+}
+
 type Copy = [string, string, string, string]
 export const covers: Record<string, Copy> = {
   [openingShip.id]: ['Mystery', 'The empty ship', 'in the storm', 'A ship emerges from the mist. The sails are full. Where is the crew?'],

@@ -1195,7 +1195,8 @@ export default function KineoLanding({
         </section>
       )}
 
-      <section id="how">
+      {/* KINEO-HOME-CAMADAS-2212 — na home nova estes três passos sobem para logo depois da abertura, dentro do filme em camadas (FilmLayers). */}
+      {!(editionHome && useFilmCartoonShowcase) && <section id="how">
         <div id="how-it-works" className="wrap">
           <div className="sec-h"><span className="sec-eyebrow"><UiLabel>How it works</UiLabel></span><h2><UiLabel>From idea to posted Short in 3 steps.</UiLabel></h2><p><UiLabel>No filming, no editing, no timeline. Type once — Kineo does the rest.</UiLabel></p></div>
           <div className="steps">
@@ -1204,7 +1205,7 @@ export default function KineoLanding({
             <div className="step"><div className="n"><UiLabel>Step 3</UiLabel></div><div className="sv sv3" aria-hidden="true"><b>▶</b></div><h3><UiLabel>Download &amp; post</UiLabel></h3><p><UiLabel>Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* KINEO-HOME-LIMPA-1410 — fundador 14/10: o banner Business (sobretítulo de agências, preço mensal,
           botão verde do plano) saiu SÓ da home; as outras páginas que a usam seguem com a faixa de agências. */}

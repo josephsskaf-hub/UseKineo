@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 import StoryStage, { continueLabel, heroName } from './StoryStage'
+import FilmLayers from './FilmLayers' // KINEO-HOME-CAMADAS-2212 — o "como funciona" em camadas, logo depois da abertura
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
@@ -264,6 +265,8 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
         </RotatingDoor>)}
       </div>
     </section>}
+
+    {siteNovoActive && <FilmLayers action={editorLink('film', 'fl-cta', 'Use this idea', 13, SHOWCASE_ROTATION.film.find(film => film.id === 'mary'))} />}
 
     {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /></div><details className="ks-directory">
       <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : language === 'es' ? 'Comparar ejemplos' : 'Compare examples side by side'}</summary>
