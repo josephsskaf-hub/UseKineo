@@ -462,7 +462,8 @@ await caso('desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as c
 console.log('Parte 4 · duas conexões')
 const casas = existsSync('/usr/lib/postgresql') ? readdirSync('/usr/lib/postgresql').map((v) => `/usr/lib/postgresql/${v}/bin`).filter((b) => existsSync(`${b}/initdb`) && existsSync(`${b}/psql`)) : []
 const bin = process.env.KINEO_PG_BIN ?? casas.at(-1)
-if (!bin) console.log('  AVISO: sem PostgreSQL nesta máquina; a prova de duas conexões não rodou aqui.')
+if (!bin && process.env.GITHUB_ACTIONS) await caso('PostgreSQL de verdade nesta máquina', () => assert.fail('sem initdb e psql em /usr/lib/postgresql: a prova de duas conexões não rodou'))
+else if (!bin) console.log('  AVISO: sem PostgreSQL nesta máquina; a prova de duas conexões não rodou aqui.')
 else await caso('duas sessões com a mesma compra, e a mesma pessoa em duas assinaturas: soma certa', async () => {
   const dados = join(pasta, 'pg'); const base = ['-h', pasta, '-p', '55432', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', 'postgres']
   const psql = (sql) => new Promise((ok, falha) => {
