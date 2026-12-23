@@ -150,7 +150,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   const { createAppleVerifier } = abrir('lib/payments/apple/verify.ts')
   const { handleSignedTransaction, handleNotification } = abrir('lib/payments/apple/apply.ts')
   const { appleDeps } = abrir('lib/payments/apple/server.ts')
-  const { grantSubscriptionPlan, grantOneTimePackCredits } = abrir('lib/payments/grant.ts')
+  const { grantSubscriptionPlan, grantOneTimePackCredits, renewSubscriptionCredits } = abrir('lib/payments/grant.ts')
   const admin = adminDe(db)
   const casa = new Set()
   const verificadores = Object.fromEntries(['Sandbox', 'Production'].map((e) => [e, createAppleVerifier(e, { roots: [boa.raiz], onlineChecks: false })]))
@@ -169,6 +169,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
       return id
     },
     avulso: (id, credits) => grantOneTimePackCredits(admin, { userId: id, credits }), // o pacote avulso de verdade
+    renovaSite: (pedido) => renewSubscriptionCredits(admin, pedido), // renovação de verdade: saldo absoluto
     gasta: (id, n) => db.query('update public.profiles set video_credits = greatest(coalesce(video_credits, 0) - $2, 0) where id = $1', [id, n]), // a mesma conta do débito
     conta: (id) => um('select * from public.profiles where id = $1', [id]),
     assinatura: (t) => um('select * from public.apple_subscriptions where original_transaction_id = $1', [t.originalTransactionId]),
@@ -261,15 +262,60 @@ const CENARIOS = [
     const s = tx(id, { originalTransactionId: t.originalTransactionId, productId: 'com.usekineo.app.studio.monthly', purchaseDate: agora - 1000 }); await m.apple('DID_CHANGE_RENEWAL_PREF', 'UPGRADE', s)
     assert.equal((await m.conta(id)).video_credits, 35 + C.pro); await m.apple('REFUND', null, { ...s, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 35)
   }],
-  ['o site cobra e a cota de lá cobre o saldo sem somar: o reembolso da Apple não tira a cota do site', async (m) => {
-    const id = await m.pessoa({ plan: 'basic', is_pro: true, stripe_subscription_id: 'sub_10' }); const t = tx(id); await m.app(t, id)
-    await m.db.query("update public.profiles set video_credits = $2, plan = 'basic', is_pro = true where id = $1", [id, C.basic]) // renovação do site: saldo absoluto, igual ao que já estava
-    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.deepEqual(await fim(m, id), ['basic', true, C.basic])
+  ['o site regrava o plano sem baixar o saldo (renovação que nada soma, aviso de estado): o reembolso ainda tira o que é da Apple', async (m) => {
+    const id = await m.pessoa({ plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_10' }); const t = tx(id); await m.app(t, id); await m.avulso(id, 35)
+    await m.db.query("update public.profiles set video_credits = $2, plan = 'starter', is_pro = true where id = $1", [id, C.basic + 35]); await m.db.query("update public.profiles set plan = 'starter', is_pro = true where id = $1", [id])
+    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.deepEqual(await fim(m, id), ['starter', true, 35])
   }],
-  ['navegador regravando o próprio plano não apaga a origem do saldo', async (m) => {
+  ['o site troca o saldo inteiro pela cota de lá: o reembolso da Apple não tira a cota do site', async (m) => {
+    const id = await m.pessoa({ plan: 'starter', is_pro: true, dodo_subscription_id: 'dodo_10' }); const t = tx(id); await m.app(t, id)
+    await m.renovaSite({ userId: id, tier: 'starter', subscriptionId: 'dodo_10', subscriptionColumn: 'dodo_subscription_id' }); assert.deepEqual(await fim(m, id), ['basic', true, C.starter])
+    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.deepEqual(await fim(m, id), ['starter', true, C.starter])
+  }],
+  ['caso-limite conhecido: a cota do site completa o que sobrava da Apple; o reembolso tira só esse resto', async (m) => {
+    const id = await m.pessoa({ plan: 'starter', is_pro: true, dodo_subscription_id: 'dodo_11' }); const t = tx(id); await m.app(t, id); await m.gasta(id, C.basic - 10)
+    await m.renovaSite({ userId: id, tier: 'starter', subscriptionId: 'dodo_11', subscriptionColumn: 'dodo_subscription_id' }); assert.equal((await m.conta(id)).video_credits, C.starter)
+    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, C.starter - 10)
+  }],
+  ['navegador regravando o próprio plano, com o saldo um a menos, não apaga a origem do saldo', async (m) => {
     const id = await m.pessoa({ plan: 'basic', is_pro: true, stripe_subscription_id: 'sub_11' }); const t = tx(id); await m.app(t, id)
-    await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set is_pro = true, plan = 'basic' where id = '${id}'; commit;`)
-    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 0)
+    await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set is_pro = true, plan = 'basic', video_credits = video_credits - 1 where id = '${id}'; commit;`)
+    assert.equal((await m.conta(id)).video_credits, C.basic - 1); await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 0)
+  }],
+  ['o acompanhamento falha: o saldo é gravado, o gasto fica anotado e o reembolso sai certo', async (m) => {
+    const id = await m.pessoa(); const t = tx(id); await m.app(t, id); await m.avulso(id, 35); const faltas = async () => (await m.um('select count(*)::int n, coalesce(sum(spent), 0)::int s from public.apple_track_misses where user_id = $1', [id]))
+    await m.db.exec('alter table public.apple_grants add constraint quebra check (remaining not between 1 and 149) not valid')
+    try { await m.gasta(id, 60) } finally { await m.db.exec('alter table public.apple_grants drop constraint quebra') }
+    assert.equal((await m.conta(id)).video_credits, C.basic + 35 - 60); assert.deepEqual(await faltas(), { n: 1, s: 60 })
+    await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.deepEqual(await fim(m, id), ['free', false, 35]); assert.deepEqual(await faltas(), { n: 0, s: 0 })
+  }],
+  ['nem a anotação da falha funciona: o saldo é gravado do mesmo jeito', async (m) => {
+    const id = await m.pessoa(); const t = tx(id); await m.app(t, id)
+    await m.db.exec('alter table public.apple_grants rename to fora_g; alter table public.apple_track_misses rename to fora_m')
+    try { await m.gasta(id, 60) } finally { await m.db.exec('alter table public.fora_g rename to apple_grants; alter table public.fora_m rename to apple_track_misses') }
+    assert.equal((await m.conta(id)).video_credits, C.basic - 60)
+  }],
+  ['conta sem crédito da Apple sai antes da conta; leitura da Apple fora não derruba a cobrança do site', async (m) => {
+    const id = await m.pessoa({ video_credits: 100, stripe_subscription_id: 'sub_13' }); const { d } = await m.um("select pg_get_functiondef('public.apple_spend(uuid, integer)'::regprocedure) d")
+    await m.db.exec("create or replace function public.apple_spend(p_user uuid, p_spent integer) returns void language plpgsql security definer set search_path to '' as $$ begin raise exception 'não era para chegar aqui'; end $$")
+    try { await m.gasta(id, 30) } finally { await m.db.exec(d) }
+    assert.equal((await m.um('select count(*)::int n from public.apple_track_misses where user_id = $1', [id])).n, 0)
+    await m.db.exec('alter table public.apple_subscriptions rename to fora_s')
+    try { await m.db.query("update public.profiles set video_credits = 150, plan = 'basic', is_pro = true where id = $1", [id]) } finally { await m.db.exec('alter table public.fora_s rename to apple_subscriptions') }
+    assert.deepEqual(await fim(m, id), ['basic', true, 150])
+  }],
+  ['ordem das travas: toda função pega a linha da conta antes de tocar nas concessões', async (m) => {
+    const fs = (await m.db.query("select proname nome, prosrc src from pg_proc where pronamespace = 'public'::regnamespace and proname like 'apple\\_%'")).rows; const mexe = /(update|delete from|insert into) public\.apple_grants|from public\.apple_grants[^;]*for update|apple_close_quota\(/
+    const trava = fs.find((f) => f.nome === 'apple_lock_user').src; const conta = trava.indexOf('from public.profiles where id = p_user for update'); assert.ok(conta > 0 && conta < trava.indexOf('apple_settle('))
+    const portas = fs.filter((f) => mexe.test(f.src) && !['apple_close_quota', 'apple_spend'].includes(f.nome)); assert.deepEqual(portas.map((f) => f.nome).sort(), ['apple_apply_transaction', 'apple_refill_month', 'apple_restore_transaction', 'apple_revert_transaction'])
+    for (const f of portas) { const p = f.src.indexOf('perform public.apple_lock_user('); assert.ok(p > 0 && p < f.src.search(mexe), f.nome) }
+  }],
+  ['reembolso que falhou, volta no meio e a Apple reenvia o mesmo aviso: vale a volta', async (m) => {
+    const id = await m.pessoa(); const t = tx(id); await m.app(t, id); const bom = m.deps.rpc
+    const jws = aviso('REFUND', null, { ...t, revocationDate: agora - HORA - 500 }, {}, { signedDate: agora - HORA }) // no reenvio o aviso é o mesmo, com o mesmo signedDate
+    m.deps.rpc = async () => { throw new Error('fora') }; const calado = console.error; console.error = () => {}
+    try { assert.equal((await m.apos(jws)).status, 500) } finally { m.deps.rpc = bom; console.error = calado }
+    await m.apple('REFUND_REVERSED', null, t, {}, { signedDate: agora - 1000 }); assert.equal((await m.apos(jws)).body.state, 'stale'); assert.deepEqual(await fim(m, id), ['basic', true, C.basic])
   }],
   ['quem não compra pela Apple: gasto, pacote e renovação do site dão as mesmas contas', async (m) => {
     const id = await m.pessoa({ plan: 'basic', is_pro: true, stripe_subscription_id: 'sub_12', video_credits: 100 }); await m.gasta(id, 30); await m.avulso(id, 35); assert.equal((await m.conta(id)).video_credits, 105)
@@ -461,9 +507,9 @@ const CENARIOS = [
   }],
   ['navegador não lê as tabelas nem chama as funções', async (m) => {
     for (const papel of ['anon', 'authenticated']) {
-      for (const t of ['apple_events', 'apple_subscriptions', 'apple_grants', 'apple_decisions']) for (const p of ['select', 'insert', 'update', 'delete']) assert.equal((await m.um(`select has_table_privilege('${papel}', 'public.${t}', '${p}') v`)).v, false)
+      for (const t of ['apple_events', 'apple_subscriptions', 'apple_grants', 'apple_decisions', 'apple_track_misses']) for (const p of ['select', 'insert', 'update', 'delete']) assert.equal((await m.um(`select has_table_privilege('${papel}', 'public.${t}', '${p}') v`)).v, false)
       const fs = (await m.db.query("select p.oid::regprocedure::text f, has_function_privilege($1, p.oid, 'execute') v from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'apple\\_%'", [papel])).rows
-      assert.ok(fs.length >= 15); assert.deepEqual(fs.filter((f) => f.v), [])
+      assert.ok(fs.length >= 17); assert.deepEqual(fs.filter((f) => f.v), [])
     }
     const id = await m.pessoa(); const t = tx(id); await m.app(t, id)
     await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set is_pro = false, plan = 'free', video_credits = 5 where id = '${id}'; commit;`)
@@ -603,7 +649,7 @@ await caso('desfazer: com cobrança gravada as tabelas ficam; vazias, saem; as c
   const antes = (await M.db.query('select id, plan, video_credits from public.profiles order by id')).rows
   await M.db.exec(`begin; ${DESFAZER}; commit;`)
   assert.deepEqual((await M.db.query('select id, plan, video_credits from public.profiles order by id')).rows, antes)
-  const sobra = async () => (await M.um("select (select count(*)::int from pg_proc where proname like 'apple\\_%') f, (select count(*)::int from pg_class where relname in ('apple_events', 'apple_grants', 'apple_subscriptions', 'apple_decisions')) t"))
+  const sobra = async () => (await M.um("select (select count(*)::int from pg_proc where proname like 'apple\\_%') f, (select count(*)::int from pg_class where relname in ('apple_events', 'apple_grants', 'apple_subscriptions', 'apple_decisions', 'apple_track_misses')) t"))
   assert.deepEqual(await sobra(), { f: 0, t: 4 })
   await M.db.exec(`truncate public.apple_events, public.apple_grants, public.apple_subscriptions, public.apple_decisions; begin; ${DESFAZER}; commit;`); assert.deepEqual(await sobra(), { f: 0, t: 0 })
 })
@@ -634,6 +680,21 @@ else await caso('duas sessões com a mesma compra, e a mesma pessoa em duas assi
     const decide = (nome, hora, extra = '') => `begin; select public.${nome}('Production', 'T1', 'O1', timestamptz '2026-12-23 ${hora}:00+00')->>'state'; ${extra} commit;`
     await Promise.all([psql(decide('apple_restore_transaction', 14, 'select pg_sleep(1);')), psql(decide('apple_revert_transaction', 13)), psql(decide('apple_revert_transaction', 13))])
     assert.equal(await psql(`select video_credits || ' ' || (select status from public.apple_subscriptions where original_transaction_id = 'O1') from public.profiles where id = '${u}'`), '600 active')
+    // débito ao vivo contra reembolso e contra renovação: o débito segura a conta, a Apple chega no meio, e só depois o gatilho toca nas concessões
+    const corrida = async (n, daApple) => {
+      const v = uid(n); await psql(`insert into auth.users (id, email) values ('${v}', 'c${n}@example.com'); update public.profiles set video_credits = 0 where id = '${v}'; ${compra(`R${n}`, `S${n}`).replace(u, v)} update public.profiles set video_credits = video_credits + 35 where id = '${v}';`)
+      const debito = psql(`begin; select 1 from public.profiles where id = '${v}' for update; select pg_sleep(2); update public.profiles set video_credits = video_credits - 60 where id = '${v}'; commit;`)
+      await new Promise((ok) => setTimeout(ok, 700))
+      const quebrou = (await Promise.allSettled([debito, psql(daApple(v, n))])).filter((r) => r.status === 'rejected').map((r) => String(r.reason.message).split('\n')[0])
+      return [quebrou, await psql(`select video_credits || ' ' || (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = '${v}') || ' ' || (select count(*) from public.apple_track_misses) from public.profiles where id = '${v}'`)]
+    }
+    const reembolso = (_, n) => `select public.apple_revert_transaction('Production', 'R${n}', 'S${n}', now())`
+    const renovacao = (v, n) => `select public.apple_apply_transaction('${v}', 'Production', 'N${n}', 'S${n}', 'p', 'basic', false, 'RENEWAL', 150, now(), now() + interval '31 days', now())`
+    assert.deepEqual(await corrida(81, reembolso), [[], '35 0 0']) // 150 + 35 - 60 = 125; da Apple sobravam 90
+    assert.deepEqual(await corrida(82, renovacao), [[], '150 25 0']) // 125 completado até 150
+    // contraprova no banco de verdade: sem a linha da conta na trava, as duas sessões se travam (uma cai, ou o gatilho anota a falta)
+    const linha = '  perform 1 from public.profiles where id = p_user for update;\n'; const semLinha = MIGRACAO.slice(MIGRACAO.indexOf('create or replace function public.apple_lock_user('), MIGRACAO.indexOf('-- Tira o plano só se')); assert.equal(semLinha.split(linha).length, 2)
+    await psql(semLinha.replace(linha, '')); assert.notDeepEqual(await corrida(83, reembolso), [[], '35 0 0'])
   } finally { execFileSync(`${bin}/pg_ctl`, ['-D', dados, '-m', 'immediate', 'stop'], { stdio: 'ignore' }) }
 })
 
@@ -645,10 +706,19 @@ const CONTRAPROVAS = [
   ['renovação zera o comprado à parte', trocaSql("modo := 'set'; depois := greatest(antes, p_credits);", "modo := 'set'; depois := p_credits;")],
   ['reembolso retira cota já substituída', trocaSql('transaction_id <> p_transaction_id and remaining > 0', 'transaction_id <> p_transaction_id and false')],
   ['reembolso calculado sobre o saldo total', trocaSql('least(coalesce(saldo, 0), g.remaining)', 'least(coalesce(saldo, 0), g.credits)')],
-  ['gasto não desconta da cota da Apple', trocaSql('gasto := coalesce(old.video_credits, 0) - coalesce(new.video_credits, 0);', 'gasto := 0;')],
+  ['gasto não desconta da cota da Apple', trocaSql('perform public.apple_spend(new.id, gasto);', '')],
   ['gasto sai da compra mais nova', trocaSql('over (order by a.n rows', 'over (order by a.n desc rows')],
-  ['cobrança do site não encerra a origem Apple', trocaSql('update public.apple_grants set remaining = 0 where user_id = new.id and remaining > 0;', '')],
-  ['navegador encerra a origem Apple', trocaSql("in ('authenticated', 'anon') or public.apple_other_links(new) = ''", "in ('ninguem') or public.apple_other_links(new) = ''")],
+  ['troca do saldo pelo site conta como gasto comum', trocaSql("if tg_argv[0] = 'replaced' and public.apple_other_links(new) = '' then", "if tg_argv[0] = 'replaced' then")],
+  ['site regravando o plano zera a origem Apple', trocaSql("when (new.is_pro and new.plan <> 'free' and coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0))", "when (new.is_pro and new.plan <> 'free')")],
+  ['erro no acompanhamento derruba o débito', trocaSql("exception when others then\n    raise warning 'apple_track_balance %: % (%)'", "exception when division_by_zero then\n    raise warning 'apple_track_balance %: % (%)'")],
+  ['erro na anotação derruba o débito', trocaSql("exception when others then\n      raise warning 'apple_track_balance % not", "exception when division_by_zero then\n      raise warning 'apple_track_balance % not")],
+  ['gasto anotado nunca é descontado', trocaSql('if falta > 0 then perform', 'if false then perform')],
+  ['conta sem Apple não sai antes', trocaSql('    if not exists (select 1 from public.apple_grants where user_id = new.id and remaining > 0) then return null; end if;\n', '')],
+  ['leitura da Apple fora derruba a cobrança do site', trocaSql("exception when others then\n    raise warning 'apple_keep_plan", "exception when division_by_zero then\n    raise warning 'apple_keep_plan")],
+  ['trava da conta sem a linha de profiles', trocaSql('  perform 1 from public.profiles where id = p_user for update;\n', '')],
+  ['reembolso toca nas concessões antes da conta', trocaSql("  decisao := public.apple_decide(p_environment, p_transaction_id, 'reverted', p_signed);", "  perform 1 from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id for update; decisao := public.apple_decide(p_environment, p_transaction_id, 'reverted', p_signed);")],
+  ['reembolso datado pela chegada', { trocas: { [A]: [["(await revert(p, deps, signed)).state", '(await revert(p, deps, new Date().toISOString())).state']] } }],
+  ['navegador encerra a origem Apple', trocaSql("tg_argv[0] = 'replaced' and pg_catalog.current_setting('role', true) in ('authenticated', 'anon')", 'false')],
   ['volta devolve sem anotar a origem', trocaSql('remaining = coalesce(g.reverted_credits, 0)', 'remaining = 0')],
   ['volta devolve a cota inteira', trocaSql('coalesce(video_credits, 0) + coalesce(g.reverted_credits, 0)', 'coalesce(video_credits, 0) + g.credits')],
   ['subida de plano desconta a cota cheia', trocaSql('coalesce(sum(g.remaining), 0) into resto', 'coalesce(max(g.credits), 0) into resto')],
