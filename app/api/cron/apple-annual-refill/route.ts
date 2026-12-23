@@ -23,7 +23,7 @@ type Row = {
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  if (!applePurchaseEnabled()) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+  if (!applePurchaseEnabled()) return NextResponse.json({ skipped: 'disabled' })
   const write = req.nextUrl.searchParams.get('confirm') === 'SEND'
   const admin = appleAdmin()
   if (!admin) return NextResponse.json({ error: 'Supabase admin env missing' }, { status: 500 })
