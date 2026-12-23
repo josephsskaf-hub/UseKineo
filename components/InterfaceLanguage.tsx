@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { INTERFACE_LANGUAGE_KEY, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, preferredInterface, type InterfaceLanguage, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
 import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
+import { DICT as MAIS_ES } from '@/lib/ui/interface/mais/es'
 import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
 import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
 import { loadInterfaceDictionary, type InterfaceDictionary } from '@/lib/ui/interfaceDictionaries'
@@ -14,7 +15,7 @@ import refinementCopy from '@/lib/ui/refinementCopy.json'
 
 const refinementDictionary: Record<string, Record<string, string>> = refinementCopy
 const seriesDictionary: Record<string, Record<string, string>> = seriesCopy
-function refinedCopy(language: string, text: string) { return refinementDictionary[language]?.[text] }
+function refinedCopy(language: string, text: string) { return refinementDictionary[language]?.[text] ?? (language === 'es' ? MAIS_ES[text] : undefined) }
 
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o contexto carrega o dicionário da língua escolhida (13 novas, sob
 // demanda) e expõe `dict`; es/hi continuam pelos dicionários já no bundle. Enquanto o dicionário carrega, a
@@ -61,8 +62,8 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
 
 /** A língua para tabelas, filmes e endereços. O hebraico só traduz a interface, então aqui ele vale inglês.
  *  Quem só escolhe um aviso escrito pede 'avisos' e recebe a língua do menu, com o hebraico. */
-export function useInterfaceLanguage(): InterfaceLanguage
 export function useInterfaceLanguage(uso: 'avisos'): MenuLanguage
+export function useInterfaceLanguage(): InterfaceLanguage
 export function useInterfaceLanguage(uso?: 'avisos'): MenuLanguage {
   const { language } = useContext(InterfaceLanguageContext)
   return language === 'he' && uso !== 'avisos' ? 'en' : language
@@ -82,7 +83,7 @@ function translateAuthoredCopy(language: MenuLanguage, dict: InterfaceDictionary
   const translated = seriesDictionary[language]?.[normalized] ?? (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
     : language === 'hi' ? (INTERFACE_HI[normalized] ?? canonicalCopyHindi(normalized))
     : dict?.[normalized]) ?? refinedCopy(language, normalized)
-    ?? pelaForma(normalized, (forma) => (language === 'es' ? INTERFACE_ES : dict)?.[forma])
+    ?? pelaForma(normalized, (forma) => language === 'es' ? MAIS_ES[forma] : dict?.[forma])
   return translated === undefined ? undefined : (text.match(/^\s+/)?.[0] ?? '') + translated + (text.match(/\s+$/)?.[0] ?? '')
 }
 
@@ -117,7 +118,7 @@ export function hindiInterfaceCopy(text: string): string | undefined {
 
 export function UiLabel({ children }: { children: string }) {
   const normalized = normalizeInterfaceCopy(children)
-  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => INTERFACE_ES[forma])
+  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => MAIS_ES[forma])
   const es = translated ? (children.match(/^\s+/)?.[0] ?? '') + translated + (children.match(/\s+$/)?.[0] ?? '') : children
   return <UiText es={es}>{children}</UiText>
 }
