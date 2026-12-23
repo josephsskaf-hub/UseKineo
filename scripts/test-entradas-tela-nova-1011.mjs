@@ -485,7 +485,7 @@ function attributes(tag) {
 function anchors(html) {
   return Array.from(html.matchAll(/<a\b[^>]*>/g), m => attributes(m[0])).filter(a => a.href)
 }
-const editorial = new Set(['/made-with-kineo', '/kineo-in-claude', '/pricing', '/login', '/library'])
+const editorial = new Set(['/made-with-kineo', '/claude-connector', '/kineo-in-claude', '/pricing', '/login', '/library'])
 function requireLink(links, selector, path, name) {
   const matched = links.filter(selector)
   ok(matched.length > 0, `${name}: o link existe`)
@@ -520,7 +520,7 @@ function renderChecks(o = {}, { so = null } = {}) {
         for (const path of [...(recreateVisivel ? ['/recreate'] : []), '/pricing']) requireLink(links, a => pathOf(a.href) === path, path, name)
         if (!recreateVisivel) ok(!links.some(a => /^\/(?:recreate|clips|create\/clip)(?:\/|$)/.test(pathOf(a.href))), `${name}: interruptor fechado, nenhum link a Recreate ou Clip`)
         if (name === 'topo' || name === 'cabeçalho') {
-          for (const path of ['/made-with-kineo','/kineo-in-claude']) requireLink(links, a => pathOf(a.href) === path, path, name)
+          for (const path of ['/made-with-kineo','/claude-connector']) requireLink(links, a => pathOf(a.href) === path, path, name)
           ok(links.filter(a => a['data-nav-item'] === 'video').length === 2, name+': Film no topo e no menu do celular')
         } else requireLink(links, a => pathOf(a.href) === '/library', '/library', name+' biblioteca')
       }
