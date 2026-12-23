@@ -10,7 +10,7 @@ const PASSO = 9.6 // graus entre dois filmes
 const VOLTA = PASSO * 10
 
 /** O trecho curto de um filme. `grande` é a versão larga, para o plano que mostra um filme só; `capa` e `filme` servem a quem tem arquivo próprio. */
-export function Trecho({ id, toca, parado = false, grande = false, capa = capaDaParede(id, grande), filme = trechoDaParede(id, grande) }: { id: string; toca: boolean; parado?: boolean; grande?: boolean; capa?: string; filme?: string }) {
+export function Trecho({ id, toca, parado = false, grande = false, capa = capaDaParede(id, grande), filme = trechoDaParede(id, grande), capas, tamanhos, logo = false }: { id: string; toca: boolean; parado?: boolean; grande?: boolean; capa?: string; filme?: string; /** A mesma capa em outras larguras e o espaço que ela ocupa. */ capas?: string; tamanhos?: string; /** Está na primeira tela: a capa não espera a rolagem. */ logo?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [visto, setVisto] = useState(false)
   useEffect(() => {
@@ -20,13 +20,22 @@ export function Trecho({ id, toca, parado = false, grande = false, capa = capaDa
   }, [toca, parado])
   return <>
     {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
-    <img src={capa} alt="" loading="lazy" decoding="async" draggable={false} />
+    <img src={capa} srcSet={capas} sizes={capas && tamanhos} alt="" loading={logo ? 'eager' : 'lazy'} decoding="async" draggable={false} />
     {toca && <video ref={video} className={visto ? 'visto' : ''} src={filme} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" onPlaying={() => setVisto(true)} />}
   </>
 }
 
-// Um cilindro visto por dentro, só com CSS: cada fileira gira inteira, com um transform por quadro.
-export default function Parede({ play, action }: {
+export type Midia = { capa: string; filme: string; capas?: string; tamanhos?: string }
+const daHome = (id: string): Midia => ({ capa: capaDaParede(id), filme: trechoDaParede(id) })
+
+/** Um cilindro visto por dentro, só com CSS: cada fileira gira inteira, com um transform por quadro.
+ *  Sem `filmes`, `fileiras` e `midia`, mostra os filmes da home. `abertura` é a parede no alto da página: já vem montada
+ *  do servidor, leva o título principal e entra girando. */
+export default function Parede({ play, action, filmes = PAREDE_ZERO, fileiras = FILEIRAS_ZERO, midia = daHome, abertura = false }: {
+  filmes?: Readonly<Record<string, ShowcaseExample>>
+  fileiras?: readonly (readonly string[])[]
+  midia?: (id: string) => Midia
+  abertura?: boolean
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   action: (item: ShowcaseExample) => ReactNode
 }) {
@@ -36,16 +45,16 @@ export default function Parede({ play, action }: {
   const chegando = useEmCena(secao, '70% 0px')
   const naTela = useEmCena(secao)
   const movimento = useMovimento()
-  const [montada, setMontada] = useState(false)
-  const [centro, setCentro] = useState(FILEIRAS_ZERO[1][4])
+  const [montada, setMontada] = useState(abertura)
+  const [centro, setCentro] = useState(fileiras[1][abertura ? 0 : 4])
   const [tocando, setTocando] = useState<readonly string[]>([])
-  const g = useRef({ giro: 0, vel: 0, rola: 0, dedo: null as number | null, andou: 0, conta: 0 })
+  const g = useRef({ giro: 0, vel: abertura ? .03 : 0, rola: 0, dedo: null as number | null, andou: 0, conta: 0 })
   useEffect(() => { if (chegando) setMontada(true) }, [chegando])
 
   const angulo = (fileira: number) => (g.current.giro + g.current.rola * 34) * (fileira === 1 ? -1 : .72)
 
   function escolhe() {
-    const vistos = FILEIRAS_ZERO.flatMap((ids, f) => ids.map((id, i) => {
+    const vistos = fileiras.flatMap((ids, f) => ids.map((id, i) => {
       const a = i * PASSO + angulo(f)
       return { id, f, d: Math.abs(a - Math.round(a / VOLTA) * VOLTA) }
     })).sort((a, b) => a.d - b.d)
@@ -85,8 +94,10 @@ export default function Parede({ play, action }: {
   useEffect(() => { acorda.current() }, [acorda, movimento])
   useEffect(() => { if (!naTela) setTocando([]) }, [naTela])
 
-  const item = PAREDE_ZERO[centro]
-  return <section ref={secao} id="samples" className="hz-parede" aria-labelledby="hz-parede-titulo">
+  const item = filmes[centro]
+  const Titulo = abertura ? 'h1' : 'h2'
+  const inicio = (i: number) => i * PASSO - Math.round(i / 10) * VOLTA
+  return <section ref={secao} id="samples" className="hz-parede" data-abertura={abertura ? '' : undefined} aria-labelledby="hz-parede-titulo">
     <div className="hz-preso" onPointerDown={e => { g.current.dedo = e.clientX; g.current.andou = 0; g.current.vel = 0; acorda.current() }}
       onPointerMove={e => {
         const s = g.current
@@ -96,17 +107,17 @@ export default function Parede({ play, action }: {
       }}
       onPointerUp={() => { g.current.dedo = null }} onPointerCancel={() => { g.current.dedo = null }} onPointerLeave={() => { g.current.dedo = null }}>
       <div className="hz-cilindro"><div ref={palco} className="hz-palco">
-        {montada && FILEIRAS_ZERO.map((ids, f) => <div className="hz-fila" key={f}>
-          {ids.map((id, i) => <button type="button" key={id} className="hz-filme" data-id={id} style={{ '--a': `${-(i * PASSO - Math.round(i / 10) * VOLTA)}deg` } as CSSProperties}
-            aria-label={t('Watch') + ' · ' + PAREDE_ZERO[id].title}
+        {montada && fileiras.map((ids, f) => <div className="hz-fila" key={f}>
+          {ids.map((id, i) => <button type="button" key={id} className="hz-filme" data-id={id} style={{ '--a': `${-inicio(i)}deg` } as CSSProperties} data-longe={abertura && Math.abs(inicio(i)) > 46 ? '' : undefined}
+            aria-label={t('Watch') + ' · ' + filmes[id].title}
             onFocus={e => { if (e.currentTarget.matches(':focus-visible')) { const a = i * PASSO + angulo(f); g.current.giro -= (a - Math.round(a / VOLTA) * VOLTA) / (f === 1 ? -1 : .72); acorda.current() } }}
-            onClick={e => { if (g.current.andou < 8) play(PAREDE_ZERO[id], 20 + f * 10 + i, e.currentTarget) }}>
-            <Trecho id={id} toca={naTela && tocando.includes(id)} />
+            onClick={e => { if (g.current.andou < 8) play(filmes[id], 20 + f * 10 + i, e.currentTarget) }}>
+            <Trecho id={id} toca={naTela && tocando.includes(id)} {...midia(id)} logo={abertura && Math.abs(inicio(i)) < 30} />
           </button>)}
         </div>)}
       </div></div>
       <div className="hz-nomes">
-        <h2 id="hz-parede-titulo">{t('Made with Kineo')}</h2>
+        <Titulo id="hz-parede-titulo">{t('Made with Kineo')}</Titulo>
         <p>{item.title}</p>
         {action(item)}
       </div>
