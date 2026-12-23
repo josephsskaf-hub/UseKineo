@@ -51,11 +51,11 @@ const copy = {
   },
   ru: {
     kicker: 'Ваша следующая серия уже написана',
-    covers: 'Кредитов плана {plan} на месяц ({credits}) хватит в Standard на неё длиной {seconds} с или на короткие фильмы по {shortSeconds} с: {shorts}.',
+    covers: 'Кредитов плана {plan} на месяц ({credits}) хватит в Standard на неё длиной {seconds} с или на {shorts} коротких видео по {shortSeconds} с.',
     included: 'Также входит: этот фильм без водяного знака.',
   },
   he: {
-    kicker: 'הפרק הבא שלך כבר כתוב',
+    kicker: 'הפרק הבא שלכם כבר כתוב',
     covers: 'הקרדיטים החודשיים של {plan} ({credits}) מספיקים לפרק הזה באורך {seconds} שניות, או ל-{shorts} סרטים של {shortSeconds} שניות, ב-Standard.',
     included: 'כלול גם: הסרט הזה בלי סימן מים.',
   },

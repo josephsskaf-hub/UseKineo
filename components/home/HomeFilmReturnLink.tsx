@@ -6,8 +6,21 @@ import { trackClosedEvent } from '@/lib/analytics'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import './home-film-return.css'
 
+const READY_COPY: Readonly<Record<string, readonly [title: string, watch: string, dismiss: string]>> = {
+  en: ['Your film is ready', 'Watch now', 'Dismiss'],
+  pt: ['Seu filme está pronto', 'Assistir', 'Dispensar'],
+  es: ['Tu película está lista', 'Ver ahora', 'Cerrar'],
+  de: ['Dein Film ist fertig', 'Jetzt ansehen', 'Schließen'],
+  fr: ['Votre film est prêt', 'Regarder', 'Fermer'],
+  it: ['Il tuo film è pronto', 'Guarda ora', 'Chiudi'],
+  ru: ['Ваш фильм готов', 'Смотреть', 'Закрыть'],
+  he: ['הסרט שלכם מוכן', 'לצפייה', 'סגירה'],
+  nl: ['Je film is klaar', 'Nu bekijken', 'Sluiten'],
+  pl: ['Twój film jest gotowy', 'Obejrzyj teraz', 'Zamknij'],
+}
+
 export default function HomeFilmReturnLink({ film, actor }: { film: HomeFilmReturn; actor: string }) {
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const [visible, setVisible] = useState(false)
   const link = useRef<HTMLAnchorElement>(null)
   const shown = useRef(false)
@@ -49,9 +62,7 @@ export default function HomeFilmReturnLink({ film, actor }: { film: HomeFilmRetu
   }, [visible, film.id])
 
   if (!visible || !href || !actor) return null
-  const [title, watch, dismiss] = language === 'pt' ? ['Seu filme está pronto', 'Assistir', 'Dispensar']
-    : language === 'es' ? ['Tu película está lista', 'Ver ahora', 'Cerrar']
-    : ['Your film is ready', 'Watch now', 'Dismiss']
+  const [title, watch, dismiss] = READY_COPY[language] ?? READY_COPY.en
   return <div className="kineo-ready-return">
     <a href={href} ref={link} onClick={() => {
       void trackClosedEvent('home_ready_clicked', { video_id: film.id }, '/')

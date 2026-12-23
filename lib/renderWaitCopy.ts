@@ -138,7 +138,7 @@ const SUBMISSION_COPY = {
   fr: ['Préparation des scènes', 'En attente de confirmation', 'Gardez cet onglet ouvert jusqu’à la confirmation de votre demande.'],
   it: ['Preparazione delle scene', 'In attesa di conferma', 'Tieni aperta questa scheda finché non confermiamo la tua richiesta.'],
   ru: ['Готовим сцены', 'Ждём подтверждения', 'Не закрывайте эту вкладку, пока мы не подтвердим ваш заказ.'],
-  he: ['מכינים את הסצנות', 'ממתינים לאישור', 'השאירו את הלשונית הזו פתוחה עד שנאשר את הבקשה שלך.'],
+  he: ['מכינים את הסצנות', 'ממתינים לאישור', 'השאירו את הלשונית הזו פתוחה עד שנאשר את הבקשה שלכם.'],
   nl: ['Scènes worden voorbereid', 'Wachten op bevestiging', 'Houd dit tabblad open tot we je filmaanvraag bevestigen.'],
   pl: ['Przygotowujemy sceny', 'Czekamy na potwierdzenie', 'Nie zamykaj tej karty, dopóki nie potwierdzimy Twojego zamówienia.'],
 } as const
