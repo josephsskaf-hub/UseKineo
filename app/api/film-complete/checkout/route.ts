@@ -25,6 +25,9 @@ export async function GET(req: NextRequest) {
       ? await loadFilmCompleteIntent(db, user.id, savedId)
       : await createFilmCompleteIntent(db, user.id, req.nextUrl.searchParams.get('v') ?? '', req.nextUrl.searchParams.get('surface') ?? 'film_ready')
     if (!intent) return noStore(NextResponse.json({ error: 'This completed free film is unavailable in this account.' }, { status: 404 }))
+    // The card asks for the address so it can open payment itself, as every other purchase button does; a plain link still redirects.
+    const direct = req.nextUrl.searchParams.get('respond') === 'json'
+    if (direct && intent.metadata.paid_session_id) return noStore(NextResponse.json({ url: `/film-complete?intent=${intent.id}` }))
     if (intent.metadata.paid_session_id) return noStore(NextResponse.redirect(new URL(`/film-complete?intent=${intent.id}`, req.url)))
     // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano vem do interruptor (Starter); `plan=creator` é a 2ª opção. O clique grava o plano.
     const tier = filmCompleteRequestedTier(req.nextUrl.searchParams.get('plan'))
@@ -39,6 +42,7 @@ export async function GET(req: NextRequest) {
     })
     const q = new URLSearchParams({ tier, billing: 'monthly', intent_campaign: FILM_COMPLETE_CAMPAIGN, film_complete: intent.id })
     if (fromReadyExperiment) q.set('film_offer', FILM_READY_CREATOR_VERSION)
+    if (direct) return noStore(NextResponse.json({ url: `/api/stripe/checkout?${q}` }))
     return noStore(NextResponse.redirect(new URL(`/api/stripe/checkout?${q}`, req.url)))
   } catch {
     return noStore(NextResponse.json({ error: 'We could not save this film for checkout. Please try again.' }, { status: 503 }))
