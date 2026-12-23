@@ -75,10 +75,16 @@ const PRICING_LIMPO_2312 = {
   base: '0cb9cd7c27356d38db5c2bedea8d76666ed763f6fc042be204d86bbfa4146868',
   revisada: 'f3a47486d70130f8d609d2466bbba124323ae3c6f6cbde28a439430249f5e072',
 }
+// NATAL-2312 [dono 23/12: "A, 30% no mês"] — só o nome da oferta na linha do prazo.
+const PRICING_NATAL_2312 = {
+  base: PRICING_LIMPO_2312.revisada,
+  revisada: 'c60264485d0ad82105747416a608d8708eca6423e82ca54690ccdcf448371005',
+}
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
 
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false
+  if (sha256(base) === PRICING_NATAL_2312.base && sha256(atual) === PRICING_NATAL_2312.revisada) return true
   if (sha256(base) === PRICING_LIMPO_2312.base && sha256(atual) === PRICING_LIMPO_2312.revisada) return true
   if (sha256(base) === PRICING_CONFIANCA_3011.base && sha256(atual) === PRICING_CONFIANCA_3011.revisada) return true // KINEO-PRICING-CONFIANCA-3011
   // KINEO-ATAQUE-CHECKOUT-3011 [dono 30/11: "Sim pode ser tudo junto"] — o convite "Faça seu filme grátis antes de decidir" pode entrar

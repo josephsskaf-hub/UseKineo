@@ -8,6 +8,7 @@ import { stripe } from '@/lib/stripe'
 import {
   HOLIDAY_2026_COUPON_ID,
   HOLIDAY_2026_COUPON_NAME,
+  holiday2026Open,
   MONTHLY_FIRST_MONTH_COUPON_ID,
   MONTHLY_FIRST_MONTH_COUPON_NAME,
   MONTHLY_FIRST_MONTH_PERCENT_OFF,
@@ -63,7 +64,7 @@ async function garantido(client: MonthlyFirstMonthCouponStripe, id: string, name
 }
 
 /** O id do cupom pronto para `discounts`, ou null (a compra segue a preço cheio). Na oferta de fim de ano muda só o nome que a Stripe mostra; sem ele, o das 3 h dá o mesmo desconto. */
-export async function ensureMonthlyFirstMonthCoupon(client: MonthlyFirstMonthCouponStripe = stripe, holiday = false): Promise<string | null> {
+export async function ensureMonthlyFirstMonthCoupon(client: MonthlyFirstMonthCouponStripe = stripe, holiday = holiday2026Open(Date.now())): Promise<string | null> {
   return (holiday ? await garantido(client, HOLIDAY_2026_COUPON_ID, HOLIDAY_2026_COUPON_NAME) : null) ??
     garantido(client, MONTHLY_FIRST_MONTH_COUPON_ID, MONTHLY_FIRST_MONTH_COUPON_NAME)
 }

@@ -374,7 +374,7 @@ async function problemas(mut = {}) {
 const troca = (rel, de, para) => { if (!SRC[rel].includes(de)) throw new Error(`mutante não encaixa em ${rel}: ${de}`); return { [rel]: SRC[rel].replace(de, para) } }
 const MUTANTES = {
   'país sem grátis vê filme grátis (saldo + 0 filmes bastam)': troca(F.regra, 'if (filmeGratisNaCaixa(l.credits))', "if (objeto(l.credits)?.filmsDelivered === 0)"),
-  'janela vencida mostra 50%': troca(F.regra, 'if (faltaMs <= 0 || faltaMs > ANNUAL_WELCOME_WINDOW_MS + FOLGA_DE_RELOGIO_MS) return null', ''),
+  'janela vencida mostra 50%': troca(F.regra, 'if (faltaMs <= 0 || (!fimDeAno && faltaMs > ANNUAL_WELCOME_WINDOW_MS + FOLGA_DE_RELOGIO_MS)) return null', ''),
   'janela vence com a caixa aberta e a linha fica': troca(F.regra, 'agoraMs < linha.venceEmMs', 'true'),
   'rede antes do clique': troca(F.comp, '  useEffect(() => () => pedidoRef.current?.abort(), [])', '  useEffect(() => { void lerCaixa(fetch) }, [])\n  useEffect(() => () => pedidoRef.current?.abort(), [])'),
   'laço de render: estado mexido em efeito sem dependência': troca(F.comp, '  useEffect(() => () => pedidoRef.current?.abort(), [])', '  useEffect(() => { setLinhas([]) })\n  useEffect(() => () => pedidoRef.current?.abort(), [])'),

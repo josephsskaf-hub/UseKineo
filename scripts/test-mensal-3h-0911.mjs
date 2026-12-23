@@ -173,7 +173,7 @@ async function problemas(repl = {}) {
   checa('rota: nunca empilha', bloco.includes('otherDiscount: discountApplied || Boolean(sessionParams.discounts?.length),'))
   checa('rota: teste de cartão e link privado', bloco.includes('wantsTrial,') && bloco.includes('privatePromo: privatePackPromo,'))
   checa('rota: uma vez por conta (assinaturas da Stripe com o carimbo)', bloco.includes("stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 20 })") && bloco.includes('usedBefore = monthlyFirstMonthUsedBy(subs.data)') && bloco.includes("reason: 'used_before'"))
-  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, holiday2026Open(Date.now()))') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
+  checa('rota: cupom garantido pelo código, aplicado por discounts', bloco.includes('const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()') && bloco.includes('sessionParams.discounts = [{ coupon: monthlyCoupon }]') && bloco.includes('discountApplied = true'))
   checa('rota: carimbo na sessão e na assinatura', bloco.includes('Object.assign(sessionParams.metadata!, monthlyStamp)') && bloco.includes('Object.assign(sessionParams.subscription_data!.metadata!, monthlyStamp)'))
   checa('rota: o bloco não grava intro (o grant do 1º mês é o do plano)', !/intro|plan_credits/.test(bloco.replace(/\/\/[^\n]*/g, '')))
   checa('rota: o WELCOME20 automático não entra por cima', bloco.includes('autoWelcome20 = false'))
@@ -195,19 +195,19 @@ async function problemas(repl = {}) {
   // 5. o cupom nasce pelo código
   {
     const nova = stripeFalsa()
-    const id = await C.ensureMonthlyFirstMonthCoupon(nova)
+    const id = await C.ensureMonthlyFirstMonthCoupon(nova, false)
     const criado = nova.log.create[0]
     checa('cupom: ausente → criado com id fixo, 30%, uma vez', id === 'KINEO_MONTHLY_3H_30' && nova.log.create.length === 1 && criado.id === 'KINEO_MONTHLY_3H_30' && criado.percent_off === 30 && criado.duration === 'once' && !('amount_off' in criado) && !('currency' in criado))
-    const outra = await C.ensureMonthlyFirstMonthCoupon(nova)
+    const outra = await C.ensureMonthlyFirstMonthCoupon(nova, false)
     checa('cupom: 2ª chamada não cria de novo', outra === id && nova.log.create.length === 1)
     const existe = stripeFalsa({ existente: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null } })
-    checa('cupom: existente e certo → usa, não cria', (await C.ensureMonthlyFirstMonthCoupon(existe)) === 'KINEO_MONTHLY_3H_30' && existe.log.create.length === 0)
+    checa('cupom: existente e certo → usa, não cria', (await C.ensureMonthlyFirstMonthCoupon(existe, false)) === 'KINEO_MONTHLY_3H_30' && existe.log.create.length === 0)
     for (const [nome, ruim] of [['25%', { percent_off: 25 }], ['para sempre', { duration: 'forever' }], ['valor fixo', { amount_off: 100 }], ['restrito a produto', { applies_to: { products: ['prod_x'] } }], ['inválido', { valid: false }]]) {
       const x = stripeFalsa({ existente: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null, ...ruim } })
-      checa(`cupom ${nome} com o mesmo id: não usa (preço cheio)`, (await C.ensureMonthlyFirstMonthCoupon(x)) === null && x.log.create.length === 0)
+      checa(`cupom ${nome} com o mesmo id: não usa (preço cheio)`, (await C.ensureMonthlyFirstMonthCoupon(x, false)) === null && x.log.create.length === 0)
     }
     const corrida = stripeFalsa({ criaFalha: true, depoisDaCorrida: { id: 'KINEO_MONTHLY_3H_30', valid: true, percent_off: 30, amount_off: null, duration: 'once', applies_to: null } })
-    checa('cupom: corrida na criação → lê o que a outra requisição criou', (await C.ensureMonthlyFirstMonthCoupon(corrida)) === 'KINEO_MONTHLY_3H_30')
+    checa('cupom: corrida na criação → lê o que a outra requisição criou', (await C.ensureMonthlyFirstMonthCoupon(corrida, false)) === 'KINEO_MONTHLY_3H_30')
   }
 
   // 6. telas

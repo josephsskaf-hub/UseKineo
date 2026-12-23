@@ -59,19 +59,20 @@ const failed = r => Object.entries(r).filter(([, ok]) => !ok).map(([k]) => k)
 assert.deepEqual(failed(rule()), [])
 
 // Stripe: a holiday name, the same discount; if it cannot be created, the 3 hour coupon gives the same 30%.
-async function coupon(edits, { existing = {}, broken = false } = {}) {
+async function coupon(edits, { existing = {}, broken = false, now = XMAS } = {}) {
   const made = [], store = { ...existing }
   const client = { coupons: {
     retrieve: async id => { if (broken && id.includes('HOLIDAY')) throw new Error('down'); if (!store[id]) throw Object.assign(new Error('x'), { code: 'resource_missing' }); return store[id] },
     create: async c => { made.push(c); return store[c.id] = { ...c, valid: true } },
   } }
-  const C = world({ edits, mocks: { '@/lib/stripe': { stripe: client } } })(COUPON)
-  return { first: await C.ensureMonthlyFirstMonthCoupon(undefined, true), again: await C.ensureMonthlyFirstMonthCoupon(undefined, true), plain: await C.ensureMonthlyFirstMonthCoupon(), made }
+  const C = world({ now, edits, mocks: { '@/lib/stripe': { stripe: client } } })(COUPON)
+  return { first: await C.ensureMonthlyFirstMonthCoupon(), again: await C.ensureMonthlyFirstMonthCoupon(), plain: await C.ensureMonthlyFirstMonthCoupon(undefined, false), made }
 }
 const c1 = await coupon()
 assert.equal(c1.first, 'KINEO_HOLIDAY_2026_30'); assert.equal(c1.again, c1.first); assert.equal(c1.plain, 'KINEO_MONTHLY_3H_30')
 assert.deepEqual(c1.made.map(c => [c.id, c.percent_off, c.duration, c.name.includes('3 hours')]), [['KINEO_HOLIDAY_2026_30', 30, 'once', false], ['KINEO_MONTHLY_3H_30', 30, 'once', true]])
 assert.equal((await coupon({}, { broken: true })).first, 'KINEO_MONTHLY_3H_30')
+assert.equal((await coupon({}, { now: END })).first, 'KINEO_MONTHLY_3H_30')
 assert.equal((await coupon({}, { existing: { KINEO_HOLIDAY_2026_30: { valid: true, percent_off: 90, duration: 'forever' } } })).first, 'KINEO_MONTHLY_3H_30')
 
 // What the screens receive.
@@ -98,11 +99,10 @@ assert.equal(row?.venceEmMs, END)
 
 // Checkout without an account: same rule on the server, one discount, stamped, closing with the window.
 const route = read('app/api/stripe/checkout/route.ts'), guest = route.slice(route.indexOf('  const guestDecision ='), route.indexOf('  const guestMetadata: Record'))
-for (const part of ['signedIn: false, accountCreatedAt: null, hasPaid: null, nowMs: Date.now()', 'affiliateOfferWins: partnerEligible', 'Boolean(params.discounts?.length)', 'ensureMonthlyFirstMonthCoupon(undefined, true)',
+for (const part of ['signedIn: false, accountCreatedAt: null, hasPaid: null, nowMs: Date.now()', 'affiliateOfferWins: partnerEligible', 'Boolean(params.discounts?.length)', 'ensureMonthlyFirstMonthCoupon()',
   'delete params.allow_promotion_codes', 'annualOfferSessionRecovery(true)', 'monthlyFirstMonthSessionExpiresAt(', 'Object.assign(params.subscription_data!.metadata!, stamp)', 'amount: monthlyFirstMonthMinor(settlement.chargeAmount)']) assert.ok(guest.includes(part), part)
 assert.ok(route.indexOf('  const guestDecision =') > route.indexOf('      affiliateDiscountApplied = true\n      const partnerMetadata'), 'after the partner discount')
 assert.ok(route.indexOf('  const guestDecision =') < route.indexOf('() => stripe.checkout.sessions.create(params, {'), 'before the session')
-assert.ok(route.includes('ensureMonthlyFirstMonthCoupon(undefined, holiday2026Open(Date.now()))'))
 assert.match(read('app/pricing/PricingClient.tsx'), /holiday2026Open\(Date\.now\(\)\) \? 'Holiday offer: ' : 'Your '/)
 assert.match(read('components/FilmReadyFullVersionUpsell.tsx'), /\{first\.welcome\.holiday \?/)
 

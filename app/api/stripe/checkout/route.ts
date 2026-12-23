@@ -119,7 +119,7 @@ import { KIDS_AUTOPILOT_ID, KIDS_PACK_ID } from '@/lib/kidsVenda/kidsVenda' // K
 import { annualEarlyOfferPriceMinor } from '@/lib/billing/annualEarlyOffer' // KINEO-KIT-BF-VENDA-2010 — "2 meses grátis no anual" até 21/11 (o MAIOR desconto, sem somar)
 import { BF2026_CAMPAIGN, BF2026_ENDS_AT, BF2026_EVENTS, BF2026_PROMO_SOURCE, bf2026CheckoutEligible, isBf2026PromoCode } from '@/lib/billing/blackFriday2026' // KINEO-BLACK-FRIDAY-2026 · KINEO-OFERTA-3H-0411 — o anual pelo preço de boas-vindas, para todos, de 24/11 a 01/12 (America/New_York)
 import { ANNUAL_WELCOME_APPLIED_EVENT, annualOfferSessionRecovery, resolveAnnualOffer } from '@/lib/billing/annualWelcomeOffer' // KINEO-OFERTA-3H-0411
-import { holiday2026Open, MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_ENDED_NOTICE, monthlyFirstMonthDecision, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { MONTHLY_FIRST_MONTH_3H_LIVE, MONTHLY_FIRST_MONTH_ENDED_NOTICE, monthlyFirstMonthDecision, monthlyFirstMonthJustEnded, monthlyFirstMonthMinor, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthUsedBy, type MonthlyFirstMonthDecision } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
 import { ensureMonthlyFirstMonthCoupon } from '@/lib/billing/monthlyFirstMonthCoupon' // KINEO-MENSAL-3H-0911
 import {
   attributeAffiliateForUser,
@@ -2909,7 +2909,7 @@ async function buildAndRedirect(
     if (usedBefore) monthlyFirstMonth = { ...monthlyFirstMonth, apply: false, reason: 'used_before' }
   }
   if (monthlyFirstMonth.apply && monthlyFirstMonth.endsAtMs !== null) {
-    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon(undefined, holiday2026Open(Date.now()))
+    const monthlyCoupon = await ensureMonthlyFirstMonthCoupon()
     if (monthlyCoupon) {
       sessionParams.discounts = [{ coupon: monthlyCoupon }]
       discountApplied = true
@@ -3529,7 +3529,7 @@ async function buildGuestSubscriptionAndRedirect(
     affiliateOfferWins: partnerEligible, otherDiscount: Boolean(ctx.welcomePromo && !ctx.welcomePromo.auto) || Boolean(params.discounts?.length),
   })
   if (guestDecision.apply && guestDecision.endsAtMs !== null) {
-    const coupon = await ensureMonthlyFirstMonthCoupon(undefined, true)
+    const coupon = await ensureMonthlyFirstMonthCoupon()
     if (coupon) {
       params.discounts = [{ coupon }]
       delete params.allow_promotion_codes

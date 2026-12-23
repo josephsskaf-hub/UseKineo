@@ -51,6 +51,8 @@ function read(rel) {
   if (!sources.has(rel)) sources.set(rel, readFileSync(join(root, rel), 'utf8').split(CR).join(''))
   return sources.get(rel)
 }
+// Regular purchases only: the dated holiday discount has its own guards (test-natal-2312, test-affiliate-link-50).
+sources.set('lib/billing/monthlyFirstMonthOffer.ts', read('lib/billing/monthlyFirstMonthOffer.ts').replace('HOLIDAY_2026_LIVE = true', 'HOLIDAY_2026_LIVE = false'))
 // KINEO-BUSINESS-84-2026-10-09 — re-ancorado: KINEO-AUTOPILOT-FORA-2026-10-09 (fundador 09/10, Autopilot fora da vitrine)
 // fecha compra NOVA de autopilot/autopilot_lite no checkout (410 plan_unavailable). Este guardião prova a PARIDADE
 // convidado × logado para todo tier que o checkout sabe vender — inclusive a família Autopilot, que volta no dia em que

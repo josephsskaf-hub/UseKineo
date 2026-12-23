@@ -109,6 +109,17 @@ function yieldBlock(input = {}, route = read(ROUTE), source = read(POLICY)) {
   return vm.runInNewContext(compile(wrapper) + '\nrun', { Object, Boolean })(...Object.values(deps))
 }
 
+// The dated holiday discount runs in the same block, with its real rule and a fixed clock.
+function holidayDeps(now) {
+  const nowMs = Date.parse(now), clock = class extends Date { static now() { return nowMs } }
+  const welcome = load('lib/billing/annualWelcomeOffer.ts', { '@/lib/checkoutPricing': { ANNUAL_WELCOME_DISCOUNT_PERCENT: 50 }, '@/lib/billing/blackFriday2026': {} })
+  const rule = load('lib/billing/monthlyFirstMonthOffer.ts', { '@/lib/billing/annualWelcomeOffer': welcome })
+  const { MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthMinor } = rule
+  return { Date: clock, MONTHLY_FIRST_MONTH_3H_LIVE, monthlyFirstMonthDecision, monthlyFirstMonthSessionExpiresAt, monthlyFirstMonthStamp, monthlyFirstMonthSubmitLine, monthlyFirstMonthMinor,
+    annualOfferSessionRecovery: welcome.annualOfferSessionRecovery, ensureMonthlyFirstMonthCoupon: async () => 'KINEO_HOLIDAY_2026_30', checkoutWindow: Math.floor(nowMs / 1800_000), CHECKOUT_IDEMPOTENCY_BUCKET_SECONDS: 1800,
+    formatSettlementMoney: (c, n) => `${c} ${n}`, formatCheckoutMoney: (c, n) => `${c} ${n}` }
+}
+
 async function guest(input = {}, route = read(ROUTE)) {
   const fnAt = route.indexOf('async function buildGuestSubscriptionAndRedirect(')
   const begin = route.indexOf('  let affiliateDiscountApplied = false', fnAt)
@@ -125,8 +136,9 @@ async function guest(input = {}, route = read(ROUTE)) {
     affiliateOfferScopeCopy: () => 'Creator and Studio monthly. Full price from month two; no stacking.',
     req: { nextUrl: new URL('https://example.invalid/api/stripe/checkout'), headers: new Headers() },
     buildGuestCheckoutSuccessUrl: info => `https://example.invalid/guest/success?amount=${info.amount}`,
+    ...holidayDeps(input.now ?? '2026-12-25T15:00:00Z'),
   }
-  const wrapper = `async function run(${Object.keys(deps).join(',')}) { ${route.slice(begin, end)}; return { params, affiliateDiscountApplied }; }`
+  const wrapper = `async function run(${Object.keys(deps).join(',')}) { ${route.slice(begin, end)}; return { params, affiliateDiscountApplied, guestFirstMonth }; }`
   return vm.runInNewContext(compile(wrapper) + '\nrun', { URL, Object, Math, console })(...Object.values(deps))
 }
 
@@ -251,6 +263,19 @@ async function verify() {
   check(g.params.success_url.includes('/guest/success'), 'guest success keeps account-claim flow')
   for (const input of [{ ctx: { tier: 'business' } }, { ctx: { isAnnual: true } }, { ctx: { affiliateOffer: null } }, { params: { discounts: existing } }]) {
     equal((await guest(input)).affiliateDiscountApplied, false, 'guest excludes annual/Business/unattributed/already discounted')
+  }
+  equal(g.guestFirstMonth, {}, 'partner discount wins over the holiday one')
+  const plain = { ctx: { affiliateOffer: null }, params: { expires_at: Date.parse('2027-01-02T00:00:00Z') / 1000 } }
+  const h = await guest(plain)
+  equal(h.params.discounts, [{ coupon: 'KINEO_HOLIDAY_2026_30' }], 'holiday: exactly one discount without an account')
+  equal([h.params.allow_promotion_codes, h.params.after_expiration], [undefined, { recovery: { enabled: false } }], 'holiday: no code box and no 30-day recovery')
+  equal(h.params.expires_at, Date.parse('2027-01-01T05:00:00Z') / 1000, 'holiday: the payment page closes with the offer')
+  check(h.params.success_url.endsWith('amount=1743'), 'holiday: amount is 30% off')
+  check(h.params.metadata.monthly_first_month_3h === '1' && h.params.subscription_data.metadata.monthly_first_month_3h === '1' && h.guestFirstMonth.monthly_first_month_3h_applied === true, 'holiday: stamped and measured')
+  check(h.params.custom_text.submit.message.includes("30% off your first month, then usd 2490/month."), 'holiday: Stripe names the discount and the renewal')
+  for (const input of [{ ...plain, now: '2027-01-01T05:00:00Z' }, { ctx: { affiliateOffer: null, tier: 'business' } }, { ctx: { affiliateOffer: null, isAnnual: true } }, { ctx: { affiliateOffer: null, welcomePromo: { kind: 'x' } } }]) {
+    const no = await guest(input)
+    equal([no.params.discounts, no.guestFirstMonth], [undefined, {}], 'holiday: closed window, other plans and requested codes keep the regular price')
   }
   const route = read(ROUTE)
   check(route.indexOf('const customAffiliateId = await resolveCustomAffiliateBeforeSubscription') < route.indexOf('  let affiliateDiscountApplied = false'), 'canonical first-touch resolves before discount')
