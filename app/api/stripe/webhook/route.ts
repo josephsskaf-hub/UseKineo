@@ -145,6 +145,7 @@ import {
 } from '@/lib/stripe/guestCheckout'
 // KINEO-CUPOM-CONVIDADO-2026-10-07 — o percentual da oferta de boas-vindas no aviso ao fundador (fonte única).
 import { WELCOME20_PERCENT_OFF } from '@/lib/growth/publicPromoTruth'
+import { applePlanOnTop } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 // KINEO-ANUNCIO-MOTOR-2026-10-07 — o clique pago (anúncio) que a rota de checkout gravou no checkout_started.
 import { paidClickMetadataFromEvent, type PaidClickMetadata } from '@/lib/growth/paidClickAttribution'
 
@@ -2404,8 +2405,11 @@ export async function POST(req: NextRequest) {
         const expectedPlan = isTrial ? `${tier}_trial` : tier
         const resumedGrant =
           currentProfile?.stripe_subscription_id === subscriptionId &&
-          (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier)) &&
-          currentProfile?.is_pro === true
+          currentProfile?.is_pro === true &&
+          (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier) ||
+            (await applePlanOnTop(supabase, userId, { sameSubscription: true, isPro: true }).catch((error: unknown) => {
+              throw new RetryableEntitlementError(`Failed to read Apple subscription (${userId}): ${error instanceof Error ? error.message : 'unknown'}`)
+            })))
         // The first grant is additive so paid pack credits remain in the
         // account. A retry sees the same subscription id and writes the current
         // absolute balance unchanged; concurrent first events read the same

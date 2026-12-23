@@ -114,16 +114,20 @@ function adminDe(db) {
       return { data: r.data?.[0]?.r ?? null, error: r.error }
     },
     from(tabela) {
-      const onde = []; const vals = []; let ordem = ''; let faixa = ''; let cols = '*'
+      const onde = []; const vals = []; let ordem = ''; let faixa = ''; let cols = '*'; let mudar = null
       const cadeia = {
         select(c) { cols = c; return cadeia },
         eq(c, v) { vals.push(v); onde.push(`${q(c)} = $${vals.length}`); return cadeia },
         in(c, v) { vals.push(v); onde.push(`${q(c)} = any($${vals.length})`); return cadeia },
         order(c) { ordem += `${ordem ? ', ' : ' order by '}${q(c)}`; return cadeia },
         range(a, b) { faixa = ` limit ${b - a + 1} offset ${a}`; return cadeia },
+        update(patch) { mudar = patch; return cadeia },
+        async single() { return cadeia.maybeSingle() },
         async maybeSingle() { const r = await cadeia; return { data: r.data?.[0] ?? null, error: r.error } },
         async insert(row) { const ks = Object.keys(row); return executar(`insert into public.${q(tabela)} (${ks.map(q).join(', ')}) values (${ks.map((_, i) => `$${i + 1}`).join(', ')})`, Object.values(row)) },
-        then(ok, falha) { return executar(`select ${cols} from public.${q(tabela)}${onde.length ? ` where ${onde.join(' and ')}` : ''}${ordem}${faixa}`, vals).then((r) => ({ ...r, data: r.data?.map((l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]))) ?? null })).then(ok, falha) },
+        then(ok, falha) {
+          if (mudar) { const ks = Object.keys(mudar); return executar(`update public.${q(tabela)} set ${ks.map((k, i) => `${q(k)} = $${vals.length + i + 1}`).join(', ')} where ${onde.join(' and ')} returning ${cols}`, [...vals, ...Object.values(mudar)]).then(ok, falha) }
+          return executar(`select ${cols} from public.${q(tabela)}${onde.length ? ` where ${onde.join(' and ')}` : ''}${ordem}${faixa}`, vals).then((r) => ({ ...r, data: r.data?.map((l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]))) ?? null })).then(ok, falha) },
       }
       return cadeia
     },
@@ -141,6 +145,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   const { createAppleVerifier } = abrir('lib/payments/apple/verify.ts')
   const { handleSignedTransaction, handleNotification } = abrir('lib/payments/apple/apply.ts')
   const { appleDeps } = abrir('lib/payments/apple/server.ts')
+  const { grantSubscriptionPlan } = abrir('lib/payments/grant.ts')
   const admin = adminDe(db)
   const casa = new Set()
   const verificadores = Object.fromEntries(['Sandbox', 'Production'].map((e) => [e, createAppleVerifier(e, { roots: [boa.raiz], onlineChecks: false })]))
@@ -149,6 +154,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   let n = 0
   return {
     db, admin, casa, deps, um,
+    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, pedido) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
     async pessoa(patch = {}) {
       const id = uid(1000 + ++n)
       await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `p${n}@example.com`])
@@ -269,6 +275,49 @@ const CENARIOS = [
     await m.envelhecer(t, 31); await m.apple('EXPIRED', 'VOLUNTARY', t)
     c = await m.conta(id); assert.deepEqual([c.plan, c.is_pro], ['starter', true])
   }],
+  ['Stripe e Dodo reenviam a ativação com a Apple segurando o plano maior: um crédito só', async (m) => {
+    for (const coluna of ['stripe_subscription_id', 'dodo_subscription_id']) {
+      const id = await m.pessoa(); await m.app(tx(id, { productId: 'com.usekineo.app.studio.monthly' }), id)
+      const pedido = { userId: id, tier: 'starter', subscriptionId: 'sub_' + coluna, subscriptionColumn: coluna }
+      assert.equal((await m.concede(m.admin, pedido)).resumed, false); assert.equal((await m.concede(m.admin, pedido)).resumed, true)
+      const c = await m.conta(id); assert.deepEqual([c.plan, c.video_credits], ['pro', C.pro + C.starter])
+      await assert.rejects(m.concede({ from: (t) => { if (t === 'apple_subscriptions') throw new Error('fora'); return m.admin.from(t) } }, pedido)); assert.equal((await m.conta(id)).video_credits, C.pro + C.starter)
+      assert.equal((await m.concede(m.admin, { ...pedido, subscriptionId: 'outra' })).resumed, false)
+    }
+  }],
+  ['cobrança do site falha e volta no mesmo plano: vencendo a Apple, quem paga no site continua', async (m) => {
+    const id = await m.pessoa({ plan: 'pro', is_pro: true, stripe_subscription_id: 'sub_5', cinematic_tokens: 1 }); const t = tx(id, { productId: 'com.usekineo.app.studio.monthly' }); await m.app(t, id)
+    await m.db.query("update public.profiles set is_pro = false, plan = 'free' where id = $1", [id]); assert.equal((await m.conta(id)).plan, 'pro')
+    await m.db.query("update public.profiles set is_pro = true, plan = 'pro' where id = $1", [id])
+    await m.envelhecer(t, 31); await m.apple('EXPIRED', 'VOLUNTARY', t); const c = await m.conta(id); assert.deepEqual([c.plan, c.is_pro], ['pro', true])
+  }],
+  ['reembolsada, assina menor no site, reembolso desfeito: vencendo a Apple, volta ao plano do site', async (m) => {
+    const id = await m.pessoa(); const t = tx(id, { productId: 'com.usekineo.app.studio.monthly' }); await m.app(t, id); await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).plan, 'free')
+    await m.db.query("update public.profiles set is_pro = true, plan = 'starter', stripe_subscription_id = 'sub_6' where id = $1", [id]); assert.equal((await m.conta(id)).plan, 'starter')
+    await m.apple('REFUND_REVERSED', null, t); assert.equal((await m.conta(id)).plan, 'pro')
+    await m.envelhecer(t, 31); await m.apple('EXPIRED', 'VOLUNTARY', t); const c = await m.conta(id); assert.deepEqual([c.plan, c.is_pro], ['starter', true])
+  }],
+  ['venceu, trocou de plano no site e voltou a assinar na Apple: a volta é para o plano de agora', async (m) => {
+    const id = await m.pessoa({ plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_7' }); const t = tx(id, { productId: 'com.usekineo.app.studio.monthly' }); await m.app(t, id)
+    await m.envelhecer(t, 31); await m.apple('EXPIRED', 'VOLUNTARY', t); await m.db.query("update public.profiles set plan = 'basic' where id = $1", [id])
+    await m.apple('SUBSCRIBED', 'RESUBSCRIBE', tx(id, { originalTransactionId: t.originalTransactionId, productId: 'com.usekineo.app.studio.monthly' })); assert.equal((await m.conta(id)).plan, 'pro')
+    await m.envelhecer(t, 31); await m.apple('EXPIRED', 'VOLUNTARY', t); assert.equal((await m.conta(id)).plan, 'basic')
+  }],
+  ['reembolso da renovação que nada somou não tira o pacote avulso; desfeito, nada soma', async (m) => {
+    const id = await m.pessoa(); const t = tx(id, { productId: 'com.usekineo.app.starter.monthly' }); await m.app(t, id)
+    await m.db.query('update public.profiles set video_credits = 100 where id = $1', [id]); const r = renova(t); await m.apple('DID_RENEW', null, r); assert.equal((await m.conta(id)).video_credits, 100)
+    await m.apple('REFUND', null, { ...r, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 100)
+    await m.apple('REFUND_REVERSED', null, r); assert.equal((await m.conta(id)).video_credits, 100)
+  }],
+  ['reembolso da troca de plano: sai a cota nova, o avulso fica', async (m) => {
+    const id = await m.pessoa({ video_credits: 300 }); const t = tx(id, { productId: 'com.usekineo.app.starter.monthly' }); await m.app(t, id)
+    const s = tx(id, { originalTransactionId: t.originalTransactionId, productId: 'com.usekineo.app.studio.monthly', purchaseDate: agora - 1000 }); await m.apple('DID_CHANGE_RENEWAL_PREF', 'UPGRADE', s)
+    await m.apple('REFUND', null, { ...s, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 300)
+  }],
+  ['teste do site começando com a Apple viva não derruba o plano pago', async (m) => {
+    const id = await m.pessoa(); const t = tx(id, { productId: 'com.usekineo.app.studio.monthly' }); await m.app(t, id)
+    await m.db.query("update public.profiles set is_pro = true, plan = 'starter_trial', stripe_subscription_id = 'sub_8' where id = $1", [id]); assert.equal((await m.conta(id)).plan, 'pro')
+  }],
   ['maior plano do site não desce com a compra menor na Apple', async (m) => {
     const id = await m.pessoa({ plan: 'pro', is_pro: true, stripe_subscription_id: 'sub_2', cinematic_tokens: 1 }); const t = tx(id); await m.app(t, id)
     const c = await m.conta(id); assert.deepEqual([c.plan, c.cinematic_tokens], ['pro', 1])
@@ -324,6 +373,10 @@ const CENARIOS = [
     const id = await m.pessoa(); const t = tx(id); await m.app(t, id)
     await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set is_pro = false, plan = 'free', video_credits = 5 where id = '${id}'; commit;`)
     assert.deepEqual([(await m.conta(id)).plan, (await m.conta(id)).video_credits], ['basic', 5])
+    // com vínculo do site: o navegador também não mexe na anotação de qual plano é de lá
+    const dois = await m.pessoa({ plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_9' }); const u = tx(dois, { productId: 'com.usekineo.app.studio.monthly' }); await m.app(u, dois); const antes = await m.assinatura(u)
+    await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${dois}', true); update public.profiles set is_pro = false, plan = 'free' where id = '${dois}'; commit;`)
+    assert.deepEqual(await m.assinatura(u), antes); assert.deepEqual([(await m.conta(dois)).plan, (await m.conta(dois)).is_pro], ['pro', true])
   }],
 ]
 
@@ -406,11 +459,12 @@ function rotas({ usuario = null, admin = proibido, trocas } = {}) {
 const { NextRequest } = (() => { try { return require('next/server') } catch { return require('next/server.js') } })()
 const pedir = (url, corpo, headers = {}) => new NextRequest(`http://localhost${url}`, corpo === undefined ? { headers } : { method: 'POST', body: JSON.stringify(corpo), headers })
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'http://localhost', SUPABASE_SERVICE_ROLE_KEY: 'teste', CRON_SECRET: 'segredo-de-teste' })
-await caso('chave desligada: 404 nas portas e nenhuma leitura das tabelas novas', async () => {
+await caso('chave desligada: 404 nas portas, rotina do dia responde 200 sem fazer nada e nenhuma leitura das tabelas novas', async () => {
   env('KINEO_APPLE_PURCHASE', undefined); const abrir = rotas({ usuario: { id: uid(1) } })
   assert.equal((await abrir('app/api/apple/transactions/route.ts').POST(pedir('/api/apple/transactions', {}))).status, 404)
   assert.equal((await abrir('app/api/apple/notifications/route.ts').POST(pedir('/api/apple/notifications', {}))).status, 404)
-  assert.equal((await abrir('app/api/cron/apple-annual-refill/route.ts').GET(pedir('/api/cron/apple-annual-refill', undefined, { authorization: 'Bearer segredo-de-teste' }))).status, 404)
+  assert.equal((await abrir('app/api/cron/apple-annual-refill/route.ts').GET(pedir('/api/cron/apple-annual-refill', undefined, { authorization: 'Bearer segredo-de-teste' }))).status, 200)
+  assert.equal(await abrir('lib/payments/apple/viva.ts').applePlanOnTop(proibido, uid(1), { sameSubscription: true, isPro: true }), false)
   const v = abrir('lib/payments/apple/viva.ts'); assert.equal(await v.hasLiveAppleSubscription(uid(1)), false)
   assert.deepEqual([await v.billingSource(uid(1), 'basic'), await v.billingSource(uid(1), 'free'), await v.billingSource(uid(1), null)], ['site', null, null])
 })
@@ -491,6 +545,12 @@ const CONTRAPROVAS = [
   ['concede de novo a transação repetida', trocaSql("  select g.mode, g.user_id into feita from public.apple_grants g where g.key = chave;", "  chave := chave || clock_timestamp()::text; select g.mode, g.user_id into feita from public.apple_grants g where g.key = chave;")],
   ['renovação zera o comprado à parte', trocaSql("modo := 'set'; depois := greatest(antes, p_credits);", "modo := 'set'; depois := p_credits;")],
   ['reembolso retira crédito já zerado', trocaSql("and d.mode in ('set', 'raise')", 'and false')],
+  ['reembolso tira o que já estava na conta', trocaSql('proprio := case', 'proprio := g.credits; if false then proprio := 0; end if; saldo := case')],
+  ['reenvio do site soma de novo', { trocas: { 'lib/payments/apple/viva.ts': [["if (!applePurchaseEnabled() || !row.sameSubscription || row.isPro !== true) return false", 'return false']] } }],
+  ['gatilho só olha valor diferente', trocaSql('for each row\n  execute function public.apple_keep_plan()', 'for each row\n  when (old.plan is distinct from new.plan or old.is_pro is distinct from new.is_pro)\n  execute function public.apple_keep_plan()')],
+  ['reembolso desfeito não anota o plano do site', trocaSql(", other_plan = case when outro then perfil.plan end, stale_links = case when outro then null else vinculos end, last_signed_at", ', last_signed_at')],
+  ['volta a assinar com a anotação velha', trocaSql('coalesce(case when not caida then assinatura.other_plan end, perfil.plan)', 'coalesce(assinatura.other_plan, perfil.plan)')],
+  ['navegador apaga a anotação', trocaSql("in ('authenticated', 'anon');", "in ('ninguem');")],
   ['vencimento de período anterior vale', trocaSql("interval '1 minute' then novo := null", "interval '900 days' then novo := null")],
   ['gatilho desligado', trocaSql('  if plano is null then return new; end if;', '  return new;')],
   ['vínculo velho conta como segunda loja', trocaSql('else vinculos end)', 'else null end)')],

@@ -64,7 +64,7 @@ grant select, insert, update, delete on table public.apple_events, public.apple_
 
 create or replace function public.apple_plan_rank(p_plan text) returns integer
 language sql immutable set search_path to '' as $$
-  select case p_plan when 'starter' then 1 when 'basic' then 2 when 'pro' then 3
+  select case pg_catalog.regexp_replace(p_plan, '_trial$', '') when 'starter' then 1 when 'basic' then 2 when 'pro' then 3
     when 'business' then 4 when 'autopilot' then 4 when 'autopilot_lite' then 4 else 0 end
 $$;
 
@@ -128,6 +128,7 @@ declare
   perfil public.profiles%rowtype;
   assinatura public.apple_subscriptions%rowtype;
   tinha boolean;
+  caida boolean;
   outro boolean;
   vinculos text;
   outro_plano text;
@@ -166,10 +167,13 @@ begin
     return jsonb_build_object('state', 'recorded', 'reason', 'late');
   end if;
 
+  -- Já tinha caído e nenhuma outra da Apple está viva: o plano de agora é do outro trilho, e a anotação antiga não vale mais.
+  caida := tinha and (assinatura.status in ('expired', 'revoked') or (assinatura.status = 'retry' and assinatura.expires_at <= now()))
+    and not exists (select 1 from public.apple_subscriptions s where s.user_id = p_user and public.apple_sub_alive(s.status, s.expires_at, s.grace_until));
   vinculos := public.apple_other_links(perfil);
   outro := vinculos <> '' and coalesce(perfil.is_pro, false) and coalesce(perfil.plan, 'free') <> 'free'
-    and (not tinha or vinculos is distinct from assinatura.stale_links);
-  outro_plano := case when outro then coalesce(assinatura.other_plan, perfil.plan) end;
+    and (not tinha or caida or vinculos is distinct from assinatura.stale_links);
+  outro_plano := case when outro then coalesce(case when not caida then assinatura.other_plan end, perfil.plan) end;
   antes := coalesce(perfil.video_credits, 0);
   if outro or not tinha then
     modo := 'add'; depois := antes + p_credits;                       -- primeira compra, ou paga em dois lugares: soma
@@ -256,11 +260,11 @@ begin
   return jsonb_build_object('state', 'expired', 'dropped', caiu);
 end $$;
 
--- Reembolso: retira o que a transação deu e ainda sobrou, nunca abaixo de zero, uma vez só. Cota que uma renovação, troca de plano ou recarga
--- posterior já zerou não é retirada de novo: sairia do que a pessoa pagou depois ou comprou avulso.
+-- Reembolso: retira o que a transação somou e ainda sobrou, nunca abaixo de zero, uma vez só. O que já estava na conta quando ela chegou
+-- (pacote avulso, resto de outro mês) fica. Cota que outra transação da mesma assinatura já substituiu não é retirada de novo.
 create or replace function public.apple_revert_transaction(p_environment text, p_transaction_id text, p_original_id text, p_signed timestamptz) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare assinatura public.apple_subscriptions%rowtype; g record; saldo integer; tirar integer; total integer := 0; caiu boolean := false; dono uuid; quem uuid; primeira boolean := false;
+declare assinatura public.apple_subscriptions%rowtype; g record; saldo integer; tirar integer; total integer := 0; proprio integer := 0; ultima text; caiu boolean := false; dono uuid; quem uuid; primeira boolean := false;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
   select user_id into dono from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and user_id is not null limit 1;
@@ -274,17 +278,23 @@ begin
   values (p_environment || '/' || p_transaction_id || '/0', p_environment, p_transaction_id, p_original_id, 'blocked', 0, now(), 0)
   on conflict (key) do nothing;
   for g in select * from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and reverted_at is null order by n for update loop
-    tirar := 0;
     primeira := true;
+    -- Parte do saldo que é desta transação: a compra e, no anual, as recargas dela.
+    proprio := case when g.mode = 'raise' then least(g.credits, g.balance_after)
+      else greatest(g.balance_after - g.balance_before, 0) + least(g.balance_before, proprio) end;
+    update public.apple_grants set reverted_at = now(), reverted_credits = 0 where key = g.key;
     if g.user_id is not null and not exists (select 1 from public.apple_grants d where d.environment = p_environment
-        and d.original_transaction_id = g.original_transaction_id and d.n > g.n and d.mode in ('set', 'raise')) then
-      select coalesce(video_credits, 0) into saldo from public.profiles where id = g.user_id;
-      tirar := least(greatest(coalesce(saldo, 0), 0), g.credits);
-      update public.profiles set video_credits = coalesce(video_credits, 0) - tirar where id = g.user_id;
+        and d.original_transaction_id = g.original_transaction_id and d.transaction_id <> p_transaction_id and d.n > g.n and d.mode in ('set', 'raise')) then
+      ultima := g.key; quem := g.user_id;
     end if;
-    update public.apple_grants set reverted_at = now(), reverted_credits = tirar where key = g.key;
-    total := total + tirar;
   end loop;
+  if ultima is not null then
+    select coalesce(video_credits, 0) into saldo from public.profiles where id = quem;
+    tirar := least(greatest(coalesce(saldo, 0), 0), proprio);
+    update public.profiles set video_credits = coalesce(video_credits, 0) - tirar where id = quem;
+    update public.apple_grants set reverted_credits = tirar where key = ultima;
+    total := tirar;
+  end if;
   select * into assinatura from public.apple_subscriptions
    where environment = p_environment and original_transaction_id = p_original_id and last_transaction_id = p_transaction_id for update;
   if found then
@@ -298,7 +308,7 @@ end $$;
 -- Reembolso desfeito: devolve exatamente o que tirou, uma vez, e o plano se o período ainda vale.
 create or replace function public.apple_restore_transaction(p_environment text, p_transaction_id text, p_original_id text, p_signed timestamptz) returns jsonb
 language plpgsql security definer set search_path to '' as $$
-declare g record; total integer := 0; assinatura public.apple_subscriptions%rowtype; dono uuid;
+declare g record; total integer := 0; assinatura public.apple_subscriptions%rowtype; perfil public.profiles%rowtype; vinculos text; outro boolean; dono uuid;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_original:' || p_environment || ':' || p_original_id, 0));
   select user_id into dono from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and user_id is not null limit 1;
@@ -315,7 +325,11 @@ begin
    where environment = p_environment and original_transaction_id = p_original_id and last_transaction_id = p_transaction_id
      and status = 'revoked' for update;
   if found and assinatura.expires_at > now() then
-    update public.apple_subscriptions set status = 'active', last_signed_at = greatest(last_signed_at, p_signed), updated_at = now()
+    -- A conta pode ter assinado por outro trilho enquanto esta estava reembolsada: é para lá que ela volta quando a Apple vencer.
+    select * into perfil from public.profiles where id = assinatura.user_id for update;
+    vinculos := public.apple_other_links(perfil);
+    outro := vinculos <> '' and coalesce(perfil.is_pro, false) and coalesce(perfil.plan, 'free') <> 'free';
+    update public.apple_subscriptions set status = 'active', other_plan = case when outro then perfil.plan end, stale_links = case when outro then null else vinculos end, last_signed_at = greatest(last_signed_at, p_signed), updated_at = now()
      where environment = p_environment and original_transaction_id = p_original_id;
     perform pg_catalog.set_config('kineo.apple_write', '1', true);
     update public.profiles set is_pro = true, plan = assinatura.plan, cinematic_tokens = case when assinatura.plan = 'pro' then 1 else cinematic_tokens end
@@ -353,17 +367,23 @@ begin
 end $$;
 
 -- Nenhuma rotina de outro trilho derruba quem paga pela Apple: fica o maior plano, e o que o outro trilho disse fica anotado.
--- Só age quando o plano muda e a mudança não veio das funções acima. O nome começa com "zz" para rodar depois da guarda da conta.
+-- Age sempre que o servidor grava plano ou is_pro, mesmo que o valor fique igual (é assim que se vê o outro trilho voltar a cobrar), menos quando
+-- quem grava são as funções acima. O navegador não anota nada. O nome começa com "zz" para rodar depois da guarda da conta.
 create or replace function public.apple_keep_plan() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare plano text;
+declare plano text; navegador boolean;
 begin
   if pg_catalog.current_setting('kineo.apple_write', true) = '1' then return new; end if;
+  -- Aqui dentro current_user é o dono da função; quem pediu está em "role" (é o que o PostgREST troca a cada pedido).
+  navegador := pg_catalog.current_setting('role', true) in ('authenticated', 'anon');
   select s.plan into plano from public.apple_subscriptions s
    where s.user_id = new.id and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)
    order by public.apple_plan_rank(s.plan) desc limit 1;
   if plano is null then return new; end if;
-  if new.is_pro is not true or coalesce(new.plan, 'free') = 'free' then
+  if navegador then
+    if new.plan is not distinct from old.plan and new.is_pro is not distinct from old.is_pro then return new; end if;
+    new.plan := old.plan; new.is_pro := old.is_pro; return new;
+  elsif new.is_pro is not true or coalesce(new.plan, 'free') = 'free' then
     update public.apple_subscriptions set other_plan = null, stale_links = public.apple_other_links(new) where user_id = new.id;
   elsif public.apple_plan_rank(new.plan) > 0 then
     update public.apple_subscriptions set other_plan = new.plan, stale_links = null where user_id = new.id;
@@ -377,7 +397,6 @@ begin
 end $$;
 drop trigger if exists zz_apple_keep_plan on public.profiles;
 create trigger zz_apple_keep_plan before update of plan, is_pro on public.profiles for each row
-  when (old.plan is distinct from new.plan or old.is_pro is distinct from new.is_pro)
   execute function public.apple_keep_plan();
 
 revoke all on function public.apple_plan_rank(text), public.apple_sub_alive(text, timestamptz, timestamptz), public.apple_other_links(public.profiles),
