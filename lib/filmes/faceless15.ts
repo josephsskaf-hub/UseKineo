@@ -345,7 +345,7 @@ export function agruparLegendaFaceless15(whisperWords: ReadonlyArray<WhisperWord
 }
 
 /** A legenda da receita, em cima do source montado. Devolve os elementos novos (nunca muda os recebidos). */
-export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFaceless15, whisperWords?: ReadonlyArray<WhisperWord> | null, idiomaDeSentido?: IdiomaDeSentido): { els: El[]; relato: RelatoF1 } {
+export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFaceless15, whisperWords?: ReadonlyArray<WhisperWord> | null, idiomaDeSentido?: IdiomaDeSentido, captionLanguage?: string): { els: El[]; relato: RelatoF1 } {
   const idx = els.findIndex((e) => ehTexto(e, 5))
   const semLegenda = els.filter((e) => !ehTexto(e, 5))
   const antigas = els.filter((e) => ehTexto(e, 5))
@@ -385,7 +385,7 @@ export function aplicarF1Faceless15(els: ReadonlyArray<El>, quadro: QuadroFacele
       const karaokeWords = cap.words.map((w) => ({ word: w.word, start: Math.max(time, r3(w.start - ANT)), end: r3(Math.max(time, w.end - ANT)) }))
       // emphasize só vale no elemento único (sem karaokê); no karaokê a cor é vestida abaixo — o resultado é o mesmo:
       // linha inteira amarela SÓ no payoff, branca com a palavra corrente amarela no resto.
-      const base = buildCaptionElements({ text: cap.text, time, duration: r3(fim - time), highlight: cap.highlight, emphasize: amarelo, hook: gancho, karaokeWords }) as unknown as El[]
+      const base = buildCaptionElements({ text: cap.text, time, duration: r3(fim - time), highlight: cap.highlight, emphasize: amarelo, hook: gancho, karaokeWords, captionLanguage }) as unknown as El[]
       novas.push(...base.map((e) => vestir(e, gancho, amarelo)))
     })
   } else {
@@ -699,6 +699,7 @@ export function aplicarF4Faceless15(els: ReadonlyArray<El>, quadro: QuadroFacele
 
 // ── a aplicação (F1/F3/F4 em cima do source montado) ─────────────────────────────────────────────────────────────────
 export interface ContextoFaceless15 {
+  captionLanguage?: string
   idiomaDeSentido?: IdiomaDeSentido
   whisperWords?: ReadonlyArray<WhisperWord> | null
   /** Segundos REAIS de cada clipe (claim assinado, via /api/compose), alinhados à ordem dos clipes. */
@@ -747,7 +748,7 @@ export function aplicarFaceless15(source: Record<string, unknown>, decisao: Face
   }
   if (fases.has('f1')) {
     try {
-      const r = aplicarF1Faceless15(els, quadroDe(els), ctx.whisperWords, ctx.idiomaDeSentido)
+      const r = aplicarF1Faceless15(els, quadroDe(els), ctx.whisperWords, ctx.idiomaDeSentido, ctx.captionLanguage)
       els = r.els
       relato.f1 = r.relato
     } catch (err) { erros.push(`f1:${err instanceof Error ? err.message : String(err)}`) }

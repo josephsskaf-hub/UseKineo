@@ -237,9 +237,10 @@ function bateriaG7(G, M, rota) {
     G5: (() => {
       const iConst = rota.indexOf("const guiasOmniMultiBloco1112 = casaExata0212 || OMNI_HERANCA_SEGUNDO_0812 === 'public'")
       const iDespFala = rota.indexOf('despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({')
-      const trechoFala = rota.slice(iDespFala, iDespFala + 400)
+      // Bound each search to the argument object, even when new fields precede the guides.
+      const trechoFala = rota.slice(iDespFala).split(/\n\s*\}\)/, 1)[0]
       const iVia = rota.indexOf('modo: viaMultiBloco0612.modoDespacho,')
-      const trechoVia = rota.slice(iVia, iVia + 300)
+      const trechoVia = rota.slice(iVia).split(/\n\s*\}\)/, 1)[0]
       return iConst > 0 && iDespFala > iConst && trechoFala.includes('guias0812: guiasOmniMultiBloco1112,') && iVia > iConst && trechoVia.includes('guias0812: guiasOmniMultiBloco1112,') &&
         !trechoVia.includes('guias0812: casaExata0212') && rota.includes("import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812'")
     })(),
