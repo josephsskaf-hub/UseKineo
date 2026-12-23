@@ -1,5 +1,5 @@
-// Guardião offline (Faixa 2): Footer.tsx irriga /ai-video-generator/for/story-videos (#1 comprador) e as 4 portas
-// localizadas indexadas (de/fr/es/pt), sem jamais linkar idiomas fora do índice (hi/ur/it/nl/pl/tr/ru/uk/ar/id/vi), com mutante.
+// Guardião offline (Faixa 2): Footer.tsx irriga /ai-video-generator/for/story-videos (#1 comprador) e as 3 portas
+// localizadas indexadas (de/fr/es), sem jamais linkar idiomas fora do índice (hi/ur/it/nl/pl/tr/ru/uk/ar/id/vi), com mutante.
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,9 +12,8 @@ const REQUIRED = [
   '/free-shorts-generator/de',
   '/free-shorts-generator/fr',
   '/generador-de-shorts-gratis',
-  '/gerador-de-shorts-gratis',
 ]
-const FORBIDDEN_LANGS = ['/free-shorts-generator/hi', '/free-shorts-generator/ur', '/free-shorts-generator/it', '/free-shorts-generator/nl', '/free-shorts-generator/pl', '/free-shorts-generator/tr', '/free-shorts-generator/ru', '/free-shorts-generator/ar', '/free-shorts-generator/id', '/free-shorts-generator/vi']
+const FORBIDDEN_LANGS = ['/gerador-de-shorts-gratis', '/free-shorts-generator/hi', '/free-shorts-generator/ur', '/free-shorts-generator/it', '/free-shorts-generator/nl', '/free-shorts-generator/pl', '/free-shorts-generator/tr', '/free-shorts-generator/ru', '/free-shorts-generator/ar', '/free-shorts-generator/id', '/free-shorts-generator/vi']
 
 function validate(code) {
   const allRequired = REQUIRED.every((href) => code.includes(`href: '${href}'`))
@@ -27,8 +26,8 @@ const real = validate(footer)
 const mutMissing = validate(footer.replace("href: '/free-shorts-generator/de'", "href: '/removed'"))
 const mutForbidden = validate(footer + "\n{ href: '/free-shorts-generator/hi', label: 'HI' }")
 const checks = [
-  ['5 links compradores presentes no Footer (story-videos + de/fr/es/pt)', real.allRequired],
-  ['nenhum idioma fora do índice (hi/ur/it/nl/pl/tr/ru/ar/id/vi) no Footer', real.noForbidden],
+  ['4 links compradores presentes no Footer (story-videos + de/fr/es)', real.allRequired],
+  ['nenhum idioma fora do índice (pt/hi/ur/it/nl/pl/tr/ru/ar/id/vi) no Footer', real.noForbidden],
   ['links existentes (/partners, /pricing) preservados', real.keepsPartners],
   ['mutante removendo /free-shorts-generator/de falha', mutMissing.allRequired === false],
   ['mutante adicionando /free-shorts-generator/hi falha', mutForbidden.noForbidden === false],
