@@ -1,7 +1,7 @@
 // KINEO-TELA-NOVA-1011 — quem vê a tela nova. Mesma regra do Recreate: allowlist EXATA da casa no modo 'internal'.
 import { releaseVisible } from '@/lib/recreate/access'
 import { abaRecreateVisivel } from './clipRecreateJuntos' // KINEO-CLIP-RECREATE-JUNTOS-1511
-import { CAIXA_NOVA_RELEASE, CREATE_FILM_INPLACE, CREATE_SHELL_RELEASE } from './release'
+import { CAIXA_NOVA_RELEASE, CREATE_FILM_INPLACE, CREATE_SHELL_RELEASE, FLUXO_A_RELEASE } from './release'
 import type { InternalRelease } from '@/lib/recreate/release'
 import { createTabHref, isCreateTab, type CreateTab } from './tabs'
 
@@ -33,4 +33,9 @@ export function filmNaMoldura(tab: string, email: string | null | undefined, rel
 /** KINEO-CAIXA-NOVA-1511 — a aba Film mostra a CAIXA NOVA (padrão dos líderes) em vez dos 3 passos? Só conta logada; 'internal' = allowlist exata. */
 export function caixaNovaVisivel(email: string | null | undefined, release: InternalRelease = CAIXA_NOVA_RELEASE): boolean {
   return !!email && releaseVisible(email, release)
+}
+
+/** O fluxo novo aparece? Visitante só quando ele é de todos; no modo 'internal', só a lista exata da casa. */
+export function fluxoAVisivel(email: string | null | undefined, release: InternalRelease = FLUXO_A_RELEASE): boolean {
+  return release === 'public' || (!!email && releaseVisible(email, release))
 }
