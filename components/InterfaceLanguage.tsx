@@ -118,7 +118,7 @@ export function hindiInterfaceCopy(text: string): string | undefined {
 
 export function UiLabel({ children }: { children: string }) {
   const normalized = normalizeInterfaceCopy(children)
-  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => MAIS_ES[forma])
+  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => MAIS_ES[forma]) ?? seriesDictionary.es?.[normalized]
   const es = translated ? (children.match(/^\s+/)?.[0] ?? '') + translated + (children.match(/\s+$/)?.[0] ?? '') : children
   return <UiText es={es}>{children}</UiText>
 }
