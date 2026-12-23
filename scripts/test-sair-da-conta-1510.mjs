@@ -208,7 +208,7 @@ mutante('rota aceita GET', ARQ.rota, 'export async function POST(', 'export asyn
 mutante('rota esquece nomes conhecidos', ARQ.rota, '    ...nomesDeSessaoConhecidos(process.env.NEXT_PUBLIC_SUPABASE_URL),\n  ]', '  ]')
 mutante('middleware renova sessão na rota de saída', ARQ.middleware, "if (request.nextUrl.pathname === '/auth/signout') return NextResponse.next()", '')
 mutante('middleware com rota de saída diferente da lib', ARQ.middleware, "if (request.nextUrl.pathname === '/auth/signout')", "if (request.nextUrl.pathname === '/auth/sign-out')")
-mutante('botão novo de Sign out fora do caminho', ARQ.conta, "{signingOut ? 'Signing out…' : 'Sign out'}", "{signingOut ? 'Signing out…' : 'Sign out'}{/* <button onClick={() => supabase.auth.signOut()}>Sign out</button> */}")
+mutante('botão novo de Sign out fora do caminho', ARQ.conta, "{c(signingOut ? 'Signing out…' : 'Sign out')}", "{c(signingOut ? 'Signing out…' : 'Sign out')}{/* <button onClick={() => supabase.auth.signOut()}>Sign out</button> */}")
 
 console.log(`\n${total - falhas}/${total} verificações` + (falhas ? ` — ${falhas} FALHARAM` : ' — tudo verde'))
 process.exit(falhas ? 1 : 0)

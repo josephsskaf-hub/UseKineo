@@ -14,7 +14,8 @@ const F = {
   regra: 'lib/ui/caixaPresente0511.ts',
   caixa: 'components/CaixaDePresente0511.tsx',
   porta: 'lib/growth/filmesDaPorta0511.ts',
-  painel: 'components/AccountPanel.tsx',
+  conta: 'app/(dashboard)/account/AccountClient.tsx',
+  ganhe: 'components/conta/GanheNaConta.tsx',
   studio: 'app/(dashboard)/studio/page.tsx',
   simples: 'components/studio/StudioSimples.tsx',
 }
@@ -64,7 +65,7 @@ function problemas(mut = {}) {
     direita.includes("{(!initialUser || ACCOUNT_MENU_RELEASE !== 'public') && <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />}")
     && direita.indexOf('<CaixaDePresente0511') < direita.indexOf('nav-login')
     && direita.indexOf('<CaixaDePresente0511') < direita.indexOf('<NavCreditsBadge'))
-  checa('para quem entrou, o presente é linha do menu da conta', fonte('components/AccountPanel.tsx').includes('<PresenteNoMenu visitante={false} onNavigate={go} />'))
+  checa('para quem entrou, o presente mora em "Refer and earn", na conta', fonte(F.conta).includes("{activeTab === 'earn' && <GanheNaConta />}") && fonte(F.ganhe).includes('linhasDaCaixa(leituras, Date.now())'))
   checa('nada do presente dentro do .nav-cta', !direita.slice(direita.indexOf('className="nav-cta"')).includes('CaixaDePresente0511'))
   // KINEO-GOOGLE-FAXINA-1011 — a caixa do visitante é IGUAL para todo país (com a cláusula); a home não lê mais o país do IP.
   checa('a home NÃO lê o país do IP', !fonte(F.pagina).includes("headers().get('x-vercel-ip-country')") && !fonte(F.pagina).includes('freeFilmInCountry='))
@@ -122,7 +123,7 @@ const MUTANTES = {
   'configurações somem do topo': troca(F.home, '<SiteSettingsMenu signedIn={isSignedIn} />', ''),
   'a conta some do topo de quem entrou': troca(F.home, '{initialUser && ajustes}', ''),
   'o Create volta para a ponta e empurra a fila': troca(F.home, '          {homeZero && criar}\n', ''),
-  'o presente some para quem entrou': troca(F.painel, '<PresenteNoMenu visitante={false} onNavigate={go} />', ''),
+  'o presente some para quem entrou': troca(F.conta, "{activeTab === 'earn' && <GanheNaConta />}", ''),
   'Pricing volta para a direita': { [F.home]: troca(F.home, '            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}\n', '')[F.home].replace('<div className="nav-right">', '<div className="nav-right"><Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>') },
   'Log in menor que Get started': troca(F.home, '.klp .nav-login{display:inline-flex;align-items:center;height:40px;font-size:14px;font-weight:650', '.klp .nav-login{display:inline-flex;align-items:center;height:32px;font-size:12px;font-weight:550'),
   'o seletor perde o foco do teclado': troca(F.tema, '.site-settings-dialog select:focus-visible', '.missing'),

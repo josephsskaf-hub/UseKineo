@@ -323,7 +323,7 @@ async function suiteBody() {
   // ═══ R6 · conta ═══
   const acc = src(F.account)
   check(acc.includes("import CancelSaveFlow from '@/components/billing/CancelSaveFlow'") && acc.includes('onClick={() => setCancelSaveOpen(true)}')
-    && acc.includes('{cancelSaveOpen && <CancelSaveFlow onClose={() => setCancelSaveOpen(false)} />}') && acc.includes('>\n                    Cancel subscription\n'),
+    && acc.includes('{cancelSaveOpen && <CancelSaveFlow onClose={() => setCancelSaveOpen(false)} />}') && acc.includes("{c('Cancel subscription')}"),
   'R6 · conta: "Cancel subscription" abre a tela antes do portal')
   check(acc.includes('onClick={handlePortal}') && acc.includes("'Manage billing — payment method, invoices'"), 'R6 · "Manage billing" segue no portal (cartão/faturas)')
   check(!src(F.route).includes('subscriptions.update') && !src(F.view).includes('subscriptions.') && src(F.changePlan).includes("const SWITCHABLE = new Set<CheckoutTier>(['starter', 'basic', 'pro'])"),

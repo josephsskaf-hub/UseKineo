@@ -18,8 +18,10 @@
 //     (KINEO-NOITE2-2026-08-17), e nenhum guardião pedia os números aqui.
 //   · "Manage billing": virou a linha "Billing", logo abaixo dos créditos, para cancelar seguir a um clique.
 //
-// 23/12 — cabeçalho com nome, e-mail e plano; as linhas em grupos (a conta, o resto, o aparelho, a saída) e o presente da barra
-// de cima virou linha daqui. Nenhuma linha saiu.
+// 23/12 — cabeçalho com nome, e-mail e plano. O dono pediu para rever todos os botões: ficaram Account, Plans and billing,
+// Refer and earn, Help e Sign out, com os créditos e o botão de comprar em cima. Biblioteca, uso, afiliados, presentes e
+// língua moram na tela Account. Instalar só aparece no celular em que funciona. O visitante, que não tem Account, segue
+// com língua e presentes aqui.
 //
 // O QUE NÃO PODE VOLTAR:
 //   · KINEO-PAINEL-PORTAL-2026-10-05: o menu fica no <body>, senão o conteúdo do Studio de vidro passa na frente dele.
@@ -37,12 +39,13 @@ function portal(node: React.ReactNode) {
 }
 import PresenteNoMenu from '@/components/PresenteNoMenu'
 import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
+import LinhaInstalar from '@/components/conta/LinhaInstalar'
+import { useContaCopy } from '@/components/conta/useContaCopy'
 import { InterfaceLanguageSelect, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { READ_FAILED_LABEL } from '@/lib/creditsReadFailure'
 import {
   ACCOUNT_MENU_LINKS,
-  ACCOUNT_MENU_OWN_ROWS,
   ACCOUNT_MENU_WIDTH_PX,
   accountCreditMeter,
   accountInitial,
@@ -98,6 +101,7 @@ export default function AccountPanel({
   id, placement, guest = false, loading = false, panelRegion, buyCreditsButton,
 }: AccountPanelProps & { /** KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — o servidor disse que é assinante pago: "Buy credits" abre a barra (quem abre é a barra lateral). */ onBuyCredits?: (() => void) | null }) {
   const t = useUiCopy()
+  const c = useContaCopy()
   const language = useInterfaceLanguage()
   const [sub, setSub] = useState<MySubscription | null>(null)
   const ownPanel = useRef<HTMLDivElement>(null)
@@ -162,7 +166,7 @@ export default function AccountPanel({
   const link = (row: typeof ACCOUNT_MENU_LINKS[number]) => (
     <Link key={row.id} href={row.href} onClick={go} className="kmc-row" data-page={row.id}>
       <RowIcon d={row.icon} />
-      <span>{t(row.label)}</span>
+      <span>{c(row.label)}</span>
     </Link>
   )
   const close = placement && <button type="button" className="kmc-close" aria-label={t('Close')}
@@ -210,42 +214,35 @@ export default function AccountPanel({
               {renewal.kind === 'active' && <span>{t('Active subscription')}</span>}
             </div>
           )}
-        </div>
-
+          <div className="kmc-acoes">
         {onBuyCredits ? ( /* KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — assinante pago, qualquer saldo: a barra de créditos */
-          <button type="button" data-kineo="buy-credits-account" ref={buyCreditsButton} onClick={() => { onClose(); onBuyCredits() }} className="kmc-row kmc-row-accent" style={{ width: '100%', textAlign: 'left', background: 'transparent', border: 0, font: 'inherit', cursor: 'pointer' }}>
-            <RowIcon d="M12 5v14M5 12h14" />
+          <button type="button" data-kineo="buy-credits-account" ref={buyCreditsButton} onClick={() => { onClose(); onBuyCredits() }} className="kmc-acao" data-forte="true">
             <span>{t('Buy credits')}</span>
           </button>
         ) : null}
         {accountPlanCanUpgrade(planKey) && (
-          <Link href="/pricing" onClick={go} className="kmc-row kmc-row-accent">
-            <RowIcon d="M12 19V5M6 11l6-6 6 6" />
+          <Link href="/pricing" onClick={go} className="kmc-acao" data-forte={!onBuyCredits || undefined}>
             <span>{t('Upgrade')}</span>
           </Link>
         )}
+          </div>
+        </div>
 
         <div className="kmc-sep" />
-        <div className="kmc-pages">
-          {ACCOUNT_MENU_LINKS.filter(row => ACCOUNT_MENU_OWN_ROWS.includes(row.id)).map(link)}
-        </div>
-        <div className="kmc-sep" />
-        {ACCOUNT_MENU_LINKS.filter(row => row.id === 'affiliate').map(link)}
-        <PresenteNoMenu visitante={false} onNavigate={go} />
-        {ACCOUNT_MENU_LINKS.filter(row => row.id !== 'affiliate' && !ACCOUNT_MENU_OWN_ROWS.includes(row.id)).map(link)}
-        <div className="kmc-sep" />
+        {ACCOUNT_MENU_LINKS.map(link)}
         </>}
         {loading ? <p className="kmc-status" role="status">{t('Loading…')}</p> : <>
-        <a href="/install" target="_blank" rel="noopener" onClick={go} className="kmc-row kmc-install">
+        <LinhaInstalar className="kmc-row" onClick={go}>
           <RowIcon d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-          <span>{({ es: 'Instalar Kineo', de: 'Kineo installieren', fr: 'Installer Kineo', it: 'Installa Kineo' } as Record<string, string>)[language] ?? t('Install Kineo')}</span>
-        </a>
+        </LinhaInstalar>
+        {guest && <>
         <label className="kmc-row kmc-row-control">
           <RowIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
           <span>{t('Language')}</span>
           <InterfaceLanguageSelect />
         </label>
         <AppearanceSettingsButton compact={false} className="kmc-row" />
+        </>}
         <div className="kmc-sep" />
         {guest ? <>
           <Link href="/login" onClick={go} className="kmc-row kmc-row-accent">
@@ -309,7 +306,6 @@ const MENU_CSS = `
 .kmc .kmc-row:hover{background:var(--card2);color:var(--text)}
 .kmc .kmc-row:hover>svg{color:var(--text)}
 .kmc .kmc-row-accent,.kmc .kmc-row-accent>svg,.kmc .kmc-row-accent:hover,.kmc .kmc-row-accent:hover>svg{color:var(--accent);font-weight:600}
-@media(display-mode:standalone){.kmc .kmc-install{display:none}}
 .kmc .kmc-row-control{cursor:default;padding-block:3px}
 .kmc .kmc-row-control:hover{background:transparent;color:var(--text2)}
 .kmc .kmc-row-control:hover>svg{color:var(--muted)}
@@ -332,8 +328,8 @@ const MENU_CSS = `
 .kmc{font-family:var(--font-sans);scroll-padding-block:10px;padding:10px}
 .kmc>*{flex-shrink:0}
 .kmc .kmc-name{font-size:1.06rem;line-height:1.3;letter-spacing:-.025em}
-.kmc .kmc-row{font-size:.94rem;font-weight:500;letter-spacing:-.01em;line-height:1.35;color:var(--text)}
-.kmc .kmc-row>svg{height:18px;width:18px;color:var(--text2)}
+.kmc .kmc-row{gap:13px;min-height:46px;font-size:1.04rem;font-weight:500;letter-spacing:-.01em;line-height:1.35;color:var(--text)}
+.kmc .kmc-row>svg{height:20px;width:20px;color:var(--text2)}
 .kmc .kmc-row-accent,.kmc .kmc-row-accent>svg{color:var(--accent)}
 .kmc-seta{flex:none;width:8px;height:8px;margin-inline:auto 5px;border:solid var(--text2);border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .kmc [aria-expanded=true]>.kmc-seta{transform:translateY(2px) rotate(225deg)}
@@ -343,15 +339,20 @@ const MENU_CSS = `
 .kmc-presente b{display:block;font-weight:600}
 .kmc-presente small{display:block;margin-top:2px;font-size:.82rem;line-height:1.4;color:var(--text2)}
 .kmc .kmc-row-out{color:var(--text2)}
-.kmc .kmc-renew{margin-top:8px;font-size:.84rem}
-.kmc .kmc-credits{padding:4px 10px 10px}
-.kmc .kmc-credits-n{font-size:1.55rem;font-weight:700;letter-spacing:-.04em}
-.kmc .kmc-credits-of{font-size:.86rem;color:var(--text2)}
+.kmc .kmc-renew{margin-top:6px;font-size:.94rem}
+.kmc :is(.kmc-email,.kmc-plan){font-size:.94rem}
+.kmc .kmc-credits{padding:6px 10px 10px}
+.kmc-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.kmc-acoes:empty{display:none}
+.kmc .kmc-acao{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:1px solid var(--border);border-radius:99px;background:transparent;color:var(--text);font:inherit;font-size:.96rem;font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+.kmc .kmc-acao:hover{border-color:var(--text2)}
+.kmc .kmc-acao[data-forte]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.kmc .kmc-acao[data-forte]:hover{filter:brightness(1.08)}
+.kmc a.kmc-acao:focus-visible,.kmc button.kmc-acao:focus-visible{outline-color:var(--text);outline-offset:2px}
+.kmc .kmc-credits-n{font-size:2.5rem;font-weight:650;line-height:1.05;letter-spacing:-.055em}
+.kmc .kmc-credits-of{font-size:1rem;color:var(--text2)}
 @media(max-width:767px) {
   .kmc[data-unified-account]{padding-bottom:max(10px,env(safe-area-inset-bottom));scrollbar-width:thin}
-  .kmc-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-  .kmc .kmc-pages .kmc-row{min-width:0;padding:8px;gap:8px;overflow-wrap:anywhere;font-size:.9rem}
-  .kmc .kmc-row:not([data-page]){padding-block:5px}
   .kmc .kmc-row-control{justify-content:space-between}
 }
 

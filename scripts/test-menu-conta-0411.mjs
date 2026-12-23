@@ -61,8 +61,8 @@ function carregar(fontes) {
 
 const base = { email: 'maria@example.com', displayName: 'Maria', plan: 'basic', credits: 34, onClose() {}, onSignOut() {} }
 const LINHAS = [
-  ['Library', '/library'], ['Usage &amp; activity', '/account?tab=usage'], ['Profile', '/account?tab=profile'], ['Billing', '/account?tab=billing'],
-  ['Affiliate program', '/affiliate'], ['Help', '/support'],
+  // 23/12 — o menu curto pedido pelo dono. O que saiu mora na tela Account (scripts/test-conta-menu-2312.mjs).
+  ['Account', '/account'], ['Plans and billing', '/account?tab=billing'], ['Refer and earn', '/account?tab=earn'], ['Help', '/support'],
 ]
 
 // The Library tab and account menu share the primary interface dictionary.
@@ -116,20 +116,18 @@ function verificar(fontes = {}) {
   checa(css.length > 0 && !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(css), 'CSS só com tokens do tema, nenhuma cor fixa')
   checa(/\.kmc\{[^}]*z-index:(\d+)/.test(css) && +/\.kmc\{[^}]*z-index:(\d+)/.exec(css)[1] > 71, 'acima das faixas de instalar e notificação e da barra do celular')
 
-  for (const panel of [guest, creator]) {
-    checa(panel.split('href="/install"').length === 2 && /href="\/install" target="_blank" rel="noopener"/.test(panel), 'instalação acessível sem sair do editor')
-  }
+  for (const panel of [guest, creator]) checa(!panel.includes('href="/install"'), 'instalar não aparece antes de saber que é um celular que instala')
+  checa(pn.split('<LinhaInstalar className="kmc-row" onClick={go}>').length === 2, 'instalar entra pela peça que confere o aparelho')
   // ── 2. linhas e destinos, na ordem ──
   const achados = [...corpo(creator).matchAll(/<a href="([^"]+)" class="kmc-row[^"]*">[\s\S]*?<span>([^<]+)<\/span><\/a>/g)].map((m) => [m[2], m[1]])
-  checa(JSON.stringify(achados) === JSON.stringify([['Upgrade', '/pricing'], ...LINHAS]), 'linhas e destinos: ' + JSON.stringify(achados))
+  checa(/<a href="\/pricing" class="kmc-acao"><span>Upgrade<\/span><\/a>/.test(corpo(creator)), 'Upgrade é botão ao lado do saldo')
+  checa(JSON.stringify(achados) === JSON.stringify(LINHAS), 'linhas e destinos: ' + JSON.stringify(achados))
   const semCss = corpo(creator)
-  const iLingua = semCss.indexOf('kineo-interface-language')
-  const iAparencia = semCss.indexOf('appearance-settings-row')
   const iSair = semCss.indexOf('kmc-row-out')
   const iUltimoLink = semCss.indexOf('/support')
-  checa(iUltimoLink > 0 && iLingua > iUltimoLink && iAparencia > iLingua && iSair > iAparencia, 'ordem: links, Language, Appearance, Sign out')
+  checa(iUltimoLink > 0 && iSair > iUltimoLink, 'ordem: links, Sign out')
   checa(iSair > 0 && !/<a |<button|<select/.test(semCss.slice(iSair)), 'nada depois de Sign out')
-  checa(/<select class="kineo-interface-language"[\s\S]*?English/.test(creator), 'Language reaproveita o seletor da casa')
+  checa(/<select class="kineo-interface-language"[\s\S]*?English/.test(guest) && !semCss.includes('kineo-interface-language'), 'Language reaproveita o seletor da casa')
   checa(pn.includes('<InterfaceLanguageSelect />') && pn.includes('<AppearanceSettingsButton compact={false}'), 'usa os componentes existentes de língua e aparência')
   checa(corpo(creator).includes('Maria') && corpo(html({ displayName: '', email: 'a@b.co' })).includes('a@b.co'), 'nome, ou e-mail quando não há nome')
   checa(/data-clarity-mask="true"[^>]*>Maria/.test(creator), 'identidade continua mascarada na gravação de sessão')
@@ -137,12 +135,12 @@ function verificar(fontes = {}) {
   checa(/kmc-email"[^>]*data-clarity-mask="true"[^>]*>maria@example\.com</.test(semCss) && /kmc-plan[^>]*>Creator</.test(semCss), 'cabeçalho com nome, e-mail mascarado e plano')
   checa(corpo(html({ displayName: '', email: 'a@b.co' })).split('a@b.co').length === 2, 'sem nome, o e-mail aparece uma vez')
   checa(/data-clarity-mask="true"[^>]*>M</.test(semCss), 'a inicial também vai mascarada')
-  // Quatro grupos: a conta, o resto, o aparelho e a saída.
+  // Dois grupos: as páginas da conta e a saída.
   const grupos = semCss.split('<div class="kmc-sep"></div>').slice(1)
   const tem = (i, ...textos) => textos.every(x => grupos[i]?.includes(x))
-  checa(grupos.length === 4 && tem(0, 'Library', 'Usage &amp; activity', 'Profile', 'Billing') && tem(1, 'Affiliate program', 'Gifts and offers', 'Help') && tem(2, 'Install Kineo', 'Language', 'Appearance') && tem(3, 'Sign out'), 'as linhas ficam em quatro grupos')
+  checa(grupos.length === 2 && tem(0, 'Account', 'Plans and billing', 'Refer and earn', 'Help') && tem(1, 'Sign out') && !/Gifts and offers|Appearance/.test(semCss), 'as linhas ficam em dois grupos')
   // O presente da barra virou linha: fechado, mudo, e só abre no toque.
-  for (const [quem, h] of [['conta', semCss], ['visitante', guest]]) {
+  for (const [quem, h] of [['visitante', guest]]) {
     checa((h.match(/<button[^>]*aria-expanded="false"[^>]*>(?:(?!<\/button>)[\s\S])*Gifts and offers/g) ?? []).length === 1 && !h.includes('/kineo-in-claude'), 'presente: uma linha fechada no menu (' + quem + ')')
   }
   const presente = fonte('components/PresenteNoMenu.tsx')
@@ -158,7 +156,7 @@ function verificar(fontes = {}) {
     checa(!/top.?up|buy more|credit pack|\/checkout|pack=/i.test(h), 'nenhum caminho para top-up')
     checa(!/communit|discord|add members|\/team|members/i.test(h), 'sem comunidade e sem membros')
     checa(!/[$€£]\s*\d|R\$|\/mo\b/.test(h), 'sem preço no menu')
-    checa((h.match(/href="\/library"/g) ?? []).length === 1 && !/storage|projects/i.test(h), 'um único destino Library sem armazenamento duplicado')
+    checa(!/href="\/library"|storage|projects/i.test(h), 'Library fica na barra de cima e em Account, sem armazenamento no menu')
   }
   checa(!/canPurchaseCreditTopup|CreditsTopupModal/.test(pn), 'o painel não conhece top-up (KINEO-ASSINANTE-COMPRA-SEMPRE-1211: o "Buy credits" do assinante só chama a barra lateral, onBuyCredits)')
 
@@ -228,10 +226,12 @@ function verificar(fontes = {}) {
   // ── 8. destinos existem, tradução existe ──
   for (const arq of ['app/(dashboard)/library/page.tsx', 'app/(dashboard)/history/page.tsx', 'app/(dashboard)/account/page.tsx', 'app/(dashboard)/affiliate/page.tsx', 'app/support/page.tsx', 'app/pricing/page.tsx']) checa(existsSync(join(ROOT, arq)), 'destino existe: ' + arq)
   const conta = fonte('app/(dashboard)/account/AccountClient.tsx')
-  for (const aba of ['profile', 'billing', 'usage']) checa(conta.includes(`v === '${aba}'`), 'aba existe: ' + aba)
+  for (const aba of ['profile', 'billing', 'usage', 'earn']) checa(conta.includes(`v === '${aba}'`), 'aba existe: ' + aba)
   checa(fonte('app/support/page.tsx').includes('mailto:support@usekineo.com'), '/support dá um caminho real de ajuda')
+  const curtas = JSON.parse(fonte('lib/ui/contaCopy.json'))
+  for (const [lingua, tabela] of Object.entries(curtas)) for (const chave of ['Plans and billing', 'Refer and earn']) checa(tabela[chave] && tabela[chave] !== chave, `tradução de "${chave}" em ${lingua}`)
   const copia = JSON.parse(fonte('lib/ui/refinementCopy.json'))
-  for (const chave of [...regras.ACCOUNT_MENU_LINKS.map((r) => r.label), 'Upgrade', 'Sign out', 'Signing out…', 'Billing', 'Renews', 'Cancels on', 'access until then', 'Payment issue — update your card', 'Active subscription', 'credits left', 'credit left', 'Balance unavailable', 'Account', 'Language', 'Appearance']) {
+  for (const chave of ['Library', 'Help', 'Affiliate program', 'Upgrade', 'Sign out', 'Signing out…', 'Billing', 'Renews', 'Cancels on', 'access until then', 'Payment issue — update your card', 'Active subscription', 'credits left', 'credit left', 'Balance unavailable', 'Account', 'Language', 'Appearance']) {
     for (const [lingua, tabela] of Object.entries(copia)) {
       const label = chave === 'Library' ? menuLibraryLabel(lingua) : tabela[chave]
       checa(typeof label === 'string' && label.length > 0, `tradução de "${chave}" em ${lingua}`)
@@ -264,12 +264,11 @@ mutante('foco invisível', PAINEL, '.kmc a:focus-visible,.kmc button:focus-visib
 mutante('botão de top-up de volta', PAINEL, 'href="/pricing" onClick={go}', 'href="/checkout?pack=topup40" onClick={go}')
 mutante('rótulo de compra de crédito', PAINEL, "{t('Upgrade')}", "{'Buy more credits'}")
 mutante('Help em outro destino', REGRAS, "href: '/support'", "href: '/help'")
-mutante('Library desviada ao histórico', REGRAS, "href: '/library'", "href: '/history'")
-mutante('aba errada em Usage', REGRAS, "href: '/account?tab=usage'", "href: '/account'")
-mutante('linha removida', REGRAS, `{ id: 'affiliate', href: '/affiliate', label: 'Affiliate program', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.5 5.8 4.5 0 1.3-1.3 2.1-3 2.1-1.4 0-2.5-.6-3-1.6M12 6v12' },`, '')
+mutante('aba errada em Refer and earn', REGRAS, "href: '/account?tab=earn'", "href: '/account'")
+mutante('linha removida', REGRAS, ler(REGRAS).match(/  \{ id: 'earn'.*\n/)[0], '')
 mutante('Join Community inventado', REGRAS, "] as const", `${LINK('community', '/community', 'Join Community')}\n] as const`)
 mutante('Add members inventado', REGRAS, "] as const", `${LINK('members', '/team', 'Add members')}\n] as const`)
-mutante('atalho de instalação quebrado', PAINEL, 'href="/install"', 'href="/missing"')
+mutante('instalar volta a aparecer no computador', PAINEL, '<LinhaInstalar className="kmc-row" onClick={go}>', '<a href="/install" /><LinhaInstalar className="kmc-row" onClick={go}>')
 mutante('sem seletor de língua', PAINEL, '<InterfaceLanguageSelect />', '')
 mutante('sem aparência', PAINEL, `<AppearanceSettingsButton compact={false} className="kmc-row" />`, '')
 mutante('Sign out fecha o menu', PAINEL, 'onClick={() => { if (!signingOut) onSignOut() }}', 'onClick={() => { onClose(); onSignOut() }}')
@@ -279,7 +278,6 @@ mutante('menu aceita clique antes da hidratação', TRIGGER, 'disabled={!mounted
 mutante('sessão fecha o menu', TRIGGER, 'setPurchase(null) }, [pathname])', 'setPurchase(null) }, [pathname, signedIn])')
 mutante('preços mostram recarga antes do clique', PRICING, 'offer && open && <BuyCreditsModal', 'offer && <BuyCreditsModal')
 mutante('Billing some do menu', REGRAS, "{ id: 'billing', href: '/account?tab=billing',", "{ id: 'billing', href: '/account',")
-mutante('presente some do menu da conta', PAINEL, '<PresenteNoMenu visitante={false} onNavigate={go} />', '')
 mutante('presente some do menu do visitante', PAINEL, '<PresenteNoMenu visitante onNavigate={go} />', '')
 mutante('presente abre sozinho', 'components/PresenteNoMenu.tsx', 'const [aberto, setAberto] = useState(false)', 'const [aberto, setAberto] = useState(true)')
 mutante('presente sem medição', 'components/PresenteNoMenu.tsx', 'void trackClosedEvent(CAIXA_CLIQUE_EVENTO, { entry: linha.id, visitor: visitante })', '')

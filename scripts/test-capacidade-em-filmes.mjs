@@ -142,7 +142,7 @@ check('acc.4 helper deriva o credito de TIER_CREDITS',
   /const credits = TIER_CREDITS\[tier\]/.test(acc))
 for (const [rotulo, tier] of [['Starter', 'starter'], ['Creator', 'basic'], ['Studio', 'pro']]) {
   check('acc.5.' + rotulo + ' usa o helper',
-    new RegExp(rotulo + ' = <strong[^>]*>\\{planCapacityLine\\(\'' + tier + '\'\\)\\}</strong>').test(acc))
+    acc.includes(`<Linha nome="${rotulo}" valor={c(planCapacityLine('${tier}'))} />`))
 }
 check('acc.6 os literais credit-first morreram',
   !/\{TIER_CREDITS\.(starter|basic|pro)\} credits \/ month/.test(acc),
