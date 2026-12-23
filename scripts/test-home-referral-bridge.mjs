@@ -85,11 +85,11 @@ const page = read('app/page.tsx')
 const landing = read('app/KineoLanding.tsx')
 const form = read('app/HomeTopicForm.tsx')
 
-check(page.includes("import { headers } from 'next/headers'"), 'server page can read the ordinary HTTP referrer')
-check(page.includes("headers().get('referer')"), 'server page reads only the request referrer header')
-check(/homeReferralBridgeSource\(\s*searchParams,/.test(page), 'server page resolves the bridge from query and referrer')
-check(page.includes('initialAcquisitionSource={initialAcquisitionSource}'), 'server page passes canonical source to landing')
-check(page.indexOf('homeReferralBridgeSource(') < page.indexOf('await supabase.auth.getUser()'), 'source resolution requires no Supabase result')
+// 23/12: the home is one page for every origin. The landing keeps the section closed because the server never passes a source.
+const sameForAll = text => !/referer|homeReferralBridgeSource|initialAcquisitionSource|user-agent/i.test(text)
+check(sameForAll(page), 'server page never changes with the referrer, the campaign or the browser')
+check(!sameForAll(page.replace('return (', "headers().get('referer'); return (")), 'mutant: reading the referrer is caught')
+check(landing.includes('initialAcquisitionSource = null,'), 'without a source the landing shows no referral section')
 
 equal((landing.match(/<HomeTopicForm/g) ?? []).length, 1, 'landing has one pre-signup value form')
 check(landing.includes('referralBridge ? ('), 'bridge is absent for direct and non-target traffic')
