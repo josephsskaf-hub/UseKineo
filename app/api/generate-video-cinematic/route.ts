@@ -51,6 +51,7 @@ import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKl
 import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]
 import { approvedShortPace } from '@/lib/kling4TrialScript'
 import { shortNarrationGuide } from '@/lib/shortNarrationGuide'
+import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112' // ROTEIRO-LONGO-2312
 import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]
 import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911
 import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
@@ -2363,8 +2364,9 @@ ${prompt}`) } catch { return null } })()
       const motorRecusa1112 = typeof body.engine === 'string' ? body.engine : null
       const recusa1112 = recusaPorFalaMaior1112({ speechSeconds: narrationFitAt(parsedScript.narration, duration, narrationRate).speech, requestedSeconds: duration, duracoes: supportedDurationsFor(motorRecusa1112) })
       if (recusa1112) {
+        const temBotao2312 = !recusa1112.nenhumaCabe && recusa1112.precisa <= MAX_NEW_FILM_SECONDS // ROTEIRO-LONGO-2312 — 90 s existe para a API, mas nenhuma tela o oferece
         await writeServerEvent({ name: 'narration_guard_blocked', userId: user.id, path: '/api/generate-video-cinematic', metadata: { engine: motorRecusa1112, reason: 'script_too_long_for_duration', version: 'fim_inteiro_1112_recusa', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, fits_any_duration: !recusa1112.nenhumaCabe, dry_run: body.dry_run === true } })
-        return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa, recusa1112.nenhumaCabe ? recusa1112 : undefined), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, ...(recusa1112.nenhumaCabe ? { max_seconds: recusa1112.precisa, fits_any_duration: false } : { suggestedDuration: recusa1112.precisa }), retryable: false, charged: false }, { status: 422 })
+        return NextResponse.json({ error: mensagemDaRecusaPorFalaMaior1112(recusa1112.precisa, temBotao2312 ? undefined : { falaSegundos: recusa1112.falaSegundos, pedida: duration }), reason: 'script_too_long_for_duration', requested_seconds: duration, speech_seconds: recusa1112.falaSegundos, needed_seconds: recusa1112.precisa, ...(temBotao2312 ? { suggestedDuration: recusa1112.precisa } : { fits_any_duration: !recusa1112.nenhumaCabe }), retryable: false, charged: false }, { status: 422 })
       }
     }
     // #442 — base clip count on the selected duration for now; in verbatim mode
