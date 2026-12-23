@@ -1,0 +1,34 @@
+execucao 51255564762 · tipos success
+
+## RESUMO
+total 37 · verdes 21 · novos 0 · vermelhos nos dois 16 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-marcas-1510.mjs
+test-ads-refazer-cena-1410.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-ator-2026-10-09.mjs
+test-admin-jornada-1510.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-ads-cena-95-2110.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-checkout-clareza-1610.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
