@@ -171,7 +171,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
       {roteiro && <>
         {modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso && <p className="fa-suave" role="status" data-cx-gratis-aviso="">{t('This idea asks for a longer film, so it uses credits. Your free film is 15 s.')}</p>}
         <Ajustes ajustes={ajustes} extra={modoGratis ? undefined : advanced.panel} aoAbrirMais={() => { setUsouAjustes(true); advanced.open() }}
-          antes={modoGratis ? <button type="button" data-cx-avancado="" onClick={() => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: temTexto }) }}>{c.duracao} s · {t('Advanced options')}</button> : undefined} />
+          antes={modoGratis ? <button type="button" data-cx-avancado="" onClick={() => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: temTexto }) }}>{t(`${c.duracao} s`)} · {t('Advanced options')}</button> : undefined} />
         {oferta && <p className="fa-suave" data-standard-film-15s="">{oferta}.</p>}
       </>}
       <div className="fa-acoes">

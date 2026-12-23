@@ -52,6 +52,8 @@ main.fa.fa::before { content:none; }
 .fa .fa-texto { display:block; width:100%; min-height:1.1em; margin:0; padding:.06em 0!important; border:0; border-radius:0; outline-offset:10px; resize:none; background:none; color:var(--ink); caret-color:var(--luz); font-weight:500; line-height:1.04; letter-spacing:-.045em; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--fio) transparent; max-height:min(56svh,620px); }
 .fa .fa-texto:focus { outline:none!important; }
 .fa .fa-texto::placeholder { color:var(--ink); opacity:.44; }
+/* Campo ainda vazio: a pergunta segue o lado da língua. Com texto, vale o lado do que a pessoa escreveu. */
+[dir=rtl] .fa .fa-texto:placeholder-shown { direction:rtl; unicode-bidi:isolate; }
 /* Em Idea o convite é o título da tela: tinta cheia e uma sombra só atrás das letras; o filme em volta fica como é. */
 .fa[data-fa-tela=idea] .fa-texto::placeholder { opacity:.94; }
 .fa[data-fa-tela=idea] .fa-coluna { position:relative; isolation:isolate; }
@@ -183,6 +185,8 @@ main.fa.fa::before { content:none; }
   /* Conta aberta: o saldo divide a linha, então só a etapa atual fica por extenso. */
   .fa .fa-topo[data-conta] .fa-regua { gap:8px; align-items:center; }
   .fa .fa-topo[data-conta] .fa-regua li:not([aria-current]) :is(button,span) { justify-content:center; min-width:20px; font-size:0; }
+  html:not(:lang(en)) .fa .fa-topo[data-conta] .fa-regua { gap:6px; }
+  html:not(:lang(en)) .fa .fa-topo[data-conta] .fa-regua li:not([aria-current]) :is(button,span) { min-width:12px; }
   .fa .fa-topo[data-conta] .fa-regua li:not([aria-current]) :is(button,span)::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
   .fa .fa-suave { font-size:16px; }
   .fa .fa-cenas { grid-column:1; grid-row:1; justify-self:stretch; align-self:start; padding:10px var(--g) 0; }

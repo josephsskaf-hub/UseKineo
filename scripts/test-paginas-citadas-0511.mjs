@@ -30,6 +30,7 @@ function carregador(mutar = {}) {
     if (!f) return require(nome)
     if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = [f + '.ts', f + '.tsx', path.join(f, 'index.ts')].find((x) => fs.existsSync(x)) ?? f
     if (cache.has(f)) return cache.get(f).exports
+    if (f.endsWith('.json')) return JSON.parse(fs.readFileSync(f, 'utf8')) // tabelas das línguas do menu
     const rel = path.relative(ROOT, f).split(path.sep).join('/')
     const mod = { exports: {} }
     cache.set(f, mod)

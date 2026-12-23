@@ -15,7 +15,7 @@ export default function ResultScriptReview({ initialScript, onReview }: ResultSc
   const t = useUiCopy()
   return <section
     data-result-script-review={POST_VIDEO_CAPACITY_VERSION}
-    style={{ width: '100%', maxWidth: 460, margin: '14px auto 0', padding: 14, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--card)', color: 'var(--text)', textAlign: 'left', minWidth: 0 }}
+    style={{ width: '100%', maxWidth: 460, margin: '14px auto 0', padding: 14, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--card)', color: 'var(--text)', textAlign: 'start', minWidth: 0 }}
   >
     <h3 style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 750 }}><UiLabel>Want to change the story?</UiLabel></h3>
     <p style={{ margin: '0 0 10px', fontSize: 12, lineHeight: 1.5, color: 'var(--muted2)' }}><UiLabel>Adjust the script for a new version.</UiLabel></p>
