@@ -249,7 +249,7 @@ const MUTANTES = [
   ['X5 duração da caixa que não chega ao pedido', { [CASCA]: troca(casca, '() => { k.setDuration(d); f() }', '() => { f() }') }, 'P1'],
   ['X6 legenda da caixa que não chega ao filme', { [CASCA]: troca(casca, 'onChange={e => k.setCaptions(e.target.checked)}', 'onChange={() => {}}') }, 'P2'],
   ['X7 custo do botão fora da régua', { [CASCA]: troca(casca, "custo: k.cost, label: k.stage === 'writing'", "custo: k.cost - 1, label: k.stage === 'writing'") }, 'E2'],
-  ['X8 página sem a regra da Cora', { [PAGE]: troca(page, '<KidsCartoonNaCaixa showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor(\'clip\') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)}', '<KidsCartoonNaCaixa showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor(\'clip\') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn}') }, 'E3'],
+  ['X8 página sem a regra da Cora', { [PAGE]: troca(page, '<KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor(\'clip\') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn && isConfirmedFounder(user)}', '<KidsCartoonNaCaixa fluxoA={fluxoAVisivel(user?.email)} showRecreate={abaRecreateVisivel(user?.email)} showClip={publicEditor(\'clip\') || clipNaMolduraVisivel(user?.email)} planSeries coraAllowed={loggedIn}') }, 'E3'],
   ['X9 Film: cartão que também aperta o Generate', { [CAIXA]: troca(src({}, CAIXA), 'ativo={p.exemploAtivo} aoEscolher={p.aoEscolherExemplo} />', 'ativo={p.exemploAtivo} aoEscolher={e => { p.aoEscolherExemplo(e); p.gerar.aoClicar() }} />') }, 'U1'],
 ]
 for (const [nome, fontes, alvo] of MUTANTES) {

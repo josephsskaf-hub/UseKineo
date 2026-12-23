@@ -41,17 +41,17 @@ main[data-fluxo-a-filme] [data-conversion-upgrade] :is(h2,h3) { font-family:Manr
 main[data-fluxo-a-filme] [data-conversion-upgrade] h2 { font-size:clamp(28px,2.4vw,40px)!important; }
 
 /* Cartoon: a mesma janela, com a luz do fluxo no lugar do âmbar */
-html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] { color-scheme:dark; --ink:#eef1f3; --soft:rgba(226,232,236,.74); --paper:#12171a; --tile:#1b2226; --line:rgba(255,255,255,.14); --focus:#7fd0ff; --wash:#17303d; width:min(1120px,94vw); border:0; border-radius:28px; color:var(--ink); background:var(--paper); box-shadow:0 40px 120px rgba(0,0,0,.6); }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] { color-scheme:dark; --ink:#eef1f3; --soft:rgba(226,232,236,.74); --paper:#12171a; --tile:#1b2226; --line:rgba(255,255,255,.14); --focus:var(--luz,#7fd0ff); --wash:color-mix(in srgb,var(--luz,#7fd0ff) 18%,#12171a); width:min(1120px,94vw); border:0; border-radius:28px; color:var(--ink); background:var(--paper); box-shadow:0 40px 120px rgba(0,0,0,.6); }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading]::backdrop { background:rgba(3,5,6,.66); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
 html:has(main.fa) #cartoon-plan-heading { font-weight:500; letter-spacing:-.045em; }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption :is(span,strong) { color:#fff; }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption strong { font-weight:500; }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption span { letter-spacing:.02em; text-transform:none; font-size:14px; }
-html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figure[data-sample] button[class][class] svg { color:#0a0d0f; background:#7fd0ff; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figure[data-sample] button[class][class] svg { color:#0a0d0f; background:var(--luz,#7fd0ff); }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figure[data-sample] button[class][class] { border-color:rgba(255,255,255,.3); }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label { border-color:transparent; border-radius:18px; }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label[data-selected=true] { border-color:var(--focus); }
-html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button { border-radius:999px; background:#7fd0ff; color:#0a0d0f; font-weight:700; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button { border-radius:999px; background:var(--luz,#7fd0ff); color:#0a0d0f; font-weight:700; }
 html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button:hover { background:#a8dfff; }
 @media (min-width:1100px) {
   html:has(main.fa) #cartoon-plan-heading { font-size:44px; }

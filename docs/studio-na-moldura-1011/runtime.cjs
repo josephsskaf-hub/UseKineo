@@ -33,6 +33,7 @@ function aba(overrides = {}, { now = 1_800_000_000_000, cookie = '', credits = n
       return value
     },
     useEffect: f => { const k = key(); if (!store.has(k)) { store.set(k, true); effects.push(f) } },
+    useLayoutEffect: f => { const k = key(); if (!store.has(k)) { store.set(k, true); effects.push(f) } },
   }
   const analytics = {
     trackEvent: async (name, meta) => { log.events.push([name, meta]); return true },
