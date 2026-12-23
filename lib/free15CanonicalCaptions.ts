@@ -20,7 +20,7 @@ const STYLE_KEYS = ['x', 'y', 'x_anchor', 'y_anchor', 'width', 'height', 'x_alig
  * FREE15_CANONICAL_CAPTION_TIMING in its own quality metadata. Compact writing
  * systems keep the existing builder path: Latin grouping rules are uncalibrated.
  */
-export function buildFree15CanonicalCaptions(input: { script: string; audioSeconds: number; source: Record<string, unknown>; idiomaDeSentido?: IdiomaDeSentido }): unknown[] {
+export function buildFree15CanonicalCaptions(input: { script: string; audioSeconds: number; source: Record<string, unknown>; idiomaDeSentido?: IdiomaDeSentido; captionLanguage?: string }): unknown[] {
   const existing = Array.isArray(input.source.elements) ? input.source.elements.filter(caption) : []
   const seconds = input.audioSeconds
   if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 90 || !input.script.trim()) return []
@@ -41,7 +41,7 @@ export function buildFree15CanonicalCaptions(input: { script: string; audioSecon
     const sample = styles.filter(e => Number(e.time) <= time).slice(-1)[0] ?? styles[0]
     const style = Object.fromEntries(STYLE_KEYS.filter(key => sample && sample[key] !== undefined).map(key => [key, sample![key]]))
     // No invented word-level karaoke: a proportional block is one visible line.
-    return buildCaptionElements({ text: block.text, time, duration: r3(end - time), highlight: block.highlight })
+    return buildCaptionElements({ text: block.text, time, duration: r3(end - time), highlight: block.highlight, captionLanguage: input.captionLanguage })
       // KINEO-LEGENDA-PALAVRA-LONGA-1111 — o font_size copiado do estilo vira TETO: o ajuste à maior palavra (buildCaptionElements) não volta a ser desfeito
       .map(element => ({ ...element, ...style, ...(Number(style.font_size) > 0 && Number(element.font_size) > 0 ? { font_size: Math.min(Number(style.font_size), Number(element.font_size)) } : {}) }))
   })

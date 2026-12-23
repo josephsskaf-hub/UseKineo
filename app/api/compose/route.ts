@@ -2837,6 +2837,7 @@ export async function POST(req: NextRequest) {
       try {
         setActiveCaptionFont(language) // KINEO-IDIOMAS-15
         hollywoodSource = buildHollywoodCreatomateSource({
+          captionLanguage: language,
           clips: hollywoodClips,
           requestedDuration: duration,
           narrationBlocks,
@@ -3743,6 +3744,7 @@ export async function POST(req: NextRequest) {
     try {
       setActiveCaptionFont(language) // KINEO-IDIOMAS-15
       composeInputs = {
+        captionLanguage: language,
         clipUrls: composeClipUrls, // KINEO1-PRIMEIRO-FILME-VIDEO — com os clipes Seedance encaixados (ou o original)
         clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, // KINEO-KLING25-PLANOS-5S-2026-09-28 — plano de 5 s nunca ocupa mais de 5 s
         // KINEO-KLING25-PLANOS-5S-2026-09-28 (revisão adversarial) — cada plano entra quando a SUA fala começa
@@ -3817,14 +3819,14 @@ export async function POST(req: NextRequest) {
           return !error && contaDaCasaExata(data?.user?.email)
         } : undefined)
       : undefined
-    const faceless15Relato = aplicarFaceless15(source, faceless15, { idiomaDeSentido, whisperWords: legendaWords ?? null, clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, font: captionFontFor(language) }) // KINEO-FILMES-F1-F4-1910 — F1/F3/F4 em cima do source montado (lib/compose intocada), SÍNCRONO, antes de qualquer espera assíncrona (quadro/fonte da mesma montagem); fase desligada = source intacto, byte a byte
+    const faceless15Relato = aplicarFaceless15(source, faceless15, { idiomaDeSentido, whisperWords: legendaWords ?? null, captionLanguage: language, clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, font: captionFontFor(language) }) // KINEO-FILMES-F1-F4-1910 — F1/F3/F4 em cima do source montado (lib/compose intocada), SÍNCRONO, antes de qualquer espera assíncrona (quadro/fonte da mesma montagem); fase desligada = source intacto, byte a byte
     // FREE15-CAPTION-TEXT-2610: rebuild only caption text with measured audio duration.
     // Preserve the original assembled film, including ASR-guided cuts, music and voice.
     // KINEO-FALA-DOS-PERSONAGENS-2511 — no filme falado a legenda é a da fala do motor: as duas reconstruções pela narração (TTS) abaixo não rodam
     const captionSelection = selectOwnTtsCaptionSource({
       source, compose: composeInputs, evidence: falaMontada2511 ? { ...captionEvidence, status: 'not_applicable' } : captionEvidence, build: buildCreatomateSource,
       decorate: canonical => {
-        const relato = aplicarFaceless15(canonical, faceless15, { idiomaDeSentido, whisperWords: null, clipSeconds: composeInputs.clipSeconds, font: captionFontFor(language) })
+        const relato = aplicarFaceless15(canonical, faceless15, { idiomaDeSentido, whisperWords: null, captionLanguage: language, clipSeconds: composeInputs.clipSeconds, font: captionFontFor(language) })
         if (relato.f1) faceless15Relato.f1 = relato.f1
       },
     })
@@ -3836,7 +3838,7 @@ export async function POST(req: NextRequest) {
       (!legendaWords?.length || captionSelection.alignment?.source === 'canonical_tts_script')) {
       const { buildFree15CanonicalCaptions } = await import('@/lib/free15CanonicalCaptions')
       const { repairGateCaptions } = await import('@/lib/free15Gate')
-      const canonicalCaptions = buildFree15CanonicalCaptions({ script: scaledScript, audioSeconds: realAudioDuration, source, idiomaDeSentido })
+      const canonicalCaptions = buildFree15CanonicalCaptions({ script: scaledScript, audioSeconds: realAudioDuration, source, captionLanguage: language, idiomaDeSentido })
       source = repairGateCaptions(source, canonicalCaptions) ?? source
     }
     if (captionSelection.alignment) console.log('[compose-caption-alignment]', captionSelection.alignment)
@@ -4049,7 +4051,7 @@ export async function POST(req: NextRequest) {
       const { buildFree15CanonicalCaptions, FREE15_CANONICAL_CAPTION_TIMING } = await import('@/lib/free15CanonicalCaptions')
       // KINEO-FALA-DOS-PERSONAGENS-2511 — no filme falado o portão conhece a FALA escrita (e os 15 s do clipe), nunca a narração que não toca
       const textoDoPortao2511 = falaMontada2511 ? falasDoMotor2511.flat().map((l) => l.texto).join(' ') : scaledScript
-      const captionElements = buildFree15CanonicalCaptions({ script: textoDoPortao2511, audioSeconds: falaMontada2511 ? 15 : realAudioDuration, source, idiomaDeSentido })
+      const captionElements = buildFree15CanonicalCaptions({ script: textoDoPortao2511, audioSeconds: falaMontada2511 ? 15 : realAudioDuration, source, captionLanguage: language, idiomaDeSentido })
       const stored = await storeFree15Gate({ db: composeAdmin, secret: serviceRoleKey, userId: authenticatedUserId, renderId, state: {
         version: FREE15_GATE_VERSION, status: 'ready', source, captionElements, captionTiming: FREE15_CANONICAL_CAPTION_TIMING,
         ...(kling4TrialEngineFromClaim(cinematicBirthClaim?.response) !== null ? { minimumSeconds: 15 as const } : {}),

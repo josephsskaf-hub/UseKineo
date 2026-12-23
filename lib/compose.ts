@@ -325,6 +325,7 @@ export interface ComposeInputs {
    * descriptions, so what the viewer reads matches what the narrator says.
    */
   voiceoverScript: string
+  captionLanguage?: string
   /**
    * Legacy: short caption strings (typically derived from scene visual
    * prompts). Used ONLY as a fallback when `voiceoverScript` is empty or
@@ -2057,11 +2058,13 @@ export function buildCaptionElements({
   emphasize = false,
   hook = false,
   karaokeWords,
+  captionLanguage,
 }: {
   text: string
   time: number
   duration: number
   highlight?: string | null
+  captionLanguage?: string
   // Fast Mode v2 (d) — true → whole line renders in HIGHLIGHT_COLOR (yellow
   // pop for money/number/power-word chunks).
   // PUSH #93 — this is now passed on EVERY tier, not just Fast (see FIX 3).
@@ -2080,6 +2083,10 @@ export function buildCaptionElements({
 }): CreatomateElement[] {
   // KINEO-LEGENDA-SEM-ASPAS-1111 [CEO 11/11] — a legenda não mostra as aspas de abertura/fecho do roteiro (« » “ ” „ "): 24564d97 saiu
   // com "«¿PERO CÓMO NO HABÍA" e "COLOR Y TOP.»". Só a legenda: a fala e o roteiro não passam por aqui.
+  // Letter casing belongs to this film. A concurrent render can change the
+  // default font language while a caption rebuild is awaiting its source.
+  const turkish = /^tr(?:[-_]|$)/i.test(captionLanguage ?? '')
+  const captionUpper = (s: string) => turkish ? s.normalize('NFC').toLocaleUpperCase('tr') : s.toUpperCase()
   text = semAspasNaLegenda(text)
   if (highlight) highlight = semAspasNaLegenda(highlight)
   if (Array.isArray(karaokeWords)) karaokeWords = karaokeWords.map((w) => ({ ...w, word: semAspasNaLegenda(w.word) })).filter((w) => w.word !== '')
@@ -2109,7 +2116,7 @@ export function buildCaptionElements({
     track: 5,
     time,
     duration,
-    text: (text ?? '').toUpperCase(),
+    text: captionUpper(text ?? ''),
     ...(rtl ? { text_direction: 'rtl' as const } : {}), // KINEO-LEGENDA-RTL-2710 — o centro (x_alignment 50 %) já vem do formato em todos os aspectos desde 14/10 (lib/aspect.ts)
     x: '50%',
     // KINEO-MULTIFORMATO-2026-09-02 — em 9:16 estes valores são idênticos aos
@@ -2197,7 +2204,7 @@ export function buildCaptionElements({
         if (bounds[i] - prevStart >= 0.05) kept.push(i)
       }
       if (kept.length > 1) {
-        const upper = karaokeWords.map((w) => (w.word ?? '').toUpperCase())
+        const upper = karaokeWords.map((w) => captionUpper(w.word ?? ''))
         const els: CreatomateElement[] = []
         for (let k = 0; k < kept.length; k++) {
           const i = kept[k]
@@ -2482,6 +2489,7 @@ export function buildCreatomateSource({
   clipUrls,
   voiceoverUrl,
   voiceoverScript,
+  captionLanguage,
   sceneCaptions,
   duration,
   quality,
@@ -3350,6 +3358,7 @@ export function buildCreatomateSource({
       : directCaps
     for (const cap of capsDaLegenda2611) {
       elements.push(...buildCaptionElements({
+        captionLanguage,
         text: cap.text,
         time: cap.time,
         duration: cap.duration,
@@ -3395,6 +3404,7 @@ export function buildCreatomateSource({
         const time = elapsed
         elapsed += slot
         elements.push(...buildCaptionElements({
+          captionLanguage,
           text: segment.text,
           time: round3(time),
           duration: round3(slot),
@@ -3658,6 +3668,7 @@ export function seguraOFimDoClipeCurto(elements: CreatomateElement[], clip: Holl
 }
 
 export function buildHollywoodCreatomateSource({
+  captionLanguage,
   clips,
   requestedDuration,
   narrationBlocks,
@@ -3667,6 +3678,7 @@ export function buildHollywoodCreatomateSource({
   aspect, // KINEO-MULTIFORMATO-2026-09-02 — ausente = '9:16'
 }: {
   clips: HollywoodClipInput[]
+  captionLanguage?: string
   /** Approved duration, never padded with a loop or silence to meet the floor. */
   requestedDuration?: number
   narrationBlocks: HollywoodNarrationBlock[]
@@ -3976,6 +3988,7 @@ export function buildHollywoodCreatomateSource({
         // the free 'fast' tier got the highlighted-keyword look. Same
         // tier-inversion defect; same rule now applies here.
         elements.push(...buildCaptionElements({
+          captionLanguage,
           text: cap.text, time: t, duration: d, highlight: cap.highlight,
           emphasize: FAST_EMPHASIS_RE.test(cap.text),
           // KINEO-KARAOKE-2026-08-17 — os words do bloco Hollywood são
@@ -3997,6 +4010,7 @@ export function buildHollywoodCreatomateSource({
         const slot = Math.max(0.1, (Math.max(1, wordCount(seg.text)) / totalWords) * window)
         if (elapsed >= captionWindowEnd) break
         elements.push(...buildCaptionElements({
+          captionLanguage,
           text: seg.text,
           time: round3(elapsed),
           duration: round3(Math.min(slot, captionWindowEnd - elapsed)),
@@ -4027,6 +4041,7 @@ export function buildHollywoodCreatomateSource({
       if (st >= captionWindowEnd) continue
       const d = round3(Math.max(0.1, Math.min(cap.duration, captionWindowEnd - st)))
       elements.push(...buildCaptionElements({
+        captionLanguage,
         text: cap.text, time: st, duration: d, highlight: cap.highlight,
         emphasize: FAST_EMPHASIS_RE.test(cap.text),
         karaokeWords: cap.words.map((w) => ({ word: w.word, start: round3(w.start + t), end: round3(w.end + t) })),
