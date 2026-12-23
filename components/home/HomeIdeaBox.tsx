@@ -134,7 +134,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
         }}><UiLabel>Use my finished script</UiLabel> →</a>
       ) : chatgpt && !scriptEntry ? (
         <p className="hfc-ideia-chatgpt" data-home-idea-chatgpt="">
-          <UiLabel>Coming from ChatGPT? Paste your script below.</UiLabel>
+          <UiLabel>Coming from ChatGPT? Paste your script.</UiLabel>
         </p>
       ) : null}
   </>

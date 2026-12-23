@@ -63,6 +63,18 @@ export default function Passos() {
     return Math.abs(alvoE - entra) + Math.abs(alvoA - anda) > .0005
   })
 
+  // Quem liga a redução de movimento no meio do caminho vê os três passos: nada do que a cena escreveu fica para trás.
+  useEffect(() => {
+    const m = mesa.current, l = lista.current
+    if (movimento || !m || !l) return
+    p.current = { entra: 0, anda: 0 }
+    setFilme(0)
+    for (const el of [m, ...m.querySelectorAll<HTMLElement>('[data-peca],[data-sobe]'), ...l.children] as HTMLElement[]) {
+      el.style.removeProperty('opacity')
+      el.style.removeProperty('transform')
+    }
+  }, [movimento])
+
   return <section id="how" ref={secao} className="hz-passos" data-vivo={movimento ? '' : undefined}>
     <div id="how-it-works" className="hz-preso">
       <h2 className="hz-leitor">{t('From idea to posted Short in 3 steps.')}</h2>

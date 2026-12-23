@@ -11,9 +11,20 @@ const doTipo = (tipo: ShowcaseKind) => CENAS_ZERO.filter(c => c.tipo === tipo)
 
 type Papel = 'atual' | 'sai' | 'espera'
 
-/** Uma cena. Só a atual toca; a que espera fica escondida, com o arquivo chegando. */
-function Capa({ cena, papel, toca, primeira, aoTocar }: { cena: CenaZero; papel: Papel; toca: boolean; primeira: boolean; aoTocar: (nome: string) => void }) {
+/** Uma cena. Só a atual toca; a que espera fica escondida, com o arquivo chegando. A escolhida avisa quando a imagem está pronta. */
+function Capa({ cena, papel, toca, primeira, escolhida, aoChegar, aoTocar }: { cena: CenaZero; papel: Papel; toca: boolean; primeira: boolean; escolhida: boolean; aoChegar: (cena: CenaZero) => void; aoTocar: (nome: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
+  const imagem = useRef<HTMLImageElement>(null)
+  function chegou() {
+    const img = imagem.current
+    if (!escolhida || papel === 'atual' || !img?.complete || !img.naturalWidth) return
+    // Só entra depois de aberta por inteiro na memória: nem um quadro de tela vazia.
+    const entra = () => aoChegar(cena)
+    if (img.decode) void img.decode().then(entra, entra)
+    else entra()
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a imagem que já estava guardada não avisa de novo
+  useEffect(chegou, [escolhida, papel])
   // O arquivo só é escolhido no navegador, e só quando a cena já tem vídeo: capa sem vídeo não pede nada.
   const [arquivo, setArquivo] = useState('')
   const [visto, setVisto] = useState(false)
@@ -28,7 +39,7 @@ function Capa({ cena, papel, toca, primeira, aoTocar }: { cena: CenaZero; papel:
     <picture>
       <source media="(max-width: 860px)" srcSet={capaZero(cena.nome, true)} />
       {/* eslint-disable-next-line @next/next/no-img-element -- capa já no tamanho certo para cada tela */}
-      <img src={capaZero(cena.nome)} alt="" decoding="async" {...(primeira ? { fetchPriority: 'high' as const } : {})} />
+      <img ref={imagem} src={capaZero(cena.nome)} alt="" decoding="async" onLoad={chegou} {...(primeira ? { fetchPriority: 'high' as const } : {})} />
     </picture>
     {arquivo && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => { setVisto(true); aoTocar(cena.nome) }} />}
   </div>
@@ -67,6 +78,8 @@ export default function Abertura({ signedIn, openingOwner, play }: {
   const [parado, setParado] = useState(false)
   const [foco, setFoco] = useState(false)
   const [saindo, setSaindo] = useState<CenaZero | null>(null)
+  // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
+  const [naFrente, setNaFrente] = useState<CenaZero>(CENAS_ZERO[0])
   const [tocou, setTocou] = useState('')
   const [pagina, setPagina] = useState(false)
   const cenas = doTipo(tipo)
@@ -77,9 +90,16 @@ export default function Abertura({ signedIn, openingOwner, play }: {
   function mostra(novoTipo: ShowcaseKind, i: number) {
     const nova = doTipo(novoTipo)[i]
     if (nova.nome === cena.nome) return
-    setSaindo(movimento ? cena : null)
     setTipo(novoTipo)
     setVez(i)
+  }
+  const agora = useRef({ cena, naFrente, movimento })
+  agora.current = { cena, naFrente, movimento }
+  function chegou(nova: CenaZero) {
+    const a = agora.current
+    if (nova !== a.cena || nova === a.naFrente) return
+    setSaindo(a.movimento ? a.naFrente : null)
+    setNaFrente(nova)
   }
   useEffect(() => {
     if (!saindo) return
@@ -104,12 +124,13 @@ export default function Abertura({ signedIn, openingOwner, play }: {
   }, [seguinte, movimento, parado, naTela])
 
   // O próximo filme só entra na fila quando o atual já toca, e só se a tela ainda troca sozinha.
-  const espera = movimento && !parado && naTela && tocou === cena.nome && proxima.pronto && proxima !== saindo ? proxima : null
-  const pilha: readonly [CenaZero, Papel][] = [[cena, 'atual'], ...(saindo ? [[saindo, 'sai'] as [CenaZero, Papel]] : []), ...(espera ? [[espera, 'espera'] as [CenaZero, Papel]] : [])]
+  const espera = movimento && !parado && naTela && tocou === cena.nome && proxima.pronto && proxima !== saindo && proxima !== naFrente ? proxima : null
+  const pilha: [CenaZero, Papel][] = [[naFrente, 'atual']]
+  for (const [c, papel] of [[saindo, 'sai'], [cena, 'espera'], [espera, 'espera']] as const) if (c && !pilha.some(([p]) => p === c)) pilha.push([c, papel])
   return <HomeIdeaBox signedIn={signedIn} openingOwner={openingOwner ?? null} stage={{ head: null, story: null, rail: null, active: ativo }} exampleIdea={frase}
     opening={({ idea, changeIdea, submit, error, box, controls }): ReactNode => (
       <section ref={raiz} className="hz-abre" data-kind={cena.tipo} data-id={cena.nome} aria-labelledby="hz-titulo">
-        {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === CENAS_ZERO[0]} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
+        {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === CENAS_ZERO[0]} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
         <div className="hz-sombra" aria-hidden="true" />
         <h1 className="hz-leitor" id="hz-titulo">{t('Kineo AI Video Generator: turn an idea or script into a narrated AI film')}</h1>
         <div className="hz-ideia" data-home-idea-box="" ref={box}>
@@ -126,9 +147,9 @@ export default function Abertura({ signedIn, openingOwner, play }: {
             {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
             <div className="hz-linha">
               <button className="hz-vai" type="submit">{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+              {!signedIn && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{SHOWCASE_FREE_FILM_LINE}</p>}
               {controls}
             </div>
-            {!signedIn && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{SHOWCASE_FREE_FILM_LINE}</p>}
           </form>
         </div>
         <div className="hz-escolhe">
