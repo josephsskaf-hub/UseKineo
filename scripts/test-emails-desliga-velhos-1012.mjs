@@ -7,7 +7,7 @@
  *     - `/api/cron/send-video-rescue`
  *     - `/api/admin/send-hotlead-blast?confirm=SEND&segment=auto&limit=25`
  *     - os 4 crons de `/api/admin/send-black-friday-2026?...` (`bf-day`, `bf-night`, `cyber-day`, `cyber-night`)
- *  2. Os demais 50 crons permanecem idênticos (mesmos paths, schedules e ordem).
+ *  2. Os demais 50 crons (51 com a rotina da Apple, 23/12) permanecem idênticos (mesmos paths, schedules e ordem).
  *  3. As 3 rotas de API permanecem no disco (desligamento reversível em 1 commit).
  *  4. 8 mutantes reais são mortos (recolocar cada um dos 6 crons individualmente,
  *     apagar um cron vivo ou alterar um schedule).
@@ -73,6 +73,7 @@ const EXPECTED_REMAINING_50 = [
   { path: '/api/admin/send-renewal-declined?etapa=lembrete&confirm=SEND&limit=30', schedule: '13 14,22 * * *' },
   { path: '/api/cron/rescue-vendor-assets', schedule: '23 * * * *' },
   { path: '/api/cron/annual-credit-refill?confirm=SEND', schedule: '50 6 * * *' },
+  { path: '/api/cron/apple-annual-refill?confirm=SEND', schedule: '20 7 * * *' }, // KINEO-COMPRA-APPLE-2312: rotina nova, não é e-mail
   { path: '/api/admin/reconcile-dunning?confirm=APPLY', schedule: '47 * * * *' },
   { path: '/api/cron/courtesy-expire?confirm=APPLY', schedule: '23 9 * * *' },
   { path: '/api/cron/ads-v2-advance', schedule: '2-57/5 * * * *' },
@@ -106,7 +107,7 @@ assertVercelCrons(parsed)
 for (const rel of KEPT_ROUTES) {
   assert.ok(fs.existsSync(path.join(ROOT, rel)), `rota deve permanecer intacta no disco: ${rel}`)
 }
-console.log(`PASS base: 6 crons desligados ausentes · ${EXPECTED_REMAINING_50.length}/50 crons restantes idênticos · 3/3 rotas preservadas`)
+console.log(`PASS base: 6 crons desligados ausentes · ${EXPECTED_REMAINING_50.length}/${EXPECTED_REMAINING_50.length} crons restantes idênticos · 3/3 rotas preservadas`)
 
 // Mutantes reais: recolocar qualquer um dos 6 crons, remover um vivo ou alterar schedule
 const mutants = [
