@@ -227,7 +227,7 @@ const fontes: Regra[] = [
   ['revelação (tela): evento film_ready_email_opened_reveal só vindo do e-mail, com a oferta mostrada', 'app/(dashboard)/studio/film-ready/FilmReadyReveal.tsx', (s) =>
     s.includes("if (medido.current || !from) return") && s.includes("void trackEvent('film_ready_email_opened_reveal', filmReadyEventMeta('emailOpenedReveal'") &&
     s.includes("oferta === 'full_version' ? (\n          <FilmReadyFullVersionUpsell videoId={film.id}") && s.includes('<FilmDeliveryPlanOffer'),
-    [['mede sem e-mail', 'if (medido.current || !from) return', 'if (medido.current) return'], ['sem a oferta', '<FilmReadyFullVersionUpsell videoId={film.id} umaOferta freeFilmSeconds={film.seconds} />', '<span />']]],
+    [['mede sem e-mail', 'if (medido.current || !from) return', 'if (medido.current) return'], ['sem a oferta', '<FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />', '<span />']]],
   ['sonda dos filmes em voo: só leitura, só da pessoa', 'app/api/renders/in-flight/route.ts', (s) =>
     (s.match(/\.eq\('user_id', user\.id\)/g) ?? []).length === 4 && !/\.(insert|update|upsert|delete)\(/.test(s) && s.includes('filmesEmVooDasClaims({'),
     [['lê claims de todos', ".eq('user_id', user.id).eq('name', COMPOSE_CLAIM_EVENT)", ".eq('name', COMPOSE_CLAIM_EVENT)"], ['passa a gravar', "return NextResponse.json({ films })", "await admin.from('events').insert({}); return NextResponse.json({ films })"]]],

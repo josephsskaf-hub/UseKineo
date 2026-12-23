@@ -182,7 +182,7 @@ function verificar({ load, fonte }) {
   const botao = trecho(ready, 'data-cta-primario=""', '</a>')
   assert(botao.includes('{filmsLine ?'), '(3) o número de filmes está DENTRO do botão')
   assert(ready.includes('{copy.more && !umaOferta ?'), '(3) no quadro único, uma oferta só')
-  assert(gen.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />'))
+  assert(gen.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />'))
 }
 
 verificar(mundo())

@@ -34,12 +34,13 @@ assert.ok(slot.includes('ordinaryOffer') && generator.includes('followUp={readyO
 const offer = opts => {
   const exports = {}
   runInNewContext(compile(slot+'\nexport const render = readyOfferForFilm("old")'), {
-    exports, require:()=>({jsx,jsxs:jsx}), SameFilmDownloadOffer:'same',sameFilmEligible:true,
+    exports, require:()=>({jsx,jsxs:jsx}), SameFilmDownloadOffer:'same',READY_CARD_2312:'same_film',sameFilmEligible:true,
     publicVideoId:filmId, initialUserId:actor, playerFailed:false, fullVersionOfferEligible:true, capacityLocale:'pt',
     intentCampaign:'demo', sameFilmImpression:{current:null}, postFilmPlans:true,sameFilmRequested:false,readyEpisode:null, ...opts })
   return exports.render
 }
 assert.equal(offer().type,'same')
+assert.equal(offer({READY_CARD_2312:'full_version'}),'old')
 assert.equal(offer().props.fallback,'old')
 assert.equal(offer({sameFilmRequested:true}).props.fallback,undefined)
 for (const opts of [{playerFailed:true},{sameFilmEligible:false},{publicVideoId:null},{fullVersionOfferEligible:false}])

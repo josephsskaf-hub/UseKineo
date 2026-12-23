@@ -14,6 +14,8 @@ import { filmCompleteCreatorHref } from '@/lib/growth/filmCompleteCopy' // KINEO
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
+import { useSameFilmQuote } from '@/components/growth/useSameFilmQuote'
+import { sameFilmCopy, sameFilmSpeaks } from '@/lib/growth/ofertaMesmoFilme0712'
 
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
@@ -21,7 +23,7 @@ const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
-export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false, freeFilmSeconds = null }: { videoId: string | null; umaOferta?: boolean; freeFilmSeconds?: number | null }) {
+export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null }) {
   const language = useInterfaceLanguage()
   const planStep = useStudioCheckoutPlanStep('film_ready')
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
@@ -33,6 +35,10 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
   const linhaUnica = umaOferta && copy.tier === 'basic' && String(language ?? 'en').slice(0, 2) === 'en' && !precoCreator.firstMonth
     ? `Creator ${precoCreator.full}/month · ${TIER_CREDITS.basic} monthly credits · this film uses ${filmCompleteStarterNumbers().cost}. Cancel anytime.`
     : copy.billing
+  // The first month's price for a new account, read from the server. Checkout applies the same discount and nothing shows once the window closes.
+  const quote = useSameFilmQuote(actor)
+  const first = copy.tier === 'starter' && quote.currency === 'usd' && sameFilmSpeaks(language) ? sameFilmCopy(language, quote.region, quote.currency, quote.remaining()) : null
+  const planSummary = first?.welcome ? `${first.priceLine}. ${first.welcome.terms}` : linhaUnica
   // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
   const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
@@ -71,10 +77,16 @@ export default function FilmReadyFullVersionUpsell({ videoId, umaOferta = false,
       style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
       <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</p>
       <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.body}</p>
+      {first?.welcome ? (
+        <p data-kineo="film15-full-version-first-month" style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text)', lineHeight: 1.5 }}>
+          <strong>{first.priceLine}</strong>{' · '}{first.welcome.ends}{' '}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{first.welcome.clock}</strong><br />
+          <span style={{ color: 'var(--muted2)' }}>{first.welcome.terms}</span>
+        </p>
+      ) : null}
       <a href={primaryCheckout}
-        data-cta-primario="" onClick={event => planStep.follow(event, primaryCheckout, copy.tier, linhaUnica, () => { void trackEvent('film15_full_offer_clicked', {
+        data-cta-primario="" onClick={event => planStep.follow(event, primaryCheckout, copy.tier, planSummary, () => { void trackEvent('film15_full_offer_clicked', {
           version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
-          surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
+          surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome),
           ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
         }) })}
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"

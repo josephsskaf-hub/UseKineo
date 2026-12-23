@@ -25,7 +25,8 @@ export interface FilmeDaRevelacao {
   seconds: number | null
 }
 
-export default function FilmReadyReveal({ film, requestedId, oferta, from, retryOwner, campaign }: {
+export default function FilmReadyReveal({ film, actor, requestedId, oferta, from, retryOwner, campaign }: {
+  actor: string
   retryOwner?: string | null
   campaign?: string | null
   film: FilmeDaRevelacao | null
@@ -132,7 +133,7 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from, retry
               confirmPlan />
           </div>
         ) : oferta === 'full_version' ? (
-          <FilmReadyFullVersionUpsell videoId={film.id} umaOferta freeFilmSeconds={film.seconds} />
+          <FilmReadyFullVersionUpsell videoId={film.id} actor={actor} umaOferta freeFilmSeconds={film.seconds} />
         ) : oferta === 'next_film' ? (
           <FilmDeliveryPlanOffer currency={null} region="standard" canContinue={false} />
         ) : null}
