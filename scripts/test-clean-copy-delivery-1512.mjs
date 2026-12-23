@@ -36,7 +36,7 @@ const offer = opts => {
   runInNewContext(compile(slot+'\nexport const render = readyOfferForFilm("old")'), {
     exports, require:()=>({jsx,jsxs:jsx}), SameFilmDownloadOffer:'same',sameFilmEligible:true,
     publicVideoId:filmId, initialUserId:actor, playerFailed:false, fullVersionOfferEligible:true, capacityLocale:'pt',
-    intentCampaign:'demo', sameFilmImpression:{current:null}, postFilmPlans:true,sameFilmRequested:false, ...opts })
+    intentCampaign:'demo', sameFilmImpression:{current:null}, postFilmPlans:true,sameFilmRequested:false,readyEpisode:null, ...opts })
   return exports.render
 }
 assert.equal(offer().type,'same')
