@@ -67,5 +67,5 @@ export async function GET() {
   // de leitura = false. `parceiro` vai à tela para o tile "Business ad" do /studio abrir o assistente como para o assinante.
   const parceiro = await isActivePartner(user.id, plan)
   const s25Liberado = s25LiberadoNaTela(user.email, plan, parceiro)
-  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan, billing: await billingSource(user.id, plan) })
+  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, billing: await billingSource(user.id, plan), avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan })
 }

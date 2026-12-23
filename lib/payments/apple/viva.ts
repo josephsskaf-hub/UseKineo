@@ -1,6 +1,5 @@
 // KINEO-COMPRA-APPLE-2312 — a chave da compra pela Apple e a pergunta "esta conta já paga pela Apple?".
 // Chave desligada = nenhuma leitura das tabelas novas.
-import { createClient } from '@supabase/supabase-js'
 
 export const APPLE_ALREADY_SUBSCRIBED = 'You already subscribe through Apple. Manage your plan in your iPhone Settings, under Subscriptions.'
 
@@ -26,17 +25,19 @@ export function appleSubAlive(sub: AppleSubState, nowMs: number): boolean {
 
 type Leitor = { from: (table: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
 
-function leitorDoServidor(): Leitor | null {
+async function leitorDoServidor(): Promise<Leitor | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null
+  if (!url || !key) return null
+  const { createClient } = await import('@supabase/supabase-js')
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
 /** true = tem assinatura viva da Apple. Leitura que falha não fecha o caixa: devolve false e registra no log. */
 export async function hasLiveAppleSubscription(userId: string, leitor?: Leitor | null, nowMs: number = Date.now()): Promise<boolean> {
   if (!applePurchaseEnabled()) return false
   try {
-    const banco = leitor === undefined ? leitorDoServidor() : leitor
+    const banco = leitor === undefined ? await leitorDoServidor() : leitor
     if (!banco) return false
     const { data, error } = await banco
       .from('apple_subscriptions')
