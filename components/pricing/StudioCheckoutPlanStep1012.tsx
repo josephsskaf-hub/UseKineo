@@ -5,17 +5,18 @@ import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import { trackEvent } from '@/lib/analytics'
 import { PlanStandardFilmCount } from '@/components/pricing/PlanFilmExample'
 import { STUDIO_CHECKOUT_PLAN_STEP_1012 } from '@/lib/growth/studioCheckoutPlanStep1012'
+import type { ReadyLayout } from '@/lib/growth/telaPronta2212'
 
 type Tier = 'starter' | 'basic' | 'pro'
 type Source = 'trial_active_banner' | 'trial_downgrade_modal' | 'film_ready' | 'film_ready_download'
 const PLAN_NAME: Record<Tier, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio' }
 type Offer = Tier | 'one_time'
 type Placement = 'ready' | 'download' | 'checkout_return'
-type SameFilm = { placement: Placement; video_id: string }
+type SameFilm = { placement: Placement; video_id: string; layout?: ReadyLayout }
 type Step = { instance: number; tier: Offer; summary?: string | null; proceed: () => void; sameFilm?: SameFilm }
 
 export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECKOUT_PLAN_STEP_1012,
-  labels?: { checkout: string; back: string }, film?: { placement: Placement; videoId: string }) {
+  labels?: { checkout: string; back: string }, film?: { placement: Placement; videoId: string; layout?: ReadyLayout }) {
   const [step, setStep] = useState<Step | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const pending = useRef<Step | null>(null)
@@ -45,7 +46,7 @@ export function useStudioCheckoutPlanStep(source: Source, enabled = STUDIO_CHECK
     const sameFilm = source === 'film_ready_download' && tier === 'starter' && film &&
       ['ready', 'download', 'checkout_return'].includes(film.placement) &&
       /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(film.videoId)
-      ? { placement: film.placement, video_id: film.videoId } : undefined
+      ? { placement: film.placement, video_id: film.videoId, ...(film.layout ? { layout: film.layout } : {}) } : undefined
     const next = { instance: ++sequence.current, tier, summary, proceed, sameFilm }
     pending.current = next
     setStep(next)

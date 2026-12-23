@@ -8,7 +8,7 @@ import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MER
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import type { SameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
-import type { ReadyEpisodeCopy } from '@/lib/growth/telaPronta2212'
+import type { ReadyEpisodeCopy, ReadyLayout } from '@/lib/growth/telaPronta2212'
 import { trackEvent } from '@/lib/analytics'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import {
@@ -49,6 +49,7 @@ type DownloadCardProps = {
 type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pending' | 'error' | 'onBuy' | 'confirmPlan'> & {
   sameFilm: true
   placement?: 'ready' | 'download' | 'checkout_return'
+  layout?: ReadyLayout
   expired?: boolean
   copy: SameFilmCopy
   episode?: ReadyEpisodeCopy | null
@@ -65,7 +66,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
   const episode = offer?.episode ?? null
   const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
   const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true, offer?.copy,
-    offer?.placement && videoId ? { placement: offer.placement, videoId } : undefined)
+    offer?.placement && videoId ? { placement: offer.placement, videoId, layout: offer.layout } : undefined)
   useEffect(() => {
     if (offer) return
     const key = `${surface}:${videoId ?? 'sem-id'}`

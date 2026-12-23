@@ -56,9 +56,10 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   useEffect(() => {
     const element = root.current
     if (!element || !quote.ready || (status !== 'stored' && status !== 'reexport') || typeof IntersectionObserver === 'undefined') return
-    // One impression per film and layout: the episode may arrive after the card is already on screen.
-    const alreadySeen = () => impression.current?.actor === actor && impression.current.film === film &&
-      (placement !== 'ready' || (impression.current.layout ?? CLEAN_COPY_LAYOUT) === layout)
+    // One impression per film, place and layout: the episode may arrive after the card is already on screen.
+    const view = placement + ':' + layout
+    const sameFilm = () => impression.current?.actor === actor && impression.current.film === film ? impression.current : null
+    const alreadySeen = () => sameFilm()?.seen?.includes(view) === true
     if (impression.current && alreadySeen()) {
       impression.current.deadline = quote.deadline
       return
@@ -66,7 +67,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
     const observer = new IntersectionObserver(entries => {
       if (alreadySeen() || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
       observer.disconnect()
-      impression.current = { actor, film, kind: status, deadline: quote.deadline, layout }
+      impression.current = { actor, film, kind: status, deadline: quote.deadline, seen: [...(sameFilm()?.seen ?? []), view] }
       void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', placement, layout, video_id: film, clean_copy: status,
         ...sameFilmPriceMetadata(quote.deadline !== null && quote.deadline > performance.now()) })
     }, { threshold: 0.5 })
@@ -92,7 +93,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', placement, layout, video_id: film, clean_copy: status, tier: 'starter',
     ...sameFilmPriceMetadata(quote.remaining() > 0) })
   return <DownloadUpsellCard key={priceKey} sameFilm copy={text} placement={placement} surface="done_screen_top" videoId={film}
-    confirmPlan={confirmPlan} episode={episode}
+    confirmPlan={confirmPlan} episode={episode} layout={layout}
     expired={quote.deadline !== null && msLeft <= 0}
     showReexportNotice={status === 'reexport'} impressionRef={root}
     pending={checkout.pending !== null} error={checkout.error}
