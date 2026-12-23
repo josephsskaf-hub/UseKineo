@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { useFluxoCopy } from './useFluxoCopy'
+import { comNumeros, useFluxoCopy } from './useFluxoCopy'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import CreateNavConta from '@/components/create/CreateNavConta'
@@ -26,30 +26,42 @@ const PLANOS = '/pricing'
 export const LugarDoAviso = () => <div id="film-cookie-slot" ref={avisarLugar} />
 const avisarLugar = (lugar: HTMLElement | null) => { if (lugar) queueMicrotask(() => window.dispatchEvent(new Event('film-cookie-slot-ready'))) }
 
-/** As quatro palavras do topo. Só volta por aqui; ninguém pula para a frente. */
+/** Onde a pessoa está, em uma linha. Só aparece depois da ideia; a única volta é para a ideia. */
 export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {
   const t = useFluxoCopy()
-  const agora = PASSOS_DO_FLUXO.indexOf(passo)
-  return <ol className="fa-regua" aria-label={t('Steps')} data-fa-regua={passo}>
-    {PASSOS_DO_FLUXO.map((nome, i) => {
-      const ir = i < agora ? voltar?.[nome] : undefined
-      return <li key={nome} data-foi={i < agora || undefined} aria-current={i === agora ? 'step' : undefined}>
-        {ir ? <button type="button" onClick={ir}>{t(nome)}</button> : <span>{t(nome)}</span>}
-      </li>
-    })}
-  </ol>
+  const agora = PASSOS_DO_FLUXO.indexOf(passo), volta = voltar?.Idea
+  return <div className="fa-passo" data-fa-regua={passo}>
+    {volta && <button type="button" onClick={volta}><span aria-hidden="true">‹</span> {t('Edit idea')}</button>}
+    <i aria-hidden="true">{PASSOS_DO_FLUXO.map((nome, i) => <b key={nome} data-foi={i <= agora || undefined} />)}</i>
+    <span>{comNumeros(t, `Step ${agora + 1} of ${PASSOS_DO_FLUXO.length}`)} · {t(passo)}</span>
+  </div>
+}
+
+export type Produto = 'film' | 'cartoon'
+
+/** O menu de sempre: o mesmo em todas as telas do fluxo. A Library só existe para quem entrou na conta. */
+export function Menu({ produto, visitante = false }: { produto?: Produto; visitante?: boolean }) {
+  const t = useFluxoCopy()
+  const destinos: readonly (readonly [Produto, string, string])[] = [['film', '/create/film', 'Films'], ['cartoon', '/create/cartoon', 'Cartoons']]
+  return <nav className="fa-menu" aria-label={t('Create')}>
+    {destinos.map(([id, href, nome]) => <Link key={id} href={href} data-create-tab={id} aria-current={id === produto ? 'page' : undefined}>{t(nome)}</Link>)}
+    {!visitante && <Link href="/library" data-create-nav="videos">{t('Library')}</Link>}
+  </nav>
 }
 
 /** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles. */
-export function Topo({ passo, voltar, visitante = false, semConta = false }: { passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
+export function Topo({ produto, passo, voltar, visitante = false, semConta = false }: { produto?: Produto; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
   const t = useFluxoCopy()
-  return <header className="fa-topo" data-conta={visitante ? undefined : ''}>
-    <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
-    {passo ? <Regua passo={passo} voltar={voltar} /> : <span />}
-    <div className="fa-direita">
-      {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <CreateNavConta />}
-    </div>
-  </header>
+  return <>
+    <header className="fa-topo" data-conta={visitante ? undefined : ''}>
+      <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
+      <Menu produto={produto} visitante={visitante} />
+      <div className="fa-direita">
+        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <CreateNavConta />}
+      </div>
+    </header>
+    {passo && passo !== 'Idea' && <Regua passo={passo} voltar={voltar} />}
+  </>
 }
 
 export type Atributos = Record<`data-${string}`, string | undefined>
@@ -186,6 +198,18 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
         </>}
       </div>
     </>}
+  </div>
+}
+
+/** A caixa onde a ideia é escrita. Tocar em qualquer parte dela põe o cursor no texto; pedir sem texto acende a caixa e diz o que falta. */
+export function CaixaDaIdeia({ campo, falta, children, pe }: { campo: RefObject<HTMLTextAreaElement>; falta: boolean; children: ReactNode; pe: ReactNode }) {
+  const t = useFluxoCopy()
+  // Com mouse e teclado o cursor já espera na caixa. No celular o teclado só sobe quando a pessoa toca.
+  useEffect(() => { if (window.matchMedia?.('(pointer: fine)').matches && !campo.current?.value) campo.current?.focus({ preventScroll: true }) }, [campo])
+  return <div className="fa-caixa" data-falta={falta || undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button,a,textarea')) campo.current?.focus() }}>
+    {children}
+    {falta && <p className="fa-falta" role="alert">{t('Write your idea first, or pick an example.')}</p>}
+    <div className="fa-pe">{pe}</div>
   </div>
 }
 

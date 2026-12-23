@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { HomePluginOpening } from '@/components/home/HomePluginEntry'
 import HomeZero from '@/components/homeZero/HomeZero'
+import Sobre from '@/components/homeZero/Sobre'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { kidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
@@ -158,7 +159,7 @@ export function RotatingDoor({ kind, items, children }: {
   </article>
 }
 
-export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { signedIn: boolean; openingOwner?: string | null }) {
+export default function HomeTwoFormatShowcase({ signedIn, openingOwner, planos, sobre }: { signedIn: boolean; openingOwner?: string | null; /** Os planos, logo depois do que se cria. */ planos?: ReactNode; /** Os textos de referência, dentro do bloco do fim. */ sobre?: ReactNode }) {
   const [selected, setSelected] = useState<Selected | null>(null)
   const [failed, setFailed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -254,7 +255,34 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
     {shelf('film', SHOWCASE_FILMS, 3)}
     {shelf('cartoon', SHOWCASE_CARTOONS, 7)}
   </div>
-  return <div className="hfc" data-home-two-formats data-story-stage={siteNovoActive || undefined}>
+  const ferramentas = <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /><a href="/install" className="ks-install" target="_blank" rel="noopener">{zero('Install Kineo')}</a></div><details className="ks-directory">
+    <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : copy('Compare examples side by side')}</summary>
+    {paired}
+  </details></div>
+  const demos = <section className="hfc-demos" aria-label={language === 'pt' ? 'Do exemplo ao editor' : copy('From example to editor')}>
+    <article data-showcase-demo="film">
+      <img className="hfc-demo-art" src={SHOWCASE_FEATURED[0].poster} alt="" loading="lazy" decoding="async" />
+      <div>
+        <h2>{language === 'pt' ? 'Da ideia ao filme' : <UiLabel>From idea to film</UiLabel>}</h2>
+        <blockquote lang="en">“{SHOWCASE_FEATURED[0].idea}”</blockquote>
+        {editorLink('film', 'hfc-text-link', 'Use this idea', 11, SHOWCASE_FEATURED[0])}
+      </div>
+    </article>
+    <article data-showcase-demo="cartoon">
+      <img className="hfc-demo-art" src={SHOWCASE_FEATURED[1].poster} alt="" loading="lazy" decoding="async" />
+      <div>
+        <h2>{seriesTitle}</h2>
+        <p>{seriesIdea}</p>
+        <div className="hfc-demo-actions">
+          {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}
+          <a href="/free-ai-shorts/cartoon#lumi-series" onClick={() => void trackEvent('organic_cta_clicked', {
+            source: 'home', placement: 'lumi_episode_2', destination: '/free-ai-shorts/cartoon',
+          }, '/')}>{planEpisode}</a>
+        </div>
+      </div>
+    </article>
+  </section>
+  const pagina = <div className="hfc" data-home-two-formats data-story-stage={siteNovoActive || undefined}>
     {siteNovoActive ? <HomeZero signedIn={signedIn} openingOwner={openingOwner} play={play} editorLink={editorLink}
       chat={<Link href={MENU_CONNECTOR_HREF} prefetch={false}>Claude &amp; ChatGPT</Link>}
       free={!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{copy(SHOWCASE_FREE_FILM_LINE)} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
@@ -282,34 +310,8 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
       </div>
     </section>}
 
-    {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /><a href="/install" className="ks-install" target="_blank" rel="noopener">{zero('Install Kineo')}</a></div><details className="ks-directory">
-      <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : copy('Compare examples side by side')}</summary>
-      {paired}
-    </details></div> : paired}
-
-    <section className="hfc-demos" aria-label={language === 'pt' ? 'Do exemplo ao editor' : copy('From example to editor')}>
-      <article data-showcase-demo="film">
-        <img className="hfc-demo-art" src={SHOWCASE_FEATURED[0].poster} alt="" loading="lazy" decoding="async" />
-        <div>
-          <h2>{language === 'pt' ? 'Da ideia ao filme' : <UiLabel>From idea to film</UiLabel>}</h2>
-          <blockquote lang="en">“{SHOWCASE_FEATURED[0].idea}”</blockquote>
-          {editorLink('film', 'hfc-text-link', 'Use this idea', 11, SHOWCASE_FEATURED[0])}
-        </div>
-      </article>
-      <article data-showcase-demo="cartoon">
-        <img className="hfc-demo-art" src={SHOWCASE_FEATURED[1].poster} alt="" loading="lazy" decoding="async" />
-        <div>
-          <h2>{seriesTitle}</h2>
-          <p>{seriesIdea}</p>
-          <div className="hfc-demo-actions">
-            {editorLink('cartoon', 'hfc-text-link', exampleAction(SHOWCASE_FEATURED[1]), 12, SHOWCASE_FEATURED[1])}
-            <a href="/free-ai-shorts/cartoon#lumi-series" onClick={() => void trackEvent('organic_cta_clicked', {
-              source: 'home', placement: 'lumi_episode_2', destination: '/free-ai-shorts/cartoon',
-            }, '/')}>{planEpisode}</a>
-          </div>
-        </div>
-      </article>
-    </section>
+    {!siteNovoActive && paired}
+    {!siteNovoActive && demos}
 
     <dialog ref={dialog} className="hfc-dialog" aria-labelledby="hfc-preview-title" onClose={() => {
       setSelected(null)
@@ -329,4 +331,12 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
       </>}
     </dialog>
   </div>
+  return siteNovoActive ? <>
+    {pagina}
+    {planos}
+    <Sobre>
+      <div className="hfc" data-story-stage>{ferramentas}{demos}</div>
+      {sobre}
+    </Sobre>
+  </> : pagina
 }

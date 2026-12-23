@@ -7,7 +7,6 @@ import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon
 import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
-import CreateTabs from '@/components/create/CreateTabs'
 import StoryGuests from '@/components/create/StoryGuests'
 import PreviousCartoon from '@/components/create/PreviousCartoon'
 import { CartoonCast, CartoonPaths } from '@/components/create/CartoonPaths'
@@ -15,22 +14,23 @@ import { CARTOON_CAIXA_CSS } from '@/components/create/CaixaNovaDoCartoon'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { conflictingDoor } from '@/lib/cinematic/sceneAnchor'
 import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER } from '@/lib/create/caixaNovaTexto'
-import { CARTOON_WORLDS, worldFor } from '@/lib/create/cartoonWorld'
-import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
+import { worldFor } from '@/lib/create/cartoonWorld'
+import { CARTOON_IDEA_MAX_CHARS, CREATE_EVENTS } from '@/lib/create/tabs'
 import { miniZero } from '@/lib/home/homeZeroCenas'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, isKidsCharacterId, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { Ajustes, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
-import { Ideias } from './FilmeNoFluxo'
+import Ideias from './Ideias'
+import { HISTORIAS_PRONTAS } from './ideiasProntas'
 import { useCelular } from './useCelular'
 
 const CENAS = cenasDe('cartoon')
 // O aviso de cookies entra na coluna, como no Film. Sem isto ele cobriria a ideia e o botão.
 
 /** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
-export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
+export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const celular = useCelular()
   const campo = useRef<HTMLTextAreaElement>(null)
@@ -42,6 +42,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
   const [etapa, setEtapa] = useState<'idea' | 'cast'>(ideia.trim() && !k.sequel ? 'cast' : 'idea')
   const [cenaId, setCenaId] = useState((CENAS.find(c => c.personagem === k.character) ?? CENAS[0]).nome)
   const [ideias, setIdeias] = useState(false)
+  const [falta, setFalta] = useState(false)
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const tela = k.renderView ? (k.stage === 'done' ? 'ready' : 'filming') : revisando ? 'script' : k.sequel ? 'idea' : etapa
   const anterior = !revisando && !k.renderView && k.sequel ? k.previousVideoId : undefined
@@ -89,6 +90,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
   }
   function escrever(v: string) {
     setAntes(null)
+    setFalta(false)
     const texto = v.slice(0, CARTOON_IDEA_MAX_CHARS)
     daqui.current = texto
     k.setIdea(texto)
@@ -109,14 +111,20 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     void trackEvent('create_cartoon_idea_chip_clicked', { idea: id, position: posicao })
     aoElenco()
   }
-  function usarExemplo(e: { id: string; idea: string | null }) {
-    const origem = CARTOON_WORLDS.find(item => item.example === e.id)
-    if (origem) { k.setCharacter(origem.id); escolherCaminho(origem.paths[0].idea) } else if (e.idea) escrever(e.idea)
+  function usarHistoria(id: KidsCharacterId, idea: string) {
+    k.setCharacter(id)
+    escolherCaminho(idea)
     setIdeias(false)
-    void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: e.id, box: 'caixa_nova' })
+    void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'cartoon', example: id, box: 'caixa_nova' })
     aoElenco()
   }
-  const aoElenco = () => { setEtapa('cast'); window.scrollTo?.(0, 0) }
+  const aoElenco = () => { setFalta(false); setEtapa('cast'); window.scrollTo?.(0, 0) }
+  /** O botão está sempre aceso: sem texto, ele leva à caixa e diz o que falta. */
+  function pedir(texto: string) {
+    if (texto.trim()) { aoElenco(); return }
+    setFalta(true)
+    campo.current?.focus()
+  }
   const aIdeia = () => { setEtapa('idea'); window.requestAnimationFrame(() => campo.current?.focus({ preventScroll: true })) }
 
   useAlturaDoCampo(campo, revisando ? k.script : ideia, tela)
@@ -159,11 +167,19 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
   const passo = tela === 'ready' ? 'Ready' : tela === 'filming' ? 'Filming' : tela === 'script' ? 'Script' : 'Idea'
   const retrato = { id: k.character, capa: k.char.portrait, foco: '50% 40%' }
 
+  // A caixa clara é da primeira tela. Continuação e revisão seguem com o texto grande.
+  const caixa = tela === 'idea' && !k.sequel
+  const escrita = <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={caixa ? 3 : 1} dir="auto" data-kids-story={revisando ? '1' : undefined}
+    data-tam={caixa ? undefined : semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : ideia} disabled={!revisando && k.busy}
+    aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
+    onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
+    onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else aoElenco() } }} />
+
   return <Palco tela={tela} luz={luzDaCena(CENAS.find(c => c.personagem === k.character)?.nome ?? cena.nome)}
     fundo={<Fundo filme={tela === 'idea' && !anterior ? filmeDaCena(cena, celular) : retrato} apagado={tela !== 'idea' || Boolean(anterior)} />}
     dados={{ 'data-create-shell': 'cartoon', 'data-caixa-nova-tela': '', 'data-kids-cartoon': 'template', 'data-stage': k.stage, 'data-cartoon-etapa': revisando ? 'review' : k.renderView ? 'render' : 'idea' }}>
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    <Topo passo={passo} voltar={revisando ? { Idea: k.backToIdea } : { Idea: aIdeia }} visitante={k.visitante} />
+    <Topo produto="cartoon" passo={passo} voltar={revisando ? { Idea: k.backToIdea } : undefined} visitante={k.visitante} />
 
     {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
       {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
@@ -171,17 +187,15 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
       {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, imagem: k.char.portrait }))} legenda={`${k.char.name} · ${t(`${k.duration} s`)} · ${k.languageLabel}`} />}
 
       <section className="fa-coluna" aria-labelledby="fa-titulo">
-        {tela === 'idea' && <CreateTabs active="cartoon" showRecreate={showRecreate} showClip={showClip} signedIn={signedIn} />}
         {tela === 'cast'
           ? <><h1 id="fa-titulo" className="fa-titulo" aria-live="polite">{k.char.name}</h1><p className="fa-ideia"><bdi>{ideia ? ideia : k.char.kind[k.ideaLang]}</bdi> <button type="button" onClick={aIdeia} disabled={k.busy}>{t('Edit idea')}</button></p></>
-          : <h1 id="fa-titulo" className="fa-leitor">{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
+          : <h1 id="fa-titulo" className={caixa ? 'fa-pergunta' : 'fa-leitor'}>{revisando ? t('Your script') : k.sequel ? t('Next episode') : t('What do you want to make?')}</h1>}
         {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {t(`${k.duration} s`)}{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
-        {tela !== 'cast' && <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={1} dir="auto" data-kids-story={revisando ? '1' : undefined}
-          data-tam={semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : ideia} disabled={!revisando && k.busy}
-          aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : t('What do you want to make?')}
-          onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
-          onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else aoElenco() } }} />}
-        {tela === 'idea' && semTexto && <p className="fa-suave">{t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}</p>}
+        {tela !== 'cast' && (caixa ? <CaixaDaIdeia campo={campo} falta={falta} pe={<>
+          <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
+          <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(campo.current?.value ?? ideia)}>{t('Generate video')}</Vai>
+        </>}>{escrita}</CaixaDaIdeia> : escrita)}
+        {tela === 'idea' && k.sequel && semTexto && <p className="fa-suave">{t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}</p>}
         {tela === 'idea' && <p className="fa-suave">{t('Included in paid plans')}{k.semPlano && signedIn && <> <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></>}</p>}
         {!revisando && ideia.length > CARTOON_IDEA_MAX_CHARS * .8 && tela === 'idea' && <p className="fa-suave" aria-live="polite">{ideia.length} / {CARTOON_IDEA_MAX_CHARS}</p>}
 
@@ -202,9 +216,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
           extra={revisando ? <div className="cx-pilha"><p className="cx-nota-menu">{k.t.storyHint}</p><p className="cx-nota-menu">{k.t.rules}</p></div> : k.series ?? undefined} />}
 
         <div className="fa-acoes">
-          {tela === 'idea' && !k.sequel
-            ? <Vai data-testid="fluxo-ideia-segue" onClick={aoElenco} disabled={semTexto}>{t('Generate video')}</Vai>
-            : <Vai data-testid="cartoon-caixa-generate" onClick={botao.ir} disabled={botao.parado} custo={botao.custo ?? null} aria-describedby="fa-confianca">{botao.rotulo}</Vai>}
+          {!caixa && <Vai data-testid="cartoon-caixa-generate" onClick={botao.ir} disabled={botao.parado} custo={botao.custo ?? null} aria-describedby="fa-confianca">{botao.rotulo}</Vai>}
           {semSaldo && !k.semPlano && !importada && k.shorterFits && <button type="button" className="fa-vidro" onClick={() => { k.setDuration(15); void k.write(15) }}>{t(k.shorterLabel)}</button>}
           {revisando && !k.semPlano && !k.visitante && k.costLine.enough !== false && <BuyCreditsLink surface="kids_cartoon" idea={k.idea.trim() || null} onOpen={k.guardarRascunho} />}
         </div>
@@ -225,17 +237,15 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={miniZero(x.nome)} alt="" />
         </button>)}
-        <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
       </nav>}
     </>}
     {k.episodios && <div className="fa-depois">{k.episodios}</div>}
 
-    {ideias && <Ideias titulo={t('More ideas')} fechar={() => setIdeias(false)}>
+    {ideias && <Ideias fechar={() => setIdeias(false)} cartas={HISTORIAS_PRONTAS.flatMap(h => {
+      const ator = k.characters.find(x => x.id === h.id)
+      return ator ? [{ id: h.id, titulo: ator.name, texto: t(h.frase), filme: h.filme, imagem: h.filme ? undefined : ator.portrait, dados: { 'data-cx-exemplo': h.id }, usar: () => usarHistoria(h.id, h.ideia) }] : []
+    })}>
       <div className="fa-prontas" role="group" aria-label={t('Quick ideas')} data-cx-ideias="">{KIDS_IDEAS.map((i, n) => <button key={i.id} type="button" data-kids-idea={i.id} disabled={k.busy} onClick={() => usarIdeia(i.id, n + 1)}>{i[k.ideaLang]}</button>)}</div>
-      <div className="fa-grade">{CARTOONS_DA_FILEIRA.map(e => <button key={e.id} type="button" data-cx-exemplo={e.id} aria-label={`${t('Use idea')} · ${t(e.title)}`} onClick={() => usarExemplo(e)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={e.poster} alt="" loading="lazy" /><span>{t(e.title)}</span>
-      </button>)}</div>
     </Ideias>}
   </Palco>
 }

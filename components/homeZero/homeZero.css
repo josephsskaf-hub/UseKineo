@@ -268,3 +268,17 @@ html[dir=rtl] .klp.edition-home .hz :is(.hz-nome strong,.hz-plano p.hz-depois) {
 @media (prefers-reduced-motion:reduce) {
   html .klp.edition-home .hz *, html .klp.edition-home:has(.hz)>nav { animation:none!important; transition:none!important; }
 }
+
+/* O fim da página: um bloco fechado com as comparações e as perguntas, na mesma tinta do resto */
+html .klp.edition-home .hz-sobre { --g:clamp(20px,3.6vw,72px); margin:0; border:0; background:#050607; color:#eef1f3; }
+html .klp.edition-home .hz-sobre>summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 28px; padding:clamp(26px,5vh,56px) var(--g); border-block:1px solid rgba(255,255,255,.12); cursor:pointer; list-style:none; font-family:Manrope,Arial,sans-serif; }
+html .klp.edition-home .hz-sobre>summary::-webkit-details-marker { display:none; }
+html .klp.edition-home .hz-sobre>summary span { font-size:clamp(30px,3.2vw,60px); font-weight:600; line-height:1.05; letter-spacing:-.05em; }
+html .klp.edition-home .hz-sobre>summary small { flex:1; font-size:clamp(16px,1.15vw,20px); font-weight:400; color:rgba(226,232,236,.72); }
+html .klp.edition-home .hz-sobre>summary::after { content:'+'; font-size:40px; font-weight:300; line-height:1; }
+html .klp.edition-home .hz-sobre[open]>summary::after { content:'−'; }
+html .klp.edition-home .hz-sobre>summary:hover span { color:var(--hz-luz,#f3b66a); }
+html .klp.edition-home .hz-sobre>div { padding-block:clamp(24px,4vh,48px); }
+html .klp.edition-home .hz-sobre .hfc { background:none; }
+html .klp.edition-home .hz-sobre [data-citation-answer],html .klp.edition-home .hz-sobre [data-citation-answer] p { color:rgba(226,232,236,.8)!important; }
+@media (max-width:860px) { html .klp.edition-home .hz-sobre>summary { position:relative; padding-inline-end:64px; } html .klp.edition-home .hz-sobre>summary small { flex:0 0 100%; } html .klp.edition-home .hz-sobre>summary::after { position:absolute; inset-inline-end:var(--g); top:calc(50% - 20px); } }

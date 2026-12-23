@@ -32,7 +32,8 @@ function render(input = source) {
 function checkPlacement(text) {
   const jsx = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
   const stage = readFileSync('components/home/HomeTwoFormatShowcase.tsx', 'utf8')
-  assert.match(stage, /<HomeZero [^]*className="ks-plugin"><HomePluginOpening \/>/, 'one secondary link follows the stage')
+  assert.equal(stage.split('<HomePluginOpening />').length, 2, 'one secondary link')
+  assert.match(stage, /const ferramentas = <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening \/>[^]*\{pagina\}\s*\{planos\}\s*<Sobre>[^]*\{ferramentas\}/, 'the secondary link follows the stage and the plans')
   assert.doesNotMatch(jsx, /<HomePluginEntry\b|home-plugin-flight/, 'the standalone Porto demo stays removed')
   assert.match(jsx, /\{editionHome && !useFilmCartoonShowcase && <HomeIdeaBox [^>]+\/>\}\s*\{useFilmCartoonShowcase \? <>\s*<HomeTwoFormatShowcase\b/, 'the showcase immediately follows the opening')
 }

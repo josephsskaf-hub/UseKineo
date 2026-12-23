@@ -930,188 +930,8 @@ export default function KineoLanding({
     plan: { template: 'Business {price}/month ≈ {n} ads', vars: { price: BUSINESS_PRICE_LABEL, n: String(BUSINESS_ADS_PER_MONTH) } },
   }
 
-  return (
-    <>
-    <main className={editionHome ? "klp edition-palette edition-home" : "klp"}>
-      {editionHome && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_HOME_CSS + HOME_MOBILE_CSS }} />}
-      {/* KINEO-HIGGSFIELD-20D (13/08): os comentarios do KLP_CSS sao a memoria
-          institucional deste arquivo, mas estavam sendo ENVIADOS a cada
-          visitante — 16,5KB (9%) do HTML da home. Ficam no fonte, saem do
-          fio. O replace so remove blocos completos, nao toca em url() nem em
-          seletores. */}
-      <style dangerouslySetInnerHTML={{ __html: (KLP_CSS + HOME_PRESENTATION_CSS + KINEO_LANDING_THEME_CSS).replace(/\/\*[\s\S]*?\*\//g, '') }} />
-      {!watchPreview && <LandingViewTracker signedIn={Boolean(initialUser)} variant={watchVisitor && !isSignedIn ? 'watch' : undefined} />}
-      <RevealOnScroll />
-      {/* KINEO-WELCOME20-2026-08-25 (fundador: "pra todo mundo que entrar no
-          site") — convite com nome, 20% no 1º mês de Creator/Studio, 5s após
-          o load, 1×/72h por browser, pagante nunca vê. */}
-      {/* KINEO-HOME-SEM-PROMO-0411 — fundador 04/11: "a primeira impressão… é uma coisa na cara dela desse negócio de venda… eu não quero mais". Quem não está logado não vê o aviso; o 20% segue no pagamento. */}
-      {isSignedIn && <WelcomeOfferModal surface="home" />}
-      {/* KINEO-POUSO-VITRINE-2026-08-25 — o login pousa AQUI agora; este
-          tracker preserva a conversão de cadastro do Ads (?signup=1). */}
-      <SignupConversionTracker />
-      {/* KINEO-PH-WELCOME-2026-08-04 — só renderiza com utm/ref do Product
-          Hunt (launch ter 04/08); invisível para o resto do tráfego. */}
-      {watchVisitor && !isSignedIn ? <WatchVisitorHome preview={watchPreview} /> : <>
-      <PhWelcomeBanner />
-      {/* KINEO-FAIXA-S25-2026-10-09 — o motor novo na manchete, como 7 dos 14 concorrentes fazem (fecha e não volta). */}
-      <HalloweenSkin />{/* KINEO-HALLOWEEN-SKIN-2910 — faixa + morcegos discretos até 1º/11 (prévia: ?halloween=preview) */}
-      {editionHome && recentFilm && initialUser?.id
-        ? <HomeFilmReturnLink key={initialUser.id + ':' + recentFilm.id} film={recentFilm} actor={initialUser.id} />
-        : <EngineNewsBar signedIn={isSignedIn} />}
-
-      {/* KINEO-FAIXA-CONTINUAR-2026-09-01 — so aparece para quem esta LOGADO e ja tem um
-          Short pronto. Visitante anonimo ve a home exatamente como antes.
-          Fica acima de tudo porque a pessoa que volta nao vem comprar:
-          ela vem continuar. */}
-      {resume ? (
-        <ResumeStrip title={resume.title} episode={resume.episode} videoId={resume.videoId} />
-      ) : null}
-
-      <div className="progress" aria-hidden="true" />
-      <nav aria-label="Main"><div className="wrap nav-in">
-        <Link href="/" className="logo">
-          <KineoBrandIcon className="mk" size={30} />
-          Kineo
-        </Link>
-        <div className="nav-links" data-nav-surface="top" data-nav-area="public">
-            {/* Editing tools and Arena temporarily withdrawn by the founder. */}
-            {/* KINEO-NAV-4-ITENS-2026-09-25 — decisao do fundador (24/09): topo
-                publico com 4 itens (Create video · For businesses · Examples ·
-                Pricing) + Log in. Os mega-menus Image e Audio e o link Avatar
-                saem do topo; Images, Audio, Animate, Thumbnails e Avatar ficam
-                em "More tools" dentro de Create video. Nenhuma rota sai do ar.
-                14 dias: video 172 pessoas, empresas 36 sessoes, Imagem 4,
-                Audio 0; os 9 pagantes de 45 dias so usaram video. */}
-            {/* KINEO-NAV-DROPDOWN-2026-08-15 — menus de categoria estilo
-                Higgsfield: abrem submenu no hover/focus (CSS puro, sem JS). O
-                clique no proprio rotulo leva ao destino principal. */}
-            {/* KINEO-NAV-MEGA-2026-08-17 — Video vira mega-menu: motores
-                (catalogo com preco) | ferramentas. Pares: bento + hero cards. */}
-            {/* KINEO-MENU-4-VIDEO-IMAGEM-2026-09-25 — decisão do fundador (25/09, "vídeo com submenu, podemos dar merge"):
-                topo = Vídeo (com submenu) · Imagem · Para empresas · Preços + Entrar. Exemplos mora dentro de Vídeo.
-                data-nav-item/surface/area = contrato de lib/navTelemetry (nav_item_clicked). */}
-            {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — fundador: "deixar o menu mais bonito, do mesmo jeito que estava... os
-                clips em cima, os filmes narrados embaixo, para a pessoa entender que ela pode escolher entre as duas
-                coisas". O topo é o de antes nos DOIS braços do A/B (Video · Images · Spaces · Ads · MCP · Pricing); dentro
-                de Video a 1ª coluna abre com os Clipes e logo embaixo vêm os filmes narrados (os motores, que antes se
-                chamavam só "Engines"). O item Clips saiu da coluna Create para não aparecer duas vezes. */}
-            {/* KINEO-DUAS-PORTAS-2026-10-13 — fundador 13/10 ("tudo sim", ação B): o topo vira 2 PORTAS — "Make a film" (este
-                mega-menu: começar o filme no Studio + os motores, intocados) e "Product ads" (/ads/new) — + "More tools" +
-                Pricing + Log in. Dos 12 pagantes, 11 compraram filme narrado; empresa compra anúncio. Clips, Images, Spaces e
-                MCP foram para "More tools" (1 clique para abrir, 1 para entrar: tudo segue a ≤ 2 cliques); nenhuma rota saiu. */}
-            {/* KINEO-FILMS-DIRETO-1311 — the approved Films entry opens the existing film flow; visitor and login routing stay centralized. */}
-            <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio?intent_campaign=nav_door', isSignedIn)} data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
-            {/* KINEO-NAV-TOPO-ADS-2026-09-30 — /ads/new leva quem está logado ao montador e o visitante à porta pública /ads.
-                KINEO-DUAS-PORTAS-2026-10-13 — vira a 2ª porta do topo, "Product ads", com o mesmo peso do "Make a film". */}
-            {!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
-            {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — fundador 20/10 ("o 2 no menu no topo, sim"): "AI UGC Ads" logo depois de "Product ads", leva à pilar /ai-ugc-ads (PT → /anuncios-ugc-com-ia); nada saiu nem mudou de ordem */}
-            {/* KINEO-GALERIA-HOME-2710 — [TRAVA 8.2 — pedido do fundador 27/10 "uma seção no início onde a gente mostra todos os nossos clips, imagens, tudo junto"]: item "Made with Kineo" (nome exato dele) logo depois dos itens de filme e de anúncio; nada saiu nem mudou de ordem */}
-            {/* KINEO-HOME-REMODELA-2010 — fundador 20/10: "esses vão ser os quatro principais, e ao lado vai ser o MCP do Claude e do GPT… more tools a gente vai cancelar". */}
-            {/* KINEO-HOME-REMODELA-2010 — 4º principal: os desenhos 3D para crianças; ao lado, o conector (Claude e ChatGPT). O "More tools" saiu: Images, Clips, Spaces e Examples seguem no rodapé e pela URL. */}
-            <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 */}
-            {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — topo: 1º nível logo depois de Cartoons, fora do More; leva à grade de todos os modelos que dá para recriar */}
-            <Link href="/originals" prefetch={false}>Originals</Link>
-            <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>
-            <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM} className="nav-connector">{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 */}
-            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}
-            {/* KINEO-JUNTA-TRENDING-3110 — o item saiu do topo: o Trending virou o topo da página Made with Kineo (fundador 30/10). Histórico: KINEO-TRENDING-2026-10-13 — fundador 13/10: "🔥 Trending now" no topo (vídeos reais feitos na Kineo, cada um com "Make mine"). Item
-                novo logo antes de Pricing; nada saiu nem encolheu. Pares: menu do celular abaixo, /examples, /trending, Sidebar/MobileNav. */}
-
-          </div>
-        <div className="nav-right">
-          {showPlans && <HomePlansButton mobile />}
-          <SiteSettingsMenu signedIn={isSignedIn} />
-          {/* KINEO-HOME-TOPO-0511 — fundador 05/11: "cadê o presentinho?". Fora do .nav-cta, que some no celular; à esquerda de Log in para visitante e dos créditos para quem entrou. */}
-          <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />
-          {/* KINEO-NAV-4-ITENS-2026-09-25 — "Log in" em texto ao lado do CTA de
-              cadastro, so para visitante; no celular ele mora no menu. */}
-          {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
-          {initialUser
-            ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link></div>
-            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
-          <div className="nav-toggle-wrap">
-            <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
-            <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>
-            <label htmlFor="nav-toggle" id="mobile-nav-menu" className="nav-mobile-menu" data-nav-surface="mobile" data-nav-area="public">
-              {/* KINEO-NAV-4-ITENS-2026-09-25 — par do topo: os 4 itens + Log in
-                  ou Dashboard; o resto vai para "More tools", secundario. */}
-              {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — par do mega-menu: Clipes em cima, filmes narrados embaixo. */}
-              {/* KINEO-DUAS-PORTAS-2026-10-13 — par do topo: as 2 portas + Pricing + Log in/Dashboard em cima; embaixo, sob o
-                  rótulo "More tools", tudo o que saiu do topo (Imagem com os motores primeiro, Clips, Spaces, MCP, Examples). */}
-              <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio', isSignedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
-              {!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
-              {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — par do topo no celular */}
-              <Link href="/originals" prefetch={false}>Originals</Link>
-              {!FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
-              <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 — par do topo */}
-              {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — par do topo no celular */}
-              {FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}
-              <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 — par do topo */}
-              <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
-
-              {initialUser
-                ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link>
-                : <Link href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
-              {/* KINEO-HOME-REMODELA-2010 — par do topo no celular: o rótulo "More tools" e os itens dele saíram (Images, Clips, Spaces, Examples seguem no rodapé) */}
-              {initialUser
-                ? null
-                : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
-            </label>
-          </div>
-        </div>
-      </div></nav>
-      {editionHome && !useFilmCartoonShowcase && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
-
-      {/* KINEO-PROMO-CARDS-2026-09-30 — fundador (30/09): "quero esses cards no Kineo também, com essas edições legais".
-          Fileira logo abaixo do menu; entra ANTES do hero sem tirar nada da curadoria (hero, motores, engineWall intactos).
-          O card do Clips segue o mesmo interruptor do mega-menu (clipsVisible). */}
-      {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 (2ª rodada, fundador): a fileira de cards fica no TOPO nos dois braços, com os
-          4 (Claude · Ads · Clips · Nano Banana Pro); no braço clips_first vem logo abaixo a vitrine dividida — 4 clipes
-          (HomeClipsStrip) + os 4 filmes narrados do hero — e daí direto a seção de empresas (que saiu em 14/10, KINEO-HOME-LIMPA-1410). */}
-      {/* KINEO-DUAS-PORTAS-2026-10-13 — fundador 13/10 ("tudo sim", ação B): a primeira dobra abre com as 2 PORTAS, filme
-          narrado (11 dos 12 pagantes) e anúncio de produto (Business). A fileira de 4 cards desceu para "More tools", logo
-          depois dos filmes da casa; o hero de filmes (curadoria do fundador) segue intacto e na mesma ordem. No braço
-          clips_first do A/B a faixa de Clipes continua vindo antes dos filmes. */}
-      {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
-          KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
-      {useFilmCartoonShowcase ? <>
-        <HomeTwoFormatShowcase signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />
-        <Kling4TrialNotice surface="home" />
-      </> : <>
-      {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)
-      <HomeTwoDoors signedIn={isSignedIn} filmOffer={filmDoorOffer} adsOffer={adsDoorOffer} />
-      ) /* KINEO-HOME-3-CARDS-1910 */}
-      {!HOME_MOSAIC_LIVE && showClips && <HomeClipsStrip signedIn={isSignedIn} />}{/* KINEO-HOME-MOSAICO-2910 — com a vitrine contínua ligada, os clipes entram nela */}{/* KINEO-HOME-REMODELA-2010 — fundador 20/10 "dobrar o número de clips": 8 clipes, nos DOIS braços do A/B, logo depois dos cards do topo */}
-
-      <header className="hero">
-        <div className="glow" />
-        <div className="wrap">
-          {!HOME_MOSAIC_LIVE && (clipsFirst || showClips) && ( // KINEO-HOME-MOSAICO-2910 (sem título entre blocos) · KINEO-HOME-REMODELA-2010 — a faixa de Clipes agora abre a página nos 2 braços: o título "Narrated films" separa os filmes dela
-            <>
-              <div className="home-business-heading" style={{ marginBottom: 6 }}>
-                <h2><UiLabel>Narrated films</UiLabel></h2>
-                <Link href={createEntryForSignupHref(clipsFirstFilmHref(isSignedIn), isSignedIn)} className="btn btn-ghost" data-home-cta="open_studio"><UiLabel>Open Studio</UiLabel> ↗</Link>
-              </div>
-              <p style={{ margin: '0 0 16px', color: 'var(--muted)', fontSize: 15, maxWidth: 640 }}><UiLabel>Type an idea — Kineo writes, narrates, scores and edits the whole film.</UiLabel></p>
-            </>
-          )}
-          {/* Fundador 30/09: "já quero tirar make room for your next big idea, create video… aproximar os dois vídeos". */}
-          <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}><UiLabel>Make room for</UiLabel> <UiLabel>your next big idea.</UiLabel></h1>
-          <Kling4TrialNotice surface="home" />
-          {!HOME_MOSAIC_LIVE && <div id="samples" aria-label="Films made with Kineo">
-            <HomeFeaturedFilms />
-          </div>}{/* KINEO-HOME-MOSAICO-2910 — os filmes narrados (6) entram na vitrine contínua */}
-        </div>
-      </header>
-
-      {HOME_MOSAIC_LIVE ? <div id="samples"><HomeMosaic signedIn={isSignedIn} /></div> : <HomeNewEffects signedIn={isSignedIn} />}
-      </>}</>}
-      <MobileDetails label={<UiLabel>About Kineo</UiLabel>}>
-        <div className="wrap"><CitationDirectAnswer page="home" /></div>
-      </MobileDetails>
-      {/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
-
+  // A parte de baixo da home. No site novo a ordem é: o que se cria, os planos e um bloco fechado com os textos de referência (dono 23/12 12:43).
+  const boasVindas = <>
       {/* The post-signup route intentionally lands on this engine showroom.
           The router comes AFTER the founder-curated four-video hero, so it
           connects intent without replacing or rearranging the approved wall. */}
@@ -1142,20 +962,12 @@ export default function KineoLanding({
           </div>
         </section>
       ) : null}
-
-
-
-      {/* KINEO-DUAS-PORTAS-2026-10-13 — "More tools": a fileira de 4 cards (Claude · Ads · Clips · Nano Banana Pro) que abria a
-          página, agora DEPOIS dos filmes. Os 4 ficam (grade sempre cheia, regra do fundador), mesmo o de Ads repetindo a porta. */}
-      {!useFilmCartoonShowcase && !HOME_MOSAIC_LIVE && <section className="home-more-tools" aria-label={HOME_GALLERY_TITLE}>{/* KINEO-HOME-REMODELA-2010 — "More tools" virou "Images made by Kineo" */}
-        <div className="wrap"><div className="home-business-heading" style={{ margin: '34px 0 0' }}><h2><UiLabel>{HOME_GALLERY_TITLE}</UiLabel></h2></div></div>{/* KINEO-HOME-REMODELA-2010 */}
-        {/* KINEO-HOME-REMODELA-2010 — fundador 20/10: "no More Tools, eu quero extinguir esses cards"; os exemplos foram para a faixa de Clipes e para a galeria */}
-        <HomeImageGallery />{/* KINEO-HOME-LIMPA-1410 */}
-      </section>}{/* KINEO-HOME-MOSAICO-2910 — a galeria de imagens vai até o fim da vitrine contínua */}
-
-      {/* KINEO-HOME-LIMPA-1410 — fundador 14/10 ("coisas velhas"): sairam daqui o bloco do kit de ferramentas (texto do
-          grant + botão + 3 cards Video/Image/For businesses) e a seção de empresas. A oferta grátis segue dita no Pricing e no FAQ. */}
-
+  </>
+  const sobreKineo =
+      <MobileDetails label={<UiLabel>About Kineo</UiLabel>}>
+        <div className="wrap"><CitationDirectAnswer page="home" /></div>
+      </MobileDetails>
+  const comoFunciona =
       <MobileDetails label={<UiLabel>How Kineo works</UiLabel>}>
       <section className="home-proof" aria-label="Kineo reviews and recognition">
         <div className="wrap">
@@ -1330,6 +1142,278 @@ export default function KineoLanding({
       </section>
 
       </MobileDetails>
+  const perguntas =
+      <MobileDetails label={<UiLabel>Formats, credits and common questions</UiLabel>}>
+      <section id="from-the-founder">
+        <div className="wrap">
+          <div className="fnote">
+            <span className="sec-eyebrow" style={{ marginBottom: 18 }}><UiLabel>From the founder</UiLabel></span>
+            <p>&ldquo;I built Kineo because making faceless Shorts took a whole toolchain — a script tool, a voice tool, an editor, stock sites. It should take one idea and a few minutes. Every video this thing renders gets me closer to that. If something gets in your way, email me: it lands in my inbox, not a ticket queue.&rdquo;</p>
+            <NaLingua><div className="sig"><b>Joseph</b> — founder, Kineo &nbsp;·&nbsp; hello@usekineo.com</div></NaLingua>
+          </div>
+        </div>
+      </section>
+
+      <div className="wrap"><CitationDetails page="home" /></div>
+      <section id="faq">
+        <div className="wrap">
+          <div className="sec-h"><span className="sec-eyebrow">FAQ</span><h2><UiLabel>Common questions</UiLabel></h2></div>
+          <div className="faq">
+            {/* KINEO-PRELAUNCH-PATH-2026-08-08 — as duas respostas abaixo eram
+                literais fixos e contradiziam a resposta "Is there a watermark?"
+                logo abaixo (essa ja e ft()). Com a flag ON o mesmo bloco de FAQ
+                dizia, em tres paragrafos seguidos, que o download gratis TEM e
+                NAO TEM marca d'agua. Flag OFF devolve as frases atuais byte a
+                byte; o texto fora do ft() nao mudou. */}
+            <details className="qa"><summary><h3><UiLabel>Is the video really mine to post?</UiLabel></h3></summary><p><UiLabel>{ft(OFFER, 'Yes. Never-paid free users can download, share and post the watermarked MP4.', 'Yes. Never-paid free users can download, share and post the watermarked MP4.')}</UiLabel><UiLabel> Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Do I need any editing skills?</UiLabel></h3></summary><p><UiLabel>{`${HOME_FAQ_EDITING_ANSWER} `}</UiLabel><UiLabel>{ft(OFFER, 'Free downloads carry a watermark; paid plans unlock the clean MP4.', 'Free downloads carry a watermark; paid plans unlock the clean MP4.')}</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Is there a watermark?</UiLabel></h3></summary><p><UiLabel>{ft(OFFER, `New accounts get ${TRIAL_GRANT_CREDITS_COPY} credits — ${TRIAL_FIRST_FILM_PHRASE}; trial films are watermarked.`, `New accounts get ${TRIAL_GRANT_CREDITS_COPY} credits — ${TRIAL_FIRST_FILM_PHRASE}; trial films are watermarked.`)}</UiLabel><UiLabel> Paid plans export clean, watermark-free MP4s.</UiLabel></p></details>
+            {/* KINEO-CEO-HOUR-2026-08-17 (#9) — os produtos novos entram no FAQ */}
+            <details className="qa"><summary><h3><UiLabel>Can Kineo also generate images and voiceovers?</UiLabel></h3></summary><p><UiLabel>Yes — Kineo includes an AI image studio (6 engines including FLUX, Seedream and Nano Banana Pro, from 1 credit per image) and a voice studio with 4 text-to-speech engines (from 1 credit per 1000 characters). Everything you make lives in your Library.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Can I make my videos sharper?</UiLabel></h3></summary><p><UiLabel>Every video has a one-click Enhance option powered by Topaz film restoration — it removes compression artifacts, recovers detail and adds fine cinematic grain. 10 credits per video; the Studio plan includes 2 free enhances a month.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Can I use my own script?</UiLabel></h3></summary><p><UiLabel>Yes — paste your script and pick &ldquo;Use my script as is&rdquo; and the AI narrates it word for word.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>What if a generation fails?</UiLabel></h3></summary><p><UiLabel>Your credits come back automatically the moment a render fails — no support ticket, no waiting. You only pay for videos you actually get.</UiLabel></p></details>
+            {/* KINEO-SPRINT-OFFER-2026-07-14 — "credits never expire" was the
+                old one-time-pack promise; plan credits refresh monthly (no
+                rollover), same as the /pricing FAQ says. Copy aligned. */}
+            <details className="qa"><summary><h3><UiLabel>Can I cancel anytime?</UiLabel></h3></summary><p><UiLabel>Anytime, in one click. Plans are month to month and your credits refresh every month.</UiLabel></p></details>
+            {/* KINEO-CRO-2026-07-25 — objection-busting Q&As (also mirrored in components/StructuredData.tsx FAQPage schema). */}
+            <details className="qa"><summary><h3><UiLabel>Can I run a whole channel with the same host?</UiLabel></h3></summary><p><UiLabel>Yes — that&rsquo;s the point. Keep the same voice, style and captions across every episode so your channel looks consistent, without filming a single frame.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Can I monetize the videos?</UiLabel></h3></summary><p><UiLabel>Yes. Every video is yours to keep, post and monetize — including the YouTube Partner Program, TikTok and Reels. No extra license needed.</UiLabel></p></details>
+            {/* [KINEO-COMMERCIAL-LICENSE-2026-08-12] — "posso vender pro meu
+                cliente?" e uma pergunta DIFERENTE de "posso monetizar?" (a
+                de cima), e e a primeira que uma agencia faz. Texto identico
+                byte a byte ao FAQ de /pricing e ao FAQPage JSON-LD em
+                components/StructuredData.tsx — mudar nos tres ou em nenhum. */}
+            <details className="qa"><summary><h3><UiLabel>Can I use the videos commercially, or for client work?</UiLabel></h3></summary><p><UiLabel>Yes. Our terms let you use Kineo for lawful personal or commercial purposes and confirm that you keep ownership of the videos you generate, so you can post them, monetize them and deliver them to a client as part of your own paid service. No extra license, no per-video royalty. Two limits come from the same terms: you cannot resell or redistribute Kineo itself, and the stock clips inside a render are licensed for use in your finished video, not for re-upload as standalone stock footage. Paid plans export the clean, watermark-free MP4.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>How long does one video take?</UiLabel></h3></summary><p><UiLabel>{HOME_FAQ_TIME_ANSWER}</UiLabel></p></details>
+            {/* KINEO-AEO-PRICE-TRUTH-2026-08-19 — as tres perguntas abaixo sao
+                escritas na FORMA em que a pessoa digita no ChatGPT, nao na
+                forma de FAQ institucional. 205 dos 245 cadastros desta semana
+                vieram de recomendacao de maquina (ChatGPT + TAAFT), entao a
+                pagina precisa responder a pergunta de quem AINDA NAO nos
+                conhece, nao so a objecao de quem ja esta aqui. Espelhadas
+                verbatim em components/StructuredData.tsx (faqSchema) — mudar
+                nos dois ou em nenhum, senao o JSON-LD vira sinal de spam.
+                Precos vem de checkoutPricing.ts: nunca digitar a mao. */}
+            <details className="qa"><summary><h3><UiLabel>How much does Kineo cost?</UiLabel></h3></summary><p>{activeFreeFirstFilmOfferSentence(OFFER) ? <UiLabel>{`${activeFreeFirstFilmOfferSentence(OFFER)} `}</UiLabel> : null}<UiLabel>Kineo has three monthly plans: Starter at $</UiLabel>{usdPrice(TIER_PRICES.starter.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.starter}<UiLabel> credits, Creator at $</UiLabel>{usdPrice(TIER_PRICES.basic.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.basic}<UiLabel> credits and Studio at $</UiLabel>{usdPrice(TIER_PRICES.pro.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.pro}<UiLabel> credits. Credits are spent per video and how many a video costs depends on the engine you pick, so a Fast render and a cinematic film come out of the same balance at very different rates. </UiLabel><UiLabel>{CHECKOUT_CURRENCY_DISCLOSURE}</UiLabel><UiLabel>{` Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`}</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>Which AI video engines can I use in Kineo?</UiLabel></h3></summary><p><UiLabel>{VIDEO_ENGINE_COUNT_WORD}</UiLabel><UiLabel>, behind one interface and one balance: </UiLabel><UiLabel>{VIDEO_ENGINE_LIST_COPY}</UiLabel><UiLabel>. </UiLabel><UiLabel>{PAUSED_ENGINES_COPY}</UiLabel><UiLabel> You choose the engine per video, so a cheap explainer and a cinematic flagship can come out of the same account on the same day. Every clip on this page is a real render from the engine named on the card — the badge always tells the truth about which model made it.</UiLabel></p></details>
+            <details className="qa"><summary><h3><UiLabel>What is the best AI video generator for faceless YouTube channels?</UiLabel></h3></summary><p><UiLabel>It depends on whether you want stock footage assembled or footage generated. Tools like InVideo and AutoShorts cut stock clips to your script, which is cheaper and fine for talking-point videos. Kineo generates the footage with models such as Seedance 2.5 and Kling 4.0, keeps your narration word for word instead of rewriting it, and targets 60 seconds or more so the video qualifies for TikTok Creator Rewards. If your channel lives on visuals nobody else has, generation wins; if it lives on volume, stock is cheaper.</UiLabel></p></details>
+          </div>
+        </div>
+      </section>
+
+      </MobileDetails>
+  const planosZero = homeZero ?
+      <div className="hz">
+        <Planos signedIn={isSignedIn}
+          links={{
+            starter: { mensal: starterCheckoutHref, anual: annualHref('starter') },
+            basic: { mensal: creatorCheckoutHref, anual: annualHref('basic') },
+            pro: { mensal: studioCheckoutHref, anual: annualHref('pro') },
+          }}
+          incluido={{
+            starter: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.starter}</details>,
+            basic: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.basic}</details>,
+            pro: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.pro}</details>,
+          }} />
+      </div> : null
+
+  return (
+    <>
+    <main className={editionHome ? "klp edition-palette edition-home" : "klp"}>
+      {editionHome && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_HOME_CSS + HOME_MOBILE_CSS }} />}
+      {/* KINEO-HIGGSFIELD-20D (13/08): os comentarios do KLP_CSS sao a memoria
+          institucional deste arquivo, mas estavam sendo ENVIADOS a cada
+          visitante — 16,5KB (9%) do HTML da home. Ficam no fonte, saem do
+          fio. O replace so remove blocos completos, nao toca em url() nem em
+          seletores. */}
+      <style dangerouslySetInnerHTML={{ __html: (KLP_CSS + HOME_PRESENTATION_CSS + KINEO_LANDING_THEME_CSS).replace(/\/\*[\s\S]*?\*\//g, '') }} />
+      {!watchPreview && <LandingViewTracker signedIn={Boolean(initialUser)} variant={watchVisitor && !isSignedIn ? 'watch' : undefined} />}
+      <RevealOnScroll />
+      {/* KINEO-WELCOME20-2026-08-25 (fundador: "pra todo mundo que entrar no
+          site") — convite com nome, 20% no 1º mês de Creator/Studio, 5s após
+          o load, 1×/72h por browser, pagante nunca vê. */}
+      {/* KINEO-HOME-SEM-PROMO-0411 — fundador 04/11: "a primeira impressão… é uma coisa na cara dela desse negócio de venda… eu não quero mais". Quem não está logado não vê o aviso; o 20% segue no pagamento. */}
+      {isSignedIn && <WelcomeOfferModal surface="home" />}
+      {/* KINEO-POUSO-VITRINE-2026-08-25 — o login pousa AQUI agora; este
+          tracker preserva a conversão de cadastro do Ads (?signup=1). */}
+      <SignupConversionTracker />
+      {/* KINEO-PH-WELCOME-2026-08-04 — só renderiza com utm/ref do Product
+          Hunt (launch ter 04/08); invisível para o resto do tráfego. */}
+      {watchVisitor && !isSignedIn ? <WatchVisitorHome preview={watchPreview} /> : <>
+      <PhWelcomeBanner />
+      {/* KINEO-FAIXA-S25-2026-10-09 — o motor novo na manchete, como 7 dos 14 concorrentes fazem (fecha e não volta). */}
+      <HalloweenSkin />{/* KINEO-HALLOWEEN-SKIN-2910 — faixa + morcegos discretos até 1º/11 (prévia: ?halloween=preview) */}
+      {editionHome && recentFilm && initialUser?.id
+        ? <HomeFilmReturnLink key={initialUser.id + ':' + recentFilm.id} film={recentFilm} actor={initialUser.id} />
+        : <EngineNewsBar signedIn={isSignedIn} />}
+
+      {/* KINEO-FAIXA-CONTINUAR-2026-09-01 — so aparece para quem esta LOGADO e ja tem um
+          Short pronto. Visitante anonimo ve a home exatamente como antes.
+          Fica acima de tudo porque a pessoa que volta nao vem comprar:
+          ela vem continuar. */}
+      {resume ? (
+        <ResumeStrip title={resume.title} episode={resume.episode} videoId={resume.videoId} />
+      ) : null}
+
+      <div className="progress" aria-hidden="true" />
+      <nav aria-label="Main"><div className="wrap nav-in">
+        <Link href="/" className="logo">
+          <KineoBrandIcon className="mk" size={30} />
+          Kineo
+        </Link>
+        <div className="nav-links" data-nav-surface="top" data-nav-area="public">
+            {/* Editing tools and Arena temporarily withdrawn by the founder. */}
+            {/* KINEO-NAV-4-ITENS-2026-09-25 — decisao do fundador (24/09): topo
+                publico com 4 itens (Create video · For businesses · Examples ·
+                Pricing) + Log in. Os mega-menus Image e Audio e o link Avatar
+                saem do topo; Images, Audio, Animate, Thumbnails e Avatar ficam
+                em "More tools" dentro de Create video. Nenhuma rota sai do ar.
+                14 dias: video 172 pessoas, empresas 36 sessoes, Imagem 4,
+                Audio 0; os 9 pagantes de 45 dias so usaram video. */}
+            {/* KINEO-NAV-DROPDOWN-2026-08-15 — menus de categoria estilo
+                Higgsfield: abrem submenu no hover/focus (CSS puro, sem JS). O
+                clique no proprio rotulo leva ao destino principal. */}
+            {/* KINEO-NAV-MEGA-2026-08-17 — Video vira mega-menu: motores
+                (catalogo com preco) | ferramentas. Pares: bento + hero cards. */}
+            {/* KINEO-MENU-4-VIDEO-IMAGEM-2026-09-25 — decisão do fundador (25/09, "vídeo com submenu, podemos dar merge"):
+                topo = Vídeo (com submenu) · Imagem · Para empresas · Preços + Entrar. Exemplos mora dentro de Vídeo.
+                data-nav-item/surface/area = contrato de lib/navTelemetry (nav_item_clicked). */}
+            {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — fundador: "deixar o menu mais bonito, do mesmo jeito que estava... os
+                clips em cima, os filmes narrados embaixo, para a pessoa entender que ela pode escolher entre as duas
+                coisas". O topo é o de antes nos DOIS braços do A/B (Video · Images · Spaces · Ads · MCP · Pricing); dentro
+                de Video a 1ª coluna abre com os Clipes e logo embaixo vêm os filmes narrados (os motores, que antes se
+                chamavam só "Engines"). O item Clips saiu da coluna Create para não aparecer duas vezes. */}
+            {/* KINEO-DUAS-PORTAS-2026-10-13 — fundador 13/10 ("tudo sim", ação B): o topo vira 2 PORTAS — "Make a film" (este
+                mega-menu: começar o filme no Studio + os motores, intocados) e "Product ads" (/ads/new) — + "More tools" +
+                Pricing + Log in. Dos 12 pagantes, 11 compraram filme narrado; empresa compra anúncio. Clips, Images, Spaces e
+                MCP foram para "More tools" (1 clique para abrir, 1 para entrar: tudo segue a ≤ 2 cliques); nenhuma rota saiu. */}
+            {/* KINEO-FILMS-DIRETO-1311 — the approved Films entry opens the existing film flow; visitor and login routing stay centralized. */}
+            <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio?intent_campaign=nav_door', isSignedIn)} data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
+            {/* KINEO-NAV-TOPO-ADS-2026-09-30 — /ads/new leva quem está logado ao montador e o visitante à porta pública /ads.
+                KINEO-DUAS-PORTAS-2026-10-13 — vira a 2ª porta do topo, "Product ads", com o mesmo peso do "Make a film". */}
+            {!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
+            {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — fundador 20/10 ("o 2 no menu no topo, sim"): "AI UGC Ads" logo depois de "Product ads", leva à pilar /ai-ugc-ads (PT → /anuncios-ugc-com-ia); nada saiu nem mudou de ordem */}
+            {/* KINEO-GALERIA-HOME-2710 — [TRAVA 8.2 — pedido do fundador 27/10 "uma seção no início onde a gente mostra todos os nossos clips, imagens, tudo junto"]: item "Made with Kineo" (nome exato dele) logo depois dos itens de filme e de anúncio; nada saiu nem mudou de ordem */}
+            {/* KINEO-HOME-REMODELA-2010 — fundador 20/10: "esses vão ser os quatro principais, e ao lado vai ser o MCP do Claude e do GPT… more tools a gente vai cancelar". */}
+            {/* KINEO-HOME-REMODELA-2010 — 4º principal: os desenhos 3D para crianças; ao lado, o conector (Claude e ChatGPT). O "More tools" saiu: Images, Clips, Spaces e Examples seguem no rodapé e pela URL. */}
+            <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 */}
+            {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — topo: 1º nível logo depois de Cartoons, fora do More; leva à grade de todos os modelos que dá para recriar */}
+            <Link href="/originals" prefetch={false}>Originals</Link>
+            <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>
+            <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM} className="nav-connector">{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 */}
+            {showPlans ? <HomePlansButton /> : <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>}{/* KINEO-PRICING-NO-MENU-1911 */}
+            {/* KINEO-JUNTA-TRENDING-3110 — o item saiu do topo: o Trending virou o topo da página Made with Kineo (fundador 30/10). Histórico: KINEO-TRENDING-2026-10-13 — fundador 13/10: "🔥 Trending now" no topo (vídeos reais feitos na Kineo, cada um com "Make mine"). Item
+                novo logo antes de Pricing; nada saiu nem encolheu. Pares: menu do celular abaixo, /examples, /trending, Sidebar/MobileNav. */}
+
+          </div>
+        <div className="nav-right">
+          {showPlans && <HomePlansButton mobile />}
+          <SiteSettingsMenu signedIn={isSignedIn} />
+          {/* KINEO-HOME-TOPO-0511 — fundador 05/11: "cadê o presentinho?". Fora do .nav-cta, que some no celular; à esquerda de Log in para visitante e dos créditos para quem entrou. */}
+          <CaixaDePresente0511 visitante={!initialUser} filmeGratisNoPais={freeFilmInCountry} />
+          {/* KINEO-NAV-4-ITENS-2026-09-25 — "Log in" em texto ao lado do CTA de
+              cadastro, so para visitante; no celular ele mora no menu. */}
+          {initialUser ? null : <Link className="nav-login" href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
+          {initialUser
+            ? <div className="nav-cta"><NavCreditsBadge opensAccount /><Link className="btn btn-w nav-dashboard" style={{ padding: '12px 20px', fontSize: '14px' }} href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link></div>
+            : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-purchase-start={showPlans || undefined} style={{ padding: '12px 20px', fontSize: '14px' }} data-auth-modal={desktopStart.startsWith('/signup?') ? 'signup' : undefined} href={desktopStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
+          <div className="nav-toggle-wrap">
+            <input type="checkbox" id="nav-toggle" className="nav-toggle-input" aria-label="Menu" aria-controls="mobile-nav-menu" />
+            <span className="nav-toggle-btn" aria-hidden="true"><span className="bar" /><span className="bar" /><span className="bar" /></span>
+            <label htmlFor="nav-toggle" id="mobile-nav-menu" className="nav-mobile-menu" data-nav-surface="mobile" data-nav-area="public">
+              {/* KINEO-NAV-4-ITENS-2026-09-25 — par do topo: os 4 itens + Log in
+                  ou Dashboard; o resto vai para "More tools", secundario. */}
+              {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 — par do mega-menu: Clipes em cima, filmes narrados embaixo. */}
+              {/* KINEO-DUAS-PORTAS-2026-10-13 — par do topo: as 2 portas + Pricing + Log in/Dashboard em cima; embaixo, sob o
+                  rótulo "More tools", tudo o que saiu do topo (Imagem com os motores primeiro, Clips, Spaces, MCP, Examples). */}
+              <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio', isSignedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
+              {!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
+              {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — par do topo no celular */}
+              <Link href="/originals" prefetch={false}>Originals</Link>
+              {!FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
+              <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 — par do topo */}
+              {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — par do topo no celular */}
+              {FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}
+              <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 — par do topo */}
+              <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
+
+              {initialUser
+                ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link>
+                : <Link href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
+              {/* KINEO-HOME-REMODELA-2010 — par do topo no celular: o rótulo "More tools" e os itens dele saíram (Images, Clips, Spaces, Examples seguem no rodapé) */}
+              {initialUser
+                ? null
+                : <HomeFilmLink enableHandoff={handoffToFilm} className="btn btn-w" data-auth-modal={mobileStart.startsWith('/signup?') ? 'signup' : undefined} href={mobileStart}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>{CARD_ENTRY_COPY.ctaShort}</UiLabel>}</HomeFilmLink>}
+            </label>
+          </div>
+        </div>
+      </div></nav>
+      {editionHome && !useFilmCartoonShowcase && <HomeIdeaBox signedIn={isSignedIn} openingOwner={initialUser?.id ?? null} />}
+
+      {/* KINEO-PROMO-CARDS-2026-09-30 — fundador (30/09): "quero esses cards no Kineo também, com essas edições legais".
+          Fileira logo abaixo do menu; entra ANTES do hero sem tirar nada da curadoria (hero, motores, engineWall intactos).
+          O card do Clips segue o mesmo interruptor do mega-menu (clipsVisible). */}
+      {/* KINEO-HOME-CLIPES-EM-CIMA-2026-10-05 (2ª rodada, fundador): a fileira de cards fica no TOPO nos dois braços, com os
+          4 (Claude · Ads · Clips · Nano Banana Pro); no braço clips_first vem logo abaixo a vitrine dividida — 4 clipes
+          (HomeClipsStrip) + os 4 filmes narrados do hero — e daí direto a seção de empresas (que saiu em 14/10, KINEO-HOME-LIMPA-1410). */}
+      {/* KINEO-DUAS-PORTAS-2026-10-13 — fundador 13/10 ("tudo sim", ação B): a primeira dobra abre com as 2 PORTAS, filme
+          narrado (11 dos 12 pagantes) e anúncio de produto (Business). A fileira de 4 cards desceu para "More tools", logo
+          depois dos filmes da casa; o hero de filmes (curadoria do fundador) segue intacto e na mesma ordem. No braço
+          clips_first do A/B a faixa de Clipes continua vindo antes dos filmes. */}
+      {/* KINEO-HOME-3-CARDS-1910 — fundador 19/10 ("pode ser as 3"): Filmes · Anúncios de Produto · Anúncios UGC; os 2 de anúncio
+          KINEO-HOME-3-CARDS-1910 — levam ao 1º anúncio grátis no formato do card. Interruptor fechado = só a casa vê; o resto segue com as 2 portas. */}
+      {useFilmCartoonShowcase ? <>
+        <HomeTwoFormatShowcase signedIn={isSignedIn} openingOwner={initialUser?.id ?? null}
+          planos={homeZero ? <><Kling4TrialNotice surface="home" />{boasVindas}{planosZero}</> : null} sobre={homeZero ? <>{sobreKineo}{comoFunciona}{perguntas}</> : null} />
+        {!homeZero && <Kling4TrialNotice surface="home" />}
+      </> : <>
+      {showThreeCards ? <HomeThreeCards signedIn={isSignedIn} kidsCard={showKidsCard} entradaNova focusedShowcase={HOME_FOCUSED_SHOWCASE_2511} /> : ( // KINEO-HOME-3-CARDS-1910 · KINEO-BEBE-QUE-FALA-2010 — + kidsCard (false = o componente de sempre)
+      <HomeTwoDoors signedIn={isSignedIn} filmOffer={filmDoorOffer} adsOffer={adsDoorOffer} />
+      ) /* KINEO-HOME-3-CARDS-1910 */}
+      {!HOME_MOSAIC_LIVE && showClips && <HomeClipsStrip signedIn={isSignedIn} />}{/* KINEO-HOME-MOSAICO-2910 — com a vitrine contínua ligada, os clipes entram nela */}{/* KINEO-HOME-REMODELA-2010 — fundador 20/10 "dobrar o número de clips": 8 clipes, nos DOIS braços do A/B, logo depois dos cards do topo */}
+
+      <header className="hero">
+        <div className="glow" />
+        <div className="wrap">
+          {!HOME_MOSAIC_LIVE && (clipsFirst || showClips) && ( // KINEO-HOME-MOSAICO-2910 (sem título entre blocos) · KINEO-HOME-REMODELA-2010 — a faixa de Clipes agora abre a página nos 2 braços: o título "Narrated films" separa os filmes dela
+            <>
+              <div className="home-business-heading" style={{ marginBottom: 6 }}>
+                <h2><UiLabel>Narrated films</UiLabel></h2>
+                <Link href={createEntryForSignupHref(clipsFirstFilmHref(isSignedIn), isSignedIn)} className="btn btn-ghost" data-home-cta="open_studio"><UiLabel>Open Studio</UiLabel> ↗</Link>
+              </div>
+              <p style={{ margin: '0 0 16px', color: 'var(--muted)', fontSize: 15, maxWidth: 640 }}><UiLabel>Type an idea — Kineo writes, narrates, scores and edits the whole film.</UiLabel></p>
+            </>
+          )}
+          {/* Fundador 30/09: "já quero tirar make room for your next big idea, create video… aproximar os dois vídeos". */}
+          <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}><UiLabel>Make room for</UiLabel> <UiLabel>your next big idea.</UiLabel></h1>
+          <Kling4TrialNotice surface="home" />
+          {!HOME_MOSAIC_LIVE && <div id="samples" aria-label="Films made with Kineo">
+            <HomeFeaturedFilms />
+          </div>}{/* KINEO-HOME-MOSAICO-2910 — os filmes narrados (6) entram na vitrine contínua */}
+        </div>
+      </header>
+
+      {HOME_MOSAIC_LIVE ? <div id="samples"><HomeMosaic signedIn={isSignedIn} /></div> : <HomeNewEffects signedIn={isSignedIn} />}
+      </>}</>}
+      {!homeZero && sobreKineo}
+      {/* KINEO-HOME-SEM-FAIXA-RECREATE-1411 — dono 14/11 04:38, vendo a faixa "Recreate" entre o topo e a grade: "não gostei disso daí. Quero que coloque as novas coisas em cima": a faixa saiu da home; os formatos novos do Recreate entram como cartões do topo, um a um */}{/* KINEO-HOME-MOSAICO-2910 — fundador 29/10 "uma coisa grande com tudo, sem separações": clipes, filmes, efeitos e imagens numa grade só · KINEO-HOME-NOVOS-EFEITOS-2910 — fundador 29/10: os 4 efeitos mais novos logo abaixo dos filmes */}
+
+      {!homeZero && boasVindas}
+
+      {/* KINEO-DUAS-PORTAS-2026-10-13 — "More tools": a fileira de 4 cards (Claude · Ads · Clips · Nano Banana Pro) que abria a
+          página, agora DEPOIS dos filmes. Os 4 ficam (grade sempre cheia, regra do fundador), mesmo o de Ads repetindo a porta. */}
+      {!useFilmCartoonShowcase && !HOME_MOSAIC_LIVE && <section className="home-more-tools" aria-label={HOME_GALLERY_TITLE}>{/* KINEO-HOME-REMODELA-2010 — "More tools" virou "Images made by Kineo" */}
+        <div className="wrap"><div className="home-business-heading" style={{ margin: '34px 0 0' }}><h2><UiLabel>{HOME_GALLERY_TITLE}</UiLabel></h2></div></div>{/* KINEO-HOME-REMODELA-2010 */}
+        {/* KINEO-HOME-REMODELA-2010 — fundador 20/10: "no More Tools, eu quero extinguir esses cards"; os exemplos foram para a faixa de Clipes e para a galeria */}
+        <HomeImageGallery />{/* KINEO-HOME-LIMPA-1410 */}
+      </section>}{/* KINEO-HOME-MOSAICO-2910 — a galeria de imagens vai até o fim da vitrine contínua */}
+
+      {/* KINEO-HOME-LIMPA-1410 — fundador 14/10 ("coisas velhas"): sairam daqui o bloco do kit de ferramentas (texto do
+          grant + botão + 3 cards Video/Image/For businesses) e a seção de empresas. A oferta grátis segue dita no Pricing e no FAQ. */}
+
+      {!homeZero && comoFunciona}
 
       {!homeZero && <section id="pricing">
         <div className="wrap">
@@ -1396,82 +1480,7 @@ export default function KineoLanding({
         </div>
       </section>}
 
-      <MobileDetails label={<UiLabel>Formats, credits and common questions</UiLabel>}>
-      <section id="from-the-founder">
-        <div className="wrap">
-          <div className="fnote">
-            <span className="sec-eyebrow" style={{ marginBottom: 18 }}><UiLabel>From the founder</UiLabel></span>
-            <p>&ldquo;I built Kineo because making faceless Shorts took a whole toolchain — a script tool, a voice tool, an editor, stock sites. It should take one idea and a few minutes. Every video this thing renders gets me closer to that. If something gets in your way, email me: it lands in my inbox, not a ticket queue.&rdquo;</p>
-            <NaLingua><div className="sig"><b>Joseph</b> — founder, Kineo &nbsp;·&nbsp; hello@usekineo.com</div></NaLingua>
-          </div>
-        </div>
-      </section>
-
-      <div className="wrap"><CitationDetails page="home" /></div>
-      <section id="faq">
-        <div className="wrap">
-          <div className="sec-h"><span className="sec-eyebrow">FAQ</span><h2><UiLabel>Common questions</UiLabel></h2></div>
-          <div className="faq">
-            {/* KINEO-PRELAUNCH-PATH-2026-08-08 — as duas respostas abaixo eram
-                literais fixos e contradiziam a resposta "Is there a watermark?"
-                logo abaixo (essa ja e ft()). Com a flag ON o mesmo bloco de FAQ
-                dizia, em tres paragrafos seguidos, que o download gratis TEM e
-                NAO TEM marca d'agua. Flag OFF devolve as frases atuais byte a
-                byte; o texto fora do ft() nao mudou. */}
-            <details className="qa"><summary><h3><UiLabel>Is the video really mine to post?</UiLabel></h3></summary><p><UiLabel>{ft(OFFER, 'Yes. Never-paid free users can download, share and post the watermarked MP4.', 'Yes. Never-paid free users can download, share and post the watermarked MP4.')}</UiLabel><UiLabel> Paid plans unlock the clean, watermark-free MP4 for YouTube, TikTok or Reels.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Do I need any editing skills?</UiLabel></h3></summary><p><UiLabel>{`${HOME_FAQ_EDITING_ANSWER} `}</UiLabel><UiLabel>{ft(OFFER, 'Free downloads carry a watermark; paid plans unlock the clean MP4.', 'Free downloads carry a watermark; paid plans unlock the clean MP4.')}</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Is there a watermark?</UiLabel></h3></summary><p><UiLabel>{ft(OFFER, `New accounts get ${TRIAL_GRANT_CREDITS_COPY} credits — ${TRIAL_FIRST_FILM_PHRASE}; trial films are watermarked.`, `New accounts get ${TRIAL_GRANT_CREDITS_COPY} credits — ${TRIAL_FIRST_FILM_PHRASE}; trial films are watermarked.`)}</UiLabel><UiLabel> Paid plans export clean, watermark-free MP4s.</UiLabel></p></details>
-            {/* KINEO-CEO-HOUR-2026-08-17 (#9) — os produtos novos entram no FAQ */}
-            <details className="qa"><summary><h3><UiLabel>Can Kineo also generate images and voiceovers?</UiLabel></h3></summary><p><UiLabel>Yes — Kineo includes an AI image studio (6 engines including FLUX, Seedream and Nano Banana Pro, from 1 credit per image) and a voice studio with 4 text-to-speech engines (from 1 credit per 1000 characters). Everything you make lives in your Library.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Can I make my videos sharper?</UiLabel></h3></summary><p><UiLabel>Every video has a one-click Enhance option powered by Topaz film restoration — it removes compression artifacts, recovers detail and adds fine cinematic grain. 10 credits per video; the Studio plan includes 2 free enhances a month.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Can I use my own script?</UiLabel></h3></summary><p><UiLabel>Yes — paste your script and pick &ldquo;Use my script as is&rdquo; and the AI narrates it word for word.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>What if a generation fails?</UiLabel></h3></summary><p><UiLabel>Your credits come back automatically the moment a render fails — no support ticket, no waiting. You only pay for videos you actually get.</UiLabel></p></details>
-            {/* KINEO-SPRINT-OFFER-2026-07-14 — "credits never expire" was the
-                old one-time-pack promise; plan credits refresh monthly (no
-                rollover), same as the /pricing FAQ says. Copy aligned. */}
-            <details className="qa"><summary><h3><UiLabel>Can I cancel anytime?</UiLabel></h3></summary><p><UiLabel>Anytime, in one click. Plans are month to month and your credits refresh every month.</UiLabel></p></details>
-            {/* KINEO-CRO-2026-07-25 — objection-busting Q&As (also mirrored in components/StructuredData.tsx FAQPage schema). */}
-            <details className="qa"><summary><h3><UiLabel>Can I run a whole channel with the same host?</UiLabel></h3></summary><p><UiLabel>Yes — that&rsquo;s the point. Keep the same voice, style and captions across every episode so your channel looks consistent, without filming a single frame.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Can I monetize the videos?</UiLabel></h3></summary><p><UiLabel>Yes. Every video is yours to keep, post and monetize — including the YouTube Partner Program, TikTok and Reels. No extra license needed.</UiLabel></p></details>
-            {/* [KINEO-COMMERCIAL-LICENSE-2026-08-12] — "posso vender pro meu
-                cliente?" e uma pergunta DIFERENTE de "posso monetizar?" (a
-                de cima), e e a primeira que uma agencia faz. Texto identico
-                byte a byte ao FAQ de /pricing e ao FAQPage JSON-LD em
-                components/StructuredData.tsx — mudar nos tres ou em nenhum. */}
-            <details className="qa"><summary><h3><UiLabel>Can I use the videos commercially, or for client work?</UiLabel></h3></summary><p><UiLabel>Yes. Our terms let you use Kineo for lawful personal or commercial purposes and confirm that you keep ownership of the videos you generate, so you can post them, monetize them and deliver them to a client as part of your own paid service. No extra license, no per-video royalty. Two limits come from the same terms: you cannot resell or redistribute Kineo itself, and the stock clips inside a render are licensed for use in your finished video, not for re-upload as standalone stock footage. Paid plans export the clean, watermark-free MP4.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>How long does one video take?</UiLabel></h3></summary><p><UiLabel>{HOME_FAQ_TIME_ANSWER}</UiLabel></p></details>
-            {/* KINEO-AEO-PRICE-TRUTH-2026-08-19 — as tres perguntas abaixo sao
-                escritas na FORMA em que a pessoa digita no ChatGPT, nao na
-                forma de FAQ institucional. 205 dos 245 cadastros desta semana
-                vieram de recomendacao de maquina (ChatGPT + TAAFT), entao a
-                pagina precisa responder a pergunta de quem AINDA NAO nos
-                conhece, nao so a objecao de quem ja esta aqui. Espelhadas
-                verbatim em components/StructuredData.tsx (faqSchema) — mudar
-                nos dois ou em nenhum, senao o JSON-LD vira sinal de spam.
-                Precos vem de checkoutPricing.ts: nunca digitar a mao. */}
-            <details className="qa"><summary><h3><UiLabel>How much does Kineo cost?</UiLabel></h3></summary><p>{activeFreeFirstFilmOfferSentence(OFFER) ? <UiLabel>{`${activeFreeFirstFilmOfferSentence(OFFER)} `}</UiLabel> : null}<UiLabel>Kineo has three monthly plans: Starter at $</UiLabel>{usdPrice(TIER_PRICES.starter.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.starter}<UiLabel> credits, Creator at $</UiLabel>{usdPrice(TIER_PRICES.basic.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.basic}<UiLabel> credits and Studio at $</UiLabel>{usdPrice(TIER_PRICES.pro.usd)}<UiLabel> for </UiLabel>{TIER_CREDITS.pro}<UiLabel> credits. Credits are spent per video and how many a video costs depends on the engine you pick, so a Fast render and a cinematic film come out of the same balance at very different rates. </UiLabel><UiLabel>{CHECKOUT_CURRENCY_DISCLOSURE}</UiLabel><UiLabel>{` Every new account${GRANT_COUNTRY_CLAUSE} starts free with ${TRIAL_CREDITS_SHOWN} credits — ${TRIAL_FIRST_FILM_PHRASE}, no card.`}</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>Which AI video engines can I use in Kineo?</UiLabel></h3></summary><p><UiLabel>{VIDEO_ENGINE_COUNT_WORD}</UiLabel><UiLabel>, behind one interface and one balance: </UiLabel><UiLabel>{VIDEO_ENGINE_LIST_COPY}</UiLabel><UiLabel>. </UiLabel><UiLabel>{PAUSED_ENGINES_COPY}</UiLabel><UiLabel> You choose the engine per video, so a cheap explainer and a cinematic flagship can come out of the same account on the same day. Every clip on this page is a real render from the engine named on the card — the badge always tells the truth about which model made it.</UiLabel></p></details>
-            <details className="qa"><summary><h3><UiLabel>What is the best AI video generator for faceless YouTube channels?</UiLabel></h3></summary><p><UiLabel>It depends on whether you want stock footage assembled or footage generated. Tools like InVideo and AutoShorts cut stock clips to your script, which is cheaper and fine for talking-point videos. Kineo generates the footage with models such as Seedance 2.5 and Kling 4.0, keeps your narration word for word instead of rewriting it, and targets 60 seconds or more so the video qualifies for TikTok Creator Rewards. If your channel lives on visuals nobody else has, generation wins; if it lives on volume, stock is cheaper.</UiLabel></p></details>
-          </div>
-        </div>
-      </section>
-
-      </MobileDetails>
-
-      {/* Dono 23/12: "tem que ter pricing só no final". Os planos fecham a página. */}
-      {homeZero && <div className="hz">
-        <Planos signedIn={isSignedIn}
-          links={{
-            starter: { mensal: starterCheckoutHref, anual: annualHref('starter') },
-            basic: { mensal: creatorCheckoutHref, anual: annualHref('basic') },
-            pro: { mensal: studioCheckoutHref, anual: annualHref('pro') },
-          }}
-          incluido={{
-            starter: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.starter}</details>,
-            basic: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.basic}</details>,
-            pro: <details><summary><UiLabel>What’s included</UiLabel></summary>{planIncludes.pro}</details>,
-          }} />
-      </div>}
+      {!homeZero && perguntas}
 
       {/* KINEO-PAGINA-IGUAL-0411 — fundador 04/11: "queria deixar tudo igual". A barra fixa de quem não está logado saiu da home: 1 cadastro e 0 pagantes em 30 dias. */}
       {/* KINEO-LOGIN-MODAL-1410 — o modal de entrar/criar conta (abre pelos links marcados com data-auth-modal e por /?auth=…). */}

@@ -35,6 +35,8 @@ export const TEXTO_ZERO: Readonly<Record<string, readonly [es: string, de: strin
   'Create with Kineo': ['Crea con Kineo', 'Mit Kineo erstellen', 'Créer avec Kineo', 'Crea con Kineo'],
   Films: ['Películas', 'Filme', 'Films', 'Film'],
   Cartoons: ['Dibujos', 'Cartoons', 'Dessins animés', 'Cartoni'],
+  'About Kineo': ['Sobre Kineo', 'Über Kineo', 'À propos de Kineo', 'Informazioni su Kineo'],
+  'Comparisons, formats and questions': ['Comparaciones, formatos y preguntas', 'Vergleiche, Formate und Fragen', 'Comparatifs, formats et questions', 'Confronti, formati e domande'],
   'Install Kineo': ['Instalar Kineo', 'Kineo installieren', 'Installer Kineo', 'Installa Kineo'],
   'Use this idea': ['Usar esta idea', 'Idee verwenden', 'Utiliser cette idée', 'Usa questa idea'],
   'Make a cartoon': ['Crear un dibujo', 'Cartoon erstellen', 'Créer un dessin animé', 'Crea un cartone'],

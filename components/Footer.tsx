@@ -245,6 +245,7 @@ export default function Footer({ showStats = true, homeCompact = false }: { show
   return (
     <footer
       className="kineo-footer"
+      data-home={homeCompact ? '' : undefined}
       style={{
         borderTop: '1px solid rgba(255,255,255,.06)',
         padding: '32px 16px 28px',

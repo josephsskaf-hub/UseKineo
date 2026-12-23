@@ -549,6 +549,7 @@ export const DICT: Record<string, string> = {
   'Geography': 'Geografie',
   'Stoicism': 'Stoïcisme',
   'About Kineo': 'Over Kineo',
+  'Comparisons, formats and questions': 'Vergelijkingen, formaten en vragen',
   'How Kineo works': 'Zo werkt Kineo',
   'Formats, credits and common questions': 'Formaten, credits en veelgestelde vragen',
   'Writing your script': 'Je script wordt geschreven',

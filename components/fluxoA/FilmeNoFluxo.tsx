@@ -5,28 +5,30 @@ import { useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
-import CreateTabs from '@/components/create/CreateTabs'
 import GoogleNoTopo from '@/components/create/GoogleNoTopo'
-import { ATIVACAO_EVENTO_AVANCADO, ATIVACAO_EVENTO_CHIP, ATIVACAO_EVENTO_ORIGEM, IDEIAS_DE_UM_TOQUE, chipsDoFilme, type OrigemDoTexto } from '@/components/create/CaixaNovaDoFilme'
+import { ATIVACAO_EVENTO_AVANCADO, ATIVACAO_EVENTO_CHIP, ATIVACAO_EVENTO_ORIGEM, chipsDoFilme, type OrigemDoTexto } from '@/components/create/CaixaNovaDoFilme'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
-import { CREATE_EVENTS, CREATE_EXAMPLES, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
+import { CREATE_EVENTS, FILM_IDEA_MAX_CHARS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_PLACEHOLDER } from '@/lib/create/caixaNovaTexto'
 import { publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import type { FilmReference } from '@/lib/create/filmReference'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
 import { MOTOR_PADRAO } from '@/lib/create/motorOpcional'
 import { miniZero } from '@/lib/home/homeZeroCenas'
-import { Ajustes, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cartasDoTexto, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
+import Ideias from './Ideias'
+import { capaDaParede, trechoDaParede } from '@/lib/home/homeZeroParede'
+import { IDEIAS_DE_FILME } from './ideiasProntas'
 
 const CENAS = cenasDe('film')
 const ESTILOS: Record<string, string> = { photoreal: 'Realistic', animated3d: 'Cartoon', anime: 'Anime' }
 const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no) ? (no.props as Record<string, unknown>)[nome] : undefined
 
 /** Idea e Script do Film. O estado, as recusas, o preço e o pedido continuam sendo do StudioSimples. */
-export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
+export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const celular = useCelular()
   const advanced = useFilmAdvanced(c)
@@ -36,7 +38,9 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
   const [ideias, setIdeias] = useState(false)
   const cena = cenaPorId(cenaId) ?? CENAS[0]
   const temTexto = c.texto.trim().length > 0
-  const exemplos = CREATE_EXAMPLES.film
+  const [falta, setFalta] = useState(false)
+  /** A ideia pronta que a pessoa escolheu: o filme dela abre o roteiro, até outra cena ou um texto novo. */
+  const [pronta, setPronta] = useState<string | null>(null)
 
   useEffect(() => { guardarCena(cena.nome) }, [cena.nome])
 
@@ -81,26 +85,26 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
     else if (origem.current === null || ultimoTexto.current !== c.texto) { origem.current = ultimoTexto.current !== c.texto && c.texto.trim() ? 'pre_preenchido' : 'digitado'; editado.current = origem.current !== 'digitado' }
     else if (origem.current !== 'digitado') editado.current = true
     ultimoTexto.current = v
+    setFalta(false)
+    if (!v.trim()) setPronta(null)
     c.escrever(v)
   }
   function preencher(texto: string, de: OrigemDoTexto) {
     const v = texto.slice(0, FILM_IDEA_MAX_CHARS)
     origem.current = de; editado.current = false; ultimoTexto.current = v
     c.escrever(v)
+    setFalta(false)
     setIdeias(false)
   }
-  function usarIdeia(i: { id: string; ideia: string }, posicao: number) {
-    preencher(i.ideia, 'chip')
-    void trackEvent(ATIVACAO_EVENTO_CHIP, { idea: i.id, position: posicao, free_mode: modoGratis })
-    seguir()
-  }
-  function usarExemplo(e: { id: string; idea: string | null }) {
-    if (e.idea) preencher(e.idea, 'exemplo')
-    void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: e.id, box: 'caixa_nova' })
+  function usarIdeia(id: string, frase: string, posicao: number) {
+    preencher(ideiaDe(frase), 'chip')
+    setPronta(id)
+    void trackEvent(ATIVACAO_EVENTO_CHIP, { idea: id, position: posicao, free_mode: modoGratis })
     seguir()
   }
   function abrirCena(nome: string) {
     const nova = cenaPorId(nome)
+    setPronta(null)
     if (!nova) return
     setCenaId(nome)
     // A ideia da cena só entra se o campo está vazio ou guarda a ideia de outra cena.
@@ -108,9 +112,16 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
     void trackClosedEvent(CREATE_EVENTS.exampleClicked, { tab: 'film', example: nome, box: 'caixa_nova' })
   }
   function seguir() {
+    setFalta(false)
     setEtapa('script')
     window.scrollTo?.(0, 0)
     window.requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="studio-simple-generate"]')?.focus({ preventScroll: true }))
+  }
+  /** O botão está sempre aceso: sem texto, ele leva à caixa e diz o que falta. */
+  function pedir(texto: string) {
+    if (texto.trim()) { seguir(); return }
+    setFalta(true)
+    c.caixa.current?.focus()
   }
   function voltarAIdeia() {
     setEtapa('idea')
@@ -152,20 +163,23 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
   const frases = roteiro ? frasesDoTexto(c.texto) : []
-  const primeira = reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+  const primeira = pronta ? { imagem: capaDaParede(pronta), video: trechoDaParede(pronta) } : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+
+  const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
+    value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
+    onChange={e => escrever(e.target.value)}
+    onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } }} />
 
   return <Palco tela={etapa} luz={luzDaCena(cena.nome)} fundo={<Fundo filme={filmeDaCena(cena, celular)} apagado={roteiro} />}
     dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
-    <Topo passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} />
+    <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} />
     {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [cena, ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
-      {!roteiro && <CreateTabs active="film" showRecreate={showRecreate} showClip={showClip} signedIn={!c.visitor} />}
-      <h1 id="fa-titulo" className="fa-leitor">{t(roteiro ? 'Your script' : titulo)}</h1>
-      <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={temTexto ? tamanhoDoTexto(c.texto) : isChatGpt ? 'm' : 'g'} rows={1} dir="auto"
-        value={c.texto} aria-label={t('Your idea')} aria-describedby={roteiro ? undefined : 'fa-dica'} placeholder={t(titulo)}
-        onChange={e => escrever(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } }} />
-      {!roteiro && !temTexto && <p className="fa-suave" id="fa-dica">{t(CAIXA_NOVA_PLACEHOLDER)}</p>}
+      <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
+      {roteiro ? campo : <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
+        <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
+        <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(c.caixa.current?.value ?? c.texto)}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>
+      </>}>{campo}</CaixaDaIdeia>}
       {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
       {c.aviso && <p className="fa-aviso" role="alert">{c.aviso}</p>}
       {roteiro && <>
@@ -175,9 +189,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
         {oferta && <p className="fa-suave" data-standard-film-15s="">{oferta}.</p>}
       </>}
       <div className="fa-acoes">
-        {roteiro
-          ? <Vai data-testid="studio-simple-generate" onClick={gerar} disabled={!temTexto || advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')}</Vai>
-          : <Vai data-testid="fluxo-ideia-segue" onClick={seguir} disabled={!temTexto}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>}
+        {roteiro && <Vai data-testid="studio-simple-generate" onClick={gerar} disabled={!temTexto || advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')}</Vai>}
         <GoogleNoTopo c={c} />
       </div>
       {roteiro && !c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
@@ -189,24 +201,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={miniZero(x.nome)} alt="" />
       </button>)}
-      <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
     </nav>}
-    {ideias && <Ideias titulo={t('More ideas')} fechar={() => setIdeias(false)}>
-      <div className="fa-prontas" role="group" aria-label={t('Quick ideas')} data-cx-ideias="">{IDEIAS_DE_UM_TOQUE.map((i, n) => <button key={i.id} type="button" data-cx-ideia={i.id} onClick={() => usarIdeia(i, n + 1)}>{t(i.titulo)}</button>)}</div>
-      <div className="fa-grade">{exemplos.map(e => <button key={e.id} type="button" data-cx-exemplo={e.id} aria-label={`${t('Use idea')} · ${t(e.title)}`} onClick={() => usarExemplo(e)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={e.poster} alt="" loading="lazy" /><span>{t(e.title)}</span>
-      </button>)}</div>
-    </Ideias>}
+    {ideias && <Ideias fechar={() => setIdeias(false)} cartas={IDEIAS_DE_FILME.map((i, n) => ({ id: i.id, texto: t(i.frase), filme: i.id, dados: { 'data-cx-ideia': i.id }, usar: () => usarIdeia(i.id, i.frase, n + 1) }))} />}
   </Palco>
-}
-
-/** A gaveta das ideias prontas: escolher só preenche o texto. */
-export function Ideias({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: React.ReactNode }) {
-  const t = useFluxoCopy()
-  const caixa = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const d = caixa.current; if (d && !d.open) d.showModal() }, [])
-  return <dialog ref={caixa} className="fa-gaveta" aria-label={titulo} onClose={fechar} onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
-    <div><header><h2>{titulo}</h2><button type="button" aria-label={t('Close')} onClick={() => caixa.current?.close()}>×</button></header>{children}</div>
-  </dialog>
 }

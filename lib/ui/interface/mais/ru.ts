@@ -549,6 +549,7 @@ export const DICT: Record<string, string> = {
   'Geography': 'География',
   'Stoicism': 'Стоицизм',
   'About Kineo': 'О Kineo',
+  'Comparisons, formats and questions': 'Сравнения, форматы и вопросы',
   'How Kineo works': 'Как работает Kineo',
   'Formats, credits and common questions': 'Форматы, кредиты и частые вопросы',
   'Writing your script': 'Пишем ваш сценарий',

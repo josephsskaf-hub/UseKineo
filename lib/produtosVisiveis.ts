@@ -10,6 +10,8 @@ export const RECREATE_VISIVEL = false
 // Made with Kineo e avisos; as URLs seguem respondendo, pedidos e vídeos de anúncio já feitos seguem em My videos, e as páginas de conteúdo
 // citadas pelo ChatGPT (/ads/for/<segmento>, /ai-ugc-ads, /business…) seguem no ar com o texto intacto — só sai o link de navegação até elas.
 export const ADS_VISIVEL = false
+// Dono 23/12 12:43: "A imagem a gente pode tirar". false = a aba Image sai do menu; /create/image segue respondendo e a Library segue mostrando as imagens.
+export const IMAGEM_VISIVEL = false
 
 const caminho = (href: string): string => {
   const semOrigem = href.replace(/^https?:\/\/[^/]+/i, '')

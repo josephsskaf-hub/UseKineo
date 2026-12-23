@@ -1,6 +1,6 @@
 // O fluxo de criação em tela cheia (Idea, Cast, Script, Filming, Ready e Plans). Leve: lê os arquivos e executa as partes puras.
 // Uso: node scripts/test-fluxo-a-2312.mjs   (as contraprovas estragam cada regra na memória e exigem que o teste acuse)
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const ts = createRequire(import.meta.url)('typescript')
 
@@ -10,6 +10,7 @@ const nomes = [
   'lib/ui/fluxoACopy.json', 'lib/create/release.ts', 'lib/create/access.ts', 'app/create/[tab]/page.tsx', 'app/(dashboard)/studio/create/page.tsx',
   'app/(dashboard)/generate/GenerateClient.tsx', 'app/pricing/PricingClient.tsx', 'components/ConsentManager.tsx',
   'components/create/StudioNaMoldura.tsx', 'components/create/KidsCartoonNaCaixa.tsx', 'components/create/CaixaNovaDoFilme.tsx', 'components/create/CaixaNovaDoCartoon.tsx',
+  'lib/produtosVisiveis.ts', 'components/create/CreateTabs.tsx',
   'components/kidsCartoon/KidsCartoonTemplate.tsx', 'components/kidsCartoon/CartoonPlanDialog.tsx',
 ]
 const arquivos = Object.fromEntries(nomes.map(n => [n, readFileSync(new URL('../' + n, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]))
@@ -55,7 +56,7 @@ const REGRAS = {
   'o aviso de cookies tem lugar próprio nas três telas'(a) {
     return ['/create/film', '/create/cartoon', '/studio/create'].every(r => a['components/ConsentManager.tsx'].includes(`pathname === '${r}'`)) && [PASTA + 'FilmeNoFluxo.tsx', PASTA + 'CartoonNoFluxo.tsx', PASTA + 'Espera.tsx', 'app/(dashboard)/generate/GenerateClient.tsx'].every(n => a[n].includes('<LugarDoAviso'))
   },
-  'um saldo só na tela do filme'(a) { return /<Topo passo=\{passo\} semConta \/>/.test(a[PASTA + 'FilmeReal.tsx']) },
+  'um saldo só na tela do filme'(a) { return /<Topo produto="film" passo=\{passo\} semConta \/>/.test(a[PASTA + 'FilmeReal.tsx']) },
   'textos novos num arquivo só, sem português'(a) {
     const d = JSON.parse(a['lib/ui/fluxoACopy.json']), linguas = Object.keys(d)
     const chaves = Object.keys(d.es ?? {}).sort().join('|')
@@ -83,9 +84,31 @@ const REGRAS = {
       && /guardarCena\(cena\.nome\)/.test(a[PASTA + 'FilmeNoFluxo.tsx']) && /main\[data-fluxo-a-filme\]\{--luz:\$\{luz\}\}/.test(a[PASTA + 'FilmeReal.tsx']) && !/#8fd4dc/.test(a[PASTA + 'filmeReal.css'])
       && /quadro=\{telaDoFluxo === 'ready' \?/.test(a['app/(dashboard)/generate/GenerateClient.tsx'])
   },
-  'o título de Idea se lê sobre qualquer filme'(a) {
-    const c = a[PASTA + 'fluxoA.css']
-    return Number(c.match(/\[data-fa-tela=idea\] \.fa-texto::placeholder \{ opacity:(\.\d+)/)?.[1]) >= .9 && Number(c.match(/\[data-fa-tela=idea\] \.fa-coluna::before \{[^}]*rgba\(5,6,7,(\.\d+)\)/)?.[1]) >= .4
+  'a ideia tem uma caixa que se vê sobre qualquer filme'(a) {
+    const c = a[PASTA + 'fluxoA.css'], p = a[PASTA + 'Palco.tsx']
+    return Number(c.match(/\.fa \.fa-caixa \{[^}]*background:rgba\(9,12,14,(\.\d+)\)/)?.[1]) >= .7 && Number(c.match(/\.fa-caixa \.fa-texto::placeholder \{ opacity:(\.\d+)/)?.[1]) >= .55 && /\.fa-caixa:focus-within \{ box-shadow:inset 0 0 0 2px var\(--luz\)/.test(c)
+      && p.includes("matchMedia?.('(pointer: fine)').matches && !campo.current?.value") && ['FilmeNoFluxo.tsx', 'CartoonNoFluxo.tsx'].every(n => a[PASTA + n].includes('<CaixaDaIdeia') && a[PASTA + n].includes("'fa-pergunta'"))
+  },
+  'o botão da ideia nunca fica apagado e diz o que falta'(a) {
+    return ['FilmeNoFluxo.tsx', 'CartoonNoFluxo.tsx'].every(n => { const v = a[PASTA + n].match(/<Vai data-testid="fluxo-ideia-segue"[^\n]*/)?.[0] ?? ''; return v && !/disabled/.test(v) && /pedir\(/.test(v) && /if \(texto\.trim\(\)\)[^\n]*return \}\n\s+setFalta\(true\)/.test(a[PASTA + n]) })
+      && /role="alert">\{t\('Write your idea first, or pick an example\.'\)\}/.test(a[PASTA + 'Palco.tsx'])
+  },
+  'o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library'(a) {
+    const p = a[PASTA + 'Palco.tsx'], menu = p.slice(p.indexOf('export function Menu('), p.indexOf('export function Topo('))
+    return ["'/create/film', 'Films'", "'/create/cartoon', 'Cartoons'", '{!visitante && <Link href="/library"'].every(x => menu.includes(x)) && !/create\/image/.test(menu) && p.includes('<Menu produto={produto} visitante={visitante} />')
+      && /export const IMAGEM_VISIVEL = false/.test(a['lib/produtosVisiveis.ts']) && a['components/create/CreateTabs.tsx'].includes("(IMAGEM_VISIVEL || t.id !== 'image')")
+      && !/fa-menu[^}]*display:none/.test(a[PASTA + 'fluxoA.css'] + a[PASTA + 'filmeReal.css'])
+  },
+  'o passo só aparece depois da ideia e não parece menu'(a) {
+    const p = a[PASTA + 'Palco.tsx']
+    return p.includes("{passo && passo !== 'Idea' && <Regua") && p.includes('volta && <button') && !/PASSOS_DO_FLUXO\.map[^\n]*<(button|a|Link)/.test(p)
+  },
+  'cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria'(a) {
+    const d = JSON.parse(a['lib/ui/fluxoACopy.json']), COM_LETRA = ['mary', 'neve', 'alfabeto', 'vulcao', 'lua', 'aviao']
+    const { IDEIAS_DE_FILME, HISTORIAS_PRONTAS } = executar(a[PASTA + 'ideiasProntas.ts'], { cartoonWorld: { worldFor: id => ({ paths: [{ idea: 'historia ' + id }] }) } })
+    const tem = id => ['mp4', 'webp'].every(x => existsSync(new URL(`../public/home-zero/parede/${id}.${x}`, import.meta.url)))
+    return IDEIAS_DE_FILME.length === 10 && HISTORIAS_PRONTAS.length === 10 && [...IDEIAS_DE_FILME.map(i => i.id), ...HISTORIAS_PRONTAS.flatMap(h => h.filme ?? [])].every(id => tem(id) && !COM_LETRA.includes(id))
+      && [...IDEIAS_DE_FILME, ...HISTORIAS_PRONTAS].every(i => Object.values(d).every(l => l[i.frase])) && HISTORIAS_PRONTAS.every(h => h.ideia === 'historia ' + h.id)
   },
   'sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado'(a) {
     const g = a['app/(dashboard)/generate/GenerateClient.tsx'], re = g.match(/semEnfeite \? head\.title\.replace\((\/.+?\/u), ''\) : head\.title/)
@@ -113,7 +136,14 @@ const CONTRAPROVAS = [
   ['os planos usam o botão e o destino de sempre', troca('app/pricing/PricingClient.tsx', 'onBuy={handleBuy}', 'onBuy={() => {}}')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'FilmeNoFluxo.tsx', 'guardarCena(cena.nome)', 'void 0')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'luz.ts', '* 145 + 105', '* 90')],
-  ['o título de Idea se lê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'rgba(5,6,7,.42); filter:blur(56px)', 'rgba(5,6,7,.1); filter:blur(56px)')],
+  ['a ideia tem uma caixa que se vê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'background:rgba(9,12,14,.82)', 'background:rgba(9,12,14,.1)')],
+  ['o botão da ideia nunca fica apagado e diz o que falta', troca(PASTA + 'CartoonNoFluxo.tsx', '<Vai data-testid="fluxo-ideia-segue"', '<Vai data-testid="fluxo-ideia-segue" disabled={semTexto}')],
+  ['o botão da ideia nunca fica apagado e diz o que falta', troca(PASTA + 'FilmeNoFluxo.tsx', 'setFalta(true)', 'void 0')],
+  ['o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library', troca(PASTA + 'Palco.tsx', '{!visitante && <Link href="/library"', '{<Link href="/library"')],
+  ['o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library', troca('lib/produtosVisiveis.ts', 'IMAGEM_VISIVEL = false', 'IMAGEM_VISIVEL = true')],
+  ['o passo só aparece depois da ideia e não parece menu', troca(PASTA + 'Palco.tsx', "passo !== 'Idea' && ", '')],
+  ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', "id: 'trem'", "id: 'mary'")],
+  ['cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria', troca(PASTA + 'ideiasProntas.ts', 'Is afraid of his own fire.', 'Fears fire.')],
   ['sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado', troca('app/(dashboard)/generate/GenerateClient.tsx', 'semEnfeite={fluxoA}', 'semEnfeite')],
 ]
 

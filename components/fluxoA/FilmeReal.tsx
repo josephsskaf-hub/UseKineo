@@ -11,7 +11,7 @@ export function TopoDoFilme({ passo, quadro }: { passo: PassoDoFluxo; quadro?: s
   const luz = useLuzDoFilme(quadro)
   return <div className="fa fa-so-topo">
     <style dangerouslySetInnerHTML={{ __html: `[data-dashboard-moldura]:has(main[data-fluxo-a-filme]),main[data-fluxo-a-filme]{--luz:${luz}}` }} />
-    <Topo passo={passo} semConta />
+    <Topo produto="film" passo={passo} semConta />
   </div>
 }
 

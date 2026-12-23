@@ -1,5 +1,5 @@
 /* As telas reais do filme dentro do fluxo em tela cheia. Só desenho: nada some, nada muda de função. */
-/* O saldo, a compra de créditos e a conta da casca ficam no mesmo lugar do fluxo; marca e abas saem porque a régua entra. */
+/* O saldo, a compra de créditos e a conta da casca ficam no mesmo lugar do fluxo; marca e abas saem porque o menu do fluxo entra. */
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) { position:relative; background:#050607!important; }
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] { --rc-accent:var(--luz); --accent:var(--luz); position:absolute; inset:0 0 auto; z-index:21; min-height:0!important; border:0!important; background:none!important; pointer-events:none; }
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .rc-nav.ct-nav.ct-nav.ct-nav { display:flex; flex-flow:row nowrap!important; justify-content:flex-end; align-items:center; height:76px; min-height:0; margin:0; padding:0 clamp(20px,3.6vw,72px)!important; border:0!important; background:none!important; }
@@ -9,15 +9,18 @@
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > main { padding-bottom:0; }
 main.fluxo-filme.fluxo-filme.fluxo-filme.fluxo-filme[data-fluxo-a-filme] {
   --ink:#eef1f3; --soft:rgba(226,232,236,.7); --fundo:#050607; --folha:#12171a; --fio:rgba(255,255,255,.16); --danger:#ff9c9c;
-  --g:clamp(20px,3.6vw,72px); --topo:76px; --e:cubic-bezier(.2,.85,.2,1);
+  --g:clamp(20px,3.6vw,72px); --barra:76px; --topo:var(--barra); --e:cubic-bezier(.2,.85,.2,1);
   --rc-bg:var(--fundo); --rc-card:var(--folha); --rc-panel:var(--folha); --rc-line:var(--fio); --rc-border:var(--fio); --rc-text:var(--ink); --rc-body:var(--ink); --rc-muted:var(--soft); --rc-accent:var(--luz); --rc-primary:var(--luz); --rc-on-primary:#0a0d0f; --rc-input:rgba(255,255,255,.06);
   --bg:var(--fundo); --card:var(--folha); --card2:#1a2024; --border:var(--fio); --border2:var(--fio); --text:var(--ink); --text2:var(--ink); --muted:var(--soft); --muted2:var(--soft); --accent:var(--luz); --accent-soft:rgba(143,212,220,.12); --on-accent:#0a0d0f; --sp-text:var(--ink); --sp-muted:var(--soft); --sp-paper:var(--folha); --sp-action:var(--luz);
   color-scheme:dark; position:relative; box-sizing:border-box; width:100%!important; max-width:none!important; min-height:100svh; margin:0!important; padding:var(--topo) var(--g) 64px!important; border:0!important; border-radius:0!important; box-shadow:none!important;
   background:radial-gradient(70% 60% at 18% 30%,color-mix(in srgb,var(--luz) 9%,transparent),transparent 70%),var(--fundo)!important; color:var(--ink); font-family:Manrope,Arial,sans-serif;
 }
+main.fluxo-filme.fluxo-filme.fluxo-filme.fluxo-filme[data-fluxo-a-filme]:has(.fa-passo) { --topo:calc(var(--barra) + 38px); }
 main[data-fluxo-a-filme]::before { content:none!important; }
 main[data-fluxo-a-filme] :is(.kc-hero,.kc-story,.kc-delivery) { --kc-amber:var(--luz); --kc-cream:var(--ink); --kc-bg:transparent; --kc-serif:Manrope,Arial,sans-serif; font-family:Manrope,Arial,sans-serif; }
 .fa.fa-so-topo { position:absolute; inset:0 0 auto; z-index:20; height:var(--topo); }
+/* A conta vem da casca, por cima: o menu para antes dela. */
+.fa.fa-so-topo .fa-topo { padding-inline-end:0; }
 main[data-fluxo-a-filme] .ff-regua { display:none!important; }
 main[data-fluxo-a-filme] .ff-titulo { max-width:14em; font-size:clamp(38px,4.6vw,84px)!important; font-weight:500!important; line-height:1.02; letter-spacing:-.05em; font-family:inherit!important; }
 main[data-fluxo-a-filme] .ff-sub { max-width:40em; font-size:clamp(17px,1.25vw,21px)!important; line-height:1.45; }
@@ -104,8 +107,8 @@ main[data-fluxo-a-filme=ready] .ff-mais > summary { justify-content:flex-start; 
 main[data-fluxo-a-filme=ready] .ff-mais[open] { align-items:stretch; }
 
 @media (max-width:860px) {
-  [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .rc-nav.ct-nav.ct-nav.ct-nav { height:64px; padding-inline:20px!important; }
-  main.fluxo-filme.fluxo-filme.fluxo-filme.fluxo-filme[data-fluxo-a-filme] { --topo:64px; padding-inline:20px!important; }
+  [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .rc-nav.ct-nav.ct-nav.ct-nav { height:58px; padding-inline:20px!important; }
+  main.fluxo-filme.fluxo-filme.fluxo-filme.fluxo-filme[data-fluxo-a-filme] { --barra:102px; padding-inline:20px!important; }
   main.fluxo-filme.fluxo-filme.fluxo-filme.fluxo-filme[data-fluxo-a-filme=filming] { padding:0!important; }
   main[data-fluxo-a-filme=ready] .kc-delivery { grid-template-columns:minmax(0,1fr); gap:20px; min-height:0; }
   main[data-fluxo-a-filme=ready] .kc-hero .kc-media { grid-row:auto; justify-self:center; height:min(56svh,520px)!important; max-width:100%; }
@@ -123,9 +126,6 @@ main[data-fluxo-a-filme] .kineo-consent { max-width:560px!important; margin:18px
 /* O raio do saldo na luz do fluxo */
 [data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .kineo-bolt { color:var(--luz)!important; }
 @media (max-width:860px) {
-  .fa.fa-so-topo .fa-topo .fa-regua { gap:8px; align-items:center; justify-content:flex-start; margin-inline-end:170px; }
-  .fa.fa-so-topo .fa-topo .fa-regua li:not([aria-current]) :is(button,span) { justify-content:center; min-width:20px; font-size:0; }
-  .fa.fa-so-topo .fa-topo .fa-regua li:not([aria-current]) :is(button,span)::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
   main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-gerar.ff-gerar { width:100%; padding:0 20px!important; }
   main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena-linha.ff-cena-linha { gap:12px; }
   main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena .ff-cena-n { min-width:62px; }
