@@ -139,6 +139,9 @@ main.fluxo-filme[data-um-quadro]::before{display:none}
 main.fluxo-filme[data-um-quadro]:has(.done-result .ff-mais:not([open])) > .done-result ~ *{display:none!important}
 .fluxo-filme .kc-delivery:has([data-same-film-offer]) { width:100%; min-width:0; }
 .fluxo-filme .kc-delivery > [data-same-film-offer] { box-sizing:border-box; max-width:580px; margin:16px auto 0!important; padding:18px 18px 2px!important; border-color:var(--border)!important; box-shadow:none!important; }
+.fluxo-filme .ready-episode-kicker { margin:0; font-size:13px; font-weight:600; line-height:1.4; color:var(--muted); }
+.fluxo-filme .ready-episode-title { margin:4px 0 0; font-size:clamp(20px,2.8vw,24px); font-weight:700; letter-spacing:-.03em; line-height:1.2; color:var(--text); text-wrap:balance; overflow-wrap:anywhere; }
+.fluxo-filme .ready-episode-covers { margin:8px 0 0; font-size:14px; line-height:1.45; color:var(--muted2); text-wrap:balance; }
 .same-film-price { margin-top: 8px; font-size: 15px; font-weight: 650; line-height: 1.45; color: var(--text); text-wrap: balance; }
 .same-film-welcome { margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font-size: 0.8125rem; line-height: 1.4; color: var(--text); }
 .same-film-welcome span { color: var(--muted); white-space: nowrap; }

@@ -190,6 +190,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
+import { readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
@@ -15180,11 +15181,12 @@ export default function GenerateClient({
   // Keep the player and free MP4 outside this slot. Only replace the longer-film
   // offer on a playable, marked, free delivery. The server verifies the copy.
   const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null) : null
+  const readyEpisode = readyEpisodeTitle(publicVideoId, nextEpisode)
   const readyOfferForFilm = (ordinaryOffer: React.ReactNode) =>
     sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
       ? <SameFilmDownloadOffer key={`ready:${initialUserId}:${publicVideoId}`} actor={initialUserId}
           film={publicVideoId} language={capacityLocale} campaign={intentCampaign} placement="ready"
-          impression={sameFilmImpression} confirmPlan={postFilmPlans}
+          impression={sameFilmImpression} confirmPlan={postFilmPlans} episodeTitle={readyEpisode}
           fallback={sameFilmRequested ? undefined : ordinaryOffer} />
       : ordinaryOffer
 
