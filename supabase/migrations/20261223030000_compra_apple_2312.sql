@@ -67,12 +67,23 @@ create table if not exists public.apple_decisions (
   primary key (environment, transaction_id)
 );
 
+-- Gasto que o gatilho não conseguiu descontar da cota da Apple (o saldo foi gravado). Sem vínculo com outra tabela, para não falhar junto.
+create table if not exists public.apple_track_misses (
+  n bigint generated always as identity primary key,
+  user_id uuid not null,
+  spent integer not null,
+  error text,
+  created_at timestamptz not null default now()
+);
+create index if not exists apple_track_misses_user_idx on public.apple_track_misses (user_id);
+
 alter table public.apple_events enable row level security;
 alter table public.apple_subscriptions enable row level security;
 alter table public.apple_grants enable row level security;
 alter table public.apple_decisions enable row level security;
-revoke all on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions from public, anon, authenticated;
-grant select, insert, update, delete on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions to service_role;
+alter table public.apple_track_misses enable row level security;
+revoke all on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions, public.apple_track_misses from public, anon, authenticated;
+grant select, insert, update, delete on table public.apple_events, public.apple_subscriptions, public.apple_grants, public.apple_decisions, public.apple_track_misses to service_role;
 
 create or replace function public.apple_plan_rank(p_plan text) returns integer
 language sql immutable set search_path to '' as $$
@@ -97,13 +108,34 @@ language sql stable set search_path to '' as $$
     'dodo:' || p.dodo_subscription_id, 'paddle:' || p.paddle_subscription_id)
 $$;
 
--- Ordem das travas em todas as funções: assinatura da Apple, conta, linha da conta, linhas da Apple.
+-- Gasto da conta: sai da concessão mais antiga da Apple para a mais nova. Quem chama já segura a linha da conta.
+create or replace function public.apple_spend(p_user uuid, p_spent integer) returns void
+language sql security definer set search_path to '' as $$
+  update public.apple_grants g set remaining = g.remaining - x.sai
+    from (select a.key, least(a.remaining, greatest(0, p_spent - coalesce(sum(a.remaining) over (order by a.n rows between unbounded preceding and 1 preceding), 0)))::integer as sai
+            from public.apple_grants a where a.user_id = p_user and a.remaining > 0) x
+   where g.key = x.key and x.sai > 0
+$$;
+
+-- Desconta o que o gatilho deixou anotado. Aqui o erro sobe: sem a conta certa, nenhum reembolso é calculado e a Apple reenvia.
+create or replace function public.apple_settle(p_user uuid) returns void
+language plpgsql security definer set search_path to '' as $$
+declare falta integer;
+begin
+  with d as (delete from public.apple_track_misses where user_id = p_user returning spent)
+  select least(coalesce(sum(spent), 0), 2147483647)::integer into falta from d;
+  if falta > 0 then perform public.apple_spend(p_user, falta); end if;
+end $$;
+
+-- Ordem das travas em todas as funções: assinatura da Apple, conta, LINHA DA CONTA (profiles), linhas da Apple (apple_subscriptions, apple_grants).
+-- É a mesma ordem do débito: ele grava profiles e só depois o gatilho toca apple_grants. Nenhuma função mexe em apple_grants antes desta chamada.
 create or replace function public.apple_lock_user(p_user uuid) returns void
 language plpgsql security definer set search_path to '' as $$
 begin
   if p_user is null then return; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('apple_grant:' || p_user::text, 0));
   perform 1 from public.profiles where id = p_user for update;
+  perform public.apple_settle(p_user);
 end $$;
 
 -- Tira o plano só se ele veio desta assinatura e nenhuma outra da Apple está viva. Quem também paga em outro trilho volta ao plano de lá.
@@ -280,6 +312,7 @@ begin
 end $$;
 
 -- Última decisão da Apple sobre a transação (reembolsada ou reembolso desfeito), pela data em que ela assinou, seja qual for a ordem de chegada.
+-- A Apple mantém o signedDate quando reenvia um aviso e manda usar o mais recente (developer.apple.com/documentation/appstoreservernotifications/signeddate).
 -- 'stale' = mais velha que a guardada: não mexe em nada. 'same' = repetida: só anda a data. 'new' = aplicar. Na mesma data vale o desfeito,
 -- porque só se desfaz um reembolso que já existe. Quem chama já segura a trava da assinatura.
 create or replace function public.apple_decide(p_environment text, p_transaction_id text, p_state text, p_signed timestamptz) returns text
@@ -404,9 +437,15 @@ begin
   if pg_catalog.current_setting('kineo.apple_write', true) = '1' then return new; end if;
   -- Aqui dentro current_user é o dono da função; quem pediu está em "role" (é o que o PostgREST troca a cada pedido).
   navegador := pg_catalog.current_setting('role', true) in ('authenticated', 'anon');
-  select s.plan into plano from public.apple_subscriptions s
-   where s.user_id = new.id and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)
-   order by public.apple_plan_rank(s.plan) desc limit 1;
+  -- Esta leitura roda em toda conta: se falhar, a gravação segue como veio. Com Apple viva, erro daqui em diante sobe e o outro trilho reenvia.
+  begin
+    select s.plan into plano from public.apple_subscriptions s
+     where s.user_id = new.id and public.apple_sub_alive(s.status, s.expires_at, s.grace_until)
+     order by public.apple_plan_rank(s.plan) desc limit 1;
+  exception when others then
+    raise warning 'apple_keep_plan %: % (%)', new.id, sqlerrm, sqlstate;
+    return new;
+  end;
   if plano is null then return new; end if;
   if navegador then
     if new.plan is not distinct from old.plan and new.is_pro is not distinct from old.is_pro then return new; end if;
@@ -427,33 +466,37 @@ drop trigger if exists zz_apple_keep_plan on public.profiles;
 create trigger zz_apple_keep_plan before update of plan, is_pro on public.profiles for each row
   execute function public.apple_keep_plan();
 
--- Quanto do saldo ainda veio da Apple. Só acompanha: não muda saldo nem débito, e em conta sem crédito da Apple não acha linha nenhuma.
--- 'spent': saldo caiu, por qualquer caminho; sai primeiro da Apple, da concessão mais antiga para a mais nova.
--- 'other_rail': o servidor gravou plano pago de conta com vínculo de outro trilho. A cota de lá pode ter coberto a da Apple sem o saldo se mexer,
--- então dali em diante nada do que está na conta conta como da Apple. O navegador não aciona esta.
+-- Quanto do saldo ainda veio da Apple. Só acompanha: não muda saldo nem débito, sai logo em conta sem crédito da Apple e nunca derruba a gravação.
+-- 'spent': o saldo caiu, por qualquer caminho; sai primeiro da Apple. 'replaced': outro trilho gravou plano pago e baixou o saldo na mesma escrita,
+-- ou seja, trocou o saldo inteiro pela cota de lá: do que era da Apple não sobra nada. Regravar plano sem baixar saldo não mexe em nada.
+-- Se a conta falhar, o gasto vai para apple_track_misses e é descontado antes de qualquer decisão da Apple sobre a conta (apple_settle).
 create or replace function public.apple_track_balance() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare gasto integer;
+declare gasto integer := coalesce(old.video_credits, 0) - case when tg_argv[0] = 'replaced' then 0 else coalesce(new.video_credits, 0) end;
 begin
   if pg_catalog.current_setting('kineo.apple_write', true) = '1' then return null; end if;
-  if tg_argv[0] = 'other_rail' then
-    if pg_catalog.current_setting('role', true) in ('authenticated', 'anon') or public.apple_other_links(new) = '' then return null; end if;
-    update public.apple_grants set remaining = 0 where user_id = new.id and remaining > 0;
-    return null;
-  end if;
-  gasto := coalesce(old.video_credits, 0) - coalesce(new.video_credits, 0);
-  update public.apple_grants g set remaining = g.remaining - x.sai
-    from (select a.key, least(a.remaining, greatest(0, gasto - coalesce(sum(a.remaining) over (order by a.n rows between unbounded preceding and 1 preceding), 0)))::integer as sai
-            from public.apple_grants a where a.user_id = new.id and a.remaining > 0) x
-   where g.key = x.key and x.sai > 0;
+  if tg_argv[0] = 'replaced' and pg_catalog.current_setting('role', true) in ('authenticated', 'anon') then return null; end if;
+  begin
+    if not exists (select 1 from public.apple_grants where user_id = new.id and remaining > 0) then return null; end if;
+    if tg_argv[0] = 'replaced' and public.apple_other_links(new) = '' then return null; end if;
+    perform public.apple_spend(new.id, gasto);
+  exception when others then
+    raise warning 'apple_track_balance %: % (%)', new.id, sqlerrm, sqlstate;
+    begin
+      insert into public.apple_track_misses (user_id, spent, error) values (new.id, gasto, sqlstate || ' ' || sqlerrm);
+    exception when others then
+      raise warning 'apple_track_balance % not recorded, spent %: % (%)', new.id, gasto, sqlerrm, sqlstate;
+    end;
+  end;
   return null;
 end $$;
 drop trigger if exists zz_apple_track_spent on public.profiles;
 create trigger zz_apple_track_spent after update of video_credits on public.profiles for each row
   when (coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0)) execute function public.apple_track_balance('spent');
-drop trigger if exists zz_apple_track_other_rail on public.profiles;
-create trigger zz_apple_track_other_rail after update of plan, is_pro on public.profiles for each row
-  when (new.is_pro and new.plan <> 'free') execute function public.apple_track_balance('other_rail');
+drop trigger if exists zz_apple_track_replaced on public.profiles;
+create trigger zz_apple_track_replaced after update of plan, is_pro on public.profiles for each row
+  when (new.is_pro and new.plan <> 'free' and coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0))
+  execute function public.apple_track_balance('replaced');
 
 revoke all on function public.apple_plan_rank(text), public.apple_sub_alive(text, timestamptz, timestamptz), public.apple_other_links(public.profiles),
   public.apple_lock_user(uuid), public.apple_drop_plan(uuid, text, text, text),
@@ -461,7 +504,7 @@ revoke all on function public.apple_plan_rank(text), public.apple_sub_alive(text
   public.apple_set_state(text, text, text, boolean, text, timestamptz, timestamptz, timestamptz), public.apple_expire_due(text, text),
   public.apple_revert_transaction(text, text, text, timestamptz), public.apple_restore_transaction(text, text, text, timestamptz),
   public.apple_refill_month(text, text, integer, integer), public.apple_keep_plan(), public.apple_track_balance(),
-  public.apple_decide(text, text, text, timestamptz), public.apple_close_quota(text, text, text) from public, anon, authenticated;
+  public.apple_decide(text, text, text, timestamptz), public.apple_close_quota(text, text, text), public.apple_spend(uuid, integer), public.apple_settle(uuid) from public, anon, authenticated;
 grant execute on function
   public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz),
   public.apple_set_state(text, text, text, boolean, text, timestamptz, timestamptz, timestamptz), public.apple_expire_due(text, text),
