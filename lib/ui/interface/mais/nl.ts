@@ -949,4 +949,5 @@ export const DICT: Record<string, string> = {
   'started just now': 'net begonnen',
   'started {1} min ago': '{1} min geleden begonnen',
   'Create your first cartoon': 'Maak je eerste cartoon',
+  'Details': 'Details',
 }

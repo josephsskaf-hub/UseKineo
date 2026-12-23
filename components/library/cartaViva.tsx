@@ -36,7 +36,7 @@ export function useCartaViva(grade: RefObject<HTMLElement>, cartas: string, livr
 }
 
 /** A imagem da carta. O vídeo só nasce quando ela toca. Filme sem capa mostra o primeiro quadro, e só quando chega perto da tela. */
-export function CartaMidia({ src, capa, viva }: { src: string | null; capa: string | null; viva: boolean }) {
+export function CartaMidia({ src, capa, viva, aoAcabar }: { src: string | null; capa: string | null; viva: boolean; aoAcabar?: () => void }) {
   const caixa = useRef<HTMLSpanElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [perto, setPerto] = useState(false)
@@ -58,7 +58,7 @@ export function CartaMidia({ src, capa, viva }: { src: string | null; capa: stri
   return <span ref={caixa} className="la-midia">
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {capa && <img src={capa} alt="" loading="lazy" decoding="async" />}
-    {monta && <video ref={video} src={comPrimeiroQuadro(src!)} poster={capa ?? undefined} muted loop playsInline preload={capa ? 'auto' : 'metadata'} aria-hidden="true" tabIndex={-1} />}
+    {monta && <video ref={video} src={comPrimeiroQuadro(src!)} poster={capa ?? undefined} muted loop={!aoAcabar} onEnded={aoAcabar} playsInline preload={capa ? 'auto' : 'metadata'} aria-hidden="true" tabIndex={-1} />}
   </span>
 }
 
