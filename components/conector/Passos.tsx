@@ -27,7 +27,7 @@ export default function Passos() {
         <h3>{titulo}</h3>
         <p>{texto}</p>
         {i === 0 && <div className="cnx-botoes"><Adiciona a={assistente} forte lugar="steps" /></div>}
-        {i === 0 && assistente === 'claude' && <p className="cnx-reserva">Window empty? <CopiaEndereco /><br />Add it once on a computer, then ask from your phone too.</p>}
+        {i === 0 && assistente === 'claude' && <p className="cnx-reserva">Window empty? <CopiaEndereco /></p>}
       </li>)}
     </ol>
     {assistente === 'chatgpt' && <p className="cnx-nota">Want ChatGPT to start the film itself? {CHATGPT_STUDIO_ACCESS_EN} <a href={'#' + CLAUDE_STUDIO_CONNECT_ANCHOR}>Set up Kineo Studio</a></p>}

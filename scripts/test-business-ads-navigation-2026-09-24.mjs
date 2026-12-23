@@ -30,7 +30,7 @@ check('focused mobile omits Ads', focused(mobile))
 // KINEO-HOME-REMODELA-2010 — reancorado 20/10, fundador: "esses vão ser os quatro principais, e ao lado vai ser o MCP do Claude e do GPT… more tools a gente vai cancelar" — Images e Spaces saíram do topo (rodapé).
 // KINEO-PRICING-NO-MENU-1911 — em 19/11 às 19:38 o fundador moveu Pricing para a lista, depois de Claude & ChatGPT.
 const direita = nav.slice(nav.indexOf('class="nav-right"'), nav.indexOf('id="mobile-nav-menu"'))
-const desktopDestinations = ['data-nav-item="video"', 'href="/create/cartoon"', 'href="/kineo-in-claude"', 'href="/pricing" data-nav-item="pricing"']
+const desktopDestinations = ['data-nav-item="video"', 'href="/create/cartoon"', 'href="/claude-connector"', 'href="/pricing" data-nav-item="pricing"']
 const positions = desktopDestinations.map(href => desktop.indexOf(href))
 check('top menu order: Films · Cartoons · Claude & ChatGPT · Pricing, all in the list', positions.every((pos, i) => pos >= 0 && (i === 0 || pos > positions[i - 1])) && !direita.includes('data-nav-item="pricing"') && !desktop.includes('href="/images') && !desktop.includes('href="/spaces"'))
 check('/ads/new sends visitors to the public door, never /login', /redirect\(visitante \? adsV2Href\(searchParams\) : adsPublicHref\(searchParams\)\)/.test(read('app/(dashboard)/ads/new/page.tsx')))
