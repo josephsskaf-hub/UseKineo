@@ -28,7 +28,7 @@ type Props = {
 }
 
 export default function CartoonPlanDialog({ previousChoice, rememberChoice, character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
-  const t = cartoonPlanCopy(useInterfaceLanguage())
+  const t = cartoonPlanCopy(useInterfaceLanguage('avisos'))
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const actor = useAccountActor()
   const dialog = useRef<HTMLDialogElement>(null)

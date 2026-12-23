@@ -36,7 +36,7 @@ export default function FilmReadyReveal({ film, requestedId, oferta, from, retry
 }) {
   const reveal = useRef<HTMLElement>(null)
   const videoId = film?.id
-  const language = useInterfaceLanguage()
+  const language = useInterfaceLanguage('avisos')
   const labels = sameFilmCopy(language, 'standard', null)
   const impression = useRef<SameFilmImpression | null>(null)
   const returned = useRef<string | null>(null)

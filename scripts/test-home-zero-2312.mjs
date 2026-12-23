@@ -243,7 +243,7 @@ const broken = [
   [F.cast, "bright yellow hooded raincoat", "red coat", /sheet tilly/],
   [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
   [F.opening, '!signedIn && SHOWCASE_FREE_FILM_LINE', 'SHOWCASE_FREE_FILM_LINE', /account sees no visitor line/],
-  [F.opening, 'data-home-free="">{SHOWCASE_FREE_FILM_LINE}', 'data-home-free="">{"1st film free"}', /free film by the button/],
+  [F.opening, 'data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}', 'data-home-free="">{"1st film free"}', /free film by the button/],
   [F.plans, 'TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS', 'TIER_CREDITS[tier] / 5', /shorts starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],

@@ -8,6 +8,10 @@ const copy = {
   de: ['Wörter', 'Für 15 Sekunden empfehlen wir etwa', 'Du kannst den Text vor dem Erstellen kürzen.', 'Text bearbeiten'],
   fr: ['mots', 'Pour 15 secondes, visez environ', 'Vous pouvez raccourcir le texte avant la création.', 'Modifier le texte'],
   it: ['parole', 'Per 15 secondi, prova a usare circa', 'Puoi accorciare il testo prima di generare il video.', 'Modifica il testo'],
+  ru: ['слов', 'Для 15 секунд лучше около', 'Текст можно сократить до создания.', 'Изменить текст'],
+  he: ['מילים', 'ל-15 שניות כדאי בערך', 'אפשר לקצר את הטקסט לפני היצירה.', 'עריכת התסריט'],
+  nl: ['woorden', 'Voor 15 seconden kun je mikken op ongeveer', 'Je kunt de tekst inkorten voor je de video maakt.', 'Tekst bewerken'],
+  pl: ['słów', 'Na 15 sekund najlepiej około', 'Możesz skrócić tekst przed stworzeniem filmu.', 'Edytuj tekst'],
 }
 
 export function ShortSpeechHint({ ui, language, duration, script, onEdit }: {

@@ -186,6 +186,10 @@ const expiredCopy: Record<string, string> = {
   de: 'Die Szenenplanung hat zu lange gedauert. Prüfe dein Skript und versuche es erneut. Die Videogenerierung wurde nicht gestartet.',
   fr: 'La préparation des scènes a pris trop de temps. Vérifiez votre script ici et réessayez. La génération de la vidéo n’a pas démarré.',
   it: 'La preparazione delle scene ha richiesto troppo tempo. Rileggi il copione e riprova. La generazione del video non è iniziata.',
+  ru: 'Планирование сцен заняло слишком много времени. Ваш сценарий здесь. Проверьте его и попробуйте снова. Эта попытка не ушла в работу.',
+  he: 'תכנון הסצנות לקח יותר מדי זמן. התסריט שלך עדיין כאן. בדקו אותו ונסו שוב. הניסיון הזה לא נשלח ליצירה.',
+  nl: 'Het plannen van de scènes duurde te lang. Je script staat hier nog. Controleer het en probeer het opnieuw. Deze poging is niet gestart.',
+  pl: 'Planowanie scen trwało zbyt długo. Twój scenariusz nadal tu jest. Sprawdź go i spróbuj ponownie. Ta próba nie została wysłana do realizacji.',
 }
 export function scenePlanExpiredMessage(locale: string) {
   return expiredCopy[locale.split(/[-_]/)[0].toLowerCase()] ?? expiredCopy.en
@@ -199,6 +203,10 @@ export function scriptExpiredMessage(locale: string) {
     de: 'Das Skript hat zu lange gedauert. Deine Idee ist noch da. Versuche es erneut.',
     fr: 'Le scénario a pris trop de temps. Votre idée est toujours là. Réessayez quand vous voulez.',
     it: 'La scrittura ha richiesto troppo tempo. La tua idea è ancora qui. Riprova quando vuoi.',
+    ru: 'Сценарий писался слишком долго. Ваша идея по-прежнему здесь. Попробуйте снова, когда будете готовы.',
+    he: 'כתיבת התסריט לקחה יותר מדי זמן. הרעיון שלך עדיין כאן. נסו שוב מתי שנוח.',
+    nl: 'Het script duurde te lang. Je idee staat hier nog. Probeer het opnieuw wanneer je wilt.',
+    pl: 'Pisanie scenariusza trwało zbyt długo. Twój pomysł nadal tu jest. Spróbuj ponownie, kiedy chcesz.',
   }
   return copy[locale.split(/[-_]/)[0].toLowerCase()] ?? copy.en
 }
@@ -210,6 +218,10 @@ const checkCopy: Record<string, string> = {
   fr: 'Impossible de vérifier la vidéo précédente. Vérifiez son état dans la bibliothèque avant de réessayer.',
   it: 'Impossibile verificare il video precedente. Controlla il suo stato nella Libreria prima di riprovare.',
   de: 'Das vorherige Video konnte nicht geprüft werden. Prüfe seinen Status in der Bibliothek, bevor du es erneut versuchst.',
+  ru: 'Не удалось проверить предыдущее видео. Посмотрите его статус в Библиотеке, прежде чем пробовать снова.',
+  he: 'לא הצלחנו לבדוק את הסרטון הקודם. בדקו את המצב שלו בספרייה לפני ניסיון נוסף.',
+  nl: 'We konden je vorige video niet controleren. Bekijk de status in de Bibliotheek voordat je het opnieuw probeert.',
+  pl: 'Nie udało się sprawdzić poprzedniego filmu. Zobacz jego status w Bibliotece, zanim spróbujesz ponownie.',
 }
 export function renderCheckMessage(locale: string) {
   return checkCopy[locale.split(/[-_]/)[0].toLowerCase()] ?? checkCopy.en

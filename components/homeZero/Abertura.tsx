@@ -147,7 +147,7 @@ export default function Abertura({ signedIn, openingOwner, play }: {
             {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
             <div className="hz-linha">
               <button className="hz-vai" type="submit">{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
-              {!signedIn && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{SHOWCASE_FREE_FILM_LINE}</p>}
+              {!signedIn && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p>}
               {controls}
             </div>
           </form>

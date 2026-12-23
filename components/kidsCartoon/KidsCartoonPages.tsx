@@ -198,7 +198,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
       {ld(faqLd)}{ld(howToLd)}
       <PublicSiteHeader currentPath={path} />
       <div className="kug-wrap">
-        <Link className="kug-language" href={pt ? KIDS_EN_PATH : KIDS_PT_PATH} hrefLang={pt ? 'en' : 'pt-BR'}>{pt ? 'English' : 'Português'}</Link>
+        {pt && <Link className="kug-language" href={KIDS_EN_PATH} hrefLang="en">English</Link>}
         <header className="kug-hero">
           <div>
             <p className="kug-eyebrow">{c.eyebrow}</p>
