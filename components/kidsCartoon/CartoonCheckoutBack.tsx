@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { purchasedEditorHref } from '@/lib/create/editorAttemptClient'
 import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
 
@@ -32,7 +33,7 @@ export default function CartoonCheckoutBack() {
       }}
       style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 12, padding: '8px 20px',
         background: '#ffb45a', borderRadius: 12, fontWeight: 750, color: '#21160a', textDecoration: 'none' }}>
-      <span aria-hidden="true">←&nbsp;</span>{cartoonPlanCopy(lang).back}
+      <span aria-hidden="true">{interfaceLanguageIsRtl(lang) ? '→' : '←'}&nbsp;</span>{cartoonPlanCopy(lang).back}
     </a>
   )
 }

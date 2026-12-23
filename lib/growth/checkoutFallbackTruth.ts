@@ -46,11 +46,11 @@ const recovery = {
     active: 'Ваш план уже активен. Управлять им можно в аккаунте.', dismiss: 'Закрыть',
   },
   he: {
-    verify: 'בדקו את התוכנית בחשבון שלך לפני תשלום נוסף.',
+    verify: 'בדקו את התוכנית בחשבון שלכם לפני תשלום נוסף.',
     ready: 'דף התשלום מוכן', review: 'בדקו את הפרטים לפני התשלום.', first: 'חיוב ראשון',
     continue: 'המשך לתשלום', retry: 'דף התשלום נפתח לאט מדי', again: 'לנסות שוב תשלום מאובטח',
     unknown: 'לא הצלחנו לאשר את דף התשלום. בדקו את החיבור ונסו שוב.',
-    active: 'התוכנית שלך כבר פעילה. אפשר לנהל אותה בחשבון.', dismiss: 'סגירה',
+    active: 'התוכנית שלכם כבר פעילה. אפשר לנהל אותה בחשבון.', dismiss: 'סגירה',
   },
   nl: {
     verify: 'Controleer je plan in je account voordat je opnieuw betaalt.',
@@ -112,7 +112,7 @@ export function checkoutFallbackCopy({
   return {
     title: confirmed ? words.ready : words.retry,
     detail: confirmed ? plan + words.review : words.unknown,
-    actionLabel: action + ' →',
+    actionLabel: action + (language === 'he' ? ' ←' : ' →'),
     actionAriaLabel: action,
     regionAriaLabel: confirmed ? words.ready : words.retry,
     dismiss: words.dismiss,

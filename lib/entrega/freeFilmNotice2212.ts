@@ -40,8 +40,8 @@ const COPY: Record<string, FreeFilmNoticeCopy> = {
   fr: {
     title: 'Film gratuit indisponible pour le moment',
     body: 'Nous ne pouvons pas lancer un film gratuit pour cette demande. Aucun crédit n’a été utilisé.',
-    again: 'Réessayer maintenant n’y changera rien. Pour créer des films maintenant, choisis une offre.',
-    plans: 'Voir les offres', library: 'Mes vidéos', missing: 'Ton premier film n’est jamais arrivé ?', support: 'Écrire au support',
+    again: 'Réessayer maintenant n’y changera rien. Pour créer des films maintenant, choisissez une offre.',
+    plans: 'Voir les offres', library: 'Mes vidéos', missing: 'Votre premier film n’est jamais arrivé ?', support: 'Écrire au support',
   },
   it: {
     title: 'Film gratuito non disponibile al momento',
@@ -59,7 +59,7 @@ const COPY: Record<string, FreeFilmNoticeCopy> = {
     title: 'סרט חינם לא זמין כרגע',
     body: 'אי אפשר להתחיל סרט חינם עבור הבקשה הזו. לא נוצלו קרדיטים.',
     again: 'לחיצה חוזרת על יצירה לא תשנה את זה כרגע. כדי ליצור סרטים עכשיו, בחרו תוכנית.',
-    plans: 'לתוכניות', library: 'הסרטונים שלי', missing: 'הסרט הראשון שלך לא הגיע?', support: 'כתבו לתמיכה',
+    plans: 'לתוכניות', library: 'הסרטונים שלי', missing: 'הסרט הראשון שלכם לא הגיע?', support: 'כתבו לתמיכה',
   },
   nl: {
     title: 'Gratis film nu niet beschikbaar',
