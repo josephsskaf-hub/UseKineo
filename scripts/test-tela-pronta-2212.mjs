@@ -84,7 +84,7 @@ ok('slot: eligible opens with the episode; no episode or another film keeps the 
 // 4. The offer component: same checkout, same events, one new field
 async function mount({ title = episode.title, placement = 'ready', status = 'stored' } = {}) {
   let i = 0, observe = null
-  const state = [], effects = [], events = [], checkouts = [], impression = { current: null }, node = {}
+  const state = [], effects = [], events = [], checkouts = [], saves = [], impression = { current: null }, node = {}
   const hooks = {
     useState(v) { const k = i++; if (!(k in state)) state[k] = v; return [state[k], x => { state[k] = typeof x === 'function' ? x(state[k]) : x }] },
     useRef(v) { const k = i++; return state[k] ??= { current: v } },
@@ -96,16 +96,17 @@ async function mount({ title = episode.title, placement = 'ready', status = 'sto
     '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, error: null, launch: (tier, url) => { checkouts.push({ tier, url }); return true } }) },
     './useSameFilmQuote': { useSameFilmQuote: () => ({ ready: true, currency: 'usd', region: 'standard', deadline: null, remaining: () => 0 }) },
     '@/lib/growth/ofertaMesmoFilme0712': policy, '@/lib/growth/telaPronta2212': rules,
+    '@/lib/growth/voltaEpisodio2212': { savePaidEpisode: (...kept) => { saves.push(kept) } },
   }, { document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }, performance: { now: () => 0 },
     IntersectionObserver: class { constructor(cb) { observe = cb } observe() {} unobserve() {} disconnect() {} },
     fetch: async () => ({ ok: true, json: async () => ({ video_id: film, status, checkout_ready: true }) }) })
   const paint = next => { i = 0; if (next !== undefined) title = next
-    const el = SameFilmDownloadOffer({ actor, film, language: 'en', campaign: null, impression, placement, episodeTitle: title, fallback: 'ordinary' })
+    const el = SameFilmDownloadOffer({ actor, film, language: 'en', campaign: null, impression, placement, episodeTitle: title, episodeScript: title ? episode.script : null, fallback: 'ordinary' })
     if (el?.props?.impressionRef) el.props.impressionRef.current = node
     for (const e of effects.splice(0)) e()
     return el }
   paint(); await new Promise(r => setImmediate(r))
-  return { el: paint(), paint, events, checkouts, show: () => observe([{ isIntersecting: true, intersectionRatio: 1 }]) }
+  return { el: paint(), paint, events, checkouts, saves, show: () => observe([{ isIntersecting: true, intersectionRatio: 1 }]) }
 }
 const withEpisode = await mount()
 withEpisode.show(); withEpisode.show(); withEpisode.el.props.onBuy()
@@ -115,6 +116,8 @@ const plain = await mount({ title: null })
 plain.show(); plain.el.props.onBuy()
 assert.ok(plain.events.every(e => e.meta.layout === 'clean_copy') && plain.el.props.episode === null)
 assert.deepEqual(withEpisode.checkouts, plain.checkouts, 'The checkout is untouched')
+assert.deepEqual(withEpisode.saves.map(s => [s[0], s[1], s[2].title, s[2].script]), [[actor, film, episode.title, episode.script]])
+assert.deepEqual(plain.saves, [[actor, film, null]], 'Without the episode a purchase keeps nothing')
 const late = await mount({ title: null })
 late.show(); late.paint(episode.title); late.show(); late.show()
 assert.deepEqual(late.events.map(e => e.meta.layout), ['clean_copy', 'next_episode_2212'], 'An episode that arrives late counts once in its own layout')

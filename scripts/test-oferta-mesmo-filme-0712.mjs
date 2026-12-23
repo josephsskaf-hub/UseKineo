@@ -132,7 +132,7 @@ async function mount(s,policy,answer,{code=200,variant='en',deadline=null}={}){
     '@/lib/analytics':{trackEvent:event},'@/lib/checkoutTelemetry':{useCheckoutLaunch:()=>launch},
     './useSameFilmQuote':{useSameFilmQuote:()=>({ready:true,currency:'usd',region:'standard',deadline,remaining:()=>Math.max(0,(deadline??0)-now)})},
     '@/lib/checkoutPricing':canonical,'@/lib/growth/ofertaMesmoFilme0712':policy,
-    '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts')}
+    '@/lib/growth/telaPronta2212':fromProduct('lib/growth/telaPronta2212.ts'),'@/lib/growth/voltaEpisodio2212':{savePaidEpisode:()=>{}}}
   const globals={document:doc,performance:{now:()=>now},IntersectionObserver:class{constructor(cb){observer=cb}observe(){}disconnect(){}unobserve(){}},
     fetch:async(url,opts)=>{calls.push({url,opts});assert(opts.credentials==='same-origin'&&opts.cache==='no-store');return url.includes('/library/offer-currency')?{ok:true,json:async()=>({settlement_currency:'usd'})}:{ok:code===200,json:async()=>answer}}}
   const {SameFilmDownloadOffer}=load(s[componentFile],componentFile,imports,globals)

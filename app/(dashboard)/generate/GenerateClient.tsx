@@ -15186,7 +15186,7 @@ export default function GenerateClient({
     sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
       ? <SameFilmDownloadOffer key={`ready:${initialUserId}:${publicVideoId}`} actor={initialUserId}
           film={publicVideoId} language={capacityLocale} campaign={intentCampaign} placement="ready"
-          impression={sameFilmImpression} confirmPlan={postFilmPlans} episodeTitle={readyEpisode}
+          impression={sameFilmImpression} confirmPlan={postFilmPlans} episodeTitle={readyEpisode} episodeScript={readyEpisode ? nextEpisode?.script : null}
           fallback={sameFilmRequested ? undefined : ordinaryOffer} />
       : ordinaryOffer
 

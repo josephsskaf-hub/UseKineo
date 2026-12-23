@@ -57,7 +57,8 @@ export function readyEpisodeCopy(language: string, title: string | null,
   shortCost: number = creditCostForDuration('cinematic_ai', true, SHORT_FILM_SECONDS)) {
   const shorts = shortCost > 0 ? Math.floor(credits / shortCost) : 0
   if (!title || !(cost > 0) || cost > credits || shorts < 2) return null
-  const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
+  const base = language.toLowerCase().split('-')[0]
+  const t = Object.hasOwn(copy, base) ? copy[base as keyof typeof copy] : copy.en
   return {
     title, kicker: t.kicker, included: t.included,
     covers: t.covers.replace('{seconds}', String(NEXT_EPISODE_SECONDS)).replace('{shorts}', String(shorts))

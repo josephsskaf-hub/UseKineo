@@ -74,7 +74,9 @@ function boundary(s,props,{holder=owner,post,bytes,wait,swapSilently}={}){
     static revokeObjectURL(id){blobs.delete(id)}
   }
   const imports={'react':listeners,'react/jsx-runtime':jsx,'next/link':clientModule(link),'@/components/InterfaceLanguage':{useInterfaceLanguage:()=>'en'},
-    '@/lib/supabase/client':{createClient:()=>({auth})},'@/lib/videoDownload':{ehBlobDeVideo:t=>t==='video/mp4'}}
+    '@/lib/supabase/client':{createClient:()=>({auth})},'@/lib/videoDownload':{ehBlobDeVideo:t=>t==='video/mp4'},
+    '@/lib/proximoEpisodioCliente':{abrirProximoEpisodio:noop,useProximoEpisodioEmVoo:()=>null,useProximoEpisodioVisto:noop},
+    '@/lib/growth/voltaEpisodio2212':{readPaidEpisode:()=>null}}
   const globals={URL:ObjectUrl,process:{env:{NEXT_PUBLIC_SUPABASE_URL:SUPA}},
     setTimeout(fn,ms){const key=++now;timers.set(key,{fn,ms});return key},clearTimeout:key=>timers.delete(key),
     document:{body:{appendChild:noop},createElement(tag){assert.equal(tag,'a');return {remove:noop,click(){downloads.push({file:this.download,blob:blobs.get(this.href)})}}}},

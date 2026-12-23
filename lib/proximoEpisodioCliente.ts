@@ -14,7 +14,7 @@ import { EPISODIO_DA_TELA_MAX_CHARS, NEXT_EPISODE_CLICKED_EVENT, NEXT_EPISODE_LI
 import { EPISODE_CREDIT_ENABLED, forgetEpisodeChoice, rememberEpisodeChoice, type CompletedParent } from '@/lib/offers/continuationEpisodeChoice'
 
 /** 'library_card' = cartão do /library (HistoryClient embutido); 'history_card' = o mesmo cartão no /history (My Videos). */
-export type SuperficieDoEpisodio = 'library_card' | 'history_card' | 'done_screen_top'
+export type SuperficieDoEpisodio = 'library_card' | 'history_card' | 'done_screen_top' | 'receipt_return'
 
 // Um clique de cada vez: com uma ideia sendo escrita, outro clique (no mesmo filme ou em outro cartão) não dispara outra
 // chamada — e a tela MOSTRA isso: KINEO-PROXIMO-EPISODIO-0111 (revisão) — o escritor chama o GPT na hora para o filme de mais

@@ -5,12 +5,13 @@ import { DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { savePaidEpisode } from '@/lib/growth/voltaEpisodio2212'
 import { CLEAN_COPY_LAYOUT, NEXT_EPISODE_LAYOUT, readyEpisodeCopy } from '@/lib/growth/telaPronta2212'
 import { useSameFilmQuote } from './useSameFilmQuote'
 
 type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
-export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download', episodeTitle = null }: {
+export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download', episodeTitle = null, episodeScript = null }: {
   actor: string
   film: string
   language: string
@@ -21,6 +22,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   placement?: 'ready' | 'download' | 'checkout_return'
   /** The episode already written for this film. Only the ready slot opens with it. */
   episodeTitle?: string | null
+  episodeScript?: string | null
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
@@ -102,6 +104,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
     onBuy={() => {
       if (text.welcome && quote.remaining() <= 0) return
       const clicked = metadata()
+      savePaidEpisode(actor, film, episode && episodeTitle && episodeScript ? { title: episodeTitle, script: episodeScript } : null)
       if (checkout.launch('starter', '/api/stripe/checkout?' + params.toString(), clicked)) {
         void trackEvent(SAME_FILM_EVENTS.plan, clicked)
       }

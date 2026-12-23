@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { createClient } from '@/lib/supabase/client'
 import { ehBlobDeVideo } from '@/lib/videoDownload'
+import { abrirProximoEpisodio, useProximoEpisodioEmVoo, useProximoEpisodioVisto } from '@/lib/proximoEpisodioCliente'
+import { atEpisodeLength, paidEpisodeFallback, readPaidEpisode, type PaidEpisode } from '@/lib/growth/voltaEpisodio2212'
 
 const text = {
   en: {
@@ -19,6 +21,9 @@ const text = {
     again: 'Download MP4 again',
     check: 'Check again',
     library: 'Library',
+    episode: 'Your next episode is written',
+    open: 'Open this episode',
+    opening: 'Opening…',
   },
   de: {
     title: 'Dein Film ohne Wasserzeichen',
@@ -32,6 +37,9 @@ const text = {
     again: 'MP4 erneut herunterladen',
     check: 'Erneut prüfen',
     library: 'Bibliothek',
+    episode: 'Deine nächste Folge ist geschrieben',
+    open: 'Diese Folge öffnen',
+    opening: 'Wird geöffnet…',
   },
   fr: {
     title: 'Votre film sans filigrane',
@@ -45,6 +53,9 @@ const text = {
     again: 'Télécharger à nouveau le MP4',
     check: 'Vérifier à nouveau',
     library: 'Bibliothèque',
+    episode: 'Votre prochain épisode est écrit',
+    open: 'Ouvrir cet épisode',
+    opening: 'Ouverture…',
   },
   es: {
     title: 'Tu película sin marca de agua',
@@ -58,6 +69,9 @@ const text = {
     again: 'Volver a descargar el MP4',
     check: 'Volver a comprobar',
     library: 'Biblioteca',
+    episode: 'Tu próximo episodio está escrito',
+    open: 'Abrir este episodio',
+    opening: 'Abriendo…',
   },
 }
 type ReceiptState = 'checking' | 'payment' | 'preparing' | 'saving' | 'sent' | 'failed' | 'unavailable'
@@ -82,6 +96,14 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
   const valid = enabled && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(video) && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(session)
   const [state, setState] = useState<ReceiptState>(valid ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
+  const [paid, setPaid] = useState(false)
+  const [saved, setSaved] = useState<PaidEpisode | null>(null)
+  // The paid film comes first: leaving earlier would cut its download.
+  const episode = valid && (state === 'sent' || (state === 'failed' && paid)) ? saved : null
+  const opening = useProximoEpisodioEmVoo() === video
+  useProximoEpisodioVisto('receipt_return', episode ? 1 : 0, video)
+
+  useEffect(() => { setSaved(valid ? readPaidEpisode(owner, video) : null) }, [valid, owner, video])
 
   useEffect(() => {
     if (!valid) return
@@ -117,6 +139,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         if (signal.aborted) return
         if (response.status === 202 && (receipt?.status === 'awaiting_payment' || receipt?.status === 'pending')) {
           setState(receipt.status === 'awaiting_payment' ? 'payment' : 'preparing')
+          if (receipt.status === 'pending') setPaid(true)
           const delay = Number.isFinite(receipt.retry_after_ms) ? Math.min(15000, Math.max(1000, receipt.retry_after_ms)) : 5000
           next = setTimeout(() => { void receive() }, delay)
           return
@@ -127,6 +150,7 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
         }
         const href = privateFileHref(receipt.url, owner)
         if (!href || !await sameOwner()) { if (!signal.aborted) stop('unavailable'); return }
+        setPaid(true)
         setState('saving')
         const file = await fetch(href, { credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'error', signal })
         if (!file.ok) throw new Error('Clean file unavailable')
@@ -153,7 +177,14 @@ export default function SameFilmReceiptReturn({ owner, video, session, enabled }
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--text)]">
       <h1 className="text-xl font-bold">{t.title}</h1>
       <p className="my-4 text-sm" role="status" aria-live="polite">{t[valid ? state : 'unavailable']}</p>
-      {valid && (state === 'failed' || state === 'sent') && <button type="button" className="mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]" onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
+      {valid && (state === 'failed' || state === 'sent') && <button type="button" className={episode ? 'mb-4 block min-h-11 rounded-xl border border-[var(--border)] px-4 py-3 font-semibold' : 'mb-4 block rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)]'} onClick={() => setAttempt(n => n + 1)}>{state === 'sent' ? t.again : t.check}</button>}
+      {episode && <div className="mb-4 border-t border-[var(--border)] pt-4" data-paid-episode="">
+        <p className="text-sm">{t.episode}</p>
+        <h2 className="my-2 text-lg font-bold" style={{ overflowWrap: 'anywhere' }}>{episode.title}</h2>
+        <button type="button" disabled={opening} aria-busy={opening} className="block min-h-11 rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--bg)] disabled:opacity-60"
+          onClick={() => { void abrirProximoEpisodio({ surface: 'receipt_return', videoId: video, fallbackHref: paidEpisodeFallback(video, episode, language), language,
+            episodio: episode, navegar: href => window.location.assign(atEpisodeLength(href)) }) }}>{opening ? t.opening : t.open}</button>
+      </div>}
       <Link className="text-sm underline" href="/library">{t.library}</Link>
     </section>
   </main>
