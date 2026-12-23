@@ -1,9 +1,9 @@
-import { CENAS_ZERO, capaZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
+import { CENAS_ZERO, capaZero, cenaZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { LUZ_PADRAO, type Carta, type Filme } from './Palco'
 
 // As cenas do fluxo são as mesmas da abertura da home. Vídeo novo lá aparece aqui.
 export const cenasDe = (tipo: 'film' | 'cartoon') => CENAS_ZERO.filter(c => c.tipo === tipo)
-export const cenaPorId = (id?: string | null) => CENAS_ZERO.find(c => c.nome === id)
+export const cenaPorId = cenaZero
 export const luzDaCena = (id?: string | null) => cenaPorId(id)?.cor ?? LUZ_PADRAO
 
 export const filmeDaCena = (cena: CenaZero, celular = false): Filme => ({

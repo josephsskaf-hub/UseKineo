@@ -252,6 +252,12 @@ html[dir=rtl] .klp.edition-home .hz :is(.hz-nome strong,.hz-plano p.hz-depois) {
   html .klp.edition-home .hz .hz-abre { grid-template-columns:minmax(0,1fr); gap:20px; align-content:end; padding:90px var(--hz-g) 20px; }
   .hz .hz-capa :is(img,video), .hz .hz-fundos img { object-position:var(--foco-p); }
   .hz .hz-sombra { background:linear-gradient(0deg,rgba(5,6,7,.96) 0,rgba(5,6,7,.62) 46%,transparent 74%); }
+  /* Em pé, o filme ocupa a parte de cima e some no escuro: o título não cobre o rosto. */
+  @media (orientation:portrait) {
+    .hz .hz-capa { background:var(--hz-fundo); }
+    .hz .hz-capa :is(img,video) { height:76%; -webkit-mask-image:linear-gradient(#000 74%,transparent); mask-image:linear-gradient(#000 74%,transparent); }
+    .hz .hz-sombra { background:linear-gradient(0deg,rgba(5,6,7,.9) 0,rgba(5,6,7,.44) 46%,transparent 66%); }
+  }
   .hz .hz-campo { font-size:calc(clamp(34px,10.4vw,54px) * var(--f,1)); max-height:46vh; }
   .hz .hz-linha { margin-top:18px; gap:4px; }
   html .klp.edition-home .hz .hz-vai { width:100%; justify-content:center; height:68px; font-size:22px; }

@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CENAS_ZERO, capaZero } from '@/lib/home/homeZeroCenas'
+import { capaZero, cenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { celular, useEmCena } from './emCena'
 
-const cena = (nome: string) => CENAS_ZERO.find(c => c.nome === nome)!
+const cena = (nome: string) => cenaZero(nome)!
 const FUNDOS = [cena('tigre'), cena('raposinha'), cena('astronauta')]
 const TEXTOS = ['A narrated film from one idea or script', 'Turn one character into a series', 'Make films from the chat']
 

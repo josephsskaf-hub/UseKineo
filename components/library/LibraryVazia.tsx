@@ -4,12 +4,12 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
-import { CENAS_ZERO, capaZero, videoZero } from '@/lib/home/homeZeroCenas'
+import { capaZero, cenaZero, videoZero } from '@/lib/home/homeZeroCenas'
 import { trackEvent } from '@/lib/analytics'
 import Baralho from './Baralho'
 import FilmesEmAndamento, { type FilmeEmAndamento } from './FilmesEmAndamento'
 
-const EXEMPLOS = ['baleia', 'raposinha', 'tigre', 'robo'].flatMap(n => CENAS_ZERO.filter(c => c.nome === n))
+const EXEMPLOS = ['baleia', 'raposinha', 'tigre', 'robo'].map(n => cenaZero(n)!)
   .map(c => ({ id: c.nome, nome: c.nome, capa: capaZero(c.nome, true), src: videoZero(c.nome, true) }))
 
 /** Ninguém tem filme no primeiro dia: a tela diz o que vai morar aqui e leva às duas criações. Com o primeiro já sendo feito, ela mostra em que pé ele está. */
