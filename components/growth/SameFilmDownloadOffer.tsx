@@ -5,11 +5,12 @@ import { DownloadUpsellCard } from '@/components/growth/DownloadUpsell'
 import { trackEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
+import { CLEAN_COPY_LAYOUT, NEXT_EPISODE_LAYOUT, readyEpisodeCopy } from '@/lib/growth/telaPronta2212'
 import { useSameFilmQuote } from './useSameFilmQuote'
 
 type Status = SameFilmImpression['kind'] | 'loading' | 'unavailable' | 'error'
 
-export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download' }: {
+export function SameFilmDownloadOffer({ actor, film, language, campaign, impression, confirmPlan, fallback, placement = 'download', episodeTitle = null }: {
   actor: string
   film: string
   language: string
@@ -18,6 +19,8 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   confirmPlan?: boolean
   fallback?: ReactNode
   placement?: 'ready' | 'download' | 'checkout_return'
+  /** The episode already written for this film. Only the ready slot opens with it. */
+  episodeTitle?: string | null
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
@@ -26,6 +29,8 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const checkout = useCheckoutLaunch('same_film_download')
   const msLeft = quote.remaining()
   const text = sameFilmCopy(language, quote.region, quote.currency, msLeft)
+  const episode = placement === 'ready' ? readyEpisodeCopy(language, episodeTitle) : null
+  const layout = episode ? NEXT_EPISODE_LAYOUT : CLEAN_COPY_LAYOUT
   // Never leave a confirmation for a different currency or first payment open.
   const priceKey = text.sub + (text.welcome?.terms ?? '')
 
@@ -51,16 +56,18 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   useEffect(() => {
     const element = root.current
     if (!element || !quote.ready || (status !== 'stored' && status !== 'reexport') || typeof IntersectionObserver === 'undefined') return
-    const alreadySeen = () => impression.current?.actor === actor && impression.current.film === film
-    if (impression.current?.actor === actor && impression.current.film === film) {
+    // One impression per film and layout: the episode may arrive after the card is already on screen.
+    const alreadySeen = () => impression.current?.actor === actor && impression.current.film === film &&
+      (placement !== 'ready' || (impression.current.layout ?? CLEAN_COPY_LAYOUT) === layout)
+    if (impression.current && alreadySeen()) {
       impression.current.deadline = quote.deadline
       return
     }
     const observer = new IntersectionObserver(entries => {
       if (alreadySeen() || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)) return
       observer.disconnect()
-      impression.current = { actor, film, kind: status, deadline: quote.deadline }
-      void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', placement, video_id: film, clean_copy: status,
+      impression.current = { actor, film, kind: status, deadline: quote.deadline, layout }
+      void trackEvent(SAME_FILM_EVENTS.seen, { version: SAME_FILM_VERSION, surface: 'done_screen', placement, layout, video_id: film, clean_copy: status,
         ...sameFilmPriceMetadata(quote.deadline !== null && quote.deadline > performance.now()) })
     }, { threshold: 0.5 })
     const recheck = () => {
@@ -69,7 +76,7 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
     observer.observe(element)
     document.addEventListener('visibilitychange', recheck)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', recheck) }
-  }, [actor, film, status, impression, quote.ready, quote.deadline, priceKey, placement])
+  }, [actor, film, status, impression, quote.ready, quote.deadline, priceKey, placement, layout])
 
   if (status === 'loading') return null
   if (status === 'unavailable') return fallback ?? null
@@ -82,10 +89,10 @@ export function SameFilmDownloadOffer({ actor, film, language, campaign, impress
   const params = new URLSearchParams({ tier: 'starter', billing: 'monthly', intro: '1', return: 'wm', video_id: film })
   const plans = new URLSearchParams()
   if (campaign) { params.set('intent_campaign', campaign); plans.set('intent_campaign', campaign) }
-  const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', placement, video_id: film, clean_copy: status, tier: 'starter',
+  const metadata = () => ({ version: SAME_FILM_VERSION, surface: 'done_screen', placement, layout, video_id: film, clean_copy: status, tier: 'starter',
     ...sameFilmPriceMetadata(quote.remaining() > 0) })
   return <DownloadUpsellCard key={priceKey} sameFilm copy={text} placement={placement} surface="done_screen_top" videoId={film}
-    confirmPlan={confirmPlan}
+    confirmPlan={confirmPlan} episode={episode}
     expired={quote.deadline !== null && msLeft <= 0}
     showReexportNotice={status === 'reexport'} impressionRef={root}
     pending={checkout.pending !== null} error={checkout.error}
