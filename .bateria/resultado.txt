@@ -1,0 +1,95 @@
+execucao 51433945306 · tipos success
+
+## RESUMO
+total 139 · verdes 63 · novos 0 · vermelhos nos dois 76 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-citacoes-paginas-2311.mjs
+test-studio-heroi-2026-09-30.mjs
+test-watch-home-1311.mjs
+test-estilo-filme-ui-2511.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-reteste-1510.mjs
+test-citacoes-formatos-2411.mjs
+test-kids-sem-oferta-0411.mjs
+test-saida-regiao-2026-10-07.mjs
+test-clipes-tres-2026-10-06.mjs
+test-clipes-2026-09-29.mjs
+test-galeria-home-2710.mjs
+test-ads-marcas-1510.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-fluxo2-0411.mjs
+test-language-navigation.mjs
+test-modelos-openai-inventario-1410.mjs
+test-ready-notice-studio-review.mjs
+test-watch-precos-1311.mjs
+test-afiliados-40-2026-10-06.mjs
+test-atores-ia-1310.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citacoes-c4-0612.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-motores-saem-0511.mjs
+test-pais-sem-gratis-1310.mjs
+test-veo-desligado-1711.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-ads-consertos-1410.mjs
+test-consentimento-1610.mjs
+test-avatar-appearance.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-editorial-selo-15s-0312.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-shopify-app-1310.mjs
+test-vitrine-paginas-1011.mjs
+test-hidratacao-style-1911.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-avulso-unico-3110.mjs
+test-citacoes-client-boundary-2411.mjs
+test-duas-portas-1310.mjs
+test-interface-language.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-restauracao-2026-09-09.mjs
+test-versao-60s-1310.mjs
+test-home-limpa-1410.mjs
+test-equipe-business-2026-10-10.mjs
+test-admin-jornada-1510.mjs
+test-agency-appearance.mjs
+test-chegada-texto-shorts-1012.mjs
+test-close-real-ajuste-1910.mjs
+test-home-remodela-2010.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-claras-2110.mjs
+test-recreate-trava-1011.mjs
+test-selo-citacoes-0212.mjs
+test-anual-2mes-2026-10-08.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-mcp-studio-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-home-mosaico-2910.mjs
+test-data-cache-no-store.mjs
+test-gpt-handoff-verdade.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-caixa-presente-0511.mjs
+test-close-real-1910.mjs
+test-home-clips-first-2026-10-05.mjs
+test-llm-fallback-2026-09-28.mjs
+test-seedance-sai-1111.mjs
+test-works-with-claude-2026-09-30.mjs
+test-checkout-clareza-1610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-mcp-pagina-2026-09-30.mjs
+   Error: desfaz KINEO-PAGINAS-IA-CLARAS-# em app/claude-connector/page.tsx: fonte divergente
+
+## AUSENTES
+nenhum
