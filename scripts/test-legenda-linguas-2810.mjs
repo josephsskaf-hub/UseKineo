@@ -287,7 +287,8 @@ function ligacao(route, unlock, lib) {
   const iBuild = route.indexOf('        whisperWords: legendaWords,')
   r.ordem = iGrafia > 0 && iInteiro > iGrafia && iLegenda > iInteiro && iBuild > iLegenda
   r.unlock = /\n        whisperWords: whisperWords \? grafiaDoRoteiro\(whisperWords, scaledScript\) : whisperWords,\n/.test(unlock.replace(/\r\n/g, '\n')) &&
-    /export function grafiaDoRoteiro[^{]*\{\n\s*return roteiroInteiroNaLegenda\(alinharGrafiaDoRoteiro\(words, roteiro\)\.words, roteiro\)\.words/.test(lib.replace(/\r\n/g, '\n'))
+    /export function grafiaDoRoteiro[^{]*\{\n\s*return marcarFimDeFraseDoRoteiro\(grafiaInteira\(words, roteiro\), roteiro\)/.test(lib.replace(/\r\n/g, '\n')) && // KINEO-LEGENDA-FIM-DE-FRASE-2312 — a marca vai por fora; o roteiro inteiro continua dentro
+    /function grafiaInteira[^{]*\{\n\s*return roteiroInteiroNaLegenda\(alinharGrafiaDoRoteiro\(words, roteiro\)\.words, roteiro\)\.words/.test(lib.replace(/\r\n/g, '\n'))
   return r
 }
 

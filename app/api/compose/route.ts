@@ -72,6 +72,7 @@ import { COMPOSE_STAGE_TIMING_EVENT, cronometroDaMontagem } from '@/lib/tempoDaM
 import { captionStyleOverrides, isAdCaptionStyle, isCaptionElement } from '@/lib/ads/adStyle' // KINEO-ADS-ESTILO-2026-09-26
 import { alinharGrafiaDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-GRAFIA-DO-ROTEIRO-2026-09-28
 import { roteiroInteiroNaLegenda } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-LINGUAS-2810
+import { marcarFimDeFraseDoRoteiro } from '@/lib/captionScriptSpelling' // KINEO-LEGENDA-FIM-DE-FRASE-2312
 import { inRepairPilot, repairTinyGaps } from '@/lib/cinematic/sceneRepair'
 import { reviewTimeline, shortStandardCut } from '@/lib/cinematic/deliveryReview'
 import { narrationEndCheck, restoreNarrationTail } from '@/lib/cinematic/finalNarrationCheck'
@@ -3705,6 +3706,7 @@ export async function POST(req: NextRequest) {
       console.log(`[compose] legenda com a grafia do roteiro: ${grafia.motivo} ancoras=${grafia.ancoras}/${grafia.palavrasDoRoteiro} trocadas=${grafia.trocadas} mantidos=${grafia.trechosMantidos}`)
     }
     if (grafia) { const inteiro = roteiroInteiroNaLegenda(grafia.words, scaledScript); if (inteiro.aplicada) grafia.words = inteiro.words; if (inteiro.motivo !== 'ja_inteiro') console.log(`[compose] KINEO-LEGENDA-LINGUAS-2810 roteiro inteiro na legenda: ${inteiro.motivo} palavras=${grafia.words.length}`) } // KINEO-LEGENDA-LINGUAS-2810 — filme hindi 25999984 (28/10): o Whisper ouviu "रात के ठी बजे" e a trava da grafia (62% de âncoras) mandava isso para a tela; agora, quando a legenda não carrega todas as letras/marcas/dígitos do roteiro que o TTS leu, as palavras são as do roteiro no tempo do Whisper (mesmos cortes)
+    if (grafia) grafia.words = marcarFimDeFraseDoRoteiro(grafia.words, scaledScript) // KINEO-LEGENDA-FIM-DE-FRASE-2312 — o bloco da legenda não atravessa o fim de frase do roteiro; texto, tempo, cortes e gancho não mudam
     const legendaWords: WhisperWord[] | undefined = legendaNaEscritaDoRoteiro(grafia ? grafia.words : whisperWords, scaledScript) // KINEO-META95-ESCRITA-2010 — rede final: Whisper em outra escrita não vai para a tela (plano B: o texto do roteiro no tempo do áudio)
     if (whisperWords && whisperWords.length > 0 && !legendaWords) console.warn('[compose] KINEO-META95-ESCRITA-2010: Whisper em outra escrita que o roteiro — legenda pelo texto do roteiro (plano B)') // KINEO-META95-ESCRITA-2010
 

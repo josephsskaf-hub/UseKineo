@@ -289,7 +289,7 @@ export function agruparLegendaFaceless15(whisperWords: ReadonlyArray<WhisperWord
     while (j < naJanela.length && acc.length < alvo.length) { acc += chave(naJanela[j].word); j++ }
     if (acc !== alvo) j = Math.min(naJanela.length, j0 + 1)
     const casadas = naJanela.slice(j0, j)
-    toks.push({ word: w.word, start: w.start, end: w.end, sentenceEnd: casadas.some((o) => o.sentenceEnd === true || fechaFrase(o)) || fechaFrase({ word: w.word, start: 0, end: 0 }) })
+    toks.push({ word: w.word, start: w.start, end: w.end, sentenceEnd: casadas.some((o) => o.sentenceEnd === true || fechaFrase(o)) || fechaFrase({ word: w.word, start: 0, end: 0 }), ...(casadas.some((o) => o.quebraLegenda === true) ? { quebraLegenda: true } : {}) }) // KINEO-LEGENDA-FIM-DE-FRASE-2312 — o fim de frase do roteiro, só para o bloco
   }
   if (toks.length === 0) return []
   const temPontuacao = toks.some((w) => w.sentenceEnd === true)
@@ -299,7 +299,7 @@ export function agruparLegendaFaceless15(whisperWords: ReadonlyArray<WhisperWord
   {
     let ini = 0
     for (let i = 0; i < toks.length; i++) {
-      const real = toks[i].sentenceEnd === true
+      const real = toks[i].sentenceEnd === true || toks[i].quebraLegenda === true // KINEO-LEGENDA-FIM-DE-FRASE-2312 — só acrescenta corte: a pausa sem pontuação do Whisper segue valendo
       const porPausa = !temPontuacao && Number.isFinite(gap(i)) && gap(i) >= PAUSA_FRASE_S && !numeroComUnidadeFaceless15(toks[i], toks[i + 1]) && !numeroPresoAPalavraRtl(toks[i].word, toks[i + 1]?.word) // KINEO-FILME15-PERFEITO-2610 — uma pausa não separa "50 segundos" sem fim de frase real · KINEO-LEGENDA-NUMERO-RTL-0111 — nem "عام ١٩٢٢" em escrita RTL
       if (real || porPausa || i === toks.length - 1) { frases.push({ ini, fim: i + 1, real: real || i === toks.length - 1 }); ini = i + 1 }
     }
@@ -307,7 +307,7 @@ export function agruparLegendaFaceless15(whisperWords: ReadonlyArray<WhisperWord
   // frase de 1 palavra nascida só de pausa (não de ponto) não fica sozinha: junta à seguinte (ou à anterior, se é a última)
   for (let k = 0; k < frases.length; k++) {
     const f = frases[k]
-    if (f.fim - f.ini !== 1 || (f.real && temPontuacao)) continue
+    if (f.fim - f.ini !== 1 || (f.real && (temPontuacao || toks[f.fim - 1].quebraLegenda === true))) continue
     if (frases.length === 1) break
     if (k + 1 < frases.length) { frases[k + 1].ini = f.ini; frases.splice(k, 1); k-- }
     else { frases[k - 1].fim = f.fim; frases.splice(k, 1) }
