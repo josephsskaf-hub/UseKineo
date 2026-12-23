@@ -1,0 +1,32 @@
+execucao 51394314663 · tipos success
+
+## RESUMO
+total 39 · verdes 25 · novos 0 · vermelhos nos dois 14 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-dominios-descartaveis-2026-09-27.mjs
+test-frente-0411.mjs
+test-login-modal-1410.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-home-limpa-1410.mjs
+test-engine-landing-intent.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-temas-iguais-1811.mjs
+test-b2b-auth-context.mjs
+test-motores-geo-2026-10-06.mjs
+test-trending-1310.mjs
+test-fluxo2-0411.mjs
+test-local-business-ad-brief.mjs
+test-sem-porteiro-2026-09-02.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
