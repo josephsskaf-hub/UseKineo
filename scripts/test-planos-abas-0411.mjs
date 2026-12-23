@@ -15,28 +15,30 @@ checa('/pricing#business abre empresas', m.audienciaDoEndereco('#business', '') 
 checa('?for=business abre empresas', m.audienciaDoEndereco('', '?for=business') === 'team')
 checa('?for=team abre empresas', m.audienciaDoEndereco('', '?for=team') === 'team')
 checa('sem nada abre pessoas', m.audienciaDoEndereco('', '') === 'individual' && m.audienciaDoEndereco('#faq', '?billing=annual') === 'individual')
-const iPess = pag.indexOf('data-testid="pricing-individual-panel"'), iGrade = pag.indexOf('aria-label="Plans"'), iFimPess = pag.indexOf('fim do painel de pessoas')
-checa('a grade de planos fica no painel de pessoas', iPess > 0 && iPess < iGrade && iGrade < iFimPess)
-// WATCH option A adds a separate, closed preview. The legacy team panel now
-// references a local JSX fragment; order of its definition is not DOM order.
+// KINEO-PRECOS-CARTAS-2312: uma página só. Os planos de pessoas ficam sempre à vista e o Business mora numa gaveta que abre
+// sozinha em ?for=business e #business. A prévia fechada (WATCH) não leva a gaveta.
 function panelContract(source) {
-  const watch = /const watchPricing\s*=/.test(source)
-  const team = source.match(/<div hidden=\{audience !== 'team'\} data-testid="pricing-team-panel">([\s\S]*?)<\/div>/)?.[1] ?? ''
+  const corte = source.indexOf('<div className="pc"')
+  const [previa, pagina] = [source.slice(0, corte), source.slice(corte)]
+  const gaveta = pagina.match(/<details className="pc-gaveta" data-testid="pricing-team-panel" ([\s\S]*?)<\/details>/)?.[1] ?? ''
   const binding = source.match(/const businessPlans\s*=([^\n]+)/)?.[1] ?? ''
-  const content = team.includes('{businessPlans}') ? binding : team
+  const content = gaveta.includes('{businessPlans}') ? binding : ''
+  const antes = pagina.slice(0, pagina.indexOf('{gradeDePlanos}'))
   return {
-    'team-content': Boolean(team && content.includes('<PricingBusinessBlock onBuy') && content.includes('<PricingTeamsBlock')),
+    'team-content': content.includes('<PricingBusinessBlock onBuy') && content.includes('<PricingTeamsBlock'),
     'default': source.includes("useState<PricingAudience>('individual')"),
-    'legacy-visibility': source.includes(watch ? "hidden={!watchPricing && audience === 'team'}" : "hidden={audience === 'team'}") && source.includes("hidden={audience !== 'team'}"),
-    'watch-isolation': !watch || source.includes('{!watchPricing && <div hidden={audience !== \'team\'} data-testid="pricing-team-panel">'),
+    'people-visible': pagina.split('{gradeDePlanos}').length === 2 && antes.split('<details').length === antes.split('</details>').length && !/hidden=/.test(antes),
+    'team-opens': gaveta.startsWith("open={audience === 'team'}"),
+    'watch-isolation': corte > 0 && !previa.includes('data-testid="pricing-team-panel"') && pagina.split('{businessPlans}').length === 2,
     'checkout': content.includes("handleBuy('business')"),
   }
 }
 const panels = panelContract(pag)
-checa('o Business e Teams ficam no painel de empresas, inline ou por fragmento local', panels['team-content'])
-checa('o painel de pessoas é o padrão', panels.default)
-checa('os dois painéis legados seguem no HTML com sua condição hidden', panels['legacy-visibility'])
-checa('a prévia WATCH não duplica o painel legado de empresas', panels['watch-isolation'])
+checa('os planos de pessoas ficam sempre à vista', panels['people-visible'])
+checa('o Business e Teams ficam na gaveta de empresas', panels['team-content'])
+checa('pessoas é o padrão', panels.default)
+checa('a gaveta de empresas segue no HTML e abre para quem chega por empresas', panels['team-opens'])
+checa('a prévia WATCH não leva a gaveta de empresas', panels['watch-isolation'])
 checa('a barra fixa de baixo saiu da página (KINEO-PRECOS-0511)', !pag.includes('mobile-sticky-cta'))
 checa('o botão do Business continua no checkout de sempre', panels.checkout)
 const bloco = lf(fs.readFileSync('components/pricing/PricingBusinessBlock.tsx', 'utf8'))
@@ -44,9 +46,10 @@ checa('o preço do Business continua vindo de lib/businessPlan', bloco.includes(
 const mutations = [
   ['Business ausente do fragmento', 'team-content', '<PricingBusinessBlock onBuy', '<PricingTeamsBlock onBuy'],
   ['Teams ausente do fragmento', 'team-content', '<PricingTeamsBlock />', '<span />'],
-  ['painel não usa o fragmento', 'team-content', '{businessPlans}</div>', '{null}</div>'],
-  ['pessoas sempre escondidas', 'legacy-visibility', "hidden={!watchPricing && audience === 'team'}", 'hidden={true}'],
-  ['empresas duplica na prévia', 'watch-isolation', '{!watchPricing && <div hidden={audience !== \'team\'}', '{true && <div hidden={audience !== \'team\'}'],
+  ['gaveta não usa o fragmento', 'team-content', '            {businessPlans}\n', '            {null}\n'],
+  ['pessoas escondidas', 'people-visible', '        {gradeDePlanos}\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        <details>{gradeDePlanos}</details>\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"'],
+  ['gaveta não abre em ?for=business', 'team-opens', "data-testid=\"pricing-team-panel\" open={audience === 'team'}", 'data-testid="pricing-team-panel" open={false}'],
+  ['empresas duplica na página', 'watch-isolation', '            {businessPlans}\n', '            {businessPlans}{businessPlans}\n'],
   ['empresas abre por padrão', 'default', "useState<PricingAudience>('individual')", "useState<PricingAudience>('team')"],
   ['Business compra outro plano', 'checkout', "handleBuy('business')", "handleBuy('starter')"],
 ]

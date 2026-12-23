@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
 const FILES = ['app/pricing/PricingClient.tsx', 'components/pricing/PlanValueStage.tsx', 'components/pricing/PricingAdsBlock.tsx',
-  'components/pricing/PricingBusinessBlock.tsx', 'components/pricing/PricingCreditsBlock.tsx', 'components/pricing/TwoProductsPricing.tsx']
+  'components/pricing/PricingBusinessBlock.tsx', 'components/pricing/PricingCreditsBlock.tsx', 'components/pricing/TwoProductsPricing.tsx',
+  // KINEO-PRECOS-CARTAS-2312: a página de hoje é desenhada por estes dois.
+  'components/pricing/PlanoEmCartas.tsx', 'components/pricing/planosEmCartas.css']
 let passed = 0
 const ok = (c, m) => { assert(c, m); passed++ }
 
@@ -18,6 +20,7 @@ function tamanhos(s) {
   const out = []
   const add = (v, i) => out.push([v, s.slice(0, i).split('\n').length])
   for (const m of s.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) add(Number(m[1]), m.index)
+  for (const m of s.matchAll(/font-size:\s*clamp\(\s*(\d+(?:\.\d+)?)px/g)) add(Number(m[1]), m.index) // o menor valor da faixa
   for (const m of s.matchAll(/fontSize:\s*'(\d+(?:\.\d+)?)px'/g)) add(Number(m[1]), m.index)
   for (const m of s.matchAll(/fontSize:\s*'(\d*\.?\d+)rem'/g)) add(Number(m[1]) * 14, m.index)
   for (const m of s.matchAll(/fontSize:\s*(\d+(?:\.\d+)?)(?=\s*[,}\n])/g)) add(Number(m[1]), m.index)
@@ -44,6 +47,8 @@ const mutants = [
   ['selo "Save 30%" volta a 10 px', 'app/pricing/PricingClient.tsx', /text-\[12px\]/, 'text-[10px]'],
   ['rótulo do cartão volta a 11 px', 'components/pricing/PlanValueStage.tsx', '.pv-label{font-size:12px', '.pv-label{font-size:11px'],
   ['text-xs volta (10,5 px)', 'components/pricing/TwoProductsPricing.tsx', /className="([^"]*)text-\[12px\]/, 'className="$1text-xs'],
+  ['a folha das cartas desce a 11 px', 'components/pricing/planosEmCartas.css', /font-size:\d+px/, 'font-size:11px'],
+  ['a faixa das cartas começa em 11 px', 'components/pricing/planosEmCartas.css', /font-size:clamp\(\d+px/, 'font-size:clamp(11px'],
   ['React fontSize: 11', 'app/pricing/PricingClient.tsx', /fontSize: 12(?=\s*[,}])/, 'fontSize: 11'],
 ]
 let bitten = 0

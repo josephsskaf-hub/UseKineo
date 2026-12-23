@@ -66,7 +66,13 @@ checa('duração vem da fonte única (once/repeating), não cravada', co.include
 
 console.log('3) superfícies e banner')
 const pricing = rd('app/pricing/PricingClient.tsx'), cancelled = rd('app/checkout/cancelled/page.tsx'), banner = rd('components/Studio50OfferBanner.tsx'), api = rd('app/api/offers/studio50/route.ts')
-checa('pricing: banner ANTES da grade de planos', pricing.includes('<Studio50OfferBanner surface="pricing" />') && pricing.indexOf('<Studio50OfferBanner surface="pricing" />') < pricing.indexOf('<div id="plans"'))
+// KINEO-PRECOS-CARTAS-2312: o banner mora em ofertasPessoais; vale a posição na página pública.
+const bannerAntesDosPlanos = (fonte) => {
+  const pagina = fonte.slice(fonte.indexOf('<div className="pc"')), lugar = pagina.indexOf('{ofertasPessoais}')
+  return (fonte.match(/const ofertasPessoais = <>\n([\s\S]*?)\n  <\/>/)?.[1] ?? '').includes('<Studio50OfferBanner surface="pricing" />') && lugar > 0 && lugar < pagina.indexOf('{gradeDePlanos}')
+}
+checa('pricing: banner ANTES da grade de planos', bannerAntesDosPlanos(pricing))
+checa('contraprova: sem o banner ou depois dos planos, reprova', !bannerAntesDosPlanos(pricing.replace('<Studio50OfferBanner surface="pricing" />', '')) && !bannerAntesDosPlanos(pricing.replaceAll('{ofertasPessoais}', '').replaceAll('{gradeDePlanos}', '{gradeDePlanos}{ofertasPessoais}')))
 checa('checkout cancelado: banner logo abaixo do "card não foi cobrado"', cancelled.includes('<Studio50OfferBanner surface="cancelled" />') && cancelled.indexOf('Your card was not charged') < cancelled.indexOf('<Studio50OfferBanner surface="cancelled" />'))
 checa('banner: só desenha com elegível do servidor; mede shown (1×) e clicked; oferta e CTA pela fonte única', banner.includes("if (!elig?.eligible) return null") && banner.includes('void trackEvent(STUDIO50_SHOWN_EVENT') && banner.includes('void trackEvent(STUDIO50_CLICKED_EVENT') && banner.includes('const offer = studio50OfferFor(elig.lastTier)') && banner.includes('const href = offerCheckoutHref(offer, surface)') && banner.includes('shown.current = true'))
 checa('API de elegibilidade: usuário da sessão, service key, fail closed', api.includes('await supabase.auth.getUser()') && api.includes('studio50Eligibility(admin, user.id)') && api.includes("return NextResponse.json({ eligible: false, reason: 'no_user' })") && api.includes("export const fetchCache = 'force-no-store'"))

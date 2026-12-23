@@ -204,12 +204,7 @@ const MUTANTES = [
   ['parede sem prova social', muta(UPGRADE, '<FilmsMadeProof surface="upgrade" />', '')],
   ['parede sem films like this', muta(UPGRADE, '<FilmsLikeThisNote qualityMode={film.quality_mode} seconds={film.duration} />', '')],
   ['pricing com PlanFinder de volta', muta(PRICING, '<FilmsMadeProof surface="pricing" />', '<FilmsMadeProof surface="pricing" /><PlanFinder />')],
-  ['pricing esconde prova social', {
-    [PRICING]: SRC[PRICING].replace('{!watchPricing && <FilmsMadeProof surface="pricing" />}', '').replace(
-      'const referencePeople = <>',
-      'const referencePeople = <>{!watchPricing && <FilmsMadeProof surface="pricing" />}',
-    ),
-  }],
+  ['pricing esconde prova social', muta(PRICING, '            {filmesFeitos}\n', '            <details><summary>x</summary>{filmesFeitos}</details>\n')],
   ['ui sem evento de abertura', muta(UI, 'trackEvent(PLAN_FINDER_OPENED_EVENT', 'void (PLAN_FINDER_OPENED_EVENT')],
 ]
 for (const [nome, repl] of MUTANTES) {

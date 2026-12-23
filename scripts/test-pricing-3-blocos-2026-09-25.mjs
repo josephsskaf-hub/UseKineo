@@ -99,21 +99,23 @@ const money = (minor) => checkout.formatCheckoutMoney('usd', minor)
     ok(visible(html), `1b ${billing}: blocos e âncoras únicos e visíveis com a caixa fechada`)
   }
   const extras = '{pricingOffers}'
-  const plans = '{valueCards ? (() => {'
+  const plans = '{gradeDePlanos}'
+  // KINEO-PRECOS-CARTAS-2312: o arquivo guarda também a prévia fechada; as contraprovas mexem na página pública.
+  const publica = (code, muda) => {
+    const i = code.indexOf('<div className="pc"')
+    if (i < 0) throw Error('Página pública ausente')
+    const nova = code.slice(i)
+    if (nova.split(extras).length !== 2 || nova.split(plans).length !== 2) throw Error('Âncoras do mutante de ordem ausentes')
+    return code.slice(0, i) + muda(nova)
+  }
   const mutant = render(false, false, false, {
     orderFixture: true,
-    mutate: (code) => {
-      if (!code.includes(extras) || !code.includes(plans)) throw Error('Âncoras do mutante de ordem ausentes')
-      return code.replace(extras, '').replace(plans, extras + plans)
-    },
+    mutate: code => publica(code, nova => nova.replace(extras, '').replace(plans, extras + plans)),
   })
   ok(ids.every((id) => mutant.includes(`id="${id}"`)) && !inOrder(mutant), '1e mutante: blocos renderizados antes dos planos quebram a asserção')
   const closedMutant = render(false, false, false, {
     orderFixture: true,
-    mutate: code => {
-      if (!code.includes(extras)) throw Error('Âncora do mutante de visibilidade ausente')
-      return code.replace(extras, '<details><summary>Extras</summary>{pricingOffers}</details>')
-    },
+    mutate: code => publica(code, nova => nova.replace(extras, '<details><summary>Extras</summary>{pricingOffers}</details>')),
   })
   ok(inOrder(closedMutant) && !visible(closedMutant), '1g mutante: a ordem certa não salva os blocos escondidos')
   const anchorMutant = render(false, false, false, {

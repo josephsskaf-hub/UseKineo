@@ -120,23 +120,25 @@ ok(/a: renderTimeAnswer\(\),/.test(client) && /import \{[^}]*\brenderTimeAnswer\
 // reancorado KINEO-PRECOS-LIMPEZA-1510 — as linhas "Render time" e "Support" eram da tabela, que saiu; o "Priority" segue travado em 0 acima.
 ok(conta(client, "label: 'Render time',") === 0 && conta(client, "label: 'Support',") === 0, 'reancorado KINEO-PRECOS-LIMPEZA-1510: linhas Render time e Support saíram com a tabela')
 
-// The approved WATCH preview relocates the existing proof. Its two source
-// branches are mutually exclusive: one painter in legacy, one in preview.
-// Keep the exact sourced claim and reject unguarded duplication in either mode.
+// KINEO-PRECOS-CARTAS-2312: one sentence in the source, painted once by the public page and once by the private preview.
+// Keep the exact sourced claim and reject a missing or repeated painting in either page.
 const socialClaim = '2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That'
 function socialContract(source) {
-  if (!/const watchPricing\s*=/.test(source)) return conta(source, socialClaim) === 1
-  const legacy = [...source.matchAll(/\{!watchPricing && <p\b[^>]*>([^<]*?)<\/p>\}/g)].filter(match => match[1].trim() === socialClaim)
-  const preview = source.match(/\{watchPricing && <div className="pricing-watch-proof">([\s\S]*?)<\/div>\}/)?.[1] ?? ''
-  return conta(source, socialClaim) === 2 && legacy.length === 1 && conta(preview, socialClaim) === 1
+  const painel = source.match(/const provas = <>\n([\s\S]*?)\n  <\/>/)?.[1] ?? ''
+  const corte = source.indexOf('<div className="pc"')
+  const [preview, publica] = [source.slice(0, corte), source.slice(corte)]
+  return corte > 0 && conta(source, socialClaim) === 1 && conta(painel, socialClaim) === 1
+    && conta(preview, '{provas}') === 1 && conta(preview, '<div className="pricing-watch-proof">{provas}</div>') === 1
+    && conta(publica, '{provas}') === 1
 }
 ok(socialContract(client), "prova social = placar de27/09, uma pintura por modo público/prévia")
 ok(conta(client, 'banco 2026-09-27: 2.156 perfis externos, 1.563 vídeos completed externos') === 1, 'comentário com a origem do placar (banco 2026-09-27)')
 for (const [name, from, to] of [
   ['placar alterado', socialClaim, '900+ creators · 450+ Shorts rendered'],
-  ['pintura pública sem condição', '{!watchPricing && <p className="mt-3 text-center', '{true && <p className="mt-3 text-center'],
-  ['pintura da prévia sem condição', '{watchPricing && <div className="pricing-watch-proof">', '{true && <div className="pricing-watch-proof">'],
-  ['placar ausente na prévia', '<p className="text-center text-[12px] text-[var(--muted)]">' + socialClaim, '<p className="text-center text-[12px] text-[var(--muted)]">'],
+  ['placar ausente na página pública', '            {provas}\n', ''],
+  ['placar repetido na página pública', '            {provas}\n', '            {provas}\n            {provas}\n'],
+  ['placar ausente na prévia', '<div className="pricing-watch-proof">{provas}</div>', '<div className="pricing-watch-proof"></div>'],
+  ['placar fora do painel de provas', '<p className="pc-numeros">' + socialClaim, '<p className="pc-numeros">'],
 ]) {
   const changed = client.replace(from, to)
   assert.notEqual(changed, client, 'mutante precisa aplicar: ' + name)

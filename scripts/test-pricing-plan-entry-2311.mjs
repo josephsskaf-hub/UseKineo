@@ -6,6 +6,7 @@ const { loader, read, React, renderToStaticMarkup } = require('../docs/studio-na
 const component = 'components/pricing/PricingPlanEntry.tsx'
 const release = 'lib/growth/pricingPlanEntryRelease.ts'
 const layout = 'app/pricing/layout.tsx'
+const cardFile = 'components/pricing/PlanoEmCartas.tsx'
 const pricingClient = 'app/pricing/PricingClient.tsx'
 const house = loader()('lib/internalAccounts').INTERNAL_EXACT_EMAILS[0]
 const props = { billing: 'monthly', currency: 'usd', region: 'standard', settlement: 'usd', creatorFirst: false, onChoose() {} }
@@ -101,6 +102,7 @@ async function verifyPricingPage(overrides = {}) {
   const widget = new Proxy({ __esModule: true }, { get: (_, key) => key === '__esModule' ? true : empty })
   const realWidgets = new Set([
     '@/components/pricing/PricingPlanEntry', '@/components/pricing/PlanValueStage', '@/components/pricing/TwoProductsPricing',
+    '@/components/pricing/PlanoEmCartas',
   ])
   const widgetModules = Object.fromEntries(
     [...read(pricingClient).matchAll(/from '(@\/components\/[^']+)'/g)]
@@ -116,6 +118,9 @@ async function verifyPricingPage(overrides = {}) {
       AnnualOfferCountdown: empty,
       useWelcomeOffers: () => ({ annual: null, monthly: { deadlineMs: null } }),
     },
+    '@/lib/home/homeZeroTexto': { useTextoZero: () => english => english },
+    '@/components/homeZero/emCena': { useEmCena: () => false, useMovimento: () => false },
+    '@/components/homeZero/Parede': { Trecho: empty },
     '@/components/NaLingua': { __esModule: true, default: ({ children }) => children, useNaLingua: () => (node) => node },
     '@/components/InterfaceLanguage': {
       UiLabel: ({ children }) => children,
@@ -151,17 +156,19 @@ async function verifyPricingPage(overrides = {}) {
     effects.length = 0
     const tree = page.type(page.props)
     const html = renderToStaticMarkup(await PricingLayout({ children: tree }))
-    const section = html.match(/<section class="pricing-plan-entry"[\s\S]*?<\/section>/)?.[0]
-    assert.ok(section, 'the real /pricing page mounts its plan entry')
+    // KINEO-PRECOS-CARTAS-2312: the page has one card per plan; price, period, settlement and button live in it.
+    const section = html.match(/<div id="plans" class="pc-tres"[\s\S]*?<\/article><\/div>/)?.[0]
+    assert.ok(section, 'the real /pricing page mounts its plan cards')
+    assert.doesNotMatch(html, /class="pricing-plan-entry"/, 'the page shows each price in one place only')
     for (const tier of tiers) {
-      const id = pricingTierCardId(tier)
-      assert.ok(section.includes('href="#' + id + '"'), 'plan entry points to ' + id)
-      const card = new RegExp('<div(?=[^>]*data-tier="' + tier + '")(?=[^>]*id="' + id + '")[^>]*>')
-      assert.match(html, card, 'the pricing link reaches real card ' + tier)
+      const card = new RegExp('<article(?=[^>]*data-tier="' + tier + '")(?=[^>]*id="' + pricingTierCardId(tier) + '")[^>]*>')
+      assert.match(section, card, 'the pricing link reaches real card ' + tier)
     }
     return { tree, section }
   }
-  const amounts = html => [...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match => match[1])
+  const plain = html => html.replace(/<[^>]+>/g, '')
+  const amounts = html => [...html.matchAll(/<div class="pc-preco"><strong>([\s\S]*?)<\/strong>/g)].map(match => plain(match[1]))
+  const periods = html => [...html.matchAll(/<p class="pc-per">([\s\S]*?)<\/p>/g)].map(match => plain(match[1]))
   let resolveGeo
   const geo = new Promise(resolve => { resolveGeo = resolve })
   const originalFetch = globalThis.fetch
@@ -178,22 +185,25 @@ async function verifyPricingPage(overrides = {}) {
     assert.equal(geoEffects.length, 1, 'actual geography effect is mounted once')
     stopGeo = geoEffects[0]()
     assert.deepEqual(requests, ['/api/geo'])
-    assert.deepEqual(amounts(initial.section), [], 'pending geography shows no reference amounts')
-    assert.equal([...initial.section.matchAll(/>Loading price<\/span>/g)].length, 3, 'each pending plan shows a price placeholder')
-    assert.doesNotMatch(initial.section, /Charged in BRL/, 'the pending entry has no settlement amounts')
+    // One currency on screen since 19/08: before the country arrives the card shows the same USD price that will be charged,
+    // never another amount, and nothing about local money until the server says so.
+    assert.deepEqual(amounts(initial.section), tiers.map(tier => formatCheckoutMoney('usd', getTierPrice(tier, 'usd', 'standard'))), 'pending geography shows the catalog price')
+    assert.doesNotMatch(initial.section, /Charged in BRL|R\$/, 'the pending card has no settlement amounts')
 
     const region = 'standard'
     resolveGeo(Response.json({ country: 'BR', currency: 'usd', region, settlement_currency: 'brl' }))
     await new Promise(resolve => setImmediate(resolve))
     const monthly = await render()
-    assert.deepEqual(amounts(monthly.section), tiers.map(tier => formatCheckoutMoney('usd', getTierPrice(tier, 'usd', region))), 'monthly reference amounts follow geography')
+    assert.deepEqual(amounts(monthly.section), amounts(initial.section), 'the price does not change when the country arrives')
+    assert.deepEqual(periods(monthly.section), ['/month', '/month', '/month'])
 
     const annualButton = findElement(monthly.tree, node => node.type === 'button' &&
       React.Children.toArray(node.props.children).some(child => typeof child === 'string' && child.trim() === 'Annual'))
     assert.equal(annualButton.length, 1, 'the real annual selector is reachable')
     annualButton[0].props.onClick()
     const annual = await render()
-    assert.deepEqual(amounts(annual.section), tiers.map(tier => formatCheckoutMoney('usd', getAnnualPrice(tier, 'usd', region))), 'the actual selector updates the entry to annual amounts')
+    assert.deepEqual(amounts(annual.section), tiers.map(tier => formatCheckoutMoney('usd', getAnnualPrice(tier, 'usd', region) / 12)), 'the actual selector updates the cards to the annual price per month')
+    assert.deepEqual(periods(annual.section), tiers.map(tier => '/month, ' + formatCheckoutMoney('usd', getAnnualPrice(tier, 'usd', region)) + ' billed yearly'), 'the whole annual charge is written under the price')
 
     for (const [view, billing, price, period] of [
       [monthly, 'monthly', getTierPrice, 'mo'],
@@ -229,14 +239,17 @@ for (const [file, before, after, reason] of [
   await assert.rejects(verify({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
 for (const [file, before, after, reason] of [
-  [pricingClient, "{!purchaseEntry && !planSwitch.subscribed && (watchPricing || audience === 'individual') && (", '{false && (', /real \/pricing page mounts its plan entry/],
-  [pricingClient, 'PricingPlanEntry billing={billing} currency={displayCurrency}', 'PricingPlanEntry billing={billing} currency={resolvedCurrency}', /pending geography shows no reference amounts/],
+  [pricingClient, '        {gradeDePlanos}\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', /real \/pricing page mounts its plan cards/],
+  [pricingClient, 'formatCheckoutMoney(resolvedCurrency, monthly3h) : p.price}', "formatCheckoutMoney(resolvedCurrency, monthly3h) : displayCurrency ? p.price : '$1'}", /pending geography shows the catalog price/],
+  [pricingClient, "useState<SettlementCurrency>('usd')", "useState<SettlementCurrency>('brl')", /pending card has no settlement amounts/],
+  [cardFile, '<p className="pc-per">{props.per}</p>', '<p className="pc-per">/month</p>', /whole annual charge is written/],
+  [cardFile, '{props.note ? <div className="pc-nota">{props.note}</div> : null}', '', /resolved geography shows BRL/],
   [pricingClient, "settlement_currency === 'brl' ? 'brl' : 'usd'", "'usd'", /resolved geography shows BRL/],
   [pricingClient, 'cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}', 'cardId={"broken-plan-card"}', /pricing link reaches real card/],
-  [pricingClient, "onClick={() => setBilling('annual')}", "onClick={() => setBilling('monthly')}", /actual selector updates the entry/],
+  [pricingClient, "onClick={() => setBilling('annual')}", "onClick={() => setBilling('monthly')}", /actual selector updates the cards/],
 ]) {
   const src = read(file).replaceAll('\r\n', '\n')
   assert.equal(src.split(before).length, 2, 'mutation must target a single statement')
   await assert.rejects(verifyPricingPage({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
-console.log('PASS · página /pricing, três cartões, capacidade mensal de filmes, seletor real, geo pendente e BRL · 15 mutantes mortos')
+console.log('PASS · página /pricing, três cartões, capacidade mensal de filmes, seletor real, geo pendente e BRL · 17 mutantes mortos')
