@@ -41,7 +41,7 @@ html .klp.edition-home .fl .fl-cta:hover {background:#ffbd70}
 }
 .fl .fl-layer {
   position:absolute;inset:0;overflow:hidden;border-radius:14px;opacity:var(--o,1);
-  transform:translateZ(calc(var(--e,0)*var(--n)*112px));background:rgba(17,21,24,.8);
+  transform:translateZ(calc(var(--e,0)*var(--n)*var(--h)*.168));background:rgba(17,21,24,.8);
   border:1px solid rgba(255,214,160,calc(.22 + var(--r,0)*.75));box-shadow:0 0 calc(var(--r,0)*70px) -8px rgba(240,164,74,calc(var(--r,0)*.9));
 }
 .fl .fl-layer:not(.fl-film)::after {
@@ -70,7 +70,7 @@ html .klp.edition-home .fl .fl-cta:hover {background:#ffbd70}
   .fl .fl-action {margin-top:12px}
   html .klp.edition-home .fl .fl-cta {min-height:46px;font-size:15px}
   .fl .fl-deck {--h:min(52vh,470px);height:min(52svh,470px);align-self:center}
-  .fl .fl-layer {transform:translateZ(calc(var(--e,0)*var(--n)*58px))}
+  .fl .fl-layer {transform:translateZ(calc(var(--e,0)*var(--n)*var(--h)*.132))}
   .fl .fl-layer b {font-size:14px}
 }
 @media(prefers-reduced-motion:reduce) {
@@ -97,8 +97,8 @@ html .klp.edition-home .ks-stage .edition-open-editor {box-shadow:0 0 44px -14px
 /* O filme pronto, em pé, no lado livre da abertura. */
 html .klp.edition-home .ks-stage .edition-foreground {position:relative}
 html .klp.edition-home .ks-stage .edition-foreground > .edition-finished {
-  --w:clamp(210px,calc(min(56vh,620px)*.5625),350px);
-  position:absolute!important;top:50%;left:calc(100vw - var(--gutter)*2 - var(--w));width:var(--w);aspect-ratio:9/16;
+  --w:clamp(210px,calc(min(51vh,620px)*.5625),350px);
+  position:absolute!important;top:47%;left:calc(100vw - var(--gutter)*2 - var(--w));width:var(--w);aspect-ratio:9/16;
   border-radius:20px;overflow:hidden;background:#05080a;border:1px solid rgba(255,221,173,.4);
   box-shadow:0 0 120px -22px rgba(240,164,74,.6),0 40px 100px -20px #000;
   opacity:0;transform:perspective(1500px) translateY(-46%) rotateY(-16deg) scale(.95);transition:opacity .7s ease,transform 1s cubic-bezier(.2,.75,.15,1);
