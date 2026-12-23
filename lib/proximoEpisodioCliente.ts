@@ -123,9 +123,8 @@ export async function abrirProximoEpisodio(p: PedidoDoEpisodio, ev?: { preventDe
   void trackEvent(NEXT_EPISODE_LINK_READY_EVENT, { surface: p.surface, video_id: p.videoId, via, ...extras })
   EM_VOO.delete(p.videoId)
   mudouEmVoo()
-  if (!href) return ''
-  if (p.navegar) p.navegar(href)
-  else window.location.assign(href)
+  if (p.navegar) { if (href) p.navegar(href) }
+  else if (href) window.location.assign(href)
   return href
 }
 
