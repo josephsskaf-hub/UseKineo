@@ -1,0 +1,126 @@
+execucao 51203165405 · tipos success
+
+## RESUMO
+total 112 · verdes 57 · novos 2 · vermelhos nos dois 53 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-painel-motor-entregue-0211.mjs
+test-filme15-portao-fonte-2610.mjs
+
+## NOS_DOIS
+test-events-identity-stamp.mjs
+test-regiao-paga-1011.mjs
+test-seedance-sai-1111.mjs
+test-tela-nova-1011.mjs
+test-anual-2mes-2026-10-08.mjs
+test-afiliado-destino-1610.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-meta95-refazer-1910.mjs
+test-refazer-gratis-2810.mjs
+test-saida-regiao-2026-10-07.mjs
+test-veo-desligado-1711.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-atores-ia-1310.mjs
+test-ads-parede-2026-10-06.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-pais-sem-gratis-1310.mjs
+test-repeticao-free15-1011.mjs
+test-checkout-clareza-1610.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-refazer-cena-2710.mjs
+test-velocidade-3011.mjs
+test-clipes-tres-2026-10-06.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-servidor-2026-09-25.mjs
+test-home-clips-first-2026-10-05.mjs
+test-reserva-h3-0611.mjs
+test-h3-turbo-0511.mjs
+test-cena-publica-1911.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-gratis-refaz-cena-0311.mjs
+test-remix-paginas-3110.mjs
+test-fala-para-cliente-2611.mjs
+test-h3-turbo-abre-0511.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-afiliado-por-post-1610.mjs
+test-emails-regiao-1310.mjs
+test-k4-gratis-20s-1711.mjs
+test-regiao-filme-199-1011.mjs
+test-versao-60s-1310.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-consentimento-1610.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-recreate-fila-revisao-1411.mjs
+test-reserva-com-imagem-2011.mjs
+test-despacho-vazio-2026-09-04.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-painel-motor-entregue-0211.mjs
+== 3. pixel_score: marca d'água medida fora do teto (cron da régua); o resto continua reprovando ==
+  ok   3.1 caso real no cron (marca medida): sem teto de texto inventado, 8 quadros descontados, nota 90
+  ok   3.2 sem marcaMedida (portão do filme de 15 s / chamador antigo) → teto 85 como antes
+  ok   3.3 legenda com palavras da fala NÃO é descontada
+  ok   3.4 letra dentro da cena continua reprovando (KINEO-CLIPE-SEM-LETRAS-0111)
+  ok   3.5 marca lida fora do topo, ou marca + letra no cenário → continua reprovando
+  ok   3.6 leitura torta do OCR ("usekino.com/free", "USEKINEO COM") também é a marca
+  ok   3.7 nota sem a marca entre aspas, ou sem "topo" → continua reprovando
+  ok   3.8 clipe e anúncio intocados (o desconto é só do filme)
+  ok   3.9 nota abaixo do teto (60) com só a marca: o texto sai do teto mas a nota NÃO sobe
+  ok   3.10 marca + outro defeito: o outro teto fica e a nota do quadro não sobe
+  ok   3.11 versão MANTIDA em regua95_pixel_v1 (decisão 02/11: sem re-julgar 7 dias) e o degrau de 02/11 documentado no código
+  ok   3.11b o cron NÃO re-julga a entrega antiga: a nota v1 de 02/11 (teto 85 pela marca) conta como feita
+  ok   3.12 portão do filme de 15 s: mensagens ao juiz byte a byte as da base sem marcaMedida
+  ok   3.13 no cron (marcaMedida) o juiz é pedido a dizer o que leu e onde (seen_text)
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-filme-15s-sem-h3-0212.mjs:35
+  if (hash !== entry.afterSha256) throw Error('desfaz-filme-15s-sem-h3-0212: fonte divergente ' + rel(file))
+                                        ^
+
+Error: desfaz-filme-15s-sem-h3-0212: fonte divergente lib/free15GateServer.ts
+    at semFilme15sSemH30212 (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/desfaz-filme-15s-sem-h3-0212.mjs:35:41)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-painel-motor-entregue-0211.mjs:243:379
+
+Node.js v24.24.0
+
+## test-filme15-portao-fonte-2610.mjs
+PASS retired inputs never submit a repair or pass a rejected frame
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'scene_repair_daily_cap'
+- 'scene_defect_not_located'
+         ^
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-portao-fonte-2610.mjs:126:10
+    at async check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-portao-fonte-2610.mjs:89:37)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme15-portao-fonte-2610.mjs:105:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'scene_repair_daily_cap',
+  expected: 'scene_defect_not_located',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
