@@ -32,7 +32,7 @@ function render(input = source) {
 function checkPlacement(text) {
   const jsx = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
   const stage = readFileSync('components/home/HomeTwoFormatShowcase.tsx', 'utf8')
-  assert.match(stage, /<StoryStage [^]*className="ks-plugin"><HomePluginOpening \/>/, 'one secondary link follows the stage')
+  assert.match(stage, /<HomeZero [^]*className="ks-plugin"><HomePluginOpening \/>/, 'one secondary link follows the stage')
   assert.doesNotMatch(jsx, /<HomePluginEntry\b|home-plugin-flight/, 'the standalone Porto demo stays removed')
   assert.match(jsx, /\{editionHome && !useFilmCartoonShowcase && <HomeIdeaBox [^>]+\/>\}\s*\{useFilmCartoonShowcase \? <>\s*<HomeTwoFormatShowcase\b/, 'the showcase immediately follows the opening')
 }

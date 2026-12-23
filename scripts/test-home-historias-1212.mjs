@@ -1,4 +1,4 @@
-// Home 12/12. Test the current screen, both directions to the editor and the guest actor.
+// Home 12/12, on the screen of 23/12. Test the current screen, both directions to the editor and the guest actor.
 // The classic rotating shelves keep their own regression guard in the classic mode.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -9,7 +9,7 @@ const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const { renderToStaticMarkup } = require('react-dom/server')
 const data = 'lib/home/twoDoorsShowcase.ts'
 const catalog = 'lib/home/stageFilms.ts'
-const scene = 'components/home/StoryStage.tsx'
+const scene = 'lib/home/homeZeroCenas.ts'
 const read = f => fs.readFileSync(f, 'utf8')
 
 function check(overrides = {}) {
@@ -26,19 +26,16 @@ function check(overrides = {}) {
   const { watchExampleIdea } = load('lib/home/watchEntry')
   const { CARTOON_WORLDS, cartoonArrival } = load('lib/create/cartoonWorld')
   const { showcaseEditorHref, SHOWCASE_ROTATION } = load(data)
-  const {stageCover} = load('lib/home/stageLocale')
-  const {covers} = load(catalog)
+  // The five films of the previous opening still feed the film reference and the light opening.
+  const { covers, featuredFilms } = load(catalog)
   assert.equal(Object.keys(covers).length, 10)
-  for(const id of Object.keys(covers)){
-    assert.equal(stageCover(id,'en'),covers[id])
-    assert.equal(stageCover(id,'ar'),covers[id])
-    for (const language of ['pt','es','de','fr','it']) {
-      const translated = stageCover(id,language)
-      assert.equal(translated.length,4)
-      assert(translated.every(part => part.trim().length > 0))
-      assert.notEqual(translated[3],covers[id][3])
-    }
+  assert.equal(new Set(featuredFilms.map(f => f.idea)).size, 5)
+  for (const item of featuredFilms.slice(1)) {
+    assert.ok(item.idea && item.src.endsWith(item.id + '-h.mp4') && item.poster.endsWith(item.id + '-h.webp'))
+    for (const file of [item.src, item.poster]) assert.ok(fs.statSync('public' + file).size > 0)
   }
+  const { CENAS_ZERO, exemploDaCena } = load(scene)
+  const { PAREDE_ZERO } = load('lib/home/homeZeroParede')
   const actorIds = ['lumi', 'fynn', 'nori', 'tico', 'pipa']
   const ideas = CARTOON_WORLDS.flatMap(w => w.paths.map(p => p.idea))
   assert.equal(ideas.length, 15)
@@ -46,33 +43,19 @@ function check(overrides = {}) {
   for (const signedIn of [false, true]) {
     const html = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
     assert.equal((html.match(/id="samples"/g) || []).length, 1)
-    const stage = html.split('<section class="edition-opening ks-stage"')[1].split('</section>')[0]
-    assert.match(stage, /data-kind="film" data-id="ff52f3d4-0786-40bc-82f9-9eba4ab996f9"/)
-    const { featuredFilms } = load(scene)
-    const idsOnScreen = [...stage.matchAll(/class="ks-thumb"[^>]*data-id="([^"]+)"/g)].map(m => m[1])
-    assert.deepEqual(idsOnScreen, [featuredFilms[0].id,
-      'ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb',
-      'f3de57b0-3486-4400-ba72-c9390774d426',
-      '7ffd064e-cb37-4a97-a207-70a202bc72b6',
-      '9aacaf46-49d9-46fb-8b7e-ef7d01d77592',
-    ], 'new film shelf')
-    assert.equal(new Set(featuredFilms.map(f => f.idea)).size, 5)
-    for (const item of featuredFilms.slice(1)) {
-      assert.ok(item.idea && item.src.endsWith(item.id + '-h.mp4'))
-      assert.ok(item.poster.endsWith(item.id + '-h.webp') && stage.includes(item.poster))
-      for (const file of [item.src, item.poster]) assert.ok(fs.statSync('public' + file).size > 0)
-    }
+    const opening = html.split('<section class="hz-abre"')[1].split('</section>')[0]
+    const thumbs = part => [...part.split('class="hz-fitas"')[1].matchAll(/<button[^>]*data-id="([^"]+)"/g)].map(m => m[1])
+    assert.match(opening, /^ data-kind="film" data-id="baleia"/)
+    assert.deepEqual(thumbs(opening), ['baleia', 'tigre', 'astronauta'], 'film scenes')
+    assert.equal((html.match(/id="edition-idea"/g) || []).length, 1)
+    assert.ok(opening.includes('id="edition-idea"'), 'the idea box is in the opening')
+    assert.doesNotMatch(html, /<video/, 'no video before the page loads')
     assert.match(html.split('</details>').find(part => part.includes('ks-directory')) ?? '', /6b9b363c-3185-4db7-a877-46b77e334f06-h\.webp/)
     assert.doesNotMatch(html, /Nazaré|dc7dc8a9-48f8-4fd1-aacc-4346566cb2fa/i)
     assert.match(SHOWCASE_ROTATION.film[0].idea, /geologist on a volcano/)
-    assert.equal((stage.match(/class="ks-thumb"/g) || []).length, 5)
-    assert.equal((stage.match(/<video/g) || []).length, 1)
-    assert.match(stage, /preload="none"/)
-    assert.match(stage, /navio-tempestade-ff52f3d4/)
-    assert.equal((stage.match(/id="edition-idea"/g) || []).length, 1)
-    const { openingShip } = load('components/siteNovo/SalviaOpening')
-    assert.ok(stage.includes(showcaseEditorHref('film', signedIn, openingShip).replaceAll('&', '&amp;')), 'film arrival')
-    for (const film of [...featuredFilms, ...SHOWCASE_ROTATION.film]) {
+    const films = [...featuredFilms, ...SHOWCASE_ROTATION.film, ...Object.values(PAREDE_ZERO).filter(f => f.kind === 'film' && f.idea), ...CENAS_ZERO.filter(c => c.tipo === 'film').map(c => exemploDaCena(c))]
+    assert.ok(films.length > 20)
+    for (const film of films) {
       const params = new URL(showcaseEditorHref('film', signedIn, film), 'https://test.invalid').searchParams
       assert.equal(params.get('ideia'), film.idea)
       assert.equal(params.get('intent_campaign'), 'home_card')
@@ -80,10 +63,18 @@ function check(overrides = {}) {
     asCartoon = true
     const gallery = renderToStaticMarkup(React.createElement(Showcase, { signedIn }))
     asCartoon = false
-    assert.match(gallery, /Make my cartoon/)
-    assert.match(gallery, /data-kind="cartoon" data-id="raposa-lanterna"/)
-    const ids = Array.from(gallery.matchAll(/class="ks-thumb"[^>]*data-id="([^"]+)"/g), m => m[1])
-    assert.deepEqual(ids, ['raposa-lanterna', 'dragaozinho', 'wolf', 'pumpkin', 'boneco-de-neve'], 'five films')
+    const cartoons = gallery.split('<section class="hz-abre"')[1].split('</section>')[0]
+    assert.match(cartoons, /^ data-kind="cartoon" data-id="raposinha"/)
+    assert.match(cartoons, /Your cartoon idea/)
+    assert.deepEqual(thumbs(cartoons), ['raposinha', 'robo', 'menina'], 'cartoon scenes')
+    // The cartoon on screen opens with its own character.
+    for (const [name, character] of [['raposinha', 'lumi'], ['robo', 'orbit'], ['menina', 'mia']]) {
+      const url = new URL(showcaseEditorHref('cartoon', signedIn, exemploDaCena(CENAS_ZERO.find(c => c.nome === name))), 'https://test.invalid')
+      assert.equal(url.pathname, '/create/cartoon')
+      assert.equal(url.searchParams.get('character'), character, 'scene ' + name)
+    }
+    const ids = ['raposa-lanterna', 'dragaozinho', 'wolf', 'pumpkin', 'boneco-de-neve']
+    assert.deepEqual(CARTOON_WORLDS.map(w => w.example).sort(), [...ids].sort(), 'five worlds')
     for (const id of ids) {
       const item = SHOWCASE_ROTATION.cartoon.find(c => c.id === id) ?? { kind: 'cartoon', id }
       const url = new URL(showcaseEditorHref('cartoon', signedIn, item), 'https://test.invalid')
@@ -101,6 +92,8 @@ function check(overrides = {}) {
 }
 check()
 assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
-assert.throws(() => check({ [scene]: read(scene).replace("'dragaozinho', 'wolf', 'pumpkin'", "'dragaozinho', 'pumpkin'") }), /five films/)
+assert.throws(() => check({ [scene]: read(scene).replace("personagem: 'orbit'", "personagem: 'lumi'") }), /scene robo/)
+assert.throws(() => check({ [scene]: read(scene).replace("nome: 'tigre', tipo: 'film'", "nome: 'tigre', tipo: 'cartoon'") }), /film scenes/)
+assert.throws(() => check({ [data]: read(data).replace("query.set('ideia', item.idea)", '') }), /strictly equal/)
 assert.throws(() => check({ [catalog]: read(catalog).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)
-console.log('Home · 5 films, 5 cartoons, 15 paths, guest / account, 3 mutations detected.')
+console.log('Home · 3 film scenes, 3 cartoon scenes, wall, 15 paths, guest / account, 5 mutations detected.')

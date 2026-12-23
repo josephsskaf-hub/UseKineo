@@ -86,7 +86,8 @@ export default function Abertura({ signedIn, openingOwner, play }: {
     const fim = setTimeout(() => setSaindo(null), 1050)
     return () => clearTimeout(fim)
   }, [saindo])
-  useEffect(() => { raiz.current?.closest<HTMLElement>('.hz')?.style.setProperty('--luz', cena.cor) }, [cena.cor])
+  // Uma luz só para a página: a da cena aberta. O Create do menu e os planos usam a mesma.
+  useEffect(() => { raiz.current?.closest('main')?.style.setProperty('--hz-luz', cena.cor) }, [cena.cor])
   // O filme só começa a baixar depois que a página carregou: a capa e o texto vêm primeiro.
   useEffect(() => {
     if (document.readyState === 'complete') { setPagina(true); return }

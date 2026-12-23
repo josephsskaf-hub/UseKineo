@@ -1,6 +1,6 @@
 /* Home em cinco cenas: filme, cartas, parede, o que se cria e planos. Sempre escura; o resto da página segue o tema. */
 html .klp.edition-home .hz {
-  --luz:#f3b66a; --hz-fundo:#050607; --hz-texto:#eef1f3; --hz-suave:rgba(226,232,236,.7); --hz-g:clamp(18px,3.2vw,64px);
+  --luz:var(--hz-luz,#f3b66a); --hz-fundo:#050607; --hz-texto:#eef1f3; --hz-suave:rgba(226,232,236,.7); --hz-g:clamp(18px,3.2vw,64px);
   color-scheme:dark; background:var(--hz-fundo); color:var(--hz-texto); font:400 16px/1.5 Manrope,Arial,sans-serif;
 }
 html .klp.edition-home .hz * { box-sizing:border-box; }
@@ -24,7 +24,7 @@ html .klp.edition-home:has(.hz)>nav[data-hz=volta] { background:rgba(5,6,7,.93)!
 /* Create: o botão mais forte da barra. */
 html .klp.edition-home:has(.hz)>nav .nav-right>.btn-w, html .klp.edition-home:has(.hz)>nav .nav-right .nav-cta .nav-dashboard {
   display:inline-flex!important; align-items:center; justify-content:center; height:50px!important; padding:0 30px!important; border-radius:25px!important; border:0!important;
-  background:#f3b66a!important; color:#0a0d0f!important; font-size:18px!important; font-weight:750!important; letter-spacing:-.02em; box-shadow:0 0 44px -10px #f3b66a!important; white-space:nowrap;
+  background:var(--hz-luz,#f3b66a)!important; color:#0a0d0f!important; font-size:18px!important; font-weight:750!important; letter-spacing:-.02em; box-shadow:0 0 44px -10px var(--hz-luz,#f3b66a)!important; white-space:nowrap; transition:background-color .9s,box-shadow .9s!important;
 }
 html .klp.edition-home:has(.hz)>nav .nav-right .nav-cta { background:none!important; box-shadow:none!important; }
 @media (max-width:860px) {
@@ -149,10 +149,11 @@ html .klp.edition-home .hz .hz-criar { min-height:100vh; min-height:100svh; disp
 .hz .hz-fundos picture.acesa { opacity:1; }
 .hz .hz-fundos img { width:100%; height:100%; object-fit:cover; object-position:var(--foco); }
 .hz .hz-fundos::after { content:""; position:absolute; inset:0; background:linear-gradient(var(--hz-fundo),transparent 26%,transparent 60%,var(--hz-fundo)),linear-gradient(90deg,rgba(5,6,7,.82),rgba(5,6,7,.36)); }
-.hz .hz-criar li { display:flex; align-items:baseline; gap:0 26px; }
-html .klp.edition-home .hz .hz-criar li a { font-size:clamp(46px,min(7.6vw,12.4vh),142px); font-weight:600; line-height:1.08; letter-spacing:-.06em; color:var(--hz-texto)!important; opacity:.5; transition:opacity .35s,transform .6s cubic-bezier(.2,.9,.2,1); }
+/* A frase tem linha própria, sempre reservada: acender uma palavra não empurra as outras. */
+.hz .hz-criar li+li { margin-top:clamp(10px,2vh,24px); }
+html .klp.edition-home .hz .hz-criar li a { display:inline-block; font-size:clamp(46px,min(7.6vw,12.4vh),142px); font-weight:600; line-height:1.08; letter-spacing:-.06em; color:var(--hz-texto)!important; opacity:.5; transition:opacity .35s,transform .6s cubic-bezier(.2,.9,.2,1); }
 html .klp.edition-home .hz .hz-criar li.acesa a { opacity:1; transform:translateX(.16em); }
-.hz .hz-criar li span { font-size:clamp(16px,1.25vw,20px); line-height:1.3; max-width:24ch; opacity:0; transition:opacity .35s; }
+.hz .hz-criar li>span { display:block; margin-top:clamp(4px,.8vh,10px); padding-left:clamp(10px,1.4vw,27px); font-size:clamp(17px,1.3vw,22px); line-height:1.35; opacity:0; transition:opacity .35s; }
 .hz .hz-criar li a span { all:unset; }
 .hz .hz-criar li.acesa>span { opacity:.92; }
 
@@ -213,9 +214,8 @@ html .klp.edition-home .hz .hfc-ideia-gratis { margin:0; padding:0; background:n
   html .klp.edition-home .hz .hz-nomes h2 { width:100%; font-size:12.4vw; }
   html .klp.edition-home .hz .hz-nomes p { flex:1; text-align:left; padding:0; font-size:17px; }
   html .klp.edition-home .hz .hz-criar { min-height:88svh; }
-  .hz .hz-criar li { display:block; }
   html .klp.edition-home .hz .hz-criar li a { font-size:12.6vw; }
-  .hz .hz-criar li>span { display:block; max-width:none; min-height:1.5em; padding-left:.4em; }
+  .hz .hz-criar li+li { margin-top:18px; }
   .hz .hz-cab { flex-direction:column; align-items:start; gap:14px; }
   html .klp.edition-home .hz .hz-cab h2 { font-size:12.8vw; }
   .hz .hz-tres { grid-template-columns:minmax(0,1fr); gap:60px; }
