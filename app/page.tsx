@@ -1,6 +1,5 @@
 import { WATCH_HOME_ENABLED } from '@/lib/home/watchRelease'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import HomeProjection from '@/components/home/HomeProjection'
 import KineoLanding from './KineoLanding'
@@ -12,7 +11,6 @@ import type { ResumeStripData } from '@/lib/resumeStrip'
 import { getEngineHero, getTrending } from '@/lib/engineWall'
 // KINEO-GOOGLE-FAXINA-1011 — a home não lê mais o país do IP (x-vercel-ip-country): a caixa de presente mostra a mesma
 // linha "free in supported countries" a todo visitante (lib/ui/caixaPresente0511.ts).
-import { homeReferralBridgeSource } from '@/lib/growth/homeReferralBridge'
 import { BRAND_ALIASES, BRAND_URL } from '@/lib/brandIdentity'
 import { homeSocial } from '@/lib/seo/socialCards'
 // KINEO-SEO-FAQ-SO-ONDE-VISIVEL-2026-09-07 — o FAQPage de 13 perguntas só é
@@ -93,13 +91,7 @@ export default async function HomePage({
   searchParams?: Record<string, string | string[] | undefined>
 }) {
   const supabase = createClient()
-  // Recommendation engines do not consistently append UTMs. The request
-  // referrer lets a normal ChatGPT/TAAFT click receive the same value-first
-  // bridge while the canonical acquisition policy keeps self-referrals out.
-  const initialAcquisitionSource = homeReferralBridgeSource(
-    searchParams,
-    headers().get('referer'),
-  )
+  // The home is the same page for every visitor, wherever the visit comes from. Attribution is measured on the client.
 
   const {
     data: { user },
@@ -197,7 +189,6 @@ export default async function HomePage({
         initialIsPro={isPro}
         recentFilm={recentFilm}
         resume={resume}
-        initialAcquisitionSource={initialAcquisitionSource}
         showWelcomeGoalRouter={showWelcomeGoalRouter}
         clipsFirst={clipsFirst}
         watchVisitor={WATCH_HOME_ENABLED && !user}
