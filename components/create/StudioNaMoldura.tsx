@@ -15,8 +15,8 @@ import { precoDoGenerate } from '@/lib/create/filmNaMoldura'
 import { MOTOR_PADRAO, ROTULO_PADRAO, kling4AoVivo } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — o mesmo aviso de limites do Studio antigo
 import { engineDisplayName } from '@/lib/enginePlanGate' // KINEO-MOTOR-OPCIONAL-1011 — o nome que a recusa do servidor usa
-import CaixaNovaDoFilme from './CaixaNovaDoFilme'
-import FilmeNoFluxo from '@/components/fluxoA/FilmeNoFluxo' // KINEO-CAIXA-NOVA-1511
+import CaixaNovaDoFilme from './CaixaNovaDoFilme' // KINEO-CAIXA-NOVA-1511
+import FilmeNoFluxo from '@/components/fluxoA/FilmeNoFluxo'
 import { filmReferenceFor } from '@/lib/create/filmReference'
 
 export function PassosDoStudio({ c, preco }: { c: CaixaNaMoldura; preco: number | null }) {

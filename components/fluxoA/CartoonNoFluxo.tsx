@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { useUiCopy } from '@/components/InterfaceLanguage'
+import { useFluxoCopy } from './useFluxoCopy'
 import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
 import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
@@ -21,16 +21,17 @@ import { miniZero } from '@/lib/home/homeZeroCenas'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, isKidsCharacterId, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { Ajustes, Cartas, Fundo, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
+import { Ajustes, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
 import { Ideias } from './FilmeNoFluxo'
 import { useCelular } from './useCelular'
 
 const CENAS = cenasDe('cartoon')
+// O aviso de cookies entra na coluna, como no Film. Sem isto ele cobriria a ideia e o botão.
 
 /** Idea, Cast, Script, Filming e Ready do Cartoon. Estado, pedido, débito, planos e retomada são do editor de sempre. */
 export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: CartoonNaCaixa; showRecreate: boolean; showClip: boolean }) {
-  const t = useUiCopy()
+  const t = useFluxoCopy()
   const celular = useCelular()
   const campo = useRef<HTMLTextAreaElement>(null)
   const revisando = k.reviewing
@@ -208,6 +209,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
         {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta}</Link></p>}
         {!revisando && k.episodioGratis}
         {tela !== 'idea' && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{(revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA).map(f => <li key={f}>{t(f)}</li>)}</ul>}
+        <LugarDoAviso />
       </section>
 
       {tela === 'idea' && !k.sequel && <nav className="fa-cenas" aria-label={t('Try one')}>

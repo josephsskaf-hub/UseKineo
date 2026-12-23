@@ -36,7 +36,7 @@ import ShowcaseConsent from '@/components/ShowcaseConsent'
 import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
 import { hasStudioCreateIntent, studioEntryView } from '@/lib/navigation/studioEntry'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { looksLikeInstruction } from '@/lib/momentumTopic'
 import { isStandaloneHttpUrl, CHATGPT_LINK_MESSAGE, originalIdeaFromArrival, usableOriginalIdea, ORIGINAL_IDEA_SESSION_KEY } from '@/lib/scriptInput' // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
 import { normalizeAspect } from '@/lib/aspect'
@@ -89,6 +89,7 @@ import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe,
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
 import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas, pecasDoPronto } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { LugarDoAviso, SalaDoFilme, TopoDoFilme } from '@/components/fluxoA/FilmeReal' // o fluxo em tela cheia (FLUXO_A_RELEASE): só desenho
 import ReguaDoFilme from '@/components/create/ReguaDoFilme' // KINEO-UM-QUADRO-3011 — 1 Idea · 2 Script · 3 Filming · 4 Ready
 
 // ═══ KINEO-REDE-OSCILA-2026-08-28 — o LÍDER de falhas era o wifi do cliente ═
@@ -1269,6 +1270,7 @@ export default function GenerateClient({
   publicLookEntry: initialPublicLookEntry = false,
   initialVoiceMode,
   sameFilmOfferEnabled = false,
+  fluxoA = false,
 }: {
   initialViralPrompt?: string
   initialUserId: string
@@ -1294,6 +1296,8 @@ export default function GenerateClient({
   publicLookEntry?: boolean
   initialVoiceMode?: FilmVoiceMode
   sameFilmOfferEnabled?: boolean
+  /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
+  fluxoA?: boolean
 }) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -15219,7 +15223,8 @@ export default function GenerateClient({
     return (
       // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
       // /create/film (era o título "Studio" num fundo vazio, na casca com a lateral antiga). Diz o que está acontecendo e que nada foi cobrado.
-      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
+      <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? 'script' : undefined} data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
+        {fluxoA && <TopoDoFilme passo="Script" />}
         <div className="ff-cortina" role="status" aria-live="polite">
           {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options' }); return (
             <div className="ff-cabeca" style={{ margin: 0 }}>
@@ -15232,6 +15237,7 @@ export default function GenerateClient({
           <p className="ff-linha"><span className="ff-giro" aria-hidden="true" />{phase === 'options' ? 'Starting your film…' : 'Directing your film — writing the script and planning every scene…'}</p>
           <CortinaSaida key={phase} />
         </div>
+        {fluxoA && <LugarDoAviso />}
       </main>
     )
   }
@@ -15300,12 +15306,18 @@ export default function GenerateClient({
     cartaoPrimeiroFilme: Boolean(firstFilmContinuation),
   })
 
+  // O fluxo em tela cheia: a mesma tela, com a régua e o palco novos.
+  const capaDaEspera = premiereItems.find((i) => i.posterLimpo && i.posterUrl)?.posterUrl ?? null
+  const embrulharEspera = (espera: ReactElement) => fluxoA ? <SalaDoFilme capa={capaDaEspera}>{espera}</SalaDoFilme> : espera
+  const telaDoFluxo = !fluxoA ? undefined : !umQuadro && phase !== 'done' && phase !== 'failed' ? 'studio' : phase === 'done' && finalVideoUrl ? 'ready' : phase === 'failed' ? 'failed' : showRender ? 'filming' : 'script'
+
   return (
     // KINEO-CONTENT-REDESIGN-2026-07-10 (Joseph) — the "miolo": wider canvas
     // (max-w-5xl) + more vertical air, landing-neutral card surfaces (#131316)
     // and ONE accent color — every legacy green/navy token was swapped for the
     // brand blue so the page reads like the homepage.
-    <main data-um-quadro={umQuadro ? '' : undefined} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+    <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
+      {telaDoFluxo && <TopoDoFilme passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} onClose={filmReadyReveal.close}
         onWatch={() => {
@@ -18302,12 +18314,12 @@ export default function GenerateClient({
               {/* PUSH #71 — show the real API phase instead of rotating
                   cosmetic steps after that work has already finished. */}
               {/* KINEO-ESTREIA-3110 — a espera vira a estreia: a mesma sala de todas as telas de geração (components/premiere). */}
-              <PremiereStage
+              {embrulharEspera(<PremiereStage
                 surface="film"
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
-                layout="palco"
+                layout={fluxoA ? 'fluxo' : 'palco'}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
-                status={premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
+                status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
                 items={premiereItems}
                 now={pendingFilm ?? premiereNow}
@@ -18327,7 +18339,7 @@ export default function GenerateClient({
                   )}
               >
                 {outrosEmVoo.length > 0 ? <OutrosFilmesEmVoo filmes={outrosEmVoo} /> /* KINEO-FILME-PRONTO-0912 — os outros filmes da pessoa ainda renderizando */ : null}
-              </PremiereStage>
+              </PremiereStage>)}
 
 
               {/* KINEO-UM-QUADRO-3011 [dono 30/11] — a lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
@@ -21463,6 +21475,7 @@ export default function GenerateClient({
           )}
         </>
       )}
+      {telaDoFluxo && telaDoFluxo !== 'filming' && <LugarDoAviso key={telaDoFluxo} />}
     </main>
   )
 }
