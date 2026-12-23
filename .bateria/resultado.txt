@@ -1,0 +1,20 @@
+execucao 51244545664 · tipos success
+
+## RESUMO
+total 6 · verdes 4 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-google-landing-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
