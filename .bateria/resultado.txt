@@ -1,0 +1,78 @@
+execucao 51427723301 · tipos success
+
+## RESUMO
+total 161 · verdes 101 · novos 0 · vermelhos nos dois 60 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-reteste-1510.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-ux-mobile-navigation.mjs
+test-home-mosaico-2910.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-gpt-handoff-verdade.mjs
+test-ads-marcas-1510.mjs
+test-citacoes-client-boundary-2411.mjs
+test-library-aba-b-0612.mjs
+test-veo-desligado-1711.mjs
+test-home-limpa-1410.mjs
+test-atores-ia-1310.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-kids-sem-oferta-0411.mjs
+test-locale-readiness.mjs
+test-site-novo-episodio-0712.mjs
+test-trending-1310.mjs
+test-desenho-nota9-2110.mjs
+test-data-cache-no-store.mjs
+test-ads-consertos-1410.mjs
+test-duas-portas-1310.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-recreate-trava-1011.mjs
+test-studio-na-moldura-1011.mjs
+test-ux-complete.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-download-oferta-2810.mjs
+test-laco-viral-2026-09-17.mjs
+test-seedance-sai-1111.mjs
+test-anual-2mes-2026-10-08.mjs
+test-clipes-tres-2026-10-06.mjs
+test-clipes-2026-09-29.mjs
+test-equipe-business-2026-10-10.mjs
+test-consentimento-1610.mjs
+test-interface-language.mjs
+test-library-visual-gallery.mjs
+test-pais-sem-gratis-1310.mjs
+test-ready-notice-studio-review.mjs
+test-saida-regiao-2026-10-07.mjs
+test-afiliados-40-2026-10-06.mjs
+test-checkout-clareza-1610.mjs
+test-avulso-unico-3110.mjs
+test-archive-studio-review.mjs
+test-estreia-download-1911.mjs
+test-versao-60s-1310.mjs
+test-admin-jornada-1510.mjs
+test-app-blue-layout.mjs
+test-clip-recreate-juntos-1511.mjs
+test-modelos-openai-inventario-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-temas-iguais-1811.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-llm-fallback-2026-09-28.mjs
+test-parede-episodio-0712.mjs
+test-shopify-app-1310.mjs
+test-hidratacao-style-1911.mjs
+test-galeria-home-2710.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
