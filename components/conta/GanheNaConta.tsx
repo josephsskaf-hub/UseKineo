@@ -32,7 +32,7 @@ export default function GanheNaConta() {
     </section>
     <section className="account-bloco">
       <h2>{c(ACCOUNT_PAGE_LINKS.affiliate.label)}</h2>
-      <p className="account-grande" data-frase="true">{c('Earn {pct} of every payment', { pct: AFFILIATE_COMMISSION_PCT })}</p>
+      <p className="account-grande" data-frase="true">{c('Earn {pct} of eligible payments', { pct: AFFILIATE_COMMISSION_PCT })}</p>
       <p className="account-texto">{c('For as long as the people you bring stay subscribed.')}</p>
       <div className="account-acoes">
         <Link href={ACCOUNT_PAGE_LINKS.affiliate.href} className="account-botao" onClick={() => clicou('afiliado')}>{c('Open the affiliate program')}</Link>

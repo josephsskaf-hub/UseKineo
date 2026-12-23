@@ -64,7 +64,7 @@
   "Friends who joined": "Amigos que se unieron",
   "Credits earned": "Créditos ganados",
   "Invite a friend": "Invita a un amigo",
-  "Earn {pct} of every payment": "Gana el {pct} de cada pago",
+  "Earn {pct} of eligible payments": "Gana el {pct} de los pagos elegibles",
   "For as long as the people you bring stay subscribed.": "Mientras las personas que traigas sigan suscritas.",
   "Open the affiliate program": "Abrir el programa de afiliados"
  },
@@ -133,7 +133,7 @@
   "Friends who joined": "Freunde dabei",
   "Credits earned": "Verdiente Credits",
   "Invite a friend": "Lade einen Freund ein",
-  "Earn {pct} of every payment": "Verdiene {pct} von jeder Zahlung",
+  "Earn {pct} of eligible payments": "Verdiene {pct} von berechtigten Zahlungen",
   "For as long as the people you bring stay subscribed.": "Solange die Personen, die du bringst, ihr Abo behalten.",
   "Open the affiliate program": "Partnerprogramm öffnen"
  },
@@ -202,7 +202,7 @@
   "Friends who joined": "Amis inscrits",
   "Credits earned": "Crédits gagnés",
   "Invite a friend": "Invitez un ami",
-  "Earn {pct} of every payment": "Gagnez {pct} de chaque paiement",
+  "Earn {pct} of eligible payments": "Gagnez {pct} des paiements éligibles",
   "For as long as the people you bring stay subscribed.": "Tant que les personnes que vous amenez restent abonnées.",
   "Open the affiliate program": "Ouvrir le programme d’affiliation"
  },
@@ -271,7 +271,7 @@
   "Friends who joined": "Amici iscritti",
   "Credits earned": "Crediti guadagnati",
   "Invite a friend": "Invita un amico",
-  "Earn {pct} of every payment": "Guadagna il {pct} di ogni pagamento",
+  "Earn {pct} of eligible payments": "Guadagna il {pct} dei pagamenti idonei",
   "For as long as the people you bring stay subscribed.": "Finché le persone che porti restano abbonate.",
   "Open the affiliate program": "Apri il programma di affiliazione"
  },
@@ -340,7 +340,7 @@
   "Friends who joined": "Присоединилось друзей",
   "Credits earned": "Получено кредитов",
   "Invite a friend": "Пригласите друга",
-  "Earn {pct} of every payment": "Получайте {pct} с каждого платежа",
+  "Earn {pct} of eligible payments": "Получайте {pct} с подходящих платежей",
   "For as long as the people you bring stay subscribed.": "Пока приглашённые вами люди остаются подписчиками.",
   "Open the affiliate program": "Открыть партнёрскую программу"
  },
@@ -409,7 +409,7 @@
   "Friends who joined": "חברים שהצטרפו",
   "Credits earned": "קרדיטים שהרווחת",
   "Invite a friend": "הזמינו חבר",
-  "Earn {pct} of every payment": "{pct} מכל תשלום אצלך",
+  "Earn {pct} of eligible payments": "{pct} מהתשלומים הזכאים אצלך",
   "For as long as the people you bring stay subscribed.": "כל עוד האנשים שהבאת ממשיכים במינוי.",
   "Open the affiliate program": "לתוכנית השותפים"
  },
@@ -478,7 +478,7 @@
   "Friends who joined": "Vrienden die meededen",
   "Credits earned": "Verdiende credits",
   "Invite a friend": "Nodig een vriend uit",
-  "Earn {pct} of every payment": "Verdien {pct} van elke betaling",
+  "Earn {pct} of eligible payments": "Verdien {pct} van in aanmerking komende betalingen",
   "For as long as the people you bring stay subscribed.": "Zolang de mensen die je aanbrengt geabonneerd blijven.",
   "Open the affiliate program": "Open het partnerprogramma"
  },
@@ -547,7 +547,7 @@
   "Friends who joined": "Znajomi, którzy dołączyli",
   "Credits earned": "Zdobyte kredyty",
   "Invite a friend": "Zaproś znajomego",
-  "Earn {pct} of every payment": "Zarabiaj {pct} z każdej płatności",
+  "Earn {pct} of eligible payments": "Zarabiaj {pct} z kwalifikujących się płatności",
   "For as long as the people you bring stay subscribed.": "Dopóki polecone przez Ciebie osoby mają subskrypcję.",
   "Open the affiliate program": "Otwórz program partnerski"
  }
