@@ -1,0 +1,23 @@
+[
+ [
+  "test-support/desfaz-checkout-clareza-1610.mjs",
+  "test-support/desfaz-juiz-grade-1610.mjs",
+  "test-support/paginas-que-vendem-2026-10-12.mjs",
+  "test-support/desfaz-consentimento-1610.mjs",
+  "test-support/desfaz-pacote-3-filmes-1610.mjs",
+  "test-support/desfaz-afiliado50-2610.mjs",
+  "test-support/desfaz-impulso-filme-1112.mjs",
+  "test-support/generate-rosto-cards-2810-undo.mjs",
+  "test-support/ads-amostra-entry-2410.mjs",
+  "test-support/desfaz-home-clipes-novos-2810.mjs",
+  "test-support/desfaz-remix-paginas-3110.mjs",
+  "test-support/theme-layout-1811.mjs",
+  "test-support/desfaz-ads-link-lojas-1510.mjs",
+  "test-support/desfaz-home-gato-carro-2610.mjs",
+  "test-support/desfaz-rosto-no-clipe-2810.mjs",
+  "test-citacoes-filme-entrada-2411.mjs",
+  "test-login-funcoes-2312.mjs",
+  "test-login-cenas-2312.mjs",
+  "test-ci-entrega-0612.mjs"
+ ]
+]
