@@ -1,12 +1,10 @@
 'use client'
 
-// Push #444 — Referral card surfaced on a real, reachable page (/referral).
-// The same card markup previously lived inside DashboardClient.tsx, but that
-// page redirects to /generate and never renders. This component ports that
-// card so the invite UI finally shows up. The attribute/qualify side-effects
-// are handled globally by <ReferralAutoTrigger/> in the dashboard layout, so
-// this component is read-only: it fetches the share data and renders the card.
+// O convite com o link da pessoa. Só lê /api/referral; quem registra e confere a indicação é o ReferralAutoTrigger, no layout.
+// Mora na seção "Refer and earn" da conta e na página /referral.
 import { useEffect, useState } from 'react'
+import { useContaCopy } from '@/components/conta/useContaCopy'
+import '@/components/conta/conta.css'
 
 interface ReferralData {
   code: string
@@ -16,6 +14,7 @@ interface ReferralData {
 }
 
 export default function ReferralCard() {
+  const c = useContaCopy()
   const [referral, setReferral] = useState<ReferralData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refCopied, setRefCopied] = useState(false)
@@ -36,138 +35,32 @@ export default function ReferralCard() {
     }
   }, [])
 
-  function copyReferral() {
+  async function copyReferral() {
     if (!referral?.url) return
     try {
-      navigator.clipboard.writeText(referral.url)
+      await navigator.clipboard.writeText(referral.url)
       setRefCopied(true)
       setTimeout(() => setRefCopied(false), 2000)
     } catch {
-      /* clipboard may be blocked — ignore */
+      /* clipboard may be blocked: o campo continua selecionável */
     }
   }
 
-  // Loading skeleton — matches the dashboard card height/shape.
-  if (loading) {
-    return (
-      <div
-        className="rounded-[20px] px-5 py-4 mb-5"
-        style={{
-          background: '#161618',
-          border: '1px solid #2a2a2d',
-          boxShadow: 'none',
-          height: 168,
-          animation: 'pulse 1.4s ease-in-out infinite',
-        }}
-      />
-    )
-  }
-
+  if (loading) return <p className="account-texto account-convite-espera" role="status">{c('Loading…')}</p>
   // No code (401 / missing column / empty) — soft fallback, never crash.
-  if (!referral) {
-    return (
-      <div
-        className="rounded-[20px] px-5 py-4 mb-5"
-        style={{
-          background: '#161618',
-          border: '1px solid var(--border)',
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl"
-            style={{
-              background: '#1d1d1f',
-              border: '1px solid #2a2a2d',
-            }}
-          >
-            🎁
-          </div>
-          <div className="text-sm" style={{ color: 'var(--muted2)' }}>
-            Sign in to get your invite link and start earning free credits.
-          </div>
-        </div>
-      </div>
-    )
-  }
+  if (!referral) return <p className="account-texto">{c('Your invite link could not be loaded. Refresh the page to try again.')}</p>
 
-  return (
-    <div
-      className="rounded-[20px] px-5 py-4 mb-5"
-      style={{
-        background: '#161618',
-        border: '1px solid #2a2a2d',
-        boxShadow: 'none',
-      }}
-    >
-      <div className="flex items-center gap-4 mb-3">
-        <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl"
-          style={{
-            background: '#1d1d1f',
-            border: '1px solid #2a2a2d',
-          }}
-        >
-          🎁
-        </div>
-        <div>
-          <div
-            className="text-xs font-black uppercase tracking-widest mb-0.5"
-            style={{ color: 'var(--muted)', fontSize: '0.6rem' }}
-          >
-            Invite Friends &amp; Earn
-          </div>
-          <div className="font-black" style={{ fontSize: '1rem', color: 'var(--text)' }}>
-            🎁 Invite friends — you both get{' '}
-            <span style={{ color: 'var(--blue, #2997ff)' }}>{referral.rewardCredits} free credits</span>
-          </div>
-          <div className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
-            You and your friend each get {referral.rewardCredits} free credits when they create their
-            first video. Your account earns this reward on up to 20 qualifying referrals.
-          </div>
-        </div>
-      </div>
-
-      {/* Share URL + copy */}
-      <div className="flex flex-col sm:flex-row gap-2 mb-3">
-        <input
-          readOnly
-          value={referral.url}
-          onFocus={(e) => e.currentTarget.select()}
-          className="flex-1 rounded-xl px-3 py-2.5 text-xs"
-          style={{
-            background: '#161618',
-            border: '1px solid #2a2a2d',
-            color: 'var(--text)',
-            outline: 'none',
-            fontFamily: 'inherit',
-          }}
-        />
-        <button
-          type="button"
-          onClick={copyReferral}
-          className="rounded-xl px-5 py-2.5 text-sm font-black"
-          style={{
-            background: '#f5f5f7',
-            color: '#000',
-            boxShadow: 'none',
-            whiteSpace: 'nowrap',
-            cursor: 'pointer',
-            border: 'none',
-          }}
-        >
-          {refCopied ? '✓ Copied!' : 'Copy link'}
-        </button>
-      </div>
-
-      {/* Earned stats */}
-      <div className="text-xs font-bold" style={{ color: 'var(--muted2)' }}>
-        🎉 <span style={{ color: 'var(--blue, #2997ff)' }}>{referral.count}</span> friend
-        {referral.count === 1 ? '' : 's'} joined
-        {' · '}
-        <span style={{ color: 'var(--blue, #2997ff)' }}>{referral.count * referral.rewardCredits}</span> credits
-        earned
-      </div>
+  const n = referral.rewardCredits
+  return <div className="account-convite">
+    <p className="account-grande" data-frase="true">{c('You both get {n} free credits', { n })}</p>
+    <p className="account-texto">{c('Your friend creates the first video and each of you receives {n} credits. You can earn on up to 20 friends.', { n })}</p>
+    <div className="account-copiar">
+      <input readOnly dir="ltr" value={referral.url} aria-label={c('Your invite link')} onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" className="account-botao" data-forte="true" onClick={() => void copyReferral()}>{c(refCopied ? 'Copied' : 'Copy link')}</button>
     </div>
-  )
+    <dl className="account-linhas">
+      <div className="account-linha"><dt>{c('Friends who joined')}</dt><dd>{referral.count}</dd></div>
+      <div className="account-linha"><dt>{c('Credits earned')}</dt><dd>{referral.count * n}</dd></div>
+    </dl>
+  </div>
 }

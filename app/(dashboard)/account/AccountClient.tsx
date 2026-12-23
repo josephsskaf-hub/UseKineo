@@ -1,12 +1,12 @@
 'use client'
 
-import './account.css'
+import '@/components/conta/conta.css'
 import { AppearanceSettingsButton } from '@/components/AppearanceSettings'
-import { useUiCopy } from '@/components/InterfaceLanguage'
-
-import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
-
-// Push #080 — Account v2: homepage-quality UI, animated credit ring, glowing avatar, polished tabs
+import { InterfaceLanguageSelect, useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import LinhaInstalar from '@/components/conta/LinhaInstalar'
+import GanheNaConta from '@/components/conta/GanheNaConta'
+import { useContaCopy } from '@/components/conta/useContaCopy'
+import { ACCOUNT_PAGE_LINKS, accountInitial, accountPlanName } from '@/lib/ui/accountMenu'
 
 import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -59,20 +59,21 @@ interface AccountClientProps {
 }
 
 // Settings v3 (12/06) — practical, Vercel/Linear-shaped account page.
-// 3 tabs, every control DOES something: Profile (editable name + sign out),
-// Billing (Stripe portal, upgrade, credit packs), Usage (credit meter).
+// Every control DOES something. 23/12: quatro seções com o desenho escuro da home. Account (nome, língua, biblioteca, sair),
+// Plans and billing, Usage e Refer and earn (convite, afiliados e presentes, que eram linhas soltas do menu).
 // The old "Members" tab (a coming-soon placeholder) is gone; old deep links
 // ?tab=members / ?tab=manage resolve to Billing for back-compat.
-type TabKey = 'profile' | 'billing' | 'usage'
+type TabKey = 'profile' | 'billing' | 'usage' | 'earn'
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'profile', label: 'Profile' },
-  { key: 'billing', label: 'Billing' },
+  { key: 'profile', label: 'Account' },
+  { key: 'billing', label: 'Plans and billing' },
   { key: 'usage', label: 'Usage' },
+  { key: 'earn', label: 'Refer and earn' },
 ]
 
 function isTabKey(v: string | null | undefined): v is TabKey {
-  return v === 'profile' || v === 'billing' || v === 'usage'
+  return v === 'profile' || v === 'billing' || v === 'usage' || v === 'earn'
 }
 
 // Free access is allowance-based (up to 3 watermarked Fast videos / 24h), not
@@ -102,18 +103,6 @@ function planCapacityLine(tier: 'starter' | 'basic' | 'pro'): string {
     ? formatPlanFilmCapacity(films, 'AI film', credits)
     : `${credits} credits / month`
 }
-const PLAN_COLORS = {
-  free: { color: '#86868b', bg: 'rgba(134,134,139,.1)', border: 'rgba(134,134,139,.2)' },
-  starter: { color: '#14b8a6', bg: 'rgba(20,184,166,.1)', border: 'rgba(20,184,166,.2)' },
-  basic: { color: '#2997ff', bg: 'rgba(41,151,255,.1)', border: 'rgba(41,151,255,.2)' },
-  pro: { color: '#2997ff', bg: 'rgba(41,151,255,.1)', border: 'rgba(41,151,255,.2)' },
-}
-
-function formatDate(dateStr: string | null) {
-  if (!dateStr) return 'N/A'
-  return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-}
-
 export default function AccountClient(props: AccountClientProps) {
   return (
     <Suspense fallback={null}>
@@ -130,25 +119,18 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
   const supabase = createClient()
 
   const rawTab = searchParams.get('tab')
-  const t = useUiCopy()
+  const c = useContaCopy()
+  const language = useInterfaceLanguage()
+  const formatDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(language, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
   // Legacy aliases — 'members' and 'manage' were folded into Billing.
   const normalizedTab = rawTab === 'members' || rawTab === 'manage' ? 'billing' : rawTab
   const activeTab: TabKey = isTabKey(normalizedTab) ? normalizedTab : 'profile'
 
   const tier: 'free' | 'starter' | 'basic' | 'pro' = planTier ?? (isPro ? 'pro' : 'free')
-  const planLimit = PLAN_LIMITS[tier]
-  const planLabel = tier === 'pro'
-    ? '⚡ Studio Plan'
-    : tier === 'basic'
-      ? '🔵 Creator Plan'
-      : tier === 'starter'
-        ? '🟢 Starter Plan'
-        : trialActive
-          ? '🎁 Creator Trial'
-          : '🆓 Free Access'
-  const planStyle = PLAN_COLORS[tier]
-  const initial = (email?.[0] ?? 'U').toUpperCase()
-
+  // O plano cru de /api/credits, o mesmo do menu: a leitura do servidor acha Business dentro de Studio.
+  const [rawPlan, setRawPlan] = useState<string | null>(null)
+  const planLabel = tier === 'free' && trialActive ? 'Creator trial' : accountPlanName(rawPlan) ?? accountPlanName(tier) ?? 'Free'
+  const planLimit = rawPlan === 'business' ? TIER_CREDITS.business : PLAN_LIMITS[tier]
   const [fullName, setFullName] = useState('')
   const [credits, setCredits] = useState<number | null>(null)
   // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — the separate avatarCredits state,
@@ -212,6 +194,7 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
         if (cancelled) return
         if (typeof data.credits !== 'number' || !Number.isFinite(data.credits)) throw new Error('Invalid balance')
         setCredits(data.credits)
+        if (typeof data.plan === 'string') setRawPlan(data.plan)
         // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — avatar credits no longer read
         // into UI state (the balance rows + buy link were removed).
       })
@@ -258,406 +241,255 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
     }
   }
 
+  const nome = fullName || email.split('@')[0]
+  const saldo = credits === null ? (creditsFailed ? c('Unavailable') : '…') : credits.toLocaleString(language)
+
   return (
     <div className={siteNovoActive ? 'account-workspace edition-palette edition-account' : 'account-workspace'}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + ACCOUNT_EDITION_CSS }} />}
-      <style>{`
-        .avatar-ring {
-          animation: pulse-ring 3s ease-in-out infinite;
-        }
-        @keyframes pulse-ring {
-          0%, 100% { opacity: .6; }
-          50% { opacity: 1; }
-        }
-      `}</style>
 
       <header className="account-heading">
+        <span className="account-inicial" data-clarity-mask="true" aria-hidden="true">{accountInitial(nome || 'U')}</span>
         <div>
-          <h1>Account settings</h1>
-          <p data-clarity-mask="true">{email}</p>
+          <h1 data-clarity-mask="true"><bdi>{nome}</bdi></h1>
+          <p><span data-clarity-mask="true">{email}</span></p>
         </div>
-        <AppearanceSettingsButton compact={false} />
+        <strong className="account-plano">{planLabel}</strong>
       </header>
 
-      <nav className="account-tabs" aria-label="Account settings">
-        {TABS.map((t) => {
-          const active = t.key === activeTab
-          return (
-            <Link
-              key={t.key}
-              href={`/account?tab=${t.key}`}
-              scroll={false}
-              className="account-tab"
-              aria-current={active ? 'page' : undefined}
-            >
-              <span>{t.label}</span>
-            </Link>
-          )
-        })}
+      <nav className="account-tabs" aria-label={c('Account')}>
+        {TABS.map((tab) => (
+          <Link
+            key={tab.key}
+            href={`/account?tab=${tab.key}`}
+            scroll={false}
+            className="account-tab"
+            aria-current={tab.key === activeTab ? 'page' : undefined}
+          >
+            {c(tab.label)}
+          </Link>
+        ))}
       </nav>
 
       <div className="account-section">
-
-        {/* Settings v3 — the old "Members" placeholder tab was removed: it
-            promised a team feature that doesn't exist. Billing (below)
-            absorbed everything actionable from the old Manage tab. */}
-
-        {/* ── Profile tab ── */}
+        {/* ── Account ── */}
         {activeTab === 'profile' && (
-          <div
-            className="acc-card rounded-2xl p-6"
-            style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-          >
-            <h2 className="font-bold mb-5" style={{ color: 'var(--muted2)', textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: '0.63rem' }}>
-              Profile
-            </h2>
-
-            <div className="flex items-center gap-4 mb-6">
-              <div style={{ position: 'relative', flexShrink: 0 }}>
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black text-white"
-                  style={{ background: '#2997ff', position: 'relative', zIndex: 1 }}
-                >
-                  {initial}
+          <>
+            <section className="account-bloco">
+              <h2>{c('Your details')}</h2>
+              <form className="account-nome" onSubmit={(e) => { e.preventDefault(); void handleSaveName() }}>
+                <label htmlFor="account-name">{c('Display name')}</label>
+                <div>
+                  <input
+                    id="account-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={c('Your name')}
+                    maxLength={80}
+                    autoComplete="name"
+                    data-clarity-mask="true"
+                  />
+                  <button type="submit" className="account-botao" disabled={savingName}>
+                    {c(savingName ? 'Saving…' : nameSaved ? 'Saved' : 'Save')}
+                  </button>
                 </div>
-                <div
-                  className="avatar-ring"
-                  style={{
-                    position: 'absolute', inset: -3, borderRadius: 20,
-                    border: '2px solid rgba(41,151,255,.5)',
-                    pointerEvents: 'none',
-                  }}
-                />
-              </div>
-              <div>
-                <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>{fullName || email.split('@')[0]}</div>
-                <div className="text-xs mt-0.5" data-clarity-mask="true" style={{ color: 'var(--muted)' }}>{email}</div>
-                <span
-                  className="inline-flex items-center mt-1.5 text-xs font-bold px-2 py-0.5 rounded-full"
-                  style={{ background: planStyle.bg, border: `1px solid ${planStyle.border}`, color: planStyle.color }}
-                >
-                  <KineoBoltText>{planLabel}</KineoBoltText>
-                </span>
-              </div>
-            </div>
+                {nameError && <p className="account-erro" role="alert">{c(nameError)}</p>}
+              </form>
+              <dl className="account-linhas">
+                <Linha nome={c('Email')} valor={email} privado />
+                <Linha nome={c('Member since')} valor={formatDate(createdAt)} />
+              </dl>
+            </section>
 
-            {/* Settings v3 — display name is actually EDITABLE now (saved to
-                Supabase user_metadata; appears on the sidebar + future
-                invoices). No more "coming soon" copy on a settings page. */}
-            <div className="mb-5">
-              <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--muted2)' }}>
-                Display name
+            <section className="account-bloco">
+              <h2>{c('Preferences')}</h2>
+              <label className="account-linha">
+                <span>{c('Language')}</span>
+                <InterfaceLanguageSelect />
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your name"
-                  maxLength={80}
-                  className="flex-1 rounded-xl px-3.5 py-2.5 text-sm"
-                  style={{
-                    background: 'rgba(0,0,0,.3)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text)',
-                    outline: 'none',
-                  }}
-                />
-                <button
-                  onClick={handleSaveName}
-                  disabled={savingName}
-                  className="rounded-xl px-4 py-2.5 text-sm font-bold"
-                  style={{
-                    background: nameSaved ? 'rgba(41,151,255,.15)' : 'rgba(255,255,255,.06)',
-                    border: nameSaved ? '1px solid rgba(41,151,255,.45)' : '1px solid var(--border2)',
-                    color: nameSaved ? '#2997ff' : 'var(--text2)',
-                    cursor: savingName ? 'wait' : 'pointer',
-                  }}
-                >
-                  {savingName ? 'Saving…' : nameSaved ? '✓ Saved' : 'Save'}
-                </button>
-              </div>
-              {nameError && <p className="text-xs mt-1.5" style={{ color: '#f87171' }} role="alert">{nameError}</p>}
-            </div>
+              <div className="account-linha"><AppearanceSettingsButton compact={false} /></div>
+              <Link className="account-linha" href={ACCOUNT_PAGE_LINKS.library.href}>
+                <span>{c('Your films')}</span><b>{c(ACCOUNT_PAGE_LINKS.library.label)}</b>
+              </Link>
+              <LinhaInstalar className="account-linha" />
+            </section>
 
-            <div className="flex flex-col gap-1">
-              <ReadOnlyRow label="Email" value={email} />
-              <ReadOnlyRow label="Plan" value={planLabel.replace(/^[^ ]+ /, '')} />
-              <ReadOnlyRow label="Member since" value={formatDate(createdAt)} />
-            </div>
-
-            {/* Sign out lives on Profile — the standard placement. */}
-            <button
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="mt-6 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
-              style={{
-                background: 'rgba(239,68,68,.07)',
-                border: '1px solid rgba(239,68,68,.18)',
-                color: '#f87171',
-                cursor: signingOut ? 'not-allowed' : 'pointer',
-                opacity: signingOut ? 0.7 : 1,
-              }}
-            >
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
-          </div>
+            <section className="account-bloco">
+              <h2>{c('Session and data')}</h2>
+              <button type="button" className="account-botao" onClick={handleSignOut} disabled={signingOut} aria-busy={signingOut}>
+                {c(signingOut ? 'Signing out…' : 'Sign out')}
+              </button>
+              <p className="account-nota">
+                {c('To delete your account and all your data, write to')}{' '}
+                <a href="mailto:support@usekineo.com">support@usekineo.com</a>.{' '}
+                {c('We process deletions within 48 hours.')}
+              </p>
+            </section>
+          </>
         )}
 
-        {/* ── Billing tab (Settings v3 — absorbed the old Manage tab) ── */}
+        {/* ── Plans and billing (Settings v3 — absorbed the old Manage tab) ── */}
         {activeTab === 'billing' && (
-          <div className="flex flex-col gap-4">
+          <>
             {/* KINEO-ANUAL-2o-MES-2026-10-08 — só assinante pago monta a peça (ela ainda pergunta ao servidor). */}
             {tier !== 'free' && <Month2AnnualOffer variant="card" surface="account_billing" />}
-            <div
-              className="acc-card rounded-2xl p-6"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold mb-4" style={{ color: 'var(--muted2)', textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: '0.63rem' }}>
-                Plan
-              </h2>
-              <div className="flex flex-col gap-1 mb-5">
-                <ReadOnlyRow label="Current plan" value={planLabel.replace(/^[^ ]+ /, '')} />
+            <section className="account-bloco">
+              <h2>{c('Your plan')}</h2>
+              <p className="account-grande">{planLabel}</p>
+              <dl className="account-linhas">
                 {tier === 'free' && trialActive ? (
                   <>
                     {/* O saldo do trial nao e "included: 0" nem "purchased": foi
                         CONCEDIDO e expira. E o unico numero desta tela que o
                         usuario consegue conferir contra o badge do topo — os
                         dois vem do mesmo /api/credits e nao podem divergir. */}
-                    <ReadOnlyRow label="Trial credits" value={credits === null ? '—' : String(credits)} />
-                    <ReadOnlyRow label="Trial ends" value={formatDate(trialEndsAt)} />
+                    <Linha nome={c('Trial credits')} valor={saldo} />
+                    <Linha nome={c('Trial ends')} valor={formatDate(trialEndsAt)} />
                     {/* "except Studio" nao e detalhe: Kling/Veo/Hollywood NUNCA
                         entram no trial (invariante 2 de getEffectiveEntitlement)
                         e prometer o contrario aqui seria o caso Kling — a tela
                         destravando o que o servidor recusa com 402. */}
-                    <ReadOnlyRow label="Trial includes" value={`Credits ${TRIAL_FIRST_FILM_PHRASE} · watermarked exports`} /* KINEO-VERDADE-TRIAL-2026-10-05 */ />
-                    <ReadOnlyRow label="After the trial" value={ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual)} />
+                    <Linha nome={c('Trial includes')} valor={`${c(`Credits ${TRIAL_FIRST_FILM_PHRASE}`)} · ${c('watermarked exports')}`} /* KINEO-VERDADE-TRIAL-2026-10-05 */ />
+                    <Linha nome={c('After the trial')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} />
                   </>
                 ) : tier === 'free' ? (
                   <>
-                    <ReadOnlyRow label="Included credits" value="0" />
-                    {(credits ?? 0) > 0 && <ReadOnlyRow label="Purchased credits" value={String(credits)} />}
+                    <Linha nome={c('Included credits')} valor="0" />
+                    {(credits ?? 0) > 0 && <Linha nome={c('Your credits')} valor={saldo} />}
                     {hasPaid ? (
-                      <ReadOnlyRow label="Legacy paid access" value={`Clean Fast videos · ${creditCostFor('fast', true)} credits each`} />
+                      <Linha nome={c('Earlier purchase')} valor={c('Clean Fast videos · {n} credits each', { n: creditCostFor('fast', true) })} />
                     ) : (
-                      <ReadOnlyRow label="Never-paid allowance" value={ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual)} />
+                      <Linha nome={c('Free access')} valor={c(ft(OFFER, '3 watermarked Fast videos / 24h', OFFER.copy.residual))} />
                     )}
                   </>
                 ) : (
-                  <ReadOnlyRow label="Video credits" value={credits === null ? '—' : String(credits)} />
+                  <Linha nome={c('Your credits')} valor={saldo} />
                 )}
                 {/* KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — "Avatar credits" row removed. */}
-                <ReadOnlyRow label="Member since" value={formatDate(createdAt)} />
-              </div>
+              </dl>
               {tier !== 'free' ? (
-                <>
+                <div className="account-acoes">
                   {/* KINEO-TROCA-DE-PLANO-2026-09-09 — trocar de plano é no /pricing
                       (rota /api/stripe/change-plan), sem cancelar; o portal da
                       Stripe cuida de cartão, faturas e cancelamento.
                       KINEO-TROCA-BUSINESS-2026-10-10 — o Business também troca por lá. */}
-                  <a
-                    href="/pricing#plans"
-                    className="acc-row-btn block w-full rounded-xl py-3 text-sm font-bold text-center mb-2"
-                    style={{ background: 'rgba(41,151,255,.10)', border: '1px solid rgba(41,151,255,.35)', color: '#7cc0ff', textDecoration: 'none' }}
-                    data-testid="account-change-plan"
-                  >
-                    Change plan — Starter, Creator, Studio or Business, without cancelling
+                  <a href="/pricing#plans" className="account-botao" data-forte="true" data-testid="account-change-plan">
+                    {c('Change plan, without cancelling')}
                   </a>
                   {/* Stripe customer portal — change card, see invoices,
                       upgrade/downgrade or cancel. The real control center. */}
-                  <button
-                    onClick={handlePortal}
-                    disabled={portalLoading}
-                    className="acc-row-btn w-full rounded-xl py-3 text-sm font-bold"
-                    style={{
-                      background: 'rgba(255,255,255,.05)',
-                      border: '1px solid rgba(255,255,255,.1)',
-                      color: 'var(--text2)',
-                      cursor: portalLoading ? 'not-allowed' : 'pointer',
-                      opacity: portalLoading ? 0.7 : 1,
-                    }}
-                  >
-                    {portalLoading ? 'Opening…' : 'Manage billing — payment method, invoices'}
+                  <button type="button" onClick={handlePortal} disabled={portalLoading} aria-busy={portalLoading} className="account-botao">
+                    {c(portalLoading ? 'Opening…' : 'Manage billing — payment method, invoices')}
                   </button>
-                  {portalError && (
-                    <p className="text-xs mt-2" style={{ color: '#f87171' }} role="alert">{portalError}</p>
-                  )}
+                  {portalError && <p className="account-erro" role="alert">{c(portalError)}</p>}
                   {/* KINEO-SALVA-CANCELAMENTO-3110 — cancelar tem botão próprio, visível, que passa pela tela "Before
                       you go" (motivo + 1 oferta) e termina no portal da Stripe já na tela de cancelar. */}
-                  <button
-                    type="button"
-                    onClick={() => setCancelSaveOpen(true)}
-                    className="block w-full text-center text-xs font-semibold mt-3 underline"
-                    style={{ color: 'var(--muted2)', background: 'none', border: 0, cursor: 'pointer' }}
-                    data-testid="account-cancel-subscription"
-                  >
-                    Cancel subscription
+                  <button type="button" onClick={() => setCancelSaveOpen(true)} className="account-link" data-testid="account-cancel-subscription">
+                    {c('Cancel subscription')}
                   </button>
                   {cancelSaveOpen && <CancelSaveFlow onClose={() => setCancelSaveOpen(false)} />}
-                </>
+                </div>
               ) : searchParams.get('checkout') === 'verify' ? (
-                <div className="flex flex-col gap-3">
-                  <p role="status" className="text-sm leading-relaxed" style={{ color: 'var(--text)' }}>
-                    {t('Before paying again, check for a subscription confirmation email. Your plan may take a few minutes to appear.')}
+                <div className="account-acoes">
+                  <p role="status" className="account-nota">
+                    {c('Before paying again, check for a subscription confirmation email. Your plan may take a few minutes to appear.')}
                   </p>
-                  <button type="button" className="acc-row-btn w-full rounded-xl py-3 text-sm font-bold"
-                    style={{ color: 'var(--text)', border: '1px solid var(--border)' }}
-                    onClick={() => router.refresh()}>
-                    {t('Refresh plan details')}
+                  <button type="button" className="account-botao" onClick={() => router.refresh()}>
+                    {c('Refresh plan details')}
                   </button>
-                  <Link href="/support" className="text-center underline text-sm py-2">{t('Contact Kineo support')}</Link>
+                  <Link href="/support" className="account-link">{c('Contact Kineo support')}</Link>
                 </div>
               ) : (
-                <Link
-                  href="/pricing"
-                  className="block w-full text-center rounded-xl py-3 text-sm font-black"
-                  style={{
-                    background: '#2997ff',
-                    color: '#FFFFFF',
-                    textDecoration: 'none',
-                    transition: 'all 0.18s ease',
-                  }}
-                >
-                  {/* KINEO-PRICING-V6-2026-08-19 — era "$9.90/mo" literal. */}
-                  Upgrade — plans from {formatCheckoutMoney('usd', TIER_PRICES.starter.usd)}/mo →
-                </Link>
+                <div className="account-acoes">
+                  <Link href="/pricing" className="account-botao" data-forte="true">
+                    {/* KINEO-PRICING-V6-2026-08-19 — era "$9.90/mo" literal. */}
+                    {c('Upgrade, from {price} a month', { price: formatCheckoutMoney('usd', TIER_PRICES.starter.usd) })}
+                  </Link>
+                </div>
               )}
-            </div>
-
-            {/* KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — the "Add-ons" card (avatar
-                credit balance + "Buy avatar credits — from $X/video" link to
-                /avatar) was removed. Avatar packs sold the now-unspendable
-                avatar_credits; avatar videos use 120 universal video_credits. */}
-
-            <div
-              className="rounded-2xl p-5"
-              style={{ background: 'rgba(239,68,68,.04)', border: '1px dashed rgba(239,68,68,.2)' }}
-            >
-              <h2 className="font-bold mb-2" style={{ color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: '0.63rem' }}>
-                Danger zone
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                To delete your account and all data, email{' '}
-                <a href="mailto:support@usekineo.com" style={{ color: '#fca5a5' }}>support@usekineo.com</a>
-                {' '}— we process deletions within 48h.
-              </p>
-            </div>
-          </div>
+            </section>
+          </>
         )}
 
-        {/* ── Usage tab ── */}
+        {/* ── Usage ── */}
         {activeTab === 'usage' && (
-          <div className="flex flex-col gap-4">
-            <div
-              className="acc-card rounded-2xl p-6"
-              style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-            >
-              <h2 className="font-bold mb-5" style={{ color: 'var(--muted2)', textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: '0.63rem' }}>
-                {tier !== 'free' ? 'Credits' : trialActive ? 'Trial credits' : 'Free videos'}
-              </h2>
-
-              {tier === 'free' ? (
-                <div
-                  className="rounded-2xl p-5"
-                  style={{ background: 'rgba(41,151,255,.06)', border: '1px solid rgba(41,151,255,.2)' }}
-                >
-                  <div className="text-xs font-black mb-2" style={{ color: '#2997ff', letterSpacing: '.08em', textTransform: 'uppercase' }}>
-                    No card needed for the free tier
-                  </div>
-                  <h3 className="text-lg font-black mb-2" style={{ color: 'var(--text)' }}>
-                    {trialActive
-                      ? 'Your Creator trial is running'
-                      : hasPaid ? 'Your purchased credits stay available' : ft(OFFER, 'Up to 3 Fast videos every 24 hours', OFFER.copy.residual)}
-                  </h3>
-                  <p className="text-sm mb-3" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
-                    {trialActive
-                      ? `Trial credits are ${TRIAL_FIRST_FILM_PHRASE}. Trial films carry a watermark — any paid plan unlocks the clean, watermark-free MP4. When the trial ends, unspent trial credits are removed and free access is ${OFFER.copy.residual}.`
-                      : hasPaid
-                        ? `Your legacy pack keeps clean Fast exports available at ${creditCostFor('fast', true)} credits each. Upgrade to a monthly plan when you want a recurring balance.`
-                        : 'Never-paid free accounts can create, watch, download and share each Fast video with a watermark. The allowance grants no credits and does not include premium AI Generated video.'}
-                  </p>
-                  {/* "Purchased" e falso para o saldo do trial — ele foi
-                      concedido, e a linha de cima ja mostra o numero. */}
-                  {!trialActive && (credits ?? 0) > 0 && (
-                    <p className="text-xs mb-3" style={{ color: 'var(--muted2)' }}>
-                      Purchased credit balance: <strong style={{ color: 'var(--text)' }}>{credits}</strong>
-                    </p>
-                  )}
-                  <Link
-                    href="/pricing"
-                    className="inline-flex rounded-xl px-4 py-2.5 text-sm font-black"
-                    style={{ background: '#2997ff', color: '#fff', textDecoration: 'none' }}
-                  >
+          <section className="account-bloco">
+            <h2>{c(tier !== 'free' ? 'Credits' : trialActive ? 'Trial credits' : 'Free videos')}</h2>
+            {tier === 'free' ? (
+              <>
+                <p className="account-grande" data-frase="true">
+                  {trialActive
+                    ? c('Your Creator trial is running')
+                    : hasPaid ? c('Your purchased credits stay available') : c(ft(OFFER, 'Up to 3 Fast videos every 24 hours', OFFER.copy.residual))}
+                </p>
+                <p className="account-texto">
+                  {trialActive
+                    ? `${c(`Credits ${TRIAL_FIRST_FILM_PHRASE}`)}. ${c('Trial films carry a watermark. Any paid plan unlocks the clean, watermark-free MP4.')} ${c('When the trial ends, unspent trial credits are removed.')} ${c('After the trial')}: ${c(OFFER.copy.residual)}.`
+                    : hasPaid
+                      ? c('Your earlier purchase keeps clean Fast exports available at {n} credits each. Upgrade to a monthly plan when you want a recurring balance.', { n: creditCostFor('fast', true) })
+                      : c('Free accounts can create, watch, download and share each Fast video with a watermark. This does not add credits and does not include premium AI video.')}
+                </p>
+                {/* "Purchased" e falso para o saldo do trial — ele foi
+                    concedido, e a linha de cima ja mostra o numero. */}
+                {(credits ?? 0) > 0 && (
+                  <dl className="account-linhas"><Linha nome={c(trialActive ? 'Trial credits' : 'Your credits')} valor={saldo} /></dl>
+                )}
+                <div className="account-acoes">
+                  <Link href="/pricing" className="account-botao" data-forte="true">
                     {/* KINEO-TETO-2026-08-20 — INVERTIDO. Antes o trial
                         exportava limpo e vender "desbloqueie o export limpo"
                         para ele era mentira. Agora o trial sai COM marca
                         d'água, então essa é exatamente a oferta certa para
                         quem está em trial — é o paywall do modelo novo. */}
-                    {hasPaid ? 'See monthly plans →' : 'Unlock clean, watermark-free MP4s →'}
+                    {c(hasPaid ? 'See monthly plans' : 'Unlock clean, watermark-free MP4s')}
                   </Link>
+                  <Link href={ACCOUNT_PAGE_LINKS.library.href} className="account-link">{c('See your films')}</Link>
                 </div>
-              ) : (
-                <>
-              {/* Credit ring + stats */}
-              <dl className="account-credit-metrics">
-                <div>
-                  <dt>Available balance</dt>
-                  <dd aria-live="polite">{credits === null ? (creditsFailed ? 'Unavailable' : 'Loading…') : credits.toLocaleString('en-US')}</dd>
-                </div>
-                <div>
-                  <dt>Monthly allowance</dt>
-                  <dd>{planLimit.toLocaleString('en-US')}</dd>
-                </div>
-              </dl>
-
-              <ul style={{ fontSize: '0.77rem', color: 'var(--muted2)', listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              </>
+            ) : (
+              <>
+                <dl className="account-credit-metrics">
+                  <div>
+                    <dt>{c('Available balance')}</dt>
+                    <dd aria-live="polite">{saldo}</dd>
+                  </div>
+                  <div>
+                    <dt>{c('Monthly allowance')}</dt>
+                    <dd>{planLimit.toLocaleString(language)}</dd>
+                  </div>
+                </dl>
+                <p className="account-texto">{c('Credits are charged only when a video is successfully generated.')}</p>
                 {/* KINEO-PRICING-V6-2026-08-19 — 25/150/200 eram literais da V3.
                     Derivados de TIER_CREDITS: esta lista fica ao lado do medidor
                     de uso e contradizê-lo faz a tela parecer quebrada. */}
                 {/* K17 — a mesma fonte de sempre (TIER_CREDITS), a ordem
                     invertida: o filme terminado primeiro, o credito como
-                    detalhe. Quem le "60 credits / month" ao lado de um medidor
-                    de creditos nao sabe o que isso PRODUZ; "3 AI films / month
-                    · 60 credits" responde a pergunta que a pessoa tem. */}
-                <li>🟢 Starter = <strong style={{ color: 'var(--text)' }}>{planCapacityLine('starter')}</strong></li>
-                <li>🔵 Creator = <strong style={{ color: 'var(--text)' }}>{planCapacityLine('basic')}</strong></li>
-                <li><KineoBolt /> Studio = <strong style={{ color: 'var(--text)' }}>{planCapacityLine('pro')}</strong></li>
-              </ul>
-
-              <p className="text-xs mt-4" style={{ color: 'var(--muted)' }}>
-                Credits are charged only when a video is successfully generated.
-              </p>
-                </>
-              )}
-            </div>
-
-          </div>
+                    detalhe. */}
+                <h3>{c('What each plan makes')}</h3>
+                <dl className="account-linhas">
+                  <Linha nome="Starter" valor={c(planCapacityLine('starter'))} />
+                  <Linha nome="Creator" valor={c(planCapacityLine('basic'))} />
+                  <Linha nome="Studio" valor={c(planCapacityLine('pro'))} />
+                </dl>
+                <div className="account-acoes">
+                  <Link href={ACCOUNT_PAGE_LINKS.library.href} className="account-botao">{c('See your films')}</Link>
+                </div>
+              </>
+            )}
+          </section>
         )}
+
+        {/* ── Refer and earn ── */}
+        {activeTab === 'earn' && <GanheNaConta />}
       </div>
     </div>
   )
 }
 
-function ReadOnlyRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      className="flex items-center justify-between py-3 gap-4"
-      style={{ borderTop: '1px solid rgba(255,255,255,.06)' }}
-    >
-      <span style={{ fontSize: '0.77rem', color: 'var(--muted)', flexShrink: 0 }}>{label}</span>
-      <span
-        style={{
-          fontSize: '0.77rem',
-          fontWeight: 600,
-          color: 'var(--text2)',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          textAlign: 'right',
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  )
+function Linha({ nome, valor, privado = false }: { nome: string; valor: string; privado?: boolean }) {
+  return <div className="account-linha">
+    <dt>{nome}</dt>
+    <dd data-clarity-mask={privado ? 'true' : undefined}>{valor}</dd>
+  </div>
 }

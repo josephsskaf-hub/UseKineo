@@ -25,7 +25,8 @@ const DISMISS_KEY = 'sf_referral_promo_dismissed'
 // KINEO-SEM-PORTEIRO-2026-09-02 b — a supressão existia para não poluir a tela
 // de criar. Com a mudança de 24/08 ela deixou de valer e o banner voltou a
 // aparecer justamente ali, no meio do trabalho da pessoa.
-const SUPPRESSED_PREFIXES = ['/referral', '/studio', '/generate']
+// 23/12 — a conta tem a seção "Refer and earn", com o link da pessoa.
+const SUPPRESSED_PREFIXES = ['/referral', '/studio', '/generate', '/account']
 
 export default function ReferralPromoBanner() {
   const [show, setShow] = useState(false)

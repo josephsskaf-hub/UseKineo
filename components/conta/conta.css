@@ -1,0 +1,98 @@
+/* A tela Account com o desenho da home: preto, letra grande, luz âmbar, seções separadas por espaço e uma linha fina. Sem caixas. */
+html:has(.account-workspace), html:has(.account-workspace) body { background: #050607!important; }
+.account-workspace, .edition-palette.account-workspace {
+  --bg: #050607; --card: #0d0f11; --card2: #14171a; --text: #f3f1ec; --text2: #c3c7cb; --muted: #a6abb0; --muted2: #a6abb0;
+  --border: #24282c; --border2: #3a4046; --accent: #ffb07a; --indigo: #ffb07a; --on-accent: #1b0e04; --accent-soft: #2a1a0f; --blue: #ffb07a;
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1040px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 88px) clamp(20px, 4vw, 40px) 120px;
+  color: var(--text);
+  font-size: clamp(17px, 1.05vw, 19px);
+  line-height: 1.5;
+}
+.account-workspace :is(h1, h2, h3, p, dl, dd, ul) { margin: 0; padding: 0; font-family: inherit; }
+.account-workspace ul { list-style: none; }
+.account-workspace :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.account-heading { display: flex; align-items: center; gap: clamp(14px, 2vw, 24px); min-width: 0; }
+.account-heading > div { flex: 1; min-width: 0; }
+.account-heading h1 { overflow: hidden; font-size: clamp(34px, 5vw, 60px); font-weight: 650; line-height: 1.08; letter-spacing: -.05em; color: var(--text); text-overflow: ellipsis; }
+.account-heading p { margin-top: 4px; overflow: hidden; color: var(--muted); text-overflow: ellipsis; }
+.account-inicial { flex: none; display: grid; place-items: center; width: clamp(56px, 6.4vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--card2); color: var(--accent); font-size: clamp(24px, 3vw, 38px); font-weight: 650; letter-spacing: -.03em; }
+.account-plano { flex: none; align-self: center; color: var(--accent); font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+
+.account-tabs { display: flex; gap: clamp(20px, 3vw, 34px); margin-top: clamp(28px, 4vw, 52px); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 20px; }
+.account-tabs::-webkit-scrollbar { display: none; }
+.account-tab { flex: none; display: inline-flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 17px; font-weight: 600; letter-spacing: -.015em; text-decoration: none; white-space: nowrap; }
+.account-tab:hover { color: var(--text); }
+.account-tab[aria-current="page"] { border-color: var(--accent); color: var(--text); }
+.account-tab:focus-visible { outline-offset: -3px; }
+
+.account-bloco { padding: clamp(32px, 4.4vw, 54px) 0; }
+.account-bloco + .account-bloco { border-top: 1px solid var(--border); }
+.account-bloco > h2 { margin-bottom: 14px; color: var(--text); font-size: clamp(22px, 2.4vw, 28px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
+.account-bloco > h3 { margin: 36px 0 4px; color: var(--text); font-size: 19px; font-weight: 650; letter-spacing: -.025em; }
+.account-bloco .account-grande { color: var(--text); font-size: clamp(36px, 5vw, 56px); font-weight: 650; line-height: 1.06; letter-spacing: -.05em; }
+.account-bloco .account-grande[data-frase] { font-size: clamp(27px, 3.4vw, 40px); line-height: 1.14; text-wrap: balance; }
+.account-bloco .account-texto { margin-top: 12px; max-width: 60ch; color: var(--text2); }
+.account-bloco .account-convite-espera { min-height: 260px; }
+
+.account-linhas { margin-top: 14px!important; }
+.account-linha { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; min-height: 56px; color: var(--text); text-decoration: none; }
+.account-linhas .account-linha + .account-linha { border-top: 1px solid var(--border); }
+.account-linha dt, .account-linha > span { color: var(--text2); }
+.account-linha dd, .account-linha > b { min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-align: end; }
+a.account-linha:hover > * { color: var(--accent); }
+.account-linha .kineo-interface-language { min-height: 44px; font-size: 17px; }
+.account-linha .appearance-settings-row { width: 100%; min-height: 44px; padding: 0; background: none; border: 0; font-size: 17px; }
+
+.account-nome label { display: block; margin-bottom: 8px; color: var(--text2); }
+.account-nome > div, .account-copiar { display: flex; gap: 10px; }
+.account-workspace :is(.account-nome, .account-copiar) input { flex: 1; min-width: 0; min-height: 52px; padding: 0 18px; border: 1px solid var(--border2); border-radius: 26px; background: var(--card); color: var(--text); font: inherit; }
+.account-workspace :is(.account-nome, .account-copiar) input:focus-visible { border-color: var(--accent); border-radius: 26px; outline-offset: 1px; }
+.account-copiar { margin-top: 24px; }
+
+.account-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 28px; }
+.account-acoes > p { flex-basis: 100%; }
+.account-workspace .account-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px 26px; border: 1px solid var(--border2); border-radius: 26px; background: transparent; color: var(--text); font: inherit; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+.account-workspace .account-botao:hover { border-color: var(--muted); }
+.account-workspace .account-botao[data-forte] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.account-workspace .account-botao[data-forte]:hover { filter: brightness(1.07); }
+.account-workspace .account-botao:focus-visible { border-radius: 26px; }
+.account-workspace .account-botao:disabled { opacity: .6; cursor: progress; }
+.account-workspace .account-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--text2); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.account-workspace .account-link:hover { color: var(--text); }
+.account-bloco .account-nota { margin-top: 26px; max-width: 60ch; color: var(--muted); font-size: 16px; }
+.account-bloco .account-nota a { color: var(--text); text-underline-offset: 3px; }
+.account-bloco .account-erro { margin-top: 12px; color: #ff9c8f; }
+
+.account-credit-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.account-credit-metrics dt { color: var(--text2); }
+.account-credit-metrics dd { margin-top: 2px!important; color: var(--text); font-size: clamp(44px, 7vw, 84px); font-weight: 650; line-height: 1.04; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.account-credit-metrics > :first-child dd { color: var(--accent); }
+
+.account-presentes a { display: flex; gap: 16px; min-height: 64px; padding: 16px 0; color: var(--text); text-decoration: none; }
+.account-presentes li + li { border-top: 1px solid var(--border); }
+.account-presentes svg { margin-top: 3px; }
+.account-presentes b { display: block; font-weight: 600; }
+.account-presentes small { display: block; margin-top: 3px; color: var(--muted); font-size: 16px; }
+.account-presentes a:hover b { color: var(--accent); }
+
+@media (max-width: 600px) {
+  .account-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+  .account-inicial { grid-row: 1 / 3; }
+  .account-heading > div { align-self: end; }
+  .account-heading h1 { font-size: 32px; white-space: nowrap; }
+  .account-heading p { white-space: nowrap; }
+  .account-plano { justify-self: start; align-self: start; font-size: 17px; }
+  .account-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; border: 0; }
+  .account-tab { border-color: var(--border); font-size: 17px; white-space: normal; }
+  .account-acoes > .account-botao { width: 100%; }
+  .account-acoes > .account-link { margin: 0 auto; }
+  .account-copiar { flex-direction: column; }
+  .account-copiar input { flex: none; }
+}
