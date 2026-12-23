@@ -18,7 +18,8 @@ import { useAccountCopy } from '@/components/auth/useGuestReturn'
 //   · Clique: na home, os links /login e /signup marcados com data-auth-modal (menu do topo e do celular) abrem o
 //     modal; sem JavaScript, ou com Ctrl/Cmd-clique, o link continua indo para a página de sempre.
 //   · Dentro do modal, "Sign up free" / "Sign in" trocam de aba no próprio modal, levando a query que a página levaria.
-// Fecha: X, Esc ou clique no fundo. Foco preso dentro do modal enquanto aberto; volta para quem abriu ao fechar.
+// Fecha: X ou Esc (o filme ocupa a tela inteira, não sobra fundo para clicar). Foco preso dentro do modal enquanto aberto
+// (components/auth/janela.ts); volta para quem abriu ao fechar.
 
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -36,17 +37,18 @@ import {
   type AuthModalMode,
 } from '@/lib/authModal'
 import { AuthSurfaceProvider } from '@/components/auth/AuthSurfaceContext'
+import { ESTILO_JANELA, ESTILO_X, useJanela } from '@/components/auth/janela'
 
 function ScreenLoading() {
   return (
     <div
       aria-busy="true"
       className="flex items-center justify-center"
-      style={{ minHeight: 420, background: 'var(--card)', color: 'var(--muted)' }}
+      style={{ minHeight: '100vh', background: '#040506' }}
     >
       <div
         className="w-6 h-6 rounded-full"
-        style={{ border: '2px solid var(--border2)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite' }}
+        style={{ border: '2px solid rgba(255,255,255,.25)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite' }}
       />
     </div>
   )
@@ -55,9 +57,6 @@ function ScreenLoading() {
 // As telas das páginas, sob demanda: a home não carrega um byte de autenticação até alguém pedir para entrar.
 const LoginScreen = dynamic(() => import('@/app/(auth)/login/page'), { ssr: false, loading: ScreenLoading })
 const SignupScreen = dynamic(() => import('@/app/(auth)/signup/page'), { ssr: false, loading: ScreenLoading })
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 type Trigger = 'url' | 'click' | 'switch'
 
@@ -151,49 +150,7 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
     return () => document.removeEventListener('click', onClick, true)
   }, [open, signedIn])
 
-  // Esc fecha; Tab fica preso dentro do modal; o fundo não rola.
-  useEffect(() => {
-    if (!mode) return
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        close()
-        return
-      }
-      if (e.key !== 'Tab') return
-      const dialog = dialogRef.current
-      if (!dialog) return
-      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (el) => el.offsetParent !== null || el === document.activeElement,
-      )
-      if (items.length === 0) {
-        e.preventDefault()
-        dialog.focus()
-        return
-      }
-      const first = items[0]
-      const last = items[items.length - 1]
-      const active = document.activeElement as HTMLElement | null
-      if (!active || !dialog.contains(active)) {
-        e.preventDefault()
-        ;(e.shiftKey ? last : first).focus()
-      } else if (e.shiftKey && (active === first || active === dialog)) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    dialogRef.current?.focus()
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
-    }
-  }, [mode, close])
+  useJanela(dialogRef, mode, close)
 
   // Popstate (voltar/avançar): o estado do modal segue a URL.
   useEffect(() => {
@@ -213,65 +170,16 @@ export default function HomeAuthModal({ signedIn = false }: { signedIn?: boolean
   if (!mounted || !mode) return null
 
   return createPortal(
-    <div
-      className="kineo-auth-modal"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close()
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 10100,
-        overflowY: 'auto',
-        display: 'flex',
-        padding: 16,
-        background: 'rgba(5, 6, 12, 0.74)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-      }}
-    >
+    <div className="kineo-auth-modal" style={ESTILO_JANELA}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={mode === 'signup' ? words('create') : words('signin')}
         tabIndex={-1}
-        style={{
-          position: 'relative',
-          width: '100%',
-          maxWidth: 960, // KINEO-LOGIN-QUADRO-0411 — o quadro com a vitrine
-          margin: 'auto',
-          borderRadius: 20,
-          overflow: 'hidden',
-          background: 'var(--card)',
-          border: '1px solid var(--border2)',
-          boxShadow: '0 30px 90px rgba(0, 0, 0, 0.55)',
-          outline: 'none',
-        }}
+        style={{ minHeight: '100%', outline: 'none' }}
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label={words('close')}
-          style={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            zIndex: 20,
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'var(--card2)',
-            border: '1px solid var(--border2)',
-            color: 'var(--muted2)',
-            cursor: 'pointer',
-            fontSize: 14,
-            lineHeight: 1,
-          }}
-        >
+        <button type="button" onClick={close} aria-label={words('close')} style={ESTILO_X}>
           <span aria-hidden="true">✕</span>
         </button>
         <AuthSurfaceProvider value={{ inModal: true }}>

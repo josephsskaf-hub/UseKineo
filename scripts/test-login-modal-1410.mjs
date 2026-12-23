@@ -17,7 +17,8 @@
 //   R8 app/auth/callback/route.ts (que concede o trial) está byte a byte igual à base 8e3bcfd4 ou ao callback do recibo de Film;
 //   R9 home: "Log in"/"Start free" do menu (topo e celular) marcados para abrir o modal com o MESMO href; o menu não
 //      encolheu (mesma contagem de data-nav-item da base); engineWall/homeVideoCuration intocados;
-//   R10 o modal: diálogo modal, X, Esc, clique no fundo, foco preso (Tab), fundo sem rolar, 440 px, portal;
+//   R10 o modal: diálogo modal, X, Esc, foco preso (Tab), fundo sem rolar, tela inteira, portal. Desde 23/12 o filme do
+//      login ocupa a tela toda: não sobra fundo para clicar, e o Esc e o foco moram em components/auth/janela.ts;
 //   R11 a abertura vira evento (auth_modal_opened).
 //   (M) mutantes: cada um quebra uma regra de propósito, prova que aplicou e fica vermelho.
 //
@@ -49,6 +50,8 @@ const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s
 
 const PATHS = {
   modal: 'components/auth/HomeAuthModal.tsx',
+  janela: 'components/auth/janela.ts',
+  quadro: 'components/auth/AuthQuadro.tsx',
   ctx: 'components/auth/AuthSurfaceContext.tsx',
   lib: 'lib/authModal.ts',
   login: 'app/(auth)/login/page.tsx',
@@ -122,8 +125,9 @@ function rules(F) {
     const body = fnBody(src, header)
     ok('R3', body && !body.includes('inModal'), `${name}: ${header.trim()} não depende de inModal`)
     ok('R3', (src.match(/useAuthSurface\(\)/g) ?? []).length === 1, `${name}: lê o contexto uma vez`)
-    ok('R3', src.includes("{!inModal && <Link") && src.includes('<AuthQuadro inModal={inModal}>'), `${name}: no modal só sai o "Back to Home"; o quadro é o mesmo (KINEO-LOGIN-QUADRO-0411)`)
+    ok('R3', src.includes('<AuthQuadro inModal={inModal}>') && !src.includes('{!inModal &&'), `${name}: o desenho é o mesmo na página e no modal (KINEO-LOGIN-QUADRO-0411)`)
   }
+  ok('R3', F.quadro.includes('{!inModal && (') && F.quadro.includes('data-auth-fechar="true"') && (F.quadro.match(/inModal/g) ?? []).length === 4, 'no modal só sai o X da página: o do modal é dele')
   ok('R3', F.ctx.includes('createContext<AuthSurface>({ inModal: false })'), 'fora do modal o contexto vale false (páginas como antes)')
 
   // R4 — o ?redirect atravessa intacto.
@@ -193,8 +197,8 @@ function rules(F) {
 
   // R10 — o modal em si.
   ok('R10', F.modal.includes('role="dialog"') && F.modal.includes('aria-modal="true"') && F.modal.includes("aria-label={words('close')}"), 'diálogo modal com X')
-  ok('R10', F.modal.includes("e.key === 'Escape'") && F.modal.includes("e.key !== 'Tab'") && F.modal.includes('if (e.target === e.currentTarget) close()'), 'Esc, foco preso e clique no fundo')
-  ok('R10', F.modal.includes("document.body.style.overflow = 'hidden'") && F.modal.includes('maxWidth: 960') && F.modal.includes('createPortal('), 'fundo parado, 960 px, portal')
+  ok('R10', F.janela.includes("e.key === 'Escape'") && F.janela.includes("e.key !== 'Tab'") && F.modal.includes('useJanela(dialogRef, mode, close)'), 'Esc fecha e o foco fica preso')
+  ok('R10', F.janela.includes("document.body.style.overflow = 'hidden'") && F.modal.includes('style={ESTILO_JANELA}') && F.janela.includes("position: 'fixed', inset: 0") && F.modal.includes('createPortal('), 'fundo parado, tela inteira, portal')
   ok('R10', F.modal.includes("document.addEventListener('click', onClick, true)") && !stripComments(F.modal).includes('stopPropagation'), 'intercepta sem engolir a telemetria do menu')
 
   // R11 — evento.
@@ -235,7 +239,7 @@ const MUTANTS = [
     `data-auth-modal={${target}.startsWith('/signup?') ? 'signup' : undefined} href={${target}}`,
     `data-auth-modal="signup" href={${target}}`, rule,
   ]),
-  ['M9 o Esc deixa de fechar', 'modal', "e.key === 'Escape'", "e.key === 'Esc_'", 'R10'],
+  ['M9 o Esc deixa de fechar', 'janela', "e.key === 'Escape'", "e.key === 'Esc_'", 'R10'],
 ]
 for (const [name, key, from, to, target] of MUTANTS) {
   if (!REAL[key].includes(from)) { fail++; console.error(`FAIL ${name}: mutante não aplicou (texto ausente)`); continue }

@@ -34,6 +34,7 @@ import {
 } from '@/lib/growth/bulkCheckoutAuthContext'
 import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import AuthQuadro from '@/components/auth/AuthQuadro'
+import AuthEmail from '@/components/auth/AuthEmail'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
@@ -154,8 +155,8 @@ function scorePassword(pw: string): Strength {
 
 export default function SignupPage() {
   const { language, words } = useAccountCopy()
-  const APPLE_LOGIN_LIVE = useAppleLogin()
   const back = useGuestReturn()
+  const APPLE_LOGIN_LIVE = useAppleLogin()
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const supabase = createClient()
@@ -561,29 +562,15 @@ export default function SignupPage() {
 
   return (
     <>
-      {/* KINEO-LOGIN-QUADRO-0411 — o quadro no meio: vitrine à esquerda, formulário à direita. */}
+      {/* O filme na tela inteira e as opções sobre ele: components/auth/AuthQuadro.tsx. */}
       <AuthQuadro inModal={inModal}>
-        <div className="w-full flex flex-col" style={{ background: 'var(--card)' }}>
-            {!inModal && <Link
-              href={back?.href ?? "/originals"} data-explore="true" prefetch={false}
-              className="inline-block text-[12px] font-bold -mt-2 mb-2 py-2" /* KINEO-AUTH-LETRA-12-1211 [CEO 12/11, entrada no celular: a raiz do site é 14 px, então text-xs = 10,5 px; o link tinha 14 px de altura] */
-              style={{
-                color: 'var(--muted)',
-                textDecoration: 'none',
-                letterSpacing: '0.02em',
-              }}
-            >
-              {back?.cast?.portrait && <span className="auth-cast-small" aria-hidden="true" style={{ backgroundImage: 'url(' + back.cast.portrait + ')' }} />}
-              ← {back ? words('back') : words('browse')}
-            </Link>}
-
-            {/* Mobile-only logo */}
+        <div className="w-full flex flex-col">
             <Link
               href="/"
-              className="flex items-center gap-3 mb-6"
+              className="ap-marca flex items-center gap-2 mb-6"
               style={{ textDecoration: 'none' }}
             >
-              <KineoBrandIcon size={32} />
+              <KineoBrandIcon size={26} />
               <div
                 className="font-black text-sm tracking-tight"
                 style={{ color: 'var(--text)' }}
@@ -596,7 +583,7 @@ export default function SignupPage() {
               <div className="text-center py-8">
                 <div className="text-5xl mb-4">{checkoutResolution ? '🔒' : '✅'}</div>
                 <h2
-                  className="text-xl font-black mb-2"
+                  className="ap-titulo text-xl font-black mb-2"
                   style={{ color: 'var(--text)' }}
                 >
                   {checkoutResolution?.heading ?? words('check')}
@@ -783,6 +770,7 @@ export default function SignupPage() {
 
                 {/* KINEO-CHECKOUT-RESUME-2026-07-07 — OAuth signups also resume
                     a pending checkout via the auth callback's ?next param. */}
+                <div className="ap-social">
                 <GoogleSignInButton
                   redirectTo={activationRedirect}
                   analyticsSurface="signup_page"
@@ -801,24 +789,40 @@ export default function SignupPage() {
                     <MicrosoftSignInButton redirectTo={activationRedirect} analyticsSurface="signup_page" onSelect={() => trackOrganicMethod('microsoft')} onError={(msg) => setError(msg)} />
                   </div>
                 )}
-
-                <div className="flex items-center gap-3 my-5">
-                  <div
-                    className="flex-1 h-px"
-                    style={{ background: 'var(--border2)' }}
-                  />
-                  <span
-                    className="text-[12px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--muted)' }}
-                  >
-                    {words('or')}
-                  </span>
-                  <div
-                    className="flex-1 h-px"
-                    style={{ background: 'var(--border2)' }}
-                  />
                 </div>
 
+                {/* ONDA1 #14 (13/08) — interstitial do auto-OAuth: quem veio
+                    do checkout ve o que esta acontecendo em vez de um
+                    formulario que some sozinho para o seletor do Google. */}
+                {autoOauthInFlight && (
+                  <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'color-mix(in srgb, var(--bg) 96%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+                    <div style={{ background: 'var(--card)', border: '1px solid var(--border2)', borderRadius: 18, padding: '28px 26px', maxWidth: 380, textAlign: 'center', boxShadow: '0 18px 60px color-mix(in srgb, var(--text) 18%, transparent)' }}>
+                      <div style={{ fontSize: '1.6rem', marginBottom: 10 }} aria-hidden="true">🔐</div>
+                      <div style={{ fontWeight: 800, color: 'var(--text)', marginBottom: 6 }}>Taking you to Google sign-in…</div>
+                      {/* KINEO-SPRINT-FRIO-2026-09-09 r3 — 24 das 27 pessoas
+                          que chegaram no cadastro vindas de um checkout foram
+                          levadas ao Google SEM escolher (selection_kind
+                          'automatic'). Para elas este overlay e a unica tela
+                          que da tempo de ler: a promessa que pagou o clique
+                          tem que estar AQUI, nao so no formulario atras. */}
+                      {trialPromise && (
+                        <div
+                          data-testid="cold-trial-promise-oauth"
+                          style={{ display: 'inline-block', margin: '0 0 10px', padding: '6px 12px', borderRadius: 999, fontSize: '12px', fontWeight: 900, color: 'var(--accent)', background: 'var(--accent-soft)', border: '1px solid var(--border2)' }}
+                        >
+                          {trialPromise.chip}
+                        </div>
+                      )}
+                      <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.5 }}>
+                        {bulkCheckoutContext
+                          ? `Your ${bulkCheckoutContext.videos}-video pack is saved. One tap takes you back to its one-time checkout.`
+                          : checkoutChoice?.continuity ?? 'One tap and we\'ll bring you straight back to secure checkout.'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <AuthEmail mantem={!!error || isEmbedded}>
                 <form onSubmit={handleSignup} className="flex flex-col gap-4">
                   <div>
                     <label
@@ -1005,36 +1009,6 @@ export default function SignupPage() {
                     </div>
                   )}
 
-                  {/* ONDA1 #14 (13/08) — interstitial do auto-OAuth: quem veio
-                      do checkout ve o que esta acontecendo em vez de um
-                      formulario que some sozinho para o seletor do Google. */}
-                  {autoOauthInFlight && (
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'color-mix(in srgb, var(--bg) 96%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-                      <div style={{ background: 'var(--card)', border: '1px solid var(--border2)', borderRadius: 18, padding: '28px 26px', maxWidth: 380, textAlign: 'center', boxShadow: '0 18px 60px color-mix(in srgb, var(--text) 18%, transparent)' }}>
-                        <div style={{ fontSize: '1.6rem', marginBottom: 10 }} aria-hidden="true">🔐</div>
-                        <div style={{ fontWeight: 800, color: 'var(--text)', marginBottom: 6 }}>Taking you to Google sign-in…</div>
-                        {/* KINEO-SPRINT-FRIO-2026-09-09 r3 — 24 das 27 pessoas
-                            que chegaram no cadastro vindas de um checkout foram
-                            levadas ao Google SEM escolher (selection_kind
-                            'automatic'). Para elas este overlay e a unica tela
-                            que da tempo de ler: a promessa que pagou o clique
-                            tem que estar AQUI, nao so no formulario atras. */}
-                        {trialPromise && (
-                          <div
-                            data-testid="cold-trial-promise-oauth"
-                            style={{ display: 'inline-block', margin: '0 0 10px', padding: '6px 12px', borderRadius: 999, fontSize: '12px', fontWeight: 900, color: 'var(--accent)', background: 'var(--accent-soft)', border: '1px solid var(--border2)' }}
-                          >
-                            {trialPromise.chip}
-                          </div>
-                        )}
-                        <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.5 }}>
-                          {bulkCheckoutContext
-                            ? `Your ${bulkCheckoutContext.videos}-video pack is saved. One tap takes you back to its one-time checkout.`
-                            : checkoutChoice?.continuity ?? 'One tap and we\'ll bring you straight back to secure checkout.'}
-                        </div>
-                      </div>
-                    </div>
-                  )}
                   <button
                     type="submit"
                     disabled={loading}
@@ -1058,6 +1032,7 @@ export default function SignupPage() {
                         : words('signup')}</KineoBoltText>
                   </button>
                 </form>
+                </AuthEmail>
 
                 <p
                   className="text-center text-sm mt-6"
