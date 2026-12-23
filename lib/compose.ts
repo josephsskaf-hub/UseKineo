@@ -962,6 +962,8 @@ export interface WhisperWord {
   // and stamp the boundary back onto the word timeline. Optional so every
   // existing caller and every persisted payload stays valid.
   sentenceEnd?: boolean
+  /** KINEO-LEGENDA-FIM-DE-FRASE-2312 — fim de frase do ROTEIRO; só o agrupamento da legenda lê (corte de cena e gancho seguem em sentenceEnd). */
+  quebraLegenda?: boolean
 }
 
 /**
@@ -1303,7 +1305,7 @@ export function buildCaptionsFromWhisperWords(
   for (const w of merged) {
     const prev = glued[glued.length - 1]
     if (prev && /^(AM|PM)$/.test((w.word ?? '').trim()) && /^\d{1,2}(:\d{2})?$/.test((prev.word ?? '').trim())) {
-      glued[glued.length - 1] = { ...prev, word: `${(prev.word ?? '').trim()} ${(w.word ?? '').trim()}`, end: w.end, sentenceEnd: w.sentenceEnd }
+      glued[glued.length - 1] = { ...prev, word: `${(prev.word ?? '').trim()} ${(w.word ?? '').trim()}`, end: w.end, sentenceEnd: w.sentenceEnd, ...(w.quebraLegenda ? { quebraLegenda: true } : {}) }
       continue
     }
     glued.push(w)
@@ -1320,6 +1322,7 @@ export function buildCaptionsFromWhisperWords(
     if (
       prev &&
       prev.sentenceEnd !== true &&
+      prev.quebraLegenda !== true && // KINEO-LEGENDA-FIM-DE-FRASE-2312
       w.start - prev.end < 0.28 &&
       // Só cola GRUPO DE MILHAR (3 algarismos depois do separador): "June 6, 1944", "1, 2, and 3" e "only 9. 2 years" continuam
       // separados. Decimal partido ("3." + "5") fica de fora: no meio do segmento o ponto final não é medido e não se distingue.
@@ -1372,13 +1375,13 @@ export function buildCaptionsFromWhisperWords(
     // KINEO-LEGENDA-NEGACAO-0911 — as mesmas regras irmãs no fecho (palavra-função, nome antes do número). Sem negação, nada aqui muda: o teto do pedaço continua sendo maxWords.
     let teto = maxWords // KINEO-LEGENDA-NEGACAO-0911 — o teto do pedaço aberto: maxWords, ou o tamanho que o plano deu ao pedaço da negação
     let pedacoDaNegacao = false // KINEO-LEGENDA-NEGACAO-0911 — o pedaço aberto já é o da negação (não se planeja duas vezes)
-    const fechaAOracao = (j: number): boolean => { const a = windowWords[j], b = windowWords[j + 1]; return a.sentenceEnd === true || (!!b && b.start - a.end >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((a.word ?? '').trim()) } // KINEO-LEGENDA-NEGACAO-0911 — o mesmo fecho natural da linha `natural` abaixo, para olhar à frente
+    const fechaAOracao = (j: number): boolean => { const a = windowWords[j], b = windowWords[j + 1]; return a.sentenceEnd === true || a.quebraLegenda === true || (!!b && b.start - a.end >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((a.word ?? '').trim()) } // KINEO-LEGENDA-NEGACAO-0911 — o mesmo fecho natural da linha `natural` abaixo, para olhar à frente
     for (let i = 0; i < windowWords.length; i++) {
       const w = windowWords[i]
       current.push(w)
       const next = windowWords[i + 1]
       const gap = next ? next.start - w.end : Number.POSITIVE_INFINITY
-      const natural = w.sentenceEnd === true || (Number.isFinite(gap) && gap >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((w.word ?? '').trim()) // KINEO-LEGENDA-FRASE-3010: vírgula também fecha · KINEO-LEGENDA-PONTO-ALFABETOS: vírgula árabe/chinesa também
+      const natural = w.sentenceEnd === true || w.quebraLegenda === true || (Number.isFinite(gap) && gap >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((w.word ?? '').trim()) // KINEO-LEGENDA-FRASE-3010: vírgula também fecha · KINEO-LEGENDA-PONTO-ALFABETOS: vírgula árabe/chinesa também
       if (maxWords > 1 && !natural && next && !pedacoDaNegacao && current.length >= teto) { // KINEO-LEGENDA-NEGACAO-0911 — maxWords 1 é o uso como tokenizador (lib/filmes/faceless15): nada a planejar
         let fim = i + 1 // KINEO-LEGENDA-NEGACAO-0911 — a oração vai até o primeiro fecho natural (ou o fim da fala)
         while (fim < windowWords.length - 1 && !fechaAOracao(fim)) fim++ // KINEO-LEGENDA-NEGACAO-0911
@@ -1423,7 +1426,7 @@ export function buildCaptionsFromWhisperWords(
   if (maxWords > 2) { // KINEO-LEGENDA-SEM-QUEBRA-1511
     const fechaNatural = (g: WhisperWord[], prox: WhisperWord | undefined): boolean => { // KINEO-LEGENDA-SEM-QUEBRA-1511 — o mesmo fecho natural do laço acima
       const u = g[g.length - 1] // KINEO-LEGENDA-SEM-QUEBRA-1511
-      return u.sentenceEnd === true || (!!prox && prox.start - u.end >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((u.word ?? '').trim()) // KINEO-LEGENDA-SEM-QUEBRA-1511
+      return u.sentenceEnd === true || u.quebraLegenda === true || (!!prox && prox.start - u.end >= SENTENCE_GAP_SECONDS) || /[,;:،؛，、；]$/.test((u.word ?? '').trim()) // KINEO-LEGENDA-SEM-QUEBRA-1511
     } // KINEO-LEGENDA-SEM-QUEBRA-1511
     for (let g = 1; g < groups.length; g++) { // KINEO-LEGENDA-SEM-QUEBRA-1511
       const ant = groups[g - 1], cur = groups[g] // KINEO-LEGENDA-SEM-QUEBRA-1511

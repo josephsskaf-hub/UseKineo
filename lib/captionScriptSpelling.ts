@@ -51,6 +51,8 @@ export interface PalavraComTempo {
   sentenceEnd?: boolean
   /** KINEO-LEGENDA-LINGUAS-2810 — o texto veio do roteiro que o TTS leu, não do ouvido do Whisper (repetição ali é fala real). */
   doRoteiro?: boolean
+  /** KINEO-LEGENDA-FIM-DE-FRASE-2312 — o roteiro fecha a frase aqui: só o bloco da legenda lê (nunca o corte da cena nem a janela do gancho). */
+  quebraLegenda?: boolean
 }
 
 /** Fração mínima das palavras do roteiro que precisa virar âncora para a troca valer. */
@@ -388,6 +390,9 @@ export function alinharGrafiaDoRoteiro(words: PalavraComTempo[], roteiro: string
 
 /** A troca pedida: as palavras do Whisper com a grafia do roteiro (ou intactas, quando a trava manda). */
 export function grafiaDoRoteiro(words: PalavraComTempo[], roteiro: string): PalavraComTempo[] {
+  return marcarFimDeFraseDoRoteiro(grafiaInteira(words, roteiro), roteiro) // KINEO-LEGENDA-FIM-DE-FRASE-2312
+}
+function grafiaInteira(words: PalavraComTempo[], roteiro: string): PalavraComTempo[] {
   return roteiroInteiroNaLegenda(alinharGrafiaDoRoteiro(words, roteiro).words, roteiro).words // KINEO-LEGENDA-LINGUAS-2810 — e nenhuma palavra do roteiro fica de fora
 }
 
@@ -625,5 +630,57 @@ export function roteiroInteiroNaLegenda(words: PalavraComTempo[], roteiro: strin
     return { words: out, aplicada: true, motivo: 'roteiro_inteiro' }
   } catch {
     return sem('erro')
+  }
+}
+
+// ═══ KINEO-LEGENDA-FIM-DE-FRASE-2312 — o bloco da legenda nunca atravessa o fim de uma frase do roteiro ═══════════════
+// O defeito (revisão de 16 a 23/12): a legenda parecia embaralhada e as palavras estavam na ordem certa. A grafia do roteiro
+// (acima) tira a pontuação da ponta de cada palavra, e o único fim de frase que sobra é o do SEGMENTO do Whisper. Quando ele
+// não pontua, o bloco junta o fim de uma frase com o começo da outra, sem ponto entre as duas, e na tela vira outra frase.
+// 32 de 75 filmes com a legenda gravada tinham pelo menos um bloco assim.
+// O conserto: o fim de frase que o ROTEIRO já tem vira uma marca própria (quebraLegenda) na palavra alinhada. sentenceEnd não
+// muda: os cortes de cena, a janela do gancho, o texto e o tempo das palavras saem idênticos; só o agrupamento muda.
+// Desligar = false (a legenda de antes, byte a byte).
+export const LEGENDA_FIM_DE_FRASE_2312: boolean = true
+
+const ABREVIACAO_2312 = /^(?:\p{L}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|dra|sra?|srta|prof|profa|st|sta|jr|vs|etc|approx|ca|bzw|usw|nr|núm|mme|mlle|gen|col|lt|sgt|capt|gov|sen|rep|rev|hon|inc|ltd|co|corp|dept|est|fig|vol|av|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|тыс|млн|млрд|руб|ул)$/iu
+
+/** O token `i` do roteiro fecha uma frase (ou abre uma citação com dois-pontos)? Abreviação, inicial, item de lista e reticências no meio da frase não fecham. */
+export function fechaFraseNoRoteiro(tokens: readonly string[], i: number): boolean {
+  const t = String(tokens[i] ?? '')
+  const prox = tokens[i + 1]
+  if (prox === undefined) return false
+  const comeco = i === 0 || FIM_DE_FRASE_DO_ROTEIRO.test(tokens[i - 1])
+  if (/[:：]["'”’»)\]」』]*$/u.test(t)) return !comeco || /^["“”«„‹「『‘']/u.test(prox)
+  if (!FIM_DE_FRASE_DO_ROTEIRO.test(t)) return false
+  if (/(?:…|\.{2,})["'”’»)\]」』]*$/u.test(t)) return !/^[^\p{L}\p{N}]*\p{Ll}/u.test(prox)
+  if (/\.$/.test(t)) {
+    const nu = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\.$/, '')
+    if (ABREVIACAO_2312.test(nu)) return false
+    if (/^no$/i.test(nu) && /^\d/.test(prox)) return false // "No. 7"
+    if (/^\d{1,2}$/.test(nu) && comeco) return false // "1. Beba água"
+  }
+  return true
+}
+
+/** Marca quebraLegenda na palavra em que o roteiro fecha a frase. Só com alinhamento seguro; na dúvida devolve `words` intacto. Nunca lança. */
+export function marcarFimDeFraseDoRoteiro<T extends PalavraComTempo>(words: T[], roteiro: string, ligado: boolean = LEGENDA_FIM_DE_FRASE_2312): T[] {
+  try {
+    if (!ligado || !Array.isArray(words) || words.length === 0) return words
+    const tokens = tokensDoRoteiro(roteiro).filter((t) => chaveDaPalavra(t) !== '')
+    const falados = words.map((w, i) => ({ i, chave: chaveDaPalavra(String(w?.word ?? '')) })).filter((x) => x.chave !== '')
+    if (tokens.length === 0 || falados.length === 0 || tokens.length * falados.length > GRAFIA_CELULAS_MAXIMAS) return words
+    const pares = maiorSequenciaComum(tokens.map((t) => chaveDaPalavra(t)), falados.map((f) => f.chave))
+    if (pares.length < GRAFIA_ANCORAS_MINIMAS * tokens.length) return words
+    const par = new Map(pares)
+    const marcar = new Set<number>()
+    for (const [r, f] of pares) {
+      // a palavra vizinha também tem de casar: uma âncora solta de palavra repetida ("it") não corta a legenda
+      if (par.get(r + 1) !== f + 1 && par.get(r - 1) !== f - 1) continue
+      if (fechaFraseNoRoteiro(tokens, r)) marcar.add(falados[f].i)
+    }
+    return marcar.size === 0 ? words : words.map((w, i) => (marcar.has(i) ? { ...w, quebraLegenda: true } : w))
+  } catch {
+    return words
   }
 }
