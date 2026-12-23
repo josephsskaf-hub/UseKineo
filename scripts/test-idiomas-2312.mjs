@@ -12,7 +12,7 @@ const MENU = ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
 const F = {
   menu: 'lib/ui/interfaceLanguage.ts', loaders: 'lib/ui/interfaceDictionaries.ts', context: 'components/InterfaceLanguage.tsx',
   text: 'lib/home/homeZeroTexto.ts', he: 'lib/ui/interface/he.ts', ru: 'lib/ui/interface/mais/ru.ts',
-  de: 'lib/ui/interface/mais/de.ts', labels: 'lib/ui/interfaceLabels.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Abertura.tsx',
+  de: 'lib/ui/interface/mais/de.ts', es: 'lib/ui/interface/mais/es.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Abertura.tsx',
   studio: 'app/claude-connector/StudioSection.tsx', kids: 'components/kidsCartoon/KidsCartoonPages.tsx', baby: 'components/kidsCartoon/BabyPodcastPages.tsx',
   effects: 'app/effects/EffectPageClient.tsx', footer: 'components/Footer.tsx', css: 'components/homeZero/homeZero.css',
 }
@@ -79,7 +79,7 @@ async function check(overrides = {}) {
     if (/[a-z]{4}/.test(en) && !/^[A-Z][\w.]*(?: [A-Z\d][\w.]*)*$/.test(en)) assert.ok(/[\u0590-\u05ff]/.test(t), 'not in Hebrew: ' + en)
   }
   assert.ok(Object.keys(german).filter(en => !text.he(en)).length <= 60, 'Hebrew follows the German one')
-  for (const code of ['de', 'fr', 'it', 'ru', 'nl', 'pl']) for (const [en, t] of Object.entries(load(`lib/ui/interface/mais/${code}`).DICT)) assert.deepEqual(numbers(t), numbers(en), `${code} numbers: ${en}`)
+  for (const code of ['es', 'de', 'fr', 'it', 'ru', 'nl', 'pl']) for (const [en, t] of Object.entries(load(`lib/ui/interface/mais/${code}`).DICT)) assert.deepEqual(numbers(t), numbers(en), `${code} numbers: ${en}`)
 
   // Plans, free line and footer in every language, with the numbers that came from the code.
   const { SHOWCASE_FREE_FILM_LINE } = load('lib/home/twoDoorsShowcase')
@@ -134,10 +134,10 @@ await check()
 
 const broken = [
   [F.context, "&& uso !== 'avisos'", '', /written notices know Hebrew/],
-  [F.context, "    ?? pelaForma(normalized, (forma) => (language === 'es' ? INTERFACE_ES : dict)?.[forma])\n", '\n', /still in English in es/],
+  [F.context, "    ?? pelaForma(normalized, (forma) => language === 'es' ? MAIS_ES[forma] : dict?.[forma])\n", '\n', /still in English in es/],
   [F.context, 'numeros[Number(i) - 1]', 'numeros[0]', /amounts in es/],
   [F.de, "'What’s included': ", "'What is included?': ", /still in English in de: What’s included/],
-  [F.labels, "'is live': ", "'is  live': ", /still in English in es: is live/],
+  [F.es, "'is live': ", "'is  live': ", /still in English in es: is live/],
   [F.opening, '{t(SHOWCASE_FREE_FILM_LINE)}', '{SHOWCASE_FREE_FILM_LINE}', /free line/],
   [F.consent, "  he: {\n    title:", "  iw: {\n    title:", /cookie notice in he/],
   ['lib/renderWaitCopy.ts', '  he: ', '  iw: ', /notice without he/],
