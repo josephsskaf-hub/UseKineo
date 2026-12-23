@@ -4,6 +4,7 @@ import { isInternalEmail, INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS } from '
 import { paisDaListaConfirmado } from '@/lib/freeFilmPolicy'
 import { POSTGREST_PAGE_SIZE, readAll } from '@/lib/supabase/readAll'
 import { emLotes } from './emLotes'
+import { pedeAoBanco } from './ligacoesNoBanco'
 import { readGrowthDays } from './readGrowthDays0612'
 import { BASELINE_DAY, BASELINE_END, buyerTrafficGoal, countryFunnel, dayRange, type Account, type Action, type Film, type Landing } from './fluxoPaisComprador'
 import { purchaseDays, purchaseEventNames, type PurchaseEvent } from './compraPorDia'
@@ -56,6 +57,9 @@ export async function readCountryFunnel(db: SupabaseClient, cutoff = Date.now(),
   const accounts = (profiles.data ?? []).filter(p => !!p.email && !isInternalEmail(p.email))
   async function blockedSessions(start:string,end:string) {
     const blocked = new Set<string>(), team = await internalsRead
+    const prontas = team.length ? await pedeAoBanco(db,'admin_sessoes_de_contas',{p_contas:team,p_de:start,p_ate:end},
+      (data): data is string[] => Array.isArray(data)) : []
+    if (prontas) return new Set(prontas)
     for (let i=0; i<team.length; i+=100) {
       const query = () => db.from('events').select('session_id').in('user_id',team.slice(i,i+100))
         .not('session_id','is',null).gte('created_at',start).lte('created_at',end)

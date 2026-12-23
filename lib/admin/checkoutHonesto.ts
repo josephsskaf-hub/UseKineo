@@ -33,6 +33,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { readAll } from '../supabase/readAll'
 import { isInternalEmail } from '../internalAccounts'
 import { emLotes } from './emLotes'
+import { pedeAoBanco } from './ligacoesNoBanco'
 
 export const CHECKOUT_HONESTO_VERSION = 'checkout-honesto-2026-10-07'
 
@@ -462,6 +463,12 @@ export async function carregarCheckoutHonesto(
   return { ...resultado, cartao: cartaoCheckoutHonesto(resultado) }
 }
 
+type LigacoesProntas = { sessoes: LigacaoDeSessao[]; ips: LigacaoDeIp[]; navegacao: Array<{ created_at: string; ip_hash: string | null }> }
+const ehLigacoesProntas = (data: unknown): data is LigacoesProntas => {
+  const d = data as Partial<LigacoesProntas> | null
+  return !!d && Array.isArray(d.sessoes) && Array.isArray(d.ips) && Array.isArray(d.navegacao)
+}
+
 export async function lerPeriodoCheckout(db: SupabaseClient, ler: typeof readAll, inicio: number, fim: number, route: string) {
   const desde = new Date(inicio).toISOString()
   const ligacaoDesde = new Date(inicio + JANELA_CARTAO_MS - JANELA_LIGACAO_MS).toISOString()
@@ -477,15 +484,24 @@ export async function lerPeriodoCheckout(db: SupabaseClient, ler: typeof readAll
   const emTurnos = async <T>(lista: string[], leLote: (lote: string[]) => Promise<T[]>): Promise<T[]> =>
     ([] as T[]).concat(...await emLotes(lotes(lista), LEITURAS_JUNTAS, leLote))
 
+  // KINEO-CHECKOUT-ROBO-1510 — 5. rastro de navegador dos IPs das compras sem conta: eventos COM sessão do navegador
+  // desses ip_hash, desde 30 min antes do começo do card (a janela de cada abertura é conferida na regra).
+  const ipsDeConvidado = unicos(eventos.filter((e) => e.name === EVENTO_ABERTO && !texto(e.user_id)).map((e) => meta(e).ip_hash))
+  const rastroDesde = new Date(inicio - SEM_RASTRO_ANTES_MS).toISOString()
+  const prontas = eventos.length ? await pedeAoBanco(db, 'admin_ligacoes_checkout', {
+    p_sessoes: unicos(eventos.map((e) => e.session_id)), p_ips: unicos(eventos.map((e) => meta(e).ip_hash)), p_ligacao_de: ligacaoDesde,
+    p_ips_convidado: ipsDeConvidado, p_rastro_de: rastroDesde,
+  }, ehLigacoesProntas) : null
+
   const lerLigacoes = async () => {
-    const sessoes = await emTurnos(unicos(eventos.map((e) => e.session_id)), async (lote) => {
+    const sessoes = prontas?.sessoes ?? await emTurnos(unicos(eventos.map((e) => e.session_id)), async (lote) => {
       const r = await ler(
         () => db.from('events').select('id, session_id, user_id, ip_hash:metadata->>ip_hash').in('session_id', lote).gte('created_at', ligacaoDesde),
         { route, table: 'events' },
       )
       return (r.data ?? []) as unknown as LigacaoDeSessao[]
     })
-    const ips = await emTurnos(unicos([...eventos.map((e) => meta(e).ip_hash), ...sessoes.map((s) => s.ip_hash)]), async (lote) => {
+    const ips = prontas?.ips ?? await emTurnos(unicos([...eventos.map((e) => meta(e).ip_hash), ...sessoes.map((s) => s.ip_hash)]), async (lote) => {
       const r = await ler(
         () => db.from('events').select('id, user_id, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('user_id', 'is', null).gte('created_at', ligacaoDesde),
         { route, table: 'events' },
@@ -502,11 +518,7 @@ export async function lerPeriodoCheckout(db: SupabaseClient, ler: typeof readAll
     return { sessoes, ips, perfis }
   }
 
-  // KINEO-CHECKOUT-ROBO-1510 — 5. rastro de navegador dos IPs das compras sem conta: eventos COM sessão do navegador
-  // desses ip_hash, desde 30 min antes do começo do card (a janela de cada abertura é conferida na regra).
-  const ipsDeConvidado = unicos(eventos.filter((e) => e.name === EVENTO_ABERTO && !texto(e.user_id)).map((e) => meta(e).ip_hash))
-  const rastroDesde = new Date(inicio - SEM_RASTRO_ANTES_MS).toISOString()
-  const lerNavegacao = () => emTurnos(ipsDeConvidado, async (lote) => {
+  const lerNavegacao = async () => prontas?.navegacao ?? emTurnos(ipsDeConvidado, async (lote) => {
     const r = await ler(
       () => db.from('events').select('id, created_at, ip_hash:metadata->>ip_hash').in('metadata->>ip_hash', lote).not('session_id', 'is', null).gte('created_at', rastroDesde),
       { route, table: 'events' },
