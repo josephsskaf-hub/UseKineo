@@ -8,6 +8,7 @@ import { FILM_PASS_LIVE } from '@/lib/offers/avulsoUnico3110' // KINEO-PRECO-MER
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import type { SameFilmCopy } from '@/lib/growth/ofertaMesmoFilme0712'
+import type { ReadyEpisodeCopy } from '@/lib/growth/telaPronta2212'
 import { trackEvent } from '@/lib/analytics'
 import { trackCleanOfferAfterDownload, useDeliveryOfferImpression } from '@/lib/growth/deliveryOfferAnalytics'
 import {
@@ -50,6 +51,7 @@ type SameFilmCardProps = Pick<DownloadCardProps, 'surface' | 'videoId' | 'pendin
   placement?: 'ready' | 'download' | 'checkout_return'
   expired?: boolean
   copy: SameFilmCopy
+  episode?: ReadyEpisodeCopy | null
   showReexportNotice: boolean
   impressionRef: RefObject<HTMLDivElement>
   plansHref: string
@@ -60,6 +62,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
   const { copy, surface, videoId, pending, error, onBuy } = props
   const offer = 'sameFilm' in props ? props : null
   const legacy = 'sameFilm' in props ? null : props
+  const episode = offer?.episode ?? null
   const { pendingOption, thisFilm, extra, lang } = legacy ?? {}
   const planStep = useStudioCheckoutPlanStep('film_ready_download', props.confirmPlan === true, offer?.copy,
     offer?.placement && videoId ? { placement: offer.placement, videoId } : undefined)
@@ -83,8 +86,9 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
     <div
       role="region"
       ref={offer?.impressionRef}
-      aria-label={offer?.copy.title ?? 'Remove watermark and make it HD'}
+      aria-label={episode?.kicker ?? offer?.copy.title ?? 'Remove watermark and make it HD'}
       data-same-film-offer={offer ? '' : undefined}
+      data-ready-episode={episode ? '' : undefined}
       data-download-upsell={DOWNLOAD_UPSELL_VERSION}
       data-download-upsell-surface={surface}
       style={{
@@ -99,7 +103,11 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
       }}
     >
       {legacy && <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.02em' }}>{legacy.copy.eyebrow}</div>}
-      <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: offer ? 700 : 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>
+      {episode ? <>
+        <p className="ready-episode-kicker">{episode.kicker}</p>
+        <h3 className="ready-episode-title" dir="auto">{episode.title}</h3>
+        <p className="ready-episode-covers">{episode.covers}</p>
+      </> : <div style={{ marginTop: 4, fontSize: '0.92rem', fontWeight: offer ? 700 : 800, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</div>}
       {offer?.expired && <p role="status" className="same-film-reexport">{offer.copy.expired}</p>}
       {offer && <div className="same-film-price">
         <strong style={{ fontWeight: 650, fontSize: '1rem' }}>{offer.copy.priceLine}</strong>
@@ -109,10 +117,10 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
         <strong style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.5, textWrap: 'balance' }}>{offer.copy.welcome.terms}</strong>
         <span>{offer.copy.welcome.ends} <time role="timer" aria-live="off">{offer.copy.welcome.clock}</time></span>
       </p>}
-      {offer?.showReexportNotice && <p className="same-film-reexport">{offer.copy.detail}</p>}
+      {offer?.showReexportNotice && !episode && <p className="same-film-reexport">{offer.copy.detail}</p>}
       <button
         type="button"
-        onClick={() => planStep.open('starter', offer ? [offer.copy.title, copy.sub, offer.copy.welcome?.terms,
+        onClick={() => planStep.open('starter', offer ? [episode ? `${episode.kicker}: ${episode.title}` : offer.copy.title, episode?.covers, copy.sub, offer.copy.welcome?.terms, episode?.included,
           offer.showReexportNotice && offer.copy.detail].filter(Boolean).join(' · ') : copy.sub, onBuy)}
         disabled={pending}
         data-download-upsell-cta="plan"
@@ -126,6 +134,7 @@ export function DownloadUpsellCard(props: DownloadCardProps | SameFilmCardProps)
         <span>{pending && pendingOption !== 'one_time' ? copy.pending : copy.button}</span>
         {legacy && <span style={{ marginTop: 3, fontSize: '0.66rem', fontWeight: 700, lineHeight: 1.4 }}>{copy.sub}</span>}
       </button>
+      {episode && <p className="same-film-reexport">{episode.included}{offer?.showReexportNotice ? ' ' + offer.copy.detail : ''}</p>}
       {/* KINEO-AVULSO-GARANTIA-2810 — a segunda opção, do MESMO tamanho e peso: só este filme, pagamento único. */}
       {legacy && FILM_PASS_LIVE && (      <button
         type="button"
