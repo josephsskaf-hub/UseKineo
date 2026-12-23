@@ -4,12 +4,14 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 let falhas = 0
 const checa = (n, c) => { console.log((c ? '  ok  ' : '  FALHA ') + n); if (!c) falhas++ }
 const V = createOfflineLoader()('lib/authVitrine.ts')
-const S = V.VITRINE_ENTRADA
-checa('KINEO-LOGIN-4-VIDEOS-0411: 4 vídeos', S.length === 4 && S.every((x) => x.src.endsWith('.mp4') && x.ms >= 3000))
-checa('todo arquivo existe em public/', S.every((x) => fs.existsSync('public' + x.src) && fs.existsSync('public' + x.poster)))
+// Desde 23/12 a vitrine são as cenas da home; a ordem por origem é provada em scripts/test-login-cenas-2312.mjs.
+const Z = createOfflineLoader()('lib/home/homeZeroCenas.ts')
+const S = V.cenasDaEntrada(null)
+checa('seis cenas, com pelo menos 3 s cada', S.length === 6 && V.TEMPO_DA_CENA >= 3000)
+checa('todo arquivo existe em public/, no computador e no celular', S.every((x) => [false, true].every((c) => fs.existsSync('public' + Z.capaZero(x.nome, c)) && fs.existsSync('public' + Z.videoZero(x.nome, c)))))
 const vitrineTela = fs.readFileSync('components/auth/AuthVitrine.tsx', 'utf8')
 const semMotor = (dados, tela) => !/Seedance|Veo|Kling/i.test(dados) && !/s\.motor|slide\.titulo|engines/i.test(tela)
-const dadosVitrine = S.map((x) => x.nome + x.src).join()
+const dadosVitrine = S.map((x) => x.nome + x.frase + Z.videoZero(x.nome)).join()
 checa('sem nome de motor na vitrine', semMotor(dadosVitrine, vitrineTela))
 checa('mutante com motor de volta fica vermelho', !semMotor(dadosVitrine + 'Kling 3', vitrineTela))
 checa('sem clipe de fogo nem a foto do vulcão', !/vulcao|volcano|6b9b363c/.test(dadosVitrine))
@@ -26,19 +28,22 @@ for (const arq of ['app/(auth)/login/page.tsx', 'app/(auth)/signup/page.tsx']) {
 const ms = fs.readFileSync('components/MicrosoftSignInButton.tsx', 'utf8')
 checa('Microsoft usa o provedor azure com escopo de e-mail', ms.includes("provider: 'azure'") && ms.includes("scopes: 'email'"))
 // KINEO-LOGIN-X-0411 — fundador 04/11: sair do login sem a seta do navegador.
-const temX = (t) => t.includes('{!inModal && (') && t.includes('href={back?.href ?? "/"}') && t.includes('data-auth-fechar="true"')
+const temX = (t) => t.includes('{!inModal && (') && t.includes('style={ESTILO_X}') && t.includes('href={back?.href ?? "/"}') && t.includes('data-auth-fechar="true"')
 const fonteQuadro = fs.readFileSync('components/auth/AuthQuadro.tsx', 'utf8')
 checa('a página tem um X que volta ao site', temX(fonteQuadro))
 checa('mutante sem o X fica vermelho', !temX(fonteQuadro.replace('data-auth-fechar="true"', '')))
 // KINEO-LOGIN-FUNDO-0411 — fundador 04/11: "ela loga nessa tela em branco, tem que ter os nossos vídeos por trás".
 const quadroSrc = fs.readFileSync('components/auth/AuthQuadro.tsx', 'utf8')
-const fundoNaPagina = (t) => t.includes('<AuthFundo />') && t.indexOf('if (inModal) return quadro') < t.indexOf('<AuthFundo />')
-checa('o fundo aparece na página, não no modal', fundoNaPagina(quadroSrc))
-checa('mutante sem o fundo fica vermelho', !fundoNaPagina(quadroSrc.replace('<AuthFundo />', '')))
-checa('todo arquivo do fundo existe', V.FUNDO_ENTRADA.every((f) => fs.existsSync('public' + f.poster) && (!f.video || fs.existsSync('public' + f.video))))
-checa('4 filmes em movimento e o resto em foto', V.FUNDO_ENTRADA.filter((f) => f.video).length === 4)
-const fundoSrc = fs.readFileSync('components/auth/AuthFundo.tsx', 'utf8')
-checa('o vídeo do fundo só entra em tela larga', fundoSrc.includes("(min-width: 768px)") && fundoSrc.includes('videos && f.video'))
+const cssEntrada = fs.readFileSync('components/auth/entry.css', 'utf8')
+const filmeNaTela = (t) => t.includes('<AuthVitrine ') && /\.ap-palco\{position:absolute;inset:0/.test(cssEntrada)
+checa('o filme ocupa a tela inteira, na página e na janela', filmeNaTela(quadroSrc))
+checa('mutante sem o filme fica vermelho', !filmeNaTela(quadroSrc.replace('<AuthVitrine ', '')))
+// Leve: a capa vem antes, só o vídeo da vez (e o seguinte, perto da troca) carrega, e movimento reduzido ou aba escondida para tudo.
+const leve = (t) => t.includes('const anda = movimento && !paused && !escondida') && t.includes('toca={anda && pagina}')
+  && t.includes("cena.pronto && (prepara || (toca && papel === 'atual'))") && t.includes('{arquivo && <video') && t.includes('document.hidden') && !t.includes('autoPlay')
+checa('só o vídeo da vez carrega; reduzir movimento e aba escondida param', leve(vitrineTela))
+checa('mutante que ignora reduzir movimento fica vermelho', !leve(vitrineTela.replace('movimento && !paused', '!paused')))
+checa('o vídeo escolhe o arquivo do celular', vitrineTela.includes('videoZero(cena.nome, celular())') && vitrineTela.includes('capaZero(cena.nome, true)'))
 // KINEO-HOME-SEM-PROMO-0411 — fundador 04/11: sem aviso de venda na primeira impressão de quem não está logado.
 const home = fs.readFileSync('app/KineoLanding.tsx', 'utf8')
 const faixa = fs.readFileSync('components/home/EngineNewsBar.tsx', 'utf8')

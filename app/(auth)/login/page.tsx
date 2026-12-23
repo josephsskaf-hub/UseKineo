@@ -28,6 +28,7 @@ import {
   readCheckoutPasswordRecoveryFromSearch,
 } from '@/lib/growth/checkoutPasswordRecovery'
 import AuthQuadro from '@/components/auth/AuthQuadro'
+import AuthEmail from '@/components/auth/AuthEmail'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -62,8 +63,8 @@ function isCheckoutResume(): boolean {
 
 export default function LoginPage() {
   const { language, words } = useAccountCopy()
-  const APPLE_LOGIN_LIVE = useAppleLogin()
   const back = useGuestReturn()
+  const APPLE_LOGIN_LIVE = useAppleLogin()
   const siteNovoActive = useSiteNovoActive()
   const supabase = createClient()
   // KINEO-LOGIN-MODAL-1410 — fora do modal é sempre false: a página /login fica exatamente como antes.
@@ -165,43 +166,23 @@ export default function LoginPage() {
     window.location.assign(destinoDaIdeia(destination))
   }
 
-  // ONDA3 #15 (14/08) — enquanto checa a sessao, um palco neutro (mesmo fundo,
-  // nada de formulario piscando para quem vai ser redirecionado).
+  // ONDA3 #15 (14/08) — enquanto checa a sessao, so o filme, sem formulario piscando
+  // para quem vai ser redirecionado. O fragmento mantem o mesmo filme quando ele chega.
   if (checkingSession) {
-    return (
-      <div
-        className={inModal ? 'flex items-center justify-center p-4' : 'min-h-screen flex items-center justify-center p-4'}
-        style={inModal ? { background: 'var(--card)', minHeight: 420 } : { background: 'var(--bg)' }}
-        aria-busy="true"
-      />
-    )
+    return <><AuthQuadro inModal={inModal}><div aria-busy="true" /></AuthQuadro></>
   }
 
   return (
     <>
-      {/* KINEO-LOGIN-QUADRO-0411 — o quadro no meio: vitrine à esquerda, formulário à direita. */}
+      {/* O filme na tela inteira e as opções sobre ele: components/auth/AuthQuadro.tsx. */}
       <AuthQuadro inModal={inModal}>
-        <div className="w-full flex flex-col" style={{ background: 'var(--card)' }}>
-            {!inModal && <Link
-              href={back?.href ?? "/originals"} data-explore="true" prefetch={false}
-              className="inline-block text-[12px] font-bold -mt-2 mb-2 py-2" /* KINEO-AUTH-LETRA-12-1211 [CEO 12/11, entrada no celular: a raiz do site é 14 px, então text-xs = 10,5 px; o link tinha 14 px de altura] */
-              style={{
-                color: 'var(--muted)',
-                textDecoration: 'none',
-                letterSpacing: '0.02em',
-              }}
-            >
-              {back?.cast?.portrait && <span className="auth-cast-small" aria-hidden="true" style={{ backgroundImage: 'url(' + back.cast.portrait + ')' }} />}
-              ← {back ? words('back') : words('browse')}
-            </Link>}
-
-            {/* Logo — o painel esquerdo agora e vitrine pura, o logo mora aqui */}
+        <div className="w-full flex flex-col">
             <Link
               href="/"
-              className="flex items-center gap-3 mb-6"
+              className="ap-marca flex items-center gap-2 mb-6"
               style={{ textDecoration: 'none' }}
             >
-              <KineoBrandIcon size={32} />
+              <KineoBrandIcon size={26} />
               <div
                 className="font-black text-sm tracking-tight"
                 style={{ color: 'var(--text)' }}
@@ -255,6 +236,7 @@ export default function LoginPage() {
               />
             )}
 
+            <div className="ap-social">
             <GoogleSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onError={(msg) => setError(msg)} />
 
             {/* KINEO-LOGIN-QUADRO-0411 — Apple e Microsoft aparecem quando o provedor estiver ativo (lib/authProviders.ts, docs/LOGIN-APPLE-MICROSOFT.md). */}
@@ -268,18 +250,9 @@ export default function LoginPage() {
                 <MicrosoftSignInButton redirectTo={getRedirect()} analyticsSurface="login_page" onError={(msg) => setError(msg)} />
               </div>
             )}
-
-            <div className="flex items-center gap-3 my-5">
-              <div className="flex-1 h-px" style={{ background: 'var(--border2)' }} />
-              <span
-                className="text-[12px] font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--muted)' }}
-              >
-                {words('or')}
-              </span>
-              <div className="flex-1 h-px" style={{ background: 'var(--border2)' }} />
             </div>
 
+            <AuthEmail mantem={!!error}>
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
               <div>
                 <label
@@ -439,6 +412,7 @@ export default function LoginPage() {
                 {loading ? words('logging') : words('signin')}
               </button>
             </form>
+            </AuthEmail>
 
             {!chatgptPlugin && <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
               {words('new')}{' '}

@@ -63,6 +63,17 @@ export function saveGuestFilmDraft(draft: GuestFilmDraft, storage: Storage, from
   }
   return new URLSearchParams({ draft: id, resume: '1' })
 }
+/** Há um filme de visitante guardado neste navegador? Só a presença, nunca o texto. */
+export function temFilmeDeVisitante(): boolean {
+  const recente = (storage: Storage) => Object.keys(storage).some(key => {
+    if (!key.startsWith(prefix)) return false
+    const { at, homeOwner } = JSON.parse(storage.getItem(key) ?? '{}')
+    return homeOwner == null && at <= Date.now() && Date.now() - at < 2 * 3600_000
+  })
+  try { if (recente(localStorage)) return true } catch { /* try this tab */ }
+  try { return recente(sessionStorage) } catch { return false }
+}
+
 // Only the original guest tab can go back to its own pending home story.
 // This does not claim the handoff or change the authenticated restore contract.
 export function pendingHomeFilm(id: string): GuestFilmDraft | null {

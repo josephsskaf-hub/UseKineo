@@ -22,6 +22,14 @@ export function forgetGuestCartoon(ref: string) {
   try { sessionStorage.removeItem(storageKey(ref, null)) } catch { /* storage unavailable */ }
 }
 
+/** Há um cartoon de visitante guardado nesta aba? Só a presença, nunca o texto. */
+export function temCartoonDeVisitante(): boolean {
+  try {
+    return Object.keys(sessionStorage).some(key => key.startsWith(prefix + '[null,')
+      && JSON.parse(sessionStorage.getItem(key) ?? 'null')?.expires > Date.now())
+  } catch { return false }
+}
+
 export function saveCartoonReturn(ref: string, actor: Actor, draft: CartoonReturnDraft) {
   if (actor === undefined || !validFilmDraftId(ref)) return false
   try {
