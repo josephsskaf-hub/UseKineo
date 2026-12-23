@@ -144,6 +144,9 @@ function check(overrides = {}) {
   const create = src.css.split('/* Create: o botão mais forte da barra. */')[1].split('}')[0]
   assert.match(create, /background:var\(--hz-luz,#f3b66a\)!important/, 'Create follows the light')
   assert.match(src.css, /\.hz \.hz-vai \{[^}]*background:var\(--luz\)/, 'Generate follows the light')
+  // Uma faixa em cima empurra o menu: o aviso de cookies desce junto e nunca cobre Create.
+  assert.match(src.css, /@media \(min-width:768px\) \{ body:has\(\.klp \.hz\):has\(\.klp \.knb\) \.kineo-consent \{ top:132px!important; \} \}/, 'the notice stays below the menu')
+  assert.match(src.css, /body:has\(\.klp \.hz\):has\(\.klp \.kineo-ready-return\) \.kineo-consent \{ top:146px!important; \}/, 'the notice stays below the menu')
   // The line under each word always has its place, so lighting one word never moves the others.
   assert.match(src.css, /\.hz \.hz-criar li>span \{ display:block;[^}]*opacity:0;/, 'the line keeps its place')
   assert.doesNotMatch(src.css, /\.hz-criar li(?:\.acesa)?>span \{[^}]*(?:display:none|height:0|position:absolute)/)
@@ -227,6 +230,8 @@ check()
 const broken = [
   [F.steps, 'id="how-it-works"', 'id="steps"', /one #how-it-works/],
   [F.opening, 'closest(\'main\')?.style.setProperty(\'--hz-luz\', cena.cor)', 'closest(\'main\')', /the scene gives the light/],
+  [F.css, '.kineo-consent { top:132px!important; }', '.kineo-consent { top:84px!important; }', /the notice stays below the menu/],
+  [F.css, '.kineo-consent { top:146px!important; }', '.kineo-consent { top:84px!important; }', /the notice stays below the menu/],
   [F.css, 'background:var(--hz-luz,#f3b66a)!important', 'background:#f3b66a!important', /Create follows the light/],
   [F.css, '.hz .hz-criar li>span { display:block;', '.hz .hz-criar li>span { display:none;', /the line keeps its place/],
   [F.create, "removeEventListener('scroll', pede, true)", "removeEventListener('scroll', pede)", /release create/],
