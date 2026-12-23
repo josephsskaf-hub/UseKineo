@@ -153,6 +153,7 @@ import {
   type GuestWelcomePromoApplied,
 } from '@/lib/stripe/guestCheckout'
 import { readCheckoutProfileWithRetry } from '@/lib/stripe/checkoutProfileRead'
+import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { checkoutIntentMetadata } from '@/lib/growth/checkoutIntent'
 import { buildCheckoutValueContext } from '@/lib/growth/checkoutValueContext'
 import {
@@ -1616,6 +1617,8 @@ async function buildAndRedirect(
       ? redirectError('Your account is still being prepared. Please refresh and try again.')
       : jsonError('Your account is still being prepared. Please refresh and try again.', 503)
   }
+  // KINEO-COMPRA-APPLE-2312 — quem já assina pela Apple não abre uma segunda assinatura aqui. Pacote avulso tem as próprias portas e segue livre.
+  if (await hasLiveAppleSubscription(user.id)) return isGet ? redirectError(APPLE_ALREADY_SUBSCRIBED) : jsonError(APPLE_ALREADY_SUBSCRIBED, 409)
   // Canonical first touch wins over a different browser cookie. Reuse this
   // resolution for commission ownership; never reassign to sell a discount.
   const customAffiliateId = await resolveCustomAffiliateBeforeSubscription(req, user, profile)
