@@ -12,7 +12,7 @@ import { parseUserScript } from '@/lib/scriptParser'
 import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
-import RoteiroLongo, { useDicaDoRoteiro } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2 } from '@/lib/create/parte2DoRoteiro'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -1085,7 +1085,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   }
 
   // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de navegar e do plano de cenas.
-  const dicaDoRoteiro = useDicaDoRoteiro()
+  const dicaDoRoteiro = useDicaDoRoteiro(), roteiroCopy = useRoteiroCopy()
   const [roteiroLongo, setRoteiroLongo] = useState<LimiteDoRoteiro | null>(null)
   const [encurtando, setEncurtando] = useState(false)
   const [parte2SemGuarda, setParte2SemGuarda] = useState(false)
@@ -1244,7 +1244,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   return (
     <div className={studioEdition ? 'edition-palette site-film-edition' : undefined}>
       {studioEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
-      {roteiroLongo && <RoteiroLongo limite={roteiroLongo} superficie="studio" aoSeguir={seguirComRoteiro}
+      {roteiroLongo && <RoteiroLongo limite={roteiroLongo} superficie="studio" conta={episodeActor} aoSeguir={seguirComRoteiro}
         aoEncurtar={() => { setRoteiroLongo(null); setEncurtando(true); window.requestAnimationFrame(() => promptRef.current?.focus()) }} />}
       <div className="stu composer-proposal"
         data-stage={scriptMode === 'clip' ? 'seedance' : engine}
@@ -1467,7 +1467,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 : <UiLabel>a single line is enough — or paste a full script</UiLabel>}
             </div>
             {limiteAoEncurtar && <p role="status" data-roteiro-dica="" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{dicaDoRoteiro(limiteAoEncurtar)}</p>}
-            {parte2SemGuarda && <p role="alert" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{t('Your browser could not save this draft. Allow session storage and try again.')}</p>}
+            {parte2SemGuarda && <p role="alert" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{roteiroCopy(motivoSemParte2(episodeActor))}</p>}
             {sexualRefusalShown && sexualRefusal.refuse && (
               <div data-kineo="recusa-sexual" role="alert" style={{ marginTop: 8, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.45)', color: '#ffb4b4', fontSize: '0.82rem', lineHeight: 1.45 }}>
                 {sexualContentRefusalMessage(sexualRefusal.namedPerson)}

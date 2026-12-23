@@ -43,7 +43,7 @@ import { suggestedFilmLook, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
 import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
-import RoteiroLongo, { useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
@@ -456,7 +456,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
     if (limite.tipo === 'divide' && !guardarParte2(actor, limite.parte1, {
       text: limite.parte2, look: selectedLook, engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
-      setLongo(null); setAviso('Your browser could not save this draft. Allow session storage and try again.')
+      setLongo(null); setAviso(roteiroCopy(motivoSemParte2(actor)))
       return
     }
     seguirCom.current = { texto: proximo, duracao: limite.segundos, paths, atual }
@@ -474,7 +474,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setDica('medir'); setLongo(null)
     window.requestAnimationFrame(() => caixa.current?.focus())
   }
-  const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
+  const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" conta={actor} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
     const idea = entry && palavraPorPalavra ? texto : texto.trim()

@@ -67,9 +67,9 @@ checa('F a escolha feita não pergunta de novo', G.includes('falaConferidaRef.cu
 checa('F a cortina não cobre o aviso', G.includes('!roteiroLongo && !falaGratis && !(caixaDoRoteiro'))
 
 // G — o aviso, clicando
-const abreAviso = async (encurtar) => {
+const abreAviso = async (encurtar, creditos = 7) => {
   const t = abrir(), feito = []
-  await t.montar(React.createElement(t.m('components/create/FalaLongaGratis').default, { fala: longa, creditos: 7, encurtar, aoFilmar: v => feito.push(['filmar', v]), aoEditar: () => feito.push(['editar']) }))
+  await t.montar(React.createElement(t.m('components/create/FalaLongaGratis').default, { fala: longa, creditos, encurtar, aoFilmar: v => feito.push(['filmar', v]), aoEditar: () => feito.push(['editar']) }))
   const botoes = () => t.achar((p, tipo) => tipo === 'button'), clicar = i => botoes()[i].props.onClick()
   return { t, feito, botoes: () => botoes().map(b => t.texto(b)), clicar: async i => { clicar(i); await t.assentar() }, tudo: () => t.texto(t.um(p => p.role === 'dialog', 'aviso')) }
 }
@@ -81,6 +81,8 @@ const abreAviso = async (encurtar) => {
   await a.clicar(0); await a.clicar(0)
   checa('G o clique filma aquela versão, uma vez só', JSON.stringify(a.feito) === JSON.stringify([['filmar', boa]]))
 }
+{ const a = await abreAviso(async () => boa, null); await a.clicar(0); checa('G no primeiro filme grátis, o botão não fala em créditos', a.botoes()[0] === 'Film this version · first film free' && !/credit/i.test(a.botoes().join())) }
+checa('G grátis só com o teste ativo e nenhum filme entregue', G.includes('creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)}'))
 { const a = await abreAviso(async () => null); await a.clicar(0); checa('G sem versão boa: editar vem primeiro', a.botoes()[0] === 'Edit it myself' && a.feito.length === 0); await a.clicar(0); checa('G editar volta para a caixa', a.feito[0]?.[0] === 'editar') }
 { const a = await abreAviso(async () => { throw new Error('rede') }); await a.clicar(0); checa('G rede caída não prende ninguém', a.botoes().length === 2); await a.clicar(1); checa('G "Use my text as it is" filma o texto dela', a.feito.length === 1 && a.feito[0][0] === 'filmar' && a.feito[0][1] === undefined) }
 

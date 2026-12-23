@@ -23,7 +23,11 @@
     "gratisVersao": "Here is the shorter version. Nothing is filmed until you say so.",
     "gratisFilmar": "Film this version · {n} credits",
     "gratisFalhou": "We could not shorten it without losing your story. You can edit it yourself.",
-    "gratisDica": "About {w} words like yours fit this 15-second film. You have {p}."
+    "gratisDica": "About {w} words like yours fit this 15-second film. You have {p}.",
+    "conta": "Checking your account…",
+    "semGuarda": "Your browser could not save part 2, so your text was not split. Allow this site to store data and try again.",
+    "semConta": "You are signed out, so part 2 cannot be saved. Sign in and try again. Your text was not split.",
+    "gratisFilmarLivre": "Film this version · first film free"
   },
   "es": {
     "titulo": "Tu guion es más largo que esta película",
@@ -49,7 +53,11 @@
     "gratisVersao": "Esta es la versión más corta. No se filma nada hasta que lo confirmes.",
     "gratisFilmar": "Filmar esta versión · {n} créditos",
     "gratisFalhou": "No pudimos acortarla sin perder tu historia. Puedes editarla tú.",
-    "gratisDica": "En esta película de 15 segundos caben unas {w} palabras como las tuyas. Tienes {p}."
+    "gratisDica": "En esta película de 15 segundos caben unas {w} palabras como las tuyas. Tienes {p}.",
+    "conta": "Comprobando tu cuenta…",
+    "semGuarda": "Tu navegador no pudo guardar la parte 2, así que tu texto no se dividió. Permite que este sitio guarde datos e inténtalo de nuevo.",
+    "semConta": "Tu sesión está cerrada y la parte 2 no se puede guardar. Inicia sesión e inténtalo de nuevo. Tu texto no se dividió.",
+    "gratisFilmarLivre": "Filmar esta versión · primera película gratis"
   },
   "de": {
     "titulo": "Dein Skript ist länger als dieser Film",
@@ -75,7 +83,11 @@
     "gratisVersao": "Hier ist die kürzere Fassung. Gefilmt wird erst, wenn du zustimmst.",
     "gratisFilmar": "Diese Fassung filmen · {n} Credits",
     "gratisFalhou": "Wir konnten sie nicht kürzen, ohne deine Geschichte zu verlieren. Du kannst sie selbst bearbeiten.",
-    "gratisDica": "In diesen 15-Sekunden-Film passen etwa {w} Wörter wie deine. Du hast {p}."
+    "gratisDica": "In diesen 15-Sekunden-Film passen etwa {w} Wörter wie deine. Du hast {p}.",
+    "conta": "Dein Konto wird geprüft…",
+    "semGuarda": "Dein Browser konnte Teil 2 nicht speichern, deshalb wurde dein Text nicht geteilt. Erlaube dieser Website, Daten zu speichern, und versuche es erneut.",
+    "semConta": "Du bist abgemeldet, deshalb kann Teil 2 nicht gespeichert werden. Melde dich an und versuche es erneut. Dein Text wurde nicht geteilt.",
+    "gratisFilmarLivre": "Diese Fassung filmen · erster Film gratis"
   },
   "fr": {
     "titulo": "Votre script est plus long que ce film",
@@ -101,7 +113,11 @@
     "gratisVersao": "Voici la version plus courte. Rien n’est filmé sans votre accord.",
     "gratisFilmar": "Filmer cette version · {n} crédits",
     "gratisFalhou": "Impossible de la raccourcir sans perdre votre histoire. Vous pouvez la modifier vous-même.",
-    "gratisDica": "Ce film de 15 secondes peut contenir environ {w} mots comme les vôtres. Vous en avez {p}."
+    "gratisDica": "Ce film de 15 secondes peut contenir environ {w} mots comme les vôtres. Vous en avez {p}.",
+    "conta": "Vérification de votre compte…",
+    "semGuarda": "Votre navigateur n’a pas pu enregistrer la partie 2, votre texte n’a donc pas été divisé. Autorisez ce site à stocker des données et réessayez.",
+    "semConta": "Vous êtes déconnecté et la partie 2 ne peut pas être enregistrée. Connectez-vous et réessayez. Votre texte n’a pas été divisé.",
+    "gratisFilmarLivre": "Filmer cette version · premier film gratuit"
   },
   "it": {
     "titulo": "Il tuo copione è più lungo di questo film",
@@ -127,7 +143,11 @@
     "gratisVersao": "Ecco la versione più breve. Non si filma nulla finché non confermi.",
     "gratisFilmar": "Filma questa versione · {n} crediti",
     "gratisFalhou": "Non siamo riusciti ad accorciarla senza perdere la tua storia. Puoi modificarla tu.",
-    "gratisDica": "In questo film da 15 secondi stanno circa {w} parole come le tue. Ne hai {p}."
+    "gratisDica": "In questo film da 15 secondi stanno circa {w} parole come le tue. Ne hai {p}.",
+    "conta": "Controllo del tuo account…",
+    "semGuarda": "Il browser non è riuscito a salvare la parte 2, quindi il testo non è stato diviso. Consenti a questo sito di salvare dati e riprova.",
+    "semConta": "La sessione è chiusa e la parte 2 non può essere salvata. Accedi e riprova. Il testo non è stato diviso.",
+    "gratisFilmarLivre": "Filma questa versione · primo film gratis"
   },
   "ru": {
     "titulo": "Ваш сценарий длиннее этого фильма",
@@ -153,7 +173,11 @@
     "gratisVersao": "Вот короткая версия. Съёмка начнётся только после вашего согласия.",
     "gratisFilmar": "Снять эту версию · кредиты: {n}",
     "gratisFalhou": "Не получилось сократить, не потеряв историю. Вы можете изменить текст сами.",
-    "gratisDica": "В этот 15-секундный фильм помещается около {w} таких слов. Сейчас: {p}."
+    "gratisDica": "В этот 15-секундный фильм помещается около {w} таких слов. Сейчас: {p}.",
+    "conta": "Проверяем ваш аккаунт…",
+    "semGuarda": "Браузер не смог сохранить часть 2, поэтому текст не разделён. Разрешите сайту хранить данные и попробуйте снова.",
+    "semConta": "Вы вышли из аккаунта, поэтому часть 2 нельзя сохранить. Войдите и попробуйте снова. Текст не разделён.",
+    "gratisFilmarLivre": "Снять эту версию · первый фильм бесплатно"
   },
   "he": {
     "titulo": "התסריט שלך ארוך יותר מהסרט הזה",
@@ -179,7 +203,11 @@
     "gratisVersao": "זו הגרסה הקצרה. שום דבר לא יצולם עד שתאשרו.",
     "gratisFilmar": "לצלם את הגרסה הזאת · {n} קרדיטים",
     "gratisFalhou": "לא הצלחנו לקצר בלי לאבד את הסיפור. אפשר לערוך אותו בעצמכם.",
-    "gratisDica": "בסרט הזה של 15 שניות נכנסות כ-{w} מילים כמו שלכם. יש לכם {p}."
+    "gratisDica": "בסרט הזה של 15 שניות נכנסות כ-{w} מילים כמו שלכם. יש לכם {p}.",
+    "conta": "בודקים את החשבון שלכם…",
+    "semGuarda": "הדפדפן לא הצליח לשמור את חלק 2, ולכן הטקסט לא חולק. אפשרו לאתר לשמור נתונים ונסו שוב.",
+    "semConta": "אתם לא מחוברים, ולכן אי אפשר לשמור את חלק 2. התחברו ונסו שוב. הטקסט לא חולק.",
+    "gratisFilmarLivre": "לצלם את הגרסה הזאת · הסרט הראשון חינם"
   },
   "nl": {
     "titulo": "Je script is langer dan deze film",
@@ -205,7 +233,11 @@
     "gratisVersao": "Dit is de kortere versie. Er wordt niets gefilmd tot jij akkoord geeft.",
     "gratisFilmar": "Deze versie filmen · {n} credits",
     "gratisFalhou": "We konden het niet inkorten zonder je verhaal te verliezen. Je kunt het zelf bewerken.",
-    "gratisDica": "In deze film van 15 seconden passen ongeveer {w} woorden zoals die van jou. Je hebt er {p}."
+    "gratisDica": "In deze film van 15 seconden passen ongeveer {w} woorden zoals die van jou. Je hebt er {p}.",
+    "conta": "Je account wordt gecontroleerd…",
+    "semGuarda": "Je browser kon deel 2 niet opslaan, dus je tekst is niet gesplitst. Sta deze site toe gegevens op te slaan en probeer het opnieuw.",
+    "semConta": "Je bent uitgelogd, dus deel 2 kan niet worden opgeslagen. Log in en probeer het opnieuw. Je tekst is niet gesplitst.",
+    "gratisFilmarLivre": "Deze versie filmen · eerste film gratis"
   },
   "pl": {
     "titulo": "Twój scenariusz jest dłuższy niż ten film",
@@ -231,6 +263,10 @@
     "gratisVersao": "Oto krótsza wersja. Nic nie zostanie nagrane bez Twojej zgody.",
     "gratisFilmar": "Nagraj tę wersję · kredyty: {n}",
     "gratisFalhou": "Nie udało się skrócić tekstu bez utraty historii. Możesz go poprawić samodzielnie.",
-    "gratisDica": "W tym 15-sekundowym filmie mieści się około {w} takich słów. Masz: {p}."
+    "gratisDica": "W tym 15-sekundowym filmie mieści się około {w} takich słów. Masz: {p}.",
+    "conta": "Sprawdzamy Twoje konto…",
+    "semGuarda": "Przeglądarka nie zapisała części 2, więc tekst nie został podzielony. Zezwól tej stronie na zapis danych i spróbuj ponownie.",
+    "semConta": "Sesja wygasła, więc nie można zapisać części 2. Zaloguj się i spróbuj ponownie. Tekst nie został podzielony.",
+    "gratisFilmarLivre": "Nagraj tę wersję · pierwszy film za darmo"
   }
 }
