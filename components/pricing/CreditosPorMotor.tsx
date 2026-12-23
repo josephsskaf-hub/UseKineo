@@ -5,6 +5,7 @@
 import { TIER_CREDITS } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { planValueForPage } from '@/components/pricing/PlanValueStage'
+import { useNaLingua } from '@/components/NaLingua'
 
 const PLANOS = [
   { tier: 'starter', name: 'Starter' },
@@ -15,6 +16,7 @@ const PLANOS = [
 export const CREDITOS_POR_MOTOR_CSS = `.pricing-engines{max-width:760px;margin:10px auto 6px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}.pricing-engines>summary{min-height:44px;padding:12px 0;cursor:pointer;text-align:center;font-size:14px;font-weight:650;color:var(--text)}.pricing-engines-body{padding:4px 0 16px;overflow-x:auto}.pricing-engines-table{width:100%;min-width:420px;border-collapse:collapse;margin:8px 0 14px;font-size:13px;color:var(--text)}.pricing-engines-table caption{text-align:left;font-weight:700;padding:6px 0;color:var(--text)}.pricing-engines-table th,.pricing-engines-table td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right}.pricing-engines-table th:first-child{text-align:left;font-weight:600}.pricing-engines-table th span{font-weight:400;color:var(--muted)}.pricing-engines-body>p{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0}`
 
 export default function CreditosPorMotor() {
+  const naLingua = useNaLingua()
   const planos = PLANOS.map((p) => ({ ...p, value: planValueForPage(TIER_CREDITS[p.tier]) }))
   const tabela = (kind: 'films' | 'clips', titulo: string) => {
     const motores: Array<{ key: string; label: string; seconds: number }> = []
@@ -41,7 +43,7 @@ export default function CreditosPorMotor() {
       </table>
     )
   }
-  return (
+  return naLingua(
     <div className="pricing-engines-body" data-pricing-engines-body>
       {tabela('films', 'Narrated films a month, by engine')}
       {tabela('clips', 'Single AI clips a month, by engine')}

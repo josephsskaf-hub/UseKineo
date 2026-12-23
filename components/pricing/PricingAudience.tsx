@@ -5,6 +5,7 @@
 // a aba de empresas mostra o Business que já existe (US$ 84, 3 colegas) e leva quem precisa de mais à conversa com a gente, sem número na tela.
 // Preço público é decisão do fundador: nenhum valor é digitado neste arquivo.
 import type { PricingAudience } from '@/lib/pricingAudience'
+import { useNaLingua } from '@/components/NaLingua'
 
 const CSS = `
 .kp-aud{display:flex;justify-content:center;margin:0 0 26px}
@@ -27,7 +28,8 @@ const ABAS: ReadonlyArray<{ id: PricingAudience; rotulo: string }> = [
 ]
 
 export function PricingAudienceTabs({ audience, onChange }: { audience: PricingAudience; onChange: (a: PricingAudience) => void }) {
-  return (
+  const naLingua = useNaLingua()
+  return naLingua(
     <div className="kp-aud" data-testid="pricing-audience-tabs">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <div className="kp-aud-box" role="tablist" aria-label="Who the plan is for">
@@ -43,7 +45,8 @@ export function PricingAudienceTabs({ audience, onChange }: { audience: PricingA
 
 /** Quem precisa de mais do que o Business: conversa, sem preço na tela. */
 export function PricingTeamsBlock() {
-  return (
+  const naLingua = useNaLingua()
+  return naLingua(
     <div className="kp-teams" data-testid="pricing-teams-block">
       <div>
         <h3>Need more seats or higher volume?</h3>

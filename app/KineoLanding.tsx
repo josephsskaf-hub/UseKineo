@@ -17,6 +17,7 @@ import { enginePlanBadge } from '@/lib/enginePlanGate'
 import HomePlansButton from '@/components/home/HomePlansButton'
 import { CAMINHO_DA_COMPRA_0312 } from '@/lib/growth/purchasePath0312'
 import Link from 'next/link'
+import NaLingua from '@/components/NaLingua'
 import { UiLabel, UiText } from '@/components/InterfaceLanguage'
 import { HOME_PRESENTATION_CSS } from '@/lib/ui/homePresentation'
 import { KINEO_LANDING_THEME_CSS } from './kineoLandingTheme'
@@ -1180,8 +1181,8 @@ export default function KineoLanding({
             </a>
           )}
           <div className="proofline">
-            {(!editionHome || homeZero) && <><LiveStatsBadge /><span className="pl-badge">#2 Product of the Day on Fazier</span></>}
-            <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer" className="pl-badge">Featured on There&apos;s An AI For That</a>
+            {(!editionHome || homeZero) && <><LiveStatsBadge /><NaLingua><span className="pl-badge">#2 Product of the Day on Fazier</span></NaLingua></>}
+            <a href="https://theresanaiforthat.com/ai/kineo/?ref=featured&v=11418043" target="_blank" rel="nofollow noreferrer" className="pl-badge"><UiLabel>Featured on There's An AI For That</UiLabel></a>
           </div>
           {/* KINEO-REVIEW-HOME-2026-08-24 — a citação REAL na home (pergunta do
               fundador: "reviews na home mudariam as coisas?"). Regras: (1) só
@@ -1199,12 +1200,12 @@ export default function KineoLanding({
             <p style={{ fontSize: 15.5, fontStyle: 'italic', color: '#c7c7cc', lineHeight: 1.5, margin: 0 }}>
               “Too many good ideas die in the mind. This is a product that gives them an escape route.”
             </p>
-            <p style={{ fontSize: 12, color: '#86868b', marginTop: 6 }}>
+            <NaLingua><p style={{ fontSize: 12, color: '#86868b', marginTop: 6 }}>
               — Rick Crossley, paying subscriber ·{' '}
               <a href="/reviews" style={{ color: '#2997ff', textDecoration: 'none' }}><UiLabel>
                 read the full review →
               </UiLabel></a>
-            </p>
+            </p></NaLingua>
           </div>
         </div>
       </section>
@@ -1401,7 +1402,7 @@ export default function KineoLanding({
           <div className="fnote">
             <span className="sec-eyebrow" style={{ marginBottom: 18 }}><UiLabel>From the founder</UiLabel></span>
             <p>&ldquo;I built Kineo because making faceless Shorts took a whole toolchain — a script tool, a voice tool, an editor, stock sites. It should take one idea and a few minutes. Every video this thing renders gets me closer to that. If something gets in your way, email me: it lands in my inbox, not a ticket queue.&rdquo;</p>
-            <div className="sig"><b>Joseph</b> — founder, Kineo &nbsp;·&nbsp; hello@usekineo.com</div>
+            <NaLingua><div className="sig"><b>Joseph</b> — founder, Kineo &nbsp;·&nbsp; hello@usekineo.com</div></NaLingua>
           </div>
         </div>
       </section>

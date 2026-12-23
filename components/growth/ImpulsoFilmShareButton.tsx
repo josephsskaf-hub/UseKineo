@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
+import { useNaLingua } from '@/components/NaLingua'
 import { trackEvent } from '@/lib/analytics'
 import {
   IMPULSO_FILM_SHARE_TEXT,
@@ -14,6 +15,7 @@ export default function ImpulsoFilmShareButton({ videoId, publicPath, publishSta
   const url = publicPath ? new URL(publicPath, 'https://www.usekineo.com').href : ''
   const [copied, setCopied] = useState('')
   const pending = useRef(false)
+  const naLingua = useNaLingua()
   const [result, setResult] = useState<'copied' | 'manual' | null>(null)
 
   async function share() {
@@ -40,7 +42,7 @@ export default function ImpulsoFilmShareButton({ videoId, publicPath, publishSta
     }
   }
 
-  return (
+  return naLingua(
     <details className="mt-2" style={{ maxWidth: 480, marginInline:'auto', textAlign: 'left', color:'var(--text)' }}>
       <summary aria-label="Share my film" style={{ cursor:'pointer', padding:'12px 0', fontWeight:700, textAlign:'center' }}>Share my film</summary>
       <div style={{ padding:16, borderRadius:14, background:'var(--card)', border:'1px solid var(--border)' }}>

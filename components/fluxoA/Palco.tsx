@@ -169,7 +169,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
   return <div className="fa-ajustes" ref={caixa}>
     <div className="fa-linha" role="toolbar" aria-label={t('Settings')}>
       {antes}
-      {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${a.valor}`} onClick={e => abrir(a.id, e.currentTarget)}>{a.valor}</button>)}
+      {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${t(a.valor)}`} onClick={e => abrir(a.id, e.currentTarget)}>{t(a.valor)}</button>)}
       {temMais && <button type="button" data-cx-chip="mais" aria-haspopup="dialog" aria-expanded={aberto === 'mais'} onClick={e => abrir('mais', e.currentTarget)}>{t(rotuloMais)}</button>}
     </div>
     {aberto && <>
@@ -181,7 +181,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
           <button type="button" aria-label={t('Close')} onClick={fechar}>×</button>
         </header>
         {atual ? atual.menu(atual.naLinha ? fechar : () => setAberto('mais')) : <>
-          {resto.length > 0 && <div className="fa-lista">{resto.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} onClick={() => abrir(a.id)}><span>{t(a.nome)}</span><b>{a.valor}</b></button>)}</div>}
+          {resto.length > 0 && <div className="fa-lista">{resto.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} onClick={() => abrir(a.id)}><span>{t(a.nome)}</span><b>{t(a.valor)}</b></button>)}</div>}
           {extra}
         </>}
       </div>

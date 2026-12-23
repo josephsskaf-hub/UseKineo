@@ -199,6 +199,7 @@ import {
 import { CARD_TRIAL_LIVE, CARD_TRIAL_SECONDARY_LABEL } from '@/lib/checkoutPricing'
 import Studio50OfferBanner from '@/components/Studio50OfferBanner'
 import Offer290RescueCard from '@/components/Offer290RescueCard' // KINEO-AVULSO-290-2CHECKOUT-0111
+import { useNaLingua } from '@/components/NaLingua'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
@@ -412,8 +413,9 @@ function trackPricingEvent(name: string, metadata?: Record<string, unknown>): vo
 export type PricingCharacterLimits = { free: number; trial: number; starter: number; basic: number; pro: number }
 
 function PlanDetails({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  const t = useUiCopy()
   if (!collapsed) return <>{children}</>
-  return <details className="pricing-purchase-details"><summary>See plan details</summary>{children}</details>
+  return <details className="pricing-purchase-details"><summary>{t('See plan details')}</summary>{children}</details>
 }
 
 function notifyPricingCookieSlot() {
@@ -438,6 +440,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   const klingPaidName = kling4PaidName(kling4Availability)
   const pricingText = useUiCopy()
   const interfaceLanguage = useInterfaceLanguage()
+  const naLingua = useNaLingua()
   const [affiliateOffer, setAffiliateOffer] = useState<{ code: string; partnerName: string | null } | null>(null)
   const [affiliateOfferChecked, setAffiliateOfferChecked] = useState(false)
   useEffect(() => {
@@ -1499,7 +1502,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
     if (siteNovoActive) document.documentElement.dataset.siteNovo = '1'
   }, [siteNovoActive])
   const visibleFaqs = watchPricing ? FAQS : FAQS.filter(item => ['Do I need a credit card to start?', 'How fast are videos generated?', 'How do credits work?'].includes(item.q))
-  const pageBody = (
+  const pageBody = naLingua(
     <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
       {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e

@@ -1,3 +1,4 @@
+import NaLingua from '@/components/NaLingua'
 import { CITACOES_ROTINA_DATE } from '@/lib/seo/citacoesRotina1711'
 import { TRAFFIC_CITATIONS, type TrafficCitationPage } from '@/lib/seo/trafficCitation2310'
 import { PAGINAS_CITADAS_0511_ATUALIZADO, planosPorFilmeTexto0511 } from '@/lib/seo/paginasCitadas0511' // KINEO-PAGINAS-CITADAS-0511
@@ -34,7 +35,8 @@ const HOME_STYLE = `
 `
 
 export function CitationDirectAnswer({ page }: { page: TrafficCitationPage }) {
-  return <p data-citation-answer={page} style={{ fontSize: '1.02rem', color: page === 'horror' ? 'var(--kpl-body, #4D535C)' : '#4D535C', lineHeight: 1.65, margin: '16px auto 0', maxWidth: 760 }}>{TRAFFIC_CITATIONS[page].answer}</p>
+  const resposta = <p data-citation-answer={page} style={{ fontSize: '1.02rem', color: page === 'horror' ? 'var(--kpl-body, #4D535C)' : '#4D535C', lineHeight: 1.65, margin: '16px auto 0', maxWidth: 760 }}>{TRAFFIC_CITATIONS[page].answer}</p>
+  return page === 'home' ? <NaLingua>{resposta}</NaLingua> : resposta
 }
 
 /** Static HTML: no network, client state or analytics changes. Mounted only on six selected entry pages. */
@@ -55,7 +57,7 @@ export function CitationDetails({ page }: { page: TrafficCitationPage }) {
     <p style={{ marginTop: 12 }}>{planos.nota}</p>
     <p className="kc2310-updated">{pt ? 'Atualizado em: ' : 'Updated: '}<time dateTime={page === 'home' ? PAGINAS_CITADAS_0511_ATUALIZADO : CITACOES_ROTINA_DATE}>{planos.atualizadoEm}</time>. <a href="/pricing">{planos.termos}</a>.</p>
   </>
-  return (
+  const secao = (
     <section className={home ? 'kc2310 kc2310-home' : 'kc2310'} aria-labelledby={`citation-${page}`} data-citation-details={page}>
       {/* KINEO-HIDRATACAO-1911 — CSS por dangerouslySetInnerHTML: como filho de <style>, o servidor escapa o ">" de HOME_STYLE para &gt; e o cliente não (React #425/#418/#423 em toda página com a seção da home). */}
       <style dangerouslySetInnerHTML={{ __html: home ? STYLE + HOME_STYLE : STYLE }} />
@@ -73,4 +75,6 @@ export function CitationDetails({ page }: { page: TrafficCitationPage }) {
       {home ? <details className="kc2310-plans"><summary>See plans and cost per film</summary>{planContents}</details> : planContents}
     </section>
   )
+  // Só o quadro da home segue a língua do menu. As páginas citadas ficam na língua em que foram escritas.
+  return home ? <NaLingua>{secao}</NaLingua> : secao
 }
