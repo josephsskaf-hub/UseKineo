@@ -20,7 +20,7 @@ import FilmLinkAfterDownload from '@/components/growth/FilmLinkAfterDownload'
 import { LINK_DO_FILME_0412 } from '@/lib/growth/filmLinkAfterDownload'
 import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import FilmNextSteps from '@/components/library/FilmNextSteps'
-import RoteiroLongo, { useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
 import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
@@ -2735,6 +2735,7 @@ export default function GenerateClient({
     searchParams?.get('engine') === 'seedance' && Number(searchParams?.get('duration')) === SEEDANCE_SHORT_SECONDS
       ? lerDescidaDaUrl(searchParams?.get(DESCIDA_FILME_GRATIS_PARAM), SEEDANCE_SHORT_SECONDS)
       : null) // KINEO-PRIMEIRO-FILME-2026-10-13
+  const duracaoConfirmadaRef = useRef<Duration | null>(null) // ROTEIRO-LONGO-2312 — a duração do clique no aviso vale mais que a do endereço, até o filme sair
   const freeFilmDownshiftRef = useRef(false) // KINEO-PRIMEIRO-FILME-2026-10-13 — a guarda do autoanalyze desceu nesta montagem
   const [notaSubidaSegura, setNotaSubidaSegura] = useState<{ texto: string; para: number } | null>(null) // KINEO-MOTOR-15S-1510 — a nota do Studio quando o saldo segurou a duração colada/autofit
 
@@ -8861,6 +8862,7 @@ export default function GenerateClient({
       opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor })
   }
   function pararNaCaixa(texto: string) {
+    duracaoConfirmadaRef.current = null
     generationInFlightRef.current = false
     approvedCompletionRef.current = false
     activationAutoGenerateRef.current = false
@@ -8905,7 +8907,7 @@ export default function GenerateClient({
     if (limite.tipo === 'divide' && !guardarParte2(initialUserId, limite.parte1, {
       text: limite.parte2, engine: aiEngine, duration: limite.segundosDaParte2, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
       setCaixaDoRoteiro(true)
-      setError('Your browser could not save this draft. Allow session storage and try again.')
+      setError(roteiroCopy(motivoSemParte2(initialUserId)))
       return
     }
     filmarTextoEscolhido(limite.tipo === 'divide' ? limite.parte1 : texto, limite.segundos as Duration)
@@ -8915,6 +8917,7 @@ export default function GenerateClient({
     setCaixaDoRoteiro(false)
     setPrompt(proximo)
     setDuration(segundos)
+    duracaoConfirmadaRef.current = segundos
     if (searchParams?.get('studio') === '1') {
       // O clique mostrou motor e preço: vale como o Generate do Studio. O endereço passa a dizer o texto e a duração escolhidos.
       try {
@@ -8975,6 +8978,7 @@ export default function GenerateClient({
       return
     }
     setScriptLinkRejected(false)
+    if (opts?.targetSeconds !== duracaoConfirmadaRef.current) duracaoConfirmadaRef.current = null // ROTEIRO-LONGO-2312 — outra análise: a escolha do aviso não vale para ela
     const duracaoPedida: Duration = opts?.targetSeconds ?? duration
     // KINEO-P0A-2026-08-26 — ideia NOVA começa com as rodadas de expansão
     // zeradas. Sem isto, quem esgotou as duas rodadas num roteiro ficaria sem
@@ -10185,7 +10189,7 @@ export default function GenerateClient({
       if (mode !== 'cinematic_ai') { setMode('cinematic_ai'); setAiEngine(uEng); return }
       if (aiEngine !== uEng) { setAiEngine(uEng); return }
     }
-    const uDur = freeFilmDownshiftRef.current || legacyDurationNeedsReview ? duration : capNewFilmDuration(Number(searchParams?.get('duration') ?? ''))
+    const uDur = duracaoConfirmadaRef.current !== null ? duracaoConfirmadaRef.current : freeFilmDownshiftRef.current || legacyDurationNeedsReview ? duration : capNewFilmDuration(Number(searchParams?.get('duration') ?? ''))
     if ((uDur === 35 || uDur === 45 || uDur === 60 || ((uDur === SEEDANCE_SHORT_SECONDS || uDur === 30) && uEng === 'seedance')) && duration !== uDur) { setDuration(uDur); return }
     if (uDur > 0 && uDur < 35 && uEng !== '' && uEng !== 'seedance' && supportedDurationsFor(uEng).includes(uDur) && duration !== uDur) { setDuration(uDur as Duration); return } // KINEO-DURACOES-CURTAS-2026-09-29: a curta do Studio nos outros motores (tabela do servidor)
     try {
@@ -10196,6 +10200,7 @@ export default function GenerateClient({
       if (!tokenValido && !confirmouNaRevisao) { studioAutoFirePendingRef.current = false; return }
       confirmouNaRevisaoRef.current = 0 // KINEO-LOOKS-RIGHT-CRIA-0112 — um clique, um filme
       studioOneClickFiredRef.current = true
+      duracaoConfirmadaRef.current = null
       handleGenerateGuarded()
       // paywall/erro sincronos ja aconteceram — a cortina libera a tela
       studioAutoFirePendingRef.current = false
@@ -15665,8 +15670,8 @@ export default function GenerateClient({
           </div>
         </div>
       )}
-      {roteiroLongo && <RoteiroLongo limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
-      {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
+      {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
+      {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (

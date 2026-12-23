@@ -47,6 +47,38 @@ for (const alvo of [79, 84, 88]) {
   await e.clicar(gerar, 'Generate'); await e.clicar(encurtar, 'encurtar')
   checa(`${alvo} s: encurtar à mão devolve o texto inteiro e não navega`, e.um(ideia, 'ideia').props.value === texto && e.log.pushes.length === 0 && !e.achar(p => p['data-roteiro-longo'] !== undefined).length)
 }
+// A conta ainda sendo lida: o botão espera e diz isso; quando ela chega, o mesmo clique segue. Nunca culpa o navegador.
+const texto80 = Array.from({ length: 34 }, (_, i) => i % 2 ? `He waited for boat ${i}.` : `The old keeper number ${i} walked down to the shore.`).join(' ')
+async function semConta(fontes = {}) {
+  let quem
+  const t = await film({ conta: () => quem, fontes })
+  await escreverProprio(t, texto80)
+  await t.clicar(gerar, 'Generate')
+  const aviso = () => t.texto(t.um(p => p['data-roteiro-longo'] !== undefined, 'aviso')), esperou = t.um(seguir, 'seguir').props.disabled === true && /Checking your account/.test(aviso())
+  if (esperou) { quem = 'conta-de-teste'; await t.assentar() }
+  await t.clicar(seguir, 'seguir')
+  return { esperou, saiu: t.log.pushes.length === 1, guardou: t.log.local.has('kineo:script-part-2:v1') }
+}
+const conta = await semConta()
+checa('conta sendo lida: o botão espera, e depois segue com a parte 2 guardada', conta.esperou && conta.saiu && conta.guardou)
+const { readFileSync } = await import('node:fs'), A = 'components/create/RoteiroLongo.tsx', aviso = readFileSync(A, 'utf8').replace(/\r\n/g, '\n')
+const mudo = aviso.replace('divide !== null && conta === undefined', 'false'), mutado = await semConta({ [A]: mudo })
+checa('pega: o botão que não espera a conta', mudo !== aviso && !mutado.esperou && !mutado.saiu)
+{
+  const t = await film({ conta: () => null }), copy = t.m('lib/ui/roteiroLongoCopy.json').en
+  await escreverProprio(t, texto80); await t.clicar(gerar, 'Generate'); await t.clicar(seguir, 'seguir')
+  const dito = t.achar(p => p.role === 'alert').map(t.texto).join(' ')
+  checa('sem sessão: diz para entrar, sem falar do navegador, e o texto fica inteiro', dito.includes(copy.semConta) && t.log.pushes.length === 0 && t.um(ideia, 'ideia').props.value === texto80)
+  const u = await film(); globalThis.localStorage.setItem = () => { throw new Error('cheio') }
+  await escreverProprio(u, texto80); await u.clicar(gerar, 'Generate'); await u.clicar(seguir, 'seguir')
+  checa('navegador sem espaço: diz isso, sem falar em session storage', u.achar(p => p.role === 'alert').map(u.texto).join(' ').includes(copy.semGuarda) && !/session storage/i.test(copy.semGuarda) && u.log.pushes.length === 0)
+}
+// Filme grátis: com "word for word" o Film já mostra créditos no Generate (firstFilmFree exige o modo da ideia), então o aviso nunca contradiz um botão grátis.
+const F = readFileSync('components/studio/StudioSimples.tsx', 'utf8').replace(/\r\n/g, '\n')
+const regra = /const firstFilmFree = (Boolean\([\s\S]*?\))\n  const verifyingOffer/.exec(F)?.[1]
+const gratis = (r, palavraPorPalavra) => new Function('entry', 'temFilmeGratis', 'duracao', 'motor', 'palavraPorPalavra', 'requestedDuration', 'return ' + r)({ confirmedCountry: true }, true, 15, 'seedance', palavraPorPalavra, null)
+checa('o aviso e o filme grátis nunca aparecem juntos no Film', gratis(regra, false) === true && gratis(regra, true) === false && F.includes("if (palavraPorPalavra && effectiveVoice !== 'characters') {\n      const limiteDoTexto = medirRoteiro("))
+checa('pega: o grátis valendo no modo do aviso', gratis(regra.replace('!palavraPorPalavra && ', ''), true) === true)
 console.log(`test-roteiro-longo-clique-2312: ${ok} ok, ${falhas.length} falhas`)
 for (const f of falhas) console.log('  ✗ ' + f)
 process.exit(falhas.length ? 1 : 0)

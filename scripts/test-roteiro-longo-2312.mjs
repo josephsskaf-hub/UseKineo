@@ -82,7 +82,12 @@ function provas(L) {
   }
 
   const so35 = pede(t140, 60, { saldo: custo(35) })
-  c('saldo que só paga 35: a parte 1 sai em 35, com esse preço', so35?.tipo === 'divide' && so35.segundos === 35 && so35.creditos === custo(35) && so35.limitadoPeloSaldo && inteiro(so35, t140))
+  c('saldo que só paga 35: a parte 1 sai em 35, com esse preço', so35?.tipo === 'divide' && so35.segundos === 35 && so35.creditos === custo(35) && so35.motivo === 'saldo' && inteiro(so35, t140))
+  for (const pedida of [15, 45, 60]) {
+    const semSaldo = pede(t140, pedida, { saldo: 0 })
+    c(`saldo que não paga duração nenhuma (${pedida} s): não diz que o saldo cobre`, semSaldo?.tipo === 'divide' && semSaldo.segundos === pedida && semSaldo.motivo === (pedida === 60 ? 'maximo' : null))
+  }
+  c('saldo que paga tudo: a frase é a do filme mais longo', pede(t140, 60, { saldo: 9999 })?.motivo === 'maximo')
   const so60 = pede(t80, 60, { opcoes: [...OPCOES, 90], saldo: custo(60) })
   c('saldo que só paga 60: não oferece 90', so60?.tipo === 'divide' && so60.segundos === 60)
 
@@ -137,7 +142,7 @@ checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis
     return new Function(...Object.keys(escopo), ts.transpileModule(codigo, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '; return ' + nome)(...Object.values(escopo))
   }
   const inteiro = 'The keeper walked down to the shore.\n\nHe waited for the boat.  '.repeat(40), visto = [], ref = () => ({ current: true }), nada = () => {}
-  const parar = funcao('pararNaCaixa', { generationInFlightRef: ref(), approvedCompletionRef: ref(), activationAutoGenerateRef: ref(), onboardingAutoGenerateRef: ref(), studioAutoFirePendingRef: ref(), structuredScriptRef: ref(), setPrompt: t => visto.push(t), setScriptMode: nada, setError: nada, setPhase: p => visto.push(p) })
+  const parar = funcao('pararNaCaixa', { duracaoConfirmadaRef: ref(), generationInFlightRef: ref(), approvedCompletionRef: ref(), activationAutoGenerateRef: ref(), onboardingAutoGenerateRef: ref(), studioAutoFirePendingRef: ref(), structuredScriptRef: ref(), setPrompt: t => visto.push(t), setScriptMode: nada, setError: nada, setPhase: p => visto.push(p) })
   parar(inteiro)
   checa('D o aviso devolve o texto inteiro, letra por letra, e para', visto.length === 2 && visto[0] === inteiro && visto[1] === 'idle')
 
@@ -152,6 +157,26 @@ checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis
   const inicio = G.indexOf("    searchParams?.get('studio') === '1' &&\n    !(phase === 'idle' && editorParent)"), condicao = G.slice(inicio, G.indexOf('\n  ) {\n', inicio))
   const base = { searchParams: { get: () => '1' }, phase: 'idle', editorParent: null, studioAutoFirePendingRef: { current: true }, error: null, showUpgradeModal: false, engineFit: null, roteiroLongo: null, falaGratis: null, caixaDoRoteiro: false }
   const cortina = mudou => { const e = { ...base, ...mudou }; return new Function(...Object.keys(e), ts.transpileModule('return Boolean(' + condicao + ')', { compilerOptions: { target: ts.ScriptTarget.ES2020, removeComments: true } }).outputText)(...Object.values(e)) }
+  // A duração do clique vence a do endereço, mesmo com o endereço velho, e o filme sai uma vez.
+  const iEfeito = G.indexOf("useEffect(() => {\n    if (phase !== 'options') return\n"), efeito = G.slice(iEfeito + 'useEffect('.length, G.indexOf('\n  }, [phase, mode, aiEngine, duration])', iEfeito) + 4)
+  const umClique = (codigo, confirmada) => {
+    const feito = [], memo = new Map([['kineo:studio:go:v1', JSON.stringify({ t: Date.now() })]]), escolha = { current: confirmada }
+    let duration = 60
+    const fora = { ...base, phase: 'options', duration, mode: 'cinematic_ai', aiEngine: 'seedance', kineo1Shown: false, scriptMode: 'verbatim', legacyDurationNeedsReview: false, SEEDANCE_SHORT_SECONDS: 15,
+      searchParams: { get: k => ({ studio: '1', engine: 'seedance', duration: '35' })[k] ?? null }, confirmouNaRevisaoRef: { current: 0 }, studioOneClickFiredRef: { current: false }, studioAutoFirePendingRef: { current: true },
+      verbatimOrderHoldRef: { current: false }, freeFilmDownshiftRef: { current: false }, duracaoConfirmadaRef: escolha, motorDaUrl: e => e, isPublicFilmEngine: () => true, capNewFilmDuration: d => d, supportedDurationsFor: () => [15, 30, 35, 45, 60],
+      setMode: nada, setAiEngine: nada, setDuration: d => feito.push(d), handleGenerateGuarded: () => feito.push('filme'), trackEvent: nada, setVerbatimOrderHeldTick: nada,
+      sessionStorage: { getItem: k => memo.get(k) ?? null, removeItem: k => memo.delete(k) } }
+    const roda = new Function(...Object.keys(fora), ts.transpileModule('const f = ' + codigo, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText + '; f(); f()')
+    roda(...Object.values(fora))
+    return { feito: feito.join(), limpa: escolha.current === null }
+  }
+  const certo = umClique(efeito, 60)
+  checa('D a duração confirmada no aviso sai, e uma vez só', certo.feito === 'filme' && certo.limpa)
+  checa('D sem aviso, o endereço continua mandando', umClique(efeito, null).feito.startsWith('35'))
+  const semRef = efeito.replace('duracaoConfirmadaRef.current !== null ? duracaoConfirmadaRef.current : ', '')
+  checa('D pega: o endereço velho desfaz a escolha', semRef !== efeito && umClique(semRef, 60).feito.startsWith('35'))
+  checa('D o clique grava a escolha; outra análise e outra parada a apagam', G.includes('setDuration(segundos)\n    duracaoConfirmadaRef.current = segundos\n') && G.includes('if (opts?.targetSeconds !== duracaoConfirmadaRef.current) duracaoConfirmadaRef.current = null'))
   checa('D a cortina aparece enquanto o filme é preparado', ['idle', 'analyzing', 'scripting', 'options'].every(phase => cortina({ phase })) && ['analyzing', 'scripting', 'options'].every(phase => cortina({ phase, caixaDoRoteiro: true })))
   checa('D a cortina sai para cada aviso e para a caixa', [{ roteiroLongo: {} }, { falaGratis: {} }, { caixaDoRoteiro: true }, { engineFit: {} }, { error: 'x' }, { showUpgradeModal: true }].every(m => !cortina(m)))
 }
@@ -166,6 +191,7 @@ const mutante = (n, de, para) => {
   let r; try { r = provas(carrega(fonte.replaceAll(de, para))) } catch { r = [['', false]] }
   checa('E pega: ' + n, r.some(([, v]) => !v))
 }
+mutante('diz que o saldo cobre quando não cobre', "pagas.length && d === pagas[pagas.length - 1] ? 'saldo' : null", "'saldo'")
 mutante('ignora o saldo', 'p.saldo === null || p.custo(d) <= p.saldo', 'true')
 mutante('corta em qualquer lugar', 'return [frases, ', 'return [')
 mutante('perde a parte 2', 'parte2 = texto.slice(i).trimStart()', 'parte2 = texto.slice(i + 9).trimStart()')

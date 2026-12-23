@@ -25,7 +25,7 @@ export type PedidoDoRoteiro = {
 type Comum = { falaSegundos: number; pedida: number; segundos: number; creditos: number; /** Para encurtar à mão: quantas palavras cabem, e em qual duração. */ palavrasQueCabem: number; cabemEm: number }
 export type LimiteDoRoteiro =
   | ({ tipo: 'sobe' } & Comum)
-  | ({ tipo: 'divide'; parte1: string; parte2: string; falaDaParte2: number; segundosDaParte2: number; limitadoPeloSaldo: boolean } & Comum)
+  | ({ tipo: 'divide'; parte1: string; parte2: string; falaDaParte2: number; segundosDaParte2: number; /** Por que a parte 1 tem este tamanho. null = nenhuma das duas frases seria verdade (ex.: o saldo não paga duração nenhuma). */ motivo: 'saldo' | 'maximo' | null } & Comum)
 
 const ABREVIACAO = /(?:^|[\s(«“"'])(?:\p{Lu}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
 const FIM_DE_FRASE = /[.!?…؟۔]+["'”’»)\]]*(?=\s)|[。！？।]+["'”’»)\]]*/gu
@@ -88,7 +88,7 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
       const segundosDaParte2 = opcoes.find(x => enche(fala2(x), x) && cabe(fala2(x), x, CAPACIDADE_NATURAL_DA_VOZ_1112)) ??
         opcoes.find(x => cabe(fala2(x), x, RECUSA_FALA_MAIOR_FATOR_1112)) ?? opcoes[opcoes.length - 1]
       return { tipo: 'divide', parte1: corte.parte1, parte2: corte.parte2, falaDaParte2: Math.round(fala2(segundosDaParte2)), segundosDaParte2,
-        limitadoPeloSaldo: d < opcoes[opcoes.length - 1], ...comum(d, d) }
+        motivo: d === opcoes[opcoes.length - 1] ? 'maximo' : pagas.length && d === pagas[pagas.length - 1] ? 'saldo' : null, ...comum(d, d) }
     }
   }
   return null

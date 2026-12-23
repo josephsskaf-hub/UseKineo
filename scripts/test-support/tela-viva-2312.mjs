@@ -5,7 +5,7 @@ const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. */
-export function abrir({ saldo = 200, local = new Map(), credito = null } = {}) {
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {} } = {}) {
   const log = { pushes: [], events: [], sessao: new Map(), local }, estados = new Map(), deps = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
   const chave = () => cur + '#' + idx++
@@ -22,11 +22,11 @@ export function abrir({ saldo = 200, local = new Map(), credito = null } = {}) {
   g.IntersectionObserver = class { observe() {} disconnect() {} }
   g.fetch = async url => ({ ok: String(url) === '/api/credits', status: 200, json: async () => credito ?? ({ credits: saldo, balance: saldo, plan: 'pro', hasPaid: true, has_paid: true }) })
   const analytics = { trackEvent: async (n, m) => { log.events.push([n, m]); return true }, trackClosedEvent: async () => 'stored' }
-  const m = loader({ react, 'react-dom': { createPortal: no => no }, '@/lib/analytics': analytics, '@/components/AccountActorContext': { useAccountActor: () => 'conta-de-teste' },
+  const m = loader({ react, 'react-dom': { createPortal: no => no }, '@/lib/analytics': analytics, '@/components/AccountActorContext': { useAccountActor: () => conta() },
     'next/link': { __esModule: true, default: ({ href, children }) => React.createElement('a', { href }, children) },
     'next/navigation': { useRouter: () => ({ push: u => log.pushes.push(u), replace: u => log.pushes.push(u), prefetch() {} }), usePathname: () => '/create/film', useSearchParams: () => new URLSearchParams() },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, channel: () => ({ on() { return this }, subscribe() { return this } }), removeChannel() {} }) },
-    '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } })
+    '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } }, fontes)
   const expandir = (no, p) => {
     if (no == null || typeof no !== 'object') return no
     if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))

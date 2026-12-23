@@ -11,7 +11,9 @@ import type { FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 type Escolha = 'shorten_for_me' | 'film_short_version' | 'edit' | 'as_written'
 
 export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, aoEditar }: {
-  fala: FalaLongaDoGratis; creditos: number
+  fala: FalaLongaDoGratis
+  /** null = é o primeiro filme, grátis: nenhum número de créditos no botão. */
+  creditos: number | null
   /** Pede a versão curta. null = não deu. */
   encurtar: () => Promise<string | null>
   /** Filma este texto; sem texto, o que a pessoa escreveu. */
@@ -53,7 +55,7 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
     setPasso(curta ? 'versao' : 'falhou')
   }
   if (!pronto) return null
-  const n = { s: fala.segundos, p: fala.palavras, w: fala.palavrasQueCabem, n: creditos }
+  const n = { s: fala.segundos, p: fala.palavras, w: fala.palavrasQueCabem, n: creditos ?? 0 }
   return createPortal(
     <div className="rl-fundo" data-fala-longa-gratis={passo}>
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
@@ -62,7 +64,7 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
         <p role="status">{t(({ aviso: 'gratisTempo', espera: 'gratisEspera', versao: 'gratisVersao', falhou: 'gratisFalhou' } as const)[passo], n)}</p>
         {passo === 'versao' && <blockquote dir="auto">{versao}</blockquote>}
         {passo === 'aviso' && <button type="button" className="rl-ir" onClick={() => void pedir()}>{t('gratisEncurtar')}</button>}
-        {passo === 'versao' && <button type="button" className="rl-ir" onClick={() => sair('film_short_version', () => aoFilmar(versao))}>{t('gratisFilmar', n)}</button>}
+        {passo === 'versao' && <button type="button" className="rl-ir" onClick={() => sair('film_short_version', () => aoFilmar(versao))}>{t(creditos === null ? 'gratisFilmarLivre' : 'gratisFilmar', n)}</button>}
         <button type="button" className={passo === 'falhou' ? 'rl-ir' : 'rl-voltar'} onClick={() => sair('edit', aoEditar)}>{t('gratisEditar')}</button>
         {(passo === 'aviso' || passo === 'falhou') && <button type="button" className="rl-voltar" onClick={() => sair('as_written', () => aoFilmar())}>{t('gratisAssim')}</button>}
         <p><small>{t('cobranca')}</small></p>
