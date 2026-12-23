@@ -102,7 +102,7 @@ await check('retired inputs never submit a repair or pass a rejected frame', asy
 })
 // A five-second cut inside one finished Kling 4 film cannot be sent to a retired fallback.
 // Distinguish a valid scene plan with no permitted adapter from an invalid source.
-await check('Kling 4 source with no allowed repair provider cannot queue H3 or pass a defective shot', async () => {
+await check('Kling 4 source: the repair never uses a retired engine, and with no place left today nothing is bought or passed', async () => {
   const h = fixture()
   const url = 'https://fixture.invalid/whole-kling4.mp4'
   const shots = h.inputs.map(({ prompt, image_url }, index) => ({
@@ -119,11 +119,15 @@ await check('Kling 4 source with no allowed repair provider cannot queue H3 or p
   assert.equal(raw.length, 3)
   assert.ok(raw.every(scene => scene.model === h.classic.H3_TURBO_I2V_MODEL))
   assert.equal(h.core.cenasDoFilme(h.claim, h.claim.userId, h.source).length, 0)
+  const allowed = h.core.cenasDoPortao2212(h.claim, h.claim.userId, h.source)
+  assert.equal(allowed.length, 3)
+  assert.ok(allowed.every(scene => scene.model === h.classic.KLING_I2V_MODEL))
   assert.equal(await h.seed(), true)
   await h.run()
   const rejected = await h.run()
   assert.equal(rejected.status, 'failed')
-  assert.equal(rejected.reason, 'scene_defect_not_located')
+  assert.equal(rejected.reason, 'scene_repair_daily_cap') // this database cannot read the day's places
+  assert.equal(rejected.media.url, media.url)
   assert.equal(h.calls.scenes.length + h.calls.renders.length, 0)
 })
 await check('legacy signed text-bearing prop is made blank before the single repair submit', async () => {
