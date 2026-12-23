@@ -48,6 +48,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
   const mocks = {
     '@/components/InterfaceLanguage': {useInterfaceLanguage: () => locale},
     '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => welcome },
+    '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ ready: true, currency: null, region: 'standard', deadline: null, remaining: () => 0 }) },
     '@/lib/analytics': { trackEvent(name, metadata) {
       assert(mounted, 'SSR must not track')
       mounted.events.push({ name, metadata })

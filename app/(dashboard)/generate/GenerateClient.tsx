@@ -198,7 +198,7 @@ import { decideCleanDownloadTwin, cleanDownloadTwinLabel } from '@/lib/growth/cl
 import { decideDownloadUpsell, decideMakeItHd, downloadUpsellCopy, rememberRebuildInputs, type DownloadUpsellOption } from '@/lib/growth/downloadUpsell'
 import { DownloadUpsellCard, MakeItHdButton } from '@/components/growth/DownloadUpsell'
 import { SameFilmDownloadOffer } from '@/components/growth/SameFilmDownloadOffer'
-import { readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
+import { READY_CARD_2312, readyEpisodeTitle } from '@/lib/growth/telaPronta2212'
 import { SAME_FILM_EVENTS, SAME_FILM_VERSION, sameFilmCopy, sameFilmPriceMetadata, type SameFilmImpression } from '@/lib/growth/ofertaMesmoFilme0712'
 // KINEO-FUNIL2-0112 — o download do filme LIMPO da conta grátis (Kling 4/H3/Omni) ganha o cartão do próximo filme (Starter mensal).
 import { OFERTA_APOS_DOWNLOAD_0312, cleanDownloadUpsellCopy, decideCleanDownloadUpsell, readConfirmedFreeOfferAccount } from '@/lib/growth/downloadUpsell'
@@ -15333,7 +15333,7 @@ export default function GenerateClient({
   const readyLabels = phase === 'done' && sameFilmEligible ? sameFilmCopy(capacityLocale, 'standard', null) : null
   const readyEpisode = readyEpisodeTitle(publicVideoId, nextEpisode)
   const readyOfferForFilm = (ordinaryOffer: React.ReactNode) =>
-    sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
+    READY_CARD_2312 === 'same_film' && sameFilmEligible && fullVersionOfferEligible && publicVideoId && !playerFailed
       ? <SameFilmDownloadOffer key={`ready:${initialUserId}:${publicVideoId}`} actor={initialUserId}
           film={publicVideoId} language={capacityLocale} campaign={intentCampaign} placement="ready"
           impression={sameFilmImpression} confirmPlan={postFilmPlans} episodeTitle={readyEpisode} episodeScript={readyEpisode ? nextEpisode?.script : null}
@@ -18781,7 +18781,7 @@ export default function GenerateClient({
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
                   <div className="done-ready-offer" ref={fullVersionOfferEligible ? fullVersionOfferRef : undefined}>
                     {fullVersionOfferEligible
-                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
+                      ? <FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />
                       : deliveryOfferSlot === 'next_film'
                         ? <FilmDeliveryPlanOffer key={publicVideoId || finalVideoUrl} currency={postVideoCurrency} region={postVideoRegion} canContinue={Boolean(episode2Seed)} campaign={intentCampaign} language={capacityLocale} />
                         : firstFilmContinuation}

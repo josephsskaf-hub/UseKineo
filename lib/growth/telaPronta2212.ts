@@ -5,6 +5,11 @@ import { creditCostForDuration } from '@/lib/credits/engineCost'
 export const TELA_PRONTA_2212_LIVE = true
 export const NEXT_EPISODE_LAYOUT = 'next_episode_2212'
 export const CLEAN_COPY_LAYOUT = 'clean_copy'
+/**
+ * What the ready card sells first. 10/11 to 23/12, buyer countries: the full version was seen by 92 people, 16 opened payment and 4 paid;
+ * the copy without the watermark was seen by 37, 1 opened payment and none paid. 'same_film' goes back to the card of 15/12.
+ */
+export const READY_CARD_2312: 'full_version' | 'same_film' = 'full_version'
 export type ReadyLayout = typeof NEXT_EPISODE_LAYOUT | typeof CLEAN_COPY_LAYOUT
 
 /** /api/next-episode writes 150 to 165 words: a 60-second narration. */

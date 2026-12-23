@@ -62,18 +62,20 @@ const generator = read('app/(dashboard)/generate/GenerateClient.tsx')
 const from = generator.indexOf('const readyEpisode ='), to = generator.indexOf('// Bare/attribution-only legacy entries')
 assert.ok(from > 0 && to > from)
 const eligibleRule = generator.match(/const sameFilmEligible = ([\s\S]+?)\n  const /)[1]
-function slot({ nextEpisode = episode, ...account } = {}) {
+function slot({ nextEpisode = episode, card = 'same_film', ...account } = {}) {
   const scope = { sameFilmOfferEnabled: true, episodeActor: actor, initialUserId: actor, phase: 'done', publicVideoId: film,
     finalVideoUrl: 'file', serverWatermark: true, wmUnlocking: false, activationAccountStatus: 'free', notPaidProven: true, hasPaid: false, planTier: 'free', ...account }
   const exports = {}
   vm.runInNewContext(transpile(generator.slice(from, to) + '\nexport const out = readyOfferForFilm("ordinary")', 'slot.tsx'), {
-    ...scope, exports, require: () => jsx, SameFilmDownloadOffer: 'offer', readyEpisodeTitle: rules.readyEpisodeTitle, nextEpisode,
+    ...scope, READY_CARD_2312: card, exports, require: () => jsx, SameFilmDownloadOffer: 'offer', readyEpisodeTitle: rules.readyEpisodeTitle, nextEpisode,
     sameFilmEligible: vm.runInNewContext(eligibleRule, scope), fullVersionOfferEligible: true, playerFailed: false, capacityLocale: 'en',
     intentCampaign: null, sameFilmImpression: { current: null }, postFilmPlans: true, sameFilmRequested: false })
   return exports.out
 }
 assert.equal(slot().props.episodeTitle, episode.title)
 assert.equal(slot().props.fallback, 'ordinary')
+assert.equal(rules.READY_CARD_2312, 'full_version')
+assert.equal(slot({ card: rules.READY_CARD_2312 }), 'ordinary', 'the full version is the card on sale')
 assert.equal(slot({ nextEpisode: null }).props.episodeTitle, null)
 assert.equal(slot({ nextEpisode: { ...episode, parentId: other } }).props.episodeTitle, null)
 for (const paid of [{ hasPaid: true }, { planTier: 'starter' }, { activationAccountStatus: 'paid' }, { notPaidProven: false }]) assert.equal(slot(paid), 'ordinary')

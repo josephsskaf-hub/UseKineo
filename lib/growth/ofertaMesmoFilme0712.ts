@@ -125,6 +125,9 @@ const copy = {
   },
 }
 
+/** Languages with their own wording. The others fall back to English inside sameFilmCopy. */
+export const sameFilmSpeaks = (language: string) => Object.hasOwn(copy, language)
+
 export function sameFilmCopy(language: string, region: PriceRegion, currency: SettlementCurrency | null, msLeft = 0) {
   const t = Object.hasOwn(copy, language) ? copy[language as keyof typeof copy] : copy.en
   let priceLine: string | null = null

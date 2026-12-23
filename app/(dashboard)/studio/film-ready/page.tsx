@@ -63,6 +63,6 @@ export default async function FilmReadyPage({ searchParams }: { searchParams: Se
   }
 
   const campaign = um(searchParams.intent_campaign)
-  return <FilmReadyReveal film={film} requestedId={videoId} oferta={retry ? 'none' : oferta} from={retry ? null : from}
+  return <FilmReadyReveal film={film} actor={user.id} requestedId={videoId} oferta={retry ? 'none' : oferta} from={retry ? null : from}
     retryOwner={retryOwner} campaign={campaign && /^[A-Za-z0-9._~-]{1,100}$/.test(campaign) ? campaign : null} />
 }
