@@ -52,7 +52,7 @@ function problemas(mut = {}) {
   checa('o Log in segue escondido no compacto', home.indexOf('.klp .nav-login{display:inline-flex') < home.indexOf('.klp .nav-login{display:none}'))
   checa('foco visível no seletor', fonte(F.tema).includes('.site-settings-dialog select:focus-visible'))
   const lingua = fonte(F.lingua)
-  checa('é o mesmo seletor: mesma troca de idioma nos dois jeitos', (lingua.match(/onChange=\{event => choose\(parseInterfaceLanguage\(event\.target\.value\)\)\}/g) || []).length === 1)
+  checa('é o mesmo seletor: mesma troca de idioma nos dois jeitos', (lingua.match(/onChange=\{event => choose\(preferredInterface\(event\.target\.value\)\)\}/g) || []).length === 1)
   checa('sem emMenu, o seletor de sempre', lingua.includes("emMenu = false") && lingua.includes("'kineo-interface-language'}"))
 
   // ─── 2. O presente na home ───────────────────────────────────────────────────────────────────────────────────────────────────
