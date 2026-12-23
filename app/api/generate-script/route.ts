@@ -10,6 +10,7 @@ import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
 import { writeServerEvent } from '@/lib/serverEvents'
+import { encurtarParaCaber, palavrasPedidas } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
   looksOpenAiQuotaDead,
@@ -403,6 +404,13 @@ export async function POST(req: NextRequest) {
     }
     const temaModerado = await moderateTopic({ entry: 'generate-script', userId: user.id, text: topic, language }) // KINEO-MODERACAO-1410 — antes do escritor e antes dos marcadores prontos; fora do ar = segue (falha aberta)
     if (!temaModerado.ok) return await recusar(temaModerado.status, { error: temaModerado.message, reason: temaModerado.reason, category: temaModerado.category, retryable: false }, user.id, { reason: temaModerado.reason, categories: temaModerado.categories }) // KINEO-MODERACAO-1410
+    // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
+    const caber2312 = palavrasPedidas(body.shorten_to_words)
+    if (caber2312 !== null) {
+      const curta = await encurtarParaCaber({ texto: topic, palavras: caber2312, language })
+      await writeServerEvent({ name: 'free_speech_shortened', userId: user.id, path: '/api/generate-script', metadata: { ok: curta !== null, language, words_asked: caber2312, words_before: scriptWordCount(topic), words_after: curta ? scriptWordCount(curta) : null, ms: Date.now() - inicioDaRota } }).catch(() => false)
+      return curta ? NextResponse.json({ script: curta }) : NextResponse.json({ error: 'We could not shorten this text.', reason: 'could_not_shorten', retryable: false }, { status: 422 })
+    }
     const regua = reguaSemMotorLonga(body.engine, isShortFilmTarget(alvoSegundos), language) ?? writerRateFor(motorDoEscritor(body.engine, isShortFilmTarget(alvoSegundos)), topic, language) // KINEO-REGUA-35-60-90-1410 — sem motor a 35/60/90 s: a voz real do motor padrão (Seedance 1.5, persona mais rápida × 0,95), não a histórica (81/132/197 palavras); com motor ou a 15 s, como antes (o conserto do 15 s de 15/10)
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — a língua entra na régua do escritor
     // SÓ no filme curto do Seedance 1.5 (o motor que a rota do cinematic trata como Seedance, inclusive sem `engine` — o mesmo

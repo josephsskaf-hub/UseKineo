@@ -20,6 +20,7 @@ import { MIN_DURATION_ALL_ENGINES } from '@/lib/durationByEngine'
 import { nomeDoMotorEscolhido, pedidoDoStudioSimples, type FilmeDaCaixa } from '@/lib/growth/studioSimples'
 import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
+import { falaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312
 import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA-MOLDURA-ABRE-1011
 import { custoDoMotor, durationOnSwitch, motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
@@ -353,7 +354,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setPalavraPorPalavra(saved.verbatim)
     if (saved.verbatim && !saved.dialogue) {
       const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
-      if (longo) setDica('medir')
+      if (longo || (allowedEngine(saved.engine) === 'seedance' && saved.duration === 15 && falaLongaDoGratis(saved.text, linguaDaFala(saved.text, saved.language)))) setDica('medir')
     }
     if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: false })
     if (saved.dialogue && filmVoiceEnabled()) {
@@ -430,6 +431,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     return { draft, fromHome: homeIdea.current }
   }
+  const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto', texto: t, motor: 'seedance' }).language
   // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de qualquer espera.
   function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number }): LimiteDoRoteiro | null {
     if (f.motor !== 'seedance' && f.motor !== 'hollywood') return null
@@ -442,7 +444,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }
   const [dica, setDica] = useState<string | null>(null) // 'medir' = enquanto a pessoa encurta, a frase acompanha o texto e some quando cabe
   const limiteAoEncurtar = dica === 'medir' && palavraPorPalavra ? medirRoteiro({ texto, motor, duracao, lingua, opcoes: opcoesDuracao }) : null
-  const dicaNaTela = dica === 'medir' ? limiteAoEncurtar && dicaDoRoteiro(limiteAoEncurtar) : dica
+  // FALA-GRATIS-ANTES-2312 — quem voltou para encurtar o filme grátis de 15 s vê quantas palavras cabem no ritmo do texto dela.
+  const gratisAoEncurtar = dica === 'medir' && palavraPorPalavra && !contaPaga && motor === 'seedance' && duracao === 15 ? falaLongaDoGratis(texto, linguaDaFala(texto, lingua)) : null
+  const dicaNaTela = dica !== 'medir' ? dica : limiteAoEncurtar ? dicaDoRoteiro(limiteAoEncurtar)
+    : gratisAoEncurtar ? roteiroCopy('gratisDica', { w: gratisAoEncurtar.palavrasQueCabem, p: gratisAoEncurtar.palavras }) : null
   const [longo, setLongo] = useState<{ limite: LimiteDoRoteiro; paths: string[]; atual: () => boolean } | null>(null)
   const seguirCom = useRef<{ texto: string; duracao: number; paths: string[]; atual: () => boolean } | null>(null)
   function seguirComRoteiro() {

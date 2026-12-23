@@ -56,14 +56,14 @@ const semTravar = (p, ms = 4_000) => { let t; return Promise.race([p, new Promis
 const modelo = { respostas: [], pedidos: 0 }
 const comum = createOfflineLoader({ mocks: { '@/lib/cinematic/sujeitoObrigatorio': { perguntaSemantica: async () => { modelo.pedidos++; return modelo.respostas.shift() ?? { ok: false, erro: 'prazo' } } } } })
 const encaixeK4 = comum('lib/kling4TrialEncaixe.ts'), k4 = comum('lib/kling4TrialScript.ts'), reserva = comum('lib/kling4TrialReserva1911.ts')
-const reais = { ...comum('lib/cinematic/fatia16sSemH30612.ts'), ...comum('lib/cinematic/assinanteSemH3_0712.ts'), ...comum('lib/shortNarrationGuide.ts'), ...comum('lib/textLanguage.ts'), ...reserva, ...k4, ...encaixeK4 }
+const reais = { ...comum('lib/cinematic/fatia16sSemH30612.ts'), ...comum('lib/cinematic/assinanteSemH3_0712.ts'), ...comum('lib/create/falaDoFilmeGratis.ts'), ...comum('lib/textLanguage.ts'), ...reserva, ...k4, ...encaixeK4 }
 
 // ── a rota do filme: o trecho real, da medida da voz ao evento do desfecho ──────────────────────────────────────────────────────
 const INICIO = '    const kling4Encaixe: { r: EncaixeK4 | null } = { r: null }\n', FIM = '    // KINEO-K4-GRATIS-20S-1711 — o clipe nasce do tamanho da voz medida'
 const NOMES = ['kling4TrialCandidate', 'porta0212', 'faladoPedido2511', 'desenhoInfantil', 'verbatim', 'verbatimDoCliente2011', 'casaExata0212', 'cinematicAdmin', 'user', 'body', 'generationId', 'parsedScript', 'scenes', 'kling4Timing',
   'narrationLanguage', 'vozCurta', 'claimQuality', 'duration', 'k4GratisMaxSeconds', 'seedanceShortFilm', 'ctxDespacho', 'console', 'medirFalaK4Crua', 'writeServerEvent', 'waitUntilDaRequisicao', 'isDryRunAccount', 'isInternalEmail',
   'approvedShortPace', 'velocidadeFixadaParaMedir', 'falaCurtaSemEscala', 'tentarRitmoFatia16s0612', 'decidirRitmoAssinante15s0712', 'insistirNoEncaixeAssinante0712', 'encaixarFalaNoKling4', 'ENCAIXE_FALHOU_EVENTO', 'reguaDoFechoLigada',
-  'K4_REGUA_DO_FECHO_1911', 'shortNarrationGuide', 'narrationWordCount', 'FALA_GRATIS_EVENTO_2212', 'acelerarNoGratis2212', 'desfechoDaFala2212', 'falaDoGratis2212', 'roteiroEscritoPorNos2212']
+  'K4_REGUA_DO_FECHO_1911', 'palavrasNoRitmo', 'narrationWordCount', 'FALA_GRATIS_EVENTO_2212', 'acelerarNoGratis2212', 'desfechoDaFala2212', 'falaDoGratis2212', 'roteiroEscritoPorNos2212']
 
 function montarFilme(F) {
   const relogio = { prazos: [], travado: false }

@@ -25,7 +25,8 @@ export function useDicaDoRoteiro() {
   return (l: LimiteDoRoteiro) => t('dica', { s: l.falaSegundos, w: l.palavrasQueCabem, max: l.cabemEm })
 }
 
-const CSS = `
+/** A folha do aviso, a mesma no aviso do filme grátis (FalaLongaGratis). */
+export const CSS_DO_AVISO = `
 .rl-fundo{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62)}
 .rl-folha{width:100%;max-width:480px;max-height:92vh;overflow:auto;box-sizing:border-box;display:grid;gap:12px;padding:22px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:#17181b;color:#f5f5f3;font-size:15px;line-height:1.45}
 .rl-folha h2{margin:0;font-size:20px;line-height:1.25;font-weight:750;color:inherit}
@@ -77,7 +78,7 @@ export default function RoteiroLongo({ limite, superficie, aoSeguir, aoEncurtar 
   const divide = limite.tipo === 'divide' ? limite : null
   return createPortal(
     <div className="rl-fundo" data-roteiro-longo={limite.tipo}>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="rl-titulo">
         <h2 id="rl-titulo">{t('titulo')}</h2>
         <p>{t('tempo', n)}{divide ? ' ' + t(divide.limitadoPeloSaldo ? 'saldo' : 'maximo', n) : ''}</p>

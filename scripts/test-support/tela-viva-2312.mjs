@@ -1,0 +1,46 @@
+// ROTEIRO-LONGO-2312 — componentes reais, sem navegador e sem rede: hooks emulados com estado e efeitos vivos; roteador, eventos e armazenamento só anotam.
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
+const React = require('react')
+
+/** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. */
+export function abrir({ saldo = 200, local = new Map(), credito = null } = {}) {
+  const log = { pushes: [], events: [], sessao: new Map(), local }, estados = new Map(), deps = new Map()
+  let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
+  const chave = () => cur + '#' + idx++
+  const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(f) } }
+  const guardado = (init) => { const k = chave(); if (!estados.has(k)) estados.set(k, typeof init === 'function' ? init() : init); return k }
+  const react = { ...React, useEffect: efeito, useLayoutEffect: efeito, useId: chave, useMemo: f => (chave(), f()), useCallback: f => (chave(), f), useContext: c => c._currentValue,
+    useRef: v => { const k = chave(); if (!estados.has(k)) estados.set(k, { current: v }); return estados.get(k) },
+    useState: init => { const k = guardado(init); return [estados.get(k), v => { const novo = typeof v === 'function' ? v(estados.get(k)) : v; if (!Object.is(novo, estados.get(k))) { estados.set(k, novo); mudou = true } }] } }
+  const caixa = m => ({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) })
+  const g = globalThis
+  g.sessionStorage = caixa(log.sessao); g.localStorage = caixa(log.local)
+  g.document = { cookie: 'sb-x-auth-token=1', body: {}, activeElement: null, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, removeEventListener() {} }
+  g.window = { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: f => f(), addEventListener() {}, removeEventListener() {}, location: { search: '', pathname: '/create/film' }, sessionStorage: g.sessionStorage, localStorage: g.localStorage }
+  g.IntersectionObserver = class { observe() {} disconnect() {} }
+  g.fetch = async url => ({ ok: String(url) === '/api/credits', status: 200, json: async () => credito ?? ({ credits: saldo, balance: saldo, plan: 'pro', hasPaid: true, has_paid: true }) })
+  const analytics = { trackEvent: async (n, m) => { log.events.push([n, m]); return true }, trackClosedEvent: async () => 'stored' }
+  const m = loader({ react, 'react-dom': { createPortal: no => no }, '@/lib/analytics': analytics, '@/components/AccountActorContext': { useAccountActor: () => 'conta-de-teste' },
+    'next/link': { __esModule: true, default: ({ href, children }) => React.createElement('a', { href }, children) },
+    'next/navigation': { useRouter: () => ({ push: u => log.pushes.push(u), replace: u => log.pushes.push(u), prefetch() {} }), usePathname: () => '/create/film', useSearchParams: () => new URLSearchParams() },
+    '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, channel: () => ({ on() { return this }, subscribe() { return this } }), removeChannel() {} }) },
+    '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } })
+  const expandir = (no, p) => {
+    if (no == null || typeof no !== 'object') return no
+    if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))
+    if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }
+    return { type: no.type, props: { ...no.props, children: expandir(no.props?.children, p + '>' + String(no.type?.toString?.() ?? 'f')) } }
+  }
+  const desenhar = () => { for (let i = 0; i < 40; i++) { mudou = false; fila = []; arvore = expandir(raiz, 'raiz'); for (const f of fila) f(); if (!mudou) return } throw new Error('a tela não para de redesenhar') }
+  const achar = (pred, no, fora) => { if (Array.isArray(no)) no.forEach(n => achar(pred, n, fora)); else if (no && typeof no === 'object') { if (typeof no.type === 'string' && pred(no.props, no.type)) fora.push(no); achar(pred, no.props?.children ?? null, fora) } return fora }
+  const todos = pred => achar(pred, arvore, [])
+  const assentar = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); desenhar() }
+  const um = (pred, nome) => { const h = todos(pred); if (h.length !== 1) throw new Error(`${nome}: ${h.length} elementos`); return h[0] }
+  const escrito = no => no == null || typeof no === 'boolean' ? '' : Array.isArray(no) ? no.map(escrito).join('') : typeof no === 'object' ? escrito(no.props?.children) : String(no)
+  return { m, log, achar: todos, um, texto: no => escrito(no), assentar,
+    async montar(el) { raiz = el; desenhar(); await assentar() },
+    async clicar(pred, nome) { um(pred, nome).props.onClick({ preventDefault() {}, currentTarget: { focus() {} }, target: {} }); await assentar() },
+    async escrever(pred, v, nome) { um(pred, nome).props.onChange({ target: { value: v, checked: v } }); await assentar() } }
+}

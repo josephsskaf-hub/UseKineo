@@ -128,7 +128,7 @@ checa('D /studio para antes de navegar', antes(S, '  const generate = () => {', 
 checa('D Film para antes de navegar', antes(F, '  async function gerarComReferencias(', 'setLongo({ limite: limiteDoTexto', 'router.push(pedidoDoStudioSimples('))
 checa('D a recusa do servidor abre o mesmo aviso antes da falha', antes(G, "data?.reason === 'script_too_long_for_duration'", "'server_refusal'); return", "'cinematic_dispatch_not_ok'"))
 checa('D sem guardar a parte 2, nenhuma tela corta o texto', [G, S, F].every(x => /&& !guardarParte2\(/.test(x)))
-checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !(caixaDoRoteiro && phase === 'idle')"))
+checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle')"))
 const textos = JSON.parse(ler('lib/ui/roteiroLongoCopy.json'))
 const marcas = t => [...t.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join()
 checa('D textos nas línguas da tela, com os mesmos números', mod('lib/ui/interfaceLanguage.ts').menuLanguages().map(o => o.code).every(l => textos[l] && Object.keys(textos.en).every(k => textos[l][k] && marcas(textos[l][k]) === marcas(textos.en[k]))))
