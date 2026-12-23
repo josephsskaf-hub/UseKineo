@@ -53,7 +53,7 @@ export function interfaceLanguageIsRtl(language: MenuLanguage): boolean {
   return [...INTERFACE_LANGUAGE_OPTIONS, HEBREW].some((o) => o.code === language && o.rtl === true)
 }
 /** Tabela por língua (en obrigatório). Língua sem entrada revisada cai em inglês — nunca em texto inventado. */
-export function pickInterfaceCopy<T>(table: { en: T } & Partial<Record<InterfaceLanguage, T>>, language: InterfaceLanguage): T {
+export function pickInterfaceCopy<T>(table: { en: T } & Partial<Record<MenuLanguage, T>>, language: MenuLanguage): T {
   return table[language] ?? table.en
 }
 export function normalizeInterfaceCopy(value: string): string {

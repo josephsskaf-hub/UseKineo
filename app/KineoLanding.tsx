@@ -1291,7 +1291,7 @@ export default function KineoLanding({
               <tr><td><UiLabel>Starting price</UiLabel></td><td className="us" data-label="Kineo">{formatCheckoutMoney('usd', TIER_PRICES.starter.usd)}<UiLabel>/mo</UiLabel></td><td data-label="OpusClip">$15/mo</td><td data-label="HeyGen">$29/mo</td><td data-label="Submagic">$19/mo</td></tr>
             </tbody>
           </table></div>
-          <p style={{ marginTop: 12, textAlign: 'center', fontSize: 12, color: 'var(--muted2)' }}>✓ included&nbsp;&nbsp;·&nbsp;&nbsp;— not available</p>
+          <p style={{ marginTop: 12, textAlign: 'center', fontSize: 12, color: 'var(--muted2)' }}><UiLabel>✓ included&nbsp;&nbsp;·&nbsp;&nbsp;— not available</UiLabel></p>
           <div style={{ marginTop: 20, textAlign: 'center' }}>
             <OrganicCtaLink
               href="/alternatives"

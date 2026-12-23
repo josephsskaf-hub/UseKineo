@@ -51,6 +51,9 @@ const STEPS_CHATGPT_PT = [
   ['Ligue numa conversa', 'Numa conversa nova, ative o Kineo Studio no menu “+” / Modo desenvolvedor e peça o filme do mesmo jeito.'],
 ] as const
 
+// O site é vendido fora do Brasil: a parte em português fica guardada e não vai para a página.
+const PORTUGUES_A_VISTA: boolean = false
+
 export default function StudioSection() {
   const mode = studioLiveMode()
   const h2: CSSProperties = { fontSize: 'clamp(1.5rem, 3.6vw, 2.2rem)', fontWeight: 650, letterSpacing: '-0.024em', lineHeight: 1.12, margin: '80px 0 12px', color: C.text }
@@ -113,6 +116,7 @@ export default function StudioSection() {
         connected (Claude or ChatGPT). Current prices: <Link href="/pricing?utm_source=claude_studio_connector" style={{ color: C.accent, textDecoration: 'none' }}>plans</Link>.
       </p>
 
+      {PORTUGUES_A_VISTA && <>
       <h3 style={{ ...h2, fontSize: 'clamp(1.15rem, 3vw, 1.5rem)', margin: '48px 0 10px' }}>
         Em português: Kineo Studio, crie vídeos no Claude e no ChatGPT
         <span style={chip}>{status.pt}</span>
@@ -135,6 +139,7 @@ export default function StudioSection() {
       <p style={{ ...small, margin: '4px 0 0' }}>
         Para revogar o acesso, remova o conector no app em que você conectou (Claude ou ChatGPT). Dúvidas: <a href="mailto:support@usekineo.com" style={{ color: C.accent, textDecoration: 'none' }}>support@usekineo.com</a>.
       </p>
+      </>}
     </section>
   )
 }

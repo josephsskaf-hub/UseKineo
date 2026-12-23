@@ -117,7 +117,7 @@ export type ConsentCopy = {
 }
 
 /** Línguas do EEE/Brasil que o site já fala. Outra língua = inglês (nunca texto inventado). */
-export const CONSENT_COPY: Readonly<Record<'en' | 'pt' | 'es' | 'fr' | 'de' | 'it' | 'nl' | 'pl', ConsentCopy>> = {
+export const CONSENT_COPY: Readonly<Record<'en' | 'pt' | 'es' | 'fr' | 'de' | 'it' | 'nl' | 'pl' | 'ru' | 'he', ConsentCopy>> = {
   en: {
     title: 'Cookies',
     body: 'We use cookies for sign-in and checkout. With your OK, we also use Google Ads, TikTok and Microsoft Clarity to measure ads and improve the site.',
@@ -221,6 +221,32 @@ export const CONSENT_COPY: Readonly<Record<'en' | 'pt' | 'es' | 'fr' | 'de' | 'i
     statusOn: 'Teraz: włączone',
     statusOff: 'Teraz: wyłączone',
     close: 'Zamknij',
+  },
+  ru: {
+    title: 'Файлы cookie',
+    body: 'Мы используем файлы cookie для входа и оплаты. С вашего согласия мы также используем Google Ads, TikTok и Microsoft Clarity, чтобы оценивать рекламу и улучшать сайт.',
+    accept: 'Принять',
+    reject: 'Отклонить',
+    privacy: 'Политика конфиденциальности',
+    choices: 'Ваши настройки конфиденциальности',
+    affiliate: 'Партнёрские ссылки сохраняют реферальный файл cookie (Rewardful), чтобы партнёр получил вознаграждение.',
+    gpc: 'Ваш браузер отправляет сигнал Global Privacy Control, поэтому эти инструменты остаются выключенными.',
+    statusOn: 'Сейчас: включены',
+    statusOff: 'Сейчас: выключены',
+    close: 'Закрыть',
+  },
+  he: {
+    title: 'קובצי Cookie',
+    body: 'אנחנו משתמשים בקובצי Cookie לכניסה ולתשלום. באישור שלך נשתמש גם ב-Google Ads, ב-TikTok וב-Microsoft Clarity כדי למדוד מודעות ולשפר את האתר.',
+    accept: 'אישור',
+    reject: 'דחייה',
+    privacy: 'מדיניות פרטיות',
+    choices: 'בחירות הפרטיות שלך',
+    affiliate: 'קישורי שותפים שומרים קובץ Cookie של הפניה (Rewardful) כדי שהשותף יקבל קרדיט.',
+    gpc: 'הדפדפן שלך שולח אות Global Privacy Control, ולכן הכלים האלה נשארים כבויים.',
+    statusOn: 'כעת: פועלים',
+    statusOff: 'כעת: כבויים',
+    close: 'סגירה',
   },
 }
 

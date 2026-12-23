@@ -14,17 +14,23 @@ export function annualSavingMinor(monthlyMinor: number, annualMinor: number): An
 
 type SavingWords = { save: string; month: string; year: string; vs: string }
 
-/** As línguas pedidas pelo fundador (en/de/es/pt/fr); as outras caem em inglês, nunca em texto inventado. */
-export const ANNUAL_SAVING_COPY: Partial<Record<InterfaceLanguage, SavingWords>> = {
+/** As línguas do menu e o português; as outras caem em inglês, nunca em texto inventado. */
+export const ANNUAL_SAVING_COPY: Partial<Record<InterfaceLanguage | 'he', SavingWords>> = {
   en: { save: 'Save', month: '/month', year: '/year', vs: 'vs monthly' },
   pt: { save: 'Economize', month: '/mês', year: '/ano', vs: 'vs. mensal' },
   es: { save: 'Ahorra', month: '/mes', year: '/año', vs: 'vs. mensual' },
   fr: { save: 'Économisez', month: '/mois', year: '/an', vs: 'vs mensuel' },
   de: { save: 'Spare', month: '/Monat', year: '/Jahr', vs: 'ggü. monatlich' },
+  it: { save: 'Risparmi', month: '/mese', year: '/anno', vs: 'rispetto al mensile' },
+  ru: { save: 'Экономия', month: '/мес.', year: '/год', vs: 'по сравнению с помесячной оплатой' },
+  he: { save: 'חיסכון של', month: ' לחודש', year: ' לשנה', vs: 'לעומת חודשי' },
+  nl: { save: 'Bespaar', month: '/maand', year: '/jaar', vs: 'vs. maandelijks' },
+  pl: { save: 'Oszczędzasz', month: '/mies.', year: '/rok', vs: 'wobec płatności co miesiąc' },
 }
 
 export function annualSavingWords(language: string): SavingWords {
-  const code = parseInterfaceLanguage(language.trim().toLowerCase().split(/[-_,;]/)[0])
+  const base = language.trim().toLowerCase().split(/[-_,;]/)[0]
+  const code = base === 'he' ? base : parseInterfaceLanguage(base)
   return ANNUAL_SAVING_COPY[code] ?? (ANNUAL_SAVING_COPY.en as SavingWords)
 }
 

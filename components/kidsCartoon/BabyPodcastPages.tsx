@@ -89,7 +89,7 @@ export function BabyPodcastPage({ lang }: { lang: BabyLang }) {
       <div className="kug-wrap">
         <nav className="kug-nav" aria-label={pt ? 'Navegação' : 'Main navigation'}>
           <Link className="kug-brand" href="/">Kineo</Link>
-          <Link className="kug-hide-sm" href={pt ? BABY_PODCAST_PATHS.en : BABY_PODCAST_PATHS.pt}>{pt ? 'English' : 'Português'}</Link>
+          {pt && <Link className="kug-hide-sm" href={BABY_PODCAST_PATHS.en}>English</Link>}
           <Link href="/pricing">{pt ? 'Preços' : 'Pricing'}</Link>
         </nav>
         <header className="kug-hero">

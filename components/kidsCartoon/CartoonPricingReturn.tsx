@@ -9,7 +9,7 @@ import { readCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
 
 export default function CartoonPricingReturn({ reference }: { reference: string }) {
   const actor = useAccountActor()
-  const lang = useInterfaceLanguage()
+  const lang = useInterfaceLanguage('avisos')
   const [match, setMatch] = useState<{ ref: string; owner: typeof actor; href: string } | null>(null)
   useEffect(() => {
     const check = () => {

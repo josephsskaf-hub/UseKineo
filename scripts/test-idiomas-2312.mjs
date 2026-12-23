@@ -12,6 +12,8 @@ const MENU = ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
 const F = {
   menu: 'lib/ui/interfaceLanguage.ts', loaders: 'lib/ui/interfaceDictionaries.ts', context: 'components/InterfaceLanguage.tsx',
   text: 'lib/home/homeZeroTexto.ts', he: 'lib/ui/interface/he.ts', ru: 'lib/ui/interface/mais/ru.ts',
+  de: 'lib/ui/interface/mais/de.ts', labels: 'lib/ui/interfaceLabels.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Abertura.tsx',
+  studio: 'app/claude-connector/StudioSection.tsx', kids: 'components/kidsCartoon/KidsCartoonPages.tsx', baby: 'components/kidsCartoon/BabyPodcastPages.tsx',
   effects: 'app/effects/EffectPageClient.tsx', footer: 'components/Footer.tsx', css: 'components/homeZero/homeZero.css',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
@@ -41,12 +43,13 @@ async function check(overrides = {}) {
   const language = code => {
     const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code } : v } }
     const C = loader({ react: React2, 'next/navigation': { usePathname: () => '/' } }, overrides)(F.context)
-    let seen
-    renderToStaticMarkup(React.createElement(() => { seen = C.useInterfaceLanguage(); return null }))
-    return { seen, select: renderToStaticMarkup(React.createElement(C.InterfaceLanguageSelect)) }
+    let seen, notices
+    renderToStaticMarkup(React.createElement(() => { seen = C.useInterfaceLanguage(); notices = C.useInterfaceLanguage('avisos'); return null }))
+    return { seen, notices, select: renderToStaticMarkup(React.createElement(C.InterfaceLanguageSelect)) }
   }
   assert.equal(language('he').seen, 'en', 'tables without Hebrew get English')
   assert.equal(language('ru').seen, 'ru')
+  assert.equal(language('he').notices, 'he', 'written notices know Hebrew')
   assert.match(language('he').select, /<option value="he" lang="he" dir="rtl" selected="">עברית/, 'the menu keeps showing Hebrew')
   assert.doesNotMatch(language('en').select, /Português/)
 
@@ -76,7 +79,45 @@ async function check(overrides = {}) {
     if (/[a-z]{4}/.test(en) && !/^[A-Z][\w.]*(?: [A-Z\d][\w.]*)*$/.test(en)) assert.ok(/[\u0590-\u05ff]/.test(t), 'not in Hebrew: ' + en)
   }
   assert.ok(Object.keys(german).filter(en => !text.he(en)).length <= 60, 'Hebrew follows the German one')
-  for (const code of ['ru', 'nl', 'pl']) for (const [en, t] of Object.entries(load(`lib/ui/interface/mais/${code}`).DICT)) assert.deepEqual(numbers(t), numbers(en), `${code} numbers: ${en}`)
+  for (const code of ['de', 'fr', 'it', 'ru', 'nl', 'pl']) for (const [en, t] of Object.entries(load(`lib/ui/interface/mais/${code}`).DICT)) assert.deepEqual(numbers(t), numbers(en), `${code} numbers: ${en}`)
+
+  // Plans, free line and footer in every language, with the numbers that came from the code.
+  const { SHOWCASE_FREE_FILM_LINE } = load('lib/home/twoDoorsShowcase')
+  assert.match(src('opening'), /\{t\(SHOWCASE_FREE_FILM_LINE\)\}/, 'free line goes through the languages')
+  const INTERFACE = [SHOWCASE_FREE_FILM_LINE, 'What’s included', '/mo', '≈ 1 finished film — 7 AI scenes', '≈ 23 finished films — 164 AI scenes', 'About Kineo', 'How Kineo works',
+    'Formats, credits and common questions', 'Free tools', 'Compare', 'Privacy Policy', 'Your privacy choices · Do not sell or share', 'Refunds', 'Launched on Fazier', 'is live',
+    'Secure checkout by Stripe · Cancel in one click · Credits refunded automatically if a render fails', 'From one idea to a faceless YouTube Short.', 'Continue with {name}']
+  for (const code of MENU.slice(1)) {
+    const dict = await loadInterfaceDictionary(code)
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const C = loader({ react: React2, 'next/navigation': { usePathname: () => '/' } }, overrides)(F.context)
+    const say = en => { let t; renderToStaticMarkup(React.createElement(() => { t = C.useUiCopy()(en); return null })); return t }
+    for (const en of INTERFACE) {
+      assert.notEqual(say(en), en, `still in English in ${code}: ${en}`)
+      assert.deepEqual(numbers(say(en)), numbers(en), `amounts in ${code}: ${en}`)
+      if (!en.includes('{')) assert.ok(renderToStaticMarkup(React.createElement(C.UiLabel, null, en)).includes(say(en).slice(0, 12)), `label in ${code}: ${en}`)
+    }
+  }
+
+  // Short notices of waiting and paying, and the cookie notice.
+  const NOTICES = { 'lib/renderWaitCopy.ts': 1, 'lib/growth/telaPronta2212.ts': 1, 'lib/growth/ofertaMesmoFilme0712.ts': 1, 'lib/growth/checkoutFallbackTruth.ts': 1, 'lib/entrega/freeFilmNotice2212.ts': 1,
+    'lib/cinematic/qualityFailureUi.ts': 1, 'lib/annualSavingCopy.ts': 1, 'lib/kidsCartoon/cartoonPlanCopy.ts': 1, 'lib/create/scenePlanning.ts': 3, 'components/VideoQualityFailurePanel.tsx': 1,
+    'components/premiere/FilmDeliveryPlanOffer.tsx': 1, 'components/growth/FirstFilmSample.tsx': 1, 'components/growth/SameFilmReceiptReturn.tsx': 1, 'app/checkout/cancelled/StarterRetryTerms.tsx': 1 }
+  for (const [file, tables] of Object.entries(NOTICES)) for (const code of ['it', 'ru', 'he', 'nl', 'pl'])
+    assert.ok(((overrides[file] ?? read(file)).match(new RegExp(`(?:^|[\\s{,])${code}: ?[\\[{(\`'"]`, 'gm')) || []).length >= tables, `notice without ${code}: ${file}`)
+  const { CONSENT_COPY, consentCopyFor } = load(F.consent)
+  for (const code of MENU) {
+    assert.equal(consentCopyFor(code), CONSENT_COPY[code], 'cookie notice in ' + code)
+    assert.deepEqual(Object.keys(CONSENT_COPY[code] ?? {}), Object.keys(CONSENT_COPY.en), 'cookie notice fields in ' + code)
+    for (const tool of ['Google Ads', 'TikTok', 'Microsoft Clarity']) assert.ok(CONSENT_COPY[code].body.includes(tool), `${tool} in ${code}`)
+  }
+
+  // No Portuguese in sight on the pages everybody opens. The Portuguese pages stay where they are.
+  const Link = p => React.createElement('a', { href: p.href, className: p.className }, p.children)
+  const studio = renderToStaticMarkup(React.createElement(loader({ 'next/link': Link, './ConnectPanel': { CopyField: () => null } }, overrides)(F.studio).default))
+  assert.ok(studio.includes('Kineo Studio: your Kineo account inside Claude and ChatGPT'))
+  assert.doesNotMatch(studio, /Em português|conector|roteiros|Personalizar/, 'Portuguese on the connector page')
+  for (const page of ['kids', 'baby']) assert.doesNotMatch(src(page), /'Português'|>Português</, 'Portuguese link: ' + page)
 
   // No Portuguese on the new home and in the footer.
   for (const others of Object.values(TEXTO_ZERO)) assert.equal(others.length, 4, 'es, de, fr, it')
@@ -92,11 +133,22 @@ async function check(overrides = {}) {
 await check()
 
 const broken = [
+  [F.context, "&& uso !== 'avisos'", '', /written notices know Hebrew/],
+  [F.context, "    ?? pelaForma(normalized, (forma) => (language === 'es' ? INTERFACE_ES : dict)?.[forma])\n", '\n', /still in English in es/],
+  [F.context, 'numeros[Number(i) - 1]', 'numeros[0]', /amounts in es/],
+  [F.de, "'What’s included': ", "'What is included?': ", /still in English in de: What’s included/],
+  [F.labels, "'is live': ", "'is  live': ", /still in English in es: is live/],
+  [F.opening, '{t(SHOWCASE_FREE_FILM_LINE)}', '{SHOWCASE_FREE_FILM_LINE}', /free line/],
+  [F.consent, "  he: {\n    title:", "  iw: {\n    title:", /cookie notice in he/],
+  ['lib/renderWaitCopy.ts', '  he: ', '  iw: ', /notice without he/],
+  [F.studio, 'PORTUGUES_A_VISTA: boolean = false', 'PORTUGUES_A_VISTA: boolean = true', /Portuguese on the connector page/],
+  [F.kids, '>English</Link>', '>Português</Link>', /Portuguese link: kids/],
+  [F.baby, '>English</Link>', '>Português</Link>', /Portuguese link: baby/],
   [F.menu, "'ru', 'he', 'nl', 'pl']", "'ru', 'nl', 'pl']", /menu/],
   [F.menu, "['en', 'es', 'de'", "['en', 'pt', 'es', 'de'", /menu/],
   [F.menu, "code: 'he', rtl: true }", "code: 'he' }", /direction of he/],
   [F.menu, "  { code: 'vi', native: 'Tiếng Việt' },", "  { code: 'vi', native: 'Tiếng Việt' }, { code: 'he' as never, native: 'עברית', rtl: true },", /catalogue|menu/],
-  [F.context, "language === 'he' ? 'en' : language", 'language as InterfaceLanguage', /tables without Hebrew/],
+  [F.context, "language === 'he' && uso !== 'avisos' ? 'en' : language", 'language', /tables without Hebrew/],
   [F.he, "'Generate video': ", "'Generate  video': ", /home in he: Generate video/],
   [F.ru, "'{n} credits every month.': '{n}", "'{n} credits every month.': 'n", /ru fields/],
   [F.effects, '{choices.map(option =>', '{menuLanguages().map(option =>', /addresses that exist/],

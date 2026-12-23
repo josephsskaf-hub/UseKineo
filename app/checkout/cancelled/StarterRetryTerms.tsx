@@ -12,6 +12,11 @@ const labels = {
   es: 'Consulta el importe y la renovación antes de pagar.',
   de: 'Betrag und Verlängerung vor der Zahlung prüfen.',
   fr: 'Vérifiez le montant et le renouvellement avant de payer.',
+  it: 'Controlla importo e rinnovo prima di pagare.',
+  ru: 'Проверьте сумму и условия продления перед оплатой.',
+  he: 'בדקו את הסכום ואת החידוש לפני התשלום.',
+  nl: 'Controleer het bedrag en de verlenging voor je betaalt.',
+  pl: 'Sprawdź kwotę i odnowienie przed zapłatą.',
 }
 
 function ConfirmedTerms({ actor, lang, pending }: { actor: string; lang: string; pending: string }) {
@@ -31,7 +36,7 @@ function ConfirmedTerms({ actor, lang, pending }: { actor: string; lang: string;
 // A cancelled session is never evidence of an active discount. Only the
 // server's current monthly Starter quote can display a reduced first payment.
 export default function StarterRetryTerms() {
-  const lang = useInterfaceLanguage()
+  const lang = useInterfaceLanguage('avisos')
   const pending = labels[lang as keyof typeof labels] ?? labels.en
   const [actor, setActor] = useState<string | null>(null)
   useEffect(() => {

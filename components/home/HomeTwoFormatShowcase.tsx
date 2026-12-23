@@ -39,8 +39,8 @@ function heroName(item: ShowcaseExample) {
   return kidsCharacter(item.character ?? CARTOON_WORLDS.find(w => w.example === (item.example ?? item.id))?.id)?.name ?? ''
 }
 
-function continueLabel(item: ShowcaseExample, language: string) {
-  return (language === 'pt' ? 'Continuar com ' : language === 'es' ? 'Seguir con ' : 'Continue with ') + heroName(item)
+function continueLabel(item: ShowcaseExample, language: string, copy: (en: string) => string) {
+  return language === 'pt' ? 'Continuar com ' + heroName(item) : copy('Continue with {name}').replace('{name}', heroName(item))
 }
 
 // KINEO-HOME-GIRA-3011 — cada cartão grande gira os seus 4 vídeos (SHOWCASE_ROTATION). Troca a cada ~4 s ou no fim do vídeo,
@@ -167,7 +167,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   const language = useInterfaceLanguage()
   const copy = useUiCopy()
   const zero = useTextoZero()
-  const [seriesTitle, seriesIdea, planEpisode] = seriesCopy[language as keyof typeof seriesCopy] ?? seriesCopy.en
+  const [seriesTitle, seriesIdea, planEpisode] = (language === 'en' ? undefined : seriesCopy[language as keyof typeof seriesCopy]) ?? seriesCopy.en.map(texto => copy(texto))
 
   function title(item: ShowcaseExample) {
     if (item.id === 'mars') return marsCardCopy(language).title
@@ -206,7 +206,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   }
 
   function exampleAction(item: ShowcaseExample) {
-    if (siteNovoActive && heroName(item)) return continueLabel(item, language)
+    if (siteNovoActive && heroName(item)) return continueLabel(item, language, copy)
     return item.idea || item.example ? 'Use this idea' : CREATE_LABEL[item.kind]
   }
 
@@ -257,7 +257,7 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
   return <div className="hfc" data-home-two-formats data-story-stage={siteNovoActive || undefined}>
     {siteNovoActive ? <HomeZero signedIn={signedIn} openingOwner={openingOwner} play={play} editorLink={editorLink}
       chat={<Link href={MENU_CONNECTOR_HREF} prefetch={false}>Claude &amp; ChatGPT</Link>}
-      free={!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
+      free={!signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{copy(SHOWCASE_FREE_FILM_LINE)} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null} /> : <section className="hfc-hero" aria-labelledby="hfc-title">
       <div className="hfc-intro">
         <IntroHeading id="hfc-title">{language === 'pt' ? 'O que você vai criar?' : <UiLabel>What will you make?</UiLabel>}</IntroHeading>
         <p>{language === 'pt' ? 'Escolha um formato, assista a um exemplo e abra o editor.' : <UiLabel>Choose a format. Watch an example. Open the editor.</UiLabel>}</p>
@@ -276,14 +276,14 @@ export default function HomeTwoFormatShowcase({ signedIn, openingOwner }: { sign
             </div>
             {/* KINEO-HOME-GIRA-3011 — a mesma linha para todo visitante (nada de país, referrer ou navegador); só no Film:
                 o desenho pede plano comprado (lib/kidsVenda/planoDoDesenho.ts). Logado, quem fala do saldo é a conta. */}
-            {kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-free" data-showcase-free-line>{SHOWCASE_FREE_FILM_LINE}</p> : null}
+            {kind === 'film' && !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-free" data-showcase-free-line>{copy(SHOWCASE_FREE_FILM_LINE)}</p> : null}
           </div>}
         </RotatingDoor>)}
       </div>
     </section>}
 
     {siteNovoActive ? <div className="ks-tools"><div className="ks-plugin"><HomePluginOpening /><a href="/install" className="ks-install" target="_blank" rel="noopener">{zero('Install Kineo')}</a></div><details className="ks-directory">
-      <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : language === 'es' ? 'Comparar ejemplos' : 'Compare examples side by side'}</summary>
+      <summary>{language === 'pt' ? 'Ver exemplos lado a lado' : copy('Compare examples side by side')}</summary>
       {paired}
     </details></div> : paired}
 

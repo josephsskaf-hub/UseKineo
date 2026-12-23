@@ -59,10 +59,20 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   return <InterfaceLanguageContext.Provider value={value}>{children}</InterfaceLanguageContext.Provider>
 }
 
-/** A língua para tabelas, filmes e endereços. O hebraico só traduz a interface, então aqui ele vale inglês. */
-export function useInterfaceLanguage(): InterfaceLanguage {
+/** A língua para tabelas, filmes e endereços. O hebraico só traduz a interface, então aqui ele vale inglês.
+ *  Quem só escolhe um aviso escrito pede 'avisos' e recebe a língua do menu, com o hebraico. */
+export function useInterfaceLanguage(): InterfaceLanguage
+export function useInterfaceLanguage(uso: 'avisos'): MenuLanguage
+export function useInterfaceLanguage(uso?: 'avisos'): MenuLanguage {
   const { language } = useContext(InterfaceLanguageContext)
-  return language === 'he' ? 'en' : language
+  return language === 'he' && uso !== 'avisos' ? 'en' : language
+}
+
+/** Frase com quantidades: procura a forma ('≈ {1} films') e devolve os mesmos números no lugar deles. */
+function pelaForma(text: string, busca: (forma: string) => string | undefined): string | undefined {
+  const numeros: string[] = []
+  const forma = text.replace(/\d+/g, (n) => `{${numeros.push(n)}}`)
+  return numeros.length ? busca(forma)?.replace(/\{(\d+)\}/g, (_, i) => numeros[Number(i) - 1] ?? '') : undefined
 }
 
 /** Authored UI copy in the chosen language, or undefined when there is no reviewed translation (caller keeps English). */
@@ -72,6 +82,7 @@ function translateAuthoredCopy(language: MenuLanguage, dict: InterfaceDictionary
   const translated = seriesDictionary[language]?.[normalized] ?? (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
     : language === 'hi' ? (INTERFACE_HI[normalized] ?? canonicalCopyHindi(normalized))
     : dict?.[normalized]) ?? refinedCopy(language, normalized)
+    ?? pelaForma(normalized, (forma) => (language === 'es' ? INTERFACE_ES : dict)?.[forma])
   return translated === undefined ? undefined : (text.match(/^\s+/)?.[0] ?? '') + translated + (text.match(/\s+$/)?.[0] ?? '')
 }
 
@@ -106,7 +117,7 @@ export function hindiInterfaceCopy(text: string): string | undefined {
 
 export function UiLabel({ children }: { children: string }) {
   const normalized = normalizeInterfaceCopy(children)
-  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized)
+  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => INTERFACE_ES[forma])
   const es = translated ? (children.match(/^\s+/)?.[0] ?? '') + translated + (children.match(/\s+$/)?.[0] ?? '') : children
   return <UiText es={es}>{children}</UiText>
 }
