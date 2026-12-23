@@ -1,5 +1,6 @@
 'use client'
-import LastUsed from '@/components/auth/LastUsed'
+import LastUsed, { useLastLogin } from '@/components/auth/LastUsed'
+import { levaEmail, trouxeEmail } from '@/components/auth/trocaPorEmail'
 import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy, useGuestReturn } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
@@ -156,6 +157,7 @@ function scorePassword(pw: string): Strength {
 export default function SignupPage() {
   const { language, words } = useAccountCopy()
   const back = useGuestReturn()
+  const jaEntrou = useLastLogin() !== null
   const APPLE_LOGIN_LIVE = useAppleLogin()
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
@@ -163,7 +165,7 @@ export default function SignupPage() {
   // KINEO-LOGIN-MODAL-1410 — fora do modal é sempre false: a página /signup fica exatamente como antes.
   const { inModal } = useAuthSurface()
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => trouxeEmail() ?? '')
   const emailCorrection = suggestEmailDomainCorrection(email)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -686,7 +688,8 @@ export default function SignupPage() {
                         ? words('again')
                         : null /* KINEO-CADASTRO-SEM-LETRA-0411 [fundador 04/11: "isso já causa uma impressão ruim"] — saiu a frase de créditos, países e marca d'água do cadastro */}
                 </p>
-                <Kling4TrialNotice surface="signup" />
+                {/* A oferta do primeiro filme é de quem ainda não tem conta. */}
+                {!jaEntrou && <Kling4TrialNotice surface="signup" />}
 
                 {/* KINEO-SPRINT-FRIO-2026-09-09 r3 — selo proprio: a promessa
                     que pagou o clique vem ANTES do selo do plano, sem apagar
@@ -1032,7 +1035,6 @@ export default function SignupPage() {
                         : words('signup')}</KineoBoltText>
                   </button>
                 </form>
-                </AuthEmail>
 
                 <p
                   className="text-center text-sm mt-6"
@@ -1043,11 +1045,13 @@ export default function SignupPage() {
                   <Link
                     href={loginHref}
                     className="inline-block -my-2 py-2 font-semibold transition-colors"
+                    onClick={() => levaEmail(email)}
                     style={{ color: 'var(--accent)' }}
                   >
                     {words('signin')}
                   </Link>
                 </p>
+                </AuthEmail>
               </>
             )}
         </div>

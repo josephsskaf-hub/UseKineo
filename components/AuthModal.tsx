@@ -1,5 +1,5 @@
 'use client'
-import LastUsed from '@/components/auth/LastUsed'
+import LastUsed, { useLastLogin } from '@/components/auth/LastUsed'
 import { rememberEmailLogin } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 import { useAppleLogin } from '@/components/auth/useAppleLogin'
@@ -59,6 +59,7 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
   const [email, setEmail] = useState('')
   const emailCorrection = tab === 'signup' ? suggestEmailDomainCorrection(email) : null
   const [password, setPassword] = useState('')
+  const jaEntrou = useLastLogin() !== null
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [emailAlreadyExists, setEmailAlreadyExists] = useState(false)
@@ -267,9 +268,9 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
             <>
               {/* Heading */}
               <h2 className="ap-titulo" style={{ color: 'var(--text)' }}>
-                {tab === 'signup' ? words('create') : words('title')}
+                {tab === 'signup' ? words('create') : words(jaEntrou ? 'title' : 'enter')}
               </h2>
-              <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>{tab === 'login' ? words('loginHint') : null}</p>
+              <p className="text-sm mb-6" style={{ color: 'var(--muted)' }}>{tab === 'login' ? words(jaEntrou ? 'loginHint' : 'enterHint') : null}</p>
 
               {destination.startsWith('/api/stripe/checkout') && (
                 <div
@@ -407,14 +408,13 @@ export default function AuthModal({ onClose, defaultTab = 'signup', redirectTo }
                   )}
                 </button>
               </form>
-              </AuthEmail>
-
               <p className="text-sm mt-6" style={{ color: 'var(--muted)' }}>
-                {tab === 'signup' ? words('already') : words('new')}{' '}
+                {tab === 'signup' ? words('already') : words('firstEmail')}{' '}
                 <button type="button" className="ap-troca" onClick={() => switchTab(tab === 'signup' ? 'login' : 'signup')}>
                   {tab === 'signup' ? words('signin') : words('signup')}
                 </button>
               </p>
+              </AuthEmail>
             </>
           )}
         </div>

@@ -121,7 +121,7 @@
 .ap-email{margin-top:8px}
 .ap-email summary{list-style:none;cursor:pointer;border-radius:24px}
 .ap-email summary::-webkit-details-marker{display:none}
-.ap-email-abre{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font-size:16px;font-weight:700;color:var(--text2)}
+.ap-email-abre{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font-size:15px;font-weight:600;color:var(--muted2)}
 .ap-email summary:hover .ap-email-abre{color:#fff}
 .ap-email[open] .ap-email-abre,.ap-email:not([open]) .ap-email-ou{display:none}
 .ap-email-ou{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px;color:var(--muted)}

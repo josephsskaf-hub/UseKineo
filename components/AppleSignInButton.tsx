@@ -1,5 +1,6 @@
 'use client'
 import LastUsed from '@/components/auth/LastUsed'
+import { rememberLoginTry } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
 
@@ -35,6 +36,7 @@ export default function AppleSignInButton({ redirectTo, onError, onSelect, label
         redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''
       }`)
 
+      rememberLoginTry('apple')
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: { redirectTo: callback },

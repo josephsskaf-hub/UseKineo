@@ -13,8 +13,13 @@ function subscribe(refresh: () => void) {
   }
 }
 
+/** O último jeito de entrar confirmado neste navegador, ou null. */
+export function useLastLogin() {
+  return useSyncExternalStore(subscribe, readLastLogin, () => null)
+}
+
 export default function LastUsed({ method }: { method: LoginMethod }) {
-  const last = useSyncExternalStore(subscribe, readLastLogin, () => null)
+  const last = useLastLogin()
   const { words } = useAccountCopy()
   if (last !== method) return null
   return (

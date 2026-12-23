@@ -1,5 +1,6 @@
 'use client'
 import LastUsed from '@/components/auth/LastUsed'
+import { rememberLoginTry } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
 
@@ -42,6 +43,7 @@ export default function GoogleSignInButton({ redirectTo, onError, onSelect, labe
         redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ''
       }`)
 
+      rememberLoginTry('google')
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: callback },
