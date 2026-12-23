@@ -74,7 +74,7 @@ export function createAppleVerifier(environment: AppleEnvironment, options: Veri
       return await fazer(verificador)
     } catch (error) {
       const { VerificationException, VerificationStatus } = await import('@apple/app-store-server-library')
-      if (!(error instanceof VerificationException)) throw new AppleVerifyError('invalid', 'unverifiable')
+      if (!(error instanceof VerificationException)) throw new AppleVerifyError('retry', 'unverifiable') // a biblioteca embrulha o que é inválido
       const nome = VerificationStatus[error.status] ?? 'UNKNOWN'
       throw new AppleVerifyError(error.status === VerificationStatus.RETRYABLE_VERIFICATION_FAILURE ? 'retry' : 'invalid', nome)
     }

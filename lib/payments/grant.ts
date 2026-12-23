@@ -15,6 +15,7 @@
 // é exatamente o bug que a auditoria de 28/08 achou no webhook do PayPal
 // ("claim antes do grant, erro engolido").
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { applePlanOnTop } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { creditosDoTrilhoAlternativo0812, type CheckoutTier } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — era TIER_CREDITS direto: a fatura do Studio de US$ 59 segue com 470
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,8 +94,8 @@ export async function grantSubscriptionPlan(
   const before = typeof row.video_credits === 'number' ? row.video_credits : 0
   const resumed =
     row[input.subscriptionColumn] === input.subscriptionId &&
-    row.plan === input.tier &&
-    row.is_pro === true
+    row.is_pro === true &&
+    (row.plan === input.tier || (await applePlanOnTop(admin, input.userId, { sameSubscription: true, isPro: row.is_pro })))
   const after = resumed ? before : before + credits
   if (resumed) return { userId: input.userId, before, after, resumed: true }
 
@@ -205,8 +206,8 @@ export async function grantIndiaPlan0912(
   const before = typeof row.video_credits === 'number' ? row.video_credits : 0
   const resumed = !input.renewal &&
     row[input.subscriptionColumn] === input.subscriptionId &&
-    row.plan === input.tier &&
-    row.is_pro === true
+    row.is_pro === true &&
+    (row.plan === input.tier || (await applePlanOnTop(admin, input.userId, { sameSubscription: true, isPro: row.is_pro })))
   if (resumed) return { userId: input.userId, before, after: before, resumed: true }
   const after = input.renewal ? input.credits : before + input.credits
   const { data: updated, error: updateErr } = await admin
