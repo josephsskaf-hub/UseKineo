@@ -17,6 +17,8 @@ export default function EffectPageClient({ effect, language, signedIn, related, 
 }) {
   const router = useRouter()
   const t = (text: string) => effectText(language, text)
+  // Só as línguas que têm página de efeito: o menu do site pode ter mais.
+  const choices = INTERFACE_LANGUAGE_OPTIONS.filter(o => menuLanguages().some(m => m.code === o.code))
   return <main className="effect-page" lang={language} dir={interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'}>
     <ClipTelemetry actor={measurementActor} surface="effect_page" effect={effect.key} />
     <header className="ep-nav">
@@ -24,10 +26,10 @@ export default function EffectPageClient({ effect, language, signedIn, related, 
       <div className="ep-tools">
         <select aria-label={t('Language')} value={language} onChange={e => router.push(effectPagePath(effectSlug(effect), e.target.value as InterfaceLanguage))}>
           {/* Keep an existing localized URL readable without offering it as a new choice. */}
-          {!menuLanguages().some(o => o.code === language) && (
+          {!choices.some(o => o.code === language) && (
             <option hidden disabled value={language}>{INTERFACE_LANGUAGE_OPTIONS.find(o => o.code === language)?.native}</option>
           )}
-          {menuLanguages().map(option => <option key={option.code} value={option.code}>{option.native}</option>)}
+          {choices.map(option => <option key={option.code} value={option.code}>{option.native}</option>)}
         </select>
         <SiteSettingsMenu />
       </div>
