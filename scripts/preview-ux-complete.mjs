@@ -85,6 +85,9 @@ export function renderPage(entry, before = false, fixture = {}, props = {}, comp
       if(id==='@/components/billing/useVisibleAccountOffer')return {useVisibleAccountOffer:()=>null,useAccountOfferImpression:()=>{}}
       if(id==='@/components/InterfaceLanguage')return load('components/InterfaceLanguage.tsx')
       if(id==='@/components/KineoBolt')return load('components/KineoBolt.tsx')
+      // Exports hooks as well as the dialog, so the real module runs. ROTEIRO-LONGO-2312
+      if(id==='@/components/create/RoteiroLongo')return load('components/create/RoteiroLongo.tsx')
+      if(id==='react-dom' && file==='components/create/RoteiroLongo.tsx')return {createPortal:node=>node}
       // Premiere exports a hook as well as components. A component-only stub
       // cannot execute usePremiereBeacon; run the real hook with effects disabled.
       if(id==='@/components/premiere/Premiere')return load('components/premiere/Premiere.tsx')

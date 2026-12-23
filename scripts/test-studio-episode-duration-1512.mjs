@@ -14,6 +14,7 @@ const onClick = nodes.find(n => ts.isVariableDeclaration(n) && n.name.getText(sr
 const onOpen = nodes.find(n => ts.isCallExpression(n) && n.expression.getText(src) === 'useEffect' &&
   n.arguments[0]?.getText(src).includes('new URLSearchParams(searchSignature)'))?.arguments[0]
 assert(onOpen && onClick)
+const measure = nodes.find(n => ts.isVariableDeclaration(n) && n.name.getText(src) === 'medirRoteiro')?.initializer
 function invoke(node, scope) {
   const js = ts.transpileModule('const action = ' + node.getText(src), { compilerOptions:{target:ts.ScriptTarget.ES2020} }).outputText
   return new Function(...Object.keys(scope), js + '; return action()')(...Object.values(scope))
@@ -22,7 +23,7 @@ function invoke(node, scope) {
 const real = Object.assign({}, ...[
   'scriptInput', 'proximoEpisodioLink', 'navigation/studioSeriesReview', 'cinematic/filmVoice2511',
   'create/publicFilmControls1112', 'textLanguage', 'durationByEngine', 'linguaDoRoteiro', 'aspect',
-  'growth/descidaFilmeGratis', 'growth/trialBalanceBridge', 'standardDurations',
+  'growth/descidaFilmeGratis', 'growth/trialBalanceBridge', 'standardDurations', 'create/roteiroLongo',
 ].map(name => load('lib/' + name)))
 const cost = load('lib/credits/engineCost').creditCostForDuration
 const parent = '30000000-0000-4000-8000-000000000003'
@@ -54,7 +55,21 @@ function openAndClick(engine, duration, paid, parentVideoId) {
   assert(!store.has('kineo:studio:go:v1'))
   assert.equal(state.duration, duration)
   assert.equal(state.engine, engine)
-  invoke(onClick, {...ctx, ...state, finalPrompt:state.prompt.trim()})
+  const click = (text, scriptMode = state.scriptMode) => {
+    // The real length check runs on every click. Kling 4.0 is measured by the server.
+    const now = {...ctx, ...state, scriptMode, prompt:text, finalPrompt:text.trim(), kling4Availability:null, ENGINE_QUALITY:{}, creditCostForDuration:cost,
+      episodeActor:null, esquecerParte2:noop, setParte2SemGuarda:noop, setRoteiroLongo:v => state.tooLong=v}
+    invoke(onClick, {...now, medirRoteiro:() => invoke(measure, now)})
+  }
+  if (engine === 'seedance' && paid) {
+    click(('The keeper walked down to the quiet shore and waited for the boat. ').repeat(30), 'verbatim')
+    assert.equal(moves.length, 0)
+    assert(!store.has('kineo:studio:go:v1'))
+    assert(state.tooLong?.falaSegundos > duration)
+    state.tooLong = undefined
+  }
+  click(state.prompt)
+  assert.equal(state.tooLong, undefined)
   assert.equal(moves.length, 1)
   const output = new URL(moves[0], 'https://example.invalid').searchParams
   assert.equal(output.get('engine'), engine)
