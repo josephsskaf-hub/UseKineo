@@ -186,7 +186,8 @@ function rules(F) {
   ok('R9', F.landing.includes(': <Link href="/login" data-nav-item="login" data-auth-modal="login">'), 'celular: "Log in" abre o modal, mesmo href')
   for (const [id, surface, target] of [['R9D', 'nav', 'desktopStart'], ['R9M', 'nav-mobile', 'mobileStart']]) {
     ok(id, F.landing.includes(`const ${target} = startHref('${surface}')`) &&
-      F.landing.includes(`data-auth-modal={${target}.startsWith('/signup?') ? 'signup' : undefined} href={${target}}`),
+      F.landing.includes(`data-auth-modal={${target}.startsWith('/signup?') ? 'signup' : undefined} href={${target}}`) &&
+      !F.landing.split(` href={${target}}`).slice(0, -1).some(antes => !antes.endsWith(`data-auth-modal={${target}.startsWith('/signup?') ? 'signup' : undefined}`)), // todo Create, na barra e no fim da home
     `Get started (${surface}): somente o destino efetivo de cadastro abre o modal`)
   }
   ok('R9', F.landing.includes('<HomeAuthModal signedIn={isSignedIn} />'), 'a home monta o modal')

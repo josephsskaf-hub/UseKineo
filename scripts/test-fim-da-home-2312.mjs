@@ -43,7 +43,7 @@ function confere(troca = {}) {
   for (const href of LEGAL) assert.ok(links(fora).includes(href), 'linha legal perdeu: ' + href)
   for (const t of ['Your privacy choices', 'data-advertiser-identity', '© 2026 Kineo']) assert.ok(fora.includes(t), 'linha legal perdeu: ' + t)
   // 3. Marca, seis caminhos, idioma e o selo de verificação.
-  assert.deepEqual(links(fora.match(/<nav[\s\S]*?<\/nav>/)[0]), ['/create/film?intent_campaign=studio_simple', '/create/cartoon', '/made-with-kineo', '/kineo-in-claude', '/pricing', '/partners'])
+  assert.deepEqual(links(fora.match(/<nav[\s\S]*?<\/nav>/)[0]), ['/create/film?intent_campaign=studio_simple', '/create/cartoon', '/made-with-kineo', '/claude-connector', '/pricing', '/partners'])
   assert.ok(fora.includes('<select') && fora.includes('theresanaiforthat.com/ai/kineo/') && fora.includes('fazier.com'), 'idioma ou selos')
   // 4. Cor própria: nenhum valor vem do tema guardado no navegador.
   const cor = src.cor.slice(src.cor.indexOf('[data-home]{'))
