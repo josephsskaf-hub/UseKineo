@@ -93,7 +93,7 @@ async function check(overrides = {}) {
     // creation, review, waiting, ready, failure and the window without credits
     'Review your script', 'Uses 35 of your 400 credits', 'Looks right — create my film', 'Nothing is charged until you confirm', 'Usually ready in 5–12 minutes. Stay on this page and your film plays right here the moment it\'s done — if you need to leave, we\'ll email you the link.',
     'Your film is ready', 'Download MP4', 'Your film didn\'t finish', 'No credits were charged for this attempt.', 'You\'re out of credits', 'This film on Standard = 35 credits. You have 0.', 'Covers this video · 40 credits available', 'Maybe later',
-    '35-second cartoon · 20 credits · you have 400 → 380 left', 'Make another cartoon', 'Sign in to save your idea.', 'Continue with Google',
+    '35-second cartoon · 20 credits · you have 400 → 380 left', 'Make another cartoon', 'Your cartoon is ready', 'Watch', 'Sign in to save your idea.', 'Continue with Google',
     // plans
     'Compare starting prices', '1 standard film per month · 60 s', '9 standard films per month · 60 s', 'Every paid plan includes', 'Full refund within 7 days on monthly, 14 days on annual', 'Do I need a credit card to start?']
   for (const code of MENU.slice(1)) {
@@ -223,6 +223,7 @@ const broken = [
   [F.walker, "if (rtl) novo = viraSetas(novo)", '', /arrow of a translated button/],
   [F.walker, 'fim - i > 1 ? trechoNaLingua(inteira, t, rtl) : inteira', 'inteira', /pieces become one phrase/],
   [F.flow, '(envio === tela ? t(en) : en)', 't(en)', /Hebrew goes to the server/],
+  [F.context, ' ?? seriesDictionary.es?.[normalized]', '', /label in es/],
   [F.fluxCss, '[dir=rtl] .fa .fa-texto:placeholder-shown', '.nada', /side of the empty field/],
   [F.reviewCss, 'unicode-bidi:plaintext;', '', /side of a scene/],
   [F.questions, "textAlign: 'start'", "textAlign: 'left'", /held at the left/],
