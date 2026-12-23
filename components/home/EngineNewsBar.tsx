@@ -45,6 +45,7 @@ const CSS = `
 .knb-sep{width:1px;height:16px;background:rgba(255,255,255,.18);flex:none}
 .knb-cta{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;background:#fff;color:#0d1220 !important;font-size:12.5px;font-weight:650;text-decoration:none !important;white-space:nowrap}
 .knb-cta:hover{background:#e8f1ff}
+[dir="rtl"] .knb-seta{transform:scaleX(-1)}
 .knb-cta-h{background:rgba(255,179,92,.16);color:#ffcf96 !important;border:1px solid rgba(255,179,92,.35)}
 .knb-cta-h:hover{background:rgba(255,179,92,.26)}
 .knb-x{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:rgba(255,255,255,.7);cursor:pointer}
@@ -86,10 +87,10 @@ export default function EngineNewsBar({ signedIn = false }: { signedIn?: boolean
         {halloween ? <Link className="knb-emoji" href="/ai-halloween-video" data-home-cta="halloween_bar" aria-label="Halloween effects">🎃</Link> : null}
         {firstFilmFree ? <>{/* KINEO-FAIXA-COERENTE-3110 — a mesma frase do selo da página, e o Creator vem como o passo seguinte */}
           <span className="knb-text"><UiLabel>{KLING4_TRIAL_NOTICE_COPY}</UiLabel>{kling4Promo ? <span className="knb-sub"> · <UiLabel>then 30 days free with Creator</UiLabel></span> : null}</span>
-          <Link className="knb-cta" href={engineNewsBarTrialHref(signedIn)} data-home-cta="news_bar_first_film"><UiLabel>Make my film</UiLabel> →</Link>
+          <Link className="knb-cta" href={engineNewsBarTrialHref(signedIn)} data-home-cta="news_bar_first_film"><UiLabel>Make my film</UiLabel> <span className="knb-seta" aria-hidden="true">→</span></Link>
         </> : <>
           <span className="knb-text">{kling4Promo ? <><span className="knb-hi-k">Kling 4.0</span> <UiLabel>free for 30 days with Creator</UiLabel></> : <><span className="knb-hi-k">Kling 4.0</span> <UiLabel>is live</UiLabel></>}{/* KINEO-HOME-SEM-PROMO-0411 — quem não está logado não vê desconto na 1ª impressão */}{WELCOME20_SITE_OFFER_LIVE && signedIn ? <span className="knb-sub"> · <span className="knb-hi">{WELCOME20_PERCENT_OFF}% off</span> <UiLabel>your first month</UiLabel></span> : null}</span>
-          <Link className="knb-cta" href={ENGINE_NEWS_BAR_HREF}><UiLabel>{signedIn ? 'Upgrade' : 'See plans'}</UiLabel> →</Link>{/* KINEO-FAIXA-UPGRADE-0411 — fundador 05/11: "colocar upgrade no plano" */}
+          <Link className="knb-cta" href={ENGINE_NEWS_BAR_HREF}><UiLabel>{signedIn ? 'Upgrade' : 'See plans'}</UiLabel> <span className="knb-seta" aria-hidden="true">→</span></Link>{/* KINEO-FAIXA-UPGRADE-0411 — fundador 05/11: "colocar upgrade no plano" */}
         </>}
       </span>
       <button

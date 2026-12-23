@@ -45,7 +45,7 @@ function problems(replacements = {}) {
   // 4) As cinco línguas do site têm a frase; língua sem tradução revisada cai em inglês.
   for (const l of ['en', 'pt', 'es', 'fr', 'de']) if (!copy.ANNUAL_SAVING_COPY[l]) p.push(`sem frase de economia em ${l}`)
   if (copy.annualSavingWords('pt-BR').save !== 'Economize') p.push('pt-BR não cai no português')
-  if (copy.annualSavingWords('it').save !== 'Save') p.push('língua sem tradução não cai em inglês')
+  if (copy.annualSavingWords('tr').save !== 'Save') p.push('língua sem tradução não cai em inglês')
   // 5) Fiação do cartão: mesma conta que o cartão cobra (annualMinorFor = oferta de 3 h quando vale), por mês E por ano, e em reais.
   if (!src.includes('const annualSaving = annualSavingMinor(getTierPrice(tier, resolvedCurrency, resolvedRegion), annualMinorFor(tier))')) p.push('/pricing: a economia do cartão não usa o anual que o cartão cobra')
   if (!src.includes('{savingWords.save} <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perMonthMinor)}{savingWords.month}</b> · <b>{formatCheckoutMoney(resolvedCurrency, annualSaving.perYearMinor)}{savingWords.year}</b> {savingWords.vs}')) p.push('/pricing: o cartão perdeu a economia por mês e por ano')

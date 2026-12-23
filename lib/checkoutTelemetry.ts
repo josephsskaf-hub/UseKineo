@@ -373,7 +373,7 @@ export type CheckoutLaunch = {
 }
 
 export function useCheckoutLaunch(surface: string): CheckoutLaunch {
-  const words = checkoutRecoveryText(useInterfaceLanguage())
+  const words = checkoutRecoveryText(useInterfaceLanguage('avisos'))
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Ref, not state: React has not painted the disabled button yet when a second

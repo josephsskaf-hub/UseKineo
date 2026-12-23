@@ -44,6 +44,31 @@ const copy = {
     covers: 'Los {credits} créditos mensuales de {plan} alcanzan para este episodio de {seconds} segundos o para {shorts} películas de {shortSeconds} segundos, en Standard.',
     included: 'También incluye esta película sin marca de agua.',
   },
+  it: {
+    kicker: 'Il tuo prossimo episodio è scritto',
+    covers: 'I {credits} crediti mensili di {plan} bastano per questo episodio da {seconds} secondi o per {shorts} film da {shortSeconds} secondi, in Standard.',
+    included: 'Incluso anche: questo film senza filigrana.',
+  },
+  ru: {
+    kicker: 'Ваша следующая серия уже написана',
+    covers: 'Кредитов плана {plan} на месяц ({credits}) хватит в Standard на неё длиной {seconds} с или на короткие фильмы по {shortSeconds} с: {shorts}.',
+    included: 'Также входит: этот фильм без водяного знака.',
+  },
+  he: {
+    kicker: 'הפרק הבא שלך כבר כתוב',
+    covers: 'הקרדיטים החודשיים של {plan} ({credits}) מספיקים לפרק הזה באורך {seconds} שניות, או ל-{shorts} סרטים של {shortSeconds} שניות, ב-Standard.',
+    included: 'כלול גם: הסרט הזה בלי סימן מים.',
+  },
+  nl: {
+    kicker: 'Je volgende aflevering is geschreven',
+    covers: 'De {credits} maandelijkse credits van {plan} zijn genoeg voor deze aflevering van {seconds} seconden, of voor {shorts} films van {shortSeconds} seconden, in Standard.',
+    included: 'Ook inbegrepen: deze film zonder watermerk.',
+  },
+  pl: {
+    kicker: 'Twój następny odcinek jest już napisany',
+    covers: 'Miesięczne kredyty planu {plan} ({credits}) wystarczą w Standard na ten odcinek o długości {seconds} s albo na krótkie filmy po {shortSeconds} s: {shorts}.',
+    included: 'W cenie także: ten film bez znaku wodnego.',
+  },
   pt: {
     kicker: 'Seu próximo episódio já está escrito',
     covers: 'Os {credits} créditos mensais do {plan} pagam este episódio com {seconds} segundos ou {shorts} filmes de {shortSeconds} segundos, no Standard.',

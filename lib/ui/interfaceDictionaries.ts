@@ -25,6 +25,9 @@ export const INTERFACE_DICTIONARY_LOADERS: Partial<Record<MenuLanguage, Loader>>
 }
 // O que veio depois das tabelas aprovadas: home nova, criação e séries. Se este pedaço falhar, fica a tabela de sempre.
 const MAIS: Partial<Record<MenuLanguage, Loader>> = {
+  de: () => import('@/lib/ui/interface/mais/de'),
+  fr: () => import('@/lib/ui/interface/mais/fr'),
+  it: () => import('@/lib/ui/interface/mais/it'),
   ru: () => import('@/lib/ui/interface/mais/ru'),
   nl: () => import('@/lib/ui/interface/mais/nl'),
   pl: () => import('@/lib/ui/interface/mais/pl'),

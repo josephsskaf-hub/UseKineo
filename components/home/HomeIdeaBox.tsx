@@ -145,7 +145,7 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
         ))}
       </div>
   )
-  const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free="">{SHOWCASE_FREE_FILM_LINE} · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null
+  const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free=""><UiLabel>{SHOWCASE_FREE_FILM_LINE}</UiLabel> · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null
 
   if (opening) return <>{opening({
     idea, changeIdea: value => { setIdea(value); setError('') }, error, box,
