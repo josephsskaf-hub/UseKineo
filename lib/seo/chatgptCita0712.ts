@@ -21,7 +21,7 @@ export function chatgptCita0712Answer(path: ChatgptCita0712Path): ChatgptCitaDir
     case '/free-ai-shorts/cartoon':
       return {
         line1: `Kineo turns a story idea into a narrated 9:16 cartoon for YouTube Shorts, with generated scenes and optional captions. For a series, choose a character in Cartoon and start the next episode where the last one ended.`,
-        line2: `${freeEn ? `${freeEn} This offer is for eligible accounts in Film. ` : ''}The Cartoon editor uses paid credits. Cartoon & Film plans start at ${STARTER_MONTH}.`,
+        line2: `${freeEn ? `${freeEn} Available to eligible new accounts for generated AI video scenes rather than a static image slideshow. Use Film for this offer. ` : ''}The Cartoon editor uses paid credits. Cartoon & Film plans start at ${STARTER_MONTH}.`,
       }
     case '/text-to-video-shorts':
       return {
