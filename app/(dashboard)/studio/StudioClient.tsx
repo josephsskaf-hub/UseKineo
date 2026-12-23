@@ -12,6 +12,9 @@ import { parseUserScript } from '@/lib/scriptParser'
 import { CARD_ENTRY_DRAFT_KEY, CHECKOUT_EDITOR_RETURN_1112, serializeCardEntryDraft } from '@/lib/growth/cardEntryResumeDraft'
 import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import RoteiroLongo, { useDicaDoRoteiro } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
+import { esquecerParte2, guardarParte2 } from '@/lib/create/parte2DoRoteiro'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
@@ -1081,6 +1084,47 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     })
   }
 
+  // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de navegar e do plano de cenas.
+  const dicaDoRoteiro = useDicaDoRoteiro()
+  const [roteiroLongo, setRoteiroLongo] = useState<LimiteDoRoteiro | null>(null)
+  const [encurtando, setEncurtando] = useState(false)
+  const [parte2SemGuarda, setParte2SemGuarda] = useState(false)
+  const seguirComRef = useRef<{ texto: string; duracao: number } | null>(null)
+  const medirRoteiro = (): LimiteDoRoteiro | null => {
+    if (scriptMode !== 'verbatim' || !isPublicFilmEngine(engine) || (engine === 'hollywood' && (!kling4Availability || kling4Availability.paidLive))) return null // Kling 4.0 tem régua própria no servidor
+    if (voiceMode === 'characters' && voiceAvailable) return null
+    return limiteDoRoteiro({
+      script: prompt, engine, duration, saldo: balance,
+      language: linguaDoRoteiro({ hint: language, explicita: linguaTocadaRef.current, texto: finalPrompt, motor: engine }).language,
+      opcoes: engine === 'seedance' ? episodeDurations(engine).filter(d => d !== SEEDANCE_SHORT_SECONDS || seedance15Ok) : [...publicFilmDurations(curtasDoMotor(engine)), MIN_DURATION_ALL_ENGINES, MAX_NEW_FILM_SECONDS],
+      custo: s => creditCostForDuration(ENGINE_QUALITY[engine] ?? 'cinematic_ai', true, s) + (estrelaLigada ? estrelaSobretaxa(engine, s) : 0),
+    })
+  }
+  const limiteAoEncurtar = encurtando ? medirRoteiro() : null
+  const seguirComRoteiro = () => {
+    const l = roteiroLongo
+    if (!l) return
+    setRoteiroLongo(null)
+    if (l.tipo === 'divide' && !guardarParte2(episodeActor, l.parte1, {
+      text: l.parte2, engine, duration: l.segundosDaParte2, aspect, language: linguaTocadaRef.current ? language : 'auto', verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      setParte2SemGuarda(true)
+      return
+    }
+    const proximo = l.tipo === 'divide' ? l.parte1 : prompt
+    seguirComRef.current = { texto: proximo, duracao: l.segundos }
+    setEncurtando(false)
+    duracaoExplicitaRef.current = engine
+    setDuracaoAjustada(null)
+    setPrompt(proximo)
+    setDuration(l.segundos as StudioDuration)
+  }
+  useEffect(() => {
+    const s = seguirComRef.current
+    if (!s || s.texto !== prompt || s.duracao !== duration) return
+    seguirComRef.current = null
+    generate()
+  })
+
   const generate = () => {
     if (reviewParent && !reviewConfirmed) return
     if (isStandaloneHttpUrl(prompt)) { promptRef.current?.focus(); return } // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — before camera suffix, navigation and the consent token.
@@ -1113,6 +1157,9 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
       promptRef.current?.focus()
       return
     }
+    const limiteDoTexto = medirRoteiro()
+    if (limiteDoTexto) { setParte2SemGuarda(false); setRoteiroLongo(limiteDoTexto); return }
+    esquecerParte2(episodeActor, prompt)
     try {
       sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine, prompt: finalPrompt, language }))
     } catch {}
@@ -1197,6 +1244,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   return (
     <div className={studioEdition ? 'edition-palette site-film-edition' : undefined}>
       {studioEdition && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + FILM_EDITION_CSS }} />}
+      {roteiroLongo && <RoteiroLongo limite={roteiroLongo} superficie="studio" aoSeguir={seguirComRoteiro}
+        aoEncurtar={() => { setRoteiroLongo(null); setEncurtando(true); window.requestAnimationFrame(() => promptRef.current?.focus()) }} />}
       <div className="stu composer-proposal"
         data-stage={scriptMode === 'clip' ? 'seedance' : engine}
         data-user-film-first={userFilmFirst ? '1' : undefined}
@@ -1417,6 +1466,8 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
                 ? `${prompt.trim().split(/\s+/).length} ${t('words', 'palabras')}${scriptMode === 'verbatim' ? (t(' · narrated word for word', ' · narradas palabra por palabra')) : ''} · ${formatLimitCounter(limit)}`
                 : <UiLabel>a single line is enough — or paste a full script</UiLabel>}
             </div>
+            {limiteAoEncurtar && <p role="status" data-roteiro-dica="" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{dicaDoRoteiro(limiteAoEncurtar)}</p>}
+            {parte2SemGuarda && <p role="alert" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.45, color: 'var(--text)' }}>{t('Your browser could not save this draft. Allow session storage and try again.')}</p>}
             {sexualRefusalShown && sexualRefusal.refuse && (
               <div data-kineo="recusa-sexual" role="alert" style={{ marginTop: 8, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,107,107,.08)', border: '1px solid rgba(255,107,107,.45)', color: '#ffb4b4', fontSize: '0.82rem', lineHeight: 1.45 }}>
                 {sexualContentRefusalMessage(sexualRefusal.namedPerson)}
