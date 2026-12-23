@@ -2402,6 +2402,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           <div>
             <p data-testid="pricing-refund-notice">{MONEY_BACK_GUARANTEE}</p>
             <p data-testid="pricing-first-film-guarantee">{FIRST_FILM_GUARANTEE.en}</p>
+            {ultimoFilme}
           </div>
           <div className="pc-miudo">
             <p>{textoZero('Standard 60 s films, using the credits of each month. Cancel anytime.').replace(/\b60 (?=\S)/, '60\u00a0')}</p>
@@ -2413,7 +2414,6 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           </div>
         </div>
         <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} semFilmes />
-        {ultimoFilme}
         {provaDaJornada}
         {pricingOffers}
 
@@ -2427,6 +2427,9 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             <summary>For teams &amp; business <small>{BUSINESS_PRICE_LABEL}/mo</small></summary>
             {businessPlans}
           </details>
+          {/* Um bloco só, fechado: detalhes, tabelas e perguntas continuam inteiros no HTML. */}
+          <details className="pc-gaveta pc-tudo" data-pricing-tudo onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) void trackEvent('pricing_all_details_opened', { billing }) }}>
+          <summary>Plan details and questions <small>What is included, credits by engine and answers</small></summary>
           <details className="pc-gaveta" data-pricing-plan-details>
             <summary>See plan details</summary>
             <PlanoPorEscrito planos={buildPricing(resolvedCurrency, resolvedRegion).map(p => ({
@@ -2450,14 +2453,12 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             <summary>What people say and see</summary>
             {provas}
           </details>
-        </section>
-
-        <section className="pc-fim">
           <h2>Frequently Asked Questions</h2>
           {FAQS.map(item => <details className="pc-gaveta" key={item.q}><summary>{item.q}</summary><p>{faqTexto(item.a)}</p></details>)}
           {referencia}
           <p className="pc-perguntas">Still have questions? <a href="mailto:support@usekineo.com">Email us</a></p>
           {signedIn === false && naoEscolheu}
+          </details>
         </section>
       </section>
       {rodape}

@@ -391,6 +391,8 @@ export const DICT: Record<string, string> = {
   'Your credits are refunded automatically, the moment the render fails — no support ticket needed. You only ever pay for videos you actually receive.': 'Deine Credits kommen automatisch zurück, sobald der Render fehlschlägt, ganz ohne Support. Du zahlst nur für Videos, die du wirklich bekommst.',
   'What’s the difference between AI Generated and Cinematic AI?': 'Was ist der Unterschied zwischen AI Generated und Cinematic AI?',
   'Standard and Kling {1}.{2} make narrated films up to {3} seconds. A {4}-second Standard film takes {5} credits. Film options depend on the engine and the credit balance.': 'Standard und Kling {1}.{2} erstellen Filme mit Sprecher bis {3} Sekunden. Ein Standard-Film mit {4} Sekunden kostet {5} Credits. Die Optionen hängen von Engine und Guthaben ab.',
+  'Plan details and questions': 'Tarifdetails und Fragen',
+  'What is included, credits by engine and answers': 'Was enthalten ist, Credits je Engine und Antworten',
   'Still have questions?': 'Noch Fragen?',
   'Email us': 'Schreib uns',
   'See all formats, credits and cost per film': 'Alle Formate, Credits und Kosten pro Film',
