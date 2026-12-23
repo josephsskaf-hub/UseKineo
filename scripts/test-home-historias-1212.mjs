@@ -68,7 +68,7 @@ function check(overrides = {}) {
     assert.match(cartoons, /Your cartoon idea/)
     assert.deepEqual(thumbs(cartoons), ['raposinha', 'robo', 'menina'], 'cartoon scenes')
     // The cartoon on screen opens with its own character.
-    for (const [name, character] of [['raposinha', 'lumi'], ['robo', 'orbit'], ['menina', 'mia']]) {
+    for (const [name, character] of [['raposinha', 'lumi'], ['robo', 'otto'], ['menina', 'tilly']]) {
       const url = new URL(showcaseEditorHref('cartoon', signedIn, exemploDaCena(CENAS_ZERO.find(c => c.nome === name))), 'https://test.invalid')
       assert.equal(url.pathname, '/create/cartoon')
       assert.equal(url.searchParams.get('character'), character, 'scene ' + name)
@@ -92,7 +92,7 @@ function check(overrides = {}) {
 }
 check()
 assert.throws(() => check({ [data]: read(data).replace("'pipa' : item?.id", "'tico' : item?.id") }), /actor pumpkin/)
-assert.throws(() => check({ [scene]: read(scene).replace("personagem: 'orbit'", "personagem: 'lumi'") }), /scene robo/)
+assert.throws(() => check({ [scene]: read(scene).replace("personagem: 'otto'", "personagem: 'lumi'") }), /scene robo/)
 assert.throws(() => check({ [scene]: read(scene).replace("nome: 'tigre', tipo: 'film'", "nome: 'tigre', tipo: 'cartoon'") }), /film scenes/)
 assert.throws(() => check({ [data]: read(data).replace("query.set('ideia', item.idea)", '') }), /strictly equal/)
 assert.throws(() => check({ [catalog]: read(catalog).replaceAll('ed95d4a6-79f9-444e-8b29-0d6b9c1c05eb', 'missing-film') }), /Missing home preview/)

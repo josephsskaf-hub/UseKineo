@@ -59,7 +59,7 @@ export function isKidsCartoonDuration(raw: unknown): raw is KidsCartoonDuration 
 
 // ── os personagens fixos (descrição canônica em inglês: é ela que vai em TODA cena) ─────────────────────────────
 export type KidsCharacterId = 'leo' | 'mia' | 'dino' | 'pip' | 'bibi' | 'ollie' | 'preta' | 'guilhermina' | 'amora' | 'cora' | 'lumi' | 'fynn' | 'nori' | 'tico' | 'pipa'
-  | 'zuri' | 'kiko' | 'nina' | 'orbit' | 'yara' | 'miso' | 'bento' | 'lila' | 'theo' | 'nimbo' // KINEO-BULDOGUES-PERSONAGENS-3010
+  | 'zuri' | 'kiko' | 'nina' | 'orbit' | 'yara' | 'miso' | 'bento' | 'lila' | 'theo' | 'nimbo' | 'otto' | 'tilly' // KINEO-BULDOGUES-PERSONAGENS-3010
 export interface KidsCharacter {
   id: KidsCharacterId
   /** O nome (igual em toda língua: é ele que o escritor usa e que a cena reconhece). */
@@ -160,6 +160,11 @@ export const KIDS_CHARACTERS: readonly KidsCharacter[] = [
     sheet: 'Theo, a young East Asian boy with short tousled black hair, round blue glasses, a mustard yellow winter jacket and a small brass telescope, 3D cartoon character' },
   { id: 'nimbo', name: 'Nimbo', kind: { en: 'Cloud sprite', pt: 'Nuvem de botas', es: 'Nube con botas' }, portrait: '/kids-cartoon/originals/nimbo.webp',
     sheet: 'Nimbo, a tiny round golden yellow cloud sprite with brown eyes, a single rainbow curl on top and shiny red rain boots, 3D cartoon character' },
+  // The two leads of the home opening: whoever starts from those scenes gets the same character.
+  { id: 'otto', name: 'Otto', kind: { en: 'Old garden robot', pt: 'Velho robô jardineiro', es: 'Viejo robot jardinero' }, portrait: '/kids-cartoon/originals/otto.webp',
+    sheet: 'Otto, an old mint green robot with patches of brown rust, a big round riveted head, one single huge round eye with a teal and amber iris in a brass ring, a barrel body and brown jointed metal hands, 3D cartoon character' },
+  { id: 'tilly', name: 'Tilly', kind: { en: 'Girl with a lantern', pt: 'Menina da lanterna', es: 'Niña del farol' }, portrait: '/kids-cartoon/originals/tilly.webp',
+    sheet: 'Tilly, a 6-year-old girl with dark brown curly hair, big brown eyes and a bright yellow hooded raincoat, holding a small metal lantern with a warm glow, 3D cartoon character' },
 ]
 export const KIDS_CHARACTER_IDS: readonly KidsCharacterId[] = KIDS_CHARACTERS.map((c) => c.id)
 const FOUNDER_CHARACTERS = [...KIDS_CHARACTERS, CORA]
@@ -349,6 +354,8 @@ export const KIDS_CHARACTER_TIPO: Record<KidsCharacterId, { tipo: 'humano' | 'an
   lila: { tipo: 'animal', genero: null },
   theo: { tipo: 'humano', genero: 'man' },
   nimbo: { tipo: 'criatura', genero: null },
+  otto: { tipo: 'criatura', genero: null },
+  tilly: { tipo: 'humano', genero: 'woman' },
 } // KINEO-DESENHO-LEO-0111
 /** A forma de FichaDePersonagem (lib/cinematic/folhaDePersonagem) — espelhada aqui para o módulo seguir puro. */ // KINEO-DESENHO-LEO-0111
 export interface FichaDoDesenho { nome: string; nucleo: string; tipo: 'humano' | 'animal' | 'criatura'; canonica: string; origem: 'autor' | 'deterministica' | 'modelo'; protagonista: boolean; genero: 'man' | 'woman' | null } // KINEO-DESENHO-LEO-0111

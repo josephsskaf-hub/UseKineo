@@ -22,7 +22,7 @@ const leads = [
   ['tico', 'Tico', 'criatura', 'snowman', 'galeria/boneco-de-neve'],
   ['pipa', 'Pipa', 'criatura', 'pumpkin', 'home-card-novo-pumpkin'],
 ]
-const originals = ['zuri','kiko','nina','orbit','yara','miso','bento','lila','theo','nimbo']
+const originals = ['zuri','kiko','nina','orbit','yara','miso','bento','lila','theo','nimbo','otto','tilly']
 const ids = [...legacy, ...leads.map(([id]) => id), ...originals]
 assert.deepEqual(K.cartoonCharacters(false).map(c => c.id), ids)
 assert.deepEqual(K.cartoonCharacters(true).map(c => c.id), [...ids, 'cora'])
@@ -128,4 +128,4 @@ const witness = { generationId: 'offline', script: 'Lumi ' + samples.en, request
 const checkIdentity = k => assert.equal(k.kidsCinematicPayload(witness).kids_cartoon, witness.request.character, 'render changed the lead')
 checkIdentity(K)
 assert.throws(() => checkIdentity(substituted), /render changed the lead/)
-console.log('PASS cartoon-elenco-1212 · 24 public characters, Cora reserved · ' + count + ' writer/quote/payload/claim cases · 2/2 mutants')
+console.log('PASS cartoon-elenco-1212 · 26 public characters, Cora reserved · ' + count + ' writer/quote/payload/claim cases · 2/2 mutants')

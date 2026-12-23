@@ -4,7 +4,7 @@ import type { KidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
 import { WATCH_PUBLIC_STARTERS } from '@/lib/home/watchStarters'
 
 type FeaturedId = Extract<KidsCharacterId, 'lumi' | 'fynn' | 'nori' | 'tico' | 'pipa'>
-type PortraitId = Extract<KidsCharacterId, 'zuri' | 'kiko' | 'nina' | 'orbit' | 'yara' | 'miso' | 'bento' | 'lila' | 'theo' | 'nimbo'>
+type PortraitId = Extract<KidsCharacterId, 'zuri' | 'kiko' | 'nina' | 'orbit' | 'yara' | 'miso' | 'bento' | 'lila' | 'theo' | 'nimbo' | 'otto' | 'tilly'>
 type StoryPath = { label: string; idea: string; friend?: FeaturedId; teaser?: string }
 export type CartoonWorld = {
   id: FeaturedId
@@ -98,6 +98,16 @@ export const PORTRAIT_STORIES: readonly PortraitStory[] = [
     { label: 'Upside down', teaser: 'Rain going up', idea: 'jumps into a puddle on a cloud. Nimbo watches the drops float up and gather into a tiny rainbow.' },
     { label: 'Boot prints', teaser: 'A path of flowers', idea: 'stomps through a dusty garden. Nimbo turns around and finds a yellow flower in every wet boot print.' },
     { label: 'Sundown', teaser: 'One more sunset', idea: 'catches the last sunbeam in a puddle. Nimbo taps it with one red boot and sends pink ripples across the sky.' },
+  ] },
+  { id: 'otto', title: 'The last green leaf', paths: [
+    { label: 'One leaf', teaser: 'A garden in two hands', idea: 'finds the last green leaf in an old greenhouse. Otto carries it into the sun and a whole garden wakes up around it.' },
+    { label: 'Rain dance', teaser: 'A leak in the roof', idea: 'hears a drip on a rusty shoulder. Otto moves a dry flowerpot under the leak and the first bud opens.' },
+    { label: 'New friend', teaser: 'A nest in the wrong place', idea: 'wakes up with a bird nest on top of the head. Otto stands very still until the chicks learn to fly.' },
+  ] },
+  { id: 'tilly', title: 'The giant who slept', paths: [
+    { label: 'Wake up', teaser: 'A hill that breathes', idea: 'holds a lantern up to a mossy hill in the forest. The hill opens two kind eyes, and Tilly shares the light with a sleepy giant.' },
+    { label: 'Lost path', teaser: 'Lights in the rain', idea: 'loses the path home in the rain. Tilly lifts the lantern and the mushrooms glow one by one along the way.' },
+    { label: 'Small hello', teaser: 'A shadow with a wave', idea: 'sees a huge shadow on the trees. Tilly turns the lantern and finds a tiny hedgehog waving back.' },
   ] },
 ]
 
