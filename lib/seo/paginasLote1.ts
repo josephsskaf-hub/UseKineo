@@ -30,6 +30,7 @@ import { FREE_FILM_ALL_GEMINI } from '@/lib/freeFilmEngine'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
 import { FREE_ENTRY_COUNTRY_CLAUSE_MIRROR } from '@/lib/entryPolicy'
 import { STARTER_PRICE, STUDIO_PRICE, STUDIO_HOLLYWOOD_FILMS, videosPerMonth } from '@/lib/marketingPrice'
+import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { resolveHouseFilm, type HouseFilm, type HouseFilmEngine, type IdeaSource } from '@/lib/seo/houseFilmIdeas'
 
 export { LOTE1_REVIEWED_ISO } from '@/lib/seo/paginasLote1Paths'
@@ -40,6 +41,7 @@ export const LOTE1_MARK = 'KINEO-PAGINAS-LOTE1-2026-10-12'
 const PRICE = buyCreatorPrice()
 const CREATOR_FILMS = creatorSeedanceFilms()
 const FREE_S = TRIAL_FREE_FILM_SECONDS
+const cartoonEpisodeCredits = creditCostForDuration('cinematic_ai', true, 35)
 const FIRST_ENGINE = FREE_FILM_ALL_GEMINI ? ' on ' + OMNI : ''
 const WHERE = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR
 const WHERE_ES = FREE_ENTRY_COUNTRY_CLAUSE_MIRROR ? ' en los países habilitados' : ''
@@ -154,7 +156,11 @@ export const LOTE1_NICHES: Readonly<Record<string, Lote1Niche>> = {
       },
       {
         q: 'How many cartoon films does a paid plan make?',
-        a: `The number depends on the credits in your plan and the length of each episode. Standard narrated cartoons support ${new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))} seconds. Check the credit cost in the editor before you generate.`,
+        a: `Standard narrated cartoons support ${new Intl.ListFormat('en', { type: 'disjunction' }).format(STANDARD_DURATIONS.map(String))} seconds. One 35-second episode uses ${cartoonEpisodeCredits} paid credits. Four episodes at that length use ${4 * cartoonEpisodeCredits} credits, assuming one generation per episode. Compare that total with the credits left on your plan and check the cost in Cartoon before generating.`,
+      },
+      {
+        q: 'Which Kineo editor should I use for a recurring YouTube Shorts character?',
+        a: 'Use Cartoon to choose a character and review the next story before generating. For example, start episode two with Lumi, the orange fox in a green cape, carrying the lantern from episode one. Change one action and check the outfit and prop in each shot. Details can vary between episodes. For a single video, you can describe a cartoon look in Film.',
       },
       {
         q: 'How long does one animated Short take?',

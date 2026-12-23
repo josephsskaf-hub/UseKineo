@@ -63,7 +63,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const title = p.slug === 'text-to-video' ? 'Text to Video AI Generator with Voiceover and Captions | Kineo'
     : p.slug === 'story-videos' ? 'AI Story Video Generator with Narration and Scenes | Kineo'
     : p.slug === 'podcasters' ? 'AI Tool for Video Podcasts: Faceless Promo Shorts | Kineo' : p.title
-  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : p.slug === 'text-to-video' ? 'Turn a written idea into a narrated video with generated scenes, music and captions. Start from an example and edit the idea in Kineo Film.' : p.slug === 'podcasters' ? 'Turn a podcast episode idea into a faceless promo Short with AI narration, generated scenes and captions in Kineo. Compare engines and try in Studio.' : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
+  const description = p.slug === 'story-videos' ? STORY_VIDEO_COPY.description : p.slug === 'text-to-video' ? 'Turn a script into a vertical MP4 with AI narration, scenes and captions. Compare credit costs for a short clip and a full minute before you generate.' : p.slug === 'podcasters' ? 'Turn a podcast episode idea into a faceless promo Short with AI narration, generated scenes and captions in Kineo. Compare engines and try in Studio.' : `${p.intro.slice(0, 150).replace(/\s+\S*$/, '')}… Real films, ${OFFER_ENGINE_NAME[p.engine]} and generative engines, free trial with no card.`
   return {
     metadataBase: new URL(BASE),
     title,
@@ -129,8 +129,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     ? 'Lumi thought she was alone in the forest. Then a tiny light blinked twice. She lifted her lantern and blinked back.'
     : textVideo ? 'At midnight, a child in a werewolf costume knocks on the last door. It swings open. Then the costume starts breathing on its own.' : undefined
   const answer = story
-    ? 'Kineo turns an idea or a narration script into a short film. Try Lumi’s story or paste a script from ChatGPT.'
-    : 'Choose Story idea or Exact script in Standard. This sample used Kling 4.0.'
+    ? 'Kineo turns an idea or a narration script into a short film with scenes, voiceover and captions. Try Lumi’s story or paste a script from ChatGPT.'
+    : 'Kineo turns text into a vertical MP4 with AI narration, scenes and captions. Choose Story idea for a draft or Exact script for your own words.'
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o Kineo 1 ('fast') não é mais oferecido a conta nova: a página não diz que o trial
   // cobre filmes dele (era "the trial covers 2 Kineo 1 films"). O que o trial paga é o Seedance 1.5 de 15 s.
   const trialFilms = p.engine === 'fast' ? 0 : trialFilmsForEngine(engineCost)
@@ -153,6 +153,8 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
   const textFaqs = [
     { q: 'How do I turn text into a video?', a: answer },
     { q: 'How do I turn my script into a narrated MP4 with captions?', a: 'Choose Exact script above and paste just the words to narrate. Open Film to review the voice, duration and captions before generating. Download the MP4 when it is ready.' },
+    { q: 'Can I make YouTube Shorts from a ChatGPT script without recording my voice?', a: 'Yes. Select Exact script and paste only the words you want spoken. Remove timestamps and camera directions. Review the voice, timing and captions in Film, then download the vertical MP4.' },
+    { q: 'Will my video use the same model as the example?', a: 'This sample used Kling 4.0. Check the selected model, duration and credit cost in Film before generating your version.' },
     { q: 'How much does text to video cost?', a: STORY_VIDEO_COPY.costAnswer },
   ]
   const originalFaqs = textVideo ? textFaqs : story
@@ -280,9 +282,9 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: tint('#5A5F67') }}>What you get</div>
             <ul style={{ margin: '10px 0 0', paddingLeft: 18, lineHeight: 1.7, color: tint('#2A2F37'), fontSize: '0.95rem' }}>
               <li>A hook-first script and a natural AI voice</li>
-              <li>{story ? 'AI-generated scenes planned around the narration' : <>A scene for every line, {p.engine === 'fast' ? 'from real footage and generated stills' : 'generated from the text'}</>}</li>
+              <li>{story || textVideo ? 'AI-generated scenes planned around the narration' : <>A scene for every line, {p.engine === 'fast' ? 'from real footage and generated stills' : 'generated from the text'}</>}</li>
               <li>Captions timed to the voice, music, a vertical MP4</li>
-              <li>{story ? 'Review the story, narration and character continuity before publishing' : 'A written next episode, so it becomes a series'}</li>
+              <li>{textVideo ? 'Review names, pronunciation and timing before posting' : story ? 'Review the story, narration and character continuity before publishing' : 'A written next episode, so it becomes a series'}</li>
             </ul>
             <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{textVideo ? 'Use one action per sentence so the images can follow the narration.' : p.engineWhy}</p>
           </div>
@@ -307,7 +309,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           {isChatgptCita0712Path(citaPath) && <ChatgptCitaAnswer0712 path={citaPath} align="center" />}
           {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
           {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
-          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
+          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : textVideo ? 'Read your script aloud once. If it runs long, trim a sentence or choose a longer duration in Film.' : p.intro}</p>}
           {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
           {story && batchPage && <BuyerBatch2Lead page={batchPage} />}
         {params.slug === 'urdu' ? <CitationDetails page="urdu" /> : null}
