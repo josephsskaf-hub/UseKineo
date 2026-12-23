@@ -42,7 +42,7 @@ export const PAID_CLICK_CLOCK_SKEW_MS = 10 * 60 * 1000
  * msclkid (Microsoft Ads/Bing, KINEO-MSCLKID-2026-10-08) vem por último — na prática chega sozinho, e a ordem do Google
  * não muda.
  */
-export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid', 'msclkid'] as const
+export const PAID_CLICK_ID_TYPES = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'oppref'] as const
 export type PaidClickIdType = (typeof PAID_CLICK_ID_TYPES)[number]
 
 /** utm_medium que contam como clique pago mesmo sem identificador (ex.: Reddit/Meta com UTM manual). */
@@ -82,6 +82,13 @@ const UTM_TERM = /^[A-Za-z0-9 ._~+-]{1,100}$/
  * Nunca e-mail, URL, aspas ou espaço.
  */
 const CLICK_ID = /^[A-Za-z0-9_-]{8,255}$/
+/**
+ * KINEO-OPPREF-2312: o anúncio do ChatGPT acrescenta ?oppref=... ao destino. A OpenAI chama o valor de opaco e pede que
+ * volte sem alteração (developers.openai.com/ads/conversions-api), então o alfabeto é o de um texto seguro de URL, sem
+ * aspas, espaço nem < >, com teto de 512 para caber no cookie. Fora disso o clique ainda conta pelo utm_medium=cpc.
+ */
+const OPAQUE_CLICK_ID = /^[A-Za-z0-9._~:+/=%-]{4,512}$/
+const clickIdPattern = (type: PaidClickIdType | null): RegExp => (type === 'oppref' ? OPAQUE_CLICK_ID : CLICK_ID)
 /** Antes de 2024 é data impossível para um clique (relógio zerado ou valor forjado): nem grava, nem aceita. */
 const OLDEST_PLAUSIBLE_MS = Date.UTC(2024, 0, 1)
 
@@ -115,7 +122,7 @@ export function paidClickFromSearch(search: string | null | undefined, nowMs: nu
   let idType: PaidClickIdType | null = null
   let id: string | null = null
   for (const type of PAID_CLICK_ID_TYPES) {
-    const value = cleanToken(params.get(type), CLICK_ID, false)
+    const value = cleanToken(params.get(type), clickIdPattern(type), false)
     if (value) {
       idType = type
       id = value
@@ -171,8 +178,9 @@ function clickFromFields(fields: ClickFields, nowMs: number | null): PaidClick |
   const term = nullableToken(fields.t, UTM_TERM, false)
   if (source === undefined || medium === undefined || campaign === undefined || term === undefined) return null
   const idType = fields.k === null ? null : isIdType(fields.k) ? fields.k : undefined
-  const id = nullableToken(fields.i, CLICK_ID, false)
-  if (idType === undefined || id === undefined) return null
+  if (idType === undefined) return null
+  const id = nullableToken(fields.i, clickIdPattern(idType), false)
+  if (id === undefined) return null
   if ((idType === null) !== (id === null)) return null
   if (id === null && !isPaidMedium(medium)) return null
   return { source, medium, campaign, term, idType, id, atMs: Math.floor(fields.atMs) }

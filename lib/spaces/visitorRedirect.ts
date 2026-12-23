@@ -24,6 +24,7 @@ export const SPACES_FORWARDED_PARAMS = [
   'gbraid',
   'wbraid',
   'msclkid',
+  'oppref',
   'fbclid',
 ] as const
 

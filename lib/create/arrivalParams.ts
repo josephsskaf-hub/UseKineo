@@ -1,4 +1,4 @@
-export const CREATE_TRACKING_PARAM = /^(?:intent_campaign|utm_[a-z_]+|ref|gclid|msclkid|fbclid|ttclid|gad_[a-z_]+|gbraid|wbraid|dclid|srsltid|gclsrc|_gl|igshid|si|mc_[a-z]+)$/
+export const CREATE_TRACKING_PARAM = /^(?:intent_campaign|utm_[a-z_]+|ref|gclid|msclkid|oppref|fbclid|ttclid|gad_[a-z_]+|gbraid|wbraid|dclid|srsltid|gclsrc|_gl|igshid|si|mc_[a-z]+)$/
 
 // Known editor inputs and legacy handoffs. Unknown query keys travel with the
 // original URL but cannot choose an editor or bypass a functional guard.

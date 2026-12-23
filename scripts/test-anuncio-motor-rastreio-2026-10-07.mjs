@@ -78,7 +78,7 @@ const adClick = {
 
 same(P.PAID_CLICK_COOKIE, 'kineo_paid_click', 'A1. nome do cookie')
 same(P.PAID_CLICK_MAX_AGE_SECONDS, 90 * 24 * 60 * 60, 'A2. o cookie vive 90 dias')
-same([...P.PAID_CLICK_ID_TYPES], ['gclid', 'gbraid', 'wbraid', 'msclkid'], 'A3. identificadores e precedência')
+same([...P.PAID_CLICK_ID_TYPES], ['gclid', 'gbraid', 'wbraid', 'msclkid', 'oppref'], 'A3. identificadores e precedência')
 same(P.paidClickFromSearch(AD, NOW), adClick, 'A4. o clique do anúncio sai inteiro (utm + palavra-chave + gclid + hora)')
 same(
   P.paidClickFromSearch('?utm_source=google&utm_medium=cpc&utm_campaign=motor-veo&gbraid=0AAAAAoTESTgbraid', NOW),

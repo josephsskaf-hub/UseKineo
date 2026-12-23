@@ -81,7 +81,7 @@ const DEFAULT_WATERMARK_UTMS = [
   ['utm_medium', 'video'],
   ['utm_campaign', 'free_fast'],
 ] as const
-const ALLOWED_TRACKING_PARAM = /^(?:utm_source|utm_medium|utm_campaign|utm_content|utm_term|ref|gclid|msclkid|fbclid|ttclid)$/
+const ALLOWED_TRACKING_PARAM = /^(?:utm_source|utm_medium|utm_campaign|utm_content|utm_term|ref|gclid|msclkid|oppref|fbclid|ttclid)$/
 const TARGET = `${TARGET_PATH}?utm_source=watermark&utm_medium=video&utm_campaign=free_fast`
 
 function resolveFreeRedirect(reqUrl: URL): { dest: URL; hasExplicitSource: boolean } {

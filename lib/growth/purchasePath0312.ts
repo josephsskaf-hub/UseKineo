@@ -22,7 +22,7 @@ export function pricingTapMetadata(query: URLSearchParams) {
   return { taps_to_checkout: count, taps_to_checkout_origin: origin }
 }
 
-const planEntryAttribution = new Set(['intent_campaign', 'gclid', 'msclkid', 'fbclid', 'ttclid', 'ref'])
+const planEntryAttribution = new Set(['intent_campaign', 'gclid', 'msclkid', 'oppref', 'fbclid', 'ttclid', 'ref'])
 
 export function visitorPlanEntry(query: Record<string, string | string[] | undefined>) {
   if (query.from && query.from !== 'home_plans') return undefined

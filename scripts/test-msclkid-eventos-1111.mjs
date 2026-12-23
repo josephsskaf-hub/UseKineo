@@ -142,7 +142,7 @@ else passed += 4
 // ─── mutantes ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const orig = read(A)
 const mutants = [
-  ['M1 msclkid fora de UTM_KEYS', orig.replace("'gclid', 'msclkid', 'ref'", "'gclid', 'ref'")],
+  ['M1 msclkid fora de UTM_KEYS', orig.replace("'gclid', 'msclkid', 'oppref', 'ref'", "'gclid', 'oppref', 'ref'")],
   ['M2 eventos sem os utm guardados', orig.replace('{ ...storedUtms(), ...(metadata ?? {}) }', '{ ...(metadata ?? {}) }')],
   ['M3 último toque em vez do primeiro', orig.replace("if (sessionStorage.getItem('sfa_utms')) return // first-touch wins", '')],
   ['M4 captura só com utm_source', orig.replace('if (!UTM_KEYS.some((k) => sp.get(k))) return', "if (!sp.get('utm_source')) return")],

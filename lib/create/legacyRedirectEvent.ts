@@ -39,6 +39,7 @@ export const PAID_TRACKING_QUERY_KEYS: ReadonlySet<string> = new Set([
   'gad_campaignid',
   'dclid',
   'msclkid',
+  'oppref',
   'srsltid',
   'gclsrc',
   'fbclid',

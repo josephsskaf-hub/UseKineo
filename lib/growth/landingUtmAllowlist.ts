@@ -64,6 +64,8 @@ export const APPROVED_LANDING_UTM_CAMPAIGNS: ReadonlySet<string> = new Set([
   'gs_kling4',
   'gs_seedance',
   'gs_veo',
+  // Anúncio do ChatGPT (utm_source=chatgpt_ads, utm_medium=cpc). Separado do ChatGPT orgânico, que chega como 'chatgpt'.
+  'cgads_br_1',
   // Plugin ChatGPT / Conector Claude / handoff IA (lib/gptHandoff.ts)
   'kineo_chatgpt_plugin',
   CHATGPT_BUSINESS_AGENT_CAMPAIGN,

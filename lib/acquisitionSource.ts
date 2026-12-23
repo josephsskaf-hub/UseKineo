@@ -427,7 +427,7 @@ const LOCALIZED_CONTENT_LANDING_PATHS = new Set<string>([
 ])
 
 // Identificadores de clique que provam origem paga/afiliado mesmo sem utm.
-const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid', 'ttclid', 'twclid', 'li_fat_id', 'ref']
+const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'oppref', 'fbclid', 'ttclid', 'twclid', 'li_fat_id', 'ref']
 
 function normalizedLandingPath(path: string | null | undefined): string {
   const raw = (path ?? '').trim().toLowerCase().split(/[?#]/)[0]
