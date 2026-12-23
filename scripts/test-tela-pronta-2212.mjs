@@ -41,11 +41,13 @@ ok('only the real title written for this film opens the card')
 const cost = creditCostForDuration('cinematic_ai', true, rules.NEXT_EPISODE_SECONDS)
 const credits = pricing.TIER_CREDITS.starter
 assert.ok(cost > 0 && cost <= credits)
+const shorts = Math.floor(credits / creditCostForDuration('cinematic_ai', true, rules.SHORT_FILM_SECONDS))
+assert.ok(shorts >= 2)
 assert.ok(load('lib/standardDurations.ts').STANDARD_DURATIONS.includes(rules.NEXT_EPISODE_SECONDS))
 const seen = new Set()
 for (const lang of ['en', 'de', 'fr', 'es', 'pt']) {
   const t = rules.readyEpisodeCopy(lang, episode.title)
-  for (const value of [cost, credits, rules.NEXT_EPISODE_SECONDS, pricing.INDIVIDUAL_PLAN_NAMES.starter, 'Standard']) assert.ok(t.covers.includes(String(value)), lang)
+  for (const value of [credits, rules.NEXT_EPISODE_SECONDS, rules.SHORT_FILM_SECONDS, shorts, pricing.INDIVIDUAL_PLAN_NAMES.starter, 'Standard']) assert.ok(t.covers.includes(String(value)), lang)
   assert.doesNotMatch(JSON.stringify(t), /[{][a-z]+[}]|[$]/)
   seen.add(t.kicker)
 }
@@ -129,7 +131,7 @@ const { DownloadUpsellCard } = run('components/growth/DownloadUpsell.tsx', {
 const html = el => renderToStaticMarkup(React.createElement(DownloadUpsellCard, el.props)).replaceAll('&#x27;', "'")
 const copy = policy.sameFilmCopy('en', 'standard', 'usd')
 const card = html(withEpisode.el), old = html(plain.el)
-const order = [episode.title, 'monthly credits in', copy.priceLine, copy.button, 'Also included'].map(s => card.indexOf(s))
+const order = [episode.title, 'monthly credits cover it', copy.priceLine, copy.button, 'Also included'].map(s => card.indexOf(s))
 assert.ok(order.every((p, k) => p > 0 && (k === 0 || p > order[k - 1])), 'Episode, what it costs, price, button, then the clean copy')
 assert.ok(!card.includes(copy.title) && old.includes(copy.title) && !old.includes('data-ready-episode'))
 for (const same of [copy.priceLine, copy.features, copy.guarantee, copy.button, copy.plans]) assert.ok(card.includes(same) && old.includes(same), same)
