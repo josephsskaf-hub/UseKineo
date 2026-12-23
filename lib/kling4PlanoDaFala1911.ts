@@ -386,3 +386,33 @@ export function descricaoSemRosto(d: string | null | undefined, semRosto: boolea
   const s = sujeitoSemRosto(d)
   return rostoNaDescricao(s) ? null : s
 }
+
+// ═══ KINEO-ACAO-DA-METADE-2312 — a descrição que já estava pronta não é mais jogada fora ═════════════════════════════════════════════════════════
+// Medido nos 96 filmes revistos de 16 a 23/12: o filme com ficha volta ao caminho de hoje ('com_ficha') e cada metade de cena fundida cuja etiqueta de
+// busca não combina com a cena-mãe ia ao motor só com ela ("Main subject of this shot: …, shown in motion."), sem quem nem o quê. Com as duas metades
+// assim: 9 filmes, nota média 6,22, nenhum com 8 ou mais, os 9 com cena ou personagem errado. Nos que seguem o caminho novo: 46 filmes, 7,46, 24 com 8+.
+// A descrição de cada seção (quem, fazendo o quê, onde) já tinha sido pedida, paga e recebida em paralelo; era descartada. Aqui ela vira a AÇÃO dessa
+// metade, e só dela. Não muda: a ficha e o passe que a tira do plano que não cita a pessoa (roda depois), as cenas, os stills, a metade que já leva a
+// ação da cena-mãe e o caminho novo. A chave PLANO_DA_FALA_COM_FICHA_0312 segue 'off'.
+// Guardas: no modo sem rosto, a mesma troca de sempre (com rosto que sobra, não entra); nome de obra, marca, personagem ou pessoa real = não entra; a
+// checagem falhou = nenhuma entra. Desligar = false (as metades de antes, byte a byte).
+export const ACAO_DA_METADE_2312: boolean = true
+export const ACAO_DA_METADE_2312_VERSAO = 'acao_da_metade_2312_v1'
+/** A descrição correu em paralelo desde o começo do pedido: aqui ela já está pronta; o prazo só cobre a exceção. */
+export const ACAO_DA_METADE_ESPERA_MS = 4_000
+export const ACAO_DA_METADE_NOMES_MS = 7_000
+export const acaoDaMetadeVale = (motivo: string | null | undefined, extra: { semGente?: boolean; soBichos?: boolean } = {}, ligado: boolean = ACAO_DA_METADE_2312): boolean =>
+  ligado && (motivo === 'com_ficha' || motivo === SEM_ROSTO_MOTIVO) && !extra.semGente && !extra.soBichos
+/** A ação pronta de cada seção (null = a metade de hoje). Nunca lança. */
+export async function acoesDasMetades2312(a: { descricoes: readonly (string | null)[] | null | undefined; nSecoes: number; semRosto: boolean; nomes: (planos: string[]) => Promise<number[] | null> }): Promise<(string | null)[]> {
+  const nada = (): (string | null)[] => Array.from({ length: a.nSecoes }, () => null)
+  try {
+    if (!Array.isArray(a.descricoes) || a.descricoes.length !== a.nSecoes) return nada()
+    const ds = a.descricoes.map((d) => descricaoSemRosto(typeof d === 'string' ? norm(d) : null, a.semRosto)).map((d) => (d && d.length >= 12 ? d : null))
+    if (!ds.some(Boolean)) return nada()
+    // o meio na frente: a checagem lê a ação do plano sem a 1ª peça curta (acaoDoPlano), que aqui seria a própria descrição
+    const comNome = await a.nomes(ds.map((d) => `Photoreal film. ${d ?? 'A quiet place'}`))
+    if (comNome === null) return nada()
+    return ds.map((d, i) => (comNome.includes(i) ? null : d))
+  } catch { return nada() }
+}

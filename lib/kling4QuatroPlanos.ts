@@ -21,7 +21,7 @@ export function planoPorSecaoLigado(modo: ModoPlanoPorSecao, contaDaCasa: boolea
   return modo === 'public' || (modo === 'internal' && contaDaCasa === true)
 }
 
-export type SecaoDoRoteiro = { voiceover: string; pexelsQuery: string; descricao?: string | null } // KINEO-PLANO-DA-FALA-1911: `descricao` só com o interruptor (lib/kling4PlanoDaFala1911.ts)
+export type SecaoDoRoteiro = { voiceover: string; pexelsQuery: string; descricao?: string | null; /** KINEO-ACAO-DA-METADE-2312 — só no caminho de hoje: a ação da metade que iria só com a etiqueta de busca */ acaoPronta?: string | null } // KINEO-PLANO-DA-FALA-1911: `descricao` só com o interruptor (lib/kling4PlanoDaFala1911.ts)
 const norm = (t: unknown) => String(t ?? '').trim().replace(/\s+/gu, ' ')
 
 /** Quais seções formam cada cena (índices), conferido pelo TEXTO falado. null = não dá para provar (nunca adivinha). */
@@ -221,6 +221,16 @@ export function promptDaSecao(promptDaCena: string, secao: SecaoDoRoteiro, opcoe
       const m = montarCom(quemSemEstilo(quem)), foco = `Main subject of this shot: ${norm(pista(secao)).replace(/[\s.!?…;,:]+$/u, '')}.`
       const a = acaoDaMetade0412(pista(secao), acaoDaCena(p), PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - reserva + cp1911(foco) + 1, false)
       if (a) return m(a.slice(foco.length + 1))
+    }
+    // KINEO-ACAO-DA-METADE-2312 — antes do molde só com a etiqueta: a ação que o descritor já escreveu para ESTA seção (quem, fazendo o quê, onde), inteira ou
+    // cortada em fim de frase, com a mesma ficha, luz, época, lugar e proteção de sempre. Sem ela, ou sem espaço para uma frase: o molde de hoje, byte a byte.
+    const pronta = norm(secao.acaoPronta)
+    if (pronta.length >= 12) for (const [q, inteira] of [[quem, true], [quemSemEstilo(quem), true], [quemSemEstilo(quem), false]] as const) {
+      const m = montarCom(q), espaco = PLANO_DA_FALA_TETO - cp1911(m('')) - 1 - reserva
+      const c = inteira ? (cp1911(fecha(pronta)) <= espaco ? pronta : null) : cortaInteiro(pronta, espaco - 1, true)
+      if (c) return m(fecha(c))
+    }
+    if (reserva) {
       // nem assim: o molde (com o "Place:" da cena-mãe, se houver), com a ficha inteira ou sem a cláusula de estilo, para a cláusula do lugar caber
       for (const q of [quem, quemSemEstilo(quem)]) {
         const soLugar = montarCom(q, lugarN4)(acao) // o molde de sempre (aqui dentro objetoConcreto e a etiqueta existem)
@@ -339,7 +349,7 @@ export function planosPorSecao(a: {
     // KINEO-SECAO-COM-FALA-REESCRITA-1111 — sem texto igual, a fala de cada metade é a fala REAL da cena (a que vai ser narrada) dividida
     const reais = !exatos && g.length > 1 ? falaDividida(a.falas[i], g.map((j) => a.secoes[j])) : null
     g.forEach((j, pos) => {
-      const secaoDaFala = reais ? { pexelsQuery: a.secoes[j].pexelsQuery, voiceover: reais[pos] } : a.secoes[j]
+      const secaoDaFala: SecaoDoRoteiro = reais ? { pexelsQuery: a.secoes[j].pexelsQuery, voiceover: reais[pos], acaoPronta: a.secoes[j].acaoPronta } : a.secoes[j]
       const secao = a.secoes[j].descricao !== undefined ? { ...secaoDaFala, descricao: a.secoes[j].descricao ?? null } : secaoDaFala // KINEO-PLANO-DA-FALA-1911 (A1): a descrição viaja na seção
       prompts.push(g.length === 1 ? a.prompts[i] : promptDaSecao(a.prompts[i], secao, { objetoConcreto: a.objetoConcreto === true })) // KINEO-K4-PLANO-DA-SECAO-1111 · KINEO-K4-PLANO-VARIADO-1111 — era: `Shot focus: ${pista(a.secoes[j])}. ${a.prompts[i]}` (a ação da cena inteira em cada metade)
       stills.push(pos === 0 ? (a.stills[i] ?? null) : null)

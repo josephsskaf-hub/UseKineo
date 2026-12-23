@@ -89,7 +89,7 @@ import { isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { comPeloFacialDoTexto } from '@/lib/cinematic/peloFacialDoTexto' // KINEO-PELO-FACIAL-DO-TEXTO-1211
 import { KLING4_PLANO_DA_FALA_1911, planoDaFalaLigado, REGRA_DO_PLANO_DA_FALA, secoesParaODescritor, descricoesPorSecao, topicoComoDado, descricoesCompletas } from '@/lib/kling4PlanoDaFala1911' // KINEO-PLANO-DA-FALA-1911 (A1)
-import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
+import { soSemFicha, cenaTemFicha, prazoDoA1A2, A1A2_ESPERA_DO_DESCRITOR_MS, A1A2_REESCRITA_MS, PLANO_DA_FALA_EVENTO, KLING4_PLANO_DA_FALA_VERSAO, comFichaPeloCaminhoNovo, PLANO_DA_FALA_COM_FICHA_0312, PLANO_DA_FALA_COM_FICHA_0312_VERSAO, acaoDaMetadeVale, acoesDasMetades2312, ACAO_DA_METADE_ESPERA_MS, ACAO_DA_METADE_NOMES_MS, ACAO_DA_METADE_2312_VERSAO, type PrazoDoA1A2 } from '@/lib/kling4PlanoDaFala1911' // [revisor 19/11, "pode com condição"] modo só sem ficha, prazo e rastro do A1/A2
 import { KLING4_DESCRITOR_FORTE_1911, MODELO_DO_DESCRITOR_FORTE, A2_TETO_DO_JUIZ_MS, A2_EVENTO, promptsDeCenaInteira, topicoDoDescritorA2, planosComNomeProprio, revisarPlanosA2, custoDoUso } from '@/lib/kling4PlanoDaFala1911' // KINEO-DESCRITOR-FORTE-1911 (A2)
 import { descricoesSemRosto, descricaoSemRosto, rostoNaDescricao, SEM_ROSTO_MOTIVO } from '@/lib/kling4PlanoDaFala1911' // KINEO-SEM-ROSTO-2011 — a descrição do A1/A2 no modo sem rosto passa pela troca da cena
 import { CAMERA_NO_DESLOCAMENTO_2511, cameraNoDeslocamentoLigado, REGRA_DA_CAMERA_2511 } from '@/lib/kling4PlanoDaFala1911' // KINEO-CAMERA-NO-DESLOCAMENTO-2511
@@ -9329,6 +9329,14 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           else voltaAoHoje1911(c1911.motivo ?? 'descricao_incompleta') // [ensaio A2 19/11] nula ou sem espaço = pedida de novo uma vez; ainda falta = caminho de hoje
         }
       }
+    }
+    // KINEO-ACAO-DA-METADE-2312 — o filme que voltou ao caminho de hoje por causa da ficha (ou do rosto): a descrição de cada seção, já pronta, vira a ação da metade que
+    // iria ao motor só com a etiqueta de busca (promptDaSecao decide). Nenhuma descrição nova é pedida; só a checagem de nome próprio que o caminho novo já faz.
+    if (descricoesDasSecoesK4 && kling4PlanoPorSecao && rastro1911?.caminho === 'hoje' && parsedScript.segments.length > scenes.length && acaoDaMetadeVale(rastro1911.motivo, { semGente: !!semGente0112, soBichos: !!soBichos0112 })) {
+      try {
+        const acoes2312 = await acoesDasMetades2312({ descricoes: await prazo1911.corrida(descricoesDasSecoesK4, ACAO_DA_METADE_ESPERA_MS), nSecoes: parsedScript.segments.length, semRosto: semRosto1911(), nomes: (ps) => prazo1911.corrida(planosComNomeProprio(ps, { hoje: [...kling4PromptsDasCenas1911], pedido: typeof body.original_idea === 'string' ? body.original_idea : prompt }), ACAO_DA_METADE_NOMES_MS) })
+        if (acoes2312.some(Boolean)) { parsedScript.segments.forEach((s, j) => { Object.assign(s, { acaoPronta: acoes2312[j] }) }); rastro1911.versao = `${rastro1911.versao}+${ACAO_DA_METADE_2312_VERSAO}` } // a versão vai ao claim: dá para medir
+      } catch { /* prazo ou erro: as metades de hoje */ }
     }
     if (kling4DescritorForte1911 && descricoesDasSecoesK4) promptsDeCenaInteira(kling4PromptsDasCenas1911, parsedScript.segments, scenes.map((s) => s.voiceover ?? '')).forEach((p, i) => { kling4Prompts[i] = p }) // KINEO-DESCRITOR-FORTE-1911 (A2): a cena de uma seção só nasce da descrição da sua seção
     // KINEO-DESCRITOR-FORTE-1911 (A2) — a revisão antes do envio, num lugar só (o envio real e o ensaio do dry_run): juiz do plano + nome próprio, reescrita só das
