@@ -78,11 +78,12 @@ async function all(o = {}) {
   // régua das abas por conta segue conferida com o interruptor RELIGADO (o que volta); com ele fechado, toda conta vê Film · Cartoon · Ads · Image.
   // KINEO-ESCONDE-ADS-3011 [dono 30/11 15:30: "ads ta aqui ainda, ta errado"] — com ADS_VISIVEL também fechado, toda conta vê Film · Cartoon · Image; o
   // "religado" religa os três interruptores.
+  // Dono 23/12 12:43: "A imagem a gente pode tirar" — com IMAGEM_VISIVEL também fechado, toda conta vê Film · Cartoon.
   const VIS = 'lib/produtosVisiveis.ts'
-  const TLigado = loader(stubs, { ...o, [VIS]: src(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true') })(TOPO.replace(/.tsx$/, ''))
+  const TLigado = loader(stubs, { ...o, [VIS]: src(VIS).replace('CLIP_VISIVEL = false', 'CLIP_VISIVEL = true').replace('RECREATE_VISIVEL = false', 'RECREATE_VISIVEL = true').replace('ADS_VISIVEL = false', 'ADS_VISIVEL = true').replace('IMAGEM_VISIVEL = false', 'IMAGEM_VISIVEL = true') })(TOPO.replace(/.tsx$/, ''))
   if (/CLIP_VISIVEL = false/.test(src(VIS)) && /RECREATE_VISIVEL = false/.test(src(VIS))) for (const { email } of [{ email: 'josephsskaf@gmail.com' }, { email: 'creator@example.test' }, { email: null }]) {
     const fechado = [...renderToStaticMarkup(React.createElement(T.default, { showClip: true, showRecreate: true, ...nav.publicCreateNavigation(email) })).matchAll(/data-create-tab="([^"]+)"/g)].map(m => m[1])
-    ok(JSON.stringify(fechado) === JSON.stringify(/ADS_VISIVEL = false/.test(src(VIS)) ? ['film', 'cartoon', 'image'] : ['film', 'cartoon', 'ads', 'image']), `interruptor fechado: abas sem Clip e Recreate (e sem Ads: KINEO-ESCONDE-ADS-3011, dono 30/11 15:30) (${email ?? 'visitante'})`)
+    ok(JSON.stringify(fechado) === JSON.stringify(['film', 'cartoon', ...(/ADS_VISIVEL = false/.test(src(VIS)) ? [] : ['ads']), ...(/IMAGEM_VISIVEL = false/.test(src(VIS)) ? [] : ['image'])]), `interruptor fechado: abas sem Clip e Recreate (e sem Ads: KINEO-ESCONDE-ADS-3011, dono 30/11 15:30) (${email ?? 'visitante'})`)
   }
   const tabsMatch = accounts.every(({ email, showClip, showRecreate }) => {
     const flags = nav.publicCreateNavigation(email)

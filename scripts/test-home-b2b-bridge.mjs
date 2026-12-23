@@ -50,7 +50,9 @@ check(destination.includes("entry: entry ?? 'direct'"), 'destination measures ac
 // REANCORADO 30/09 — fundador: "tira essa parte" (a grade de tiles de motor saiu). A vitrine aprovada que abre a home
 // agora é a fileira de filmes do hero (<HomeFeaturedFilms />); ela continua antes da ponte B2B.
 const engineWallStart = landing.indexOf('<HomeFeaturedFilms />')
-const howStart = landing.indexOf('<section id="how">')
+// REANCORADO 23/12 (dono 12:43: "Eu mudaria mais a parte de baixo do site"): as seções de baixo nascem em constantes; a ordem que vale é a de uso na página.
+const howStart = landing.indexOf('{!homeZero && comoFunciona}')
+check(landing.slice(landing.indexOf('const comoFunciona ='), landing.indexOf('const perguntas =')).includes('<section id="how">'), 'the How section lives inside the block placed after the wall')
 check(engineWallStart >= 0 && engineWallStart < howStart, 'approved engine wall remains before the new bridge')
 check(landing.includes('<TrendingRow videos={trending} />'), 'approved multi-engine row remains mounted')
 

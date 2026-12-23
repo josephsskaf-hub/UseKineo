@@ -96,7 +96,9 @@ check(landing.includes('referralBridge ? ('), 'bridge is absent for direct and n
 check(landing.includes('const referralBridge = !isSignedIn && initialAcquisitionSource'), 'signed-in visitors never receive pre-signup bridge copy')
 check(landing.includes('data-acquisition-source={initialAcquisitionSource}'), 'bridge labels its acquisition source')
 check(landing.includes('acquisitionSource={initialAcquisitionSource}'), 'form receives source for measurement')
-check(landing.indexOf('{referralBridge ? (') > landing.indexOf('</header>'), 'bridge follows the founder-approved hero samples')
+// REANCORADO 23/12 (dono 12:43): a ponte mora em `boasVindas`; vale onde ela é usada, no site novo (depois do que se cria) e no antigo (depois do hero).
+const welcome = landing.slice(landing.indexOf('const boasVindas ='), landing.indexOf('const resumoKineo ='))
+check(welcome.includes('{referralBridge ? (') && landing.indexOf('{!homeZero && boasVindas}') > landing.indexOf('</header>') && /<HomeTwoFormatShowcase[^>]*\s+planos=\{homeZero \? <>[^\n]*\{boasVindas\}\{planosZero\}<\/>/.test(landing), 'bridge follows the founder-approved hero samples')
 // REANCORADO 30/09 — fundador: "tira essa parte" (a grade "Video" com os tiles de motor saiu da home; os motores seguem no mega-menu e no /studio).
 check(!landing.includes('{engineWall.length >= 4 && ('), 'engine grid section removed from the home (founder 30/09)')
 

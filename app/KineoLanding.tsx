@@ -963,10 +963,11 @@ export default function KineoLanding({
         </section>
       ) : null}
   </>
-  const sobreKineo =
-      <MobileDetails label={<UiLabel>About Kineo</UiLabel>}>
+  const resumoKineo = <>
         <div className="wrap"><CitationDirectAnswer page="home" /></div>
-      </MobileDetails>
+      </>
+  // Dentro do bloco do site novo o título já é "About Kineo": o resumo abre direto, sem outra porta com o mesmo nome.
+  const sobreKineo = homeZero ? resumoKineo : <MobileDetails label={<UiLabel>About Kineo</UiLabel>}>{resumoKineo}</MobileDetails>
   const comoFunciona =
       <MobileDetails label={<UiLabel>How Kineo works</UiLabel>}>
       <section className="home-proof" aria-label="Kineo reviews and recognition">
