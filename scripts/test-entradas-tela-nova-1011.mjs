@@ -427,10 +427,19 @@ async function eventChecks(o = {}) {
     if (!a.ideiaInicial) tb.type(p => p.id === 'cx-ideia', 'The lost plane of 1942', 'passo 1')
     else ok(tb.one(p => p.id === 'cx-ideia', 'passo 1').props.value === a.ideiaInicial, `${novo}: a ideia do link já está no passo 1`)
     ok(JSON.stringify(only(tb.log.events, MOUNT)) === JSON.stringify(only(ta.log.events, MOUNT)), `${novo}: eventos de montagem iguais campo a campo (${JSON.stringify(only(tb.log.events, MOUNT)[0])})`)
+    // Fluxo em tela cheia: a ideia escrita na hora passa antes pelo roteiro. Esse toque só vira a tela, sem pedido nem evento de Generate.
+    if (!a.ideiaInicial) {
+      ok(tb.all(p => p['data-testid'] === 'studio-simple-generate').length === 0, `${novo}: a primeira tela ainda não gera`)
+      tb.click(p => p['data-testid'] === 'fluxo-ideia-segue', 'Idea')
+      ok(tb.log.pushes.length === 0 && only(tb.log.events, GEN).length === 0, `${novo}: ir para o roteiro não pede nada`)
+    }
     tb.click(p => p['data-testid'] === 'studio-simple-generate', 'Generate')
     ok(ta.log.pushes.length === 1 && JSON.stringify(tb.log.pushes) === JSON.stringify(ta.log.pushes), `${novo}: o MESMO pedido (${tb.log.pushes[0]})`)
     ok(JSON.stringify(only(tb.log.events, GEN)) === JSON.stringify(only(ta.log.events, GEN)) && only(tb.log.events, GEN).length === 2, `${novo}: eventos do Generate iguais campo a campo`)
-    ok(JSON.stringify([...tb.log.storage]) === JSON.stringify([...ta.log.storage]), `${novo}: o mesmo bilhete na sessionStorage`)
+    // A cor da tela é a única anotação a mais, e só guarda o nome de uma cena da casa.
+    const cena = tb.log.storage.get('kineo_fluxo_cena')
+    ok(read('lib/home/homeZeroCenas.ts').includes(`{ nome: '${cena}', tipo: 'film'`), `${novo}: a cena guardada é da casa (${cena})`)
+    ok(JSON.stringify([...tb.log.storage].filter(([k]) => k !== 'kineo_fluxo_cena')) === JSON.stringify([...ta.log.storage]), `${novo}: o mesmo bilhete na sessionStorage`)
   }
   // Conta nova em teste grátis: a linha do filme grátis aparece na aba (mesma leitura de /api/credits).
   const t = aba(o, { cookie: SESSION, credits: TRIAL })
@@ -438,7 +447,11 @@ async function eventChecks(o = {}) {
   const b = achar(await P.create({ params: { tab: 'film' }, searchParams: { ...sp(entry.createEntryHref('film', '/studio?intent_campaign=home_card&engine=seedance', true)), signup: '1' } }), 'StudioNaMoldura').props
   t.mount(React.createElement(t.m('components/create/StudioNaMoldura').default, b))
   await t.settle()
-  ok(/<button[^>]*data-testid="studio-simple-generate"[^>]*>[\s\S]*?First film free[\s\S]*?<\/button>/.test(t.html()), 'conta nova vinda do cadastro: o aviso do filme grátis aparece na aba Film')
+  const gratisNoBotao = id => new RegExp(`<button[^>]*data-testid="${id}"[^>]*>(?:(?!<\\/button>)[\\s\\S])*?First film free`).test(t.html())
+  ok(gratisNoBotao('fluxo-ideia-segue'), 'conta nova vinda do cadastro: o aviso do filme grátis aparece na aba Film')
+  t.type(p => p.id === 'cx-ideia', 'The lost plane of 1942', 'passo 1')
+  t.click(p => p['data-testid'] === 'fluxo-ideia-segue', 'Idea')
+  ok(gratisNoBotao('studio-simple-generate'), 'conta nova vinda do cadastro: o Generate do roteiro repete que é grátis')
   ok(t.log.pushes.length === 0, 'nada começa sozinho na chegada (um passo: Generate)')
 }
 

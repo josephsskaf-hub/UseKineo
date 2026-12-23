@@ -177,7 +177,7 @@ export default function FilmeNoFluxo({ c, preco, showRecreate, showClip, referen
       <div className="fa-acoes">
         {roteiro
           ? <Vai data-testid="studio-simple-generate" onClick={gerar} disabled={!temTexto || advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{t(gratis ? 'First film free' : c.checkingAccount ? 'Checking credits…' : 'Generate video')}</Vai>
-          : <Vai data-testid="fluxo-ideia-segue" onClick={seguir} disabled={!temTexto}>{t('Generate video')}</Vai>}
+          : <Vai data-testid="fluxo-ideia-segue" onClick={seguir} disabled={!temTexto}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>}
         <GoogleNoTopo c={c} />
       </div>
       {roteiro && !c.visitor && <div className="fa-suave">{c.temFilmeGratis && <p data-testid="studio-free-film-line">{LINHA_DO_FILME_GRATIS}</p>}{aviso.option}</div>}
