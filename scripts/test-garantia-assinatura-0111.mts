@@ -69,13 +69,16 @@ const guestRoute = route.indexOf('submitMessage: ctx.checkoutValueContext.submit
 ok(guestRoute > 0, 'a rota entrega ao convidado o MESMO submitMessage')
 
 console.log('4) /pricing: perto do botão de assinar')
-const stage = rd('components/pricing/PlanValueStage.tsx')
 const pricing = rd('app/pricing/PricingClient.tsx')
-const iBotao = stage.indexOf('className={props.selected ? \'pv-cta pv-cta-pop\' : \'pv-cta\'}')
-const iFrase = stage.indexOf('data-testid="plan-first-film-guarantee">{FIRST_FILM_GUARANTEE.en}</p>')
-ok(iBotao > 0 && iFrase > iBotao && iFrase < stage.indexOf('<div className="pv-sec">', iBotao), 'a frase vem logo sob o botão, dentro do bloco de compra do cartão')
-ok(stage.includes("import { FIRST_FILM_GUARANTEE } from '@/lib/growth/firstFilmGuarantee'"), 'lida da fonte única')
-ok(/<PlanValueCard[\s>]/.test(pricing), 'o /pricing renderiza o cartão que carrega a frase')
+// 23/12: planos em cartas. A frase é uma só, à vista, no bloco de garantia logo abaixo dos três botões e antes de qualquer gaveta fechada.
+const LINHA = '<p data-testid="pricing-first-film-guarantee">{FIRST_FILM_GUARANTEE.en}</p>'
+const garantiaPosta = (s: string): boolean => {
+  const planos = s.indexOf('\n        {gradeDePlanos}\n'), bloco = s.indexOf('data-pricing-after-plans className="pc-garantia"'), frase = s.indexOf(LINHA), fim = s.indexOf('<PricingFilmeGratisTopo')
+  return planos > 0 && bloco > planos && frase > bloco && frase < fim && s.split(LINHA).length === 2 && !/<details|hidden/.test(s.slice(bloco, frase))
+}
+ok(garantiaPosta(pricing), 'a frase vem logo abaixo dos planos, à vista, no bloco de garantia')
+ok(pricing.includes("import { FIRST_FILM_GUARANTEE } from '@/lib/growth/firstFilmGuarantee'"), 'lida da fonte única')
+ok(!garantiaPosta(pricing.replace(LINHA, '')) && !garantiaPosta(pricing.replace(LINHA, '<details>' + LINHA + '</details>')), 'contraprova: sem a frase, ou com ela numa gaveta, o guardião pega')
 
 console.log('5) mutante: a frase some da política e o guardião pega')
 const carregaFrase = (p: { custom_text?: { submit?: { message?: string } | null } | null }) => String(p.custom_text?.submit?.message ?? '').includes(FRASE)
