@@ -24,7 +24,20 @@ main[data-fluxo-a-filme] .ff-sub { max-width:40em; font-size:clamp(17px,1.25vw,2
 
 /* Escrevendo e revisando */
 main[data-fluxo-a-filme=script] { display:grid; align-content:center; }
-main[data-fluxo-a-filme=script] > * { width:100%; max-width:1080px; }
+main[data-fluxo-a-filme=script] > :not([role=dialog],[role=presentation]) { width:100%; max-width:1080px; }
+main[data-fluxo-a-filme=script] textarea { font-size:clamp(17px,1.15vw,21px)!important; line-height:1.55!important; padding:24px 26px!important; border-radius:22px!important; border-color:transparent!important; }
+
+/* A revisão: cenas inteiras, letra grande e os botões no mesmo desenho */
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-gerar.ff-gerar { border-radius:999px!important; min-height:60px; padding:0 38px!important; font-size:18px!important; font-weight:700!important; color:#0a0d0f!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-secundario.ff-secundario { border:0!important; border-radius:999px!important; min-height:60px; padding:0 26px!important; font-size:16px!important; background:rgba(255,255,255,.1)!important; color:var(--ink)!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-botoes.ff-botoes { border:0!important; margin:0; padding:30px 0 18px; background:linear-gradient(transparent,#050607 24px)!important; align-items:center; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-botoes .ff-gratis { font-size:15px!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena-linha.ff-cena-linha { padding:16px 4px; gap:20px; align-items:baseline; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena-linha .ff-cena-texto { overflow:visible; white-space:normal; text-overflow:clip; font-size:clamp(17px,1.15vw,21px); line-height:1.45; text-align:start; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena .ff-cena-n { min-width:72px; font-size:15px; font-weight:600; background:none!important; color:var(--luz)!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena .ff-cena-lapis { font-size:17px; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena textarea { font-size:17px!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-link { font-size:16px!important; }
 main[data-fluxo-a-filme] > .fa-so-topo { max-width:none!important; }
 main[data-fluxo-a-filme] .ff-linha { font-size:18px; }
 main[data-fluxo-a-filme] .ff-cena { border:0!important; border-top:1px solid var(--fio)!important; border-radius:0!important; background:none!important; }
@@ -33,7 +46,7 @@ main[data-fluxo-a-filme] .ff-cena-n { color:var(--luz)!important; font-size:15px
 main[data-fluxo-a-filme] .ff-gerar { min-height:60px!important; padding:0 34px!important; border-radius:30px!important; background:var(--luz)!important; color:#0a0d0f!important; font-size:18px!important; font-weight:700!important; }
 
 /* O estúdio completo, quando a pessoa ajusta tudo antes de filmar */
-main[data-fluxo-a-filme=studio] > :not(.fa-so-topo) { width:100%; max-width:1080px; margin-inline:auto; }
+main[data-fluxo-a-filme=studio] > :not(.fa-so-topo,[role=dialog],[role=presentation]) { width:100%; max-width:1080px; margin-inline:auto; }
 main[data-fluxo-a-filme=studio] { padding-top:calc(var(--topo) + 28px)!important; }
 main[data-fluxo-a-filme=studio] :is(.gv-card,.ff-cartao) { border-color:var(--fio)!important; border-radius:22px!important; background:var(--folha)!important; }
 
@@ -106,3 +119,21 @@ main[data-fluxo-a-filme=ready] .ff-mais[open] { align-items:stretch; }
 @media (prefers-reduced-motion:reduce) { main[data-fluxo-a-filme] * { animation:none!important; } }
 
 main[data-fluxo-a-filme] .kineo-consent { max-width:560px!important; margin:18px 0 0!important; }
+
+/* O raio do saldo na luz do fluxo */
+[data-dashboard-moldura]:has(main[data-fluxo-a-filme]) > [data-create-moldura=topo] .kineo-bolt { color:#8fd4dc!important; }
+@media (max-width:860px) {
+  .fa.fa-so-topo .fa-topo .fa-regua { gap:8px; align-items:center; justify-content:flex-start; margin-inline-end:170px; }
+  .fa.fa-so-topo .fa-topo .fa-regua li:not([aria-current]) :is(button,span) { justify-content:center; min-width:20px; font-size:0; }
+  .fa.fa-so-topo .fa-topo .fa-regua li:not([aria-current]) :is(button,span)::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-gerar.ff-gerar { width:100%; padding:0 20px!important; }
+  main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena-linha.ff-cena-linha { gap:12px; }
+  main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .ff-cena .ff-cena-n { min-width:62px; }
+}
+
+/* Quando não termina: o botão e o rodapé no mesmo desenho */
+main[data-fluxo-a-filme=failed][data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .gv-card.gv-card button { border-radius:999px!important; min-height:56px; padding-inline:32px!important; font-size:18px!important; font-weight:700!important; }
+main[data-fluxo-a-filme=failed][data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] .gv-card.gv-card a { display:inline-flex; align-items:center; min-height:44px; color:var(--luz)!important; font-size:16px; }
+main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center { justify-content:flex-start; margin:0; }
+main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center p { text-align:start; margin:26px 0 8px; }
+main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center button { min-height:48px; padding-inline:22px; border-radius:999px!important; font-size:16px; }

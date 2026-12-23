@@ -15,6 +15,7 @@ import '@/components/create/create.css'
 import '@/components/create/caixa-nova.css'
 import '@/components/create/estudio-cinema.css'
 import './fluxoA.css'
+import './planos.css'
 
 export const LUZ_PADRAO = '#8fd4dc'
 export const PASSOS_DO_FLUXO = ['Idea', 'Script', 'Filming', 'Ready'] as const

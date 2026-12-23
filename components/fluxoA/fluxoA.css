@@ -300,3 +300,7 @@ main.fa.fa .kc-cartoon .kc-more .kkc-cap summary { min-height:44px; align-conten
   main.fa.fa .kc-cartoon .kc-more .kcs12-choices button.kcs12-choice { scroll-snap-align:center; min-height:250px!important; padding:16px!important; flex-direction:column!important; justify-content:flex-end!important; align-items:flex-start!important; }
   main.fa.fa .kc-cartoon .kc-more .kcs12-choices .kcs12-choice>:is(img,svg) { width:100%!important; mask-image:linear-gradient(#000 40%,rgba(0,0,0,.25))!important; }
 }
+
+/* O raio da marca e do saldo acompanha a luz da cena */
+main.fa.fa .fa-topo .kineo-bolt.kineo-bolt, .fa.fa-so-topo .fa-topo .kineo-bolt.kineo-bolt { color:var(--luz)!important; }
+main.fa.fa .kc-cartoon .kcs12 .kcs12-plan.kcs12-plan { color:var(--luz)!important; }

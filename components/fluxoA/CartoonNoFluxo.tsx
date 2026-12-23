@@ -55,6 +55,14 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     daqui.current = ideia
   }, [ideia])
 
+  // No celular a fileira rola: quem está escolhido aparece inteiro, sem a pessoa procurar.
+  const elenco = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (tela !== 'cast' || !celular) return
+    const dela = elenco.current?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (dela) dela.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [tela, celular, k.character])
+
   const world = !anterior && !revisando && !k.renderView ? worldFor(k.character) : undefined
   const caminho = world?.paths.some(path => path.idea === k.idea)
   const [antes, setAntes] = useState<{ idea: string; ideaId: KidsIdeaId | null } | null>(null)
@@ -158,7 +166,7 @@ export default function CartoonNoFluxo({ k, showRecreate, showClip }: { k: Carto
     <Topo passo={passo} voltar={revisando ? { Idea: k.backToIdea } : { Idea: aIdeia }} visitante={k.visitante} />
 
     {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
-      {tela === 'cast' && <div className="fa-elenco" data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
+      {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} /></div>}
       {anterior && <div className="fa-anterior"><PreviousCartoon key={anterior + k.character} id={anterior} character={k.character} part={k.episodeNumber} /></div>}
       {revisando && <Cartas rotulo={t('Scene')} cartas={cartoonBeats(k.script, k.duration).map((beat, i) => ({ id: 'cena-' + i, texto: beat, imagem: k.char.portrait }))} legenda={`${k.char.name} · ${k.duration} s · ${k.languageLabel}`} />}
 
