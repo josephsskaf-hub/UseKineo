@@ -69,10 +69,17 @@ const PRICING_CONFIANCA_3011 = {
   base: '2eeb175e48c6f8bfe75cdc359281b7a4ffed31a08dea334632332362254d8b06',
   revisada: '45ae33aa3139403a5ea372205651d1f81a5afc9bc8eba6493fe6c15461576dca',
 }
+// PRECOS-LIMPO-2312 [dono 23/12: limpar o fim da /pricing] — os detalhes entram numa gaveta só, sem mudar preço, checkout nem ordem dos planos.
+// Mesma exceção por conteúdo exato: só esta main, só esta versão revisada.
+const PRICING_LIMPO_2312 = {
+  base: '0cb9cd7c27356d38db5c2bedea8d76666ed763f6fc042be204d86bbfa4146868',
+  revisada: 'f3a47486d70130f8d609d2466bbba124323ae3c6f6cbde28a439430249f5e072',
+}
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
 
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false
+  if (sha256(base) === PRICING_LIMPO_2312.base && sha256(atual) === PRICING_LIMPO_2312.revisada) return true
   if (sha256(base) === PRICING_CONFIANCA_3011.base && sha256(atual) === PRICING_CONFIANCA_3011.revisada) return true // KINEO-PRICING-CONFIANCA-3011
   // KINEO-ATAQUE-CHECKOUT-3011 [dono 30/11: "Sim pode ser tudo junto"] — o convite "Faça seu filme grátis antes de decidir" pode entrar
   // só com ESTE import e ESTA linha montada (uma vez cada); preço, checkout e ordem dos planos seguem conferidos byte a byte abaixo.
