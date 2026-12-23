@@ -12,7 +12,7 @@ const F = {
   opening: HOME + 'Abertura.tsx', create: HOME + 'Criar.tsx', steps: HOME + 'Passos.tsx', wall: HOME + 'Parede.tsx', plans: HOME + 'Planos.tsx',
   home: HOME + 'HomeZero.tsx', hooks: HOME + 'emCena.ts', css: HOME + 'homeZero.css', label: HOME + 'Rotulo.tsx',
   scenes: 'lib/home/homeZeroCenas.ts', films: 'lib/home/homeZeroParede.ts', text: 'lib/home/homeZeroTexto.ts',
-  box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx',
+  cast: 'lib/kidsCartoon/kidsCartoon.ts', box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx',
 }
 const count = (text, pattern) => (text.match(pattern) || []).length
 const exists = url => assert.ok(fs.statSync('public' + url, { throwIfNoEntry: false })?.size > 0, 'missing file ' + url)
@@ -87,7 +87,7 @@ function check(overrides = {}) {
 
   // Every file on the screen exists; a scene only asks for a film that is there.
   const { CENAS_ZERO, NAVIO, NAVIO_VIVO, capaZero, miniZero, videoZero } = load(F.scenes)
-  const { isKidsCharacterId } = load('lib/kidsCartoon/kidsCartoon')
+  const { isKidsCharacterId, kidsCharacter } = load('lib/kidsCartoon/kidsCartoon')
   exists(NAVIO); exists(NAVIO_VIVO)
   assert.equal(CENAS_ZERO.length, 6)
   for (const c of CENAS_ZERO) {
@@ -96,6 +96,18 @@ function check(overrides = {}) {
     assert.match(c.cor, /^#[0-9a-f]{6}$/)
     if (c.tipo === 'cartoon') assert.ok(isKidsCharacterId(c.personagem), 'character ' + c.nome)
   }
+  // The robot and the girl of the opening start the cartoon as themselves, with their own portrait and their own story first.
+  const { worldFor } = load('lib/create/cartoonWorld')
+  for (const [scene, id, look, story] of [['robo', 'otto', /mint green robot.*one single huge round eye/, /last green leaf/], ['menina', 'tilly', /curly hair.*yellow hooded raincoat.*lantern/, /lantern.*giant/]]) {
+    assert.equal(CENAS_ZERO.find(c => c.nome === scene)?.personagem, id, 'own character ' + scene)
+    const actor = kidsCharacter(id)
+    exists(actor.portrait)
+    assert.match(actor.sheet, look, 'sheet ' + id)
+    assert.match(worldFor(id).paths[0].idea, story, 'story ' + id)
+  }
+  // The series starts from one character; nobody promises the same face in every episode.
+  for (const k of ['create', 'text']) assert.doesNotMatch(src[k], /same character in every|every episode/i, 'episode promise: ' + k)
+  assert.ok(html.includes('Turn one character into a series'), 'series line')
   // Two or more clips at 24 frames slow the whole page to 30: the small ones are all at 60.
   const { PAREDE_ZERO, FILEIRAS_ZERO, PLANOS_ZERO, GRANDES_ZERO } = load(F.films)
   assert.deepEqual(FILEIRAS_ZERO.flat().sort(), Object.keys(PAREDE_ZERO).sort(), 'every film of the wall once')
@@ -133,6 +145,7 @@ function check(overrides = {}) {
   const links = Object.fromEntries(tiers.map(t => [t, { mensal: '/m-' + t, anual: '/a-' + t }]))
   const { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney } = load('lib/checkoutPricing')
   const { contaDeFilmes } = load('lib/contaDeFilmes')
+  const { creditCostForDuration } = load('lib/credits/engineCost')
   for (const annual of [false, true]) {
     const tab = loader({
       react: { ...React, useState(x) { return React.useState(annual && x === false ? true : x) } },
@@ -150,6 +163,7 @@ function check(overrides = {}) {
       assert.equal(card.includes(formatCheckoutMoney('usd', ANNUAL_PRICES[t].usd)), annual, 'price ' + t)
       assert.ok(card.includes(`<b>${contaDeFilmes(TIER_CREDITS[t]).padrao60}</b>`), 'films ' + t)
       assert.ok(card.includes(String(TIER_CREDITS[t])), 'credits ' + t)
+      assert.ok(card.includes(`or ${Math.floor(TIER_CREDITS[t] / creditCostForDuration('cinematic_ai', true, 15))} Shorts of 15 s`), 'shorts ' + t)
     }
   }
 
@@ -165,7 +179,9 @@ function check(overrides = {}) {
   assert.match(render(overrides, 'ar').html, /Generate video<svg/)
   // The free film line speaks to visitors only.
   assert.match(html, /data-home-idea-free/)
-  assert.doesNotMatch(render(overrides, 'en', true).html, /data-home-idea-free/, 'account sees no visitor line')
+  const { SHOWCASE_FREE_FILM_LINE } = load('lib/home/twoDoorsShowcase')
+  assert.equal(html.includes(`<p class="hz-gratis" data-home-free="">${SHOWCASE_FREE_FILM_LINE}</p>`), !!SHOWCASE_FREE_FILM_LINE, 'free film by the button')
+  assert.doesNotMatch(render(overrides, 'en', true).html, /data-home-idea-free|data-home-free/, 'account sees no visitor line')
 }
 check()
 
@@ -177,7 +193,15 @@ const broken = [
   [F.css, '.hz .hz-criar li>span { display:block;', '.hz .hz-criar li>span { display:none;', /the line keeps its place/],
   [F.create, "removeEventListener('scroll', pede, true)", "removeEventListener('scroll', pede)", /release create/],
   [F.hooks, 'calmo?.matches === false && !poupa', 'true', /motion guard/],
-  [F.scenes, "personagem: 'orbit'", "personagem: 'nobody'", /character robo/],
+  [F.scenes, "personagem: 'otto'", "personagem: 'nobody'", /character robo/],
+  [F.scenes, "personagem: 'otto'", "personagem: 'orbit'", /own character robo/],
+  [F.scenes, "personagem: 'tilly'", "personagem: 'mia'", /own character menina/],
+  [F.cast, "originals/otto.webp", "originals/ottto.webp", /missing file/],
+  [F.cast, "bright yellow hooded raincoat", "red coat", /sheet tilly/],
+  [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
+  [F.opening, '!signedIn && SHOWCASE_FREE_FILM_LINE', 'SHOWCASE_FREE_FILM_LINE', /account sees no visitor line/],
+  [F.opening, 'data-home-free="">{SHOWCASE_FREE_FILM_LINE}', 'data-home-free="">{"1st film free"}', /free film by the button/],
+  [F.plans, 'TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS', 'TIER_CREDITS[tier] / 5', /shorts starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],

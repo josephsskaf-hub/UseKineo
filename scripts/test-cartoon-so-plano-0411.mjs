@@ -236,9 +236,9 @@ function provaDosTextos(mutar = {}) {
     const achou = h.match(CLAIM)
     exige(!achou, `página ${lang}: sem a promessa antiga (${achou?.[0] ?? ''})`)
     exige((lang === 'pt' ? /planos pagos/ : /paid plans/).test(h), `página ${lang}: diz que faz parte dos planos pagos`)
-    const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa', 'zuri', 'kiko', 'nina', 'orbit', 'yara', 'miso', 'bento', 'lila', 'theo', 'nimbo']
+    const elenco = ['leo', 'mia', 'dino', 'pip', 'bibi', 'ollie', 'preta', 'guilhermina', 'amora', 'lumi', 'fynn', 'nori', 'tico', 'pipa', 'zuri', 'kiko', 'nina', 'orbit', 'yara', 'miso', 'bento', 'lila', 'theo', 'nimbo', 'otto', 'tilly']
     const nomes = [...h.matchAll(/data-kids-character="([^"]+)"/g)].map(m => m[1])
-    exige((lang === 'pt' ? /\b24 personagens/ : /\b24 characters/).test(h) && /Guilhermina/.test(h) && nomes.length === elenco.length && elenco.every(id => nomes.includes(id)), `página ${lang}: os 24 personagens públicos`)
+    exige((lang === 'pt' ? /\b26 personagens/ : /\b26 characters/).test(h) && /Guilhermina/.test(h) && nomes.length === elenco.length && elenco.every(id => nomes.includes(id)), `página ${lang}: os 26 personagens públicos`)
     const palavras = P.kidsPageCitation(lang).answer.trim().split(/\s+/).length
     exige(palavras >= 40 && palavras <= 65, `página ${lang}: resposta curta (${palavras} palavras)`)
   }

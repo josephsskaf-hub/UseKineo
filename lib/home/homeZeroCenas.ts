@@ -22,8 +22,8 @@ export const CENAS_ZERO: readonly CenaZero[] = [
   { nome: 'tigre', tipo: 'film', frase: 'A tiger runs out of the winter forest, straight at you.', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pronto: true },
   { nome: 'astronauta', tipo: 'film', frase: 'The last astronaut walks toward a planet that should not be there.', cor: '#a9cdf5', foco: '50% 50%', focoCelular: '50% 40%', pronto: true },
   { nome: 'raposinha', tipo: 'cartoon', frase: 'A little fox crosses the night sky on a paper bird.', cor: '#7fd0ff', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'lumi', pronto: true },
-  { nome: 'robo', tipo: 'cartoon', frase: 'An old robot finds the last green leaf in the world.', cor: '#9be39a', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'orbit', pronto: true },
-  { nome: 'menina', tipo: 'cartoon', frase: 'A girl with a lantern wakes the giant of the forest.', cor: '#ffc46b', foco: '50% 40%', focoCelular: '50% 40%', personagem: 'mia', pronto: true },
+  { nome: 'robo', tipo: 'cartoon', frase: 'An old robot finds the last green leaf in the world.', cor: '#9be39a', foco: '50% 45%', focoCelular: '50% 40%', personagem: 'otto', pronto: true },
+  { nome: 'menina', tipo: 'cartoon', frase: 'A girl with a lantern wakes the giant of the forest.', cor: '#ffc46b', foco: '50% 40%', focoCelular: '50% 40%', personagem: 'tilly', pronto: true },
 ]
 
 const PASTA = '/home-zero/'

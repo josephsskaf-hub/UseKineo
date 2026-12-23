@@ -8,6 +8,7 @@ import { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney, type CheckoutTier } f
 import { contaDeFilmes } from '@/lib/contaDeFilmes'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { GRANDES_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
+import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { celular, useEmCena, useMovimento } from './emCena'
 import { Trecho } from './Parede'
@@ -63,7 +64,8 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
         const quantos = contaDeFilmes(TIER_CREDITS[tier]).padrao60
         const primeiroMes = WELCOME20_SITE_OFFER_LIVE && tier !== 'starter'
         return <article key={tier} className="hz-plano" data-tier={tier}>
-          <p className="hz-conta"><b>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}</span></p>
+          <p className="hz-conta"><b>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}
+            <small>{t('or {n} Shorts of {s} s').replace('{n}', String(Math.floor(TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS))).replace('{s}', String(SEEDANCE_SHORT_FILM_SECONDS))}</small></span></p>
           <Quadros quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} />
           <div className="hz-nome"><h3>{nome}</h3><strong>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>

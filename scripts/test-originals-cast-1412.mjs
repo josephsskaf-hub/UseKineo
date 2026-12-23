@@ -12,12 +12,12 @@ const { selectedFilmLook } = load('@/lib/cinematic/filmLook2511Server')
 const { pedidoDoStudioSimples } = load('@/lib/growth/studioSimples')
 const requested = [15,29,30,35,45,46,60,90]
 const all = K.cartoonCharacters(false)
-assert.equal(all.length,24)
+assert.equal(all.length,26)
 assert.equal(new Set(all.map(c=>c.name)).size,all.length)
 assert.equal(K.kidsCharacter('cora'),null)
-assert.equal(W.PORTRAIT_STORIES.length,10)
+assert.equal(W.PORTRAIT_STORIES.length,12)
 assert.equal(W.CARTOON_WORLDS.length,5)
-assert.equal(new Set(W.PORTRAIT_STORIES.flatMap(w=>w.paths.map(p=>p.idea))).size,30)
+assert.equal(new Set(W.PORTRAIT_STORIES.flatMap(w=>w.paths.map(p=>p.idea))).size,36)
 const from = '20000000-0000-4000-8000-000000000001'
 const ref = '30000000-0000-4000-8000-000000000002'
 let starts=0,drafts=0

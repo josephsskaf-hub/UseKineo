@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import HomeIdeaBox from '@/components/home/HomeIdeaBox'
 import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import type { ShowcaseExample, ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
 import { celular, useEmCena, useMovimento } from './emCena'
 
 const doTipo = (tipo: ShowcaseKind) => CENAS_ZERO.filter(c => c.tipo === tipo)
@@ -128,6 +128,7 @@ export default function Abertura({ signedIn, openingOwner, play }: {
               <button className="hz-vai" type="submit">{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
               {controls}
             </div>
+            {!signedIn && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{SHOWCASE_FREE_FILM_LINE}</p>}
           </form>
         </div>
         <div className="hz-escolhe">

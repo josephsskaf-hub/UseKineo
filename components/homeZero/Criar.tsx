@@ -7,7 +7,7 @@ import { celular, useEmCena } from './emCena'
 
 const cena = (nome: string) => CENAS_ZERO.find(c => c.nome === nome)!
 const FUNDOS = [cena('tigre'), cena('raposinha'), cena('astronauta')]
-const TEXTOS = ['A narrated film from one idea or script', 'Keep the same character in every episode', 'Make films from the chat']
+const TEXTOS = ['A narrated film from one idea or script', 'Turn one character into a series', 'Make films from the chat']
 
 /** Tudo que se cria aqui. A palavra acesa troca a imagem do fundo. */
 export default function Criar({ links }: { links: readonly [ReactNode, ReactNode, ReactNode] }) {
