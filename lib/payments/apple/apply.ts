@@ -121,9 +121,11 @@ async function recordPayment(p: Purchase, deps: AppleDeps): Promise<void> {
 }
 
 async function revert(p: Purchase, deps: AppleDeps, signed: string): Promise<Outcome> {
+  // 'stale' = a Apple já decidiu outra coisa depois disto: o banco não mexeu em nada.
   const r = await deps.rpc('apple_revert_transaction', {
     p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId, p_signed: signed,
   })
+  if (r.state === 'stale') return { state: 'stale', userId: p.userId }
   await deps.event('apple_refund', p.userId, `${p.environment}/${p.transactionId}`, {
     ...facts(p), credits_removed: r.credits ?? 0, plan_dropped: r.dropped ?? false, revocation_reason: p.raw.revocationReason ?? null,
   })
@@ -136,7 +138,10 @@ async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
     await deps.event('apple_purchase_ignored', p.userId, `${p.environment}/${p.transactionId}`, { ...facts(p), reason: 'sandbox_account_not_listed' })
     return { state: 'recorded', reason: 'sandbox' }
   }
-  if (p.revoked) return { ...(await revert(p, deps, p.signed)), state: 'recorded', reason: 'refunded' }
+  if (p.revoked) {
+    const r = await revert(p, deps, p.signed)
+    return { ...r, state: 'recorded', reason: r.state === 'stale' ? 'stale' : 'refunded' }
+  }
   if (p.upgraded) return { state: 'recorded', reason: 'upgraded' }
   const chave = `${p.environment}/${p.transactionId}`
   if (!p.userId) {
@@ -243,9 +248,10 @@ async function routeNotice(notice: AppleNotification, p: Purchase, renewal: Appl
       return sandboxBlocked(p, deps) ? 'sandbox' : (await revert(p, deps, signed)).state
     case 'REFUND_REVERSED': {
       if (sandboxBlocked(p, deps)) return 'sandbox'
-      await deps.rpc('apple_restore_transaction', {
+      const r = await deps.rpc('apple_restore_transaction', {
         p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId, p_signed: signed,
       })
+      if (r.state === 'stale') return 'stale'
       // Se o reembolso tinha chegado antes da compra, é agora que ela é concedida; se já existia, nada soma.
       await grant({ ...p, revoked: false }, deps)
       return 'restored'
