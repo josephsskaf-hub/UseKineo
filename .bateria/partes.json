@@ -1,0 +1,37 @@
+[
+ [
+  "test-entradas-tela-nova-1011.mjs"
+ ],
+ [
+  "test-download-celular-1911.mjs",
+  "test-download-oferta-2810.mjs",
+  "test-estreia-download-1911.mjs",
+  "test-fluxo-a-2312.mjs",
+  "test-home-ideia-library-1212.mjs",
+  "test-library-a-2312.mjs",
+  "test-library-caminho-volta-2026-08-31.mjs",
+  "test-library-error-state.mjs",
+  "test-library-moldura-nova-1211.mjs",
+  "test-library-organization-1612.mjs",
+  "test-library-search.mjs",
+  "test-library-visual-gallery.mjs",
+  "test-pilula-proximo-episodio-2026-08-31.mjs",
+  "test-script-library-private-acquisition.mjs"
+ ],
+ [
+  "test-download-nosso-1311.mjs",
+  "test-duelo-library-0912.mjs",
+  "test-fluxo-10x-0912-3-library-ep2.mjs",
+  "test-historico-render-vivo.mjs",
+  "test-idiomas-2312.mjs",
+  "test-library-aba-b-0612.mjs",
+  "test-library-cartoes-12-1211.mjs",
+  "test-library-favorites-1612.mjs",
+  "test-library-opcao-a-0412.mjs",
+  "test-library-ready-1312.mjs",
+  "test-library-shelf-1612.mjs",
+  "test-m1-segundo-filme-1212.mjs",
+  "test-pilula-render-fantasma.mjs",
+  "test-share-library-0912.mjs"
+ ]
+]
