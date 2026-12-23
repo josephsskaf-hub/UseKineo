@@ -20,6 +20,10 @@ import FilmLinkAfterDownload from '@/components/growth/FilmLinkAfterDownload'
 import { LINK_DO_FILME_0412 } from '@/lib/growth/filmLinkAfterDownload'
 import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import FilmNextSteps from '@/components/library/FilmNextSteps'
+import RoteiroLongo, { useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
+import { esquecerParte2, guardarParte2, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
+import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
@@ -2564,6 +2568,8 @@ export default function GenerateClient({
   const [authoring, setAuthoring] = useState(false)
   const approvedCompletionRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — armed only by review's Generate click
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
+  const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
+  const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   const [scriptLinkRejected, setScriptLinkRejected] = useState(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — keep the arrival idea available without sending or opening the pasted URL.
   const [originalArrivalIdea, setOriginalArrivalIdea] = useState<string | null>(null)
@@ -8841,6 +8847,71 @@ export default function GenerateClient({
     void handleAnalyze(aprovado, { afterExpandAccept: true, skipPreview: true, scriptModeOverride: 'verbatim', completionApproved: true, targetSeconds: (ajusteDuracao?.effectiveSeconds ?? duration) as Duration })
   }
 
+  // ═══ ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe em nenhuma duração da tela ═══
+  // A tela mostra o tempo real, o preço e duas saídas. Nenhum pedido sai antes do clique, e o texto inteiro continua com a pessoa.
+  const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro()
+  function medirRoteiro(texto: string, segundos: number, falaDoServidor?: number): LimiteDoRoteiro | null {
+    if (mode !== 'cinematic_ai' || !isPublicFilmEngine(aiEngine) || (aiEngine === 'hollywood' && (!kling4DispatchAvailability || kling4DispatchAvailability.paidLive))) return null // Kling 4.0 tem régua própria no servidor
+    if (voiceMode === 'characters' && voiceAvailableForFilm(segundos, texto)) return null
+    return limiteDoRoteiro({ script: texto, engine: aiEngine, language, vertical: analysis?.niche ?? null, duration: segundos,
+      opcoes: opcoesDeDuracao.map(o => o.value), saldo: credits, custo: s => costForDurationOption(s as Duration), falaDoServidor })
+  }
+  function abrirRoteiroLongo(limite: LimiteDoRoteiro, texto: string, superficie: 'studio_create' | 'server_refusal') {
+    generationInFlightRef.current = false
+    approvedCompletionRef.current = false
+    activationAutoGenerateRef.current = false
+    onboardingAutoGenerateRef.current = false
+    studioAutoFirePendingRef.current = false
+    structuredScriptRef.current = null
+    setPrompt(texto)
+    setScriptMode('verbatim')
+    setError(null)
+    setPhase('idle')
+    setRoteiroLongo({ limite, texto, superficie })
+  }
+  function seguirComRoteiro() {
+    if (!roteiroLongo) return
+    const { limite, texto } = roteiroLongo
+    setRoteiroLongo(null)
+    if (limite.tipo === 'divide' && !guardarParte2(initialUserId, limite.parte1, {
+      text: limite.parte2, engine: aiEngine, duration: limite.segundosDaParte2, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      setCaixaDoRoteiro(true)
+      setError('Your browser could not save this draft. Allow session storage and try again.')
+      return
+    }
+    const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
+    const segundos = limite.segundos as Duration
+    setCaixaDoRoteiro(false)
+    setPrompt(proximo)
+    setDuration(segundos)
+    if (searchParams?.get('studio') === '1') {
+      // O clique mostrou motor e preço: vale como o Generate do Studio. O endereço passa a dizer o texto e a duração escolhidos.
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('prompt', proximo)
+        url.searchParams.set('duration', String(segundos))
+        url.searchParams.set('script_mode', 'verbatim')
+        window.history.replaceState(null, '', url.pathname + url.search)
+        sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: aiEngine, prompt: proximo, language }))
+        studioOneClickFiredRef.current = false
+        studioAutoFirePendingRef.current = true
+      } catch { /* sem armazenamento, a pessoa confirma no Generate da tela */ }
+      consumirAutoanalyze(proximo)
+    }
+    void handleAnalyze(proximo, { fromTopic: true, skipPreview: true, scriptModeOverride: 'verbatim', targetSeconds: segundos, fixarDuracao: true })
+  }
+  function encurtarRoteiro() {
+    if (!roteiroLongo) return
+    const { texto, limite } = roteiroLongo
+    setRoteiroLongo(null)
+    setCaixaDoRoteiro(true)
+    // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
+    if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, {
+      text: texto, engine: aiEngine, duration: limite.pedida, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      window.location.assign('/create/film')
+    }
+  }
+
   async function handleAnalyze(
     overridePrompt?: string,
     opts?: {
@@ -8997,7 +9068,7 @@ export default function GenerateClient({
 
     {
       const baseChecagem = expandBaseRef.current
-      if (scriptMode === 'verbatim' && baseChecagem) {
+      if ((scriptMode === 'verbatim' || opts?.scriptModeOverride === 'verbatim') && baseChecagem) {
         // STUDIO-CONTADOR-VOZ-2026-09-28: a checagem da análise mede na MESMA régua do contador e do servidor — a voz
         // que vai narrar (persona por nicho no clássico, 2,3 no hollywood), não a da família. Antes, 3,1 aqui e 2,3 lá.
         // KINEO-PONTAS-15S-IDIOMA-2026-09-29: com `seconds`, o 15 s do Seedance mede na voz do portão, no ritmo da língua.
@@ -9031,6 +9102,14 @@ export default function GenerateClient({
         const sobePara = sobeCabeNoSaldo ? (subidaDoAutofit ? (subidaDoAutofit.para > duration ? subidaDoAutofit.para as Duration : undefined) : sobeParaBruto) : undefined // KINEO-MOTOR-15S-1510
         if (subidaDoAutofit) avisarSubidaSegura(subidaDoAutofit, 'autofit') // KINEO-MOTOR-15S-1510
         if (sobeParaBruto !== undefined && sobePara === undefined && contaPagaNaSubida === false && duration === SEEDANCE_SHORT_SECONDS && mode === 'cinematic_ai' && aiEngine === 'seedance' && !roteiroCabeNoFilmeCurto(baseChecagem, SEEDANCE_SHORT_SECONDS, language)) modoDoTextoNoCurto = 'ai' // KINEO-MOTOR-15S-1510 — fica em 15 s e o roteiro cabe nele (o escritor do 15 s), em vez de 422 "pick 35 s"
+        // ROTEIRO-LONGO-2312 — vindo do Studio, o filme sai na duração do endereço (o preço que a pessoa viu): a subida automática é
+        // desfeita depois, e o servidor recusaria. Fora dele, vale a duração já ajustada.
+        if ((opts?.scriptModeOverride ?? modoDoTextoNoCurto ?? scriptMode) === 'verbatim') {
+          const alvoReal = searchParams?.get('studio') === '1' || opts?.targetSeconds !== undefined ? alvoAnalise : sobePara ?? alvoAnalise
+          const limite = medirRoteiro(baseChecagem, alvoReal)
+          if (limite) { abrirRoteiroLongo(limite, baseChecagem, 'studio_create'); return }
+          esquecerParte2(initialUserId, baseChecagem)
+        }
         if (sobePara !== undefined) {
           setDuration(sobePara)
           alvoAnalise = sobePara
@@ -10995,6 +11074,12 @@ export default function GenerateClient({
           offerScriptCompletion(Number(data?.speechSeconds) || 0, Number(data?.missingWords) || 0, typeof data?.wordsPerSecond === 'number' ? data.wordsPerSecond : undefined) // KINEO-REGUA-DO-PORTAO-0812
           return
         }
+        // ROTEIRO-LONGO-2312 — a medida do servidor manda quando a da tela disse que cabia: o mesmo aviso, com o texto inteiro de volta.
+        if (res.status === 422 && (data?.reason === 'script_too_long_for_duration' || data?.reason === 'script_too_long_for_short_film')) {
+          const inteiro = trimmed
+          const limite = medirRoteiro(inteiro, cinematicPayload.duration, Number(data.speech_seconds ?? data.est_speech_seconds) || undefined)
+          if (limite) { abrirRoteiroLongo(limite, inteiro, 'server_refusal'); return }
+        }
         // KINEO-PROMPT-LONGO-0312 — a rota recusou pelo tamanho (reason 'prompt_too_long', max_chars): a frase do servidor diz o limite e o tamanho; a tela volta
         // ao início com o texto na caixa (como a recusa de tamanho da análise), não à falha vermelha.
         if (res.status === 400 && data?.reason === 'prompt_too_long') {
@@ -12049,6 +12134,15 @@ export default function GenerateClient({
     })
   }
 
+  /** ROTEIRO-LONGO-2312 — este filme é a parte 1 de um roteiro dividido: o próximo é a parte 2, com as palavras da pessoa, na caixa do Film. */
+  function abrirParte2(): boolean {
+    if (!parte2DoFilme(initialUserId, lastFastRenderRef.current?.topic)) return false
+    void trackEvent('script_part_2_opened', { surface: 'done_screen', video_id: publicVideoId ?? null })
+    handleReset()
+    router.push('/create/film')
+    return true
+  }
+
   function handleContinueSeries(
     seed: string | null | undefined,
     source: SeriesContinuationSource,
@@ -12061,6 +12155,7 @@ export default function GenerateClient({
   ) {
     // KINEO-PROXIMO-EPISODIO-0111 (revisão 2) — com o próximo episódio sendo escrito, outro clique não grava evento nem navega.
     if (proximoEpisodioOcupado()) return
+    if (source === 'done_screen_top' && abrirParte2()) return // ROTEIRO-LONGO-2312
     const nextPrompt = buildSeriesContinuationPrompt(seed)
     if (!nextPrompt) {
       handleReset()
@@ -13590,6 +13685,12 @@ export default function GenerateClient({
     if (nextEpisodeAskedForRef.current === chave) return
     if (base && nextEpisodeAskedForRef.current === base) return
     nextEpisodeAskedForRef.current = chave
+    // ROTEIRO-LONGO-2312 — a parte 2 já está escrita pela pessoa: nenhum escritor é chamado.
+    const segunda = parte2DoFilme(initialUserId, inputs?.topic)
+    if (segunda) {
+      setNextEpisode({ title: roteiroCopy('parte2'), script: segunda.text, parentId: videoId })
+      return
+    }
     let cancelado = false
     setNextEpisodeLoading(true)
     // Instrumentação (o ponto cego de 30 dias): sem `requested`/`ready`/
@@ -13715,6 +13816,7 @@ export default function GenerateClient({
 
   function startNextEpisode(options?: { trialRepeat?: boolean }) {
     if (!nextEpisode) return
+    if (abrirParte2()) return // ROTEIRO-LONGO-2312
     trackEvent('next_episode_clicked', { title: nextEpisode.title.slice(0, 80) })
     let duracaoDoEpisodio: Duration = duration
     let seedanceNoEpisodio = mode === 'cinematic_ai' && aiEngine === 'seedance'
@@ -15221,6 +15323,7 @@ export default function GenerateClient({
       (phase === 'options' && studioAutoFirePendingRef.current)) &&
     !error &&
     !showUpgradeModal &&
+    !roteiroLongo && !(caixaDoRoteiro && phase === 'idle') && // ROTEIRO-LONGO-2312
     !engineFit // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
   ) {
     return naLingua(
@@ -15526,6 +15629,7 @@ export default function GenerateClient({
           </div>
         </div>
       )}
+      {roteiroLongo && <RoteiroLongo limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (
         <section role="status" className="gv-card rounded-2xl p-5 mb-6">
@@ -16707,6 +16811,8 @@ export default function GenerateClient({
               const reguaVoz = reguaDoServidorNaTela({ engine: motorContador, script: prompt, language, vertical: analysis?.niche ?? null, seconds: duration, curtas: curtasOk }) // KINEO-DURACOES-CURTAS-2026-09-29: + curtas
               const veredito = contadorVoz({ script: prompt, regua: reguaVoz, requestedSeconds: duration })
               if (!veredito) return null
+              const limiteDaCaixa = medirRoteiro(prompt, duration) // ROTEIRO-LONGO-2312 — a tela não oferece 90 s nem corta o fim
+              if (limiteDaCaixa) return <p className="text-sm mt-1.5" role="status" data-contador-voz="too_long">{dicaDoRoteiro(limiteDaCaixa)}</p>
               const frase = fraseDoContador(veredito, reguaVoz.persona ? reguaVoz.persona.name : null, motorContador)
               return (
                 <p className="text-xs mt-1.5" data-contador-voz={veredito.kind} style={{ color: frase.tone === 'ok' ? '#4ade80' : frase.tone === 'warn' ? '#fbbf24' : '#5cb3ff', fontWeight: 700, maxWidth: 830 }}>

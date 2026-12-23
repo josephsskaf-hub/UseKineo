@@ -32,6 +32,7 @@ export function PassosDoStudio({ c, preco }: { c: CaixaNaMoldura; preco: number 
       <p className="rc-muted"><label htmlFor="sm-idea">What story would you like to tell?</label></p>
       <textarea id="sm-idea" ref={c.caixa} className="ct-idea" data-testid="studio-moldura-idea" value={c.texto} placeholder="One idea is enough. A finished film comes out: voiced, scored and captioned." onChange={e => c.escrever(e.target.value)} />
       {c.aviso ? <p className="ct-alert" role="alert">{c.aviso}</p> : null}
+      {c.dica ? <p role="status">{c.dica}</p> : null}
       <span className="ct-count" aria-live="off">{c.texto.trim().length} / {c.limiteMax}</span>
       {c.filmStylePicker}
       {c.filmVoicePicker}

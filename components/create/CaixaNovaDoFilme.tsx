@@ -222,7 +222,7 @@ export default function CaixaNovaDoFilme({ c, preco, showRecreate, showClip, ref
           foto={modoGratis ? null : { tipo: 'settings', rotulo: CAIXA_NOVA_FOTO_FILME.rotulo, dica: CAIXA_NOVA_FOTO_FILME.dica }}
           chips={chipsDoFilme(c, advanced, t).map(ch => ({ ...ch, aoAbrir: () => { setUsouAjustes(true); ch.aoAbrir?.() } }))}
           chipsRecolhidos={modoGratis ? { rotulo: t('Advanced options'), aoAbrir: () => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: Boolean(c.texto.trim()) }) } } : undefined}
-          ideias={<>{ideias}{avisoGratis}</>}
+          ideias={<>{ideias}{avisoGratis}{c.dica ? <p className="cx-gratis-aviso" role="status">{c.dica}</p> : null}</>}
           depoisDosAjustes={<><p className="cx-linha-filme" data-cx-linha-filme="">{c.firstFilmFree ? 'Free 15s film · voiced, scored & captioned automatically' : t('Voiced, scored and captioned automatically')}</p>{standardOffer && <p className="cx-linha-filme" data-standard-film-15s="">{standardOffer}.</p>}</>}
           gerar={{ aoClicar: gerar, disabled: advanced.blocked, custo: c.checkingAccount || (c.firstFilmFree && !advanced.surcharge) || preco === null ? null : preco + advanced.surcharge, label: c.firstFilmFree && !advanced.surcharge ? 'First film free' : c.checkingAccount ? 'Checking credits…' : undefined, checking: c.checkingAccount, testId: 'studio-simple-generate' }}
           confianca={c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA}

@@ -21,7 +21,7 @@ import { nomeDoMotorEscolhido, pedidoDoStudioSimples, type FilmeDaCaixa } from '
 import { EVENTO_DA_LINHA, LINHA_DO_FILME_GRATIS, filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes' // KINEO-CAIXA-GRATIS-VISIVEL-0411
 import { contaPagaDoSaldo } from '@/lib/create/filmNaMoldura' // KINEO-STUDIO-NA-MOLDURA-ABRE-1011
-import { durationOnSwitch, motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
+import { custoDoMotor, durationOnSwitch, motorGeravel, motoresCandidatos, duracoesDoMotor, flagsDoCorpo, kling4AoVivo, motoresOpcionais, type FlagsDoSeletor, type OpcaoDeMotor } from '@/lib/create/motorOpcional' // KINEO-MOTOR-OPCIONAL-1011
 import { MAX_NEW_FILM_SECONDS, publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import { rebaseKling4Lease } from '@/lib/kling4PaidPresentation' // KINEO-MOTOR-OPCIONAL-1011 — a mesma leitura do Kling 4.0 que o Studio antigo faz
 import { KineoBrandIcon } from '@/components/KineoBolt' // KINEO-CELULAR-A-0611
@@ -42,6 +42,11 @@ import { suggestedFilmLook, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
 import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
+import RoteiroLongo, { useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
+import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
+import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
+import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
+import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 
 const CSS = `
@@ -122,6 +127,8 @@ export interface CaixaNaMoldura {
   motor: string; texto: string; escrever: (v: string) => void; caixa: RefObject<HTMLTextAreaElement>; aviso: string | null; limiteMax: number
   duracao: number; opcoesDuracao: readonly number[]; setDuracao: (d: number) => void; formato: string; formatos: readonly string[]; setFormato: (f: string) => void
   lingua: string; setLingua: (l: string) => void; palavraPorPalavra: boolean; setPalavraPorPalavra: (v: boolean) => void; maisOpcoes: string; temFilmeGratis: boolean; gerar: () => void
+  /** ROTEIRO-LONGO-2312 — orientação sobre o tamanho do roteiro. Não é erro. */
+  dica?: string | null
   /** KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — a MESMA leitura de /api/credits que a linha do filme grátis; true só com prova de plano pago. */
   contaPaga: boolean
   /** KINEO-MOTOR-OPCIONAL-1011 — a escolha OPCIONAL de motor (só na moldura). null = ainda não aberta / lendo; [] com estado 'falhou' = só o padrão. */
@@ -170,6 +177,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }))
   }} />
   const actor = useAccountActor()
+  const roteiroCopy = useRoteiroCopy(), dicaDoRoteiro = useDicaDoRoteiro() // ROTEIRO-LONGO-2312
   const homeIdea = useRef(false)
   const restoredDraft = useRef<string>()
   const homeIdeaActor = useRef<string | null | undefined>(undefined)
@@ -185,6 +193,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [folha, setFolha] = useState(false)
   const [aviso, setAviso] = useState<string | null>(entry?.adjustment || null)
   const [temFilmeGratis, setTemFilmeGratis] = useState(false) // KINEO-CAIXA-GRATIS-VISIVEL-0411 — só com prova do servidor; desconhecido = não mostra
+  const [saldo, setSaldo] = useState<number | null>(null) // ROTEIRO-LONGO-2312 — da mesma leitura de /api/credits
   const [contaPaga, setContaPaga] = useState(false) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — só com prova do servidor (contaPagaNaTela); desconhecido = false
   // KINEO-MOTOR-OPCIONAL-1011 [fundador 10/11: "se a pessoa quiser escolher, ela tem que ter essa opção"] — SÓ na moldura: o motor escolhido no
   // passo Details (padrão = o do link). Sem moldura, o motor é o do link, como sempre. As flags do seletor (o MESMO /api/me/credits do Studio
@@ -251,6 +260,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     void fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
+        if (vivo && typeof d?.credits === 'number') setSaldo(d.credits)
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
         if (!vivo || !filmeGratisNaCaixa(d)) return
@@ -316,6 +326,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const saved = libraryReturn ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
+    // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
+    const segunda = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim()
+      ? parte2Guardada(actor) : null
+    if (segunda) {
+      homeIdeaActor.current = actor
+      touched.current = true
+      setEscolhido(segunda.engine === 'hollywood' ? 'hollywood' : 'seedance')
+      setTexto(segunda.text); setFormato(segunda.aspect); setDuracao(segunda.duration); setLingua(segunda.language); setPalavraPorPalavra(true)
+      if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: false })
+      setDica(roteiroCopy('pronta'))
+      return
+    }
     if (!saved) {
       if (draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
       return
@@ -329,6 +351,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
     setTexto(saved.text); setFormato(saved.aspect); setDuracao(Math.min(saved.duration, MAX_NEW_FILM_SECONDS)); setLingua(saved.language)
     setPalavraPorPalavra(saved.verbatim)
+    if (saved.verbatim && !saved.dialogue) {
+      const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
+      if (longo) setDica('medir')
+    }
     if (showFilmStyle && ['photoreal', 'animated3d', 'anime'].includes(saved.look ?? '') && saved.look) setStyleChoice({ initial: saved.look, chosen: saved.look, changed: false })
     if (saved.dialogue && filmVoiceEnabled()) {
       setVoiceMode('characters')
@@ -404,6 +430,46 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     return { draft, fromHome: homeIdea.current }
   }
+  // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de qualquer espera.
+  function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number }): LimiteDoRoteiro | null {
+    if (f.motor !== 'seedance' && f.motor !== 'hollywood') return null
+    if (f.motor === 'hollywood' && (!moldura || !kling4 || kling4AoVivo(kling4))) return null // Kling 4.0 tem régua própria no servidor
+    return limiteDoRoteiro({
+      script: f.texto, engine: f.motor, duration: f.duracao, opcoes: f.opcoes, saldo,
+      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto', texto: f.texto, motor: f.motor }).language,
+      custo: s => custoDoMotor(f.motor, s) + (f.extra?.(s) ?? 0),
+    })
+  }
+  const [dica, setDica] = useState<string | null>(null) // 'medir' = enquanto a pessoa encurta, a frase acompanha o texto e some quando cabe
+  const limiteAoEncurtar = dica === 'medir' && palavraPorPalavra ? medirRoteiro({ texto, motor, duracao, lingua, opcoes: opcoesDuracao }) : null
+  const dicaNaTela = dica === 'medir' ? limiteAoEncurtar && dicaDoRoteiro(limiteAoEncurtar) : dica
+  const [longo, setLongo] = useState<{ limite: LimiteDoRoteiro; paths: string[]; atual: () => boolean } | null>(null)
+  const seguirCom = useRef<{ texto: string; duracao: number; paths: string[]; atual: () => boolean } | null>(null)
+  function seguirComRoteiro() {
+    if (!longo) return
+    const { limite, paths, atual } = longo
+    const proximo = limite.tipo === 'divide' ? limite.parte1 : texto
+    if (limite.tipo === 'divide' && !guardarParte2(actor, limite.parte1, {
+      text: limite.parte2, look: selectedLook, engine: motor, duration: limite.segundosDaParte2, aspect: formato, language: lingua, verbatim: true, dialogue: null })) {
+      setLongo(null); setAviso('Your browser could not save this draft. Allow session storage and try again.')
+      return
+    }
+    seguirCom.current = { texto: proximo, duracao: limite.segundos, paths, atual }
+    touched.current = true
+    setLongo(null); setAviso(null); setDica(null); setTexto(proximo); setDuracao(limite.segundos)
+  }
+  useEffect(() => {
+    const s = seguirCom.current
+    if (!s || s.texto !== texto || s.duracao !== duracao) return
+    seguirCom.current = null
+    void gerarComReferencias(s.paths, s.atual)
+  })
+  function encurtarRoteiro() {
+    if (!longo) return
+    setDica('medir'); setLongo(null)
+    window.requestAnimationFrame(() => caixa.current?.focus())
+  }
+  const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
     const idea = entry && palavraPorPalavra ? texto : texto.trim()
@@ -456,6 +522,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       }
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
+    if (palavraPorPalavra && effectiveVoice !== 'characters') {
+      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : 0 })
+      if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
+      esquecerParte2(actor, idea)
+    }
     if (firstFilmFree) {
       if (verifyingOffer.current) return
       verifyingOffer.current = true
@@ -492,7 +563,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
-    const escrever = (v: string) => { typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
+    const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
     // KINEO-MOTOR-OPCIONAL-1011 — abrir a linha lê as flags uma vez; falhou = só o padrão (falha fechada, como o picker do Studio).
     const abrirMotores = () => {
       if (entry?.visitor) { setMotoresEstado('falhou'); return }
@@ -517,7 +588,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 
-    return <>{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto, escrever, caixa, aviso, limiteMax: limite.max, duracao, opcoesDuracao,
+    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       lingua, setLingua: l => { touched.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
@@ -528,6 +599,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     <div className={siteNovoActive ? 'ksx edition-palette site-film-edition' : 'ksx'} data-testid="studio-simples">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + CREATE_EDITION_CSS }} />}
+      {avisoDoRoteiro}
       <nav className="ksx-chips" aria-label="What to make">
         {PRODUTOS.map((p) => p.href
           ? <a key={p.rotulo} className="ksx-chip" href={p.href} data-kineo={`studio-simple-${p.rotulo.toLowerCase()}`}><img src={p.img} alt="" loading="lazy" /><b>{p.rotulo}</b></a>
@@ -550,6 +622,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         {filmStylePicker}
         {filmVoicePicker}
         {aviso ? <p className="ksx-msg" role="alert">{aviso}</p> : null}
+        {dicaNaTela ? <p className="ksx-gratis" role="status">{dicaNaTela}</p> : null}
         <div className="ksx-row">
           <button type="button" className="ksx-set" data-testid="studio-simple-settings" aria-haspopup="dialog" onClick={() => setFolha(true)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" strokeLinecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h1M7 12h7"></path><circle cx="11" cy="4" r="2"></circle><circle cx="5" cy="12" r="2"></circle></svg>Settings<span className="ksx-set-v">{duracao} s · {formato}</span></button>
           <button type="button" className="ksx-go" data-testid="studio-simple-generate" aria-label="Generate" onClick={gerar}>Generate</button>

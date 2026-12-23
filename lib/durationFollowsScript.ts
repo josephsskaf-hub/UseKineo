@@ -30,7 +30,7 @@ export const CAPACIDADE_NATURAL_DA_VOZ_1112 = 1.10
 // recusa ANTES do custo, do claim e do débito, dizendo a duração que cabe. A tela pode subir o seletor e o preço antes (o pedido então já
 // chega com 60 s e passa). 35 s com 40 s de fala (×1,14) segue: a voz acelera e cabe.
 export const RECUSA_FALA_MAIOR_FATOR_1112 = 1.25
-export function recusaPorFalaMaior1112(a: { speechSeconds: number; requestedSeconds: number; duracoes: readonly number[]; fator?: number }): { precisa: number; falaSegundos: number } | null {
+export function recusaPorFalaMaior1112(a: { speechSeconds: number; requestedSeconds: number; duracoes: readonly number[]; fator?: number }): { precisa: number; falaSegundos: number; nenhumaCabe: boolean } | null {
   const fator = a.fator ?? RECUSA_FALA_MAIOR_FATOR_1112
   const fala = Number(a.speechSeconds)
   const pedida = Number(a.requestedSeconds)
@@ -38,9 +38,11 @@ export function recusaPorFalaMaior1112(a: { speechSeconds: number; requestedSeco
   if (fala <= pedida * fator) return null // cabe (com a voz acelerada até ×1,25)
   const ofertas = a.duracoes.filter((d) => Number.isFinite(d) && d > 0).sort((x, y) => x - y)
   const cabe = ofertas.find((d) => d > pedida && fala <= d * fator)
-  return { precisa: cabe ?? (ofertas[ofertas.length - 1] ?? pedida), falaSegundos: Math.round(fala) }
+  return { precisa: cabe ?? (ofertas[ofertas.length - 1] ?? pedida), falaSegundos: Math.round(fala), nenhumaCabe: cabe === undefined }
 }
-export function mensagemDaRecusaPorFalaMaior1112(precisa: number): string {
+/** ROTEIRO-LONGO-2312 — quando nem a maior duração cabe, a frase diz isso: mandar escolher a maior levaria à mesma recusa. */
+export function mensagemDaRecusaPorFalaMaior1112(precisa: number, semDuracaoQueCaiba?: { falaSegundos: number }): string {
+  if (semDuracaoQueCaiba) return `Your script takes about ${semDuracaoQueCaiba.falaSegundos} s to read aloud and the longest film is ${precisa} s. Shorten the script or split it into parts. Nothing was charged.`
   return `Your script needs about ${precisa} s — choose ${precisa} s (or shorten the script). Nothing was charged.`
 }
 
