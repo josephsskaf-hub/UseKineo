@@ -2,6 +2,8 @@
 
 import { SITE_NOVO_SALVIA_0712 } from '@/lib/siteNovoSalvia0712'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
+import { FLUXO_A_RELEASE } from '@/lib/create/release' // a roupa do fluxo em tela cheia nos planos: só desenho
+import '@/components/fluxoA/planos.css'
 import { SiteNovoProvider } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
@@ -1498,7 +1500,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   }, [siteNovoActive])
   const visibleFaqs = watchPricing ? FAQS : FAQS.filter(item => ['Do I need a credit card to start?', 'How fast are videos generated?', 'How do credits work?'].includes(item.q))
   const pageBody = (
-    <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`}>
+    <div className={`pricing-blue ${siteNovoActive ? 'edition-palette edition-pricing ' : ''}${watchPricing ? 'pricing-watch ' : ''}min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans`} data-fluxo-a={FLUXO_A_RELEASE === 'public' ? '' : undefined}>
       {siteNovoActive && <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + EDITION_PRICING_CSS }} />}
       {/* KINEO-WELCOME20-FAIXA-2026-10-09 — a oferta na faixa do topo (fundador, print de referência): o botão leva ao mensal e
           aos planos, onde o botão do Creator/Studio aplica o WELCOME20. Some para assinante e para quem chegou com outro cupom. */}

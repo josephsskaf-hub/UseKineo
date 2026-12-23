@@ -1,0 +1,85 @@
+/* Planos dentro do fluxo: só a roupa. Preço, moeda, ordem, botões e destino são os de sempre. */
+
+/* Film: a janela de planos que abre quando falta saldo */
+main[data-fluxo-a-filme] > [role=dialog]:has(> div #upgrade-modal-title) { max-width:none!important; width:auto; margin:0!important; padding:clamp(12px,3vw,40px)!important; align-items:safe center!important; background:rgba(3,5,6,.72)!important; -webkit-backdrop-filter:blur(18px)!important; backdrop-filter:blur(18px)!important; font-family:Manrope,"Segoe UI",Arial,sans-serif; }
+main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) { max-width:1120px!important; border:0!important; border-radius:28px!important; background:var(--folha)!important; box-shadow:0 40px 120px rgba(0,0,0,.6)!important; }
+main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) > div > div:first-child { border:0!important; background:#0b0f11!important; padding:28px!important; gap:16px!important; }
+main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) > div > div:first-child > div:has(video) { border:0!important; border-radius:18px!important; }
+main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) > div > div:first-child span { font-size:13px!important; letter-spacing:0!important; font-weight:700!important; border:0!important; }
+main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) > div > div:last-child { padding:clamp(22px,2.6vw,38px)!important; }
+main[data-fluxo-a-filme] #upgrade-modal-title { font:500 clamp(30px,2.6vw,44px)/1.05 Manrope,"Segoe UI",Arial,sans-serif!important; letter-spacing:-.045em!important; }
+main[data-fluxo-a-filme] #upgrade-modal-title + p { font-size:16px!important; color:var(--soft)!important; margin-bottom:20px!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1] { padding:0 0 20px!important; border:0!important; border-bottom:1px solid var(--fio)!important; border-radius:0!important; background:none!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1] > span:first-child { background:none!important; color:var(--luz)!important; font-size:13px!important; letter-spacing:.02em!important; font-weight:700!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1] > strong { font-size:21px!important; font-weight:600!important; letter-spacing:-.02em; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1] > span { font-size:15px!important; color:var(--soft)!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1-starter] { min-height:60px; border-radius:999px!important; background:var(--luz)!important; color:#0a0d0f!important; padding:12px 28px!important; box-shadow:0 0 44px -10px var(--luz)!important; text-align:center!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1-starter] span { color:#0a0d0f!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1-starter] span:first-child { font-size:18px!important; font-weight:700!important; }
+main[data-fluxo-a-filme] [data-kineo=parede-v1-starter] span:last-child { font-size:14px!important; }
+main[data-fluxo-a-filme] :is([data-kineo=parede-v1-creator],[data-kineo=parede-v1-studio]) { min-height:44px; font-size:15px!important; color:var(--ink)!important; text-underline-offset:4px; }
+main[data-fluxo-a-filme] [data-fa-linha] { min-height:84px; margin:0!important; padding:16px 20px!important; border:0!important; border-radius:20px!important; background:rgba(255,255,255,.055)!important; text-align:start!important; transition:background .2s; }
+main[data-fluxo-a-filme] [data-fa-linha]:hover { background:rgba(255,255,255,.1)!important; }
+main[data-fluxo-a-filme] [data-fa-linha=recomendado] { background:color-mix(in srgb,var(--luz) 15%,#12171a)!important; }
+main[data-fluxo-a-filme] [data-fa-selo] { top:-11px!important; left:auto!important; inset-inline-start:20px; background:var(--luz)!important; color:#0a0d0f!important; font-size:12px!important; letter-spacing:.01em!important; font-weight:700!important; padding:3px 11px!important; }
+main[data-fluxo-a-filme] [data-fa-linha] > [data-fa-texto] > span:first-child { font-size:19px!important; font-weight:600!important; letter-spacing:-.02em; color:var(--ink)!important; }
+main[data-fluxo-a-filme] [data-fa-linha] > [data-fa-texto] > span:first-child span { color:var(--ink)!important; font-weight:600!important; }
+main[data-fluxo-a-filme] [data-fa-linha] > [data-fa-texto] > span:nth-child(n+2) { font-size:14px!important; font-weight:500!important; color:var(--soft)!important; }
+main[data-fluxo-a-filme] [data-fa-linha] > [data-fa-acao] { padding:12px 20px!important; border-radius:999px!important; font-size:15px!important; font-weight:700!important; background:rgba(255,255,255,.12)!important; color:var(--ink)!important; }
+main[data-fluxo-a-filme] [data-fa-linha=recomendado] > [data-fa-acao] { background:var(--luz)!important; color:#0a0d0f!important; }
+
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] [data-kineo=parede-v1] > button[data-kineo=parede-v1-starter] { border-radius:999px!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] [data-kineo=parede-v1] > div { flex-wrap:wrap; gap:4px 20px!important; margin-top:12px!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] [data-kineo=parede-v1] > div button { white-space:nowrap; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] [data-kineo=parede-v1] ~ div:has(> b) { padding:0!important; border:0!important; background:none!important; font-size:15px!important; color:var(--soft)!important; margin-bottom:26px!important; }
+main[data-fluxo-a-filme][data-fluxo-a-filme][data-fluxo-a-filme] [data-fa-linha] > [data-fa-texto] > span:first-child span span { font-size:14px!important; font-weight:500!important; color:var(--soft)!important; }
+
+/* Film: a outra janela de planos (a da compra depois do filme) usa a mesma roupa */
+main[data-fluxo-a-filme] > [role=presentation]:has([data-conversion-upgrade]) { max-width:none!important; margin:0!important; }
+main[data-fluxo-a-filme] [data-conversion-upgrade] { --accent:var(--luz); --sp-action:var(--luz); --sp-action-ink:#0a0d0f; --on-accent:#0a0d0f; --sp-paper:var(--folha); --sp-rule:var(--fio); border:0!important; border-radius:28px!important; background:var(--folha)!important; }
+main[data-fluxo-a-filme] [data-conversion-upgrade] :is(h2,h3) { font-family:Manrope,"Segoe UI",Arial,sans-serif!important; font-weight:500!important; letter-spacing:-.035em!important; }
+main[data-fluxo-a-filme] [data-conversion-upgrade] h2 { font-size:clamp(28px,2.4vw,40px)!important; }
+
+/* Cartoon: a mesma janela, com a luz do fluxo no lugar do âmbar */
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] { color-scheme:dark; --ink:#eef1f3; --soft:rgba(226,232,236,.74); --paper:#12171a; --tile:#1b2226; --line:rgba(255,255,255,.14); --focus:#7fd0ff; --wash:#17303d; width:min(1120px,94vw); border:0; border-radius:28px; color:var(--ink); background:var(--paper); box-shadow:0 40px 120px rgba(0,0,0,.6); }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading]::backdrop { background:rgba(3,5,6,.66); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+html:has(main.fa) #cartoon-plan-heading { font-weight:500; letter-spacing:-.045em; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption :is(span,strong) { color:#fff; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption strong { font-weight:500; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figcaption span { letter-spacing:.02em; text-transform:none; font-size:14px; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figure[data-sample] button[class][class] svg { color:#0a0d0f; background:#7fd0ff; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] figure[data-sample] button[class][class] { border-color:rgba(255,255,255,.3); }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label { border-color:transparent; border-radius:18px; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label[data-selected=true] { border-color:var(--focus); }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button { border-radius:999px; background:#7fd0ff; color:#0a0d0f; font-weight:700; }
+html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button:hover { background:#a8dfff; }
+@media (min-width:1100px) {
+  html:has(main.fa) #cartoon-plan-heading { font-size:44px; }
+  html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] > div > section { padding:44px 44px 24px; }
+  html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label { min-height:84px; padding:16px 20px; }
+  html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset label strong { font-size:19px; font-weight:600; }
+  html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] fieldset + div > button { min-height:60px; font-size:18px; }
+}
+
+/* A página de planos: a mesma letra e a mesma luz do resto do site */
+html .edition-pricing.edition-pricing[data-fluxo-a] :is(h1,h2,h3,.pv-name,.pricing-plan-entry-price strong) { font-family:Manrope,"Segoe UI",Arial,sans-serif!important; font-weight:500!important; letter-spacing:-.045em; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-heading { border-top:0; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-list > li { border-radius:24px; border-color:transparent; padding:28px; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-plan :is(h3) { font-size:34px; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-price strong { font-size:56px; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-choose { min-height:56px; border-radius:999px; font-size:17px; font-weight:700; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-list .plan-film-example figure { border-radius:16px; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .inline-flex:has(> button.rounded-full), html .edition-pricing.edition-pricing[data-fluxo-a] .inline-flex > button.rounded-full { border-radius:999px; }
+html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-list > li[aria-current=true] { box-shadow:none; border-color:var(--sp-action); }
+html:not([data-theme=light]) .edition-pricing.edition-pricing[data-fluxo-a], html:not([data-theme=light]) .edition-pricing[data-fluxo-a] :is(.edition-palette,.edition-pricing,.recreate) { --sp-base:#050607; --sp-paper:#12171a; --sp-rule:rgba(255,255,255,.14); --sp-text:#eef1f3; --sp-muted:rgba(226,232,236,.72); --sp-action:#8fd4dc; --sp-action-ink:#0a0d0f; --rc-accent:#8fd4dc; --film-base:#050607; }
+@media (max-width:760px) {
+  main[data-fluxo-a-filme] > [role=dialog]:has(> div #upgrade-modal-title) { padding:10px!important; align-items:flex-start!important; }
+  main[data-fluxo-a-filme] [role=dialog] > div:has(#upgrade-modal-title) { border-radius:22px!important; }
+  main[data-fluxo-a-filme] [data-fa-linha] { padding:16px!important; gap:10px!important; }
+  main[data-fluxo-a-filme] [data-fa-linha] > [data-fa-acao] { padding:12px 15px!important; }
+  html:has(main.fa) dialog[aria-labelledby=cartoon-plan-heading] { width:min(450px,96vw); border-radius:22px; }
+  html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-list > li { border-radius:20px; padding:18px; }
+  html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-plan h3 { font-size:24px; }
+  html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-price strong { font-size:32px; }
+  html .edition-pricing.edition-pricing[data-fluxo-a] .pricing-plan-entry-choose { min-height:48px; padding-inline:16px; font-size:15px; }
+}

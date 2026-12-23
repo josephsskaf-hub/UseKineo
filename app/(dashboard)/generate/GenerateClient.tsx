@@ -24447,6 +24447,7 @@ function UpgradeModal({
                   }
                   onUpgrade(tier)
                 }}
+                data-fa-linha={recommendedForRequest || recommended ? 'recomendado' : ''}
                 style={{
                   position: 'relative',
                   width: '100%',
@@ -24473,7 +24474,7 @@ function UpgradeModal({
                 }}
               >
                 {recommended && (
-                  <span
+                  <span data-fa-selo=""
                     style={{
                       position: 'absolute',
                       top: -9,
@@ -24492,7 +24493,7 @@ function UpgradeModal({
                     {recommendedForRequest ? 'FINISHES THIS VIDEO' : 'MOST POPULAR'}
                   </span>
                 )}
-                <span style={{ minWidth: 0 }}>
+                <span data-fa-texto="" style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: 900, color: '#F1F5F9', fontSize: '0.98rem' }}>
                     {plan.name}{' '}
                     <span style={{ color: recommendedForRequest ? '#6ee7b7' : recommended ? '#5cb3ff' : '#86868b', fontWeight: 800 }}>
@@ -24519,7 +24520,7 @@ function UpgradeModal({
                     </span>
                   )}
                 </span>
-                <span
+                <span data-fa-acao=""
                   style={{
                     flexShrink: 0,
                     padding: '8px 14px',
