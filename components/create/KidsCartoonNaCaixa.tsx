@@ -7,10 +7,12 @@ import type { ComponentProps } from 'react'
 import KidsCartoonTemplate from '@/components/kidsCartoon/KidsCartoonTemplate'
 import { cartoonArrival } from '@/lib/create/cartoonWorld'
 import CaixaNovaDoCartoon from './CaixaNovaDoCartoon'
+import CartoonNoFluxo from '@/components/fluxoA/CartoonNoFluxo'
 
-type Props = Omit<ComponentProps<typeof KidsCartoonTemplate>, 'moldura'> & { showRecreate: boolean; showClip: boolean }
+type Props = Omit<ComponentProps<typeof KidsCartoonTemplate>, 'moldura'> & { showRecreate: boolean; showClip: boolean; fluxoA?: boolean }
 
-export default function KidsCartoonNaCaixa({ showRecreate, showClip, ...editor }: Props) {
+export default function KidsCartoonNaCaixa({ showRecreate, showClip, fluxoA = false, ...editor }: Props) {
+  const Casca = fluxoA ? CartoonNoFluxo : CaixaNovaDoCartoon
   const start = cartoonArrival(editor.personagemInicial, editor.ideiaInicial)
-  return <KidsCartoonTemplate {...editor} {...start} moldura={k => <CaixaNovaDoCartoon k={k} showRecreate={showRecreate} showClip={showClip} />} />
+  return <KidsCartoonTemplate {...editor} {...start} fluxoA={fluxoA} moldura={k => <Casca k={k} showRecreate={showRecreate} showClip={showClip} />} />
 }

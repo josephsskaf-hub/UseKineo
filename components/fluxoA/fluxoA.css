@@ -189,3 +189,67 @@ main.fa.fa::before { content:none; }
   .fa .fa-baralho[data-filmando] .fa-carta::after { animation:none!important; }
   @keyframes fa-some { from { opacity:0; } }
 }
+
+/* Cast: fatias que se abrem */
+.fa .fa-elenco { grid-column:2; grid-row:1; align-self:stretch; min-height:0; }
+.fa .fa-elenco .toon-cast { position:absolute; inset:0 0 0 47vw; display:flex; gap:0; margin:0; padding:0; border:0; border-radius:0; background:none; overflow:hidden; perspective:none; }
+.fa .fa-elenco .toon-cast button { position:relative; flex:1 1 0; min-width:0; height:100%; margin-left:-22px; padding:0; border:0; border-radius:26px 0 0 26px; overflow:hidden; background:#11171a; color:var(--ink); font-size:17px; font-weight:600; cursor:pointer; box-shadow:-26px 0 60px -14px rgba(0,0,0,.75); transition:flex-grow .8s var(--e); }
+.fa .fa-elenco .toon-cast button[aria-pressed=true] { flex-grow:3.6; color:var(--ink); }
+.fa .fa-elenco .toon-cast button img { position:absolute; inset:0; width:100%; height:100%; border-radius:0; outline:0!important; object-fit:cover; object-position:50% 40%; opacity:.62; transition:opacity .5s,transform .9s var(--e); z-index:-1; }
+.fa .fa-elenco .toon-cast button:is(:hover,[aria-pressed=true]) img { opacity:1; }
+.fa .fa-elenco .toon-cast button:not(.toon-more) { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding-bottom:28px; text-shadow:0 1px 14px #000; isolation:isolate; }
+.fa .fa-elenco .toon-cast button[aria-pressed=true] { font-size:0; }
+.fa .fa-elenco .toon-cast .toon-more { flex:0 0 118px; display:grid; place-content:center; gap:8px; justify-items:center; background:rgba(20,26,29,.96); font-size:17px; }
+.fa .fa-elenco .toon-cast .toon-more>span { display:none; }
+.fa .fa-ideia { max-width:34em; font-size:clamp(20px,1.6vw,27px); line-height:1.28; letter-spacing:-.025em; text-wrap:pretty; }
+.fa .fa-ideia button, .fa .fa-suave a { min-height:44px; padding:0; border:0; background:none; color:var(--luz); font-size:17px; font-weight:600; letter-spacing:0; text-decoration:none; cursor:pointer; }
+.fa .fa-caminhos { display:grid; gap:2px; }
+.fa .fa-caminhos .toon-path-heading { min-height:0; margin:0; }
+.fa .fa-caminhos .toon-path-heading span { color:var(--soft); font-size:15px; font-weight:400; }
+.fa .fa-caminhos .toon-path-options { display:flex; flex-wrap:wrap; gap:0 26px; }
+.fa .fa-caminhos .toon-path-options button { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0; border:0; background:none; color:var(--ink); font-size:19px; font-weight:500; letter-spacing:-.02em; opacity:.74; }
+.fa .fa-caminhos .toon-path-options button small { display:none; }
+.fa .fa-caminhos .toon-path-options button:is(:hover,[aria-pressed=true]) { opacity:1; background:none; color:var(--luz); }
+.fa .fa-caminhos .toon-path-options img { width:26px; height:26px; }
+.fa .fa-caminhos .toon-path-note { font-size:15px; margin:2px 0 0; }
+.fa .fa-caminhos :is(details,summary,button) { font-size:17px; }
+.fa .toon-gallery { background:var(--folha); color:var(--ink); }
+
+/* Episódio anterior */
+.fa .fa-anterior { grid-column:2; grid-row:1; align-self:center; justify-self:center; width:var(--cw); }
+.fa .fa-anterior .film-ref { height:var(--ch); min-height:0!important; border:0; border-radius:18px; overflow:hidden; }
+
+/* Filming */
+.fa .fa-sala { grid-column:1/-1; grid-row:1; align-self:stretch; display:grid; min-width:0; }
+.fa .fa-sala>.kkc-sec { display:grid; margin:0; padding:0; border:0; background:none; }
+.fa .fa-sala .kkc-who { display:none; }
+.fa .fa-espera { display:grid; grid-template-columns:subgrid; grid-column:1/-1; align-items:end; min-width:0; }
+.fa .fa-sala .fa-espera { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.fa .fa-fio { display:flex; gap:7px; max-width:560px; }
+.fa .fa-fio li { flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.18); position:relative; overflow:hidden; }
+.fa .fa-fio li[data-estado=ready] { background:var(--luz); }
+.fa .fa-fio li[data-estado=failed] { background:var(--danger); }
+.fa .fa-fio li[data-estado=working]::after { content:''; position:absolute; inset:0; background:var(--luz); transform-origin:0 50%; animation:fa-anda 2.6s var(--e) infinite; }
+@keyframes fa-anda { from { transform:scaleX(0); } 70% { transform:scaleX(.86); opacity:1; } to { transform:scaleX(.86); opacity:0; } }
+.fa .fa-dele { max-width:28em; font-size:clamp(20px,1.7vw,28px); line-height:1.28; letter-spacing:-.025em; }
+.fa .fa-espera :is(.kkc-note) { color:var(--soft); font-size:16px; }
+.fa [data-notify-invite] { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.fa [data-notify-invite] button:first-child { display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 24px; border:0; border-radius:26px; background:rgba(44,52,57,.86); box-shadow:inset 0 0 0 1px var(--fio); color:var(--ink); font-size:17px; font-weight:600; }
+.fa [data-notify-invite] button:first-child>span { display:none; }
+.fa [data-notify-invite] button:last-child { min-height:44px; padding:0; border:0; background:none; color:var(--soft); font-size:16px; text-decoration:none; }
+.fa .fa-depois { grid-column:1/-1; grid-row:2; min-width:0; padding:0 var(--g) 40px; }
+
+@media (max-width:860px) {
+  .fa .fa-elenco { grid-column:1; grid-row:1; height:min(46svh,420px); position:relative; }
+  .fa .fa-elenco .toon-cast { inset:0; padding:0 var(--g); gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .fa .fa-elenco .toon-cast button { flex:0 0 26vw; margin:0; border-radius:18px; scroll-snap-align:center; box-shadow:none; }
+  .fa .fa-elenco .toon-cast button[aria-pressed=true] { flex:0 0 66vw; }
+  .fa .fa-elenco .toon-cast .toon-more { flex:0 0 26vw; }
+  .fa .fa-ideia { font-size:18px; }
+  .fa .fa-caminhos .toon-path-options { gap:0 20px; }
+  .fa .fa-caminhos .toon-path-options button { font-size:17px; min-height:44px; }
+  .fa .fa-anterior { grid-column:1; grid-row:1; }
+  .fa .fa-sala { grid-row:1/3; }
+  .fa .fa-espera, .fa .fa-sala .fa-espera { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  .fa .fa-depois { grid-row:3; }
+}
