@@ -122,7 +122,7 @@ export default function ScenePreviewClient({ initialIdea, from, aPedido = false,
 
   const tooShort = idea.trim().length < PREVIA_IDEA_MIN
   return (
-    <div className="stu" style={{ padding: '30px clamp(16px, 2.4vw, 34px) 96px', display: 'grid', gap: 18, maxWidth: 980 }} data-kineo="scene-preview" data-from={from || undefined}>
+    <div className="stu" style={{ padding: '30px clamp(16px, 2.4vw, 34px) 96px', display: 'grid', gap: 18, maxWidth: 980 }} data-kineo="scene-preview" data-from={from || undefined} data-previa={limite || left === 0 ? 'limite' : preview ? 'pronta' : 'escrever'}>
       <header>
         <h1 style={{ fontSize: 28, fontWeight: 800, color: C.text, margin: '0 0 6px', letterSpacing: '-.01em' }}>{copy.title}</h1>
         <p style={{ fontSize: 15, color: C.text2, margin: 0, maxWidth: 680 }}>{copy.sub}</p>
