@@ -148,7 +148,16 @@ const OMNI_REDIRECT_BLOCK=[
 "      { source: '/ai-video-generator/gemini-omni-flash/:lang', destination: '/ai-video-generator/kling-3', statusCode: 301 },",
 "      { source: '/omni-flash-vs-sora', destination: '/sora-alternative', statusCode: 301 },",
 ""].join('\n')
+// 24/12 — third authorised change since the approved config: the EXACT block that takes /history to the Library.
+// Same rule: it exists once, whole; every other byte stays equal to APPROVED_CONFIG.
+const HISTORY_REDIRECT_BLOCK=[
+"      // /history era a lista antiga dos mesmos filmes. O Next repassa os parâmetros (?v=, utm_*) e o navegador mantém o #v-<id>;",
+"      // a Library abre o filme pedido. ?tools=1 fica na lista antiga: HD, 4K e o texto do YouTube só existem lá.",
+"      // Temporário de propósito: apagar a linha devolve a lista antiga.",
+"      { source: '/history', missing: [{ type: 'query', key: 'tools' }], destination: '/library', permanent: false },",
+""].join('\n')
 const nextCfg=fs.readFileSync('next.config.js','utf8').replace(/\r\n/g,'\n')
+ok(nextCfg.split(HISTORY_REDIRECT_BLOCK).length===2,'next.config carries the exact /history block once')
 ok(nextCfg.split(KINEO1_REDIRECT_BLOCK).length===2,'next.config carries the exact Kineo 1 301 block once')
 ok(nextCfg.split(KINEO1_REDIRECT_BLOCK+OMNI_REDIRECT_BLOCK).length===2,'next.config carries the exact Omni 301 block once, right after the Kineo 1 block')
 // Reanchor the complete config to the integrated approved main (09/11), which
@@ -173,7 +182,7 @@ const tracing=[
 '    },',
 '  },',''].join('\n')
 eq(nextCfg.split(tracing).length,2,'Recreate private asset tracing exists exactly once')
-eq(nextCfg,execFileSync('git',['show',APPROVED_CONFIG+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved including Cora and Recreate tracing')
+eq(nextCfg.replace(HISTORY_REDIRECT_BLOCK,''),execFileSync('git',['show',APPROVED_CONFIG+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved including Cora and Recreate tracing')
 // Compare ALL current request-bound Studio attributes to the integrated main;
 // historical undo layers must not replace the current product under this test.
 const file='app/(dashboard)/studio/StudioClient.tsx'

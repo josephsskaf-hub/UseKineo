@@ -197,6 +197,10 @@ const nextConfig = {
       { source: '/generate.html', destination: '/generate', permanent: true },
       { source: '/pricing.html', destination: '/pricing', permanent: true },
       { source: '/history.html', destination: '/history', permanent: true },
+      // /history era a lista antiga dos mesmos filmes. O Next repassa os parâmetros (?v=, utm_*) e o navegador mantém o #v-<id>;
+      // a Library abre o filme pedido. ?tools=1 fica na lista antiga: HD, 4K e o texto do YouTube só existem lá.
+      // Temporário de propósito: apagar a linha devolve a lista antiga.
+      { source: '/history', missing: [{ type: 'query', key: 'tools' }], destination: '/library', permanent: false },
       { source: '/index.html', destination: '/', permanent: true },
       // Retire the stale public founding offer without touching legacy buyer
       // entitlements or private checkout handling.

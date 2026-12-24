@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation'
 import { useSyncExternalStore } from 'react'
 import { libraryReadyStore, needsLibraryRefresh } from '@/lib/library/libraryReady1312'
 import { trackEvent } from '@/lib/analytics'
+import { EMAIL_FILME_LANDED_EVENT, EMAIL_FILME_UTM_SOURCE, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto'
 import { engineLabelFor } from '@/lib/engineLabel'
 import { comPrimeiroQuadro } from '@/lib/videoPrimeiroQuadro'
 import { downloadVideoFile } from '@/lib/videoDownload'
@@ -152,6 +153,21 @@ export default function LibraryCinema0912({
   // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
   const [localDates, setLocalDates] = useState(false)
   useEffect(() => setLocalDates(true), [])
+  // The address may ask for one film (?v= in emails and the ready pill, #v- in older links). It opens still, never playing on arrival.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('v') ?? /^#v-(.+)$/.exec(url.hash)?.[1]
+    if (!id) return
+    const film = films.find((f) => f.id === id)
+    if (film) { setSelectedId(id); setAberta(true) }
+    // The same record the old list kept of who arrived from the ready email.
+    if (url.searchParams.get('utm_source') === EMAIL_FILME_UTM_SOURCE) {
+      void trackEvent(EMAIL_FILME_LANDED_EVENT, { video_id: id, found: Boolean(film), opened: Boolean(film && filmPlayableUrl(film)), status: film?.status ?? null, version: EMAIL_FILME_VERSION })
+    }
+    url.searchParams.delete('v')
+    if (url.hash.startsWith('#v-')) url.hash = ''
+    window.history.replaceState(window.history.state, '', url)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterKind>('all')
   const [sort, setSort] = useState<SortKind>('newest')
@@ -794,6 +810,7 @@ export default function LibraryCinema0912({
               {activeFilm.topic && !(cartoon && activeFilm.topic.includes(cartoon.ending)) && activeFilm.topic.trim() !== originalTitle && (
                 <><b>{t('Original idea')}</b><p translate="no" dir="auto">{activeFilm.topic}</p></>
               )}
+              {own && activeSrc && <a className="la-texto" style={{ display: 'inline-flex', alignItems: 'center' }} href={`/history?tools=1#v-${activeFilm.id}`}>{t('More tools')} · HD · 4K</a>}
             </details>
 
             {cartoon && chapters.length > 1 && (

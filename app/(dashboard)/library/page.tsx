@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { isConfirmedFounder } from '@/lib/internalAccounts'
 import LibraryClient from './LibraryClient'
+import RecreateShelf from '@/components/library/RecreateShelf'
 import VideoCollection from '@/components/library/VideoCollection'
 import MrrReactivationReturn from '@/components/growth/MrrReactivationReturn'
 import LibraryCinema0912 from '@/components/library/LibraryCinema0912'
@@ -30,6 +31,7 @@ export default async function LibraryPage() {
             fullVersionFor={cinema.fullVersionFor}
             loadError={cinema.loadError}
           />
+          <RecreateShelf naLibrary />
         </>
       )
     }
