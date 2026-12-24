@@ -1,0 +1,65 @@
+execucao 51644287562 · tipos success
+
+## RESUMO
+total 140 · verdes 93 · novos 0 · vermelhos nos dois 47 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-anual-recarga-mensal-2026-09-24.mjs
+test-bing-seo-1510.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-k4-faixa-teto-0511.mjs
+test-paginas-lote1-1210.mjs
+test-precedencia-carta-recusa.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliado-por-post-1610.mjs
+test-avatar-estorno-2010.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-filme-2411.mjs
+test-filme-recibo-motor-1811.mjs
+test-guardiao-2026-08-28.mjs
+test-llms-commercial-truth.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-restauracao-2026-09-09.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-aeo-trial-access.mjs
+test-cartoon-tracao.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-emails-regiao-1310.mjs
+test-gpt-handoff.mjs
+test-juiz-still-2026-10-06.mjs
+test-regiao-filme-199-1011.mjs
+test-seedance-15s-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-abandono-rapido-1610.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-caixa-presente-0511.mjs
+test-cartao-recusado-1510.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-fluxo2-0411.mjs
+test-kineo-partners-2026-10-03.mjs
+test-motor-15s-1510.mjs
+test-painel-banidos-0712.mjs
+test-regua-35-60-90-1410.mjs
+test-saida-regiao-2026-10-07.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-anual-2mes-2026-10-08.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
