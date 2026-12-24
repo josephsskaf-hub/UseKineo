@@ -148,6 +148,16 @@ function HojeNoCelular({ bloco }: { bloco: EstadoDoBloco<{ dias: Dia[] }> }) {
   </a>)}</section>
 }
 
+function ContasNoTotal({ dias, total }: { dias: Dia[]; total?: number | null }) {
+  const mes = dias.reduce((t, d) => t + d.contas, 0), hoje = dias[dias.length - 1]?.contas ?? 0
+  const mais = (x: number) => (x ? `+${n(x)}` : '0')
+  return <div className="pn-nums pn-total">
+    <div><b>{typeof total === 'number' ? n(total) : '—'}</b><span>desde o começo</span></div>
+    <div><b>{mais(mes)}</b><span>em 30 dias</span></div>
+    <div><b>{mais(hoje)}</b><span>hoje</span></div>
+  </div>
+}
+
 function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
   id?: string; titulo: string; nota?: string; bloco: EstadoDoBloco<unknown>; esqueleto: number; children: ReactNode
 }) {
@@ -211,6 +221,8 @@ export default function Painel() {
       <HojeNoCelular bloco={dias} />
 
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
+
+      <div className="pn-geral"><Cartao titulo="Contas no total" nota="Sem as contas da casa" bloco={dias} esqueleto={70}>{dias.dados && <ContasNoTotal dias={dias.dados.dias} total={dias.dados.contasNoTotal} />}</Cartao></div>
 
       <div className="pn-g pn-g3 pn-venda">
         <Cartao titulo="Onde a gente perde a venda" nota="Contas novas de país que compra, últimos 30 dias" bloco={caminho} esqueleto={300}>{caminho.dados && <Funil caminho={caminho.dados} />}</Cartao>

@@ -101,14 +101,20 @@ export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promis
   return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, eventos, pagos) }
 }
 
-export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<{ dias: Dia[] }> {
+/** Todas as contas de clientes desde o começo. Só a contagem: nenhuma linha é lida. Sem leitura, a tela mostra um traço. */
+async function contasNoTotal(db: SupabaseClient): Promise<number | null> {
+  const [{ count, error }, casa] = await Promise.all([db.from('profiles').select('id', { count: 'exact', head: true }).not('email', 'is', null), lerCasa(db)])
+  return error || typeof count !== 'number' ? null : Math.max(0, count - casa.size)
+}
+
+export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<{ dias: Dia[]; contasNoTotal?: number | null }> {
   const inicio = inicioDaJanela(agora, 30)
-  const [contas, casa, filmes, notas, eventos, pagos] = await Promise.all([
+  const [contas, casa, filmes, notas, eventos, pagos, total] = await Promise.all([
     lerContas(db, agora), lerCasa(db),
     readAll<Filme>(() => db.from('videos').select('id,user_id,created_at').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
-    notasDosFilmes(db, inicio), pagamentosAbertos(db, inicio), vendasNovas(db),
+    notasDosFilmes(db, inicio), pagamentosAbertos(db, inicio), vendasNovas(db), contasNoTotal(db).catch(() => null),
   ])
-  return { dias: diaADia(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, eventos, pagos) }
+  return { dias: diaADia(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, eventos, pagos), contasNoTotal: total }
 }
 
 /** Sessões em que uma conta da casa apareceu: não contam como visita. */
@@ -149,7 +155,7 @@ export async function lerOQueMudou(db: SupabaseClient, agora = Date.now()): Prom
 }
 
 export type Blocos = {
-  dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[] }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
+  dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
