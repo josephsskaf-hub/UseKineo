@@ -27,13 +27,13 @@ export const LugarDoAviso = () => <div id="film-cookie-slot" ref={avisarLugar} /
 const avisarLugar = (lugar: HTMLElement | null) => { if (lugar) queueMicrotask(() => window.dispatchEvent(new Event('film-cookie-slot-ready'))) }
 
 /** Onde a pessoa está, em uma linha. Só aparece depois da ideia; a única volta é para a ideia. */
-export function Regua({ passo, voltar }: { passo: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {
+export function Regua({ passo, nome, voltar }: { passo: PassoDoFluxo; /** O nome desta tela, quando o passo tem mais de uma. */ nome?: string; voltar?: Partial<Record<PassoDoFluxo, () => void>> }) {
   const t = useFluxoCopy()
   const agora = PASSOS_DO_FLUXO.indexOf(passo), volta = voltar?.Idea
   return <div className="fa-passo" data-fa-regua={passo}>
     {volta && <button type="button" onClick={volta}><span aria-hidden="true">‹</span> {t('Edit idea')}</button>}
     <i aria-hidden="true">{PASSOS_DO_FLUXO.map((nome, i) => <b key={nome} data-foi={i <= agora || undefined} />)}</i>
-    <span>{comNumeros(t, `Step ${agora + 1} of ${PASSOS_DO_FLUXO.length}`)} · {t(passo)}</span>
+    <span>{comNumeros(t, `Step ${agora + 1} of ${PASSOS_DO_FLUXO.length}`)} · {t(nome ?? passo)}</span>
   </div>
 }
 
@@ -52,7 +52,7 @@ export function Menu({ produto, visitante = false }: { produto?: LugarNoMenu; vi
 }
 
 /** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles. */
-export function Topo({ produto, passo, voltar, visitante = false, semConta = false }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
+export function Topo({ produto, passo, nome, voltar, visitante = false, semConta = false }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; nome?: string; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
   const t = useFluxoCopy()
   return <>
     <header className="fa-topo" data-conta={visitante ? undefined : ''}>
@@ -62,7 +62,7 @@ export function Topo({ produto, passo, voltar, visitante = false, semConta = fal
         {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <CreateNavConta />}
       </div>
     </header>
-    {passo && passo !== 'Idea' && <Regua passo={passo} voltar={voltar} />}
+    {passo && passo !== 'Idea' && <Regua passo={passo} nome={nome} voltar={voltar} />}
   </>
 }
 
