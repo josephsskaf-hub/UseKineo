@@ -106,6 +106,45 @@ async function recusadoNaFilmagem(o) {
   await t.ctx.service.startFilmComplete(t.ctx.db, intent, SITE, t.ctx.io)
   assert.equal(t.escritas().length, 1, 'a paid film never dies on the shown text'); assert.equal(t.filmagens().length, 1)
 }
+const recusaAsCenas = t => {
+  const real = t.ctx.io.fetch, enviadas = []
+  t.ctx.io.fetch = async (u, i) => {
+    if (!String(u).endsWith('/api/generate-video-cinematic')) return real(u, i)
+    const p = JSON.parse(i.body).prompt; enviadas.push(p)
+    return p.includes(linhas[0]) ? Response.json({ charged: false, reason: 'script_too_long' }, { status: 422 }) : real(u, i)
+  }
+  return enviadas
+}
+const inicia = async t => t.ctx.service.startFilmComplete(t.ctx.db, await t.ctx.service.loadFilmCompleteIntent(t.ctx.db, USER, t.pedido().id), SITE, t.ctx.io)
+// The buyer comes back and starts the film while the payment is still reserving the credits: the refusal it records stays.
+async function voltaDuranteAReserva(o) {
+  const t = cena(o); await t.ver()
+  const enviadas = recusaAsCenas(t); let reservas = 0, devolvidas = 0
+  t.ctx.io.release = async () => { devolvidas++; return 21 }
+  t.ctx.io.reserve = async () => { if (++reservas === 1) { await inicia(t); assert.equal(t.pedido().metadata.preview_refused, 'script_too_long') } return 'reserved' }
+  await t.pagar()
+  assert.equal(enviadas.filter(p => p.includes(linhas[0])).length, 1, 'the refused text is never sent twice')
+  assert.equal(t.pedido().metadata.preview_refused, 'script_too_long'); assert.equal(t.pedido().metadata.credits_reserve, 'reserved')
+  assert.equal(t.escritas().length, 1); assert.equal(t.filmagens().length, 1, 'the film still comes out, once'); assert.equal(devolvidas, 0)
+}
+// The same, with the buyer's film already on its way: the payment does not touch it.
+async function filmeJaComecouDuranteAReserva(o) {
+  const t = cena(o); await t.ver(); let reservas = 0
+  t.ctx.io.reserve = async () => { if (++reservas === 1) await inicia(t); return 'reserved' }
+  await t.pagar()
+  assert.equal(t.filmagens().length, 1); assert.equal(t.escritas().length, 0); assert.ok(t.filmagens()[0].body.prompt.includes(linhas[2]))
+}
+// Two starts from the same reading: the late one cannot take the place the first one freed after its refusal.
+async function copiaVelha(o) {
+  const t = cena(o); await t.ver(); const enviadas = recusaAsCenas(t)
+  t.ctx.io.mint = (m => async (...a) => { if (!t.pausou) { t.pausou = true; return { ok: false } } return m(...a) })(t.ctx.io.mint)
+  await t.pagar()
+  const velha = await t.ctx.service.loadFilmCompleteIntent(t.ctx.db, USER, t.pedido().id)
+  await inicia(t); assert.equal(t.pedido().metadata.preview_refused, 'script_too_long')
+  await t.ctx.service.startFilmComplete(t.ctx.db, velha, SITE, t.ctx.io)
+  assert.equal(enviadas.length, 1, 'a stale copy sends nothing'); assert.equal(t.pedido().metadata.preview_refused, 'script_too_long')
+  await inicia(t); assert.equal(t.escritas().length, 1); assert.equal(t.filmagens().length, 1)
+}
 function tela() {
   const c = read('components/FilmReadyFullVersionUpsell.tsx'), rota = read('app/api/film-complete/preview/route.ts'), ev = read('app/api/events/route.ts')
   assert.match(ev, /'film15_continuation_written'/)
@@ -120,7 +159,7 @@ function tela() {
     assert.ok(!/\{\w\}|\$|—/.test(Object.values(t).join(' ')), l)
   }
 }
-const tudo = async o => { await mostraEFilma(o); await tamanho(o); await recusas(o); await donos(o); await corridas(o); await recusadoNaFilmagem(o) }
+const tudo = async o => { await mostraEFilma(o); await tamanho(o); await recusas(o); await donos(o); await corridas(o); await recusadoNaFilmagem(o); await voltaDuranteAReserva(o); await filmeJaComecouDuranteAReserva(o); await copiaVelha(o) }
 await tudo({}); tela()
 
 const troca = (f, a, b) => { const s = read(f); assert.equal(s.split(a).length, 2, 'mutant anchor: ' + a); return { [f]: s.replace(a, () => b) } }
@@ -136,6 +175,10 @@ const mutantes = [
   [corridas, SERVER, "await (shown ? write.eq('metadata->>preview_version', shown) : write.is('metadata->>preview_version', null))", 'await write'],
   [recusadoNaFilmagem, SERVER, "state === 'failed' && result.charged === false && text(intent.metadata.preview_version)", 'false && text(intent.metadata.preview_version)'],
 ]
+mutantes.push(
+  [voltaDuranteAReserva, SERVER, "        paidIntent = fresh\n", ''],
+  [copiaVelha, SERVER, "  lease = lastOwner ? lease.eq('metadata->>launch_owner', lastOwner) : lease.is('metadata->>launch_owner', null)\n", ''],
+)
 let pegos = 0
 for (const [prova, arquivo, a, b] of mutantes) {
   const o = troca(arquivo, a, b)

@@ -291,6 +291,9 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
   let lease = db.from('events').update({ metadata: next }).eq('id', intent.id).eq('user_id', intent.userId).eq('name', FILM_COMPLETE_INTENT_EVENT)
     .eq('metadata->>paid_session_id', text(intent.metadata.paid_session_id))
   lease = leaseAt ? lease.eq('metadata->>launch_at', leaseAt) : lease.is('metadata->>launch_at', null)
+  // An attempt that ended frees launch_at but keeps its owner: a copy read before that attempt must not take the lease and undo what it decided.
+  const lastOwner = text(intent.metadata.launch_owner)
+  lease = lastOwner ? lease.eq('metadata->>launch_owner', lastOwner) : lease.is('metadata->>launch_owner', null)
   const { data: acquired, error: le } = await lease.select('id').maybeSingle()
   if (le) throw new Error('film_complete_launch_unavailable')
   if (!acquired) return { ...status, state: 'starting' }
@@ -429,13 +432,21 @@ export async function settleFilmComplete(db: SupabaseClient, session: Stripe.Che
   let paidIntent = intent
   const engineSalvo = text(intent.metadata.dispatch_engine)
   const kling4 = engineSalvo ? engineSalvo === FILM_COMPLETE_KLING4_ENGINE : !text(intent.metadata.dispatch_prompt) && io.kling4Free ? await io.kling4Free(db, userId) : false
-  if (!kling4 && text(intent.metadata.credits_reserve) !== 'reserved') {
+  // Once a start has taken the order (the buyer may be back on the page already), that start reserves and records by itself.
+  if (!kling4 && text(intent.metadata.credits_reserve) !== 'reserved' && !text(intent.metadata.launch_owner)) {
     const reserva = await reservaDoFilme(db, intent, io)
     if (reserva !== 'not_wired') {
       const metadata = { ...intent.metadata, credits_reserve: reserva, ...(reserva === 'reserved' ? { dispatch_engine: FILM_COMPLETE_ENGINE, credits_reserved_at: new Date(paidAt).toISOString() } : {}) }
       const { data: saved } = await db.from('events').update({ metadata }).eq('id', intent.id).eq('user_id', userId).eq('name', FILM_COMPLETE_INTENT_EVENT)
-        .eq('metadata->>paid_session_id', session.id).select('id').maybeSingle()
+        .eq('metadata->>paid_session_id', session.id).is('metadata->>launch_owner', null).select('id').maybeSingle()
       if (saved?.id === intent.id) paidIntent = { ...intent, metadata }
+      else {
+        // A start came in while the credits were being reserved: follow what it recorded, never the copy read before it.
+        const fresh = await loadFilmCompleteIntent(db, userId, intent.id)
+        if (!fresh || text(fresh.metadata.paid_session_id) !== session.id) return
+        if (reserva === 'reserved' && text(fresh.metadata.dispatch_engine) === FILM_COMPLETE_KLING4_ENGINE) await devolverReserva(fresh, io)
+        paidIntent = fresh
+      }
     }
   }
   const task = async () => { await startFilmComplete(db, paidIntent, origin, io) }
