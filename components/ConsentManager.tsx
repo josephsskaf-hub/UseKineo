@@ -156,7 +156,8 @@ export default function ConsentManager({ marketing, clarity }: { marketing: Reac
     const mobile = window.matchMedia('(max-width: 760px)')
     const sync = () => {
       const filmSlot = noEditor(pathname) ? document.getElementById('film-cookie-slot') : null
-      const pricingSlot = mobile.matches && pathname === '/pricing' ? document.getElementById('pricing-cookie-slot') : null
+      // Na página de preços o aviso mora depois dos planos em qualquer largura: ele nunca fica sobre um plano, um preço ou um botão de compra.
+      const pricingSlot = pathname === '/pricing' ? document.getElementById('pricing-cookie-slot') : null
       setNoticeSlot(filmSlot ?? pricingSlot ?? (mobile.matches ? document.getElementById('watch-cookie-slot') : null))
     }
     sync()
