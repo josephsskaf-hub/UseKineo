@@ -31,7 +31,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string }
+export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string; cartoonTalk?: boolean /* KINEO-DESENHO-FALA-PUBLICO-2412 — a chave vem do servidor: quem ainda não entrou também escolhe o desenho falado */ }
 export type GuestFilmDraft = {
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }

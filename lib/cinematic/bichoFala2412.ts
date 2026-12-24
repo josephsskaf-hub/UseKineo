@@ -1,13 +1,16 @@
-// KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala: UM personagem por filme (bicho, criatura, máquina, objeto ou gente desenhada), só na conta da casa.
+// KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala: UM personagem por filme (bicho, criatura, máquina, objeto ou gente desenhada), para todos desde 24/12 (dono: "Pode abrir").
 // O que mora aqui: a chave própria, quem não é gente (com a espécie), a trava de filhote, a aparência e a voz de cada um. Puro: sem rede, sem banco.
 // A chave da folha do desenho (DESENHO_FICHA_ROTA_0312) deixou de abrir a fala: as duas abrem separadas.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 
 export type ModoBichoFala2412 = 'off' | 'internal' | 'public'
-/** 'internal' = só a lista EXATA da casa. 'off', e o cliente em 'internal' = o filme e a tela de antes, byte a byte. */
-export const BICHO_FALA_2412: ModoBichoFala2412 = 'internal'
+/** 'public' = todos. 'internal' = só a lista EXATA da casa. 'off', e o cliente em 'internal' = o filme e a tela de antes, byte a byte. Desfazer = 'internal'. */
+export const BICHO_FALA_2412: ModoBichoFala2412 = 'public'
 export const bichoFalaLigado2412 = (email: string | null | undefined, modo: ModoBichoFala2412 = BICHO_FALA_2412): boolean =>
   modo === 'public' || (modo === 'internal' && contaDaCasaExata(email))
+/** KINEO-DESENHO-FALA-PUBLICO-2412 — quem não é gente fala NESTE filme? O cliente, só no desenho; em filme de foto só a casa (nunca passou por prova paga). */
+export const bichoNoFilme2412 = (email: string | null | undefined, desenhado: boolean, modo: ModoBichoFala2412 = BICHO_FALA_2412): boolean =>
+  bichoFalaLigado2412(email, modo) && (desenhado || contaDaCasaExata(email))
 /** Etapa 2 (dois personagens com bicho no mesmo filme): fechada para todos. */
 export type ModoDoisComBicho2412 = 'off' | 'public'
 export const DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'

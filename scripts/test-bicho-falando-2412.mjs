@@ -1,6 +1,6 @@
 // KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala. Sem rede, sem banco, sem motor.
 //   A. a ideia com bicho, criatura, objeto ou gente desenhada vira um roteiro de UM personagem;  B. de ponta a ponta até o pedido falado, com o ensaio contando a fala;
-//   C. filhote, criança, dois personagens e figura conhecida não falam, também no desenho;  D. chave própria, só da casa: o cliente e o 'off' ficam como antes;
+//   C. filhote, criança, dois personagens e figura conhecida não falam, também no desenho;  D. chave própria: para todos desde 24/12 (dono: "Pode abrir"), com o cliente só no desenho; o 'internal' e o 'off' ficam como antes;
 //   E. a tela só muda para quem recebe o campo;  F. nada de lista de contas no navegador;  G. mutantes.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -126,9 +126,10 @@ async function suite(change) {
     igual([adm(f('Mara, a 12-year-old girl'), true, true), adm(f('Mara, a 12-year-old girl'), true, false), adm(f('Mara, a 12-year-old girl'), false, false), adm(f('Mara, a 40-year-old woman'), true, true), adm(f('Mara, a fox cub with a red scarf', { tipo: 'animal' }), true, true)],
       ['falante_menor', 'falante_menor', 'falante_menor', null, 'falante_menor'], 'a idade vale no desenho e no realista') }
 
-  // ── D. chave própria, só da casa ──
+  // ── D. chave própria: aberta a todos, o cliente só no desenho ──
   const CLI = 'cliente@example.org', CASA = L('lib/internalAccounts.ts'), casa = CASA.INTERNAL_EXACT_EMAILS[0]; assert.ok(CASA.contaDaCasaExata(casa), 'há conta da casa')
-  igual([B.BICHO_FALA_2412, B.DOIS_COM_BICHO_2412, B.bichoFalaLigado2412(CLI), B.bichoFalaLigado2412(null), B.bichoFalaLigado2412(casa), B.bichoFalaLigado2412(casa, 'off'), V.naoHumanoFala2412()], ['internal', 'off', false, false, true, false, false], 'as chaves')
+  igual([B.BICHO_FALA_2412, B.DOIS_COM_BICHO_2412, B.bichoFalaLigado2412(CLI), B.bichoFalaLigado2412(null), B.bichoFalaLigado2412(casa), B.bichoFalaLigado2412(casa, 'off'), V.naoHumanoFala2412()], ['public', 'off', true, true, true, false, false], 'as chaves')
+  igual([[CLI, true], [CLI, false], [null, false], [casa, false], [CLI, true, 'internal'], [casa, false, 'internal'], [casa, true, 'off']].map((x) => B.bichoNoFilme2412(...x)), [true, false, false, true, false, true, false], 'o cliente só no desenho; a casa também na foto')
   assert.ok(!muda(VIRA, ler(VIRA)).includes('DESENHO_FICHA_ROTA_0312'), 'abrir a folha do desenho não abre a fala')
   for (const [ideia, papel] of [['An otter refuses to share a shell', 'otter'], ['A dragon guards a pizza oven', 'dragon']]) igual([(await escreve(ideia, bruto(papel), false)).script], [null], 'sem a chave o bicho segue recusado: ' + ideia)
   igual([E.pedeUmPersonagem2412('A baker finds a note', false), E.pedeUmPersonagem2412('A baker finds a note', true), E.pedeUmPersonagem2412('A fox finds a note', false), E.pedeUmPersonagem2412('A baker and her dog find a note', false)], [false, true, true, false], 'gente no realista usa o caminho de hoje')
@@ -136,8 +137,8 @@ async function suite(change) {
   igual([fala('animated3d', false), fala('anime', false), fala('photoreal', false), fala('animated3d', true), fala('anime', true), fala('photoreal', true), fala('animated3d', true, 'x', true), A.characterVoiceAvailable(35, 'en', 'x', 'animated3d', false, '', true), A.characterVoiceAvailable(15, 'es', 'x', 'animated3d', false, '', true)], [false, false, true, true, true, true, false, false, false], 'onde a fala abre')
   igual([A.drawnFilm2412('x', 'animated3d'), A.drawnFilm2412('x', 'photoreal'), A.drawnFilm2412('3D cartoon: a fox', undefined)], [true, false, true], 'o que é desenho')
   const rota = muda(ROTA, ler(ROTA)), rot = muda(ROT, ler(ROT)), LIG = "typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email)"
-  assert.equal(rot.split(LIG).length, 3, 'o escritor pergunta pela chave na porta e no modo'); assert.ok(rot.includes('...(umPersonagem2412 ? { umPersonagem: true } : {})'))
-  assert.ok(rota.includes(`${LIG} ? { bicho: true } : {}`), 'o ensaio conta o bicho só com a chave'); assert.ok(rota.includes(`${LIG} ? { estilizado: drawnFilm2412(`), 'o elenco sabe que é desenho só com a chave')
+  assert.equal(rot.split(LIG).length, 2, 'o escritor pergunta pela chave na porta'); assert.ok(rot.includes('bichoNoFilme2412(user.email, desenhado2412)'), 'e, no modo, se este filme é desenho'); assert.ok(rot.includes('...(umPersonagem2412 ? { umPersonagem: true } : {})'))
+  assert.ok(rota.includes('bichoDoFilme2412 ? { bicho: true } : {}'), 'o ensaio conta o bicho só com a chave'); assert.ok(rota.includes('bichoDoFilme2412 ? { estilizado: desenhado2412 } : null'), 'o elenco sabe que é desenho só com a chave'); assert.ok(rota.includes('bichoNoFilme2412(user.email, desenhado2412)'), 'uma decisão só')
   for (const f of [CRED, ME]) assert.ok(muda(f, ler(f)).includes('...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})'), 'o cliente não recebe o campo: ' + f)
   assert.ok(muda(CRIA, ler(CRIA)).includes('{...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})}'), 'a tela de criação recebe do servidor')
 
@@ -189,7 +190,7 @@ async function suite(change) {
 
 await suite(null)
 const mutantes = [
-  [BICHO, "BICHO_FALA_2412: ModoBichoFala2412 = 'internal'", "BICHO_FALA_2412: ModoBichoFala2412 = 'public'"],
+  [BICHO, "BICHO_FALA_2412: ModoBichoFala2412 = 'public'", "BICHO_FALA_2412: ModoBichoFala2412 = 'internal'"], [BICHO, '(desenhado || contaDaCasaExata(email))', 'true'],
   [BICHO, "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'", "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'"],
   [BICHO, "if (!antes || GENTE_QUE_LIDA_COM.test(ultima)) return false", 'if (!antes) return false'],
   [BICHO, "'strawberry ", "'"], [BICHO, "'skeleton ", "'"],
