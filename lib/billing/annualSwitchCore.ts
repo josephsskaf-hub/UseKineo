@@ -25,7 +25,7 @@ import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
 import { isInternalEmail } from '@/lib/internalAccounts'
-import { renewalBalance } from '@/lib/credits/renewalBalance'
+import { renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import {
   ANNUAL_SWITCH_EVENT,
@@ -803,6 +803,7 @@ async function recordSwitch(input: {
   }
   const patch = profilePatchFor(input)
   if (grant) patch.video_credits = grant.balance
+  if (grant) Object.assign(patch, siteRenewalMark(grant.grant))
   const { data: updated, error: profileError } = await input.admin.from('profiles').update(patch).eq('id', input.userId).select('id').maybeSingle()
   if (profileError || !updated) {
     warnings.push(`perfil não gravado (${profileError?.message ?? 'perfil sumiu'}); a cota do mês ficou pendente no razão. Rode o SEND de novo: ele concede só se o saldo ainda for ${before}.`)
@@ -835,6 +836,7 @@ async function finishPendingGrant(input: {
   }
   const patch = profilePatchFor({ tier: typeof input.record.tier === 'string' ? input.record.tier : null, customerId: input.customerId, subscriptionId: input.subscriptionId })
   patch.video_credits = after
+  Object.assign(patch, siteRenewalMark(Number(input.record.credits_quota)))
   const { data: rows, error } = await input.admin.from('profiles').update(patch).eq('id', input.userId).eq('video_credits', before).select('id')
   if (error) return { credits_granted: false, warnings: [`perfil não gravado (${error.message}); rode o SEND de novo.`] }
   let granted = Array.isArray(rows) && rows.length > 0

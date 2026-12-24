@@ -52,7 +52,8 @@ create table if not exists public.apple_grants (
   created_at timestamptz not null default now(),
   remaining integer not null default 0 check (remaining >= 0), -- quanto do saldo da conta ainda é crédito desta concessão
   reverted_at timestamptz,
-  reverted_credits integer
+  reverted_credits integer,
+  returnable integer not null default 0 check (returnable >= 0) -- quanto volta se a Apple desfizer o reembolso
 );
 create index if not exists apple_grants_tx_idx on public.apple_grants (environment, transaction_id);
 create index if not exists apple_grants_original_idx on public.apple_grants (environment, original_transaction_id, n);
@@ -166,8 +167,8 @@ end $$;
 -- Cota nova no lugar da antiga: o que sobrou das outras transações desta assinatura deixa de ser delas.
 create or replace function public.apple_close_quota(p_environment text, p_original_id text, p_transaction_id text) returns void
 language sql security definer set search_path to '' as $$
-  update public.apple_grants set remaining = 0
-   where environment = p_environment and original_transaction_id = p_original_id and transaction_id <> p_transaction_id and remaining > 0
+  update public.apple_grants set remaining = 0, returnable = 0
+   where environment = p_environment and original_transaction_id = p_original_id and transaction_id <> p_transaction_id and (remaining > 0 or returnable > 0)
 $$;
 
 create or replace function public.apple_apply_transaction(
@@ -349,7 +350,7 @@ begin
     select greatest(coalesce(video_credits, 0), 0) into saldo from public.profiles where id = g.user_id;
     tirar := least(coalesce(saldo, 0), g.remaining);
     if tirar > 0 then update public.profiles set video_credits = saldo - tirar where id = g.user_id; end if;
-    update public.apple_grants set reverted_at = now(), reverted_credits = tirar, remaining = 0 where key = g.key;
+    update public.apple_grants set reverted_at = now(), reverted_credits = tirar, returnable = tirar, remaining = 0 where key = g.key;
     total := total + tirar;
   end loop;
   perform pg_catalog.set_config('kineo.apple_write', '', true);
@@ -363,7 +364,7 @@ begin
   return jsonb_build_object('state', case when primeira then 'reverted' else 'recorded' end, 'user_id', dono, 'credits', total, 'dropped', caiu);
 end $$;
 
--- Reembolso desfeito: devolve exatamente o que tirou, uma vez, e o plano se o período ainda vale. Se chegar antes do reembolso, só fica anotado.
+-- Reembolso desfeito: devolve o que tirou (menos o que uma renovação já cobriu), uma vez, e o plano se o período ainda vale. Se chegar antes do reembolso, só fica anotado.
 create or replace function public.apple_restore_transaction(p_environment text, p_transaction_id text, p_original_id text, p_signed timestamptz) returns jsonb
 language plpgsql security definer set search_path to '' as $$
 declare g record; total integer := 0; assinatura public.apple_subscriptions%rowtype; perfil public.profiles%rowtype; vinculos text; outro boolean; dono uuid; decisao text;
@@ -376,10 +377,10 @@ begin
   delete from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and mode = 'blocked';
   for g in select * from public.apple_grants where environment = p_environment and transaction_id = p_transaction_id and reverted_at is not null for update loop
     if g.user_id is not null then
-      update public.profiles set video_credits = coalesce(video_credits, 0) + coalesce(g.reverted_credits, 0) where id = g.user_id;
+      update public.profiles set video_credits = coalesce(video_credits, 0) + g.returnable where id = g.user_id;
     end if;
-    update public.apple_grants set reverted_at = null, reverted_credits = null, remaining = coalesce(g.reverted_credits, 0) where key = g.key;
-    total := total + coalesce(g.reverted_credits, 0);
+    update public.apple_grants set reverted_at = null, reverted_credits = null, returnable = 0, remaining = g.returnable where key = g.key;
+    total := total + g.returnable;
   end loop;
   select * into assinatura from public.apple_subscriptions
    where environment = p_environment and original_transaction_id = p_original_id and last_transaction_id = p_transaction_id
@@ -467,43 +468,71 @@ create trigger zz_apple_keep_plan before update of plan, is_pro on public.profil
   execute function public.apple_keep_plan();
 
 -- Quanto do saldo ainda veio da Apple. Só acompanha: não muda saldo nem débito, sai logo em conta sem crédito da Apple e nunca derruba a gravação.
--- 'spent': o saldo caiu, por qualquer caminho; sai primeiro da Apple. 'replaced': outro trilho gravou plano pago e baixou o saldo na mesma escrita,
--- ou seja, trocou o saldo inteiro pela cota de lá: do que era da Apple não sobra nada. Regravar plano sem baixar saldo não mexe em nada.
+-- O saldo caiu, por qualquer caminho: o gasto sai primeiro da Apple. Regravar plano, ou saldo igual ou maior, não mexe em nada aqui.
 -- Se a conta falhar, o gasto vai para apple_track_misses e é descontado antes de qualquer decisão da Apple sobre a conta (apple_settle).
+create or replace function public.apple_track(p_user uuid, p_spent integer) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  if p_spent <= 0 or not exists (select 1 from public.apple_grants where user_id = p_user and remaining > 0) then return; end if;
+  perform public.apple_spend(p_user, p_spent);
+exception when others then
+  raise warning 'apple_track %: % (%)', p_user, sqlerrm, sqlstate;
+  begin
+    insert into public.apple_track_misses (user_id, spent, error) values (p_user, p_spent, sqlstate || ' ' || sqlerrm);
+  exception when others then
+    raise warning 'apple_track % not recorded, spent %: % (%)', p_user, p_spent, sqlerrm, sqlstate;
+  end;
+end $$;
+
 create or replace function public.apple_track_balance() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare gasto integer := coalesce(old.video_credits, 0) - case when tg_argv[0] = 'replaced' then 0 else coalesce(new.video_credits, 0) end;
 begin
   if pg_catalog.current_setting('kineo.apple_write', true) = '1' then return null; end if;
-  if tg_argv[0] = 'replaced' and pg_catalog.current_setting('role', true) in ('authenticated', 'anon') then return null; end if;
-  begin
-    if not exists (select 1 from public.apple_grants where user_id = new.id and remaining > 0) then return null; end if;
-    if tg_argv[0] = 'replaced' and public.apple_other_links(new) = '' then return null; end if;
-    perform public.apple_spend(new.id, gasto);
-  exception when others then
-    raise warning 'apple_track_balance %: % (%)', new.id, sqlerrm, sqlstate;
-    begin
-      insert into public.apple_track_misses (user_id, spent, error) values (new.id, gasto, sqlstate || ' ' || sqlerrm);
-    exception when others then
-      raise warning 'apple_track_balance % not recorded, spent %: % (%)', new.id, gasto, sqlerrm, sqlstate;
-    end;
-  end;
+  perform public.apple_track(new.id, coalesce(old.video_credits, 0) - coalesce(new.video_credits, 0));
   return null;
 end $$;
 drop trigger if exists zz_apple_track_spent on public.profiles;
 create trigger zz_apple_track_spent after update of video_credits on public.profiles for each row
-  when (coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0)) execute function public.apple_track_balance('spent');
-drop trigger if exists zz_apple_track_replaced on public.profiles;
-create trigger zz_apple_track_replaced after update of plan, is_pro on public.profiles for each row
-  when (new.is_pro and new.plan <> 'free' and coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0))
-  execute function public.apple_track_balance('replaced');
+  when (coalesce(new.video_credits, 0) < coalesce(old.video_credits, 0)) execute function public.apple_track_balance();
+
+-- Renovação do site (Stripe, Dodo, PayPal, anual): quem renova escreve em apple_site_quota, NA MESMA gravação do saldo, a cota que entrou.
+-- Só isso diz "renovação"; aviso de estado que regrava o plano não traz a cota. A coluna é um recado: o gatilho lê e apaga, e nunca fica valor.
+-- A cota ocupa o lugar de créditos que já estavam na conta, primeiro os da Apple. O saldo subiu X: X da cota é crédito novo, e cota - X trocou de
+-- origem. Se o saldo caiu, o que caiu sai pelo gatilho de cima. Vale igual para saldo menor, igual ou maior, e o avulso que sobrou segue avulso.
+-- A linha da conta já está travada pela própria gravação (a mesma ordem do débito: profiles, depois apple_grants).
+alter table public.profiles add column if not exists apple_site_quota integer constraint profiles_apple_site_quota_vazia check (apple_site_quota is null);
+create or replace function public.apple_site_renewal() returns trigger
+language plpgsql security definer set search_path to '' as $$
+declare cota integer := greatest(0, new.apple_site_quota); subiu integer := greatest(0, coalesce(new.video_credits, 0) - coalesce(old.video_credits, 0));
+begin
+  new.apple_site_quota := null;
+  if cota = 0 or pg_catalog.current_setting('role', true) in ('authenticated', 'anon') then return new; end if;
+  begin
+    if not exists (select 1 from public.apple_grants where user_id = new.id) then return new; end if;
+    -- Renovação nunca passa do maior entre o saldo de agora e a cota. Passou: quem renova leu o saldo antes de um reembolso que já entrou.
+    new.video_credits := least(new.video_credits, greatest(coalesce(old.video_credits, 0), cota));
+    subiu := greatest(0, coalesce(new.video_credits, 0) - coalesce(old.video_credits, 0));
+    -- Crédito retirado por reembolso: a parte que a cota nova já cobriu não volta de novo se a Apple desfizer o reembolso.
+    update public.apple_grants g set returnable = g.returnable - x.sai
+      from (select a.key, least(a.returnable, greatest(0, subiu - coalesce(sum(a.returnable) over (order by a.n rows between unbounded preceding and 1 preceding), 0)))::integer as sai
+              from public.apple_grants a where a.user_id = new.id and a.returnable > 0) x
+     where g.key = x.key and x.sai > 0;
+  exception when others then
+    raise warning 'apple_site_renewal %: % (%)', new.id, sqlerrm, sqlstate;
+  end;
+  perform public.apple_track(new.id, cota - subiu);
+  return new;
+end $$;
+drop trigger if exists zz_apple_site_renewal on public.profiles;
+create trigger zz_apple_site_renewal before update of apple_site_quota on public.profiles for each row
+  execute function public.apple_site_renewal();
 
 revoke all on function public.apple_plan_rank(text), public.apple_sub_alive(text, timestamptz, timestamptz), public.apple_other_links(public.profiles),
   public.apple_lock_user(uuid), public.apple_drop_plan(uuid, text, text, text),
   public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz),
   public.apple_set_state(text, text, text, boolean, text, timestamptz, timestamptz, timestamptz), public.apple_expire_due(text, text),
   public.apple_revert_transaction(text, text, text, timestamptz), public.apple_restore_transaction(text, text, text, timestamptz),
-  public.apple_refill_month(text, text, integer, integer), public.apple_keep_plan(), public.apple_track_balance(),
+  public.apple_refill_month(text, text, integer, integer), public.apple_keep_plan(), public.apple_track_balance(), public.apple_track(uuid, integer), public.apple_site_renewal(),
   public.apple_decide(text, text, text, timestamptz), public.apple_close_quota(text, text, text), public.apple_spend(uuid, integer), public.apple_settle(uuid) from public, anon, authenticated;
 grant execute on function
   public.apple_apply_transaction(uuid, text, text, text, text, text, boolean, text, integer, timestamptz, timestamptz, timestamptz),

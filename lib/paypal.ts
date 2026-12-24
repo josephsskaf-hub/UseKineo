@@ -11,7 +11,7 @@
 // and persisted in the paypal_config table — zero extra env vars.
 
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
-import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { renewalBalance, siteRenewalMark } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
 import { grantAlternativePack, updatePaymentProfile, paymentError } from './payments/alternative'
@@ -242,6 +242,7 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
       ? renewalBalance(profile.video_credits, credits).balance
       : (profile.video_credits ?? 0) + credits,
     cinematic_tokens: tier === 'pro' ? 1 : 0,
+    ...(profile.paypal_subscription_id === subscriptionId ? siteRenewalMark(credits) : {}),
   }))
 }
 
@@ -249,5 +250,6 @@ export async function renewSubscriptionCredits(admin: Admin, userId: string, tie
   await updatePaymentProfile(admin, userId, (profile) => ({
     video_credits: renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance, // KINEO-STUDIO39-OMNI16-0812 — US$ 59 segue com 470
     cinematic_tokens: tier === 'pro' ? 1 : 0, is_pro: true, plan: tier, has_paid: true,
+    ...siteRenewalMark(paypalPlanCreditsFor(tier, valorPagoUsdMinor)),
   }))
 }
