@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
-  type Barra, type Caminho, type Chegada, type Dia,
+  ateOndeFoi, diaDe, DIA_MS, estamosCrescendo, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
+  type Barra, type Caminho, type Chegada, type Dia, type Semana,
 } from '@/lib/admin/painel/contas'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
@@ -83,6 +83,31 @@ function Funil({ caminho }: { caminho: Caminho }) {
     </div>
     <Rio valores={etapas.map(e => e[1])} />
     {perda && <p className="pn-fuga"><b>{perda}</b> É a maior perda do caminho.</p>}
+  </>
+}
+
+/** O que olhar para saber se a Kineo cresce, na ordem em que os números se mexem. */
+const SINAIS: [keyof Omit<Semana, 'de' | 'ate'>, string][] = [
+  ['contas', 'Podem comprar'], ['filme', 'Filme no 1º dia'], ['pagamento', 'Abriram o pagamento'], ['vendas', 'Vendas novas'],
+]
+function Crescendo({ semanas }: { semanas: Semana[] }) {
+  const veredito = estamosCrescendo(semanas), [antes, agora] = semanas.slice(-2)
+  if (!veredito) return <p className="pn-nota">Ainda não há duas semanas para comparar.</p>
+  const dia = (d: string) => d.slice(8) + '/' + d.slice(5, 7)
+  return <>
+    <p className={'pn-rumo pn-' + veredito.rumo}>{veredito.frase}</p>
+    <p className="pn-nota">{dia(agora.de)} a {dia(agora.ate)}, contra os 7 dias anteriores. O primeiro sinal é o filme no 1º dia.</p>
+    <div className="pn-sinais">{SINAIS.map(([qual, nome]) => {
+      const maior = Math.max(1, ...semanas.map(s => s[qual])), dif = agora[qual] - antes[qual]
+      return <div key={qual} className={qual === 'filme' ? 'pn-1o' : undefined}>
+        <span>{nome}</span>
+        <p><b>{n(agora[qual])}</b><em>{dif === 0 ? 'igual' : `${dif > 0 ? '▲' : '▼'} ${n(Math.abs(dif))}`}</em></p>
+        <small>{qual === 'filme' && agora.contas > 0 ? `${Math.round(100 * agora.filme / agora.contas)}%, antes ${antes.contas ? Math.round(100 * antes.filme / antes.contas) : 0}%` : `semana anterior: ${n(antes[qual])}`}</small>
+        <div className="pn-mini" role="img" aria-label={`${semanas.length} semanas: ${semanas.map(s => n(s[qual])).join(', ')}`}>
+          {semanas.map(s => <i key={s.de} title={`${dia(s.de)} a ${dia(s.ate)}: ${n(s[qual])}`}><u style={{ height: `${100 * s[qual] / maior}%` }} /></i>)}
+        </div>
+      </div>
+    })}</div>
   </>
 }
 
@@ -185,7 +210,9 @@ export default function Painel() {
 
       <HojeNoCelular bloco={dias} />
 
-      <div className="pn-g pn-g3 pn-venda" style={{ marginTop: 0 }}>
+      <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
+
+      <div className="pn-g pn-g3 pn-venda">
         <Cartao titulo="Onde a gente perde a venda" nota="Contas novas de país que compra, últimos 30 dias" bloco={caminho} esqueleto={300}>{caminho.dados && <Funil caminho={caminho.dados} />}</Cartao>
         <section className="pn-bl pn-atencao" aria-busy={lendoAvisos}>
           <h2>Precisa de atenção</h2>

@@ -173,7 +173,9 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
   igual(lido.dinheiro, { mensal: 15, assinantes: 1, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa e plano vencido fora')
-  igual(lido.caminho, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')
+  const { semanas, ...caminhoLido } = lido.caminho
+  igual([semanas.length, semanas.reduce((t, s) => t + s.vendas, 0) > 0], [8, true], 'oito semanas completas saem da mesma leitura do caminho')
+  igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')
   const soma = k => lido.dias.dias.reduce((t, d) => t + d[k], 0)
   igual([lido.dias.dias.length, soma('contas'), soma('compra'), soma('filmes'), soma('notas'), soma('boas'), soma('pagamento'), soma('vendas')], [30, 2302, 2, 2, 3, 1, 1, 1], 'dias: nenhuma conta cortada em mil, casa fora, nota automática fora')
   igual(lido.visitas, { total: 2, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], robos: { nome: 'Singapura', n: 60 } }, 'visitas: uma por sessão, sem robô, sem casa')

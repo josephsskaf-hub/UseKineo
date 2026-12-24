@@ -63,7 +63,7 @@ export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: 
 }
 
 export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
-export type Caminho = { agora: Periodo; antes: Periodo }
+export type Caminho = { agora: Periodo; antes: Periodo; semanas?: Semana[] }
 
 /** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
 export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
@@ -78,6 +78,39 @@ export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[],
     }
   }
   return { agora: periodo(corte, agora + 1), antes: periodo(comeco, corte) }
+}
+
+// ── Estamos crescendo? ────────────────────────────────────────────────────────
+/** Uma semana inteira. Contas, filme e pagamento são de país que compra; venda é a primeira assinatura de qualquer cliente. */
+export type Semana = { de: string; ate: string; contas: number; filme: number; pagamento: number; vendas: number }
+
+/** As últimas `quantas` semanas completas, da mais antiga para a mais nova. A última termina ontem: hoje ainda está pela metade. */
+export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = 8): Semana[] {
+  const quemCompra = contas.filter(c => paisQueCompra(c.signup_country)), criada = new Map(quemCompra.map(c => [c.id, ms(c.created_at)]))
+  const noPrimeiroDia = new Set<string>(), abriu = new Map<string, number>()
+  for (const f of filmes) {
+    const nasceu = f.user_id ? criada.get(f.user_id) : undefined
+    if (nasceu !== undefined && ms(f.created_at) < nasceu + DIA_MS) noPrimeiroDia.add(f.user_id!)
+  }
+  for (const e of eventos) if (e.user_id && criada.has(e.user_id) && ehPagamentoAberto(e)) abriu.set(e.user_id, Math.min(abriu.get(e.user_id) ?? Infinity, ms(e.created_at)))
+  const hoje = inicioDoDia(agora)
+  return Array.from({ length: quantas }, (_, i) => {
+    const ate = hoje - (quantas - 1 - i) * 7 * DIA_MS, de = ate - 7 * DIA_MS
+    const dentro = (quando: number) => quando >= de && quando < ate
+    const novas = quemCompra.filter(c => dentro(ms(c.created_at)))
+    return {
+      de: diaDe(de), ate: diaDe(ate - 1), contas: novas.length, filme: novas.filter(c => noPrimeiroDia.has(c.id)).length,
+      pagamento: [...abriu.values()].filter(dentro).length, vendas: pagos.filter(p => dentro(ms(p.created_at))).length,
+    }
+  })
+}
+
+/** O primeiro sinal é quem fez filme no primeiro dia. Até 10% de diferença é a mesma coisa. */
+export function estamosCrescendo(semanas: Semana[]): { rumo: 'sobe' | 'igual' | 'desce'; frase: string } | null {
+  const [antes, agora] = semanas.slice(-2)
+  if (!agora) return null
+  const rumo = agora.filme > antes.filme * 1.1 ? 'sobe' : agora.filme < antes.filme * 0.9 ? 'desce' : 'igual'
+  return { rumo, frase: { sobe: 'Sim, na última semana.', igual: 'Ainda não, está igual.', desce: 'Não, a última semana caiu.' }[rumo] }
 }
 
 const pessoas = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa' : 'pessoas'}`

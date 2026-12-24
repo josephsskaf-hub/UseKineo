@@ -49,6 +49,20 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-fx { display:block; width:100%; height:150px; margin:18px 0 0 }
 .pn-fuga { margin-top:20px!important; padding:16px 20px; border-radius:18px; background:rgba(255,143,143,.1); font-size:16px }
 .pn-fuga b { color:var(--ruim) }
+.pn-rumo { margin-top:4px!important; font-size:clamp(26px,2.6vw,38px); line-height:1.15; letter-spacing:-.035em; font-weight:700 }
+.pn-rumo.pn-sobe { color:var(--bom) }
+.pn-rumo.pn-desce { color:var(--ruim) }
+.pn-sinais { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px; margin-top:24px }
+.pn-sinais>div { min-width:0 }
+.pn-sinais span { font-size:14.5px; font-weight:600 }
+.pn-sinais p { display:flex; align-items:baseline; gap:10px; margin-top:4px }
+.pn-sinais p b { font-size:clamp(30px,3vw,44px); line-height:1.05; letter-spacing:-.04em; font-weight:700 }
+.pn-sinais em, .pn-sinais small { font-style:normal; color:var(--soft); font-size:14px }
+.pn-sinais small { display:block; font-size:13px; margin-top:2px }
+.pn-mini { display:flex; gap:4px; height:52px; margin-top:14px }
+.pn-mini i { flex:1; display:flex; align-items:flex-end }
+.pn-mini u { display:block; width:100%; min-height:2px; border-radius:4px 4px 0 0; background:var(--resto) }
+.pn-mini i:last-child u { background:var(--luz) }
 .pn-av { list-style:none; padding:0; margin-top:14px!important }
 .pn-av li { display:grid; grid-template-columns:22px 1fr; gap:12px; padding:15px 0; border-top:1px solid var(--fio) }
 .pn-av li:first-child, .pn-mu li:first-child { border:0 }
@@ -138,6 +152,9 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-cel a { display:block; padding:14px 16px; border-radius:20px; background:var(--folha); text-decoration:none }
   .pn-cel span, .pn-cel small { display:block; color:var(--soft); font-size:13px }
   .pn-cel b { display:block; margin:3px 0 1px; font-size:30px; line-height:1.1; letter-spacing:-.035em; font-weight:700 }
+  .pn-cresce { order:1; margin-top:14px }
+  .pn-sinais { grid-template-columns:1fr 1fr; gap:22px 18px; margin-top:18px }
+  .pn-mini { height:36px; margin-top:10px }
   .pn-venda, .pn-fim { display:contents }
   .pn-w .pn-venda>*, .pn-w .pn-fim>* { margin-top:14px }
   .pn-w .pn-atencao { order:2 }
