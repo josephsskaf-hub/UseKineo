@@ -1,0 +1,63 @@
+execucao 51650136985 · tipos success
+
+## RESUMO
+total 41 · verdes 22 · novos 1 · vermelhos nos dois 18 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-parceiro-abre-tudo-2026-10-09.mjs
+
+## NOS_DOIS
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-personagens-falam-tela-2511.mjs
+test-seedance-15s-2026-09-29.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-escritor-de-dialogo-2511.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-temas-iguais-1811.mjs
+test-app-blue-layout.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-apresentador-v2-libera-1910.mjs
+test-avatar-fora-2026-09-28.mjs
+test-primeiro-filme-1310.mjs
+test-s25-abre-2026-10-06.mjs
+test-estilo-filme-ui-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-parceiro-abre-tudo-2026-10-09.mjs
+  FAIL (1–9) régua do parceiro, 2.5 (filme, clipe, tela), Studio Ads, teto no saldo, dinheiro intocado, /studio → /api/me/credits não devolve a flag `parceiro`
+  ok  (M1 cortesia vencida passa (sem o relógio)) → vermelho
+  ok  (M2 afiliado de qualquer status passa) → vermelho
+  ok  (M3 falha de leitura vira parceiro (falha aberta)) → vermelho
+  ok  (M4 lê o banco para qualquer plano) → vermelho
+  ok  (M5 cortesia de outro nível passa) → vermelho
+  ok  (M6 sem teto de tempo) → vermelho
+  ok  (M7 exceção vira parceiro) → vermelho
+  ok  (M8 2.5 ignora o parceiro) → vermelho
+  ok  (M9 flag do parceiro abre qualquer plano) → vermelho
+  ok  (M10 /api/me/credits sem a flag no 2.5) → vermelho
+  FAIL (M11 /api/me/credits sem `parceiro` na resposta) âncora do mutante não encontrada — reancore
+  ok  (M12 /clips sem ler o parceiro) → vermelho
+  ok  (M13 clipe do 2.5 ignora a flag) → vermelho
+  ok  (M14 rota do filme sem o parceiro) → vermelho
+  ok  (M14b linha do parceiro na rota sem a marca (trava 8.2)) → vermelho
+  ok  (M15 Studio Ads sem o motivo partner) → vermelho
+  ok  (M16 parceiro antes do assinante/passe/casa) → vermelho
+  ok  (M17 loadAdsAccess não lê o parceiro) → vermelho
+  ok  (M18 adsGate barra o parceiro) → vermelho
+  ok  (M19 a porta volta a vender plano) → vermelho
+  ok  (M20 tile do /studio ignora o parceiro) → vermelho
+  ok  (M21 a cortesia vira pagante no MRR) → vermelho
+
+  RESULTADO: 21 ok · 2 falha(s)
