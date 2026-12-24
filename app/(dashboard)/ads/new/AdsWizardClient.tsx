@@ -3667,7 +3667,7 @@ function DeliveryView({
   const [change, setChange] = useState('')
   const [sent, setSent] = useState(false)
   const [bizName] = splitBusiness(order.brief?.business ?? '')
-  const historyHref = videoId ? `/history#v-${videoId}` : '/library'
+  const historyHref = videoId ? `/library?v=${videoId}` : '/library'
 
   async function download() {
     if (!url || downloading) return
