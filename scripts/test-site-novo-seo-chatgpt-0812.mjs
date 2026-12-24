@@ -35,7 +35,7 @@ const mocks = {
     UiLabel: ({ children }) => React.createElement(React.Fragment, null, children),
     InterfaceLanguageSelect: () => null,
     useInterfaceLanguage: () => 'en',
-    useUiCopy: () => null,
+    useUiCopy: () => (text) => text,
   },
   'components/home/HomeThreeCards.tsx': { __esModule: true, default: () => React.createElement('div', { 'data-mock': 'home-cards' }) },
   'app/claude-connector/ShowcaseGrid.tsx': { __esModule: true, default: () => React.createElement('div', { 'data-mock': 'showcase-grid' }) },
@@ -190,7 +190,7 @@ const sub = (file, a, b) => {
 const MUTANTS = [
   ['M1 default salvia flag flipped true -> fails R1', sub(SALVIA_MOD, 'export const SITE_NOVO_SALVIA_0712 = false', 'export const SITE_NOVO_SALVIA_0712 = true')],
   ['M2 isSiteNovoPublicSeoActive hardcoded false -> fails R2', sub(SEO_MOD, 'return flag === true || mode === \'all\'', 'return false')],
-  ['M3 PaginaClaraTopo skips SEO_LUZ_STYLE_CSS -> fails R2', sub(PAGINA_CLARA_MOD, "seoLuz ? CSS + '\\n' + SEO_LUZ_STYLE_CSS : CSS", 'CSS')],
+  ['M3 PaginaClaraTopo skips SEO_LUZ_STYLE_CSS -> fails R2', sub(PAGINA_CLARA_MOD, "isSiteNovoPublicSeoActive() ? CSS + '\\n' + SEO_LUZ_STYLE_CSS + CENA_STYLE_CSS : CSS", 'CSS')],
   ['M4 Luz de set amber token stripped from CSS -> fails R2', sub(STYLE_MOD, '--set-night-action: #f0a44a;', '--set-night-action: #0A5CFF;')],
   ['M5 cited heading modified on text-to-video-shorts -> fails R3', sub('app/text-to-video-shorts/page.tsx', 'Turn Text Into a Finished YouTube Short', 'Changed Heading')],
   ['M6 TopicGeneratorForm breaks /create/film action -> fails R4', sub('app/youtube-shorts-from-topic/TopicGeneratorForm.tsx', 'action={formAction}', 'action="/broken"')],

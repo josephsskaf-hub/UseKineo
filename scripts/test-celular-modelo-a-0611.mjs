@@ -73,7 +73,7 @@ checa('paleta de entrada escura também no desktop', entradas.indexOf("html[data
 checa('cor clara principal tem par escura', entradas.includes('[style*="color:#0E1116"]') && entradas.includes('[style*="background:#FFFFFF"]'))
 checa('menu lateral nas entradas', entradas.includes('.kpn-menu{position:fixed!important') && entradas.includes('.kpn-toggle input:checked{position:fixed!important'))
 checa('entradas não mostram título de galeria sem galeria', entradas.includes('.kpl .kpc-tit{display:none!important}'))
-checa('configurações nas páginas de entrada', ler('components/seo/PaginaClara.tsx').includes('<SiteSettingsMenu />') && ler('components/SiteSettingsMenu.tsx').includes('<InterfaceLanguageSelect />'))
+checa('configurações nas páginas de entrada', ler('components/seo/PaginaClara.tsx').includes('<TopoZero ') && ler('components/homeZero/TopoZero.tsx').includes('<SiteSettingsMenu') && ler('components/SiteSettingsMenu.tsx').includes('<InterfaceLanguageSelect />'))
 checa('véu do tema escuro abaixo do texto', css.includes('body::before{z-index:-1}'))
 const ideiaJs = ts.transpileModule(ler('lib/growth/ideiaDaPagina.ts'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
 const ideias = await import('data:text/javascript;base64,' + Buffer.from(ideiaJs).toString('base64'))
