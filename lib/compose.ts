@@ -28,6 +28,7 @@ import { falarNumerosParaTts } from '@/lib/falaNumeros' // KINEO-NUMEROS-FALADOS
 import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
+import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { looksLikeModelRefusal } from '@/lib/modelRefusal' // KINEO-CORTE-FRASE-VOZ-1012 v3 — na casa, a recusa do GPT é falha do escalador, não narração
@@ -1957,6 +1958,7 @@ interface CreatomateElement {
   fit?: string
   loop?: boolean
   trim_start?: number
+  speed?: string // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — documentado: 50% a 200% (creatomate.com/llms/media.md)
   volume?: string
   // Kineo-Audio-2026 — background-music fades (seconds). Creatomate applies
   // these to audio-carrying elements; safe to set only on the music track.
@@ -2560,6 +2562,14 @@ export function buildCreatomateSource({
   // trilha cobre o rabo (fade-out já existe); a narração pode terminar 1-2s
   // antes sem prejuízo. Não se aplica ao avatar (lá a narração É o relógio do
   // rosto — esticar deixaria a boca congelada).
+  // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — a voz já refeita ainda passa da imagem dos blocos? Os blocos tocam mais devagar (nunca abaixo de 80 %) e o
+  // filme acaba depois da última palavra, em vez de no meio da frase. null = nada muda.
+  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length, vozSegundos: totalDuration, clipSeconds })
+  if (imagemLenta2412) {
+    console.log(`[compose] KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: voz ${totalDuration}s passa da imagem → blocos a ${Math.round(imagemLenta2412.velocidade * 1000) / 10}% e filme de ${imagemLenta2412.totalDuration}s${imagemLenta2412.cobreTudo ? '' : ' (ainda falta imagem)'}`)
+    totalDuration = imagemLenta2412.totalDuration
+    clipSeconds = imagemLenta2412.clipSeconds
+  }
   const fimOmniMultiBloco0612 = limitarFimOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — em multi-bloco Omni termina no fim da filmagem útil ou da voz (o que vier primeiro), sem TIKTOK-61 nem reciclagem
     omniMultiBloco: omniMultiBloco === true && !hasAvatar,
     totalDuration,
@@ -2952,6 +2962,7 @@ export function buildCreatomateSource({
         fit: 'cover',
         loop: false,
         trim_start: trecho.trimStart,
+        ...(imagemLenta2412 ? { speed: `${Math.round(imagemLenta2412.velocidade * 1000) / 10}%` } : {}), // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
         x: '50%',
         y: '50%',
         width: '100%',
