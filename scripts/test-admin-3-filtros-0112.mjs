@@ -128,7 +128,7 @@ mut('meta de ativação 30%', 'export const META_ATIVACAO_PCT = 40', 'export con
 
 console.log('── montagem (servidor, porta, posição, tela estreita)')
 const compute = rd('app/api/admin/ceo/compute.ts')
-const page = rd('app/admin/page.tsx')
+const page = rd('app/admin/completo/page.tsx')
 const monitor = rd('components/admin/FilmMonitor.tsx')
 const comp = rd('components/admin/TresFiltros.tsx')
 const css = rd('components/admin/tres-filtros.css')

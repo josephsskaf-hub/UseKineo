@@ -46,7 +46,7 @@ const F = {
   regras: 'lib/admin/clientesJornadaRegras.ts',
   leitura: 'lib/admin/clientesJornada.ts',
   pagina: 'app/admin/clientes/page.tsx',
-  home: 'app/admin/page.tsx',
+  home: 'app/admin/completo/page.tsx',
   tela: 'components/admin/ClientesJornada.tsx',
   abas: 'components/admin/AdminAbas.tsx',
   shell: 'components/admin/AdminShell.tsx',
@@ -416,7 +416,8 @@ async function provas(over = {}) {
     return ARQUIVOS_ADMIN_JORNADA_1510.length === 2 && ARQUIVOS_ADMIN_JORNADA_1510.every((f) => {
       // ADMIN-PESSOAS-AO-VIVO-1212: remove only the exact new navigation item.
       // Missing, duplicated, moved or changed links must still break the byte comparison.
-      let vivo = over[f] ?? rd(f)
+      const onde = f === 'app/admin/page.tsx' ? F.home : f // KINEO-ADMIN-NOVO-2312 — o painel anterior mudou de endereço
+      let vivo = over[onde] ?? rd(onde)
       if (f === F.shell) {
         const anchor = "['/admin', 'Visão geral'], ['/admin/ao-vivo', 'Ao vivo'], ['/admin/paying', 'Pagantes']"
         if (vivo.split(anchor).length !== 2) return false
@@ -425,7 +426,7 @@ async function provas(over = {}) {
       const pai = lf(execFileSync('git', ['show', `${PAI}:${f}`], { cwd: ROOT, encoding: 'utf8' }))
       // reancorado KINEO-PACOTE-3-FILMES-1610 — o pacote "3 filmes" (+ "Pedidos 3 filmes" no grupo Operação, vizinho do atalho
       // Clientes) chegou depois: sai primeiro, pelo desfaz EXATO dele, e só então o desta aba roda contra o pai.
-      return vivo.includes(MARCA_ADMIN_JORNADA_1510) && lf(semAdminJornada1510(f, semPacote3Filmes1610(f, semEp2Painel3110(semMonitor(vivo, f), f)))) === pai && !pai.includes(MARCA_ADMIN_JORNADA_1510)
+      return vivo.includes(MARCA_ADMIN_JORNADA_1510) && lf(semAdminJornada1510(f, semPacote3Filmes1610(f, semEp2Painel3110(semMonitor(vivo, onde), f)))) === pai && !pai.includes(MARCA_ADMIN_JORNADA_1510)
     }) && lanca(() => semAdminJornada1510(F.shell, rd(F.shell).replace("['/admin/clientes', 'Clientes']", "['/admin/clientes', 'Clientes ']")))
   })
   return res

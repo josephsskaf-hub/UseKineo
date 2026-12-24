@@ -11,6 +11,7 @@ export const ADMIN_GROUPS = [
   { label: 'Operação', pages: [['/admin/ads', 'Pedidos Ads'], ['/admin/pedidos', 'Pedidos 3 filmes'], ['/admin/supplier-health', 'Fornecedores'], ['/admin/coerencia', 'Qualidade'], ['/admin/metrics', 'Métricas']] }, // KINEO-PACOTE-3-FILMES-1610 — + Pedidos 3 filmes
   { label: 'Trial', pages: [['/admin/trial-roi', 'Retorno do trial'], ['/admin/trial-cohort', 'Coortes'], ['/admin/trial-abuse', 'Risco do trial']] },
   { label: 'Privacidade', pages: [['/admin/exclusoes', 'Apagar conta']] }, // KINEO-APAGAR-CONTA-2312
+  { label: 'Painel', pages: [['/admin/completo', 'Painel completo'], ['/admin/mrr-reactivation', 'Reativação']] }, // KINEO-ADMIN-NOVO-2312 — o painel anterior, inteiro
 ] as const
 
 /** Presentation only. The existing server/page/API authorization remains authoritative. */

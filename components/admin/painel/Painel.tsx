@@ -1,0 +1,208 @@
+'use client'
+// KINEO-ADMIN-NOVO-2312 — a tela /admin (desenho aprovado em 23/12/2026). Cada bloco se lê, falha e volta sozinho.
+// Só apresentação: a porta fica no servidor, na página e em /api/admin/painel/[bloco].
+import Link from 'next/link'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
+import {
+  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
+  type Barra, type Caminho, type Chegada, type Dia,
+} from '@/lib/admin/painel/contas'
+import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
+import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
+import './painel.css'
+
+const n = (v: number, casas = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
+const hora = (quando: string | number) => new Date(quando).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+const data = (quando: string | number) => { const [, m, d] = diaDe(quando).split('-'); return `${d}/${m}` }
+/** "18:45" hoje; "ontem, 18:45"; "21/12, 18:45". */
+function quando(q: string | number, sempreDia = false) {
+  const dia = diaDe(q), agora = Date.now()
+  if (dia === diaDe(agora)) return sempreDia ? `hoje, ${hora(q)}` : hora(q)
+  return `${dia === diaDe(agora - DIA_MS) ? 'ontem' : data(q)}, ${hora(q)}`
+}
+
+const Esqueleto = ({ alto, largo = '100%' }: { alto: number; largo?: string }) => <span className="pn-esq" style={{ height: alto, width: largo }} aria-hidden="true" />
+
+/** Leitura atrasada: diz de quando é o número. Sem nenhuma leitura: diz que está tentando. */
+function Atraso({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
+  if (!bloco.falhou) return null
+  return <p className="pn-atraso" role="status">
+    <span>{bloco.lidoEm ? `Número de ${quando(bloco.lidoEm, true)}. A leitura nova não veio, tento de novo sozinho.` : 'Ainda sem leitura. Tento de novo sozinho.'}</span>
+    <button type="button" onClick={bloco.tentar}>Ler agora</button>
+  </p>
+}
+
+const ABAS = [['hoje', 'Hoje'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
+
+function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }) {
+  const [aba, setAba] = useState('hoje')
+  const menu = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const fechar = (e: Event) => {
+      const m = menu.current
+      if (!m?.open) return
+      if (e instanceof KeyboardEvent) { if (e.key === 'Escape') { m.open = false; m.querySelector('summary')?.focus() } }
+      else if (!m.contains(e.target as Node)) m.open = false
+    }
+    document.addEventListener('pointerdown', fechar)
+    document.addEventListener('keydown', fechar)
+    return () => { document.removeEventListener('pointerdown', fechar); document.removeEventListener('keydown', fechar) }
+  }, [])
+  return (
+    <header className="pn-topo">
+      <a className="pn-logo" href="#hoje" onClick={() => setAba('hoje')}><svg viewBox="0 0 20 28" fill="none" stroke="#2a9dff" strokeWidth="4.5" aria-hidden="true"><path d="M13 1 5 14h10L7 27" /></svg>Kineo</a>
+      <nav className="pn-nav" aria-label="Painel">
+        {ABAS.map(([id, nome]) => <a key={id} href={'#' + id} aria-current={aba === id ? 'location' : undefined} onClick={() => setAba(id)}>{nome}</a>)}
+        <details className="pn-mais" ref={menu}>
+          <summary>Mais<svg viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg></summary>
+          <div className="pn-menu">
+            {ADMIN_GROUPS.map(grupo => <div key={grupo.label}>
+              <p>{grupo.label}</p>
+              {grupo.pages.filter(([href]) => href !== '/admin').map(([href, nome]) => <Link key={href} href={href} prefetch={false}>{nome}</Link>)}
+            </div>)}
+            <div><p>Produto</p><Link href="/studio" prefetch={false}>Voltar ao Studio</Link></div>
+          </div>
+        </details>
+      </nav>
+      <div className="pn-ok">{lidoEm ? <><i className={atrasado ? 'pn-parado' : undefined} />Lido {quando(lidoEm).length === 5 ? 'às ' : ''}{quando(lidoEm)}</> : 'Lendo'}</div>
+    </header>
+  )
+}
+
+function Funil({ caminho }: { caminho: Caminho }) {
+  const p = caminho.agora, perda = maiorPerda(p)
+  const etapas: [string, number][] = [['Criaram conta', p.contas], ['Filme pronto', p.filme], ['Viram uma oferta', p.oferta], ['Abriram o pagamento', p.pagamento], ['Pagaram', p.pagou]]
+  const parte = (v: number, de: number) => (de ? Math.round(100 * v / de) : 0)
+  return <>
+    <div className="pn-funil">
+      {etapas.map(([nome, v], i) => <div className="pn-et" key={nome} style={{ '--p': `${Math.min(100, parte(v, p.contas))}%` } as React.CSSProperties}>
+        <b>{n(v)}</b><span>{nome}</span>
+        <small>{i === 0 ? `30 dias antes: ${n(caminho.antes.contas)}` : i === 3 ? `${n(p.depoisDaOferta)} depois da oferta` : `${parte(v, etapas[i - 1][1])}% da etapa anterior`}</small>
+      </div>)}
+    </div>
+    <Rio valores={etapas.map(e => e[1])} />
+    {perda && <p className="pn-fuga"><b>{perda}</b> É a maior perda do caminho.</p>}
+  </>
+}
+
+const Sinal = ({ grave }: { grave: boolean }) => <svg viewBox="0 0 20 20" fill="none" stroke={grave ? 'var(--ruim)' : 'var(--alerta)'} strokeWidth="2" aria-hidden="true">
+  {grave ? <path d="M10 2 1 18h18zM10 8v5M10 15v1" /> : <><circle cx="10" cy="10" r="8" /><path d="M10 6v5M10 13v1" /></>}
+</svg>
+
+function Barras({ linhas }: { linhas: Barra[] }) {
+  if (!linhas.length) return <p className="pn-nota" style={{ marginTop: 16 }}>Nenhuma visita ainda.</p>
+  return <div className="pn-barras">{linhas.map(l => <div className="pn-bar" key={l.nome}><span>{l.nome}</span><div><i style={{ width: `${100 * l.n / linhas[0].n}%` }} /></div><b>{n(l.n)}</b></div>)}</div>
+}
+
+function Tabela({ pessoas }: { pessoas: Chegada[] }) {
+  if (!pessoas.length) return <p className="pn-nota" style={{ marginTop: 16 }}>Ninguém chegou nos últimos 60 dias.</p>
+  return <table>
+    <thead><tr><th>Pessoa</th><th className="pn-oc">Chegou</th><th>Até onde foi</th><th>Nota</th></tr></thead>
+    <tbody>{pessoas.map(p => <tr key={p.id}>
+      <td><Link className="pn-pessoa" href={`/admin/people/${p.id}`} prefetch={false}>{p.pais}</Link><br /><small>{p.origem}<span className="pn-so">, {quando(p.em)}</span></small></td>
+      <td className="pn-oc">{quando(p.em, true)}</td>
+      <td><div className="pn-ps"><i className="pn-s" />{[p.filme, p.oferta, p.pagamento, p.pagou].map((s, i) => <i key={i} className={s ? 'pn-s' : undefined} />)}<span>{ateOndeFoi(p)}</span></div></td>
+      <td><b>{p.nota === null ? '—' : n(p.nota, 1)}</b></td>
+    </tr>)}</tbody>
+  </table>
+}
+
+function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
+  id?: string; titulo: string; nota?: string; bloco: EstadoDoBloco<unknown>; esqueleto: number; children: ReactNode
+}) {
+  return <section className="pn-bl" id={id} aria-busy={!bloco.dados && !bloco.falhou}>
+    <h2>{titulo}</h2>{nota && <p className="pn-nota">{nota}</p>}
+    {bloco.dados ? children : !bloco.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={esqueleto} /></div>}
+    <Atraso bloco={bloco} />
+  </section>
+}
+
+export default function Painel() {
+  const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
+  const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas')
+  const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas]
+  const [periodo, setPeriodo] = useState(14)
+  const [sairam, setSairam] = useState(false)
+  const [estreito, setEstreito] = useState(false)
+  useEffect(() => {
+    const encerrou = () => setSairam(true)
+    const tela = window.matchMedia('(max-width:900px)'), medir = () => setEstreito(tela.matches)
+    medir()
+    tela.addEventListener('change', medir)
+    window.addEventListener(SESSAO_ENCERRADA, encerrou)
+    return () => { tela.removeEventListener('change', medir); window.removeEventListener(SESSAO_ENCERRADA, encerrou) }
+  }, [])
+
+  if (sairam) return <main className="pn"><div className="pn-w" style={{ paddingTop: 80 }}><h1>Sua entrada venceu</h1><p className="pn-sub"><a href="/login?redirect=/admin">Entre de novo</a> para ver o painel.</p></div></main>
+
+  const lidos = todos.flatMap(b => (b.lidoEm ? [b.lidoEm] : []))
+  const janela: Dia[] = dias.dados?.dias.slice(-periodo) ?? []
+  const altura = estreito ? 180 : 210
+  const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, visitas: visitas.dados })
+  const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas]
+  const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
+  const d = dinheiro.dados
+
+  return (
+    <main className="pn"><div className="pn-w" id="hoje">
+      <Topo lidoEm={lidos.length ? Math.min(...lidos) : null} atrasado={todos.some(b => b.falhou)} />
+
+      <section className="pn-hero" aria-label="Vendas">
+        <div>
+          {d ? <><h1>{tituloDasVendas(Date.now(), d.ultimaVenda)}</h1><p className="pn-sub">{fraseDasVendas(d.ultimaVenda, caminho.dados)}</p></>
+            : dinheiro.falhou ? <h1>Vendas sem leitura agora</h1>
+              : <><h1 className="pn-oculto">Lendo as vendas</h1><Esqueleto alto={70} largo="90%" /><div style={{ height: 18 }} /><Esqueleto alto={44} largo="70%" /></>}
+          <Atraso bloco={dinheiro} />
+        </div>
+        <div>
+          <div className="pn-nums">
+            <div><b>{d ? `US$ ${n(d.mensal)}` : <Vazio bloco={dinheiro} />}</b><span>por mês</span></div>
+            <div><b>{d ? n(d.assinantes) : <Vazio bloco={dinheiro} />}</b><span>{d?.assinantes === 1 ? 'assinante' : 'assinantes'}</span></div>
+            <div><b>{dias.dados ? n(dias.dados.dias.reduce((t, x) => t + x.contas, 0)) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span></div>
+          </div>
+          <div className="pn-meta">
+            <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
+            <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>
+          </div>
+        </div>
+      </section>
+
+      <div className="pn-g pn-g3" style={{ marginTop: 0 }}>
+        <Cartao titulo="Onde a gente perde a venda" nota="Contas novas de país que compra, últimos 30 dias" bloco={caminho} esqueleto={300}>{caminho.dados && <Funil caminho={caminho.dados} />}</Cartao>
+        <section className="pn-bl" aria-busy={lendoAvisos}>
+          <h2>Precisa de atenção</h2>
+          {avisos.length > 0 && <ul className="pn-av">{avisos.map(a => <li key={a.titulo}><Sinal grave={a.grave} /><div><b>{a.titulo}</b><span>{a.detalhe}</span></div></li>)}</ul>}
+          {!avisos.length && (lendoAvisos ? <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>
+            : <p className="pn-nota" style={{ marginTop: 16 }}>{leuTudo ? 'Nada fora do normal agora.' : 'Faltam números para avaliar. Tento de novo sozinho.'}</p>)}
+        </section>
+      </div>
+
+      <div className="pn-per" id="filmes"><h2>Dia a dia</h2>
+        <div className="pn-sw" role="group" aria-label="Período">{[7, 14, 30].map(p => <button key={p} type="button" aria-pressed={periodo === p} onClick={() => setPeriodo(p)}>{p} dias</button>)}</div>
+      </div>
+      <Atraso bloco={dias} />
+      {janela.length > 0 ? <div className="pn-g pn-g2">
+        <GraficoNota dias={janela} altura={altura} /><GraficoContas dias={janela} altura={altura} />
+        <GraficoFilmes dias={janela} altura={altura} /><GraficoPagamento dias={janela} altura={altura} />
+      </div> : !dias.falhou && <div className="pn-g pn-g2" aria-busy="true">{[0, 1, 2, 3].map(i => <div className="pn-bl" key={i}><Esqueleto alto={270} /></div>)}</div>}
+
+      <div className="pn-g pn-g2" id="visitas">
+        <Cartao titulo="De onde vem quem pode comprar" nota="Visitas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.origens} />}</Cartao>
+        <Cartao titulo="De que país" nota="Visitas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.paises} />}</Cartao>
+      </div>
+
+      <div className="pn-g pn-g3">
+        <Cartao id="pessoas" titulo="Quem chegou por último" nota="País que compra. Toque para abrir a pessoa" bloco={pessoas} esqueleto={380}>{pessoas.dados && <Tabela pessoas={pessoas.dados.pessoas} />}</Cartao>
+        <Cartao id="mudancas" titulo="O que mudou no site" nota="Para ver se o número mexeu depois" bloco={mudancas} esqueleto={260}>
+          {mudancas.dados && <ul className="pn-mu">{mudancas.dados.mudancas.map(m => <li key={m.em}><time dateTime={m.em}>{data(m.em)}<br />{hora(m.em)}</time><div><b>{m.titulo}</b><span>{m.frase}</span></div></li>)}</ul>}
+        </Cartao>
+      </div>
+    </div></main>
+  )
+}
+
+/** Número ainda não lido: esqueleto enquanto lê, traço depois que falhou. Nunca zero. */
+function Vazio({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
+  return bloco.falhou ? <>—</> : <Esqueleto alto={40} largo="88px" />
+}
