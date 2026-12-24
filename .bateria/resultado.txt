@@ -1,0 +1,22 @@
+execucao 51500284743 · tipos success
+
+## RESUMO
+total 15 · verdes 11 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-studio-na-moldura-1011.mjs
+test-cartoon-tela-0411.mjs
+test-site-novo-episodio-0712.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
