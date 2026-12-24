@@ -12,7 +12,7 @@ const MENU = ['en', 'es', 'de', 'fr', 'it', 'ru', 'he', 'nl', 'pl']
 const F = {
   menu: 'lib/ui/interfaceLanguage.ts', loaders: 'lib/ui/interfaceDictionaries.ts', context: 'components/InterfaceLanguage.tsx',
   text: 'lib/home/homeZeroTexto.ts', he: 'lib/ui/interface/he.ts', ru: 'lib/ui/interface/mais/ru.ts',
-  de: 'lib/ui/interface/mais/de.ts', es: 'lib/ui/interface/mais/es.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Abertura.tsx',
+  de: 'lib/ui/interface/mais/de.ts', es: 'lib/ui/interface/mais/es.ts', consent: 'lib/consent.ts', opening: 'components/homeZero/Palco.tsx',
   studio: 'app/claude-connector/StudioSection.tsx', kids: 'components/kidsCartoon/KidsCartoonPages.tsx', baby: 'components/kidsCartoon/BabyPodcastPages.tsx',
   effects: 'app/effects/EffectPageClient.tsx', footer: 'components/Footer.tsx', css: 'components/homeZero/homeZero.css',
   walker: 'components/NaLingua.tsx', flow: 'components/fluxoA/useFluxoCopy.ts', flowText: 'lib/ui/fluxoACopy.json', citation: 'components/seo/TrafficCitation2310.tsx',

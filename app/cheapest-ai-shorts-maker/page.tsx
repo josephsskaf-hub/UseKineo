@@ -3,6 +3,7 @@ import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/Citat
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import Dobra from '@/components/seo/Dobra'
 import FilmeDaCena from '@/components/seo/FilmeDaCena'
+import { AberturaDeTemaOuRoteiro } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS, Topo3PioresProof } from '@/components/seo/Topo3PioresHero0712'
 import { TEXT_TO_VIDEO_INTENT_VARIANT } from '@/lib/growth/textToVideoIntent'
@@ -124,8 +125,14 @@ export default function CheapestAiShortsMakerPage() {
     examplesLabel: 'Low-cost topic examples',
     note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
   }
+  // O título e a frase da primeira tela, os mesmos nos dois desenhos.
+  const topo = <>
+    <h1 id="cheapest-title">The cheapest way to make AI YouTube Shorts</h1>
+    <p className="cena-lead">One idea in, a finished Short out: script, voice, scenes and captions.</p>
+  </>
   const heroForm = (
-    <TextToVideoIntentForm
+    <AberturaDeTemaOuRoteiro
+      tela={{ topo, tituloId: 'cheapest-title' }}
       formId={CALCULATOR_FORM_ID}
       campaign={CALCULATOR_CAMPAIGN}
       placement={'article_intro_2411'}
@@ -135,7 +142,7 @@ export default function CheapestAiShortsMakerPage() {
         creationIntent: 'trial_best',
         // Sobre o filme ficam a caixa e o botão; as três ideias e a nota descem para `ideias`, com o mesmo destino e os mesmos eventos.
         ...(topoV2
-          ? { examples: [], initialTopic: topoSpec.examples[0], rows: 2, marginTop: 0, copy: { ...topoSpec.formCopy, note: '' } }
+          ? { examples: [], copy: { ...topoSpec.formCopy, note: '' } }
           : { examples: CALCULATOR_EXAMPLES, copy: starterCopy }),
       }}
     />
@@ -205,15 +212,16 @@ export default function CheapestAiShortsMakerPage() {
       {topoV2 ? <PaginaClaraTopo /> : null}
       {topoV2 ? (
         <div>
-          <section className="cena-abre cena-paga">
-            <FilmeDaCena nome="astronauta" primeira />
-            <h1 style={{ maxWidth: '22ch' }}>The cheapest way to make AI YouTube Shorts</h1>
-            <p className="cena-lead">One idea in, a finished Short out: script, voice, scenes and captions.</p>
-            <Topo3PioresHero0712 pageKey="cheapestAiShortsMaker">
-              <CitationFilmSlot active>{heroForm}</CitationFilmSlot>
-              <CitationFilmSlot active={false}>{starter}</CitationFilmSlot>
-            </Topo3PioresHero0712>
-          </section>
+          <Topo3PioresHero0712 pageKey="cheapestAiShortsMaker">
+            <CitationFilmSlot active>{heroForm}</CitationFilmSlot>
+            <CitationFilmSlot active={false}>
+              <section className="cena-abre cena-paga">
+                <FilmeDaCena nome="astronauta" primeira />
+                {topo}
+                <div className="cena-pedido">{starter}</div>
+              </section>
+            </CitationFilmSlot>
+          </Topo3PioresHero0712>
 
           <section className="cena-bloco cena-custo">
             <p className="cena-nota">AI Short cost, compared</p>

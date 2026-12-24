@@ -9,7 +9,7 @@ const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const { renderToStaticMarkup } = require('react-dom/server')
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const D = 'components/homeZero/'
-const WALL = D + 'Parede.tsx', STEPS = D + 'Passos.tsx', PLANS = D + 'Planos.tsx', OPENING = D + 'Abertura.tsx', HOOKS = D + 'emCena.ts', BOX = 'components/home/HomeIdeaBox.tsx'
+const WALL = D + 'Parede.tsx', STEPS = D + 'Passos.tsx', PLANS = D + 'Planos.tsx', OPENING = D + 'Abertura.tsx', STAGE = D + 'Palco.tsx', HOOKS = D + 'emCena.ts', BOX = 'components/home/HomeIdeaBox.tsx'
 
 /** A page small enough to read: hooks, elements with style and boxes, a clock and the two system preferences. */
 function screen({ calm = false, width = 1600 } = {}) {
@@ -267,8 +267,8 @@ const broken = [
   ['plans', PLANS, 'if (!anda || sobre) return', 'if (sobre) return', /pause stops the exchange/],
   ['plans', PLANS, 'onClick={() => assiste(id)}', '', /watch opens the whole film/],
   ['chatgpt', BOX, 'Paste your script.', 'Paste your script below.', /names no place/],
-  ['opening', OPENING, "[[naFrente, 'atual']]", "[[cena, 'atual']]", /the first scene stays/],
-  ['opening', OPENING, '!img?.complete || !img.naturalWidth', 'false', /the first scene stays/],
+  ['opening', STAGE, "[[naFrente, 'atual']]", "[[cena, 'atual']]", /the first scene stays/],
+  ['opening', STAGE, '!img?.complete || !img.naturalWidth', 'false', /the first scene stays/],
 ]
 for (const [name, file, from, to, reason] of broken) {
   const source = read(file)

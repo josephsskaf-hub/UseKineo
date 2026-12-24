@@ -41,21 +41,17 @@ function verify(replacements = {}) {
   const load = offlineModules({ mocks, replacements: { ...baseDeps, ...replacements } })
   const payHtml = renderToStaticMarkup(React.createElement(load(PAY_PAGE).default))
 
-  // R1: Ordem: 1ª resposta -> caixa de ideia pré-preenchida -> See plans & pricing
-  const answerIdx = payHtml.indexOf('YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000')
+  // R1: Ordem: 1ª resposta -> caixa de ideia com uma frase pronta -> See plans & pricing
+  const answerIdx = payHtml.indexOf('class="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000')
   const ideaSlotIdx = payHtml.indexOf('data-kineo="shorts-pay-idea-first"')
   const formIdx = payHtml.indexOf('<form ')
   const pricingIdx = payHtml.indexOf('data-kineo="hero-pricing-shortcut"')
   assert.ok(answerIdx > 0, 'R1 1ª resposta preservada')
-  assert.ok(ideaSlotIdx > answerIdx, 'R1 caixa de ideia logo após a 1ª resposta')
-  assert.ok(formIdx > ideaSlotIdx, 'R1 formulário dentro do slot de ideia')
+  assert.ok(ideaSlotIdx > 0 && answerIdx > ideaSlotIdx, 'R1 1ª resposta dentro da abertura')
+  assert.ok(formIdx > answerIdx && formIdx - answerIdx < 400, 'R1 caixa de ideia logo após a 1ª resposta')
   assert.ok(pricingIdx > formIdx, 'R1 "See plans & pricing" movido para baixo da caixa de ideia')
   assert.ok(payHtml.includes('Make your Short from one sentence'), 'R1 rótulo da caixa de uma frase')
-  assert.ok(payHtml.includes('Make a Short about…'), 'R1 placeholder curto "Make a Short about…"')
-  assert.ok(
-    payHtml.includes('>The compound interest mistake that costs 20 years of savings</textarea>'),
-    'R1 tema de dinheiro pré-preenchido no textarea',
-  )
+  assert.ok(payHtml.includes('data-cena="home"') && /<span class="hz-exemplo"[^>]*>[^<]{20,}/.test(payHtml), 'R1 caixa com uma frase pronta')
 
   // R2: Fluxo escrever-antes-do-login e 1 único formulário
   assert.equal((payHtml.match(/<form\b/g) || []).length, 1, 'R2 exatamente 1 formulário na página')
@@ -83,7 +79,7 @@ const sub = (file, a, b) => {
 
 const MUTANTS = [
   ['M1 recoloca See plans acima da caixa -> falha R1', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = false')],
-  ['M2 tira tema de dinheiro pré-preenchido -> falha R1', sub(PAY_PAGE, 'initialTopic="The compound interest mistake that costs 20 years of savings"', 'initialTopic=""')],
+  ['M2 tira a abertura com a frase pronta -> falha R1', sub('components/seo/AberturasDeBusca.tsx', '<TopicGeneratorForm {...form} desenha={caixa => <AberturaDaPagina {...tela} caixa={caixa} />} />', '<TopicGeneratorForm {...form} />')],
   ['M3 quebra action do fluxo escrever-antes-do-login -> falha R2', sub(FORM, "reviewInStudio ? '/api/citations/film-entry'", "reviewInStudio ? '/broken'")],
   ['M4 aplica mudança em Instagram Reels -> falha R3', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = true')],
   ['M5 apaga rótulo da caixa -> falha R1', sub(PAY_PAGE, "label: 'Make your Short from one sentence'", "label: 'Other'")],

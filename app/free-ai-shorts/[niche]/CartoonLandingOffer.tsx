@@ -1,15 +1,16 @@
 'use client'
 
 import LiveStatsBadge from '@/components/LiveStatsBadge'
-import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
+import AberturaDaPagina, { type CenaNaTela } from '@/components/seo/AberturaDaPagina'
 import { editorSignupAttribution, trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
 import { saveGuestFilmDraft } from '@/lib/create/publicEditor'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { publicFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
-import { KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
+import { isKidsCharacterId, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 
 const CARTOON_LANDING_CAMPAIGN = 'push63_niche_cartoon'
@@ -32,8 +33,8 @@ type Props = {
   ideas: string[]
   example: { id: string; title: string; poster: string; video: string }
   heading?: ReactNode
-  /** Filme da casa em tela cheia, deitado e em pé, no lugar do clipe do exemplo. */
-  film?: { wide: string; wideStill: string; tall: string; tallStill: string; focus: string; tallFocus: string }
+  /** A página abre com a primeira tela da home, na aba Cartoon, no lugar do clipe do exemplo. */
+  cenas?: boolean
 }
 
 const CSS = `
@@ -122,7 +123,7 @@ html .kpl .nc-story h2{margin:0;max-width:18ch;font-size:clamp(30px,3.6vw,60px)!
 @media (prefers-reduced-motion:reduce){.kpl .niche-cartoon-primary{transition:none}}
 `
 
-export default function CartoonLandingOffer({ ideas, example, heading, film }: Props) {
+export default function CartoonLandingOffer({ ideas, example, heading, cenas = false }: Props) {
   const actor = useAccountActor()
   const [playing, setPlaying] = useState(false)
   const [seen, setSeen] = useState(false)
@@ -151,7 +152,6 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
     if (player) {
       let calm = false
       try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true } catch { /* noop */ }
-      if (film) player.dataset.file = window.innerWidth < 861 ? film.tall : film.wide
       // Toca só enquanto aparece. Quem pausou no botão continua com o filme parado.
       const follow = (visible: boolean) => { if (!visible) player.pause(); else if (!calm && !player.dataset.held) start(player) }
       if (typeof IntersectionObserver === 'function') {
@@ -171,10 +171,9 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
       })
       .catch(() => { /* The public offer remains neutral. */ })
     return () => { request.abort(); watch?.disconnect() }
-  }, [film])
+  }, [])
 
   function start(player: HTMLVideoElement) {
-    if (player.dataset.file && !player.getAttribute('src')) player.src = player.dataset.file
     void player.play().catch(() => { /* autoplay blocked */ })
   }
 
@@ -186,13 +185,13 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
     start(player)
   }
 
-  function href(destination: Destination, draft?: URLSearchParams, plan = tier) {
+  function href(destination: Destination, draft?: URLSearchParams, plan = tier, realista = false) {
     const q = new URLSearchParams(tracking)
     if (draft) for (const [key, value] of draft) q.set(key, value)
     q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)
     if (destination === 'film') {
       q.set('duration', String(TRIAL_FREE_FILM_SECONDS))
-      q.set('look', 'animated3d')
+      if (!realista) q.set('look', 'animated3d')
     }
     if (destination === 'cartoon' && !draft) q.set('example', example.id)
     if (destination === 'plans') {
@@ -204,9 +203,11 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
     return `${path}?${q}`
   }
 
-  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary' | 'series') {
+  /** `naTela`: a cena da abertura. Caixa vazia segue com a frase dela; na aba Realistic o filme abre sem o visual de desenho. */
+  function open(event: { preventDefault: () => void }, destination: Destination, position: 'primary' | 'secondary' | 'series', naTela?: CenaNaTela) {
+    const realista = naTela?.cena.tipo === 'film'
     void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
-    const text = idea.trim() ? idea : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
+    const text = idea.trim() ? idea : naTela ? naTela.frase : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
     if (!text) return
     event.preventDefault()
     setIssue('')
@@ -217,12 +218,12 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
     }
     try {
       if (destination === 'film') {
-        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', look: 'animated3d', dialogue: null }, sessionStorage)
-        window.location.assign(href(destination, draft))
+        const draft = saveGuestFilmDraft({ text, duration: TRIAL_FREE_FILM_SECONDS, aspect: '9:16', language: 'auto', verbatim: false, engine: 'seedance', ...(realista ? {} : { look: 'animated3d' as const }), dialogue: null }, sessionStorage)
+        window.location.assign(href(destination, draft, tier, realista))
       } else {
         if (actor === undefined) { setIssue('We’re checking your session. Try again in a moment.'); return }
         const ref = crypto.randomUUID()
-        if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
+        if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: !idea.trim() && isKidsCharacterId(naTela?.cena.personagem) ? naTela.cena.personagem : lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
         const draft = new URLSearchParams({ draft: ref })
         if (destination === 'cartoon') draft.set('resume', '1')
         window.location.assign(href(destination, draft, position === 'series' ? seriesTier : tier))
@@ -238,15 +239,25 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
     return `${TIER_NAMES[tier]} · ${formatSettlementMoney(offer.currency, amount)} ${offer.currency.toUpperCase()}/month`
   }
 
+  const promessa = <p className="niche-cartoon-promise cena-lead" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
+          ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
+          : offer?.eligible
+            ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
+            : <>Write one idea. Get a narrated 3D cartoon Short.</>}</p>
+  const aviso = issue ? <>{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></> : null
+
   return <div className="nc-shell" id="cartoon-idea" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
     <style dangerouslySetInnerHTML={{ __html: CSS }} />
-    <section className="niche-cartoon nc-hero" data-cena={film ? 'abre' : undefined} aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
-      <div className="cena-filme" aria-hidden="true" style={film ? { '--foco': film.focus, '--foco-p': film.tallFocus } as CSSProperties : undefined}>
-        {film && <picture>
-          <source media="(max-width: 860px)" srcSet={film.tallStill} />
-          <img src={film.wideStill} alt="" width={1920} height={1080} />
-        </picture>}
-        <video id="niche-cartoon-bg-video" className="niche-cartoon-bg" src={film ? undefined : example.video} poster={film ? undefined : example.poster} muted playsInline loop preload="none" tabIndex={-1} data-seen={seen ? '' : undefined} onPause={() => setPlaying(false)} onPlaying={() => { setPlaying(true); setSeen(true) }} />
+    {cenas ? <AberturaDaPagina tipo="cartoon" tituloId="cartoon-hero-title" topo={<>{heading}{promessa}</>} caixa={naTela => ({
+      texto: idea, muda: text => { setIdea(text, lumi); setIssue('') },
+      campoId: 'niche-cartoon-idea', rotulo: 'Your story idea', exige: !naTela.pronto,
+      // Onde o filme grátis não vale, a aba Cartoon segue para o editor de desenho pago, como o botão desta página já fazia.
+      gratis: offer?.eligible !== false,
+      aoEnviar: event => { event.preventDefault(); open(event, offer?.eligible === false && naTela.cena.tipo === 'cartoon' ? 'cartoon' : 'film', 'primary', naTela) },
+      aviso,
+    })} /> : <section className="niche-cartoon nc-hero" aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
+      <div className="cena-filme" aria-hidden="true">
+        <video id="niche-cartoon-bg-video" className="niche-cartoon-bg" src={example.video} poster={example.poster} muted playsInline loop preload="none" tabIndex={-1} data-seen={seen ? '' : undefined} onPause={() => setPlaying(false)} onPlaying={() => { setPlaying(true); setSeen(true) }} />
       </div>
       <button type="button" className="nc-play" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause 3D preview' : 'Play 3D preview'} title={playing ? 'Pause 3D preview' : 'Play 3D preview'}>
         {playing ? <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" /><rect x="8.5" y="2" width="3" height="10" rx="1" /></svg>
@@ -254,11 +265,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
       </button>
       <div className="nc-foreground">
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise cena-lead" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
-          ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
-          : offer?.eligible
-            ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
-            : <>Write one idea. Get a narrated 3D cartoon Short.</>}</p>
+        {promessa}
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -281,10 +288,10 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
         <div className="nc-trust nc-later" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
         </div>
-        {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
+        {aviso && <p role="alert">{aviso}</p>}
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
       </div>
-    </section>
+    </section>}
     <div className="nc-below" id="cartoon-plans" tabIndex={-1}>
       <p className="nc-below-heading">One cartoon or a weekly series?</p>
       {offer === null && CARTOON_OPENING_FREE_LEAD && <p>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</p>}

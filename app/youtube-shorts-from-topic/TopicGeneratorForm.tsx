@@ -2,7 +2,7 @@
 
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import {
@@ -21,12 +21,16 @@ import {
 } from '@/lib/studioPromptLimit'
 import { readPastedDirectives } from '@/lib/pastedDirectives'
 import type { NarrationLanguage } from '@/lib/textLanguage'
+import type { CaixaDaPagina, CenaNaTela } from '@/components/seo/AberturaDaPagina'
 
 const TOPIC_EXAMPLES = [
   'The island too dangerous to visit',
   'Why the Door to Hell is still burning',
   'How compound interest grows $100',
 ] as const
+
+/** `roteiro`: a pessoa vai colar a narração pronta, e a frase da cena não vale como texto. */
+export type CaixaDeTema = (naTela: CenaNaTela, roteiro?: boolean) => CaixaDaPagina
 
 type TopicGeneratorFormProps = {
   campaign?: string
@@ -50,6 +54,8 @@ type TopicGeneratorFormProps = {
   /** Só as ideias de um clique e a nota, para a página que põe a caixa na abertura e as ideias mais abaixo. */
   onlyExamples?: boolean
   rows?: number
+  /** Outro desenho para a mesma caixa (components/seo/AberturasDeBusca.tsx). O destino, os campos e os eventos são os da caixa comum. */
+  desenha?: (caixa: CaixaDeTema) => ReactNode
   copy?: {
     label: string
     placeholder: string
@@ -83,6 +89,7 @@ export default function TopicGeneratorForm({
   initialTopic = '',
   onlyExamples = false,
   rows = 3,
+  desenha,
   copy = {
     label: 'What should your Short be about?',
     placeholder: 'Type one topic or paste your script',
@@ -212,7 +219,76 @@ export default function TopicGeneratorForm({
   const note = copy.note ? <p style={{ margin: '13px 0 0', color: 'var(--kpl-muted, #86868b)', fontSize: 12, lineHeight: 1.5 }}>
     {copy.note}
   </p> : null
+  /** `cena`: a pessoa não escreveu nada e segue com a frase que a abertura mostra. */
+  function submitTopic(event: FormEvent<HTMLFormElement>, text = topic, cena?: number) {
+    const sent = promptLimitState(text, CREATION_HANDOFF_PROMPT_MAX_CHARS)
+    if (sent.length < 3 || sent.over) {
+      event.preventDefault()
+      return
+    }
+    const duration = durationFor(text)
+    rememberSignupCampaign(campaign)
+    const submitMetadata = {
+      source,
+      placement,
+      topic_length: text.trim().length,
+      ...(cena !== undefined ? { example_index: cena } : {}),
+      ...(language ? { language } : {}),
+      ...(scriptMode ? { script_mode: scriptMode } : {}),
+      ...(duration ? { duration_seconds: duration } : {}),
+      creation_intent: creationIntent,
+      ...(analyticsVariant ? { variant: analyticsVariant } : {}),
+    }
+    void trackEvent('organic_topic_submitted', submitMetadata)
+    // Mesma razão do starter acima: digitar o próprio tema e apertar o
+    // botão é a saída para o produto, e precisa aparecer na consulta que
+    // decide se uma página orgânica vive ou morre. `mirrors` preserva a
+    // série histórica; o painel deduplica a intenção por pessoa.
+    void trackEvent('organic_cta_clicked', {
+      ...submitMetadata,
+      destination: formAction,
+      mirrors: 'organic_topic_submitted',
+    })
+  }
+
+  const hiddenFields = (topic: string) => {
+    const duration = durationFor(topic)
+    return <>
+      {!publicEditor && <input type="hidden" name="create_intent" value={creationIntent} />}
+      <input type="hidden" name="intent_campaign" value={campaign} />
+      {!publicEditor && authRedirectFor(topic) && (
+        <input type="hidden" name="redirect" value={authRedirectFor(topic) ?? ''} />
+      )}
+      {utmSource && <input type="hidden" name="utm_source" value={utmSource} />}
+      {utmMedium && <input type="hidden" name="utm_medium" value={utmMedium} />}
+      {(utmSource || utmMedium) && <input type="hidden" name="utm_campaign" value={campaign} />}
+      {language && <input type="hidden" name="language" value={language} />}
+      {scriptMode && <input type="hidden" name="script_mode" value={scriptMode} />}
+      {duration && <input type="hidden" name="duration" value={duration} />}
+    </>
+  }
+
   if (onlyExamples) return <div className="cena-ideias">{exampleButtons}{note}</div>
+
+  if (desenha) return desenha(({ cena, frase, indice, pronto }, roteiro = false) => {
+    const daCena = pronto && !roteiro && !topic.trim()
+    return {
+      texto: topic, muda: text => { setTopic(text); setTrimNotice(null) },
+      campoId: inputId, ancora: formId, rotulo: copy.label,
+      // Vazia, a caixa segue com a frase da cena: ela viaja no campo escondido, e o campo vazio não vai.
+      nome: daCena ? undefined : 'prompt', exige: !daCena, acao: formAction,
+      aoEnviar: event => submitTopic(event, daCena ? frase : topic, daCena ? indice : undefined),
+      escondidos: <>
+        {daCena && <input type="hidden" name="prompt" value={frase} />}
+        {hiddenFields(daCena ? frase : topic)}
+        {cena.tipo === 'cartoon' && <input type="hidden" name="look" value="animated3d" />}
+      </>,
+      dica: roteiro ? copy.placeholder : undefined,
+      aviso: limit.over ? <>
+        {promptLimitPreservedMessage(limitLocale)} <button type="button" onClick={trimToFit}>{formatPromptLimitTrimAction(limit.excess, limitLocale)}</button>
+      </> : trimNotice,
+    }
+  })
 
   return (
     <div
@@ -229,33 +305,7 @@ export default function TopicGeneratorForm({
       <form
         action={formAction}
         method="get"
-        onSubmit={(event) => {
-          if (!canSubmit) {
-            event.preventDefault()
-            return
-          }
-          rememberSignupCampaign(campaign)
-          const submitMetadata = {
-            source,
-            placement,
-            topic_length: topic.trim().length,
-            ...(language ? { language } : {}),
-            ...(scriptMode ? { script_mode: scriptMode } : {}),
-            ...(duration ? { duration_seconds: duration } : {}),
-            creation_intent: creationIntent,
-            ...(analyticsVariant ? { variant: analyticsVariant } : {}),
-          }
-          void trackEvent('organic_topic_submitted', submitMetadata)
-          // Mesma razão do starter acima: digitar o próprio tema e apertar o
-          // botão é a saída para o produto, e precisa aparecer na consulta que
-          // decide se uma página orgânica vive ou morre. `mirrors` preserva a
-          // série histórica; o painel deduplica a intenção por pessoa.
-          void trackEvent('organic_cta_clicked', {
-            ...submitMetadata,
-            destination: formAction,
-            mirrors: 'organic_topic_submitted',
-          })
-        }}
+        onSubmit={submitTopic}
       >
         <label htmlFor={inputId} style={{ display: 'block', fontSize: 13, fontWeight: 800, color: 'var(--kpl-text, #f5f5f7)', marginBottom: 9 }}>
           {copy.label}
@@ -314,17 +364,7 @@ export default function TopicGeneratorForm({
             {trimNotice}
           </p>
         ) : null}
-        {!publicEditor && <input type="hidden" name="create_intent" value={creationIntent} />}
-        <input type="hidden" name="intent_campaign" value={campaign} />
-        {!publicEditor && authRedirectFor(topic) && (
-          <input type="hidden" name="redirect" value={authRedirectFor(topic) ?? ''} />
-        )}
-        {utmSource && <input type="hidden" name="utm_source" value={utmSource} />}
-        {utmMedium && <input type="hidden" name="utm_medium" value={utmMedium} />}
-        {(utmSource || utmMedium) && <input type="hidden" name="utm_campaign" value={campaign} />}
-        {language && <input type="hidden" name="language" value={language} />}
-        {scriptMode && <input type="hidden" name="script_mode" value={scriptMode} />}
-        {duration && <input type="hidden" name="duration" value={duration} />}
+        {hiddenFields(topic)}
         <button
           type="submit"
           disabled={!canSubmit}

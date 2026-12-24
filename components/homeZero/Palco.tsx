@@ -1,0 +1,206 @@
+'use client'
+
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { CENAS_ZERO, capaZero, exemploDaCena, miniZero, videoZero, type CenaZero } from '@/lib/home/homeZeroCenas'
+import { useTextoZero } from '@/lib/home/homeZeroTexto'
+import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { celular, useEmCena, useMovimento } from './emCena'
+
+const doTipo = (tipo: ShowcaseKind) => CENAS_ZERO.filter(c => c.tipo === tipo)
+
+type Papel = 'atual' | 'sai' | 'espera'
+
+/** Uma cena. Só a atual toca; a que espera fica escondida, com o arquivo chegando. A escolhida avisa quando a imagem está pronta. */
+function Capa({ cena, papel, toca, primeira, escolhida, aoChegar, aoTocar }: { cena: CenaZero; papel: Papel; toca: boolean; primeira: boolean; escolhida: boolean; aoChegar: (cena: CenaZero) => void; aoTocar: (nome: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const imagem = useRef<HTMLImageElement>(null)
+  function chegou() {
+    const img = imagem.current
+    if (!escolhida || papel === 'atual' || !img?.complete || !img.naturalWidth) return
+    // Só entra depois de aberta por inteiro na memória: nem um quadro de tela vazia.
+    const entra = () => aoChegar(cena)
+    if (img.decode) void img.decode().then(entra, entra)
+    else entra()
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a imagem que já estava guardada não avisa de novo
+  useEffect(chegou, [escolhida, papel])
+  // O arquivo só é escolhido no navegador, e só quando a cena já tem vídeo: capa sem vídeo não pede nada.
+  const [arquivo, setArquivo] = useState('')
+  const [visto, setVisto] = useState(false)
+  useEffect(() => { if (cena.pronto && toca) setArquivo(a => a || videoZero(cena.nome, celular())) }, [cena, toca])
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    if (toca && papel === 'atual') void v.play().catch(() => {})
+    else v.pause()
+  }, [toca, papel, arquivo])
+  return <div className={'hz-capa ' + papel} style={{ '--foco': cena.foco, '--foco-p': cena.focoCelular } as CSSProperties} aria-hidden="true">
+    <picture>
+      <source media="(max-width: 860px)" srcSet={capaZero(cena.nome, true)} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- capa já no tamanho certo para cada tela */}
+      <img ref={imagem} src={capaZero(cena.nome)} alt="" decoding="async" onLoad={chegou} {...(primeira ? { fetchPriority: 'high' as const } : {})} />
+    </picture>
+    {arquivo && <video ref={video} className={visto ? 'visto' : ''} src={arquivo} muted loop playsInline preload="auto" tabIndex={-1} onPlaying={() => { setVisto(true); aoTocar(cena.nome) }} />}
+  </div>
+}
+
+/** A frase de exemplo atrás do campo. Também dá ao campo a altura certa, sem medir nada. */
+function Exemplo({ frase, escreve, texto, apagada }: { frase: string; escreve: boolean; texto: string; apagada: boolean }) {
+  const [n, setN] = useState(frase.length)
+  const primeira = useRef(frase)
+  useEffect(() => {
+    if (!escreve || primeira.current === frase) { setN(frase.length); return }
+    primeira.current = ''
+    let i = 0
+    setN(0)
+    const relogio = setInterval(() => { i += 1; setN(i); if (i >= frase.length) clearInterval(relogio) }, 26)
+    return () => clearInterval(relogio)
+  }, [frase, escreve])
+  return <span className={apagada ? 'hz-exemplo apagada' : 'hz-exemplo'} aria-hidden="true">
+    {texto ? <i>{texto + '\u200b'}</i> : <>{frase.slice(0, n)}<i>{frase.slice(n)}</i></>}
+  </span>
+}
+
+const tamanho = (n: number) => n > 420 ? .3 : n > 180 ? .42 : n > 90 ? .62 : n > 56 ? .84 : 1
+
+/** O que muda quando a abertura é a de uma página de busca, com o título, a caixa e o envio que a página já tinha. */
+export type PaginaDoPalco = {
+  /** O título visível e a resposta em uma frase, dentro do vidro. */
+  topo: ReactNode
+  tituloId: string
+  campoId: string
+  /** Endereço (#) que a página já usava para a caixa. */
+  ancora?: string
+  rotulo: string
+  /** Nome do campo no envio comum do navegador. Sem nome, o campo não vai no endereço. */
+  nome?: string
+  exige?: boolean
+  acao?: string
+  aoEnviar: (event: FormEvent<HTMLFormElement>) => void
+  escondidos?: ReactNode
+  /** No modo roteiro pronto o campo não mostra a frase da cena. */
+  dica?: string
+  /** false: o botão leva a uma compra, e a linha do filme grátis não aparece ao lado dele. */
+  gratis?: boolean
+}
+
+export type CampoDoPalco = {
+  idea: string
+  changeIdea: (value: string) => void
+  submit: () => void
+  error: ReactNode
+  box: RefObject<HTMLDivElement>
+  controls: ReactNode
+  pagina?: PaginaDoPalco
+}
+
+/** A primeira tela: as cenas que trocam sozinhas, as miniaturas, as abas e a caixa de vidro. Quem chama traz o texto e o envio.
+ *  A home usa em Abertura.tsx; as páginas de busca, em components/seo/AberturaDaPagina.tsx. */
+export function usePalco({ signedIn, play, tipoInicial = 'film' }: {
+  signedIn: boolean
+  play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
+  tipoInicial?: ShowcaseKind
+}) {
+  const t = useTextoZero()
+  const raiz = useRef<HTMLElement>(null)
+  const naTela = useEmCena(raiz)
+  const movimento = useMovimento()
+  const [tipo, setTipo] = useState<ShowcaseKind>(tipoInicial)
+  const [vez, setVez] = useState(0)
+  const [parado, setParado] = useState(false)
+  const [foco, setFoco] = useState(false)
+  const [saindo, setSaindo] = useState<CenaZero | null>(null)
+  // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
+  const inicial = doTipo(tipoInicial)[0]
+  const [naFrente, setNaFrente] = useState<CenaZero>(inicial)
+  const [tocou, setTocou] = useState('')
+  const [pagina, setPagina] = useState(false)
+  const cenas = doTipo(tipo)
+  const cena = cenas[vez]
+  const frase = t(cena.frase)
+  const ativo = exemploDaCena(cena, frase)
+
+  function mostra(novoTipo: ShowcaseKind, i: number) {
+    const nova = doTipo(novoTipo)[i]
+    if (nova.nome === cena.nome) return
+    setTipo(novoTipo)
+    setVez(i)
+  }
+  const agora = useRef({ cena, naFrente, movimento })
+  agora.current = { cena, naFrente, movimento }
+  function chegou(nova: CenaZero) {
+    const a = agora.current
+    if (nova !== a.cena || nova === a.naFrente) return
+    setSaindo(a.movimento ? a.naFrente : null)
+    setNaFrente(nova)
+  }
+  useEffect(() => {
+    if (!saindo) return
+    const fim = setTimeout(() => setSaindo(null), 1050)
+    return () => clearTimeout(fim)
+  }, [saindo])
+  // Uma luz só para a página: a da cena aberta. O Create do menu e os planos usam a mesma.
+  useEffect(() => { raiz.current?.closest('main')?.style.setProperty('--hz-luz', cena.cor) }, [cena.cor])
+  // O filme só começa a baixar depois que a página carregou: a capa e o texto vêm primeiro.
+  useEffect(() => {
+    if (document.readyState === 'complete') { setPagina(true); return }
+    const pronta = () => setPagina(true)
+    window.addEventListener('load', pronta)
+    return () => window.removeEventListener('load', pronta)
+  }, [])
+  // A capa seguinte chega antes da troca, para o filme nunca cair sobre o vazio.
+  const proxima = cenas[(vez + 1) % cenas.length], seguinte = proxima.nome
+  useEffect(() => {
+    if (!movimento || parado || !naTela) return
+    const espera = setTimeout(() => { new Image().src = capaZero(seguinte, celular()) }, 3200)
+    return () => clearTimeout(espera)
+  }, [seguinte, movimento, parado, naTela])
+
+  // O próximo filme só entra na fila quando o atual já toca, e só se a tela ainda troca sozinha.
+  const espera = movimento && !parado && naTela && tocou === cena.nome && proxima.pronto && proxima !== saindo && proxima !== naFrente ? proxima : null
+  const pilha: [CenaZero, Papel][] = [[naFrente, 'atual']]
+  for (const [c, papel] of [[saindo, 'sai'], [cena, 'espera'], [espera, 'espera']] as const) if (c && !pilha.some(([p]) => p === c)) pilha.push([c, papel])
+  const desenha = ({ idea, changeIdea, submit, error, box, controls, pagina: daPagina }: CampoDoPalco): ReactNode => (
+    <section ref={raiz} className="hz-abre" data-kind={cena.tipo} data-id={cena.nome} aria-labelledby={daPagina?.tituloId ?? 'hz-titulo'}>
+      {pilha.map(([c, papel]) => <Capa key={c.nome} cena={c} papel={papel} primeira={c === inicial} escolhida={c === cena} aoChegar={chegou} toca={movimento && naTela && pagina} aoTocar={setTocou} />)}
+      <div className="hz-sombra" aria-hidden="true" />
+      {!daPagina && <h1 className="hz-leitor" id="hz-titulo">{t('Kineo AI Video Generator: turn an idea or script into a narrated AI film')}</h1>}
+      <div className="hz-ideia" id={daPagina?.ancora} data-home-idea-box={daPagina ? undefined : ''} ref={box}>
+        {daPagina?.topo}
+        <form action={daPagina?.acao} onSubmit={daPagina?.aoEnviar ?? (e => { e.preventDefault(); submit() })}>
+          <label className="hz-leitor" htmlFor={daPagina?.campoId ?? 'edition-idea'}>{daPagina?.rotulo ?? t(cena.tipo === 'cartoon' ? 'Your cartoon idea' : 'Your film idea or script')}</label>
+          <div className="hz-campo" style={{ '--f': tamanho(idea.length) } as CSSProperties}>
+            <Exemplo frase={daPagina?.dica ?? frase} escreve={movimento} texto={idea} apagada={foco} />
+            <textarea id={daPagina?.campoId ?? 'edition-idea'} name={daPagina?.nome} required={daPagina?.exige} rows={1} value={idea} placeholder={t('Type your idea')} spellCheck={false} autoComplete="off"
+              aria-describedby={error ? 'hz-erro' : undefined}
+              onFocus={() => { setFoco(true); setParado(true) }} onBlur={() => setFoco(false)}
+              onChange={e => { changeIdea(e.target.value); setParado(true) }}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} />
+          </div>
+          {daPagina?.escondidos}
+          {error && <p role="alert" id="hz-erro" className="hz-erro">{error}</p>}
+          <div className="hz-linha">
+            <button className="hz-vai" type="submit">{t('Generate video')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+            {!signedIn && daPagina?.gratis !== false && SHOWCASE_FREE_FILM_LINE && <p className="hz-gratis" data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}</p>}
+            {controls}
+          </div>
+        </form>
+      </div>
+      <div className="hz-escolhe">
+        <div className="hz-abas" role="group" aria-label={t('Choose a scene')}>
+          {(['film', 'cartoon'] as const).map(k => <button type="button" key={k} data-kind={k} aria-pressed={tipo === k} onClick={() => { if (k !== tipo) { setParado(false); mostra(k, 0) } }}>{t(k === 'film' ? 'Realistic' : 'Cartoon')}</button>)}
+          {cena.pronto && <button type="button" className="hz-ver" data-showcase-play={cena.nome} aria-label={t('Watch') + ' · ' + frase} onClick={e => play(ativo, tipo === 'film' ? 1 : 2, e.currentTarget)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>{t('Watch')}</button>}
+        </div>
+        <div className="hz-fitas" data-anda={movimento && !parado && naTela ? '' : undefined}>
+          {cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
+            <img src={miniZero(c.nome)} alt="" decoding="async" />
+            {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
+          </button>)}
+        </div>
+      </div>
+    </section>
+  )
+  return { ativo, cena, frase, indice: vez, desenha }
+}

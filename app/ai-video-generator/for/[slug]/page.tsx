@@ -1,6 +1,7 @@
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import ArrivalFold from '@/components/seo/ArrivalFold'
 import ArrivalIdeaForm from '@/components/seo/ArrivalIdeaForm'
+import { AberturaDoFilme } from '@/components/seo/AberturasDeBusca'
 import CitationToolPage, { citationToolMetadata } from '@/components/seo/CitationToolPage2411'
 import { getCitationTool } from '@/lib/seo/citationTools2411'
 import CitationFormatHero from '@/components/seo/CitationFormatHero'
@@ -216,14 +217,15 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       <style>{'.kpc .kpc-caixa{display:none}'}</style>
       <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />
       <div data-text-arrival="">
-        <section className="cena-abre cena-paga" data-kineo="arrival-fold">
-          <FilmeDaCena nome="carro" primeira />
-          <h1 style={{ maxWidth: '20ch', textWrap: 'wrap' }}>{pageHeading}</h1>
-          <p className="cena-lead">Your words in, a narrated vertical video with captions out.</p>
-          <div className="cena-pedido cena-modos">
-            <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut onFilm />
-          </div>
-        </section>
+        <div data-kineo="arrival-fold">
+          <AberturaDoFilme signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut tela={{
+            tituloId: 'text-to-video-title',
+            topo: <>
+              <h1 id="text-to-video-title">{pageHeading}</h1>
+              <p className="cena-lead">Your words in, a narrated vertical video with captions out.</p>
+            </>,
+          }} />
+        </div>
 
         <section className="cena-bloco">
           <p className="cena-resposta">{answer}</p>

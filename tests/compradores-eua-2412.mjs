@@ -35,7 +35,7 @@ for (const [key, value] of Object.entries(html)) {
   for (const m of value.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1])
 }
 assert.ok(html.cartoon.includes('Four 35-second Standard episodes use ' + 4 * cost(35) + ' paid credits'))
-assert.ok(html.cartoon.includes('Character details can vary') && html.cartoon.includes('data-cartoon-film-cta'))
+assert.ok(html.cartoon.includes('Character details can vary') && html.cartoon.includes('id="niche-cartoon-idea"') && html.cartoon.includes('>Generate video<'))
 // The first screen keeps one title, one line, the idea box and its button; the weekly plan comes right after it.
 assert.ok(html.cartoon.indexOf('Planning a weekly') > html.cartoon.indexOf('<textarea'))
 assert.ok(html.shorts.includes('Four 15-second Standard Shorts use ' + 4 * cost(15) + ' credits'))

@@ -20,6 +20,7 @@ import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Dobra from '@/components/seo/Dobra'
 import FilmeDaCena from '@/components/seo/FilmeDaCena'
+import { AberturaDeTema } from '@/components/seo/AberturasDeBusca'
 import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
@@ -243,8 +244,13 @@ copy: {
               note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
             }}} />
   )
+  const topo = <>
+    <h1 id="shorts-pay-title">How Much Do YouTube Shorts Pay? (2026)</h1>
+    <p className="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000 views for most monetized channels.</p>
+  </>
   const heroFormV2 = (
-    <TopicGeneratorForm
+    <AberturaDeTema
+      tela={{ topo, tituloId: 'shorts-pay-title' }}
       reviewInStudio
       scriptMode="ai"
       formId={PAYOUT_STARTER_ID}
@@ -252,9 +258,6 @@ copy: {
       source={STARTER_SOURCE}
       placement="article_intro_2411"
       preserveHandoffForSignedIn
-      initialTopic="The compound interest mistake that costs 20 years of savings"
-      rows={2}
-      marginTop={0}
       examples={[]}
       copy={{
         label: 'Make your Short from one sentence',
@@ -307,7 +310,7 @@ copy: {
     audience lives. Here is exactly how the payout math works, and what moves it.
   </>
   const slots = <>
-    <CitationFilmSlot active>{topoV2 ? <Topo3YoutubePayHero>{heroFormV2}</Topo3YoutubePayHero> : <CitationFilmProof>{heroForm}</CitationFilmProof>}</CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
+    <CitationFilmSlot active><CitationFilmProof>{heroForm}</CitationFilmProof></CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="pay" /></CitationFilmSlot>
   </>
   const promessa = <>
     <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
@@ -824,12 +827,14 @@ copy: {
       {topoV2 ? <PaginaClaraTopo /> : null}
       {topoV2 ? (
         <div>
-          <section className="cena-abre cena-paga">
-            <FilmeDaCena nome="baleia" primeira />
-            {h1}
-            <p className="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000 views for most monetized channels.</p>
-            {slots}
-          </section>
+          <CitationFilmSlot active><Topo3YoutubePayHero>{heroFormV2}</Topo3YoutubePayHero></CitationFilmSlot>
+          <CitationFilmSlot active={false}>
+            <section className="cena-abre cena-paga">
+              <FilmeDaCena nome="baleia" primeira />
+              {topo}
+              <div className="cena-pedido"><CitationIdeaForm article="pay" /></div>
+            </section>
+          </CitationFilmSlot>
 
           <section className="cena-bloco">
             {selo}
