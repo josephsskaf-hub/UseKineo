@@ -122,7 +122,7 @@ export default function FilmReadyReveal({ film, actor, requestedId, oferta, from
         meta={film.seconds ? `${labels.ready} · ${Math.round(film.seconds)} s` : labels.ready}
         downloadLabel={labels.download} shareLabel={labels.share}
         premiereLabel={labels.premiere} copiedLabel={labels.copied}
-        downloadHref={film.url}
+        downloadHref={film.url} quietDownload={!retryOwner && (oferta === 'full_version' || oferta === 'next_film')}
         next={retryOwner ? null : { label: 'Next', title: 'Make another film', cta: 'Make another film', href: '/studio/create' }}
       >
         {retryOwner ? (
