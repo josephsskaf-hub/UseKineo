@@ -10,6 +10,7 @@ import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
+import AtalhoDosPlanos from '@/components/pricing/AtalhoDosPlanos'
 import '@/components/pricing/planosEmCartas.css'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { BUSINESS_PRICE_LABEL } from '@/lib/businessPlan'
@@ -1600,7 +1601,13 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                       />
                     )
           })
-          if (!watchPricing) return <div id="plans" className="pc-tres" role="group" aria-label="Plans">{cartoes}</div>
+          if (!watchPricing) return (
+            <div className="pc-planos">
+              <div id="plans" className="pc-tres" role="group" aria-label="Plans">{cartoes}</div>
+              {/* Os mesmos números do cartão: o atalho lê as props dele. */}
+              <AtalhoDosPlanos billing={billing} planos={cartoes.map(({ props: c }) => ({ id: c.cardId, tier: c.tier, name: c.name, amount: c.amount, was: c.was }))} />
+            </div>
+          )
           return (
             <>
               <style dangerouslySetInnerHTML={{ __html: PLAN_VALUE_STAGE_CSS }} />
