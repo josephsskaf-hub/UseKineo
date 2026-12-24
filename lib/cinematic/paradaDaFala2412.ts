@@ -25,6 +25,15 @@ export function razaoDaParada2412(motivo: string | null | undefined): RazaoDaTel
   }
 }
 
+/** O envio de quem exige fala: ou o pedido falado é aceito, ou é recusa (a reserva do motor volta). O pedido narrado de reserva não existe aqui. */
+export async function enviarSoFalado2412<T>(exigida: FalaExigida2412, a: { antes: () => Promise<void>; tentar: () => Promise<T | null>; recusouNoEnvio: () => boolean; recusa: () => Error }): Promise<T> {
+  await a.antes()
+  const job = await a.tentar()
+  if (job) return job
+  exigida.motivo = a.recusouNoEnvio() ? 'gemini_recusou_no_envio' : 'sem_gemini'
+  throw a.recusa()
+}
+
 const SOLTA = 'dialogue_not_possible'
 /** Quantas paradas destas cabem em 15 min: as imagens de quem fala já foram feitas, então repetir sem fim teria custo. O narrador nunca é barrado por isto. */
 export const PARADAS_LIMITE_2412 = 4

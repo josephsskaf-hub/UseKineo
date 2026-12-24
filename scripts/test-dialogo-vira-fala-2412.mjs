@@ -113,14 +113,14 @@ async function suite(change) {
   const K = load('@/lib/kling4Trial.ts'), GE = load('@/lib/cinematic/geminiNaEsteira2511.ts'), PA = load('@/lib/cinematic/paradaDaFala2412.ts')
   const corta = (de, ate) => { const i = rota.indexOf(de), j = rota.indexOf(ate, i); assert.ok(i > 0 && j > i, 'trecho da rota: ' + de); return rota.slice(i, j) }
   const ajudantes = corta('    const confirmCinematicRefund = async', '    const audioNoClique =') + corta('    const releaseBirthClaim = async', '    releaseActiveBirthClaim = releaseBirthClaim') + corta('    const pararSemFalaAgora2412 = async', '    // KINEO-RECUSA-IA-2011 VOLTA 3')
-  const semImagem = corta("    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala", '    // KINEO-K4-SUJEITO-0111 — revisor 01/11'), envio = corta('    const gemini2511: {', '    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]')
+  const semImagem = corta("    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala", '    const kling4PedidoSujeito = '), envio = corta('    const gemini2511: {', '    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]')
   const folha = corta('      // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem', '      const folhaDe = new Map<string, string>(elencoP.flatMap(')
   const executa = async (corpo, extra) => {
     const m = { estornos: 0, gemini: [], kling: 0, eventos: [], soltas: [], liberou: 0, creditos: 0 }, claim = { debitConfirmed: true, billingReference: 'ref' }
     const debito = { refunded_at: null }, leitura = { select: () => leitura, eq: () => leitura, maybeSingle: async () => ({ data: { ...debito }, error: null }) }
     const escopo = { activeBirthClaim: claim, cost: 12, paidKling4Promo: null, billingReference: 'ref', cinematicAdmin: { from: () => leitura }, generationId: 'gen', user: { id: 'u', email: 'cliente@example.org' },
       refundRenderCredits: async () => { m.estornos++; if (extra.estornoFora || debito.refunded_at) return 0; debito.refunded_at = 'agora'; m.creditos += 12; return 12 }, releaseCinematicClaim: async (a) => { m.soltas.push(a.reason); return { ok: true } },
-      pararSemFala2412: PA.pararSemFala2412, DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
+      pararSemFala2412: PA.pararSemFala2412, enviarSoFalado2412: PA.enviarSoFalado2412, DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
     const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
     m.saida = await Function(...Object.keys(escopo), fonte)(...Object.values(escopo)); return m
   }
@@ -164,7 +164,7 @@ async function suite(change) {
   { const m = await executa(semImagem.replace('return await', 'await') + semImagem, { escopo: () => ({ falaExigida2412: pedido(FALA), kling4Timing: {} }) }); igual([m.estornos, m.eventos.length, m.saida.status], [1, 1, 422], 'parar duas vezes: um estorno e um evento') }
   assert.ok(rota.indexOf(semImagem) < rota.indexOf(envio), 'a parada vem antes do envio')
   // a segunda imagem: só de quem ficou sem, e só uma vez
-  const comFolha = (body, primeiras, segunda) => executa('const folhasP = primeiras.slice()\n' + folha + 'm.folhas = folhasP\n', { escopo: (m) => ({ m, primeiras, falaExigida2412: pedido(body), falantes2412: eG.elenco, qualidadeHerdada: null, elencoP: primeiras.map((_, i) => ({ nome: 'n' + i })), generateCinematicSceneStill: async () => { m.novas = (m.novas ?? 0) + 1; return segunda }, visualParaImagemOuReserva: (x) => x, aplicarEpocaVisual: (x) => x, promptDaFolha: () => 'folha', styleAnchor: {}, folhaSemNome2511: false, epocaVisual: null, generationSeed: 1, aspectRequested: '9:16' }) })
+  const comFolha = (body, primeiras, segunda) => executa('const folhasP = primeiras.slice()\n' + folha + 'm.folhas = folhasP\n', { escopo: (m) => ({ m, primeiras, falaExigida2412: pedido(body), falantes2412: eG.elenco, qualidadeHerdada: null, elencoP: primeiras.map((_, i) => ({ nome: 'n' + i })), generateCinematicSceneStill: async () => { m.novas = (m.novas ?? 0) + 1; return segunda }, pedidoDaFolha3011: () => ({ scenePrompt: 'folha' }), folhaSemNome2511: false, generationSeed: 1 }) })
   { const a = await comFolha(FALA, ['a', null], 'b'), b = await comFolha(FALA, ['a', null], null), c = await comFolha(FALA, ['a', 'c'], 'b'), d = await comFolha(NARRADOR, ['a', null], 'b')
     igual([a.saida, a.novas, a.folhas, a.estornos], ['seguiu', 1, ['a', 'b'], 0], 'a 2ª imagem salva o filme'); igual([b.saida.status, b.novas, b.estornos, b.eventos[0].metadata.detalhe], [422, 1, 1, 'folha_nao_saiu'], 'falhou de novo: para e estorna')
     igual([c.saida, c.novas, d.saida, d.novas], ['seguiu', undefined, 'seguiu', undefined], 'nenhuma imagem a mais quando não faltou, nem no narrado') }
@@ -208,7 +208,8 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
 const mutantes = [
   [ROTA, "wire.model !== KLING4_REFERENCE_MODEL)) { falaExigida2412.motivo", "false)) { falaExigida2412.motivo"],
   [ROTA, "falaExigida2412 && !falado2511) {", "falaExigida2412 && false) {"],
-  [ROTA, "          if (falado) return falado\n", "          return (falado ?? await submitKling4TrialVideo()) as never\n"],
+  ['lib/cinematic/paradaDaFala2412.ts', "a.recusouNoEnvio() ? 'gemini_recusou_no_envio' : 'sem_gemini'", "'sem_gemini'"],
+  [ROTA, "enviarSoFalado2412(falaExigida2412, {", "((e, a) => a.antes().then(a.tentar).then((j) => j ?? submitKling4TrialVideo()))(falaExigida2412, {"],
   [ROTA, "falaExigida2412 && !kling4Trial?.job) return", "falaExigida2412 && false) return"],
   [ROTA, "falaExigida2412 && !kling4Timing.referenciaUnica) return", "falaExigida2412 && false) return"],
   [ROTA, "if (folhasP.some((url) => !url)) return await", "if (false) return await"],
