@@ -219,7 +219,7 @@ const mutants = [
   ['unpaid generation', "if (!text(intent.metadata.paid_session_id)) return filmCompleteStatus(db, intent)", 'if (false) return filmCompleteStatus(db, intent)', paymentChecks],
   ['positive money required', "!(typeof session.amount_total === 'number' && session.amount_total > 0)", "!(typeof session.amount_total === 'number' && session.amount_total >= 0)", paymentChecks],
   ['rewrite frozen screenplay', 'let dispatchPrompt = text(intent.metadata.dispatch_prompt)', "let dispatchPrompt = ''", retryChecks],
-  ['wrong script mode', "script_mode: 'verbatim', allow_shorter_duration", "script_mode: 'ai', allow_shorter_duration", launchChecks],
+  ['wrong script mode', "script_mode: text(next.dispatch_script_mode) || 'verbatim', allow_shorter_duration", "script_mode: 'ai', allow_shorter_duration", launchChecks],
   ['saved narration dropped', 'source_script: script, source_topic: topic,', "source_script: '', source_topic: topic,", identityChecks],
   ['redispatch reconciled films', 'if (!reconciled || retire) continue', 'if (!reconciled) continue', retireChecks],
 ]

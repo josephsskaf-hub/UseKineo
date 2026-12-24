@@ -13,6 +13,7 @@ import { depoisDaResposta } from '@/lib/posResposta'
 import { narrationLanguage, resolveNarrationLanguage } from '@/lib/textLanguage'
 import { parseUserScript } from '@/lib/scriptParser'
 import { promptComRoteiro } from '@/lib/meta95/ideiaNoEscritor'
+import { modoDoRoteiroPago } from '@/lib/filmComplete/faixaDoEstudio2412'
 import { readKling4PaidAvailability } from '@/lib/kling4PromoServer' // KINEO-VERSAO-COMPLETA-K4-2910
 import { kling4PaidFalExtrasMilliUsd } from '@/lib/kling4PaidPricing' // KINEO-VERSAO-COMPLETA-K4-2910
 import { filmQualityFromBirth, filmQualityWriterDirection, readFilmQualitySnapshot, type FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance' // KINEO-QUALIDADE-TODOS-MOTORES-2910
@@ -361,14 +362,14 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       if (dispatchPrompt.length > 12000) { await update({ state: 'failed' }); await devolverReserva(intent, io) /* KINEO-RESERVA-FILME-COMPLETO-1111 */; await avisarPedidoPreso(db, intent, io, 'failed', 'prompt_too_long', { length: dispatchPrompt.length }); return { ...status, state: 'failed' } } // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
       // Persist and confirm the exact bytes before any paid scene can start. Every later launch reuses them.
       next.dispatch_prompt = dispatchPrompt
-      next.dispatch_script_mode = 'verbatim'
+      next.dispatch_script_mode = engine === FILM_COMPLETE_ENGINE ? modoDoRoteiroPago(dispatchPrompt, narrationLanguage(intent.language) ?? 'en') : 'verbatim'
       next.dispatch_engine = engine // KINEO-VERSAO-COMPLETA-K4-2910
       next.dispatch_seconds = seconds // KINEO-VERSAO-COMPLETA-K4-2910
       await update({ state: 'starting' })
     }
     const response = await io.fetch(`${origin}/api/generate-video-cinematic`, {
       method: 'POST', headers: { 'content-type': 'application/json', cookie: minted.session.cookie }, cache: 'no-store',
-      body: JSON.stringify({ generationId: intent.generationId, prompt: dispatchPrompt, language: intent.language, engine, duration: seconds, ...(useKling4 ? { kling4_expect_promo: true } : {}), script_mode: 'verbatim', allow_shorter_duration: false, aspect: text(intent.metadata.source_aspect) || '9:16', film_complete_id: intent.id }), // KINEO-QUALIDADE-TODOS-MOTORES-2910 — renderer loads private source_quality by paid, owner-bound intent
+      body: JSON.stringify({ generationId: intent.generationId, prompt: dispatchPrompt, language: intent.language, engine, duration: seconds, ...(useKling4 ? { kling4_expect_promo: true } : {}), script_mode: text(next.dispatch_script_mode) || 'verbatim', allow_shorter_duration: false, aspect: text(intent.metadata.source_aspect) || '9:16', film_complete_id: intent.id }), // KINEO-QUALIDADE-TODOS-MOTORES-2910 — renderer loads private source_quality by paid, owner-bound intent
       signal: AbortSignal.timeout(240_000),
     })
     const result = await response.json().catch(() => ({})) as Meta

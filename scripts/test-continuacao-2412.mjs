@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { world, USER, VIDEO, OTHER, read } from './test-support/upsell-filme15-harness-2610.mjs'
 
-const LIB = 'lib/filmComplete/continuacao2412.ts', SRV = 'lib/filmComplete/continuacaoServer2412.ts', SERVER = 'lib/filmComplete/server.ts'
+const LIB = 'lib/filmComplete/continuacao2412.ts', SRV = 'lib/filmComplete/continuacaoServer2412.ts', SERVER = 'lib/filmComplete/server.ts', FAIXA = 'lib/filmComplete/faixaDoEstudio2412.ts'
 const SITE = 'https://www.usekineo.com'
 const FILME = 'Mira finds a paper crane on her window and it asks her to follow. She climbs on its back and they rise above the city lights.'
 const abre = [{ shot: 'a girl in a yellow coat finds a glowing paper crane on a window sill', say: 'Mira finds a paper crane on her window, and it asks her to follow.' }, { shot: 'the girl in a yellow coat rides the paper crane above city lights', say: 'She climbs on its back, and they rise above the city lights together.' }]
@@ -55,14 +55,14 @@ function cabeNoEstudio(ctx, pedido, language) {
   return f.ok && f.speech <= 35 * 1.25 && (pps === null || regua.cabeNoMultiBloco0912({ segundos: 35, palavras: fala.trim().split(/\s+/).length, palavrasPorSegundo: pps }).cabe) && fit.minCoverageFor(35) >= 0.95
 }
 async function tamanho(o) {
-  const t = cena(o), srv = t.ctx.load(SRV), f = srv.faixaDoEstudio(FILME, 'en')
+  const t = cena(o), srv = t.ctx.load(FAIXA), f = srv.faixaDoEstudio(FILME, 'en')
   assert.deepEqual([f.min, f.max], [95, 96], '35 s in English')
   assert.ok(total >= f.min && total <= f.max, `the fixture fits: ${total}`)
   for (const l of ['es', 'de', 'fr', 'ru', 'hi']) { const x = srv.faixaDoEstudio(FILME, l); assert.ok(x.min > 60 && x.max > x.min && x.max < 100, l + JSON.stringify(x)) }
   // Every line comes in two sizes and the code finds the pair of totals that the studio takes.
   const frase = (n, k) => Array.from({ length: n }, (_, i) => ['river', 'lantern', 'cellar', 'orchard', 'harbor'][(i + k) % 5] + 'abcdefghij'[k] + (i % 3)).join(' ') + '.'
   for (const language of ['en', 'de', 'es']) for (let sobra = 0; sobra <= 8; sobra++) {
-    const c = cena(o), g = c.ctx.load(SRV).faixaDoEstudio(FILME, language), tudo = g.max + sobra, tam = [0, 1, 2, 3, 4].map(i => Math.floor(tudo / 5) + (i < tudo % 5 ? 1 : 0))
+    const c = cena(o), g = c.ctx.load(FAIXA).faixaDoEstudio(FILME, language), tudo = g.max + sobra, tam = [0, 1, 2, 3, 4].map(i => Math.floor(tudo / 5) + (i < tudo % 5 ? 1 : 0))
     const l = tam.map((n, k) => ({ shot: 'a lighthouse, moment ' + k, say: frase(n, k), tight: frase(n - k - 1, k) }))
     const r = await c.ctx.load(SRV).escreverContinuacao({ filme: FILME, ideia: 'a paper crane', pedido: 'a paper crane', direcao: '', segundosFilme: 15, language }, { write: async () => JSON.stringify({ opening: l.slice(0, 2), next: l.slice(2) }) })
     assert.equal(r.recusa, null, language + sobra); assert.equal(r.chamadas, 1)
@@ -164,6 +164,18 @@ async function copiaVelha(o) {
   assert.equal(enviadas.length, 1, 'a stale copy sends nothing'); assert.equal(t.pedido().metadata.preview_refused, 'script_too_long')
   await inicia(t); assert.equal(t.escritas().length, 1); assert.equal(t.filmagens().length, 1)
 }
+// Without scenes shown, our writer's text goes to the studio. Over the ceiling it takes the road that never refuses a text written by us.
+async function escritorDeSempre(o) {
+  for (const [palavras, modo] of [[96, 'verbatim'], [97, 'ai'], [112, 'ai']]) {
+    const t = cena(o), real = t.ctx.io.fetch
+    const frase = Array.from({ length: palavras }, (_, i) => ['river', 'lantern', 'cellar', 'orchard', 'harbor'][i % 5]), cada = Math.ceil(palavras / 6)
+    const script = Array.from({ length: 6 }, (_, k) => `[Pexels: a lighthouse, moment ${k}] ${frase.slice(k * cada, (k + 1) * cada).join(' ')}.`).join('\n')
+    t.ctx.io.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/api/generate-script') ? Response.json({ ...await r.json(), script, targetSeconds: 35 }) : r }
+    await t.pagar()
+    assert.equal(t.filmagens().length, 1); assert.equal(t.filmagens()[0].body.script_mode, modo, palavras + ' words')
+    assert.equal(t.pedido().metadata.dispatch_script_mode, modo, 'a second launch sends the same request')
+  }
+}
 function tela() {
   const c = read('components/FilmReadyFullVersionUpsell.tsx'), rota = read('app/api/film-complete/preview/route.ts'), ev = read('app/api/events/route.ts')
   assert.match(ev, /'film15_continuation_written'/)
@@ -178,14 +190,14 @@ function tela() {
     assert.ok(!/\{\w\}|\$|—/.test(Object.values(t).join(' ')), l)
   }
 }
-const tudo = async o => { await mostraEFilma(o); await tamanho(o); await recusas(o); await donos(o); await corridas(o); await recusadoNaFilmagem(o); await voltaDuranteAReserva(o); await filmeJaComecouDuranteAReserva(o); await copiaVelha(o) }
+const tudo = async o => { await mostraEFilma(o); await tamanho(o); await recusas(o); await donos(o); await corridas(o); await recusadoNaFilmagem(o); await voltaDuranteAReserva(o); await filmeJaComecouDuranteAReserva(o); await copiaVelha(o); await escritorDeSempre(o) }
 await tudo({}); tela()
 
 const troca = (f, a, b) => { const s = read(f); assert.equal(s.split(a).length, 2, 'mutant anchor: ' + a); return { [f]: s.replace(a, () => b) } }
 const mutantes = [
   [mostraEFilma, SRV, 'dispatch_prompt: pedido, dispatch_script_mode', 'preview_text: pedido, dispatch_script_mode'],
-  [tamanho, SRV, ', max: teto }', ', max: teto + 6 }'],
-  [tamanho, SRV, 'imagem * fala * MULTIBLOCO_ACELERA_NATURAL_0912', 'imagem * fala * 1.6'],
+  [tamanho, FAIXA, ', max: teto }', ', max: teto + 6 }'],
+  [tamanho, FAIXA, 'imagem * fala * MULTIBLOCO_ACELERA_NATURAL_0912', 'imagem * fala * 1.6'],
   [tamanho, LIB, 'mascara >> i & 1 && x.tight ? x.tight : x.say', 'x.say'],
   [corridas, SRV, "if (!vaga) return { state: 'writing' }", ''],
   [recusas, SRV, 'if (tentativas >= CONTINUACAO_TENTATIVAS) return NADA', ''],
@@ -200,6 +212,7 @@ mutantes.push(
   [voltaDuranteAReserva, SERVER, "        paidIntent = fresh\n", ''],
   [copiaVelha, SERVER, "  lease = lastOwner ? lease.eq('metadata->>launch_owner', lastOwner) : lease.is('metadata->>launch_owner', null)\n", ''],
 )
+mutantes.push([escritorDeSempre, SERVER, "text(next.dispatch_script_mode) || 'verbatim'", "'verbatim'"], [escritorDeSempre, FAIXA, "? 'ai' : 'verbatim'", "? 'verbatim' : 'verbatim'"])
 let pegos = 0
 for (const [prova, arquivo, a, b] of mutantes) {
   const o = troca(arquivo, a, b)

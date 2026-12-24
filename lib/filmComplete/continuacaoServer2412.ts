@@ -2,16 +2,12 @@
 // intent that the paid film already reads. Nothing is charged here. If anything fails, the card keeps its earlier text.
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { imagemUtilDoMultiBloco0912, maxPalavrasDoMultiBloco0912, MULTIBLOCO_ACELERA_NATURAL_0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912, pisoDoEscritorEmBlocos0912, reguaDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912'
-import { minCoverageFor } from '@/lib/narrationFit'
-import { speechRateFor } from '@/lib/speechRate'
-import { selectPersonaForScript } from '@/lib/narration/niche-mapping'
-import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { parseUserScript } from '@/lib/scriptParser'
 import { mesmaFalaQueORoteiro, promptComRoteiro } from '@/lib/meta95/ideiaNoEscritor'
 import { FILM_COMPLETE_ENGINE, FILM_COMPLETE_INTENT_EVENT, FILM_COMPLETE_TARGET_SECONDS } from '@/lib/growth/filmComplete'
 import { createFilmCompleteIntent } from '@/lib/filmComplete/server'
+import { faixaDoEstudio } from '@/lib/filmComplete/faixaDoEstudio2412'
 import { filmQualityWriterDirection, readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import {
   CONTINUACAO_TENTATIVAS, CONTINUACAO_VERSION, escolherFalas, lerContinuacao, palavrasDaContinuacao, pedidoDaContinuacao, pedidoDeConserto,
@@ -34,20 +30,6 @@ const NADA: ContinuacaoResposta = { state: 'none' }
 export const FILME_CURTO_MAX_S = 20
 const ESCRITA_MS = 70_000
 const texto = (v: unknown) => typeof v === 'string' ? v.trim() : ''
-
-/** The words the studio accepts for this exact request, read with its own rulers: under the floor it says the voice is too short, over the
- * ceiling the end of the voice would be cut. The person is still on the free plan here, so the plan cannot be read from the account. */
-export function faixaDoEstudio(pedido: string, language: NarrationLanguage): Faixa {
-  const segundos = FILM_COMPLETE_TARGET_SECONDS, speed = parseUserScript(pedido).speed
-  const persona = (() => { try { return selectPersonaForScript(pedido, undefined, 'cinematic', language, generoDoNarradorPedido(pedido)) } catch { return null } })()
-  const fala = speechRateFor({ family: 'classic', speed, language, voice: persona?.voice, personaSpeed: persona?.defaultSpeed }).wordsPerSecond
-  const chao = Math.ceil(segundos * minCoverageFor(segundos) * fala - 1e-9)
-  const blocos = reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: persona?.defaultSpeed, speed, language })
-  const teto = blocos === null ? null : maxPalavrasDoMultiBloco0912({ segundos, palavrasPorSegundo: blocos })
-  if (teto !== null) return { min: Math.min(teto, Math.max(chao, pisoDoEscritorEmBlocos0912({ segundos, language }) ?? 0)), max: teto }
-  const imagem = (imagemUtilDoMultiBloco0912({ segundos }) ?? segundos) - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912
-  return { min: chao, max: Math.max(chao, Math.floor(imagem * fala * MULTIBLOCO_ACELERA_NATURAL_0912)) }
-}
 
 export async function escreverContinuacao(p: { filme: string; ideia: string; pedido: string; direcao: string; segundosFilme: number; language: NarrationLanguage }, io: Pick<ContinuacaoIo, 'write'>): Promise<{ texto: Continuacao | null; recusa: string | null; chamadas: number; palavras: number; faixa: Faixa }> {
   const faixaDe = (c: Continuacao) => faixaDoEstudio(promptComRoteiro(p.ideia, roteiroDaContinuacao(c)), p.language)
