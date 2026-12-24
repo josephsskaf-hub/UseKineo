@@ -338,8 +338,11 @@ export function PremiereResult(props: {
   /** Coisas próprias da tela (variações, legenda, opções) entre o player e o próximo. */
   children?: ReactNode
   autoPlay?: boolean
+  /** Há uma oferta logo abaixo: o download fica à vista, sem disputar o destaque com ela. */
+  quietDownload?: boolean
 }) {
   const { surface } = props
+  const downloadClass = props.quietDownload ? s.btn : `${s.btn} ${s.btnPrimary}`
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [shared, setShared] = useState(false)
   useOnce(() => void trackEvent('premiere_ready_seen', { surface, kind: props.kind }), true)
@@ -421,15 +424,15 @@ export function PremiereResult(props: {
       </div>
       <div className={s.actions}>
         {peloModulo ? (
-          <button type="button" className={`${s.btn} ${s.btnPrimary}`} style={{ flex: 1 }} onClick={baixarVideo}>
+          <button type="button" className={downloadClass} style={{ flex: 1 }} onClick={baixarVideo}>
             ⬇ {props.downloadLabel ?? 'Download'}
           </button>
         ) : props.downloadHref ? (
-          <a className={`${s.btn} ${s.btnPrimary}`} style={{ flex: 1 }} href={props.downloadHref} download onClick={download}>
+          <a className={downloadClass} style={{ flex: 1 }} href={props.downloadHref} download onClick={download}>
             ⬇ {props.downloadLabel ?? 'Download'}
           </a>
         ) : (
-          <button type="button" className={`${s.btn} ${s.btnPrimary}`} style={{ flex: 1 }} onClick={download}>
+          <button type="button" className={downloadClass} style={{ flex: 1 }} onClick={download}>
             ⬇ {props.downloadLabel ?? 'Download'}
           </button>
         )}

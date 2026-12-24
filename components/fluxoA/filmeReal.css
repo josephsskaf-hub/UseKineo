@@ -137,3 +137,22 @@ main[data-fluxo-a-filme=failed][data-fluxo-a-filme][data-fluxo-a-filme][data-flu
 main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center { justify-content:flex-start; margin:0; }
 main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center p { text-align:start; margin:26px 0 8px; }
 main[data-fluxo-a-filme=failed][data-fluxo-a-filme] > .flex.justify-center button { min-height:48px; padding-inline:22px; border-radius:999px!important; font-size:16px; }
+
+/* Oferta na tela: ela leva a única luz cheia; o download fica logo abaixo do título, no mesmo desenho dos outros botões */
+main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-actions>a.done-download-primary { min-height:52px!important; padding:0 24px!important; background:rgba(44,52,57,.86)!important; color:var(--ink)!important; box-shadow:inset 0 0 0 1px var(--fio); font-size:17px!important; font-weight:600!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo] { display:flex!important; flex-flow:column nowrap; align-items:flex-start!important; justify-content:flex-start; gap:0; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; text-align:start; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>p { max-width:34em; margin:0 0 14px!important; color:var(--soft)!important; font-size:17px!important; line-height:1.45!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>p:first-child { max-width:16em; margin-bottom:10px!important; color:var(--ink)!important; font-size:clamp(28px,2.5vw,44px)!important; font-weight:500!important; line-height:1.06!important; letter-spacing:-.045em; text-wrap:balance; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>p[data-kineo=film15-full-version-first-month] { color:var(--ink)!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>p:is([data-kineo=film15-full-version-billing],[data-kineo=film15-full-version-guarantee]) { margin:12px 0 0!important; font-size:15px!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>p[data-kineo=film15-full-version-guarantee] { margin-top:2px!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>a[data-cta-primario] { width:100%!important; max-width:460px!important; min-height:64px!important; margin-top:6px!important; padding:10px 26px!important; border-radius:32px!important; background:var(--luz)!important; color:#0a0d0f!important; font-size:18px!important; font-weight:700!important; line-height:1.25!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-films] { font-size:14px!important; font-weight:600!important; }
+main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>a:not([data-cta-primario]) { display:inline-flex!important; align-items:center; min-height:44px!important; margin-top:6px!important; padding:0!important; color:var(--luz)!important; font-size:16px!important; font-weight:600!important; }
+@media (max-width:860px) {
+  main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-media:not(:has([data-kineo-frame-ratio=landscape])) { height:min(48svh,460px)!important; }
+  main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-actions>a.done-download-primary { flex:0 1 auto; width:auto!important; }
+  main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-actions { gap:6px; }
+  main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-actions>:is(a.done-download-primary,button.kc-watch) { padding:0 11px!important; font-size:16px!important; }
+  main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>a[data-cta-primario] { max-width:none!important; }
+}
