@@ -18506,6 +18506,7 @@ export default function GenerateClient({
                 surface="film"
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
+                canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
                 title={(analysis?.title || prompt || 'Your film').slice(0, 120)}
