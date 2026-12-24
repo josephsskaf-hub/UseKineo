@@ -201,6 +201,68 @@ html .kpl.kpl.kpl .cena-bloco [data-google-creator-door] a{min-height:44px;paddi
 .kpl .cena-fim{position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;width:100%;min-height:min(100svh,920px);margin-top:clamp(70px,12vh,150px);padding:0 var(--g) clamp(54px,10vh,110px);text-align:start;overflow:hidden}
 .kpl .cena-fim .cena-filme::after{background:linear-gradient(0deg,#050607 0,rgba(5,6,7,.5) 34%,transparent 60%,#050607 100%),linear-gradient(90deg,rgba(5,6,7,.7),transparent 62%)}
 html .kpl .cena-fim h2{max-width:16ch;font-size:clamp(40px,6vw,104px)!important;line-height:.98!important}
+/* Ideia ou roteiro pronto: duas palavras finas em cima da caixa. O rótulo e a ajuda continuam para leitor de tela. */
+.kpl .cena-modos{position:relative}
+html .kpl .cena-modos [data-citation-film-controls-2411],html .kpl .cena-modos [data-citation-film-controls-2411]>div{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
+.kpl .cena-modos :is(form label,p[id$="-mode-heading"]),.kpl .cena-modos button[aria-pressed] span+span{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kpl .cena-modos [role=group]{display:flex!important;gap:0 26px!important;margin:0!important;grid-column:1/-1;grid-row:1}
+html .kpl .cena-modos button[aria-pressed]{flex:none;min-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#c5ccd0!important;font:inherit;font-size:16px!important;font-weight:500!important;letter-spacing:-.015em;cursor:pointer}
+html .kpl .cena-modos button[aria-pressed] span{font-size:inherit!important;font-weight:inherit!important}
+html .kpl .cena-modos button[aria-pressed=true]{color:var(--sp-text)!important;font-weight:600!important;text-decoration:underline;text-decoration-color:var(--sp-action);text-decoration-thickness:2px;text-underline-offset:8px}
+html .kpl .cena-modos button[aria-pressed]:hover{color:var(--sp-action)!important}
+.kpl .cena-modos form>textarea{grid-column:1;grid-row:2;scrollbar-width:none}
+.kpl .cena-modos form:has(>[role=group]){max-width:900px}
+.kpl .cena-modos form:has(>[role=group])>textarea{field-sizing:content;min-height:92px!important;max-height:190px;line-height:1.4}
+/* Caixa do editor de filme (ArrivalIdeaForm): "Start blank" aparece quando a pessoa entra na caixa. */
+.kpl .cena-modos form:has(>[role=group])>div:not([role=group]){grid-column:1/-1;grid-row:1;justify-self:end;margin:0}
+.kpl .cena-modos form>div:not([role=group])>button{min-height:44px!important;font-size:15px!important;font-weight:500!important;opacity:0;pointer-events:none;transition:opacity .2s}
+.kpl .cena-modos form:focus-within>div:not([role=group])>button{opacity:1;pointer-events:auto}
+.kpl .cena-modos #arrival-help{grid-column:1/-1;margin-top:10px;font-size:15px!important;color:#c5ccd0!important}
+.kpl .cena-modos form:has(>[role=group]>button:first-child[aria-pressed=true]):not(:has(textarea[aria-invalid=true])) #arrival-help{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Abaixo da abertura */
+.kpl .cena-bloco>.cena-resposta{max-width:32ch;margin-top:0!important;font-size:clamp(28px,3vw,50px)!important;font-weight:600;line-height:1.1!important;letter-spacing:-.045em;color:var(--sp-text)!important;text-wrap:balance}
+.kpl .cena-bloco .cena-nota a{color:var(--sp-text);font-weight:500}
+html .kpl .cena-prova h2.cena-fala{max-width:22ch;font-size:clamp(26px,2.6vw,44px)!important;line-height:1.12!important}
+.kpl .cena-prova .cena-fala~a{margin-top:26px}
+@media (min-width:801px){.kpl .cena-prova:has([data-arrival-film]){grid-template-columns:auto auto;justify-content:start;gap:clamp(40px,10vw,180px)}}
+.kpl .cena-prova figure:has([data-arrival-film]){display:block;margin:0;width:min(300px,76vw)}
+.kpl .cena-prova [data-arrival-film]{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:26px;background:#0f1214}
+.kpl .cena-prova figcaption{margin-top:12px;font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--sp-text)}
+.kpl .cena-recebe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(22px,4vh,40px) clamp(24px,3vw,60px);margin:clamp(24px,4vh,44px) 0 0;padding:0;list-style:none}
+.kpl .cena-recebe li{padding-top:18px;border-top:1px solid var(--sp-rule);font-size:clamp(19px,1.5vw,24px);font-weight:600;line-height:1.3;letter-spacing:-.03em;color:var(--sp-text)}
+.kpl .cena-vitrine>section{margin-top:0!important}
+.kpl .cena-vitrine>section>div>div{margin:0!important}
+.kpl .cena-ideias{margin-top:22px}
+html .kpl .cena-ideias>div{gap:0!important;flex-direction:column;align-items:flex-start;margin:0!important}
+html .kpl .cena-ideias button{min-height:44px;padding:0!important;border:0!important;background:none!important;color:var(--sp-text)!important;font:inherit;font-size:18px!important;font-weight:500;letter-spacing:-.02em;text-align:start}
+html .kpl .cena-ideias button:hover{color:var(--sp-action)!important}
+.kpl .cena-ideias>p{font-size:14px!important}
+/* Custo: a resposta em letra de leitura, a conta e as tabelas sem caixa */
+.kpl .cena-custo>.cena-nota:first-child{margin-top:0!important}
+html .kpl .cena-custo [data-kineo^="summary-1610"]{padding:0!important;border:0!important;background:none!important}
+.kpl .cena-custo [data-kineo^="summary-1610"] p{max-width:62ch;margin:14px 0 0!important;font-size:clamp(17px,1.2vw,20px)!important;line-height:1.6!important;color:var(--kpl-body)!important}
+.kpl .cena-custo [data-kineo^="summary-1610"] p:first-child{max-width:44ch;margin:0 0 24px!important;font-size:clamp(24px,2.1vw,36px)!important;font-weight:600;line-height:1.2!important;letter-spacing:-.04em;color:var(--sp-text)!important}
+.kpl .cena-custo h2{margin:clamp(44px,8vh,90px) 0 20px!important}
+html .kpl :is(.cena-custo,.cena-rivais) section div:has(>table){border:0!important;border-radius:0!important;background:none!important}
+.kpl :is(.cena-custo,.cena-rivais) :is(th,td){padding:18px 24px 18px 0!important;font-size:clamp(16px,1.15vw,19px)!important}
+.kpl .cena-rivais td{min-width:200px!important}
+.kpl .cena-rivais section>p{max-width:70ch;font-size:17px!important;line-height:1.6!important}
+.kpl :is(.cena-rivais,.cena-negocio,.cena-conta)>section{margin:0!important}
+html .kpl .cena-conta>section{max-width:1100px;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
+.kpl .cena-conta>section>p{max-width:62ch;font-size:17px!important}
+.kpl .cena-conta input[type=range]{accent-color:var(--sp-action)!important}
+.kpl :is(.cena-custo,.cena-rivais) tr{background:none!important}
+.kpl .cena-custo section>p:last-child{max-width:88ch;font-size:14px!important}
+.kpl .cena-bloco>[data-kineo="citation-film-short-answer-2411"]{margin-top:clamp(34px,6vh,64px)!important}
+html .kpl.kpl.kpl .cena-negocio>section{padding:0!important;border:0!important;background:none!important}
+.kpl .cena-negocio section>div:last-child{justify-items:start!important}
+.kpl .cena-negocio section>div:last-child p{text-align:start!important;font-size:14px!important}
+html .kpl .cena-negocio p{color:var(--sp-muted)!important}
+html .kpl.kpl.kpl .cena-negocio a{display:inline-flex!important;align-items:center;justify-content:center;min-height:56px;padding:0 30px!important;border:0!important;border-radius:999px!important;background:var(--sp-action)!important;color:var(--sp-action-ink)!important;font-size:17px!important}
+/* Botões brancos escritos à mão, na página e na barra fixa: âmbar com letra escura. No navegador a letra preta deles virava clara e sumia. */
+html .kpl-topo3-0712.kpl.kpl a:is([style*="background:#f5f5f7"],[style*="background: rgb(245, 245, 247)"]){background:var(--sp-action)!important;color:var(--sp-action-ink)!important}
+html .kpl-topo3-0712.kpl.kpl a:is([style*="solid #48484a"],[style*="solid rgb(72, 72, 74)"]){border-radius:999px!important;border-color:var(--kpl-line-2)!important;background:none!important;color:var(--sp-text)!important}
+.kpl .cena-bloco [data-kineo="citation-film-short-answer-2411"]{color:var(--kpl-body)!important}
 @media (max-width:600px){
   .kpl .cena-tabela :is(tr,th,td){display:block;width:auto}
   .kpl .cena-tabela th{padding:20px 0 4px;border:0!important}
@@ -224,6 +286,8 @@ html .kpl .cena-fim h2{max-width:16ch;font-size:clamp(40px,6vw,104px)!important;
   .kpl .cena-bloco>div>table:not(.cena-tabela) :is(th,td){padding:17px 0 17px 6px!important;font-size:16px!important}
   .kpl .cena-bloco>div>table:not(.cena-tabela) :is(th,td):first-child{padding-left:0!important}
   .kpl .cena-trechos video{border-radius:20px}
+  .kpl .cena-modos form>textarea{grid-column:1}
+  .kpl .cena-modos form>button[type=submit]{min-height:56px!important}
 }
 @media (prefers-reduced-motion:reduce){.kpl .cena-vai,.kpl .cena-filme video{transition:none}}
 `

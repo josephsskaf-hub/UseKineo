@@ -36,6 +36,10 @@ import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/compone
 import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 import { STORY_VIDEO_COPY } from '@/lib/growth/storyVideoPage'
 import CitationFilmFacts0312 from '@/components/seo/CitationFilmFacts0312'
+import ArrivalFilmPreview from '@/components/seo/ArrivalFilmPreview'
+import Dobra from '@/components/seo/Dobra'
+import FilmeDaCena from '@/components/seo/FilmeDaCena'
+import { VITRINE_ACERVO } from '@/lib/seo/vitrinePaginas1011'
 
 const OFFER = getFreeTierOffer()
 const BASE = 'https://www.usekineo.com'
@@ -198,33 +202,111 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
     </OrganicCtaLink>
   )
 
-  return (
-    <main className={formatTheme ? PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411' : PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: formatTheme ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+  const jsonLd = <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
+  </>
+
+  // O desenho da home (24/12): a abertura tem o filme, o título, uma frase, a caixa e o botão. O resto da página vem abaixo dela.
+  if (textVideo) return (
+    <main className={PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411'} style={{ minHeight: '100vh', background: 'var(--cfh-bg)', color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      {jsonLd}
+      <PaginaClaraTopo />
+      <style>{'.kpc .kpc-caixa{display:none}'}</style>
+      <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />
+      <div data-text-arrival="">
+        <section className="cena-abre cena-paga" data-kineo="arrival-fold">
+          <FilmeDaCena nome="carro" primeira />
+          <h1 style={{ maxWidth: '20ch', textWrap: 'wrap' }}>{pageHeading}</h1>
+          <p className="cena-lead">Your words in, a narrated vertical video with captions out.</p>
+          <div className="cena-pedido cena-modos">
+            <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut onFilm />
+          </div>
+        </section>
+
+        <section className="cena-bloco">
+          <p className="cena-resposta">{answer}</p>
+          <p>Already have a ChatGPT script? “Use my script” opens Exact script mode. Review the narration and captions in Film, then download a vertical MP4.</p>
+          <p>Read your script aloud once. If it runs long, trim a sentence or choose a longer duration in Film.</p>
+          {isChatgptCita0712Path(citaPath) && <ChatgptCitaAnswer0712 path={citaPath} />}
+          <p className="cena-nota" data-text-offer="">
+            {offerName} · {TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing">See plans</Link> · <Link href="/ai-shorts-series#cartoon">See episode costs →</Link>
+          </p>
+          <p className="cena-nota">
+            {activeFreeFirstFilmOfferSentence(OFFER) ? `${activeFreeFirstFilmOfferSentence(OFFER)} Available to eligible new accounts. ` : ''}Opening the editor costs no credits. Review the prepared story, selected model, duration and credit cost in Studio before generating.
+          </p>
+        </section>
+
+        <section className="cena-bloco">
+          <div className="cena-prova">
+            <div>
+              <p className="cena-nota">What you write</p>
+              <h2 className="cena-fala">“{example}”</h2>
+              <p className="cena-lead">Edit the idea above or choose script mode in Film for exact wording.</p>
+              {exampleLink}
+            </div>
+            <figure>
+              <ArrivalFilmPreview src={VITRINE_ACERVO.lobisomem.src} poster={VITRINE_ACERVO.lobisomem.poster} title={VITRINE_ACERVO.lobisomem.title} />
+              <figcaption>{VITRINE_ACERVO.lobisomem.title}</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section className="cena-bloco">
+          <h2>What you get</h2>
+          <ul className="cena-recebe">
+            <li>A hook-first script and a natural AI voice</li>
+            <li>AI-generated scenes planned around the narration</li>
+            <li>Captions timed to the voice, music, a vertical MP4</li>
+            <li>Review names, pronunciation and timing before posting</li>
+          </ul>
+          <p>Use one action per sentence so the images can follow the narration.</p>
+          <p><Link href="/ai-video-generator/for/story-videos">Try a short story</Link> · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>
+        </section>
+
+        <div className="cena-bloco cena-vitrine"><PaginaClaraVitrine hideEngineBadges align="left" /></div>
+
+        <section className="cena-bloco">
+          <h2>Questions</h2>
+          <div className="cena-lista">
+            {visibleFaqs.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
+            {siblings.length > 0 && <Dobra titulo={<h3>More · {INTENT_FAMILY_LABEL[p.family]}</h3>}>
+              <nav className="cena-links" aria-label={`More · ${INTENT_FAMILY_LABEL[p.family]}`}>
+                {siblings.map((s) => <Link key={s.slug} href={intentPagePath(s.slug)}>{s.h1}</Link>)}
+                <Link href={INTENT_HUB_PATH}>All use cases →</Link>
+              </nav>
+            </Dobra>}
+          </div>
+          <BuyerRelatedLinks origin={citaPath} />
+        </section>
+
+        <section className="cena-bloco">
+          <nav aria-label="Breadcrumb" className="cena-links">
+            <Link href="/">Kineo</Link>
+            <Link href="/ai-video-generator">AI video generator</Link>
+            <Link href={INTENT_HUB_PATH}>{INTENT_FAMILY_LABEL[p.family]}</Link>
+          </nav>
+        </section>
+
+        <section className="cena-fim">
+          <FilmeDaCena nome="cao" />
+          <OrganicCtaLink href={cta} source={campaign} placement="footer" className="cena-vai">Edit this example →</OrganicCtaLink>
+        </section>
+      </div>
+      <Footer showStats={false} />
+    </main>
+  )
+
+  return (
+    <main className={formatTheme ? PAGINA_CLARA_CLASSE + ' kpl-citation-format-2411' : PAGINA_CLARA_CLASSE} style={{ minHeight: '100vh', background: formatTheme ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: tint('#0E1116'), fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      {jsonLd}
       <PaginaClaraTopo />
       {/* On mobile the floating generic link would cover the in-page editor button. */}
       {example && <style>{'.kpc .kpc-caixa{display:none}'}</style>}
       {formatTheme && <style data-citation-format-theme="2411" dangerouslySetInnerHTML={{ __html: CITATION_FORMAT_CSS }} />}{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
 
-      {textVideo && <style>{`
-        @media (max-width:640px) {
-          [data-text-arrival] { padding-top:14px!important }
-          [data-text-arrival] nav + section { margin-top:14px!important }
-          [data-text-offer] { font-size:11px!important; padding:0 8px!important; margin-bottom:6px }
-          [data-text-offer] a { display:inline-flex; min-height:44px; align-items:center; vertical-align:middle }
-          [data-text-arrival] .kpl-arrival-idea p:first-child { margin-bottom:10px!important; font-size:15px }
-          [data-text-arrival] .kpl-arrival-idea form label,
-          [data-text-arrival] .kpl-arrival-idea form label + button { font-size:14px!important }
-          [data-text-arrival] .kpl-arrival-idea form label + button { min-height:44px!important }
-          [data-text-arrival] .kpl-arrival-idea form button[type=submit] { width:100%; min-height:48px!important }
-        }
-        @media (min-width:355px) and (max-width:640px) {
-          [data-text-arrival] .kpl-arrival-idea textarea { height:112px!important; line-height:1.35!important }
-        }
-      `}</style>}
-      <div data-text-arrival={textVideo ? '' : undefined} style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
+      <div style={{ maxWidth: 960, margin: '0 auto', padding: '28px 18px 64px' }}>
         <nav aria-label="Breadcrumb" style={{ color: tint('#5A5F67'), fontSize: 13 }}>
           <Link href="/" style={{ color: tint('#0A5CFF'), fontWeight: 800, textDecoration: 'none' }}>Kineo</Link>
           <span aria-hidden> / </span>
@@ -234,7 +316,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
         </nav>
 
         <section style={{ marginTop: 30, textAlign: 'center' }}>
-          <div data-text-offer={textVideo ? '' : undefined} style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
+          <div style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: tint('#0A5CFF'), background: tint('#E8EFFF'), border: '1px solid rgba(10,92,255,0.35)', borderRadius: 980, padding: '6px 12px' }}>
             {offerName} · {example ? <>{TRIAL_FREE_FILM_SECONDS} s · {creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS)} credits · <Link href="/pricing" style={{color:'inherit'}}>See plans</Link></> : <>{engineCost} credits per 60-second film</>}
           </div>
           {formatHero ? <>{heading}<CitationFormatHero slug={p.slug as CitationFormatSlug} examplePrompt={p.examplePrompt} /></> : (
@@ -243,11 +325,11 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
               heading={heading}
               form={<>
                 {example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>
-                  {textVideo ? 'Already have a ChatGPT script? “Use my script” opens Exact script mode. Review the narration and captions in Film, then download a vertical MP4.' : answer}
+                  {answer}
                 </p>}
-                <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut={textVideo} />
+                <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} />
               </>}
-              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <Link href="/ai-shorts-series#cartoon">See how a series works →</Link>}{textVideo && <Link href="/ai-shorts-series#cartoon">See episode costs →</Link>}</>}
+              plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <Link href="/ai-shorts-series#cartoon">See how a series works →</Link>}</>}
             />
           )}
           {!example && <PaginaClaraCards />}
@@ -287,15 +369,15 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: tint('#5A5F67') }}>What you get</div>
             <ul style={{ margin: '10px 0 0', paddingLeft: 18, lineHeight: 1.7, color: tint('#2A2F37'), fontSize: '0.95rem' }}>
               <li>A hook-first script and a natural AI voice</li>
-              <li>{story || textVideo ? 'AI-generated scenes planned around the narration' : <>A scene for every line, {p.engine === 'fast' ? 'from real footage and generated stills' : 'generated from the text'}</>}</li>
+              <li>{story ? 'AI-generated scenes planned around the narration' : <>A scene for every line, {p.engine === 'fast' ? 'from real footage and generated stills' : 'generated from the text'}</>}</li>
               <li>Captions timed to the voice, music, a vertical MP4</li>
-              <li>{textVideo ? 'Review names, pronunciation and timing before posting' : story ? 'Review the story, narration and character continuity before publishing' : 'A written next episode, so it becomes a series'}</li>
+              <li>{story ? 'Review the story, narration and character continuity before publishing' : 'A written next episode, so it becomes a series'}</li>
             </ul>
-            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{textVideo ? 'Use one action per sentence so the images can follow the narration.' : p.engineWhy}</p>
+            <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: tint('#5A5F67') }}>{p.engineWhy}</p>
           </div>
         </section>
 
-        {example && <p style={{ marginBlock: 24 }}><Link href={story ? '/ai-video-generator/for/text-to-video' : '/ai-video-generator/for/story-videos'}>{story ? 'Start from a script' : 'Try a short story'}</Link>{story && <> · <Link href="/free-ai-shorts/cartoon">Try Lumi’s cartoon story</Link></>} · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>}
+        {example && <p style={{ marginBlock: 24 }}><Link href="/ai-video-generator/for/text-to-video">Start from a script</Link> · <Link href="/free-ai-shorts/cartoon">Try Lumi’s cartoon story</Link> · <Link href="/cheapest-ai-shorts-maker">Calculate film costs</Link></p>}
 
         {p.competitor && (
           <section style={{ marginTop: 36, ...card, padding: 18 }}>
@@ -314,7 +396,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
           {isChatgptCita0712Path(citaPath) && <ChatgptCitaAnswer0712 path={citaPath} align="center" />}
           {batchPage && !story && <BuyerBatch2Lead page={batchPage} />}
           {params.slug === 'urdu' && <BuyerLead2011 kind="urdu" />}
-          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : textVideo ? 'Read your script aloud once. If it runs long, trim a sentence or choose a longer duration in Film.' : p.intro}</p>}
+          {params.slug === 'urdu' ? <CitationDirectAnswer page="urdu" /> : <p style={{ fontSize: '1.02rem', color: tint('#5A5F67'), lineHeight: 1.6, margin: '16px auto 0', maxWidth: 680 }}>{story ? STORY_VIDEO_COPY.intro : p.intro}</p>}
           {params.slug === 'urdu' && <BuyerDecision2011 kind="urdu" />}
           {story && batchPage && <BuyerBatch2Lead page={batchPage} />}
         {params.slug === 'urdu' ? <CitationDetails page="urdu" /> : null}
@@ -350,7 +432,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
 
         <section style={{ marginTop: 44, textAlign: 'center' }}>
           <OrganicCtaLink href={cta} source={campaign} placement="footer" style={{ display: 'inline-block', background: tint('#0A5CFF'), color: formatTheme ? 'var(--kpl-on-accent, #fff)' : '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 980, textDecoration: 'none', fontSize: '1.05rem' }}>
-            {story ? 'Prepare this story →' : textVideo ? 'Edit this example →' : 'Make this film free →'}
+            {story ? 'Prepare this story →' : 'Make this film free →'}
           </OrganicCtaLink>
         </section>
       </div>

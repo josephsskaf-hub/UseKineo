@@ -74,8 +74,9 @@ export default function Topo3PioresHero0712({
   const spec = TOPO_3_PIORES_SPECS[pageKey]
   const offerLine = topo3PioresOfferLine()
   const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'
+  const soCaixa = formFirst || pageKey === 'cheapestAiShortsMaker'
   const offerRow = (
-    <div className={formFirst ? 'tp0712-offer-row tp0712-offer-row-after' : 'tp0712-offer-row'}>
+    <div className="tp0712-offer-row">
       <p className="tp0712-offer-text">{offerLine}</p>
       <Link href="/pricing" className="tp0712-btn-sec" data-kineo="hero-pricing-shortcut">
         {spec.pricingLabel}
@@ -83,12 +84,12 @@ export default function Topo3PioresHero0712({
     </div>
   )
 
-  // A abertura de /how-much-do-youtube-shorts-pay é a do filme em tela cheia: aqui só a caixa de ideia e a oferta. O resto do
-  // cartão (título, frase e filme de exemplo) desce para Topo3YoutubePayProof.
-  if (formFirst) return (
-    <section className="cena-pedido" aria-labelledby={`tp0712-title-${pageKey}`} data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
+  // As aberturas de /how-much-do-youtube-shorts-pay e /cheapest-ai-shorts-maker são a do filme em tela cheia: aqui só a caixa de
+  // ideia. O resto do cartão (título, frase, oferta e filme de exemplo) desce para Topo3PioresProof.
+  if (soCaixa) return (
+    <section className={formFirst ? 'cena-pedido' : 'cena-pedido cena-modos'} aria-labelledby={`tp0712-title-${pageKey}`} data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
       <style data-topo-3-piores-0712="" dangerouslySetInnerHTML={{ __html: TOPO_3_PIORES_CSS }} />
-      <div className="tp0712-form-slot" data-kineo="shorts-pay-idea-first">{children}</div>
+      <div className="tp0712-form-slot" data-kineo={formFirst ? 'shorts-pay-idea-first' : undefined}>{children}</div>
     </section>
   )
 
@@ -149,7 +150,11 @@ export function Topo3YoutubePayHero({ children }: { children: ReactNode }) {
 
 /** O exemplo da casa, abaixo da abertura: o mesmo título, a mesma frase e o mesmo filme. */
 export function Topo3YoutubePayProof() {
-  const pageKey = 'howMuchDoYoutubeShortsPay'
+  return <Topo3PioresProof pageKey="howMuchDoYoutubeShortsPay" />
+}
+
+/** `children`: o que a página põe logo depois da oferta. */
+export function Topo3PioresProof({ pageKey, children }: { pageKey: Topo3PioresKey; children?: ReactNode }) {
   const spec = TOPO_3_PIORES_SPECS[pageKey]
   return (
     <div className="cena-prova">
@@ -161,6 +166,7 @@ export function Topo3YoutubePayProof() {
           <p className="tp0712-offer-text">{topo3PioresOfferLine()}</p>
           <Link href="/pricing" className="tp0712-btn-sec" data-kineo="hero-pricing-shortcut">{spec.pricingLabel}</Link>
         </div>
+        {children}
       </div>
       <FilmProof pageKey={pageKey} />
     </div>
