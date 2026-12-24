@@ -89,7 +89,6 @@ export default function Topo3PioresHero0712({
     <section className="cena-pedido" aria-labelledby={`tp0712-title-${pageKey}`} data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
       <style data-topo-3-piores-0712="" dangerouslySetInnerHTML={{ __html: TOPO_3_PIORES_CSS }} />
       <div className="tp0712-form-slot" data-kineo="shorts-pay-idea-first">{children}</div>
-      {offerRow}
     </section>
   )
 
@@ -158,6 +157,10 @@ export function Topo3YoutubePayProof() {
         <p className="cena-nota">{spec.cardEyebrow}</p>
         <h2 id={`tp0712-title-${pageKey}`}>{spec.cardTitle}</h2>
         <p className="cena-lead">{spec.cardLead}</p>
+        <div className="tp0712-offer-row tp0712-offer-row-after">
+          <p className="tp0712-offer-text">{topo3PioresOfferLine()}</p>
+          <Link href="/pricing" className="tp0712-btn-sec" data-kineo="hero-pricing-shortcut">{spec.pricingLabel}</Link>
+        </div>
       </div>
       <FilmProof pageKey={pageKey} />
     </div>

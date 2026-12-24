@@ -150,15 +150,18 @@ html .kpl .cena-paga h1{max-width:17ch;margin:0!important}
 .kpl .cena-pedido textarea{min-height:72px!important;padding:22px 24px!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:28px!important;background:rgba(5,6,7,.62)!important;color:var(--sp-text)!important;font-size:18px!important;resize:none!important}
 .kpl .cena-pedido form>div{grid-column:1/-1;grid-row:3;justify-content:flex-start!important}
 .kpl .cena-pedido form>div span{font-size:14px!important;font-weight:500!important;color:#c5ccd0!important}
+/* O contador só aparece quando o texto passa do limite (aí nasce o botão de encurtar ao lado dele). */
+.kpl .cena-pedido form>div>span:only-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kpl .cena-pedido form>div:has(>span:only-child){margin:0!important}
 .kpl .cena-pedido form>p{grid-column:1/-1;font-size:15px!important}
 .kpl .cena-pedido form button[type=submit]{grid-column:2;grid-row:2;width:auto!important;margin:0!important;border-radius:28px!important}
 .kpl .cena-pedido [aria-label]{gap:0 22px!important;margin-top:4px!important}
 .kpl .cena-pedido [aria-label]>button{min-height:44px;padding:0!important;border:0!important;background:none!important;color:var(--sp-text)!important;font:inherit;font-size:15px!important;text-align:start}
 .kpl .cena-pedido [aria-label]>button:hover{color:var(--sp-action)!important}
 .kpl .cena-pedido .tp0712-form-slot>div>p{margin:4px 0 0!important;font-size:14px!important;color:#c5ccd0!important}
-.kpl .cena-pedido .tp0712-offer-row{justify-content:flex-start;margin:6px 0 0;padding:0;border:0;background:none;gap:0 22px}
-.kpl .cena-pedido .tp0712-offer-text{flex:0 1 auto;font-size:14px;font-weight:500;color:#dfe4e7!important}
-.kpl .cena-pedido .tp0712-btn-sec{min-height:44px;padding:0;border:0;background:none;color:var(--sp-action)!important;font-size:15px;font-weight:600}
+.kpl .cena-prova .tp0712-offer-row{justify-content:flex-start;margin:6px 0 0;padding:0;border:0;background:none;gap:0 22px}
+.kpl .cena-prova .tp0712-offer-text{flex:0 1 auto;font-size:14px;font-weight:500;color:#dfe4e7!important}
+.kpl .cena-prova .tp0712-btn-sec{min-height:44px;padding:0;border:0;background:none;color:var(--sp-action)!important;font-size:15px;font-weight:600}
 .kpl .cena-bloco>div:has(>table:not(.cena-tabela)){padding:0!important;margin:clamp(20px,4vh,40px) 0 0!important;background:none!important;border:0!important;border-radius:0!important}
 .kpl .cena-bloco>div>table:not(.cena-tabela){min-width:0!important}
 .kpl .cena-bloco>div>table:not(.cena-tabela) :is(th,td){padding:20px 0!important;font-size:clamp(17px,1.3vw,21px)!important}

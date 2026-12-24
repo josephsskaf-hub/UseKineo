@@ -332,9 +332,9 @@ export default function TopicGeneratorForm({
         </div>
       )}
 
-      <p style={{ margin: '13px 0 0', color: 'var(--kpl-muted, #86868b)', fontSize: 12, lineHeight: 1.5 }}>
+      {copy.note ? <p style={{ margin: '13px 0 0', color: 'var(--kpl-muted, #86868b)', fontSize: 12, lineHeight: 1.5 }}>
         {copy.note}
-      </p>
+      </p> : null}
     </div>
   )
 }

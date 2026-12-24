@@ -255,17 +255,13 @@ copy: {
       initialTopic="The compound interest mistake that costs 20 years of savings"
       rows={2}
       marginTop={0}
-      examples={[
-        'The compound interest mistake that costs 20 years of savings',
-        'How much a small YouTube channel really earns in year one',
-        'The one expense quietly eating a third of your paycheck',
-      ]}
+      examples={[]}
       copy={{
         label: 'Make your Short from one sentence',
         placeholder: 'Make a Short about… e.g. why your savings account loses value',
         submit: 'Make my Short →',
         examplesLabel: 'Or try a high-RPM idea',
-        note: 'Edit the topic or type your own niche — opens the Film editor before signup.',
+        note: '',
       }}
     />
   )
@@ -830,15 +826,14 @@ copy: {
         <div>
           <section className="cena-abre cena-paga">
             <FilmeDaCena nome="baleia" primeira />
-            {trilha}
-            {selo}
             {h1}
-            <p className="cena-lead">{resposta}</p>
+            <p className="cena-lead">YouTube Shorts pay an estimated $0.03 to $0.10 per 1,000 views for most monetized channels.</p>
             {slots}
           </section>
 
           <section className="cena-bloco">
-            <p>{respostaResto}</p>
+            {selo}
+            <p>{resposta} {respostaResto}</p>
             {promessa}
             {tabela}
           </section>
@@ -874,6 +869,8 @@ copy: {
             </div>
             {aviso}
           </section>
+
+          <section className="cena-bloco">{trilha}</section>
 
           <section className="cena-fim">
             <FilmeDaCena nome="estacao" />

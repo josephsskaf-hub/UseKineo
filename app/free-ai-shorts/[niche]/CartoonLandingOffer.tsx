@@ -258,8 +258,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
           : offer?.eligible
             ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
-            : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
-        <p className="nc-trust nc-later"><strong>Planning a weekly cartoon series?</strong> Four {seconds}-second Standard episodes use {seriesCost} paid credits at one generation each. Character details can vary.</p>
+            : <>Write one idea. Get a narrated 3D cartoon Short.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -278,20 +277,20 @@ export default function CartoonLandingOffer({ ideas, example, heading, film }: P
             <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
           )}
           {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
-          <a href="#cartoon-plans">Compare plans for four episodes ↓</a>
-          {example.id === 'raposa-lanterna' && <a href="#lumi-series">Plan episode 2 ↓</a>}
         </div>
         <div className="nc-trust nc-later" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
-          {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
         </div>
-        <div className="nc-later"><LiveStatsBadge filmsOnly style={{ color: '#c9d0d4', fontSize: 15 }} /></div>
         {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
         <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
       </div>
     </section>
     <div className="nc-below" id="cartoon-plans" tabIndex={-1}>
       <p className="nc-below-heading">One cartoon or a weekly series?</p>
+      {offer === null && CARTOON_OPENING_FREE_LEAD && <p>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</p>}
+      <p><strong>Planning a weekly cartoon series?</strong> Four {seconds}-second Standard episodes use {seriesCost} paid credits at one generation each. Character details can vary.{example.id === 'raposa-lanterna' && <> <a href="#lumi-series">Plan episode 2 ↓</a></>}</p>
+      {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
+      <LiveStatsBadge filmsOnly style={{ color: '#c9d0d4', fontSize: 15 }} />
       {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
       <p>Choose a character in Cartoon and review each script. These examples use Standard at {seconds} seconds per episode, one generation each, at regular monthly rates.</p>
       <div className="nc-budget">
