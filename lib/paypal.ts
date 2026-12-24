@@ -11,7 +11,8 @@
 // and persisted in the paypal_config table — zero extra env vars.
 
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
-import { renewalBalance, siteRenewalMark } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { siteRenewalMark } from './credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
 import { grantAlternativePack, updatePaymentProfile, paymentError } from './payments/alternative'

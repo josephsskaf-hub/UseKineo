@@ -21,7 +21,8 @@
 // DRY-RUN por padrão; só escreve com ?confirm=SEND (o vercel.json agenda COM o
 // token — lição de 01/09: dois crons dormiram 30 dias sem ele).
 import { NextRequest, NextResponse } from 'next/server'
-import { renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { stripe } from '@/lib/stripe'
