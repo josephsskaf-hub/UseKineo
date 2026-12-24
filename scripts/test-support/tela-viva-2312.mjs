@@ -21,7 +21,7 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
   g.window = { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), requestAnimationFrame: f => f(), addEventListener() {}, removeEventListener() {}, location: { search: '', pathname: '/create/film' }, sessionStorage: g.sessionStorage, localStorage: g.localStorage }
   g.IntersectionObserver = class { observe() {} disconnect() {} }
   g.fetch = async url => ({ ok: String(url) === '/api/credits', status: 200, json: async () => credito ?? ({ credits: saldo, balance: saldo, plan: 'pro', hasPaid: true, has_paid: true }) })
-  const analytics = { trackEvent: async (n, m) => { log.events.push([n, m]); return true }, trackClosedEvent: async () => 'stored' }
+  const analytics = { trackEvent: async (n, m) => { log.events.push([n, m]); return true }, trackClosedEvent: async () => 'stored', rememberSignupCampaign() {} }
   const m = loader({ react, 'react-dom': { createPortal: no => no }, '@/lib/analytics': analytics, '@/components/AccountActorContext': { useAccountActor: () => conta() },
     'next/link': { __esModule: true, default: ({ href, children }) => React.createElement('a', { href }, children) },
     'next/navigation': { useRouter: () => ({ push: u => log.pushes.push(u), replace: u => log.pushes.push(u), prefetch() {} }), usePathname: () => '/create/film', useSearchParams: () => new URLSearchParams() },
