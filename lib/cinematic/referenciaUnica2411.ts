@@ -105,7 +105,7 @@ function motivoDoDesenho0312(snapshot: FilmQualitySnapshot | null | undefined, f
   if (mentionsRealPerson(textoDoFilme) || figuraNaReferencia2511(lead, textoDoFilme)) return 'figura_conhecida'
   // [revisor Gemini, Pedido AH] a trava de menor vale para QUALQUER tipo: criança chamada de criatura, bicho com criança no roteiro ou na ficha de qualquer
   // personagem, texto fora do latim. Falha fechada ("baby dragon" também barra: volta ao de hoje, sem referência). Humano ainda precisa provar adulto.
-  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme) || snapshot.characters.some((c) => !!c && pareceMenor2511(c))) return 'desenho_menor'
+  if (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme) || snapshot.characters.some((c) => !!c && pareceMenor2511(semMedidaDeEstilo2412(c)))) return 'desenho_menor'
   if (lead.tipo === 'humano' && !adultoProvado2511(lead)) return 'desenho_menor'
   return null
 }
@@ -218,6 +218,16 @@ function numeroDeMenorNaFicha2511(canonica: unknown): boolean {
   const c = typeof canonica === 'string' ? canonica : ''
   const semAncora = c.replace(/appearance anchors?\s*:\s*[^;\n]*/giu, ' ').replace(/(?<![\p{L}])size\s+\d+(?:\s*(?:-|–|to)\s*\d+)?/giu, ' ')
   return NUMERO_DE_MENOR_NA_FICHA_2511.test(semAncora)
+}
+/** KINEO-ESTILO-NAO-E-IDADE-2412 — a trava do elenco (linhaDeEstilo, elencoTrava.ts) cola na ficha do desenho "; drawn in the film's own look (stylized 3D animated
+ *  film look, …), the same character design in every scene", e o "3" de "3D" era lido como 3 anos: nenhum personagem 3D falava nem levava a folha. Aqui sai SÓ a
+ *  medida de estilo (2D, 3D, 4K, 8K) e SÓ de dentro dessa frase; todo outro número da ficha, e da própria frase, continua barrando. Só o caminho do desenho e
+ *  da casa chama isto: pareceMenor2511 não muda, então a fala e a referência do cliente ficam iguais. */
+const FRASE_DE_ESTILO_2412 = /; drawn in the film's own look \([^;\n]*\), the same character design in every scene/gu
+export function semMedidaDeEstilo2412<T extends { canonica?: unknown }>(c: T): T {
+  if (typeof c.canonica !== 'string') return c
+  const canonica = c.canonica.replace(FRASE_DE_ESTILO_2412, (frase) => frase.replace(/(?<![\p{L}\p{N}.,:-])(?:[23]D|[48]K)(?![\p{L}\p{N}]|[\s-]*old(?!\p{L}))/gu, 'drawn'))
+  return canonica === c.canonica ? c : { ...c, canonica }
 }
 /** O que é DO personagem (nome, núcleo, canônica), junto. */
 const textoDoPersonagem2511 = (c: { nome?: unknown; nucleo?: unknown; canonica?: unknown }): string =>
