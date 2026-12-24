@@ -17,6 +17,7 @@ import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER } from '@/
 import { worldFor } from '@/lib/create/cartoonWorld'
 import { CARTOON_IDEA_MAX_CHARS, CREATE_EVENTS } from '@/lib/create/tabs'
 import { miniZero } from '@/lib/home/homeZeroCenas'
+import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, isKidsCharacterId, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
@@ -230,7 +231,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
           onShown={() => k.setRecargaPintou(true)} plansHref={k.plansHref}
           onChoice={choice => choice === 'plans' ? k.keepForPlans() : k.guardarRascunho()}
           onDone={b => { if (typeof b === 'number') k.setBalance(b); else k.readBalance() }} />}
-        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta}</Link></p>}
+        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href={CARTOON_FREE_FILM_HREF} onClick={event => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }); k.openFreeFilm(event) }}>{k.t.freeFilmCta}</Link></p>}
         {!revisando && k.episodioGratis}
         {tela !== 'idea' && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{(revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA).map(f => <li key={f}>{t(f)}</li>)}</ul>}
         <LugarDoAviso />

@@ -1,5 +1,6 @@
 const copy = {
   en: {
+    freeWithIdea: 'Use this idea in a free film', freeFilm: 'Make my free film',
     signIn: 'Sign in again to see prices',
     loadingPrice: 'Loading prices…', retryPrice: 'Retry prices',
     priceError: 'We couldn’t load prices. Your selection is still here.',
@@ -16,6 +17,7 @@ const copy = {
     verify: 'Unable to verify your plan. Try again.',
   },
   es: {
+    freeWithIdea: 'Usar esta idea en una película gratis', freeFilm: 'Hacer mi película gratis',
     signIn: 'Vuelve a iniciar sesión para ver los precios',
     loadingPrice: 'Cargando precios…', retryPrice: 'Volver a cargar precios',
     priceError: 'No pudimos cargar los precios. Conservamos tu selección.',
@@ -32,6 +34,7 @@ const copy = {
     verify: 'No se pudo verificar el plan. Vuelve a intentarlo.',
   },
   de: {
+    freeWithIdea: 'Diese Idee als Gratisfilm nutzen', freeFilm: 'Meinen Gratisfilm erstellen',
     signIn: 'Erneut anmelden, um Preise zu sehen',
     loadingPrice: 'Preise werden geladen…', retryPrice: 'Preise erneut laden',
     priceError: 'Preise konnten nicht geladen werden. Deine Auswahl bleibt erhalten.',
@@ -48,6 +51,7 @@ const copy = {
     verify: 'Tarif konnte nicht geprüft werden. Versuche es erneut.',
   },
   fr: {
+    freeWithIdea: 'Utiliser cette idée dans un film gratuit', freeFilm: 'Créer mon film gratuit',
     signIn: 'Se reconnecter pour voir les tarifs',
     loadingPrice: 'Chargement des tarifs…', retryPrice: 'Recharger les tarifs',
     priceError: 'Impossible de charger les tarifs. Ta sélection est conservée.',
@@ -64,6 +68,7 @@ const copy = {
     verify: 'Vérification du forfait impossible. Réessaie.',
   },
   it: {
+    freeWithIdea: 'Usa questa idea in un film gratis', freeFilm: 'Crea il mio film gratis',
     signIn: 'Accedi di nuovo per vedere i prezzi',
     loadingPrice: 'Caricamento prezzi…', retryPrice: 'Ricarica i prezzi',
     priceError: 'Impossibile caricare i prezzi. La tua scelta resta valida.',
@@ -80,6 +85,7 @@ const copy = {
     verify: 'Impossibile verificare il piano. Riprova.',
   },
   ru: {
+    freeWithIdea: 'Снять по этой идее бесплатный фильм', freeFilm: 'Создать мой бесплатный фильм',
     signIn: 'Войдите снова, чтобы увидеть цены',
     loadingPrice: 'Загружаем цены…', retryPrice: 'Загрузить цены снова',
     priceError: 'Не удалось загрузить цены. Ваш выбор сохранён.',
@@ -96,6 +102,7 @@ const copy = {
     verify: 'Не удалось проверить ваш план. Попробуйте снова.',
   },
   he: {
+    freeWithIdea: 'להשתמש ברעיון הזה בסרט חינם', freeFilm: 'ליצור את הסרט החינמי שלי',
     signIn: 'התחברו שוב כדי לראות מחירים',
     loadingPrice: 'טוען מחירים…', retryPrice: 'לטעון שוב את המחירים',
     priceError: 'לא הצלחנו לטעון את המחירים. הבחירה שלכם נשמרה.',
@@ -112,6 +119,7 @@ const copy = {
     verify: 'לא הצלחנו לבדוק את התוכנית שלכם. נסו שוב.',
   },
   nl: {
+    freeWithIdea: 'Gebruik dit idee in een gratis film', freeFilm: 'Mijn gratis film maken',
     signIn: 'Log opnieuw in om prijzen te zien',
     loadingPrice: 'Prijzen laden…', retryPrice: 'Prijzen opnieuw laden',
     priceError: 'We konden de prijzen niet laden. Je keuze is bewaard.',
@@ -128,6 +136,7 @@ const copy = {
     verify: 'We konden je plan niet controleren. Probeer het opnieuw.',
   },
   pl: {
+    freeWithIdea: 'Użyj tego pomysłu w darmowym filmie', freeFilm: 'Stwórz mój darmowy film',
     signIn: 'Zaloguj się ponownie, aby zobaczyć ceny',
     loadingPrice: 'Wczytujemy ceny…', retryPrice: 'Wczytaj ceny ponownie',
     priceError: 'Nie udało się wczytać cen. Twój wybór jest zachowany.',
@@ -144,6 +153,7 @@ const copy = {
     verify: 'Nie udało się sprawdzić Twojego planu. Spróbuj ponownie.',
   },
   pt: {
+    freeWithIdea: 'Usar esta ideia em um filme grátis', freeFilm: 'Fazer meu filme grátis',
     signIn: 'Entrar de novo para ver os preços',
     loadingPrice: 'Carregando preços…', retryPrice: 'Tentar carregar os preços',
     priceError: 'Não foi possível carregar os preços. Sua seleção continua aqui.',
