@@ -191,7 +191,7 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   const t = abrir(), feito = []
   await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'animal', etapa: 'script', aoNarrar: () => feito.push('narrar'), aoEditar: () => feito.push('editar') }))
   const b = () => t.achar((p, tipo) => tipo === 'button'), folha = t.texto(t.um((p) => p.role === 'dialog', 'aviso'))
-  igual(b().map((x) => t.texto(x)), ['Use a narrator', 'Change my idea'], 'os dois botões'); assert.ok(folha.includes('Only people can talk for now') && folha.includes('Nothing was charged'), 'o motivo e a cobrança')
+  igual(b().map((x) => t.texto(x)), ['Use a narrator', 'Change my idea'], 'os dois botões'); assert.ok(folha.includes('Animals, creatures and objects can talk only in animated films') && folha.includes('Nothing was charged'), 'o motivo e a cobrança')
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
@@ -206,7 +206,7 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   await t.montar(React.createElement(P, { value: 'narrator', available: true, onSelect: (m) => feito.push(m) }))
   t.achar((p, tipo) => tipo === 'button')[1].props.onClick(); igual([feito, t.log.events.map(([n, m]) => [n, m.voice_mode])], [['characters'], [['film_voice_shown', 'narrator'], ['film_voice_selected', 'characters']]], 'a medida do seletor')
   const parado = abrir(); await parado.montar(React.createElement(parado.m('components/studio/FilmVoicePicker').default, {})); igual(parado.log.events, [], 'o seletor parado não conta') }
-{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 17)
+{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 18)
   assert.ok(Object.values(copy).every((d) => k.every((x) => typeof d[x] === 'string' && d[x].trim())), 'as nove línguas'); assert.ok(!k.some((x) => copy.pl[x] === copy.en[x]), 'traduzidas') }
 
 const mutantes = [
