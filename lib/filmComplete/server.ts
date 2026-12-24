@@ -376,6 +376,13 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       return { ...status, state: 'starting' }
     }
     const state = response.ok ? 'processing' : response.status === 402 ? 'waiting_entitlement' : response.status >= 400 && response.status < 500 && result.pending !== true ? 'failed' : 'starting'
+    // The scenes written before payment were refused by the film route: the usual writer takes over once, so a paid film never dies on them.
+    if (state === 'failed' && text(intent.metadata.preview_version) && !text(intent.metadata.preview_refused)) {
+      const refused = text(result.reason) || `http_${response.status}`
+      await update({ state: 'starting', http_status: response.status, launch_at: null, dispatch_prompt: '', preview_refused: refused })
+      try { await io.alert?.({ key: `${text(intent.metadata.paid_session_id)}:preview_refused`, subject: '⚠️ Kineo: as cenas mostradas na oferta foram recusadas na filmagem', text: `Pedido ${intent.id}. Motivo: ${refused}. O roteirista de sempre escreve de novo; conferir se o filme saiu.` }) } catch { /* nunca lança */ }
+      return { ...status, state: 'starting' }
+    }
     await update({ state, http_status: response.status, ...(response.status === 402 ? { launch_at: null } : {}) })
     // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111 — nunca mudo: recusa do render e saldo abaixo do custo avisam a casa (1 vez por motivo).
     if (state === 'failed') await devolverReserva(intent, io) // KINEO-RESERVA-FILME-COMPLETO-1111 — recusa da rota: a reserva volta (estorno idempotente; se a rota já estornou, devolve 0)
