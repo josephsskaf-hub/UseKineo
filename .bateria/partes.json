@@ -1,0 +1,35 @@
+[
+ [
+  "desfaz-recusa-botao-3110.mjs",
+  "test-episodio2-previa-2811.mjs",
+  "test-pedido-certo-2710.mjs",
+  "test-previa-cenas-2026-10-03.mjs",
+  "test-primeiro-filme-1310.mjs",
+  "test-retorno-oferta-mesmo-filme-0712.mjs",
+  "test-estilo-filme-ui-2511.mjs"
+ ],
+ [
+  "scene-preview-film-look.mjs",
+  "test-estilos-dia1-1310.mjs",
+  "test-personagens-falam-tela-2511.mjs",
+  "test-previa-formatos-2412.mjs",
+  "test-primeiro-filme-3110.mjs",
+  "test-studio-na-moldura-1011.mjs"
+ ],
+ [
+  "test-ads-exemplos-1111.mjs",
+  "test-fluxo2-0411.mjs",
+  "test-planos-abas-0411.mjs",
+  "test-previa-limite-filme-0611.mjs",
+  "test-regiao-filme-199-1011.mjs",
+  "test-studio-novo-3011.mts"
+ ],
+ [
+  "test-cartoon-tela-0411.mjs",
+  "test-moderacao-2026-09-25.mjs",
+  "test-previa-aqui-2412.mjs",
+  "test-previa-lingua-0211.mjs",
+  "test-regiao-paga-1011.mjs",
+  "test-trial-a-pedido-0411.mjs"
+ ]
+]
