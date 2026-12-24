@@ -18,7 +18,7 @@ import ts from 'typescript'
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rd = (p) => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n')
-const roda = (src) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, require: () => ({}) }); return exp }
+const roda = (src, req = (n) => (n === '@/lib/cinematic/estiloBlocos2412' ? roda(rd('lib/cinematic/estiloBlocos2412.ts')) : {})) => { /* KINEO-ESTILO-BLOCOS-2412 */ const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, require: req }); return exp }
 
 const PARSER = rd('lib/scriptParser.ts')
 const ESTILO = rd('lib/cinematic/sceneStyle.ts')

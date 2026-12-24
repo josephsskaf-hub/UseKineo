@@ -125,14 +125,14 @@ function runSuite(overrides = {}) {
   assert('omni_60s_voz_55_5_zero_reciclagem', v60Curta.length === 4 && JSON.stringify(v60Curta.map((v) => v.source)) === JSON.stringify(CLIPS_4), `sources=${JSON.stringify(v60Curta.map((v) => v.source))}`)
 
   // 5. CONSERTO 2 (60 s, 4 blocos [15,15,15,15], voz 60,5 s > 59,36 s útil):
-  //    termina no fim da filmagem útil (59,36 s), 4 clipes em ordem, ZERO reciclagem do Bloco 1!
+  //    KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: a imagem toca um pouco mais devagar e o filme acaba DEPOIS da última palavra, 4 clipes em ordem, ZERO reciclagem do Bloco 1!
   const omni60VozLonga = compose.buildCreatomateSource({ ...BASE_60S, omniMultiBloco: true, realAudioDuration: 60.5 })
   const v60Longa = videosTrack2(omni60VozLonga)
-  assert('omni_60s_voz_60_5_termina_em_59_36', omni60VozLonga.duration === 59.36, `duration=${omni60VozLonga.duration}`)
+  assert('omni_60s_voz_60_5_inteira_com_respiro', omni60VozLonga.duration === 60.8 && v60Longa.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100), `duration=${omni60VozLonga.duration}`)
   assert('omni_60s_voz_60_5_zero_reciclagem', v60Longa.length === 4 && JSON.stringify(v60Longa.map((v) => v.source)) === JSON.stringify(CLIPS_4), `sources=${JSON.stringify(v60Longa.map((v) => v.source))}`)
 
   // 6. CONSERTO 3 (35 s, 3 blocos [12,12,11], voz 34,7 s > 34,52 s útil):
-  //    termina em 34,52 s, 3 clipes em ordem, ZERO flash de reciclagem no último 0,18 s!
+  //    a voz inteira mais 0,3 s, 3 clipes em ordem, ZERO flash de reciclagem no último 0,18 s!
   const omni35 = compose.buildCreatomateSource({
     ...BASE_60S,
     clipUrls: CLIPS_3,
@@ -143,7 +143,7 @@ function runSuite(overrides = {}) {
     omniMultiBloco: true,
   })
   const v35 = videosTrack2(omni35)
-  assert('omni_35s_termina_em_34_52_zero_flash', omni35.duration === 34.52 && v35.length === 3 && JSON.stringify(v35.map((v) => v.source)) === JSON.stringify(CLIPS_3), `dur=${omni35.duration} n=${v35.length}`)
+  assert('omni_35s_voz_inteira_zero_flash', omni35.duration === 35 && v35.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100) && v35.length === 3 && JSON.stringify(v35.map((v) => v.source)) === JSON.stringify(CLIPS_3), `dur=${omni35.duration} n=${v35.length}`)
 
   // 7. Cinturão de segurança: planCappedClipTimeline com naoReciclar:true NUNCA recicla clip 0 mesmo se total > soma(caps)
   const slotsSemReciclar = compose.planCappedClipTimeline({

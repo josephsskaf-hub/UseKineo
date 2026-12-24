@@ -16,7 +16,8 @@ let ok = 0
 const falhas = []
 const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 const roda = (src, globals = {}) => { const js = ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText; const exp = {}; vm.runInNewContext(js, { exports: exp, console, ...globals }); return exp }
-const SS = roda(rd('lib/cinematic/sceneStyle.ts'))
+const BLOCOS2412 = roda(rd('lib/cinematic/estiloBlocos2412.ts')) // KINEO-ESTILO-BLOCOS-2412: sceneStyle lê o módulo real do estilo de blocos
+const SS = roda(rd('lib/cinematic/sceneStyle.ts'), { require: (n) => { if (n === '@/lib/cinematic/estiloBlocos2412') return BLOCOS2412; throw new Error('import inesperado ' + n) } })
 
 // os dois pedidos REAIS do fundador (15/09), com as quebras de linha do Studio
 const farol = `Create a 60-second fictional mystery short in English.

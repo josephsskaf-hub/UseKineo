@@ -158,7 +158,8 @@ const MUTANTES = {
   M16_camera_sai_do_plano: troca(MOD_JUIZ, '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f))\n', '  const ficam = frases.filter((f) => !ehRubricaDeTela1112(f) && !/^(?:close-?up|wide shot|tracking shot|cut|zoom)\\b/i.test(f))\n'),
   M17_fala_do_cliente_perde_frase: troca(MOD_JUIZ, '    const r = e.rubricaNaFala === false ? { texto: narracao, removidas: [] as string[] } : falaSemRubrica1112(narracao)', '    const r = falaSemRubrica1112(narracao)'),
   M18_rota_sem_o_modo: troca(MOD_ROUTE, 'casaExata: casaExata0212, rubricaNaFala: rubricaLigada1112Rota })', 'casaExata: casaExata0212 })'),
-  M14_sem_roblox: troca(MOD_STYLE, '  /\\b(?:roblox|minecraft|lego)[- ]style\\b|', '  /\\bnuncacasa1112\\b|'),
+  // KINEO-ESTILO-BLOCOS-2412: o mesmo pedido passou a ter duas réguas; sem as duas, o look cai
+  M14_sem_roblox: { [MOD_STYLE]: (s) => { const de = [['  /\\b(?:roblox|minecraft|lego)[- ]style\\b|', '  /\\bnuncacasa1112\\b|'], ["...(ESTILO_BLOCOS_2412 === 'public' ? PEDE_BLOCOS_2412 : [])", '']]; for (const [a, b] of de) { if (s.split(a).length !== 2) throw new Error('âncora do mutante ausente: ' + a.slice(0, 70)); s = s.replace(a, b) } return s } },
   M15_roblox_solto: troca(MOD_STYLE, '  /\\b(?:roblox|minecraft|lego)[- ]style\\b|', '  /\\b(?:roblox|minecraft|lego)\\b|'),
 }
 
