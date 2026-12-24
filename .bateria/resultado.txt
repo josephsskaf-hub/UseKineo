@@ -1,0 +1,53 @@
+execucao 51496747755 · tipos success
+
+## RESUMO
+total 61 · verdes 44 · novos 1 · vermelhos nos dois 16 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-filme-pronto-3-saidas-2026-09-25.mjs
+
+## NOS_DOIS
+test-precos-cartao-valor-2026-10-09.mjs
+test-temas-iguais-1811.mjs
+test-cartoon-tela-0411.mjs
+test-money-truth-contract.mjs
+test-agency-appearance.mjs
+test-avatar-appearance.mjs
+test-credit-minutes-ui.mjs
+test-ux-mobile-navigation.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-llms-commercial-truth.mjs
+test-studio-na-moldura-1011.mjs
+test-clip-recreate-juntos-1511.mjs
+test-library-aba-b-0612.mjs
+test-studio-novo-3011.mts
+test-clique-perdido.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-filme-pronto-3-saidas-2026-09-25.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41
+  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
+                                                                                                             ^
+
+Error: import inesperado @/components/KineoBolt
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:110
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:3), <anonymous>:21:21)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:51)
+    at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:326:32)
+    at caso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:341:17)
+    at provasHookReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:355:23)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:377:28
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
