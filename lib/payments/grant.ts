@@ -148,7 +148,7 @@ export async function renewSubscriptionCredits(
       cinematic_tokens: input.tier === 'pro' ? 1 : 0,
       has_paid: true,
       [input.subscriptionColumn]: input.subscriptionId,
-      ...siteRenewalMark(credits),
+      ...siteRenewalMark(credits, 'zera'),
     })
     .eq('id', input.userId)
     .select('id')
@@ -221,7 +221,7 @@ export async function grantIndiaPlan0912(
       cinematic_tokens: input.tier === 'pro' ? 1 : 0,
       has_paid: true,
       [input.subscriptionColumn]: input.subscriptionId,
-      ...(input.renewal ? siteRenewalMark(input.credits) : {}),
+      ...(input.renewal ? siteRenewalMark(input.credits, 'zera') : {}),
     })
     .eq('id', input.userId)
     .select('id')

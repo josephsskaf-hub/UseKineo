@@ -500,17 +500,19 @@ create trigger zz_apple_track_spent after update of video_credits on public.prof
 -- A cota ocupa o lugar de créditos que já estavam na conta, primeiro os da Apple. O saldo subiu X: X da cota é crédito novo, e cota - X trocou de
 -- origem. Se o saldo caiu, o que caiu sai pelo gatilho de cima. Vale igual para saldo menor, igual ou maior, e o avulso que sobrou segue avulso.
 -- A linha da conta já está travada pela própria gravação (a mesma ordem do débito: profiles, depois apple_grants).
+-- Quem renova leu o saldo ANTES de gravar, e nesse meio a Apple pode ter tirado ou devolvido crédito. Por isso o saldo renovado é refeito aqui, sobre
+-- a linha travada. Cota positiva: a regra de lib/credits/renewalBalance.ts (o que passa de uma cota fica). Cota negativa: a regra da Dodo (o saldo
+-- vira o que ela gravou).
 alter table public.profiles add column if not exists apple_site_quota integer constraint profiles_apple_site_quota_vazia check (apple_site_quota is null);
 create or replace function public.apple_site_renewal() returns trigger
 language plpgsql security definer set search_path to '' as $$
-declare cota integer := greatest(0, new.apple_site_quota); subiu integer := greatest(0, coalesce(new.video_credits, 0) - coalesce(old.video_credits, 0));
+declare cota integer := abs(coalesce(new.apple_site_quota, 0)); zera boolean := coalesce(new.apple_site_quota, 0) < 0; subiu integer := greatest(0, coalesce(new.video_credits, 0) - coalesce(old.video_credits, 0));
 begin
   new.apple_site_quota := null;
   if cota = 0 or pg_catalog.current_setting('role', true) in ('authenticated', 'anon') then return new; end if;
   begin
     if not exists (select 1 from public.apple_grants where user_id = new.id) then return new; end if;
-    -- Renovação nunca passa do maior entre o saldo de agora e a cota. Passou: quem renova leu o saldo antes de um reembolso que já entrou.
-    new.video_credits := least(new.video_credits, greatest(coalesce(old.video_credits, 0), cota));
+    if not zera then new.video_credits := greatest(coalesce(old.video_credits, 0), cota); end if;
     subiu := greatest(0, coalesce(new.video_credits, 0) - coalesce(old.video_credits, 0));
     -- Crédito retirado por reembolso: a parte que a cota nova já cobriu não volta de novo se a Apple desfizer o reembolso.
     update public.apple_grants g set returnable = g.returnable - x.sai

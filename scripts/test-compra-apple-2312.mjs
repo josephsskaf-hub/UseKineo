@@ -323,9 +323,27 @@ const CENARIOS = [
     await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, 35)
     await m.renovaSite(id, 'stripe', lido); assert.equal((await m.conta(id)).video_credits, C.starter)
   }],
+  ['reembolso desfeito no meio da renovação (saldo lido antes): nada do que voltou se perde, nas duas ordens e com aviso repetido', async (m) => {
+    for (const trilho of ['stripe', 'paypal']) for (const [sobra, fim] of [[1, 40], [39, 40], [40, 40], [41, 41], [150, 150]]) for (const voltaAntes of [true, false]) {
+      const [id, t] = await m.doisTrilhos(trilho, C.basic - sobra); const nome = `${trilho} ${sobra} ${voltaAntes}`; const saldo = async () => (await m.conta(id)).video_credits
+      await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }, {}, { signedDate: agora - 3 }); const lido = await saldo(); assert.equal(lido, 0)
+      const volta = () => m.apple('REFUND_REVERSED', null, t, {}, { signedDate: agora - 2 })
+      if (voltaAntes) { await volta(); assert.equal(await saldo(), sobra, nome); await m.renovaSite(id, trilho, lido) } else { await m.renovaSite(id, trilho, lido); await volta() }
+      assert.equal(await saldo(), fim, nome); assert.equal(await m.resto(id), fim - C.starter, nome)
+      await volta(); assert.equal(await saldo(), fim, `${nome} repetido`)
+      await m.apple('REFUND', null, { ...t, revocationDate: agora - 400 }, {}, { signedDate: agora - 1 }); assert.equal(await saldo(), C.starter, `${nome} reembolso de novo`)
+    }
+  }],
+  ['avulso comprado no meio da renovação (saldo lido antes) fica', async (m) => {
+    const [id] = await m.doisTrilhos('stripe', 0); await m.gasta(id, C.basic); await m.avulso(id, 60); await m.renovaSite(id, 'stripe', 0); assert.equal((await m.conta(id)).video_credits, 60)
+  }],
+  ['Dodo segue a regra dela: o saldo vira a cota, mesmo com o reembolso desfeito no meio', async (m) => {
+    const [id, t] = await m.doisTrilhos('dodo', 0); await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }, {}, { signedDate: agora - 3 }); await m.apple('REFUND_REVERSED', null, t, {}, { signedDate: agora - 2 })
+    assert.equal((await m.conta(id)).video_credits, C.basic); await m.renovaSite(id, 'dodo'); assert.deepEqual([(await m.conta(id)).video_credits, await m.resto(id), (await m.conta(id)).apple_site_quota], [C.starter, 0, null])
+  }],
   ['o recado da cota nunca fica gravado, e o navegador não consegue usá-lo', async (m) => {
     const [id, t] = await m.doisTrilhos('dodo', 0); assert.equal((await m.conta(id)).apple_site_quota, null)
-    await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set apple_site_quota = 40 where id = '${id}'; commit;`)
+    await m.db.exec(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${id}', true); update public.profiles set apple_site_quota = 40 where id = '${id}'; update public.profiles set apple_site_quota = -40 where id = '${id}'; commit;`)
     assert.deepEqual([(await m.conta(id)).apple_site_quota, await m.resto(id)], [null, C.basic]); await m.renovaSite(id, 'dodo'); assert.equal((await m.conta(id)).apple_site_quota, null)
     await m.apple('REFUND', null, { ...t, revocationDate: agora - 500 }); assert.equal((await m.conta(id)).video_credits, C.starter)
   }],
@@ -754,12 +772,23 @@ else await caso('duas sessões com a mesma compra, e a mesma pessoa em duas assi
     // renovação do site contra reembolso ao vivo, nas duas ordens de chegada: a cota de 40 fica inteira
     const disputa = async (n, primeiro) => {
       const v = uid(n); await psql(`insert into auth.users (id, email) values ('${v}', 'c${n}@example.com'); update public.profiles set video_credits = 0, plan = 'starter', is_pro = true, dodo_subscription_id = 'd${n}' where id = '${v}'; ${compra(`R${n}`, `S${n}`).replace(u, v)} update public.profiles set video_credits = video_credits - 110 where id = '${v}';`)
-      const site = "update public.profiles set video_credits = 40, plan = 'starter', is_pro = true, apple_site_quota = 40 where id = '" + v + "'"
+      const site = "update public.profiles set video_credits = 40, plan = 'starter', is_pro = true, apple_site_quota = -40 where id = '" + v + "'"
       const passos = primeiro === 'site' ? [site, reembolso(v, n)] : [reembolso(v, n), site]
       const a = psql(`begin; ${passos[0]}; select pg_sleep(2); commit;`); await new Promise((ok) => setTimeout(ok, 700)); await Promise.all([a, psql(passos[1])])
       return psql(`select video_credits || ' ' || (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = '${v}') || ' ' || (select count(*) from public.apple_track_misses) from public.profiles where id = '${v}'`)
     }
     assert.equal(await disputa(84, 'site'), '40 0 0'); assert.equal(await disputa(85, 'reembolso'), '40 0 0')
+    // renovação da Stripe (leu saldo 0) contra o reembolso desfeito ao vivo, nas duas ordens: o que a Apple devolveu fica
+    const desfeito = async (n, sobra, primeiro) => {
+      const v = uid(n); await psql(`insert into auth.users (id, email) values ('${v}', 'c${n}@example.com'); update public.profiles set video_credits = 0, plan = 'starter', is_pro = true, stripe_subscription_id = 's${n}' where id = '${v}'; ${compra(`R${n}`, `S${n}`).replace(u, v)} update public.profiles set video_credits = video_credits - ${150 - sobra} where id = '${v}'; select public.apple_revert_transaction('Production', 'R${n}', 'S${n}', now() - interval '20 seconds');`)
+      const site = "update public.profiles set video_credits = 40, plan = 'starter', is_pro = true, apple_site_quota = 40 where id = '" + v + "'"
+      const volta = `select public.apple_restore_transaction('Production', 'R${n}', 'S${n}', now() - interval '10 seconds')`
+      const passos = primeiro === 'site' ? [site, volta] : [volta, site]
+      const a = psql(`begin; ${passos[0]}; select pg_sleep(2); commit;`); await new Promise((ok) => setTimeout(ok, 700)); await Promise.all([a, psql(passos[1])])
+      return psql(`select video_credits || ' ' || (select coalesce(sum(remaining), 0) from public.apple_grants where user_id = '${v}') || ' ' || (select count(*) from public.apple_track_misses) from public.profiles where id = '${v}'`)
+    }
+    assert.equal(await desfeito(86, 150, 'volta'), '150 110 0'); assert.equal(await desfeito(87, 150, 'site'), '150 110 0')
+    assert.equal(await desfeito(88, 41, 'volta'), '41 1 0'); assert.equal(await desfeito(89, 41, 'site'), '41 1 0')
     // contraprova no banco de verdade: sem a linha da conta na trava, as duas sessões se travam (uma cai, ou o gatilho anota a falta)
     const linha = '  perform 1 from public.profiles where id = p_user for update;\n'; const semLinha = MIGRACAO.slice(MIGRACAO.indexOf('create or replace function public.apple_lock_user('), MIGRACAO.indexOf('-- Tira o plano só se')); assert.equal(semLinha.split(linha).length, 2)
     await psql(semLinha.replace(linha, '')); assert.notDeepEqual(await corrida(83, reembolso), [[], '35 0 0'])
@@ -780,7 +809,10 @@ const CONTRAPROVAS = [
   ['a cota só troca de origem quando o saldo cai', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'if new.video_credits < old.video_credits then perform public.apple_track(new.id, cota - subiu); end if;')],
   ['renovação do site zera toda a origem Apple, até a que sobreviveu', trocaSql('perform public.apple_track(new.id, cota - subiu);', 'perform public.apple_track(new.id, 100000);')],
   ['a volta devolve o que a cota nova já cobriu', trocaSql('set returnable = g.returnable - x.sai', 'set returnable = g.returnable')],
-  ['renovação com saldo lido antes traz de volta o reembolsado', trocaSql('new.video_credits := least(new.video_credits, greatest(coalesce(old.video_credits, 0), cota));', '')],
+  ['renovação com saldo lido antes traz de volta o reembolsado', trocaSql('if not zera then new.video_credits := greatest(coalesce(old.video_credits, 0), cota); end if;', '')],
+  ['renovação com saldo lido antes apaga o que a Apple devolveu', trocaSql('if not zera then new.video_credits := greatest(coalesce(old.video_credits, 0), cota); end if;', 'new.video_credits := least(new.video_credits, greatest(coalesce(old.video_credits, 0), cota));')],
+  ['a regra da Dodo se perde no banco', trocaSql('if not zera then new', 'if true then new')],
+  ['a Dodo não avisa que zera', { trocas: { 'lib/payments/grant.ts': [["...siteRenewalMark(credits, 'zera')", '...siteRenewalMark(credits)']] } }],
   ['site regravando o plano zera a origem Apple', trocaSql("  if navegador then\n    if new.plan is not distinct", "  if not navegador then perform public.apple_spend(new.id, 100000); end if;\n  if navegador then\n    if new.plan is not distinct")],
   ['erro no acompanhamento derruba o débito', trocaSql("exception when others then\n  raise warning 'apple_track %: % (%)'", "exception when division_by_zero then\n  raise warning 'apple_track %: % (%)'")],
   ['erro na anotação derruba o débito', trocaSql("exception when others then\n    raise warning 'apple_track % not", "exception when division_by_zero then\n    raise warning 'apple_track % not")],
