@@ -30,9 +30,10 @@ async function confere(a) {
   const casa = { contaDaCasaExata: e => e === 'casa@site.test' }
   const m = carrega(a.novo, { '@/lib/internalAccounts': casa, '@/lib/growth/emailFilmePronto': link, '@/lib/library/filmName2312': nome })
 
-  // Desligado: ninguém recebe, nem a casa. Ligar para clientes é decisão do dono.
-  assert.equal(m.EMAIL_FILME_2412_MODO, 'off')
-  assert.deepEqual(['casa@site.test', 'cliente@site.test', null].map(e => m.emailFilme2412Ligado(e)), [false, false, false])
+  // Ligado para todos com o sim do dono (24/12). 'off' devolve o e-mail anterior a todos.
+  assert.equal(m.EMAIL_FILME_2412_MODO, 'all')
+  assert.deepEqual(['casa@site.test', 'cliente@site.test'].map(e => m.emailFilme2412Ligado(e)), [true, true])
+  assert.deepEqual(['casa@site.test', 'cliente@site.test', null].map(e => m.emailFilme2412Ligado(e, 'off')), [false, false, false])
   assert.deepEqual(['casa@site.test', 'cliente@site.test'].map(e => m.emailFilme2412Ligado(e, 'internal')), [true, false])
   assert.equal(m.emailFilme2412Ligado('cliente@site.test', 'all'), true)
 
@@ -109,7 +110,7 @@ async function confere(a) {
 await confere(F)
 const troca = (f, de, para) => a => { assert.ok(a[f].includes(de), de); return { ...a, [f]: a[f].replace(de, () => para) } }
 const estraga = [
-  ['ligado sem o sim', troca('novo', "EmailFilme2412Modo = 'off'\n", "EmailFilme2412Modo = 'all'\n")],
+  ['desligado sem querer', troca('novo', "EmailFilme2412Modo = 'all'\n", "EmailFilme2412Modo = 'off'\n")],
   ['a casa vira todo mundo', troca('novo', "(modo === 'internal' && contaDaCasaExata(email))", "modo === 'internal'")],
   ['assunto sem o nome', troca('novo', 'subject: nome ? `Your film is ready: ${nome}`', 'subject: nome ? `Your film is ready`')],
   ['título da pessoa sem escapar', troca('novo', "color:#eef1f3;\">${html(titulo)}</h1>", "color:#eef1f3;\">${titulo}</h1>")],

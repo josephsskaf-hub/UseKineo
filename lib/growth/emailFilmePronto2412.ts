@@ -2,13 +2,13 @@
 // Troca só o topo dos dois avisos que já existem (a rota de entrega e a reserva do cron finish-stranded-renders). Destinatário,
 // remetente, momento, frequência e tudo o que vem depois do botão (oferta, rodapé, partilha, pacote, voto) seguem os de hoje.
 //
-// 'off' = os e-mails de hoje, byte a byte · 'internal' = só as contas da casa · 'all' = clientes. Só passa de 'off' com o sim do dono.
+// 'off' = os e-mails de hoje, byte a byte · 'internal' = só as contas da casa · 'all' = clientes. Ligado para todos em 24/12 com o sim do dono.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { emailFilmeHref, videoIdValido } from '@/lib/growth/emailFilmePronto'
 import { nomeDoFilme } from '@/lib/library/filmName2312'
 
 export type EmailFilme2412Modo = 'off' | 'internal' | 'all'
-export const EMAIL_FILME_2412_MODO: EmailFilme2412Modo = 'off'
+export const EMAIL_FILME_2412_MODO: EmailFilme2412Modo = 'all'
 export const EMAIL_FILME_2412_VERSAO = 'email_filme_2412_v1'
 /** Para onde o botão leva, sempre pela rota que conta o clique: 'library' = /library?v=<id>; null = a revelação de hoje. */
 export const EMAIL_FILME_2412_DESTINO: 'library' | null = 'library'
