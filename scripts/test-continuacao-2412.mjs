@@ -6,7 +6,7 @@ const LIB = 'lib/filmComplete/continuacao2412.ts', SRV = 'lib/filmComplete/conti
 const SITE = 'https://www.usekineo.com'
 const FILME = 'Mira finds a paper crane on her window and it asks her to follow. She climbs on its back and they rise above the city lights.'
 const abre = [{ shot: 'a girl in a yellow coat finds a glowing paper crane on a window sill', say: 'Mira finds a paper crane on her window, and it asks her to follow.' }, { shot: 'the girl in a yellow coat rides the paper crane above city lights', say: 'She climbs on its back, and they rise above the city lights together.' }]
-const linhas = ['The crane drops through the clouds and lands on a lighthouse where nobody has lived for years, and its lamp is still warm.', 'Behind the door sits her grandfather, folding one more bird out of an old map, with hundreds of others hanging over his head.', 'He puts the new one in her hands, opens the window, and every paper bird in the room flies out into the morning at once.']
+const linhas = ['The crane drops through the clouds and lands on a lighthouse where nobody has lived for years. Its lamp is warm.', 'Behind the door sits her grandfather, folding one more bird out of an old map, with hundreds of others hanging over his head.', 'He puts the new one in her hands, opens the window, and every paper bird in the room flies out into the morning at once.']
 const boa = (extra = '') => JSON.stringify({ opening: abre, next: linhas.map((say, i) => ({ shot: `the girl in a yellow coat inside a lighthouse, moment ${i + 1}`, say: say + (i === 2 ? extra : '') })) })
 
 function cena(over = {}, escreve = [boa()]) {
@@ -45,11 +45,30 @@ async function mostraEFilma(o) {
   assert.deepEqual([b.engine, b.duration, b.script_mode, b.language], ['seedance', 35, 'verbatim', 'en'])
   assert.equal((await t.ver()).state, 'none', 'a paid order is never written again')
 }
+// The studio's own refusal, asked about the exact request that would be sent.
+function cabeNoEstudio(ctx, pedido, language) {
+  const regua = ctx.load('lib/cinematic/reguaMultiBloco0912.ts'), fit = ctx.load('lib/narrationFit.ts'), ritmo = ctx.load('lib/speechRate.ts')
+  const p = ctx.load('lib/narration/niche-mapping.ts').selectPersonaForScript(pedido, undefined, 'cinematic', language, null)
+  const fala = ctx.load('lib/scriptParser.ts').parseUserScript(pedido).narration, rate = ritmo.speechRateFor({ family: 'classic', language, voice: p.voice, personaSpeed: p.defaultSpeed })
+  const pps = regua.reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: p.defaultSpeed, language })
+  const f = ritmo.narrationFitAt(fala, 35, rate)
+  return f.ok && f.speech <= 35 * 1.25 && (pps === null || regua.cabeNoMultiBloco0912({ segundos: 35, palavras: fala.trim().split(/\s+/).length, palavrasPorSegundo: pps }).cabe) && fit.minCoverageFor(35) >= 0.95
+}
 async function tamanho(o) {
-  const t = cena(o), srv = t.ctx.load(SRV), f = srv.faixaDaContinuacao('en')
-  assert.ok(f.min >= 90 && f.max <= 104 && f.min < f.max, `35 s in English: ${f.min} to ${f.max}`)
+  const t = cena(o), srv = t.ctx.load(SRV), f = srv.faixaDoEstudio(FILME, 'en')
+  assert.deepEqual([f.min, f.max], [95, 96], '35 s in English')
   assert.ok(total >= f.min && total <= f.max, `the fixture fits: ${total}`)
-  for (const l of ['es', 'de', 'fr', 'ru', 'hi']) { const x = srv.faixaDaContinuacao(l); assert.ok(x.min > 40 && x.max > x.min && x.max < 160, l) }
+  for (const l of ['es', 'de', 'fr', 'ru', 'hi']) { const x = srv.faixaDoEstudio(FILME, l); assert.ok(x.min > 60 && x.max > x.min && x.max < 100, l + JSON.stringify(x)) }
+  // Every line comes in two sizes and the code finds the pair of totals that the studio takes.
+  const frase = (n, k) => Array.from({ length: n }, (_, i) => ['river', 'lantern', 'cellar', 'orchard', 'harbor'][(i + k) % 5] + 'abcdefghij'[k] + (i % 3)).join(' ') + '.'
+  for (const language of ['en', 'de', 'es']) for (let sobra = 0; sobra <= 8; sobra++) {
+    const c = cena(o), g = c.ctx.load(SRV).faixaDoEstudio(FILME, language), tudo = g.max + sobra, tam = [0, 1, 2, 3, 4].map(i => Math.floor(tudo / 5) + (i < tudo % 5 ? 1 : 0))
+    const l = tam.map((n, k) => ({ shot: 'a lighthouse, moment ' + k, say: frase(n, k), tight: frase(n - k - 1, k) }))
+    const r = await c.ctx.load(SRV).escreverContinuacao({ filme: FILME, ideia: 'a paper crane', pedido: 'a paper crane', direcao: '', segundosFilme: 15, language }, { write: async () => JSON.stringify({ opening: l.slice(0, 2), next: l.slice(2) }) })
+    assert.equal(r.recusa, null, language + sobra); assert.equal(r.chamadas, 1)
+    assert.ok(!JSON.stringify(r.texto).includes('tight')); assert.ok(r.palavras >= r.faixa.min && r.palavras <= r.faixa.max)
+    assert.ok(cabeNoEstudio(c.ctx, '[Idea: a paper crane]\n' + c.ctx.load(LIB).roteiroDaContinuacao(r.texto), language), 'the studio takes it: ' + language + sobra)
+  }
   const curto = cena(o, [JSON.stringify({ opening: abre, next: linhas.map(l => ({ shot: 'a lighthouse', say: l.split(' ').slice(0, 7).join(' ') })) }), boa()])
   assert.equal((await curto.ver()).state, 'ready'); assert.equal(curto.io.chamadas.length, 2)
   assert.match(curto.io.chamadas[1].at(-1).content, /too few words/)
@@ -165,7 +184,9 @@ await tudo({}); tela()
 const troca = (f, a, b) => { const s = read(f); assert.equal(s.split(a).length, 2, 'mutant anchor: ' + a); return { [f]: s.replace(a, () => b) } }
 const mutantes = [
   [mostraEFilma, SRV, 'dispatch_prompt: pedido, dispatch_script_mode', 'preview_text: pedido, dispatch_script_mode'],
-  [tamanho, SRV, 'Math.round(blocos.min * 1.07)', 'Math.round(blocos.min * 1.5)'],
+  [tamanho, SRV, ', max: teto }', ', max: teto + 6 }'],
+  [tamanho, SRV, 'imagem * fala * MULTIBLOCO_ACELERA_NATURAL_0912', 'imagem * fala * 1.6'],
+  [tamanho, LIB, 'mascara >> i & 1 && x.tight ? x.tight : x.say', 'x.say'],
   [corridas, SRV, "if (!vaga) return { state: 'writing' }", ''],
   [recusas, SRV, 'if (tentativas >= CONTINUACAO_TENTATIVAS) return NADA', ''],
   [recusas, SRV, "if (roteiro && !motivo && !await io.allowed(roteiro, language)) motivo = 'not_allowed'", ''],

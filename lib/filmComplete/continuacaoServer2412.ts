@@ -2,8 +2,11 @@
 // intent that the paid film already reads. Nothing is charged here. If anything fails, the card keeps its earlier text.
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { faixaDoRoteiroEmBlocos0912, reguaDoEscritorEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'
-import { maxWordsFor, minWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
+import { imagemUtilDoMultiBloco0912, maxPalavrasDoMultiBloco0912, MULTIBLOCO_ACELERA_NATURAL_0912, MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912, pisoDoEscritorEmBlocos0912, reguaDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912'
+import { minCoverageFor } from '@/lib/narrationFit'
+import { speechRateFor } from '@/lib/speechRate'
+import { selectPersonaForScript } from '@/lib/narration/niche-mapping'
+import { generoDoNarradorPedido } from '@/lib/narration/generoDoNarrador0112'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { parseUserScript } from '@/lib/scriptParser'
 import { mesmaFalaQueORoteiro, promptComRoteiro } from '@/lib/meta95/ideiaNoEscritor'
@@ -11,7 +14,7 @@ import { FILM_COMPLETE_ENGINE, FILM_COMPLETE_INTENT_EVENT, FILM_COMPLETE_TARGET_
 import { createFilmCompleteIntent } from '@/lib/filmComplete/server'
 import { filmQualityWriterDirection, readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import {
-  CONTINUACAO_TENTATIVAS, CONTINUACAO_VERSION, conferirContinuacao, lerContinuacao, palavrasDaContinuacao, pedidoDaContinuacao, pedidoDeConserto,
+  CONTINUACAO_TENTATIVAS, CONTINUACAO_VERSION, escolherFalas, lerContinuacao, palavrasDaContinuacao, pedidoDaContinuacao, pedidoDeConserto,
   roteiroDaContinuacao, type Continuacao, type Faixa,
 } from '@/lib/filmComplete/continuacao2412'
 
@@ -32,30 +35,35 @@ export const FILME_CURTO_MAX_S = 20
 const ESCRITA_MS = 70_000
 const texto = (v: unknown) => typeof v === 'string' ? v.trim() : ''
 
-/** Spoken words for the PAID film. The person is still on the free plan here, so the plan cannot be read from the account. */
-export function faixaDaContinuacao(language: NarrationLanguage): Faixa {
-  const pps = reguaDoEscritorEmBlocos0912(language)
-  const blocos = pps === null ? null : faixaDoRoteiroEmBlocos0912({ segundos: FILM_COMPLETE_TARGET_SECONDS, palavrasPorSegundo: pps })
-  if (blocos) return { min: blocos.min, max: Math.round(blocos.min * 1.07) }
-  const r = writerRateFor(FILM_COMPLETE_ENGINE, '', language)
-  return { min: minWordsFor(FILM_COMPLETE_TARGET_SECONDS, r.wordsPerSecond, r.coverage), max: maxWordsFor(FILM_COMPLETE_TARGET_SECONDS, r.wordsPerSecond, r.coverage) }
+/** The words the studio accepts for this exact request, read with its own rulers: under the floor it says the voice is too short, over the
+ * ceiling the end of the voice would be cut. The person is still on the free plan here, so the plan cannot be read from the account. */
+export function faixaDoEstudio(pedido: string, language: NarrationLanguage): Faixa {
+  const segundos = FILM_COMPLETE_TARGET_SECONDS, speed = parseUserScript(pedido).speed
+  const persona = (() => { try { return selectPersonaForScript(pedido, undefined, 'cinematic', language, generoDoNarradorPedido(pedido)) } catch { return null } })()
+  const fala = speechRateFor({ family: 'classic', speed, language, voice: persona?.voice, personaSpeed: persona?.defaultSpeed }).wordsPerSecond
+  const chao = Math.ceil(segundos * minCoverageFor(segundos) * fala - 1e-9)
+  const blocos = reguaDoMultiBloco0912({ ehMultiBloco: true, family: 'classic', personaSpeed: persona?.defaultSpeed, speed, language })
+  const teto = blocos === null ? null : maxPalavrasDoMultiBloco0912({ segundos, palavrasPorSegundo: blocos })
+  if (teto !== null) return { min: Math.min(teto, Math.max(chao, pisoDoEscritorEmBlocos0912({ segundos, language }) ?? 0)), max: teto }
+  const imagem = (imagemUtilDoMultiBloco0912({ segundos }) ?? segundos) - MULTIBLOCO_TETO_ANTES_DO_FIM_S_0912
+  return { min: chao, max: Math.max(chao, Math.floor(imagem * fala * MULTIBLOCO_ACELERA_NATURAL_0912)) }
 }
 
-export async function escreverContinuacao(p: { filme: string; pedido: string; direcao: string; segundosFilme: number; language: NarrationLanguage }, io: Pick<ContinuacaoIo, 'write'>): Promise<{ texto: Continuacao | null; recusa: string | null; chamadas: number; palavras: number; faixa: Faixa }> {
-  const faixa = faixaDaContinuacao(p.language)
+export async function escreverContinuacao(p: { filme: string; ideia: string; pedido: string; direcao: string; segundosFilme: number; language: NarrationLanguage }, io: Pick<ContinuacaoIo, 'write'>): Promise<{ texto: Continuacao | null; recusa: string | null; chamadas: number; palavras: number; faixa: Faixa }> {
+  const faixaDe = (c: Continuacao) => faixaDoEstudio(promptComRoteiro(p.ideia, roteiroDaContinuacao(c)), p.language)
+  let faixa = faixaDoEstudio(promptComRoteiro(p.ideia, p.filme), p.language)
   const pedido = pedidoDaContinuacao({ ...p, segundos: FILM_COMPLETE_TARGET_SECONDS, faixa })
   const mensagens: Mensagem[] = [{ role: 'system', content: pedido.system }, { role: 'user', content: pedido.user }]
-  let lido: Continuacao | null = null, recusa: ReturnType<typeof conferirContinuacao> = 'unreadable', chamadas = 0
+  let texto: Continuacao | null = null, recusa: ReturnType<typeof escolherFalas>['recusa'] = 'unreadable', chamadas = 0
   while (chamadas < 3 && recusa) {
     chamadas++
     const bruto = await io.write(mensagens)
-    lido = lerContinuacao(bruto)
-    recusa = conferirContinuacao(lido, faixa, p.filme, p.language)
-    if (recusa) mensagens.push({ role: 'assistant', content: bruto.slice(0, 6000) }, { role: 'user', content: pedidoDeConserto(lido, recusa, faixa, p.language) })
+    const r = escolherFalas(lerContinuacao(bruto), faixaDe, p.filme, p.language)
+    texto = r.texto; recusa = r.recusa; faixa = r.faixa ?? faixa
+    if (recusa) mensagens.push({ role: 'assistant', content: bruto.slice(0, 6000) }, { role: 'user', content: pedidoDeConserto(texto, recusa, faixa, p.language) })
   }
-  return { texto: recusa ? null : lido, recusa, chamadas, palavras: lido ? palavrasDaContinuacao(lido, p.language) : 0, faixa }
+  return { texto: recusa ? null : texto, recusa, chamadas, palavras: texto ? palavrasDaContinuacao(texto, p.language) : 0, faixa }
 }
-
 export async function continuacaoDoFilme(db: SupabaseClient, userId: string, videoId: string, io: ContinuacaoIo): Promise<ContinuacaoResposta> {
   const intent = await createFilmCompleteIntent(db, userId, videoId, 'film_ready')
   if (!intent || texto(intent.metadata.paid_session_id)) return NADA
@@ -82,7 +90,7 @@ export async function continuacaoDoFilme(db: SupabaseClient, userId: string, vid
   const inicio = io.now()
   let r: Awaited<ReturnType<typeof escreverContinuacao>> | null = null, motivo: string | null = null
   try {
-    r = await escreverContinuacao({ filme, pedido: intent.topic || intent.prompt, direcao: filmQualityWriterDirection(readFilmQualitySnapshot(m.source_quality)), segundosFilme, language }, io)
+    r = await escreverContinuacao({ filme, ideia: intent.prompt, pedido: intent.topic || intent.prompt, direcao: filmQualityWriterDirection(readFilmQualitySnapshot(m.source_quality)), segundosFilme, language }, io)
     motivo = r.recusa
   } catch { motivo = 'writer_unavailable' }
   const roteiro = r?.texto ? roteiroDaContinuacao(r.texto) : ''

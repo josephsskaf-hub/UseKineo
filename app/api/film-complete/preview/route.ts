@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     const s = casa && body?.sample && typeof body.sample === 'object' ? body.sample as Record<string, unknown> : null
     if (s) {
       const film = String(s.film ?? '').slice(0, 3000)
-      const r = await escreverContinuacao({ filme: film, pedido: String(s.request ?? '').slice(0, 1500), direcao: String(s.look ?? '').slice(0, 1200), segundosFilme: Number(s.seconds) || 15, language: narrationLanguage(s.language) ?? 'en' }, io)
+      const r = await escreverContinuacao({ filme: film, ideia: `${String(s.request ?? '')} ${film}`.slice(0, 1500), pedido: String(s.request ?? '').slice(0, 1500), direcao: String(s.look ?? '').slice(0, 1200), segundosFilme: Number(s.seconds) || 15, language: narrationLanguage(s.language) ?? 'en' }, io)
       return reply({ state: 'sample', ...r, script: r.texto ? roteiroDaContinuacao(r.texto) : null, ms: Date.now() - inicio })
     }
     const db = filmCompleteAdmin()

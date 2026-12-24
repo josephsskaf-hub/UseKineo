@@ -11,7 +11,8 @@ export const CENAS_NOVAS = 3
 export const CONTINUACAO_TENTATIVAS = 2
 export const FALA_MAX = 300
 
-export interface CenaEscrita { shot: string; say: string }
+/** `tight` is the same line with a few words less: the code picks which of the two is spoken, so the total lands inside the film. */
+export interface CenaEscrita { shot: string; say: string; tight?: string }
 export interface Continuacao { opening: CenaEscrita[]; next: CenaEscrita[] }
 export interface Faixa { min: number; max: number }
 export type Recusa = 'unreadable' | 'too_short' | 'too_long' | 'repeats_the_film' | 'empty_line'
@@ -22,7 +23,7 @@ const linha = (v: unknown, max: number): string => {
   return t.length <= max ? t : ''
 }
 const cenas = (v: unknown): CenaEscrita[] => Array.isArray(v)
-  ? v.map(x => x && typeof x === 'object' ? x as Record<string, unknown> : {}).map(x => ({ shot: linha(x.shot, VISUAL_CUE_MAX).replace(/[\s.;,:]+$/u, ''), say: linha(x.say, FALA_MAX) }))
+  ? v.map(x => x && typeof x === 'object' ? x as Record<string, unknown> : {}).map(x => ({ shot: linha(x.shot, VISUAL_CUE_MAX).replace(/[\s.;,:]+$/u, ''), say: linha(x.say, FALA_MAX), tight: linha(x.tight, FALA_MAX) }))
   : []
 
 /** null when a field is missing or too long: nothing is completed or cut here. */
@@ -36,6 +37,12 @@ export function lerContinuacao(texto: string): Continuacao | null {
 
 export const palavrasDaContinuacao = (c: Continuacao, language: NarrationLanguage): number =>
   [...c.opening, ...c.next].reduce((n, x) => n + narrationWordCount(x.say, language), 0)
+
+/** The studio counts by spaces when it refuses a long text and by spoken words when it refuses a short one. Both must fit. */
+const contas = (c: Continuacao, language: NarrationLanguage): [number, number] => {
+  const faladas = palavrasDaContinuacao(c, language), espacos = [...c.opening, ...c.next].reduce((n, x) => n + x.say.split(/\s+/).filter(Boolean).length, 0)
+  return [Math.min(faladas, espacos), Math.max(faladas, espacos)]
+}
 
 /** Share of the line's three-letter pieces that the finished film already has. Works in every alphabet. */
 export function quantoRepete(fala: string, filme: string): number {
@@ -53,26 +60,47 @@ export function conferirContinuacao(c: Continuacao | null, faixa: Faixa, filme: 
   if (!c) return 'unreadable'
   if (c.next.some(x => narrationWordCount(x.say, language) < 5)) return 'empty_line'
   if (c.next.some(x => quantoRepete(x.say, filme) > REPETE_MAX)) return 'repeats_the_film'
-  const palavras = palavrasDaContinuacao(c, language)
-  return palavras < faixa.min ? 'too_short' : palavras > faixa.max ? 'too_long' : null
+  const [menos, mais] = contas(c, language)
+  return menos < faixa.min ? 'too_short' : mais > faixa.max ? 'too_long' : null
 }
+
+/** The combination of full and tight lines that fits, with as few tight ones as possible. Without one, the full text and why it fails. */
+export function escolherFalas(c: Continuacao | null, faixaDe: (c: Continuacao) => Faixa, filme: string, language: NarrationLanguage): { texto: Continuacao | null; recusa: Recusa | null; faixa: Faixa | null } {
+  if (!c) return { texto: null, recusa: 'unreadable', faixa: null }
+  const todas = [...c.opening, ...c.next], corte = c.opening.length
+  const com = (mascara: number): Continuacao => {
+    const l = todas.map((x, i) => ({ shot: x.shot, say: mascara >> i & 1 && x.tight ? x.tight : x.say }))
+    return { opening: l.slice(0, corte), next: l.slice(corte) }
+  }
+  const quantas = (m: number) => m.toString(2).replace(/0/g, '').length
+  for (const m of Array.from({ length: 1 << todas.length }, (_, i) => i).sort((a, b) => quantas(a) - quantas(b) || a - b)) {
+    const texto = com(m), faixa = faixaDe(texto)
+    if (!conferirContinuacao(texto, faixa, filme, language)) return { texto, recusa: null, faixa }
+  }
+  const inteiro = com(0), faixa = faixaDe(inteiro)
+  return { texto: inteiro, recusa: conferirContinuacao(inteiro, faixa, filme, language), faixa }
+}
+
+/** What the full lines aim at: at or a little over the ceiling, so the tight ones bring it inside. */
+export const mira = (f: Faixa): Faixa => ({ min: f.max, max: f.max + 8 })
 
 /** The marked script every film uses: one picture, then what the voice says over it. */
 export const roteiroDaContinuacao = (c: Continuacao): string => [...c.opening, ...c.next].map(x => `[Pexels: ${x.shot}] ${x.say}`).join('\n\n')
 
 export function pedidoDaContinuacao(p: { filme: string; pedido: string; direcao: string; segundosFilme: number; segundos: number; language: NarrationLanguage; faixa: Faixa }): { system: string; user: string } {
-  const alvo = Math.round((p.faixa.min + p.faixa.max) / 2)
+  const m = mira(p.faixa), alvo = Math.round((m.min + m.max) / 2)
   const abertura = Math.round(alvo * p.segundosFilme / p.segundos), cada = Math.round((alvo - abertura) / CENAS_NOVAS)
   return {
     system: `Someone made a ${p.segundosFilme}-second film. You write its ${p.segundos}-second version, told by one narrator over moving images: first the film they already have, then what happens next.
 ${p.language === 'en' ? 'Write "say" in natural American English.' : `Write "say" in natural ${LANGUAGE_NAMES[p.language]}. Write "shot" in English.`}
 ${REGRA_ANO_INVENTADO}
 
-Return JSON only: {"opening": [{"shot": "", "say": ""}], "next": [{"shot": "", "say": ""}]}
+Return JSON only: {"opening": [{"shot": "", "say": "", "tight": ""}], "next": [{"shot": "", "say": "", "tight": ""}]}
 
 "opening": 2 or 3 scenes. The finished film, in its own order, keeping its sentences. About ${abertura} spoken words in all.
 "next": exactly ${CENAS_NOVAS} scenes that the finished film does not have. About ${cada} spoken words in EACH one.
-The whole script has between ${p.faixa.min} and ${p.faixa.max} spoken words. Count them.
+All the "say" lines together have between ${m.min} and ${m.max} spoken words. Count them.
+"tight": the same line of "say" with fewer words and the same event, just as natural aloud. The first scene saves 1 word, the second 2, the third 3, and so on.
 
 The new scenes:
 - Each one happens because of the one before. Pick up the thing the film left open and follow it.
@@ -100,7 +128,7 @@ const PORQUE: Record<Exclude<Recusa, 'unreadable'>, string> = {
 export function pedidoDeConserto(c: Continuacao | null, recusa: Recusa, faixa: Faixa, language: NarrationLanguage): string {
   if (!c || recusa === 'unreadable') return `Return the JSON exactly as asked: 2 or 3 opening scenes and exactly ${CENAS_NOVAS} next scenes, each with "shot" and "say".`
   const conta = (l: CenaEscrita[]) => l.map(x => narrationWordCount(x.say, language)).join(' + ')
-  const palavras = palavrasDaContinuacao(c, language), falta = Math.round((faixa.min + faixa.max) / 2) - palavras
+  const m = mira(faixa), palavras = palavrasDaContinuacao(c, language), falta = Math.round((m.min + m.max) / 2) - palavras
   const muda = recusa === 'too_short' ? ` Add about ${falta} words, spread over the new scenes, with what happens and not with adjectives.` : recusa === 'too_long' ? ` Cut about ${-falta} words.` : ''
-  return `${PORQUE[recusa]} You wrote ${palavras} spoken words (opening ${conta(c.opening)}; next ${conta(c.next)}). The script needs ${faixa.min} to ${faixa.max}.${muda} Return the whole JSON again, corrected.`
+  return `${PORQUE[recusa]} You wrote ${palavras} spoken words (opening ${conta(c.opening)}; next ${conta(c.next)}). The "say" lines need ${m.min} to ${m.max} in all, and each "tight" is its line with 1 to 6 words less.${muda} Return the whole JSON again, corrected.`
 }
