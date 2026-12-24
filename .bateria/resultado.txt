@@ -1,0 +1,128 @@
+execucao 51497797850 · tipos success
+
+## RESUMO
+total 79 · verdes 53 · novos 4 · vermelhos nos dois 22 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-entradas-tela-nova-1011.mjs
+test-fluxo-a-2312.mjs
+test-filme-pronto-3-saidas-2026-09-25.mjs
+test-roteiro-longo-clique-2312.mjs
+
+## NOS_DOIS
+test-precos-cartao-valor-2026-10-09.mjs
+test-studio-novo-3011.mts
+test-estilo-filme-ui-2511.mjs
+test-clip-na-moldura-1011.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-library-aba-b-0612.mjs
+test-studio-na-moldura-1011.mjs
+test-caixa-nova-1511.mjs
+test-clip-recreate-juntos-1511.mjs
+test-tela-nova-1011.mjs
+test-agency-appearance.mjs
+test-avatar-appearance.mjs
+test-cartoon-tela-0411.mjs
+test-temas-iguais-1811.mjs
+test-clique-perdido.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-llms-commercial-truth.mjs
+test-personagens-falam-tela-2511.mjs
+test-credit-minutes-ui.mjs
+test-money-truth-contract.mjs
+test-pessoa-falando-tela-1211.mjs
+test-ux-mobile-navigation.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-caixa-nova-1511.mjs
+   TypeError: Cannot read properties of undefined (reading 'href')
+test-personagens-falam-tela-2511.mjs
+   TypeError: Cannot read properties of undefined (reading 'href')
+
+## AUSENTES
+nenhum
+
+## test-entradas-tela-nova-1011.mjs
+<anonymous_script>:36
+        const limpo = semVoltaPaga(window.location.href);
+                                                   ^
+
+TypeError: Cannot read properties of undefined (reading 'href')
+    at Array.eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:28:5), <anonymous>:36:52)
+    at Object.mount (/home/runner/work/UseKineo/UseKineo/docs/studio-na-moldura-1011/runtime.cjs:74:87)
+    at eventChecks (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:425:8)
+    at async rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:636:29)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:657:1
+
+Node.js v24.24.0
+
+## test-fluxo-a-2312.mjs
+ok      a casca não pede nada ao servidor nem guarda dinheiro
+ok      preço e crédito vêm de quem calcula, nunca escritos
+ok      os marcadores e eventos da caixa anterior continuam
+ok      o aviso de cookies tem lugar próprio nas três telas
+ok      um saldo só na tela do filme
+ok      textos novos num arquivo só, sem português
+ok      frases com números traduzem sem perder o número
+ok      o desenho vira para o hebraico (nada preso à esquerda ou à direita)
+ok      os planos usam o botão e o destino de sempre
+ok      a luz da cena escolhida segue até o filme pronto
+FALHOU  a ideia tem uma caixa que se vê sobre qualquer filme
+ok      o botão da ideia nunca fica apagado e diz o que falta
+ok      o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library
+ok      o passo só aparece depois da ideia e não parece menu
+ok      cada ideia pronta tem filme sem letra gravada, frase traduzida e história própria
+ok      toda ideia tem 720 de largura ou mais, em trecho leve e sem som
+ok      em Films só tem filme: nenhum personagem de desenho
+ok      os quatro personagens da abertura levam a etiqueta Kineo Originals
+ok      a carta da frente do roteiro é a cena da ideia escolhida
+ok      são quatro cartas em Films e quatro em Cartoons
+ok      More ideas tem um botão de voltar sempre à vista
+ok      a lista de convidados abre em janela, sem corte no meio da tela
+ok      o Cartoon usa a letra do site e traduz o botão de restaurar
+ok      sem figurinha na falha nem na janela sem saldo, só com o fluxo ligado
+28 regras, 37 contraprovas, 1 falhas
+
+## test-filme-pronto-3-saidas-2026-09-25.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41
+  new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n in req) return req[n]; throw new Error('import inesperado ' + n) })
+                                                                                                             ^
+
+Error: import inesperado @/components/KineoBolt
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:110
+    at eval (eval at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:3), <anonymous>:21:21)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:41:51)
+    at carrega (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:326:32)
+    at caso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:341:17)
+    at provasHookReal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:355:23)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-filme-pronto-3-saidas-2026-09-25.mjs:377:28
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-roteiro-longo-clique-2312.mjs
+node:internal/url:907
+      href = bindingUrl.parse(input, base, true);
+                        ^
+
+TypeError: Invalid URL
+    at new URL (node:internal/url:907:25)
+    at semVoltaPaga (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:28:5), <anonymous>:23:15)
+    at eval (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:28:5), <anonymous>:36:23)
+    at desenhar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:36:140)
+    at Object.montar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/tela-viva-2312.mjs:43:35)
+    at film (/home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-longo-clique-2312.mjs:12:11)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-roteiro-longo-clique-2312.mjs:25:19)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  code: 'ERR_INVALID_URL',
+  input: 'undefined'
+}
+
+Node.js v24.24.0
