@@ -1,0 +1,167 @@
+execucao 51659846203 · tipos success
+
+## RESUMO
+total 308 · verdes 201 · novos 2 · vermelhos nos dois 105 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-library-ready-1312.mjs
+test-five-improvements.mjs
+
+## NOS_DOIS
+test-login-modal-1410.mjs
+test-paginas-que-vendem-1210.mjs
+test-quadro-real-2026-09-02.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-vs-rivais-0311.mjs
+test-citacoes-c4-0612.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-frente-0411.mjs
+test-hero-conversao-6-paginas-0712.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-saem-0511.mjs
+test-paginas-motor-1610.mjs
+test-parser-voice-1510.mjs
+test-remix-paginas-3110.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-shorts-pay-authority.mjs
+test-trafego-index-2310.mjs
+test-ux-mobile-navigation.mjs
+test-atores-ia-1310.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-meta95-refazer-1910.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-render-morto.mjs
+test-site-novo-episodio-0712.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-trending-1310.mjs
+test-ads-consertos-1410.mjs
+test-aeo-engine-destinations.mjs
+test-citacoes-paginas-2311.mjs
+test-h3-turbo-localized-0811.mjs
+test-local-business-ad-brief.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-paginas-ia-claras-2110.mjs
+test-parede-episodio-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-studio-na-moldura-1011.mjs
+test-clipes-tres-2026-10-06.mjs
+test-admin-jornada-1510.mjs
+test-archive-studio-review.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citation-engine-metadata.mjs
+test-engine-landing-intent.mjs
+test-h3-turbo-public-page-0711.mjs
+test-laco-viral-2026-09-17.mjs
+test-locale-readiness.mjs
+test-meta95-personagem-2010.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-lote1-1210.mjs
+test-ux-complete.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-achados-trem2-0712.mjs
+test-agencias-destino-2711.mjs
+test-bing-seo-1510.mjs
+test-clip-recreate-juntos-1511.mjs
+test-download-oferta-2810.mjs
+test-google-brand-1012.mjs
+test-interface-language.mjs
+test-library-aba-b-0612.mjs
+test-paginas-ugc-2010.mjs
+test-pricing-hero-faceless-0612.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-citacoes-compradores-2111.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-duas-portas-1310.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-ready-notice-studio-review.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-video-ready-footer.mjs
+test-workspace-spanish.mjs
+test-app-blue-layout.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-espera-retorno-1312.mjs
+test-painel-banidos-0712.mjs
+test-runway-alternative-1011.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-tela-nova-1011.mjs
+test-trust-center.mjs
+test-video-ready-nudge.mjs
+test-desenho-nota9-2110.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-apresentador-olhos-1910.mjs
+test-citacoes-filme-2411.mjs
+test-estreia-3110.mjs
+test-library-visual-gallery.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-pais-na-visita-0312.mjs
+test-temas-iguais-1811.mjs
+test-ugc-ajustes-2010.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-v2-virada-2026-09-29.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-citacoes-formatos-2411.mjs
+test-ctr-titulos-1012.mjs
+test-estreia-download-1911.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-llms-commercial-truth.mjs
+test-monumento-real-1310.mjs
+test-recreate-trava-1011.mjs
+test-entrada-seedance15-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-library-ready-1312.mjs
+<anonymous_script>:48
+        const url = new URL(window.location.href);
+                            ^
+
+ReferenceError: window is not defined
+    at eval (eval at compile (file:///home/runner/work/UseKineo/UseKineo/scripts/test-library-ready-1312.mjs:12:3), <anonymous>:48:29)
+    at useEffect (file:///home/runner/work/UseKineo/UseKineo/scripts/test-library-ready-1312.mjs:36:57)
+    at render (eval at compile (file:///home/runner/work/UseKineo/UseKineo/scripts/test-library-ready-1312.mjs:12:3), <anonymous>:47:5)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-library-ready-1312.mjs:47:16
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-five-improvements.mjs
+    "      // KINEO-LINKS-BIO-2910 — links curtos da bio (fundador 29/10: rastrear sem 'nome feio'). 302 para poder trocar o destino;\n" +
+    '      // a home grava utm_source/utm_medium no cadastro (signup_utm_source), como já faz com o ChatGPT.\n' +
+    "      { source: '/ig', destination: '/?utm_source=instagram&utm_medium=bio', permanent: false },\n" +
+    "      { source: '/tt', destination: '/?utm_source=tiktok&utm_medium=bio', permanent: false },\n" +
+    "      { source: '/yt', destination: '/?utm_source=youtube&utm_medium=bio', permanent: false },\n" +
+    '      // Retire the remaining paths from the pre-Next static site. These are\n' +
+    '      // exact compatibility redirects, not indexable duplicate pages.\n' +
+    "      { source: '/signup.html', destination: '/signup?intent_campaign=push34_legacy_auth', permanent: true },\n" +
+    "      { source: '/login.html', destination: '/login', permanent: true },\n" +
+    "      { source: '/dashboard.html', destination: '/dashboard', permanent: true },\n" +
+    "      { source: '/generate.html', destination: '/generate', permanent: true },\n" +
+    "      { source: '/pricing.html', destination: '/pricing', permanent: true },\n" +
+    "      { source: '/history.html', destination: '/history', permanent: true },\n" +
+    "      { source: '/index.html', destination: '/', permanent: true },\n" +
+    '      // Retire the stale public founding offer without touching legacy buyer\n' +
+    '      // entitlements or private checkout handling.\n' +
+    "      { source: '/founding', destination: '/pricing', permanent: true },\n" +
+    '      // Push #116 — legacy short alias for the thumbnail tool. The\n' +
+    '      // sidebar + footer + every internal link uses /thumbnail-generator,\n' +
+    '      // but a few external pi'... 5584 more characters,
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
