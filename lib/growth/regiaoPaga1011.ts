@@ -171,6 +171,27 @@ export const REGIAO_PAGA_BANNER_COPY: { en: RegiaoPagaBannerCopy; pt: RegiaoPaga
     body: 'Kineo escribe el guion y muestra tus escenas en imágenes — gratis. La película gratis todavía no está disponible en tu país; los planes funcionan con normalidad.',
   },
 }
+/** Na própria /studio/previa o botão da prévia apontava para a tela em que a pessoa já está. Agora o clique diz onde ela está e o que o plano traz. */
+export type PreviaNaTela = 'escrever' | 'pronta' | 'limite'
+/** Depois da explicação, o mesmo botão leva à caixa certa (a página tem outra caixa em cima, a do ChatGPT). */
+export const PREVIA_ESCREVER_COPY = { en: 'Write my idea', pt: 'Escrever minha ideia', es: 'Escribir mi idea' }
+export const PREVIA_AQUI_COPY: { en: Record<PreviaNaTela, string>; pt: Record<PreviaNaTela, string>; es: Record<PreviaNaTela, string> } = {
+  en: {
+    escrever: 'The free preview is on this page: write your idea and see your script and scenes as images. The finished film, with voice and motion, comes with a plan.',
+    pronta: 'Your free preview is below. The finished film, with voice and motion, comes with a plan.',
+    limite: 'No free previews left right now. The finished film, with voice and motion, comes with a plan.',
+  },
+  pt: {
+    escrever: 'A prévia grátis é nesta página: escreva sua ideia e veja o roteiro e as cenas em imagens. O filme pronto, com voz e movimento, vem com um plano.',
+    pronta: 'Sua prévia grátis está logo abaixo. O filme pronto, com voz e movimento, vem com um plano.',
+    limite: 'Sem prévias grátis por enquanto. O filme pronto, com voz e movimento, vem com um plano.',
+  },
+  es: {
+    escrever: 'La vista previa gratis está en esta página: escribe tu idea y mira el guion y las escenas en imágenes. La película terminada, con voz y movimiento, viene con un plan.',
+    pronta: 'Tu vista previa gratis está abajo. La película terminada, con voz y movimiento, viene con un plan.',
+    limite: 'Por ahora no quedan vistas previas gratis. La película terminada, con voz y movimiento, viene con un plan.',
+  },
+}
 /** Metadata a mais nos eventos do aviso invertido (o aviso de sempre não ganha campo nenhum). */
 export const REGIAO_PAGA_BANNER_VARIANT = 'preview_first' as const
 /**
