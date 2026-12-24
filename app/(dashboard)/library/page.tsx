@@ -27,6 +27,7 @@ export default async function LibraryPage() {
             ownerId={user.id}
             films={cinema.films}
             episode2={cinema.episode2}
+            fullVersionFor={cinema.fullVersionFor}
             loadError={cinema.loadError}
           />
         </>

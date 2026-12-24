@@ -57,6 +57,8 @@ import { Icone, Tocar } from './icones'
 import FilmesEmAndamento, { useFilmesEmAndamento } from './FilmesEmAndamento'
 import FilmeSemFala from './FilmeSemFala' // KINEO-DIALOGO-VIRA-FALA-2412
 import LibraryVazia from './LibraryVazia'
+import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import '@/components/growth/continuacao.css'
 import './libraryShelf.css'
 import './libraryCinema0912.css'
 import './libraryA.css'
@@ -100,10 +102,13 @@ export default function LibraryCinema0912({
   films,
   episode2: proposedEpisode,
   ownerId,
+  fullVersionFor = null,
   loadError = false,
 }: {
   films: CinemaFilm[]
   ownerId?: string
+  /** The film whose full version this account can still buy; null for subscribers. */
+  fullVersionFor?: string | null
   episode2: LibraryEpisode2Draft | null
   loadError?: boolean
 }) {
@@ -551,6 +556,11 @@ export default function LibraryCinema0912({
       engine={f.quality_mode} duration={f.duration} /> : null
   }
 
+  /** The same card as the finished-film screen, always after the film and its download. */
+  const filmeCompleto = own && ownerId && activeFilm && concluido && activeFilm.id === fullVersionFor
+    ? <div className="la-completo"><FilmReadyFullVersionUpsell videoId={activeFilm.id} actor={ownerId} umaOferta freeFilmSeconds={activeFilm.duration} /></div>
+    : null
+
   const semFiltro = filter === 'all' && !query.trim()
   const recenteSabido = recente && (recenteCartoon || recente.cartoon === null || !recente.canCheckCartoon || knownFilm(recente.id))
   const convite = recente && semFiltro ? <div className="la-convite" key="convite" data-la-convite="" data-poucos={poucos || undefined}>
@@ -664,6 +674,8 @@ export default function LibraryCinema0912({
             aviso={!activeSrc && <span className="la-estado" data-falhou={activeFilm.status === 'failed' || undefined}>{t(filmStateLabel(activeFilm))}</span>} />
         </section>
       )}
+
+      {!loadError && filmeCompleto}
 
       {!loadError && films.length === 1 && convite}
 
@@ -798,6 +810,8 @@ export default function LibraryCinema0912({
                 </div>
               </nav>
             )}
+
+            {filmeCompleto}
 
             {activeHasEpisodeHero && proximo('sala')}
 
