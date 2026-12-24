@@ -1,0 +1,144 @@
+execucao 51532652869 · tipos success
+
+## RESUMO
+total 146 · verdes 77 · novos 4 · vermelhos nos dois 63 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-ads-for-segmentos-2026-09-27.mjs
+test-pagina-chatgpt-molde-1012.mjs
+test-esconde-ads-3011.mts
+test-esconde-clip-recreate-3011.mts
+
+## NOS_DOIS
+test-llms-paginas-citadas.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-paginas-lote1-1210.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-topo-3-piores-0712.mjs
+test-achados-trem2-0712.mjs
+test-citation-engine-metadata.mjs
+test-google-brand-1012.mjs
+test-h3-turbo-public-page-0711.mjs
+test-home-lupa-1012.mjs
+test-paginas-ia-claras-2110.mjs
+test-plan-fit.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-galeria-home-2710.mjs
+test-juiz-still-2026-10-06.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-formatos-2411.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-engine-landing-intent.mjs
+test-google-porta-1711.mjs
+test-hero-conversao-6-paginas-0712.mjs
+test-local-business-ad-brief.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-paginas-motor-1610.mjs
+test-shorts-pay-authority.mjs
+test-vs-rivais-0311.mjs
+test-s25-nota95-2026-10-06.mjs
+test-ads-simples-2810.mjs
+test-chegada-texto-shorts-1012.mjs
+test-citacoes-compradores-2111.mjs
+test-citacoes-lastmod-0911.mjs
+test-home-3-cards-1910.mjs
+test-home-remodela-2010.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-pricing-hero-faceless-0612.mjs
+test-trafego-index-2310.mjs
+test-works-with-claude-2026-09-30.mjs
+test-bebe-que-fala-2010.mjs
+test-cartoon-link-kids-stories-1012.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-ctr-titulos-1012.mjs
+test-fluxo2-0411.mjs
+test-home-cards-botoes-2010.mjs
+test-motores-geo-2026-10-06.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paginas-que-vendem-1210.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-trafego-pages-2310.mjs
+test-home-cards-claros-2010.mjs
+test-bing-seo-1510.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-filme-2411.mjs
+test-editorial-selo-15s-0312.mjs
+test-frente-0411.mjs
+test-h3-turbo-localized-0811.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ia-0111.mts
+test-paginas-ugc-2010.mjs
+test-runway-alternative-1011.mjs
+test-vitrine-paginas-1011.mjs
+test-geo-rodada2-2026-10-08.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-chegada-texto-shorts-1012.mjs
+   Error: Offline harness refuses non-local dependency: @supabase/ssr
+test-bing-seo-1510.mjs
+   FAIL roundup: metadata: Offline harness refuses non-local dependency: @supabase/ssr
+   FAIL text-to-video: render: Cannot access 'CSS' before initialization
+   FAIL seedance: render: Cannot access 'CSS' before initialization
+
+## AUSENTES
+tests/citacoes-2312-recorte.mjs
+tests/compradores-eua-2412.mjs
+
+## test-ads-for-segmentos-2026-09-27.mjs
+PASS online-stores: honest placeholder or approved watch page, never invented playable sample
+PASS online-stores: static PNG 1200 x 630
+PASS online-stores: links to all siblings
+PASS local-services: metadata length and canonical
+PASS local-services: OG references its own poster
+PASS local-services: FAQPage valid and matches visible FAQ
+PASS local-services: CTA attribution
+PASS local-services: single primary CTA, canonical price and credits
+PASS local-services: honest placeholder or approved watch page, never invented playable sample
+PASS local-services: static PNG 1200 x 630
+PASS local-services: links to all siblings
+PASS courses-and-events: metadata length and canonical
+PASS courses-and-events: OG references its own poster
+PASS courses-and-events: FAQPage valid and matches visible FAQ
+PASS courses-and-events: CTA attribution
+PASS courses-and-events: single primary CTA, canonical price and credits
+PASS courses-and-events: honest placeholder or approved watch page, never invented playable sample
+PASS courses-and-events: static PNG 1200 x 630
+PASS courses-and-events: links to all siblings
+PASS all eight routes occur exactly once in sitemap, weekly priority 0.8
+PASS existing landing measurement inherited from root layout
+PASS mobile stacks, keyboard focus visible, media fluid
+PASS watch link is not treated as MP4 and rejects foreign URLs
+PASS source changes propagate to rendered price and credits
+74 passed; 1 failed
+
+## test-pagina-chatgpt-molde-1012.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:37
+      throw new Error(`Offline harness refuses non-local dependency: ${name}`)
+      ^
+
+Error: Offline harness refuses non-local dependency: @supabase/ssr
+    at localRequire (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:37:13)
+    at lib/supabase/client.ts:4:15
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:39:8)
+    at localRequire (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:35:41)
+    at components/AccountMenuScope.tsx:13:18
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+
+Node.js v24.24.0
+
+## test-esconde-ads-3011.mts
+VERMELHO:
+T: topoSeo perdeu o link Product ads (o interruptor precisa poder trazê-lo de volta)
+
+## test-esconde-clip-recreate-3011.mts
+VERMELHO:
+T: topoSeo perdeu o link (o interruptor precisa poder trazê-lo de volta)
