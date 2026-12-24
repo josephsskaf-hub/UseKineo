@@ -25,6 +25,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ESPECIES_DA_FOLHA, PESSOAS_DA_FOLHA, MARCA_SEM_GENTE_1411 } from '@/lib/cinematic/folhaDePersonagem'
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis' // KINEO-JUIZ-REFAZ-2810 — a forma da casa para personagem-comida/objeto
+import { elencoSemContradicao2412, type MotivoDaFicha2412 } from '@/lib/cinematic/fichaSemContradicao2412' // KINEO-FICHA-SEM-CONTRADICAO-2412
 import { especieDoBichoNaIdeia, bichoNovo0212, temEspecieNaFrase0212, SEM_PREPOSICAO_0212 } from '@/lib/cinematic/especieDoBicho0212' // KINEO-ESPECIE-DO-BICHO-0212 — a espécie que a ideia diz do nome (peixe, tubarão, raça, PT/ES), quando as listas da casa não a têm
 
 export const MARCA_ELENCO_CANONICO_0112 = 'KINEO-ELENCO-CANONICO-0112'
@@ -312,16 +313,16 @@ export interface ElencoCanonico {
   descritores: DescritorDoElenco[]
   /** [canônica antiga, canônica nova] das fichas que mudaram (para trocar nos prompts já escritos). */
   trocas: Array<[string, string]>
-  relato: { versao: typeof ELENCO_CANONICO_0112_VERSAO; fundidos: number; especies: string[]; descritores: number }
+  relato: { versao: typeof ELENCO_CANONICO_0112_VERSAO; fundidos: number; especies: string[]; descritores: number; /** KINEO-FICHA-SEM-CONTRADICAO-2412 — só os motivos, nunca texto do cliente */ contradicoes?: MotivoDaFicha2412[] }
 }
 /** A trava inteira sobre o elenco: funde sinônimos (com a narração e os visuais), põe a espécie em quem não é gente e calcula o descritor de quem NÃO é
  *  gente ([revisor 01/12, item 5] em gente o descritor só repetia o substantivo: "The woman, a woman, walks"; a ficha de gente já vai em todo plano). */
-export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { textoDoPedido: string; narracao?: string | null; visuais?: ReadonlyArray<string>; style?: Estilo | null }): ElencoCanonico {
+export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { textoDoPedido: string; narracao?: string | null; visuais?: ReadonlyArray<string>; style?: Estilo | null; /** KINEO-FICHA-SEM-CONTRADICAO-2412 — ausente = byte a byte o de antes; os nomes são de quem não se mexe */ semContradicao?: { intocaveis: ReadonlyArray<string> } | null }): ElencoCanonico {
   const fundido = fundirSinonimos(elenco, args.narracao ?? null, args.visuais ?? [])
   const trocas: Array<[string, string]> = []
   const especies: string[] = []
   const convertidos = new Set<string>()
-  const novo = fundido.elenco.map((f) => {
+  const comEspecie = fundido.elenco.map((f) => {
     const g = fichaComEspecie(f, args.textoDoPedido, args.style)
     if (g.canonica !== f.canonica) { trocas.push([f.canonica, g.canonica]); convertidos.add(g.nome); const e = especieDoPersonagem(f, args.textoDoPedido, args.style); if (e) especies.push(e.especie) }
     // [revisor 01/12, volta 3] na rota o gancho 1 já converteu (antes do snapshot): no gancho 2 a ficha chega com a forma que fichaComEspecie escreve e
@@ -329,6 +330,10 @@ export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { texto
     else if (g.tipo !== 'humano') { const d = descritorDaFicha(g, args.textoDoPedido, args.style); if (d && (g.canonica.startsWith(`${d}; an anthropomorphic `) || g.canonica.startsWith(`${d}, with true `))) convertidos.add(g.nome) }
     return g
   })
+  // KINEO-FICHA-SEM-CONTRADICAO-2412 — depois da espécie: quem continua gente tem idade, gênero, roupa e traço conferidos contra o pedido
+  const conferido = args.semContradicao ? elencoSemContradicao2412(comEspecie, args.textoDoPedido, args.semContradicao.intocaveis) : null
+  const novo = conferido ? conferido.elenco : comEspecie
+  if (conferido) trocas.push(...conferido.trocas)
   // [revisor 01/12, volta 2, item 5] só quem a trava CONVERTEU (o "Kevin" que entrou como gente) ganha descritor nos planos: o bicho já tipado ("the dog")
   // ganhava "The dog, a dog, chases" e quebrava "Recurring characters…: the dog is a small brown dog"
   const descritores = novo.flatMap((f): DescritorDoElenco[] => {
@@ -336,7 +341,7 @@ export function travarElencoCanonico(elenco: ReadonlyArray<Ficha>, args: { texto
     const d = descritorDaFicha(f, args.textoDoPedido, args.style)
     return d && d.length > limpa(f.nome).length + 2 ? [{ nome: limpa(f.nome), nucleo: limpa(f.nucleo), descritor: d }] : []
   })
-  return { elenco: novo, apelidos: fundido.apelidos, descritores, trocas, relato: { versao: ELENCO_CANONICO_0112_VERSAO, fundidos: fundido.apelidos.length, especies, descritores: descritores.length } }
+  return { elenco: novo, apelidos: fundido.apelidos, descritores, trocas, relato: { versao: ELENCO_CANONICO_0112_VERSAO, fundidos: fundido.apelidos.length, especies, descritores: descritores.length, ...(conferido?.motivos.length ? { contradicoes: conferido.motivos } : {}) } }
 }
 
 // ═══ 5. Os planos ═════════════════════════════════════════════════════════════════════════════════════════════════════
