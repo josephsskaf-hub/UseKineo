@@ -1,0 +1,56 @@
+execucao 51513252216 · tipos success
+
+## RESUMO
+total 135 · verdes 97 · novos 0 · vermelhos nos dois 38 · sararam 1 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-atores-ia-1310.mjs
+test-ads-servidor-2026-09-25.mjs
+test-pais-na-visita-0312.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-regiao-filme-199-1011.mjs
+test-works-with-claude-2026-09-30.mjs
+test-clipes-tres-2026-10-06.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-brasil-volta-2026-10-03.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-pais-sem-gratis-1310.mjs
+test-regiao-paga-1011.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-checkout-clareza-1610.mjs
+test-ads-amostra-data-2410.mjs
+test-recreate-trava-1011.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-parede-2026-10-06.mjs
+test-emails-regiao-1310.mjs
+test-events-identity-stamp.mjs
+test-kit-bf-venda-2010.mjs
+test-planos-botao-no-topo-0712.mjs
+test-em-alta-2610.mjs
+test-ads-lote-1310.mjs
+test-afiliado-por-post-1610.mjs
+test-kit-bf-contract-2810.mjs
+test-pessoa-falando-tela-1211.mjs
+test-admin-jornada-1510.mjs
+test-ads-fiel-1510.mjs
+test-afiliado-destino-1610.mjs
+test-close-real-1910.mjs
+test-llm-fallback-2026-09-28.mjs
+test-recreate-fila-revisao-1411.mjs
+test-reserva-com-imagem-2011.mjs
+test-video-ready-footer.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
