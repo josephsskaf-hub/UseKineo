@@ -645,6 +645,22 @@ export const LEGENDA_FIM_DE_FRASE_2312: boolean = true
 
 const ABREVIACAO_2312 = /^(?:\p{L}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|dra|sra?|srta|prof|profa|st|sta|jr|vs|etc|approx|ca|bzw|usw|nr|núm|mme|mlle|gen|col|lt|sgt|capt|gov|sen|rep|rev|hon|inc|ltd|co|corp|dept|est|fig|vol|av|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|тыс|млн|млрд|руб|ул)$/iu
 
+/** KINEO-LEGENDA-RETICENCIAS-2412 — reticências antes de minúscula são uma pausa que o roteiro escreveu ("his every move... a haunting
+maritime mystery"). Sem corte ali, os dois lados viravam uma frase só e o teto de palavras caía no meio dela ("… HIS EVERY | MOVE A
+HAUNTING …"). Só corta quando sobra bloco de verdade dos dois lados: 2+ palavras até a pontuação vizinha e nada pendurado em artigo, posse
+ou conjunção ("as the storm rolls in..." fecha); "He was… gone" continua junto. false = a legenda de antes. */
+export const LEGENDA_RETICENCIAS_2412: boolean = true
+const RETICENCIAS_2412 = /(?:…|\.{2,})["'”’»)\]」』]*$/u
+const PAUSA_2412 = /[,;:，；：،؛.!?…।॥؟۔።。！？]["'”’»)\]」』]*$/u
+const PENDURADA_2412 = new Set(('a an the of to and or but is was are were his her its their my your our this that ' +
+  'o os as um uma de do da dos das em no na nos nas por para com e ou que seu sua é era ' +
+  'el la los las un una del al en con y su sus es ' + 'le les des du et ou à au son sa est der die das den dem ein eine und oder mit von zu ist war il lo gli di che ed è').split(' '))
+function reticenciasFecham(tokens: readonly string[], i: number): boolean {
+  if (!LEGENDA_RETICENCIAS_2412 || i === 0 || tokens[i + 2] === undefined) return false
+  if (PAUSA_2412.test(tokens[i - 1]) || PAUSA_2412.test(tokens[i + 1])) return false
+  return !PENDURADA_2412.has(tokens[i].toLowerCase().replace(/[^\p{L}\p{N}']/gu, ''))
+}
+
 /** O token `i` do roteiro fecha uma frase (ou abre uma citação com dois-pontos)? Abreviação, inicial, item de lista e reticências no meio da frase não fecham. */
 export function fechaFraseNoRoteiro(tokens: readonly string[], i: number): boolean {
   const t = String(tokens[i] ?? '')
@@ -653,7 +669,7 @@ export function fechaFraseNoRoteiro(tokens: readonly string[], i: number): boole
   const comeco = i === 0 || FIM_DE_FRASE_DO_ROTEIRO.test(tokens[i - 1])
   if (/[:：]["'”’»)\]」』]*$/u.test(t)) return !comeco || /^["“”«„‹「『‘']/u.test(prox)
   if (!FIM_DE_FRASE_DO_ROTEIRO.test(t)) return false
-  if (/(?:…|\.{2,})["'”’»)\]」』]*$/u.test(t)) return !/^[^\p{L}\p{N}]*\p{Ll}/u.test(prox)
+  if (RETICENCIAS_2412.test(t)) return !/^[^\p{L}\p{N}]*\p{Ll}/u.test(prox) || reticenciasFecham(tokens, i) // KINEO-LEGENDA-RETICENCIAS-2412
   if (/\.$/.test(t)) {
     const nu = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\.$/, '')
     if (ABREVIACAO_2312.test(nu)) return false
