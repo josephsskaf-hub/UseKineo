@@ -1,0 +1,31 @@
+execucao 51687386246 · tipos success
+
+## RESUMO
+total 25 · verdes 14 · novos 0 · vermelhos nos dois 9 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-primeiro-filme-1310.mjs
+test-estilo-filme-ui-2511.mjs
+test-personagens-falam-tela-2511.mjs
+test-studio-na-moldura-1011.mjs
+test-fluxo2-0411.mjs
+test-regiao-filme-199-1011.mjs
+test-studio-novo-3011.mts
+test-cartoon-tela-0411.mjs
+test-regiao-paga-1011.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-filme-199-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+test-regiao-paga-1011.mjs
+   FAIL scenePreview: só os blobs exatos de transporte de estilo e voz podem mudar
+
+## AUSENTES
+desfaz-recusa-botao-3110.mjs
+scene-preview-film-look.mjs
