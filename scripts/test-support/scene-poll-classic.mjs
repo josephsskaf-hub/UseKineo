@@ -30,6 +30,11 @@ export function classicPoll(imports) {
       recoverSceneFailures: async () => ({ segurar: false }),
     },
     '@/lib/cinematic/filme15sSemH30212': load('@/lib/cinematic/filme15sSemH30212'),
+    // KINEO-DIALOGO-VIRA-FALA-2412 — o reconhecedor real: filme sem a marca nunca é "fala parada". O fim da fala tem guardião próprio (test-fala-perdida-2412).
+    '@/lib/cinematic/falaPerdida2412': {
+      filmeParadoSemFala2412: load('@/lib/cinematic/falaPerdida2412').filmeParadoSemFala2412,
+      encerrarFilmeSemFala2412: forbidden, respostaDoFilmeSemFala2412: forbidden,
+    },
     '@/lib/cinematic/sceneFailureFinalizer': {
       async finalizeSceneFailure(input) {
         // Only the new lease uses the in-memory store below. Reads and writes
