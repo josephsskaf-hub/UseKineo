@@ -17,6 +17,7 @@ function roda(src) {
   // o único import permitido é esse, carregado cru como o próprio módulo.
   new Function('module', 'exports', 'require', js)(m, m.exports, (id) => {
     if (id === '@/lib/cinematic/sceneStyle') return roda(rd('lib/cinematic/sceneStyle.ts'))
+    if (id === '@/lib/cinematic/estiloBlocos2412') return roda(rd('lib/cinematic/estiloBlocos2412.ts')) // KINEO-ESTILO-BLOCOS-2412: módulo puro, carregado de verdade
     throw new Error('sem imports: ' + id)
   })
   return m.exports
