@@ -99,6 +99,17 @@ html .kpl .cena-home h1{max-width:none!important;margin:0!important;font-size:cl
 html .kpl .cena-home .cena-lead{max-width:none!important;margin:5px 0 18px!important;font-size:clamp(15px,1vw,18px)!important;line-height:1.4!important;color:#d3dade!important}
 html .kpl .klp.cena-home .hz .hz-vai[type=submit]{min-height:0;height:62px;padding:0 34px 0 38px!important;font-size:20px!important;background:var(--luz)!important;color:#0a0d0f!important;box-shadow:none!important}
 html .kpl .klp.cena-home .hz .cena-roteiro{min-height:44px;font-size:16px;font-weight:600;opacity:.86;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:6px}
+/* Série pronta: três cartas iguais, com o número e a frase. Sem imagem, a carta é um vidro escuro sobre a cena. */
+html .kpl .klp.cena-home .hz .hz-serie button{flex:1 1 0;display:flex;align-items:flex-end;padding:16px;text-align:start;border:1px solid rgba(255,255,255,.14);background:linear-gradient(rgba(10,14,17,.72),rgba(6,9,11,.9));filter:none;transition:border-color .4s,background-color .4s}
+html .kpl .klp.cena-home .hz .hz-serie button[aria-pressed=true]{flex-grow:1;border-color:var(--luz)}
+html .kpl .klp.cena-home .hz .hz-serie button:hover{border-color:rgba(255,255,255,.4)}
+html .kpl .klp.cena-home .hz .hz-serie button:has(img)::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,6,7,.94) 12%,rgba(5,6,7,.56) 46%,transparent 74%)}
+html .kpl .klp.cena-home .hz .hz-serie:not(:has(img)){height:clamp(136px,17vh,180px)}
+html .kpl .klp.cena-home .hz .hz-serie button:not(:has(img)){align-items:flex-start}
+.kpl .cena-home .hz-serie span{position:relative;z-index:1;font-size:clamp(15px,1.05vw,20px);font-weight:600;line-height:1.28;letter-spacing:-.02em;color:#eef1f3}
+.kpl .cena-home .hz-serie small{display:block;margin-bottom:5px;font-size:14px;font-weight:600;letter-spacing:0;color:var(--luz)}
+.kpl .cena-home .hz-serie i{z-index:1}
+html .kpl .cena-home .hz .hz-custo{margin:0!important;max-width:none!important;font-size:15px!important;line-height:1.4!important;color:#d3dade!important}
 html .kpl .klp.cena-home .hz .cena-roteiro:hover{opacity:1;text-decoration-color:var(--luz)}
 html .kpl .klp.cena-home .hz .hz-erro :is(a,button){color:inherit;text-decoration:underline;text-underline-offset:4px}
 .kpl .cena-previa{width:min(1100px,calc(100vw - 24px));max-width:none;margin:auto;padding:0;border:0;border-radius:24px;overflow:hidden;background:#000;color:#eef1f3}
@@ -289,6 +300,14 @@ html .kpl-topo3-0712.kpl.kpl a:is([style*="solid #48484a"],[style*="solid rgb(72
   html .kpl .cena-home .cena-lead{margin:4px 0 14px!important}
   html .kpl .klp.cena-home .hz .hz-vai[type=submit]{height:60px}
   .kpl .cena-home .cena-roteiro{width:100%;text-align:center}
+  html .kpl .klp.cena-home .hz .hz-serie{height:146px}
+  html .kpl .klp.cena-home .hz .hz-serie:not(:has(img)){height:108px}
+  html .kpl .klp.cena-home .hz .hz-serie img{height:100px;object-position:50% 30%}
+  html .kpl .klp.cena-home .hz .hz-serie button:has(img)::after{background:linear-gradient(0deg,#07090b 48%,rgba(7,9,11,.7) 62%,transparent 80%)}
+  html .kpl .klp.cena-home .hz .hz-serie button{padding:9px}
+  .kpl .cena-home .hz-serie span{font-size:13px;line-height:1.24;letter-spacing:-.015em}
+  .kpl .cena-home .hz-serie small{margin-bottom:2px;font-size:13px}
+  html .kpl .cena-home .hz .hz-custo{margin-top:4px!important;font-size:13px!important;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){.kpl .cena-vai,.kpl .cena-filme video{transition:none}}
 `

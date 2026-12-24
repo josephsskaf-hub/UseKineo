@@ -220,7 +220,7 @@ export default function TopicGeneratorForm({
     {copy.note}
   </p> : null
   /** `cena`: a pessoa não escreveu nada e segue com a frase que a abertura mostra. */
-  function submitTopic(event: FormEvent<HTMLFormElement>, text = topic, cena?: number) {
+  function submitTopic(event: FormEvent<HTMLFormElement>, text = topic, cena?: number, episodio?: number) {
     const sent = promptLimitState(text, CREATION_HANDOFF_PROMPT_MAX_CHARS)
     if (sent.length < 3 || sent.over) {
       event.preventDefault()
@@ -233,6 +233,7 @@ export default function TopicGeneratorForm({
       placement,
       topic_length: text.trim().length,
       ...(cena !== undefined ? { example_index: cena } : {}),
+      ...(episodio !== undefined ? { episode: episodio } : {}),
       ...(language ? { language } : {}),
       ...(scriptMode ? { script_mode: scriptMode } : {}),
       ...(duration ? { duration_seconds: duration } : {}),
@@ -270,14 +271,14 @@ export default function TopicGeneratorForm({
 
   if (onlyExamples) return <div className="cena-ideias">{exampleButtons}{note}</div>
 
-  if (desenha) return desenha(({ cena, frase, indice, pronto }, roteiro = false) => {
+  if (desenha) return desenha(({ cena, frase, indice, pronto, episodio }, roteiro = false) => {
     const daCena = pronto && !roteiro && !topic.trim()
     return {
       texto: topic, muda: text => { setTopic(text); setTrimNotice(null) },
       campoId: inputId, ancora: formId, rotulo: copy.label,
       // Vazia, a caixa segue com a frase da cena: ela viaja no campo escondido, e o campo vazio não vai.
       nome: daCena ? undefined : 'prompt', exige: !daCena, acao: formAction,
-      aoEnviar: event => submitTopic(event, daCena ? frase : topic, daCena ? indice : undefined),
+      aoEnviar: event => submitTopic(event, daCena ? frase : topic, daCena ? indice : undefined, daCena ? episodio : undefined),
       escondidos: <>
         {daCena && <input type="hidden" name="prompt" value={frase} />}
         {hiddenFields(daCena ? frase : topic)}

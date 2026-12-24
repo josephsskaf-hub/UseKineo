@@ -206,7 +206,7 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
   /** `naTela`: a cena da abertura. Caixa vazia segue com a frase dela; na aba Realistic o filme abre sem o visual de desenho. */
   function open(event: { preventDefault: () => void }, destination: Destination, position: 'primary' | 'secondary' | 'series', naTela?: CenaNaTela) {
     const realista = naTela?.cena.tipo === 'film'
-    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
+    void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}), ...(naTela?.episodio && !idea.trim() ? { episode: naTela.episodio } : {}) })
     const text = idea.trim() ? idea : naTela ? naTela.frase : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
     if (!text) return
     event.preventDefault()
@@ -248,11 +248,11 @@ export default function CartoonLandingOffer({ ideas, example, heading, cenas = f
 
   return <div className="nc-shell" id="cartoon-idea" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
     <style dangerouslySetInnerHTML={{ __html: CSS }} />
-    {cenas ? <AberturaDaPagina tipo="cartoon" tituloId="cartoon-hero-title" topo={<>{heading}{promessa}</>} caixa={naTela => ({
+    {cenas ? <AberturaDaPagina tipo="cartoon" serie="raposinha" tituloId="cartoon-hero-title" topo={<>{heading}{promessa}</>} caixa={naTela => ({
       texto: idea, muda: text => { setIdea(text, lumi); setIssue('') },
       campoId: 'niche-cartoon-idea', rotulo: 'Your story idea', exige: !naTela.pronto,
       // Onde o filme grátis não vale, a aba Cartoon segue para o editor de desenho pago, como o botão desta página já fazia.
-      gratis: offer?.eligible !== false,
+      gratis: offer?.eligible !== false, segundos: offer?.eligible === false ? seconds : undefined,
       aoEnviar: event => { event.preventDefault(); open(event, offer?.eligible === false && naTela.cena.tipo === 'cartoon' ? 'cartoon' : 'film', 'primary', naTela) },
       aviso,
     })} /> : <section className="niche-cartoon nc-hero" aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
