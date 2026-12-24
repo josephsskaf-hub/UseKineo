@@ -241,7 +241,12 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
             <ArrivalFold
               film={story ? { src: '/previews/galeria/raposa-lanterna.mp4', poster: '/posters/galeria/raposa-lanterna.webp', title: 'Lumi and the lantern · sample animation' } : undefined}
               heading={heading}
-              form={<>{example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>{answer}</p>}<ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} /></>}
+              form={<>
+                {example && <p style={{ lineHeight: 1.5, margin: '0 0 14px', color: 'var(--kpl-text)' }}>
+                  {textVideo ? 'Already have a ChatGPT script? “Use my script” opens Exact script mode. Review the narration and captions in Film, then download a vertical MP4.' : answer}
+                </p>}
+                <ArrivalIdeaForm signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut={textVideo} />
+              </>}
               plans={<>{!example && <Link href="/pricing">See plans &amp; credits</Link>}{story && <Link href="/ai-shorts-series#cartoon">See how a series works →</Link>}{textVideo && <Link href="/ai-shorts-series#cartoon">See episode costs →</Link>}</>}
             />
           )}

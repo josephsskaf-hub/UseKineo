@@ -20,6 +20,7 @@ import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { VITRINE_ACERVO } from '@/lib/seo/vitrinePaginas1011'
 import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import { TEXT_TO_VIDEO_CAMPAIGN } from '@/lib/growth/textToVideoIntent'
+import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS, STARTER_CREDITS } from '@/lib/marketingPrice'
 import { ANSWER_ENGINE_CREATION_ROUTER } from '@/lib/growth/answerEngineCreationRouter'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
 import { IDEA_FIRST_CSS } from '@/lib/seo/heroConversao6Paginas0712'
@@ -54,7 +55,10 @@ const ARRIVAL_CSS = `
   .text-shorts-arrival>h1{grid-area:title;color:var(--kpl-text);margin-top:0!important}
   .text-shorts-arrival [data-arrival-film]{grid-area:film;width:100%;height:auto;aspect-ratio:9/16;max-height:430px;object-fit:contain;display:block;border-radius:16px;background:#111827}
   .text-shorts-arrival>[aria-labelledby$="-mode-heading"]{grid-area:form;margin-top:0!important}
-  .text-shorts-arrival>[data-kineo="hero-pricing-shortcut"]{grid-area:plans;justify-self:start}
+  .text-shorts-arrival>.text-shorts-budget{grid-area:plans;justify-self:start}
+  .text-shorts-budget{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;width:100%;font-size:14px;line-height:1.5;color:var(--kpl-text)}
+  .text-shorts-budget>span{flex:1 1 310px}
+  .text-shorts-budget>a{display:inline-flex;align-items:center;box-sizing:border-box;min-block-size:44px}
   @media(max-width:640px){
     .text-shorts-arrival{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "film" "form" "plans";gap:10px}
     .text-shorts-arrival [data-arrival-film]{height:clamp(156px,23svh,200px);aspect-ratio:auto}
@@ -131,10 +135,14 @@ export default function TextToVideoShortsPage() {
   const Opening = heroV2 ? 'section' : Fragment
   const citationAnswer = <ChatgptCitaAnswer0712 path="/text-to-video-shorts" />
   const fallbackOffer = chatgptCita0712Enabled('/text-to-video-shorts') ? '' : activeFreeFirstFilmOfferSentence(OFFER)
+  const fourShorts = 4 * SEEDANCE_SHORT_FILM_CREDITS
   const pricingShortcut = (
-    <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textDecoration: 'none' }}>
-      See plans &amp; pricing →
-    </Link>
+    <div className="text-shorts-budget">
+      <span><strong>Posting one Short a week?</strong> Four {SEEDANCE_SHORT_FILM_SECONDS}-second Standard Shorts use {fourShorts} credits at one generation each. Starter includes {STARTER_CREDITS} credits a month.</span>
+      <Link href="/pricing" data-kineo="hero-pricing-shortcut" style={{ border: '1px solid #D2D2CD', color: 'var(--kpl-text)', fontWeight: 750, padding: heroV2 ? '12px 20px' : '14px 22px', borderRadius: 980, textUnderlineOffset: 4 }}>
+        Compare monthly plans →
+      </Link>
+    </div>
   )
   const sample = 'At midnight, the empty lighthouse blinked twice.'
   const lengths = duracoesDoMotor(motorDaCaixa(undefined))
@@ -164,7 +172,7 @@ export default function TextToVideoShortsPage() {
       <FilmBreadcrumb name="Text to YouTube Shorts" path="/text-to-video-shorts" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
-      {heroV2 && <style dangerouslySetInnerHTML={{ __html: IDEA_FIRST_CSS + ARRIVAL_CSS }} />}
+      <style dangerouslySetInnerHTML={{ __html: (heroV2 ? IDEA_FIRST_CSS : '') + ARRIVAL_CSS }} />
       <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
       <div style={{ maxWidth: 860, margin: '0 auto', padding: heroV2 ? '18px 20px 88px' : '64px 20px 88px' }}>
         <Opening {...(heroV2 ? { className: 'text-shorts-arrival' } : {})}>

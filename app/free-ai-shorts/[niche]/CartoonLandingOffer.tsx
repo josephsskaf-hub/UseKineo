@@ -21,7 +21,10 @@ const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
 const seconds = KIDS_CARTOON_DEFAULT_DURATION
 const cartoonCost = creditCostForDuration('cinematic_ai', true, seconds)
-const tier = (['starter', 'basic', 'pro'] as const).find(plan => TIER_CREDITS[plan] >= cartoonCost)
+const planFor = (credits: number) => (['starter', 'basic', 'pro'] as const).find(plan => TIER_CREDITS[plan] >= credits)
+const tier = planFor(cartoonCost)
+const seriesCost = 4 * cartoonCost
+const seriesTier = planFor(seriesCost)
 
 type Offer = { eligible: boolean; currency: SettlementCurrency }
 type Destination = 'film' | 'cartoon' | 'plans'
@@ -55,6 +58,11 @@ const CSS = `
 .kpl .nc-choices a{color:var(--set-night-action,#ffb65b)!important;text-decoration:underline;text-underline-offset:4px}
 .kpl .nc-choices :focus-visible{outline:2px solid #fff;outline-offset:3px}
 .kpl #cartoon-plans{scroll-margin-top:92px}
+.kpl .nc-budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:16px 0}
+.kpl .nc-budget a{display:flex;flex-direction:column;gap:5px;padding:16px;border-radius:12px;border:1px solid var(--kpl-line-2,#d2d2cd);color:inherit;text-decoration:none;font:500 14px/1.5 Manrope,Arial,sans-serif}
+.kpl .nc-budget strong{font-size:17px}
+.kpl .nc-budget span:last-child{margin-top:auto;padding-top:6px;text-decoration:underline;text-underline-offset:4px;font-weight:750}
+.kpl .nc-budget a:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
 .kpl .nc-below{max-width:780px;margin:20px auto 0;padding:18px clamp(16px,3vw,24px);border:1px solid var(--kpl-line,#E4E4E0);border-radius:16px;background:var(--kpl-card,#FFFFFF);color:var(--kpl-text,#0E1116);text-align:left}
 .kpl .nc-below p{margin:0 0 10px;font-size:.92rem;line-height:1.5;color:var(--kpl-body,#2A2F37)}
 .kpl .nc-below .nc-below-heading{font-size:1rem;font-weight:750;margin:0 0 8px;color:var(--kpl-text,#0E1116)}
@@ -165,7 +173,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     void player.play().catch(() => { /* noop */ })
   }
 
-  function href(destination: Destination, draft?: URLSearchParams) {
+  function href(destination: Destination, draft?: URLSearchParams, plan = tier) {
     const q = new URLSearchParams(tracking)
     if (draft) for (const [key, value] of draft) q.set(key, value)
     q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)
@@ -176,14 +184,14 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     if (destination === 'cartoon' && !draft) q.set('example', example.id)
     if (destination === 'plans') {
       q.set('billing', 'monthly')
-      if (offer && tier) q.set('tier', tier)
+      if (offer && plan) q.set('tier', plan)
     }
     if (destination === 'plans' && draft) q.set('from', 'cartoon')
     const path = destination === 'plans' ? '/pricing' : `/create/${destination}`
     return `${path}?${q}`
   }
 
-  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary') {
+  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary' | 'series') {
     void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
     const text = idea.trim() ? idea : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
     if (!text) return
@@ -204,14 +212,18 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
         const draft = new URLSearchParams({ draft: ref })
         if (destination === 'cartoon') draft.set('resume', '1')
-        window.location.assign(href(destination, draft))
+        window.location.assign(href(destination, draft, position === 'series' ? seriesTier : tier))
       }
     } catch {
       setIssue('This browser couldn’t save your idea. Copy it before continuing, then paste it into the editor.')
     }
   }
 
-  const price = offer && tier ? formatSettlementMoney(offer.currency, planSettlementAmountMinor(tier, 'monthly', offer.currency, getTierPrice(tier, 'usd'))) : null
+  function monthlyPlan(tier: keyof typeof TIER_NAMES) {
+    if (!offer) return TIER_NAMES[tier]
+    const amount = planSettlementAmountMinor(tier, 'monthly', offer.currency, getTierPrice(tier, 'usd'))
+    return `${TIER_NAMES[tier]} · ${formatSettlementMoney(offer.currency, amount)} ${offer.currency.toUpperCase()}/month`
+  }
 
   return <div className="nc-shell" id="cartoon-idea" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
     <style>{CSS}</style>
@@ -230,6 +242,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           : offer?.eligible
             ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
             : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
+        <p className="nc-trust"><strong>Planning a weekly cartoon series?</strong> Four {seconds}-second Standard episodes use {seriesCost} paid credits at one generation each. Character details can vary.</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -248,7 +261,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
           )}
           {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
-          <a href="#cartoon-plans">Credits &amp; plans ↓</a>
+          <a href="#cartoon-plans">Compare plans for four episodes ↓</a>
           {example.id === 'raposa-lanterna' && <a href="#lumi-series">Plan episode 2 ↓</a>}
         </div>
         <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
@@ -260,13 +273,23 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
       </div>
     </section>
     <div className="nc-below" id="cartoon-plans" tabIndex={-1}>
-      <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
+      <p className="nc-below-heading">One cartoon or a weekly series?</p>
       {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
-      <p>A {seconds}-second story in the Cartoon editor uses {cartoonCost} paid credits. Choose a character, edit the script and review it before generating.</p>
-      {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
+      <p>Choose a character in Cartoon and review each script. These examples use Standard at {seconds} seconds per episode, one generation each, at regular monthly rates.</p>
+      <div className="nc-budget">
+        <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>
+          <strong>1 episode · {cartoonCost} paid credits</strong>
+          {tier && <span>{monthlyPlan(tier)} · {TIER_CREDITS[tier]} credits</span>}
+          <span>See Cartoon plans →</span>
+        </a>
+        <a href={href('plans', undefined, seriesTier)} onClick={event => open(event, 'plans', 'series')}>
+          <strong>4 episodes · {seriesCost} paid credits</strong>
+          {seriesTier && <span>{monthlyPlan(seriesTier)} · {TIER_CREDITS[seriesTier]} credits</span>}
+          <span>See plans for a series →</span>
+        </a>
+      </div>
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
       <div className="niche-cartoon-actions">
-        <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>See Cartoon plans →</a>
         <a href={href('cartoon')} onClick={event => open(event, 'cartoon', 'secondary')}>Open the paid Cartoon editor →</a>
       </div>
       {example.id === 'raposa-lanterna' && (

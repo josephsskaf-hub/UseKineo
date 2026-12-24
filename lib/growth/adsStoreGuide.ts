@@ -112,11 +112,10 @@ export function storeGuideSeo(): { title: string; description: string } {
 
 /** O resumo citável de 3 linhas do topo. */
 export function storeGuideSummary(): string[] {
-  const range = perAdRange()
   return [
-    `Kineo Studio Ads turns a product link or your own product photos into a vertical video ad of about ${ADS_V2_SCREEN_SECONDS} seconds: the photos get movement, with music, a short voice-over you can turn off and your logo at the end.`,
-    `One ${ADS_V2_SCREEN_SECONDS}-second ad costs ${levelSpan()} credits depending on the level (${levelLine()}); at the ${tierName(REFERENCE_TIER)} level that is about ${range.low} to ${range.high} per ad depending on how you buy credits, and you see every shot before anything is charged.`,
-    `Formats ${formatsLine()} at the same credits${ADS_V2_PRESENTER_PUBLIC ? ', an optional AI presenter that holds your product (always labeled as AI)' : ''}, batches of up to ${ADS_V2_BATCH_MAX_ROWS} ads and up to ${AD_BRANDS_AGENCY_LIMIT} brands on the Business plan for agencies.`,
+    `Kineo Studio Ads turns a product link or photos into a video ad of about ${ADS_V2_SCREEN_SECONDS} seconds.`,
+    `One ad uses ${levelSpan()} credits depending on the level (${levelLine()}).`,
+    `Review each shot before spending credits.${ADS_V2_PRESENTER_PUBLIC ? ' The optional AI presenter is always labeled as AI.' : ''}`,
   ]
 }
 
