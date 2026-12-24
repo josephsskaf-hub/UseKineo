@@ -180,7 +180,7 @@ async function suite(change) {
   assert.ok(tela.includes("const direto = etapa === 'film' && modo === 'verbatim'") && tela.includes('void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })'), 'roteiro novo do narrador passa pela tela do plano antes do crédito')
   { const PE = load('@/lib/create/publicEditor.ts'); assert.ok(tela.includes("dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' }"), 'mudar a ideia mantém a fala')
     assert.ok(PE.validEditorFilmDraft({ text: 'x', engine: 'seedance', verbatim: false, duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: 'seedance', duration: 15, aspect: '9:16', language: 'en' } }), 'e o rascunho falado é aceito pela caixa') }
-  assert.equal(tela.split('{ dialogue_or_ask: true }').length, 3, 'os dois pedidos da tela sabem perguntar')
+  assert.equal(tela.split('{ dialogue_or_ask: true').length, 3, 'os dois pedidos da tela sabem perguntar')
   assert.ok(tela.includes('!semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro'), 'a cortina não cobre o aviso')
   assert.ok(/if \(!p \|\| voiceMode !== 'narrator'\) return/.test(tela), 'o filme narrado só sai depois que a troca valeu')
 }
@@ -198,12 +198,15 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
 // depois do débito a frase é a do crédito que voltou
 { const t = abrir(); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'engine', etapa: 'film', devolvido: true, aoNarrar() {}, aoEditar() {} }))
   const f = t.texto(t.um((p) => p.role === 'dialog', 'aviso')); assert.ok(f.includes('could not talk this time') && f.includes('Your credits are back') && !f.includes('Nothing was charged'), 'o aviso depois do estorno') }
+// o estorno ainda sem confirmação: a tela nem diz que voltou nem que nada foi cobrado
+{ const t = abrir(); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'engine', etapa: 'film', devolvido: 'confirmando', aoNarrar() {}, aoEditar() {} }))
+  const f = t.texto(t.um((p) => p.role === 'dialog', 'aviso')); assert.ok(f.includes('still on their way back') && !f.includes('Your credits are back') && !f.includes('Nothing was charged'), 'o aviso sem estorno confirmado') }
 // o seletor conta quem viu e quem escolheu; o que não se clica não conta
 { const t = abrir(), feito = [], P = t.m('components/studio/FilmVoicePicker').default
   await t.montar(React.createElement(P, { value: 'narrator', available: true, onSelect: (m) => feito.push(m) }))
   t.achar((p, tipo) => tipo === 'button')[1].props.onClick(); igual([feito, t.log.events.map(([n, m]) => [n, m.voice_mode])], [['characters'], [['film_voice_shown', 'narrator'], ['film_voice_selected', 'characters']]], 'a medida do seletor')
   const parado = abrir(); await parado.montar(React.createElement(parado.m('components/studio/FilmVoicePicker').default, {})); igual(parado.log.events, [], 'o seletor parado não conta') }
-{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 16)
+{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 17)
   assert.ok(Object.values(copy).every((d) => k.every((x) => typeof d[x] === 'string' && d[x].trim())), 'as nove línguas'); assert.ok(!k.some((x) => copy.pl[x] === copy.en[x]), 'traduzidas') }
 
 const mutantes = [

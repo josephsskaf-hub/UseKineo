@@ -1,6 +1,8 @@
 // KINEO-DIALOGO-VIRA-FALA-2412 — o que a tela diz quando o filme não pode sair com os personagens falando. Os códigos internos viram poucas razões que a
 // pessoa entende e pode resolver. Leve de propósito: a tela não carrega as réguas do servidor.
 export type RazaoDaTela2412 = 'language' | 'style' | 'minor' | 'known' | 'adult' | 'animal' | 'crowd' | 'lines' | 'describe' | 'long' | 'retry' | 'engine'
+/** O crédito na hora da pergunta: nada foi cobrado (false), já voltou (true), ou o estorno ainda não se confirmou. */
+export type EstornoDaFala2412 = boolean | 'confirmando'
 export function razaoDaTela2412(motivo: string | null | undefined): RazaoDaTela2412 {
   switch (motivo) {
     case 'lingua': return 'language'

@@ -55,6 +55,7 @@ import Baralho from './Baralho'
 import SalaDoFilme from './SalaDoFilme'
 import { Icone, Tocar } from './icones'
 import FilmesEmAndamento, { useFilmesEmAndamento } from './FilmesEmAndamento'
+import FilmeSemFala from './FilmeSemFala' // KINEO-DIALOGO-VIRA-FALA-2412
 import LibraryVazia from './LibraryVazia'
 import './libraryShelf.css'
 import './libraryCinema0912.css'
@@ -631,6 +632,8 @@ export default function LibraryCinema0912({
           </div>
         </div>
       )}
+
+      <FilmeSemFala owner={own ? actor : null} sinal={emAndamento.length} />
 
       {!loadError && films.length === 0 && <LibraryVazia andando={emAndamento} />}
 

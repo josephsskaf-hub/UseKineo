@@ -20,6 +20,7 @@ import { refundRenderCredits } from '@/lib/credits/refund'
 import { alertFalExhausted } from '@/lib/falAlert' // KINEO-FAL-SALDO-ALERTA-2026-09-28
 import { KLING4_T2V_MODEL, KLING4_I2V_MODEL, KLING4_REFERENCE_MODEL } from '@/lib/kling4Trial'
 import { advanceKling4TrialStatus, kling4TrialPollIdsMatch } from '@/lib/kling4TrialAsyncStatus'
+import { encerrarFilmeSemFala2412, filmeParadoSemFala2412, respostaDoFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, kling4PaidPollIdsMatch } from '@/lib/kling4PaidAsyncStatus'
 import { recoverSceneFailures, sceneRetryPollIdsMatch } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import type { FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy'
@@ -276,6 +277,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Clip ownership check is temporarily unavailable.' }, { status: 503 })
     }
     let claim = loaded.claim
+    if (claim && filmeParadoSemFala2412(claim) && kling4TrialPollIdsMatch(requestedIds, claim)) { // KINEO-DIALOGO-VIRA-FALA-2412 — outra consulta ou o resgate já terminou e estornou: a mesma escolha, não um 404
+      const parado = respostaDoFilmeSemFala2412(claim, true)
+      return NextResponse.json(parado.corpo, { status: parado.status })
+    }
     if (!claim || claim.status === 'released') {
       return NextResponse.json({ error: 'Generation not found.' }, { status: 404 })
     }
@@ -300,6 +305,10 @@ export async function GET(req: NextRequest) {
     }
     const trial = await advanceKling4TrialStatus({ db: admin, secret, userId: user.id, generationId, claim })
     claim = trial.claim
+    if (trial.kind === 'fala_perdida') { // KINEO-DIALOGO-VIRA-FALA-2412 — o motor falhou depois do aceite: sem narrador no lugar
+      const parado = await encerrarFilmeSemFala2412({ db: admin, secret, userId: user.id, generationId, claim, path: '/api/cinematic-clip-status' })
+      return NextResponse.json(parado.corpo, { status: parado.status })
+    }
     if (trial.kind === 'pending') {
       return NextResponse.json({ pending: true, clips: [], allDone: false, anyDone: false, done: 0,
         total: claim.falRequestIds.length, failed: 0, retry_after_ms: 3000,

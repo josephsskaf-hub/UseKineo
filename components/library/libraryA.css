@@ -98,6 +98,14 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 .la .la-andando :is([data-etapa=scenes] b:first-child,[data-etapa=final_cut] b:last-child) { background:linear-gradient(90deg,rgba(255,255,255,.2) 35%,var(--acao) 50%,rgba(255,255,255,.2) 65%) 100% 0/300% 100%; animation:la-corre 1.8s linear infinite; }
 @keyframes la-corre { to { background-position:0 0; } }
 
+/* O filme que parou porque os personagens não puderam falar: o que houve e as duas saídas */
+.la .la-semfala { position:relative; z-index:3; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px clamp(24px,4vw,72px); margin-block:clamp(14px,2vh,26px) clamp(20px,3vh,36px); padding:clamp(20px,1.8vw,32px); border-radius:26px; background:rgba(16,19,22,.86); }
+.la .la-semfala > div:first-child { flex:1 1 420px; min-width:0; display:grid; gap:10px; }
+.la .la-semfala h2 { font-size:clamp(24px,1.8vw,34px); font-weight:600; line-height:1.12; letter-spacing:-.035em; }
+.la .la-semfala p { max-width:72ch; color:var(--soft); font-size:17px; line-height:1.45; }
+.la .la-semfala .la-semfala-ideia { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--ink); }
+@media (max-width:700px) { .la .la-semfala .la-acoes { width:100%; } .la .la-semfala .la-acoes > button { flex:1 0 100%; } }
+
 /* Primeiro dia: o mesmo palco, com filmes da casa; o primeiro filme sendo feito ganha a letra grande */
 .la .la-vazia { --alto:clamp(420px,72svh,820px); }
 .la .la-vazia .la-fala > .la-suave { margin-block:20px 0; }

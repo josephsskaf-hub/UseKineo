@@ -60,6 +60,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
+import { encerrarFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
 
@@ -893,6 +894,12 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         results.push({ generation: gen8, outcome: 'kling4_claim_unavailable' }); continue
       }
       trialAdvance = await advanceKling4TrialStatus({ db: admin, secret, userId, generationId: genId, claim: verified.claim })
+      if (trialAdvance.kind === 'fala_perdida') { // KINEO-DIALOGO-VIRA-FALA-2412 — a aba fechou: o filme termina aqui, com o mesmo estorno, e a Library mostra a escolha
+        const parado = await encerrarFilmeSemFala2412({ db: admin, secret, userId, generationId: genId, claim: trialAdvance.claim, path: '/api/cron/finish-stranded-renders' })
+        if (parado.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId, path: '/api/cron/finish-stranded-renders', sessionId: genId,
+          metadata: { render_id: trialAdvance.claim.resolutionReference, amount: parado.refunded, reason: 'provider_all_failed_refunded', why: 'dialogue_not_possible', released: true } })
+        results.push({ generation: gen8, outcome: parado.voltou ? 'dialogue_not_possible_refunded' : 'dialogue_refund_pending' }); continue
+      }
       if (trialAdvance.kind === 'pending') {
         results.push({ generation: gen8, outcome: 'kling4_trial_pending' }); continue
       }
