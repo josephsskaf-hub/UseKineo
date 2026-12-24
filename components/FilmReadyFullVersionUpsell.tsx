@@ -17,6 +17,9 @@ import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
 import { useSameFilmQuote } from '@/components/growth/useSameFilmQuote'
 import { sameFilmCopy, sameFilmSpeaks } from '@/lib/growth/ofertaMesmoFilme0712'
+import ContinuacaoDoFilme, { useContinuacao } from '@/components/growth/ContinuacaoDoFilme'
+import { continuacaoCopy } from '@/lib/growth/continuacaoCopy2412'
+import { CONTINUACAO_NA_TELA_2412 } from '@/lib/growth/continuacaoRelease2412'
 
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
@@ -42,6 +45,11 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   // KINEO-FUNIL2-0112 (3) — o botão do Starter diz quantos filmes ele paga; a garantia (frase única, só inglês) vai logo abaixo.
   const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null
   const showGuarantee = String(language ?? 'en').slice(0, 2) === 'en'
+  // The next scenes of this person's story, saved for the paid film. While there are none, the card reads as before.
+  const continuacao = useContinuacao(videoId, freeFilmSeconds, CONTINUACAO_NA_TELA_2412 && copy.tier === 'starter')
+  const historia = continuacao.state === 'none' || !freeFilmSeconds ? null : continuacaoCopy(language, Math.round(freeFilmSeconds), FILM_COMPLETE_TARGET_SECONDS)
+  const continuacaoAgora = useRef(continuacao.state)
+  continuacaoAgora.current = continuacao.state
   const root = useRef<HTMLDivElement>(null)
   const viewed = useRef<string | null>(null)
   useEffect(() => {
@@ -53,6 +61,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
         version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
         surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
         ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano MOSTRADO
+        continuation: continuacaoAgora.current,
       })
     }
     if (typeof IntersectionObserver === 'undefined') return
@@ -75,8 +84,9 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
     <div ref={root} data-kineo="film15-full-version-upsell" dir={interfaceLanguageIsRtl(language) ? 'rtl' : undefined}
       className="w-full rounded-2xl px-5 py-4"
       style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
-      <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{copy.title}</p>
-      <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{copy.body}</p>
+      <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{historia ? historia.title : copy.title}</p>
+      {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
+      <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{historia ? historia.body : copy.body}</p>
       {first?.welcome ? (
         <p data-kineo="film15-full-version-first-month" style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text)', lineHeight: 1.5 }}>
           {first.welcome.holiday ? <><strong style={{ color: 'var(--accent)' }}>{first.welcome.holiday}</strong><br /></> : null}
@@ -91,7 +101,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
           event.preventDefault()
           void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
-            surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true,
+            surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true, continuation: continuacao.state,
             ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
           })
           const button = event.currentTarget as HTMLElement | undefined
@@ -102,7 +112,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span>{copy.button}</span>
+          <span>{historia ? historia.button : copy.button}</span>
           {filmsLine ? <span data-kineo="film15-full-version-films" style={{ marginTop: 2, fontSize: '0.72rem', fontWeight: 700 }}>{filmsLine}</span> : null}
         </span>
       </a>
