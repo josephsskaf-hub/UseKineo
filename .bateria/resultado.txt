@@ -1,0 +1,42 @@
+execucao 51482738754 · tipos success
+
+## RESUMO
+total 58 · verdes 34 · novos 0 · vermelhos nos dois 24 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-lista-1510.mjs
+test-editores-visitante-2611.mjs
+test-moderacao-1410.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-estilo-filme-ui-2511.mjs
+test-black-friday-2026.mts
+test-ads-modo-simples-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-caixa-unica-0411.mjs
+test-clip-recreate-juntos-1511.mjs
+test-fluxo-leva2-3010.mts
+test-roteiro-na-lingua-0411.mjs
+test-studio-novo-3011.mts
+test-clips-proporcao-servidor-1811.mjs
+test-frente-0411.mjs
+test-k4-faixa-teto-0511.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-personagens-falam-tela-2511.mjs
+test-library-aba-b-0612.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-serie-auto-etapa1-0111.mts
+test-caixa-nova-1511.mjs
+test-afiliados-40-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
