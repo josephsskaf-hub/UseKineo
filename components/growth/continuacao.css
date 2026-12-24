@@ -1,0 +1,16 @@
+/* The next scenes of the story, on the offer of a finished film. Used by the ready screen and by the page opened from the e-mail. */
+[data-kineo=film15-continuation] { width:100%; max-width:640px; margin:8px 0 6px; --fc-tinta:var(--ink,var(--text)); --fc-suave:var(--soft,var(--muted2)); --fc-cor:var(--luz,var(--accent)); }
+.fc-tempo { height:6px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
+.fc-tempo i { display:block; height:100%; border-radius:3px; background:var(--fc-cor); }
+.fc-marcas { display:flex; justify-content:space-between; gap:12px; margin:10px 0 16px; color:var(--fc-suave); font-size:15px; font-weight:600; }
+.fc-marcas span:first-child { min-width:max-content; color:var(--fc-cor); }
+[data-kineo=film15-continuation] ol { list-style:none; margin:0; padding:0; }
+[data-kineo=film15-continuation] li { min-height:88px; padding:14px 0; border-top:1px solid rgba(255,255,255,.14); color:var(--fc-tinta); font-size:19px; line-height:1.38; letter-spacing:-.015em; text-align:start; }
+[data-kineo=film15-continuation] li small { display:block; margin-bottom:4px; color:var(--fc-suave); font-size:15px; font-weight:500; letter-spacing:0; }
+.fc-cena { display:block; text-align:start; }
+main [data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upsell]>[data-kineo=film15-continuation]+a { margin-bottom:18px!important; }
+.fc-espera { display:block; height:13px; margin-top:10px; border-radius:7px; background:rgba(255,255,255,.09); animation:fc-respira 1.6s ease-in-out infinite; }
+.fc-espera:last-child { width:62%; }
+@keyframes fc-respira { 50% { opacity:.45; } }
+@media (max-width:860px) { [data-kineo=film15-continuation] li { min-height:78px; padding:11px 0; font-size:17px; } }
+@media (prefers-reduced-motion:reduce) { .fc-espera { animation:none; } }

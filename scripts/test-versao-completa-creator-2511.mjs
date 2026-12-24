@@ -49,6 +49,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
     '@/components/InterfaceLanguage': {useInterfaceLanguage: () => locale},
     '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => welcome },
     '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ ready: true, currency: null, region: 'standard', deadline: null, remaining: () => 0 }) },
+    '@/components/growth/ContinuacaoDoFilme': { __esModule: true, default: () => null, useContinuacao: () => ({ state: 'none', scenes: [] }) }, // the next scenes have their own test
     '@/lib/analytics': { trackEvent(name, metadata) {
       assert(mounted, 'SSR must not track')
       mounted.events.push({ name, metadata })
@@ -144,7 +145,7 @@ function fixture(creator = SHIPPED_ON, forceCreatorMetadata = false) {
         observer.emit(0.5)
         observer.emit(0.75)
         assert.equal(capture.events.length, 1, 'a visible film emits one impression')
-        React.Children.toArray(markup.props.children).find(child => child.type === 'a').props.onClick({ button: 0, preventDefault() {} })
+        React.Children.toArray(markup.props.children).flatMap(child => child.type === React.Fragment ? React.Children.toArray(child.props.children) : [child]).find(child => child.type === 'a').props.onClick({ button: 0, preventDefault() {} })
         assert.equal(capture.events.length, 2, 'click emits its own event')
         return capture.events
       } finally {
