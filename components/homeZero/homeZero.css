@@ -98,7 +98,7 @@ html .klp.edition-home .hz .hz-abre .hz-ideia { position:relative; isolation:iso
 html .klp.edition-home .hz .hz-abre .hz-vai { height:62px; font-size:20px; box-shadow:none; }
 .hz .hz-abre .hz-linha { margin-top:20px; }
 .hz .hz-abre .edition-extra:empty { display:none; }
-.hz .hz-erro { margin-top:14px; font-size:17px; color:#ffd0c4; }
+html .klp.edition-home .hz .hz-erro { margin-top:14px; font-size:17px; color:#ffd0c4; }
 .hz .hz-linha { display:flex; align-items:center; flex-wrap:wrap; gap:12px 26px; margin-top:clamp(20px,3.2vh,36px); }
 html .klp.edition-home .hz .hz-vai {
   display:inline-flex; align-items:center; gap:18px; height:78px; padding-block:0; padding-inline:38px 34px; border-radius:39px; background:var(--luz); color:#0a0d0f; font-weight:750; font-size:24px; letter-spacing:-.02em;
