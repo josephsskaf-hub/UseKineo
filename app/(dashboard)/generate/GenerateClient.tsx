@@ -49,6 +49,7 @@ import { normalizeAspect } from '@/lib/aspect'
 import { clearEditorCheckout, editorPricingLink } from '@/lib/create/editorCheckoutReturn1112'
 import { filmDispatchErrorMessage } from '@/lib/cinematic/standardFilmOffer0212'
 import { freeFilmNoticeCopy, freeFilmRefused } from '@/lib/entrega/freeFilmNotice2212'
+import { fraseDaFalha, pedidoSemMotor, respostaSemCobranca, saldoDeAgora } from '@/lib/entrega/saidaDaFalha2312'
 import FreeFilmNotice from '@/components/create/FreeFilmNotice'
 import { kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { fitFrameToVideo } from '@/lib/frameFit'
@@ -7940,7 +7941,7 @@ export default function GenerateClient({
   // mesmos que vão para `generation_stage_error`, e `retryAfterMs` é o campo
   // que o servidor já mandava e ninguém lia.
   const [sinalDaFalha, setSinalDaFalha] = useState<
-    { reason: string; httpStatus: number | null; retryAfterMs: unknown; at: number; freeFilmRefused?: boolean } | null
+    { reason: string; httpStatus: number | null; retryAfterMs: unknown; at: number; freeFilmRefused?: boolean; semCobranca?: boolean } | null
   >(null)
 
   // ═══ KINEO-SEM-INICIO-AUTOMATICO-0211 — o pedido restaurado saiu do papel ═══════════════════════════════════════
@@ -8014,6 +8015,7 @@ export default function GenerateClient({
       // nada, e `segundosDeEspera` trata ausência como "não sei", nunca zero.
       retryAfterMs?: unknown
       freeFilmRefused?: boolean // KINEO-AVISO-GRATIS-2212
+      semCobranca?: boolean // SAIDA-DA-FALHA-2312
     },
   ) {
     try {
@@ -8035,6 +8037,7 @@ export default function GenerateClient({
           // não de quando a tela renderizou: re-render não devolve tempo.
           at: Date.now(),
           freeFilmRefused: extra?.freeFilmRefused === true, // KINEO-AVISO-GRATIS-2212
+          semCobranca: extra?.semCobranca === true, // SAIDA-DA-FALHA-2312
         })
       } catch { /* estado nunca derruba a tentativa */ }
       const detalhe = typeof extra?.detail === 'string' && extra.detail.trim().length > 0
@@ -11144,6 +11147,7 @@ export default function GenerateClient({
             // parar de dizer "you can retry safely" dentro de uma tranca.
             retryAfterMs: (data as Record<string, unknown> | null)?.retry_after_ms,
             freeFilmRefused: freeFilmRefused(res.status, data), // KINEO-AVISO-GRATIS-2212
+            semCobranca: respostaSemCobranca(data), // SAIDA-DA-FALHA-2312
           })
           setPhase('failed'); return
         }
@@ -14970,6 +14974,35 @@ export default function GenerateClient({
     failureCause === 'real_person_guard' ||
     failureCause === 'plan_or_credits'
   const showGenericFailure = phase === 'failed' && !qualityFailure && !scriptTooShort && !creditsHeld
+  // ═══ SAIDA-DA-FALHA-2312 — a tela dizia que os créditos voltaram e o Retry decidia com o saldo de antes: abria os planos e nada saía.
+  // 1) quando a falha aparece, o saldo é relido (só leitura, o mesmo evento de sempre); 2) no Retry, se o saldo da tela não paga, ele é
+  // conferido mais uma vez antes de abrir os planos; 3) a volta ao texto aparece desde a primeira falha. Quem cobra segue sendo o servidor.
+  const [conferindoSaldo, setConferindoSaldo] = useState(false)
+  const tentarDeNovoRef = useRef<() => void>(() => {})
+  tentarDeNovoRef.current = () => handleGenerateGuarded()
+  useEffect(() => {
+    if (!showGenericFailure) return
+    try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* releitura do saldo: sem ela, o Retry ainda confere */ }
+  }, [showGenericFailure])
+  function tentarDeNovo() {
+    if (conferindoSaldo) return
+    if (!outOfCredits()) { handleGenerateGuarded(); return }
+    setConferindoSaldo(true)
+    void saldoDeAgora(window.fetch.bind(window)).then((saldo) => {
+      if (saldo !== null) setCredits(saldo)
+      // O próximo desenho já conhece o saldo novo; a decisão é a de sempre, com o número certo.
+      setTimeout(() => { setConferindoSaldo(false); tentarDeNovoRef.current() }, 0)
+    })
+  }
+  const semMotorParaOPedido = showGenericFailure && pedidoSemMotor(error)
+  const textoDaPessoa = showGenericFailure ? (ideiaDoPlanoRef.current ?? prompt).trim() : ''
+  // No Studio guiado a caixa de texto mora na tela da ideia: o texto vai junto no endereço, como em "mudar minha ideia".
+  function voltarAoTexto() {
+    void trackEvent('failed_edit_text_clicked', { cause: semMotorParaOPedido ? 'engine_unavailable' : failureCause, repeat_count: sameFailureCount })
+    if (searchParams?.get('studio') === '1') { window.location.assign(rotaDeMudarIdeia(searchParams, textoDaPessoa)); return }
+    setError(null)
+    setPhase('idle')
+  }
   // KINEO-RECUSA-BOTAO-3110 — o conserto da recusa na tela: o `fix` do servidor quando o corpo é desta mesma frase; senão, a frase.
   const recusaBotoes = error && !isProcessingPhase(phase) ? resolverBotoesDaRecusa(fixDaRecusa(recusaResposta && typeof recusaResposta.error === 'string' && recusaResposta.error.trim() === error.trim() ? recusaResposta : { error }), { // KINEO-RECUSA-BOTAO-3110
     options: opcoesDeDuracao.map((o) => o.value), // KINEO-RECUSA-BOTAO-3110 — o seletor do motor atual
@@ -15083,6 +15116,8 @@ export default function GenerateClient({
         reason: sinalDaFalha?.reason ?? null,
       })
     : null
+  // SAIDA-DA-FALHA-2312 — quando repetir igual não muda nada, o botão cheio é o do texto.
+  const textoPrimeiro = Boolean(textoDaPessoa) && (failureWillRepeat || waitNotice?.retryWorks === 'no' || semMotorParaOPedido)
   // Relógio só existe quando há segundos DO SERVIDOR para contar. Ele bate de
   // segundo em segundo e some sozinho: o `if` de baixo desliga o intervalo
   // assim que a espera acaba, então a tela não fica acordada à toa.
@@ -18609,19 +18644,19 @@ export default function GenerateClient({
                   pôr. Quando o servidor disse o suficiente para nomear o
                   estado, o título passa a nomeá-lo; quando não disse, o cartão
                   fica exatamente como sempre foi. */}
-              <div className="font-black text-base mb-2" style={{ color: '#fca5a5' }}>
+              {(waitNotice || !fluxoA) && <div className="falha-titulo font-black text-base mb-2" style={{ color: '#fca5a5' }}>
                 {waitNotice
                   ? <UiLabel>{waitNotice.headline}</UiLabel>
                   : <UiLabel>Generation failed</UiLabel>}
-              </div>
+              </div>}
               {error && (
                 <div role="alert" className="text-sm mb-2" style={{ color: '#fca5a5' }}>
-                  {error}
+                  {fraseDaFalha(error)}
                 </div>
               )}
               {recusaBotaoNaTela /* KINEO-RECUSA-BOTAO-3110 — a saída da recusa, em 1 clique, logo embaixo da frase */}
-              <div className="text-sm mb-2" style={{ color: '#fca5a5' }}>
-                {selectedCost > 0
+              <div className="falha-nota text-sm mb-2" style={{ color: '#fca5a5' }}>
+                {selectedCost > 0 && !sinalDaFalha?.semCobranca
                   ? `Your ${selectedCost} credit${selectedCost === 1 ? '' : 's'} ${selectedCost === 1 ? 'has' : 'have'} been returned to your balance.`
                   : 'No credits were charged for this attempt.'}
                 {' '}
@@ -18629,9 +18664,10 @@ export default function GenerateClient({
                     retentar pode mesmo mudar de resultado. Nos outros dois
                     casos ela é substituída pela frase do estado real — nunca
                     apagada em silêncio. */}
-                {waitNotice && waitNotice.retryWorks !== 'yes'
+                {!semMotorParaOPedido && <>{waitNotice && waitNotice.retryWorks !== 'yes'
                   ? <UiLabel>{waitNotice.detail}</UiLabel>
-                  : <UiLabel>You can retry safely.</UiLabel>}
+                  : <UiLabel>You can retry safely.</UiLabel>}</>}
+                {textoDaPessoa && <>{' '}<UiLabel>Your text is still here.</UiLabel></>}
               </div>
               {/* ═══ KINEO-FIX-IT-FOR-ME-2026-08-24 (pacote noturno 2, UI#1) ══
                   A trava anti-deepfake dizia "descreva uma pessoa fictícia" e
@@ -18688,14 +18724,16 @@ export default function GenerateClient({
                     wait_kind: waitNotice?.kind ?? null,
                     wait_remaining_s: segundosRestantesDaEspera,
                   })
-                  handleGenerateGuarded()
+                  tentarDeNovo()
                 }}
                 disabled={retryTravadoPelaEspera}
+                aria-busy={conferindoSaldo || undefined}
+                data-falha-botao={retryTravadoPelaEspera || textoPrimeiro ? 'segundo' : 'primeiro'}
                 className="rounded-xl px-5 py-2.5 text-sm font-bold mt-2 mr-2"
                 style={
                   retryTravadoPelaEspera
                     ? { background: 'transparent', border: '1px solid rgba(255,255,255,.14)', color: 'var(--muted2)', cursor: 'not-allowed' }
-                    : failureWillRepeat || waitNotice?.retryWorks === 'no'
+                    : textoPrimeiro || failureWillRepeat || waitNotice?.retryWorks === 'no'
                       ? { background: 'transparent', border: '1px solid rgba(255,255,255,.22)', color: 'var(--muted2)', cursor: 'pointer' }
                       : { background: '#2997ff', border: 'none', cursor: 'pointer', color: '#fff' }
                 }
@@ -18706,20 +18744,17 @@ export default function GenerateClient({
               </button>
               {/* O formulario guarda o prompt: voltar nao apaga nada e e o
                   unico caminho que pode mudar o resultado. */}
-              {failureWillRepeat && (
+              {textoDaPessoa && (
                 <button
-                  onClick={() => {
-                    void trackEvent('failed_edit_text_clicked', {
-                      cause: failureCause,
-                      repeat_count: sameFailureCount,
-                    })
-                    setError(null)
-                    setPhase('idle')
-                  }}
+                  type="button"
+                  onClick={voltarAoTexto}
+                  data-falha-botao={textoPrimeiro ? 'primeiro' : 'segundo'}
                   className="rounded-xl px-5 py-2.5 text-sm font-bold mt-2"
-                  style={{ background: '#2997ff', border: 'none', cursor: 'pointer', color: '#fff' }}
+                  style={textoPrimeiro
+                    ? { background: '#2997ff', border: 'none', cursor: 'pointer', color: '#fff' }
+                    : { background: 'transparent', border: '1px solid rgba(255,255,255,.22)', color: 'var(--text)', cursor: 'pointer' }}
                 >
-                  ✏️ Edit my text
+                  {fluxoA ? 'Edit my text' : '✏️ Edit my text'}
                 </button>
               )}
               {/* Adversarial review 2/2 — the main error card is rendered with
@@ -21605,7 +21640,7 @@ export default function GenerateClient({
                 </div>
               </div>
             )
-          ) : (
+          ) : textoDaPessoa && !sinalDaFalha?.freeFilmRefused ? null /* SAIDA-DA-FALHA-2312 — "Start over" apagava o texto ao lado de "Edit my text" */ : (
             <>
               {!fluxoA && <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
                 <p className="text-[10px] font-bold uppercase tracking-widest w-full text-center" style={{ color: 'var(--muted)', letterSpacing: '0.18em' }}>
