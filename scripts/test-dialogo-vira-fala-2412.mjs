@@ -191,7 +191,7 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   const t = abrir(), feito = []
   await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'animal', etapa: 'script', aoNarrar: () => feito.push('narrar'), aoEditar: () => feito.push('editar') }))
   const b = () => t.achar((p, tipo) => tipo === 'button'), folha = t.texto(t.um((p) => p.role === 'dialog', 'aviso'))
-  igual(b().map((x) => t.texto(x)), ['Use a narrator', 'Change my idea'], 'os dois botões'); assert.ok(folha.includes('Only people can talk for now') && folha.includes('Nothing was charged'), 'o motivo e a cobrança')
+  igual(b().map((x) => t.texto(x)), ['Use a narrator', 'Change my idea'], 'os dois botões'); assert.ok(folha.includes('Animals, creatures and objects can talk only in animated films') && folha.includes('Nothing was charged'), 'o motivo e a cobrança')
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
