@@ -2,10 +2,12 @@
 //   A. o escritor deixa de recusar ideia boa por número de produção e por emoji, e continua barrando criança, figura conhecida e outra língua;
 //   B. de ponta a ponta: ideia → escritor → parser → elenco → admissão do cliente → pedido FALADO do motor, para uma e para duas pessoas;
 //   C. o que não pode falar vira um motivo claro; D. as duas rotas perguntam antes do roteiro e antes da cobrança, só para quem sabe perguntar;
-//   E. a tela: o aviso, os dois botões e as nove línguas; F. mutantes.
+//   E. a tela: o aviso, os dois botões e as nove línguas; F. mutantes;
+//   G. a fala que falha DEPOIS do débito: o trecho REAL da rota para antes do motor, estorna uma vez só, registra o motivo e pergunta. Sem o campo: igual.
 import assert from 'node:assert/strict'
 import React from 'react'
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 const ler = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
@@ -107,7 +109,73 @@ async function suite(change) {
 
   const motor = rota.indexOf("releaseBirthClaim('dialogue_no_engine_no_charge')"); assert.ok(motor > solta && motor < rota.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)'), 'sem o motor que fala, pergunta antes do débito')
 
+  // ── G. a fala falhou depois do débito ──
+  const K = load('@/lib/kling4Trial.ts'), GE = load('@/lib/cinematic/geminiNaEsteira2511.ts'), PA = load('@/lib/cinematic/paradaDaFala2412.ts')
+  const corta = (de, ate) => { const i = rota.indexOf(de), j = rota.indexOf(ate, i); assert.ok(i > 0 && j > i, 'trecho da rota: ' + de); return rota.slice(i, j) }
+  const ajudantes = corta('    const confirmCinematicRefund = async', '    const audioNoClique =') + corta('    const releaseBirthClaim = async', '    releaseActiveBirthClaim = releaseBirthClaim') + corta('    const pararSemFalaAgora2412 = async', '    // KINEO-RECUSA-IA-2011 VOLTA 3')
+  const semImagem = corta("    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala", '    // KINEO-K4-SUJEITO-0111 — revisor 01/11'), envio = corta('    const gemini2511: {', '    // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712]')
+  const folha = corta('      // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem', '      const folhaDe = new Map<string, string>(elencoP.flatMap(')
+  const executa = async (corpo, extra) => {
+    const m = { estornos: 0, gemini: [], kling: 0, eventos: [], soltas: [], liberou: 0, creditos: 0 }, claim = { debitConfirmed: true, billingReference: 'ref' }
+    const debito = { refunded_at: null }, leitura = { select: () => leitura, eq: () => leitura, maybeSingle: async () => ({ data: { ...debito }, error: null }) }
+    const escopo = { activeBirthClaim: claim, cost: 12, paidKling4Promo: null, billingReference: 'ref', cinematicAdmin: { from: () => leitura }, generationId: 'gen', user: { id: 'u', email: 'cliente@example.org' },
+      refundRenderCredits: async () => { m.estornos++; if (extra.estornoFora || debito.refunded_at) return 0; debito.refunded_at = 'agora'; m.creditos += 12; return 12 }, releaseCinematicClaim: async (a) => { m.soltas.push(a.reason); return { ok: true } },
+      pararSemFala2412: PA.pararSemFala2412, DIALOGO_VIRA_2412_VERSAO: 'v', writeServerEvent: async (e) => { m.eventos.push(e); return true }, ctxDespacho: () => m.ctx ??= { totalPosts: 0 }, NextResponse: { json: (corpo, o) => ({ corpo, status: o?.status ?? 200 }) }, console: { error() {}, log() {}, warn() {} }, ...extra.escopo?.(m) }
+    const fonte = ts.transpile('let kling4Posts = 0, kling4Trial = null\nreturn (async () => {\n' + ajudantes + corpo + '\nreturn "seguiu" })()', { target: ts.ScriptTarget.ES2022 })
+    m.saida = await Function(...Object.keys(escopo), fonte)(...Object.values(escopo)); return m
+  }
+  const pedido = (b, casa = false) => PA.falaExigidaNoPedido2412(b, casa), FALA = { dialogue_or_ask: true, voice_mode: 'characters' }
+  igual([pedido(FALA), pedido({ voice_mode: 'characters' }), pedido({ dialogue_or_ask: true, voice_mode: 'narrator' }), pedido({ dialogue_or_ask: 'true', voice_mode: 'characters' }), pedido(FALA, true), pedido(null)], [{ motivo: null, parada: null }, null, null, null, null, null], 'só quem pediu fala e sabe escolher; a casa e o narrador, não')
+  const R = { requestId: 'r', submittedAt: 'x' }, cenas = [{ clipSeconds: 6 }, { clipSeconds: 7 }, { clipSeconds: 8 }]
+  const { segs: segsG, e: eG } = await filme(PADEIRO, UM), vozesG = segsG.map((x) => x.voiceover)
+  const doEnvio = (o = {}) => ({ escopo: (m) => { const vozes = o.vozes ?? vozesG, body = o.body ?? FALA, refs = [{ nomes: [eG.elenco[0].nome, eG.elenco[0].nucleo] }]
+    return { falaExigida2412: pedido(body), body, scenes: cenas, kling4TrialCandidate: true, kling4Fala: o.fala ?? { cabe: true }, porta0212: o.porta ?? null, retomadaSemH3_1012: false, casaExata0212: false, narrationLanguage: { language: 'en' }, process: { env: {} }, req: { headers: {} }, paisDoRequest: () => 'US',
+      falaDosPersonagensLigada: F.falaDosPersonagensLigada, FALA_DOS_PERSONAGENS_2511: 'public', FALA_DOS_PERSONAGENS_2511_VERSAO: 'f', vozPedida2511: F.vozPedida2511, lerFalas2511: F.lerFalas2511, vozDaFicha2511: F.vozDaFicha2511, admitirFalantes2511: F.admitirFalantes2511, nomesDaFala2511: F.nomesDaFala2511, geminiFaladoDoKling4: F.geminiFaladoDoKling4,
+      motorDoFilmeGratis2511: async () => o.chave ?? null, geminiNaEsteiraLigado: () => true, GEMINI_NA_ESTEIRA_2511: 'public', kling4PorSecao: (x) => x, kling4Prompts: [], kling4ApprovedStills: [], kling4Timing: { voiceovers: vozes, referenciaUnica: refs[0] }, KLING4_REFERENCE_MODEL: 'k4r', geminiDoKling4: GE.geminiDoKling4,
+      geminiDoGratis0212: () => ({ model: 'g-i2v', entrada: { prompt: 'narrado' } }), TRIAL_OMNI_0212: 'public',
+      buildKling4TrialInput: () => ({ model: o.modelo ?? 'k4r', input: { duration: 15, resolution: '720p', aspect_ratio: '9:16', image_urls: ['https://x.example/0.png'], multi_prompt: [4, 4, 4, 3].map((duration) => ({ duration, prompt: 'Wide shot. @Image1 acts. Mouth closed, no speaking.' })) } }),
+      submitGeminiTrialVideo: async (x) => { m.gemini.push(x); if (o.gemini) throw o.gemini(); return { ...R, model: 'g' } }, submitKling4TrialVideo: async () => { m.kling++; return { ...R, model: 'k4r' } }, GeminiRecusadoNoEnvio: GE.GeminiRecusadoNoEnvio, GEMINI_ENVIO_EVENTO: 'envio',
+      mentionsRealPerson: () => false, isStylizedLook: () => false, styleAnchor: { look: 'photoreal' }, desenhoInfantil: { ativo: false }, qualitySnapshot: { characters: eG.elenco }, orchestrateKling4Trial: K.orchestrateKling4Trial, Kling4TrialRefusedError: K.Kling4TrialRefusedError,
+      reserveKling4Trial: async () => (o.semReserva ? { allowed: false, reason: 'cap' } : { allowed: true, release: async () => { m.liberou++ } }), reservarKling4DaPorta0212: async () => ({ ok: true }), aplicarSujeitoNoKling4: async () => {} } } })
+  const recusa = () => new GE.GeminiRecusadoNoEnvio(422), NARRADOR = { voice_mode: 'narrator' }, SEM_CAMPO = { voice_mode: 'characters' }
+  { const m = await executa(envio, doEnvio()); igual([m.saida, m.gemini.length, m.kling, m.estornos], ['seguiu', 1, 0, 0], 'a fala que dá certo segue, sem estorno'); assert.ok(/ says: /.test(m.gemini[0].prompt), 'e vai falada') }
+  for (const [nome, o, motivo, razao, posts] of [['o motor recusou a referência', { gemini: recusa }, 'gemini_recusou_no_envio', 'engine', 1], ['o plano perdeu a referência', { modelo: 'k4-i2v' }, 'sem_referencia', 'engine', 0], ['as falas se perderam', { vozes: ['The lamp went dark.', 'Baker: Hi there.', '', ''] }, 'fala_fora_do_formato', 'engine', 0],
+    ['a chave mandou o Kling 4', { chave: 'kling4' }, 'sem_gemini', 'engine', 0], ['sem reserva', { semReserva: true }, 'cap', 'engine', 0], ['a fala não cabe', { fala: { cabe: false, reason: 'narration_over_kling4_15s' }, porta: 'pago' }, 'fala_longa', 'long', 0]]) {
+    const m = await executa(envio, doEnvio(o)), ev = m.eventos.filter((x) => x.name === 'dialogue_not_possible')
+    igual([m.gemini.length, m.kling], [posts, 0], nome + ': nenhum filme narrado vai ao motor')
+    igual([m.estornos, m.creditos, m.soltas], [1, 12, ['dialogue_not_possible_refunded']], nome + ': um estorno, e o pedido é solto')
+    igual([m.saida.status, m.saida.corpo.reason, m.saida.corpo.dialogueUnavailable, m.saida.corpo.refunded], [422, 'dialogue_not_possible', razao, true], nome + ': a tela pergunta')
+    igual(ev.map((x) => [x.metadata.motivo, x.metadata.refunded, x.metadata.generation_id]), [[motivo, true, 'gen']], nome + ': o evento com o motivo')
+    if (nome !== 'sem reserva' && motivo !== 'fala_longa') assert.equal(m.liberou, 1, nome + ': a reserva do motor volta')
+    igual([m.ctx.claimAction, m.ctx.refundConfirmed], ['released', true], nome + ': o desfecho do despacho')
+  }
+  { const m = await executa(envio, doEnvio({ gemini: () => new Error('504') })); igual([m.kling, m.estornos, m.soltas, m.saida.status, m.liberou], [0, 1, ['provider_rejected_refunded'], 422, 0], 'sem resposta do motor: para, estorna e conta no resfriamento de sempre') }
+  // quem pediu narrador, ou não manda o campo, segue igual
+  for (const [nome, body] of [['narrador', NARRADOR], ['sem o campo', SEM_CAMPO], ['narrador com o campo', { ...NARRADOR, dialogue_or_ask: true }]]) {
+    const a = await executa(envio, doEnvio({ body, gemini: recusa })), b = await executa(envio, doEnvio({ body, modelo: 'k4-i2v' })), c = await executa(envio, doEnvio({ body, semReserva: true }))
+    igual([a.saida, a.gemini.length, a.kling, a.estornos, b.saida, b.gemini.length, b.estornos, c.saida, c.estornos, a.eventos.concat(b.eventos, c.eventos).filter((x) => x.name === 'dialogue_not_possible').length], ['seguiu', 1, 1, 0, 'seguiu', 1, 0, 'seguiu', 0, 0], nome + ': o caminho de antes')
+  }
+  // a imagem que faltou, antes de qualquer envio
+  const semRef = (body, extra) => executa(semImagem, { ...extra, escopo: () => ({ falaExigida2412: pedido(body), kling4Timing: { referenciaUnicaRecusa: extra?.recusa } }) })
+  { const m = await semRef(FALA); igual([m.saida.status, m.estornos, m.eventos[0].metadata.motivo, m.eventos[0].metadata.razao], [422, 1, 'sem_referencia', 'engine'], 'sem a imagem de quem fala: para') }
+  { const m = await semRef(FALA, { recusa: 'figura_conhecida' }); igual([m.eventos[0].metadata.motivo, m.eventos[0].metadata.detalhe, m.saida.corpo.dialogueUnavailable], ['sem_referencia', 'figura_conhecida', 'known'], 'e diz o que a pessoa pode mudar') }
+  { const m = await semRef(FALA, { estornoFora: true }); igual([m.saida.status, m.saida.corpo.refunded, m.soltas, /still being confirmed/.test(m.saida.corpo.error)], [503, false, [], true], 'estorno sem confirmação: não promete e não solta o pedido') }
+  igual([(await semRef(NARRADOR)).saida, (await semRef(SEM_CAMPO)).saida], ['seguiu', 'seguiu'], 'narrador e sem o campo: seguem')
+  { const m = await executa(semImagem.replace('return await', 'await') + semImagem, { escopo: () => ({ falaExigida2412: pedido(FALA), kling4Timing: {} }) }); igual([m.estornos, m.eventos.length, m.saida.status], [1, 1, 422], 'parar duas vezes: um estorno e um evento') }
+  assert.ok(rota.indexOf(semImagem) < rota.indexOf(envio), 'a parada vem antes do envio')
+  // a segunda imagem: só de quem ficou sem, e só uma vez
+  const comFolha = (body, primeiras, segunda) => executa('const folhasP = primeiras.slice()\n' + folha + 'm.folhas = folhasP\n', { escopo: (m) => ({ m, primeiras, falaExigida2412: pedido(body), falantes2412: eG.elenco, qualidadeHerdada: null, elencoP: primeiras.map((_, i) => ({ nome: 'n' + i })), generateCinematicSceneStill: async () => { m.novas = (m.novas ?? 0) + 1; return segunda }, visualParaImagemOuReserva: (x) => x, aplicarEpocaVisual: (x) => x, promptDaFolha: () => 'folha', styleAnchor: {}, folhaSemNome2511: false, epocaVisual: null, generationSeed: 1, aspectRequested: '9:16' }) })
+  { const a = await comFolha(FALA, ['a', null], 'b'), b = await comFolha(FALA, ['a', null], null), c = await comFolha(FALA, ['a', 'c'], 'b'), d = await comFolha(NARRADOR, ['a', null], 'b')
+    igual([a.saida, a.novas, a.folhas, a.estornos], ['seguiu', 1, ['a', 'b'], 0], 'a 2ª imagem salva o filme'); igual([b.saida.status, b.novas, b.estornos, b.eventos[0].metadata.detalhe], [422, 1, 1, 'folha_nao_saiu'], 'falhou de novo: para e estorna')
+    igual([c.saida, c.novas, d.saida, d.novas], ['seguiu', undefined, 'seguiu', undefined], 'nenhuma imagem a mais quando não faltou, nem no narrado') }
+  // repetir sem fim não; o narrador nunca é barrado por isto
+  { const p = (resolution_reason, status = 'released') => ({ metadata: { status, authority: 'a'.repeat(64), resolution_reason } }), x = p('dialogue_not_possible_refunded')
+    igual([PA.paradasDaFala2412([x, x, x, x]), PA.paradasDaFala2412([x, p('dialogue_not_possible_no_charge'), p('narration_over_short_clip_refunded'), p('dialogue_not_possible_refunded', 'done')]), PA.paradasDaFala2412(null)], [4, 1, 0], 'só a parada que devolveu crédito conta')
+    assert.ok(rota.includes('if (falaExigida2412 && paradasDaFala2412(recentClaims) >= PARADAS_LIMITE_2412) {'), 'o limite só vale para quem pede fala') }
+  assert.ok(/const SERVER_ONLY_EVENTS = new Set\(\[\s*'dialogue_not_possible'/.test(muda('app/api/events/route.ts', ler('app/api/events/route.ts'))), 'o navegador não grava este evento')
+
   // ── E. a tela ──
+  assert.ok(tela.includes("const devolvido = data.refunded === true") && tela.includes('if (generationAttemptRef.current !== cinematicGenerationId) return\n          }\n          const nosso'), 'o saldo volta à tela, e a resposta atrasada não mexe na tentativa nova')
   assert.ok(tela.includes("const direto = etapa === 'film' && modo === 'verbatim'") && tela.includes('void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })'), 'roteiro novo do narrador passa pela tela do plano antes do crédito')
   { const PE = load('@/lib/create/publicEditor.ts'); assert.ok(tela.includes("dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' }"), 'mudar a ideia mantém a fala')
     assert.ok(PE.validEditorFilmDraft({ text: 'x', engine: 'seedance', verbatim: false, duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: 'seedance', duration: 15, aspect: '9:16', language: 'en' } }), 'e o rascunho falado é aceito pela caixa') }
@@ -126,15 +194,30 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
+// depois do débito a frase é a do crédito que voltou
+{ const t = abrir(); await t.montar(React.createElement(t.m('components/create/DialogoNaoDeu').default, { razao: 'engine', etapa: 'film', devolvido: true, aoNarrar() {}, aoEditar() {} }))
+  const f = t.texto(t.um((p) => p.role === 'dialog', 'aviso')); assert.ok(f.includes('could not talk this time') && f.includes('Your credits are back') && !f.includes('Nothing was charged'), 'o aviso depois do estorno') }
 // o seletor conta quem viu e quem escolheu; o que não se clica não conta
 { const t = abrir(), feito = [], P = t.m('components/studio/FilmVoicePicker').default
   await t.montar(React.createElement(P, { value: 'narrator', available: true, onSelect: (m) => feito.push(m) }))
   t.achar((p, tipo) => tipo === 'button')[1].props.onClick(); igual([feito, t.log.events.map(([n, m]) => [n, m.voice_mode])], [['characters'], [['film_voice_shown', 'narrator'], ['film_voice_selected', 'characters']]], 'a medida do seletor')
   const parado = abrir(); await parado.montar(React.createElement(parado.m('components/studio/FilmVoicePicker').default, {})); igual(parado.log.events, [], 'o seletor parado não conta') }
-{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 14)
+{ const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 16)
   assert.ok(Object.values(copy).every((d) => k.every((x) => typeof d[x] === 'string' && d[x].trim())), 'as nove línguas'); assert.ok(!k.some((x) => copy.pl[x] === copy.en[x]), 'traduzidas') }
 
 const mutantes = [
+  [ROTA, "wire.model !== KLING4_REFERENCE_MODEL)) { falaExigida2412.motivo", "false)) { falaExigida2412.motivo"],
+  [ROTA, "falaExigida2412 && !falado2511) {", "falaExigida2412 && false) {"],
+  [ROTA, "          if (falado) return falado\n", "          return (falado ?? await submitKling4TrialVideo()) as never\n"],
+  [ROTA, "falaExigida2412 && !kling4Trial?.job) return", "falaExigida2412 && false) return"],
+  [ROTA, "falaExigida2412 && !kling4Timing.referenciaUnica) return", "falaExigida2412 && false) return"],
+  [ROTA, "if (folhasP.some((url) => !url)) return await", "if (false) return await"],
+  [ROTA, "kling4Trial?.reason === 'provider_submit_failed')\n", "false)\n"],
+  ['lib/cinematic/paradaDaFala2412.ts', 'exigida.parada ??= (async', 'exigida.parada = (async'],
+  ['lib/cinematic/paradaDaFala2412.ts', "b.dialogue_or_ask === true && b.voice_mode", "b.voice_mode"],
+  ['lib/cinematic/paradaDaFala2412.ts', "&& b.voice_mode === 'characters'", ""],
+  ['lib/cinematic/paradaDaFala2412.ts', "refunded = a.cobrado && soltou", "refunded = a.cobrado"],
+  ['app/api/events/route.ts', "  'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412\n", ''],
   [VIRA, "/(?<![\\p{L}\\p{N}])[2-8]-?[dk](?![\\p{L}\\p{N}])/giu, // 2D", '// 2D'],
   [VIRA, "' + DEPOIS_DE_PESSOA + '\\\\d{1,3}\\\\s+(?:seconds?", "\\\\d{1,3}\\\\s+(?:seconds?"],
   [VIRA, "+ NAO_IDADE + FILME, 'giu')", "+ NAO_IDADE, 'giu')"],

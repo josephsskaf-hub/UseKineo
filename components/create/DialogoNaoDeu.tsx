@@ -9,10 +9,10 @@ import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
 import type { RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel'
 
 const FRASE = { language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
-  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', retry: 'falaDeNovo' } as const satisfies Record<RazaoDaTela2412, string>
+  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<RazaoDaTela2412, string>
 
-export default function DialogoNaoDeu({ razao, etapa, aoNarrar, aoEditar }: {
-  razao: RazaoDaTela2412; etapa: 'script' | 'film'; aoNarrar: () => void; aoEditar: () => void
+export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
+  razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: boolean; aoNarrar: () => void; aoEditar: () => void
 }) {
   const t = useRoteiroCopy()
   const [pronto, setPronto] = useState(false)
@@ -50,7 +50,7 @@ export default function DialogoNaoDeu({ razao, etapa, aoNarrar, aoEditar }: {
         <p id="dnd-motivo">{t(FRASE[razao])}</p>
         <button type="button" className="rl-ir" onClick={() => sair('narrator', aoNarrar)}>{t('falaNarrar')}</button>
         <button type="button" className="rl-voltar" onClick={() => sair('edit', aoEditar)}>{t('falaEditar')}</button>
-        <p><small>{t('cobranca')}</small></p>
+        <p><small>{t(devolvido ? 'falaDevolvido' : 'cobranca')}</small></p>
       </div>
     </div>, document.body)
 }

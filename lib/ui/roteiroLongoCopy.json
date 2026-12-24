@@ -40,6 +40,8 @@
     "falaDescreva": "Describe each person who talks: their age and what they look like.",
     "falaLonga": "The lines are too long for 15 seconds. About 30 words in total fit.",
     "falaDeNovo": "We could not write the lines this time. You can try again.",
+    "falaFalhou": "The characters could not talk this time. Try again later, or use a narrator.",
+    "falaDevolvido": "Your credits are back. Your text is unchanged.",
     "falaNarrar": "Use a narrator",
     "falaEditar": "Change my idea"
   },
@@ -84,6 +86,8 @@
     "falaDescreva": "Describe a cada persona que habla: su edad y su aspecto.",
     "falaLonga": "Las frases son demasiado largas para 15 segundos. Caben unas 30 palabras en total.",
     "falaDeNovo": "Esta vez no pudimos escribir los diálogos. Puedes intentarlo de nuevo.",
+    "falaFalhou": "Esta vez los personajes no pudieron hablar. Inténtalo más tarde o usa un narrador.",
+    "falaDevolvido": "Tus créditos ya volvieron. Tu texto sigue igual.",
     "falaNarrar": "Usar un narrador",
     "falaEditar": "Cambiar mi idea"
   },
@@ -128,6 +132,8 @@
     "falaDescreva": "Beschreibe jede sprechende Person: ihr Alter und ihr Aussehen.",
     "falaLonga": "Die Sätze sind zu lang für 15 Sekunden. Insgesamt passen etwa 30 Wörter.",
     "falaDeNovo": "Diesmal konnten wir die Dialoge nicht schreiben. Du kannst es noch einmal versuchen.",
+    "falaFalhou": "Diesmal konnten die Figuren nicht sprechen. Versuche es später noch einmal oder nimm einen Erzähler.",
+    "falaDevolvido": "Deine Credits sind zurück. Dein Text ist unverändert.",
     "falaNarrar": "Mit Erzähler machen",
     "falaEditar": "Meine Idee ändern"
   },
@@ -172,6 +178,8 @@
     "falaDescreva": "Décrivez chaque personne qui parle : son âge et son apparence.",
     "falaLonga": "Les répliques sont trop longues pour 15 secondes. Environ 30 mots au total suffisent.",
     "falaDeNovo": "Nous n’avons pas pu écrire les répliques cette fois. Vous pouvez réessayer.",
+    "falaFalhou": "Les personnages n’ont pas pu parler cette fois. Réessayez plus tard ou utilisez un narrateur.",
+    "falaDevolvido": "Vos crédits vous ont été rendus. Votre texte est inchangé.",
     "falaNarrar": "Utiliser un narrateur",
     "falaEditar": "Changer mon idée"
   },
@@ -216,6 +224,8 @@
     "falaDescreva": "Descrivi ogni persona che parla: età e aspetto.",
     "falaLonga": "Le battute sono troppo lunghe per 15 secondi. Ci stanno circa 30 parole in tutto.",
     "falaDeNovo": "Questa volta non siamo riusciti a scrivere le battute. Puoi riprovare.",
+    "falaFalhou": "Questa volta i personaggi non sono riusciti a parlare. Riprova più tardi o usa un narratore.",
+    "falaDevolvido": "I tuoi crediti sono tornati. Il tuo testo non è cambiato.",
     "falaNarrar": "Usa un narratore",
     "falaEditar": "Cambia la mia idea"
   },
@@ -260,6 +270,8 @@
     "falaDescreva": "Опишите каждого, кто говорит: возраст и внешность.",
     "falaLonga": "Реплики слишком длинные для 15 секунд. Всего помещается около 30 слов.",
     "falaDeNovo": "В этот раз не удалось написать реплики. Можно попробовать ещё раз.",
+    "falaFalhou": "В этот раз персонажи не смогли заговорить. Попробуйте позже или возьмите рассказчика.",
+    "falaDevolvido": "Кредиты возвращены. Ваш текст не изменён.",
     "falaNarrar": "Взять рассказчика",
     "falaEditar": "Изменить идею"
   },
@@ -304,6 +316,8 @@
     "falaDescreva": "תארו כל מי שמדבר: הגיל והמראה.",
     "falaLonga": "השורות ארוכות מדי ל-15 שניות. נכנסות בערך 30 מילים בסך הכול.",
     "falaDeNovo": "הפעם לא הצלחנו לכתוב את השורות. אפשר לנסות שוב.",
+    "falaFalhou": "הפעם הדמויות לא הצליחו לדבר. אפשר לנסות שוב מאוחר יותר או להשתמש בקריין.",
+    "falaDevolvido": "הקרדיטים הוחזרו אליך. הטקסט שלך לא השתנה.",
     "falaNarrar": "להשתמש בקריין",
     "falaEditar": "לשנות את הרעיון"
   },
@@ -348,6 +362,8 @@
     "falaDescreva": "Beschrijf iedereen die praat: leeftijd en uiterlijk.",
     "falaLonga": "De zinnen zijn te lang voor 15 seconden. Er passen in totaal ongeveer 30 woorden.",
     "falaDeNovo": "Het lukte deze keer niet om de dialoog te schrijven. Je kunt het opnieuw proberen.",
+    "falaFalhou": "Deze keer konden de personages niet praten. Probeer het later opnieuw of gebruik een verteller.",
+    "falaDevolvido": "Je credits zijn terug. Je tekst is ongewijzigd.",
     "falaNarrar": "Een verteller gebruiken",
     "falaEditar": "Mijn idee aanpassen"
   },
@@ -392,6 +408,8 @@
     "falaDescreva": "Opisz każdą osobę, która mówi: wiek i wygląd.",
     "falaLonga": "Kwestie są za długie na 15 sekund. Zmieści się łącznie około 30 słów.",
     "falaDeNovo": "Tym razem nie udało się napisać dialogu. Możesz spróbować ponownie.",
+    "falaFalhou": "Tym razem postacie nie mogły mówić. Spróbuj później albo użyj narratora.",
+    "falaDevolvido": "Twoje kredyty wróciły. Twój tekst się nie zmienił.",
     "falaNarrar": "Użyj narratora",
     "falaEditar": "Zmień mój pomysł"
   }

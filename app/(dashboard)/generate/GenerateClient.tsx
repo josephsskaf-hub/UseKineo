@@ -2574,7 +2574,7 @@ export default function GenerateClient({
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
   const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
   const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration } | null>(null) // FALA-GRATIS-ANTES-2312
-  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim' } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
+  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: boolean } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   const [scriptLinkRejected, setScriptLinkRejected] = useState(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -8940,12 +8940,12 @@ export default function GenerateClient({
   }
   // KINEO-DIALOGO-VIRA-FALA-2412 — os personagens não podem falar neste filme: a tela para, diz por quê e a pessoa escolhe. Nada foi cobrado.
   const narrarDepois2412 = useRef<{ texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; filmar: boolean } | null>(null)
-  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim') {
+  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim', devolvido = false) {
     const direto = etapa === 'film' && modo === 'verbatim' // só o texto que a pessoa já leu vira filme direto; roteiro novo do narrador passa pela tela do plano antes do crédito
     narrarDepois2412.current = { texto, segundos, modo, filmar: direto }
     pararNaCaixa(texto)
     setScriptMode(modo)
-    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo })
+    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo, devolvido })
   }
   function seguirComNarrador() {
     setSemDialogo(null)
@@ -11140,9 +11140,14 @@ export default function GenerateClient({
         // e põe olhos humanos no texto novo antes de virar vídeo.
         // KINEO-DIALOGO-VIRA-FALA-2412 — o filme não pode sair falado: volta a ideia da pessoa (não o roteiro que nós escrevemos) e ela escolhe
         if (res.status === 422 && data?.reason === 'dialogue_not_possible') {
+          const devolvido = data.refunded === true
+          if (devolvido) { // o filme parou depois do débito: o saldo da tela volta junto, e uma resposta atrasada não mexe na tentativa nova
+            try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* só atualiza o saldo mostrado */ }
+            if (generationAttemptRef.current !== cinematicGenerationId) return
+          }
           const nosso = ideiaDoRoteiroRef.current
           const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
-          avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode)
+          avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode, devolvido)
           return
         }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
@@ -15719,7 +15724,7 @@ export default function GenerateClient({
           </div>
         </div>
       )}
-      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
+      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}

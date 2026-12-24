@@ -39,6 +39,7 @@ import { reserveKling4Trial, recordKling4TrialFilm } from '@/lib/kling4TrialBudg
 import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o piso próprio do falado nos portões de tamanho
 import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
 import { elencoDoDialogo2412, elencoDoEpisodio2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { falaExigidaNoPedido2412, paradasDaFala2412, pararSemFala2412, PARADAS_LIMITE_2412 } from '@/lib/cinematic/paradaDaFala2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { lerRazaoDaTela2412, razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { FALA_DOS_PERSONAGENS_2511, FALA_DOS_PERSONAGENS_2511_VERSAO, falaDosPersonagensLigada, vozPedida2511, lerFalas2511, vozDaFicha2511, geminiFaladoDoKling4, falaSemAspasLigada, FALA_SEM_ASPAS_3011, admitirFalantes2511, nomesDaFala2511, type MarcadorDaFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o modo "personagens falam" (só a casa)
 import { ensaioDaFala2611, descricoesDasMarcas2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-NO-ENSAIO-2611 — o dry_run da casa prevê o falado
@@ -3278,6 +3279,11 @@ ${prompt}`) } catch { return null } })()
       }
     }
 
+    // KINEO-DIALOGO-VIRA-FALA-2412 — quem pediu fala e sabe escolher: a falha da fala depois do débito para o filme (paradaDaFala2412). null = o filme de sempre.
+    const falaExigida2412 = falaExigidaNoPedido2412(body, contaDaCasaExata2511(user.email))
+    if (falaExigida2412 && paradasDaFala2412(recentClaims) >= PARADAS_LIMITE_2412) {
+      return NextResponse.json({ error: 'The characters could not talk in your last tries. Wait a few minutes, or use a narrator. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: 'engine' }, { status: 422 })
+    }
     const billingReference = `cinematic-${cinematicClaimId(user.id, generationId)}`
     // KINEO-353A.1 — identidade no contexto assim que existe. O finalizador
     // unico le daqui, entao TODO caminho de saida (inclusive o catch externo)
@@ -3595,6 +3601,15 @@ ${prompt}`) } catch { return null } })()
         error: refunded ? 'The writer could not turn this idea into a script (the AI declined the topic). Your credits were returned — try rewording the idea, or paste your own script with "Use my script as is".' : 'The writer could not turn this idea into a script (the AI declined the topic). Your automatic credit refund is still being confirmed.',
         reason: 'model_refused_topic', code: 'model_refused_topic', generationId, refunded, refundConfirmed: refunded, claimReleased: released, retryable: false,
       }, { status: refunded ? 422 : 503 })
+    }
+    // KINEO-DIALOGO-VIRA-FALA-2412 — a parada depois do débito: solta o pedido pelo estorno de sempre (releaseBirthClaim, que confirma antes de soltar), registra o motivo e pergunta.
+    const pararSemFalaAgora2412 = async (motivo: string, detalhe: string | null = null, ambiguo = false): Promise<NextResponse> => {
+      const r = await pararSemFala2412(falaExigida2412 ?? { motivo: null, parada: null }, { motivo, detalhe, ambiguo, cobrado: activeBirthClaim?.debitConfirmed === true && cost > 0, generationId, versao: DIALOGO_VIRA_2412_VERSAO, soltar: releaseBirthClaim,
+        registrar: (evento) => writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: evento }) })
+      const c = ctxDespacho()
+      c.claimAction = r.soltou ? 'released' : 'release_failed'
+      c.refundConfirmed = r.soltou
+      return NextResponse.json(r.corpo, { status: r.status })
     }
     // KINEO-RECUSA-IA-2011 VOLTA 3 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — os REESCRITORES de fala (expandVoiceoversToTargets,
     // appendNarrationToTargets) e de plano (alignShotsToSpeech): saída que é recusa, ou que ANEXOU uma recusa, vira '' / sai da lista — o chamador fica com o
@@ -4203,7 +4218,7 @@ ${prompt}`) } catch { return null } })()
     }
 
     // KINEO-DIALOGO-VIRA-FALA-2412 — só o caminho do Gemini fala: sem ele o filme sairia narrado. A última pergunta possível, ainda antes do débito.
-    if ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !qualidadeHerdada && !contaDaCasaExata2511(user.email) && !kling4TrialCandidate) {
+    if ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !contaDaCasaExata2511(user.email) && !kling4TrialCandidate) {
       await releaseBirthClaim('dialogue_no_engine_no_charge')
       void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DIALOGO_VIRA_2412_VERSAO, razao: 'style', motivo: 'motor' } }).catch(() => false)
       return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: 'style' }, { status: 422 })
@@ -9007,6 +9022,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (urlHerdadaEp1) return Promise.resolve(urlHerdadaEp1)
         return qualidadeHerdada ? Promise.resolve(referenciaDaCena(qualidadeHerdada, [f])?.url ?? null) : generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (101 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested })
       })) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+      // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem: UMA segunda tentativa, só dele. Falhou de novo: para aqui, antes das imagens das cenas (que custariam mais que ela).
+      if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && falantes2412 && !qualidadeHerdada && folhasP.some((url) => !url)) {
+        await Promise.all(elencoP.map(async (f, i) => { if (!folhasP[i]) folhasP[i] = await generateCinematicSceneStill({ scenePrompt: visualParaImagemOuReserva(aplicarEpocaVisual(promptDaFolha(f, styleAnchor, folhaSemNome2511), epocaVisual?.ficha, true)), styleSuffix: '', seed: (generationSeed + 7_919 * (301 + i)) % 2_147_483_647, pollWindowMs: 15_000, aspect: aspectRequested }) }))
+        if (folhasP.some((url) => !url)) return await pararSemFalaAgora2412('sem_referencia', 'folha_nao_saiu')
+      }
       const folhaDe = new Map<string, string>(elencoP.flatMap((f, i): Array<[string, string]> => (folhasP[i] ? [[f.nome, folhasP[i] as string]] : []))) // KINEO-META95-PERSONAGEM-2010
       // KINEO-JUIZ-DA-FOLHA-2411 [CEO 24/11, Bolt ab9a1d7a: a folha saiu cachorro-robô e o filme seguiu a folha] — a casa, no filme grátis do Kling 4, com folha nova (herdada não): cada folha é LIDA antes de
       // qualquer imagem-chave. Reprovou: UMA folha nova com a instrução do que faltou, e ela passa a ser a folha do filme. Reprovou de novo ou sem leitura: a folha segue no caminho de hoje (imagens-chave),
@@ -9325,6 +9345,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
       } catch (erro) { delete kling4Timing.referenciaUnica; delete kling4Timing.referenciaUnicaRecusa; delete kling4Timing.referenciaUnicaDoCliente; console.warn('[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje', erro instanceof Error ? erro.name : typeof erro) }
     }
+    // KINEO-DIALOGO-VIRA-FALA-2412 — sem a imagem de quem fala o motor não recebe a fala: para antes de qualquer envio.
+    if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && !kling4Timing.referenciaUnica) return await pararSemFalaAgora2412('sem_referencia', kling4Timing.referenciaUnicaRecusa ?? null)
     // KINEO-K4-SUJEITO-0111 — revisor 01/11 (CENA_FORA_DO_PEDIDO): "o avião C-54 que sumiu" sem avião (2 homens de terno em 5 de 8 quadros), "criança com caneta 3D"
     // sem a criança, "vida sob o gelo" sem o desfecho. Antes do POST pago: o sujeito central do PEDIDO tem de estar em pelo menos 1 cena do multi_prompt; se não está, a
     // cena cuja fala o cita (senão a última) ganha o sujeito no orçamento dos 512 e perde a imagem-chave do meio desenhada sem ele. Corrige, nunca bloqueia; a fala não muda.
@@ -9586,6 +9608,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const papelDoNome2511 = (n: string | null | undefined) => (n && papel2511 ? papel2511(n) : n)
       const refs2511 = [papelDoNome2511(ru?.nomes?.[0]), papelDoNome2511(ru?.segundo?.nomes?.[0])] // [revisora 392f0a52, D4] os dois nomes do cabeçalho: dois famosos = rótulos distintos, na ordem das referências (a mesma dos planos)
       const nome2511 = (n: string | null | undefined) => { const p = papelDoNome2511(n); return p && typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: refs2511.filter(Boolean).join('\n'), ordem: refs2511 }) : p } // KINEO-FAMOSO-FORA-DO-TEXTO-2511 (typeof: as fatias que os guardiões executam não têm a limpeza no escopo): + o nome de figura atual da lista sai do cabeçalho (o texto dos planos já sai limpo do envio)
+      if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && (eh16x9Fatia0612 || wire.model !== KLING4_REFERENCE_MODEL)) { falaExigida2412.motivo = 'sem_referencia'; throw new Kling4TrialRefusedError(0) } // KINEO-DIALOGO-VIRA-FALA-2412 — estes dois pedidos são narrados
       if (eh16x9Fatia0612 && typeof adaptarEntradaGemini16x9_0612 === 'function') {
         const g16x9 = adaptarEntradaGemini16x9_0612({ wireModel: wire.model, wireInput: wire.input, nomesRef: [nome2511(ru?.nomes?.[0]), nome2511(ru?.segundo?.nomes?.[0])], casaExata: casa0812K4 })
         if (!g16x9) { if (reservaK416x9_0612) return null; throw new Kling4TrialRefusedError(0) } // KINEO-KLING4-16X9-SEM-H3-0612: com reserva 16:9 cai em Kling 4 16:9 (nunca H3)
@@ -9669,6 +9692,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         }
       }
       if (falado2511 && typeof ajustarPromptRefBicho0412 === 'function' && tiposRef0412.some((t) => t && t !== 'humano')) entrada2511 = { ...entrada2511, prompt: ajustarPromptRefBicho0412(entrada2511.prompt, tiposRef0412) } // KINEO-GEMINI-REF-BICHO-0412
+      if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && !falado2511) { falaExigida2412.motivo = fm2511?.motivo ?? 'sem_gemini'; throw new Kling4TrialRefusedError(0) } // KINEO-DIALOGO-VIRA-FALA-2412 — o pedido sairia narrado: não sai
       try {
         const audit = falado2511 ? undefined : auditRequest(entrada2511.prompt)
         const job = await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } })
@@ -9695,12 +9719,21 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         submit: async () => { await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */; { const viaGemini2511 = await tentarGemini2511(); if (viaGemini2511) return viaGemini2511 } /* KINEO-GEMINI-NA-ESTEIRA-2511 */ if (retomadaSemH3_1012 && !porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) throw new Kling4TrialRefusedError(0); /* KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô usa o teto diário do Kling 4 da porta (nunca o razão do grátis); estourou = recusa, e a recusa NÃO vira H3 (abaixo) */ if (porta0212 && !(await reservarKling4DaPorta0212(cinematicAdmin, { userId: user.id, generationId, origem: 'nascimento' })).ok) { teto0212.estourou = true; throw new Kling4TrialRefusedError(0) } /* KINEO-FILME-15S-SEM-H3-0212 — o teto do Kling 4 da porta: estourou = a reserva H3 */ Object.assign(envio0212, { fase: 'kling4', postsAntes: kling4Posts }) /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */; return submitKling4TrialVideo(kling4PorSecao({ // KINEO-K4-SUJEITO-0111 v5 — o sujeito entra depois da reserva aprovada, antes do POST pago · KINEO-K4-PLANO-POR-SECAO-1111: kling4PorSecao
           prompts: kling4Prompts, approvedStills: kling4ApprovedStills, timing: casaExata0212 ? { ...kling4Timing, casaExata0812: true } : kling4Timing,
         }), { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++ } }) },
+        ...(typeof falaExigida2412 !== 'undefined' && falaExigida2412 ? { submit: async () => { // KINEO-DIALOGO-VIRA-FALA-2412 — só o pedido falado vai ao motor; recusa = a reserva volta e o filme para logo abaixo
+          await aplicarSujeitoNoKling4(); Object.assign(envio0212, { fase: 'gemini', postsAntes: kling4Posts })
+          const falado = await tentarGemini2511()
+          if (falado) return falado
+          falaExigida2412.motivo = gemini2511.recusaNoEnvio !== null ? 'gemini_recusou_no_envio' : 'sem_gemini'
+          throw new Kling4TrialRefusedError(0)
+        } } : {}),
         ...(retomadaSemH3_1012 ? { reserve: reservaDaPorta0212 } : {}), // KINEO-RETOMADA-SEM-H3-1012 — a retomada do robô do grátis reserva SEM o razão do grátis (regra (a) do teto: o robô nunca reserva kling4_trial_films); a chave 'reserva' recusa e a recusa não vira H3
         ...(typeof novaTentativa1412 !== 'undefined' && novaTentativa1412 && !porta0212 && !retomadaSemH3_1012 ? { reserve: () => reservarNovaTentativaDoGratis1412(cinematicAdmin, { jobId: generationId, userId: user.id, country: paisDoRequest(req.headers), clipSeconds: kling4Timing.clipSeconds, refDoDebito: refDoDebito1412 }) } : {}), // KINEO-NOVA-TENTATIVA-GRATIS-1412 — a nova tentativa reserva NO razão do grátis (teto de US$ 60 por dia) sem a regra das 24 h do banco, com as provas depois da própria reserva (teto da janela e nenhum outro débito em voo); recusa = sem envio e estorno único (nunca H3)
       })
     } else if (kling4TrialCandidate) {
       kling4Trial = { engineUsed: 'seedance15_fallback', costUsd: 0, reason: kling4Fala && !kling4Fala.cabe ? kling4Fala.reason : 'fallback_plan_unavailable' } // KINEO-K4-NARRACAO-CABE-0111
     }
+    // KINEO-DIALOGO-VIRA-FALA-2412 — nenhum dos caminhos abaixo fala: sem o envio falado aceito, o filme para aqui. Envio sem resposta = o motor pode ter recebido (ambíguo).
+    if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && !kling4Trial?.job) return await pararSemFalaAgora2412(kling4Fala && !kling4Fala.cabe ? 'fala_longa' : falaExigida2412.motivo ?? kling4Trial?.reason ?? 'sem_gemini', null, kling4Trial?.reason === 'provider_submit_failed')
     // KINEO-ASSINANTE-SEM-H3-0712 [ASSINANTE-SEM-H3-TERCEIRO-DEGRAU-0712] — assinante 15 s com fala AINDA > 15,5 s:
     // 1º degrau: Gemini Omni Flash Multi-Bloco (2 blocos <= 15 s) → 2º degrau: Kling 4 (16..30 s) → 3º degrau: SEM FILME + ESTORNO (NUNCA H3!).
     let despachoFalaLongaAssinante0712: DespachoOmniMultiBlocoResultado0612 | null = null
