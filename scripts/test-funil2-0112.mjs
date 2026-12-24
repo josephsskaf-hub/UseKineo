@@ -180,7 +180,7 @@ function verificar({ load, fonte }) {
   assert(ready.includes('>{MONEY_BACK_GUARANTEE}</p>'), '(3) a garantia aparece')
   assert(ready.includes("const filmsLine = copy.tier === 'starter' ? filmReadyStarterFilmsLine(language, freeFilmSeconds) : null"))
   const botao = trecho(ready, 'data-cta-primario=""', '</a>')
-  assert(botao.includes('{filmsLine ?'), '(3) o número de filmes está DENTRO do botão')
+  assert(botao.includes('{filmsLine && !historia ?') && botao.includes('{historia.button}'), '(3) o número de filmes está DENTRO do botão; com as próximas cenas na tela (24/12) o botão leva só a ação')
   assert(ready.includes('{copy.more && !umaOferta ?'), '(3) no quadro único, uma oferta só')
   assert(gen.includes('<FilmReadyFullVersionUpsell videoId={publicVideoId} actor={initialUserId} umaOferta={umQuadro} freeFilmSeconds={finalVideoSeconds ?? duration} />'))
 }
