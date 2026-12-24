@@ -1,0 +1,79 @@
+'use client'
+
+// Volta da Stripe depois de comprar créditos (?recarga=paid&session_id=…): confirma em qualquer tela do cabeçalho novo.
+// Só lê o saldo; quem credita é o webhook. O número mostrado é a diferença lida, nunca um valor fixo.
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+export type CompraEstado = { fase: 'esperando' } | { fase: 'pronto'; entrou: number; saldo: number } | { fase: 'demorou'; saldo: number | null }
+
+export function compraTexto(e: CompraEstado): string {
+  if (e.fase === 'esperando') return 'Payment received. Adding your credits…'
+  if (e.fase === 'pronto') return `${e.entrou.toLocaleString('en-US')} credits added. You now have ${e.saldo.toLocaleString('en-US')}.`
+  return e.saldo === null ? 'Payment received. Your credits can take a minute to appear.' : `Payment received. Your balance is ${e.saldo.toLocaleString('en-US')} credits. New credits can take a minute to appear.`
+}
+
+/** O endereço sem os parâmetros da volta (o resto, como a ideia, fica); null = não é uma volta paga. */
+export function semVoltaPaga(href: string): string | null {
+  const u = new URL(href)
+  if (u.searchParams.get('recarga') !== 'paid' || !u.searchParams.get('session_id')) return null
+  u.searchParams.delete('recarga')
+  u.searchParams.delete('session_id')
+  return `${u.pathname}${u.search}${u.hash}`
+}
+
+const LEITURAS = 12
+const INTERVALO_MS = 2500
+
+export default function CompraConfirmada() {
+  const [estado, setEstado] = useState<CompraEstado | null>(null)
+  const [voltou, setVoltou] = useState(false)
+
+  useEffect(() => {
+    const limpo = semVoltaPaga(window.location.href)
+    if (limpo === null) return
+    // Tira os parâmetros já: recarregar a página não repete o aviso.
+    window.history.replaceState(window.history.state, '', limpo)
+    setVoltou(true)
+  }, [])
+
+  useEffect(() => {
+    if (!voltou) return
+    let vivo = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let primeiro: number | null = null
+    let ultimo: number | null = null
+    let n = 0
+    setEstado({ fase: 'esperando' })
+    async function ler() {
+      n++
+      try {
+        const r = await fetch('/api/credits', { cache: 'no-store', credentials: 'same-origin' })
+        const d = r.ok ? ((await r.json()) as { credits?: unknown }) : null
+        if (typeof d?.credits === 'number') {
+          ultimo = d.credits
+          if (primeiro === null) primeiro = d.credits
+        }
+      } catch { /* tenta de novo */ }
+      if (!vivo) return
+      if (primeiro !== null && ultimo !== null && ultimo > primeiro) {
+        setEstado({ fase: 'pronto', entrou: ultimo - primeiro, saldo: ultimo })
+        window.dispatchEvent(new Event('creditsChanged'))
+        return
+      }
+      if (n >= LEITURAS) { setEstado({ fase: 'demorou', saldo: ultimo }); return }
+      timer = setTimeout(() => { void ler() }, INTERVALO_MS)
+    }
+    void ler()
+    return () => { vivo = false; if (timer) clearTimeout(timer) }
+  }, [voltou])
+
+  if (!estado) return null
+  return createPortal(
+    <div className="ct-compra" role="status" data-kineo="credits-purchase-confirmed" data-fase={estado.fase}>
+      <span>{compraTexto(estado)}</span>
+      {estado.fase !== 'esperando' && <button type="button" onClick={() => setEstado(null)}>Close</button>}
+    </div>,
+    document.body,
+  )
+}

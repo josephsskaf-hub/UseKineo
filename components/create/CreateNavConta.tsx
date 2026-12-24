@@ -13,6 +13,7 @@
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import Link from 'next/link'
 import NavCreditsBadge from '@/components/NavCreditsBadge'
+import CompraConfirmada from '@/components/billing/CompraConfirmada'
 import { useAccountMenuScope } from '@/components/AccountMenuScope'
 import './create.css'
 import './studio-panel.css'
@@ -34,5 +35,6 @@ export default function CreateNavConta() {
       <Link href={CREATE_NAV_PRICING_HREF} className="ct-nav-link" data-create-nav="pricing">Pricing</Link>
     </details>}
     <SiteSettingsMenu signedIn />
+    <CompraConfirmada />
   </div>
 }

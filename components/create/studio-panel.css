@@ -252,3 +252,7 @@
 /* KINEO-RECREATE-PRONTO-NA-CARA-1311 — "Make another" no aviso de pronto: botão com cara de link, área de toque de 32 px */
 .recreate .rc-next-note .rc-outro { appearance: none; border: 0; background: none; padding: 6px 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .recreate .rc-next-note a { text-decoration: underline; }
+
+/* Aviso de compra confirmada: escuro nos dois temas. */
+.ct-compra { position: fixed; z-index: 90; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px 14px 20px; border-radius: 20px; background: #12171a; color: #eef1f3; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 24px 70px -20px #000; font: 650 15px/1.4 Manrope, Arial, sans-serif; }
+.ct-compra button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: inherit; font: inherit; cursor: pointer; }
