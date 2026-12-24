@@ -12,7 +12,7 @@ import { janelasPorDia } from '../fluxoPaisLeitura'
 import { pedeAoBanco } from '../ligacoesNoBanco'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, quemChegou, ultimasContas, vendasRecentes, visitasDeQuemCompra,
+  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, quemChegou, semanasDeCrescimento, ultimasContas, vendasRecentes, visitasDeQuemCompra,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -98,7 +98,7 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
   const contas = ultimasContas(await lerContas(db, agora), Infinity), ids = contas.map(c => c.id)
   const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, inicioDaJanela(agora, 30, 1)), vendasNovas(db)])
-  return caminhoDaCompra(agora, contas, filmes, eventos, pagos)
+  return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, eventos, pagos) }
 }
 
 export async function lerDias(db: SupabaseClient, agora = Date.now()): Promise<{ dias: Dia[] }> {
