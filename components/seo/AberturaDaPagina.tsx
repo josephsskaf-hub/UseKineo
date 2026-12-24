@@ -10,7 +10,7 @@ import { custoDaSerie, SERIES_DA_ABERTURA, type NomeDaSerie } from '@/lib/seo/se
 import '@/components/homeZero/homeZero.css'
 
 /** O que a página manda para a abertura: o título com a frase curta, a aba em que ela abre e, se houver, a série pronta dessa aba. */
-export type AberturaDeBusca = { topo: ReactNode; tituloId: string; tipo?: ShowcaseKind; serie?: NomeDaSerie }
+export type AberturaDeBusca = { topo: ReactNode; tituloId: string; tipo?: ShowcaseKind; /** Nome da cena que abre a página. */ abre?: string; serie?: NomeDaSerie }
 
 /** A cena que está na tela. `pronto` vira true quando o navegador assume a página: antes disso o envio é o do próprio HTML.
  *  `episodio`: 1, 2 ou 3 quando a frase é de uma série. */
@@ -37,7 +37,7 @@ export type CaixaDaPagina = {
 
 /** A primeira tela da home numa página de busca. O desenho é o mesmo palco (components/homeZero/Palco.tsx); o texto, o destino e a
  *  medição são os da caixa que a página já tinha, que entra em `caixa`. */
-export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', serie, caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
+export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', abre, serie, caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
   const t = useTextoZero()
   const conta = typeof useAccountActor() === 'string'
   const box = useRef<HTMLDivElement>(null)
@@ -50,7 +50,7 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', serie,
     setVista(item)
     previa.current?.showModal()
   }
-  const { cena, frase, indice, episodio, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo, episodios: serie && SERIES_DA_ABERTURA[serie] })
+  const { cena, frase, indice, episodio, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo, abre, episodios: serie && SERIES_DA_ABERTURA[serie] })
   const minha = caixa({ cena, frase, indice, pronto, episodio })
   const muda = useRef(minha.muda)
   muda.current = minha.muda

@@ -132,7 +132,7 @@ export default function CheapestAiShortsMakerPage() {
   </>
   const heroForm = (
     <AberturaDeTemaOuRoteiro
-      tela={{ topo, tituloId: 'cheapest-title' }}
+      tela={{ topo, tituloId: 'cheapest-title', abre: 'cao' }}
       formId={CALCULATOR_FORM_ID}
       campaign={CALCULATOR_CAMPAIGN}
       placement={'article_intro_2411'}
