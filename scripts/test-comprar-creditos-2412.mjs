@@ -24,7 +24,7 @@ ok(C.semVoltaPaga('https://x.test/library?recarga=paid') === null && C.semVoltaP
 ok(C.compraTexto({ fase: 'pronto', entrou: 350, saldo: 1353 }) === '350 credits added. You now have 1,353.', 'o aviso diz o que entrou de verdade')
 ok(r('components/billing/SubscriberUpgradeNudge.tsx').includes("querySelector?.('[data-create-nav-account]')) return") && r('components/create/CreateNavConta.tsx').includes('data-create-nav-account'), 'com o cabeçalho novo na tela, o aviso antigo fica quieto')
 const css = r('components/create/studio-panel.css')
-ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d0f\)\)/.test(css) && css.includes('.ct-buy-credits .kineo-bolt.kineo-bolt { color: currentColor !important; }'), 'letra e raio com o par de cor oficial, nos dois temas')
+ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d0f\)\) !important/.test(css) && css.includes('.ct-buy-credits .kineo-bolt.kineo-bolt { color: currentColor !important; }'), 'letra e raio com o par de cor oficial, nos dois temas')
 ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > m.indexOf('if (recarga?.qa) { setQaAviso(true); return }'), 'crédito que entra antes da volta também é contado')
 ok(!cc.includes('RECARGA_ASSINANTE_1111'), 'nenhuma quantidade fixa no aviso')
 ok(r('components/create/CreateNavConta.tsx').includes('<CompraConfirmada />'), 'o cabeçalho de todas as telas novas confirma a compra')
