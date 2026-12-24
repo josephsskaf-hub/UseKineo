@@ -190,7 +190,7 @@ assert.throws(() => checkMeasurements(fixture(false, true), false), {
 console.log('F2 killed: with the release OFF, forcing Creator attribution fails the visible Starter impression.')
 
 for (const creator of [true, false]) {
-  const f = creator === SHIPPED_ON ? shipped : fixture(creator)
+  const f = fixture(creator) // a new visit: one view per film in each visit
   checkMeasurements(f, creator)
   const fc=f.load(shared), pricing=f.load('lib/checkoutPricing.ts')
   const {filmCompleteCopy,filmCompleteEmailHref}=f.load('lib/growth/filmCompleteCopy.ts')
