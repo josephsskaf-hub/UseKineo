@@ -45,7 +45,7 @@ export default function PreviaFilmePronto({ tela }: { tela: 'espera' | 'revelaca
           surface="film"
           layout="palco"
           desfocarPrevia
-          status="Filming scene 5 of 10"
+          status="Filming your scenes"
           title="The city that never sleeps"
           items={items}
           now={null}

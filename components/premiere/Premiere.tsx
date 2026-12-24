@@ -199,7 +199,7 @@ export function PremiereStage(props: {
    *  cena mais recente grande em 9:16 e as outras numa fileira de miniaturas com rolagem lateral (nunca a parede de 10 cartões grandes).
    *  As outras telas continuam na 'grade'. */
   layout?: 'grade' | 'palco' | 'fluxo'
-  /** A frase única do palco ("Filming scene 7 of 10"); sem ela, o texto da linha "now". */
+  /** A frase única do palco ("Filming your scenes"); sem ela, o texto da linha "now". */
   status?: string | null
   /** KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — prévia desfocada: a cena solta ainda não passou pelo filtro de nudez (ele confere o filme montado). */
   desfocarPrevia?: boolean
@@ -230,7 +230,6 @@ export function PremiereStage(props: {
       <section className={`${s.stage} ${s.palco} ${props.desfocarPrevia ? s.palcoDesfocado : ''}`} aria-label={`Your ${NOUN[surface]} is being made`} aria-live="polite" data-premiere-layout="palco" data-premiere-desfocado={props.desfocarPrevia ? '' : undefined}>
         <div className={s.palcoEstado}>
           <p className={s.palcoFrase} data-premiere-status="">{props.status ?? props.now?.text ?? ''}</p>
-          {total > 1 && <span className={`${s.count} ${ready === total ? s.countReady : ''}`}>{ready} of {total} ready</span>}
         </div>
         {pctPalco != null && (
           <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pctPalco} data-premiere-pct={pctPalco}>

@@ -47,13 +47,15 @@ export function linhaDaCobranca(s: { gratis: boolean; creditos: number; paga?: b
 }
 
 /** KINEO-UM-QUADRO-3011 — UMA frase de estado no lugar da lista de 5 linhas (Creating visuals / Generating voiceover / Adding captions /
- *  Rendering final video / Preparing download). Só com os dados que a tela já tem: quantas cenas estão prontas e a fase do polling.
+ *  Rendering final video / Preparing download). Só com os dados que a tela já tem: se as cenas já foram filmadas e a fase do polling.
  *  Reconexão é estado normal, dito em tom neutro (era a faixa vermelha "Your AI scenes are safe. Reconnecting…"). */
 export function fraseDoEstado(s: { fase: string; prontas: number; total: number; reconectando?: boolean }): string {
   if (s.reconectando) return 'Reconnecting to your film — nothing is lost'
   if (s.fase === 'composing') return 'Putting your final film together'
   if (s.fase === 'clips_ready' || (s.total > 0 && s.prontas >= s.total)) return 'All scenes filmed · recording the voice and captions'
-  if (s.total > 0) return `Filming scene ${Math.min(s.prontas + 1, s.total)} of ${s.total}`
+  // KINEO-SEM-CONTAR-CLIPES-2412 — `total` são os clipes que o motor recebe, não as cenas do roteiro: um filme de quatro planos sai de um
+  // clipe só e a tela dizia "Filming scene 1 of 1". O número fica na barra; a frase não conta.
+  if (s.total > 0) return 'Filming your scenes'
   return 'Getting your scenes ready to film'
 }
 

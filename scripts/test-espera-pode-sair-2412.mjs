@@ -40,7 +40,7 @@ function confere(a) {
     const falas = []
     let bloco = false
     const anda = n => { if (typeof n === 'string') falas.push(n); else if (n?.filhos) { if ('data-pode-fechar' in n.props) bloco = true; n.filhos.forEach(anda) } }
-    anda(EsperaNoFluxo({ frase: 'Filming scene 2 of 4', titulo: 'T', itens: [], prontas: 0, limpa: () => false, proteger: true, aviso: 'AVISO', perguntas: 'PERGUNTAS', agora: 'AGORA', rodape, tempo, podeSair, rotulo: 'R' }))
+    anda(EsperaNoFluxo({ frase: 'Filming your scenes', titulo: 'T', itens: [], prontas: 0, limpa: () => false, proteger: true, aviso: 'AVISO', perguntas: 'PERGUNTAS', agora: 'AGORA', rodape, tempo, podeSair, rotulo: 'R' }))
     return { bloco, falas }
   }
   const linguas = Object.keys(textos)
@@ -62,10 +62,10 @@ function confere(a) {
   assert.ok(!antes.bloco && antes.falas.includes(segura))
   // Where: headline, how long, then everything else.
   const prazo = 'Usually ready in 3–5 minutes.'
-  assert.deepEqual(antes.falas.slice(0, 3), ['Filming scene 2 of 4', prazo, segura])
-  assert.deepEqual(monta('en', true, nota(15, longa)).falas.slice(0, 3), ['Filming scene 2 of 4', prazo, TITULO])
+  assert.deepEqual(antes.falas.slice(0, 3), ['Filming your scenes', prazo, segura])
+  assert.deepEqual(monta('en', true, nota(15, longa)).falas.slice(0, 3), ['Filming your scenes', prazo, TITULO])
   for (const f of [antes, en]) assert.equal(f.falas.filter(x => /minutes/.test(x)).length, 1, 'said once')
-  assert.deepEqual(monta('en', false, segura).falas.slice(0, 2), ['Filming scene 2 of 4', segura], 'no invented time')
+  assert.deepEqual(monta('en', false, segura).falas.slice(0, 2), ['Filming your scenes', segura], 'no invented time')
   for (const l of linguas) { const x = monta(l, false, segura, prazo).falas; assert.ok(x[1] !== prazo && x[1].match(/\d+/g).join() === '3,5', l) }
 
   // The time while the request is still being sent, and the slower engine with the wider range.

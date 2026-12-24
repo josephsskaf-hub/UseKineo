@@ -38,10 +38,7 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
   return <section className="fa-espera" aria-label={t(rotulo)} data-premiere-layout="fluxo" data-premiere-desfocado={proteger ? '' : undefined}>
     <div className="fa-coluna">
       <h1 className="fa-titulo" data-premiere-status="" data-tam={tamanhoDoTexto(frase)} aria-live="polite">{comNumeros(t, frase)}</h1>
-      {total > 1 && <>
-        <ol className="fa-fio" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-premiere-pct={pct} aria-label={t('Scenes')}>{itens.map(i => <li key={i.key} data-estado={i.status} />)}</ol>
-        <p className="fa-suave">{prontas} / {total} {t('scenes ready')}</p>
-      </>}
+      {total > 1 && <ol className="fa-fio" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-premiere-pct={pct} aria-label={t('Scenes')}>{itens.map(i => <li key={i.key} data-estado={i.status} />)}</ol>}
       {(prazo || nota) && <div className="fa-prazo" data-prazo="">
         {prazo && <strong>{comNumeros(t, prazo)}</strong>}
         {nota && <p>{t(nota)}</p>}

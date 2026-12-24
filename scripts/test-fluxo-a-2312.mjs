@@ -142,8 +142,8 @@ const REGRAS = {
   },
   'frases com números traduzem sem perder o número'(a) {
     const { comNumeros } = executar(a[PASTA + 'useFluxoCopy.ts'], { InterfaceLanguage: {}, 'fluxoACopy.json': {} })
-    const t = en => en === 'Filming scene {n} of {n}' ? 'Rodando la escena {n} de {n}' : en
-    return comNumeros(t, 'Filming scene 2 of 14') === 'Rodando la escena 2 de 14' && comNumeros(t, 'Take 3') === 'Take 3'
+    const t = en => en === 'Usually ready in {n}–{n} minutes.' ? 'Suele estar en {n}–{n} minutos.' : en
+    return comNumeros(t, 'Usually ready in 3–14 minutes.') === 'Suele estar en 3–14 minutos.' && comNumeros(t, 'Take 3') === 'Take 3'
   },
   'o desenho vira para o hebraico (nada preso à esquerda ou à direita)'(a) {
     return Object.entries(a).filter(([n]) => n.endsWith('.css')).every(([, s]) => !/(^|[\s;{])((margin|padding|border)-(left|right)|left|right)\s*:(?!\s*auto)|text-align:\s*(left|right)|float:(?!\s*inline)/m.test(s.replace(/\/\*[\s\S]*?\*\//g, '')))

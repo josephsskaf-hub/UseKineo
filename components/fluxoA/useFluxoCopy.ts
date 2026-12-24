@@ -26,7 +26,7 @@ export function mesmaIdeia(frase: string, texto: string, comeco = false): boolea
   return Boolean(v) && [frase, ...Object.values(DICIONARIO).map(d => d[frase])].some(f => f && (comeco ? v.startsWith(f) : v === f))
 }
 
-/** Frase com números ("Filming scene 2 of 4"): traduz o molde e devolve os números na mesma ordem. */
+/** Frase com números ("Usually ready in 3–5 minutes."): traduz o molde e devolve os números na mesma ordem. */
 export function comNumeros(t: (en: string) => string, frase: string): string {
   const numeros = frase.match(/\d+/g)
   if (!numeros) return t(frase)
