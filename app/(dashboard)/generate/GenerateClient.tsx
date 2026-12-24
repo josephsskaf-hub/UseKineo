@@ -7109,6 +7109,7 @@ export default function GenerateClient({
         if (!generationAttemptRef.current) generationAttemptRef.current = composeGenerationId
         if (!avatarComposeRef.current?.avatarVideoUrl && lastFastRenderRef.current && falUsedRef.current) lastFastRenderRef.current = { ...lastFastRenderRef.current, generation_id: composeGenerationId } // KINEO-PARCEIRO-EYEBIBLE-2-1410
         const composePayload = {
+          ...(analysis?.title ? { film_title: analysis.title } : {}), // KINEO-NOME-SEM-FALANTE-2412 — o título que a pessoa viu no plano
             generationId: composeGenerationId,
             clip_urls: clipUrls,
             voiceover_script: voiceoverScript,

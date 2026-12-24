@@ -1,6 +1,8 @@
 // O nome que a pessoa lê na Library. O título gravado muitas vezes é o pedido inteiro ("Create a 15-second video about…") ou um nome vazio
 // de sentido ("Your film"). Aqui ele vira um nome curto tirado das próprias palavras do filme: nada é inventado e o título inteiro segue nos detalhes.
 
+import { semFalante } from './nomeSemFalante2412'
+
 export const NOME_MAXIMO = 60
 
 const GENERICO = /^(?:(?:your|my|the|a|new|latest|first|untitled|kineo|ai|short|meu|minha|novo|mi|nuevo)\s+)*(?:untitled|film|filme|video|vídeo|cartoon|movie|short|story|episode|project|clip|película)s?\s*#?\s*\d*$/i
@@ -37,10 +39,12 @@ function curto(texto: string): string {
 
 /** Vazio quando o filme não tem palavra nenhuma: a tela diz "Untitled film" na língua dela. */
 export function nomeDoFilme(filme: { title: string; topic?: string | null }): string {
-  const titulo = filme.title.trim()
+  // KINEO-NOME-SEM-FALANTE-2412 — vale também para os filmes que já foram gravados com quem fala na frente.
+  const semQuemFala = (t: string) => semFalante(t, { tema: filme.topic })
+  const titulo = semQuemFala(filme.title.trim())
   if (!nomeGenerico(titulo) && titulo.length <= NOME_MAXIMO && !/[[\]*#`]/.test(titulo) && !ETIQUETA.test(titulo) && !PEDIDO.test(titulo)) return titulo
   for (const fonte of [nomeGenerico(titulo) ? '' : titulo, ...(filme.topic ?? '').split(/\n+/)]) {
-    const nome = curto(limpo(fonte))
+    const nome = curto(limpo(semQuemFala(fonte)))
     if (nome.length > 2 && !nomeGenerico(nome)) return nome
   }
   return SEM_NOME.test(titulo) ? '' : titulo.slice(0, NOME_MAXIMO)

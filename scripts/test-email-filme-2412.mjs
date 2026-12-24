@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url), ts = require('typescript')
 const le = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const F = {
-  novo: le('lib/growth/emailFilmePronto2412.ts'), link: le('lib/growth/emailFilmePronto.ts'), nome: le('lib/library/filmName2312.ts'),
+  novo: le('lib/growth/emailFilmePronto2412.ts'), link: le('lib/growth/emailFilmePronto.ts'), nome: le('lib/library/filmName2312.ts'), falante: le('lib/library/nomeSemFalante2412.ts'),
   rota: le('app/api/compose/status/[renderId]/route.ts'), cron: le('app/api/cron/finish-stranded-renders/route.ts'),
   clique: le('app/api/email/filme-pronto/route.ts'), painel: le('app/api/admin/film-ready-delivery/route.ts'),
 }
@@ -26,7 +26,7 @@ function modelo(rota) {
 }
 
 async function confere(a) {
-  const link = carrega(a.link), nome = carrega(a.nome)
+  const link = carrega(a.link), nome = carrega(a.nome, { './nomeSemFalante2412': carrega(a.falante) })
   const casa = { contaDaCasaExata: e => e === 'casa@site.test' }
   const m = carrega(a.novo, { '@/lib/internalAccounts': casa, '@/lib/growth/emailFilmePronto': link, '@/lib/library/filmName2312': nome })
 

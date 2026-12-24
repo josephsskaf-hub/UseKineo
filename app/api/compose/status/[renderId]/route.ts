@@ -56,6 +56,8 @@ import { lerModoNotaAuto } from '@/lib/regua95/notaRevisor' // KINEO-NOTA-AUTO-1
 import { tokenDoGateway } from '@/lib/regua95/visaoProvedor' // KINEO-NOTA-AUTO-1MIN-1311
 import { readAll } from '@/lib/supabase/readAll' // KINEO-NOTA-AUTO-1MIN-1311
 import { escolherTemaDoFilme, limparPreviaDoRoteiro } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
+import { nomeDoFilmeFalado } from '@/lib/library/nomeSemFalante2412'
+import { falaEnviadaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { tituloDoTema } from '@/lib/scriptParser' // KINEO-ROTEIRO-LIMPO-0312 — o título não nasce "**HOOK**  What happens…"
 import { agendarGuardaDaCopiaLimpa0712 } from '@/lib/copiaLimpa0712Server' // KINEO-COPIA-LIMPA-0712 — guarda a cópia limpa no bucket privado depois da resposta; chave 'off' = nada roda
 import {
@@ -138,7 +140,9 @@ async function persistCompletedVideo(args: {
   // [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] KINEO-PEDIDO-CERTO-2710 — os candidatos a tema em ordem de autoridade, lidos DEPOIS da narração (a mesma leitura do
   // KINEO-PEDIDO-CERTO-2710 — claim traz o tema dele de carona). Ausente = [topic], o comportamento de antes.
   temasCandidatos?: () => Array<string | null | undefined> // KINEO-PEDIDO-CERTO-2710
-}): Promise<{ ok: boolean; id?: string; error?: string; duplicate?: boolean; topic?: string }> { // KINEO-PEDIDO-CERTO-2710
+  /** KINEO-NOME-SEM-FALANTE-2412 — tira do título quem fala na frente. Ausente = o título de sempre. */
+  nomear?: (titulo: string | null, tema: string) => string | null
+}): Promise<{ ok: boolean; id?: string; error?: string; duplicate?: boolean; topic?: string; title?: string | null }> { // KINEO-PEDIDO-CERTO-2710
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!supabaseUrl || !serviceKey) {
@@ -172,6 +176,7 @@ async function persistCompletedVideo(args: {
   // KINEO-PEDIDO-CERTO-2710 — 1ª linha do tema, sem [marcadores]. KINEO-ROTEIRO-LIMPO-0312 — e sem rótulo de estrutura (vídeo a03f5393
   // nasceu "**HOOK**  What happens…"); linha que é só rótulo ("**HOOK**", "HOOK:", "[HOOK]") pula para a fala. Tema sem rótulo: igual.
   const derivedTitle = tituloDoTema(temaDoFilme)
+  const tituloGravado = args.nomear ? args.nomear(derivedTitle, temaDoFilme) : derivedTitle // KINEO-NOME-SEM-FALANTE-2412
 
   // PUSH #100 — a página pública /v/[id] mostra o bloco "Video description"
   // lendo videos.youtube_description, mas o insert nunca gravava essa coluna:
@@ -184,7 +189,7 @@ async function persistCompletedVideo(args: {
     thumbnail_url: args.snapshotUrl ?? null,
     render_id: args.renderId, // never null for a success row → keeps unique index ACTIVE
     topic: temaDoFilme, // KINEO-PEDIDO-CERTO-2710
-    title: derivedTitle,
+    title: tituloGravado,
     platform: 'YouTube Shorts',
     duration: args.duration,
     quality_mode: args.quality,
@@ -223,7 +228,7 @@ async function persistCompletedVideo(args: {
   if (!error) {
     const id = data?.id ?? '?'
     console.log(`[history] insert OK id=${id} render_id=${args.renderId}`)
-    return { ok: true, id: String(id), topic: temaDoFilme } // KINEO-PEDIDO-CERTO-2710
+    return { ok: true, id: String(id), topic: temaDoFilme, title: tituloGravado } // KINEO-PEDIDO-CERTO-2710
   }
 
   // Idempotency: 23505 on videos_render_id_unique means this render was already
@@ -232,7 +237,7 @@ async function persistCompletedVideo(args: {
   if ((error as { code?: string }).code === '23505') {
     console.log(`[history] DUPLICATE render_id=${args.renderId} — already persisted (videos_render_id_unique); skipping re-insert`)
     const id = await existingFilmId(admin, args.userId, args.renderId, args.engineUsed)
-    return { ok: true, duplicate: true, id, topic: temaDoFilme } // KINEO-PEDIDO-CERTO-2710
+    return { ok: true, duplicate: true, id, topic: temaDoFilme, title: tituloGravado } // KINEO-PEDIDO-CERTO-2710
   }
 
   // Real failure — never swallow silently. Surface the full PostgREST error.
@@ -531,6 +536,7 @@ export async function GET(
     // caminho feliz. E nunca lança: falhar aqui devolveria o comportamento
     // atual (campo vazio), nunca algo pior que ele.
     let topicFromClaim = ''
+    let filmTitleFromClaim: unknown = null // KINEO-NOME-SEM-FALANTE-2412 — vem de carona nas duas leituras do claim abaixo
     // ═══ sprint-retencao #4 (2026-09-04) — A MEMÓRIA DO EPISÓDIO ═══════════
     // A narração NUNCA viaja na URL (nem cabe nela): o claim é a única fonte.
     // Por isso o leitor abaixo é PREGUIÇOSO — roda uma vez, dentro do bloco
@@ -554,6 +560,7 @@ export async function GET(
           .maybeSingle()
         const md = (claimRow?.metadata ?? {}) as Record<string, unknown>
         if (typeof md.topic === 'string') topicFromClaim = md.topic.slice(0, 1000)
+        filmTitleFromClaim = md.film_title
         // sprint-retencao #4 — de carona: quando esta leitura já aconteceu (só
         // acontece no caminho degradado, sem `?topic=`), a narração vem junto e
         // o bloco de persistência não paga uma segunda ida ao banco.
@@ -562,6 +569,7 @@ export async function GET(
         console.warn('[compose/status] claim lookup for topic failed:', e instanceof Error ? e.message : String(e))
       }
     }
+    let tituloDoFilme: string | null | undefined
     let topicFinal = topic || topicFromClaim // KINEO-PEDIDO-CERTO-2710 — let: o tema escolhido contra a fala (persistCompletedVideo) volta para cá
 
     /**
@@ -588,6 +596,7 @@ export async function GET(
           .limit(1)
           .maybeSingle()
         const nMd = (nRow?.metadata ?? {}) as Record<string, unknown>
+        filmTitleFromClaim = nMd.film_title
         if (!topicFromClaim && typeof nMd.topic === 'string') topicFromClaim = nMd.topic.slice(0, 1000) // KINEO-PEDIDO-CERTO-2710 — de carona: o tema do claim vem na mesma leitura
         if (typeof nMd.narration === 'string') {
           claimNarration = nMd.narration.slice(0, MAX_EPISODE_MEMORY_CHARS)
@@ -1226,6 +1235,7 @@ export async function GET(
               typeof prepaidCinematicClaim?.response?.prompt === 'string' ? limparPreviaDoRoteiro(prepaidCinematicClaim.response.prompt) : '', // KINEO-PEDIDO-CERTO-2710
               topic, // KINEO-PEDIDO-CERTO-2710
             ], // KINEO-PEDIDO-CERTO-2710
+            nomear: (titulo, tema) => nomeDoFilmeFalado(titulo, { tema, plano: filmTitleFromClaim, falado: falaEnviadaNoClaim2611(prepaidCinematicClaim?.response), fala: claimNarration }),
           })
           if (result.id) persistedVideoId = result.id
           // KINEO-NOTA-AUTO-1MIN-1311 — nota automática do filme no minuto em que ele fica pronto: só no insert NOVO (não no
@@ -1240,6 +1250,7 @@ export async function GET(
               console.log('[nota-auto] na hora', JSON.stringify({ v: idDaNota.slice(0, 8), feito: r.feito, nota: r.nota ?? null, motivo: r.motivo ?? null, erro: r.erro ?? null }))
             })
           }
+          if (result.title !== undefined) tituloDoFilme = result.title // KINEO-NOME-SEM-FALANTE-2412 — o e-mail diz o mesmo nome que a linha de videos gravou
           if (result.topic) topicFinal = result.topic // KINEO-PEDIDO-CERTO-2710 — e-mail, pacote e push dizem o mesmo tema que a linha de videos gravou
           console.log('[history] persist result:', JSON.stringify(result))
           // KINEO-FILME-RAPIDO-1710 — a medida do ARQUIVO vem da cópia: com a entrega adiada, o evento sai depois dela (o
@@ -1485,7 +1496,7 @@ export async function GET(
             `
             const novo2412 = emailFilme2412Ligado(user.email) ? emailFilme2412({
               appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', videoId: shareVideoId,
-              title: tituloDoTema(topicFinal), topic: topicFinal, frameUrl: finalThumbUrl, rawUrl: finalVideoUrl,
+              title: tituloDoFilme === undefined ? tituloDoTema(topicFinal) : tituloDoFilme, topic: topicFinal, frameUrl: finalThumbUrl, rawUrl: finalVideoUrl,
               depois: depoisDoBotaoDeHoje(html, filmeBotao.secondaryHtml), depoisTexto: film15Offer?.text,
             }) : null
             const mailDb = packAdmin ?? (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY

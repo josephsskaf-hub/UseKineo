@@ -451,6 +451,7 @@ interface ComposeBody {
   scene_captions?: string[]
   duration?: number
   topic?: string
+  film_title?: string // KINEO-NOME-SEM-FALANTE-2412 — o título do plano; só dá nome ao filme falado
   quality?: string
   // Push #235 — explicit TTS speed from a user-authored script ("speed: 1.05").
   // When present, compose uses the narration verbatim at this speed and skips
@@ -1346,6 +1347,7 @@ export async function POST(req: NextRequest) {
           // ele — cliente, cron de resgate e demo-render. Guardar aqui é
           // guardar onde a informação sobrevive.
           topic: (body.topic ?? '').toString().slice(0, 1000) || null,
+          ...(typeof body.film_title === 'string' && body.film_title.trim() ? { film_title: body.film_title.trim().slice(0, 120) } : {}), // KINEO-NOME-SEM-FALANTE-2412
           // ═══ sprint-retencao #4 (2026-09-04) — A NARRAÇÃO PASSA A SOBREVIVER ═══
           // Medido: `videos.script` = 0 de 1013 filmes entregues em 45 dias,
           // numa coluna que o comentário do INSERT canônico já lista como real.
@@ -1459,6 +1461,7 @@ export async function POST(req: NextRequest) {
         // em 100% dos casos reais, porque o único claim que a busca encontra é
         // este. Mexeu num, mexe no outro.
         topic: (body.topic ?? '').toString().slice(0, 1000) || null,
+        ...(typeof body.film_title === 'string' && body.film_title.trim() ? { film_title: body.film_title.trim().slice(0, 120) } : {}), // KINEO-NOME-SEM-FALANTE-2412
         // sprint-retencao #4 — REPETIDO AQUI PELO MESMO MOTIVO QUE O TEMA: este
         // objeto SUBSTITUI o metadata inteiro, e este é o ÚNICO claim que a
         // busca por `metadata->>render_id` encontra. Omitir aqui deixaria a
