@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const requireFromRepo = createRequire(join(root, 'package.json'))
 const ts = requireFromRepo('typescript')
-const source = (rel) => readFileSync(join(root, rel), 'utf8')
+const source = (rel) => readFileSync(join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 
 function loadTs(rel, imports = {}) {
   const output = ts.transpileModule(source(rel), {
@@ -31,7 +31,11 @@ const analyzeLimits = loadTs('lib/analyzeLimits.ts')
 const quickstart = loadTs('lib/growth/chatgptQuickstart.ts', {
   '@/lib/analyzeLimits': analyzeLimits,
 })
-const engineCost = loadTs('lib/credits/engineCost.ts')
+const kling4PaidPolicy = loadTs('lib/kling4PaidPolicy.ts')
+const engineCost = loadTs('lib/credits/engineCost.ts', {
+  '@/lib/kling4PaidPolicy': kling4PaidPolicy,
+  '@/lib/kling4PaidPricing': loadTs('lib/kling4PaidPricing.ts', { '@/lib/kling4PaidPolicy': kling4PaidPolicy }),
+})
 const trialPolicy = loadTs('lib/growth/trialBalanceBridge.ts', {
   '@/lib/credits/engineCost': engineCost,
 })
@@ -131,6 +135,16 @@ equal(
   }),
   { visible: false, recordShown: false, reason: 'not_chatgpt_first_touch' },
   'non-ChatGPT visitors never receive the source-specific banner',
+)
+for (const pathname of ['/studio/create', '/generate']) equal(
+  arbitration.decideChatGptWelcome({ pathname, intentCampaign: null, dismissed: false, firstTouchIsChatGpt: true, shownAlready: false }),
+  { visible: false, recordShown: false, reason: 'film_being_made' },
+  `${pathname}: the text already arrived, so nobody is asked to paste it again`,
+)
+for (const pathname of ['/studio', '/library', '/studio/create-other', null]) equal(
+  arbitration.decideChatGptWelcome({ pathname, intentCampaign: null, dismissed: false, firstTouchIsChatGpt: true, shownAlready: false }).visible,
+  true,
+  `${pathname}: outside the film being made the card stays available`,
 )
 equal(arbitration.trialFirstDeliveryOwnsRoute(trialFirstDeliveryVersion), true, 'exact shared campaign owns the route')
 equal(arbitration.trialFirstDeliveryOwnsRoute(`${trialFirstDeliveryVersion}-other`), false, 'lookalike campaign cannot suppress Quickstart')
@@ -239,7 +253,8 @@ ok(!banner.includes('prompt: input'), 'banner telemetry never stores a prompt or
 ok(banner.includes('useSearchParams()'), 'persistent dashboard layout reacts to query-only navigation')
 ok(banner.includes('trialFirstDeliveryOwnsRoute(intentCampaign)'), 'render guard synchronously protects the reserved route')
 ok(banner.includes('decideChatGptWelcome({'), 'the real caller uses the executable arbitration policy')
-ok(banner.includes('}, [intentCampaign])'), 'route arbitration reruns when the query campaign changes')
+ok(banner.includes('}, [intentCampaign, pathname])'), 'route arbitration reruns when the query campaign or the screen changes')
+ok(banner.includes('trialOwnsRoute || filmOwnsRoute || !show'), 'the render guard keeps the card out of the film being made, without a flash')
 ok(arbitrationSource.includes("import { TRIAL_FIRST_DELIVERY_VERSION }"), 'arbitration imports the canonical trial version')
 ok(!arbitrationSource.includes("'trial_first_seedance_35s_v2'"), 'arbitration never duplicates the campaign literal')
 ok(dashboardLayout.includes("import { Suspense } from 'react'"), 'dashboard imports the required Suspense boundary')
