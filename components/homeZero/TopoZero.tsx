@@ -16,8 +16,9 @@ import './homeZero.css'
 
 /** A barra do topo da home (app/KineoLanding.tsx) para as outras páginas do site: mesmos itens, mesma ordem, mesma conta e mesmos créditos.
  *  Precisa estar dentro de `<main className="klp edition-home vit">` com um `.hz` ao lado. O Create fica sempre à vista: aqui não há outro igual na tela. */
-export default function TopoZero({ signedIn, atual, cadastro }: { signedIn: boolean; /** Endereço da página, para o leitor de tela saber onde está. */ atual?: string; /** Cadastro do visitante, com a origem desta página. */ cadastro: string }) {
+export default function TopoZero({ signedIn, atual, cadastro, cadastroCelular = cadastro, acao }: { signedIn: boolean; /** Endereço da página, para o leitor de tela saber onde está. */ atual?: string; /** Cadastro do visitante, com a origem desta página. */ cadastro: string; /** O mesmo cadastro com a origem do menu do celular, quando a página mede os dois. */ cadastroCelular?: string; /** No lugar do Create: leva à caixa de ideia da própria página. */ acao?: { href: string; label: string } }) {
   const criar = signedIn ? createEntryHref('film', '/studio', true) : publicCreateCtaHref(cadastro)
+  const criarCelular = signedIn ? criar : publicCreateCtaHref(cadastroCelular)
   const criarCadastra = criar.startsWith('/signup?') ? 'signup' : undefined
   const compra = !signedIn && CAMINHO_DA_COMPRA_0312 === 'on'
   const aqui = (href: string) => (href === atual ? 'page' as const : undefined)
@@ -33,7 +34,9 @@ export default function TopoZero({ signedIn, atual, cadastro }: { signedIn: bool
       <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
     </div>
     <div className="nav-right">
-      <Link className={signedIn ? 'btn btn-w nav-dashboard' : 'btn btn-w'} href={criar} data-purchase-start={compra || undefined} data-auth-modal={criarCadastra}><RotuloZero>Create</RotuloZero></Link>
+      {acao
+        ? <Link className="btn btn-w" href={acao.href}><UiLabel>{acao.label}</UiLabel></Link>
+        : <Link className={signedIn ? 'btn btn-w nav-dashboard' : 'btn btn-w'} href={criar} data-purchase-start={compra || undefined} data-auth-modal={criarCadastra}><RotuloZero>Create</RotuloZero></Link>}
       {compra && <Link href="/pricing" className="home-plans-mobile"><UiLabel>Pricing</UiLabel></Link>}
       {!signedIn && <SiteSettingsMenu signedIn={false} />}
       {(!signedIn || ACCOUNT_MENU_RELEASE !== 'public') && <CaixaDePresente0511 visitante={!signedIn} />}
@@ -53,7 +56,9 @@ export default function TopoZero({ signedIn, atual, cadastro }: { signedIn: bool
           {signedIn
             ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', true)}><UiLabel>Dashboard</UiLabel></Link>
             : <><Link href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>
-              <Link className="btn btn-w" href={criar} data-auth-modal={criarCadastra}><RotuloZero>Create</RotuloZero></Link></>}
+              {acao
+                ? <Link className="btn btn-w" href={acao.href}><UiLabel>{acao.label}</UiLabel></Link>
+                : <Link className="btn btn-w" href={criarCelular} data-auth-modal={criarCadastra}><RotuloZero>Create</RotuloZero></Link>}</>}
         </label>
       </div>
     </div>

@@ -24,6 +24,12 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import LocalBusinessAdBrief from './LocalBusinessAdBrief'
 import CartoonLandingOffer from './CartoonLandingOffer'
+import Dobra from '@/components/seo/Dobra'
+import FilmeDaCena from '@/components/seo/FilmeDaCena'
+import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
+import TrechosDaCasa from '@/components/seo/TrechosDaCasa'
+import { DESENHOS } from '@/lib/home/vitrineKineo'
+import { capaZero, cenaZero, videoZero } from '@/lib/home/homeZeroCenas'
 import { CREATE_EXAMPLES } from '@/lib/create/tabs'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
@@ -46,7 +52,7 @@ import { stateNicheRankForPath } from '@/lib/seo/stateOfAiShorts'
 import { LOTE1_NICHES, lote1NicheFilm } from '@/lib/seo/paginasLote1'
 import { IA0111_NICHES } from '@/lib/seo/paginasIa0111' // KINEO-PAGINAS-IA-0111 — 8 nichos novos com resposta direta, guia e FAQ próprios
 import { PaginaClaraCards, PaginaClaraTopo, PaginaClaraVitrine } from '@/components/seo/PaginaClara' // KINEO-PAGINAS-IA-CLARAS-2110 — o menu do topo, os 4 cards e a vitrine atual da home
-import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
+import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO, VITRINE_TITULO } from '@/lib/seo/paginasIaClaras2110' // KINEO-PAGINAS-IA-CLARAS-2110
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -552,7 +558,13 @@ export function generateMetadata({ params }: { params: { niche: string } }): Met
 }
 
 const CARD = { background: '#FFFFFF', border: '1px solid rgba(14,17,22,0.08)' }
-const cartoonExample = CREATE_EXAMPLES.cartoon.find(example => example.id === 'raposa-lanterna') ?? CREATE_EXAMPLES.cartoon[0]
+const raposinha = cenaZero('raposinha')!
+/** A abertura do desenho: Lumi, o mesmo filme da abertura da home. */
+const cartoonFilm = { wide: videoZero('raposinha'), wideStill: capaZero('raposinha'), tall: videoZero('raposinha', true), tallStill: capaZero('raposinha', true), focus: raposinha.foco, tallFocus: raposinha.focoCelular }
+const cartoonClips = ['leo', 'fynn', 'mia', 'ollie'].map(id => DESENHOS.find(d => d.id === id)!).map(({ id, title, poster, trecho }) => ({ id, title, poster, trecho }))
+const lumi = CREATE_EXAMPLES.cartoon.find(example => example.id === 'raposa-lanterna')
+// O mesmo filme de Lumi na versão de 720 de largura.
+const cartoonExample = lumi ? { ...lumi, video: trechoDaIdeia('lumi'), poster: capaDaIdeia('lumi') } : CREATE_EXAMPLES.cartoon[0]
 
 export default function NicheLandingPage({ params }: { params: { niche: string } }) {
   const n = NICHES[params.niche]
@@ -605,7 +617,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
   const heading = (<h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 650, lineHeight: 1.15, margin: 0 }}>
               {n.h1}
             </h1>)
-  const directAnswer = params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: '#2A2F37', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
+  const directAnswer = params.niche === 'horror' ? <CitationDirectAnswer page="horror" /> : <p style={{ fontSize: '1.02rem', color: 'var(--kpl-body)', lineHeight: 1.6, margin: '16px auto 0', maxWidth: 620 }}>
             {n.intro}
           </p>
   const topicForm = (
@@ -630,8 +642,62 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             />
   )
 
+  // O corpo da página de desenho: poucas coisas por vez, no desenho da home. Todo o texto fica no HTML do servidor.
+  const cartoonBody = isCartoon && lote1 ? <>
+    <section className="cena-bloco" aria-labelledby="cartoon-steps">
+      <h2 id="cartoon-steps">How it works</h2>
+      <ol className="cena-passos">
+        {steps.map((s) => <li key={s.n}><span aria-hidden="true">{s.n}</span><div><h3>{s.t}</h3><p>{s.d}</p></div></li>)}
+      </ol>
+    </section>
+
+    <section className="cena-bloco" aria-labelledby="cartoon-made">
+      <h2 id="cartoon-made">{VITRINE_TITULO}</h2>
+      <TrechosDaCasa filmes={cartoonClips} />
+    </section>
+
+    <section className="cena-bloco" data-kineo="lote1-guide">
+      {lote1FaqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(lote1FaqJsonLd).replace(/</g, '\\u003c') }} />}
+      {lote1.answer && <div data-kineo="lote1-answer">
+        <h2>{lote1.answer.q}</h2>
+        <p className="cena-lead">{lote1.answer.a}</p>
+        <table className="cena-tabela">
+          <tbody>{lote1.answer.rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
+        </table>
+        <p className="cena-nota">Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>.</p>
+      </div>}
+      {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="left" />}
+    </section>
+
+    <section className="cena-bloco" aria-labelledby="cartoon-questions">
+      <h2 id="cartoon-questions">{n.label} Shorts: questions</h2>
+      <div className="cena-lista">
+        {lote1.faq.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
+        <Dobra titulo={<h2 id="why-cartoon-shorts">Why creators use Kineo for cartoon Shorts</h2>}>
+          <p>Open with a hook or paste your narration. Kineo turns the story beats into vertical cartoon scenes, adds an AI voiceover, and times captions to the narration. Review the pacing, captions and character continuity before downloading the MP4.</p>
+          <p>{n.intro}</p>
+        </Dobra>
+        {lote1.sections.map((s) => <Dobra key={s.h2} titulo={<h2>{s.h2}</h2>}>{s.paragraphs.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}</Dobra>)}
+        <Dobra titulo={<h3>More: </h3>}>
+          <nav className="cena-links" aria-label="More">{NICHE_SLUGS.filter((s) => s !== params.niche).map((s) => <Link key={s} href={`/free-ai-shorts/${s}`}>{NICHES[s].label}</Link>)}</nav>
+        </Dobra>
+      </div>
+      {SCRIPT_VERTICAL_SLUGS.includes(params.niche) && <p>
+        Want to see finished scripts first?{' '}
+        <Link href={`/scripts/${params.niche}`}>Read free {n.label} Shorts scripts →</Link>
+      </p>}
+    </section>
+
+    <div className="cena-bloco cena-duas"><PaginaClaraCards /></div>
+
+    <section className="cena-fim">
+      <FilmeDaCena nome="menina" />
+      <Link href="#cartoon-idea" className="cena-vai">Write a cartoon idea and choose an editor →</Link>
+    </section>
+  </> : null
+
   return (
-    <main className={PAGINA_CLARA_CLASSE + (isHorror ? ' kpl-citation-format-2411' : '')} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: isHorror ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: isHorror ? 'var(--kpl-text)' : '#0E1116', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main className={PAGINA_CLARA_CLASSE + (isHorror ? ' kpl-citation-format-2411' : '')} data-cartoon-landing={isCartoon ? '' : undefined} style={{ minHeight: '100vh', background: isHorror ? 'var(--cfh-bg)' : PAGINA_CLARA_FUNDO, color: isHorror ? 'var(--kpl-text)' : 'var(--kpl-text)', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       {(isCartoon || isHorror) && <FilmBreadcrumb name={n.h1} path={`/free-ai-shorts/${params.niche}`} />}
       {isCartoon && <style>{'.kpl[data-cartoon-landing] .kpc-caixa{display:none}'}</style>}
       <PaginaClaraTopo primaryAction={isCartoon ? { href: '#cartoon-idea', label: 'Make a cartoon' } : undefined} />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
@@ -642,24 +708,24 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           ideas={n.ideas}
           example={cartoonExample}
           heading={<h1 id="cartoon-hero-title">{n.h1}</h1>}
+          film={cartoonFilm}
         />
       )}
-      <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>
-        <Link href="/" style={{ color: '#0A5CFF', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>
+      {isCartoon ? cartoonBody : <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>
+        <Link href="/" style={{ color: 'var(--kpl-accent)', fontWeight: 800, textDecoration: 'none', fontSize: '1.05rem' }}>
           Kineo
         </Link>
 
         {/* Hero */}
-        <section style={{ marginTop: isCartoon || isLocalBusiness ? 36 : 12, textAlign: 'center' }}>
-          {!isCartoon && (isLocalBusiness ? heading : (
+        <section style={{ marginTop: isLocalBusiness ? 36 : 12, textAlign: 'center' }}>
+          {isLocalBusiness ? heading : (
             <ArrivalFold heading={heading} form={isHorror ? <FirstFilmIdea1012 campaign={campaign} example="Every night, the last train stops at a station missing from the map. Tonight, someone is waiting for me." /> : topicForm} plans={<Link href="/pricing">See plans &amp; credits</Link>} />
-          ))}
+          )}
           {isLocalBusiness && directAnswer}
           {isHorror && <CitationFilmFacts0312 />}
           <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
-          {!isCartoon && <>
-          <p style={{ fontSize: '0.85rem', color: '#5A5F67', margin: '10px 0 0' }}>
-            Script • Voiceover • Captions • AI-generated scenes • {isHorror ? 'Generation time varies by film and queue.' : <>Ready in about 6 minutes · <b style={{ color: '#0A5CFF' }}>{ft(OFFER, 'up to 3 watermarked Fast videos / 24h', OFFER.copy.chipLower)}</b>, no card</>}
+          <p style={{ fontSize: '0.85rem', color: 'var(--kpl-muted)', margin: '10px 0 0' }}>
+            Script • Voiceover • Captions • AI-generated scenes • {isHorror ? 'Generation time varies by film and queue.' : <>Ready in about 6 minutes · <b style={{ color: 'var(--kpl-accent)' }}>{ft(OFFER, 'up to 3 watermarked Fast videos / 24h', OFFER.copy.chipLower)}</b>, no card</>}
           </p>
           {/* KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — compra direta do Creator na primeira dobra dos 30 nichos; o botão grátis de
               sempre (ou o roteiro de anúncio, no localbusiness) vira o secundário, ao lado. Seedance pausado = hero de antes. */}
@@ -669,7 +735,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               secondary={isLocalBusiness ? (
                 <Link
                   href="#business-ad-builder"
-                  style={{ display: 'inline-block', border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 14, textDecoration: 'none' }}
+                  style={{ display: 'inline-block', border: '1px solid var(--kpl-line-2)', color: 'var(--kpl-text)', fontWeight: 800, padding: '14px 22px', borderRadius: 14, textDecoration: 'none' }}
                 >
                   Build my business ad script →
                 </Link>
@@ -678,7 +744,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
                   href={heroFreeHref}
                   source={campaign}
                   placement="hero"
-                  style={{ display: 'inline-block', border: '1px solid #D2D2CD', color: '#0E1116', fontWeight: 800, padding: '14px 22px', borderRadius: 14, textDecoration: 'none' }}
+                  style={{ display: 'inline-block', border: '1px solid var(--kpl-line-2)', color: 'var(--kpl-text)', fontWeight: 800, padding: '14px 22px', borderRadius: 14, textDecoration: 'none' }}
                 >
                   {isHorror ? 'Prepare a horror Short →' : ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
                 </OrganicCtaLink>
@@ -687,7 +753,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           ) : isLocalBusiness ? (
             <Link
               href="#business-ad-builder"
-              style={{ display: 'inline-block', marginTop: 22, background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}
+              style={{ display: 'inline-block', marginTop: 22, background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}
             >
               Build my business ad script →
             </Link>
@@ -696,7 +762,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               href={heroFreeHref}
               source={campaign}
               placement="hero"
-              style={{ display: 'inline-block', marginTop: 22, background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}
+              style={{ display: 'inline-block', marginTop: 22, background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, padding: '15px 32px', borderRadius: 14, textDecoration: 'none', fontSize: '1.05rem' }}
             >
               {isHorror ? 'Prepare a horror Short →' : ft(OFFER, `Generate a free ${n.label} Fast video →`, `Make my best ${n.label} film free →`)}
             </OrganicCtaLink>
@@ -752,20 +818,12 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           ) : (
             isHorror ? topicForm : null
           )}
-          </>}
         </section>
 
         {isHorror && <BuyerBatch2Lead page="horror" />}
 
         {/* KINEO-PAGINAS-IA-CLARAS-2110 — o filme velho da casa (NicheHouseFilm) saiu da tela; entra a vitrine atual (a mesma da /claude-connector). */}
         <PaginaClaraVitrine hideEngineBadges />
-        {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="center" />}
-        {isCartoon && (
-          <section aria-labelledby="why-cartoon-shorts" style={{ marginBlock: 32, lineHeight: 1.6 }}>
-            <h2 id="why-cartoon-shorts">Why creators use Kineo for cartoon Shorts</h2>
-            <p>Open with a hook or paste your narration. Kineo turns the story beats into vertical cartoon scenes, adds an AI voiceover, and times captions to the narration. Review the pacing, captions and character continuity before downloading the MP4.</p>
-          </section>
-        )}
         {!isLocalBusiness && directAnswer}
         {params.niche === 'horror' && <BuyerBatch2Details page="horror" standaloneFaq />}
         {params.niche === 'horror' ? <CitationDetails page="horror" /> : null}
@@ -776,9 +834,9 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             {steps.map((s) => (
               <div key={s.n} style={{ ...CARD, borderRadius: 14, padding: 16 }}>
-                <div style={{ width: 30, height: 30, borderRadius: 8, background: '#E8EFFF', color: '#0A5CFF', fontWeight: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>{s.n}</div>
+                <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--kpl-accent-soft)', color: 'var(--kpl-accent)', fontWeight: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>{s.n}</div>
                 <div style={{ fontWeight: 800, marginBottom: 4 }}>{s.t}</div>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: '#5A5F67', lineHeight: 1.5 }}>{s.d}</p>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--kpl-muted)', lineHeight: 1.5 }}>{s.d}</p>
               </div>
             ))}
           </div>
@@ -792,27 +850,27 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             {lote1.answer && (
               <div data-kineo="lote1-answer" style={{ ...CARD, borderRadius: 12, padding: '16px 18px', marginBottom: 32 }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 8px' }}>{lote1.answer.q}</h2>
-                <p style={{ color: '#2A2F37', fontSize: '0.98rem', lineHeight: 1.65, margin: '0 0 12px' }}>{lote1.answer.a}</p>
+                <p style={{ color: 'var(--kpl-body)', fontSize: '0.98rem', lineHeight: 1.65, margin: '0 0 12px' }}>{lote1.answer.a}</p>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
                     <tbody>
                       {lote1.answer.rows.map(([k, v]) => (
-                        <tr key={k} style={{ borderTop: '1px solid var(--kpl-muted,#5A5F67)' }}>
+                        <tr key={k} style={{ borderTop: '1px solid var(--kpl-muted)' }}>
                           <th scope="row" style={{ textAlign: 'left', padding: '8px 12px 8px 0', fontWeight: 700, verticalAlign: 'top' }}>{k}</th>
-                          <td style={{ padding: '8px 0', color: '#2A2F37', lineHeight: 1.5 }}>{v}</td>
+                          <td style={{ padding: '8px 0', color: 'var(--kpl-body)', lineHeight: 1.5 }}>{v}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p style={{ color: 'var(--kpl-muted,#5A5F67)', fontSize: '0.8rem', margin: '10px 0 0' }}>Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>.</p>
+                <p style={{ color: 'var(--kpl-muted)', fontSize: '0.8rem', margin: '10px 0 0' }}>Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>.</p>
               </div>
             )}
             {lote1.sections.map((s) => (
               <div key={s.h2} style={{ marginBottom: 28 }}>
                 <h2 style={{ fontSize: '1.3rem', fontWeight: 650, margin: '0 0 12px' }}>{s.h2}</h2>
                 {s.paragraphs.map((p) => (
-                  <p key={p.slice(0, 40)} style={{ color: '#2A2F37', fontSize: '0.98rem', lineHeight: 1.7, margin: '0 0 12px' }}>{p}</p>
+                  <p key={p.slice(0, 40)} style={{ color: 'var(--kpl-body)', fontSize: '0.98rem', lineHeight: 1.7, margin: '0 0 12px' }}>{p}</p>
                 ))}
               </div>
             ))}
@@ -821,7 +879,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               {lote1.faq.map((f) => (
                 <div key={f.q} style={{ ...CARD, borderRadius: 12, padding: '14px 16px' }}>
                   <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 6px' }}>{f.q}</h3>
-                  <p style={{ margin: 0, color: '#2A2F37', fontSize: '0.92rem', lineHeight: 1.6 }}>{f.a}</p>
+                  <p style={{ margin: 0, color: 'var(--kpl-body)', fontSize: '0.92rem', lineHeight: 1.6 }}>{f.a}</p>
                 </div>
               ))}
             </div>
@@ -840,7 +898,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               <div key={s.h2} style={{ marginBottom: 28 }}>
                 <h2 style={{ fontSize: '1.3rem', fontWeight: 650, margin: '0 0 12px' }}>{s.h2}</h2>
                 {s.paragraphs.map((p) => (
-                  <p key={p.slice(0, 40)} style={{ color: '#2A2F37', fontSize: '0.98rem', lineHeight: 1.7, margin: '0 0 12px' }}>{p}</p>
+                  <p key={p.slice(0, 40)} style={{ color: 'var(--kpl-body)', fontSize: '0.98rem', lineHeight: 1.7, margin: '0 0 12px' }}>{p}</p>
                 ))}
               </div>
             ))}
@@ -849,7 +907,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               {ia0111.faq.map((f) => (
                 <div key={f.q} style={{ ...CARD, borderRadius: 12, padding: '14px 16px' }}>
                   <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 6px' }}>{f.q}</h3>
-                  <p style={{ margin: 0, color: '#2A2F37', fontSize: '0.92rem', lineHeight: 1.6 }}>{f.a}</p>
+                  <p style={{ margin: 0, color: 'var(--kpl-body)', fontSize: '0.92rem', lineHeight: 1.6 }}>{f.a}</p>
                 </div>
               ))}
             </div>
@@ -857,31 +915,29 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         )}
 
         {/* Niche ideas */}
-        {!isLocalBusiness && !isCartoon && <section style={{ marginTop: 48 }}>
+        {!isLocalBusiness && <section style={{ marginTop: 48 }}>
           <h2 style={{ fontSize: '1.3rem', fontWeight: 650, textAlign: 'center', margin: '0 0 18px' }}>
             Viral {n.label} ideas to start with
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {n.ideas.map((idea) => (
-              <OrganicCtaLink key={idea} href={signupUrlForIdea(idea)} source={campaign} placement="idea" style={{ ...CARD, borderRadius: 12, padding: '14px 16px', textDecoration: 'none', color: '#0E1116', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <OrganicCtaLink key={idea} href={signupUrlForIdea(idea)} source={campaign} placement="idea" style={{ ...CARD, borderRadius: 12, padding: '14px 16px', textDecoration: 'none', color: 'var(--kpl-text)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{idea}</span>
-                <span style={{ color: '#0A5CFF', fontWeight: 750, whiteSpace: 'nowrap' }}>Make it →</span>
+                <span style={{ color: 'var(--kpl-accent)', fontWeight: 750, whiteSpace: 'nowrap' }}>Make it →</span>
               </OrganicCtaLink>
             ))}
           </div>
         </section>}
 
         {/* Final CTA */}
-        {isCartoon ? <section style={{ marginTop: 48, textAlign: 'center' }}>
-          <Link href="#cartoon-idea" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 700, color: 'var(--kpl-accent)' }}>Write a cartoon idea and choose an editor →</Link>
-        </section> : <section style={{ marginTop: 48, textAlign: 'center', ...CARD, borderRadius: 18, padding: '28px 20px' }}>
+        <section style={{ marginTop: 48, textAlign: 'center', ...CARD, borderRadius: 18, padding: '28px 20px' }}>
           {/* KINEO-GRANT-COPY-UNICA-2026-08-17 — o número vinha digitado à mão e
               ficou em 40 quando o grant virou 50 hoje: este H2 é o mesmo em 30
               páginas, então era o erro multiplicado por 30. Agora deriva. */}
           <h2 style={{ fontSize: '1.4rem', fontWeight: 650, margin: 0 }}>{isHorror ? 'Prepare your horror Short' : ft(OFFER, `Make a ${n.label} Fast video free`, `Start free — ${TRIAL_GRANT_CREDITS_COPY} free credits for ${n.label} Shorts`)}</h2>
-          <p style={{ color: '#2A2F37', margin: '8px 0 18px', fontSize: '0.95rem' }}>{isHorror ? 'New accounts in supported countries can check trial availability in Studio.' : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card.', OFFER.copy.headline)} Starter is {STARTER_MONTH} when you want clean exports.</p>
+          <p style={{ color: 'var(--kpl-body)', margin: '8px 0 18px', fontSize: '0.95rem' }}>{isHorror ? 'New accounts in supported countries can check trial availability in Studio.' : ft(OFFER, 'Up to 3 watermarked Fast videos every 24h. No card.', OFFER.copy.headline)} Starter is {STARTER_MONTH} when you want clean exports.</p>
           {isLocalBusiness ? (
-            <Link href="#business-ad-builder" style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}>
+            <Link href="#business-ad-builder" style={{ display: 'inline-block', background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}>
               Build my ad script →
             </Link>
           ) : (
@@ -889,12 +945,12 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
               href={signupUrlForIdea(primaryIdea)}
               source={campaign}
               placement="final"
-              style={{ display: 'inline-block', background: '#0A5CFF', color: '#fff', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}
+              style={{ display: 'inline-block', background: 'var(--kpl-accent)', color: 'var(--kpl-on-accent)', fontWeight: 750, padding: '14px 30px', borderRadius: 12, textDecoration: 'none', fontSize: '1.02rem' }}
             >
               {isHorror ? 'Review a horror idea →' : CARD_ENTRY_COPY.ctaLong}
             </OrganicCtaLink>
           )}
-        </section>}
+        </section>
 
         {/* KINEO-SCRIPT-LIBRARY-2026-08-03 — reverse link into the script
             library. The library's vertical slugs are deliberately the SAME
@@ -904,9 +960,9 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
             link from a page that is already indexed. */}
         {SCRIPT_VERTICAL_SLUGS.includes(params.niche) && (
           <section style={{ marginTop: 40, textAlign: 'center' }}>
-            <p style={{ fontSize: '0.9rem', color: '#2A2F37', margin: 0, lineHeight: 1.6 }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--kpl-body)', margin: 0, lineHeight: 1.6 }}>
               Want to see finished scripts first?{' '}
-              <Link href={`/scripts/${params.niche}`} style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 800 }}>
+              <Link href={`/scripts/${params.niche}`} style={{ color: 'var(--kpl-accent)', textDecoration: 'none', fontWeight: 800 }}>
                 Read free {n.label} Shorts scripts →
               </Link>
             </p>
@@ -915,28 +971,28 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
 
         {/* KINEO-PAGINAS-LOTE1-2026-10-12 — a irmã em espanhol do nicho nº 1 (horror) e a página de curta-metragem, ligadas daqui. */}
         {params.niche === 'horror' && (
-          <p style={{ marginTop: 32, textAlign: 'center', fontSize: '0.9rem', color: '#2A2F37' }}>
+          <p style={{ marginTop: 32, textAlign: 'center', fontSize: '0.9rem', color: 'var(--kpl-body)' }}>
             En español:{' '}
-            <Link href="/generador-de-videos-de-terror" style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 800 }}>Generador de videos de terror con IA →</Link>
+            <Link href="/generador-de-videos-de-terror" style={{ color: 'var(--kpl-accent)', textDecoration: 'none', fontWeight: 800 }}>Generador de videos de terror con IA →</Link>
           </p>
         )}
         {(params.niche === 'horror' || params.niche === 'ocean') && (
-          <p style={{ marginTop: 12, textAlign: 'center', fontSize: '0.9rem', color: '#2A2F37' }}>
+          <p style={{ marginTop: 12, textAlign: 'center', fontSize: '0.9rem', color: 'var(--kpl-body)' }}>
             Want a longer story with a narrator?{' '}
-            <Link href="/ai-short-film-generator" style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 800 }}>AI short film generator →</Link>
+            <Link href="/ai-short-film-generator" style={{ color: 'var(--kpl-accent)', textDecoration: 'none', fontWeight: 800 }}>AI short film generator →</Link>
           </p>
         )}
 
-        <nav style={{ marginTop: 40, textAlign: 'center', fontSize: '0.8rem', color: '#5A5F67' }}>
+        <nav style={{ marginTop: 40, textAlign: 'center', fontSize: '0.8rem', color: 'var(--kpl-muted)' }}>
           <span>More: </span>
           {NICHE_SLUGS.filter((s) => s !== params.niche).map((s, i) => (
             <span key={s}>
               {i > 0 && ' · '}
-              <Link href={`/free-ai-shorts/${s}`} style={{ color: '#5A5F67', textDecoration: 'none' }}>{NICHES[s].label}</Link>
+              <Link href={`/free-ai-shorts/${s}`} style={{ color: 'var(--kpl-muted)', textDecoration: 'none' }}>{NICHES[s].label}</Link>
             </span>
           ))}
         </nav>
-      </div>
+      </div>}
       <Footer />
     </main>
   )

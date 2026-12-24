@@ -72,7 +72,6 @@ export default function Topo3PioresHero0712({
   children: ReactNode
 }) {
   const spec = TOPO_3_PIORES_SPECS[pageKey]
-  const film = topo3PioresHouseFilm(pageKey)
   const offerLine = topo3PioresOfferLine()
   const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'
   const offerRow = (
@@ -82,6 +81,16 @@ export default function Topo3PioresHero0712({
         {spec.pricingLabel}
       </Link>
     </div>
+  )
+
+  // A abertura de /how-much-do-youtube-shorts-pay é a do filme em tela cheia: aqui só a caixa de ideia e a oferta. O resto do
+  // cartão (título, frase e filme de exemplo) desce para Topo3YoutubePayProof.
+  if (formFirst) return (
+    <section className="cena-pedido" aria-labelledby={`tp0712-title-${pageKey}`} data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
+      <style data-topo-3-piores-0712="" dangerouslySetInnerHTML={{ __html: TOPO_3_PIORES_CSS }} />
+      <div className="tp0712-form-slot" data-kineo="shorts-pay-idea-first">{children}</div>
+      {offerRow}
+    </section>
   )
 
   return (
@@ -98,18 +107,18 @@ export default function Topo3PioresHero0712({
           {spec.cardTitle}
         </h2>
         <p className="tp0712-lead">{spec.cardLead}</p>
-        {formFirst ? (
-          <>
-            <div className="tp0712-form-slot" data-kineo="shorts-pay-idea-first">{children}</div>
-            {offerRow}
-          </>
-        ) : (
-          <>
-            {offerRow}
-            <div className="tp0712-form-slot">{children}</div>
-          </>
-        )}
+        {offerRow}
+        <div className="tp0712-form-slot">{children}</div>
       </div>
+      <FilmProof pageKey={pageKey} />
+    </section>
+  )
+}
+
+function FilmProof({ pageKey }: { pageKey: Topo3PioresKey }) {
+  const film = topo3PioresHouseFilm(pageKey)
+  return (
+    <>
       {film ? (
         <figure className="tp0712-proof" data-kineo="topo-3-piores-film-0712">
           <div className="tp0712-vid">
@@ -131,10 +140,26 @@ export default function Topo3PioresHero0712({
           </figcaption>
         </figure>
       ) : null}
-    </section>
+    </>
   )
 }
 
 export function Topo3YoutubePayHero({ children }: { children: ReactNode }) {
   return <Topo3PioresHero0712 pageKey="howMuchDoYoutubeShortsPay">{children}</Topo3PioresHero0712>
+}
+
+/** O exemplo da casa, abaixo da abertura: o mesmo título, a mesma frase e o mesmo filme. */
+export function Topo3YoutubePayProof() {
+  const pageKey = 'howMuchDoYoutubeShortsPay'
+  const spec = TOPO_3_PIORES_SPECS[pageKey]
+  return (
+    <div className="cena-prova">
+      <div>
+        <p className="cena-nota">{spec.cardEyebrow}</p>
+        <h2 id={`tp0712-title-${pageKey}`}>{spec.cardTitle}</h2>
+        <p className="cena-lead">{spec.cardLead}</p>
+      </div>
+      <FilmProof pageKey={pageKey} />
+    </div>
+  )
 }
