@@ -42,7 +42,7 @@ import { requestFilmProjection } from './requestFilmProjection'
 import { suggestedFilmLook, type FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmStylePicker from './FilmStylePicker'
 import FilmVoicePicker from './FilmVoicePicker'
-import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
+import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
@@ -114,6 +114,7 @@ const CSS = `
 `
 
 const DURACOES = [15, 35, 60] as const
+const LOOK_NAME: Record<FilmLook, string> = { photoreal: 'Realistic', animated3d: 'Cartoon', anime: 'Anime' }
 const FORMATOS = ['9:16', '16:9', '1:1', '4:5'] as const
 const PRODUTOS: ReadonlyArray<{ rotulo: string; href: string | null; img: string }> = [
   { rotulo: 'Film', href: null, img: '/posters/hero-seedance.webp' },
@@ -167,10 +168,14 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }
   const suggestedLook = showFilmStyle ? suggestedFilmLook(texto) : null
   const dialoguePreset = Boolean(moldura && beforeDialogue && voiceMode === 'characters')
-  const selectedLook = dialoguePreset ? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
+  // KINEO-BICHO-FALA-2412 — a conta com a chave (campo do /api/credits) fala também no desenho; sem ela, a fala pede Realistic como sempre
+  const [cartoonTalk, setCartoonTalk] = useState(false)
+  const drawnLook = cartoonTalk && showFilmStyle && styleChoice && styleChoice.chosen !== 'photoreal' ? styleChoice.chosen : undefined
+  const selectedLook = dialoguePreset ? drawnLook ?? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
   const look = selectedLook ?? suggestedLook
   const filmStylePicker = showFilmStyle && look && <FilmStylePicker look={look} text={texto} onSelect={next => {
-    if (next !== 'photoreal') switchToNarrator('Narrator selected because dialogue needs Realistic.')
+    if (cartoonTalk && dialoguePreset) setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[next]} and English${next === 'photoreal' ? '' : ', one character'}.`)
+    if (next !== 'photoreal' && !cartoonTalk) switchToNarrator('Narrator selected because dialogue needs Realistic.')
     setStyleChoice(choice => ({
       initial: choice?.initial ?? look,
       chosen: next,
@@ -188,7 +193,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60)))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
-  const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook)
+  const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook, false, '', cartoonTalk)
   const effectiveVoice = voiceAvailable ? voiceMode : 'narrator'
   const [palavraPorPalavra, setPalavraPorPalavra] = useState(entry?.verbatim ?? false)
   const [folha, setFolha] = useState(false)
@@ -232,10 +237,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setLingua('en')
     setFormato('9:16')
     setEscolhido('seedance')
-    if (showFilmStyle) setStyleChoice({ initial: styleChoice?.initial ?? look ?? 'photoreal', chosen: 'photoreal', changed: look !== 'photoreal' })
+    const drawn = cartoonTalk && showFilmStyle && look && look !== 'photoreal' ? look : null // KINEO-BICHO-FALA-2412: o desenho escolhido fica
+    if (showFilmStyle) setStyleChoice(drawn ? { initial: styleChoice?.initial ?? drawn, chosen: drawn, changed: styleChoice?.changed === true } : { initial: styleChoice?.initial ?? look ?? 'photoreal', chosen: 'photoreal', changed: look !== 'photoreal' })
     setVoiceMode('characters')
     const extra = [formato !== '9:16' && 'vertical', motor !== 'seedance' && 'Standard engine'].filter(Boolean)
-    setVoiceNotice('Dialogue set to 15 s, Realistic and English' + (extra.length ? ' · ' + extra.join(', ') : '') + '.')
+    setVoiceNotice('Dialogue set to 15 s, ' + (drawn ? `${LOOK_NAME[drawn]} and English, one character` : 'Realistic and English') + (extra.length ? ' · ' + extra.join(', ') : '') + '.')
   }
   function undoDialogue() {
     if (!beforeDialogue) return
@@ -249,7 +255,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setVoiceNotice('Previous settings restored.')
   }
   const filmVoicePicker = filmVoiceEnabled() && <FilmVoicePicker value={voiceMode} onSelect={selectVoice} available={voiceAvailable}
-    adjustOnSelect={Boolean(moldura)} notice={voiceNotice} undo={beforeDialogue ? undoDialogue : undefined} />
+    adjustOnSelect={Boolean(moldura)} notice={voiceNotice} undo={beforeDialogue ? undoDialogue : undefined} {...(cartoonTalk && drawnFilm2412(texto, selectedLook) ? { drawn: true } : {})} />
   const limite = useMemo(() => promptLimitState(texto, analyzePromptMaxChars(palavraPorPalavra ? 'verbatim' : 'ai')), [texto, palavraPorPalavra])
 
   useEffect(() => { void trackEvent('studio_simple_viewed', { engine: motorDoLink, campaign: campanha }) }, [motorDoLink, campanha]) // KINEO-MOTOR-OPCIONAL-1011: o motor do link (trocar no passo não recarrega nada)
@@ -262,6 +268,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (vivo && typeof d?.credits === 'number') setSaldo(d.credits)
+        if (vivo && d?.cartoonTalk === true) setCartoonTalk(true) // KINEO-BICHO-FALA-2412
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
         if (!vivo || !filmeGratisNaCaixa(d)) return
@@ -363,7 +370,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const style = showFilmStyle && previous && ['photoreal','animated3d','anime'].includes(previous)
         ? { initial: previous, chosen: previous, changed: false } : null
       setBeforeDialogue({ ...saved.dialogue, duration: Math.min(saved.dialogue.duration, MAX_NEW_FILM_SECONDS), style, engine: allowedEngine(saved.dialogue.engine), voice: 'narrator' })
-      setVoiceNotice('Dialogue set to 15 s, Realistic and English.')
+      setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[saved.look ?? 'photoreal'] ?? 'Realistic'} and English.`)
     }
   }, [entry?.draftId, actor])
 

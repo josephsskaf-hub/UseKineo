@@ -4,7 +4,7 @@
 //   3. ninguém contava à pessoa.
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
-import { DESENHO_FICHA_ROTA_0312 } from '@/lib/cinematic/desenhoFichaRota0312'
+import { DOIS_COM_BICHO_2412, cenaDeInfancia2412, desenhoFamoso2412, especieDaFicha2412, fichaDeFilhote2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
@@ -68,8 +68,9 @@ export const idadePorOutroCaminho2412 = (texto: string): boolean => {
   return [...texto.matchAll(/(?<![\p{L}])born\s+(?:[\p{L}]+\s+){0,3}?(?:\d{1,2},?\s+)?(20\d\d)(?![\p{N}])/giu)].some((m) => Number(m[1]) >= limite)
 }
 
-// ── 3. quem fala no filme do cliente hoje: só gente. A folha de bicho, desenho e objeto só chega ao motor com esta chave aberta; o escritor segue a MESMA chave.
-export const naoHumanoFala2412 = (modo: string = DESENHO_FICHA_ROTA_0312): boolean => modo === 'public'
+// ── 3. quem fala no filme do cliente hoje: só gente. KINEO-BICHO-FALA-2412: a folha do desenho e a fala abrem separadas. UM bicho por filme tem a chave própria
+// (bichoFala2412, só a casa); bicho junto de outro falante é a etapa 2, fechada para todos.
+export const naoHumanoFala2412 = (modo: string = DOIS_COM_BICHO_2412): boolean => modo === 'public'
 
 // ── 4. a aparência de quem fala. O papel já provou o adulto na ideia (régua positiva do escritor); o código escreve a idade, sempre de 25 a 80.
 export type Aparencia2412 = { idade: number; genero: 'man' | 'woman' | null; traje: string }
@@ -106,7 +107,7 @@ const ROTULO = /(?:^|[.!?…"”'’]\s*|\n\s*)(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}
 const MULHER = /(?<![\p{L}])(?:female|\p{L}*woman|mother|mom|mum|grandmother|grandma|granny|aunt|wife|widow|lady|bride|stepmother|nun|actress|waitress|stewardess|landlady|maid)(?![\p{L}])/iu
 const HOMEM = /(?<![\p{L}])(?:male|\p{L}*man|father|dad|grandfather|grandpa|granddad|uncle|husband|widower|gentleman|groom|stepfather|monk|priest|landlord|butler)(?![\p{L}])/iu
 /** Quem fala neste roteiro, com a ficha pronta para a folha; ou por que o filme não pode sair falado (a tela conta antes de gastar). */
-export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
+export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, textoDoFilme: string, bicho: { estilizado: boolean } | null = null): { elenco: FichaDePersonagem[] } | { motivo: MotivoDoFilmeFalado2412 } {
   const vozes = secoes.map((s) => String(s?.voiceover ?? '').trim()), marcas = secoes.map((s) => String(s?.pexelsQuery ?? ''))
   const rotulos: string[] = []
   for (const v of vozes) for (const m of v.matchAll(ROTULO)) if (!rotulos.some((r) => r.toLowerCase() === m[1].toLowerCase())) rotulos.push(m[1])
@@ -118,6 +119,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   if (!tempos || lidas.falas.some((l, i) => l.reduce((n, f) => n + f.texto.split(/\s+/).filter(Boolean).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * (tempos[i] ?? 0)))) return { motivo: 'longo' }
   const formas = formasDaIdeia2412(textoDoFilme)
   if (formas.some((f) => mentionsRealPerson(f))) return { motivo: 'conhecida' }
+  if (bicho?.estilizado && rotulos.length > 1) return { motivo: 'muitos' } // KINEO-BICHO-FALA-2412: no desenho, um personagem por filme
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {
@@ -126,14 +128,26 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
     // o aposto do nosso escritor não tem vírgula por dentro: o que vem depois da 1ª é a ação do plano
     const curta = /^[^,]+,\s*[^,]*(?<![\p{N}])\d{2}-year-old\s+[^,\s]+(?:\s+[^,\s]+){1,}/iu.exec(inteira)?.[0] ?? inteira
     const palavra = r.toLowerCase().split(/\s+/).pop() as string
+    const especie = bicho ? especieDaFicha2412(inteira) : null // KINEO-BICHO-FALA-2412: a espécie só pela ficha dele; com idade de gente escrita, é gente
+    if (especie) {
+      const ficha = /^[^,]+,\s*[^,]+/u.exec(inteira)?.[0].trim() ?? inteira
+      elenco.push({ nome: r, nucleo: especie.palavra, tipo: especie.tipo, canonica: ficha, origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(ficha) ? 'woman' : HOMEM.test(ficha) ? 'man' : null })
+      continue
+    }
     elenco.push({ nome: r, nucleo: palavra, tipo: 'humano', canonica: curta.trim(), origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(curta) ? 'woman' : HOMEM.test(curta) ? 'man' : null })
   }
+  if (elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
+  if (elenco.some((f) => f.tipo !== 'humano' && fichaDeFilhote2412(f))) return { motivo: 'menor' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
   if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadePorOutroCaminho2412(f))) return { motivo: 'menor' }
   if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
+  if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
+    if (desenhoFamoso2412(textoDoFilme)) return { motivo: 'conhecida' }
+    if (cenaDeInfancia2412(textoDoFilme)) return { motivo: 'menor' }
+  }
   if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme))) return { motivo: 'conhecida' } // a mesma régua da admissão, que só rodava depois da cobrança
-  const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false)
+  const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false, !!bicho)
   if (quem) return { motivo: quem === 'falante_conhecido' ? 'conhecida' : textoDizMenor2511(lidas.falas.flat().map((l) => l.texto).join(' ')) ? 'menor' : 'sem_descricao' }
   return { elenco }
 }

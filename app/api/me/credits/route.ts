@@ -7,6 +7,7 @@ import { s25Visible, avatarVisible, resolveKineo1Flag, seedance15sVisible } from
 import { h3maxVisible } from '@/lib/engineLaunchAccess' // KINEO-H3MAX-2026-10-13
 import { duracoesCurtasVisible } from '@/lib/engineLaunchAccess' // KINEO-DURACOES-CURTAS-2026-09-29
 import { estrelaVisible } from '@/lib/engineLaunchAccess' // KINEO-ESTRELA-DO-FILME-2026-09-29
+import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { readKineo1Access } from '@/lib/kineo1Access'
 import { s25LiberadoNaTela } from '@/lib/s25Access' // KINEO-S25-ABRE-2026-10-06
 import { isActivePartner } from '@/lib/partnerAccess' // KINEO-PARCEIRO-ABRE-TUDO-2026-10-09
@@ -66,5 +67,5 @@ export async function GET() {
   // de leitura = false. `parceiro` vai à tela para o tile "Business ad" do /studio abrir o assistente como para o assinante.
   const parceiro = await isActivePartner(user.id, plan)
   const s25Liberado = s25LiberadoNaTela(user.email, plan, parceiro)
-  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan })
+  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan, ...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {}) /* KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo */ })
 }

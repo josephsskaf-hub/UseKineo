@@ -1,6 +1,7 @@
 // Run this in Supabase SQL editor if `video_credits` doesn't exist:
 // ALTER TABLE profiles ADD COLUMN IF NOT EXISTS video_credits integer DEFAULT 2;
 
+import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { NextResponse } from 'next/server'
 import { retryOwnReadOnSkew } from '@/lib/jwtSkewFallback'
 import { CREDITS_READ_FAILED_FIELD } from '@/lib/creditsReadFailure'
@@ -320,6 +321,7 @@ export async function GET(req: Request) {
             : trialActive
               ? 'creator'
               : 'free',
+      ...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {}), // KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo
     })
   } catch (err) {
     console.error('[credits GET] unexpected:', err)

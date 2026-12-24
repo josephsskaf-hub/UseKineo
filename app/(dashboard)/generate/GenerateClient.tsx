@@ -5,7 +5,7 @@ import { castingIdea } from '@/lib/cinematic/characterContinuity'
 
 import { PREMIO_POR_POST_ANTIGO_0712 } from '@/lib/premioPorPostAntigo0712'
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
-import { characterVoiceAvailable, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
+import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue, type PreviewStyle } from '@/lib/cinematic/characterVoiceAvailable'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -1281,6 +1281,7 @@ export default function GenerateClient({
   filmLook: initialFilmLook,
   publicLookEntry: initialPublicLookEntry = false,
   initialVoiceMode,
+  cartoonTalk = false,
   sameFilmOfferEnabled = false,
   fluxoA = false,
 }: {
@@ -1307,6 +1308,8 @@ export default function GenerateClient({
   filmLook?: FilmLook
   publicLookEntry?: boolean
   initialVoiceMode?: FilmVoiceMode
+  /** KINEO-BICHO-FALA-2412 — a conta tem a chave do personagem de desenho que fala; resolvido no servidor. */
+  cartoonTalk?: boolean
   sameFilmOfferEnabled?: boolean
   /** O fluxo em tela cheia (FLUXO_A_RELEASE), resolvido no servidor. Muda só o desenho. */
   fluxoA?: boolean
@@ -3151,7 +3154,7 @@ export default function GenerateClient({
   function voiceAvailableForFilm(seconds: number, text: string): boolean {
     const original = ideiaDoRoteiroRef.current
     const styleText = original?.roteiro === text.trim() ? text + '\n' + original.ideia : text
-    return filmVoiceEnabled() && characterVoiceAvailable(seconds, language, styleText + '\n' + previewStyleCue(resumedStyle(text)), filmLook, Boolean(kidsCartoonId))
+    return filmVoiceEnabled() && characterVoiceAvailable(seconds, language, styleText + '\n' + previewStyleCue(resumedStyle(text)), filmLook, Boolean(kidsCartoonId), '', cartoonTalk)
   }
 
   function voiceForFilm(seconds: number, text: string): FilmVoiceMode {
@@ -17464,7 +17467,7 @@ export default function GenerateClient({
           {/* feat/ui-polish — Language selector removed: English-only channel.
               `language` state stays 'en' (default) and is still sent to the API. */}
 
-          {filmVoiceEnabled() && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailableForFilm(duration, prompt)} disabled={phase !== 'idle'} />}
+          {filmVoiceEnabled() && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailableForFilm(duration, prompt)} disabled={phase !== 'idle'} {...(cartoonTalk && drawnFilm2412(prompt, filmLook) ? { drawn: true } : {})} />}
 
           {/* Push #266 — Media & Quality selector removed from Cinematic mode.
               Quality is fixed at 'basic_ai' (the default) — no user choice needed. */}

@@ -28,6 +28,7 @@ import { paisDaListaConfirmado, paisDoRequest } from '@/lib/freeFilmPolicy'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { sameFilmReleased } from '@/lib/growth/ofertaMesmoFilme0712'
 import { readKineo1Access } from '@/lib/kineo1Access'
+import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { resolveKineo1Flag, seedance15sVisible } from '@/lib/engineLaunchAccess' // KINEO-ENTRADA-SEEDANCE15-2026-09-29: seedance15 = a entrada nova
 import { trialFingerprintFromHeaders } from '@/lib/trialFingerprint'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -343,6 +344,7 @@ export default async function StudioCreatePage({ searchParams }: StudioCreatePag
         {...(sameFilmReleased(contaDaCasaExata(user.email)) && paisDaListaConfirmado(paisDoRequest(headers())) ? { sameFilmOfferEnabled: true } : {})}
         {...(filmLook ? { filmLook, publicLookEntry: searchParams?.look_source === 'create_film' } : {})}
         {...(initialVoiceMode ? { initialVoiceMode } : {})}
+        {...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})}
       />
     </Suspense>
   )
