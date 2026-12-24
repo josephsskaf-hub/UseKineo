@@ -75,6 +75,7 @@ export function filmesEmVooDasClaims(input: {
     const renderId = typeof m.render_id === 'string' ? m.render_id.trim() : ''
     if (renderId && prontos.has(renderId)) continue
     if (m.quality_rejection || m.scene_retry) continue
+    if (m.scene_failure_finalizer) continue // KINEO-DIALOGO-VIRA-FALA-2412 — a trava do estorno não é montagem: o filme já terminou sem entrega
     if (morreu(id, t)) continue
     if (!saida.has(id)) saida.set(id, { id, started_at: new Date(Math.min(t, nasceuEm.get(id) ?? t)).toISOString(), stage: 'final_cut' })
   }

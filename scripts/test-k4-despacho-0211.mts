@@ -110,6 +110,9 @@ ok(KLING4_TRIAL_FALLBACK_AFTER_MS === 8 * 60_000, '2 relógio do filme GRÁTIS i
   // KINEO-MOTORES-GUIAS-0812 [CEO 08/12] — os guias K1, K2, K3, K4, K7 no texto do plano (lib/kling4Trial.ts, só com timing.casaExata0812 === true) passam só
   // pelo recibo EXATO desta entrega; sem casaExata0812 = byte a byte, provado em scripts/test-motores-guias-0812.mjs
   try { const f = 'lib/kling4Trial.ts'; if (deltaMotoresGuias0812Exato(readFileSync(join(raiz, f), 'utf8'), execFileSync('git', ['show', `origin/main:${f}`], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 }), f)) diffGratis = diffGratis.split(/\r?\n/).filter((x) => x.trim() && x.trim() !== f).join('\n') } catch { /* sem recibo = o arquivo continua no diff */ }
+  // KINEO-DIALOGO-VIRA-FALA-2412 — só o nome do fim 'fala_perdida' na lista de tipos (nenhum código roda); o comportamento é provado em scripts/test-fala-perdida-2412.mjs
+  { const f = 'lib/kling4TrialAsyncStatus.ts', limpa = (x) => x.replace(/\r\n/g, '\n'), agora = limpa(readFileSync(join(raiz, f), 'utf8')), tipo = " | 'fala_perdida' // KINEO-DIALOGO-VIRA-FALA-2412"
+    if (agora.split(tipo).length === 2 && agora.replace(tipo, '') === limpa(execFileSync('git', ['show', `origin/main:${f}`], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 << 20 }))) diffGratis = diffGratis.split(/\r?\n/).filter((x) => x.trim() && x.trim() !== f).join('\n') }
   for (const file of Object.keys(referenceReceipt)) {
     const before = execFileSync('git',['show','origin/main:' + file],{cwd:raiz,encoding:'utf8'})
     const after = readFileSync(join(raiz,file),'utf8')

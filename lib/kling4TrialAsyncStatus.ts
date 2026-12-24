@@ -10,7 +10,7 @@ export const KLING4_TRIAL_FALLBACK_AFTER_MS = KLING4_TRIAL_TIMEOUT_MS
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim }
 type PollResult = { status: 'pending' | 'processing' | 'done' | 'failed'; url: string | null }
 export type Kling4TrialAdvance = {
-  kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty'
+  kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' // KINEO-DIALOGO-VIRA-FALA-2412
   claim: CinematicClaim
   url?: string
 }
