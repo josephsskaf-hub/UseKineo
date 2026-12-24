@@ -152,7 +152,8 @@ export async function GET(req: NextRequest) {
   // regra, é a MESMA fonte. Sem esse corte, a coorte cresceria para sempre
   // (todo trial que já existiu) e, passados 1000 deles, linhas terminais
   // antigas empurrariam para fora da página justo quem acabou de vencer.
-  const cohortSelect = 'id, trial_status, trial_ends_at, trial_credits_used'
+  // trial_credits_granted: each account's own cap decides who is due; without it, accounts still inside their cap take the places of the run.
+  const cohortSelect = 'id, trial_status, trial_ends_at, trial_credits_used, trial_credits_granted'
   const terminalFilter = `(${TRIAL_TERMINAL_STATUSES.join(',')})`
   const readCohort = () =>
     readAll(() => db
@@ -191,8 +192,12 @@ export async function GET(req: NextRequest) {
     // um trial ativado nesse intervalo produziria count=1/rows=0 legítimo —
     // alarme falso de hora em hora corrói a confiança no alarme verdadeiro.
     const retry = await readCohort()
+    if (retry.error) {
+      console.error('[trial-downgrade] cohort re-read failed:', retry.error.message)
+      return NextResponse.json({ error: 'cohort_query_failed' }, { status: 500 })
+    }
     open = retry.data ?? []
-    if (!retry.error && open.length === 0) {
+    if (open.length === 0) {
       console.error(
         `[trial-downgrade] COHORT READ MISMATCH: count=${cohortCount} rows=0 em 2 leituras — leitura vazia com banco cheio`,
       )
