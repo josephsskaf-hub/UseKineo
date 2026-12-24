@@ -9,7 +9,7 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 const HOME = 'components/homeZero/'
 const F = {
-  opening: HOME + 'Abertura.tsx', create: HOME + 'Criar.tsx', steps: HOME + 'Passos.tsx', wall: HOME + 'Parede.tsx', plans: HOME + 'Planos.tsx',
+  opening: HOME + 'Palco.tsx', create: HOME + 'Criar.tsx', steps: HOME + 'Passos.tsx', wall: HOME + 'Parede.tsx', plans: HOME + 'Planos.tsx',
   home: HOME + 'HomeZero.tsx', hooks: HOME + 'emCena.ts', css: HOME + 'homeZero.css', label: HOME + 'Rotulo.tsx',
   scenes: 'lib/home/homeZeroCenas.ts', films: 'lib/home/homeZeroParede.ts', text: 'lib/home/homeZeroTexto.ts',
   cast: 'lib/kidsCartoon/kidsCartoon.ts', box: 'components/home/HomeIdeaBox.tsx', landing: 'app/KineoLanding.tsx', page: 'app/page.tsx', bridge: 'lib/growth/homeReferralBridge.ts',
@@ -290,7 +290,7 @@ const broken = [
   [F.cast, "originals/otto.webp", "originals/ottto.webp", /missing file/],
   [F.cast, "bright yellow hooded raincoat", "red coat", /sheet tilly/],
   [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
-  [F.opening, '!signedIn && SHOWCASE_FREE_FILM_LINE', 'SHOWCASE_FREE_FILM_LINE', /account sees no visitor line/],
+  [F.opening, '!signedIn && daPagina?.gratis', 'daPagina?.gratis', /account sees no visitor line/],
   [F.opening, 'data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}', 'data-home-free="">{"1st film free"}', /free film by the button/],
   [F.plans, 'TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS', 'TIER_CREDITS[tier] / 5', /shorts starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],

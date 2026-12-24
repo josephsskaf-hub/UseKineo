@@ -42,6 +42,8 @@ export async function GET(request: Request) {
     const value = params.get(key)
     if (value && /^[A-Za-z0-9._~-]{1,100}$/.test(value)) editorParams.set(key, value)
   }
+  // Quem escolheu Cartoon na abertura da página cai no editor com o visual de desenho.
+  if (params.get('look') === 'animated3d') editorParams.set('look', 'animated3d')
   const editor = publicCreateCtaHref('/studio?' + editorParams)
   const response = NextResponse.redirect(editor.startsWith('/create/film?') ? new URL(editor, request.url) : target, 303)
   for (const [key,value] of Object.entries(HEADERS)) response.headers.set(key,value)

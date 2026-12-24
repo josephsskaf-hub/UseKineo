@@ -54,7 +54,7 @@ function check(slug) {
   } else {
     assert.ok(answers.includes(`${STARTER_CREDITS} credits for ${STARTER_MONTH}`))
     assert.ok(answers.includes(`${cost(60)} credits`) && answers.includes(`${4 * cost(15)} credits`))
-    assert.ok(shown.includes('Exact script') && shown.includes('Open in the Film editor'))
+    assert.ok(shown.includes('Exact script') && shown.includes(slug === 'text-to-video' ? '>Generate video<' : 'Open in the Film editor'))
     assert.doesNotMatch(plain, /A written next episode/)
     const links = [...shown.matchAll(/href="(\/signup\?[^"]+)"/g)].map(m => new URL(m[1].replaceAll('&amp;', '&'), 'https://www.usekineo.com'))
     assert.ok(links.length >= 2)

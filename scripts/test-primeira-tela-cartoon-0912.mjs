@@ -107,12 +107,13 @@ async function verify(overrides = {}) {
   // R1 (página inteira): topo -> .nc-hero com <h1> e caixa -> .nc-below -> ChatgptCitaAnswer0712 -> FAQ/JSON-LD
   const pageHtml = renderFullPage(overrides)
   const topoIdx = pageHtml.indexOf('data-pagina-clara="topo"')
-  const heroIdx = pageHtml.indexOf('class="niche-cartoon nc-hero"')
+  // A página abre com a primeira tela da home (AberturaDaPagina); o `.nc-hero` sem `cenas` continua sendo o do componente sozinho.
+  const heroIdx = pageHtml.indexOf('data-cena="home"')
   const h1Idx = pageHtml.indexOf('<h1 id="cartoon-hero-title">AI 3D Cartoon Shorts Generator</h1>')
   const composerIdx = pageHtml.indexOf('id="niche-cartoon-idea"')
   const belowIdx = pageHtml.indexOf('class="nc-below"')
   const citaIdx = pageHtml.indexOf('data-kineo="chatgpt-cita-0712"')
-  assert.ok(topoIdx > 0 && heroIdx > topoIdx, 'R1 .nc-hero abre logo após o topo da página')
+  assert.ok(topoIdx > 0 && heroIdx > topoIdx, 'R1 a abertura vem logo após o topo da página')
   assert.ok(h1Idx > heroIdx && composerIdx > h1Idx && belowIdx > composerIdx, 'R1 ordem: H1 -> caixa acima da dobra -> planos abaixo')
   assert.ok(citaIdx > heroIdx && citaIdx > belowIdx, 'R1 ChatgptCitaAnswer0712 preservado depois da dobra')
   assert.ok(pageHtml.includes('"@type":"FAQPage"'), 'R4 JSON-LD FAQPage preservado')
@@ -179,7 +180,7 @@ function sub(file, from, to) {
 
 const MUTANTS = [
   ['M1 remove look=animated3d do href -> falha R3', sub(OFFER, "q.set('look', 'animated3d')", '')],
-  ['M2 remove look: animated3d do rascunho -> falha R3', sub(OFFER, "look: 'animated3d', dialogue: null", 'dialogue: null')],
+  ['M2 remove look: animated3d do rascunho -> falha R3', sub(OFFER, "{ look: 'animated3d' as const }", '{}')],
   ['M3 volta rótulo para Try my first film -> falha R1', sub(OFFER, "'Make my free cartoon-style film →'", "'Try my first film →'")],
   ['M4 põe See Cartoon plans dentro de .nc-hero em país elegível -> falha R2', sub(OFFER, '<div className="nc-composer-row">', '<div className="nc-composer-row"><a href="#plans">See Cartoon plans</a>')],
   ['M5 vaza preço literal $9 -> falha R4', sub(OFFER, 'Open the paid Cartoon editor →', 'Open the paid Cartoon editor ($9) →')],

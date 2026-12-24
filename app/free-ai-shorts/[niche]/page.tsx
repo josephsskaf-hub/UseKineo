@@ -29,7 +29,6 @@ import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
 import TrechosDaCasa from '@/components/seo/TrechosDaCasa'
 import { DESENHOS } from '@/lib/home/vitrineKineo'
-import { capaZero, cenaZero, videoZero } from '@/lib/home/homeZeroCenas'
 import { CREATE_EXAMPLES } from '@/lib/create/tabs'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
@@ -558,9 +557,7 @@ export function generateMetadata({ params }: { params: { niche: string } }): Met
 }
 
 const CARD = { background: '#FFFFFF', border: '1px solid rgba(14,17,22,0.08)' }
-const raposinha = cenaZero('raposinha')!
 /** A abertura do desenho: Lumi, o mesmo filme da abertura da home. */
-const cartoonFilm = { wide: videoZero('raposinha'), wideStill: capaZero('raposinha'), tall: videoZero('raposinha', true), tallStill: capaZero('raposinha', true), focus: raposinha.foco, tallFocus: raposinha.focoCelular }
 const cartoonClips = ['leo', 'fynn', 'mia', 'ollie'].map(id => DESENHOS.find(d => d.id === id)!).map(({ id, title, poster, trecho }) => ({ id, title, poster, trecho }))
 const lumi = CREATE_EXAMPLES.cartoon.find(example => example.id === 'raposa-lanterna')
 // O mesmo filme de Lumi na versão de 720 de largura.
@@ -708,7 +705,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           ideas={n.ideas}
           example={cartoonExample}
           heading={<h1 id="cartoon-hero-title">{n.h1}</h1>}
-          film={cartoonFilm}
+          cenas
         />
       )}
       {isCartoon ? cartoonBody : <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 18px 64px' }}>

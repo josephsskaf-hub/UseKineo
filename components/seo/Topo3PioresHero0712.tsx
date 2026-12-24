@@ -84,13 +84,13 @@ export default function Topo3PioresHero0712({
     </div>
   )
 
-  // As aberturas de /how-much-do-youtube-shorts-pay e /cheapest-ai-shorts-maker são a do filme em tela cheia: aqui só a caixa de
-  // ideia. O resto do cartão (título, frase, oferta e filme de exemplo) desce para Topo3PioresProof.
+  // /how-much-do-youtube-shorts-pay e /cheapest-ai-shorts-maker abrem com a primeira tela da home, que já traz título e caixa.
+  // O resto do cartão (título, frase, oferta e filme de exemplo) desce para Topo3PioresProof.
   if (soCaixa) return (
-    <section className={formFirst ? 'cena-pedido' : 'cena-pedido cena-modos'} aria-labelledby={`tp0712-title-${pageKey}`} data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
+    <div data-kineo="topo-3-piores-0712" data-topo-page={pageKey}>
       <style data-topo-3-piores-0712="" dangerouslySetInnerHTML={{ __html: TOPO_3_PIORES_CSS }} />
       <div className="tp0712-form-slot" data-kineo={formFirst ? 'shorts-pay-idea-first' : undefined}>{children}</div>
-    </section>
+    </div>
   )
 
   return (

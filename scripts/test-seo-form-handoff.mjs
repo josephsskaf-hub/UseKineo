@@ -104,7 +104,7 @@ const priorHtml = renderToStaticMarkup(React.createElement(priorForm))
 ok(priorHtml.includes('action="/signup"') && priorHtml.includes('method="get"') && priorHtml.includes('name="create_intent"'), 'rollback restores the resilient signup handoff')
 const experimentHtml = renderToStaticMarkup(React.createElement(realTopicForm, { reviewInStudio: true }))
 ok(experimentHtml.includes('action="/api/citations/film-entry"') && experimentHtml.includes('method="get"'), 'only explicit review opt-in uses the server entry')
-ok(topicForm.indexOf('name="prompt"') < topicForm.indexOf('name="create_intent"'), 'visible work and creation intent share the same form')
+ok(/<form\b(?:(?!<\/form>)[\s\S])*name="prompt"(?:(?!<\/form>)[\s\S])*name="create_intent"/.test(priorHtml), 'visible work and creation intent share the same form')
 
 const cta = read('components/OrganicCtaLink.tsx')
 ok(cta.includes("analyticsEvent?: 'organic_cta_clicked' | 'organic_handoff_opened'"), 'shared CTA distinguishes a handoff from an exit')

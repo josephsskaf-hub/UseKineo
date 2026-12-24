@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { trackClosedEvent } from '@/lib/analytics'
 import { ORGANIC_FILM_BOX_EXPOSURE, ORGANIC_FILM_BOX_VARIANT, type OrganicFilmBoxPage } from '@/lib/growth/organicFilmBox0212'
-import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
+import TopicGeneratorForm, { type CaixaDeTema } from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import {
   getTextToVideoInputMode,
   TEXT_TO_VIDEO_CAMPAIGN,
@@ -36,7 +36,7 @@ const FORM_COPY = {
   },
 } as const
 
-export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, deferUntimedIdeaToFilm = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; deferUntimedIdeaToFilm?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string }) {
+export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO_CAMPAIGN, placement = 'hero_form', preserveHandoffForSignedIn = false, deferUntimedIdeaToFilm = false, topicOptions, renderInput, exposurePage, exposureVariant = ORGANIC_FILM_BOX_VARIANT, desenha }: { formId: string; campaign?: string; placement?: string; preserveHandoffForSignedIn?: boolean; deferUntimedIdeaToFilm?: boolean; topicOptions?: ComponentProps<typeof TopicGeneratorForm>; renderInput?: (mode: { scriptMode: 'ai' | 'verbatim' }) => ReactNode; exposurePage?: OrganicFilmBoxPage; exposureVariant?: string; desenha?: (caixa: CaixaDeTema, modo: { roteiro: boolean; troca: () => void }) => ReactNode }) {
   const [inputMode, setInputMode] = useState<TextToVideoInputMode>('idea')
   const selected = getTextToVideoInputMode(inputMode)
   const isFinishedScript = selected.id === 'finished_script'
@@ -61,6 +61,28 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
       document.removeEventListener('visibilitychange', record)
     }
   }, [exposurePage, exposureVariant])
+
+  const form = (
+      <TopicGeneratorForm
+        {...topicOptions}
+        reviewInStudio={!!topicOptions}
+        campaign={campaign}
+        source={topicOptions?.source ?? campaign}
+        placement={placement}
+        preserveHandoffForSignedIn={preserveHandoffForSignedIn}
+        formId={formId}
+        examples={isFinishedScript ? [] : topicOptions?.examples ?? IDEA_EXAMPLES}
+        scriptMode={selected.scriptMode}
+        duration={topicOptions ? topicOptions.duration : selected.duration}
+        deferUntimedIdeaToFilm={deferUntimedIdeaToFilm && !isFinishedScript && !topicOptions}
+        initialTopic={isFinishedScript ? '' : topicOptions?.initialTopic}
+        analyticsVariant={topicOptions?.analyticsVariant ?? TEXT_TO_VIDEO_INTENT_VARIANT}
+        marginTop={topicOptions?.marginTop ?? 10}
+        copy={isFinishedScript ? FORM_COPY.finished_script : topicOptions?.copy ? { ...topicOptions.copy, label: "What's your film about?" } : FORM_COPY.idea}
+        desenha={desenha && (caixa => desenha(caixa, { roteiro: isFinishedScript, troca: () => setInputMode(isFinishedScript ? 'idea' : 'finished_script') }))}
+      />
+  )
+  if (desenha) return form
 
   return (
     <section
@@ -120,25 +142,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
         </div>
       </div>
 
-      {renderInput ? renderInput({ scriptMode: selected.scriptMode }) : (
-      <TopicGeneratorForm
-        {...topicOptions}
-        reviewInStudio={!!topicOptions}
-        campaign={campaign}
-        source={topicOptions?.source ?? campaign}
-        placement={placement}
-        preserveHandoffForSignedIn={preserveHandoffForSignedIn}
-        formId={formId}
-        examples={isFinishedScript ? [] : topicOptions?.examples ?? IDEA_EXAMPLES}
-        scriptMode={selected.scriptMode}
-        duration={topicOptions ? topicOptions.duration : selected.duration}
-        deferUntimedIdeaToFilm={deferUntimedIdeaToFilm && !isFinishedScript && !topicOptions}
-        initialTopic={isFinishedScript ? '' : topicOptions?.initialTopic}
-        analyticsVariant={topicOptions?.analyticsVariant ?? TEXT_TO_VIDEO_INTENT_VARIANT}
-        marginTop={topicOptions?.marginTop ?? 10}
-        copy={isFinishedScript ? FORM_COPY.finished_script : topicOptions?.copy ? { ...topicOptions.copy, label: "What's your film about?" } : FORM_COPY.idea}
-      />
-      )}
+      {renderInput ? renderInput({ scriptMode: selected.scriptMode }) : form}
     </section>
   )
 }

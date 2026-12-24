@@ -32,7 +32,7 @@ html .kpl{--kpl-bg:#050607!important;--kpl-card:#0f1214!important;--kpl-text:#ee
 /* A barra é a da home. Sobre filme ela é transparente; em página de texto, sólida. */
 .kpl>.kpl-topo{display:contents}
 .kpl>.kpl-topo>.hz{display:block;height:0;overflow:hidden}
-html .kpl:not(:has(:is(.cena-abre,[data-cena=abre])))>.kpl-topo.klp.edition-home:has(.hz)>nav{background:rgba(5,6,7,.93)!important}
+html .kpl:not(:has(:is(.cena-abre,[data-cena])))>.kpl-topo.klp.edition-home:has(.hz)>nav{background:rgba(5,6,7,.93)!important}
 
 @media (max-width:560px){html .kpl>.kpl-topo.klp.edition-home:has(.hz)>nav .nav-right{gap:4px}html .kpl>.kpl-topo.klp.edition-home:has(.hz)>nav .nav-right>.btn-w{padding:0 12px!important;font-size:14px!important}html .kpl>.kpl-topo.klp.edition-home:has(.hz)>nav .nav-right .nav-login{font-size:14px}}
 @media (max-width:380px){html .kpl>.kpl-topo.klp.edition-home:has(.hz)>nav .logo{font-size:0!important;gap:0!important}}
@@ -90,6 +90,21 @@ html .kpl [data-pagina-clara=cards] .k3c-title{font-size:clamp(28px,2.6vw,42px)!
 @media (max-width:760px){.kpl [data-pagina-clara=cards] .k3c-grid{display:grid;margin:0;padding:0;overflow:visible}.kpl [data-pagina-clara=cards] .k3c-card{width:auto;max-width:none}}
 .kpl [data-pagina-clara=vitrine] figure>div{border:0!important;box-shadow:none!important;border-radius:24px!important}
 .kpl :is(a,button,summary,textarea,input,select):focus-visible{outline:2px solid var(--sp-action)!important;outline-offset:4px}
+
+/* ── A primeira tela da home (AberturaDaPagina.tsx): só o título pequeno, a frase, a escolha do roteiro e a prévia são daqui ── */
+/* Como na home: com o botão grande na tela, a barra não repete o caminho dele. */
+html .kpl:has([data-cena=home])>.kpl-topo.klp.edition-home:has(.hz)>nav:not([data-hz]) .nav-right>.btn-w:not(:focus-visible){display:none!important}
+html .kpl .klp.cena-home .hz .hz-abre{margin-top:calc(-1*var(--opening-chrome))!important}
+html .kpl .cena-home h1{max-width:none!important;margin:0!important;font-size:clamp(19px,1.45vw,27px)!important;line-height:1.2!important;letter-spacing:-.03em!important;text-wrap:balance}
+html .kpl .cena-home .cena-lead{max-width:none!important;margin:5px 0 18px!important;font-size:clamp(15px,1vw,18px)!important;line-height:1.4!important;color:#d3dade!important}
+html .kpl .klp.cena-home .hz .hz-vai[type=submit]{min-height:0;height:62px;padding:0 34px 0 38px!important;font-size:20px!important;background:var(--luz)!important;color:#0a0d0f!important;box-shadow:none!important}
+html .kpl .klp.cena-home .hz .cena-roteiro{min-height:44px;font-size:16px;font-weight:600;opacity:.86;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:6px}
+html .kpl .klp.cena-home .hz .cena-roteiro:hover{opacity:1;text-decoration-color:var(--luz)}
+html .kpl .klp.cena-home .hz .hz-erro :is(a,button){color:inherit;text-decoration:underline;text-underline-offset:4px}
+.kpl .cena-previa{width:min(1100px,calc(100vw - 24px));max-width:none;margin:auto;padding:0;border:0;border-radius:24px;overflow:hidden;background:#000;color:#eef1f3}
+.kpl .cena-previa::backdrop{background:rgba(3,5,6,.86)}
+.kpl .cena-previa video{display:block;width:100%;max-height:82vh;max-height:82svh;background:#000}
+html .kpl .klp.cena-home .hz .cena-previa>button{position:absolute;inset-inline-end:12px;top:12px;z-index:1;width:44px;height:44px;border-radius:999px;background:rgba(5,6,7,.62);font-size:26px;line-height:1}
 
 /* ── Cenas: a abertura com filme em tela cheia, blocos soltos no preto e perguntas fechadas ── */
 .kpl .cena-filme{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#050607}
@@ -201,24 +216,6 @@ html .kpl.kpl.kpl .cena-bloco [data-google-creator-door] a{min-height:44px;paddi
 .kpl .cena-fim{position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;width:100%;min-height:min(100svh,920px);margin-top:clamp(70px,12vh,150px);padding:0 var(--g) clamp(54px,10vh,110px);text-align:start;overflow:hidden}
 .kpl .cena-fim .cena-filme::after{background:linear-gradient(0deg,#050607 0,rgba(5,6,7,.5) 34%,transparent 60%,#050607 100%),linear-gradient(90deg,rgba(5,6,7,.7),transparent 62%)}
 html .kpl .cena-fim h2{max-width:16ch;font-size:clamp(40px,6vw,104px)!important;line-height:.98!important}
-/* Ideia ou roteiro pronto: duas palavras finas em cima da caixa. O rótulo e a ajuda continuam para leitor de tela. */
-.kpl .cena-modos{position:relative}
-html .kpl .cena-modos [data-citation-film-controls-2411],html .kpl .cena-modos [data-citation-film-controls-2411]>div{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
-.kpl .cena-modos :is(form label,p[id$="-mode-heading"]),.kpl .cena-modos button[aria-pressed] span+span{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.kpl .cena-modos [role=group]{display:flex!important;gap:0 26px!important;margin:0!important;grid-column:1/-1;grid-row:1}
-html .kpl .cena-modos button[aria-pressed]{flex:none;min-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#c5ccd0!important;font:inherit;font-size:16px!important;font-weight:500!important;letter-spacing:-.015em;cursor:pointer}
-html .kpl .cena-modos button[aria-pressed] span{font-size:inherit!important;font-weight:inherit!important}
-html .kpl .cena-modos button[aria-pressed=true]{color:var(--sp-text)!important;font-weight:600!important;text-decoration:underline;text-decoration-color:var(--sp-action);text-decoration-thickness:2px;text-underline-offset:8px}
-html .kpl .cena-modos button[aria-pressed]:hover{color:var(--sp-action)!important}
-.kpl .cena-modos form>textarea{grid-column:1;grid-row:2;scrollbar-width:none}
-.kpl .cena-modos form:has(>[role=group]){max-width:900px}
-.kpl .cena-modos form:has(>[role=group])>textarea{field-sizing:content;min-height:92px!important;max-height:190px;line-height:1.4}
-/* Caixa do editor de filme (ArrivalIdeaForm): "Start blank" aparece quando a pessoa entra na caixa. */
-.kpl .cena-modos form:has(>[role=group])>div:not([role=group]){grid-column:1/-1;grid-row:1;justify-self:end;margin:0}
-.kpl .cena-modos form>div:not([role=group])>button{min-height:44px!important;font-size:15px!important;font-weight:500!important;opacity:0;pointer-events:none;transition:opacity .2s}
-.kpl .cena-modos form:focus-within>div:not([role=group])>button{opacity:1;pointer-events:auto}
-.kpl .cena-modos #arrival-help{grid-column:1/-1;margin-top:10px;font-size:15px!important;color:#c5ccd0!important}
-.kpl .cena-modos form:has(>[role=group]>button:first-child[aria-pressed=true]):not(:has(textarea[aria-invalid=true])) #arrival-help{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Abaixo da abertura */
 .kpl .cena-bloco>.cena-resposta{max-width:32ch;margin-top:0!important;font-size:clamp(28px,3vw,50px)!important;font-weight:600;line-height:1.1!important;letter-spacing:-.045em;color:var(--sp-text)!important;text-wrap:balance}
 .kpl .cena-bloco .cena-nota a{color:var(--sp-text);font-weight:500}
@@ -286,8 +283,12 @@ html .kpl-topo3-0712.kpl.kpl a:is([style*="solid #48484a"],[style*="solid rgb(72
   .kpl .cena-bloco>div>table:not(.cena-tabela) :is(th,td){padding:17px 0 17px 6px!important;font-size:16px!important}
   .kpl .cena-bloco>div>table:not(.cena-tabela) :is(th,td):first-child{padding-left:0!important}
   .kpl .cena-trechos video{border-radius:20px}
-  .kpl .cena-modos form>textarea{grid-column:1}
-  .kpl .cena-modos form>button[type=submit]{min-height:56px!important}
+}
+@media (max-width:860px){
+  html .kpl .cena-home h1{font-size:17px!important}
+  html .kpl .cena-home .cena-lead{margin:4px 0 14px!important}
+  html .kpl .klp.cena-home .hz .hz-vai[type=submit]{height:60px}
+  .kpl .cena-home .cena-roteiro{width:100%;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){.kpl .cena-vai,.kpl .cena-filme video{transition:none}}
 `

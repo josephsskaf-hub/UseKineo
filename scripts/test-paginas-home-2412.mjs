@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { offlineModules, React, renderToStaticMarkup, source } from './gpt24h-offline-support.mjs'
+import { createRequire } from 'node:module'
+const { loader } = createRequire(import.meta.url)('../docs/recreate-0911/test-recreate.cjs')
 
 const CARTOON = 'app/free-ai-shorts/[niche]/page.tsx'
 const PAY = 'app/how-much-do-youtube-shorts-pay/page.tsx'
@@ -35,7 +37,7 @@ const story = mount(TEXT, { params: { slug: 'story-videos' } })
 for (const [name, html, folds] of [['cartoon', cartoon, 8], ['pay', pay, 8], ['cheap', cheap, 6], ['text', text, 5]]) {
   assert.equal((html.match(/<h1\b/g) || []).length, 1, `${name}: um H1`)
   assert.ok(html.includes('data-pagina-clara="topo"'), `${name}: barra da home`)
-  assert.ok(html.includes('class="cena-filme"'), `${name}: filme em tela cheia`)
+  assert.equal((html.match(/class="hz-abre"/g) || []).length, 1, `${name}: a primeira tela da home`)
   assert.ok(html.includes('class="cena-fim"'), `${name}: cena de fecho`)
   // A pergunta fecha na tela, nunca no HTML: buscador e leitor de tela recebem o texto inteiro.
   assert.ok((html.match(/<details class="cena-dobra"><summary>/g) || []).length >= folds, `${name}: perguntas em details`)
@@ -49,19 +51,100 @@ for (const [name, html, folds] of [['cartoon', cartoon, 8], ['pay', pay, 8], ['c
 for (const id of ['cartoon-idea', 'cartoon-plans', 'why-cartoon-shorts', 'lumi-series']) assert.equal(cartoon.split(`id="${id}"`).length, 2, `âncora única #${id}`)
 assert.ok(cartoon.includes('href="#cartoon-idea"') && pay.includes('href="#payout-start-a-short"') && pay.includes('id="payout-start-a-short"'))
 
-// Primeira tela das duas páginas: título, uma frase, a escolha ideia ou roteiro, a caixa e o botão. Oferta, preço,
-// planos e exemplos ficam depois da dobra, e a escolha do roteiro continua lá.
+// Primeira tela: a da home. Título pequeno e uma frase no vidro, a frase da cena na caixa vazia, um botão, as abas e as quatro
+// miniaturas. Oferta com preço, planos e textos longos ficam depois da dobra, no mesmo HTML para todo mundo.
 const palavras = html => html.replace(/<style[\s\S]*?<\/style>|<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-const abertura = html => html.slice(html.indexOf('<section class="cena-abre'), html.indexOf('class="cena-bloco'))
-for (const [name, html, cena, modos] of [['cheap', cheap, 'astronauta', ['An idea or topic', 'A finished script']], ['text', text, 'carro', ['Story idea', 'Use my script']]]) {
-  const hero = abertura(html)
-  assert.ok(hero.length > 500 && hero.includes(`/home-zero/${cena}`), `${name}: cena própria`)
+const abertura = html => html.slice(html.indexOf('<div class="cena-home'), Math.min(...['class="cena-bloco', 'class="nc-below"'].map(c => html.indexOf(c)).filter(n => n > 0)))
+const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
+const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
+for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'starter_shorts_pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
+  const hero = abertura(html), cenas = CENAS_ZERO.filter(c => c.tipo === tipo)
+  assert.ok(hero.length > 1500 && html.indexOf('<div class="cena-home') < html.indexOf('<h1'), `${name}: a abertura vem primeiro`)
+  const [, titulo] = hero.match(/aria-labelledby="([\w-]+)"/)
+  assert.ok(hero.includes(`<h1 id="${titulo}">`) && !/<h1[^>]*hz-leitor/.test(hero), `${name}: título visível`)
+  assert.equal((hero.match(/class="[^"]*cena-lead"/g) || []).length, 1, `${name}: uma frase`)
   assert.equal((html.match(/<form\b/g) || []).length, 1, `${name}: uma caixa só`)
-  assert.ok(hero.includes('<form') && hero.includes('<textarea') && hero.includes('type="submit"'), `${name}: caixa na abertura`)
-  assert.equal((hero.match(/class="cena-lead"/g) || []).length, 1, `${name}: uma frase`)
-  for (const modo of modos) assert.ok(palavras(hero).includes(modo), `${name}: escolha ${modo}`)
-  assert.equal((hero.match(/aria-pressed="(?:true|false)"/g) || []).length, 2, `${name}: duas abas`)
-  assert.doesNotMatch(palavras(hero), /\$\s?\d|See plans|pricing|watermark|no card/i, `${name}: oferta fora da abertura`)
+  assert.match(hero, /<textarea [^>]*required=""[^>]*><\/textarea>/, `${name}: caixa vazia, e sem o navegador pronto ela não envia vazia`)
+  assert.ok(hero.includes(cenas[0].frase) && hero.includes(`data-id="${cenas[0].nome}"`), `${name}: abre na primeira cena`)
+  assert.equal([...hero.matchAll(/<button type="button" data-id="(\w+)"/g)].map(m => m[1]).join(), cenas.map(c => c.nome).join(), `${name}: as miniaturas da home`)
+  assert.ok(hero.includes(`data-kind="${tipo}" aria-pressed="true"`), `${name}: aba certa`)
+  assert.ok(palavras(hero).includes('Generate video') && palavras(hero).includes('Watch') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
+  assert.doesNotMatch(palavras(hero), /\$\s?\d+(?!\.0|\.1)|See plans|pricing|watermark/i, `${name}: oferta fora da abertura`)
+  assert.ok(palavras(hero).length < 420, `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
+  assert.equal(hero.includes('>Use my script<'), ['cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
+  if (ancora) assert.ok(hero.includes(`class="hz-ideia" id="${ancora}"`) && hero.includes('action="/api/citations/film-entry"') && hero.includes(`name="intent_campaign" value="${campanha}"`), `${name}: âncora, destino e origem de antes`)
+}
+// A home usa o mesmo palco e não recebe nada das páginas.
+{
+  const casa = renderToStaticMarkup(React.createElement(load('components/homeZero/Abertura.tsx').default, { signedIn: false, play() {} }))
+  assert.ok(casa.includes('<h1 class="hz-leitor" id="hz-titulo">') && casa.includes('class="hz-ideia" data-home-idea-box=""') && casa.includes('<form><label class="hz-leitor" for="edition-idea">'))
+  assert.ok(casa.includes('<textarea id="edition-idea" rows="1" placeholder=') && !/cena-|name="|required/.test(casa), 'home sem nada das páginas')
+}
+
+// O envio de cada caixa: vazia, segue a frase da cena; escrita, segue o texto; na aba Cartoon, o editor abre com o visual de desenho.
+const naTela = (nome, pronto = true) => { const cena = CENAS_ZERO.find(c => c.nome === nome); return { cena, frase: cena.frase, indice: 1, pronto } }
+function monta(arquivo, props, { ligado = true } = {}) {
+  const estados = [], efeitos = [], eventos = [], idas = [], guarda = new Map()
+  let n = 0, montou = false
+  const react = { ...React, useRef: v => ({ current: v }), useEffect: f => { if (!montou) efeitos.push(f) },
+    useState: v => { const k = n++; if (!(k in estados)) estados[k] = v; return [estados[k], x => { estados[k] = typeof x === 'function' ? x(estados[k]) : x }] } }
+  globalThis.sessionStorage = globalThis.localStorage = { getItem: k => guarda.get(k) ?? null, setItem: (k, v) => guarda.set(k, v), removeItem: k => guarda.delete(k) }
+  globalThis.window = { location: { assign: u => idas.push(new URL(u, 'https://example.invalid')) } }
+  globalThis.fetch = async () => ({ ok: true, json: async () => props.geo ?? null })
+  const local = loader({ react, '@/components/AccountActorContext': { useAccountActor: () => null },
+    '@/lib/analytics': { trackEvent: (nome, d) => eventos.push([nome, d]), trackClosedEvent() {}, rememberSignupCampaign() {}, editorSignupAttribution: () => new URLSearchParams('utm_source=chatgpt.com') } })
+  const desenha = () => { n = 0; return local(arquivo).default(props) }
+  desenha(); montou = true
+  if (ligado) efeitos.forEach(f => f())
+  return { desenha, eventos, idas, rascunho: () => local('lib/create/publicEditor').restoreFilm(idas.at(-1).searchParams.get('draft')), local }
+}
+const toque = () => { const e = { parado: false, preventDefault() { e.parado = true } }; return e }
+{
+  const tela = monta('app/youtube-shorts-from-topic/TopicGeneratorForm.tsx', { reviewInStudio: true, scriptMode: 'ai', campaign: 'starter_shorts_pay', source: 'starter_shorts_pay', placement: 'article_intro_2411', examples: [], desenha: caixa => caixa })
+  const campos = c => [...renderToStaticMarkup(React.createElement('form', null, c.escondidos)).matchAll(/name="(\w+)" value="([^"]*)"/g)].map(m => m.slice(1).join('='))
+  let c = tela.desenha()(naTela('capitao'))
+  assert.ok(c.nome === undefined && campos(c).includes('prompt=' + naTela('capitao').frase) && !campos(c).some(x => x.startsWith('look=')), 'vazia: a frase da cena')
+  c.aoEnviar(toque())
+  assert.deepEqual(tela.eventos.map(e => [e[0], e[1].source, e[1].placement, e[1].example_index]), [['organic_topic_submitted', 'starter_shorts_pay', 'article_intro_2411', 1], ['organic_cta_clicked', 'starter_shorts_pay', 'article_intro_2411', 1]], 'mesma origem e mesmo lugar de medição')
+  assert.ok(campos(tela.desenha()(naTela('robo'))).includes('look=animated3d'), 'aba Cartoon leva o visual de desenho')
+  c.muda('A baker finds a door behind the oven')
+  c = tela.desenha()(naTela('capitao'))
+  assert.ok(c.nome === 'prompt' && !campos(c).some(x => x.startsWith('prompt=')), 'escrita: vai o que a pessoa escreveu')
+  c.aoEnviar(toque()); assert.equal('example_index' in tela.eventos.at(-1)[1], false)
+  c.muda('')
+  assert.equal(tela.desenha()(naTela('capitao'), true).nome, 'prompt', 'roteiro pronto: a frase da cena não vale')
+  assert.equal(tela.desenha()(naTela('capitao', false)).nome, 'prompt', 'antes de a página acordar, vai o campo')
+}
+{
+  const tela = monta('components/seo/ArrivalIdeaForm.tsx', { signupHref: '/signup', campaign: 'intent_text-to-video', example: 'Um', scriptExample: 'Dois', scriptShortcut: true, desenha: (caixa, modo) => ({ caixa, modo }) })
+  tela.desenha().caixa(naTela('capitao')).aoEnviar(toque())
+  assert.equal(tela.idas[0].pathname, '/create/film'); assert.equal(tela.idas[0].searchParams.get('intent_campaign'), 'intent_text-to-video'); assert.equal(tela.idas[0].searchParams.get('utm_source'), 'chatgpt.com')
+  assert.deepEqual([tela.rascunho().text, tela.rascunho().look, tela.idas[0].searchParams.get('look')], [naTela('capitao').frase, undefined, null])
+  tela.desenha().caixa(naTela('robo')).aoEnviar(toque())
+  assert.deepEqual([tela.rascunho().text, tela.rascunho().look, tela.idas[1].searchParams.get('look')], [naTela('robo').frase, 'animated3d', 'animated3d'])
+  tela.desenha().modo.troca()
+  const roteiro = tela.desenha().caixa(naTela('capitao'))
+  assert.ok(roteiro.exige && roteiro.dica); roteiro.aoEnviar(toque()); assert.equal(tela.idas.length, 2, 'roteiro vazio não segue')
+  roteiro.muda('The lighthouse blinked twice.'); tela.desenha().caixa(naTela('capitao')).aoEnviar(toque())
+  assert.deepEqual([tela.rascunho().text, tela.rascunho().verbatim], ['The lighthouse blinked twice.', true])
+}
+for (const [geo, nome, caminho, look] of [[true, 'robo', '/create/film', 'animated3d'], [true, 'capitao', '/create/film', null], [false, 'robo', '/create/cartoon', null], [false, 'capitao', '/create/film', null]]) {
+  const tela = monta('app/free-ai-shorts/[niche]/CartoonLandingOffer.tsx', { cenas: true, ideas: ['x'], example: { id: 'raposa-lanterna', title: 't', poster: '/p.webp', video: '/v.mp4' }, geo: { first_film_country_eligible: geo, settlement_currency: 'usd' } })
+  await new Promise(r => setImmediate(r))
+  const caixa = React.Children.toArray(tela.desenha().props.children).find(x => x.props.caixa).props.caixa(naTela(nome))
+  assert.equal(caixa.gratis, geo, 'a linha do filme grátis não aparece ao lado de um botão pago')
+  caixa.aoEnviar(toque())
+  const ida = tela.idas.at(-1)
+  assert.deepEqual([ida.pathname, ida.searchParams.get('look'), ida.searchParams.get('intent_campaign')], [caminho, look, 'push63_niche_cartoon'])
+  if (caminho === '/create/film') assert.equal(tela.rascunho().text, naTela(nome).frase)
+  else assert.deepEqual((({ idea, character }) => [idea, character])(tela.local('lib/kidsCartoon/cartoonReturnDraft').readCartoonReturn(ida.searchParams.get('draft'), null)), [naTela(nome).frase, 'otto'], 'o personagem da cena segue com a frase dela')
+}
+{
+  const rota = loader({ '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null }, error: null }) } }) },
+    'next/server': { NextResponse: { json: (body, init) => ({ body, ...init, headers: new Headers() }), redirect: (url, status) => ({ url, status, headers: new Headers() }) } } })('app/api/citations/film-entry/route')
+  const vai = async extra => (await rota.GET({ url: 'https://www.usekineo.com/api/citations/film-entry?prompt=A+baker&create_intent=trial_best&intent_campaign=starter_shorts_pay&script_mode=ai' + extra })).url
+  assert.equal((await vai('&look=animated3d')).searchParams.get('look'), 'animated3d'); assert.equal((await vai('&look=animated3d')).pathname, '/create/film')
+  assert.equal((await vai('')).searchParams.has('look'), false); assert.equal((await vai('&look=qualquer')).searchParams.has('look'), false)
 }
 assert.equal(cheap.split('id="try-costed-workflow"').length, 2, 'âncora única #try-costed-workflow')
 assert.ok(text.indexOf('data-text-offer') > text.indexOf('type="submit"'), 'text: oferta depois do botão')
@@ -77,6 +160,6 @@ assert.doesNotMatch(css, /Georgia|--font-cinema|undefined|NaN/)
 
 // Gancho do React atrás de `&&` muda de ordem quando a fileira entra na tela e derruba a página inteira.
 const hookAfterAnd = file => /&&\s*use[A-Z]/.test(source(file))
-for (const file of [TRECHOS, 'components/seo/FilmeDaCena.tsx', 'components/seo/MenuDaCena.tsx']) assert.equal(hookAfterAnd(file), false, `gancho condicional em ${file}`)
+for (const file of [TRECHOS, 'components/seo/FilmeDaCena.tsx', 'components/seo/MenuDaCena.tsx', 'components/seo/AberturaDaPagina.tsx', 'components/homeZero/Palco.tsx']) assert.equal(hookAfterAnd(file), false, `gancho condicional em ${file}`)
 
-console.log('PASS páginas no desenho da home: moldura, H1, filme, perguntas no HTML, âncoras, mídia, cores e ganchos')
+console.log('PASS páginas no desenho da home: moldura, H1, primeira tela da home, envio, perguntas no HTML, âncoras, mídia, cores e ganchos')
