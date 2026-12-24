@@ -153,16 +153,33 @@ export function parsePreviaScenes(script: unknown): PreviaScene[] {
 }
 // KINEO-PREVIA-FORMATOS-2412 — o escritor também devolve "[HOOK: Pexels: …] fala", "[HOOK] [Pexels: …] fala", "[Pexels: …] fala" e tudo numa linha só:
 // cada indicação de imagem abre uma cena, e a fala é o que vem até a próxima. Só entra quando a leitura por seção não dá as 3 cenas.
+function semRotulos(texto: string): string {
+  let saida = ''
+  let pos = 0
+  for (let fecha = texto.indexOf(']'); fecha >= 0; fecha = texto.indexOf(']', pos)) {
+    const abre = texto.slice(pos, fecha).lastIndexOf('[')
+    saida += (abre < 0 ? texto.slice(pos, fecha) : texto.slice(pos, pos + abre)) + ' '
+    pos = fecha + 1
+  }
+  return saida + texto.slice(pos)
+}
 function cenasPorIndicacao2412(script: string): PreviaScene[] {
-  const marcas = [...script.matchAll(/(?:Pexels|Footage|Visual)\s*:\s*([^\[\]\n]+)\]/gi)]
+  // Uma passada só: de cada "]" para trás até o "[" ou a quebra de linha mais perto. Nenhum trecho é lido duas vezes.
+  const marcas: { index: number; fim: number; cue: string }[] = []
+  for (let pos = 0, fecha = script.indexOf(']'); fecha >= 0; pos = fecha + 1, fecha = script.indexOf(']', pos)) {
+    const trecho = script.slice(pos, fecha)
+    const corte = Math.max(trecho.lastIndexOf('\n'), trecho.lastIndexOf('[')) + 1
+    const dentro = trecho.slice(corte)
+    const m = /(?:Pexels|Footage|Visual)[^\S\n]*:/i.exec(dentro)
+    if (m) marcas.push({ index: pos + corte + m.index, fim: fecha + 1, cue: dentro.slice(m.index + m[0].length) })
+  }
   const cenas = marcas.map((m, i) => {
-    const inicio = (m.index ?? 0) + m[0].length
-    const text = script.slice(inicio, marcas[i + 1]?.index ?? script.length)
-      .replace(/\[[^\[\]]*\]/g, ' ') // rótulo ou marca inteira entre colchetes
-      .replace(/(?:\[[^\[\]]*)+$/, ' ') // o começo do rótulo da próxima cena
+    const falado = script.slice(m.fim, marcas[i + 1]?.index ?? script.length)
+    const aberto = falado.indexOf('[', falado.lastIndexOf(']') + 1) // o começo do rótulo da próxima cena
+    const text = semRotulos(aberto < 0 ? falado : falado.slice(0, aberto)) // rótulo ou marca inteira entre colchetes
       .replace(/\n[^\n:]{1,40}:\s*$/, ' ') // "PAYOFF:" solto antes da próxima indicação
       .replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)
-    return { cue: m[1].trim().slice(0, 120), text }
+    return { cue: m.cue.trim().slice(0, 120), text }
   }).filter((c) => c.cue && c.text)
   return cenas.map((c, i) => ({ label: i === 0 ? 'HOOK' : i === cenas.length - 1 ? 'PAYOFF' : `SCENE ${i + 1}`, ...c }))
 }
