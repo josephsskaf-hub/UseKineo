@@ -1,0 +1,90 @@
+execucao 51658381890 · tipos success
+
+## RESUMO
+total 213 · verdes 141 · novos 0 · vermelhos nos dois 72 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-interface-language.mjs
+test-laco-viral-2026-09-17.mjs
+test-parede-episodio-0712.mjs
+test-ready-notice-studio-review.mjs
+test-desenho-nota9-2110.mjs
+test-atores-ia-1310.mjs
+preview-refinement-next.mjs
+test-ads-ator-2026-10-09.mjs
+test-agencias-destino-2711.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-locale-readiness.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-paginas-ugc-2010.mjs
+test-studio-na-moldura-1011.mjs
+test-temas-iguais-1811.mjs
+test-ux-mobile-navigation.mjs
+test-video-ready-nudge.mjs
+test-workspace-spanish.mjs
+test-ads-consertos-1410.mjs
+preview-locale-readiness.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-app-blue-layout.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-motores-geo-2026-10-06.mjs
+test-parser-voice-1510.mjs
+test-runway-alternative-1011.mjs
+test-site-novo-episodio-0712.mjs
+test-trafego-index-2310.mjs
+test-ugc-ajustes-2010.mjs
+test-geo-rodada2-2026-10-08.mjs
+preview-five-improvements.mjs
+preview-refinement-complete.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-bing-seo-1510.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-paginas-2311.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-duas-portas-1310.mjs
+test-estreia-download-1911.mjs
+test-library-visual-gallery.mjs
+test-meta95-personagem-2010.mjs
+test-paginas-lote1-1210.mjs
+test-tela-nova-1011.mjs
+test-ux-complete.mjs
+test-vs-rivais-0311.mjs
+test-admin-jornada-1510.mjs
+preview-delivery-refinement.mjs
+preview-polish-20260928.mjs
+test-apresentador-olhos-1910.mjs
+test-citacoes-c4-0612.mjs
+test-citacoes-formatos-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-download-oferta-2810.mjs
+test-library-aba-b-0612.mjs
+test-paginas-ia-claras-2110.mjs
+test-trending-1310.mjs
+test-clipes-tres-2026-10-06.mjs
+preview-app-blue.mjs
+preview-graphite.mjs
+test-agency-monthly-path-2026-09-28.mjs
+test-archive-studio-review.mjs
+test-citacoes-compradores-2111.mjs
+test-clip-recreate-juntos-1511.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-monumento-real-1310.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-trust-center.mjs
+test-geo-rodada3-2026-10-08.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
