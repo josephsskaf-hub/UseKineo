@@ -124,7 +124,7 @@ if (MOD && CLIENT && ES && HI) {
   // A trava do botão, amarrada às DUAS condições que a decidem.
   check('42. a trava exige after_wait E segundos restantes',
     /const retryTravadoPelaEspera =\n\s*waitNotice\?\.retryWorks === 'after_wait' && segundosRestantesDaEspera > 0/.test(CLIENT))
-  check('43. o botão é desabilitado pela trava', /disabled=\{retryTravadoPelaEspera\}/.test(CLIENT))
+  check('43. o botão é desabilitado pela trava', /disabled=\{retryTravadoPelaEspera(?: \|\| conferindoSaldo)?\}/.test(CLIENT))
   check('44. o botão mostra o relógio quando travado',
     /\{retryTravadoPelaEspera \? `🔒 Retry in \$\{relogioDaEspera\}` : '🔄 Retry'\}/.test(CLIENT))
   check('45. o portão tira o azul do botão sem travá-lo',
