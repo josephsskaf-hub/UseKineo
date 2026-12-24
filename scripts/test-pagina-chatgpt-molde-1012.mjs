@@ -9,7 +9,7 @@ const baseline = '7cd89f5879dbdc302f0093e1180516dba8f5cb20'
 const envKey = 'NEXT_PUBLIC_KINEO_CHATGPT_INSTALL_GUIDE_0612'
 const oldPage = execFileSync('git', ['show', baseline + ':' + route], { encoding: 'utf8' })
 const stub = { __esModule: true, default: () => null }
-const mocks = Object.fromEntries(['Footer','SiteSettingsMenu','NavUgcAdsLink','home/HomeThreeCards','seo/BuyerRelatedLinks'].map(name => ['components/'+name+'.tsx',stub]))
+const mocks = Object.fromEntries(['Footer','homeZero/TopoZero','SiteSettingsMenu','NavUgcAdsLink','home/HomeThreeCards','seo/BuyerRelatedLinks'].map(name => ['components/'+name+'.tsx',stub]))
 mocks['components/InterfaceLanguage.tsx'] = {UiLabel: ({children}) => children}
 mocks['lib/analytics.ts'] = { trackEvent() {}, trackClosedEvent() {} }
 mocks['app/claude-connector/ConnectPanel.tsx'] = { ChatgptConnectSteps: () => React.createElement('div', {'data-studio-connect':true}) }

@@ -133,6 +133,7 @@ export default function TextToVideoIntentForm({ formId, campaign = TEXT_TO_VIDEO
         scriptMode={selected.scriptMode}
         duration={topicOptions ? topicOptions.duration : selected.duration}
         deferUntimedIdeaToFilm={deferUntimedIdeaToFilm && !isFinishedScript && !topicOptions}
+        initialTopic={isFinishedScript ? '' : topicOptions?.initialTopic}
         analyticsVariant={topicOptions?.analyticsVariant ?? TEXT_TO_VIDEO_INTENT_VARIANT}
         marginTop={topicOptions?.marginTop ?? 10}
         copy={isFinishedScript ? FORM_COPY.finished_script : topicOptions?.copy ? { ...topicOptions.copy, label: "What's your film about?" } : FORM_COPY.idea}

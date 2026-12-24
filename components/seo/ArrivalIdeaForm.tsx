@@ -9,7 +9,7 @@ import { publicCreateCtaHref } from '@/lib/create/entry'
 
 const IDEA_ID = 'arrival-film-idea'
 
-export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptExample }: { signupHref: string; campaign: string; example?: string; scriptExample?: string }) {
+export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptExample, scriptShortcut = false, onFilm = false }: { signupHref: string; campaign: string; example?: string; scriptExample?: string; scriptShortcut?: boolean; /** Sobre o filme da abertura: as duas escolhas viram palavras finas e quem desenha é cenaStyle.ts (.cena-modos). */ onFilm?: boolean }) {
   const [idea, setIdea] = useState(example ?? '')
   const [verbatim, setVerbatim] = useState(false)
   const [edited, setEdited] = useState(false)
@@ -26,7 +26,10 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
   }
   function chooseMode(exact: boolean) {
     if (!example || !scriptExample) return
-    if (!edited) setIdea(exact ? scriptExample : example)
+    if (scriptShortcut && exact) {
+      if (!edited && !verbatim) setIdea('')
+      input.current?.focus()
+    } else if (!edited) setIdea(exact ? scriptExample : example)
     setVerbatim(exact)
     setError('')
   }
@@ -38,7 +41,7 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
     event.preventDefault()
     const prompt = idea.trim()
     if (!ready || overLimit) return
-    if (!prompt) { setError('Write a film idea first.'); return }
+    if (!prompt) { setError(verbatim && scriptShortcut ? 'Paste your narration first.' : 'Write a film idea first.'); return }
 
     if (example) {
       try {
@@ -70,10 +73,10 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
 
   return (
     <form onSubmit={continueToEditor} aria-busy={!ready} style={{ display: 'grid', gap: 8 }}>
-      {modes && <div role="group" aria-label="Start with" style={{display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
+      {modes && <div role="group" aria-label="Start with" style={onFilm ? undefined : {display:'flex',gap:4,padding:4,borderRadius:14,border:'1px solid var(--kpl-border,#8886)'}}>
         {[false,true].map(exact => <button key={String(exact)} type="button" disabled={!ready} aria-pressed={verbatim===exact} onClick={()=>chooseMode(exact)}
-          style={{flex:1,minHeight:44,border:0,borderRadius:10,font:'inherit',fontWeight:700,cursor:'pointer',background:verbatim===exact?'#0a5cff':'transparent',color:verbatim===exact?'white':'var(--kpl-text)'}}>
-          {exact ? 'Exact script' : 'Story idea'}
+          style={onFilm ? undefined : {flex:1,minHeight:44,border:0,borderRadius:10,font:'inherit',fontWeight:700,cursor:'pointer',background:verbatim===exact?'#0a5cff':'transparent',color:verbatim===exact?'white':'var(--kpl-text)'}}>
+          {exact ? (scriptShortcut ? 'Use my script' : 'Exact script') : 'Story idea'}
         </button>)}
       </div>}
       <div style={modes ? {display:'flex', gap:8, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap'} : {display:'contents'}}>
@@ -94,14 +97,15 @@ export default function ArrivalIdeaForm({ signupHref, campaign, example, scriptE
         disabled={!ready}
         value={idea}
         onChange={(event) => { setEdited(true); setIdea(event.target.value); setError('') }}
-        rows={example ? 5 : undefined}
+        rows={onFilm ? 2 : example ? 5 : undefined}
         maxLength={modes ? undefined : limit}
         placeholder={verbatim ? 'Paste your narration here' : 'Write a scene or a short story idea'}
-        style={{ width: '100%', minHeight: example ? 128 : 92, height: example ? 128 : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
+        style={onFilm ? { width: '100%', font: 'inherit' } : { width: '100%', minHeight: example ? 128 : 92, height: example ? 128 : undefined, padding: 12, border: '1px solid var(--kpl-border, #a1a1aa)', borderRadius: 12, color: 'var(--kpl-text)', background: 'var(--kpl-bg)', font: 'inherit' }}
       />
       {modes && <small id="arrival-help" aria-live="polite" style={{fontSize:14,lineHeight:1.4,color:'var(--kpl-text)'}}>
         {overLimit
           ? 'Your text is intact. Shorten it by ' + (idea.trim().length - limit) + (idea.trim().length === limit + 1 ? ' character' : ' characters') + ' to continue.'
+          : verbatim && scriptShortcut ? 'Paste only the spoken words. Leave out scene directions and timestamps.'
           : verbatim ? 'Keep your wording. Review timing in Film before generating.' : 'Kineo writes the narration. Opening the editor costs no credits.'}
       </small>}
       <button type="submit" disabled={!ready || overLimit} style={{ opacity: overLimit ? 0.6 : 1, minHeight: 44, padding: '10px 16px', justifySelf: 'start', border: 0, borderRadius: 12, color: '#fff', background: '#0A5CFF', font: 'inherit', fontWeight: 750, cursor: 'pointer' }}>

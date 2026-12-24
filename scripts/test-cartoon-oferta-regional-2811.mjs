@@ -220,7 +220,10 @@ await handoffs()
 // Both fox entry points should carry Lumi into the private draft. A custom
 // story still takes precedence (including whitespace and punctuation above).
 const starter = await mount({ first_film_country_eligible: true, settlement_currency: 'usd' })
-assert.ok(descend(starter.draw(), n => n.props.href === '#cartoon-plans'))
+// Desde 24/12 a primeira tela tem só título, uma frase, a caixa e o botão: os planos vêm logo abaixo, sem link no topo.
+const starterHtml = starter.html()
+assert.ok(!starterHtml.slice(0, starterHtml.indexOf('class="nc-below"')).includes('#cartoon-plans'))
+assert.ok(starterHtml.indexOf('id="cartoon-plans"') > starterHtml.indexOf('id="niche-cartoon-idea"'))
 assert.ok(descend(starter.draw(), n => n.props.id === 'cartoon-plans' && n.props.tabIndex === -1))
 const intro = click(starter, '/create/film')
 const fox = starter.load('lib/create/publicEditor').restoreFilm(intro.searchParams.get('draft'))

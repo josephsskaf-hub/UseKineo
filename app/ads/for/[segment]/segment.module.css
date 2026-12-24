@@ -12,6 +12,8 @@
 .intro { font-size: 18px; max-width: 520px; color: #52616e; margin: 0 0 26px; }
 .page .cta { display: inline-flex; align-items: center; justify-content: space-between; gap: 34px; min-height: 50px; border-radius: 8px; background: #23303b; color: #fff; padding: 13px 22px; text-decoration: none; font-weight: 700; }
 .cta:hover { background: #35495a; }
+.page .costLink { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; font-weight: 700; text-underline-offset: 4px; }
+.section [id="cost-heading"] { scroll-margin-top: 88px; }
 .offer { margin: 18px 0 6px; font-size: 14px; max-width: 470px; }
 .note { font-size: 12px; color: #596775; }
 .preview { margin: 0; border: 1px solid #dce1e3; border-radius: 14px; overflow: hidden; background: #f1f3f2; }

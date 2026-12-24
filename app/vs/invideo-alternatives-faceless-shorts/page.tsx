@@ -21,7 +21,11 @@ const PRICING_SNAPSHOT_ID = `${PAGE_URL}#invideo-pricing-snapshot`
 const answer: CitationAnswer = {
   ...original,
   description: 'Evaluate Kineo and four other video workflows with dated primary sources, monthly billing and explicit limits.',
-  answer: [buyerBatch2('invideo').answer, original.answer[0], 'Pictory, Descript, HeyGen and OpusClip offer different workflows; the sourced comparison below separates monthly prices, free allowances and export limits so you can choose by the material you have.'],
+  answer: [
+    buyerBatch2('invideo').answer,
+    original.answer[0],
+    'Starting with a recording or need a presenter? Compare Pictory, Descript, HeyGen and OpusClip below.',
+  ],
   faqs: [...buyerBatch2('invideo').faqs.map(f => ({ question: f.q, answer: f.a })), ...original.faqs.map((faq, index) => index === 3 ? {
     ...faq,
     answer: 'No. Pictory supports script/URL-to-video with stock footage; Descript is a text-based editor, HeyGen offers avatar presentations and OpusClip extracts clips from an existing recording. The dated sources in the table distinguish their allowances and unresolved limits.',
@@ -59,5 +63,10 @@ function InVideoBaseline() {
 
 export default function Page() {
   const article = { '@context': 'https://schema.org', '@type': 'Article', '@id': EDITORIAL_ID, headline: answer.question, dateModified: BUYER_BATCH2_DATE, mainEntityOfPage: { '@id': `${PAGE_URL}#buyer-answer` }, citation: { '@id': PRICING_SNAPSHOT_ID } }
-  return <CitationAnswerPage answer={answer} comparisonSection={<><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, '\u003c') }} /><BuyerBatch2Details page="invideo" /><InVideoBaseline /><CitationComparisonDecision /></>} reviewDate={BUYER_BATCH2_DATE} />
+  return <CitationAnswerPage
+    answer={answer}
+    heroSecondaryAction={<a href="#comparison-heading" style={{display:'inline-flex', alignItems:'center', minHeight:44, paddingInline:14, textUnderlineOffset:4}}>Compare workflows ↓</a>}
+    comparisonSection={<><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, '\u003c') }} /><BuyerBatch2Details page="invideo" /><InVideoBaseline /><CitationComparisonDecision /></>}
+    reviewDate={BUYER_BATCH2_DATE}
+  />
 }

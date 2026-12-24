@@ -2,7 +2,7 @@
 
 // KINEO-PAGINAS-IA-CLARAS-2110 — cores em var(--kpl-*, <cor de antes>): claras só dentro de <main className="kpl"> (as páginas de entrada do ChatGPT); nas outras páginas, a cor de antes.
 import { publicCreateCtaHref } from '@/lib/create/entry'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { destinoDaIdeia } from '@/lib/growth/ideiaPousaNoStudio'
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
 import {
@@ -47,6 +47,8 @@ type TopicGeneratorFormProps = {
   analyticsVariant?: string
   marginTop?: number
   initialTopic?: string
+  /** Só as ideias de um clique e a nota, para a página que põe a caixa na abertura e as ideias mais abaixo. */
+  onlyExamples?: boolean
   rows?: number
   copy?: {
     label: string
@@ -79,6 +81,7 @@ export default function TopicGeneratorForm({
   analyticsVariant,
   marginTop = 30,
   initialTopic = '',
+  onlyExamples = false,
   rows = 3,
   copy = {
     label: 'What should your Short be about?',
@@ -89,6 +92,14 @@ export default function TopicGeneratorForm({
   },
 }: TopicGeneratorFormProps = {}) {
   const [topic, setTopic] = useState(initialTopic)
+  // A sugestão muda com o modo (ideia ou roteiro pronto); o que a pessoa escreveu nunca é trocado.
+  const suggested = useRef(initialTopic)
+  useEffect(() => {
+    const before = suggested.current
+    if (before === initialTopic) return
+    suggested.current = initialTopic
+    setTopic(current => current === before ? initialTopic : current)
+  }, [initialTopic])
   const [trimNotice, setTrimNotice] = useState<string | null>(null)
   const publicEditor = !reviewInStudio && publicCreateCtaHref('/studio').startsWith('/create/film')
   const formAction = reviewInStudio ? '/api/citations/film-entry' : publicEditor ? '/create/film' : '/signup'
@@ -175,6 +186,33 @@ export default function TopicGeneratorForm({
     if (authRedirect) params.set('redirect', authRedirect)
     window.location.assign(reviewInStudio ? '/api/citations/film-entry?' + params.toString() : publicCreateCtaHref('/signup?' + params.toString()))
   }
+
+  const exampleButtons = examples.length > 0 && (
+    <div aria-label={copy.examplesLabel} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 13 }}>
+      {examples.map((example, exampleIndex) => (
+        <button
+          key={example}
+          type="button"
+          onClick={() => startWithExample(example, exampleIndex)}
+          style={{
+            border: '1px solid var(--kpl-line, #343438)',
+            borderRadius: 999,
+            background: 'var(--kpl-card, #161618)',
+            color: 'var(--kpl-muted, #a1a1a6)',
+            padding: '7px 10px',
+            fontSize: 12,
+            cursor: 'pointer',
+          }}
+        >
+          {example} →
+        </button>
+      ))}
+    </div>
+  )
+  const note = copy.note ? <p style={{ margin: '13px 0 0', color: 'var(--kpl-muted, #86868b)', fontSize: 12, lineHeight: 1.5 }}>
+    {copy.note}
+  </p> : null
+  if (onlyExamples) return <div className="cena-ideias">{exampleButtons}{note}</div>
 
   return (
     <div
@@ -309,32 +347,9 @@ export default function TopicGeneratorForm({
         </button>
       </form>
 
-      {examples.length > 0 && (
-        <div aria-label={copy.examplesLabel} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 13 }}>
-          {examples.map((example, exampleIndex) => (
-            <button
-              key={example}
-              type="button"
-              onClick={() => startWithExample(example, exampleIndex)}
-              style={{
-                border: '1px solid var(--kpl-line, #343438)',
-                borderRadius: 999,
-                background: 'var(--kpl-card, #161618)',
-                color: 'var(--kpl-muted, #a1a1a6)',
-                padding: '7px 10px',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
-            >
-              {example} →
-            </button>
-          ))}
-        </div>
-      )}
+      {exampleButtons}
 
-      <p style={{ margin: '13px 0 0', color: 'var(--kpl-muted, #86868b)', fontSize: 12, lineHeight: 1.5 }}>
-        {copy.note}
-      </p>
+      {note}
     </div>
   )
 }

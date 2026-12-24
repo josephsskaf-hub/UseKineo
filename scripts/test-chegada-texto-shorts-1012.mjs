@@ -14,7 +14,7 @@ const blank = () => null
 const stub = { __esModule: true, default: blank }
 const mocks = {
   'components/Footer.tsx': stub,
-  'components/SiteSettingsMenu.tsx': stub,
+  'components/SiteSettingsMenu.tsx': stub, 'components/homeZero/TopoZero.tsx': stub,
   'components/seo/BuyerRelatedLinks.tsx': stub,
   'components/InterfaceLanguage.tsx': { UiLabel: ({ children }) => children, useInterfaceLanguage: () => ({}) },
   'components/NavUgcAdsLink.tsx': stub,

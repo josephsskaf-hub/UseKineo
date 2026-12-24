@@ -40,6 +40,7 @@ export default function AdsSegmentPage({ params }: Props) {
   const example = approvedSegmentExample(segment.exampleVideoUrl)
   const storeGuide = segment.slug === STORE_GUIDE_SEGMENT // KINEO-ORIGEM-IA-LOJAS-1610
   const freeLine = storeGuide ? storeGuideFreeLine() : null
+  const costs = storeGuide ? storeCostRows() : []
   const guides = guiasIaLinksFrom(adsSegmentPath(segment.slug)) // KINEO-GUIAS-IA-1610
   return <main className={styles.page}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(adsSegmentFaqSchema(segment)).replace(/</g, '\\u003c') }} />
@@ -53,8 +54,11 @@ export default function AdsSegmentPage({ params }: Props) {
         <p className={styles.eyebrow}>YOUR BUSINESS. YOUR STORY.</p>
         <h1>Video ads for {segment.name}<span> — made by AI in minutes.</span></h1>
         {/* KINEO-ADS-V2-VIRADA-2026-09-29 — o produto principal é o anúncio v2: fotos reais em movimento, ~15 s, sem legenda prometida. */}
-        <p className={styles.intro}>Your logo and your real photos. Kineo gives them movement and turns them into a vertical ad of about {offer.v2Seconds} seconds, with music, a short voice-over and your logo at the end.</p>
+        <p className={styles.intro}>{storeGuide
+          ? <>Have product photos and a store link? Add your logo and product details for a vertical ad. Voiceover is optional. Check the credit cost before generating.</>
+          : <>Your logo and your real photos. Kineo gives them movement and turns them into a vertical ad of about {offer.v2Seconds} seconds, with music, a short voice-over and your logo at the end.</>}</p>
         <a className={styles.cta} href={adsSegmentCta(segment.slug)}>Make your ad <span aria-hidden="true">→</span></a>
+        {storeGuide && <a className={styles.costLink} href="#cost-heading">See what one ad costs ↓</a>}
         <p className={styles.offer}>Included in any paid plan · from {offer.starterPrice} USD/month · from {offer.v2Credits} credits per {offer.v2Seconds}-second ad.</p>
         <p className={styles.note}>Check your facts before rendering. Generation time varies.</p>
       </div>
@@ -78,11 +82,12 @@ export default function AdsSegmentPage({ params }: Props) {
       <ol className={styles.flow}>{storeGuideFlow().map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.body}</p></li>)}</ol>
     </section>}
     {storeGuide && <section className={styles.section} aria-labelledby="cost-heading">
-      <p className={styles.eyebrow}>COST PER AD</p><h2 id="cost-heading">What one ad costs</h2>
+      <p className={styles.eyebrow}>COST PER AD</p><h2 id="cost-heading" tabIndex={-1}>What one ad costs</h2>
       <p className={styles.note}>{storeGuideCostNote()}</p>
+      {costs.some(row => !row.adsPerMonth) && <p className={styles.note}>Check the “{storeGuideAdsColumn()}” column first. A zero means the plan alone doesn’t cover one full ad at this level. The cost per ad shows the value of the credits, not a separate purchase price.</p>}
       <div className={styles.tableWrap}><table className={styles.table}>
         <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Credits</th><th scope="col">{storeGuideAdsColumn()}</th><th scope="col">Cost per ad</th></tr></thead>
-        <tbody>{storeCostRows().map(row => <tr key={row.plan}><th scope="row">{row.plan}</th><td>{row.price} {row.billing}</td><td>{row.credits}</td><td>{row.adsPerMonth}</td><td>{row.perAd}</td></tr>)}</tbody>
+        <tbody>{costs.map(row => <tr key={row.plan}><th scope="row">{row.plan}</th><td>{row.price} {row.billing}</td><td>{row.credits}</td><td>{row.adsPerMonth}</td><td>{row.perAd}</td></tr>)}</tbody>
       </table></div>
       {freeLine && <p className={styles.note}>{freeLine}</p>}
     </section>}

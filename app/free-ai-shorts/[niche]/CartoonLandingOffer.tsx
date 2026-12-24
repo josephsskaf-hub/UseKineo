@@ -1,7 +1,7 @@
 'use client'
 
 import LiveStatsBadge from '@/components/LiveStatsBadge'
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { editorSignupAttribution, trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { getTierPrice, TIER_CREDITS } from '@/lib/checkoutPricing'
@@ -21,102 +21,111 @@ const CARTOON_OPENING_FREE_LEAD = publicFreeFirstFilmOfferSentence('en')
 const TIER_NAMES = { starter: 'Starter', basic: 'Creator', pro: 'Studio' } as const
 const seconds = KIDS_CARTOON_DEFAULT_DURATION
 const cartoonCost = creditCostForDuration('cinematic_ai', true, seconds)
-const tier = (['starter', 'basic', 'pro'] as const).find(plan => TIER_CREDITS[plan] >= cartoonCost)
+const planFor = (credits: number) => (['starter', 'basic', 'pro'] as const).find(plan => TIER_CREDITS[plan] >= credits)
+const tier = planFor(cartoonCost)
+const seriesCost = 4 * cartoonCost
+const seriesTier = planFor(seriesCost)
 
 type Offer = { eligible: boolean; currency: SettlementCurrency }
 type Destination = 'film' | 'cartoon' | 'plans'
-type Props = { ideas: string[]; example: { id: string; title: string; poster: string; video: string }; heading?: ReactNode }
+type Props = {
+  ideas: string[]
+  example: { id: string; title: string; poster: string; video: string }
+  heading?: ReactNode
+  /** Filme da casa em tela cheia, deitado e em pé, no lugar do clipe do exemplo. */
+  film?: { wide: string; wideStill: string; tall: string; tallStill: string; focus: string; tallFocus: string }
+}
 
 const CSS = `
 .kpl .nc-shell{width:100%}
-.kpl .nc-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:calc(100svh - 64px);overflow:hidden;background:var(--film-base,#121416);color:var(--set-night-text,#f2efe9)}
-.kpl .niche-cartoon-bg,.kpl .nc-shade{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.kpl .niche-cartoon-bg{object-fit:cover;object-position:50% 36%;filter:saturate(1.08) contrast(1.05)}
-.kpl .nc-shade{background:radial-gradient(120% 90% at 50% 42%,color-mix(in srgb,var(--film-base,#121416) 24%,transparent) 25%,color-mix(in srgb,var(--film-base,#121416) 78%,transparent) 100%),linear-gradient(180deg,color-mix(in srgb,var(--film-base,#121416) 52%,transparent) 0%,color-mix(in srgb,var(--film-base,#121416) 22%,transparent) 32%,color-mix(in srgb,var(--film-base,#121416) 82%,transparent) 76%,var(--film-base,#121416) 100%)}
-.kpl .nc-play{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,32px);z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:999px;background:color-mix(in srgb,var(--film-base,#121416) 52%,transparent);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 24%,transparent);color:var(--set-night-text,#f2efe9);cursor:pointer}
+.kpl .nc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kpl .nc-hero .cena-filme:not(:has(picture)) video,.kpl .nc-hero video[data-seen]{opacity:1}
+.kpl .nc-foreground{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:100%}
+.kpl .nc-foreground :is(h1,h2){margin:0;max-width:13ch}
+.kpl .nc-foreground .nc-trust{margin:0;max-width:70ch;font-size:15px;line-height:1.5;color:#c9d0d4}
+.kpl .nc-trust p{margin:0}
+.kpl .nc-trust strong{font-weight:600}
+.kpl .nc-foreground>*{order:1}
+.kpl .nc-foreground>.nc-later{order:2;margin-top:10px}
+.kpl .nc-composer{position:relative;isolation:isolate;box-sizing:border-box;width:min(860px,100%);margin-top:clamp(18px,3vh,30px);padding:12px 12px 12px 26px;border-radius:44px}
+.kpl .nc-composer::before,.kpl .nc-composer::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.kpl .nc-composer::before{background:linear-gradient(rgba(6,9,11,.42),rgba(6,9,11,.66));-webkit-backdrop-filter:blur(16px) saturate(1.7) brightness(.86);backdrop-filter:blur(16px) saturate(1.7) brightness(.86);box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+.kpl .nc-composer::after{padding:1.5px;background:linear-gradient(115deg,#f3b66a,rgba(243,182,106,.24) 34%,rgba(255,255,255,.16) 62%,rgba(243,182,106,.8));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.85}
+.kpl .nc-composer:focus-within::after{opacity:1;padding:2.5px}
+.kpl .nc-composer-row{display:flex;align-items:center;gap:16px}
+.kpl .nc-composer textarea{flex:1;min-width:0;box-sizing:border-box;min-height:58px;max-height:150px;margin:0;padding:15px 0;overflow-y:auto;resize:none;scroll-margin-block:140px;background:none;border:0;border-radius:0;color:#eef1f3;caret-color:#f3b66a;font:inherit;font-size:20px;line-height:1.4;letter-spacing:-.015em}
+.kpl .nc-composer textarea:focus-visible{outline:none!important}
+.kpl .nc-composer textarea::placeholder{color:#c3cace;opacity:1}
+.kpl .niche-cartoon-primary{display:inline-flex;flex:none;align-items:center;justify-content:center;min-height:62px;padding:0 30px;border-radius:999px;background:var(--sp-action,#f3b66a);color:#0a0d0f!important;font-size:19px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;transition:transform .25s}
+.kpl .niche-cartoon-primary:hover{transform:translateY(-2px)}
+.kpl .nc-choices{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;margin-top:10px}
+.kpl .nc-choices :is(button,a){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#eef1f3;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+.kpl .nc-choices button{color:var(--sp-action,#f3b66a)}
+.kpl .nc-choices :is(button,a):hover{color:var(--sp-action,#f3b66a)}
+.kpl .nc-credit{position:absolute;inset-inline-end:var(--g);bottom:calc(clamp(26px,5vh,54px) + 56px);margin:0;font-size:14px;color:#c9d0d4}
+.kpl .nc-play{position:absolute;inset-inline-end:var(--g);bottom:clamp(26px,5vh,54px);z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:rgba(5,6,7,.55);color:#eef1f3;cursor:pointer}
 .kpl .nc-play svg{width:14px;height:14px;fill:currentColor}
-.kpl .nc-foreground{position:relative;z-index:1;width:100%;max-width:960px;margin:auto auto 0;padding:48px 24px clamp(32px,6vh,68px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
-.kpl .nc-credit{margin:0;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 18%,transparent);background:color-mix(in srgb,var(--film-base,#121416) 52%,transparent);backdrop-filter:blur(10px);font:700 11px/1 Manrope,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 86%,transparent)!important}
-.kpl .nc-foreground h1,.kpl .nc-foreground h2{margin:0;font-family:var(--font-cinema,Georgia,serif);font-weight:400;font-size:clamp(38px,5.6vw,84px);line-height:.98;letter-spacing:-.025em;color:var(--set-night-text,#f2efe9)!important;text-wrap:balance;text-shadow:0 2px 36px rgba(0,0,0,.55)}
-.kpl .niche-cartoon-promise{margin:0;max-width:680px;font:500 clamp(14px,1.25vw,17px)/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 92%,transparent)!important;text-shadow:0 1px 18px rgba(0,0,0,.78)}
-.kpl .nc-composer{width:min(740px,100%);background:color-mix(in srgb,var(--film-base,#121416) 50%,transparent);backdrop-filter:blur(18px) saturate(1.2);border:1px solid color-mix(in srgb,var(--set-night-text,#f2efe9) 22%,transparent);border-radius:16px;padding:8px;box-shadow:0 30px 80px -30px rgba(0,0,0,.82);text-align:left}
-.kpl .nc-composer-row{display:flex;align-items:center;gap:8px}
-.kpl .nc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.kpl .nc-composer textarea{flex:1;min-width:0;min-height:54px;max-height:92px;overflow:hidden;resize:none;background:transparent;border:0;color:var(--set-night-text,#f2efe9);font:500 16px/1.38 Manrope,Arial,sans-serif;padding:15px 12px}
-.kpl .nc-composer textarea:focus-visible{outline:none}
-.kpl .nc-composer:focus-within{border-color:color-mix(in srgb,var(--set-night-action,#f0a44a) 68%,transparent)}
-.kpl .nc-composer textarea::placeholder{color:color-mix(in srgb,var(--set-night-text,#f2efe9) 62%,transparent)}
-.kpl .niche-cartoon-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:11px;background:var(--set-night-action,#f0a44a);color:var(--set-night-action-ink,#121416)!important;font:700 15px/1.2 Manrope,Arial,sans-serif;text-decoration:none;white-space:nowrap;border:0}
-.kpl .nc-trust{margin:0;max-width:700px;font:500 13px/1.45 Manrope,Arial,sans-serif;color:color-mix(in srgb,var(--set-night-text,#f2efe9) 84%,transparent)!important;text-shadow:0 1px 14px rgba(0,0,0,.85)}
-.kpl .nc-trust strong,.kpl .nc-trust span{color:inherit!important}
-.kpl .nc-choices{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
-.kpl .nc-choices button,.kpl .nc-choices a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;border-radius:24px;padding:8px 15px;font:700 14px/1.3 Manrope,Arial,sans-serif}
-.kpl .nc-choices button{color:#fff;background:#16191bdb;border:1px solid #ffffff60}
-.kpl .nc-choices a{color:var(--set-night-action,#ffb65b)!important;text-decoration:underline;text-underline-offset:4px}
-.kpl .nc-choices :focus-visible{outline:2px solid #fff;outline-offset:3px}
-.kpl #cartoon-plans{scroll-margin-top:92px}
-.kpl .nc-below{max-width:780px;margin:20px auto 0;padding:18px clamp(16px,3vw,24px);border:1px solid var(--kpl-line,#E4E4E0);border-radius:16px;background:var(--kpl-card,#FFFFFF);color:var(--kpl-text,#0E1116);text-align:left}
-.kpl .nc-below p{margin:0 0 10px;font-size:.92rem;line-height:1.5;color:var(--kpl-body,#2A2F37)}
-.kpl .nc-below .nc-below-heading{font-size:1rem;font-weight:750;margin:0 0 8px;color:var(--kpl-text,#0E1116)}
-.kpl .niche-cartoon-actions,.kpl .niche-cartoon-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
-.kpl .niche-cartoon-actions a,.kpl .niche-cartoon-ideas button{min-height:44px;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
-.kpl .niche-cartoon-actions a{color:var(--kpl-text,#0E1116);border:1px solid var(--kpl-line-2,#D2D2CD);background:transparent}
-.kpl .niche-cartoon-ideas button{color:var(--kpl-text,#0E1116);background:transparent;border:1px solid var(--kpl-line,#E4E4E0);text-align:left;cursor:pointer;font-size:.86rem}
-.kpl .nc-below figure{margin:14px 0 0;display:flex;align-items:center;gap:12px}
-.kpl .nc-below video{display:block;width:88px;max-width:32%;aspect-ratio:9/16;object-fit:contain;border-radius:9px;background:#101113}
-.kpl .nc-below figcaption{font-size:.85rem;color:var(--kpl-muted,#5A5F67)}
-.kpl .nc-shell [role=alert]{margin:10px 0 0;color:var(--set-night-text,#f2efe9);font-size:13px}
-.kpl .nc-shell [role=alert] a{color:var(--set-night-action,#f0a44a)}
-.kpl .nc-series{scroll-margin-top:92px;background:linear-gradient(130deg,#19372e,#0d191c 68%);color:#fff5de;border-radius:22px;padding:clamp(16px,3vw,30px);margin:28px 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:24px;text-align:left}
-.kpl .nc-series h2{grid-column:1/-1;margin:0;font:700 clamp(22px,2.6vw,31px)/1.14 Manrope,Arial,sans-serif;color:#fff5de!important;letter-spacing:-.035em;text-wrap:balance}
-.kpl .nc-series p{color:#e5ede8!important;font:500 14px/1.55 Manrope,Arial,sans-serif;margin:0}
-.kpl .nc-series .nc-tag{font:800 11px/1.4 Manrope,Arial,sans-serif;color:#ffc97c!important;text-transform:uppercase;letter-spacing:.11em}
-.kpl .nc-series .nc-lesson{grid-column:1/-1;margin-top:-12px}
-.kpl .nc-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
-.kpl .nc-moments img{display:block;width:100%;height:auto;border-radius:12px}
-.kpl .nc-moments p{margin:6px 0 0;font-size:12px;line-height:1.45}
-.kpl .nc-episode{display:flex;flex-direction:column;gap:12px;min-width:0;background:#ffffff0a;border:1px solid #ffffff24;border-radius:16px;padding:clamp(14px,2vw,22px)}
-.kpl .nc-episode #lumi-pick{color:#fff5de!important;font:750 20px/1.2 Manrope,Arial,sans-serif;margin:0}
-.kpl .nc-paths,.kpl .nc-episode .niche-cartoon-ideas{display:flex;flex-wrap:wrap;margin:0;gap:8px}
-.kpl .nc-episode :is(button,a){cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:transparent;border:1px solid #ffe3bd66;padding:8px 12px;color:#ffe3bd!important;font:700 14px/1.3 Manrope,Arial,sans-serif;text-decoration:none}
-.kpl .nc-episode .nc-paths button[aria-pressed=true]{background:#ffcc8021;border-color:#ffc577}
-.kpl .nc-episode .nc-paths button[aria-pressed=true]::before{content:'✓';margin-right:6px}
-.kpl .nc-episode .niche-cartoon-ideas{margin-top:auto}
-.kpl .nc-episode .niche-cartoon-ideas :last-child{background:#ffc577;color:#211508!important;border-color:#ffc577}
-.kpl .nc-series :focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:680px){.kpl .nc-series{grid-template-columns:1fr;gap:20px}.kpl .nc-moments img{aspect-ratio:4/5;object-fit:cover;object-position:center 44%}.kpl .nc-episode .niche-cartoon-ideas :is(button,a){width:100%}}
-.kpl .nc-composer textarea{overflow-y:auto;scroll-margin-block:100px}
-@media(min-width:920px){
- .kpl .nc-hero{background:radial-gradient(ellipse at 64% 36%,#193344,#0e161c 72%)}
- .kpl .niche-cartoon-bg{left:auto;width:53%;object-position:50% 42%;mask-image:linear-gradient(90deg,transparent,#000 43%)}
- .kpl .nc-shade{background:linear-gradient(90deg,#0e161c44,transparent 76%),linear-gradient(0deg,#0e161c99,transparent 29%)}
- .kpl .nc-foreground{margin:auto 0;width:60%;align-items:flex-start;text-align:left;padding:clamp(28px,4vw,88px);padding-right:1vw}
- .kpl .nc-foreground h1,.kpl .nc-foreground h2{font-size:clamp(46px,5.3vw,86px);text-wrap:balance}
- .kpl .nc-choices{justify-content:flex-start}
- .kpl .nc-composer textarea{max-height:132px}
+.kpl .nc-shell [role=alert]{margin:12px 0 0;max-width:70ch;color:#ffd0c4;font-size:16px;line-height:1.5}
+.kpl .nc-shell [role=alert] a{color:inherit}
+.kpl .nc-below{box-sizing:border-box;width:100%;padding:clamp(60px,11vh,130px) var(--g) 0;color:var(--kpl-body);font-size:18px;line-height:1.6;scroll-margin-top:0;outline:0}
+.kpl .nc-below p{margin:16px 0 0;max-width:66ch}
+.kpl .nc-below .nc-below-heading{margin:0;max-width:18ch;font-size:clamp(34px,4.6vw,78px)!important;font-weight:600!important;line-height:1!important;letter-spacing:-.055em!important;color:var(--sp-text,#eef1f3);text-wrap:balance}
+.kpl .nc-below a:not([class]){color:var(--sp-action,#f3b66a)}
+.kpl .nc-budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 clamp(28px,5vw,96px);margin-top:clamp(26px,5vh,54px)}
+.kpl .nc-below .nc-budget a{display:flex;flex-direction:column;gap:8px;padding:26px 0 24px;border-top:1px solid var(--sp-rule,rgba(255,255,255,.13));color:var(--kpl-body);text-decoration:none}
+.kpl .nc-budget strong{font-size:clamp(26px,2.6vw,44px);font-weight:600;line-height:1.08;letter-spacing:-.045em}
+.kpl .nc-budget span:last-child{margin-top:8px;color:var(--sp-action,#f3b66a);font-weight:600}
+.kpl .nc-budget a:hover strong{color:var(--sp-action,#f3b66a)!important}
+.kpl #niche-cartoon-length{font-size:15px;color:var(--sp-muted)}
+.kpl .niche-cartoon-actions a{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--sp-text,#eef1f3);font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:6px}
+.kpl .nc-series{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(26px,5vh,54px) clamp(28px,5vw,96px);margin-top:clamp(80px,15vh,180px);scroll-margin-top:40px}
+.kpl .nc-series>:is(h2,.nc-lesson){grid-column:1/-1}
+html .kpl .nc-series h2{margin:0;max-width:20ch;font-size:clamp(34px,4.6vw,78px)!important;line-height:1!important;letter-spacing:-.055em!important}
+.kpl .nc-series .nc-lesson{margin-top:-14px}
+.kpl .nc-tag{margin:0!important;font-size:16px;color:var(--sp-muted)}
+.kpl .nc-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.kpl .nc-moments img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 36%;border-radius:26px}
+.kpl .nc-moments p,.kpl .nc-moments+p{font-size:15px;line-height:1.5;margin-top:12px}
+.kpl .nc-episode{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.kpl .nc-episode #lumi-pick{margin-top:14px;font-size:clamp(28px,3vw,50px);font-weight:600;line-height:1.05;letter-spacing:-.05em}
+.kpl .nc-paths{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.kpl .nc-paths button{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:rgba(255,255,255,.09);color:#eef1f3;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.kpl .nc-paths button[aria-pressed=true]{background:#eef1f3;color:#0a0d0f}
+.kpl .nc-episode>p[aria-live]{font-size:clamp(19px,1.5vw,25px);line-height:1.45;letter-spacing:-.015em;color:var(--sp-text,#eef1f3)}
+.kpl .nc-episode .niche-cartoon-ideas{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:26px}
+.kpl .nc-episode .niche-cartoon-ideas :is(a,button){min-height:44px;padding:0;border:0;background:none;color:var(--sp-text,#eef1f3);font:inherit;font-size:17px;font-weight:600;text-decoration:none;cursor:pointer}
+.kpl .nc-episode .niche-cartoon-ideas :is(a,button):last-child{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border-radius:999px;background:var(--sp-action,#f3b66a);color:#0a0d0f!important;font-weight:700}
+.kpl .nc-story{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:clamp(26px,5vh,54px) clamp(28px,6vw,120px);margin-top:clamp(80px,15vh,180px)}
+.kpl .nc-story figure{margin:0}
+.kpl .nc-story video{display:block;width:100%;aspect-ratio:9/14;object-fit:cover;border-radius:26px;background:#0f1214}
+.kpl .nc-story figcaption{margin-top:12px;font-size:15px;line-height:1.5;color:var(--sp-muted)}
+html .kpl .nc-story h2{margin:0;max-width:18ch;font-size:clamp(30px,3.6vw,60px)!important}
+.kpl .nc-shell>.nc-below>.niche-cartoon-ideas{margin-top:clamp(40px,7vh,80px);border-bottom:1px solid var(--sp-rule,rgba(255,255,255,.13))}
+.kpl .nc-below>.niche-cartoon-ideas button{display:flex;align-items:center;gap:24px;width:100%;min-height:64px;padding:18px 0;border:0;border-top:1px solid var(--sp-rule,rgba(255,255,255,.13));background:none;color:var(--sp-text,#eef1f3);font:inherit;font-size:clamp(18px,1.5vw,25px);font-weight:500;line-height:1.35;letter-spacing:-.025em;text-align:start;cursor:pointer}
+.kpl .nc-below>.niche-cartoon-ideas button::after{content:"\\2191";margin-inline-start:auto;color:var(--sp-action,#f3b66a)}
+.kpl .nc-below>.niche-cartoon-ideas button:hover{color:var(--sp-action,#f3b66a)}
+@media (max-width:860px){
+ .kpl .nc-foreground :is(h1,h2){max-width:none}
+ .kpl .nc-composer{margin-inline:-6px;width:calc(100% + 12px);padding:14px;border-radius:30px}
+ .kpl .nc-composer-row{flex-direction:column;align-items:stretch;gap:8px}
+ .kpl .nc-composer textarea{padding:8px 6px;min-height:64px;font-size:19px}
+ .kpl .niche-cartoon-primary{min-height:58px;padding:0 16px;font-size:18px}
+ .kpl .nc-choices{flex-direction:column;align-items:flex-start;margin-top:8px}
+ .kpl .nc-play{bottom:auto;top:calc(var(--cena-topo) + 8px)}
+ .kpl .nc-credit{position:static;order:3;margin-top:14px}
+ .kpl .nc-series,.kpl .nc-story{grid-template-columns:minmax(0,1fr)}
+ .kpl .nc-moments{gap:10px}
+ .kpl .nc-moments img{border-radius:20px}
+ .kpl .nc-episode .niche-cartoon-ideas{width:100%}
+ .kpl .nc-episode .niche-cartoon-ideas :is(a,button):last-child{width:100%;justify-content:center}
 }
-@media(max-width:919px){
- .kpl .niche-cartoon-bg{height:clamp(300px,54svh,530px);object-position:50% 32%;mask-image:linear-gradient(#000 52%,transparent 100%)}
- .kpl .nc-hero .nc-foreground{padding-top:clamp(180px,26svh,270px)}
- .kpl .nc-shade{background:linear-gradient(0deg,#101316cc 34%,transparent 82%)}
-}
-@media(max-width:759px){
- .kpl .nc-hero{min-height:calc(100svh - 58px)}
- .kpl .nc-play{top:14px;bottom:auto;right:14px}
- .kpl .nc-foreground{padding:64px 16px 24px;gap:14px}
- .kpl .nc-foreground h1,.kpl .nc-foreground h2{font-size:clamp(32px,9.6vw,50px)}
- .kpl .niche-cartoon-promise{font-size:14px;line-height:1.4}
- .kpl .nc-composer-row{flex-wrap:wrap}
- .kpl .nc-composer textarea{flex-basis:100%;min-height:50px;padding:11px 10px}
- .kpl .niche-cartoon-primary{flex:1;padding:0 14px;font-size:14.5px}
- .kpl .nc-trust{font-size:12px}
- .kpl .nc-below{margin:16px 14px 0}
-}
+@media (prefers-reduced-motion:reduce){.kpl .niche-cartoon-primary{transition:none}}
 `
 
-export default function CartoonLandingOffer({ ideas, example, heading }: Props) {
+export default function CartoonLandingOffer({ ideas, example, heading, film }: Props) {
   const actor = useAccountActor()
   const [playing, setPlaying] = useState(false)
+  const [seen, setSeen] = useState(false)
   const [offer, setOffer] = useState<Offer | null>(null)
   const [tracking, setTracking] = useState('')
   const [ready, setReady] = useState(false)
@@ -138,11 +147,17 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
 
   useEffect(() => {
     const player = typeof document !== 'undefined' ? (document.getElementById('niche-cartoon-bg-video') as HTMLVideoElement | null) : null
+    let watch: IntersectionObserver | null = null
     if (player) {
-      setPlaying(!player.paused)
       let calm = false
-      try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* noop */ }
-      if (!calm) player.play().catch(() => { /* autoplay blocked */ })
+      try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true } catch { /* noop */ }
+      if (film) player.dataset.file = window.innerWidth < 861 ? film.tall : film.wide
+      // Toca só enquanto aparece. Quem pausou no botão continua com o filme parado.
+      const follow = (visible: boolean) => { if (!visible) player.pause(); else if (!calm && !player.dataset.held) start(player) }
+      if (typeof IntersectionObserver === 'function') {
+        watch = new IntersectionObserver(entries => follow(entries[entries.length - 1].isIntersecting))
+        watch.observe(player)
+      } else follow(true)
     }
     setTracking(editorSignupAttribution().toString())
     setReady(true)
@@ -155,17 +170,23 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         if (!request.signal.aborted && typeof eligible === 'boolean' && (currency === 'brl' || currency === 'usd')) setOffer({ eligible, currency })
       })
       .catch(() => { /* The public offer remains neutral. */ })
-    return () => request.abort()
-  }, [])
+    return () => { request.abort(); watch?.disconnect() }
+  }, [film])
+
+  function start(player: HTMLVideoElement) {
+    if (player.dataset.file && !player.getAttribute('src')) player.src = player.dataset.file
+    void player.play().catch(() => { /* autoplay blocked */ })
+  }
 
   function togglePreview() {
     const player = typeof document !== 'undefined' ? (document.getElementById('niche-cartoon-bg-video') as HTMLVideoElement | null) : null
     if (!player) return
-    if (!player.paused) { player.pause(); return }
-    void player.play().catch(() => { /* noop */ })
+    if (!player.paused) { player.dataset.held = '1'; player.pause(); return }
+    delete player.dataset.held
+    start(player)
   }
 
-  function href(destination: Destination, draft?: URLSearchParams) {
+  function href(destination: Destination, draft?: URLSearchParams, plan = tier) {
     const q = new URLSearchParams(tracking)
     if (draft) for (const [key, value] of draft) q.set(key, value)
     q.set('intent_campaign', CARTOON_LANDING_CAMPAIGN)
@@ -176,14 +197,14 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
     if (destination === 'cartoon' && !draft) q.set('example', example.id)
     if (destination === 'plans') {
       q.set('billing', 'monthly')
-      if (offer && tier) q.set('tier', tier)
+      if (offer && plan) q.set('tier', plan)
     }
     if (destination === 'plans' && draft) q.set('from', 'cartoon')
     const path = destination === 'plans' ? '/pricing' : `/create/${destination}`
     return `${path}?${q}`
   }
 
-  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary') {
+  function open(event: MouseEvent<HTMLAnchorElement>, destination: Destination, position: 'primary' | 'secondary' | 'series') {
     void trackEvent('organic_cta_clicked', { source: CARTOON_LANDING_CAMPAIGN, placement: `cartoon_${destination}`, destination: href(destination).split('?')[0], cta_position: position, ...(lumi ? { variant: 'lumi_1412' } : {}) })
     const text = idea.trim() ? idea : destination === 'film' ? (example.id === 'raposa-lanterna' ? LUMI_STORY : ideas[0]) : ''
     if (!text) return
@@ -204,32 +225,40 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
         if (!saveCartoonReturn(ref, actor, { idea: text, ideaId: null, character: lumi ? 'lumi' : 'leo', language: 'en', duration: seconds, captions: true, stage: 'idle', script: '', caption: '' })) throw new Error('Draft unavailable')
         const draft = new URLSearchParams({ draft: ref })
         if (destination === 'cartoon') draft.set('resume', '1')
-        window.location.assign(href(destination, draft))
+        window.location.assign(href(destination, draft, position === 'series' ? seriesTier : tier))
       }
     } catch {
       setIssue('This browser couldn’t save your idea. Copy it before continuing, then paste it into the editor.')
     }
   }
 
-  const price = offer && tier ? formatSettlementMoney(offer.currency, planSettlementAmountMinor(tier, 'monthly', offer.currency, getTierPrice(tier, 'usd'))) : null
+  function monthlyPlan(tier: keyof typeof TIER_NAMES) {
+    if (!offer) return TIER_NAMES[tier]
+    const amount = planSettlementAmountMinor(tier, 'monthly', offer.currency, getTierPrice(tier, 'usd'))
+    return `${TIER_NAMES[tier]} · ${formatSettlementMoney(offer.currency, amount)} ${offer.currency.toUpperCase()}/month`
+  }
 
   return <div className="nc-shell" id="cartoon-idea" data-country-offer={offer === null ? 'unknown' : offer.eligible ? 'eligible' : 'paid'}>
-    <style>{CSS}</style>
-    <section className="niche-cartoon nc-hero" aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
-      <video id="niche-cartoon-bg-video" className="niche-cartoon-bg" src={example.video} poster={example.poster} muted playsInline loop autoPlay preload="metadata" aria-hidden="true" onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
-      <div className="nc-shade" aria-hidden="true" />
+    <style dangerouslySetInnerHTML={{ __html: CSS }} />
+    <section className="niche-cartoon nc-hero" data-cena={film ? 'abre' : undefined} aria-labelledby={heading ? 'cartoon-hero-title' : 'cartoon-offer-title'}>
+      <div className="cena-filme" aria-hidden="true" style={film ? { '--foco': film.focus, '--foco-p': film.tallFocus } as CSSProperties : undefined}>
+        {film && <picture>
+          <source media="(max-width: 860px)" srcSet={film.tallStill} />
+          <img src={film.wideStill} alt="" width={1920} height={1080} />
+        </picture>}
+        <video id="niche-cartoon-bg-video" className="niche-cartoon-bg" src={film ? undefined : example.video} poster={film ? undefined : example.poster} muted playsInline loop preload="none" tabIndex={-1} data-seen={seen ? '' : undefined} onPause={() => setPlaying(false)} onPlaying={() => { setPlaying(true); setSeen(true) }} />
+      </div>
       <button type="button" className="nc-play" onClick={togglePreview} aria-pressed={playing} aria-label={playing ? 'Pause 3D preview' : 'Play 3D preview'} title={playing ? 'Pause 3D preview' : 'Play 3D preview'}>
         {playing ? <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="1" /><rect x="8.5" y="2" width="3" height="10" rx="1" /></svg>
           : <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z" /></svg>}
       </button>
       <div className="nc-foreground">
-        <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
         {heading ?? <h2 id="cartoon-offer-title">AI 3D Cartoon Shorts Generator</h2>}
-        <p className="niche-cartoon-promise" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
+        <p className="niche-cartoon-promise cena-lead" data-cartoon-opening-promise="">{offer?.eligible === false || !CARTOON_OPENING_FREE_LEAD
           ? <>Make a narrated 3D Short with paid Cartoon credits. Write your idea before choosing a plan.</>
           : offer?.eligible
             ? <>Turn your idea into a narrated 3D short. Free in Film for eligible new accounts.</>
-            : <>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</>}</p>
+            : <>Write one idea. Get a narrated 3D cartoon Short.</>}</p>
         <div className="nc-composer">
           <label className="nc-sr" htmlFor="niche-cartoon-idea">Your story idea</label>
           <div className="nc-composer-row">
@@ -248,25 +277,36 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             <button type="button" disabled={!ready} onClick={() => chooseStoryIdea(LUMI_STORY, true)}>Try Lumi’s story →</button>
           )}
           {lumi && <p className="nc-trust">Lumi the fox · Edit her story above.</p>}
-          <a href="#cartoon-plans">Credits &amp; plans ↓</a>
-          {example.id === 'raposa-lanterna' && <a href="#lumi-series">Plan episode 2 ↓</a>}
         </div>
-        <LiveStatsBadge filmsOnly style={{ color: '#fff' }} />
-        <div className="nc-trust" aria-live="polite">
+        <div className="nc-trust nc-later" aria-live="polite">
           {offer?.eligible === true && <p><strong>Your first {TRIAL_FREE_FILM_SECONDS} s is free as a cartoon-style film; the full Cartoon editor is on paid plans.</strong> Watermarked, no card needed.</p>}
-          {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
         </div>
         {issue && <p role="alert">{issue} <a href={href('cartoon')} target="_blank" rel="noreferrer">Open Cartoon in a new tab</a>{offer?.eligible === true && <> · <a href={href('film')} target="_blank" rel="noreferrer">Open Film in a new tab</a></>} · <a href={href('plans')} target="_blank" rel="noreferrer">See plans in a new tab</a></p>}
+        <p className="nc-credit">House 3D cartoon · Made with Kineo</p>
       </div>
     </section>
     <div className="nc-below" id="cartoon-plans" tabIndex={-1}>
-      <p className="nc-below-heading">Full Cartoon editor, plans &amp; ready story ideas</p>
+      <p className="nc-below-heading">One cartoon or a weekly series?</p>
+      {offer === null && CARTOON_OPENING_FREE_LEAD && <p>{CARTOON_OPENING_FREE_LEAD} Eligible new accounts can describe a 3D cartoon in Film. The Cartoon editor requires paid credits.</p>}
+      <p><strong>Planning a weekly cartoon series?</strong> Four {seconds}-second Standard episodes use {seriesCost} paid credits at one generation each. Character details can vary.{example.id === 'raposa-lanterna' && <> <a href="#lumi-series">Plan episode 2 ↓</a></>}</p>
+      {offer?.eligible !== true && <p>Generating in the Cartoon editor uses paid plan credits.</p>}
+      <LiveStatsBadge filmsOnly style={{ color: '#c9d0d4', fontSize: 15 }} />
       {offer?.eligible === true && <p>For a single cartoon, make your first {TRIAL_FREE_FILM_SECONDS}-second film free. This offer is for eligible accounts in Film (watermarked, no credit card).</p>}
-      <p>A {seconds}-second story in the Cartoon editor uses {cartoonCost} paid credits. Choose a character, edit the script and review it before generating.</p>
-      {price && tier && <p><strong>{TIER_NAMES[tier]} · {price} {offer?.currency.toUpperCase()}/month</strong> at the regular monthly price. It includes enough credits for a {seconds}-second cartoon.</p>}
+      <p>Choose a character in Cartoon and review each script. These examples use Standard at {seconds} seconds per episode, one generation each, at regular monthly rates.</p>
+      <div className="nc-budget">
+        <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>
+          <strong>1 episode · {cartoonCost} paid credits</strong>
+          {tier && <span>{monthlyPlan(tier)} · {TIER_CREDITS[tier]} credits</span>}
+          <span>See Cartoon plans →</span>
+        </a>
+        <a href={href('plans', undefined, seriesTier)} onClick={event => open(event, 'plans', 'series')}>
+          <strong>4 episodes · {seriesCost} paid credits</strong>
+          {seriesTier && <span>{monthlyPlan(seriesTier)} · {TIER_CREDITS[seriesTier]} credits</span>}
+          <span>See plans for a series →</span>
+        </a>
+      </div>
       <p id="niche-cartoon-length">Cartoon accepts up to {KIDS_IDEA_MAX_CHARS} characters. Film accepts up to {FILM_IDEA_LIMIT} from this page.</p>
       <div className="niche-cartoon-actions">
-        <a href={href('plans')} onClick={event => open(event, 'plans', 'secondary')}>See Cartoon plans →</a>
         <a href={href('cartoon')} onClick={event => open(event, 'cartoon', 'secondary')}>Open the paid Cartoon editor →</a>
       </div>
       {example.id === 'raposa-lanterna' && (
@@ -278,7 +318,7 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
             <div className="nc-moments">
               {[{ frame: 5, caption: 'The fox looks down at the lantern.' }, { frame: 35, caption: 'The fox looks up at the fireflies.' }].map(({ frame, caption }) =>
                 <div key={frame}>
-                  <img loading="lazy" width={540} height={960} src={'/posters/galeria/raposa-lanterna-' + frame + '.jpg'} alt={caption} />
+                  <img loading="lazy" width={720} height={1152} src={'/home-zero/ideias/lumi-' + frame + '.webp'} alt={caption} />
                   <p><strong>{frame / 10} s</strong> · {caption}</p>
                 </div>)}
             </div>
@@ -304,14 +344,16 @@ export default function CartoonLandingOffer({ ideas, example, heading }: Props) 
           </div>
         </section>
       )}
-      <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
-      {example.id === 'raposa-lanterna' && (
-        <section aria-labelledby="cartoon-story-idea-heading" data-cartoon-story-example="" style={{ marginBlock: 24 }}>
-          <h2 className="nc-below-heading" id="cartoon-story-idea-heading">How do you turn a story idea into a cartoon YouTube Short?</h2>
-          <p>Start with one small adventure and give the viewer something to notice. In the Kineo example above, the fox looks down at a glowing lantern, then looks up at the fireflies. The change in gaze gives the clip a story beat while the cape and lantern connect the two moments.</p>
-          <p>Edit the fox’s adventure in the idea box, then open the editor to choose how to tell it. When your video is ready, <a href="https://support.google.com/youtube/answer/12779649?hl=en">YouTube’s upload guide</a> explains how to upload a vertical file as a Short. For another example, see <a href="/ai-kids-cartoon-videos">AI cartoon videos for kids’ stories</a>.</p>
-        </section>
-      )}
+      <div className="nc-story">
+        <figure><video controls playsInline preload="none" src={example.video} poster={example.poster} aria-label={example.title} /><figcaption><strong>Made with Kineo</strong><br />{example.title}</figcaption></figure>
+        {example.id === 'raposa-lanterna' && (
+          <section aria-labelledby="cartoon-story-idea-heading" data-cartoon-story-example="">
+            <h2 id="cartoon-story-idea-heading">How do you turn a story idea into a cartoon YouTube Short?</h2>
+            <p>Start with one small adventure and give the viewer something to notice. In the Kineo example above, the fox looks down at a glowing lantern, then looks up at the fireflies. The change in gaze gives the clip a story beat while the cape and lantern connect the two moments.</p>
+            <p>Edit the fox’s adventure in the idea box, then open the editor to choose how to tell it. When your video is ready, <a href="https://support.google.com/youtube/answer/12779649?hl=en">YouTube’s upload guide</a> explains how to upload a vertical file as a Short. For another example, see <a href="/ai-kids-cartoon-videos">AI cartoon videos for kids’ stories</a>.</p>
+          </section>
+        )}
+      </div>
       <div className="niche-cartoon-ideas" aria-label="Story ideas">
         {ideas.map(suggestion => <button type="button" key={suggestion} disabled={!ready} onClick={() => chooseStoryIdea(suggestion)}>{suggestion}</button>)}
       </div>
