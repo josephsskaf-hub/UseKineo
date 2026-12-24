@@ -412,6 +412,7 @@ import { aparenciaLigada, KINEO_APARENCIA_DO_PEDIDO_1311, APARENCIA_1311_VERSAO 
 import { recuperarIdeiaDoEscritor, statusDaIdeiaDoFilme, FILM_IDEA_STATUS_EVENT } from '@/lib/cinematic/ideiaDoEscritor1311' // KINEO-APARENCIA-DO-PEDIDO-1311 · KINEO-IDEIA-VIAJA-1311
 import { protagonistaLigado, temProtagonista, lerSinaisDoProtagonista, textoParaOSujeito, fichaDoSujeitoVivo, PROTAGONISTA_1311_EVENTO, PROTAGONISTA_1311_VERSAO } from '@/lib/cinematic/protagonista1311' // KINEO-PROTAGONISTA-1311
 import { lerSujeitoDoPedido } from '@/lib/cinematic/sujeitoObrigatorio' // KINEO-PROTAGONISTA-1311
+import { EVENTO_FICHA_SEM_CONTRADICAO_2412, FICHA_SEM_CONTRADICAO_2412_VERSAO } from '@/lib/cinematic/fichaSemContradicao2412' // KINEO-FICHA-SEM-CONTRADICAO-2412 — a ficha sorteada não contradiz o pedido (idade, gênero, roupa, traço)
 import { elencoComFichaDoPedido } from '@/lib/cinematic/fichaDoPedido' // KINEO-FICHA-DO-PEDIDO-0911 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — o que o cliente escreveu sobre o personagem no PEDIDO ORIGINAL chega à ficha quando o roteiro automático resumiu o texto
 import { pedirOrigemDoElenco, montarOrigemDoFilme, origemLigadaNoFilme, elencoComOrigem, origemParaCenas, sheetComOrigem, relatoDaOrigem, EVENTO_ORIGEM_DO_ELENCO } from '@/lib/cinematic/origemDoElenco' // KINEO-ORIGEM-DO-ELENCO-0311 [TRAVA 8.2 — fundador 03/11: "Conserta a etnia agora, universal de todas as etnias"] — de onde é quem está em cena, provado pelas palavras do texto, em todos os motores
 import { looksLikeModelRefusal, algumaRecusaDoModelo, recusaNaFalaDePersonagem, reescritaSemRecusa, MODEL_REFUSAL_MESSAGE } from '@/lib/modelRefusal' // KINEO-RECUSA-IA-2011 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a recusa do modelo nunca vira filme
@@ -4579,7 +4580,8 @@ ${prompt}`) } catch { return null } })()
     if (!qualidadeHerdada && elencoCanonicoLigado() && personagemElenco.elenco.length > 0) {
       try {
         const canonicoDoPedido0112 = travarElencoCanonico(personagemElenco.elenco, { textoDoPedido: `${pedidoDoCliente ?? ''}
-${prompt}`, narracao: null, style: styleAnchor })
+${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? null : { intocaveis: [customLead?.name ?? ''] } /* KINEO-FICHA-SEM-CONTRADICAO-2412 */ })
+        if (canonicoDoPedido0112.relato.contradicoes?.length) void writeServerEvent({ name: EVENTO_FICHA_SEM_CONTRADICAO_2412, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { versao: FICHA_SEM_CONTRADICAO_2412_VERSAO, generation_id: generationId, engine: body.engine, momento: 'pedido', motivos: canonicoDoPedido0112.relato.contradicoes, dry_run: body.dry_run === true } }).catch(() => false) // KINEO-FICHA-SEM-CONTRADICAO-2412 — só motivos, nunca texto do cliente
         if (canonicoDoPedido0112.trocas.length > 0) {
           personagemElenco.elenco = canonicoDoPedido0112.elenco; personagemElenco.casting = `${personagemElenco.casting}+canonico0112`
           if (personagem.ativo && !estrelaFicha && classicVisualMode === 'character_story') { classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); const sec0112 = elencoSecundario(personagemElenco.elenco); if (sec0112.length > 0) classicVisualPolicy.elenco = sec0112 }
@@ -8058,7 +8060,8 @@ ${prompt}`, personagemElenco.elenco, { estrela: estrelaAtiva || !!estrelaFicha, 
     if (typeof elencoCanonicoLigado === 'function' && typeof travarElencoCanonico === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) { // typeof: as fatias que os guardiões executam (test-quem-aparece-2511) não têm a trava no escopo
       try {
         const c0112 = travarElencoCanonico(elencoDoAjuste, { textoDoPedido: `${pedidoDoCliente ?? ''}
-${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: visuaisDoPlano15.map((v) => String(v ?? '')), style: styleAnchor })
+${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: visuaisDoPlano15.map((v) => String(v ?? '')), style: styleAnchor, semContradicao: estrelaFicha ? null : { intocaveis: [customLead?.name ?? '', ...(herancaPersonagem0612?.fichas.map((f) => f.nome) ?? [])] } /* KINEO-FICHA-SEM-CONTRADICAO-2412 — quem veio do filme anterior mantém o desenho */ })
+        if (c0112.relato.contradicoes?.length) void writeServerEvent({ name: EVENTO_FICHA_SEM_CONTRADICAO_2412, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { versao: FICHA_SEM_CONTRADICAO_2412_VERSAO, generation_id: generationId, engine: body.engine, momento: 'cenas', motivos: c0112.relato.contradicoes, dry_run: body.dry_run === true } }).catch(() => false) // KINEO-FICHA-SEM-CONTRADICAO-2412 — só motivos, nunca texto do cliente
         if (c0112.apelidos.length > 0 || c0112.trocas.length > 0) {
           const pares0112 = trocasDaFicha(c0112.trocas, styleAnchor), fichas0112 = c0112.elenco.map((f) => f.canonica)
           const troca0112 = (t: string) => planoComElencoCanonico(trocarFichaNoPrompt(t, pares0112), { apelidos: c0112.apelidos, fichas: fichas0112 })
