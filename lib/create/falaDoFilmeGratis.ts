@@ -42,6 +42,17 @@ export function falaLongaDoGratis(texto: string, language: string): FalaLongaDoG
   return cabem === undefined ? null : { segundos: Math.round(s), palavras, palavrasQueCabem: cabem }
 }
 
+/**
+ * PEDIDO-FECHADO-2412 — o servidor MEDIU a voz e recusou por passar de 15 s: quantas palavras pedir ao encurtador. Usa a medida dele quando ela veio na
+ * resposta; na reconexão ela não vem, e vale a estimativa daqui, nunca abaixo do que é preciso para a recusa existir. null = curto demais para encurtar.
+ */
+export function falaDaRecusa(texto: string, language: string, medido: { segundos?: number; palavras?: number } = {}): FalaLongaDoGratis | null {
+  const palavras = narrationWordCount(narracaoDoContador(texto).narration, language)
+  const s = medido.segundos ?? Math.max(falaEstimadaDoGratis(texto, language) ?? 0, palavras / 2.5, GRATIS_TETO_S)
+  const cabem = Math.min(palavrasNoRitmo(palavras, s) ?? 0, medido.palavras ?? 60, 60)
+  return cabem >= 8 && cabem < palavras ? { segundos: Math.max(16, Math.round(s)), palavras, palavrasQueCabem: cabem } : null
+}
+
 /** Letras por segundo que nenhuma voz medida alcançou (a mais rápida fez 14,8): serve de prova de que o texto ENCHE o filme. */
 export const LETRAS_POR_SEGUNDO_LIMITE = 17
 /** Poucas palavras, mas compridas: a fala enche `segundos` mesmo na voz mais rápida? Quem encurtou até o número sugerido não pode ouvir "curto demais". */

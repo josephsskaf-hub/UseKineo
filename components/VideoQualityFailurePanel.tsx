@@ -188,7 +188,9 @@ const COPY = {
   },
 }
 
-export default function VideoQualityFailurePanel({ failure, exit = null, onEdit }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit: () => void }) {
+export default function VideoQualityFailurePanel({ failure, exit = null, onEdit, shorten = null }: { failure: VideoQualityFailure; exit?: QualityFailureExit | null; onEdit: () => void
+  /** PEDIDO-FECHADO-2412 — a narração passou de 15 s: o encurtador, com o mesmo texto, a um clique. */
+  shorten?: { label: string; onClick: () => void } | null }) {
   const language = useInterfaceLanguage('avisos')
   const overrun = shortNarrationExit(failure, language)
   const defaults = pickInterfaceCopy(COPY, language)
@@ -227,8 +229,10 @@ export default function VideoQualityFailurePanel({ failure, exit = null, onEdit 
         {copy.reference}: <code>{failure.generationId}</code>
       </p> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px', alignItems: 'center' }}>
+        {overrun && shorten ? <button type="button" data-quality-shorten="" onClick={shorten.onClick}
+          style={{ background: '#f5f5f3', color: '#111214', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{shorten.label}</button> : null}
         {failure.canEdit ? <button type="button" onClick={onEdit}
-          style={{ background: '#2997ff', color: '#fff', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{overrun ? overrun.edit : engineExit ? copy.changeEngine : wordsToAdd !== null ? copy.addWords : copy.edit}</button> : null}
+          style={{ background: overrun && shorten ? '#2b2e36' : '#2997ff', color: '#fff', border: 0, borderRadius: 10, minHeight: 44, padding: '10px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>{overrun ? overrun.edit : engineExit ? copy.changeEngine : wordsToAdd !== null ? copy.addWords : copy.edit}</button> : null}
         <a href={supportHref} style={linkStyle}>{copy.support}</a>
         <a href="/library" style={linkStyle}>{copy.history}</a>
       </div>
