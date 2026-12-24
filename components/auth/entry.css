@@ -131,6 +131,13 @@
 .ap-form:has(.ap-email[open]) .ap-social button{height:48px}
 .ap-form:has(.ap-email[open]) .ap-social button>span:not(.auth-last-used){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ap-form:has(.ap-email[open]) .ap-social .auth-last-used{position:absolute;inset-block-start:-11px;inset-inline-end:10px;border:1px solid rgba(255,255,255,.3)}
+/* No navegador de outro aplicativo: e-mail primeiro, as outras contas depois, sem o botão do Google, que lá não entra */
+.ap-form>div:has(>.ap-email[data-primeiro]){display:flex;flex-direction:column}
+.ap-form>div>.ap-email[data-primeiro]~*,.ap-form>div:has(>.ap-email[data-primeiro])>.ap-social{order:1}
+.ap-email[data-primeiro] summary{display:none}
+.ap-form>div:has(>.ap-email[data-primeiro])>.ap-social>button{display:none}
+.ap-form:has(.ap-email[data-primeiro]) .ap-social button>span:not(.auth-last-used){position:static;width:auto;height:auto;clip-path:none}
+.ap-no-app{margin:18px 0 12px;padding-top:16px;border-top:1px solid var(--border);font-size:14px;line-height:1.45;color:var(--muted)}
 .ap label>.auth-last-used{margin-inline-start:9px}
 
 @media(min-width:861px) and (max-width:1080px){.ap-social .auth-last-used{position:absolute;inset-block-start:-11px;inset-inline-end:14px;border:1px solid rgba(255,255,255,.3)}}

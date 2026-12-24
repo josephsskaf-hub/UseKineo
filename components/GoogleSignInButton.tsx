@@ -1,5 +1,6 @@
 'use client'
 import LastUsed from '@/components/auth/LastUsed'
+import { isInAppBrowser } from '@/lib/auth/inAppBrowser'
 import { rememberLoginTry } from '@/lib/auth/lastSignIn'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 
@@ -30,7 +31,7 @@ export default function GoogleSignInButton({ redirectTo, onError, onSelect, labe
     if (redirectTo && analyticsSurface) {
       trackCheckoutAuthStep('method_selected', analyticsSurface, redirectTo, 'google')
     }
-    const isEmbedded = typeof navigator !== 'undefined' && (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|Pinterest|Line\/|MicroMessenger|BytedanceWebview|musical_ly|TikTok|Twitter|ChatGPT/i.test(navigator.userAgent || '') || /\bwv\b|;\s*wv\)/.test(navigator.userAgent || '') || (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !/Safari/i.test(navigator.userAgent || '')))
+    const isEmbedded = isInAppBrowser()
     if (isEmbedded) {
       onError?.('Google Sign-In is blocked inside app browsers (TikTok, Instagram, ChatGPT). Please use email below or open in Chrome/Safari.')
       setLoading(false)

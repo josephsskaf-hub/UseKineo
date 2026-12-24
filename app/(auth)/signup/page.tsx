@@ -36,6 +36,7 @@ import {
 import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import AuthQuadro from '@/components/auth/AuthQuadro'
 import AuthEmail from '@/components/auth/AuthEmail'
+import { isInAppBrowser } from '@/lib/auth/inAppBrowser'
 import MicrosoftSignInButton from '@/components/MicrosoftSignInButton'
 import { MICROSOFT_LOGIN_LIVE } from '@/lib/authProviders'
 // KINEO-LOGIN-MODAL-1410 — a MESMA tela, dentro do modal da home (components/auth/HomeAuthModal.tsx): só o layout muda.
@@ -125,17 +126,7 @@ function activationRedirectFromSearch(search: string): string {
  * while a false POSITIVE only means the buyer sees the ordinary signup form
  * with the Google button on it. Neither outcome can lose a sale.
  */
-function isEmbeddedBrowser(): boolean {
-  if (typeof navigator === 'undefined') return false
-  const ua = navigator.userAgent || ''
-  if (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|Pinterest|Line\/|MicroMessenger|BytedanceWebview|musical_ly|TikTok|Twitter|ChatGPT/i.test(ua)) {
-    return true
-  }
-  if (/\bwv\b/.test(ua) || /; wv\)/.test(ua)) return true
-  const isIOS = /iPhone|iPad|iPod/i.test(ua)
-  if (isIOS && !/Safari/i.test(ua)) return true
-  return false
-}
+const isEmbeddedBrowser = (): boolean => isInAppBrowser()
 
 function scorePassword(pw: string): Strength {
   if (!pw) return { level: 0, label: '', color: 'var(--muted)' }
@@ -753,22 +744,6 @@ export default function SignupPage() {
                       {savedProductDestination.description}
                     </p>
                   </section>
-                )}
-
-                {isEmbedded && (
-                  <div
-                    className="mb-3 rounded-xl p-3 text-[12px] leading-relaxed"
-                    style={{
-                      background: 'var(--card2, rgba(255,255,255,.05))',
-                      border: '1px solid var(--border2)',
-                      color: 'var(--muted)',
-                    }}
-                  >
-                    <strong className="block text-[13px] mb-1" style={{ color: 'var(--text)' }}>
-                      In-app browser detected
-                    </strong>
-                    {words('embedded')}
-                  </div>
                 )}
 
                 {/* KINEO-CHECKOUT-RESUME-2026-07-07 — OAuth signups also resume
