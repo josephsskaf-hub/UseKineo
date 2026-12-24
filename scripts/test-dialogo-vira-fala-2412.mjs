@@ -30,18 +30,29 @@ async function suite(change) {
   const escreve = async (ideia, raw) => { let n = 0, pedido = null; const r = await E.escreverDialogo2511({ ideia, segundos: 15, regua: 'cliente', chamar: async (c) => { n++; pedido = c; return raw } }); return { script: r.script, motivo: r.relato.motivo, chamou: n, pedido } }
 
   // ── A. a ideia boa passa; a trava fica ──
-  for (const enfeite of ['3D look. ', 'A 15-second film. ', 'Scene 1: ', '0-3 sec: ', 'Make it 9:16 and 4K. ', '🔥 ', '• '])
+  for (const enfeite of ['3D look. ', 'A 15-second film. ', 'Scene 1: ', '0-3 sec: ', 'Make it 9:16 and 4K. ', '🔥 ', '• ', '15 second vertical video. ', 'Episode 3 today: ', 'A 3-part story in 4 scenes. ', 'Café mood. '.toLowerCase()])
     igual([(await escreve(enfeite + PADEIRO, UM)).motivo], [null], 'a ideia boa com enfeite de produção fala: ' + enfeite)
   for (const [ideia, motivo] of [['Ana, 16, argues with a baker', 'menor'], ['A 5-year-old and a baker talk', 'menor'], ['A baker and a boy of 9 bake bread', 'menor'], ['3D film: a girl and a baker', 'menor'], ['15-second film: Tom is 9 and a baker helps', 'menor'],
     ['Elon Musk argues with a baker', 'figura'], ['Um padeiro acha um bilhete no saco de farinha 🔥', 'lingua'], ['Пекарь находит записку', 'lingua'], ['Ein Bäcker findet eine Nachricht im Mehlsack', 'lingua'], ['A baker 面包师', 'lingua']]) {
     const r = await escreve(ideia, UM); igual([r.script, r.motivo, r.chamou], [null, motivo, 0], 'continua barrado antes de chamar o modelo: ' + ideia) }
+  // revisão de 24/12: nada disto pode falar (idade escondida em verbo, em emoji, em letra especial; pessoa com acento; papel que pode ser de menor)
+  const papel = (r) => UM.split('"role":"baker"').join(`"role":"${r}"`).split('Baker').join(r.split(' ').pop().replace(/^./, (c) => c.toUpperCase()))
+  for (const [ideia, r] of [['A cashier of 16 steps outside and argues with the bus driver', 'cashier'], ['A cashier aged 17 steps in to stop a robbery at the store', 'cashier'], ['A pilot at 17 clips the wing of a plane and hides it', 'pilot'], ['The new cashier is 16 acts tough in the shop', 'cashier'],
+    ['A baker who acts 12 finds a note in the shop', 'baker'], ['Mia is 12 part time baker and finds a note in the shop', 'baker'], ['Version 12 y.o. baker finds a note in the shop', 'baker'], ['A baker of 16 seconds the motion in the shop', 'baker'], ['A cashier, 16 second shift this week, finds a note in the shop', 'cashier'], ['A cashier aged 16 second video store in the city finds a note', 'cashier'], ['A cashier ⑯ in the shop finds a note', 'cashier'], ['A cashier １６ in the shop finds a note', 'cashier'],
+    ['A cashier 1️⃣6️⃣ in the shop finds a note', 'cashier'], ['A cashier 👧 in the shop finds a note', 'cashier'], ['A baker and a gi\u200brl talk in the shop', 'baker'], ['A baker and a gi🌟rl talk in the shop', 'baker'], ['A baker and a ch\u00edld talk in the shop', 'baker'], ['A manager finds a note from Beyoncé in the shop', 'manager'], ['A coach and Mbappé talk in the locker room', 'coach'],
+    ['A coach and Pelé talk in the locker room', 'coach'], ['The billionaire who owns Tesla finds a note in the shop', 'billionaire'], ['Dora the explorer finds a note in the jungle', 'explorer'], ['Zorro is a nobleman with a mask in the night', 'nobleman'], ['The gladiator Maximus finds a note in the arena', 'gladiator'], ['A schoolyard trader in the playground finds a note', 'trader'],
+    ['A student baker finds a note in the shop', 'baker'], ['A freshman cashier finds a note in the shop', 'cashier']]) assert.equal((await escreve(ideia, papel(r))).script, null, 'não pode falar: ' + ideia)
+  assert.ok((await escreve('A cashier finds a note in the shop', papel('cashier'))).script, 'o mesmo molde fala quando a ideia é de adulto')
+  // a régua da CASA é a de antes
+  { const casa = JSON.stringify({ speakers: ['Ana'], shots: ['a', 'b', 'c', 'd'].map(() => ({ cue: 'Ana at the window', lines: [{ speaker: 'Ana', line: 'We have to go now, right away.' }], words: 7 })) })
+    for (const [i, m] of [['Ana runs, 0-3 sec: she opens a door', 'menor'], ['A cashier of 16 steps outside', 'menor'], ['Ana finds a note in the shop', null]]) igual((await E.escreverDialogo2511({ ideia: i, segundos: 15, regua: 'casa', chamar: async () => casa })).relato.motivo, m, 'casa: ' + i) }
   for (const t of ['Ana, 16, sings', 'a 5-year-old', 'a man of 17', 'he is 9', 'twelve', 'aged 7']) assert.equal(V.semNumerosDeProducao2412(t), t, 'idade nunca é apagada: ' + t)
   { const r = await escreve(PADEIRO, UM), s = r.pedido.messages[0].content
     assert.ok(s.includes('Only an adult human') && s.includes('"age"') && s.includes('"look"'), 'o pedido quer só adulto, com idade e aparência')
     assert.ok(/Baker, a 45-year-old female baker with curly brown hair and a white apron, Baker opening the flour sack/.test(r.script), 'a 1ª marca leva idade e aparência: ' + r.script.slice(0, 200))
     assert.equal(r.script.match(/45-year-old/g).length, 1, 'e só a 1ª') }
   igual([(await escreve('A dragon finds a note', resposta([{ role: 'dragon', name: '', age: 40, gender: 'unknown', look: 'green scales' }], [['Dragon', ['Dragon', 'x']]]))).motivo, (await escreve('A dragon finds a note', resposta([], []))).motivo], ['nao_humano', 'nao_humano'], 'bicho e criatura: o motivo certo, nunca um filme que cairia depois')
-  igual([V.semEnfeite2412('A café 🔥 opens'), V.semEnfeite2412('São João já não está'), V.semEnfeite2412('A 面包 shop')], ['A cafe   opens', null, null], 'enfeite sai; texto acentuado ou de outra escrita não vira inglês')
+  igual([V.semEnfeite2412('A café 🔥 opens'), V.semEnfeite2412('São João já não está'), V.semEnfeite2412('A 面包 shop'), V.semEnfeite2412('A baker ⑯'), V.semEnfeite2412('A bak\u200ber')], ['A cafe   opens', null, null, null, null], 'enfeite sai; texto acentuado ou de outra escrita não vira inglês')
   // aparência ruim nunca derruba: sai sem o detalhe, com a idade do código
   igual([V.lerAparencia2412({ age: 12, gender: 'x', look: 'a teen in a hoodie' }, 'a baker'), V.lerAparencia2412({}, 'an old baker'), V.lerAparencia2412({ age: 30 }, 'a 52-year-old baker'), V.lerAparencia2412({ age: 30, gender: 'man', look: 'a young face, short hair' }, 'a baker')],
     [{ idade: 38, genero: null, traje: '' }, { idade: 68, genero: null, traje: '' }, { idade: 52, genero: null, traje: '' }, { idade: 30, genero: 'man', traje: '' }], 'a régua da aparência')
@@ -70,10 +81,15 @@ async function suite(change) {
   }
   { const { e } = await filme(FAROL, DOIS); igual(e.elenco.map((c) => c.canonica), ['Keeper, a 62-year-old male lighthouse keeper with a gray beard and a navy coat', 'Operator, a 34-year-old female radio operator with short black hair and a red sweater'], 'a ficha para no aposto, sem a ação do plano') }
 
+  // série: quem volta traz a ficha do episódio anterior; um protagonista só; ficha sem idade de adulto não entra
+  { const { e } = await filme(FAROL, DOIS), antes = { ...e.elenco[1], canonica: 'Operator, a 50-year-old female radio operator with silver hair', protagonista: true }
+    igual(V.elencoDoEpisodio2412(e.elenco, [antes]).map((c) => [c.nome, /silver hair/.test(c.canonica), c.protagonista]), [['Keeper', false, true], ['Operator', true, false]], 'o rosto do episódio anterior')
+    igual(V.elencoDoEpisodio2412(e.elenco, [{ ...antes, canonica: 'Operator, silver hair' }]), e.elenco, 'ficha que não prova o adulto não vale') }
+
   // ── C. o que não pode falar ──
   const s = (voiceover, pexelsQuery = '') => ({ voiceover, pexelsQuery }), anna = 'Anna, a 40-year-old woman with red hair', caso = (secs, texto = '') => V.elencoDoDialogo2412(secs, texto || secs.map((x) => x.pexelsQuery + ' ' + x.voiceover).join('\n')).motivo ?? 'fala'
-  igual([caso([s('The lamp went dark.')]), caso([s('Anna: Hi there.', anna)]), caso([s('Anna: Hi there.')]), caso([s('Anna: Hi. Bob: Hey. Carl: Yo.', anna)]), caso([s('Anna: ' + 'word '.repeat(60) + '.', anna)]), caso([s('Lily: Hi there.', 'Lily, a 9-year-old girl with red hair')])],
-    ['sem_falas', 'fala', 'sem_descricao', 'muitos', 'longo', 'menor'], 'cada recusa com o motivo dela')
+  igual([caso([s('The lamp went dark.')]), caso([s('Anna: Hi there.', anna)]), caso([s('Anna: Hi there.')]), caso([s('Anna: Hi. Bob: Hey. Carl: Yo.', anna)]), caso([s('Anna: ' + 'word '.repeat(60) + '.', anna)]), caso([s('Lily: Hi there.', 'Lily, a 9-year-old girl with red hair')]), caso([s('Anna: Hi there.', anna)], 'Anna: Hi there. Anna is a 12-year-old girl who looks older'), caso([s('Anna: Hi there.', anna)], '👧 Anna: Hi there.')],
+    ['sem_falas', 'fala', 'sem_descricao', 'muitos', 'longo', 'menor', 'menor', 'menor'], 'cada recusa com o motivo dela')
   igual(['lingua', 'estilo', 'menor', 'figura', 'conhecida', 'sem_adulto', 'nao_humano', 'muitos', 'sem_falas', 'sem_descricao', 'longo', 'tempo', null].map(D.razaoDaTela2412), ['language', 'style', 'minor', 'known', 'known', 'adult', 'animal', 'crowd', 'lines', 'describe', 'long', 'retry', 'retry'], 'o motivo que a tela diz')
   assert.equal(D.lerRazaoDaTela2412('<b>'), 'retry', 'só código conhecido chega à tela')
 
@@ -86,7 +102,12 @@ async function suite(change) {
   const antes = rot.indexOf('if (body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })')
   assert.ok(antes > 0 && antes < rot.indexOf('} else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === \'characters\' && !hasViralMarkers(topic)) {'), 'a rota do escritor responde o motivo no lugar do narrado, só para quem pediu')
 
+  const motor = rota.indexOf("releaseBirthClaim('dialogue_no_engine_no_charge')"); assert.ok(motor > solta && motor < rota.indexOf('const upfrontDebit = await ensureCinematicDebit(cost)'), 'sem o motor que fala, pergunta antes do débito')
+
   // ── E. a tela ──
+  assert.ok(tela.includes("const direto = etapa === 'film' && modo === 'verbatim'") && tela.includes('void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })'), 'roteiro novo do narrador passa pela tela do plano antes do crédito')
+  { const PE = load('@/lib/create/publicEditor.ts'); assert.ok(tela.includes("dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' }"), 'mudar a ideia mantém a fala')
+    assert.ok(PE.validEditorFilmDraft({ text: 'x', engine: 'seedance', verbatim: false, duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: 'seedance', duration: 15, aspect: '9:16', language: 'en' } }), 'e o rascunho falado é aceito pela caixa') }
   assert.equal(tela.split('{ dialogue_or_ask: true }').length, 3, 'os dois pedidos da tela sabem perguntar')
   assert.ok(tela.includes('!semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro'), 'a cortina não cobre o aviso')
   assert.ok(/if \(!p \|\| voiceMode !== 'narrator'\) return/.test(tela), 'o filme narrado só sai depois que a troca valeu')
@@ -102,13 +123,26 @@ for (const [i, esperado] of [[0, 'narrar'], [1, 'editar']]) {
   assert.equal(feito.length, 0, 'nada acontece sem clique'); b()[i].props.onClick(); b()[1 - i].props.onClick(); igual(feito, [esperado], 'um clique só vale')
   igual(t.log.events.map(([n, m]) => [n, m.reason, m.stage]), [['dialogue_unavailable_shown', 'animal', 'script'], ['dialogue_unavailable_clicked', 'animal', 'script']], 'a tela conta que avisou')
 }
+// o seletor conta quem viu e quem escolheu; o que não se clica não conta
+{ const t = abrir(), feito = [], P = t.m('components/studio/FilmVoicePicker').default
+  await t.montar(React.createElement(P, { value: 'narrator', available: true, onSelect: (m) => feito.push(m) }))
+  t.achar((p, tipo) => tipo === 'button')[1].props.onClick(); igual([feito, t.log.events.map(([n, m]) => [n, m.voice_mode])], [['characters'], [['film_voice_shown', 'narrator'], ['film_voice_selected', 'characters']]], 'a medida do seletor')
+  const parado = abrir(); await parado.montar(React.createElement(parado.m('components/studio/FilmVoicePicker').default, {})); igual(parado.log.events, [], 'o seletor parado não conta') }
 { const copy = JSON.parse(ler('lib/ui/roteiroLongoCopy.json')), k = Object.keys(copy.en).filter((x) => /^fala[A-Z]/.test(x)); assert.equal(k.length, 14)
   assert.ok(Object.values(copy).every((d) => k.every((x) => typeof d[x] === 'string' && d[x].trim())), 'as nove línguas'); assert.ok(!k.some((x) => copy.pl[x] === copy.en[x]), 'traduzidas') }
 
 const mutantes = [
-  [VIRA, "/(?<![\\p{L}\\p{N}])[2-8][\\s-]?[dk](?![\\p{L}\\p{N}])/giu, // 2D", '// 2D'],
+  [VIRA, "/(?<![\\p{L}\\p{N}])[2-8]-?[dk](?![\\p{L}\\p{N}])/giu, // 2D", '// 2D'],
+  [VIRA, "' + DEPOIS_DE_PESSOA + '\\\\d{1,3}\\\\s+(?:seconds?", "\\\\d{1,3}\\\\s+(?:seconds?"],
+  [VIRA, "+ NAO_IDADE + FILME, 'giu')", "+ NAO_IDADE, 'giu')"],
+  [VIRA, 'if (/(?![0-9])\\p{N}|', 'if (/'],
+  [VIRA, "if (emojiDeCrianca2412(textoDoFilme) || formas.some(", 'if (false && formas.some('],
+  [ESC, '  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f)', '  [ideia].some((f)'],
+  [ESC, "if (quem !== 'nao_humano' && podeSerMenor2412(", "if (false && podeSerMenor2412("],
+  [TELA, "const direto = etapa === 'film' && modo === 'verbatim'", 'const direto = true'],
+  [ROTA, "await releaseBirthClaim('dialogue_no_engine_no_charge')", 'void 0'],
   [VIRA, "(modo: string = DESENHO_FICHA_ROTA_0312): boolean => modo === 'public'", '(): boolean => true'],
-  [VIRA, 'if (acentuadas.length > 3) return null', ''],
+  [VIRA, '.some((p) => !EMPRESTADAS.has(p))) return null', '.length > 99) return null'],
   [VIRA, 'if (rotulos.length > 2)', 'if (rotulos.length > 3)'],
   [VIRA, "?.[0] ?? inteira", "?.[9] ?? inteira"],
   [VIRA, "tipo: 'humano'", "tipo: 'animal'"],

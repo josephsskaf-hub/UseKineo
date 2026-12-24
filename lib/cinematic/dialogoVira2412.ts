@@ -6,36 +6,54 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DESENHO_FICHA_ROTA_0312 } from '@/lib/cinematic/desenhoFichaRota0312'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
-import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511 } from '@/lib/cinematic/referenciaUnica2411'
+import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
 export const DIALOGO_VIRA_2412_VERSAO = 'dialogo_vira_fala_2412_v1'
 
-// ── 1. números de PRODUÇÃO não são idade. Lista fechada: só some o número colado a uma palavra de filme ("3D", "15-second", "Scene 2", "0-3 sec", "9:16").
-// "Ana, 16", "a 5-year-old", "a man of 17", "twelve" continuam lidos por inteiro.
-const TEMPO = '(?:seconds?|secs?|minutes?|mins?)(?![\\p{L}\\p{N}])(?![\\s-]*(?:old|of\\s+age)(?![\\p{L}]))'
+// ── 1. números de PRODUÇÃO não são idade. Lista fechada e curta: "3D", "9:16", "15-second film", "0-3 sec", "Scene 2", "3-part", "in 4 scenes". "steps", "clips",
+// "acts" e "parts" também são verbos ("a cashier of 16 steps outside"): fora destas formas o número fica e é lido como idade. Na dúvida, fica.
+const NAO_IDADE = '(?![\\s-]*(?:old|of\\s+age|years?|yrs?|y\\.?\\s*\\/?\\s*o)(?![\\p{L}]))'
+const DEPOIS_DE_PESSOA = '(?<!(?<![\\p{L}])(?:of|at|is|was|am|are|be|being|aged?|turn(?:s|ed|ing)?|acts?|looks?|just|only|barely|about|almost|nearly|[\'’](?:s|m|re))\\s*)'
+const FILME = '(?=\\s+(?:[\\p{L}-]+\\s+){0,2}(?:video|film|movie|short|reel|clip|animation|cartoon|teaser|trailer|commercial|ad)s?(?![\\p{L}]))'
 const PRODUCAO: readonly RegExp[] = [
-  /(?<![\p{L}\p{N}])[2-8][\s-]?[dk](?![\p{L}\p{N}])/giu, // 2D, 3D, 4K, 8K
+  /(?<![\p{L}\p{N}])[2-8]-?[dk](?![\p{L}\p{N}])/giu, // 2D, 3D, 4K, 8K
   /(?<![\p{N}.:])\d{1,2}:\d{1,2}(?![\p{N}:])/gu, // 9:16, 0:15
-  new RegExp(`(?<![\\p{L}\\p{N}.,])\\d{1,3}(?:\\s*(?:-|–|—|to)\\s*\\d{1,3})?[\\s-]*${TEMPO}`, 'giu'), // 15-second, 0-3 sec, 10 minutes
-  /(?<![\p{L}\p{N}.,])\d{1,3}(?:\s*(?:-|–|—)\s*\d{1,3})?s(?![\p{L}\p{N}])/gu, // 15s, 0–3s
-  /(?<![\p{L}])(?:scene|shot|part|clip|episode|chapter|act|step|frame|take|version|cena|parte)s?\s*#?\s*\d{1,2}(?:\s*(?:-|–|—|to|and|&)\s*\d{1,2})?(?![\p{N}\p{L}%])(?!\s*-?\s*(?:years?|yrs?|y\/?o)(?![\p{L}]))/giu, // Scene 1, Part 2
-  /(?<![\p{L}\p{N}.,])\d{1,2}[\s-]+(?:part|scene|shot|act|step|frame|clip)s?(?![\p{L}])/giu, // 3-part, 4 scenes
+  new RegExp('(?<![\\p{L}\\p{N}.,])\\d{1,3}\\s*(?:-|–|—|to)\\s*\\d{1,3}\\s*(?:seconds?|secs?|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 0-3 sec, 0–3s
+  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}(?:-(?:seconds?|secs?|minutes?|mins?)|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 15-second, 15s
+  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}\\s+(?:seconds?|secs?|minutes?|mins?)(?![\\p{L}\\p{N}])' + NAO_IDADE + FILME, 'giu'), // 15 second vertical video
+  new RegExp('(?<![\\p{L}])(?:scene|shot|clip|episode|chapter|part)\\s*#?\\s*\\d{1,2}(?![\\p{N}\\p{L}%])' + NAO_IDADE + '(?=\\s*(?:[.,:;)\\]\\n–—-]|$))', 'giu'), // Scene 1: · Part 2.
+  new RegExp('(?<=(?:^|[\\n.;!?])\\s*)(?:scene|shot|clip|episode|chapter|part)\\s*#?\\s*\\d{1,2}(?![\\p{N}\\p{L}%])' + NAO_IDADE, 'giu'), // no começo da frase
+  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,2}-(?:part|scene|shot|act|step|clip)(?![\\p{L}])(?![\\s-]*time)', 'giu'), // 3-part
+  /(?<=(?<![\p{L}])(?:in|into)\s+)\d{1,2}\s+(?:scenes|shots|parts|clips)(?![\p{L}])/giu, // in 4 scenes
 ]
 export function semNumerosDeProducao2412(texto: unknown): string {
   return PRODUCAO.reduce((t, re) => t.replace(re, ' '), typeof texto === 'string' ? texto : '')
 }
 
-// ── 2. inglês com enfeite: emoji, marcador, seta e letra acentuada solta ("café") não mudam a língua. Só letra latina, até 3 palavras com acento e, quando
-// há enfeite, 15% de palavras de função (português e alemão ficam abaixo de 8%; o inglês comum, de 17% para cima).
+// ── 2. inglês com enfeite: emoji, marcador, seta e a palavra emprestada de sempre ("café") não mudam a língua. Fechado: nome com acento, número ou letra em
+// forma especial e caractere invisível continuam barrados como outra língua (por ali passariam uma idade ou um nome que a régua não lê).
 export const FUNCAO_COM_ENFEITE_2412 = 0.15
+const EMPRESTADAS = new Set('café cafés cliché clichés décor façade fiancé fiancée naïve résumé jalapeño piñata sauté sautéed crème brûlée entrée déjà touché soufflé purée matinée'.split(' '))
 export function semEnfeite2412(texto: unknown): string | null {
-  const t = typeof texto === 'string' ? texto : ''
+  const t = (typeof texto === 'string' ? texto : '').normalize('NFC')
   if (escritaNaoLatina2511(t)) return null
-  const acentuadas = t.match(/[\p{L}'’]*[^\x00-\x7F\P{L}][\p{L}'’]*/gu) ?? []
-  if (acentuadas.length > 3) return null
+  if (/\p{Cf}/u.test(t.replace(/(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D(?=\p{Extended_Pictographic})/gu, ''))) return null // invisível no meio da palavra
+  if (/(?![0-9])\p{N}|[\u24B6-\u24E9\u{1F100}-\u{1F1FF}]/u.test(t)) return null // ⑯, １６, 🅰
+  if ((t.match(/[\p{L}\p{M}'’]*[^\x00-\x7F\P{L}][\p{L}\p{M}'’]*/gu) ?? []).some((p) => !EMPRESTADAS.has(p))) return null
   return t.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\x00-\x7F‘’“”…–—]/gu, ' ')
 }
+/** As formas em que a ideia do cliente é lida pelas travas de menor e de figura: crua, sem acento e sem os símbolos (com e sem espaço no lugar deles). */
+export function formasDaIdeia2412(texto: unknown): string[] {
+  const t = typeof texto === 'string' ? texto : '', n = t.normalize('NFKC').replace(/\p{Cf}/gu, ''), s = n.normalize('NFKD').replace(/\p{M}/gu, '')
+  return [...new Set([t, n, s, s.replace(/[^\x00-\x7F‘’“”…–—]/gu, ' '), s.replace(/[^\x00-\x7F‘’“”…–—]/gu, '')])]
+}
+/** Emoji de criança ou de bebê: vale como a palavra. */
+export const emojiDeCrianca2412 = (texto: unknown): boolean => /[👶🧒👦👧👼🍼🚸🚼👪🤱🎒🧸]/u.test(typeof texto === 'string' ? texto : '')
+/** Papel que pode ser de menor ("a student baker", "a freshman cashier"): só fala com a idade de adulto escrita na ideia, nunca com a que o código escreve. */
+export const podeSerMenor2412 = (trecho: string): boolean =>
+  /(?<![\p{L}])(?:students?|fresh(?:man|men)|sophomores?|undergrad\p{L}*|pupils?|class\s*mates?|school\s*mates?|apprentices?|trainees?|interns?|novices?|cadets?|juniors?|rookies?|scouts?|school\s*yards?|playgrounds?)(?![\p{L}])/iu.test(trecho) &&
+  !/(?<![\p{N}])(?:1[89]|[2-9]\d)[\s-]*(?:years?|yrs?)[\s-]*old/iu.test(trecho)
 
 // ── 3. quem fala no filme do cliente hoje: só gente. A folha de bicho, desenho e objeto só chega ao motor com esta chave aberta; o escritor segue a MESMA chave.
 export const naoHumanoFala2412 = (modo: string = DESENHO_FICHA_ROTA_0312): boolean => modo === 'public'
@@ -85,7 +103,8 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   if ('motivo' in lidas) return { motivo: lidas.motivo === 'fala_longa' ? 'longo' : 'sem_falas' }
   const tempos = duracoesDaFala2511(lidas.falas)
   if (!tempos || lidas.falas.some((l, i) => l.reduce((n, f) => n + f.texto.split(/\s+/).filter(Boolean).length, 0) > Math.floor(PALAVRAS_POR_SEGUNDO_2511 * (tempos[i] ?? 0)))) return { motivo: 'longo' }
-  if (mentionsRealPerson(textoDoFilme)) return { motivo: 'conhecida' }
+  const formas = formasDaIdeia2412(textoDoFilme)
+  if (formas.some((f) => mentionsRealPerson(f))) return { motivo: 'conhecida' }
   const descritas = descricoesDasMarcas2611(marcas, rotulos)
   const elenco: FichaDePersonagem[] = []
   for (const r of rotulos) {
@@ -96,11 +115,20 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
     const palavra = r.toLowerCase().split(/\s+/).pop() as string
     elenco.push({ nome: r, nucleo: palavra, tipo: 'humano', canonica: curta.trim(), origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(curta) ? 'woman' : HOMEM.test(curta) ? 'man' : null })
   }
-  if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o filme inteiro
+  // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
+  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)))) return { motivo: 'menor' }
+  if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false)
   if (quem) return { motivo: quem === 'falante_conhecido' ? 'conhecida' : textoDizMenor2511(lidas.falas.flat().map((l) => l.texto).join(' ')) ? 'menor' : 'sem_descricao' }
   return { elenco }
+}
+/** Episódio novo: quem volta usa a ficha do episódio anterior (o mesmo rosto) quando ela prova o adulto; o elenco continua sendo só quem fala, com um protagonista. */
+export function elencoDoEpisodio2412(falantes: readonly FichaDePersonagem[], herdado: readonly FichaDePersonagem[]): FichaDePersonagem[] {
+  return falantes.map((f) => {
+    const h = herdado.find((x) => x.nome.toLowerCase() === f.nome.toLowerCase())
+    return h && h.tipo === 'humano' && adultoProvado2511(h) && !pareceMenor2511(h) ? { ...h, nome: f.nome, protagonista: f.protagonista, genero: h.genero ?? f.genero } : { ...f }
+  })
 }
 /** Em que planos cada um fala (o plano com a fala de alguém sempre leva a imagem dele). null = nada a impor. */
 export function falaNoPlano2412(vozes: ReadonlyArray<string | null | undefined>, nomes: readonly string[]): boolean[] {

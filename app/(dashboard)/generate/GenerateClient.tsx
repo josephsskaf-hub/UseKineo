@@ -8941,7 +8941,7 @@ export default function GenerateClient({
   // KINEO-DIALOGO-VIRA-FALA-2412 — os personagens não podem falar neste filme: a tela para, diz por quê e a pessoa escolhe. Nada foi cobrado.
   const narrarDepois2412 = useRef<{ texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; filmar: boolean } | null>(null)
   function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim') {
-    const direto = etapa === 'film' || studioAutoFirePendingRef.current || activationAutoGenerateRef.current || onboardingAutoGenerateRef.current
+    const direto = etapa === 'film' && modo === 'verbatim' // só o texto que a pessoa já leu vira filme direto; roteiro novo do narrador passa pela tela do plano antes do crédito
     narrarDepois2412.current = { texto, segundos, modo, filmar: direto }
     pararNaCaixa(texto)
     setScriptMode(modo)
@@ -8956,13 +8956,20 @@ export default function GenerateClient({
     if (!p || voiceMode !== 'narrator') return
     narrarDepois2412.current = null
     if (p.filmar) filmarTextoEscolhido(p.texto, p.segundos, p.modo)
-    else void handleAnalyze(p.texto, { scriptModeOverride: p.modo, targetSeconds: p.segundos })
+    else {
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.delete('voice_mode')
+        window.history.replaceState(null, '', url.pathname + url.search)
+      } catch { /* o endereço é só memória: a voz já trocou */ }
+      void handleAnalyze(p.texto, { fromTopic: true, structureFirst: true, scriptModeOverride: p.modo, targetSeconds: p.segundos })
+    }
   }, [voiceMode]) // eslint-disable-line react-hooks/exhaustive-deps
   function mudarIdeiaDoDialogo() {
     if (!semDialogo) return
     narrarDepois2412.current = null
     setSemDialogo(null)
-    voltarParaEditar(semDialogo.texto, semDialogo.segundos, semDialogo.modo === 'verbatim')
+    voltarParaEditar(semDialogo.texto, semDialogo.segundos, semDialogo.modo === 'verbatim', true)
   }
   function encurtarRoteiro() {
     if (!roteiroLongo) return
@@ -8970,11 +8977,13 @@ export default function GenerateClient({
     setRoteiroLongo(null)
     voltarParaEditar(texto, limite.pedida)
   }
-  function voltarParaEditar(texto: string, segundos: number, verbatim = true) {
+  function voltarParaEditar(texto: string, segundos: number, verbatim = true, falado = false) {
     setCaixaDoRoteiro(true)
     // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
     if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, {
-      text: texto, engine: aiEngine, duration: segundos, aspect: aspectRequested, language, verbatim, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      text: texto, engine: aiEngine, verbatim, ...(falado // KINEO-DIALOGO-VIRA-FALA-2412: quem volta para mudar a ideia continua com os personagens falando
+        ? { duration: 15, aspect: '9:16', language: 'en', dialogue: { engine: aiEngine, duration: 15, aspect: '9:16', language: 'en' } }
+        : { duration: segundos, aspect: aspectRequested, language, dialogue: null }), ...(filmLook ? { look: filmLook } : {}) })) {
       window.location.assign('/create/film')
     }
   }

@@ -12,7 +12,7 @@ import { PRAZO_DA_ROTA_DO_ESCRITOR_MS, FOLGA_DA_ROTA_DO_ESCRITOR_MS } from '@/li
 import { figuraNaReferencia2511, textoDizMenor2511, adultoNoTrechoDaIdeia2511 } from '@/lib/cinematic/referenciaUnica2411' // volta 4 (T1/T2): a MESMA régua da admissão (KINEO-FAMOSO-SEM-REFERENCIA-2511, f9850c3b5)
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1): a lista de pessoas reais da casa
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
-import { semNumerosDeProducao2412, semEnfeite2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
 
 export const ESCRITOR_DE_DIALOGO_2511_VERSAO = 'escritor_de_dialogo_2511_v1'
@@ -122,7 +122,7 @@ const PEQUENO = /(?<![\p{L}])(?:little|tiny|small|young|younger|youngest|kiddo|w
 /** Ofícios e papéis de adulto que a lista da casa não tem (lista fechada, a direção POSITIVA): o papel diz adulto. */
 const ADULTO_DE_OFICIO = new RegExp('(?<![\\p{L}\\p{N}-])(?:driver|baker|operator|cashier|waiter|waitress|bartender|barista|clerk|guard|janitor|plumber|electrician|builder|tailor|butcher|grocer|shopkeeper|merchant|vendor|librarian|postman|mailman|courier|manager|boss|employee|coworker|colleague|landlord|landlady|veteran|cop|policeman|policewoman|mom|mum|dad|grandad|granddad|granny|stepmother|stepfather|bride|groom|spouse|ranger|hunter|president|minister|general|admiral|ambassador|pastor|rabbi|imam|actor|actress|old|elderly|retired|grown-?up|' +
   // volta 6 (CEO 25/11): passageiro, cliente, comissário, imediato e semelhantes de adulto
-  'passenger|customer|client|patron|attendant|mate|steward|stewardess|deckhand|crewman|receptionist|secretary|paramedic|dentist|pharmacist|accountant|programmer|architect|photographer|editor|director|producer|coach|referee|umpire|trainer|instructor|caretaker|housekeeper|maid|butler|chauffeur|valet|dispatcher|investor|broker|millionaire|billionaire|trader|entrepreneur|salesman|saleswoman|historian|nobleman|noblewoman|knight|samurai|gladiator|explorer|deputy|warden|jailer|bodyguard|bouncer|doorman|porter|nanny|midwife|vet|veterinarian)(?![\\p{L}\\p{N}-])', 'iu')
+  'passenger|customer|client|patron|attendant|mate|steward|stewardess|deckhand|crewman|receptionist|secretary|paramedic|dentist|pharmacist|accountant|programmer|architect|photographer|editor|director|producer|coach|referee|umpire|trainer|instructor|caretaker|housekeeper|maid|butler|chauffeur|valet|dispatcher|investor|broker|deputy|warden|jailer|bodyguard|bouncer|doorman|porter|nanny|midwife|vet|veterinarian)(?![\\p{L}\\p{N}-])', 'iu')
 /** O falante que não é gente (núcleo do papel no singular): bicho, criatura, máquina, planta, comida, objeto e natureza. Lista fechada. */
 const NAO_HUMANO = new Set(('puppy kitten kitty cub foal duckling chick piglet calf fawn joey hatchling lamb cat dog fox owl bear wolf rabbit bunny hare mouse rat bird parrot crow raven eagle hawk falcon pigeon dove duck goose swan chicken hen rooster cow bull ox horse pony donkey mule goat sheep ram pig hog boar camel llama alpaca elephant lion lioness tiger leopard cheetah panther jaguar cougar puma lynx giraffe zebra hippo hippopotamus rhino rhinoceros monkey gorilla ape chimp chimpanzee orangutan baboon sloth koala kangaroo wallaby panda raccoon squirrel chipmunk hedgehog badger otter beaver deer stag moose elk reindeer bat frog toad turtle tortoise snake serpent lizard gecko iguana chameleon crocodile alligator dinosaur fish goldfish shark whale dolphin octopus squid crab lobster shrimp jellyfish starfish seal walrus penguin snail slug ant bee bumblebee wasp butterfly moth spider beetle ladybug caterpillar worm grasshopper cricket firefly dragonfly mosquito flamingo peacock pelican seagull gull toucan ostrich emu vulture woodpecker hummingbird robin sparrow canary turkey yak bison buffalo hamster gerbil ferret mole skunk porcupine armadillo platypus lemur meerkat hyena coyote jackal mongoose weasel stoat ' +
   'dragon unicorn griffin gryphon phoenix troll goblin ogre ghost monster alien yeti kraken golem sphinx ' +
@@ -252,6 +252,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const quem = quemFala2511(ideia, papel)
     if (quem === 'menor') return { motivo: quem }
     if (quem === 'nao_humano' && !naoHumano) return { motivo: quem } // KINEO-DIALOGO-VIRA-FALA-2412: a folha de bicho e de objeto ainda não chega ao motor no filme do cliente
+    if (quem !== 'nao_humano' && podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`)) return { motivo: 'sem_adulto', falante: papel } // KINEO-DIALOGO-VIRA-FALA-2412: o código não escreve a idade de quem pode ser menor
     if (quem !== 'nao_humano') { // volta 6: gente (adulto ou não)
       if (pessoaUnica2511(ideia, papel, trechoDoFalante2511(ideia, papel) ?? papel, onde)) return { motivo: 'pessoa_unica' }
       if (nomeCompletoNoPapel2511(ideia, onde)) return { motivo: 'nome_de_gente' }
@@ -384,8 +385,11 @@ export function figuraNoDialogo2511(ideia: string, roteiro = ''): boolean {
 // com menor": aqui o sinal de adulto NÃO libera, porque ele não diz QUEM fala. "A seven-year-old girl talks to her grandmother" tem os dois sinais
 // (a avó é o adulto) e a menina falaria. Bicho, robô, dragão e desenho sem idade não têm palavra de menor e seguem falando.
 export function menorNoDialogo2511(ideia: string, roteiro = ''): boolean {
-  return textoDizMenor2511(semNumerosDeProducao2412(ideia)) || textoDizMenor2511(roteiro) // KINEO-DIALOGO-VIRA-FALA-2412: "0-3 sec" não é idade
+  return textoDizMenor2511(ideia) || textoDizMenor2511(roteiro)
 }
+/** KINEO-DIALOGO-VIRA-FALA-2412 — a trava de menor do CLIENTE: sem os números de produção ("0-3 sec" não é idade) e em todas as formas da ideia (emoji, acento, letra especial). A casa segue na de cima. */
+export const menorNaIdeiaDoCliente2412 = (ideia: string): boolean =>
+  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadeDeMenorNaIdeia2511(f))
 
 // ── volta 4 · T3 · TEMPO (revisora 25/11): o diálogo (35 s) mais a 1ª chamada do narrado (35 s fixos) passavam do maxDuration 60. Agora o diálogo tem
 // prazo CURTO e o narrado de hoje guarda os 35 s dele INTEIROS: o diálogo só leva o que sobra de 60 − 3 (folga) − 35 (narrado) − o já gasto, até 12 s.
@@ -451,8 +455,8 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     falantes: d?.falantes.length ?? 0, falas: d ? d.secoes.reduce((n, s) => n + s.falas.length, 0) : 0, palavras: d ? d.secoes.reduce((n, s) => n + s.falas.reduce((m, f) => m + palavras(f.fala), 0), 0) : 0, ms: Math.max(0, agora() - t0), prazo_ms: prazo, regua, tentativas, motivo_1a: motivo1, marcas_montadas: marcas })
   const recusados: string[] = []
   if (regua === 'cliente' && !ideiaEmIngles2511(args.ideia)) return { script: null, dialogo: null, relato: relato(false, 'lingua', null), recusados } // volta 5: só inglês
-  if (figuraNoDialogo2511(args.ideia)) return { script: null, dialogo: null, relato: relato(false, 'figura', null), recusados } // T1: nem chama
-  if (menorNoDialogo2511(args.ideia) || (regua === 'cliente' && idadeDeMenorNaIdeia2511(args.ideia))) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados } // T2: nem chama
+  if (figuraNoDialogo2511(args.ideia) || (regua === 'cliente' && formasDaIdeia2412(args.ideia).some((f) => figuraNoDialogo2511(f)))) return { script: null, dialogo: null, relato: relato(false, 'figura', null), recusados } // T1: nem chama
+  if (regua === 'cliente' ? menorNaIdeiaDoCliente2412(args.ideia) : menorNoDialogo2511(args.ideia)) return { script: null, dialogo: null, relato: relato(false, 'menor', null), recusados } // T2: nem chama
   if (prazo === null) return { script: null, dialogo: null, relato: relato(false, 'sem_tempo', null), recusados }
   const pedido = (regua === 'cliente' ? pedidoDoDialogoDoCliente2511 : pedidoDoDialogo2511)(args.ideia, args.segundos).messages
   const formato = regua === 'cliente' ? FORMATO_DO_CLIENTE_2511 : FORMATO_DO_DIALOGO_2511
@@ -472,7 +476,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     const script = roteiroDoDialogo2511(c.dialogo)
     // volta 6: o rótulo que veio do PAPEL volta à caixa baixa da ideia antes da régua de figura ("Pirate Captain" com maiúscula a régua lê como nome)
     if (figuraNoDialogo2511(args.ideia, papeis.reduce((s, p) => s.split(p).join(p.toLowerCase()), script))) return { motivo: 'figura' } // T1: o nome que ele escolheu ou o que a fala cita
-    if (menorNoDialogo2511(args.ideia, script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
+    if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'

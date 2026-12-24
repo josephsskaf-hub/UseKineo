@@ -207,7 +207,7 @@ async function suite(change) {
     const sp = E.FORMATO_DO_CLIENTE_2511.json_schema; igual([sp.strict, sp.schema.properties.speakers.items.required, sp.schema.properties.speakers.items.additionalProperties], [true, ['role', 'name', 'age', 'gender', 'look'], false], 'o esquema estrito do cliente') }
   // só inglês; número de menor na ideia
   igual(['A keeper and a radio operator save a ship.', 'Two robots fall in love in a junkyard.', 'Federer coaches a rookie', 'A niña and her abuela walk to the park.', 'Bir çocuk ve annesi parkta konuşuyor', 'Ek ladki aur uski dadi baat karti hain', 'Uma menina conversa com a avo no parque hoje'].map(E.ideiaEmIngles2511),
-    [true, true, true, true /* 2412: uma palavra com acento não muda a língua; quem barra é a trava de menor */, false, false, false], 'só inglês')
+    [true, true, true, false, false, false, false], 'só inglês')
   assert.equal(E.menorNoDialogo2511('A niña and her abuela walk to the park.'), true, 'niña continua barrada, agora pela trava de menor')
   igual(['Ana, 16, argues with her mom', 'A young man of 17 asks', 'Sweet sixteen party', 'after 20 years', 'he is 18 now', 'at 5:30 pm', 'a 10% discount', 'two old friends'].map(E.idadeDeMenorNaIdeia2511), [true, true, true, false, false, false, false, false], 'número de menor')
   // quem fala, lido só no trecho DELE
@@ -574,8 +574,8 @@ const mutants = [
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (figuraNaReferencia2511({}, texto)) return true'],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (mentionsRealPerson(texto)) return true'],
   [MOD, '  return [...new Set(texto.match(NOMES_NO_TEXTO) ?? [])].some(', '  return [].some('],
-  [MOD, '  return textoDizMenor2511(semNumerosDeProducao2412(ideia)) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(roteiro)'],
-  [MOD, '  return textoDizMenor2511(semNumerosDeProducao2412(ideia)) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(ideia)'],
+  [MOD, '  return textoDizMenor2511(ideia) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(roteiro)'],
+  [MOD, '  return textoDizMenor2511(ideia) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(ideia)'],
   [MOD, "  const texto = [ideia, roteiro].filter(Boolean).join('\\n')", '  const texto = ideia'],
   [MOD, 'messages: mensagens }, resta)', 'messages: mensagens }, PRAZO_DO_DIALOGO_2511_MS)'],
 ]
