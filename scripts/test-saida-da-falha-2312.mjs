@@ -32,18 +32,27 @@ async function confere({ lib, tela, politica, rota }) {
   // Runs the screen's own Retry with a pretend account.
   const corpo = tela.match(/ {2}function tentarDeNovo\(\) \{\n[\s\S]*?\n {2}\}\n/)?.[0]
   assert.ok(corpo, 'the retry exists')
-  const aperta = async (naTela, noServidor) => {
+  const aperta = async (naTela, noServidor, { toques = 1, sai = false } = {}) => {
     const e = { credits: naTela, pedidos: 0, planos: 0, leituras: 0 }
     const guarda = () => { if (e.credits < 10) e.planos++; else e.pedidos++ }
-    const f = new Function('conferindoSaldo', 'outOfCredits', 'handleGenerateGuarded', 'setConferindoSaldo', 'saldoDeAgora', 'window', 'setCredits', 'tentarDeNovoRef', js(corpo) + ';return tentarDeNovo')(
-      false, () => e.credits < 10, guarda, () => {}, async () => { e.leituras++; return noServidor }, { fetch() {} }, v => { e.credits = v }, { current: guarda })
-    f(); await new Promise(r => setTimeout(r, 20))
+    const leitura = { current: null }
+    const f = new Function('leituraDoRetryRef', 'outOfCredits', 'handleGenerateGuarded', 'setConferindoSaldo', 'saldoDeAgora', 'window', 'setCredits', 'tentarDeNovoRef', js(corpo) + ';return tentarDeNovo')(
+      leitura, () => e.credits < 10, guarda, () => {}, async () => { e.leituras++; return noServidor }, { fetch() {} }, v => { e.credits = v }, { current: guarda })
+    for (let i = 0; i < toques; i++) f()
+    if (sai === 'antes') leitura.current = null
+    if (sai === 'depois') { await null; await null; await null; assert.equal(e.leituras, 1); leitura.current = null }
+    await new Promise(r => setTimeout(r, 20))
     return [e.pedidos, e.planos, e.leituras]
   }
   assert.deepEqual(await aperta(0, 10), [1, 0, 1], 'the credits are back: one request, no plans')
   assert.deepEqual(await aperta(0, 0), [0, 1, 1], 'no credits: the plans open')
   assert.deepEqual(await aperta(0, null), [0, 1, 1], 'unknown balance: the earlier decision stands')
   assert.deepEqual(await aperta(10, 10), [1, 0, 0], 'enough credits: straight to the request')
+  assert.deepEqual(await aperta(0, 10, { toques: 3 }), [1, 0, 1], 'three quick taps: one balance read, one request')
+  assert.deepEqual(await aperta(0, 10, { sai: 'antes' }), [0, 0, 1], 'left while the balance was read: nothing starts')
+  assert.deepEqual(await aperta(0, 10, { sai: 'depois' }), [0, 0, 1], 'left right after the answer: nothing starts')
+  assert.match(tela, /return \(\) => \{ leituraDoRetryRef\.current = null; setConferindoSaldo\(false\) \}\n {2}\}, \[showGenericFailure\]\)/, 'leaving the screen cancels the read')
+  assert.match(tela, /disabled=\{retryTravadoPelaEspera \|\| conferindoSaldo\}/)
 
   const cartao = tela.slice(tela.indexOf('{showGenericFailure && (sinalDaFalha?.freeFilmRefused'), tela.indexOf("{phase === 'done' && finalVideoUrl && ("))
   assert.match(cartao, /tentarDeNovo\(\)\n/)
@@ -58,9 +67,12 @@ async function confere({ lib, tela, politica, rota }) {
 
 await confere(fontes)
 const estraga = [
-  ['tela', "    if (!outOfCredits()) { handleGenerateGuarded(); return }\n    setConferindoSaldo(true)", "    handleGenerateGuarded(); return\n    setConferindoSaldo(true)"],
+  ['tela', "    if (!outOfCredits()) { handleGenerateGuarded(); return }\n    const leitura", "    handleGenerateGuarded(); return\n    const leitura"],
   ['tela', '      if (saldo !== null) setCredits(saldo)\n', ''],
   ['tela', '              {textoDaPessoa && (\n                <button', '              {failureWillRepeat && (\n                <button'],
+  ['tela', '    if (leituraDoRetryRef.current) return\n', ''],
+  ['tela', '        if (leituraDoRetryRef.current !== leitura) return\n', ''],
+  ['tela', 'leituraDoRetryRef.current = null; setConferindoSaldo(false) }\n  }, [showGenericFailure]', 'setConferindoSaldo(false) }\n  }, [showGenericFailure]'],
   ['lib', ".charged === false", ".charged !== true"],
   ['lib', "if (!res.ok) return null", "if (!res.ok) return 0"],
 ]
