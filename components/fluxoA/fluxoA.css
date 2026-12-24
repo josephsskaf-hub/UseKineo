@@ -63,8 +63,12 @@ main.fa.fa::before { content:none; }
 .fa .fa-pergunta { font-family:Manrope,Arial,sans-serif!important; font-size:clamp(38px,4.7vw,88px)!important; font-weight:500!important; line-height:1; letter-spacing:-.05em; text-wrap:balance; }
 .fa[data-fa-tela=idea] .fa-coluna { position:relative; isolation:isolate; }
 .fa[data-fa-tela=idea] .fa-coluna::before { content:''; position:absolute; z-index:-1; inset-block:-70px 0; inset-inline:-90px -40px; pointer-events:none; background:rgba(5,6,7,.42); filter:blur(56px); }
-.fa .fa-caixa { display:grid; gap:10px; padding:22px 24px 18px; border-radius:26px; background:rgba(9,12,14,.82); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 30px 90px -30px #000; cursor:text; transition:box-shadow .35s; }
-.fa .fa-caixa:focus-within { box-shadow:inset 0 0 0 2px var(--luz),0 0 90px -30px var(--luz); }
+.fa .fa-caixa { display:grid; gap:10px; padding:22px 24px 18px; border-radius:26px; background:none; position:relative; isolation:isolate; cursor:text; }
+/* O mesmo vidro da home: o filme passa por trás da caixa e a borda pega a luz da cena. */
+.fa .fa-caixa::before, .fa .fa-caixa::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; }
+.fa .fa-caixa::before { background:linear-gradient(rgba(10,14,17,.16),rgba(6,9,11,.4)); -webkit-backdrop-filter:blur(18px) saturate(2) brightness(1.35); backdrop-filter:blur(18px) saturate(2) brightness(1.35); box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 34px 90px -34px color-mix(in srgb,var(--luz) 60%,transparent); }
+.fa .fa-caixa::after { padding:1.5px; background:linear-gradient(115deg,var(--luz),color-mix(in srgb,var(--luz) 30%,transparent) 34%,rgba(255,255,255,.2) 62%,color-mix(in srgb,var(--luz) 80%,transparent)); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
+.fa .fa-caixa:focus-within::after { padding:2.5px; }
 .fa .fa-caixa[data-falta] { box-shadow:inset 0 0 0 2px var(--danger); animation:fa-chama .45s var(--e); }
 @keyframes fa-chama { 25% { transform:translateX(-7px); } 60% { transform:translateX(6px); } }
 .fa .fa-caixa .fa-texto { min-height:4.2em; max-height:min(34svh,340px); padding:0!important; font-size:clamp(19px,1.45vw,25px)!important; font-weight:450; line-height:1.4; letter-spacing:-.02em; }
@@ -348,3 +352,5 @@ main.fa.fa .kc-cartoon .kc-more .kkc-cap summary { min-height:44px; align-conten
 /* O raio da marca e do saldo acompanha a luz da cena */
 main.fa.fa .fa-topo .kineo-bolt.kineo-bolt, .fa.fa-so-topo .fa-topo .kineo-bolt.kineo-bolt { color:var(--luz)!important; }
 main.fa.fa .kc-cartoon .kcs12 .kcs12-plan.kcs12-plan { color:var(--luz)!important; }
+/* Navegador sem desfoque: a caixa volta ao fundo escuro, para a letra continuar legível. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .fa .fa-caixa::before { background:rgba(9,12,14,.82); } }
