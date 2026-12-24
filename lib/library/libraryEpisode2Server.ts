@@ -15,6 +15,7 @@ import { productForSeries, type EpisodeSettings } from '@/lib/growth/episodeGuid
 import { EPISODIO_ESCRITO_EVENT, lerGravado, memoriaAindaVale } from '@/lib/nextEpisodeMemoria'
 import { temporadaGravada } from '@/lib/temporadaServer'
 import { creditCostForDuration, normalizeQuality } from '@/lib/credits/engineCost'
+import { ofertaDaRevelacao } from '@/lib/growth/ofertaDaRevelacao0912'
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import {
   resolverFonteEpisodio2,
@@ -28,6 +29,8 @@ export type LibraryCinemaData = {
   films: CinemaFilm[]
   episode2: LibraryEpisode2Draft | null
   balance: number | null
+  /** The newest film, when this account can still buy its full version. Same rule as the finished-film screen. */
+  fullVersionFor?: string | null
   loadError: boolean
 }
 
@@ -98,16 +101,18 @@ export async function loadLibraryCinemaData(
   // 2. Ler saldo e entitlement do perfil (para decidir Editor vs Planos sem preço literal)
   let balance: number | null = null
   let treatAsPaid = true
+  let account: { plan?: unknown; has_paid?: unknown } | null = null
   try {
     const { data: prof } = await supabase
       .from('profiles')
-      .select(`video_credits, plan, ${TRIAL_ENTITLEMENT_COLUMNS}`)
+      .select(`video_credits, plan, has_paid, ${TRIAL_ENTITLEMENT_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle()
     if (prof && typeof prof.video_credits === 'number' && Number.isFinite(prof.video_credits)) {
       balance = Math.floor(prof.video_credits)
     }
     if (prof) {
+      account = prof as { plan?: unknown; has_paid?: unknown }
       const plan = String(prof.plan ?? '').toLowerCase()
       treatAsPaid = getEffectiveEntitlement(prof as never, { isPaidAccount: PAID_PLANS.has(plan) }).treatAsPaid
     }
@@ -146,6 +151,10 @@ export async function loadLibraryCinemaData(
   if (previous?.look) latest.shelfStyle = previous.look === 'anime' ? 'Anime' : previous.look === 'animated3d' ? 'Cartoon' : 'Film'
   if (latest.cartoon) return { films, episode2: null, balance, loadError: false }
 
+  // Someone who left while the film was being made finds it here and never passes by the finished-film screen.
+  const fullVersionFor = ofertaDaRevelacao({ plan: account?.plan, hasPaid: account?.has_paid,
+    quality: latest.quality_mode, seconds: latest.duration, delivered: true }) === 'full_version' ? latest.id : null
+
   let written: ReturnType<typeof lerGravado> = null
   let seasonEp2: { title: string; seed: string } | null = null
   try {
@@ -183,7 +192,7 @@ export async function loadLibraryCinemaData(
     completedFilmCount: completedFilms.length,
   })
   if (!resolved) {
-    return { films, episode2: null, balance, loadError: false }
+    return { films, episode2: null, balance, fullVersionFor, loadError: false }
   }
 
   const previousMode = previous?.engine ?? productForSeries(latest.quality_mode)
@@ -217,5 +226,5 @@ export async function loadLibraryCinemaData(
     estimatedCost,
   }
 
-  return { films, episode2, balance, loadError: false }
+  return { films, episode2, balance, fullVersionFor, loadError: false }
 }
