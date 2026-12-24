@@ -30,7 +30,8 @@ const libSrc = rd('lib/hollywood/fidelidade.ts')
 const F = roda(libSrc)
 const ST = roda(rd('lib/cinematic/sceneTruth.ts'))
 const VM = roda(rd('lib/cinematic/visualMode.ts'))
-const SS = roda(rd('lib/cinematic/sceneStyle.ts'))
+const BLOCOS2412 = roda(rd('lib/cinematic/estiloBlocos2412.ts')) // KINEO-ESTILO-BLOCOS-2412: sceneStyle lê o módulo real do estilo de blocos
+const SS = roda(rd('lib/cinematic/sceneStyle.ts'), { require: (n) => { if (n === '@/lib/cinematic/estiloBlocos2412') return BLOCOS2412; throw new Error('import inesperado ' + n) } })
 // KINEO-QUALIDADE-REGRESSOES-2910 (a): estilo saiu do literal para a camada comum; executa a implementação real.
 const Q = createOfflineLoader()('@/lib/cinematic/filmQuality')
 const styleAnchor = SS.deriveStyleAnchor('photoreal documentary')

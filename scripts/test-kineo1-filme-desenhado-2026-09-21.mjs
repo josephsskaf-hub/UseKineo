@@ -27,7 +27,7 @@ const PEDIDO_FR = 'Je veux une animation 3D colorée et joyeuse pour les enfants
 
 console.log('== (2) o look desenhado nas 16 línguas — lib/cinematic/sceneStyle ==')
 const styleSrc = rd('lib/cinematic/sceneStyle.ts')
-const S = roda(styleSrc)
+const S = roda(styleSrc, { '@/lib/cinematic/estiloBlocos2412': roda(rd('lib/cinematic/estiloBlocos2412.ts')) }) // KINEO-ESTILO-BLOCOS-2412: sceneStyle lê o módulo real do estilo de blocos
 checa('"animation 3D" (ordem francesa) é desenho', S.looksLikeDrawnRequest(PEDIDO_FR) === true && S.deriveStyleAnchor(PEDIDO_FR).look === 'animated3d')
 checa('"3D animated cartoon, Pixar style" (inglês) segue desenho', S.deriveStyleAnchor('3D animated cartoon, Pixar style, colorful and joyful. ' + JONATHAN).look === 'animated3d')
 checa('"dessin animé" / "dibujos animados" / "desenho animado" / "Zeichentrick" / "cartone animato" → desenho', ['un dessin animé sur un petit chat', 'un video de dibujos animados de un perro', 'um desenho animado sobre um menino', 'ein Zeichentrickfilm über einen Hund', 'un cartone animato su un robot'].every((t) => S.looksLikeDrawnRequest(t)))
@@ -38,7 +38,7 @@ checa('fonte única: o aviso do Studio importa daqui e não tem lista própria',
 {
   const mut = styleSrc.replace(/^\s*\/\(\?<!\[\\p\{L\}\]\)\(dessin animé\|dessins animés\|animation 3d\|film d'animation\|style anime\)\(\?!\[\\p\{L\}\]\)\/iu, \/\/ fr\n/m, '')
   checa('mutante (sem a linha fr) aplicou', mut !== styleSrc)
-  checa('mutante é pego: "dessin animé" deixa de ser desenho', mut !== styleSrc && roda(mut).looksLikeDrawnRequest('un dessin animé sur un petit chat') === false)
+  checa('mutante é pego: "dessin animé" deixa de ser desenho', mut !== styleSrc && roda(mut, { '@/lib/cinematic/estiloBlocos2412': roda(rd('lib/cinematic/estiloBlocos2412.ts')) }).looksLikeDrawnRequest('un dessin animé sur un petit chat') === false)
 }
 
 console.log('== (1) a língua do texto — lib/textLanguage ==')

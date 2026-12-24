@@ -18,7 +18,7 @@ function roda(src, req = {}) {
 
 console.log('1) sceneStyle (módulo puro): sufixo incondicional + léxico de objetos-com-texto')
 const styleSrc = rd('lib/cinematic/sceneStyle.ts')
-const S = roda(styleSrc)
+const S = roda(styleSrc, { '@/lib/cinematic/estiloBlocos2412': roda(rd('lib/cinematic/estiloBlocos2412.ts')) }) // KINEO-ESTILO-BLOCOS-2412: sceneStyle lê o módulo real do estilo de blocos
 checa('NO_READABLE_TEXT_SUFFIX proíbe letras, números, rótulos e placas', /no readable text, letters, numbers, labels or signage/.test(S.NO_READABLE_TEXT_SUFFIX))
 checa('NO_TEXT_OBJECT_DIRECTION manda mostrar texto como textura, nunca como sujeito', S.NO_TEXT_OBJECT_DIRECTION.includes('Never make a text-bearing object the subject') && S.NO_TEXT_OBJECT_DIRECTION.includes('aged paper out of focus'))
 // KINEO-SEM-PLACAS-2026-09-22 — o texto REAL que o supervisor escreveu no filme do castelo (cena 3) e a regra nova.
@@ -55,7 +55,7 @@ checa('a cópia literal no supervisor é IDÊNTICA à fonte em sceneStyle', !!co
 console.log('4) mutantes')
 const mutFaceless = roda(pol.replace("no watermark, no logo' + NO_READABLE_TEXT_SUFFIX,", "no watermark, no logo',"), { '../aspect': { aspectSpec: () => ({ promptFraming: '9:16', falAspectRatio: '9:16' }) }, './sceneStyle': S })
 checa('mutante (sufixo removido do faceless) é pego', !mutFaceless.buildClassicVisualPrompt('a submarine robot', { mode: 'documentary_faceless', style: S.deriveStyleAnchor('x'), aspect: '9:16', opening: false }).includes(S.NO_READABLE_TEXT_SUFFIX))
-const mutLex = roda(styleSrc.replace('|sonar|radar|', '|'))
+const mutLex = roda(styleSrc.replace('|sonar|radar|', '|'), { '@/lib/cinematic/estiloBlocos2412': roda(rd('lib/cinematic/estiloBlocos2412.ts')) })
 checa('mutante (sonar fora do léxico) é pego', mutLex.textSafetySuffix('sonar sweep of the seabed') === '' && S.textSafetySuffix('sonar sweep of the seabed') !== '')
 
 console.log(`\n═══ ${ok} passaram, ${falhas.length} falharam ═══`)
