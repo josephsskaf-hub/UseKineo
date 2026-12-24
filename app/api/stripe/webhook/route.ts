@@ -122,7 +122,7 @@ import {
 import { CARD_ENTRY_TRIAL_STATUS } from '@/lib/entryPolicy'
 import { renewalCreditsForInvoice } from '@/lib/settlementCurrency'
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812 — a 1ª compra pelo valor da sessão (legado US$ 59 = 470)
-import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { RENEWAL_CARRY_VERSION, renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AFILIADOS-40-2026-10-06: taxa do programa = piso
 import { isBusinessCommissionPlan } from '@/lib/affiliateCommission' // KINEO-BUSINESS-84-2026-10-09: Business = 20%
 import { businessAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AGENCIAS-2026-10-13: agência = 30% no Business
@@ -3132,6 +3132,7 @@ export async function POST(req: NextRequest) {
             cinematic_tokens: renewalCinematicTokens,
             stripe_customer_id: renewalCustomerId,
             stripe_subscription_id: subscriptionId,
+            ...siteRenewalMark(renovacao.grant),
           })
           .eq('id', renewalUserId)
           .select('id')

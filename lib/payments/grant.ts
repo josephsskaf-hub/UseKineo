@@ -16,6 +16,7 @@
 // ("claim antes do grant, erro engolido").
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { applePlanOnTop } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
+import { siteRenewalMark } from '@/lib/credits/renewalBalance'
 import { creditosDoTrilhoAlternativo0812, type CheckoutTier } from '@/lib/checkoutPricing' // KINEO-STUDIO39-OMNI16-0812 — era TIER_CREDITS direto: a fatura do Studio de US$ 59 segue com 470
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -147,6 +148,7 @@ export async function renewSubscriptionCredits(
       cinematic_tokens: input.tier === 'pro' ? 1 : 0,
       has_paid: true,
       [input.subscriptionColumn]: input.subscriptionId,
+      ...siteRenewalMark(credits),
     })
     .eq('id', input.userId)
     .select('id')
@@ -219,6 +221,7 @@ export async function grantIndiaPlan0912(
       cinematic_tokens: input.tier === 'pro' ? 1 : 0,
       has_paid: true,
       [input.subscriptionColumn]: input.subscriptionId,
+      ...(input.renewal ? siteRenewalMark(input.credits) : {}),
     })
     .eq('id', input.userId)
     .select('id')
