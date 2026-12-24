@@ -8,7 +8,9 @@ import {
   EMAIL_FILME_CLICKED_EVENT,
   EMAIL_FILME_VERSION,
   emailFilmeDestino,
+  emailFilmeNaLibrary,
   emailFilmeOrigemValida, // KINEO-FILME-PRONTO-0912
+  emailFilmeParaValido,
   EMAIL_FILME_REVELACAO_LIVE, // KINEO-FILME-PRONTO-0912
   videoIdValido,
 } from '@/lib/growth/emailFilmePronto'
@@ -33,7 +35,8 @@ export async function GET(req: NextRequest) {
   // Sem id válido: a lista de filmes da pessoa, que mostra o mais novo primeiro.
   // KINEO-FILME-PRONTO-0912 — de qual e-mail veio (entrega ou lembrete do cron) e a revelação do filme como destino.
   const deOnde = emailFilmeOrigemValida(req.nextUrl.searchParams.get('from'))
-  const destino = (videoId ? normalizeInternalRedirect(emailFilmeDestino(videoId, deOnde)) : null) ?? '/history'
+  const para = emailFilmeParaValido(req.nextUrl.searchParams.get('to'))
+  const destino = (videoId ? (para === 'library' ? normalizeInternalRedirect(emailFilmeNaLibrary(videoId)) : normalizeInternalRedirect(emailFilmeDestino(videoId, deOnde))) : null) ?? '/history'
 
   let userId: string | null = null
   try {
@@ -56,7 +59,8 @@ export async function GET(req: NextRequest) {
         bot: !ua || ROBO.test(ua),
         version: EMAIL_FILME_VERSION,
         from: deOnde ?? 'delivery', // KINEO-FILME-PRONTO-0912
-        reveal: EMAIL_FILME_REVELACAO_LIVE && Boolean(videoId), // KINEO-FILME-PRONTO-0912 — o clique foi para a revelação?
+        ...(para ? { to: para } : {}),
+        reveal: !para && EMAIL_FILME_REVELACAO_LIVE && Boolean(videoId), // KINEO-FILME-PRONTO-0912 — o clique foi para a revelação?
       },
     })
   } catch {

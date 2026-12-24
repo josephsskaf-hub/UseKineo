@@ -47,10 +47,23 @@ export function emailFilmeOrigemValida(raw: unknown): EmailFilmeOrigem | null {
   return raw === 'nudge' ? 'nudge' : null
 }
 
+/** Destino pedido pelo e-mail novo (emailFilmePronto2412): o filme aberto na Library. Sem marca = a revelação de sempre. */
+export type EmailFilmePara = 'library'
+
+export function emailFilmeParaValido(raw: unknown): EmailFilmePara | null {
+  return raw === 'library' ? 'library' : null
+}
+
+/** /library?v=<id>: a Library abre aquele filme. As marcas de origem são as mesmas da revelação. */
+export function emailFilmeNaLibrary(videoId: string): string {
+  return `/library?${new URLSearchParams({ v: videoId, utm_source: EMAIL_FILME_UTM_SOURCE, utm_medium: 'email', utm_campaign: 'film_ready' }).toString()}`
+}
+
 /** O link do e-mail: passa pela rota que conta o clique e segue para a página do filme. */
-export function emailFilmeHref(appUrl: string, videoId: string, origem: EmailFilmeOrigem | null = null): string {
+export function emailFilmeHref(appUrl: string, videoId: string, origem: EmailFilmeOrigem | null = null, para: EmailFilmePara | null = null): string {
   const q: Record<string, string> = { v: videoId }
   if (origem) q.from = origem
+  if (para) q.to = para
   return `${appUrl.replace(/\/$/, '')}${EMAIL_FILME_CLICK_PATH}?${new URLSearchParams(q).toString()}`
 }
 

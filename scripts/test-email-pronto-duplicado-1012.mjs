@@ -17,7 +17,7 @@ function load(source) {
   const context = {
     require: name => { assert.equal(name, 'node:crypto'); return require(name) },
     exports: {}, console: { warn() {} }, user: { id: 'u', email: 'offline.invalid' },
-    RESEND_API_KEY: 'fake', FROM_EMAIL: 'fake', html: 'x',
+    RESEND_API_KEY: 'fake', FROM_EMAIL: 'fake', html: 'x', novo2412: null, // desligado: o e-mail de hoje
     emailFooterText: () => '', unsubscribeHeaders: () => ({}),
     fetch: async (_, opts) => {
       context.posts.push(opts.headers['Idempotency-Key'])
