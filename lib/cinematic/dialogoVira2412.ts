@@ -6,7 +6,7 @@
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { DESENHO_FICHA_ROTA_0312 } from '@/lib/cinematic/desenhoFichaRota0312'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
-import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511 } from '@/lib/cinematic/referenciaUnica2411'
+import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
 export const DIALOGO_VIRA_2412_VERSAO = 'dialogo_vira_fala_2412_v1'
@@ -20,7 +20,8 @@ const PRODUCAO: readonly RegExp[] = [
   /(?<![\p{L}\p{N}])[2-8]-?[dk](?![\p{L}\p{N}])/giu, // 2D, 3D, 4K, 8K
   /(?<![\p{N}.:])\d{1,2}:\d{1,2}(?![\p{N}:])/gu, // 9:16, 0:15
   new RegExp('(?<![\\p{L}\\p{N}.,])\\d{1,3}\\s*(?:-|–|—|to)\\s*\\d{1,3}\\s*(?:seconds?|secs?|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 0-3 sec, 0–3s
-  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}(?:-(?:seconds?|secs?|minutes?|mins?)|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 15-second, 15s
+  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}-(?:seconds?|secs?|minutes?|mins?)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 15-second
+  new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}s(?![\\p{L}\\p{N}])' + FILME, 'giu'), // 15s video ("in her 10s" fica)
   new RegExp('(?<![\\p{L}\\p{N}.,])' + DEPOIS_DE_PESSOA + '\\d{1,3}\\s+(?:seconds?|secs?|minutes?|mins?)(?![\\p{L}\\p{N}])' + NAO_IDADE + FILME, 'giu'), // 15 second vertical video
   new RegExp('(?<![\\p{L}])(?:scene|shot|clip|episode|chapter|part)\\s*#?\\s*\\d{1,2}(?![\\p{N}\\p{L}%])' + NAO_IDADE + '(?=\\s*(?:[.,:;)\\]\\n–—-]|$))', 'giu'), // Scene 1: · Part 2.
   new RegExp('(?<=(?:^|[\\n.;!?])\\s*)(?:scene|shot|clip|episode|chapter|part)\\s*#?\\s*\\d{1,2}(?![\\p{N}\\p{L}%])' + NAO_IDADE, 'giu'), // no começo da frase
@@ -51,9 +52,21 @@ export function formasDaIdeia2412(texto: unknown): string[] {
 /** Emoji de criança ou de bebê: vale como a palavra. */
 export const emojiDeCrianca2412 = (texto: unknown): boolean => /[👶🧒👦👧👼🍼🚸🚼👪🤱🎒🧸]/u.test(typeof texto === 'string' ? texto : '')
 /** Papel que pode ser de menor ("a student baker", "a freshman cashier"): só fala com a idade de adulto escrita na ideia, nunca com a que o código escreve. */
-export const podeSerMenor2412 = (trecho: string): boolean =>
-  /(?<![\p{L}])(?:students?|fresh(?:man|men)|sophomores?|undergrad\p{L}*|pupils?|class\s*mates?|school\s*mates?|apprentices?|trainees?|interns?|novices?|cadets?|juniors?|rookies?|scouts?|school\s*yards?|playgrounds?)(?![\p{L}])/iu.test(trecho) &&
-  !/(?<![\p{N}])(?:1[89]|[2-9]\d)[\s-]*(?:years?|yrs?)[\s-]*old/iu.test(trecho)
+const TALVEZ_MENOR = '(?<![\\p{L}])(?:students?|fresh(?:man|men)|sophomores?|undergrad\\p{L}*|pupils?|class\\s*mates?|school\\s*mates?|apprentices?|trainees?|interns?|novices?|cadets?|juniors?|rookies?|scouts?|school\\s*yards?)(?![\\p{L}\'’])' // "a student's mother" é a mãe
+export const podeSerMenor2412 = (trecho: string, ideia = '', papel = ''): boolean => {
+  if (/(?<![\p{N}])(?:1[89]|[2-9]\d)[\s-]*(?:years?|yrs?)[\s-]*old/iu.test(trecho)) return false
+  if (new RegExp(TALVEZ_MENOR, 'iu').test(trecho)) return true
+  if (!papel) return false
+  // o que a ideia diz DELE logo depois do papel: "a cashier who is a student", "a baker, a college freshman,"
+  const depois = '(?<![\\p{L}\\p{N}])' + papel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s*[,(]\\s*|\\s*[—–-]\\s*|\\s+(?:(?:who|that)\\s+)?(?:is|was)\\s+|\\s+and\\s+(?!an?\\s|the\\s))(?:still\\s+|also\\s+|only\\s+|just\\s+)*(?:an?\\s+|the\\s+)?(?:[\\p{L}-]+\\s+){0,3}?'
+  return new RegExp(depois + TALVEZ_MENOR, 'iu').test(ideia)
+}
+/** Idade de menor escrita como aniversário, série ou ano de nascimento: "her sixteenth birthday", "in her 10s", "born in 2012". */
+export const idadePorOutroCaminho2412 = (texto: string): boolean => {
+  if (/(?<![\p{L}])(?:thirteenth|fourteenth|fifteenth|sixteenth|seventeenth)\s+(?:birthday|year)|(?<![\p{L}\p{N}])(?:his|her|their|my|early|mid|late)[\s-]+(?:10|1[1-7])s(?![\p{L}\p{N}])/iu.test(texto)) return true
+  const limite = new Date().getUTCFullYear() - 18
+  return [...texto.matchAll(/(?<![\p{L}])born\s+(?:[\p{L}]+\s+){0,3}?(?:\d{1,2},?\s+)?(20\d\d)(?![\p{N}])/giu)].some((m) => Number(m[1]) >= limite)
+}
 
 // ── 3. quem fala no filme do cliente hoje: só gente. A folha de bicho, desenho e objeto só chega ao motor com esta chave aberta; o escritor segue a MESMA chave.
 export const naoHumanoFala2412 = (modo: string = DESENHO_FICHA_ROTA_0312): boolean => modo === 'public'
@@ -116,9 +129,10 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
     elenco.push({ nome: r, nucleo: palavra, tipo: 'humano', canonica: curta.trim(), origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(curta) ? 'woman' : HOMEM.test(curta) ? 'man' : null })
   }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
-  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)))) return { motivo: 'menor' }
+  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadePorOutroCaminho2412(f))) return { motivo: 'menor' }
   if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
+  if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme))) return { motivo: 'conhecida' } // a mesma régua da admissão, que só rodava depois da cobrança
   const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false)
   if (quem) return { motivo: quem === 'falante_conhecido' ? 'conhecida' : textoDizMenor2511(lidas.falas.flat().map((l) => l.texto).join(' ')) ? 'menor' : 'sem_descricao' }
   return { elenco }

@@ -4205,8 +4205,8 @@ ${prompt}`) } catch { return null } })()
     // KINEO-DIALOGO-VIRA-FALA-2412 — só o caminho do Gemini fala: sem ele o filme sairia narrado. A última pergunta possível, ainda antes do débito.
     if ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !qualidadeHerdada && !contaDaCasaExata2511(user.email) && !kling4TrialCandidate) {
       await releaseBirthClaim('dialogue_no_engine_no_charge')
-      void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DIALOGO_VIRA_2412_VERSAO, razao: 'retry', motivo: 'motor' } }).catch(() => false)
-      return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: 'retry' }, { status: 422 })
+      void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DIALOGO_VIRA_2412_VERSAO, razao: 'style', motivo: 'motor' } }).catch(() => false)
+      return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: 'style' }, { status: 422 })
     }
     const upfrontDebit = await ensureCinematicDebit(cost)
     if (!upfrontDebit.ok) {
@@ -4639,7 +4639,7 @@ ${prompt}`, narracao: null, style: styleAnchor })
       }
     }
     if (typeof falantes2412 !== 'undefined' && falantes2412 && herancaPersonagem0612) { // KINEO-DIALOGO-VIRA-FALA-2412 — série falada: o rosto do episódio anterior, só quem fala, um protagonista
-      personagemElenco.elenco = elencoDoEpisodio2412(falantes2412, herancaPersonagem0612.fichas)
+      personagemElenco.elenco = elencoDoEpisodio2412(falantes2412.map((f) => ({ ...f, tipo: personagemElenco.elenco.find((x) => x.nome.toLowerCase() === f.nome.toLowerCase())?.tipo ?? f.tipo })), herancaPersonagem0612.fichas)
       if (classicVisualMode === 'character_story') { classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); classicVisualPolicy.elenco = elencoSecundario(personagemElenco.elenco) }
     }
     if (customLead) {

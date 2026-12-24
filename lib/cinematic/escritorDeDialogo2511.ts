@@ -12,7 +12,7 @@ import { PRAZO_DA_ROTA_DO_ESCRITOR_MS, FOLGA_DA_ROTA_DO_ESCRITOR_MS } from '@/li
 import { figuraNaReferencia2511, textoDizMenor2511, adultoNoTrechoDaIdeia2511 } from '@/lib/cinematic/referenciaUnica2411' // volta 4 (T1/T2): a MESMA régua da admissão (KINEO-FAMOSO-SEM-REFERENCIA-2511, f9850c3b5)
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1): a lista de pessoas reais da casa
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
-import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
 
 export const ESCRITOR_DE_DIALOGO_2511_VERSAO = 'escritor_de_dialogo_2511_v1'
@@ -252,7 +252,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const quem = quemFala2511(ideia, papel)
     if (quem === 'menor') return { motivo: quem }
     if (quem === 'nao_humano' && !naoHumano) return { motivo: quem } // KINEO-DIALOGO-VIRA-FALA-2412: a folha de bicho e de objeto ainda não chega ao motor no filme do cliente
-    if (quem !== 'nao_humano' && podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`)) return { motivo: 'sem_adulto', falante: papel } // KINEO-DIALOGO-VIRA-FALA-2412: o código não escreve a idade de quem pode ser menor
+    if (quem !== 'nao_humano' && podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`, ideia, papel)) return { motivo: 'sem_adulto', falante: papel } // KINEO-DIALOGO-VIRA-FALA-2412: o código não escreve a idade de quem pode ser menor
     if (quem !== 'nao_humano') { // volta 6: gente (adulto ou não)
       if (pessoaUnica2511(ideia, papel, trechoDoFalante2511(ideia, papel) ?? papel, onde)) return { motivo: 'pessoa_unica' }
       if (nomeCompletoNoPapel2511(ideia, onde)) return { motivo: 'nome_de_gente' }
@@ -389,7 +389,7 @@ export function menorNoDialogo2511(ideia: string, roteiro = ''): boolean {
 }
 /** KINEO-DIALOGO-VIRA-FALA-2412 — a trava de menor do CLIENTE: sem os números de produção ("0-3 sec" não é idade) e em todas as formas da ideia (emoji, acento, letra especial). A casa segue na de cima. */
 export const menorNaIdeiaDoCliente2412 = (ideia: string): boolean =>
-  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadeDeMenorNaIdeia2511(f))
+  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadeDeMenorNaIdeia2511(f) || idadePorOutroCaminho2412(f))
 
 // ── volta 4 · T3 · TEMPO (revisora 25/11): o diálogo (35 s) mais a 1ª chamada do narrado (35 s fixos) passavam do maxDuration 60. Agora o diálogo tem
 // prazo CURTO e o narrado de hoje guarda os 35 s dele INTEIROS: o diálogo só leva o que sobra de 60 − 3 (folga) − 35 (narrado) − o já gasto, até 12 s.

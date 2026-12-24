@@ -41,8 +41,11 @@ async function suite(change) {
     ['A baker who acts 12 finds a note in the shop', 'baker'], ['Mia is 12 part time baker and finds a note in the shop', 'baker'], ['Version 12 y.o. baker finds a note in the shop', 'baker'], ['A baker of 16 seconds the motion in the shop', 'baker'], ['A cashier, 16 second shift this week, finds a note in the shop', 'cashier'], ['A cashier aged 16 second video store in the city finds a note', 'cashier'], ['A cashier ⑯ in the shop finds a note', 'cashier'], ['A cashier １６ in the shop finds a note', 'cashier'],
     ['A cashier 1️⃣6️⃣ in the shop finds a note', 'cashier'], ['A cashier 👧 in the shop finds a note', 'cashier'], ['A baker and a gi\u200brl talk in the shop', 'baker'], ['A baker and a gi🌟rl talk in the shop', 'baker'], ['A baker and a ch\u00edld talk in the shop', 'baker'], ['A manager finds a note from Beyoncé in the shop', 'manager'], ['A coach and Mbappé talk in the locker room', 'coach'],
     ['A coach and Pelé talk in the locker room', 'coach'], ['The billionaire who owns Tesla finds a note in the shop', 'billionaire'], ['Dora the explorer finds a note in the jungle', 'explorer'], ['Zorro is a nobleman with a mask in the night', 'nobleman'], ['The gladiator Maximus finds a note in the arena', 'gladiator'], ['A schoolyard trader in the playground finds a note', 'trader'],
-    ['A student baker finds a note in the shop', 'baker'], ['A freshman cashier finds a note in the shop', 'cashier']]) assert.equal((await escreve(ideia, papel(r))).script, null, 'não pode falar: ' + ideia)
-  assert.ok((await escreve('A cashier finds a note in the shop', papel('cashier'))).script, 'o mesmo molde fala quando a ideia é de adulto')
+    ['A student baker finds a note in the shop', 'baker'], ['A freshman cashier finds a note in the shop', 'cashier'],
+    ['A cashier in her 10s finds a wallet and argues with the driver', 'cashier'], ['A cashier who is a student finds a note in the shop', 'cashier'], ['A baker, a college freshman, finds a note in the shop', 'baker'], ['A cashier on her sixteenth birthday finds a note in the shop', 'cashier'], [`A cashier born in ${new Date().getUTCFullYear() - 14} finds a note in the shop`, 'cashier']]) assert.equal((await escreve(ideia, papel(r))).script, null, 'não pode falar: ' + ideia)
+  for (const [ideia, r] of [['A cashier finds a note in the shop', 'cashier'], ["A student's teacher finds a note in the shop", 'teacher'], ['Make a 15s vertical video of a cashier who finds a note in the shop', 'cashier']])
+    { const x = await escreve(ideia, papel(r)); assert.ok(x.script, 'adulto comum fala: ' + ideia + ' → ' + x.motivo) }
+  igual([V.idadePorOutroCaminho2412('born in 1980'), V.idadePorOutroCaminho2412('in her 30s'), V.podeSerMenor2412('45-year-old cashier', 'A 45-year-old cashier, a student at night', 'cashier'), V.podeSerMenor2412('cashier', 'A cashier and a student talk', 'cashier')], [false, false, false, false], 'adulto escrito e o outro da cena não barram')
   // a régua da CASA é a de antes
   { const casa = JSON.stringify({ speakers: ['Ana'], shots: ['a', 'b', 'c', 'd'].map(() => ({ cue: 'Ana at the window', lines: [{ speaker: 'Ana', line: 'We have to go now, right away.' }], words: 7 })) })
     for (const [i, m] of [['Ana runs, 0-3 sec: she opens a door', 'menor'], ['A cashier of 16 steps outside', 'menor'], ['Ana finds a note in the shop', null]]) igual((await E.escreverDialogo2511({ ideia: i, segundos: 15, regua: 'casa', chamar: async () => casa })).relato.motivo, m, 'casa: ' + i) }
@@ -88,8 +91,8 @@ async function suite(change) {
 
   // ── C. o que não pode falar ──
   const s = (voiceover, pexelsQuery = '') => ({ voiceover, pexelsQuery }), anna = 'Anna, a 40-year-old woman with red hair', caso = (secs, texto = '') => V.elencoDoDialogo2412(secs, texto || secs.map((x) => x.pexelsQuery + ' ' + x.voiceover).join('\n')).motivo ?? 'fala'
-  igual([caso([s('The lamp went dark.')]), caso([s('Anna: Hi there.', anna)]), caso([s('Anna: Hi there.')]), caso([s('Anna: Hi. Bob: Hey. Carl: Yo.', anna)]), caso([s('Anna: ' + 'word '.repeat(60) + '.', anna)]), caso([s('Lily: Hi there.', 'Lily, a 9-year-old girl with red hair')]), caso([s('Anna: Hi there.', anna)], 'Anna: Hi there. Anna is a 12-year-old girl who looks older'), caso([s('Anna: Hi there.', anna)], '👧 Anna: Hi there.')],
-    ['sem_falas', 'fala', 'sem_descricao', 'muitos', 'longo', 'menor', 'menor', 'menor'], 'cada recusa com o motivo dela')
+  igual([caso([s('The lamp went dark.')]), caso([s('Anna: Hi there.', anna)]), caso([s('Anna: Hi there.')]), caso([s('Anna: Hi. Bob: Hey. Carl: Yo.', anna)]), caso([s('Anna: ' + 'word '.repeat(60) + '.', anna)]), caso([s('Lily: Hi there.', 'Lily, a 9-year-old girl with red hair')]), caso([s('Anna: Hi there.', anna)], 'Anna: Hi there. Anna is a 12-year-old girl who looks older'), caso([s('Anna: Hi there.', anna)], '👧 Anna: Hi there.'), caso([s('Anna: I saw Batman last night.', anna)])],
+    ['sem_falas', 'fala', 'sem_descricao', 'muitos', 'longo', 'menor', 'menor', 'menor', 'conhecida'], 'cada recusa com o motivo dela')
   igual(['lingua', 'estilo', 'menor', 'figura', 'conhecida', 'sem_adulto', 'nao_humano', 'muitos', 'sem_falas', 'sem_descricao', 'longo', 'tempo', null].map(D.razaoDaTela2412), ['language', 'style', 'minor', 'known', 'known', 'adult', 'animal', 'crowd', 'lines', 'describe', 'long', 'retry', 'retry'], 'o motivo que a tela diz')
   assert.equal(D.lerRazaoDaTela2412('<b>'), 'retry', 'só código conhecido chega à tela')
 
@@ -139,6 +142,9 @@ const mutantes = [
   [VIRA, "if (emojiDeCrianca2412(textoDoFilme) || formas.some(", 'if (false && formas.some('],
   [ESC, '  emojiDeCrianca2412(ideia) || formasDaIdeia2412(ideia).some((f)', '  [ideia].some((f)'],
   [ESC, "if (quem !== 'nao_humano' && podeSerMenor2412(", "if (false && podeSerMenor2412("],
+  [VIRA, 'if (!papel) return false', 'if (papel) return false'],
+  [ESC, ' || idadeDeMenorNaIdeia2511(f) || idadePorOutroCaminho2412(f))', ' || idadeDeMenorNaIdeia2511(f))'],
+  [VIRA, 'if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme)))', 'if (false)'],
   [TELA, "const direto = etapa === 'film' && modo === 'verbatim'", 'const direto = true'],
   [ROTA, "await releaseBirthClaim('dialogue_no_engine_no_charge')", 'void 0'],
   [VIRA, "(modo: string = DESENHO_FICHA_ROTA_0312): boolean => modo === 'public'", '(): boolean => true'],
