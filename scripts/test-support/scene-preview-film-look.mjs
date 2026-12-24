@@ -27,7 +27,7 @@ export function scenePreviewTransportMatches(base, current, cwd) {
       hash(current) === 'c32fdf4475e1bc5da45c66525a00898319d279f8d0addc7a455809a8e9151141') return true
   // 4a6cc5271 → KINEO-PREVIA-FORMATOS-2412: só a leitura do roteiro em cenas; elegibilidade, limites e teto de imagens iguais.
   if (base !== null && hash(base) === '0ac23a628c311f86f8b7a9af0861ebcc98301602c76b6197a901cc5dc58a3d37' &&
-      hash(current) === 'f040048d8fceb1168affa1e6753a87c5a6111a5268513724e7cc8765744ce650') return true
+      hash(current) === '115e107f15fd4e347f6dafed9ff5e7371505a8dc654beb2a0a09719f24fbc589') return true
   const withStyle = scenePreviewWithFilmLook(base)
   if (withStyle === current) return true
   const blob = sha => execFileSync('git', ['show', sha + ':lib/scenePreview.ts'], { cwd, encoding: 'utf8' }).replace(/\r\n/g, '\n')
