@@ -64,6 +64,11 @@ main[data-fluxo-a-filme=failed] { display:grid; align-content:center; }
 main[data-fluxo-a-filme=failed] > * { width:100%; max-width:900px; }
 main[data-fluxo-a-filme=failed] .gv-card { padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
 main[data-fluxo-a-filme=failed] .gv-card .text-sm { font-size:18px; line-height:1.5; }
+main[data-fluxo-a-filme=failed] .gv-card .falha-titulo, main[data-fluxo-a-filme=failed] .gv-card > [role=alert] { color:var(--ink)!important; font-size:20px; text-wrap:pretty; }
+main[data-fluxo-a-filme=failed] .gv-card .falha-nota { margin-bottom:18px; color:var(--soft)!important; }
+main[data-fluxo-a-filme=failed] .gv-card [data-falha-botao=primeiro] { background:var(--luz)!important; color:#14110d!important; }
+main[data-fluxo-a-filme=failed] .gv-card [data-falha-botao=segundo] { background:rgba(44,52,57,.86)!important; color:var(--ink)!important; border:0!important; box-shadow:inset 0 0 0 1px var(--fio); }
+main[data-fluxo-a-filme=failed] .gv-card [data-falha-botao]:disabled { opacity:.6; }
 main[data-fluxo-a-filme=failed] .gv-card button { min-height:52px; padding-inline:26px; border-radius:26px; font-size:17px; }
 
 /* Ready: o filme de um lado, o que fazer com ele do outro */
