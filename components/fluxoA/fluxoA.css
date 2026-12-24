@@ -294,6 +294,10 @@ main.fa.fa::before { content:none; }
 .fa .fa-fio li[data-estado=failed] { background:var(--danger); }
 .fa .fa-fio li[data-estado=working]::after { content:''; position:absolute; inset:0; background:var(--luz); transform-origin:calc(50% - 50%*var(--lado)) 50%; animation:fa-anda 2.6s var(--e) infinite; }
 @keyframes fa-anda { from { transform:scaleX(0); } 70% { transform:scaleX(.86); opacity:1; } to { transform:scaleX(.86); opacity:0; } }
+.fa .fa-prazo { max-width:34em; }
+.fa .fa-prazo strong { display:block; color:var(--ink); font-size:clamp(20px,1.7vw,28px); font-weight:500; line-height:1.28; letter-spacing:-.025em; }
+.fa .fa-prazo p { margin:0; color:var(--soft); font-size:17px; line-height:1.4; }
+.fa .fa-prazo strong+p { margin-top:4px; }
 .fa .fa-sair { max-width:34em; }
 .fa .fa-sair strong { display:block; margin:0 0 4px; color:var(--ink); font-size:19px; font-weight:600; letter-spacing:-.02em; }
 .fa .fa-sair p { margin:0; color:var(--soft); font-size:17px; line-height:1.4; }

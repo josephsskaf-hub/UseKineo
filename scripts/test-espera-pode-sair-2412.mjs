@@ -1,4 +1,5 @@
 // The waiting screen says the page can be closed only after the request is accepted, and says where the film will be.
+// How long it takes is said from the first second, right under the headline, never below the questions.
 // Run: node scripts/test-espera-pode-sair-2412.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -32,14 +33,14 @@ function confere(a) {
   const longa = "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link."
   assert.equal(renderWaitTimeOnly(longa), 'Usually ready in 5–10 minutes.')
   assert.equal(renderWaitTimeOnly('Another note.'), 'Another note.')
-  const monta = (lingua, podeSair, rodape) => {
+  const monta = (lingua, podeSair, rodape, tempo) => {
     const InterfaceLanguage = { useInterfaceLanguage: () => lingua, useUiCopy: () => en => en }
     const copia = roda(a.copia, { '@/components/InterfaceLanguage': InterfaceLanguage, '@/lib/ui/fluxoACopy.json': { __esModule: true, default: textos } })
     const { EsperaNoFluxo } = roda(a.espera, { './useFluxoCopy': copia, './Palco': { Cartas: 'C', LugarDoAviso: 'L', tamanhoDoTexto: () => 'g' }, '@/lib/renderWaitCopy': { renderWaitTimeOnly } })
     const falas = []
     let bloco = false
     const anda = n => { if (typeof n === 'string') falas.push(n); else if (n?.filhos) { if ('data-pode-fechar' in n.props) bloco = true; n.filhos.forEach(anda) } }
-    anda(EsperaNoFluxo({ frase: 'Filming scene 2 of 4', titulo: 'T', itens: [], prontas: 0, limpa: () => false, proteger: true, aviso: null, rodape, podeSair, rotulo: 'R' }))
+    anda(EsperaNoFluxo({ frase: 'Filming scene 2 of 4', titulo: 'T', itens: [], prontas: 0, limpa: () => false, proteger: true, aviso: 'AVISO', perguntas: 'PERGUNTAS', agora: 'AGORA', rodape, tempo, podeSair, rotulo: 'R' }))
     return { bloco, falas }
   }
   const linguas = Object.keys(textos)
@@ -56,8 +57,31 @@ function confere(a) {
     const numeros = r === longa ? ['5', '10'] : nota(15, longa).split(' Stay')[0].match(/\d+/g)
     assert.ok(x.falas.some(f => f.match(/\d+/g)?.join() === numeros.join()), `${l}: same numbers, same order`)
   }
-  const antes = monta('en', false, 'Keep this tab open until we confirm your film request.')
-  assert.ok(!antes.bloco && antes.falas.includes('Keep this tab open until we confirm your film request.'))
+  const segura = 'Keep this tab open until we confirm your film request.'
+  const antes = monta('en', false, segura, 'Usually ready in 3–5 minutes.')
+  assert.ok(!antes.bloco && antes.falas.includes(segura))
+  // Where: headline, how long, then everything else.
+  const prazo = 'Usually ready in 3–5 minutes.'
+  assert.deepEqual(antes.falas.slice(0, 3), ['Filming scene 2 of 4', prazo, segura])
+  assert.deepEqual(monta('en', true, nota(15, longa)).falas.slice(0, 3), ['Filming scene 2 of 4', prazo, TITULO])
+  for (const f of [antes, en]) assert.equal(f.falas.filter(x => /minutes/.test(x)).length, 1, 'said once')
+  assert.deepEqual(monta('en', false, segura).falas.slice(0, 2), ['Filming scene 2 of 4', segura], 'no invented time')
+  for (const l of linguas) { const x = monta(l, false, segura, prazo).falas; assert.ok(x[1] !== prazo && x[1].match(/\d+/g).join() === '3,5', l) }
+
+  // The time while the request is still being sent, and the slower engine with the wider range.
+  const conta = a.tela.match(/wait=\{([^\n]+)\}\n/)?.[1], lenta = a.tela.match(/const filmagemLenta = ([^\n]+)\n/)?.[1]
+  assert.ok(conta && lenta && a.palco.includes('tempo={props.wait}'), 'the screen passes the time on')
+  const tempoDe = v => new Function('pendingFilm', 'filmagemLenta', 'duration', 'renderWaitTimeOnly', 'renderWaitStageFootnoteForDuration', `return ${conta}`)(v.p ?? { note: 'x' }, Boolean(v.lenta), v.d ?? 15, renderWaitTimeOnly, nota)
+  assert.equal(tempoDe({}), prazo)
+  assert.equal(tempoDe({ d: 60 }), 'Usually ready in 5–10 minutes.')
+  assert.equal(tempoDe({ lenta: true }), 'Usually ready in 5–10 minutes.')
+  assert.equal(tempoDe({ p: false }), null)
+  const eLenta = (motor, pendente, um = '', varios = []) => new Function('aiEngine', 'pendingFilm', 'falModelRef', 'falModelsRef', `return ${lenta}`)(motor, pendente, { current: um }, { current: varios })
+  assert.equal(eLenta('seedance', { note: 'x' }, 'fal-ai/kling/v4'), false, 'a previous film does not decide this one')
+  assert.equal(eLenta('seedance', null, 'google/gemini-omni'), false)
+  assert.equal(eLenta('seedance', null, 'fal-ai/kling/v4'), true)
+  assert.equal(eLenta('seedance', null, '', ['google/gemini-omni', 'fal-ai/Kling/v4']), true)
+  assert.equal(eLenta('hollywood', { note: 'x' }), true)
 }
 
 confere(fontes)
@@ -66,7 +90,12 @@ const estraga = [
   ['promises before the request is accepted', troca('tela', "&& !pendingFilm && phase !== 'generating' &&", '&&')],
   ['promises without an account', troca('tela', '&& Boolean(initialUserId)}\n                desfocarPrevia', '}\n                desfocarPrevia')],
   ['the block shows always', troca('espera', '{podeSair && <div', '{<div')],
-  ['asks to stay and to leave at once', troca('espera', 'podeSair ? comNumeros(t, renderWaitTimeOnly(rodape)) : t(rodape)', 't(rodape)')],
+  ['asks to stay and to leave at once', troca('espera', 'nota = podeSair ? null : rodape', 'nota = rodape')],
+  ['the time goes back under the questions', a => { const b = a.espera.match(/ {6}\{\(prazo \|\| nota\)[\s\S]*?<\/div>\}\n/)[0]; return { ...a, espera: a.espera.replace(b, '').replace('      <LugarDoAviso />', () => b + '      <LugarDoAviso />') } }],
+  ['no time while the request is being sent', troca('tela', 'wait={pendingFilm ? ', 'wait={!pendingFilm ? ')],
+  ['the slower engine promises the short time', troca('tela', "const filmagemLenta = aiEngine === 'hollywood' || ", 'const filmagemLenta = ')],
+  ['the slower engine is not seen after acceptance', troca('tela', '/kling/i.test(m)', 'false')],
+  ['the stage loses the time', troca('palco', ' tempo={props.wait}', '')],
   ['a language without the words', a => { const d = JSON.parse(a.textos); delete d.pl[TITULO]; return { ...a, textos: JSON.stringify(d) } }],
   ['the stage does not pass it on', troca('palco', ' podeSair={props.canLeave}', '')],
 ]

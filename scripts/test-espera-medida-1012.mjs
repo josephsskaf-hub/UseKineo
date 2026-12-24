@@ -3,12 +3,10 @@
 // GUARDIÃO — ESPERA-MEDIDA-1012 (10/12/2026 · VOLTA FOCAL kineo 3d 21:34)
 //
 // Prova em execução real de `lib/renderWaitCopy.ts`:
-//   1. Medição datada (`measuredAt`, `sampleSize: 169 >= 50`, `durationSec: 15`,
-//      `p50Min: 4.33`, `p90Min: 7.43`) e derivação pura do teto p90 (`<= 8 min`),
-//      que é matematicamente verdadeiro (>= 90% concluídos) mesmo na contraprova
-//      sintética de 169 filmes onde apenas 69 caem entre 4 e 8 min.
-//   2. Cita explicitamente "completed 15-second films" e NUNCA afirma faixa
-//      "4 to 8 minutes" sem fração medida no intervalo.
+//   1. Medição datada (24/12: `sampleSize: 144 >= 50`, `durationSec: 15`, `p50Min: 3.62`, `p90Min: 4.79`) e
+//      derivação pura da faixa: mediana para baixo, p90 para cima.
+//   2. A faixa "de X a Y" só existe com a fração medida dentro dela (`shareInRange` > 0,5). Em 10/12 essa
+//      fração não existia e a frase era só um teto.
 //   3. `renderWaitStageFootnoteForDuration` aplica a frase medida SOMENTE em
 //      `durationSec === 15` e preserva o `fallbackFootnote` intacto para 35/60/90s
 //      ou duração desconhecida.
@@ -92,35 +90,28 @@ function verifyContract(helperSrc) {
   if (bounds) {
     assert(bounds.p50FloorMin <= m.p50Min, `p50FloorMin (${bounds.p50FloorMin}) > p50Min (${m.p50Min})`)
     assert(bounds.p90CeilingMin >= m.p90Min, `p90CeilingMin (${bounds.p90CeilingMin}) < p90Min (${m.p90Min})`)
-    assert(bounds.p90CeilingMin === 8, `p90CeilingMin esperado 8, veio ${bounds.p90CeilingMin}`)
-
-    // Contraprova sintética do kineo 3d (21:34): 169 filmes com p50=4,33 e p90=7,43
-    // onde 84 acabam < 4 min, 69 entre 4 e 8 min, e 16 > 7,43 min.
-    // Mesmo nessa distribuição adversa, >= 90% (153/169) terminam abaixo de p90CeilingMin (8 min)!
-    const underCeiling = 84 + 69
-    assert(underCeiling / 169 >= 0.9, 'invariante estatístico de p90 violado')
+    assert(bounds.p50FloorMin === 3 && bounds.p90CeilingMin === 5, `faixa esperada 3 a 5, veio ${bounds.p50FloorMin} a ${bounds.p90CeilingMin}`)
+    assert(m.shareInRange > 0.5, `a maioria dos filmes precisa cair na faixa: ${m.shareInRange}`)
   }
 
   // Derivação dinâmica: mudar medição muda a frase (prova zero número digitado)
   try {
     const lead = mod.renderWaitLeadSentence(m)
     assert(
-      lead === 'Most completed 15-second films finish in under 8 minutes.',
+      lead === 'Usually ready in 3–5 minutes.',
       `frase inesperada: ${lead}`,
     )
-    assert(!/\b\d+\s*(?:to|-|–)\s*\d+\s*min/i.test(lead), `frase não pode afirmar faixa não medida: ${lead}`)
-    assert(lead.includes('completed 15-second films'), `frase deve citar o recorte completed 15-second films: ${lead}`)
 
     const synthetic = { ...m, sampleSize: 80, durationSec: 35, p50Min: 5.1, p90Min: 9.2 }
     const leadSynth = mod.renderWaitLeadSentence(synthetic)
     assert(
-      leadSynth === 'Most completed 35-second films finish in under 10 minutes.',
+      leadSynth === 'Usually ready in 5–10 minutes.',
       `frase não derivou da medição sintética: ${leadSynth}`,
     )
 
     const foot = mod.renderWaitStageFootnote(m)
     assert(
-      foot.startsWith('Most completed 15-second films finish in under 8 minutes.'),
+      foot.startsWith('Usually ready in 3–5 minutes.'),
       `footnote não usa lead derivada: ${foot}`,
     )
     assert(foot.includes('email you the link'), 'footnote perdeu o aviso de e-mail como plano B')
@@ -148,6 +139,7 @@ function verifyContract(helperSrc) {
   expectThrows('sampleSize < 50 (49)', () => mod.deriveRenderWaitBounds({ ...m, sampleSize: 49 }))
   expectThrows('p90Min < p50Min', () => mod.deriveRenderWaitBounds({ ...m, p50Min: 5, p90Min: 4 }))
   expectThrows('measuredAt inválido', () => mod.deriveRenderWaitBounds({ ...m, measuredAt: 'sem-data' }))
+  for (const parte of [0, 0.5, 1.2, undefined, NaN]) expectThrows(`faixa sem maioria medida (${parte})`, () => mod.deriveRenderWaitBounds({ ...m, shareInRange: parte }))
   expectThrows('durationSec <= 0', () => mod.deriveRenderWaitBounds({ ...m, durationSec: 0 }))
 
   // Proibir número literal de espera em código (fora dos campos numéricos da medição)
@@ -189,12 +181,12 @@ if (baseErrs.length) {
   for (const e of baseErrs) console.error('  -', e)
   process.exit(1)
 }
-console.log('✓ Contrato real de lib/renderWaitCopy.ts passou (teto p90 < 8 min para completed 15-second films + fallback outras durações + negativos + escopo)')
+console.log('✓ Contrato real de lib/renderWaitCopy.ts passou (faixa medida de 3 a 5 min para 15 s + fallback outras durações + negativos + escopo)')
 
 const MUTANTS = [
   {
     name: 'M1: sampleSize abaixo de 50 (49) aceito na medição',
-    from: 'sampleSize: 169,',
+    from: 'sampleSize: 144,',
     to: 'sampleSize: 49,',
   },
   {
@@ -213,19 +205,24 @@ const MUTANTS = [
     to: 'const p90CeilingMin = Math.floor(m.p90Min)',
   },
   {
-    name: 'M5: volta para frase não provada "4 to 8 minutes"',
-    from: 'return `Most completed ${durationSec}-second films finish in under ${p90CeilingMin} minutes.`',
+    name: 'M5: volta para a faixa velha digitada',
+    from: 'return `Usually ready in ${p50FloorMin}–${p90CeilingMin} minutes.`',
     to: "return 'Most films are ready in about 4 to 8 minutes.'",
   },
   {
-    name: 'M6: digita "under 8 minutes" literal em vez de derivar do p90',
-    from: 'return `Most completed ${durationSec}-second films finish in under ${p90CeilingMin} minutes.`',
-    to: "return 'Most completed 15-second films finish in under 8 minutes.'",
+    name: 'M6: digita a faixa certa em vez de derivar da medição',
+    from: 'return `Usually ready in ${p50FloorMin}–${p90CeilingMin} minutes.`',
+    to: "return 'Usually ready in 3–5 minutes.'",
   },
   {
     name: 'M7: aplica frase de 15 s em durações não medidas (35/60/90s)',
     from: 'if (requestedDurationSec !== durationSec) return fallbackFootnote',
     to: 'if (false) return fallbackFootnote',
+  },
+  {
+    name: 'M9: aceita faixa sem a maioria dos filmes dentro',
+    from: 'if (!(m.shareInRange > RENDER_WAIT_MIN_SHARE_IN_RANGE && m.shareInRange <= 1)) {',
+    to: 'if (false) {',
   },
   {
     name: 'M8: remove validação de data ISO measuredAt',

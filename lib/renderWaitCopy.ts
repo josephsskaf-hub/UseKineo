@@ -31,6 +31,8 @@ export interface RenderWaitMeasurement {
   readonly durationSec: number
   readonly p50Min: number
   readonly p90Min: number
+  /** Fração medida dos filmes que ficaram prontos dentro da faixa mostrada (floor(p50) a ceil(p90)). */
+  readonly shareInRange: number
   readonly engineScope: 'cinematic_ai'
   readonly sourceQuery: string
 }
@@ -42,16 +44,21 @@ export interface RenderWaitBounds {
 }
 
 export const RENDER_WAIT_MIN_SAMPLE_SIZE = 50 as const
+/** "Usually" só vale quando mais da metade dos filmes cai dentro da faixa. */
+export const RENDER_WAIT_MIN_SHARE_IN_RANGE = 0.5 as const
 
+// Medida de novo em 24/12: do clique em criar até o filme pronto. A de 10/12 (4,33 e 7,43 min) ficou velha e a tela
+// prometia quase o dobro do tempo real. Agora há fração medida na faixa, que faltava em 10/12 para dizer "de X a Y".
 export const RENDER_WAIT_MEASUREMENT: RenderWaitMeasurement = Object.freeze({
-  measuredAt: '2026-12-10',
+  measuredAt: '2026-12-24',
   windowDays: 14,
-  sampleSize: 169,
+  sampleSize: 144,
   durationSec: 15,
-  p50Min: 4.33,
-  p90Min: 7.43,
+  p50Min: 3.62,
+  p90Min: 4.79,
+  shareInRange: 0.63,
   engineScope: 'cinematic_ai',
-  sourceQuery: 'docs/semana-3/TEMPO-RENDER-14D-1012.sql',
+  sourceQuery: 'docs/semana-3/TEMPO-ESPERA-14D-2412.sql',
 })
 
 /**
@@ -76,6 +83,9 @@ export function deriveRenderWaitBounds(
   if (!Number.isFinite(m.p50Min) || !Number.isFinite(m.p90Min) || m.p50Min <= 0 || m.p90Min < m.p50Min) {
     throw new Error(`Invalid render wait percentiles: p50=${m.p50Min}, p90=${m.p90Min}`)
   }
+  if (!(m.shareInRange > RENDER_WAIT_MIN_SHARE_IN_RANGE && m.shareInRange <= 1)) {
+    throw new Error(`Render wait range not backed by the films measured: ${String(m.shareInRange)}`)
+  }
 
   const p50FloorMin = Math.max(1, Math.floor(m.p50Min))
   const p90CeilingMin = Math.ceil(m.p90Min)
@@ -91,14 +101,14 @@ export function deriveRenderWaitBounds(
 }
 
 /**
- * Frase curta de espera sustentada matematicamente pelo p90 (>= 90% dos filmes
- * concluídos no recorte de 15 s terminam abaixo de `p90CeilingMin` minutos).
+ * Frase curta de espera: da mediana (para baixo) ao p90 (para cima). Pelo p90, pelo menos 90% dos filmes do recorte
+ * terminam até o número maior; `shareInRange` prova que a maioria cai dentro da faixa.
  */
 export function renderWaitLeadSentence(
   m: RenderWaitMeasurement = RENDER_WAIT_MEASUREMENT,
 ): string {
-  const { durationSec, p90CeilingMin } = deriveRenderWaitBounds(m)
-  return `Most completed ${durationSec}-second films finish in under ${p90CeilingMin} minutes.`
+  const { p50FloorMin, p90CeilingMin } = deriveRenderWaitBounds(m)
+  return `Usually ready in ${p50FloorMin}–${p90CeilingMin} minutes.`
 }
 
 /**

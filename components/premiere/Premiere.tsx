@@ -186,6 +186,8 @@ export function PremiereStage(props: {
   progress?: number | null
   /** Ex.: "About 2 min left · you can close this tab". */
   footnote?: string
+  /** Só no 'fluxo': quanto costuma demorar, já na preparação, quando a nota ainda pede para manter a aba aberta. */
+  wait?: string | null
   /** Só no 'fluxo': o pedido já foi aceito, então a espera diz que a página pode ser fechada e onde o filme aparece. */
   canLeave?: boolean
   notify?: boolean
@@ -213,7 +215,7 @@ export function PremiereStage(props: {
   const perguntas = <>{surface === 'film' ? <EsperaPerguntas0511 /> : null}</> // KINEO-PERGUNTAS-NA-ESPERA-0511 — 1 clique, pulável, só na espera do filme
   if (props.layout === 'fluxo') return <EsperaNoFluxo rotulo={`Your ${NOUN[surface]} is being made`} frase={props.status ?? props.now?.text ?? props.title} titulo={props.title} agora={props.status ? props.now?.text : null}
     itens={items} prontas={ready} limpa={i => Boolean(i.posterLimpo && i.posterUrl)} proteger={Boolean(props.desfocarPrevia)} aviso={props.notify !== false ? <PremiereNotify surface={surface} /> : null}
-    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} podeSair={props.canLeave}>{props.children}</EsperaNoFluxo>
+    depoisDoTitulo={props.afterTitle} perguntas={perguntas} rodape={props.footnote} tempo={props.wait} podeSair={props.canLeave}>{props.children}</EsperaNoFluxo>
   if (props.layout === 'palco') {
     // a cena grande: a que a pessoa tocou na fileira; senão a mais recente pronta; senão a que está sendo filmada agora
     const ultimaPronta = [...items].reverse().find((i) => i.status === 'ready')

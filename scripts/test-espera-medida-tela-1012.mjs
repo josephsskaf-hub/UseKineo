@@ -11,7 +11,7 @@ const fast = 'Typically ready in ~3 min. Keeping this tab open is fastest — if
 function check(text) {
   const stage = text.match(/className="gv-card render-workspace-primary[\s\S]*?<PremiereStage[\s\S]*?footnote=\{([^}]+)\}/)?.[1]
   assert.ok(stage, 'Mounted footnote in the main render stage')
-  const footnote = (mode, duration, pendingFilm = null) => runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration, pendingFilm })
+  const footnote = (mode, duration, pendingFilm = null, filmagemLenta = false) => runInNewContext(stage, { mode, duration, renderWaitStageFootnoteForDuration, pendingFilm, filmagemLenta })
   for (const duration of [15,30,35,45,60]) {
     assert.equal(footnote('cinematic_ai', duration, {note:'wait'}), 'wait', 'No email promise before confirmation')
   }
@@ -19,17 +19,19 @@ function check(text) {
   for (const duration of [35, 60, 90, undefined]) {
     assert.equal(footnote('cinematic_ai', duration), standard, 'Unmeasured duration keeps the existing copy')
   }
+  assert.equal(footnote('cinematic_ai', 15, null, true), standard, 'Slow engine keeps the wide range')
   for (const mode of ['fast', 'creator']) assert.equal(footnote(mode, 15), fast, 'Fast and Creator keep their own copy')
   assert.equal(footnote('avatar', 15), standard, 'Unmeasured mode keeps the existing copy')
 }
 
 check(source)
 for (const [target, replacement, reason] of [
-  ["mode === 'cinematic_ai' ? duration : null,", 'duration,', /Unmeasured mode/],
-  ["mode === 'cinematic_ai' ? duration : null,", "mode === 'cinematic_ai' ? 15 : null,", /Unmeasured duration/],
+  ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", 'duration,', /Slow engine|Unmeasured mode/],
+  ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", "mode === 'cinematic_ai' && !filmagemLenta ? 15 : null,", /Unmeasured duration/],
+  ["mode === 'cinematic_ai' && !filmagemLenta ? duration : null,", "mode === 'cinematic_ai' ? duration : null,", /Slow engine/],
 ]) {
   const mutant = source.replace(target, replacement)
   assert.notEqual(mutant, source)
   assert.throws(() => check(mutant), reason)
 }
-console.log('PASS · frase na espera real do Film de 15 s · 2/2 mutantes')
+console.log('PASS · frase na espera real do Film de 15 s · 3/3 mutantes')
