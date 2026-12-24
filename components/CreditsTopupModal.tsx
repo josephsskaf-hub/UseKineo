@@ -275,6 +275,8 @@ function CreditsTopupModalVenda({
                   if (recarga?.qa) { setQaAviso(true); return }
                   if (recarga) {
                     setRecargaGoing(true)
+                    // O saldo de antes: na volta, o aviso diz o que entrou mesmo que o crédito chegue primeiro.
+                    try { if (credits !== null) window.sessionStorage.setItem('kineo:saldo-antes-da-compra', String(credits)); else window.sessionStorage.removeItem('kineo:saldo-antes-da-compra') } catch { /* sem armazenamento */ }
                     window.location.href = `${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}`
                     return
                   }

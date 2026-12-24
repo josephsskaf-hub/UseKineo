@@ -13,13 +13,27 @@ export function compraTexto(e: CompraEstado): string {
   return e.saldo === null ? 'Payment received. Your credits can take a minute to appear.' : `Payment received. Your balance is ${e.saldo.toLocaleString('en-US')} credits. New credits can take a minute to appear.`
 }
 
+export function eVoltaPaga(search: string): boolean {
+  const p = new URLSearchParams(search)
+  return p.get('recarga') === 'paid' && !!p.get('session_id')
+}
+
 /** O endereço sem os parâmetros da volta (o resto, como a ideia, fica); null = não é uma volta paga. */
 export function semVoltaPaga(href: string): string | null {
+  if (!eVoltaPaga(new URL(href).search)) return null
   const u = new URL(href)
-  if (u.searchParams.get('recarga') !== 'paid' || !u.searchParams.get('session_id')) return null
   u.searchParams.delete('recarga')
   u.searchParams.delete('session_id')
   return `${u.pathname}${u.search}${u.hash}`
+}
+
+/** O saldo guardado no clique de comprar; lido uma vez e apagado. */
+function saldoAntes(): number | null {
+  try {
+    const v = window.sessionStorage.getItem('kineo:saldo-antes-da-compra')
+    window.sessionStorage.removeItem('kineo:saldo-antes-da-compra')
+    return v !== null && /^\d+(\.\d+)?$/.test(v) ? Number(v) : null
+  } catch { return null }
 }
 
 const LEITURAS = 12
@@ -28,8 +42,10 @@ const INTERVALO_MS = 2500
 export default function CompraConfirmada() {
   const [estado, setEstado] = useState<CompraEstado | null>(null)
   const [voltou, setVoltou] = useState(false)
+  const [fechado, setFechado] = useState(false)
 
   useEffect(() => {
+    if (!eVoltaPaga(window.location?.search ?? '')) return
     const limpo = semVoltaPaga(window.location.href)
     if (limpo === null) return
     // Tira os parâmetros já: recarregar a página não repete o aviso.
@@ -41,7 +57,7 @@ export default function CompraConfirmada() {
     if (!voltou) return
     let vivo = true
     let timer: ReturnType<typeof setTimeout> | undefined
-    let primeiro: number | null = null
+    let primeiro: number | null = saldoAntes()
     let ultimo: number | null = null
     let n = 0
     setEstado({ fase: 'esperando' })
@@ -68,11 +84,11 @@ export default function CompraConfirmada() {
     return () => { vivo = false; if (timer) clearTimeout(timer) }
   }, [voltou])
 
-  if (!estado) return null
+  if (!estado || fechado) return null
   return createPortal(
     <div className="ct-compra" role="status" data-kineo="credits-purchase-confirmed" data-fase={estado.fase}>
       <span>{compraTexto(estado)}</span>
-      {estado.fase !== 'esperando' && <button type="button" onClick={() => setEstado(null)}>Close</button>}
+      <button type="button" onClick={() => setFechado(true)}>Close</button>
     </div>,
     document.body,
   )

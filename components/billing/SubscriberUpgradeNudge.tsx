@@ -116,6 +116,8 @@ export default function SubscriberUpgradeNudge({
     if (RECARGA_ASSINANTE_1111_RELEASE === 'off' || typeof window === 'undefined') return
     const sp = new URLSearchParams(window.location.search)
     if (sp.get('recarga') !== 'paid' || !sp.get('session_id')) return
+    // O cabeçalho novo já confirma a compra (CompraConfirmada): um aviso só, com o número certo.
+    if (typeof document !== 'undefined' && document.querySelector?.('[data-create-nav-account]')) return
     setRecargaPaid('waiting')
     let alive = true
     let first: number | null = null

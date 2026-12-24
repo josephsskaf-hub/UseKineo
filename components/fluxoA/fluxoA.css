@@ -354,3 +354,5 @@ main.fa.fa .fa-topo .kineo-bolt.kineo-bolt, .fa.fa-so-topo .fa-topo .kineo-bolt.
 main.fa.fa .kc-cartoon .kcs12 .kcs12-plan.kcs12-plan { color:var(--luz)!important; }
 /* Navegador sem desfoque: a caixa volta ao fundo escuro, para a letra continuar legível. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .fa .fa-caixa::before { background:rgba(9,12,14,.82); } }
+/* No celular o desfoque é menor: o vídeo segue liso por trás. */
+@media (max-width:860px) { .fa .fa-caixa::before { -webkit-backdrop-filter:blur(10px) saturate(1.8) brightness(1.1); backdrop-filter:blur(10px) saturate(1.8) brightness(1.1); } }
