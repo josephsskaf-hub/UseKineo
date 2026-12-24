@@ -20,7 +20,7 @@ const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8').replace(/
 
 const ARQUIVOS = {
   lib: 'lib/produtosVisiveis.ts', abas: 'components/create/CreateTabs.tsx', tabs: 'lib/create/tabs.ts',
-  topoHome: 'app/KineoLanding.tsx', topoComum: 'components/PublicSiteHeader.tsx', topoSeo: 'components/seo/PaginaClara.tsx', topoExemplos: 'app/examples/page.tsx',
+  topoHome: 'app/KineoLanding.tsx', topoComum: 'components/PublicSiteHeader.tsx', topoSeo: 'components/seo/PaginaClara.tsx', barraSeo: 'components/homeZero/TopoZero.tsx', topoExemplos: 'app/examples/page.tsx',
   ugcMenu: 'components/NavUgcAdsLink.tsx', cards: 'components/home/HomeThreeCards.tsx', portas: 'components/home/HomePortasCelular.tsx',
   rodape: 'components/Footer.tsx', studioAvancado: 'app/(dashboard)/studio/StudioClient.tsx', posCompra: 'app/checkout/success/page.tsx',
   dfy: 'components/DfyOfferCard.tsx', library: 'app/(dashboard)/library/LibraryClient.tsx', conector: 'app/claude-connector/ShowcaseGrid.tsx',
@@ -46,7 +46,10 @@ function regras(f: Record<Chave, string>, ads: boolean, link: (h: string) => boo
   if (!/\(ADS_VISIVEL \|\| t\.id !== 'ads'\)/.test(f.abas)) e.push('A: CreateTabs sem o interruptor')
   if (!/\{ id: 'ads', label: 'Ads'/.test(f.tabs)) e.push('A: a aba Ads saiu da fonte (o interruptor precisa poder trazê-la de volta)')
   for (const i of nav) if (!link(i.href)) e.push(`N: lateral/celular leva a ${i.href}`)
-  for (const k of ['topoHome', 'topoComum', 'topoSeo', 'topoExemplos'] as const) {
+  // Desde 24/12 as páginas de busca usam a barra da home nova, que não tem Product ads nem UGC Ads: o guarda delas é a ausência.
+  if (!/<TopoZero\b/.test(f.topoSeo)) e.push('T: as páginas de busca deixaram a barra da home')
+  for (const k of ['topoSeo', 'barraSeo'] as const) if (/ADS_VISIVEL|NavUgcAdsLink|['"`]\/ads\b|createEntryHref\('ads'/.test(f[k])) e.push(`T: ${k} voltou a levar ao Ads`)
+  for (const k of ['topoHome', 'topoComum', 'topoExemplos'] as const) {
     const total = conta(f[k], /<Link href=\{(?:createEntryHref\('ads'|publicCreateCtaHref\('\/ads\/new')/g)
     const guardado = conta(f[k], /ADS_VISIVEL && <Link href=\{(?:createEntryHref\('ads'|publicCreateCtaHref\('\/ads\/new')/g)
     if (!total) e.push(`T: ${k} perdeu o link Product ads (o interruptor precisa poder trazê-lo de volta)`)
@@ -99,7 +102,8 @@ const mutantes: [string, () => string[]][] = [
   ['linkVisivel deixa o Ads passar', () => rodar(fontes, false, (h) => linkVisivel(h) || hrefDoAds(h))],
   ['aba Ads sem o interruptor', () => rodar(troca('abas', " && (ADS_VISIVEL || t.id !== 'ads')", ''))],
   ['Product ads volta ao topo da home', () => rodar(troca('topoHome', /ADS_VISIVEL && <Link href=\{createEntryHref\('ads'/, "<Link href={createEntryHref('ads'"))],
-  ['Product ads volta às páginas claras', () => rodar(troca('topoSeo', /\{ADS_VISIVEL && <Link href=\{publicCreateCtaHref\('\/ads\/new'/, "{<Link href={publicCreateCtaHref('/ads/new'"))],
+  ['Product ads volta às páginas claras', () => rodar(troca('barraSeo', '<Link href="/pricing" data-nav-item="pricing">', '<Link href={publicCreateCtaHref(\'/ads/new\', \'ads\')}>Product ads</Link><Link href="/pricing" data-nav-item="pricing">'))],
+  ['páginas de busca com outra barra', () => rodar(troca('topoSeo', '<TopoZero ', '<OutraBarra '))],
   ['UGC Ads volta ao menu', () => rodar(troca('ugcMenu', 'if (!ADS_VISIVEL) return null', ''))],
   ['cards de anúncio voltam', () => rodar(troca('cards', "ADS_VISIVEL || (c.card !== 'product_ads'", "true || (c.card !== 'product_ads'"))],
   ['Learn more do conector sem filtro', () => rodar(troca('conectorPagina', '{linkVisivel(pr.learnMore) && <Link', '{<Link'))],

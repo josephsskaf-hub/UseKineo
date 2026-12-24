@@ -1,8 +1,11 @@
 import CitationFilmShortAnswer from '@/components/seo/CitationFilmShortAnswer'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
+import Dobra from '@/components/seo/Dobra'
+import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
-import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
+import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS, Topo3PioresProof } from '@/components/seo/Topo3PioresHero0712'
+import { TEXT_TO_VIDEO_INTENT_VARIANT } from '@/lib/growth/textToVideoIntent'
 import { TOPO_3_PIORES_SPECS, topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
 // KINEO-REBASE-2026-07-10 — 2:1 credit rebase: every "50 credits" → 20 (Seedance).
 // ROBO2-SEO-2026-06-28 — high-intent SEO page for the "cheapest AI shorts maker"
@@ -114,6 +117,13 @@ export default function CheapestAiShortsMakerPage() {
   }
   const h2: CSSProperties = { fontSize: 'clamp(1.3rem, 3.5vw, 1.7rem)', fontWeight: 800, margin: '44px 0 12px' }
   const p: CSSProperties = { fontSize: '1rem', color: '#86868b', lineHeight: 1.65, margin: '0 0 12px' }
+  const starterCopy = {
+    label: 'What should your first cost-tested Short be about?',
+    placeholder: 'Type one topic or paste your script',
+    submit: 'Create this Short →',
+    examplesLabel: 'Low-cost topic examples',
+    note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
+  }
   const heroForm = (
     <TextToVideoIntentForm
       formId={CALCULATOR_FORM_ID}
@@ -122,25 +132,145 @@ export default function CheapestAiShortsMakerPage() {
       preserveHandoffForSignedIn
       topicOptions={{
         source: CALCULATOR_CAMPAIGN,
-        examples: topoV2 ? topoSpec.examples : CALCULATOR_EXAMPLES,
         creationIntent: 'trial_best',
-        copy: topoV2
-          ? topoSpec.formCopy
-          : {
-              label: 'What should your first cost-tested Short be about?',
-              placeholder: 'Type one topic or paste your script',
-              submit: 'Create this Short →',
-              examplesLabel: 'Low-cost topic examples',
-              note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
-            },
+        // Sobre o filme ficam a caixa e o botão; as três ideias e a nota descem para `ideias`, com o mesmo destino e os mesmos eventos.
+        ...(topoV2
+          ? { examples: [], initialTopic: topoSpec.examples[0], rows: 2, marginTop: 0, copy: { ...topoSpec.formCopy, note: '' } }
+          : { examples: CALCULATOR_EXAMPLES, copy: starterCopy }),
       }}
     />
   )
+  const starter = (
+    <TopicGeneratorForm
+      campaign={CALCULATOR_CAMPAIGN}
+      source={CALCULATOR_CAMPAIGN}
+      examples={CALCULATOR_EXAMPLES}
+      formId={CALCULATOR_FORM_ID}
+      creationIntent="trial_best"
+      copy={starterCopy}
+    />
+  )
+  const ideias = (
+    <TopicGeneratorForm
+      onlyExamples
+      reviewInStudio
+      preserveHandoffForSignedIn
+      campaign={CALCULATOR_CAMPAIGN}
+      source={CALCULATOR_CAMPAIGN}
+      placement="article_intro_2411"
+      scriptMode="ai"
+      creationIntent="trial_best"
+      analyticsVariant={TEXT_TO_VIDEO_INTENT_VARIANT}
+      examples={topoSpec.examples}
+      copy={topoSpec.formCopy}
+    />
+  )
+
+  // Os blocos da página, uma vez só. Com `topoV2` eles entram no desenho da home; sem, na ordem e no HTML de antes.
+  const resumo = (
+    <p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '22px 0 0' }}>
+      Kineo turns a single idea into a finished Short — the hook and script, an AI voiceover, generated scenes, captions and music — and charges credits by engine and length. Below: the same math for the free and paid tools people compare it with, and a calculator for your monthly volume.
+    </p>
+  )
+  const respostaCurta = <CitationFilmShortAnswer>{ANSWER.summary[0]}</CitationFilmShortAnswer>
+  const negocio = <AgencyVolumeBridge entry="cost_page" />
+  const portas = (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '22px 0 0' }}>
+      <OrganicCtaLink href={signupUrl} source="push22_cheapest" placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>{HAS_FREE_FILM ? `Make my free ${TRIAL_FREE_FILM_SECONDS}-second film →` : 'Create my account →'}</OrganicCtaLink>
+      <Link href="/pricing" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>See pricing</Link>
+    </div>
+  )
+  const moeda = <>USD prices matched to Checkout · {CHECKOUT_CURRENCY_DISCLOSURE}</>
+  const quandoTexto = <>
+    If you have time to edit and want to spend nothing, a free clip allowance and a free editor cost less money. Kineo is built for the other case: one idea in, a finished faceless Short out, at a known credit price per film.
+  </>
+  const naoUse = <>
+    <li>As a fixed production quote when one exact scene is essential: a credit budget does not guarantee the first render meets the brief.</li>
+    <li>To pick the most expensive engine because it costs more — the price is verified here, a quality ranking is not.</li>
+    <li>When you already have all your footage and only need editing: buying new AI scenes adds cost you do not need.</li>
+    <li>For product-photo ads: <Link href="/ads" style={{ color: '#2997ff' }}>Studio Ads</Link> has its own credits per ad, not covered by this table.</li>
+  </>
+  const semCorte = <>
+    Most “AI Shorts” tools (OpusClip, Submagic, Klap) take a long video you already filmed and chop it into clips. That’s no help if you’re faceless and starting from just an idea. Kineo works the other way around: it <strong style={{ color: '#f5f5f7' }}>creates the entire video from a topic</strong> — so the price gets you a finished Short, not chopped-up footage, and you never need source video, a camera, or an editing app. Want the full breakdown of that workflow? See <Link href="/youtube-shorts-from-topic" style={{ color: '#2997ff' }}>making a YouTube Short from a topic</Link>.
+  </>
+  const motores = <>
+    Every video lets you choose the engine. <strong style={{ color: '#f5f5f7' }}>For 60 seconds: {ENGINE_LIST_60} credits</strong>. Start with Standard when cost matters most, then use a premium engine only when the creative needs it. See <Link href="/seedance-vs-veo-vs-kling" style={{ color: '#2997ff' }}>which engine fits which story</Link>, compare the full plans on the <Link href="/pricing" style={{ color: '#2997ff' }}>pricing page</Link>, or see how it stacks up against other tools under <Link href="/alternatives" style={{ color: '#2997ff' }}>alternatives</Link>. For a worked example, read the <Link href="/ai-video-generator/complete-60-second-shorts-cost" style={{ color: '#2997ff' }}>complete Short cost guide</Link>; for workflow differences, use the <Link href="/vs/invideo-alternatives-faceless-shorts" style={{ color: '#2997ff' }}>faceless video tool comparison</Link>.
+  </>
+  const fimTexto = HAS_FREE_FILM ? `New accounts${GRANT_COUNTRY_CLAUSE} get one ${TRIAL_FREE_FILM_SECONDS}-second film free.` : 'Pick the engine that fits your budget.'
+  const fimBotao = <OrganicCtaLink href={signupUrl} source="push22_cheapest" placement="final" className={topoV2 ? 'cena-vai' : undefined} style={topoV2 ? undefined : { background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>Start my first Short →</OrganicCtaLink>
+
   return (
     <CitationFilmExperiment><main className={topoV2 ? TOPO_3_PIORES_MAIN_CLASS : undefined} style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       {topoV2 ? <PaginaClaraTopo /> : null}
-      <div className={topoV2 ? 'tp0712-wrap' : undefined} style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
+      {topoV2 ? (
+        <div>
+          <section className="cena-abre cena-paga">
+            <FilmeDaCena nome="astronauta" primeira />
+            <h1 style={{ maxWidth: '22ch' }}>The cheapest way to make AI YouTube Shorts</h1>
+            <p className="cena-lead">One idea in, a finished Short out: script, voice, scenes and captions.</p>
+            <Topo3PioresHero0712 pageKey="cheapestAiShortsMaker">
+              <CitationFilmSlot active>{heroForm}</CitationFilmSlot>
+              <CitationFilmSlot active={false}>{starter}</CitationFilmSlot>
+            </Topo3PioresHero0712>
+          </section>
+
+          <section className="cena-bloco cena-custo">
+            <p className="cena-nota">AI Short cost, compared</p>
+            <CheapestAnswer1610 />
+            {resumo}
+            <p className="cena-nota">{moeda}</p>
+          </section>
+
+          <section className="cena-bloco cena-conta"><ShortCostCalculator /></section>
+
+          <section className="cena-bloco">
+            <Topo3PioresProof pageKey="cheapestAiShortsMaker">
+              {ideias}
+              {portas}
+            </Topo3PioresProof>
+            {respostaCurta}
+          </section>
+
+          <div className="cena-bloco cena-negocio">{negocio}</div>
+
+          <div className="cena-bloco cena-rivais"><CompetitorTable1610 /></div>
+
+          <section className="cena-bloco">
+            <h2>Make AI YouTube Shorts cheap in 3 steps</h2>
+            <ol className="cena-passos">
+              {STEPS.map((s) => <li key={s.n}><span aria-hidden="true">{s.n}</span><div><h3>{s.t}</h3><p>{s.d}</p></div></li>)}
+            </ol>
+          </section>
+
+          <section className="cena-bloco">
+            <div className="cena-lista">
+              <Dobra titulo={<h2>Where Kineo is the cheaper choice — and where it is not</h2>}>
+                <p>{quandoTexto}</p>
+                {WHY_CHEAPER.map((w) => <section key={w.t}><h3>{w.t}</h3><p>{w.d}</p></section>)}
+              </Dobra>
+              <Dobra titulo={<h2>When NOT to use these numbers</h2>}><ul>{naoUse}</ul></Dobra>
+              <Dobra titulo={<h2>An affordable faceless shorts AI — not a clip cutter</h2>}><p>{semCorte}</p></Dobra>
+              <Dobra titulo={<h2>Pick the right engine — pay more only when the scene needs it</h2>}><p>{motores}</p></Dobra>
+            </div>
+          </section>
+
+          <section className="cena-bloco">
+            <h2>Frequently asked questions</h2>
+            <div className="cena-lista">
+              {FAQ.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
+            </div>
+          </section>
+
+          <section className="cena-fim">
+            <FilmeDaCena nome="tigre" />
+            <h2>One idea in, a finished Short out.</h2>
+            <p>{fimTexto}</p>
+            {fimBotao}
+          </section>
+        </div>
+      ) : (
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '64px 20px 88px' }}>
         <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
           AI Short cost, compared
         </span>
@@ -148,41 +278,20 @@ export default function CheapestAiShortsMakerPage() {
           The cheapest way to make AI YouTube Shorts
         </h1>
         <CitationFilmSlot active={false}><CheapestAnswer1610 /></CitationFilmSlot>
-        <CitationFilmSlot active={false}><p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '22px 0 0' }}>
-          Kineo turns a single idea into a finished Short — the hook and script, an AI voiceover, generated scenes, captions and music — and charges credits by engine and length. Below: the same math for the free and paid tools people compare it with, and a calculator for your monthly volume.
-        </p></CitationFilmSlot>
-        <CitationFilmSlot active><CitationFilmShortAnswer>{cheapestAnswer().summary[0]}</CitationFilmShortAnswer></CitationFilmSlot>
-        <CitationFilmSlot active>{topoV2 ? <Topo3PioresHero0712 pageKey="cheapestAiShortsMaker">{heroForm}</Topo3PioresHero0712> : heroForm}</CitationFilmSlot>
-        <CitationFilmSlot active><CheapestAnswer1610 />
-<p style={{ fontSize: '1.02rem', color: '#86868b', lineHeight: 1.6, margin: '22px 0 0' }}>
-          Kineo turns a single idea into a finished Short — the hook and script, an AI voiceover, generated scenes, captions and music — and charges credits by engine and length. Below: the same math for the free and paid tools people compare it with, and a calculator for your monthly volume.
-        </p></CitationFilmSlot>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '22px 0 0' }}>
-          <OrganicCtaLink href={signupUrl} source="push22_cheapest" placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>{HAS_FREE_FILM ? `Make my free ${TRIAL_FREE_FILM_SECONDS}-second film →` : 'Create my account →'}</OrganicCtaLink>
-          <Link href="/pricing" style={{ border: '1px solid #48484a', color: '#f5f5f7', fontWeight: 700, padding: '14px 22px', borderRadius: 980, textDecoration: 'none' }}>See pricing</Link>
-        </div>
+        <CitationFilmSlot active={false}>{resumo}</CitationFilmSlot>
+        <CitationFilmSlot active>{respostaCurta}</CitationFilmSlot>
+        <CitationFilmSlot active>{heroForm}</CitationFilmSlot>
+        <CitationFilmSlot active><CheapestAnswer1610 />{resumo}</CitationFilmSlot>
+        {portas}
         <p style={{ fontSize: 13, color: '#2997ff', fontWeight: 700, margin: '12px 0 0' }}>
-          USD prices matched to Checkout · {CHECKOUT_CURRENCY_DISCLOSURE}
+          {moeda}
         </p>
 
         <ShortCostCalculator />
 
-        <CitationFilmSlot active={false}><TopicGeneratorForm
-          campaign={CALCULATOR_CAMPAIGN}
-          source={CALCULATOR_CAMPAIGN}
-          examples={CALCULATOR_EXAMPLES}
-          formId={CALCULATOR_FORM_ID}
-          creationIntent="trial_best"
-          copy={{
-            label: 'What should your first cost-tested Short be about?',
-            placeholder: 'Type one topic or paste your script',
-            submit: 'Create this Short →',
-            examplesLabel: 'Low-cost topic examples',
-            note: HAS_FREE_FILM ? `Your topic stays attached through signup. New accounts${GRANT_COUNTRY_CLAUSE} start with a ${FREE_FILM_LABEL}.` : 'Your topic stays attached through signup.',
-          }}
-        /></CitationFilmSlot>
+        <CitationFilmSlot active={false}>{starter}</CitationFilmSlot>
 
-        <AgencyVolumeBridge entry="cost_page" />
+        {negocio}
 
         <CompetitorTable1610 />
 
@@ -201,7 +310,7 @@ export default function CheapestAiShortsMakerPage() {
 
         <h2 style={h2}>Where Kineo is the cheaper choice — and where it is not</h2>
         <p style={p}>
-          If you have time to edit and want to spend nothing, a free clip allowance and a free editor cost less money. Kineo is built for the other case: one idea in, a finished faceless Short out, at a known credit price per film.
+          {quandoTexto}
         </p>
         <div style={{ display: 'grid', gap: 10 }}>
           {WHY_CHEAPER.map((w) => (
@@ -214,20 +323,17 @@ export default function CheapestAiShortsMakerPage() {
 
         <h2 style={h2}>When NOT to use these numbers</h2>
         <ul style={{ ...p, paddingLeft: 18 }}>
-          <li>As a fixed production quote when one exact scene is essential: a credit budget does not guarantee the first render meets the brief.</li>
-          <li>To pick the most expensive engine because it costs more — the price is verified here, a quality ranking is not.</li>
-          <li>When you already have all your footage and only need editing: buying new AI scenes adds cost you do not need.</li>
-          <li>For product-photo ads: <Link href="/ads" style={{ color: '#2997ff' }}>Studio Ads</Link> has its own credits per ad, not covered by this table.</li>
+          {naoUse}
         </ul>
 
         <h2 style={h2}>An affordable faceless shorts AI — not a clip cutter</h2>
         <p style={p}>
-          Most “AI Shorts” tools (OpusClip, Submagic, Klap) take a long video you already filmed and chop it into clips. That’s no help if you’re faceless and starting from just an idea. Kineo works the other way around: it <strong style={{ color: '#f5f5f7' }}>creates the entire video from a topic</strong> — so the price gets you a finished Short, not chopped-up footage, and you never need source video, a camera, or an editing app. Want the full breakdown of that workflow? See <Link href="/youtube-shorts-from-topic" style={{ color: '#2997ff' }}>making a YouTube Short from a topic</Link>.
+          {semCorte}
         </p>
 
         <h2 style={h2}>Pick the right engine — pay more only when the scene needs it</h2>
         <p style={p}>
-          Every video lets you choose the engine. <strong style={{ color: '#f5f5f7' }}>For 60 seconds: {ENGINE_LIST_60} credits</strong>. Start with Standard when cost matters most, then use a premium engine only when the creative needs it. See <Link href="/seedance-vs-veo-vs-kling" style={{ color: '#2997ff' }}>which engine fits which story</Link>, compare the full plans on the <Link href="/pricing" style={{ color: '#2997ff' }}>pricing page</Link>, or see how it stacks up against other tools under <Link href="/alternatives" style={{ color: '#2997ff' }}>alternatives</Link>. For a worked example, read the <Link href="/ai-video-generator/complete-60-second-shorts-cost" style={{ color: '#2997ff' }}>complete Short cost guide</Link>; for workflow differences, use the <Link href="/vs/invideo-alternatives-faceless-shorts" style={{ color: '#2997ff' }}>faceless video tool comparison</Link>.
+          {motores}
         </p>
 
         <h2 style={h2}>Frequently asked questions</h2>
@@ -242,10 +348,11 @@ export default function CheapestAiShortsMakerPage() {
 
         <div style={{ marginTop: 44, textAlign: 'center', background: 'radial-gradient(circle at 50% 0%, rgba(41,151,255,0.14), #0c0c0e 70%)', border: '1px solid rgba(41,151,255,0.25)', borderRadius: 18, padding: '34px 22px' }}>
           <div style={{ fontSize: 'clamp(1.3rem, 4vw, 1.8rem)', fontWeight: 900 }}>One idea in, a finished Short out.</div>
-          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>{HAS_FREE_FILM ? `New accounts${GRANT_COUNTRY_CLAUSE} get one ${TRIAL_FREE_FILM_SECONDS}-second film free.` : 'Pick the engine that fits your budget.'}</p>
-          <OrganicCtaLink href={signupUrl} source="push22_cheapest" placement="final" style={{ background: '#f5f5f7', color: '#000', fontWeight: 800, padding: '14px 30px', borderRadius: 980, textDecoration: 'none' }}>Start my first Short →</OrganicCtaLink>
+          <p style={{ color: '#86868b', margin: '8px 0 18px' }}>{fimTexto}</p>
+          {fimBotao}
         </div>
       </div>
+      )}
       <StickyFreeShortCTA />
       <Footer />
     </main></CitationFilmExperiment>

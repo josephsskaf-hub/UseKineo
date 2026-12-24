@@ -17,7 +17,7 @@ const ler = (f: string) => fs.readFileSync(path.join(raiz, f), 'utf8')
 
 type Fontes = Record<string, string>
 const ARQUIVOS = {
-  topoHome: 'app/KineoLanding.tsx', topoComum: 'components/PublicSiteHeader.tsx', topoSeo: 'components/seo/PaginaClara.tsx', topoExemplos: 'app/examples/page.tsx',
+  topoHome: 'app/KineoLanding.tsx', topoComum: 'components/PublicSiteHeader.tsx', topoSeo: 'components/seo/PaginaClara.tsx', barraSeo: 'components/homeZero/TopoZero.tsx', topoExemplos: 'app/examples/page.tsx',
   rodape: 'components/Footer.tsx', abas: 'components/create/CreateTabs.tsx', celular: 'components/MobileNav.tsx', studio: 'components/studio/StudioSimples.tsx',
   studioAvancado: 'app/(dashboard)/studio/StudioClient.tsx', library: 'app/(dashboard)/library/LibraryClient.tsx', faixaRegiao: 'components/RegionPaidOnlyBanner.tsx',
   grade: 'components/home/HomeMosaic.tsx', mudo: 'app/(dashboard)/generate/GenerateClient.tsx', lib: 'lib/produtosVisiveis.ts',
@@ -40,7 +40,10 @@ function regras(f: Record<Chave, string>, flags: { clip: boolean; recreate: bool
   for (const h of ['/studio', '/kids-cartoon', '/library', '/pricing']) if (!nav.some(i => i.href === h)) e.push(`N: ${h} saiu da lateral`)
   const recreateNoTopo = (s: string) => (s.match(/<Link href=\{RECREATE_MENU_HREF\}/g) ?? []).length
   const recreateGuardado = (s: string) => (s.match(/\{RECREATE_VISIVEL && <Link href=\{RECREATE_MENU_HREF\}/g) ?? []).length
-  for (const k of ['topoHome', 'topoComum', 'topoSeo', 'topoExemplos'] as const) {
+  // Desde 24/12 as páginas de busca usam a barra da home nova, que não tem Recreate nem Clip: o guarda delas é a ausência.
+  if (!/<TopoZero\b/.test(f.topoSeo)) e.push('T: as páginas de busca deixaram a barra da home')
+  for (const k of ['topoSeo', 'barraSeo'] as const) if (/RECREATE_|['"`]\/(?:recreate|clips)\b/.test(f[k])) e.push(`T: ${k} voltou a levar ao Recreate ou ao Clip`)
+  for (const k of ['topoHome', 'topoComum', 'topoExemplos'] as const) {
     if (!recreateNoTopo(f[k])) e.push(`T: ${k} perdeu o link (o interruptor precisa poder trazê-lo de volta)`)
     if (recreateNoTopo(f[k]) !== recreateGuardado(f[k])) e.push(`T: ${k} tem link do Recreate fora do interruptor`)
   }
@@ -75,6 +78,7 @@ const mutantes: [string, () => string[]][] = [
   ['linkVisivel deixa tudo passar', () => regras(fontes, { clip: false, recreate: false }, () => true, nav, rotasNoDisco)],
   ['Recreate volta à lateral', () => regras(fontes, { clip: false, recreate: false }, linkVisivel, [...nav, { href: '/recreate' }], rotasNoDisco)],
   ['topo da home sem o interruptor', () => regras(troca('topoHome', '{RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF}', '<Link href={RECREATE_MENU_HREF}'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
+  ['Recreate na barra das páginas de busca', () => regras(troca('barraSeo', '<Link href="/pricing" data-nav-item="pricing">', '<Link href="/recreate">Recreate</Link><Link href="/pricing" data-nav-item="pricing">'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['rodapé com o Recreate fixo', () => regras(troca('rodape', "...(RECREATE_VISIVEL ? [{ href: '/recreate'", "...(true ? [{ href: '/recreate'"), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['abas ignoram o interruptor', () => regras(troca('abas', '(showClip && CLIP_VISIVEL)', 'showClip'), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
   ['grade sem filtro', () => regras(troca('grade', /\.filter\(tileVisivel\)/g, ''), { clip: false, recreate: false }, linkVisivel, nav, rotasNoDisco)],
