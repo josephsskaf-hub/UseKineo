@@ -183,7 +183,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const suggestedLook = showFilmStyle ? suggestedFilmLook(texto) : null
   const dialoguePreset = Boolean(moldura && beforeDialogue && voiceMode === 'characters')
   // KINEO-BICHO-FALA-2412 — a conta com a chave (campo do /api/credits) fala também no desenho; sem ela, a fala pede Realistic como sempre
-  const [cartoonTalk, setCartoonTalk] = useState(false)
+  const [cartoonTalk, setCartoonTalk] = useState(entry?.cartoonTalk === true)
   const drawnLook = cartoonTalk && showFilmStyle && styleChoice && styleChoice.chosen !== 'photoreal' ? styleChoice.chosen : undefined
   const selectedLook = dialoguePreset ? drawnLook ?? 'photoreal' : showFilmStyle ? styleChoice?.chosen : undefined
   const look = selectedLook ?? suggestedLook

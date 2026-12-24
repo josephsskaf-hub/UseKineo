@@ -9,7 +9,7 @@ import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
 import type { EstornoDaFala2412, RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel'
 
 const FRASE = { language: 'falaLingua', style: 'falaEstilo', minor: 'falaMenor', known: 'falaConhecida', adult: 'falaAdulto', animal: 'falaBicho', crowd: 'falaMuitos',
-  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<RazaoDaTela2412, string>
+  lines: 'falaLinhas', describe: 'falaDescreva', long: 'falaLonga', blocked: 'falaBarrada', retry: 'falaDeNovo', engine: 'falaFalhou' } as const satisfies Record<RazaoDaTela2412, string>
 
 export default function DialogoNaoDeu({ razao, etapa, devolvido = false, aoNarrar, aoEditar }: {
   razao: RazaoDaTela2412; etapa: 'script' | 'film'; devolvido?: EstornoDaFala2412; aoNarrar: () => void; aoEditar: () => void

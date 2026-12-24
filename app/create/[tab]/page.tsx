@@ -28,6 +28,7 @@ import StudioNaMoldura from '@/components/create/StudioNaMoldura' // KINEO-STUDI
 import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples' // KINEO-STUDIO-NA-MOLDURA-1011 · KINEO-ENTRADAS-TELA-NOVA-1011: campanhaDaCaixa
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-ENTRADAS-TELA-NOVA-1011
 import { effectTemplateHref, cartoonArrivalSupported, destinoDaChegada, filmParamsSupported, queryDaChegada } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 · KINEO-ENTRADAS-CARTOES-1011: ads/cartoon
+import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { recordCreateEntryLegacyRedirect } from '@/lib/create/legacyRedirectEvent' // CREATE-ENTRY-REDIRECTED-LEGACY-1012
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import AbaComChegada from './AbaComChegada' // KINEO-ENTRADAS-CARTOES-1011
@@ -138,6 +139,7 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     if (params.tab === 'film') {
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
+      if (bichoFalaLigado2412(user?.email)) entry.cartoonTalk = true // KINEO-DESENHO-FALA-PUBLICO-2412
       entry.text = watchExampleText(entry.text, searchParams.example, 'film')
       if (chegada?.origem) entry.origem = chegada.origem
       // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
