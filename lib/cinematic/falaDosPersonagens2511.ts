@@ -12,7 +12,7 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 // [CEO 25/11] o piso do filme FALADO (12 palavras), lido pelos dois portões de tamanho; mora no módulo sem import para o escritor do servidor ler sem a régua
 export { PALAVRAS_MIN_NO_FILME_FALADO_2511, falasDoRoteiroSemElenco2511, roteiroFaladoNoPortao2511 } from '@/lib/cinematic/roteiroFalado2511'
 import { PALAVRAS_MIN_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-NO-ENSAIO-2611 — o piso do falado, também no ensaio
-import { ANTES_DE_OUTRA_PESSOA_2511 } from '@/lib/cinematic/referenciaUnica2411' // [revisora 52b12696, boca errada] o mesmo corte da régua
+import { ANTES_DE_OUTRA_PESSOA_2511, semMedidaDeEstilo2412 } from '@/lib/cinematic/referenciaUnica2411' // [revisora 52b12696, boca errada] o mesmo corte da régua
 import { falanteConhecido2511, falanteAdulto2511, falanteBicho2412 } from '@/lib/cinematic/reguaDaPessoaNaFala2511' // [revisora 392f0a52, T1 e T2] quem fala
 import { vozDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 
@@ -120,8 +120,8 @@ export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFa
   }
   for (const r of quem) {
     const f = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
-    const ditas = falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo
-    if (bicho && (tipo === 'animal' || tipo === 'criatura') ? !falanteBicho2412(f, ditas) : !falanteAdulto2511(f, ditas)) return 'falante_menor'
+    const ditas = falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo, ficha = bicho ? semMedidaDeEstilo2412(f) : f // KINEO-ESTILO-NAO-E-IDADE-2412: o "3D" da nossa frase de estilo não é idade
+    if (bicho && (tipo === 'animal' || tipo === 'criatura') ? !falanteBicho2412(ficha, ditas) : !falanteAdulto2511(ficha, ditas)) return 'falante_menor'
   }
   return null
 }

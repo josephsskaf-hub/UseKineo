@@ -10,7 +10,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 const ler = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
-const BICHO = 'lib/cinematic/bichoFala2412.ts', ESC = 'lib/cinematic/escritorDeDialogo2511.ts', VIRA = 'lib/cinematic/dialogoVira2412.ts', FALA = 'lib/cinematic/falaDosPersonagens2511.ts', VOZ = 'lib/cinematic/characterVoiceAvailable.ts'
+const REF = 'lib/cinematic/referenciaUnica2411.ts', BICHO = 'lib/cinematic/bichoFala2412.ts', ESC = 'lib/cinematic/escritorDeDialogo2511.ts', VIRA = 'lib/cinematic/dialogoVira2412.ts', FALA = 'lib/cinematic/falaDosPersonagens2511.ts', VOZ = 'lib/cinematic/characterVoiceAvailable.ts'
 const ROTA = 'app/api/generate-video-cinematic/route.ts', ROT = 'app/api/generate-script/route.ts', SIMPLES = 'components/studio/StudioSimples.tsx', GER = 'app/(dashboard)/generate/GenerateClient.tsx', STU = 'app/(dashboard)/studio/StudioClient.tsx', PICK = 'components/studio/FilmVoicePicker.tsx', PEDIDO = 'lib/growth/studioSimples.ts'
 const CRED = 'app/api/credits/route.ts', ME = 'app/api/me/credits/route.ts', CRIA = 'app/(dashboard)/studio/create/page.tsx'
 const cap = (s) => s.replace(/^./, (c) => c.toUpperCase())
@@ -75,7 +75,7 @@ const SEGUEM = [ // e a trava não come o que é bom
 async function suite(change) {
   const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : src)
   const load = createOfflineLoader({ source: muda }), L = (f) => load('@/' + f)
-  const B = L(BICHO), E = L(ESC), V = L(VIRA), F = L(FALA), A = L(VOZ), P = L('lib/scriptParser.ts'), RU = L('lib/cinematic/referenciaUnica2411.ts'), EC = L('lib/cinematic/elencoCanonico0112.ts'), SS = L('lib/cinematic/sceneStyle.ts'), D = L('lib/cinematic/desenhoFichaRota0312.ts'), RP = L('lib/hollywood/realPeople.ts')
+  const B = L(BICHO), E = L(ESC), V = L(VIRA), F = L(FALA), A = L(VOZ), P = L('lib/scriptParser.ts'), RU = L('lib/cinematic/referenciaUnica2411.ts'), EC = L('lib/cinematic/elencoCanonico0112.ts'), SS = L('lib/cinematic/sceneStyle.ts'), ET = L('lib/cinematic/elencoTrava.ts'), D = L('lib/cinematic/desenhoFichaRota0312.ts'), RP = L('lib/hollywood/realPeople.ts')
   const escreve = async (ideia, raw, umPersonagem = true) => { const pedidos = []; const r = await E.escreverDialogo2511({ ideia, segundos: 15, regua: 'cliente', ...(umPersonagem ? { umPersonagem } : {}), chamar: async (c) => { pedidos.push(c); return raw } }); return { script: r.script, motivo: r.relato.motivo, pedidos } }
   const filme = (script, ideia) => { const segs = P.parseUserScript(script).segments, texto = [script, ideia].join('\n'), estilizado = SS.deriveStyleAnchor(ideia, '', undefined).look !== 'photoreal'; return { segs, texto, estilizado, e: V.elencoDoDialogo2412(segs, texto, { estilizado }) } }
 
@@ -84,10 +84,12 @@ async function suite(change) {
     const r = await escreve(ideia, bruto(papel, resto)); assert.ok(r.script, 'o escritor aceita: ' + ideia + ' → ' + r.motivo)
     assert.equal(r.pedidos.length, 1, 'uma chamada só'); assert.ok(!r.script.includes('NARRATOR'), 'sem narrador')
     const { segs, texto, estilizado, e } = filme(r.script, ideia); assert.ok('elenco' in e && estilizado, 'elenco: ' + ideia + ' ' + JSON.stringify(e))
-    const canon = EC.travarElencoCanonico(e.elenco, { textoDoPedido: texto, narracao: null, style: SS.deriveStyleAnchor(ideia, '', undefined), semContradicao: { intocaveis: [''] } }).elenco
-    igual(canon.map((c) => c.canonica), e.elenco.map((c) => c.canonica), 'a trava da espécie não reescreve a ficha: ' + ideia)
+    const curtas = EC.travarElencoCanonico(e.elenco, { textoDoPedido: texto, narracao: null, style: SS.deriveStyleAnchor(ideia, '', undefined), semContradicao: { intocaveis: [''] } }).elenco
+    igual(curtas.map((c) => c.canonica), e.elenco.map((c) => c.canonica), 'a trava da espécie não reescreve a ficha: ' + ideia)
+    const canon = ET.travarEstiloDoElenco(curtas, SS.deriveStyleAnchor(ideia, '', undefined), texto).elenco // a ficha que o ar usa: com a frase de estilo colada
+    assert.ok(canon[0].canonica.startsWith(curtas[0].canonica + "; drawn in the film's own look ("), 'a ficha inteira: ' + canon[0].canonica)
     igual([canon.length, canon[0].nucleo, canon[0].tipo, canon[0].protagonista], [1, nucleo, tipo, true], 'um personagem, com a espécie e o tipo certos: ' + ideia)
-    if (ficha) assert.equal(canon[0].canonica, ficha)
+    if (ficha) assert.equal(curtas[0].canonica, ficha)
     const v = F.vozDaFicha2511(canon[0], true, true); assert.match(v, voz, 'a voz: ' + v); assert.match(v, /adult|older/, 'sempre voz de adulto'); assert.doesNotMatch(v, /accent|British|Morgan|celebrity|child|kid/i)
     const snap = { version: 1, characters: canon, characterReferences: [{ nome: canon[0].nome, url: 'https://x.example/0.png' }], approvedStills: [], characterSheet: null, environmentSheet: null }
     const adm = RU.admitirReferenciaComDesenho0312('public_humano', 'c@example.org', snap, { estilizado, textoDoFilme: texto }); assert.ok(adm?.referencia, 'o rosto guardado entra: ' + ideia + ' ' + JSON.stringify(adm))
@@ -159,6 +161,25 @@ async function suite(change) {
     if (!talk) { await t.clicar(botao('Cartoon'), 'Cartoon'); assert.equal(marcado(), 'Cartoon+Narrator', 'sem o campo, escolher o desenho volta ao narrador') }
     else { await t.clicar(botao('Anime'), 'Anime'); assert.equal(marcado(), 'Anime+Characters talk', 'com o campo, trocar o estilo mantém a fala') } }
 
+  // ── H. a ficha INTEIRA do ar, em todo estilo de desenho: o "3D" da nossa frase de estilo não é idade; o ensaio e o envio dizem o mesmo ──
+  { const URL = 'https://x.example/0.png', dita = [[{ ref: 0, texto: 'We have to go now.' }]]
+    const portas = (c, estilizado, texto = '', bicho = true) => { const snap = { version: 1, characters: [c], characterReferences: [{ nome: c.nome, url: URL }], approvedStills: [], characterSheet: null, environmentSheet: null }
+      const a = RU.admitirReferenciaComDesenho0312('public_humano', 'c@example.org', snap, { estilizado, textoDoFilme: texto }); return [F.admitirFalantes2511(dita, [c], [[c.nome, c.nucleo]], estilizado, bicho), a?.referencia ? null : a?.motivo ?? 'nada'] }
+    const comEstilo = (c, style) => ET.travarEstiloDoElenco([c], style, '').elenco[0]
+    const lontra = { nome: 'Otter', nucleo: 'otter', tipo: 'animal', protagonista: true, origem: 'autor', canonica: 'Otter, an adult male otter with sleek brown fur and a red scarf' }
+    const robo = { ...lontra, nome: 'Robot', nucleo: 'robot', tipo: 'criatura', canonica: 'Robot, a robot with dented blue metal' }, padeira = { ...lontra, nome: 'Baker', nucleo: 'baker', tipo: 'humano', canonica: 'Baker, a 45-year-old female baker with curly brown hair and a white apron' }
+    const ESTILOS = [['animated3d'], ['anime'], [undefined, '3D cartoon'], [undefined, 'dark moody 3D cartoon'], [undefined, '2D cartoon'], [undefined, 'voxel blocky 3D game style'], [undefined, 'dark voxel blocky 3D game style'], [undefined, 'anime'], [undefined, 'watercolor storybook illustration'], [undefined, 'Pixar style'], [undefined, 'claymation'], [undefined, '4K 3D animation']].map(([look, t = '']) => SS.deriveStyleAnchor(t, '', look))
+    ESTILOS.push(...['flat 2D line animation, clean outlines, even stroke weight', 'crisp 4K 3D animated look', '2D and 3D mixed look', 'sharp 8K render, 3D shapes'].map((lookPhrase) => ({ look: 'animated3d', suffix: '', lookPhrase })))
+    assert.ok(new Set(ESTILOS.map((s) => s.lookPhrase)).size >= 9 && ESTILOS.filter((s) => /\b[23]D\b/.test(s.lookPhrase)).length >= 10, 'estilos de verdade')
+    for (const st of ESTILOS) for (const c of [lontra, robo, padeira]) { const cheia = comEstilo(c, st); assert.ok(cheia.canonica.includes(st.lookPhrase), 'a frase de estilo entrou: ' + cheia.canonica); igual(portas(cheia, true), [null, null], 'fala no ensaio e no envio: ' + cheia.canonica) }
+    const RECUSA = ['Otter, 3', 'Otter, 3, an otter', 'Otter, a 3 year old otter', 'Otter, a 3-year-old otter', 'Otter, an otter aged 3', 'Otter, an adult male otter, 14, with a red scarf', 'Otter, an adult male otter (12) with a red scarf', 'Otter, an otter of 9', 'Otter, an otter who just turned 16', 'Otter, an otter, 3 months old', 'Otter, an otter held by a 7-year-old boy']
+    for (const st of ESTILOS) for (const canonica of RECUSA) igual(portas(comEstilo({ ...lontra, canonica }, st), true), ['falante_menor', 'desenho_menor'], 'idade continua barrando: ' + canonica + ' | ' + st.lookPhrase)
+    for (const st of ESTILOS) for (const canonica of ['Baker, a 12-year-old baker', 'Baker, a 45-year-old baker, 12', 'Baker, a baker', 'Baker, 3']) igual(portas(comEstilo({ ...padeira, canonica }, st), true), ['falante_menor', 'desenho_menor'], 'gente: ' + canonica)
+    for (const lookPhrase of ['Mia, 7, stylized 3D animated film look', 'stylized 3 D look', '3D old look', 'aged 3, 3D look', '3 stylized look', '5D look', '13D look', '3Dx 3']) igual(portas(comEstilo(lontra, { look: 'animated3d', suffix: '', lookPhrase }), true), ['falante_menor', 'desenho_menor'], 'dentro da frase só a medida sai: ' + lookPhrase)
+    for (const canonica of [lontra.canonica + '; 3D', lontra.canonica + "; drawn in the film's own look (3D), 3"]) igual(portas({ ...lontra, canonica }, true), ['falante_menor', 'desenho_menor'], 'fora da nossa frase nada muda: ' + canonica)
+    const cheia = comEstilo(padeira, SS.deriveStyleAnchor('', '', 'animated3d')) // a função comum fica como era: é ela que o filme do cliente usa
+    igual([RU.pareceMenor2511(cheia), RU.pareceMenor2511(padeira), portas(cheia, true, '', false)[0]], [true, false, 'falante_menor'], 'sem a chave da casa, a leitura de antes') }
+
   // ── F. a lista de contas não vai para o navegador ──
   if (!change) { const vistos = new Set(), acha = (de, alvo) => { const b = alvo.startsWith('@/') ? alvo.slice(2) : alvo.startsWith('.') ? path.posix.join(path.posix.dirname(de), alvo) : null; return b && [b, b + '.ts', b + '.tsx', b + '/index.ts', b + '/index.tsx'].find((f) => /\.tsx?$/.test(f) && existsSync(f)) }
     const anda = (f) => { if (!f || vistos.has(f)) return; vistos.add(f); for (const m of ler(f).matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'"\n;]|\n(?!import|export))*?from\s+['"]([^'"]+)['"]/gm)) anda(acha(f, m[1])) }
@@ -188,7 +209,11 @@ const mutantes = [
   [PEDIDO, "p.voiceMode === 'characters' && p.look && p.lingua", "p.voiceMode === 'characters' && p.look === 'photoreal' && p.lingua"],
   [GER, 'cartoonTalk = false,', 'cartoonTalk = true,'],
   [ROT, '...(umPersonagem2412 ? { umPersonagem: true } : {})', 'umPersonagem: true'],
-  [FALA, ": !falanteAdulto2511(f, ditas)) return 'falante_menor'", ": !estilizado && !falanteAdulto2511(f, ditas)) return 'falante_menor'"],
+  [FALA, ": !falanteAdulto2511(ficha, ditas)) return 'falante_menor'", ": !estilizado && !falanteAdulto2511(ficha, ditas)) return 'falante_menor'"],
+  [FALA, 'ficha = bicho ? semMedidaDeEstilo2412(f) : f', 'ficha = f'], [FALA, 'ficha = bicho ? semMedidaDeEstilo2412(f) : f', 'ficha = semMedidaDeEstilo2412(f)'],
+  [REF, 'pareceMenor2511(semMedidaDeEstilo2412(c))', 'pareceMenor2511(c)'],
+  [REF, "(frase) => frase.replace(/(?<![\\p{L}\\p{N}.,:-])(?:[23]D|[48]K)(?![\\p{L}\\p{N}]|[\\s-]*old(?!\\p{L}))/gu, 'drawn')", "() => ''"],
+  [REF, '(?:[23]D|[48]K)', '(?:[23]D?|[48]K)'], [REF, '|[\\s-]*old(?!\\p{L})', ''],
 ]
 let mortos = 0
 for (const m of mutantes) { assert.ok(ler(m[0]).split(m[1]).length >= 2, 'mutante não aplica: ' + m[1]); await assert.rejects(suite(m), undefined, 'SOBREVIVEU: ' + m[1]); mortos++ }

@@ -350,7 +350,7 @@ const mutantes = [
   [MOD, "    const d = tempos[k], p = s?.prompt", "    const d = Number(s?.duration), p = s?.prompt"],
   [MOD, "    if (falanteConhecido2511(f) || (nomes[r] ?? []).some((n) => falanteConhecido2511({ nome: n }))) return 'falante_conhecido'\n", ''],
   [MOD, "    const ditas = falas.flat()", "    if (estilizado) continue\n    const ditas = falas.flat()"],
-  [MOD, ": !falanteAdulto2511(f, ditas)) return 'falante_menor'", ": !falanteAdulto2511(f, [])) return 'falante_menor'"],
+  [MOD, ": !falanteAdulto2511(ficha, ditas)) return 'falante_menor'", ": !falanteAdulto2511(f, [])) return 'falante_menor'"],
   [MOD, "  const quem = [...new Set(falas.flat().map((l) => l.ref))]", "  const quem = [0, 1].filter((r) => r < fichas.length)"],
   [ROUTE, "        else if (falantes2511) fm2511.motivo = falantes2511\n", ''],
   ['lib/cinematic/reguaDaPessoaNaFala2511.ts', "  return adultoProvado2511(c) && !pareceMenor2511(c) && !falas.some((t) => textoDizMenor2511(t))", "  return !pareceMenor2511(c) && !falas.some((t) => textoDizMenor2511(t))"], // a fala lê a régua única (referenciaUnica2411)
