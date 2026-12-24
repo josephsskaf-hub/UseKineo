@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { trackEvent } from '@/lib/analytics'
 import {
-  FALA_MAX, FICHA_MAX, IMAGEM_MAX, NOME_MAX, PARTES, RESPOSTA_MAX, batidasDe, batidasDeCenas, faixaDoDiretor, nomeDaBatida, palavrasDasCenas, roteiroDoDiretor, trocarVirada,
+  FALA_MAX, FICHA_MAX, IMAGEM_MAX, NOME_MAX, PARTES, RESPOSTA_MAX, batidasDe, batidasDeCenas, nomeDaBatida, palavrasDasCenas, roteiroDoDiretor, trocarVirada,
   type Cena, type Historia, type Parte,
 } from '@/lib/create/diretor'
 import { falhou, pedirAoDiretor, type FalhaDoDiretor } from '@/lib/create/diretorPedido'
@@ -40,6 +40,8 @@ export default function Diretor({ c, ideia, dono, luz, ajustesDaHistoria, ajuste
   const [language, setLanguage] = useState<NarrationLanguage>(guardado.current?.language ?? 'en')
   /** De que história, duração, motor e língua as cenas nasceram: se nada mudou, abrir Scenes não escreve de novo. */
   const [receita, setReceita] = useState(guardado.current?.receita ?? '')
+  /** Quantas palavras este filme pede, dito pelo servidor junto com as cenas. */
+  const [minimo, setMinimo] = useState(guardado.current?.minimo ?? 0)
   const [etapa, setEtapa] = useState<'story' | 'scenes'>(guardado.current?.cenas ? guardado.current.etapa : 'story')
   const [aberta, setAberta] = useState(0)
   const [lendo, setLendo] = useState(false)
@@ -71,7 +73,7 @@ export default function Diretor({ c, ideia, dono, luz, ajustesDaHistoria, ajuste
     // A história nasce uma vez por ideia; mudar um ajuste depois não a reescreve.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useEffect(() => { if (historia) guardarDiretor(dono, { ideia, historia, cenas, language, receita, etapa, duracao: c.duracao, lingua: lingua.current }) }, [dono, ideia, historia, cenas, language, receita, etapa, c.duracao, c.lingua])
+  useEffect(() => { if (historia) guardarDiretor(dono, { ideia, historia, cenas, minimo, language, receita, etapa, duracao: c.duracao, lingua: lingua.current }) }, [dono, ideia, historia, cenas, minimo, language, receita, etapa, c.duracao, c.lingua])
   useEffect(() => {
     const lista = tira.current, atual = lista?.children[aberta] as HTMLElement | undefined
     if (lista && atual) lista.scrollTo?.({ left: atual.offsetLeft - (lista.clientWidth - atual.offsetWidth) / 2, behavior: 'smooth' })
@@ -94,7 +96,7 @@ export default function Diretor({ c, ideia, dono, luz, ajustesDaHistoria, ajuste
     setLendo(false)
     if (falhou(r)) { setFalha(r); return }
     cenasMexidas.current = false
-    setCenas(r.scenes as Cena[]); setLanguage(narrationLanguage(r.language) ?? language); setReceita(agora)
+    setCenas(r.scenes as Cena[]); setMinimo(Number(r.min_words) || 0); setLanguage(narrationLanguage(r.language) ?? language); setReceita(agora)
   }
   const mudarParte = (p: Parte, v: string) => { if (p === 'end') finalDaPessoa.current = true; setVazia(false); setHistoria(h => h && { ...h, partes: { ...h.partes, [p]: v } }) }
   const mudarCena = (i: number, novo: Partial<Cena>) => { cenasMexidas.current = true; setCenas(cs => cs && cs.map((x, n) => n === i ? { ...x, ...novo } : x)) }
@@ -103,9 +105,8 @@ export default function Diretor({ c, ideia, dono, luz, ajustesDaHistoria, ajuste
     setHistoria(h => h && trocarVirada(h, i, finalDaPessoa.current))
   }
 
-  const faixa = useMemo(() => faixaDoDiretor({ motor: c.motor, segundos: c.duracao, language, amostra: ideia }), [c.motor, c.duracao, language, ideia])
   const palavras = cenas ? palavrasDasCenas(cenas, language) : 0
-  const curta = Boolean(cenas) && palavras < faixa.min * .92
+  const curta = Boolean(cenas) && palavras < minimo * .92
   const semFala = Boolean(cenas?.some(x => !x.fala.trim() || !x.imagem.trim()))
   const historiaMudou = Boolean(cenas) && receita !== agora
   const cena = cenas?.[Math.min(aberta, cenas.length - 1)]
@@ -181,7 +182,7 @@ export default function Diretor({ c, ideia, dono, luz, ajustesDaHistoria, ajuste
         <div className="di-linha"><button type="button" onClick={() => ir('story')}>{t('Edit story')}</button><Ajustes ajustes={ajustesDasCenas} /></div>
         <Vai data-testid="diretor-criar" disabled={!cenas || lendo || semFala || c.checkingAccount} custo={gratis ? null : custo} onClick={criar}>{t(gratis ? 'First film free' : 'Create my film')}</Vai>
         {c.aviso ? <p className="fa-aviso" role="alert">{c.aviso}</p> : c.dica ? <p className="fa-suave" role="status">{c.dica}</p>
-          : <p className="fa-suave" role="status">{semFala ? t('Every scene needs a picture and a line.') : curta ? comNumeros(t, `Your scenes have ${palavras} words. This length needs about ${faixa.min}.`) : t('Nothing is charged until you create the film.')}</p>}
+          : <p className="fa-suave" role="status">{semFala ? t('Every scene needs a picture and a line.') : curta ? comNumeros(t, `Your scenes have ${palavras} words. This length needs about ${minimo}.`) : t('Nothing is charged until you create the film.')}</p>}
       </div>
     </div>
   </Palco>

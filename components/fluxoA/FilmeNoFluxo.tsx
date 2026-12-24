@@ -36,7 +36,7 @@ const ESTILOS: Record<string, string> = { photoreal: 'Realistic', animated3d: 'C
 const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no) ? (no.props as Record<string, unknown>)[nome] : undefined
 
 /** Idea e Script do Film. O estado, as recusas, o preço e o pedido continuam sendo do StudioSimples. */
-export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
+export default function FilmeNoFluxo({ c, preco, reference, comDiretor = false }: { /** A segunda porta, decidida no servidor. */ comDiretor?: boolean; c: CaixaNaMoldura; preco: number | null; showRecreate: boolean; showClip: boolean; reference?: FilmReference }) {
   const t = useFluxoCopy(), ideiaDe = useIdeiaDoExemplo()
   const celular = useCelular()
   const advanced = useFilmAdvanced(c)
@@ -185,7 +185,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     c.gerar()
   })
   // Quem entrou na conta pela porta do diretor volta a ele, com a mesma linha.
-  useEffect(() => { if (!c.visitor && dono && diretor === null && voltaDoCadastro(c.texto)) abrirDiretor() }, [c.texto, c.visitor, dono])
+  useEffect(() => { if (comDiretor && !c.visitor && dono && diretor === null && voltaDoCadastro(c.texto)) abrirDiretor() }, [c.texto, c.visitor, dono])
   const [guardada, setGuardada] = useState<string | null>(null)
   useEffect(() => { setGuardada(c.visitor ? null : lerDiretor(dono)?.ideia ?? null) }, [c.visitor, dono, diretor])
   const emAndamento = guardada !== null && (!temTexto || guardada === c.texto.trim()) ? guardada : undefined
@@ -253,7 +253,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
         <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(c.caixa.current?.value ?? c.texto)}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>
       </>}>{campo}</CaixaDaIdeia>}
-      {!roteiro && <div className="di-porta">
+      {!roteiro && comDiretor && <div className="di-porta">
         <button type="button" className="fa-vidro" data-testid="diretor-porta" onClick={() => abrirDiretor(emAndamento)}>{t(emAndamento ? 'Back to your story' : 'Build it with a director')}</button>
         <p role={longa ? 'alert' : undefined}>{t(longa ? 'The director works from one line. Shorten your idea to a few sentences.' : 'One line becomes a story, then scenes you can change.')}</p>
       </div>}

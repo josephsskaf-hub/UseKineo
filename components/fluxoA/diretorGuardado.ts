@@ -3,7 +3,7 @@ import { lerHistoria, type Cena, type Historia } from '@/lib/create/diretor'
 import { narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 
 const CHAVE = 'kineo:director:v1', VOLTA = 'kineo:director:return:v1', VALE_MS = 2 * 3600_000
-export type DiretorGuardado = { ideia: string; historia: Historia; cenas: Cena[] | null; language: NarrationLanguage; receita: string; etapa: 'story' | 'scenes'; duracao: number; lingua: string }
+export type DiretorGuardado = { ideia: string; historia: Historia; cenas: Cena[] | null; /** As palavras que o filme pede. */ minimo: number; language: NarrationLanguage; receita: string; etapa: 'story' | 'scenes'; duracao: number; lingua: string }
 
 export function guardarDiretor(dono: string | null | undefined, d: DiretorGuardado): void {
   if (!dono) return
@@ -18,7 +18,7 @@ export function lerDiretor(dono: string | null | undefined, ideia?: string): Dir
     const historia = lerHistoria(d.historia)
     if (!historia) return null
     const cenas = Array.isArray(d.cenas) && d.cenas.every((c: Cena) => typeof c?.imagem === 'string' && typeof c?.fala === 'string') ? d.cenas as Cena[] : null
-    return { ideia: d.ideia, historia, cenas, language: narrationLanguage(d.language) ?? 'en', receita: typeof d.receita === 'string' ? d.receita : '', etapa: d.etapa === 'scenes' ? 'scenes' : 'story', duracao: Number(d.duracao), lingua: d.lingua === 'auto' ? 'auto' : narrationLanguage(d.lingua) ?? 'auto' }
+    return { ideia: d.ideia, historia, cenas, minimo: Number(d.minimo) || 0, language: narrationLanguage(d.language) ?? 'en', receita: typeof d.receita === 'string' ? d.receita : '', etapa: d.etapa === 'scenes' ? 'scenes' : 'story', duracao: Number(d.duracao), lingua: d.lingua === 'auto' ? 'auto' : narrationLanguage(d.lingua) ?? 'auto' }
   } catch { return null }
 }
 

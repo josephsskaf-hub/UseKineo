@@ -2,13 +2,14 @@
 // Usage: node scripts/test-diretor-2312.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import path from 'node:path'
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-const React = require('react')
+const React = require('react'), ts = require('typescript')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const LIB = 'lib/create/diretor.ts', ROTA = 'app/api/film-director/route.ts', TELA = 'components/fluxoA/Diretor.tsx', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', GUARDA = 'components/fluxoA/diretorGuardado.ts', PEDIDO = 'lib/create/diretorPedido.ts'
+const LIB = 'lib/create/diretor.ts', ROTA = 'app/api/film-director/route.ts', TELA = 'components/fluxoA/Diretor.tsx', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', GUARDA = 'components/fluxoA/diretorGuardado.ts', PEDIDO = 'lib/create/diretorPedido.ts', ACESSO = 'lib/create/diretorAcesso.ts', FAIXA = 'lib/create/diretorFaixa.ts', PAGINA = 'app/create/[tab]/page.tsx', MOLDURA = 'components/create/StudioNaMoldura.tsx'
 
 const HISTORIA = {
   name: 'Rosa', look: '61, silver braid, white apron', look_english: '61, silver braid, white apron',
@@ -67,7 +68,7 @@ function bateria(overrides = {}) {
     const { limiteDoRoteiro } = load('lib/create/roteiroLongo.ts'), { reguaDoServidorNaTela, falaNaReguaDaTela } = load('lib/contadorVoz.ts'), { minCoverageFor } = load('lib/narrationFit.ts')
     const banco = FALAS.join(' ').split(' ')
     for (const segundos of [15, 30, 45, 60]) for (const ponta of ['min', 'max']) {
-      const faixa = D.faixaDoDiretor({ motor: 'seedance', segundos, language: 'en' }), n = faixa[ponta], q = D.batidasDe(segundos).length
+      const faixa = load(FAIXA).faixaDoDiretor({ motor: 'seedance', segundos, language: 'en' }), n = faixa[ponta], q = D.batidasDe(segundos).length
       const palavras = Array.from({ length: n }, (_, i) => banco[i % banco.length].replace(/[.,]/g, ''))
       const roteiro = D.roteiroDoDiretor(h, Array.from({ length: q }, (_, i) => ({ imagem: 'a street at night', fala: palavras.slice(Math.round(i * n / q), Math.round((i + 1) * n / q)).join(' ') + '.', porque: '' })))
       const regua = reguaDoServidorNaTela({ engine: 'seedance', script: roteiro, language: 'en', seconds: segundos })
@@ -113,7 +114,7 @@ function bateria(overrides = {}) {
         './Palco': { Palco: p => React.createElement('main', { 'data-fa-tela': p.tela }, p.children), Topo: vazio, LugarDoAviso: vazio, useAlturaDoCampo: vazio, Ajustes: p => p.ajustes.map(a => a.valor).join(' '), Vai: ({ custo, children, ...r }) => React.createElement('button', r, children, custo === null ? '' : ` ${custo} credits`) },
       }, overrides)
       const G = l(GUARDA)
-      if (etapa) G.guardarDiretor('u1', { ideia: 'a line', historia: h, cenas: etapa === 'scenes' ? cenas : null, language: 'en', receita: '', etapa, duracao: 30, lingua: 'auto' })
+      if (etapa) G.guardarDiretor('u1', { ideia: 'a line', historia: h, cenas: etapa === 'scenes' ? cenas : null, minimo: 82, language: 'en', receita: '', etapa, duracao: 30, lingua: 'auto' })
       assert.equal(G.lerDiretor('u2', 'a line'), null, 'one account never opens the story of another')
       const c = { duracao: 30, motor: 'seedance', lingua: 'auto', checkingAccount: false, aviso: null, dica: null, visitor: false, ...mais }
       return renderToStaticMarkup(React.createElement(l(TELA).default, { c, ideia: 'a line', dono: 'u1', luz: '#fff', ajustesDaHistoria: [{ valor: '30 s' }], ajustesDasCenas: [], custo: 987, gratis: false, voltar: vazio, filmar: vazio }))
@@ -140,6 +141,21 @@ function bateria(overrides = {}) {
     for (const f of frases) for (const l of langs) { assert.ok(dic[l][f]?.trim(), `${l}: ${f}`); assert.equal((dic[l][f].match(/\{n\}/g) ?? []).length, (f.match(/\{n\}/g) ?? []).length, `${l} numbers: ${f}`) }
     assert.ok(desenha('scenes', {}, 'de').includes('Szene 1 von 4'))
   })
+  prova('the door is decided on the server and hidden from everyone else', () => {
+    const { DIRETOR_RELEASE, diretorVisivel } = load(ACESSO), casa = { email: 'josephsskaf@gmail.com', email_confirmed_at: '2026-01-01' }
+    assert.equal(DIRETOR_RELEASE, 'founder')
+    assert.deepEqual([diretorVisivel(null), diretorVisivel({ ...casa, email_confirmed_at: null }), diretorVisivel({ ...casa, email: 'customer@example.org' }), diretorVisivel(casa), diretorVisivel(null, 'public')], [false, false, false, true, true])
+    assert.equal((src(PAGINA).match(/<StudioNaMoldura caixaNova [^>]*diretor=\{diretorVisivel\(user\)\}/g) ?? []).length, 2)
+    assert.match(src(MOLDURA), /diretor = false/); assert.match(src(MOLDURA), /fluxoA && diretor \? \{ comDiretor: true \}/)
+    assert.match(src(FILME), /comDiretor = false/); assert.match(src(FILME), /\{!roteiro && comDiretor && <div className="di-porta">/); assert.match(src(FILME), /if \(comDiretor && !c\.visitor && dono/)
+  })
+  prova('the screen never pulls a server module into the browser', () => {
+    const visto = new Set(), ruim = [], acha = p => [p, p + '.ts', p + '.tsx', p + '/index.ts', p + '/index.tsx'].find(x => fs.existsSync(x) && fs.statSync(x).isFile())
+    const anda = (f, trilha) => { if (visto.has(f)) return; visto.add(f); if (!/\.tsx?$/.test(f)) return
+      const js = ts.transpileModule(src(f), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }, fileName: f }).outputText
+      for (const [, n] of js.matchAll(/(?:from|import)\s*\(?["']([^"']+)["']/g)) { if (/^(node:|server-only$|crypto$|fs$|path$)/.test(n)) ruim.push([n, f, ...trilha].join(' < ')); const a = n.startsWith('@/') ? acha(n.slice(2)) : n.startsWith('.') ? acha(path.posix.join(path.posix.dirname(f), n)) : null; if (a) anda(a, [f, ...trilha]) } }
+    anda(FILME, []); assert.ok(visto.size > 100, String(visto.size)); assert.deepEqual(ruim, [])
+  })
   prova('the light rests when the person asks for less motion', () => assert.match(src('components/fluxoA/diretor.css'), /prefers-reduced-motion:reduce\) \{ \.fa \.di-luz i/))
   return falhas
 }
@@ -147,7 +163,8 @@ function bateria(overrides = {}) {
 // The real route, with an invented writer: who gets in, what is refused before the writer is called, and what comes back.
 async function rota(overrides = {}) {
   const falhas = [], visto = []
-  let conta = { id: 'u1' }, passa = true, resposta = () => ''
+  const casa = { id: 'u1', email: 'josephsskaf@gmail.com', email_confirmed_at: '2026-01-01' }
+  let conta = casa, passa = true, resposta = () => ''
   const evento = async e => { visto.push(e.name) }
   const load = loader({
     '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: conta } }) } }) }, '@/lib/serverEvents': { writeServerEvent: evento },
@@ -157,7 +174,16 @@ async function rota(overrides = {}) {
   const chama = async corpo => { visto.length = 0; const r = await load(ROTA).POST(new Request('http://local/', { method: 'POST', body: JSON.stringify(corpo) })); return [r.status, await r.json()] }
   const prova = async (nome, f) => { try { await f() } catch (e) { falhas.push(nome + ': ' + String(e.message).split('\n')[0]) } }
   const historia = load(LIB).historiaDoEscritor(JSON.stringify(HISTORIA)), cenas = { step: 'scenes', idea: 'a line', story: historia, duration: 30, engine: 'seedance', language: 'en' }
-  await prova('no account, no text', async () => { conta = null; const [s] = await chama({ step: 'story', idea: 'a line' }); conta = { id: 'u1' }; assert.equal(s, 401); assert.ok(!visto.includes('writer')) })
+  await prova('only the house reaches the route, whatever the body says', async () => {
+    for (const fora of [null, { id: 'u2', email: 'customer@example.org', email_confirmed_at: '2026-01-01' }, { ...casa, email_confirmed_at: null }, { ...casa, email: 'x' + casa.email }]) {
+      conta = fora; const [s] = await chama({ step: 'story', idea: 'a line', founder: true, user: casa }); conta = casa
+      assert.equal(s, 404); assert.deepEqual(visto, [], 'nothing runs before the door')
+    }
+  })
+  await prova('open to everyone, an account is still needed', async () => {
+    const aberta = loader({ '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }, '@/lib/serverEvents': { writeServerEvent: async () => {} } }, { ...overrides, [ACESSO]: read(ACESSO).replace("DiretorRelease = 'founder'\n\nexport", "DiretorRelease = 'public'\n\nexport") })
+    assert.equal((await aberta(ROTA).POST(new Request('http://local/', { method: 'POST', body: '{"step":"story","idea":"a line"}' }))).status, 401)
+  })
   await prova('a long text or an unfinished story stops before the writer', async () => {
     assert.equal((await chama({ step: 'story', idea: 'a'.repeat(601) }))[0], 400); assert.ok(!visto.includes('writer'))
     assert.equal((await chama({ ...cenas, story: { ...historia, partes: { ...historia.partes, end: ' ' } } }))[0], 400); assert.ok(!visto.includes('writer'))
@@ -168,7 +194,7 @@ async function rota(overrides = {}) {
     assert.equal(s, 422); assert.ok(!visto.includes('writer')); assert.ok(visto.some(v => v.startsWith('filter:') && v.includes('EDITED END')))
   })
   await prova('a line becomes a story', async () => { resposta = () => JSON.stringify(HISTORIA); const [s, d] = await chama({ step: 'story', idea: 'a line', language: 'en' }); assert.equal(s, 200); assert.equal(d.story.partes.turn, HISTORIA.answers.turn); assert.ok(visto.includes('director_story_written')) })
-  await prova('the story becomes scenes', async () => { resposta = () => JSON.stringify({ scenes: CENAS }); const [s, d] = await chama(cenas); assert.equal(s, 200); assert.equal(d.scenes.length, 4) })
+  await prova('the story becomes scenes', async () => { resposta = () => JSON.stringify({ scenes: CENAS }); const [s, d] = await chama(cenas); assert.equal(s, 200); assert.equal(d.scenes.length, 4); assert.ok(d.min_words > 70) })
   await prova('an unreadable answer is tried once more, then said', async () => { resposta = () => 'nothing'; const [s, d] = await chama(cenas); assert.equal(s, 502); assert.equal(visto.filter(v => v === 'writer').length, 2); assert.match(d.error, /Try again/) })
   return falhas
 }
@@ -179,8 +205,13 @@ const troca = (f, a, b) => { const s = read(f); assert.ok(s.includes(a), `counte
 const contraprovas = [
   ['the look leaves the scenes', troca(LIB, '. ${ficha}]', ']')],
   ['a scene is dropped', troca(LIB, 'Math.min(7, quantas)', 'Math.min(5, quantas)')],
-  ['too few words', troca(LIB, 'return { min: faixa.min, max: Math.round(faixa.min * 1.07) }', 'return { min: 60, max: 70 }')],
+  ['too few words', troca(FAIXA, 'return { min: faixa.min, max: Math.round(faixa.min * 1.07) }', 'return { min: 60, max: 70 }')],
   ['a swapped turn keeps the old ending', troca(LIB, '...(finalDaPessoa ? {} : { end: nova.end })', '')],
+  ['the route opens to anyone', troca(ROTA, 'if (!diretorVisivel(user)) return', 'if (false) return')],
+  ['the button shows to anyone', troca(FILME, '!roteiro && comDiretor && ', '!roteiro && ')],
+  ['the constant opens by itself', troca(ACESSO, "DiretorRelease = 'founder'\n\nexport", "DiretorRelease = 'public'\n\nexport")],
+  ['an unconfirmed address enters', troca(ACESSO, 'isConfirmedFounder(user)', "user?.email === 'josephsskaf@gmail.com'")],
+  ['the screen imports a server module', troca(LIB, "import { REGRA_ANO_INVENTADO }", "import '@/lib/create/diretorFaixa'\nimport { REGRA_ANO_INVENTADO }")],
   ['no account', troca(ROTA, "if (!user) return await recusar(401, { error: 'Unauthorized' }, null)", '')],
   ['the edited story is not filtered', troca(ROTA, ', ...Object.values(historia.partes)', '')],
   ['the filter is ignored', troca(ROTA, 'if (!tema.ok) return', 'if (false) return')],
@@ -193,4 +224,4 @@ const contraprovas = [
 const mudas = []
 for (const [n, o] of contraprovas) if (!(ROTA in o ? await rota(o) : []).length && !bateria(o).length) mudas.push(n)
 if (falhas.length || mudas.length) { console.error([...falhas.map(f => 'FAIL ' + f), ...mudas.map(m => 'NOT NOTICED ' + m)].join('\n')); process.exit(1) }
-console.log(`PASS director: 20 rules, ${contraprovas.length} counterproofs noticed`)
+console.log(`PASS director: 23 rules, ${contraprovas.length} counterproofs noticed`)

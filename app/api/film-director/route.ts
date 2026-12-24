@@ -12,8 +12,10 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro'
 import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
+import { diretorVisivel } from '@/lib/create/diretorAcesso'
+import { faixaDoDiretor } from '@/lib/create/diretorFaixa'
 import {
-  IDEIA_MAX, aplicarAjuste, batidasDe, cenasDoEscritor, faixaDoDiretor, faixaQueCabe, foraDaFaixa, historiaDoEscritor, lerHistoria, palavrasDasCenas,
+  IDEIA_MAX, aplicarAjuste, batidasDe, cenasDoEscritor, faixaQueCabe, foraDaFaixa, historiaDoEscritor, lerHistoria, palavrasDasCenas,
   pedidoDaHistoria, pedidoDasCenas, pedidoDeAjuste, type Cena,
 } from '@/lib/create/diretor'
 
@@ -34,6 +36,7 @@ export async function POST(req: NextRequest) {
   let userId: string | null = null
   try {
     const { data: { user } } = await (await createClient()).auth.getUser()
+    if (!diretorVisivel(user)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     if (!user) return await recusar(401, { error: 'Unauthorized' }, null)
     userId = user.id
     const body = await req.json().catch(() => null) as Record<string, unknown> | null
@@ -93,7 +96,7 @@ export async function POST(req: NextRequest) {
       } catch { break } // as cenas já estão prontas: o ajuste é melhoria, não requisito
     }
     await writeServerEvent({ name: 'director_scenes_written', userId: user.id, path: '/api/film-director', metadata: { language, engine: motor, seconds: segundos, scenes: cenas.length, words_first: primeira, words: palavrasDasCenas(cenas, language), words_min: faixa.min, words_max: faixa.max, fixes: ajustes, ms: Date.now() - inicio } })
-    return NextResponse.json({ scenes: cenas, seconds: segundos, language })
+    return NextResponse.json({ scenes: cenas, seconds: segundos, language, min_words: cabe().min })
   } catch (err) {
     console.error('[film-director] error:', err instanceof Error ? err.name : 'unknown')
     const semSaldo = looksOpenAiQuotaDead(err)
