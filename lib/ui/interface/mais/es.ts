@@ -237,6 +237,7 @@ export const DICT: Record<string, string> = {
   'Restore my idea': 'Recuperar mi idea',
   'The friend is part of the idea. Their look may vary.': 'El amigo es parte de la idea. Su aspecto puede variar.',
   'Continue with Google': 'Continuar con Google',
+  'Continue with email': 'Continuar con correo',
   'Opening Google…': 'Abriendo Google…',
   'Sign in to save your idea.': 'Inicia sesión para guardar tu idea.',
   'Sign in to save your idea and get your free film.': 'Inicia sesión para guardar tu idea y recibir tu película gratis.',
