@@ -7,7 +7,7 @@
 // tela autenticada — "o filme grátis ainda não está disponível no seu país; os planos funcionam normalmente" — com o
 // botão dos planos. Texto em pt/en/es (lib/freeFilmPolicy.ts REGION_PAID_ONLY_NOTICE, pela língua escolhida da
 // interface; as outras caem no inglês). Some sozinha quando a pessoa paga (regionPaidOnlyNoticeVisible, no servidor).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { firstFilmDetourAllowed } from '@/lib/growth/primeiroFilmeNaTela' // KINEO-PRIMEIRO-FILME-3110
@@ -17,13 +17,16 @@ import { pickInterfaceCopy } from '@/lib/ui/interfaceLanguage'
 import { REGION_FREE_CLIP_CREDITS, REGION_FREE_CLIP_HREF, REGION_FREE_CLIP_NOTICE, REGION_PAID_ONLY_NOTICE, REGION_PAID_ONLY_PLANS_HREF } from '@/lib/freeFilmPolicy'
 import { REGION_FREE_CLIP_NOTICE_FILM_LIVE, REGION_FREE_FILM_CREDITS, REGION_FREE_FILM_HREF, REGION_FREE_FILM_LIVE, REGION_FREE_FILM_NOTICE, REGION_PLANS_NOTICE_FILM_LIVE } from '@/lib/freeFilmPolicy' // KINEO-SAIDA-REGIAO-2026-10-07
 import { PREVIA_CENAS_PUBLIC, PREVIA_COPY } from '@/lib/scenePreview' // KINEO-PREVIA-CENAS-2026-10-03
-import { REGIAO_PAGA_BANNER_COPY, REGIAO_PAGA_BANNER_PREVIEW_FIRST, REGIAO_PAGA_BANNER_VARIANT } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011 (2)
+import { PREVIA_AQUI_COPY, REGIAO_PAGA_BANNER_COPY, REGIAO_PAGA_BANNER_PREVIEW_FIRST, REGIAO_PAGA_BANNER_VARIANT, type PreviaNaTela } from '@/lib/growth/regiaoPaga1011' // KINEO-REGIAO-PAGA-1011 (2)
 import { CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCONDE-CLIP-RECREATE-3011
 import FreeClipNotice from '@/components/FreeClipNotice' // KINEO-AVISO-CLIPE-GRATIS-2026-10-06
 import { freeClipNoticeSurface, freeClipStillAvailable } from '@/lib/clips/freeClipNotice'
 import { REGION_FIRST_FILM_OFFER_LIVE } from '@/lib/freeFilmPolicy' // KINEO-PAIS-SEM-GRATIS-2026-10-13
 import RegionFirstFilmStrip, { useRegionFirstFilmOffer } from '@/components/RegionFirstFilmStrip'
 import { REGION_FREE_FILM_STRIP_LIVE } from '@/lib/freeFilmPolicy' // KINEO-DECISOES-PRECO-3110 — quem JÁ ganhou o filme de região vê a faixa do filme (o servidor decide conta a conta)
+
+const BOTAO_CHEIO: CSSProperties = { background: '#2997ff', color: '#000', border: '1px solid transparent', borderRadius: 999, padding: '11px 18px', fontSize: 14, fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }
+const BOTAO_LEVE: CSSProperties = { background: 'transparent', color: 'var(--text)', border: '1px solid var(--border2, var(--border))', borderRadius: 999, padding: '10px 16px', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }
 
 export const REGION_PAID_ONLY_BANNER_VERSION = 'region_paid_only_notice_v1' as const
 
@@ -206,6 +209,16 @@ function RegionPaidOnlyStrip({ freeClip, filmLive = false, previewFirst = false 
   const pfMeta = pf ? { banner: REGIAO_PAGA_BANNER_VARIANT } : {}
   const plansCta = pickInterfaceCopy(REGION_PAID_ONLY_NOTICE, language).cta
   const previa = pickInterfaceCopy(PREVIA_COPY, language) // KINEO-PREVIA-CENAS-2026-10-03
+  // Quem já está na prévia não vai a lugar nenhum com um link para a prévia: o clique explica e põe os planos na frente.
+  const naPrevia = usePathname()?.replace(/\/+$/, '') === '/studio/previa'
+  const [aqui, setAqui] = useState<PreviaNaTela | null>(null)
+  const planosNaFrente = naPrevia && aqui !== null
+  const previaStyle: CSSProperties = pf && !planosNaFrente ? BOTAO_CHEIO : BOTAO_LEVE
+  function explicaPrevia() {
+    const estado = document.querySelector<HTMLElement>('[data-kineo="scene-preview"]')?.dataset.previa
+    setAqui(estado === 'limite' || estado === 'pronta' ? estado : 'escrever')
+    if (estado === 'escrever') document.getElementById('previa-idea')?.focus()
+  }
   const shownRef = useRef(false)
 
   useEffect(() => {
@@ -237,6 +250,7 @@ function RegionPaidOnlyStrip({ freeClip, filmLive = false, previewFirst = false 
       <div style={{ minWidth: 220, flex: '1 1 320px' }}>
         <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>{head.title}</div>
         <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: 'var(--text2)' }}>{head.body}</div>
+        {naPrevia && aqui ? <p data-testid="region-preview-here" style={{ margin: '8px 0 0', fontSize: 14, lineHeight: 1.5, fontWeight: 600, color: 'var(--text)' }}>{pickInterfaceCopy(PREVIA_AQUI_COPY, language)[aqui]}</p> : null}
       </div>
       {/* KINEO-PREVIA-CENAS-2026-10-03 — antes dos planos, a prévia grátis das cenas (o produto funcionando por centavos). */}
       {freeClip ? (
@@ -249,7 +263,16 @@ function RegionPaidOnlyStrip({ freeClip, filmLive = false, previewFirst = false 
           {copy.cta}
         </Link>
       ) : null}
-      {!freeClip && PREVIA_CENAS_PUBLIC ? (
+      {!freeClip && PREVIA_CENAS_PUBLIC && naPrevia ? (
+        <button
+          type="button"
+          data-testid="region-paid-only-preview"
+          onClick={() => { void trackEvent('region_paid_only_preview_clicked', { version: REGION_PAID_ONLY_BANNER_VERSION, language, explained: true, ...pfMeta }); explicaPrevia() }}
+          style={{ ...previaStyle, cursor: 'pointer', fontFamily: 'inherit' }}
+        >
+          {previa.bannerPreview}
+        </button>
+      ) : !freeClip && PREVIA_CENAS_PUBLIC ? (
         <Link
           href="/studio/previa"
           data-testid="region-paid-only-preview"
@@ -263,7 +286,7 @@ function RegionPaidOnlyStrip({ freeClip, filmLive = false, previewFirst = false 
         href={REGION_PAID_ONLY_PLANS_HREF}
         data-testid="region-paid-only-plans"
         onClick={() => { void trackEvent('region_paid_only_notice_clicked', { version: REGION_PAID_ONLY_BANNER_VERSION, language, ...pfMeta }) }}
-        style={freeClip || pf
+        style={freeClip || (pf && !planosNaFrente)
           ? { color: 'var(--text)', border: '1px solid var(--border2, var(--border))', borderRadius: 999, padding: '10px 16px', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }
           : {
             background: '#2997ff',

@@ -197,7 +197,7 @@ function suite(s) {
   t(s.banner.includes('  const head = pf ? pickInterfaceCopy(REGIAO_PAGA_BANNER_COPY, language) : copy\n') && s.banner.includes('{head.title}</div>') && s.banner.includes('{head.body}</div>') && s.banner.includes('  const copy = filmLive ? pickInterfaceCopy(freeClip ? REGION_FREE_CLIP_NOTICE_FILM_LIVE : REGION_PLANS_NOTICE_FILM_LIVE, language) : copyHoje\n'), 'aviso: textos pelo mesmo pickInterfaceCopy; desligado = os de sempre (a linha do texto de sempre intacta)')
   t(/const pfMeta = pf \? \{ banner: REGIAO_PAGA_BANNER_VARIANT \} : \{\}/.test(s.banner), 'aviso de sempre não ganha campo nenhum nos eventos')
   t(/'region_paid_only_preview_clicked', \{ version: REGION_PAID_ONLY_BANNER_VERSION, language, \.\.\.pfMeta \}/.test(s.banner) && /variant: freeClip \? 'free_clip' : 'plans', \.\.\.pfMeta \}/.test(s.banner), 'medição: o clique na prévia e a exibição do aviso invertido vêm marcados preview_first')
-  t(/style=\{pf \? \{ background: '#2997ff'/.test(s.banner) && /style=\{freeClip \|\| pf\n/.test(s.banner), 'aviso invertido: prévia = botão principal; "See plans" = secundário')
+  t(/style=\{pf \? \{ background: '#2997ff'/.test(s.banner) && /style=\{freeClip \|\| \(pf && !planosNaFrente\)\n/.test(s.banner), 'aviso invertido: prévia = botão principal; "See plans" = secundário')
   t(/return <RegionPaidOnlyStrip freeClip=\{gift\} filmLive \/>/.test(s.banner), 'só a faixa de sempre (sem filme grátis ligado) recebe previewFirst')
 
   // (6) eventos
