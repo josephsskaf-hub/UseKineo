@@ -5,14 +5,16 @@ import { useAccountActor } from '@/components/AccountActorContext'
 import { usePalco } from '@/components/homeZero/Palco'
 import type { CenaZero } from '@/lib/home/homeZeroCenas'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import type { ShowcaseExample, ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { SHOWCASE_FREE_FILM_LINE, type ShowcaseExample, type ShowcaseKind } from '@/lib/home/twoDoorsShowcase'
+import { custoDaSerie, SERIES_DA_ABERTURA, type NomeDaSerie } from '@/lib/seo/serieDaAbertura'
 import '@/components/homeZero/homeZero.css'
 
-/** O que a página manda para a abertura: o título com a frase curta e a aba em que ela abre. */
-export type AberturaDeBusca = { topo: ReactNode; tituloId: string; tipo?: ShowcaseKind }
+/** O que a página manda para a abertura: o título com a frase curta, a aba em que ela abre e, se houver, a série pronta dessa aba. */
+export type AberturaDeBusca = { topo: ReactNode; tituloId: string; tipo?: ShowcaseKind; serie?: NomeDaSerie }
 
-/** A cena que está na tela. `pronto` vira true quando o navegador assume a página: antes disso o envio é o do próprio HTML. */
-export type CenaNaTela = { cena: CenaZero; frase: string; indice: number; pronto: boolean }
+/** A cena que está na tela. `pronto` vira true quando o navegador assume a página: antes disso o envio é o do próprio HTML.
+ *  `episodio`: 1, 2 ou 3 quando a frase é de uma série. */
+export type CenaNaTela = { cena: CenaZero; frase: string; indice: number; pronto: boolean; episodio?: number }
 
 export type CaixaDaPagina = {
   texto: string
@@ -27,13 +29,15 @@ export type CaixaDaPagina = {
   escondidos?: ReactNode
   dica?: string
   gratis?: boolean
+  /** Duração de um episódio pago quando o botão leva ao editor de desenho. */
+  segundos?: number
   aviso?: ReactNode
   controles?: ReactNode
 }
 
 /** A primeira tela da home numa página de busca. O desenho é o mesmo palco (components/homeZero/Palco.tsx); o texto, o destino e a
  *  medição são os da caixa que a página já tinha, que entra em `caixa`. */
-export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
+export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', serie, caixa }: AberturaDeBusca & { caixa: (naTela: CenaNaTela) => CaixaDaPagina }) {
   const t = useTextoZero()
   const conta = typeof useAccountActor() === 'string'
   const box = useRef<HTMLDivElement>(null)
@@ -46,8 +50,8 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', caixa 
     setVista(item)
     previa.current?.showModal()
   }
-  const { cena, frase, indice, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo })
-  const minha = caixa({ cena, frase, indice, pronto })
+  const { cena, frase, indice, episodio, desenha } = usePalco({ signedIn: conta, play, tipoInicial: tipo, episodios: serie && SERIES_DA_ABERTURA[serie] })
+  const minha = caixa({ cena, frase, indice, pronto, episodio })
   const muda = useRef(minha.muda)
   muda.current = minha.muda
   useEffect(() => {
@@ -61,7 +65,8 @@ export default function AberturaDaPagina({ topo, tituloId, tipo = 'film', caixa 
       {desenha({
         idea: minha.texto, changeIdea: minha.muda, error: minha.aviso, box, controls: minha.controles,
         submit: () => box.current?.querySelector('form')?.requestSubmit(),
-        pagina: { topo, tituloId, campoId: minha.campoId, ancora: minha.ancora, rotulo: minha.rotulo, nome: minha.nome, exige: minha.exige, acao: minha.acao, aoEnviar: minha.aoEnviar, escondidos: minha.escondidos, dica: minha.dica, gratis: minha.gratis },
+        pagina: { topo, tituloId, campoId: minha.campoId, ancora: minha.ancora, rotulo: minha.rotulo, nome: minha.nome, exige: minha.exige, acao: minha.acao, aoEnviar: minha.aoEnviar, escondidos: minha.escondidos, dica: minha.dica, gratis: minha.gratis,
+          custo: serie && custoDaSerie(!conta && minha.gratis !== false && Boolean(SHOWCASE_FREE_FILM_LINE), minha.segundos) },
       })}
       <dialog ref={previa} className="cena-previa" aria-label={vista?.title} onClose={() => { setVista(null); botao.current?.focus() }} onClick={e => { if (e.target === e.currentTarget) previa.current?.close() }}>
         {vista && <>

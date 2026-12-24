@@ -250,7 +250,7 @@ copy: {
   </>
   const heroFormV2 = (
     <AberturaDeTema
-      tela={{ topo, tituloId: 'shorts-pay-title' }}
+      tela={{ topo, tituloId: 'shorts-pay-title', serie: 'dinheiro' }}
       reviewInStudio
       scriptMode="ai"
       formId={PAYOUT_STARTER_ID}

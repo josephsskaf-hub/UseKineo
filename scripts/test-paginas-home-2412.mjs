@@ -57,28 +57,47 @@ const palavras = html => html.replace(/<style[\s\S]*?<\/style>|<noscript>[\s\S]*
 const abertura = html => html.slice(html.indexOf('<div class="cena-home'), Math.min(...['class="cena-bloco', 'class="nc-below"'].map(c => html.indexOf(c)).filter(n => n > 0)))
 const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
 const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
+const cost = s => load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, s)
+const { SERIES_DA_ABERTURA, custoDaSerie } = load('lib/seo/serieDaAbertura.ts')
+const SERIE = { cartoon: SERIES_DA_ABERTURA.raposinha, pay: SERIES_DA_ABERTURA.dinheiro }
 for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'starter_shorts_pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
-  const hero = abertura(html), cenas = CENAS_ZERO.filter(c => c.tipo === tipo)
+  const hero = abertura(html), cenas = CENAS_ZERO.filter(c => c.tipo === tipo), serie = SERIE[name]
   assert.ok(hero.length > 1500 && html.indexOf('<div class="cena-home') < html.indexOf('<h1'), `${name}: a abertura vem primeiro`)
   const [, titulo] = hero.match(/aria-labelledby="([\w-]+)"/)
   assert.ok(hero.includes(`<h1 id="${titulo}">`) && !/<h1[^>]*hz-leitor/.test(hero), `${name}: título visível`)
   assert.equal((hero.match(/class="[^"]*cena-lead"/g) || []).length, 1, `${name}: uma frase`)
   assert.equal((html.match(/<form\b/g) || []).length, 1, `${name}: uma caixa só`)
   assert.match(hero, /<textarea [^>]*required=""[^>]*><\/textarea>/, `${name}: caixa vazia, e sem o navegador pronto ela não envia vazia`)
-  assert.ok(hero.includes(cenas[0].frase) && hero.includes(`data-id="${cenas[0].nome}"`), `${name}: abre na primeira cena`)
-  assert.equal([...hero.matchAll(/<button type="button" data-id="(\w+)"/g)].map(m => m[1]).join(), cenas.map(c => c.nome).join(), `${name}: as miniaturas da home`)
+  assert.ok(hero.includes((serie ?? cenas)[0].frase) && hero.includes(`data-id="${cenas[0].nome}"`), `${name}: abre na primeira cena`)
+  assert.equal([...hero.matchAll(/<button type="button" data-id="(\w+)"/g)].map(m => m[1]).join(), serie ? '' : cenas.map(c => c.nome).join(), `${name}: as miniaturas da home`)
   assert.ok(hero.includes(`data-kind="${tipo}" aria-pressed="true"`), `${name}: aba certa`)
-  assert.ok(palavras(hero).includes('Generate video') && palavras(hero).includes('Watch') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
+  assert.ok(palavras(hero).includes('Generate video') && palavras(hero).includes('Watch') === (name !== 'pay') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
+  // A série: três cartas com o número e a frase; a primeira é a que abre a página, e o custo sai do código.
+  assert.deepEqual([...hero.matchAll(/<button type="button" data-episode="(\d)" aria-pressed="(\w+)">.*?<span><small>(.*?)<\/small>(.*?)<\/span>/g)].map(m => m.slice(1).join('|')).join(),
+    (serie ?? []).map((e, i) => `${i + 1}|${i === 0}|Episode ${i + 1}|${e.frase}`).join(), `${name}: episódios`)
+  assert.equal(hero.includes(custoDaSerie(true)) && custoDaSerie(true).includes(` ${cost(15)} credits`), Boolean(serie), `${name}: custo dos outros episódios`)
   assert.doesNotMatch(palavras(hero), /\$\s?\d+(?!\.0|\.1)|See plans|pricing|watermark/i, `${name}: oferta fora da abertura`)
-  assert.ok(palavras(hero).length < 420, `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
+  assert.ok(palavras(hero).length < (serie ? 640 : 420), `${name}: pouca palavra na primeira tela (${palavras(hero).length})`)
   assert.equal(hero.includes('>Use my script<'), ['cheap', 'text'].includes(name), `${name}: a porta do roteiro pronto`)
   if (ancora) assert.ok(hero.includes(`class="hz-ideia" id="${ancora}"`) && hero.includes('action="/api/citations/film-entry"') && hero.includes(`name="intent_campaign" value="${campanha}"`), `${name}: âncora, destino e origem de antes`)
 }
+// Cada episódio é uma ideia inteira, com imagem nossa ou só texto, e sem promessa de ganho nem de série automática.
+for (const [nome, serie] of Object.entries(SERIES_DA_ABERTURA)) {
+  assert.equal(new Set(serie.map(e => e.frase)).size, 3, nome)
+  for (const e of serie) {
+    assert.ok(e.frase.length <= 56 && CENAS_ZERO.includes(e.cena) && e.cena.pronto, e.frase)
+    assert.doesNotMatch(e.frase, /\$|\d|earn (?:money|more)|make money|income|profit|views|auto|schedul|every day/i)
+    if (e.imagem) assert.ok(fs.existsSync('public' + e.imagem), e.imagem)
+  }
+}
+assert.ok(SERIES_DA_ABERTURA.raposinha.every(e => e.imagem && e.cena.nome === 'raposinha' && /little fox/.test(e.frase)), 'mesmo personagem nos três')
+assert.match(custoDaSerie(false, 35), new RegExp(`^Each 35-second episode uses ${cost(35)} credits\\.$`))
 // A home usa o mesmo palco e não recebe nada das páginas.
 {
   const casa = renderToStaticMarkup(React.createElement(load('components/homeZero/Abertura.tsx').default, { signedIn: false, play() {} }))
   assert.ok(casa.includes('<h1 class="hz-leitor" id="hz-titulo">') && casa.includes('class="hz-ideia" data-home-idea-box=""') && casa.includes('<form><label class="hz-leitor" for="edition-idea">'))
   assert.ok(casa.includes('<textarea id="edition-idea" rows="1" placeholder=') && !/cena-|name="|required/.test(casa), 'home sem nada das páginas')
+  assert.ok(!/data-episode|hz-serie|hz-custo/.test(casa), 'home sem a série')
 }
 
 // O envio de cada caixa: vazia, segue a frase da cena; escrita, segue o texto; na aba Cartoon, o editor abre com o visual de desenho.
@@ -106,6 +125,8 @@ const toque = () => { const e = { parado: false, preventDefault() { e.parado = t
   assert.ok(c.nome === undefined && campos(c).includes('prompt=' + naTela('capitao').frase) && !campos(c).some(x => x.startsWith('look=')), 'vazia: a frase da cena')
   c.aoEnviar(toque())
   assert.deepEqual(tela.eventos.map(e => [e[0], e[1].source, e[1].placement, e[1].example_index]), [['organic_topic_submitted', 'starter_shorts_pay', 'article_intro_2411', 1], ['organic_cta_clicked', 'starter_shorts_pay', 'article_intro_2411', 1]], 'mesma origem e mesmo lugar de medição')
+  c = tela.desenha()({ ...naTela('capitao'), frase: SERIE.pay[1].frase, episodio: 2 })
+  assert.ok(campos(c).includes('prompt=' + SERIE.pay[1].frase)); c.aoEnviar(toque()); assert.equal(tela.eventos.at(-1)[1].episode, 2, 'o episódio escolhido entra na medição')
   assert.ok(campos(tela.desenha()(naTela('robo'))).includes('look=animated3d'), 'aba Cartoon leva o visual de desenho')
   c.muda('A baker finds a door behind the oven')
   c = tela.desenha()(naTela('capitao'))

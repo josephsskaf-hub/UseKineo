@@ -82,7 +82,12 @@ export type PaginaDoPalco = {
   dica?: string
   /** false: o botão leva a uma compra, e a linha do filme grátis não aparece ao lado dele. */
   gratis?: boolean
+  /** A linha do custo dos episódios, embaixo da fita. */
+  custo?: string
 }
+
+/** Uma ideia pronta no lugar de uma cena: cartas iguais, com o número e a frase. Os episódios podem dividir o mesmo fundo. */
+export type EpisodioDoPalco = { frase: string; cena: CenaZero; imagem?: string }
 
 export type CampoDoPalco = {
   idea: string
@@ -96,10 +101,12 @@ export type CampoDoPalco = {
 
 /** A primeira tela: as cenas que trocam sozinhas, as miniaturas, as abas e a caixa de vidro. Quem chama traz o texto e o envio.
  *  A home usa em Abertura.tsx; as páginas de busca, em components/seo/AberturaDaPagina.tsx. */
-export function usePalco({ signedIn, play, tipoInicial = 'film' }: {
+export function usePalco({ signedIn, play, tipoInicial = 'film', episodios }: {
   signedIn: boolean
   play: (item: ShowcaseExample, position: number, button: HTMLButtonElement) => void
   tipoInicial?: ShowcaseKind
+  /** Só nas páginas que abrem com uma série: ocupa a aba inicial. */
+  episodios?: readonly EpisodioDoPalco[]
 }) {
   const t = useTextoZero()
   const raiz = useRef<HTMLElement>(null)
@@ -111,18 +118,19 @@ export function usePalco({ signedIn, play, tipoInicial = 'film' }: {
   const [foco, setFoco] = useState(false)
   const [saindo, setSaindo] = useState<CenaZero | null>(null)
   // A cena que está na tela. A escolhida só toma o lugar dela com a imagem pronta: até lá, a última fica.
-  const inicial = doTipo(tipoInicial)[0]
+  const daAba = (qual: ShowcaseKind): readonly CenaZero[] => episodios && qual === tipoInicial ? episodios.map(e => e.cena) : doTipo(qual)
+  const inicial = daAba(tipoInicial)[0]
   const [naFrente, setNaFrente] = useState<CenaZero>(inicial)
   const [tocou, setTocou] = useState('')
   const [pagina, setPagina] = useState(false)
-  const cenas = doTipo(tipo)
+  const serie = tipo === tipoInicial ? episodios : undefined
+  const cenas = daAba(tipo)
   const cena = cenas[vez]
-  const frase = t(cena.frase)
+  const frase = serie ? serie[vez].frase : t(cena.frase)
   const ativo = exemploDaCena(cena, frase)
 
   function mostra(novoTipo: ShowcaseKind, i: number) {
-    const nova = doTipo(novoTipo)[i]
-    if (nova.nome === cena.nome) return
+    if (novoTipo === tipo && i === vez) return
     setTipo(novoTipo)
     setVez(i)
   }
@@ -189,18 +197,25 @@ export function usePalco({ signedIn, play, tipoInicial = 'film' }: {
       <div className="hz-escolhe">
         <div className="hz-abas" role="group" aria-label={t('Choose a scene')}>
           {(['film', 'cartoon'] as const).map(k => <button type="button" key={k} data-kind={k} aria-pressed={tipo === k} onClick={() => { if (k !== tipo) { setParado(false); mostra(k, 0) } }}>{t(k === 'film' ? 'Realistic' : 'Cartoon')}</button>)}
-          {cena.pronto && <button type="button" className="hz-ver" data-showcase-play={cena.nome} aria-label={t('Watch') + ' · ' + frase} onClick={e => play(ativo, tipo === 'film' ? 1 : 2, e.currentTarget)}>
+          {cena.pronto && (!serie || serie[vez].frase === cena.frase) && <button type="button" className="hz-ver" data-showcase-play={cena.nome} aria-label={t('Watch') + ' · ' + frase} onClick={e => play(ativo, tipo === 'film' ? 1 : 2, e.currentTarget)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>{t('Watch')}</button>}
         </div>
-        <div className="hz-fitas" data-anda={movimento && !parado && naTela ? '' : undefined}>
-          {cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
+        <div className={serie ? 'hz-fitas hz-serie' : 'hz-fitas'} data-anda={movimento && !parado && naTela ? '' : undefined}>
+          {serie?.map((e, i) => <button type="button" key={e.frase} data-episode={i + 1} aria-pressed={i === vez} onClick={() => { setParado(true); mostra(tipo, i) }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- quadro leve e local do nosso filme */}
+            {e.imagem && <img src={e.imagem} alt="" decoding="async" />}
+            <span><small>Episode {i + 1}</small>{e.frase}</span>
+            {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
+          </button>)}
+          {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
             <img src={miniZero(c.nome)} alt="" decoding="async" />
             {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
           </button>)}
         </div>
+        {serie && daPagina?.custo && <p className="hz-custo">{daPagina.custo}</p>}
       </div>
     </section>
   )
-  return { ativo, cena, frase, indice: vez, desenha }
+  return { ativo, cena, frase, indice: vez, episodio: serie ? vez + 1 : undefined, desenha }
 }
