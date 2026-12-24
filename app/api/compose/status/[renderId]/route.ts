@@ -43,6 +43,7 @@ import { getRenderIntent } from '@/lib/credits/renderIntent'
 import { videoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
+import { EMAIL_FILME_2412_VERSAO, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { reviewBeforeDelivery } from '@/lib/cinematic/preDeliveryVision'
@@ -1461,13 +1462,8 @@ export async function GET(
             // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o botão leva à página do filme (conta o clique, o filme abre tocando);
             // o MP4 direto vira a linha "or download the file". Interruptor desligado ou sem id: o botão de antes, byte a byte.
             const filmeBotao = emailFilmeBotao({ appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', videoId: shareVideoId, rawUrl: safeVideoUrl })
-            const html = `
-              <div style="font-family:sans-serif;max-width:520px;margin:0 auto;background:#161618;color:#fff;padding:32px;border-radius:16px;">
-                <h1 style="color:#2997ff;font-size:24px;margin:0 0 8px">Your Short is ready! ⚡</h1>
-                <p style="color:#94a3b8;margin:0 0 24px">Your AI-generated YouTube Short about "<strong style="color:#fff">${safeTopic}</strong>" is ready to download.</p>
-                <a href="${filmeBotao.href}" style="display:inline-block;background:${film15Offer ? 'transparent' : '#2997ff'};color:${film15Offer ? '#b9dcff' : '#fff'};border:${film15Offer ? '1px solid #475569' : 'none'};text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;font-size:15px;">
-                  ${filmeBotao.label}
-                </a>${filmeBotao.secondaryHtml}
+            // Tudo o que vem depois do botão, igual nos dois e-mails (o de hoje e o de emailFilmePronto2412).
+            const depoisDoBotao = `
                 ${film15Offer?.html ?? ''}
                 ${readyFooter.html}
                 ${shareHtml}
@@ -1479,9 +1475,21 @@ export async function GET(
                      Mesma oferta da tela de sucesso (#311), mesma promessa
                      cumprível (botão #297 + SLA diário varrendo respostas). -->
                 <p style="color:#34d399;font-size:12px;margin:14px 0 0;border-top:1px solid #26262a;padding-top:14px">Loved the result? An honest 30-second review on <a href="https://theresanaiforthat.com/ai/kineo/" style="color:#34d399;font-weight:700">There's An AI For That</a> gets you <strong style="color:#fff">+25 credits</strong> — just reply to this email after posting it.</p>
-                <p style="color:#475569;font-size:11px;margin:16px 0 0">Kineo · <a href="https://www.usekineo.com" style="color:#475569;">usekineo.com</a></p>
+                <p style="color:#475569;font-size:11px;margin:16px 0 0">Kineo · <a href="https://www.usekineo.com" style="color:#475569;">usekineo.com</a></p>`
+            const html = `
+              <div style="font-family:sans-serif;max-width:520px;margin:0 auto;background:#161618;color:#fff;padding:32px;border-radius:16px;">
+                <h1 style="color:#2997ff;font-size:24px;margin:0 0 8px">Your Short is ready! ⚡</h1>
+                <p style="color:#94a3b8;margin:0 0 24px">Your AI-generated YouTube Short about "<strong style="color:#fff">${safeTopic}</strong>" is ready to download.</p>
+                <a href="${filmeBotao.href}" style="display:inline-block;background:${film15Offer ? 'transparent' : '#2997ff'};color:${film15Offer ? '#b9dcff' : '#fff'};border:${film15Offer ? '1px solid #475569' : 'none'};text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;font-size:15px;">
+                  ${filmeBotao.label}
+                </a>${filmeBotao.secondaryHtml}${depoisDoBotao}
               </div>
             `
+            const novo2412 = emailFilme2412Ligado(user.email) ? emailFilme2412({
+              appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', videoId: shareVideoId,
+              title: tituloDoTema(topicFinal), topic: topicFinal, frameUrl: finalThumbUrl, rawUrl: finalVideoUrl,
+              depois: depoisDoBotao, depoisTexto: film15Offer?.text,
+            }) : null
             const mailDb = packAdmin ?? (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
               ? createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
               : null)
@@ -1495,14 +1503,14 @@ export async function GET(
               body: JSON.stringify({
                 from: FROM_EMAIL,
                 to: [user.email],
-                subject: '⚡ Your Short is ready to download!',
-                html,
+                ...(novo2412 ?? { subject: '⚡ Your Short is ready to download!', html }),
               }),
             }))
             if (emailRes && !emailRes.ok) {
               const errText = await emailRes.text()
               console.warn('[notify-video-ready] resend non-2xx:', emailRes.status, errText.slice(0, 200))
             } else if (emailRes) {
+              const resendId = await idDoEnvio(emailRes)
               // sprint-assinaturas #24 — carimbo do que a pessoa LEU (o #19/#22
               // nao conseguiam provar qual corpo saiu). `events` e service_role
               // only, por isso o admin ad hoc; best-effort, nunca lanca.
@@ -1518,6 +1526,8 @@ export async function GET(
                       path: '/api/compose/status',
                       metadata: {
                         render_id: renderId,
+                        resend_id: resendId,
+                        email_version: novo2412 ? EMAIL_FILME_2412_VERSAO : null,
                         film15_full_offer: Boolean(film15Offer),
                         // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o carimbo do deploy: este e-mail levou o botão da página do filme?
                         film_page_link: filmeBotao.paginaDoFilme,

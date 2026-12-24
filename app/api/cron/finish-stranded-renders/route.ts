@@ -60,6 +60,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 import { kling4TrialEngineFromClaim, kling4TrialReplacement } from '@/lib/kling4TrialClaim'
 import { advanceKling4TrialStatus, type Kling4TrialAdvance } from '@/lib/kling4TrialAsyncStatus'
+import { EMAIL_FILME_2412_VERSAO, emailFilme2412, emailFilme2412Ligado, idDoEnvio, type EmailFilme2412 } from '@/lib/growth/emailFilmePronto2412'
 import { encerrarFilmeSemFala2412 } from '@/lib/cinematic/falaPerdida2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { advanceKling4PaidStatus, kling4PaidMarker, type Kling4PaidAdvance } from '@/lib/kling4PaidAsyncStatus'
 import { reservaTardiaDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2 — a reserva H3 tardia da porta tem o reenvio de cena do H3 direto
@@ -438,7 +439,19 @@ function readyHtml(videoUrl: string, userId: string, footer: VideoReadyFooter, f
 ${emailFooterHtml(userId)}`
 }
 
-async function sendEmail(to: string, userId: string, subject: string, text: string, html: string, ready?: { db: SupabaseClient; renderId: string }): Promise<boolean> {
+/** O e-mail novo com o rodapé de hoje. null (desligado ou sem filme) = o e-mail de hoje, abaixo. */
+function readyMail2412(email: string, userId: string, vid: { id?: unknown; title?: string | null; topic?: string | null; thumbnail_url?: string | null }, rawUrl: string, footer: VideoReadyFooter, fullFilm: { text: string; html: string } | null): EmailFilme2412 | null {
+  if (!emailFilme2412Ligado(email)) return null
+  return emailFilme2412({
+    appUrl: APP_URL, videoId: typeof vid.id === 'string' ? vid.id : null, title: vid.title, topic: vid.topic, frameUrl: vid.thumbnail_url, rawUrl,
+    depois: `${fullFilm?.html ?? ''}${footer.html}
+    <p style="color:#94a3b8;font-size:13px;margin:18px 0 0">Post it somewhere? Paste the link in the app afterwards and you get +3 credits back.</p>
+    ${emailFooterHtml(userId, 'dark')}`,
+    depoisTexto: `${fullFilm?.text ?? ''}\nPost it somewhere? Paste the link in the app afterwards and you get +3 credits back.\n`,
+  })
+}
+
+async function sendEmail(to: string, userId: string, subject: string, text: string, html: string, ready?: { db: SupabaseClient; renderId: string; resendId?: string | null }): Promise<boolean> {
   try {
     const post = (key?: string) => fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -454,6 +467,7 @@ async function sendEmail(to: string, userId: string, subject: string, text: stri
       }),
     })
     const res = ready ? await sendReadyOnce(ready.db, userId, ready.renderId, post) : await post()
+    if (ready && res?.ok) ready.resendId = await idDoEnvio(res)
     return res?.ok === true
   } catch {
     return false
@@ -805,7 +819,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       }
       const { data: vid } = await admin
         .from('videos')
-        .select('id, status, video_url, final_video_url, title, topic, credits_used, duration, quality_mode')
+        .select('id, status, video_url, final_video_url, thumbnail_url, title, topic, credits_used, duration, quality_mode')
         .eq('user_id', userId)
         .eq('render_id', renderId)
         .maybeSingle()
@@ -829,9 +843,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,
           }) ? filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id }) : null
-          const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(`${APP_URL}/history?utm_source=stranded_ready`, fullFilm), readyHtml(`${APP_URL}/history?utm_source=stranded_ready`, userId, footer, fullFilm), { db: admin, renderId })
+          const novo2412 = readyMail2412(email, userId, vid, finalUrl, footer, fullFilm && filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id, dark: true }))
+          const envio: { db: SupabaseClient; renderId: string; resendId?: string | null } = { db: admin, renderId }
+          const ok = novo2412
+            ? await sendEmail(email, userId, novo2412.subject, novo2412.text, novo2412.html, envio)
+            : await sendEmail(email, userId, 'Your video is ready 🎬', readyText(`${APP_URL}/history?utm_source=stranded_ready`, fullFilm), readyHtml(`${APP_URL}/history?utm_source=stranded_ready`, userId, footer, fullFilm), envio)
           if (ok) {
-            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine, film15_full_offer: Boolean(fullFilm), film15_offer_version: fullFilm ? FILM_COMPLETE_VERSION : null, source_video_id: fullFilm ? vid.id : null } })
+            await admin.from('events').insert({ user_id: userId, name: READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: envio.resendId ?? null, email_version: novo2412 ? EMAIL_FILME_2412_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine, film15_full_offer: Boolean(fullFilm), film15_offer_version: fullFilm ? FILM_COMPLETE_VERSION : null, source_video_id: fullFilm ? vid.id : null } })
             ready++
             results.push({ generation: gen8, outcome: 'ready_email_sent' })
           } else results.push({ generation: gen8, outcome: 'ready_email_failed' })
@@ -1217,7 +1235,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
       const { data: vid } = await admin
         .from('videos')
-        .select('id, status, video_url, final_video_url, title, topic, credits_used, duration')
+        .select('id, status, video_url, final_video_url, thumbnail_url, title, topic, credits_used, duration')
         .eq('user_id', userId)
         .eq('render_id', renderId)
         .maybeSingle()
@@ -1243,9 +1261,13 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
         }
         const footer = readyFooterFor(prof, vid)
         const link = `${APP_URL}/history?utm_source=stranded_fast_ready`
-        const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer), { db: admin, renderId })
+        const novo2412 = readyMail2412(email, userId, vid, finalUrl, footer, null)
+        const envio: { db: SupabaseClient; renderId: string; resendId?: string | null } = { db: admin, renderId }
+        const ok = novo2412
+          ? await sendEmail(email, userId, novo2412.subject, novo2412.text, novo2412.html, envio)
+          : await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer), envio)
         if (ok) {
-          await admin.from('events').insert({ user_id: userId, name: FAST_READY_EVENT, session_id: genId, metadata: { render_id: renderId, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine } })
+          await admin.from('events').insert({ user_id: userId, name: FAST_READY_EVENT, session_id: genId, metadata: { render_id: renderId, resend_id: envio.resendId ?? null, email_version: novo2412 ? EMAIL_FILME_2412_VERSAO : null, footer: footer.kind, trial_door: footer.trialDoor, has_paid: typeof prof?.has_paid === 'boolean' ? prof.has_paid : null, subscriber: readyIsSubscriber(prof), cost: vid?.credits_used ?? null, credits_remaining: prof?.video_credits ?? null, ads_line: footer.adsLine } })
           fastReady++
           results.push({ generation: genId.slice(0, 8), outcome: 'fast_ready_email_sent' })
         }
