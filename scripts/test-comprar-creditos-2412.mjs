@@ -28,4 +28,9 @@ ok(/\.ct-buy-credits \{[^}]*color: var\(--rc-on-primary, var\(--on-accent, #0a0d
 ok(cc.includes('= saldoAntes()') && m.indexOf("setItem('kineo:saldo-antes-da-compra'") > m.indexOf('if (recarga?.qa) { setQaAviso(true); return }'), 'crédito que entra antes da volta também é contado')
 ok(!cc.includes('RECARGA_ASSINANTE_1111'), 'nenhuma quantidade fixa no aviso')
 ok(r('components/create/CreateNavConta.tsx').includes('<CompraConfirmada />'), 'o cabeçalho de todas as telas novas confirma a compra')
+const topo = r('components/fluxoA/Palco.tsx')
+ok(/compra && passo === 'Idea' && compra\.ideia\.length <= 1200 && <BuyCreditsLink/.test(topo) && r('components/fluxoA/FilmeNoFluxo.tsx').includes('compra={{ ideia: c.texto }}') && r('components/fluxoA/CartoonNoFluxo.tsx').includes('compra={{ ideia: k.idea, antes: k.guardarRascunho }}'), 'criar filme e cartoon: comprar no topo, só na etapa da ideia, e a ideia volta junto')
+const faixa = r('lib/kling4TrialNotice.ts').match(/KLING4_TRIAL_NOTICE_COPY = '([^']+)'/)?.[1] ?? ''
+ok(faixa && !/kling|gemini|seedance|omni/i.test(faixa), 'a faixa do filme grátis não cita motor')
+for (const l of ['he', 'mais/de', 'mais/es', 'mais/fr', 'mais/it', 'mais/nl', 'mais/pl', 'mais/ru']) ok(r(`lib/ui/interface/${l}.ts`).includes(`'${faixa}':`), `a faixa tem tradução em ${l}`)
 console.log(ruins ? `${ruins} falha(s)` : 'tudo certo'); process.exit(ruins ? 1 : 0)

@@ -29,7 +29,7 @@ main.fa.fa::before { content:none; }
 .fa .fa-menu { display:flex; gap:clamp(20px,2vw,34px); min-width:0; }
 .fa .fa-menu a { display:inline-flex; align-items:center; min-height:44px; color:var(--ink)!important; font-size:17px; font-weight:500; letter-spacing:-.015em; text-decoration:none; opacity:.72; transition:opacity .3s; }
 .fa .fa-menu a:is(:hover,[aria-current]) { opacity:1; }
-.fa .fa-menu a[aria-current] { box-shadow:inset 0 -2px var(--luz); }
+.fa .fa-menu a[aria-current] { background:linear-gradient(var(--luz),var(--luz)) 50% 100%/100% 2px no-repeat; }
 .fa .fa-passo { position:absolute; z-index:19; top:var(--barra); inset-inline:var(--g); height:38px; display:flex; align-items:center; gap:16px; color:var(--soft); font-size:15px; font-weight:500; white-space:nowrap; }
 .fa .fa-passo button { min-height:38px; padding:0; border:0; background:none; color:var(--ink); font-size:15px; font-weight:600; cursor:pointer; }
 .fa .fa-passo button:hover { color:var(--luz); }
@@ -200,6 +200,9 @@ main.fa.fa::before { content:none; }
   .fa .fa-passo { gap:12px; font-size:14px; }
   .fa .fa-passo b { width:16px; }
   .fa .fa-direita { gap:4px; }
+  .fa .fa-topo:has(.ct-buy-credits) .fa-marca span:last-child { display:none; }
+  .fa .fa-topo .fa-direita .ct-buy-credits.ct-buy-credits.ct-buy-credits { padding-inline:14px; font-size:13px; }
+  .fa .fa-topo .ct-buy-credits.ct-buy-credits .kineo-bolt { display:none; }
   .fa .fa-planos { font-size:14px; }
   .fa .fa-coluna, .fa[data-fa-tela=idea] .fa-coluna { grid-column:1; grid-row:2; max-width:none; padding:14px var(--g) max(22px,env(safe-area-inset-bottom)); gap:14px; align-self:end; }
   .fa .fa-baralho { grid-column:1; grid-row:1; padding:8px 0 0; gap:12px; }

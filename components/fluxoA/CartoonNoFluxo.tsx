@@ -183,7 +183,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
     fundo={<Fundo filme={tela === 'idea' && !anterior ? filmeDaCena(cena, celular) : retrato} apagado={tela !== 'idea' || Boolean(anterior)} />}
     dados={{ 'data-create-shell': 'cartoon', 'data-caixa-nova-tela': '', 'data-kids-cartoon': 'template', 'data-stage': k.stage, 'data-cartoon-etapa': revisando ? 'review' : k.renderView ? 'render' : 'idea' }}>
     <style dangerouslySetInnerHTML={{ __html: CARTOON_CAIXA_CSS + (k.renderView ? KIDS_TEMPLATE_CSS : '') }} />
-    <Topo produto="cartoon" passo={passo} voltar={revisando ? { Idea: k.backToIdea } : undefined} visitante={k.visitante} />
+    <Topo produto="cartoon" passo={passo} voltar={revisando ? { Idea: k.backToIdea } : undefined} visitante={k.visitante} compra={{ ideia: k.idea, antes: k.guardarRascunho }} />
 
     {k.renderView ? <div className="fa-sala">{k.estreia}</div> : <>
       {tela === 'cast' && <div className="fa-elenco" ref={elenco} data-ocupado={k.busy || undefined}><CartoonCast cast={k.characters} selected={k.character} busy={k.busy} choose={escolherPersonagem} foto={retratoGrande} /></div>}

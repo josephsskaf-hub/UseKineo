@@ -6,6 +6,7 @@ import { comNumeros, useFluxoCopy } from './useFluxoCopy'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import SiteSettingsMenu from '@/components/SiteSettingsMenu'
 import CreateNavConta from '@/components/create/CreateNavConta'
+import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
 import { useMovimento } from '@/components/homeZero/emCena'
 import type { ChipDaCaixa } from '@/components/create/CaixaDeCriar'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -51,15 +52,16 @@ export function Menu({ produto, visitante = false }: { produto?: LugarNoMenu; vi
   </nav>
 }
 
-/** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles. */
-export function Topo({ produto, passo, voltar, visitante = false, semConta = false }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean }) {
+/** `semConta`: a casca do painel já traz o saldo e a conta; aqui fica só o lugar deles.
+    `compra`: a ideia volta com a pessoa depois do pagamento. O botão só entra na etapa da ideia, e o servidor decide quem vê. */
+export function Topo({ produto, passo, voltar, visitante = false, semConta = false, compra }: { produto?: LugarNoMenu; passo?: PassoDoFluxo; voltar?: Partial<Record<PassoDoFluxo, () => void>>; visitante?: boolean; semConta?: boolean; compra?: { ideia: string; antes?: () => void } }) {
   const t = useFluxoCopy()
   return <>
     <header className="fa-topo" data-conta={visitante ? undefined : ''}>
       <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
       <Menu produto={produto} visitante={visitante} />
       <div className="fa-direita">
-        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <CreateNavConta />}
+        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <>{compra && passo === 'Idea' && compra.ideia.length <= 1200 && <BuyCreditsLink surface={`create_${produto}_top`} variant="header" idea={compra.ideia.trim() || null} onOpen={compra.antes} />}<CreateNavConta /></>}
       </div>
     </header>
     {passo && passo !== 'Idea' && <Regua passo={passo} voltar={voltar} />}

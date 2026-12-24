@@ -51,7 +51,7 @@ html .klp:where(.vit).edition-home > nav .nav-right .btn{background:var(--sp-pap
 .klp:where(.vit) .nav-login{display:inline-flex;align-items:center;height:40px;font-size:14px;font-weight:650;color:var(--txt);white-space:nowrap;transition:color var(--dur-fast) ease}
 .klp:where(.vit) .nav-login:hover{color:var(--blue)}
 .klp:where(.vit) .nav-right > .btn-w{height:40px;line-height:1}
-.klp:where(.vit) .nav-right .appearance-icon{width:40px;height:40px;border-color:var(--line);background:none;color:var(--txt)}
+.klp:where(.vit) .nav-right .appearance-icon{width:44px;height:44px;border-color:transparent;background:none;color:var(--txt)}
 .klp:where(.vit) .nav-right{display:flex;align-items:center;gap:14px}
 .klp:where(.vit) .nav-toggle-wrap{display:none}
 .klp:where(.vit) .nav-toggle-input{position:absolute;inset:0px;width:44px;height:44px;opacity:0;margin:0px;cursor:pointer;z-index:2}

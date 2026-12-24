@@ -279,7 +279,7 @@ html{scroll-behavior:smooth}
 .klp .nav-login:hover{color:var(--blue)}
 .klp .nd-more{min-width:190px} /* KINEO-MENU-4-MAIS-1211 [CEO 12/11, tarefa 4 do fundador "design mais bonito"; opção C da imagem div1-t4-decisao-ABC.png — a escolha final é do fundador] */
 .klp .nav-right>.btn-w,.klp .nav-right .nav-dashboard{height:40px;line-height:1} /* KINEO-HOME-TOPO-0511 */
-.klp .nav-right .appearance-icon{width:40px;height:40px;border-color:var(--line);background:transparent;color:var(--txt)} /* KINEO-HOME-TOPO-0511 — o presente, na altura dos botões */
+.klp .nav-right .appearance-icon{width:44px;height:44px;border-color:transparent;background:transparent;color:var(--txt)} /* KINEO-HOME-TOPO-0511 — o presente, na altura dos botões */
 .klp [data-kineo="caixa-presente"] [role="dialog"]{margin-top:6px;padding:8px}
 .klp [data-kineo="caixa-presente"] [role="dialog"] a{padding:10px 12px}
 .klp [data-kineo="caixa-presente"] [role="status"]{padding:6px 12px 4px} /* KINEO-HOME-TOPO-0511 — a home zera margem e recuo de tudo em .klp * */
