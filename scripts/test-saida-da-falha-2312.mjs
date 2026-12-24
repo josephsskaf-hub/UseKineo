@@ -12,8 +12,9 @@ const modulo = s => { const m = { exports: {} }; new Function('module', 'exports
 
 async function confere({ lib, tela, politica, rota }) {
   const L = modulo(lib), { unavailableFilm } = modulo(politica)
+  // PEDIDO-FECHADO-2412: the route now answers with the real reason; a tab opened before the change can still hold the old sentence.
   const fechada = 'This AI generation was safely closed. Please start a new one.'
-  assert.ok(rota.includes(fechada), 'the route still answers with this sentence')
+  assert.ok(!rota.includes(fechada) && rota.includes('respostaDoPedidoFechado('), 'the route answers with the real reason')
   assert.ok(L.pedidoSemMotor(unavailableFilm.error) && !L.pedidoSemMotor(fechada) && !L.pedidoSemMotor(null))
   const novas = [L.fraseDaFalha(fechada), L.fraseDaFalha(unavailableFilm.error), 'Your text is still here.']
   assert.ok(novas.every(f => !/safely closed|Gemini|Kling/.test(f)))

@@ -28,7 +28,7 @@ import FalaLongaGratis from '@/components/create/FalaLongaGratis' // FALA-GRATIS
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
-import { falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
+import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
@@ -2575,7 +2575,8 @@ export default function GenerateClient({
   const approvedCompletionRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — armed only by review's Generate click
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
   const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
-  const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration } | null>(null) // FALA-GRATIS-ANTES-2312
+  const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration; recusada?: boolean } | null>(null) // FALA-GRATIS-ANTES-2312
+  const textoRecusadoRef = useRef<{ texto: string; geracao: string } | null>(null) // PEDIDO-FECHADO-2412 — o texto exato que o servidor mediu e recusou
   const estornoDaFalaRef = useRef(0) // KINEO-DIALOGO-VIRA-FALA-2412
   const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; devolvido: EstornoDaFala2412; filme?: string } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
@@ -8903,6 +8904,26 @@ export default function GenerateClient({
     if (voiceMode === 'characters' && voiceAvailableForFilm(segundos, texto)) return null
     return falaLongaDoGratis(texto, language)
   }
+  // PEDIDO-FECHADO-2412 — o servidor mediu a voz, passou de 15 s e devolveu os créditos: a mesma folha do encurtador, com o mesmo texto. Nada sai sem o clique.
+  function falaRecusadaAgora(): FalaLongaDoGratis | null {
+    const f = qualityFailure, recusado = textoRecusadoRef.current
+    if (!shortNarrationExit(f, 'en') || !f || !recusado || recusado.geracao !== f.generationId || mode !== 'cinematic_ai' || kidsCartoonId) return null
+    if (generationAttemptRef.current && generationAttemptRef.current !== f.generationId) return null
+    if (voiceMode === 'characters' && voiceAvailableForFilm(SEEDANCE_SHORT_SECONDS, recusado.texto)) return null
+    return falaDaRecusa(recusado.texto, language, { segundos: f.narrationSeconds, palavras: f.suggestedWords })
+  }
+  function encurtarDepoisDaRecusa() {
+    const fala = falaRecusadaAgora(), texto = textoRecusadoRef.current?.texto
+    if (!fala || !texto) return
+    qualityFailureRef.current = null
+    setQualityFailure(null)
+    setQualityFailureExit(null)
+    setGenerationId(null)
+    generationAttemptRef.current = null
+    composeStartedRef.current = false
+    pararNaCaixa(texto)
+    setFalaGratis({ fala, texto, segundos: SEEDANCE_SHORT_SECONDS as Duration, recusada: true })
+  }
   async function encurtarFalaDoGratis(): Promise<string | null> {
     if (!falaGratis) return null
     const { res, data } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
@@ -10988,6 +11009,7 @@ export default function GenerateClient({
           break
         }
         if (reconnectAttempt > 0 && res.ok) setError(null)
+        if (!res.ok && data?.reason === 'narration_over_short_clip') textoRecusadoRef.current = { texto: trimmed, geracao: cinematicGenerationId } // PEDIDO-FECHADO-2412
         setRecusaResposta(!res.ok ? data : null) // KINEO-RECUSA-BOTAO-3110 — o corpo da recusa (com `fix`) para o botão de 1 clique
         // PUSH #96 — the phase effect only records that an attempt reached
         // `failed`; it carries no HTTP status and no machine-readable reason,
@@ -15784,7 +15806,7 @@ export default function GenerateClient({
       )}
       {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} devolvido={semDialogo.devolvido} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
-      {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
+      {falaGratis && <FalaLongaGratis recusada={falaGratis.recusada} fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
       {/* KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — links are input guidance, not a failed film. */}
       {(scriptLinkRejected || isStandaloneHttpUrl(prompt)) && (
@@ -18709,7 +18731,8 @@ export default function GenerateClient({
             </section>
           )}
 
-          {phase === 'failed' && qualityFailure ? <VideoQualityFailurePanel failure={qualityFailure} exit={qualityFailureExit} onEdit={editAfterQualityFailure} /> : null}
+          {phase === 'failed' && qualityFailure ? <VideoQualityFailurePanel failure={qualityFailure} exit={qualityFailureExit} onEdit={editAfterQualityFailure}
+            shorten={falaRecusadaAgora() ? { label: roteiroCopy('gratisEncurtar'), onClick: encurtarDepoisDaRecusa } : null} /> : null}
 
           {showGenericFailure && (sinalDaFalha?.freeFilmRefused
             ? <FreeFilmNotice language={capacityLocale} plansHref={`${withIntentCampaign('/pricing')}#plans`} /> // KINEO-AVISO-GRATIS-2212

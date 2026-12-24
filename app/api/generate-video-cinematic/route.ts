@@ -384,6 +384,8 @@ import { cobrirFalaComImagem, SEEDANCE_COBRE_VARIACAO } from '@/lib/cinematic/se
 import { faixaDoEscritorNoLugar } from '@/lib/cinematic/escritorNoLugar' // KINEO-MONUMENTO-2026-10-13 (escritor) — KINEO-ESCRITOR-MONUMENTO-2026-10-13
 import { classifyEngineFit } from '@/lib/engineFit'
 import { FalQueueSubmitError, submitFalQueueOnce } from '@/lib/falQueue'
+import { fechadoPorSaldo, pedidoAindaVivo, respostaDoPedidoFechado } from '@/lib/cinematic/pedidoFechado2412' // PEDIDO-FECHADO-2412
+import { lerPedido2412 } from '@/lib/cinematic/pedidoFechado2412Server' // PEDIDO-FECHADO-2412
 import {
   acquireCinematicClaim,
   cinematicClaimId,
@@ -1936,6 +1938,14 @@ async function manipularPost(req: NextRequest) {
       },
     })
 
+    // PEDIDO-FECHADO-2412 — a tela reconectou com um pedido que o servidor já fechou: a resposta é o motivo verdadeiro, antes de qualquer portão.
+    const pedido2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
+    const responderFechado2412 = (motivo: string) => { // PEDIDO-FECHADO-2412
+      const c = ctxDespacho(); c.userId = user.id; c.generationId = generationId; c.claimId = cinematicClaimId(user.id, generationId) // PEDIDO-FECHADO-2412
+      const r = respostaDoPedidoFechado({ generationId, resolutionReason: motivo }) // PEDIDO-FECHADO-2412
+      return NextResponse.json(r.body, { status: r.status }) // PEDIDO-FECHADO-2412
+    } // PEDIDO-FECHADO-2412
+    if (pedido2412?.status === 'released' && !fechadoPorSaldo(pedido2412.resolutionReason)) return responderFechado2412(pedido2412.resolutionReason) // PEDIDO-FECHADO-2412
     // sprint-v1v4 #20 — `let` porque o guard de narracao abaixo pode trocar um
     // alvo FANTASMA (duracao que nenhum botao da tela oferece, tipicamente 45)
     // pela maior duracao real que a narracao enche, em vez de recusar a pessoa.
@@ -2854,6 +2864,12 @@ ${prompt}`) } catch { return null } })()
     // não há consulta nova nenhuma: quem tem saldo não paga nada por isto.
     let hold: UnsettledHold = EMPTY_HOLD
     let liveRelease: LiveHoldRelease = NO_LIVE_RELEASE
+    // PEDIDO-FECHADO-2412 — o crédito DESTE pedido está voltando agora: o saldo lido é o de antes da volta. Espera, em vez de abrir os planos.
+    if (balance < cost && pedido2412?.status === 'pending' && pedidoAindaVivo(pedido2412.startedAt, Date.now()) && !(await geracaoJaDebitada(user.id, generationId))) { // PEDIDO-FECHADO-2412 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
+      const agora2412 = await lerPedido2412(user.id, generationId) // PEDIDO-FECHADO-2412
+      if (agora2412?.status === 'released' && !fechadoPorSaldo(agora2412.resolutionReason)) return responderFechado2412(agora2412.resolutionReason) // PEDIDO-FECHADO-2412
+      if (agora2412?.status === 'pending') return NextResponse.json({ error: 'This AI generation is still being settled.', pending: true, retry_after_ms: 2500 }, { status: 409 }) // PEDIDO-FECHADO-2412
+    } // PEDIDO-FECHADO-2412
     const reconexaoDoMesmoFilme = balance < cost && await geracaoJaDebitada(user.id, generationId) // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
     const saldoDaReconexao = balance // KINEO-RECONEXAO-MESMO-FILME-2026-10-13 — o saldo real volta logo depois dos dois portões
     if (reconexaoDoMesmoFilme) { balance = cost; console.info('[cinematic] reconexão da mesma geração já debitada — portão de saldo pulado') } // KINEO-RECONEXAO-MESMO-FILME-2026-10-13
@@ -3374,10 +3390,7 @@ ${prompt}`) } catch { return null } })()
         if (typeof gravarSeloDoFilmeGratis2511 === 'function') await gravarSeloDoFilmeGratis2511(cinematicAdmin, { jobId: generationId, userId: user.id, marker }) // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1] — o evento diz o motor e o custo de quem entregou; sem Gemini, nada
       }
       if (claim.status === 'released') {
-        return NextResponse.json(
-          { error: 'This AI generation was safely closed. Please start a new one.' },
-          { status: 409 },
-        )
+        return responderFechado2412(claim.resolutionReason) // PEDIDO-FECHADO-2412
       }
       if (claim.status === 'settled') await audioNoClique(response) // KINEO-FILME-RAPIDO-1710 — replay de um despacho já liquidado: a reserva por geração não repete
       if (claim.status === 'settled') return NextResponse.json(response)
@@ -3455,10 +3468,7 @@ ${prompt}`) } catch { return null } })()
       )
     }
     if (acquired.kind === 'released') {
-      return NextResponse.json(
-        { error: 'This AI generation was safely closed. Please start a new one.' },
-        { status: 409 },
-      )
+      return responderFechado2412(acquired.claim.resolutionReason) // PEDIDO-FECHADO-2412
     }
     if (acquired.kind === 'replay') {
       return settleDebitAndRespond(acquired.claim, acquired.response)
