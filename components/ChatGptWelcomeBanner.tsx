@@ -17,7 +17,7 @@
 // usa o teto canônico do Studio, mostra comprimento/excesso e só encurta após
 // o clique explícito da pessoa.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import styles from './ChatGptWelcomeBanner.module.css'
 import { trackEvent } from '@/lib/analytics'
 import {
@@ -28,6 +28,7 @@ import {
 } from '@/lib/growth/chatgptQuickstart'
 import {
   decideChatGptWelcome,
+  filmBeingMadeOwnsRoute,
   trialFirstDeliveryOwnsRoute,
 } from '@/lib/growth/chatgptWelcomeArbitration'
 import { formatLimitCounter, promptLimitState, trimPromptToLimit } from '@/lib/studioPromptLimit'
@@ -89,6 +90,8 @@ export default function ChatGptWelcomeBanner() {
   // no percurso do plugin) não vê a linha de oferta. As outras portas do ChatGPT seguem iguais.
   const pluginArrival = intentCampaign === 'kineo_chatgpt_plugin'
   const trialOwnsRoute = trialFirstDeliveryOwnsRoute(intentCampaign)
+  const pathname = usePathname()
+  const filmOwnsRoute = filmBeingMadeOwnsRoute(pathname)
 
   useEffect(() => {
     let dismissed = false
@@ -99,6 +102,7 @@ export default function ChatGptWelcomeBanner() {
     } catch { /* sem sessionStorage a faixa reaparece por navegação — chato, não grave */ }
 
     const decision = decideChatGptWelcome({
+      pathname,
       intentCampaign,
       dismissed,
       firstTouchIsChatGpt: firstTouchIsChatGpt(),
@@ -111,13 +115,13 @@ export default function ChatGptWelcomeBanner() {
       sessionStorage.setItem(SHOWN_EVENT_KEY, '1')
     } catch { /* analytics best effort */ }
     void trackEvent('chatgpt_welcome_banner_shown', { variant: CHATGPT_QUICKSTART_VARIANT })
-  }, [intentCampaign])
+  }, [intentCampaign, pathname])
 
   // Query-only client navigation can reuse the dashboard layout. Keep this
   // render guard synchronous so the Quickstart never flashes over a reserved
   // first-delivery route while the effect catches up.
   // KINEO-PLUGIN-SEM-PROMO-2026-10-05 — quem chega pelo app do ChatGPT já tem o roteiro no Studio: sem o card de oferta.
-  if (trialOwnsRoute || !show || pluginArrival) return null
+  if (trialOwnsRoute || filmOwnsRoute || !show || pluginArrival) return null
 
   return (
     <ChatGptWelcomeCard

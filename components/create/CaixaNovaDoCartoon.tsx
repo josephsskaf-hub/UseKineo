@@ -22,6 +22,7 @@ import SubscriberUpgradeNudge from '@/components/billing/SubscriberUpgradeNudge'
 import { trackClosedEvent, trackEvent } from '@/lib/analytics'
 import { CARTOON_IDEA_MAX_CHARS, CARTOONS_DA_FILEIRA, CREATE_EVENTS } from '@/lib/create/tabs'
 import { CAIXA_NOVA_CARTOON_CONFIANCA, CAIXA_NOVA_CARTOON_PLACEHOLDER, CAIXA_NOVA_EXEMPLOS_DICA, CAIXA_NOVA_EXEMPLOS_TITULO, CAIXA_NOVA_TITULO } from '@/lib/create/caixaNovaTexto'
+import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, type KidsIdeaId, type KidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
@@ -317,7 +318,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
       ) : null}
     </div>
     : <div className="cx-debaixo">
-      {k.semPlano && k.filmeGratis && !k.visitante ? <p className="cx-gratis" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link className="cx-link" href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta} →</Link></p> : null}
+      {k.semPlano && k.filmeGratis && !k.visitante ? <p className="cx-gratis" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link className="cx-link" href={CARTOON_FREE_FILM_HREF} onClick={event => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }); k.openFreeFilm(event) }}>{k.t.freeFilmCta} →</Link></p> : null}
       {k.episodioGratis}
     </div>
 

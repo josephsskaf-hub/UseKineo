@@ -1,4 +1,4 @@
-import { readUnpaginated } from '@/lib/supabase/readAll'
+import { readAll } from '@/lib/supabase/readAll'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
@@ -67,18 +67,12 @@ export const maxDuration = 60
 const MAX_PER_RUN = 100
 
 /**
- * Página lida do banco ANTES do filtro — deliberadamente muito maior que
- * MAX_PER_RUN, e a 2ª passada da revisão é a razão. Com os dois iguais, a
- * página (ordenada por trial_ends_at ASC) e o filtro brigavam: um trial que
- * estourou o TETO no dia 1 tem trial_ends_at no FUTURO, então ele ordena por
- * ÚLTIMO — e com >100 trials abertos ele cairia fora da página e só seria
- * processado quando o relógio dele vencesse, dias depois. Justo a pessoa que
- * consumiu os 40 créditos em um dia, isto é, o lead mais quente do funil, seria
- * a última a receber o e-mail de resgate. O teto que importa é o de ESCRITAS
- * (MAX_PER_RUN); ler 1000 linhas de 4 colunas de uma tabela com ~950 perfis é
- * de graça.
+ * The cohort is read to the end, page by page. Rows that never had a clock
+ * (trial_ends_at null) come first in this order and are kept forever, so a
+ * single page of 1000 filled up with them and no finished trial was read again.
+ * The limit that matters is the one on WRITES (MAX_PER_RUN), applied after the
+ * filter.
  */
-const COHORT_PAGE = 1000
 
 // Fail-closed cron auth (KINEO-CRON-FAILCLOSED-2026-07-27 pattern).
 function isAuthorized(req: NextRequest): boolean {
@@ -161,15 +155,15 @@ export async function GET(req: NextRequest) {
   const cohortSelect = 'id, trial_status, trial_ends_at, trial_credits_used'
   const terminalFilter = `(${TRIAL_TERMINAL_STATUSES.join(',')})`
   const readCohort = () =>
-    db
+    readAll(() => db
       .from('profiles')
       .select(cohortSelect)
       .not('trial_status', 'is', null)
       .not('trial_status', 'in', terminalFilter)
-      .order('trial_ends_at', { ascending: true, nullsFirst: true })
-      .limit(COHORT_PAGE)
+      .order('trial_ends_at', { ascending: true, nullsFirst: true }), { route: '/api/cron/trial-downgrade', table: 'profiles' })
+        .catch((e: unknown) => ({ data: null, error: { message: e instanceof Error ? e.message : String(e) } }))
 
-  const { data: openTrials, error } = await readUnpaginated(readCohort(), { route: '/api/cron/trial-downgrade', table: 'profiles' })
+  const { data: openTrials, error } = await readCohort()
 
   if (error) {
     console.error('[trial-downgrade] cohort query failed:', error.message)
@@ -255,7 +249,6 @@ export async function GET(req: NextRequest) {
     due: due.length,
     processed: ids.length,
     deferred: due.length - ids.length,
-    page_full: open.length >= COHORT_PAGE,
     downgraded,
     converted,
     credits_revoked: creditsRevoked,
