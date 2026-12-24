@@ -254,6 +254,9 @@ html body [data-dashboard-moldura][data-dashboard-moldura]:has(.la) { position:r
 .la .la-ficha p { max-width:62ch; padding-block-end:14px; color:var(--ink); white-space:pre-line; overflow-wrap:anywhere; }
 .la .la-ficha b { color:var(--soft); font-weight:500; }
 
+.la .la-completo { position:relative; z-index:1; max-width:620px; }
+.la .la-sessao > .la-completo { margin-block-start:26px; }
+.la .la-completo + .la-todos { margin-block-start:clamp(44px,6vh,72px); }
 .la .la-sessao > :is(.la-ep2,.la-fila) { margin-block-start:clamp(34px,6vh,64px); }
 .la .la-depois { margin-block-start:clamp(34px,6vh,64px); }
 .la .la-depois:empty { display:none; }
