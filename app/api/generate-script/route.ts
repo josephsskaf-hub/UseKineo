@@ -7,7 +7,7 @@ import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-01
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { openai, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
-import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
+import { bichoFalaLigado2412, bichoNoFilme2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { pedeUmPersonagem2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -516,7 +516,7 @@ export async function POST(req: NextRequest) {
     // volta 4; o cliente só com a chave própria (CLIENTE_FALA_NO_ROTEIRO, nasce 'off') e sempre com a régua POSITIVA (dialogue_rule 'client' = a casa no ensaio dela). ═══
     if (lerVoiceMode(body.voice_mode) === 'characters' && language === 'en' && characterVoiceAvailable(alvoSegundos, language, topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language }), Boolean(body.kids_cartoon), '', typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email)) && !hasViralMarkers(topic) && reguaDoDialogo2511(user.email, body.dialogue_rule) !== null) {
       // KINEO-BICHO-FALA-2412 — a chave da conta (só a casa) abre o desenho e o bicho, com UM personagem por filme; sem ela, o de sempre
-      const umPersonagem2412 = typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email) && pedeUmPersonagem2412(topic, drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })))
+      const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
       const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, ...(umPersonagem2412 ? { umPersonagem: true } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511) => {
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0 }) as { choices?: Array<{ message?: { content?: string | null } }> }
         return c.choices?.[0]?.message?.content ?? null } })
