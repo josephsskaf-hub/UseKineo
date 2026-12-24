@@ -24,7 +24,7 @@ import { ADS_VISIVEL, CLIP_VISIVEL } from '@/lib/produtosVisiveis' // KINEO-ESCO
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import FilmVoicePicker from '@/components/studio/FilmVoicePicker'
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
-import { characterVoiceAvailable, previewStyle, previewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
+import { characterVoiceAvailable, drawnFilm2412, previewStyle, previewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
 import FilmStylePicker from '@/components/studio/FilmStylePicker'
 
 import Kling4PaidNotice, { useKling4PaidAvailability } from '@/components/Kling4PaidNotice'
@@ -403,7 +403,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     fetch('/api/me/credits', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (alive) { setKineo1Flag(d?.kineo1 === true ? true : d?.kineo1 === false ? false : null); if (typeof d?.hasPaid === 'boolean') setContaPaga(d.hasPaid); if (d?.estrela === true) setEstrelaOk(true); if (d?.parceiro === true) setParceiro(true) } return d }) // KINEO-ENTRADA-SEEDANCE15 · KINEO-ESTRELA-DO-FILME-2026-09-29 (flag estrela) · KINEO-S25-ABRE-2026-10-06 (flag s25Liberado) · KINEO-PARCEIRO-ABRE-TUDO-2026-10-09 (flag parceiro)
-      .then((d) => { if (alive && typeof d?.credits === 'number') setBalance(d.credits); if (alive && d?.avatar === true) setAvatarOn(true); if (alive && d?.seedance15 === true) setSeedance15Ok(true); if (alive && d?.curtas === true) setCurtasOk(true); if (alive && typeof d?.plan === 'string') setPlan(d.plan) })
+      .then((d) => { if (alive && typeof d?.credits === 'number') setBalance(d.credits); if (alive && d?.avatar === true) setAvatarOn(true); if (alive && d?.seedance15 === true) setSeedance15Ok(true); if (alive && d?.curtas === true) setCurtasOk(true); if (alive && d?.cartoonTalk === true) setCartoonTalk(true); if (alive && typeof d?.plan === 'string') setPlan(d.plan) })
       .catch(() => {}) // saldo é enfeite: falhou, a tela segue como antes
       .finally(() => { if (alive) setFlagsProntas(true) }) // KINEO-ENTRADA-SEEDANCE15
     return () => { alive = false }
@@ -443,6 +443,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
   const [prompt, setPrompt] = useState('')
   const [filmLook, setFilmLook] = useState(initialFilmLook)
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode)
+  const [cartoonTalk, setCartoonTalk] = useState(false) // KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo
   const [filmLookChanged, setFilmLookChanged] = useState(false)
   const [originalIdea, setOriginalIdea] = useState<string | null>(null) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
   const linkOnlyInput = isStandaloneHttpUrl(prompt) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -927,7 +928,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     return p && prompt.trim() ? `${prompt.trim()}\n\n[camera: ${p.prompt}]` : prompt.trim()
   }, [prompt, preset])
   const restoredStyle = prompt.trim() === searchParams.get('prompt')?.trim() ? previewStyle(searchParams.get('preview_style')) : undefined
-  const voiceAvailable = Boolean(voiceMode) && characterVoiceAvailable(duration, language, finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook)
+  const voiceAvailable = Boolean(voiceMode) && characterVoiceAvailable(duration, language, finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook, false, '', cartoonTalk)
   useEffect(() => {
     if (!CHECKOUT_EDITOR_RETURN_1112 || !episodeActor || scriptMode === 'clip' || reviewParent) return
     const ownerId = episodeActor
@@ -1427,7 +1428,7 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
 
             {reviewStorageError && <p role="alert">{t('Your draft could not be saved in this tab. Copy your text before leaving.')}</p>}
             {reviewParent && !review && reviewLoadedFor !== null && <p role="status">This episode draft is unavailable in this tab. <Link href="/library">Back to Library</Link></p>}
-            {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} />}
+            {voiceMode && scriptMode !== 'clip' && <FilmVoicePicker value={voiceMode} onSelect={setVoiceMode} available={voiceAvailable} {...(cartoonTalk && drawnFilm2412(finalPrompt + '\n' + previewStyleCue(restoredStyle), filmLook) ? { drawn: true } : {})} />}
             {(filmLook || (publicQuickstartLook && chatGptQuickstart)) && scriptMode !== 'clip' && <FilmStylePicker look={filmLook} text={finalPrompt} onSelect={next => {
               setFilmLook(next)
               if (next !== filmLook) setFilmLookChanged(true)

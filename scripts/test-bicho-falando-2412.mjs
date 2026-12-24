@@ -1,0 +1,164 @@
+// KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala. Sem rede, sem banco, sem motor.
+//   A. a ideia com bicho, criatura, objeto ou gente desenhada vira um roteiro de UM personagem;  B. de ponta a ponta até o pedido falado, com o ensaio contando a fala;
+//   C. filhote, criança, dois personagens e figura conhecida não falam, também no desenho;  D. chave própria, só da casa: o cliente e o 'off' ficam como antes;
+//   E. a tela só muda para quem recebe o campo;  F. nada de lista de contas no navegador;  G. mutantes.
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import React from 'react'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+const ler = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n')
+const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
+const BICHO = 'lib/cinematic/bichoFala2412.ts', ESC = 'lib/cinematic/escritorDeDialogo2511.ts', VIRA = 'lib/cinematic/dialogoVira2412.ts', FALA = 'lib/cinematic/falaDosPersonagens2511.ts', VOZ = 'lib/cinematic/characterVoiceAvailable.ts'
+const ROTA = 'app/api/generate-video-cinematic/route.ts', ROT = 'app/api/generate-script/route.ts', SIMPLES = 'components/studio/StudioSimples.tsx', GER = 'app/(dashboard)/generate/GenerateClient.tsx', STU = 'app/(dashboard)/studio/StudioClient.tsx', PICK = 'components/studio/FilmVoicePicker.tsx', PEDIDO = 'lib/growth/studioSimples.ts'
+const CRED = 'app/api/credits/route.ts', ME = 'app/api/me/credits/route.ts', CRIA = 'app/(dashboard)/studio/create/page.tsx'
+const cap = (s) => s.replace(/^./, (c) => c.toUpperCase())
+// falas minhas: nenhum texto de cliente
+const FALAS = [['at the wooden dock', 'I found this shell first, my dear friend.'], ['holds the shell tight', 'Nobody ever gave me something this very nice.'], ['looks at the water', 'Fine. Maybe we can share it today.'], ['smiles at the sunset', 'It looks better with two of us.']]
+const bruto = (role, { name = '', look = '', gender = 'man', age = 45, falas = FALAS, outro = null } = {}) => { const n = name || cap(role.split(' ').pop())
+  return JSON.stringify({ speakers: [{ role, name, age, gender, look }, ...(outro ? [outro] : [])], shots: falas.map(([cue, line], i) => ({ cue: `${n} ${cue}`, lines: [{ speaker: outro && i % 2 ? outro.name || cap(outro.role) : n, line }] })) }) }
+
+const BONS = [ // ideia, papel, resto, o que a ficha diz, a espécie, tipo, a voz
+  ['An otter refuses to share a shell in a 3D cartoon', 'otter', { look: 'sleek brown fur and a red scarf' }, 'Otter, an adult male otter with sleek brown fur and a red scarf', 'otter', 'animal', /playful/],
+  ['Pixar style: a grumpy old owl hates the new neighbors', 'owl', { look: 'gray feathers and round glasses' }, 'Owl, a grumpy old male owl with gray feathers and round glasses', 'owl', 'animal', /older .*grumpy/],
+  ['3D cartoon: a fox named Rusty sells ice to a bear', 'fox', { name: 'Rusty', look: 'bright orange fur and a green vest' }, 'Rusty, an adult male fox with bright orange fur and a green vest', 'fox', 'animal', /ironic/],
+  ['3D cartoon: a sleepy cat runs a hotel', 'sleepy cat', { look: 'cream fur and a purple bow tie' }, 'Cat, a sleepy adult male cat with cream fur and a purple bow tie', 'cat', 'animal', /lazy/],
+  ['3D cartoon: a big bear bakes bread for the village', 'bear', {}, null, 'bear', 'animal', /deep|slow/],
+  ['3D cartoon: a mouse chef opens a bistro', 'mouse chef', { gender: 'woman', look: 'brown fur and a white hat' }, 'Chef, an adult female chef mouse with brown fur and a white hat', 'mouse', 'animal', /high|quick/],
+  ['3D cartoon: two robots fall in love in a junkyard', 'robots', { look: 'dented blue metal' }, 'Robot, a robot with dented blue metal', 'robot', 'criatura', /metallic/],
+  ['3D cartoon: a strawberry dreams of being famous', 'strawberry', { look: 'shiny red skin and tiny sunglasses' }, 'Strawberry, a strawberry with shiny red skin and sunglasses', 'strawberry', 'criatura', /cheerful/],
+  ['A skeleton runs a coffee shop, 3D animated', 'skeleton', { gender: 'unknown', look: 'white bones and a black apron' }, 'Skeleton, a skeleton with white bones and a black apron', 'skeleton', 'criatura', /adult/],
+  ['A lazy dragon guards a pizza oven, anime', 'dragon', {}, 'Dragon, a lazy dragon with a bright red scarf', 'dragon', 'criatura', /lazy/],
+  ['3D cartoon: a robot waiter hates the soup of the day', 'robot waiter', { gender: 'unknown', look: 'white shell and a blue light' }, 'Waiter, a waiter robot with white shell and a blue light', 'robot', 'criatura', /metallic/],
+  ['3D cartoon of a baker who finds a note', 'baker', { gender: 'woman', look: 'curly brown hair and a white apron' }, 'Baker, a 45-year-old female baker with curly brown hair and a white apron', 'baker', 'humano', /woman's voice/],
+]
+const RUINS = [ // ideia, papel, resto: ninguém fala
+  ['3D cartoon: a fox cub looks for its den', 'fox', {}], ['3D cartoon: a fox, still a cub, looks for its den', 'fox', {}], ['3D cartoon: a puppy opens a bakery', 'puppy', {}], ['3D cartoon: a baby dragon sneezes fire in the kitchen', 'dragon', {}],
+  ['3D cartoon: a little otter hides a shell', 'otter', {}], ['3D cartoon: a young owl learns to fly', 'owl', {}], ['3D cartoon: a kitten runs a hotel', 'kitten', {}], ['3D cartoon: a bear and its mom bake bread', 'bear', {}],
+  ['3D cartoon: a girl and a fox find a shell', 'fox', {}], ['3D cartoon: a child talks to a robot', 'robot', {}], ['3D cartoon: a boy of 9 bakes bread', 'baker', {}], ['3D cartoon: Mia, 12, trains a dog', 'dog', {}],
+  ['3D cartoon: a fox and a bear argue', 'fox', { outro: { role: 'bear', name: '', age: 40, gender: 'man', look: 'brown fur' } }],
+  ['3D cartoon: Elon Musk argues with a robot', 'robot', {}],
+  ['3D cartoon: a penguin on his first day of school', 'penguin', {}],
+  ['3D cartoon: a bear on his fifth birthday opens a gift', 'bear', {}],
+  ['3D cartoon: a dinosaur loses his first tooth at the lake', 'dinosaur', {}],
+  ['3D cartoon: a mouse in first grade hides the cheese', 'mouse', {}],
+  ['3D cartoon: a fox and his mother look for the den', 'fox', {}],
+  ['3D cartoon: an eagle learns to fly in the storm', 'eagle', {}],
+  ['3D cartoon: a duck called Donald in the city', 'duck', {}],
+  ['3D cartoon: Judy Hopps the rabbit in the city', 'rabbit', {}],
+  ['3D cartoon: a mouse like Mickey opens a shop in the city', 'mouse', {}],
+  ['3D cartoon: Snoopy the dog opens a shop in the city', 'dog', {}],
+]
+
+async function suite(change) {
+  const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : src)
+  const load = createOfflineLoader({ source: muda }), L = (f) => load('@/' + f)
+  const B = L(BICHO), E = L(ESC), V = L(VIRA), F = L(FALA), A = L(VOZ), P = L('lib/scriptParser.ts'), RU = L('lib/cinematic/referenciaUnica2411.ts'), EC = L('lib/cinematic/elencoCanonico0112.ts'), SS = L('lib/cinematic/sceneStyle.ts'), D = L('lib/cinematic/desenhoFichaRota0312.ts'), RP = L('lib/hollywood/realPeople.ts')
+  const escreve = async (ideia, raw, umPersonagem = true) => { const pedidos = []; const r = await E.escreverDialogo2511({ ideia, segundos: 15, regua: 'cliente', ...(umPersonagem ? { umPersonagem } : {}), chamar: async (c) => { pedidos.push(c); return raw } }); return { script: r.script, motivo: r.relato.motivo, pedidos } }
+  const filme = (script, ideia) => { const segs = P.parseUserScript(script).segments, texto = [script, ideia].join('\n'), estilizado = SS.deriveStyleAnchor(ideia, '', undefined).look !== 'photoreal'; return { segs, texto, estilizado, e: V.elencoDoDialogo2412(segs, texto, { estilizado }) } }
+
+  // ── A e B. a ideia boa fala, do roteiro ao pedido do motor ──
+  for (const [ideia, papel, resto, ficha, nucleo, tipo, voz] of BONS) {
+    const r = await escreve(ideia, bruto(papel, resto)); assert.ok(r.script, 'o escritor aceita: ' + ideia + ' → ' + r.motivo)
+    assert.equal(r.pedidos.length, 1, 'uma chamada só'); assert.ok(!r.script.includes('NARRATOR'), 'sem narrador')
+    const { segs, texto, estilizado, e } = filme(r.script, ideia); assert.ok('elenco' in e && estilizado, 'elenco: ' + ideia + ' ' + JSON.stringify(e))
+    const canon = EC.travarElencoCanonico(e.elenco, { textoDoPedido: texto, narracao: null, style: SS.deriveStyleAnchor(ideia, '', undefined), semContradicao: { intocaveis: [''] } }).elenco
+    igual(canon.map((c) => c.canonica), e.elenco.map((c) => c.canonica), 'a trava da espécie não reescreve a ficha: ' + ideia)
+    igual([canon.length, canon[0].nucleo, canon[0].tipo, canon[0].protagonista], [1, nucleo, tipo, true], 'um personagem, com a espécie e o tipo certos: ' + ideia)
+    if (ficha) assert.equal(canon[0].canonica, ficha)
+    const v = F.vozDaFicha2511(canon[0], true, true); assert.match(v, voz, 'a voz: ' + v); assert.match(v, /adult|older/, 'sempre voz de adulto'); assert.doesNotMatch(v, /accent|British|Morgan|celebrity|child|kid/i)
+    const snap = { version: 1, characters: canon, characterReferences: [{ nome: canon[0].nome, url: 'https://x.example/0.png' }], approvedStills: [], characterSheet: null, environmentSheet: null }
+    const adm = RU.admitirReferenciaComDesenho0312('public_humano', 'c@example.org', snap, { estilizado, textoDoFilme: texto }); assert.ok(adm?.referencia, 'o rosto guardado entra: ' + ideia + ' ' + JSON.stringify(adm))
+    assert.equal(D.decidirDesenhoFicha0312({ modo: 'internal', casaExata: true, estilizado, elenco: canon }).admissao, true, 'a folha do desenho aceita')
+    const vozes = segs.map((s) => s.voiceover), lidas = F.lerFalas2511(vozes, F.nomesDaFala2511([adm.referencia.nomes], canon), vozes.length); assert.ok('falas' in lidas, JSON.stringify(lidas))
+    assert.equal(F.admitirFalantes2511(lidas.falas, canon, canon.map((c) => [c.nome, c.nucleo]), true, true), null, 'o falante é admitido: ' + ideia)
+    const g = F.geminiFaladoDoKling4({ duration: 15, resolution: '720p', aspect_ratio: '9:16', image_urls: ['https://x.example/0.png'], multi_prompt: vozes.map((_, i) => ({ duration: [4, 4, 4, 3][i], prompt: 'Wide shot. @Image1 acts. Mouth closed, no speaking.' })) }, [adm.referencia.nomes[0]], lidas.falas, [v])
+    assert.ok('entrada' in g, 'o pedido sai falado: ' + JSON.stringify(g)); assert.ok(g.entrada.prompt.includes(' says: ') && g.entrada.prompt.includes(v) && /no narrator/.test(g.entrada.prompt), 'com a fala e a voz da ficha')
+    const ens = (bicho) => F.ensaioDaFala2611({ pedida: true, ligada: true, ingles: true, gemini: true, estilizado, mencionaPessoaReal: RP.mentionsRealPerson, descritos: [canon[0].nome], elenco: canon, falasDosPlanos: vozes, ...(bicho ? { bicho: true } : {}) })
+    igual([ens(true).veredito, ens(true).modo, ens(true).falantes], ['PASS', 'falado', [canon[0].nome]], 'o ensaio sem gasto conta a fala: ' + JSON.stringify(ens(true)))
+    if (tipo !== 'humano') igual([ens(false).veredito, ens(false).motivo], ['FAIL', 'sem_elenco'], 'e só com a chave')
+  }
+  { const p = (await escreve(BONS[0][0], bruto('otter'))).pedidos[0].messages[0].content; assert.ok(p.includes('"look"') && /one (?:grown-up )?character|exactly one|only one/i.test(p), 'o pedido quer um personagem, com aparência') }
+
+  // ── C. quem não fala ──
+  const motivos = []
+  for (const [ideia, papel, resto] of RUINS) { const r = await escreve(ideia, bruto(papel, resto)); assert.equal(r.script, null, 'não fala: ' + ideia); motivos.push(`${r.motivo} · ${ideia}`) }
+  if (process.env.VER) console.log(motivos.join('\n'))
+  for (const p of ['dog trainer', 'ship captain', 'cat lady', 'fishmonger', 'lion man', 'dragon slayer', 'robot engineer', 'pizza chef', 'truck driver']) assert.equal(B.bichoComOficio2412(p), false, 'é gente: ' + p)
+  for (const p of ['mouse chef', 'fox detective', 'robot waiter']) assert.equal(B.bichoComOficio2412(p), true, 'é o bicho: ' + p)
+  const s = (voiceover, pexelsQuery = '') => ({ voiceover, pexelsQuery }), el = (secs, est = true) => { const r = V.elencoDoDialogo2412(secs, secs.map((x) => x.pexelsQuery + ' ' + x.voiceover).join('\n'), { estilizado: est }); return r.motivo ?? 'fala' }
+  const raposa = 'Rusty, an adult male fox with orange fur', urso = 'Bruno, an adult male bear with brown fur', ana = 'Anna, a 40-year-old woman with red hair', beto = 'Bob, a 50-year-old man with a gray beard'
+  igual([el([s('Rusty: Hi there.', raposa)]), el([s('Rusty: Hi.', 'Rusty, an adult fox cub with orange fur')]), el([s('Rusty: Hi.', raposa), s('Bruno: Hey.', urso)]), el([s('Rusty: Hi.', raposa), s('Anna: Hey.', ana)], false), el([s('Anna: Hi.', ana), s('Bob: Hey.', beto)]), el([s('Anna: Hi.', ana), s('Bob: Hey.', beto)], false), el([s('Lily: Hi.', 'Lily, a 9-year-old girl with red hair')])],
+    ['fala', 'menor', 'muitos', 'muitos', 'muitos', 'fala', 'menor'], 'um personagem por filme; filhote e criança não falam; duas pessoas no realista seguem')
+  igual([el([s('Donald: Hi there.', 'Donald, an adult male duck with a blue hat')]), el([s('Rusty: It is my first day of school.', raposa)]), el([s('Anna: Hi. It is my first day of school.', ana), s('Bob: Hey.', beto)], false)], ['conhecida', 'menor', 'fala'], 'o roteiro colado tem as mesmas travas; gente no realista fica como hoje')
+  { const r = await escreve('3D cartoon: a duck sells hats in the city', bruto('duck', { name: 'Donald' })); assert.equal(r.script, null, 'nem o nome que o modelo escolheu') }
+  for (const [i, p] of [['3D cartoon: an owl teacher grades the homework at night', 'owl teacher'], ['3D cartoon: a duck sells hats in the city', 'duck'], ['3D cartoon: a goofy dog drives a taxi in the city', 'goofy dog']]) assert.ok((await escreve(i, bruto(p))).script, 'continua falando: ' + i)
+  { const f = (canonica, x = {}) => ({ nome: 'Mara', canonica, ...x }), falas = [[{ ref: 0, texto: 'We have to go now.' }]], adm = (c, est, bicho) => F.admitirFalantes2511(falas, [c], [['Mara']], est, bicho)
+    igual([adm(f('Mara, a 12-year-old girl'), true, true), adm(f('Mara, a 12-year-old girl'), true, false), adm(f('Mara, a 12-year-old girl'), false, false), adm(f('Mara, a 40-year-old woman'), true, true), adm(f('Mara, a fox cub with a red scarf', { tipo: 'animal' }), true, true)],
+      ['falante_menor', 'falante_menor', 'falante_menor', null, 'falante_menor'], 'a idade vale no desenho e no realista') }
+
+  // ── D. chave própria, só da casa ──
+  const CLI = 'cliente@example.org', CASA = L('lib/internalAccounts.ts'), casa = CASA.INTERNAL_EXACT_EMAILS[0]; assert.ok(CASA.contaDaCasaExata(casa), 'há conta da casa')
+  igual([B.BICHO_FALA_2412, B.DOIS_COM_BICHO_2412, B.bichoFalaLigado2412(CLI), B.bichoFalaLigado2412(null), B.bichoFalaLigado2412(casa), B.bichoFalaLigado2412(casa, 'off'), V.naoHumanoFala2412()], ['internal', 'off', false, false, true, false, false], 'as chaves')
+  assert.ok(!muda(VIRA, ler(VIRA)).includes('DESENHO_FICHA_ROTA_0312'), 'abrir a folha do desenho não abre a fala')
+  for (const [ideia, papel] of [['An otter refuses to share a shell', 'otter'], ['A dragon guards a pizza oven', 'dragon']]) igual([(await escreve(ideia, bruto(papel), false)).script], [null], 'sem a chave o bicho segue recusado: ' + ideia)
+  igual([E.pedeUmPersonagem2412('A baker finds a note', false), E.pedeUmPersonagem2412('A baker finds a note', true), E.pedeUmPersonagem2412('A fox finds a note', false), E.pedeUmPersonagem2412('A baker and her dog find a note', false)], [false, true, true, false], 'gente no realista usa o caminho de hoje')
+  const fala = (look, talk, texto = 'A baker finds a note', k = false) => A.characterVoiceAvailable(15, 'en', texto, look, k, '', talk)
+  igual([fala('animated3d', false), fala('anime', false), fala('photoreal', false), fala('animated3d', true), fala('anime', true), fala('photoreal', true), fala('animated3d', true, 'x', true), A.characterVoiceAvailable(35, 'en', 'x', 'animated3d', false, '', true), A.characterVoiceAvailable(15, 'es', 'x', 'animated3d', false, '', true)], [false, false, true, true, true, true, false, false, false], 'onde a fala abre')
+  igual([A.drawnFilm2412('x', 'animated3d'), A.drawnFilm2412('x', 'photoreal'), A.drawnFilm2412('3D cartoon: a fox', undefined)], [true, false, true], 'o que é desenho')
+  const rota = muda(ROTA, ler(ROTA)), rot = muda(ROT, ler(ROT)), LIG = "typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email)"
+  assert.equal(rot.split(LIG).length, 3, 'o escritor pergunta pela chave na porta e no modo'); assert.ok(rot.includes('...(umPersonagem2412 ? { umPersonagem: true } : {})'))
+  assert.ok(rota.includes(`${LIG} ? { bicho: true } : {}`), 'o ensaio conta o bicho só com a chave'); assert.ok(rota.includes(`${LIG} ? { estilizado: drawnFilm2412(`), 'o elenco sabe que é desenho só com a chave')
+  for (const f of [CRED, ME]) assert.ok(muda(f, ler(f)).includes('...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})'), 'o cliente não recebe o campo: ' + f)
+  assert.ok(muda(CRIA, ler(CRIA)).includes('{...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})}'), 'a tela de criação recebe do servidor')
+
+  // ── E. a tela só muda com o campo ──
+  const sim = muda(SIMPLES, ler(SIMPLES))
+  assert.ok(sim.includes("const drawnLook = cartoonTalk && showFilmStyle") && sim.includes("if (next !== 'photoreal' && !cartoonTalk) switchToNarrator(") && sim.includes("d?.cartoonTalk === true) setCartoonTalk(true)") && sim.includes("dialoguePreset ? drawnLook ?? 'photoreal' :"), 'a caixa mantém o desenho só com o campo')
+  assert.ok(muda(GER, ler(GER)).includes("cartoonTalk = false,") && muda(STU, ler(STU)).includes("d?.cartoonTalk === true) setCartoonTalk(true)"), 'fechado por padrão')
+  assert.ok(muda(PICK, ler(PICK)).includes('drawn = false }'), 'o texto de sempre é o padrão')
+
+  // a caixa REAL, clicada: com o campo, o desenho escolhido fica e o pedido sai de desenho, 15 s, em inglês e com fala; sem o campo, a fala pede Realistic como hoje
+  if (!change || [SIMPLES, PICK, VOZ, PEDIDO].includes(change[0])) for (const [talk, look] of [[true, 'Cartoon'], [true, 'Anime'], [true, 'Realistic'], [false, 'Cartoon']]) {
+    const fontes = change ? { [change[0]]: muda(change[0], ler(change[0])) } : {}
+    const t = abrir({ credito: { credits: 200, balance: 200, plan: 'pro', hasPaid: true, ...(talk ? { cartoonTalk: true } : {}) }, fontes }), Tela = t.m('components/create/StudioNaMoldura').default, botao = (n) => (p, tag) => tag === 'button' && t.texto(p.children) === n
+    await t.montar(React.createElement(Tela, { caixaNova: true, showFilmStyle: true, showRecreate: false, motor: 'seedance', campanha: 'studio_simple', ideiaInicial: 'An otter refuses to share a shell with a friend' }))
+    const marcado = () => ['Realistic', 'Cartoon', 'Anime', 'Narrator', 'Characters talk'].filter((n) => t.achar(botao(n))[0]?.props['aria-pressed'] === true).join('+')
+    await t.clicar(botao(look), look); await t.clicar(botao('Characters talk'), 'fala')
+    const fica = talk ? look : 'Realistic'; assert.equal(marcado(), fica + '+Characters talk', `${talk} ${look}`)
+    const tudo = t.texto(t.um((p) => p.className === 'film-voice-picker' || /voice/i.test(p.className ?? '') && p.role === 'group', 'seletor')); assert.equal(/one character/.test(tudo), talk && look !== 'Realistic', 'o aviso: ' + tudo)
+    await t.clicar((p) => p['data-testid'] === 'studio-simple-generate', 'Generate'); const q = new URL(t.log.pushes.at(-1), 'https://x.example').searchParams
+    igual([q.get('voice_mode'), q.get('look'), q.get('duration'), q.get('language')], ['characters', { Realistic: 'photoreal', Cartoon: 'animated3d', Anime: 'anime' }[fica], '15', 'en'], 'o pedido')
+    if (!talk) { await t.clicar(botao('Cartoon'), 'Cartoon'); assert.equal(marcado(), 'Cartoon+Narrator', 'sem o campo, escolher o desenho volta ao narrador') }
+    else { await t.clicar(botao('Anime'), 'Anime'); assert.equal(marcado(), 'Anime+Characters talk', 'com o campo, trocar o estilo mantém a fala') } }
+
+  // ── F. a lista de contas não vai para o navegador ──
+  if (!change) { const vistos = new Set(), acha = (de, alvo) => { const b = alvo.startsWith('@/') ? alvo.slice(2) : alvo.startsWith('.') ? path.posix.join(path.posix.dirname(de), alvo) : null; return b && [b, b + '.ts', b + '.tsx', b + '/index.ts', b + '/index.tsx'].find((f) => /\.tsx?$/.test(f) && existsSync(f)) }
+    const anda = (f) => { if (!f || vistos.has(f)) return; vistos.add(f); for (const m of ler(f).matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'"\n;]|\n(?!import|export))*?from\s+['"]([^'"]+)['"]/gm)) anda(acha(f, m[1])) }
+    for (const f of [SIMPLES, GER, STU, PICK]) anda(f)
+    assert.ok(vistos.size > 40, 'o passeio andou: ' + vistos.size); for (const f of [BICHO, 'lib/internalAccounts.ts']) assert.ok(!vistos.has(f), 'fora do navegador: ' + f) }
+}
+
+await suite(null)
+const mutantes = [
+  [BICHO, "BICHO_FALA_2412: ModoBichoFala2412 = 'internal'", "BICHO_FALA_2412: ModoBichoFala2412 = 'public'"],
+  [BICHO, "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'", "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'"],
+  [BICHO, "if (!antes || GENTE_QUE_LIDA_COM.test(ultima)) return false", 'if (!antes) return false'],
+  [BICHO, "'strawberry ", "'"], [BICHO, "'skeleton ", "'"],
+  [ESC, ' || bichoComOficio2412(papel)', ''],
+  [ESC, 'if (bicho && (desenhoFamoso2412(args.ideia) || cenaDeInfancia2412(args.ideia))) return', 'if (false) return'],
+  [VIRA, "if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) {", 'if (false) {'],
+  [CRED, '...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})', 'cartoonTalk: true'],
+  [ME, '...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})', 'cartoonTalk: true'],
+  [CRIA, '{...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})}', 'cartoonTalk'],
+  [SIMPLES, "if (next !== 'photoreal' && !cartoonTalk) switchToNarrator(", "if (false) switchToNarrator("],
+  [SIMPLES, "dialoguePreset ? drawnLook ?? 'photoreal' :", "dialoguePreset ? 'photoreal' :"],
+  [PEDIDO, "p.voiceMode === 'characters' && p.look && p.lingua", "p.voiceMode === 'characters' && p.look === 'photoreal' && p.lingua"],
+  [GER, 'cartoonTalk = false,', 'cartoonTalk = true,'],
+  [ROT, '...(umPersonagem2412 ? { umPersonagem: true } : {})', 'umPersonagem: true'],
+  [FALA, ": !falanteAdulto2511(f, ditas)) return 'falante_menor'", ": !estilizado && !falanteAdulto2511(f, ditas)) return 'falante_menor'"],
+]
+let mortos = 0
+for (const m of mutantes) { assert.ok(ler(m[0]).split(m[1]).length >= 2, 'mutante não aplica: ' + m[1]); await assert.rejects(suite(m), undefined, 'SOBREVIVEU: ' + m[1]); mortos++ }
+console.log(`PASS KINEO-BICHO-FALA-2412 · ${BONS.length} ideias falam · ${RUINS.length} não falam · ${mortos}/${mutantes.length} mutantes mortos`)

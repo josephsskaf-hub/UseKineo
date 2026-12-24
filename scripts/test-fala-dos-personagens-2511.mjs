@@ -146,7 +146,8 @@ async function suite(change) {
   assert.equal(f.admitirFalantes2511(lidas.falas, [ADULTOS[0], { nome: 'Mara Quinn', canonica: 'long wavy brown hair' }], NOMES, false), 'falante_menor', 'T2 sem sinal de adulto = narrado (falha fechada)')
   assert.equal(f.admitirFalantes2511(lidas.falas, [ADULTOS[0], null], NOMES, false), 'falante_menor', 'T2 sem ficha = narrado')
   assert.equal(f.admitirFalantes2511(f.lerFalas2511(['Elias: My daughter is out there.', '', '', ''], NOMES, 4).falas, ADULTOS, NOMES, false), 'falante_menor', 'T2 a fala que diz menor barra')
-  assert.equal(f.admitirFalantes2511(lidas.falas, [ADULTOS[0], { nome: 'Mara Quinn', canonica: 'a 12-year-old girl' }], NOMES, true), null, 'T2 no desenho a criança falando fica (2ª abertura decide)')
+  assert.equal(f.admitirFalantes2511(lidas.falas, [ADULTOS[0], { nome: 'Mara Quinn', canonica: 'a 12-year-old girl' }], NOMES, true), 'falante_menor', 'T2 no desenho a criança também não fala (CEO 24/12)')
+  assert.equal(f.admitirFalantes2511(lidas.falas, ADULTOS, NOMES, true), null, 'T2 no desenho o adulto fala')
   assert.equal(f.admitirFalantes2511(f.lerFalas2511(['Elias: Hi.', '', '', ''], NOMES, 4).falas, [ADULTOS[0], { nome: 'Mara Quinn', canonica: 'a 12-year-old girl' }], NOMES, false), null, 'T2 só quem FALA passa pela régua')
   // a conferência
   const ditas = 'The storm is coming tonight. I hear a boat calling. Then we give them light. They made it home.'.split(' ')
@@ -348,8 +349,8 @@ const mutantes = [
   [MOD, "  const quota = w.map((x) => (W ? (resto * x) / W : resto / n))", "  const quota = w.map(() => resto / n)"],
   [MOD, "    const d = tempos[k], p = s?.prompt", "    const d = Number(s?.duration), p = s?.prompt"],
   [MOD, "    if (falanteConhecido2511(f) || (nomes[r] ?? []).some((n) => falanteConhecido2511({ nome: n }))) return 'falante_conhecido'\n", ''],
-  [MOD, "  if (!estilizado) for (const r of quem) {", "  if (false) for (const r of quem) {"],
-  [MOD, "    if (!falanteAdulto2511(f, falas.flat().map((l) => l.texto))) return 'falante_menor'", "    if (!falanteAdulto2511(f, [])) return 'falante_menor'"],
+  [MOD, "    const ditas = falas.flat()", "    if (estilizado) continue\n    const ditas = falas.flat()"],
+  [MOD, ": !falanteAdulto2511(f, ditas)) return 'falante_menor'", ": !falanteAdulto2511(f, [])) return 'falante_menor'"],
   [MOD, "  const quem = [...new Set(falas.flat().map((l) => l.ref))]", "  const quem = [0, 1].filter((r) => r < fichas.length)"],
   [ROUTE, "        else if (falantes2511) fm2511.motivo = falantes2511\n", ''],
   ['lib/cinematic/reguaDaPessoaNaFala2511.ts', "  return adultoProvado2511(c) && !pareceMenor2511(c) && !falas.some((t) => textoDizMenor2511(t))", "  return !pareceMenor2511(c) && !falas.some((t) => textoDizMenor2511(t))"], // a fala lê a régua única (referenciaUnica2411)

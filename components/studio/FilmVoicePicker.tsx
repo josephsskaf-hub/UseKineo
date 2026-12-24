@@ -23,7 +23,7 @@ const CSS = `
 .film-voice-picker p{margin:0;font-size:13px;line-height:1.4;color:var(--rc-body,var(--muted,var(--text2,currentColor)))}
 `
 
-export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled, available = false, adjustOnSelect = false, notice, undo }: {
+export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled, available = false, adjustOnSelect = false, notice, undo, drawn = false }: {
   value?: FilmVoiceMode
   available?: boolean
   onSelect?: (mode: FilmVoiceMode) => void
@@ -31,6 +31,8 @@ export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled
   adjustOnSelect?: boolean
   notice?: string
   undo?: () => void
+  /** KINEO-BICHO-FALA-2412 — o filme é desenho e a conta tem a chave: um personagem por filme. */
+  drawn?: boolean
 }) {
   const t = useUiCopy()
   const label = useId()
@@ -47,7 +49,7 @@ export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled
     </div>
     {/* KINEO-ATIVACAO-1O-FILME-0112 [dono 01/12: "sem jargão de contagem de palavras"] — na caixa nova, a linha só fala quando há algo a dizer:
         o aviso da troca, ou o limite curto do "Characters talk". A linha do filme grátis mora na caixa (CaixaNovaDoFilme). */}
-    {adjustOnSelect ? ((notice || undo || (available ? value : 'narrator') === 'characters') ? <p id={hint} role="status">{notice || 'Characters talk: 15 s, English, up to two people.'}{undo && <> <button type="button" onClick={undo} style={{ minHeight: 44, paddingInline: 8, font: 'inherit', textDecoration: 'underline' }}>Undo</button></>}</p> : null)
-      : <p id={hint}>{available ? 'For a 15-second photorealistic film in English, write 29–45 spoken words for up to two adults. No photo needed. Other films use narration.' : 'This film uses narration. Character dialogue is available for 15-second photorealistic films in English.'}</p>}
+    {adjustOnSelect ? ((notice || undo || (available ? value : 'narrator') === 'characters') ? <p id={hint} role="status">{notice || (drawn ? 'Characters talk: 15 s, English, one grown-up character.' : 'Characters talk: 15 s, English, up to two people.')}{undo && <> <button type="button" onClick={undo} style={{ minHeight: 44, paddingInline: 8, font: 'inherit', textDecoration: 'underline' }}>Undo</button></>}</p> : null)
+      : <p id={hint}>{available && drawn ? 'For a 15-second cartoon in English, one grown-up character speaks: an animal, a creature, an object or an adult. Other films use narration.' : available ? 'For a 15-second photorealistic film in English, write 29–45 spoken words for up to two adults. No photo needed. Other films use narration.' : 'This film uses narration. Character dialogue is available for 15-second photorealistic films in English.'}</p>}
   </div>
 }
