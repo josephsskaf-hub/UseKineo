@@ -1019,7 +1019,7 @@ export async function gravarConferenciaDaFala2511(args: { db: SupabaseClient; se
 // servidor que morreu): 'sem_kling4', e o filme vai à reserva de hoje (startKling4TrialFallback aceita a origem Gemini). Nada aqui cobra crédito.
 const GEMINI_OMNI_REF_MODEL = 'google/gemini-omni-flash/v1.2/reference-to-video' // = lib/cinematic/geminiNaEsteira2511 (sem import: esta camada não depende do módulo)
 // KINEO-TRIAL-OMNI-0212 [dono 02/12] — o filme grátis no Gemini também por i2v e t2v (MODELOS_GEMINI_DO_GRATIS); a queda reenvia o Kling 4 i2v/t2v guardado
-type QuedaDoGemini2511 = { estado: 'iniciada' | 'feita' | 'sem_kling4'; token: string; desde: string; motivo: string; erro: string | null; kling4_request_id?: string; sem_kling4?: string }
+type QuedaDoGemini2511 = { estado: 'iniciada' | 'feita' | 'sem_kling4' | 'fala_parada' /* KINEO-DIALOGO-VIRA-FALA-2412: quem pediu fala não recebe o narrador; deste estado não se vai ao Kling 4 */; token: string; desde: string; motivo: string; erro: string | null; kling4_request_id?: string; sem_kling4?: string }
 function geminiDoClaim2511(current: CinematicClaim, geminiRequestId: string): Record<string, unknown> | null {
   const response = current.response
   const marker = response?.kling4_trial as Record<string, unknown> | undefined
@@ -1036,9 +1036,10 @@ export async function iniciarQuedaDoGemini2511(args: { db: SupabaseClient; secre
   const marker = geminiDoClaim2511(current, args.geminiRequestId)
   if (!marker) return { ok: false, error: 'not a Gemini trial', conflict: true }
   if (marker.gemini_queda) return { ok: true, claim: current } // outro servidor já começou: quem chama lê o token
+  const falaExigida = !!current.response?.fala_exigida_2412 // KINEO-DIALOGO-VIRA-FALA-2412 — a marca assinada do nascimento
   const reserva = marker.kling4_reserva as { model?: unknown; input?: unknown } | undefined
-  if (!reserva || typeof reserva.model !== 'string' || !MODELOS_KLING4_DA_QUEDA.includes(reserva.model) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ || !reserva.input || typeof reserva.input !== 'object') return { ok: false, error: 'kling4 reserve missing' }
-  const queda: QuedaDoGemini2511 = { estado: 'iniciada', token: args.token, desde: args.agoraIso, motivo: args.motivo, erro: args.erro ? String(args.erro).slice(0, 300) : null }
+  if (falaExigida) { /* não há pedido narrado a conferir */ } else if (!reserva || typeof reserva.model !== 'string' || !MODELOS_KLING4_DA_QUEDA.includes(reserva.model) /* KINEO-TRIAL-OMNI-0212: + i2v e t2v */ || !reserva.input || typeof reserva.input !== 'object') return { ok: false, error: 'kling4 reserve missing' }
+  const queda: QuedaDoGemini2511 = { estado: falaExigida ? 'fala_parada' : 'iniciada', token: args.token, desde: args.agoraIso, motivo: args.motivo, erro: args.erro ? String(args.erro).slice(0, 300) : null }
   const nextResponse = { ...current.response, kling4_trial: { ...marker, gemini_queda: queda } }
   const candidate = withSignature(args.secret, { ...current, response: nextResponse, responseHash: cinematicValueHash(nextResponse) })
   return updateClaim({ db: args.db, secret: args.secret, previous: current, next: candidate })

@@ -32,6 +32,7 @@ export const dynamic = 'force-dynamic'
 const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 const SERVER_ONLY_EVENTS = new Set([
+  'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'voz_conferida_2212', // VOZ-CONFERIDA-2212
   'voz_gemini_2212', // VOZ-GEMINI-2212
   // KINEO-INDIA-B-0912 — a medida do teste da Índia: checkout e concessão só o servidor grava (o clique e a exibição vêm da tela).

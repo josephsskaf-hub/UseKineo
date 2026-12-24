@@ -8,6 +8,7 @@ import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { openai, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
+import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
 import { writeServerEvent } from '@/lib/serverEvents'
 import { encurtarParaCaber, palavrasPedidas } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
@@ -522,6 +523,10 @@ export async function POST(req: NextRequest) {
         await gravarComTeto0212(() => provarRoteiro2212(falado2212, colado.pasted)).catch(() => undefined)
         return NextResponse.json({ script: dialogo2511.script, alreadyStructured: false, voiceMode: 'characters', targetSeconds: alvoSegundos, words: dialogo2511.relato.palavras, speakers: dialogo2511.relato.falantes })
       }
+      // KINEO-DIALOGO-VIRA-FALA-2412 — a tela que sabe perguntar (dialogue_or_ask) recebe o motivo ANTES do roteiro narrado; quem não manda o campo segue como sempre
+      if (body.dialogue_or_ask === true) return NextResponse.json({ dialogueUnavailable: razaoDaTela2412(dialogo2511.relato.motivo) })
+    } else if (body.dialogue_or_ask === true && lerVoiceMode(body.voice_mode) === 'characters' && !hasViralMarkers(topic)) {
+      return NextResponse.json({ dialogueUnavailable: language === 'en' ? 'style' : 'language' })
     }
     if (!forceAuthoring && hasViralMarkers(topic)) {
       // Revisão da E2b (achado 7, trava 8.2 sob o "vai" do 15 s): com alvo curto, o texto pronto acima do teto NÃO volta

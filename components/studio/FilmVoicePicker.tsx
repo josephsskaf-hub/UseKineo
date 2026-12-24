@@ -1,7 +1,8 @@
 'use client'
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
+import { trackEvent } from '@/lib/analytics'
 import type { FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 
 const OPTIONS = [
@@ -34,15 +35,19 @@ export default function FilmVoicePicker({ value = 'narrator', onSelect, disabled
   const t = useUiCopy()
   const label = useId()
   const hint = useId()
+  // KINEO-DIALOGO-VIRA-FALA-2412 — quantas pessoas veem a escolha e quantas escolhem fala. Só o seletor que se pode clicar conta.
+  const escolhe = !!onSelect
+  useEffect(() => { if (escolhe) void trackEvent('film_voice_shown', { voice_mode: value, available }) }, [escolhe]) // eslint-disable-line react-hooks/exhaustive-deps
+  const escolher = (mode: FilmVoiceMode) => { void trackEvent('film_voice_selected', { voice_mode: mode, was: value, available }); onSelect?.(mode) }
   return <div className="film-voice-picker" role="group" aria-labelledby={label} aria-describedby={hint}>
     <style>{CSS}</style>
     <span className="film-voice-label" id={label}>{t('Voice')}</span>
     <div className="film-voice-options">
-      {OPTIONS.map(option => <button key={option.mode} type="button" aria-pressed={(available ? value : 'narrator') === option.mode} disabled={disabled || !onSelect || (!adjustOnSelect && !available && option.mode === 'characters')} onClick={() => onSelect?.(option.mode)}>{t(option.label)}</button>)}
+      {OPTIONS.map(option => <button key={option.mode} type="button" aria-pressed={(available ? value : 'narrator') === option.mode} disabled={disabled || !onSelect || (!adjustOnSelect && !available && option.mode === 'characters')} onClick={() => escolher(option.mode)}>{t(option.label)}</button>)}
     </div>
     {/* KINEO-ATIVACAO-1O-FILME-0112 [dono 01/12: "sem jargão de contagem de palavras"] — na caixa nova, a linha só fala quando há algo a dizer:
         o aviso da troca, ou o limite curto do "Characters talk". A linha do filme grátis mora na caixa (CaixaNovaDoFilme). */}
     {adjustOnSelect ? ((notice || undo || (available ? value : 'narrator') === 'characters') ? <p id={hint} role="status">{notice || 'Characters talk: 15 s, English, up to two people.'}{undo && <> <button type="button" onClick={undo} style={{ minHeight: 44, paddingInline: 8, font: 'inherit', textDecoration: 'underline' }}>Undo</button></>}</p> : null)
-      : <p id={hint}>{available ? 'For a 15-second photorealistic film in English, write 29–45 spoken words for up to two adults. Use an approved character photo. Other films use narration.' : 'This film uses narration. Character dialogue is available for 15-second photorealistic films in English.'}</p>}
+      : <p id={hint}>{available ? 'For a 15-second photorealistic film in English, write 29–45 spoken words for up to two adults. No photo needed. Other films use narration.' : 'This film uses narration. Character dialogue is available for 15-second photorealistic films in English.'}</p>}
   </div>
 }

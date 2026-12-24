@@ -17,7 +17,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { reservarKling4DaPorta0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 
 type Identity = { db: SupabaseClient; secret: string; userId: string; generationId: string; claim: CinematicClaim; now?: number }
-type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty'; claim: CinematicClaim; url?: string }
+type Avanco = { kind: 'ordinary' | 'pending' | 'kling_done' | 'fallback_empty' | 'fala_perdida' /* KINEO-DIALOGO-VIRA-FALA-2412 */; claim: CinematicClaim; url?: string }
 export type DepsDoGemini = {
   pollGemini?: (requestId: string) => Promise<ConsultaDoGemini>
   submitKling?: (model: string, input: Record<string, unknown>) => Promise<string>
@@ -55,6 +55,7 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   }
   const queda = marker.gemini_queda as { estado?: string; token?: string; desde?: string } | undefined
   if (queda?.estado === 'sem_kling4') return reserva(claim)
+  if (queda?.estado === 'fala_parada') return { kind: 'fala_perdida', claim } // KINEO-DIALOGO-VIRA-FALA-2412 — quem chamou termina o filme (estorno com trava); repetir é seguro
   if (queda?.estado === 'iniciada') {
     const desde = typeof queda.desde === 'string' ? Date.parse(queda.desde) : NaN
     if (Number.isFinite(desde) && now - desde < GEMINI_QUEDA_ORFA_MS) return { kind: 'pending', claim } // o dono da vez está enviando
@@ -72,11 +73,15 @@ export async function avancarGemini2511(args: Identity, deps: DepsDoGemini = {})
   const token = randomUUID(), agoraIso = new Date(now).toISOString()
   const ini = await iniciarQuedaDoGemini2511({ ...args, geminiRequestId: gid, token, motivo: d.motivo, erro: d.erro, agoraIso }).catch(() => null)
   if (!ini?.ok) return { kind: 'pending', claim }
-  const minha = (ini.claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda as { token?: string } | undefined
+  const minha = (ini.claim.response?.kling4_trial as Record<string, unknown> | undefined)?.gemini_queda as { token?: string; estado?: string } | undefined
   if (minha?.token !== token) return { kind: 'pending', claim: ini.claim }
   // KINEO-TRIAL-OMNI-0212 [revisor 02/12, conserto 2] — só quem ganhou a vez, e só sem falha provada: pede à fal o cancelamento do Gemini (na fila não cobra;
   // best-effort, nunca lança) antes do POST do Kling 4, para a queda não pagar dois motores
   const geminiCancelado = d.motivo === 'recusa' ? null : await (deps.cancelGemini ?? ((id: string) => cancelarGeminiNaFal(id, { apiKey: process.env.FAL_KEY ?? '' })))(gid).catch(() => false)
+  if (minha.estado === 'fala_parada') { // KINEO-DIALOGO-VIRA-FALA-2412 — pediu fala: nenhum POST do Kling 4 narrado
+    evento({ motivo: d.motivo, erro: d.erro, gemini_request_id: gid, gemini_cancelado: geminiCancelado, kling4_aceito: false, sem_kling4: 'fala_exigida' })
+    return { kind: 'fala_perdida', claim: ini.claim }
+  }
   const guardada = marker.kling4_reserva as { model: string; input: Record<string, unknown> }
   // KINEO-FILME-15S-SEM-H3-0212 — o filme padrão de 15 s (porta_0212) tem teto próprio de Kling 4 por dia: estourou (ou a contagem falhou) = a reserva H3 de hoje, sem POST do Kling 4
   if (typeof marker.porta_0212 === 'string' && !(await (deps.kling4DaPorta ?? ((g: string) => reservarKling4DaPorta0212(args.db, { userId: args.userId, generationId: g, origem: 'queda_do_gemini' }).then((r) => r.ok)))(args.generationId).catch(() => false))) {
