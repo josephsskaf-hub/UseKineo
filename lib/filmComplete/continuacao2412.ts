@@ -129,6 +129,6 @@ export function pedidoDeConserto(c: Continuacao | null, recusa: Recusa, faixa: F
   if (!c || recusa === 'unreadable') return `Return the JSON exactly as asked: 2 or 3 opening scenes and exactly ${CENAS_NOVAS} next scenes, each with "shot" and "say".`
   const conta = (l: CenaEscrita[]) => l.map(x => narrationWordCount(x.say, language)).join(' + ')
   const m = mira(faixa), palavras = palavrasDaContinuacao(c, language), falta = Math.round((m.min + m.max) / 2) - palavras
-  const muda = recusa === 'too_short' ? ` Add about ${falta} words, spread over the new scenes, with what happens and not with adjectives.` : recusa === 'too_long' ? ` Cut about ${-falta} words.` : ''
+  const muda = recusa === 'too_short' ? ` Add about ${falta} words, spread over the new scenes, with what happens and not with adjectives.` : recusa === 'too_long' ? ` Cut about ${Math.max(2, -falta, palavras - faixa.max)} words.` : ''
   return `${PORQUE[recusa]} You wrote ${palavras} spoken words (opening ${conta(c.opening)}; next ${conta(c.next)}). The "say" lines need ${m.min} to ${m.max} in all, and each "tight" is its line with 1 to 6 words less.${muda} Return the whole JSON again, corrected.`
 }

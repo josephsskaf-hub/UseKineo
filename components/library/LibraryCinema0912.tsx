@@ -675,7 +675,7 @@ export default function LibraryCinema0912({
         </section>
       )}
 
-      {!loadError && filmeCompleto}
+      {!loadError && !aberta && filmeCompleto}
 
       {!loadError && films.length === 1 && convite}
 

@@ -24,6 +24,9 @@ import { CONTINUACAO_NA_TELA_2412 } from '@/lib/growth/continuacaoRelease2412'
 const creatorPrimary = FILM_READY_CREATOR_PRIMARY_2511 === 'on'
 
 
+/** One view per film in the same visit: the Library moves this card between the page and the opened film. */
+const ofertaVista = new Set<string>()
+
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
@@ -51,12 +54,11 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   const continuacaoAgora = useRef(continuacao.state)
   continuacaoAgora.current = continuacao.state
   const root = useRef<HTMLDivElement>(null)
-  const viewed = useRef<string | null>(null)
   useEffect(() => {
-    if (!videoId || !root.current || viewed.current === videoId) return
+    if (!videoId || !root.current || ofertaVista.has(videoId)) return
     const emit = () => {
-      if (viewed.current === videoId) return
-      viewed.current = videoId
+      if (ofertaVista.has(videoId)) return
+      ofertaVista.add(videoId)
       void trackEvent('film15_full_offer_viewed', {
         version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
         surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,

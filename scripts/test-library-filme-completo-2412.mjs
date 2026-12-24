@@ -14,8 +14,8 @@ require.cache[require.resolve('typescript')].exports = { ...ts, transpileModule(
 const { loader } = require('../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
-const TELA = 'components/library/LibraryCinema0912.tsx', DADOS = 'lib/library/libraryEpisode2Server.ts', CSS = 'components/library/libraryA.css', PAGINA = 'app/(dashboard)/library/page.tsx'
-const base = Object.fromEntries([TELA, DADOS, CSS, PAGINA].map(p => [p, readFileSync(p, 'utf8').replace(/\r\n/g, '\n')]))
+const TELA = 'components/library/LibraryCinema0912.tsx', DADOS = 'lib/library/libraryEpisode2Server.ts', CSS = 'components/library/libraryA.css', PAGINA = 'app/(dashboard)/library/page.tsx', OFERTA = 'components/FilmReadyFullVersionUpsell.tsx'
+const base = Object.fromEntries([TELA, DADOS, CSS, PAGINA, OFERTA].map(p => [p, readFileSync(p, 'utf8').replace(/\r\n/g, '\n')]))
 const id = n => '00000000-0000-4000-8000-0000000000' + String(n).padStart(2, '0')
 const CARTAO = 'data-cartao-completo'
 const filme = (n, mais = {}) => ({ id: id(n), title: 'Film number ' + n, topic: 'An idea about ' + n, video_url: `https://f.invalid/${n}.mp4`, thumbnail_url: null, status: 'completed',
@@ -42,6 +42,20 @@ async function dados(f, perfil, linhas) {
     return q
   }
   return { ...await l(DADOS.slice(0, -3)).loadLibraryCinemaData({ from: de }, 'dono'), pedidos }
+}
+// O cartão real, montado de novo a cada troca entre a página e o filme aberto: a visita conta uma vez por filme.
+function vistas(f, filmes) {
+  const eventos = [], antes = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class { constructor(ver) { this.ver = ver } observe() { this.ver([{ isIntersecting: true, intersectionRatio: 1 }]) } disconnect() {} }
+  try {
+    const react = { ...React, useRef: v => ({ current: v ?? {} }), useEffect: faz => { faz() } }
+    const Oferta = loader({ react, '@/lib/analytics': { trackEvent: (nome, m) => { eventos.push([nome, m?.video_id]) } },
+      '@/components/growth/ContinuacaoDoFilme': { __esModule: true, default: () => null, useContinuacao: () => ({ state: 'none' }) }, '@/lib/growth/useWelcome20Deadline': { useWelcome20OfferLive: () => false },
+      '@/components/InterfaceLanguage': { useInterfaceLanguage: () => 'en' }, '@/components/pricing/StudioCheckoutPlanStep1012': { useStudioCheckoutPlanStep: () => ({}) },
+      '@/components/growth/useSameFilmQuote': { useSameFilmQuote: () => ({ region: 'US', currency: null, remaining: () => 0 }) } }, f)(OFERTA.slice(0, -4)).default
+    for (const videoId of filmes) renderToStaticMarkup(React.createElement(Oferta, { videoId, actor: 'dono', umaOferta: true, freeFilmSeconds: 15 }))
+  } finally { globalThis.IntersectionObserver = antes }
+  return eventos.filter(e => e[0] === 'film15_full_offer_viewed').map(e => e[1])
 }
 const linha = (n, mais = {}) => ({ ...filme(n), render_id: 'r' + n, platform: null, ...mais })
 const gratis = { plan: 'free', has_paid: false, video_credits: 5 }
@@ -75,7 +89,10 @@ async function confere(f) {
   const aberto = monta(f, { fullVersionFor: id(1) }, { aberta: true })
   const sala = aberto.slice(aberto.indexOf('data-la-sala'))
   assert.equal(vezes(sala), 1, 'na sala também')
+  assert.equal(vezes(aberto), 1, 'com o filme aberto, o cartão da página sai: nunca dois ao mesmo tempo')
   assert.ok(sala.indexOf('<video') < sala.indexOf('>Download<') && sala.indexOf('>Download<') < sala.indexOf(CARTAO), 'vídeo, download e só então o cartão')
+
+  assert.deepEqual(vistas(f, [id(1), id(1), id(2), id(1)]), [id(1), id(2)], 'uma vista por filme, mesmo abrindo e fechando')
 
   // Nunca para outra conta, outro filme ou sem resposta do servidor.
   for (const [nome, html] of [
@@ -92,6 +109,8 @@ await confere(base)
 
 const troca = (p, a, b) => { assert.ok(base[p].includes(a), 'contraprova sem alvo: ' + a.slice(0, 60)); return { ...base, [p]: base[p].replace(a, () => b) } }
 const quebras = {
+  'conta a mesma vista de novo': troca(OFERTA, '      ofertaVista.add(videoId)\n', ''),
+  'dois cartões com o filme aberto': troca(TELA, '{!loadError && !aberta && filmeCompleto}', '{!loadError && filmeCompleto}'),
   'mostra a assinante': troca(DADOS, 'hasPaid: account?.has_paid', 'hasPaid: false'),
   'ignora o plano': troca(DADOS, 'plan: account?.plan', "plan: 'free'"),
   'não lê o pagamento': troca(DADOS, 'plan, has_paid, ', 'plan, '),
@@ -99,8 +118,8 @@ const quebras = {
   'sai da página': troca(PAGINA, 'fullVersionFor={cinema.fullVersionFor}', ''),
   'qualquer conta': troca(TELA, 'const filmeCompleto = own && ownerId', 'const filmeCompleto = ownerId'),
   'qualquer filme': troca(TELA, '&& activeFilm.id === fullVersionFor', '&& fullVersionFor'),
-  'some da Library fechada': troca(TELA, '{!loadError && filmeCompleto}', ''),
-  'aparece com erro': troca(TELA, '{!loadError && filmeCompleto}', '{filmeCompleto}'),
+  'some da Library fechada': troca(TELA, '{!loadError && !aberta && filmeCompleto}', ''),
+  'aparece com erro': troca(TELA, '{!loadError && !aberta && filmeCompleto}', '{!aberta && filmeCompleto}'),
   'some da sala': troca(TELA, "            {filmeCompleto}\n", ''),
   'antes do vídeo': (() => { const f = troca(TELA, "            {filmeCompleto}\n", ''); const alvo = '            <CinemaHero playRef'; assert.ok(f[TELA].includes(alvo)); return { ...f, [TELA]: f[TELA].replace(alvo, () => '            {filmeCompleto}\n' + alvo) } })(),
   'brilho por cima': troca(CSS, 'position:relative; z-index:1; max-width:620px', 'max-width:620px'),
