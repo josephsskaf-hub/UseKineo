@@ -43,7 +43,7 @@ const silencioso = { log() {}, warn() {}, error() {} }
 function carrega(src) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   const mod = { exports: {} }
-  new Function('module', 'exports', 'require', js)(mod, mod.exports, (n) => { throw new Error(`import inesperado ${n} (módulo precisa ser puro)`) })
+  new Function('module', 'exports', 'require', js)(mod, mod.exports, (n) => { if (n === '@/lib/cinematic/estiloBlocos2412') return carrega(rd('lib/cinematic/estiloBlocos2412.ts')); throw new Error(`import inesperado ${n} (módulo precisa ser puro)`) }) // KINEO-ESTILO-BLOCOS-2412: módulo puro, carregado de verdade
   return mod.exports
 }
 const fatia = (txt, ini, fim, incluiFim) => {

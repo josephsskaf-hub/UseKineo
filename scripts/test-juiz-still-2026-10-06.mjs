@@ -53,7 +53,7 @@ function carrega(src, { mapa = null, escopo = {}, tsx = false } = {}) {
   const js = ts.transpileModule(src, { fileName: tsx ? 'm.tsx' : 'm.ts', compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const mod = { exports: {} }
   const nomes = Object.keys(escopo)
-  const req = (n) => { if (mapa && n in mapa) return mapa[n]; throw new Error(`import inesperado ${n} (módulo precisa ser puro)`) }
+  const req = (n) => { if (mapa && n in mapa) return mapa[n]; if (n === '@/lib/cinematic/estiloBlocos2412') return carrega(rd('lib/cinematic/estiloBlocos2412.ts')); /* KINEO-ESTILO-BLOCOS-2412 */ throw new Error(`import inesperado ${n} (módulo precisa ser puro)`) }
   new Function('module', 'exports', 'require', ...nomes, js)(mod, mod.exports, req, ...nomes.map((k) => escopo[k]))
   return mod.exports
 }

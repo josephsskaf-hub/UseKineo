@@ -27,14 +27,20 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 const saida = mkdtempSync(join(tmpdir(), 'kineo-353a1-'))
 const requerer = createRequire(join(saida, 'x.cjs'))
 
+const projeto = join(saida, 'tsconfig.json')
+writeFileSync(projeto, JSON.stringify({
+  compilerOptions: { outDir: saida, module: 'commonjs', target: 'es2022', moduleResolution: 'node', skipLibCheck: true, rootDir: join(raiz, 'lib'), baseUrl: raiz, paths: { '@/*': ['./*'] }, typeRoots: [join(raiz, 'node_modules', '@types')] },
+  files: ['dispatchScenes.ts', 'sceneDisposition.ts'].map((f) => join(raiz, 'lib', 'cinematic', f)),
+}))
+
 try {
   execFileSync(process.execPath, [
     join(raiz, 'node_modules', 'typescript', 'bin', 'tsc'),
-    join(raiz, 'lib', 'cinematic', 'dispatchScenes.ts'),
-    join(raiz, 'lib', 'cinematic', 'sceneDisposition.ts'),
-    '--outDir', saida, '--module', 'commonjs', '--target', 'es2022',
-    '--moduleResolution', 'node', '--skipLibCheck', '--rootDir', join(raiz, 'lib'),
+    '-p', projeto,
   ], { stdio: 'pipe' })
+  // sceneStyle lê estiloBlocos2412 pelo atalho '@/': na pasta compilada os dois ficam lado a lado
+  const estilo = join(saida, 'cinematic', 'sceneStyle.js')
+  writeFileSync(estilo, readFileSync(estilo, 'utf8').replaceAll('@/lib/cinematic/', './'))
   writeFileSync(join(saida, 'package.json'), JSON.stringify({ type: 'commonjs' }))
 } catch (e) {
   console.error('Não consegui compilar a orquestração:\n', e.stdout?.toString() || e.message)
