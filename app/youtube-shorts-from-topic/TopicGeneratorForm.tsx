@@ -29,6 +29,13 @@ const TOPIC_EXAMPLES = [
   'How compound interest grows $100',
 ] as const
 
+// O botão com 1 ou 2 letras dizia nada: agora diz o que falta, na caixa mesmo.
+const FALTA_TEXTO: Record<PromptLimitLocale, string> = {
+  en: 'Add a few more words so we know what to film.',
+  pt: 'Escreva mais algumas palavras para sabermos o que filmar.',
+  es: 'Añade unas palabras más para saber qué filmar.',
+}
+
 /** `roteiro`: a pessoa vai colar a narração pronta, e a frase da cena não vale como texto. */
 export type CaixaDeTema = (naTela: CenaNaTela, roteiro?: boolean) => CaixaDaPagina
 
@@ -108,13 +115,14 @@ export default function TopicGeneratorForm({
     setTopic(current => current === before ? initialTopic : current)
   }, [initialTopic])
   const [trimNotice, setTrimNotice] = useState<string | null>(null)
+  const [curto, setCurto] = useState(false)
   const publicEditor = !reviewInStudio && publicCreateCtaHref('/studio').startsWith('/create/film')
   const formAction = reviewInStudio ? '/api/citations/film-entry' : publicEditor ? '/create/film' : '/signup'
   const inputId = `${formId}-input`
   // O contador de caracteres só tem copy em en/pt/es; as outras 13 línguas caem no inglês (só número + 'characters').
   const limitLocale: PromptLimitLocale = language === 'pt' || language === 'es' ? language : 'en'
   const limit = promptLimitState(topic, CREATION_HANDOFF_PROMPT_MAX_CHARS)
-  const canSubmit = limit.length >= 3 && !limit.over
+  const faltaTexto = curto && limit.length < 3 ? FALTA_TEXTO[limitLocale] : null
   const duration = durationFor(topic)
 
   function durationFor(text: string) {
@@ -224,6 +232,10 @@ export default function TopicGeneratorForm({
     const sent = promptLimitState(text, CREATION_HANDOFF_PROMPT_MAX_CHARS)
     if (sent.length < 3 || sent.over) {
       event.preventDefault()
+      if (!sent.over) {
+        setCurto(true)
+        document.getElementById(inputId)?.focus()
+      }
       return
     }
     const duration = durationFor(text)
@@ -274,7 +286,7 @@ export default function TopicGeneratorForm({
   if (desenha) return desenha(({ cena, frase, indice, pronto, episodio }, roteiro = false) => {
     const daCena = pronto && !roteiro && !topic.trim()
     return {
-      texto: topic, muda: text => { setTopic(text); setTrimNotice(null) },
+      texto: topic, muda: text => { setTopic(text); setTrimNotice(null); setCurto(false) },
       campoId: inputId, ancora: formId, rotulo: copy.label,
       // Vazia, a caixa segue com a frase da cena: ela viaja no campo escondido, e o campo vazio não vai.
       nome: daCena ? undefined : 'prompt', exige: !daCena, acao: formAction,
@@ -287,7 +299,7 @@ export default function TopicGeneratorForm({
       dica: roteiro ? copy.placeholder : undefined,
       aviso: limit.over ? <>
         {promptLimitPreservedMessage(limitLocale)} <button type="button" onClick={trimToFit}>{formatPromptLimitTrimAction(limit.excess, limitLocale)}</button>
-      </> : trimNotice,
+      </> : faltaTexto ?? trimNotice,
     }
   })
 
@@ -318,6 +330,7 @@ export default function TopicGeneratorForm({
           onChange={(event) => {
             setTopic(event.target.value)
             setTrimNotice(null)
+            setCurto(false)
           }}
           required
           minLength={3}
@@ -360,6 +373,10 @@ export default function TopicGeneratorForm({
           <p role="alert" style={{ color: 'var(--kpl-err, #ffb4ab)', fontSize: 12, lineHeight: 1.45, margin: '7px 0 0' }}>
             {promptLimitPreservedMessage(limitLocale)}
           </p>
+        ) : faltaTexto ? (
+          <p role="alert" style={{ color: 'var(--kpl-err, #ffb4ab)', fontSize: 14, lineHeight: 1.45, margin: '7px 0 0' }}>
+            {faltaTexto}
+          </p>
         ) : trimNotice ? (
           <p role="status" style={{ color: 'var(--kpl-ok, #a7f3d0)', fontSize: 12, lineHeight: 1.45, margin: '7px 0 0' }}>
             {trimNotice}
@@ -368,7 +385,7 @@ export default function TopicGeneratorForm({
         {hiddenFields(topic)}
         <button
           type="submit"
-          disabled={!canSubmit}
+          disabled={limit.over}
           style={{
             display: 'block',
             width: '100%',
@@ -380,8 +397,8 @@ export default function TopicGeneratorForm({
             padding: '14px 22px',
             fontSize: 15,
             fontWeight: 900,
-            cursor: canSubmit ? 'pointer' : 'not-allowed',
-            opacity: canSubmit ? 1 : 0.55,
+            cursor: limit.over ? 'not-allowed' : 'pointer',
+            opacity: limit.over ? 0.55 : 1,
           }}
         >
           {copy.submit}
