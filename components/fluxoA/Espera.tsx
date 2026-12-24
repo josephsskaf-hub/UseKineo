@@ -4,11 +4,14 @@ import type { ReactNode } from 'react'
 import { comNumeros, useFluxoCopy } from './useFluxoCopy'
 import type { PremiereItem } from '@/components/premiere/Premiere'
 import { Cartas, LugarDoAviso, tamanhoDoTexto } from './Palco'
+import { renderWaitTimeOnly } from '@/lib/renderWaitCopy'
 
 /** Filming: a etapa real em letras grandes e as cenas entrando no baralho. A capa conferida aparece nítida; o resto espera a conferência. */
-export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, rotulo }: {
+export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, proteger, aviso, depoisDoTitulo, perguntas, children, rodape, podeSair, rotulo }: {
   frase: string; titulo: string; agora?: string | null; itens: readonly PremiereItem[]; prontas: number; limpa: (i: PremiereItem) => boolean; proteger: boolean
   aviso: ReactNode; depoisDoTitulo?: ReactNode; perguntas?: ReactNode; children?: ReactNode; rodape?: string; rotulo: string
+  /** O servidor já aceitou o pedido e termina o filme sozinho. Antes disso a tela pede para a pessoa ficar. */
+  podeSair?: boolean
 }) {
   const t = useFluxoCopy()
   const total = itens.length
@@ -35,12 +38,16 @@ export function EsperaNoFluxo({ frase, titulo, agora, itens, prontas, limpa, pro
         <ol className="fa-fio" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} data-premiere-pct={pct} aria-label={t('Scenes')}>{itens.map(i => <li key={i.key} data-estado={i.status} />)}</ol>
         <p className="fa-suave">{prontas} / {total} {t('scenes ready')}</p>
       </>}
+      {podeSair && <div className="fa-sair" data-pode-fechar="">
+        <strong>{t('You can close this page')}</strong>
+        <p>{t("We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.")}</p>
+      </div>}
       <p className="fa-dele" dir="auto">{agora ? t(agora) : titulo}</p>
       {depoisDoTitulo}
       <div className="fa-acoes">{aviso}</div>
       {children}
       {perguntas}
-      {rodape && <p className="fa-suave">{t(rodape)}</p>}
+      {rodape && <p className="fa-suave">{podeSair ? comNumeros(t, renderWaitTimeOnly(rodape)) : t(rodape)}</p>}
       <LugarDoAviso />
     </div>
     <Cartas rotulo={t('Scene')} cartas={cartas} filmando={!total || prontas < total} />
