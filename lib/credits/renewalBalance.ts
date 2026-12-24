@@ -14,6 +14,14 @@
 // Os três pontos que renovam (webhook da Stripe, recarga mensal do anual, PayPal) leem daqui. Sem rede, sem banco.
 export const RENEWAL_CARRY_VERSION = 'renovacao_preserva_comprado_v1_20260925'
 
+/**
+ * KINEO-COMPRA-APPLE-2312 — recado ao banco, na MESMA gravação do saldo renovado: "esta cota entrou por renovação do site". O gatilho
+ * apple_site_renewal lê e apaga. Com a compra Apple desligada não escreve nada (a coluna só existe depois da migração).
+ */
+export function siteRenewalMark(quota: number): { apple_site_quota?: number } {
+  return process.env.KINEO_APPLE_PURCHASE === 'enabled' ? { apple_site_quota: Math.max(0, Math.floor(quota)) } : {}
+}
+
 export interface RenewalBalance {
   /** saldo depois da renovação */
   balance: number

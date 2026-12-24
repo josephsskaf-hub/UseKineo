@@ -21,7 +21,7 @@
 // DRY-RUN por padrão; só escreve com ?confirm=SEND (o vercel.json agenda COM o
 // token — lição de 01/09: dois crons dormiram 30 dias sem ele).
 import { NextRequest, NextResponse } from 'next/server'
-import { renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
+import { renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { stripe } from '@/lib/stripe'
@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
       const renovacao = renewalBalance(profile.video_credits, credits)
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ video_credits: renovacao.balance, is_pro: true, plan: tier, cinematic_tokens: annualRefillCinematicTokens(tier) })
+        .update({ video_credits: renovacao.balance, is_pro: true, plan: tier, cinematic_tokens: annualRefillCinematicTokens(tier), ...siteRenewalMark(renovacao.grant) })
         .eq('id', userId)
       if (updateError) {
         // O razão fica granted:false: a próxima rodada tenta de novo em vez de perder o mês.

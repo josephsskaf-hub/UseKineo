@@ -4,9 +4,12 @@
 set local lock_timeout = '5s';
 drop trigger if exists zz_apple_keep_plan on public.profiles;
 drop trigger if exists zz_apple_track_spent on public.profiles;
-drop trigger if exists zz_apple_track_replaced on public.profiles;
+drop trigger if exists zz_apple_site_renewal on public.profiles;
+alter table public.profiles drop column if exists apple_site_quota; -- sempre vazia
 drop function if exists public.apple_keep_plan();
 drop function if exists public.apple_track_balance();
+drop function if exists public.apple_site_renewal();
+drop function if exists public.apple_track(uuid, integer);
 drop function if exists public.apple_refill_month(text, text, integer, integer);
 drop function if exists public.apple_restore_transaction(text, text, text, timestamptz);
 drop function if exists public.apple_revert_transaction(text, text, text, timestamptz);
