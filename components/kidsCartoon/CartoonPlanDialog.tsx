@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { useAccountActor } from '@/components/AccountActorContext'
 import { editorCheckoutLink } from '@/lib/create/editorAttemptClient'
@@ -12,6 +13,7 @@ import { cartoonPlanCopy } from '@/lib/kidsCartoon/cartoonPlanCopy'
 import { cartoonCheckout, cartoonCompareHref, cartoonGoals, cartoonPlans, CARTOON_PLAN_CAMPAIGN, recentCartoonChoice, reopenCartoonPlan, type CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonPlanSample } from '@/lib/kidsCartoon/cartoonPlanSample'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import styles from './CartoonPlanDialog.module.css'
 
 type Props = {
@@ -21,13 +23,15 @@ type Props = {
   duration: KidsCartoonDuration
   story: string
   compareHref: string
+  /** Only when the server says this account still has its free film. */
+  freeFilm: { href: string; withIdea: boolean } | null
   prepare: () => boolean
   dismiss: () => void
   onActivated: () => void
   onSessionExpired: () => boolean
 }
 
-export default function CartoonPlanDialog({ previousChoice, rememberChoice, character, duration, story, compareHref, prepare, dismiss, onActivated, onSessionExpired }: Props) {
+export default function CartoonPlanDialog({ previousChoice, rememberChoice, character, duration, story, compareHref, freeFilm, prepare, dismiss, onActivated, onSessionExpired }: Props) {
   const t = cartoonPlanCopy(useInterfaceLanguage('avisos'))
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const actor = useAccountActor()
@@ -364,6 +368,13 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
             {hint && <p className={styles.warning} role="alert">{hint}</p>}
             <p className={styles.note}>{t.note}</p>
           </div>
+          {freeFilm && (
+            <Link href={freeFilm.href} className={styles.freeFilm} data-cartoon-free-film aria-disabled={pending || undefined} onClick={event => {
+              if (pending) { event.preventDefault(); return }
+              void trackEvent('kids_cartoon_free_film_clicked', { surface: 'plans', duration, with_idea: freeFilm.withIdea, ...offerSignals() })
+              dismiss()
+            }}>{freeFilm.withIdea ? t.freeWithIdea : t.freeFilm}<span> · {TRIAL_FREE_FILM_SECONDS} s</span></Link>
+          )}
           <div className={styles.secondary}>
             <button type="button" disabled={!!checkout.pending} onClick={close}>{t.back}</button>
             <a href={cartoonCompareHref(compareHref, explicitTier)} aria-disabled={pending || undefined} onClick={event => {

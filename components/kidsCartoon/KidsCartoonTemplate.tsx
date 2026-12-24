@@ -33,6 +33,7 @@ import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cin
 import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
 import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
+import { cartoonFreeFilmHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
@@ -212,6 +213,7 @@ export interface CartoonNaCaixa {
   shorterLabel: string
   semPlano: boolean
   filmeGratis: boolean
+  freeFilmHref: string
   needPlans: boolean
   recargaPintou: boolean
   setRecargaPintou: (v: boolean) => void
@@ -576,10 +578,15 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     if (editorCheckoutHref() === '/create/cartoon?resume=1&draft=' + reference) clearEditorCheckout()
   }
 
+  // The person's idea first. A reviewed cartoon script names a character the film does not have, so it never travels.
+  const freeFilmIdea = idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''
+  const freeFilmHref = cartoonFreeFilmHref(freeFilmIdea)
+
   const planDialog = actor && planOwner === actor && semPlano && !visitante ? (
     <CartoonPlanDialog
       key={duration} previousChoice={planChoice} rememberChoice={setPlanChoice}
       character={char} duration={duration} compareHref={plansHref}
+      freeFilm={filmeGratis ? { href: freeFilmHref, withIdea: !!freeFilmIdea } : null}
       story={(stage === 'review' || stage === 'failed' ? script.trim() : '') || idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''}
       prepare={keepForPlans} dismiss={dismissPlans}
       onSessionExpired={() => signInAgain(stage === 'review' || (stage === 'failed' && script) ? 'review' : 'idle')}
@@ -1027,7 +1034,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,
-    semPlano, filmeGratis, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
+    semPlano, filmeGratis, freeFilmHref, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
     plansFromReview: irAosPlanos,
     backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
     readBalance, setBalance: (b: number) => setBalance(b),
@@ -1064,7 +1071,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       {semPlano && filmeGratis && !visitante ? (
         <section className="ace-card" data-kineo="kids-filme-gratis">
           <p className="ace-hint">{t.freeFilmNote}</p>
-          <Link className="kkc-go kkc-big" href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{t.freeFilmCta} <span aria-hidden="true">→</span></Link>
+          <Link className="kkc-go kkc-big" href={freeFilmHref} onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{t.freeFilmCta} <span aria-hidden="true">→</span></Link>
         </section>
       ) : null}
       {episodios}

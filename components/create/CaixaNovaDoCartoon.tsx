@@ -317,7 +317,7 @@ export default function CaixaNovaDoCartoon({ k, showRecreate, showClip }: { k: C
       ) : null}
     </div>
     : <div className="cx-debaixo">
-      {k.semPlano && k.filmeGratis && !k.visitante ? <p className="cx-gratis" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link className="cx-link" href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta} →</Link></p> : null}
+      {k.semPlano && k.filmeGratis && !k.visitante ? <p className="cx-gratis" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link className="cx-link" href={k.freeFilmHref} onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta} →</Link></p> : null}
       {k.episodioGratis}
     </div>
 

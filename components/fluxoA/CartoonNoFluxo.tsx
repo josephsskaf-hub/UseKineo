@@ -230,7 +230,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
           onShown={() => k.setRecargaPintou(true)} plansHref={k.plansHref}
           onChoice={choice => choice === 'plans' ? k.keepForPlans() : k.guardarRascunho()}
           onDone={b => { if (typeof b === 'number') k.setBalance(b); else k.readBalance() }} />}
-        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href="/studio" onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta}</Link></p>}
+        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href={k.freeFilmHref} onClick={() => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }) }}>{k.t.freeFilmCta}</Link></p>}
         {!revisando && k.episodioGratis}
         {tela !== 'idea' && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{(revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : CAIXA_NOVA_CARTOON_CONFIANCA).map(f => <li key={f}>{t(f)}</li>)}</ul>}
         <LugarDoAviso />
