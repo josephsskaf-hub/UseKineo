@@ -43,6 +43,7 @@ import { getRenderIntent } from '@/lib/credits/renderIntent'
 import { videoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
+import { EMAIL_FILME_2412_VERSAO, depoisDoBotaoDeHoje, emailFilme2412, emailFilme2412Ligado, idDoEnvio } from '@/lib/growth/emailFilmePronto2412'
 import { emailFilmeBotao, EMAIL_FILME_VERSION } from '@/lib/growth/emailFilmePronto' // KINEO-EMAIL-FILME-NA-PAGINA-1111
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
 import { reviewBeforeDelivery } from '@/lib/cinematic/preDeliveryVision'
@@ -1482,6 +1483,11 @@ export async function GET(
                 <p style="color:#475569;font-size:11px;margin:16px 0 0">Kineo · <a href="https://www.usekineo.com" style="color:#475569;">usekineo.com</a></p>
               </div>
             `
+            const novo2412 = emailFilme2412Ligado(user.email) ? emailFilme2412({
+              appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.usekineo.com', videoId: shareVideoId,
+              title: tituloDoTema(topicFinal), topic: topicFinal, frameUrl: finalThumbUrl, rawUrl: finalVideoUrl,
+              depois: depoisDoBotaoDeHoje(html, filmeBotao.secondaryHtml), depoisTexto: film15Offer?.text,
+            }) : null
             const mailDb = packAdmin ?? (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
               ? createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
               : null)
@@ -1495,14 +1501,14 @@ export async function GET(
               body: JSON.stringify({
                 from: FROM_EMAIL,
                 to: [user.email],
-                subject: '⚡ Your Short is ready to download!',
-                html,
+                ...(novo2412 ?? { subject: '⚡ Your Short is ready to download!', html }),
               }),
             }))
             if (emailRes && !emailRes.ok) {
               const errText = await emailRes.text()
               console.warn('[notify-video-ready] resend non-2xx:', emailRes.status, errText.slice(0, 200))
             } else if (emailRes) {
+              const resendId = await idDoEnvio(emailRes)
               // sprint-assinaturas #24 — carimbo do que a pessoa LEU (o #19/#22
               // nao conseguiam provar qual corpo saiu). `events` e service_role
               // only, por isso o admin ad hoc; best-effort, nunca lanca.
@@ -1518,6 +1524,8 @@ export async function GET(
                       path: '/api/compose/status',
                       metadata: {
                         render_id: renderId,
+                        resend_id: resendId,
+                        email_version: novo2412 ? EMAIL_FILME_2412_VERSAO : null,
                         film15_full_offer: Boolean(film15Offer),
                         // KINEO-EMAIL-FILME-NA-PAGINA-1111 — o carimbo do deploy: este e-mail levou o botão da página do filme?
                         film_page_link: filmeBotao.paginaDoFilme,
