@@ -146,6 +146,27 @@ const SECTION_RE = /^\s*(HOOK|MICRO REWARD\s*\d|ESCALATION|RHYTHM|PAYOFF)\b[^:\n
 /** O roteiro estruturado (HOOK / MICRO REWARD / … / PAYOFF, com [Pexels: …]) vira cenas. Nunca lança. */
 export function parsePreviaScenes(script: unknown): PreviaScene[] {
   if (typeof script !== 'string') return []
+  const secoes = cenasPorSecao(script)
+  if (secoes.filter((s) => s.label !== 'RHYTHM').length >= PREVIA_MIN_SCENES) return secoes
+  const indicacoes = cenasPorIndicacao2412(script)
+  return indicacoes.length > secoes.length ? indicacoes : secoes
+}
+// KINEO-PREVIA-FORMATOS-2412 — o escritor também devolve "[HOOK: Pexels: …] fala", "[HOOK] [Pexels: …] fala", "[Pexels: …] fala" e tudo numa linha só:
+// cada indicação de imagem abre uma cena, e a fala é o que vem até a próxima. Só entra quando a leitura por seção não dá as 3 cenas.
+function cenasPorIndicacao2412(script: string): PreviaScene[] {
+  const marcas = [...script.matchAll(/(?:Pexels|Footage|Visual)\s*:\s*([^\[\]\n]+)\]/gi)]
+  const cenas = marcas.map((m, i) => {
+    const inicio = (m.index ?? 0) + m[0].length
+    const text = script.slice(inicio, marcas[i + 1]?.index ?? script.length)
+      .replace(/\[[^\[\]]*\]/g, ' ') // rótulo ou marca inteira entre colchetes
+      .replace(/(?:\[[^\[\]]*)+$/, ' ') // o começo do rótulo da próxima cena
+      .replace(/\n[^\n:]{1,40}:\s*$/, ' ') // "PAYOFF:" solto antes da próxima indicação
+      .replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)
+    return { cue: m[1].trim().slice(0, 120), text }
+  }).filter((c) => c.cue && c.text)
+  return cenas.map((c, i) => ({ label: i === 0 ? 'HOOK' : i === cenas.length - 1 ? 'PAYOFF' : `SCENE ${i + 1}`, ...c }))
+}
+function cenasPorSecao(script: string): PreviaScene[] {
   const out: PreviaScene[] = []
   let cur: PreviaScene | null = null
   for (const raw of script.split(/\r?\n/)) {
