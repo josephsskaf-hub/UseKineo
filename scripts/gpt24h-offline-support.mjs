@@ -31,7 +31,7 @@ export function offlineModules({ replacements = {}, mocks = {}, globals = {} } =
       // A barra da home traz o menu da conta: carregar pode, abrir conexão não.
       if (name === '@supabase/ssr') { const offline = () => { throw new Error('Offline harness: no Supabase client') }; return { createBrowserClient: offline, createServerClient: offline } }
       if (name === 'react-dom') return { createPortal: () => null, preload() {}, flushSync: fn => fn() }
-      if (name === 'next/navigation') return { notFound() { throw new Error('NEXT_NOT_FOUND') }, redirect(url) { throw new Error('NEXT_REDIRECT:' + url) } } // redirect: KINEO-PAGINAS-QUE-VENDEM-2026-10-12
+      if (name === 'next/navigation') return { usePathname: () => '/', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() {}, replace() {}, refresh() {}, prefetch() {} }), notFound() { throw new Error('NEXT_NOT_FOUND') }, redirect(url) { throw new Error('NEXT_REDIRECT:' + url) } } // redirect: KINEO-PAGINAS-QUE-VENDEM-2026-10-12
       if (name === 'next/image') return function Image({ priority, ...props }) { return React.createElement('img', props) }
       if (name === 'next/link') return function Link({ children, ...props }) { return React.createElement('a', props, children) }
       if (name === 'react' || name.startsWith('react/')) return require(name)
