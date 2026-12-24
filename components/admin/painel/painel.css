@@ -86,7 +86,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-ps i { width:26px; height:6px; flex:none; border-radius:4px; background:rgba(255,255,255,.12) }
 .pn-ps i.pn-s { background:var(--luz) }
 .pn-ps span { margin-left:8px; color:var(--soft); font-size:13.5px }
-.pn-so { display:none }
+.pn-so, .pn-cel { display:none }
 .pn-mu { list-style:none; padding:0; margin-top:12px!important }
 .pn-mu li { padding:13px 0; border-top:1px solid var(--fio); display:grid; grid-template-columns:62px 1fr; gap:12px }
 .pn-mu time { color:var(--soft) }
@@ -107,7 +107,10 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-menu { position:fixed; top:112px; left:12px; right:12px; padding:20px; gap:18px; grid-template-columns:1fr 1fr; max-height:calc(100dvh - 130px) }
   .pn-menu a { min-height:44px }
   .pn-ok { font-size:13px }
-  .pn-hero { grid-template-columns:minmax(0,1fr); gap:28px; padding:22px 0 26px }
+  .pn-hero { grid-template-columns:minmax(0,1fr); gap:18px; padding:14px 0 16px }
+  .pn h1 { font-size:32px }
+  .pn-sub { margin-top:8px!important; font-size:15px; line-height:1.4 }
+  .pn-meta { margin-top:18px }
   .pn-nums { gap:14px }
   .pn-nums b { font-size:27px }
   .pn-nums span { font-size:13px; display:block }
@@ -127,6 +130,20 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
   .pn-bar { grid-template-columns:118px 1fr 38px }
   .pn-oc { display:none }
   .pn-so { display:inline }
+  /* no celular o mais importante vem primeiro: vendas, hoje, atenção, onde perde, quem chegou; os gráficos depois */
+  .pn-w { display:flex; flex-direction:column }
+  .pn-w>* { order:5 }
+  .pn-w>:is(.pn-topo,.pn-hero) { order:0 }
+  .pn-cel { order:1; display:grid; grid-template-columns:1fr 1fr; gap:10px }
+  .pn-cel a { display:block; padding:14px 16px; border-radius:20px; background:var(--folha); text-decoration:none }
+  .pn-cel span, .pn-cel small { display:block; color:var(--soft); font-size:13px }
+  .pn-cel b { display:block; margin:3px 0 1px; font-size:30px; line-height:1.1; letter-spacing:-.035em; font-weight:700 }
+  .pn-venda, .pn-fim { display:contents }
+  .pn-w .pn-venda>*, .pn-w .pn-fim>* { margin-top:14px }
+  .pn-w .pn-atencao { order:2 }
+  .pn-venda>:not(.pn-atencao) { order:3 }
+  #pessoas { order:4 }
+  #mudancas { order:6 }
   .pn-ps { flex-wrap:wrap }
   .pn-ps i { width:15px }
   .pn-ps span { flex-basis:100%; margin:2px 0 0 }

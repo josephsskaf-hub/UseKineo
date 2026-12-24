@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
+  ateOndeFoi, diaDe, DIA_MS, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
   type Barra, type Caminho, type Chegada, type Dia,
 } from '@/lib/admin/painel/contas'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
@@ -108,6 +108,21 @@ function Tabela({ pessoas }: { pessoas: Chegada[] }) {
   </table>
 }
 
+/** Só no celular: o dia de hoje logo na primeira tela, com ontem ao lado para comparar. */
+function HojeNoCelular({ bloco }: { bloco: EstadoDoBloco<{ dias: Dia[] }> }) {
+  const dias = bloco.dados?.dias, hoje = dias?.[dias.length - 1], ontem = dias?.[dias.length - 2]
+  const nota = dias ? mediaDasNotas(dias.slice(-7)) : null
+  const linhas: [string, string | null, string][] = [
+    ['Nota dos filmes', nota === null ? null : n(nota, 1), `7 dias, meta ${META_NOTA}`],
+    ['Contas hoje', hoje ? n(hoje.contas) : null, ontem ? `ontem ${n(ontem.contas)}` : ''],
+    ['Filmes hoje', hoje ? n(hoje.filmes) : null, ontem ? `ontem ${n(ontem.filmes)}` : ''],
+    ['Abriram o pagamento', hoje ? n(hoje.pagamento) : null, ontem ? `ontem ${n(ontem.pagamento)}` : ''],
+  ]
+  return <section className="pn-cel" aria-label="Hoje">{linhas.map(([nome, valor, ao]) => <a key={nome} href="#filmes">
+    <span>{nome}</span><b>{valor ?? (dias ? '—' : <Vazio bloco={bloco} />)}</b><small>{ao}</small>
+  </a>)}</section>
+}
+
 function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
   id?: string; titulo: string; nota?: string; bloco: EstadoDoBloco<unknown>; esqueleto: number; children: ReactNode
 }) {
@@ -168,9 +183,11 @@ export default function Painel() {
         </div>
       </section>
 
-      <div className="pn-g pn-g3" style={{ marginTop: 0 }}>
+      <HojeNoCelular bloco={dias} />
+
+      <div className="pn-g pn-g3 pn-venda" style={{ marginTop: 0 }}>
         <Cartao titulo="Onde a gente perde a venda" nota="Contas novas de país que compra, últimos 30 dias" bloco={caminho} esqueleto={300}>{caminho.dados && <Funil caminho={caminho.dados} />}</Cartao>
-        <section className="pn-bl" aria-busy={lendoAvisos}>
+        <section className="pn-bl pn-atencao" aria-busy={lendoAvisos}>
           <h2>Precisa de atenção</h2>
           {avisos.length > 0 && <ul className="pn-av">{avisos.map(a => <li key={a.titulo}><Sinal grave={a.grave} /><div><b>{a.titulo}</b><span>{a.detalhe}</span></div></li>)}</ul>}
           {!avisos.length && (lendoAvisos ? <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>
@@ -192,7 +209,7 @@ export default function Painel() {
         <Cartao titulo="De que país" nota="Visitas de país que compra, 7 dias" bloco={visitas} esqueleto={170}>{visitas.dados && <Barras linhas={visitas.dados.paises} />}</Cartao>
       </div>
 
-      <div className="pn-g pn-g3">
+      <div className="pn-g pn-g3 pn-fim">
         <Cartao id="pessoas" titulo="Quem chegou por último" nota="País que compra. Toque para abrir a pessoa" bloco={pessoas} esqueleto={380}>{pessoas.dados && <Tabela pessoas={pessoas.dados.pessoas} />}</Cartao>
         <Cartao id="mudancas" titulo="O que mudou no site" nota="Para ver se o número mexeu depois" bloco={mudancas} esqueleto={260}>
           {mudancas.dados && <ul className="pn-mu">{mudancas.dados.mudancas.map(m => <li key={m.em}><time dateTime={m.em}>{data(m.em)}<br />{hora(m.em)}</time><div><b>{m.titulo}</b><span>{m.frase}</span></div></li>)}</ul>}
