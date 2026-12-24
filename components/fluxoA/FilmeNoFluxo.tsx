@@ -21,6 +21,12 @@ import { guardarCena } from './luz'
 import { useCelular } from './useCelular'
 import Ideias from './Ideias'
 import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { precoDoGenerate } from '@/lib/create/filmNaMoldura'
+import { IDEIA_MAX } from '@/lib/create/diretor'
+import type { NarrationLanguage } from '@/lib/textLanguage'
+import Diretor from './Diretor'
+import { esquecerVolta, lerDiretor, marcarVolta, voltaDoCadastro } from './diretorGuardado'
 
 const CENAS = cenasDe('film')
 /** A cena da abertura e a ideia pronta que este texto é, se for uma das nossas. */
@@ -133,6 +139,57 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     setFalta(true)
     c.caixa.current?.focus()
   }
+  // O diretor: a segunda porta. Só prepara o roteiro; o pedido e o débito são os do botão de sempre (c.gerar).
+  const dono = useAccountActor()
+  const [diretor, setDiretor] = useState<string | null>(null)
+  const [recusada, setLonga] = useState(false), longa = recusada && c.texto.trim().length > IDEIA_MAX
+  const antes = useRef<{ lingua: string; literal: boolean } | null>(null)
+  const [pedido, setPedido] = useState<{ roteiro: string; lingua: NarrationLanguage } | null>(null)
+  const diretorGratis = useRef(false)
+  if (!c.palavraPorPalavra) diretorGratis.current = Boolean(c.firstFilmFree)
+  function abrirDiretor(linha = c.texto.trim()) {
+    if (!linha) { setFalta(true); c.caixa.current?.focus(); return }
+    if (linha.length > IDEIA_MAX) { setLonga(true); c.caixa.current?.focus(); return }
+    void trackEvent('director_door_clicked', { visitor: Boolean(c.visitor), chars: linha.length })
+    // Visitante: o mesmo cadastro do Generate, com o rascunho de sempre. A marca só diz para onde voltar.
+    if (c.visitor) { marcarVolta(linha); c.gerar(); return }
+    esquecerVolta()
+    antes.current = { lingua: c.lingua, literal: c.palavraPorPalavra }
+    if (c.palavraPorPalavra) c.setPalavraPorPalavra(false)
+    if (linha !== c.texto.trim()) { ultimoTexto.current = linha; c.escrever(linha) }
+    const deAntes = lerDiretor(dono, linha)
+    if (deAntes) { if (c.opcoesDuracao.includes(deAntes.duracao)) c.setDuracao(deAntes.duracao); c.setLingua(deAntes.lingua) }
+    if (voz === 'Characters talk') (propDoSeletor(c.filmVoicePicker, 'onSelect') as ((v: string) => void) | undefined)?.('narrator')
+    setDiretor(linha)
+  }
+  function devolver(texto: string) {
+    ultimoTexto.current = texto
+    c.escrever(texto)
+    if (antes.current) { c.setLingua(antes.current.lingua); c.setPalavraPorPalavra(antes.current.literal) }
+  }
+  function fecharDiretor() {
+    if (diretor !== null) devolver(diretor)
+    setPedido(null); setDiretor(null); setEtapa('idea')
+    window.requestAnimationFrame(() => c.caixa.current?.focus({ preventScroll: true }))
+  }
+  function filmarDiretor(roteiro: string, lingua: NarrationLanguage) {
+    aviso.requestOnGenerate()
+    ultimoTexto.current = roteiro
+    c.escrever(roteiro); c.setPalavraPorPalavra(true); c.setLingua(lingua)
+    setPedido({ roteiro, lingua })
+  }
+  // O pedido só sai quando a caixa já tem o roteiro, palavra por palavra, na língua certa.
+  useEffect(() => {
+    if (!pedido || c.texto !== pedido.roteiro || !c.palavraPorPalavra || c.lingua !== pedido.lingua) return
+    setPedido(null)
+    c.gerar()
+  })
+  // Quem entrou na conta pela porta do diretor volta a ele, com a mesma linha.
+  useEffect(() => { if (!c.visitor && dono && diretor === null && voltaDoCadastro(c.texto)) abrirDiretor() }, [c.texto, c.visitor, dono])
+  const [guardada, setGuardada] = useState<string | null>(null)
+  useEffect(() => { setGuardada(c.visitor ? null : lerDiretor(dono)?.ideia ?? null) }, [c.visitor, dono, diretor])
+  const emAndamento = guardada !== null && (!temTexto || guardada === c.texto.trim()) ? guardada : undefined
+
   function voltarAIdeia() {
     setEtapa('idea')
     window.requestAnimationFrame(() => c.caixa.current?.focus({ preventScroll: true }))
@@ -180,6 +237,12 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     onChange={e => escrever(e.target.value)}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } }} />
 
+  if (diretor !== null) return <Diretor c={c} ideia={diretor} dono={dono} luz={luzDaCena(cena.nome)} voltar={fecharDiretor} filmar={filmarDiretor}
+    gratis={diretorGratis.current && c.duracao === 15 && c.motor === MOTOR_PADRAO}
+    custo={c.checkingAccount ? null : precoDoGenerate({ motor: c.motor, duracao: c.duracao, contaPaga: true, palavraPorPalavra: false, texto: '', opcoesDuracao: c.opcoesDuracao, kling4: c.kling4 })}
+    ajustesDaHistoria={[{ ...chip('duracao'), naLinha: true }, { ...chip('narracao'), naLinha: true }, { ...chip('motor'), naLinha: true }]}
+    ajustesDasCenas={[...seletorDeEstilo.map(a => ({ ...a, naLinha: true })), { ...chip('formato'), naLinha: true }]} />
+
   return <Palco tela={etapa} luz={luzDaCena(cena.nome)} fundo={<Fundo filme={filmeDaCena(cena, celular)} apagado={roteiro} />}
     dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
     <Topo produto="film" passo={roteiro ? 'Script' : 'Idea'} voltar={{ Idea: voltarAIdeia }} visitante={c.visitor} />
@@ -190,6 +253,10 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
         <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
         <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(c.caixa.current?.value ?? c.texto)}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>
       </>}>{campo}</CaixaDaIdeia>}
+      {!roteiro && <div className="di-porta">
+        <button type="button" className="fa-vidro" data-testid="diretor-porta" onClick={() => abrirDiretor(emAndamento)}>{t(emAndamento ? 'Back to your story' : 'Build it with a director')}</button>
+        <p role={longa ? 'alert' : undefined}>{t(longa ? 'The director works from one line. Shorten your idea to a few sentences.' : 'One line becomes a story, then scenes you can change.')}</p>
+      </div>}
       {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
       {c.aviso && <p className="fa-aviso" role="alert">{c.aviso}</p>}
       {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
