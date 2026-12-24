@@ -144,7 +144,36 @@ function bateria(overrides = {}) {
   return falhas
 }
 
-const falhas = bateria()
+// The real route, with an invented writer: who gets in, what is refused before the writer is called, and what comes back.
+async function rota(overrides = {}) {
+  const falhas = [], visto = []
+  let conta = { id: 'u1' }, passa = true, resposta = () => ''
+  const evento = async e => { visto.push(e.name) }
+  const load = loader({
+    '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: conta } }) } }) }, '@/lib/serverEvents': { writeServerEvent: evento },
+    '@/lib/openai': { OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async p => { visto.push('writer'); return { choices: [{ message: { content: resposta(p) } }] } } } } } },
+    '@/lib/safety/topicModeration': { moderateTopic: async ({ text }) => { visto.push('filter:' + text); return passa ? { ok: true } : { ok: false, status: 422, message: 'no', reason: 'blocked', category: 'x' } } },
+  }, overrides)
+  const chama = async corpo => { visto.length = 0; const r = await load(ROTA).POST(new Request('http://local/', { method: 'POST', body: JSON.stringify(corpo) })); return [r.status, await r.json()] }
+  const prova = async (nome, f) => { try { await f() } catch (e) { falhas.push(nome + ': ' + String(e.message).split('\n')[0]) } }
+  const historia = load(LIB).historiaDoEscritor(JSON.stringify(HISTORIA)), cenas = { step: 'scenes', idea: 'a line', story: historia, duration: 30, engine: 'seedance', language: 'en' }
+  await prova('no account, no text', async () => { conta = null; const [s] = await chama({ step: 'story', idea: 'a line' }); conta = { id: 'u1' }; assert.equal(s, 401); assert.ok(!visto.includes('writer')) })
+  await prova('a long text or an unfinished story stops before the writer', async () => {
+    assert.equal((await chama({ step: 'story', idea: 'a'.repeat(601) }))[0], 400); assert.ok(!visto.includes('writer'))
+    assert.equal((await chama({ ...cenas, story: { ...historia, partes: { ...historia.partes, end: ' ' } } }))[0], 400); assert.ok(!visto.includes('writer'))
+    assert.equal((await chama({ ...cenas, duration: 90 }))[0], 400); assert.ok(!visto.includes('writer'))
+  })
+  await prova('what the filter refuses never reaches the writer, edited story included', async () => {
+    passa = false; const [s] = await chama({ ...cenas, story: { ...historia, partes: { ...historia.partes, end: 'EDITED END' } } }); passa = true
+    assert.equal(s, 422); assert.ok(!visto.includes('writer')); assert.ok(visto.some(v => v.startsWith('filter:') && v.includes('EDITED END')))
+  })
+  await prova('a line becomes a story', async () => { resposta = () => JSON.stringify(HISTORIA); const [s, d] = await chama({ step: 'story', idea: 'a line', language: 'en' }); assert.equal(s, 200); assert.equal(d.story.partes.turn, HISTORIA.answers.turn); assert.ok(visto.includes('director_story_written')) })
+  await prova('the story becomes scenes', async () => { resposta = () => JSON.stringify({ scenes: CENAS }); const [s, d] = await chama(cenas); assert.equal(s, 200); assert.equal(d.scenes.length, 4) })
+  await prova('an unreadable answer is tried once more, then said', async () => { resposta = () => 'nothing'; const [s, d] = await chama(cenas); assert.equal(s, 502); assert.equal(visto.filter(v => v === 'writer').length, 2); assert.match(d.error, /Try again/) })
+  return falhas
+}
+
+const falhas = [...bateria(), ...await rota()]
 // Each rule, broken in memory, has to be noticed.
 const troca = (f, a, b) => { const s = read(f); assert.ok(s.includes(a), `counterproof out of date: ${f}: ${a}`); return { [f]: s.replace(a, () => b) } }
 const contraprovas = [
@@ -154,11 +183,14 @@ const contraprovas = [
   ['a swapped turn keeps the old ending', troca(LIB, '...(finalDaPessoa ? {} : { end: nova.end })', '')],
   ['no account', troca(ROTA, "if (!user) return await recusar(401, { error: 'Unauthorized' }, null)", '')],
   ['the edited story is not filtered', troca(ROTA, ', ...Object.values(historia.partes)', '')],
+  ['the filter is ignored', troca(ROTA, 'if (!tema.ok) return', 'if (false) return')],
+  ['any length is accepted', troca(ROTA, ' || segundos > MAX_NEW_FILM_SECONDS', '')],
   ['films without the script', troca(FILME, 'c.texto !== pedido.roteiro || ', '')],
   ['a price typed by hand', troca(TELA, 'custo={gratis ? null : custo}', 'custo={35}')],
   ['another account reads the story', troca(GUARDA, 'd.dono !== dono || ', '')],
   ['a phrase without translation', troca('lib/ui/fluxoACopy.json', '"We hear"', '"We heard"')],
 ]
-const mudas = contraprovas.filter(([, o]) => bateria(o).length === 0).map(([n]) => n)
+const mudas = []
+for (const [n, o] of contraprovas) if (!(ROTA in o ? await rota(o) : []).length && !bateria(o).length) mudas.push(n)
 if (falhas.length || mudas.length) { console.error([...falhas.map(f => 'FAIL ' + f), ...mudas.map(m => 'NOT NOTICED ' + m)].join('\n')); process.exit(1) }
-console.log(`PASS director: 14 rules, ${contraprovas.length} counterproofs noticed`)
+console.log(`PASS director: 20 rules, ${contraprovas.length} counterproofs noticed`)
