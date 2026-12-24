@@ -13,7 +13,8 @@ import { contaDaCasaExata } from '@/lib/internalAccounts'
 export { PALAVRAS_MIN_NO_FILME_FALADO_2511, falasDoRoteiroSemElenco2511, roteiroFaladoNoPortao2511 } from '@/lib/cinematic/roteiroFalado2511'
 import { PALAVRAS_MIN_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-NO-ENSAIO-2611 — o piso do falado, também no ensaio
 import { ANTES_DE_OUTRA_PESSOA_2511 } from '@/lib/cinematic/referenciaUnica2411' // [revisora 52b12696, boca errada] o mesmo corte da régua
-import { falanteConhecido2511, falanteAdulto2511 } from '@/lib/cinematic/reguaDaPessoaNaFala2511' // [revisora 392f0a52, T1 e T2] quem fala
+import { falanteConhecido2511, falanteAdulto2511, falanteBicho2412 } from '@/lib/cinematic/reguaDaPessoaNaFala2511' // [revisora 392f0a52, T1 e T2] quem fala
+import { vozDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 
 export const FALA_DOS_PERSONAGENS_2511_VERSAO = 'fala_dos_personagens_2511_v1'
 export type ModoFalaDosPersonagens2511 = 'off' | 'internal' | 'public'
@@ -107,16 +108,20 @@ export function duracoesDaFala2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFal
 
 /** [T1 e T2] quem fala pode falar: nenhuma figura conhecida, pessoa real, personagem de obra ou de marca; no filme FOTORREAL, só adulto provado (falha
  *  fechada). `fichas[k]` = a ficha do personagem da referência k (nome, núcleo, canônica); sem ficha = só os nomes (sem sinal de adulto = barra). */
-export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>, fichas: ReadonlyArray<{ nome?: unknown; nucleo?: unknown; canonica?: unknown } | null>,
-  nomes: ReadonlyArray<ReadonlyArray<string>>, estilizado: boolean): MotivoNarrado2511 | null {
+/** KINEO-BICHO-FALA-2412 — a prova de adulto vale também no DESENHO (`estilizado` já não a pula). Com a chave da conta (`bicho`), quem não é gente passa sem
+ *  idade, desde que nada nele nem na fala diga filhote ou menor. */
+export function admitirFalantes2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>, fichas: ReadonlyArray<{ nome?: unknown; nucleo?: unknown; canonica?: unknown; tipo?: unknown } | null>,
+  nomes: ReadonlyArray<ReadonlyArray<string>>, estilizado: boolean, bicho = false): MotivoNarrado2511 | null {
+  void estilizado
   const quem = [...new Set(falas.flat().map((l) => l.ref))]
   for (const r of quem) {
     const f = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
     if (falanteConhecido2511(f) || (nomes[r] ?? []).some((n) => falanteConhecido2511({ nome: n }))) return 'falante_conhecido'
   }
-  if (!estilizado) for (const r of quem) {
+  for (const r of quem) {
     const f = fichas[r] ?? { nome: nomes[r]?.[0], nucleo: nomes[r]?.[1] ?? nomes[r]?.[0] }
-    if (!falanteAdulto2511(f, falas.flat().map((l) => l.texto))) return 'falante_menor'
+    const ditas = falas.flat().map((l) => l.texto), tipo = fichas[r]?.tipo
+    if (bicho && (tipo === 'animal' || tipo === 'criatura') ? !falanteBicho2412(f, ditas) : !falanteAdulto2511(f, ditas)) return 'falante_menor'
   }
   return null
 }
@@ -162,7 +167,8 @@ export function nomesDaFala2511(nomes: ReadonlyArray<ReadonlyArray<string>>, fic
 }
 
 /** A voz do personagem, pela ficha (idade, gênero, tipo): nunca sotaque, nunca nome de pessoa real. */
-export function vozDaFicha2511(f: { nome?: unknown; genero?: unknown; tipo?: unknown; canonica?: unknown } | null | undefined, estilizado: boolean): string {
+export function vozDaFicha2511(f: { nome?: unknown; genero?: unknown; tipo?: unknown; canonica?: unknown } | null | undefined, estilizado: boolean, bicho = false): string {
+  if (bicho && (f?.tipo === 'animal' || f?.tipo === 'criatura')) return vozDoBicho2412(f) // KINEO-BICHO-FALA-2412
   const c = typeof f?.canonica === 'string' ? f.canonica : ''
   const faixa = /(?<![\p{L}\p{N}])([1-9][0-9])\s*(?:-|–|to)\s*([1-9][0-9])(?![\p{N}])/u.exec(c) ?? /(?<![\p{L}\p{N}])([1-9][0-9])[\s-]*(?:years?|yrs?)[\s-]*old/iu.exec(c)
   const idade = faixa ? (Number(faixa[1]) + Number(faixa[2] ?? faixa[1])) / 2 : null
@@ -285,11 +291,12 @@ type FichaDoEnsaio2611 = { nome?: unknown; nucleo?: unknown; canonica?: unknown;
 export function ensaioDaFala2611(a: {
   pedida: boolean; ligada: boolean; ingles: boolean; gemini: boolean; estilizado: boolean
   falasDosPlanos: ReadonlyArray<string>; elenco: ReadonlyArray<FichaDoEnsaio2611>; mencionaPessoaReal: (texto: string) => boolean
+  bicho?: boolean /* KINEO-BICHO-FALA-2412: a conta tem a chave de quem não é gente falar */
   descritos?: ReadonlyArray<string> /* (2) os falantes cuja ficha saiu da descrição do autor na marca (descricoesDasMarcas2611) */
 }): EnsaioDaFala2611 {
   const faixa: [number, number] = [PALAVRAS_MIN_NO_FILME_FALADO_2511, PALAVRAS_NO_FILME_2511]
   const aviso = 'previsão pelo texto e pelas fichas: a folha, a referência e o pedido ao Gemini só existem no envio'
-  const humanos = [...a.elenco].filter((f) => f && f.tipo === 'humano' && typeof f.nome === 'string' && f.nome.trim())
+  const humanos = [...a.elenco].filter((f) => f && (f.tipo === 'humano' || (a.bicho === true && (f.tipo === 'animal' || f.tipo === 'criatura'))) && typeof f.nome === 'string' && f.nome.trim())
     .sort((x, y) => Number(y.protagonista === true) - Number(x.protagonista === true)).slice(0, 2)
   const falantes = humanos.map((f) => String(f.nome))
   const base = { versao: FALA_NO_ENSAIO_2611_VERSAO, falantes, falas: null, segundos_dos_planos: null, palavras: 0, faixa, aviso }
@@ -307,7 +314,7 @@ export function ensaioDaFala2611(a: {
   if (a.mencionaPessoaReal(falas.flat().map((l) => l.texto).join(' '))) return nao('fala_com_pessoa_real', { falas, palavras: n })
   // (2) o PASS exige a ficha de cada falante com a descrição do autor (a da marca): sem ela o rosto sai sorteado e a idade some
   if ([...new Set(falas.flat().map((l) => l.nome))].some((nm) => !(a.descritos ?? []).includes(nm))) return nao('ficha_sem_descricao', { falas, palavras: n })
-  const quem = admitirFalantes2511(falas, humanos, nomes, a.estilizado)
+  const quem = admitirFalantes2511(falas, humanos, nomes, a.estilizado, a.bicho === true)
   if (quem) return nao(quem, { falas, palavras: n })
   if (n < faixa[0] || n > faixa[1]) return nao('palavras_fora', { falas, palavras: n })
   const segundos = duracoesDaFala2511(falas, 15)
