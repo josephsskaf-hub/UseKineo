@@ -161,17 +161,3 @@ main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kine
   main[data-fluxo-a-filme=ready] .kc-delivery:has(.done-ready-offer [data-cta-primario]) .kc-hero .kc-actions>:is(a.done-download-primary,button.kc-watch) { padding:0 11px!important; font-size:16px!important; }
   main[data-fluxo-a-filme=ready] [data-kineo=film15-full-version-upsell][data-kineo][data-kineo][data-kineo]>a[data-cta-primario] { max-width:none!important; }
 }
-
-/* The next scenes of the story, on the offer */
-main[data-fluxo-a-filme=ready] [data-kineo=film15-continuation] { width:100%; max-width:640px; margin:8px 0 4px; }
-main[data-fluxo-a-filme=ready] .fc-tempo { height:6px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
-main[data-fluxo-a-filme=ready] .fc-tempo i { display:block; height:100%; border-radius:3px; background:var(--luz); }
-main[data-fluxo-a-filme=ready] .fc-marcas { display:flex; justify-content:space-between; gap:12px; margin:10px 0 20px; color:var(--soft); font-size:15px; font-weight:600; }
-main[data-fluxo-a-filme=ready] .fc-marcas span:first-child { min-width:max-content; color:var(--luz); }
-main[data-fluxo-a-filme=ready] [data-kineo=film15-continuation] ol { list-style:none; margin:0; padding:0; }
-main[data-fluxo-a-filme=ready] [data-kineo=film15-continuation] li { min-height:92px; padding:15px 0; border-top:1px solid var(--fio); color:var(--ink); font-size:19px; line-height:1.38; letter-spacing:-.015em; text-align:start; }
-main[data-fluxo-a-filme=ready] [data-kineo=film15-continuation] li small { display:block; margin-bottom:4px; color:var(--soft); font-size:15px; font-weight:500; letter-spacing:0; }
-main[data-fluxo-a-filme=ready] .fc-espera { display:block; height:13px; margin-top:10px; border-radius:7px; background:rgba(255,255,255,.09); animation:fc-respira 1.6s ease-in-out infinite; }
-main[data-fluxo-a-filme=ready] .fc-espera:last-child { width:62%; }
-@keyframes fc-respira { 50% { opacity:.45; } }
-@media (prefers-reduced-motion:reduce) { main[data-fluxo-a-filme=ready] .fc-espera { animation:none; } }

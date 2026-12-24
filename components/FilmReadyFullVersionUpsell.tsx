@@ -80,20 +80,17 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
   const starterCheckout = filmCompleteCheckoutHref(videoId, 'film_ready')
   const primaryCheckout = creatorPrimary ? `${creatorCheckout}&offer=${FILM_READY_CREATOR_VERSION}` : starterCheckout
   const alternateStarterCheckout = `${starterCheckout}&offer=${FILM_READY_CREATOR_VERSION}`
-  return (
-    <div ref={root} data-kineo="film15-full-version-upsell" dir={interfaceLanguageIsRtl(language) ? 'rtl' : undefined}
-      className="w-full rounded-2xl px-5 py-4"
-      style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
-      <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{historia ? historia.title : copy.title}</p>
-      {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
-      <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{historia ? historia.body : copy.body}</p>
-      {first?.welcome ? (
+  const corpo = (
+      <p style={{ margin: '8px 0 10px', fontSize: '0.84rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{historia && continuacao.state === 'ready' ? historia.body : copy.body}</p>
+  )
+  const primeiroMes = first?.welcome ? (
         <p data-kineo="film15-full-version-first-month" style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text)', lineHeight: 1.5 }}>
           {first.welcome.holiday ? <><strong style={{ color: 'var(--accent)' }}>{first.welcome.holiday}</strong><br /></> : null}
           <strong>{first.priceLine}</strong>{' · '}{first.welcome.ends}{' '}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{first.welcome.clock}</strong><br />
           <span style={{ color: 'var(--muted2)' }}>{first.welcome.terms}</span>
         </p>
-      ) : null}
+      ) : null
+  const botao = (
       <a href={primaryCheckout}
         data-cta-primario="" onClick={event => {
           // Plan, price and renewal are already on this card, so the tap goes straight to payment.
@@ -112,10 +109,18 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
         className="flex w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-black"
         style={{ background: 'var(--accent)', color: 'var(--on-accent)', textDecoration: 'none', lineHeight: 1.45 }}>
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span>{historia ? historia.button : copy.button}</span>
-          {filmsLine ? <span data-kineo="film15-full-version-films" style={{ marginTop: 2, fontSize: '0.72rem', fontWeight: 700 }}>{filmsLine}</span> : null}
+          {historia ? <span>{historia.button}</span> : <span>{copy.button}</span>}
+          {filmsLine && !historia ? <span data-kineo="film15-full-version-films" style={{ marginTop: 2, fontSize: '0.72rem', fontWeight: 700 }}>{filmsLine}</span> : null}
         </span>
       </a>
+  )
+  return (
+    <div ref={root} data-kineo="film15-full-version-upsell" dir={interfaceLanguageIsRtl(language) ? 'rtl' : undefined}
+      className="w-full rounded-2xl px-5 py-4"
+      style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: 'var(--sh-card)' }}>
+      <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 850, color: 'var(--text)', lineHeight: 1.3 }}>{historia ? historia.title : copy.title}</p>
+      {historia && freeFilmSeconds ? <ContinuacaoDoFilme texto={continuacao} copy={historia} freeSeconds={Math.round(freeFilmSeconds)} targetSeconds={FILM_COMPLETE_TARGET_SECONDS} /> : null}
+      {historia ? <>{botao}{primeiroMes}{corpo}</> : <>{corpo}{primeiroMes}{botao}</>}
       <p data-kineo="film15-full-version-billing" style={{ margin: '10px 0 0', fontSize: '0.75rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{linhaUnica}</p>
       {showGuarantee ? <p data-kineo="film15-full-version-guarantee" style={{ margin: '4px 0 0', fontSize: '0.72rem', color: 'var(--muted2)', lineHeight: 1.5 }}>{MONEY_BACK_GUARANTEE}</p> : null}
       {showStarterAlternative && (

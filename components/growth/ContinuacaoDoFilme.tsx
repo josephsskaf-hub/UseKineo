@@ -41,7 +41,7 @@ export default function ContinuacaoDoFilme({ texto, copy, freeSeconds, targetSec
       <div className="fc-tempo" aria-hidden="true"><i style={{ width: parte }} /></div>
       <div className="fc-marcas"><span style={{ width: parte }}>{copy.have}</span><span>{copy.total}</span></div>
       {texto.state === 'ready'
-        ? <ol>{texto.scenes.map((cena, i) => <li key={i} dir="auto"><small>{i === 0 ? copy.next : i === texto.scenes.length - 1 ? copy.end : copy.then}</small>{cena}</li>)}</ol>
+        ? <ol>{texto.scenes.map((cena, i) => <li key={i}><small>{i === 0 ? copy.next : i === texto.scenes.length - 1 ? copy.end : copy.then}</small><span dir="auto" className="fc-cena">{cena}</span></li>)}</ol>
         : <ol aria-busy="true" aria-label={copy.writing}>{[copy.next, copy.then, copy.end].map((nome, i) => <li key={i}><small>{nome}</small><span className="fc-espera" /><span className="fc-espera" /></li>)}</ol>}
     </div>
   )
