@@ -13,6 +13,7 @@ import { figuraNaReferencia2511, textoDizMenor2511, adultoNoTrechoDaIdeia2511 } 
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1): a lista de pessoas reais da casa
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { ADULTO_PELO_OUTRO_2412, adultoPeloOutro2412, idadeAdultaDepois2412, papelDeParente2412, papelEhLugar2412, semLugarPequeno2412, soaDeCrianca2412 } from '@/lib/cinematic/adultoPeloOutro2412' // KINEO-FALA-RECUSADA-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
 
 export const ESCRITOR_DE_DIALOGO_2511_VERSAO = 'escritor_de_dialogo_2511_v1'
@@ -142,6 +143,8 @@ const PARA_TRAS = new Set(['and', 'or', 'but', 'with', 'to', 'while', 'as', 'who
 const DETERMINANTE = new Set(['a', 'an', 'the', 'her', 'his', 'their', 'its', 'my', 'your', 'our', 'this', 'these', 'those', 'one', 'two', 'three', 'four', 'some'])
 const PAPEL_RE = /^[a-z][a-z'-]*(?: [a-z][a-z'-]*){0,2}$/
 const semArtigo = (t: string): string => t.replace(/^(?:the|a|an)\s+/i, '')
+/** KINEO-FALA-RECUSADA-2412 — "his own partner" e "her husband": o papel é o substantivo, sem a posse. */
+const semPosse2412 = (t: string): string => (ADULTO_PELO_OUTRO_2412 ? semArtigo(t).replace(/^(?:his|her|their|my|our|your)\s+(?:own\s+)?(?=\S)/i, '') : semArtigo(t))
 /** Onde o papel está na ideia (palavra inteira, aceita o plural): o índice, ou -1. */
 function achaPapel(ideia: string, papel: string): { ini: number; fim: number } | null {
   const p = papel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
@@ -213,7 +216,10 @@ export function quemFala2511(ideia: string, papel: string): QuemFala2511 {
   // ("radio operator", "bus driver" são gente); o filhote de bicho e o bicho pequeno FALAM (o dragãozinho e a raposinha são o produto do desenho)
   const ultima = noSingular.split(/\s+/).pop() ?? ''
   if (papel.split(/\s+/).some((w) => NAO_HUMANO.has(singular(w))) && (NAO_HUMANO.has(singular(papel.split(/\s+/).pop() ?? '')) || !ehAdulto(ultima))) return 'nao_humano'
-  if (PEQUENO.test(trecho)) return 'menor' // gente pequena ou jovem: na dúvida, criança
+  const a2412 = achaPapel(ideia, papel) // KINEO-FALA-RECUSADA-2412: a idade de adulto escrita logo depois ("a patient in her 40s") prova; o "small" de "small-town baker" é do lugar
+  if (a2412 && idadeAdultaDepois2412(ideia.slice(a2412.fim)) !== null) return 'adulto'
+  if (papelEhLugar2412(papel)) return 'sem_adulto' // "small bakery" não é gente pequena
+  if (PEQUENO.test(semLugarPequeno2412(trecho))) return 'menor' // gente pequena ou jovem: na dúvida, criança
   if ([semHifen, noSingular].some(ehAdulto)) return 'adulto'
   return 'sem_adulto'
 }
@@ -231,17 +237,19 @@ const temNomeExato = (ideia: string, nome: string): boolean => new RegExp(`(?<![
 export type MotivoDoCliente2511 = 'nao_humano' | 'json' | 'formato' | 'papel' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'pessoa_unica' | 'nome_de_gente'
 /** Lê os falantes do cliente ({ role, name }) contra a ideia e devolve o JSON no formato do conferidor de sempre (o rótulo de cada falante é o nome da
  *  ideia ou o papel com maiúscula), mais os rótulos que vieram de papel (o conferidor não os trata como título). Qualquer falante fora = { motivo }. */
-export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412()): { raw: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }> } | { motivo: MotivoDoCliente2511; falante?: string } {
+export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = naoHumanoFala2412()): { raw: string; papeis: string[]; apostos: Array<{ rotulo: string; aposto: string }>; parente: boolean } | { motivo: MotivoDoCliente2511; falante?: string } {
   let o: unknown
   try { o = JSON.parse(raw) } catch { return { motivo: 'json' } }
   const r = o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : null
   if (!r || !Array.isArray(r.speakers) || !Array.isArray(r.shots)) return { motivo: 'formato' }
   const rotulos: string[] = [], papeis: string[] = [], mapa = new Map<string, string>(), semNome: Array<[string, string]> = [], apostos: Array<{ rotulo: string; aposto: string }> = []
+  let parente = false
+  if (!naoHumano && r.speakers.length === 0 && ADULTO_PELO_OUTRO_2412 && !(ideia.match(/\p{L}+/gu) ?? []).some((w) => NAO_HUMANO.has(singular(w)))) return { motivo: 'sem_adulto' } // KINEO-FALA-RECUSADA-2412: sem bicho nem objeto na ideia, a tela pede uma pessoa
   if (!naoHumano && r.speakers.length === 0) return { motivo: 'nao_humano' } // KINEO-DIALOGO-VIRA-FALA-2412: ninguém na ideia pode falar neste filme
   for (const s of r.speakers) {
     const x = s && typeof s === 'object' && !Array.isArray(s) ? (s as Record<string, unknown>) : null
     if (!x) return { motivo: 'formato' }
-    let papel = semArtigo(limpa(x.role, 41)).toLowerCase(), nome = limpa(x.name, NOME_MAX + 1)
+    let papel = semPosse2412(limpa(x.role, 41)).toLowerCase(), nome = limpa(x.name, NOME_MAX + 1)
     // volta 6 (2º ensaio da CEO: o d3 veio com a categoria do pedido no role e "cactus" no name): papel fora da ideia e o nome sendo um substantivo comum
     // da ideia (escrito em caixa baixa nela) = o nome vira o papel. As mesmas réguas valem depois.
     const comoPapel = semArtigo(nome).toLowerCase(), ondeNome = PAPEL_RE.test(comoPapel) ? achaPapel(ideia, comoPapel) : null
@@ -249,7 +257,8 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const onde = PAPEL_RE.test(papel) && papel.length <= 40 ? achaPapel(ideia, papel) : null
     if (!onde || papelEhNomeProprio(ideia, onde)) return { motivo: 'papel', falante: nome || papel }
     if (nome && (!temNomeExato(ideia, nome) || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(nome))) return { motivo: 'nome_inventado', falante: nome }
-    const quem = quemFala2511(ideia, papel)
+    if (papelEhLugar2412(papel) && !idadeDeMenorNaIdeia2511(ideia)) return { motivo: 'papel', falante: papel } // KINEO-FALA-RECUSADA-2412: lugar não é gente; a 2ª chamada pede uma pessoa da ideia
+    let quem = quemFala2511(ideia, papel)
     if (quem === 'menor') return { motivo: quem }
     if (quem === 'nao_humano' && !naoHumano) return { motivo: quem } // KINEO-DIALOGO-VIRA-FALA-2412: a folha de bicho e de objeto ainda não chega ao motor no filme do cliente
     if (quem !== 'nao_humano' && podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`, ideia, papel)) return { motivo: 'sem_adulto', falante: papel } // KINEO-DIALOGO-VIRA-FALA-2412: o código não escreve a idade de quem pode ser menor
@@ -257,12 +266,15 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
       if (pessoaUnica2511(ideia, papel, trechoDoFalante2511(ideia, papel) ?? papel, onde)) return { motivo: 'pessoa_unica' }
       if (nomeCompletoNoPapel2511(ideia, onde)) return { motivo: 'nome_de_gente' }
     }
+    // KINEO-FALA-RECUSADA-2412: parentesco e parceria valem pelo OUTRO falante, que a régua de sempre já provou adulto; idade de menor escrita pelo modelo derruba
+    if (quem === 'sem_adulto' && papelDeParente2412(papel) && !(typeof x.age === 'number' && x.age < 18) && outrosAdultos2412(r.speakers, s, ideia).some((o) => adultoPeloOutro2412(ideia, papel, o))) { quem = 'adulto'; parente = true }
     if (quem === 'sem_adulto') return { motivo: quem, falante: papel }
     // volta 6 (CEO 25/11): HUMANO fala só pelo PAPEL, nunca pelo nome próprio; o nome como rótulo só para o não humano (o cão Rex, o dragão Ember)
     const rotulo = quem === 'nao_humano' && nome ? nome : nucleoDoPapel2511(papel)
     rotulos.push(rotulo)
     if (quem === 'adulto') { // KINEO-DIALOGO-VIRA-FALA-2412: a ficha de quem fala precisa da idade escrita; o papel já provou o adulto na ideia
-      const visto: Aparencia2412 = lerAparencia2412(x, trechoDoFalante2511(ideia, papel) ?? papel)
+      const idade2412 = idadeAdultaDepois2412(ideia.slice(onde.fim)), irmao2412 = /(?<![\p{L}])(?:step|half-)?(brother|sister)(?:-in-law)?$/iu.exec(papel)?.[1]?.toLowerCase() // KINEO-FALA-RECUSADA-2412
+      const visto: Aparencia2412 = lerAparencia2412(ADULTO_PELO_OUTRO_2412 && irmao2412 ? { ...x, gender: irmao2412 === 'brother' ? 'man' : 'woman' } : x, (trechoDoFalante2511(ideia, papel) ?? papel) + (idade2412 === null ? '' : ` ${idade2412} years old`))
       apostos.push({ rotulo, aposto: apostoDeQuemFala2412(rotulo, papel, visto) })
     }
     if (rotulo !== nome) papeis.push(rotulo)
@@ -275,9 +287,16 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const cue = semNome.reduce((c, [n, p]) => c.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu'), p), typeof y.cue === 'string' ? y.cue : '')
     return { ...y, cue, lines: y.lines.map((l) => {
       const z = l && typeof l === 'object' && !Array.isArray(l) ? (l as Record<string, unknown>) : null
-      return z ? { ...z, speaker: mapa.get(semArtigo(limpa(z.speaker, 60)).toLowerCase()) ?? z.speaker } : l }) }
+      return z ? { ...z, speaker: mapa.get(semArtigo(limpa(z.speaker, 60)).toLowerCase()) ?? mapa.get(semPosse2412(limpa(z.speaker, 60)).toLowerCase()) ?? z.speaker } : l }) }
   })
-  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos }
+  return { raw: JSON.stringify({ speakers: rotulos, shots }), papeis, apostos, parente }
+}
+/** KINEO-FALA-RECUSADA-2412 — os papéis dos OUTROS falantes que a régua de sempre prova adultos na ideia, sem nenhuma ajuda do parentesco. */
+function outrosAdultos2412(speakers: unknown[], este: unknown, ideia: string): string[] {
+  return speakers.filter((s) => s !== este).flatMap((s) => {
+    const papel = semPosse2412(limpa((s as { role?: unknown } | null)?.role, 41)).toLowerCase()
+    return PAPEL_RE.test(papel) && achaPapel(ideia, papel) && quemFala2511(ideia, papel) === 'adulto' && !podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`, ideia, papel) ? [papel] : []
+  })
 }
 /** O pedido do CLIENTE: o mesmo filme, com quem pode falar e o papel copiado da ideia. Sem exemplo; a ideia só como dado. */
 export function pedidoDoDialogoDoCliente2511(ideia: string, segundos: number): { messages: Array<{ role: 'system' | 'user'; content: string }> } {
@@ -285,6 +304,7 @@ export function pedidoDoDialogoDoCliente2511(ideia: string, segundos: number): {
     `Tell the story of the idea below: keep its characters, its place and what happens in it. ` +
     (naoHumanoFala2412() ? `Only two kinds of character may speak: an adult whose job or family role the idea states, or an animal, creature, machine, plant or object. A child or a teenager never speaks, and a character the idea does not describe never speaks. `
       : `Only an adult human whose job or family role the idea states may speak. A child, a teenager, an animal, a creature, a machine, a plant or an object never speaks, and a character the idea does not describe never speaks. When the idea has no adult human, answer with an empty "speakers" list. `) +
+    (ADULTO_PELO_OUTRO_2412 ? `The brother, sister, partner, friend or neighbor of that adult, or a stranger that adult meets, may speak too when the idea names them. Everyone human who speaks is a grown adult and talks like one. A place or a business never speaks. ` : '') + // KINEO-FALA-RECUSADA-2412
     `For every speaking character write "age": a whole number from 25 to 80 that fits the role, or the age the idea states; "gender": "man", "woman" or "unknown"; and "look": 4 to 10 words on hair and clothing only, with no age, no name and no comma. ` +
     `For every speaking character write "role": the noun of the idea that names that character, one to three words copied letter by letter from the idea (never a category and never empty); and "name": the name the idea gives to that character, or an empty string when the idea gives no name. Never invent a name. ` +
     `At most ${MAX_FALANTES} characters speak in the whole film. The film has exactly ${SECOES_DO_FILME_CURTO.length} shots, in this order: ${SECOES_DO_FILME_CURTO.join(', ')}. ` +
@@ -316,7 +336,7 @@ export function conferirDialogo2511(raw: string, papeis: readonly string[] = [],
   const declarados = r.speakers.map((s) => normalizaNome(limpa(s, NOME_MAX + 1)))
   const falantes = declarados.filter((s, i) => declarados.findIndex((x) => x.toLowerCase() === s.toLowerCase()) === i)
   if (falantes.length < 1 || falantes.length > MAX_FALANTES || falantes.length !== declarados.length) return { motivo: 'falantes' }
-  for (const n of falantes) if (!n || n.length > NOME_MAX || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(n) || NAO_E_PERSONAGEM.test(n) || (!papeis.includes(n) && TITULO.test(n.split(' ')[0]))) return { motivo: 'nome' } // volta 5: o rótulo que veio do PAPEL da ideia ("Doctor", "Mom") não é título
+  for (const n of falantes) if (!n || n.length > NOME_MAX || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(n) || (NAO_E_PERSONAGEM.test(n) && !(n === 'Stranger' && papeis.includes(n))) || (!papeis.includes(n) && TITULO.test(n.split(' ')[0]))) return { motivo: 'nome' } // volta 5: o rótulo que veio do PAPEL da ideia ("Doctor", "Mom") não é título
   if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' } // "Ana" e "Ana Maria": o leitor não separa
   const secoes: Dialogo2511['secoes'] = []
   let total = 0, marcas = 0
@@ -432,6 +452,7 @@ export function pedidoDeAcerto2511(raw: string, motivo: string = 'curto', falant
   }
   const quem = falante ? `"${limpa(falante, 60)}"` : 'One speaker'
   const porque = motivo === 'nome' || motivo === 'falantes' ? 'Every speaking character needs its own label made of letters only: no number, no title, no article, and two characters never share a label.'
+    : motivo === 'papel' && falante && papelEhLugar2412(falante) ? `${quem} is a place or a business, and only a person speaks. Choose an adult human the idea itself describes; when the idea has none, answer with an empty "speakers" list.` // KINEO-FALA-RECUSADA-2412
     : motivo === 'papel' ? `${quem} has no valid "role": the role is the noun of the idea that names that character, one to three words copied letter by letter from the idea, never a category and never empty.`
     : motivo === 'nome_inventado' ? `${quem} has a name the idea does not write: a "name" is allowed only when the idea writes that exact name; otherwise it is an empty string.`
     : 'Every line is said by a declared speaker and has no colon, parentheses or brackets; every shot has 1 or 2 lines and a cue of 2 to 8 words.'
@@ -463,11 +484,13 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   const limites = regua === 'cliente' ? LIMITES_DO_CLIENTE_2511 : LIMITES_DA_CASA_2511 // v8c
   /** Uma resposta do modelo pela régua inteira: o falante do cliente, o conferidor, e famoso e menor no roteiro que saiu. */
   const ler = (raw: string): { script: string; dialogo: Dialogo2511; marcas: number } | { motivo: RelatoDoDialogo2511['motivo']; falante?: string } => {
-    let bruto = raw, papeis: string[] = [], apostos: Array<{ rotulo: string; aposto: string }> = []
+    let parente = false, bruto = raw, papeis: string[] = [], apostos: Array<{ rotulo: string; aposto: string }> = []
     if (regua === 'cliente') { // volta 5: cada falante com papel da ideia, nome só da ideia, adulto provado ou não humano
       const f = falantesDoCliente2511(raw, args.ideia)
       if ('motivo' in f) return { motivo: f.motivo, falante: f.falante }
-      bruto = f.raw; papeis = f.papeis; apostos = f.apostos
+      bruto = f.raw; papeis = f.papeis; apostos = f.apostos; parente = f.parente
+      // KINEO-FALA-RECUSADA-2412: o parente não pode soar criança; antes do tamanho, para a 2ª chamada nunca "consertar" isto
+      if (parente && soaDeCrianca2412((JSON.parse(bruto) as { shots: Array<{ lines?: Array<{ line?: unknown } | null> } | null> }).shots.flatMap((s) => (Array.isArray(s?.lines) ? s.lines.map((l) => String(l?.line ?? '')) : [])).join('\n'))) return { motivo: 'sem_adulto' }
     }
     const c = conferirDialogo2511(bruto, papeis, limites, args.segundos)
     if ('motivo' in c) return { motivo: c.motivo }
