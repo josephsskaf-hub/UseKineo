@@ -1,0 +1,194 @@
+execucao 51667986523 · tipos success
+
+## RESUMO
+total 267 · verdes 173 · novos 4 · vermelhos nos dois 90 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-stranded-email-dedupe.mjs
+test-pacote-no-email-de-entrega.mjs
+test-email-filme-na-pagina-1111.mjs
+test-email-pronto-duplicado-1012.mjs
+
+## NOS_DOIS
+test-ads-mao-juiz-1610.mjs
+test-b2b-bulk-page.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-leva-integration-2410.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-studio-cls-painel-1310.mjs
+test-trial-balance-bridge.mjs
+test-ads-cena-texto-2310.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-business-depois-da-amostra.mjs
+test-modelos-openai-inventario-1410.mjs
+test-recreate-trava-1011.mjs
+test-s25-clipes-2026-10-06.mjs
+test-video-ready-nudge.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-ads-reteste-1510.mjs
+test-ads-cena-retomada-2110.mjs
+test-brasil-volta-2026-10-03.mjs
+test-clips-visitante-2026-10-06.mjs
+test-dunning-grace.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-precos-clipes-kling25-1610.mjs
+test-reserva-h3-0611.mjs
+test-velocidade-3011.mjs
+test-anual-2mes-2026-10-08.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-h3max-motor-2026-10-13.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-filme-recibo-motor-1811.mjs
+test-kids-venda-2010.mjs
+test-llm-fallback-2026-09-28.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-roteiro-curto-undo-2210.mjs
+test-ads-cena-segue-2110.mjs
+test-business-84-2026-10-09.mjs
+test-cartoon-tracao.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-efeitos-novos-1310.mjs
+test-guardiao-2026-08-28.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-s25-abre-2026-10-06.mjs
+test-video-ready-footer.mjs
+test-caixa-nova-1511.mjs
+test-ficha-sem-nome-2511.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ads-escolha-2310.mjs
+test-avatar-fora-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-public-video-remix.mjs
+test-stranded-ready-footer.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-admin-jornada-1510.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-cena-respaldo-2110.mjs
+test-bf-so-starter-2311.mjs
+test-cartao-recusado-1510.mjs
+test-kineo-partners-2026-10-03.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-painel-banidos-0712.mjs
+test-plan-fit.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-sem-legenda-2026-10-06.mjs
+test-varredura-limites-2026-09-23.mjs
+test-desenho-nota9-2110.mjs
+test-cena-recovery-3010.mjs
+test-avatar-preso-2010.mjs
+test-clique-perdido.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-credito-vitrine.mjs
+test-money-truth-contract.mjs
+test-sonda-motores-2311.mjs
+test-studio-na-moldura-1011.mjs
+test-filme-rapido-1710.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-b2b-margin-calculator.mjs
+test-juiz-grade-1610.mjs
+test-motores-pausados-2026-09-15.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-data-cache-no-store.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-demo-sob-medida-1510.mjs
+test-emails-regiao-1310.mjs
+test-trust-center.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-stranded-email-dedupe.mjs
+  ok  helper grava stranded_dedupe_miss quando o lote perdeu o marcador
+  FAIL os quatro envios reais têm seus portões completos, no mesmo bloco e antes do envio
+  ok  READY (fase 2) confere READY_EVENT
+  ok  RESCUE (fase 1) confere RESCUE_EVENT
+  ok  FAST (fase 3) confere FAST_READY_EVENT
+  FAIL verdict negativo => continue antes de cada um dos três envios por geração
+  ok  mutante recusado: verdict negativo ignorado
+  ok  mutante recusado: evento READY trocado
+  ok  mutante recusado: envio de tentativa sem flag
+  ok  mutante recusado: erro de dedupe por pessoa ignorado
+  ok  mutante recusado: dedupe por pessoa sem o usuário
+
+<anonymous_script>:3
+return (async () => novo2412
+                    ^
+
+ReferenceError: novo2412 is not defined
+    at eval (eval at <anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-stranded-email-dedupe.mjs:69:17), <anonymous>:3:21)
+    at eval (eval at <anonymous> (file:///home/runner/work/UseKineo/UseKineo/scripts/test-stranded-email-dedupe.mjs:69:17), <anonymous>:5:225)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-stranded-email-dedupe.mjs:70:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-pacote-no-email-de-entrega.mjs
+43/44 verificacoes passaram
+
+FALHOU:
+  ✗ 13. o pacote entra DEPOIS do download e do compartilhar
+
+## test-email-filme-na-pagina-1111.mjs
+  ok   o MP4 direto continua no e-mail: "or download the file"
+  ok   o evento video_ready_email_sent ganha o carimbo film_page_link
+  ok   interruptor desligado: botão, texto e linha de antes
+  ok   sem id do filme (ou id inválido): o botão de antes, nunca um link quebrado
+  ok   destino: a revelação /studio/film-ready?v=<id> com utm_source=video_ready_email (KINEO-FILME-PRONTO-0912)
+  ok   revelação desligada: o destino de 11/11, /history?v=<id>, byte a byte
+  ok   o destino passa pelo guarda do login (normalizeInternalRedirect) sem mudar
+  ok   o interruptor nasce ligado
+  FALHA o e-mail usa o botão do módulo (href, texto e linha secundária)
+  ok   desligado, o trecho do e-mail é EXATAMENTE o de antes
+  ok   o botão usa o id do filme salvo (o mesmo do link de compartilhar)
+  ok   video_ready_email_sent carrega film_page_link
+  FALHA a rota valida o id, conta o clique e, deslogado, vai ao login com o destino INTEIRO
+  ok   mutante: destino sem codificar no login fica vermelho
+  ok   o clique é evento só do servidor (o navegador não forja)
+  ok   /history?v=<id> abre o filme no player (autoPlay) e conta video_ready_email_landed
+  ok   mutante: não abrir o filme fica vermelho
+  ok   o player da página toca sozinho
+  ok   mutante: botão de volta ao MP4 cru com o interruptor ligado fica vermelho
+  ok   mutante: tirar a linha do MP4 fica vermelho
+  ok   mutante: destino desligado para fora do site fica vermelho
+  ok   mutante: destino para fora do site fica vermelho
+  ok   mutante: aceitar id inválido fica vermelho
+
+23 ok, 2 falha(s)
+
+## test-email-pronto-duplicado-1012.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-email-pronto-duplicado-1012.mjs:13:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
