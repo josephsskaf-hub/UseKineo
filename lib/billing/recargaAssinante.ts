@@ -125,7 +125,7 @@ export function recargaAssinanteCheckoutAllowed(release: RecargaAssinanteRelease
  * A tela nova entra como '/create/' (com a barra): só as abas /create/<aba>; o /create puro é a tela antiga, que ninguém
  * linka (guardião scripts/test-tela-nova-1011.mjs) — quem vier dali volta ao /studio.
  */
-export const RECARGA_ASSINANTE_BACK_PREFIXES: readonly string[] = ['/studio', '/create/', '/generate', '/kids-cartoon', '/images', '/audio', '/animate', '/clips'] // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 · KINEO-RECARGA-TELAS-1211 — o desenho volta para o desenho
+export const RECARGA_ASSINANTE_BACK_PREFIXES: readonly string[] = ['/studio', '/library', '/account', '/recreate', '/create/', '/generate', '/kids-cartoon', '/images', '/audio', '/animate', '/clips'] // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 · KINEO-RECARGA-TELAS-1211 — o desenho volta para o desenho
 const BACK_DROP = ['autoanalyze', 'studio', 'create_intent', 'resume', 'session_id', 'success', 'checkout_error', 'recarga', 'pack', 'topup']
 export function recargaAssinanteBack(raw: unknown, idea?: unknown): string {
   const fallback = '/studio'
@@ -170,7 +170,7 @@ export interface RecargaAssinanteOffer {
 export const RECARGA_ASSINANTE_COPY = {
   cta: 'Add {credits} credits — {price}',
   terms: 'One-time payment. Your plan stays the same.',
-  qa: 'House check — this button never charges',
+  qa: 'Test account: nothing is charged here. A subscriber goes to secure checkout from this button.',
   more: 'Need more? Choose your amount',
   paidWaiting: 'Payment received — adding your {credits} credits…',
   paidDone: 'Done — {credits} credits added. Your idea is still here.',

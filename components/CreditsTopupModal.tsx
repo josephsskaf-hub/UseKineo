@@ -77,6 +77,7 @@ function CreditsTopupModalVenda({
   shortfall?: number | null
 }) {
   const checkout = useCheckoutLaunch(`credits_topup_modal_${surface}`)
+  const [qaAviso, setQaAviso] = useState(false) // conta da casa: explica no lugar, sem recarregar a tela
   const [recargaGoing, setRecargaGoing] = useState(false) // KINEO-RECARGA-ASSINANTE-1111
   const [currency, setCurrency] = useState<CheckoutCurrency | null>(null)
   const [credits, setCredits] = useState<number | null>(null)
@@ -207,6 +208,16 @@ function CreditsTopupModalVenda({
           const pct = ((amount - CREDIT_SLIDER_MIN) / (CREDIT_SLIDER_MAX - CREDIT_SLIDER_MIN)) * 100
           return (
             <div data-kineo="credit-slider">
+              {recarga && (
+                <div className="credit-topup-packs" role="group" aria-label="Quick amounts">
+                  {[100, 350, 1000, 2000].map((n) => (
+                    <button key={n} type="button" aria-pressed={amount === n} disabled={recargaGoing} onClick={() => setAmount(n)}>
+                      <b>{n.toLocaleString('en-US')}</b>
+                      <span>{currency ? formatCheckoutMoney(currency, sliderPriceUsdMinor(n) ?? 0) : '—'}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="credit-topup-amount">
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                   <div>
@@ -249,8 +260,8 @@ function CreditsTopupModalVenda({
               ) : (
                 <CreditMinutesSummary credits={amount} live />
               )}
-              {recarga?.qa && (
-                <p data-kineo="recarga-assinante-qa" style={{ margin: '12px 0 0', color: '#d93025', fontSize: '0.7rem', fontWeight: 900, letterSpacing: '.04em', textTransform: 'uppercase', textAlign: 'center' }}>
+              {recarga?.qa && qaAviso && (
+                <p data-kineo="recarga-assinante-qa" role="status" style={{ margin: '12px 0 0', color: 'var(--text)', fontSize: 14, lineHeight: 1.45, textAlign: 'center' }}>
                   {RECARGA_ASSINANTE_COPY.qa}
                 </p>
               )}
@@ -261,6 +272,7 @@ function CreditsTopupModalVenda({
                 onClick={() => {
                   // KINEO-RECARGA-ASSINANTE-1111 — pela rota da recarga: grava o clique no servidor e leva ao checkout (ou, na
                   // conferência da casa, volta sem cobrar). Só a quantidade e a volta saem daqui.
+                  if (recarga?.qa) { setQaAviso(true); return }
                   if (recarga) {
                     setRecargaGoing(true)
                     window.location.href = `${recarga.go}&credits=${amount}&back=${encodeURIComponent(recarga.back)}`

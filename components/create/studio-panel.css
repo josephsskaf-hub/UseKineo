@@ -66,15 +66,28 @@
 }
 .ct-nav .ct-nav-account { gap: 16px; }
 .ct-nav .ct-nav-link { font-size: 14px; font-weight: 600; }
-.ct-nav .ct-buy-credits {
+.ct-nav .ct-buy-credits.ct-buy-credits.ct-buy-credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   width: auto;
   height: 44px;
-  padding-inline: 12px;
-  font-size: 13px;
-  font-weight: 700;
+  padding-inline: 14px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rc-accent);
+  color: #0a0d0f;
+  font-size: 14px;
+  font-weight: 750;
   white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 34px -14px var(--rc-accent);
+  transition: transform .2s, box-shadow .2s;
 }
+.ct-nav .ct-buy-credits.ct-buy-credits.ct-buy-credits:hover { transform: translateY(-1px); box-shadow: 0 14px 40px -10px var(--rc-accent); }
+.ct-nav .ct-buy-credits.ct-buy-credits.ct-buy-credits:focus-visible { outline: 2px solid var(--rc-text); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ct-nav .ct-buy-credits.ct-buy-credits.ct-buy-credits { transition: none; } }
 .ct-credit-menu { position: relative; }
 .ct-credit-menu summary {
   display: flex;

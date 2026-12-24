@@ -9,6 +9,7 @@
 // buy_credits_entry_opened (navegador, superfície) · clicked / checkout_started / paid (servidor).
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import KineoBolt from '@/components/KineoBolt'
 import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { trackEvent } from '@/lib/analytics'
 import { RECARGA_ASSINANTE_1111_RELEASE, RECARGA_ASSINANTE_API, recargaAssinanteBack, type RecargaAssinanteOffer } from '@/lib/billing/recargaAssinante'
@@ -87,7 +88,8 @@ export default function BuyCreditsLink({ surface, idea = null, style, onOpen, va
         onClick={() => { onOpen?.(); void trackEvent(BUY_CREDITS_OPENED_EVENT, { surface }); setOpen(true) }}
         style={variant === 'header' ? style : { border: 0, background: 'transparent', padding: '6px 0', color: 'var(--accent, #2997ff)', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', ...style }}
       >
-        {BUY_CREDITS_LABEL}
+        {variant === 'header' && <KineoBolt size={17} style={{ color: 'inherit' }} />}
+        <span>{BUY_CREDITS_LABEL}</span>
       </button>
       {open ? <BuyCreditsModal offer={offer} surface={surface} idea={idea} onClose={() => setOpen(false)} /> : null}
     </>
