@@ -14979,19 +14979,29 @@ export default function GenerateClient({
   // conferido mais uma vez antes de abrir os planos; 3) a volta ao texto aparece desde a primeira falha. Quem cobra segue sendo o servidor.
   const [conferindoSaldo, setConferindoSaldo] = useState(false)
   const tentarDeNovoRef = useRef<() => void>(() => {})
+  const leituraDoRetryRef = useRef<object | null>(null) // a leitura em curso; sair da tela da falha a cancela
   tentarDeNovoRef.current = () => handleGenerateGuarded()
   useEffect(() => {
     if (!showGenericFailure) return
     try { window.dispatchEvent(new Event('creditsChanged')) } catch { /* releitura do saldo: sem ela, o Retry ainda confere */ }
+    return () => { leituraDoRetryRef.current = null; setConferindoSaldo(false) }
   }, [showGenericFailure])
   function tentarDeNovo() {
-    if (conferindoSaldo) return
+    if (leituraDoRetryRef.current) return
     if (!outOfCredits()) { handleGenerateGuarded(); return }
+    const leitura = {}
+    leituraDoRetryRef.current = leitura
     setConferindoSaldo(true)
     void saldoDeAgora(window.fetch.bind(window)).then((saldo) => {
+      if (leituraDoRetryRef.current !== leitura) return
       if (saldo !== null) setCredits(saldo)
       // O próximo desenho já conhece o saldo novo; a decisão é a de sempre, com o número certo.
-      setTimeout(() => { setConferindoSaldo(false); tentarDeNovoRef.current() }, 0)
+      setTimeout(() => {
+        if (leituraDoRetryRef.current !== leitura) return
+        leituraDoRetryRef.current = null
+        setConferindoSaldo(false)
+        tentarDeNovoRef.current()
+      }, 0)
     })
   }
   const semMotorParaOPedido = showGenericFailure && pedidoSemMotor(error)
@@ -18727,7 +18737,7 @@ export default function GenerateClient({
                   })
                   tentarDeNovo()
                 }}
-                disabled={retryTravadoPelaEspera}
+                disabled={retryTravadoPelaEspera || conferindoSaldo}
                 aria-busy={conferindoSaldo || undefined}
                 data-falha-botao={retryTravadoPelaEspera || textoPrimeiro ? 'segundo' : 'primeiro'}
                 className="rounded-xl px-5 py-2.5 text-sm font-bold mt-2 mr-2"
