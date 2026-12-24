@@ -1,6 +1,5 @@
 // Server half of the continuation: writes the rest of a finished free film once, checks it and freezes it in the same private
 // intent that the paid film already reads. Nothing is charged here. If anything fails, the card keeps its earlier text.
-import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { faixaDoRoteiroEmBlocos0912, reguaDoEscritorEmBlocos0912 } from '@/lib/cinematic/reguaMultiBloco0912'

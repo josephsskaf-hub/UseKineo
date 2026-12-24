@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Topo, type PassoDoFluxo } from './Palco'
 import { useLuzDoFilme } from './luz'
 import './filmeReal.css'
+import '@/components/growth/continuacao.css'
 export { LugarDoAviso } from './Palco'
 
 /** A mesma régua do fluxo, nas telas reais do filme (revisão, espera, falha e pronto). O estado continua na tela de sempre. */

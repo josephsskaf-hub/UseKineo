@@ -376,8 +376,8 @@ export async function startFilmComplete(db: SupabaseClient, intent: FilmComplete
       return { ...status, state: 'starting' }
     }
     const state = response.ok ? 'processing' : response.status === 402 ? 'waiting_entitlement' : response.status >= 400 && response.status < 500 && result.pending !== true ? 'failed' : 'starting'
-    // The scenes written before payment were refused by the film route: the usual writer takes over once, so a paid film never dies on them.
-    if (state === 'failed' && text(intent.metadata.preview_version) && !text(intent.metadata.preview_refused)) {
+    // The scenes written before payment were refused by the film route without a charge: the usual writer takes over once, so a paid film never dies on them.
+    if (state === 'failed' && result.charged === false && text(intent.metadata.preview_version) && !text(intent.metadata.preview_refused)) {
       const refused = text(result.reason) || `http_${response.status}`
       await update({ state: 'starting', http_status: response.status, launch_at: null, dispatch_prompt: '', preview_refused: refused })
       try { await io.alert?.({ key: `${text(intent.metadata.paid_session_id)}:preview_refused`, subject: '⚠️ Kineo: as cenas mostradas na oferta foram recusadas na filmagem', text: `Pedido ${intent.id}. Motivo: ${refused}. O roteirista de sempre escreve de novo; conferir se o filme saiu.` }) } catch { /* nunca lança */ }
@@ -411,10 +411,16 @@ export async function settleFilmComplete(db: SupabaseClient, session: Stripe.Che
   const previousSession = text(intent.metadata.paid_session_id)
   if (previousSession && previousSession !== session.id) return
   if (!previousSession) {
-    const { error } = await db.from('events').update({ metadata: { ...intent.metadata, paid_session_id: session.id, paid_at: new Date(paidAt).toISOString(), state: 'starting' } })
-      .eq('id', intent.id).eq('user_id', userId).eq('name', FILM_COMPLETE_INTENT_EVENT).is('metadata->>paid_session_id', null)
-    if (error) throw new Error('film_complete_payment_save_unavailable')
-    intent = await loadFilmCompleteIntent(db, userId, intent.id)
+    // The next scenes may be saved between this read and the write: the payment only lands on the text it has read, else it reads again.
+    for (let attempt = 0; attempt < 3 && intent && !text(intent.metadata.paid_session_id); attempt++) {
+      const shown = text(intent.metadata.preview_version)
+      const write = db.from('events').update({ metadata: { ...intent.metadata, paid_session_id: session.id, paid_at: new Date(paidAt).toISOString(), state: 'starting' } })
+        .eq('id', intent.id).eq('user_id', userId).eq('name', FILM_COMPLETE_INTENT_EVENT).is('metadata->>paid_session_id', null)
+      const { error } = await (shown ? write.eq('metadata->>preview_version', shown) : write.is('metadata->>preview_version', null))
+      if (error) throw new Error('film_complete_payment_save_unavailable')
+      intent = await loadFilmCompleteIntent(db, userId, intent.id)
+    }
+    if (intent && !text(intent.metadata.paid_session_id)) throw new Error('film_complete_payment_save_unavailable')
     if (!intent || text(intent.metadata.paid_session_id) !== session.id) return
   }
   // KINEO-RESERVA-FILME-COMPLETO-1111 — o filme é debitado AQUI, no mesmo instante em que o plano foi concedido (o webhook só chama

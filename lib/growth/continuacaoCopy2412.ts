@@ -24,5 +24,5 @@ const COPY: Record<InterfaceLanguage, ContinuacaoCopy> = {
 export function continuacaoCopy(language: InterfaceLanguage, freeSeconds: number, targetSeconds: number): ContinuacaoCopy {
   const vars: Record<string, number> = { n: targetSeconds - freeSeconds, a: freeSeconds, s: targetSeconds }
   const t = COPY[language] ?? COPY.en
-  return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.replace(/\{(\w)\}/g, (all, key: string) => String(vars[key] ?? all))])) as unknown as ContinuacaoCopy
+  return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.replace(/\{(\w)\}/g, (all: string, key: string) => String(vars[key] ?? all))])) as unknown as ContinuacaoCopy
 }

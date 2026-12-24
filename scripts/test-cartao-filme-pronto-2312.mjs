@@ -60,7 +60,7 @@ const checks = r => [
 ]
 assert.deepEqual(checks(render), Array(8).fill(true))
 const mutants = [
-  s => s.replace('{first?.welcome ? (', '{true ? ('), s => s.replace(" && sameFilmSpeaks(language)", ''),
+  s => s.replace('= first?.welcome ? (', '= true ? ('), s => s.replace(" && sameFilmSpeaks(language)", ''),
   s => s.replace("quote.currency === 'usd' && ", ''), s => s.replace('useSameFilmQuote(actor)', "useSameFilmQuote('')"),
   s => s.replace('>{first.welcome.terms}<', '><'),
 ]
