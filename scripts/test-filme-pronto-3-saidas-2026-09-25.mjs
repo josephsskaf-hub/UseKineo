@@ -327,6 +327,7 @@ async function provasHookReal(src) {
       react: React,
       'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
       'react-dom': { createPortal: (el, alvo) => ({ portal: true, el, alvo }) },
+      '@/components/KineoBolt': { __esModule: true, default: function KineoBolt() {} },
       '@/components/CreditsTopupModal': { __esModule: true, default: Modal },
       '@/lib/analytics': { trackEvent: () => Promise.resolve(true) },
       '@/lib/billing/recargaAssinante': RECARGA_LIB,

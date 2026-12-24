@@ -163,7 +163,10 @@ const REGRAS = {
   },
   'a ideia tem uma caixa que se vê sobre qualquer filme'(a) {
     const c = a[PASTA + 'fluxoA.css'], p = a[PASTA + 'Palco.tsx']
-    return Number(c.match(/\.fa \.fa-caixa \{[^}]*background:rgba\(9,12,14,(\.\d+)\)/)?.[1]) >= .7 && Number(c.match(/\.fa-caixa \.fa-texto::placeholder \{ opacity:(\.\d+)/)?.[1]) >= .55 && /\.fa-caixa:focus-within \{ box-shadow:inset 0 0 0 2px var\(--luz\)/.test(c)
+    const vidro = c.match(/\.fa \.fa-caixa::before \{ background:linear-gradient\(rgba\(8,11,14,(\.\d+)\),rgba\(6,9,11,(\.\d+)\)\);[^}]* backdrop-filter:blur\((\d+)px\) saturate\(2\) brightness\(([\d.]+)\)/)
+    // Medido sobre cena toda branca em 1280 e 390: com estes limites o texto passa de 4,5:1.
+    return !!vidro && Number(vidro[1]) >= .34 && Number(vidro[2]) >= .5 && Number(vidro[3]) >= 16 && Number(vidro[4]) <= 1.2 && /@supports not \(\(backdrop-filter[^{]*\{ \.fa \.fa-caixa::before \{ background:rgba\(9,12,14,\.82\)/.test(c)
+      && Number(c.match(/\.fa-caixa \.fa-texto::placeholder \{ opacity:(\.\d+)/)?.[1]) >= .8 && /\.fa-caixa::after \{ padding:1\.5px; background:linear-gradient\(115deg,var\(--luz\)/.test(c) && /\.fa-caixa:focus-within::after \{ padding:2\.5px/.test(c)
       && p.includes("matchMedia?.('(pointer: fine)').matches && !campo.current?.value") && ['FilmeNoFluxo.tsx', 'CartoonNoFluxo.tsx'].every(n => a[PASTA + n].includes('<CaixaDaIdeia') && a[PASTA + n].includes("'fa-pergunta'"))
   },
   'o botão da ideia nunca fica apagado e diz o que falta'(a) {
@@ -263,7 +266,7 @@ const CONTRAPROVAS = [
   ['os planos usam o botão e o destino de sempre', troca('app/pricing/PricingClient.tsx', 'onBuy={() => handleBuy(tier)}', 'onBuy={() => {}}')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'FilmeNoFluxo.tsx', 'guardarCena(cena.nome)', 'void 0')],
   ['a luz da cena escolhida segue até o filme pronto', troca(PASTA + 'luz.ts', '* 145 + 105', '* 90')],
-  ['a ideia tem uma caixa que se vê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'background:rgba(9,12,14,.82)', 'background:rgba(9,12,14,.1)')],
+  ['a ideia tem uma caixa que se vê sobre qualquer filme', troca(PASTA + 'fluxoA.css', 'rgba(8,11,14,.34)', 'rgba(8,11,14,.05)')],
   ['o botão da ideia nunca fica apagado e diz o que falta', troca(PASTA + 'CartoonNoFluxo.tsx', '<Vai data-testid="fluxo-ideia-segue"', '<Vai data-testid="fluxo-ideia-segue" disabled={semTexto}')],
   ['o botão da ideia nunca fica apagado e diz o que falta', troca(PASTA + 'FilmeNoFluxo.tsx', 'setFalta(true)', 'void 0')],
   ['o menu do topo é o mesmo em todas as telas: Films, Cartoons e, com conta, Library', troca(PASTA + 'Palco.tsx', '{!visitante && <Link href="/library"', '{<Link href="/library"')],

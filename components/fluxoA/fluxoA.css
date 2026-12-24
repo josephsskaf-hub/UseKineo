@@ -66,13 +66,13 @@ main.fa.fa::before { content:none; }
 .fa .fa-caixa { display:grid; gap:10px; padding:22px 24px 18px; border-radius:26px; background:none; position:relative; isolation:isolate; cursor:text; }
 /* O mesmo vidro da home: o filme passa por trás da caixa e a borda pega a luz da cena. */
 .fa .fa-caixa::before, .fa .fa-caixa::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; }
-.fa .fa-caixa::before { background:linear-gradient(rgba(10,14,17,.16),rgba(6,9,11,.4)); -webkit-backdrop-filter:blur(18px) saturate(2) brightness(1.35); backdrop-filter:blur(18px) saturate(2) brightness(1.35); box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 34px 90px -34px color-mix(in srgb,var(--luz) 60%,transparent); }
+.fa .fa-caixa::before { background:linear-gradient(rgba(8,11,14,.34),rgba(6,9,11,.5)); -webkit-backdrop-filter:blur(18px) saturate(2) brightness(1.2); backdrop-filter:blur(18px) saturate(2) brightness(1.2); box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 34px 90px -34px color-mix(in srgb,var(--luz) 60%,transparent); }
 .fa .fa-caixa::after { padding:1.5px; background:linear-gradient(115deg,var(--luz),color-mix(in srgb,var(--luz) 30%,transparent) 34%,rgba(255,255,255,.2) 62%,color-mix(in srgb,var(--luz) 80%,transparent)); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
 .fa .fa-caixa:focus-within::after { padding:2.5px; }
 .fa .fa-caixa[data-falta] { box-shadow:inset 0 0 0 2px var(--danger); animation:fa-chama .45s var(--e); }
 @keyframes fa-chama { 25% { transform:translateX(-7px); } 60% { transform:translateX(6px); } }
 .fa .fa-caixa .fa-texto { min-height:4.2em; max-height:min(34svh,340px); padding:0!important; font-size:clamp(19px,1.45vw,25px)!important; font-weight:450; line-height:1.4; letter-spacing:-.02em; }
-.fa .fa-caixa .fa-texto::placeholder { opacity:.62; }
+.fa .fa-caixa .fa-texto::placeholder { opacity:.8; }
 .fa .fa-falta { color:var(--danger); font-size:16px; font-weight:600; }
 .fa .fa-pe { display:flex; align-items:center; justify-content:space-between; gap:12px 18px; }
 .fa .fa-pe .fa-mais-ideias { min-height:48px; padding:0; border:0; background:none; color:var(--ink); font-size:17px; font-weight:600; letter-spacing:-.015em; cursor:pointer; }
