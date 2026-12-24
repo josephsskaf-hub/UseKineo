@@ -43,6 +43,8 @@ export const AI_TEXT_MODELS = {
    * variável nova ou alterada só vale a partir do PRÓXIMO deploy (não é troca "sem deploy").
    */
   filmJudge: 'gpt-6.1-sol',
+  /** Escritor da continuação do filme grátis (oferta do filme completo). O gpt-4o errou o tamanho em 3 de 6 histórias de ensaio (24/12). */
+  storyWriter: 'gpt-6.1-sol',
 } as const
 
 /** Voz (/v1/audio/speech). */

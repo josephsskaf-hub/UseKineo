@@ -77,6 +77,7 @@ The whole script has between ${p.faixa.min} and ${p.faixa.max} spoken words. Cou
 The new scenes:
 - Each one happens because of the one before. Pick up the thing the film left open and follow it.
 - Something changes in every scene: somebody arrives, opens, finds, loses, decides. Say who, what and where.
+- Say what happens, never what somebody feels. A scene where a character only looks, smiles, wonders or remembers is not a scene.
 - The last one ends the story with one thing we see. It does not explain a lesson.
 - Keep the same characters, place, time and tone. If it is funny, stay funny.
 - If the film tells real facts, the new scenes only add facts about the same subject that are widely documented. Never invent a document, a witness, a quote, a number or a date. When nobody knows the answer, say that nobody knows.
@@ -99,5 +100,7 @@ const PORQUE: Record<Exclude<Recusa, 'unreadable'>, string> = {
 export function pedidoDeConserto(c: Continuacao | null, recusa: Recusa, faixa: Faixa, language: NarrationLanguage): string {
   if (!c || recusa === 'unreadable') return `Return the JSON exactly as asked: 2 or 3 opening scenes and exactly ${CENAS_NOVAS} next scenes, each with "shot" and "say".`
   const conta = (l: CenaEscrita[]) => l.map(x => narrationWordCount(x.say, language)).join(' + ')
-  return `${PORQUE[recusa]} You wrote ${palavrasDaContinuacao(c, language)} spoken words (opening ${conta(c.opening)}; next ${conta(c.next)}). The script needs ${faixa.min} to ${faixa.max}. Return the whole JSON again, corrected.`
+  const palavras = palavrasDaContinuacao(c, language), falta = Math.round((faixa.min + faixa.max) / 2) - palavras
+  const muda = recusa === 'too_short' ? ` Add about ${falta} words, spread over the new scenes, with what happens and not with adjectives.` : recusa === 'too_long' ? ` Cut about ${-falta} words.` : ''
+  return `${PORQUE[recusa]} You wrote ${palavras} spoken words (opening ${conta(c.opening)}; next ${conta(c.next)}). The script needs ${faixa.min} to ${faixa.max}.${muda} Return the whole JSON again, corrected.`
 }

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { openai } from '@/lib/openai'
+import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { isDryRunAccount } from '@/lib/cinematic/classicDryRun'
 import { filmCompleteAdmin } from '@/lib/filmComplete/server'
 import { continuacaoDoFilme, escreverContinuacao, type ContinuacaoIo, type Mensagem } from '@/lib/filmComplete/continuacaoServer2412'
@@ -15,7 +16,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 60
-const LIMITE_MS = 50_000, CHAMADA_MS = 20_000, MINIMO_MS = 6_000
+const LIMITE_MS = 50_000, CHAMADA_MS = 30_000, MINIMO_MS = 6_000
 
 export async function POST(req: NextRequest) {
   const inicio = Date.now()
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
       write: async (messages: Mensagem[]) => {
         const sobra = LIMITE_MS - (Date.now() - inicio)
         if (sobra < MINIMO_MS) throw new Error('no_time')
-        const r = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.8, max_tokens: 1200, response_format: { type: 'json_object' }, messages }, { timeout: Math.min(CHAMADA_MS, sobra), maxRetries: 0 })
+        const r = await openai.chat.completions.create({ model: AI_TEXT_MODELS.storyWriter, reasoning_effort: 'low', max_completion_tokens: 6000, response_format: { type: 'json_object' }, messages }, { timeout: Math.min(CHAMADA_MS, sobra), maxRetries: 0 })
         return r.choices[0]?.message?.content?.trim() ?? ''
       },
       allowed: async (text, language) => !decideSexualContentRefusal(text).refuse && (await moderateTopic({ entry: 'generate-script', userId: user.id, text, language, meta: { film_complete: 'preview' } })).ok,
