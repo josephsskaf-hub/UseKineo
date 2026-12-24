@@ -1,0 +1,20 @@
+// KINEO-DIALOGO-VIRA-FALA-2412 — o que a tela diz quando o filme não pode sair com os personagens falando. Os códigos internos viram poucas razões que a
+// pessoa entende e pode resolver. Leve de propósito: a tela não carrega as réguas do servidor.
+export type RazaoDaTela2412 = 'language' | 'style' | 'minor' | 'known' | 'adult' | 'animal' | 'crowd' | 'lines' | 'describe' | 'long' | 'retry'
+export function razaoDaTela2412(motivo: string | null | undefined): RazaoDaTela2412 {
+  switch (motivo) {
+    case 'lingua': return 'language'
+    case 'estilo': return 'style'
+    case 'menor': return 'minor'
+    case 'figura': case 'pessoa_unica': case 'nome_de_gente': case 'conhecida': return 'known'
+    case 'sem_adulto': case 'papel': case 'nome_inventado': return 'adult'
+    case 'nao_humano': return 'animal'
+    case 'muitos': return 'crowd'
+    case 'sem_falas': return 'lines'
+    case 'sem_descricao': return 'describe'
+    case 'longo': return 'long'
+    default: return 'retry'
+  }
+}
+export const RAZOES_DA_TELA_2412: readonly RazaoDaTela2412[] = ['language', 'style', 'minor', 'known', 'adult', 'animal', 'crowd', 'lines', 'describe', 'long', 'retry']
+export const lerRazaoDaTela2412 = (x: unknown): RazaoDaTela2412 => (RAZOES_DA_TELA_2412 as readonly unknown[]).includes(x) ? x as RazaoDaTela2412 : 'retry'

@@ -36,7 +36,9 @@ const BOM = () => ({ speakers: ['Elias', 'Mara'], shots: [
 const ROTEIRO_BOM = 'HOOK: [Pexels: Elias climbing the lighthouse stairs]\nElias: The lamp went dark again tonight.\n\nMICRO REWARD 1: [Pexels: Mara at the harbor radio desk]\nMara: Elias, a ship is near the rocks!\n\nMICRO REWARD 2: [Pexels: Elias lighting the great lamp]\nElias: Hold on. I am lighting it now.\n\nPAYOFF: [Pexels: Mara and Elias watching the ship turn]\nMara: They turned away!\nElias: They saw our light.'
 
 async function suite(change) {
-  const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : src)
+  // KINEO-DIALOGO-VIRA-FALA-2412: aqui a chave de quem não é gente está ABERTA (o escritor inteiro, com bicho e objeto); fechada, como está no ar, em test-dialogo-vira-fala-2412
+  const abre = (file, src) => file.replaceAll('\\', '/') === 'lib/cinematic/desenhoFichaRota0312.ts' ? src.replace("ModoDesenhoFichaRota0312 = 'internal'", "ModoDesenhoFichaRota0312 = 'public'") : src
+  const muda = (file, src) => (change && file.replaceAll('\\', '/') === change[0] ? src.split(change[1]).join(change[2]) : abre(file, src))
   const load = createOfflineLoader({ source: (file, src) => muda(file, src) })
   const E = load('@/' + MOD), P = load('@/lib/scriptParser.ts'), PI = load('@/lib/pessoaInventadaNoRoteiro.ts')
   const rota = muda(ROTA, local(ROTA))
@@ -202,10 +204,11 @@ async function suite(change) {
     assert.ok(E.pedidoDoDialogo2511('x', 15).messages[0].content.includes('The lines of one shot have 7 to 8 words together'), 'a casa no alvo de sempre')
     igual([E.LIMITES_DO_CLIENTE_2511.min, E.LIMITES_DO_CLIENTE_2511.max, E.LIMITES_DO_CLIENTE_2511.secao, E.LIMITES_DA_CASA_2511.min, E.LIMITES_DA_CASA_2511.secao], [29, 45, 11, 25, 8], 'os limites: o cliente lê os números do servidor')
     for (const k of ['A child or a teenager never speaks', 'Never invent a name', 'the noun of the idea that names that character', 'copied letter by letter from the idea (never a category and never empty)', 'an adult whose job or family role the idea states, or an animal, creature, machine, plant or object']) assert.ok(sis.includes(k), 'o pedido do cliente diz: ' + k)
-    const sp = E.FORMATO_DO_CLIENTE_2511.json_schema; igual([sp.strict, sp.schema.properties.speakers.items.required, sp.schema.properties.speakers.items.additionalProperties], [true, ['role', 'name'], false], 'o esquema estrito do cliente') }
+    const sp = E.FORMATO_DO_CLIENTE_2511.json_schema; igual([sp.strict, sp.schema.properties.speakers.items.required, sp.schema.properties.speakers.items.additionalProperties], [true, ['role', 'name', 'age', 'gender', 'look'], false], 'o esquema estrito do cliente') }
   // só inglês; número de menor na ideia
   igual(['A keeper and a radio operator save a ship.', 'Two robots fall in love in a junkyard.', 'Federer coaches a rookie', 'A niña and her abuela walk to the park.', 'Bir çocuk ve annesi parkta konuşuyor', 'Ek ladki aur uski dadi baat karti hain', 'Uma menina conversa com a avo no parque hoje'].map(E.ideiaEmIngles2511),
-    [true, true, true, false, false, false, false], 'só inglês')
+    [true, true, true, true /* 2412: uma palavra com acento não muda a língua; quem barra é a trava de menor */, false, false, false], 'só inglês')
+  assert.equal(E.menorNoDialogo2511('A niña and her abuela walk to the park.'), true, 'niña continua barrada, agora pela trava de menor')
   igual(['Ana, 16, argues with her mom', 'A young man of 17 asks', 'Sweet sixteen party', 'after 20 years', 'he is 18 now', 'at 5:30 pm', 'a 10% discount', 'two old friends'].map(E.idadeDeMenorNaIdeia2511), [true, true, true, false, false, false, false, false], 'número de menor')
   // quem fala, lido só no trecho DELE
   for (const [ideia, papel, esp] of [['A lighthouse keeper and a radio operator', 'radio operator', 'adulto'], ['Two fishermen argue about a storm', 'fishermen', 'adulto'], ['Two astronauts lose contact', 'astronauts', 'adulto'], ['A taxi driver meets a passenger', 'taxi driver', 'adulto'],
@@ -571,8 +574,8 @@ const mutants = [
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (figuraNaReferencia2511({}, texto)) return true'],
   [MOD, '  if (mentionsRealPerson(texto) || figuraNaReferencia2511({}, texto)) return true', '  if (mentionsRealPerson(texto)) return true'],
   [MOD, '  return [...new Set(texto.match(NOMES_NO_TEXTO) ?? [])].some(', '  return [].some('],
-  [MOD, '  return textoDizMenor2511(ideia) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(roteiro)'],
-  [MOD, '  return textoDizMenor2511(ideia) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(ideia)'],
+  [MOD, '  return textoDizMenor2511(semNumerosDeProducao2412(ideia)) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(roteiro)'],
+  [MOD, '  return textoDizMenor2511(semNumerosDeProducao2412(ideia)) || textoDizMenor2511(roteiro)', '  return textoDizMenor2511(ideia)'],
   [MOD, "  const texto = [ideia, roteiro].filter(Boolean).join('\\n')", '  const texto = ideia'],
   [MOD, 'messages: mensagens }, resta)', 'messages: mensagens }, PRAZO_DO_DIALOGO_2511_MS)'],
 ]

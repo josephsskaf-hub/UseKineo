@@ -38,6 +38,8 @@ import { submitKling4TrialVideo, orchestrateKling4Trial, buildKling4TrialInput, 
 import { reserveKling4Trial, recordKling4TrialFilm } from '@/lib/kling4TrialBudget'
 import { roteiroFaladoNoPortao2511, falasDoRoteiroSemElenco2511, PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o piso próprio do falado nos portões de tamanho
 import { characterVoiceAvailable } from '@/lib/cinematic/characterVoiceAvailable'
+import { elencoDoDialogo2412, falaNoPlano2412, DIALOGO_VIRA_2412_VERSAO } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
+import { lerRazaoDaTela2412, razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { FALA_DOS_PERSONAGENS_2511, FALA_DOS_PERSONAGENS_2511_VERSAO, falaDosPersonagensLigada, vozPedida2511, lerFalas2511, vozDaFicha2511, geminiFaladoDoKling4, falaSemAspasLigada, FALA_SEM_ASPAS_3011, admitirFalantes2511, nomesDaFala2511, type MarcadorDaFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511 — o modo "personagens falam" (só a casa)
 import { ensaioDaFala2611, descricoesDasMarcas2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-NO-ENSAIO-2611 — o dry_run da casa prevê o falado
 import { motorDoFilmeGratis2511 } from '@/lib/cinematic/chaveDoMotor2511' // KINEO-TOMADA-DO-MOTOR-2511 — o motor do filme grátis sem deploy
@@ -2188,7 +2190,8 @@ async function manipularPost(req: NextRequest) {
     // próprio do falado quando as falas estão no formato. Fora disso = nada muda.
     const faladoPedido2511 = (body as { voice_mode?: unknown }).voice_mode === 'characters' && typeof falaDosPersonagensLigada === 'function' && falaDosPersonagensLigada(FALA_DOS_PERSONAGENS_2511, user.email) && narrationLanguage.language === 'en'
       && characterVoiceAvailable(duration, narrationLanguage.language, textoDoLook(prompt, body.original_idea), explicitFilmLook, desenhoInfantil.ativo, styleSuffix)
-    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); return { status: r.status, json: await r.json().catch(() => null) } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
+    const perguntaDaFala2412: { razao: unknown } = { razao: null } // KINEO-DIALOGO-VIRA-FALA-2412 — o motivo do escritor, quando a tela pediu para ser avisada
+    const ideiaNoEscritor = await escreverIdeiaNoServidor({ ...(faladoPedido2511 ? { falado: true } : {}), prompt, scriptMode: body.script_mode, engine: typeof body.engine === 'string' ? body.engine : null, seconds: duration, language: narrationLanguage.language, escritor: async (corpo) => { const r = await escritorMarcadoDoGenerateScript(new NextRequest(new URL('/api/generate-script', req.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corpo, ...(typeof body.vertical === 'string' && body.vertical.trim() ? { vertical: body.vertical } : {}), ...(faladoPedido2511 ? { voice_mode: 'characters', ...(explicitFilmLook ? { look: explicitFilmLook } : {}), ...((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true ? { dialogue_or_ask: true } : {}) } : {}) /* KINEO-FALA-DOS-PERSONAGENS-2511 — o escritor de diálogo (2c5749dd) escreve "Nome: fala" */ }) /* KINEO-K4-NARRACAO-CABE-0111 [TRAVA 8.2 — vai do fundador 02/11 "vai 16"] — o vertical do pedido: a voz prevista dá o teto da faixa do Kling 4 grátis */ })); const json = await r.json().catch(() => null); if (json?.dialogueUnavailable) perguntaDaFala2412.razao = json.dialogueUnavailable; return { status: r.status, json } }, registrar: (name, metadata) => writeServerEvent({ name, userId: user.id, path: '/api/generate-video-cinematic', metadata: { ...metadata, generation_id: generationId, dry_run: body.dry_run === true } }) }) // KINEO-META95-IDEIA-1910 — ideia solta (o caminho verbatim=false, 0 filmes ≥ 95 em 7 dias) → roteiro marcado do generate-script no tamanho do filme e na régua do motor; dali em diante a fala é verbatim (o filtro anti-invenção do caminho clássico só roda com verbatim=false); qualquer tropeço = o caminho de antes, com o motivo em idea_written_on_server
     if (ideiaNoEscritor.usar) prompt = ideiaNoEscritor.prompt // KINEO-META95-IDEIA-1910
     // The writer sees the full request. Do not speak or caption a standalone
     // style tag. Never edit literal scripts or structured section markers.
@@ -3871,6 +3874,18 @@ ${prompt}`) } catch { return null } })()
       }, { status: 422 })
       }
     }
+    // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala sai do PRÓPRIO roteiro (idade e aparência na marca). Se o filme não pode sair falado e a tela sabe
+    // perguntar (dialogue_or_ask), ela pergunta AGORA: nada foi despachado nem cobrado. Sem o campo, ou na conta da casa, o de sempre.
+    const elencoFalado2412 = typeof elencoDoDialogo2412 === 'function' && typeof faladoPedido2511 !== 'undefined' && faladoPedido2511 === true && !qualidadeHerdada && !estrelaAtiva
+      ? elencoDoDialogo2412(parsedScript.segments, [prompt, pedidoDoCliente ?? ''].join('\n')) : null
+    if ((body as { dialogue_or_ask?: unknown }).dialogue_or_ask === true && (body as { voice_mode?: unknown }).voice_mode === 'characters' && !qualidadeHerdada && !contaDaCasaExata2511(user.email)
+      && (!elencoFalado2412 || 'motivo' in elencoFalado2412 || !personagem.ativo)) {
+      const motivo = elencoFalado2412 && 'motivo' in elencoFalado2412 ? elencoFalado2412.motivo : narrationLanguage.language !== 'en' ? 'lingua' : 'estilo' // sem elenco = o servidor nem abriu a fala (outra língua, desenho, estrela ou sem rosto)
+      const razao = perguntaDaFala2412.razao ? lerRazaoDaTela2412(perguntaDaFala2412.razao) : razaoDaTela2412(motivo)
+      await releaseBirthClaim('dialogue_not_possible_no_charge')
+      void writeServerEvent({ name: 'dialogue_not_possible', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: DIALOGO_VIRA_2412_VERSAO, razao, motivo } }).catch(() => false)
+      return NextResponse.json({ error: 'The characters cannot speak in this film. Nothing was charged.', reason: 'dialogue_not_possible', dialogueUnavailable: razao }, { status: 422 })
+    }
     if (verbatim && parsedScript.narration && !paidKling4 && !faladoNoPortao2511) {
       let fit = narrationFitAt(parsedScript.narration, duration, narrationRate)
       // FALA-GRATIS-ANTES-2312 — no filme de 15 s, poucas palavras compridas enchem a voz: sem isto, quem encurta até o número que a recusa da fala longa sugere ouviria "curto demais".
@@ -4573,6 +4588,14 @@ ${prompt}`) } catch { return null } })()
         personagemElenco.casting = `${personagemElenco.casting}+marca_falada`
         if (!estrelaFicha && classicVisualMode === 'character_story') { classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); const sec2611 = elencoSecundario(personagemElenco.elenco); if (sec2611.length > 0) classicVisualPolicy.elenco = sec2611 }
       }
+    }
+    // KINEO-DIALOGO-VIRA-FALA-2412 — o elenco do filme falado é quem fala, e só quem fala: a folha, a referência e a voz saem da mesma ficha, com a idade escrita.
+    const falantes2412: FichaDePersonagem[] | null = typeof elencoFalado2412 !== 'undefined' && elencoFalado2412 && 'elenco' in elencoFalado2412 && personagem.ativo && !estrelaFicha ? elencoFalado2412.elenco : null
+    if (falantes2412) {
+      personagemElenco.elenco = falantes2412.map((f) => ({ ...f }))
+      personagemElenco.casting = `${personagemElenco.casting}+falado2412`
+      descritos2611.splice(0, descritos2611.length, ...falantes2412.map((f) => f.nome))
+      if (classicVisualMode === 'character_story') { classicVisualPolicy.character = fichaDoProtagonista(personagemElenco.elenco); classicVisualPolicy.elenco = elencoSecundario(personagemElenco.elenco) }
     }
     // KINEO-ELENCO-CANONICO-0112 (1/4) — o elenco do pedido com a ESPÉCIE de quem não é gente (F4: "Kevin, la banane" e "the pineapple boss, a man in their early
     // thirties…" entravam como 'humano'). Antes do snapshot assinado e da ficha do protagonista; a fusão de sinônimos (que precisa da narração final) é no (2/4). Erro = o de antes.
@@ -8053,6 +8076,7 @@ ${prompt}`, personagemElenco.elenco, { estrela: estrelaAtiva || !!estrelaFicha, 
     const genteDosVisuais0112 = soBichos0112 && elencoFilme15 ? elencoFilme15.elenco.length : 0 // volta 3: a contagem vai ao evento
     if (soBichos0112 && elencoFilme15 && typeof semGenteInventada0112 === 'function') elencoFilme15.elenco = semGenteInventada0112(elencoFilme15.elenco, personagemElenco.elenco) // volta 2: sai só quem os visuais puseram (nunca a "Lucy" lida do pedido)
     if (customLead && elencoFilme15) elencoFilme15.elenco = withOwnIdentity(elencoFilme15.elenco, customLead)
+    if (typeof falantes2412 !== 'undefined' && falantes2412 && elencoFilme15) elencoFilme15.elenco = personagemElenco.elenco // KINEO-DIALOGO-VIRA-FALA-2412 — os visuais não põem mais gente no elenco de quem fala (a 3ª ficha derrubava a fala)
     const elencoDoAjuste = elencoFilme15 && elencoFilme15.elenco.length > 0 ? elencoFilme15.elenco : personagemElenco.elenco // KINEO-FILME15-ELENCO-2610
     let canonico0112: ElencoCanonico | null = null
     if (typeof elencoCanonicoLigado === 'function' && typeof travarElencoCanonico === 'function' && !qualidadeHerdada && elencoCanonicoLigado() && elencoDoAjuste.length > 0) { // typeof: as fatias que os guardiões executam (test-quem-aparece-2511) não têm a trava no escopo
@@ -9285,6 +9309,10 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         if (desenho0312?.admissao) console.log(`[cinematic] ${DESENHO_FICHA_ROTA_0312_VERSAO} gen=${generationId} ${ru2411 && 'referencia' in ru2411 ? `referencia=${ru2411.referencia.tipo}` : `motivo=${ru2411 && 'motivo' in ru2411 ? ru2411.motivo : 'nenhum'}`}`) // KINEO-DESENHO-FICHA-ROTA-0312 — só código, nunca texto do cliente
         if (typeof presenca2511 !== 'undefined' && presenca2511 && kling4Timing.referenciaUnica && kling4Prompts.length === scenes.length) { // as fatias que os guardiões executam não têm a leitura no escopo
           const ru = kling4Timing.referenciaUnica; kling4Timing.referenciaUnica = { ...ru, presenca: presencaPorPlano(presenca2511, kling4Prompts.length, ru.nomes), ...(ru.segundo ? { segundo: { ...ru.segundo, presenca: presencaPorPlano(presenca2511, kling4Prompts.length, ru.segundo.nomes) } } : {}) } } // KINEO-QUEM-APARECE-2511: @Image1/@Image2 pela leitura
+        if (typeof falantes2412 !== 'undefined' && falantes2412 && kling4Timing.referenciaUnica) { // KINEO-DIALOGO-VIRA-FALA-2412 — o plano em que alguém fala SEMPRE leva a imagem dele
+          const ru = kling4Timing.referenciaUnica, marca = (r: { nomes: readonly string[]; presenca?: ReadonlyArray<boolean | null> }) => falaNoPlano2412(kling4Timing.voiceovers, r.nomes).map((fala, i) => fala ? true : r.presenca?.[i] ?? null)
+          kling4Timing.referenciaUnica = { ...ru, presenca: marca(ru), ...(ru.segundo ? { segundo: { ...ru.segundo, presenca: marca(ru.segundo) } } : {}) }
+        }
       } catch (erro) { delete kling4Timing.referenciaUnica; delete kling4Timing.referenciaUnicaRecusa; delete kling4Timing.referenciaUnicaDoCliente; console.warn('[cinematic] KINEO-REFERENCIA-UNICA-2411: referência não montada, caminho de hoje', erro instanceof Error ? erro.name : typeof erro) }
     }
     // KINEO-K4-SUJEITO-0111 — revisor 01/11 (CENA_FORA_DO_PEDIDO): "o avião C-54 que sumiu" sem avião (2 homens de terno em 5 de 8 quadros), "criança com caneta 3D"
@@ -10231,7 +10259,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         const f2511 = fala2511.marcador
         if (f2511.modo !== 'falado' && f2511.motivo === 'sem_gemini' && !kling4Timing.referenciaUnica) f2511.motivo = 'sem_referencia'
         ;(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511
-        void writeServerEvent({ name: 'fala_dos_personagens_2511', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: f2511.versao, voice_mode: 'characters', modo: f2511.modo, motivo: f2511.motivo, planos_com_fala: (f2511.falas ?? []).filter((l) => l.length > 0).length, falantes: new Set((f2511.falas ?? []).flat().map((l) => l.ref)).size, palavras: (f2511.falas ?? []).flat().reduce((s, l) => s + l.texto.split(/\s+/).filter(Boolean).length, 0) } }).catch(() => false)
+        void writeServerEvent({ name: 'fala_dos_personagens_2511', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: f2511.versao, voice_mode: 'characters', modo: f2511.modo, motivo: f2511.motivo, ...(f2511.modo !== 'falado' && kling4Timing.referenciaUnicaRecusa ? { recusa_da_referencia: kling4Timing.referenciaUnicaRecusa } : {}) /* KINEO-DIALOGO-VIRA-FALA-2412 */, planos_com_fala: (f2511.falas ?? []).filter((l) => l.length > 0).length, falantes: new Set((f2511.falas ?? []).flat().map((l) => l.ref)).size, palavras: (f2511.falas ?? []).flat().reduce((s, l) => s + l.texto.split(/\s+/).filter(Boolean).length, 0) } }).catch(() => false)
       }
       if (gemini2511.recusaNoEnvio !== null) (response.kling4_trial as Record<string, unknown>).gemini_queda = { estado: 'no_envio', motivo: 'recusa_no_envio', erro: `http_${gemini2511.recusaNoEnvio}` } // KINEO-GEMINI-NA-ESTEIRA-2511: o Kling 4 foi na hora
       if (kling4Encaixe.r) (response.kling4_trial as Record<string, unknown>).narration_refit = kling4Encaixe.r.rastro // KINEO-K4-SEMPRE-0511 — quanto foi encurtada

@@ -25,6 +25,8 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
 import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
 import FalaLongaGratis from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
+import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
+import { lerRazaoDaTela2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
@@ -2572,6 +2574,7 @@ export default function GenerateClient({
   const completionClickRef = useRef(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — synchronous double-click guard before analysis awaits
   const [roteiroLongo, setRoteiroLongo] = useState<{ limite: LimiteDoRoteiro; texto: string; superficie: 'studio_create' | 'server_refusal' } | null>(null) // ROTEIRO-LONGO-2312
   const [falaGratis, setFalaGratis] = useState<{ fala: FalaLongaDoGratis; texto: string; segundos: Duration } | null>(null) // FALA-GRATIS-ANTES-2312
+  const [semDialogo, setSemDialogo] = useState<{ razao: RazaoDaTela2412; etapa: 'script' | 'film'; texto: string; segundos: Duration; modo: 'ai' | 'verbatim' } | null>(null) // KINEO-DIALOGO-VIRA-FALA-2412
   const falaConferidaRef = useRef<string | null>(null) // o texto que a pessoa já escolheu filmar: não pergunta de novo
   const [caixaDoRoteiro, setCaixaDoRoteiro] = useState(false) // a pessoa quis encurtar aqui: a cortina não cobre a caixa
   const [scriptLinkRejected, setScriptLinkRejected] = useState(false) // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22
@@ -8913,7 +8916,7 @@ export default function GenerateClient({
     filmarTextoEscolhido(limite.tipo === 'divide' ? limite.parte1 : texto, limite.segundos as Duration)
   }
   /** O clique mostrou o texto, a duração e o preço: a análise recomeça com eles e o filme sai uma vez. */
-  function filmarTextoEscolhido(proximo: string, segundos: Duration) {
+  function filmarTextoEscolhido(proximo: string, segundos: Duration, modo: 'verbatim' | 'ai' = 'verbatim') {
     setCaixaDoRoteiro(false)
     setPrompt(proximo)
     setDuration(segundos)
@@ -8924,7 +8927,8 @@ export default function GenerateClient({
         const url = new URL(window.location.href)
         url.searchParams.set('prompt', proximo)
         url.searchParams.set('duration', String(segundos))
-        url.searchParams.set('script_mode', 'verbatim')
+        url.searchParams.set('script_mode', modo)
+        if (voiceMode === 'narrator') url.searchParams.delete('voice_mode') // KINEO-DIALOGO-VIRA-FALA-2412
         window.history.replaceState(null, '', url.pathname + url.search)
         sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: aiEngine, prompt: proximo, language }))
         studioOneClickFiredRef.current = false
@@ -8932,7 +8936,33 @@ export default function GenerateClient({
       } catch { /* sem armazenamento, a pessoa confirma no Generate da tela */ }
       consumirAutoanalyze(proximo)
     }
-    void handleAnalyze(proximo, { fromTopic: true, skipPreview: true, scriptModeOverride: 'verbatim', targetSeconds: segundos, fixarDuracao: true })
+    void handleAnalyze(proximo, { fromTopic: true, skipPreview: true, scriptModeOverride: modo, targetSeconds: segundos, fixarDuracao: true })
+  }
+  // KINEO-DIALOGO-VIRA-FALA-2412 — os personagens não podem falar neste filme: a tela para, diz por quê e a pessoa escolhe. Nada foi cobrado.
+  const narrarDepois2412 = useRef<{ texto: string; segundos: Duration; modo: 'ai' | 'verbatim'; filmar: boolean } | null>(null)
+  function avisarSemDialogo(razao: unknown, etapa: 'script' | 'film', texto: string, segundos: Duration, modo: 'ai' | 'verbatim') {
+    const direto = etapa === 'film' || studioAutoFirePendingRef.current || activationAutoGenerateRef.current || onboardingAutoGenerateRef.current
+    narrarDepois2412.current = { texto, segundos, modo, filmar: direto }
+    pararNaCaixa(texto)
+    setScriptMode(modo)
+    setSemDialogo({ razao: lerRazaoDaTela2412(razao), etapa, texto, segundos, modo })
+  }
+  function seguirComNarrador() {
+    setSemDialogo(null)
+    setVoiceMode('narrator') // o efeito abaixo continua quando a troca já vale: o pedido nunca sai com a voz antiga
+  }
+  useEffect(() => {
+    const p = narrarDepois2412.current
+    if (!p || voiceMode !== 'narrator') return
+    narrarDepois2412.current = null
+    if (p.filmar) filmarTextoEscolhido(p.texto, p.segundos, p.modo)
+    else void handleAnalyze(p.texto, { scriptModeOverride: p.modo, targetSeconds: p.segundos })
+  }, [voiceMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  function mudarIdeiaDoDialogo() {
+    if (!semDialogo) return
+    narrarDepois2412.current = null
+    setSemDialogo(null)
+    voltarParaEditar(semDialogo.texto, semDialogo.segundos, semDialogo.modo === 'verbatim')
   }
   function encurtarRoteiro() {
     if (!roteiroLongo) return
@@ -8940,11 +8970,11 @@ export default function GenerateClient({
     setRoteiroLongo(null)
     voltarParaEditar(texto, limite.pedida)
   }
-  function voltarParaEditar(texto: string, segundos: number) {
+  function voltarParaEditar(texto: string, segundos: number, verbatim = true) {
     setCaixaDoRoteiro(true)
     // Quem veio do Film volta para a caixa do Film, com o texto inteiro no rascunho que ela já sabe abrir.
     if (searchParams?.get('studio') === '1' && leaveFilmForLibrary(initialUserId, {
-      text: texto, engine: aiEngine, duration: segundos, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
+      text: texto, engine: aiEngine, duration: segundos, aspect: aspectRequested, language, verbatim, dialogue: null, ...(filmLook ? { look: filmLook } : {}) })) {
       window.location.assign('/create/film')
     }
   }
@@ -9360,9 +9390,11 @@ export default function GenerateClient({
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&
               !opts?.completionApproved ? { align_short_plan: true } : {}),
             ...(mode === 'cinematic_ai' ? writerVoiceFields(duracaoPedida, rawSource) : {}),
+            ...(mode === 'cinematic_ai' && voiceForFilm(duracaoPedida, rawSource) === 'characters' ? { dialogue_or_ask: true } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           }),
         }), 75_000)
         if (revision !== editorRevisionRef.current) return
+        if (sgRes.ok && sgData?.dialogueUnavailable) { avisarSemDialogo(sgData.dialogueUnavailable, 'script', rawSource, duracaoPedida as Duration, 'ai'); return } // KINEO-DIALOGO-VIRA-FALA-2412
         if (sgRes.ok) {
           if (typeof sgData?.script === 'string' && sgData.script.trim()) {
             source = sgData.script.trim()
@@ -10806,6 +10838,7 @@ export default function GenerateClient({
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),
           ...voiceModeFields(voiceForFilm(duration, trimmed)),
+          ...(voiceForFilm(duration, trimmed) === 'characters' ? { dialogue_or_ask: true } : {}), // KINEO-DIALOGO-VIRA-FALA-2412
           generationId: cinematicGenerationId,
           prompt: trimmed,
           duration,
@@ -11096,6 +11129,13 @@ export default function GenerateClient({
         // cinco estatísticas (inclusive "200% de chance de monetização").
         // Oferecer + mostrar antes de renderizar preserva o C1 (ela autoriza)
         // e põe olhos humanos no texto novo antes de virar vídeo.
+        // KINEO-DIALOGO-VIRA-FALA-2412 — o filme não pode sair falado: volta a ideia da pessoa (não o roteiro que nós escrevemos) e ela escolhe
+        if (res.status === 422 && data?.reason === 'dialogue_not_possible') {
+          const nosso = ideiaDoRoteiroRef.current
+          const daIdeia = nosso && nosso.roteiro.trim() === trimmed ? nosso.ideia : null
+          avisarSemDialogo(data.dialogueUnavailable, 'film', daIdeia ?? trimmed, duration, daIdeia ? 'ai' : scriptMode)
+          return
+        }
         if (res.status === 422 && data?.narrationTooShort === true && data.reason === 'fala_curta_cliente') {
           generationInFlightRef.current = false
           activationAutoGenerateRef.current = false
@@ -15365,7 +15405,7 @@ export default function GenerateClient({
     !error &&
     !showUpgradeModal &&
     !engineFit && // KINEO-APERTOU-E-NAO-SAIU-2026-09-24 — o 409 de encaixe põe phase 'idle' sem erro; sem isto a cortina engolia o aviso
-    !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
+    !semDialogo && !roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle') // ROTEIRO-LONGO-2312
   ) {
     return naLingua(
       // KINEO-STUDIO-NOVO-3011 [dono 30/11: "teria que ser uma sequência da primeira tela"] — a cortina no cartão arredondado da caixa do
@@ -15670,6 +15710,7 @@ export default function GenerateClient({
           </div>
         </div>
       )}
+      {semDialogo && <DialogoNaoDeu razao={semDialogo.razao} etapa={semDialogo.etapa} aoNarrar={seguirComNarrador} aoEditar={mudarIdeiaDoDialogo} />}
       {roteiroLongo && <RoteiroLongo conta={initialUserId} limite={roteiroLongo.limite} superficie={roteiroLongo.superficie} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} />}
       {falaGratis && <FalaLongaGratis fala={falaGratis.fala} creditos={trialActive === true && filmsDelivered === 0 ? null : costForDurationOption(falaGratis.segundos)} encurtar={encurtarFalaDoGratis} aoFilmar={filmarFalaDoGratis}
         aoEditar={() => { setFalaGratis(null); voltarParaEditar(falaGratis.texto, falaGratis.segundos) }} />}
