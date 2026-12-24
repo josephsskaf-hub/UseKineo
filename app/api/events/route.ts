@@ -70,6 +70,8 @@ const SERVER_ONLY_EVENTS = new Set([
   'free15_scene_repair_slot', // KINEO-CONSERTO-GRATIS-2212 — the day's repair places
   'free15_gate_failed',
   'film15_continuation_written', // the next scenes of a free film, written by the server
+  'cinematic_sheet_contradiction', // which character sheets the server corrected
+  'multiblock_image_slowed', // written when the montage slows the picture
   'film15_full_intent', // private saved story + paid launch ledger; never browser-writable
   'film15_engine_used_0212', // signed render receipt; only the server writes this event
   // KINEO-AMOSTRA-ANUNCIO-2410 — person-level sample transitions live in the service-only database ledger.
