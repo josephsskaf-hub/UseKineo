@@ -9024,7 +9024,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       })) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       // KINEO-DIALOGO-VIRA-FALA-2412 — quem fala ficou sem imagem: UMA segunda tentativa, só dele. Falhou de novo: para aqui, antes das imagens feitas com ela (que custam mais).
       if (typeof falaExigida2412 !== 'undefined' && falaExigida2412 && falantes2412 && !qualidadeHerdada && folhasP.some((url) => !url)) {
-        await Promise.all(elencoP.map(async (f, i) => { if (!folhasP[i]) folhasP[i] = await generateCinematicSceneStill({ ...pedidoDaFolha3011(f, i, folhaSemNome2511), seed: (generationSeed + 7_919 * (301 + i)) % 2_147_483_647 }) }))
+        await Promise.all(elencoP.map(async (f, i) => { if (!folhasP[i]) folhasP[i] = await gerarStillDaCasa3011({ ...pedidoDaFolha3011(f, i, folhaSemNome2511), seed: (generationSeed + 7_919 * (301 + i)) % 2_147_483_647 }) }))
         if (folhasP.some((url) => !url)) return await pararSemFalaAgora2412('sem_referencia', 'folha_nao_saiu')
       }
       const folhaDe = new Map<string, string>(elencoP.flatMap((f, i): Array<[string, string]> => (folhasP[i] ? [[f.nome, folhasP[i] as string]] : []))) // KINEO-META95-PERSONAGEM-2010
