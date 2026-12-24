@@ -127,6 +127,11 @@ export function renderWaitStageFootnoteForDuration(
   return renderWaitStageFootnote(m)
 }
 
+/** Só o tempo. Quando a tela já diz que a página pode ser fechada, o convite para ficar não se repete no rodapé. */
+export function renderWaitTimeOnly(footnote: string): string {
+  return footnote.split(' Stay on this page')[0]
+}
+
 // The cinematic editor enters "generating" before awaiting its scene plan.
 // Only the transition to polling confirms that the request has been accepted.
 // Never promise background delivery while this tab still owns the submission.
