@@ -36,7 +36,8 @@ for (const [key, value] of Object.entries(html)) {
 }
 assert.ok(html.cartoon.includes('Four 35-second Standard episodes use ' + 4 * cost(35) + ' paid credits'))
 assert.ok(html.cartoon.includes('Character details can vary') && html.cartoon.includes('data-cartoon-film-cta'))
-assert.ok(html.cartoon.indexOf('Planning a weekly') < html.cartoon.indexOf('<textarea'))
+// The first screen keeps one title, one line, the idea box and its button; the weekly plan comes right after it.
+assert.ok(html.cartoon.indexOf('Planning a weekly') > html.cartoon.indexOf('<textarea'))
 assert.ok(html.shorts.includes('Four 15-second Standard Shorts use ' + 4 * cost(15) + ' credits'))
 assert.ok(html.shorts.includes('Starter includes ' + TIER_CREDITS.starter + ' credits a month.'))
 assert.equal(load('lib/growth/pricingPlanChoiceAttribution.ts').pricingBillingHandoff({}).initialBilling, 'monthly')
@@ -47,7 +48,7 @@ assert.ok(html.switch.includes('does not import InVideo project files') && html.
 assert.ok(html.switch.includes(load('lib/seo/buyerQuestions2111.ts').buyerBatch2('invideo').answer))
 assert.ok(html.store.includes('Voiceover is optional') && html.store.includes('Make your ad'))
 for (const [page, target] of [['store','cost-heading'], ['cartoon','cartoon-plans'], ['switch','comparison-heading']]) {
-  assert.ok(html[page].includes('href="#'+target+'"'))
+  assert.equal(html[page].includes('href="#'+target+'"'), page !== 'cartoon')
   assert.equal(html[page].split('id="'+target+'"').length, 2)
 }
 for (const enabled of ['false', 'true']) {
