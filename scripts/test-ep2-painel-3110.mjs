@@ -15,7 +15,7 @@ const F = {
   funil: 'lib/admin/funilDoDia3110.ts',
   rota: 'app/api/cron/send-episode2/route.ts',
   cartao: 'components/admin/FunilDoDia3110.tsx',
-  pagina: 'app/admin/page.tsx',
+  pagina: 'app/admin/completo/page.tsx',
   vercel: 'vercel.json',
   eventos: 'lib/lifecycle/emailEvents.ts',
   serie: 'lib/seriesContinuation.ts',

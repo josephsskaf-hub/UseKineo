@@ -103,7 +103,7 @@ console.log('PASS · weeks, missing data, grades, admin pulse, shared cache, den
 
 async function firstPulse(mutate=s=>s) {
   const file='components/admin/LiveNowData.tsx'
-  const page=fs.readFileSync('app/admin/page.tsx','utf8')
+  const page=fs.readFileSync('app/admin/completo/page.tsx','utf8')
   assert.match(page,/const initialReadAt = Date\.now\(\)\s+const data = await computeCeoData\(\)[\s\S]*<LiveNowProvider initialReadAt=\{initialReadAt\}>/,'server cutoff')
   const js=ts.transpileModule(mutate(fs.readFileSync(file,'utf8')),{compilerOptions:{
     module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022

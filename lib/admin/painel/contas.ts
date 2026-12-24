@@ -1,0 +1,278 @@
+// KINEO-ADMIN-NOVO-2312 — as contas e as frases da tela /admin. Módulo puro: recebe linhas, devolve números.
+// Dia é sempre o de Brasília, e "30 dias" é hoje mais os 29 anteriores.
+import { landingSessionSourceClass, acquisitionSource, AI_ASSISTANT_LIKELY_SOURCE } from '@/lib/acquisitionSource'
+import nomes from '@/lib/admin/countryNames.pt-BR.json'
+import { paisQueCompra, visitaSuspeita } from './paisQueCompra'
+import type { Mudanca } from './mudancas'
+
+export const META_VENDAS_SEMANA = 10
+export const META_NOTA = 8
+export const DIA_MS = 86_400_000
+
+export type Conta = {
+  id: string; created_at: string; signup_country: string | null
+  signup_utm_source?: string | null; utm_source?: string | null; signup_referrer?: string | null
+}
+export type Filme = { user_id: string | null; created_at: string; url?: string | null }
+export type Evento = { name: string; user_id: string | null; created_at: string; ua_class?: string | null; prefetch?: string | null }
+export type Pagamento = { user_id: string; created_at: string }
+export type Nota = { link: string; quando: string; nota: number | string }
+export type Pouso = {
+  created_at: string; path: string | null; country: string | null
+  source?: string | null; referrer_host?: string | null; utm_source?: string | null; surface?: string | null
+}
+
+export const diaDe = (quando: string | number) => new Date(new Date(quando).getTime() - 3 * 3_600_000).toISOString().slice(0, 10)
+export const inicioDoDia = (quando: number) => Date.parse(diaDe(quando) + 'T00:00:00-03:00')
+/** Começo da janela de `dias` dias que termina hoje, voltando `janelas` janelas inteiras. */
+export const inicioDaJanela = (agora: number, dias: number, janelas = 0) => inicioDoDia(agora) - (dias * (janelas + 1) - 1) * DIA_MS
+const ms = (quando: string) => Date.parse(quando)
+export const nomeDoPais = (codigo: string | null | undefined) => {
+  const c = (codigo ?? '').trim().toUpperCase()
+  return (nomes as Record<string, string>)[c] ?? 'País não informado'
+}
+
+const OFERTA = /offer.*(viewed|shown)$/
+/** Viu uma oferta: qualquer aviso de oferta que apareceu na tela, ou a página de planos. */
+export const ehOferta = (nome: string) => nome === 'pricing_view' || OFERTA.test(nome)
+export const ehPagamentoAberto = (e: Evento) => e.name === 'checkout_started' && e.ua_class !== 'bot' && e.prefetch !== 'true'
+
+// ── Caminho da compra ─────────────────────────────────────────────────────────
+export type Passos = { filme: boolean; oferta: boolean; pagamento: boolean; pagamentoDepoisDaOferta: boolean; pagou: boolean }
+
+/** Até onde cada conta foi. A oferta só vale depois do primeiro filme pronto. */
+export function passosPorConta(ids: Iterable<string>, filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Map<string, Passos> {
+  const primeiroFilme = new Map<string, number>()
+  for (const f of filmes) if (f.user_id) primeiroFilme.set(f.user_id, Math.min(primeiroFilme.get(f.user_id) ?? Infinity, ms(f.created_at)))
+  const primeiraOferta = new Map<string, number>(), ultimoPagamento = new Map<string, number>()
+  for (const e of eventos) {
+    if (!e.user_id) continue
+    const quando = ms(e.created_at), filme = primeiroFilme.get(e.user_id)
+    if (ehOferta(e.name) && filme !== undefined && quando >= filme)
+      primeiraOferta.set(e.user_id, Math.min(primeiraOferta.get(e.user_id) ?? Infinity, quando))
+    if (ehPagamentoAberto(e)) ultimoPagamento.set(e.user_id, Math.max(ultimoPagamento.get(e.user_id) ?? 0, quando))
+  }
+  const pagou = new Set(pagos.map(p => p.user_id))
+  return new Map([...new Set(ids)].map(id => {
+    const oferta = primeiraOferta.get(id), pagamento = ultimoPagamento.get(id)
+    return [id, {
+      filme: primeiroFilme.has(id), oferta: oferta !== undefined, pagamento: pagamento !== undefined,
+      pagamentoDepoisDaOferta: oferta !== undefined && pagamento !== undefined && pagamento >= oferta, pagou: pagou.has(id),
+    }]
+  }))
+}
+
+export type Periodo = { contas: number; filme: number; oferta: number; pagamento: number; depoisDaOferta: number; pagou: number }
+export type Caminho = { agora: Periodo; antes: Periodo }
+
+/** Contas novas de país que compra, nos últimos 30 dias e nos 30 anteriores. */
+export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[]): Caminho {
+  const corte = inicioDaJanela(agora, 30), comeco = inicioDaJanela(agora, 30, 1)
+  const periodo = (de: number, ate: number): Periodo => {
+    const ids = contas.filter(c => paisQueCompra(c.signup_country) && ms(c.created_at) >= de && ms(c.created_at) < ate).map(c => c.id)
+    const passos = [...passosPorConta(ids, filmes, eventos, pagos).values()]
+    const quantos = (quais: (p: Passos) => boolean) => passos.filter(quais).length
+    return {
+      contas: passos.length, filme: quantos(p => p.filme), oferta: quantos(p => p.oferta), pagamento: quantos(p => p.pagamento),
+      depoisDaOferta: quantos(p => p.pagamentoDepoisDaOferta), pagou: quantos(p => p.pagou),
+    }
+  }
+  return { agora: periodo(corte, agora + 1), antes: periodo(comeco, corte) }
+}
+
+const pessoas = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa' : 'pessoas'}`
+
+/** A maior perda entre uma etapa e a seguinte. Sem perda, sem frase. */
+export function maiorPerda(p: Periodo): string | null {
+  const plural = (n: number, um: string, varios: string) => `${pessoas(n)} ${n === 1 ? um : varios}`
+  const perdas: [number, string][] = [
+    [p.contas - p.filme, plural(p.contas - p.filme, 'criou a conta e não teve filme pronto.', 'criaram a conta e não tiveram filme pronto.')],
+    [p.filme - p.oferta, plural(p.filme - p.oferta, 'teve o filme pronto e não viu oferta.', 'tiveram o filme pronto e não viram oferta.')],
+    [p.oferta - p.depoisDaOferta, plural(p.oferta - p.depoisDaOferta, 'viu uma oferta e não abriu o pagamento.', 'viram uma oferta e não abriram o pagamento.')],
+    [p.pagamento - p.pagou, plural(p.pagamento - p.pagou, 'abriu o pagamento e não pagou.', 'abriram o pagamento e não pagaram.')],
+  ]
+  const [quantos, frase] = perdas.reduce((a, b) => (b[0] > a[0] ? b : a))
+  return quantos > 0 ? frase : null
+}
+
+// ── Dinheiro ──────────────────────────────────────────────────────────────────
+export type Dinheiro = { mensal: number; assinantes: number; ultimaVenda: string | null; vendas7: number }
+
+export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7'> {
+  const datas = pagos.map(p => ms(p.created_at)).filter(q => q <= agora)
+  const ultima = datas.length ? Math.max(...datas) : null
+  const semana = inicioDaJanela(agora, 7)
+  return { ultimaVenda: ultima === null ? null : new Date(ultima).toISOString(), vendas7: datas.filter(q => q >= semana).length }
+}
+
+export function tituloDasVendas(agora: number, ultimaVenda: string | null): string {
+  if (!ultimaVenda) return 'Nenhuma venda ainda'
+  const dias = Math.round((inicioDoDia(agora) - inicioDoDia(ms(ultimaVenda))) / DIA_MS)
+  if (dias <= 0) return 'Teve venda nova hoje'
+  return `${dias} ${dias === 1 ? 'dia' : 'dias'} sem venda nova`
+}
+
+const ddmm = (quando: string) => { const [, m, d] = diaDe(quando).split('-'); return `${d}/${m}` }
+export function fraseDasVendas(ultimaVenda: string | null, caminho: Caminho | null): string {
+  const partes = ultimaVenda ? [`A última foi em ${ddmm(ultimaVenda)}.`] : []
+  if (caminho) {
+    const n = caminho.agora.pagou, antes = caminho.antes.pagou
+    const comparado = n === antes ? 'igual aos 30 anteriores' : `${n > antes ? 'mais' : 'menos'} que nos 30 anteriores, que tiveram ${antes}`
+    partes.push(`Nos últimos 30 dias ${n === 0 ? 'não houve venda' : n === 1 ? 'foi 1 venda' : `foram ${n} vendas`} de contas novas de país que compra, ${comparado}.`)
+  }
+  return partes.join(' ')
+}
+
+// ── Dia a dia ─────────────────────────────────────────────────────────────────
+export type Dia = {
+  dia: string; contas: number; compra: number; filmes: number
+  soma: number; notas: number; boas: number; pagamento: number; vendas: number
+}
+
+export function diaADia(agora: number, contas: Conta[], filmes: Filme[], notas: Nota[], eventos: Evento[], pagos: Pagamento[], dias = 30): Dia[] {
+  const inicio = inicioDaJanela(agora, dias)
+  const linhas = new Map<string, Dia>()
+  for (let i = 0; i < dias; i++) {
+    const dia = diaDe(inicio + i * DIA_MS)
+    linhas.set(dia, { dia, contas: 0, compra: 0, filmes: 0, soma: 0, notas: 0, boas: 0, pagamento: 0, vendas: 0 })
+  }
+  const linha = (quando: string) => (ms(quando) <= agora ? linhas.get(diaDe(quando)) : undefined)
+  for (const c of contas) { const l = linha(c.created_at); if (l) { l.contas++; if (paisQueCompra(c.signup_country)) l.compra++ } }
+  for (const f of filmes) { const l = linha(f.created_at); if (l) l.filmes++ }
+  for (const n of notas) {
+    const l = linha(n.quando), valor = Number(n.nota)
+    if (l && Number.isFinite(valor)) { l.soma += valor; l.notas++; if (valor >= META_NOTA) l.boas++ }
+  }
+  const abriram = new Set<string>()
+  for (const e of eventos) {
+    const l = linha(e.created_at), chave = diaDe(e.created_at) + e.user_id
+    if (l && e.user_id && ehPagamentoAberto(e) && !abriram.has(chave)) { abriram.add(chave); l.pagamento++ }
+  }
+  for (const p of pagos) { const l = linha(p.created_at); if (l) l.vendas++ }
+  return [...linhas.values()]
+}
+
+export function mediaDasNotas(dias: Pick<Dia, 'soma' | 'notas'>[]): number | null {
+  const n = dias.reduce((t, d) => t + d.notas, 0)
+  return n ? dias.reduce((t, d) => t + d.soma, 0) / n : null
+}
+
+// ── Visitas ───────────────────────────────────────────────────────────────────
+const ORIGENS: [RegExp, string][] = [
+  [/^direct$/, 'Direto'], [/^(chatgpt|openai)(\.|$)/, 'ChatGPT'], [new RegExp(`^${AI_ASSISTANT_LIKELY_SOURCE}$`), 'Outra IA, provável'],
+  [/^gemini$/, 'Gemini'], [/^(claude|perplexity|copilot|grok)(\.|$)/, 'Outra IA'], [/(^|\.)bing(\.|$)/, 'Bing'], [/^google$/, 'Google'], [/^duckduckgo(\.|$)/, 'DuckDuckGo'],
+  [/(^|\.)yahoo\./, 'Yahoo'], [/(^|\.)brave\./, 'Brave'], [/^taaft$/, 'TAAFT'], [/^(gmail|google-keep)$/, 'Gmail'], [/email/, 'E-mail nosso'],
+  [/^facebook$/, 'Facebook'], [/^(instagram|ig)$/, 'Instagram'], [/^tiktok$/, 'TikTok'], [/^youtube$/, 'YouTube'], [/^reddit$/, 'Reddit'],
+  [/^affiliate$/, 'Afiliado'], [/^seo$/, 'Páginas de busca'],
+]
+export function nomeDaOrigem(origem: string): string {
+  const limpa = origem.trim().toLowerCase().replace(/^www\./, '')
+  return ORIGENS.find(([padrao]) => padrao.test(limpa))?.[1] ?? (limpa.slice(0, 40) || 'Direto')
+}
+
+export type Barra = { nome: string; n: number }
+export type Visitas = { total: number; origens: Barra[]; paises: Barra[]; robos: Barra | null }
+
+/** Recebe só o primeiro pouso humano de cada visita (firstHumanLandings). */
+export function visitasDeQuemCompra(pousos: Pouso[], quantos = 6): Visitas {
+  const origens = new Map<string, number>(), paises = new Map<string, number>(), suspeitas = new Map<string, { n: number; semOrigem: number }>()
+  const soma = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
+  let total = 0
+  for (const p of pousos) {
+    const origem = nomeDaOrigem(landingSessionSourceClass(p, p.path))
+    if (visitaSuspeita(p.country)) {
+      const nome = nomeDoPais(p.country), s = suspeitas.get(nome) ?? { n: 0, semOrigem: 0 }
+      s.n++; if (origem === 'Direto') s.semOrigem++
+      suspeitas.set(nome, s)
+      continue
+    }
+    if (!paisQueCompra(p.country)) continue
+    total++; soma(origens, origem); soma(paises, nomeDoPais(p.country))
+  }
+  const maiores = (m: Map<string, number>) => [...m].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome)).slice(0, quantos)
+  const robo = [...suspeitas].filter(([, s]) => s.n >= 50 && s.semOrigem >= s.n * 0.8).sort((a, b) => b[1].n - a[1].n)[0]
+  return { total, origens: maiores(origens), paises: maiores(paises), robos: robo ? { nome: robo[0], n: robo[1].n } : null }
+}
+
+// ── Quem chegou por último ────────────────────────────────────────────────────
+/** Sem nome e sem e-mail: a pessoa se abre em /admin/people/[id]. */
+export type Chegada = Omit<Passos, 'pagamentoDepoisDaOferta'> & { id: string; pais: string; origem: string; em: string; nota: number | null }
+
+export function ultimasContas(contas: Conta[], quantas: number): Conta[] {
+  return contas.filter(c => paisQueCompra(c.signup_country)).sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, quantas)
+}
+
+export function quemChegou(contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], notas: Pick<Nota, 'link' | 'nota'>[]): Chegada[] {
+  const passos = passosPorConta(contas.map(c => c.id), filmes, eventos, pagos)
+  const notaDe = new Map(notas.map(n => [n.link, Number(n.nota)]))
+  return contas.map(c => {
+    const { filme, oferta, pagamento, pagou } = passos.get(c.id)!
+    const comNota = filmes.filter(f => f.user_id === c.id && f.url && notaDe.has(f.url)).sort((a, b) => ms(b.created_at) - ms(a.created_at))[0]
+    return {
+      id: c.id, pais: nomeDoPais(c.signup_country), em: c.created_at,
+      origem: nomeDaOrigem(acquisitionSource({ utmSource: c.signup_utm_source, legacyUtmSource: c.utm_source, referrer: c.signup_referrer })),
+      filme, oferta, pagamento, pagou, nota: comNota ? notaDe.get(comNota.url!)! : null,
+    }
+  })
+}
+
+export function ateOndeFoi(c: Pick<Chegada, 'filme' | 'oferta' | 'pagamento' | 'pagou'>): string {
+  const base = c.pagou ? 'Pagou' : c.pagamento ? 'Abriu o pagamento' : c.oferta ? 'Viu uma oferta' : c.filme ? 'Fez o filme' : 'Só criou a conta'
+  return !c.filme && (c.pagou || c.pagamento) ? `${base}, sem filme` : base
+}
+
+// ── O que mudou no site ───────────────────────────────────────────────────────
+export type MudancaLida = { em: string; titulo: string; frase: string }
+
+export function lerMudancas(agora: number, mudancas: readonly Mudanca[], notas: Nota[], eventos: Evento[], pagos: Pagamento[]): MudancaLida[] {
+  return [...mudancas].sort((a, b) => ms(b.em) - ms(a.em)).map(m => {
+    const em = ms(m.em), depois = Math.min(agora, em + 7 * DIA_MS), tempo = Math.max(0, depois - em)
+    const entre = (quando: string, de: number, ate: number) => ms(quando) >= de && ms(quando) < ate
+    let frase: string
+    if (m.olhar === 'nota') {
+      const novas = notas.filter(n => entre(n.quando, em, depois)), velhas = notas.filter(n => entre(n.quando, em - 7 * DIA_MS, em))
+      const media = (l: Nota[]) => (l.reduce((t, n) => t + Number(n.nota), 0) / l.length).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      frase = novas.length
+        ? `${novas.length === 1 ? '1 filme' : `${novas.length} filmes`} depois dele, nota ${media(novas)}${velhas.length ? `. Na semana antes: ${media(velhas)}` : ''}`
+        : 'Ainda sem filme para medir'
+    } else {
+      const quem = (de: number, ate: number) => m.olhar === 'venda'
+        ? pagos.filter(p => entre(p.created_at, de, ate)).length
+        : new Set(eventos.filter(e => ehPagamentoAberto(e) && entre(e.created_at, de, ate)).map(e => e.user_id)).size
+      const novos = quem(em, depois), velhos = quem(em - tempo, em)
+      const texto = m.olhar === 'venda'
+        ? (novos === 1 ? '1 venda depois' : `${novos} vendas depois`)
+        : (novos === 1 ? '1 pessoa abriu o pagamento depois' : `${novos} pessoas abriram o pagamento depois`)
+      frase = novos || velhos ? `${novos ? texto : m.olhar === 'venda' ? 'Nenhuma venda depois' : 'Ninguém abriu o pagamento depois'}. No mesmo tempo antes: ${velhos}` : 'Ainda sem cliente para medir'
+    }
+    if (m.ate) frase = `${agora < Date.parse(m.ate + 'T23:59:59-03:00') ? 'Vale até' : 'Valeu até'} ${m.ate.slice(8, 10)}/${m.ate.slice(5, 7)}. ${frase}`
+    return { em: m.em, titulo: m.titulo, frase }
+  })
+}
+
+// ── Precisa de atenção ────────────────────────────────────────────────────────
+export type Aviso = { grave: boolean; titulo: string; detalhe: string }
+
+/** Cada aviso nasce de uma conta sobre os dados lidos e some quando a conta deixa de valer. Bloco não lido não gera aviso. */
+export function precisaDeAtencao({ caminho, dias, visitas }: { caminho?: Caminho | null; dias?: Dia[] | null; visitas?: Visitas | null }): Aviso[] {
+  const avisos: Aviso[] = []
+  const n = (v: number) => v.toLocaleString('pt-BR')
+  if (caminho) {
+    const p = caminho.agora
+    if (p.oferta >= 20 && p.depoisDaOferta < p.oferta * 0.25)
+      avisos.push({ grave: true, titulo: 'A oferta convence pouca gente', detalhe: `${n(p.depoisDaOferta)} de ${n(p.oferta)} abriram o pagamento depois dela` })
+    const sem = p.contas - p.filme
+    if (p.contas >= 20 && sem >= p.contas * 0.15)
+      avisos.push({ grave: true, titulo: `${n(sem)} contas ficaram sem nenhum filme`, detalhe: `${sem === p.contas ? 'Todas as contas' : `1 em cada ${Math.round(p.contas / sem)}`} de país que compra` })
+  }
+  if (dias && dias.length > 1) {
+    const ontem = dias[dias.length - 2], semana = dias.slice(-7), media = mediaDasNotas(semana)
+    if (ontem.filmes === 0 && dias.some(d => d.filmes > 0))
+      avisos.push({ grave: true, titulo: 'Nenhum filme entregue ontem', detalhe: 'Nos outros dias houve entrega' })
+    if (media !== null && semana.reduce((t, d) => t + d.notas, 0) >= 5 && Math.round(media * 10) / 10 < META_NOTA)
+      avisos.push({ grave: false, titulo: `Nota dos filmes em ${media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`, detalhe: `Média dos últimos 7 dias. A meta é ${META_NOTA}` })
+  }
+  if (visitas?.robos)
+    avisos.push({ grave: false, titulo: `${n(visitas.robos.n)} visitas de ${visitas.robos.nome} em 7 dias`, detalhe: 'Parecem robôs. Ficam fora das contas daqui' })
+  return avisos.sort((a, b) => Number(b.grave) - Number(a.grave))
+}
