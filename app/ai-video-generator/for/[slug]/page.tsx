@@ -219,7 +219,7 @@ function IntentPageContent({ params }: { params: { slug: string } }) {
       <div data-text-arrival="">
         <div data-kineo="arrival-fold">
           <AberturaDoFilme signupHref={cta} campaign={campaign} example={example} scriptExample={scriptExample} scriptShortcut tela={{
-            tituloId: 'text-to-video-title',
+            tituloId: 'text-to-video-title', abre: 'carro',
             topo: <>
               <h1 id="text-to-video-title">{pageHeading}</h1>
               <p className="cena-lead">Your words in, a narrated vertical video with captions out.</p>

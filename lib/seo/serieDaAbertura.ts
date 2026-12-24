@@ -17,9 +17,9 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
     { frase: 'The little fox and the paper bird find the way home.', cena: cena('raposinha'), imagem: '/home-zero/serie/raposinha-3.webp' },
   ],
   dinheiro: [
-    { frase: 'Why cash in a drawer can buy less every year.', cena: cena('rancho') },
-    { frase: 'Why minimum payments can keep a card debt alive.', cena: cena('carro') },
-    { frase: 'How interest starts earning interest of its own.', cena: cena('capitao') },
+    { frase: 'Why cash in a drawer can buy less every year.', cena: cena('capitao') },
+    { frase: 'Why minimum payments can keep a card debt alive.', cena: cena('rancho') },
+    { frase: 'How interest starts earning interest of its own.', cena: cena('carro') },
   ],
 }
 

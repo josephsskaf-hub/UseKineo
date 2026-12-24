@@ -59,16 +59,19 @@ const { CENAS_ZERO } = load('lib/home/homeZeroCenas.ts')
 const FREE = load('lib/home/twoDoorsShowcase.ts').SHOWCASE_FREE_FILM_LINE
 const cost = s => load('lib/credits/engineCost.ts').creditCostForDuration('cinematic_ai', true, s)
 const { SERIES_DA_ABERTURA, custoDaSerie } = load('lib/seo/serieDaAbertura.ts')
+// Cada página abre com uma cena só dela; as outras da aba seguem na ordem da home.
+const ABRE = { cartoon: 'raposinha', pay: 'capitao', cheap: 'cao', text: 'carro' }
+assert.equal(new Set(Object.values(ABRE)).size, 4)
 const SERIE = { cartoon: SERIES_DA_ABERTURA.raposinha, pay: SERIES_DA_ABERTURA.dinheiro }
 for (const [name, html, tipo, ancora, campanha] of [['cartoon', cartoon, 'cartoon', null, null], ['pay', pay, 'film', 'payout-start-a-short', 'starter_shorts_pay'], ['cheap', cheap, 'film', 'try-costed-workflow', 'push77_short_cost_calculator'], ['text', text, 'film', null, null]]) {
-  const hero = abertura(html), cenas = CENAS_ZERO.filter(c => c.tipo === tipo), serie = SERIE[name]
+  const hero = abertura(html), daAba = CENAS_ZERO.filter(c => c.tipo === tipo), abre = daAba.findIndex(c => c.nome === ABRE[name]), cenas = [...daAba.slice(abre), ...daAba.slice(0, abre)], serie = SERIE[name]
   assert.ok(hero.length > 1500 && html.indexOf('<div class="cena-home') < html.indexOf('<h1'), `${name}: a abertura vem primeiro`)
   const [, titulo] = hero.match(/aria-labelledby="([\w-]+)"/)
   assert.ok(hero.includes(`<h1 id="${titulo}">`) && !/<h1[^>]*hz-leitor/.test(hero), `${name}: título visível`)
   assert.equal((hero.match(/class="[^"]*cena-lead"/g) || []).length, 1, `${name}: uma frase`)
   assert.equal((html.match(/<form\b/g) || []).length, 1, `${name}: uma caixa só`)
   assert.match(hero, /<textarea [^>]*required=""[^>]*><\/textarea>/, `${name}: caixa vazia, e sem o navegador pronto ela não envia vazia`)
-  assert.ok(hero.includes((serie ?? cenas)[0].frase) && hero.includes(`data-id="${cenas[0].nome}"`), `${name}: abre na primeira cena`)
+  assert.ok(hero.includes((serie ?? cenas)[0].frase) && hero.includes(`data-id="${ABRE[name]}"`), `${name}: abre na cena dela`)
   assert.equal([...hero.matchAll(/<button type="button" data-id="(\w+)"/g)].map(m => m[1]).join(), serie ? '' : cenas.map(c => c.nome).join(), `${name}: as miniaturas da home`)
   assert.ok(hero.includes(`data-kind="${tipo}" aria-pressed="true"`), `${name}: aba certa`)
   assert.ok(palavras(hero).includes('Generate video') && palavras(hero).includes('Watch') === (name !== 'pay') && hero.includes(FREE), `${name}: botão, prévia e a linha do filme grátis`)
