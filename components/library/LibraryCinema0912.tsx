@@ -144,6 +144,16 @@ export default function LibraryCinema0912({
     const { foco } = volta.current
     if (foco instanceof HTMLElement) requestAnimationFrame(() => foco.focus({ preventScroll: true }))
   }
+  // The address may ask for one film (?v= in emails and the ready pill, #v- in older links). It opens still, never playing on arrival.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('v') ?? /^#v-(.+)$/.exec(url.hash)?.[1]
+    if (!id) return
+    if (films.some((f) => f.id === id)) { setSelectedId(id); setAberta(true) }
+    url.searchParams.delete('v')
+    if (url.hash.startsWith('#v-')) url.hash = ''
+    window.history.replaceState(window.history.state, '', url)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   // Use the same calendar day for SSR and hydration, then show the viewer’s local day.
   const [localDates, setLocalDates] = useState(false)
   useEffect(() => setLocalDates(true), [])
