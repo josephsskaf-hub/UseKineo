@@ -84,7 +84,7 @@ export default function AdsSegmentPage({ params }: Props) {
     {storeGuide && <section className={styles.section} aria-labelledby="cost-heading">
       <p className={styles.eyebrow}>COST PER AD</p><h2 id="cost-heading" tabIndex={-1}>What one ad costs</h2>
       <p className={styles.note}>{storeGuideCostNote()}</p>
-      {costs.some(row => row.adsPerMonth === 0) && <p className={styles.note}>Check the “{storeGuideAdsColumn()}” column first. A zero means the plan alone doesn’t cover one full ad at this level. The cost per ad shows the value of the credits, not a separate purchase price.</p>}
+      {costs.some(row => !row.adsPerMonth) && <p className={styles.note}>Check the “{storeGuideAdsColumn()}” column first. A zero means the plan alone doesn’t cover one full ad at this level. The cost per ad shows the value of the credits, not a separate purchase price.</p>}
       <div className={styles.tableWrap}><table className={styles.table}>
         <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Credits</th><th scope="col">{storeGuideAdsColumn()}</th><th scope="col">Cost per ad</th></tr></thead>
         <tbody>{costs.map(row => <tr key={row.plan}><th scope="row">{row.plan}</th><td>{row.price} {row.billing}</td><td>{row.credits}</td><td>{row.adsPerMonth}</td><td>{row.perAd}</td></tr>)}</tbody>
