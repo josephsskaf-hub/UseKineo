@@ -361,7 +361,7 @@ import { decidirDescidaFilmeGratis, lerDescidaDaUrl, notaDaDescida, DESCIDA_FILM
 import { AUTOANALYZE_SESSION_PREFIX, autoanalyzeSessionKey, jaConsumidoNaAba, enderecoSemAutoanalyze, decidirAutoanalyze, decidirAindaNoForno, filmeDoAvisoChegou, CHECKING_CREDITS_COPY, CREDITS_READ_FAILED_COPY, STILL_RENDERING_COPY, STILL_RENDERING_POLL_MAX_MS, STILL_RENDERING_POLL_EVERY_MS } from '@/lib/growth/studioFantasma' // KINEO-STUDIO-FANTASMA-1510
 import { BUY_CREATOR_FILM_SECONDS, buyCreatorPrice } from '@/lib/growth/buyCreatorOffer' // KINEO-PRIMEIRO-FILME-2026-10-13 — o preço da nota (o mesmo do bloco pós-filme)
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s' // KINEO-VERSAO-60S-2026-10-13
-import { filmSubmissionNotice, renderWaitStageFootnoteForDuration } from '@/lib/renderWaitCopy'
+import { filmSubmissionNotice, renderWaitStageFootnoteForDuration, renderWaitTimeOnly } from '@/lib/renderWaitCopy'
 import { limparPreviaDoRoteiro, temaDoDespacho } from '@/lib/pedidoCerto' // KINEO-PEDIDO-CERTO-2710 — [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"]
 // KINEO-PAREDE-V1-2026-09-23 — a parede dos 10 créditos com o filme da pessoa na
 // frente (ver lib/growth/wallV1.ts para o dado que motivou). `filmsCoveredByTier`
@@ -15548,6 +15548,8 @@ export default function GenerateClient({
   const premiereFala = premiereProxima >= 0 ? (sceneNarrationsRef.current[premiereProxima] ?? fastCaptions?.[premiereProxima] ?? '').trim() : ''
   const pendingFilm = mode === 'cinematic_ai' && phase === 'generating' && !avatarImageUrl
     ? filmSubmissionNotice(capacityLocale, brollPlanLoading) : null
+  // O Kling leva cerca do dobro do tempo medido: fica com a faixa larga de sempre. Antes do aceite só o motor pago é conhecido.
+  const filmagemLenta = aiEngine === 'hollywood' || (!pendingFilm && [falModelRef.current, ...falModelsRef.current].some((m) => /kling/i.test(m)))
   const premiereNow = phase === 'fal_polling' && premiereFala
     ? { label: `Scene ${premiereProxima + 1} · the narrator says`, text: `“${premiereFala.length > 180 ? `${premiereFala.slice(0, 177)}…` : premiereFala}”` }
     : premiereMontando
@@ -18609,6 +18611,7 @@ export default function GenerateClient({
                 surface="film"
                 notify={Boolean(initialUserId && generationAttemptRef.current && !pendingFilm)}
                 layout={fluxoA ? 'fluxo' : 'palco'}
+                wait={pendingFilm ? renderWaitTimeOnly(renderWaitStageFootnoteForDuration(filmagemLenta ? null : duration, 'Usually ready in 5–10 minutes.')) : null}
                 canLeave={mode === 'cinematic_ai' && !avatarImageUrl && !pendingFilm && phase !== 'generating' && Boolean(initialUserId)}
                 desfocarPrevia /* KINEO-UM-QUADRO-3011 [CEO 30/11, segurança] — o filtro de nudez (lib/safety/videoNudity) confere o FILME montado; as cenas soltas não passam por ele, então a prévia vem desfocada até o filme pronto */
                 status={fluxoA || premiereItems.length > 0 || (reconectando && isProcessingPhase(phase)) ? fraseDoEstado({ fase: phase, prontas: premiereItems.filter((it) => it.status === 'ready').length, total: premiereItems.length, reconectando: reconectando && isProcessingPhase(phase) }) : null}
@@ -18626,7 +18629,7 @@ export default function GenerateClient({
                   ? "Typically ready in ~3 min. Keeping this tab open is fastest — if you close it, we finish the film and email you the link."
                   : pendingFilm ? pendingFilm.note
                   : renderWaitStageFootnoteForDuration(
-                    mode === 'cinematic_ai' ? duration : null,
+                    mode === 'cinematic_ai' && !filmagemLenta ? duration : null,
                     "Usually ready in 5–10 minutes. Stay on this page and your film plays right here the moment it's done — if you need to leave, we'll email you the link.",
                   )}
               >

@@ -17,7 +17,7 @@ function check(screen, copy = waitCopy) {
   const expression = screen.match(/footnote=\{(\(mode === 'fast' \|\| mode === 'creator'\)[^}]+)\}/)?.[1]
   assert(expression, 'O rodapé da estreia está ligado ao componente')
   const footnote = (mode, duration) => runInNewContext(expression, {
-    mode, duration, pendingFilm: null, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
+    mode, duration, pendingFilm: null, filmagemLenta: false, renderWaitStageFootnoteForDuration: copy?.renderWaitStageFootnoteForDuration,
   })
   for (const seconds of [15, 35, 60, 90, undefined]) {
     const text = footnote('cinematic_ai', seconds)
@@ -25,8 +25,8 @@ function check(screen, copy = waitCopy) {
     assert.match(text, /Stay on this page.*plays right here/, 'Filme toca na página enquanto a pessoa espera')
     assert.match(text, /we'll email you the link/, 'E-mail permanece como plano B')
     if (measured && seconds === 15) {
-      const { durationSec, p90CeilingMin } = waitCopy.deriveRenderWaitBounds()
-      assert(text.startsWith(`Most completed ${durationSec}-second films finish in under ${p90CeilingMin} minutes.`), 'Só o recorte medido usa o p90')
+      const { p50FloorMin, p90CeilingMin } = waitCopy.deriveRenderWaitBounds()
+      assert(text.startsWith(`Usually ready in ${p50FloorMin}–${p90CeilingMin} minutes.`), 'Só o recorte medido usa a faixa medida')
     } else {
       assert.equal(text, fallback, 'Duração sem medida mantém a frase de 5–10 minutos')
     }
