@@ -123,7 +123,11 @@ export function ideiaEmIngles2511(ideia: string): boolean {
   return ws.length > 0 && f >= (ws.length > 6 ? 2 : 1) && f / ws.length >= (enfeitada ? FUNCAO_COM_ENFEITE_2412 : 0.1)
 }
 /** Idade de menor que a régua da casa não lê: número solto de 1 a 17 ("Ana, 16", "a young man of 17") e as idades de adolescente por extenso. */
-const IDADE_DE_MENOR_SOLTA = /(?<![\p{L}\p{N}.,:$£€])(?:1[0-7]|[1-9])(?![\p{N}%]|[.,:]\d|\s*(?:am|pm|a\.m|p\.m)\b)|(?<![\p{L}])(?:thirteen|fourteen|fifteen|sixteen|seventeen)(?![\p{L}])/iu
+// [volta do GPT 25/12] dois contextos em que o número não pode ser idade: o endereço ("room 14") e a duração de uma coisa ("a 12-year career"). Nada é apagado do texto: só ESTE número deixa de
+// contar, e as outras regras de idade leem a mesma frase inteira ("a baker, 14, in room 12" continua recusada).
+const ENDERECO_2512 = String.raw`(?<![\p{L}])(?:room|floor|apartment|apt\.?|suite|platform|highway|route|aisle|runway|booth|cabin|locker)\s+(?:number\s+|no\.?\s+|#\s*)?`
+const DURACAO_2512 = String.raw`[\s-]years?[\s-](?:career|marriage|mortgage|contract|lease|warranty|anniversary|streak|reign|feud|drought|sentence|plan|project|partnership|collaboration)(?![\p{L}])`
+const IDADE_DE_MENOR_SOLTA = new RegExp(String.raw`(?<![\p{L}\p{N}.,:$£€])(?<!${ENDERECO_2512})(?:1[0-7]|[1-9])(?![\p{N}%]|[.,:]\d|\s*(?:am|pm|a\.m|p\.m)\b)(?!${DURACAO_2512})|(?<![\p{L}])(?<!${ENDERECO_2512})(?:thirteen|fourteen|fifteen|sixteen|seventeen)(?![\p{L}])(?!${DURACAO_2512})`, 'iu')
 export const idadeDeMenorNaIdeia2511 = (ideia: string): boolean => IDADE_DE_MENOR_SOLTA.test(semNumerosDeProducao2412(ideia)) // KINEO-DIALOGO-VIRA-FALA-2412: "3D", "15-second" e "Scene 1" não são idade
 /** "Pequeno" ou "jovem" no trecho de GENTE: na dúvida, criança (no bicho não vale: o dragão pequeno fala). */
 const PEQUENO = /(?<![\p{L}])(?:little|tiny|small|young|younger|youngest|kiddo|wee|cadets?)(?![\p{L}])/iu // volta 7: "cadet pilot"
@@ -560,7 +564,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'
   let guardado: { script: string; dialogo: Dialogo2511; marcas: number } | null = null // FIM-COM-FOLGA-2512: o roteiro bom de fim comprido; se a nova tentativa não melhorar, é ele que sai
   const entrega = (r: { script: string; dialogo: Dialogo2511; marcas: number }) => { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
-  for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
+  for (let vez = 1; vez <= MAX_TENTATIVAS_2512 + (guardado ? 1 : 0); vez++) { // [volta do GPT 25/12] o fim é conferido também na 4ª resposta: a tentativa de encurtar o fim é uma a mais, no mesmo prazo
     const resta = vez === 1 ? prazo : Math.floor(prazo - (agora() - t0)) // a 2ª só com o que sobrou do MESMO prazo (o T3 não muda)
     if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
     tentativas = vez
@@ -570,7 +574,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     if (typeof raw !== 'string') { ultimo = 'chamada'; if (vez === 1) motivo1 = 'chamada'; break }
     const r = ler(raw)
     if ('script' in r) {
-      const fim = guardado || vez === MAX_TENTATIVAS_2512 ? null : fimComprido2512(r.dialogo, args.segundos)
+      const fim = guardado ? null : fimComprido2512(r.dialogo, args.segundos)
       if (!fim) return entrega(guardado && fimComprido2512(r.dialogo, args.segundos) ? guardado : r)
       guardado = r // UMA tentativa a mais, só para encurtar o fim
       mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: pedidoDeAcerto2511(raw, 'fim_longo', fim, limites) }]
