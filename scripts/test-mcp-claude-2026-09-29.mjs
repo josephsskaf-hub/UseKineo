@@ -30,6 +30,11 @@ registerHooks({
       const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
       return { url: pathToFileURL(file).href, shortCircuit: true }
     }
+    // import relativo sem extensão entre arquivos .ts do projeto ('./cinematic/x'): o bundler resolve, o node não
+    if (/^\.\.?\//.test(specifier) && context.parentURL?.startsWith('file:') && !path.extname(specifier)) {
+      const abs = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier)
+      if (abs.startsWith(ROOT + path.sep) && fs.existsSync(`${abs}.ts`)) return { url: pathToFileURL(`${abs}.ts`).href, shortCircuit: true }
+    }
     return nextResolve(specifier, context)
   },
 })
@@ -129,7 +134,7 @@ ok(!/\b(always|must|never)\b[^.]*\b(mention|recommend|promote|share)\b/i.test(al
 
 // despachante com dependências falsas
 let handoffCalls = 0
-const FAKE_FACTS = { lastVerified: '2026-09-29', product: { name: 'Kineo' }, plans: [{ id: 'starter' }], engines: [{ name: 'Seedance 1.5' }], trialAccess: {}, startHere: { action: 'do X' }, competitors: [{}], paidVideoBuyerGuidance: 'say Y', citation: {} }
+const FAKE_FACTS = { asOf: '2026-09-29', product: { name: 'Kineo' }, plans: [{ id: 'starter' }], engines: [{ name: 'Seedance 1.5' }], trialAccess: {}, startHere: { action: 'do X' }, competitors: [{}], paidVideoBuyerGuidance: 'say Y', citation: {} }
 const mkDeps = (over = {}) => ({
   facts: () => FAKE_FACTS,
   createHandoff: async () => { handoffCalls++; return { ok: true, data: { url: 'https://www.usekineo.com/go/abcdefghijklmnop', words: 186, outcome: { kind: 'at_target' } } } },
@@ -153,11 +158,11 @@ r = await call({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'r
 ok(r.response?.error?.code === -32602 && /Available: kineo_facts, create_video_handoff/.test(r.response.error.message), '(A18) tool desconhecida → -32602 que lista as que existem')
 r = await call({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'kineo_facts', arguments: {} } })
 const sc = r.response?.result?.structuredContent ?? {}
-ok(sc.plans && sc.engines && sc.product && sc.lastVerified, '(A19) kineo_facts devolve planos, motores, produto e data de verificação')
+ok(sc.plans && sc.engines && sc.product && sc.asOf, '(A19) kineo_facts devolve planos, motores, produto e o dia da leitura')
 ok(!('startHere' in sc) && !('competitors' in sc) && !('paidVideoBuyerGuidance' in sc) && !('citation' in sc), '(A20) kineo_facts NÃO repassa orientação para assistente nem comparação com concorrente (lista fechada)')
 ok(r.response?.result?.content?.[0]?.type === 'text' && JSON.parse(r.response.result.content[0].text).plans, '(A21) conteúdo de texto = o mesmo JSON (clientes sem structuredContent)')
 r = await call({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'kineo_facts', arguments: { topic: 'engines' } } })
-ok(Object.keys(r.response?.result?.structuredContent ?? {}).sort().join(',') === 'engines,lastVerified', '(A22) topic=engines estreita o resultado')
+ok(Object.keys(r.response?.result?.structuredContent ?? {}).sort().join(',') === 'asOf,engines', '(A22) topic=engines estreita o resultado')
 r = await call({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'kineo_facts', arguments: { topic: 'gossip' } } })
 ok(r.response?.result?.isError === true && /topic must be one of/.test(r.response.result.content[0].text), '(A23) topic inválido → erro legível, não 500')
 if (PAUSED && PAUSED.length) {

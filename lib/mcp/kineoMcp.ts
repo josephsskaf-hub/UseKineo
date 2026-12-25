@@ -109,7 +109,7 @@ export const FACTS_TOPICS = {
 } as const
 export type FactsTopic = keyof typeof FACTS_TOPICS
 export const FACTS_TOPIC_ALL = 'all'
-const FACTS_ALWAYS = ['lastVerified'] as const
+const FACTS_ALWAYS = ['asOf'] as const // CONNECTOR-FACTS-2512 — o dia da leitura; era a data de conferência dos preços de concorrentes
 
 export function selectFacts(facts: Record<string, unknown>, topic: unknown): Record<string, unknown> {
   const keys: readonly string[] =
