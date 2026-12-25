@@ -618,6 +618,8 @@ export function prepararQualidadeDoFilme(args: {
   historiaReal?: Parameters<typeof aplicarElencoEEpoca>[0]['historiaReal']
   /** KINEO-ELENCO-PROVA-DE-GENTE-1211 — repassado a elencoDoRoteiro e à camada elencoEpoca; ausente = byte a byte o de antes. */
   provaDeGente?: boolean
+  /** KINEO-EPOCA-POR-CENA-2512 — repassado à camada elencoEpoca; ausente = a época do filme em todas as cenas. */
+  epocaDaCena?: Parameters<typeof aplicarElencoEEpoca>[0]['epocaDaCena']
 }) {
   const elenco = args.tagFaceless ? [] : args.preservarElenco
     ? [...(args.elenco ?? [])]
