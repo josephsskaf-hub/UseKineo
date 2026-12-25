@@ -1,0 +1,103 @@
+execucao 51703710234 · tipos success
+
+## RESUMO
+total 143 · verdes 92 · novos 3 · vermelhos nos dois 48 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-entradas-tela-nova-1011.mjs
+test-motor-opcional-1011.mjs
+test-roteiro-longo-2312.mjs
+
+## NOS_DOIS
+test-motores-saem-0511.mjs
+test-personagens-falam-tela-2511.mjs
+test-studio-series-review.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-estilo-filme-ui-2511.mjs
+test-ready-notice-studio-review.mjs
+test-temas-iguais-1811.mjs
+test-versao-60s-1310.mjs
+test-home-mosaico-2910.mjs
+test-abas-palco-2026-10-01.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-citacoes-client-boundary-2411.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-engine-landing-intent.mjs
+test-language-navigation.mjs
+test-pessoa-falando-tela-1211.mjs
+test-studio-heroi-2026-09-30.mjs
+test-topo-3-piores-0712.mjs
+test-afiliados-40-2026-10-06.mjs
+test-archive-studio-review.mjs
+test-caixa-unica-0411.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-elegibilidade-2411.mjs
+test-frente-0411.mjs
+test-images-tela-0511.mjs
+test-library-aba-b-0612.mjs
+test-trending-1310.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-filme-2411.mjs
+test-clip-na-moldura-1011.mjs
+test-home-resume-studio.mjs
+test-menu-ugc-2010.mjs
+test-proximo-episodio-0111.mts
+test-studio-na-moldura-1011.mjs
+test-watch-home-1311.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-caixa-presente-0511.mjs
+test-clip-recreate-juntos-1511.mjs
+test-editores-visitante-2611.mjs
+test-modal-credito-continuacao-0612.mjs
+test-recreate-trava-1011.mjs
+test-roteiro-na-lingua-0411.mjs
+test-studio-cls-painel-1310.mjs
+test-studio-novo-3011.mts
+test-tela-nova-1011.mjs
+test-ux-mobile-navigation.mjs
+test-caixa-nova-1511.mjs
+test-home-limpa-1410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-caixa-unica-0411.mjs
+   FALHA o texto recusado não navega
+
+## AUSENTES
+nenhum
+
+## test-entradas-tela-nova-1011.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: /create/film?focus=idea → null
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:30:29)
+    at pageChecks (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:335:5)
+    at async rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:635:29)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:657:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-motor-opcional-1011.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199
+  if (Object.entries(o).some(([p, v]) => v === s(p))) throw new Error(`mutante não aplicou: ${name}`)
+                                                            ^
+
+Error: mutante não aplicou: pedido com motor de fora
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199:61
+
+Node.js v24.24.0
+
+## test-roteiro-longo-2312.mjs
+test-roteiro-longo-2312: 60 ok, 1 falhas, decisão em 28 ms
+  ✗ D Film para antes de navegar
