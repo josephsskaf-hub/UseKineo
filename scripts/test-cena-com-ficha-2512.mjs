@@ -30,7 +30,7 @@ async function trechoDaRota(rota, M, o = {}) {
     classicVisualPolicy: {}, desenhoInfantil: { ativo: false }, descricoesPorSecao: (d) => d ?? SECOES.map(() => null), generateCinematicDescriptions: async (...a) => (a[7] === 'forte' ? FORTES : FRACAS),
     describeScenesCovered: async (n, pedir) => ({ descriptions: await pedir([...Array(n).keys()]), lotes: 1, repedidas: [], recuperadas: [], erros: [] }), completeSceneDescriptions: ({ descriptions }) => ({ descriptions, fallbacks: [] }),
     registrarRecusa2011: () => {}, planoPorParteLigado2412: () => false, contaDaCasaExata2511: () => false, looksLikeModelRefusal: () => false,
-    personagem: { ativo: true }, personagemElenco: { elenco: [{}] }, classicVisualMode: 'character_story', qualidadeHerdada: null, estrelaFicha: null,
+    personagem: { ativo: true }, personagemElenco: { elenco: [{}] }, classicVisualMode: 'character_story', qualidadeHerdada: null, herancaPersonagem0612: null, estrelaFicha: null,
     cenaComFichaVale2512: M.cenaComFichaVale2512, cenasComDescricaoForte2512: M.cenasComDescricaoForte2512, CENA_COM_FICHA_2512_VERSAO: M.CENA_COM_FICHA_2512_VERSAO, console: { log() {}, warn() {} }, ...o,
   }
   return (await new Function(...Object.keys(mundo), 'return ' + js)(...Object.values(mundo))).map((s) => s.aiPrompt)
@@ -75,7 +75,7 @@ async function prova(troca) {
   iguais(await trechoDaRota(rota, M, semPlano), FORTES)
   iguais(await trechoDaRota(rota, M, { ...semPlano, ...semElenco }), FORTES)
   // sem rosto, desenho da casa, estrela e qualidade herdada: como antes
-  for (const o of [{ classicVisualMode: 'no_people' }, { desenhoInfantil: { ativo: true, personagem: { name: 'n', sheet: 's' } } }, { estrelaFicha: {} }, { qualidadeHerdada: {} }]) iguais(await trechoDaRota(rota, M, { ...semPlano, ...semElenco, ...o }), FRACAS)
+  for (const o of [{ classicVisualMode: 'no_people' }, { desenhoInfantil: { ativo: true, personagem: { name: 'n', sheet: 's' } } }, { estrelaFicha: {} }, { qualidadeHerdada: {} }, { herancaPersonagem0612: { fichas: [{}] } }]) for (const quem of [{}, semElenco]) iguais(await trechoDaRota(rota, M, { ...semPlano, ...quem, ...o }), FRACAS)
   // descrição forte que falhou: a cena fica com a fraca
   const soFraca = (forte) => ({ ...semPlano, generateCinematicDescriptions: async (...a) => { if (a[7] !== 'forte') return FRACAS; if (forte instanceof Error) throw forte; return forte } })
   iguais(await trechoDaRota(rota, M, soFraca(new Error('rede'))), FRACAS)
@@ -100,6 +100,7 @@ const contra = [
   [MOD, 'f.fichas > 0 ? modo : abertura', 'modo'],
   [MOD, "ABERTURA_DO_MOVIMENTO_2512: ModoCenaComFicha2512 = 'public'", "ABERTURA_DO_MOVIMENTO_2512: ModoCenaComFicha2512 = 'off'"],
   [ROTA, '{ ...s, aiPrompt: fortes2512.descricoes[i] as string }', 's'],
+  [ROTA, 'herdada: !!qualidadeHerdada || !!herancaPersonagem0612, estrela', 'herdada: !!qualidadeHerdada, estrela'],
   [ROTA, 'if (kling4DescritorForte1911 && cenaComFichaVale2512(', 'if (cenaComFichaVale2512('],
   [ROTA, 'if (verbatim && !planoDeBrollAplicado && !hollywoodPath) {', 'if (verbatim && !hollywoodPath) {'],
 ]
