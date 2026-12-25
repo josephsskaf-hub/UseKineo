@@ -141,8 +141,8 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const recusado = m.conta(70, 'BR', { plan: 'basic' }), acertou = m.conta(75, 'BR', { plan: 'starter' })
   m.pagar(recusado, 66, 1900, 'basic'); m.evento(recusado, 'subscription_access_held_during_dunning', 5); m.pagar(acertou, 70, 900); m.evento(acertou, 'subscription_access_held_during_dunning', 40); m.pagar(acertou, 38, 900)
   // SAIDA-MARCADA-2512 — quem marcou a saída ainda está em dia e aparece à parte, com a data e as palavras dele; quem desistiu de sair não.
-  const deSaida = m.conta(80, 'BR', { plan: 'starter' }), ficou = m.conta(81, 'BR', { plan: 'starter' }); for (const [c, d] of [[deSaida, 61], [ficou, 62]]) { m.pagar(c, d, 900, 'starter'); m.evento(c, 'subscription_cancel_scheduled', 8, '09:00', { ends_at: em(-3), feedback: 'low_quality', comment: 'Ficou curto.' }) }
-  m.evento(ficou, 'subscription_cancel_undone', 7)
+  const deSaida = m.conta(80, 'BR', { plan: 'starter' }), ficou = m.conta(81, 'BR', { plan: 'starter' }); for (const [c, d] of [[deSaida, 61], [ficou, 62]]) { m.pagar(c, d, 900, 'starter'); c.stripe_subscription_id = 'sub_' + c.id; m.evento(c, 'subscription_cancel_scheduled', 8, '09:00', { subscription_ref: 'sub_' + c.id, ends_at: em(-3), feedback: 'low_quality', comment: 'Ficou curto.' }) }
+  m.evento(ficou, 'subscription_cancel_undone', 7, '09:00', { subscription_ref: 'sub_' + ficou.id })
   const casa = m.conta(2, 'US', { email: CASA }); m.pagar(casa, 2, 9900, 'pro'); m.filme(casa, 1, 2)
   m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' })
   for (let i = 0; i < 2300; i++) m.conta(i % 25, i % 2 ? 'IN' : 'BR') // passa de duas páginas de mil

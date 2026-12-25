@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { fulfillOneTimeItem, isOneTimeItemSession } from '@/lib/stripe/oneTimeItemFulfillment' // KINEO-COMPRA-AVULSA-2410
 import { stripe } from '@/lib/stripe'
 import { settleFilmComplete } from '@/lib/filmComplete/server'
-import { saidaDaAssinatura2512 } from '@/lib/billing/saidaMarcada2512' // SAIDA-MARCADA-2512
+import { registrarSaida2512 } from '@/lib/billing/saidaMarcada2512' // SAIDA-MARCADA-2512
 import { FILM_COMPLETE_VERSION, filmCompletePaymentMetadata } from '@/lib/growth/filmComplete'
 export const maxDuration = 300
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
@@ -3362,8 +3362,7 @@ export async function POST(req: NextRequest) {
         entitlementConfirmed = true
         entitlementPending = false
         // SAIDA-MARCADA-2512 — a saída marcada, explicada ou desfeita vira evento para o /admin. O acesso já foi confirmado acima; uma falha aqui fica no registro e não repete o aviso.
-        const saida2512 = isActive ? saidaDaAssinatura2512(event.data.previous_attributes, subscription) : null
-        if (saida2512 && !(await writeServerEvent({ name: saida2512.nome, userId: subscriptionProfile.id, path: '/api/stripe/webhook', metadata: saida2512.metadata }).catch(() => false))) {
+        if (isActive && await registrarSaida2512({ evento: event, assinatura: subscription, userId: subscriptionProfile.id, gravar: writeServerEvent }) === 'falhou') {
           console.error('[stripe webhook] cancel schedule event not recorded:', subscription.id)
         }
 
