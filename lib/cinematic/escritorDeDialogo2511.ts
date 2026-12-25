@@ -14,6 +14,7 @@ import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1):
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { NAO_HUMANO_2511, naoHumano2412, bichoComOficio2412, citaNaoHumano2412, filhoteNaIdeia2412, cenaDeInfancia2412, desenhoFamoso2412, nomeSolto2412, soaDeCrianca2412, adjetivosDaIdeia2412, apostoDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
+import { conhecidoNoDesenho2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
 
 export const ESCRITOR_DE_DIALOGO_2511_VERSAO = 'escritor_de_dialogo_2511_v1'
@@ -233,7 +234,7 @@ const temNomeExato = (ideia: string, nome: string): boolean => new RegExp(`(?<![
 export type MotivoDoCliente2511 = 'nao_humano' | 'json' | 'formato' | 'papel' | 'muitos' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'figura' | 'pessoa_unica' | 'nome_de_gente'
 /** KINEO-BICHO-FALA-2412 — a trava da ideia INTEIRA no modo de um personagem, antes de olhar quem fala. Na dúvida, ninguém fala. */
 export function travaDeUmPersonagem2412(ideia: string): 'figura' | 'menor' | 'sem_adulto' | null {
-  if (desenhoFamoso2412(ideia)) return 'figura'
+  if (desenhoFamoso2412(ideia) || conhecidoNoDesenho2412(ideia)) return 'figura'
   if (menorNaIdeiaDoCliente2412(ideia) || cenaDeInfancia2412(ideia)) return 'menor'
   return nomeSolto2412(ideia, (w) => ADULTO_DE_OFICIO.test(w) || adultoNoTrechoDaIdeia2511(w)) ? 'sem_adulto' : null
 }
@@ -519,7 +520,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     const script = roteiroDoDialogo2511(c.dialogo)
     // volta 6: o rótulo que veio do PAPEL volta à caixa baixa da ideia antes da régua de figura ("Pirate Captain" com maiúscula a régua lê como nome)
     if (figuraNoDialogo2511(args.ideia, papeis.reduce((s, p) => s.split(p).join(p.toLowerCase()), script))) return { motivo: 'figura' } // T1: o nome que ele escolheu ou o que a fala cita
-    if (bicho && desenhoFamoso2412(`${args.ideia}\n${script}`)) return { motivo: 'figura' } // KINEO-BICHO-FALA-2412: o nome que o modelo deu
+    if (bicho && (desenhoFamoso2412(`${args.ideia}\n${script}`) || conhecidoNoDesenho2412(`${args.ideia}\n${script}`, args.ideia))) return { motivo: 'figura' } // KINEO-BICHO-FALA-2412: o nome que o modelo deu
     if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
