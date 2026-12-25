@@ -3,7 +3,7 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { alertOpenAiExhausted, looksOpenAiQuotaDead, openAiAlertKind } from '@/lib/openaiAlert'
 // FIX-REVISAO-2 (KINEO-PLANO-B-OPENAI-2026-09-28): o plano B gasta a carteira da fal; a recusa dela por saldo toca o alarme único.
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
-import { campoRecusado2512, corpoDoSubstituto2512, jaSaiu2512, marcarSaida2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
+import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
 
 // ═══ KINEO-PLANO-B-OPENAI-2026-09-28 — quando a OpenAI cai, o texto sai pela fal ═══════════════════
 //
@@ -384,22 +384,22 @@ export async function settleWithin(ms: number, tasks: Array<Promise<unknown>>): 
  */
 export function withLlmFallback<F extends (...args: never[]) => unknown>(primary: F, cfg: { defaultTimeoutMs: number }): F {
   const call = primary as unknown as (body: ChatCreateBody, options?: ChatCreateOptions) => unknown
-  const run = async (pedido: ChatCreateBody, options?: ChatCreateOptions, recusado?: { rota: string | null }): Promise<unknown> => {
+  const run = async (pedido: ChatCreateBody, options?: ChatCreateOptions, recusado?: { rota: string | null; simples: boolean }): Promise<unknown> => {
     const started = Date.now()
     // A pilha é capturada AQUI, na entrada, enquanto o chamador ainda está nela.
     const route = recusado ? recusado.rota : routeHintFromStack(pilhaDaEntrada())
     // REDE-DE-JANEIRO-2512 — o modelo de sempre saiu do ar (14/01/2027): a mesma chamada vai ao substituto da própria OpenAI, em toda rota, com o mesmo plano B embaixo.
-    const substituto = substitutoDe2512(pedido?.model), trocado = substituto !== null && (recusado !== undefined || jaSaiu2512(pedido.model))
-    const body = trocado ? corpoDoSubstituto2512(pedido, substituto) as ChatCreateBody : pedido
+    const substituto = substitutoDe2512(pedido?.model), trocado = substituto !== null && (recusado !== undefined || jaSaiu2512(pedido.model)), simples = trocado && (recusado?.simples === true || jaPedeSimples2512(substituto))
+    const body = trocado ? corpoDoSubstituto2512(pedido, substituto, simples) as ChatCreateBody : pedido
     try {
       return await call(body, options)
     } catch (err) {
-      if (substituto && !trocado && modeloSaiu2512(err)) {
+      if (substituto && !trocado && modeloSaiu2512(err, pedido.model)) {
         console.error(`[rede-de-janeiro] a OpenAI recusou ${String(pedido.model)} em ${route ?? 'rota ?'}: a chamada sai por ${substituto}`)
         if (marcarSaida2512(String(pedido.model))) void writeServerEvent({ name: REDE_DE_JANEIRO_EVENTO_2512, path: route, metadata: { modelo: String(pedido.model), substituto, via: 'texto' } }).catch(() => false)
-        return run(pedido, options, { rota: route }) // uma volta só: daqui em diante é o substituto
+        return run(pedido, options, { rota: route, simples: false }) // uma volta só: daqui em diante é o substituto
       }
-      if (substituto && trocado && campoRecusado2512(err)) return await call(corpoDoSubstituto2512(pedido, substituto, true) as ChatCreateBody, options)
+      if (substituto && trocado && !simples && campoRecusado2512(err)) { marcarSimples2512(substituto); return run(pedido, options, { rota: route, simples: true }) } // o simples passa pela mesma decisão de queda, uma vez
       const primaryMs = Date.now() - started
       const falKey = process.env.FAL_KEY
       const hollywoodPlanner = isHollywoodPlannerBody(body)

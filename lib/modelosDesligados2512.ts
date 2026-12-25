@@ -2,7 +2,7 @@
 // Esta é a rede, não a troca: enquanto o modelo de sempre responde, nada muda. Quando ele for recusado por NÃO EXISTIR MAIS, a mesma chamada sai pelo substituto, e as
 // próximas deste servidor já vão direto. Falta de crédito, tráfego, chave errada e pedido ruim não são desligamento: seguem o caminho de sempre. Só regras: a rede mora em
 // lib/llmFallback.ts (texto) e lib/vozSemOpenAI2512.ts (voz).
-import { OPENAI_SUBSTITUTES_2512 } from '@/lib/aiModels'
+import { OPENAI_SHUTDOWN_DATES, OPENAI_SUBSTITUTES_2512 } from '@/lib/aiModels'
 
 export type ModoRede2512 = 'off' | 'public'
 /** 'off' = o erro do modelo desligado volta a quem chamou, como antes. */
@@ -12,12 +12,28 @@ export const REDE_DE_JANEIRO_EVENTO_2512 = 'modelo_desligado_2512'
 export const substitutoDe2512 = (modelo: unknown, modo: ModoRede2512 = REDE_DE_JANEIRO_2512): string | null =>
   modo === 'public' && typeof modelo === 'string' && Object.prototype.hasOwnProperty.call(OPENAI_SUBSTITUTES_2512, modelo) ? OPENAI_SUBSTITUTES_2512[modelo as keyof typeof OPENAI_SUBSTITUTES_2512] : null
 
-const SAIU = /model_not_found|model_(?:deprecated|retired|decommissioned)|\binvalid[_ ]model\b|\bmodels?\b[^\n]{0,160}\b(?:does not exist|do(?:es)? not have access|not found|no longer|(?:been|is|was) (?:deprecated|retired|removed|shut ?down|discontinued|decommissioned|turned off))\b|\bno longer (?:available|supported|accepts)\b[^\n]{0,80}\bmodel\b/i
-/** O erro diz que o MODELO saiu do ar? Só com o status de recusa e a frase do modelo; 429, 5xx, 401 e 400 de pedido ruim não são. */
-export function modeloSaiu2512(erro: unknown): boolean {
+/** O dia que a OpenAI marcou para este modelo já chegou? Um dia de folga, pelo fuso. */
+function prazoChegou(modelo: string, agoraMs: number): boolean {
+  const dia = (OPENAI_SHUTDOWN_DATES as Readonly<Record<string, string>>)[modelo]
+  return dia !== undefined && agoraMs >= Date.parse(dia + 'T00:00:00Z') - 86_400_000
+}
+/** A frase que só um modelo desligado recebe. */
+const DESLIGADO = /model_(?:deprecated|retired|decommissioned)|\bmodels?\b[^\n]{0,160}\b(?:has|have|was|were) (?:been )?(?:deprecated|retired|removed|shut ?down|discontinued|decommissioned|turned off)\b/i
+/** A recusa que cita o modelo e não diz por quê: pode ser falta de permissão ou nome errado. Só é desligamento quando o dia marcado chegou. */
+const RECUSADO = /model_not_found|\binvalid[_ ]model\b|\bmodels?\b[^\n]{0,160}\b(?:does not exist|do(?:es)? not have access|not found|no longer (?:available|supported|exists))\b/i
+/** "This model no longer supports parameter X" fala do pedido, não do modelo. */
+const DO_PEDIDO = /\bparameters?\b|\barguments?\b|\bfields?\b|(?:unsupported|invalid|missing)_(?:parameter|value|field)/i
+/**
+ * O erro diz que ESTE modelo saiu do ar? Antes do dia marcado, só com a frase que não deixa dúvida; do dia em diante, qualquer recusa que cite o modelo, e o 404 do próprio
+ * endereço. Trocar sem motivo gastaria na fal e ficaria na memória do servidor, então crédito, tráfego, chave e pedido ruim nunca contam.
+ */
+export function modeloSaiu2512(erro: unknown, modelo: unknown, agoraMs = Date.now()): boolean {
   const e = erro as { status?: unknown; code?: unknown; message?: unknown; error?: { code?: unknown; message?: unknown } } | null
-  if (!e || (e.status !== 400 && e.status !== 403 && e.status !== 404 && e.status !== 410)) return false
-  return SAIU.test([e.code, e.error?.code, e.message, e.error?.message].filter((x) => typeof x === 'string').join(' · '))
+  if (!e || typeof modelo !== 'string' || (e.status !== 400 && e.status !== 403 && e.status !== 404 && e.status !== 410)) return false
+  const dito = [e.code, e.error?.code, e.message, e.error?.message].filter((x) => typeof x === 'string').join(' · ')
+  if (DO_PEDIDO.test(dito)) return false
+  if (DESLIGADO.test(dito)) return true
+  return prazoChegou(modelo, agoraMs) && (e.status === 404 || e.status === 410 || RECUSADO.test(dito))
 }
 
 /** O erro diz que o substituto não aceita um campo do pedido (nunca acontece com o corpo abaixo, mas a rede não pode morrer por isso). */
@@ -40,9 +56,12 @@ export function corpoDoSubstituto2512(corpo: Corpo, substituto: string, simples 
   return r
 }
 
-const sairam = new Set<string>()
+const sairam = new Set<string>(), soSimples = new Set<string>()
+/** O substituto recusou o corpo completo uma vez: daqui em diante, neste servidor, vai logo o simples. */
+export const jaPedeSimples2512 = (substituto: string): boolean => soSimples.has(substituto)
+export const marcarSimples2512 = (substituto: string): void => { soSimples.add(substituto) }
 export const jaSaiu2512 = (modelo: unknown): boolean => typeof modelo === 'string' && sairam.has(modelo)
 /** Lembra que o modelo saiu. true = é a primeira vez neste servidor (a hora de avisar). */
 export function marcarSaida2512(modelo: string): boolean { if (sairam.has(modelo)) return false; sairam.add(modelo); return true }
 /** Só para os testes. */
-export const esquecerSaidas2512 = (): void => sairam.clear()
+export const esquecerSaidas2512 = (): void => { sairam.clear(); soSimples.clear() }

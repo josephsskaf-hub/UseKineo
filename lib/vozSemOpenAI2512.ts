@@ -17,16 +17,16 @@ export function linguaDaFala2512(texto: string): string {
   return detectNarrationLanguage(texto).language ?? 'en'
 }
 
-async function falarPelaGemini(corpo: Fala): Promise<Response | null> {
+async function falarPelaGemini(corpo: Fala, prazoMs?: number): Promise<Response | null> {
   const wav = corpo.response_format === 'wav'
   if (typeof corpo.input !== 'string' || (corpo.response_format !== undefined && corpo.response_format !== 'mp3' && !wav)) return null
   const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
-  const som = await narrarComGemini2212({ texto: corpo.input, vozDaCasa: String(corpo.voice ?? 'onyx'), velocidade: typeof corpo.speed === 'number' ? corpo.speed : 1, lingua: linguaDaFala2512(corpo.input), ...(wav ? { saida: 'wav' as const } : {}) })
+  const som = await narrarComGemini2212({ texto: corpo.input, vozDaCasa: String(corpo.voice ?? 'onyx'), velocidade: typeof corpo.speed === 'number' ? corpo.speed : 1, lingua: linguaDaFala2512(corpo.input), ...(wav ? { saida: 'wav' as const } : {}), ...(prazoMs ? { prazoMs } : {}) })
   return som ? new Response(new Uint8Array(som), { headers: { 'content-type': wav ? 'audio/wav' : 'audio/mpeg' } }) : null
 }
 
 /** O `speech.create` de sempre, com a rede embaixo. A Gemini também falhou: volta o erro ORIGINAL da OpenAI. */
-export function comVozReserva2512(criar: Criar, modo: ModoRede2512 = REDE_DE_JANEIRO_2512, falar: (c: Fala) => Promise<unknown> = falarPelaGemini): Criar {
+export function comVozReserva2512(criar: Criar, modo: ModoRede2512 = REDE_DE_JANEIRO_2512, falar: (c: Fala, prazoMs?: number) => Promise<unknown> = falarPelaGemini): Criar {
   const erros = new Map<string, unknown>()
   return async (corpo, opcoes) => {
     const modelo = String(corpo?.model ?? ''), naLista = modo === 'public' && (OPENAI_SPEECH_RETIRING_2512 as readonly string[]).includes(modelo)
@@ -34,13 +34,14 @@ export function comVozReserva2512(criar: Criar, modo: ModoRede2512 = REDE_DE_JAN
     let erro = erros.get(modelo)
     if (!erro || !jaSaiu2512(modelo)) {
       try { return await criar(corpo, opcoes) } catch (e) {
-        if (!modeloSaiu2512(e)) throw e
+        if (!modeloSaiu2512(e, modelo)) throw e
         erro = e; erros.set(modelo, e)
         console.error(`[rede-de-janeiro] a OpenAI recusou a voz ${modelo}: a fala sai pela Gemini`)
         if (marcarSaida2512(modelo)) void writeServerEvent({ name: REDE_DE_JANEIRO_EVENTO_2512, path: '/lib/vozSemOpenAI2512', metadata: { modelo, via: 'voz' } }).catch(() => false)
       }
     }
-    const pronta = await falar(corpo).catch(() => null)
+    const prazo = (opcoes as { timeout?: unknown } | undefined)?.timeout // o mesmo que quem chamou daria à OpenAI
+    const pronta = await falar(corpo, typeof prazo === 'number' && prazo > 0 ? prazo : undefined).catch(() => null)
     if (!pronta) throw erro
     return pronta as Awaited<ReturnType<Criar>>
   }

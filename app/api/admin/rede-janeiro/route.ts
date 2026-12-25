@@ -1,14 +1,16 @@
 // REDE-DE-JANEIRO-2512 — a prova da rede antes do prazo (voz 06/01/2027, texto 14/01/2027). Chama o substituto com os pedidos que o site faz (texto, JSON, esquema e imagem), já
-// traduzidos pela MESMA função da rede, e diz o que ele aceitou. Com ?voz=1, grava a mesma frase em inglês nas duas vozes da Gemini, em WAV, e diz quanto cada uma durou: é a
-// medida do passo que falta para o inglês. Só conta admin. Não lê dado de cliente, não faz filme, não expõe chave. Custo: menos de um centavo de dólar por chamada.
+// traduzidos pela MESMA função da rede, e diz o que ele aceitou. Com {"voz":true}, grava a mesma frase em inglês nas duas vozes da Gemini, em WAV, e diz quanto cada uma durou:
+// é a medida do passo que falta para o inglês. Só conta admin. GET só informa e não gasta; quem gasta é o POST, menos de um centavo de dólar por vez e no máximo 3 por hora,
+// contados no banco. Não lê dado de cliente, não faz filme, não expõe chave.
 import { NextResponse } from 'next/server'
 import type OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
-import { isAdminEmail } from '../_shared/db'
+import { isAdminEmail, serviceClient } from '../_shared/db'
 import { openai } from '@/lib/openai'
 import { primaryStatusOf } from '@/lib/llmFallback'
 import { corpoDoSubstituto2512, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { OPENAI_SHUTDOWN_DATES } from '@/lib/aiModels'
+import { writeServerEvent } from '@/lib/serverEvents'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -46,13 +48,35 @@ async function falar(vozDaCasa: string) {
   return { voz: vozDaCasa, ok: true, ms: Date.now() - t0, segundos: Math.round(segundos * 100) / 100, palavras_por_segundo: Math.round((FRASE.split(/\s+/).length / segundos) * 100) / 100 }
 }
 
-export async function GET(req: Request) {
+const SONDA = 'rede_janeiro_sonda_2512', POR_HORA = 3
+/** null = pode. Sem conseguir contar, não gasta. */
+async function trava(userId: string): Promise<string | null> {
+  const db = serviceClient()
+  if (!db) return 'sem_banco'
+  const { count, error } = await db.from('events').select('id', { count: 'exact', head: true }).eq('name', SONDA).gte('created_at', new Date(Date.now() - 3_600_000).toISOString())
+  if (error || typeof count !== 'number') return 'sem_contagem'
+  if (count >= POR_HORA) return 'limite_por_hora'
+  return await writeServerEvent({ name: SONDA, userId, path: '/api/admin/rede-janeiro' }) ? null : 'sem_registro'
+}
+async function admin(): Promise<string | null> {
+  const { data: { user } } = await createClient().auth.getUser()
+  return user && isAdminEmail(user.email) ? user.id : null
+}
+
+export async function GET() {
+  if (!await admin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  return NextResponse.json({ rede: REDE_DE_JANEIRO_2512, prazos: OPENAI_SHUTDOWN_DATES, pedidos: PEDIDOS.map((p) => p.nome) })
+}
+
+export async function POST(req: Request) {
   try {
-    const { data: { user } } = await createClient().auth.getUser()
-    if (!user || !isAdminEmail(user.email)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    const comVoz = new URL(req.url).searchParams.get('voz') === '1'
+    const quem = await admin()
+    if (!quem) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const comVoz = ((await req.json().catch(() => null)) as { voz?: unknown } | null)?.voz === true
+    const parou = await trava(quem)
+    if (parou) return NextResponse.json({ ok: false, parou }, { status: 429 })
     const [textos, vozes] = await Promise.all([Promise.all(PEDIDOS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
-    return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, prazos: OPENAI_SHUTDOWN_DATES, textos, vozes, conferido_em: new Date().toISOString() })
+    return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, textos, vozes, conferido_em: new Date().toISOString() })
   } catch (e) {
     console.error('[admin/rede-janeiro]', e instanceof Error ? e.message : String(e))
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
