@@ -30,7 +30,7 @@ for (const opts of [{tier:'basic'},{isAnnual:true},{wantsTrial:true},{checkoutRe
   assert.equal(back(opts),'/ordinary')
 const generator = read('app/(dashboard)/generate/GenerateClient.tsx')
 const slot = generator.slice(generator.indexOf('const readyOfferForFilm ='),generator.indexOf('// Bare/attribution-only legacy entries'))
-assert.ok(slot.includes('ordinaryOffer') && generator.includes('followUp={readyOfferForFilm('))
+assert.ok(slot.includes('ordinaryOffer') && generator.includes('followUp={<>{readyOfferForFilm('))
 const offer = opts => {
   const exports = {}
   runInNewContext(compile(slot+'\nexport const render = readyOfferForFilm("old")'), {

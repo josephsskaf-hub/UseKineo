@@ -79,7 +79,7 @@ assert.equal(slot({ card: rules.READY_CARD_2312 }), 'ordinary', 'the full versio
 assert.equal(slot({ nextEpisode: null }).props.episodeTitle, null)
 assert.equal(slot({ nextEpisode: { ...episode, parentId: other } }).props.episodeTitle, null)
 for (const paid of [{ hasPaid: true }, { planTier: 'starter' }, { activationAccountStatus: 'paid' }, { notPaidProven: false }]) assert.equal(slot(paid), 'ordinary')
-const player = generator.indexOf('data-testid="done-download-top"'), follow = generator.indexOf('followUp={readyOfferForFilm(')
+const player = generator.indexOf('data-testid="done-download-top"'), follow = generator.indexOf('followUp={<>{readyOfferForFilm(')
 assert.ok(player > 0 && follow > player, 'Free download stays outside the offer slot, above it')
 ok('slot: eligible opens with the episode; no episode or another film keeps the old card; paid accounts see neither')
 
