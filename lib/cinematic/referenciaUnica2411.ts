@@ -196,7 +196,7 @@ const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + 'of\\s+' + MAIS_NOVO_2511
 // vírgulas ("Ana, a woman, sixteen"), o número entre travessões ("— 15 —"), e os sinais de escola/criança "school uniform" e "braces".
 const POR_EXTENSO_MENOR_2511 = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
 const UNIDADE_CURTA_2611 = '(?:months?|mos?|weeks?|wks?|days?)(?![\\p{L}])' // [V7] idade de bebê: meses, semanas, dias
-const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:turned|turning|turns|barely|only|just|almost|nearly|not\\s+yet|still)\\s+' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
+const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:turned|turning|turns|barely|only|just|almost|nearly|not\\s+yet|still)\\s+(?!one\\s+(?!(?:years?|months?|weeks?|days?)[\\s-]*old)\\p{L})' /* ESCRITOR-TENTATIVAS-2512: "just one cookie" não é um ano de idade */ + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + 'pass(?:es|ed)?\\s+(?:for|as)\\s+(?:a\\s+)?' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|(?:^|,)\\s*' + POR_EXTENSO_MENOR_2511 + '\\s*(?=[,.;]|$)' +
   '|[—–]\\s*(?:1[0-7]|[0-9]|' + POR_EXTENSO_MENOR_2511 + ')\\s*[—–]' +

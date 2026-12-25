@@ -29,7 +29,11 @@ const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|
 const PARA_AQUI = /^(?:and|or|with|a|an|the|of|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|and|but|while|when|his|her|their|its|my|our)$|^[^-]*ing$|['’]s$|(?:[^su]|[^o]u)s$/iu
 /** "dog trainer", "horse rider", "robot girl": o núcleo do papel é gente. */
 export const nucleoDeGente2512 = (w: string): boolean => PESSOA_DO_BICHO.test(w) && !NAO_E_PESSOA.test(w) && naoHumano2412(w) === null
-export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, frente: string) => {
+/** O papel é bicho ou criatura, também pela palavra do filhote ("cub", "pup", "hatchling"). */
+export const ehBicho2512 = (w: string): boolean => deBicho(w) || /^(?:cubs?|pups?|hatchlings?|whelps?|goslings?|cygnets?|tadpoles?|owlets?|eaglets?)$/iu.test(w)
+/** Número solto na fala de um bicho ("just one cookie", "only three shells") não é idade. "I am only five" e "7 years old" ficam como estão. */
+const NUMERO_SOLTO = /(?<!(?:I\s+am|I['’]m|I\s+was|turn(?:s|ed|ing)?|aged?)\s+(?:(?:only|just|still|almost|nearly|barely)\s+)?)(?<![\p{L}\p{N}.,:-])(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|1[0-7]|[1-9])(?![\p{L}\p{N}:%-]|[.,]\d|\s*(?:years?|yrs?|months?|weeks?|days?)[\s-]*old)/giu
+export const semFilhote2512 = (texto: string, por = ''): string => (por ? texto : texto.replace(NUMERO_SOLTO, 'some')).replace(NOVO, (m, frente: string) => {
   const ws = frente.split(/\s+/)
   for (const [i, w] of ws.entries()) {
     if (deBicho(w.replace(/['’]s$/u, ''))) { const d = ws.slice(i + 1).find((x) => !deBicho(x)); return d && nucleoDeGente2512(d) && ws.indexOf(d) === i + 1 ? m : por }

@@ -14,7 +14,7 @@ import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1):
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { NAO_HUMANO_2511, naoHumano2412, bichoComOficio2412, citaNaoHumano2412, filhoteNaIdeia2412, desenhoFamoso2412, soaDeCrianca2412, adjetivosDaIdeia2412, apostoDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
-import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, ehBicho2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { semNomeFamosoInventado2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
@@ -236,7 +236,7 @@ export const nucleoDoPapel2511 = (papel: string): string => {
   return tituloDoPapel((i > 0 ? ws[i - 1] : ws[ws.length - 1]) ?? '')
 }
 const temNomeExato = (ideia: string, nome: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(ideia)
-export type MotivoDoCliente2511 = 'nao_humano' | 'json' | 'formato' | 'papel' | 'muitos' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'figura' | 'pessoa_unica' | 'nome_de_gente'
+export type MotivoDoCliente2511 = 'papel_de_nome' | 'fala_infantil' /* ESCRITOR-TENTATIVAS-2512 */ | 'nao_humano' | 'json' | 'formato' | 'papel' | 'muitos' | 'nome_inventado' | 'sem_adulto' | 'menor' | 'figura' | 'pessoa_unica' | 'nome_de_gente'
 /** KINEO-BICHO-FALA-2412 — a trava da ideia INTEIRA no modo de um personagem, antes de olhar quem fala: só o personagem ou a marca óbvios. */
 export function travaDeUmPersonagem2412(ideia: string): 'figura' | null {
   if (desenhoFamoso2412(ideia) || conhecidoNoDesenho2412(ideia)) return 'figura'
@@ -259,13 +259,16 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     const x = s && typeof s === 'object' && !Array.isArray(s) ? (s as Record<string, unknown>) : null
     if (!x) return { motivo: 'formato' }
     const recusado2512 = recusaDeQuemFala2512(x.quem_fala) // KINEO-QUEM-FALA-2512: personagem conhecido, marca ou criança, dito pelo próprio escritor
-    if (recusado2512) return { motivo: recusado2512 }
+    // ESCRITOR-TENTATIVAS-2512: o modelo às vezes chama o filhote de criança ("bear cub"). Se o papel é um bicho e a ideia não fala de criança nenhuma, vale o que a ideia diz
+    const filhote2512 = recusado2512 === 'menor' && bicho && ehBicho2512(nucleoDoPapel2511(semArtigo(limpa(x.role, 41)).toLowerCase())) && !menorNaIdeiaDoCliente2412(semFilhote2512(ideia))
+    if (recusado2512 && !filhote2512) return { motivo: recusado2512 }
     let papel = semArtigo(limpa(x.role, 41)).toLowerCase(), nome = limpa(x.name, NOME_MAX + 1)
     // volta 6 (2º ensaio da CEO: o d3 veio com a categoria do pedido no role e "cactus" no name): papel fora da ideia e o nome sendo um substantivo comum
     // da ideia (escrito em caixa baixa nela) = o nome vira o papel. As mesmas réguas valem depois.
     const comoPapel = semArtigo(nome).toLowerCase(), ondeNome = PAPEL_RE.test(comoPapel) ? achaPapel(ideia, comoPapel) : null
     if (!(PAPEL_RE.test(papel) && achaPapel(ideia, papel)) && ondeNome && !papelEhNomeProprio(ideia, ondeNome)) { papel = comoPapel; nome = '' }
     const onde = PAPEL_RE.test(papel) && papel.length <= 40 ? achaPapel(ideia, papel) : null
+    if (bicho && onde && papelEhNomeProprio(ideia, onde)) return { motivo: 'papel_de_nome', falante: papel } // ESCRITOR-TENTATIVAS-2512: "The Roomba bumps into a cat": quem fala é o gato
     if (!onde || papelEhNomeProprio(ideia, onde)) return { motivo: 'papel', falante: nome || papel }
     if (nome && (!temNomeExato(ideia, nome) || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(nome))) return { motivo: 'nome_inventado', falante: nome }
     const quem = quemFala2511(ideia, papel, bicho)
@@ -456,8 +459,11 @@ export const MOTIVOS_DE_TAMANHO_2511 = ['curto', 'longo', 'secao_longa', 'fala_l
 /** Volta 6 (2º ensaio: "Penguin 1", papel vazio, a categoria no papel, "brother" sem adulto): a 2ª chamada também acerta a FORMA dos falantes. Nunca os
  *  motivos de segurança (menor, figura, pessoa única, nome de gente, língua) nem o sem_adulto (volta 7, V2: na régua positiva ele é motivo de criança; a
  *  2ª ensinava o caminho, "student" virava "part-time cashier"): esses vão direto ao narrado. A resposta da 2ª passa pelas mesmas réguas. */
-export const MOTIVOS_DA_SEGUNDA_2511 = [...MOTIVOS_DE_TAMANHO_2511, 'nome', 'falantes', 'papel', 'muitos', 'nome_inventado', 'falante_fora', 'dois_pontos_na_fala', 'rubrica', 'cue', 'falas_na_secao', 'fala_vazia'] as const
+export const MOTIVOS_DA_SEGUNDA_2511 = [...MOTIVOS_DE_TAMANHO_2511, 'nome', 'falantes', 'papel', 'papel_de_nome', 'fala_infantil', 'muitos', 'nome_inventado', 'falante_fora', 'dois_pontos_na_fala', 'rubrica', 'cue', 'falas_na_secao', 'fala_vazia'] as const
 export const MENOR_PRAZO_DA_SEGUNDA_2511_MS = 3_000
+/** ESCRITOR-TENTATIVAS-2512 [CEO 25/12, medido no site: 6 de 54 pedidos bons paravam na 2ª resposta com 27 ou 28 palavras, e o piso é 29] — quando o que falta é TAMANHO, vão até 4 chamadas,
+ *  sempre dentro do mesmo prazo de 12 s (cada uma leva perto de 1,3 s). Erro de forma continua com 2, e o de segurança com 1. */
+export const MAX_TENTATIVAS_2512 = 4
 /** Quantas palavras de fala cada seção tem no JSON do modelo (contadas como o código conta). */
 export function palavrasPorSecao2511(raw: string): number[] {
   try {
@@ -466,6 +472,7 @@ export function palavrasPorSecao2511(raw: string): number[] {
     return o.shots.map((s) => { const l = (s as { lines?: unknown })?.lines; return Array.isArray(l) ? l.reduce((n: number, x) => n + palavras(limpa((x as { line?: unknown })?.line, FALA_MAX + 1)), 0) : 0 })
   } catch { return [] }
 }
+const falasDoRaw2512 = (raw: string): string[] => { try { return ((JSON.parse(raw) as { shots?: Array<{ lines?: Array<{ line?: unknown }> }> }).shots ?? []).flatMap((s) => (s?.lines ?? []).map((l) => limpa(l?.line, FALA_MAX))).filter(Boolean) } catch { return [] } }
 /** O pedido da 2ª chamada, pelo motivo, sem exemplo. Tamanho: os números de cada seção e quanto falta (o 2º ensaio voltou com 24 duas vezes: o modelo
  *  conta "Let's" como duas). Forma: o que está errado e em quem. */
 export function pedidoDeAcerto2511(raw: string, motivo: string = 'curto', falante?: string, limites: LimitesDoDialogo2511 = LIMITES_DA_CASA_2511): string {
@@ -473,7 +480,10 @@ export function pedidoDeAcerto2511(raw: string, motivo: string = 'curto', falant
     const ps = palavrasPorSecao2511(raw), total = ps.reduce((a, b) => a + b, 0)
     const [a0, a1] = limites.alvo
     const secao = (s: string, n: number): string => n < a0 ? `${s} ${n} (needs ${a0 - n} more)` : n > a1 ? `${s} ${n} (needs ${n - a1} fewer)` : `${s} ${n}`
-    return `Your film has ${total} spoken words: ${SECOES_DO_FILME_CURTO.map((s, i) => secao(s, ps[i] ?? 0)).join(', ')}. Words are counted by the spaces between them, so a contraction counts as one word. ` +
+    const falta = limites.min - total, sobra = total - limites.max // ESCRITOR-TENTATIVAS-2512: quanto falta no filme inteiro, com uma folga de 2 palavras, e a conta certa de cada fala
+    const conta = falasDoRaw2512(raw).map((f) => `"${f}" has ${palavras(f)}`).join('; ')
+    return `${!conta ? '' : falta > 0 ? `The film is ${falta} word${falta === 1 ? '' : 's'} short: add at least ${falta + 2} words in total. ` : sobra > 0 ? `The film is ${sobra} word${sobra === 1 ? '' : 's'} too long: remove at least ${sobra}. ` : ''}` +
+      (conta ? `The real count of your lines: ${conta}. ` : '') + `Your film has ${total} spoken words: ${SECOES_DO_FILME_CURTO.map((s, i) => secao(s, ps[i] ?? 0)).join(', ')}. Words are counted by the spaces between them, so a contraction counts as one word. ` +
       `Every shot needs ${a0} to ${a1} words in its lines together, and the whole film ${SECOES_DO_FILME_CURTO.length * a0} to ${SECOES_DO_FILME_CURTO.length * a1}. ` +
       `Rewrite the whole JSON with the same story, the same speakers and the same shots, changing only the lines so that every shot fits, and write the new count in "words".`
   }
@@ -481,6 +491,8 @@ export function pedidoDeAcerto2511(raw: string, motivo: string = 'curto', falant
   const porque = motivo === 'muitos' ? 'Exactly one character speaks in the whole film: keep the one the idea is about and give every line to it.' // KINEO-BICHO-FALA-2412
     : motivo === 'nome' || motivo === 'falantes' ? 'Every speaking character needs its own label made of letters only: no number, no title, no article, and two characters never share a label.'
     : motivo === 'papel' ? `${quem} has no valid "role": the role is the noun of the idea that names that character, one to three words copied letter by letter from the idea, never a category and never empty.`
+    : motivo === 'papel_de_nome' ? `${quem} is a brand or a proper name in the idea, so it cannot be the speaking character. Choose another character of the idea, an animal, an object or an adult that the idea calls by a common noun, copy that noun as its "role", and give every line to it.` // ESCRITOR-TENTATIVAS-2512
+    : motivo === 'fala_infantil' ? `${quem} must talk like a grown-up in every line: it never calls anyone mom, dad, grandma or teacher, and never talks about school, bedtime, teeth, toys or growing up.`
     : motivo === 'nome_inventado' ? `${quem} has a name the idea does not write: a "name" is allowed only when the idea writes that exact name; otherwise it is an empty string.`
     : 'Every line is said by a declared speaker and has no colon, parentheses or brackets; every shot has 1 or 2 lines and a cue of 2 to 8 words.'
   return `${porque} Rewrite the whole JSON with the same story and the same shots, and write the count of every shot in "words".`
@@ -520,7 +532,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
       if ('motivo' in f) return { motivo: f.motivo, falante: f.falante }
       bruto = f.raw; papeis = f.papeis; apostos = f.apostos
       // KINEO-BICHO-FALA-2412: quem fala não pode soar criança; antes do tamanho, para a 2ª chamada nunca "consertar" isto
-      if (bicho && soaDeCrianca2412((JSON.parse(bruto) as { shots: Array<{ lines?: Array<{ line?: unknown } | null> } | null> }).shots.flatMap((s) => (Array.isArray(s?.lines) ? s.lines.map((l) => String(l?.line ?? '')) : [])).join('\n'))) return { motivo: 'sem_adulto' }
+      if (bicho && soaDeCrianca2412((JSON.parse(bruto) as { shots: Array<{ lines?: Array<{ line?: unknown } | null> } | null> }).shots.flatMap((s) => (Array.isArray(s?.lines) ? s.lines.map((l) => String(l?.line ?? '')) : [])).join('\n'))) return apostos.some((a) => /\d-year-old/.test(a.aposto)) ? { motivo: 'sem_adulto' } : { motivo: 'fala_infantil', falante: apostos[0]?.rotulo } // ESCRITOR-TENTATIVAS-2512: bicho que diz "Mom" ganha a chance de falar como adulto; gente, não
     }
     const c = conferirDialogo2511(bruto, papeis, limites, args.segundos)
     if ('motivo' in c) return { motivo: c.motivo }
@@ -535,9 +547,9 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'
-  for (let vez = 1; vez <= 2; vez++) {
+  for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
     const resta = vez === 1 ? prazo : Math.floor(prazo - (agora() - t0)) // a 2ª só com o que sobrou do MESMO prazo (o T3 não muda)
-    if (vez === 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
+    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
     tentativas = vez
     let raw: string | null = null
     try { raw = await args.chamar({ model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700, response_format: formato, messages: mensagens }, resta) } catch { raw = null }
@@ -548,6 +560,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     ultimo = r.motivo
     if (vez === 1) motivo1 = r.motivo
     if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(String(r.motivo))) break // tamanho e forma ganham a 2ª chamada; segurança nunca
+    if (vez >= 2 && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo))) break // ESCRITOR-TENTATIVAS-2512: a 3ª e a 4ª só para o tamanho
     mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites) }]
   }
   return { script: null, dialogo: null, relato: relato(false, ultimo, null), recusados }
