@@ -16,7 +16,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, DIA_MS, PEDIU_FILME, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -74,6 +74,13 @@ async function filmesProntos(db: SupabaseClient, ids: string[]): Promise<Filme[]
   return partes.flatMap(p => (p.data ?? []).map(v => ({ user_id: v.user_id, created_at: v.created_at, url: v.video_url })))
 }
 
+/** SEGUNDO-FILME-2512 — quem pediu filme, para saber quem tentou o segundo. Leitura à parte: se faltar, só essa linha fica sem número. */
+async function pedidosDeFilme(db: SupabaseClient, ids: string[], desde: number): Promise<Evento[]> {
+  const partes = await emLotes(emCem(ids), 3, lote => readAll<Evento>(() => db.from('events')
+    .select('id,name,user_id,created_at').in('user_id', lote).in('name', [...PEDIU_FILME]).gte('created_at', iso(desde)), { route, table: 'events' }))
+  return partes.flatMap(p => p.data ?? [])
+}
+
 async function ofertasEPagamentos(db: SupabaseClient, ids: string[], desde: number): Promise<Evento[]> {
   const partes = await emLotes(emCem(ids), 3, lote => readAll<Evento>(() => db.from('events')
     .select('name,user_id,created_at,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch').in('user_id', lote).or(OFERTA_OU_PAGAMENTO).gte('created_at', iso(desde)), { route, table: 'events' }))
@@ -113,8 +120,8 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
 
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
   const contas = ultimasContas(await lerContas(db, agora), Infinity), ids = contas.map(c => c.id)
-  const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, desdeQuando(agora)), vendasNovas(db)])
-  return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, eventos, pagos) }
+  const [filmes, eventos, pagos, pedidos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, desdeQuando(agora)), vendasNovas(db), pedidosDeFilme(db, ids, desdeQuando(agora))])
+  return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, [...eventos, ...pedidos], pagos) }
 }
 
 /** Todas as contas de clientes desde o começo. Só a contagem: nenhuma linha é lida. Sem leitura, a tela mostra um traço. */

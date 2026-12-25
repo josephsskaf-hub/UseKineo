@@ -93,7 +93,7 @@ const seta = (dif: number) => (dif > 0 ? '▲' : '▼')
 
 /** O que olhar para saber se a Kineo cresce, na ordem em que os números se mexem. */
 const SINAIS: [keyof Omit<Semana, 'de' | 'ate'>, string][] = [
-  ['contas', 'Podem comprar'], ['filme', 'Filme no 1º dia'], ['pagamento', 'Abriram o pagamento'], ['vendas', 'Vendas novas'],
+  ['contas', 'Podem comprar'], ['filme', 'Filme no 1º dia'], ['segundo', 'Tentaram o 2º filme'], ['pagamento', 'Abriram o pagamento'], ['vendas', 'Vendas novas'],
 ]
 function Crescendo({ semanas }: { semanas: Semana[] }) {
   const veredito = estamosCrescendo(semanas), [antes, agora] = semanas.slice(-2)
@@ -101,7 +101,7 @@ function Crescendo({ semanas }: { semanas: Semana[] }) {
   const dia = (d: string) => d.slice(8) + '/' + d.slice(5, 7)
   return <>
     <p className={'pn-rumo pn-' + veredito.rumo}>{veredito.frase}</p>
-    <p className="pn-nota">{dia(agora.de)} a {dia(agora.ate)}, contra os 7 dias anteriores. O primeiro sinal é o filme no 1º dia.</p>
+    <p className="pn-nota">{dia(agora.de)} a {dia(agora.ate)}, contra os 7 dias anteriores. O primeiro sinal é o filme no 1º dia. O segundo é quem tenta outro filme: é daí que vêm as vendas.</p>
     <div className="pn-sinais">{SINAIS.map(([qual, nome]) => {
       const maior = Math.max(1, ...semanas.map(s => s[qual])), dif = agora[qual] - antes[qual]
       return <div key={qual} className={rumoDe(dif)}>

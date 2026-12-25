@@ -10,13 +10,15 @@ const run = (over = {}) => {
   const C = createOfflineLoader({ source: (f, t) => over[f] ?? t })(FILE)
   const accounts = [acc('a', 1), acc('b', 7, 'DE', 0), acc('late', 3), acc('today', 0), acc('in', 2, 'IN'), acc('c', 8), acc('d', 14, 'US', 0), acc('e', 9)]
   const films = [film('a', 1, 13), film('a', 0), film('b', 7, 1), film('late', 0, 13), film('today', 0, 13), film('in', 2, 13), film('c', 8, 13), film('d', 14, 1), film('e', 9, 13)]
-  const see = (u, d, h) => ({ name: 'delivery_offer_viewed', user_id: u, created_at: at(d, h) })
-  const events = [see('a', 1, 14), see('a', 0), see('b', 7, 0), see('today', 0, 14), see('in', 2, 14), pay('a', 1), pay('a', 0), pay('c', 8), pay('c', 1), pay('in', 1), pay('b', 6, { ua_class: 'bot' }), { name: 'pricing_view', user_id: 'late', created_at: at(2) }]
+  const ask = (u, d, h, name = 'studio_simple_generate_clicked') => ({ name, user_id: u, created_at: at(d, h) }), see = (u, d, h) => ({ name: 'delivery_offer_viewed', user_id: u, created_at: at(d, h) })
+  const events = [see('a', 1, 14), see('a', 0), see('b', 7, 0), see('today', 0, 14), see('in', 2, 14), pay('a', 1), pay('a', 0), pay('c', 8), pay('c', 1), pay('in', 1), pay('b', 6, { ua_class: 'bot' }), { name: 'pricing_view', user_id: 'late', created_at: at(2) },
+    // the second film: the first film's own click arriving late, a request before any film, a repeated request and a country that does not buy do not count
+    ask('a', 1, 15), ask('b', 7, 1 + 10 / 3600), ask('c', 8, 20, 'wall_before_script'), ask('c', 2, 1), ask('e', 9, 12), ask('in', 1, 5), { name: 'video_downloaded', user_id: 'b', created_at: at(6) }]
   const w = C.semanasDeCrescimento(NOW, accounts, films, events, [{ user_id: 'old', created_at: at(4) }, { user_id: 'x', created_at: at(0) }])
   assert.equal(w.length, 8)
   assert.deepEqual(JSON.parse(JSON.stringify(w.slice(-2))), [
-    { de: '2026-12-10', ate: '2026-12-16', contas: 3, filme: 3, oferta: 0, pagamento: 1, vendas: 0 },
-    { de: '2026-12-17', ate: '2026-12-23', contas: 3, filme: 2, oferta: 1, pagamento: 1, vendas: 1 }])
+    { de: '2026-12-10', ate: '2026-12-16', contas: 3, filme: 3, segundo: 1, oferta: 0, pagamento: 1, vendas: 0 },
+    { de: '2026-12-17', ate: '2026-12-23', contas: 3, filme: 2, segundo: 1, oferta: 1, pagamento: 1, vendas: 1 }])
   const way = (x, y) => C.estamosCrescendo([{ filme: x }, { filme: y }]).rumo
   assert.deepEqual([way(51, 35), way(35, 51), way(20, 21), way(0, 0), way(0, 3)], ['desce', 'sobe', 'igual', 'igual', 'sobe'])
   assert.equal(C.estamosCrescendo([{ filme: 1 }]), null)
@@ -30,7 +32,7 @@ const run = (over = {}) => {
   // the board: newest week first, both readings joined by date, a missing reading is a dash and never a zero
   const q = C.quadroDasSemanas(w, g), row = (b, name) => b.linhas.find(l => l.nome === name).valores
   assert.equal(q.semanas[0].de, '2026-12-17')
-  assert.deepEqual([row(q, 'Visitas de país que compra').slice(0, 2), row(q, 'Podem comprar').slice(0, 2), row(q, 'Parte que faz filme no 1º dia').slice(0, 2), row(q, 'Nota dos filmes').slice(0, 2)].map(x => [...x]), [[null, 70], [3, 3], [67, 100], [7.5, 7]])
+  assert.deepEqual([row(q, 'Visitas de país que compra').slice(0, 2), row(q, 'Podem comprar').slice(0, 2), row(q, 'Parte que faz filme no 1º dia').slice(0, 2), row(q, 'Nota dos filmes').slice(0, 2), row(q, 'Tentaram o 2º filme').slice(0, 2)].map(x => [...x]), [[null, 70], [3, 3], [67, 100], [7.5, 7], [1, 1]])
   const half = C.quadroDasSemanas(w, undefined)
   assert.deepEqual([row(half, 'Contas novas')[0], row(half, 'Podem comprar')[0], C.quadroDasSemanas(undefined, undefined)], [null, 3, null])
   const other = C.quadroDasSemanas(undefined, g)
@@ -44,6 +46,7 @@ for (const [a, b] of [
   ['const hoje = inicioDoDia(agora)', 'const hoje = agora'], ['&& ehPagamentoAberto(e)) abriu.set', ') abriu.set'],
   ['agora.filme < antes.filme * 0.9', 'agora.filme < 0'],
   ['>= (primeiroFilme.get(e.user_id) ?? Infinity)', '>= 0'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitaTemPais(de) ? visitas[i] ?? 0 : null'], ['visitaTemPais(de) ? visitas[i] ?? null : null', 'visitas[i] ?? null'], ['2026-12-04T03:00:00Z', '2026-12-03T03:00:00Z'], ['return s ? numero(le(s)) : null }) })\n  const geral', 'return s ? numero(le(s)) : 0 }) })\n  const geral'],
+  [' + DEPOIS_DO_PRIMEIRO_MS) segundo.set', ') segundo.set'], ['ehPedidoDeFilme(e.name) && ms(e.created_at) >', 'ms(e.created_at) >'], ['Math.min(segundo.get(e.user_id) ?? Infinity, ms(e.created_at))', 'ms(e.created_at)'],
   ['const semanas = [...base].reverse()', 'const semanas = [...base]'], ['Math.round(v * 10) / 10 : Math.round(v)', 'v : v'],
 ]) { assert.ok(src.split(a).length === 2, a); assert.throws(() => run({ [FILE]: src.replace(a, () => b) }), a) }
 const screen = fs.readFileSync('components/admin/painel/Painel.tsx', 'utf8')
@@ -51,4 +54,4 @@ assert.ok(screen.indexOf('titulo="Estamos crescendo?"') < screen.indexOf('<h2>Se
 const css = fs.readFileSync('components/admin/painel/painel.css', 'utf8')
 assert.ok(/\.pn-sobe \.pn-dif \{ color:var\(--bom\)/.test(css) && /\.pn-desce \.pn-dif \{ color:var\(--ruim\)/.test(css) && screen.includes("dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce'"))
 assert.ok(screen.indexOf('titulo="Estamos crescendo?"') < screen.indexOf('titulo="Onde a gente perde a venda"'))
-console.log('ok · full weeks, buyer countries, first-day film · 12 mutants caught')
+console.log('ok · full weeks, buyer countries, first-day film, second film · 15 mutants caught')

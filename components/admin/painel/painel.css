@@ -54,7 +54,7 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-rumo { margin-top:4px!important; font-size:clamp(26px,2.6vw,38px); line-height:1.15; letter-spacing:-.035em; font-weight:700 }
 .pn-rumo.pn-sobe { color:var(--bom) }
 .pn-rumo.pn-desce { color:var(--ruim) }
-.pn-sinais { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px; margin-top:24px }
+.pn-sinais { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:30px 24px; margin-top:24px }
 .pn-sinais>div { min-width:0 }
 .pn-sinais span { font-size:14.5px; font-weight:600 }
 .pn-sinais p { display:flex; align-items:baseline; gap:10px; margin-top:4px }
