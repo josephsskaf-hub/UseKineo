@@ -27,9 +27,9 @@ function pagina(f, { estado, busca = `intent=${PEDIDO}&cancelled=1`, lingua = 'e
   })
   return { html: renderToStaticMarkup(React.createElement(m.default)), cartoes }
 }
-async function estadoDoServidor(f, { dono = DONO, status = 'awaiting_payment', duration = 15.4, quebra = false } = {}) {
+async function estadoDoServidor(f, { dono = DONO, status = 'awaiting_payment', duration = 15.4, conta = { plan: 'free', has_paid: false }, quebra = false } = {}) {
   const pedidos = []
-  const banco = { from: (tabela) => { const p = { tabela, eq: {} }; pedidos.push(p); const q = { select: (c) => { p.select = c; return q }, eq: (k, v) => { p.eq[k] = v; return q }, maybeSingle: async () => { if (quebra) throw new Error('banco'); return { data: duration === null ? null : { duration } } } }; return q } }
+  const banco = { from: (tabela) => { const p = { tabela, eq: {} }; pedidos.push(p); const q = { select: (c) => { p.select = c; return q }, eq: (k, v) => { p.eq[k] = v; return q }, maybeSingle: async () => { if (quebra) throw new Error('banco'); return { data: tabela === 'profiles' ? conta : duration === null ? null : { duration } } } }; return q } }
   const m = modulo(f(ESTADO), {
     'next/server': { NextResponse: { json: (corpo, r) => ({ corpo, status: r?.status ?? 200, headers: r?.headers }) } },
     '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: dono ? { id: dono } : null }, error: null }) } }) },
@@ -70,7 +70,9 @@ async function suite(troca = {}) {
   r = pagina(f, { estado: base, busca: `intent=${PEDIDO}` }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Confirming your payment/); assert.doesNotMatch(r.html, /Nothing was charged/)
   for (const state of ['processing', 'completed', 'failed', 'starting', 'waiting_entitlement']) { r = pagina(f, { estado: { ...base, state, videoUrl: 'https://x.supabase.co/g.mp4' } }); assert.equal(r.cartoes.length, 0, state); assert.doesNotMatch(r.html, /Nothing was charged/, state) }
   // 3. o servidor só diz à própria pessoa quem ela é e quanto dura o filme dela, e só antes de pagar
-  let s = await estadoDoServidor(f); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME, actor: DONO, sourceSeconds: 15.4 }); assert.deepEqual(s.pedidos, [{ tabela: 'videos', eq: { id: FILME, user_id: DONO }, select: 'duration' }])
+  let s = await estadoDoServidor(f); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME, actor: DONO, sourceSeconds: 15.4 }); assert.deepEqual(s.pedidos, [{ tabela: 'videos', eq: { id: FILME, user_id: DONO }, select: 'duration' }, { tabela: 'profiles', eq: { id: DONO }, select: 'plan, has_paid' }])
+  // quem já paga (ou cuja conta não se leu) nunca vê "nada foi cobrado": a tela de antes
+  for (const conta of [{ plan: 'starter', has_paid: true }, { plan: 'free', has_paid: true }, { plan: 'pro', has_paid: false }, { plan: null, has_paid: null }, null]) { s = await estadoDoServidor(f, { conta }); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME }, JSON.stringify(conta)) }
   assert.equal((await estadoDoServidor(f, { duration: null })).corpo.sourceSeconds, null); assert.equal((await estadoDoServidor(f, { duration: 0 })).corpo.sourceSeconds, null)
   for (const status of ['processing', 'completed', 'failed']) { s = await estadoDoServidor(f, { status }); assert.deepEqual(s.corpo, { state: status, intentId: PEDIDO, sourceVideoId: FILME }); assert.equal(s.pedidos.length, 0) }
   assert.equal((await estadoDoServidor(f, { dono: '44444444-4444-4444-8444-444444444444' })).status, 404); assert.equal((await estadoDoServidor(f, { dono: null })).status, 401); assert.equal((await estadoDoServidor(f, { quebra: true })).status, 503)
@@ -81,7 +83,7 @@ async function suite(troca = {}) {
   assert.match(f(FAIXA).match(/const HIDDEN_PATHS = \[[\s\S]*?\n\]/)[0], /\n {2}'\/film-complete',\n/); const saida = modulo(f(SAIDA), {}); assert.equal(saida.telaDeRetorno('/film-complete'), false); for (const p of ['/', '/pricing', '/studio/create', '/library']) assert.equal(saida.telaDeRetorno(p), true, p)
   // 6. as 16 línguas têm as três frases, sem preço nem prazo escrito à mão
   const { voltaCopy } = modulo(f(TEXTO), {}), en = voltaCopy('en'), linguas = puro('lib/ui/interfaceLanguage.ts').INTERFACE_LANGUAGES ?? ['en', 'pt', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ru', 'uk', 'ar', 'ur', 'hi', 'id', 'vi']
-  for (const l of linguas.map((x) => (typeof x === 'string' ? x : x.code ?? x.value ?? x.id))) { const t = voltaCopy(l); for (const k of ['title', 'only', 'download']) { assert.ok(t[k] && t[k].length > 8, l + ' ' + k); if (l !== 'en') assert.notEqual(t[k], en[k], l + ' ' + k); assert.doesNotMatch(t[k], /[$€£]|\d|[—]/, l + ' ' + k) } }
+  for (const l of linguas.map((x) => (typeof x === 'string' ? x : x.code ?? x.value ?? x.id))) { const t = voltaCopy(l); assert.doesNotMatch(voltaCopy('en').only, /keep|yours/i); for (const k of ['title', 'only', 'download']) { assert.ok(t[k] && t[k].length > 8, l + ' ' + k); if (l !== 'en') assert.notEqual(t[k], en[k], l + ' ' + k); assert.doesNotMatch(t[k], /[$€£]|\d|[—]/, l + ' ' + k) } }
   assert.equal(voltaCopy('xx').title, en.title)
 }
 await suite()
@@ -94,14 +96,14 @@ const MUTANTES = [
   muda(PAGINA, 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />', 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null} />'),
   muda(PAGINA, 'freeFilmSeconds={currentStatus?.sourceSeconds ?? null}', 'freeFilmSeconds={35}'), muda(PAGINA, '/pricing?from=post_film&intent_campaign=film15_after_payment#plans', '/library'),
   muda(ESTADO, "if (status.state !== 'awaiting_payment') return reply(status)", ''),
-  muda(ESTADO, ".eq('user_id', user.id).maybeSingle()", '.maybeSingle()'),
+  muda(ESTADO, ".eq('user_id', user.id).maybeSingle()", '.maybeSingle()'), muda(ESTADO, 'if (!conta || !isNonPayingAccount({ plan: conta.plan, hasPaid: conta.has_paid })) return reply(status)\n', ''), muda(ESTADO, 'if (!conta || !isNonPayingAccount', 'if (conta && !isNonPayingAccount'),
   muda(ESTADO, 'actor: user.id,', 'actor: intent.id,'),
   muda(CARTAO, 'depoisDoPagamento ? { after_checkout: true } : {}', '{ after_checkout: true }'),
   muda(CARTAO, 'continuation: continuacaoAgora.current, ...volta,', 'continuation: continuacaoAgora.current,'),
   muda(CARTAO, 'continuation: continuacao.state, ...volta,', 'continuation: continuacao.state,'),
   muda(FAIXA, "  '/film-complete',\n", ''), muda(SAIDA, ", '/film-complete',", ','),
   muda(TEXTO, "title: 'Es wurde nichts abgebucht. Deine Geschichte ist gespeichert.'", "title: 'Nothing was charged. Your story is saved.'"),
-  muda(TEXTO, 'Take one month, then cancel', 'Take one month for $6.30, then cancel'),
+  muda(TEXTO, 'Take one month, download it', 'Take one month for $6.30, download it'), muda(TEXTO, 'and cancel in your account before it renews.', 'and cancel in your account. You keep the film.'),
 ]
 for (const [i, m] of MUTANTES.entries()) await assert.rejects(() => suite(m), undefined, 'contraprova sobreviveu: ' + (i + 1))
 console.log(`ok: volta do pagamento (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { filmCompleteAdmin, filmCompleteStatus, loadFilmCompleteIntent } from '@/lib/filmComplete/server'
+import { isNonPayingAccount } from '@/lib/growth/filmReady60s'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -17,7 +18,12 @@ export async function GET(req: NextRequest) {
     const status = await filmCompleteStatus(db, intent)
     if (status.state !== 'awaiting_payment') return reply(status)
     // Whoever left payment sees the same offer again: it needs this account's own id (first month's price) and the length of their free film.
-    const { data: film } = await db.from('videos').select('duration').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle()
+    // Only for an account that pays for nothing: the page also says that nothing was charged.
+    const [{ data: film }, { data: conta }] = await Promise.all([
+      db.from('videos').select('duration').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle(),
+      db.from('profiles').select('plan, has_paid').eq('id', user.id).maybeSingle(),
+    ])
+    if (!conta || !isNonPayingAccount({ plan: conta.plan, hasPaid: conta.has_paid })) return reply(status)
     return reply({ ...status, actor: user.id, sourceSeconds: Number(film?.duration) > 0 ? Number(film?.duration) : null })
   } catch { return reply({ state: 'unavailable' }, 503) }
 }
