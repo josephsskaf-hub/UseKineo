@@ -51,7 +51,11 @@ const sitemapMocks = {
   'lib/seo/freeShortsGeneratorLangs.ts': { FREE_SHORTS_LANGS: [] }, 'lib/seo/enginePageLangs.ts': { LOCALIZED_ENGINE_SLUGS: [], ENGINE_LANG_CODES: [] },
 }
 const sitemap = offlineModules({ mocks: sitemapMocks })('app/sitemap.ts').default()
-check('all eight routes occur exactly once in sitemap, weekly priority 0.8', expected.every(slug => { const entries = sitemap.filter(x => x.url === `https://www.usekineo.com/ads/for/${slug}`); return entries.length === 1 && entries[0].priority === 0.8 && entries[0].changeFrequency === 'weekly' }))
+// A trade page is offered to search engines once it has a real example ad; until then it only opens for who has the link.
+const inMap = entries => entries.filter(x => x.url.includes('/ads/for/')).map(x => x.url.split('/').pop())
+check('no trade page with a placeholder instead of an ad in the sitemap', JSON.stringify(inMap(sitemap)) === JSON.stringify(data.ADS_SEGMENTS.filter(s => data.approvedSegmentExample(s.exampleVideoUrl)).map(s => s.slug)) && inMap(sitemap).length === 0)
+const withExample = offlineModules({ mocks: { ...sitemapMocks, 'lib/growth/adsSegments.ts': { ...data, ADS_SEGMENTS: data.ADS_SEGMENTS.map(s => s.slug === 'restaurants' ? { ...s, exampleVideoUrl: '/v/approved-demo' } : s) } } })('app/sitemap.ts').default()
+check('the page comes back by itself with its example, weekly priority 0.8', JSON.stringify(inMap(withExample)) === '["restaurants"]' && withExample.filter(x => x.url.includes('/ads/for/')).every(x => x.priority === 0.8 && x.changeFrequency === 'weekly'))
 check('existing landing measurement inherited from root layout', source('app/layout.tsx').includes('<SourceCapture />') && source('components/SourceCapture.tsx').includes('landing_session_started'))
 check('mobile stacks, keyboard focus visible, media fluid', /@media \(max-width: 760px\)/.test(source('app/ads/for/[segment]/segment.module.css')) && source('app/ads/for/[segment]/segment.module.css').includes('grid-template-columns: 1fr') && source('app/ads/for/[segment]/segment.module.css').includes(':focus-visible'))
 check('watch link is not treated as MP4 and rejects foreign URLs', data.approvedSegmentExample('/v/approved-demo') === '/v/approved-demo' && data.approvedSegmentExample('https://evil.example/v/id') === null && data.approvedSegmentExample('javascript:alert(1)') === null && data.approvedSegmentExample('/v/id?private=1') === null)

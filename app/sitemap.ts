@@ -25,7 +25,7 @@ import { FREE_SHORTS_LANGS } from '@/lib/seo/freeShortsGeneratorLangs'
 import { LOCALIZED_ENGINE_SLUGS, ENGINE_LANG_CODES } from '@/lib/seo/enginePageLangs'
 // KINEO-STUDIO-ADS-SELF-SERVE-2026-09-24 — the self-serve ads door enters the map only while the pass is on sale.
 import { adsPassLive } from '@/lib/ads/offer'
-import { ADS_SEGMENT_SLUGS, ADS_SEGMENTS_UPDATED, adsSegmentPath } from '@/lib/growth/adsSegments'
+import { ADS_SEGMENTS, ADS_SEGMENTS_UPDATED, adsSegmentPath, approvedSegmentExample } from '@/lib/growth/adsSegments'
 import { ADS_COMPARISONS, ADS_COMPARISONS_1610, adsComparisonPath } from '@/lib/growth/adsComparisons'
 import { SHOWCASE_PUBLIC } from '@/lib/showcaseTelemetry'
 import { effectSitemapEntries } from '@/lib/clips/clipEffectPages'
@@ -58,7 +58,7 @@ import { LOTE_COMPRADOR_FINAL6_0712_DATE, loteCompradorFinal6SitemapPaths } from
 import { LOTE_COMPRADOR_DE_FR_ES_6_0712_DATE, loteCompradorDeFrEs6SitemapPaths } from '@/lib/seo/loteCompradorDeFrEs60712' // KINEO-LOTE-COMPRADOR-DE-FR-ES-6-0712 — 6 novas páginas compradoras (2 de · 2 fr · 2 es) atrás de chave própria (default OFF)
 import { LOTE_ALTERNATIVAS_DE_FR_ES_6_0712_DATE, loteAlternativasDeFrEs6SitemapPaths } from '@/lib/seo/loteAlternativasDeFrEs60712' // KINEO-LOTE-ALTERNATIVAS-DE-FR-ES-6-0712 — 6 páginas de alternativa InVideo/CapCut (de/fr/es) atrás de chave própria (default OFF)
 // KINEO-PAGINAS-UGC-2010 — AI UGC Ads (pilar EN/PT, gerador, 12 nichos) e Kit Black Friday (EN/PT). Módulo PURO, sem import.
-import { PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
+import { PAGINAS_UGC_FORA_DO_MAPA, PAGINAS_UGC_PATHS, PAGINAS_UGC_REVIEWED_ISO, PAGINAS_UGC_TOUCHED_PATHS } from '@/lib/seo/paginasUgc2010'
 import { FOTO_PRODUTO_PATH, FOTO_PRODUTO_REVIEWED_ISO } from '@/lib/growth/paginaFotoProduto2311' // KINEO-CITACOES-FLUXO-D11
 import { CARTOON_CAST_REVIEWED_ISO, PAGINAS_KIDS_REVIEWED_ISO, paginasKidsSitemapPaths } from '@/lib/seo/paginasKidsCartoon2010' // KINEO-BEBE-QUE-FALA-2010 — as páginas do AI Kids Cartoon Stories (módulo puro)
 import { KIDS_CARTOON_PAGES_LIVE } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 — o interruptor das páginas (desligado = nenhuma URL)
@@ -438,7 +438,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
   }
   routes.push({ path: '/ai-video-generator/kling-4', priority: 0.8, freq: 'weekly' })
   if (faceSwapNoMapa()) routes.push({ path: FACE_SWAP_PATH, priority: 0.8, freq: 'weekly' }) // KINEO-PAGINAS-CITAVEIS-1011 — a porta pública do rosto no vídeo, só com troca aberta (senão a página é noindex); lastmod pelo carimbo do return
-  routes.push({ path: '/ai-halloween-video', priority: 0.8, freq: 'weekly' }) // KINEO-HALLOWEEN-PAGE-2910
+  // /ai-halloween-video continua abrindo, mas só volta ao mapa na próxima temporada.
   const engineNoIndex = ENGINE_SLUGS.filter((slug) => !isIndexableEngineSlug(slug)).map((slug) => `/ai-video-generator/${slug}`)
   const engineGeoRevised = new Set([
     ...ENGINE_GEO_REVISED_PAGES,
@@ -604,7 +604,8 @@ function sitemapEntries(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
-    ...ADS_SEGMENT_SLUGS.map((slug) => ({
+    // Por ramo: só entra a página que já tem um anúncio de exemplo. As outras continuam abrindo e voltam sozinhas quando ganharem o delas.
+    ...ADS_SEGMENTS.filter((s) => approvedSegmentExample(s.exampleVideoUrl)).map(({ slug }) => ({
       url: `${BASE}${adsSegmentPath(slug)}`,
       lastModified: ADS_SEGMENTS_UPDATED,
       changeFrequency: 'weekly' as const,
@@ -701,7 +702,7 @@ function sitemapEntries(): MetadataRoute.Sitemap {
     })),
     // KINEO-PAGINAS-UGC-2010 — as páginas do AI UGC Ads e do Kit Black Friday; lastmod = dia da conferência dos fatos. URL nova
     // no sitemap = o cron app/api/cron/submit-indexnow avisa o Bing na 1ª execução depois do deploy (guardião: test-paginas-ugc-2010).
-    ...PAGINAS_UGC_PATHS.map((path) => ({
+    ...PAGINAS_UGC_PATHS.filter((path) => !PAGINAS_UGC_FORA_DO_MAPA.includes(path)).map((path) => ({
       url: `${BASE}${path}`,
       lastModified: PAGINAS_UGC_REVIEWED_ISO,
       changeFrequency: 'weekly' as const,

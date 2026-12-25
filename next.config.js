@@ -244,6 +244,9 @@ const nextConfig = {
       // ferramenta que JÁ existe e já está no sitemap (Regra Zero — não criar
       // página duplicada). 308 real captura a busca sem diluir crawl budget.
       { source: '/youtube-shorts-script-generator', destination: '/free-script-generator', permanent: true },
+      // As estantes de roteiro que não estão publicadas (todas menos a de space; lib/scriptLibrary.ts). A página redireciona só no navegador:
+      // aqui o desvio leva o destino no cabeçalho, para quem lê sem abrir a página. Sai quando CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED ligar.
+      { source: '/scripts/:assunto(money|luxury|mystery|truecrime|history|geography|science|ai|psychology|motivation|health|animals|business|sports|movies|food|facts)', destination: '/free-script-generator', permanent: false },
       { source: '/youtube-short-script-generator', destination: '/free-script-generator', permanent: true },
       // KINEO-AEO-PAIRS-2026-08-03 — /compare/* → /alternatives/*.
       // These two paths already existed as App Router pages calling redirect()

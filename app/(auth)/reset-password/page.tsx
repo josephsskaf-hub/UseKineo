@@ -1,9 +1,7 @@
 'use client'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 import { accountError } from '@/lib/auth/accountWords'
-import '@/components/auth/entry.css'
-import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
-import { AUTH_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
+import AuthQuadro from '@/components/auth/AuthQuadro'
 
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
@@ -183,25 +181,17 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 edition-palette edition-auth-backdrop" style={{ background: 'var(--bg)' }}>
-      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + AUTH_EDITION_CSS }} />
-      <div className="fixed rounded-full pointer-events-none" style={{ width: 600, height: 600, background: 'var(--indigo)', top: -200, right: -150, opacity: 0.04, filter: 'blur(90px)', zIndex: 0 }} />
-      <div className="fixed rounded-full pointer-events-none" style={{ width: 500, height: 500, background: 'var(--indigo)', bottom: -150, left: 300, opacity: 0.035, filter: 'blur(90px)', zIndex: 0 }} />
-
-      <div className="w-full max-w-md relative z-10">
-        <Link href="/" className="flex items-center justify-center gap-3 mb-8" style={{ textDecoration: 'none' }}>
-          <KineoBrandIcon size={32} />
-          <div className="font-black text-sm tracking-tight" style={{ color: 'var(--text)' }}>
-            Kineo
-          </div>
+    <AuthQuadro inModal={false} destino={creationRecoveryContext?.destination}>
+      <div className="w-full flex flex-col">
+        <Link href="/" className="ap-marca flex items-center gap-2 mb-6" style={{ textDecoration: 'none' }}>
+          <KineoBrandIcon size={26} />
+          <span style={{ color: 'var(--text)' }}>Kineo</span>
         </Link>
-
-        <div className="k-recovery edition-palette edition-auth rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
+        <div>
           {success ? (
-            <div className="text-center py-4">
-              <div className="text-4xl mb-4">✅</div>
-              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>{words('saved')}</h2>
-              <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            <div role="status">
+              <h1>{words('saved')}</h1>
+              <p style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
                   ? words('checkout')
                   : words('redirect')}
@@ -214,8 +204,8 @@ export default function ResetPasswordPage() {
                   {words('finish')}
                 </div>
               ) : null}
-              <h1 className="text-2xl font-black mb-1 tracking-tight" style={{ color: 'var(--text)' }}>{words('newPassword')}</h1>
-              <p className="text-sm mb-7" style={{ color: 'var(--muted)' }}>
+              <h1>{words('newPassword')}</h1>
+              <p style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
                   ? words('resetCheckout')
                   : words('choose')}
@@ -312,13 +302,13 @@ export default function ResetPasswordPage() {
 
               <p className="text-center text-sm mt-6" style={{ color: 'var(--muted)' }}>
                 <Link href={loginHref} className="font-semibold" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                  ← {words('signin')}
+                  <span className="ap-seta" aria-hidden="true">←</span>&nbsp;{words('signin')}
                 </Link>
               </p>
             </>
           )}
         </div>
       </div>
-    </div>
+    </AuthQuadro>
   )
 }
