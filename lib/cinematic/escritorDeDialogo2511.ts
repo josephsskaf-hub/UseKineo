@@ -51,7 +51,11 @@ export const MIN_PALAVRAS_ALVO_2511 = 7
  *  confere a fala de cada plano pela MESMA conta do leitor (duracoesDaFala2511), não por cópia. */
 export type LimitesDoDialogo2511 = { secao: number; min: number; max: number; alvo: readonly [number, number]; peloLeitor: boolean }
 export const LIMITES_DA_CASA_2511: LimitesDoDialogo2511 = { secao: MAX_PALAVRAS_POR_SECAO, min: PALAVRAS_DO_FILME.min, max: PALAVRAS_DO_FILME.max, alvo: [MIN_PALAVRAS_ALVO_2511, MAX_PALAVRAS_POR_SECAO], peloLeitor: false }
-export const LIMITES_DO_CLIENTE_2511: LimitesDoDialogo2511 = { secao: Math.floor(PALAVRAS_POR_SEGUNDO_2511 * 15 / 4), min: PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, max: PALAVRAS_MAX_NO_FILME_FALADO_2511, alvo: [8, 9], peloLeitor: true }
+export const LIMITES_DO_CLIENTE_2511: LimitesDoDialogo2511 = { secao: Math.floor(PALAVRAS_POR_SEGUNDO_2511 * 15 / 4), min: PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, max: PALAVRAS_MAX_NO_FILME_FALADO_2511, alvo: [9, 10] /* FIM-COM-FOLGA-2512: era 8 a 9 nos quatro planos; o último caiu para 5 a 6 e o total pedido segue 32 a 36 (o modelo escreve menos do que se pede) */, peloLeitor: true }
+/** FIM-COM-FOLGA-2512 [filme 971d057b, 25/12: "savor the unique nocturnal brew" saiu cortado aos 15 s] — a fala do último plano é a mais curta: 5 a 6 palavras do dia a dia. */
+export const ALVO_DO_FIM_2512 = [5, 6] as const
+const NO_FILME_2512 = ([a0, a1]: readonly [number, number]): string => `${(SECOES_DO_FILME_CURTO.length - 1) * a0 + ALVO_DO_FIM_2512[0]} to ${(SECOES_DO_FILME_CURTO.length - 1) * a1 + ALVO_DO_FIM_2512[1]}`
+const FIM_NO_PEDIDO_2512 = `The lines of the last shot are the shortest of the film: ${ALVO_DO_FIM_2512[0]} to ${ALVO_DO_FIM_2512[1]} short everyday words together, so the voice ends before the film does; the count above is for the other shots. `
 const NOME_MAX = 40, CUE_MAX = 80, FALA_MAX = 120, IDEIA_MAX = 2000
 /** Nomes que são voz de fora, não personagem: o modo é sem narrador. */
 const NAO_E_PERSONAGEM = /^(?:narrator|narration|voice|voiceover|voice over|voice-over|vo|v\.o\.|off|offscreen|off-screen|announcer|host|presenter|speaker|everyone|all|both|crowd|chorus|unknown|someone|stranger)$/i
@@ -72,7 +76,7 @@ export function pedidoDoDialogo2511(ideia: string, segundos: number): { messages
     `Tell the story of the idea below: keep its characters, its place and what happens in it; when the idea names a character, use that name, spelled exactly as in the idea. When a character has no name, give a short, common English first name that belongs to no famous character of a book, film or game. Never put a title before a name. Use the same spelling of each name everywhere. A name has letters only: never a number, and two characters never share a name. ` +
     `At most ${MAX_FALANTES} characters speak in the whole film. The film has exactly ${SECOES_DO_FILME_CURTO.length} shots, in this order: ${SECOES_DO_FILME_CURTO.join(', ')}. ` +
     `For every shot write "cue": 2 to 8 English words saying what the camera shows, naming each character who speaks in that shot exactly as in the lines; and "lines": 1 or 2 spoken lines, each said by one of the speaking characters, on screen in that shot. ` +
-    `The lines of one shot have ${MIN_PALAVRAS_ALVO_2511} to ${MAX_PALAVRAS_POR_SECAO} words together, are natural speech in English, and move the story forward. The whole film has ${SECOES_DO_FILME_CURTO.length * MIN_PALAVRAS_ALVO_2511} to ${SECOES_DO_FILME_CURTO.length * MAX_PALAVRAS_POR_SECAO} spoken words. ` +
+    `The lines of one shot have ${MIN_PALAVRAS_ALVO_2511} to ${MAX_PALAVRAS_POR_SECAO} words together, are natural speech in English, and move the story forward. The whole film has ${NO_FILME_2512([MIN_PALAVRAS_ALVO_2511, MAX_PALAVRAS_POR_SECAO])} spoken words. ` + FIM_NO_PEDIDO_2512 +
     `Count the words of the lines of every shot and write that number in "words". Words are counted by the spaces between them, so a contraction counts as one word. ` +
     `Every line ends with a period, an exclamation mark or a question mark. The last shot closes the story. Do not write stage directions, parentheses, sound effects, quotation marks, a colon, or the speaker's name inside the line. ` +
     `Answer only with JSON: {"speakers": [string], "shots": [{"cue": string, "lines": [{"speaker": string, "line": string}], "words": number}]}.`
@@ -322,7 +326,7 @@ export function pedidoDeUmPersonagem2412(ideia: string, segundos: number): { mes
     `It speaks with the personality the idea gives it. ` +
     `The film has exactly ${n} shots, in this order: ${SECOES_DO_FILME_CURTO.join(', ')}. ` +
     `For every shot write "cue": 2 to 8 English words saying what the camera shows, naming the speaking character by its name, or by its role when it has no name; and "lines": 1 or 2 spoken lines, each with "speaker" set to that same name or role. ` +
-    `The lines of one shot have ${a0} to ${a1} words together, short enough to say in the shot, are natural speech in English, and move the story forward. The whole film has ${n * a0} to ${n * a1} spoken words. ` +
+    `The lines of one shot have ${a0} to ${a1} words together, short enough to say in the shot, are natural speech in English, and move the story forward. The whole film has ${NO_FILME_2512([a0, a1])} spoken words. ` + FIM_NO_PEDIDO_2512 +
     `Count the words of the lines of every shot and write that number in "words". Words are counted by the spaces between them, so a contraction counts as one word. ` +
     `Every line ends with a period, an exclamation mark or a question mark. The last shot closes the story. Do not write stage directions, parentheses, sound effects, quotation marks, a colon, or the speaker's name inside the line. ` +
     `Answer only with JSON: {"speakers": [{"role": string, "name": string, "age": number, "gender": string, "look": string}], "shots": [{"cue": string, "lines": [{"speaker": string, "line": string}], "words": number}]}.`
@@ -339,7 +343,7 @@ export function pedidoDoDialogoDoCliente2511(ideia: string, segundos: number): {
     `For every speaking character write "role": the noun of the idea that names that character, one to three words copied letter by letter from the idea (never a category and never empty); and "name": the name the idea gives to that character, or an empty string when the idea gives no name. Never invent a name. ` +
     `At most ${MAX_FALANTES} characters speak in the whole film. The film has exactly ${SECOES_DO_FILME_CURTO.length} shots, in this order: ${SECOES_DO_FILME_CURTO.join(', ')}. ` +
     `For every shot write "cue": 2 to 8 English words saying what the camera shows, naming each character who speaks in that shot by its name, or by its role when it has no name; and "lines": 1 or 2 spoken lines, each with "speaker" set to that same name or role, on screen in that shot. ` +
-    `The lines of one shot have ${LIMITES_DO_CLIENTE_2511.alvo[0]} to ${LIMITES_DO_CLIENTE_2511.alvo[1]} words together, short enough to say in the shot, are natural speech in English, and move the story forward. The whole film has ${SECOES_DO_FILME_CURTO.length * LIMITES_DO_CLIENTE_2511.alvo[0]} to ${SECOES_DO_FILME_CURTO.length * LIMITES_DO_CLIENTE_2511.alvo[1]} spoken words. ` +
+    `The lines of one shot have ${LIMITES_DO_CLIENTE_2511.alvo[0]} to ${LIMITES_DO_CLIENTE_2511.alvo[1]} words together, short enough to say in the shot, are natural speech in English, and move the story forward. The whole film has ${NO_FILME_2512(LIMITES_DO_CLIENTE_2511.alvo)} spoken words. ` + FIM_NO_PEDIDO_2512 +
     `Count the words of the lines of every shot and write that number in "words". Words are counted by the spaces between them, so a contraction counts as one word. ` +
     `Every line ends with a period, an exclamation mark or a question mark. The last shot closes the story. Do not write stage directions, parentheses, sound effects, quotation marks, a colon, or the speaker's name inside the line. ` +
     `Answer only with JSON: {"speakers": [{"role": string, "name": string, "age": number, "gender": string, "look": string}], "shots": [{"cue": string, "lines": [{"speaker": string, "line": string}], "words": number}]}.`
@@ -473,20 +477,27 @@ export function palavrasPorSecao2511(raw: string): number[] {
   } catch { return [] }
 }
 const falasDoRaw2512 = (raw: string): string[] => { try { return ((JSON.parse(raw) as { shots?: Array<{ lines?: Array<{ line?: unknown }> }> }).shots ?? []).flatMap((s) => (s?.lines ?? []).map((l) => limpa(l?.line, FALA_MAX))).filter(Boolean) } catch { return [] } }
+/** FIM-COM-FOLGA-2512 — quantas sílabas tem a fala (inglês, por grupo de vogais) e se a do último plano acaba meio segundo antes do fim, numa voz lenta (3,6 sílabas por segundo). */
+const silabas = (t: string): number => (t.toLowerCase().match(/[a-z']+/g) ?? []).reduce((n, w) => n + Math.max(1, (w.replace(/'\w*$/, '').replace(/(?<=[^aeiouy]|[aeiouy][^aeiouyl])e$/, '').match(/[aeiouy]+/g) ?? []).length), 0)
+export function fimComprido2512(d: Dialogo2511, segundos = 15): string | null {
+  const tempos = duracoesDaFala2511(d.secoes.map((s) => s.falas.map((f) => ({ ref: 0 as const, nome: f.nome, texto: f.fala }))), segundos), ultima = d.secoes[d.secoes.length - 1]?.falas.map((f) => f.fala).join(' ') ?? ''
+  return tempos && silabas(ultima) > Math.floor((tempos[tempos.length - 1] - 0.5) * 3.6) ? ultima : null
+}
 /** O pedido da 2ª chamada, pelo motivo, sem exemplo. Tamanho: os números de cada seção e quanto falta (o 2º ensaio voltou com 24 duas vezes: o modelo
  *  conta "Let's" como duas). Forma: o que está errado e em quem. */
 export function pedidoDeAcerto2511(raw: string, motivo: string = 'curto', falante?: string, limites: LimitesDoDialogo2511 = LIMITES_DA_CASA_2511): string {
   if ((MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(motivo)) {
     const ps = palavrasPorSecao2511(raw), total = ps.reduce((a, b) => a + b, 0)
     const [a0, a1] = limites.alvo
-    const secao = (s: string, n: number): string => n < a0 ? `${s} ${n} (needs ${a0 - n} more)` : n > a1 ? `${s} ${n} (needs ${n - a1} fewer)` : `${s} ${n}`
+    const secao = (s: string, n: number): string => { const [b0, b1] = s === SECOES_DO_FILME_CURTO[SECOES_DO_FILME_CURTO.length - 1] ? ALVO_DO_FIM_2512 : [a0, a1]; return n < b0 ? `${s} ${n} (needs ${b0 - n} more)` : n > b1 ? `${s} ${n} (needs ${n - b1} fewer)` : `${s} ${n}` }
     const falta = limites.min - total, sobra = total - limites.max // ESCRITOR-TENTATIVAS-2512: quanto falta no filme inteiro, com uma folga de 2 palavras, e a conta certa de cada fala
     const conta = falasDoRaw2512(raw).map((f) => `"${f}" has ${palavras(f)}`).join('; ')
     return `${!conta ? '' : falta > 0 ? `The film is ${falta} word${falta === 1 ? '' : 's'} short: add at least ${falta + 2} words in total. ` : sobra > 0 ? `The film is ${sobra} word${sobra === 1 ? '' : 's'} too long: remove at least ${sobra}. ` : ''}` +
       (conta ? `The real count of your lines: ${conta}. ` : '') + `Your film has ${total} spoken words: ${SECOES_DO_FILME_CURTO.map((s, i) => secao(s, ps[i] ?? 0)).join(', ')}. Words are counted by the spaces between them, so a contraction counts as one word. ` +
-      `Every shot needs ${a0} to ${a1} words in its lines together, and the whole film ${SECOES_DO_FILME_CURTO.length * a0} to ${SECOES_DO_FILME_CURTO.length * a1}. ` +
+      `Every shot needs ${a0} to ${a1} words in its lines together, except the last one, which needs ${ALVO_DO_FIM_2512[0]} to ${ALVO_DO_FIM_2512[1]}, and the whole film ${NO_FILME_2512([a0, a1])}. ` +
       `Rewrite the whole JSON with the same story, the same speakers and the same shots, changing only the lines so that every shot fits, and write the new count in "words".`
   }
+  if (motivo === 'fim_longo') return `The line of the last shot is too long to be spoken before the film ends: "${limpa(falante, FALA_MAX)}". Rewrite the lines of ${SECOES_DO_FILME_CURTO[SECOES_DO_FILME_CURTO.length - 1]} with ${ALVO_DO_FIM_2512[0]} to ${ALVO_DO_FIM_2512[1]} short everyday words that close the story, and keep ${limites.alvo[0]} to ${limites.alvo[1]} words in each of the other shots, ${NO_FILME_2512(limites.alvo)} in the whole film. Answer with the whole JSON, the same story and the same speakers, and write the count of every shot in "words".` // FIM-COM-FOLGA-2512
   const quem = falante ? `"${limpa(falante, 60)}"` : 'One speaker'
   const porque = motivo === 'muitos' ? 'Exactly one character speaks in the whole film: keep the one the idea is about and give every line to it.' // KINEO-BICHO-FALA-2412
     : motivo === 'nome' || motivo === 'falantes' ? 'Every speaking character needs its own label made of letters only: no number, no title, no article, and two characters never share a label.'
@@ -547,15 +558,25 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'
+  let guardado: { script: string; dialogo: Dialogo2511; marcas: number } | null = null // FIM-COM-FOLGA-2512: o roteiro bom de fim comprido; se a nova tentativa não melhorar, é ele que sai
+  const entrega = (r: { script: string; dialogo: Dialogo2511; marcas: number }) => { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
   for (let vez = 1; vez <= MAX_TENTATIVAS_2512; vez++) {
     const resta = vez === 1 ? prazo : Math.floor(prazo - (agora() - t0)) // a 2ª só com o que sobrou do MESMO prazo (o T3 não muda)
     if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break
     tentativas = vez
     let raw: string | null = null
     try { raw = await args.chamar({ model: AI_TEXT_MODELS.writer, temperature: 0.7, max_tokens: 700, response_format: formato, messages: mensagens }, resta) } catch { raw = null }
+    if (guardado && typeof raw !== 'string') break
     if (typeof raw !== 'string') { ultimo = 'chamada'; if (vez === 1) motivo1 = 'chamada'; break }
     const r = ler(raw)
-    if ('script' in r) { marcas = r.marcas; return { script: r.script, dialogo: r.dialogo, relato: relato(true, null, r.dialogo), recusados } }
+    if ('script' in r) {
+      const fim = guardado || vez === MAX_TENTATIVAS_2512 ? null : fimComprido2512(r.dialogo, args.segundos)
+      if (!fim) return entrega(guardado && fimComprido2512(r.dialogo, args.segundos) ? guardado : r)
+      guardado = r // UMA tentativa a mais, só para encurtar o fim
+      mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: pedidoDeAcerto2511(raw, 'fim_longo', fim, limites) }]
+      continue
+    }
+    if (guardado) break
     recusados.push(raw)
     ultimo = r.motivo
     if (vez === 1) motivo1 = r.motivo
@@ -563,5 +584,6 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     if (vez >= 2 && !(MOTIVOS_DE_TAMANHO_2511 as readonly string[]).includes(String(r.motivo))) break // ESCRITOR-TENTATIVAS-2512: a 3ª e a 4ª só para o tamanho
     mensagens = [...pedido, { role: 'assistant', content: raw }, { role: 'user', content: pedidoDeAcerto2511(raw, String(r.motivo), r.falante, limites) }]
   }
+  if (guardado) return entrega(guardado)
   return { script: null, dialogo: null, relato: relato(false, ultimo, null), recusados }
 }
