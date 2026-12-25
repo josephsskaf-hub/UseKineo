@@ -105,18 +105,22 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
 export const ESTILO_DE_OUTRA_COISA_2512: 'off' | 'public' = 'public'
 const JANELAS_DE_OUTRA_COISA_2512: readonly RegExp[] = (() => {
   const _ = String.raw`[ \t]+`, D = String.raw`(?![\p{L}\p{N}])`, A = String.raw`(?<![\p{L}\p{N}])`
-  const LEGENDA = String.raw`(?:closed[ \t]+captions?|sub-?titles?|captions?|lower[- ]thirds?|end[ \t]+(?:cards?|screens?)|call[- ]to[- ]action|cta)`
+  const LEGENDA = String.raw`(?:closed[ \t]+captions|sub-?titles|captions|lower[- ]thirds?|end[ \t]+(?:cards?|screens?)|call[- ]to[- ]action|cta)`
   const JEITO = String.raw`(?:synchroni[sz]ed|synced|karaoke(?:[- ]style)?|tiktok[- ]style|dynamic|bold|big|large|small|on[- ]?screen|word[- ]by[- ]word|kinetic|pop[- ]?up|colou?rful|yellow|white|modern|clean|smooth|burned[- ]in|highlighted|stylish|elegant|english)`
   /** Quem é animado é o filme: "Style: animated", "make it animated". */
   const ANTES = String.raw`(?<!(?:styles?|looks?|visuals?|genre|format|type|mode|aesthetic)[ \t]*[:=–-][ \t]*(?:[\p{L}\p{N}-]+[ \t]+){0,3})(?<!(?:it|be|is|are|being|fully|all|everything)[ \t]+)`
   /** A legenda é o filme ("animated caption video") ou é outro campo de um pedido em lista ("animated Subtitles: yes"). */
   const DEPOIS = String.raw`(?![ \t]*[:=])(?![ \t]+(?:of|messages?|stor(?:y|ies)|videos?|films?|movies?|shorts?|series|episodes?|adventures?|styles?|art|games?|worlds?|characters?|reels?|clips?|ads?)${D})`
+  /** O que se manda criar é o filme: "Create a caption animation where the letters fly away". "Create a documentary with animated captions" passa. */
+  const CRIAR = String.raw`(?<!(?:create|creates|creating|make|makes|making|design|generate|produce|build|draw|animate|turn|want|need)[ \t]+(?:(?!(?:with|using|featuring|including|plus|and|add)(?![\p{L}\p{N}]))[^ \t\n.,;:!?]+[ \t]+){0,5})`
+  /** Depois da legenda a frase acaba, ou só diz onde e em que língua ela aparece. */
+  const ACABA = String.raw`(?=[ \t]*(?:[.,;!?)\n]|$)|[ \t]+(?:in[ \t]+(?:english|spanish|french|german|italian|portuguese|russian|arabic|hindi|all[ \t]+languages|white|yellow|bold)|on[ \t]+(?:the[ \t]+)?screen|at[ \t]+the[ \t]+(?:bottom|top|end|start|beginning)|throughout|(?:letter|line|word)[ \t]+by[ \t]+(?:letter|line|word))${D})`
   return [
     // en: "animated subtitles", "animated and synchronized captions", "caption animation", "smooth animation on the captions", "captions should be animated", "captions: large, animated"
-    String.raw`${A}${ANTES}animated(?:${_}and)?${_}(?:${JEITO}(?:,?[ \t]+and[ \t]+|,?[ \t]+)){0,4}${LEGENDA}${D}${DEPOIS}`,
-    String.raw`${A}${LEGENDA}${_}animations?${D}${DEPOIS}`,
-    String.raw`${A}animations?${_}(?:for|on|in)${_}(?:(?:the|my|our|your|all)${_})?(?:${JEITO}${_}){0,2}${LEGENDA}${D}`,
-    String.raw`${A}${LEGENDA}${_}(?:that${_})?(?:are|is|should${_}be|must${_}be|to${_}be)${_}(?:fully${_})?animated${D}(?!${_}(?:characters?|stor(?:y|ies)|films?|videos?)${D})`,
+    String.raw`${CRIAR}${A}${ANTES}animated(?:${_}and)?${_}(?:${JEITO}(?:,?[ \t]+and[ \t]+|,?[ \t]+)){0,4}${LEGENDA}${D}${DEPOIS}${ACABA}`,
+    String.raw`${CRIAR}${A}(?:sub-?title|caption)s?${_}animations?${D}${DEPOIS}${ACABA}`,
+    String.raw`${CRIAR}${A}animations?${_}(?:for|on|in)${_}(?:(?:the|my|our|your|all)${_})?(?:${JEITO}${_}){0,2}${LEGENDA}${D}${ACABA}`,
+    String.raw`${A}${LEGENDA}${_}(?:that${_})?(?:are|is|should${_}be|must${_}be|to${_}be)${_}(?:fully${_})?animated${D}${ACABA}`,
     String.raw`${A}(?:sub-?titles?|captions?)[ \t]*[:(][ \t]*(?:${JEITO},[ \t]*){0,3}animated(?=[ \t]*(?:[.,;)\n]|$))`,
     String.raw`${A}(?:sub-?titles?|captions?)${_}animated${_}(?:word|line|letter)${D}`,
     // en: a passagem de cena e o movimento de câmera
@@ -131,12 +135,12 @@ const JANELAS_DE_OUTRA_COISA_2512: readonly RegExp[] = (() => {
   ].map((p) => new RegExp(p, 'giu'))
 })()
 /** O pedido diz, com as próprias palavras e sem negar, que quer imagem real. */
-const FALA_EM_REALISMO_2512 = /(?<![\p{L}\p{N}])(?<!(?:no|not|non|isn['’]t|without|never|avoid|less|sem|não|nao|sin|sans|pas|ohne|nicht|kein\p{L}*|не|без)[ \t-]+(?:[\p{L}'’-]+[ \t]+){0,2})(?:(?:ultra|hyper|photo)[- ]?real(?:istic|ism)?|realistic(?:ally)?|realism|live[- ]action|real[ \t-]+(?:life|world|people|persons?|footage|humans?|faces?|places?)|documentar(?:y|ies)|(?:ultra|hiper|foto)?r?realista|fotorrealismo|document[aá]rio|documental|personas reales|pessoas reais|(?:photo)?réaliste|documentaire|(?:foto)?realistisch\p{L}*|doku(?:mentarfilm|mentation)?|(?:фото)?реалистичн\p{L}*|документальн\p{L}*)(?![\p{L}\p{N}])/iu
+const FALA_EM_REALISMO_2512 = /(?<![\p{L}\p{N}])(?<!(?:no|not|non|isn['’]t|without|never|avoid|less|sem|não|nao|sin|sans|pas|ohne|nicht|kein\p{L}*|не|без)[ \t-]+(?:[\p{L}'’-]+[ \t]+){0,2})(?:(?:ultra|hyper|photo)[- ]?real(?:istic|ism)?|realistic[ \t]+(?:styles?|visuals?|footage|people|humans?|persons?|faces?|eyes|looks?|imagery|images?|scenes?|shots?|videos?|films?|movies?|cinematic|cinematography|documentar(?:y|ies)|live[- ]action)|realism|live[- ]action|real[ \t-]+(?:life|world|people|persons?|footage|humans?|faces?|places?)|documentar(?:y|ies)|(?:ultra|hiper|foto)?r?realista|fotorrealismo|document[aá]rio|documental|personas reales|pessoas reais|(?:photo)?réaliste|documentaire|(?:foto)?realistisch\p{L}*|doku(?:mentarfilm|mentation)?|(?:фото)?реалистичн\p{L}*|документальн\p{L}*)(?![\p{L}\p{N}])/iu
 /** Qualquer outro sinal de que a imagem é feita à mão ou no computador. */
 const OUTRO_DESENHO_2512 = /illustrat|water-?colou?r|paint|sketch|\bdraw|doodle|white-?board|stick[- ]?(?:man|men|figure)|puppet|\bpaper|clay|pixel|comic|story-?book|fairy|\b[23]-?d\b|\bcgi\b|render|mascot|\btoys?\b|plush|felt\b|origami|vector|motion[- ]graphic|infographic|explainer|stylized|stylised|desenh|dibuj|dessin|zeichn|gezeichnet|ilustra|aquarel|acuarel|pintura|рису|нарисован|акварел|кукол|marionet|fantoche|títere/iu
 /** O texto sem as janelas em que "animado" não fala do filme. Sem elas, sem pedido de realismo ou com outro sinal de desenho: o mesmo texto. */
 export function semEstiloDeOutraCoisa2512(texto: string, modo: 'off' | 'public' = ESTILO_DE_OUTRA_COISA_2512): string {
-  if (modo !== 'public' || !FALA_EM_REALISMO_2512.test(texto) || OUTRO_DESENHO_2512.test(texto)) return texto
+  if (modo !== 'public' || !FALA_EM_REALISMO_2512.test(texto) || OUTRO_DESENHO_2512.test(texto.replace(JANELA_NEGADA_RE, ' '))) return texto
   return JANELAS_DE_OUTRA_COISA_2512.reduce((t, re) => t.replace(re, ' '), texto)
 }
 
