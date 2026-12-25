@@ -5,7 +5,7 @@ const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. */
-export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null } = {}) {
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null } = {}) {
   const log = { pushes: [], events: [], sessao: new Map(), local }, estados = new Map(), deps = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
   const chave = () => cur + '#' + idx++
@@ -28,7 +28,10 @@ export function abrir({ saldo = 200, local = new Map(), credito = null, conta = 
     'next/navigation': { useRouter: () => ({ push: u => log.pushes.push(u), replace: u => log.pushes.push(u), prefetch() {} }), usePathname: () => caminho, useSearchParams: () => new URLSearchParams() },
     '@/lib/supabase/client': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, channel: () => ({ on() { return this }, subscribe() { return this } }), removeChannel() {}, ...(banco ? { from: banco } : {}) }) },
     '@/components/SiteSettingsMenu': { __esModule: true, default: () => null } }, fontes)
+  // `campo`: a caixa de verdade, com o que a pessoa digitou antes de a página acordar. Como no React, o primeiro desenho não mexe nela e os seguintes impõem o valor do estado.
+  let campoLigado = false
   const expandir = (no, p) => {
+    if (campo && no?.type === 'textarea' && no.ref) { no.ref.current = campo; if (campoLigado) campo.value = no.props.value; campoLigado = true }
     if (no == null || typeof no !== 'object') return no
     if (Array.isArray(no)) return no.map((n, i) => expandir(n, p + '.' + (n?.key ?? i)))
     if (typeof no.type === 'function') { const s = [cur, idx]; cur = p + '/' + no.type.name; idx = 0; const fora = no.type(no.props), aqui = cur; [cur, idx] = s; return expandir(fora, aqui) }

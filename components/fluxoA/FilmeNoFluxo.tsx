@@ -163,15 +163,14 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     advanced.generate()
   }
 
-  /** Na tela única um clique gera. Texto escrito antes de a página acordar está só no campo: ele entra no estado e o mesmo clique segue. */
-  const doCampo = useRef<string | null>(null)
+  /** Na tela única um clique gera. */
   function gerarOuDizer() {
-    const noCampo = c.caixa.current?.value ?? ''
+    if (advanced.blocked || c.checkingAccount) return
     if (temTexto) gerar()
-    else if (noCampo.trim()) { doCampo.current = noCampo; escrever(noCampo) }
     else { setFalta(true); c.caixa.current?.focus() }
   }
-  useEffect(() => { if (doCampo.current === null) return; doCampo.current = null; if (temTexto) gerar() }) // eslint-disable-line react-hooks/exhaustive-deps -- só depois do clique acima
+  /** Texto escrito antes de a página acordar está só no campo: entra no estado logo que ela acorda, antes que outro desenho o apague. */
+  useEffect(() => { const noCampo = c.caixa.current?.value ?? ''; if (!c.texto && noCampo.trim()) escrever(noCampo) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- só ao acordar
 
   const roteiro = !VIVO && etapa === 'script'
   useAlturaDoCampo(c.caixa, c.texto, etapa)
@@ -218,13 +217,15 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
     onChange={e => escrever(e.target.value)}
-    onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro || VIVO) gerar(); else seguir() } }} />
+    onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
   const avisos = <>
     {longe && <p className="fa-suave" aria-live="polite">{c.texto.trim().length} / {c.limiteMax}</p>}
     {c.aviso && <p className="fa-aviso" role="alert">{c.aviso}</p>}
     {c.dica && <p className="fa-suave" role="status" data-roteiro-dica="">{c.dica}</p>}
   </>
+  // Trocar Film e Cartoon pode mudar a voz, e o seletor dela está fechado: o aviso aparece junto da caixa.
+  const avisoDaVoz = VIVO ? propDoSeletor(c.filmVoicePicker, 'notice') : null
   const mudou = modoGratis && !c.firstFilmFree && !c.checkingAccount && !c.aviso && <p className="fa-suave" role="status" data-cx-gratis-aviso="">{t('This idea asks for a longer film, so it uses credits. Your free film is 15 s.')}</p>
   const opcoes = <Ajustes ajustes={ajustes} extra={modoGratis ? undefined : advanced.panel} aoAbrirMais={() => { setUsouAjustes(true); advanced.open() }}
     antes={modoGratis ? <button type="button" data-cx-avancado="" onClick={() => { setAvancado(true); void trackEvent(ATIVACAO_EVENTO_AVANCADO, { has_text: temTexto }) }}>{t(`${c.duracao} s`)} · {t('Advanced options')}</button> : undefined} />
@@ -256,6 +257,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
           <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
         </>}>{campo}{opcoes}</CaixaDaIdeia>
         {avisos}
+        {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}</p>}
         {mudou}
         {linhaDaOferta}
         <div className="fa-acoes"><GoogleNoTopo c={c} /></div>
