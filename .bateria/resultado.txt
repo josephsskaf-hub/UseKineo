@@ -1,0 +1,43 @@
+execucao 51847727384 · tipos success
+
+## RESUMO
+total 49 · verdes 24 · novos 0 · vermelhos nos dois 25 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-motor-15s-1510.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-parser-voice-1510.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-meta95-ideia-1910.mjs
+test-personagens-falam-tela-2511.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-escritor-de-dialogo-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-k4-faixa-teto-0511.mjs
+test-modelos-openai-inventario-1410.mjs
+test-regua-35-60-90-1410.mjs
+test-primeiro-filme-1310.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
