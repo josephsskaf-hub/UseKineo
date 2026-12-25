@@ -80,7 +80,7 @@ const m = C.RENDER_TIME_MEDIDO
 ok(C.RENDER_TIME_TYPICAL === 'Usually 4–8 minutes' && C.RENDER_TIME_RANGE === '4–8 min', 'T: a frase é "Usually 4–8 minutes"')
 ok(m.porMotor.every((e) => e.medianaMin >= 4 && e.medianaMin <= 8) && m.p75Min <= 8, 'T: as medianas por motor e o p75 cabem em 4–8 min')
 ok(m.porMotor.reduce((s, e) => s + e.filmes, 0) === m.filmes, 'T: os filmes por motor somam o total medido')
-ok(C.renderTimeAnswer().includes('Usually 4–8 minutes') && C.renderTimeAnswer().includes(`${m.filmes} customer films`), 'T: a resposta cita a medida')
+ok(C.renderTimeAnswer().includes('Usually 4–8 minutes') && C.renderTimeAnswer().includes(`${m.porMotor.filter((e) => C.renderTimeAnswer().includes(e.motor)).reduce((s, e) => s + e.filmes, 0)} customer films`), 'T: a resposta cita a medida, só dos motores que nomeia (test-telas-de-acordo-2512)')
 ok(!/Seedance 1\.5 film takes|5\.9 minutes/.test(ler('lib/growth/homeTextos.ts')), 'T: a home não diz mais Seedance 1.5 / 5,9 min')
 
 // F

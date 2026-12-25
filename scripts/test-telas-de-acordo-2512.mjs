@@ -48,7 +48,7 @@ async function check(overrides = {}) {
 
   // Ad screen: the visitor and the account read the same name, and the link example is a store anywhere.
   assert.ok(src(AD).includes("adsNota9Focus(entry ?? (moldura && guest ? 'product' : null))"), 'same title with and without an account')
-  assert.ok(/ 'https:\/\/…'\)\}/.test(src(AD_FORM)) && src(AD_FORM).includes('(some stores, like Amazon, block automatic reading)'))
+  assert.ok(/ 'https:\/\/your-store…'\)\}/.test(src(AD_FORM)) && src(AD_FORM).includes('(some stores, like Amazon, block automatic reading)'))
 
   // The home says the first film is free beside its button; no loose badge above the plans.
   assert.match(src(NOTICE), /return surface === 'home' \? null : <Aviso surface=\{surface\} \/>/)
