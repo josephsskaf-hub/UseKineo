@@ -1,0 +1,421 @@
+execucao 51858533612 · tipos success
+
+## RESUMO
+total 615 · verdes 389 · novos 10 · vermelhos nos dois 216 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-kling4-16x9-sem-h3-0612.mjs
+test-gemini-na-esteira-2511.mjs
+test-dialogo-vira-fala-2412.mjs
+test-k4-devolucao-1111.mjs
+test-short-plan-checkout-1712.mjs
+test-fatia-16s-sem-h3-0612.mjs
+test-fala-dos-personagens-2511.mjs
+test-trial-omni-0212.mjs
+test-final-shot-audit-1912.mjs
+test-acao-ate-o-fim-3011.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leva-rebase-2610.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-moderacao-1410.mjs
+test-motores-d1-2026-09-01.mjs
+test-multiformato-2026-09-02.mjs
+test-oferta-3h-0411.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-plan-fit.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-romance-adulto-1310.mjs
+test-s25-nota95-2026-10-06.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trilha-15s-1610.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-desenho-som-2110.mjs
+test-cena-recovery-3010.mjs
+test-contrato-classicos-1410.mjs
+test-bebe-que-fala-2010.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-clique-perdido.mjs
+test-done-workspace.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-meta95-personagem-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-reserva-h3-0611.mjs
+test-saida-regiao-2026-10-07.mjs
+test-trial-balance-bridge.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-filme-rapido-1710.mjs
+test-ancora-legenda-1410.mjs
+test-filme15-rosto-2610.mjs
+test-filme15-elenco-2610.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-cena-com-acao-1112.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-download-oferta-2810.mjs
+test-espera-retorno-1312.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-monumento-real-1310.mjs
+test-motores-saem-0511.mjs
+test-narracao-degrau.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-trial-best-activation.mjs
+test-verbatim-intocavel-2010.mjs
+test-vitrine-filmes-2610.mjs
+test-estorno-narracao-1310.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-folha-pagante-0311.mjs
+test-desenho-ficha-rota-0312.mjs
+test-avatar-fora-2026-09-28.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-kids-venda-2010.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-limit-purchase-fit.mjs
+test-mensagem-da-excecao-2026-09-08.mjs
+test-motores-dia-2026-09-22.mjs
+test-muro-primeiro-filme-0311.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-reserva-com-imagem-2011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-saida-barata-2026-09-06.mjs
+test-veo-desligado-1711.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-estilo-filme-ui-2511.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3-palavras-2026-09-15.mjs
+test-decisoes-preco-3110.mjs
+test-filme15-fiel-2610.mjs
+test-avulso-unico-3110.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-parceiro-eyebible-1410.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-repeticao-free15-1011.mjs
+test-restauracao-2026-09-09.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-sai-1111.mjs
+test-sujeito-cadeia-2411.mjs
+test-trial-watermark.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-ficha-sem-nome-2511.mjs
+test-banco-prova-2710.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-first-film-free-offer.mjs
+test-compra-sem-seedance-1111.mjs
+test-gpt-loja-2026-09-24.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-paid-upgrade-reason.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-refazer-gratis-2810.mjs
+test-resgate-402-2026-09-01.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sonda-motores-2311.mjs
+test-studio-series-review.mjs
+test-tomada-do-motor-2511.mjs
+test-verbatim-scene-plan.mjs
+test-botao-35s-0411.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-turbo-0511.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-local-business-ad-brief.mjs
+test-modal-credito-continuacao-0612.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-precos-clipes-kling25-1610.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-trial-repeat-before-checkout.mjs
+test-versao-60s-1310.mjs
+test-gemini-15s-publico-0212.mjs
+test-fim-inteiro-1112.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contador-voz-2026-09-28.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-h3max-motor-2026-10-13.mjs
+test-idiomas-15-2026-09-17.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-compra-avulsa-ui-2410.mjs
+test-duracao-colada-saldo-0411.mjs
+test-estreia-3110.mjs
+test-gpt-handoff.mjs
+test-juiz-still-1410.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motor-15s-1510.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-v1-2026-09-23.mjs
+test-refazer-cena-2710.mjs
+test-revisor-d-1411.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-prompt-limit.mjs
+test-velocidade-3011.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-letreiro-0611.mjs
+test-escrita-em-objeto-1112.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-juiz-estados-3010.mjs
+test-k4-gratis-20s-1711.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-last-setup-memory.mjs
+test-meta95-ideia-1910.mjs
+test-money-truth-contract.mjs
+test-motores-pausados-2026-09-15.mjs
+test-personagens-falam-tela-2511.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-botao-3110.mjs
+test-script-preflight.mjs
+test-site-novo-episodio-0712.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fala-no-ensaio-2611.mjs
+test-enche-silencio-2026-09-13.mjs
+test-gemini-ref-natural-3011.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-home-welcome-goal-router.mjs
+test-k4-faixa-teto-0511.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-laco-viral-2026-09-17.mjs
+test-meta95-assunto-1910.mjs
+test-parede-episodio-0712.mjs
+test-quadro-real-2026-09-02.mjs
+test-roteiro-curto-undo-2210.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-escritor-monumento-1310.mjs
+test-fala-para-cliente-2611.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-espiral-recusa-2026-09-01.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-kling4-16x9-sem-h3-0612.mjs
+  FALHA D3 execução real ON: Gemini 16:9 aceito guarda gemini2511.kling4 em 16:9 (queda assíncrona no /status em 16:9)
+  ok  D4 execução real ON: motor=kling4 em 16:9 devolve null (vai direto ao Kling 4 16:9, sem H3)
+  ok  D5 execução real ON: disjuntor motor=reserva continua lançando Kling4TrialRefusedError(0)
+  FALHA D6 execução real OFF: comportamento de 12ea25985 preservado byte a byte (lança Kling4TrialRefusedError)
+  FALHA D7 execução real ON com wire 9:16 acidental: validarReserva recusa e grava null (nunca vaza 9:16)
+  ok  mutante morto: M1 chave nasce public
+  ok  mutante morto: M2 off vaza true
+  ok  mutante morto: M3 internal vaza cliente externo
+  ok  mutante morto: M4 validador aceita t2v 9:16
+  ok  mutante morto: M5 validador aceita i2v com aspect_ratio 9:16
+  ok  mutante morto: M6 validador aceita H3
+  ok  mutante morto: M7 kling4Trial t2v ignora aspectRatio 16:9
+  ok  mutante morto: M8 kling4Trial referenciaUnica ignora aspectRatio 16:9
+  FALHA mutante morto: M9 rota 422 com chave ON volta a cair em H3
+  ok  mutante morto: M10 rota aceito ON esquece de guardar reserva 16:9
+
+Resumo kling4-16x9-sem-h3-0612: 18 ok · 5 falha(s) · 9/10 mutantes mortos
+
+Falhas: [
+  'D2 execução real ON: recusa 422 no Gemini 16:9 devolve null (cai no Kling 4 16:9, ZERO H3)',
+  'D3 execução real ON: Gemini 16:9 aceito guarda gemini2511.kling4 em 16:9 (queda assíncrona no /status em 16:9)',
+  'D6 execução real OFF: comportamento de 12ea25985 preservado byte a byte (lança Kling4TrialRefusedError)',
+  'D7 execução real ON com wire 9:16 acidental: validarReserva recusa e grava null (nunca vaza 9:16)',
+  'mutante morto: M9 rota 422 com chave ON volta a cair em H3'
+]
+
+## test-gemini-na-esteira-2511.mjs
+FALHOU KINEO-GEMINI-NA-ESTEIRA-2511: o 499143ac vira byte a byte o pedido da nota 10; só a casa exata (cliente, nulo e 'off' = nenhum pedido ao Gemini); recusa no envio = o Kling 4 na hora; a recusa depois do envio, o prazo e a fila = UMA queda para o Kling 4 reference com a entrada guardada (três consultas juntas = um POST), o claim assinado troca e segue o Kling 4 de hoje; sem recibo ou dono sumido = a reserva de hoje; nenhum débito; o id antigo acha o filme; selo omni → kling4; 59/60 mutantes mortos.
+
+FALHOU R lançou: anotarRecusa2512 is not defined
+MUTANTE VIVO · lib/cinematic/geminiNaEsteira2511.ts (trecho não encontrado): if (r.status >= 400 && r.status < 500 && r.status !== 408) throw new GeminiRecus
+
+## test-dialogo-vira-fala-2412.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: a fala que dá certo segue, sem estorno
++ actual - expected
+
++ '[{"corpo":{"error":"The characters could not talk in this film, so we stopped it. Your credits were returned.","reason":"dialogue_not_possible","dialogueUnavailable":"engine","generationId":"gen","refunded":true,"refundConfirmed":true,"claimReleased":true,"retryable":false},"status":422},0,0,1]'
+- '["seguiu",1,0,0]'
+
+    at igual (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:14:35)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:141:48)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-dialogo-vira-fala-2412.mjs:187:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '[{"corpo":{"error":"The characters could not talk in this film, so we stopped it. Your credits were returned.","reason":"dialogue_not_possible","dialogueUnavailable":"engine","generationId":"gen","refunded":true,"refundConfirmed":true,"claimReleased":true,"retryable":false},"status":422},0,0,1]',
+  expected: '["seguiu",1,0,0]',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-k4-devolucao-1111.mjs
+  ok  D4 identidade inválida = false
+  ok  E1 08/11: os 5 cliques recusados por falta de saldo devolvem tudo ao dia (sobra US$ 0.00)
+  ok  F1 parâmetro novo com padrão TRUE (a regra vale assim que aplicar)
+  ok  F2 a de 3 parâmetros sai na MESMA transação, antes da nova (sem ambiguidade)
+  ok  F3 a regra das 24 h vem DEPOIS da trava por conta e da linha do dia (fecha os 2 cliques no mesmo segundo)
+  ok  F4 conta E aparelho, reservas de US$ 2,355 nas últimas 24 h
+  ok  F5 a devolução devolve ao DIA e marca a linha, sem zerá-la (as 24 h seguem contando); filme entregue no Kling 4 nunca devolve
+  ok  F6 só a service_role executa; tudo numa transação
+  ok  F7 conferência numa transação DESFEITA, com o ensaio de reserva, teto, casa, devolução e aparelho
+  ok  F8 desfazer volta a função de 3 parâmetros e tira a coluna
+  ok  mutante "recusa não devolve" é pego
+  FAIL mutante "4xx vira ambíguo" é pego
+  FAIL mutante "5xx também devolve" é pego
+  ok  mutante "recusa cobra US$ 2,355" é pego
+  ok  mutante "todo mundo passa p_cap_24h" é pego
+  ok  mutante "casa entra na regra" é pego
+  ok  mutante "teto_24h ignorado" é pego
+  ok  mutante "devolução aponta para outro pedido" é pego
+  ok  mutante "devolução lança" é pego
+  ok  mutante "regra antes da trava do dia" é pego
+  ok  mutante "padrão FALSE" é pego
+  ok  mutante "devolução zera a linha" é pego
+  ok  mutante "conferência sem rollback" é pego
+
+39 ok · 2 falha(s)
+
+## test-short-plan-checkout-1712.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+4 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-short-plan-checkout-1712.mjs:86:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 4,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fatia-16s-sem-h3-0612.mjs
+  ok  mutante morto: M2 off deixa passar porta
+  ok  mutante morto: M3 antifraude barradoNaTrava vaza
+  ok  mutante morto: M4 1:1 vaza na porta (kids 1:1)
+  ok  mutante morto: M5 kids grátis vaza na porta
+  ok  mutante morto: M6 ritmo ignora teto 16,5 s
+  ok  mutante morto: M7 ritmo acelera de novo quem já está em 1,08x
+  ok  mutante morto: M8 16:9 perde upright
+  ok  mutante morto: M9 16:9 troca aspect_ratio por 9:16
+  ok  mutante morto: M10 ensaio ignora modo off
+  FALHA mutante morto: M11 rota 16:9 volta a guardar kling4_reserva 9:16
+  FALHA mutante morto: M12 rota 16:9 pula limpeza nome2511 e vaza Elon Musk
+
+--- ENSAIO SEM GASTO (texto curto de cada cena) ---
+  cena 1 (240 chars): Photoreal film. Wide shot of the 1872 wooden sailing brigantine Mary Celeste drifting through dense Atlantic fog at dawn, canvas sails slack, no readable text. no readable text, letters, numbers, labels or signage Mouth closed, no speaking.
+  cena 2 (190 chars): Photoreal film. Medium tracking shot across the empty weathered wooden deck of the 1872 sailing ship with slack ropes and empty lifeboat davits, misty ocean waves. Mouth closed, no speaking.
+  cena 3 (196 chars): Photoreal film. Dim 1872 wooden captain cabin with brass compass, oil lamp, open blank logbook and untouched meal on the wooden table as faint vapor rises from the hold. Mouth closed, no speaking.
+
+Resumo fatia-16s-sem-h3-0612: 22 ok · 4 falha(s) · 10/12 mutantes mortos
+
+Falhas: [
+  'D2 execução real: 16:9 recusado (422) no Gemini lança Kling4TrialRefusedError (nunca cai em Kling 4 9:16)',
+  'D4 execução real: 16:9 aceito aplica papelDoNome2511 + semFamosoNoTextoDoMotor2511 no cabeçalho e grava gemini2511.kling4 = null',
+  'mutante morto: M11 rota 16:9 volta a guardar kling4_reserva 9:16',
+  'mutante morto: M12 rota 16:9 pula limpeza nome2511 e vaza Elon Musk'
+]
+
+## test-fala-dos-personagens-2511.mjs
+<anonymous_script>:213
+        const job = await submitGeminiTrialVideo(entrada2511, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++; }, onRecusa: anotarRecusa2512 });
+                                                                                                                                                                           ^
+
+ReferenceError: anotarRecusa2512 is not defined
+    at tentarGemini2511 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:185:21), <anonymous>:213:172)
+    at async eval (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:185:21), <anonymous>:239:29)
+    at async rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:185:15)
+    at async suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:188:15)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-fala-dos-personagens-2511.mjs:318:1
+
+Node.js v24.24.0
+
+## test-trial-omni-0212.mjs
+FALHOU KINEO-TRIAL-OMNI-0212: grátis de 15 s sem foto → Omni t2v; com a imagem-chave → Omni i2v; com a referência → Omni reference (nota 10, byte a byte); erro de API (4xx no envio, FAILED/422, API fora depois do prazo + extra) → UMA queda para o Kling 4 com a entrada guardada e o evento; prazo → NÃO troca até os tetos (fila 15 min, rodando/ilegível 30 min: cancela o Gemini e cai); um soluço não paga dois motores (consulta repetida); o pago e o crédito intactos; selo honesto; US$ 1,2285 por filme; 50/51 mutantes mortos.
+
+FALHOU lançou: ReferenceError: anotarRecusa2512 is not defined |     at tentarGemini2511 (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-trial-omni-0212.mjs:244:23), <anonymous>:131:184) |     at async eval (eval at rodar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-trial-omni-0212.mjs:244:23), <anonymous>:239:29)
+MUTANTE VIVO · app/api/generate-video-cinematic/route.ts (trecho não encontrado): await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY
+
+## test-final-shot-audit-1912.mjs
+photoreal 15 s: 8 conflicts observed, 8 safe corrections, 8 controls unchanged
+animated3d 15 s: 8 conflicts observed, 8 safe corrections, 8 controls unchanged
+OK: 22 ambiguous cases, 10 PT/ES corrections, 40 editor and brief controls
+OK: 100 cross-role variations including non-human subjects
+OK: 5 independent beats, 5 dependent or ambiguous contexts
+OK: 40 long Film and Cartoon cases with a simulated second reviewer
+OK: 40 additional detail cases in timed Film and Cartoon blocks
+
+evalmachine.<anonymous>:121
+            const job = await submitGeminiTrialVideo(simples0212.entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { kling4Posts++; ctxDespacho().totalPosts++; }, onRecusa: anotarRecusa2512 }, simples0212.model);
+                                                                                                                                                                                       ^
+
+ReferenceError: anotarRecusa2512 is not defined
+    at tentarGemini2511 (evalmachine.<anonymous>:121:184)
+    at async send (file:///home/runner/work/UseKineo/UseKineo/scripts/test-final-shot-audit-1912.mjs:321:3)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-final-shot-audit-1912.mjs:334:93
+
+Node.js v24.24.0
+
+## test-acao-ate-o-fim-3011.mjs
+FAIL
+A2 lib/kling4Trial.ts mudou (preso pelo recibo do test-k4-despacho-0211)
