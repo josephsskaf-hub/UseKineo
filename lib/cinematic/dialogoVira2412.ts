@@ -5,11 +5,14 @@
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
-import { fichaDoFilhote2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { fichaDoFilhote2512, formaDeGente2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { DOIS_COM_BICHO_2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
+
+import { aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
+import { NUMEROS_TECNICOS_2512, semItensNumerados2512 } from '@/lib/cinematic/numerosTecnicos2512'
 
 export const DIALOGO_VIRA_2412_VERSAO = 'dialogo_vira_fala_2412_v1'
 
@@ -19,6 +22,7 @@ const NAO_IDADE = '(?![\\s-]*(?:old|of\\s+age|years?|yrs?|y\\.?\\s*\\/?\\s*o)(?!
 const DEPOIS_DE_PESSOA = '(?<!(?<![\\p{L}])(?:of|at|is|was|am|are|be|being|aged?|turn(?:s|ed|ing)?|acts?|looks?|just|only|barely|about|almost|nearly|[\'’](?:s|m|re))\\s*)'
 const FILME = '(?=\\s+(?:[\\p{L}-]+\\s+){0,2}(?:video|film|movie|short|reel|clip|animation|cartoon|teaser|trailer|commercial|ad)s?(?![\\p{L}]))'
 const PRODUCAO: readonly RegExp[] = [
+  ...NUMEROS_TECNICOS_2512, // "15 seconds", "Step 1", "Top 5 reasons", "Folge 1"
   /(?<![\p{L}\p{N}])[2-8]-?[dk](?![\p{L}\p{N}])/giu, // 2D, 3D, 4K, 8K
   /(?<![\p{N}.:])\d{1,2}:\d{1,2}(?![\p{N}:])/gu, // 9:16, 0:15
   new RegExp('(?<![\\p{L}\\p{N}.,])\\d{1,3}\\s*(?:-|–|—|to)\\s*\\d{1,3}\\s*(?:seconds?|secs?|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 0-3 sec, 0–3s
@@ -31,7 +35,7 @@ const PRODUCAO: readonly RegExp[] = [
   /(?<=(?<![\p{L}])(?:in|into)\s+)\d{1,2}\s+(?:scenes|shots|parts|clips)(?![\p{L}])/giu, // in 4 scenes
 ]
 export function semNumerosDeProducao2412(texto: unknown): string {
-  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), typeof texto === 'string' ? texto : '')
+  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), semItensNumerados2512(typeof texto === 'string' ? texto : ''))
 }
 
 // ── 2. inglês com enfeite: emoji, marcador, seta e a palavra emprestada de sempre ("café") não mudam a língua. Fechado: nome com acento, número ou letra em
@@ -64,8 +68,9 @@ export const podeSerMenor2412 = (trecho: string, ideia = '', papel = ''): boolea
   return new RegExp(depois + TALVEZ_MENOR, 'iu').test(ideia)
 }
 /** Idade de menor escrita como aniversário, série ou ano de nascimento: "her sixteenth birthday", "in her 10s", "born in 2012". */
+// O aniversário mora em aniversarioDeMenor2512 (idadePresa2512.ts), que sabe de quem ele é.
 export const idadePorOutroCaminho2412 = (texto: string): boolean => {
-  if (/(?<![\p{L}])(?:thirteenth|fourteenth|fifteenth|sixteenth|seventeenth)\s+(?:birthday|year)|(?<![\p{L}\p{N}])(?:his|her|their|my|early|mid|late)[\s-]+(?:10|1[1-7])s(?![\p{L}\p{N}])/iu.test(texto)) return true
+  if (/(?<![\p{L}])(?:thirteenth|fourteenth|fifteenth|sixteenth|seventeenth)\s+year|(?<![\p{L}\p{N}])(?:his|her|their|my|early|mid|late)[\s-]+(?:10|1[1-7])s(?![\p{L}\p{N}])/iu.test(texto)) return true
   const limite = new Date().getUTCFullYear() - 18
   return [...texto.matchAll(/(?<![\p{L}])born\s+(?:[\p{L}]+\s+){0,3}?(?:\d{1,2},?\s+)?(20\d\d)(?![\p{N}])/giu)].some((m) => Number(m[1]) >= limite)
 }
@@ -141,6 +146,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   if (elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
   if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
+  if (elenco.some((q) => q.tipo === 'humano' || formaDeGente2512(q.nucleo)) && formas.some((f) => idadePresaAPessoa2512(semNumerosDeProducao2412(f)) || idadeDeOutraEscrita2512(f) || aniversarioDeMenor2512(f))) return { motivo: 'menor' } // IDADE-PRESA-A-PESSOA-2512
   if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
