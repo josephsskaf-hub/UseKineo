@@ -103,6 +103,40 @@ async function rodar(fontes = {}, so = null) {
     await nova.clicar(gerarBotao, 'Generate'); await antiga.clicar(gerarBotao, 'Generate')
     checa('pedido igual ao da tela de antes: ' + JSON.stringify(q), nova.log.pushes.length === 1 && nova.log.pushes[0].replace(/[0-9a-f-]{36}/g, 'ID') === antiga.log.pushes[0].replace(/[0-9a-f-]{36}/g, 'ID'))
   }
+  if (caso('qualidade')) {
+    // QUALIDADE-NUMA-FERRAMENTA-2512 — motor e imagem numa ferramenta só, na linha, com o preço que o botão mostra.
+    const PRO = { credits: 900, entitlementsResolved: true, hasPaid: true, isStudio: true, filmsDelivered: 3, plan: 'pro', trial: null }
+    const conta = async (hd, q = {}) => {
+      const t = await montar({ ideia: TEXTO, duration: '60', ...q }, { credito: { ...PRO, ...(hd ? { hd1080: true } : {}) } }), antes = globalThis.fetch
+      globalThis.fetch = async url => String(url) === '/api/me/credits' ? { ok: true, status: 200, json: async () => ({ internal: false, h3max: true, s25Liberado: false, plan: 'pro' }) } : antes(url)
+      await abre(t)
+      return t
+    }, abre = async t => { t.achar(com('data-cx-chip', 'qualidade'))[0]?.props.onClick({ currentTarget: { focus() {} } }); await t.assentar() }
+    const E = abrir({ fontes }).m('lib/create/motorOpcional'), linha = (t, k) => t.texto(t.um(com('data-studio-engine', k), k)), numero = s => (s.match(/(\d+) credits/) ?? [])[1]
+    const t = await conta(true)
+    checa('a qualidade está na linha, fora de More', dentro(t.um(classe('fa-linha'), 'linha'), com('data-cx-chip', 'qualidade')).length === 1 && t.achar(com('data-cx-chip', 'motor')).length === 0)
+    if (erros.length) return erros
+    checa('o Standard mostra o preço do botão', numero(linha(t, 'seedance')) === String(E.custoDoMotor('seedance', 60)) && botao(t).endsWith(numero(linha(t, 'seedance')) + ' credits'))
+    checa('o 1080p custa o dobro', numero(t.texto(t.um(com('data-studio-hd', '1080'), '1080p'))) === String(2 * E.custoDoMotor('seedance', 60)))
+    await t.clicar(com('data-studio-hd', '1080'), '1080p')
+    checa('escolher 1080p muda o botão e a ferramenta', botao(t).endsWith(2 * E.custoDoMotor('seedance', 60) + ' credits') && t.texto(t.um(com('data-cx-chip', 'qualidade'), 'Quality')) === '1080p picture')
+    await abre(t); await t.clicar(com('data-studio-engine', 'seedance'), 'Standard')
+    checa('voltar ao Standard volta ao preço dele', botao(t).endsWith(' ' + E.custoDoMotor('seedance', 60) + ' credits') || botao(t).endsWith('video' + E.custoDoMotor('seedance', 60) + ' credits'))
+    await abre(t); await t.clicar(com('data-studio-hd', '1080'), '1080p'); await abre(t)
+    checa('o Kling aparece com o nome dele', t.achar(com('data-studio-engine', 'hollywood')).length === 1 && /Kling/.test(linha(t, 'hollywood')))
+    await t.clicar(com('data-studio-engine', 'hollywood'), 'Kling')
+    checa('escolher o Kling desliga o 1080p e o pedido vai com ele', /Kling/.test(t.texto(t.um(com('data-cx-chip', 'qualidade'), 'Quality'))))
+    await abre(t)
+    checa('com o Kling escolhido o 1080p continua na lista, desmarcado', t.achar(com('data-studio-hd', '1080')).map(b => b.props['aria-pressed']).join() === 'false')
+    if (erros.length) return erros
+    await t.clicar(gerarBotao, 'Generate')
+    checa('o pedido leva o motor escolhido, sem 1080p', sai(t).searchParams.get('engine') === 'hollywood' && !sai(t).searchParams.get('hd'))
+    const v = await conta(true); await v.clicar(com('data-studio-engine', 'hollywood'), 'Kling'); await abre(v)
+    await v.clicar(com('data-studio-hd', '1080'), '1080p'); await v.clicar(gerarBotao, 'Generate')
+    checa('do Kling para o 1080p: volta ao Standard com a imagem', sai(v).searchParams.get('engine') !== 'hollywood' && sai(v).searchParams.get('hd') === '1080')
+    const s = await conta(false)
+    checa('conta sem a opção não vê o 1080p, e vê o motor', s.achar(com('data-studio-hd')).length === 0 && s.achar(com('data-studio-engine')).length >= 2)
+  }
   if (caso('visitante')) {
     const t = await montar({}, { visitante: true, conta: () => null, banco: () => { throw new Error('visitante leu o banco') } })
     checa('visitante: o primeiro filme é grátis no botão, sem número', botao(t) === 'First film free')
@@ -161,6 +195,11 @@ const css = ler('components/fluxoA/studioVivo.css').replace(/\/\*[\s\S]*?\*\//g,
 for (const regra of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) if (!/^\s*@|data-fa-tela=studio|\.sv-|data-formato|>span em/.test(regra[1])) falhas.push('estilo fora da tela única: ' + regra[1].trim())
 
 const MUTANTES = [
+  ['motor volta para dentro de More', 'qualidade', TELA, "valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO, naLinha: true", "valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO"],
+  ['Standard mantém o 1080p', 'qualidade', TELA, 'onClick={() => { hd?.escolher(false); c.escolherMotor(MOTOR_PADRAO); f() }}', 'onClick={() => { c.escolherMotor(MOTOR_PADRAO); f() }}'],
+  ['1080p some com outro motor', 'qualidade', SIMPLES, '...(hd1080Aberto ? { hd1080:', "...(hd1080Aberto && motor === 'seedance' ? { hd1080:"],
+  ['1080p mantém o Kling', 'qualidade', TELA, 'onClick={() => { c.escolherMotor(MOTOR_PADRAO); hd.escolher(true); f() }}', 'onClick={() => { hd.escolher(true); f() }}'],
+  ['preço do motor errado', 'qualidade', TELA, 'custoNoBotao(motor, segundos, c.kling4)', 'custoNoBotao(motor, 15, c.kling4)'],
   ['gerar vazio vai em frente', 'vazia', TELA, "else { setFalta(true); c.caixa.current?.focus() }\n  }\n  /** Texto", 'else gerar()\n  }\n  /** Texto'],
   ['dois cliques, dois pedidos', 'dois', SIMPLES, 'if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return', ''],
   ['trava presa ao texto novo', 'dois', SIMPLES, 'enviado.current.texto === t && ', ''],

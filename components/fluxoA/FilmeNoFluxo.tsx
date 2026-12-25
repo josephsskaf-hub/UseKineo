@@ -13,7 +13,9 @@ import { CAIXA_NOVA_CONFIANCA, CAIXA_NOVA_CONFIANCA_GRATIS, CAIXA_NOVA_PLACEHOLD
 import { publicStandardShortFilmLabel } from '@/lib/create/publicFilmControls1112'
 import type { FilmReference } from '@/lib/create/filmReference'
 import { LINHA_DO_FILME_GRATIS } from '@/lib/growth/filmeGratisNaCaixa'
-import { MOTOR_PADRAO } from '@/lib/create/motorOpcional'
+import { MOTOR_PADRAO, ROTULO_PADRAO, custoNoBotao, duracoesDoMotor, durationOnSwitch, kling4AoVivo } from '@/lib/create/motorOpcional'
+import { engineDisplayName } from '@/lib/enginePlanGate'
+import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
 import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
 import { capaZero, miniZero } from '@/lib/home/homeZeroCenas'
@@ -186,21 +188,35 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const seletorDeEstilo: Ajuste[] = c.filmStylePicker && !estiloNasCartas ? [{ id: 'estilo', nome: 'Film style', valor: t(ESTILOS[estilo] ?? 'Film style'), menu: () => c.filmStylePicker, naLinha: modoGratis }] : []
   // KINEO-HD1080-2412 — a imagem em 1080p, pelo dobro dos créditos. Com foto de pessoa no filme ela não se aplica.
   const hd = c.hd1080, hdCabe = Boolean(hd?.cabe) && !advanced.starActive, hdLigado = Boolean(hd?.ligado) && hdCabe
-  const seletorDeImagem: Ajuste[] = hd ? [{ id: 'imagem', nome: 'Picture', valor: hdLigado ? '1080p picture' : 'Standard picture', naLinha: true,
-    menu: f => <div className="cx-pilha">
-      <div className="cx-lista" role="group" aria-label={t('Picture')}>
-        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={!hdLigado} data-studio-hd="0" onClick={() => { hd.escolher(false); f() }}>{t('Standard picture')}<small>{comNumeros(t, hd.preco / 2 + ' credits')}</small></button>
-        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={hdLigado} disabled={!hdCabe} data-studio-hd="1080" onClick={() => { hd.escolher(true); f() }}>{t('1080p picture')}<small>{hdCabe ? t('Sharper scenes') + ' · ' + comNumeros(t, hd.preco + ' credits') : t(hd.cabe ? 'Not available with a photo of a person.' : 'For narrated films of 30 to 60 s, vertical or wide.')}</small></button>
+  // QUALIDADE-NUMA-FERRAMENTA-2512 [dono 25/12: "aqui também não está nem dando para mudar de motor, né? (…) Nem dá para ver mais o motor"] — motor e imagem
+  // numa escolha só, na linha, com os créditos de cada um. O número é o mesmo do botão: custoNoBotao (motor) e hd.preco (1080p).
+  const duracaoCom = (motor: string) => durationOnSwitch(c.duracao, duracoesDoMotor(motor, kling4AoVivo(c.kling4)))
+  const linhaDoMotor = (motor: string, dica: string) => {
+    const segundos = duracaoCom(motor), creditos = custoNoBotao(motor, segundos, c.kling4)
+    return <small>{t(dica)}{creditos === null ? '' : ' · ' + comNumeros(t, creditos + ' credits')}{segundos === c.duracao ? '' : ' · ' + comNumeros(t, segundos + ' s')}</small>
+  }
+  const seletorDeQualidade: Ajuste[] = [{ id: 'qualidade', nome: 'Quality', valor: c.motor !== MOTOR_PADRAO ? engineDisplayName(c.motor) : hdLigado ? '1080p picture' : ROTULO_PADRAO, naLinha: true, aoAbrir: c.abrirMotores,
+    menu: f => <div className="cx-pilha" data-create-engine="">
+      <div className="cx-lista" role="group" aria-label={t('Quality')}>
+        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === MOTOR_PADRAO && !hdLigado} data-studio-engine={MOTOR_PADRAO} onClick={() => { hd?.escolher(false); c.escolherMotor(MOTOR_PADRAO); f() }}>{t(ROTULO_PADRAO)}{linhaDoMotor(MOTOR_PADRAO, 'Start here for a narrated story')}</button>
+        {hd && <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={hdLigado} disabled={!hdCabe} data-studio-hd="1080" onClick={() => { c.escolherMotor(MOTOR_PADRAO); hd.escolher(true); f() }}>{t('1080p picture')}<small>{hdCabe ? t('Sharper scenes') + ' · ' + comNumeros(t, hd.preco + ' credits') : t(hd.cabe ? 'Not available with a photo of a person.' : 'For narrated films of 30 to 60 s, vertical or wide.')}</small></button>}
+        {c.motores?.map(o => o.estado === 'livre'
+          ? <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" aria-pressed={c.motor === o.key} data-studio-engine={o.key} onClick={() => { c.escolherMotor(o.key); f() }}>{o.nome}{linhaDoMotor(o.key, 'Vertical film with narration')}</button>
+          : o.estado === 'trancado'
+            ? <a key={o.key} className="cx-opcao cx-opcao-larga cx-trancado" href={o.href} data-studio-engine-locked={o.key}>{o.nome}<small>{t(o.aviso)}</small></a>
+            : <button key={o.key} type="button" className="cx-opcao cx-opcao-larga" disabled data-studio-engine-paused={o.key}>{o.nome}<small>{t(o.aviso)}</small></button>)}
       </div>
-    </div> }] : []
+      {c.motoresEstado === 'lendo' && <p className="cx-nota-menu" role="status">{t('Checking available engines…')}</p>}
+      {c.motoresEstado === 'falhou' && !c.motores?.length && <p className="cx-nota-menu" role="status">{t('Only Standard is available right now.')}</p>}
+      {c.motor === 'hollywood' && kling4AoVivo(c.kling4) && <p className="cx-nota-menu" data-kling4-film-limits="">{t(KLING4_PAID_COPY.limits)}</p>}
+    </div> }]
   const ajustes: Ajuste[] = modoGratis ? [...seletorDeVoz, ...seletorDeEstilo] : [
     usa({ ...chip('duracao'), naLinha: true }),
     ...seletorDeVoz,
     usa({ ...chip('narracao'), naLinha: true }),
     ...seletorDeEstilo,
-    ...seletorDeImagem.map(usa),
+    ...seletorDeQualidade.map(usa),
     usa(chip('formato')),
-    usa(chip('motor')),
   ]
 
   const gratis = Boolean(c.firstFilmFree) && !advanced.surcharge
