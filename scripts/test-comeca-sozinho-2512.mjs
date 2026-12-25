@@ -69,7 +69,7 @@ const bloco = tela.match(/  const comecaSozinho = podeComecarSozinho\(\{[\s\S]*?
 caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
-  const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
+  const escopo = { podeComecarSozinho: (s) => m.podeComecarSozinho(s, modo), showScriptPreview: true, showFilmPlan: true, isStarter: false, isCreator: false, isStudio: false, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, filmsDelivered: 0, hasPaid: false, planTier: 'free', trialActive: true,
     freeFilmFrom: null, outOfCredits: () => false, filmPlanEdit: null, filmPlanSaving: false, shortEditReview: null, avatarImageUrl: null, estrelaRef: { current: null }, kidsCartoonId: null, ...muda }
   return new Function(...Object.keys(escopo), js(bloco) + '\nreturn comecaSozinho')(...Object.values(escopo))
 }
@@ -78,7 +78,7 @@ caso('o filme grátis depois do teste entra', () => assert.equal(naTela({ trialA
 for (const [nome, muda] of Object.entries({
   'plano pago': { planTier: 'pro' }, 'já comprou': { hasPaid: true }, 'segundo filme': { filmsDelivered: 1 }, 'contador não lido': { filmsDelivered: null }, 'outro motor': { aiEngine: 'hollywood' }, 'modo antigo': { mode: 'fast' }, '35 s': { duration: 35 },
   'editando': { filmPlanEdit: [{ texto: 'a', visual: 'b' }] }, 'salvando': { filmPlanSaving: true }, 'voltou de uma recusa': { shortEditReview: { script: 'x' } }, 'sem saldo': { outOfCredits: () => true }, 'com foto': { avatarImageUrl: 'https://x/y.jpg' },
-  'com estrela': { estrelaRef: { current: { paths: ['a'], consent: true } } }, 'desenho': { kidsCartoonId: 'pipa' }, 'sem direito ao grátis': { trialActive: false }, 'outra tela': { showScriptPreview: false },
+  'com estrela': { estrelaRef: { current: { paths: ['a'], consent: true } } }, 'desenho': { kidsCartoonId: 'pipa' }, 'sem direito ao grátis': { trialActive: false }, 'outra tela': { showScriptPreview: false }, 'sem o plano na tela, sem o aviso': { showFilmPlan: false }, 'Starter': { isStarter: true }, 'Creator': { isCreator: true }, 'Studio': { isStudio: true },
 })) caso(`na tela, não entra: ${nome}`, () => assert.equal(naTela(muda), false))
 caso('desligada, a tela é a de hoje', () => assert.equal(naTela({}, 'off'), false))
 caso('começar = medir e confirmar uma vez', () => {
@@ -87,6 +87,17 @@ caso('começar = medir e confirmar uma vez', () => {
   new Function(...Object.keys(escopo), js(acao))(...Object.values(escopo)); ref.current(91_400)
   assert.deepEqual(chamadas, [['film_plan_autostarted', { engine: 'seedance', mode: 'cinematic_ai', duration: 15, away_s: 91, returned: false }], ['confirma']])
 })
+const confirmar = tela.match(/  async function handleConfirmScript\(\) \{\n[\s\S]*?\n  \}\n/)?.[0]
+await (async () => {
+  let analises = 0, solta; const espera = new Promise((r) => { solta = r }), trava = { current: false }
+  const escopo = { filmPlanEditInvalid: false, filmPlanSaveLock: trava, confirmouNaRevisaoRef: { current: 0 }, filmPlanEdit: null, handleAnalyze: async () => { analises++; await espera } }
+  const nomes = Object.keys(escopo), f = new Function(...nomes, js(confirmar) + '\nreturn handleConfirmScript')(...Object.values(escopo))
+  const um = f(), dois = f(), tres = f()
+  assert.equal(analises, 1, 'clique e começo automático juntos: um filme só'); solta(); await Promise.all([um, dois, tres]); assert.equal(trava.current, false)
+  await f(); assert.equal(analises, 2, 'depois de terminar, a tela volta a aceitar o clique')
+  const quebra = new Function(...nomes, js(confirmar) + '\nreturn handleConfirmScript')(...Object.values({ ...escopo, handleAnalyze: async () => { throw new Error('x') } }))
+  await assert.rejects(quebra()); assert.equal(trava.current, false, 'erro não prende o botão'); casos += 3
+})()
 caso('o vigia liga com a regra e devolve o desligar', () => {
   const ligou = [], sair = () => {}
   const roda = (pode) => { let saida; const escopo = { comecaSozinho: pode, useEffect: (f) => { saida = f() }, vigiarSaida: (r, f) => { ligou.push(r); f(5); return sair }, relogioDaPagina: (d) => d, document: 'doc', comecarSozinhoRef: { current: (n) => ligou.push(n) }, filmPlanSource: 's' }; new Function(...Object.keys(escopo), js(efeito))(...Object.values(escopo)); return saida }
