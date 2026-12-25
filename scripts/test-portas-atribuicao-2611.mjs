@@ -39,7 +39,7 @@ function sandbox(overrides={}){
       if(name==='@/lib/acquisitionSource')return load(policyPath)
       if(name==='@/lib/analytics')return load(analyticsPath)
       if(name==='@/lib/growth/checkoutAuthSessionBridge')return {CHECKOUT_AUTH_SESSION_COOKIE:'auth',EVENT_SESSION_COOKIE:'event'}
-      if(file===filmPath&&['./publicEditorRelease','./motorOpcional','@/lib/growth/studioSimples','@/lib/analyzeLimits','@/lib/textLanguage'].includes(name))return {}
+      if(file===filmPath&&['./publicEditorRelease','./motorOpcional','@/lib/growth/studioSimples','@/lib/analyzeLimits','@/lib/textLanguage','./chegadaNaTelaNova2412'].includes(name))return {}
       throw Error('Unexpected module: '+name)
     }
     const js=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText
