@@ -34,7 +34,8 @@ faces.walkAtRules('font-face', face => {
  subsets.add(source[1])
 })
 assert.deepEqual([...subsets].sort(),['cyrillic','cyrillic-ext','greek','latin','latin-ext','vietnamese'])
-check(layout.includes('href="/fonts/manrope-v23/latin.woff2" crossOrigin="anonymous"'),'Latin preload matches the actual face')
+// KINEO-HOME-RAPIDA-2512 (25/12): asking for the face early kept the screen empty in Chrome until it arrived (0.7 s on a mid-range phone, 4 rounds of 7 visits). The face now loads when the text needs it.
+check(!/as="font"/.test(layout),'no early request for the face: it holds the first paint')
 check(layout.includes("subsets: ['devanagari']") && layout.includes('preload: false') && layout.includes('devanagari.variable'), 'Hindi glyph fallback is self-hosted and does not preload for Latin-only visits')
 check(!layout.includes('Space_Grotesk')&&!layout.includes('Inter('),'no redundant family downloads')
 check(layout.includes("display: 'swap'"),'text remains readable while loading')

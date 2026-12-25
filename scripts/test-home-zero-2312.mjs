@@ -121,7 +121,8 @@ function check(overrides = {}) {
 
   // Light: no video before the page loads; only the first cover is asked for with priority.
   assert.doesNotMatch(html, /<video|autoplay/i, 'no video in the server HTML')
-  assert.equal(count(html, /fetchPriority="high"/gi), 1, 'one priority image')
+  assert.equal(count(html, /<img[^>]*fetchPriority="high"/gi), 1, 'one priority image')
+  assert.equal(count(html, /<link[^>]*rel="preload"[^>]*fetchPriority="high"/gi), 2, 'the same image asked for early, one per screen size') // KINEO-HOME-RAPIDA-2512
   assert.match(src.opening, /window\.addEventListener\('load', pronta\)/, 'the film waits for the page')
   assert.match(src.opening, /tocou === cena\.nome && proxima\.pronto/, 'the next film waits for this one')
   // Below 768 px the body scrolls: every listener has to hear it and to leave the same way.
