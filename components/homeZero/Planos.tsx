@@ -37,6 +37,8 @@ function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number;
   // Cada quadro usa seu trecho curto. Pausar mantém o quadro atual e sair da tela libera os vídeos.
   const montarTrechos = naTela && (movimento || manual !== null)
   const anda = naTela && !aberto && ligado
+  // Grade com mais de quatro: metade em movimento e metade na capa, trocando de lugar. São 15 vídeos na tela, não 25.
+  const emMovimento = (i: number) => total <= 4 || i % 2 === 0
   useEffect(() => {
     // Com o mouse ou o teclado em cima ninguém troca: o filme que a pessoa vai abrir é o que ela está vendo.
     if (!anda || sobre) return
@@ -54,7 +56,7 @@ function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number;
     onFocus={e => { if (e.target.matches(':focus-visible')) setSobre(true) }} onBlur={() => setSobre(false)}>
     <div className="hz-quadros" data-lado={lado}>
       {filmes.map((id, i) => <button type="button" key={i} data-plan-film={id} aria-haspopup="dialog" aria-label={t('Watch') + ' · ' + PAREDE_ZERO[id].title} onClick={() => assiste(id)}>
-        <span key={id}><Trecho id={id} grande={grande} toca={montarTrechos} parado={!anda} /></span></button>)}
+        <span key={id}><Trecho id={id} grande={grande} toca={montarTrechos && emMovimento(i)} parado={!anda} /></span></button>)}
     </div>
     <button type="button" className="hz-pausa" data-plan-pause="" aria-label={t(ligado ? 'Pause the films' : 'Play the films')} onClick={() => setManual(!ligado)}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ligado ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} /></svg></button>

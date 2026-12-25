@@ -180,18 +180,20 @@ const plans = (o, width = 1600) => live(PLANS, plansProps, o, { width }, async (
   const playing = () => page.find(e => e.type === 'video' && !e.props.controls && !e.paused).length
   const pauses = () => page.find(e => 'data-plan-pause' in e.props)
   const checkPreviews = () => {
+    // Starter 4, Creator 9, Studio 12. A grid with more than four tiles moves every other one, so the page never plays 25 clips at once.
     for (const [i, tile] of films().entries()) {
-      const clip = tile.all.find(e => e.type === 'video')
+      const clip = tile.all.find(e => e.type === 'video'), here = i < 4 ? i : i < 13 ? i - 4 : i - 13
+      if (i >= 4 && here % 2) { assert.ok(!clip && tile.all.find(e => e.type === 'img'), 'a resting tile shows its cover, tile ' + i); continue }
       assert.ok(clip && !clip.paused, 'every plan preview plays at ' + width + 'px, tile ' + i)
-      assert.equal(clip.props.src, trechoDaParede(tile.props['data-plan-film'], i === 0))
+      assert.equal(clip.props.src, trechoDaParede(tile.props['data-plan-film']))
       assert.ok(clip.props.muted && clip.props.loop && clip.props.playsInline)
     }
   }
-  assert.equal(films().length, 14, 'one button for each film')
+  assert.equal(films().length, 25, 'one button for each film')
   assert.ok(page.all.every(e => !(e.props['aria-hidden'] && e.all.some(k => k.type === 'button'))), 'no button is hidden from the keyboard')
   assert.equal(pauses().length, 3, 'one pause for each plan')
   await page.pass(200)
-  checkPreviews()
+  checkPreviews(); assert.equal(playing(), 15, 'at most fifteen clips move')
   for (const b of pauses()) await page.fire(b, 'onClick')
   assert.equal(playing(), 0, 'pause stops the films')
   assert.ok(pauses().every(b => b.props['aria-label'] === 'Play the films'))
@@ -212,7 +214,7 @@ const plans = (o, width = 1600) => live(PLANS, plansProps, o, { width }, async (
   // Reduced motion: nothing moves alone, and the person may still ask.
   await page.calm(true); assert.equal(playing(), 0, 'calm stops the films')
   await page.fire(pauses()[2], 'onClick'); await page.pass(50)
-  assert.equal(playing(), 9, 'manual play starts only the requested Studio grid')
+  assert.equal(playing(), 6, 'manual play starts only the requested Studio grid')
 })
 
 // 3. The ChatGPT line sits under the box, so it cannot send anybody further down.
@@ -262,7 +264,8 @@ const broken = [
   ['steps', STEPS, "el.style.removeProperty('opacity')", '', /three steps in sight/],
   ['steps', STEPS, "el.style.removeProperty('transform')", '', /nothing stays out of place/],
   ['plans', PLANS, 'data-lado={lado}>', 'data-lado={lado} aria-hidden="true">', /no button is hidden/],
-  ['plans', PLANS, 'toca={montarTrechos}', 'toca={montarTrechos && i % 3 === 0}', /every plan preview plays/],
+  ['plans', PLANS, 'toca={montarTrechos && emMovimento(i)}', 'toca={montarTrechos && i % 3 === 0}', /every plan preview plays|resting tile/],
+  ['plans', PLANS, 'toca={montarTrechos && emMovimento(i)}', 'toca={montarTrechos}', /resting tile/],
   ['plans', PLANS, 'parado={!anda}', '', /pause stops the films/],
   ['plans', PLANS, 'if (!anda || sobre) return', 'if (sobre) return', /pause stops the exchange/],
   ['plans', PLANS, 'onClick={() => assiste(id)}', '', /watch opens the whole film/],

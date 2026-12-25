@@ -47,7 +47,7 @@ const mutations = [
   ['Business ausente do fragmento', 'team-content', '<PricingBusinessBlock onBuy', '<PricingTeamsBlock onBuy'],
   ['Teams ausente do fragmento', 'team-content', '<PricingTeamsBlock />', '<span />'],
   ['gaveta não usa o fragmento', 'team-content', '            {businessPlans}\n', '            {null}\n'],
-  ['pessoas escondidas', 'people-visible', '        {gradeDePlanos}\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        <details>{gradeDePlanos}</details>\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"'],
+  ['pessoas escondidas', 'people-visible', '        {gradeDePlanos}\n        <EmTodoPlano />\n        {avisosDoCheckout}\n', '        <details>{gradeDePlanos}</details>\n        <EmTodoPlano />\n        {avisosDoCheckout}\n'],
   ['gaveta não abre em ?for=business', 'team-opens', "data-testid=\"pricing-team-panel\" open={audience === 'team'}", 'data-testid="pricing-team-panel" open={false}'],
   ['empresas duplica na página', 'watch-isolation', '            {businessPlans}\n', '            {businessPlans}{businessPlans}\n'],
   ['empresas abre por padrão', 'default', "useState<PricingAudience>('individual')", "useState<PricingAudience>('team')"],
