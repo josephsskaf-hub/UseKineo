@@ -167,7 +167,8 @@ export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaG
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entrada), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
-  if (!r.ok) { if (r.status >= 400 && r.status < 500 && r.status !== 408) { deps.onRecusa?.(r.status, await r.text().catch(() => ''), model); throw new GeminiRecusadoNoEnvio(r.status) } throw new Error(`gemini_http_${r.status}`) }
+  if (deps.onRecusa && Math.floor(r.status / 100) === 4 && r.status !== 408) deps.onRecusa(r.status, await r.text().catch(() => ''), model) // KINEO-SALDO-GUARDA-FILME-2512
+  if (!r.ok) { if (r.status >= 400 && r.status < 500 && r.status !== 408) throw new GeminiRecusadoNoEnvio(r.status); throw new Error(`gemini_http_${r.status}`) }
   const recibo = await r.json().catch(() => null) as { request_id?: unknown } | null
   const requestId = typeof recibo?.request_id === 'string' ? recibo.request_id.trim() : ''
   if (!requestId || requestId.length > 512) throw new Error('gemini_sem_recibo')
