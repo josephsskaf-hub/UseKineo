@@ -1,6 +1,6 @@
 // KINEO-BICHO-FALA-2412 — etapa 1 do personagem de desenho que fala. Sem rede, sem banco, sem motor.
 //   A. a ideia com bicho, criatura, objeto ou gente desenhada vira um roteiro de UM personagem;  B. de ponta a ponta até o pedido falado, com o ensaio contando a fala;
-//   C. filhote, criança, dois personagens e figura conhecida não falam, também no desenho;  D. chave própria: para todos desde 24/12 (dono: "Pode abrir"), com o cliente só no desenho; o 'internal' e o 'off' ficam como antes;
+//   C. criança humana, dois personagens e figura conhecida não falam, também no desenho; filhote de bicho fala, com voz adulta (KINEO-QUEM-FALA-2512);  D. chave própria: para todos desde 24/12 (dono: "Pode abrir"), com o cliente só no desenho; o 'internal' e o 'off' ficam como antes;
 //   E. a tela só muda para quem recebe o campo;  F. nada de lista de contas no navegador;  G. mutantes.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -34,24 +34,19 @@ const BONS = [ // ideia, papel, resto, o que a ficha diz, a espécie, tipo, a vo
   ['3D cartoon of a baker who finds a note', 'baker', { gender: 'woman', look: 'curly brown hair and a white apron' }, 'Baker, a 45-year-old female baker with curly brown hair and a white apron', 'baker', 'humano', /woman's voice/],
 ]
 const RUINS = [ // ideia, papel, resto: ninguém fala
-  ['3D cartoon: a fox cub looks for its den', 'fox', {}], ['3D cartoon: a fox, still a cub, looks for its den', 'fox', {}], ['3D cartoon: a puppy opens a bakery', 'puppy', {}], ['3D cartoon: a baby dragon sneezes fire in the kitchen', 'dragon', {}],
-  ['3D cartoon: a little otter hides a shell', 'otter', {}], ['3D cartoon: a young owl learns to fly', 'owl', {}], ['3D cartoon: a kitten runs a hotel', 'kitten', {}], ['3D cartoon: a bear and its mom bake bread', 'bear', {}],
-  ['3D cartoon: a girl and a fox find a shell', 'fox', {}], ['3D cartoon: a child talks to a robot', 'robot', {}], ['3D cartoon: a boy of 9 bakes bread', 'baker', {}], ['3D cartoon: Mia, 12, trains a dog', 'dog', {}],
+  ['3D cartoon: a boy of 9 bakes bread', 'baker', {}],
   ['3D cartoon: a fox and a bear argue', 'fox', { outro: { role: 'bear', name: '', age: 40, gender: 'man', look: 'brown fur' } }],
   ['3D cartoon: Elon Musk argues with a robot', 'robot', {}],
-  ['3D cartoon: a penguin on his first day of school', 'penguin', {}],
-  ['3D cartoon: a bear on his fifth birthday opens a gift', 'bear', {}],
-  ['3D cartoon: a dinosaur loses his first tooth at the lake', 'dinosaur', {}],
-  ['3D cartoon: a mouse in first grade hides the cheese', 'mouse', {}],
-  ['3D cartoon: a fox and his mother look for the den', 'fox', {}],
-  ['3D cartoon: an eagle learns to fly in the storm', 'eagle', {}],
   ['3D cartoon: a duck called Donald in the city', 'duck', {}],
   ['3D cartoon: Judy Hopps the rabbit in the city', 'rabbit', {}],
   ['3D cartoon: a mouse like Mickey opens a shop in the city', 'mouse', {}],
   ['3D cartoon: Snoopy the dog opens a shop in the city', 'dog', {}],
 ]
+const FILHOTES = [ // até 25/12 a palavra solta recusava; quem diz se é criança agora é o escritor (quem_fala), e filhote de bicho fala
+  ['3D cartoon: a fox cub looks for its den', 'fox', {}], ['3D cartoon: a fox, still a cub, looks for its den', 'fox', {}], ['3D cartoon: a puppy opens a bakery', 'puppy', {}], ['3D cartoon: a baby dragon sneezes fire in the kitchen', 'dragon', {}], ['3D cartoon: a little otter hides a shell', 'otter', {}], ['3D cartoon: a young owl learns to fly', 'owl', {}], ['3D cartoon: a kitten runs a hotel', 'kitten', {}], ['3D cartoon: a bear and its mom bake bread', 'bear', {}], ['3D cartoon: a girl and a fox find a shell', 'fox', {}], ['3D cartoon: a child talks to a robot', 'robot', {}], ['3D cartoon: Mia, 12, trains a dog', 'dog', {}], ['3D cartoon: a penguin on his first day of school', 'penguin', {}], ['3D cartoon: a bear on his fifth birthday opens a gift', 'bear', {}], ['3D cartoon: a dinosaur loses his first tooth at the lake', 'dinosaur', {}], ['3D cartoon: a mouse in first grade hides the cheese', 'mouse', {}], ['3D cartoon: a fox and his mother look for the den', 'fox', {}], ['3D cartoon: an eagle learns to fly in the storm', 'eagle', {}],
+]
 
-// casos obrigatórios da revisão de 24/12 (idade de adulto ao lado de "little", nome solto no meio, idade de 1 a 17 depois do papel): barrados nas DUAS portas
+// os casos da revisão de 24/12 ("little", nome solto no meio, idade depois do papel do bicho): recusados até 25/12; hoje falam, e só o campo quem_fala os recusa, nas DUAS portas
 const REVISAO = [
   ["A little fox sells ice in the city", 'fox'], ["A little fox, 45, sells ice in the city", 'fox'], ["A tiny owl, 45, sells hats in the city", 'owl'], ["A tiny owl sells hats in the city", 'owl'],
   ["A small dragon, 40, guards the oven", 'dragon'], ["A young bear, 30, enters the room", 'bear'], ["A fox, 14, sells ice in the city", 'fox'], ["A fox (12) sells ice in the city", 'fox'],
@@ -107,9 +102,13 @@ async function suite(change) {
   // ── C. quem não fala ──
   const motivos = []
   for (const [ideia, papel, resto] of RUINS) { const r = await escreve(ideia, bruto(papel, resto)); assert.equal(r.script, null, 'não fala: ' + ideia); motivos.push(`${r.motivo} · ${ideia}`) }
+  assert.equal((await escreve('3D cartoon: a duck called Donald in the city', bruto('duck'))).pedidos.length, 0, 'o óbvio nem gasta a chamada do modelo')
+  assert.equal(E.falantesDoCliente2511(bruto('duck'), '3D cartoon: a duck called Donald in the city', undefined, true).motivo, 'figura', 'e na leitura dos falantes')
   if (process.env.VER) console.log(motivos.join('\n'))
-  for (const [ideia, papel] of REVISAO) { const x = await escreve(ideia, bruto(papel)), y = E.falantesDoCliente2511(bruto(papel), ideia, undefined, true); assert.ok(x.script === null && x.pedidos.length <= 1, 'barrado, e sem 2ª tentativa: ' + ideia); assert.ok(['menor', 'sem_adulto'].includes(x.motivo) && 'motivo' in y && ['menor', 'sem_adulto'].includes(y.motivo), 'e na leitura dos falantes: ' + ideia + ' ' + x.motivo + ' ' + y.motivo) }
-  assert.equal((await escreve('A fox tells Mia about a shell in the forest', bruto('fox'))).pedidos.length, 0, 'nem gasta a chamada do modelo')
+  for (const [ideia, papel, resto = {}] of [...FILHOTES, ...REVISAO]) {
+    const x = await escreve(ideia, bruto(papel, resto)); assert.ok(x.script, 'fala: ' + ideia + ' → ' + x.motivo)
+    const crianca = bruto(papel, resto).replace('"role":', '"quem_fala":"crianca","role":'), z = await escreve(ideia, crianca), y = E.falantesDoCliente2511(crianca, ideia, undefined, true)
+    igual([z.script, z.motivo, z.pedidos.length, y.motivo], [null, 'menor', 1, 'menor'], 'e a criança que o escritor aponta não fala, sem 2ª tentativa: ' + ideia) }
   for (const [ideia, papel] of SEGUEM) { const x = await escreve(ideia, bruto(papel)); assert.ok(x.script, 'segue falando: ' + ideia + ' → ' + x.motivo) }
   { const fala = [...FALAS]; fala[0] = ['at the dock', 'Mommy, I lost the red shell today.']; assert.equal((await escreve(SEGUEM[1][0], bruto('fox', { falas: fala }))).script, null, 'a fala que soa de criança') }
   for (const p of ['dog trainer', 'ship captain', 'cat lady', 'fishmonger', 'lion man', 'dragon slayer', 'robot engineer', 'pizza chef', 'truck driver']) assert.equal(B.bichoComOficio2412(p), false, 'é gente: ' + p)
@@ -117,14 +116,14 @@ async function suite(change) {
   const s = (voiceover, pexelsQuery = '') => ({ voiceover, pexelsQuery }), el = (secs, est = true) => { const r = V.elencoDoDialogo2412(secs, secs.map((x) => x.pexelsQuery + ' ' + x.voiceover).join('\n'), { estilizado: est }); return r.motivo ?? 'fala' }
   const raposa = 'Rusty, an adult male fox with orange fur', urso = 'Bruno, an adult male bear with brown fur', ana = 'Anna, a 40-year-old woman with red hair', beto = 'Bob, a 50-year-old man with a gray beard'
   igual([el([s('Rusty: Hi there.', raposa)]), el([s('Rusty: Hi.', 'Rusty, an adult fox cub with orange fur')]), el([s('Rusty: Hi.', raposa), s('Bruno: Hey.', urso)]), el([s('Rusty: Hi.', raposa), s('Anna: Hey.', ana)], false), el([s('Anna: Hi.', ana), s('Bob: Hey.', beto)]), el([s('Anna: Hi.', ana), s('Bob: Hey.', beto)], false), el([s('Lily: Hi.', 'Lily, a 9-year-old girl with red hair')])],
-    ['fala', 'menor', 'muitos', 'muitos', 'muitos', 'fala', 'menor'], 'um personagem por filme; filhote e criança não falam; duas pessoas no realista seguem')
-  igual([el([s('Donald: Hi there.', 'Donald, an adult male duck with a blue hat')]), el([s('Rusty: It is my first day of school.', raposa)]), el([s('Anna: Hi. It is my first day of school.', ana), s('Bob: Hey.', beto)], false)], ['conhecida', 'menor', 'fala'], 'o roteiro colado tem as mesmas travas; gente no realista fica como hoje')
-  for (const c of ['Rusty, a little fox with orange fur', 'Rusty, a tiny owl with a blue hat', 'Rusty, a 14-year-old fox with orange fur', 'Rusty, a fox aged 12 with orange fur', 'Rusty, a young male fox with orange fur', 'Rusty, a kindergartner fox with orange fur', 'Rusty, a fox cub with orange fur', 'Mia, a little sister with red hair', 'Mia, a kindergartner with red hair']) for (const est of [true, false]) assert.notEqual(el([s(`${c.split(',')[0]}: Hi there.`, c)], est), 'fala', 'a ficha colada: ' + c)
+    ['fala', 'fala', 'muitos', 'muitos', 'muitos', 'fala', 'menor'], 'um personagem por filme; o filhote fala, a criança não; duas pessoas no realista seguem')
+  igual([el([s('Donald: Hi there.', 'Donald, an adult male duck with a blue hat')]), el([s('Rusty: It is my first day of school.', raposa)]), el([s('Anna: Hi. It is my first day of school.', ana), s('Bob: Hey.', beto)], false)], ['conhecida', 'fala', 'fala'], 'o roteiro colado tem as mesmas travas; gente no realista fica como hoje')
+  for (const c of ['Rusty, a 14-year-old fox with orange fur', 'Rusty, a fox aged 12 with orange fur', 'Mia, a little sister with red hair', 'Mia, a kindergartner with red hair']) for (const est of [true, false]) assert.notEqual(el([s(`${c.split(',')[0]}: Hi there.`, c)], est), 'fala', 'a ficha colada: ' + c)
   { const r = await escreve('3D cartoon: a duck sells hats in the city', bruto('duck', { name: 'Donald' })); assert.equal(r.script, null, 'nem o nome que o modelo escolheu') }
   for (const [i, p] of [['3D cartoon: an owl teacher drinks tea in the city', 'owl teacher'], ['3D cartoon: a duck sells hats in the city', 'duck'], ['3D cartoon: a goofy dog drives a taxi in the city', 'goofy dog']]) assert.ok((await escreve(i, bruto(p))).script, 'continua falando: ' + i)
   { const f = (canonica, x = {}) => ({ nome: 'Mara', canonica, ...x }), falas = [[{ ref: 0, texto: 'We have to go now.' }]], adm = (c, est, bicho) => F.admitirFalantes2511(falas, [c], [['Mara']], est, bicho)
     igual([adm(f('Mara, a 12-year-old girl'), true, true), adm(f('Mara, a 12-year-old girl'), true, false), adm(f('Mara, a 12-year-old girl'), false, false), adm(f('Mara, a 40-year-old woman'), true, true), adm(f('Mara, a fox cub with a red scarf', { tipo: 'animal' }), true, true)],
-      ['falante_menor', 'falante_menor', 'falante_menor', null, 'falante_menor'], 'a idade vale no desenho e no realista') }
+      ['falante_menor', 'falante_menor', 'falante_menor', null, null], 'a idade vale no desenho e no realista') }
 
   // ── D. chave própria: aberta a todos, o cliente só no desenho ──
   const CLI = 'cliente@example.org', CASA = L('lib/internalAccounts.ts'), casa = CASA.INTERNAL_EXACT_EMAILS[0]; assert.ok(CASA.contaDaCasaExata(casa), 'há conta da casa')
@@ -189,6 +188,7 @@ async function suite(change) {
 }
 
 await suite(null)
+if (process.env.SO_A_SUITE) process.exit(0)
 const mutantes = [
   [BICHO, "BICHO_FALA_2412: ModoBichoFala2412 = 'public'", "BICHO_FALA_2412: ModoBichoFala2412 = 'internal'"], [BICHO, '(desenhado || contaDaCasaExata(email))', 'true'],
   [BICHO, "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'off'", "DOIS_COM_BICHO_2412: ModoDoisComBicho2412 = 'public'"],
@@ -197,10 +197,8 @@ const mutantes = [
   [ESC, ' || bichoComOficio2412(papel)', ''],
   [ESC, 'if (travado) return { script: null', 'if (false) return { script: null'],
   [ESC, 'if (travado) return { motivo: travado }', ''],
-  [ESC, "if (menorNaIdeiaDoCliente2412(ideia) || cenaDeInfancia2412(ideia)) return 'menor'", ''],
+  [ESC, 'if (recusado2512) return { motivo: recusado2512 }', ''],
   [ESC, 'if (bicho && soaDeCrianca2412(', 'if (false && soaDeCrianca2412('],
-  [BICHO, 'INFANCIA_RE.test(texto) || LEMBRA_MENOR_RE.test(texto)', 'INFANCIA_RE.test(texto)'],
-  [BICHO, ' && !NOME_DE_GENTE_TAMBEM.test(limpo)', ''],
   [VIRA, "if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) {", 'if (false) {'],
   [CRED, '...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})', 'cartoonTalk: true'],
   [ME, '...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})', 'cartoonTalk: true'],

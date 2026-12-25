@@ -68,42 +68,10 @@ export function filhoteNaIdeia2412(ideia: string, trecho: string, papel: string)
     || /(?<![\p{L}])(?:its|his|her|their)\s+(?:mom|mommy|mum|mummy|mother|father|dad|daddy|parents)(?![\p{L}])/iu.test(ideia)
 }
 
-/** A cena que só acontece na infância, mesmo sem dizer "filhote": 1º dia de aula, 1º dente, aniversário até os 17, recreio. */
-const ORDINAL_DE_MENOR = '(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|1st|2nd|3rd|(?:[4-9]|1[0-7])th)'
-const INFANCIA_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:first\\s+days?\\s+(?:of|at|in)\\s+(?:\\p{L}+\\s+){0,2}(?:school|class|daycare)|(?:first|baby|milk|loose)\\s+(?:tooth|teeth)|tooth\\s+fairy|first\\s+(?:steps|words?)|' +
-  ORDINAL_DE_MENOR + '[\\s-]+(?:birthday|grade(?:r|rs)?)|(?:goes|go|going|went|walks|walking|off|back)\\s+to\\s+school|(?:after|at)\\s+school|school\\s+(?:bus|play|yard|bully|bullies)|recess|playgrounds?|classmates?|learn(?:s|ing)?\\s+to\\s+(?:walk|talk|fly|swim|read|crawl|hunt)|(?:grow|grows|growing)\\s+up|bedtime)(?![\\p{L}])', 'iu')
-/** Palavra que lembra criança, escola ou criação de filho em qualquer lugar da ideia. Brinquedo, boneca e Papai Noel ficam de fora: são personagens de desenho. */
-const LEMBRA_MENOR_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:kindergart\\p{L}*|pre-?school\\p{L}*|nurser(?:y|ies)|daycare|pediatric\\p{L}*|puberty|homework|class(?:es|room|rooms|mates?)?|school\\p{L}*|college|campus|students?|pupils?|freshm[ae]n|sophomores?|prom|(?:boy|girl|cub)\\s+scouts?|cadets?|apprentices?|interns?|trainees?|' +
-  'grandsons?|granddaughters?|grandchild\\p{L}*|grandkid\\p{L}*|nephews?|nieces?|stepsons?|stepdaughters?|god(?:son|daughter|child)\\p{L}*|orphan\\p{L}*|foster|adopt\\p{L}*|babysit\\p{L}*|nann(?:y|ies)|custody|tucks?\\s+in|crib|cradle|stroller|crayons?|sandbox|playdate|sleepover|lullab\\p{L}*|lemonade\\s+stand|trick[\\s-]or[\\s-]treat\\p{L}*|' +
-  '(?:little|small|tiny|wee|baby|young(?:er|est)?|kid)\\s+(?:\\p{L}+\\s+)?(?:ones?|brothers?|sisters?|siblings?|twins?|friends?|partners?|neighbou?rs?|strangers?|cousins?|guys?|man|men|woman|women|lad(?:y|ies)|fellas?|person|people))(?![\\p{L}])', 'iu')
-export const cenaDeInfancia2412 = (texto: string): boolean => INFANCIA_RE.test(texto) || LEMBRA_MENOR_RE.test(texto)
-
 /** A fala que soa de criança ("Mom, look!", "my tooth fell out", "when I grow up"): o filme não sai falado. */
 const FALA_DE_CRIANCA = new RegExp('(?<![\\p{L}\\p{N}])(?:mommy|mummy|daddy|(?:tooth|teeth)\\s+(?:just\\s+)?fell|fell\\s+out|my\\s+(?:first\\s+)?(?:tooth|teeth|toys?|teacher|homework|class|crayons?|babysitter|bedtime)|homework|bedtime|recess|when\\s+I(?:\\s+grow|[\'’]m)\\s+(?:up|big|older)|grown-?ups?)(?![\\p{L}\\p{N}])' +
   '|(?:^|[.!?,:\\n]\\s*)(?:mom|mum|mama|dad|papa|grandma|grandpa|granny|teacher|miss)\\s*[,!?.]', 'imu')
 export const soaDeCrianca2412 = (roteiro: string): boolean => FALA_DE_CRIANCA.test(roteiro)
-
-/** Um nome próprio que a ideia não prende a um bicho nem a um adulto ("a fox tells Mia about a shell"): Mia pode ser criança. Na dúvida, não fala. Valem o nome colado
- *  em quem é bicho ou adulto ("a fox named Rusty", "Rusty the fox"), a cidade depois de "in/at/near" e palavras de estilo, de povo e de calendário. */
-const NOME = "\\p{Lu}[\\p{L}'’-]*"
-const NAO_E_NOME = /^(?:I|AI|TV|DIY|UFO|USA|US|UK|NYC|LA|OK|CGI|Pixar|Disney|DreamWorks|Dreamworks|Ghibli|Anime|Cartoon|Short|Shorts|YouTube|TikTok|Reel|Reels|Instagram|English|American|British|French|German|Italian|Spanish|Mexican|Greek|Irish|Scottish|Russian|Japanese|Chinese|Korean|Indian|Egyptian|Viking|Victorian|Arctic|Antarctic|Earth|Mars|Venus|Jupiter|Saturn|Christmas|Halloween|Easter|Thanksgiving|Valentine|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|January|February|July|September|October|November|December)$/u
-/** Bicho, flor e fruta que também é nome de menina ou de menino: sozinho no começo da frase, conta como nome. */
-const NOME_DE_GENTE_TAMBEM = /^(?:lily|rose|daisy|violet|olive|ivy|robin|jay|amber|ruby|pepper|ginger|star|river|basil|jasmine|iris|poppy|holly|hazel|willow|cherry|clementine|berry|sky|leo|dash|ash|coral|pearl|opal|crystal|fern|sage|lark|wren|birdie|bunny|kitty|teddy|bear|buck|colt|drake|jack|rocky|cliff|rock|stone|heath|forest|brook|dawn|melody|harmony|angel|marina|gem|jewel|diamond|cricket|bee|bird|peach|plum|apple|olive|pip|herb|reed|oak|ash|rain|storm|breeze|summer|autumn|winter|venus|luna)$/iu
-const COMECA_FRASE = /^(?:A|An|The|This|That|These|Those|Two|Three|One|Some|Every|Each|My|Our|Your|His|Her|Its|Their|It|He|She|They|We|You|When|After|Before|While|Until|Once|At|In|On|By|For|From|With|Without|Inside|Outside|Under|Near|Behind|Deep|Late|Early|How|Why|What|Where|Who|If|Imagine|Make|Create|Tell|Show|Write|Generate|Animate|Film|Video|Scene|Episode|Story|Style|There|Then|But|And|So|Now|Meanwhile|Suddenly|Finally|Only)$/u
-export function nomeSolto2412(ideia: string, ehAdulto: (palavra: string) => boolean): boolean {
-  const seguro = (w: string | undefined): boolean => !!w && (naoHumano2412(w) !== null || ehAdulto(w))
-  const nomes = new Set<string>()
-  for (const m of ideia.matchAll(new RegExp('(\\p{L}+)(?:,?\\s+(?:is\\s+)?(?:named|called)\\s+|,\\s*|\\s+)(' + NOME + '(?:\\s+' + NOME + ')?)', 'gu'))) if (seguro(m[1]) && !/^\p{Lu}/u.test(m[1])) m[2].split(/\s+/).forEach((n) => nomes.add(n))
-  for (const m of ideia.matchAll(new RegExp('(' + NOME + ')(?:,\\s*|\\s+)(?:the|an?)\\s+(?:\\p{L}+\\s+){0,3}?(\\p{L}+)', 'gu'))) if (seguro(m[2])) nomes.add(m[1])
-  const semLugar = ideia.replace(new RegExp('(?<![\\p{L}])(?:in|at|near)\\s+(?:the\\s+)?' + NOME + '(?:\\s+' + NOME + ')*(?![\\p{L}\'’])', 'gu'), (m) => (/['’]s?$/u.test(m) ? m : ' '))
-  return semLugar.split(/[.!?:;\n"“”|]+/).some((frase) => (frase.match(/[\p{L}\p{N}'’-]+/gu) ?? []).some((w, i, ws) => {
-    const limpo = w.replace(/['’]s?$/u, '')
-    if (!/^\p{Lu}/u.test(limpo) || nomes.has(limpo) || NAO_E_NOME.test(limpo)) return false
-    if (i > 0) return !/^(?:an?|the)$/iu.test(ws[i - 1]) // "the Moon", "a Roman robot"; "visits Lily" é nome, mesmo sendo flor
-    // no começo da frase todo mundo tem maiúscula: valem palavra de começo, bicho que não é nome de gente e adjetivo colado no bicho ("Grumpy owl")
-    return !(COMECA_FRASE.test(limpo) || (seguro(limpo) && !NOME_DE_GENTE_TAMBEM.test(limpo)) || (adjetivo(limpo) && seguro(ws.slice(1, 4).find((x) => !adjetivo(x)))))
-  }))
-}
 
 /** Desenho famoso: nem com o nome sozinho, nem com o nome comum ao lado da espécie ("a duck called Donald"). Só no modo de um personagem: a lista do cliente não muda. */
 const DESENHO_FAMOSO = new RegExp('(?<![\\p{L}\\p{N}])(?:' + ['mickey', 'minnie mouse', 'donald duck', 'daisy duck', 'daffy', 'scrooge mcduck', 'bugs bunny', 'roger rabbit', 'peter rabbit', 'judy hopps', 'nick wilde', 'simba', 'mufasa', 'pumbaa', 'baloo', 'bambi', 'dumbo', 'finding nemo', 'winnie[\\s-]+the[\\s-]+pooh', 'pooh', 'tigger', 'eeyore', 'paddington', 'kung fu panda', 'puss in boots', 'scooby(?:[\\s-]+doo)?', 'snoopy', 'garfield', 'tweety', 'felix the cat', 'hello kitty', 'peppa', 'bluey', 'olaf', 'wall[\\s-]?e', 'optimus prime', 'megatron', 'r2[\\s-]?d2', 'c[\\s-]?3po', 'baymax', 'toothless', 'minions?', 'grinch', 'smurfs?', 'jack skellington', 'sponge\\s?bob', 'squidward', 'patrick star', 'kermit', 'miss piggy', 'groot', 'yoda', 'gollum', 'dobby', 'chewbacca', 'ratatouille', 'stuart little', 'mike wazowski', 'lightning mcqueen', 'buzz lightyear', 'shrek', 'pikachu', 'pok[eé]mon', 'totoro', 'sonic the hedgehog', 'knuckles the echidna', 'charizard', 'godzilla', 'king kong', 'bender rodriguez', 'gumball', 'my little pony', 'paw patrol', 'marge simpson', 'homer simpson'].join('|') + ')(?![\\p{L}\\p{N}])', 'iu')
@@ -137,12 +105,12 @@ export function adjetivosDaIdeia2412(ideia: string, trecho: string, papel: strin
 
 /** "Otter, an adult male otter with sleek brown fur and a red scarf": sem vírgula por dentro, a espécie por último, para o leitor do filme cortar no lugar certo.
  *  Sem aparência válida do modelo, um acessório fixo: a folha sempre recebe algo para repetir de um plano ao outro. */
-export function apostoDoBicho2412(rotulo: string, papel: string, a: { genero: 'man' | 'woman' | null; traje: string; adjetivos: readonly string[] }): string {
+export function apostoDoBicho2412(rotulo: string, papel: string, a: { genero: 'man' | 'woman' | null; traje: string; adjetivos: readonly string[]; filhote?: boolean /* KINEO-QUEM-FALA-2512 */ }): string {
   const traje = a.traje.replace(/(?<![\p{L}])(?:little|small|tiny|teeny|wee)\s+/giu, '') // o tamanho do acessório não é idade
   const ws = palavrasDe(papel.toLowerCase().split(/\s+(?:with|in|on|of|from|at)\s/)[0]), i = ws.map((w) => naoHumano2412(w) !== null).lastIndexOf(true), nh = naoHumano2412(ws[i] ?? '')
   const especie = nh?.palavra ?? ws[ws.length - 1] ?? 'character'
-  const outras = ws.filter((w, k) => k !== i && !adjetivo(w)), adj = a.adjetivos.filter((w) => w !== especie)
-  const adulto = nh?.grupo === 'animal' && !adj.some((w) => IDOSO.test(w)) ? ['adult'] : []
+  const outras = ws.filter((w, k) => k !== i && !adjetivo(w) && !dizFilhote2412(w)), adj = a.adjetivos.filter((w) => w !== especie)
+  const adulto = a.filhote ? ['small'] : nh?.grupo === 'animal' && !adj.some((w) => IDOSO.test(w)) ? ['adult'] : [] // o filhote sai pequeno no desenho; a voz é sempre adulta
   const sexo = nh?.grupo === 'animal' && a.genero ? [a.genero === 'man' ? 'male' : 'female'] : []
   const miolo = [...adj, ...adulto, ...sexo, ...outras, especie].join(' ')
   return `${rotulo}, ${/^[aeiou]/i.test(miolo) ? 'an' : 'a'} ${miolo} with ${traje && !dizFilhote2412(traje) ? traje : 'a bright red scarf'}`
@@ -158,10 +126,6 @@ export function especieDaFicha2412(canonica: string): { palavra: string; grupo: 
   const nh = naoHumano2412(cabecaDoAposto(canonica).split(/\s+/).pop() ?? '')
   return nh ? { ...nh, tipo: nh.grupo === 'animal' ? 'animal' : 'criatura' } : null
 }
-/** Filhote ou pequeno na ficha de quem fala: o nome, a espécie e a cabeça do aposto (o "small" de um acessório não conta). */
-export const fichaDeFilhote2412 = (f: { nome?: unknown; nucleo?: unknown; canonica?: unknown } | null | undefined): boolean =>
-  dizFilhote2412([f?.nome, f?.nucleo, cabecaDoAposto(String(f?.canonica ?? ''))].map((x) => String(x ?? '')).join(' | '))
-
 // ── a voz de cada um: [timbre, jeito]. Nunca sotaque, nunca nome de pessoa ou de personagem conhecido.
 const ESPECIES: ReadonlyArray<readonly [string, string, string]> = [
   ['bear elephant lion tiger hippo hippopotamus rhino rhinoceros gorilla whale walrus bull ox bison buffalo yak moose dinosaur crocodile alligator shark dragon ogre troll golem yeti kraken minotaur cyclops truck train locomotive tractor ship oak tree volcano mountain ocean boulder', 'deep, warm', 'slow and heavy'],
