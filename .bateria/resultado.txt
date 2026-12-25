@@ -1,0 +1,149 @@
+execucao 51731356967 · tipos success
+
+## RESUMO
+total 173 · verdes 92 · novos 2 · vermelhos nos dois 79 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-home-zero-viva-2312.mjs
+test-planos-abas-0411.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-restauracao-2026-09-09.mjs
+test-showcase-2026-10-02.mjs
+test-works-with-claude-2026-09-30.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-app-blue-layout.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-kit-bf-venda-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-precos-limpeza-1510.mjs
+test-regiao-filme-199-1011.mjs
+test-checkout-clareza-1610.mjs
+test-h3max-motor-2026-10-13.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-business-depois-da-amostra.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pricing-monthly-campaign.mjs
+test-regiao-paga-1011.mjs
+test-troca-business-2026-10-10.mjs
+test-welcome20-onde-anuncia.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3-turbo-abre-0511.mjs
+test-avulso-unico-3110.mjs
+test-ads-palco-voltar-1410.mjs
+test-anuncio-consertos-1210.mjs
+test-business-84-2026-10-09.mjs
+test-compra-sem-seedance-1111.mjs
+test-home-cards-botoes-2010.mjs
+test-kit-bf-contract-2810.mjs
+test-money-truth-contract.mjs
+test-oferta-3h-0411.mjs
+test-paypal-canonical-catalog.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trafego-pages-2310.mjs
+test-watch-precos-1311.mjs
+test-decisoes-preco-3110.mjs
+test-consentimento-1610.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-avatar-fora-2026-09-28.mjs
+test-compra-avulsa-ui-2410.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-locale-readiness.mjs
+test-parede-mensal-1111.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-temas-iguais-1811.mjs
+test-vitrine-paginas-1011.mjs
+test-afiliados-40-2026-10-06.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-abandono-rapido-1610.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-motores-saem-0511.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-anual-2mes-2026-10-08.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-estilos-2026-10-09.mjs
+test-bf-so-starter-2311.mjs
+test-caminho-da-compra-0312.mjs
+test-chegada-texto-shorts-1012.mjs
+test-credit-minutes-ui.mjs
+test-frente-0411.mjs
+test-interface-language.mjs
+test-library-aba-b-0612.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-fluxo-1310.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-kids-venda-2010.mjs
+test-menu-ugc-2010.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-veo-card-honesto-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-regiao-paga-1011.mjs
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+
+## AUSENTES
+nenhum
+
+## test-home-zero-viva-2312.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: one button for each film
+
+25 !== 14
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:190:10
+    at live (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:124:18)
+    at plans (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:177:36)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:256:47 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 25,
+  expected: 14,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-planos-abas-0411.mjs
+    "import AutopilotBreakEvenCalculator from './AutopilotBreakEvenCalculator'\n" +
+    '// KINEO-CLARITY-WELCOME20-2026-10-12 — antes das constantes: PRICING_WELCOME20_ON_CARD lê o interruptor daqui.\n' +
+    "import { WELCOME20_PERCENT_OFF, WELCOME20_PROMOTION_CODE, WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth' // KINEO-WELCOME20-NO-CARTAO-2026-10-09 · KINEO-CLARITY-WELCOME20-2026-10-12\n" +
+    '\n' +
+    '// KINEO-PRICING-LIMPA-2026-09-26 — fundador (26/09): "tirar por enquanto" o bloco "Ads for your business" (Make it\n' +
+    '// yourself · We make it for you: duas coisas que não têm nada a ver na página de preço) e o Autopilot ($299) + Autopilot\n' +
+    '// Lite, que deixavam a parte de baixo confusa. Fica só: planos + créditos avulsos (a barra). As peças continuam no\n' +
+    '// código e nas próprias páginas (/ads, /autopilot); voltar é virar o interruptor.\n' +
+    'export const PRICING_SHOW_ADS_BLOCK = false\n' +
+    '// KINEO-AUTOPILOT-FORA-2026-10-09 — fundador (09/10): Autopilot fora da vitrine, "deixar só esse plano business". O valor passa a vir do\n' +
+    '// interruptor único (lib/autopilotPublic.ts); hoje false, como já estava desde 26/09.\n' +
+    'export const PRICING_SHOW_AUTOPILOT = AUTOPILOT_PUBLIC\n' +
+    '// KINEO-PRECOS-CARTAO-VALOR-2026-10-09 — pedido do fundador (09/10, prints da InVideo): o cartão mostra o que o plano\n' +
+    '// compra (imagens Nano Banana Pro, clipes por motor, filmes de 60 s), num palco escuro com uma cor por plano.\n' +
+    '// false = a página de hoje para todo mundo; /pricing?preview=valor mostra o cartão novo SÓ para quem abrir o link (o\n' +
+    '// fundador aprova antes). Ligar é trocar para true. Guardião: scripts/test-precos-cartao-valor-2026-10-09.mjs.\n' +
+    '// LIGADO 09/10 (madrugada) — o fundador respondeu "1 sim" à pergunta "ligar a página de preços nova para todo mundo?".\n' +
+    'export const PRICING_VALUE_CARDS_PUBLIC = true\n' +
+    '// KINEO-PRECOS-REFINO-2026-10-09 — a paleta do cartão (fundador: "me manda três ou quatro opções de cores… um norte"):\n' +
+    "// 'porcelana' (a do site: segue o tema claro/escuro, cob"... 157668 more characters,
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
