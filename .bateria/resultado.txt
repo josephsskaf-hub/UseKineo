@@ -1,0 +1,29 @@
+execucao 51790975144 · tipos success
+
+## RESUMO
+total 21 · verdes 10 · novos 0 · vermelhos nos dois 11 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-bing-seo-1510.mjs
+test-marca-kineo-2026-10-06.mjs
+test-watch-home-1311.mjs
+test-oferta-3h-0411.mjs
+test-paginas-lote1-1210.mjs
+test-google-brand-1012.mjs
+test-home-welcome-goal-router.mjs
+test-home-clips-first-2026-10-05.mjs
+test-trafego-pages-2310.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
