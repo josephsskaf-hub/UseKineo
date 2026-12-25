@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server'
 import type OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail, serviceClient } from '../_shared/db'
-import { openai } from '@/lib/openai'
+import { openaiDireto2512 } from '@/lib/openaiDireto2512'
 import { primaryStatusOf } from '@/lib/llmFallback'
 import { corpoDoSubstituto2512, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { OPENAI_SHUTDOWN_DATES } from '@/lib/aiModels'
@@ -36,7 +36,7 @@ async function provar(p: Pedido) {
   const t0 = Date.now(), substituto = substitutoDe2512(p.corpo.model)
   if (!substituto) return { pedido: p.nome, ok: false, erro: 'rede desligada' }
   try {
-    const r = await openai.chat.completions.create(corpoDoSubstituto2512(p.corpo, substituto) as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { timeout: 20_000, maxRetries: 0 })
+    const r = await openaiDireto2512().chat.completions.create(corpoDoSubstituto2512(p.corpo, substituto) as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { timeout: 20_000, maxRetries: 0 })
     const texto = r.choices?.[0]?.message?.content ?? ''
     return { pedido: p.nome, modelo: substituto, ok: p.certo(texto) && r.choices.length === (p.corpo.n ?? 1), ms: Date.now() - t0, versoes: r.choices?.length ?? 0, fim: r.choices?.[0]?.finish_reason ?? null, tokens: r.usage?.completion_tokens ?? null, amostra: texto.slice(0, 160) }
   } catch (e) {

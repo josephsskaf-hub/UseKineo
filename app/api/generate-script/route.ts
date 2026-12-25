@@ -7,6 +7,7 @@ import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-01
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
 import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
 import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
+import { openaiDireto2512 } from '@/lib/openaiDireto2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { pedeUmPersonagem2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
@@ -573,7 +574,7 @@ export async function POST(req: NextRequest) {
     // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.
     // KINEO-MEIO-INTEIRO-2512 — só a conta da casa: { gratis, tres_partes } escreve como no primeiro filme grátis e com as 3 partes, para medir no ar antes de abrir. Cliente nunca passa por aqui.
     const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown; modelo?: unknown }) : null
-    openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo) // ESCRITOR-DE-JANEIRO-2512 — só a casa troca o modelo; para o cliente é o mesmo objeto
+    openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo, { direto: openaiDireto2512, inicio: inicioDaRota }) // ESCRITOR-DE-JANEIRO-2512 — só a casa troca o modelo; para o cliente é o mesmo objeto
     const faixaK4Gratis0212 = faixaK4PagoHollywood ? null : (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado · KINEO-GEMINI-15S-PUBLICO-0212: nome
       engine: body.engine, seconds: alvoSegundos, language, topic,
       vertical: typeof body.vertical === 'string' ? body.vertical : null, // KINEO-K4-NARRACAO-CABE-0111 — caminho do servidor: a voz prevista dá o teto
