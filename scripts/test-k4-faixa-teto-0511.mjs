@@ -89,7 +89,7 @@ async function postar({ routeSrc = null, k4Src = null, body, gpt, plan = 'free',
     },
     // KINEO-FALA-15S-GRATIS-0212 — este guardião prova o contrato da apara (0511) sozinho: a reescrita de 02/12, que vem DEPOIS dela, fica no seu 'off'
     // (= o escritor de antes, byte a byte). A reescrita ligada tem o próprio guardião (scripts/test-fala-15s-gratis-0212.mjs).
-    source: (rel, src) => (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : rel.replace(/\\/g, '/').endsWith(FALA_0212) ? semFala0212Ligada(src) : src),
+    source: (rel, src) => (routeSrc !== null && rel === ROUTE ? routeSrc : k4Src !== null && rel === K4 ? k4Src : rel.replace(/\\/g, '/').endsWith(FALA_0212) ? semFala0212Ligada(src) : rel.replace(/\\/g, '/').endsWith('lib/roteiroTresPartes2512.ts') ? src.replace("ModoTresPartes2512 = 'public'", "ModoTresPartes2512 = 'off'") : src), // KINEO-TRES-PARTES-2512 — a comparação com a instrução antiga roda com 3 partes desligado; ligado: scripts/test-tres-partes-2512.mjs
   })
   const route = load('@/' + ROUTE)
   const res = await route.POST({ json: async () => body })
