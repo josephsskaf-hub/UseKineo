@@ -13,7 +13,7 @@
 import type { Metadata } from 'next'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import PlatformDecisionClient from './PlatformDecisionClient'
-import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Dobra from '@/components/seo/Dobra'
 import { TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
@@ -175,7 +175,7 @@ export default function TikTokVsYouTubeShortsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       <PaginaClaraTopo conta />
-      <AberturaQuantoPaga
+      <AberturaComSerie
         titulo="TikTok vs YouTube Shorts: Which Pays More in 2026?"
         resposta="TikTok can pay more for one qualifying video. YouTube Shorts usually pays more reliably per view across a channel."
         serie="redes"

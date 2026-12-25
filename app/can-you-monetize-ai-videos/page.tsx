@@ -18,7 +18,7 @@ import OriginalityRecipeBuilder from './OriginalityRecipeBuilder'
 import { BING_SEO_1510_CHECKED_LABEL, MONETIZE_DESCRIPTION_1510, MONETIZE_TITLE_1510, kineoFits1510, monetizationAnswer1510 } from '@/lib/seo/bingSeo1510'
 import { TOPO5_MONETIZE_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
 import { Topo5MonetizeHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
-import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Dobra from '@/components/seo/Dobra'
 
@@ -173,7 +173,7 @@ export default function CanYouMonetizeAiVideosPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
       <PaginaClaraTopo conta />
-      <AberturaQuantoPaga
+      <AberturaComSerie
         titulo="Does YouTube Pay for AI-Generated Videos? (2026)"
         resposta="Yes, it can. Using AI is not by itself a reason to lose monetization; mass-produced or reused content is."
         serie="ia"

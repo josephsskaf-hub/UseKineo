@@ -27,7 +27,7 @@ import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { TOPO5_TIKTOK_PAY_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
 import { Topo5TiktokPayHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
-import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Dobra from '@/components/seo/Dobra'
 
@@ -366,7 +366,7 @@ export default function HowMuchDoesTikTokPayPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       <PaginaClaraTopo conta />
-      <AberturaQuantoPaga
+      <AberturaComSerie
         titulo={PAGE_TITLE}
         resposta="TikTok publishes no dollar rate per 1,000 views. One outside site estimates about $0.50 to $2.00 per 1,000 qualified US views."
         serie="tiktok"

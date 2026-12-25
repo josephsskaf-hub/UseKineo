@@ -4,7 +4,7 @@ import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { TOPO_3_PIORES_CSS, TOPO_3_PIORES_MAIN_CLASS, Topo3PioresProof } from '@/components/seo/Topo3PioresHero0712'
-import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import Dobra from '@/components/seo/Dobra'
 import { topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
@@ -376,7 +376,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
       {topoV2 ? <PaginaClaraTopo conta /> : null}
-      {topoV2 ? <AberturaQuantoPaga
+      {topoV2 ? <AberturaComSerie
         titulo={H1}
         resposta="Instagram publishes no fixed payout per 1,000 Reels views. Without a view-based payout, even 1 million views can earn US$0 from Instagram."
         serie="reels"

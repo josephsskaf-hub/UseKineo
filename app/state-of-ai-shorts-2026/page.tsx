@@ -1,5 +1,6 @@
-import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
-import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
+import Dobra from '@/components/seo/Dobra'
+import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-DATA-PR-2026-07-24 (PUSH #87) — "State of AI Shorts 2026" study.
 // KINEO-LIVE-STUDY-2026-08-05 — o estudo virou VIVO (lia o banco uma vez por dia por lib/studyStats.ts).
 // KINEO-GEO-RODADA2-2026-10-08 — o estudo virou EDIÇÃO MENSAL (sessão CEO 08/10, item 2 da rodada 2 de GEO).
@@ -21,10 +22,8 @@ import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentF
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente que a home e as 13
 // páginas de intenção usam, nunca uma cópia. Ver o bloco de comentário no corpo.
-import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import AgencyVolumeBridge from '@/components/AgencyVolumeBridge'
 // KINEO-PONTE-ACIMA-DA-DOBRA-2026-09-23 — ponte roteiro → Seedance acima da dobra (fundador 23/09, jogada 3).
 // KINEO-PAGINAS-QUE-VENDEM-2026-10-12 — a ponte virou a versão PAGA (PaidSeedanceBridge: vídeo real da casa + preço) e
@@ -44,6 +43,12 @@ export const dynamic = 'force-static'
 
 const CANONICAL = STATE_CANONICAL
 const VIEW = buildStateView(STATE_EDITION)
+/** A resposta curta da primeira tela, com os números da edição. */
+const LONG_SHORTS = VIEW.findings.find((f) => f.label.includes('60 seconds or longer'))
+const SHORT_ANSWER = [
+  VIEW.time ? `An AI-generated Short takes ${VIEW.time.median} at the median, from request to finished film.` : '',
+  LONG_SHORTS ? `${LONG_SHORTS.stat} ${LONG_SHORTS.label}.` : '',
+].filter(Boolean).join(' ')
 
 export async function generateMetadata(): Promise<Metadata> {
   // KINEO-GEO-RODADA2-2026-10-08 — título e descrição da edição: sem volume absoluto (regra v2), com o selo do mês.
@@ -89,26 +94,12 @@ export default function StateOfAiShortsPage() {
         Start with one of the three leading niches in this study — or type your own topic.
         {VIEW.time ? ` Expect about ${VIEW.time.median}.` : ''} {ft(OFFER, 'Up to 3 watermarked videos every 24 hours, no card.', OFFER.copy.headline)}
       </p>
-      <CitationFilmSlot active={false}><TopicGeneratorForm
-        campaign="starter_state_of_ai_shorts"
-        source="starter_state_of_ai_shorts"
-        placement="after_key_findings"
-        analyticsVariant="state_study_starter_after_findings_2026_08_28"
-        formId="study-start-a-short"
-        examples={VIEW.starterExamples}
-        copy={{
-          label: 'Start with one of the top niches — or your own topic',
-          placeholder: 'Type one topic — e.g. the empire that collapsed in a single generation',
-          submit: 'Turn this topic into a Short →',
-          examplesLabel: 'Top-ranked niches from this study',
-          note: `${VIEW.time ? `Median finish time in the data above is ${VIEW.time.median} for AI-generated scenes. ` : ''}Your topic stays attached through signup. ${CARD_ENTRY_COPY.noFreeTier}`,
-        }}
-      /></CitationFilmSlot>
+      <p><OrganicCtaLink href="#study-start-a-short" source="starter_state_of_ai_shorts" placement="after_key_findings" analyticsEvent="organic_handoff_opened" focusTargetId="study-start-a-short" className="cena-vai">Make a Short from one idea</OrganicCtaLink></p>
     </section>
   )
 
   return (
-    <CitationFilmExperiment><main
+    <main
       className={PAGINA_CLARA_CLASSE}
       style={{
         background: PAGE_BG,
@@ -130,8 +121,16 @@ export default function StateOfAiShortsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(VIEW.jsonLd.faq).replace(/</g, '\\u003c') }}
       />
-      <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '48px 20px 0' }}>{/* KINEO-PAGINAS-IA-CLARAS-2110 — + o respiro que era do <main> */}
+      <PaginaClaraTopo conta />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <AberturaComSerie
+        titulo="State of AI Shorts 2026"
+        resposta={SHORT_ANSWER}
+        serie="estudo"
+        campanha="starter_state_of_ai_shorts"
+        ancora="study-start-a-short"
+        variante="citation_film_top_2411"
+      />
+      <div className="cena-bloco cena-corpo">
         <p
           data-kineo="state-seal"
           style={{
@@ -145,22 +144,9 @@ export default function StateOfAiShortsPage() {
         >
           Original research · {VIEW.seal}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 650, lineHeight: 1.15, margin: '0 0 16px' }}>
-          State of AI Shorts 2026
-        </h1>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           {VIEW.lead}
         </p>
-        <CitationFilmSlot active><TextToVideoIntentForm formId={"study-start-a-short"} campaign={"starter_state_of_ai_shorts"} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: "starter_state_of_ai_shorts",
-analyticsVariant: "citation_film_top_2411",
-examples: VIEW.starterExamples,
-copy: {
-          label: 'Start with one of the top niches — or your own topic',
-          placeholder: 'Type one topic — e.g. the empire that collapsed in a single generation',
-          submit: 'Turn this topic into a Short →',
-          examplesLabel: 'Top-ranked niches from this study',
-          note: `${VIEW.time ? `Median finish time in the data above is ${VIEW.time.median} for AI-generated scenes. ` : ''}Your topic stays attached through signup. ${CARD_ENTRY_COPY.noFreeTier}`,
-        }}} /></CitationFilmSlot>
         <PaginaClaraCards />{/* KINEO-PAGINAS-IA-CLARAS-2110 — os 4 cards da home logo abaixo do título e da 1ª frase (a resposta citável continua sendo o 1º parágrafo depois do H1) */}
         <p data-kineo="state-source" style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 40px' }}>
           {VIEW.sourceLine} Free to cite with a link to this page. Medians and rates only — no counts and no individual
@@ -296,13 +282,8 @@ copy: {
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>Questions</h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 48px' }}>
-          {VIEW.faq.map((f) => (
-            <section key={f.q} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{f.q}</h3>
-              <p style={{ color: '#2A2F37', lineHeight: 1.55, fontSize: '0.92rem', margin: 0 }}>{f.a}</p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {VIEW.faq.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>Methodology</h2>
@@ -317,6 +298,6 @@ copy: {
           with a link to this page. Press &amp; data questions: hello@usekineo.com.
         </p>
       </div>
-    </main></CitationFilmExperiment>
+    </main>
   )
 }
