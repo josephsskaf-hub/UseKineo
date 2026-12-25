@@ -411,6 +411,7 @@ import NextShortsSection from '@/components/video/NextShortsSection'
 // KINEO-TEMPORADA-TELA-2026-09-06 (#30) — a primeira tela do produto a chamar
 // a porta de servidor da temporada (app/api/season, no ar desde as 11h de hoje
 // com `season_shown` = 0).
+import ProximosEpisodios from '@/components/growth/ProximosEpisodios2512'
 import SeasonStrip from '@/components/video/SeasonStrip'
 import PlanFitCard, { type PlanFitCheckoutMetadata } from '@/components/growth/PlanFitCard'
 import { withPlanFitCheckoutContext } from '@/lib/growth/planFitCheckout'
@@ -18933,7 +18934,7 @@ export default function GenerateClient({
                   <span aria-hidden="true">⬇</span> {readyLabels?.download ?? 'Download'} MP4
                 </a>
               </>}
-              followUp={readyOfferForFilm(<>
+              followUp={<>{readyOfferForFilm(<>
                 {renderDownloadUpsell('top')}
                 {/* KINEO-FUNIL2-0112 — com o cartão do download limpo na tela, o "Make another film" sai: uma oferta só. */}
                 {showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (
@@ -18946,6 +18947,8 @@ export default function GenerateClient({
                   </div>
                 )}
               </>)}
+              {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
+              {telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} />}</>}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
@@ -21527,7 +21530,7 @@ export default function GenerateClient({
               diz "faça outro", a faixa diz "o episódio 3 chama-se assim". Ver o
               cabeçalho de SeasonStrip para o número (season_written 11 /
               season_shown 0) e para as razões do POST. Falha calada. */}
-          {phase === 'done' && finalVideoUrl && (
+          {phase === 'done' && finalVideoUrl && telaDoFluxo !== 'ready' && (
             <SeasonStrip
               videoId={publicVideoId}
               onEvent={(name, meta) => { try { void trackEvent(name, { ...(meta ?? {}), placement: 'done_screen' }) } catch { /* ignore */ } }}

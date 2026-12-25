@@ -55,7 +55,7 @@ check('a montagem passa onEvent (sem isso nada se mede)',
   /<SeasonStrip[\s\S]{0,600}?onEvent=\{/.test(GC))
 
 // A faixa so pode aparecer na tela de filme PRONTO. Amarrado a condicao real.
-const guarda = GC.match(/\{phase === 'done' && finalVideoUrl && \(\s*\n\s*<SeasonStrip/)
+const guarda = GC.match(/\{phase === 'done' && finalVideoUrl && telaDoFluxo !== 'ready' && \(\s*\n\s*<SeasonStrip/)
 check('a faixa so renderiza com phase done E finalVideoUrl', guarda !== null)
 
 // Ordem: a faixa vem ANTES da prateleira. A prateleira diz "faca outro"; a

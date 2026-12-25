@@ -9,7 +9,7 @@ export const ULTIMAS_CADA_MS = 20_000
 const LINHAS = 12
 
 function sobre(c: UltimaConta, em: number): string {
-  const conta = c.nossa ? 'conta nossa' : c.assinante ? 'assinante' : c.nova ? `criou a conta ${haQuanto(c.criada, em)}` : null
+  const conta = c.email.toLowerCase().startsWith('support+apple@') ? 'conta de teste da Apple' : c.nossa ? 'conta nossa' : c.assinante ? 'assinante' : c.nova ? `criou a conta ${haQuanto(c.criada, em)}` : null
   return [c.pais, conta, c.origem && !c.nossa ? `veio de ${c.origem}` : null].filter(Boolean).join(', ')
 }
 function feito(c: UltimaConta, em: number): string {
