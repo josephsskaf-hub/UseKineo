@@ -120,6 +120,8 @@ export interface CenaParaBlocoOmni0612 {
   voiceover: string
   seconds?: number
   stillUrl?: string | null
+  /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
 }
 
 export interface ReferenciaOmni0612 {
@@ -381,6 +383,26 @@ function desdobrarGrupoPorFrase0612(
   const itens: Array<{ indice: number; peso: number; prompt: string }> = []
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
+    // KINEO-PLANO-POR-PARTE-2412 — o roteiro marcado não é dividido por frase, mas a cena que juntou partes mostra a imagem de cada uma quando ela é dita
+    const partes = manualShots ? g.cena.partes ?? [] : []
+    if (partes.length >= 2 && slotsLivres > 0) {
+      const qtd = Math.min(partes.length, 1 + slotsLivres)
+      slotsLivres -= qtd - 1
+      const pesos = partes.map((p) => Math.max(1, palavras(p.voiceover).length))
+      const soma = pesos.reduce((a, b) => a + b, 0)
+      for (let k = 0; k < qtd; k++) {
+        const ultimo = k === qtd - 1
+        // sem espaço para todas: as que sobram dividem o último plano, com a imagem da fala mais longa entre elas
+        const daVez = ultimo ? pesos.slice(k) : [pesos[k]]
+        const parte = partes[k + daVez.indexOf(Math.max(...daVez))]
+        const promptParte = preparaPlano(parte.prompt)
+        const traduzidoParte = natural0812
+          ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
+          : traduzirRefsNoTexto(promptParte, refs.length)
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)) })
+      }
+      continue
+    }
     const frases = frasesDeAcaoDaCena0612(g.cena.voiceover)
     const podeDesdobrar = !manualShots && frases.length >= 2 && slotsLivres > 0
     if (!podeDesdobrar) {
@@ -583,9 +605,9 @@ function distribuirCenas(
         indice: alvo.indice,
         peso: metade,
         ...(held && Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS ? { held: true as const } : {}),
-        cena: { ...alvo.cena, prompt, voiceover: '' },
+        cena: { ...alvo.cena, prompt, voiceover: '', partes: undefined },
       }
-      expandido[idxMaior] = { ...alvo, peso: metade }
+      expandido[idxMaior] = { ...alvo, peso: metade, cena: alvo.cena.partes ? { ...alvo.cena, partes: undefined } : alvo.cena } // KINEO-PLANO-POR-PARTE-2412 — cena esticada em 2 blocos: como antes
       expandido.splice(idxMaior + 1, 0, cont)
     }
     return expandido.map((item) => [item])
@@ -751,7 +773,7 @@ export function montarBlocosOmni0612(args: {
     // Never regenerate shots from stale lines, even when their word count
     // matches. Keep scene order, visual prompts, durations and stills. The
     // fallback below takes its caption windows from the final script.
-    if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '' }
+    if (!sameScript) return { ...c, prompt: corrected[i], voiceover: '', partes: undefined }
     return corrected[i] === c.prompt ? c : { ...c, prompt: corrected[i] }
   })
 
