@@ -5114,18 +5114,20 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         }
       }
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
-      // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada
-      if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
-        const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
-        if (fortes2512.trocadas.length) {
-          scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
-          for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
-          console.log(`[cinematic] ${CENA_COM_FICHA_2512_VERSAO}: cena(s) ${cenasFortes2512.join(',')} com a descrição forte da sua parte`)
-        }
-      }
       const got = cobertura.descriptions.filter(Boolean).length
       console.log(`[cinematic] #441 cinematic descriptions: ${got}/${scenes.length} scenes (${cobertura.lotes} lote(s)${cobertura.repedidas.length ? `; re-pedidas ${cobertura.repedidas.map((i) => i + 1).join(',')} → ${cobertura.recuperadas.length} recuperada(s)` : ''}${cobertura.erros.length ? `; erros: ${cobertura.erros.join(' | ')}` : ''})`)
       if (completas.fallbacks.length) console.warn(`[cinematic] KLING25-DESCRICOES: ${completas.fallbacks.length} cena(s) sem descrição do modelo — prompt visual nasceu do sujeito, nunca da fala: ${completas.fallbacks.map((f) => `cena ${f.index + 1} (${f.source})`).join(', ')}`)
+    }
+
+    // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada.
+    // Fora do bloco do descritor: com o roteiro em três partes o plano da tela casa com as cenas, o bloco de cima não roda e a cena ficava com o plano.
+    if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
+      const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
+      if (fortes2512.trocadas.length) {
+        scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
+        for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
+        console.log(`[cinematic] ${CENA_COM_FICHA_2512_VERSAO}: cena(s) ${cenasFortes2512.join(',')} com a descrição forte da sua parte`)
+      }
     }
 
     // #370 — Submit strategy is per-engine (see submitAllScenes below):
