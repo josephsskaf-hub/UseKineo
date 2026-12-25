@@ -11,6 +11,8 @@ import { NextRequest, NextResponse } from 'next/server'
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — shared quality and owner-bound continuation.
 import { decidirQualidadeDoFilme, prepararQualidadeDoFilme, travarEstiloDoFilme, promptCurtoDoFilmeKling4, limitarPromptDoFilmeKling25, referenciaDaCena, FILM_QUALITY_VERSION } from '@/lib/cinematic/filmQuality'
 import { prepararEpocaVisual, aplicarEpocaVisual } from '@/lib/cinematic/epocaVisual2411'
+import { secoesDasCenas, secoesPorPalavras } from '@/lib/kling4QuatroPlanos' // KINEO-EPOCA-POR-CENA-2512
+import { epocasDoFilme2512, contextoDaData2512, trocarCarimbo2512, EPOCA_POR_CENA_2512_VERSAO } from '@/lib/cinematic/epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 import { promptDaCenaKling4 } from '@/lib/cinematic/cenaKling4' // KINEO-CENA-PEDIDO-3010
 import { eixosDoFilmeGratis, semEixoDoFilmeGratis } from '@/lib/cinematic/cenaKling4' // KINEO-REPETICAO-FREE15-1011 (linha própria)
 import { KLING4_PROMPT_MAX } from '@/lib/cinematic/cenaKling4' // KINEO-ELENCO-CANONICO-0112 — o teto do plano do Kling 4 (a trava nunca o passa)
@@ -386,7 +388,7 @@ import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // K
 import { textoDoLook, textoDoPedido, travarEstiloDoElenco, trocasDaFicha, fichaRala, fichaComAncoras, lerAncorasDaFolha, garantirFichasNoPrompt, vizinhaDoElenco, planoDaRetentativa, ELENCO_TRAVA_VERSAO, type DecisaoDaReferencia, type RelatoElencoTrava } from '@/lib/cinematic/elencoTrava' // KINEO-ELENCO-TRAVA-0311 — o personagem nomeado não troca entre as cenas: estilo travado na ficha, âncoras lidas da folha, still que falhou refaz/usa a vizinha, ficha em toda cena
 import { moodDoTom } from '@/lib/cinematic/tomDaCena' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { REGRAS_DO_ESCRITOR_DE_CENAS } from '@/lib/cinematic/cenarioDoFilme' // KINEO-CASA-FICHA-SEM-LETRAS-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — regra única dos escritores de cena: sentido da frase, época/lugar de cada cena, sem letras/figura pública
-import { aplicarElencoEEpoca, type RelatoElencoEpoca } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-EPOCA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — elenco nomeado em cena, época nas roupas/carros, geleia ≠ jellyfish (estrada clássica)
+import { aplicarElencoEEpoca, epocaDaHistoria, type RelatoElencoEpoca } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-EPOCA-2710 [TRAVA 8.2 — vai do fundador 27/10 "faz todos esses consertos de 1 a 6"] — elenco nomeado em cena, época nas roupas/carros, geleia ≠ jellyfish (estrada clássica)
 import { tomDoRoteiro } from '@/lib/musicDirection' // KINEO-PARCEIRO-EYEBIBLE-2-1410
 import { moderateContent } from '@/lib/safety/contentModeration' // KINEO-ROMANCE-ADULTO-2026-10-13
 import { decideSexualContentRefusal, sexualContentRefusalMessage } from '@/lib/contentPolicy/sexualContent' // KINEO-FILTRO-NUDEZ-3011
@@ -8089,7 +8091,11 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // verdadeiros) e os negativos óbvios no fim — depois do scrub e do supervisor, antes do prompt final que alimenta o still [KINEO-MONUMENTO-2026-10-13]
     // e o clipe. 608449fe: a cena 7 subiu "Wide establishing shot, reflecting the evening sky, with boats" e o Seedance inventou o lugar. [KINEO-MONUMENTO-2026-10-13]
     // Pedido sem lugar real (lugarDoPedido null): nada roda, os planos ficam byte a byte. [KINEO-MONUMENTO-2026-10-13]
-    if (lugarDoPedido) for (let i = 0; i < scenes.length; i++) scenes[i].aiPrompt = ancorarLugarNoPrompt(scenes[i].aiPrompt || scenes[i].stockSearchQuery || scenes[i].description || '', lugarDoPedido) // KINEO-MONUMENTO-2026-10-13
+    // KINEO-EPOCA-POR-CENA-2512 — a data de cada cena, lida do roteiro. Uma data só: a trava do filme segue igual, e só o marco real ganha a data.
+    const epocas2512 = qualidadeHerdada ? null : (() => { try { const falas = scenes.map((s) => s.voiceover ?? ''); return epocasDoFilme2512({ partes: parsedScript.segments, falas, grupos: secoesDasCenas(parsedScript.segments, falas) ?? secoesPorPalavras(parsedScript.segments, falas) }) } catch { return null } })()
+    const eraDaCena2512 = (i: number): string => (epocas2512?.variasDatas ? eraLockSuffix(contextoDaData2512(epocas2512.cenas[i] ?? '')) : eraSuffix)
+    if (epocas2512?.variasDatas) console.log(`[cinematic] gen=${generationId} ${EPOCA_POR_CENA_2512_VERSAO}: ${epocas2512.cenas.map((d, i) => `${i + 1}=${d || '-'}`).join(' ')}`)
+    if (lugarDoPedido) for (let i = 0; i < scenes.length; i++) scenes[i].aiPrompt = ancorarLugarNoPrompt(scenes[i].aiPrompt || scenes[i].stockSearchQuery || scenes[i].description || '', lugarDoPedido, typeof epocas2512 !== 'undefined' ? epocas2512?.cenas[i] : null) // KINEO-MONUMENTO-2026-10-13
     if (visualLookOverride) for (const scene of scenes) {
       scene.description = visualTextForFilmLook(scene.description, visualLookOverride)
       if (scene.stockSearchQuery) scene.stockSearchQuery = visualTextForFilmLook(scene.stockSearchQuery, visualLookOverride)
@@ -8113,7 +8119,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     const classicScenePrompts = scenes.map((scene, sceneIndex) => {
       const visualPrompt = directed1412[sceneIndex] || scene.stockSearchQuery || scene.description
       const cinematicBruto = buildClassicVisualPrompt(visualPrompt, {
-        ...classicVisualPolicy, eraSuffix, opening: sceneIndex === 0,
+        ...classicVisualPolicy, eraSuffix: typeof eraDaCena2512 === 'function' ? eraDaCena2512(sceneIndex) : eraSuffix /* KINEO-EPOCA-POR-CENA-2512 */, opening: sceneIndex === 0,
       })
       try {
         const contrato = montarContrato({
@@ -8165,6 +8171,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     if (lugarDoPedido) { // KINEO-MONUMENTO-2026-10-13
       const reparadas: number[] = [] // KINEO-MONUMENTO-2026-10-13
       for (let i = 0; i < classicScenePrompts.length; i++) if (!promptTemOLugar(classicScenePrompts[i], lugarDoPedido)) { classicScenePrompts[i] = `${ancoraDoLugar(lugarDoPedido)} ${classicScenePrompts[i]}`; reparadas.push(i + 1) } // KINEO-MONUMENTO-2026-10-13
+      if (typeof epocas2512 !== 'undefined' && epocas2512) for (const n of reparadas) classicScenePrompts[n - 1] = classicScenePrompts[n - 1].replace(ancoraDoLugar(lugarDoPedido), () => ancoraDoLugar(lugarDoPedido, epocas2512.cenas[n - 1])) // KINEO-EPOCA-POR-CENA-2512
       monumentoRelato = { lugar: lugarDoPedido.nome, curado: lugarDoPedido.curado, cenas: classicScenePrompts.length, com_nome: classicScenePrompts.filter((p) => promptTemOLugar(p, lugarDoPedido)).length, reparadas } // KINEO-MONUMENTO-2026-10-13
       ctxDespacho().monumento = monumentoRelato // KINEO-MONUMENTO-2026-10-13
       console.log(`[cinematic] KINEO-MONUMENTO: ${lugarDoPedido.nome} ancorado em ${monumentoRelato.com_nome}/${monumentoRelato.cenas} cena(s)${reparadas.length ? `, reparadas: ${reparadas.join(',')}` : ''}`) // KINEO-MONUMENTO-2026-10-13
@@ -8248,7 +8255,7 @@ ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: v
     let elencoEpocaRelato: RelatoElencoEpoca | null = null // KINEO-ELENCO-EPOCA-2710
     try { // KINEO-ELENCO-EPOCA-2710
       const contextoElencoEpoca = `${prompt} ${scenes.map((s) => s.voiceover ?? '').join(' ')}` // KINEO-ELENCO-EPOCA-2710
-      const elencoEpoca = prepararQualidadeDoFilme({ prompts: classicScenePrompts, falas: scenes.map(s => s.voiceover ?? ''), contextoOriginal: contextoElencoEpoca, contextoFiltro: await contextoDoFiltro(contextoElencoEpoca), modo: classicVisualMode, tagFaceless: tagFacelessPresente, kidsCartoon: desenhoInfantil.ativo, style: styleAnchor, elenco: elencoDoAjuste, preservarElenco: !!qualidadeHerdada, aplicarContrato: false, origemDoElenco: origemNasCenas /* KINEO-ORIGEM-DO-ELENCO-0311 — estrada clássica: cena com gente sem ficha também diz a origem */, elencoSemantico: elencoSemantico ? { nomes: elencoSemantico.nomes, protagonista: elencoSemantico.protagonista, leitura: elencoSemantico.leitura } : conferenciaElenco /* KINEO-PROTAGONISTA-SEEDANCE-0111 — nome que o elenco semântico não leu como personagem (lugar, "Lena is gone") não é inserido // KINEO-SO-GENTE-NA-FICHA-0411 */, ...(provaDeGente ? { provaDeGente: true } : {}) /* KINEO-ELENCO-PROVA-DE-GENTE-1211 */, ...(historiaReal1411 ? { historiaReal: { anoPorExtenso: true, nomeadoNoElenco: papelEOnomeado1411 && genteNomeadaDoAutor(elencoDoAjuste), nomesNoElenco: nomesDaGenteNomeadaDoAutor(elencoDoAjuste) } } : {}) /* KINEO-HISTORIA-REAL-1411 — só dentro do escopo; fora dele a chamada fica byte a byte */, presenca: presenca2511 /* KINEO-QUEM-APARECE-2511 */ }) // KINEO-QUALIDADE-TODOS-MOTORES-2910
+      const elencoEpoca = prepararQualidadeDoFilme({ prompts: classicScenePrompts, falas: scenes.map(s => s.voiceover ?? ''), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDaCena: epocas2512.cenas.map((d) => (contextoDaData2512(d) ? epocaDaHistoria(contextoDaData2512(d)) : null)) } : {}) /* KINEO-EPOCA-POR-CENA-2512 */, contextoOriginal: contextoElencoEpoca, contextoFiltro: await contextoDoFiltro(contextoElencoEpoca), modo: classicVisualMode, tagFaceless: tagFacelessPresente, kidsCartoon: desenhoInfantil.ativo, style: styleAnchor, elenco: elencoDoAjuste, preservarElenco: !!qualidadeHerdada, aplicarContrato: false, origemDoElenco: origemNasCenas /* KINEO-ORIGEM-DO-ELENCO-0311 — estrada clássica: cena com gente sem ficha também diz a origem */, elencoSemantico: elencoSemantico ? { nomes: elencoSemantico.nomes, protagonista: elencoSemantico.protagonista, leitura: elencoSemantico.leitura } : conferenciaElenco /* KINEO-PROTAGONISTA-SEEDANCE-0111 — nome que o elenco semântico não leu como personagem (lugar, "Lena is gone") não é inserido // KINEO-SO-GENTE-NA-FICHA-0411 */, ...(provaDeGente ? { provaDeGente: true } : {}) /* KINEO-ELENCO-PROVA-DE-GENTE-1211 */, ...(historiaReal1411 ? { historiaReal: { anoPorExtenso: true, nomeadoNoElenco: papelEOnomeado1411 && genteNomeadaDoAutor(elencoDoAjuste), nomesNoElenco: nomesDaGenteNomeadaDoAutor(elencoDoAjuste) } } : {}) /* KINEO-HISTORIA-REAL-1411 — só dentro do escopo; fora dele a chamada fica byte a byte */, presenca: presenca2511 /* KINEO-QUEM-APARECE-2511 */ }) // KINEO-QUALIDADE-TODOS-MOTORES-2910
       for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = elencoEpoca.prompts[i] // KINEO-ELENCO-EPOCA-2710
       elencoEpocaRelato = elencoEpoca.relato; ctxDespacho().elencoEpoca = elencoEpoca.relato // KINEO-ELENCO-EPOCA-2710
       if (personagemCenas) personagemCenas.cenas = cenasDoElenco(classicScenePrompts, scenes.map(s => s.voiceover ?? ''), elencoDoAjuste, false, presenca2511 /* KINEO-QUEM-APARECE-2511 */) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — final cast determines the sheet/critic targets.
@@ -8345,8 +8352,9 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
             return semRosto ? sujeitoSemRosto(semNome) : semNome
           },
-        })?.map((p) => {
-          const curto = promptDaCenaKling4(p.prompt, styleAnchor, i)
+        })?.map((p, k) => {
+          const inteiro = promptDaCenaKling4(p.prompt, styleAnchor, i)
+          const curto = typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? trocarCarimbo2512(inteiro, epocas2512.partes[grupo[k]] ?? '') : inteiro // KINEO-EPOCA-POR-CENA-2512
           try { return { ...p, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto } } catch { return { ...p, prompt: curto } }
         }) ?? null
       }) ?? null
@@ -8475,6 +8483,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       const pronto = comPlanoFinal()
       if (papelVisual2411) pronto.timing = Object.assign({}, pronto.timing, { papelVisual2411 })
+      // KINEO-EPOCA-POR-CENA-2512 — a cena que juntou partes de datas diferentes: cada plano leva a data da sua parte, no teto do plano
+      if (!epocaVisual && typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas && pronto.planos) {
+        const indices = pronto.planos.flat()
+        pronto.prompts = pronto.prompts.map((p, i) => { const novo = trocarCarimbo2512(p, epocas2512.partes[indices[i]] ?? ''); return Array.from(novo).length <= Math.max(Array.from(p).length, 430) ? novo : p })
+      }
       if (epocaVisual) {
         const indices = pronto.planos?.flat()
         const continuidade = a.timing.fixedCharacter?.continuity
@@ -8711,7 +8724,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         segundosAlvo: duration,
         aspecto: aspectRequested,
         manualShots,
-        cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); return { prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}) } }),
+        cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); return { prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) } }),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
         cartoon: longCartoon,
@@ -9037,7 +9050,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         : [t2vVivo] // KINEO-SEEDANCE-SAI-1111 — era: [model]
       const safeVisualPrompt = buildContextualSafeVisualPrompt(
         sanitizeRealPeople(scene.aiPrompt || scene.stockSearchQuery || scene.description),
-        { ...classicVisualPolicy, character: sanitizeRealPeople(storyCharacter || ''), eraSuffix, opening: sceneIndex === 0 },
+        { ...classicVisualPolicy, character: sanitizeRealPeople(storyCharacter || ''), eraSuffix: typeof eraDaCena2512 === 'function' ? eraDaCena2512(sceneIndex) : eraSuffix, opening: sceneIndex === 0 },
       )
       const despachoCena = await dispatchOneSceneWithSafeVisualRetry({
         sceneIndex,
@@ -9904,7 +9917,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}) })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           referencias: extrairReferenciasMultiBloco0612({
@@ -9971,7 +9984,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: duration,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}) })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           cartoon: longCartoon,
