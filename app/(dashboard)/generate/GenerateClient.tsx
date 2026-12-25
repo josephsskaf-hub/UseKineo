@@ -2130,6 +2130,7 @@ export default function GenerateClient({
   // #359 Camera B — share the bounded plan between review and dispatch.
   // Invalidating the handle also disarms any late callback from a prior plan.
   const scenePlanningRef = useRef<ScenePlanning | null>(null)
+  const planSkippedRef = useRef(false) // KINEO-FILME-15S-SEM-PLANO-2512
   const editorRevisionRef = useRef(0)
   const editorDetachedRef = useRef(false)
   const cancelScenePlanning = useCallback(() => {
@@ -9804,7 +9805,8 @@ export default function GenerateClient({
       approvedCompletionRef.current = opts?.completionApproved === true // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — arm only after successful fresh analysis
 
       const review = mode === 'creator' && !opts?.completionApproved
-      if (automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })) {
+      planSkippedRef.current = automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })
+      if (planSkippedRef.current) {
         scenePlanningRef.current?.cancel()
         scenePlanningRef.current = null
         setBrollPlanLoading(false)
@@ -10887,12 +10889,20 @@ export default function GenerateClient({
         let cinePlan: BrollPlan | null = brollPlan
         let leavingPage = false
         const dispatchOwner = currentUserIdRef.current
+        // The engine, the length or the clips changed after the analysis: this film needs the plan after all, so ask for it now and wait as usual.
+        const latePlan = !cinePlan && !scenePlanningRef.current && planSkippedRef.current &&
+          !automaticFilmSkipsPlan({ review: false, mode, engine: aiEngine, seconds: duration, clips: selectedFootageIds.length })
+        if (latePlan) {
+          setBrollPlanLoading(true)
+          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language }, true)
+        }
         const pendingPlan = scenePlanningRef.current
         if (!cinePlan && pendingPlan) {
           // Without a plan there is no scene index for user footage. Preserve
           // the existing review path when clips are attached or ownership is unknown.
           const canContinue = !!dispatchOwner && selectedFootageIds.length === 0
           const outcome = await (canContinue ? pendingPlan.submitFilm(duration) : pendingPlan.result)
+          if (latePlan) setBrollPlanLoading(false)
           if (scenePlanningRef.current !== pendingPlan || generationAttemptRef.current !== cinematicGenerationId ||
               currentUserIdRef.current !== dispatchOwner || !generationInFlightRef.current || outcome.state === 'cancelled') return
           if (outcome.state === 'expired' && !canContinue) {
