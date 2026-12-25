@@ -17,21 +17,40 @@ export const PERGUNTA_QUEM_FALA_2512 = `For every speaking character write "quem
 /** O que a resposta recusa. 'original', 'nao_sei' e campo ausente seguem para as outras réguas (o adulto provado no papel continua valendo para gente). */
 export const recusaDeQuemFala2512 = (x: unknown): 'figura' | 'menor' | null => (x === 'personagem_conhecido' || x === 'marca' ? 'figura' : x === 'crianca' ? 'menor' : null)
 
-/** "a baby dragon", "a baby white bunny": o filhote de bicho ou de criatura sai do caminho da trava de criança HUMANA. SÓ se usa quando quem fala não é gente.
- *  Na dúvida entre bicho e gente, é gente e fica: "teenage", "child", "kid" e "toddler" nunca saem; "a baby horse rider", "a baby feeding pigeons" e "a baby and a fox" ficam. */
-const JEITO_DE_BICHO = '(?:(?:cute|adorable|tiny|little|small|fluffy|chubby|sweet|funny|silly|happy|sad|sleepy|shy|brave|curious|clumsy|friendly|lonely|playful|lost|magical|cartoon|white|black|brown|grey|gray|red|orange|yellow|green|blue|pink|purple|golden|spotted|striped),?\\s+){0,3}'
-const NOVO = new RegExp('(?<![\\p{L}])(?:baby|newborn|infant|juvenile)[\\s-]+(?=' + JEITO_DE_BICHO + "([\\p{L}]+)(?:['’]s)?(?:\\s+([\\p{L}]+))?)", 'giu')
+/** "a baby dragon", "a baby white bunny", "a baby polar bear": o filhote de bicho ou de criatura sai do caminho da trava de criança HUMANA. SÓ se usa quando quem fala não é gente.
+ *  Anda palavra a palavra de "baby" até o bicho. Na dúvida entre bicho e gente, é gente e fica: "teenage", "child", "kid" e "toddler" nunca saem; "a baby horse rider", "a baby
+ *  feeding pigeons", "a baby boy fox" e "a baby and a fox" ficam. */
+const NOVO = /(?<![\p{L}])(?:baby|newborn|infant|juvenile)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,4}[\p{L}'’-]+))/giu
 const deBicho = (w: string | undefined): boolean => { const n = w ? naoHumano2412(w) : null; return n !== null && (n.grupo === 'animal' || n.grupo === 'criatura') }
-/** A palavra logo depois do bicho faz dele o assunto de uma pessoa? "dog trainer", "horse rider", "cat sitter", "fox girl". */
+/** A palavra faz do bicho o assunto de uma pessoa? "dog trainer", "horse rider", "cat sitter", "fox girl". */
 const PESSOA_DO_BICHO = /(?:er|or|ist|ian|eur|herd|man|men|woman|women|lady|guy|girl|boy|kid|child|teen|son|daughter|brother|sister|person|people|fan|vet|mom|dad|maid|chef|cook)s?$/iu
-const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|wherever|whether|near|or|for|her|their|other|another|water|dinner|winter|summer|corner|river|flower|paper|floor|door|color|later|better|bigger|smaller|either|per|power|sister's)$/iu
+const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|wherever|whether|near|or|for|her|their|other|another|water|river|dinner|winter|summer|corner|flower|paper|floor|door|color|colour|later|better|bigger|smaller|either|per|power|super|silver|copper|amber|ginger|leather|feather|desert|outer|inner|upper|lower)$/iu
+/** Palavra que não descreve o bicho: gramática, ação ("feeding", "sees") e dono ("boy's"). */
+const PARA_AQUI = /^(?:and|or|with|a|an|the|of|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|and|but|while|when|his|her|their|its|my|our)$|^[^-]*ing$|['’]s$|(?:[^su]|[^o]u)s$/iu
 /** "dog trainer", "horse rider", "robot girl": o núcleo do papel é gente. */
 export const nucleoDeGente2512 = (w: string): boolean => PESSOA_DO_BICHO.test(w) && !NAO_E_PESSOA.test(w) && naoHumano2412(w) === null
-export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, bicho: string, depois: string | undefined) => (deBicho(bicho) && !(depois && PESSOA_DO_BICHO.test(depois) && !NAO_E_PESSOA.test(depois)) ? por : m))
-/** O que a ideia diz DELE logo depois do papel ("a dog trainer, 15, ", "a baker who is a teenager"): vale para gente, também quando o escritor respondeu "original". */
-export function apostoDepois2512(ideia: string, papel: string): string {
-  const p = papel.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
-  return [...ideia.matchAll(new RegExp('(?<![\\p{L}\\p{N}])' + p + "(?:\\s+(?:named|called)\\s+\\p{Lu}[\\p{L}'’-]*)?\\s*((?:[,(—–]\\s*(?!who|that)|(?:,\\s*)?(?:who|that)(?:\\s+(?:is|was|looks)|['’]s)\\s+|(?:is|was)\\s+|aged\\s+)[^,.;:!?)]{0,50})", 'giu'))].map((m) => m[1]).join(' \n ')
+export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, frente: string) => {
+  const ws = frente.split(/\s+/)
+  for (const [i, w] of ws.entries()) {
+    if (deBicho(w.replace(/['’]s$/u, ''))) { const d = ws.slice(i + 1).find((x) => !deBicho(x)); return d && nucleoDeGente2512(d) && ws.indexOf(d) === i + 1 ? m : por }
+    if (PARA_AQUI.test(w) || nucleoDeGente2512(w)) return m
+  }
+  return m
+})
+/** O que a ideia diz de quem fala, quando é GENTE: a frase do papel até ele ("A boy who works as a baker", "A 12-year-old working as a chef"), o que vem colado depois ("a dog trainer at age 15",
+ *  "a baker in fifth grade", "a baker who is a teenager") e a frase com pronome ("He is only twelve"). Criança que só recebe a ação ("tells a story to a boy") fica fora. O público do
+ *  vídeo ("for children aged 3 to 5", "a kids' cartoon") não é personagem. */
+const PUBLICO = /(?<![\p{L}])(?:(?:for|aimed\s+at|designed\s+for|suitable\s+for)\s+(?:(?:very|young|small|little|all|preschool)\s+)*(?:children|kids|toddlers|preschoolers|teens|teenagers|babies)(?:\s+(?:aged?|ages|from)\s+\d{1,2}(?:\s*(?:-|–|to|and)\s*\d{1,2})?(?:\s+years?(?:\s+old)?)?)?|(?:children|kid|kids)['’]?s?['’]?\s+(?:cartoons?|stor(?:y|ies)|videos?|shows?|channels?|films?|movies?|animations?|books?|songs?|shorts?|content|style))(?![\p{L}])/giu
+export function ditoDeQuemFala2512(ideia: string, papel: string): string {
+  const p = '(?<![\\p{L}\\p{N}])' + papel.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+') + '(?:s|es)?(?![\\p{L}\\p{N}])', dito: string[] = []
+  const nome = "(?:\\s+(?:named|called)\\s+\\p{Lu}[\\p{L}'’-]*)?"
+  const depois = new RegExp('^' + nome + "\\s*((?:[,(—–]\\s*(?!who|that)|(?:,\\s*)?(?:who|that)(?:\\s+(?:is|was|looks|turns|turned)|['’]s)\\s+|(?:is|was|looks|turns)\\s+|(?:at|in|of|aged?|still)\\s+)[^,.;:!?)]{0,50})", 'iu')
+  for (const frase of ideia.replace(PUBLICO, ' ').split(/(?<=[.!?])\s+|\n+/u)) {
+    for (const m of frase.matchAll(new RegExp(p, 'giu'))) dito.push(frase.slice(0, m.index), depois.exec(frase.slice(m.index! + m[0].length))?.[1] ?? '')
+    const eu = /(?<![\p{L}])(?:he|she|they)(?:\s+(?:is|are|was|were|looks?|turns?|turned)|['’](?:s|re))\s+([^,.;:!?)]{0,50})/iu.exec(frase)
+    if (eu) dito.push(eu[1])
+  }
+  return dito.filter((x) => x.trim()).join(' \n ')
 }
 /** A ficha do filhote colado pela pessoa: "a baby otter" vira "a small otter". O desenho sai pequeno e a trava de criança humana, que lê a ficha depois da cobrança, não se confunde. */
 export const fichaDoFilhote2512 = (canonica: string): string => semFilhote2512(canonica, 'small ')
