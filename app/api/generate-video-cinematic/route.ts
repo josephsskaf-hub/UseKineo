@@ -10269,7 +10269,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (ctxDespacho().balanceExhausted) {
         return NextResponse.json(
           {
-            queued: true,
+            queued: true, parked: false, // KINEO-SALDO-GUARDA-FILME-2512 — chegou aqui sem o filme gravado na fila: a frase não promete nada
             error: "We're experiencing high demand right now. Nothing started and your credits were refunded automatically.",
           },
           { status: 503 },
