@@ -45,12 +45,12 @@ export function escritorDoFilme2512<T extends object>(
   if (modo === 'off' || !p.vale) return { cliente, registro: null }
   const novo = modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo'
   const doSite = () => (cliente as unknown as Cliente).chat.completions
-  const autores = new Map<string, string>(), chamadas: Record<string, number> = {}
+  const versoes: Array<{ frases: ReadonlySet<string>; quem: string }> = [], chamadas: Record<string, number> = {}
   let ms: number | null = null, caiu: string | null = null
   const criar: Criar = async (corpo, opcoes) => {
     if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)
     const comecou = Date.now(), gasto = () => Date.now() - p.inicio
-    const pronto = (r: Resposta, quem: string): Resposta => { chamadas[quem] = (chamadas[quem] ?? 0) + 1; for (const t of textosDe(r.choices)) if (t) autores.set(t, quem); ms ??= Date.now() - comecou; return r }
+    const pronto = (r: Resposta, quem: string): Resposta => { chamadas[quem] = (chamadas[quem] ?? 0) + 1; for (const t of textosDe(r.choices)) if (t) versoes.push({ frases: new Set(frasesFaladas(t)), quem }); ms ??= Date.now() - comecou; return r }
     if (novo && caiu === null) {
       const prazo = Math.min(PRAZO_DO_NOVO_MS_2512, ROTA_MS - GUARDADO_PARA_O_DE_SEMPRE_MS - gasto())
       if (prazo < MINIMO_MS) caiu = 'sem_tempo'
@@ -65,10 +65,10 @@ export function escritorDoFilme2512<T extends object>(
     const resta = Math.max(1_000, ROTA_MS - gasto()), fim = sinalAte(resta, opcoes?.signal as AbortSignal | undefined)
     try { return pronto(await doSite().create(corpo, { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, resta), signal: fim.signal }), 'gpt-4o') } finally { fim.solta() }
   }
-  /** De quem é a versão que ficou: a que mais divide frases com ela. */
+  /** De quem é a versão que ficou: a que mais divide frases com ela, cada frase contada uma vez. Os dois escreveram o mesmo texto = 'incerto'. */
   const autorDe = (roteiro: string): string => {
-    const ficou = new Set(frasesFaladas(roteiro)), pontos: Record<string, number> = {}
-    for (const [texto, quem] of autores) pontos[quem] = Math.max(pontos[quem] ?? 0, frasesFaladas(texto).filter((f) => ficou.has(f)).length)
+    const ficou = [...new Set(frasesFaladas(roteiro))], pontos: Record<string, number> = {}
+    for (const v of versoes) pontos[v.quem] = Math.max(pontos[v.quem] ?? 0, ficou.filter((f) => v.frases.has(f)).length)
     const ordem = Object.entries(pontos).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
     return !ordem.length || (ordem.length > 1 && ordem[0][1] === ordem[1][1]) ? 'incerto' : ordem[0][0]
   }
