@@ -77,6 +77,7 @@ import { Kling4TrialRefusedError } from '@/lib/kling4Trial' // KINEO-FILME-15S-S
 import { GEMINI_NA_ESTEIRA_2511, GEMINI_NA_ESTEIRA_2511_VERSAO, GEMINI_ENVIO_EVENTO, GEMINI_OMNI_REF_MODEL, GEMINI_OMNI_REF_USD_PER_S_720P, GeminiRecusadoNoEnvio, geminiDoKling4, ajustarPromptRefBicho0412, geminiNaEsteiraLigado, geminiRefNaturalLigada, GEMINI_REF_NATURAL_3011, submitGeminiTrialVideo, type EntradaDoGemini, geminiDoGratis0212, TRIAL_OMNI_0212, TRIAL_OMNI_0212_VERSAO, ehModeloGeminiDoGratis, type EntradaGeminiSimples } from '@/lib/cinematic/geminiNaEsteira2511' // KINEO-GEMINI-NA-ESTEIRA-2511 · KINEO-TRIAL-OMNI-0212
 import { aplicarOmni15Nota95_0812, falaSemRotuloLigada0812, rotulosDeFalante0812, semRotulosDeFalante0812 } from '@/lib/cinematic/omni15Nota95_0812' // KINEO-OMNI15-NOTA95-0812
 import { blocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
+import { cenaComFichaVale2512, cenasComDescricaoForte2512, CENA_COM_FICHA_2512_VERSAO } from '@/lib/cinematic/cenaComFicha2512' // KINEO-CENA-COM-FICHA-2512
 import { acaoInteiraNoGemini2412 } from '@/lib/cinematic/acaoInteira2412' // KINEO-ACAO-INTEIRA-NO-GEMINI-2412
 import { inspectFinalShots } from '@/lib/cinematic/finalShotAudit'
 import { ELENCO_E_FIGURINO_2411, FIGURINO_DO_PEDIDO_2411, elencoEFigurinoLigado, elencoComNomeCompleto, aceitaPapelSemPista, fichaComDescricaoDoPedido, relatoDoElenco2411, medidaDaLeitura2411, medidaDaRegra2411, type MedidaDaLeitura2411, ELENCO_E_FIGURINO_2411_VERSAO } from '@/lib/cinematic/elencoEFigurino2411' // KINEO-ELENCO-E-FIGURINO-2411
@@ -5062,6 +5063,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // Agora: acima de 12 cenas o descritor vai em 2 lotes paralelos, as faltantes são re-pedidas uma vez, e a cena que
     // AINDA ficar sem descrição nasce do SUJEITO da vizinha válida com outro enquadramento (completeSceneDescriptions);
     // fala que é só CTA repete o assunto do filme. Caminho clássico (Seedance/Kling/Veo/Sora); hollywood intocado.
+    const cenasFortes2512: number[] = [] // KINEO-CENA-COM-FICHA-2512 — para medir (vai ao claim com o caminho do plano)
     const cenasSemDescricaoDoModelo = new Set<number>() // índices 0-based cujo plano veio do fallback: o supervisor fala×imagem não pode devolvê-los à criatura/CTA literal
     // KINEO-PLANO-DA-FALA-1911 (A1) [CEO 19/11] — o Kling 4 grátis com cena fundida: cada SEÇÃO ganha a sua descrição, do pedido e da fala dela, numa
     // chamada do mesmo descritor que corre EM PARALELO com a das cenas (lida só na montagem dos planos). As cenas e a reserva não mudam. 'off' = nada.
@@ -5108,6 +5110,15 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         }
       }
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
+      // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada
+      if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
+        const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
+        if (fortes2512.trocadas.length) {
+          scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
+          for (const i of fortes2512.trocadas) { cenasSemDescricaoDoModelo.delete(i); cenasFortes2512.push(i + 1) }
+          console.log(`[cinematic] ${CENA_COM_FICHA_2512_VERSAO}: cena(s) ${cenasFortes2512.join(',')} com a descrição forte da sua parte`)
+        }
+      }
       const got = cobertura.descriptions.filter(Boolean).length
       console.log(`[cinematic] #441 cinematic descriptions: ${got}/${scenes.length} scenes (${cobertura.lotes} lote(s)${cobertura.repedidas.length ? `; re-pedidas ${cobertura.repedidas.map((i) => i + 1).join(',')} → ${cobertura.recuperadas.length} recuperada(s)` : ''}${cobertura.erros.length ? `; erros: ${cobertura.erros.join(' | ')}` : ''})`)
       if (completas.fallbacks.length) console.warn(`[cinematic] KLING25-DESCRICOES: ${completas.fallbacks.length} cena(s) sem descrição do modelo — prompt visual nasceu do sujeito, nunca da fala: ${completas.fallbacks.map((f) => `cena ${f.index + 1} (${f.source})`).join(', ')}`)
@@ -9467,6 +9478,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // caminho de hoje (a casa não). (3) RASTRO: cair no caminho de hoje grava o motivo num evento só do servidor, e a versão e o caminho vão ao claim.
     const prazo1911 = prazoDoA1A2()
     const rastro1911: { versao: string; caminho: 'a1' | 'a2' | 'hoje'; motivo: string | null } | null = descricoesDasSecoesK4 ? { versao: kling4DescritorForte1911 ? `${KLING4_PLANO_DA_FALA_VERSAO}+a2` : KLING4_PLANO_DA_FALA_VERSAO, caminho: kling4DescritorForte1911 ? 'a2' : 'a1', motivo: null } : null
+    if (rastro1911 && typeof cenasFortes2512 !== 'undefined' && cenasFortes2512.length) rastro1911.versao = `${rastro1911.versao}+${CENA_COM_FICHA_2512_VERSAO}` // KINEO-CENA-COM-FICHA-2512
     const voltaAoHoje1911 = (motivo: string): void => {
       if (!rastro1911 || rastro1911.caminho === 'hoje') return
       rastro1911.caminho = 'hoje'; rastro1911.motivo = motivo
