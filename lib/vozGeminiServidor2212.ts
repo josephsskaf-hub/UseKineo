@@ -2,6 +2,7 @@
 // de antes e o filme sai do mesmo jeito. Mudar o ritmo NÃO grava de novo: a mesma tomada é esticada aqui, sem nova cobrança.
 import { fal } from '@fal-ai/client'
 import { enxugarPausas2212, gravarMp32212, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
+import { nivelarVoz2412, volumeDaVozLigado2412 } from '@/lib/audioVolume2412' // KINEO-VOLUME-DA-VOZ-2412
 import { estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -61,7 +62,7 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
     const t = tomada(JSON.stringify([voz, estiloGemini2212(p.lingua), texto]), p.novaTomada === true, () => gravar(texto, voz, p.lingua))
     retomada = t.retomada
     const pcm = await (p.prazoMs ? Promise.race([t.audio, new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(new Error('prazo')), p.prazoMs) })]) : t.audio)
-    const ritmo = ritmoGemini2212(voz, p.velocidade), pronto = mudarRitmo2212(pcm, ritmo), mp3 = await gravarMp32212(pronto)
+    const ritmo = ritmoGemini2212(voz, p.velocidade), noRitmo = mudarRitmo2212(pcm, ritmo), pronto = volumeDaVozLigado2412() ? nivelarVoz2412(noRitmo) : noRitmo, mp3 = await gravarMp32212(pronto) // KINEO-VOLUME-DA-VOZ-2412
     if (!mp3.length) throw new Error('mp3_vazio')
     anota('ok', { segundos: Math.round((pronto.amostras.length / pronto.taxa) * 100) / 100, ritmo: Math.round(ritmo * 1000) / 1000 })
     return mp3

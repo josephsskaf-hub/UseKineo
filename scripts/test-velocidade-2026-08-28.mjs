@@ -22,7 +22,7 @@ chk('NUNCA devolve erro fatal (fire-and-forget seguro)', pw.includes("reason: 'e
 chk('teto anti-abuso no script', pw.includes('raw.length > 4000'))
 
 console.log('\nB) A salt tem fonte única')
-chk('lib/compose exporta VOICEOVER_ENGINE_VERSION', cod('lib/compose.ts').includes("export const VOICEOVER_ENGINE_VERSION = 'v2-push93-section-ellipsis'"))
+chk('lib/compose exporta VOICEOVER_ENGINE_VERSION', cod('lib/compose.ts').includes("export const VOICEOVER_ENGINE_VERSION = 'v3-volume-2412'"))
 const rota = cod('app/api/compose/route.ts')
 chk('o compose IMPORTA a salt (const local morreu)', rota.includes("import { VOICEOVER_ENGINE_VERSION } from '@/lib/compose'") && !rota.includes("const VOICEOVER_ENGINE_VERSION ="))
 chk('o caminho de cache do compose está INTACTO (hit continua pulando TTS+Whisper)', ler('app/api/compose/route.ts').includes('reusing cached voiceover — skipping TTS + Whisper'))
