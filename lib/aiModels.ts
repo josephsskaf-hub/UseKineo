@@ -88,3 +88,8 @@ export const OPENAI_SHUTDOWN_DATES = {
   'gpt-4.1-mini': '2027-01-14',
   'whisper-1': '2027-02-26',
 } as const
+
+/** REDE-DE-JANEIRO-2512 — o substituto que a OpenAI indica para cada modelo de texto que sai (página de deprecations, 25/12). Só entra quando o de sempre for recusado. */
+export const OPENAI_SUBSTITUTES_2512 = { 'gpt-4o': 'gpt-6-luna', 'gpt-4o-mini': 'gpt-6-luna', 'gpt-4.1': 'gpt-6-luna', 'gpt-4.1-mini': 'gpt-6-luna' } as const
+/** Vozes que saem sem substituto no mesmo endereço: a fala passa para a Gemini (lib/vozSemOpenAI2512.ts). */
+export const OPENAI_SPEECH_RETIRING_2512 = ['tts-1', 'tts-1-hd', 'gpt-4o-mini-tts'] as const

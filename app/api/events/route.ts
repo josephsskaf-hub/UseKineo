@@ -37,6 +37,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'dialogue_proof_2512', // KINEO-QUEM-FALA-2512
   'voz_conferida_2212', // VOZ-CONFERIDA-2212
   'voz_gemini_2212', // VOZ-GEMINI-2212
+  'modelo_desligado_2512', // REDE-DE-JANEIRO-2512
   // KINEO-INDIA-B-0912 — a medida do teste da Índia: checkout e concessão só o servidor grava (o clique e a exibição vêm da tela).
   'india_price_checkout_started',
   'india_price_checkout_refused',
