@@ -17,12 +17,31 @@ const MES_E_ANO = new RegExp(`(?<![\\p{L}])(?:${MES})(?:\\s+\\d{1,2}(?:st|nd|rd|
 const ANO_ABRE_A_FRASE = /(?:^|[.!?…:;«“"(\n])\s*((?:1\d|20)\d{2})(?=\s*(?:[.,:;!»”")—–-]|год|г\.|$))/iu
 /** "closed since 1963" diz há quanto tempo, não quando a cena acontece. */
 const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit)\s+(?:(?:the|o|el|en|em|early|late)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
-const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute)(?![\p{L}])/iu
+const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute)(?![\p{L}])/giu
 /** "Back then…" depois de uma cena de hoje: volta para a última data. */
 const NAQUELE_TEMPO = /(?<![\p{L}])(?:back then|at th(?:e|at) time|in those days|in that era|naquela época|naquele tempo|naqueles dias|en aquella época|en aquel(?:los)? (?:entonces|tiempos?|días)|à (?:l['’]|cette )époque|damals)(?![\p{L}])/iu
 /** "In 1518, people danced": o leitor de quantidade lia "1518, people" como medida. */
 const ANO_E_GENTE = /(?<![\p{L}\p{N}$€£.,])((?:1\d|20)\d{2}),\s+(?=\p{L})|(?<=(?<![\p{L}])(?:in|em|en) )((?:1\d|20)\d{2})\s+(?=(?:people|pessoas|personas)(?![\p{L}]))/giu
-const HOJE_NA_FALA = /(?:^|[.!?…]["”']?\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage)(?![\p{L}'’])/iu
+const HOJE_NA_FALA = /(?:^\s*|[.!?…]["”']?\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage)(?![\p{L}'’])/giu
+/** "Today was the last day before the wall", "Hoje era dia de festa": quem conta está no passado, e a cena continua na época. */
+const HOJE_NO_PASSADO = /^,?\s+(?:(?!(?:what|that|which|who|where|o que|lo que|ce qui)(?!\p{L}))(?:(?:the|an?|his|her|their|my|our|no|os?|as?|el|la|los|las|le|les|un|una|une|uma?|seu|sua|su)\s+)?[\p{L}'’-]+\s+){0,1}?(?:was|were|had|did|would|could|era|eram|foi|foram|estava|estavam|havia|tinha|eran|fue|fueron|estaba|estaban|había|habían|était|étaient|fut|furent|avait|avaient)(?!\p{L})/iu
+/** O programa ou o jornal com esse nome: "Today Show went live", "Today printed the photo", "a stack of USA Today". */
+const NOME_HOJE_DEPOIS = /^\s+(?:show|programme|program|newspaper|magazine|paper|jornal|revista|periódico|diario|journal|zeitung|(?:printed|published|reported|ran|aired|broadcast|went|publicou|noticiou|estampou|publicó|informó|publia|titra)(?!\p{L}))(?!\p{L})/iu
+const NOME_HOJE_ANTES = /(?<!\p{L})(?:usa|psychology|christianity|history|the|jornal|periódico|diario|revista|newspaper|magazine)\s+$/iu
+/** O texto com o miolo das aspas apagado, no mesmo comprimento: "Hold the line. Today we fight!" é o que o soldado diz em 1942, não a data da cena. Fala toda entre aspas é a própria narração, e fica. */
+export function semAspas2512(texto: string): string {
+  const t = String(texto ?? '')
+  const apaga = (s: string) => s.replace(/[^\s]/gu, '·')
+  if (/^\s*(?:(?:narrator|narration|voice-?over|vo|narração|narrador|locução|locutor|narrateur|erzähler|hook|payoff)\s*:\s*)?["“„«»][^"“”„«»]*["”“»«][.!?…]?\s*$/iu.test(t)) return t.replace(/^\s*(?:[\p{L}-]+\s*:\s*)?["“„«»]/u, (m) => ' '.repeat(m.length))
+  // par fechado; depois, a aspa que abre e não fecha nesta parte; depois, a que fecha e abriu na parte anterior
+  return t.replace(/“[^”"\n]*["”]|„[^“”"\n]*[“”"]|«[^»\n]*»|»[^«»\n]*«|(?<![\p{L}\p{N}])"(?=\S)[^"\n]*"|(?<![\p{L}\p{N}])‘[^’\n]*[.!?,…]’|(?<![\p{L}\p{N}])'(?=\S)[^'\n]*(?:(?<=\p{L})'(?=\p{L})[^'\n]*)*[.!?,…]'/gu, apaga)
+    .replace(/(?:[“„«]|(?<![\p{L}\p{N}])"(?=\S))[^”»"\n]*$/u, apaga)
+    .replace(/^[^“„«"\n]*(?:[”»]|(?<=[.!?…,])"(?=\s|$))/u, apaga)
+}
+/** Alguma frase abre por "hoje" como data da cena? `texto` já sem o miolo das aspas. */
+const abrePorHoje = (texto: string): boolean => [...texto.matchAll(HOJE_NA_FALA)].some((m) => { const depois = texto.slice(m.index + m[0].length); return !HOJE_NO_PASSADO.test(depois) && !NOME_HOJE_DEPOIS.test(depois) })
+/** A marcação diz que a cena é de hoje? Nome de programa ou de jornal não diz. */
+const marcaDeHoje = (texto: string): boolean => [...semAspas2512(texto).matchAll(HOJE_NA_MARCA)].some((m) => !/^(?:today|hoje|hoy|heute)$/iu.test(m[0]) || (!NOME_HOJE_DEPOIS.test(texto.slice(m.index + m[0].length)) && !NOME_HOJE_ANTES.test(texto.slice(0, m.index)) && !/^\s+(?:nacht|abend|morgen|früh)(?!\p{L})/iu.test(texto.slice(m.index + m[0].length))))
 
 function leData(texto: string): string {
   const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ').replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)
@@ -30,11 +49,11 @@ function leData(texto: string): string {
   return /^20[1-9]\d/.test(d) ? HOJE_2512 : d
 }
 /** "1907", "44 BC", "1970s", "11th century", HOJE_2512 ou '' (não diz). Ano de 2010 em diante é hoje. */
-export function dataDaCena2512(marca: string, fala: string): string {
+export function dataDaCena2512(marca: string, fala: string, falaSemAspas = semAspas2512(fala)): string {
   const daMarca = leData(marca)
   if (daMarca) return daMarca
-  if (HOJE_NA_MARCA.test(String(marca ?? ''))) return HOJE_2512
-  return leData(fala) || (HOJE_NA_FALA.test(String(fala ?? '')) ? HOJE_2512 : '')
+  if (marcaDeHoje(String(marca ?? ''))) return HOJE_2512
+  return leData(fala) || (abrePorHoje(falaSemAspas) ? HOJE_2512 : '')
 }
 
 const ITEM = /^(?:(?:number|número|numero|nummer|#|n[ºo°]\.?)\s*)?(?:one|two|three|four|five|six|seven|eight|nine|ten|um|dois|três|quatro|cinco|uno|dos|tres|cuatro|eins|zwei|drei|vier|fünf|un|deux|trois|quatre|cinq|\d{1,2})\s*[.:)]/iu
@@ -54,8 +73,9 @@ export function epocasDoFilme2512(a: {
   const unidades = comPartes ? a.partes.map((p) => ({ marca: p.pexelsQuery, fala: p.voiceover })) : a.falas.map((fala) => ({ marca: '', fala }))
   const frases = unidades.flatMap((u, k) => {
     const daMarca = dataDaCena2512(u.marca, '')
-    const f = frasesDe(u.fala)
-    return (f.length ? f : ['']).map((texto) => ({ texto, k, data: daMarca || dataDaCena2512('', texto), item: ITEM.test(texto) }))
+    const f = frasesDe(u.fala), limpo = semAspas2512(u.fala)
+    let cursor = 0 // as aspas podem atravessar várias frases: apaga-se na parte inteira, e cada frase leva o seu pedaço
+    return (f.length ? f : ['']).map((texto) => { const i = Math.max(cursor, String(u.fala ?? '').indexOf(texto, cursor)); cursor = i + texto.length; return { texto, k, data: daMarca || dataDaCena2512('', texto, limpo.slice(i, cursor)), item: ITEM.test(texto) } })
   })
   const primeira = frases.find((f) => f.data && f.data !== HOJE_2512)?.data
   if (!primeira) return null
