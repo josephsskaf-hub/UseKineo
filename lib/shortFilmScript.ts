@@ -225,6 +225,11 @@ export interface FitShortFilmArgs {
    * Ausente = maxWords (sem folga).
    */
   hardMaxWords?: number
+  /**
+   * KINEO-MEIO-INTEIRO-2512 — o roteiro de 3 partes tem um bloco só no meio, e o corte o tirava inteiro: a história ficava com começo e fim.
+   * true = pelo menos uma frase do meio fica; se nada couber assim, o texto sai acima do teto (overCeiling) e a rota pede um mais curto.
+   */
+  guardaMeio?: boolean
 }
 
 export interface FitShortFilmResult {
@@ -293,6 +298,7 @@ export function fitShortFilmScript(script: string, args: FitShortFilmArgs): FitS
     return { script: texto, words, cut: removed.size > 0 ? 'sentences' : 'none', droppedBlocks, belowFloor: words < minWords, overCeiling: overCeiling || words > maxWords }
   }
   if (units.length === 0) return { script: original, words: n0, cut: 'none', droppedBlocks: [], belowFloor: n0 < minWords, overCeiling: true }
+  const meios = args.guardaMeio === true ? blocks.map((b, i) => (b.kind === 'MR' && frases[i].length > 0 ? i : -1)).filter((i) => i >= 0) : [] // KINEO-MEIO-INTEIRO-2512
 
   // A régua injetada pode contar diferente da soma por espaço (pistas, números): a diferença entra como deslocamento, e
   // o resultado é SEMPRE conferido na régua real; se ela passar do limite, o limite da estimativa desce e escolhe de novo.
@@ -301,7 +307,7 @@ export function fitShortFilmScript(script: string, args: FitShortFilmArgs): FitS
   let teto = maxWords
   let duro = hardMax
   for (let volta = 0; volta < 12; volta++) {
-    const escolha = melhorMascara(units, frases.map((ss) => ss.length), total + desloc, { piso: minWords, teto, duro })
+    const escolha = melhorMascara(units, frases.map((ss) => ss.length), total + desloc, { piso: minWords, teto, duro, meios })
     if (!escolha) break
     const r = resultado(escolha.removidas, false)
     const limite = escolha.faixa === 'acima' ? hardMax : maxWords
@@ -309,8 +315,9 @@ export function fitShortFilmScript(script: string, args: FitShortFilmArgs): FitS
     if (escolha.faixa === 'acima') duro -= r.words - hardMax
     else teto -= r.words - maxWords
   }
-  // Nada cabe nem no teto duro: o mínimo possível de frases inteiras.
-  return resultado(new Set(units.map((u) => u.key)), true)
+  // Nada cabe nem no teto duro: o mínimo possível de frases inteiras (com o meio guardado, a primeira frase dele fica).
+  const ficaDoMeio = meios.map((b) => units.find((u) => u.block === b)).filter((u): u is Unit => !!u).sort((a, z) => a.words - z.words || a.order - z.order)[0]?.key // KINEO-MEIO-INTEIRO-2512
+  return resultado(new Set(units.map((u) => u.key).filter((k) => k !== ficaDoMeio)), true)
 }
 
 type Faixa = 'dentro' | 'acima' | 'abaixo'
@@ -319,7 +326,7 @@ type Faixa = 'dentro' | 'acima' | 'abaixo'
  * A melhor combinação de frases a tirar, por estimativa aditiva de palavras (base = total estimado com deslocamento).
  * null = nenhuma combinação fica ≤ duro.
  */
-function melhorMascara(units: Unit[], frasesPorBloco: number[], base: number, lim: { piso: number; teto: number; duro: number }): { removidas: Set<string>; faixa: Faixa } | null {
+function melhorMascara(units: Unit[], frasesPorBloco: number[], base: number, lim: { piso: number; teto: number; duro: number; meios?: number[] }): { removidas: Set<string>; faixa: Faixa } | null {
   const n = units.length
   const RANK: Record<Faixa, number> = { dentro: 3, acima: 2, abaixo: 1 }
   type Cand = { tirar: boolean[]; faixa: Faixa; chave: number[] }
@@ -335,6 +342,7 @@ function melhorMascara(units: Unit[], frasesPorBloco: number[], base: number, li
       if (u.payoffTail) payoffInteiro = 0
     })
     if (palavras > lim.duro) return null
+    if (lim.meios?.length && lim.meios.every((b) => tiradas[b] === frasesPorBloco[b])) return null // KINEO-MEIO-INTEIRO-2512 — a história não fica sem meio
     const faixa: Faixa = palavras > lim.teto ? 'acima' : palavras >= lim.piso ? 'dentro' : 'abaixo'
     const vivos = frasesPorBloco.reduce((a, k, i) => a + (k > 0 && tiradas[i] < k ? 1 : 0), 0)
     const porTamanho = faixa === 'acima' ? [-palavras, vivos] : [vivos, palavras]

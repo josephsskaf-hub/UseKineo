@@ -32,7 +32,7 @@ function prova(troca) {
     const quatro = instrucao(curta, false), tres = instrucao(curta, true)
     assert.match(quatro, /MICRO REWARD 2/); assert.ok(!quatro.includes('THREE MOMENTS'))
     assert.equal(tres.split('THREE MOMENTS').length, 2) // a regra entra uma vez, e por último
-    assert.ok(tres.trim().endsWith(M.REGRA_DAS_TRES_PARTES_2512))
+    assert.ok(tres.trim().endsWith(M.REGRA_DAS_TRES_PARTES_2512 + M.orcamentoDasTresPartes2512(faixa)))
     const semRegra = tres.replace(M.REGRA_DAS_TRES_PARTES_2512, '')
     assert.doesNotMatch(semRegra, /four lines|four headers|two middle actions|Still HOOK|sections, in this order: HOOK, MICRO REWARD 1, MICRO REWARD 2/)
     if (curta) assert.doesNotMatch(semRegra, /MICRO REWARD 2/)
@@ -72,7 +72,7 @@ const contra = [
   [MOD, "'- Only HOOK, MICRO REWARD 1, PAYOFF — and'", "'- Still HOOK, MICRO REWARD 1, MICRO REWARD 2, PAYOFF — and'"],
   [MOD, "[/^Keep the two middle actions continuous\\. /gm, ''],", ''],
   [MOD, ' && !saida.includes(REGRA_DAS_TRES_PARTES_2512)', ' && false'],
-  [ROTA, "      + (tresPartes2512 ? comTresPartes2512('', true) : '')", "      + ''"],
+  [ROTA, "      + (tresPartes2512 ? comTresPartes2512('', true, true, faixaK4) : '')", "      + ''"],
   [ROTA, 'faixaEmBlocos0912, shortPlan), tresPartes2512, false)', 'faixaEmBlocos0912, shortPlan), false, false)'],
   [ROTA, 'comTresPartes2512(instrucaoDoKling4NoEscritor(faixaK4), tresPartes2512, false)', 'instrucaoDoKling4NoEscritor(faixaK4)'],
 ]

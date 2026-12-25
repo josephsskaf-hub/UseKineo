@@ -1,0 +1,117 @@
+// KINEO-MEIO-INTEIRO-2512 — o roteiro de 15 s em 3 partes não perde o meio no corte de tamanho. Medido no ar em 25/12: com 3 partes, o corte tirava o único bloco do
+// meio em 16 de 24 ideias. Aqui a rota real roda offline, com um escritor de mentira e histórias inventadas: a versão que cabe vence, o corte guarda o meio, o texto
+// longo é encurtado inteiro, e o meio só sai quando não há outra saída. O botão está desligado: o cliente segue no roteiro de sempre, e só a conta da casa mede.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const ROTA = 'app/api/generate-script/route.ts', CORTE = 'lib/shortFilmScript.ts', PARTES = 'lib/roteiroTresPartes2512.ts'
+const CASA = createOfflineLoader({})('@/lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
+
+// ── as versões do escritor de mentira ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+const r = (gancho, meio, fim) => `HOOK: [Pexels: baker at night] ${gancho}\n${meio ? `MICRO REWARD 1: [Pexels: empty basket] ${meio}\n` : ''}PAYOFF: [Pexels: shop door] ${fim}`
+const CABE32 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'The key opens the empty shop next door, and it is hers.')
+const LONGO39 = r('A shy baker leaves one warm loaf outside her door every single night.', 'One cold morning the basket is empty except for a small brass key.', 'The key opens the empty shop next door, and the shop is hers.')
+const CABE43 = r('A shy baker leaves one warm loaf outside her door every single night.', 'One cold morning the basket is empty except for a small brass key.', 'The key opens the empty shop next door, and the letter inside says the shop is hers.')
+const LONGO52 = r('A shy baker in a quiet old town leaves one warm loaf outside her door every single night.', 'One cold grey morning the little basket is empty except for a small and heavy brass key.', 'The key opens the empty shop next door, and the letter inside says the shop is hers.')
+const SEM_MEIO = r('A shy baker in an old town leaves one warm loaf outside her door every single night.', '', 'The key opens the empty shop next door, and the letter says it is hers.')
+const QUATRO = 'HOOK: [Pexels: baker] A shy baker leaves one warm loaf outside every night.\nMICRO REWARD 1: [Pexels: basket] One morning the basket is empty.\nMICRO REWARD 2: [Pexels: key] It holds only a small brass key.\nPAYOFF: [Pexels: door] The key opens the empty shop next door.'
+const IDEIA = 'A shy baker leaves one loaf outside every night.'
+
+/** A rota real, offline. `escreve(vez, ultimo)` devolve as versões de cada chamada; a apara e a reescrita têm textos próprios. */
+async function postar({ medir, email = CASA, plano = { plan: 'pro', has_paid: true }, primeira, segunda = primeira, apara = segunda[0], reescrita = segunda, muda = null }) {
+  const chamadas = [], eventos = []
+  const consulta = (tabela) => {
+    const q = { select: () => q, eq: () => q, neq: () => q, like: () => q, is: () => q, gte: () => q, order: () => q, limit: () => q,
+      maybeSingle: async () => ({ data: tabela === 'profiles' ? plano : null, error: null }), then: (ok) => ok({ count: 0, data: [], error: null }) }
+    return q
+  }
+  const load = createOfflineLoader({
+    evaluationTimeoutMs: 60000,
+    env: { KINEO_REVERSE_TRIAL_ENABLED: 'true', KLING4_PAID_LIVE: 'true' },
+    globals: { setTimeout, clearTimeout, AbortController },
+    mocks: {
+      'next/server': { NextResponse: { json: (b, init) => ({ body: b, status: init?.status ?? 200 }) }, NextRequest: class {} },
+      '@/lib/supabase/server': { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u-guardiao', email } } }) }, from: consulta }) },
+      '@/app/api/admin/_shared/mrr': { isPayingPlan: () => false },
+      '@/lib/openai': { OPENAI_SCRIPT_TIMEOUT_MS: 35000, openai: { chat: { completions: { create: async (req) => {
+        const system = req.messages.find((m) => m.role === 'system')?.content ?? '', ultimo = req.messages.at(-1)?.content ?? ''
+        if (!req.messages.some((m) => String(m.content).includes('Write a viral YouTube Short script about this topic'))) return { choices: [{ message: { content: '{"hook_promises_answer":false,"ends_with_concrete_answer":true}' } }] }
+        const tipo = /must lose \d+ words/.test(ultimo) ? 'apara' : /^Your script had problems/.test(ultimo) ? 'segunda' : req.messages.length > 2 ? 'reescrita' : 'primeira'
+        chamadas.push({ tipo, n: req.n, system, ultimo })
+        const textos = tipo === 'apara' ? [apara] : tipo === 'reescrita' ? reescrita : tipo === 'segunda' ? segunda : primeira
+        return { choices: textos.slice(0, req.n ?? 1).map((content) => ({ message: { content } })) }
+      } } } } },
+      '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } },
+      '@/lib/openaiAlert': { looksOpenAiQuotaDead: () => false, looksOpenAiHanging: () => false, alertOpenAiExhausted: async () => {}, openAiAlertKind: () => 'x', ENGINE_CAPACITY_MESSAGE: 'capacity' },
+      '@/lib/safety/contentModeration': { moderateContent: async () => ({ ok: true }) }, '@/lib/safety/topicModeration': { moderateTopic: async () => ({ ok: true }) },
+      '@/lib/reverseTrial': { getEffectiveEntitlement: () => ({ maxDurationSeconds: null }), isTrialActive: () => false, TRIAL_ENTITLEMENT_COLUMNS: 'plan' },
+    },
+    source: (rel, src) => (muda && rel === muda[0] ? src.split(muda[1]).join(muda[2]) : src),
+  })
+  const res = await load('@/' + ROTA).POST({ json: async () => ({ topic: IDEIA, language: 'en', targetSeconds: 15, engine: 'cinematic_ai', align_short_plan: true, ...(medir ? { medir_escritor: medir } : {}) }), headers: new Headers() })
+  const script = String(res.body?.script ?? ''), partes = (script.match(/^(?:HOOK|MICRO REWARD \d|PAYOFF)/gm) ?? []).join('|')
+  const palavras = script.replace(/\[[^\]]*\]/g, ' ').replace(/^(?:HOOK|MICRO REWARD \d|PAYOFF):/gm, ' ').trim().split(/\s+/).filter(Boolean).length
+  return { status: res.status, script, partes, palavras, chamadas, tipos: chamadas.map((c) => c.tipo).join(','), escrito: eventos.find((e) => e.name === 'script_written')?.metadata }
+}
+const TRES = 'HOOK|MICRO REWARD 1|PAYOFF', GRATIS = { gratis: true, tres_partes: true }, PORTA = { tres_partes: true }
+
+async function suite(muda = null) {
+  const p = (a) => postar({ ...a, muda })
+  // 1. cliente: o botão está desligado, uma versão só, sem a regra nova, mesmo que o pedido traga o campo da medição
+  for (const medir of [undefined, GRATIS]) {
+    const c = await p({ medir, email: 'cliente@example.org', plano: { plan: 'free', has_paid: false }, primeira: [QUATRO] })
+    assert.equal(c.status, 200); assert.equal(c.chamadas[0].n, undefined); assert.ok(!c.chamadas[0].system.includes('THREE MOMENTS')); assert.match(c.chamadas[0].system, /MICRO REWARD 2/)
+    assert.equal(c.escrito.tres_partes, undefined); assert.equal(c.escrito.medida_da_casa, undefined); assert.equal(typeof c.escrito.short_film_parts, 'number')
+  }
+  // 2. a casa mede como no primeiro filme grátis: 3 versões, orçamento por parte, e vence a que cabe com as 3 partes (não a de 4, nem a longa)
+  const melhor = await p({ medir: GRATIS, primeira: [LONGO39, QUATRO, CABE32] })
+  assert.equal(melhor.chamadas[0].n, 3); assert.match(melhor.chamadas[0].system, /THREE MOMENTS/); assert.match(melhor.chamadas[0].system, /HOOK 10 to 11, MICRO REWARD 1 10 to 11, PAYOFF 10 to 11, and 31 to 32 in total/)
+  assert.deepEqual([melhor.partes, melhor.palavras, melhor.escrito.short_film_parts, melhor.escrito.medida_da_casa], [TRES, 32, 3, true]); assert.equal(melhor.tipos, 'primeira')
+  // 3. todas longas, duas vezes: a apara encurta o roteiro INTEIRO, com o meio
+  const aparado = await p({ medir: GRATIS, primeira: [LONGO39, LONGO39, LONGO39], apara: CABE32 })
+  assert.deepEqual([aparado.partes, aparado.palavras], [TRES, 32]); assert.match(aparado.tipos, /^primeira,segunda,apara/); assert.match(aparado.chamadas.at(-1).ultimo, /MICRO REWARD 1: 13 words now/)
+  // 4. nem a apara serviu: no filme grátis fica o roteiro inteiro, um pouco acima (a rota do filme aceita até 56)
+  const inteiro = await p({ medir: GRATIS, primeira: [LONGO39, LONGO39, LONGO39] })
+  assert.deepEqual([inteiro.partes, inteiro.palavras], [TRES, 39])
+  // 5. faixa de quem já passou do primeiro filme (40 a 44, sem rede acima do teto): encurta com o meio; se nada couber, aí sim o meio sai e o filme não trava
+  const porta = await p({ medir: PORTA, primeira: [LONGO52, LONGO52, LONGO52], apara: CABE43 })
+  assert.match(porta.chamadas[0].system, /HOOK 13 to 15, MICRO REWARD 1 13 to 15, PAYOFF 13 to 15, and 40 to 44 in total/); assert.deepEqual([porta.partes, porta.palavras], [TRES, 43])
+  const semSaida = await p({ medir: PORTA, primeira: [LONGO52, LONGO52, LONGO52] })
+  assert.equal(semSaida.status, 200); assert.ok(semSaida.palavras <= 44, 'passou do teto sem rede: ' + semSaida.palavras); assert.equal(semSaida.escrito.short_film_parts, 2)
+  // 6. o escritor esqueceu o meio: pede de novo
+  const esqueceu = await p({ medir: GRATIS, primeira: [SEM_MEIO, SEM_MEIO, SEM_MEIO], segunda: [CABE32, CABE32, CABE32] })
+  assert.match(esqueceu.tipos, /^primeira,segunda/); assert.equal(esqueceu.partes, TRES)
+
+  // 7. o corte, sozinho: sem o pedido, byte a byte o de sempre; com ele, uma frase do meio fica
+  const F = createOfflineLoader({ source: (rel, src) => (muda && rel === muda[0] ? src.split(muda[1]).join(muda[2]) : src) })('@/' + CORTE)
+  const conta = (t) => t.replace(/\[[^\]]*\]/g, ' ').replace(/^(?:HOOK|MICRO REWARD \d|PAYOFF):/gm, ' ').trim().split(/\s+/).filter(Boolean).length, a = { maxWords: 44, minWords: 40, hardMaxWords: 44, countWords: conta }
+  const antes = F.fitShortFilmScript(LONGO52, a), depois = F.fitShortFilmScript(LONGO52, { ...a, guardaMeio: true })
+  assert.deepEqual([...antes.droppedBlocks], ['MICRO REWARD 1']); assert.deepEqual([...depois.droppedBlocks], []); assert.equal(depois.overCeiling, true); assert.equal(depois.words, 52)
+  assert.deepEqual({ ...F.fitShortFilmScript(LONGO52, { ...a, guardaMeio: false }) }.script, antes.script)
+  const duas = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket is empty. It holds only a small brass key from an unknown friend of hers.', 'The key opens the empty shop next door, and the letter inside says the shop is hers.')
+  const corta = F.fitShortFilmScript(duas, { ...a, maxWords: 40, minWords: 30, hardMaxWords: 40, guardaMeio: true }); assert.deepEqual([...corta.droppedBlocks], []); assert.ok(corta.words <= 40 && /MICRO REWARD 1/.test(corta.script)) // sai a segunda frase do meio, não o meio
+}
+await suite()
+const MUTANTES = [
+  [CORTE, 'lim.meios.every((b) => tiradas[b] === frasesPorBloco[b])', 'false'],
+  [CORTE, '.filter((k) => k !== ficaDoMeio)', ''],
+  [PARTES, "TRES_PARTES_2512: ModoTresPartes2512 = 'off'", "TRES_PARTES_2512: ModoTresPartes2512 = 'public'"],
+  [PARTES, "partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0", '0'],
+  [PARTES, ', -fora, -i]', ', 0, -i]'],
+  [PARTES, '${orcamentoDasTresPartes2512(faixa)}', ''],
+  [ROTA, "typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email)", "typeof body.medir_escritor === 'object'"],
+  [ROTA, '        temperature: 0.7,\n        ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512\n', '        temperature: 0.7,\n'],
+  [ROTA, 'hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512', 'hardMaxWords: tetoDuroFilmeCurto })'],
+  [ROTA, 'if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) {', 'if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {'],
+  [ROTA, 'if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) script =', 'if (false) script ='],
+  [ROTA, " || (tresPartes2512 && m === 'MICRO REWARD')", ''],
+  [ROTA, 'if (medir2512?.gratis === true) return false', 'if (false) return false'],
+]
+const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const resultado = await Promise.all(MUTANTES.map(async (m) => {
+  assert.equal(lf(m[0]).split(m[1]).length, 2, 'contraprova sem alvo único: ' + m[1].slice(0, 90))
+  try { await suite(m); return m[1] } catch { return null }
+}))
+assert.deepEqual(resultado.filter(Boolean), [], 'contraprova sobreviveu')
+console.log(`ok: o meio da história fica (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
