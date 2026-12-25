@@ -1,3 +1,4 @@
+import { marcoNaData2512 } from './epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 // KINEO-MONUMENTO-2026-10-13 — LUGAR REAL QUE O PÚBLICO RECONHECE NÃO PODE VIRAR LUGAR GENÉRICO.
 //
 // Caso real (parceiro Logan, 11/10 21:16 UTC, Seedance 1.5, 60 s, render 608449fe): "drone tour of the Palace of
@@ -211,7 +212,9 @@ export function comVocabularioDoLugar(contexto: string): string {
 }
 
 /** A frase de cenário que vai na frente do plano visual. */
-export function ancoraDoLugar(lugar: LugarReal): string {
+export function ancoraDoLugar(lugar: LugarReal, data?: string | null): string {
+  const naData = lugar.descritores.length ? null : marcoNaData2512(`${lugar.nome}${lugar.onde ? `, ${lugar.onde},` : ''}`, data) // KINEO-EPOCA-POR-CENA-2512 — o marco reconhecível é o de hoje (telões): na cena datada, como era na data
+  if (naData) return `Setting: ${naData}.`
   const onde = lugar.onde ? `, ${lugar.onde}` : ''
   const desc = lugar.descritores.length ? ` (${lugar.descritores.join(', ')})` : ' (the real, recognizable landmark, accurately depicted)'
   return `Setting: ${lugar.nome}${onde}${desc}.`
@@ -266,10 +269,10 @@ export function cenaEhOutroLugar0612(
  * O plano visual de uma cena com o lugar ancorado: cenário na frente, negativos no fim. Idempotente.
  * lugar null ou cena em outro lugar/mundo incompatível → o texto volta intacto.
  */
-export function ancorarLugarNoPrompt(visual: string, lugar: LugarReal | null): string {
+export function ancorarLugarNoPrompt(visual: string, lugar: LugarReal | null, data?: string | null): string {
   const v = String(visual ?? '').trim()
   if (!lugar) return visual
-  const ancora = ancoraDoLugar(lugar)
+  const ancora = ancoraDoLugar(lugar, data)
   if (v.includes(ancora)) return v
   if (cenaEhOutroLugar0612(v, lugar)) return v // KINEO-MONUMENTO-SO-NO-LUGAR-0612
   const nao = lugar.negativos ? ` ${lugar.negativos.charAt(0).toUpperCase()}${lugar.negativos.slice(1)}.` : ' Never a different or generic place.'

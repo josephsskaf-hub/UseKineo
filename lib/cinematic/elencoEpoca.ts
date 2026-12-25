@@ -837,6 +837,8 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
     frase: (prompt: string) => string
     roupaDaEpoca: (rotulo: string) => string
   } | null
+  /** KINEO-EPOCA-POR-CENA-2512 — a época de cada cena (null = cena de hoje). Ausente = a do filme em todas, byte a byte. */
+  epocaDaCena?: ReadonlyArray<Epoca | null> | null
 }): { prompts: string[]; relato: RelatoElencoEpoca } { // KINEO-ELENCO-EPOCA-2710
   const prompts = args.prompts.map((p) => String(p ?? '')) // KINEO-ELENCO-EPOCA-2710
   const n = prompts.length // KINEO-ELENCO-EPOCA-2710
@@ -918,7 +920,7 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
     if (frase && prompts[i].length + frase.length <= ELENCO_EPOCA_TETO_PROMPT) prompts[i] = frase + prompts[i] // KINEO-ORIGEM-DO-ELENCO-0311 · KINEO-ELENCO-EPOCA-2710 (mesmo teto)
   } // KINEO-ORIGEM-DO-ELENCO-0311
   // B. época em toda cena (gente, veículo ou interior de qualquer cena precisa da década); o objeto de hoje que o descritor escreveu sai antes // KINEO-ELENCO-EPOCA-2710
-  if (epoca) for (let i = 0; i < n; i++) { // KINEO-ELENCO-EPOCA-2710
+  const vestirCena2512 = (i: number, epoca: Epoca) => { // KINEO-EPOCA-POR-CENA-2512 — o mesmo passo de sempre, com a época que a cena recebe
     const t = trocarModernidades(prompts[i], epoca) // KINEO-ELENCO-EPOCA-2710
     for (const x of t.trocas) if (!relato.modernidades.includes(x)) relato.modernidades.push(x) // KINEO-ELENCO-EPOCA-2710
     const r = aplicarEpoca(t.prompt, epoca) // KINEO-ELENCO-EPOCA-2710
@@ -927,5 +929,9 @@ export function aplicarElencoEEpoca(args: { // KINEO-ELENCO-EPOCA-2710
     prompts[i] = r.prompt // KINEO-ELENCO-EPOCA-2710
     if (r.aplicada === 'longa' || r.aplicada === 'curta') relato.cenas_com_epoca.push(i + 1) // KINEO-ELENCO-EPOCA-2710
   } // KINEO-ELENCO-EPOCA-2710
+  if (args.epocaDaCena) args.epocaDaCena.slice(0, n).forEach((daCena, i) => { if (daCena) vestirCena2512(i, daCena) }) // KINEO-EPOCA-POR-CENA-2512 — cena de hoje (null) fica sem época
+  else if (epoca) for (let i = 0; i < n; i++) { // KINEO-ELENCO-EPOCA-2710
+    vestirCena2512(i, epoca)
+  }
   return { prompts, relato } // KINEO-ELENCO-EPOCA-2710
 } // KINEO-ELENCO-EPOCA-2710
