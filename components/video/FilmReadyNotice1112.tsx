@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { UiLabel } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { signalFilmReady } from '@/lib/filmReadySignal1312'
@@ -76,17 +76,36 @@ export function useFilmReadyReveal({
   return { canSignal, visible: Boolean(canSignal && open?.actor === actor && open?.key === readyKey), close: () => setOpen(null) }
 }
 
-export function FilmReadyNotice({ src, poster, videoId, onClose, onWatch, onDownload }: {
+/** What the file itself says, in words that need no translation. Nothing is guessed before the metadata arrives. */
+export function filmFacts(file: { duration: number; videoWidth: number; videoHeight: number }): { line: string; wide: boolean } | null {
+  const { duration, videoWidth: w, videoHeight: h } = file
+  if (!(w > 0) || !(h > 0)) return null
+  const shape = [['9:16', 9 / 16], ['16:9', 16 / 9], ['1:1', 1], ['4:5', 4 / 5]].find(([, r]) => Math.abs(w / h - Number(r)) < 0.02)?.[0]
+  const edge = Math.min(w, h)
+  return {
+    line: [Number.isFinite(duration) && duration >= 1 ? Math.round(duration) + ' s' : null, shape, edge >= 2160 ? '4K' : edge >= 1080 ? '1080p' : edge >= 720 ? '720p' : null].filter(Boolean).join(' · '),
+    wide: w > h,
+  }
+}
+
+export function FilmReadyNotice({ src, poster, videoId, title, next, onClose, onWatch, onDownload }: {
   src: string
   poster: string | null
   videoId: string
+  /** The film's own name. Without one, the headline is the news itself. */
+  title?: string | null
+  /** What the person can do after this film, already wired by the page. */
+  next?: ReactNode
   onClose: () => void
   onWatch: () => void
   onDownload: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const preview = useRef<HTMLVideoElement>(null)
   const titleId = useId()
   const [motion, setMotion] = useState(false)
+  const [facts, setFacts] = useState<ReturnType<typeof filmFacts>>(null)
+  const name = title?.trim() || null
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
@@ -96,6 +115,8 @@ export function FilmReadyNotice({ src, poster, videoId, onClose, onWatch, onDown
     const sync = () => setMotion(!preference.matches)
     sync()
     preference.addEventListener('change', sync)
+    // The file may have answered before this panel was listening.
+    if (preview.current && preview.current.readyState > 0) setFacts(filmFacts(preview.current))
     return () => preference.removeEventListener('change', sync)
   }, [])
 
@@ -105,23 +126,31 @@ export function FilmReadyNotice({ src, poster, videoId, onClose, onWatch, onDown
     onWatch()
   }
 
-  return <dialog ref={ref} className="film-ready-notice" aria-labelledby={titleId}
+  return <dialog ref={ref} className="film-ready-notice" aria-labelledby={titleId} data-wide={facts?.wide ? '' : undefined}
     onCancel={event => { event.preventDefault(); onClose() }}>
-    <div className="film-ready-notice-preview">
-      <video src={src} poster={poster ?? undefined} autoPlay={motion} muted loop playsInline preload="metadata" aria-hidden="true" />
-      <button className="film-ready-close" type="button" aria-label="Close" onClick={onClose}>×</button>
+    <button className="film-ready-close" type="button" aria-label="Close" onClick={onClose}>×</button>
+    <div className="film-ready-notice-preview" onClick={watch}>
+      <video ref={preview} src={src} poster={poster ?? undefined} autoPlay={motion} muted loop playsInline preload="metadata" aria-hidden="true"
+        onLoadedMetadata={event => setFacts(filmFacts(event.currentTarget))} />
     </div>
     <div className="film-ready-notice-content">
-      <h2 id={titleId}><UiLabel>Your film is ready</UiLabel></h2>
+      <div id={titleId}>
+        {name && <p className="film-ready-news"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="M4.5 10.6l3.6 3.6 7.4-8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><UiLabel>Your film is ready</UiLabel></p>}
+        <h2 dir="auto">{name ?? <UiLabel>Your film is ready</UiLabel>}</h2>
+      </div>
+      <p className="film-ready-facts" data-film-facts="">{facts?.line ?? '\u00a0'}</p>
       <div className="film-ready-notice-actions">
-        <button className="film-ready-watch" type="button" onClick={watch}><UiLabel>Watch</UiLabel></button>
+        <button className="film-ready-watch" type="button" onClick={watch}><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3.9v12.2c0 .8.9 1.3 1.6.9l9.3-6.1c.6-.4.6-1.3 0-1.7L7.6 3C6.9 2.6 6 3.1 6 3.9z" /></svg><UiLabel>Watch</UiLabel></button>
         <a className="film-ready-download" href={src} download data-ready-download=""
           onClick={event => {
             void trackEvent('film_ready_notice_action', { action: 'download', video_id: videoId })
             onClose()
             onDownload(event)
-          }}><UiLabel>Download</UiLabel></a>
+          }}><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3.2v9M6.2 8.7l3.8 3.8 3.8-3.8M4 16.6h12" /></svg><UiLabel>Download</UiLabel></a>
       </div>
+      <a className="film-ready-saved" href={'/library?v=' + encodeURIComponent(videoId)}
+        onClick={() => { void trackEvent('film_ready_notice_action', { action: 'library', video_id: videoId }) }}><UiLabel>Saved in your Library</UiLabel></a>
+      {next && <div className="film-ready-next">{next}</div>}
     </div>
   </dialog>
 }

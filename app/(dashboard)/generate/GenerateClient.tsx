@@ -15614,7 +15614,11 @@ export default function GenerateClient({
     <main data-um-quadro={umQuadro ? '' : undefined} data-fluxo-a-filme={telaDoFluxo} className={`fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto relative ${showFilmEdition ? 'edition-palette site-film-edition ' : ''}${phase === 'done' && finalVideoUrl ? 'done-workspace' : showRender && phase !== 'done' && phase !== 'failed' ? 'render-workspace' : 'max-w-5xl'}`}>{/* KINEO-STUDIO-NOVO-3011 — fluxo-filme: os tokens do /create/film (claro e escuro) */}
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
-        src={finalVideoUrl} poster={null} videoId={publicVideoId} onClose={filmReadyReveal.close}
+        src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
+        next={episode2Seed && !showFilmNextSteps ? <FilmDirections videoId={publicVideoId} title={episode2Seed}
+          source={finalVideoUrl} surface="delivery" duration={duration} language={language}
+          engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)}
+          onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
         onWatch={() => {
           const video = videoRef.current
           if (!video) return

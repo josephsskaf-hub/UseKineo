@@ -34,9 +34,10 @@ function Artwork({ index }: { index: number }) {
   </svg>
 }
 
-type Props = { settings?: EpisodeSettings; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
+/** `onPick`: shown inside another panel, which measures its own clicks. The page keeps the single "shown" measure. */
+type Props = { onPick?: (choice: number | 'custom') => void; settings?: EpisodeSettings; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ source, poster, videoId, title, surface, engine, duration, language, settings }: Props) {
+export default function FilmDirections({ onPick, source, poster, videoId, title, surface, engine, duration, language, settings }: Props) {
   const t = useUiCopy()
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
@@ -48,10 +49,11 @@ export default function FilmDirections({ source, poster, videoId, title, surface
   const seconds = settings?.seconds ?? duration
   const spoken = settings?.language ?? language
   const heading = useId()
+  const inside = Boolean(onPick)
   const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId)
   useEffect(() => {
     const node = root.current
-    if (!node || typeof IntersectionObserver === 'undefined') return
+    if (!node || inside || typeof IntersectionObserver === 'undefined') return
     let active = true
     const observer = new IntersectionObserver(entries => {
       if (!active || document.visibilityState !== 'visible' || !entries.some(e => e.isIntersecting && e.intersectionRatio >= .5)) return
@@ -63,7 +65,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
     observe()
     document.addEventListener('visibilitychange', observe)
     return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
-  }, [videoId,surface])
+  }, [videoId,surface,inside])
   if (!valid || !title.trim()) return null
   // Preserve the verified setup even for a new tab, a custom story or a fallback link.
   const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
@@ -75,6 +77,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
     const { id, idea } = options[i]
     if (proximoEpisodioOcupado()) { ev?.preventDefault(); return }
     setPick(id)
+    onPick?.(i+1)
     void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'directions', choice:i+1})
     void abrirProximoEpisodio({surface:surface === 'library' ? 'library_card' : 'done_screen_top', videoId,
       fallbackHref:choiceHref(idea), engine:settings?.engine ?? engine, durationSeconds:seconds,
@@ -82,9 +85,9 @@ export default function FilmDirections({ source, poster, videoId, title, surface
       direction:id, directionIdea:idea},ev)
   }
   return <section aria-labelledby={heading} className="k-direction kc-story">
-    {surface === 'delivery' && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
+    {surface === 'delivery' && !inside && <p className="kd-reel" dir="auto">{title.trim().slice(0,100)}</p>}
     <div className="kd-heading"><h3 id={heading}>{t('What happens next?')}</h3></div>
-    {surface === 'delivery' && <p className="kd-intro">{t('Pick a direction, then edit your next episode in Studio.')}</p>}
+    {surface === 'delivery' && !inside && <p className="kd-intro">{t('Pick a direction, then edit your next episode in Studio.')}</p>}
     {surface === 'library' && settings && <p className="kd-intro" data-episode-settings="">
       {[t('Next episode'), settings.seconds && settings.seconds + ' s', settings.aspect, settings.language?.toUpperCase(),
         settings.look === 'anime' ? t('Anime') : settings.look === 'animated3d' ? t('Cartoon') : settings.look === 'photoreal' ? t('Realistic') : null].filter(Boolean).join(' · ')}
@@ -100,6 +103,7 @@ export default function FilmDirections({ source, poster, videoId, title, surface
     {custom && <a className="kc-custom" href={custom} aria-disabled={!!busy}
       onClick={ev => {
         if (proximoEpisodioOcupado()) { ev.preventDefault(); return }
+        onPick?.('custom')
         void trackClosedEvent(NEXT_STEP_CLICKED, {video_id: videoId, surface, suggestion:'continue', format:'film', variant:'custom'})
       }}>✎　{t("Write my own")}</a>}
     {ORIGINALS_PREVIEW && source && <InviteSlot key={videoId} film={videoId} name={title} story={filmStory(title)} src={source} poster={poster ?? undefined} edit={openChoice}/>}

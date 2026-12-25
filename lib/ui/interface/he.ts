@@ -1354,6 +1354,7 @@ export const DICT: Record<string, string> = {
   'Somewhere else': 'במקום אחר',
   'All scenes are filmed. Recording the voice, adding captions and music — your premiere is next.': 'כל הסצנות צולמו. מקליטים קול ומוסיפים כתוביות ומוזיקה — הבכורה מיד.',
   'Your film is ready': 'הסרט שלכם מוכן',
+  'Saved in your Library': 'נשמר בספרייה שלכם',
   'Your video is ready': 'הסרטון שלכם מוכן',
   'Watch it, download the MP{1} or make the next one.': 'צפו בו, הורידו את קובץ ה-MP{1} או צרו את הבא.',
   '{1}s · MP{2}': '{1} שנ׳ · MP{2}',
