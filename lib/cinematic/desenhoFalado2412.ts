@@ -6,6 +6,7 @@ import type { ModoDesenhoFichaRota0312 } from '@/lib/cinematic/desenhoFichaRota0
 import { admitirReferenciaComDesenho0312, type MotivoClienteSemReferencia2411 } from '@/lib/cinematic/referenciaUnica2411'
 import { elencoDoDialogo2412, formasDaIdeia2412, type MotivoDoFilmeFalado2412, type SecaoFalada2412 } from '@/lib/cinematic/dialogoVira2412'
 import { filhoteNaIdeia2412 } from '@/lib/cinematic/bichoFala2412'
+import { criaNoFilme2412 } from '@/lib/cinematic/conhecidoNoDesenho2412'
 
 /** O modo da folha NESTE filme: elenco falado admitido, desenho com a chave da fala e fora do desenho infantil = aberta. Senão, o de sempre. */
 export const modoDaFolhaFalada2412 = (modo: ModoDesenhoFichaRota0312, a: { falantes: readonly unknown[] | null | undefined; bicho: boolean; infantil: boolean }): ModoDesenhoFichaRota0312 =>
@@ -17,12 +18,15 @@ export function recusaDaFolha2412(elenco: readonly FichaDePersonagem[], textoDoF
   const r = admitirReferenciaComDesenho0312('public_humano', null, retrato as unknown as Parameters<typeof admitirReferenciaComDesenho0312>[2], { estilizado, textoDoFilme })
   return r === null ? 'sem_referencia' : 'motivo' in r ? r.motivo : null
 }
-/** O cliente pediu um filhote ("an otter pup", "a baby otter") e o roteiro diz adulto: a régua que o nosso escritor já usa na ideia vale também para o roteiro colado. */
-export const filhoteNoPedido2412 = (elenco: readonly FichaDePersonagem[], pedido: string): boolean =>
-  elenco.some((f) => f.tipo !== 'humano' && formasDaIdeia2412(pedido).some((t) => {
+/** Um filhote no filme ("an otter pup", "a baby otter", "a puppy and a shell"), na ideia OU no roteiro, mesmo que a ficha diga adulto. `textos` = todos os textos do
+ *  pedido, sempre todos: ler um só deixava passar o filhote escrito no outro. Linha a linha, para o fim de uma não colar no começo da outra. */
+export const filhoteNoPedido2412 = (elenco: readonly FichaDePersonagem[], textos: readonly string[]): boolean => {
+  const linhas = textos.flatMap((x) => formasDaIdeia2412(x)).flatMap((x) => x.split(/\n+/)).filter((x) => x.trim())
+  return linhas.some(criaNoFilme2412) || elenco.some((f) => f.tipo !== 'humano' && linhas.some((t) => {
     const perto = [...t.matchAll(new RegExp('(?:[\\p{L}-]+\\s+){0,2}(?<![\\p{L}])' + f.nucleo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'giu'))].map((m) => m[0])
     return perto.some((trecho) => filhoteNaIdeia2412(t, trecho, f.nucleo))
   }))
+}
 /** Bicho ou objeto falando em filme que não é desenho: para o cliente a pergunta diz isso, e não "descreva a pessoa". */
 export function bichoForaDoDesenho2412(secoes: readonly SecaoFalada2412[], textoDoFilme: string): boolean {
   const r = elencoDoDialogo2412(secoes, textoDoFilme, { estilizado: false })
