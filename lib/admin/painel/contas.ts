@@ -115,12 +115,15 @@ export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Fil
 /** O resto dos números da mesma semana, de todos os clientes. `visitas` é de país que compra; null é semana sem leitura. */
 export type SemanaGeral = { de: string; ate: string; visitas: number | null; contas: number; filmes: number; notas: number; soma: number; boas: number; entrou: number }
 
+/** O país da visita só é gravado desde 04/12/2026. A semana que começa antes disso não tem número: traço, nunca zero. */
+export const visitaTemPais = (de: number): boolean => de >= Date.parse('2026-12-04T03:00:00Z')
+
 export function semanasGerais(agora: number, contas: Pick<Conta, 'created_at'>[], filmes: Pick<Filme, 'created_at'>[], notas: Nota[], cobrancas: { at: string; usd: number }[], visitas: (number | null)[]): SemanaGeral[] {
   return limitesDasSemanas(agora).map(({ de, ate }, i) => {
     const dentro = (quando: string) => ms(quando) >= de && ms(quando) < ate
     const valores = notas.filter(n => dentro(n.quando)).map(n => Number(n.nota)).filter(Number.isFinite)
     return {
-      de: diaDe(de), ate: diaDe(ate - 1), visitas: visitas[i] ?? null, contas: contas.filter(c => dentro(c.created_at)).length, filmes: filmes.filter(f => dentro(f.created_at)).length,
+      de: diaDe(de), ate: diaDe(ate - 1), visitas: visitaTemPais(de) ? visitas[i] ?? null : null, contas: contas.filter(c => dentro(c.created_at)).length, filmes: filmes.filter(f => dentro(f.created_at)).length,
       notas: valores.length, soma: valores.reduce((t, v) => t + v, 0), boas: valores.filter(v => v >= META_NOTA).length,
       entrou: Math.round(cobrancas.filter(c => dentro(c.at)).reduce((t, c) => t + c.usd, 0) * 100) / 100,
     }

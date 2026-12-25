@@ -247,7 +247,7 @@ export default function Painel() {
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
 
       <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
-        <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou.</p>
+        <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou. O país da visita só é gravado desde 04/12.</p>
         {caminho.dados || semanas.dados ? <SemanaASemana caminho={caminho.dados?.semanas} gerais={semanas.dados?.gerais} /> : !semanas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={420} /></div>}
         <Atraso bloco={semanas} />
       </section>

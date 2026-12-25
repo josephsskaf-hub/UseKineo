@@ -10,7 +10,7 @@ let provas = 0
 const certo = (cond, nome) => { assert.ok(cond, nome); provas++ }
 const igual = (a, b, nome) => { assert.deepEqual(puro(a), puro(b), nome); provas++ }
 
-const AGORA = Date.parse('2026-06-30T22:00:00-03:00'), DIA = 86_400_000
+const AGORA = Date.parse('2026-12-30T22:00:00-03:00'), DIA = 86_400_000
 const em = (diasAtras, hora = '12:00') => new Date(Date.parse(new Date(AGORA - 3 * 3_600_000 - diasAtras * DIA).toISOString().slice(0, 10) + `T${hora}:00-03:00`)).toISOString()
 
 // ── banco de mentira: aplica os filtros de verdade e corta em mil linhas, como o PostgREST ──
@@ -108,10 +108,10 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const parado = semana(9); parado[5].filmes = 0
   igual(C.precisaDeAtencao({ dias: parado })[0].titulo, 'Nenhum filme entregue ontem', 'dia sem entrega avisa')
   // mudanças: depois contra o mesmo tempo antes
-  const mud = [{ em: em(2), titulo: 'M', olhar: 'pagamento' }, { em: em(2), titulo: 'N', olhar: 'nota' }, { em: em(0, '21:59'), titulo: 'V', olhar: 'venda', ate: '2026-07-02' }]
+  const mud = [{ em: em(2), titulo: 'M', olhar: 'pagamento' }, { em: em(2), titulo: 'N', olhar: 'nota' }, { em: em(0, '21:59'), titulo: 'V', olhar: 'venda', ate: '2027-01-02' }]
   const abriu = (u, d) => ({ name: 'checkout_started', user_id: u, created_at: em(d, '13:00') })
   igual(C.lerMudancas(AGORA, mud, [{ link: '1', quando: em(1), nota: '8.5' }, { link: '2', quando: em(4), nota: 6 }], [abriu('a', 1), abriu('a', 1), abriu('b', 1), abriu('c', 3)], []).map(x => x.frase),
-    ['Vale até 02/07. Ainda sem cliente para medir', '2 pessoas abriram o pagamento depois. No mesmo tempo antes: 1', '1 filme depois dele, nota 8,5. Na semana antes: 6,0'], 'efeito de cada mudança')
+    ['Vale até 02/01. Ainda sem cliente para medir', '2 pessoas abriram o pagamento depois. No mesmo tempo antes: 1', '1 filme depois dele, nota 8,5. Na semana antes: 6,0'], 'efeito de cada mudança')
   igual([C.ateOndeFoi({ pagamento: true }), C.ateOndeFoi({ filme: true, oferta: true }), C.ateOndeFoi({})], ['Abriu o pagamento, sem filme', 'Viu uma oferta', 'Só criou a conta'], 'até onde foi')
   igual(['bing.com', 'www.bing.com', 'chatgpt.com', 'direct', 'ca.search.yahoo.com', 'ai_assistant_likely'].map(C.nomeDaOrigem), ['Bing', 'Bing', 'ChatGPT', 'Direto', 'Yahoo', 'Outra IA, provável'], 'nome da origem')
   const { PAISES_QUE_COMPRAM } = carregar()('lib/admin/painel/paisQueCompra.ts'), { PAISES_FILME_GRATIS } = carregar()('lib/freeFilmPolicy.ts')

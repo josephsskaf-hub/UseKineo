@@ -14,7 +14,7 @@ import { janelasPorDia } from '../fluxoPaisLeitura'
 import { pedeAoBanco } from '../ligacoesNoBanco'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, vendasRecentes, visitasDeQuemCompra,
+  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -151,7 +151,7 @@ async function visitasPorSemana(db: SupabaseClient, agora: number): Promise<(num
   const semanas = limitesDasSemanas(agora)
   for (const de of visitasDaSemana.keys()) if (!semanas.some(s => s.de === de)) visitasDaSemana.delete(de)
   // Da mais nova para a mais antiga: se o tempo acabar, as que importam já vieram.
-  await emLotes([...semanas].reverse().filter(s => !visitasDaSemana.has(s.de)), 2, async ({ de, ate }) => {
+  await emLotes([...semanas].reverse().filter(s => visitaTemPais(s.de) && !visitasDaSemana.has(s.de)), 2, async ({ de, ate }) => {
     try { visitasDaSemana.set(de, (await visitasEntre(db, de, ate - 1)).total) } catch { /* fica sem número */ }
   })
   return semanas.map(s => visitasDaSemana.get(s.de) ?? null)
