@@ -204,5 +204,8 @@
       "path": "/api/cron/geo-citation-monitor?confirm=SEND",
       "schedule": "0 12 * * 1"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
