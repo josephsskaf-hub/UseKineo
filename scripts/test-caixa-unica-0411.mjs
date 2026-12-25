@@ -27,7 +27,7 @@ checa('o Studio completo monta os mesmos campos (se mudar lá, este guardião av
 const comp = lf(fs.readFileSync('components/studio/StudioSimples.tsx', 'utf8'))
 checa('grava o token que o /studio/create lê', comp.includes("sessionStorage.setItem('kineo:studio:go:v1'"))
 checa('o funil do Studio segue medido', comp.includes("registrar('mrr_generate_clicked')") && comp.includes("registrar('mrr_idea_entered')"))
-checa('o texto recusado não navega', comp.indexOf('sexual.refuse') < comp.indexOf('router.push(pedidoDoStudioSimples'))
+checa('o texto recusado não navega', comp.includes('router.push(pedidoComOrigem(pedidoDoStudioSimples(') && comp.indexOf('sexual.refuse') < comp.indexOf('router.push(pedidoComOrigem(pedidoDoStudioSimples('))
 checa('Studio completo a 1 clique', comp.includes('avancado') && comp.includes('More options'))
 checa('nenhum preço na tela', !/[$€£]\s*\d|\d+\s*(?:cr\b|credits)/i.test(comp.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')))
 const pag = lf(fs.readFileSync('app/(dashboard)/studio/page.tsx', 'utf8'))
