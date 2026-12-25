@@ -57,7 +57,7 @@ export const STUDIO_DEFAULT_ENGINE: StudioEngine = 'seedance'
 export const STUDIO_DURATIONS = [15, 30, 35, 60, 90] as const
 /** O tamanho de quem não diz a duração: até aqui, se o saldo cobrir (KINEO-CONECTOR-TRAVA-2512). */
 export const STUDIO_DEFAULT_DURATION = 35
-/** Minutos em que o mesmo pedido, sem chave do cliente, devolve o mesmo filme. */
+/** Minutos, depois de o filme ficar pronto, em que o mesmo pedido sem chave do cliente ainda devolve esse filme. */
 export const REPEAT_WINDOW_MINUTES = 10
 export const STUDIO_FORMATS = ['film', 'product_ad', 'ugc_ad', 'kids_cartoon'] as const
 export type StudioFormat = (typeof STUDIO_FORMATS)[number]
@@ -299,7 +299,8 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
         'The call returns a job_id; the film itself takes several minutes, so tell the person it is rendering and call kineo_video_status with the job_id about once a minute until status is completed. ' +
         `Leave duration out to get the longest film up to ${STUDIO_DEFAULT_DURATION}s that the balance covers. ` +
         'If the balance does not cover the film, nothing is charged and the response says which length fits, with a link to the plans page. ' +
-        `The same request sent again within ${REPEAT_WINDOW_MINUTES} minutes returns the same job_id and is not charged again (it starts again only if the first one ended without a film); with an idempotency_key that holds every time the key is sent. ` +
+        `While the film of a request is being made, and up to ${REPEAT_WINDOW_MINUTES} minutes after it is ready, the same request returns the same job_id and is not charged again; with an idempotency_key that holds every time the key is sent. ` +
+        'A request that ended without a film can be sent again once its credits are back. ' +
         'Set make_another to true only when the person asks for one more film from the same request: it is charged as a new film. ' +
         `Formats: film renders now; product_ad, ugc_ad and kids_cartoon are not available through the connector yet and return a Kineo Studio link instead of charging.`,
       inputSchema: {

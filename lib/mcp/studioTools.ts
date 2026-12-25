@@ -86,9 +86,13 @@ export const STUDIO_PENDING_REPLAYS = 6
 /** O status só reenvia a geração presa depois disto (dá tempo ao despacho original de terminar sozinho). */
 export const STUDIO_STATUS_REPLAY_AFTER_MS = 2 * 60 * 1000
 export const STUDIO_STATUS_REPLAY_TIMEOUT_MS = 60_000
-/** KINEO-CONECTOR-TRAVA-2512 — sem chave do cliente, o pedido igual vale por isto, contado da linha gravada (não há virada de hora). */
+/** KINEO-CONECTOR-TRAVA-2512 — sem chave do cliente, o filme pronto ainda responde ao mesmo pedido por isto. Antes de pronto não há prazo. */
 export const STUDIO_REPEAT_WINDOW_MS = REPEAT_WINDOW_MINUTES * 60 * 1000
-/** Pedido sem registro no site depois disto: nenhum despacho dele pode estar vivo (a função do site vive até 300 s), então nada foi cobrado. */
+/** Pedido que não se sabe como acabou responde ao mesmo pedido até aqui. O robô da fila desiste antes (PARKED_HARD_STOP_MS, 29 h). */
+export const STUDIO_REPEAT_LIMIT_MS = 48 * 60 * 60 * 1000
+/** O envio sai até aqui ou não sai: é o que garante o prazo de baixo. */
+export const STUDIO_SEND_WITHIN_MS = 30_000
+/** Pedido sem registro no site depois disto: nenhum envio dele pode estar vivo (sai em até 30 s e a função do site vive até 300 s), então nada foi cobrado. */
 export const STUDIO_RESERVATION_DEAD_MS = 6 * 60 * 1000
 /** Etapa do filme que espera na fila e começa sozinho. */
 export const STUDIO_STAGE_WAITING = 'waiting_in_line'
@@ -157,7 +161,9 @@ type JobRow = { id: string; generation_id: string; engine: string; duration: num
 // ═══ KINEO-CONECTOR-TRAVA-2512 — UM FILME POR PEDIDO ═════════════════════════════════════════════════════════════
 // A linha do job é gravada ANTES da chamada que cobra, com a chave do pedido. O índice único (user_id, idempotency_key) deixa passar um só; a repetição
 // recebe o mesmo job_id. Recusa sem cobrança solta a linha. Erro ao ler ou gravar a reserva: para, sem chamar a rota. Se o processo morrer, a linha guarda
-// o corpo do pedido: o kineo_video_status lê o registro do site, e o pedido recomeça quando está provado que nada foi cobrado.
+// o corpo do pedido e o kineo_video_status lê o registro do site.
+// Sem chave do cliente, só o pedido ENCERRADO dá lugar a outro: filme pronto (10 min depois) ou sem filme e sem crédito por devolver (na hora). Em
+// produção, na fila, sem desfecho conhecido ou com estorno pendente, o mesmo pedido é o mesmo filme, até 48 h.
 const RESERVED = 'reserved'
 const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const reservationUnavailable = (): StudioToolResult => ({ ok: false, error: 'Kineo could not save this request right now. Nothing was charged. Try again in a minute.', details: { reason: 'reservation_unavailable' } })
@@ -181,34 +187,40 @@ export function studioRequestKey(userId: string, input: CreateVideoInput): strin
   return input.idempotencyKey ?? `${requestFingerprint(userId, input)}${input.autoDuration ? 'auto' : input.duration}`
 }
 
-/** O pedido igual mais novo: pela chave do cliente ou, sem ela, pela impressão com a mesma duração (sem duração pedida, qualquer uma). */
-async function findSameRequest(ctx: StudioCtx, input: CreateVideoInput): Promise<JobLookup> {
-  if (input.idempotencyKey) return findJobByKey(ctx, input.idempotencyKey)
-  const { data, error } = await ctx.db.from('mcp_studio_jobs').select(JOB_COLUMNS).eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(30)
+/** Os pedidos iguais, do mais novo ao mais velho: pela chave do cliente ou, sem ela, pela impressão com a mesma duração (sem duração pedida, qualquer uma). */
+async function findSameRequests(ctx: StudioCtx, input: CreateVideoInput, io: StudioIo): Promise<{ ok: true; jobs: JobRow[] } | { ok: false }> {
+  if (input.idempotencyKey) {
+    const found = await findJobByKey(ctx, input.idempotencyKey)
+    return found.ok ? { ok: true, jobs: found.job ? [found.job] : [] } : found
+  }
+  const since = new Date(io.now() - STUDIO_REPEAT_LIMIT_MS).toISOString()
+  const { data, error } = await ctx.db.from('mcp_studio_jobs').select(JOB_COLUMNS).eq('user_id', ctx.userId).like('idempotency_key', `${requestFingerprint(ctx.userId, input)}%`).gte('created_at', since).order('created_at', { ascending: false }).limit(20)
   if (error) { console.error('[mcp-studio] job lookup failed:', error.message); return { ok: false } }
-  const fingerprint = requestFingerprint(ctx.userId, input)
-  const same = ((data ?? []) as JobRow[]).find((j) => (j.idempotency_key ?? '').startsWith(fingerprint) && (input.autoDuration || j.duration === input.duration))
-  return { ok: true, job: same ?? null }
+  return { ok: true, jobs: ((data ?? []) as JobRow[]).filter((j) => input.autoDuration || j.duration === input.duration) }
 }
 
 /** A resposta de um pedido já gravado, com o estado de agora. null = ele não vale mais e um filme novo pode começar. */
 async function answerFromJob(ctx: StudioCtx, input: CreateVideoInput, job: JobRow, io: StudioIo): Promise<StudioToolResult | null> {
-  const dispatch = asRecord(job.dispatch)
-  const noClientKey = !input.idempotencyKey
-  const ageMs = io.now() - Date.parse(job.created_at)
-  const expired = noClientKey && ageMs >= STUDIO_REPEAT_WINDOW_MS
-  if (expired && dispatch.parked !== true) return null
-  const current = await studioVideoStatus(ctx, job.generation_id, io)
+  const current = await studioVideoStatus(ctx, job.generation_id, io) // antes de qualquer prazo: só o estado diz se o pedido acabou
   if (!current.ok) return current.details?.job_id ? null : reservationUnavailable() // a linha saiu entre as duas leituras, ou a leitura falhou
+  const dispatch = asRecord(job.dispatch)
   const { status, stage } = current.data
-  if (expired && stage !== STUDIO_STAGE_WAITING) return null
-  // Acabou sem filme e sem cobrança de pé: sem chave do cliente (ou com a reserva que nunca teve resposta), pedir de novo começa de novo.
+  const noClientKey = !input.idempotencyKey
+  const refundPending = current.data.refund_pending === true
+  const over = (status === 'failed' || status === 'refunded') && !refundPending // sem filme e sem crédito por devolver
+  if (noClientKey) {
+    // O prazo do filme pronto conta do que for mais tarde, o pedido ou o filme; sem hora legível (NaN), não vence. Pedido em aberto só tem o teto.
+    const askedMs = Date.parse(job.created_at)
+    const endedMs = status === 'completed' ? Math.max(askedMs, Date.parse(String(current.data.completed_at))) : over ? askedMs : Number.NaN
+    if (io.now() - endedMs >= STUDIO_REPEAT_WINDOW_MS || io.now() - askedMs >= STUDIO_REPEAT_LIMIT_MS) return null
+  }
+  // Sem chave do cliente (ou com a reserva que nunca teve resposta), pedir de novo o que acabou sem filme começa de novo na hora.
   const unanswered = dispatch.outcome === RESERVED
-  const over = status === 'refunded' || status === 'failed'
   if (over && current.data.review_required !== true && (noClientKey || unanswered)) return null
   // Mais um, a pedido da pessoa: um de cada vez, para a repetição DESTE pedido também não virar outro filme.
   if (noClientKey && input.makeAnother && !(dispatch.make_another === true && status === 'processing')) return null
   const hint = over ? 'To start it again, send a new idempotency_key.'
+    : refundPending ? `The credits of this attempt are still being returned. ${noClientKey ? 'After that, the same request starts again; make_another: true starts one more film now.' : 'To start one more film now, send a new idempotency_key.'}`
     : noClientKey && input.makeAnother ? 'One more film from this request is already being made; make_another starts the next one when it is finished.'
       : `Only if the person asks for one more film from this request, send make_another: true${noClientKey ? '' : ' with a new idempotency_key'}.`
   return {
@@ -223,9 +235,13 @@ async function answerFromJob(ctx: StudioCtx, input: CreateVideoInput, job: JobRo
 
 /** O pedido igual já gravado, para o despachante responder antes dos tetos e do saldo. null = pedido novo. */
 export async function studioRepeatedRequest(ctx: StudioCtx, input: CreateVideoInput, io: StudioIo = STUDIO_REAL_IO): Promise<StudioToolResult | null> {
-  const same = await findSameRequest(ctx, input)
+  const same = await findSameRequests(ctx, input, io)
   if (!same.ok) return reservationUnavailable()
-  return same.job ? answerFromJob(ctx, input, same.job, io) : null
+  for (const job of same.jobs) { // o mais novo pode já ter acabado e um anterior ainda estar em aberto
+    const known = await answerFromJob(ctx, input, job, io)
+    if (known) return known
+  }
+  return null
 }
 
 /** Grava a reserva. Chave ocupada: devolve o filme de quem a tem ou, se ele já não vale, solta a chave dele e tenta outra vez. */
@@ -254,8 +270,10 @@ async function reserveRequest(ctx: StudioCtx, input: CreateVideoInput, generatio
     if (!holder.job) continue
     const known = await answerFromJob(ctx, input, holder.job, io)
     if (known) return known
-    // Só solta a chave se ela ainda for deste job: de dois ao mesmo tempo, o índice deixa um só ficar com ela.
-    const { error: freeErr } = await ctx.db.from('mcp_studio_jobs').update({ idempotency_key: `${key}/${holder.job.generation_id}` }).eq('user_id', ctx.userId).eq('idempotency_key', key).eq('generation_id', holder.job.generation_id)
+    // Só solta a chave se ela ainda for deste job: de dois ao mesmo tempo, o índice deixa um só ficar com ela. Com make_another o anterior pode estar em
+    // aberto: a chave dele muda, mas guarda a impressão, e a repetição ainda o acha.
+    const freed = input.idempotencyKey || input.makeAnother ? `${key}/${holder.job.generation_id}` : null
+    const { error: freeErr } = await ctx.db.from('mcp_studio_jobs').update({ idempotency_key: freed }).eq('user_id', ctx.userId).eq('idempotency_key', key).eq('generation_id', holder.job.generation_id)
     if (freeErr) { console.error('[mcp-studio] job key release failed:', freeErr.message); return reservationUnavailable() }
   }
   return reservationUnavailable()
@@ -308,9 +326,7 @@ function studioReviewOutcome(review: StudioReview) {
 }
 
 export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput, estimate: number, io: StudioIo = STUDIO_REAL_IO): Promise<StudioToolResult> {
-  const same = await findSameRequest(ctx, input)
-  if (!same.ok) return reservationUnavailable()
-  const known = same.job ? await answerFromJob(ctx, input, same.job, io) : null
+  const known = await studioRepeatedRequest(ctx, input, io)
   if (known) return known
   if (!ctx.email) return { ok: false, error: 'This account has no e-mail on file, so the connector cannot sign in for it. Nothing was charged.', details: { reason: 'no_email' } }
 
@@ -330,8 +346,9 @@ export async function studioCreateVideo(ctx: StudioCtx, input: CreateVideoInput,
   const taken = await reserveRequest(ctx, input, generationId, { replay: body, ...portaDoPedidoNoJob0212(input), ...note }, io)
   if (taken) return taken
   const minted = await io.mint(ctx.userId, ctx.email).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })) // KINEO-MCP-STUDIO-AJUSTE-2010: mintUserSession(ctx.userId, ctx.email) pelo I/O injetável
-  if (!minted.ok) {
-    console.error('[mcp-studio] session mint failed:', minted.error)
+  if (!minted.ok || io.now() - startedAt > STUDIO_SEND_WITHIN_MS) {
+    console.error('[mcp-studio] session mint failed:', minted.ok ? 'too slow' : minted.error)
+    if (minted.ok) await minted.session.dispose()
     await releaseRequest(ctx, generationId)
     return { ok: false, error: 'Kineo could not sign in to this account for the render. Try again in a minute; nothing was charged.', details: { reason: 'session_mint_failed' } }
   }
@@ -604,6 +621,7 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
 
   // KINEO-CONECTOR-TRAVA-2512 — o filme na fila: a geração original fica "released", mas ele não foi devolvido; o robô o começa com outra geração.
   let resumed = false
+  let filmGeneration = job.generation_id
   if (dispatch.parked === true || claimMeta.status === 'released') {
     const queue = await readQueue(ctx, job.generation_id, dispatch.parked === true)
     if (!queue.ok) return { ok: false, error: 'Kineo could not read this job right now. Try again in a minute.' }
@@ -612,7 +630,8 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
       return { ok: true, data: waiting, summary: waiting.message }
     }
     if (queue.resumedAs) {
-      ({ claim, claimMeta, renderId, video } = await readFilm(queue.resumedAs))
+      filmGeneration = queue.resumedAs
+      ;({ claim, claimMeta, renderId, video } = await readFilm(filmGeneration))
       resumed = true
       if (Number.isFinite(queue.closedMs)) waitMs = Math.max(0, io.now() - queue.closedMs)
     } else if (queue.waiting || queue.closed !== null) {
@@ -629,13 +648,14 @@ export async function studioVideoStatus(ctx: StudioCtx, jobId: string, io: Studi
     const title = video.title || ((await fillStudioVideoTitle(ctx, video.id, jobTitle)) ? jobTitle : null)
     return {
       ok: true,
-      data: { ...comRotuloDoPronto0212(base, job, portaDoJob, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme; pedido da porta sem motor legível: sem rótulo (nunca afirma H3) */, status: 'completed', video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
+      data: { ...comRotuloDoPronto0212(base, job, portaDoJob, video.engine_used) /* KINEO-ROTULO-PORTA-15S-0212 — o motor que fez o filme; pedido da porta sem motor legível: sem rótulo (nunca afirma H3) */, status: 'completed', completed_at: video.created_at, video_id: video.id, title, ...links, download_hint: 'The video_url is the MP4; the library_url shows it in the person\'s Kineo library (download, share and publish live there).' },
       summary: `Completed: ${links.video_url}`,
     }
   }
   if (video && (video.status ?? '') === 'failed') {
     await finish('failed')
-    return { ok: true, data: { ...base, status: 'failed', message: 'The render failed; Kineo returns the credits automatically.' }, summary: 'Failed (credits returned).' }
+    const refundPending = !(await nothingDebited(ctx, filmGeneration)) // o pedido só acaba quando o crédito volta
+    return { ok: true, data: { ...base, status: 'failed', refund_pending: refundPending, message: 'The render failed; Kineo returns the credits automatically.' }, summary: refundPending ? 'Failed (credits on their way back).' : 'Failed (credits returned).' }
   }
   const claimStatus = typeof claimMeta.status === 'string' ? claimMeta.status : null
   if (claimStatus === 'released') {

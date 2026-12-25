@@ -47,7 +47,7 @@ const modulos = async (mut) => ({ T: await carrega(TOOLS, mut), M: await carrega
 const { CINEMATIC_CLAIM_EVENT, cinematicClaimId } = await carrega('lib/cinematic/claim.ts')
 const { COMPOSE_CLAIM_EVENT } = await carrega('lib/composeClaim.ts')
 const { UNAVAILABLE_ENGINE_KEYS } = await carrega('lib/engineLaunch.ts')
-const { PARKED_EVENT, PARKED_CLOSED_EVENT, PARKED_MESSAGE } = await carrega('lib/filaQuedaFal.ts')
+const { PARKED_EVENT, PARKED_CLOSED_EVENT, PARKED_MESSAGE, PARKED_HARD_STOP_MS } = await carrega('lib/filaQuedaFal.ts')
 const { filmeGratisPermitido } = await carrega('lib/freeFilmPolicy.ts')
 const { TRIAL_CREDIT_CAP } = await carrega('lib/reverseTrial.ts')
 
@@ -99,6 +99,7 @@ function mundo(mods, { creditos = 500, plano = 'pro', user = USER, tabelas = nul
       eq(c, v) { q.filtros.push((r) => le(r, c) === v || String(le(r, c)) === String(v)); return api },
       in(c, v) { q.filtros.push((r) => v.includes(le(r, c))); return api },
       is(c, v) { q.filtros.push((r) => le(r, c) === v); return api },
+      like(c, v) { if (!/^[^%_]*%$/.test(v)) throw new Error('só prefixo'); q.filtros.push((r) => String(le(r, c) ?? '').startsWith(v.slice(0, -1))); return api },
       gte(c, v) { q.filtros.push((r) => String(le(r, c)) >= String(v)); return api },
       order(c, o) { if (o?.ascending !== false) throw new Error('só decrescente'); q.ordem = c; return api },
       limit(n) { q.lim = n; return api }, maybeSingle() { q.one = true; return api }, single() { q.one = true; return api },
@@ -122,14 +123,18 @@ function mundo(mods, { creditos = 500, plano = 'pro', user = USER, tabelas = nul
   const devolve = (gen) => { estorna(gen); registro(gen, 'released', { resolution_reason: 'provider_failed_refunded' }) }
   const custo = (b) => mods.M.estimateCredits(b.engine, b.duration)
   const aceita = (b) => { registro(b.generationId, 'settled', { credit_cost: custo(b), resolution_reason: 'provider_submitted_and_debited' }); debita(b.generationId, custo(b)); return json(200, { credits_charged: custo(b), falRequestIds: ['a', 'b'], quality: 'cinematic_ai' }) }
-  const pronto = (gen, url = `https://x.test/${gen}.mp4`) => {
+  const rota = (b) => {
+    const estado = tables.events.find((e) => e.name === CINEMATIC_CLAIM_EVENT && e.session_id === b.generationId)?.metadata.status
+    return estado === 'pending' ? json(409, { error: 'This AI generation is already being submitted.', pending: true, retry_after_ms: 2500 }) : estado === 'released' ? json(409, { error: 'That attempt was closed and no film was made.' }) : aceita(b)
+  }
+  const pronto = (gen, url = `https://x.test/${gen}.mp4`, status = 'completed') => {
     tables.events.push({ id: `compose-${gen}`, user_id: user, name: COMPOSE_CLAIM_EVENT, session_id: gen, created_at: new Date(clock.t).toISOString(), metadata: { render_id: `r-${gen}` } })
-    tables.videos.push({ id: `v-${gen}`, user_id: user, render_id: `r-${gen}`, title: null, status: 'completed', video_url: url, final_video_url: null, duration: 15, quality_mode: 'cinematic_ai', created_at: new Date(clock.t).toISOString(), published_at: null, engine_used: 'omni' })
+    tables.videos.push({ id: `v-${gen}`, user_id: user, render_id: `r-${gen}`, title: null, status, video_url: url, final_video_url: null, duration: 15, quality_mode: 'cinematic_ai', created_at: new Date(clock.t).toISOString(), published_at: null, engine_used: 'omni' })
   }
   const io = {
     now: () => clock.t, sleep: async (ms) => { clock.t += ms },
     mint: async () => ({ ok: true, session: { cookie: 'sb=x', accessToken: 'a', dispose: async () => {} } }),
-    fetch: async (_url, init) => { const b = JSON.parse(init.body); posts.push(b); await espera(); return (respostas.shift() ?? aceita)(b) },
+    fetch: async (_url, init) => { const b = JSON.parse(init.body); posts.push(b); await espera(); return (respostas.shift() ?? rota)(b) },
   }
   const ctx = { db: { from }, userId: user, email: perfil.email, origin: 'http://site.test', publicOrigin: 'https://www.usekineo.com' }
   const { T, M, R } = mods
@@ -142,6 +147,14 @@ function mundo(mods, { creditos = 500, plano = 'pro', user = USER, tabelas = nul
   const traduz = (r, trace = {}) => ({ erro: r.isError === true, d: r.structuredContent, txt: r.content[0].text.split('\n\n{')[0], trace })
   const w = {
     clock, tables, falha, posts, respostas, debitos, perfil, json, registro, debita, estorna, devolve, aceita, pronto, io, ctx, deps,
+    falhou: (gen) => pronto(gen, null, 'failed'), // a montagem falhou; o crédito volta depois
+    fila: (b) => { // o site guardou o pedido na fila, com o crédito de volta
+      registro(b.generationId, 'released', { resolution_reason: 'provider_balance_rejected_refunded' })
+      tables.events.push({ id: `fila-${b.generationId}`, user_id: user, name: PARKED_EVENT, session_id: b.generationId, metadata: {}, created_at: new Date(clock.t).toISOString() })
+      return json(503, { queued: true, parked: true, error: PARKED_MESSAGE, reason: 'balance_quota', retryable: false, charged: false, refunded: true })
+    },
+    fecha: (id, metadata) => tables.events.push({ id: `fecho-${id}`, user_id: user, name: PARKED_CLOSED_EVENT, session_id: id, metadata, created_at: new Date(clock.t).toISOString() }),
+    pedido: () => Date.parse(tables.mcp_studio_jobs[0].created_at),
     jobs: () => tables.mcp_studio_jobs.filter((j) => j.user_id === user), passa: (ms) => { clock.t += ms }, antes: (fn) => { antes = fn },
     grava: (e) => tables.events.push({ id: `ev-${tables.events.length}`, user_id: e.userId, name: e.name, session_id: null, metadata: e.metadata, created_at: new Date(clock.t).toISOString() }),
     cria: (args) => M.handleStudioMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'kineo_create_video', arguments: args } }, deps).then(({ response, trace }) => traduz(response.result, trace)),
@@ -166,6 +179,12 @@ async function bateria(mods) {
   const IDEIA = { idea: 'A lighthouse keeper finds a bottle with a map inside.', duration: 15 }
   const CHAVE = { ...IDEIA, idempotency_key: 'pedido-0001' }
   const so1 = (w) => w.posts.length === 1 && w.debitos.size === 1
+  const revisao = (b, p) => ({ generationId: b.generationId, qualityCheckFailed: true, reason: 'scene_description_requires_review', review_required: true, retryable: false, refunded: true, refundConfirmed: true, claimReleased: true, ...p })
+  const novos = (w, id) => w.posts.filter((b) => b.generationId !== id).length
+  /** Pedir igual devolve o mesmo filme: nenhum envio novo, nenhum débito novo. */
+  const mesmo = async (w, id, nome, confere = () => true) => { const n = novos(w, id), d = w.debitos.size, r = await w.cria(IDEIA); ok(!r.erro && r.d.job_id === id && r.d.replayed === true && novos(w, id) === n && w.debitos.size === d && confere(r), nome) }
+  /** Pedir igual três vezes ao mesmo tempo faz um filme novo, e um só. */
+  const outro = async (w, id, nome) => { const n = novos(w, id), rs = await Promise.all([w.cria(IDEIA), w.cria(IDEIA), w.cria(IDEIA)]); ok(novos(w, id) === n + 1 && new Set(rs.map((r) => r.d.job_id)).size === 1 && rs[0].d.job_id !== id && rs.every((r) => !r.erro), nome) }
   const bloco = async (nome, fn) => { try { await fn() } catch (e) { ruins.push(`${nome}: ${e?.message}`) } }
 
   // ═══ (A) um filme por pedido ═══
@@ -268,7 +287,7 @@ async function bateria(mods) {
     const r2 = await z.cria(CHAVE)
     ok(r2.erro && z.posts.length === 1 && r2.trace.refused === 'reservation_unavailable', '(A8d) chave ocupada e a leitura de quem a tem falha: para, sem chamar a rota')
     p.abre(); await primeira
-    const y = mundo(mods), a = await y.cria(IDEIA); y.passa(11 * MIN)
+    const y = mundo(mods), a = await y.cria(IDEIA); y.pronto(a.d.job_id); y.passa(11 * MIN)
     y.falha('mcp_studio_jobs', 'update', { quando: (q) => 'idempotency_key' in q.row })
     const r3 = await y.cria(IDEIA)
     ok(r3.erro && y.posts.length === 1 && r3.trace.refused === 'reservation_unavailable' && y.jobs()[0].generation_id === a.d.job_id, '(A8f) não conseguiu soltar a chave antiga: para, sem chamar a rota')
@@ -278,6 +297,11 @@ async function bateria(mods) {
     w.io.mint = async () => { throw new Error('sem sessão') }
     const r = await w.cria(IDEIA)
     ok(r.erro && r.d.reason === 'session_mint_failed' && w.jobs().length === 0 && w.posts.length === 0, '(A8e) sem sessão da pessoa: a reserva sai e nada é chamado')
+    const z = mundo(mods), entra = z.io.mint
+    z.io.mint = async () => { z.passa(45_000); return entra() }
+    const l = await z.cria(IDEIA)
+    ok(l.erro && l.d.reason === 'session_mint_failed' && /nothing was charged/.test(l.txt) && z.jobs().length === 0 && z.posts.length === 0, '(A8g) a entrada na conta demorou demais: não envia tarde, e a reserva sai')
+    ok(T.STUDIO_SEND_WITHIN_MS + 300_000 < T.STUDIO_RESERVATION_DEAD_MS, '(A8h) um envio no limite acaba antes de a reserva ser dada como morta')
   })
   await bloco('A9', async () => {
     const w = mundo(mods)
@@ -291,22 +315,21 @@ async function bateria(mods) {
     w.pronto(r.d.job_id); const f = await w.status(r.d.job_id)
     ok(f.d.status === 'completed' && w.jobs()[0].status === 'completed', '(A9d) …que fica pronto normalmente')
   })
-  // A janela de 10 minutos conta da linha gravada.
+  // Em produção, o mesmo pedido é sempre o mesmo filme. Os 10 minutos contam do filme pronto.
   for (const inicio of ['2026-12-25T12:09:59.500Z', '2026-12-25T12:59:59.900Z', '2026-12-25T23:59:59.000Z']) await bloco(`A10 ${inicio}`, async () => {
-    const w = mundo(mods, { inicio })
-    const a = await w.cria(IDEIA); w.passa(1000)
-    const b = await w.cria(IDEIA)
-    ok(so1(w) && b.d.job_id === a.d.job_id, `(A10) 1 s depois, atravessando a virada de ${inicio.slice(11, 19)}: o mesmo pedido`)
-    w.passa(9 * MIN + 55_000)
-    ok((await w.cria(IDEIA)).d.job_id === a.d.job_id && w.posts.length === 1, `(A10b) ${inicio.slice(11, 19)}: aos 9 min 56 s ainda é o mesmo`)
-    w.passa(10_000)
+    const w = mundo(mods, { inicio }), hora = inicio.slice(11, 19), id = (await w.cria(IDEIA)).d.job_id
+    w.passa(1000); await mesmo(w, id, `(A10) 1 s depois, atravessando a virada de ${hora}: o mesmo pedido`)
+    w.passa(12 * MIN)
     const rs = await Promise.all([w.cria(IDEIA), w.cria(IDEIA), w.cria(IDEIA)])
-    ok(w.posts.length === 2 && new Set(rs.map((r) => r.d.job_id)).size === 1 && rs[0].d.job_id !== a.d.job_id, `(A10c) ${inicio.slice(11, 19)}: passados 10 min, 3 ao mesmo tempo = 1 filme novo`)
-    ok((await w.status(a.d.job_id)).d.job_id === a.d.job_id, '(A10d) o filme antigo continua no status')
+    ok(so1(w) && rs.every((r) => r.d.job_id === id), `(A10c) ${hora}: passados 12 min com o filme em produção, 3 ao mesmo tempo = o mesmo`)
+    w.pronto(id)
+    w.passa(9 * MIN + 56_000); await mesmo(w, id, `(A10b) ${hora}: pronto há 9 min 56 s: o mesmo`, (r) => r.d.status === 'completed')
+    w.passa(5_000); await outro(w, id, `(A10h) ${hora}: pronto há mais de 10 min: 1 filme novo`)
+    ok((await w.status(id)).d.status === 'completed', '(A10d) o filme antigo continua no status')
   })
   await bloco('A10f', async () => {
     // O segundo leu o pedido antigo, mas só vai soltar a chave depois que o primeiro já gravou o filme novo.
-    const w = mundo(mods), a = await w.cria(IDEIA); w.passa(11 * MIN)
+    const w = mundo(mods), a = await w.cria(IDEIA); w.pronto(a.d.job_id); w.passa(11 * MIN)
     let soltas = 0
     w.antes(async (table, q) => { if (table === 'mcp_studio_jobs' && q.op === 'update' && 'idempotency_key' in q.row && ++soltas === 2) while (w.jobs().length < 2) await espera() })
     const rs = await Promise.all([w.cria(IDEIA), w.cria(IDEIA)])
@@ -319,8 +342,8 @@ async function bateria(mods) {
     ok(tirou && qs.filter((r) => !r.erro).length === 1 && z.debitos.size === 1 && z.jobs().length === 1, '(A10g) a linha de quem tinha a chave sumiu no meio: o segundo faz o filme dele')
   })
   await bloco('A10e', async () => {
-    const w = mundo(mods), a = await w.cria(CHAVE); w.passa(3 * 60 * MIN)
-    ok((await w.cria(CHAVE)).d.job_id === a.d.job_id && w.posts.length === 1, '(A10e) a chave do cliente vale sempre, não só 10 min')
+    const w = mundo(mods), a = await w.cria(CHAVE); w.pronto(a.d.job_id)
+    for (const h of [3, 72]) { w.passa(h * 60 * MIN); ok((await w.cria(CHAVE)).d.job_id === a.d.job_id && w.posts.length === 1, `(A10e) a chave do cliente vale sempre: ${h} h depois, com o filme pronto, o mesmo`) }
   })
   // Mais um, a pedido da pessoa.
   await bloco('A11', async () => {
@@ -447,7 +470,6 @@ async function bateria(mods) {
   })
   // Revisão das cenas (PEDIDO-MCP-2610).
   await bloco('A15', async () => {
-    const revisao = (b, p) => ({ generationId: b.generationId, qualityCheckFailed: true, reason: 'scene_description_requires_review', review_required: true, retryable: false, refunded: true, refundConfirmed: true, claimReleased: true, ...p })
     const w = mundo(mods)
     w.respostas.push((b) => w.json(422, revisao(b)))
     const r = await w.cria(CHAVE)
@@ -459,19 +481,21 @@ async function bateria(mods) {
     z.respostas.push((b) => z.json(503, revisao(b, { refunded: false, refundConfirmed: false, claimReleased: false })))
     await z.cria(IDEIA); const e = await z.cria(IDEIA)
     ok(z.posts.length === 1 && e.d.review_required === true && e.d.refund_pending === true, '(A15d) com o estorno pendente, a repetição não começa outro')
+    const y = mundo(mods); y.respostas.push((b) => y.json(422, revisao(b, { claimReleased: false })))
+    const g = (await y.cria(IDEIA)).d.job_id
+    y.passa(MIN); await mesmo(y, g, '(A15e) crédito de volta e tentativa ainda presa: a resposta pede o suporte antes de começar outro', (r) => r.d.claim_released === false)
+    y.passa(10 * MIN); await outro(y, g, '(A15f) …e, passados 10 min, o pedido encerrado dá lugar a outro')
   })
   // O filme na fila do site.
   await bloco('A16', async () => {
-    const fila = (w, b) => { w.registro(b.generationId, 'released', { resolution_reason: 'provider_balance_rejected_refunded' }); w.tables.events.push({ id: `fila-${b.generationId}`, user_id: USER, name: PARKED_EVENT, session_id: b.generationId, metadata: {}, created_at: new Date(w.clock.t).toISOString() }); return w.json(503, { queued: true, parked: true, error: PARKED_MESSAGE, reason: 'balance_quota', retryable: false, charged: false, refunded: true }) }
-    const fecha = (w, id, metadata) => w.tables.events.push({ id: `fecho-${id}`, user_id: USER, name: PARKED_CLOSED_EVENT, session_id: id, metadata, created_at: new Date(w.clock.t).toISOString() })
     const w = mundo(mods)
-    w.respostas.push((b) => fila(w, b))
+    w.respostas.push(w.fila)
     const r = await w.cria(IDEIA), id = r.d.job_id
     ok(!r.erro && r.d.status === 'processing' && r.d.stage === 'waiting_in_line' && r.d.credits_charged === 0 && /starts by itself/.test(r.txt) && r.trace.credits === undefined, '(A16) filme na fila: a resposta diz que começa sozinho e que nada foi cobrado')
     ok(w.jobs()[0].dispatch.parked === true && !w.jobs()[0].dispatch.replay && w.jobs()[0].status === 'processing', '(A16b) o job guarda que está na fila')
     for (const min of [2, 90, 20 * 60]) { w.clock.t = Date.parse(w.jobs()[0].created_at) + min * MIN; const s = await w.status(id), d = await w.cria(IDEIA); ok(s.d.status === 'processing' && s.d.stage === 'waiting_in_line' && d.d.job_id === id && w.posts.length === 1, `(A16c) na fila há ${min} min: espera, e pedir de novo não faz outro`) }
     const nova = 'parked-0123456789abcdef01234567'
-    fecha(w, id, { outcome: 'resumed', resume_generation_id: nova })
+    w.fecha(id, { outcome: 'resumed', resume_generation_id: nova })
     const antesDoRegistro = await w.status(id)
     ok(antesDoRegistro.d.status === 'processing' && antesDoRegistro.d.stage === 'submitting', '(A16l) retomado agora mesmo: em andamento, sem herdar a recusa que o pôs na fila')
     w.registro(nova, 'settled', { credit_cost: 10 })
@@ -480,28 +504,96 @@ async function bateria(mods) {
     w.pronto(nova, 'https://x.test/retomado.mp4')
     const f = await w.status(id)
     ok(f.d.status === 'completed' && f.d.video_url === 'https://x.test/retomado.mp4' && w.jobs()[0].status === 'completed' && w.posts.length === 1, '(A16e) …e entrega o filme retomado')
-    for (const [outcome, status, texto] of [['expired', 'failed', /could not start\. Nothing was charged/], ['superseded', 'failed', /newer film.*Nothing was charged/], ['failed', 'failed', /Nothing was charged/], ['expired_unverified', 'stalled', /could not confirm/]]) {
-      const z = mundo(mods); z.respostas.push((b) => fila(z, b))
-      const q = await z.cria(IDEIA); z.passa(MIN); fecha(z, q.d.job_id, { outcome })
+    for (const [outcome, status, texto, prazo] of [['expired', 'failed', /could not start\. Nothing was charged/, 24 * 60 * MIN], ['superseded', 'failed', /newer film.*Nothing was charged/, 40 * MIN], ['failed', 'failed', /Nothing was charged/, 90 * MIN], ['expired_unverified', 'stalled', /could not confirm/, PARKED_HARD_STOP_MS]]) {
+      const z = mundo(mods); z.respostas.push(z.fila)
+      const q = await z.cria(IDEIA); z.passa(prazo); z.fecha(q.d.job_id, { outcome })
       const t = await z.status(q.d.job_id)
       ok(t.d.status === status && texto.test(t.d.message), `(A16f) fila fechada (${outcome}): ${status}, com a verdade sobre o crédito`)
       const n = await z.cria(IDEIA)
       ok((n.d.job_id !== q.d.job_id) === (status === 'failed') && z.posts.length === (status === 'failed' ? 2 : 1), `(A16f2) (${outcome}): ${status === 'failed' ? 'pedir de novo faz o filme' : 'sem certeza, pedir de novo não faz outro'}`)
     }
-    const y = mundo(mods); y.respostas.push((b) => fila(y, b)); y.falha('mcp_studio_jobs', 'update') // a marca não foi gravada
+    const y = mundo(mods); y.respostas.push(y.fila); y.falha('mcp_studio_jobs', 'update') // a marca não foi gravada
     const q = await y.cria(IDEIA)
     ok((await y.status(q.d.job_id)).d.stage === 'waiting_in_line', '(A16g) mesmo sem a marca no job, o status acha a fila pelo registro do site')
     y.falha('events', 'select', { quando: (c) => c.cols.startsWith('name') }); const semLer = await y.cria(IDEIA)
     ok(semLer.erro && y.posts.length === 1 && /Nothing was charged/.test(semLer.txt), '(A16i) sem conseguir ler a fila: para, sem começar outro')
     const outra = 'parked-76543210fedcba9876543210'
-    fecha(y, q.d.job_id, { outcome: 'resumed', resume_generation_id: outra })
+    y.fecha(q.d.job_id, { outcome: 'resumed', resume_generation_id: outra })
     const cedo = await y.status(q.d.job_id)
     ok(cedo.d.status === 'processing' && cedo.d.stage === 'submitting', '(A16j) retomado agora, com o registro ainda por aparecer: em andamento, não falha')
     y.registro(outra, 'pending'); y.passa(8 * MIN); await y.status(q.d.job_id)
     ok(y.posts.length === 1, '(A16k) o filme retomado é do robô da fila: o status não reenvia o pedido original')
-    const v = mundo(mods); v.respostas.push((b) => fila(v, b))
+    const v = mundo(mods); v.respostas.push(v.fila)
     const p = await v.cria(IDEIA); v.passa(30 * 60 * MIN)
     ok((await v.status(p.d.job_id)).d.status === 'stalled', '(A16h) mais de um dia sem fechamento: não promete mais que começa sozinho')
+  })
+
+  // Só o pedido encerrado (pronto, ou sem filme e sem crédito por devolver) dá lugar a outro. O resto é o mesmo filme, até 48 h.
+  const HORA = 60 * MIN, NOVA = 'parked-0123456789abcdef01234567'
+  await bloco('A17a', async () => {
+    const w = mundo(mods); w.respostas.push(w.fila)
+    const id = (await w.cria(IDEIA)).d.job_id, t0 = w.pedido()
+    w.clock.t = t0 + 90 * MIN; w.fecha(id, { outcome: 'resumed', resume_generation_id: NOVA }); w.registro(NOVA, 'settled', { credit_cost: 10 }); w.debita(NOVA, 10)
+    for (const min of [91, 101, 130]) { w.clock.t = t0 + min * MIN; await mesmo(w, id, `(A17a) saiu da fila aos 90 min e está em produção aos ${min}: o mesmo`, (r) => r.d.status === 'processing') }
+    w.pronto(NOVA)
+    w.passa(5 * MIN); await mesmo(w, id, '(A17a2) pronto há 5 min, depois de 90 na fila: o mesmo', (r) => r.d.status === 'completed')
+    w.passa(6 * MIN); await outro(w, id, '(A17a3) pronto há 11 min: 1 filme novo')
+  })
+  await bloco('A17b', async () => {
+    const w = mundo(mods); w.respostas.push(w.fila)
+    const id = (await w.cria(IDEIA)).d.job_id, t0 = w.pedido()
+    w.clock.t = t0 + PARKED_HARD_STOP_MS; w.fecha(id, { outcome: 'expired_unverified' })
+    await mesmo(w, id, '(A17b) a fila fechou sem confirmar a cobrança, em 29 h: não faz outro', (r) => r.d.status === 'stalled')
+    w.clock.t = t0 + 47 * HORA; await mesmo(w, id, '(A17b2) caso incerto há 47 h: o mesmo', (r) => r.d.status === 'stalled')
+    w.clock.t = t0 + 49 * HORA; await outro(w, id, '(A17b3) caso incerto há 49 h: 1 filme novo')
+    ok(T.STUDIO_REPEAT_LIMIT_MS - PARKED_HARD_STOP_MS >= 12 * HORA, '(A17b4) o teto passa com folga do maior prazo do robô da fila')
+  })
+  await bloco('A17c', async () => {
+    const cai = async (w) => { w.respostas.push((b) => { w.registro(b.generationId, 'pending'); w.debita(b.generationId, 10); return new Promise(() => {}) }); void w.cria(IDEIA); while (!w.debitos.size) await espera(); return w.jobs()[0].generation_id }
+    const w = mundo(mods), id = await cai(w), t0 = w.pedido()
+    for (const min of [11, 45, 75, 5 * 60]) { w.clock.t = t0 + min * MIN; await mesmo(w, id, `(A17c) caiu com o crédito tirado, aos ${min} min: o mesmo`) }
+    w.estorna(id); await outro(w, id, '(A17c2) o crédito voltou: 1 filme novo')
+    const z = mundo(mods), g = await cai(z); z.clock.t = z.pedido() + 49 * HORA
+    await outro(z, g, '(A17c3) o crédito nunca voltou, 49 h depois: 1 filme novo')
+  })
+  await bloco('A17d', async () => {
+    const w = mundo(mods)
+    w.respostas.push((b) => { w.registro(b.generationId, 'pending'); w.debita(b.generationId, 10); return w.json(503, revisao(b, { refunded: false, refundConfirmed: false, claimReleased: false })) })
+    const id = (await w.cria(IDEIA)).d.job_id, t0 = w.pedido()
+    for (const min of [11, 5 * 60]) { w.clock.t = t0 + min * MIN; await mesmo(w, id, `(A17d) em revisão com o estorno pendente, aos ${min} min: o mesmo`, (r) => r.d.refund_pending === true) }
+    w.estorna(id); await outro(w, id, '(A17d2) estorno confirmado: 1 filme novo')
+  })
+  await bloco('A17e', async () => {
+    const w = mundo(mods); w.respostas.push(w.fila); w.falha('mcp_studio_jobs', 'update') // a marca não foi gravada
+    const id = (await w.cria(IDEIA)).d.job_id, t0 = w.pedido()
+    for (const min of [11, 3 * 60]) { w.clock.t = t0 + min * MIN; await mesmo(w, id, `(A17e) na fila sem a marca no job, aos ${min} min: o mesmo`, (r) => r.d.stage === 'waiting_in_line') }
+  })
+  await bloco('A17f', async () => {
+    const w = mundo(mods); w.respostas.push(w.fila)
+    const id = (await w.cria(IDEIA)).d.job_id, mais = (await w.cria({ ...IDEIA, make_another: true })).d.job_id
+    ok(mais !== id && w.posts.length === 2, '(A17f) mais um filme enquanto o primeiro espera na fila')
+    w.pronto(mais)
+    w.passa(5 * MIN); ok((await w.cria(IDEIA)).d.job_id === mais && w.posts.length === 2, '(A17f2) pedir igual devolve o que acabou de ficar pronto')
+    w.passa(6 * MIN); await mesmo(w, id, '(A17f3) …e, passados 10 min, o primeiro, que ainda vai começar', (r) => r.d.stage === 'waiting_in_line')
+  })
+  await bloco('A17g', async () => {
+    const w = mundo(mods), id = (await w.cria(IDEIA)).d.job_id
+    w.falhou(id); w.passa(11 * MIN)
+    await mesmo(w, id, '(A17g) o filme falhou e o crédito ainda não voltou: não faz outro por cima', (r) => r.d.status === 'failed' && r.d.refund_pending === true && /still being returned/.test(r.txt))
+    w.estorna(id); await outro(w, id, '(A17g2) o crédito voltou: 1 filme novo')
+    const z = mundo(mods); z.respostas.push(z.fila)
+    const g = (await z.cria(IDEIA)).d.job_id
+    z.passa(90 * MIN); z.fecha(g, { outcome: 'resumed', resume_generation_id: NOVA }); z.registro(NOVA, 'settled', { credit_cost: 10 }); z.debita(NOVA, 10); z.falhou(NOVA); z.passa(MIN)
+    await mesmo(z, g, '(A17g3) o retomado falhou com o crédito dele ainda fora: não faz outro por cima', (r) => r.d.refund_pending === true)
+    z.estorna(NOVA); await outro(z, g, '(A17g4) o crédito do retomado voltou: 1 filme novo')
+  })
+  await bloco('A17h', async () => {
+    const w = mundo(mods), id = (await w.cria(IDEIA)).d.job_id
+    w.passa(3 * MIN); w.pronto(id); w.tables.videos[0].created_at = new Date(w.pedido() - 5 * MIN).toISOString()
+    w.clock.t = w.pedido() + 6 * MIN; await mesmo(w, id, '(A17h) relógio do vídeo atrasado: vale o que for mais tarde, o pedido ou o filme pronto')
+    w.tables.videos[0].created_at = null
+    w.clock.t = w.pedido() + 11 * MIN; await mesmo(w, id, '(A17h2) sem a hora do filme pronto: na dúvida, o mesmo')
+    w.clock.t = w.pedido() + 49 * HORA; await outro(w, id, '(A17h3) …até o teto')
   })
 
   // ═══ (B) tetos e medição ═══
@@ -579,9 +671,10 @@ async function bateria(mods) {
     const dur = cria.inputSchema.properties.duration, aceitas = [...new Set(M.engineCatalog(UNAVAILABLE_ENGINE_KEYS).flatMap((c) => c.durations.map((d) => d.seconds)))].sort((a, b) => a - b)
     ok(JSON.stringify(dur.enum) === JSON.stringify(aceitas) && !dur.enum.includes(90) && !('default' in dur) && !/90/.test(dur.description), '(D3) só oferece duração que algum motor aceita, sem padrão que o cliente preencha sozinho')
     ok(cria.inputSchema.properties.make_another?.type === 'boolean' && /make_another/.test(cria.description) && /idempotency_key/.test(cria.description) && /plans page/.test(cria.description) && /longest film up to 35s/.test(cria.description), '(D4) a descrição explica a repetição, o make_another e a duração em branco')
+    ok(/While the film of a request is being made, and up to 10 minutes after it is ready, the same request returns the same job_id and is not charged again/.test(cria.description) && /ended without a film can be sent again once its credits are back/.test(cria.description), '(D10) a descrição diz até quando o mesmo pedido é o mesmo filme')
     const textos = `${JSON.stringify(Object.values(t))} ${M.STUDIO_INSTRUCTIONS}`, prazo = /\b(under|in|within)\s+(about\s+)?(one|two|three|four|five|ten|\d+)(\s+to\s+\d+)?\s+minutes?\b/i
     ok(!/\bfree\b/i.test(textos), '(D7) nenhum texto de ferramenta diz "free"')
-    ok(!prazo.test(textos.replace(/sent again within \d+ minutes/g, '')), '(D8) nenhum texto de ferramenta promete prazo fixo')
+    ok(!prazo.test(textos), '(D8) nenhum texto de ferramenta promete prazo fixo')
     const w = mundo(mods), r = await w.cria(IDEIA)
     ok(!/\d+ minutes?/.test(r.d.next_step) && !prazo.test(r.txt), '(D9) a resposta de criar também não promete prazo')
     const c = await T.studioAccount(mundo(mods).ctx, UNAVAILABLE_ENGINE_KEYS)
@@ -605,7 +698,7 @@ const MUTANTES = [
     if (error.code`],
   ['chave ocupada segue em frente', TOOLS, "    if (!error) return null\n    if (error.code", "    if (!error || error.code === '23505') return null\n    if (error.code"],
   ['erro na leitura vira "não achei" (chave)', TOOLS, "return error ? { ok: false } : { ok: true, job: (data as JobRow | null) ?? null }", 'return { ok: true, job: (data as JobRow | null) ?? null }'],
-  ['erro na leitura vira "não achei" (sem chave)', TOOLS, "console.error('[mcp-studio] job lookup failed:', error.message); return { ok: false } }\n  const fingerprint", "return { ok: true, job: null } }\n  const fingerprint"],
+  ['erro na leitura vira "não achei" (sem chave)', TOOLS, "console.error('[mcp-studio] job lookup failed:', error.message); return { ok: false } }\n  return { ok: true, jobs: ((data", "return { ok: true, jobs: [] } }\n  return { ok: true, jobs: ((data"],
   ['erro na gravação segue em frente', TOOLS, "      await releaseRequest(ctx, generationId) // a linha pode ter entrado apesar do erro, e esta geração nunca foi enviada\n      return reservationUnavailable()\n    }\n    const holder", '      return null\n    }\n    const holder'],
   ['sem chave do cliente, sem trava', TOOLS, "return input.idempotencyKey ?? `${requestFingerprint(userId, input)}${input.autoDuration ? 'auto' : input.duration}`", "return input.idempotencyKey ?? `${requestFingerprint(userId, input)}${randomUUID()}`"],
   ['a chave leva a hora cheia', TOOLS, "      idempotency_key: key,\n", "      idempotency_key: input.idempotencyKey ? key : `${key}/${Math.floor(io.now() / 600000)}`,\n"],
@@ -613,10 +706,24 @@ const MUTANTES = [
   ['a impressão esquece o motor', TOOLS, 'input.scriptMode, input.engine, input.language, input.aspect]', 'input.scriptMode, input.language, input.aspect]'],
   ['a impressão esquece o modo do roteiro', TOOLS, 'text, input.scriptMode, input.engine', 'text, input.engine'],
   ['a impressão esquece o texto', TOOLS, 'input.format, text, input.scriptMode', 'input.format, input.scriptMode'],
-  ['a repetição esquece a duração', TOOLS, '(input.autoDuration || j.duration === input.duration)', 'true'],
-  ['a chave em branco usa a duração do saldo', TOOLS, "${input.autoDuration ? 'auto' : input.duration}`", '${input.duration}`', [[TOOLS, '(input.autoDuration || j.duration === input.duration)', 'j.duration === input.duration']]],
-  ['a janela nunca vence', TOOLS, 'const expired = noClientKey && ageMs >= STUDIO_REPEAT_WINDOW_MS', 'const expired = false'],
-  ['a janela vale para a chave do cliente', TOOLS, 'const expired = noClientKey && ageMs', 'const expired = ageMs'],
+  ['a repetição esquece a duração', TOOLS, '.filter((j) => input.autoDuration || j.duration === input.duration)', ''],
+  ['a chave em branco usa a duração do saldo', TOOLS, "${input.autoDuration ? 'auto' : input.duration}`", '${input.duration}`', [[TOOLS, '(j) => input.autoDuration || j.duration === input.duration', '(j) => j.duration === input.duration']]],
+  // a regra do pedido encerrado, uma parte por vez
+  ['o prazo é visto antes do estado', TOOLS, '  const current = await studioVideoStatus(ctx, job.generation_id, io) // antes', '  if (!input.idempotencyKey && io.now() - Date.parse(job.created_at) >= STUDIO_REPEAT_WINDOW_MS) return null\n  const current = await studioVideoStatus(ctx, job.generation_id, io) // antes'],
+  ['em aberto também vence em 10 min', TOOLS, ': over ? askedMs : Number.NaN', ': askedMs'],
+  ['sem desfecho conhecido conta como encerrado', TOOLS, "const over = (status === 'failed' || status === 'refunded')", "const over = (status === 'failed' || status === 'refunded' || status === 'stalled')"],
+  ['estorno pendente conta como encerrado', TOOLS, "status === 'refunded') && !refundPending", "status === 'refunded')"],
+  ['o prazo do filme pronto conta do pedido', TOOLS, "Math.max(askedMs, Date.parse(String(current.data.completed_at)))", 'askedMs'],
+  ['o prazo do filme pronto esquece o pedido', TOOLS, "Math.max(askedMs, Date.parse(String(current.data.completed_at)))", 'Date.parse(String(current.data.completed_at))'],
+  ['o filme pronto nunca vence', TOOLS, "Math.max(askedMs, Date.parse(String(current.data.completed_at)))", 'Number.NaN'],
+  ['sem a hora do filme pronto, vence', TOOLS, "Math.max(askedMs, Date.parse(String(current.data.completed_at)))", 'Math.max(askedMs, Date.parse(String(current.data.completed_at)) || 0)'],
+  ['o caso incerto não tem teto', TOOLS, ' || io.now() - askedMs >= STUDIO_REPEAT_LIMIT_MS', ''],
+  ['o teto fica abaixo do prazo do robô', TOOLS, 'STUDIO_REPEAT_LIMIT_MS = 48 * 60', 'STUDIO_REPEAT_LIMIT_MS = 24 * 60'],
+  ['só olha o pedido igual mais novo', TOOLS, '{ ascending: false }).limit(20)', '{ ascending: false }).limit(1)'],
+  ['mais um filme apaga o rastro do primeiro', TOOLS, 'const freed = input.idempotencyKey || input.makeAnother ?', 'const freed = input.idempotencyKey ?'],
+  ['filme que falhou não olha o crédito', TOOLS, 'const refundPending = !(await nothingDebited(ctx, filmGeneration))', 'const refundPending = false'],
+  ['filme retomado que falhou olha o crédito errado', TOOLS, 'nothingDebited(ctx, filmGeneration)', 'nothingDebited(ctx, job.generation_id)'],
+  ['os prazos valem para a chave do cliente', TOOLS, '  if (noClientKey) {\n    // O prazo', '  if (true) {\n    // O prazo'],
   ['make_another é ignorado', TOOLS, "if (noClientKey && input.makeAnother && !(dispatch.make_another === true && status === 'processing')) return null", ''],
   ['make_another repetido faz outro', TOOLS, "&& !(dispatch.make_another === true && status === 'processing')) return null", ') return null'],
   ['a marca de mais um não é gravada', TOOLS, '...(input.makeAnother ? { make_another: true } : {})', ''],
@@ -631,6 +738,7 @@ const MUTANTES = [
   ['o status reenvia o pedido que está com o robô', TOOLS, 'const replay = resumed ? null : dispatch.replay', 'const replay = dispatch.replay'],
   ['a recusa não solta a reserva', TOOLS, '  if (!res.ok) await releaseRequest(ctx, generationId)\n', ''],
   ['sem sessão, a reserva fica', TOOLS, "    await releaseRequest(ctx, generationId)\n    return { ok: false, error: 'Kineo could not sign in", "    return { ok: false, error: 'Kineo could not sign in"],
+  ['o envio sai a qualquer hora', TOOLS, '!minted.ok || io.now() - startedAt > STUDIO_SEND_WITHIN_MS', '!minted.ok'],
   ['cobrança em aberto solta a reserva', TOOLS, "if (!res.ok && (data.resume_same_generation === true || data.charged === true || data.refundConfirmed === false)) {", 'if (false) {'],
   ['desfecho incerto solta a reserva', TOOLS, "    await complete('processing', estimate, { outcome: reason", "    await releaseRequest(ctx, generationId); await complete('processing', estimate, { outcome: reason"],
   ['reserva sem desfecho trava a chave para sempre', TOOLS, '(noClientKey || unanswered)) return null', 'noClientKey) return null'],
@@ -646,14 +754,13 @@ const MUTANTES = [
   ['o crédito do registro não aparece', TOOLS, "if (base.credits_charged === null && claimMeta.status === 'settled'", 'if (false'],
   ['encerrado sem cobrança diz que devolveu', TOOLS, "!why || why.endsWith('_refunded')", 'true'],
   ['a revisão prende o pedido', TOOLS, 'review.refundConfirmed && review.claimReleased)\n', 'false)\n'],
-  ['a revisão com estorno pendente recomeça', TOOLS, 'if (over && current.data.review_required !== true && ', 'if (over && '],
+  ['a revisão que pede o suporte recomeça', TOOLS, 'if (over && current.data.review_required !== true && ', 'if (over && '],
   ['a fila não é marcada no job', TOOLS, "{ outcome: 'parked', parked: true, ", "{ outcome: 'parked', "],
   ['a fila vira erro', TOOLS, 'if (res && data.parked === true) {', 'if (false) {'],
   ['o status não olha a fila', TOOLS, "if (dispatch.parked === true || claimMeta.status === 'released') {", 'if (false) {'],
   ['o status só acredita na marca do job', TOOLS, "if (dispatch.parked === true || claimMeta.status === 'released') {", 'if (dispatch.parked === true) {'],
   ['o filme retomado não é seguido', TOOLS, '    if (queue.resumedAs) {', '    if (false) {'],
   ['a fila promete para sempre', TOOLS, '(elapsedMs === null || elapsedMs < PARKED_TTL_MS + 60 * 60 * 1000)', 'true'],
-  ['na fila, a janela vence e faz outro', TOOLS, 'if (expired && dispatch.parked !== true) return null', 'if (expired) return null'],
   ['o envio não conta como ativo', TOOLS, "['processing', RESERVED]", "['processing']"],
   ['a repetição vem depois dos tetos', MCP, "if (limit && !limit.ok && limit.reason === 'tool_rate')", 'if (limit && !limit.ok)'],
   ['a repetição conta como filme', MCP, "if (known) return { ok: true, replayed: true, result:", 'if (known) return { ok: true, credits: 10, result:'],
@@ -669,6 +776,7 @@ const MUTANTES = [
   ['a recusa não diz o que cabe', MCP, "Nothing was charged. ${fits} Plans", 'Nothing was charged. Plans'],
   ['criar filme diz que não gasta', MCP, "destructiveHint: true, idempotentHint: true, openWorldHint: true }", "destructiveHint: false, idempotentHint: true, openWorldHint: true }"],
   ['oferece 90 s', MCP, "duration: { type: 'integer', enum: lengths,", "duration: { type: 'integer', enum: [...STUDIO_DURATIONS],"],
+  ['a descrição não diz até quando', MCP, 'up to ${REPEAT_WINDOW_MINUTES} minutes after it is ready', 'for a while'],
   ['promete prazo ao criar', MCP, 'The call returns a job_id; the film', 'The call returns a job_id in under two minutes; the film'],
   ['promete prazo no status', MCP, 'how long a film takes depends on the engine and the length.', 'most films finish within 3 to 15 minutes.'],
   ['promete prazo na resposta', TOOLS, 'about once a minute until it is completed.', 'about once a minute; it takes ${minutes} minutes.'],
