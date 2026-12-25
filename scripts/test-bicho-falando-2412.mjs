@@ -105,10 +105,15 @@ async function suite(change) {
   assert.equal((await escreve('3D cartoon: a duck called Donald in the city', bruto('duck'))).pedidos.length, 0, 'o óbvio nem gasta a chamada do modelo')
   assert.equal(E.falantesDoCliente2511(bruto('duck'), '3D cartoon: a duck called Donald in the city', undefined, true).motivo, 'figura', 'e na leitura dos falantes')
   if (process.env.VER) console.log(motivos.join('\n'))
+  let recusados2512 = 0
   for (const [ideia, papel, resto = {}] of [...FILHOTES, ...REVISAO]) {
     const x = await escreve(ideia, bruto(papel, resto)); assert.ok(x.script, 'fala: ' + ideia + ' → ' + x.motivo)
     const crianca = bruto(papel, resto).replace('"role":', '"quem_fala":"crianca","role":'), z = await escreve(ideia, crianca), y = E.falantesDoCliente2511(crianca, ideia, undefined, true)
-    igual([z.script, z.motivo, z.pedidos.length, y.motivo], [null, 'menor', 1, 'menor'], 'e a criança que o escritor aponta não fala, sem 2ª tentativa: ' + ideia) }
+    // ESCRITOR-TENTATIVAS-2512: o modelo às vezes chama o filhote de criança; com papel de bicho e nenhuma criança na ideia, ele fala. Com criança na ideia, ou papel de gente, não
+    const bicho = L('lib/cinematic/quemFala2512.ts').ehBicho2512(E.nucleoDoPapel2511(papel)), temCrianca = E.menorNaIdeiaDoCliente2412(L('lib/cinematic/quemFala2512.ts').semFilhote2512(ideia))
+    if (bicho && !temCrianca) { assert.ok(z.script && z.pedidos.length === 1, 'o filhote fala mesmo assim: ' + ideia); continue }
+    recusados2512++; igual([z.script, z.motivo, z.pedidos.length, y.motivo], [null, 'menor', 1, 'menor'], 'e a criança que o escritor aponta não fala, sem 2ª tentativa: ' + ideia) }
+  assert.ok(recusados2512 >= 12, 'há casos de criança de verdade: ' + recusados2512)
   for (const [ideia, papel] of SEGUEM) { const x = await escreve(ideia, bruto(papel)); assert.ok(x.script, 'segue falando: ' + ideia + ' → ' + x.motivo) }
   { const fala = [...FALAS]; fala[0] = ['at the dock', 'Mommy, I lost the red shell today.']; assert.equal((await escreve(SEGUEM[1][0], bruto('fox', { falas: fala }))).script, null, 'a fala que soa de criança') }
   for (const p of ['dog trainer', 'ship captain', 'cat lady', 'fishmonger', 'lion man', 'dragon slayer', 'robot engineer', 'pizza chef', 'truck driver']) assert.equal(B.bichoComOficio2412(p), false, 'é gente: ' + p)
@@ -197,7 +202,7 @@ const mutantes = [
   [ESC, ' || bichoComOficio2412(papel)', ''],
   [ESC, 'if (travado) return { script: null', 'if (false) return { script: null'],
   [ESC, 'if (travado) return { motivo: travado }', ''],
-  [ESC, 'if (recusado2512) return { motivo: recusado2512 }', ''],
+  [ESC, 'if (recusado2512 && !filhote2512) return { motivo: recusado2512 }', ''],
   [ESC, 'if (bicho && soaDeCrianca2412(', 'if (false && soaDeCrianca2412('],
   [VIRA, "if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) {", 'if (false) {'],
   [CRED, '...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {})', 'cartoonTalk: true'],

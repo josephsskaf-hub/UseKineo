@@ -159,10 +159,10 @@ async function suite(change) {
       igual([x.script, x.relato.ok, x.relato.tentativas, x.relato.motivo_1a, x.recusados, corpos.length], [script, true, 2, 'curto', [CURTO], 2], 'curto → a 2ª chamada acerta')
       igual([prazos[0], prazos[1] <= 10000 - 1000 && prazos[1] >= 3000], [10000, true], 'a 2ª só com o que sobrou do mesmo prazo: ' + prazos)
       const m2 = corpos[1].messages; igual([m2.length, m2[2]?.role, m2[2]?.content, m2[3]?.role], [4, 'assistant', CURTO, 'user'], 'a 2ª leva a resposta e o acerto')
-      assert.ok(m2[3]?.content?.startsWith('Your film has 14 spoken words: HOOK 2 (needs 5 more), MICRO REWARD 1 2 (needs 5 more), MICRO REWARD 2 7, PAYOFF 3 (needs 4 more). Words are counted by the spaces between them') && m2[3]?.content?.includes('Every shot needs 7 to 8 words') && m2[3]?.content?.includes('same speakers'), 'o acerto com os números: ' + m2[3]?.content)
+      assert.ok(m2[3]?.content?.startsWith('The film is 11 words short: add at least 13 words in total.') /* ESCRITOR-TENTATIVAS-2512 */ && m2[3]?.content?.includes('Your film has 14 spoken words: HOOK 2 (needs 5 more), MICRO REWARD 1 2 (needs 5 more), MICRO REWARD 2 7, PAYOFF 3 (needs 4 more). Words are counted by the spaces between them') && m2[3]?.content?.includes('Every shot needs 7 to 8 words') && m2[3]?.content?.includes('same speakers'), 'o acerto com os números: ' + m2[3]?.content)
       igual(E.pedidoDeAcerto2511('{'), 'Your film has 0 spoken words: HOOK 0 (needs 7 more), MICRO REWARD 1 0 (needs 7 more), MICRO REWARD 2 0 (needs 7 more), PAYOFF 0 (needs 7 more). Words are counted by the spaces between them, so a contraction counts as one word. Every shot needs 7 to 8 words in its lines together, and the whole film 28 to 32. Rewrite the whole JSON with the same story, the same speakers and the same shots, changing only the lines so that every shot fits, and write the new count in "words".', 'o acerto sem JSON')
       igual(E.pedidoDeAcerto2511('{', 'longo'), E.pedidoDeAcerto2511('{'), 'longo usa o acerto de tamanho') }
-    { let n = 0; const x = await E.escreverDialogo2511({ ideia: 'x', segundos: 15, chamar: async () => { n++; return CURTO } }); igual([n, x.script, x.relato.motivo, x.relato.tentativas, x.recusados.length], [2, null, 'curto', 2, 2], 'curto duas vezes = narrado, os dois recusados') }
+    { let n = 0; const x = await E.escreverDialogo2511({ ideia: 'x', segundos: 15, chamar: async () => { n++; return CURTO } }); igual([n, x.script, x.relato.motivo, x.relato.tentativas, x.recusados.length], [4, null, 'curto', 4, 4] /* ESCRITOR-TENTATIVAS-2512: até 4 no tamanho */, 'curto duas vezes = narrado, os dois recusados') }
     { let n = 0; const x = await E.escreverDialogo2511({ ideia: 'x', segundos: 15, chamar: async () => { n++; return com((d) => d.shots.pop()) } }); igual([n, x.relato.motivo, x.relato.tentativas], [1, 'secoes', 1], 'outro motivo: sem 2ª chamada') }
     { let n = 0, t = 0; const x = await E.escreverDialogo2511({ ideia: 'x', segundos: 15, prazoMs: 10000, agora: () => (t += 8000), chamar: async () => { n++; return CURTO } }); igual([n, x.relato.tentativas], [1, 1], 'sem 3 s de sobra: sem 2ª chamada') }
     // volta 5: o texto recusado só para a CASA
@@ -511,9 +511,9 @@ const mutants = [
   [ROTA, 'regua: reguaDoDialogo2511(user.email, body.dialogue_rule), ', ''],
   [MOD, "  if (falantes.length === 2 && (temNome(falantes[0], falantes[1]) || temNome(falantes[1], falantes[0]))) return { motivo: 'nome' }", ''],
   [MOD, '    if (!(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes(', '    if (true || !(MOTIVOS_DA_SEGUNDA_2511 as readonly string[]).includes('],
-  [MOD, 'vez <= 2; vez++', 'vez <= 1; vez++'],
+  [MOD, 'vez <= MAX_TENTATIVAS_2512; vez++', 'vez <= 1; vez++'],
   [MOD, 'Math.floor(prazo - (agora() - t0))', 'prazo'],
-  [MOD, '    if (vez === 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
+  [MOD, '    if (vez >= 2 && resta < MENOR_PRAZO_DA_SEGUNDA_2511_MS) break\n', ''],
   [MOD, "mensagens = [...pedido, { role: 'assistant', content: raw }, ", 'mensagens = [...pedido, '],
   [MOD, '  contaDaCasaExata(email) && recusados.length ?', '  recusados.length ?'],
   [ROTA, '...recusadosParaACasa2511(user.email, dialogo2511.recusados), ', ''],
