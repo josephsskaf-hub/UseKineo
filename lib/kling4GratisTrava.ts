@@ -9,7 +9,7 @@
 // cada) foram para ela; o saldo da fal caiu de US$ 19,20 para US$ 3,18 na madrugada.
 //
 // A REGRA: o Kling 4 grátis exige, AO MESMO TEMPO —
-//   (a) e-mail sem "+" e fora de serviço de relay (duck.com, privaterelay.appleid.com e afins);
+//   (a) e-mail sem "+" e fora de serviço de relay (duck.com e afins; o e-mail escondido da Apple passa desde 25/12/2026);
 //   (b) a digital de aparelho desta conta é a 1ª ativação daquele aparelho nos últimos 30 dias (N=1 SÓ para o Kling 4; o
 //       teste de créditos segue com N=2 em lib/trialFingerprint.ts);
 //   (c) a caixa de e-mail normalizada (Gmail: sem "+", sem pontos, googlemail = gmail) nunca recebeu um Kling 4 grátis.
@@ -34,7 +34,8 @@ export type Kling4GratisMotivo = 'plus' | 'relay' | 'digital' | 'gmail_repetido'
  *  Kling 4 grátis desvia. */
 export const KLING4_GRATIS_RELAY_DOMAINS: readonly string[] = [
   'duck.com',
-  'privaterelay.appleid.com',
+  // privaterelay.appleid.com saiu em 25/12/2026: desde 23/12 a pessoa entra com a Apple e pode esconder o e-mail. É uma caixa por conta da
+  // Apple em cada app, não uma fábrica de caixas; e o desvio, que era para um motor barato, hoje é recusa.
   'simplelogin.com',
   'simplelogin.io',
   'simplelogin.fr',

@@ -101,7 +101,7 @@ async function suite(S) {
   // A
   t(L.caixaNormalizada('Jo.Ao.Silva+promo@GoogleMail.com') === 'joaosilva@gmail.com' && L.caixaNormalizada('ana+x@outlook.com') === 'ana@outlook.com' && L.caixaNormalizada('a.b@outlook.com') === 'a.b@outlook.com' && L.caixaNormalizada('lixo') === null, 'A1 caixa normalizada: Gmail sem "+", sem pontos, googlemail = gmail; outros só sem "+"')
   t(L.emailTemMais('a+b@gmail.com') && !L.emailTemMais('a.b@gmail.com') && !L.emailTemMais(null), 'A2 "+" detectado')
-  t(L.emailDeRelay('x@duck.com') && L.emailDeRelay('x@privaterelay.appleid.com') && L.emailDeRelay('x@mozmail.com') && !L.emailDeRelay('x@gmail.com') && !L.emailDeRelay('x@duck.com.br'), 'A3 relay detectado (duck, Apple, Firefox…), sem falso positivo')
+  t(L.emailDeRelay('x@duck.com') && !L.emailDeRelay('x@privaterelay.appleid.com') && L.emailDeRelay('x@mozmail.com') && !L.emailDeRelay('x@gmail.com') && !L.emailDeRelay('x@duck.com.br'), 'A3 relay detectado (duck, Firefox…), sem falso positivo; o e-mail escondido da Apple passa')
   t(L.kling4GratisMotivos({ email: 'a@gmail.com', outrasNaDigitalAntes: 0, caixasQueJaReceberam: [] }).length === 0, 'A4 conta limpa: nenhum motivo')
   t(L.kling4GratisMotivos({ email: 'a.b@gmail.com', outrasNaDigitalAntes: 0, caixasQueJaReceberam: ['ab@gmail.com'] }).join() === 'gmail_repetido', 'A5 a mesma caixa com pontos = gmail_repetido')
   t(L.kling4GratisMotivos({ email: 'a@gmail.com', outrasNaDigitalAntes: null, caixasQueJaReceberam: [] }).join() === 'sem_prova', 'A6 leitura que falhou = sem_prova (motor barato, nunca recusa)')
