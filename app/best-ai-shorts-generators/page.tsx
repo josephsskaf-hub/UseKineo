@@ -6,8 +6,9 @@ import FromScratchShortsDefinition from '@/components/seo/FromScratchShortsDefin
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
 import CitationFilmProof from '@/components/seo/CitationFilmProof'
 import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/CitationFilmExperiment'
-import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
-import CitationIdeaForm from '@/components/seo/CitationIdeaForm'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
+import Dobra from '@/components/seo/Dobra'
+import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { BuyerLead2011, BuyerDecision2011 } from '@/components/seo/BuyerDecision2011'
 import { BUYER_2011, currentFilmLabel2011 } from '@/lib/seo/buyerAnswers2011'
 // KINEO-SEO-ROUNDUP-2026-07-25 — /best-ai-shorts-generators: a roundup/hub
@@ -27,7 +28,6 @@ import type { Metadata } from 'next'
 import { activeFreeFirstFilmOfferSentence, getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, GRANT_COUNTRY_CLAUSE, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
-import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -74,9 +74,6 @@ const legacyAnswer = 'Use a generator for a Short from an idea, or a clipper for
 const trial = !OFFER.cardEntry && TRIAL_SEEDANCE15_FILMS >= 1 && FREE_FILM_COUNTRY_CLAUSE
   ? `Eligible new accounts${FREE_FILM_COUNTRY_CLAUSE} can try a watermarked ${TRIAL_FREE_FILM_SECONDS}-second film free, without a credit card.`
   : null
-const starterNote = thisEdition
-  ? 'Your topic or script stays attached through signup. Review the available options in Studio.'
-  : 'Nothing but a topic goes in. Your topic stays attached through signup. Free to start: 10 credits, no card.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.usekineo.com'),
@@ -470,8 +467,16 @@ export default function BestAiShortsGeneratorsPage() {
         }
       `}</style>
 
-      <PaginaClaraTopo />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
-      <div style={{ maxWidth: 860, margin: '0 auto', padding: '48px 20px 0' }}>{/* KINEO-PAGINAS-IA-CLARAS-2110 — + o respiro que era do <main> */}
+      <PaginaClaraTopo conta />{/* KINEO-PAGINAS-IA-CLARAS-2110 */}
+      <AberturaComSerie
+        titulo={PAGE_HEADING}
+        resposta="Use a generator for a Short from an idea, or a clipper for footage you already have."
+        serie="ferramentas"
+        campanha="starter_best_generators"
+        ancora="roundup-start-a-short"
+        variante="citation_film_top_2411"
+      />
+      <div className="cena-bloco cena-corpo">
         <p
           style={{
             color: ACCENT,
@@ -484,28 +489,11 @@ export default function BestAiShortsGeneratorsPage() {
         >
           Roundup — {thisEdition ? <>answer reviewed <time dateTime={ROUNDUP_TEXT_REVIEWED}>December 6, 2026</time></> : <>updated {UPDATED} · page reviewed <time dateTime={DATE_MODIFIED}>{PAGE_REVIEWED_LABEL}</time></>} · tested data and prices checked {competitorCheckedLabel()}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 650, lineHeight: 1.15, margin: '0 0 16px' }}>
-          {PAGE_HEADING}
-        </h1>
         <CitationFilmSlot active={false}><BuyerLead2011 kind="cost" /></CitationFilmSlot>
 
         {thisEdition && <CitationFilmShortAnswer>Kineo creates YouTube Shorts from text. Start with an idea or a script and get a vertical MP4 with narration, generated scenes and burned-in captions. {trial}</CitationFilmShortAnswer>}
-        {!thisEdition && <CitationFilmSlot active><CitationFilmShortAnswer>{legacyAnswer}</CitationFilmShortAnswer></CitationFilmSlot>}
-        <CitationFilmSlot active><CitationFilmProof comparison><TextToVideoIntentForm formId={"roundup-start-a-short"} campaign={"starter_best_generators"} placement={"article_intro_2411"} preserveHandoffForSignedIn topicOptions={{source: "starter_best_generators",
-examples: [
-              'The invention that was laughed at before it changed everything',
-              'The place on Earth with rules no other country has',
-              'The historical mistake that is still costing us today',
-            ],
-copy: {
-              label: 'Try the from-scratch claim — type a topic, get a Short',
-              placeholder: 'Type one topic — nothing else needed, no footage, no script',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'Example topics to test it with',
-              note: starterNote,
-            },
-analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFilmSlot>
-        <CitationFilmSlot active><BuyerLead2011 kind="cost" /></CitationFilmSlot><CitationFilmSlot active={false}><CitationIdeaForm article="best" /></CitationFilmSlot>
+        <CitationFilmSlot active><CitationFilmProof comparison>{thisEdition ? null : <CitationFilmShortAnswer>{legacyAnswer}</CitationFilmShortAnswer>}</CitationFilmProof></CitationFilmSlot>
+        <CitationFilmSlot active><BuyerLead2011 kind="cost" /></CitationFilmSlot>
 
         {best ? <p data-kineo="geo-r3-answer" style={{ color: '#0E1116', fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 14px' }}>{currentFilmLabel2011(best.lead)}</p> : null}
 
@@ -830,38 +818,15 @@ analyticsVariant: "citation_film_top_2411"}} /></CitationFilmProof></CitationFil
               one-click starters da home = 278 pessoas / 68% de ativação. Mesmo
               componente da home/#70, nunca uma cópia. `CTA_URL` continua vivo no
               bloco "Keep reading" — lá ele é leitura, não é a oferta. */}
-          <CitationFilmSlot active={false}><TopicGeneratorForm
-            campaign="starter_best_generators"
-            source="starter_best_generators"
-            formId="roundup-start-a-short"
-            examples={[
-              'The invention that was laughed at before it changed everything',
-              'The place on Earth with rules no other country has',
-              'The historical mistake that is still costing us today',
-            ]}
-            copy={{
-              label: 'Try the from-scratch claim — type a topic, get a Short',
-              placeholder: 'Type one topic — nothing else needed, no footage, no script',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'Example topics to test it with',
-              note: starterNote,
-            }}
-          /></CitationFilmSlot>
+          <p><OrganicCtaLink href="#roundup-start-a-short" source="starter_best_generators" placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="roundup-start-a-short" className="cena-vai">Try it with one topic</OrganicCtaLink></p>
         </section>
 
         {/* FAQ */}
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 48px' }}>
-          {faqs.map((item, i) => (
-            <section key={i} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#2A2F37', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {faqs.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
         {/* Further reading */}

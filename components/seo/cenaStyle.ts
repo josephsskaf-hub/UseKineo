@@ -137,6 +137,13 @@ html .kpl .klp.cena-home .hz .cena-previa>button{position:absolute;inset-inline-
 .kpl .cena-corpo>.tp0712-card{max-width:1100px;margin-top:clamp(34px,6vh,64px)!important}
 .kpl .cena-corpo .tp0712-card .tp0712-eyebrow{text-transform:none;letter-spacing:-.01em;font-weight:500;color:var(--sp-muted)!important}
 .kpl .cena-corpo>.cena-prova{margin-top:clamp(60px,11vh,130px)}
+.kpl .cena-corpo>section{margin-inline:0!important}
+html .kpl .cena-bloco.cena-corpo [data-pagina-clara=cards]{margin-top:clamp(28px,5vh,54px)}
+.kpl .cena-corpo [data-pagina-clara=cards] .wrap{padding:0}
+/* A caixa da página já está na primeira tela: a barra flutuante dos cartões repetiria o pedido e cobriria as cartas. */
+.kpl .cena-corpo .kpc{display:none}
+.kpl .cena-corpo .citation-film-proof-2411{display:block;max-width:860px}
+.kpl .cena-corpo .citation-film-proof-2411 figure{display:grid;grid-template-columns:clamp(84px,9vw,132px) minmax(0,1fr);gap:20px;align-items:center;margin:22px 0 0}
 @media (min-width:861px){.kpl .cena-corpo [style*="1fr 1fr 1fr"] span{font-size:16px!important}}
 .kpl .cena-corpo :is(p,li){font-size:clamp(16px,1.15vw,18px)!important;line-height:1.62!important}
 .kpl .cena-corpo>:is(p,ul){margin:18px 0 0!important}

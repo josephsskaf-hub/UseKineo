@@ -23,12 +23,13 @@ check(starterRender < speedSection, 'starter renders before the long study body'
 check(starterRender < methodology, 'starter no longer waits until methodology')
 check((source.match(/const starterSection =/g) ?? []).length === 1, 'one starter section definition')
 check((source.match(/\{starterSection\}/g) ?? []).length === 1, 'one starter section render')
-check((source.match(/formId="study-start-a-short"/g) ?? []).length === 1, 'one study starter form')
-check((source.match(/campaign="starter_state_of_ai_shorts"/g) ?? []).length === 1, 'historical campaign preserved once')
+// 25/12: a caixa subiu para a primeira tela da home; depois dos achados fica o botão que leva até ela.
+check((source.match(/ancora="study-start-a-short"/g) ?? []).length === 1 && !source.includes('<TopicGeneratorForm'), 'one study starter form')
+check((source.match(/campanha="starter_state_of_ai_shorts"/g) ?? []).length === 1, 'historical campaign preserved once')
 check((source.match(/source="starter_state_of_ai_shorts"/g) ?? []).length === 1, 'historical source preserved once')
 check(source.includes('placement="after_key_findings"'), 'new position is measurable')
-check(source.includes('analyticsVariant="state_study_starter_after_findings_2026_08_28"'), 'position variant is allow-listed at caller')
-check(source.includes('Turn this topic into a Short →'), 'activation CTA preserved')
+check(source.includes('href="#study-start-a-short"') && source.includes('focusTargetId="study-start-a-short"'), 'the button after the findings opens the one form')
+check(source.includes('Make a Short from one idea'), 'activation CTA preserved')
 // KINEO-GEO-RODADA2-2026-10-08 — reancorado com motivo (este guardião já estava vermelho na base 4c23af74, nesta linha):
 // (1) "No card required for the free Fast workflow." descrevia o Kineo 1 grátis, que não existe mais para conta nova
 //     (29/09). A nota do formulário agora lê a frase canônica da entrada grátis (CARD_ENTRY_COPY.noFreeTier, lib/entryPolicy.ts)
@@ -38,8 +39,8 @@ check(source.includes('Turn this topic into a Short →'), 'activation CTA prese
 //     que lideram a edição vigente (lib/seo/stateOfAiShorts.ts STATE_NICHES[...].starterIdea → VIEW.starterExamples): a
 //     frase continua verdade quando o ranking mudar. As ideias antigas seguem na tabela da lib (animal, país, império).
 const lib = fs.readFileSync('lib/seo/stateOfAiShorts.ts', 'utf8')
-check(source.includes('${CARD_ENTRY_COPY.noFreeTier}') && source.includes("import { CARD_ENTRY_COPY } from '@/lib/entryPolicy'"), 'free-entry note reads the canonical copy')
-check(source.includes('examples={VIEW.starterExamples}') && lib.includes('starterExamples: topNiches.map((it) => STATE_NICHES[it.key].starterIdea),'), 'examples are the three leading niches of the current edition')
+check(!/free (?:film|to start)|10 credits/i.test(source), 'no free promise typed on the page')
+check(lib.includes('starterExamples: topNiches.map((it) => STATE_NICHES[it.key].starterIdea),'), 'examples are the three leading niches of the current edition')
 check(lib.includes("starterIdea: 'The animal with a survival trick science still cannot explain'"), 'animal example preserved in the niche table')
 check(lib.includes("starterIdea: 'The country almost nobody is allowed to enter'"), 'geography example preserved in the niche table')
 check(lib.includes("starterIdea: 'The empire that collapsed in a single generation'"), 'history example preserved in the niche table')

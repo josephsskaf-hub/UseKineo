@@ -38,7 +38,10 @@ import { modelsAnswer } from '@/lib/seo/geoRodada3Answers'
 import { CompetitorTable1610, EngineDecision1610 } from '@/components/PaginasMotor1610'
 import { compareExtras1610 } from '@/lib/seo/paginasMotor1610'
 import { TOPO5_SEEDANCE_VS_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
-import { Topo5SeedanceHero, Topo5SeedanceNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { Topo5SeedanceHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
+import Dobra from '@/components/seo/Dobra'
 
 // Mesmo regime da /state-of-ai-shorts-2026: os números vêm do banco, revalida uma vez por dia.
 export const revalidate = STUDY_REVALIDATE_SECONDS
@@ -143,6 +146,8 @@ export default async function SeedanceVsVeoVsKlingPage() {
   const seedance = rows.find((r) => r.qualityMode === 'cinematic_ai')
   const veo = rows.find((r) => r.qualityMode === 'cinematic_veo')
   const kling = rows.find((r) => r.qualityMode === 'cinematic_kling')
+  // Uso medido, nunca nota de qualidade: os números são os da tabela desta página.
+  const shortAnswer = `In ${s.windowDays} days, people on Kineo finished ${seedance?.films ?? 0} Shorts on the standard engine, ${veo?.films ?? 0} on Veo 3.1 and ${kling?.films ?? 0} on Kling 2.5. That is use, not a quality score.`
   const starterPrice = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
   const models = modelsAnswer() // KINEO-GEO-RODADA3-2026-10-08
   const extras1610 = compareExtras1610() // KINEO-PAGINAS-MOTOR-1610
@@ -211,17 +216,23 @@ export default async function SeedanceVsVeoVsKlingPage() {
 
   return (
     <main
-      className={TOPO5_SEEDANCE_VS_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
+      className={TOPO_5_MAIN_CLASS}
       style={{ background: '#000', minHeight: '100vh', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datasetJsonLd).replace(/</g, '\\u003c') }} />
-      {TOPO5_SEEDANCE_VS_ENABLED ? <Topo5SeedanceNavbar /> : null}
-      <div className={TOPO5_SEEDANCE_VS_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 980, margin: '0 auto', padding: '64px 18px 88px' }}>
+      <PaginaClaraTopo conta />
+      <AberturaComSerie
+        titulo={title}
+        resposta={shortAnswer}
+        serie="motores"
+        campanha="starter_engines_compared"
+        ancora="engines-start-a-short"
+      />
+      <div className="cena-bloco cena-corpo">
         <p style={{ color: ACCENT, fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 12px' }}>
           Original data · {s.measured ? `read ${measuredHuman}` : `last reading ${measuredHuman}`}
         </p>
-        <h1 style={{ fontSize: 'clamp(1.8rem, 5vw, 2.4rem)', fontWeight: 900, lineHeight: 1.15, margin: '0 0 16px' }}>{title}</h1>
         <p data-kineo="motores-saem-0511" style={{ color: '#ffb454', fontSize: '0.98rem', lineHeight: 1.6, margin: '0 0 12px' }}>{RETIRED_NOTICE}</p>
         <p data-kineo="motores-saem-0511" style={{ color: '#ffb454', fontSize: '0.98rem', lineHeight: 1.6, margin: '0 0 12px' }}>{RETIRED_NOTICE}</p>
         {models ? <p data-kineo="geo-r3-answer" style={{ color: '#f5f5f7', fontSize: '1.05rem', lineHeight: 1.6, margin: '0 0 12px' }}>{models.lead}</p> : null}
@@ -315,13 +326,8 @@ export default async function SeedanceVsVeoVsKlingPage() {
         </section>
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '44px 0 14px' }}>Questions, answered</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {FAQ.map((f) => (
-            <div key={f.q} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontWeight: 800, margin: '0 0 6px', fontSize: '0.98rem' }}>{f.q}</h3>
-              <p style={{ margin: 0, color: MUTED, lineHeight: 1.6, fontSize: '0.9rem' }}>{f.a}</p>
-            </div>
-          ))}
+        <div className="cena-lista">
+          {FAQ.map((f) => <Dobra key={f.q} titulo={<h3>{f.q}</h3>}><p>{f.a}</p></Dobra>)}
         </div>
 
         <section style={{ ...CARD, textAlign: 'center', padding: '26px 20px', margin: '44px 0 0' }}>

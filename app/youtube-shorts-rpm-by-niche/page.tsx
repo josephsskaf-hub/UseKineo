@@ -17,7 +17,7 @@ import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import CalculatorClient from '@/app/shorts-money-calculator/CalculatorClient'
 import { TOPO5_RPM_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
 import { Topo5RpmHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
-import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Dobra from '@/components/seo/Dobra'
 import MakeThisShort from '@/components/seo/MakeThisShort'
@@ -171,7 +171,7 @@ export default function ShortsRpmByNichePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
       <PaginaClaraTopo conta />
-      <AberturaQuantoPaga
+      <AberturaComSerie
         titulo="YouTube Shorts RPM by Niche (2026)"
         resposta="Finance and make-money Shorts sit at the top: an estimated $0.15 to $0.40+ per 1,000 monetized views."
         serie="nichos"

@@ -53,6 +53,8 @@ const form=(h,key)=>{const start=h.indexOf(`id="citation-idea-${key}-2311"`);ass
 const setRelease=(rep,release)=>({...rep,[RELEASE]:(rep[RELEASE]??source(RELEASE)).replace("CITATION_IDEA_RELEASE: CitationIdeaRelease = 'off'",`CITATION_IDEA_RELEASE: CitationIdeaRelease = '${release}'`)})
 const withUser=(rep,user)=>({...rep,[BOX]:(rep[BOX]??source(BOX)).replace('useState<VerifiedUser | null>(null)',`useState<VerifiedUser | null>(${JSON.stringify(user)})`)})
 const sample='The brass owl counted three lanterns. At dawn, only the smallest one was glowing.'
+// A lista de ferramentas abre com a primeira tela da home desde 25/12 e não tem mais esta caixa: a prova fica só com a página de pagamento
+// (a lista está em test-paginas-quanto-paga-2512).
 function verify(rep={}){
  const l=make(rep),gate=l(ACCESS),house=l('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS
  assert.equal(gate.CITATION_IDEA_RELEASE,'off','DEFAULT switch off')
@@ -66,7 +68,7 @@ function verify(rep={}){
   assert.equal(gate.citationIdeaVisible({email,email_confirmed_at:'yes'},'internal'),false,'GATE internal rejects lookalikes')
  }
  assert.equal(gate.citationIdeaVisible({email:house[0]},'internal'),false,'GATE unconfirmed rejected')
- for(const [f,key]of[[BEST,'best'],[PAY,'pay']]){
+ for(const [f,key]of[[PAY,'pay']]){
   const b=oldPages.get(f),off=render(l,f)
   assert.equal(off,b,'OFF original HTML exact')
   assert.equal(render(make(setRelease(rep,'internal')),f),b,'INTERNAL visitor original HTML exact')
@@ -85,7 +87,7 @@ function verify(rep={}){
   assert.equal(render(make(withUser(internal,{email:'test-buyer@example.com',email_confirmed_at:'yes'})),f),b,'INTERNAL metrics pattern never grants access')
  }
  assert.equal(render(l,FORM,{formId:'reference'}),render(old,FORM,{formId:'reference'}),'REFERENCE defaults exact')
- for(const key of ['best','pay'])for(const mode of ['idea','finished_script']){
+ for(const key of ['pay'])for(const mode of ['idea','finished_script']){
   const r=setRelease(rep,'public');r[FORM]=(rep[FORM]??source(FORM)).replace("useState<TextToVideoInputMode>('idea')",`useState<TextToVideoInputMode>('${mode}')`)
   r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState(initialTopic)",`useState(${JSON.stringify(sample)})`) // KINEO-CAIXA-SHORTS-PAY-0912: âncora nova (o form aceita initialTopic)
   const input=make(r),params=hidden(form(render(input,key==='best'?BEST:PAY),key)),target=new URL(params.get('redirect'),'https://www.usekineo.com')
@@ -102,7 +104,7 @@ function verify(rep={}){
 }
 verify()
 function verifyPublicEditor(rep={}){
- for(const key of ['best','pay']) for(const mode of ['idea','finished_script']){
+ for(const key of ['pay']) for(const mode of ['idea','finished_script']){
   const r=setRelease({...rep,[EDITOR]:'export const PUBLIC_CREATE_EDITORS = true'},'public')
   r[FORM]=(rep[FORM]??source(FORM)).replace("useState<TextToVideoInputMode>('idea')",`useState<TextToVideoInputMode>('${mode}')`)
   r[TOPIC]=(rep[TOPIC]??source(TOPIC)).replace("useState(initialTopic)",`useState(${JSON.stringify(sample)})`) // KINEO-CAIXA-SHORTS-PAY-0912: âncora nova (o form aceita initialTopic)
@@ -132,7 +134,7 @@ const mutants=[
  ['fake organic',()=>sub(FORM,'placement={placement}','placement={placement} utmSource="organic"'),'REFERENCE defaults exact'],
  ['script mode lost',()=>sub(FORM,'scriptMode={selected.scriptMode}','scriptMode="ai"'),'MODE selected mode'],
  ['schema question removed',()=>sub(PAY,'mainEntity: FAQ.map','mainEntity: FAQ.slice(1).map'),'OFF original HTML exact'],
- ['old lower form removed',()=>sub(BEST,'formId="roundup-start-a-short"','formId="removed-old-form"'),'OFF original HTML exact'],
+ ['old page text changed',()=>sub(PAY,'No figure on this page is a promise of earnings.','Figures on this page are typical.'),'OFF original HTML exact'],
  ['canonical moved',()=>sub(PAY,'alternates: { canonical: CANONICAL_URL },',"alternates: { canonical: 'https://www.usekineo.com/pricing' },"),'META unchanged'],
 ]
 for(const [name,mutate,message]of mutants){

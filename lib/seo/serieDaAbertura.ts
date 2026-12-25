@@ -4,7 +4,7 @@ import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 /** Um episódio na fita da abertura. `cena` é o fundo da tela. Sem `imagem`, a carta é só texto: não há filme nosso sobre o assunto. */
 export type EpisodioDaAbertura = { frase: string; cena: CenaZero; imagem?: string }
-export type NomeDaSerie = 'raposinha' | 'dinheiro' | 'reels' | 'nichos' | 'tiktok' | 'ia' | 'redes'
+export type NomeDaSerie = 'raposinha' | 'dinheiro' | 'reels' | 'nichos' | 'tiktok' | 'ia' | 'redes' | 'motores' | 'ferramentas' | 'estudo'
 
 const cena = (nome: string) => CENAS_ZERO.find(c => c.nome === nome)!
 
@@ -47,6 +47,22 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
     { frase: 'How an app learns what you like in one evening.', cena: cena('cao') },
     { frase: 'Why it is so hard to stop scrolling at night.', cena: cena('capitao') },
     { frase: 'Why one short clip leaves a song stuck in your head.', cena: cena('rancho') },
+  ],
+  // Três cenas difíceis, para quem compara motores: água e luz, corpo em movimento, mão e fogo.
+  motores: [
+    { frase: 'A storm breaks over a lighthouse at night.', cena: cena('capitao') },
+    { frase: 'A horse runs through the surf at first light.', cena: cena('rancho') },
+    { frase: 'A street cook tosses noodles over an open flame.', cena: cena('carro') },
+  ],
+  ferramentas: [
+    { frase: 'How a glue that failed became the sticky note.', cena: cena('carro') },
+    { frase: 'Why the save button still looks like a floppy disk.', cena: cena('cao') },
+    { frase: 'Why keyboards do not start with A, B and C.', cena: cena('capitao') },
+  ],
+  estudo: [
+    { frase: 'The empire that collapsed in a single generation.', cena: cena('rancho') },
+    { frase: 'The ship found drifting with no one on board.', cena: cena('capitao') },
+    { frase: 'The country almost nobody is allowed to enter.', cena: cena('cao') },
   ],
 }
 

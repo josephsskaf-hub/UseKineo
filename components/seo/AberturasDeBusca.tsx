@@ -18,8 +18,8 @@ export function AberturaDeTema({ tela, ...form }: { tela: AberturaDeBusca } & Om
   return <TopicGeneratorForm {...form} desenha={caixa => <AberturaDaPagina {...tela} caixa={caixa} />} />
 }
 
-/** As páginas de "quanto paga": o título, a resposta curta da pergunta e três ideias prontas que saem dela. O resto da página não muda. */
-export function AberturaQuantoPaga({ titulo, resposta, serie, campanha, ancora, variante }: {
+/** As páginas de "quanto paga" e as de comparação: o título, a resposta curta da pergunta e três ideias prontas que saem dela. O resto da página não muda. */
+export function AberturaComSerie({ titulo, resposta, serie, campanha, ancora, variante }: {
   titulo: string
   resposta: string
   serie: NonNullable<AberturaDeBusca['serie']>
