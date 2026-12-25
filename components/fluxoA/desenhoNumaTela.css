@@ -8,6 +8,11 @@
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha { gap:8px; }
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha button { display:inline-flex; align-items:center; gap:8px; padding:0 16px; border-radius:22px; box-shadow:inset 0 0 0 1px var(--fio); opacity:1; font-size:16px; font-weight:600; transition:box-shadow .2s; }
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha button[aria-haspopup]::after { content:'▾'; color:var(--luz); font-size:12px; }
+/* VOZ-NO-DESENHO-2512: com a fala, tamanho, personagem e língua só informam. */
+.fa[data-uma-tela][data-fa-tela=idea] .fa-linha button:disabled { opacity:.72; }
+.fa[data-uma-tela][data-fa-tela=idea] .fa-linha button:disabled::after { content:none; }
+.fa .fa-painel .fa-vozes { grid-template-columns:1fr; }
+.fa .fa-painel .fa-vozes .cx-opcao { align-items:flex-start; text-align:start; min-height:64px; }
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha button:is(:hover,[aria-expanded=true]) { box-shadow:inset 0 0 0 1px var(--luz); }
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha button:has(img) { padding-inline-start:7px; }
 .fa[data-uma-tela][data-fa-tela=idea] .fa-linha img { width:30px; height:30px; border-radius:50%; object-fit:cover; }
