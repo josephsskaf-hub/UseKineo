@@ -35,8 +35,7 @@ export const nomeDoPais = (codigo: string | null | undefined) => {
 const OFERTA = /offer.*(viewed|shown)$/
 /** Viu uma oferta: qualquer aviso de oferta que apareceu na tela, ou a página de planos. */
 export const ehOferta = (nome: string) => nome === 'pricing_view' || OFERTA.test(nome)
-/** SEGUNDO-FILME-2512 — a pessoa pediu mais um filme ou desenho: apertou gerar, ou bateu no limite tentando. É daí que vêm as vendas (60 dias, países que compram:
- *  7 de 59 pagaram; dos outros 202 com filme pronto, ninguém). */
+/** SEGUNDO-FILME-2512 — a pessoa pediu mais um filme ou desenho: apertou gerar, ou bateu no limite tentando. É o passo que anda junto com as vendas. */
 export const PEDIU_FILME = ['studio_simple_generate_clicked', 'analyze_idea_clicked', 'kids_cartoon_generate_clicked', 'kids_cartoon_plans_clicked', 'wall_before_script', 'upgrade_modal_opened', 'second_film_plans_opened'] as const
 export const ehPedidoDeFilme = (nome: string) => (PEDIU_FILME as readonly string[]).includes(nome)
 /** O clique do primeiro filme ainda chega segundos depois de ele ficar pronto: só conta o pedido feito depois disso. */

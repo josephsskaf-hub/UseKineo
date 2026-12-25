@@ -12764,16 +12764,6 @@ export default function GenerateClient({
       return
     }
 
-    // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro é quem compra: vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
-    // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, vale a janela de sempre.
-    if (vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt }) && saveStudioDraftNow()) {
-      void trackEvent(SEGUNDO_FILME_EVENTO, { reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
-      // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
-      try { History.prototype.replaceState.call(window.history, window.history.state, '', rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
-      window.location.assign(SEGUNDO_FILME_HREF)
-      return
-    }
-
     const episodeOffer = (EPISODE_CREDIT_ENABLED || siteNovoActive) ? selectedEpisodeOffer({
       actor: episodeActor === initialUserId ? episodeActor : null,
       parent: selectedInThisEditor.current ?? (searchParams && filmeDeOrigemDoLink(searchParams)),
@@ -12781,6 +12771,16 @@ export default function GenerateClient({
       prompt, reason: resolvedReason, neverPaid: notPaidProven && activationAccountStatus === 'free', subscriber: paidAccount,
       freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos,
     }) : null
+    // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
+    // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, e na continuação de um episódio (que tem a oferta dela), vale a janela de sempre.
+    if (!episodeOffer && vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt, voltouDoPagamento: Boolean(searchParams?.get('resume') || searchParams?.get('session_id')) }) && saveStudioDraftNow()) {
+      void trackEvent(SEGUNDO_FILME_EVENTO, { reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
+      // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
+      try { History.prototype.replaceState.call(window.history, window.history.state, '', rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
+      window.location.assign(SEGUNDO_FILME_HREF)
+      return
+    }
+
     if (EPISODE_CREDIT_ENABLED || siteNovoActive) setEpisodeWall(episodeOffer)
     setShowUpgradeModal(true)
     // A CAIXA QUE PEDE DINHEIRO PRECISA APARECER NO PLACAR. Sem isto, o
