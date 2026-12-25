@@ -130,7 +130,7 @@ const G = ler('app/(dashboard)/generate/GenerateClient.tsx'), S = ler('app/(dash
 const antes = (src, inicio, a, b) => { const i = src.indexOf(inicio), x = src.indexOf(a, i), y = src.indexOf(b, i); return i > 0 && x > i && y > x }
 checa('D /studio/create para antes de qualquer chamada', antes(G, '  async function handleAnalyze(', "abrirRoteiroLongo(limite, baseChecagem, 'studio_create'); return", 'await '))
 checa('D /studio para antes de navegar', antes(S, '  const generate = () => {', 'setRoteiroLongo(limiteDoTexto); return', 'router.push(`/studio/create?'))
-checa('D Film para antes de navegar', antes(F, '  async function gerarComReferencias(', 'setLongo({ limite: limiteDoTexto', 'router.push(pedidoDoStudioSimples('))
+checa('D Film para antes de navegar', antes(F, '  async function gerarComReferencias(', 'setLongo({ limite: limiteDoTexto', 'router.push(pedidoComOrigem(pedidoDoStudioSimples('))
 checa('D a recusa do servidor abre o mesmo aviso antes da falha', antes(G, "data?.reason === 'script_too_long_for_duration'", "'server_refusal'); return", "'cinematic_dispatch_not_ok'"))
 checa('D sem guardar a parte 2, nenhuma tela corta o texto', [G, S, F].every(x => /&& !guardarParte2\(/.test(x)))
 checa('D a cortina não cobre o aviso', G.includes("!roteiroLongo && !falaGratis && !(caixaDoRoteiro && phase === 'idle')"))
