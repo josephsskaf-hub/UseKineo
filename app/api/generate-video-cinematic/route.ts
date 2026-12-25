@@ -8329,6 +8329,29 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       }
       if (mudadas0112.length > 0 || (canonico0112 && (canonico0112.relato.fundidos > 0 || canonico0112.relato.especies.length > 0))) void writeServerEvent({ name: EVENTO_ELENCO_CANONICO_0112, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { versao: ELENCO_CANONICO_0112_VERSAO, generation_id: generationId, engine: body.engine, fundidos: canonico0112?.relato.fundidos ?? 0, especies: canonico0112?.relato.especies ?? [], descritores: canonico0112?.relato.descritores ?? 0, sem_gente: semGente0112, cenas_mudadas: mudadas0112, dry_run: body.dry_run === true } }).catch(() => false) // só contagens e espécies da lista da casa, nunca texto do cliente
     }
+    // KINEO-PLANO-POR-PARTE-2412 — filme em blocos: a cena que juntou partes marcadas leva um plano por parte, com o entorno que o plano dela já tem. Filme só de
+    // bicho ou "sem gente" passa por reescritas próprias acima: fica como antes.
+    // Numa função só: o ensaio seco mostra o mesmo plano que o envio leva.
+    const calcularPartes2412 = () => {
+      const gruposDePartes2412 = manualShots && parsedScript.hasMarkers && !kling4TrialCandidate && !semGente0112 && !soBichos0112 && planoPorParteLigado2412(contaDaCasaExata2511(user.email))
+        ? partesPorCena2412(parsedScript.segments, scenes.map((s) => s.voiceover)) : null
+      const planosPorCena2412 = gruposDePartes2412?.map((grupo, i) => {
+        const visual = directed1412[i] || scenes[i].stockSearchQuery || scenes[i].description
+        const semRosto = classicVisualMode === 'documentary_faceless'
+        return planosDasPartes2412({
+          partes: parsedScript.segments, grupo, visualDaCena: semRosto ? sujeitoSemRosto(visual) : visual, planoPronto: classicScenePrompts[i],
+          limpar: (v) => {
+            const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
+            const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
+            return semRosto ? sujeitoSemRosto(semNome) : semNome
+          },
+        })?.map((p) => {
+          const curto = promptDaCenaKling4(p.prompt, styleAnchor, i)
+          try { return { ...p, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto } } catch { return { ...p, prompt: curto } }
+        }) ?? null
+      }) ?? null
+      return (i: number) => planosPorCena2412?.[i] ?? null
+    }
     if (soBichos0112 && !semGente0112) { for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoSoDeBichos(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } console.log(`[personagem] gen=${generationId} KINEO-FILTROS-2-3-0112: filme de bicho, sem gente (${classicScenePrompts.length} plano(s))`); void writeServerEvent({ name: EVENTO_SO_BICHOS_0112, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, engine: body.engine, planos: classicScenePrompts.length, com_frase: classicScenePrompts.filter((p) => p.startsWith('Natural animal anatomy')).length, gente_removida: Math.max(0, genteDosVisuais0112 - (elencoFilme15?.elenco.length ?? 0)) } }) } // KINEO-FILTROS-2-3-0112 (b) — volta 3: o evento grava só contagens
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < classicScenePrompts.length; i++) { try { classicScenePrompts[i] = planoComCloseSemMarca0112(classicScenePrompts[i]) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — close de relógio, placa ou documento: "Unbranded, no text, no letters."
     // KINEO-DESENHO-LEO-0111 — desenho infantil: o ÚLTIMO toque antes do dry-run, do still e do clipe — o personagem escolhido NA FRENTE de toda cena
@@ -8680,13 +8703,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
             protagonistaTipo: CARTOON_TIPO_POR_ID_0612[desenhoInfantil.personagem.id],
           })
         : undefined
+      const partesDoEnsaio2512 = typeof calcularPartes2412 === 'function' ? calcularPartes2412() : () => null // KINEO-PLANO-POR-PARTE-2412 — a cena que juntou partes aparece no ensaio como vai ao motor
       const ensaioOmniMultiBloco0612 = montarEnsaioOmniMultiBloco0612({ // KINEO-OMNI-MULTIBLOCO-ROTA-0612 — só dry_run + casaExata + 16..60 s (OFF ou <=15 s = null, byte a byte)
         modo: OMNI_MULTIBLOCO_0612,
         casaExata: casaExata0212,
         guias0812: casaExata0212, // KINEO-MOTORES-GUIAS-0812
         segundosAlvo: duration,
         aspecto: aspectRequested,
-        cenas: scenes.map((s, i) => ({ prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds })),
+        manualShots,
+        cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); return { prompt: classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}) } }),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
         cartoon: longCartoon,
@@ -9410,26 +9435,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
-    // KINEO-PLANO-POR-PARTE-2412 — filme em blocos: a cena que juntou partes marcadas leva um plano por parte, com o entorno que o plano dela já tem. Filme só de
-    // bicho ou "sem gente" passa por reescritas próprias acima: fica como antes.
-    const gruposDePartes2412 = manualShots && parsedScript.hasMarkers && !kling4TrialCandidate && !semGente0112 && !soBichos0112 && planoPorParteLigado2412(contaDaCasaExata2511(user.email))
-      ? partesPorCena2412(parsedScript.segments, scenes.map((s) => s.voiceover)) : null
-    const planosPorCena2412 = gruposDePartes2412?.map((grupo, i) => {
-      const visual = directed1412[i] || scenes[i].stockSearchQuery || scenes[i].description
-      const semRosto = classicVisualMode === 'documentary_faceless'
-      return planosDasPartes2412({
-        partes: parsedScript.segments, grupo, visualDaCena: semRosto ? sujeitoSemRosto(visual) : visual, planoPronto: classicScenePrompts[i],
-        limpar: (v) => {
-          const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
-          const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
-          return semRosto ? sujeitoSemRosto(semNome) : semNome
-        },
-      })?.map((p) => {
-        const curto = promptDaCenaKling4(p.prompt, styleAnchor, i)
-        try { return { ...p, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto } } catch { return { ...p, prompt: curto } }
-      }) ?? null
-    }) ?? null
-    const partesDaCena2412 = (i: number) => planosPorCena2412?.[i] ?? null
+    const partesDaCena2412 = calcularPartes2412() // KINEO-PLANO-POR-PARTE-2412 — o mesmo cálculo do ensaio, com os planos finais
     // Final scene speech, after short-film repairs; this is the same voice/language/speed ruler signed for compose.
     const kling4Timing: { manualShots?: boolean; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */ } = { manualShots, voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz
     if (ensaioPersonagemFixo && kling4TrialCandidate && classicVisualMode === 'character_story') {

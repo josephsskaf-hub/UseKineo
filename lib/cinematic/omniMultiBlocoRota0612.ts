@@ -130,6 +130,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
   referencias?: readonly ReferenciaOmni0612[]
   cartoon?: CartoonCast
   guias0812?: boolean
+  manualShots?: boolean // KINEO-PLANO-POR-PARTE-2412 — como no envio
 }): EnsaioOmniMultiBloco0612 | null {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   const guias0812 = args.guias0812 === true
@@ -144,6 +145,7 @@ export function montarEnsaioOmniMultiBloco0612(args: {
     referencias: args.referencias,
     cartoon: args.cartoon,
     guias0812,
+    ...(args.manualShots === undefined ? {} : { manualShots: args.manualShots }),
   })
   if (!plano) return null
   return {
