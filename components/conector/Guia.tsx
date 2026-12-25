@@ -69,12 +69,12 @@ export function Frase1() {
   </section>
 }
 
-/** A tabela que responde "qual ferramenta?". Só a diferença de uso, com o endereço de cada uma. */
+/** A tabela que responde "qual ferramenta?". Só a diferença de uso, com o endereço de cada uma. Cada linha foi conferida na página da ferramenta em 25/12/2026. */
 const ESCOLHA: readonly { quer: string; nome: string; href?: string; por: string }[] = [
   { quer: 'A finished narrated film, ready to post', nome: 'Kineo', por: 'One request gives you the whole film.' },
-  { quer: 'One cinematic shot for your own edit', nome: 'Higgsfield', href: 'https://higgsfield.ai/mcp', por: 'Many camera models, one clip at a time.' },
-  { quer: 'A presenter who talks to the camera', nome: 'HeyGen', href: 'https://www.heygen.com/integrations/claude', por: 'Built around AI avatars.' },
-  { quer: 'The best parts of a long recording', nome: 'OpusClip', href: 'https://www.opus.pro', por: 'Cuts video you already have.' },
+  { quer: 'Single shots for your own edit', nome: 'Higgsfield', href: 'https://higgsfield.ai/mcp', por: 'Clips from 35+ models, with editing tools.' },
+  { quer: 'A presenter who talks to the camera', nome: 'HeyGen', href: 'https://www.heygen.com/integrations/claude', por: 'Videos led by an AI avatar.' },
+  { quer: 'The best parts of a long recording', nome: 'OpusClip', href: 'https://www.opus.pro', por: 'Cuts, captions and reframes video you already have.' },
   { quer: 'Charts and text that move', nome: 'Claude Motion', href: MOTION, por: 'Made by Anthropic, no other tool needed.' },
 ]
 
