@@ -1,0 +1,10 @@
+execucao 51864207067
+== test-ajuste-duas-conexoes-2512.mjs
+VERDE
+ok: duas conexões, 208 encontros, 2/2 contraprovas
+== test-ajuste-preco-junto-2512.mjs
+VERDE
+AJUSTE-PRECO-JUNTO-2512: 44 casos certos · 25/25 defeitos pegos
+== test-sobra-no-estorno-2412.mjs
+VERDE
+ok · 13/13 mutantes mortos
