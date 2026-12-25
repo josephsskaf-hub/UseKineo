@@ -65,6 +65,21 @@ const PEDIDO_DE_PRODUCAO_RE = new RegExp(
   'iu',
 )
 
+// KINEO-HISTORIA-INTEIRA-2512 — a linha que pede a produção costuma trazer a história junto ("Create a 9:16 film where a baker saves a puppy. He…"), e o texto colado numa linha
+// só é TODO ele uma linha dessas. Ela saía inteira: sobrava uma instrução solta, e o escritor inventava outro assunto. Agora sai a ordem e fica o assunto.
+/** Pedidos que não carregam história: a foto da pessoa, a duração, o movimento de câmera. A frase sai inteira, como sempre. */
+const PEDIDO_SEM_HISTORIA_RE = /\buse\s+my\s+(?:uploaded\s+)?(?:photo|image|picture|face|selfie)\b|\b(?:exact|total)\s+duration\b|\buse\s+(?:a\s+)?(?:slow|fast|smooth)\s+(?:zoom|pan|dolly|tracking)\b/iu
+const MEDIDA_RE = /\b(?:aspect\s+ratio|9\s*:\s*16|16\s*:\s*9|1\s*:\s*1|4k|8k|1080p|720p|\d+\s*fps)\b/giu
+/** "Create a complete 15-second 3D animated film", "Crie um vídeo", "Erstelle ein Video": do verbo até a palavra do que se pede. */
+const ORDEM_DE_VIDEO_RE = /^[^\p{L}]*(?:please\s+|por favor,?\s+)?(?:make|create|generate|produce|render|fa[çc]a|crie|gere|faz|haz|crea|genera|erstelle?|cr[ée]e[rz]?|fais|buat(?:kan)?)(?![\p{L}])[^.!?]{0,90}?(?<![\p{L}])(?:videos?|shorts?|reels?|tiktoks?|clips?|films?|movies?|cartoons?|animations?|v[íi]deos?|filmes?|pel[íi]culas?|cortos?|desenhos?|vid[ée]os?)(?![\p{L}])/iu
+const ASSUNTO_MIN_WORDS = 5
+function assuntoDoPedido(frase: string): string {
+  if (PEDIDO_SEM_HISTORIA_RE.test(frase)) return ''
+  const resto = frase.replace(MEDIDA_RE, ' ').replace(/\s+/g, ' ').replace(/(?:\s*,)+/g, ',').replace(ORDEM_DE_VIDEO_RE, '').replace(/^[\s,;:.\-–—]+/, '').trim()
+  return contarPalavras(resto) >= ASSUNTO_MIN_WORDS ? resto : ''
+}
+const frasesDaLinha = (linha: string): string[] => linha.split(/(?<=[.!?…])\s+/u)
+
 export interface HistoriaDoTexto {
   /** O texto só com a história (linhas de diretiva fora, marcadores de cena/tempo tirados, rótulos de fala tirados). */
   story: string
@@ -75,6 +90,10 @@ export interface HistoriaDoTexto {
   /** O texto mudou (há o que tentar de novo). */
   changed: boolean
   words: number
+  /** Palavras que saíram com um rótulo mas vinham depois da frase dele ("Style: dark. A baker saves…"): podiam ser história. */
+  doubtful: number
+  /** Havia narração escrita com rótulo ("Narration: …") do tamanho de uma história: ela é a palavra final da pessoa. */
+  spoken: boolean
 }
 
 const contarPalavras = (t: string) => t.split(/\s+/).filter(Boolean).length
@@ -85,12 +104,14 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
   const out: string[] = []
   let removedLines = 0
   let strippedMarkers = 0
+  let doubtful = 0
+  let spoken = false
   for (const linha of original.split('\n')) {
     if (!linha.trim()) { out.push(''); continue }
     let l = linha
     // 1) rótulo de fala ("Narration: …") — o texto é a história.
     const fala = l.match(ROTULO_FALA_RE)
-    if (fala) { l = l.slice(fala[0].length); strippedMarkers++ }
+    if (fala) { l = l.slice(fala[0].length); strippedMarkers++; if (contarPalavras(l) >= HISTORIA_MIN_WORDS) spoken = true }
     // 2) marcador de cena/tempo no começo ("SCENE 1 — 00:00–00:03:") — sai o marcador, fica o resto.
     if (SO_MARCADOR_RE.test(l) || TEMPO_NO_COMECO_RE.test(l)) {
       const m = l.match(MARCADOR_DE_CENA_RE)
@@ -98,24 +119,23 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
       const fala2 = l.match(ROTULO_FALA_RE)
       if (fala2) l = l.slice(fala2[0].length)
     }
-    // 3) linha de diretiva ou de pedido de produção — sai inteira.
-    if (ROTULO_DIRETIVA_RE.test(l) || PEDIDO_DE_PRODUCAO_RE.test(l)) { removedLines++; continue }
+    // 3) linha com rótulo de diretiva — sai inteira. Linha com pedido de produção — saem as frases do pedido, fica o assunto delas e o resto da linha.
+    if (ROTULO_DIRETIVA_RE.test(l)) { removedLines++; doubtful += contarPalavras(frasesDaLinha(l).slice(1).join(' ')); continue }
+    if (!fala && PEDIDO_DE_PRODUCAO_RE.test(l)) {
+      l = frasesDaLinha(l).map((frase) => (PEDIDO_DE_PRODUCAO_RE.test(frase) ? assuntoDoPedido(frase) : frase)).filter(Boolean).join(' ')
+      if (!l) { removedLines++; continue }
+      strippedMarkers++
+    }
     const limpa = l.replace(/^[\s\-–—:|.*_]+/, '').trim()
     if (!limpa) { removedLines++; continue }
     out.push(limpa)
   }
   const story = out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
-  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story) }
+  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story), doubtful, spoken }
 }
 
 /** Mínimo de palavras de história para valer a nova tentativa (menos que isso não é história, é rótulo). */
 export const HISTORIA_MIN_WORDS = 6
-/**
- * KINEO-HISTORIA-INTEIRA-2512 — a parte do texto da pessoa que a limpeza tem de deixar para o resto ainda ser "a história". O texto longo chega ao escritor numa linha só,
- * dentro da nossa ordem de condensar: a linha tem "9:16" no meio, saía inteira, sobrava só a ordem, e o escritor inventava outro assunto. Aqui a ordem não conta como texto
- * da pessoa, e abaixo desta parte vai o texto inteiro. Nos resgates que deram certo em 60 dias, a menor sobra foi 0,37.
- */
-export const HISTORIA_MIN_PARTE_2512 = 0.3
 /** O embrulho de lib/meta95/ideiaNoEscritor e lib/escritorCondensa: a ordem na primeira linha e o texto da pessoa entre colchetes. */
 const NOSSA_ORDEM_DE_CONDENSAR_2512 = /^Condense this whole story[^\n]*:\s*\n\[([\s\S]+)\]$/
 
@@ -128,7 +148,8 @@ export function decidirNovaTentativaDoRoteiro(texto: string | null | undefined):
   const daPessoa = NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto
   const h = historiaSemDiretivas(daPessoa)
   if (!h.changed || (h.removedLines === 0 && h.strippedMarkers === 0)) return { tentar: false, motivo: 'no_directives', removedLines: h.removedLines, words: h.words }
-  if (h.words < HISTORIA_MIN_WORDS || h.words < contarPalavras(String(daPessoa ?? '')) * HISTORIA_MIN_PARTE_2512) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
+  // saiu mais do que ficou, e o que saiu podia ser história: não é "só a história", vai o texto inteiro (resgateDaRecusa)
+  if (h.words < HISTORIA_MIN_WORDS || (!h.spoken && h.doubtful > h.words)) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
   return { tentar: true, story: h.story, removedLines: h.removedLines, strippedMarkers: h.strippedMarkers, words: h.words }
 }
 

@@ -1,4 +1,4 @@
-// KINEO-HISTORIA-INTEIRA-2512 — o escritor recusou e o resgate vai mandar "só a história": se a limpeza levou a maior parte do texto, vai o texto inteiro. Offline, histórias inventadas.
+// KINEO-HISTORIA-INTEIRA-2512 — o escritor recusou e o resgate vai mandar "só a história": a história tem de chegar INTEIRA. Offline, textos inventados.
 // Executa os módulos reais; cada contraprova troca uma linha e tem de reprovar.
 import assert from 'node:assert/strict'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -12,50 +12,56 @@ const aplica = (troca, r, texto) => {
 const ORDEM = 'Condense this whole story into a 15-second film of at most 56 spoken words — keep its beginning, its key facts and its ending; never cut it off midway:'
 const FAROL_BG = '# ФАРЪТ НА БАБА РАДА Направи филм от 15 секунди, вертикален формат 9:16, качество 4K. СЦЕНА 1: Старият фар стои тъмен над морето. СЦЕНА 2: Баба Рада качва стъпалата с фенер в ръка. СЦЕНА 3: Лампата светва и една лодка намира пристана. РАЗКАЗВАЧ: В бурната нощ фарът угасна, но Рада не заспа, качи се сама и върна светлината.'
 const FAROL_EN = 'Vertical 9:16, 4K, cinematic. The lighthouse went dark on the worst night of the year, so old Rada climbed the stairs alone with a lantern and brought the light back, and one small boat found the harbor.'
+// [nome, texto, o que TEM de chegar, o que NÃO pode chegar, modo]
+const CASOS = [
+  ['texto longo numa linha só, dentro da nossa ordem (búlgaro)', `${ORDEM}\n[${FAROL_BG}]`, ['Баба Рада качва стъпалата', 'лодка намира пристана', 'върна светлината'], ['Condense', '9:16', '4K'], 'story_only'],
+  ['o mesmo em inglês', `${ORDEM}\n[${FAROL_EN}]`, ['climbed the stairs alone', 'boat found the harbor'], ['Condense', '9:16'], 'story_only'],
+  ['assunto na mesma linha do pedido, e uma instrução solta depois', 'Create a 9:16 video about the baker who saves a lost puppy.\nUse soft warm lighting and very slow camera movements throughout.', ['baker who saves a lost puppy'], ['9:16'], 'story_only'],
+  ['"film where…", com a instrução maior que a história', 'Create a 9:16 film where a baker saves a lost puppy from the river.\nKeep the light soft and warm, with shallow depth of field and gentle grain in every single shot of the piece.', ['a baker saves a lost puppy from the river'], ['9:16', 'Create'], 'story_only'],
+  ['descrição do personagem na linha do pedido', 'Create a 15-second cinematic 3D cartoon in vertical 9:16 format. A tiny black cat with a red scarf watches the river from a window.\nShe smiles and blows him a kiss.', ['tiny black cat with a red scarf', 'blows him a kiss'], ['9:16', 'Create'], 'story_only'],
+  ['português: loja depois do pedido', 'Crie um vídeo profissional e moderno para a padaria Flor do Campo, no centro da vila, formato vertical 9:16.\nO pão sai quente às seis da manhã e a fila dobra a esquina.', ['padaria Flor do Campo', 'fila dobra a esquina'], ['9:16', 'Crie'], 'story_only'],
+  ['alemão', 'Erstelle ein Video über den alten Uhrmacher, der eine rückwärts laufende Uhr repariert, 9:16.\nMusik: ruhig', ['alten Uhrmacher', 'rückwärts laufende Uhr'], ['9:16', 'Erstelle', 'ruhig'], 'story_only'],
+  ['muita câmera com rótulo e uma narração curta explícita: vai a narração', `Style: photoreal. Muted palette. Heavy grain. Soft light on every face. Never use bright colors anywhere in it.\nCamera: slow push in. Handheld on the stairs. Wide at the end. Keep it steady when she stops walking.\nNarration: A baker finds a lost puppy by the river.`, ['A baker finds a lost puppy by the river.'], ['Muted palette', 'Handheld'], 'story_only'],
+  ['rótulo com a história grudada nele, e uma sobra: vai tudo', 'Style: cinematic. A baker saves a lost puppy from the river, carries it home in his coat and gives it the warmest corner of the shop.\nKeep every scene calm and slow please', ['A baker saves a lost puppy', 'Keep every scene calm'], [], 'reframe'],
+  ['foto da pessoa e história na mesma linha', 'Use my uploaded photo as the main character. A baker saves a lost puppy from the river and carries it home.', ['A baker saves a lost puppy from the river'], ['uploaded photo'], 'story_only'],
+  ['prompt-mestre de sempre', 'Create a cinematic vertical video (9:16), exact duration: 60 seconds.\nStyle: cinematic, moody\nCamera: slow dolly\nAspect ratio 9:16\nSCENE 1 — 00:00–00:03: A lonely lighthouse keeper climbs the stairs during a storm.\nSCENE 2 — 00:03–00:08: He finds a letter from his missing daughter on the lamp.\nVoiceover: "Every night for twenty years, he lit the lamp for her."\nMusic: tense strings\nUse my uploaded photo as the main character.', ['A lonely lighthouse keeper climbs the stairs during a storm.\nHe finds a letter from his missing daughter on the lamp.\n"Every night for twenty years, he lit the lamp for her."'], ['9:16', 'Style', 'Camera', 'SCENE', '00:0', 'uploaded photo', 'Music', 'Create', '60 seconds'], 'story_only'],
+  ['só a ordem, curta: sai como antes', 'Create a complete 15-second cinematic 3D animated film for YouTube Shorts, 9:16.\nA tiny orange kitten named Milo sees a duckling stuck in a puddle.\nHe jumps in and pulls it out.', ['kitten named Milo', 'pulls it out'], ['Create', 'YouTube Shorts'], 'story_only'],
+  ['frase da história que fala em fazer um filme', 'Aspect ratio 9:16\nShe decides to make a film about her father\'s last fishing trip.\nThe old boat starts on the first try.', ['She decides to make a film about her father\'s last fishing trip.', 'old boat starts'], ['9:16'], 'story_only'],
+]
 async function prova(troca) {
   const carrega = createOfflineLoader({ source: (r, t) => aplica(troca, r, t) })
   const H = carrega(MOD), R = carrega('lib/growth/motor15s.ts')
   const resgate = (topic) => R.resgateDaRecusa(H.decidirNovaTentativaDoRoteiro(topic), topic)
-  // o caso: história longa numa linha só, dentro da nossa ordem, com "9:16" no meio — em duas línguas
-  for (const historia of [FAROL_BG, FAROL_EN]) {
-    const topic = ORDEM + '\n[' + historia + ']', r = resgate(topic)
-    assert.equal(r.tentar, true)
-    assert.equal(r.story.includes(historia), true, 'a história inteira tem de ir ao escritor')
-    assert.equal(r.modo, 'reframe')
+  for (const [nome, texto, tem, naoTem, modo] of CASOS) {
+    const r = resgate(texto)
+    assert.equal(r.tentar, true, nome); assert.equal(r.modo, modo, nome + ': ' + r.story)
+    for (const x of tem) assert.ok(r.story.includes(x), `${nome}: perdeu "${x}" · ficou: ${r.story}`)
+    for (const x of naoTem) assert.ok(!r.story.includes(x), `${nome}: sobrou "${x}" · ficou: ${r.story}`)
   }
-  // embrulhado, mas com linhas de verdade: a história limpa segue sozinha, sem a nossa ordem dentro dela
-  const linhas = resgate(ORDEM + '\n[Style: cinematic, moody light\nOld Rada climbs the lighthouse stairs alone with a lantern.\nShe brings the light back and one small boat finds the harbor.]')
-  assert.equal(linhas.modo, 'story_only'); assert.equal(/lantern/.test(linhas.story) && !/Condense|moody/.test(linhas.story), true)
+  assert.equal(H.historiaSemDiretivas('Cena 1 (0-3s): Uma menina encontra um gato\n[00:03-00:06] O gato fala com ela\nDuração: 60 segundos\nFormato: 9:16').story, 'Uma menina encontra um gato\nO gato fala com ela')
   // o embrulho que o site escreve HOJE, pelas duas funções que o escrevem: se o texto da ordem mudar, este teste cai
   const longa = Array.from({ length: 6 }, (_, i) => FAROL_EN.replace('Rada', ['Rada', 'Mila', 'Ivo', 'Tara', 'Nino', 'Vera'][i])).join(' ')
   const doServidor = carrega('lib/meta95/ideiaNoEscritor.ts').temaParaOEscritor({ ideia: longa, seconds: 15, engine: 'seedance', language: 'en' })
   assert.equal(doServidor.condensada, true, 'a história longa tem de sair embrulhada')
   for (const topic of [doServidor.tema, carrega('lib/escritorCondensa.ts').temaCondensado({ topic: FAROL_EN, seconds: 15, engine: 'seedance', language: 'en' })]) {
     assert.match(topic, /^Condense this whole story/)
-    const r = resgate(topic); assert.equal(r.modo, 'reframe'); assert.match(r.story, /lantern[\s\S]*harbor/)
+    const r = resgate(topic); assert.match(r.story, /lantern[\s\S]*harbor/); assert.doesNotMatch(r.story, /Condense/)
   }
-  // texto de sempre: as linhas de produção saem e a história vai sozinha
-  const comum = 'Create a video, 9:16, 15 seconds\nStyle: cinematic, moody light\nOld Rada climbs the lighthouse stairs alone with a lantern.\nShe brings the light back and one small boat finds the harbor.'
-  const c = resgate(comum)
-  assert.equal(c.modo, 'story_only')
-  assert.equal(/lantern/.test(c.story) && /harbor/.test(c.story) && !/9:16|moody/.test(c.story), true)
-  // sobra pequena, mas ainda a história: segue como antes (a menor sobra que já deu certo foi 0,37)
-  const meio = 'Create a video 9:16 in the style of an old storybook with warm light and slow camera and soft music\n' + 'Old Rada climbs the stairs with a lantern and brings the light back'
-  assert.equal(resgate(meio).modo, 'story_only')
-  // só ordem, sem história nenhuma: o texto inteiro, nunca uma linha solta
-  const solta = 'Create a video 9:16 about the lighthouse keeper who saved a small boat during the worst storm of the year while the whole village slept through the night and nobody ever knew what happened\nplease use one deep calm voice'
-  const s = resgate(solta)
-  assert.equal(s.modo, 'reframe'); assert.equal(s.story, solta)
-  // sem diretiva: como sempre
-  assert.equal(resgate('Old Rada climbs the stairs with a lantern.').modo, 'reframe')
+  // sem diretiva o texto inteiro vai reenquadrado; só diretiva ou nada, não há o que contar
+  assert.equal(resgate('The story of the lost city of Atlantis and why it vanished').modo, 'reframe')
+  assert.equal(H.decidirNovaTentativaDoRoteiro('Style: dark\nCamera: fast').tentar, false)
   assert.equal(resgate('   ').tentar, false)
 }
 await prova()
 const contra = [
-  [MOD, "h.words < contarPalavras(String(daPessoa ?? '')) * HISTORIA_MIN_PARTE_2512", 'false'],
-  [MOD, "?.[1] ?? texto", "?.[9] ?? texto"],
-  [MOD, 'HISTORIA_MIN_PARTE_2512 = 0.3', 'HISTORIA_MIN_PARTE_2512 = 0.05'],
-  [MOD, 'HISTORIA_MIN_PARTE_2512 = 0.3', 'HISTORIA_MIN_PARTE_2512 = 0.6'],
+  [MOD, "NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto", 'texto'],
+  [MOD, '(PEDIDO_DE_PRODUCAO_RE.test(frase) ? assuntoDoPedido(frase) : frase)', "(PEDIDO_DE_PRODUCAO_RE.test(frase) ? '' : frase)"],
+  [MOD, "l = frasesDaLinha(l).map((frase) =>", "l = [l].map((frase) =>"],
+  [MOD, "if (PEDIDO_SEM_HISTORIA_RE.test(frase)) return ''", ''],
+  [MOD, ".replace(ORDEM_DE_VIDEO_RE, '')", ''],
+  [MOD, 'const ASSUNTO_MIN_WORDS = 5', 'const ASSUNTO_MIN_WORDS = 1'],
+  [MOD, '(!h.spoken && h.doubtful > h.words)', 'h.doubtful > h.words'],
+  [MOD, ' || (!h.spoken && h.doubtful > h.words)', ''],
 ]
-for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[2].slice(0, 80)) }
-console.log(`ok: história inteira (${contra.length}/${contra.length} contraprovas reprovadas)`)
+for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 80)) }
+console.log(`ok: história inteira (${CASOS.length} casos, ${contra.length}/${contra.length} contraprovas reprovadas)`)
