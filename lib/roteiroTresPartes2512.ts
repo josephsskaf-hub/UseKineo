@@ -63,12 +63,14 @@ export const fimAberto2512 = (ultimaFrase: string | null): boolean => FIM_ABERTO
 export const CANDIDATOS_2512 = 3
 /** Quantas palavras fora da faixa ainda valem um fim melhor (a rota do filme aceita até 56; acima disso a fala passa do filme). */
 const FOLGA_DO_FIM_2512 = 4
+/** Faltar palavra é pior que sobrar: o filme sai curto. Uma a menos pesa como três a mais. (ensaio de 25/12: 30 palavras dão 14,1 s de fala e reprovam; 32 passam) */
+const PESO_DA_FALTA_2512 = 3
 /** A melhor versão: escrita de verdade > serve (não é recusa, tem resposta no fim) > as 3 partes > fecha a história, se couber com pouca folga > mais perto da faixa > a primeira. Vazio só se todas vierem vazias. */
 export function melhorDosCandidatos2512(textos: readonly string[], a: { faixa: { min: number; max: number }; contar: (t: string) => number; partes: (t: string) => ReadonlyArray<{ label: string; words: number }>; serve: (t: string) => boolean; fecha?: (t: string) => boolean }): string {
   const nota = (t: string, i: number): number[] => {
     if (!t) return [0, 0, 0, 0, 0, -i]
     const partes = a.partes(t).filter((s) => s.words > 0).map((s) => s.label).join('|')
-    const n = a.contar(t), fora = n < a.faixa.min ? a.faixa.min - n : n > a.faixa.max ? n - a.faixa.max : 0
+    const n = a.contar(t), fora = n < a.faixa.min ? (a.faixa.min - n) * PESO_DA_FALTA_2512 : n > a.faixa.max ? n - a.faixa.max : 0
     return [1, a.serve(t) ? 1 : 0, partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0, fora <= FOLGA_DO_FIM_2512 && a.fecha?.(t) !== false ? 1 : 0, -fora, -i]
   }
   const vence = (x: number[], y: number[]): boolean => { for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] > y[k]; return false }
