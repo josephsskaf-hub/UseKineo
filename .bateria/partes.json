@@ -1,0 +1,13 @@
+[
+ [
+  "test-entradas-tela-nova-1011.mjs"
+ ],
+ [
+  "test-pricing-business-path.mjs",
+  "test-pricing-plan-choice-attribution.mjs",
+  "test-restauracao-2026-09-09.mjs",
+  "test-showcase-2026-10-02.mjs",
+  "test-troca-de-plano-2026-09-09.mjs",
+  "test-works-with-claude-2026-09-30.mjs"
+ ]
+]
