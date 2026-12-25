@@ -13,18 +13,21 @@ export function diferencaJaDevolvida(metadata: unknown, debito: number): number 
   return (cobrado as number) - (entregue as number) === voltou ? (voltou as number) : 0
 }
 
-/** Chamado só por quem venceu o estorno (valor > 0), uma vez. Devolve o que tirou. Nunca lança: na dúvida, o crédito fica com a pessoa. */
+/** Chamado só por quem venceu o estorno (valor > 0), uma vez. Devolve o que tirou. Nunca lança: na dúvida, o crédito fica com a pessoa.
+ *  O débito ORIGINAL manda: se o banco devolveu menos que ele, a diferença já foi descontada lá dentro (refund_render_credits) e aqui não se tira mais nada. Vários registros
+ *  do mesmo filme: só contam os que fecham com esse débito, e, se discordarem, o menor. */
 export async function descontarDiferencaDevolvida(db: SupabaseClient, referencia: string, estornado: number): Promise<number> {
   if (!referencia.startsWith('cinematic-') || !(estornado > 0)) return 0
   try {
-    const dono = await db.from('credit_debits').select('user_id').eq('render_id', referencia).maybeSingle()
-    const userId = (dono.data as { user_id?: unknown } | null)?.user_id
-    if (dono.error || typeof userId !== 'string' || !userId) return 0
+    const dono = await db.from('credit_debits').select('user_id, amount').eq('render_id', referencia).maybeSingle()
+    const { user_id: userId, amount: debito } = (dono.data ?? {}) as { user_id?: unknown; amount?: unknown }
+    if (dono.error || typeof userId !== 'string' || !userId || debito !== estornado) return 0
     const lido = await db.from('events').select('metadata').eq('user_id', userId).eq('name', DIFERENCA_DEVOLVIDA_EVENTO)
-      .eq('metadata->>billing_reference', referencia).limit(1)
+      .eq('metadata->>billing_reference', referencia).limit(20)
     if (lido.error) { console.error('[refund] diferença não lida, crédito mantido:', lido.error.message); return 0 }
-    const diferenca = diferencaJaDevolvida((lido.data as { metadata?: unknown }[] | null)?.[0]?.metadata, estornado)
-    if (!diferenca) return 0
+    const provadas = ((lido.data as { metadata?: unknown }[] | null) ?? []).map((r) => diferencaJaDevolvida(r.metadata, estornado)).filter((n) => n > 0)
+    if (!provadas.length) return 0
+    const diferenca = Math.min(...provadas)
     const { error } = await db.rpc('add_video_credits', { p_user: userId, p_amount: -diferenca })
     if (error) { console.error('[refund] diferença não descontada, crédito mantido:', error.message); return 0 }
     return diferenca

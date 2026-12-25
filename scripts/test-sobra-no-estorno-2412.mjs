@@ -11,8 +11,8 @@ function mundo(muta, { debito, eventos = [], kind = 'video', falha = {} }) {
       st.rpc.push(nome)
       if (nome === 'refund_render_credits') {
         if (st.debito.render_id !== a.p_render || st.debito.refunded_at) return { data: 0, error: null }
-        st.debito.refunded_at = 'agora'; st.saldo += st.debito.amount
-        return { data: st.debito.amount, error: null }
+        st.debito.refunded_at = 'agora'; st.saldo += st.debito.amount - (st.debito.jaDescontado ?? 0) // jaDescontado: a função nova do banco devolve o líquido
+        return { data: st.debito.amount - (st.debito.jaDescontado ?? 0), error: null }
       }
       if (falha.rpc) return { data: null, error: { message: 'fora' } }
       if (a.p_user !== 'u1') throw new Error('outra conta')
@@ -23,7 +23,7 @@ function mundo(muta, { debito, eventos = [], kind = 'video', falha = {} }) {
       if (falha.lanca) throw new Error('caiu')
       const filtros = [], q = {
         select: () => q, eq: (k, v) => { filtros.push([k, v]); return q },
-        limit: async () => falha.eventos ? { data: null, error: { message: 'fora' } } : { data: eventos.filter((e) => filtros.every(([k, v]) => (k === 'metadata->>billing_reference' ? e.metadata.billing_reference : e[k]) === v)), error: null },
+        limit: async (n) => falha.eventos ? { data: null, error: { message: 'fora' } } : { data: eventos.filter((e) => filtros.every(([k, v]) => (k === 'metadata->>billing_reference' ? e.metadata.billing_reference : e[k]) === v)).slice(0, n), error: null },
         maybeSingle: async () => ({ data: tabela === 'credit_debits' && filtros.every(([k, v]) => st.debito[k] === v) ? st.debito : null, error: null }),
       }
       return q
@@ -56,6 +56,13 @@ async function prova(muta) {
   }
   const tres = await caso(muta, { vezes: 3 })
   c('três estornos juntos: só um desconta', tres.saldo === 100 && tres.pagos.filter((x) => x > 0).length === 1)
+  const estranho = ev({ charged: 42, delivered_price: 14, refunded: 28 })
+  for (const [n, eventos] of Object.entries({ 'o bom primeiro': [ev(), estranho], 'o bom depois': [estranho, ev()], repetido: [ev(), ev()] })) {
+    const r = await caso(muta, { eventos }); c(`dois registros, ${n}: desconta uma vez, pelo débito original`, r.saldo === 100 && r.pagos[0] === 42)
+    const w = mundo(muta, { debito: { render_id: REFC, amount: 70, jaDescontado: 28 }, eventos }); w.st.saldo += 28; const p = await w.estorna(REFC)
+    c(`o banco já descontou, ${n}: aqui não se desconta de novo`, w.st.saldo === 100 && p === 42 && w.st.rpc.join() === 'refund_render_credits')
+  }
+  const discordam = await caso(muta, { voltou: 0, eventos: [ev(), ev({ delivered_price: 49, refunded: 21 })] }); c('dois registros que fecham e discordam: o menor', discordam.pagos[0] === 49)
   const sem = await caso(muta, { voltou: 0, eventos: [] })
   c('filme inteiro: estorno inteiro', sem.saldo === 100 && sem.pagos[0] === 70)
   for (const [n, e] of Object.entries({ 'de outro filme': ev({ billing_reference: 'cinematic-zzz' }), 'de outra conta': ev({}, { user_id: 'u2' }), 'com outro cobrado': ev({ charged: 60, delivered_price: 32 }), 'com conta que não fecha': ev({ refunded: 40 }), 'maior que o débito': ev({ delivered_price: -30, refunded: 100 }), 'entregue zero': ev({ delivered_price: 0, refunded: 70 }), 'em texto': ev({ refunded: '28' }) })) {
@@ -76,6 +83,9 @@ async function prova(muta) {
 }
 const troca = (em, a, b) => ({ em, fn: (t) => { if (t.split(a).length !== 2) throw new Error('mutante sem alvo: ' + a); return t.replace(a, () => b) } })
 const mut = {
+  'desconta o que o banco já descontou': troca(LIB, ' || debito !== estornado) return 0', ') return 0'),
+  'olha um registro só': troca(LIB, '.limit(20)', '.limit(1)'),
+  'o maior em vez do menor': troca(LIB, 'Math.min(...provadas)', 'Math.max(...provadas)'),
   'não desconta': troca(REF, 'return amount - await descontarDiferencaDevolvida(db, id, amount)', 'return amount'),
   'credita de novo': troca(LIB, 'p_amount: -diferenca', 'p_amount: diferenca'),
   'aceita outro débito': troca(LIB, 'cobrado !== debito || ', ''),
