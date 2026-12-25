@@ -35,6 +35,7 @@ import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
 import { CARTOON_FREE_FILM_HREF, cartoonFreeFilmDraftHref, cartoonFreeFilmSignupHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
 import { worldFor } from '@/lib/create/cartoonWorld'
+import { esquecerIdeiaDaAba, guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
@@ -309,6 +310,8 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       .catch(() => { /* sem saldo lido: a linha mostra só o preço; o servidor é a guarda final */ })
   }
 
+  const naCaixaAgora = useRef(idea), teveIdeia = useRef(false)
+  naCaixaAgora.current = idea
   const [reference, setReference] = useState('')
   const [restored, setRestored] = useState(false)
   const [planOwner, setPlanOwner] = useState<string | null>(null)
@@ -419,7 +422,14 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
           if (previous.character !== 'cora' || coraAllowed) applyDraft(previous)
         }
         else if (coraAllowed && !personagemInicial && !personagemPadrao && !ideiaInicial.trim() && !savedSeries(actor, true).length) setCharacter('cora')
-      }
+        if (!previous) voltaDaAba()
+      } else voltaDaAba()
+    }
+    // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa escreveu nesta aba. O link que já escolhe o personagem abre como sempre.
+    function voltaDaAba() {
+      const daAba = moldura && !personagemInicial && (!naCaixaAgora.current.trim() || naCaixaAgora.current === ideiaInicial) ? ideiaDaAba(actor ?? null, ideiaInicial) : null
+      if (!daAba || daAba.texto.length > KIDS_IDEA_MAX_CHARS) return
+      applyDraft({ ...(daAba.tela === 'cartoon' ? daAba.ajustes as object : {}), idea: daAba.texto } as Parameters<typeof applyDraft>[0])
     }
     void restore().catch(() => { if (active) setError('Could not restore your cartoon draft.') })
       .finally(() => { if (active) setRestored(true) })
@@ -589,6 +599,12 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const freeFilmIdea = pronta ? `${char.name} (${char.kind[daLista ? ideaLang : 'en']}) ${pronta}` : idea.trim()
   // A língua escolhida na tela viaja junto. Sem escolha, o texto da pessoa decide a voz, como no Film.
   const freeFilmLanguage = pronta || language !== (isKidsCartoonLanguage(linguaDoPedido) ? linguaDoPedido : 'en') ? language : 'auto'
+  // IDEIA-DA-ABA-2512 — só o texto da pessoa. A história pronta de um personagem começa pelo verbo e não serve na caixa de Films.
+  useEffect(() => {
+    if (idea.trim()) teveIdeia.current = true
+    if (!moldura || !restored || actor === undefined || stage !== 'idle' || !teveIdeia.current || pronta) return
+    guardarIdeiaDaAba(actor, { tela: 'cartoon', texto: idea, base: ideiaInicial, ajustes: { character, language, duration, captions } })
+  }, [moldura, restored, actor, stage, idea, pronta, ideiaInicial, character, language, duration, captions])
   function openFreeFilm(event: ReactMouseEvent) {
     // A new tab cannot read this tab's draft: it opens Film without the idea.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -724,6 +740,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
       }
       if (!res.ok) { fail(msg ?? 'The cartoon could not start. Nothing was charged — please try again.', `dispatch_${res.status}`); return }
       if (data.generationId !== generationId) { fail('We could not verify this cartoon. Nothing was composed — please try again.', 'generation_id_mismatch'); return }
+      esquecerIdeiaDaAba()
       const ids = Array.isArray(data.fal_request_ids) ? data.fal_request_ids.map((x) => (typeof x === 'string' ? x : null)) : []
       const r: KidsRender = {
         draftRef: reference,

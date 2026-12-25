@@ -5,8 +5,8 @@ const { loader } = require('../../docs/recreate-0911/test-recreate.cjs')
 const React = require('react')
 
 /** Uma aba com efeitos de verdade: rodam quando as dependências mudam e a tela redesenha até parar. */
-export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null } = {}) {
-  const log = { pushes: [], events: [], sessao: new Map(), local }, estados = new Map(), deps = new Map()
+export function abrir({ saldo = 200, local = new Map(), credito = null, conta = () => 'conta-de-teste', fontes = {}, caminho = '/create/film', banco = null, campo = null, sessao = new Map() } = {}) {
+  const log = { pushes: [], events: [], sessao, local }, estados = new Map(), deps = new Map()
   let cur = 'raiz', idx = 0, fila = [], mudou = false, raiz = null, arvore = null
   const chave = () => cur + '#' + idx++
   const efeito = (f, d) => { const k = chave(), antes = deps.get(k); if (!antes || !d || d.length !== antes.length || d.some((v, i) => !Object.is(v, antes[i]))) { deps.set(k, d ?? []); fila.push(f) } }

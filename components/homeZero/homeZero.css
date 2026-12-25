@@ -77,14 +77,14 @@ html .klp.edition-home .hz .hz-abre {
 @keyframes hz-chega { from { transform:scale(1.001) } to { transform:scale(1.06) } }
 @keyframes hz-cai { 60% { opacity:1 } to { transform:rotateX(-84deg) scale(.96); opacity:0 } }
 @keyframes hz-enche { from { transform:scaleX(0) } to { transform:scaleX(1) } }
-.hz .hz-campo { display:grid; font-weight:600; font-size:calc(clamp(36px,4.7vw,92px) * var(--f,1)); line-height:1.04; letter-spacing:-.05em; max-height:58vh; overflow:auto; scrollbar-width:none; padding-bottom:.1em; margin-bottom:-.1em; }
+.hz .hz-campo { display:grid; font-weight:600; font-size:calc(clamp(36px,4.7vw,92px) * var(--f,1)); line-height:1.04; letter-spacing:min(0em,calc((.46 - var(--f,1)) * .0926em)); max-height:58vh; overflow:auto; scrollbar-width:none; padding-bottom:.1em; margin-bottom:-.1em; }
 /* Sem o cursor dentro, a roda e o dedo sobre o título rolam a página. */
 .hz .hz-campo:not(:focus-within) { overflow:hidden; }
-.hz .hz-campo :is(textarea,.hz-exemplo) { grid-area:1/1; width:100%; margin:0; padding:0 0 .1em; white-space:pre-wrap; overflow-wrap:anywhere; }
+.hz .hz-campo :is(textarea,.hz-exemplo) { font-size:max(16px,1em); grid-area:1/1; width:100%; margin:0; padding:0 0 .1em; white-space:pre-wrap; overflow-wrap:anywhere; }
 .hz .hz-exemplo { pointer-events:none; transition:opacity .25s; }
 .hz .hz-exemplo i { visibility:hidden; font-style:normal; }
 .hz .hz-exemplo.apagada { opacity:.42; }
-html .klp.edition-home .hz .hz-campo textarea { font:inherit; letter-spacing:inherit; color:inherit; background:none; border:0; outline:0; box-shadow:none; border-radius:0; resize:none; overflow:hidden; min-height:0; height:auto; caret-color:var(--luz); }
+html .klp.edition-home .hz .hz-campo textarea { font:inherit; font-size:max(16px,1em)!important; letter-spacing:inherit; color:inherit; background:none; border:0; outline:0; box-shadow:none; border-radius:0; resize:none; overflow:hidden; min-height:0; height:auto; caret-color:var(--luz); }
 html .klp.edition-home .hz .hz-campo textarea::placeholder { color:transparent; }
 /* A caixa é um vidro dentro da cena: o filme passa por trás e a borda pega a luz do filme atual. */
 html .klp.edition-home .hz .hz-abre .hz-ideia { position:relative; isolation:isolate; padding-block:26px 24px; padding-inline:30px 26px; border-radius:30px; }
