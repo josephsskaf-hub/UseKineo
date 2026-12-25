@@ -30,6 +30,9 @@ const oldMap=sitemap(beforeOffer)
 // qualquer outra URL ou data que mude continua vermelha.
 const LOTE0112=make()('lib/seo/seoLote0112.ts').SEO_LOTE_0112_LIGADAS_PATHS.map(p=>'https://www.usekineo.com'+p)
 assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
+// 25/12/2026 — the Claude guide is one new public page, approved by the founder. It leaves the comparison with the old list and has to
+// appear exactly once; any other added, removed or re-dated address still fails.
+const GUIA2512='https://www.usekineo.com/how-to-make-ai-videos-in-claude'
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
  assert.equal(d.reviewedIso,'2026-12-21','real answer review day')
@@ -55,7 +58,8 @@ function verify(rep={}){
  assert.ok(rows(html).some(row=>/^Film trialFirst \d+-second film free for eligible accounts in supported countries, with a watermark and no card/.test(row)),'trial row is conditional')
  assert.ok(rows(html).some(row=>row.startsWith('Cartoon editorCartoon generation uses credits from a paid plan')),'Cartoon row discloses paid credits')
  assert.match(current.faq[0].a,/Cartoon editor uses paid plan credits/)
- const map=sitemap(rep),url='https://www.usekineo.com/free-ai-shorts/cartoon'
+ const all=sitemap(rep),map=all.filter(x=>x.url!==GUIA2512),url='https://www.usekineo.com/free-ai-shorts/cartoon'
+ assert.equal(all.filter(x=>x.url===GUIA2512).length,1,'the Claude guide is listed once')
  assert.equal(map.filter(x=>x.url===url).length,1,'one canonical cartoon entry')
  assert.equal(map.find(x=>x.url===url).lastModified,'2026-12-21T12:00:00.000Z','cartoon carries its review date')
  // KINEO-CITACOES-PUBLIC-2411: a virada para 'public' acrescenta exatamente as 4 URLs aprovadas (3 formatos + anúncio pela foto); nada some.
@@ -74,6 +78,7 @@ const mutants=[
  ['all niche dates refreshed',()=>sub(MAP,'CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : LOTE1_LAST_MODIFIED','CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`) : new Date(`${CARTOON_ANSWER_REVIEWED_ISO}T12:00:00.000Z`)')],
  ['machine date removed',()=>sub(PAGE,'<time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>','<span>{lote1.answer.reviewed}</span>')],
  ['answer removed',()=>sub(PAGE,'{lote1.answer.a}</p>','</p>')],
+ ['Claude guide missing from the sitemap',()=>sub(MAP,'/how-to-make-ai-videos-in-claude','/how-to-make-ai-videos-in-claude-2')],
 ]
 for(const [name,makeMutant]of mutants){const rep=makeMutant();assert.throws(()=>verify(rep),undefined,name+' must fail')}
 console.log('PASS cartoon: visible ISO/text date, content/table retention, selective sitemap; '+mutants.length+' mutations rejected. Real contrast is checked in the browser proof.')
