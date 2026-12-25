@@ -127,6 +127,7 @@ import { h3TurboNoFilmePadrao } from '@/lib/engineLaunchAccess' // KINEO-H3-TURB
 import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry' // KINEO-H3-TURBO-0511 · KINEO-SEEDANCE-SAI-1111: H3_TURBO_T2V_MODEL
 import { inRepairPilot, repairDirections } from '@/lib/cinematic/sceneRepair'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
+import { descricoesNaParteCerta2412, partesPorCena2412, planoPorParteLigado2412, planosDasPartes2412, PLANO_POR_PARTE_2412_VERSAO } from '@/lib/cinematic/planoPorParte2412' // KINEO-PLANO-POR-PARTE-2412
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, untimedAuditSummary, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7
@@ -362,7 +363,7 @@ import {
   mensagemComEspiral,
 } from '@/lib/refusalSpiral'
 import { closingSceneVariation, deriveStoryCharacter, deriveExplicitCharacter, deriveStyleAnchor, visualTextForFilmLook, textSafetySuffix, NO_TEXT_OBJECT_DIRECTION } from '@/lib/cinematic/sceneStyle'
-import { buildClassicVisualPrompt, classicVisualNegativePrompt, isStylizedLook, scrubInventedSetting, visualDescriptionDirection, type VisualPromptPolicy } from '@/lib/cinematic/visualPromptPolicy'
+import { sujeitoSemRosto, buildClassicVisualPrompt, classicVisualNegativePrompt, isStylizedLook, scrubInventedSetting, visualDescriptionDirection, type VisualPromptPolicy } from '@/lib/cinematic/visualPromptPolicy'
 import { ancoraDoLugar, ancorarLugarNoPrompt, comVocabularioDoLugar, lugarPrincipal, pedidoDeTourNarrado, promptTemOLugar } from '@/lib/cinematic/monumentoReal' // KINEO-MONUMENTO-2026-10-13
 import { pedidoDeFilmeDoPlano, ehPrimeiroFilme } from '@/lib/cinematic/planoNoPrimeiroFilme' // KINEO-PLANO-PRIMEIRO-FILME-1111
 import { precisaTraducao, traduzirAssunto, vocabularioDoAssunto } from '@/lib/cinematic/assuntoTraduzido' // KINEO-META95-ASSUNTO-1910 [TRAVA 8.2 — vai do fundador 19/10 "Vai pra meta do 95"] (linha própria)
@@ -5048,6 +5049,15 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         }, { status: refunded ? 422 : 503 })
       }
       scenes = scenes.map((s, i) => ({ ...s, aiPrompt: completas.descriptions[i] }))
+      // KINEO-PLANO-POR-PARTE-2412 — roteiro marcado com mais partes que cenas: a descrição copiada da marca de OUTRA cena volta para a imagem da parte desta
+      const partes2412 = parsedScript.hasMarkers && planoPorParteLigado2412(contaDaCasaExata2511(user.email)) ? partesPorCena2412(parsedScript.segments, scenes.map((s) => s.voiceover)) : null
+      if (partes2412) {
+        const certas2412 = descricoesNaParteCerta2412(completas.descriptions, parsedScript.segments, partes2412)
+        if (certas2412.trocadas.length) {
+          scenes = scenes.map((s, i) => ({ ...s, aiPrompt: certas2412.descricoes[i] }))
+          console.log(`[cinematic] ${PLANO_POR_PARTE_2412_VERSAO}: cena(s) ${certas2412.trocadas.map((i) => i + 1).join(',')} mostravam a imagem de outra parte do roteiro`)
+        }
+      }
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
       const got = cobertura.descriptions.filter(Boolean).length
       console.log(`[cinematic] #441 cinematic descriptions: ${got}/${scenes.length} scenes (${cobertura.lotes} lote(s)${cobertura.repedidas.length ? `; re-pedidas ${cobertura.repedidas.map((i) => i + 1).join(',')} → ${cobertura.recuperadas.length} recuperada(s)` : ''}${cobertura.erros.length ? `; erros: ${cobertura.erros.join(' | ')}` : ''})`)
@@ -9333,6 +9343,26 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     if (canonico0112 || semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComElencoCanonico(kling4Prompts[i], { apelidos: canonico0112?.apelidos ?? [], descritores: canonico0112?.descritores ?? [], semGente: semGente0112, max: KLING4_PROMPT_MAX, fichas: elencoDoAjuste.map((f) => f.canonica) }) } catch { /* o plano fica como estava */ } }
     if (soBichos0112 && !semGente0112) for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoSoDeBichos(kling4Prompts[i], tetoAnimal0112) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (b) — o teto do Kling 4
     if (typeof planoComCloseSemMarca0112 === 'function') for (let i = 0; i < kling4Prompts.length; i++) { try { kling4Prompts[i] = planoComCloseSemMarca0112(kling4Prompts[i], KLING4_PROMPT_MAX) } catch { /* o plano fica como estava */ } } // KINEO-FILTROS-2-3-0112 (d) — o teto do Kling 4; a cauda da boca segue no fim
+    // KINEO-PLANO-POR-PARTE-2412 — filme em blocos: a cena que juntou partes marcadas leva um plano por parte, com o entorno que o plano dela já tem. Filme só de
+    // bicho ou "sem gente" passa por reescritas próprias acima: fica como antes.
+    const gruposDePartes2412 = manualShots && parsedScript.hasMarkers && !kling4TrialCandidate && !semGente0112 && !soBichos0112 && planoPorParteLigado2412(contaDaCasaExata2511(user.email))
+      ? partesPorCena2412(parsedScript.segments, scenes.map((s) => s.voiceover)) : null
+    const planosPorCena2412 = gruposDePartes2412?.map((grupo, i) => {
+      const visual = directed1412[i] || scenes[i].stockSearchQuery || scenes[i].description
+      const semRosto = classicVisualMode === 'documentary_faceless'
+      return planosDasPartes2412({
+        partes: parsedScript.segments, grupo, visualDaCena: semRosto ? sujeitoSemRosto(visual) : visual, planoPronto: classicScenePrompts[i],
+        limpar: (v) => {
+          const comLook = visualLookOverride ? visualTextForFilmLook(v, visualLookOverride) : v
+          const semNome = semFamosoNoTextoDoMotor2511(comLook, { contexto: comLook })
+          return semRosto ? sujeitoSemRosto(semNome) : semNome
+        },
+      })?.map((p) => {
+        const curto = promptDaCenaKling4(p.prompt, styleAnchor, i)
+        try { return { ...p, prompt: canonico0112 ? planoComElencoCanonico(curto, { apelidos: canonico0112.apelidos, descritores: canonico0112.descritores, semGente: false, fichas: elencoDoAjuste.map((f) => f.canonica), max: KLING4_PROMPT_MAX }) : curto } } catch { return { ...p, prompt: curto } }
+      }) ?? null
+    }) ?? null
+    const partesDaCena2412 = (i: number) => planosPorCena2412?.[i] ?? null
     // Final scene speech, after short-film repairs; this is the same voice/language/speed ruler signed for compose.
     const kling4Timing: { manualShots?: boolean; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: ReferenciaUnica2411 /* KINEO-REFERENCIA-UNICA-2411 */; referenciaUnicaRecusa?: MotivoClienteSemReferencia2411 /* KINEO-REFERENCIA-UNICA-HUMANO-2411 — só o código, para o claim */; referenciaUnicaDoCliente?: true /* [revisora 24/11, volta 3] admitido pela guarda: o claim conta quando o montador recusa */; voiceovers: string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: '9:16' | '16:9' /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */ } = { manualShots, voiceovers: scenes.map(s => s.voiceover ?? ''), wordsPerSecond: narrationRate.wordsPerSecond, ...(fatia16s0612?.aspecto === '16:9' && kling4Reserva16x9Ligada0612(KLING4_16X9_RESERVA_0612, casaExata0212) ? { aspectRatio: '16:9' as const } : {}) } // KINEO-K4-DURACAO-PELA-VOZ-1311: + pelaVoz
     if (ensaioPersonagemFixo && kling4TrialCandidate && classicVisualMode === 'character_story') {
@@ -9797,7 +9827,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}) })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           referencias: extrairReferenciasMultiBloco0612({
@@ -9863,7 +9893,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           estrelaAtiva,
           segundosAlvo: duration,
           aspecto: aspectRequested,
-          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null })),
+          cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}) })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
           estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
           cartoon: longCartoon,
