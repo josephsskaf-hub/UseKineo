@@ -47,7 +47,7 @@ function prova(troca) {
   emenda('tres_partes: TRES_PARTES_2512_VERSAO')
   // quem recebe: só a ideia escrita por nós, no filme de 15 s
   const ideia = { segundos: 15, engine: 'cinematic_ai', naFaixa: true, colado: false, dialogo: false, ideia: 'A shy baker leaves one loaf outside every night.' }
-  assert.equal(M.TRES_PARTES_2512, 'off'); assert.equal(M.tresPartesVale2512(ideia), false); assert.equal(M.tresPartesVale2512(ideia, 'public'), true); assert.equal(M.tresPartesVale2512({ ...ideia, engine: 'seedance' }, 'public'), true); assert.equal(M.tresPartesVale2512(ideia, 'off'), false)
+  assert.equal(M.TRES_PARTES_2512, 'public'); assert.equal(M.tresPartesVale2512(ideia), true); assert.equal(M.tresPartesVale2512(ideia, 'public'), true); assert.equal(M.tresPartesVale2512({ ...ideia, engine: 'seedance' }, 'public'), true); assert.equal(M.tresPartesVale2512(ideia, 'off'), false)
   for (const o of [{ colado: true }, { dialogo: true }, { segundos: 35 }, { engine: 'hollywood' }, { naFaixa: false }, { ideia: 'Three things honey can do that sugar cannot.' }]) assert.equal(M.tresPartesVale2512({ ...ideia, ...o }, 'public'), false, JSON.stringify(o))
   for (const t of ['3 facts about owls', 'Top 5 deserts', 'five strange but true facts about ice', 'Três coisas que o mel faz', '4 datos curiosos del mar', 'drei Fakten über Eulen', 'три факта о совах']) assert.equal(M.ideiaEmLista2512(t), true, t)
   for (const t of ['Why do cats land on their feet?', 'Two rival kite makers', 'Three friends find a boat', 'A 9 year old girl and her dog', 'In 1912 a ship left port', 'One reason the sky is dark', 'A town of 300 people keeps a secret']) assert.equal(M.ideiaEmLista2512(t), false, t)
@@ -63,7 +63,7 @@ assert.equal(lido.segments.length, 3)
 assert.deepEqual(D.seedanceShortMarkedScenes(lido).map((s) => s.voiceover), lido.segments.map((s) => s.voiceover))
 
 const contra = [
-  [MOD, "TRES_PARTES_2512: ModoTresPartes2512 = 'off'", "TRES_PARTES_2512: ModoTresPartes2512 = 'public'"],
+  [MOD, "TRES_PARTES_2512: ModoTresPartes2512 = 'public'", "TRES_PARTES_2512: ModoTresPartes2512 = 'off'"],
   [MOD, ' && !p.colado', ''],
   [MOD, ' && !p.dialogo', ''],
   [MOD, ' && !ideiaEmLista2512(p.ideia)', ''],

@@ -1,6 +1,6 @@
 // KINEO-MEIO-INTEIRO-2512 — o roteiro de 15 s em 3 partes não perde o meio no corte de tamanho. Medido no ar em 25/12: com 3 partes, o corte tirava o único bloco do
 // meio em 16 de 24 ideias. Aqui a rota real roda offline, com um escritor de mentira e histórias inventadas: a versão que cabe vence, o corte guarda o meio, o texto
-// longo é encurtado inteiro, e o meio só sai quando não há outra saída. O botão está desligado: o cliente segue no roteiro de sempre, e só a conta da casa mede.
+// longo é encurtado inteiro, e o meio só sai quando não há outra saída. Ligado para todos em 25/12, depois de medido no ar com a conta da casa.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
@@ -63,11 +63,11 @@ const TRES = 'HOOK|MICRO REWARD 1|PAYOFF', GRATIS = { gratis: true, tres_partes:
 
 async function suite(muda = null) {
   const p = (a) => postar({ ...a, muda })
-  // 1. cliente: o botão está desligado, uma versão só, sem a regra nova, mesmo que o pedido traga o campo da medição
+  // 1. cliente, grátis e pagante: três versões e a regra nova; o campo da medição não muda nada para ele
   for (const medir of [undefined, GRATIS]) {
-    const c = await p({ medir, email: 'cliente@example.org', plano: { plan: 'free', has_paid: false }, primeira: [QUATRO] })
-    assert.equal(c.status, 200); assert.equal(c.chamadas[0].n, undefined); assert.ok(!c.chamadas[0].system.includes('THREE MOMENTS')); assert.match(c.chamadas[0].system, /MICRO REWARD 2/)
-    assert.equal(c.escrito.tres_partes, undefined); assert.equal(c.escrito.medida_da_casa, undefined); assert.equal(typeof c.escrito.short_film_parts, 'number')
+    const c = await p({ medir, email: 'cliente@example.org', plano: { plan: 'free', has_paid: false }, primeira: [LONGO39, QUATRO, CABE32] })
+    assert.equal(c.status, 200); assert.equal(c.chamadas[0].n, 3); assert.match(c.chamadas[0].system, /THREE MOMENTS/); assert.match(c.chamadas[0].system, /and 31 to 32 in total/)
+    assert.deepEqual([c.partes, c.palavras, c.escrito.short_film_parts], [TRES, 32, 3]); assert.equal(c.escrito.tres_partes, 'tres_partes_2512_v2'); assert.equal(c.escrito.medida_da_casa, undefined)
   }
   // 2. a casa mede como no primeiro filme grátis: 3 versões, orçamento por parte, e vence a que cabe com as 3 partes (não a de 4, nem a longa)
   const melhor = await p({ medir: GRATIS, primeira: [LONGO39, QUATRO, CABE32] })
@@ -121,9 +121,9 @@ async function suite(muda = null) {
   const teimoso = await p({ medir: GRATIS, primeira: [ABERTO32, ABERTO32, ABERTO32] }); assert.equal(teimoso.status, 200); assert.equal(teimoso.partes, TRES)
   assert.match(melhor.chamadas[0].system, /The PAYOFF closes the story/)
   const P2 = createOfflineLoader({ source: (rel, src) => (muda && rel === muda[0] ? src.split(muda[1]).join(muda[2]) : src) })('@/' + PARTES)
-  for (const aberto of ['Holding the key, she wonders what doors it might unlock.', 'They jot down the notes, eager to solve the enigma.', 'She wonders.', 'The mystery of the lake remains.', 'Con la mappa in mano, il pescatore sorride, sognando un’avventura.', 'La niña se pregunta quién la escribió.', 'Il se demande où mène la porte.', 'Er fragt sich, wer es war.', 'Das Rätsel bleibt.', 'A velha se pergunta quem era.', 'Who knows.'])
+  for (const aberto of ['Holding the key, she wonders what doors it might unlock.', 'They jot down the notes, eager to solve the enigma.', 'She wonders.', 'The mystery of the lake remains.', 'Con la mappa in mano, il pescatore sorride, sognando un’avventura.', 'La niña se pregunta quién la escribió.', 'Il se demande où mène la porte.', 'Er fragt sich, wer es war.', 'Das Rätsel bleibt.', 'A velha se pergunta quem era.', 'Who knows.', 'As the notes fade, listeners wonder if they’ve heard a glimpse of the future.', 'Il pescatore sorride, immaginando l’avventura che lo attende.', 'He smiles, imagining the adventures ahead.', 'A new clue deepens the mystery.', 'The baker realizes it unlocks a new world of possibilities.', 'La niña sonríe, imaginando el viaje.'])
     assert.equal(P2.fimAberto2512(aberto), true, 'fim aberto passou: ' + aberto)
-  for (const fechado of ['The baker unlocks a door, discovering a secret bakery.', "It's a song from the future, yet unreleased today.", 'The driver learns they share the same dream of a sunny escape.', 'Le ronronnement peut aussi aider à réduire le stress chez les humains.', 'It shows the wonders of the deep.', 'They decide to walk home together.', 'If you listen closely, you could hear the ice crack.', 'Archaeologists found honey in ancient tombs, still safe to eat today.', 'Deshalb fühlt sich die Welt nach dem Schneefall so ruhig an.', '', null])
+  for (const fechado of ['The baker unlocks a door, discovering a secret bakery.', "It's a song from the future, yet unreleased today.", 'The driver learns they share the same dream of a sunny escape.', 'Le ronronnement peut aussi aider à réduire le stress chez les humains.', 'It shows the wonders of the deep.', 'The children look at the snow in wonder.', 'The adventure ends at the old pier.', 'Er wartet auf den Zug, und der Zug kommt.', 'El tren que esperaba por fin llega.', 'They decide to walk home together.', 'If you listen closely, you could hear the ice crack.', 'Archaeologists found honey in ancient tombs, still safe to eat today.', 'Deshalb fühlt sich die Welt nach dem Schneefall so ruhig an.', '', null])
     assert.equal(P2.fimAberto2512(fechado), false, 'fim fechado recusado: ' + fechado)
 }
 await suite()
@@ -137,7 +137,7 @@ const MUTANTES = [
   [ROTA, ', fecha: (t) => !fimAberto2512(ultimaFraseDoRoteiro(t)) })', ' })'],
   [CORTE, 'lim.meios.every((b) => tiradas[b] === frasesPorBloco[b])', 'false'],
   [CORTE, '.filter((k) => k !== ficaDoMeio)', ''],
-  [PARTES, "TRES_PARTES_2512: ModoTresPartes2512 = 'off'", "TRES_PARTES_2512: ModoTresPartes2512 = 'public'"],
+  [PARTES, "TRES_PARTES_2512: ModoTresPartes2512 = 'public'", "TRES_PARTES_2512: ModoTresPartes2512 = 'off'"],
   [PARTES, "partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0", '0'],
   [PARTES, ', -fora, -i]', ', 0, -i]'],
   [PARTES, '${orcamentoDasTresPartes2512(faixa)}', ''],
