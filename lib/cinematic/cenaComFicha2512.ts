@@ -9,12 +9,15 @@ export type ModoCenaComFicha2512 = 'off' | 'public'
 /** 'off' = as cenas de antes, byte a byte. */
 export const CENA_COM_FICHA_2512: ModoCenaComFicha2512 = 'public'
 export const CENA_COM_FICHA_2512_VERSAO = 'cena_com_ficha_2512_v1'
+/** KINEO-ABERTURA-DO-MOVIMENTO-2512 — sem ficha, o movimento já nascia da descrição forte e a imagem inicial da fraca: o filme abria num pão e o padeiro atravessava por cima dele
+ *  no primeiro segundo. Agora a imagem nasce do mesmo texto do movimento. 'off' = só com ficha, como antes. */
+export const ABERTURA_DO_MOVIMENTO_2512: ModoCenaComFicha2512 = 'public'
 /** As duas descrições correm juntas desde o começo: isto só cobre a diferença. */
 export const CENA_COM_FICHA_ESPERA_MS_2512 = 12_000
 
-/** Vale só no filme com personagem próprio do pedido: sem ficha o caminho novo já usa a descrição forte; ficha herdada, estrela e desenho da casa têm regra própria. */
-export const cenaComFichaVale2512 = (f: { fichas: number; historia: boolean; herdada: boolean; estrela: boolean; desenhoDaCasa: boolean }, modo: ModoCenaComFicha2512 = CENA_COM_FICHA_2512): boolean =>
-  modo === 'public' && f.fichas > 0 && f.historia && !f.herdada && !f.estrela && !f.desenhoDaCasa
+/** Com ficha manda a chave da ficha; sem ficha, a da abertura. Ficha herdada, estrela e desenho da casa têm regra própria e ficam fora das duas. */
+export const cenaComFichaVale2512 = (f: { fichas: number; historia: boolean; herdada: boolean; estrela: boolean; desenhoDaCasa: boolean }, modo: ModoCenaComFicha2512 = CENA_COM_FICHA_2512, abertura: ModoCenaComFicha2512 = ABERTURA_DO_MOVIMENTO_2512): boolean =>
+  (f.fichas > 0 ? modo : abertura) === 'public' && f.historia && !f.herdada && !f.estrela && !f.desenhoDaCasa
 
 /** As descrições das cenas com a forte onde ela existe. Nunca lança; na dúvida, as mesmas. */
 export async function cenasComDescricaoForte2512(a: {
