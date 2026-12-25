@@ -4715,8 +4715,8 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       const quemFala2412 = noFilme2412.every((f, i) => f && f.tipo === falaLonga2412.elenco[i].tipo) ? (noFilme2412 as FichaDePersonagem[]) : falaLonga2412.elenco
       const estilizado2412 = isStylizedLook(styleAnchor), ensaio2412 = ensaioDaFalaLonga2412(falaLonga2412, quemFala2412, styleAnchor.lookPhrase, estilizado2412)
       if (body.dry_run === true) {
-        const refunded = await releaseBirthClaim('dry_run_no_charge')
-        return NextResponse.json({ dry_run: true, verdict: ensaio2412.veredito, generationId, duration, credits: cost, refunded, fala_longa_2412: ensaio2412 })
+        const devolvido2412 = await releaseBirthClaim('dry_run_no_charge')
+        return NextResponse.json({ dry_run: true, verdict: ensaio2412.veredito, generationId, duration, credits: cost, refunded: devolvido2412, fala_longa_2412: ensaio2412 })
       }
       const falasEscritas2412 = falaLonga2412.trechos.flatMap((t) => t.planos.flatMap((p) => p.falas.map((l) => l.texto)))
       if (mentionsRealPerson(falasEscritas2412.join(' '))) return pararSemFalaAgora2412('fala_com_pessoa_real')
