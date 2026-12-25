@@ -154,15 +154,16 @@ export function useAlturaDoCampo(campo: RefObject<HTMLTextAreaElement>, ...quand
   }, [campo, mede])
 }
 
-export type Ajuste = Pick<ChipDaCaixa, 'id' | 'nome' | 'valor' | 'menu' | 'aoAbrir'> & { /** Fica na linha; os outros moram em More. */ naLinha?: boolean; disabled?: boolean }
+export type Ajuste = Pick<ChipDaCaixa, 'id' | 'nome' | 'valor' | 'menu' | 'aoAbrir'> & { /** Fica na linha; os outros moram em More. */ naLinha?: boolean; disabled?: boolean; /** Um rosto pequeno antes do valor. */ rosto?: string }
 
 /** Os ajustes em uma linha de palavras. O que não cabe na linha abre em More. */
-export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', antes }: { ajustes: readonly Ajuste[]; /** Conteúdo próprio de More, depois da lista. */ extra?: ReactNode; aoAbrirMais?: () => void; rotuloMais?: string; antes?: ReactNode }) {
+export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', antes }: { ajustes: readonly Ajuste[]; /** Conteúdo próprio de More, depois da lista. Recebe o fechar quando uma escolha ali encerra o assunto. */ extra?: ReactNode | ((fechar: () => void) => ReactNode); aoAbrirMais?: () => void; rotuloMais?: string; antes?: ReactNode }) {
   const t = useFluxoCopy()
   const [aberto, setAberto] = useState<string | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const painel = useRef<HTMLDivElement>(null)
   const botao = useRef<HTMLButtonElement | null>(null)
+  const [alto, setAlto] = useState(480)
   const linha = ajustes.filter(a => a.naLinha), resto = ajustes.filter(a => !a.naLinha)
   const atual = ajustes.find(a => a.id === aberto)
   const fechar = useCallback(() => { setAberto(null); botao.current?.focus({ preventScroll: true }) }, [])
@@ -177,6 +178,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
   }, [aberto, fechar])
   function abrir(id: string, quem?: HTMLButtonElement) {
     if (quem) { if (aberto === id) { setAberto(null); return } botao.current = quem }
+    setAlto(Math.max(220, Math.round((caixa.current?.getBoundingClientRect?.().top ?? 500) - 20)))
     setAberto(id)
     if (id === 'mais') aoAbrirMais?.()
     else ajustes.find(a => a.id === id)?.aoAbrir?.()
@@ -185,12 +187,14 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
   return <div className="fa-ajustes" ref={caixa}>
     <div className="fa-linha" role="toolbar" aria-label={t('Settings')}>
       {antes}
-      {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${t(a.valor)}`} onClick={e => abrir(a.id, e.currentTarget)}>{t(a.valor)}</button>)}
+      {linha.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} aria-haspopup="dialog" aria-expanded={aberto === a.id} aria-label={`${t(a.nome)}: ${t(a.valor)}`} onClick={e => abrir(a.id, e.currentTarget)}>{
+        /* eslint-disable-next-line @next/next/no-img-element */
+        a.rosto && <img src={a.rosto} alt="" />}{t(a.valor)}</button>)}
       {temMais && <button type="button" data-cx-chip="mais" aria-haspopup="dialog" aria-expanded={aberto === 'mais'} onClick={e => abrir('mais', e.currentTarget)}>{t(rotuloMais)}</button>}
     </div>
     {aberto && <>
       <div className="fa-sombra" aria-hidden="true" onPointerDown={() => setAberto(null)} />
-      <div className="fa-painel" ref={painel} role="dialog" tabIndex={-1} aria-label={t(atual?.nome ?? 'Settings')} data-cx-menu={aberto}>
+      <div className="fa-painel" ref={painel} role="dialog" tabIndex={-1} style={{ '--alto': alto + 'px' } as CSSProperties} aria-label={t(atual?.nome ?? 'Settings')} data-cx-menu={aberto}>
         <header>
           {atual && !atual.naLinha && <button type="button" aria-label={t('Back')} onClick={() => setAberto('mais')}>‹</button>}
           <h2>{t(atual?.nome ?? 'Settings')}</h2>
@@ -198,7 +202,7 @@ export function Ajustes({ ajustes, extra, aoAbrirMais, rotuloMais = 'More', ante
         </header>
         {atual ? atual.menu(atual.naLinha ? fechar : () => setAberto('mais')) : <>
           {resto.length > 0 && <div className="fa-lista">{resto.map(a => <button key={a.id} type="button" disabled={a.disabled} data-cx-chip={a.id} onClick={() => abrir(a.id)}><span>{t(a.nome)}</span><b>{t(a.valor)}</b></button>)}</div>}
-          {extra}
+          {typeof extra === 'function' ? extra(fechar) : extra}
         </>}
       </div>
     </>}
