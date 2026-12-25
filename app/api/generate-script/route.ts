@@ -1065,7 +1065,7 @@ export async function POST(req: NextRequest) {
       short_film_in_band: falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto,
       ...(shortPlan ? { short_plan: aligned ? 'joined' : 'unchanged' } : {}),
       ...(tresPartes2512 ? { tres_partes: TRES_PARTES_2512_VERSAO } : {}), // KINEO-TRES-PARTES-2512 — para medir
-      ...(escritor2512?.rastro ?? {}), // KINEO-ESCRITOR-DO-FILME-2512 — quem escreveu, em quanto tempo e se caiu
+      ...(escritor2512?.registro?.(script) ?? {}), // KINEO-ESCRITOR-DO-FILME-2512 — o grupo, quem escreveu a versão que ficou, em quanto tempo e se o novo caiu
       short_film_parts: palavrasPorSecao(script).filter((s) => s.words > 0).length, // KINEO-MEIO-INTEIRO-2512 — quantas partes chegaram ao filme: 2 = perdeu o meio
       ...(medir2512 ? { medida_da_casa: true, modelo_da_medida: candidatoDeJaneiro2512(medir2512.modelo) } : {}), // KINEO-MEIO-INTEIRO-2512 · ESCRITOR-DE-JANEIRO-2512
     } : {}

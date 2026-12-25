@@ -1,7 +1,7 @@
 // KINEO-ESCRITOR-DO-FILME-2512 — quem escreve o filme de 15 s que nasce de uma ideia. Em 25/12 dois juízes que não sabiam quem escreveu leram 24 ideias em quatro versões e escolheram a mesma
 // melhor em 21: gpt-6.1-sol pensando pouco, 7,29, contra 6,00 do gpt-4o, que a OpenAI desliga em 14/01/2027. Nota de roteiro não é nota de filme: metade das contas recebe o novo, a outra o
 // de sempre, e a nota dos filmes decide. Preço parecido (US$ 2 e 10 por milhão, contra 2,50 e 10). O novo demora uns 5 s a mais; se falhar, recusar ou passar do prazo, o de sempre escreve.
-import { pedirAoCandidato2512, type CandidatoDeJaneiro2512, type Cliente, type Criar } from '@/lib/escritorDeJaneiro2512'
+import { pedirAoCandidato2512, type CandidatoDeJaneiro2512, type Cliente, type Criar, type Resposta } from '@/lib/escritorDeJaneiro2512'
 
 export type ModoDoEscritor2512 = 'off' | 'metade' | 'public'
 /** 'off' = o mesmo cliente de sempre, o mesmo objeto. Régua, com 20 filmes avaliados pelo Gemini em cada metade: novo pior em 0,3 ou mais → 'off'; melhor em 0,3 ou mais → 'public'. */
@@ -19,39 +19,61 @@ export function grupoDoEscritor2512(userId: string): 'novo' | 'atual' {
   return (h & 1) === 1 ? 'novo' : 'atual'
 }
 
-/** O que vai para o script_written. `escritor`: quem escreveu mesmo ('misto' = o novo começou e o de sempre terminou). `ms`: a primeira resposta. */
-export type RastroDoEscritor2512 = { escritor_grupo: 'novo' | 'atual'; escritor: string; escritor_ms: number | null; escritor_caiu: string | null }
+/** O que vai para o script_written. `escritor`: quem escreveu a versão que FICOU ('incerto' = nenhuma versão divide frase com ela, ou as duas dividem igual). `chamadas`: quem respondeu, e
+ *  quantas vezes. `ms`: a primeira resposta. A comparação dos filmes é pelo GRUPO, que não muda quando o novo cai. */
+export type RegistroDoEscritor2512 = { escritor_grupo: 'novo' | 'atual'; escritor: string; escritor_chamadas: string; escritor_ms: number | null; escritor_caiu: string | null }
 const textosDe = (choices: readonly unknown[] | undefined): string[] => (choices ?? []).map((c) => (c as { message?: { content?: string | null } } | null)?.message?.content?.trim() ?? '')
 const motivoDaQueda = (e: unknown): string => {
   const s = (e as { status?: unknown } | null)?.status, m = e instanceof Error ? `${e.name} ${e.message}` : String(e)
   return typeof s === 'number' ? 'http_' + s : /time?d?\s?-?out|abort/i.test(m) ? 'prazo' : 'erro'
 }
 
+/** As frases faladas de um roteiro, sem cabeçalho nem pista de imagem. O corte de tamanho tira frases inteiras, então as que ficam dizem de quem o texto veio. */
+const frasesFaladas = (t: string): string[] => t.replace(/\[[^\]]*\]/g, ' ').replace(/^\s*(?:HOOK|MICRO REWARD(?: \d+)?|ESCALATION|RHYTHM[^:\n]*|PAYOFF)\s*:/gm, ' ')
+  .split(/(?<=[.!?…])\s+|\n+/).map((f) => f.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean)
+/** Corta a chamada no fim da rota, inclusive no plano B que o cliente do site tem por dentro (lib/llmFallback repassa o sinal). O sinal de quem chamou continua valendo. */
+function sinalAte(ms: number, antes: AbortSignal | undefined): { signal: AbortSignal; solta: () => void } {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms), corta = () => c.abort()
+  if (antes?.aborted) c.abort(); else antes?.addEventListener('abort', corta, { once: true })
+  return { signal: c.signal, solta: () => { clearTimeout(t); antes?.removeEventListener('abort', corta) } }
+}
+
 /** O cliente que a rota usa para escrever. `vale`: só o filme de 15 s em três momentos, onde o novo foi medido. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
 export function escritorDoFilme2512<T extends object>(
   cliente: T, p: { userId: string; vale: boolean; direto: () => object; inicio: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
-): { cliente: T; rastro: RastroDoEscritor2512 | null } {
-  if (modo === 'off' || !p.vale) return { cliente, rastro: null }
+): { cliente: T; registro: ((roteiro: string) => RegistroDoEscritor2512) | null } {
+  if (modo === 'off' || !p.vale) return { cliente, registro: null }
   const novo = modo === 'public' || grupoDoEscritor2512(p.userId) === 'novo'
-  const rastro: RastroDoEscritor2512 = { escritor_grupo: novo ? 'novo' : 'atual', escritor: novo ? ESCRITOR_NOVO_2512 : 'gpt-4o', escritor_ms: null, escritor_caiu: null }
   const doSite = () => (cliente as unknown as Cliente).chat.completions
-  let respostas = 0
+  const autores = new Map<string, string>(), chamadas: Record<string, number> = {}
+  let ms: number | null = null, caiu: string | null = null
   const criar: Criar = async (corpo, opcoes) => {
     if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)
     const comecou = Date.now(), gasto = () => Date.now() - p.inicio
-    const pronto = <R>(r: R): R => { respostas++; rastro.escritor_ms ??= Date.now() - comecou; return r }
-    if (novo && rastro.escritor_caiu === null) {
+    const pronto = (r: Resposta, quem: string): Resposta => { chamadas[quem] = (chamadas[quem] ?? 0) + 1; for (const t of textosDe(r.choices)) if (t) autores.set(t, quem); ms ??= Date.now() - comecou; return r }
+    if (novo && caiu === null) {
       const prazo = Math.min(PRAZO_DO_NOVO_MS_2512, ROTA_MS - GUARDADO_PARA_O_DE_SEMPRE_MS - gasto())
-      if (prazo < MINIMO_MS) rastro.escritor_caiu = 'sem_tempo'
+      if (prazo < MINIMO_MS) caiu = 'sem_tempo'
       else try {
         const r = await pedirAoCandidato2512((p.direto() as Cliente).chat.completions, corpo, opcoes, ESCRITOR_NOVO_2512, prazo), textos = textosDe(r.choices)
-        if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r)
-        rastro.escritor_caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'
-      } catch (e) { rastro.escritor_caiu = motivoDaQueda(e) }
-      rastro.escritor = respostas > 0 ? 'misto' : 'gpt-4o'
-      console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${rastro.escritor_caiu}) em ${Date.now() - comecou} ms; o de sempre escreve`)
+        if (textos.some((t) => t !== '' && !p.recusa(t))) return pronto(r, ESCRITOR_NOVO_2512)
+        caiu = textos.some((t) => t !== '') ? 'recusa' : 'vazio'
+      } catch (e) { caiu = motivoDaQueda(e) }
+      console.warn(`[generate-script] KINEO-ESCRITOR-DO-FILME-2512 o novo caiu (${caiu}) em ${Date.now() - comecou} ms; o de sempre escreve`)
     }
-    return pronto(await doSite().create(corpo, novo ? { ...opcoes, timeout: Math.max(1_000, Math.min(opcoes?.timeout ?? 35_000, ROTA_MS - gasto())) } : opcoes))
+    if (!novo) return pronto(await doSite().create(corpo, opcoes), 'gpt-4o')
+    const resta = Math.max(1_000, ROTA_MS - gasto()), fim = sinalAte(resta, opcoes?.signal as AbortSignal | undefined)
+    try { return pronto(await doSite().create(corpo, { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, resta), signal: fim.signal }), 'gpt-4o') } finally { fim.solta() }
   }
-  return { cliente: new Proxy(cliente, { get: (alvo, k) => (k === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, k, alvo)) }), rastro }
+  /** De quem é a versão que ficou: a que mais divide frases com ela. */
+  const autorDe = (roteiro: string): string => {
+    const ficou = new Set(frasesFaladas(roteiro)), pontos: Record<string, number> = {}
+    for (const [texto, quem] of autores) pontos[quem] = Math.max(pontos[quem] ?? 0, frasesFaladas(texto).filter((f) => ficou.has(f)).length)
+    const ordem = Object.entries(pontos).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+    return !ordem.length || (ordem.length > 1 && ordem[0][1] === ordem[1][1]) ? 'incerto' : ordem[0][0]
+  }
+  return {
+    cliente: new Proxy(cliente, { get: (alvo, k) => (k === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, k, alvo)) }),
+    registro: (roteiro) => ({ escritor_grupo: novo ? 'novo' : 'atual', escritor: autorDe(roteiro), escritor_chamadas: Object.entries(chamadas).map(([q, n]) => q + ':' + n).join(' '), escritor_ms: ms, escritor_caiu: caiu }),
+  }
 }
