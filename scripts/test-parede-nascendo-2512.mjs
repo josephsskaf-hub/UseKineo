@@ -41,11 +41,14 @@ async function suite(f = {}) {
   // 4. a parede: pergunta, ouve "está começando" e vai ver o filme. Sem isso, os planos abrem como sempre
   const tela = f[TELA] ?? lf(TELA), portao = {}; runInNewContext(js(lf(PORTAO)), { exports: portao })
   const a = tela.indexOf('      if (paredePerguntaRef.current?.chave !== key) {'), b = tela.indexOf('      openOutOfCreditsModal()\n      return', a), s0 = tela.indexOf('  async function refreshServerActiveRender('), s1 = tela.indexOf('\n  // ═══ KINEO-STUDIO-FANTASMA-1510 (3)', s0); assert.ok(a > 0 && b > a && s0 > 0 && s1 > s0)
+  const monta = (fetch, conta = DONO) => {
+    const visto = [], ref = (v) => ({ current: v })
+    const c = { visto, filmeEmCursoSeguraParede: portao.filmeEmCursoSeguraParede, paredePerguntaRef: ref(null), currentUserIdRef: ref(conta), searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, Date: Object.assign(function () {}, { now: () => AGORA, parse: Date.parse }), JSON, Number, Boolean, Promise, setAutoanalyzeSaldo() {}, setAutoWaitTick() {}, consumirAutoanalyze() {}, trackEvent: (x) => visto.push(x), rotaDeMudarIdeia: () => '/create/film', openOutOfCreditsModal: () => visto.push('PLANOS'),
+      window: { addEventListener() {}, removeEventListener() {}, history: { replaceState() {} }, location: { assign: (u) => visto.push('vai:' + u) } }, serverProbeProvesIdleRef: ref(null), serverProbeDegradedRef: ref(false), serverActiveRenderRef: ref(null), setServerActiveRender() {}, setServerActiveRenderTick() {}, activeRenderDuration: (x) => x, fetch }
+    runInNewContext(js(tela.slice(s0, s1)) + js('function passo(key) {\n' + tela.slice(a, b) + '      openOutOfCreditsModal()\n      return\n}') + ';globalThis.passo = passo;globalThis.sonda = refreshServerActiveRender', c); return c
+  }
   const volta = async (respostas) => { // a mesma tela pode perguntar mais de uma vez: vale só a última resposta
-    const visto = [], ref = (v) => ({ current: v }); let n = 0
-    const c = { visto, filmeEmCursoSeguraParede: portao.filmeEmCursoSeguraParede, paredePerguntaRef: ref(null), currentUserIdRef: ref(DONO), searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15, Date: Object.assign(function () {}, { now: () => AGORA, parse: Date.parse }), JSON, Number, Boolean, Promise, setAutoanalyzeSaldo() {}, setAutoWaitTick() {}, consumirAutoanalyze() {}, trackEvent: (x) => visto.push(x), rotaDeMudarIdeia: () => '/create/film', openOutOfCreditsModal: () => visto.push('PLANOS'),
-      window: { addEventListener() {}, removeEventListener() {}, history: { replaceState() {} }, location: { assign: (u) => visto.push('vai:' + u) } }, filmeNascendoRef: ref({ state: 'rendering', startedAtMs: AGORA }), serverProbeProvesIdleRef: ref(null), serverProbeDegradedRef: ref(false), serverActiveRenderRef: ref(null), setServerActiveRender() {}, setServerActiveRenderTick() {}, activeRenderDuration: (x) => x, fetch: async () => { const r = respostas[Math.min(n++, respostas.length - 1)]; if (r === 'rede') throw new Error('rede'); return { ok: r !== 401, json: async () => r } } }
-    runInNewContext(js(tela.slice(s0, s1)) + js('function passo(key) {\n' + tela.slice(a, b) + '      openOutOfCreditsModal()\n      return\n}') + ';globalThis.passo = passo;globalThis.sonda = refreshServerActiveRender', c)
+    let n = 0; const c = monta(async () => { const r = respostas[Math.min(n++, respostas.length - 1)]; if (r === 'rede') throw new Error('rede'); return { ok: r !== 401, json: async () => r } }), { visto } = c
     for (let i = 1; i < respostas.length; i++) await c.sonda()
     c.passo('ideia'); await new Promise((ok) => setTimeout(ok, 0)); c.passo('ideia'); return [visto.join(' '), c.serverProbeProvesIdleRef.current]
   }
@@ -53,6 +56,15 @@ async function suite(f = {}) {
   assert.deepEqual(await volta([comeca]), [segura, true]); assert.deepEqual(await volta([{ state: 'completed', video_id: 'v', completed_at: ha(300), starting_at: ha(35) }]), ['server_active_render_detected ' + segura, true])
   assert.deepEqual(await volta([{ state: 'rendering', started_at: ha(90) }]), ['server_active_render_detected ' + segura, false]); assert.deepEqual(await volta([nada]), [abre, true])
   for (const r of ['rede', 401, { state: 'none', degraded: true, starting_at: ha(35) }, { state: 'none', starting_at: 'ontem' }]) assert.equal((await volta([r]))[0], abre, JSON.stringify(r)); assert.equal((await volta([comeca, nada]))[0], abre, 'a resposta de antes não segura a de agora')
+  { const c = monta(async () => ({ ok: true, json: async () => comeca })); await c.sonda(); assert.equal(c.serverProbeProvesIdleRef.current, true, 'quem não pergunta pelo começo segue lendo a sonda como antes') }
+  // duas perguntas ao mesmo tempo: a de antes (desta conta ou de outra) chega no meio, com um filme começando; vale só a da parede
+  const cruza = async (daParede, ordem) => {
+    const fila = [], c = monta(() => new Promise((ok, nao) => fila.push({ ok, nao })), 'conta-a'), tique = () => new Promise((ok) => setTimeout(ok, 0)), responde = (i, r) => r === 'rede' ? fila[i].nao(new Error('rede')) : fila[i].ok({ ok: r !== 401, json: async () => r })
+    const antes = c.sonda(); c.currentUserIdRef.current = DONO; c.passo('ideia'); assert.equal(fila.length, 2)
+    for (const i of ordem) { responde(i, i === 0 ? comeca : daParede); await tique() }
+    await antes; c.passo('ideia'); return c.visto.join(' ')
+  }
+  for (const ordem of [[0, 1], [1, 0]]) { for (const r of ['rede', 401, { state: 'none', degraded: true }, nada]) assert.equal(await cruza(r, ordem), abre, JSON.stringify([r, ordem])); assert.equal(await cruza(comeca, ordem), segura) }
   // 5. a pílula mostra o filme que está começando e leva à Library
   const pil = f[PILULA] ?? lf(PILULA), p0 = pil.indexOf('        let next: Probe = null'), p1 = pil.indexOf('        setProbe(next)', p0); assert.ok(p0 > 0 && p1 > p0)
   const pilula = (data) => runInNewContext(js('function le(data: any) {\n' + pil.slice(p0, p1).replace('let next: Probe', 'let next: any') + '\nreturn next }') + ';le(d)', { d: data, Date, Number, Boolean }), alvo = L('lib/renderPillTarget.ts').alvoDaPilula
@@ -64,7 +76,8 @@ const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length
 const MUTANTES = [
   muda(REGRA, "status === 'pending' || status === 'done'", "status === 'pending'"), muda(REGRA, "(status === 'pending' || status === 'done') && ", ''), muda(REGRA, ' && idade < JANELA_NASCENDO_MS', ''), muda(REGRA, '3 * 60 * 1000', '15 * 60 * 1000'), muda(REGRA, "m.status !== 'settled' && !estaNascendo(row, agoraMs)", "m.status !== 'settled'"),
   muda(ROTA, ' && !diedAfter(em)', ''), muda(ROTA, '(!recentVideo || em > recentVideoAt) && !diedAfter(em)', '!diedAfter(em)'), muda(ROTA, "{ ...comecando, state: 'none' }", "{ state: 'none' }"), muda(ROTA, "        ...comecando,\n        state: 'completed',", "        state: 'completed',"), muda(ROTA, "{ ...comecando, state: 'none' }", "{ ...comecando, state: nascendo ? 'rendering' : 'none' }"),
-  muda(TELA, "filme?.state === 'rendering' ? filme : filmeNascendoRef.current ?? filme", 'filme'), muda(TELA, "    filmeNascendoRef.current = null\n    try {", '    try {'), muda(TELA, "{ state: 'rendering', startedAtMs: comecouEmMs } : null", "{ state: 'rendering', startedAtMs: 0 } : null"),
+  muda(TELA, "filme?.state === 'rendering' ? filme : nascendo ?? filme", 'filme'), muda(TELA, 'if (aoLerNascendo && Number.isFinite(comecouEmMs)) aoLerNascendo(', 'if (Number.isFinite(comecouEmMs)) aoLerNascendo!('), muda(TELA, "aoLerNascendo({ state: 'rendering', startedAtMs: comecouEmMs })", "aoLerNascendo({ state: 'rendering', startedAtMs: 0 })"),
+  { [TELA]: lf(TELA).replace('if (aoLerNascendo && Number.isFinite(comecouEmMs)) aoLerNascendo({', 'if (Number.isFinite(comecouEmMs)) (globalThis as any).canal = ({').replace('nascendo ?? filme }', '(globalThis as any).canal ?? filme }') }, // o canal compartilhado que o Gemini pegou
   muda(PILULA, 'if (Number.isFinite(comecouEmMs)) next =', 'if (false) next ='), muda(PILULA, "data.state !== 'rendering' && data.state !== 'failed' && ", ''), muda(PILULA, "renderId: null, resumable: false, startedAtMs: comecouEmMs }", "renderId: null, resumable: true, startedAtMs: comecouEmMs }"),
 ]
 for (const [i, m] of MUTANTES.entries()) await assert.rejects(() => suite(m), undefined, 'contraprova sobreviveu: ' + (i + 1))

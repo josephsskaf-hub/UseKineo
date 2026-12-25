@@ -121,7 +121,7 @@ function world(duration=15) {
     approvedCompletionRef:ref(true),activationAutoGenerateRef:ref(true),onboardingAutoGenerateRef:ref(true),
     studioAutoFirePendingRef:ref(true),filmeGratisDespachoRef:ref(true),recusaDespachoRef:ref(true),
     generationInFlightRef:ref(true),serverActiveRenderRef:ref({state:'rendering',renderId:'keep'}),
-    serverProbeProvesIdleRef:ref(false),serverProbeDegradedRef:ref(false),filmeNascendoRef:ref(null),SERVER_ACTIVE_RENDER_WINDOW_MS:900000,
+    serverProbeProvesIdleRef:ref(false),serverProbeDegradedRef:ref(false),SERVER_ACTIVE_RENDER_WINDOW_MS:900000,
     setBrollPlanLoading:v=>{state.loading=v},setBrollPlan:v=>{state.brollPlan=typeof v==='function'?v(state.brollPlan):v},setBrollPlanRevision(){},
     setSceneRegenError:v=>{state.sceneError=v},setPhase:v=>{state.phase=v},setError:v=>{state.error=v},
     setServerActiveRender(){},setServerActiveRenderTick(){},

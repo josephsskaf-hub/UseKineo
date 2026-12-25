@@ -8144,10 +8144,9 @@ export default function GenerateClient({
   // probe (/api/compose/active — the SAME sources the compose lock uses).
   // Never throws; a failed probe returns null and changes nothing, so this can
   // never introduce a new dead end.
-  // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme (a sonda responde 'none' + starting_at). Só a parede de planos lê isto.
-  const filmeNascendoRef = useRef<{ state: 'rendering'; startedAtMs: number } | null>(null)
-  async function refreshServerActiveRender(): Promise<ServerActiveRenderProbe | null> {
-    filmeNascendoRef.current = null
+  // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme (a sonda responde 'none' + starting_at). Só a parede de planos lê isto,
+  // e só da própria pergunta: outras sondas correm ao mesmo tempo, e a resposta delas (ou a de outra conta) não vale aqui.
+  async function refreshServerActiveRender(aoLerNascendo?: (nascendo: { state: 'rendering'; startedAtMs: number }) => void): Promise<ServerActiveRenderProbe | null> {
     try {
       // A silent status endpoint must not pin the editor. Keep the prior
       // resumable job until a complete, authoritative response replaces it.
@@ -8182,7 +8181,7 @@ export default function GenerateClient({
       if (serverProbeDegradedRef.current) { serverProbeProvesIdleRef.current = false; return null }
       serverProbeProvesIdleRef.current = data.state !== 'rendering'
       const comecouEmMs = typeof data.starting_at === 'string' ? Date.parse(data.starting_at) : NaN // PAREDE-NASCENDO-2512
-      filmeNascendoRef.current = Number.isFinite(comecouEmMs) ? { state: 'rendering', startedAtMs: comecouEmMs } : null
+      if (aoLerNascendo && Number.isFinite(comecouEmMs)) aoLerNascendo({ state: 'rendering', startedAtMs: comecouEmMs })
       let probe: ServerActiveRenderProbe | null = null
       if (data.state === 'rendering') {
         const startedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')
@@ -10173,7 +10172,8 @@ export default function GenerateClient({
         setAutoanalyzeSaldo('checando_saldo')
         const agiu = () => { nova.agiu = true }
         for (const gesto of ['pointerdown', 'keydown']) window.addEventListener(gesto, agiu, true)
-        void refreshServerActiveRender().then((filme) => { nova.filme = filme?.state === 'rendering' ? filme : filmeNascendoRef.current ?? filme /* PAREDE-NASCENDO-2512 */ }, () => {}).then(() => {
+        let nascendo: typeof nova.filme = null // PAREDE-NASCENDO-2512 — a resposta desta pergunta, e de nenhuma outra
+        void refreshServerActiveRender((f) => { nascendo = f }).then((filme) => { nova.filme = filme?.state === 'rendering' ? filme : nascendo ?? filme }, () => {}).then(() => {
           for (const gesto of ['pointerdown', 'keydown']) window.removeEventListener(gesto, agiu, true)
           nova.respondida = true
           if (paredePerguntaRef.current === nova) setAutoWaitTick((t) => t + 1)

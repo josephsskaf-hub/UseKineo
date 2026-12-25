@@ -151,7 +151,7 @@ function visit(n) { if (ts.isFunctionDeclaration(n) && n.name) functions.set(n.n
 visit(ast)
 for (const pending of [false, true]) {
   const r = await run({ pending }), exports = {}, selected = []
-  const refs = { serverProbeProvesIdleRef: { current: false }, serverProbeDegradedRef: { current: false }, filmeNascendoRef: { current: null }, serverActiveRenderRef: { current: { state: 'rendering', renderId: 'stale' } } }
+  const refs = { serverProbeProvesIdleRef: { current: false }, serverProbeDegradedRef: { current: false }, serverActiveRenderRef: { current: { state: 'rendering', renderId: 'stale' } } }
   const code = ts.transpileModule(`export ${functions.get('refreshServerActiveRender').getText(ast)}\nexport ${functions.get('resumeServerActiveRender').getText(ast)}`, { compilerOptions: { module: 1, target: 9 } }).outputText
   vm.runInNewContext(code, {
     exports, ...refs, fetch: async url => { eq(url, '/api/compose/active', 'Consumer only reads active probe'); return { ok: true, json: async () => r.reply.body } },

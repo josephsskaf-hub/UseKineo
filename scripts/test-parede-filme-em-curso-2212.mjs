@@ -23,7 +23,7 @@ assert.ok(tela.indexOf(encerra) > tela.indexOf('  function openOutOfCreditsModal
 const abrir = js('function abrir() {\n' + encerra + "  visto.push('PLANOS')\n}")
 function palco({ antes = null, conta: inicial = 'a', contaDepois = inicial } = {}) {
   const visto = [], perguntas = [], gestos = {}, conta = { current: inicial }
-  const c = { visto, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, filmeNascendoRef: { current: null }, currentUserIdRef: conta, searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
+  const c = { visto, filmeEmCursoSeguraParede: regra.filmeEmCursoSeguraParede, paredePerguntaRef: { current: null }, serverActiveRenderRef: { current: antes }, currentUserIdRef: conta, searchParams: null, credits: 0, mode: 'cinematic_ai', aiEngine: 'seedance', duration: 15,
     Date: { now: () => AGORA }, setAutoanalyzeSaldo: (v) => visto.push('saldo:' + v), setAutoWaitTick: () => visto.push('tick'), consumirAutoanalyze: (k) => visto.push('consumido:' + k), trackEvent: (n) => visto.push(n),
     refreshServerActiveRender: () => new Promise((ok, erro) => perguntas.push({ ok, erro })), rotaDeMudarIdeia: (_, ideia) => '/create/film?prompt=' + ideia,
     window: { addEventListener: (n, f) => { gestos[n] = f }, removeEventListener: (n, f) => { if (gestos[n] === f) delete gestos[n] }, history: { replaceState: (_a, _b, u) => visto.push('guarda:' + u) }, location: { assign: (u) => visto.push('vai:' + u) } } }
