@@ -37,6 +37,16 @@ function vazamentos(troca = {}) {
   return achou
 }
 
+/** As peças de navegador que uma tela do servidor usa direto. O Next guarda uma lista de arquivos por peça, a da última tela: peça repetida na home e no
+ *  painel logado faz a home baixar o painel inteiro (KINEO-HOME-SEM-PAINEL-2512, 124 KB em 25/12). */
+function pecasDaTela(raiz, troca = {}) {
+  const existe = (p) => { for (const e of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) { const q = p + e; if (fs.existsSync(q) && fs.statSync(q).isFile()) return q.replace(/\\/g, '/') } return null }, rel = (f) => path.relative(R, f).replace(/\\/g, '/')
+  const le = (f) => { const t = f.endsWith('.json') ? '' : (troca[rel(f)] ?? fs.readFileSync(f, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' '); return { cliente: /^\s*(['"])use client\1/.test(t), im: [...t.matchAll(/(?:^|[\n;])\s*(?:import|export)\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]/g)].filter((m) => !m[1]).map((m) => m[3]) } }
+  const visto = new Set(), pecas = new Set(), fila = [R + '/' + raiz]
+  while (fila.length) { const f = fila.shift(); if (visto.has(f)) continue; visto.add(f); for (const s of le(f).im) { const r = s.startsWith('@/') ? existe(R + '/' + s.slice(2)) : s.startsWith('.') ? existe(path.resolve(path.dirname(f), s)) : null; if (!r) continue; if (le(r).cliente) pecas.add(rel(r)); else fila.push(r) } }
+  return pecas
+}
+
 /** A home, desenhada pelo servidor como o visitante recebe. */
 function abertura(muda = null) {
   const load = loader({
@@ -66,6 +76,9 @@ async function suite({ fontes = {}, palco = null, regras = null } = {}) {
   // 4. a chave pública é a mesma dos dois lados e não puxa nada do servidor
   const chave = f(CHAVE).match(/VAPID_PUBLIC_KEY =\s*'([A-Za-z0-9_-]{87})'/); assert.ok(chave); assert.doesNotMatch(f(CHAVE), /^import/m); assert.match(f(PUSH), /import \{ VAPID_PUBLIC_KEY \} from '@\/lib\/pushPublicKey'/); assert.match(f(PUSH), /^export \{ VAPID_PUBLIC_KEY \}$/m)
   assert.deepEqual(vazamentos(fontes), [])
+  // 5. nenhuma peça é da home e do painel logado ao mesmo tempo; a fachada da home não serve a mais ninguém
+  const home = pecasDaTela('app/page.tsx', fontes), painel = pecasDaTela('app/(dashboard)/layout.tsx', fontes); assert.ok(home.size > 20 && painel.size > 8, 'a varredura não achou as peças')
+  assert.deepEqual([...home].filter((x) => painel.has(x)), []); assert.ok(home.has('app/CascaDaHome.tsx')); assert.match(f('app/CascaDaHome.tsx'), /^'use client'\n[\s\S]*export \{ SiteNovoProvider as CascaDaHome \} from '@\/lib\/siteNovoContext'\n$/)
 }
 await suite()
 const regras = await require('../next.config.js').headers(), troca = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { fontes: { [x]: t.replace(de, () => para) } } }
@@ -78,6 +91,8 @@ const MUTANTES = [
   noPalco('{primeira && <><link rel="preload"', '{false && <><link rel="preload"'),
   noPalco(' media="(min-width: 860.02px)"', ''),
   noPalco('decoding="async" fetchPriority="low" />', 'decoding="async" />'),
+  troca('app/page.tsx', "import { CascaDaHome } from './CascaDaHome'", "import { SiteNovoProvider as CascaDaHome } from '@/lib/siteNovoContext'"),
+  troca('app/CascaDaHome.tsx', "'use client'\n", ''),
   troca(AVISO, "from '@/lib/pushPublicKey'", "from '@/lib/push'"),
   troca(CHAVE, 'export const VAPID_PUBLIC_KEY =', "import crypto from 'crypto'\nexport const VAPID_PUBLIC_KEY ="),
 ]
