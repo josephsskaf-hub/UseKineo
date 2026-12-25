@@ -8,7 +8,7 @@ import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import { Trecho } from '@/components/homeZero/Parede'
 import { Adiciona, CopiaEndereco, Frase } from './Assistente'
-import { PAREDE, abreConversa, frase } from './pedidos'
+import { PAREDE, abreConversa, frase, type PedidoDaParede } from './pedidos'
 
 const MOTION = 'https://support.claude.com/en/articles/17454997-get-started-with-claude-motion'
 
@@ -58,7 +58,7 @@ export function Passos4() {
 
 /** Uma frase pronta para começar. */
 export function Frase1() {
-  const p = PAREDE.find((x) => x.id === 'farol') ?? PAREDE[0]
+  const p = { ...(PAREDE.find((x) => x.id === 'farol') ?? PAREDE[0]), segundos: 15 } as unknown as PedidoDaParede // 15 s: cabe no crédito de uma conta nova
   const texto = frase(p, 'claude')
   return <section className="cnx-comece" aria-labelledby="cnx-comece-titulo">
     <h2 id="cnx-comece-titulo">Start with this sentence.</h2>
