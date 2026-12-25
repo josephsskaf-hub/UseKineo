@@ -15,11 +15,13 @@ import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-FERRAMENTA-NA-PAGINA-2026-08-14 — ver o bloco no corpo. Client island;
 // o resto da página segue server e `force-static` continua valendo.
 import CalculatorClient from '@/app/shorts-money-calculator/CalculatorClient'
-// KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
-// uma cópia. Ver o bloco no corpo. Client island; `force-static` segue valendo.
-import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { TOPO5_RPM_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
-import { Topo5RpmHero, Topo5RpmNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { Topo5RpmHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Dobra from '@/components/seo/Dobra'
+import MakeThisShort from '@/components/seo/MakeThisShort'
+import OrganicCtaLink from '@/components/OrganicCtaLink'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -54,34 +56,36 @@ const NICHES: {
   tier: 'Top' | 'High' | 'Upper-mid' | 'Mid' | 'Lower'
   rpm: string
   why: string
+  /** O primeiro Short do nicho: uma ideia inteira, sem promessa de ganho. */
+  idea: string
 }[] = [
-  { label: 'Finance & make money', slug: 'money', tier: 'Top', rpm: '$0.15–$0.40+', why: 'Brokers, fintech apps and credit cards bid hardest for these viewers.' },
-  { label: 'Business & entrepreneurship', slug: 'business', tier: 'Top', rpm: '$0.12–$0.30', why: 'B2B software and courses chase high-intent, high-income audiences.' },
-  { label: 'Crypto & investing', slug: 'crypto', tier: 'High', rpm: '$0.10–$0.25', why: 'Exchanges and trading apps pay a premium when they can advertise.' },
-  { label: 'Luxury & wealth', slug: 'luxury', tier: 'High', rpm: '$0.08–$0.20', why: 'Aspirational buyers attract high-ticket brand advertisers.' },
-  { label: 'Health & wellness', slug: 'health', tier: 'High', rpm: '$0.08–$0.18', why: 'Supplements, telehealth and insurance keep demand steady.' },
-  { label: 'Fitness', slug: 'fitness', tier: 'Upper-mid', rpm: '$0.06–$0.15', why: 'Apps, gear and coaching advertise, but competition is heavy.' },
-  { label: 'Cars & automotive', slug: 'cars', tier: 'Upper-mid', rpm: '$0.05–$0.12', why: 'Dealers, insurance and parts brands lift automotive RPM.' },
-  { label: 'Psychology & self-improvement', slug: 'psychology', tier: 'Upper-mid', rpm: '$0.05–$0.12', why: 'Courses and coaching advertise to an engaged, curious audience.' },
-  { label: 'Relationships & dating', slug: 'relationships', tier: 'Upper-mid', rpm: '$0.05–$0.11', why: 'Dating apps and coaching keep demand reasonable.' },
-  { label: 'Science & education', slug: 'science', tier: 'Mid', rpm: '$0.04–$0.10', why: 'Broad, safe and family-friendly, but lower purchase intent.' },
-  { label: 'Travel', slug: 'travel', tier: 'Mid', rpm: '$0.04–$0.10', why: 'Booking sites and airlines advertise seasonally.' },
-  { label: 'Facts & curiosities', slug: 'facts', tier: 'Mid', rpm: '$0.04–$0.09', why: 'Huge reach and cheap to make, but generic advertiser demand.' },
-  { label: 'Food & recipes', slug: 'food', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Grocery and delivery brands buy, but CPMs stay moderate.' },
-  { label: 'Space', slug: 'space', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Evergreen and clean, with mostly general advertisers.' },
-  { label: 'Motivation', slug: 'motivation', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Saturated; brand demand is broad rather than premium.' },
-  { label: 'Geography & countries', slug: 'geography', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Wide, watchable reach but low direct purchase intent.' },
-  { label: 'History & empires', slug: 'history', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Evergreen storytelling; general advertiser pool.' },
-  { label: 'Stoicism & philosophy', slug: 'stoicism', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Overlaps self-improvement but with thinner ad demand.' },
-  { label: 'True crime', slug: 'truecrime', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Strong retention, though some advertisers avoid the topic.' },
-  { label: 'Mystery', slug: 'mystery', tier: 'Mid', rpm: '$0.03–$0.06', why: 'Great watch time, but broad and cautious advertiser mix.' },
-  { label: 'Conspiracy', slug: 'conspiracy', tier: 'Lower', rpm: '$0.02–$0.06', why: 'Some advertisers exclude the category, softening RPM.' },
-  { label: 'Sports', slug: 'sports', tier: 'Lower', rpm: '$0.02–$0.06', why: 'Big reach, but rights-heavy and price-competitive ads.' },
-  { label: 'Celebrity & pop culture', slug: 'celebrity', tier: 'Lower', rpm: '$0.02–$0.06', why: 'High volume, low intent — RPM stays down.' },
-  { label: 'Horror', slug: 'horror', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Brand-safety caution keeps advertiser demand thin.' },
-  { label: 'Movies & TV', slug: 'movies', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Entertainment audiences convert poorly for advertisers.' },
-  { label: 'Animals & nature', slug: 'animals', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Massive, universal reach but very low purchase intent.' },
-  { label: 'Gaming', slug: 'gaming', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Young audience and price-sensitive advertisers cap RPM.' },
+  { label: 'Finance & make money', slug: 'money', tier: 'Top', rpm: '$0.15–$0.40+', why: 'Brokers, fintech apps and credit cards bid hardest for these viewers.', idea: 'The small bank fee most people never notice.' },
+  { label: 'Business & entrepreneurship', slug: 'business', tier: 'Top', rpm: '$0.12–$0.30', why: 'B2B software and courses chase high-intent, high-income audiences.', idea: 'How a third price makes the middle one look like a deal.' },
+  { label: 'Crypto & investing', slug: 'crypto', tier: 'High', rpm: '$0.10–$0.25', why: 'Exchanges and trading apps pay a premium when they can advertise.', idea: 'What happens to a coin when its password is lost forever.' },
+  { label: 'Luxury & wealth', slug: 'luxury', tier: 'High', rpm: '$0.08–$0.20', why: 'Aspirational buyers attract high-ticket brand advertisers.', idea: 'Why some brands would rather destroy a bag than discount it.' },
+  { label: 'Health & wellness', slug: 'health', tier: 'High', rpm: '$0.08–$0.18', why: 'Supplements, telehealth and insurance keep demand steady.', idea: 'What one bad night of sleep does to your next day.' },
+  { label: 'Fitness', slug: 'fitness', tier: 'Upper-mid', rpm: '$0.06–$0.15', why: 'Apps, gear and coaching advertise, but competition is heavy.', idea: 'Why your muscles hurt the day after the gym, not right away.' },
+  { label: 'Cars & automotive', slug: 'cars', tier: 'Upper-mid', rpm: '$0.05–$0.12', why: 'Dealers, insurance and parts brands lift automotive RPM.', idea: 'Where the new car smell really comes from.' },
+  { label: 'Psychology & self-improvement', slug: 'psychology', tier: 'Upper-mid', rpm: '$0.05–$0.12', why: 'Courses and coaching advertise to an engaged, curious audience.', idea: 'Why you remember one insult and forget ten compliments.' },
+  { label: 'Relationships & dating', slug: 'relationships', tier: 'Upper-mid', rpm: '$0.05–$0.11', why: 'Dating apps and coaching keep demand reasonable.', idea: 'Why couples start to sound like each other.' },
+  { label: 'Science & education', slug: 'science', tier: 'Mid', rpm: '$0.04–$0.10', why: 'Broad, safe and family-friendly, but lower purchase intent.', idea: 'Why the sky turns red when the sun goes down.' },
+  { label: 'Travel', slug: 'travel', tier: 'Mid', rpm: '$0.04–$0.10', why: 'Booking sites and airlines advertise seasonally.', idea: 'The town where the sun does not set for weeks.' },
+  { label: 'Facts & curiosities', slug: 'facts', tier: 'Mid', rpm: '$0.04–$0.09', why: 'Huge reach and cheap to make, but generic advertiser demand.', idea: 'Why honey almost never goes bad.' },
+  { label: 'Food & recipes', slug: 'food', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Grocery and delivery brands buy, but CPMs stay moderate.', idea: 'Why cutting an onion makes you cry.' },
+  { label: 'Space', slug: 'space', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Evergreen and clean, with mostly general advertisers.', idea: 'The planet where one day is longer than a year.' },
+  { label: 'Motivation', slug: 'motivation', tier: 'Mid', rpm: '$0.03–$0.08', why: 'Saturated; brand demand is broad rather than premium.', idea: 'What to do on the day you feel like quitting.' },
+  { label: 'Geography & countries', slug: 'geography', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Wide, watchable reach but low direct purchase intent.', idea: 'A country that sits entirely inside another country.' },
+  { label: 'History & empires', slug: 'history', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Evergreen storytelling; general advertiser pool.', idea: 'The empire that kept its records in knotted strings.' },
+  { label: 'Stoicism & philosophy', slug: 'stoicism', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Overlaps self-improvement but with thinner ad demand.', idea: 'The emperor who wrote a private book of advice to himself.' },
+  { label: 'True crime', slug: 'truecrime', tier: 'Mid', rpm: '$0.03–$0.07', why: 'Strong retention, though some advertisers avoid the topic.', idea: 'How a thief walked out of the Louvre with the Mona Lisa.' },
+  { label: 'Mystery', slug: 'mystery', tier: 'Mid', rpm: '$0.03–$0.06', why: 'Great watch time, but broad and cautious advertiser mix.', idea: 'The ship found sailing with no one on board.' },
+  { label: 'Conspiracy', slug: 'conspiracy', tier: 'Lower', rpm: '$0.02–$0.06', why: 'Some advertisers exclude the category, softening RPM.', idea: 'Why so many people believe the moon landing was staged.' },
+  { label: 'Sports', slug: 'sports', tier: 'Lower', rpm: '$0.02–$0.06', why: 'Big reach, but rights-heavy and price-competitive ads.', idea: 'Why a penalty kick is harder than it looks.' },
+  { label: 'Celebrity & pop culture', slug: 'celebrity', tier: 'Lower', rpm: '$0.02–$0.06', why: 'High volume, low intent — RPM stays down.', idea: 'Why fans feel they know someone they have never met.' },
+  { label: 'Horror', slug: 'horror', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Brand-safety caution keeps advertiser demand thin.', idea: 'The house where the lights turn on one room at a time.' },
+  { label: 'Movies & TV', slug: 'movies', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Entertainment audiences convert poorly for advertisers.', idea: 'Why people in movies almost never say goodbye on the phone.' },
+  { label: 'Animals & nature', slug: 'animals', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Massive, universal reach but very low purchase intent.', idea: 'Why an octopus has three hearts.' },
+  { label: 'Gaming', slug: 'gaming', tier: 'Lower', rpm: '$0.02–$0.05', why: 'Young audience and price-sensitive advertisers cap RPM.', idea: 'How a good first level teaches you without a word.' },
 ]
 
 const QA: { q: string; a: string }[] = [
@@ -107,6 +111,7 @@ const QA: { q: string; a: string }[] = [
   },
 ]
 
+const CAMPAIGN = 'starter_rpm_by_niche'
 const PAGE_BG = '#000'
 const CARD = { background: '#161618', border: '1px solid #2a2a2d', borderRadius: 14 }
 const ACCENT = '#2997ff'
@@ -147,14 +152,14 @@ export default function ShortsRpmByNichePage() {
 
   return (
     <main
-      className={TOPO5_RPM_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
+      className={TOPO_5_MAIN_CLASS}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
         color: '#f5f5f7',
         fontFamily:
           'var(--font-sans), Arial, sans-serif',
-        padding: '64px 20px 96px',
+        padding: 0,
       }}
     >
       <script
@@ -165,8 +170,15 @@ export default function ShortsRpmByNichePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
-      {TOPO5_RPM_ENABLED ? <Topo5RpmNavbar /> : null}
-      <div className={TOPO5_RPM_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 860, margin: '0 auto' }}>
+      <PaginaClaraTopo conta />
+      <AberturaQuantoPaga
+        titulo="YouTube Shorts RPM by Niche (2026)"
+        resposta="Finance and make-money Shorts sit at the top: an estimated $0.15 to $0.40+ per 1,000 monetized views."
+        serie="nichos"
+        campanha={CAMPAIGN}
+        ancora="rpm-start-a-short"
+      />
+      <div className="cena-bloco cena-corpo">
         <p
           style={{
             color: ACCENT,
@@ -179,9 +191,6 @@ export default function ShortsRpmByNichePage() {
         >
           Shorts monetization guide — 2026
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
-          YouTube Shorts RPM by Niche (2026)
-        </h1>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Not all Shorts views are worth the same money. The single biggest lever
           on what you earn is your niche — because your niche decides which
@@ -197,8 +206,6 @@ export default function ShortsRpmByNichePage() {
         </p>
 
         <GoogleCreatorDoor sourcePage="/youtube-shorts-rpm-by-niche" />
-
-        {TOPO5_RPM_ENABLED ? <Topo5RpmHero /> : null}
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 12px' }}>
           RPM vs CPM: what actually hits your bank account
@@ -270,6 +277,7 @@ export default function ShortsRpmByNichePage() {
           {NICHES.map((n, i) => (
             <li
               key={n.slug}
+              className="cena-nicho"
               style={{ ...CARD, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14 }}
             >
               <span style={{ color: ACCENT, fontWeight: 800, minWidth: 28 }}>{i + 1}.</span>
@@ -297,6 +305,10 @@ export default function ShortsRpmByNichePage() {
                 >
                   {n.tier}
                 </span>
+              </div>
+              <div className="cena-nicho-ideia">
+                <p>{n.idea}</p>
+                <MakeThisShort idea={n.idea} campaign={CAMPAIGN} row={i + 1} />
               </div>
             </li>
           ))}
@@ -339,53 +351,16 @@ export default function ShortsRpmByNichePage() {
             Pick a niche from the ranking above and generate your first faceless
             Short in about 3–7 minutes. {ft(OFFER, 'Up to 3 watermarked videos every 24 hours, no credit card.', OFFER.copy.headline)}
           </p>
-          {/* KINEO-STARTER-EM-ARTIGO-2026-08-15 — aqui havia um `<a>` CRU para
-              `/free-ai-shorts-generator?utm_source=rpm-hub&…`. Dois defeitos, os
-              mesmos que 14/08 já nomeou uma página adiante:
-
-                1. `<a>` cru = ZERO `organic_cta_clicked`. A única leitura
-                   possível era o silêncio: o banco não sabia dizer se ninguém
-                   clicava ou se o instrumento não existia.
-                2. Apontava para OUTRA PÁGINA DE SEO. "Generate a free Short →"
-                   parecia a saída do labirinto e devolvia o leitor ao labirinto.
-
-              E, medido em 15/08 16h, consertar só isso não bastaria: as páginas
-              de artigo que JÁ ganharam porta instrumentada somam 316 sessões e
-              0 cliques, enquanto os one-click starters da home levaram 278
-              pessoas a 68% de ativação. A porta pergunta; o starter começa.
-              Mesmo componente da home/#70, com temas dos nichos que ESTA tabela
-              coloca no topo do RPM. */}
-          <TopicGeneratorForm
-            campaign="starter_rpm_by_niche"
-            source="starter_rpm_by_niche"
-            formId="rpm-start-a-short"
-            examples={[
-              'The tax rule high earners use that almost nobody knows about',
-              'The software subscription quietly billing millions of people',
-              'Why buying a first home got harder in exactly ten years',
-            ]}
-            copy={{
-              label: 'Start in a top-RPM niche — free, no card',
-              placeholder: 'Type one topic in your niche — e.g. the fee eating your index fund',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'Topics from the highest-RPM niches above',
-              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',
-            }}
-          />
+          <p><OrganicCtaLink href="#rpm-start-a-short" source={CAMPAIGN} placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="rpm-start-a-short" className="cena-vai">Turn this topic into a Short</OrganicCtaLink></p>
         </section>
+
+        {TOPO5_RPM_ENABLED ? <Topo5RpmHero /> : null}
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 48px' }}>
-          {QA.map((item, i) => (
-            <section key={i} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#d2d2d7', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {QA.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>

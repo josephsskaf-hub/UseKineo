@@ -18,6 +18,24 @@ export function AberturaDeTema({ tela, ...form }: { tela: AberturaDeBusca } & Om
   return <TopicGeneratorForm {...form} desenha={caixa => <AberturaDaPagina {...tela} caixa={caixa} />} />
 }
 
+/** As páginas de "quanto paga": o título, a resposta curta da pergunta e três ideias prontas que saem dela. O resto da página não muda. */
+export function AberturaQuantoPaga({ titulo, resposta, serie, campanha, ancora, variante }: {
+  titulo: string
+  resposta: string
+  serie: NonNullable<AberturaDeBusca['serie']>
+  campanha: string
+  ancora: string
+  variante?: string
+}) {
+  const tituloId = ancora + '-title'
+  return <AberturaDeTema
+    tela={{ topo: <><h1 id={tituloId}>{titulo}</h1><p className="cena-lead">{resposta}</p></>, tituloId, serie }}
+    formId={ancora} campaign={campanha} source={campanha} placement="home_stage_2512"
+    scriptMode="ai" preserveHandoffForSignedIn analyticsVariant={variante} examples={[]}
+    copy={{ label: 'Make your Short from one sentence', placeholder: '', submit: '', examplesLabel: '', note: '' }}
+  />
+}
+
 /** Tema ou roteiro pronto: /cheapest-ai-shorts-maker. */
 export function AberturaDeTemaOuRoteiro({ tela, ...form }: { tela: AberturaDeBusca } & Omit<ComponentProps<typeof TextToVideoIntentForm>, 'desenha'>) {
   return <TextToVideoIntentForm {...form} desenha={(caixa, modo) => <AberturaDaPagina {...tela} caixa={naTela => ({ ...caixa(naTela, modo.roteiro), controles: <Roteiro {...modo} /> })} />} />

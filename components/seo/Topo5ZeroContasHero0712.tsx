@@ -149,7 +149,7 @@ export function Topo5TiktokPayNavbar() {
   return <Topo5Navbar pageKey="howMuchDoesTiktokPay" />
 }
 
-export function Topo5TiktokPayHero({ children }: { children: ReactNode }) {
+export function Topo5TiktokPayHero({ children }: { children?: ReactNode }) {
   return <Topo5ZeroContasHero0712 pageKey="howMuchDoesTiktokPay">{children}</Topo5ZeroContasHero0712>
 }
 

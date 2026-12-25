@@ -13,6 +13,10 @@
 import type { Metadata } from 'next'
 import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 import PlatformDecisionClient from './PlatformDecisionClient'
+import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Dobra from '@/components/seo/Dobra'
+import { TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -146,13 +150,14 @@ export default function TikTokVsYouTubeShortsPage() {
 
   return (
     <main
+      className={TOPO_5_MAIN_CLASS}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
         color: '#f5f5f7',
         fontFamily:
           'var(--font-sans), Arial, sans-serif',
-        padding: '64px 20px 96px',
+        padding: 0,
       }}
     >
       <script
@@ -169,7 +174,15 @@ export default function TikTokVsYouTubeShortsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
+      <PaginaClaraTopo conta />
+      <AberturaQuantoPaga
+        titulo="TikTok vs YouTube Shorts: Which Pays More in 2026?"
+        resposta="TikTok can pay more for one qualifying video. YouTube Shorts usually pays more reliably per view across a channel."
+        serie="redes"
+        campanha="starter_tiktok_vs_shorts"
+        ancora="compare-start-a-short"
+      />
+      <div className="cena-bloco cena-corpo">
         <p
           style={{
             color: ACCENT,
@@ -182,9 +195,6 @@ export default function TikTokVsYouTubeShortsPage() {
         >
           Monetization guide — updated {UPDATED}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
-          TikTok vs YouTube Shorts: Which Pays More in 2026?
-        </h1>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Short answer: it depends on how you count. TikTok can post a higher rate on a
           single qualifying video, but YouTube Shorts usually pays more reliably per view
@@ -343,15 +353,8 @@ export default function TikTokVsYouTubeShortsPage() {
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 40px' }}>
-          {FAQ.map((item, i) => (
-            <section key={i} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#d2d2d7', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {FAQ.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>

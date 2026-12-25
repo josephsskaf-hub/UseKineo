@@ -17,7 +17,10 @@ import OriginalityRecipeBuilder from './OriginalityRecipeBuilder'
 // da leitura (lib/seo/bingSeo1510.ts), e a página diz o que a Kineo faz e o que NÃO faz — nenhuma promessa de monetização.
 import { BING_SEO_1510_CHECKED_LABEL, MONETIZE_DESCRIPTION_1510, MONETIZE_TITLE_1510, kineoFits1510, monetizationAnswer1510 } from '@/lib/seo/bingSeo1510'
 import { TOPO5_MONETIZE_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
-import { Topo5MonetizeHero, Topo5MonetizeNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { Topo5MonetizeHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Dobra from '@/components/seo/Dobra'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -151,14 +154,14 @@ export default function CanYouMonetizeAiVideosPage() {
 
   return (
     <main
-      className={TOPO5_MONETIZE_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
+      className={TOPO_5_MAIN_CLASS}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
         color: '#f5f5f7',
         fontFamily:
           'var(--font-sans), Arial, sans-serif',
-        padding: '64px 20px 96px',
+        padding: 0,
       }}
     >
       <script
@@ -169,8 +172,15 @@ export default function CanYouMonetizeAiVideosPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
-      {TOPO5_MONETIZE_ENABLED ? <Topo5MonetizeNavbar /> : null}
-      <div className={TOPO5_MONETIZE_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
+      <PaginaClaraTopo conta />
+      <AberturaQuantoPaga
+        titulo="Does YouTube Pay for AI-Generated Videos? (2026)"
+        resposta="Yes, it can. Using AI is not by itself a reason to lose monetization; mass-produced or reused content is."
+        serie="ia"
+        campanha="starter_monetize_ai_videos"
+        ancora="monetize-start-a-short"
+      />
+      <div className="cena-bloco cena-corpo">
         <p
           style={{
             color: ACCENT,
@@ -183,9 +193,6 @@ export default function CanYouMonetizeAiVideosPage() {
         >
           YouTube policy explainer — updated {LAST_UPDATED}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
-          Does YouTube Pay for AI-Generated Videos? (2026)
-        </h1>
         {/* KINEO-BING-SEO-1510 — a resposta direta em 3 frases, das páginas oficiais do YouTube (fontes com data no fim). */}
         <section data-kineo="bing-seo-1510-answer" style={{ ...CARD, padding: '18px 20px', margin: '0 0 22px', borderColor: ACCENT }}>
           <p style={{ color: ACCENT, fontWeight: 700, fontSize: '0.8rem', letterSpacing: '0.06em', textTransform: 'uppercase', margin: '0 0 10px' }}>
@@ -195,7 +202,6 @@ export default function CanYouMonetizeAiVideosPage() {
             <p key={line} style={{ color: '#f5f5f7', fontSize: '1rem', lineHeight: 1.6, margin: '0 0 8px' }}>{line}</p>
           ))}
         </section>
-        {TOPO5_MONETIZE_ENABLED ? <Topo5MonetizeHero /> : null}
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Short answer: <strong style={{ color: '#f5f5f7' }}>yes</strong>. AI-assisted videos
           can be monetized on YouTube, and using an AI tool to help make a video does not, by
@@ -408,18 +414,13 @@ export default function CanYouMonetizeAiVideosPage() {
           </OrganicCtaLink>
         </section>
 
+        {TOPO5_MONETIZE_ENABLED ? <Topo5MonetizeHero /> : null}
+
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 48px' }}>
-          {QA.map((item, i) => (
-            <section key={i} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#d2d2d7', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {QA.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>
