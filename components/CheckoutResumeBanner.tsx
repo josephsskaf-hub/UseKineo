@@ -50,6 +50,8 @@ const HIDDEN_PATHS = [
   '/auth',
   '/checkout/success',
   '/checkout/cancelled',
+  // The page after leaving payment for the longer film already shows that offer, with its price and button.
+  '/film-complete',
   // The pricing page owns a calmer, contextual recovery surface. Showing both
   // would ask the same buyer to resume twice in the same viewport.
   '/pricing',

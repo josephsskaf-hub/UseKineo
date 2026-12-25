@@ -30,7 +30,9 @@ const ofertaVista = new Set<string>()
 /** Visible only after the free film was delivered. The checkout route saves the owner's film before opening Stripe. */
 /** KINEO-UM-QUADRO-3011 [CEO 30/11: "duas ofertas brigando"] — `umaOferta`: no cartão do filme pronto, UMA oferta só — o plano que o botão
  *  compra, numa linha (preço, créditos do mês e "Cancel anytime", lidos do código); a alternativa Starter sai desta tela (fica no /pricing). */
-export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null }) {
+/** `depoisDoPagamento`: the same card on the page people see after leaving payment; it only marks its two events. */
+export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta = false, freeFilmSeconds = null, depoisDoPagamento = false }: { videoId: string | null; actor: string; umaOferta?: boolean; freeFilmSeconds?: number | null; depoisDoPagamento?: boolean }) {
+  const volta = depoisDoPagamento ? { after_checkout: true } : {}
   const language = useInterfaceLanguage()
   const planStep = useStudioCheckoutPlanStep('film_ready')
   const welcomeLive = useWelcome20OfferLive(WELCOME20_SITE_OFFER_LIVE)
@@ -63,7 +65,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
         version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
         surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS,
         ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111 — o plano MOSTRADO
-        continuation: continuacaoAgora.current,
+        continuation: continuacaoAgora.current, ...volta,
       })
     }
     if (typeof IntersectionObserver === 'undefined') return
@@ -100,7 +102,7 @@ export default function FilmReadyFullVersionUpsell({ videoId, actor, umaOferta =
           event.preventDefault()
           void trackEvent('film15_full_offer_clicked', {
             version: FILM_COMPLETE_VERSION, source_video_id: videoId, video_id: videoId,
-            surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true, continuation: continuacao.state,
+            surface: 'film_ready', target_seconds: FILM_COMPLETE_TARGET_SECONDS, first_month: Boolean(first?.welcome), direct: true, continuation: continuacao.state, ...volta,
             ...filmReadyOfferMetadata(), // KINEO-VERSAO-COMPLETA-STARTER-1111
           })
           const button = event.currentTarget as HTMLElement | undefined
