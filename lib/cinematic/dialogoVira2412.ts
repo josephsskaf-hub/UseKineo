@@ -11,6 +11,8 @@ import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaF
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
+import { NUMEROS_TECNICOS_2512, semItensNumerados2512 } from '@/lib/cinematic/numerosTecnicos2512'
+
 export const DIALOGO_VIRA_2412_VERSAO = 'dialogo_vira_fala_2412_v1'
 
 // ── 1. números de PRODUÇÃO não são idade. Lista fechada e curta: "3D", "9:16", "15-second film", "0-3 sec", "Scene 2", "3-part", "in 4 scenes". "steps", "clips",
@@ -19,6 +21,7 @@ const NAO_IDADE = '(?![\\s-]*(?:old|of\\s+age|years?|yrs?|y\\.?\\s*\\/?\\s*o)(?!
 const DEPOIS_DE_PESSOA = '(?<!(?<![\\p{L}])(?:of|at|is|was|am|are|be|being|aged?|turn(?:s|ed|ing)?|acts?|looks?|just|only|barely|about|almost|nearly|[\'’](?:s|m|re))\\s*)'
 const FILME = '(?=\\s+(?:[\\p{L}-]+\\s+){0,2}(?:video|film|movie|short|reel|clip|animation|cartoon|teaser|trailer|commercial|ad)s?(?![\\p{L}]))'
 const PRODUCAO: readonly RegExp[] = [
+  ...NUMEROS_TECNICOS_2512, // "15 seconds", "Step 1", "Top 5 reasons", "Folge 1"
   /(?<![\p{L}\p{N}])[2-8]-?[dk](?![\p{L}\p{N}])/giu, // 2D, 3D, 4K, 8K
   /(?<![\p{N}.:])\d{1,2}:\d{1,2}(?![\p{N}:])/gu, // 9:16, 0:15
   new RegExp('(?<![\\p{L}\\p{N}.,])\\d{1,3}\\s*(?:-|–|—|to)\\s*\\d{1,3}\\s*(?:seconds?|secs?|s)(?![\\p{L}\\p{N}])' + NAO_IDADE, 'giu'), // 0-3 sec, 0–3s
@@ -31,7 +34,7 @@ const PRODUCAO: readonly RegExp[] = [
   /(?<=(?<![\p{L}])(?:in|into)\s+)\d{1,2}\s+(?:scenes|shots|parts|clips)(?![\p{L}])/giu, // in 4 scenes
 ]
 export function semNumerosDeProducao2412(texto: unknown): string {
-  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), typeof texto === 'string' ? texto : '')
+  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), semItensNumerados2512(typeof texto === 'string' ? texto : ''))
 }
 
 // ── 2. inglês com enfeite: emoji, marcador, seta e a palavra emprestada de sempre ("café") não mudam a língua. Fechado: nome com acento, número ou letra em
