@@ -40,6 +40,8 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-bl { background:var(--folha); border-radius:26px; padding:28px 30px; min-width:0; scroll-margin-top:20px }
 .pn h2 { font-size:21px; line-height:1.3; letter-spacing:-.02em; font-weight:700; color:var(--ink) }
 .pn-nota { color:var(--soft); font-size:14px; margin-top:4px!important }
+.pn-saidas p { margin:0 } .pn-saidas ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:10px }
+.pn-saidas li { border-left:2px solid #e0a34a; padding-left:10px } .pn-saidas q { display:block; margin-top:2px; opacity:.86 }
 .pn-g { display:grid; gap:18px; margin-top:18px; scroll-margin-top:20px }
 .pn-g2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
 .pn-g3 { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) }

@@ -140,6 +140,9 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   // CARTAO-RECUSADO-2512 — renovação recusada depois do último pagamento sai da conta; recusa que foi paga depois não.
   const recusado = m.conta(70, 'BR', { plan: 'basic' }), acertou = m.conta(75, 'BR', { plan: 'starter' })
   m.pagar(recusado, 66, 1900, 'basic'); m.evento(recusado, 'subscription_access_held_during_dunning', 5); m.pagar(acertou, 70, 900); m.evento(acertou, 'subscription_access_held_during_dunning', 40); m.pagar(acertou, 38, 900)
+  // SAIDA-MARCADA-2512 — quem marcou a saída ainda está em dia e aparece à parte, com a data e as palavras dele; quem desistiu de sair não.
+  const deSaida = m.conta(80, 'BR', { plan: 'starter' }), ficou = m.conta(81, 'BR', { plan: 'starter' }); for (const [c, d] of [[deSaida, 61], [ficou, 62]]) { m.pagar(c, d, 900, 'starter'); m.evento(c, 'subscription_cancel_scheduled', 8, '09:00', { ends_at: em(-3), feedback: 'low_quality', comment: 'Ficou curto.' }) }
+  m.evento(ficou, 'subscription_cancel_undone', 7)
   const casa = m.conta(2, 'US', { email: CASA }); m.pagar(casa, 2, 9900, 'pro'); m.filme(casa, 1, 2)
   m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' })
   for (let i = 0; i < 2300; i++) m.conta(i % 25, i % 2 ? 'IN' : 'BR') // passa de duas páginas de mil
@@ -175,7 +178,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 24, assinantes: 2, recusados: 1, mensalRecusado: 19, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora')
+  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
   const { semanas, ...caminhoLido } = lido.caminho
   igual([semanas.length, semanas.reduce((t, s) => t + s.vendas, 0) > 0], [8, true], 'oito semanas completas saem da mesma leitura do caminho')
   igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')
