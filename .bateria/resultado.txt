@@ -1,0 +1,45 @@
+execucao 51811348846 · tipos success
+
+## RESUMO
+total 106 · verdes 79 · novos 0 · vermelhos nos dois 27 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-juiz-still-2026-10-06.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-trilha-15s-1610.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-visual-contract-2026-09-11.mjs
+test-filme15-elenco-2610.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-repeticao-free15-1011.mjs
+test-filme15-rosto-2610.mjs
+test-meta95-personagem-2010.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-reserva-do-lugar-0412.mjs
+test-h3-palavras-2026-09-15.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-personagens-falam-tela-2511.mjs
+test-romance-adulto-1310.mjs
+test-studio-na-moldura-1011.mjs
+test-monumento-real-1310.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-juiz-ficha-2710.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-s25-nota95-2026-10-06.mjs
+test-escritor-monumento-1310.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
