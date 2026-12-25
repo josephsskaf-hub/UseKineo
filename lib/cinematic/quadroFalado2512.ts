@@ -20,11 +20,11 @@ function escritas(nome: string): string {
   if (!PALAVRA_COMUM.has(nome.toLowerCase())) return [...n].map((c) => (/\p{L}/u.test(c) && c.toLowerCase() !== c.toUpperCase() ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c)).join('')
   return `(?:${esc(nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase())}|${esc(nome.toUpperCase())})`
 }
-/** O nome inteiro e cada parte dele, do maior para o menor: "Alice Walker", "Alice", "Walker". A parte que não é famosa só com maiúscula. */
+/** O nome inteiro e a parte famosa dele, do maior para o menor: "Alice Green", "Alice". O sobrenome comum sozinho fica ("Green grass"). */
 function partesDoNome(nome: string): string[] {
   const ps = nome.split(/[\s-]+/).filter((p) => p.length >= 3 && !/^(?:the|and|von|van|del|der)$/iu.test(p))
   const parte = (p: string) => (nomeFamoso2512(p) ? escritas(p) : `(?:${esc(p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())}|${esc(p.toUpperCase())}|${esc(p)})`)
-  return ps.length > 1 ? [nome.split(/[\s-]+/).map((p) => (p.length >= 3 ? parte(p) : esc(p))).join('[\\s-]+'), ...ps.map(parte)] : [parte(nome)]
+  return ps.length > 1 ? [nome.split(/[\s-]+/).map((p) => (p.length >= 3 ? parte(p) : esc(p))).join('[\\s-]+'), ...ps.filter((p) => nomeFamoso2512(p)).map(parte)] : [parte(nome)]
 }
 const doNome = (nome: string, sufixo = '') => new RegExp(`(?<![\\p{L}\\p{N}])(?:${partesDoNome(nome).join('|')})${sufixo}(?![\\p{L}\\p{N}])`, 'gu')
 const COMUNS = { ela: ['Nora', 'Claire', 'Ruth', 'Diane'], ele: ['Owen', 'Mark', 'Paul', 'Glenn'] } as const
@@ -44,8 +44,8 @@ export function semNomeFamosoInventado2512<T extends Falado>(d: T, ideia: string
 }
 
 /** Peças de roupa e acessórios: é por elas que a roupa se acha numa ficha que não diz "wears" ("with a gray beard and a navy coat", "in a blue coat and boots"). */
-const PECA = '(?:coat|overcoat|raincoat|jacket|blazer|shirt|t-shirt|tee|blouse|top|sweater|jumper|hoodie|cardigan|vest|waistcoat|tunic|kurta|jersey|dress|gown|skirt|saree|sari|robe|kimono|poncho|cape|cloak|shawl|suit|tuxedo|uniform|overalls|dungarees|jumpsuit|apron|scrubs|armou?r|trousers|pants|jeans|shorts|leggings|tights|dhoti|boots?|shoes?|sneakers?|sandals?|slippers?|socks?|gloves?|mittens?|scarf|tie|bowtie|bow|collar|bandana|belt|sash|hat|cap|beanie|helmet|hood|crown|tiara|headband|turban|hijab|veil|headscarf|glasses|sunglasses|spectacles|goggles|eyepatch|monocle|mask|necklace|locket|pendant|earrings?|bracelet|wristwatch|watch|ring|ribbon|backpack|satchel|badge|costume|outfit|pajamas?|pyjamas?|flight\\s+suit)'
-const DIZ_PECA = new RegExp('(?<![\\p{L}])' + PECA + '(?:s|es)?(?![\\p{L}])', 'iu')
+const PECA = '(?:coat|overcoat|raincoat|jacket|blazer|shirt|t-shirt|tee|blouse|(?:crop|tank|halter|knit|silk|sleeveless)\\s+top|sweater|jumper|hoodie|cardigan|vest|waistcoat|tunic|kurta|jersey|dress|gown|skirt|saree|sari|robe|kimono|poncho|cape|cloak|shawl|suit|tuxedo|uniform|overalls|dungarees|jumpsuit|apron|scrubs|armou?r|trousers|pants|jeans|shorts|leggings|tights|dhoti|boots?|shoes?|sneakers?|sandals?|slippers?|socks?|gloves?|mittens?|scarf|tie|bowtie|bow|collar|bandana|belt|sash|hat|cap|beanie|helmet|hood|crown|tiara|headband|turban|hijab|veil|headscarf|glasses|sunglasses|spectacles|goggles|eyepatch|monocle|mask|necklace|locket|pendant|earrings?|bracelet|wristwatch|watch|ring|ribbon|backpack|satchel|badge|costume|outfit|pajamas?|pyjamas?|flight\\s+suit)'
+const DIZ_PECA = new RegExp('(?<![\\p{L}])' + PECA + '(?:s|es)?(?![\\p{L}-])', 'iu')
 const VERBO_DE_VESTIR = /(?<![\p{L}])(?:wears|wear|wearing|(?:is\s+|are\s+)?dressed\s+in|clad\s+in|dressed\s+for\s+the\s+role\s*:)\s+/iu
 const limpaPonta = (s: string) => s.replace(/^[\s,:-]*(?:and\s+)?/iu, '').replace(/[\s,]+(?:and)?$/iu, '').trim()
 /** O que o plano repete da ficha: a roupa ("wears a navy coat") ou, em quem não tem roupa, o corpo que a ficha descreve ("has dented blue metal"). null = a ficha não diz nada visível. */
@@ -58,12 +58,13 @@ export function roupaDaFicha2512(canonica: unknown, tipo?: unknown): string | nu
     const r = limpaPonta(p.slice(m.index + m[0].length).split(/,\s*(?:complemented|accented|paired|along|with|exuding|giving|(?:he|she|it|they)|and\s+(?:has|holds|carries))(?![\p{L}])/iu)[0]).slice(0, 220)
     if (r.length >= 4 && !/^(?:no|nothing)(?![\p{L}])/iu.test(r)) return 'wears ' + r
   }
-  const itens: string[] = [] // sem o verbo: cada pedaço da descrição que traz uma peça
+  const itens: string[] = [] // sem o verbo: a descrição vira pedaços ("her 30s", "red hair", "a navy coat") e só fica o pedaço que traz uma peça
   for (const p of partes) {
-    const depois = /appearance anchors?\s*:/iu.test(p) ? p.replace(/^.*?appearance anchors?\s*:/iu, '') : / (?:with|in) ([^]*)$/iu.exec(p)?.[1] ?? ''
-    for (const x of depois.replace(/(?<![\p{L}])(\p{L}+)\s+and\s+(\p{L}+(?:\s+(?:striped|checked|plaid|dotted|patterned))?\s+)(?=\p{L}+(?:[\s,]|$))/giu, (t, a: string, b: string) => (CORES.has(a.toLowerCase()) ? a + ' & ' + b : t)).split(/,\s*|\s+and\s+|\s+(?:with|in)\s+(?=(?:an?|the|his|her|its)\s)/iu)) {
-      const y = limpaPonta(x.split(/\s\p{L}+ly\s/u)[0])
-      if (DIZ_PECA.test(y) && !/(?<![\p{L}])(?:no|without|has)\s/iu.test(y) && !(tipo === 'animal' && /(?<![\p{L}])(?:coat|collar of fur|crown of feathers|hood)$/iu.test(y)) && !/^(?:early|mid|late|her|his|their)\s+\p{L}+ies$/iu.test(y)) itens.push(y.replace(/ & /g, ' and '))
+    const depois = /appearance anchors?\s*:/iu.test(p) ? p.replace(/^.*?appearance anchors?\s*:/iu, '') : /\s(?:with|in)\s([^]*)$/iu.exec(p)?.[1] ?? ''
+    const coresJuntas = depois.replace(/(?<![\p{L}])(\p{L}+)\s+and\s+(?=\p{L}+\s+\p{L})/giu, (t, a: string) => (CORES.has(a.toLowerCase()) ? a + ' & ' : t))
+    for (const x of coresJuntas.split(/,\s*|\s+(?:and|with|in)\s+/iu)) {
+      const corte = /\s\p{L}+ly\s/u.exec(x), y = limpaPonta(corte && DIZ_PECA.test(x.slice(0, corte.index)) ? x.slice(0, corte.index) : x) // "pajama set groggily swipes…": a ação sai; "a brightly colored jacket" fica
+      if (DIZ_PECA.test(y) && !/(?<![\p{L}])(?:no|without|has)\s/iu.test(y) && !/(?<![\p{L}])(?:hair|knot|bun|buns|braids?|ponytail|pigtails|curls|bangs|beard|mou?stache|eyes|fur|feathers|plumage|mane|tail)$/iu.test(y) && !(tipo === 'animal' && /(?<![\p{L}])(?:coat|crown|hood|ring)$/iu.test(y))) itens.push(y.replace(/ & /g, ' and '))
     }
   }
   if (itens.length) return 'wears ' + [...new Set(itens)].slice(0, 5).join(' and ').slice(0, 220)
