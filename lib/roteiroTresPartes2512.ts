@@ -5,10 +5,11 @@
 export type ModoTresPartes2512 = 'off' | 'public'
 /** 'off' = a instrução de 4 partes, byte a byte. */
 // 25/12 08:28 — desligado: o corte final do tamanho tirava o bloco do meio, e com 3 partes sobravam só começo e fim (16 de 24 ideias medidas no ar).
-// KINEO-MEIO-INTEIRO-2512: o corte agora guarda o meio, cada parte tem o seu orçamento de palavras e o escritor manda 3 versões para escolher. Só a conta da casa
-// roda assim, para medir; liga para todos quando a medida no ar mostrar o meio inteiro.
-export const TRES_PARTES_2512: ModoTresPartes2512 = 'off'
-export const TRES_PARTES_2512_VERSAO = 'tres_partes_2512_v1'
+// KINEO-MEIO-INTEIRO-2512: o corte agora guarda o meio, cada parte tem o seu orçamento de palavras e o escritor manda 3 versões para escolher.
+// KINEO-FIM-FECHADO-2512: e o fim conta o que aconteceu. Medido no ar em 25/12 com a conta da casa e 24 ideias inventadas, na faixa do primeiro filme: 24 com
+// começo, meio e fim, nenhum fim no ar, 4,3 s em média. O molde de 4 partes, em 12 delas, perdeu um bloco do meio em 2. Ligado para todos em 25/12.
+export const TRES_PARTES_2512: ModoTresPartes2512 = 'public'
+export const TRES_PARTES_2512_VERSAO = 'tres_partes_2512_v2'
 
 const NUMERO = '(?:[3-9]|1\\d|20|three|four|five|six|seven|eight|nine|ten|tr[eêé]s|quatro|cuatro|cinco|seis|sete|siete|oito|ocho|nove|nueve|dez|diez|trois|quatre|cinq|sept|huit|neuf|dix|drei|vier|fünf|sechs|sieben|acht|neun|zehn|три|четыре|пять|семь|десять)'
 const ITEM = '(?:things?|facts?|reasons?|ways?|tips?|myths?|secrets?|signs?|places?|habits?|rules?|lessons?|mistakes?|steps?|tricks?|examples?|coisas?|fatos?|motivos?|raz[õo]es|dicas?|mitos?|segredos?|sinais|lugares?|h[áa]bitos?|regras?|erros?|passos?|cosas?|datos?|hechos?|razones|consejos?|secretos?|señales|reglas?|errores|choses?|faits?|raisons?|conseils?|mythes?|lieux|dinge|fakten|gründe|tipps|mythen|orte|фактов|факта|вещей|вещи|причин|причины|советов|мест)'
@@ -39,7 +40,8 @@ export function orcamentoDasTresPartes2512(faixa: { min: number; max: number } |
  *  do molde de 3 partes acabavam assim ("she wonders what doors it might unlock"). Só frases certas; na dúvida, o fim vale. Texto sem acento. */
 const FIM_ABERTO = new RegExp([
   // inglês
-  "\\bwonder(?:s|ed|ing)\\b(?! of\\b)",
+  "\\bwonder(?:s|ed|ing)\\b(?! of\\b)", "\\bwonder (?:if|what|whether|how|who|why|where|about)\\b",
+  "\\bimagin(?:es|ing|ed) (?:what|who|how|where|the (?:adventures?|possibilities|future))\\b", "\\badventures? (?:that )?(?:awaits?|lies? ahead)\\b", "\\b(?:world of|endless|new) possibilities\\b", "\\b(?:deepens?|deepening|adds? to) the mystery\\b",
   "\\b(?:what|which|where|who|whether|if)\\b[^.!?]{0,50}\\b(?:might|may|could)\\b[^.!?]{0,20}\\b(?:open|unlock|hide|hold|mean|be|bring|lead|reveal|find|happen)\\b",
   "\\b(?:eager|determined|ready|hoping|hopes?|sets? out|vows?) to (?:solve|find|learn|discover|uncover|know|understand|unravel|see)\\b",
   "\\bspark(?:s|ed|ing)? (?:(?:his|her|their|its|our|your) )?(?:curiosity|imagination|wonder)\\b",
@@ -48,6 +50,7 @@ const FIM_ABERTO = new RegExp([
   "\\bremains? (?:a |an )?(?:mystery|unsolved|unknown|unanswered|secret)\\b",
   "\\bwho knows\\b", "\\bonly time will tell\\b", "\\bdream(?:s|ed|ing) (?:of|about)\\b",
   // espanhol, francês, alemão, italiano e português
+  "\\bimaginando\\b", "\\bimmaginando\\b", "\\bimaginant\\b", "\\bstellt sich vor\\b", "\\bche (?:lo|la|li) (?:attende|aspetta)\\b", "\\bque (?:lo|la|le|o|a) espera\\b",
   "\\bse pregunta\\b", "\\bpreguntandose\\b", "\\bsonando con\\b", "\\bmisterio (?:continua|sigue|permanece|queda)\\b",
   "\\bse demande(?:nt)?\\b", "\\brevant (?:de|d')", "\\bmystere (?:reste|demeure|continue)\\b",
   "\\bfragt sich\\b", "\\btraumt von\\b", "\\b(?:geheimnis|ratsel) bleibt\\b",
