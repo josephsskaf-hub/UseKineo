@@ -47,6 +47,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { canonicaLiteral, figuraConhecidaJuiz, literalDaCanonica, type ElencoLiteral } from '@/lib/cinematic/juizFicha'
 import { figuraConhecida } from '@/lib/cinematic/personagemAjuste'
 import { especieDePessoa } from '@/lib/cinematic/elencoSemantico'
+import { descricaoNaLista2512 } from '@/lib/cinematic/listaDePersonagens2512' // KINEO-LISTA-DE-PERSONAGENS-2512
 
 export const MARCA_FICHA_DO_PEDIDO = 'KINEO-FICHA-DO-PEDIDO-0911'
 export const FICHA_DO_PEDIDO_VERSAO = 'ficha_do_pedido_0911_v2'
@@ -282,6 +283,14 @@ export function elencoComFichaDoPedido(ideiaOriginal: unknown, elenco: ReadonlyA
     const frase0312 = literalDaCanonica(f.canonica) ?? ''
     const recusar0312 = FICHA_FORA_DO_PEDIDO_TRAVA_0312 && !!opcoes.aparencia1311 && f.origem === 'autor' && fraseForaDoPedido(f.canonica, pedido) && pedidoDeVerdade0312(pedido) && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome) && !aparenciaNaFrase0312(frase0312) && !fraseCobertaPeloPedido0312(frase0312, pedido, f) // [revisão Gemini 03/12, bloqueador 1] + frase sem aparência e sem palavra em comum com o pedido
     const recusada0312 = (): FichaDePersonagem => { const canonica = semFraseDoAutor0312(f.canonica); if (!recusar0312 || !canonica || canonica === f.canonica || (canonica === String(f.nome ?? '').trim() && nomeProprio(canonica))) return { ...f }; /* [revisão Gemini 03/12] nome próprio nu não fica */ literais.push(f.nome); trocas.push([f.canonica, canonica]); return { ...f, canonica } }
+    // KINEO-LISTA-DE-PERSONAGENS-2512 — a linha do elenco que o cliente escreveu vence a ficha sorteada e a que só tem o papel
+    const daLista = pedido && (f.origem as string) !== 'mitica' && !figuraConhecidaJuiz(f.nome) && !figuraConhecida(f.nome) ? descricaoNaLista2512(pedido, f.nome, nomes) : null
+    if (daLista && !f.canonica.includes(daLista)) {
+      const canonica = canonicaLiteral(f, daLista, null, null)
+      literais.push(f.nome)
+      trocas.push([f.canonica, canonica])
+      return { ...f, canonica, origem: 'autor' as FichaDePersonagem['origem'] }
+    }
     if (!pedido || (f.origem === 'autor' && !autorDoRoteiro) || (f.origem as string) === 'mitica' || figuraConhecidaJuiz(f.nome) || figuraConhecida(f.nome)) return { ...f }
     const aposto = apostoDoPedido(pedido, f, nomes) ?? (opcoes.aparencia1311 ? nomeadoNoPedido(pedido, f, nomes) : null)
     if (!aposto) return recusada0312() // KINEO-FICHA-FORA-DO-PEDIDO-0312 — era: return { ...f }
