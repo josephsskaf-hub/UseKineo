@@ -101,6 +101,7 @@ import { kling4PaidCredits } from '@/lib/kling4PaidPricing'
 import { verifyKling4PromoReservation } from '@/lib/kling4PromoServer'
 import { duracaoDoFilmeAssinada } from '@/lib/cinematic/duracaoDoFilme' // KINEO-PARCEIRO-EYEBIBLE-1410
 import { sobretaxaAssinadaDaEstrela } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+import { sobretaxaAssinadaDoHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { readVerifiedSceneRetryHold, releaseSceneRetryMutex, type SceneRetryMutex } from '@/lib/cinematic/sceneRetry'
 import { classicSceneRetryHoldResolvable } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { alignSignedClipPlan } from '@/lib/cinematic/klingShots' // KINEO-KLING25-PLANOS-5S-2026-09-28
@@ -932,6 +933,7 @@ export async function POST(req: NextRequest) {
       // (38 + 6 = 44) e assina a sobretaxa na resposta do claim; as duas conferências de preço abaixo somam ESSE número (lido [KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01]
       // do claim assinado, nunca do corpo). Sem estrela ou claim antigo = 0 → as linhas de sempre decidem. [KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01]
       const estrelaSobretaxaAssinada = sobretaxaAssinadaDaEstrela(cinematicBirthClaim.response, cinematicBirthClaim.creditCost) // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+      const sobretaxaAssinada = estrelaSobretaxaAssinada + sobretaxaAssinadaDoHd1080_2412(cinematicBirthClaim.response, cinematicBirthClaim.creditCost) // KINEO-HD1080-2412
       const paidMarker = cinematicBirthClaim.response?.kling4_paid as Record<string, unknown> | undefined
       if (paidMarker?.version === 'kling4_paid_2810' && trustedQuality === 'cinematic_hollywood') {
         const paidDuration = Number(cinematicBirthClaim.response?.duration)
@@ -955,8 +957,8 @@ export async function POST(req: NextRequest) {
           !isServiceFinish &&
           claimDuration !== null &&
           claimDuration < duration &&
-          cinematicBirthClaim.creditCost === creditCostForDuration(trustedQuality, true, claimDuration) + estrelaSobretaxaAssinada && // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
-          (estrelaSobretaxaAssinada > 0 || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+          cinematicBirthClaim.creditCost === creditCostForDuration(trustedQuality, true, claimDuration) + sobretaxaAssinada && // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+          (sobretaxaAssinada > 0 || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
           cinematicBirthClaim.creditCost === creditCostForDuration(trustedQuality, true, claimDuration)
           ) // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
         ) {
@@ -987,8 +989,8 @@ export async function POST(req: NextRequest) {
         // passaram. Em modo de resgate o custo de confianca e o DO CLAIM (ja
         // debitado, assinado) — recalcular pela duracao aqui nao protege
         // ninguem, so nega a entrega. Cliente comum continua na regra dura.
-        (!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration) + estrelaSobretaxaAssinada) || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
-        estrelaSobretaxaAssinada === 0 && // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+        (!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration) + sobretaxaAssinada) || // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+        sobretaxaAssinada === 0 && // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
         (!paidKling4PriceVerified && !isServiceFinish && cinematicBirthClaim.creditCost !== creditCostForDuration(trustedQuality, true, duration)) ||
         !inputsMatch
       ) {

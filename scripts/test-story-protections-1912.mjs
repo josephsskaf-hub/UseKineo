@@ -130,7 +130,7 @@ async function submitted(duration,lines,shots,author,styleAnchor=deriveStyleAnch
   }
   const result=[]
   for(const call of longCalls) {
-    const args=call.runInNewContext({...ctx,privatePair:null,viaMultiBloco0612:{modoDespacho:'public'},
+    const args=call.runInNewContext({...ctx,hd1080_2412:false,privatePair:null,viaMultiBloco0612:{modoDespacho:'public'},
       casaExata0212:false,guiasOmniMultiBloco1112:false,ehStandardMultiBloco0612:true,ehStandardAssinante0712:true,
       estrelaAtiva:false,planoFalaLonga0712:{segundosNecessarios:duration},duration,aspectRequested:'9:16',
       kling4Prompts:shots,kling4ApprovedStills:[],verbatim:false,longCartoon:undefined,

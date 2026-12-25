@@ -129,7 +129,8 @@ import { H3_TURBO_I2V_MODEL, H3_TURBO_T2V_MODEL } from '@/lib/classicSceneRetry'
 import { inRepairPilot, repairDirections } from '@/lib/cinematic/sceneRepair'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
-import { custoEm1080_2412, pede1080Casa2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
+import { custoEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
+import { decidirHd1080_2412, hd1080Aberto2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, untimedAuditSummary, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
@@ -2685,7 +2686,14 @@ ${prompt}`) } catch { return null } })()
           : wantsVeo
             ? 'cinematic_veo'
             : 'cinematic_ai'
+    // KINEO-HD1080-2412 [dono 24/12 "O dobro dos créditos"] — imagem em 1080p a pedido do assinante. Recusa aqui, antes do claim e do débito, o que não pode sair em 1080p.
+    const hd1080Decisao = decidirHd1080_2412((body as { hd_1080?: unknown }).hd_1080,
+      hd1080Aberto2412({ pagante: isPayingPlan(planVal), casa: contaDaCasaExata2511(user.email) }),
+      { standard: costQuality === 'cinematic_ai' && !wantsSora && !desenhoInfantil.ativo, segundos: duration, formato: aspectRequested, narrador: vozPedida2511(body) === 'narrador', estrela: estrelaAtiva })
+    if (!hd1080Decisao.ok) return NextResponse.json({ error: hd1080Decisao.erro, reason: hd1080Decisao.motivo, retryable: false, charged: false, refunded: false }, { status: 422 })
+    const hd1080SobretaxaDe = (segundos: number): number => sobretaxaHd1080_2412(creditCostForDuration(costQuality, true, segundos), segundos, hd1080Decisao.ligado)
     let cost = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-ESTRELA-DO-FILME-2026-09-29: + a sobretaxa da estrela (0 sem estrela), ANTES do claim e do débito
+    cost += hd1080SobretaxaDe(duration) // KINEO-HD1080-2412
     let paidKling4Promo: Awaited<ReturnType<typeof reserveKling4Promo>> | null = null
     let paidKling4Admin: SupabaseClient | null = null
     const duracaoCobrada = duration // V2-PRECO-DA-DURACAO-ENTREGUE-2026-09-23: a duração que o `cost` precifica
@@ -3181,7 +3189,7 @@ ${prompt}`) } catch { return null } })()
       engine: claimEngine,
       language: narrationLanguageCode(body.language) ?? 'en', // KINEO-IDIOMAS-15
       vertical: typeof body.vertical === 'string' ? body.vertical.trim().toLowerCase() : '',
-      characterId: (typeof body.characterId === 'string' ? body.characterId.trim() : '') + estrelaFingerprintSuffix(estrelaDecisao), // KINEO-ESTRELA-DO-FILME-2026-09-29: com e sem estrela não são o mesmo pedido ('' sem estrela = impressão de sempre)
+      characterId: (typeof body.characterId === 'string' ? body.characterId.trim() : '') + estrelaFingerprintSuffix(estrelaDecisao) + (hd1080Decisao.ligado ? '|hd1080' : ''), // KINEO-ESTRELA-DO-FILME-2026-09-29: com e sem estrela não são o mesmo pedido ('' sem estrela = impressão de sempre)
       brollScenes: planScenes,
       globalStyle: gStyle ?? null,
     })
@@ -3832,6 +3840,7 @@ ${prompt}`) } catch { return null } })()
       // [TRAVA 8.2 — Tarefa 0 do pedido de 01/10] KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01 — a sobretaxa que o `cost` somou vai ASSINADA na resposta do claim (hash + assinatura):
       // o /api/compose confere filme + ESTE número, sem recalcular. Sem estrela, nada entra (resposta e hash de sempre). [KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01]
       if (estrelaAtiva) response = { ...response, estrela_sobretaxa_cr: estrelaSobretaxaDe(duracaoCobrada) } // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
+      if (hd1080Decisao.ligado) response = { ...response, hd_1080_sobretaxa_cr: hd1080SobretaxaDe(duracaoCobrada) } // KINEO-HD1080-2412 — a montagem confere o preço com este número assinado
       cinematicSubmissionCache.set(cacheKey, {
         fingerprint: claimFingerprint,
         creditCost: cost,
@@ -4209,7 +4218,7 @@ ${prompt}`) } catch { return null } })()
     // SEM o razão do filme grátis (a reserva desta porta não toca kling4_trial_films) e com o MESMO débito do filme padrão de 15 s (o `cost` acima não muda: 10 créditos desde 02/12). Chave 'off' = nada aqui.
     if (prior0212.barrado && kling4TrialCandidate) prior0212.barrado = false // KINEO-FILME-15S-SEM-H3-0212 — passou na trava e no teto: é o grátis de sempre
     const casaExata0212 = contaDaCasaExata2511(user.email) // KINEO-FILME-15S-SEM-H3-0212
-    const hd1080_2412 = pede1080Casa2412((body as { hd_1080?: unknown }).hd_1080, casaExata0212) // KINEO-HD1080-2412 — só a casa; cliente segue em 720p
+    const hd1080_2412 = hd1080SobretaxaDe(duration) > 0 // KINEO-HD1080-2412 — só quem pagou por esta duração
     // KINEO-LONGO-JA-1112 G7 [CEO 11/12 15:40 + Fable] — o multibloco do cliente recebe os guias: cada guia continua decidido pela PRÓPRIA chave
     // (G7 OMNI_HERANCA_SEGUNDO_0812 'public' → herança do 1º e do 2º personagem em todo bloco; G1 e G3 'internal' → só a casa, como antes).
     // Antes: guias0812 = casaExata0212, e o cliente nunca chegava à chave do G7; o despacho da fala longa do assinante nem passava o campo.
@@ -4292,7 +4301,7 @@ ${prompt}`) } catch { return null } })()
     // Limite conhecido e aceito: se este render ainda falhar depois e for estornado INTEIRO, a pessoa fica com a diferença
     // a mais (a favor dela, só no caso raro de filme encurtado + falha).
     if (duration < duracaoCobrada) {
-      const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
+      const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
       if (diferenca > 0) {
         try {
@@ -4463,7 +4472,7 @@ ${prompt}`) } catch { return null } })()
         const released = refunded && await releaseBirthClaim('multibloco_verbatim_over_image')
         void writeServerEvent({ name: 'multibloco_verbatim_over_image', userId: user.id, path: '/api/generate-video-cinematic', metadata: { version: 'regua_multibloco_calibrada_0912', generation_id: generationId, seconds: duration, words: cabe0912.palavras, max_words: cabe0912.maxPalavras, speech_seconds: cabe0912.falaSegundos, image_seconds: cabe0912.imagemSegundos, words_per_second: narrationRate.wordsPerSecond, suggested_seconds: cabe0912.sugestao, refunded } }).catch(() => false)
         return NextResponse.json({
-          error: mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) : null, refunded), // [revisor 09/12, defeito 2] estorno não confirmado = não diz que voltou
+          error: mensagemRoteiroLongoMultiBloco0912(cabe0912, duration, cabe0912.sugestao != null ? creditCostForDuration(costQuality, true, cabe0912.sugestao) + hd1080SobretaxaDe(cabe0912.sugestao) : null, refunded), // [revisor 09/12, defeito 2] estorno não confirmado = não diz que voltou
           qualityCheckFailed: true, reason: 'multibloco_verbatim_over_image',
           generationId, refunded, refundConfirmed: refunded, claimReleased: released, retryable: false,
           words: cabe0912.palavras, maxWords: cabe0912.maxPalavras, predictedSpeechSeconds: cabe0912.falaSegundos, imageSeconds: cabe0912.imagemSegundos,
@@ -8679,7 +8688,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ...(ensaioFatia16s0612 ? { fatia_16s_sem_h3_0612: ensaioFatia16s0612 } : {}), // KINEO-FATIA-16S-SEM-H3-0612
         ...(ensaioAssinanteSemH3_0712 ? { assinante_sem_h3_0712: ensaioAssinanteSemH3_0712 } : {}), // KINEO-ASSINANTE-SEM-H3-0712
         ...(ensaioOmniMultiBloco0612 ? { omni_multibloco_0612: ensaioOmniMultiBloco0612 } : {}), // KINEO-OMNI-MULTIBLOCO-ROTA-0612
-        ...(hd1080_2412 && ensaioOmniMultiBloco0612 ? { hd_1080_2412: { resolucao: '1080p', custo_previsto_usd: custoEm1080_2412(ensaioOmniMultiBloco0612.custo.totalUsd, ensaioOmniMultiBloco0612.custo.totalSegundos, true) } } : {}), // KINEO-HD1080-2412
+        ...(hd1080_2412 && ensaioOmniMultiBloco0612 ? { hd_1080_2412: { resolucao: '1080p', creditos: cost, custo_previsto_usd: custoEm1080_2412(ensaioOmniMultiBloco0612.custo.totalUsd, ensaioOmniMultiBloco0612.custo.totalSegundos, true) } } : {}), // KINEO-HD1080-2412
         ...(ensaioOmniPagante35s0612 ? { omni_multibloco_pagante_35s_0612: ensaioOmniPagante35s0612 } : {}), // KINEO-OMNI-PAGANTE-35S-0612
         ...(ensaioHerancaPersonagem0612 ? { heranca_personagem_0612: ensaioHerancaPersonagem0612 } : {}), // KINEO-HERANCA-DO-PERSONAGEM-0612
         ...(ensaioCartoonDuasPortas0612 ? { cartoon_duas_portas_0612: ensaioCartoonDuasPortas0612 } : {}), // KINEO-CARTOON-DUAS-PORTAS-0612
@@ -10307,7 +10316,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, ...(despachoMultiBloco0612.shotAudit ? { acao_final: despachoMultiBloco0612.shotAudit } : {}), ...untimedAuditSummary(despachoMultiBloco0612.untimedSceneChecks), blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, ...(hd1080_2412 ? { resolucao: '1080p' } : {}) /* KINEO-HD1080-2412 */, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null /* KINEO-ESCRITA-EM-OBJETO-1112: planos com objeto, textos tirados, pedidos legíveis, pedido longo */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, ...(despachoMultiBloco0612.shotAudit ? { acao_final: despachoMultiBloco0612.shotAudit } : {}), ...untimedAuditSummary(despachoMultiBloco0612.untimedSceneChecks), blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, ...(despachoMultiBloco0612.resolucao ? { resolucao: despachoMultiBloco0612.resolucao } : {}) /* KINEO-HD1080-2412 — a que foi à fal */, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null /* KINEO-ESCRITA-EM-OBJETO-1112: planos com objeto, textos tirados, pedidos legíveis, pedido longo */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e

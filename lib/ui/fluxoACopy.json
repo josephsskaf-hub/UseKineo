@@ -72,7 +72,13 @@
     "You can close this page": "Puedes cerrar esta página",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Seguimos haciendo tu película de todos modos. Cuando esté lista, estará en tu Biblioteca y en un enlace que te enviaremos por correo. Si te quedas, se verá aquí mismo.",
     "Usually ready in {n}–{n} minutes.": "Suele estar lista en {n}–{n} minutos.",
-    "Most completed {n}-second films finish in under {n} minutes.": "La mayoría de las películas de {n} segundos terminan en menos de {n} minutos."
+    "Most completed {n}-second films finish in under {n} minutes.": "La mayoría de las películas de {n} segundos terminan en menos de {n} minutos.",
+    "Picture": "Imagen",
+    "Standard picture": "Imagen estándar",
+    "1080p picture": "Imagen 1080p",
+    "Sharper scenes": "Escenas más nítidas",
+    "{n} credits": "{n} créditos",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Para películas narradas de 30 a 60 s, verticales u horizontales."
   },
   "de": {
     "Idea": "Idee",
@@ -147,7 +153,13 @@
     "You can close this page": "Du kannst diese Seite schließen",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Wir machen deinen Film auch ohne dich weiter. Wenn er fertig ist, findest du ihn in deiner Bibliothek und über einen Link, den wir dir per E-Mail schicken. Wenn du bleibst, läuft er direkt hier.",
     "Usually ready in {n}–{n} minutes.": "Meist in {n}–{n} Minuten fertig.",
-    "Most completed {n}-second films finish in under {n} minutes.": "Die meisten Filme mit {n} Sekunden sind in unter {n} Minuten fertig."
+    "Most completed {n}-second films finish in under {n} minutes.": "Die meisten Filme mit {n} Sekunden sind in unter {n} Minuten fertig.",
+    "Picture": "Bild",
+    "Standard picture": "Standardbild",
+    "1080p picture": "1080p-Bild",
+    "Sharper scenes": "Schärfere Szenen",
+    "{n} credits": "{n} Credits",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Für erzählte Filme von 30 bis 60 s, im Hoch- oder Querformat."
   },
   "fr": {
     "Idea": "Idée",
@@ -222,7 +234,13 @@
     "You can close this page": "Vous pouvez fermer cette page",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Votre film continue de se faire dans tous les cas. Une fois prêt, il sera dans votre bibliothèque et dans un lien envoyé par e-mail. Si vous restez, il se lance ici même.",
     "Usually ready in {n}–{n} minutes.": "Généralement prêt en {n}–{n} minutes.",
-    "Most completed {n}-second films finish in under {n} minutes.": "La plupart des films de {n} secondes se terminent en moins de {n} minutes."
+    "Most completed {n}-second films finish in under {n} minutes.": "La plupart des films de {n} secondes se terminent en moins de {n} minutes.",
+    "Picture": "Image",
+    "Standard picture": "Image standard",
+    "1080p picture": "Image 1080p",
+    "Sharper scenes": "Scènes plus nettes",
+    "{n} credits": "{n} crédits",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Pour les films narrés de 30 à 60 s, en vertical ou en horizontal."
   },
   "it": {
     "Idea": "Idea",
@@ -297,7 +315,13 @@
     "You can close this page": "Puoi chiudere questa pagina",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Continuiamo a creare il tuo film in ogni caso. Quando è pronto, lo trovi nella tua libreria e in un link che ti mandiamo via email. Se resti, parte proprio qui.",
     "Usually ready in {n}–{n} minutes.": "Di solito è pronto in {n}–{n} minuti.",
-    "Most completed {n}-second films finish in under {n} minutes.": "La maggior parte dei film di {n} secondi finisce in meno di {n} minuti."
+    "Most completed {n}-second films finish in under {n} minutes.": "La maggior parte dei film di {n} secondi finisce in meno di {n} minuti.",
+    "Picture": "Immagine",
+    "Standard picture": "Immagine standard",
+    "1080p picture": "Immagine 1080p",
+    "Sharper scenes": "Scene più nitide",
+    "{n} credits": "{n} crediti",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Per film narrati da 30 a 60 s, verticali o orizzontali."
   },
   "ru": {
     "Idea": "Идея",
@@ -372,7 +396,13 @@
     "You can close this page": "Эту страницу можно закрыть",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Мы продолжим делать ваш фильм в любом случае. Когда он будет готов, вы найдёте его в библиотеке и по ссылке, которую мы пришлём на почту. Если останетесь, он откроется прямо здесь.",
     "Usually ready in {n}–{n} minutes.": "Обычно готово за {n}–{n} мин.",
-    "Most completed {n}-second films finish in under {n} minutes.": "Большинство фильмов на {n} с готовы меньше чем за {n} мин."
+    "Most completed {n}-second films finish in under {n} minutes.": "Большинство фильмов на {n} с готовы меньше чем за {n} мин.",
+    "Picture": "Изображение",
+    "Standard picture": "Обычное изображение",
+    "1080p picture": "Изображение 1080p",
+    "Sharper scenes": "Более чёткие сцены",
+    "{n} credits": "Кредиты: {n}",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Для фильмов с рассказчиком от 30 до 60 с, вертикальных или горизонтальных."
   },
   "he": {
     "Idea": "רעיון",
@@ -447,7 +477,13 @@
     "You can close this page": "אפשר לסגור את הדף הזה",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "נמשיך ליצור את הסרט שלכם בכל מקרה. כשיהיה מוכן, תמצאו אותו בספרייה שלכם ובקישור שנשלח אליכם במייל. אם תישארו, הוא יופיע ממש כאן.",
     "Usually ready in {n}–{n} minutes.": "בדרך כלל מוכן תוך {n}–{n} דקות.",
-    "Most completed {n}-second films finish in under {n} minutes.": "רוב הסרטים באורך {n} שניות מוכנים בפחות מ-{n} דקות."
+    "Most completed {n}-second films finish in under {n} minutes.": "רוב הסרטים באורך {n} שניות מוכנים בפחות מ-{n} דקות.",
+    "Picture": "תמונה",
+    "Standard picture": "תמונה רגילה",
+    "1080p picture": "תמונת 1080p",
+    "Sharper scenes": "סצנות חדות יותר",
+    "{n} credits": "{n} קרדיטים",
+    "For narrated films of 30 to 60 s, vertical or wide.": "לסרטים עם קריינות באורך 30 עד 60 שניות, לאורך או לרוחב."
   },
   "nl": {
     "Idea": "Idee",
@@ -522,7 +558,13 @@
     "You can close this page": "Je kunt deze pagina sluiten",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "We werken hoe dan ook door aan je film. Als hij klaar is, vind je hem in je bibliotheek en via een link die we je mailen. Blijf je hier, dan speelt hij op deze plek af.",
     "Usually ready in {n}–{n} minutes.": "Meestal klaar in {n}–{n} minuten.",
-    "Most completed {n}-second films finish in under {n} minutes.": "De meeste films van {n} seconden zijn binnen {n} minuten klaar."
+    "Most completed {n}-second films finish in under {n} minutes.": "De meeste films van {n} seconden zijn binnen {n} minuten klaar.",
+    "Picture": "Beeld",
+    "Standard picture": "Standaardbeeld",
+    "1080p picture": "1080p-beeld",
+    "Sharper scenes": "Scherpere scènes",
+    "{n} credits": "{n} credits",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Voor films met verteller van 30 tot 60 s, staand of liggend."
   },
   "pl": {
     "Idea": "Pomysł",
@@ -597,6 +639,12 @@
     "You can close this page": "Możesz zamknąć tę stronę",
     "We keep making your film either way. When it's ready, it will be in your Library and in a link we email you. If you stay, it plays right here.": "Tworzymy Twój film dalej, także bez Ciebie. Gdy będzie gotowy, znajdziesz go w swojej bibliotece i pod linkiem, który wyślemy e-mailem. Jeśli zostaniesz, pojawi się właśnie tutaj.",
     "Usually ready in {n}–{n} minutes.": "Zwykle gotowe w {n}–{n} min.",
-    "Most completed {n}-second films finish in under {n} minutes.": "Większość filmów {n}-sekundowych jest gotowa poniżej {n} min."
+    "Most completed {n}-second films finish in under {n} minutes.": "Większość filmów {n}-sekundowych jest gotowa poniżej {n} min.",
+    "Picture": "Obraz",
+    "Standard picture": "Obraz standardowy",
+    "1080p picture": "Obraz 1080p",
+    "Sharper scenes": "Ostrzejsze sceny",
+    "{n} credits": "Kredyty: {n}",
+    "For narrated films of 30 to 60 s, vertical or wide.": "Do filmów z narratorem od 30 do 60 s, w pionie lub poziomie."
   }
 }
