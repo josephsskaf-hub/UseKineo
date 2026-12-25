@@ -1,3 +1,4 @@
+import { semOrdemNeutra2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
 import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
@@ -114,7 +115,7 @@ const FICHAS_RE = [ORDEM_DO_PROTAGONISTA_RE, CLAUSULA_DA_FICHA_RE, LINHA_DA_FICH
 const limpa = (t: string) => t.replace(/\s{2,}/g, ' ').trim()
 /** O que o plano pede para a IMAGEM: o texto sem a ficha que o código pôs (e a sua linha de estilo), sem a linha da origem e sem fala entre aspas. */
 export function acaoDoPlano(prompt: string): string {
-  let t = String(prompt ?? '')
+  let t = semOrdemNeutra2512(String(prompt ?? '')) // KINEO-UMA-PESSOA-SO-2512
   for (const re of [...FICHAS_RE, ESTILO_DA_FICHA_RE, LINHA_DA_ORIGEM_RE]) t = t.replace(re, ' ')
   return limpa(t.replace(FALA_ENTRE_ASPAS_RE, ' '))
 }
