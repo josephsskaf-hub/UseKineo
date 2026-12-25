@@ -3,6 +3,7 @@
 // planos em que ele aparece, pelo kling/v4/reference-to-video (mesmo preço por segundo), levou a 7,3. Mapa: docs/filme-nota-9/OBRA-REFERENCIA-UNICA.md.
 // Puro: escolhe a referência a partir do snapshot de qualidade já pronto; o pedido é montado em lib/kling4Trial.ts (buildKling4ReferenciaUnicaInput).
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
+import { DISTANCIA_2512, menorSemNumero2512 } from '@/lib/cinematic/idadePresa2512'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { KLING4_REFERENCE_MODEL, kling4TrialClipTotal, type Kling4ReferenciaUnica } from '@/lib/kling4Trial'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2) — a lista de pessoas reais da casa
@@ -185,7 +186,21 @@ const MENOR_IDADE_2511 = new RegExp(SEM_LETRA_ANTES + MENOS_DE_18 + '(?:[\\s-]*(
 // [VOLTA 2 da revisora 52b12696, V4] as formas de idade que a 2ª trava não lia: "a man of 17", "a woman of seventeen", "Ana, 16, …" (o número sozinho entre
 // vírgulas), "looks about 15", "sweet sixteen", "15 anni / lat / yaşında / saal / jaar", e as palavras de criança em hindi, turco, italiano, polonês e holandês.
 // Falha fechada: "a mother of five" também barra (o filme sai sem referência, como ontem).
-const MAIS_NOVO_2511 = '(?:1[0-7]|[0-9]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
+// IDADE-NO-TEXTO-CRU-2512 [CEO 25/12: a limpeza de números apagava "Luna, 12, an elf"] — quantidade não é idade, e quem sabe disso é a própria regra, lendo o texto cru.
+// [volta do GPT 25/12: "A baker at only twelve opens a shop" passava, porque "opens" termina em s como "shells"] a exceção é uma LISTA FECHADA: só a coisa que se conta e que não é verbo
+// ("only three shells", "a box of seven cookies"), com no máximo dois adjetivos conhecidos no meio. Palavra fora da lista é idade. Depois de "at" ("at only twelve") nunca há exceção.
+const COISA_CONTADA_2512 = '(?:apples|bananas|berries|bottles|bricks|candles|carrots|cars|cats|chairs|chances|cherries|chickens|coins|cookies|cakes|crumbs|cupcakes|cups|customers|dollars|donuts|eggs|euros|dwarfs|feathers|feet|fingers|friends|frogs|grapes|hats|hours|ideas|inches|islands|kilometers|leaves|legs|lemons|' +
+  'meters|miles|minutes|mice|moons|muffins|nuts|oranges|pancakes|people|pies|pizzas|planets|players|potatoes|seconds|sentences|shells(?!\\s+(?!(?:in|on|from|left|and|under|for|to)(?!\\p{L}))\\p{L})|shoes|socks|songs|spoons|strawberries|sunflowers|teeth|tickets|toes|tomatoes|trees|umbrellas|wheels|windows|wings|words|(?:slices|boxes|pages|rooms|doors)\\s+(?:of|to|left)|days\\s+(?:left|to\\s+go)|weeks\\s+(?:left|to\\s+go)|blocks\\s+(?:away|left))(?!\\p{L})(?!\\s+(?:a|an|the|his|her|their|my|its|your|our|every|out|up)(?!\\p{L}))'
+const ADJETIVO_2512 = '(?:more|other|extra|little|small|tiny|big|huge|giant|short|long|new|old|good|bad|best|simple|magic|magical|golden|silver|red|blue|green|yellow|pink|purple|white|black|brown|orange|yummy|tasty|sweet|warm|cold|hot|fresh|wooden|shiny|round|different|perfect|delicious|lazy|sleepy|happy|sad|silly|funny|lovely|cute)'
+const SEM_AT_2512 = '(?<!(?<!\\p{L})at\\s+(?:only|just|barely|almost|nearly|still)\\s+)'
+/** Olha para a frente, no número: é a quantidade de uma coisa? */
+const E_QUANTIDADE_2512 = SEM_AT_2512 + '(?:(?:\\p{L}+|[0-9]{1,2})\\s+(?:(?:hundred|thousand|million)(?!\\p{L})|(?:' + ADJETIVO_2512 + '\\s+){0,2}' + COISA_CONTADA_2512 + ')|\\p{L}+' + DISTANCIA_2512 + '|[0-9]{1,2}' + DISTANCIA_2512 + ')'
+// "just one yummy cookie", "only one way out": depois de "one" vem uma coisa no singular. Conjunção, preposição, pronome, tempo, gerúndio e verbo ("one opens", "one baked") continuam idade
+const NAO_E_COISA_2512 = '(?:and|but|or|so|yet|when|while|who|with|in|at|on|by|to|of|as|if|because|today|tomorrow|now|already|soon|again|this|a|an|the|my|our|your|their|he|she|they|it|his|her|was|not|years?|yrs?|months?|weeks?|days?(?=[\\s-]*old)|\\p{L}*(?:ing|ed)|\\p{L}*[^s\\s]s)(?!\\p{L})'
+const UM_SO_2512 = '(?!' + SEM_AT_2512 + 'one\\s+(?!' + NAO_E_COISA_2512 + ')\\p{L})'
+const QUANTIDADE_2512 = UM_SO_2512 + '(?!' + E_QUANTIDADE_2512 + ')'
+const DEPOIS_DE_VIRAR_2512 = '(?<=(?:turned|turning|turns|not\\s+yet)\\s+)' // "turned twelve minutes ago": depois de virar, nunca é quantidade
+const MAIS_NOVO_2511 = QUANTIDADE_2512 /* "a box of seven cookies" */ + '(?:1[0-7]|[0-9]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
 const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + 'of\\s+' + MAIS_NOVO_2511 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + 'looks?\\s+(?:(?:about|around|like|maybe|roughly|barely|only)\\s+)?' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + '(?:sweet\\s+sixteen|quincea[ñn]era)' + SEM_LETRA_DEPOIS +
@@ -196,7 +211,7 @@ const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + 'of\\s+' + MAIS_NOVO_2511
 // vírgulas ("Ana, a woman, sixteen"), o número entre travessões ("— 15 —"), e os sinais de escola/criança "school uniform" e "braces".
 const POR_EXTENSO_MENOR_2511 = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
 const UNIDADE_CURTA_2611 = '(?:months?|mos?|weeks?|wks?|days?)(?![\\p{L}])' // [V7] idade de bebê: meses, semanas, dias
-const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:turned|turning|turns|barely|only|just|almost|nearly|not\\s+yet|still)\\s+' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
+const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:(?:turned|turning|turns|barely|only|just|almost|nearly|not\\s+yet|still)\\s+(?:' + DEPOIS_DE_VIRAR_2512 + '|' + QUANTIDADE_2512 + ')|(?:merely|scarcely|a\\s+mere)\\s+)' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + 'pass(?:es|ed)?\\s+(?:for|as)\\s+(?:a\\s+)?' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|(?:^|,)\\s*' + POR_EXTENSO_MENOR_2511 + '\\s*(?=[,.;]|$)' +
   '|[—–]\\s*(?:1[0-7]|[0-9]|' + POR_EXTENSO_MENOR_2511 + ')\\s*[—–]' +
@@ -206,7 +221,7 @@ const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:turned|turning|tur
   '|' + SEM_LETRA_ANTES + '(?:aged?|age)\\s+[0-9]{1,3}[\\s-]*' + UNIDADE_CURTA_2611, 'iu')
 export function textoDizMenor2511(texto: unknown): boolean {
   const t = typeof texto === 'string' ? texto : ''
-  return MENOR_PALAVRA_2511.test(t) || MENOR_ALEMAO_2511.test(t) || MENOR_IDADE_2511.test(t) || MENOR_FORMAS_2511.test(t) || MENOR_FORMAS_V5_2511.test(t)
+  return MENOR_PALAVRA_2511.test(t) || MENOR_ALEMAO_2511.test(t) || MENOR_IDADE_2511.test(t) || MENOR_FORMAS_2511.test(t) || MENOR_FORMAS_V5_2511.test(t) || menorSemNumero2512(t)
 }
 /** [V5] texto em escrita que não é latina (cirílico, árabe, devanágari, CJK…): a lista não a conhece, então barra (falha fechada). */
 export function escritaNaoLatina2511(texto: unknown): boolean {
