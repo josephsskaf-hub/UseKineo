@@ -93,6 +93,12 @@ html .kineo-admin-theme.admin-porcelain.adm-solo { display:block; background:#05
 .pn-gente :is(small,time) { color:var(--soft); font-size:13.5px }
 .pn-gente time { text-align:right }
 .pn-gente .pn-pagando>i { background:var(--luz) }
+.pn-ultimas { margin-top:14px!important }
+.pn-ultimas li { grid-template-columns:9px minmax(0,1fr) minmax(0,1.9fr) 84px }
+.pn-ultimas li>div:nth-of-type(2) b { display:block; font-size:14.5px; font-weight:600; line-height:1.4; text-wrap:pretty }
+.pn-ultimas li:not(.pn-saiu) time { color:var(--bom); font-weight:700 }
+.pn-ultimas [data-nossa] :is(a,b) { opacity:.72 }
+.pn-mais { min-height:44px; padding:0; border:0; background:none; color:var(--luz); font:inherit; font-weight:600; cursor:pointer }
 .pn-gente .pn-saiu :is(a,b) { color:var(--soft) }
 .pn-gente :is(.pn-pagando,.pn-pagou) { border:0; border-radius:18px; margin:0 -16px 8px; padding:13px 16px; background:rgba(143,212,220,.14) }
 .pn-gente .pn-pagou { background:rgba(61,220,132,.16) }

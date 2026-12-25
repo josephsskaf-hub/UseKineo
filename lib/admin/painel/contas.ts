@@ -187,8 +187,8 @@ export function maiorPerda(p: Periodo): string | null {
 export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; ultimaVenda: string | null; vendas7: number }
 
 /** CARTAO-RECUSADO-2512 — a recusa vale enquanto não vier um pagamento depois dela. */
-export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at: string | null }[], pagos: readonly { user_id: string | null; created_at: string | null }[]): Set<string> {
-  const ultimo = (lista: readonly { user_id: string | null; created_at: string | null }[]) => {
+export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at?: string | null }[], pagos: readonly { user_id: string | null; created_at?: string | null }[]): Set<string> {
+  const ultimo = (lista: readonly { user_id: string | null; created_at?: string | null }[]) => {
     const m = new Map<string, number>()
     for (const e of lista) if (e.user_id && e.created_at) m.set(e.user_id, Math.max(m.get(e.user_id) ?? 0, Date.parse(e.created_at)))
     return m

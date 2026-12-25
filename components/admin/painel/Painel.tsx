@@ -9,6 +9,7 @@ import {
   type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
 import Agora, { AGORA_CADA_MS } from './Agora'
+import Ultimas, { ULTIMAS_CADA_MS } from './Ultimas'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
 import './painel.css'
@@ -34,7 +35,7 @@ function Atraso({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
   </p>
 }
 
-const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
+const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['ultimas', 'Últimas'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
 
 function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }) {
   const [aba, setAba] = useState('hoje')
@@ -197,7 +198,7 @@ export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
-  const agora = useBloco('agora', AGORA_CADA_MS)
+  const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS)
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
@@ -252,6 +253,13 @@ export default function Painel() {
         <p className="pn-nota">Sinal nos últimos 5 minutos. Atualiza sozinho a cada 10 segundos.</p>
         {agora.dados ? <Agora q={agora.dados} /> : !agora.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={150} /></div>}
         <Atraso bloco={agora} />
+      </section>
+
+      <section className="pn-bl pn-agora" id="ultimas" aria-busy={!ultimas.dados && !ultimas.falhou}>
+        <h2>Últimas contas no site</h2>
+        <p className="pn-nota">Quem entrou nas últimas 24 horas e por onde passou na última visita. Bolinha verde: online agora. As nossas contas aparecem marcadas e não contam nos números.</p>
+        {ultimas.dados ? <Ultimas q={ultimas.dados} /> : !ultimas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={260} /></div>}
+        <Atraso bloco={ultimas} />
       </section>
 
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>

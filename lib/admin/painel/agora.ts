@@ -61,15 +61,27 @@ const FEZ: Record<string, string> = {
   pricing_view: 'Olhou os planos', kids_cartoon_plans_viewed: 'Olhou os planos', upgrade_modal_opened: 'Abriu os planos', pricing_plan_selected: 'Escolheu um plano',
   checkout_cta_clicked: 'Tocou em comprar', kids_cartoon_checkout_clicked: 'Tocou em comprar', affiliate_apply_succeeded: 'Entrou nos afiliados',
 }
-const fraseDe = (nome: string) => (Object.hasOwn(FEZ, nome) ? FEZ[nome] : ehOferta(nome) ? 'Viu uma oferta' : null)
+export const fraseDe = (nome: string) => (Object.hasOwn(FEZ, nome) ? FEZ[nome] : ehOferta(nome) ? 'Viu uma oferta' : null)
 
 const PLANOS: Record<string, string> = { starter: 'Starter', basic: 'Creator', creator: 'Creator', pro: 'Studio', studio: 'Studio' }
 const planoDe = (a: AvisoDePagamento) => (a.film_complete_id ? 'Filme completo' : PLANOS[a.tier ?? ''] ?? null)
 
-const ESCONDEU = 'visit_tab_hidden'
-const DA_ABA = new Set(['visit_page_seen', 'visit_active_heartbeat', ESCONDEU])
-const FORA = /^\/(?:admin|api|auth|_next)(?:\/|$)/
+export const ESCONDEU = 'visit_tab_hidden'
+export const DA_ABA = new Set(['visit_page_seen', 'visit_active_heartbeat', ESCONDEU])
+export const FORA = /^\/(?:admin|api|auth|_next)(?:\/|$)/
 const ms = (quando: string) => Date.parse(quando)
+
+/** A abertura mais nova do pagamento de uma pessoa e o que veio depois dela. */
+function pagamentoComSessao(avisos: AvisoDePagamento[]): (PagamentoAgora & { sessao: string | null }) | null {
+  const lista = [...avisos].sort((a, b) => ms(b.created_at) - ms(a.created_at)), abriu = lista.find(ehPagamentoAberto), pagou = lista.find(a => a.name === 'payment_success'), base = abriu ?? pagou
+  if (!base) return null
+  const voltou = lista.find(a => a.name === 'checkout_cancelled' && ms(a.created_at) >= ms(base.created_at))
+  return { estado: pagou ? 'pagou' : voltou ? 'voltou' : 'aberto', em: ms((pagou ?? voltou ?? base).created_at), plano: planoDe(base), sessao: base.session_id }
+}
+export function pagamentoDe(avisos: AvisoDePagamento[]): PagamentoAgora | null {
+  const p = pagamentoComSessao(avisos)
+  return p && { estado: p.estado, em: p.em, plano: p.plano }
+}
 const maisNovo = <T extends { created_at: string }>(a: T, b: T) => ms(b.created_at) - ms(a.created_at)
 
 function porChave<T>(linhas: T[], chave: (l: T) => string | null): Map<string, T[]> {
@@ -103,11 +115,8 @@ export function montarAgora(agora: number, dados: {
   const quem = (a: AvisoDePagamento) => a.user_id ?? (a.session_id ? 's:' + a.session_id : 'a:' + a.id)
   const pagamentos = new Map<string, PagamentoAgora & { sessao: string | null }>()
   for (const [chave, lista] of porChave(avisos.filter(a => !(a.user_id ? !perfis.has(a.user_id) : deFora.has(a.session_id ?? ''))), quem)) {
-    const abriu = lista.find(ehPagamentoAberto), pagou = lista.find(a => a.name === 'payment_success'), base = abriu ?? pagou
-    if (!base) continue
-    const voltou = lista.find(a => a.name === 'checkout_cancelled' && ms(a.created_at) >= ms(base.created_at))
-    const estado = pagou ? 'pagou' : voltou ? 'voltou' : 'aberto'
-    pagamentos.set(chave, { estado, em: ms((pagou ?? voltou ?? base).created_at), plano: planoDe(base), sessao: base.session_id })
+    const p = pagamentoComSessao(lista)
+    if (p) pagamentos.set(chave, p)
   }
 
   const pessoas: PessoaAgora[] = dados.perfis.flatMap(p => {
