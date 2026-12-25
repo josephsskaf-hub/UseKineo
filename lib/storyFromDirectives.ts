@@ -110,6 +110,14 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
 
 /** Mínimo de palavras de história para valer a nova tentativa (menos que isso não é história, é rótulo). */
 export const HISTORIA_MIN_WORDS = 6
+/**
+ * KINEO-HISTORIA-INTEIRA-2512 — a parte do texto da pessoa que a limpeza tem de deixar para o resto ainda ser "a história". O texto longo chega ao escritor numa linha só,
+ * dentro da nossa ordem de condensar: a linha tem "9:16" no meio, saía inteira, sobrava só a ordem, e o escritor inventava outro assunto. Aqui a ordem não conta como texto
+ * da pessoa, e abaixo desta parte vai o texto inteiro. Nos resgates que deram certo em 60 dias, a menor sobra foi 0,37.
+ */
+export const HISTORIA_MIN_PARTE_2512 = 0.3
+/** O embrulho de lib/meta95/ideiaNoEscritor e lib/escritorCondensa: a ordem na primeira linha e o texto da pessoa entre colchetes. */
+const NOSSA_ORDEM_DE_CONDENSAR_2512 = /^Condense this whole story[^\n]*:\s*\n\[([\s\S]+)\]$/
 
 export type DecisaoNovaTentativa =
   | { tentar: true; story: string; removedLines: number; strippedMarkers: number; words: number }
@@ -117,9 +125,10 @@ export type DecisaoNovaTentativa =
 
 /** Vale tentar de novo só com a história? Só se havia diretiva/marcador para tirar e sobrou história de verdade. */
 export function decidirNovaTentativaDoRoteiro(texto: string | null | undefined): DecisaoNovaTentativa {
-  const h = historiaSemDiretivas(texto)
+  const daPessoa = NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto
+  const h = historiaSemDiretivas(daPessoa)
   if (!h.changed || (h.removedLines === 0 && h.strippedMarkers === 0)) return { tentar: false, motivo: 'no_directives', removedLines: h.removedLines, words: h.words }
-  if (h.words < HISTORIA_MIN_WORDS) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
+  if (h.words < HISTORIA_MIN_WORDS || h.words < contarPalavras(String(daPessoa ?? '')) * HISTORIA_MIN_PARTE_2512) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
   return { tentar: true, story: h.story, removedLines: h.removedLines, strippedMarkers: h.strippedMarkers, words: h.words }
 }
 
