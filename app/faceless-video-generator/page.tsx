@@ -1,4 +1,6 @@
 import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
+import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import type { CSSProperties } from 'react'
 import type { Metadata } from 'next'
 import YouTubeShortsPolicies from '@/components/seo/YouTubeShortsPolicies'
@@ -134,7 +136,9 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+    <main className="pinta-faceless" data-pintura="casa" style={{ minHeight: '100vh', background: '#000', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif' }}>
+      <style dangerouslySetInnerHTML={{ __html: PINTURA_DA_CASA_CSS }} />
+      <PaginaClaraTopo conta />
       <FilmBreadcrumb name="Faceless video generator" path="/faceless-video-generator" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd).replace(/</g, '\\u003c') }} />
@@ -142,7 +146,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '64px 20px 88px' }}>
         <AffiliateLandingContext context={partnerContext} targetId={FORM_ID} />
-        <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
+        <span className="pinta-selo" style={{ display: 'inline-block', fontSize: 12, fontWeight: 850, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#2997ff', border: '1px solid rgba(41,151,255,0.4)', background: 'rgba(41,151,255,0.12)', borderRadius: 999, padding: '6px 12px' }}>
           Faceless video generator
         </span>
         <h1 style={{ maxWidth: 760, fontSize: 'clamp(2rem, 5.2vw, 3rem)', fontWeight: 900, lineHeight: 1.08, margin: '18px 0 0' }}>
@@ -185,7 +189,7 @@ export default function FacelessVideoGeneratorPage({ searchParams }: { searchPar
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', margin: heroV2 ? '16px 0 0' : '26px 0 0' }}>
           {!heroV2 && (
-            <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
+            <OrganicCtaLink href={`#${FORM_ID}`} source={CAMPAIGN} placement="hero" className="pinta-botao" style={{ background: '#f5f5f7', color: '#000', fontWeight: 850, padding: '14px 26px', borderRadius: 980, textDecoration: 'none' }}>
               Generate a faceless video
             </OrganicCtaLink>
           )}

@@ -1,4 +1,5 @@
 import FilmBreadcrumb from '@/components/seo/FilmBreadcrumb'
+import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 // KINEO-BEBE-QUE-FALA-2010 — as páginas públicas do "AI Kids Cartoon Stories": /ai-kids-cartoon-videos (EN) e
 // /desenho-infantil-3d-com-ia (PT, hreflang nos dois). Mesma linguagem das páginas do UGC (UGC_PAGE_CSS de components/ugc/UgcPages.tsx):
@@ -192,8 +193,8 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
   const howToLd = { '@context': 'https://schema.org', '@type': 'HowTo', name: c.h1, step: c.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body, url: `${PAGINAS_KIDS_BASE}${path}#how` })) }
   const cssBase = UGC_PAGE_CSS + HOME_KIDS_CARD_CSS + CARTOON_CITATION_CSS + '\n.kug-language{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--text)}'
   return (
-    <main className="kug" lang={pt ? 'pt-BR' : 'en'} data-paginas-kids={PAGINAS_KIDS_MARK}>
-      <style dangerouslySetInnerHTML={{ __html: isSiteNovoPublicSeoActive() ? cssBase + '\n' + SEO_LUZ_STYLE_CSS : cssBase }} />
+    <main className="kug" data-pintura="casa" lang={pt ? 'pt-BR' : 'en'} data-paginas-kids={PAGINAS_KIDS_MARK}>
+      <style dangerouslySetInnerHTML={{ __html: isSiteNovoPublicSeoActive() ? cssBase + '\n' + SEO_LUZ_STYLE_CSS + PINTURA_DA_CASA_CSS : cssBase + PINTURA_DA_CASA_CSS }} />
       <FilmBreadcrumb name={c.h1} path={path} />
       {ld(faqLd)}{ld(howToLd)}
       <PublicSiteHeader currentPath={path} />
