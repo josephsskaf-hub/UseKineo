@@ -46,6 +46,22 @@ export function estaNascendo(row: ClaimLida, agoraMs: number): boolean {
   return (status === 'pending' || status === 'done') && Number.isFinite(idade) && idade < JANELA_NASCENDO_MS
 }
 
+/** A falha mais nova de cada geração. Falha que não diz de qual filme é (quase todas vêm da tela, antes de haver filme) não derruba nenhum. */
+function falhasPorGeracao(falhas: readonly ClaimLida[]): Map<string, number> {
+  const falhaDe = new Map<string, number>()
+  for (const f of falhas) {
+    const g = meta(f).generation_id
+    const t = quando(f)
+    if (typeof g === 'string' && g && Number.isFinite(t)) falhaDe.set(g, Math.max(t, falhaDe.get(g) ?? -Infinity))
+  }
+  return falhaDe
+}
+
+/** PAREDE-NASCENDO-2512 — ESTE filme falhou depois de nascer? A falha de outro filme da mesma conta não conta. */
+export function geracaoMorreu(row: ClaimLida, falhas: readonly ClaimLida[]): boolean {
+  return (falhasPorGeracao(falhas).get(idDa(row)) ?? -Infinity) > quando(row)
+}
+
 export function filmesEmVooDasClaims(input: {
   compose: readonly ClaimLida[]
   cinematic: readonly ClaimLida[]
@@ -55,13 +71,7 @@ export function filmesEmVooDasClaims(input: {
 }): FilmeEmVooLido[] {
   const agoraMs = input.agoraMs ?? Date.now()
   const prontos = new Set(input.renderIdsProntos)
-  // a falha mais nova de cada geração
-  const falhaDe = new Map<string, number>()
-  for (const f of input.falhas) {
-    const g = meta(f).generation_id
-    const t = quando(f)
-    if (typeof g === 'string' && g && Number.isFinite(t)) falhaDe.set(g, Math.max(t, falhaDe.get(g) ?? -Infinity))
-  }
+  const falhaDe = falhasPorGeracao(input.falhas)
   const morreu = (id: string, nasceu: number) => (falhaDe.get(id) ?? -Infinity) > nasceu
 
   // o filme nasce na claim das cenas; a montagem vem depois. "Started N min ago" conta do nascimento.

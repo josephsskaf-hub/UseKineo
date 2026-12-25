@@ -205,7 +205,7 @@ export default function ActiveRenderPill() {
         }
         // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme: para quem olha, ele já está sendo feito. Sem id: leva à Library, como todo filme no motor.
         const comecouEmMs = data && data.state !== 'rendering' && data.state !== 'failed' && typeof data.starting_at === 'string' ? Date.parse(data.starting_at) : NaN
-        if (Number.isFinite(comecouEmMs)) next = { state: 'rendering', renderId: null, resumable: false, startedAtMs: comecouEmMs }
+        if (Number.isFinite(comecouEmMs) && !(data?.state === 'completed' && Date.parse(String(data.completed_at)) > comecouEmMs)) next = { state: 'rendering', renderId: null, resumable: false, startedAtMs: comecouEmMs }
         setProbe(next)
         setTick(Date.now())
       } catch {

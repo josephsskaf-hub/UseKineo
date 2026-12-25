@@ -6,7 +6,7 @@ import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH } from '@/lib/cinematic/cla
 import { readVerifiedQualityRejection } from '@/lib/cinematic/qualityRejection'
 import { readVerifiedSceneRetryHold } from '@/lib/cinematic/sceneRetry'
 import { activeRenderDuration } from '@/lib/standardDurations'
-import { estaNascendo } from '@/lib/renders/emVoo0912'
+import { estaNascendo, geracaoMorreu } from '@/lib/renders/emVoo0912'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-RESUME-RENDER-2026-08-04 — READ-ONLY probe: "what is the truth about
@@ -172,7 +172,7 @@ export async function GET() {
       .eq('name', 'generation_stage_error')
       .gte('created_at', since)
       .order('created_at', { ascending: false })
-      .limit(1)
+      .limit(20) // a primeira é a mais nova, como antes; as outras dizem se ESTE filme falhou (PAREDE-NASCENDO-2512)
     if (failureResult.error) {
       console.warn('[compose/active] failure lookup failed:', failureResult.error.message)
     }
@@ -190,8 +190,16 @@ export async function GET() {
     // na tentativa 1 e recomecou continua vendo 'rendering' na tentativa 2.
     const diedAfter = (claimAtMs: number) =>
       Number.isFinite(failureAt) && Number.isFinite(claimAtMs) && failureAt > claimAtMs
+    // PAREDE-NASCENDO-2512 — a claim `pending`/`done` já se resolveu em segundos; hoje o servidor leva 46 s na mediana e até 148 s para confirmar o filme. Nesse
+    // intervalo a resposta era 'none', e quem voltava à tela via os planos no meio do próprio filme. O `state` não muda: quem religa um render ou trava um
+    // segundo pedido decide como antes. Só se acrescenta que há um filme começando; quem lê é a parede de planos e a pílula do filme em andamento. Vale o que é
+    // deste filme: nem a falha nem a entrega de outro filme da conta tira o aviso, e é a mesma regra da Library, para onde a pessoa vai.
+    const nascendo = cinematicResult.error || !Array.isArray(cinematicResult.data) ? undefined
+      : cinematicResult.data.find((row) => estaNascendo(row, Date.now()) && !geracaoMorreu(row, failureRows ?? []))
+    const comecando = nascendo ? { starting_at: nascendo.created_at } : {}
     const deadRenderResponse = (claimAt: unknown) =>
       NextResponse.json({
+        ...comecando,
         state: 'failed',
         render_id: null,
         resumable: false,
@@ -256,6 +264,7 @@ export async function GET() {
         })
         if (rejection) {
           return NextResponse.json({
+            ...comecando,
             state: 'failed', render_id: null, resumable: false,
             started_at: activeClaim.created_at, failed_at: null,
             qualityCheckFailed: true, generationId: activeClaim.session_id,
@@ -274,7 +283,7 @@ export async function GET() {
           const elapsed = Date.now() - Date.parse(retry.startedAt)
           const submitting = retry.phase === 'submitting' && elapsed >= 0 && elapsed < 120_000
           return NextResponse.json({
-            ...retry, state: submitting ? 'rendering' : 'failed', render_id: null, resumable: false,
+            ...comecando, ...retry, state: submitting ? 'rendering' : 'failed', render_id: null, resumable: false,
             started_at: retry.startedAt, failed_at: null, stage: 'ai_scenes',
             sceneRetryPending: true, supportPending: !submitting,
             message: submitting ? 'A scene retry is being submitted.' : 'A scene retry needs confirmation before another attempt.',
@@ -342,15 +351,6 @@ export async function GET() {
     } else if (cinematicResult.error) {
       console.warn('[compose/active] cinematic claim lookup failed:', cinematicResult.error.message)
     }
-
-    // PAREDE-NASCENDO-2512 — a claim `pending`/`done` já se resolveu em segundos; hoje o servidor leva 46 s na mediana e até 148 s para confirmar o filme. Nesse
-    // intervalo a resposta era 'none', e quem voltava à tela via os planos no meio do próprio filme. O `state` não muda: quem religa um render ou trava um
-    // segundo pedido decide como antes. Só se acrescenta que há um filme começando; quem lê é a parede de planos e a pílula do filme em andamento.
-    const nascendo = cinematicResult.error || !Array.isArray(cinematicResult.data) ? undefined : cinematicResult.data.find((row) => {
-      const em = Date.parse(String(row.created_at ?? ''))
-      return estaNascendo(row, Date.now()) && (!recentVideo || em > recentVideoAt) && !diedAfter(em)
-    })
-    const comecando = nascendo ? { starting_at: nascendo.created_at } : {}
 
     if (recentVideo && typeof recentVideo.video_url === 'string' && recentVideo.video_url) {
       return NextResponse.json({
