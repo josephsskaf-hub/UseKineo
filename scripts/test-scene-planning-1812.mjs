@@ -172,6 +172,25 @@ for (const troca of [s=>{s.aiEngine='kling'},s=>{s.duration=30},s=>{s.selectedFo
   r[0].resolve(ok()); await gate
   assert.equal(s.loading,false); assert.equal(boundary.length,1); assert.ok(boundary[0])
 }
+// Analysed without a plan and then switched to Fast Mode: that mode searches footage by the plan and carries the person's own clips in it, so the plan is requested before the call.
+for (const clipes of [[],['clip']]) {
+  const {h,s,requests:r,boundary}=world(15)
+  s.semPlano=true;s.currentUserIdRef.current='a'
+  await h.begin(start); assert.equal(r.length,0)
+  s.mode='fast'; s.selectedFootageIds=clipes
+  const gate=h.fast(); await next()
+  assert.equal(r.length,1,'late plan in fast mode'); assert.equal(r[0].url,'/api/generate-broll-plan'); assert.equal(s.loading,true); assert.equal(boundary.length,0)
+  r[0].resolve(ok()); await gate
+  assert.equal(s.loading,false); assert.equal(boundary.length,1); assert.ok(boundary[0])
+}
+// Fast Mode with nothing skipped asks for nothing new, and a reset forgets that the plan was skipped.
+for (const pulou of [false,true]) {
+  const {h,s,requests:r,boundary}=world(15)
+  s.semPlano=true;s.brollPlan=null
+  if(pulou){ await h.begin(start); assert.equal(s.planSkippedRef.current,true); h.cancelScenePlanning(); assert.equal(s.planSkippedRef.current,false) }
+  s.mode='fast'; await h.fast()
+  assert.equal(r.length,0); assert.deepEqual(boundary,[null])
+}
 for (const muda of [s=>{s.selectedFootageIds=['clip']},s=>{s.aiEngine='kling'},s=>{s.alvoAnalise=30},s=>{s.mode='creator'}]) {
   const {h,s,requests:r}=world(15)
   s.semPlano=true; muda(s)
@@ -266,7 +285,7 @@ for (const seconds of [15,30,35,45,60]) {
     verify()
   }
 }
-assert.equal(tests,89)
+assert.equal(tests,93)
 console.log('PASS',tests,'bounded scene planning and dispatch guard cases across five durations')
 for(const key of ['stalled','reader','503','error','degraded','malformed','array','badDegraded','active','completed','none','failed']) {
   const {h,s,tick,requests:r,boundary,verify}=world()
