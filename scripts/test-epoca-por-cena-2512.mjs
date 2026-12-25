@@ -29,6 +29,11 @@ const PEDIDOS = {
   'ano seguido de gente, e o "naquele tempo"': [P(['village', 'In 1518, people danced.'], ['alley', 'In 1942 people hid.'], ['modern city', 'Now it is quiet.'], ['alley at night', 'Back then, nobody slept.'], ['actual ship deck', 'The ship sank in 1912.']), ['1518', '1942', H, '1942', '1912']],
   'actual em inglês não é hoje': [P(['ship', 'In 1912, a ship sank.'], ['actual ship deck', 'The deck was silent.'], ['museum today', 'It is a museum.']), ['1912', '1912', H]],
   'antes de Cristo': [P(['roman senate', 'In 44 BC, a leader fell.'], ['ruins today', 'Cats sleep there now.']), ['44 BC', H]],
+  ...Object.fromEntries(Object.entries({ de: 'Heute steht sie im Schaufenster.', it: 'Oggi è in una vetrina.', nl: 'Vandaag staat hij in een etalage.', pl: 'Dziś stoi na wystawie.', pl2: 'Dzisiaj stoi na wystawie.', ru: 'Сегодня они стоят в витрине.', he: 'היום הוא עומד בחלון.', tr: 'Bugün bir vitrinde duruyor.' })
+    .map(([k, fala]) => ['hoje em ' + k, [P(['crowded street in 1961', 'Tick.'], ['shop window', fala]), ['1961', H]]])),
+  'a palavra que só começa por hoje': [P(['crowded street in 1961', 'Tick.'], ['train', 'Bugünkü tren geç kaldı.'], ['train', 'Heutige Züge fahren schneller.']), ['1961', '1961', '1961']],
+  'esta noite não é hoje': [P(['clock', 'In 1961, the clock stopped.'], ['room', 'Heute Nacht schläft niemand.']), ['1961', '1961']],
+  'o primeiro dia, em hebraico, não é hoje': [P(['clock', 'In 1961, the clock stopped.'], ['room', 'היום הראשון היה ארוך.']), ['1961', '1961']],
   'ano de 2010 em diante é hoje': [P(['desert dig', 'In 1925, a tomb was opened.'], ['laboratory', 'In 2016, scientists tested the blade.']), ['1925', H]],
   'século e ano do mesmo filme': [P(['19th-century barn', 'It started small.'], ['burning street', 'On October 8, 1871, the city burned.'], ['modern skyline', 'It was rebuilt.']), ['1871', '1871', H]],
   'português e russo': [P(['praça antiga', 'Em 1822, a praça estava cheia.'], ['bandeira', '«1917. Империя рушится»'], ['praça', '25 декабря 1991 года.']), ['1822', '1917', '1991']],
@@ -145,6 +150,8 @@ const contra = [
   [MOD, ".replace(DESDE, ' ')", ''],
   [MOD, '.replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)', ''],
   [MOD, 'else if (NAQUELE_TEMPO.test(f.texto)) atual = ultima; ', ''],
+  [MOD, '|heutzutage|${HOJE_EM_OUTRAS})', '|heutzutage)'], // CEO: "Heute" herdava 1961
+  [MOD, '(?!\\\\s+(?:nacht|abend|morgen|früh|vor)(?!\\\\p{L}))', ''],
   [MOD, '|hoy|actualmente|', '|hoy|actual|actualmente|'],
   [MOD, 'filter((f) => f.item).length >= 2', 'filter((f) => f.item).length >= 99'],
   [MOD, 'for (const f of frases) f.data = fina(f.data)', ''],

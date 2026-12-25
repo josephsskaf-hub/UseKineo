@@ -17,12 +17,14 @@ const MES_E_ANO = new RegExp(`(?<![\\p{L}])(?:${MES})(?:\\s+\\d{1,2}(?:st|nd|rd|
 const ANO_ABRE_A_FRASE = /(?:^|[.!?…:;«“"(\n])\s*((?:1\d|20)\d{2})(?=\s*(?:[.,:;!»”")—–-]|год|г\.|$))/iu
 /** "closed since 1963" diz há quanto tempo, não quando a cena acontece. */
 const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit)\s+(?:(?:the|o|el|en|em|early|late)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
-const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute)(?![\p{L}])/iu
+const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute|heutzutage|oggi|vandaag|dziś|dzisiaj|сегодня|bugün|günümüzde|כיום)(?![\p{L}])/iu
 /** "Back then…" depois de uma cena de hoje: volta para a última data. */
 const NAQUELE_TEMPO = /(?<![\p{L}])(?:back then|at th(?:e|at) time|in those days|in that era|naquela época|naquele tempo|naqueles dias|en aquella época|en aquel(?:los)? (?:entonces|tiempos?|días)|à (?:l['’]|cette )époque|damals)(?![\p{L}])/iu
 /** "In 1518, people danced": o leitor de quantidade lia "1518, people" como medida. */
 const ANO_E_GENTE = /(?<![\p{L}\p{N}$€£.,])((?:1\d|20)\d{2}),\s+(?=\p{L})|(?<=(?<![\p{L}])(?:in|em|en) )((?:1\d|20)\d{2})\s+(?=(?:people|pessoas|personas)(?![\p{L}]))/giu
-const HOJE_NA_FALA = /(?:^|[.!?…]["”']?\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage)(?![\p{L}'’])/iu
+/** "Heute Nacht", "heute vor 60 Jahren", "сегодня ночью" e "היום הראשון" (o primeiro dia) não dizem que a cena é de hoje. */
+const HOJE_EM_OUTRAS = 'heute(?!\\s+(?:nacht|abend|morgen|früh|vor)(?!\\p{L}))|oggi(?:giorno)?|al giorno d[\'’]oggi|vandaag(?: de dag)?|tegenwoordig|(?:dziś|dzisiaj)(?!\\s+(?:w nocy|wieczorem|rano)(?!\\p{L}))|obecnie|сегодня(?!\\s+(?:ночью|вечером|утром)(?!\\p{L}))|в наши дни|bugün(?!\\s+(?:gece|akşam|sabah)(?!\\p{L}))|günümüzde|היום(?!\\s+(?:שבו|הראשון|האחרון|ההוא)(?!\\p{L}))|כיום'
+const HOJE_NA_FALA = new RegExp(`(?:^|[.!?…]["”']?\\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage|${HOJE_EM_OUTRAS})(?![\\p{L}'’])`, 'iu')
 
 function leData(texto: string): string {
   const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ').replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)
