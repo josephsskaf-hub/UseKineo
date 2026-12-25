@@ -47,6 +47,8 @@ import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from 
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
+import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro'
 import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 
@@ -133,6 +135,8 @@ export interface CaixaNaMoldura {
   dica?: string | null
   /** KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — a MESMA leitura de /api/credits que a linha do filme grátis; true só com prova de plano pago. */
   contaPaga: boolean
+  /** KINEO-HD1080-2412 — a imagem em 1080p. Ausente = a conta não tem a opção. `cabe` = este filme pode; `preco` = o total em créditos com ela. */
+  hd1080?: { ligado: boolean; cabe: boolean; preco: number; escolher: (v: boolean) => void }
   /** KINEO-MOTOR-OPCIONAL-1011 — a escolha OPCIONAL de motor (só na moldura). null = ainda não aberta / lendo; [] com estado 'falhou' = só o padrão. */
   motores: OpcaoDeMotor[] | null; motoresEstado: 'fechado' | 'lendo' | 'pronto' | 'falhou'; abrirMotores: () => void; escolherMotor: (k: string) => void
   /** KINEO-MOTOR-OPCIONAL-1011 — a leitura do Kling 4.0 pago (GET /api/kling4-paid/availability), feita junto com as flags; null = não lida. */
@@ -220,6 +224,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     } catch { setKling4(null); return null }
   }
   const motor = moldura ? escolhido : motorDoLink
+  // KINEO-HD1080-2412 — a escolha fica guardada, mas só vale no filme em que cabe (o servidor confere de novo e recusa sem cobrar).
+  const [hd1080Aberto, setHd1080Aberto] = useState(false)
+  const [hd1080Escolhido, setHd1080Escolhido] = useState(false)
+  const precoStandard = creditCostForDuration('cinematic_ai', true, duracao)
+  const hd1080Cabe = hd1080Cabe2412({ standard: motor === 'seedance', segundos: duracao, formato, narrador: effectiveVoice !== 'characters', estrela: false })
+  const hd1080Ligado = hd1080Aberto && hd1080Escolhido && hd1080Cabe
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   function selectVoice(next: FilmVoiceMode) {
@@ -269,6 +279,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       .then((d) => {
         if (vivo && typeof d?.credits === 'number') setSaldo(d.credits)
         if (vivo && d?.cartoonTalk === true) setCartoonTalk(true) // KINEO-BICHO-FALA-2412
+        if (vivo && d?.hd1080 === true) setHd1080Aberto(true) // KINEO-HD1080-2412
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
         if (!vivo || !filmeGratisNaCaixa(d)) return
@@ -535,7 +546,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
-      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : 0 })
+      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080Ligado) })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
       esquecerParte2(actor, idea)
     }
@@ -570,7 +581,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: styleChoice?.changed ?? false })
     }
     try { sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: motor, prompt: t, language: lingua === 'auto' ? 'en' : lingua })) } catch {}
-    router.push(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }))
+    router.push(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }))
   }
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
@@ -604,7 +615,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       lingua, setLingua: l => { touched.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
-      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
+      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
 
   return (

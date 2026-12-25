@@ -1,7 +1,7 @@
 'use client'
 
 import { isValidElement, useEffect, useRef, useState } from 'react'
-import { mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
+import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
 import { useFilmAdvanced } from '@/components/create/FilmAdvancedSettings'
@@ -157,18 +157,28 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const estilo = String(propDoSeletor(c.filmStylePicker, 'look') ?? '')
   const seletorDeVoz: Ajuste[] = c.filmVoicePicker ? [{ id: 'voz', nome: 'Voice', valor: t(voz), menu: () => c.filmVoicePicker, naLinha: true }] : []
   const seletorDeEstilo: Ajuste[] = c.filmStylePicker ? [{ id: 'estilo', nome: 'Film style', valor: t(ESTILOS[estilo] ?? 'Film style'), menu: () => c.filmStylePicker, naLinha: modoGratis }] : []
+  // KINEO-HD1080-2412 — a imagem em 1080p, pelo dobro dos créditos. Com foto de pessoa no filme ela não se aplica.
+  const hd = c.hd1080, hdCabe = Boolean(hd?.cabe) && !advanced.starActive, hdLigado = Boolean(hd?.ligado) && hdCabe
+  const seletorDeImagem: Ajuste[] = hd ? [{ id: 'imagem', nome: 'Picture', valor: hdLigado ? '1080p picture' : 'Standard picture', naLinha: true,
+    menu: f => <div className="cx-pilha">
+      <div className="cx-lista" role="group" aria-label={t('Picture')}>
+        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={!hdLigado} data-studio-hd="0" onClick={() => { hd.escolher(false); f() }}>{t('Standard picture')}<small>{comNumeros(t, hd.preco / 2 + ' credits')}</small></button>
+        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={hdLigado} disabled={!hdCabe} data-studio-hd="1080" onClick={() => { hd.escolher(true); f() }}>{t('1080p picture')}<small>{hdCabe ? t('Sharper scenes') + ' · ' + comNumeros(t, hd.preco + ' credits') : t('For narrated films of 30 to 60 s, vertical or wide.')}</small></button>
+      </div>
+    </div> }] : []
   const ajustes: Ajuste[] = modoGratis ? [...seletorDeVoz, ...seletorDeEstilo] : [
     usa({ ...chip('duracao'), naLinha: true }),
     ...seletorDeVoz,
     usa({ ...chip('narracao'), naLinha: true }),
     ...seletorDeEstilo,
+    ...seletorDeImagem.map(usa),
     usa(chip('formato')),
     usa(chip('motor')),
   ]
 
   const gratis = Boolean(c.firstFilmFree) && !advanced.surcharge
   const oferta = c.motor === MOTOR_PADRAO && !c.temFilmeGratis && !c.firstFilmFree && !c.checkingAccount && !advanced.starActive && !advanced.blocked ? publicStandardShortFilmLabel(c.duracao, c.formato) : null
-  const custo = c.checkingAccount || gratis || preco === null ? null : preco + advanced.surcharge
+  const custo = c.checkingAccount || gratis || preco === null ? null : hdLigado && hd ? hd.preco : preco + advanced.surcharge
   const confianca = c.firstFilmFree && !c.checkingAccount && !advanced.blocked && !advanced.surcharge ? CAIXA_NOVA_CONFIANCA_GRATIS : CAIXA_NOVA_CONFIANCA
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8

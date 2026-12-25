@@ -98,6 +98,8 @@ export type DespachoOmniMultiBlocoResultado0612 =
       /** KINEO-ESCRITA-EM-OBJETO-1112 — o que a regra da escrita fez no pedido (planejador + texto do juiz). */
       escritaEmObjeto1112?: { planosComObjeto: number; textosTirados: number; textosPedidosLegiveis: number; textoPedidoLongo: number }
       /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — versão do planejador pela fala quando ele montou os blocos; null/ausente = o de antes */
+      /** KINEO-HD1080-2412 — só quando os blocos foram pedidos em 1080p. */
+      resolucao?: '1080p'
       falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number } | null
     }
   | {
@@ -366,7 +368,7 @@ export async function despacharOmniMultiBloco0612(args: {
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
   privatePair?: string
-  /** KINEO-HD1080-2412 — imagem em 1080p; quem decide é a rota (pede1080Casa2412). Ausente = 720p, como hoje. */
+  /** KINEO-HD1080-2412 — imagem em 1080p; quem decide é a rota (lib/create/hd1080Filme2412.ts). Ausente = 720p, como hoje. */
   hd1080?: boolean
   submit: SubmitBlocoOmni0612
   onPost?: () => void
@@ -534,6 +536,7 @@ export async function despacharOmniMultiBloco0612(args: {
     narracoes: aceitos.map((r) => r.bloco.narracaoDoBloco),
     blocosQtd: aceitos.length,
     custoEstUsd: custoEm1080_2412(plano.custo.totalUsd, plano.custo.totalSegundos, hd),
+    ...(hd && { resolucao: '1080p' as const }), // KINEO-HD1080-2412
     posts,
     fallbacksSemRef,
     falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912

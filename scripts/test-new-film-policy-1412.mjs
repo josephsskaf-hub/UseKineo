@@ -27,7 +27,7 @@ async function check(duration,aspect,ok,extra={}) {
     isPaidUser:true,currentProfile:{has_paid:true},PAID_PLANS:new Set(),currentPlan:'pro',
     isPayingPlan:()=>true,planVal:'pro',trialActive:false,regionFreeFilmAdmitted:false,freeWeeklyAdmitted:false,
     KLING4_TRIAL_LIVE:true,KLING4_TRIAL_MAX_SECONDS:15,kidsPedidoAdmitido:false,
-    desenhoInfantil:{ativo:false},estrelaAtiva:false,contaDaCasaExata2511:()=>false,
+    desenhoInfantil:{ativo:false},estrelaAtiva:false,hd1080SobretaxaDe:()=>0,contaDaCasaExata2511:()=>false,
     cinematicAdmin:db,billingReference:'test',motorDoFilmeGratis2511:async()=>null,vozPedida2511:()=> 'narrador',
     kling4TrialEligible:()=>true,kling4GratisPassaNaTrava:async()=>true,kling4GratisDentroDoTeto:async()=>true,
     retomadaDoGratisSemH3_1012:()=>false,kling4TetoEhRobo:()=>false,

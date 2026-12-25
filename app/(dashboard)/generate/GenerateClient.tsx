@@ -508,6 +508,7 @@ import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 // da porta de $1. Ver o cabeçalho do componente: medido em 08/09, a porta de $1
 // estava VISÍVEL dentro do modal e perdeu para a grade de planos da mesma caixa.
 import CardEntryDoor from '@/components/CardEntryDoor'
+import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { estrelaDisponivelNoMotor } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-DO-FILME-2026-09-29
 import { scheduleProgressCheck } from '@/lib/scheduleProgressCheck'
 import { intervaloDePoll, POLL_RAPIDO_FILME_MS, nextReviewRead } from '@/lib/pollingRapido' // KINEO-FILME-RAPIDO-1710 · polling — cenas e montagem a cada 2,5 s nos 2 primeiros minutos (linha própria)
@@ -3159,6 +3160,12 @@ export default function GenerateClient({
 
   function voiceForFilm(seconds: number, text: string): FilmVoiceMode {
     return voiceMode === 'characters' && voiceAvailableForFilm(seconds, text) ? 'characters' : 'narrator'
+  }
+
+  // KINEO-HD1080-2412 — a imagem em 1080p escolhida em /create/film. O número da tela e o pedido saem da mesma conta.
+  function hd1080NoFilme(seconds: number, text: string): boolean {
+    return searchParams.get('hd') === '1080' && !restoredFilmDraft && mode === 'cinematic_ai' && !kidsCartoonId &&
+      hd1080Cabe2412({ standard: aiEngine === 'seedance', segundos: seconds, formato: aspectRequested, narrador: voiceForFilm(seconds, text) === 'narrator', estrela: estrelaRef.current !== null })
   }
 
   function writerVoiceFields(seconds: number, text: string) {
@@ -10918,6 +10925,7 @@ export default function GenerateClient({
           ...(aiEngine === 'hollywood' && selectedCharacterId ? { characterId: selectedCharacterId } : {}),
           // KINEO-ESTRELA-DO-FILME-2026-09-29 — as fotos da estrela (caminhos + autorização) só num motor com âncora.
           ...(estrelaRef.current && estrelaDisponivelNoMotor(aiEngine) ? { estrela: estrelaRef.current } : {}),
+          ...(hd1080NoFilme(duration, trimmed) ? { hd_1080: true } : {}), // KINEO-HD1080-2412
           ...(kidsCartoonId && aiEngine === 'seedance' ? { kids_cartoon: kidsCartoonId } : {}), // KINEO-BEBE-QUE-FALA-2010 — o desenho infantil só no Seedance 1.5 (trocou de motor = filme comum); sem o parâmetro, payload de sempre
         }
         let res: Response
@@ -13574,7 +13582,7 @@ export default function GenerateClient({
                     : 'cinematic_ai',
         isPaidAccount,
         duration,
-      )
+      ) + sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, duration), duration, hd1080NoFilme(duration, prompt)) // KINEO-HD1080-2412
     : (QUALITY_OPTIONS.find((q) => q.key === quality)?.credits ?? 8)
   // KINEO-SEM-INICIO-AUTOMATICO-0211 — o cartão do pedido restaurado na volta do checkout (card_entry / wall_v1).
   const pedidoRestauradoEstado = estadoDoPedidoRestaurado({
@@ -13629,7 +13637,7 @@ export default function GenerateClient({
         : aiEngine === 'h3max' ? 'cinematic_h3max' // KINEO-H3MAX-2026-10-13
         : aiEngine === 's25' ? 'cinematic_s25'
         : 'cinematic_ai'
-      return q === 'cinematic_hollywood' && kling4DispatchAvailability?.paidLive ? (kling4PromoZeroCredits(kling4DispatchAvailability, d) ? 0 : kling4PaidCredits(d)) : creditCostForDuration(q, isPaidAccount, d)
+      return q === 'cinematic_hollywood' && kling4DispatchAvailability?.paidLive ? (kling4PromoZeroCredits(kling4DispatchAvailability, d) ? 0 : kling4PaidCredits(d)) : creditCostForDuration(q, isPaidAccount, d) + sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, d), d, hd1080NoFilme(d, prompt)) // KINEO-HD1080-2412
     }
     return QUALITY_OPTIONS.find((qq) => qq.key === quality)?.credits ?? 8
   }
