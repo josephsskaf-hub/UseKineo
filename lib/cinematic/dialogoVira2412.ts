@@ -4,7 +4,7 @@
 //   3. ninguém contava à pessoa.
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
-import { conhecidoNoDesenho2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
+import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { DOIS_COM_BICHO_2412, cenaDeInfancia2412, desenhoFamoso2412, especieDaFicha2412, fichaDeFilhote2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
@@ -145,8 +145,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
     if (desenhoFamoso2412(textoDoFilme)) return { motivo: 'conhecida' }
-    const dito = new RegExp('(?<![\\p{L}\\p{N}])(?:' + rotulos.map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\s*:[^\\n\\[]*', 'gu') // o que é dito em voz alta
-    if (bicho.estilizado && formas.some((f) => conhecidoNoDesenho2412(f, f.replace(dito, ' ')))) return { motivo: 'conhecida' } // KINEO-DESENHO-FALA-PUBLICO-2412
+    if (bicho.estilizado && formas.some((f) => conhecidoNoDesenho2412(semAsFalas2412(f, rotulos)) || marcaNoFalante2412(f, rotulos))) return { motivo: 'conhecida' } // KINEO-DESENHO-FALA-PUBLICO-2412
     if (cenaDeInfancia2412(textoDoFilme)) return { motivo: 'menor' }
   }
   if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme))) return { motivo: 'conhecida' } // a mesma régua da admissão, que só rodava depois da cobrança
