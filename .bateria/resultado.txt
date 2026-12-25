@@ -1,0 +1,74 @@
+execucao 51785852667 · tipos success
+
+## RESUMO
+total 97 · verdes 59 · novos 1 · vermelhos nos dois 37 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-telas-de-acordo-2512.mjs
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-five-improvements.mjs
+test-ux-complete.mjs
+test-watch-precos-1311.mjs
+test-ads-fluxo-1310.mjs
+test-home-lupa-1012.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-ux-mobile-navigation.mjs
+test-workspace-spanish.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-interface-language.mjs
+test-versao-60s-1310.mjs
+test-ads-nota9-2110.mjs
+test-ads-palco-voltar-1410.mjs
+test-fluxo2-0411.mjs
+test-menu-ugc-2010.mjs
+test-pricing-monthly-campaign.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-chegada-texto-shorts-1012.mjs
+test-meta95-refazer-1910.mjs
+test-vitrine-filmes-2610.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-home-cards-botoes-2010.mjs
+test-library-aba-b-0612.mjs
+test-primeira-tela-home-0912.mjs
+test-bebe-que-fala-2010.mjs
+test-caixa-presente-0511.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-examples-gallery.mjs
+test-library-visual-gallery.mjs
+test-watch-home-1311.mjs
+test-cartoon-tela-0411.mjs
+test-locale-readiness.mjs
+test-personagens-falam-tela-2511.mjs
+test-watch-media-1311.cjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-five-improvements.mjs
+   AssertionError [ERR_ASSERTION]: HD explanation localized
+
+## AUSENTES
+nenhum
+
+## test-telas-de-acordo-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: count still in English in es: 2,534 Shorts created · 123 this week · 4,183 accounts joined
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-telas-de-acordo-2512.mjs:41:12)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-telas-de-acordo-2512.mjs:97:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
