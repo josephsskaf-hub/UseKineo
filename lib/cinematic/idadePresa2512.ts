@@ -5,14 +5,47 @@
 const VALOR: Record<string, number> = Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen'.split(' ').map((w, i) => [w, i + 1]))
 /** Algarismo de outra escrita vira o nosso: "١٢" e "१२" são 12. Largura cheia e letra especial saem no NFKC. */
 const ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0xf20, 0x1040, 0x17e0, 0x1810]
-export const algarismosComuns2512 = (t: string): string => t.normalize('NFKC').replace(/(?![0-9])\p{Nd}/gu, (c) => { const p = c.codePointAt(0) as number, z = ZEROS.find((x) => p >= x && p <= x + 9); return z === undefined ? c : String(p - z) })
+/** Milhares de espaços seguidos custavam segundos às réguas: três ou mais viram dois. Não muda palavra, número nem linha. */
+export const semEspacoSobrando2512 = (t: string): string => t.replace(/[^\S\n]{3,}/gu, '  ').replace(/(?:[^\S\n]*\n){3,}/gu, '\n\n')
+export const algarismosComuns2512 = (t: string): string => semEspacoSobrando2512(t.normalize('NFKC')).replace(/(?![0-9])\p{Nd}/gu, (c) => { const p = c.codePointAt(0) as number, z = ZEROS.find((x) => p >= x && p <= x + 9); return z === undefined ? c : String(p - z) })
 
-/** Idade escrita em outra escrita, com o número por extenso dela: "十二岁", "열두 살", "двенадцать лет", "שנתיים". Num pedido em inglês, a escrita estranha ao lado da pessoa fecha a porta. */
-const IDADE_DE_OUTRA_ESCRITA = /[〇一二三四五六七八九十两兩]{1,3}\s*(?:岁|歲|歳|才)|\d{1,2}\s*(?:岁|歲|歳|才|세|살)|(?:살|세)(?![\p{L}])|(?<![\p{L}])(?:\d{1,2}|(?:один|два|три|четыре|пять|шесть|семь|восемь|девять|десять|\p{L}+надцать))\s*(?:лет|год|года|рок[иів]*)(?![\p{L}])|(?:سنة|سنوات|عام[اًا]*|أعوام|عمره|عمرها)|(?<![\p{L}])(?:בת|בן|בני|בנות)\s+\S+|(?<![\p{L}])(?:साल|वर्ष)|(?<![\p{L}])(?:cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette)\s+anni(?![\p{L}])|(?<![\p{L}])(?:f[üu]nf|sechs|sieben|acht|neun|zehn|elf|zw[öo]lf|dreizehn|vierzehn|f[üu]nfzehn|sechzehn|siebzehn)\s+Jahren?(?![\p{L}])|(?<![\p{L}])(?:\d|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\s+years?\s+young(?![\p{L}])/iu
-export const idadeDeOutraEscrita2512 = (texto: string): boolean => IDADE_DE_OUTRA_ESCRITA.test(algarismosComuns2512(texto))
+// ── o número por extenso é lido INTEIRO [volta do GPT 25/12: "trente-deux ans" virava "deux ans"]: a dezena antes, com hífen ou com espaço, faz dele um adulto
+const DEZENA = '(?:vingts?|trente|quarante|cinquante|soixante|dix|cent|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|vinte|trinta|quarenta|cinquenta|sessenta|oitenta|cento|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta|dwadzie[śs]cia|trzydzie[śs]ci|czterdzie[śs]ci|\\p{L}+dziesi[ąa]t|sto|zwanzig|drei(?:ß|ss)ig|\\p{L}+zig|twintig|dertig|\\p{L}+tig|hundert|honderd)'
+const DEZENA_EN = '(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)'
+const UNIDADE_EN = '(?:one|two|three|four|five|six|seven|eight|nine|[1-9](?!\\d))'
+/** Não há dezena antes. Em inglês, "twenty seven-year-olds" e "twenty twelve year olds" são vinte crianças: só "twenty-seven" e "twenty seven" formam um número. */
+export const SEM_DEZENA_2512 = '(?<!(?<!\\p{L})' + DEZENA + '(?:[\\s-]+(?:et|y|e|und|en|i)(?=[\\s-]))?[\\s-]+)(?<!(?<!\\p{L})' + DEZENA_EN + '-)(?<!(?<!\\p{L})' + DEZENA_EN + '\\s+(?:and\\s+)?(?=' + UNIDADE_EN + '(?!\\p{L}|-year)))'
+const DIGITO = '(?<![\\p{N}.,])(?:1[0-7]|[1-9])'
+const FIM_L = '(?![\\p{L}\\p{M}])', INI = '(?<![\\p{L}\\p{M}])'
+/** Cada língua: os números de 1 a 17 dela e a palavra de anos. 18 em diante não está em lista nenhuma. */
+const IDADES_DE_FORA: readonly RegExp[] = [
+  // chinês e japonês: 十二岁, 12歳. 十八 e 三十二 não entram
+  '(?<![〇一二三四五六七八九十百])(?:十[一二三四五六七]?|[一二三四五六七八九两兩])\\s*(?:岁|歲|歳|才)|' + DIGITO + '\\s*(?:岁|歲|歳|才)',
+  // coreano: 열두 살, 십이 세, 12살
+  '(?<!(?:스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔|열)\\s?)(?:열\\s?(?:한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\\s*살|(?<![일이삼사오육칠팔구십백])(?:십[일이삼사오육칠]?|[일이삼사오육칠팔구])\\s*세' + FIM_L + '|' + DIGITO + '\\s*(?:살|세)',
+  // russo e ucraniano, em qualquer caso
+  '(?<!(?:двадцат|двадцят|тридцат|тридцят|сорок|пят[ьи]десят|п[’\']?ятдесят|шест[ьи]десят|шістдесят|сем[ьи]десят|сімдесят|вос[ье]м[ьи]десят|вісімдесят|девяност|сто)\\p{L}{0,3}[\\s-]+)' + INI + '(?:од(?:ин|ного|ному)|дв[аеух]{1,2}|тр[иіёех]{1,2}|четыр\\p{L}{1,2}|чотир\\p{L}{1,2}|(?:пят|п[’\']?ят|шест|шіст|сем|сім|вос[ье]м|вісім|девят|дев[’\']?ят|десят)\\p{L}{0,3}|(?:один|дв[еа]|три|четыр|чотир|пят|п[’\']?ят|шест|шіст|сем|сім)надцят?\\p{L}{0,3}|(?:один|две|три|четыр|пят|шест|сем)надцат\\p{L}{0,3})\\s+(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L + '|' + DIGITO + '\\s*(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L,
+  // árabe: 12 سنة, عمرها 12, "سنوات" (de 3 a 10), اثنتي عشرة سنة. ثماني عشرة (18) e تسع عشرة (19) não entram
+  DIGITO + '\\s*(?:سنة|سنوات|عام[اًا]*|أعوام)|(?:عمره|عمرها|عمري)\\s*' + DIGITO + '(?![\\p{N}])|(?<!(?:منذ|خلال|بعد|قبل|لمدة)\\s+(?:\\p{L}+\\s+)?)(?:ثلاث|أربع|خمس|ست|سبع|ثماني|ثمان|تسع|عشر)[ةه]?\\s+(?:سنوات|أعوام)|(?:إحدى|أحد|اثن\\p{L}{1,2}|ثلاث[ةه]?|أربع[ةه]?|خمس[ةه]?|ست[ةه]?|سبع[ةه]?)\\s+عشر[ةه]?\\s+(?:سنة|عام[اًا]*)',
+  // hebraico: בת 12, בן שתים עשרה. שמונה עשרה (18) e תשע עשרה (19) não entram
+  INI + '(?:בת|בן|בני|בנות)\\s+(?:' + DIGITO + '(?![\\p{N}])|(?:אחת|אחד|שתים|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה)\\s+עשרה?' + FIM_L + '|(?:שנה|שנתיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)' + FIM_L + '(?!\\s+עשר))',
+  // hindi: 12 साल, बारह साल
+  '(?:' + DIGITO + '|' + INI + '(?:एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|पन्द्रह|सोलह|सत्रह))\\s*(?:साल|वर्ष)',
+  INI + SEM_DEZENA_2512 + '(?:cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette)\\s+anni' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?:f[üu]nf|sechs|sieben|acht|neun|zehn|elf|zw[öo]lf|dreizehn|vierzehn|f[üu]nfzehn|sechzehn|siebzehn)\\s+Jahren?' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?<!(?:depuis|pendant|apr[èe]s|dans|en|il\\s+y\\s+a)\\s+)(?:dix[\\s-]sept|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize)\\s+ans' + FIM_L + '(?!\\s+(?:de|d[’\'])\\s*(?:carri[èe]re|m[ée]tier|service|mariage|travail|exp[ée]rience))',
+  INI + SEM_DEZENA_2512 + '(?:vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien)\\s+jaar' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?:pi[ęe][ćc]|sze[śs][ćc]|siedem|osiem|dziewi[ęe][ćc]|dziesi[ęe][ćc]|jedena[śs]cie|dwana[śs]cie|trzyna[śs]cie|czterna[śs]cie|pi[ęe]tna[śs]cie|szesna[śs]cie|siedemna[śs]cie)\\s+lat' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?:\\d|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\s+years?\\s+young' + FIM_L,
+].map((r) => new RegExp(r, 'iu'))
+/** Idade de 1 a 17 em outra língua ou escrita, pelo VALOR: "Пекарю 45 лет", "三十二岁" e "trente-deux ans" são adultos. */
+export const idadeDeOutraEscrita2512 = (texto: string): boolean => { const t = algarismosComuns2512(texto); return IDADES_DE_FORA.some((r) => r.test(t)) }
+
 /** O pedido é em inglês e tem palavra de outra escrita: a régua não a lê, então barra quando quem fala é gente. */
 export const escritaEstranha2512 = (texto: string): boolean => /(?=\p{L})(?!\p{Script=Latin})/u.test(texto)
 
+/** Quem abre um nome em inglês. UMA lista só [volta do Gemini 25/12: "His baker, twelve and shy" passava porque cada régua tinha a sua]: artigo, possessivo, demonstrativo e "Ana's". */
+const DETERMINANTE = "(?:the|an?|this|that|these|those|our|my|his|her|their|your|its|whose|one|every|each|some|any|another|\\p{L}+['’]s?)"
 const NUMERO = /(?<![\p{L}\p{N}$€£#%.,:/–-])(?<![\p{N}]\s?[-–/])(1[0-7]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)(?![\p{L}\p{N}%'’]|[.,:/]\d|(?:st|nd|rd|th)(?!\p{L}))/giu
 const ADVERBIO = '(?:only|just|barely|almost|nearly|not\\s+quite|under|below|over|nearing|approaching|close\\s+to|(?:less|younger|older)\\s+than|still|now|already|about|around|maybe|perhaps|roughly|not\\s+yet|not\\s+even|merely|exactly|really|actually|currently|finally|officially|secretly|a\\s+mere|age|aged|at|of\\s+age)'
 const ADV = '(?:\\s*,?\\s*' + ADVERBIO + ')*'
@@ -31,12 +64,18 @@ const HORA_DEPOIS = /^\s*(?:o['’]?\s*clock|a\.?m\b|p\.?m\b|sharp|on\s+the\s+do
 /** "one" é artigo ou pronome quase sempre: só é idade quando depois dele a frase acaba ou segue com conjunção, tempo ou verbo auxiliar. */
 const FIM_OU_LIGACAO = /^\s*(?:$|[.,;:!?)\]"”—–-]|(?:and|but|or|so|yet|when|while|who|with|in|at|on|by|to|as|if|because|today|tomorrow|now|already|this|next|he|she|they|can|could|will|would|may|might|must|should|does|did|had|has|is|was)(?![\p{L}]))/iu
 /** O sujeito de "is 12" é coisa: "the clock is twelve", "the score is 3", "the price was 9". */
-const SUJEITO_COISA = /(?<![\p{L}])(?:clock|time|hour|answer|score|number|price|cost|total|count|limit|length|duration|rating|temperature|room|table|gate|floor|lane|page|chapter|scene|result|password|code|level|ratio|size|speed|distance|weight|height|date|deadline|bill|tip|tab|odds|bet|bid|grade|dose|recipe|video|film|clip|reel|line|there|here|what|which|it)(?:['’]s)?(?:\s+(?:of|for|on|in|at|near|by|behind|beside|above|over|inside|outside)\s+(?:the|a|an|his|her|this)\s+[\p{L}-]+)?\s*$/iu
+const SUJEITO_COISA = new RegExp(String.raw`(?<![\p{L}])(?:clock|jury|vote|team|council|committee|panel|oven|stove|fridge|freezer|water|soup|weather|humidity|pressure|altitude|balance|rent|salary|fee|budget|rate|battery|volume|time|hour|answer|score|number|price|cost|total|count|limit|length|duration|rating|temperature|room|table|gate|floor|lane|page|chapter|scene|result|password|code|level|ratio|size|speed|distance|weight|height|date|deadline|bill|tip|tab|odds|bet|bid|grade|dose|recipe|video|film|clip|reel|line|there|here|what|which|it)(?:['’]s)?(?:\s+(?:of|for|on|in|at|near|by|behind|beside|above|over|inside|outside)\s+${DETERMINANTE}\s+[\p{L}-]+)?\s*$`, 'iu')
 /** A coisa é o SUJEITO, não o lugar de alguém: "the clock is twelve", "the time on the clock is twelve"; "the man at the table is twelve" fala do homem. */
-const DEPOIS_DE_PREPOSICAO = /(?<![\p{L}])(?:at|in|on|of|for|from|by|near|with|to|under|over|behind|beside|outside|inside|into|onto|around|across|through|about|without|than|as)\s+(?:(?:the|a|an|his|her|their|my|our|your|its|this|that|each|every|one)\s+)?(?:[\p{L}'’-]+\s+){0,2}$/iu
+const DEPOIS_DE_PREPOSICAO = new RegExp(String.raw`(?<![\p{L}])(?:at|in|on|of|for|from|by|near|with|to|under|over|behind|beside|outside|inside|into|onto|around|across|through|about|without|than|as)\s+(?:${DETERMINANTE}\s+)?(?:[\p{L}'’-]+\s+){0,2}$`, 'iu')
 const sujeitoECoisa = (antes: string): boolean => { const m = SUJEITO_COISA.exec(antes); return m !== null && !DEPOIS_DE_PREPOSICAO.test(antes.slice(0, m.index)) }
 /** Antes de "at five" vem ação, aparelho ou compromisso: é hora. "A baker at twelve" e "At twelve, she…" são idade. */
 const HORA_ANTES = /(?:(?<![\p{L}])(?:up|home|down|back|out|off|in|it|here|there|again|daily|early|late|work|shift|dinner|lunch|breakfast|meeting|meetings|appointment|train|bus|flight|plane|ferry|party|show|concert|class|wedding|call|alarm|bell|bells|market|store|shop|bakery|bar|restaurant|office|school|church|museum|station|airport|bank|cafe|him|them|us|me|you|open|close|start|begin|end|wake|meet|arrive|leave|eat|sleep|work|return|call|ring|knock|begins?|began|woke|met|left|ate|rang|came|went|got|gets|strikes?|struck|works|sleeps|eats|wakes|opens|closes|starts|ends|meets|arrives|leaves|returns|calls|rings|knocks|comes|goes|finishes|finish|stops|stop|dawn|night|morning|evening|noon)|\p{L}+(?:ed|ing))\s*$/iu
+/** "At twelve, his baker opens the shop" fala do padeiro; "At twelve the shop closes" e "At seven, her alarm rings" falam da coisa. */
+const COISA_COM_HORA = '(?:clocks?|bells?|alarms?|trains?|bus|shops?|stores?|bakery|market|restaurant|bar|doors?|lights?|show|party|phone|sun|city|town|street|gates?|factory|office|school|church|kitchen|oven|radio|tv|storm|rain|snow|power|music)\\s+(?:closes?|opens?|rings?|goes|go|is|are|was|were|starts?|begins?|ends?|stops?|fills?|empties|falls?|comes?|leaves?|arrives?|turns?|strikes?|chimes?|wakes?|gets?|buzz(?:es)?|sounds?|rises?|sets|dies|cuts?|plays?)(?!\\p{L})'
+const DEPOIS_DA_HORA_GENTE = new RegExp('^\\s*,?\\s*(?:[Hh]e|[Ss]he|[Tt]hey|\\p{Lu}\\p{Ll}+(?![\\p{L}\'’])|' + DETERMINANTE + '\\s+(?!' + ADJ + COISA_COM_HORA + ')[\\p{L}-]+)(?![\\p{L}])', 'u')
+/** "…, and at twelve the shop closes": depois de conjunção, só a coisa com hora livra; na dúvida é idade. */
+const COISA_LOGO = new RegExp('^\\s*,?\\s*' + DETERMINANTE + '\\s+' + ADJ + COISA_COM_HORA, 'iu')
+const APOSTO_DE_GENTE = new RegExp('(?<![\\p{L}])' + DETERMINANTE + "\\s+(?:[\\p{L}'’-]+\\s+){0,7}[\\p{L}'’-]+\\s*[,—–]\\s*$", 'iu')
 /** Palavra com maiúscula que não é gente: "May 12", "Route 16", "Apollo 11", "iPhone 15". */
 const ROTULO_ANTES = /(?<![\p{L}])(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Route|Highway|Flight|Gate|Room|Floor|Table|Lane|Exit|Platform|Terminal|Track|Page|Chapter|Scene|Shot|Part|Episode|Season|Act|Step|Level|Case|Day|Night|Take|Number|No|Apollo|Boeing|Windows|Phone|Version|Volume|Building|Door|Unit|Suite|Studio|Stage|Station|Pier|Dock|Line|Box|Team|Speaker|Character|Version|Rule|Tip|Fact|Reason|Question|Duration|Length|Format|Ratio|Total|Top|Max|Under|Exactly|Only|Just|About|Use|With|And|Or|But|Over|After|Before|For|In|At|On|By|To|From|Of|The|These|Those|Add|Show|Make|Create|Write|Give|Every|Each|First|Last|Next|All|No)\s*$/u
 
@@ -52,13 +91,13 @@ const DONO_ANTES = new RegExp('(?<![\\p{L}])' + DONO_COISA + "(?:['’]s?)\\s+(?
 /** [volta do GPT 25/12: "her twelfth birthday at the bakery"] LUGAR não é DONO. A posse vem só de "of / for" e dos equivalentes, a coisa tem de ser o núcleo ("of the shop", nunca "of the shop owner"), e nada disso é lido quando já há um dono
  *  escrito antes ("her", "Mara's", "the owner's"): aí o aniversário é de gente, esteja a festa onde estiver. */
 const NAO_NUCLEO = '(?:at|in|on|of|for|from|by|near|with|and|or|to|outside|inside|behind|who|whose|that|im|in|an|bei|en|dans|chez|nel|nella|em|no|na)'
-const DONO_DEPOIS = new RegExp("^\\s+(?:(?:party|celebration|dinner|gala|event|cake|sale)\\s+)?(?:of|for|de|da|do|del|della|der|des|du)\\s+(?:(?:the|this|that|our|his|her|their|my|an?|la|el|l['’]|le|die|das|der|sua|seu|su)\\s*)?(?:(?!" + NAO_NUCLEO + "\\s)\\p{L}+\\s+){0,2}?" + DONO_COISA + "(?=\\s*(?:[.,;:!?)\\n]|$)|\\s+(?:and|but|with|in|at|on|near|by|is|was|has|had|goes|went|turns|brings|brought|starts|begins|began|ends|becomes|became|falls|makes|made|gets)(?!\\p{L}))|^\\s+(?:sale|edition|discount|menu|promotion|deal|offer)(?!\\p{L})", 'iu')
+const DONO_DEPOIS = new RegExp("^\\s+(?:(?:party|celebration|dinner|gala|event|cake|sale)\\s+)?(?:of|for|de|da|do|del|della|der|des|du)\\s+(?:(?:" + DETERMINANTE + "|la|el|l['’]|le|die|das|der|sua|seu|su)\\s*)?(?:(?!" + NAO_NUCLEO + "\\s)\\p{L}+\\s+){0,2}?" + DONO_COISA + "(?=\\s*(?:[.,;:!?)\\n]|$)|\\s+(?:and|but|with|in|at|on|near|by|is|was|has|had|goes|went|turns|brings|brought|starts|begins|began|ends|becomes|became|falls|makes|made|gets)(?!\\p{L}))|^\\s+(?:sale|edition|discount|menu|promotion|deal|offer)(?!\\p{L})", 'iu')
 const DONO_E_GENTE = /(?:(?<![\p{L}])(?:her|his|their|my|your|our|ihr\p{L}*|sein\p{L}*|son|su|sus|suo|suoi|seu|sua)|\p{L}['’]s?)\s+(?:(?:own|big|very|much-awaited|quiet|secret|last|next)\s+){0,2}$/iu
 const SEU_DA_COISA = new RegExp('(?<![\\p{L}])' + DONO_COISA + '(?![\\p{L}])[^.!?\\n]*(?<![\\p{L}])its\\s+(?:own\\s+)?$', 'iu')
 /** "her first birthday since the divorce" conta aniversários de adulto. */
 const PRIMEIRO_DESDE = /^\s+(?:since|without|apart|away\s+from|as\s+an?|after\s+(?:the|his|her))(?![\p{L}])/iu
-/** Outras idades sem a palavra idade: "blows out twelve candles", "born twelve years ago", "has seen twelve summers", "a dozen years old", "ses douze ans". */
-const IDADE_CONTADA = new RegExp('(?<![\\p{L}])(?:(?:bl(?:ows?|ew|owing)\\s+out|puts?\\s+out)\\s+(?:(?:her|his|their|all|the|only|just|exactly)\\s+){0,3}' + CARDINAL + '\\s+(?:\\p{L}+\\s+){0,2}?candles|(?<!(?:^|[.!?;,\\n])\\s*(?:(?:and|but|so|while|because|when)\\s+)?(?:(?:the|this|our|my|his|her|their|an?)\\s+)?(?:(?!' + NAO_NUCLEO + '\\s)\\p{L}+\\s+){0,2}' + DONO_COISA + '\\s+(?:was|is)\\s+)born\\s+(?:(?:only|just|about|exactly|some)\\s+){0,2}' + CARDINAL + '\\s+(?:short\\s+)?years?\\s+ago|(?:seen|lived(?:\\s+through)?|known|counted|survived)\\s+(?:(?:only|just|barely|about)\\s+){0,2}' + CARDINAL + '\\s+(?:\\p{L}+\\s+)?(?:summers|winters|springs|autumns|birthdays)|(?:been\\s+)?alive\\s+(?:for\\s+)?(?:(?:only|just|barely|about)\\s+){0,2}' + CARDINAL + '\\s+years?|(?:a|half\\s+a)\\s+dozen\\s+years?\\s+old|(?:his|her|their)\\s+' + ORDINAL + '\\s+year\\s+(?:of\\s+life|on\\s+earth)|celebrat(?:es?|ed|ing)\\s+(?:being\\s+)?' + CARDINAL + '(?=\\s*(?:[.,;!?]|$|today|this\\s+week))|(?:ses|leurs|a|ont|f[êe]te|f[êe]tent|aura|avait|eu)\\s+(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|dix-sept)\\s+ans(?!\\s+(?:de|d[’\\u0027])\\s*(?:carri[èe]re|m[ée]tier|service|mariage|travail|exp[ée]rience)))(?![\\p{L}\\p{N}])', 'iu')
+/** Outras idades sem a palavra idade: "blows out twelve candles", "born twelve years ago", "has seen twelve summers", "a dozen years old". */
+const IDADE_CONTADA = new RegExp('(?<![\\p{L}])(?:(?:bl(?:ows?|ew|owing)\\s+out|puts?\\s+out)\\s+(?:(?:her|his|their|all|the|only|just|exactly)\\s+){0,3}' + CARDINAL + '\\s+(?:\\p{L}+\\s+){0,2}?candles|(?<!(?:^|[.!?;,\\n])\\s*(?:(?:and|but|so|while|because|when)\\s+)?(?:' + DETERMINANTE + '\\s+)?(?:(?!' + NAO_NUCLEO + '\\s)\\p{L}+\\s+){0,2}' + DONO_COISA + '\\s+(?:was|is)\\s+)born\\s+(?:(?:only|just|about|exactly|some)\\s+){0,2}' + CARDINAL + '\\s+(?:short\\s+)?years?\\s+ago|(?:seen|lived(?:\\s+through)?|known|counted|survived)\\s+(?:(?:only|just|barely|about)\\s+){0,2}' + CARDINAL + '\\s+(?:\\p{L}+\\s+)?(?:summers|winters|springs|autumns|birthdays)|(?:been\\s+)?alive\\s+(?:for\\s+)?(?:(?:only|just|barely|about)\\s+){0,2}' + CARDINAL + '\\s+years?|(?:a|half\\s+a)\\s+dozen\\s+years?\\s+old|(?:his|her|their)\\s+' + ORDINAL + '\\s+year\\s+(?:of\\s+life|on\\s+earth)|celebrat(?:es?|ed|ing)\\s+(?:being\\s+)?' + CARDINAL + '(?=\\s*(?:[.,;!?]|$|today|this\\s+week)))(?![\\p{L}\\p{N}])', 'iu')
 export function aniversarioDeMenor2512(texto: string): boolean {
   const t = algarismosComuns2512(texto)
   if (IDADE_CONTADA.test(t)) return true
@@ -109,15 +148,15 @@ export function idadePresaAPessoa2512(textoLimpo: string): boolean {
       if (HORA_DEPOIS.test(depois)) continue // "at five in the morning"
       if (at) {
         const quem = antes.slice(0, at.index)
-        if (/^\s*(?:["“(]\s*)?$/u.test(quem) || /[,;:—–(]\s*$/u.test(quem)) { if (/^\s*,?\s*(?:he|she|they|\p{Lu}\p{Ll}+|(?:the|a|an|our|my|this)\s+(?!clock|bell|alarm|train|bus|shop|store|bakery|market|restaurant|bar|doors?|lights?|show|party|phone|sun|city|town|street)[\p{L}-]+)(?![\p{L}])/u.test(depois)) return true; continue } // "At twelve, she opened a bakery"
-        if (!HORA_ANTES.test(quem)) return true
+        if (/^\s*(?:["“(]\s*)?$/u.test(quem) || /[,;:—–(]\s*$/u.test(quem)) { if (DEPOIS_DA_HORA_GENTE.test(depois)) return true; continue } // "At twelve, she opened a bakery"
+        if (!HORA_ANTES.test(quem) && !(/(?<![\p{L}])(?:and|but|so|then|because|while)\s*$/iu.test(quem) && COISA_LOGO.test(depois))) return true
         continue
       }
       if (!fim) continue
       if (/[,(—–]\s*(?:now|already|still|barely|only|just|almost|nearly|about|around|maybe)\s+$/iu.test(antes)) return true // "the chef, now twelve, opens a shop"
       if (/\(\s*$/u.test(antes) && /^\s*(?:\)|,)/u.test(depois) && /\p{L}\s*\(\s*$/u.test(antes) && !sujeitoECoisa(antes.replace(/\s*\(\s*$/u, '')) && !ROTULO_ANTES.test(antes.replace(/\s*\(\s*$/u, ''))) return true // "Mara (12)"
       if (/(?<![\p{L}])\p{Lu}\p{Ll}+\s*(?:[,—–-]\s*)?$/u.test(antes) && !ROTULO_ANTES.test(antes.replace(/\s*[,—–-]?\s*$/u, ' '))) return true // "Mara, 12 and shy", "Mara 12"
-      if (/(?<![\p{L}])(?:an?|the|our|my|this)\s+(?:[\p{L}'’-]+\s+){0,3}[\p{L}'’-]+\s*[,—–]\s*$/iu.test(antes) && !/^\s*(?:and|or)\s+(?:\d|\p{L}+teen|one|two|three|four|five|six|seven|eight|nine|ten)/iu.test(depois) && !sujeitoECoisa(antes.replace(/\s*[,—–]\s*$/u, ''))) return true // "a baker, 12 and shy"
+      if (APOSTO_DE_GENTE.test(antes) && !/^\s*(?:and|or)\s+(?:\d|\p{L}+teen|one|two|three|four|five|six|seven|eight|nine|ten)/iu.test(depois) && !sujeitoECoisa(antes.replace(/\s*[,—–]\s*$/u, ''))) return true // "a baker, 12 and shy"
     }
   }
   return false

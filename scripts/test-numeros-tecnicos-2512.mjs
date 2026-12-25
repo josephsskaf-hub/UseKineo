@@ -24,10 +24,11 @@ const suite = async (mutante) => {
   // o caminho inteiro: com a instrução, o escritor é chamado; com a idade ao lado, não
   const chama = async (ideia) => { let n = 0; const r = await E.escreverDialogo2511({ ideia, segundos: 15, regua: 'cliente', agora: () => 0, prazoMs: 12000, chamar: async () => { n++; return 'x' } }); return [n > 0, r.relato.motivo === 'menor'] }
   for (const t of ['Duration: 15 seconds | Vertical 9:16', 'Step 1: boil water', 'Top 5 reasons']) { assert.deepEqual(await chama(`${BASE} ${t}`), [true, false], t); assert.deepEqual(await chama(`${BASE} ${t}. Ana, 15, listens.`), [false, true], t + ' + Ana, 15') }
+  assert.equal(L('@/' + VIRA).semNumerosDeProducao2412('a' + ' '.repeat(8000) + 'b'), 'a  b')
   const t0 = performance.now(); for (const p of ['15 ', '15 seconds ', 'episode 1 ', '1 of ', '    ', 'top 1 a', '- ', 'only ', '15 simple ', '\n', '1. ', '15 seconds the ']) M(p.repeat(2000)); assert.ok(performance.now() - t0 < 4000, 'texto hostil não trava')
 }
 const MUTANTES = [
-  [VIRA, '  ...NUMEROS_TECNICOS_2512,', '  '], [VIRA, 'semItensNumerados2512(typeof', '(typeof'], [NUM, "/(?:^|\\n)[^\\S\\n]*1[.)/](?=\\s)/u.test(t) ?", 'true ?'],
+  [VIRA, '  ...NUMEROS_TECNICOS_2512,', '  '], [VIRA, 'semItensNumerados2512(semEspaco', '(semEspaco'], [VIRA, 'semItensNumerados2512(semEspacoSobrando2512(', 'semItensNumerados2512(('], [NUM, "/(?:^|\\n)[^\\S\\n]*1[.)/](?=\\s)/u.test(t) ?", 'true ?'],
   [NUM, "re(ANTES + TEMPO_LIVRE + N + '\\\\s*' + TEMPO_EN + FIM + NAO_IDADE + DEPOIS_DO_TEMPO)", "re(ANTES + TEMPO_LIVRE + N + '\\\\s*' + TEMPO_EN + FIM + NAO_IDADE)"], [NUM, "|sekunden|", '|'], [NUM, "ROTULO_VERBO + '\\\\s*#?\\\\s*\\\\d{1,2}(?![\\\\p{N}\\\\p{L}%])' + DE_QUANTOS + PONTO", "ROTULO_VERBO + '\\\\s*#?\\\\s*\\\\d{1,2}(?![\\\\p{N}\\\\p{L}%])' + DE_QUANTOS"],
   [NUM, "#?\\\\s*[1-5](?!", "#?\\\\s*\\\\d{1,2}(?!"], [NUM, "ANTES_DO_S + '\\\\d{1,3}s'", "'\\\\d{1,3}s'"], [NUM, "ANTES_DA_CONTAGEM + N + '\\\\s+' + ADJ + VERBO + FIM + SEM_OBJETO", "N + '\\\\s+' + ADJ + VERBO + FIM"], [NUM, "ANTES_DO_NOME + N", "'(?!)' + N"], [NUM, "'(?![^\\\\S\\\\n]+(?:the|an?|his|her|their)(?!\\\\p{L}))'),", "'(?!\\\\s+(?:the|an?|his|her|their)(?!\\\\p{L}))'),"],
 ]

@@ -11,7 +11,7 @@ import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaF
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
 
-import { aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
+import { semEspacoSobrando2512, aniversarioDeMenor2512, idadePresaAPessoa2512, idadeDeOutraEscrita2512 } from '@/lib/cinematic/idadePresa2512'
 import { NUMEROS_TECNICOS_2512, semItensNumerados2512 } from '@/lib/cinematic/numerosTecnicos2512'
 
 export const DIALOGO_VIRA_2412_VERSAO = 'dialogo_vira_fala_2412_v1'
@@ -35,7 +35,7 @@ const PRODUCAO: readonly RegExp[] = [
   /(?<=(?<![\p{L}])(?:in|into)\s+)\d{1,2}\s+(?:scenes|shots|parts|clips)(?![\p{L}])/giu, // in 4 scenes
 ]
 export function semNumerosDeProducao2412(texto: unknown): string {
-  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), semItensNumerados2512(typeof texto === 'string' ? texto : ''))
+  return PRODUCAO.reduce((t, re) => t.replace(re, ' '), semItensNumerados2512(semEspacoSobrando2512(typeof texto === 'string' ? texto : '')))
 }
 
 // ── 2. inglês com enfeite: emoji, marcador, seta e a palavra emprestada de sempre ("café") não mudam a língua. Fechado: nome com acento, número ou letra em
