@@ -37,6 +37,8 @@ function Capa({ cena, papel, toca, primeira, escolhida, aoChegar, aoTocar }: { c
     else v.pause()
   }, [toca, papel, arquivo])
   return <div className={'hz-capa ' + papel} style={{ '--foco': cena.foco, '--foco-p': cena.focoCelular } as CSSProperties} aria-hidden="true">
+    {/* KINEO-HOME-RAPIDA-2512 — a foto grande é pedida já na primeira linha da página, só no tamanho da tela da pessoa */}
+    {primeira && <><link rel="preload" as="image" href={capaZero(cena.nome, true)} media="(max-width: 860px)" fetchPriority="high" /><link rel="preload" as="image" href={capaZero(cena.nome)} media="(min-width: 860.02px)" fetchPriority="high" /></>}
     <picture>
       <source media="(max-width: 860px)" srcSet={capaZero(cena.nome, true)} />
       {/* eslint-disable-next-line @next/next/no-img-element -- capa já no tamanho certo para cada tela */}
@@ -213,7 +215,7 @@ export function usePalco({ signedIn, play, tipoInicial = 'film', abre, episodios
           </button>)}
           {!serie && cenas.map((c, i) => <button type="button" key={c.nome} data-id={c.nome} aria-pressed={i === vez} aria-label={t(c.frase)} onClick={() => { setParado(true); mostra(tipo, i) }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura leve e local */}
-            <img src={miniZero(c.nome)} alt="" decoding="async" />
+            <img src={miniZero(c.nome)} alt="" decoding="async" fetchPriority="low" />
             {i === vez && <i aria-hidden="true" onAnimationEnd={() => mostra(tipo, (vez + 1) % cenas.length)} />}
           </button>)}
         </div>

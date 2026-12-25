@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { isFocusedWorkspace } from '@/lib/ui/workspaceFocus'
-import { VAPID_PUBLIC_KEY } from '@/lib/push'
+import { VAPID_PUBLIC_KEY } from '@/lib/pushPublicKey' // KINEO-HOME-RAPIDA-2512
 
 const DISMISS_KEY = 'sfai_push_dismissed_at'
 const DISMISS_DAYS = 14

@@ -230,7 +230,8 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme={DEFAULT_APPEARANCE} suppressHydrationWarning className={devanagari.variable + ' ' + fonteCinema.variable}>
       <head>
-        <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-v23/latin.woff2" crossOrigin="anonymous" />
+        {/* KINEO-HOME-RAPIDA-2512 — sem pedir a letra adiantada: no Chrome, o pedido adiantado segura a tela VAZIA até a letra chegar (0,7 s num celular
+            comum, medido 4 vezes com 7 aberturas). Sem ele a página aparece logo, na letra reserva, e troca quando a Manrope chega; nada pula de lugar. */}
         <script id="kineo-appearance-boot" dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT }} />
         {/* KINEO-SITE-NOVO-SEM-AZUL-GLOBAL-0812 — só com o site novo para todos; 'off'/'internal' = 0 bytes */}
         {(SITE_NOVO_SALVIA_0712 || SITE_NOVO_SPLIT_MODE === 'all') && <style id="kineo-sem-azul" dangerouslySetInnerHTML={{ __html: SEM_AZUL_GLOBAL_CSS }} />}

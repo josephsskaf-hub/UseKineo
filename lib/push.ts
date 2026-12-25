@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { VAPID_PUBLIC_KEY } from '@/lib/pushPublicKey'
 
 // Push #427 — minimal Web Push sender (payload-less, VAPID-signed).
 //
@@ -8,12 +9,11 @@ import crypto from 'crypto'
 // Authorization header and an empty POST to the subscription endpoint.
 // Zero new dependencies, zero lockfile churn, works with FCM/Mozilla/Apple.
 //
-// Keys: the PUBLIC key is hardcoded below (it is public by design — it also
-// ships to every browser). The PRIVATE key lives only in the
+// Keys: the PUBLIC key is in lib/pushPublicKey.ts (it is public by design — it also
+// ships to every browser, without this server module). The PRIVATE key lives only in the
 // VAPID_PRIVATE_KEY env var (base64url "d" scalar, P-256).
 
-export const VAPID_PUBLIC_KEY =
-  'BGOZTjCZhKc3qWvh18exh1bus37T9KsoqzUTDH4ZaDyp9j54ItfzTr9VEZKv_8uoCGxuCRhT-rt-j1KDOKHpe9k'
+export { VAPID_PUBLIC_KEY }
 
 const VAPID_SUBJECT = 'mailto:support@usekineo.com'
 
