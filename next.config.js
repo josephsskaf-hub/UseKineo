@@ -202,6 +202,15 @@ const nextConfig = {
       // Temporário de propósito: apagar a linha devolve a lista antiga.
       { source: '/history', missing: [{ type: 'query', key: 'tools' }], destination: '/library', permanent: false },
       { source: '/index.html', destination: '/', permanent: true },
+      // Addresses people type by hand. Each one opened the "not found" page.
+      { source: '/help', destination: '/support', permanent: false },
+      { source: '/faq', destination: '/support', permanent: false },
+      { source: '/plans', destination: '/pricing', permanent: false },
+      { source: '/upgrade', destination: '/pricing', permanent: false },
+      { source: '/signin', destination: '/login', permanent: false },
+      { source: '/sign-in', destination: '/login', permanent: false },
+      { source: '/sign-up', destination: '/signup', permanent: false },
+      { source: '/register', destination: '/signup', permanent: false },
       // Retire the stale public founding offer without touching legacy buyer
       // entitlements or private checkout handling.
       { source: '/founding', destination: '/pricing', permanent: true },

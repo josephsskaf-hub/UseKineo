@@ -48,6 +48,9 @@ const criar = abrir({ telas: ['/studio/create'] })
 prova(!criar.telas[0].assentado, 'na tela que escreve o filme o cartão não aparece')
 prova(criar.eventos.length === 0, 'sem cartão, nenhuma exibição é contada')
 
+const previa = abrir({ telas: ['/studio/previa'] })
+prova(!previa.telas[0].primeiro && !previa.telas[0].assentado && previa.eventos.length === 0, 'na prévia das cenas o cartão também não aparece')
+
 const volta = abrir({ telas: ['/library', '/studio/create', '/library'] })
 prova(volta.telas[0].assentado, 'na Library o cartão continua para quem veio do ChatGPT')
 prova(!volta.telas[1].primeiro && !volta.telas[1].assentado, 'ao entrar na criação ele some já no primeiro desenho')
@@ -57,6 +60,8 @@ prova(volta.eventos.filter(e => e === 'chatgpt_welcome_banner_shown').length ===
 // Contraprova: com a regra desligada, o defeito volta e este teste o enxerga.
 const semRegra = carregar('lib/growth/chatgptWelcomeArbitration.ts', { '@/lib/growth/trialBalanceBridge': { TRIAL_FIRST_DELIVERY_VERSION: 'primeira_entrega' } }, ler('lib/growth/chatgptWelcomeArbitration.ts').replace("return pathname === '/studio/create'", 'return false'))
 prova(abrir({ telas: ['/studio/create'], regra: semRegra }).telas[0].assentado, 'contraprova: sem a regra o cartão aparece sobre o filme')
+const semPrevia = carregar('lib/growth/chatgptWelcomeArbitration.ts', { '@/lib/growth/trialBalanceBridge': { TRIAL_FIRST_DELIVERY_VERSION: 'primeira_entrega' } }, ler('lib/growth/chatgptWelcomeArbitration.ts').replace(" || pathname === '/studio/previa'", ''))
+prova(abrir({ telas: ['/studio/previa'], regra: semPrevia }).telas[0].assentado, 'contraprova: sem a prévia na regra o cartão volta a ela')
 
 // Quem quer trocar o texto tem a porta do próprio plano, que leva o texto junto.
 const criacao = ler('app/(dashboard)/generate/GenerateClient.tsx')

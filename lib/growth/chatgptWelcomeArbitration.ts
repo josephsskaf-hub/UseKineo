@@ -67,10 +67,11 @@ export function trialFirstDeliveryOwnsRoute(
 
 /**
  * The person's text has already arrived on this screen: the script is being
- * written, the plan is waiting for a yes, or the film is being made. Asking to
- * paste the answer again sent people back to Studio in the middle of it. To
- * change the text, the plan has its own "Change my idea", which keeps it.
+ * written, the plan is waiting for a yes, the film is being made, or its scene
+ * preview is on screen. Asking to paste the answer again sent people back to
+ * Studio in the middle of it. To change the text, the plan has its own "Change
+ * my idea", which keeps it, and the preview has its own idea field.
  */
 export function filmBeingMadeOwnsRoute(pathname: string | null | undefined): boolean {
-  return pathname === '/studio/create'
+  return pathname === '/studio/create' || pathname === '/studio/previa'
 }

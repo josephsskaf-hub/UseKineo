@@ -112,7 +112,7 @@ export default function AccountClient(props: AccountClientProps) {
   )
 }
 
-function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
+function AccountInner({ email, isPro, hasPaid, hasStripeCustomer, createdAt, planTier, trialActive = false, trialEndsAt = null }: AccountClientProps) {
   // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier via contexto (client).
   const OFFER = useFreeTierOffer()
   const router = useRouter()
@@ -369,7 +369,12 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
                 )}
                 {/* KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — "Avatar credits" row removed. */}
               </dl>
-              {tier !== 'free' ? (
+              {/* Plano de cortesia, sem cobrança: não há cartão, fatura nem assinatura para cancelar. */}
+              {tier !== 'free' && !hasPaid && !hasStripeCustomer ? (
+                <div className="account-acoes">
+                  <a href="/pricing#plans" className="account-botao" data-testid="account-courtesy-plans">{c('See monthly plans')}</a>
+                </div>
+              ) : tier !== 'free' ? (
                 <div className="account-acoes">
                   {/* KINEO-TROCA-DE-PLANO-2026-09-09 — trocar de plano é no /pricing
                       (rota /api/stripe/change-plan), sem cancelar; o portal da
