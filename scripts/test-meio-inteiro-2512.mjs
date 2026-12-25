@@ -17,6 +17,8 @@ const LONGO52 = r('A shy baker in a quiet old town leaves one warm loaf outside 
 const SEM_MEIO = r('A shy baker in an old town leaves one warm loaf outside her door every single night.', '', 'The key opens the empty shop next door, and the letter says it is hers.')
 const TRES31 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'The key opens the empty shop next door, it is hers.')
 const TRES34 = r('A shy baker leaves one warm loaf outside every night.', 'One cold morning the old basket holds only a small brass key.', 'The key opens the empty shop next door, and it is hers.')
+const CURTO30 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'The key opens the empty shop next door, now hers.')
+const TRES33 = r('A shy baker leaves one warm loaf outside every night.', 'One cold morning the basket holds only a small brass key.', 'The key opens the empty shop next door, and it is hers.')
 const ABERTO32 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'Holding the key, she wonders what door it might open one day.')
 const QUATRO = 'HOOK: [Pexels: baker] A shy baker leaves one warm loaf outside every night.\nMICRO REWARD 1: [Pexels: basket] One morning the basket is empty.\nMICRO REWARD 2: [Pexels: key] It holds only a small brass key.\nPAYOFF: [Pexels: door] The key opens the empty shop next door.'
 const IDEIA = 'A shy baker leaves one loaf outside every night.'
@@ -117,6 +119,7 @@ async function suite(muda = null) {
 
   // 12. KINEO-FIM-FECHADO-2512: entre as versões inteiras, vence a que conta o que aconteceu, mesmo com duas palavras a mais; se nenhuma conta, pede de novo e a fechada vence
   const fecha = await p({ medir: GRATIS, primeira: [ABERTO32, TRES34, ABERTO32], apara: CABE32 }); assert.match(fecha.script, /and it is hers/)
+  const passa = await p({ medir: GRATIS, primeira: [CURTO30, TRES33, CURTO30], apara: 'x' }); assert.equal(passa.palavras, 33) // uma a mais vale mais que uma a menos
   const deNovo = await p({ medir: GRATIS, primeira: [ABERTO32, ABERTO32, ABERTO32], segunda: [TRES31, TRES31, TRES31] }); assert.match(deNovo.tipos, /^primeira,segunda/); assert.match(deNovo.script, /it is hers/); assert.match(deNovo.chamadas[1].ultimo, /LAST sentence of the PAYOFF must be the concrete answer/)
   const teimoso = await p({ medir: GRATIS, primeira: [ABERTO32, ABERTO32, ABERTO32] }); assert.equal(teimoso.status, 200); assert.equal(teimoso.partes, TRES)
   assert.match(melhor.chamadas[0].system, /The PAYOFF closes the story/)
@@ -130,6 +133,7 @@ await suite()
 const MUTANTES = [
   [PARTES, 'fora <= FOLGA_DO_FIM_2512 && a.fecha?.(t) !== false ? 1 : 0', '1'],
   [PARTES, 'const FOLGA_DO_FIM_2512 = 4', 'const FOLGA_DO_FIM_2512 = 0'],
+  [PARTES, 'const PESO_DA_FALTA_2512 = 3', 'const PESO_DA_FALTA_2512 = 1'],
   [PARTES, '"\\\\bwonder(?:s|ed|ing)\\\\b(?! of\\\\b)",', ''],
   [PARTES, ".normalize('NFD')", ''],
   [ROTA, " ?? (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(script)) ? 'sem_resposta' : null)", ''],
