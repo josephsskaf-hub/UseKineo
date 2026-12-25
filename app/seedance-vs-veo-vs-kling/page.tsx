@@ -234,7 +234,6 @@ export default async function SeedanceVsVeoVsKlingPage() {
           Original data · {s.measured ? `read ${measuredHuman}` : `last reading ${measuredHuman}`}
         </p>
         <p data-kineo="motores-saem-0511" style={{ color: '#ffb454', fontSize: '0.98rem', lineHeight: 1.6, margin: '0 0 12px' }}>{RETIRED_NOTICE}</p>
-        <p data-kineo="motores-saem-0511" style={{ color: '#ffb454', fontSize: '0.98rem', lineHeight: 1.6, margin: '0 0 12px' }}>{RETIRED_NOTICE}</p>
         {models ? <p data-kineo="geo-r3-answer" style={{ color: '#f5f5f7', fontSize: '1.05rem', lineHeight: 1.6, margin: '0 0 12px' }}>{models.lead}</p> : null}
         <p style={{ color: MUTED, fontSize: '1.05rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           Kineo turns a topic or a finished script into a narrated vertical Short, and lets you pick the engine that

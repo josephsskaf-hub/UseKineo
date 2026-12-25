@@ -58,7 +58,7 @@ ok('visitante e conta veem a mesma página e o mesmo menu', () => {
   assert.match(nova, /signedIn=\{signedIn \?\? \(contaAberta \|\| undefined\)\} currentPath="\/pricing" comoNaAbertura/)
   assert.doesNotMatch(nova, /CreateMolduraTopo|PricingPlanEntry/)
   assert.match(servidor, /contaAberta: true/)
-  assert.match(topo, /comoNaAbertura && <Link href="\/originals"/)
+  assert.match(topo, /daCasa = comoNaAbertura \|\| signedIn === true/)
 })
 ok('a página é escura com qualquer tema guardado', () => {
   assert.match(css, /^html:has\(\.pc\), \.pc \{\n {2}color-scheme:dark;/m)
