@@ -183,7 +183,19 @@ export function maiorPerda(p: Periodo): string | null {
 }
 
 // ── Dinheiro ──────────────────────────────────────────────────────────────────
-export type Dinheiro = { mensal: number; assinantes: number; ultimaVenda: string | null; vendas7: number }
+/** `assinantes` e `mensal` são de quem está em dia. `recusados`: tem plano, mas a última renovação foi recusada pelo cartão. */
+export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; ultimaVenda: string | null; vendas7: number }
+
+/** CARTAO-RECUSADO-2512 — a recusa vale enquanto não vier um pagamento depois dela. */
+export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at: string | null }[], pagos: readonly { user_id: string | null; created_at: string | null }[]): Set<string> {
+  const ultimo = (lista: readonly { user_id: string | null; created_at: string | null }[]) => {
+    const m = new Map<string, number>()
+    for (const e of lista) if (e.user_id && e.created_at) m.set(e.user_id, Math.max(m.get(e.user_id) ?? 0, Date.parse(e.created_at)))
+    return m
+  }
+  const pagou = ultimo(pagos)
+  return new Set([...ultimo(recusas)].filter(([id, quando]) => quando > (pagou.get(id) ?? 0)).map(([id]) => id))
+}
 
 export function vendasRecentes(agora: number, pagos: Pagamento[]): Pick<Dinheiro, 'ultimaVenda' | 'vendas7'> {
   const datas = pagos.map(p => ms(p.created_at)).filter(q => q <= agora)

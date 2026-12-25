@@ -15,7 +15,7 @@ import { pedeAoBanco } from '../ligacoesNoBanco'
 import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
+  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, comCartaoRecusado, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
@@ -91,17 +91,22 @@ async function notasDosFilmes(db: SupabaseClient, desde: number): Promise<Nota[]
 }
 
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
-  const [{ data: perfis }, cortesias, pagos, vendas] = await Promise.all([
+  const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }] = await Promise.all([
     readAll<{ id: string; email: string | null; plan: string | null; plan_expires_at: string | null }>(() => db.from('profiles')
       .select('id,email,plan,plan_expires_at').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
     loadActiveCourtesyGrants(db, route), lerPagos(db), vendasNovas(db),
+    readAll<{ user_id: string | null; created_at: string | null }>(() => db.from('events').select('id,user_id,created_at').eq('name', 'subscription_access_held_during_dunning')
+      .gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }),
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
   // Mesma regra de assinante do painel completo (computeCeoData): paga agora, não é piloto e não venceu.
   const assinantes = maskCourtesyPlans(perfis ?? [], cortesias).filter(p => !isInternalEmail(p.email) && isPayingPlan(p.plan) &&
     !normalizePlan(p.plan).endsWith('_pilot') && (!p.plan_expires_at || Date.parse(p.plan_expires_at) > agora))
-  const mensal = assinantes.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0)
-  return { mensal: Math.round(mensal * 100) / 100, assinantes: assinantes.length, ...vendasRecentes(agora, vendas) }
+  // CARTAO-RECUSADO-2512 [25/12: a tela dizia 14 assinantes e 4 estavam com a renovação recusada havia semanas] — quem não pagou sai da conta e aparece à parte.
+  const recusados = comCartaoRecusado(recusas ?? [], pagos)
+  const soma = (lista: typeof assinantes) => Math.round(lista.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0) * 100) / 100
+  const emDia = assinantes.filter(p => !recusados.has(p.id)), atrasados = assinantes.filter(p => recusados.has(p.id))
+  return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), ...vendasRecentes(agora, vendas) }
 }
 
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
