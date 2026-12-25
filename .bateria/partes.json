@@ -1,0 +1,27 @@
+[
+ [
+  "test-autopilot-checkout-return.mjs",
+  "test-pagamento-fluxo-0912.mjs",
+  "test-volta-dos-planos-2512.mjs"
+ ],
+ [
+  "test-cancelado-sem-motor-1211.mjs",
+  "test-plan-fit.mjs"
+ ],
+ [
+  "test-checkout-cancel-deliver-first.mjs",
+  "test-primeiro-mes-nas-telas-2512.mjs"
+ ],
+ [
+  "test-checkout-cancel-objection-visibility.mjs",
+  "test-segundo-filme-2512.mjs"
+ ],
+ [
+  "test-m1-segundo-filme-1212.mjs",
+  "test-sem-porteiro-2026-09-02.mjs"
+ ],
+ [
+  "test-moeda-local-2026-09-09.mjs",
+  "test-studio50-2026-09-22.mjs"
+ ]
+]
