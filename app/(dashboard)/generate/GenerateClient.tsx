@@ -30,6 +30,7 @@ import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
 import { falaDaRecusa, falaLongaDoGratis, type FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 import { useAccountActor } from '@/components/AccountActorContext'
+import { SEGUNDO_FILME_EVENTO, SEGUNDO_FILME_HREF, vaiAosPlanos2512 } from '@/lib/growth/segundoFilme2512' // SEGUNDO-FILME-2512
 import ContinuationCreditModal from '@/components/offers/ContinuationCreditModal'
 import { episodePaymentParent, saveEpisodePaymentReturn, readEpisodePaymentReturn } from '@/lib/offers/episodePaymentReturn'
 import { PAREDE_EPISODIO_0712, studioEpisodeWall, EPISODE_CREDIT_ENABLED, rememberEpisodeChoice, type CompletedParent, type EpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
@@ -12760,6 +12761,16 @@ export default function GenerateClient({
         credits: credits ?? null,
         ...planFilmLanguageMetadata(),
       })
+      return
+    }
+
+    // SEGUNDO-FILME-2512 — quem já tem um filme e tenta outro é quem compra: vai à página de planos com a ideia no topo, e não a uma janela por cima do estúdio.
+    // O "voltar" cai na caixa do filme, com a ideia dentro. Sem a ideia guardada, vale a janela de sempre.
+    if (vaiAosPlanos2512({ filmesEntregues: filmsDelivered, nuncaPagou: notPaidProven, pagante: paidAccount, motivo: resolvedReason, ideia: prompt }) && saveStudioDraftNow()) {
+      void trackEvent(SEGUNDO_FILME_EVENTO, { reason: resolvedReason, films_delivered: filmsDelivered, engine: aiEngine, mode, duration, required_credits: selectedCost, credits: credits ?? null })
+      // Direto no navegador, sem passar pelo Next: pelo caminho dele esta tela nasce de novo e regrava o rascunho com o tamanho de fábrica (60 s viravam 35).
+      try { History.prototype.replaceState.call(window.history, window.history.state, '', rotaDeMudarIdeia(searchParams, prompt)) } catch { /* history bloqueado: os planos abrem do mesmo jeito */ }
+      window.location.assign(SEGUNDO_FILME_HREF)
       return
     }
 
