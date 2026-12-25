@@ -17,11 +17,15 @@ const MES_E_ANO = new RegExp(`(?<![\\p{L}])(?:${MES})(?:\\s+\\d{1,2}(?:st|nd|rd|
 const ANO_ABRE_A_FRASE = /(?:^|[.!?…:;«“"(\n])\s*((?:1\d|20)\d{2})(?=\s*(?:[.,:;!»”")—–-]|год|г\.|$))/iu
 /** "closed since 1963" diz há quanto tempo, não quando a cena acontece. */
 const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit)\s+(?:(?:the|o|el|en|em|early|late)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
-const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actual|aujourd['’]hui|heute)(?![\p{L}])/iu
+const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute)(?![\p{L}])/iu
+/** "Back then…" depois de uma cena de hoje: volta para a última data. */
+const NAQUELE_TEMPO = /(?<![\p{L}])(?:back then|at th(?:e|at) time|in those days|in that era|naquela época|naquele tempo|naqueles dias|en aquella época|en aquel(?:los)? (?:entonces|tiempos?|días)|à (?:l['’]|cette )époque|damals)(?![\p{L}])/iu
+/** "In 1518, people danced": o leitor de quantidade lia "1518, people" como medida. */
+const ANO_E_GENTE = /(?<![\p{L}\p{N}$€£.,])((?:1\d|20)\d{2}),\s+(?=\p{L})|(?<=(?<![\p{L}])(?:in|em|en) )((?:1\d|20)\d{2})\s+(?=(?:people|pessoas|personas)(?![\p{L}]))/giu
 const HOJE_NA_FALA = /(?:^|[.!?…]["”']?\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage)(?![\p{L}'’])/iu
 
 function leData(texto: string): string {
-  const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ')
+  const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ').replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)
   const d = dataDoTrecho(t) || (ANO_ABRE_A_FRASE.exec(t)?.[1] ?? '')
   return /^20[1-9]\d/.test(d) ? HOJE_2512 : d
 }
@@ -65,8 +69,8 @@ export function epocasDoFilme2512(a: {
       ini = i
     }
   } else {
-    let atual = primeira // antes da 1ª data, a do filme, como sempre foi
-    for (const f of frases) { if (f.data) atual = f.data; f.data = atual }
+    let atual = primeira, ultima = primeira // antes da 1ª data, a do filme, como sempre foi
+    for (const f of frases) { if (f.data) atual = f.data; else if (NAQUELE_TEMPO.test(f.texto)) atual = ultima; if (atual !== HOJE_2512) ultima = atual; f.data = atual }
   }
   // "19th century" ou "1970s" num filme que diz 1871 ou 1970: vale o ano dito, que é mais preciso e é o que o motor já recebia
   const anos = [...new Set([...frases.map((f) => f.data), ...unidades.map((u) => leData(u.fala))].filter((d) => /^\d{4}$/.test(d)))]
