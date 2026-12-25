@@ -47,6 +47,9 @@ const VERBO = conjunto(`sits stands lies rests hangs leans floats drifts halts s
 const DE_GENTE = conjunto(`king being beings sibling siblings darling hireling underling laughing crying smiling singing dancing walking running talking whispering praying fighting cooking eating drinking sleeping reading writing
   playing working wearing holding watching looking waving sitting beloved betrothed accused deceased kindred married wounded injured hooded masked dressed bearded`)
 
+/** Para quem precisa da mesma régua de palavras: coisa ou lugar, e qualidade. */
+export const ehCoisa2512 = (p: string): boolean => COISA.has(p) || EM_VOLTA.has(p)
+export const ehQualidade2512 = (p: string): boolean => QUALIDADE.has(p)
 const conhecida = (p: string): boolean => COISA.has(p) || EM_VOLTA.has(p) || QUALIDADE.has(p) || ARTIGO.has(p) || LIGACAO.has(p) || COMO.has(p) || VERBO.has(p) || (/[a-z]{2,}(?:ing|ed)$/.test(p) && !DE_GENTE.has(p))
 const qualifica = (p: string): boolean => QUALIDADE.has(p) || (/[a-z]{2,}(?:ing|ed)$/.test(p) && !DE_GENTE.has(p))
 /** Sem artigo na frente, uma coisa no singular pode ser nome de gente: "Rose opens the door". Só chuva, neve, fogo e o plural passam. */

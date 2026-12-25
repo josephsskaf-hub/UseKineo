@@ -15,10 +15,10 @@ export type ModoDescricaoDoCliente2512 = 'off' | 'public'
 /** 'off' = as fichas e as marcações de antes, byte a byte. */
 export const DESCRICAO_DO_CLIENTE_2512: ModoDescricaoDoCliente2512 = 'public'
 export const DESCRICAO_DO_CLIENTE_2512_VERSAO = 'descricao_do_cliente_2512_v1'
-const TETO = 200
+export const TETO = 200
 
 export const limpa = (s: string) => s.replace(/\s+/g, ' ').trim()
-const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const palavra = (s: string, f = 'iu') => new RegExp(`(?<![\\p{L}\\p{N}])(?:${s})(?![\\p{L}\\p{N}])`, f)
 export const norma = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
