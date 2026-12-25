@@ -1,0 +1,130 @@
+# Bateria grande fora do PC: o commit anterior a este (código novo) contra a base, cada lado em 10 partes. Sem segredo nenhum.
+name: Bateria
+on:
+  push:
+    branches: ['testes/**', '!testes/resultado-**']
+permissions:
+  contents: read
+concurrency:
+  group: bateria-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BASE: fe0dad2dd012d719e237bd36fcf49fa34595e80d
+  TZ: America/Sao_Paulo
+  LANG: C.UTF-8
+jobs:
+  tipos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # O servidor às vezes trava aqui (25/12, três vezes): 3 minutos e baixa de novo.
+      - uses: actions/checkout@v4
+        id: baixa
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { fetch-depth: 2 }
+      - uses: actions/checkout@v4
+        if: steps.baixa.outcome != 'success'
+        timeout-minutes: 6
+        with: { fetch-depth: 2 }
+      - run: git checkout --detach HEAD~1
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsc --noEmit --incremental false
+  # Montagem completa do site nos dois lados (23/12). Endereços e chaves de mentira: nada fala com a produção.
+  montagem:
+    name: montagem-${{ matrix.lado }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lado: [novo, base]
+    steps:
+      # O servidor às vezes trava aqui (25/12, três vezes): 3 minutos e baixa de novo.
+      - uses: actions/checkout@v4
+        id: baixa
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/checkout@v4
+        if: steps.baixa.outcome != 'success'
+        timeout-minutes: 6
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - run: if [ "${{ matrix.lado }}" = novo ]; then git checkout --detach HEAD~1; else git checkout --detach "$BASE"; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: teste
+          SUPABASE_SERVICE_ROLE_KEY: teste
+          STRIPE_SECRET_KEY: sk_test_teste
+          OPENAI_API_KEY: teste
+          NEXT_PUBLIC_APP_URL: https://www.usekineo.com
+  parte:
+    name: ${{ matrix.lado }}-${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        lado: [novo, base]
+        n: [0, 1, 2, 3, 4, 5]
+    steps:
+      # O servidor às vezes trava aqui (25/12, três vezes): 3 minutos e baixa de novo.
+      - uses: actions/checkout@v4
+        id: baixa
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/checkout@v4
+        if: steps.baixa.outcome != 'success'
+        timeout-minutes: 6
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - run: |
+          cp -r .bateria "$RUNNER_TEMP/bateria"
+          if [ "${{ matrix.lado }}" = novo ]; then git checkout --detach HEAD~1; else git checkout --detach "$BASE"; fi
+          git log --oneline -1
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/extra" --ignore-scripts --no-audit --no-fund tsx@4.23.16 @electric-sql/pglite@0.5.11
+      - run: node "$RUNNER_TEMP/bateria/rodar.cjs" "$PWD" ${{ matrix.n }} "$RUNNER_TEMP/r.json" "$RUNNER_TEMP/extra/node_modules/tsx/dist/cli.mjs"
+        env:
+          KINEO_PGLITE_PATH: ${{ runner.temp }}/extra/node_modules/@electric-sql/pglite
+          K4_PGLITE: ${{ runner.temp }}/extra/node_modules/@electric-sql/pglite
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: '${{ matrix.lado }}-${{ matrix.n }}', path: '${{ runner.temp }}/r.json', retention-days: 3 }
+  comparar:
+    needs: [tipos, parte]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # O servidor às vezes trava aqui (25/12, três vezes): 3 minutos e baixa de novo.
+      - uses: actions/checkout@v4
+        id: baixa
+        timeout-minutes: 3
+        continue-on-error: true
+        with: { fetch-depth: 1 }
+      - uses: actions/checkout@v4
+        if: steps.baixa.outcome != 'success'
+        timeout-minutes: 6
+        with: { fetch-depth: 1 }
+      - uses: actions/download-artifact@v4
+        with: { path: partes }
+      - run: node .bateria/comparar.cjs partes "execucao ${{ github.run_id }} · tipos ${{ needs.tipos.result }}"
+      - name: Guarda o resultado num ramo
+        if: always()
+        run: |
+          git config user.name bateria; git config user.email bateria@users.noreply.github.com
+          git add .bateria/resultado.txt; git commit -qm 'Resultado da bateria (não publicar)'
+          git push -f origin "HEAD:refs/heads/testes/resultado-${GITHUB_REF_NAME#testes/}"
