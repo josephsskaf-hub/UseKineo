@@ -79,7 +79,11 @@
     "Sharper scenes": "Escenas más nítidas",
     "{n} credits": "{n} créditos",
     "For narrated films of 30 to 60 s, vertical or wide.": "Para películas narradas de 30 a 60 s, verticales u horizontales.",
-    "Not available with a photo of a person.": "No disponible con la foto de una persona."
+    "Not available with a photo of a person.": "No disponible con la foto de una persona.",
+    "Continue your stories": "Continúa tus historias",
+    "Your story starts here.": "Tu historia empieza aquí.",
+    "Character speaking": "Habla un personaje",
+    "Replace your text?": "¿Reemplazar tu texto?"
   },
   "de": {
     "Idea": "Idee",
@@ -161,7 +165,11 @@
     "Sharper scenes": "Schärfere Szenen",
     "{n} credits": "{n} Credits",
     "For narrated films of 30 to 60 s, vertical or wide.": "Für erzählte Filme von 30 bis 60 s, im Hoch- oder Querformat.",
-    "Not available with a photo of a person.": "Nicht verfügbar mit dem Foto einer Person."
+    "Not available with a photo of a person.": "Nicht verfügbar mit dem Foto einer Person.",
+    "Continue your stories": "Setze deine Geschichten fort",
+    "Your story starts here.": "Deine Geschichte beginnt hier.",
+    "Character speaking": "Eine Figur spricht",
+    "Replace your text?": "Deinen Text ersetzen?"
   },
   "fr": {
     "Idea": "Idée",
@@ -243,7 +251,11 @@
     "Sharper scenes": "Scènes plus nettes",
     "{n} credits": "{n} crédits",
     "For narrated films of 30 to 60 s, vertical or wide.": "Pour les films narrés de 30 à 60 s, en vertical ou en horizontal.",
-    "Not available with a photo of a person.": "Indisponible avec la photo d'une personne."
+    "Not available with a photo of a person.": "Indisponible avec la photo d'une personne.",
+    "Continue your stories": "Continuez vos histoires",
+    "Your story starts here.": "Votre histoire commence ici.",
+    "Character speaking": "Un personnage parle",
+    "Replace your text?": "Remplacer votre texte ?"
   },
   "it": {
     "Idea": "Idea",
@@ -325,7 +337,11 @@
     "Sharper scenes": "Scene più nitide",
     "{n} credits": "{n} crediti",
     "For narrated films of 30 to 60 s, vertical or wide.": "Per film narrati da 30 a 60 s, verticali o orizzontali.",
-    "Not available with a photo of a person.": "Non disponibile con la foto di una persona."
+    "Not available with a photo of a person.": "Non disponibile con la foto di una persona.",
+    "Continue your stories": "Continua le tue storie",
+    "Your story starts here.": "La tua storia inizia qui.",
+    "Character speaking": "Parla un personaggio",
+    "Replace your text?": "Sostituire il tuo testo?"
   },
   "ru": {
     "Idea": "Идея",
@@ -407,7 +423,11 @@
     "Sharper scenes": "Более чёткие сцены",
     "{n} credits": "Кредиты: {n}",
     "For narrated films of 30 to 60 s, vertical or wide.": "Для фильмов с рассказчиком от 30 до 60 с, вертикальных или горизонтальных.",
-    "Not available with a photo of a person.": "Недоступно с фотографией человека."
+    "Not available with a photo of a person.": "Недоступно с фотографией человека.",
+    "Continue your stories": "Продолжите свои истории",
+    "Your story starts here.": "Ваша история начинается здесь.",
+    "Character speaking": "Говорит персонаж",
+    "Replace your text?": "Заменить ваш текст?"
   },
   "he": {
     "Idea": "רעיון",
@@ -489,7 +509,11 @@
     "Sharper scenes": "סצנות חדות יותר",
     "{n} credits": "{n} קרדיטים",
     "For narrated films of 30 to 60 s, vertical or wide.": "לסרטים עם קריינות באורך 30 עד 60 שניות, לאורך או לרוחב.",
-    "Not available with a photo of a person.": "לא זמין עם תמונה של אדם."
+    "Not available with a photo of a person.": "לא זמין עם תמונה של אדם.",
+    "Continue your stories": "המשיכו את הסיפורים שלכם",
+    "Your story starts here.": "הסיפור שלכם מתחיל כאן.",
+    "Character speaking": "דמות מדברת",
+    "Replace your text?": "להחליף את הטקסט שלכם?"
   },
   "nl": {
     "Idea": "Idee",
@@ -571,7 +595,11 @@
     "Sharper scenes": "Scherpere scènes",
     "{n} credits": "{n} credits",
     "For narrated films of 30 to 60 s, vertical or wide.": "Voor films met verteller van 30 tot 60 s, staand of liggend.",
-    "Not available with a photo of a person.": "Niet beschikbaar met een foto van een persoon."
+    "Not available with a photo of a person.": "Niet beschikbaar met een foto van een persoon.",
+    "Continue your stories": "Ga verder met je verhalen",
+    "Your story starts here.": "Je verhaal begint hier.",
+    "Character speaking": "Een personage spreekt",
+    "Replace your text?": "Je tekst vervangen?"
   },
   "pl": {
     "Idea": "Pomysł",
@@ -653,6 +681,10 @@
     "Sharper scenes": "Ostrzejsze sceny",
     "{n} credits": "Kredyty: {n}",
     "For narrated films of 30 to 60 s, vertical or wide.": "Do filmów z narratorem od 30 do 60 s, w pionie lub poziomie.",
-    "Not available with a photo of a person.": "Niedostępne ze zdjęciem osoby."
+    "Not available with a photo of a person.": "Niedostępne ze zdjęciem osoby.",
+    "Continue your stories": "Kontynuuj swoje historie",
+    "Your story starts here.": "Twoja historia zaczyna się tutaj.",
+    "Character speaking": "Mówi postać",
+    "Replace your text?": "Zastąpić Twój tekst?"
   }
 }

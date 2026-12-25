@@ -435,12 +435,9 @@ async function eventChecks(o = {}) {
     if (!a.ideiaInicial) tb.type(p => p.id === 'cx-ideia', 'The lost plane of 1942', 'passo 1')
     else ok(tb.one(p => p.id === 'cx-ideia', 'passo 1').props.value === a.ideiaInicial, `${novo}: a ideia do link já está no passo 1`)
     ok(JSON.stringify(only(tb.log.events, MOUNT)) === JSON.stringify(only(ta.log.events, MOUNT)), `${novo}: eventos de montagem iguais campo a campo (${JSON.stringify(only(tb.log.events, MOUNT)[0])})`)
-    // Fluxo em tela cheia: a ideia escrita na hora passa antes pelo roteiro. Esse toque só vira a tela, sem pedido nem evento de Generate.
-    if (!a.ideiaInicial) {
-      ok(tb.all(p => p['data-testid'] === 'studio-simple-generate').length === 0, `${novo}: a primeira tela ainda não gera`)
-      tb.click(p => p['data-testid'] === 'fluxo-ideia-segue', 'Idea')
-      ok(tb.log.pushes.length === 0 && only(tb.log.events, GEN).length === 0, `${novo}: ir para o roteiro não pede nada`)
-    }
+    // STUDIO-VIVO-2412 — uma tela só: escrever não pede nada, e o único botão de gerar já está ali.
+    ok(tb.all(p => p['data-testid'] === 'studio-simple-generate').length === 1 && tb.all(p => p['data-testid'] === 'fluxo-ideia-segue').length === 0, `${novo}: uma tela, um botão de gerar`)
+    ok(tb.log.pushes.length === 0 && only(tb.log.events, GEN).length === 0, `${novo}: nada é pedido antes do clique`)
     tb.click(p => p['data-testid'] === 'studio-simple-generate', 'Generate')
     ok(ta.log.pushes.length === 1 && JSON.stringify(tb.log.pushes) === JSON.stringify(ta.log.pushes), `${novo}: o MESMO pedido (${tb.log.pushes[0]})`)
     ok(JSON.stringify(only(tb.log.events, GEN)) === JSON.stringify(only(ta.log.events, GEN)) && only(tb.log.events, GEN).length === 2, `${novo}: eventos do Generate iguais campo a campo`)
@@ -456,10 +453,9 @@ async function eventChecks(o = {}) {
   t.mount(React.createElement(t.m('components/create/StudioNaMoldura').default, b))
   await t.settle()
   const gratisNoBotao = id => new RegExp(`<button[^>]*data-testid="${id}"[^>]*>(?:(?!<\\/button>)[\\s\\S])*?First film free`).test(t.html())
-  ok(gratisNoBotao('fluxo-ideia-segue'), 'conta nova vinda do cadastro: o aviso do filme grátis aparece na aba Film')
+  ok(gratisNoBotao('studio-simple-generate'), 'conta nova vinda do cadastro: o aviso do filme grátis aparece na aba Film')
   t.type(p => p.id === 'cx-ideia', 'The lost plane of 1942', 'passo 1')
-  t.click(p => p['data-testid'] === 'fluxo-ideia-segue', 'Idea')
-  ok(gratisNoBotao('studio-simple-generate'), 'conta nova vinda do cadastro: o Generate do roteiro repete que é grátis')
+  ok(gratisNoBotao('studio-simple-generate'), 'conta nova vinda do cadastro: com o texto escrito, o Generate segue dizendo que é grátis')
   ok(t.log.pushes.length === 0, 'nada começa sozinho na chegada (um passo: Generate)')
 }
 

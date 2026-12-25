@@ -7,6 +7,8 @@ const ts = require(path.join(ROOT, 'node_modules/typescript'))
 const React = require(path.join(ROOT, 'node_modules/react'))
 const { renderToStaticMarkup } = require(path.join(ROOT, 'node_modules/react-dom/server'))
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8')
+// The same source always compiles to the same code: compile it once per run.
+const compiled = new Map()
 function loader(stubs = {}, overrides = {}) {
   const cache = new Map()
   function load(p) {
@@ -24,7 +26,9 @@ function loader(stubs = {}, overrides = {}) {
       return require(require.resolve(name, { paths: [ROOT] }))
     }
     const src = overrides[p] ?? read(p)
-    const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true }, fileName: p }).outputText
+    const key = p + '\0' + src
+    if (!compiled.has(key)) compiled.set(key, ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true }, fileName: p }).outputText)
+    const js = compiled.get(key)
     new Function('require', 'module', 'exports', 'process', js)(req, mod, mod.exports, process)
     return mod.exports
   }

@@ -256,7 +256,7 @@ const CONTRAPROVAS = [
   ['visitante e conta recebem o mesmo fluxo em Film e Cartoon', troca('app/create/[tab]/page.tsx', '<StudioNaMoldura caixaNova fluxoA=', '<StudioNaMoldura caixaNova x=')],
   ['a casca não pede nada ao servidor nem guarda dinheiro', troca(PASTA + 'Palco.tsx', "'use client'", "'use client'\nfetch('/api/clips')")],
   ['preço e crédito vêm de quem calcula, nunca escritos', troca('lib/ui/fluxoACopy.json', 'Generar video', 'Generar video $9')],
-  ['os marcadores e eventos da caixa anterior continuam', troca(PASTA + 'FilmeNoFluxo.tsx', '<Vai data-testid="studio-simple-generate"', '<Vai data-testid="gerar"')],
+  ['os marcadores e eventos da caixa anterior continuam', troca(PASTA + 'FilmeNoFluxo.tsx', '<Vai data-testid="studio-simple-generate" onClick={gerar}', '<Vai data-testid="gerar" onClick={gerar}')],
   ['o aviso de cookies tem lugar próprio nas três telas', troca('components/ConsentManager.tsx', "|| pathname === '/create/cartoon'", '')],
   ['um saldo só na tela do filme', troca(PASTA + 'FilmeReal.tsx', ' semConta', '')],
   ['textos novos num arquivo só, sem português', a => { const d = JSON.parse(a['lib/ui/fluxoACopy.json']); return { ...a, 'lib/ui/fluxoACopy.json': JSON.stringify({ ...d, pt: d.es }) } }],

@@ -92,16 +92,16 @@ export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: bool
   </div>
 }
 
-export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean }
+export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string }
 
 /** O baralho em profundidade. Tocar numa carta a traz para a frente. */
-export function Cartas({ cartas, legenda, filmando = false, rotulo }: { cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string }) {
+export function Cartas({ cartas, legenda, filmando = false, rotulo, formato }: { cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string; /** O formato do filme: a carta toma a mesma proporção. */ formato?: string }) {
   const [frente, setFrente] = useState(0)
   const move = useMovimento()
   const total = cartas.length
   useEffect(() => { setFrente(f => f < total ? f : 0) }, [total])
   if (!total) return null
-  return <figure className="fa-baralho" data-filmando={filmando || undefined}>
+  return <figure className="fa-baralho" data-filmando={filmando || undefined} data-formato={formato}>
     <div className="fa-cartas" role="group" aria-label={rotulo} style={{ '--n': total } as CSSProperties}>
       {cartas.map((c, i) => {
         const lugar = (i - frente + total) % total
@@ -110,7 +110,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo }: { cartas: 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.imagem && <img src={c.imagem} alt="" loading={i ? 'lazy' : undefined} data-borrada={c.borrada || undefined} />}
           {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}
-          {c.texto && <span dir="auto">{c.texto}</span>}
+          {c.texto && <span dir="auto">{c.quem && <em>{c.quem}</em>}{c.texto}</span>}
           {c.selo && <small>{c.selo}</small>}
         </button>
       })}
@@ -210,7 +210,7 @@ export function CaixaDaIdeia({ campo, falta, children, pe }: { campo: RefObject<
   const t = useFluxoCopy()
   // Com mouse e teclado o cursor já espera na caixa. No celular o teclado só sobe quando a pessoa toca.
   useEffect(() => { if (window.matchMedia?.('(pointer: fine)').matches && !campo.current?.value) campo.current?.focus({ preventScroll: true }) }, [campo])
-  return <div className="fa-caixa" data-falta={falta || undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button,a,textarea')) campo.current?.focus() }}>
+  return <div className="fa-caixa" data-falta={falta || undefined} onClick={e => { if (!(e.target as HTMLElement).closest('button,a,textarea,.fa-ajustes')) campo.current?.focus() }}>
     {children}
     {falta && <p className="fa-falta" role="alert">{t('Write your idea first, or pick an example.')}</p>}
     <div className="fa-pe">{pe}</div>

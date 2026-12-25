@@ -12,10 +12,9 @@ const film = async (opts) => {
   await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default, { showRecreate: true, caixaNova: true, fluxoA: true, entry: t.m('lib/create/publicEditor').filmEntry({}, false, true), motor: 'seedance', campanha: 'create_film' }))
   return t
 }
-/** Os toques de quem escreve no Film: Idea → Script → Narration → "word for word". */
+/** Os toques de quem escreve no Film, na tela única (STUDIO-VIVO-2412): texto → Narration → "word for word". */
 const escreverProprio = async (t, texto) => {
   await t.escrever(ideia, texto, 'ideia')
-  await t.clicar(p => p['data-testid'] === 'fluxo-ideia-segue', 'seguir para o roteiro')
   await t.clicar(p => p['data-cx-chip'] === 'narracao', 'Narration')
   await t.escrever(p => p.type === 'checkbox', true, 'palavra por palavra')
 }
