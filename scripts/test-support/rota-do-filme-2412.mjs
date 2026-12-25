@@ -37,6 +37,7 @@ export function bancoFalso(tabelas, rpc, usuario, arquivos = new Map()) {
       const todas = linhas(t)
       if (q.modo === 'insert' || q.modo === 'upsert') {
         const novas = [].concat(q.corpo).map((r) => ({ id: randomUUID(), created_at: new Date().toISOString(), ...structuredClone(r) }))
+        if (novas.some((n) => tabelas.__falhaAoGravar?.(t, n))) return { data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } }
         for (const n of novas) { const i = todas.findIndex((r) => r.id === n.id); if (i >= 0) { if (q.modo === 'insert') return { data: null, error: { code: '23505', message: 'duplicate key' } }; Object.assign(todas[i], n) } else todas.push(n) }
         return fim(novas)
       }
@@ -123,10 +124,11 @@ const UID = '11111111-1111-4111-8111-111111111111', JOB = '22222222-2222-4222-82
 const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
 const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otter', category: 'species', appearance: 'yes', visible: 'yes' }] }
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
-export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, iaAntes = null, redeAntes = null }) {
+export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, iaAntes = null, redeAntes = null, falhaAoGravar = null }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
   const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
+  Object.defineProperty(tabelas, '__falhaAoGravar', { value: falhaAoGravar, enumerable: false }) // (tabela, linha) => true = o banco recusa esta gravação
   const conta = tabelas.profiles[0], credito = []
   const rpc = {
     debit_video_credits_service: ({ p_render, p_cost, p_user }) => { if (!tabelas.credit_debits.some((d) => d.render_id === p_render)) { tabelas.credit_debits.push({ render_id: p_render, amount: p_cost, cost: p_cost, user_id: p_user, created_at: iso(0), refunded_at: null }); conta.video_credits -= p_cost; credito.push(-p_cost) } return { data: conta.video_credits, error: null } },
