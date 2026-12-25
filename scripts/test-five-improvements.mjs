@@ -183,6 +183,9 @@ const APPROVED_CONFIG='8c10cb753c44e707ea6920a97498eb474e6fd220'
 const APPROVED_STUDIO='749138cb4d04599d5aa6ce32770effc09eae9bc0'
 const tracing=[
 '  experimental: {',
+// REDE-DE-JANEIRO-2512 — a chave que faz o instrumentation.ts rodar entrou no mesmo bloco.
+'    // REDE-DE-JANEIRO-2512 — no Next 14 o instrumentation.ts só roda com esta chave. Ele existe desde 03/09 e, sem ela, nunca tinha rodado.',
+'    instrumentationHook: true,',
 '    outputFileTracingIncludes: {',
 "      '/api/kids-cartoon/cora-portrait': ['./lib/kidsCartoon/cora.webp'],",
 "      '/api/recreate': ['./lib/recreate/assets/*'],",
