@@ -1,0 +1,68 @@
+execucao 51786869949 · tipos success
+
+## RESUMO
+total 123 · verdes 73 · novos 0 · vermelhos nos dois 50 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-vitrine-filmes-2610.mjs
+test-admin-jornada-1510.mjs
+test-examples-gallery.mjs
+test-library-aba-b-0612.mjs
+test-menu-ugc-2010.mjs
+test-video-editing.mjs
+test-ads-nota9-2110.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-consentimento-1610.mjs
+test-home-lupa-1012.mjs
+test-language-navigation.mjs
+test-home-limpa-1410.mjs
+test-estilo-filme-ui-2511.mjs
+test-ads-fluxo-1310.mjs
+test-avatar-fora-2026-09-28.mjs
+test-credit-minutes-ui.mjs
+test-home-cards-botoes-2010.mjs
+test-images-tela-0511.mjs
+test-meta95-refazer-1910.mjs
+test-precos-limpeza-1510.mjs
+test-bebe-que-fala-2010.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-chegada-texto-shorts-1012.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-ads-palco-voltar-1410.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-five-improvements.mjs
+test-interface-language.mjs
+test-library-visual-gallery.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pricing-monthly-campaign.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-watch-home-1311.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-caixa-presente-0511.mjs
+test-locale-readiness.mjs
+test-ux-complete.mjs
+test-watch-media-1311.cjs
+test-app-blue-layout.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeira-tela-home-0912.mjs
+test-ux-mobile-navigation.mjs
+test-watch-precos-1311.mjs
+test-avatar-appearance.mjs
+test-cartoon-tela-0411.mjs
+test-fluxo2-0411.mjs
+test-versao-60s-1310.mjs
+test-workspace-spanish.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
