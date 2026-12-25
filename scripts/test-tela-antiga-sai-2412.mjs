@@ -1,0 +1,137 @@
+// TELA-ANTIGA-SAI-2412 — o próximo episódio, a série, o texto do ChatGPT e o Next film abrem a tela nova, sem perder nada do que a antiga mandava.
+// Monta a tela REAL (StudioNaMoldura → StudioSimples → FilmeNoFluxo), sem navegador e sem rede, e quebra cada regra de propósito.
+import React from 'react'
+import { readFileSync } from 'node:fs'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+
+const ler = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+const REGRA = 'lib/create/chegadaNaTelaNova2412.ts', TELA = 'components/studio/StudioSimples.tsx', STUDIO = 'app/(dashboard)/studio/page.tsx', CRIAR = 'app/create/[tab]/page.tsx'
+const PAI = 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457'
+const ideia = p => p.id === 'cx-ideia', gerarBotao = p => p['data-testid'] === 'studio-simple-generate'
+const EPISODIO = { engine: 'seedance', duration: '35', script_mode: 'ai', language: 'en', prompt: 'Next episode of my series. The keeper finds a second logbook.', series: '1', continuation_source: 'next_episode_button', series_parent: PAI, look: 'anime', look_source: 'create_film' }
+const QUICK = { engine: 'seedance', duration: '35', script_mode: 'verbatim', intent_campaign: 'chatgpt_quickstart_v6', chatgpt_quickstart: 'finished_script', prompt: 'The keeper walks down to the shore. He waits for the boat. Nobody comes back tonight.' }
+const SERIE = { prompt: 'The lost ship', series: '1', continuation_source: 'library_video_card', studio_continuation: 'topic-v1', script_mode: 'ai', engine: 'fast', duration: '35', intent_campaign: 'studio_series_review_v1' }
+const IDEIA_GPT = { ...QUICK, chatgpt_quickstart: 'idea', script_mode: 'ai', duration: '60' }
+const GRATIS = { credits: 10, entitlementsResolved: true, hasPaid: false, isStarter: false, isCreator: false, isStudio: false, filmsDelivered: 0, trial: { phase: 'active', creditsGranted: 10, msLeft: 9e6, creditsUsedForDisplay: 0 } }
+
+/** `so` limita aos casos que um defeito alcança: cada tela montada recompila tudo, e o defeito só precisa de um caso para aparecer. */
+async function rodar(fontes = {}, so = null) {
+  const caso = nome => !so || so === nome
+  const erros = [], checa = (nome, certo) => { if (!certo) erros.push(nome) }
+  if (caso('regra')) {
+  const base = abrir({ fontes }), entrada = base.m('lib/create/entry'), regra = base.m('lib/create/chegadaNaTelaNova2412')
+  const vai = q => q.avancado === undefined && entrada.filmParamsSupported(regra.chegadaNaTelaNova(q).limpos, { arrival: true })
+
+  // A. Quem vai para a tela nova e quem fica.
+  const nova = {
+    episodio: EPISODIO, 'episódio de motor que saiu': { ...EPISODIO, engine: 'omni' }, 'episódio de duração solta': { ...EPISODIO, duration: '20' },
+    'episódio sem estilo no link': { ...EPISODIO, look: undefined, look_source: undefined },
+    serie: SERIE, 'roteiro do ChatGPT': QUICK, 'ideia do ChatGPT': IDEIA_GPT,
+    'Next film': { focus: 'idea', engine: 'seedance', duration: '15' }, 'só o foco': { focus: 'idea' },
+  }
+  for (const [n, q] of Object.entries(nova)) { const limpo = Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined)); checa(`vai para a tela nova: ${n}`, vai(limpo)) }
+  const antiga = {
+    avancado: { ...EPISODIO, avancado: '1' }, 'versão de 60 s': { film60: '1', engine: 'seedance' }, retomada: { ...EPISODIO, resume: '1' }, 'revisão do episódio': { episode_return: PAI },
+    'pai que não é id': { ...EPISODIO, series_parent: 'x' }, 'fonte desconhecida': { ...EPISODIO, continuation_source: 'x' }, 'atalho inválido': { ...QUICK, chatgpt_quickstart: '1' },
+    'parâmetro repetido': { ...EPISODIO, look: ['anime', 'photoreal'] }, 'texto maior que a caixa': { ...QUICK, prompt: 'a '.repeat(2600) }, 'foco desconhecido': { focus: 'x' }, 'estilo desconhecido': { ...EPISODIO, look: 'x' },
+  }
+  for (const [n, q] of Object.entries(antiga)) checa(`fica no Studio antigo: ${n}`, !vai(q))
+  checa('o que já ia segue igual, byte a byte', (q => regra.chegadaNaTelaNova(q).limpos === q && regra.chegadaNaTelaNova(q).origem === null)({ ideia: 'Rome', gclid: '1' }))
+  checa("chave 'off' devolve tudo", regra.chegadaNaTelaNova(EPISODIO, 'off').limpos === EPISODIO)
+  const com = q => new URL(regra.pedidoComOrigem('/studio/create?engine=seedance', regra.chegadaNaTelaNova(q).origem), 'https://x.test').searchParams
+  checa('o pedido leva a série e o filme de origem', com(EPISODIO).get('series') === '1' && com(EPISODIO).get('continuation_source') === 'next_episode_button' && com(EPISODIO).get('series_parent') === PAI && com(EPISODIO).get('engine') === 'seedance')
+  checa('o pedido leva a fonte da série por assunto', com(SERIE).get('continuation_source') === 'library_video_card' && !com(SERIE).has('series_parent'))
+  }
+
+  // B. Na tela: o texto, a origem e o pedido que sai.
+  const montar = async (q, opts = {}) => {
+    const t = abrir({ fontes, ...opts }), entry = t.m('lib/create/publicEditor').filmEntry(q, false, true)
+    const { origem } = t.m('lib/create/chegadaNaTelaNova2412').chegadaNaTelaNova(q)
+    if (origem) entry.origem = origem
+    if (opts.escolha) t.log.sessao.set('kineo:episode-credit-choice:1', JSON.stringify(opts.escolha))
+    await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default, { showFilmStyle: true, caixaNova: true, fluxoA: true, entry, motor: t.m('lib/growth/studioSimples').motorDaCaixa(q.engine), campanha: q.intent_campaign ?? 'create_film', ideiaInicial: entry.text }))
+    return t
+  }
+  const sai = t => new URL(t.log.pushes[0] ?? '/nada', 'https://x.test')
+  if (caso('episodio')) {
+  const e = await montar(EPISODIO)
+  checa('episódio: o texto já está na tela', e.um(ideia, 'ideia').props.value === EPISODIO.prompt)
+  checa('episódio: a tela diz que é o próximo episódio', e.achar(p => p['data-episodio'] !== undefined).map(e.texto).join('').includes('Next episode'))
+  await e.clicar(gerarBotao, 'Generate')
+  const pe = sai(e).searchParams
+  checa('episódio: um clique, um pedido, no mesmo lugar de sempre', e.log.pushes.length === 1 && sai(e).pathname === '/studio/create' && pe.get('autoanalyze') === '1' && pe.get('studio') === '1')
+  checa('episódio: a série e o filme de origem seguem', pe.get('series') === '1' && pe.get('continuation_source') === 'next_episode_button' && pe.get('series_parent') === PAI)
+  checa('episódio: motor, duração, modo e estilo do filme anterior', pe.get('engine') === 'seedance' && pe.get('duration') === '35' && pe.get('script_mode') === 'ai' && pe.get('look') === 'anime' && pe.get('look_source') === 'create_film')
+  const ev = e.log.events.filter(([n]) => n === 'next_episode_generate_clicked')
+  checa('episódio: o evento sai uma vez com o filme de origem', ev.length === 1 && ev[0][1].series_parent_video_id === PAI && ev[0][1].duration === 35)
+  }
+  const base2 = abrir({ fontes })
+  if (caso('episodioGratis')) checa('episódio de conta grátis não encolhe', (await montar(EPISODIO, { credito: GRATIS })).achar(p => p['data-cx-chip'] === 'duracao').map(no => base2.texto(no)).join('').includes('35'))
+  if (caso('lingua')) {
+  const espanhol = 'El guardián del faro encuentra un cuaderno. Es su letra, pero él no lo escribió. La fecha es de mañana y el mar está muy tranquilo esta noche.'
+  const es = await montar({ ...EPISODIO, prompt: espanhol }); await es.clicar(gerarBotao, 'Generate')
+  checa('episódio em espanhol com palpite inglês no link sai em espanhol', sai(es).searchParams.get('language') === 'es')
+  }
+  if (caso('resto')) {
+  const s = await montar(SERIE); await s.clicar(gerarBotao, 'Generate')
+  checa('série por assunto: a fonte segue, sem filme de origem inventado', sai(s).searchParams.get('continuation_source') === 'library_video_card' && !sai(s).searchParams.has('series_parent') && sai(s).searchParams.get('engine') === 'seedance')
+
+  }
+  if (caso('chatgpt')) {
+  const q = await montar(QUICK)
+  const chegou = q.log.events.filter(([n]) => n === 'chatgpt_quickstart_studio_ready')
+  checa('ChatGPT: a chegada é contada uma vez, com os mesmos dados', chegou.length === 1 && chegou[0][1].input_type === 'finished_script' && chegou[0][1].duration === 35 && chegou[0][1].variant === 'chatgpt_quickstart_v6')
+  await q.clicar(gerarBotao, 'Generate')
+  checa('ChatGPT: roteiro pronto sai palavra por palavra e em 35 s para quem paga', sai(q).searchParams.get('script_mode') === 'verbatim' && sai(q).searchParams.get('duration') === '35' && sai(q).searchParams.get('prompt') === QUICK.prompt)
+  }
+  if (caso('gratis')) {
+  const g = await montar(QUICK, { credito: GRATIS }); await g.clicar(gerarBotao, 'Generate')
+  checa('ChatGPT com filme grátis: abre em 15 s e o clique segue', g.log.pushes.length === 1 && sai(g).searchParams.get('duration') === '15' && sai(g).searchParams.get('script_mode') === 'verbatim')
+  }
+  if (caso('resto')) {
+  const i = await montar(IDEIA_GPT, { credito: GRATIS })
+  checa('ideia do ChatGPT com filme grátis: o botão diz que é grátis', /first film free/i.test(i.texto(i.um(gerarBotao, 'Generate'))))
+  const n = await montar({ focus: 'idea', engine: 'seedance', duration: '35' })
+  checa('Next film: abre na ideia, sem o texto anterior, e conta a chegada', n.um(ideia, 'ideia').props.value === '' && n.log.events.filter(([x]) => x === 'film_ready_next_film_arrived').length === 1)
+  const c = await montar({ ideia: 'A quiet harbor at night' }); await c.clicar(gerarBotao, 'Generate')
+  checa('filme comum: nada de série no pedido nem evento a mais', !['series', 'continuation_source', 'series_parent', 'onboarding_goal'].some(k => sai(c).searchParams.has(k)) && !c.log.events.some(([x]) => /episode|quickstart|next_film/.test(x)))
+
+  }
+  // C. As duas páginas usam a mesma leitura.
+  const studio = fontes[STUDIO] ?? ler(STUDIO), criar = fontes[CRIAR] ?? ler(CRIAR)
+  checa('/studio decide pela leitura nova', studio.includes('chegadaNaTelaNova(searchParams).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
+  checa('/create/film parte da mesma leitura e entrega a origem', criar.includes('{ ...(chegada?.limpos ?? searchParams) }') && criar.includes('entry.origem = chegada.origem'))
+  checa('o estilo do filme anterior só é lido do dono', /lookForEpisode\(supabase, user\.id, /.test(criar) && /\.eq\('user_id', userId\)/.test(ler('lib/library/episodeLookServer.ts').split('export async function lookForEpisode')[1].split('\n}')[0]))
+  return erros
+}
+
+const falhas = await rodar()
+const MUTANTES = [
+  ['série some do pedido', 'regra', REGRA, "q.set(SERIES_PARENT_PARAM, origem.episodioDe)", 'void 0'],
+  ['fonte da série some', 'regra', REGRA, "else if (origem.serieDe) q.set('continuation_source', origem.serieDe)", ''],
+  ['episódio segue na tela antiga', 'regra', REGRA, 'if (origem.episodioDe || origem.serieDe) for (const k of SERIE) delete limpos[k]', ''],
+  ['ChatGPT segue na tela antiga', 'regra', REGRA, '    delete limpos.chatgpt_quickstart\n', ''],
+  ['Next film segue na tela antiga', 'regra', REGRA, 'origem.proximoFilme = true; delete limpos.focus', 'origem.proximoFilme = true'],
+  ['motor que saiu trava o episódio', 'regra', REGRA, "if (um('engine')) delete limpos.engine", ''],
+  ['duração solta trava o episódio', 'regra', REGRA, 'delete limpos.duration', 'void 0'],
+  ['texto longo perdido na caixa nova', 'regra', REGRA, "if (texto.length > analyzePromptMaxChars(um('script_mode') === 'verbatim' ? 'verbatim' : 'ai')) return intacta", ''],
+  ['chave desligada não volta', 'regra', REGRA, "if (release !== 'public') return intacta", ''],
+  ['atalho inválido aceito', 'regra', REGRA, 'if (escolha && isChatGptQuickstartChoice(escolha))', 'if (escolha)'],
+  ['origem não segue no pedido', 'episodio', TELA, ' }), origem))', ' }), null))'],
+  ['evento do episódio some', 'episodio', TELA, 'void trackEvent(NEXT_EPISODE_GENERATE_EVENT,', 'void (0,'],
+  ['chegada do ChatGPT não é contada', 'chatgpt', TELA, "if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready'", "if (false) void trackEvent('chatgpt_quickstart_studio_ready'"],
+  ['filme grátis perde os 15 s', 'gratis', TELA, 'const touched = useRef(Boolean(entry?.resumed) && !doChatGpt)', 'const touched = useRef(Boolean(entry?.resumed))'],
+  ['episódio encolhe na conta grátis', 'episodioGratis', TELA, 'const doChatGpt = Boolean(origem?.chatgpt && !entry?.draftId)', 'const doChatGpt = Boolean(origem && !entry?.draftId)'],
+  ['língua do link vence o texto', 'lingua', TELA, "origem && lingua !== 'auto' && !linguaTocada.current", "false && lingua !== 'auto' && !linguaTocada.current"],
+]
+let mortos = 0
+for (const [nome, caso, arquivo, de, para] of MUTANTES) {
+  const fonte = ler(arquivo)
+  if (fonte.split(de).length !== 2) { falhas.push(`mutante sem alvo único: ${nome}`); continue }
+  let pegou = false
+  try { pegou = (await rodar({ [arquivo]: fonte.replace(de, () => para) }, caso)).length > 0 } catch (erro) { falhas.push(`mutante quebrou em vez de falhar: ${nome}: ${erro.message}`) }
+  if (pegou) mortos++; else falhas.push(`mutante vivo: ${nome}`)
+}
+console.log(`test-tela-antiga-sai-2412: ${falhas.length ? 'FALHOU' : 'ok'} · ${mortos}/${MUTANTES.length} defeitos pegos`)
+for (const f of falhas) console.log('  ✗ ' + f)
+process.exit(falhas.length ? 1 : 0)

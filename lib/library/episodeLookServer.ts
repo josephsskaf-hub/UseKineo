@@ -1,4 +1,5 @@
 import { createClient as createReader } from '@supabase/supabase-js'
+import type { createClient } from '@/lib/supabase/server'
 import { loadSettledCinematicClaimForRender } from '@/lib/cinematic/claim'
 import { readFilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
 import { verifiedFilmEngine, engineUsedDoFilmePadrao } from '@/lib/engineLabel'
@@ -32,6 +33,14 @@ export function settingsFromDelivery(claim: CinematicClaim): EpisodeSettings | u
     look: episodeLookFromSnapshot(r, claim.generationId),
     provider: actual ?? engineUsedDoFilmePadrao(claim) ?? undefined,
   }
+}
+
+/** O estilo do filme de origem, só do dono dele. Sem leitura, o episódio abre sem estilo escolhido. */
+export async function lookForEpisode(db: ReturnType<typeof createClient>, userId: string, videoId: string): Promise<FilmLook | undefined> {
+  try {
+    const { data } = await db.from('videos').select('render_id').eq('id', videoId).eq('user_id', userId).eq('status', 'completed').maybeSingle()
+    return data?.render_id ? await lookForRender(userId, data.render_id) : undefined
+  } catch { return undefined }
 }
 
 export async function lookForRender(userId: string, renderId: unknown) {
