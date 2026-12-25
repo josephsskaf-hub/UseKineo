@@ -51,7 +51,22 @@ import { KIDS_VENDA_2010_ARQUIVOS, MARCA_KIDS_VENDA_2010 } from './test-support/
 const require = createRequire(import.meta.url)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..') // KINEO-ADS-CENA-95-2110 — permite executar os checks F4 também em Área de Trabalho.
 const lf = (s) => String(s).replace(/\r\n/g, '\n')
-const raw = (rel) => { const source=fs.readFileSync(path.join(ROOT,rel),'utf8'), projected=semAfiliado50_2610(rel,source); return source.includes('\r\n')?projected.replace(/\n/g,'\r\n'):projected }
+// CONNECTOR-FACTS-2512 — 25/12/2026: a resposta de kineo_facts passou a sair de uma lista fechada. Só estas linhas podem diferir do texto daquela época.
+const FATOS_2512 = {
+  'app/api/mcp/route.ts': [
+    ["import { connectorFacts } from '@/lib/mcp/connectorFacts2512' // CONNECTOR-FACTS-2512\n", ''],
+    ['    facts: () => connectorFacts(getKineoFacts() as unknown as Record<string, unknown>, Date.now()), // CONNECTOR-FACTS-2512 — lista fechada, com a data e a oferta de agora\n', '    facts: () => getKineoFacts() as unknown as Record<string, unknown>,\n'],
+  ],
+  'lib/mcp/kineoMcp.ts': [
+    ["const FACTS_ALWAYS = ['asOf'] as const // CONNECTOR-FACTS-2512 — o dia da leitura; era a data de conferência dos preços de concorrentes\n", "const FACTS_ALWAYS = ['lastVerified'] as const\n"],
+  ],
+}
+const semFatos2512 = (rel, source) => {
+  if (!FATOS_2512[rel]) return source
+  const texto = FATOS_2512[rel].reduce((t, [novo, antigo]) => (t.split(novo).length === 2 ? t.replace(novo, () => antigo) : t + '\n// linha esperada não encontrada'), lf(source))
+  return source.includes('\r\n') ? texto.replace(/\n/g, '\r\n') : texto
+}
+const raw = (rel) => { const source=semFatos2512(rel, fs.readFileSync(path.join(ROOT,rel),'utf8')), projected=semAfiliado50_2610(rel,source); return source.includes('\r\n')?projected.replace(/\n/g,'\r\n'):projected }
 const read = (rel) => lf(raw(rel))
 const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
 const deliveryHead = git('log', '--format=%H', `--grep=^${MARCA_MCP_STUDIO_2010} `, '-1', 'HEAD').trim() // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — historical scope/subjects belong to this delivery; runtime and mutants still read current sources.
@@ -73,6 +88,11 @@ registerHooks({
       const abs = path.join(ROOT, specifier.slice(2))
       const file = fs.existsSync(abs) && fs.statSync(abs).isFile() ? abs : `${abs}.ts`
       return { url: pathToFileURL(file).href, shortCircuit: true }
+    }
+    // import relativo sem extensão entre arquivos .ts do projeto: o bundler resolve, o node não
+    if (/^\.\.?\//.test(specifier) && context.parentURL?.startsWith('file:') && !path.extname(specifier)) {
+      const abs = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier)
+      if (abs.startsWith(ROOT + path.sep) && fs.existsSync(`${abs}.ts`)) return { url: pathToFileURL(`${abs}.ts`).href, shortCircuit: true }
     }
     return nextResolve(specifier, context)
   },
