@@ -392,18 +392,16 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
     const substituto = substitutoDe2512(pedido?.model), trocado = substituto !== null && (recusado !== undefined || jaSaiu2512(pedido.model)), simples = trocado && (recusado?.simples === true || jaPedeSimples2512(substituto))
     const body = trocado ? corpoDoSubstituto2512(pedido, substituto, simples) as ChatCreateBody : pedido
     try {
-      return await call(body, options)
+      const resposta = await call(body, options)
+      if (substituto && simples) marcarSimples2512(substituto) // só fica na memória quando o PRÓPRIO substituto respondeu ao corpo simples
+      return resposta
     } catch (err) {
       if (substituto && !trocado && modeloSaiu2512(err, pedido.model)) {
         console.error(`[rede-de-janeiro] a OpenAI recusou ${String(pedido.model)} em ${route ?? 'rota ?'}: a chamada sai por ${substituto}`)
         if (marcarSaida2512(String(pedido.model))) void writeServerEvent({ name: REDE_DE_JANEIRO_EVENTO_2512, path: route, metadata: { modelo: String(pedido.model), substituto, via: 'texto' } }).catch(() => false)
         return run(pedido, options, { rota: route, simples: false }) // uma volta só: daqui em diante é o substituto
       }
-      if (substituto && trocado && !simples && campoRecusado2512(err)) { // o simples passa pela mesma decisão de queda, uma vez; só fica na memória se deu certo
-        const resposta = await run(pedido, options, { rota: route, simples: true })
-        marcarSimples2512(substituto)
-        return resposta
-      }
+      if (trocado && !simples && campoRecusado2512(err)) return run(pedido, options, { rota: route, simples: true }) // o simples passa pela mesma decisão de queda, uma vez
       const primaryMs = Date.now() - started
       const falKey = process.env.FAL_KEY
       const hollywoodPlanner = isHollywoodPlannerBody(body)

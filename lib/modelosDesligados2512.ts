@@ -43,8 +43,8 @@ export function campoRecusado2512(erro: unknown): boolean {
 }
 
 type Corpo = Record<string, unknown>
-/** Os campos que os modelos novos recusam; o que resta (mensagens, imagem, formato JSON, esquema) é o mesmo. */
-const FORA = ['max_tokens', 'temperature', 'top_p', 'presence_penalty', 'frequency_penalty', 'logit_bias', 'logprobs', 'top_logprobs'] as const
+/** Os campos que os modelos novos recusam (conferido em 25/12 no catálogo público do OpenRouter); o que resta (mensagens, imagem, formato JSON, esquema) é o mesmo. */
+const FORA = ['max_tokens', 'temperature', 'top_p', 'presence_penalty', 'frequency_penalty', 'logit_bias', 'logprobs', 'top_logprobs', 'stop'] as const
 /**
  * O mesmo pedido para o substituto. Sem raciocínio, para responder no tempo e no tamanho de antes; `simples` tira também esse campo e dá folga ao tamanho, porque aí o
  * modelo pensa antes de responder e o pensamento conta no limite.
