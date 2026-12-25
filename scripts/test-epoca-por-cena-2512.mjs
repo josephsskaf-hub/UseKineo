@@ -40,9 +40,19 @@ const IGUAIS = [ // sem data, ou uma só: nada muda
   P(['modern office', 'Now you can save time.'], ['phone', 'Today is the day.']),
   P(['phone 1080x1920', 'It costs 1500 dollars and has 1200 pixels.']),
 ]
+// "hoje" dito por alguém entre aspas, com verbo no passado, ou nome de programa e de jornal: a cena continua na época
+const CONTINUA_NA_EPOCA = [['1942',['soldiers in trench','He shouted: "Hold the line. Today we fight for Rome!"']],['1942',['soldiers','He shouted: “Hold the line. Today we fight!”']],['1942',['soldiers','Er rief: „Bleibt stehen. Heutzutage zählt nur Mut!“']],['1942',['soldiers','Il cria : «Tenez bon. Aujourd’hui nous gagnons !»']],['1942',['soldiers','Ele gritou: "Fiquem. Hoje a gente vence!"']],['1942',['soldiers',"He shouted: 'Hold the line. Today we fight!'"]],['1942',['soldiers','Él gritó: «Aguanten. Hoy ganamos.» Nadie se movió.']],
+['1952',['vintage TV showing Today Show','The set hums.']],['1952',['studio camera','The anchor smiled. Today Show went live from New York.']],['1961',['newsstand selling Heute newspaper','He paid.']],['1961',['dark street, heute Nacht','Nobody slept.']],['1961',['street','Today was the last day before the wall.']],['1961',['rua','Hoje era dia de festa.']],['1961',['calle','Hoy fue el último día.']],['1961',['stand','He bought a paper. Today printed the photo on page one.']],['1990',['stack of USA Today','He read it.']],['1942',['soldiers','"Hold the line. Today we fight," he said.']],['1942',['soldiers','Today the bread was gone.']],['1942',['radio','The radio said "stay calm. Today']],['1942',['wall sign reading "open today"','Nobody came.']],['1912',['ship deck','The captain wrote: "Storm coming. Today we turn back." Then he slept.']],['1935',['kitchen','“Eat,” she said. “Today is your birthday.”']],['1916',['trench','"Hold on! Today we go home," he whispered. "Today."']]]
+const E_DE_HOJE = [['1907',['city street','Today newspaper vendors accept mobile payments.']],['1907',['ticket booth','Today, you would buy the ticket on your phone.']],['1907',['ticket booth','Today you could cross it in an hour.']],['1907',['street','Today magazine covers are made on a phone.']],['1907',['tower','Today, millions still look up.']],['1907',['tower','He said "never." Today, the tower stands.']],['1907',['tower today','It stands.']],['1907',['tower','"Today, the tower still stands."']],['1907',['tower','Narrator: "Today, the tower still stands."']],['1907',['tower','Today, what was a prison is a hotel.']],['1907',['torre','Hoje, crianças brincam ali.']],['1907',['tower',"The baker's oven is cold. Today it's a museum."]],['1907',['tower','Today shows what they left us.']],['1907',['torre','Hoy, el puente sigue en pie.']],['1907',['modern city','It stands.']],['1907',['tour','Aujourd’hui, on y danse.']],['1907',['tower','A 6" pipe survived. Today it is on display.']],['1907',['tower',"In the '20s it closed. Today it's open."]],['1890',['bridge','"Never," they said. Today, ten thousand cars cross it.']],['1890',['bridge','Its builder called it "the beast". Today it still stands.']],['1890',['bridge',"The workers' tools were lost. Today, divers' lamps find them."]],['1890',['bridge today','“The beast” survived.']]]
 const F = { look: 'photoreal' }
 function prova(troca) {
   const L = carrega(troca), M = L(MOD), E = L(EL), G = L(PL), N = L(MON), O = L(OMNI)
+  for (const [casos, quer] of [[CONTINUA_NA_EPOCA, false], [E_DE_HOJE, true]]) for (const [ano, b] of casos) {
+    const partes = P([`crowded street in ${ano}`, 'The day begins.'], b), e = M.epocasDoFilme2512({ partes, falas: partes.map((p) => p.voiceover), grupos: [[0], [1]] })
+    assert.equal(e.frases[1].some((f) => f.data === H), quer, b.join(' | ')); assert.equal(e.frases[1].map((f) => f.texto).join(' '), b[1])
+  }
+  assert.equal(M.dataDaCena2512('', 'He shouted: "Hold the line. Today we fight!"'), '')
+  for (const x of ['"'.repeat(4000), '“a '.repeat(2000), "'a. ".repeat(2000), 'today '.repeat(1500), '« '.repeat(3000)]) { assert.equal(M.semAspas2512(x).length, x.length); const t0 = performance.now(); M.dataDaCena2512(x, x); assert.ok(performance.now() - t0 < 400, 'lento: ' + x.slice(0, 6)) }
   for (const [nome, [partes, datas]] of Object.entries(PEDIDOS)) {
     const falas = partes.map((p) => p.voiceover), e = M.epocasDoFilme2512({ partes, falas, grupos: G.secoesDasCenas(partes, falas) })
     assert.deepEqual([...e.partes], datas, nome); assert.deepEqual([...e.cenas], datas, nome); assert.deepEqual([...e.frases].map((c) => c[0].data), datas, nome); assert.equal(e.variasDatas, new Set(datas).size > 1, nome)
@@ -140,7 +150,13 @@ const contra = [
   [MOD, 'const p = data ? trocarMarco2512(original, data) : original', 'const p = original'], // Gemini (b): o marco fica em 1907
   [MOD, "ModoEpocaPorCena2512 = 'public'", "ModoEpocaPorCena2512 = 'off'"],
   [MOD, 'if (daMarca) return daMarca', 'if (daMarca) void 0'],
-  [MOD, "if (HOJE_NA_MARCA.test(String(marca ?? ''))) return HOJE_2512", ''],
+  [MOD, "if (marcaDeHoje(String(marca ?? ''))) return HOJE_2512", ''],
+  [MOD, 'falaSemAspas = semAspas2512(fala)', 'falaSemAspas = fala'],
+  [MOD, 'dataDaCena2512(\'\', texto, limpo.slice(i, cursor))', 'dataDaCena2512(\'\', texto)'], // Gemini: a 2ª frase dentro das aspas
+  [MOD, '!HOJE_NO_PASSADO.test(depois) && ', ''],
+  [MOD, ' && !NOME_HOJE_DEPOIS.test(depois) })', ' })'],
+  [MOD, ' && !NOME_HOJE_ANTES.test(texto.slice(0, m.index))', ''],
+  [MOD, '...semAspas2512(texto).matchAll(HOJE_NA_MARCA)', '...texto.matchAll(HOJE_NA_MARCA)'],
   [MOD, "|| (ANO_ABRE_A_FRASE.exec(t)?.[1] ?? '')", ''],
   [MOD, ".replace(DESDE, ' ')", ''],
   [MOD, '.replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)', ''],
