@@ -24,6 +24,7 @@ import {
   CARD_TRIAL_DAYS,
   CARD_TRIAL_ENTRY_FEE_MINOR,
   CARD_TRIAL_GRANT_CREDITS,
+  TIER_CREDITS,
   coercePriceRegion,
   formatCheckoutMoney,
   getAnnualPrice,
@@ -55,6 +56,8 @@ import { monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billi
 import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
+import VoltaDosPlanos from '@/components/checkout/VoltaDosPlanos' // VOLTA-DOS-PLANOS-2512
+import { voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
 import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
@@ -432,6 +435,24 @@ function CheckoutCancelledContent() {
     })
   }, [tier, billing, autopilotReturn?.kind, intro, privatePackPromo, returnToWatermark, intentCampaign, planFitCheckoutOrigin, planFitEngine, planFitMonthlyVideos, planFitSeconds, planFitSelectedTierMatches])
 
+  const clicouFilmeGratis = () => trackEvent('checkout_cancelled_trial_delivery_clicked', {
+    tier,
+    billing,
+    version: firstDelivery.version,
+    target_engine: 'seedance',
+    target_duration: firstDelivery.duration,
+  })
+
+  // VOLTA-DOS-PLANOS-2512 — a volta comum de quem escolheu um plano tem a cara do site, a ideia da pessoa e uma oferta só. As outras voltas seguem abaixo, como eram.
+  if (voltaSimples2512(new URLSearchParams(searchParams.toString()), { autopilot: isAutopilotReturn, episodio: searchParams.has(attemptParam), planoSobMedida: planFitReturn !== null, primeiroMesAntigo: introPrice !== null })) {
+    const primeiro = primeiroMesAberto && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) ? primeiroMesDe(tier as CheckoutTier) : null
+    return <VoltaDosPlanos tier={tier} plano={planName} creditos={TIER_CREDITS[tier]} anual={billing === 'annual'} dono={actor ?? null}
+      hoje={primeiro ?? (billing === 'annual' && annualPrice ? annualPrice : monthlyPrice)} depois={primeiro ? monthlyPrice : null}
+      gratis={cancelledPrimary === 'first_delivery' ? { href: firstDeliveryHref, clicou: clicouFilmeGratis } : null}
+      menor={downshiftAvailable ? { nome: cheaperName, ir: () => startDownshiftCheckout('alternative') } : null}
+      ocupado={checkout.pending !== null} erro={checkout.error} continuar={startSavedCheckout} planos={comparePlans + '#plans'} />
+  }
+
   return (
     <main style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' }}>
       <div style={{ width: '100%', maxWidth: 560, background: (prioritizeSavedPlan || fromPlanEntry) ? 'var(--card)' : '#131316', border: '1px solid var(--border)', borderRadius: 22, padding: 'clamp(24px, 5vw, 36px)', boxShadow: '0 16px 60px rgba(0,0,0,.5)' }}>
@@ -471,13 +492,7 @@ function CheckoutCancelledContent() {
               </p>
               <Link
                 href={firstDeliveryHref}
-                onClick={() => trackEvent('checkout_cancelled_trial_delivery_clicked', {
-                  tier,
-                  billing,
-                  version: firstDelivery.version,
-                  target_engine: 'seedance',
-                  target_duration: firstDelivery.duration,
-                })}
+                onClick={clicouFilmeGratis}
                 style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)' }}
               >
                 Build my {firstDelivery.duration}s film →

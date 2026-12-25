@@ -1,0 +1,55 @@
+// VOLTA-DOS-PLANOS-2512 — quem abriu o pagamento de um plano e voltou sem pagar. Antes caía numa tela de outra época, com duas ofertas e uma pergunta, e sem a ideia
+// que a pessoa queria filmar. Agora a volta tem a cara do site: a ideia guardada, o plano escolhido, o preço que a cobrança vai usar e um botão. A cobrança, o preço do
+// primeiro mês e os dois cliques continuam os de app/checkout/cancelled. Módulo puro.
+import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
+import { CARD_ENTRY_DRAFT_TTL_MS } from '@/lib/growth/cardEntryResumeDraft'
+import { lerProximoFilme2512, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
+
+export type ModoVoltaDosPlanos2512 = 'off' | 'public'
+/** 'off' = a tela de antes, byte a byte. */
+export const VOLTA_DOS_PLANOS_2512: ModoVoltaDosPlanos2512 = 'public'
+export const VOLTA_DOS_PLANOS_EVENTO = 'plans_return_shown'
+/** Nesta aba, a página de planos mostrou a ideia do próximo filme às (ms). É a prova de que o rascunho é o que a pessoa foi pagar, e não um texto antigo. */
+export const MARCA_DO_PROXIMO_FILME = 'kineo_next_film_2512'
+
+/** Só a volta comum: plano mensal ou anual da casa, em dólar, sem código, sem episódio, sem trial pago, sem outro caixa. Todo o resto fica na tela de antes. */
+export function voltaSimples2512(q: URLSearchParams, a: { autopilot: boolean; episodio: boolean; planoSobMedida: boolean; primeiroMesAntigo: boolean }, modo: ModoVoltaDosPlanos2512 = VOLTA_DOS_PLANOS_2512): boolean {
+  return modo === 'public' && ['starter', 'basic', 'pro'].includes(q.get('tier') ?? '') && !a.autopilot && !a.episodio && !a.planoSobMedida && !a.primeiroMesAntigo
+    && (q.get('settle') ?? 'usd') === 'usd' && (q.get('currency') ?? 'usd') === 'usd'
+    && !['trial', 'promo', 'return', 'rail', 'pack', 'editor_attempt'].some((k) => q.has(k))
+}
+
+/** A ideia que a pessoa ia filmar: só com a marca da página de planos, desta hora, e com o rascunho da própria conta. */
+export function ideiaDaVolta2512(marca: string | null, guardado: string | null, agora: number, dono: string | null): ProximoFilme | null {
+  const quando = Number(marca)
+  if (!marca || !Number.isFinite(quando) || quando > agora || agora - quando >= CARD_ENTRY_DRAFT_TTL_MS) return null
+  return lerProximoFilme2512('?from=next_film', guardado, agora, dono)
+}
+
+export interface VoltaDosPlanosCopy {
+  proximo: string; plano: string; gratis: string; gratisTexto: string; fazer: string; primeiro: string; mes: string; ano: string
+  so: string; ir: string; abrindo: string; menor: string; todos: string; ajuda: string
+}
+const COPY: Partial<Record<MenuLanguage, VoltaDosPlanosCopy>> & { en: VoltaDosPlanosCopy } = {
+  en: { proximo: 'Your next film is saved.', plano: 'Your plan is still here.', gratis: 'Your free film is still waiting.', gratisTexto: 'Make it first, no card needed. Your plan will be here after.', fazer: 'Make my free film',
+    primeiro: 'for your first month, then {b} a month', mes: 'a month', ano: 'a year', so: 'Only want one film? Take one month and cancel in your account before it renews.', ir: 'Continue with {p}', abrindo: 'Opening secure checkout…', menor: '{p} instead', todos: 'See all plans', ajuda: 'Contact support' },
+  es: { proximo: 'Tu próxima película está guardada.', plano: 'Tu plan sigue aquí.', gratis: 'Tu película gratis te espera.', gratisTexto: 'Hazla primero, sin tarjeta. Tu plan seguirá aquí después.', fazer: 'Hacer mi película gratis',
+    primeiro: 'el primer mes, luego {b} al mes', mes: 'al mes', ano: 'al año', so: '¿Solo quieres una película? Toma un mes y cancela en tu cuenta antes de la renovación.', ir: 'Continuar con {p}', abrindo: 'Abriendo el pago seguro…', menor: 'Mejor {p}', todos: 'Ver todos los planes', ajuda: 'Contactar con soporte' },
+  de: { proximo: 'Dein nächster Film ist gespeichert.', plano: 'Dein Tarif ist noch da.', gratis: 'Dein Gratisfilm wartet noch.', gratisTexto: 'Mach ihn zuerst, ohne Karte. Dein Tarif ist danach noch da.', fazer: 'Meinen Gratisfilm machen',
+    primeiro: 'im ersten Monat, danach {b} pro Monat', mes: 'pro Monat', ano: 'pro Jahr', so: 'Nur einen Film? Nimm einen Monat und kündige in deinem Konto vor der Verlängerung.', ir: 'Weiter mit {p}', abrindo: 'Sichere Zahlung wird geöffnet…', menor: 'Lieber {p}', todos: 'Alle Tarife ansehen', ajuda: 'Support kontaktieren' },
+  fr: { proximo: 'Votre prochain film est enregistré.', plano: 'Votre offre est toujours là.', gratis: 'Votre film gratuit vous attend.', gratisTexto: 'Faites-le d’abord, sans carte. Votre offre sera là ensuite.', fazer: 'Faire mon film gratuit',
+    primeiro: 'le premier mois, puis {b} par mois', mes: 'par mois', ano: 'par an', so: 'Un seul film ? Prenez un mois et résiliez dans votre compte avant le renouvellement.', ir: 'Continuer avec {p}', abrindo: 'Ouverture du paiement sécurisé…', menor: 'Plutôt {p}', todos: 'Voir toutes les offres', ajuda: 'Contacter le support' },
+  it: { proximo: 'Il tuo prossimo film è salvato.', plano: 'Il tuo piano è ancora qui.', gratis: 'Il tuo film gratuito ti aspetta.', gratisTexto: 'Fallo prima, senza carta. Il tuo piano sarà qui dopo.', fazer: 'Crea il mio film gratuito',
+    primeiro: 'il primo mese, poi {b} al mese', mes: 'al mese', ano: 'all’anno', so: 'Vuoi un solo film? Prendi un mese e disdici dal tuo account prima del rinnovo.', ir: 'Continua con {p}', abrindo: 'Apertura del pagamento sicuro…', menor: 'Meglio {p}', todos: 'Vedi tutti i piani', ajuda: 'Contatta l’assistenza' },
+  nl: { proximo: 'Je volgende film is bewaard.', plano: 'Je abonnement staat er nog.', gratis: 'Je gratis film wacht nog.', gratisTexto: 'Maak die eerst, zonder kaart. Je abonnement staat er daarna nog.', fazer: 'Mijn gratis film maken',
+    primeiro: 'de eerste maand, daarna {b} per maand', mes: 'per maand', ano: 'per jaar', so: 'Wil je maar één film? Neem één maand en zeg op in je account vóór de verlenging.', ir: 'Verder met {p}', abrindo: 'Veilige betaling wordt geopend…', menor: 'Liever {p}', todos: 'Alle abonnementen bekijken', ajuda: 'Contact opnemen' },
+  pl: { proximo: 'Twój następny film jest zapisany.', plano: 'Twój plan wciąż tu jest.', gratis: 'Twój darmowy film wciąż czeka.', gratisTexto: 'Zrób go najpierw, bez karty. Plan poczeka.', fazer: 'Zrób mój darmowy film',
+    primeiro: 'za pierwszy miesiąc, potem {b} miesięcznie', mes: 'miesięcznie', ano: 'rocznie', so: 'Chcesz tylko jeden film? Weź jeden miesiąc i anuluj na swoim koncie przed odnowieniem.', ir: 'Dalej z planem {p}', abrindo: 'Otwieranie bezpiecznej płatności…', menor: 'Wolę {p}', todos: 'Zobacz wszystkie plany', ajuda: 'Napisz do pomocy' },
+  ru: { proximo: 'Ваш следующий фильм сохранён.', plano: 'Ваш план на месте.', gratis: 'Ваш бесплатный фильм ждёт.', gratisTexto: 'Сначала сделайте его, карта не нужна. План будет ждать вас здесь.', fazer: 'Сделать бесплатный фильм',
+    primeiro: 'за первый месяц, затем {b} в месяц', mes: 'в месяц', ano: 'в год', so: 'Нужен только один фильм? Оформите один месяц и отмените подписку в аккаунте до продления.', ir: 'Продолжить с {p}', abrindo: 'Открываем безопасную оплату…', menor: 'Лучше {p}', todos: 'Все планы', ajuda: 'Написать в поддержку' },
+  he: { proximo: 'הסרט הבא שלכם שמור.', plano: 'התוכנית שלכם עדיין כאן.', gratis: 'הסרט החינמי שלכם עדיין מחכה.', gratisTexto: 'צרו אותו קודם, בלי כרטיס. התוכנית תחכה כאן אחר כך.', fazer: 'ליצור את הסרט החינמי שלי',
+    primeiro: 'לחודש הראשון, ואז {b} לחודש', mes: 'לחודש', ano: 'לשנה', so: 'רוצים רק סרט אחד? קחו חודש אחד ובטלו בחשבון לפני החידוש.', ir: 'להמשיך עם {p}', abrindo: 'פותחים תשלום מאובטח…', menor: 'עדיף {p}', todos: 'לכל התוכניות', ajuda: 'פנייה לתמיכה' },
+  pt: { proximo: 'Seu próximo filme está guardado.', plano: 'Seu plano continua aqui.', gratis: 'Seu filme grátis ainda espera.', gratisTexto: 'Faça primeiro, sem cartão. O plano continua aqui depois.', fazer: 'Fazer meu filme grátis',
+    primeiro: 'no primeiro mês, depois {b} por mês', mes: 'por mês', ano: 'por ano', so: 'Quer só um filme? Assine um mês e cancele na sua conta antes da renovação.', ir: 'Continuar com {p}', abrindo: 'Abrindo o pagamento seguro…', menor: 'Prefiro o {p}', todos: 'Ver todos os planos', ajuda: 'Falar com o suporte' },
+}
+export const voltaDosPlanosCopy = (lingua: MenuLanguage): VoltaDosPlanosCopy => COPY[lingua] ?? COPY.en

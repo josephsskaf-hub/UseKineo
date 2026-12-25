@@ -1,0 +1,40 @@
+/* VOLTA-DOS-PLANOS-2512 — a volta do pagamento, com a mesma luz da página de planos (components/pricing/planosEmCartas.css dá as cores e o fundo) */
+.vp { display:flex; flex-direction:column; }
+.vp p { margin:0; }
+.vp-topo { display:flex; align-items:center; min-height:80px; padding-inline:var(--pc-g); }
+.vp-topo a { display:inline-flex; align-items:center; gap:10px; min-height:44px; color:var(--text); font-size:24px; font-weight:700; letter-spacing:-.05em; text-decoration:none; }
+.vp-meio { flex:1; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); align-items:center; gap:clamp(36px,6vw,120px); width:100%; padding:clamp(20px,5vh,70px) var(--pc-g) clamp(36px,7vh,90px); }
+.vp h1 { font-size:clamp(38px,4.7vw,84px); line-height:1; text-wrap:balance; }
+.vp-ideia { margin-top:clamp(16px,2.6vh,30px)!important; max-width:34ch; color:var(--text2); font-size:clamp(20px,1.7vw,30px); line-height:1.32; letter-spacing:-.025em; text-wrap:pretty; overflow-wrap:anywhere; }
+.vp-plano { padding-inline-start:clamp(28px,4vw,72px); border-inline-start:1px solid var(--pc-fio); }
+.vp-plano h2 { color:var(--luz); font-size:22px; font-weight:650; letter-spacing:-.025em; }
+.vp-preco { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; margin-top:8px!important; }
+.vp-preco strong { font-size:clamp(52px,4.6vw,80px); font-weight:600; line-height:1; letter-spacing:-.055em; font-variant-numeric:lining-nums; }
+.vp-preco span { color:var(--pc-suave); font-size:18px; letter-spacing:-.015em; }
+.vp-filmes { margin-top:16px!important; font-size:18px; letter-spacing:-.015em; }
+.vp-filmes b { font-weight:700; }
+.vp-filmes small { display:block; color:var(--pc-suave); font-size:16px; }
+.vp-botao { display:flex; align-items:center; justify-content:center; width:100%; min-height:60px; margin-top:24px; padding:12px 24px; border:0; border-radius:999px; background:var(--luz); color:#0a0d0f; font:inherit; font-size:18px; font-weight:700; letter-spacing:-.02em; text-align:center; text-decoration:none; cursor:pointer; transition:background .2s,transform .2s; }
+.vp-botao:hover:not(:disabled) { background:#ffc885; }
+.vp-botao:active:not(:disabled) { transform:scale(.985); }
+.vp-historia .vp-botao { width:auto; display:inline-flex; min-width:min(100%,280px); margin-top:clamp(22px,3.4vh,40px); }
+.vp-calmo { display:flex; align-items:center; justify-content:center; width:100%; min-height:56px; margin-top:22px; padding:12px 24px; border:0; border-radius:999px; background:rgba(255,255,255,.12); color:var(--text); font:inherit; font-size:18px; font-weight:700; letter-spacing:-.02em; cursor:pointer; }
+.vp :is(.vp-botao,.vp-calmo)[aria-busy] { cursor:progress; opacity:.75; }
+.vp-erro { margin-top:12px!important; color:var(--danger); font-size:16px; font-weight:600; }
+.vp-outros { display:flex; flex-wrap:wrap; gap:0 26px; margin-top:12px!important; }
+.vp-link { display:inline-flex; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--text); font:inherit; font-size:17px; font-weight:600; letter-spacing:-.02em; text-decoration:underline; text-decoration-color:rgba(255,255,255,.35); text-underline-offset:5px; cursor:pointer; }
+.vp-link:hover { text-decoration-color:currentColor; }
+.vp-so { margin-top:14px!important; max-width:44ch; color:var(--pc-suave); font-size:16px; line-height:1.5; }
+.vp-pe { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 32px; padding:20px var(--pc-g) 30px; border-top:1px solid var(--pc-fio); color:var(--pc-suave); font-size:16px; line-height:1.5; }
+.vp-pe nav { display:flex; gap:26px; }
+.vp-pe a { display:inline-flex; align-items:center; min-height:44px; color:var(--text); text-decoration:none; }
+.vp-pe a:hover { text-decoration:underline; text-underline-offset:5px; }
+@media (max-width:860px) {
+  .vp-topo { min-height:64px; }
+  .vp-meio { grid-template-columns:minmax(0,1fr); align-content:start; gap:26px; padding-top:14px; }
+  .vp h1 { font-size:clamp(38px,11vw,64px); }
+  .vp-ideia { font-size:20px; }
+  .vp-plano { padding:24px 0 0; border-inline-start:0; border-top:1px solid var(--pc-fio); }
+  .vp-historia .vp-botao { display:flex; width:100%; }
+}
+@media (prefers-reduced-motion:reduce) { .vp-botao { transition:none; } }

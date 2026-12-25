@@ -108,11 +108,14 @@ const compiled = ts.transpileModule(page, {
 }).outputText
 const flush = () => new Promise(resolve => setImmediate(resolve))
 const trial = { reason: 'trial_first_delivery_pending' }
-function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'starter', billing = 'annual' } = {}) {
+// VOLTA-DOS-PLANOS-2512 — the ordinary return has its own screen; every other return keeps the old one (here, another payment rail). Both obey the same recovery policy.
+const VOLTA = 'volta-dos-planos'
+function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'starter', billing = 'annual', antiga = false } = {}) {
   let index = 0, signal
   const hooks = [], events = [], timers = new Set(), launches = [], refreshed = []
   const params = new URLSearchParams({ tier, billing, intent_campaign: 'fixture' })
   if (attempt) params.set('editor_attempt', attempt)
+  if (antiga) params.set('rail', 'dodo')
   const jsx = (type, props) => ({ type, props })
   const imports = {
     'react/jsx-runtime': { jsx, jsxs: jsx },
@@ -131,6 +134,8 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     '@/components/AccountActorContext': { useAccountActor: () => actor },
     '@/lib/create/editorAttemptClient': { refreshCartoonRetry: (href, owner) => refreshed.push([href, owner]) },
     '@/lib/engineLaunch': { SEEDANCE_15S_PUBLIC: shortFilm },
+    '@/components/checkout/VoltaDosPlanos': { default: VOLTA },
+    '@/lib/growth/voltaDosPlanos2512': load('lib/growth/voltaDosPlanos2512.ts'),
     '@/lib/growth/trialBalanceBridge': bridge,
     '@/lib/growth/checkoutCancelledRecovery': policy,
     '@/lib/create/editorAttempt': load('lib/create/editorAttempt.ts'),
@@ -166,20 +171,23 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     walk(exports.default().props.children.type())
     return nodes
   }
-  ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
+  if (antiga || attempt) ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
+  else equal(render().find(n => n.type === VOLTA)?.props.gratis, null, 'the plan stays on screen while the trial is checked')
   assert.deepEqual(reads, [['/api/stripe/checkout/resume', 'GET']])
   return { render, events, timers, launches, refreshed, signal, unmount: () => hooks.forEach(h => h?.cleanup?.()) }
 }
 
-for (const shortFilm of [true, false]) {
-  const t = mount(shortFilm, async () => ({ ok: true, json: async () => trial }))
+for (const antiga of [false, true]) for (const shortFilm of [true, false]) {
+  const t = mount(shortFilm, async () => ({ ok: true, json: async () => trial }), { antiga })
   await flush()
   const expected = bridge.decideTrialFirstDelivery({ trialPhase: 'active', credits: shortFilm ? 10 : 25, creditsUsed: 0, shortFilm })
   ok(expected.eligible, 'fixture fits the trial')
   const nodes = t.render()
-  const link = nodes.find(n => n.props.href?.startsWith('/studio/create?'))
+  const volta = nodes.find(n => n.type === VOLTA)
+  equal(Boolean(volta), !antiga, 'only the ordinary return changes screen')
+  const link = volta ? { props: { href: volta.props.gratis?.href, onClick: volta.props.gratis?.clicou } } : nodes.find(n => n.props.href?.startsWith('/studio/create?'))
   equal(link?.props.href, `/studio/create?engine=seedance&duration=${expected.duration}&intent_campaign=${expected.version}`, 'exact editor destination')
-  ok(nodes.some(n => n.type === 'p' && [n.props.children].flat().join('').includes(`${expected.duration}s film (${expected.cost} credits)`)), 'display matches the same budget')
+  if (antiga) ok(nodes.some(n => n.type === 'p' && [n.props.children].flat().join('').includes(`${expected.duration}s film (${expected.cost} credits)`)), 'display matches the same budget')
   link.props.onClick()
   for (const step of ['offered', 'clicked']) {
     const data = t.events.find(([name]) => name === 'checkout_cancelled_trial_delivery_' + step)?.[1]
@@ -191,10 +199,10 @@ for (const shortFilm of [true, false]) {
   t.unmount()
 }
 
-for (const stage of ['fetch', 'body', 'unmount']) {
+for (const antiga of [false, true]) for (const stage of ['fetch', 'body', 'unmount']) {
   let resolve
   const gate = new Promise(done => { resolve = done })
-  const t = mount(true, () => stage === 'body' ? Promise.resolve({ ok: true, json: () => gate }) : gate)
+  const t = mount(true, () => stage === 'body' ? Promise.resolve({ ok: true, json: () => gate }) : gate, { antiga })
   await flush()
   if (stage === 'unmount') t.unmount()
   else for (const fire of t.timers) fire()
@@ -203,11 +211,11 @@ for (const stage of ['fetch', 'body', 'unmount']) {
   await flush()
   equal(t.timers.size, 0, 'no timer left behind')
   if (stage === 'unmount') continue
-  const nodes = t.render()
-  ok(!nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
+  const nodes = t.render(), volta = nodes.find(n => n.type === VOLTA)
+  ok(volta ? volta.props.gratis === null : !nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
   equal(t.launches.length, 0, 'timeout never launches checkout')
-  const retry = nodes.find(n => n.props.children === 'Try secure checkout again →')
-  ok(retry, 'manual retry appears after a stalled ' + stage)
+  const retry = volta ? { props: { onClick: volta.props.continuar } } : nodes.find(n => n.props.children === 'Try secure checkout again →')
+  equal(Boolean(volta), !antiga, 'only the ordinary return changes screen'); ok(retry, 'manual retry appears after a stalled ' + stage)
   retry.props.onClick({ preventDefault() {} })
   assert.deepEqual(t.launches, [['starter', '/api/stripe/checkout?tier=starter&billing=annual&intent_campaign=fixture']])
   equal(t.refreshed.length, 0, 'ordinary retries do not refresh a draft')
