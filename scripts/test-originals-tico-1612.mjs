@@ -16,7 +16,8 @@ const { validFilmDraftId } = load('@/lib/create/publicEditor')
 const { cartoonMemory } = load('@/lib/kidsCartoon/cartoonSequel')
 const { readCartoonReturn, saveCartoonReturn } = load('@/lib/kidsCartoon/cartoonReturnDraft')
 const { TRIAL_FREE_FILM_SECONDS } = load('@/lib/freeTierOffer')
-assert.equal(publicSelection({}).kind, 'tico')
+assert.equal(publicSelection({}).kind, 'cartoon') // 25/12: the page opens on Lumi. Tico is the last tab.
+assert.equal(publicSelection({story:'tico'}).kind, 'tico')
 assert.equal(publicSelection({story:'cartoon'}).kind, 'cartoon')
 assert.equal(publicSelection({story:'film',path:'3'}).index, 2)
 assert.equal(publicSelection({path:'2'}).kind, 'cartoon')
@@ -27,7 +28,7 @@ assert.throws(() => guestDraft(ticoStory, 2, null))
 assert.throws(() => guestDraft(ticoStory, 0, undefined))
 assert.equal(ticoStory.paths.length, 2)
 assert.equal(TRIAL_FREE_FILM_SECONDS, 15)
-for (const name of ['previews/galeria/tico-originals.mp4','posters/galeria/boneco-de-neve.webp','posters/galeria/dragaozinho.webp','posters/galeria/raposa-lanterna.webp']) assert(existsSync('public/'+name))
+for (const name of ['previews/galeria/tico-originals.mp4','home-zero/ideias/tico.webp',...ticoStory.paths.map(path => path.art.slice(1))]) assert(existsSync('public/'+name))
 for (const actor of [null, randomUUID()]) {
   for (const [i,friend] of ['Lumi','Fynn'].entries()) {
     const {index} = publicSelection({story:'tico',path:String(i+1)})
