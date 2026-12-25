@@ -1,0 +1,39 @@
+execucao 51795003204 · tipos success
+
+## RESUMO
+total 120 · verdes 99 · novos 0 · vermelhos nos dois 21 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-last-setup-memory.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-precos-limpeza-1510.mjs
+test-checkout-clareza-1610.mjs
+test-filme15-rosto-2610.mjs
+test-filme15-fiel-2610.mjs
+test-preco-visivel-2026-09-02.mjs
+test-trial-repeat-before-checkout.mjs
+test-filme15-perfeito-undo-2610.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-video-ready-footer.mjs
+test-upsell-filme15-undo-2610.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-precos-clipes-kling25-1610.mjs
+test-watch-precos-1311.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-verified-checkout-purchase.mjs
+test-filme15-elenco-2610.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
