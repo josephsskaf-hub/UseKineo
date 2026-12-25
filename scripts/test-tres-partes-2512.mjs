@@ -63,7 +63,7 @@ assert.equal(lido.segments.length, 3)
 assert.deepEqual(D.seedanceShortMarkedScenes(lido).map((s) => s.voiceover), lido.segments.map((s) => s.voiceover))
 
 const contra = [
-  [MOD, "ModoTresPartes2512 = 'off'", "ModoTresPartes2512 = 'public'"],
+  [MOD, "TRES_PARTES_2512: ModoTresPartes2512 = 'off'", "TRES_PARTES_2512: ModoTresPartes2512 = 'public'"],
   [MOD, ' && !p.colado', ''],
   [MOD, ' && !p.dialogo', ''],
   [MOD, ' && !ideiaEmLista2512(p.ideia)', ''],
