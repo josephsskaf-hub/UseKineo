@@ -5,22 +5,15 @@ import { usePathname } from 'next/navigation'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { INTERFACE_LANGUAGE_KEY, menuLanguages, interfaceLanguageIsRtl, normalizeInterfaceCopy, preferredInterface, type InterfaceLanguage, type MenuLanguage } from '@/lib/ui/interfaceLanguage'
-import { INTERFACE_ES } from '@/lib/ui/interfaceLabels'
-import { DICT as MAIS_ES } from '@/lib/ui/interface/mais/es'
-import { canonicalCopySpanish } from '@/lib/ui/canonicalCopySpanish'
-import { INTERFACE_HI, canonicalCopyHindi } from '@/lib/ui/interfaceHindi'
 import { loadInterfaceDictionary, type InterfaceDictionary } from '@/lib/ui/interfaceDictionaries'
-import seriesCopy from '@/lib/ui/seriesCopy.json'
-import refinementCopy from '@/lib/ui/refinementCopy.json'
+import type { InterfaceReserva } from '@/lib/ui/interfaceReserva' // KINEO-IDIOMA-SO-O-SEU-2512 — só o tipo: as tabelas chegam depois, e só fora do inglês
 
-const refinementDictionary: Record<string, Record<string, string>> = refinementCopy
-const seriesDictionary: Record<string, Record<string, string>> = seriesCopy
-function refinedCopy(language: string, text: string) { return refinementDictionary[language]?.[text] ?? (language === 'es' ? MAIS_ES[text] : undefined) }
+function refinedCopy(reserva: InterfaceReserva | null, language: string, text: string) { return reserva?.refino[language]?.[text] ?? (language === 'es' ? reserva?.maisEs[text] : undefined) }
 
 // KINEO-INTERFACE-16-LINGUAS-2026-09-21 — o contexto carrega o dicionário da língua escolhida (13 novas, sob
-// demanda) e expõe `dict`; es/hi continuam pelos dicionários já no bundle. Enquanto o dicionário carrega, a
+// demanda) e expõe `dict`; es/hi, séries e refinos vêm em `reserva`, também sob demanda. Enquanto o dicionário carrega, a
 // interface fica em inglês (nunca em branco); frase desconhecida cai em inglês, nunca em texto inventado.
-const InterfaceLanguageContext = createContext({ language: 'en' as MenuLanguage, dict: null as InterfaceDictionary | null, choose: (_value: MenuLanguage) => {} })
+const InterfaceLanguageContext = createContext({ language: 'en' as MenuLanguage, dict: null as InterfaceDictionary | null, reserva: null as InterfaceReserva | null, choose: (_value: MenuLanguage) => {} })
 
 export function InterfaceLanguageProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -29,6 +22,7 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
   const [language, setLanguage] = useState<MenuLanguage>('en')
   const [loaded, setLoaded] = useState<{ language: MenuLanguage; dict: InterfaceDictionary } | null>(null)
   const dict = loaded?.language === language ? loaded.dict : null
+  const [reserva, setReserva] = useState<InterfaceReserva | null>(null)
   useEffect(() => {
     const sync = (event?: StorageEvent) => {
       if (event && (event.key !== INTERFACE_LANGUAGE_KEY && event.key !== null)) return
@@ -51,12 +45,19 @@ export function InterfaceLanguageProvider({ children }: { children: ReactNode })
     p.then((d) => { if (alive) setLoaded(d ? { language, dict: d } : null) }).catch(() => { if (alive) setLoaded(null) })
     return () => { alive = false }
   }, [language])
+  // KINEO-IDIOMA-SO-O-SEU-2512 — quem usa inglês (quase todos) nunca pede este pedaço. Falhou: fica em inglês, nunca em branco.
+  useEffect(() => {
+    if (language === 'en' || reserva) return
+    let alive = true
+    import('@/lib/ui/interfaceReserva').then((m) => { if (alive) setReserva(m.RESERVA) }).catch(() => {})
+    return () => { alive = false }
+  }, [language, reserva])
   const choose = useCallback((value: MenuLanguage) => {
     const next = preferredInterface(value)
     setLanguage(next)
     try { localStorage.setItem(INTERFACE_LANGUAGE_KEY, next) } catch { /* choice still works for this visit */ }
   }, [])
-  const value = useMemo(() => ({ language, dict, choose }), [language, dict, choose])
+  const value = useMemo(() => ({ language, dict, reserva, choose }), [language, dict, reserva, choose])
   return <InterfaceLanguageContext.Provider value={value}>{children}</InterfaceLanguageContext.Provider>
 }
 
@@ -77,48 +78,49 @@ function pelaForma(text: string, busca: (forma: string) => string | undefined): 
 }
 
 /** Authored UI copy in the chosen language, or undefined when there is no reviewed translation (caller keeps English). */
-function translateAuthoredCopy(language: MenuLanguage, dict: InterfaceDictionary | null, text: string): string | undefined {
+function translateAuthoredCopy(language: MenuLanguage, dict: InterfaceDictionary | null, reserva: InterfaceReserva | null, text: string): string | undefined {
   if (language === 'en') return undefined
   const normalized = normalizeInterfaceCopy(text)
-  const translated = seriesDictionary[language]?.[normalized] ?? (language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))
-    : language === 'hi' ? (INTERFACE_HI[normalized] ?? canonicalCopyHindi(normalized))
-    : dict?.[normalized]) ?? refinedCopy(language, normalized)
-    ?? pelaForma(normalized, (forma) => language === 'es' ? MAIS_ES[forma] : dict?.[forma])
+  const translated = reserva?.series[language]?.[normalized] ?? (language === 'es' ? (reserva?.es[normalized] ?? reserva?.frasesEs(normalized))
+    : language === 'hi' ? (reserva?.hi[normalized] ?? reserva?.frasesHi(normalized))
+    : dict?.[normalized]) ?? refinedCopy(reserva, language, normalized)
+    ?? pelaForma(normalized, (forma) => language === 'es' ? reserva?.maisEs[forma] : dict?.[forma])
   return translated === undefined ? undefined : (text.match(/^\s+/)?.[0] ?? '') + translated + (text.match(/\s+$/)?.[0] ?? '')
 }
 
 /** For authored placeholders, accessible names and dynamic UI templates only. */
 export function useUiCopy() {
-  const { language, dict } = useContext(InterfaceLanguageContext)
+  const { language, dict, reserva } = useContext(InterfaceLanguageContext)
   return (en: string, es?: string): string => {
     if (language === 'es' && es !== undefined) return es
-    return translateAuthoredCopy(language, dict, en) ?? en
+    return translateAuthoredCopy(language, dict, reserva, en) ?? en
   }
 }
 
 /** Translate only this authored UI copy. Never walk the DOM or translate user content. */
 export function UiText({ children, es, hi }: { children: ReactNode; es: ReactNode; hi?: ReactNode }) {
-  const { language, dict } = useContext(InterfaceLanguageContext)
+  const { language, dict, reserva } = useContext(InterfaceLanguageContext)
   // A translation is text, not another badge/card: neutralize broad host span rules.
   if (language === 'en') return <KineoBoltText>{children}</KineoBoltText>
   if (language === 'es') return <span lang="es" style={{ all: 'unset' }}><KineoBoltText>{es}</KineoBoltText></span>
   if (language === 'hi') {
-    const translated = hi ?? (typeof children === 'string' ? hindiInterfaceCopy(children) : undefined)
+    const translated = hi ?? (typeof children === 'string' ? hindiInterfaceCopy(children, reserva) : undefined)
     return <span lang={translated === undefined ? 'en' : 'hi'} style={{ all: 'unset' }}><KineoBoltText>{translated ?? children}</KineoBoltText></span>
   }
-  const translated = typeof children === 'string' ? translateAuthoredCopy(language, dict, children) : undefined
+  const translated = typeof children === 'string' ? translateAuthoredCopy(language, dict, reserva, children) : undefined
   return <span lang={translated === undefined ? 'en' : language} style={{ all: 'unset' }}><KineoBoltText>{translated ?? children}</KineoBoltText></span>
 }
 
-export function hindiInterfaceCopy(text: string): string | undefined {
+export function hindiInterfaceCopy(text: string, reserva: InterfaceReserva | null): string | undefined {
   const normalized = normalizeInterfaceCopy(text)
-  const translated = INTERFACE_HI[normalized] ?? canonicalCopyHindi(normalized) ?? refinedCopy('hi', normalized)
+  const translated = reserva?.hi[normalized] ?? reserva?.frasesHi(normalized) ?? refinedCopy(reserva, 'hi', normalized)
   return translated === undefined ? undefined : (text.match(/^\s+/)?.[0] ?? '') + translated + (text.match(/\s+$/)?.[0] ?? '')
 }
 
 export function UiLabel({ children }: { children: string }) {
-  const normalized = normalizeInterfaceCopy(children)
-  const translated = INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized) ?? refinedCopy('es', normalized) ?? pelaForma(normalized, (forma) => MAIS_ES[forma]) ?? seriesDictionary.es?.[normalized]
+  const { language, reserva } = useContext(InterfaceLanguageContext)
+  const normalized = language === 'es' ? normalizeInterfaceCopy(children) : '' // a tabela espanhola só é consultada por quem lê em espanhol
+  const translated = language === 'es' && reserva ? reserva.es[normalized] ?? reserva.frasesEs(normalized) ?? refinedCopy(reserva, 'es', normalized) ?? pelaForma(normalized, (forma) => reserva.maisEs[forma]) ?? reserva.series.es?.[normalized] : undefined
   const es = translated ? (children.match(/^\s+/)?.[0] ?? '') + translated + (children.match(/\s+$/)?.[0] ?? '') : children
   return <UiText es={es}>{children}</UiText>
 }
