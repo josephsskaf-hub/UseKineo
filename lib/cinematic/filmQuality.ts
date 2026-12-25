@@ -1,4 +1,5 @@
 // KINEO-QUALIDADE-TODOS-MOTORES-2910 — one engine-independent film contract, no provider calls.
+import { semOrdemNeutra2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
 import { aplicarElencoEEpoca, type ModoVisualDoElenco } from '@/lib/cinematic/elencoEpoca'
 import { mesmoPersonagem } from '@/lib/cinematic/elencoEpoca' // KINEO-CITADO-NAO-AGE-0311
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca' // KINEO-ELENCO-PROVA-DE-GENTE-1211 — a tabela de primeiros nomes vai à folha por injeção
@@ -337,7 +338,7 @@ export function promptCurtoDoFilmeKling4(prompt: string, style: StyleAnchor, opc
     prompt.includes(noReadableText) ? noReadableText : '',
     objectSafety && prompt.includes(objectSafety) ? objectSafety : '',
   ].filter((s): s is string => !!s)
-  let action = prompt.replace(/^Film visual medium: .+?\. /, '').replace(style.suffix, '')
+  let action = semOrdemNeutra2512(prompt).replace(/^Film visual medium: .+?\. /, '').replace(style.suffix, '') // KINEO-UMA-PESSOA-SO-2512: o plano curto guarda o espaço para a ação
   if (cast) action = action.replace(cast[0], '').replace(/^[,.\s]+/, '')
   action = action.replace(/The same main character appears in this scene, consistent design:[\s\S]*/i, '').trim()
   if (FRASE_INTEIRA_NO_TEXTO_CURTO_0412 && style.look !== 'photoreal') { // N4-b (2)/(3): a cláusula de estilo da ficha repete o meio da frente ("3D animated film.")

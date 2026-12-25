@@ -2,6 +2,8 @@
 // proteção de texto entram primeiro, e o corte cai no fim da AÇÃO da cena: some a segunda pessoa, a mudança ou o desfecho que o roteiro pediu. O Gemini
 // recebe um texto só e não tem esse teto por plano. Aqui o pedaço cortado volta SÓ ao texto do Gemini; a reserva do Kling 4 fica byte a byte.
 // Regra fechada: só age quando o fim do plano é, letra por letra, o meio da ação de UMA cena, usado por UM plano. Na dúvida, o plano de hoje.
+import { semOrdemNeutra2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
+
 export const ACAO_INTEIRA_NO_GEMINI_2412: boolean = true // desligar = false (byte a byte o de antes)
 export const ACAO_INTEIRA_NO_GEMINI_2412_VERSAO = 'acao_inteira_gemini_2412_v1'
 
@@ -73,7 +75,7 @@ export function acaoInteiraNoGemini2412(
   const hoje = { prompt, planos: [] as number[] }
   if (!(opcoes.ativo ?? ACAO_INTEIRA_NO_GEMINI_2412) || typeof prompt !== 'string' || !Array.isArray(cenas)) return hoje
   try {
-    const acoes = cenas.map((c) => FICHAS.reduce((t, re) => t.replace(re, BARREIRA), limpo(String(c ?? ''))))
+    const acoes = cenas.map((c) => FICHAS.reduce((t, re) => t.replace(re, BARREIRA), limpo(semOrdemNeutra2512(String(c ?? ''))))) // KINEO-UMA-PESSOA-SO-2512
     const linhas = prompt.split('\n')
     const achados: { linha: number; cena: number; cabeca: string; nucleo: string; cauda: string; resto: string }[] = []
     for (let k = 1; k < linhas.length; k++) {
