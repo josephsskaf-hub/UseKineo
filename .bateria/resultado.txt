@@ -1,0 +1,49 @@
+execucao 51734637498 · tipos success
+
+## RESUMO
+total 98 · verdes 67 · novos 0 · vermelhos nos dois 31 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-tela-nova-1011.mjs
+test-desenho-som-2110.mjs
+test-cena-com-acao-1112.mjs
+test-espera-retorno-1312.mjs
+test-kids-sem-oferta-0411.mjs
+test-planos-botao-no-topo-0712.mjs
+test-caixa-nova-1511.mjs
+test-frente-0411.mjs
+test-personagens-falam-tela-2511.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-desenho-nota9-2110.mjs
+test-clips-tela-0511.mjs
+test-idiomas-2410.mjs
+test-studio-na-moldura-1011.mjs
+test-ads-qualidade-2110.mjs
+test-ads-cena-respaldo-2110.mjs
+test-cartoon-tela-0411.mjs
+test-fim-filmavel-1112.mjs
+test-kids-venda-2010.mjs
+test-trafego-index-2310.mjs
+test-ads-nota9-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-cartoon-tracao.mjs
+test-clip-na-moldura-1011.mjs
+test-estreia-3110.mjs
+test-recarga-desenho-1211.mjs
+test-estilo-filme-ui-2511.mjs
+test-bebe-que-fala-2010.mjs
+test-ads-cena-texto-2310.mjs
+test-clip-recreate-juntos-1511.mjs
+test-estreia-download-1911.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
