@@ -1,4 +1,5 @@
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
+import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import { FREE_FILM_COUNTRY_CLAUSE } from '@/lib/freeFilmPolicy' // KINEO-E4-CONSERTO-2026-09-29: o grant de 10 cr só vale na lista (saída B)
@@ -222,8 +223,8 @@ export default function PartnersPage() {
     { t: 'Your own purchases do not count', d: 'Buying through your own link or code earns no commission.' },
   ]
   return (
-    <main className="partners-page">
-      <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS + PARTNERS_CREATOR_CSS }} />
+    <main className="partners-page" data-pintura="casa">
+      <style dangerouslySetInnerHTML={{ __html: AFFILIATE_PRESENTATION_CSS + PARTNERS_CREATOR_CSS + PINTURA_DA_CASA_CSS }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <div className="partners-container">
         <Link href="/" className="partners-brand"><KineoBrandIcon size={20} /> Kineo</Link>
