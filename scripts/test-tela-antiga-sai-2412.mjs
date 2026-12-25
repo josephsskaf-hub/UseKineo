@@ -12,6 +12,7 @@ const EPISODIO = { engine: 'seedance', duration: '35', script_mode: 'ai', langua
 const QUICK = { engine: 'seedance', duration: '35', script_mode: 'verbatim', intent_campaign: 'chatgpt_quickstart_v6', chatgpt_quickstart: 'finished_script', prompt: 'The keeper walks down to the shore. He waits for the boat. Nobody comes back tonight.' }
 const SERIE = { prompt: 'The lost ship', series: '1', continuation_source: 'library_video_card', studio_continuation: 'topic-v1', script_mode: 'ai', engine: 'fast', duration: '35', intent_campaign: 'studio_series_review_v1' }
 const IDEIA_GPT = { ...QUICK, chatgpt_quickstart: 'idea', script_mode: 'ai', duration: '60' }
+const VERSAO = { prompt: 'Why the river turned red', engine: 'seedance', duration: '35', intent_campaign: 'public_video_remake', utm_source: 'public_video', utm_medium: 'share', utm_campaign: 'public_video_remake', utm_content: PAI }
 const GRATIS = { credits: 10, entitlementsResolved: true, hasPaid: false, isStarter: false, isCreator: false, isStudio: false, filmsDelivered: 0, trial: { phase: 'active', creditsGranted: 10, msLeft: 9e6, creditsUsedForDisplay: 0 } }
 
 /** `so` limita aos casos que um defeito alcança: cada tela montada recompila tudo, e o defeito só precisa de um caso para aparecer. */
@@ -27,7 +28,7 @@ async function rodar(fontes = {}, so = null) {
     episodio: EPISODIO, 'episódio de motor que saiu': { ...EPISODIO, engine: 'omni' }, 'episódio de duração solta': { ...EPISODIO, duration: '20' },
     'episódio sem estilo no link': { ...EPISODIO, look: undefined, look_source: undefined },
     serie: SERIE, 'roteiro do ChatGPT': QUICK, 'ideia do ChatGPT': IDEIA_GPT,
-    'Next film': { focus: 'idea', engine: 'seedance', duration: '15' }, 'só o foco': { focus: 'idea' },
+    'Next film': { focus: 'idea', engine: 'seedance', duration: '15' }, 'só o foco': { focus: 'idea' }, 'versão de um filme público': VERSAO,
   }
   for (const [n, q] of Object.entries(nova)) { const limpo = Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined)); checa(`vai para a tela nova: ${n}`, vai(limpo)) }
   const antiga = {
@@ -41,6 +42,14 @@ async function rodar(fontes = {}, so = null) {
   const com = q => new URL(regra.pedidoComOrigem('/studio/create?engine=seedance', regra.chegadaNaTelaNova(q).origem), 'https://x.test').searchParams
   checa('o pedido leva a série e o filme de origem', com(EPISODIO).get('series') === '1' && com(EPISODIO).get('continuation_source') === 'next_episode_button' && com(EPISODIO).get('series_parent') === PAI && com(EPISODIO).get('engine') === 'seedance')
   checa('o pedido leva a fonte da série por assunto', com(SERIE).get('continuation_source') === 'library_video_card' && !com(SERIE).has('series_parent'))
+  }
+
+  // ASSUNTO-VIRA-IDEIA-2512 — o assunto de um link antigo entra na caixa nova; quem já traz ideia segue igual.
+  if (caso('assunto')) {
+    const { assuntoComoIdeia, rotaDoFilmeNovo } = abrir({ fontes }).m('lib/create/fluxoDoFilme'), q = { topic: 'The last lighthouse', utm_source: 'mail' }
+    const url = new URL(rotaDoFilmeNovo(assuntoComoIdeia(q)), 'https://x.test')
+    checa('o assunto do link antigo vira a ideia', url.pathname === '/create/film' && url.searchParams.get('prompt') === 'The last lighthouse' && !url.searchParams.has('topic') && url.searchParams.get('utm_source') === 'mail')
+    checa('a ideia do link ganha do assunto', assuntoComoIdeia({ topic: 'x', prompt: 'y' }).prompt === 'y' && assuntoComoIdeia({ ideia: 'z' }).ideia === 'z')
   }
 
   // B. Na tela: o texto, a origem e o pedido que sai.
@@ -130,18 +139,24 @@ async function rodar(fontes = {}, so = null) {
   if (caso('proximo')) {
   const g = await montar({ focus: 'idea', engine: 'seedance', duration: '35', ideia: 'A quiet harbor' }, { credito: GRATIS })
   checa('Next film com filme grátis: abre em 15 s e o botão diz grátis', /first film free/i.test(g.texto(g.um(gerarBotao, 'Generate'))))
+  // VERSAO-DO-FILME-2512 — a página do filme promete o primeiro grátis: a duração do filme de origem é sugestão.
+  const v = await montar(VERSAO, { visitante: true })
+  checa('versão de um filme público, visitante do país grátis: 15 s e grátis no botão', /first film free/i.test(v.texto(v.um(gerarBotao, 'Generate'))) && v.um(ideia, 'ideia').props.value === VERSAO.prompt)
+  const p = await montar(VERSAO)
+  checa('versão de um filme público, quem paga: a duração do filme', p.texto(p.um(gerarBotao, 'Generate')).includes(p.m('lib/credits/engineCost').creditCostForDuration('cinematic_ai', true, 35) + ' credits'))
   const dois = await montar({ ...IDEIA_GPT, focus: 'idea' })
   checa('ChatGPT com foco: uma chegada só', dois.log.events.filter(([x]) => /quickstart_studio_ready|next_film_arrived/.test(x)).length === 1)
   }
   if (caso('rascunho')) {
   const { origemDoRascunho } = abrir({ fontes }).m('lib/create/chegadaNaTelaNova2412')
   checa('origem mexida no rascunho não passa', origemDoRascunho({ episodioDe: 'x', chatgpt: 'hack', objetivo: '<b>', proximoFilme: 'sim' }) === undefined && origemDoRascunho('x') === undefined)
+  checa('a versão guardada no cadastro volta igual, e id inventado não passa', origemDoRascunho({ versaoDe: PAI })?.versaoDe === PAI && origemDoRascunho({ versaoDe: 'x' }) === undefined)
   checa('origem boa volta igual', JSON.stringify(origemDoRascunho({ serieDe: 'library_video_card' })) === JSON.stringify({ serieDe: 'library_video_card' }))
   }
 
   // C. As duas páginas usam a mesma leitura.
   const studio = fontes[STUDIO] ?? ler(STUDIO), criar = fontes[CRIAR] ?? ler(CRIAR)
-  checa('/studio decide pela leitura nova', studio.includes('chegadaNaTelaNova(searchParams).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
+  checa('/studio decide pela leitura nova', studio.includes('const pedida = assuntoComoIdeia(searchParams)') && studio.includes('chegadaNaTelaNova(pedida).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
   checa('/create/film parte da mesma leitura e entrega a origem', criar.includes('{ ...(chegada?.limpos ?? searchParams) }') && criar.includes('entry.origem = chegada.origem'))
   checa('o estilo do filme anterior só é lido do dono', /lookForEpisode\(supabase, user\.id, /.test(criar) && /\.eq\('user_id', userId\)/.test(ler('lib/library/episodeLookServer.ts').split('export async function lookForEpisode')[1].split('\n}')[0]))
   return erros
@@ -167,9 +182,11 @@ const MUTANTES = [
   ['o cadastro congela a duração', 'cadastro', TELA, 'touched.current = aberta === null', 'touched.current = true'],
   ['o cadastro perde a origem', 'cadastro', TELA, 'if (saved.origem) setOrigem(saved.origem)', ''],
   ['sugestão do rascunho sem conferir', 'cadastro', 'lib/create/publicEditor.ts', ' && duracaoSugeridaPeloLink(origem, sugerida) ?', ' ?'],
-  ['Next film não desce para 15 s', 'proximo', REGRA, '(origem?.chatgpt || origem?.proximoFilme)', '(origem?.chatgpt)'],
+  ['versão do filme abre cobrando', 'proximo', REGRA, ' || origem?.versaoDe) &&', ') &&'],
+  ['o assunto do link some', 'assunto', 'lib/create/fluxoDoFilme.ts', '{ ...resto, prompt: topic } : params', 'params : params'],
+  ['Next film não desce para 15 s', 'proximo', REGRA, '(origem?.chatgpt || origem?.proximoFilme || origem?.versaoDe)', '(origem?.chatgpt || origem?.versaoDe)'],
   ['origem do rascunho sem conferir', 'rascunho', REGRA, 'return origem ?? undefined', 'return o as OrigemDoFilme'],
-  ['episódio encolhe na conta grátis', 'episodioGratis', REGRA, "duracao && (origem?.chatgpt || origem?.proximoFilme) && !origem.episodioDe ? duracao : null", 'duracao && origem ? duracao : null'],
+  ['episódio encolhe na conta grátis', 'episodioGratis', REGRA, "duracao && (origem?.chatgpt || origem?.proximoFilme || origem?.versaoDe) && !origem.episodioDe ? duracao : null", 'duracao && origem ? duracao : null'],
   ['língua do link vence o texto', 'lingua', TELA, "origem && lingua !== 'auto' && !linguaTocada.current", "false && lingua !== 'auto' && !linguaTocada.current"],
 ]
 let mortos = 0

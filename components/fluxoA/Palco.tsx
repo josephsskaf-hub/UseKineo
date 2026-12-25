@@ -95,7 +95,7 @@ export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: bool
 export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string }
 
 /** O baralho em profundidade. Tocar numa carta a traz para a frente. */
-export function Cartas({ cartas, legenda, filmando = false, rotulo, formato }: { cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string; /** O formato do filme: a carta toma a mesma proporção. */ formato?: string }) {
+export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoTocar }: { /** O que o toque faz além de trazer a carta para a frente. */ aoTocar?: (i: number) => void; cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string; /** O formato do filme: a carta toma a mesma proporção. */ formato?: string }) {
   const [frente, setFrente] = useState(0)
   const move = useMovimento()
   const total = cartas.length
@@ -106,7 +106,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato }: {
       {cartas.map((c, i) => {
         const lugar = (i - frente + total) % total
         return <button key={c.id} type="button" className="fa-carta" data-texto={c.texto ? '' : undefined} data-frente={lugar === 0 || undefined} aria-label={c.texto || `${rotulo} ${i + 1}`}
-          style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => setFrente(i)}>
+          style={{ '--i': lugar, '--k': i, zIndex: total - lugar } as CSSProperties} onClick={() => { setFrente(i); aoTocar?.(i) }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.imagem && <img src={c.imagem} alt="" loading={i ? 'lazy' : undefined} data-borrada={c.borrada || undefined} />}
           {c.video && (lugar === 0 ? move : !c.imagem) && <video key={c.video + (lugar === 0)} src={c.video} poster={c.imagem} muted loop playsInline autoPlay={lugar === 0} preload="metadata" aria-hidden="true" data-borrada={c.borrada || undefined} />}

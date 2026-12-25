@@ -124,6 +124,12 @@ export function pecasDoPronto(s: EstadoDoPronto) {
   }
 }
 
+/** ASSUNTO-VIRA-IDEIA-2512 — links antigos trazem o assunto em `topic`; a tela nova lê a ideia em `prompt`. Quem já traz ideia não muda. */
+export function assuntoComoIdeia(params: Record<string, string | string[] | undefined>): Record<string, string | string[] | undefined> {
+  const { topic, ...resto } = params
+  return typeof topic === 'string' && topic.trim() && resto.prompt === undefined && resto.ideia === undefined ? { ...resto, prompt: topic } : params
+}
+
 /** KINEO-STUDIO-NOVO-3011 — a entrada antiga /studio vai ao /create/film com a MESMA query, parâmetro por parâmetro (ideia/prompt,
  *  duração, estilo, voz, motor, intent_campaign, gclid, utm…). Nada é reescrito aqui: quem decide o que aceita é o próprio /create/film. */
 export function rotaDoFilmeNovo(searchParams: Record<string, string | string[] | undefined>): string {

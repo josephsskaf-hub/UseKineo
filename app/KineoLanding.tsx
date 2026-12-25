@@ -1357,7 +1357,7 @@ export default function KineoLanding({
               <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
 
               {initialUser
-                ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', isSignedIn)}><UiLabel>Dashboard</UiLabel></Link>
+                ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', isSignedIn)}>{homeZero ? <RotuloZero>Create</RotuloZero> : <UiLabel>Dashboard</UiLabel>}</Link>
                 : <Link href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>}
               {/* KINEO-HOME-REMODELA-2010 — par do topo no celular: o rótulo "More tools" e os itens dele saíram (Images, Clips, Spaces, Examples seguem no rodapé) */}
               {initialUser
