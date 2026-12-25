@@ -11,6 +11,7 @@ import { HOME_SCRIPT_ENTRY_0312, HOME_SCRIPT_EXPOSURE, homeScriptEditorHref } fr
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { CARTOON_WORLDS } from '@/lib/create/cartoonWorld'
 import { readCartoonReturn, saveCartoonReturn } from '@/lib/kidsCartoon/cartoonReturnDraft'
+import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { isKidsCartoonLanguage, isKidsCharacterId, KIDS_CARTOON_DEFAULT_DURATION, KIDS_IDEA_MAX_CHARS } from '@/lib/kidsCartoon/kidsCartoon'
 import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import SalviaOpening, { type OpeningStage } from '@/components/siteNovo/SalviaOpening'
@@ -78,6 +79,19 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   useEffect(() => { setChatgpt(veioDoChatGpt(window.location.search)) }, [])
 
   useEffect(() => { setError('') }, [cartoon])
+
+  // IDEIA-DA-ABA-2512 — quem volta do editor ou recarrega acha a ideia na caixa.
+  const escreveu = useRef(false)
+  useEffect(() => {
+    if (openingOwner === undefined || escreveu.current) return
+    const daAba = ideiaDaAba(openingOwner)
+    if (daAba) setIdea(atual => atual || daAba.texto)
+  }, [openingOwner])
+  function escrever(value: string) {
+    escreveu.current = true
+    setIdea(value); setError('')
+    if (openingOwner !== undefined) guardarIdeiaDaAba(openingOwner, { tela: 'home', texto: value })
+  }
   if (siteNovoActive && openingOwner === undefined) return null
 
   function ir(texto: string, origem: 'caixa' | 'ideia_pronta') {
@@ -148,11 +162,11 @@ export default function HomeIdeaBox({ signedIn, openingOwner, stage, exampleIdea
   const freeLine = !signedIn && SHOWCASE_FREE_FILM_LINE ? <p className="hfc-ideia-gratis" data-home-idea-free=""><UiLabel>{SHOWCASE_FREE_FILM_LINE}</UiLabel> · <UiLabel>Free MP4 includes the Kineo watermark</UiLabel></p> : null
 
   if (opening) return <>{opening({
-    idea, changeIdea: value => { setIdea(value); setError('') }, error, box,
+    idea, changeIdea: escrever, error, box,
     submit: () => idea.trim() || !exampleIdea ? ir(idea, 'caixa') : ir(exampleIdea, 'ideia_pronta'),
     controls: <div className="edition-extra">{!cartoon && scriptControl}</div>,
   })}</>
-  if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={value => { setIdea(value); setError('') }} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
+  if (openingOwner !== undefined) return <SalviaOpening stage={stage} idea={idea} changeIdea={escrever} submit={() => ir(idea, 'caixa')} error={error} box={box} freeLine={freeLine}
     controls={<div className="edition-extra">{!cartoon && scriptControl}{!stage && readyChips}</div>} />
 
   return (

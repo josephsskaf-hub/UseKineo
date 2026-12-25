@@ -516,6 +516,7 @@ import { useTrocaDoLinkDoBucket } from '@/lib/useTrocaDoLink' // [TRAVA 8.2 — 
 import FirstFilmRedoHint from '@/components/video/FirstFilmRedoHint' // KINEO-REFAZER-GRATIS-2810 — "Something off? Redo any scene for free on your first film." acima do player (só no primeiro filme)
 import { isKidsCharacterId } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-BEBE-QUE-FALA-2010 [TRAVA 8.2 — vai do fundador 20/10 "começa hoje"] — ?kids_cartoon=<personagem> do template /kids-cartoon viaja ao filme (o servidor decide)
 import { contaPagaNaTela } from '@/lib/growth/contaPagaNaTela' // KINEO-DURACAO-COLADA-SALDO-0411 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — "esta conta paga?" não depende de /api/me/plan ter chegado
+import { esquecerIdeiaDaAba } from '@/lib/create/ideiaDaAba2512' // IDEIA-DA-ABA-2512
 import CortinaSaida from '@/components/create/CortinaSaida' // KINEO-CORTINA-SAIDA-0112 — "Back to Film" depois de 15 s na mesma fase
 import { subidaQueOSaldoPaga, notaDaSubidaSegura, SUBIDA_SEGURA_PELO_SALDO_EVENT, MOTOR_15S_VERSION } from '@/lib/growth/motor15s' // KINEO-MOTOR-15S-1510 [TRAVA 8.2 — vai do fundador 15/10] — diretiva colada e autofit sobem só até onde o saldo paga
 // KINEO-LOWCREDITS-UPSELL import removed 09/07 — banner retired (see note at
@@ -11290,6 +11291,7 @@ export default function GenerateClient({
         setTtsSpeed(typeof data.speed === 'number' ? data.speed : null)
         narracaoVerbatimRef.current = data.verbatim === true // KINEO-SEEDANCE-15S-2026-09-29 (revisão E2a): o MESMO campo que o compose lê no claim
         const ids = Array.isArray(data.fal_request_ids) ? data.fal_request_ids : []
+        esquecerIdeiaDaAba() // o filme foi aceito: a próxima caixa abre limpa
         setFalRequestIds(ids)
         setFalClipsDone({ done: 0, total: ids.filter((id: string | null) => id !== null).length })
         // ═══ KINEO-PREAQUECER-VOZ-2026-08-28 ═════════════════════════════════

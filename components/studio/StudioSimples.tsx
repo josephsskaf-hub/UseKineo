@@ -31,7 +31,7 @@ import { clearEditorCheckout, editorCheckoutHref, editorPricingLink, rememberEdi
 import { editorPlansHref } from '@/lib/create/editorAttemptClient'
 import { CHECKOUT_EDITOR_RETURN_1112 } from '@/lib/growth/cardEntryResumeDraft'
 import { homeFilmDraftFromPath } from '@/lib/create/homeFilmSignupReceipt'
-import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, type FilmEntry, type GuestFilmDraft } from '@/lib/create/publicEditor'
+import { filmSignup, editorBackRef, tagGuestEditor, pendingHomeFilm, restoreFilm, validEditorFilmDraft, type FilmEntry, type GuestFilmDraft } from '@/lib/create/publicEditor'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { CREATE_EDITION_CSS } from '@/components/siteNovo/createEditionStyle'
@@ -46,6 +46,7 @@ import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characte
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
+import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
@@ -380,7 +381,13 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (libraryReturn && homeIdea.current && !checkoutId && !draftId) return
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
-    const saved = libraryReturn ?? (draftId
+    // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
+    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim().replace(ideiaInicial.trim(), '')
+      ? ideiaDaAba(actor, ideiaInicial) : null
+    const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
+    if (daAba) homeIdeaActor.current = actor
+    if (daAba && !comAjustes) { setTexto(daAba.texto); return }
+    const saved = libraryReturn ?? comAjustes ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
@@ -426,6 +433,14 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setVoiceNotice(`Dialogue set to 15 s, ${LOOK_NAME[saved.look ?? 'photoreal'] ?? 'Realistic'} and English.`)
     }
   }, [entry?.draftId, actor])
+
+  const teveTexto = useRef(false)
+  useEffect(() => {
+    if (texto.trim()) teveTexto.current = true
+    if (!entry || actor === undefined || !teveTexto.current) return
+    const { origem: _origem, sugerida: _sugerida, ...ajustes } = signupFilmDraft().draft
+    guardarIdeiaDaAba(actor, { tela: 'film', texto, base: ideiaInicial, ajustes })
+  }, [entry, actor, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
