@@ -1,0 +1,20 @@
+execucao 51767876507 · tipos success
+
+## RESUMO
+total 8 · verdes 7 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-escritor-de-dialogo-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-escritor-de-dialogo-2511.mjs
+   AssertionError [ERR_ASSERTION]: o acerto sem JSON
+
+## AUSENTES
+nenhum
