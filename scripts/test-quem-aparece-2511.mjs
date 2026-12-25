@@ -25,7 +25,9 @@ const BASE = '9270f6e05' // [CEO 25/11 12:00] a main de antes do "quem aparece" 
 const local = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const daBase = (file) => execSync(`git show ${BASE}:${file}`, { encoding: 'utf8', maxBuffer: 64 << 20 }).replaceAll('\r\n', '\n')
 const GLOBALS = { AbortSignal, AbortController, setTimeout, clearTimeout }
-const load = (source) => createOfflineLoader({ source, globals: GLOBALS })
+// KINEO-UMA-PESSOA-SO-2512: aqui a comparação é com a main de novembro, então a contagem de gente fica desligada (e 'off' prova que tudo segue byte a byte); ela tem guarda própria
+const semContarGente = (file, src) => (String(file).replaceAll('\\', '/').endsWith('lib/cinematic/maisGente2512.ts') ? src.replace("UMA_PESSOA_SO_2512: ModoUmaPessoaSo2512 = 'public'", "UMA_PESSOA_SO_2512: ModoUmaPessoaSo2512 = 'off'") : src)
+const load = (source) => createOfflineLoader({ source: (file, src) => semContarGente(file, source(file, src)), globals: GLOBALS })
 const igual = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m)
 const CASA = 'josephsskaf@gmail.com', CLIENTE = 'cliente@example.org'
 const BASE_SRC = Object.fromEntries([PA, F15, FQ, EE, K, routeFile].map((f) => [f, daBase(f)]))

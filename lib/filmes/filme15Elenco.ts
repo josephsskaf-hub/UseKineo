@@ -12,6 +12,7 @@
 //      prompt final ganha a ordem "a única pessoa do quadro é o personagem principal").
 // Peças puras (o extrator e o casador de cenas entram por parâmetro): testáveis sem rede. Só roda no filme de 15 s com a folha.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { dizOSozinho2512, maisGentePorPlano2512, type TextoDoPlano2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
 
 export const FILME15_ELENCO_MAX = 2
 
@@ -208,6 +209,8 @@ export function protagonistaEmTodaCena(args: {
   mostraPessoa?: (visual: string) => boolean
   /** KINEO-QUEM-APARECE-2511 — a leitura de quem aparece em cada plano; o plano em que ela diz que o protagonista NÃO está fica como foi descrito. Ausente = o de sempre. */
   presenca?: { elenco: readonly string[]; planos: ReadonlyArray<ReadonlyArray<string> | null> } | null
+  /** KINEO-UMA-PESSOA-SO-2512 — a fala e a marcação de cada plano. O plano em que o cliente pôs mais gente não recebe "the only person". Ausente = o de sempre. */
+  textos?: ReadonlyArray<TextoDoPlano2512> | null
 }): { visuals: string[]; forcadas: number[] } {
   const mesmaPessoa2511 = (a: string, b: string): boolean => { const x = String(a ?? '').toLowerCase().replace(/^the\s+/, '').trim(); return !!x && x === String(b ?? '').toLowerCase().replace(/^the\s+/, '').trim() }
   const presencaNoPlano2511 = (p: { elenco: readonly string[]; planos: ReadonlyArray<ReadonlyArray<string> | null> } | null | undefined, plano: number, nome: string): boolean | null => { if (!p || !p.elenco.some((n) => mesmaPessoa2511(n, nome))) return null; const d = p.planos[plano]; return d ? d.some((n) => mesmaPessoa2511(n, nome)) : null }
@@ -221,12 +224,15 @@ export function protagonistaEmTodaCena(args: {
   // KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 16) — protagonista bicho/criatura: a cena que mostra uma PESSOA nunca recebe "the only person … is replaced" (o Rex apagava a baby Nora).
   // KINEO-PROTAGONISTA-SEEDANCE-0111 — o bicho entra junto pelo nome (a folha dele entra na cena) e a pessoa fica.
   const mostraPessoa = protagonista.tipo !== 'humano' ? args.mostraPessoa : undefined // KINEO-PROTAGONISTA-SEEDANCE-0111
+  const maisGente = args.textos ? maisGentePorPlano2512(args.textos) : []
   const saida = visuals.map((v, i) => {
     if (presencaNoPlano2511(args.presenca, i, protagonista.nome) === false) return v // KINEO-QUEM-APARECE-2511: o roteiro pede o plano sem ele
     if (args.porNome === true && args.elenco.some((f) => cenaCitaPeloNome(v, f))) return v // KINEO-PROTAGONISTA-SEEDANCE-0111
     if (mostraGente && mostraGente(v)) return v // KINEO-PROTAGONISTA-SEEDANCE-0111
     if (cenaCitaElenco(glosaDePessoas(v), args.elenco)) return v
     if (mostraPessoa && mostraPessoa(v)) return `${protagonista.nome}, together with the people in the shot — ${v}` // KINEO-PROTAGONISTA-SEEDANCE-0111
+    // KINEO-UMA-PESSOA-SO-2512: o plano fica como foi descrito; o protagonista entra junto só quando a fala o diz lá ("he", "she")
+    if (maisGente[i]) return dizOSozinho2512(args.textos?.[i]?.fala ?? '') ? `${protagonista.nome}, together with the other people in the shot — ${v}` : args.mostraGente && !args.mostraGente(v) ? `people in the shot — ${v}` : v // o cliente disse que há gente: sem a cláusula "no people"
     forcadas.push(i)
     return `${protagonista.nome}, the only person in the shot — ${v}`
   })
