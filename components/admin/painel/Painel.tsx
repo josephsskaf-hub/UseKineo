@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ADMIN_GROUPS } from '@/components/admin/AdminShell'
 import {
-  ateOndeFoi, diaDe, DIA_MS, estamosCrescendo, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, precisaDeAtencao, tituloDasVendas,
-  type Barra, type Caminho, type Chegada, type Dia, type Semana,
+  ateOndeFoi, diaDe, DIA_MS, estamosCrescendo, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas, tituloDasVendas,
+  type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
@@ -86,6 +86,9 @@ function Funil({ caminho }: { caminho: Caminho }) {
   </>
 }
 
+const rumoDe = (dif: number) => (dif > 0 ? 'pn-sobe' : dif < 0 ? 'pn-desce' : 'pn-igual')
+const seta = (dif: number) => (dif > 0 ? '▲' : '▼')
+
 /** O que olhar para saber se a Kineo cresce, na ordem em que os números se mexem. */
 const SINAIS: [keyof Omit<Semana, 'de' | 'ate'>, string][] = [
   ['contas', 'Podem comprar'], ['filme', 'Filme no 1º dia'], ['pagamento', 'Abriram o pagamento'], ['vendas', 'Vendas novas'],
@@ -99,9 +102,9 @@ function Crescendo({ semanas }: { semanas: Semana[] }) {
     <p className="pn-nota">{dia(agora.de)} a {dia(agora.ate)}, contra os 7 dias anteriores. O primeiro sinal é o filme no 1º dia.</p>
     <div className="pn-sinais">{SINAIS.map(([qual, nome]) => {
       const maior = Math.max(1, ...semanas.map(s => s[qual])), dif = agora[qual] - antes[qual]
-      return <div key={qual} className={qual === 'filme' ? 'pn-1o' : undefined}>
+      return <div key={qual} className={rumoDe(dif)}>
         <span>{nome}</span>
-        <p><b>{n(agora[qual])}</b><em>{dif === 0 ? 'igual' : `${dif > 0 ? '▲' : '▼'} ${n(Math.abs(dif))}`}</em></p>
+        <p><b>{n(agora[qual])}</b><em className="pn-dif">{dif === 0 ? 'igual' : `${seta(dif)} ${n(Math.abs(dif))}`}</em></p>
         <small>{qual === 'filme' && agora.contas > 0 ? `${Math.round(100 * agora.filme / agora.contas)}%, antes ${antes.contas ? Math.round(100 * antes.filme / antes.contas) : 0}%` : `semana anterior: ${n(antes[qual])}`}</small>
         <div className="pn-mini" role="img" aria-label={`${semanas.length} semanas: ${semanas.map(s => n(s[qual])).join(', ')}`}>
           {semanas.map(s => <i key={s.de} title={`${dia(s.de)} a ${dia(s.ate)}: ${n(s[qual])}`}><u style={{ height: `${100 * s[qual] / maior}%` }} /></i>)}
@@ -109,6 +112,27 @@ function Crescendo({ semanas }: { semanas: Semana[] }) {
       </div>
     })}</div>
   </>
+}
+
+const escreve = (v: number | null, tipo: LinhaDaSemana['tipo']) => v === null ? '—' : tipo === 'dinheiro' ? `US$ ${n(v)}` : tipo === 'nota' ? n(v, 1) : tipo === 'parte' ? `${n(v)}%` : n(v)
+const CONTRA = { conta: '', nota: '', parte: ' pontos', dinheiro: '' }
+/** Todos os números, semana contra semana. A mais nova vem primeiro. */
+function SemanaASemana({ caminho, gerais }: { caminho?: Semana[]; gerais?: SemanaGeral[] }) {
+  const quadro = quadroDasSemanas(caminho, gerais)
+  if (!quadro) return null
+  const dia = (d: string) => d.slice(8) + '/' + d.slice(5, 7)
+  return <div className="pn-rola" tabIndex={0} role="group" aria-label="Semana a semana, role para o lado">
+    <table className="pn-semanas">
+      <thead><tr><th scope="col">Semana de</th>{quadro.semanas.map((s, i) => <th scope="col" key={s.de}>{i === 0 && <b>Última</b>}{dia(s.de)} a {dia(s.ate)}</th>)}</tr></thead>
+      <tbody>{quadro.linhas.map(l => <tr key={l.nome}><th scope="row">{l.nome}</th>{l.valores.map((v, i) => {
+        const dif = i + 1 < l.valores.length ? mudou(v, l.valores[i + 1], l.tipo) : null
+        return <td key={quadro.semanas[i].de} className={dif === null ? undefined : rumoDe(dif)}>
+          <b>{escreve(v, l.tipo)}</b>
+          {dif !== null && <em className="pn-dif">{dif === 0 ? 'igual' : `${seta(dif)} ${n(Math.abs(dif), l.tipo === 'nota' ? 1 : 0)}${i === 0 ? CONTRA[l.tipo] : ''}`}</em>}
+        </td>
+      })}</tr>)}</tbody>
+    </table>
+  </div>
 }
 
 const Sinal = ({ grave }: { grave: boolean }) => <svg viewBox="0 0 20 20" fill="none" stroke={grave ? 'var(--ruim)' : 'var(--alerta)'} strokeWidth="2" aria-hidden="true">
@@ -170,8 +194,8 @@ function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
 
 export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
-  const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas')
-  const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas]
+  const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas')
+  const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
@@ -221,6 +245,12 @@ export default function Painel() {
       <HojeNoCelular bloco={dias} />
 
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
+
+      <section className="pn-bl pn-quadro" id="semanas" aria-busy={!caminho.dados && !semanas.dados}>
+        <h2>Semana a semana</h2><p className="pn-nota">Cada semana contra a anterior. Hoje fica de fora porque ainda não acabou.</p>
+        {caminho.dados || semanas.dados ? <SemanaASemana caminho={caminho.dados?.semanas} gerais={semanas.dados?.gerais} /> : !semanas.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={420} /></div>}
+        <Atraso bloco={semanas} />
+      </section>
 
       <div className="pn-geral"><Cartao titulo="Contas no total" nota="Sem as contas da casa" bloco={dias} esqueleto={70}>{dias.dados && <ContasNoTotal dias={dias.dados.dias} total={dias.dados.contasNoTotal} />}</Cartao></div>
 

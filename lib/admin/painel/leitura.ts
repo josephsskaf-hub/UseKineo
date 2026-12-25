@@ -2,6 +2,8 @@
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isPayingPlan, MRR_PAID_EVENT_NAMES, normalizePlan, paidMonthlyUsdByUser, subscriberMrr, type PaidAmountEvent } from '@/app/api/admin/_shared/mrr'
+import { SALE_EVENT_NAMES, salesFromEvents, type SaleEvent } from '@/app/api/admin/_shared/sales'
+import { BRL_PER_USD_HOUSE } from '@/lib/settlementCurrency'
 import { maskCourtesyPlans } from '@/lib/courtesy'
 import { loadActiveCourtesyGrants } from '@/lib/courtesyStore'
 import { INTERNAL_EXACT_EMAILS, INTERNAL_LIKE_PATTERNS, isInternalEmail } from '@/lib/internalAccounts'
@@ -12,8 +14,8 @@ import { janelasPorDia } from '../fluxoPaisLeitura'
 import { pedeAoBanco } from '../ligacoesNoBanco'
 import { createLiveCache } from '../liveCache'
 import {
-  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, quemChegou, semanasDeCrescimento, ultimasContas, vendasRecentes, visitasDeQuemCompra,
-  type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type Visitas,
+  caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, vendasRecentes, visitasDeQuemCompra,
+  type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
 
@@ -26,6 +28,9 @@ const OFERTA_OU_PAGAMENTO = 'name.eq.pricing_view,name.eq.checkout_started,name.
 const casaCache = createLiveCache<Set<string>>(45_000)
 const contasCache = createLiveCache<Conta[]>(45_000)
 const pagosCache = createLiveCache<PaidAmountEvent[]>(45_000)
+// Semana completa quase não muda: o quadro fica 5 minutos na memória, e as visitas de cada semana, enquanto o servidor durar.
+const semanasCache = createLiveCache<SemanaGeral[]>(300_000)
+const visitasDaSemana = new Map<number, number>()
 
 function lerCasa(db: SupabaseClient): Promise<Set<string>> {
   const filtro = [...INTERNAL_EXACT_EMAILS, ...INTERNAL_LIKE_PATTERNS].map(p => 'email.ilike.' + p).join(',')
@@ -35,11 +40,12 @@ function lerCasa(db: SupabaseClient): Promise<Set<string>> {
   })
 }
 
-/** Contas de clientes criadas nos últimos 60 dias, sem o e-mail. */
+/** Contas de clientes criadas nos últimos 90 dias, sem o e-mail. Um mês além das 8 semanas: quem abriu o pagamento na mais antiga pode ter criado a conta antes dela. */
+const desdeQuando = (agora: number) => inicioDaJanela(agora, 30, 2)
 function lerContas(db: SupabaseClient, agora: number): Promise<Conta[]> {
   return contasCache.get(async () => {
     const { data } = await readAll<Conta & { email: string | null }>(() => db.from('profiles')
-      .select('id,email,created_at,signup_country,signup_utm_source,utm_source,signup_referrer').gte('created_at', iso(inicioDaJanela(agora, 30, 1))), { route, table: 'profiles' })
+      .select('id,email,created_at,signup_country,signup_utm_source,utm_source,signup_referrer').gte('created_at', iso(desdeQuando(agora))), { route, table: 'profiles' })
     return (data ?? []).filter(p => p.email && !isInternalEmail(p.email)).map(({ email: _email, ...conta }) => conta)
   })
 }
@@ -97,7 +103,7 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
 
 export async function lerCaminho(db: SupabaseClient, agora = Date.now()): Promise<Caminho> {
   const contas = ultimasContas(await lerContas(db, agora), Infinity), ids = contas.map(c => c.id)
-  const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, inicioDaJanela(agora, 30, 1)), vendasNovas(db)])
+  const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, desdeQuando(agora)), vendasNovas(db)])
   return { ...caminhoDaCompra(agora, contas, filmes, eventos, pagos), semanas: semanasDeCrescimento(agora, contas, filmes, eventos, pagos) }
 }
 
@@ -128,14 +134,47 @@ async function sessoesDaCasa(db: SupabaseClient, de: string, ate: string): Promi
   return new Set(partes.flatMap(p => (p.data ?? []).map(e => e.session_id)))
 }
 
-export async function lerVisitas(db: SupabaseClient, agora = Date.now()): Promise<Visitas> {
-  const de = iso(inicioDaJanela(agora, 7)), ate = iso(agora)
+async function visitasEntre(db: SupabaseClient, inicio: number, fim: number): Promise<Visitas> {
+  const de = iso(inicio), ate = iso(fim)
   const colunas = 'session_id,user_id,created_at,path,country:metadata->>country,is_bot:metadata->>is_bot,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source,surface:metadata->>surface'
   const [casa, partes] = await Promise.all([sessoesDaCasa(db, de, ate), emLotes(janelasPorDia(de, ate), 4, dia => readAll<Landing & Pouso>(() => {
     const q = db.from('events').select(colunas).eq('name', 'landing_session_started').eq('metadata->>is_bot', 'false').gte('created_at', dia.start)
     return dia.last ? q.lte('created_at', dia.end) : q.lt('created_at', dia.end)
   }, { route, table: 'events' }))])
-  return visitasDeQuemCompra([...firstHumanLandings(agora, partes.flatMap(p => p.data ?? []), casa).values()])
+  return visitasDeQuemCompra([...firstHumanLandings(fim, partes.flatMap(p => p.data ?? []), casa).values()])
+}
+
+export const lerVisitas = (db: SupabaseClient, agora = Date.now()): Promise<Visitas> => visitasEntre(db, inicioDaJanela(agora, 7), agora)
+
+/** Visitas de cada semana. Uma semana que não vem fica sem número e se tenta de novo na próxima leitura. */
+async function visitasPorSemana(db: SupabaseClient, agora: number): Promise<(number | null)[]> {
+  const semanas = limitesDasSemanas(agora)
+  for (const de of visitasDaSemana.keys()) if (!semanas.some(s => s.de === de)) visitasDaSemana.delete(de)
+  // Da mais nova para a mais antiga: se o tempo acabar, as que importam já vieram.
+  await emLotes([...semanas].reverse().filter(s => !visitasDaSemana.has(s.de)), 2, async ({ de, ate }) => {
+    try { visitasDaSemana.set(de, (await visitasEntre(db, de, ate - 1)).total) } catch { /* fica sem número */ }
+  })
+  return semanas.map(s => visitasDaSemana.get(s.de) ?? null)
+}
+
+/** Todo dinheiro confirmado, uma vez por cobrança, pela régua única de vendas. Contas da casa fora. */
+async function cobrancas(db: SupabaseClient, desde: number): Promise<{ at: string; usd: number }[]> {
+  const [casa, { data }] = await Promise.all([lerCasa(db), readAll<SaleEvent>(() => db.from('events')
+    .select('id,user_id,name,created_at,metadata').in('name', [...SALE_EVENT_NAMES]).gte('created_at', iso(desde)), { route, table: 'events' })])
+  return salesFromEvents(data ?? [], { brlPerUsd: BRL_PER_USD_HOUSE, excluded: id => casa.has(id) })
+}
+
+export async function lerSemanas(db: SupabaseClient, agora = Date.now()): Promise<{ gerais: SemanaGeral[] }> {
+  const gerais = await semanasCache.get(async () => {
+    const inicio = limitesDasSemanas(agora)[0].de
+    const [contas, casa, filmes, notas, dinheiro, visitas] = await Promise.all([
+      lerContas(db, agora), lerCasa(db),
+      readAll<Filme>(() => db.from('videos').select('id,user_id,created_at').eq('status', 'completed').gte('created_at', iso(inicio)), { route, table: 'videos' }),
+      notasDosFilmes(db, inicio), cobrancas(db, inicio), visitasPorSemana(db, agora),
+    ])
+    return semanasGerais(agora, contas, (filmes.data ?? []).filter(f => f.user_id && !casa.has(f.user_id)), notas, dinheiro, visitas)
+  })
+  return { gerais }
 }
 
 export async function lerPessoas(db: SupabaseClient, agora = Date.now(), quantas = 7): Promise<{ pessoas: Chegada[] }> {
@@ -156,9 +195,11 @@ export async function lerOQueMudou(db: SupabaseClient, agora = Date.now()): Prom
 
 export type Blocos = {
   dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
+  semanas: { gerais: SemanaGeral[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
+  semanas: db => lerSemanas(db),
 }

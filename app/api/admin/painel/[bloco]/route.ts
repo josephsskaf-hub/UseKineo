@@ -1,4 +1,4 @@
-// KINEO-ADMIN-NOVO-2312 — um bloco da tela /admin por pedido: dinheiro, caminho, dias, visitas, pessoas ou mudancas.
+// KINEO-ADMIN-NOVO-2312 — um bloco da tela /admin por pedido: dinheiro, caminho, dias, visitas, pessoas, mudancas ou semanas.
 // A porta vem antes de qualquer leitura, em todo pedido. Um bloco que falha responde a última leitura boa, com a hora dela.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'

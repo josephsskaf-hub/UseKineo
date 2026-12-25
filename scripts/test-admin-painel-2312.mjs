@@ -64,7 +64,7 @@ function mundo() {
   const conta = (dias, pais, extra = {}) => { const c = { id: id('c'), email: `${n}@exemplo.test`, created_at: em(dias, '08:00'), signup_country: pais, plan: 'free', plan_expires_at: null, ...extra }; t.profiles.push(c); return c }
   const filme = (c, dias, nota, extra = {}) => { const v = { id: id('v'), user_id: c.id, created_at: em(dias, '10:00'), status: 'completed', video_url: `https://exemplo.test/${n}.mp4`, ...extra }; t.videos.push(v); if (nota != null) t.film_review_notes.push({ link: v.video_url, quando: v.created_at, nota, produto: 'filme', fonte: 'revisor' }); return v }
   const evento = (c, name, dias, hora = '11:00', metadata = {}, extra = {}) => t.events.push({ id: id('e'), user_id: c?.id ?? null, session_id: null, path: '/', name, created_at: em(dias, hora), metadata, ...extra })
-  const pagar = (c, dias, valor = 1500, plano = 'basic') => { c.plan = plano; evento(c, 'payment_success', dias, '12:00', { source: 'stripe_webhook', stripe_livemode: true, checkout_mode: 'subscription', stripe_payment_status: 'paid', stripe_session_id: 'cs_x', stripe_subscription_id: 'sub_' + c.id, amount_total: valor, currency: 'usd', billing: 'monthly' }) }
+  const pagar = (c, dias, valor = 1500, plano = 'basic') => { c.plan = plano; evento(c, 'payment_success', dias, '12:00', { source: 'stripe_webhook', stripe_livemode: true, checkout_mode: 'subscription', stripe_payment_status: 'paid', stripe_session_id: 'cs_' + c.id, stripe_subscription_id: 'sub_' + c.id, amount_total: valor, currency: 'usd', billing: 'monthly' }) }
   return { t, conta, filme, evento, pagar, id }
 }
 
@@ -155,7 +155,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
     '../../_shared/db': { isAdminEmail: e => e === 'josephskaf@hotmail.com', serviceClient: () => (servico ? db : null) },
   }, { Date: Relogio })('app/api/admin/painel/[bloco]/route.ts')
   const pedir = bloco => GET(new Request('https://exemplo.test/'), { params: { bloco } })
-  const BLOCOS = ['dinheiro', 'caminho', 'dias', 'visitas', 'pessoas', 'mudancas']
+  const BLOCOS = ['dinheiro', 'caminho', 'dias', 'visitas', 'pessoas', 'mudancas', 'semanas']
 
   for (const user of [null, { email: 'outra@exemplo.test' }]) {
     sessao.user = user
@@ -179,6 +179,9 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const soma = k => lido.dias.dias.reduce((t, d) => t + d[k], 0)
   igual([lido.dias.dias.length, soma('contas'), soma('compra'), soma('filmes'), soma('notas'), soma('boas'), soma('pagamento'), soma('vendas')], [30, 2302, 2, 2, 3, 1, 1, 1], 'dias: nenhuma conta cortada em mil, casa fora, nota automática fora')
   igual(lido.visitas, { total: 2, origens: [{ nome: 'ChatGPT', n: 1 }, { nome: 'Direto', n: 1 }], paises: [{ nome: 'Estados Unidos', n: 2 }], robos: { nome: 'Singapura', n: 60 } }, 'visitas: uma por sessão, sem robô, sem casa')
+  const geral = lido.semanas.gerais.at(-1), somaS = k => lido.semanas.gerais.reduce((t, s) => t + s[k], 0)
+  igual([lido.semanas.gerais.length, geral.visitas, geral.filmes, geral.notas, geral.entrou, somaS('filmes'), somaS('notas')], [8, 2, 0, 1, 15, 1, 2], 'semanas: visita sem robô e sem casa, dinheiro sem a casa, hoje e nota automática fora')
+  certo(somaS('contas') > 2000, 'semanas: nenhuma conta cortada em mil')
   igual(lido.pessoas.pessoas.map(p => [p.pais, p.origem, p.nota, p.pagou]), [['Alemanha', 'Bing', 6, false], ['Estados Unidos', 'ChatGPT', 9, true], ['Estados Unidos', 'Direto', null, true]], 'quem chegou por último')
   certo(!/@|email/.test(JSON.stringify(lido)), 'nenhuma resposta leva e-mail')
 

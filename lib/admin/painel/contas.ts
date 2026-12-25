@@ -82,27 +82,78 @@ export function caminhoDaCompra(agora: number, contas: Conta[], filmes: Filme[],
 
 // ── Estamos crescendo? ────────────────────────────────────────────────────────
 /** Uma semana inteira. Contas, filme e pagamento são de país que compra; venda é a primeira assinatura de qualquer cliente. */
-export type Semana = { de: string; ate: string; contas: number; filme: number; pagamento: number; vendas: number }
+export type Semana = { de: string; ate: string; contas: number; filme: number; oferta: number; pagamento: number; vendas: number }
+export const SEMANAS = 8
 
-/** As últimas `quantas` semanas completas, da mais antiga para a mais nova. A última termina ontem: hoje ainda está pela metade. */
-export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = 8): Semana[] {
+/** Começo e fim de cada semana completa, da mais antiga para a mais nova. A última termina ontem: hoje ainda está pela metade. */
+export function limitesDasSemanas(agora: number, quantas = SEMANAS): { de: number; ate: number }[] {
+  const hoje = inicioDoDia(agora)
+  return Array.from({ length: quantas }, (_, i) => { const ate = hoje - (quantas - 1 - i) * 7 * DIA_MS; return { de: ate - 7 * DIA_MS, ate } })
+}
+
+/** O caminho de quem compra, semana a semana. A oferta conta na semana em que a pessoa viu a primeira, já com filme pronto. */
+export function semanasDeCrescimento(agora: number, contas: Conta[], filmes: Filme[], eventos: Evento[], pagos: Pagamento[], quantas = SEMANAS): Semana[] {
   const quemCompra = contas.filter(c => paisQueCompra(c.signup_country)), criada = new Map(quemCompra.map(c => [c.id, ms(c.created_at)]))
-  const noPrimeiroDia = new Set<string>(), abriu = new Map<string, number>()
+  const noPrimeiroDia = new Set<string>(), abriu = new Map<string, number>(), viu = new Map<string, number>(), primeiroFilme = new Map<string, number>()
   for (const f of filmes) {
     const nasceu = f.user_id ? criada.get(f.user_id) : undefined
     if (nasceu !== undefined && ms(f.created_at) < nasceu + DIA_MS) noPrimeiroDia.add(f.user_id!)
+    if (nasceu !== undefined) primeiroFilme.set(f.user_id!, Math.min(primeiroFilme.get(f.user_id!) ?? Infinity, ms(f.created_at)))
   }
+  for (const e of eventos) if (e.user_id && ehOferta(e.name) && ms(e.created_at) >= (primeiroFilme.get(e.user_id) ?? Infinity)) viu.set(e.user_id, Math.min(viu.get(e.user_id) ?? Infinity, ms(e.created_at)))
   for (const e of eventos) if (e.user_id && criada.has(e.user_id) && ehPagamentoAberto(e)) abriu.set(e.user_id, Math.min(abriu.get(e.user_id) ?? Infinity, ms(e.created_at)))
-  const hoje = inicioDoDia(agora)
-  return Array.from({ length: quantas }, (_, i) => {
-    const ate = hoje - (quantas - 1 - i) * 7 * DIA_MS, de = ate - 7 * DIA_MS
+  return limitesDasSemanas(agora, quantas).map(({ de, ate }) => {
     const dentro = (quando: number) => quando >= de && quando < ate
     const novas = quemCompra.filter(c => dentro(ms(c.created_at)))
     return {
       de: diaDe(de), ate: diaDe(ate - 1), contas: novas.length, filme: novas.filter(c => noPrimeiroDia.has(c.id)).length,
-      pagamento: [...abriu.values()].filter(dentro).length, vendas: pagos.filter(p => dentro(ms(p.created_at))).length,
+      oferta: [...viu.values()].filter(dentro).length, pagamento: [...abriu.values()].filter(dentro).length, vendas: pagos.filter(p => dentro(ms(p.created_at))).length,
     }
   })
+}
+
+/** O resto dos números da mesma semana, de todos os clientes. `visitas` é de país que compra; null é semana sem leitura. */
+export type SemanaGeral = { de: string; ate: string; visitas: number | null; contas: number; filmes: number; notas: number; soma: number; boas: number; entrou: number }
+
+export function semanasGerais(agora: number, contas: Pick<Conta, 'created_at'>[], filmes: Pick<Filme, 'created_at'>[], notas: Nota[], cobrancas: { at: string; usd: number }[], visitas: (number | null)[]): SemanaGeral[] {
+  return limitesDasSemanas(agora).map(({ de, ate }, i) => {
+    const dentro = (quando: string) => ms(quando) >= de && ms(quando) < ate
+    const valores = notas.filter(n => dentro(n.quando)).map(n => Number(n.nota)).filter(Number.isFinite)
+    return {
+      de: diaDe(de), ate: diaDe(ate - 1), visitas: visitas[i] ?? null, contas: contas.filter(c => dentro(c.created_at)).length, filmes: filmes.filter(f => dentro(f.created_at)).length,
+      notas: valores.length, soma: valores.reduce((t, v) => t + v, 0), boas: valores.filter(v => v >= META_NOTA).length,
+      entrou: Math.round(cobrancas.filter(c => dentro(c.at)).reduce((t, c) => t + c.usd, 0) * 100) / 100,
+    }
+  })
+}
+
+/** Uma linha do quadro semana a semana, da semana mais nova para a mais antiga. `tipo` diz como escrever o número. */
+export type LinhaDaSemana = { nome: string; tipo: 'conta' | 'nota' | 'parte' | 'dinheiro'; valores: (number | null)[] }
+export type QuadroDasSemanas = { semanas: { de: string; ate: string }[]; linhas: LinhaDaSemana[] }
+
+/** Junta as duas leituras pela data da semana. Leitura que falta vira traço, nunca zero. */
+export function quadroDasSemanas(caminho: Semana[] | undefined, gerais: SemanaGeral[] | undefined): QuadroDasSemanas | null {
+  const base = caminho?.length && gerais?.length ? (caminho[caminho.length - 1].de >= gerais[gerais.length - 1].de ? caminho : gerais) : caminho?.length ? caminho : gerais
+  if (!base?.length) return null
+  const semanas = [...base].reverse().map(({ de, ate }) => ({ de, ate }))
+  const c = new Map((caminho ?? []).map(s => [s.de, s])), g = new Map((gerais ?? []).map(s => [s.de, s]))
+  const numero = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const parte = (v: number | undefined, de: number | undefined) => (v !== undefined && de ? Math.round(100 * v / de) : null)
+  const doCaminho = (nome: string, le: (s: Semana) => number | null | undefined, tipo: LinhaDaSemana['tipo'] = 'conta') => ({ nome, tipo, valores: semanas.map(({ de }) => { const s = c.get(de); return s ? numero(le(s)) : null }) })
+  const geral = (nome: string, le: (s: SemanaGeral) => number | null | undefined, tipo: LinhaDaSemana['tipo'] = 'conta') => ({ nome, tipo, valores: semanas.map(({ de }) => { const s = g.get(de); return s ? numero(le(s)) : null }) })
+  return { semanas, linhas: [
+    geral('Visitas de país que compra', s => s.visitas), geral('Contas novas', s => s.contas), doCaminho('Podem comprar', s => s.contas),
+    doCaminho('Filme no 1º dia', s => s.filme), doCaminho('Parte que faz filme no 1º dia', s => parte(s.filme, s.contas), 'parte'),
+    geral('Filmes prontos', s => s.filmes), geral('Nota dos filmes', s => (s.notas ? s.soma / s.notas : null), 'nota'), geral(`Filmes com nota ${META_NOTA} ou mais`, s => parte(s.boas, s.notas), 'parte'),
+    doCaminho('Viram uma oferta', s => s.oferta), doCaminho('Abriram o pagamento', s => s.pagamento), doCaminho('Vendas novas', s => s.vendas), geral('Dinheiro que entrou', s => s.entrou, 'dinheiro'),
+  ] }
+}
+
+/** Quanto mudou de uma semana para a outra, já no arredondamento da tela: diferença que some na tela é "igual". */
+export function mudou(agora: number | null, antes: number | null | undefined, tipo: LinhaDaSemana['tipo']): number | null {
+  if (agora === null || antes === null || antes === undefined) return null
+  const r = (v: number) => (tipo === 'nota' ? Math.round(v * 10) / 10 : Math.round(v))
+  return Math.round((r(agora) - r(antes)) * 10) / 10
 }
 
 /** O primeiro sinal é quem fez filme no primeiro dia. Até 10% de diferença é a mesma coisa. */
