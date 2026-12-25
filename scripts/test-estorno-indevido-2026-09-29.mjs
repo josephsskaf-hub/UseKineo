@@ -113,7 +113,7 @@ const stubs = {
   '@/lib/reverseTrial': { recordReverseTrialRefundForRender: async () => null },
   '@/lib/avatar/reservation': { refundAvatarBirthDebitForFailedRequest: async () => ({ ok: true, credits: 0 }) },
 }
-const R = makeLoader(stubs, { real: ['lib/credits/sweepScope.ts'] })('lib/credits/refund.ts')
+const R = makeLoader(stubs, { real: ['lib/credits/sweepScope.ts', 'lib/credits/diferencaDevolvida2412.ts'] })('lib/credits/refund.ts')
 const S = makeLoader({}, {})('lib/credits/sweepScope.ts')
 
 const USER = '11111111-2222-4333-8444-555555555555'
@@ -145,7 +145,7 @@ await check('G3 as DUAS camadas leem a mesma lista: laço .not() sobre GENERIC_S
     /\.filter\(\(d\) => isGenericSweepCandidate\(d\.render_id as string\)\)/.test(body)
 })
 await check('G4 o laço SQL sozinho já basta: com o filtro JS neutralizado, G1 continua sem estorno', async () => {
-  const semFiltroJs = makeLoader(stubs, { real: ['lib/credits/sweepScope.ts'], transform: { 'lib/credits/refund.ts': (src) => src.replace('.filter((d) => isGenericSweepCandidate(d.render_id as string))', '.filter(() => true)') } })('lib/credits/refund.ts')
+  const semFiltroJs = makeLoader(stubs, { real: ['lib/credits/sweepScope.ts', 'lib/credits/diferencaDevolvida2412.ts'], transform: { 'lib/credits/refund.ts': (src) => src.replace('.filter((d) => isGenericSweepCandidate(d.render_id as string))', '.filter(() => true)') } })('lib/credits/refund.ts')
   tables = { credit_debits: PRODUTOS_FORA.map((id) => deb(id)), videos: [] }
   refunds.length = 0
   await semFiltroJs.sweepStuckRenderDebits()
