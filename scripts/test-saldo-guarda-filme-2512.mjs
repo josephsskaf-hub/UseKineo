@@ -11,6 +11,8 @@ const SALDO = () => J({ detail: 'User is locked. Reason: Exhausted balance. Top 
 const ACESSO = () => J({ detail: 'model is locked for your account' }, 403)
 const MODERACAO = () => J({ detail: [{ msg: 'content policy violation', type: 'content_policy_violation' }] }, 422)
 const SEM_RESPOSTA = () => J({ detail: 'upstream error' }, 503)
+const PRAZO = () => J({ detail: 'request timeout' }, 408)
+const CORTADA = () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"detail":"User is lock')); c.error(new Error('conexão cortada')) } }), { status: 403 })
 const GEMINI = /queue\.fal\.run\/google\/gemini-omni-flash/, KLING = /queue\.fal\.run\/(?:fal-ai\/)?kling/
 const ASSINANTE = { plan: 'creator', has_paid: true, trial_status: null, video_credits: 150 }
 const motor = (gemini, kling) => (url) => (/\/requests\//.test(url) ? null : GEMINI.test(url) ? gemini?.() ?? null : KLING.test(url) ? kling?.() ?? null : null)
@@ -35,6 +37,19 @@ await caso('um dos envios sem resposta: não guarda (pode haver trabalho pago do
 })
 await caso('recusa que não é saldo: não guarda, e o alarme de saldo não toca', async () => {
   for (const f of [MODERACAO, ACESSO]) { const r = await filme(motor(f, f)); assert.notEqual(r.status, 200); assert.equal(r.json.parked, undefined); assert.equal(r.evento('render_parked').length, 0); assert.equal(despacho(r).balance_exhausted, false) }
+})
+await caso('o banco não grava a fila: a resposta não diz que o filme está guardado, e o crédito volta uma vez só', async () => {
+  for (const o of [{}, { perfil: ASSINANTE }]) {
+    const r = await filme(motor(SALDO, SALDO), { ...o, falhaAoGravar: (t, l) => t === 'events' && l.name === 'render_parked' })
+    assert.deepEqual([r.status, r.json.parked, r.evento('render_parked').length], [503, false, 0]); assert.doesNotMatch(r.json.error, /saved|queue/i); assert.match(r.json.error, /Nothing started and your credits were refunded/)
+    assert.deepEqual(r.credito.map(Math.sign), [-1, 1]); assert.equal(r.credito[0] + r.credito[1], 0)
+  }
+})
+await caso('prazo esgotado do lado deles (408) ou recusa cortada no meio: não guarda; saldo só com a palavra deles', async () => {
+  for (const [g, k, saldo] of [[SALDO, PRAZO, false], [PRAZO, SALDO, false], [PRAZO, PRAZO, false], [CORTADA, CORTADA, false], [SALDO, CORTADA, true]]) {
+    const r = await filme(motor(g, k)); assert.notEqual(r.status, 200); assert.notEqual(r.json.parked, true); assert.equal(r.evento('render_parked').length, 0); assert.equal(despacho(r).balance_exhausted, saldo)
+    assert.ok(r.credito.filter((x) => x > 0).length <= 1, 'nunca dois estornos')
+  }
 })
 await caso('contraprova: sem o conserto, o filme se perde', async () => {
   const r = await filme(motor(SALDO, SALDO), { source: (f, t) => (f === 'app/api/generate-video-cinematic/route.ts' ? t.replace('      recusasViramDesfecho2512(ctxDespacho())', '      void 0') : t) })
