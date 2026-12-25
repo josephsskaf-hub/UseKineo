@@ -157,6 +157,7 @@ function FilmCompleteContent() {
       <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(1.35rem, 5vw, 1.75rem)', lineHeight: 1.25, textWrap: 'balance' }}>{volta.title}</h1>
       <FilmReadyFullVersionUpsell videoId={oferta.videoId} actor={oferta.actor} umaOferta freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />
       <p data-kineo="film-volta" style={{ margin: '18px 0 0', fontSize: 15, lineHeight: 1.55, color: 'var(--text)' }}>{volta.only}</p>
+      <a href="/pricing?from=post_film&intent_campaign=film15_after_payment#plans" data-kineo="film-volta-planos" style={{ display: 'inline-block', padding: '12px 0 4px', fontSize: 15, fontWeight: 750, color: 'var(--accent)' }}><UiLabel>View plans</UiLabel></a>
       <nav aria-label={copy.films} style={{ display: 'flex', gap: '12px 22px', flexWrap: 'wrap', marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)', fontSize: 14 }}>
         <a href={sourceUrl ? downloadHref(sourceUrl, 'kineo-free-film.mp4', 'film_complete') : '/library'} download={sourceUrl ? 'kineo-free-film.mp4' : undefined} style={{ color: 'var(--text)', fontWeight: 650 }}>{sourceUrl ? volta.download : <UiLabel>Library</UiLabel>}</a>
         {sourceUrl ? <Link href="/library" style={{ color: 'var(--muted2)' }}><UiLabel>Library</UiLabel></Link> : null}
