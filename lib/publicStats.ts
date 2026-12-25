@@ -83,10 +83,10 @@ const BADGE_UNIT: Record<PublicStatsItem['key'], string> = {
 }
 
 /** A linha do selo ("N Shorts created · N this week · N accounts joined"); null = não renderizar nada. */
-export function publicStatsBadgeLine(stats: PublicStats | null | undefined, { hideWeekly = false } = {}): string | null {
+export function publicStatsBadgeLine(stats: PublicStats | null | undefined, { hideWeekly = false, t = (en: string) => en }: { hideWeekly?: boolean; /** A língua da tela. O número não muda. */ t?: (en: string) => string } = {}): string | null {
   const items = publicStatsItems(stats).filter(item => !hideWeekly || item.key !== 'weekly')
   if (items.length === 0) return null
-  return items.map((i) => `${i.text} ${BADGE_UNIT[i.key]}`).join(' · ')
+  return items.map((i) => `${i.text} ${t(BADGE_UNIT[i.key])}`).join(' · ')
 }
 
 const BAND_LABEL: Record<PublicStatsItem['key'], string> = {

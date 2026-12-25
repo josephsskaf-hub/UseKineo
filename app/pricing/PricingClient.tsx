@@ -42,7 +42,7 @@ import CreditMinutesSummary from '@/components/CreditMinutesSummary'
 
 import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchConfirmText, planSwitchErrorText, planSwitchLabel, switchPlan, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
 import { confirmAndSwitchBusiness, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
-import { S25_PUBLIC, AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
+import { S25_PUBLIC, AVATAR_PUBLIC, VIDEO_ENGINE_LIST_COPY } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 import Link from 'next/link'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
 import React, { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
@@ -211,7 +211,8 @@ import { useNaLingua } from '@/components/NaLingua'
 import { UiLabel, useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { affiliateOfferCopy, affiliateOfferScopeCopy } from '@/lib/affiliateOfferCopy'
 import OneTimeItemOffer from '@/components/OneTimeItemOffer' // KINEO-COMPRA-AVULSA-2410
-import { FilmsLikeThisNote, FilmsMadeProof } from '@/components/checkout/ValorNoCheckout' // KINEO-VALOR-NO-CHECKOUT-3110 — "Which plan fits me?", prova social real e "≈ N more films like this"
+import LiveStatsBadge from '@/components/LiveStatsBadge'
+import { FilmsLikeThisNote } from '@/components/checkout/ValorNoCheckout' // KINEO-VALOR-NO-CHECKOUT-3110 — "Which plan fits me?", prova social real e "≈ N more films like this"
 
 // PAYPAL-DISABLED-2026-07-06 — PayPal checkout is hidden on pricing until it's
 // verified working end-to-end (business account still needs verification). All
@@ -248,7 +249,7 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     // mention: the pack has no public CTA anymore (single-offer cleanup),
     // so naming it here would advertise a product the page doesn't sell.
     q: 'Do I need a credit card to start?',
-    a: `No. ${ft(OFFER, 'A new free account can create, watch, download and share up to 3 Fast videos with a watermark every 24 hours, with no card. Free access grants no credits and no premium AI Generated videos.', OFFER.copy.headline + ' The residual free plan grants no credits and no premium AI Generated videos.')} Subscribe only when you want a clean, watermark-free MP4. ${CHECKOUT_CURRENCY_DISCLOSURE}`,
+    a: `No. ${ft(OFFER, 'A new free account can create, watch, download and share up to 3 Fast videos with a watermark every 24 hours, with no card. Free access grants no credits and no premium AI Generated videos.', OFFER.copy.headline + ' The free plan itself comes with no credits.')} Subscribe only when you want a clean, watermark-free MP4. ${CHECKOUT_CURRENCY_DISCLOSURE}`,
   },
   {
     // [KINEO-COMMERCIAL-LICENSE-2026-08-12] — a pergunta nº 1 de qualquer
@@ -285,10 +286,10 @@ const buildFaqs = (OFFER: FreeTierOffer): { q: string; a: string }[] => [
     a: 'Your credits are refunded automatically, the moment the render fails — no support ticket needed. You only ever pay for videos you actually receive.',
   },
   {
-    q: 'What’s the difference between AI Generated and Cinematic AI?',
+    q: 'Which AI video engines can I use in Kineo?',
     // KINEO-REBASE-2026-07-10 — 2:1 rebase (Seedance 20, Kling 45) + universal
     // engines: every engine is on every paid plan now (no Studio exclusivity).
-    a: `Standard and Kling 4.0 make narrated films up to 60 seconds. A 60-second Standard film takes ${creditsPerReferenceVideo('cinematic_ai')} credits. Film options depend on the engine and the credit balance${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
+    a: `${VIDEO_ENGINE_LIST_COPY} make narrated films up to 60 seconds. A 60-second Standard film takes ${creditsPerReferenceVideo('cinematic_ai')} credits. Film options depend on the engine and the credit balance${TOPUPS_LIVE ? '; you can add extra credits when needed' : ''}.`, // KINEO-COMPRA-SEM-SEEDANCE-1111 — sem top-up à venda (TOPUPS_LIVE) e sem o Fast Mode (motor de banco de imagens, fora da oferta desde 29/09)
   },
   {
     q: 'How do credits work?',
@@ -2219,11 +2220,12 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
             </button>
           </div>
   )
-  const filmesFeitos = <FilmsMadeProof surface="pricing" />
+  // Um número só no site: a mesma leitura e a mesma frase da home (lib/publicStats.ts).
+  const contagem = <p className="pc-contagem"><LiveStatsBadge style={{ color: 'inherit', fontSize: 'inherit' }} /></p>
   const provas = <>
     {reviewQuote}
-    <p className="pc-numeros">2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That</p>
-    {watchPricing && filmesFeitos}
+    <p className="pc-numeros">Featured on There&apos;s An AI For That</p>
+    {watchPricing && contagem}
   </>
   const naoEscolheu = <p className="pc-perguntas">Not ready to choose?{' '}<Link href="/signup">{OFFER.copy.ctaPrimary}</Link></p>
   const pageBody = naLingua(watchPricing ? (
@@ -2295,7 +2297,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
               completed ext — era 896/432 em 03/08). Piso hardcoded ("+") —
               atualizar semanalmente com o placar, nunca inflar. TAAFT entra como
               "featured" (fato), não como nota. Métrica: pricing_view → checkout_started.
-              // banco 2026-09-27: 2.156 perfis externos, 1.563 vídeos completed externos */}
+              (o placar saiu daqui: a contagem é a da home, lida do banco) */}
         </div>
         {compraGuardada}
         {avisoDeRetomada}
@@ -2424,7 +2426,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />
             {signedIn !== true && <Kling4TrialNotice surface="pricing" />}
-            {filmesFeitos}
+            {contagem}
           </div>
         </div>
         <PricingFilmeGratisTopo signedIn={signedIn} paisComGratis={paisComGratis} semFilmes />

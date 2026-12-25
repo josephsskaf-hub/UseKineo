@@ -129,7 +129,7 @@ function Cta({ placement, label }: { placement: 'top' | 'bottom' | 'empty'; labe
 
 function RangeTabs({ range }: { range: WallRange }) {
   const tabs: { key: WallRange; label: string; href: string }[] = [
-    { key: 'week', label: 'This week', href: '/wall' },
+    { key: 'week', label: 'This week', href: '/wall?range=week' },
     { key: 'all', label: 'All time', href: '/wall?range=all' },
   ]
   return (
@@ -304,8 +304,11 @@ export default async function WallOfProofPage({
 }: {
   searchParams?: { range?: string }
 }) {
-  const range: WallRange = searchParams?.range === 'all' ? 'all' : 'week'
-  const data = await loadWall(range)
+  const asked = searchParams?.range
+  let range: WallRange = asked === 'all' ? 'all' : 'week'
+  let data = await loadWall(range)
+  // Quem só abriu a página não encontra um mural vazio: semana sem ninguém abre em tudo. A aba da semana continua dizendo a verdade.
+  if (asked !== 'week' && range === 'week' && data.items.length === 0) { range = 'all'; data = await loadWall(range) }
   const { items, totalAllTime, viewsPending, totalViews } = data
 
   return (

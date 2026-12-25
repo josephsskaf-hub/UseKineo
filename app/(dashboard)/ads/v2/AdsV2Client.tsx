@@ -546,7 +546,7 @@ export default function AdsV2Client({ showRecreate = true, showClip = false, mol
   useProductStage('ads') // KINEO-ABAS-PALCO-2026-10-01 — a cor do Ads pinta a tela e a barra lateral
   // KINEO-ADS-PASSAGEM-0511 [fundador 05/11, vídeo: "quando você clica, ele tá passando por aquela parte antiga"] — quem vai à tela nova não vê a vitrine antiga no meio do caminho (fica até a tela carregar).
   const vaiPraTelaNova = (mode === 'simple' || mode === null) && !groupId && ((escolhaInternal && !sample) || escolhaSample) && !!escolhaOwnerKey
-  const n9Focus = mode === 'simple' || mode === null ? adsNota9Focus(entry) : null // KINEO-ADS-NOTA9-2110 — a tela foco: só o modo simples aberto por um card da home (null = o instante antes de ler a URL: o título já nasce certo)
+  const n9Focus = mode === 'simple' || mode === null ? adsNota9Focus(entry ?? (moldura && guest ? 'product' : null)) : null // KINEO-ADS-NOTA9-2110 — a tela foco: só o modo simples aberto por um card da home (null = o instante antes de ler a URL: o título já nasce certo)
   const n9Head = n9Focus ? ((c) => (n9Focus === 'ugc' ? { title: c.titleUgc, sub: c.subUgc } : { title: c.titleProduct, sub: c.subProduct }))(adsNota9Copy(lang)) : null // KINEO-ADS-NOTA9-2110
 
   // ?mode=full abre o construtor completo; qualquer outra coisa, o simples.

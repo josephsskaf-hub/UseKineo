@@ -10,7 +10,7 @@ import { ENGINE_PAGE_LEAD, FOUNDER_SHOWCASE } from '@/lib/publicExamples'
 import StudioClient, { type StudioBestFilm, type StudioHeroVideo } from './StudioClient'
 import StudioSimples from '@/components/studio/StudioSimples' // KINEO-CAIXA-UNICA-0411
 import { redirect } from 'next/navigation' // KINEO-STUDIO-NOVO-3011
-import { filmParamsSupported } from '@/lib/create/entry' // KINEO-STUDIO-NOVO-3011
+import { filmParamsSupported, semMotorForaDaOferta } from '@/lib/create/entry' // KINEO-STUDIO-NOVO-3011
 import { assuntoComoIdeia, rotaDoFilmeNovo } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
 import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-CAIXA-COM-IDEIA-0611
@@ -111,9 +111,10 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   // (filmParamsSupported, a mesma régua que lá devolve para cá o que não entende): assim nunca há laço, e o que só o Studio avançado faz
   // (texto, retomada, episódio, ?avancado=1) continua aqui, já na moldura nova.
   // TELA-ANTIGA-SAI-2412 — o episódio, a série, o texto do ChatGPT e o Next film também são da tela nova.
-  const pedida = assuntoComoIdeia(searchParams)
-  const paraATelaNova = publicFilmEditor() ? chegadaNaTelaNova(pedida).limpos : searchParams
-  if (searchParams.avancado === undefined && filmParamsSupported(paraATelaNova, { arrival: true })) redirect(rotaDoFilmeNovo(publicFilmEditor() ? pedida : searchParams))
+  // Link antigo: o assunto vira ideia e o motor que saiu da oferta sai do link. A mesma tela nova, com o motor padrão.
+  const pedido = semMotorForaDaOferta(publicFilmEditor() ? assuntoComoIdeia(searchParams) : searchParams)
+  const paraATelaNova = publicFilmEditor() ? chegadaNaTelaNova(pedido).limpos : pedido
+  if (searchParams.avancado === undefined && filmParamsSupported(paraATelaNova, { arrival: true })) redirect(rotaDoFilmeNovo(pedido))
   if (usarCaixaUnica(entryParams)) {
     return filmLookEnabled(true) ? filmStyleEmail().then(email => simpleEntry(filmLookAccount(email))) : simpleEntry(false)
   }

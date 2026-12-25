@@ -17,26 +17,19 @@
 // a few hundred pixels below). The badge now paints the real number or nothing.
 
 import { useEffect, useState } from 'react'
-import { PUBLIC_STATS_ENDPOINT, parsePublicStats, publicStatsItems, publicStatsBadgeLine } from '@/lib/publicStats'
+import { useUiCopy } from '@/components/InterfaceLanguage'
+import { PUBLIC_STATS_ENDPOINT, parsePublicStats, publicStatsItems, publicStatsBadgeLine, type PublicStats } from '@/lib/publicStats'
 
 export default function LiveStatsBadge({ style, filmsOnly = false, hideWeekly = false }: { style?: React.CSSProperties; filmsOnly?: boolean; hideWeekly?: boolean }) {
-  const [label, setLabel] = useState<string | null>(null)
+  const t = useUiCopy()
+  const [stats, setStats] = useState<PublicStats | null>(null)
 
   useEffect(() => {
     let cancelled = false
 
     fetch(PUBLIC_STATS_ENDPOINT)
       .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
-      .then((raw) => {
-        if (cancelled) return
-        if (!filmsOnly) {
-          setLabel(publicStatsBadgeLine(parsePublicStats(raw), { hideWeekly }))
-          return
-        }
-        const stats = parsePublicStats(raw)
-        const films = publicStatsItems(stats).find(item => item.key === 'films')
-        setLabel(films ? films.text + ' films made with Kineo' : null)
-      })
+      .then((raw) => { if (!cancelled) setStats(parsePublicStats(raw)) })
       .catch(() => {
         // Silent by design — no badge is better than a broken or fake one.
       })
@@ -44,8 +37,13 @@ export default function LiveStatsBadge({ style, filmsOnly = false, hideWeekly = 
     return () => {
       cancelled = true
     }
-  }, [filmsOnly, hideWeekly])
+  }, [])
 
+  const films = publicStatsItems(stats).find(item => item.key === 'films')
+  const line = (copy: (en: string) => string) => filmsOnly ? (films ? `${films.text} ${copy('films made with Kineo')}` : null) : publicStatsBadgeLine(stats, { hideWeekly, t: copy })
+  const label = line(t)
+  // Number and unit in English stay a left-to-right island on a right-to-left page; a translated line follows the page.
+  const island = label === line((en) => en) ? { lang: 'en', className: 'kineo-ltr-island' } : {}
   if (!label) return null
 
   return (
@@ -73,7 +71,7 @@ export default function LiveStatsBadge({ style, filmsOnly = false, hideWeekly = 
         }}
       />
       {/* KINEO-RTL-BIDI-2026-09-21: número + unidade em inglês é uma ilha LTR mesmo em página árabe/urdu */}
-      <span lang="en" className="kineo-ltr-island">{label}</span>
+      <span {...island}>{label}</span>
       <style
         dangerouslySetInnerHTML={{
           __html:

@@ -156,7 +156,21 @@ const HISTORY_REDIRECT_BLOCK=[
 "      // Temporário de propósito: apagar a linha devolve a lista antiga.",
 "      { source: '/history', missing: [{ type: 'query', key: 'tools' }], destination: '/library', permanent: false },",
 ""].join('\n')
+// 25/12 — two more exact blocks: script shelves that are not published go to the writer; drafts of screens go to the real screen.
+const SHELVES_REDIRECT_BLOCK=[
+"      // As estantes de roteiro que não estão publicadas (todas menos a de space; lib/scriptLibrary.ts). A página redireciona só no navegador:",
+"      // aqui o desvio leva o destino no cabeçalho, para quem lê sem abrir a página. Sai quando CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED ligar.",
+"      { source: '/scripts/:assunto(money|luxury|mystery|truecrime|history|geography|science|ai|psychology|motivation|health|animals|business|sports|movies|food|facts)', destination: '/free-script-generator', permanent: false },",
+""].join('\n')
+const DRAFTS_REDIRECT_BLOCK=[
+"      // Rascunhos de tela (home, planos e Recreate) que continuavam abertos para qualquer pessoa: o endereço leva à tela de verdade.",
+"      { source: '/watch-preview', destination: '/', permanent: false },",
+"      { source: '/pricing-preview', destination: '/pricing', permanent: false },",
+"      { source: '/recreate-preview', destination: '/', permanent: false },",
+"      { source: '/recreate-flow-preview/:resto*', destination: '/', permanent: false },",
+""].join('\n')
 const nextCfg=fs.readFileSync('next.config.js','utf8').replace(/\r\n/g,'\n')
+for(const block of [SHELVES_REDIRECT_BLOCK,DRAFTS_REDIRECT_BLOCK]) ok(nextCfg.split(block).length===2,'next.config carries each 25/12 redirect block once')
 ok(nextCfg.split(HISTORY_REDIRECT_BLOCK).length===2,'next.config carries the exact /history block once')
 ok(nextCfg.split(KINEO1_REDIRECT_BLOCK).length===2,'next.config carries the exact Kineo 1 301 block once')
 ok(nextCfg.split(KINEO1_REDIRECT_BLOCK+OMNI_REDIRECT_BLOCK).length===2,'next.config carries the exact Omni 301 block once, right after the Kineo 1 block')
@@ -182,7 +196,7 @@ const tracing=[
 '    },',
 '  },',''].join('\n')
 eq(nextCfg.split(tracing).length,2,'Recreate private asset tracing exists exactly once')
-eq(nextCfg.replace(HISTORY_REDIRECT_BLOCK,''),execFileSync('git',['show',APPROVED_CONFIG+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved including Cora and Recreate tracing')
+eq(nextCfg.replace(HISTORY_REDIRECT_BLOCK,'').replace(SHELVES_REDIRECT_BLOCK,'').replace(DRAFTS_REDIRECT_BLOCK,''),execFileSync('git',['show',APPROVED_CONFIG+':next.config.js'],{encoding:'utf8'}).replace(/\r\n/g,'\n'),'all approved build settings and redirects preserved including Cora and Recreate tracing')
 // Compare ALL current request-bound Studio attributes to the integrated main;
 // historical undo layers must not replace the current product under this test.
 const file='app/(dashboard)/studio/StudioClient.tsx'

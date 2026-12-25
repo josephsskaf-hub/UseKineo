@@ -137,7 +137,7 @@ function problems(replacements = {}) {
   if (!up.includes('poster={film && !failed ? film.thumbnail_url ?? undefined : SAMPLE?.arenaPosterPath}')) p.push('parede: miniatura do filme da pessoa')
   if (!up.includes("Your completed film — keep creating with your own ideas.")) p.push('parede: legenda de sempre sumiu')
   const pr = src(PRICING)
-  if (pr.includes('<PlanFinder />') || !pr.includes('<FilmsMadeProof surface="pricing" />')) p.push('pricing: sem PlanFinder (KINEO-PRICING-SEM-VELHO-0411), com prova social')
+  if (pr.includes('<PlanFinder />') || !pr.includes('<LiveStatsBadge ') || pr.includes('FilmsMadeProof')) p.push('pricing: sem PlanFinder (KINEO-PRICING-SEM-VELHO-0411), com prova social')
   if (!pr.includes('<FilmsLikeThisNote qualityMode={latestFilm.quality} seconds={latestFilm.seconds} />')) p.push('pricing: "films like this" no Your latest film')
   if (!Object.keys(replacements).length || replacements[PRICING]) {
     if (!pr.includes('<PlanFinder />')) {
@@ -145,7 +145,7 @@ function problems(replacements = {}) {
         // The real counter awaits a server read. Use a marker only for its
         // position and visibility in the real rendered PricingClient.
         const html = pricingFixture.render(false, false, false, {
-          sourceOverride: pr.replaceAll('<FilmsMadeProof surface="pricing" />', '<div data-testid="pricing-films-proof" />'),
+          sourceOverride: pr.replace(/<LiveStatsBadge [^\n]*?\/>/, '<span data-testid="pricing-films-proof" />'),
         })
         const proof = pricingMarkup.findPricingMarkers(html, 'data-testid', 'pricing-films-proof')
         const plans = pricingMarkup.findPricingMarkers(html, 'id', 'plans')
@@ -203,8 +203,8 @@ const MUTANTES = [
   ['stripe convidado sem a linha do anual', muta(STRIPE, 'ctx.checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing: ctx.billing, tier: ctx.tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE }) ?? plan.description', 'ctx.checkoutValueContext.lineItemDescription ?? plan.description')],
   ['parede sem prova social', muta(UPGRADE, '<FilmsMadeProof surface="upgrade" />', '')],
   ['parede sem films like this', muta(UPGRADE, '<FilmsLikeThisNote qualityMode={film.quality_mode} seconds={film.duration} />', '')],
-  ['pricing com PlanFinder de volta', muta(PRICING, '<FilmsMadeProof surface="pricing" />', '<FilmsMadeProof surface="pricing" /><PlanFinder />')],
-  ['pricing esconde prova social', muta(PRICING, '            {filmesFeitos}\n', '            <details><summary>x</summary>{filmesFeitos}</details>\n')],
+  ['pricing com PlanFinder de volta', muta(PRICING, '            {contagem}\n', '            {contagem}<PlanFinder />\n')],
+  ['pricing esconde prova social', muta(PRICING, '            {contagem}\n', '            <details><summary>x</summary>{contagem}</details>\n')],
   ['ui sem evento de abertura', muta(UI, 'trackEvent(PLAN_FINDER_OPENED_EVENT', 'void (PLAN_FINDER_OPENED_EVENT')],
 ]
 for (const [nome, repl] of MUTANTES) {

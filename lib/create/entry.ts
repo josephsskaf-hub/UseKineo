@@ -48,6 +48,14 @@ function arrival(k: string, v: string): boolean {
   return (k === 'welcome' || k === 'signup') && v === '1'
 }
 
+/** O link sem o motor que saiu da oferta. Com motor da lista, ou sem motor, o link volta como veio. */
+export function semMotorForaDaOferta<T extends Record<string, string | string[] | undefined>>(params: T): T {
+  if (typeof params.engine !== 'string' || FILM_ENGINES.has(params.engine)) return params
+  const resto = { ...params }
+  delete resto.engine
+  return resto
+}
+
 export function filmParamsSupported(params: Query, opts: { arrival?: boolean } = {}): boolean {
   const q = singleParams(params, opts.arrival ? FILM_FUNCTIONAL_PARAMS : undefined)
   if (!q) return false

@@ -33,6 +33,10 @@ assert.equal(LOTE0112.length,16,'lote 0112: 16 URLs ligadas')
 // 25/12/2026 — the Claude guide is one new public page, approved by the founder. It leaves the comparison with the old list and has to
 // appear exactly once; any other added, removed or re-dated address still fails.
 const GUIA2512='https://www.usekineo.com/how-to-make-ai-videos-in-claude'
+// 25/12 — saíram do mapa de propósito, e só elas: página por ramo sem anúncio de exemplo e página de data passada (as listas são do código).
+const {ADS_SEGMENTS,adsSegmentPath,approvedSegmentExample}=make()('lib/growth/adsSegments.ts')
+const FORA_DO_MAPA=new Set(['/ai-halloween-video',...make()('lib/seo/paginasUgc2010.ts').PAGINAS_UGC_FORA_DO_MAPA,...ADS_SEGMENTS.filter(s=>!approvedSegmentExample(s.exampleVideoUrl)).map(s=>adsSegmentPath(s.slug))].map(p=>'https://www.usekineo.com'+p))
+const seguem=oldMap.filter(x=>!FORA_DO_MAPA.has(x.url))
 function verify(rep={}){
  const l=make(rep),d=l(DATA).LOTE1_NICHES.cartoon.answer,html=renderToStaticMarkup(l(PAGE).default({params:{niche:'cartoon'}})),visible=html.replace(/<script[\s\S]*?<\/script>/g,'')
  assert.equal(d.reviewedIso,'2026-12-21','real answer review day')
@@ -66,8 +70,8 @@ function verify(rep={}){
  const approved=['/ai-video-generator/for/cartoon-videos','/ai-video-generator/for/animated-story-videos','/ai-video-generator/for/animal-story-videos','/ai-ugc-ads/product-photo-ads'].map(p=>'https://www.usekineo.com'+p)
  assert.ok(approved.every(u=>map.filter(x=>x.url===u).length===1),'the four approved public citation URLs present once')
  assert.ok(LOTE0112.every(u=>map.filter(x=>x.url===u).length===1),'lote 0112: as 16 ligadas uma vez cada')
- assert.deepEqual(map.map(x=>x.url),oldMap.map(x=>x.url),'offer does not insert or remove routes')
- const expected = oldMap.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-21T12:00:00.000Z' } : entry)
+ assert.deepEqual(map.map(x=>x.url),seguem.map(x=>x.url),'offer does not insert or remove routes')
+ const expected = seguem.map(entry => entry.url===url ? { ...entry, lastModified: '2026-12-21T12:00:00.000Z' } : entry)
  assert.deepEqual(map, expected, 'only the reviewed Cartoon page may advance over 771cdac09')
 }
 verify()
