@@ -15,8 +15,28 @@ const MES = 'january|february|march|april|may|june|july|august|september|october
 const MES_E_ANO = new RegExp(`(?<![\\p{L}])(?:${MES})(?:\\s+\\d{1,2}(?:st|nd|rd|th)?)?,?\\s+(?:de\\s+|of\\s+)?(?=(?:1\\d|20)\\d{2}(?!\\d))`, 'giu')
 /** "1917. The empire falls", "«1917:": o ano sozinho que abre a frase. */
 const ANO_ABRE_A_FRASE = /(?:^|[.!?…:;«“"(\n])\s*((?:1\d|20)\d{2})(?=\s*(?:[.,:;!»”")—–-]|год|г\.|$))/iu
+// "Im Jahr 1961 stand die Uhr still": o leitor de ano só conhecia inglês, português e parte do espanhol. O ano vale com o marcador da língua colado nele; número solto pode ser preço ou distância.
+const A4 = '((?:1\\d|20)\\d{2})(?![\\d.,]\\d|\\d)'
+const MEDIDA = '(?!\\.?\\s*(?:%|[$€£₪₽]|(?:euros?|dollars?|dólar\\p{L}*|dollar[oi]|mark|franken|złot\\p{L}*|zł|руб\\p{L}*|доллар\\p{L}*|евро|שקל\\p{L}*|דולר\\p{L}*|אירו|meter[ns]?|metr\\p{L}*|mètres?|метр\\p{L}*|מטר\\p{L}*|kilo\\p{L}*|chilo\\p{L}*|кило\\p{L}*|קילו\\p{L}*|km|kg|menschen|leute|person[ea]|gente|osób|ludzi|людей|человек|איש|אנשים|soldat\\p{L}*|солдат\\p{L}*|חיילים|schritte?|passi|kroków|шагов|צעדים|mal|volte|razy|раз|פעמים|\\p{L}+(?:ים|ות)|stück|stunden|ore|godzin|часов|שעות|raum|haus)(?!\\p{L})))'
+const ANO_COM_MARCADOR: readonly RegExp[] = [
+  `(?:im\\s+jahre?|im\\s+(?:(?:frühen|späten|kalten|heißen)\\s+)?(?:sommer|winter|herbst|frühling|frühjahr|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)(?:\\s+des\\s+jahres)?|anno)\\s+${A4}`,
+  `(?:nel(?:\\s+lontano)?|nell['’]\\s*anno|(?:nell['’]|nella\\s+|nel\\s+|in\\s+)(?:estate|inverno|autunno|primavera|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\\s+del(?:l['’]anno)?)?)\\s+${A4}`,
+  `(?:w(?:\\s+roku)?|(?:latem|zimą|wiosną|jesienią|(?:we?\\s+)?(?:styczniu|lutym|marcu|kwietniu|maju|czerwcu|lipcu|sierpniu|wrześniu|październiku|listopadzie|grudniu)))\\s+${A4}(?:\\s+(?:roku|r\\.))?`,
+  `(?:во?|(?:летом|зимой|весной|осенью|(?:в\\s+)?(?:январе|феврале|марте|апреле|мае|июне|июле|августе|сентябре|октябре|ноябре|декабре)))\\s+${A4}(?=\\s*(?:год[ау]|г\\.|-м|,|[.!?]?$))(?:\\s*(?:год[ау]|г\\.|-м(?:\\s+году)?))?`,
+  `(?:בשנת\\s+|ב[-־–]?|(?:בקיץ|בחורף|באביב|בסתיו|בינואר|בפברואר|במרץ|במרס|באפריל|במאי|ביוני|ביולי|באוגוסט|בספטמבר|באוקטובר|בנובמבר|בדצמבר)\\s+(?:של\\s+)?(?:שנת\\s+)?)${A4}`,
+  `(?:en\\s+el\\s+año(?:\\s+de)?|en\\s+(?:el\\s+)?(?:verano|invierno|otoño|primavera)\\s+del?|en\\s+l['’]an(?:née)?|(?:pendant|durant|à)\\s+l['’](?:été|hiver|automne)(?:\\s+de)?|(?:in|tijdens)\\s+(?:het\\s+jaar|de\\s+(?:zomer|winter|herfst|lente)\\s+van))\\s+${A4}`,
+].map((r) => new RegExp(`(?<![\\p{L}\\p{N}])${r}${MEDIDA}`, 'giu'))
+/** "1961 yılında", em turco o marcador vem depois. */
+const ANO_EM_TURCO = /(?<![\p{L}\p{N}])((?:1\d|20)\d{2})\s+(?:yılında|yılının\s+\p{L}+)(?!\p{L})/giu
+/** "in den 1960er Jahren", "в 1960-х", "negli anni 1960". */
+const DECADA_EM_OUTRAS = /(?<![\p{L}\p{N}])(?:in\s+den\s+((?:1\d|20)\d0)er(?:[\s-]+jahren?)?|в\s+((?:1\d|20)\d0)-[её]?х(?:\s+годах)?|negli\s+anni\s+((?:1\d|20)\d0)|w\s+latach\s+((?:1\d|20)\d0)(?:\s?\.|\s?-tych)?)(?![\p{L}\p{N}])/giu
+/** "Die Kirche, im Jahr 1888 erbaut, steht leer": o ano é do prédio ou do objeto, não da cena. */
+const FEITO_NO_ANO = /(?<!\p{L})(?:(?:ge|er)baut\p{L}*|errichtet\p{L}*|gegründet\p{L}*|gemalt\p{L}*|geschrieben\p{L}*|geprägt\p{L}*|hergestellt\p{L}*|costruit[aoei]|fondat[aoei]|dipint[aoei]|scritt[aoei]|coniat[aoei]|fabbricat[aoei]|zbudowan\p{L}*|założon\p{L}*|napisan\p{L}*|namalowan\p{L}*|построен\p{L}*|основан\p{L}*|написан\p{L}*|создан\p{L}*|нарисован\p{L}*|שנבנת?ה|שנכתבה?|שצוירה?|שנוסדה?|construid[oa]s?|fundad[oa]s?|construite?s?|fondée?s?|gebouwd\p{L}*|gesticht\p{L}*)(?!\p{L})/iu
+function anoDaLingua(t: string): string {
+  return t.split(/(?<=[!?;\n])|(?<=\p{L}{3,}\.)\s/u).map((f) => (FEITO_NO_ANO.test(f) ? f : ANO_COM_MARCADOR.reduce((x, r) => x.replace(r, (_m, a) => `in ${a} `), f).replace(ANO_EM_TURCO, 'in $1 ').replace(DECADA_EM_OUTRAS, (_m, a, b, c, d) => `in the ${a ?? b ?? c ?? d}s `))).join(' ')
+}
 /** "closed since 1963" diz há quanto tempo, não quando a cena acontece. */
-const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit)\s+(?:(?:the|o|el|en|em|early|late)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
+const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit|sinds)\s+(?:(?:the|o|el|en|em|early|late|dem\s+jahre?|het\s+jaar|el\s+año|o\s+ano\s+de|l['’]an(?:née)?)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
 const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actualmente|(?:mundo|ciudad|época|vida) actual|aujourd['’]hui|heute|heutzutage|oggi|vandaag|dziś|dzisiaj|сегодня|bugün|günümüzde|כיום)(?![\p{L}])/iu
 /** "Back then…" depois de uma cena de hoje: volta para a última data. */
 const NAQUELE_TEMPO = /(?<![\p{L}])(?:back then|at th(?:e|at) time|in those days|in that era|naquela época|naquele tempo|naqueles dias|en aquella época|en aquel(?:los)? (?:entonces|tiempos?|días)|à (?:l['’]|cette )époque|damals)(?![\p{L}])/iu
@@ -27,7 +47,7 @@ const HOJE_EM_OUTRAS = 'heute(?!\\s+(?:nacht|abend|morgen|früh|vor)(?!\\p{L}))|
 const HOJE_NA_FALA = new RegExp(`(?:^|[.!?…]["”']?\\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage|${HOJE_EM_OUTRAS})(?![\\p{L}'’])`, 'iu')
 
 function leData(texto: string): string {
-  const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ').replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)
+  const t = anoDaLingua(String(texto ?? '').replace(DESDE, ' ').replace(/(?<!\d)(?:1\d|20)\d{2}['’]?\s?(?:den|dan|ten|tan)\s+(?:beri|bu yana)/giu, ' ')).replace(MES_E_ANO, 'in ').replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)
   const d = dataDoTrecho(t) || (ANO_ABRE_A_FRASE.exec(t)?.[1] ?? '')
   return /^20[1-9]\d/.test(d) ? HOJE_2512 : d
 }

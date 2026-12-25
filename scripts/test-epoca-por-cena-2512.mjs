@@ -45,9 +45,20 @@ const IGUAIS = [ // sem data, ou uma só: nada muda
   P(['modern office', 'Now you can save time.'], ['phone', 'Today is the day.']),
   P(['phone 1080x1920', 'It costs 1500 dollars and has 1200 pixels.']),
 ]
+// o ano no meio da frase, com o marcador de cada língua; e o que tem número e não é a data da cena (preço, distância, gente, "desde", moeda, prédio)
+const ANO_LIDO = [['Im Jahr 1961 stand die Uhr still.','1961'],['Die Uhr blieb im Jahre 1961 stehen.','1961'],['Im Januar 1961 fiel Schnee.','1961'],['Im Sommer 1961 kam er zurück.','1961'],['Anna traf ihn im Winter des Jahres 1923.','1923'],['In den 1960er Jahren tanzten alle.','1960s'],
+['Nel 1961 si fermò.','1961'],["L'orologio si fermò nel 1961.",'1961'],["Nell'anno 1492 partirono.",'1492'],["Nell'estate del 1943 tacque.",'1943'],['Nel gennaio 1961 nevicò.','1961'],['Nel gennaio del 1961 nevicò.','1961'],
+['W 1961 roku zegar stanął.','1961'],['Zegar stanął w 1961 roku.','1961'],['W roku 1939 wszystko ucichło.','1939'],['Latem 1961 roku wrócił.','1961'],['W styczniu 1961 spadł śnieg.','1961'],
+['В 1961 году часы встали.','1961'],['Часы встали в 1961 году.','1961'],['В 1812 г. город сгорел.','1812'],['Летом 1961 года он вернулся.','1961'],['В январе 1961 года выпал снег.','1961'],['В 1960-х все танцевали.','1960s'],
+['בשנת 1961 השעון נעצר.','1961'],['ב-1961 השעון נעצר.','1961'],['השעון נעצר ב־1961.','1961'],['בקיץ 1961 הוא חזר.','1961'],['בינואר 1961 ירד שלג.','1961'],
+['En el año 1961 se detuvo.','1961'],['No ano de 1961 parou.','1961'],["En l'an 1500, la ville dormait.",'1500'],['Pendant l’été 1961, elle partit.','1961'],['In het jaar 1961 stopte de klok.','1961'],['Saat 1961 yılında durdu.','1961'],['O relógio parou em 1961.','1961'],['Berlin, im November 1989: die Mauer fällt.','1989'],['Nel lontano 1890 un pescatore sparì.','1890'],['Зимой 1941 года город замер.','1941'],['Город замер в 1941.','1941'],['בחורף 1948 העיר שתקה.','1948'],['En invierno de 1936, nadie hablaba.','1936'],["À l'automne 1888, Paris attend.",'1888'],['W latach 1980 wszyscy tańczyli.','1980s'],['Negli anni 1950 il bar era pieno.','1950s']]
+const ANO_QUE_NAO_E = ['Es kostet 1500 Euro im Monat.','Im Dorf leben 1200 Menschen.','Um 1500 Meter höher liegt Schnee.','Die Uhr ist seit dem Jahr 1961 kaputt.','Die Tür ist seit 1961 zu.','Ein Auto aus dem Jahr 1961 steht im Hof.','Costa 1500 euro.','È chiuso dal 1961.','Una moneta del 1888 brilla.','Nel 1500 metri vince lei.','Zamknięte od 1961 roku.','Moneta z 1888 roku lśni.','To kosztuje 1500 złotych.','Закрыто с 1961 года.','Монета 1888 года блестит.','В 1500 километрах отсюда море.','Он стоит 1500 рублей.','סגור מאז 1961.','מטבע משנת 1888 נוצץ.','הוא נמכר ב-1500 שקלים.','ב-1500 מטר הוא ניצח.','Ze fabriek is dicht sinds 1961.','1961’den beri kapalı.','Il compte 1500 pas.','Im 1500. Raum brennt Licht.','Nel 2300 le città volano.','Im Jahr 2300 fliegen Autos.','Im Jahr 1888 erbaut, steht das Haus leer.','Il ponte, costruito nel 1888, è chiuso.','Дом, построенный в 1888 году, пуст.','הבית שנבנה בשנת 1888 ריק.','Dom zbudowany w 1888 roku stoi pusty.','W 1500 osób weszli na plac.','Nel 1200 persone vivevano qui.','In den 1200 Zimmern brennt Licht.','В 1200 домах нет света.','ב-1200 בתים אין אור.','Im Winter 1200 Kilometer zu Fuß.']
 const F = { look: 'photoreal' }
 function prova(troca) {
   const L = carrega(troca), M = L(MOD), E = L(EL), G = L(PL), N = L(MON), O = L(OMNI)
+  for (const [t, ano] of ANO_LIDO) assert.equal(M.dataDaCena2512('', t), ano, t)
+  for (const t of ANO_QUE_NAO_E) assert.equal(M.dataDaCena2512('', t), '', t)
+  for (const x of ['im '.repeat(3000), '1961 '.repeat(1500), 'в 1961 '.repeat(900), 'a'.repeat(9000), 'ב-'.repeat(3000)]) { const t0 = performance.now(); M.dataDaCena2512('', x); assert.ok(performance.now() - t0 < 300, 'lento: ' + x.slice(0, 8)) }
   for (const [nome, [partes, datas]] of Object.entries(PEDIDOS)) {
     const falas = partes.map((p) => p.voiceover), e = M.epocasDoFilme2512({ partes, falas, grupos: G.secoesDasCenas(partes, falas) })
     assert.deepEqual([...e.partes], datas, nome); assert.deepEqual([...e.cenas], datas, nome); assert.deepEqual([...e.frases].map((c) => c[0].data), datas, nome); assert.equal(e.variasDatas, new Set(datas).size > 1, nome)
@@ -150,6 +161,10 @@ const contra = [
   [MOD, ".replace(DESDE, ' ')", ''],
   [MOD, '.replace(ANO_E_GENTE, (_m, a, b) => `${a ?? b} , `)', ''],
   [MOD, 'else if (NAQUELE_TEMPO.test(f.texto)) atual = ultima; ', ''],
+  [MOD, 'const t = anoDaLingua(', 'const t = String('],
+  [MOD, '(FEITO_NO_ANO.test(f) ? f : ', '(false ? f : '],
+  [MOD, '${r}${MEDIDA}`', '${r}`'],
+  [MOD, ".replace(DECADA_EM_OUTRAS, (_m, a, b, c, d) => `in the ${a ?? b ?? c ?? d}s `)", ''],
   [MOD, '|heutzutage|${HOJE_EM_OUTRAS})', '|heutzutage)'], // CEO: "Heute" herdava 1961
   [MOD, '(?!\\\\s+(?:nacht|abend|morgen|früh|vor)(?!\\\\p{L}))', ''],
   [MOD, '|hoy|actualmente|', '|hoy|actual|actualmente|'],
