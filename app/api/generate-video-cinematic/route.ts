@@ -13,6 +13,7 @@ import { decidirQualidadeDoFilme, prepararQualidadeDoFilme, travarEstiloDoFilme,
 import { prepararEpocaVisual, aplicarEpocaVisual } from '@/lib/cinematic/epocaVisual2411'
 import { secoesDasCenas, secoesPorPalavras } from '@/lib/kling4QuatroPlanos' // KINEO-EPOCA-POR-CENA-2512
 import { epocasDoFilme2512, contextoDaData2512, trocarCarimbo2512, EPOCA_POR_CENA_2512_VERSAO } from '@/lib/cinematic/epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
+import { epocasSemData2512, vestirEpocaSemData2512, EPOCA_SEM_DATA_2512_VERSAO } from '@/lib/cinematic/epocaSemData2512' // KINEO-EPOCA-SEM-DATA-2512
 import { promptDaCenaKling4 } from '@/lib/cinematic/cenaKling4' // KINEO-CENA-PEDIDO-3010
 import { eixosDoFilmeGratis, semEixoDoFilmeGratis } from '@/lib/cinematic/cenaKling4' // KINEO-REPETICAO-FREE15-1011 (linha própria)
 import { KLING4_PROMPT_MAX } from '@/lib/cinematic/cenaKling4' // KINEO-ELENCO-CANONICO-0112 — o teto do plano do Kling 4 (a trava nunca o passa)
@@ -8093,7 +8094,9 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
     // Pedido sem lugar real (lugarDoPedido null): nada roda, os planos ficam byte a byte. [KINEO-MONUMENTO-2026-10-13]
     // KINEO-EPOCA-POR-CENA-2512 — a data de cada cena, lida do roteiro. Uma data só: a trava do filme segue igual, e só o marco real ganha a data.
     const epocas2512 = qualidadeHerdada ? null : (() => { try { const falas = scenes.map((s) => s.voiceover ?? ''); return epocasDoFilme2512({ partes: parsedScript.segments, falas, grupos: secoesDasCenas(parsedScript.segments, falas) ?? secoesPorPalavras(parsedScript.segments, falas) }) } catch { return null } })()
-    const eraDaCena2512 = (i: number): string => (epocas2512?.variasDatas ? eraLockSuffix(contextoDaData2512(epocas2512.cenas[i] ?? '')) : eraSuffix)
+    const semData2512 = qualidadeHerdada ? null : (() => { try { const falas = scenes.map((s) => s.voiceover ?? ''); return epocasSemData2512({ partes: parsedScript.segments, falas, grupos: secoesDasCenas(parsedScript.segments, falas) ?? secoesPorPalavras(parsedScript.segments, falas), datas: epocas2512 }) } catch { return null } })() // KINEO-EPOCA-SEM-DATA-2512
+    if (semData2512) console.log(`[cinematic] gen=${generationId} ${EPOCA_SEM_DATA_2512_VERSAO}: ${semData2512.map((e, i) => `${i + 1}=${e?.nome ?? '-'}`).join(' ')}`)
+    const eraDaCena2512 = (i: number): string => (semData2512 && (semData2512[i] || !epocas2512) ? '' : epocas2512?.variasDatas ? eraLockSuffix(contextoDaData2512(epocas2512.cenas[i] ?? '')) : eraSuffix)
     if (epocas2512?.variasDatas) console.log(`[cinematic] gen=${generationId} ${EPOCA_POR_CENA_2512_VERSAO}: ${epocas2512.cenas.map((d, i) => `${i + 1}=${d || '-'}`).join(' ')}`)
     if (lugarDoPedido) for (let i = 0; i < scenes.length; i++) scenes[i].aiPrompt = ancorarLugarNoPrompt(scenes[i].aiPrompt || scenes[i].stockSearchQuery || scenes[i].description || '', lugarDoPedido, typeof epocas2512 !== 'undefined' ? epocas2512?.cenas[i] : null) // KINEO-MONUMENTO-2026-10-13
     if (visualLookOverride) for (const scene of scenes) {
@@ -8261,6 +8264,8 @@ ${prompt}`, narracao: scenes.map((s) => s.voiceover ?? '').join(' '), visuais: v
       if (personagemCenas) personagemCenas.cenas = cenasDoElenco(classicScenePrompts, scenes.map(s => s.voiceover ?? ''), elencoDoAjuste, false, presenca2511 /* KINEO-QUEM-APARECE-2511 */) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — final cast determines the sheet/critic targets.
       if (elencoEpoca.relato.elenco.some((e) => e.cenas_inseridas.length > 0) || elencoEpoca.relato.epoca || elencoEpoca.relato.falsos_amigos.length) console.log(`[cinematic] KINEO-ELENCO-EPOCA: texto=${elencoEpoca.relato.texto} elenco=${elencoEpoca.relato.elenco.map((e) => `${e.nome}→cenas ${e.cenas_inseridas.join(',') || (e.ja_presente ? 'já presente' : '-')}`).join(' · ') || '-'} época=${elencoEpoca.relato.epoca?.rotulo ?? '-'} (${elencoEpoca.relato.cenas_com_epoca.length} cena(s)) modernidades=${elencoEpoca.relato.modernidades.join(',') || '-'} falsos_amigos=${elencoEpoca.relato.falsos_amigos.join(',') || '-'} ordem_removida=${elencoEpoca.relato.ordem_removida.join(',') || '-'}`) // KINEO-ELENCO-EPOCA-2710
     } catch (e) { console.warn('[cinematic] KINEO-ELENCO-EPOCA falhou, prompts seguem como estavam:', e instanceof Error ? e.message : String(e)) } // KINEO-ELENCO-EPOCA-2710
+    // KINEO-EPOCA-SEM-DATA-2512 — a época sem ano entra com nome, depois do elenco e no mesmo lugar da época com ano
+    if (typeof semData2512 !== 'undefined' && semData2512 && !epocaVisual) for (let i = 0; i < classicScenePrompts.length; i++) classicScenePrompts[i] = vestirEpocaSemData2512(classicScenePrompts[i], semData2512[i], prompt, scenes[i].aiPrompt || scenes[i].stockSearchQuery || scenes[i].description || '')
     if (epocaVisual) {
       for (let i = 0; i < classicScenePrompts.length; i++) {
         classicScenePrompts[i] = aplicarEpocaVisual(classicScenePrompts[i], epocaVisual.cenas[i])
