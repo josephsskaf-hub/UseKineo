@@ -123,7 +123,7 @@ const UID = '11111111-1111-4111-8111-111111111111', JOB = '22222222-2222-4222-82
 const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
 const FOLHA_BOA = { medium: 'cartoon_3d', characters: 1, traits: [{ trait: 'otter', category: 'species', appearance: 'yes', visible: 'yes' }] }
 /** Um POST inteiro na rota do filme de 15 s, sem rede e sem banco. Devolve a resposta, os envios ao motor, os eventos e o caminho do crédito. */
-export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false }) {
+export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', source, script, idea, tabelas: extra = {}, folha = FOLHA_BOA, modera, recusaDoMotor = false, iaAntes = null }) {
   const agora = Date.now(), iso = (ms) => new Date(agora + ms).toISOString()
   const tabelas = { profiles: [{ id: UID, email, video_credits: 40, plan: 'free', has_paid: false, trial_status: 'active', trial_ends_at: iso(5 * 864e5), trial_credits_used: 0, trial_credits_granted: 40, created_at: iso(-36e5), ...perfil }],
     events: [], videos: [], credit_debits: [], ...extra }
@@ -136,6 +136,7 @@ export async function pedirFilme({ email, perfil = {}, corpo = {}, pais = 'US', 
   let n = 0
   const mundo = mundoDaRota({ usuario: { id: UID, email, email_confirmed_at: iso(-36e5), created_at: iso(-36e5) }, tabelas, rpc, source, ...(modera ? { modera } : {}),
     ia: async (c) => { const t = JSON.stringify(c.messages ?? '')
+      const antes = iaAntes?.(t, c); if (antes !== undefined && antes !== null) return antes // quem chama responde primeiro (o descritor, o elenco)
       if (/You describe one character reference image/.test(t)) return JSON.stringify(folha)
       if (/You are the casting director/.test(t)) return JSON.stringify({ characters: [{ name: 'the otter', description: 'an adult otter with sleek brown fur, a cream belly, round dark eyes, short whiskers, a long flat tail, small webbed paws and a tiny red scarf tied around the neck' }] })
       if (!/these 9 fields/.test(t)) return null

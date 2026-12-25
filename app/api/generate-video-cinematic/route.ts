@@ -4212,7 +4212,7 @@ ${prompt}`) } catch { return null } })()
     const k4GratisEnsaio = body.k4_gratis_ensaio === true && isDryRunAccount(user.email) // KINEO-K4-GRATIS-20S-1711
     const k4GratisMaxSeconds = k4GratisEnsaio ? KLING4_TRIAL_MAX_SECONDS_ENSAIO : KLING4_TRIAL_MAX_SECONDS // KINEO-K4-GRATIS-20S-1711 — 15 = hoje
     if (k4GratisEnsaio && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-K4-GRATIS-20S-1711
-    else if (typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-DESENHO-FALA-PUBLICO-2412 — o ensaio como cliente supõe a conta com direito ao filme; só dry_run chega aqui
+    else if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 && KLING4_TRIAL_LIVE && seedanceShortFilm && !kidsPedidoAdmitido) { kling4TrialCandidate = true; aspectRequested = '9:16' } // KINEO-DESENHO-FALA-PUBLICO-2412 — o ensaio como cliente supõe a conta com direito ao filme; só dry_run chega aqui
     else if (KLING4_TRIAL_LIVE && seedanceShortFilm && !isPaidUser && currentProfile.has_paid !== true &&
         !PAID_PLANS.has(currentPlan) && !kidsPedidoAdmitido &&
         (trialActive || regionFreeFilmAdmitted || freeWeeklyAdmitted) && !body.dry_run) {
@@ -8543,7 +8543,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         return { descricoes: c2, pedidas, motivo: null }
       } catch (e) { return { descricoes: null, pedidas, motivo: e instanceof Error && e.message === 'prazo' ? 'prazo_dos_pedidos_de_novo' : 'erro' } }
     }
-    if (typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 // KINEO-DESENHO-FALA-PUBLICO-2412 — tudo já foi decidido como cliente; o relatório abaixo devolve sem gastar
+    if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 // KINEO-DESENHO-FALA-PUBLICO-2412 — tudo já foi decidido como cliente; o relatório abaixo devolve sem gastar
     if (body.dry_run === true && isDryRunAccount(user.email)) {
       const classicReport = classicDryRunReport({
         scenes: scenes.map((s, i) => ({ voiceover: s.voiceover, prompt: classicScenePrompts[i] })),
@@ -8822,7 +8822,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       })
     }
 
-    if (typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) throw new Error('ensaio_como_cliente_sem_relatorio') // KINEO-DESENHO-FALA-PUBLICO-2412 — cinto: o ensaio como cliente nunca chega ao pedido pago (o estorno de sempre corre)
+    if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) throw new Error('ensaio_como_cliente_sem_relatorio') // KINEO-DESENHO-FALA-PUBLICO-2412 — cinto: o ensaio como cliente nunca chega ao pedido pago (o estorno de sempre corre)
 
     // ── KINEO-CINEMATIC-ANCHOR-2026-07-24 — cross-scene consistency (CLASSIC) ─
     // Flag-gated (OFF by default → this whole block is skipped and the path
