@@ -1,0 +1,84 @@
+execucao 51751526351 · tipos success
+
+## RESUMO
+total 136 · verdes 70 · novos 0 · vermelhos nos dois 66 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-frente-0411.mjs
+test-juiz-ficha-2710.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-plugin-motor-honesto-0312.mjs
+test-romance-adulto-1310.mjs
+test-sonda-motores-2311.mjs
+test-works-with-claude-2026-09-30.mjs
+test-filme-rapido-1710.mjs
+test-fim-inteiro-1112.mjs
+test-banco-prova-2710.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-simples-2810.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-kit-bf-1910.mjs
+test-legenda-bengali-2010.mjs
+test-moderacao-1410.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-roteiro-na-lingua-0411.mjs
+test-varredura-limites-2026-09-23.mjs
+test-ads-qualidade-2110.mjs
+test-ficha-sem-nome-2511.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-ads-lista-1510.mjs
+test-atores-ia-1310.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-servidor-2026-09-25.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-clip-recreate-juntos-1511.mjs
+test-fluxo2-0411.mjs
+test-juiz-still-1410.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-plano-sem-lugar-2511.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-shopify-app-1310.mjs
+test-ultimo-plano-acontece-1111.mjs
+test-velocidade-3011.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-ads-marcas-1510.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-lote-1310.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-caixa-presente-0511.mjs
+test-close-real-v3-1910.mjs
+test-fim-nao-volta-0611.mjs
+test-kling-duracao-2026-09-15.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-parceiro-eyebible-1410.mjs
+test-pessoa-falando-tela-1211.mjs
+test-s25-clipes-2026-10-06.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
