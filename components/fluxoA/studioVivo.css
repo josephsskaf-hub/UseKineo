@@ -1,0 +1,88 @@
+/* STUDIO-VIVO-2412 — a tela única de criação. Tudo debaixo de [data-fa-tela=studio]: as outras telas do fluxo não mudam. */
+main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:min(54vw,calc(var(--g) + 860px)) minmax(0,1fr); column-gap:clamp(36px,4.4vw,84px); align-items:start; }
+.fa[data-fa-tela=studio] .fa-coluna { position:relative; max-width:none; align-content:start; gap:16px; padding-block:clamp(10px,2.6vh,34px) 48px; }
+/* Com um ajuste aberto, a coluna fica por cima do menu e do baralho. */
+.fa[data-fa-tela=studio] .fa-coluna:has(.fa-painel) { z-index:25; }
+.fa[data-fa-tela=studio] .fa-caixa:has(.fa-painel) { z-index:5; }
+.fa[data-fa-tela=studio] .fa-pergunta { font-size:clamp(34px,3.7vw,60px)!important; line-height:1.06; }
+
+/* Film e Cartoon */
+.fa .sv-tipos { display:flex; gap:12px; }
+.fa .sv-tipos button { position:relative; width:150px; height:78px; padding:0; border:0; border-radius:16px; overflow:hidden; background:#11171a; color:var(--ink); cursor:pointer; box-shadow:0 0 0 1px var(--fio); transition:box-shadow .25s,transform .35s var(--e); }
+.fa .sv-tipos button::after { content:''; position:absolute; inset:30% 0 0; background:linear-gradient(transparent,rgba(5,6,7,.86)); }
+.fa .sv-tipos img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:56% 30%; opacity:.72; transition:opacity .3s; }
+.fa .sv-tipos b { position:absolute; z-index:1; inset-inline-start:13px; bottom:9px; font-size:16px; font-weight:650; line-height:1.2; }
+.fa .sv-tipos button:is(:hover,[aria-pressed=true]) img { opacity:1; }
+.fa .sv-tipos button[aria-pressed=true] { box-shadow:0 0 0 2px var(--luz); }
+
+/* A caixa: texto, opções e o botão, dentro da mesma borda âmbar */
+.fa[data-fa-tela=studio] .fa-caixa { gap:14px; padding:22px 24px 20px; }
+.fa[data-fa-tela=studio] .fa-caixa::before { background:rgba(10,10,12,.82); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 0 80px -14px color-mix(in srgb,var(--luz) 26%,transparent); }
+.fa[data-fa-tela=studio] .fa-caixa::after { padding:2px; background:var(--luz); }
+.fa[data-fa-tela=studio] .fa-caixa:focus-within::after { padding:2.5px; }
+.fa[data-fa-tela=studio] .fa-caixa .fa-texto { min-height:4.2em; font-size:clamp(20px,1.7vw,26px)!important; font-weight:500; }
+.fa[data-fa-tela=studio] .fa-linha { gap:8px; }
+.fa[data-fa-tela=studio] .fa-linha button { padding:0 16px; border-radius:22px; box-shadow:inset 0 0 0 1px var(--fio); opacity:1; font-size:16px; font-weight:600; transition:box-shadow .2s; }
+.fa[data-fa-tela=studio] .fa-linha button[aria-haspopup]::after { content:'▾'; margin-inline-start:7px; color:var(--luz); font-size:12px; }
+.fa[data-fa-tela=studio] .fa-linha button:is(:hover,[aria-expanded=true]) { box-shadow:inset 0 0 0 1px var(--luz); }
+.fa[data-fa-tela=studio] .fa-painel { inset-inline-start:0; max-height:400px; }
+.fa[data-fa-tela=studio] .fa-pe .fa-mais-ideias { text-decoration:underline; text-decoration-color:var(--fio); text-underline-offset:5px; }
+.fa[data-fa-tela=studio] .fa-vai { gap:.3em; min-height:56px; padding:0 28px; box-shadow:none; }
+.fa[data-fa-tela=studio] .fa-custo { opacity:1; font-weight:700; }
+.fa[data-fa-tela=studio] .fa-custo::before { content:'·'; margin-inline-end:.3em; }
+.fa[data-fa-tela=studio] .fa-acoes { margin:0; }
+.fa[data-fa-tela=studio] .fa-acoes:empty { display:none; }
+
+/* O baralho: a mesma pilha, na proporção do filme */
+.fa[data-fa-tela=studio] .fa-baralho { align-self:start; justify-items:start; gap:16px; padding-block:clamp(10px,2.6vh,34px) 40px; padding-inline:0 var(--g); }
+.fa[data-fa-tela=studio] .fa-baralho figcaption { text-align:start; }
+.fa .fa-baralho[data-formato='16:9'] { --cw:min(28vw,500px); --ch:calc(var(--cw)*.5625); margin-top:clamp(0px,9svh,96px); }
+.fa .fa-baralho[data-formato='1:1'] { --cw:min(48svh,28vw,440px); --ch:var(--cw); }
+.fa .fa-baralho[data-formato='4:5'] { --cw:min(48svh,28vw,440px); --ch:calc(var(--cw)*1.25); }
+/* As de trás escurecem em vez de ficar transparentes. */
+.fa[data-fa-tela=studio] .fa-carta { opacity:1; filter:brightness(calc(1 - var(--i)*.1)); transition:filter .5s,transform .7s var(--e),width .45s var(--e),height .45s var(--e); }
+.fa[data-fa-tela=studio] .fa-carta>span { -webkit-line-clamp:5; padding-block:0; margin-block:clamp(14px,6%,26px); font-size:clamp(17px,calc(var(--cw)*.066),23px); font-weight:650; line-height:1.24; letter-spacing:-.02em; }
+.fa .fa-carta>span em { display:block; margin-bottom:2px; color:var(--luz); font-size:15px; font-style:normal; font-weight:650; letter-spacing:0; }
+
+/* Continue your stories */
+.fa .sv-historias { display:grid; gap:10px; min-width:0; margin-top:6px; }
+.fa .sv-historias h2 { font-size:18px; font-weight:650; letter-spacing:-.015em; }
+.fa .sv-historias>div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.fa .sv-historias a { display:flex; align-items:center; gap:12px; min-width:0; min-height:86px; padding:8px; padding-inline-end:14px; box-sizing:border-box; border-radius:16px; background:rgba(10,10,12,.7); box-shadow:inset 0 0 0 1px var(--fio); color:var(--ink); text-decoration:none; transition:box-shadow .2s; }
+.fa .sv-historias a:hover { box-shadow:inset 0 0 0 1px var(--luz); }
+.fa .sv-historias a[aria-busy] { cursor:progress; }
+.fa .sv-historias img { flex:none; width:54px; height:70px; border-radius:10px; object-fit:cover; background:#1a2024; }
+.fa .sv-historias a>span { min-width:0; padding-inline-start:4px; }
+.fa .sv-historias b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:16px; font-weight:650; line-height:1.25; }
+.fa .sv-historias em { display:block; margin-top:3px; color:var(--luz); font-size:15px; font-style:normal; font-weight:650; }
+
+@media (min-width:861px) and (max-width:1180px) {
+  .fa[data-fa-tela=studio] .fa-pe { flex-wrap:wrap; }
+}
+@media (max-width:860px) {
+  /* O baralho fica em cima e pequeno, para a caixa e o botão caberem na primeira tela. */
+  main.fa.fa[data-fa-tela=studio] { column-gap:0; --ch:clamp(120px,23svh,210px); grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; align-content:start; }
+  .fa[data-fa-tela=studio] .fa-coluna { align-self:start; max-width:none; gap:12px; padding:12px var(--g) max(28px,env(safe-area-inset-bottom)); }
+  .fa[data-fa-tela=studio] .fa-baralho { justify-self:center; justify-items:center; gap:8px; width:100%; padding:4px 0 0; }
+  .fa[data-fa-tela=studio] .fa-baralho figcaption { font-size:13px; text-align:center; }
+  .fa .fa-baralho[data-formato='16:9'] { --cw:min(60vw,calc(19svh*1.7778)); margin-top:0; }
+  .fa .fa-baralho[data-formato='1:1'] { --cw:min(19svh,180px); }
+  .fa .fa-baralho[data-formato='4:5'] { --cw:min(17svh,160px); }
+  .fa[data-fa-tela=studio] .fa-carta { border-radius:14px; }
+  .fa[data-fa-tela=studio] .fa-carta>span { -webkit-line-clamp:3; margin-block:9px; padding-inline:10px; font-size:13px; line-height:1.22; }
+  .fa .fa-carta>span em { margin:0; font-size:12px; }
+  .fa[data-fa-tela=studio] .fa-pergunta { font-size:clamp(26px,7.4vw,40px)!important; }
+  .fa .sv-tipos { gap:10px; }
+  .fa .sv-tipos button { flex:1 1 0; width:auto; height:60px; border-radius:14px; }
+  .fa[data-fa-tela=studio] .fa-caixa { gap:10px; padding:14px 14px 10px; }
+  .fa[data-fa-tela=studio] .fa-caixa .fa-texto { min-height:4.2em; font-size:18px!important; }
+  .fa[data-fa-tela=studio] .fa-linha { gap:6px; }
+  .fa[data-fa-tela=studio] .fa-linha button { padding:0 13px; font-size:15px; }
+  .fa[data-fa-tela=studio] .fa-painel { max-height:82svh; }
+  .fa[data-fa-tela=studio] .fa-pe { gap:2px 12px; }
+  .fa[data-fa-tela=studio] .fa-pe .fa-vai { order:-1; flex:1 1 100%; margin:0; min-height:52px; }
+  .fa[data-fa-tela=studio] .fa-pe .fa-mais-ideias { min-height:44px; }
+  .fa .sv-historias>div { grid-template-columns:minmax(0,1fr); gap:8px; }
+}
+/* Celular baixo: o baralho cede a altura para o botão continuar na primeira tela. */
+@media (max-width:860px) and (max-height:720px) { main.fa.fa[data-fa-tela=studio] { --ch:clamp(96px,18svh,130px); } .fa[data-fa-tela=studio] .fa-carta>span { padding-inline:7px; font-size:11px; } }
