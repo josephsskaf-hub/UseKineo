@@ -88,7 +88,16 @@
     "Cartoon style": "Estilo dibujo",
     "What happens next?": "¿Qué pasa después?",
     "Episode {n}": "Episodio {n}",
-    "Start with another idea": "Empezar con otra idea"
+    "Start with another idea": "Empezar con otra idea",
+    "Voice": "Voz",
+    "Narrator": "Narrador",
+    "Narrator tells the story": "Un narrador cuenta la historia",
+    "The character talks": "El personaje habla",
+    "15 seconds · English · one character": "15 segundos · inglés · un personaje",
+    "From your idea": "De tu idea",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Cuando el personaje habla, sale de tu idea. Escribe la idea en inglés.",
+    "Your first {n} s cartoon is free.": "Tu primer dibujo de {n} s es gratis.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Tu navegador no pudo guardar este borrador. Permite el almacenamiento de sesión e inténtalo otra vez."
   },
   "de": {
     "Idea": "Idee",
@@ -179,7 +188,16 @@
     "Cartoon style": "Cartoon-Stil",
     "What happens next?": "Wie geht es weiter?",
     "Episode {n}": "Folge {n}",
-    "Start with another idea": "Mit einer anderen Idee starten"
+    "Start with another idea": "Mit einer anderen Idee starten",
+    "Voice": "Stimme",
+    "Narrator": "Erzähler",
+    "Narrator tells the story": "Ein Erzähler erzählt die Geschichte",
+    "The character talks": "Die Figur spricht",
+    "15 seconds · English · one character": "15 Sekunden · Englisch · eine Figur",
+    "From your idea": "Aus deiner Idee",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Wenn die Figur spricht, entsteht sie aus deiner Idee. Schreib die Idee auf Englisch.",
+    "Your first {n} s cartoon is free.": "Dein erster Cartoon mit {n} s ist kostenlos.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Dein Browser konnte diesen Entwurf nicht speichern. Erlaube den Sitzungsspeicher und versuche es noch einmal."
   },
   "fr": {
     "Idea": "Idée",
@@ -270,7 +288,16 @@
     "Cartoon style": "Style dessin animé",
     "What happens next?": "Et ensuite ?",
     "Episode {n}": "Épisode {n}",
-    "Start with another idea": "Partir d’une autre idée"
+    "Start with another idea": "Partir d’une autre idée",
+    "Voice": "Voix",
+    "Narrator": "Narrateur",
+    "Narrator tells the story": "Un narrateur raconte l’histoire",
+    "The character talks": "Le personnage parle",
+    "15 seconds · English · one character": "15 secondes · anglais · un personnage",
+    "From your idea": "De votre idée",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Quand le personnage parle, il vient de votre idée. Écrivez l’idée en anglais.",
+    "Your first {n} s cartoon is free.": "Votre premier dessin animé de {n} s est gratuit.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Votre navigateur n’a pas pu enregistrer ce brouillon. Autorisez le stockage de session et réessayez."
   },
   "it": {
     "Idea": "Idea",
@@ -361,7 +388,16 @@
     "Cartoon style": "Stile cartone",
     "What happens next?": "Cosa succede dopo?",
     "Episode {n}": "Episodio {n}",
-    "Start with another idea": "Inizia con un’altra idea"
+    "Start with another idea": "Inizia con un’altra idea",
+    "Voice": "Voce",
+    "Narrator": "Narratore",
+    "Narrator tells the story": "Un narratore racconta la storia",
+    "The character talks": "Il personaggio parla",
+    "15 seconds · English · one character": "15 secondi · inglese · un personaggio",
+    "From your idea": "Dalla tua idea",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Quando il personaggio parla, nasce dalla tua idea. Scrivi l’idea in inglese.",
+    "Your first {n} s cartoon is free.": "Il tuo primo cartone di {n} s è gratis.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Il browser non ha potuto salvare questa bozza. Consenti l’archiviazione di sessione e riprova."
   },
   "ru": {
     "Idea": "Идея",
@@ -452,7 +488,16 @@
     "Cartoon style": "Стиль мультфильма",
     "What happens next?": "Что будет дальше?",
     "Episode {n}": "Серия {n}",
-    "Start with another idea": "Начать с другой идеи"
+    "Start with another idea": "Начать с другой идеи",
+    "Voice": "Голос",
+    "Narrator": "Рассказчик",
+    "Narrator tells the story": "Историю рассказывает диктор",
+    "The character talks": "Персонаж говорит сам",
+    "15 seconds · English · one character": "15 секунд · английский · один персонаж",
+    "From your idea": "Из вашей идеи",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Говорящий персонаж создаётся из вашей идеи. Напишите идею на английском.",
+    "Your first {n} s cartoon is free.": "Первый мультфильм на {n} с бесплатно.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Браузер не смог сохранить черновик. Разрешите хранение данных сеанса и попробуйте ещё раз."
   },
   "he": {
     "Idea": "רעיון",
@@ -543,7 +588,16 @@
     "Cartoon style": "סגנון מצויר",
     "What happens next?": "מה קורה עכשיו?",
     "Episode {n}": "פרק {n}",
-    "Start with another idea": "להתחיל עם רעיון אחר"
+    "Start with another idea": "להתחיל עם רעיון אחר",
+    "Voice": "קול",
+    "Narrator": "קריין",
+    "Narrator tells the story": "קריין מספר את הסיפור",
+    "The character talks": "הדמות מדברת",
+    "15 seconds · English · one character": "15 שניות · אנגלית · דמות אחת",
+    "From your idea": "מתוך הרעיון שלכם",
+    "When the character talks, it comes from your idea. Write the idea in English.": "כשהדמות מדברת, היא נוצרת מהרעיון שלכם. כתבו את הרעיון באנגלית.",
+    "Your first {n} s cartoon is free.": "הסרטון המצויר הראשון שלכם, {n} שניות, בחינם.",
+    "Your browser could not save this draft. Allow session storage and try again.": "הדפדפן לא הצליח לשמור את הטיוטה. אפשרו אחסון של הסשן ונסו שוב."
   },
   "nl": {
     "Idea": "Idee",
@@ -634,7 +688,16 @@
     "Cartoon style": "Cartoonstijl",
     "What happens next?": "Hoe gaat het verder?",
     "Episode {n}": "Aflevering {n}",
-    "Start with another idea": "Begin met een ander idee"
+    "Start with another idea": "Begin met een ander idee",
+    "Voice": "Stem",
+    "Narrator": "Verteller",
+    "Narrator tells the story": "Een verteller vertelt het verhaal",
+    "The character talks": "Het personage praat",
+    "15 seconds · English · one character": "15 seconden · Engels · één personage",
+    "From your idea": "Uit je idee",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Als het personage praat, komt het uit je idee. Schrijf het idee in het Engels.",
+    "Your first {n} s cartoon is free.": "Je eerste cartoon van {n} s is gratis.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Je browser kon dit concept niet bewaren. Sta sessieopslag toe en probeer het opnieuw."
   },
   "pl": {
     "Idea": "Pomysł",
@@ -725,6 +788,15 @@
     "Cartoon style": "Styl kreskówki",
     "What happens next?": "Co będzie dalej?",
     "Episode {n}": "Odcinek {n}",
-    "Start with another idea": "Zacznij od innego pomysłu"
+    "Start with another idea": "Zacznij od innego pomysłu",
+    "Voice": "Głos",
+    "Narrator": "Narrator",
+    "Narrator tells the story": "Narrator opowiada historię",
+    "The character talks": "Postać mówi",
+    "15 seconds · English · one character": "15 sekund · angielski · jedna postać",
+    "From your idea": "Z Twojego pomysłu",
+    "When the character talks, it comes from your idea. Write the idea in English.": "Gdy postać mówi, powstaje z Twojego pomysłu. Napisz pomysł po angielsku.",
+    "Your first {n} s cartoon is free.": "Twoja pierwsza kreskówka ({n} s) jest za darmo.",
+    "Your browser could not save this draft. Allow session storage and try again.": "Przeglądarka nie zapisała tego szkicu. Zezwól na pamięć sesji i spróbuj ponownie."
   }
 }
