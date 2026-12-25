@@ -176,6 +176,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { fichaAntesDoRenderLigada, refazerPlanoDaFicha, juizLeuOMesmoTexto, FICHA_ANTES_EVENTO } from '@/lib/cinematic/fichaAntesDoRender1311' // KINEO-FICHA-ANTES-DO-RENDER-1311
 import { FICHA_POR_PLANO_2011, fichaPorPlanoLigada, novaFichaCortada, guardarFichaCortada, elencoSemFichaCortada } from '@/lib/cinematic/fichaAntesDoRender1311' // KINEO-FICHA-POR-PLANO-2011 · [rv21] o corte não volta pela trava nem pela folha
+import { depoisDaResposta } from '@/lib/posResposta' // KINEO-SOMBRA-DO-ELENCO-2512
+import { rodarSombra2512, SOMBRA_DO_ELENCO_2512, SOMBRA_DO_ELENCO_EVENTO_2512 } from '@/lib/cinematic/sombraDoElenco2512' // KINEO-SOMBRA-DO-ELENCO-2512
 import { waitUntilDaRequisicao } from '@/lib/posResposta' // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
 import { atributosLigados, atributosEmTodoPlano, ATRIBUTOS_EVENTO } from '@/lib/cinematic/atributosDoPedido1311' // KINEO-ATRIBUTOS-DO-PEDIDO-1311
 import { estadoNegadoLigado, estadoNegadoNoFilme, ESTADO_NEGADO_EVENTO } from '@/lib/cinematic/estadoNegado1311' // KINEO-ESTADO-NEGADO-1311
@@ -10500,6 +10502,17 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // ainda pode devolver 402/409/503 e ainda pode terminar `settled`. O
     // desfecho real e lido pelo finalizador, depois da Response existir.
     { const c = ctxDespacho(); c.claimAction = 'published' }
+    // KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras do elenco, só para medir: correm em paralelo por waitUntil, o filme não espera nem lê o resultado. Sem waitUntil, não rodam.
+    if (SOMBRA_DO_ELENCO_2512 === 'public' && body.dry_run !== true && !qualidadeHerdada) {
+      try {
+        const lidos2512 = [pedidoSemantico?.elenco?.protagonist, ...(pedidoSemantico?.elenco?.supporting ?? [])].flatMap((p) => (p?.name ? [{ nome: p.name, ficha: null }] : p?.role ? [{ nome: `the ${p.role}`, ficha: null }] : []))
+        const filme2512 = { pedido: pedidoDoCliente ?? prompt, pessoas: [...elencoDoAjuste.map((p) => ({ nome: p.nome, ficha: p.canonica })), ...lidos2512], planos: scenes.map((s) => s.aiPrompt || s.description || ''), finais: [...classicScenePrompts], lingua: narrationLanguage.language }
+        depoisDaResposta('sombra do elenco', () => rodarSombra2512(filme2512, {
+          gastoDesde: async (desde) => { const r = await cinematicAdmin.from('events').select('usd:metadata->usd').eq('name', SOMBRA_DO_ELENCO_EVENTO_2512).gte('created_at', desde).limit(1000); return r.error || !r.data ? null : (r.data as Array<{ usd: unknown }>).reduce((s, x) => s + (Number(x.usd) || 0), 0) },
+          gravar: (metadata) => writeServerEvent({ name: SOMBRA_DO_ELENCO_EVENTO_2512, userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, ...metadata } }),
+        }))
+      } catch (erro) { console.warn('[cinematic] sombra do elenco não começou:', erro instanceof Error ? erro.name : 'erro') }
+    }
     return publishCinematicResponse(response, falRequestIds, usedModels)
   } catch (error: unknown) {
     // KINEO-353A.1 — REDACAO NO CATCH EXTERNO. Aqui ainda saia `error.message`
