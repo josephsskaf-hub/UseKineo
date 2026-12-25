@@ -11,12 +11,12 @@ export type CandidatoDeJaneiro2512 = keyof typeof CANDIDATOS_DE_JANEIRO_2512
 export const candidatoDeJaneiro2512 = (pedido: unknown): CandidatoDeJaneiro2512 | null =>
   typeof pedido === 'string' && Object.prototype.hasOwnProperty.call(CANDIDATOS_DE_JANEIRO_2512, pedido) ? pedido as CandidatoDeJaneiro2512 : null
 
-type Corpo = Record<string, unknown>
+export type Corpo = Record<string, unknown>
 type Uso = { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-type Resposta = { choices?: unknown[]; usage?: Uso | null }
-type Opcoes = { timeout?: number; maxRetries?: number } & Record<string, unknown>
-type Criar = (corpo: Corpo, opcoes?: Opcoes) => Promise<Resposta>
-type Cliente = { chat: { completions: { create: Criar } } }
+export type Resposta = { choices?: unknown[]; usage?: Uso | null }
+export type Opcoes = { timeout?: number; maxRetries?: number } & Record<string, unknown>
+export type Criar = (corpo: Corpo, opcoes?: Opcoes) => Promise<Resposta>
+export type Cliente = { chat: { completions: { create: Criar } } }
 
 /** O mesmo pedido do escritor para o candidato. Pensando antes de escrever, o pensamento conta no limite: o teto ganha folga. */
 export function pedidoDoCandidato2512(corpo: Corpo, qual: CandidatoDeJaneiro2512): Corpo {
@@ -34,9 +34,18 @@ const somar = (usos: ReadonlyArray<Uso | null | undefined>): Uso => {
   return r
 }
 
+/** `n` versões viram `n` chamadas lado a lado, porque nem todo modelo novo aceita pedi-las numa só: uma que falhe não derruba as outras, e o uso é a soma de todas. Todas falharam = o erro da primeira. */
+export async function pedirAoCandidato2512(deles: { create: Criar }, corpo: Corpo, opcoes: Opcoes | undefined, qual: CandidatoDeJaneiro2512, prazo: number): Promise<Resposta> {
+  const { n, ...um } = pedidoDoCandidato2512(corpo, qual), vezes = typeof n === 'number' && n > 1 ? Math.min(n, 5) : 1
+  const op = { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, prazo), maxRetries: 0 }
+  const voltas = await Promise.allSettled(Array.from({ length: vezes }, () => deles.create(um, op)))
+  const boas = voltas.flatMap((v) => (v.status === 'fulfilled' ? [v.value] : []))
+  if (!boas.length) throw (voltas[0] as PromiseRejectedResult).reason
+  return { ...boas[0], choices: boas.flatMap((r) => r.choices ?? []), usage: somar(boas.map((r) => r.usage)) }
+}
+
 /**
  * O cliente que a rota usa. Sem candidato, é o próprio, o mesmo objeto. Com candidato, só o pedido ao escritor muda, e vai DIRETO à OpenAI (`direto`), sem o plano B da fal.
- * `n` versões viram `n` chamadas lado a lado, porque nem todo modelo novo aceita pedi-las numa só: uma que falhe não derruba as outras, e o uso é a soma de todas.
  */
 export function escritorDeJaneiro2512<T extends object>(cliente: T, pedido: unknown, medida: { direto: () => object; inicio: number }): T {
   const qual = candidatoDeJaneiro2512(pedido)
@@ -46,12 +55,7 @@ export function escritorDeJaneiro2512<T extends object>(cliente: T, pedido: unkn
     if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)
     const resta = PRAZO_DA_MEDIDA_MS_2512 - (Date.now() - medida.inicio)
     if (resta < 2_000) throw new Error('escritor de janeiro: acabou o prazo da medida')
-    const { n, ...um } = pedidoDoCandidato2512(corpo, qual), vezes = typeof n === 'number' && n > 1 ? Math.min(n, 5) : 1
-    const op = { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, resta), maxRetries: 0 }, deles = (medida.direto() as Cliente).chat.completions
-    const voltas = await Promise.allSettled(Array.from({ length: vezes }, () => deles.create(um, op)))
-    const boas = voltas.flatMap((v) => (v.status === 'fulfilled' ? [v.value] : []))
-    if (!boas.length) throw (voltas[0] as PromiseRejectedResult).reason
-    return { ...boas[0], choices: boas.flatMap((r) => r.choices ?? []), usage: somar(boas.map((r) => r.usage)) }
+    return pedirAoCandidato2512((medida.direto() as Cliente).chat.completions, corpo, opcoes, qual, resta)
   }
   return new Proxy(cliente, { get: (alvo, p) => p === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, p, alvo) })
 }
