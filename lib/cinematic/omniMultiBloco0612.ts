@@ -12,6 +12,7 @@ import { directAfterOpening, directNarratedShots, directReturningAction, holdCon
 import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedCastMemory, namedWardrobe } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
+import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
@@ -122,6 +123,8 @@ export interface CenaParaBlocoOmni0612 {
   stillUrl?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
   partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
+  /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
+  epocaDasFrases?: readonly FraseDatada2512[]
 }
 
 export interface ReferenciaOmni0612 {
@@ -370,6 +373,10 @@ function extrairEpocaEEstilo0612(promptPai: string): string {
   return partes.join(' ')
 }
 
+/** KINEO-EPOCA-POR-CENA-2512 — o carimbo do plano com a data da frase que ele mostra. Sem datas na cena: o mesmo texto. */
+const naDataDaFrase2512 = (prompt: string, cena: CenaParaBlocoOmni0612, frase: string): string =>
+  cena.epocaDasFrases?.length ? trocarCarimbo2512(prompt, dataDoPedaco2512(cena.epocaDasFrases, frase)) : prompt
+
 function desdobrarGrupoPorFrase0612(
   grupo: ReadonlyArray<{ indice: number; cena: CenaParaBlocoOmni0612; peso: number }>,
   canDirect: (index: number, phrase: string) => boolean,
@@ -419,12 +426,13 @@ function desdobrarGrupoPorFrase0612(
     const frasesFinais = qtdPlanos === frases.length
       ? frases
       : [...frases.slice(0, qtdPlanos - 1), frases.slice(qtdPlanos - 1).join(' ')]
-    const prefixo = extrairEpocaEEstilo0612(g.cena.prompt)
+    const prefixoDaCena = extrairEpocaEEstilo0612(g.cena.prompt)
     const somaPal = frasesFinais.reduce((acc, f) => acc + Math.max(1, palavras(f).length), 0)
     for (const frase of frasesFinais) {
+      const prefixo = naDataDaFrase2512(prefixoDaCena, g.cena, frase)
       const pesoFrase = g.peso * (Math.max(1, palavras(frase).length) / somaPal)
       // Keep the cut and its duration, but never direct a question as an event.
-      const baseFrase = !canDirect(g.indice, frase) ? preparaPlano(g.cena.prompt)
+      const baseFrase = !canDirect(g.indice, frase) ? naDataDaFrase2512(preparaPlano(g.cena.prompt), g.cena, frase)
         : `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${frase} Mouth closed, no speaking.`
       const traduzidoFrase = natural0812
         ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
@@ -451,7 +459,7 @@ function promptDoPlanoFalado0912(
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
   if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
-    corpo = vincularReferenciasNoPlano0612(traduz(preparaPlano(cena.prompt)), plano.frase, refs, natural0812)
+    corpo = vincularReferenciasNoPlano0612(traduz(naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812)
     // A spoken phrase can straddle a cut. The second half should see the
     // result, without asking the character to repeat a completed gesture.
     if (confirmedSequence && plano.continuacao && plano.frasesNaCena === 1) {
@@ -462,7 +470,7 @@ function promptDoPlanoFalado0912(
       }
     }
   } else {
-    const prefixo = extrairEpocaEEstilo0612(cena.prompt)
+    const prefixo = naDataDaFrase2512(extrairEpocaEEstilo0612(cena.prompt), cena, plano.frase)
     const baseFrase = `${prefixo ? `${prefixo} ` : ''}Depict this exact action and setting: ${plano.frase} Mouth closed, no speaking.`
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
