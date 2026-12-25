@@ -757,9 +757,11 @@ export async function POST(req: NextRequest) {
      * Qual das duas versões do filme curto fica: estrutura > o cinematic ACEITA > cabe no teto > chega ao piso > mais palavras
      * dentro do teto. KINEO-PONTAS-15S-IDIOMA-2026-09-29: o 2º critério só separa no 15 s do Seedance (fora dele é 0 nas duas).
      */
+    // KINEO-MEIO-INTEIRO-2512 — o que não pode faltar no filme curto: começo e fim; com 3 partes, também o meio (senão a 2ª versão, com o meio, perdia para a 1ª, sem ele)
+    const faltaNoFilmeCurto = (t: string) => missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF' || (tresPartes2512 && m === 'MICRO REWARD'))
     const notaDoFilmeCurto = (t: string): number[] => {
       const n = palavrasDoFilmeCurto(t)
-      const estrutura = missingElements(t).filter((m) => m === 'HOOK' || m === 'PAYOFF').length === 0 && !payoffIsEmpty(t) && (colado.pasted || !finalFracoDoRoteiro(t)) ? 1 : 0 // KINEO-FINAL-RESPOSTA-0111 — entre as duas versões do filme curto, a que revela no fim vence (roteiro colado: o fim é da pessoa)
+      const estrutura = faltaNoFilmeCurto(t).length === 0 && !payoffIsEmpty(t) && (colado.pasted || !finalFracoDoRoteiro(t)) ? 1 : 0 // KINEO-FINAL-RESPOSTA-0111 — entre as duas versões do filme curto, a que revela no fim vence (roteiro colado: o fim é da pessoa)
       return [estrutura, descricaoDeCena && leuADescricaoEmVozAlta(t, topic) ? 0 : 1, oCinematicAceita(t) ? 1 : 0, n <= tetoFilmeCurto ? 1 : 0, n >= pisoFilmeCurto ? 1 : 0, n <= tetoFilmeCurto ? n : -n] // KINEO-NARRADOR-DESCRICAO-0111 — entre as duas versões, a que não lê a descrição vence (fora da descrição: 1 nas duas, nada muda)
     }
     const segundaEMelhor = (primeira: string, segunda: string): boolean => {
@@ -780,7 +782,7 @@ export async function POST(req: NextRequest) {
     let aparaDoK4: { from: number; to: number | null; adopted: boolean; skipped_deadline: boolean } | null = null // KINEO-K4-FAIXA-TETO-0511 — rastro da apara
     let tentativaDeTamanho: { first_words: number; retry_words: number | null; kept: 'first' | 'retry' } | null = null // KINEO-ROTEIRO-NO-TAMANHO-0111 — rastro da 2ª tentativa por tamanho
     let tamanhoSemNovaTentativa: 'story_rescue' | 'deadline' | null = tentativaDaHistoria ? 'story_rescue' : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — por que o roteiro curto não ganhou a 2ª chamada
-    let missing = alvoSegundos <= 20 ? missingElements(script).filter((m) => m === 'HOOK' || m === 'PAYOFF' || (tresPartes2512 && m === 'MICRO REWARD')) : missingElements(script)
+    let missing = alvoSegundos <= 20 ? faltaNoFilmeCurto(script) : missingElements(script)
     let rastroDoFinal: { versao: string; estreito: FinalFraco | null; outro_motivo: boolean; semantico: { ok: boolean; hook_promises_answer: boolean | null; ends_with_concrete_answer: boolean | null; erro: string | null; ms: number; tentativas: number } | null; retry_so_pelo_final: boolean; retry_adotado: boolean | null; retry_pulado_por_prazo?: boolean } | null = null // KINEO-FINAL-RESPOSTA-0111 — rastro no script_written (auditoria)
     let tetoNoEscritor0912: RelatoDoTetoNoEscritor0912 | null = null // KINEO-ESCRITOR-TETO-BLOCOS-0912 — rastro da condensação ao teto (só na duração em blocos)
     let limiteDoEscrito0212Ms: number | null = null // KINEO-FALA-15S-GRATIS-0212 volta 3 — só quando a reescrita chamou o modelo: até onde o script_written de sempre segura a resposta (null = o de sempre)
@@ -807,7 +809,7 @@ export async function POST(req: NextRequest) {
     }
     // KINEO-FINAL-RESPOSTA-0111 v5 — a versão reescrita SÓ pelo juiz do fim só substitui a original se não piorar nada que a original tinha
     const retryNaoPiora = (novo: string): boolean => {
-      const faltaNovo = filmeCurto ? missingElements(novo).filter((m) => m === 'HOOK' || m === 'PAYOFF') : missingElements(novo)
+      const faltaNovo = filmeCurto ? faltaNoFilmeCurto(novo) : missingElements(novo)
       return faltaNovo.length <= missing.length && !payoffIsEmpty(novo) && !curtoParaOAlvo(novo) && !longoParaOFilmeCurto(novo) && !leuADescricao(novo) && !finalFracoDoRoteiro(novo)
     }
     if (missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script) || leuADescricao(script) || finalFraco) { // KINEO-NARRADOR-DESCRICAO-0111: + roteiro que leu a descrição · KINEO-FINAL-RESPOSTA-0111: + fim que não revela
@@ -832,7 +834,7 @@ export async function POST(req: NextRequest) {
       const pedidoDoTamanho = planoDoTamanho && curtoParaOAlvo(script) ? ' ' + pedidoDeTamanho({ roteiro: script, palavras: scriptWordCount(script), plano: planoDoTamanho, alvoSegundos, language }) : '' // KINEO-ROTEIRO-NO-TAMANHO-0111 — a conta por bloco vai junto
       const palavrasDaPrimeira = scriptWordCount(script) // KINEO-ROTEIRO-NO-TAMANHO-0111
       // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão) — a 2ª chamada só sai se couber no maxDuration de 60 s; o timeout encolhe ao que sobrou
-      const prazoDaRetry = noTamanho ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS // KINEO-ROTEIRO-NO-TAMANHO-0111 — a 90 s, o timeout da base
+      const prazoDaRetry = noTamanho || tresPartes2512 ? prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) : OPENAI_SCRIPT_TIMEOUT_MS // KINEO-ROTEIRO-NO-TAMANHO-0111 — a 90 s, o timeout da base
       if (pedidoDoTamanho && prazoDaRetry !== null) tentativaDeTamanho = { first_words: palavrasDaPrimeira, retry_words: null, kept: 'first' } // KINEO-ROTEIRO-NO-TAMANHO-0111 — 2ª chamada vazia/com erro: fica a 1ª, e o rastro diz
       if (prazoDaRetry === null) { // KINEO-ROTEIRO-NO-TAMANHO-0111
         console.warn(`[generate-script] KINEO-ROTEIRO-NO-TAMANHO-0111 sem tempo para a nova tentativa (${Date.now() - inicioDaRota} ms gastos) — fica a 1ª versão`) // KINEO-ROTEIRO-NO-TAMANHO-0111
@@ -882,7 +884,7 @@ export async function POST(req: NextRequest) {
           } else if (rastroDoFinal) {
             rastroDoFinal.retry_adotado = false
           }
-          missing = filmeCurto ? missingElements(script).filter((m) => m === 'HOOK' || m === 'PAYOFF') : missingElements(script)
+          missing = filmeCurto ? faltaNoFilmeCurto(script) : missingElements(script)
           if (missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script)) {
             console.warn(
               `[generate-script] still imperfect after retry — using it anyway (degraded). ` +
@@ -1010,7 +1012,12 @@ export async function POST(req: NextRequest) {
     }
 
     // KINEO-MEIO-INTEIRO-2512 — acima do teto duro a rota do filme não tem rede: só aí o meio pode sair, como sempre foi
-    if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) script = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto }).script
+    if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) {
+      const semSaida = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
+      script = semSaida.script
+      if (semSaida.cut !== 'none') corteDoFilmeCurto = semSaida.cut
+      if (fimDoFilmeCurto) fimDoFilmeCurto = { ...fimDoFilmeCurto, droppedBlocks: [...fimDoFilmeCurto.droppedBlocks, ...semSaida.droppedBlocks] } // o script_written conta que o meio saiu
+    }
 
     const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
     // ═══ KINEO-351 — ESTADO HONESTO NO CAMINHO DA AUTORIA ═══════════════════
