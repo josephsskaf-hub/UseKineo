@@ -91,7 +91,7 @@ async function rodar(fontes = {}, so = null) {
     checa('a legenda desligada aparece na caixa', t.texto(t.um(chip('legenda'), 'legenda')) === 'No captions')
   }
   if (caso('conta')) {
-    const s = await montar({ plano: false, filmeGratis: true }); await s.escrever(ideia, TEXTO, 'ideia')
+    const s = await montar({ plano: false }); await s.escrever(ideia, TEXTO, 'ideia')
     checa('conta sem plano não vê preço em créditos', s.texto(s.um(gerar, 'gerar')) === 'Generate video')
     await s.clicar(gerar, 'gerar')
     checa('conta sem plano abre os planos com a ideia, e nada começa', s.historias().length === 0 && s.achar(com('data-janela-dos-planos', TEXTO)).length === 1 && s.log.events.some(([n]) => n === 'kids_cartoon_plans_clicked'))
@@ -100,6 +100,35 @@ async function rodar(fontes = {}, so = null) {
     checa('visitante vê que o desenho é dos planos pagos', v.achar(classe('fa-suave')).some(n => v.texto(n).startsWith('Included in paid plans')))
     await v.clicar(gerar, 'gerar')
     checa('visitante não gasta nada: nenhuma história é escrita', v.historias().length === 0)
+  }
+  if (caso('gratis')) {
+    // DESENHO-GRATIS-2512 — quem ainda tem o filme grátis faz o desenho dele de graça: a ideia vai para Films, com estilo de desenho e 15 s.
+    const guardado = t => [...t.log.sessao.values(), ...t.log.local.values()].map(v => { try { return JSON.parse(v).draft } catch { return null } }).find(Boolean)
+    const g = await montar({ plano: false, filmeGratis: true })
+    checa('conta com filme grátis: o botão diz que é grátis e a caixa abre em 15 s', g.texto(g.um(gerar, 'gerar')) === 'First film free' && g.texto(g.um(chip('duracao'), 'duração')) === '15 s')
+    checa('a linha diz o que o plano dá, com o nome de quem estrela', g.achar(com('data-desenho-gratis', 'sim')).map(g.texto).join('').startsWith('Your first 15 s cartoon is free. With a plan, Lumi looks the same in every episode.'))
+    await g.escrever(ideia, TEXTO, 'ideia'); await g.clicar(gerar, 'gerar')
+    checa('um clique leva a ideia para Films, com estilo de desenho, sem escrever história nem abrir planos', g.log.pushes.length === 1 && g.log.pushes[0].startsWith('/create/film?') && g.historias().length === 0 && g.achar(com('data-janela-dos-planos')).length === 0 && guardado(g)?.text === TEXTO && guardado(g)?.look === 'animated3d' && guardado(g)?.duration === 15)
+    const p = await montar({ plano: false, filmeGratis: true }); await p.escrever(ideia, TEXTO, 'ideia')
+    await abrirChip(p, 'duracao'); await p.clicar(com('data-kids-duration', '35'), '35 s')
+    checa('tamanho maior é dos planos, e o grátis continua a um toque', p.texto(p.um(gerar, 'gerar')) === 'Generate video' && p.achar(com('data-desenho-gratis', 'plano')).length === 1)
+    await p.clicar(gerar, 'gerar'); checa('com tamanho maior o botão abre os planos', p.achar(com('data-janela-dos-planos', TEXTO)).length === 1 && p.log.pushes.length === 0)
+    const m = await montar({ plano: false, filmeGratis: true }); await abrirChip(m, 'personagem'); await m.clicar(com('data-kids-character', 'miso'), 'Miso'); await m.clicar(gerar, 'gerar')
+    checa('a história pronta viaja com quem a vive', guardado(m)?.text === 'Miso (Baker kitten) ' + m.m('lib/create/cartoonWorld').worldFor('miso').paths[0].idea && guardado(m)?.language === 'en')
+    const v = await montar({ visitante: true, props: { gratisNoPais: true } }); await v.escrever(ideia, TEXTO, 'ideia')
+    checa('visitante do país grátis vê o grátis no botão', v.texto(v.um(gerar, 'gerar')) === 'First film free' && v.texto(v.um(chip('duracao'), 'duração')) === '15 s')
+    checa('o texto da pessoa decide a língua da voz', guardado(g)?.language === 'auto')
+    await v.clicar(gerar, 'gerar')
+    checa('e vai direto ao cadastro, com volta para Films', v.log.pushes.length === 1 && v.log.pushes[0].startsWith('/signup') && decodeURIComponent(v.log.pushes[0]).includes('/create/film?draft=') && guardado(v)?.text === TEXTO && guardado(v)?.look === 'animated3d')
+    const vazio = await montar({ visitante: true, props: { gratisNoPais: true } }); await vazio.clicar(gerar, 'gerar')
+    checa('sem ideia, o grátis também diz o que falta', vazio.log.pushes.length === 0 && vazio.achar(classe('fa-falta')).length === 1)
+    const casa = await montar({ plano: false, filmeGratis: true, props: { ideiaInicial: TEXTO } })
+    checa('ideia que chega da home também abre no tamanho grátis', casa.texto(casa.um(chip('duracao'), 'duração')) === '15 s' && casa.texto(casa.um(gerar, 'gerar')) === 'First film free')
+    const l = await montar({ visitante: true, props: { gratisNoPais: true } }); await l.escrever(ideia, TEXTO, 'ideia'); await abrirChip(l, 'narracao')
+    l.um((p, tipo) => tipo === 'select' && p.id === 'cx-lingua-desenho', 'língua').props.onChange({ target: { value: 'es' } }); await l.assentar(); await l.clicar(gerar, 'gerar')
+    checa('outra língua segue grátis e viaja para Films', guardado(l)?.language === 'es' && l.log.pushes[0]?.startsWith('/signup'))
+    const a = await montar({ props: { gratisNoPais: true } })
+    checa('assinante nunca vê o grátis', a.achar(com('data-desenho-gratis')).length === 0 && /credits/.test(a.texto(a.um(gerar, 'gerar'))))
   }
   if (caso('chegada')) {
     const t = await montar({ props: { ideiaInicial: TEXTO, personagemInicial: 'otto' } })
@@ -135,6 +164,15 @@ const MUTANTES = [
   ['começo de história não fecha o painel', 'mais', troca(TELA, 'escolherCaminho(idea); fechar() }}', 'escolherCaminho(idea) }}')],
   ['conta sem plano escreve história', 'conta', troca(EDITOR, 'if (!visitante && semPlano) { irAosPlanos(); return }\n    if (visitante) {', 'if (visitante) {')],
   ['preço para quem não tem plano', 'conta', troca(TELA, 'custo={UMA_TELA && signedIn && !k.semPlano && !k.busy ?', 'custo={UMA_TELA && !k.busy ?')],
+  ['grátis para quem não tem', 'conta', troca(TELA, 'k.semPlano && k.filmeGratis)\n  const gratis', 'k.semPlano)\n  const gratis')],
+  ['grátis em 35 s', 'gratis', troca(TELA, 'podeGratis && k.duration === TRIAL_FREE_FILM_SECONDS && k.captions', 'podeGratis && k.captions')],
+  ['ideia da home abre em 35 s', 'gratis', troca(TELA, 'if (podeGratis && !tamanhoMexido &&', 'if (podeGratis && !tamanhoMexido && !ideia.trim() &&')],
+  ['o tamanho escolhido volta sozinho para 15 s', 'gratis', troca(TELA, 'setTamanhoMexido(true); ', '')],
+  ['a língua escolhida se perde', 'gratis', troca(EDITOR, 'cartoonFreeFilmSignupHref(freeFilmIdea, freeFilmLanguage)', 'cartoonFreeFilmSignupHref(freeFilmIdea)')],
+  ['grátis abre os planos', 'gratis', troca(TELA, '    if (gratis) { irGratis(); return }\n', '')],
+  ['história pronta sem sujeito', 'gratis', troca(EDITOR, 'const freeFilmIdea = pronta ?', 'const freeFilmIdea = false ?')],
+  ['visitante passa por Films antes do cadastro', 'gratis', troca(EDITOR, 'visitante ? cartoonFreeFilmSignupHref(freeFilmIdea, freeFilmLanguage) : ', '')],
+  ['grátis sem o estilo de desenho', 'gratis', troca('lib/kidsCartoon/cartoonFreeFilm.ts', "engine: 'seedance', look: 'animated3d', dialogue: null,", "engine: 'seedance', dialogue: null,")],
   ['ideia de fora volta ao elenco', 'chegada', troca(TELA, "useState<'idea' | 'cast'>(!UMA_TELA && ", "useState<'idea' | 'cast'>(")],
   ['dono vê outro personagem', 'chegada', troca(EDITOR, '!personagemInicial && !personagemPadrao && ', '!personagemInicial && ')],
   ['texto digitado cedo se perde', 'chegada', troca(TELA, 'if (UMA_TELA && !ideia && noCampo.trim()) escrever(noCampo)', 'void noCampo')],

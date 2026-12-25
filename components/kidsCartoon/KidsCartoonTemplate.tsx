@@ -33,7 +33,9 @@ import { filmVoiceEnabled, voiceModeFields, type FilmVoiceMode } from '@/lib/cin
 import { guardarRascunhoDoDesenho, lerRascunhoDoDesenho } from '@/lib/ads/rascunhoDoVisitante' // KINEO-CARDS-ANTES-DO-LOGIN-0411
 import Link from 'next/link'
 import CartoonPlanDialog from './CartoonPlanDialog'
-import { CARTOON_FREE_FILM_HREF, cartoonFreeFilmDraftHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
+import { CARTOON_FREE_FILM_HREF, cartoonFreeFilmDraftHref, cartoonFreeFilmSignupHref } from '@/lib/kidsCartoon/cartoonFreeFilm'
+import { worldFor } from '@/lib/create/cartoonWorld'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import type { CartoonPlanChoice } from '@/lib/kidsCartoon/cartoonPlans'
 import CartoonOffer, { CARTOON_OFFER_CSS, CartoonPurchaseDock } from './CartoonOffer'
 import { NARRATION_LANGUAGES, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
@@ -214,6 +216,8 @@ export interface CartoonNaCaixa {
   semPlano: boolean
   filmeGratis: boolean
   openFreeFilm: (event: ReactMouseEvent) => void
+  /** DESENHO-GRATIS-2512 — visitante num país em que o primeiro filme é grátis. */
+  gratisNoPais: boolean
   needPlans: boolean
   recargaPintou: boolean
   setRecargaPintou: (v: boolean) => void
@@ -238,7 +242,7 @@ export interface CartoonNaCaixa {
   estreia: ReactNode
 }
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** O servidor confirmou o país do filme grátis. */ gratisNoPais?: boolean; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -246,7 +250,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, gratisNoPais = false, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage('avisos'), linguaDoPedido = useInterfaceLanguage() // a narração começa na língua de sempre; os avisos usam a do menu
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
@@ -259,7 +263,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const [series, setSeries] = useState<SeriesPlan | null>(null)
   const [ideaId, setIdeaId] = useState<KidsIdeaId | null>(null)
   const [language, setLanguage] = useState<KidsCartoonLanguage>(isKidsCartoonLanguage(linguaDoPedido) ? linguaDoPedido : 'en')
-  const [duration, setDuration] = useState<KidsCartoonDuration>(KIDS_CARTOON_DEFAULT_DURATION)
+  const [duration, setDuration] = useState<KidsCartoonDuration>(visitante && gratisNoPais ? TRIAL_FREE_FILM_SECONDS : KIDS_CARTOON_DEFAULT_DURATION)
   const [stage, setStage] = useState<Stage>('idle')
   const [semPlano, setSemPlano] = useState(false) // KINEO-CARTOON-SO-PLANO-0411 — o servidor disse que esta conta não tem plano: o botão vira "See plans"
   const [error, setError] = useState<string | null>(null)
@@ -579,13 +583,18 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   }
 
   // The person's idea first. A reviewed cartoon script names a character the film does not have, so it never travels.
-  const freeFilmIdea = idea.trim() || KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang] || ''
+  // DESENHO-GRATIS-2512 — a história pronta começa pelo verbo e o filme grátis não tem o elenco: ela viaja com o nome e o que ele é ("Miso (Baker kitten) puts…").
+  const daLista = KIDS_IDEAS.find(item => item.id === ideaId)?.[ideaLang]
+  const pronta = daLista ?? (worldFor(character)?.paths.some(path => path.idea === idea) ? idea : '')
+  const freeFilmIdea = pronta ? `${char.name} (${char.kind[daLista ? ideaLang : 'en']}) ${pronta}` : idea.trim()
+  // A língua escolhida na tela viaja junto. Sem escolha, o texto da pessoa decide a voz, como no Film.
+  const freeFilmLanguage = pronta || language !== (isKidsCartoonLanguage(linguaDoPedido) ? linguaDoPedido : 'en') ? language : 'auto'
   function openFreeFilm(event: ReactMouseEvent) {
     // A new tab cannot read this tab's draft: it opens Film without the idea.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     dismissPlans()
-    window.location.assign(cartoonFreeFilmDraftHref(freeFilmIdea, () => window.sessionStorage))
+    window.location.assign(visitante ? cartoonFreeFilmSignupHref(freeFilmIdea, freeFilmLanguage) : cartoonFreeFilmDraftHref(freeFilmIdea, () => window.sessionStorage, freeFilmLanguage))
   }
 
   const planDialog = actor && planOwner === actor && semPlano && !visitante ? (
@@ -1040,7 +1049,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
     script, setScript: (v: string) => { setScript(v); if (stage === 'failed') setStage('review') },
     editedRefusal: editedRefusal ? (language === 'pt' ? KIDS_REFUSAL_MESSAGE.pt : KIDS_REFUSAL_MESSAGE.en) : null,
     error, cost, costLine, shorterFits, shorterLabel: `${t.shorter} · ${kidsDurationChip(ui, 15, shortCost).split(' · ').slice(1).join(' · ')}`,
-    semPlano, filmeGratis, openFreeFilm, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
+    semPlano, filmeGratis, gratisNoPais: visitante && gratisNoPais, openFreeFilm, needPlans, recargaPintou, setRecargaPintou, plansHref, write, make, irAosPlanos, keepForPlans,
     plansFromReview: irAosPlanos,
     backToIdea: () => { setStage('idle'); setScript(''); setError(null) },
     readBalance, setBalance: (b: number) => setBalance(b),

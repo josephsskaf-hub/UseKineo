@@ -13,7 +13,7 @@ const mw = rd('middleware.ts')
 const a = rd('app/a/[code]/route.ts')
 checa('middleware redireciona ?ref=CODE para /a/CODE', /dest\.pathname = '\/a\/' \+ ref/.test(mw) && /NextResponse\.redirect\(dest, 307\)/.test(mw))
 checa('só código de afiliado (8 caracteres A-Z0-9) — ?ref=producthunt passa intacto', /\/\^\[A-Z0-9\]\{8\}\$\/\.test\(ref\)/.test(mw))
-checa('só GET, nunca /a/ nem /api/', /request\.method === 'GET'/.test(mw) && /!request\.nextUrl\.pathname\.startsWith\('\/a\/'\)/.test(mw) && /!request\.nextUrl\.pathname\.startsWith\('\/api\/'\)/.test(mw))
+checa('só GET, nunca /a/, /v/ nem /api/', /request\.method === 'GET' && !\/\^\\\/\(\?:a\|v\|api\)\\\/\/\.test\(request\.nextUrl\.pathname\)/.test(mw)) // CONVITE-2512: o link de um filme abre o filme
 const i = mw.indexOf("searchParams.get('ref')")
 const j = mw.indexOf('return await updateSession(request)')
 checa('o redirect vem antes da sessão (não depende de login)', i > 0 && j > i)

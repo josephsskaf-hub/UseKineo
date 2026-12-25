@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
-import { mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
 import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
@@ -20,6 +20,7 @@ import { DESENHO_NUMA_TELA_2512 } from '@/lib/create/desenhoNumaTela2512'
 import { CARTOON_IDEA_MAX_CHARS, CREATE_EVENTS } from '@/lib/create/tabs'
 import { miniZero } from '@/lib/home/homeZeroCenas'
 import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
+import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 import { KIDS_CARTOON_DURATIONS, KIDS_HANDOFF_PROMPT_MAX_CHARS, KIDS_IDEAS, isKidsCartoonLanguage, isKidsCharacterId, type KidsCharacterId, type KidsIdeaId } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonBeats } from '@/lib/kidsCartoon/reviewBeats'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
@@ -137,6 +138,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
   function comecar() {
     if (k.busy) return
     setFalta(false)
+    if (gratis) { irGratis(); return }
     void k.write()
   }
   /** O botão está sempre aceso: sem texto, ele leva à caixa e diz o que falta. */
@@ -144,6 +146,17 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
     if (texto.trim()) { if (UMA_TELA) comecar(); else aoElenco(); return }
     setFalta(true)
     campo.current?.focus()
+  }
+  // DESENHO-GRATIS-2512 [auditoria de 25/12: a home promete o 1º filme grátis e o desenho terminava em "See plans"] — quem ainda tem o filme grátis faz o
+  // desenho dele de graça: a ideia vai para Films, com estilo de desenho e 15 s. Tamanho maior ou sem legenda é dos planos, e o botão muda.
+  const [tamanhoMexido, setTamanhoMexido] = useState(false)
+  const podeGratis = UMA_TELA && !revisando && !k.renderView && !k.sequel && (k.visitante ? k.gratisNoPais : k.semPlano && k.filmeGratis)
+  const gratis = podeGratis && k.duration === TRIAL_FREE_FILM_SECONDS && k.captions
+  // Até a pessoa escolher outro tamanho aqui, vale o do filme grátis. O rascunho da home e o de antes chegam com 35 s.
+  useEffect(() => { if (podeGratis && !tamanhoMexido && k.duration !== TRIAL_FREE_FILM_SECONDS) k.setDuration(TRIAL_FREE_FILM_SECONDS) }, [podeGratis, tamanhoMexido, k])
+  function irGratis() {
+    void trackEvent('kids_cartoon_free_film_clicked', { surface: 'box', visitor: k.visitante, character: k.character })
+    k.openFreeFilm({ button: 0, preventDefault() {} } as MouseEvent)
   }
   const aIdeia = () => { setEtapa('idea'); window.requestAnimationFrame(() => campo.current?.focus({ preventScroll: true })) }
 
@@ -162,7 +175,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
   // Na revisão a história já nasceu para este personagem, língua e duração: só a legenda ainda muda.
   const ajustes: Ajuste[] = revisando ? [legenda] : [
     { id: 'duracao', nome: k.t.duration, valor: `${k.duration} s`, naLinha: true, disabled: k.busy,
-      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { k.setDuration(d); f() }}><b>{t(`${d} s`)}</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
+      menu: f => <div className="cx-opcoes cx-durations">{KIDS_CARTOON_DURATIONS.map(d => <button type="button" key={d} className="cx-opcao" aria-pressed={k.duration === d} data-kids-duration={String(d)} disabled={k.busy} onClick={() => { setTamanhoMexido(true); k.setDuration(d); f() }}><b>{t(`${d} s`)}</b><small>{t(d === 15 ? 'One scene' : d <= 35 ? 'Short story' : 'Full episode')}</small></button>)}</div> },
     { id: 'narracao', nome: k.t.language, valor: k.languageLabel, naLinha: true, disabled: k.busy,
       menu: () => <div className="cx-pilha">
         <label className="cx-rotulo" htmlFor="cx-lingua-desenho">{k.t.language}</label>
@@ -231,7 +244,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
         {anterior !== undefined || (tela === 'idea' && k.sequel) ? <p className="fa-suave" data-cartoon-continuation={k.character}>{k.episodeNumber ? `${t('Chapter')} ${k.episodeNumber} · ` : ''}{k.char.name} · {t(`${k.duration} s`)}{k.nextTitle ? ` · ${k.nextTitle}` : ''}</p> : null}
         {tela !== 'cast' && (caixa ? <CaixaDaIdeia campo={campo} falta={falta} pe={<>
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
-          <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(campo.current?.value ?? ideia)} aria-busy={k.busy || undefined} custo={UMA_TELA && signedIn && !k.semPlano && !k.busy ? k.cost : null}>{UMA_TELA && k.busy ? k.t.writing : t('Generate video')}</Vai>
+          <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(campo.current?.value ?? ideia)} aria-busy={k.busy || undefined} custo={UMA_TELA && signedIn && !k.semPlano && !k.busy ? k.cost : null}>{UMA_TELA && k.busy ? k.t.writing : t(gratis ? 'First film free' : 'Generate video')}</Vai>
         </>}>{escrita}{UMA_TELA && <Ajustes ajustes={ferramentas} extra={fechar => <div className="fa-caminhos fa-historia">
           {world && <CartoonPaths world={world} cast={k.characters} idea={k.idea} busy={k.busy} choose={idea => { escolherCaminho(idea); fechar() }} revert={antes && caminho ? restaurar : undefined} />}
           <StoryGuests key={k.character} lead={k.char} cast={k.characters} idea={naCaixa} language={k.language} busy={k.busy} onChange={escrever} />
@@ -239,7 +252,11 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
           {k.series}
         </div>} />}</CaixaDaIdeia> : escrita)}
         {tela === 'idea' && k.sequel && semTexto && <p className="fa-suave">{t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}</p>}
-        {tela === 'idea' && <p className="fa-suave">{t('Included in paid plans')}{k.semPlano && signedIn && <> <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></>}</p>}
+        {tela === 'idea' && (podeGratis
+          ? <p className="fa-suave" data-desenho-gratis={gratis ? 'sim' : 'plano'}>{gratis
+            ? comNumeros(t, `Your first ${TRIAL_FREE_FILM_SECONDS} s cartoon is free. With a plan, {name} looks the same in every episode.`).replace('{name}', k.char.name)
+            : t('This one comes with a plan.')} {gratis ? <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link> : <button type="button" className="fa-link" onClick={irGratis} disabled={k.busy || semTexto}>{k.t.freeFilmCta}</button>}</p>
+          : <p className="fa-suave">{t('Included in paid plans')}{k.semPlano && signedIn && <> <Link href={k.plansHref} onClick={k.keepForPlans}>{k.t.plans}</Link></>}</p>)}
         {!revisando && ideia.length > CARTOON_IDEA_MAX_CHARS * .8 && tela === 'idea' && <p className="fa-suave" aria-live="polite">{ideia.length} / {CARTOON_IDEA_MAX_CHARS}</p>}
 
         {tela === 'cast' && <div className="fa-caminhos">
@@ -269,7 +286,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
           onShown={() => k.setRecargaPintou(true)} plansHref={k.plansHref}
           onChoice={choice => choice === 'plans' ? k.keepForPlans() : k.guardarRascunho()}
           onDone={b => { if (typeof b === 'number') k.setBalance(b); else k.readBalance() }} />}
-        {!revisando && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href={CARTOON_FREE_FILM_HREF} onClick={event => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }); k.openFreeFilm(event) }}>{k.t.freeFilmCta}</Link></p>}
+        {!revisando && !podeGratis && k.semPlano && k.filmeGratis && !k.visitante && <p className="fa-suave" data-kineo="kids-filme-gratis">{k.t.freeFilmNote} <Link href={CARTOON_FREE_FILM_HREF} onClick={event => { void trackEvent('kids_cartoon_free_film_clicked', { surface: 'top' }); k.openFreeFilm(event) }}>{k.t.freeFilmCta}</Link></p>}
         {!revisando && k.episodioGratis}
         {(tela !== 'idea' || (UMA_TELA && caixa)) && <ul className="fa-confianca" id="fa-confianca" aria-label={t('Before you generate')}>{(revisando ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(1) : UMA_TELA && caixa ? CAIXA_NOVA_CARTOON_CONFIANCA.slice(0, 2) : CAIXA_NOVA_CARTOON_CONFIANCA).map(f => <li key={f}>{t(f)}</li>)}</ul>}
         <LugarDoAviso />

@@ -5,6 +5,7 @@ import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LandingPlanPrice from '@/components/LandingPlanPrice'
 import { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { useWelcomeOffers } from '@/components/pricing/AnnualOfferCountdown'
 import { TAMANHO_DE_ENTRADA, filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { GRANDES_ZERO, PAREDE_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
@@ -82,6 +83,8 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
   const [anual, setAnual] = useState(false)
   const [aberto, setAberto] = useState<string | null>(null)
   const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA)
+  // NATAL-NA-HOME-2512 — a mesma leitura da página de planos: sem a resposta do servidor para esta pessoa, vale o preço de lista.
+  const mesCom30 = useWelcomeOffers().monthly.deadlineMs !== null
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
     <div className="hz-cab">
       <h2 id="hz-planos-titulo">{t('How many films a month?')}</h2>
@@ -101,8 +104,8 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
           <Quadros key={quantos} quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
           <div className="hz-nome"><h3>{nome}</h3><strong>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
-            : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} />}</strong></div>
-          <p className="hz-depois">{!anual && primeiroMes ? <LandingPlanPrice tier={tier} variant="then" /> : null}</p>
+            : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} primeiroMes30={mesCom30} />}</strong></div>
+          <p className="hz-depois">{!anual && (primeiroMes || mesCom30) ? <LandingPlanPrice tier={tier} variant="then" primeiroMes30={mesCom30} /> : null}</p>
           <p>{t(para)}<br />{t('{n} credits every month.').replace('{n}', String(TIER_CREDITS[tier]))}</p>
           <HomePricingCheckoutLink href={anual ? links[tier].anual : links[tier].mensal} tier={tier}>{t(botao)}</HomePricingCheckoutLink>
           {incluido[tier]}
