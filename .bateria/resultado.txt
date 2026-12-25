@@ -1,0 +1,132 @@
+execucao 51783481932 · tipos success
+
+## RESUMO
+total 137 · verdes 70 · novos 2 · vermelhos nos dois 65 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-manrope-system.mjs
+test-home-zero-2312.mjs
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-aeo-engine-destinations.mjs
+test-citacoes-comprador-2011.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-agency-appearance.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-filme-2411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-estreia-3110.mjs
+test-marca-kineo-2026-10-06.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-recreate-trava-1011.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-trending-1310.mjs
+test-watch-home-1311.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-app-blue-layout.mjs
+test-credit-minutes-ui.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-oferta-3h-0411.mjs
+test-regiao-filme-199-1011.mjs
+test-studio-cls-painel-1310.mjs
+test-watch-precos-1311.mjs
+test-ads-cena-segue-2110.mjs
+test-motores-geo-2026-10-06.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-regiao-paga-1011.mjs
+test-studio-hierarchy-runtime.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-five-improvements.mjs
+test-home-clipes-novos-2810.mjs
+test-motores-saem-0511.mjs
+test-tela-nova-1011.mjs
+test-home-limpa-1410.mjs
+test-galeria-home-2710.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-palco-voltar-1410.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-paginas-que-vendem-1210.mjs
+test-saida-regiao-2026-10-07.mjs
+test-versao-60s-1310.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-clipes-tres-2026-10-06.mjs
+test-decisoes-preco-3110.mjs
+test-ads-fiel-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-chegada-texto-shorts-1012.mjs
+test-done-workspace.mjs
+test-google-brand-1012.mjs
+test-locale-readiness.mjs
+test-multiformato-2026-09-02.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-ads-nota9-2110.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-citacoes-client-boundary-2411.mjs
+test-duas-portas-1310.mjs
+test-login-modal-1410.mjs
+test-pais-sem-gratis-1310.mjs
+test-temas-iguais-1811.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-manrope-system.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Latin preload matches the actual face
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-manrope-system.mjs:15:32)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-manrope-system.mjs:37:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-home-zero-2312.mjs
+    at HomeZero (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:73:21)
+    at div
+    at HomeTwoFormatShowcase (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:149:34)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: one priority image
+
+3 !== 1
+
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-2312.mjs:124:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-2312.mjs:267:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
