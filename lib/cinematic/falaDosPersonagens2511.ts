@@ -9,6 +9,7 @@
 // Formato aceito (1ª entrega: só o roteiro do autor, 'verbatim'): cada seção do roteiro traz uma ou mais linhas "Nome: fala" (aspas opcionais), o Nome é um
 // dos personagens COM referência (no máximo 2), até ~2,2 palavras por segundo do plano. Texto fora do formato, nome fora do elenco ou fala longa = narrado.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { nomeFamoso2512, quadroDoPlano2512, roupaDaFicha2512, semCameraQueAnda2512, semONome2512, trocarNome2512, cabecaSemNome2512, type FichaNoQuadro2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 // [CEO 25/11] o piso do filme FALADO (12 palavras), lido pelos dois portões de tamanho; mora no módulo sem import para o escritor do servidor ler sem a régua
 export { PALAVRAS_MIN_NO_FILME_FALADO_2511, falasDoRoteiroSemElenco2511, roteiroFaladoNoPortao2511 } from '@/lib/cinematic/roteiroFalado2511'
 import { PALAVRAS_MIN_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // KINEO-FALA-NO-ENSAIO-2611 — o piso do falado, também no ensaio
@@ -196,7 +197,7 @@ export const FALA_SEM_ASPAS_3011: ModoFalaSemAspas3011 = 'all' // KINEO-FILTROS-
 export const falaSemAspasLigada = (modo: ModoFalaSemAspas3011, contaDoEnsaio: boolean): boolean => modo === 'all' || (modo === 'internal' && contaDoEnsaio)
 export const GEMINI_FALADO_REF_BICHO_0412: boolean = true // KINEO-GEMINI-REF-BICHO-0412 — desligar = false (origin/main byte a byte)
 export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray<string | null | undefined>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>,
-  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined> } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
+  vozes: ReadonlyArray<string>, opcoes: { semAspas?: boolean; tipos?: ReadonlyArray<'humano' | 'animal' | 'criatura' | null | undefined>; fichas?: ReadonlyArray<FichaNoQuadro2512> /* KINEO-QUADRO-FALADO-2512: sem as fichas, o texto de antes */ } = {}): { entrada: EntradaFaladaDoGemini } | { motivo: MotivoNarrado2511 } {
   const tipos = opcoes.tipos ?? [] // KINEO-GEMINI-REF-BICHO-0412
   const subRef = (idx: number) => (!GEMINI_FALADO_REF_BICHO_0412 ? 'person' : tipos[idx] === 'animal' ? 'animal' : tipos[idx] === 'criatura' ? 'character' : 'person')
   const i = input && typeof input === 'object' ? (input as Record<string, unknown>) : null
@@ -205,7 +206,10 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
   if (!Array.isArray(fotos) || fotos.length < 1 || fotos.length > 2 || !fotos.every((u) => typeof u === 'string' && /^https:\/\/\S+$/.test(u))) return { motivo: 'sem_referencia' }
   if (!Array.isArray(tiros) || tiros.length < 1 || tiros.length > 6) return { motivo: 'sem_gemini' }
   if (tiros.length !== falas.length) return { motivo: 'planos_desencontrados' }
-  const quem = fotos.map((_, k) => String(nomesNoMotor[k] ?? '').replace(/\s+/g, ' ').trim())
+  const nomes2512 = fotos.map((_, k) => String(nomesNoMotor[k] ?? '').replace(/\s+/g, ' ').trim())
+  const famoso2512 = nomes2512.map((n) => !!opcoes.fichas && nomeFamoso2512(n)) // KINEO-QUADRO-FALADO-2512: "Alice" vestia a Alice do livro
+  const quem = nomes2512.map((n, k) => (famoso2512[k] ? semONome2512(k as 0 | 1, opcoes.fichas?.[k] ?? null) : n))
+  const comecaFrase = (s: string) => (famoso2512.some(Boolean) ? s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : s)
   if (quem.some((n) => !n || n.length > 80 || /[<>"]/.test(n))) return { motivo: 'sem_referencia' }
   if (vozes.length < quem.length || vozes.slice(0, quem.length).some((v) => typeof v !== 'string' || !v.trim() || /[<>"]/.test(v))) return { motivo: 'sem_referencia' }
   // [T4] o tempo de cada plano no pedido falado vem das palavras (o do Kling 4 era o da narração medida); o pedido do Kling 4 da queda fica com o de hoje
@@ -231,8 +235,10 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     const caladas = [...refs].sort().filter((r) => !doPlano.some((l) => l.ref === r)).map((r) => `${quem[r]} listens with the mouth closed.`)
     // KINEO-FILTROS-2-3-0112 (a) — a referência em LINGUAGEM NATURAL, como o pedido narrado (geminiNaEsteira2511 KINEO-GEMINI-REF-NATURAL-3011, 'all' desde 30/11):
     // a doc oficial do Omni descontinuou <IMAGE_REF_0>/<IMAGE_REF_1>; @Image1/@Image2 viram "the person in the first/second reference image".
+    const quadro2512 = opcoes.fichas ? [quadroDoPlano2512([...refs].sort().map((r) => ({ nome: quem[r], roupa: roupaDaFicha2512(opcoes.fichas?.[r]?.canonica) })))].filter(Boolean) : [] // KINEO-QUADRO-FALADO-2512
     const corpo = p.slice(0, -CAUDA_DA_BOCA_2511.length).replace(REF_RE, (_m, n) => `the ${subRef(Number(n) - 1)} in the ${ORDINAL_DA_REFERENCIA_0112[Number(n) - 1]} reference image`)
-    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[corpo, ...ditas, ...caladas].join(' ')}`)
+    const visto2512 = famoso2512.reduce((x, f, r) => (f ? trocarNome2512(x, nomes2512[r], quem[r]) : x), opcoes.fichas ? semCameraQueAnda2512(corpo) : corpo) // KINEO-QUADRO-FALADO-2512
+    linhas.push(`${t}-${t + d} s (shot ${k + 1}, hard cut): ${[visto2512, ...quadro2512, ...ditas.map(comecaFrase), ...caladas.map(comecaFrase)].join(' ')}`)
     t += d
   }
   if (t !== 15) return { motivo: 'sem_gemini' }
@@ -245,7 +251,8 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
   const voz = quem.map((n, k) => `${n} ${vozes[k]}.`).join(' ')
   const cabeca = `15-second vertical 9:16 film, ${tiros.length} shot${tiros.length === 1 ? '' : 's'} with hard cuts, with synchronized spoken dialogue in English. ` +
     `REFERENCES: ${referencias} VOICES: ${voz} Only the lines written below are spoken, exactly as written, with the lips in sync; no narrator, no other speech, no singing.`
-  return { entrada: { prompt: [cabeca, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
+  const cabeca2512 = famoso2512.some(Boolean) ? cabecaSemNome2512(cabeca) : cabeca // KINEO-QUADRO-FALADO-2512
+  return { entrada: { prompt: [cabeca2512, ...linhas].join('\n'), image_urls: [...(fotos as string[])], duration: 15, resolution: '720p', aspect_ratio: '9:16' } }
 }
 
 // ═══ A conferência (8): as palavras que o motor disse (Whisper do áudio do clipe) × as falas escritas. Grava no claim; NÃO bloqueia (1ª entrega). ═══

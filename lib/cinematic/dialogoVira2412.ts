@@ -5,7 +5,8 @@
 // Aqui mora o que as três correções usam. Puro: sem rede, sem banco. As travas de criança, pessoa real e figura conhecida NÃO afrouxam.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
-import { DOIS_COM_BICHO_2412, cenaDeInfancia2412, desenhoFamoso2412, especieDaFicha2412, fichaDeFilhote2412 } from '@/lib/cinematic/bichoFala2412'
+import { fichaDoFilhote2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { DOIS_COM_BICHO_2412, desenhoFamoso2412, especieDaFicha2412 } from '@/lib/cinematic/bichoFala2412'
 import { descricoesDasMarcas2611, lerFalas2511, admitirFalantes2511, duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511'
 import { textoDizMenor2511, escritaNaoLatina2511, pareceMenor2511, adultoProvado2511, figuraNaReferencia2511 } from '@/lib/cinematic/referenciaUnica2411'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople'
@@ -131,22 +132,20 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
     const palavra = r.toLowerCase().split(/\s+/).pop() as string
     const especie = bicho ? especieDaFicha2412(inteira) : null // KINEO-BICHO-FALA-2412: a espécie só pela ficha dele; com idade de gente escrita, é gente
     if (especie) {
-      const ficha = /^[^,]+,\s*[^,]+/u.exec(inteira)?.[0].trim() ?? inteira
+      const ficha = fichaDoFilhote2512(/^[^,]+,\s*[^,]+/u.exec(inteira)?.[0].trim() ?? inteira)
       elenco.push({ nome: r, nucleo: especie.palavra, tipo: especie.tipo, canonica: ficha, origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(ficha) ? 'woman' : HOMEM.test(ficha) ? 'man' : null })
       continue
     }
     elenco.push({ nome: r, nucleo: palavra, tipo: 'humano', canonica: curta.trim(), origem: 'autor', protagonista: elenco.length === 0, genero: MULHER.test(curta) ? 'woman' : HOMEM.test(curta) ? 'man' : null })
   }
   if (elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
-  if (elenco.some((f) => f.tipo !== 'humano' && fichaDeFilhote2412(f))) return { motivo: 'menor' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
-  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(f)) || idadePorOutroCaminho2412(f))) return { motivo: 'menor' }
+  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(bicho ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
   if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado
     if (desenhoFamoso2412(textoDoFilme)) return { motivo: 'conhecida' }
     if (bicho.estilizado && formas.some((f) => conhecidoNoDesenho2412(semAsFalas2412(f, rotulos)) || marcaNoFalante2412(f, rotulos))) return { motivo: 'conhecida' } // KINEO-DESENHO-FALA-PUBLICO-2412
-    if (cenaDeInfancia2412(textoDoFilme)) return { motivo: 'menor' }
   }
   if (elenco.some((f) => figuraNaReferencia2511(f, textoDoFilme))) return { motivo: 'conhecida' } // a mesma régua da admissão, que só rodava depois da cobrança
   const quem = admitirFalantes2511(lidas.falas, elenco, elenco.map((f) => [f.nome, f.nucleo]), false, !!bicho)

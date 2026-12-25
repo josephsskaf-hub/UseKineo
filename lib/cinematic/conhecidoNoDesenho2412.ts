@@ -5,7 +5,7 @@
 //  · nome comum apresentado como gente comum ("a baker named Elsa", "Mario the chef", "Grandma Elsa"), se nada no texto o põe na obra;
 //  · Anna, Belle, Jasmine, Aurora, Tiana, Mirabel, Ken, Buzz, Bart… sem outro sinal da obra (são nomes de todo dia);
 //  · marca de que se fala, vestida ou por perto ("talks about an Ikea shelf", "an otter in Nike shoes", "the iPhone rings while a cat sighs") e gente que trabalha nela;
-//  · bicho ou gente que só TEM o nome da marca ("a cat named Oreo"); na dúvida sobre MARCA o filme fala, na dúvida sobre MENOR não fala;
+//  · bicho ou gente que só TEM o nome da marca ("a cat named Oreo"); na dúvida o filme segue: quem classifica o falante é o escritor (quemFala2512), e isto aqui é só a peneira do óbvio;
 //  · personagem de obra que é só assunto da conversa ("complains about Popeye"); os mais famosos (Mickey, Pikachu) continuam barrados pela régua antiga, que vale em todo filme;
 //  · marca que é palavra comum (Apple, Amazon, Shell, Puma, Jaguar, Dove, Target, Mars, Orange) e jeito de desenho ("Pixar style", "LEGO style");
 //  · conto antigo sem dono (Pinocchio, Aladdin, Hercules, Alice) quando nada cita o filme do estúdio; personagem que a lista não conhece.
@@ -13,16 +13,6 @@ import { naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
 
 const A = '(?<![\\p{L}\\p{N}])', Z = '(?![\\p{L}\\p{N}])'
 const palavra = (miolo: string, flags = 'iu') => new RegExp(A + '(?:' + miolo + ')' + Z, flags)
-
-// ── filhote: o nome que só filhote tem, em qualquer lugar do filme. A mesma dureza que a casa já usa com criança: citar basta, não importa quem fala.
-const CRIA = palavra('pupp(?:y|ies)|pups?|kittens?|cubs?|foals?|fill(?:y|ies)|ducklings?|chicks?|piglets?|cal(?:f|ves)|fawns?|hatchlings?|lambs?|goslings?|cygnets?|tadpoles?|owlets?|eaglets?|whelps?')
-const JOEY = palavra('joeys?', 'u') // o filhote do canguru; "Joey" com maiúscula é nome
-const COZIDO = '(?:roast(?:ed)?|braised|grilled|baked|fried|smoked|minced|ground|spiced|barbecued|bbq|stewed|cooked|burnt|leftover)'
-/** O que tem a palavra e não é filhote: comida, músculo, time, barraca e comparação. */
-const NAO_E_CRIA = new RegExp(A + '(?:hush\\s+pupp(?:y|ies)|pupp(?:y|ies)\\s+(?:dog\\s+)?(?:eyes|love)|pup\\s+tents?|(?:Chicago\\s+)Cubs|chick\\s*-?\\s*(?:flicks?|peas?)|chick-fil-a|cubs\\s+(?:fans?|games?|caps?|jerseys?)|kitten\\s+heels?|fawn-colou?red|(?:leg|rack|shoulder)\\s+of\\s+lamb|' + COZIDO + '\\s+(?:(?:leg|rack|shoulder)\\s+of\\s+)?lamb|(?:cook|eat|serv|order|grill|roast|season|bak|fry|carv|chew)(?:e?s|ies|ed|ing|e)?\\s+lamb|' +
-  'lamb[\\s-]+(?:chops?|stews?|shanks?|curry|kebabs?|kofta|roast|sauce|shawarma|burgers?|gyros?|rag[uù]|pies?|soup|meatballs?|sausages?|tagine|biryani|vindaloo|korma|dinner|wool|skin|leather)|' +
-  '(?:sore|strained|pulled|torn|cramped|cramping|aching|tight)\\s+cal(?:f|ves)|cal(?:f|ves)[\\s-]+(?:muscles?|cramps?|raises?|pains?|strains?|injur(?:y|ies)|tattoos?|skin|leather|length|high)|like\\s+(?:an?\\s+)?(?:\\p{L}+\\s+)?(?:pupp(?:y|ies)|kittens?|lambs?|ducklings?))' + Z, 'giu')
-export const criaNoFilme2412 = (texto: string): boolean => { const t = texto.replace(NAO_E_CRIA, ' '); return CRIA.test(t) || JOEY.test(t) }
 
 // ── personagem de obra que nenhum nome comum confunde (o que a lista do desenho famoso ainda não tinha)
 const DE_OBRA = palavra(['queen\\s+elsa', 'princess\\s+(?:elsa|anna|jasmine|aurora|belle|tiana|ariel|merida|zelda)', 'arendelle', 'kristoff', 'maleficent', 'cruella(?:\\s+de\\s+vil+e?)?', 'mulan', 'pocahontas', 'rapunzel', 'tinker\\s?bell', 'peter\\s+pan', 'captain\\s+hook', 'flynn\\s+rider',
@@ -62,7 +52,7 @@ function gente(texto: string, nome: string): boolean {
 }
 // ── quem AGE como personagem: o que só gente faz (falar, sentir, querer). Tocar, quebrar, passar e cair um celular ou um carro também fazem: não contam.
 const VERBOS = 'talk speak say tell ask argue complain shout yell scream whisper sing dance laugh cry sigh smile hate love want refuse dream fear think believe wonder hope wish decide try demand beg apologize confess admit brag boast joke gossip chat debate fight negotiate explain reply answer insist promise lie meet befriend marry escape panic celebrate learn teach quit confront interview rebel flirt plot scheme pray vow mock insult bicker quarrel hold look remember forget'
-const IRREGULARES = 'forgot forgotten said told spoke sang thought fought taught met lying cries tries'
+const IRREGULARES = 'forgot forgotten said told spoke sang thought fought taught met cries tries'
 const conjuga = (v: string): string[] => (/[^aeiou]y$/.test(v) ? [v, v.slice(0, -1) + 'ies', v.slice(0, -1) + 'ied', v + 'ing'] : /e$/.test(v) ? [v, v + 's', v + 'd', v.slice(0, -1) + 'ing'] : [v, v + 's', v + 'es', v + 'ed', v + 'ing', v + v.slice(-1) + 'ing', v + v.slice(-1) + 'ed'])
 const AGIR: ReadonlySet<string> = new Set([...VERBOS.split(' ').flatMap(conjuga), ...IRREGULARES.split(' ')])
 /** O adjetivo que já faz da coisa um personagem: "an angry Nike sneaker", "talking Coca-Cola cans". */
@@ -95,7 +85,7 @@ function nomeDeObra(texto: string): boolean {
 }
 
 // ── marca comercial como personagem: "a Nike sneaker argues", "talking Coca-Cola cans", "the Duolingo owl", "an Oreo falls in love". Só marca que não é palavra comum.
-//    REGRA (CEO, 25/12): barra só a marca que FALA (age, sente, tem nome próprio) ou que é o SUJEITO do desenho sem mais ninguém nele. De que se fala, ou que está por perto, passa.
+//    REGRA (CEO, 25/12): só o óbvio, a marca que FALA (age, sente, tem nome próprio). O resto quem decide é o escritor, no campo quem_fala (quemFala2512).
 const MARCA = '(?:nike|adidas|reebok|air\\s+jordans?|converse\\s+(?=shoe|sneaker)|crocs|coca[\\s-]?cola|pepsi|fanta|red\\s+bull|starbucks|mcdonald[\'’]?s|burger\\s+king|kfc|taco\\s+bell|doritos?|pringles?|oreos?|kit\\s?kats?|nutella|kellogg[\'’]?s|heinz|lego|playmobil|hot\\s+wheels|nintendo|playstation|xbox|i-?phones?|i-?pads?|macbooks?|roombas?|google|samsung|tesla|cybertruck|ferraris?|lamborghinis?|porsches?|bmw|toyota|honda|volkswagen|rolex|gucci|louis\\s+vuitton|chanel|prada|duolingo|netflix|ikea|walmart|costco|michelin|duracell|crayola|gatorade|heineken|budweiser|nescaf[eé]|nespresso|vespas?|harley[\\s-]davidson|spacex|openai|chatgpt)'
 const MASCOTE = /^(?:duolingo|lego|playmobil|nintendo|kellogg|red\s+bull)/iu // aqui o bicho que vem depois é a própria marca
 const LUGAR_OU_GENTE = /^(?:-?\s*star(?:red|s)?(?![\p{L}])|-\p{L}+|(?:loving|obsessed|themed|branded|inspired)(?![\p{L}])|(?:[\p{L}'’-]+\s+){0,2}(?:stores?|shops?|caf[eé]s?|parking|logos?|headquarters|factor(?:y|ies)|offices?|ads?|commercials?|styles?|look|branches|employees?|workers?|staff|baristas?|cashiers?|managers?|engineers?|drivers?|owners?|customers?|fans?|founders?|ceos?|greeters?|dealers?|hosts?|\p{L}+(?:man|woman|men|women))(?![\p{L}]))/iu
@@ -122,31 +112,23 @@ const soONome = (texto: string, m: string): boolean => { const x = m.replace(/[.
     [...texto.matchAll(new RegExp(A + x + '(?:\\s*,\\s*(?:an?|the|my|our)|\\s+the)\\s+([^.,;:!?\\]\\n]+)', 'giu'))].some((r) => palavras(r[1].split(/\s(?:with|in|at|on|who|that|and|wearing|from|of|named|holding|for|to)\s/iu)[0]).slice(0, 5).some((w) => !/^(?:adult|\d+-year-old)$/iu.test(w) && vivo(w))) }
 function marcaQueFala(texto: string): boolean {
   const re = new RegExp(A + MARCA + Z, 'giu')
-  // tem mais alguém no filme? Bicho, robô, gente, ou uma coisa que fala ("a sock argues"). A marca e o nome colado nela não contam.
   if (texto.search(re) < 0) return false
   const nomes = new Map<string, boolean>(), ehNome = (m: string): boolean => { const k = m.toLowerCase(); if (!nomes.has(k)) nomes.set(k, soONome(texto, m)); return nomes.get(k) as boolean } // uma leitura por marca: texto enorme não pesa
-  const outro = ORACOES(texto.replace(new RegExp(A + MARCA + Z + '(?:\\s+\\p{L}+)?', 'giu'), ' . ')).some((o) => { const ws = palavras(o); return ws.some((w, i) => vivo(w) || (naoHumano2412(w) !== null && (VIVO.test(ws[i - 1] ?? '') || AGIR.has((ws[i + 1] ?? '').toLowerCase())))) })
   return ORACOES(texto).some((o) => [...o.matchAll(re)].some((m) => {
-    const resto = o.slice(m.index! + m[0].length).trim(), mascote = MASCOTE.test(m[0])
+    const resto = o.slice(m.index! + m[0].length, m.index! + m[0].length + 240).trim(), mascote = MASCOTE.test(m[0])
     if (LUGAR_OU_GENTE.test(resto) || ehNome(m[0])) return false
     const depois = palavras(resto)
     if (!mascote && depois[0] && vivo(depois[0])) return false // "a Costco cat talks": quem fala é o gato
     if (depois.slice(0, 3).some((w) => OFICIO.test(w))) return false // "the Michelin chef argues"
-    const antes = palavras(o.slice(0, m.index)); let i = antes.length - 1, vivoAntes = false
+    const antes = palavras(o.slice(Math.max(0, m.index! - 160), m.index)); let i = antes.length - 1, vivoAntes = false
     while (i >= 0 && antes.length - i <= 6 && !DET.test(antes[i]) && !quebra(antes[i], i, antes)) { if (VIVO.test(antes[i])) vivoAntes = true; i-- }
     if (i >= 0 && DET.test(antes[i])) i--
     const esquerda = antes.slice(0, i + 1), acao = acaoDepois(resto, mascote)
     if (vivoAntes || acao === 'nome') return true
     if (!comecaAqui(esquerda)) return acao !== null && /^(?:hears?|watch(?:es)?|sees?|finds?|lets?|makes?|helps?)$/iu.test(esquerda[esquerda.length - 1]) && !/(?:s|ed)$/.test(acao)
-    return acao !== null || !outro
+    return acao !== null
   }))
 }
-/** A ideia sem o nome de marca, para "his Roomba" e "his Uber" não serem lidos como o nome de uma criança. A marca que também é nome de menina ou de menino
- *  (Chanel, Porsche, Tesla…) só sai com artigo ou dono antes ("a Tesla", "his old Porsche"): na dúvida sobre menor, a trava continua. */
-const NOME_TAMBEM = '(?:chanel|porsches?|tesla|prada|nike|honda|toyota|ferraris?|vespas?)'
-export const semMarca2412 = (ideia: string): string => ideia
-  .replace(new RegExp('(?<=' + A + '(?:an?|the|his|her|their|my|our|its|this|\\p{L}+[\'’]s)\\s+(?:\\p{Ll}+\\s+)?)' + NOME_TAMBEM + Z, 'giu'), 'thing')
-  .replace(new RegExp(A + '(?!' + NOME_TAMBEM + Z + ')(?:' + MARCA + '|uber|airbnb|spotify|facebook|whatsapp|zoom|wi-?fi|gps)' + Z, 'giu'), 'thing')
 /** Quem FALA é uma marca? O nome do falante ("Pepsi") ou o que a ficha diz que ele é ("Cup, an adult male Nike sneaker with…"). O que ele veste não conta. */
 export const marcaNoFalante2412 = (texto: string, falantes: readonly string[]): boolean => falantes.some((nome) => {
   const m = palavra(MARCA).exec(nome), x = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
