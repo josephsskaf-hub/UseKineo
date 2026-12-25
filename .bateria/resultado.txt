@@ -1,0 +1,96 @@
+execucao 51792187747 · tipos success
+
+## RESUMO
+total 114 · verdes 39 · novos 0 · vermelhos nos dois 75 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-fala-15s-gratis-0212.mjs
+test-ugc-ajustes-2010.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-tela-nova-1011.mjs
+test-gemini-15s-publico-0212.mjs
+test-ads-lista-1510.mjs
+test-ads-v2-virada-2026-09-29.mjs
+test-cartoon-tela-0411.mjs
+test-estreia-3110.mjs
+test-fluxo2-0411.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-temas-iguais-1811.mjs
+test-filme-rapido-1710.mjs
+test-ads-marcas-1510.mjs
+test-ads-fluxo-1310.mjs
+test-ads-moldura-1311.cjs
+test-ads-simples-2810.mjs
+test-ator-sem-depoimento-1310.mjs
+test-close-real-1910.mjs
+test-modelos-openai-inventario-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-studio-na-moldura-1011.mjs
+test-caixa-nova-1511.mjs
+test-atores-ia-1310.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-link-tela-1510.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-business-depois-da-amostra.mjs
+test-motor-15s-1510.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-regua-35-60-90-1410.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-estilo-filme-ui-2511.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-lote-1310.mjs
+test-ads-quadro-studio-1510.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-clip-na-moldura-1011.mjs
+test-frente-0411.mjs
+test-kit-bf-contract-2810.mjs
+test-meta95-ideia-1910.mjs
+test-primeiro-filme-1310.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-equipe-business-2026-10-10.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-1310.mjs
+test-ads-palco-voltar-1410.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-escritor-de-dialogo-2511.mjs
+test-k4-faixa-teto-0511.mjs
+test-pessoa-falando-tela-1211.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-ads-nota9-2110.mjs
+test-abas-palco-2026-10-01.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-refacao-ator-1410.mjs
+test-apresentador-olhos-1910.mjs
+test-clip-recreate-juntos-1511.mjs
+test-home-3-cards-1910.mjs
+test-kit-bf-venda-2010.mjs
+test-parser-voice-1510.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-ux-mobile-navigation.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-cartoon-tela-0411.mjs
+   Error: import inesperado: next/dynamic
+test-ads-moldura-1311.cjs
+   Error: Unmocked module: app/(dashboard)/ads/v#/AdsV#SobDemanda.tsx
+
+## AUSENTES
+nenhum
