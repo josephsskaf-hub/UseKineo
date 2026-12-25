@@ -30,6 +30,7 @@ import { DRAWN_LOOK_PATTERNS, semEstiloNegado, deriveStyleAnchor, type StyleAnch
 import { isPreviewStyleCue } from '@/lib/cinematic/characterVoiceAvailable'
 import { CLAUSULA_FICHA, figuraConhecida } from '@/lib/cinematic/personagemAjuste' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraConhecida
 import { ESTILO_INFANTIL, figuraFiel, ANATOMIA_PELA_ESPECIE_0312, CASCO_0312_RE, COBRA_0312_RE, REPTIL_0312_RE, AVE_0312_RE, ANFIBIO_0312_RE, PEIXE_0312_RE, CETACEO_0312_RE, POLVO_0312_RE, ARANHA_0312_RE, LAGARTA_0312_RE, INSETO_ALADO_0312_RE, INSETO_0312_RE } from '@/lib/cinematic/seresFieis' // KINEO-CASCA-E-GENTE-NA-LINHA-0312: + figuraFiel · KINEO-ANATOMIA-PELA-ESPECIE-0312: + a anatomia pela espécie
+import { fichaSemData2512 } from '@/lib/cinematic/epocaSemData2512'
 import { epocaDaHistoria, pistasDaEpoca, trocarModernidades, generoDoNome, type Epoca } from '@/lib/cinematic/elencoEpoca' // KINEO-EPOCA-NA-FICHA-0311 · KINEO-PELO-SO-EM-HOMEM-0312: + generoDoNome
 
 export const MARCA_ELENCO_TRAVA = 'KINEO-ELENCO-TRAVA-0311'
@@ -194,6 +195,8 @@ export function travarEstiloDaFicha(f: FichaDePersonagem, style: Pick<StyleAncho
   return fichaComRoupaDoPapel0312(travarComEpoca0312(f, style, textoDoPedido), textoDoPedido) // KINEO-ROUPA-DO-PAPEL-0312 — o estilo, a época e a roupa do papel
 }
 function travarComEpoca0312(f: FichaDePersonagem, style: Pick<StyleAnchor, 'look' | 'lookPhrase'>, textoDoPedido: string): FichaDePersonagem {
+  const f2512 = fichaSemData2512(f, textoDoPedido) // KINEO-EPOCA-SEM-DATA-2512 — história antiga sem ano: a roupa de hoje que nós inventamos sai
+  if (f2512 !== f) return travarSoEstiloDaFicha(f2512, style, textoDoPedido)
   return fichaNaEpoca(travarSoEstiloDaFicha(f, style, textoDoPedido), epocaDaHistoria(textoDoPedido)) // KINEO-EPOCA-NA-FICHA-0311 — o estilo E a época
 }
 
