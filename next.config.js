@@ -109,6 +109,8 @@ const VS_SHORT_BUYER_REDIRECTS = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
+    // REDE-DE-JANEIRO-2512 — no Next 14 o instrumentation.ts só roda com esta chave. Ele existe desde 03/09 e, sem ela, nunca tinha rodado.
+    instrumentationHook: true,
     outputFileTracingIncludes: {
       '/api/kids-cartoon/cora-portrait': ['./lib/kidsCartoon/cora.webp'],
       '/api/recreate': ['./lib/recreate/assets/*'],

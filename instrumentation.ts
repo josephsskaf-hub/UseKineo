@@ -22,5 +22,9 @@
 export function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     process.noDeprecation = true
+    // REDE-DE-JANEIRO-2512 — as leituras auxiliares que chamam a OpenAI com `fetch` ganham a mesma rede do cliente único. Um erro aqui nunca pode derrubar o servidor:
+    // sem a rede, elas seguem como sempre foram.
+    return import('./lib/redeNoFetch2512').then(({ ligarRedeNoFetch2512 }) => { ligarRedeNoFetch2512() }).catch((e) => { console.error('[rede-de-janeiro] a rede das leituras não ligou; elas seguem como antes:', e instanceof Error ? e.message : String(e)) })
   }
+  return undefined
 }

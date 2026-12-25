@@ -11,6 +11,7 @@ import { openai } from '@/lib/openai'
 import { primaryStatusOf } from '@/lib/llmFallback'
 import { corpoDoSubstituto2512, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { OPENAI_SHUTDOWN_DATES } from '@/lib/aiModels'
+import { redeNoFetchLigada2512 } from '@/lib/redeNoFetch2512'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -69,7 +70,7 @@ async function admin(): Promise<string | null> {
 
 export async function GET() {
   if (!await admin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  return NextResponse.json({ rede: REDE_DE_JANEIRO_2512, prazos: OPENAI_SHUTDOWN_DATES, pedidos: PEDIDOS.map((p) => p.nome) })
+  return NextResponse.json({ rede: REDE_DE_JANEIRO_2512, leituras_protegidas: redeNoFetchLigada2512(), prazos: OPENAI_SHUTDOWN_DATES, pedidos: PEDIDOS.map((p) => p.nome) })
 }
 
 export async function POST(req: Request) {
