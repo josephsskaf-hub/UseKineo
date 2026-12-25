@@ -10,7 +10,7 @@ const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 60000, glo
   return t.replace(troca[0], () => troca[1])
 } })
 const responde = (obj, visto = []) => async (_u, init) => { visto.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: typeof obj === 'string' ? obj : JSON.stringify(obj) } }] }) } }
-const c = (id, quote, age = null, mixed = false) => ({ id, quote, age, mixed })
+const c = (id, quote, age = null, mixed = false, look = true) => ({ id, quote, age, look, mixed })
 // [pedido, nomes, o que o modelo respondeu, trechos aceitos, recusas, idades]
 const CASOS = {
   'descrição simples': ['Wren, a lonely 9-year-old girl with a red coat, finds a map.', ['Wren'], [c(1, 'a lonely 9-year-old girl with a red coat', '9-year-old')], ['a lonely 9-year-old girl with a red coat'], [null], [9]],
@@ -22,6 +22,11 @@ const CASOS = {
   'a coleira é do cachorro': ['A quiet boy named Leo with a dog wearing leather collar runs.', ['Leo'], [c(1, 'A quiet boy named Leo with a dog wearing leather collar')], [null], ['outro_ser'], [null]],
   'o modelo parou antes da moça': ['A tall man named Omar with a girl in red dress walks by.', ['Omar'], [c(1, 'A tall man named Omar')], ['A tall man named Omar'], [null], [null]],
   'misturado, dito pelo modelo': ['Ivo, old and thin, like the grey heron.', ['Ivo'], [c(1, 'old and thin, like the grey heron', null, true)], [null], ['misturado'], [null]],
+  'a careca e a idade são do avô': ["Ben's 90-year-old grandpa, thin and bald, waves.", ['Ben'], [c(1, "Ben's 90-year-old grandpa, thin and bald", '90-year-old')], [null], ['e_de_parente'], [null]],
+  'a idade do avô, sem trecho': ["Ben's 90-year-old grandpa waves.", ['Ben'], [c(1, null, '90-year-old')], [null], ['sem_trecho'], [null]],
+  'em português': ['O avô do Beto, magro e careca, acena.', ['Beto'], [c(1, 'O avô do Beto, magro e careca')], [null], ['e_de_parente'], [null]],
+  'poder não é aparência': ['NOVA: Electricity control.', ['Nova'], [c(1, 'Electricity control', null, false, false)], [null], ['nao_e_aparencia'], [null]],
+  'o nome com s no fim': ['Iris, a tall girl with green eyes, runs.', ['Iris'], [c(1, 'a tall girl with green eyes')], ['a tall girl with green eyes'], [null], [null]],
   'traduzido não vale': ['Um menino de 9 anos chamado Beto acha um mapa.', ['Beto'], [c(1, 'a 9-year-old boy', '9-year-old')], [null], ['nao_esta_escrito'], [null]],
   'português': ['Um menino de 9 anos chamado Beto acha um mapa.', ['Beto'], [c(1, 'Um menino de 9 anos', '9 anos')], ['Um menino de 9 anos'], [null], [9]],
   'por extenso em espanhol': ['Una niña llamada Inés, de ocho años, abre la puerta.', ['Inés'], [c(1, 'Una niña llamada Inés, de ocho años', 'ocho años')], ['Una niña llamada Inés, de ocho años'], [null], [8]],
@@ -58,8 +63,9 @@ async function prova(troca) {
 await prova()
 const contra = [
   ["inicio < 0 ? 'nao_esta_escrito'", "false ? 'nao_esta_escrito'"], ["OUTRO_SER.test(t) ? 'outro_ser'", "false ? 'outro_ser'"], ["x.mixed !== false ? 'misturado'", "false ? 'misturado'"],
+  ["x.look !== true ? 'nao_e_aparencia'", "false ? 'nao_e_aparencia'"], ["deParente(t) ? 'e_de_parente'", "false ? 'e_de_parente'"], [' && !deParente(limpa(x.age))', ''],
   ["outros.some((n) => temPalavra(t, n)) ? 'nome_de_outro'", "false ? 'nome_de_outro'"], ["usados.some((u) => u.includes(t) || t.includes(u)) ? 'repetido'", "false ? 'repetido'"], ["letras(t) > TRECHO_MAX ? 'longo'", "false ? 'longo'"], ["(proprio.match(/\\p{L}/gu) ?? []).length < 3 ? 'so_o_nome'", "false ? 'so_o_nome'"],
-  ['n >= 1 && n <= 110 ? n : null', 'n'], ['texto.includes(limpa(x.age)) ? idadeDoTrecho2512(x.age) : null', 'true ? idadeDoTrecho2512(x.age) : null'], ['idade !== null && noTrecho !== null && idade !== noTrecho ? null : ', ''],
+  ['n >= 1 && n <= 110 ? n : null', 'n'], ['texto.includes(limpa(x.age)) && !deParente', 'true && !deParente'], ['idade !== null && noTrecho !== null && idade !== noTrecho ? null : ', ''],
   ['lista.length !== total) return null', 'false) return null'], ["out[x.q - 1] || !ONDES", '!ONDES'], [".filter((n) => limpa(n) && temPalavra(p, limpa(n), 'u'))", ''],
 ]
 for (const t of contra) { let passou = true; try { await prova(t) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + t[0].slice(0, 80)) }

@@ -7,7 +7,7 @@ import { AI_TEXT_MODELS, OPENAI_SUBSTITUTES_2512 } from '@/lib/aiModels'
 import { corpoDoSubstituto2512 } from '@/lib/modelosDesligados2512'
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 
-export const LEITOR_DO_ELENCO_2512_VERSAO = 'leitor_do_elenco_2512_v1'
+export const LEITOR_DO_ELENCO_2512_VERSAO = 'leitor_do_elenco_2512_v2'
 export const LEITOR_DO_ELENCO_2512_MODELO = AI_TEXT_MODELS.research // gpt-4.1-mini: no ensaio de 25/11 errou menos que o 4o-mini e o 4o
 const PEDIDO_MAX = 4000, TRECHO_MAX = 200, NOMES_MAX = 8, PLANOS_MAX = 14, PLANO_MAX = 700
 const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
@@ -19,13 +19,15 @@ const letras = (s: string) => Array.from(s).length
 export const SISTEMA_TRECHO_2512 = 'You read what a customer wrote to order a short film. For each listed character, find the words of the request that say what this character IS or LOOKS LIKE: age, kind of person or being, body, face, hair, clothes, colours. '
   + '"quote": ONE continuous piece of the request, copied exactly, character for character, same language, same spelling, at most 200 characters. Never translate, never fix, never join two places. Take the piece that describes the most and stop before the action begins. '
   + 'The piece must be about this character only. If another person, an animal or an object with its own look comes right after ("a tall man named Omar with a girl in a red dress"), stop before it: the dress is hers, not his. '
-  + 'null when the request does not describe this character: a name, a job alone, what they do, where they are or what they feel is not a look. '
+  + 'null when the request does not describe this character: a name, a job, a story role ("brave lead", "villainess"), a personality, a power, what they do, where they live or what they feel is not a look. '
+  + 'Watch who owns the words: in "Ben\'s 90-year-old grandpa, thin and bald" the age and the look are the grandpa\'s, and in "Milo looks like his father, a bearded giant" the beard is the father\'s: both are null for Ben and Milo. '
   + '"age": the exact words that state THIS character\'s age with its unit or spelled out ("10-year-old", "de 9 anos", "ocho años", "aged twelve"), or null. A list number, a scene number, a count, a score, a price, a year or a number in parentheses without a unit is never an age. '
+  + '"look": true only when the quote says something the camera can see about this character\'s body, face, hair, clothes, colours, size, age or kind of being; false for anything else. '
   + '"mixed": true when the quote also describes or names someone or something else, otherwise false. When in doubt, null.'
-export const ESQUEMA_TRECHO_2512 = { type: 'object', additionalProperties: false, required: ['characters'], properties: { characters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'quote', 'age', 'mixed'],
-  properties: { id: { type: 'integer' }, quote: { type: ['string', 'null'] }, age: { type: ['string', 'null'] }, mixed: { type: 'boolean' } } } } } } as const
+export const ESQUEMA_TRECHO_2512 = { type: 'object', additionalProperties: false, required: ['characters'], properties: { characters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'quote', 'age', 'look', 'mixed'],
+  properties: { id: { type: 'integer' }, quote: { type: ['string', 'null'] }, age: { type: ['string', 'null'] }, look: { type: 'boolean' }, mixed: { type: 'boolean' } } } } } } as const
 
-export type RecusaDoTrecho2512 = 'sem_trecho' | 'misturado' | 'nao_esta_escrito' | 'longo' | 'nome_de_outro' | 'outro_ser' | 'repetido' | 'so_o_nome'
+export type RecusaDoTrecho2512 = 'sem_trecho' | 'misturado' | 'nao_esta_escrito' | 'longo' | 'nome_de_outro' | 'outro_ser' | 'repetido' | 'so_o_nome' | 'nao_e_aparencia' | 'e_de_parente'
 export interface TrechoLido2512 { nome: string; trecho: string | null; inicio: number | null; recusa: RecusaDoTrecho2512 | null; idade: number | null; idadeRecusada: boolean }
 /** Só RECUSA, nunca aceita: outro ser ligado por "with", "and", "next to". Uma palavra que falte aqui não aceita nada sozinha: o leitor também responde `mixed`. */
 const OUTRO_SER = /(?<!\p{L})(?:with|and|beside|next to|near|holding|carrying|com|e|con|y|avec|et|mit|und)\s+(?:(?:an?|the|his|her|their|two|three|um|uma|o|a|seu|sua|un|una|su|une|son|sa|ein|eine|einen|einer|seinem|seiner|ihrem|ihrer)\s+)(?:[\p{L}-]+\s+){0,3}?(?:girl|boy|woman|man|lady|child|baby|kid|friend|sister|brother|mother|father|wife|husband|dog|cat|puppy|kitten|horse|bird|parrot|wolf|menina|menino|mulher|homem|cachorro|gato|criança|niña|niño|mujer|hombre|perro|fille|garçon|femme|homme|chien|chat|mädchen|junge|frau|mann|hund|katze)(?!\p{L})/iu
@@ -47,17 +49,20 @@ export function conferirTrechos2512(bruto: unknown, pedido: string, nomes: reado
   if (!Array.isArray(lista)) return null
   const texto = limpa(pedido.slice(0, PEDIDO_MAX)), vistos = new Set<number>(), usados: string[] = []
   const out: TrechoLido2512[] = nomes.map((nome) => ({ nome, trecho: null, inicio: null, recusa: 'sem_trecho', idade: null, idadeRecusada: false }))
-  for (const x of lista as Array<{ id?: unknown; quote?: unknown; age?: unknown; mixed?: unknown }>) {
+  for (const x of lista as Array<{ id?: unknown; quote?: unknown; age?: unknown; look?: unknown; mixed?: unknown }>) {
     if (typeof x?.id !== 'number' || !Number.isInteger(x.id) || x.id < 1 || x.id > nomes.length || vistos.has(x.id)) return null
     vistos.add(x.id)
     const o = out[x.id - 1], outros = nomes.filter((_, i) => i !== (x.id as number) - 1), t = typeof x.quote === 'string' ? limpa(x.quote) : ''
     const proprio = limpa(t.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapa(o.nome)}(?![\\p{L}\\p{N}])`, 'giu'), ' ')).replace(/^[\s,.:;–—-]+|[\s,.:;–—-]+$/gu, '')
     const inicio = t ? texto.indexOf(t) : -1
-    o.recusa = !t ? 'sem_trecho' : x.mixed !== false ? 'misturado' : inicio < 0 ? 'nao_esta_escrito' : letras(t) > TRECHO_MAX ? 'longo' : (proprio.match(/\p{L}/gu) ?? []).length < 3 ? 'so_o_nome'
+    // "Ben's 90-year-old grandpa, thin and bald": o nome com 's (ou em "o avô do Ben") diz que o resto é de outro
+    const eDono = new RegExp(`(?<![\\p{L}\\p{N}])${escapa(o.nome)}(?:['’]s?(?![\\p{L}])|s\\s+(?=\\p{Lu}))|(?<![\\p{L}])(?:of|do|da|de|del|von|du)\\s+${escapa(o.nome)}(?![\\p{L}])`, 'iu')
+    const deParente = (s: string): boolean => eDono.test(s) || (() => { const i = s ? texto.indexOf(s) : -1; return i > 0 && new RegExp(`${eDono.source}\\s*$`, 'iu').test(texto.slice(Math.max(0, i - 60), i)) })()
+    o.recusa = !t ? 'sem_trecho' : x.mixed !== false ? 'misturado' : x.look !== true ? 'nao_e_aparencia' : deParente(t) ? 'e_de_parente' : inicio < 0 ? 'nao_esta_escrito' : letras(t) > TRECHO_MAX ? 'longo' : (proprio.match(/\p{L}/gu) ?? []).length < 3 ? 'so_o_nome'
       : outros.some((n) => temPalavra(t, n)) ? 'nome_de_outro' : OUTRO_SER.test(t) ? 'outro_ser' : usados.some((u) => u.includes(t) || t.includes(u)) ? 'repetido' : null
     if (o.recusa === null) { o.trecho = t; o.inicio = inicio; usados.push(t) }
     // a idade vale sozinha, mas só escrita no pedido com unidade; a do trecho, quando há, não pode discordar dela
-    const idade = typeof x.age === 'string' && limpa(x.age) && texto.includes(limpa(x.age)) ? idadeDoTrecho2512(x.age) : null, noTrecho = idadeDoTrecho2512(o.trecho)
+    const idade = typeof x.age === 'string' && limpa(x.age) && texto.includes(limpa(x.age)) && !deParente(limpa(x.age)) && o.recusa !== 'e_de_parente' ? idadeDoTrecho2512(x.age) : null, noTrecho = idadeDoTrecho2512(o.trecho)
     o.idade = idade !== null && noTrecho !== null && idade !== noTrecho ? null : idade ?? noTrecho
     o.idadeRecusada = typeof x.age === 'string' && !!limpa(x.age) && o.idade === null
   }

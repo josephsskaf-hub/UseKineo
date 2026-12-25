@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 export const maxDuration = 30
 
-const TETO_POR_INSTANCIA = 150
+const TETO_POR_INSTANCIA = 300
 const estado = { ocupada: false, feitas: 0 }
 
 export async function POST(req: NextRequest) {
