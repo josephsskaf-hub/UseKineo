@@ -12,7 +12,7 @@ const norma = (t: unknown) => String(t ?? '').replace(/\r\n?/g, '\n').trim()
  * do roteiro despachado: roteiro de até 200 caracteres = o MESMO texto; maior = os 200 primeiros iguais. Roteiro reescrito desde o começo,
  * colado ou de outro lugar não casa — e fica como estava.
  */
-export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: ReadonlyArray<ScriptWrittenEvento>, agoraMs: number): string | null {
+export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: ReadonlyArray<ScriptWrittenEvento>, agoraMs: number, maxChars: number = IDEIA_DO_ROTEIRO_MAX_CHARS): string | null {
   const texto = norma(roteiroDespachado)
   if (texto.length < CABECA_MIN_CHARS) return null
   const casado = [...(eventos ?? [])]
@@ -28,7 +28,16 @@ export function ideiaDoRoteiroEscrito(roteiroDespachado: unknown, eventos: Reado
       return String(e.metadata?.script_head ?? '').length < CABECA_GRAVADA_CHARS ? texto === cabeca : texto.startsWith(cabeca)
     })
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
-  return casado ? String(casado.metadata!.original_idea).slice(0, IDEIA_DO_ROTEIRO_MAX_CHARS) : null
+  return casado ? String(casado.metadata!.original_idea).slice(0, maxChars) : null
+}
+
+// ── KINEO-LISTA-DE-PERSONAGENS-2512 — a tela manda os 600 primeiros caracteres do pedido; a lista de personagens de um roteiro colado passa disso ──
+export const PEDIDO_INTEIRO_MAX_CHARS_2512 = 4000 // o que o /api/generate-script grava
+/** O pedido inteiro de onde este roteiro nasceu, só quando a tela o cortou e o começo é o mesmo. Nunca lança; null = fica o que a tela mandou. */
+export async function pedidoInteiro2512(userId: string, ideiaDaTela: unknown, roteiroDespachado: unknown, ler: typeof recuperarIdeiaDoEscritor = recuperarIdeiaDoEscritor): Promise<string | null> {
+  if (typeof ideiaDaTela !== 'string' || ideiaDaTela.length < IDEIA_DO_ROTEIRO_MAX_CHARS) return null
+  const inteiro = await ler(userId, roteiroDespachado, { maxChars: PEDIDO_INTEIRO_MAX_CHARS_2512 }).catch(() => null)
+  return inteiro && inteiro.length > ideiaDaTela.length && norma(inteiro).startsWith(norma(ideiaDaTela).slice(0, 400)) ? inteiro : null
 }
 
 // ── KINEO-IDEIA-VIAJA-1311 — a medida: de onde veio a ideia de CADA filme ────────────────────────────────────────────────────────────
@@ -58,7 +67,7 @@ export function statusDaIdeiaDoFilme(a: { daTela: unknown; final: unknown; rotei
 
 // ── a leitura no banco (rota do filme): os script_written da pessoa na janela; nunca lança, falha = null (nada muda) ───────────────────
 type LeitorDeEventos = { from: (t: string) => any }
-export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado: unknown, opts: { admin?: LeitorDeEventos | null; agoraMs?: number } = {}): Promise<string | null> {
+export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado: unknown, opts: { admin?: LeitorDeEventos | null; agoraMs?: number; maxChars?: number } = {}): Promise<string | null> {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
     const db: LeitorDeEventos | null = opts.admin ?? (url && key ? (createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as LeitorDeEventos) : null)
@@ -67,7 +76,7 @@ export async function recuperarIdeiaDoEscritor(userId: string, roteiroDespachado
     const { data, error } = await db.from('events').select('created_at, metadata').eq('user_id', userId).eq('name', 'script_written')
       .gte('created_at', new Date(agora - IDEIA_DO_ROTEIRO_JANELA_MS).toISOString()).order('created_at', { ascending: false }).limit(20)
     if (error || !Array.isArray(data)) return null
-    return ideiaDoRoteiroEscrito(roteiroDespachado, data as ScriptWrittenEvento[], agora)
+    return ideiaDoRoteiroEscrito(roteiroDespachado, data as ScriptWrittenEvento[], agora, opts.maxChars)
   } catch {
     return null
   }
