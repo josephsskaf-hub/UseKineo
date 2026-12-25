@@ -4,7 +4,9 @@
 // Só o que o nosso escritor cria de uma ideia: texto colado pela pessoa, diálogo, lista prometida ("3 fatos") e filme mais longo seguem como estavam. Módulo puro: só troca texto da instrução.
 export type ModoTresPartes2512 = 'off' | 'public'
 /** 'off' = a instrução de 4 partes, byte a byte. */
-// 25/12 08:28 — desligado: o corte final do tamanho tira o bloco do meio, e com 3 partes sobravam só começo e fim. Volta quando o corte guardar o meio.
+// 25/12 08:28 — desligado: o corte final do tamanho tirava o bloco do meio, e com 3 partes sobravam só começo e fim (16 de 24 ideias medidas no ar).
+// KINEO-MEIO-INTEIRO-2512: o corte agora guarda o meio, cada parte tem o seu orçamento de palavras e o escritor manda 3 versões para escolher. Só a conta da casa
+// roda assim, para medir; liga para todos quando a medida no ar mostrar o meio inteiro.
 export const TRES_PARTES_2512: ModoTresPartes2512 = 'off'
 export const TRES_PARTES_2512_VERSAO = 'tres_partes_2512_v1'
 
@@ -25,6 +27,29 @@ export const REGRA_DAS_TRES_PARTES_2512 = `THREE MOMENTS, THREE PICTURES (overri
 - When the idea has more events than fit, keep the beginning, the turn and the ending the customer asked for, and carry a skipped step in a few words inside a sentence. Never change the ending.
 - Each footage cue names what is seen in that one moment.`
 
+/** Quantas palavras cada parte leva, para o roteiro nascer do tamanho certo em vez de ser cortado depois. */
+export function orcamentoDasTresPartes2512(faixa: { min: number; max: number } | null | undefined): string {
+  if (!faixa || !(faixa.min > 0) || !(faixa.max >= faixa.min)) return ''
+  const de = Math.floor(faixa.min / 3), ate = Math.ceil(faixa.max / 3)
+  return `\n- Word budget, counted word by word without the footage cues: HOOK ${de} to ${ate}, MICRO REWARD 1 ${de} to ${ate}, PAYOFF ${de} to ${ate}, and ${faixa.min} to ${faixa.max} in total. One sentence per section; use two only when both are very short. Count every section before you answer and rewrite the one that is outside its budget.`
+}
+
+/** O escritor manda 3 versões na mesma chamada: a que cabe sem corte vence. */
+export const CANDIDATOS_2512 = 3
+/** A melhor versão: escrita de verdade > serve (não é recusa, tem resposta no fim) > as 3 partes > mais perto da faixa > a primeira. Vazio só se todas vierem vazias. */
+export function melhorDosCandidatos2512(textos: readonly string[], a: { faixa: { min: number; max: number }; contar: (t: string) => number; partes: (t: string) => ReadonlyArray<{ label: string; words: number }>; serve: (t: string) => boolean }): string {
+  const nota = (t: string, i: number): number[] => {
+    if (!t) return [0, 0, 0, 0, -i]
+    const partes = a.partes(t).filter((s) => s.words > 0).map((s) => s.label).join('|')
+    const n = a.contar(t), fora = n < a.faixa.min ? a.faixa.min - n : n > a.faixa.max ? n - a.faixa.max : 0
+    return [1, a.serve(t) ? 1 : 0, partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0, -fora, -i]
+  }
+  const vence = (x: number[], y: number[]): boolean => { for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] > y[k]; return false }
+  let melhor = '', dele: number[] | null = null
+  textos.forEach((t, i) => { const v = nota(String(t ?? ''), i); if (!dele || vence(v, dele)) { melhor = String(t ?? ''); dele = v } })
+  return melhor
+}
+
 const TROCAS: ReadonlyArray<readonly [RegExp, string]> = [
   // instrução curta (editor da web)
   [/Keep the four headers and footage cues in English\./g, 'Keep the three headers and footage cues in English.'],
@@ -38,10 +63,10 @@ const TROCAS: ReadonlyArray<readonly [RegExp, string]> = [
   [/ONLY these 4 sections, each on its own line, in this order: HOOK, MICRO REWARD 1, MICRO REWARD 2, PAYOFF\. Do NOT write MICRO REWARD 3,/g, 'ONLY these 3 sections, each on its own line, in this order: HOOK, MICRO REWARD 1, PAYOFF. Do NOT write MICRO REWARD 2, MICRO REWARD 3,'],
 ]
 
-/** A instrução do escritor com 3 partes no lugar de 4. `regra` = acrescenta a regra dos três momentos no fim (uma vez). */
-export function comTresPartes2512(instrucao: string, vale: boolean, regra = true): string {
+/** A instrução do escritor com 3 partes no lugar de 4. `regra` = acrescenta a regra dos três momentos no fim (uma vez); `faixa` = com o orçamento de cada parte. */
+export function comTresPartes2512(instrucao: string, vale: boolean, regra = true, faixa: { min: number; max: number } | null = null): string {
   if (!vale) return instrucao
   let saida = String(instrucao ?? '')
   for (const [de, para] of TROCAS) saida = saida.replace(de, para)
-  return regra && !saida.includes(REGRA_DAS_TRES_PARTES_2512) ? `${saida}\n\n${REGRA_DAS_TRES_PARTES_2512}` : saida
+  return regra && !saida.includes(REGRA_DAS_TRES_PARTES_2512) ? `${saida}\n\n${REGRA_DAS_TRES_PARTES_2512}${orcamentoDasTresPartes2512(faixa)}` : saida
 }
