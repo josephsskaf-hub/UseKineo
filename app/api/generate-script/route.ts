@@ -41,7 +41,7 @@ import { moderateTopic } from '@/lib/safety/topicModeration' // KINEO-MODERACAO-
 // do filme curto da rota do cinematic aceita (lib/durationByEngine.ts), contado na MESMA régua dela (parseUserScript).
 import { parseUserScript } from '@/lib/scriptParser'
 import { newShortPlan, joinWriterBeats } from '@/lib/cinematic/shortScenePlan'
-import { comTresPartes2512, tresPartesVale2512, TRES_PARTES_2512_VERSAO } from '@/lib/roteiroTresPartes2512' // KINEO-TRES-PARTES-2512
+import { comTresPartes2512, tresPartesVale2512, melhorDosCandidatos2512, CANDIDATOS_2512, TRES_PARTES_2512_VERSAO } from '@/lib/roteiroTresPartes2512' // KINEO-TRES-PARTES-2512 · KINEO-MEIO-INTEIRO-2512
 import { maxWordsForShortFilm, isSeedance15 } from '@/lib/durationByEngine'
 import { isClassicShortEngine, maxWordsCurtoDoMotor, faixaAceitaNoFilmeCurtoDoMotor } from '@/lib/durationByEngine' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — o 15 s do Kling 2.5 e do Veo 3.1 nasce na régua do 15 s do Seedance
 import { faixaAceitaNoFilmeCurto } from '@/lib/durationByEngine' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
@@ -569,11 +569,14 @@ export async function POST(req: NextRequest) {
     // 15,5 s de fala (en 40–44, lib/cinematic/escritor15sPorta0212), com o teto da faixa como teto DURO, como o Kling 4 pago: a rota não reescreve roteiro confirmado.
     const faixaPorta0212 = faixaK4PagoHollywood ? null : faixaDaPortaParaOPedido0212({ engine: body.engine, seconds: alvoSegundos, language, colado: colado.pasted, modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email) }) // KINEO-GEMINI-15S-PUBLICO-0212
     // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.
+    // KINEO-MEIO-INTEIRO-2512 — só a conta da casa: { gratis, tres_partes } escreve como no primeiro filme grátis e com as 3 partes, para medir no ar antes de abrir. Cliente nunca passa por aqui.
+    const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown }) : null
     const faixaK4Gratis0212 = faixaK4PagoHollywood ? null : (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado · KINEO-GEMINI-15S-PUBLICO-0212: nome
       engine: body.engine, seconds: alvoSegundos, language, topic,
       vertical: typeof body.vertical === 'string' ? body.vertical : null, // KINEO-K4-NARRACAO-CABE-0111 — caminho do servidor: a voz prevista dá o teto
-      lerPago: async () => { try { const { data: p, error } = await supabase.from('profiles').select('plan, has_paid').eq('id', user.id).maybeSingle(); if (error || !p) return null; return (p as { has_paid?: boolean }).has_paid === true || WRITER_PAID_PLANS.has(String((p as { plan?: string }).plan ?? 'free').toLowerCase()) } catch { return null } },
+      lerPago: async () => { if (medir2512?.gratis === true) return false /* KINEO-MEIO-INTEIRO-2512 */; try { const { data: p, error } = await supabase.from('profiles').select('plan, has_paid').eq('id', user.id).maybeSingle(); if (error || !p) return null; return (p as { has_paid?: boolean }).has_paid === true || WRITER_PAID_PLANS.has(String((p as { plan?: string }).plan ?? 'free').toLowerCase()) } catch { return null } },
       contar: async () => {
+        if (medir2512?.gratis === true) return { films: 0, debits: 0 } // KINEO-MEIO-INTEIRO-2512
         const [films, debits] = await Promise.all([
           supabase.from('videos').select('id', { count: 'exact', head: true }).eq('user_id', user.id).neq('status', 'failed'),
           supabase.from('credit_debits').select('render_id', { count: 'exact', head: true }).eq('user_id', user.id).like('render_id', 'cinematic-%').is('refunded_at', null),
@@ -611,7 +614,7 @@ export async function POST(req: NextRequest) {
       pasted: colado.pasted, forceAuthoring, dialogue: lerVoiceMode(body.voice_mode) === 'characters', idea: topic,
     }) ? faixaK4 : null
     // KINEO-TRES-PARTES-2512 — ideia escrita por nós para o filme de 15 s: 3 momentos, um por cena, em vez de 4
-    const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic })
+    const tresPartes2512 = tresPartesVale2512({ segundos: alvoSegundos, engine: body.engine, naFaixa: !!faixaK4 && filmeCurto, colado: colado.pasted, dialogo: lerVoiceMode(body.voice_mode) === 'characters', ideia: topic }, medir2512?.tres_partes === true ? 'public' : undefined)
     const SYSTEM_PROMPT = comTresPartes2512(buildSystemPrompt(language, alvoSegundos, regua.wordsPerSecond, regua.coverage, idiomaDoRitmo, faixaEmBlocos0912, shortPlan), tresPartes2512, false) + storyOrder // KINEO-REGUA-DO-ESCRITOR · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
       + (colado.pasted ? `\n\n${PASTED_SCRIPT_RULE}` : '') // KINEO-ROTEIRO-COLADO-NAO-ENGORDA
       + (colado.reason === 'production_brief' ? `\n\n${PRODUCTION_BRIEF_RULE}` : '') // KINEO-BRIEF-NAO-E-FALA-3010 [TRAVA 8.2 — vai do fundador 30/10 "estão todos autorizados"]: pedido de produção vira história, nunca a narração do pedido
@@ -619,7 +622,7 @@ export async function POST(req: NextRequest) {
     // KINEO-ROTEIRO-NO-TAMANHO-0111 — o plano vai só nas chamadas do escritor (1ª e nova tentativa); o resgate da recusa segue com o SYSTEM_PROMPT e os 700 tokens de sempre
     const PROMPT_DO_ROTEIRO = SYSTEM_PROMPT + (planoDoTamanho ? `\n\n${instrucaoDoPlano(planoDoTamanho, alvoSegundos)}` : '') // KINEO-ROTEIRO-NO-TAMANHO-0111
       + (faixaK4 && !shortPlan ? `\n\n${comTresPartes2512(instrucaoDoKling4NoEscritor(faixaK4), tresPartes2512, false)}` : '') // KINEO-K4-NARRACAO-CABE-0111 — a faixa do Kling 4 grátis substitui a do prompt (1ª e nova tentativa)
-      + (tresPartes2512 ? comTresPartes2512('', true) : '') // KINEO-TRES-PARTES-2512 — a regra dos três momentos, por último
+      + (tresPartes2512 ? comTresPartes2512('', true, true, faixaK4) : '') // KINEO-TRES-PARTES-2512 — a regra dos três momentos, por último
       + (faixaK4 && colado.pasted ? `\n\n${instrucaoDoColadoNoKling4(faixaK4)}` : '') // KINEO-K4-FAIXA-TETO-0511 — colado condensado: a faixa vence o "±10 %" da regra do colado
     const temaDoEscritor = colado.reason === 'production_brief' ? semPreambuloDeChat(topic) // KINEO-BRIEF-NAO-E-FALA-3010: sem o "aqui está prontinho pra copiar:" do chat
       : colado.reason === 'scene_description' ? temaDaDescricao(topic) : topic // KINEO-NARRADOR-DESCRICAO-0111 — a pergunta diz que é a imagem, não a fala
@@ -630,6 +633,7 @@ export async function POST(req: NextRequest) {
       {
         model: 'gpt-4o',
         temperature: 0.7,
+        ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512
         max_tokens: tokensDoRoteiro, // KINEO-ROTEIRO-NO-TAMANHO-0111 (era 700)
         messages: [
           { role: 'system', content: PROMPT_DO_ROTEIRO }, // KINEO-ROTEIRO-NO-TAMANHO-0111 (era SYSTEM_PROMPT)
@@ -645,7 +649,12 @@ export async function POST(req: NextRequest) {
       { timeout: OPENAI_SCRIPT_TIMEOUT_MS, maxRetries: 0 },
     )
 
-    let script = completion.choices[0]?.message?.content?.trim() ?? ''
+    // KINEO-MEIO-INTEIRO-2512 — com 3 partes, a versão que já nasce do tamanho certo vence; fora delas, a única resposta, como sempre
+    const melhorVersao2512 = (respostas: ReadonlyArray<{ message?: { content?: string | null } | null } | null | undefined>): string => {
+      const textos = respostas.map((r) => r?.message?.content?.trim() ?? '')
+      return tresPartes2512 && faixaK4 ? melhorDosCandidatos2512(textos, { faixa: faixaK4, contar: palavrasDoFilmeCurto, partes: palavrasPorSecao, serve: (t) => !looksLikeModelRefusal(t) && !payoffIsEmpty(t) && !finalFracoDoRoteiro(t) }) : textos[0] ?? ''
+    }
+    let script = melhorVersao2512(completion.choices)
     if (!script) {
       return await recusar(500, { error: 'Script generation failed' }, user.id, { empty_completion: true })
     }
@@ -726,13 +735,13 @@ export async function POST(req: NextRequest) {
     let fimDoFilmeCurto: ReturnType<typeof finishShortFilmScript> | null = null
     const inteiroDoK4 = new Map<string, string>() // KINEO-K4-FAIXA-TETO-0511B — versão fechada → o texto antes do corte por frases: a apara trabalha sobre o roteiro inteiro
     const fecharFilmeCurto = (t: string): ReturnType<typeof finishShortFilmScript> => {
-      let fim = finishShortFilmScript(t, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
+      let fim = finishShortFilmScript(t, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) }) // KINEO-MEIO-INTEIRO-2512
       // KINEO-K4-FAIXA-TETO-0511B — colado: o corte só vale se cair na faixa sem apagar seção. Senão, a régua normal; se ela também apagar seção, o texto inteiro até o teto duro da guarda (passar do alvo vence perder parte da história). A medição da voz decide (reserva).
       if (coladoNaFaixaDoK4 && fim.cut !== 'none' && (fim.droppedBlocks.length > 0 || fim.overCeiling)) {
         fim = finishShortFilmScript(t, { ...reguaNormalDoColado, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
         if (fim.droppedBlocks.length > 0) fim = finishShortFilmScript(t, { maxWords: tetoDuroFilmeCurto, minWords: reguaNormalDoColado.minWords, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
       }
-      if (faixaK4 && !faixaK4Pago) inteiroDoK4.set(fim.script, stripSocialCta(keepShortFilmSections(t).script).script)
+      if (faixaK4 && (!faixaK4Pago || tresPartes2512)) inteiroDoK4.set(fim.script, stripSocialCta(keepShortFilmSections(t).script).script)
       for (const d of fim.droppedSections) if (!secoesCortadas.includes(d)) secoesCortadas.push(d)
       return fim
     }
@@ -771,7 +780,7 @@ export async function POST(req: NextRequest) {
     let aparaDoK4: { from: number; to: number | null; adopted: boolean; skipped_deadline: boolean } | null = null // KINEO-K4-FAIXA-TETO-0511 — rastro da apara
     let tentativaDeTamanho: { first_words: number; retry_words: number | null; kept: 'first' | 'retry' } | null = null // KINEO-ROTEIRO-NO-TAMANHO-0111 — rastro da 2ª tentativa por tamanho
     let tamanhoSemNovaTentativa: 'story_rescue' | 'deadline' | null = tentativaDaHistoria ? 'story_rescue' : null // KINEO-ROTEIRO-NO-TAMANHO-0111 — por que o roteiro curto não ganhou a 2ª chamada
-    let missing = alvoSegundos <= 20 ? missingElements(script).filter((m) => m === 'HOOK' || m === 'PAYOFF') : missingElements(script)
+    let missing = alvoSegundos <= 20 ? missingElements(script).filter((m) => m === 'HOOK' || m === 'PAYOFF' || (tresPartes2512 && m === 'MICRO REWARD')) : missingElements(script)
     let rastroDoFinal: { versao: string; estreito: FinalFraco | null; outro_motivo: boolean; semantico: { ok: boolean; hook_promises_answer: boolean | null; ends_with_concrete_answer: boolean | null; erro: string | null; ms: number; tentativas: number } | null; retry_so_pelo_final: boolean; retry_adotado: boolean | null; retry_pulado_por_prazo?: boolean } | null = null // KINEO-FINAL-RESPOSTA-0111 — rastro no script_written (auditoria)
     let tetoNoEscritor0912: RelatoDoTetoNoEscritor0912 | null = null // KINEO-ESCRITOR-TETO-BLOCOS-0912 — rastro da condensação ao teto (só na duração em blocos)
     let limiteDoEscrito0212Ms: number | null = null // KINEO-FALA-15S-GRATIS-0212 volta 3 — só quando a reescrita chamou o modelo: até onde o script_written de sempre segura a resposta (null = o de sempre)
@@ -834,6 +843,7 @@ export async function POST(req: NextRequest) {
         const retry = await openai.chat.completions.create({
           model: 'gpt-4o',
           temperature: 0.6,
+          ...(tresPartes2512 ? { n: CANDIDATOS_2512 } : {}), // KINEO-MEIO-INTEIRO-2512
           max_tokens: tokensDoRoteiro, // KINEO-ROTEIRO-NO-TAMANHO-0111 (era 700)
           messages: [
             { role: 'system', content: PROMPT_DO_ROTEIRO }, // KINEO-ROTEIRO-NO-TAMANHO-0111 (era SYSTEM_PROMPT)
@@ -851,7 +861,7 @@ export async function POST(req: NextRequest) {
         },
         // KINEO-ROTEIRO-NO-TAMANHO-0111 (revisão): o budget de 35 s da 1ª, encolhido ao que ainda cabe no maxDuration 60 (antes, 35 + 35 podiam passar de 60).
         { timeout: prazoDaRetry, maxRetries: 0 })
-        const retryScript = retry.choices[0]?.message?.content?.trim() ?? ''
+        const retryScript = melhorVersao2512(retry.choices)
         if (retryScript) {
           if (filmeCurto) {
             // KINEO-ROTEIRO-15S-FRASE-INTEIRA — a 2ª versão passa pelo MESMO fecho; fica a melhor das duas.
@@ -887,7 +897,7 @@ export async function POST(req: NextRequest) {
     // KINEO-K4-FAIXA-TETO-0511 — filme grátis Kling 4 ainda acima do teto da faixa depois da nova tentativa (02–04/11: 38→37, 38→35, 41→35; cada bloco é uma
     // frase, tirar uma cai abaixo do piso): UMA apara com orçamento por seção, só apagando. Fica só se melhorar sem perder seção, frase inteira, final nem piso;
     // sem tempo, erro ou sem melhora, fica o que estava e a medição da voz decide (Seedance de reserva). O pago já tem teto duro (faixaK4Pago), fora daqui.
-    if (faixaK4 && !faixaK4Pago && longoParaOFilmeCurto(script)) {
+    if (faixaK4 && (!faixaK4Pago || tresPartes2512) && longoParaOFilmeCurto(script)) { // KINEO-MEIO-INTEIRO-2512: com 3 partes, a faixa do pago também encurta em vez de perder o meio
       const palavrasAntes = palavrasDoFilmeCurto(script)
       const inteiro = inteiroDoK4.get(script) ?? script // KINEO-K4-FAIXA-TETO-0511B — o pedido e a checagem de seção partem do texto ANTES do corte, não da versão já sem o bloco
       const prazoDaApara = prazoDaNovaTentativa(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS)
@@ -929,7 +939,7 @@ export async function POST(req: NextRequest) {
     // chamada antes do prazo absoluto e com teto próprio (estourou = o roteiro de antes); o evento novo e o script_written não passam do prazo + a folga.
     const leAdmissao0212 = !!faixaK4 && !faixaK4Pago && reescritaPodeSeAplicar0212(caso0212) && prazoDaReescrita0212(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS) !== null // KINEO-FALA-15S-GRATIS-0212 volta 4
     limiteDoEscrito0212Ms = limiteDoEscrito0212(leAdmissao0212) // KINEO-FALA-15S-GRATIS-0212 volta 4 — leu a admissão (mesmo que ela estoure o teto sem chamada): o script_written espera no máximo até o prazo absoluto + a folga
-    if (faixaK4 && leAdmissao0212 && reescritaSeAplica0212({ ...caso0212, admitido: await admissaoComPrazo0212(leitorasDaAdmissao0212(supabase, user.id), req.headers, Date.now() - inicioDaRota) })) {
+    if (faixaK4 && leAdmissao0212 && reescritaSeAplica0212({ ...caso0212, admitido: medir2512?.gratis === true || await admissaoComPrazo0212(leitorasDaAdmissao0212(supabase, user.id), req.headers, Date.now() - inicioDaRota) })) {
       const inteiro0212 = inteiroDoK4.get(script) ?? script
       const medir0212 = (texto: string) => {
         const fim = finishShortFilmScript(texto, { maxWords: Number.MAX_SAFE_INTEGER, minWords: 0, countWords: palavrasDoFilmeCurto })
@@ -993,11 +1003,14 @@ export async function POST(req: NextRequest) {
     let corteDoFilmeCurto: 'none' | 'sentences' = fimDoFilmeCurto?.cut ?? 'none'
     if (filmeCurto && palavrasDoFilmeCurto(script) > tetoFilmeCurto && !coladoNaFaixaDoK4 && !aparaDoK4?.adopted) { // KINEO-K4-FAIXA-TETO-0511B — colado na faixa e apara adotada já passaram pelo fecho: este corte apagaria a seção que eles preservaram
       const antes = palavrasDoFilmeCurto(script)
-      const ajuste = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto })
+      const ajuste = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto, ...(tresPartes2512 ? { guardaMeio: true } : {}) })
       script = ajuste.script
       if (ajuste.cut !== 'none') corteDoFilmeCurto = ajuste.cut
       console.warn(`[generate-script] KINEO-ROTEIRO-CURTO-15S corte ${ajuste.cut}: ${antes} → ${palavrasDoFilmeCurto(script)} palavras (teto ${tetoFilmeCurto}, piso ${pisoFilmeCurto}, alvo ${alvoSegundos}s)`)
     }
+
+    // KINEO-MEIO-INTEIRO-2512 — acima do teto duro a rota do filme não tem rede: só aí o meio pode sair, como sempre foi
+    if (tresPartes2512 && palavrasDoFilmeCurto(script) > tetoDuroFilmeCurto) script = fitShortFilmScript(script, { maxWords: tetoFilmeCurto, minWords: pisoFilmeCurto, countWords: palavrasDoFilmeCurto, hardMaxWords: tetoDuroFilmeCurto }).script
 
     const coladoInteiro2212 = colado.pasted && !coladoNaFaixaDoK4 // KINEO-FALA-LONGA-GRATIS-2212 — colado que ficou com as palavras da pessoa
     // ═══ KINEO-351 — ESTADO HONESTO NO CAMINHO DA AUTORIA ═══════════════════
@@ -1038,6 +1051,8 @@ export async function POST(req: NextRequest) {
       short_film_in_band: falaNaReguaDaGuarda(script) >= pisoFilmeCurto && palavrasDoFilmeCurto(script) <= tetoFilmeCurto,
       ...(shortPlan ? { short_plan: aligned ? 'joined' : 'unchanged' } : {}),
       ...(tresPartes2512 ? { tres_partes: TRES_PARTES_2512_VERSAO } : {}), // KINEO-TRES-PARTES-2512 — para medir
+      short_film_parts: palavrasPorSecao(script).filter((s) => s.words > 0).length, // KINEO-MEIO-INTEIRO-2512 — quantas partes chegaram ao filme: 2 = perdeu o meio
+      ...(medir2512 ? { medida_da_casa: true } : {}), // KINEO-MEIO-INTEIRO-2512
     } : {}
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
