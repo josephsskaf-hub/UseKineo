@@ -11,6 +11,7 @@ import { bichoFalaLigado2412, bichoNoFilme2412 } from '@/lib/cinematic/bichoFala
 import { pedeUmPersonagem2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
 import { selectedFilmLook } from '@/lib/cinematic/filmLook2511Server'
 import { razaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
+import { criaNoFilme2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
 import { writeServerEvent } from '@/lib/serverEvents'
 import { encurtarParaCaber, palavrasPedidas } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
@@ -517,6 +518,7 @@ export async function POST(req: NextRequest) {
     if (lerVoiceMode(body.voice_mode) === 'characters' && language === 'en' && characterVoiceAvailable(alvoSegundos, language, topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language }), Boolean(body.kids_cartoon), '', typeof bichoFalaLigado2412 === 'function' && bichoFalaLigado2412(user.email)) && !hasViralMarkers(topic) && reguaDoDialogo2511(user.email, body.dialogue_rule) !== null) {
       // KINEO-BICHO-FALA-2412 — a chave da conta (só a casa) abre o desenho e o bicho, com UM personagem por filme; sem ela, o de sempre
       const desenhado2412 = typeof bichoNoFilme2412 === 'function' && drawnFilm2412(topic, selectedFilmLook(body.look, user.email, { ...body, duration: alvoSegundos, language })), umPersonagem2412 = typeof bichoNoFilme2412 === 'function' && bichoNoFilme2412(user.email, desenhado2412) /* KINEO-DESENHO-FALA-PUBLICO-2412: o cliente, só no desenho */ && pedeUmPersonagem2412(topic, desenhado2412)
+      if (typeof criaNoFilme2412 === 'function' && umPersonagem2412 && body.dialogue_or_ask === true && !contaDaCasaExata0212(user.email) && criaNoFilme2412(topic)) return NextResponse.json({ dialogueUnavailable: 'minor' }) // KINEO-DESENHO-FALA-PUBLICO-2412 — a mesma recusa do filme, já no roteiro
       const dialogo2511 = await escreverDialogo2511({ ideia: topic, segundos: alvoSegundos, ...(umPersonagem2412 ? { umPersonagem: true } : {}), regua: reguaDoDialogo2511(user.email, body.dialogue_rule), prazoMs: prazoDoDialogo2511(Date.now() - inicioDaRota, OPENAI_SCRIPT_TIMEOUT_MS), chamar: async (corpo, prazoDialogo2511) => {
         const c = await openai.chat.completions.create(corpo as unknown as Parameters<typeof openai.chat.completions.create>[0], { timeout: prazoDialogo2511, maxRetries: 0 }) as { choices?: Array<{ message?: { content?: string | null } }> }
         return c.choices?.[0]?.message?.content ?? null } })
