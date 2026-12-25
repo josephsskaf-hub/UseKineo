@@ -2135,6 +2135,7 @@ export default function GenerateClient({
   const editorDetachedRef = useRef(false)
   const cancelScenePlanning = useCallback(() => {
     editorRevisionRef.current++
+    planSkippedRef.current = false // KINEO-FILME-15S-SEM-PLANO-2512 — a fresh analysis decides again
     const current = scenePlanningRef.current
     scenePlanningRef.current = null
     current?.cancel()
@@ -11394,10 +11395,17 @@ export default function GenerateClient({
         // (degraded=false). A degraded plan = generic built-template queries, so
         // we fall back to the script's [Pexels:] markers in that case.
         let plan: BrollPlan | null = brollPlan
+        // KINEO-FILME-15S-SEM-PLANO-2512 — analysed as a 15-second AI film (no plan) and then switched to this mode: here the plan carries the footage searches and the person's own clips, so ask for it now.
+        const latePlan = !plan && !scenePlanningRef.current && planSkippedRef.current
+        if (latePlan) {
+          setBrollPlanLoading(true)
+          scenePlanningRef.current = startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language }, true)
+        }
         const pendingPlan = scenePlanningRef.current
         if (!plan && pendingPlan) {
           const attempt = generationAttemptRef.current
           const outcome = await pendingPlan.result
+          if (latePlan) setBrollPlanLoading(false)
           if (scenePlanningRef.current !== pendingPlan || generationAttemptRef.current !== attempt ||
               outcome.state === 'cancelled') return
           // The existing server job may already be running. Use the standard
