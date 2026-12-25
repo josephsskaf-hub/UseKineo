@@ -134,7 +134,7 @@ checa('/pricing: a linha "Charged in BRL" só aparece quando o /api/geo diz brl'
 checa('/pricing: a linha usa a TABELA (planSettlementAmountMinor) — mensal e anual', /planSettlementAmountMinor\(\n\s+p\.tier as PaidTier,\n\s+billing === 'annual' \? 'annual' : 'monthly',\n\s+'brl',/.test(pr))
 checa('/pricing: estado nasce em usd (americano nunca vê a linha, nem por um frame)', /useState<SettlementCurrency>\('usd'\)/.test(pr))
 const cc = rd('app/checkout/cancelled/page.tsx')
-checa('/checkout/cancelled: com settle=brl diz o valor exato em reais', /const settleBrl = searchParams\.get\('settle'\) === 'brl'/.test(cc) && /Your card is charged in Brazilian reais: \$\{settleBrlLabel\}/.test(cc))
+checa('/checkout/cancelled: com settle=brl diz o valor exato em reais', /const settleBrl = searchParams\.get\('settle'\) === 'brl'/.test(cc) && /Your card is charged in Brazilian reais: \$\{settleBrlFirst\}\$\{settleBrlLabel\}/.test(cc) && /const settleBrlFirst = settleBrl && primeiroMes\n/.test(cc))
 checa('/checkout/cancelled: sem settle, o texto é o de sempre', /: renewalCopyBase\n/.test(cc))
 
 console.log(`\n${ok} ok · ${falhas.length} falhas`)

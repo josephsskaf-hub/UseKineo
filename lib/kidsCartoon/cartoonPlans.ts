@@ -1,5 +1,6 @@
 import { formatCheckoutMoney, getTierPrice, INDIVIDUAL_PLAN_NAMES, TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
 import { validFilmDraftId } from '@/lib/create/homeFilmSignupReceipt'
 import { formatSettlementMoney, planSettlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
 import type { KidsCartoonDuration } from './kidsCartoon'
@@ -13,11 +14,14 @@ export function cartoonPlans(seconds: KidsCartoonDuration, currency: SettlementC
   return tiers.map(tier => {
     const credits = TIER_CREDITS[tier]
     const usd = getTierPrice(tier, 'usd')
-    const price = currency === 'brl'
-      ? formatSettlementMoney('brl', planSettlementAmountMinor(tier, 'monthly', currency, usd))
-      : formatCheckoutMoney('usd', usd)
+    const label = (first: (minor: number) => number) => currency === 'brl'
+      ? formatSettlementMoney('brl', first(planSettlementAmountMinor(tier, 'monthly', currency, usd)))
+      : formatCheckoutMoney('usd', first(usd))
+    const price = label(minor => minor)
+    /** The discounted first month. Paint it only with the server's yes for this account. */
+    const firstMonth = label(monthlyFirstMonthMinor)
     const episodes = Number.isSafeInteger(cost) && cost > 0 ? Math.floor(credits / cost) : 0
-    return { tier, name: INDIVIDUAL_PLAN_NAMES[tier], credits, cost, episodes, price }
+    return { tier, name: INDIVIDUAL_PLAN_NAMES[tier], credits, cost, episodes, price, firstMonth }
   })
 }
 

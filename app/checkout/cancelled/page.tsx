@@ -51,6 +51,8 @@ import {
   TRIAL_FIRST_DELIVERY_SHORT_VERSION,
 } from '@/lib/growth/trialBalanceBridge'
 import { decideCheckoutCancelledPrimary } from '@/lib/growth/checkoutCancelledRecovery'
+import { monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
@@ -197,6 +199,12 @@ function CheckoutCancelledContent() {
     isRegionalTier(tier) && hasIntroOffer(tier, checkoutCurrency, priceRegion)
       ? money(getIntroPrice(tier, checkoutCurrency, priceRegion))
       : null
+  // O 1º mês com desconto que o pagamento vai cobrar: só com o sim do servidor para esta pessoa, e nunca junto de outra oferta que voltou no link.
+  const primeiroMesAberto = usePrimeiroMes()
+  const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion)))
+  const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
+    ? primeiroMesDe(tier as CheckoutTier)
+    : null
   const privateFirstLabel = checkoutCurrency === 'usd' ? 'US$5' : 'the verified private price'
   const todayPrice = cardTrial
     ? `${money(CARD_TRIAL_ENTRY_FEE_MINOR)} for ${CARD_TRIAL_DAYS} days`
@@ -208,7 +216,7 @@ function CheckoutCancelledContent() {
       ? `${privateFirstLabel} today`
       : introEligible && introPrice
         ? `${introPrice} today`
-        : `${monthlyPrice}/month`
+        : primeiroMes ? `${primeiroMes} for your first month` : `${monthlyPrice}/month`
   const renewalCopyBase = cardTrial
     ? `${CARD_TRIAL_GRANT_CREDITS} credits. Then ${monthlyPrice}/month after ${CARD_TRIAL_DAYS} days unless you cancel. First purchase only; eligibility is checked at checkout.`
     : isAutopilotPilot
@@ -221,7 +229,9 @@ function CheckoutCancelledContent() {
     ? `Renews at ${monthlyPrice}/month in 30 days. Cancel anytime.`
     : billing === 'annual' && annualPrice
       ? `Renews at ${annualPrice}/year. Your annual billing choice will be preserved.`
-      : `Renews at ${monthlyPrice}/month in 30 days. Cancel anytime.`
+      : primeiroMes
+        ? `Then ${monthlyPrice}/month. Cancel anytime.`
+        : `Renews at ${monthlyPrice}/month in 30 days. Cancel anytime.`
   // KINEO-MOEDA-LOCAL-2026-09-09 — a sessão que a pessoa acabou de fechar nasceu
   // em reais (`settle=brl` no cancel_url). A tela de retorno diz o valor exato
   // em R$, em vez de deixar a pessoa achar que o cartão vai ser cobrado em dólar.
@@ -232,8 +242,11 @@ function CheckoutCancelledContent() {
       ? planSettlementAmountMinor('business', 'monthly', 'brl', monthlyPriceMinor('business', 'usd'))
       : planSettlementAmountMinor(tier as CheckoutTier, billing === 'annual' ? 'annual' : 'monthly', 'brl', 0))
     : null
+  const settleBrlFirst = settleBrl && primeiroMes
+    ? `${formatSettlementMoney('brl', monthlyFirstMonthMinor(planSettlementAmountMinor(tier as CheckoutTier, 'monthly', 'brl', 0)))} for your first month, then `
+    : ''
   const renewalCopy = settleBrlLabel
-    ? `${renewalCopyBase} Your card is charged in Brazilian reais: ${settleBrlLabel}/${billing === 'annual' ? 'year' : 'month'}.`
+    ? `${renewalCopyBase} Your card is charged in Brazilian reais: ${settleBrlFirst}${settleBrlLabel}/${billing === 'annual' ? 'year' : 'month'}.`
     : renewalCopyBase
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -251,6 +264,7 @@ function CheckoutCancelledContent() {
     cheaperTier && isRegionalTier(cheaperTier) && hasIntroOffer(cheaperTier, checkoutCurrency, priceRegion)
       ? money(getIntroPrice(cheaperTier, checkoutCurrency, priceRegion))
       : null
+  const cheaperFirst = cheaperTier && !cheaperIntro && primeiroMesAberto ? primeiroMesDe(cheaperTier) : null
   const cheaperName = cheaperTier === 'starter' ? 'Starter' : 'Creator'
   const cheaperParams = new URLSearchParams({ tier: cheaperTier ?? 'starter', billing: 'monthly' })
   if (cheaperIntro) cheaperParams.set('intro', '1')
@@ -484,10 +498,10 @@ function CheckoutCancelledContent() {
                 Start smaller · same clean exports
               </p>
               <p style={{ fontSize: '1rem', color: 'var(--text)', fontWeight: 850, margin: '6px 0 0' }}>
-                {cheaperName} — {monthlyOf(cheaperTier)}/month
+                {cheaperName} — {cheaperFirst ? `${cheaperFirst} for your first month` : `${monthlyOf(cheaperTier)}/month`}
               </p>
               <p style={{ fontSize: '0.82rem', color: 'var(--muted2)', margin: '6px 0 14px', lineHeight: 1.55 }}>
-                Keep the same watermark-free 9:16 MP4 exports with fewer videos per month. Upgrade whenever you need more.
+                {cheaperFirst && `Then ${monthlyOf(cheaperTier)}/month. `}Keep the same watermark-free 9:16 MP4 exports with fewer videos per month. Upgrade whenever you need more.
               </p>
               {planFitReturn && (
                 <p style={{ margin: '0 0 14px', padding: '10px 12px', borderRadius: 11, border: '1px solid rgba(98,179,255,.24)', background: 'rgba(41,151,255,.065)', color: 'var(--muted2)', fontSize: '0.78rem', lineHeight: 1.5 }}>
@@ -503,7 +517,7 @@ function CheckoutCancelledContent() {
                 }}
                 style={{ display: 'block', textAlign: 'center', textDecoration: 'none', padding: '13px 14px', borderRadius: 12, fontSize: '0.9rem', fontWeight: 900, color: '#fff', background: 'linear-gradient(135deg, #2997ff, #1d6fe0)', boxShadow: '0 8px 24px rgba(41,151,255,.28)', opacity: checkingEpisode || checkout.pending !== null ? 0.7 : 1, cursor: checkingEpisode || checkout.pending !== null ? 'wait' : 'pointer' }}
               >
-                {checkout.pending !== null ? 'Opening secure checkout…' : `Start ${cheaperName} — ${monthlyOf(cheaperTier)}/month →`}
+                {checkout.pending !== null ? 'Opening secure checkout…' : `Start ${cheaperName} — ${cheaperFirst ? `${cheaperFirst} first month` : `${monthlyOf(cheaperTier)}/month`} →`}
               </a>
               <a
                 href="/pricing"
@@ -706,7 +720,7 @@ function CheckoutCancelledContent() {
                       Then start one step down.
                     </p>
                     <p style={{ margin: '6px 0 12px', fontSize: '0.82rem', color: 'var(--muted2)', lineHeight: 1.55 }}>
-                      {cheaperName} is {cheaperIntro ? `${cheaperIntro} for your first month, then ` : ''}
+                      {cheaperName} is {cheaperIntro ?? cheaperFirst ? `${cheaperIntro ?? cheaperFirst} for your first month, then ` : ''}
                       {monthlyOf(cheaperTier)}/month. Same watermark-free 9:16 MP4, fewer videos per month.
                       You can move up anytime.
                     </p>
