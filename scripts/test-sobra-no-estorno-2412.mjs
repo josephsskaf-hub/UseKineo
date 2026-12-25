@@ -76,16 +76,13 @@ async function prova(muta) {
   const w = mundo(muta, { debito: { render_id: 'animate-1', amount: 70 }, eventos: [ev({ billing_reference: 'animate-1' })] })
   c('outro produto não muda', (await w.estorna('animate-1')) === 70 && w.st.saldo === 100)
   const rota = muta?.em === ROTA ? muta.fn(ler(ROTA)) : ler(ROTA)
-  const i = rota.indexOf("rpc('add_video_credits', { p_user: user.id, p_amount: diferenca })"), j = rota.indexOf("await writeServerEvent({ name: 'cinematic_duration_price_adjusted'")
-  c('a rota espera o registro, com os três números', i > 0 && j > i && j - i < 400 && /charged: cost, delivered_price: precoEntregue, refunded: diferenca/.test(rota.slice(j, j + 500)))
+  // AJUSTE-PRECO-JUNTO-2512: o crédito e o registro entram juntos, por uma função do banco (scripts/test-ajuste-preco-junto-2512.mjs).
+  c('a rota pede o ajuste ao banco, uma vez, e não credita por fora', rota.split("rpc('adjust_cinematic_price_2512'").length === 2 && !rota.includes('p_amount: diferenca') && !rota.includes("writeServerEvent({ name: 'cinematic_duration_price_adjusted'"))
   c('o navegador não grava o registro', /const SERVER_ONLY_EVENTS = new Set\(\[[\s\S]*?'cinematic_duration_price_adjusted'/.test(ler('app/api/events/route.ts')))
   return f
 }
 const troca = (em, a, b) => ({ em, fn: (t) => { if (t.split(a).length !== 2) throw new Error('mutante sem alvo: ' + a); return t.replace(a, () => b) } })
 const mut = {
-  'desconta o que o banco já descontou': troca(LIB, ' || debito !== estornado) return 0', ') return 0'),
-  'olha um registro só': troca(LIB, '.limit(20)', '.limit(1)'),
-  'o maior em vez do menor': troca(LIB, 'Math.min(...provadas)', 'Math.max(...provadas)'),
   'não desconta': troca(REF, 'return amount - await descontarDiferencaDevolvida(db, id, amount)', 'return amount'),
   'credita de novo': troca(LIB, 'p_amount: -diferenca', 'p_amount: diferenca'),
   'aceita outro débito': troca(LIB, 'cobrado !== debito || ', ''),
@@ -95,7 +92,10 @@ const mut = {
   'não olha o filme': troca(LIB, "\n      .eq('metadata->>billing_reference', referencia)", ''),
   'vale para todo produto': troca(LIB, "!referencia.startsWith('cinematic-') || ", ''),
   'erro lança': troca(LIB, "  } catch (e) {", '  } catch (e) { throw e'),
-  'registro sem espera': troca(ROTA, "await writeServerEvent({ name: 'cinematic_duration_price_adjusted'", "void writeServerEvent({ name: 'cinematic_duration_price_adjusted'"),
+  'desconta o que o banco já descontou': troca(LIB, ' || debito !== estornado) return 0', ') return 0'),
+  'olha um registro só': troca(LIB, '.limit(20)', '.limit(1)'),
+  'o maior em vez do menor': troca(LIB, 'Math.min(...provadas)', 'Math.max(...provadas)'),
+  'crédito por fora': troca(ROTA, "rpc('adjust_cinematic_price_2512'", "rpc('add_video_credits'"),
 }
 const v = await prova()
 for (const n of v) console.log('FALHA ' + n)
