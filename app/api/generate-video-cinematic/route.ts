@@ -2795,6 +2795,11 @@ ${prompt}`) } catch { return null } })()
     // KINEO-KIDS-VENDA-2010 — abaixo segue cobrando como sempre. Sem o campo, ou com qualquer coisa fora do lugar: false = a rota de antes, byte a byte.
     const kidsPedidoAdmitido = await kidsOrderAdmits({ raw: (body as { kids_order?: unknown }).kids_order, userId: user.id, generationId, engine: body.engine, duration }) // KINEO-KIDS-VENDA-2010
     if (kidsPedidoAdmitido) await writeServerEvent({ name: 'kids_order_admitted', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { order_id: String((body as { kids_order?: unknown }).kids_order), seconds: duration, cost, balance } }) // KINEO-KIDS-VENDA-2010
+    // FILME-NA-VOLTA-2512 — a aba que volta repete o MESMO pedido. A essa altura o próprio filme já encerrou o teste, ou usou a cota da semana, e o gate de plano
+    // FILME-NA-VOLTA-2512 — recusava quem tinha o filme pronto. Pedido desta geração já cobrado e não estornado passa: a trava de repetição, mais abaixo, confere que
+    // FILME-NA-VOLTA-2512 — é o mesmo texto e devolve a resposta guardada, sem cobrar nem gravar de novo. Leitura que falha = false = o gate de sempre.
+    const pedidoPagoNaVolta2512 = !isPaidUser && !trialActive && (pedido2412?.status === 'settled' || pedido2412?.status === 'done' || pedido2412?.status === 'pending') && await geracaoJaDebitada(user.id, generationId) // FILME-NA-VOLTA-2512 · KINEO-RECONEXAO-MESMO-FILME-2026-10-13
+    if (!pedidoPagoNaVolta2512) { // FILME-NA-VOLTA-2512
     if (!kidsPedidoAdmitido) { // KINEO-KIDS-VENDA-2010 — o pedido infantil admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: os gates de dentro são os da base.
     if (!regionFreeFilmAdmitted) { // KINEO-SAIDA-REGIAO-2026-10-07 — o filme grátis de região admitido pula o gate de plano (o saldo abaixo segue cobrando). Só linhas ACRESCENTADAS: o gate de dentro é o da base.
     if (!isPaidUser && !trialActive) {
@@ -2839,6 +2844,7 @@ ${prompt}`) } catch { return null } })()
     }
     } // KINEO-SAIDA-REGIAO-2026-10-07 — fim do `if (!regionFreeFilmAdmitted)`
     } // KINEO-KIDS-VENDA-2010 — fim do `if (!kidsPedidoAdmitido)`
+    } // FILME-NA-VOLTA-2512 — fim do `if (!pedidoPagoNaVolta2512)`
 
     // ═══ KINEO-TRIAL-STALL-2026-08-14 (fase 2, item 3) ═══════════════════════
     // ESTE ERA O ÚNICO DOS QUATRO 402 DESTA ROTA SEM TRATAMENTO CONTEXTUAL E
