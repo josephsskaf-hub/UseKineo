@@ -1,0 +1,28 @@
+execucao 51842646462 · tipos success
+
+## RESUMO
+total 27 · verdes 18 · novos 0 · vermelhos nos dois 9 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-aeo-engine-destinations.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-motores-saem-0511.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-recreate-trava-1011.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-five-improvements.mjs
+test-paginas-que-vendem-1210.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-five-improvements.mjs
+   AssertionError [ERR_ASSERTION]: Recreate private asset tracing exists exactly once
+
+## AUSENTES
+nenhum
