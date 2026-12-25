@@ -148,7 +148,7 @@ export interface CaixaNaMoldura {
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
-import { pedidoComOrigem, type OrigemDoFilme } from '@/lib/create/chegadaNaTelaNova2412' // TELA-ANTIGA-SAI-2412
+import { duracaoSugeridaPeloLink, pedidoComOrigem, type OrigemDoFilme } from '@/lib/create/chegadaNaTelaNova2412' // TELA-ANTIGA-SAI-2412
 import { useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
@@ -197,14 +197,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const restoredDraft = useRef<string>()
   const homeIdeaActor = useRef<string | null | undefined>(undefined)
   const typedInEditor = useRef(false)
-  // TELA-ANTIGA-SAI-2412 — a duração que o link do ChatGPT sugere não é escolha da pessoa: o filme grátis pode ajustá-la.
-  const origem = entry?.origem
-  const doChatGpt = Boolean(origem?.chatgpt && !entry?.draftId)
-  const touched = useRef(Boolean(entry?.resumed) && !doChatGpt)
+  // TELA-ANTIGA-SAI-2412 — a duração que o link do ChatGPT ou do Next film sugere não é escolha da pessoa: o filme grátis e o saldo podem ajustá-la.
+  const [origem, setOrigem] = useState(entry?.origem) // quem se cadastra no meio volta com a mesma origem, guardada no rascunho
+  const [sugerida, setSugerida] = useState<number | null>(entry && !entry.draftId ? duracaoSugeridaPeloLink(entry.origem, entry.duration) : null)
+  const touched = useRef(Boolean(entry?.resumed) && sugerida === null)
+  const [contaLida, setContaLida] = useState<{ saldo: unknown; gratis: boolean } | null>(null)
   const linguaTocada = useRef(false)
-  const handoff = useEpisodeHandoff(actor, origem?.episodioDe ?? null, origem?.episodioDe ? ideiaInicial : null)
+  const handoff = useEpisodeHandoff(actor, origem?.episodioDe ?? null, origem?.episodioDe ? ideiaInicial || null : null)
   const [checkingAccount, setCheckingAccount] = useState(Boolean(entry && !entry.visitor))
-  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60)))
+  const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? 60))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
   const voiceAvailable = filmVoiceEnabled() && characterVoiceAvailable(duracao, lingua, texto, selectedLook, false, '', cartoonTalk)
@@ -277,14 +278,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   // TELA-ANTIGA-SAI-2412 — as chegadas que o Studio antigo contava, com os mesmos nomes e dados.
   const chegadaContada = useRef(false)
   useEffect(() => {
-    if (chegadaContada.current || !origem) return
+    if (chegadaContada.current || !origem || entry?.draftId) return // a volta do cadastro não é outra chegada
     chegadaContada.current = true
     if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready', { variant: CHATGPT_QUICKSTART_VARIANT, input_type: origem.chatgpt, duration: entry?.duration ?? null, engine: 'seedance' })
-    if (origem.proximoFilme) window.requestAnimationFrame(() => {
+    if (origem.proximoFilme && !origem.chatgpt && !origem.serieDe) window.requestAnimationFrame(() => {
       const fino = window.matchMedia?.('(pointer: fine)').matches === true
+      if (fino && (!document.activeElement || document.activeElement === document.body)) caixa.current?.focus({ preventScroll: true })
       void trackEvent('film_ready_next_film_arrived', { version: 'film_ready_exits_v1', focused: Boolean(caixa.current) && document.activeElement === caixa.current, pointer_fine: fino })
     })
-  }, [origem, entry?.duration])
+  }, [origem, entry?.duration, entry?.draftId])
 
   // KINEO-CAIXA-GRATIS-VISIVEL-0411 — sem cookie de sessão nem pergunta: visitante não vê a linha e não gera 401.
   useEffect(() => {
@@ -297,21 +299,24 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         if (vivo && d?.cartoonTalk === true) setCartoonTalk(true) // KINEO-BICHO-FALA-2412
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
-        // O roteiro do ChatGPT pede 35 ou 60 s: se o saldo não paga, abre na maior duração que ele paga, como sempre abriu.
-        if (vivo && doChatGpt && motorDoLink === 'seedance' && !touched.current) {
-          const cabe = duracaoDaUrlNaEntrada({ durUrl: entry?.duration, balance: d?.credits, autoStart: false, custoSeedance: s => custoDoMotor('seedance', s) })
-          if (cabe !== null) setDuracao(cabe)
-        }
+        if (vivo && d) setContaLida({ saldo: d.credits, gratis: filmeGratisNaCaixa(d) && Boolean(entry?.confirmedCountry) })
         if (!vivo || !filmeGratisNaCaixa(d)) return
         if (entry && !entry.confirmedCountry) return
         setTemFilmeGratis(true)
-        if (entry && (!entry.resumed || doChatGpt) && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
+        if (entry && !entry.resumed && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
         void trackEvent(EVENTO_DA_LINHA, { engine: motorDoLink, surface: 'studio_simple' })
       })
       .catch(() => { /* leitura que falhou = não mostra */ })
       .finally(() => { if (vivo) setCheckingAccount(false) })
     return () => { vivo = false }
   }, [motorDoLink, entry?.visitor, entry?.confirmedCountry])
+
+  // O link pede 35 ou 60 s: se a conta tem o filme grátis abre em 15 s; se o saldo não paga, na maior duração que ele paga. Vale na chegada e na volta do cadastro.
+  useEffect(() => {
+    if (!contaLida || sugerida === null || touched.current || motor !== 'seedance') return
+    const cabe = contaLida.gratis ? 15 : duracaoDaUrlNaEntrada({ durUrl: sugerida, balance: contaLida.saldo as number, autoStart: false, custoSeedance: s => custoDoMotor('seedance', s) })
+    setDuracao(cabe ?? Math.min(sugerida, MAX_NEW_FILM_SECONDS))
+  }, [contaLida, sugerida, motor])
 
   useEffect(() => {
     if (!folha) return
@@ -384,7 +389,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     restoredDraft.current = draftId
     if (saved.homeHandoff || libraryReturn) homeIdeaActor.current = actor
     setAviso(saved.duration > MAX_NEW_FILM_SECONDS ? 'New films are available up to 60 s. Review the duration before generating.' : entry.adjustment || null)
-    touched.current = true
+    // Quem não mexeu na duração volta do cadastro com a do link, para o saldo da conta decidir como na chegada.
+    const aberta = saved.sugerida ?? null
+    touched.current = aberta === null
+    if (aberta !== null) setSugerida(aberta)
+    if (saved.origem) setOrigem(saved.origem)
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
     setEscolhido(allowedEngine(saved.engine))
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
@@ -462,6 +471,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     const draft: GuestFilmDraft = {
       text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
       duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
+      ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}),
       dialogue: dialoguePreset && beforeDialogue ? {
         look: beforeDialogue.style?.chosen ?? entry?.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
         aspect: beforeDialogue.aspect, language: beforeDialogue.language,
@@ -476,7 +486,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (f.motor === 'hollywood' && (!moldura || !kling4 || kling4AoVivo(kling4))) return null // Kling 4.0 tem régua própria no servidor
     return limiteDoRoteiro({
       script: f.texto, engine: f.motor, duration: f.duracao, opcoes: f.opcoes, saldo,
-      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto', texto: f.texto, motor: f.motor }).language,
+      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
       custo: s => custoDoMotor(f.motor, s) + (f.extra?.(s) ?? 0),
     })
   }

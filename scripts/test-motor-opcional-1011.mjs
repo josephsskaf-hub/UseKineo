@@ -191,7 +191,7 @@ const mutants = [
   ['Details volta a oferecer 90 s', { 'lib/create/motorOpcional.ts': s('lib/create/motorOpcional.ts').replace('DURACOES_DA_CAIXA = STANDARD_DURATIONS', 'DURACOES_DA_CAIXA = [...STANDARD_DURATIONS, 90] as const') }],
   ['lê as flags sem abrir', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('  const motor = moldura ? escolhido : motorDoLink', "  useEffect(() => { if (moldura) void fetch('/api/me/credits') }, [])\n  const motor = moldura ? escolhido : motorDoLink") }],
   ['preço dentro da lista', { 'components/create/StudioNaMoldura.tsx': s('components/create/StudioNaMoldura.tsx').replace('data-studio-engine={o.key} onClick={() => c.escolherMotor(o.key)}>{o.nome}</button>', 'data-studio-engine={o.key} onClick={() => c.escolherMotor(o.key)}>{o.nome} · 45 credits</button>') }],
-  ['pedido com motor de fora', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('router.push(pedidoDoStudioSimples({ motor, texto: t,', "router.push(pedidoDoStudioSimples({ motor: 'seedance', texto: t,") }],
+  ['pedido com motor de fora', { 'components/studio/StudioSimples.tsx': s('components/studio/StudioSimples.tsx').replace('router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t,', "router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor: 'seedance', texto: t,") }],
 ]
 let bitten = 0
 for (const [name, o] of mutants) {

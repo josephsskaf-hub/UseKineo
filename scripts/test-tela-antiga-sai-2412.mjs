@@ -45,7 +45,7 @@ async function rodar(fontes = {}, so = null) {
 
   // B. Na tela: o texto, a origem e o pedido que sai.
   const montar = async (q, opts = {}) => {
-    const t = abrir({ fontes, ...opts }), entry = t.m('lib/create/publicEditor').filmEntry(q, false, true)
+    const t = abrir({ fontes, ...opts }), entry = t.m('lib/create/publicEditor').filmEntry(q, opts.visitante === true, opts.pais !== false)
     const { origem } = t.m('lib/create/chegadaNaTelaNova2412').chegadaNaTelaNova(q)
     if (origem) entry.origem = origem
     if (opts.escolha) t.log.sessao.set('kineo:episode-credit-choice:1', JSON.stringify(opts.escolha))
@@ -97,6 +97,45 @@ async function rodar(fontes = {}, so = null) {
   checa('filme comum: nada de série no pedido nem evento a mais', !['series', 'continuation_source', 'series_parent', 'onboarding_goal'].some(k => sai(c).searchParams.has(k)) && !c.log.events.some(([x]) => /episode|quickstart|next_film/.test(x)))
 
   }
+  // Quem chega sem conta: a porta de verdade do ChatGPT. O cadastro fica no meio e nada pode se perder.
+  if (caso('cadastro')) {
+  const ida = async (q, opts = {}) => {
+    const v = await montar(q, { visitante: true, conta: () => null, ...opts }), botao = v.texto(v.um(gerarBotao, 'Generate'))
+    if (opts.muda) await opts.muda(v)
+    await v.clicar(gerarBotao, 'Generate')
+    const volta = new URL(new URL(v.log.pushes[0], 'https://x.test').searchParams.get('redirect'), 'https://x.test')
+    return { v, botao, volta: Object.fromEntries(volta.searchParams), local: v.log.local }
+  }
+  const depois = async (i, credito) => { const t = await montar(i.volta, { local: i.local, credito }); const botao = t.texto(t.um(gerarBotao, 'Generate')); await t.clicar(gerarBotao, 'Generate'); return { t, botao, q: sai(t).searchParams } }
+  const PAGO = { ...GRATIS, credits: 200, hasPaid: true, has_paid: true, plan: 'pro', trial: null, filmsDelivered: 3 }
+  const a = await ida(IDEIA_GPT)
+  checa('visitante com ideia do ChatGPT vê o filme grátis no botão', /first film free/i.test(a.botao))
+  const b = await depois(a, GRATIS)
+  checa('depois do cadastro, sai o filme grátis de 15 s com o texto inteiro', /first film free/i.test(b.botao) && b.q.get('duration') === '15' && b.q.get('prompt') === IDEIA_GPT.prompt)
+  checa('a volta do cadastro não conta outra chegada', !b.t.log.events.some(([x]) => x === 'chatgpt_quickstart_studio_ready'))
+  const p = await depois(await ida(IDEIA_GPT), PAGO)
+  checa('assinante que estava deslogado volta com a duração do link', p.q.get('duration') === '60')
+  const vb = await depois(await ida(QUICK), GRATIS)
+  checa('roteiro pronto de visitante: 15 s, palavra por palavra', vb.q.get('duration') === '15' && vb.q.get('script_mode') === 'verbatim')
+  const fora = await ida(IDEIA_GPT, { pais: false })
+  checa('país sem filme grátis: o botão não promete', !/free/i.test(fora.botao))
+  const nf = await depois(await ida({ focus: 'idea', engine: 'seedance', duration: '35', ideia: 'A quiet harbor' }), GRATIS)
+  checa('Next film deslogado: também cai no filme grátis', nf.q.get('duration') === '15')
+  const ep = await depois(await ida({ ...EPISODIO, onboarding_goal: 'creator' }), GRATIS)
+  checa('episódio de quem estava deslogado: a série, o filme de origem, o objetivo e os 35 s voltam', ep.q.get('series_parent') === PAI && ep.q.get('continuation_source') === 'next_episode_button' && ep.q.get('onboarding_goal') === 'creator' && ep.q.get('duration') === '35')
+  }
+  if (caso('proximo')) {
+  const g = await montar({ focus: 'idea', engine: 'seedance', duration: '35', ideia: 'A quiet harbor' }, { credito: GRATIS })
+  checa('Next film com filme grátis: abre em 15 s e o botão diz grátis', /first film free/i.test(g.texto(g.um(gerarBotao, 'Generate'))))
+  const dois = await montar({ ...IDEIA_GPT, focus: 'idea' })
+  checa('ChatGPT com foco: uma chegada só', dois.log.events.filter(([x]) => /quickstart_studio_ready|next_film_arrived/.test(x)).length === 1)
+  }
+  if (caso('rascunho')) {
+  const { origemDoRascunho } = abrir({ fontes }).m('lib/create/chegadaNaTelaNova2412')
+  checa('origem mexida no rascunho não passa', origemDoRascunho({ episodioDe: 'x', chatgpt: 'hack', objetivo: '<b>', proximoFilme: 'sim' }) === undefined && origemDoRascunho('x') === undefined)
+  checa('origem boa volta igual', JSON.stringify(origemDoRascunho({ serieDe: 'library_video_card' })) === JSON.stringify({ serieDe: 'library_video_card' }))
+  }
+
   // C. As duas páginas usam a mesma leitura.
   const studio = fontes[STUDIO] ?? ler(STUDIO), criar = fontes[CRIAR] ?? ler(CRIAR)
   checa('/studio decide pela leitura nova', studio.includes('chegadaNaTelaNova(searchParams).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
@@ -120,8 +159,13 @@ const MUTANTES = [
   ['origem não segue no pedido', 'episodio', TELA, ' }), origem))', ' }), null))'],
   ['evento do episódio some', 'episodio', TELA, 'void trackEvent(NEXT_EPISODE_GENERATE_EVENT,', 'void (0,'],
   ['chegada do ChatGPT não é contada', 'chatgpt', TELA, "if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready'", "if (false) void trackEvent('chatgpt_quickstart_studio_ready'"],
-  ['filme grátis perde os 15 s', 'gratis', TELA, 'const touched = useRef(Boolean(entry?.resumed) && !doChatGpt)', 'const touched = useRef(Boolean(entry?.resumed))'],
-  ['episódio encolhe na conta grátis', 'episodioGratis', TELA, 'const doChatGpt = Boolean(origem?.chatgpt && !entry?.draftId)', 'const doChatGpt = Boolean(origem && !entry?.draftId)'],
+  ['filme grátis perde os 15 s', 'gratis', TELA, 'const touched = useRef(Boolean(entry?.resumed) && sugerida === null)', 'const touched = useRef(Boolean(entry?.resumed))'],
+  ['visitante do ChatGPT não vê o grátis', 'cadastro', TELA, '(!entry.resumed || sugerida !== null) ? 15', '!entry.resumed ? 15'],
+  ['o cadastro congela a duração', 'cadastro', TELA, 'touched.current = aberta === null', 'touched.current = true'],
+  ['o cadastro perde a origem', 'cadastro', TELA, 'if (saved.origem) setOrigem(saved.origem)', ''],
+  ['Next film não desce para 15 s', 'proximo', REGRA, '(origem?.chatgpt || origem?.proximoFilme)', '(origem?.chatgpt)'],
+  ['origem do rascunho sem conferir', 'rascunho', REGRA, 'return origem ?? undefined', 'return o as OrigemDoFilme'],
+  ['episódio encolhe na conta grátis', 'episodioGratis', REGRA, "duracao && (origem?.chatgpt || origem?.proximoFilme) && !origem.episodioDe ? duracao : null", 'duracao && origem ? duracao : null'],
   ['língua do link vence o texto', 'lingua', TELA, "origem && lingua !== 'auto' && !linguaTocada.current", "false && lingua !== 'auto' && !linguaTocada.current"],
 ]
 let mortos = 0
