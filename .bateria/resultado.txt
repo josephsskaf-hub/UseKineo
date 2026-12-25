@@ -1,0 +1,29 @@
+execucao 51735419612 · tipos success
+
+## RESUMO
+total 53 · verdes 42 · novos 0 · vermelhos nos dois 11 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-library-aba-b-0612.mjs
+test-caixa-unica-0411.mjs
+test-editores-visitante-2611.mjs
+test-caixa-nova-1511.mjs
+test-estilo-filme-ui-2511.mjs
+test-clip-recreate-juntos-1511.mjs
+test-studio-na-moldura-1011.mjs
+test-legenda-e-retomada-1012.mjs
+test-roteiro-na-lingua-0411.mjs
+test-frente-0411.mjs
+test-personagens-falam-tela-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
