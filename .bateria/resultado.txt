@@ -1,0 +1,54 @@
+execucao 51765535246 · tipos success
+
+## RESUMO
+total 61 · verdes 26 · novos 0 · vermelhos nos dois 35 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-k4-despacho-0211.mts
+test-k4-pago-cabe-0211.mts
+test-llm-fallback-2026-09-28.mjs
+test-parser-voice-1510.mjs
+test-primeiro-filme-1310.mjs
+test-regua-35-60-90-1410.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-escritor-de-dialogo-2511.mjs
+test-k4-faixa-teto-0511.mjs
+test-k4-pago-silencio-0211.mts
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-meta95-ideia-1910.mjs
+test-motor-15s-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-k4-gratis-20s-1711.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-fluxo-leva1-3010.mts
+test-k4-narracao-cabe-0111.mts
+test-k4-sujeito-final-0111.mts
+test-modelos-openai-inventario-1410.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-ano-inventado-0211.mts
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-faixa-teto-0511.mjs
+   FALHA roteiro que cabe (#, en) no grátis: sem apara — DIFERE: system #, system #, pedido #, script_written
+
+## AUSENTES
+nenhum
