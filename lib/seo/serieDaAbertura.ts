@@ -23,7 +23,7 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
   ],
   // Quem paga pelo que se assiste de graça.
   reels: [
-    { frase: 'Who pays when you watch something for free.', cena: cena('cao') },
+    { frase: 'Who pays when you watch for free.', cena: cena('cao') },
     { frase: 'Why one ad seems to follow you from app to app.', cena: cena('carro') },
     { frase: 'What a brand really buys when it hires a creator.', cena: cena('rancho') },
   ],
@@ -31,7 +31,7 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
   nichos: [
     { frase: 'The small bank fee most people never notice.', cena: cena('carro') },
     { frase: 'Why a sale price can make you spend more.', cena: cena('rancho') },
-    { frase: 'How a forgotten subscription keeps charging you.', cena: cena('cao') },
+    { frase: 'Why free trials are so easy to forget.', cena: cena('cao') },
   ],
   tiktok: [
     { frase: 'What people used as money before coins.', cena: cena('rancho') },

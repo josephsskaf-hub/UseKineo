@@ -207,6 +207,8 @@ export default function ShortsRpmByNichePage() {
 
         <GoogleCreatorDoor sourcePage="/youtube-shorts-rpm-by-niche" />
 
+        {TOPO5_RPM_ENABLED ? <Topo5RpmHero /> : null}
+
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 12px' }}>
           RPM vs CPM: what actually hits your bank account
         </h2>
@@ -351,10 +353,8 @@ export default function ShortsRpmByNichePage() {
             Pick a niche from the ranking above and generate your first faceless
             Short in about 3–7 minutes. {ft(OFFER, 'Up to 3 watermarked videos every 24 hours, no credit card.', OFFER.copy.headline)}
           </p>
-          <p><OrganicCtaLink href="#rpm-start-a-short" source={CAMPAIGN} placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="rpm-start-a-short" className="cena-vai">Turn this topic into a Short</OrganicCtaLink></p>
+          <p><OrganicCtaLink href="#rpm-start-a-short" source={CAMPAIGN} placement="anchor_mid_page" analyticsEvent="organic_handoff_opened" focusTargetId="rpm-start-a-short" className="cena-vai">Make my first Short</OrganicCtaLink></p>
         </section>
-
-        {TOPO5_RPM_ENABLED ? <Topo5RpmHero /> : null}
 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions

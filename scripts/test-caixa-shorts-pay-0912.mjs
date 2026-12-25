@@ -60,12 +60,13 @@ function verify(replacements = {}) {
   assert.ok(payHtml.includes('name="intent_campaign" value="starter_shorts_pay"'), 'R2 campanha starter_shorts_pay preservada')
   assert.ok(payHtml.includes('"@type":"FAQPage"') && payHtml.includes('"@type":"Article"'), 'R2 JSON-LD preservado')
 
-  // R3: /how-much-do-instagram-reels-pay intocado (não usa shorts-pay-idea-first)
+  // R3: /how-much-do-instagram-reels-pay abre com a primeira tela dela (25/12), sem a marca da página de Shorts
   const reelsHtml = renderToStaticMarkup(React.createElement(load(REELS_PAGE).default))
   assert.equal(reelsHtml.includes('data-kineo="shorts-pay-idea-first"'), false, 'R3 Reels não recebe shorts-pay-idea-first')
+  const reelsForm = reelsHtml.indexOf('<form '), reelsAnswer = reelsHtml.indexOf('Instagram publishes no fixed payout')
   assert.ok(
-    reelsHtml.indexOf('data-kineo="hero-pricing-shortcut"') < reelsHtml.indexOf('<form '),
-    'R3 ordem original de Reels intocada',
+    reelsAnswer > 0 && reelsAnswer < reelsForm && reelsForm < reelsHtml.indexOf('data-kineo="hero-pricing-shortcut"'),
+    'R3 Reels: a resposta curta, a caixa e só depois o preço',
   )
 }
 
@@ -81,7 +82,7 @@ const MUTANTS = [
   ['M1 recoloca See plans acima da caixa -> falha R1', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = false')],
   ['M2 tira a abertura com a frase pronta -> falha R1', sub('components/seo/AberturasDeBusca.tsx', '<TopicGeneratorForm {...form} desenha={caixa => <AberturaDaPagina {...tela} caixa={caixa} />} />', '<TopicGeneratorForm {...form} />')],
   ['M3 quebra action do fluxo escrever-antes-do-login -> falha R2', sub(FORM, "reviewInStudio ? '/api/citations/film-entry'", "reviewInStudio ? '/broken'")],
-  ['M4 aplica mudança em Instagram Reels -> falha R3', sub(HERO, "const formFirst = pageKey === 'howMuchDoYoutubeShortsPay'", 'const formFirst = true')],
+  ['M4 tira a resposta curta da primeira tela de Instagram Reels -> falha R3', sub(REELS_PAGE, 'resposta="Instagram publishes no fixed payout', 'resposta="Read below')],
   ['M5 apaga rótulo da caixa -> falha R1', sub(PAY_PAGE, "label: 'Make your Short from one sentence'", "label: 'Other'")],
   ['M6 tira modo obrigatório -> falha R2', sub(PAY_PAGE, '      scriptMode="ai"\n', '')],
 ]

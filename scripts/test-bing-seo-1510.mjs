@@ -51,7 +51,6 @@ function mundo(rep = {}) {
   const mocks = {
     ...Object.fromEntries(ui.map((n) => [`components/${n}.tsx`, { __esModule: true, default: plain(n) }])),
     'components/OrganicCtaLink.tsx': { __esModule: true, default: ({ children, source: _s, placement: _p, analyticsEvent: _a, focusTargetId: _f, ...props }) => React.createElement('a', props, children) },
-    'app/youtube-shorts-from-topic/TopicGeneratorForm.tsx': { __esModule: true, default: plain('TopicGeneratorForm') },
     'app/text-to-video-shorts/TextToVideoIntentForm.tsx': { __esModule: true, default: plain('TextToVideoIntentForm') },
     'app/examples/ExampleVideoPlayer.tsx': { __esModule: true, default: plain('ExampleVideoPlayer') },
     'app/can-you-monetize-ai-videos/OriginalityRecipeBuilder.tsx': { __esModule: true, default: plain('OriginalityRecipeBuilder') },
@@ -310,8 +309,10 @@ async function verificar(rep = {}) {
     const { vis } = faqConfere('monetize', html, 'Does YouTube pay for AI-generated videos?')
     const a = M.monetizationAnswer1510()
     ok(a.summary.length === 3 && a.summary.every((l) => vis.includes(norm(l))), 'monetize: resposta em 3 frases visível')
-    const at = html.indexOf('data-kineo="bing-seo-1510-answer"'), h1 = html.indexOf('</h1>')
-    ok(at > h1 && h1 > 0 && at - h1 < 200, 'monetize: a resposta vem logo depois do H1')
+    // Desde 25/12 o H1 mora na primeira tela com a resposta curta; a resposta em 3 frases é o primeiro bloco do artigo.
+    const at = html.indexOf('data-kineo="bing-seo-1510-answer"'), h1 = html.indexOf('</h1>'), corpo = html.indexOf('cena-corpo"')
+    ok(h1 > 0 && /^<\/h1><p class="cena-lead">Yes, it can\./.test(html.slice(h1)), 'monetize: a resposta curta vem logo depois do H1')
+    ok(corpo > h1 && at > corpo && at - corpo < 500 && !/<h2/.test(html.slice(corpo, at)), 'monetize: a resposta em 3 frases abre o artigo')
     ok(/inauthentic content/.test(vis) && /mass-produced/.test(vis), 'monetize: cita a regra "inauthentic content" (produção em massa)')
     ok(/can guarantee monetization/.test(vis) && !/\bwill (?:get|be) monetized\b|guaranteed monetization/i.test(vis), 'monetize: nenhuma promessa de monetização')
     ok(a.does.every((d) => vis.includes(norm(d))) && a.doesNot.every((d) => vis.includes(norm(d))), 'monetize: o que a Kineo faz e o que não faz, visíveis')
@@ -493,7 +494,7 @@ const MUTANTES = homeOnly ? HOME_MUTANTES : [
   ['description do monetize curta', () => trocar(MOD, "'Yes, if the channel is in the Partner Program and the video is original. YouTube does not pay for mass-produced, templated AI content. Official rules, dated.'", "'Yes, with rules.'")],
   ['meta do Seedance some (volta a padrão de 248)', () => trocar('lib/growth/enginePageCatalog.ts', '    metaDescription: `Seedance 1.5 in Kineo:', '    metaDescriptionX: `Seedance 1.5 in Kineo:')],
   ['alt vazio volta no Trending', () => trocar('components/TrendingRow.tsx', 'alt={posterAlt1510(video)}', 'alt=""')],
-  ['FAQ visível perde a pergunta do Bing', () => { const nl = NL(MONETIZE); return trocar(MONETIZE, `{QA.map((item, i) => (${nl}            <section key={i}`, `{QA.slice(1).map((item, i) => (${nl}            <section key={i}`) }],
+  ['FAQ visível perde a pergunta do Bing', () => trocar(MONETIZE, '{QA.map((item) => <Dobra', '{QA.slice(1).map((item) => <Dobra')],
   ['preço digitado no módulo', () => trocar(MOD, 'On Kineo a finished 60-second Short costs ${a.cheapest.c60} credits on', 'On Kineo a finished 60-second Short costs 35 credits on')],
   ['description do text-to-video longa demais com a oferta ligada', () => trocar(MOD, 'Turn a topic or script into a finished YouTube Short with narration and captions in Kineo. Trial:', 'Turn a topic or script into a finished and fully edited vertical YouTube Short with narration and captions in Kineo. Trial:')],
   ['fonte não oficial e sem data', () => { const nl = NL(MOD); return trocar(MOD, `url: 'https://www.revid.ai/pricing',${nl}`, `url: 'http://revid.example/pricing',${nl}`) }],
