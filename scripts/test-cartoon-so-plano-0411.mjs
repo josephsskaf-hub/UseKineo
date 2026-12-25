@@ -27,6 +27,7 @@ function carregador({ mocks = {}, mutar = {}, globais = {} } = {}) {
     if (Object.hasOwn(mocks, nome)) return mocks[nome]
     if (nome === 'react') return React
     if (nome === '@/components/billing/BuyCreditsEntry') return { __esModule: true, default: () => null } // KINEO-ASSINANTE-COMPRA-SEMPRE-1211 — o "Buy credits" tem guardião próprio
+    if (nome === '@/components/pricing/usePrimeiroMes') return { __esModule: true, usePrimeiroMes: () => false } // o preço do primeiro mês tem guardião próprio (test-primeiro-mes-nas-telas-2512); aqui só a tela do desenho
     if (nome === '@/components/billing/SubscriberUpgradeNudge') return { __esModule: true, default: () => null } // KINEO-RECARGA-DESENHO-1211 — o aviso do assinante (react-dom/portal) tem guardião próprio; aqui só a tela do desenho
     if (nome === 'node:crypto' || nome === 'crypto') return require('node:crypto')
     let f = nome.startsWith('@/') ? path.join(ROOT, nome.slice(2)) : nome.startsWith('.') ? path.resolve(pai, nome) : ['app/', 'lib/', 'components/'].some((p) => nome.startsWith(p)) ? path.join(ROOT, nome) : null
