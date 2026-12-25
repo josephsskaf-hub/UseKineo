@@ -17,6 +17,7 @@
 //     suporte: a linha embaixo do botão leva ao bloco Business do /pricing (BUSINESS_SWITCH_HREF), onde a troca
 //     self-serve mostra a diferença de preço e os créditos antes de confirmar.
 import type { Metadata } from 'next'
+import { PINTURA_DA_CASA_CSS } from '@/components/seo/pinturaDaCasa'
 import Link from 'next/link'
 import { KineoBrandIcon } from '@/components/KineoBolt'
 import {
@@ -139,14 +140,14 @@ export default function BusinessPage() {
   const dfyTiers = DFY_SERVICE_FACT.tiers
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: CSS + PINTURA_DA_CASA_CSS }} />
       <nav className="kbz-nav" aria-label="Kineo">
         <div className="kbz-nav-in">
           <Link href="/" className="kbz-brand"><KineoBrandIcon size={30} />Kineo</Link>
           <Link href="/pricing" className="kbz-back">All plans</Link>
         </div>
       </nav>
-      <main className="kbz" data-kineo="business-84">
+      <main className="kbz" data-pintura="casa" data-kineo="business-84">
         <header className="kbz-hero">
           <div className="kbz-eyebrow">Kineo Business · product video ads</div>
           <h1>Turn one product photo into a ready video ad</h1>
