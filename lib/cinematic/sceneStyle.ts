@@ -96,6 +96,45 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   ...(regrasDeLinguaLigadas() ? [ESTILO_CIRILICO_1311] : []),
   ...(ESTILO_BLOCOS_2412 === 'public' ? PEDE_BLOCOS_2412 : []), // KINEO-ESTILO-BLOCOS-2412 — "a Roblox character", "blocky town", "personajes de bloque"
 ]
+// ═══ ESTILO-DE-OUTRA-COISA-2512 — "synced animated subtitles" pede legenda animada, não um filme em desenho. Em 25/12 um pedido de imagem realista citava a legenda
+// animada, e a primeira cena nasceu em desenho: a palavra "animated" da legenda decidiu o filme inteiro. Texto que vem de outro chat quase sempre descreve a legenda.
+// Aqui sai do texto, só para a leitura do estilo, a janela em que "animado" fala da legenda, da passagem de cena ou do movimento de câmera. Lista fechada e curta de propósito:
+// letreiro, título e logo ficam de fora, porque às vezes são o próprio filme ("logo animation in neon colors"). Na dúvida nada muda. A janela nunca atravessa a linha: em
+// "Style: animated" e, na linha de baixo, "Subtitles: yes", quem é animado é o filme.
+/** 'off' = a leitura de antes, byte a byte. */
+export const ESTILO_DE_OUTRA_COISA_2512: 'off' | 'public' = 'public'
+const JANELAS_DE_OUTRA_COISA_2512: readonly RegExp[] = (() => {
+  const _ = String.raw`[ \t]+`, D = String.raw`(?![\p{L}\p{N}])`, A = String.raw`(?<![\p{L}\p{N}])`
+  const LEGENDA = String.raw`(?:closed[ \t]+captions?|sub-?titles?|captions?|lower[- ]thirds?|end[ \t]+(?:cards?|screens?)|call[- ]to[- ]action|cta)`
+  const JEITO = String.raw`(?:synchroni[sz]ed|synced|karaoke(?:[- ]style)?|tiktok[- ]style|dynamic|bold|big|large|small|on[- ]?screen|word[- ]by[- ]word|kinetic|pop[- ]?up|colou?rful|yellow|white|modern|clean|smooth|burned[- ]in|highlighted|stylish|elegant)`
+  /** Quem é animado é o filme: "Style: animated", "make it animated", "everything is animated". */
+  const NAO_E_O_FILME_ANTES = String.raw`(?<!(?:styles?|looks?|visuals?|genre|format|type|mode|aesthetic)[ \t]*[:=–-][ \t]*(?:[\p{L}\p{N}-]+[ \t]+){0,3})(?<!(?:it|be|is|are|being|fully|all|everything)[ \t]+)`
+  /** "animated caption video", "animated captions of a cat", "animated Subtitles: yes" (campo de um pedido em lista). */
+  const NAO_E_O_FILME_DEPOIS = String.raw`(?![ \t]*[:=])(?![ \t]+(?:of|messages?|stor(?:y|ies)|videos?|films?|movies?|shorts?|series|episodes?|cartoons?|adventures?|styles?|art|games?|worlds?|characters?|reels?|clips?|ads?|2d|3d)${D})`
+  return [
+    // en: "animated subtitles", "animated and synchronized captions", "caption animation", "animation on the captions", "captions should be animated", "captions animated word by word"
+    String.raw`${A}${NAO_E_O_FILME_ANTES}animated(?:${_}and)?${_}(?:(?:${JEITO}|english)(?:,?[ \t]+and[ \t]+|,?[ \t]+)){0,4}${LEGENDA}${D}${NAO_E_O_FILME_DEPOIS}`,
+    String.raw`${A}${LEGENDA}${_}animations?${D}${NAO_E_O_FILME_DEPOIS}`,
+    String.raw`${A}animations?${_}(?:of|for|on|in)${_}(?:(?:the|my|our|your|all)${_})?(?:${JEITO}${_}){0,2}${LEGENDA}${D}`,
+    String.raw`${A}${LEGENDA}${_}(?:that${_})?(?:are|is|should${_}be|must${_}be|to${_}be)${_}(?:fully${_})?animated${D}(?!${_}(?:characters?|stor(?:y|ies)|films?|videos?|2d|3d)${D})`,
+    String.raw`${A}(?:sub-?titles?|captions?)[ \t]*[:(][ \t]*(?:${JEITO},[ \t]*){0,3}animated(?=[ \t]*(?:[.,;)\n]|$))`,
+    String.raw`${A}(?:sub-?titles?|captions?)${_}animated${_}(?:word|line|letter)${D}`,
+    // en: a passagem de cena e o movimento de câmera
+    String.raw`${A}${NAO_E_O_FILME_ANTES}animated${_}(?:scene${_})?transitions${D}(?![ \t]*[:=])(?!${_}(?:of|between|from|to|into)${D})`,
+    String.raw`${A}animated${_}camera${_}(?:moves?|movements?|motions?|zooms?|work)${D}`,
+    // pt, es: "animação nas legendas", "legendas com animação", "animación en los subtítulos"
+    String.raw`${A}anima(?:ção|ções|cao|coes|ción|cion|ciones)${_}(?:de|das|dos|nas|en|para)${_}(?:(?:los|as)${_})?(?:legendas|subt[íi]tulos)${D}`,
+    String.raw`${A}(?:legendas|subt[íi]tulos)${_}(?:com|con)${_}anima(?:ção|ções|cao|coes|ción|cion|ciones)${D}(?!${_}(?:[23]d|infantil|em|en|de|do|del|da)${D})`,
+    // de, ru
+    String.raw`${A}Untertitel${_}(?:sind${_}|dynamisch${_})?animiert${D}`,
+    String.raw`${A}анимаци[а-яё]{1,3}${_}субтитров${D}`,
+  ].map((p) => new RegExp(p, 'giu'))
+})()
+/** O texto sem as janelas em que "animado" não fala do filme. Sem nenhuma delas: o mesmo texto. */
+export function semEstiloDeOutraCoisa2512(texto: string, modo: 'off' | 'public' = ESTILO_DE_OUTRA_COISA_2512): string {
+  return modo === 'public' ? JANELAS_DE_OUTRA_COISA_2512.reduce((t, re) => t.replace(re, ' '), texto) : texto
+}
+
 // ═══ KINEO-ROMANCE-ADULTO-2026-10-13 — menção NEGADA não pede o look ═══
 // d.hein.0 (13/10, Seedance 1.5, romance de adultos): "no logo animation" casou `animation` e o filme inteiro saiu [KINEO-ROMANCE-ADULTO-2026-10-13]
 // "stylized 3D animated film look" — com "young couple", rostos de criança num romance. A janela do negador ("no", [KINEO-ROMANCE-ADULTO-2026-10-13]
@@ -113,7 +152,7 @@ const JANELA_NEGADA_RE = new RegExp(String.raw`(?<![\p{L}\p{N}])${NEGADOR_DE_EST
 const NEGADO_CJK_ANTES_0312 = new RegExp(String.raw`(?:不要|不用|不需要|无(?![论比])|無(?![論比])|没有|沒有|非(?!常)|不是)[^\n，。、,.!?！？;；而但却卻]{0,8}${DESENHO_CJK_0312}`, 'gu')
 const NEGADO_CJK_DEPOIS_0312 = new RegExp(String.raw`${DESENHO_CJK_0312}[^\n，。、,.!?！？;；]{0,2}?(?:は不要|はなし|なし|ではない|じゃない|ではなく|じゃなく|없이|아닌|아니)`, 'gu')
 export function semEstiloNegado(text: string | null | undefined): string { // KINEO-ROMANCE-ADULTO-2026-10-13
-  const src = (text ?? '').replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
+  const src = semEstiloDeOutraCoisa2512(text ?? '') /* ESTILO-DE-OUTRA-COISA-2512: "animated subtitles" não pede desenho */.replace(NEGADO_CJK_ANTES_0312, ' ').replace(NEGADO_CJK_DEPOIS_0312, ' ') // KINEO-ROTEIRO-LIMPO-0312 — era: text ?? '' // KINEO-ROMANCE-ADULTO-2026-10-13
   return semListaNegada2412(src, (trecho) => ESTILO_NA_JANELA.some((re) => re.test(trecho))) /* KINEO-ESTILO-BLOCOS-2412: "NOT a slideshow, cartoon or animated illustration" */.replace(JANELA_NEGADA_RE, (janela: string) => (ESTILO_NA_JANELA.some((re) => re.test(janela)) ? ' ' : janela)) // KINEO-ROMANCE-ADULTO-2026-10-13
 } // KINEO-ROMANCE-ADULTO-2026-10-13
 /** O texto pede desenho/animação (qualquer língua da casa)? */
