@@ -173,7 +173,9 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   const titulo = isChatGpt ? (c.firstFilmFree ? 'Paste your ChatGPT script — your first 15s film is free' : 'Paste your ChatGPT script') : 'What do you want to make?'
   const longe = c.texto.length > c.limiteMax * .8
   const frases = roteiro ? frasesDoTexto(c.texto) : []
-  const primeira = pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+  // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
+  const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe)
+  const primeira = episodio && c.anterior ? { video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
@@ -186,6 +188,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     {roteiro && <Cartas rotulo={t('Scene')} cartas={cartasDoTexto(frases, [...(daCena && !pronta ? [] : [cena]), ...CENAS.filter(x => x !== cena)], primeira)} legenda={t('Example images. Your film gets its own.')} />}
     <section className="fa-coluna" aria-labelledby="fa-titulo">
       <h1 id="fa-titulo" className={roteiro ? 'fa-leitor' : 'fa-pergunta'}>{t(roteiro ? 'Your script' : titulo)}</h1>
+      {roteiro && episodio && <p className="fa-suave" data-episodio="">{t('Next episode')}{c.anterior ? <> · <bdi>{c.anterior.titulo}</bdi></> : null}</p>}
       {roteiro ? campo : <CaixaDaIdeia campo={c.caixa} falta={falta} pe={<>
         <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
         <Vai data-testid="fluxo-ideia-segue" onClick={() => pedir(c.caixa.current?.value ?? c.texto)}>{t(gratis && !c.checkingAccount ? 'First film free' : 'Generate video')}</Vai>

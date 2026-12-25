@@ -29,6 +29,7 @@ import { campanhaDaCaixa, motorDaCaixa } from '@/lib/growth/studioSimples' // KI
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-ENTRADAS-TELA-NOVA-1011
 import { effectTemplateHref, cartoonArrivalSupported, destinoDaChegada, filmParamsSupported, queryDaChegada } from '@/lib/create/entry' // KINEO-ENTRADAS-TELA-NOVA-1011 · KINEO-ENTRADAS-CARTOES-1011: ads/cartoon
 import { recordCreateEntryLegacyRedirect } from '@/lib/create/legacyRedirectEvent' // CREATE-ENTRY-REDIRECTED-LEGACY-1012
+import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import AbaComChegada from './AbaComChegada' // KINEO-ENTRADAS-CARTOES-1011
 import StudioIdeaArrival from '@/components/StudioIdeaArrival' // KINEO-ENTRADAS-TELA-NOVA-1011
 import ClipNaMoldura from '@/components/create/ClipNaMoldura' // KINEO-CLIP-NA-MOLDURA-1011
@@ -79,7 +80,9 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
     }
     return <ClipNaMoldura measurementActor={u?.id ?? null} showRecreate={recreateVisible(u?.email)} />
   }
-  const arrival = { ...searchParams }
+  // TELA-ANTIGA-SAI-2412 — a mesma leitura do /studio: o que ele manda para cá é aceito aqui.
+  const chegada = params.tab === 'film' && publicEditor('film') ? chegadaNaTelaNova(searchParams) : null
+  const arrival = { ...(chegada?.limpos ?? searchParams) }
   if ((params.tab === 'cartoon' || params.tab === 'film') && arrival.resume === '1' && arrival.volta === undefined && validFilmDraftId(arrival.draft)) {
     delete arrival.resume
     delete arrival.draft
@@ -136,6 +139,12 @@ export default async function Page({ params, searchParams = {} }: { params: { ta
       const trusted = !authError || authError.name === 'AuthSessionMissingError'
       const entry: FilmEntry = filmEntry(searchParams, !loggedIn, trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null)
       entry.text = watchExampleText(entry.text, searchParams.example, 'film')
+      if (chegada?.origem) entry.origem = chegada.origem
+      // O episódio nasce no estilo do filme de onde continua, mesmo quando o link é antigo e não diz qual.
+      if (user && loggedIn && entry.origem?.episodioDe && !entry.look) {
+        const { lookForEpisode } = await import('@/lib/library/episodeLookServer')
+        entry.look = await lookForEpisode(supabase, user.id, entry.origem.episodioDe)
+      }
       if (user && loggedIn && entry.draftId && cookies().get(HOME_FILM_CALLBACK_COOKIE)?.value === entry.draftId + '.' + user.id) {
         entry.homeDraftCallbackOwner = user.id
       }
