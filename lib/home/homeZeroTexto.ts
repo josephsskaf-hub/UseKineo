@@ -58,7 +58,10 @@ export const TEXTO_ZERO: Readonly<Record<string, readonly [es: string, de: strin
   Billing: ['Facturación', 'Abrechnung', 'Facturation', 'Fatturazione'],
   'film a month': ['película al mes', 'Film im Monat', 'film par mois', 'film al mese'],
   'films a month': ['películas al mes', 'Filme im Monat', 'films par mois', 'film al mese'],
-  'or {n} Shorts of {s} s': ['o {n} Shorts de {s} s', 'oder {n} Shorts mit {s} s', 'ou {n} Shorts de {s} s', 'o {n} Short da {s} s'],
+  'Film length': ['Duración de la película', 'Filmlänge', 'Durée du film', 'Durata del film'],
+  '{s} s': ['{s} s', '{s} s', '{s} s', '{s} s'],
+  '{s} seconds, {n} credits each': ['{s} segundos, {n} créditos cada una', 'je {s} Sekunden, {n} Credits', '{s} secondes, {n} crédits chacun', '{s} secondi, {n} crediti ciascuno'],
+  '{s} seconds, {n} credits': ['{s} segundos, {n} créditos', '{s} Sekunden, {n} Credits', '{s} secondes, {n} crédits', '{s} secondi, {n} crediti'],
   '/year': ['/año', '/Jahr', '/an', '/anno'],
   'For your first AI videos.': ['Para tus primeros videos con IA.', 'Für deine ersten KI-Videos.', 'Pour vos premières vidéos IA.', 'Per i tuoi primi video IA.'],
   'For creators who post every week.': ['Para quienes publican cada semana.', 'Für alle, die jede Woche posten.', 'Pour ceux qui publient chaque semaine.', 'Per chi pubblica ogni settimana.'],
@@ -67,7 +70,7 @@ export const TEXTO_ZERO: Readonly<Record<string, readonly [es: string, de: strin
   'Select Starter': ['Elegir Starter', 'Starter wählen', 'Choisir Starter', 'Scegli Starter'],
   'Get Creator': ['Elegir Creator', 'Creator wählen', 'Choisir Creator', 'Scegli Creator'],
   'Select Studio': ['Elegir Studio', 'Studio wählen', 'Choisir Studio', 'Scegli Studio'],
-  'Standard 60 s films, using the credits of each month. Cancel anytime.': ['Películas estándar de 60 s, con los créditos de cada mes. Cancela cuando quieras.', 'Standardfilme mit 60 s, mit den Credits des Monats. Jederzeit kündbar.', 'Films standard de 60 s, avec les crédits du mois. Annulez à tout moment.', 'Film standard da 60 s, con i crediti di ogni mese. Annulla quando vuoi.'],
+  'Standard films, using the credits of each month. Cancel anytime.': ['Películas estándar, con los créditos de cada mes. Cancela cuando quieras.', 'Standardfilme, mit den Credits des Monats. Jederzeit kündbar.', 'Films standard, avec les crédits du mois. Annulez à tout moment.', 'Film standard, con i crediti del mese. Annulla quando vuoi.'],
 }
 const COLUNA: Readonly<Record<string, number>> = { es: 0, de: 1, fr: 2, it: 3 }
 
