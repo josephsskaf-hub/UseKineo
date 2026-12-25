@@ -137,6 +137,9 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const paga = m.conta(20, 'US', { signup_utm_source: 'chatgpt' }), gratis = m.conta(1, 'DE', { signup_referrer: 'https://www.bing.com/' }), vencido = m.conta(40, 'US', { plan_expires_at: em(1) })
   m.filme(paga, 19, 9); m.filme(gratis, 0, 6); m.evento(paga, 'pricing_view', 18); m.evento(paga, 'checkout_started', 18, '11:30'); m.pagar(paga, 3, 1500)
   m.pagar(vencido, 39, 2900, 'pro')
+  // CARTAO-RECUSADO-2512 — renovação recusada depois do último pagamento sai da conta; recusa que foi paga depois não.
+  const recusado = m.conta(70, 'BR', { plan: 'basic' }), acertou = m.conta(75, 'BR', { plan: 'starter' })
+  m.pagar(recusado, 66, 1900, 'basic'); m.evento(recusado, 'subscription_access_held_during_dunning', 5); m.pagar(acertou, 70, 900); m.evento(acertou, 'subscription_access_held_during_dunning', 40); m.pagar(acertou, 38, 900)
   const casa = m.conta(2, 'US', { email: CASA }); m.pagar(casa, 2, 9900, 'pro'); m.filme(casa, 1, 2)
   m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' })
   for (let i = 0; i < 2300; i++) m.conta(i % 25, i % 2 ? 'IN' : 'BR') // passa de duas páginas de mil
@@ -172,7 +175,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 15, assinantes: 1, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa e plano vencido fora')
+  igual(lido.dinheiro, { mensal: 24, assinantes: 2, recusados: 1, mensalRecusado: 19, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora')
   const { semanas, ...caminhoLido } = lido.caminho
   igual([semanas.length, semanas.reduce((t, s) => t + s.vendas, 0) > 0], [8, true], 'oito semanas completas saem da mesma leitura do caminho')
   igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')

@@ -234,9 +234,10 @@ export default function Painel() {
         <div>
           <div className="pn-nums">
             <div><b>{d ? `US$ ${n(d.mensal)}` : <Vazio bloco={dinheiro} />}</b><span>por mês</span></div>
-            <div><b>{d ? n(d.assinantes) : <Vazio bloco={dinheiro} />}</b><span>{d?.assinantes === 1 ? 'assinante' : 'assinantes'}</span></div>
+            <div><b>{d ? n(d.assinantes) : <Vazio bloco={dinheiro} />}</b><span>{d?.assinantes === 1 ? 'assinante em dia' : 'assinantes em dia'}</span></div>
             <div><b>{dias.dados ? n(dias.dados.dias.reduce((t, x) => t + x.contas, 0)) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span></div>
           </div>
+          {Boolean(d?.recusados) && <p className="pn-nota" data-recusados={d!.recusados}>{n(d!.recusados!)} com o cartão recusado na renovação ficam fora da conta: US$ {n(d!.mensalRecusado ?? 0)} por mês.</p>}
           <div className="pn-meta">
             <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
             <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>
