@@ -253,7 +253,7 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
     filmesProntos(db, ids).then(lista => { const n = new Map<string, number>(); for (const f of lista) if (f.user_id) n.set(f.user_id, (n.get(f.user_id) ?? 0) + 1); return n }).catch(() => null),
   ])
   const perfis = lidos.flatMap(l => l.data ?? []).flatMap((p): PerfilDaUltima[] => (p.email
-    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }), assinante: isPayingPlan(p.plan), nossa: isInternalEmail(p.email) }] : []))
+    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, origem: acquisitionSource({ utmSource: p.signup_utm_source, legacyUtmSource: p.utm_source, referrer: p.signup_referrer }), assinante: isPayingPlan(p.plan), nossa: isInternalEmail(p.email) || /@usekineo\.com$/i.test(p.email) }] : []))
   return montarUltimas(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
 }
 

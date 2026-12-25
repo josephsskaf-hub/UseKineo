@@ -47,7 +47,7 @@ function provar(trocas = {}) {
   igual(montarUltimas(AGORA, { sinais: Array.from({ length: 60 }, (_, i) => s('c' + i, 'a', '/', 10 + i)), avisos: [], perfis: Array.from({ length: 60 }, (_, i) => perfil('c' + i)), filmes: null }).contas.length, 40, 'no máximo quarenta linhas')
 
   const f = a => trocas[a] ?? ler(a)
-  igual([/lerUltimas\(db: SupabaseClient[\s\S]{0,700}\.not\('user_id', 'is', null\)/.test(f(LEITURA)), /nossa: isInternalEmail\(p\.email\)/.test(f(LEITURA)), f(LEITURA).includes('ultimas: db => lerUltimas(db)')], [true, true, true], 'a leitura traz só quem tem conta e marca as nossas')
+  igual([/lerUltimas\(db: SupabaseClient[\s\S]{0,700}\.not\('user_id', 'is', null\)/.test(f(LEITURA)), f(LEITURA).includes("nossa: isInternalEmail(p.email) || /@usekineo\\.com$/i.test(p.email)"), f(LEITURA).includes('ultimas: db => lerUltimas(db)')], [true, true, true], 'a leitura traz só quem tem conta e marca as nossas')
   igual(f(BLOCO).includes("COM_PESSOAS: NomeDoBloco[] = ['pessoas', 'agora', 'ultimas']"), true, 'a lista com e-mail nunca fica guardada no navegador')
   igual([f(PAINEL).includes("useBloco('ultimas', ULTIMAS_CADA_MS)"), f(PAINEL).includes('<Ultimas q={ultimas.dados} />'), f(TELA).includes("c.online ? 'online'")], [true, true, true], 'o quadro está na tela e diz quem está online')
   return erros

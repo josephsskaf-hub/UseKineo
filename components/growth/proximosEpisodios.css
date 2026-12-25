@@ -1,0 +1,21 @@
+/* SERIE-NO-PRONTO-2512 — os próximos episódios, na mesma coluna da oferta do filme pronto. */
+.pe-serie { width:100%; max-width:640px; margin:44px 0 0; --pe-tinta:var(--ink,var(--text)); --pe-suave:var(--soft,var(--muted2)); --pe-cor:var(--luz,var(--accent)); text-align:start; }
+main .pe-serie h2 { margin:0 0 14px; color:var(--pe-tinta); font-family:inherit; font-size:clamp(26px,2.6vw,38px); font-weight:600; line-height:1.12; letter-spacing:-.035em; }
+.pe-serie ol { list-style:none; margin:0; padding:0; }
+.pe-serie li { border-top:1px solid rgba(255,255,255,.14); }
+.pe-serie li:last-child { border-bottom:1px solid rgba(255,255,255,.14); }
+.pe-serie li a { position:relative; display:block; padding:15px 46px 16px 0; color:var(--pe-tinta); text-decoration:none; }
+.pe-serie li a::after { content:'→'; position:absolute; inset-inline-end:6px; top:50%; translate:0 -50%; color:var(--pe-cor); font-size:21px; transition:transform .2s; }
+[dir=rtl] .pe-serie li a { padding:15px 0 16px 46px; }
+[dir=rtl] .pe-serie li a::after { content:'←'; }
+.pe-serie small { display:block; margin-bottom:3px; color:var(--pe-suave); font-size:15px; font-weight:500; }
+.pe-serie b { display:block; font-size:19px; font-weight:550; line-height:1.35; letter-spacing:-.015em; text-wrap:pretty; }
+.pe-serie li a:hover b { color:var(--pe-cor); }
+.pe-serie li a:hover::after { transform:translateX(4px); }
+[dir=rtl] .pe-serie li a:hover::after { transform:translateX(-4px); }
+.pe-serie p { margin:6px 0 0; }
+.pe-serie p a { display:inline-flex; align-items:center; min-height:48px; color:var(--pe-suave); font-size:16px; font-weight:600; text-decoration:underline; text-underline-offset:5px; }
+.pe-serie p a:hover { color:var(--pe-tinta); }
+.pe-serie a:focus-visible { outline:2px solid var(--pe-cor); outline-offset:3px; border-radius:6px; }
+@media (max-width:860px) { .pe-serie { margin-top:36px; } .pe-serie b { font-size:17px; } }
+@media (prefers-reduced-motion:reduce) { .pe-serie li a::after { transition:none; } }
