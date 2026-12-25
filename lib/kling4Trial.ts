@@ -405,7 +405,7 @@ class Kling4TrialPreflightError extends Error {}
 export class Kling4TrialRefusedError extends Error {
   constructor(readonly status: number) { super(`kling4_http_${status}`) }
 }
-type NetworkDeps = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void }
+type NetworkDeps = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void; onRecusa?: (status: number, corpo: string, model: string) => void } // onRecusa: KINEO-SALDO-GUARDA-FILME-2512
 
 /** Exactly one POST. No status GET, rendering wait or provider retry. */
 export async function submitKling4TrialVideo(
@@ -419,6 +419,7 @@ export async function submitKling4TrialVideo(
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(input), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
+  if (!response.ok && response.status >= 400 && response.status < 500 && deps.onRecusa) deps.onRecusa(response.status, await response.text().catch(() => ''), model)
   if (!response.ok) throw response.status >= 400 && response.status < 500 ? new Kling4TrialRefusedError(response.status) : new Error(`kling4_http_${response.status}`) // KINEO-K4-DEVOLUCAO-1111 — 5xx/timeout seguem ambíguos (a fal pode ter aceitado)
   const receipt = await response.json() as { request_id?: unknown }
   const requestId = typeof receipt.request_id === 'string' ? receipt.request_id.trim() : ''
