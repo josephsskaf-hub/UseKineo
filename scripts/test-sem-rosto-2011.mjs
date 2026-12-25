@@ -25,7 +25,7 @@ const DE_COSTAS = /seen from behind|silhouette|from behind|faceless|no face/i
 let STATS = null
 
 function mundo(over = {}) {
-  const load = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (over[rel] ?? text) })
+  const load = createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (over[rel] ?? (rel.endsWith('textoSemRosto2512.ts') ? text.replace("ModoTextoSemRosto2512 = 'public'", "ModoTextoSemRosto2512 = 'off'") : text)) }) // KINEO-TEXTO-SEM-ROSTO-2512 — o contrato de 20/11 (cena byte a byte) roda com o conserto do texto desligado; ligado: scripts/test-texto-sem-rosto-2512.mjs
   return {
     parse: load('@/lib/scriptParser.ts').parseUserScript,
     Q: load('@/lib/kling4QuatroPlanos.ts'), C: load('@/lib/cinematic/cenaKling4.ts'), K: load('@/lib/kling4Trial.ts'),
