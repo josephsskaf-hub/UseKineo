@@ -96,9 +96,9 @@ function checkTrial(t) {
   return {
     prop: t.includes('export default function TrialActiveBanner({ userKey, reserve = false }: { userKey: string; reserve?: boolean })'),
     dispensa: t.includes("if (window.localStorage.getItem(dismissKey) === '1') { setSettled(true); return }"),
-    resposta: /if \(cancelled\) return\n\s*setSettled\(true\)[^\n]*\n\s*const trial = data\.trial/.test(t),
-    falha: /Falha de rede não vira upsell[^\n]*\n\s*if \(!cancelled\) setSettled\(true\)/.test(t),
-    so: /if \(reserve && !settled\) \{\n\s*return \(\n\s*<div\n\s*aria-hidden="true"\n\s*data-trial-banner-reserve="1"/.test(t),
+    resposta: t.includes('if (vivo) { setOpen(filmeGratisNaCaixa(conta)); setSettled(true) }'),
+    falha: t.includes('.catch(() => { if (vivo) setSettled(true) })'),
+    so: /return reserve && !settled \? <div aria-hidden="true" data-trial-banner-reserve="1" className="[^"]*" \/> : null/.test(t),
   }
 }
 const tb = checkTrial(src.TRIAL)
@@ -106,7 +106,7 @@ ok(tb.prop, '(5) TrialActiveBanner aceita `reserve` (padrão false: nenhuma outr
 ok(tb.dispensa && tb.resposta && tb.falha, '(5) a reserva sai na dispensa, na 1ª resposta e na falha do /api/credits')
 ok(tb.so, '(5) a reserva só existe com reserve && !settled, vazia e aria-hidden')
 ok(src.LAYOUT.includes("trial_ends_at, trial_credits_used, trial_credits_granted') // KINEO-STUDIO-CLS-2026-10-13")
-  && src.LAYOUT.includes('<TrialActiveBanner userKey={user.id.slice(0, 8)} reserve={trialBannerReserveExpected(profile as Parameters<typeof trialBannerReserveExpected>[0])} />'),
+  && src.LAYOUT.includes('<TrialActiveBanner userKey={user.id.slice(0, 8)} reserve={videosCount === 0 && trialBannerReserveExpected(profile as Parameters<typeof trialBannerReserveExpected>[0])} />'), // 25/12: a linha só existe para quem não fez nenhum filme
 '(5) o layout lê as 3 colunas do trial e passa a reserva decidida no servidor')
 
 const NOW = Date.parse('2026-10-13T12:00:00Z')
@@ -216,7 +216,7 @@ mut('faixa de região volta a esperar com null', src.REGION,
   'if (firstFilmOffer === undefined) return <RegionStripReserve />', 'if (firstFilmOffer === undefined) return null',
   (t) => checkRegion(t).espera)
 mut('reserva do trial nunca sai na falha', src.TRIAL,
-  'if (!cancelled) setSettled(true)', '',
+  '.catch(() => { if (vivo) setSettled(true) })', '.catch(() => undefined)',
   (t) => checkTrial(t).falha)
 mut('equação sem os presentes', src.LIVE, 'lg.bonus + gifts.total + lg.bought', 'lg.bonus + lg.bought', (t) => checkLive(t).soma)
 // Mutantes executados (carregador com a fonte trocada): cada um precisa ter trocado o texto E virar vermelho.

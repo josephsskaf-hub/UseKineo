@@ -321,28 +321,10 @@ check(!handler.includes('handleAnalyze'), 'CTA cannot spend analysis work')
 check(!handler.includes('studio=1'), 'CTA cannot arm Studio auto-fire')
 
 const banner = read('components/TrialActiveBanner.tsx').replace(/\r\n/g, '\n')
-check(banner.includes('decideTrialReturnLadder'), 'persistent trial banner executes return-ladder policy')
-check(banner.includes('decideTrialFirstDelivery'), 'persistent trial banner executes activation-before-checkout policy')
-check(
-  banner.includes('trialFirstDeliveryExposureMetadata(firstDeliveryAtImpression)'),
-  'banner derives the exact exposure allowlist from the executed policy decision',
-)
-check(
-  banner.indexOf('const firstDeliveryAtImpression = decideTrialFirstDelivery')
-    < banner.indexOf("trackEvent('trial_active_banner_shown'"),
-  'banner computes the exposure policy from the fetched response before recording the impression',
-)
-check(
-  banner.includes('...firstDeliveryExposure'),
-  'banner impression carries the versioned eligibility contract without free-form values',
-)
-check(banner.includes("trackEvent('trial_first_delivery_clicked'"), 'first-delivery CTA emits a distinct causal event')
-check(banner.includes('data-trial-first-delivery={firstDelivery.version}'), 'first-delivery surface names its contract version')
-check(banner.includes('Start premium — then prove you can repeat it.'), 'zero-use copy sequences quality and repetition before purchase')
-check(banner.includes('No card required. Nothing starts until you review the setup.'), 'copy states both payment and render boundaries')
-check(banner.includes('firstDelivery.fastRepeatsAfterSuccess'), 'live copy derives the repeat count from the canonical balance decision')
-check(banner.includes("{!firstDelivery.eligible && <button"), 'checkout CTA is absent only while the untouched premium delivery fits')
-check(banner.includes('buildOnboardingGoalStudioHref(DEFAULT_ONBOARDING_GOAL'), 'first-delivery CTA reuses the canonical editable starter brief')
+// The box became a single free-film line: it decides nothing on its own and leads to the editor.
+check(banner.includes('setOpen(filmeGratisNaCaixa(conta))'), 'the line shows only what the shared free-film rule confirms')
+check(!/decideTrial|buildOnboardingGoalStudioHref|checkout/.test(banner), 'the line has no policy, starter brief or checkout of its own')
+check(banner.includes("trackEvent('trial_first_delivery_clicked'"), 'the click keeps its causal event')
 const firstDeliveryHref = onboardingGoals.buildOnboardingGoalStudioHref(
   onboardingGoals.DEFAULT_ONBOARDING_GOAL,
   { duration: policy.TRIAL_FIRST_DELIVERY_DURATION, intentCampaign: policy.TRIAL_FIRST_DELIVERY_VERSION },
@@ -355,12 +337,6 @@ equal(firstDeliveryUrl.searchParams.get('prompt'), onboardingGoals.DEFAULT_ONBOA
 equal(firstDeliveryUrl.searchParams.get('intent_campaign'), policy.TRIAL_FIRST_DELIVERY_VERSION, 'first-delivery CTA preserves isolated attribution')
 check(!firstDeliveryUrl.searchParams.has('autoanalyze'), 'first-delivery CTA cannot start analysis')
 check(!firstDeliveryUrl.searchParams.has('create_intent'), 'first-delivery CTA cannot start a render')
-const firstHandlerStart = banner.indexOf('const startFirstPremiumDelivery')
-const firstHandlerEnd = banner.indexOf('\n  const continueTrialWithReturnLadder', firstHandlerStart)
-check(firstHandlerStart >= 0 && firstHandlerEnd > firstHandlerStart, 'first-delivery handler boundaries are found')
-const firstHandler = banner.slice(firstHandlerStart, firstHandlerEnd)
-check(!firstHandler.includes('fetch('), 'first-delivery CTA cannot call a provider or mutate credits')
-check(!firstHandler.includes('checkout.launch'), 'first-delivery CTA cannot open Stripe')
 const studio = read('app/(dashboard)/studio/StudioClient.tsx').replace(/\r\n/g, '\n')
 check(studio.includes('trialFirstDeliveryStudioIntent({'), 'real Studio submit resolves the first-delivery contract')
 check(studio.includes("q.set('create_intent', trialCreationIntent)"), 'real Studio forwards trial_best to the machine room')
@@ -375,22 +351,6 @@ const studioGenerate = studio.slice(studioGenerateStart, studioGenerateEnd)
 const setIntentIndex = studioGenerate.indexOf("q.set('create_intent', trialCreationIntent)")
 const routePushIndex = studioGenerate.indexOf('router.push(`/studio/create?${q.toString()}`)')
 check(setIntentIndex >= 0 && routePushIndex > setIntentIndex, 'trial_best is attached before the real Studio route push')
-check(banner.includes("trackEvent('trial_balance_bridge_viewed'"), 'persistent surface joins the existing measured bridge funnel')
-check(banner.includes("trackEvent('trial_balance_bridge_clicked'"), 'persistent CTA emits the existing causal click')
-check(banner.includes("surface: 'persistent_trial_banner'"), 'persistent surface is distinguishable in telemetry')
-check(banner.includes('data-trial-return-ladder={returnLadder.version}'), 'persistent UI names its contract version')
-check(banner.includes('entry.intersectionRatio >= 0.5'), 'persistent view counts only after 50% visibility')
-check(banner.includes('You review the setup before anything starts.'), 'copy denies automatic credit spend')
-check(banner.includes('buildTrialReturnLadderHref(returnLadder)'), 'return CTA delegates engine, duration and campaign to the executed policy')
-check(banner.includes('{returnLadder.engineLabel} film.'), 'visible copy names the engine the balance actually covers')
-check(banner.includes("returnLadder.engine === 'fast'"), 'Kineo 1 rung has its own honest return explanation')
-check(banner.includes(':${returnLadder.version}:${returnLadder.duration}`'), 'each rung has a distinct human-view denominator')
-const returnHandlerStart = banner.indexOf('const continueTrialWithReturnLadder')
-const returnHandlerEnd = banner.indexOf('\n\n  return (', returnHandlerStart)
-check(returnHandlerStart >= 0 && returnHandlerEnd > returnHandlerStart, 'return CTA handler boundaries are found in product code')
-const returnHandler = banner.slice(returnHandlerStart, returnHandlerEnd)
-check(!returnHandler.includes('fetch('), 'return CTA cannot call a provider or mutate credits')
-check(!returnHandler.includes('handleGenerate'), 'return CTA cannot start a render')
 
 const route = read('app/api/admin/funnel/route.ts')
 check(route.includes("'trial_balance_bridge_viewed', 'trial_balance_bridge_clicked'"), 'admin fetches bridge stages')

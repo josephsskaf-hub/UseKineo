@@ -61,7 +61,7 @@ export function Topo({ produto, passo, voltar, visitante = false, semConta = fal
       <Link href="/" className="fa-marca" aria-label="Kineo"><KineoBrandIcon size={28} /><span>Kineo</span></Link>
       <Menu produto={produto} visitante={visitante} />
       <div className="fa-direita">
-        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <>{compra && passo === 'Idea' && compra.ideia.length <= 1200 && <BuyCreditsLink surface={`create_${produto}_top`} variant="header" idea={compra.ideia.trim() || null} onOpen={compra.antes} />}<CreateNavConta /></>}
+        {visitante ? <><Link href={PLANOS} className="fa-planos" data-fa-planos="">{t('Plans')}</Link><Link href={`/login?redirect=/create/${produto === 'cartoon' ? 'cartoon' : 'film'}`} className="fa-planos" data-fa-login="">{t('Log in')}</Link><SiteSettingsMenu signedIn={false} /></> : semConta ? null : <>{compra && passo === 'Idea' && compra.ideia.length <= 1200 && <BuyCreditsLink surface={`create_${produto}_top`} variant="header" idea={compra.ideia.trim() || null} onOpen={compra.antes} />}<CreateNavConta /></>}
       </div>
     </header>
     {passo && passo !== 'Idea' && <Regua passo={passo} voltar={voltar} />}

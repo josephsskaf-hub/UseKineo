@@ -111,58 +111,12 @@ check(
 // ── [2] As duas telas importam a constante ──────────────────────────────────
 console.log('\n[2] As duas superfícies leem da MESMA constante')
 const IMPORT = /import \{ TRIAL_CTA_PRIMARY_TIER, TRIAL_CTA_TIER_NAME \} from '@\/lib\/growth\/trialCtaTier'/
-check(IMPORT.test(banner), 'o banner importa TRIAL_CTA_PRIMARY_TIER + nome')
 check(IMPORT.test(modal), 'o modal importa TRIAL_CTA_PRIMARY_TIER + nome')
 
-// ── [3] Banner: botão principal ─────────────────────────────────────────────
-console.log('\n[3] Banner — o botão principal vende o tier da constante')
+// ── [3] Banner: a caixa virou a linha do filme grátis (25/12) ───────────────
+console.log('\n[3] Banner — a linha do filme grátis não vende plano nem escreve preço')
 const bannerCode = semComentarios(banner)
-const bannerPrimary = slice(banner, '<button\n        ref={subscriptionCtaRef}', '</button>}')
-check(bannerPrimary !== null, 'o bloco do botão principal do banner foi recortado')
-const bp = bannerPrimary ?? ''
-check(/checkout\.launch\(\s*primaryCtaTier,/.test(bp), 'o launch principal usa primaryCtaTier (derivado da constante)')
-// O bloco carrega um comentário HISTÓRICO que cita o launch antigo; só código conta.
-check(!/launch\(\s*'basic'/.test(semComentarios(bp)), "não existe launch('basic' no botão principal")
-check(!/tier: 'basic'/.test(bp), "não existe tier: 'basic' no botão principal")
-check((bp.match(/tier: primaryCtaTier/g) ?? []).length >= 2, 'evento e telemetria do launch levam o tier real do botão')
-check(bp.includes("cta_role: 'primary'"), 'o clique principal se declara primary')
-check(
-  bp.includes('`/api/stripe/checkout?tier=${TRIAL_CTA_PRIMARY_TIER}&intro=1`'),
-  'o destino da queda (fora da porta de $1) leva o tier da constante',
-)
-check(
-  bp.includes('`Continue on ${primaryTierName} after the trial — ${priceLabel}/mo`'),
-  'o rótulo nasce do nome do tier + preço derivado',
-)
-check(
-  /const primaryCtaTier: 'starter' \| 'basic' = subscriptionDoor\.visible \? 'basic' : TRIAL_CTA_PRIMARY_TIER/.test(banner),
-  'o tier efetivo cede à porta de $1 (produto de Creator) e fora dela é a constante',
-)
-check(banner.includes('const primaryTierName = TRIAL_CTA_TIER_NAME[TRIAL_CTA_PRIMARY_TIER]'), 'o nome vem da tabela, pela constante')
-check(banner.includes('hasIntroOffer(TRIAL_CTA_PRIMARY_TIER, currency, region)'), 'a elegibilidade de intro pergunta pelo tier da constante')
-check(banner.includes('getTierPrice(TRIAL_CTA_PRIMARY_TIER, currency, region)'), 'o preço do botão vem de getTierPrice(constante)')
-check(banner.includes('getIntroPrice(TRIAL_CTA_PRIMARY_TIER, currency, region)'), 'o preço de intro vem de getIntroPrice(constante)')
-check(!bannerCode.includes('Keep Creator after the trial'), 'o rótulo antigo "Keep Creator after the trial" morreu no código (=0)')
-check(
-  /trialActiveSubscriptionCtaViewMetadata\(\{[^}]*tier: TRIAL_CTA_PRIMARY_TIER/.test(banner),
-  'a impressão do banner recebe o tier que o botão pinta',
-)
-
-// ── [4] Banner: link secundário de Creator ──────────────────────────────────
-console.log('\n[4] Banner — o Creator continua na tela, como link secundário')
-check(
-  banner.includes("const creatorLinkRendered = !subscriptionDoor.visible && TRIAL_CTA_PRIMARY_TIER !== 'basic'"),
-  'o link só existe quando o principal é outro plano (e fora da porta)',
-)
-check(banner.includes('{!firstDelivery.eligible && creatorLinkRendered && ('), 'o link obedece à mesma trava de primeiro filme do botão principal')
-const bannerSecondary = slice(banner, '{!firstDelivery.eligible && creatorLinkRendered && (', '</button>')
-const bs = bannerSecondary ?? ''
-check(bannerSecondary !== null, 'o bloco do link secundário do banner foi recortado')
-check(bs.includes("checkout.launch('basic', '/api/stripe/checkout?tier=basic&intro=1'"), 'o link secundário lança Creator no destino histórico')
-check(bs.includes("cta_role: 'secondary'") && bs.includes("tier: 'basic'"), 'o clique secundário se declara secondary com tier basic')
-check(bs.includes('need more? Creator · {TIER_CREDITS.basic} cr'), 'o grant do link é TIER_CREDITS.basic, nunca digitado')
-check(/import \{[^}]*TIER_CREDITS[^}]*\} from '@\/lib\/checkoutPricing'/.test(banner), 'TIER_CREDITS vem de lib/checkoutPricing')
-check(banner.indexOf('ref={subscriptionCtaRef}') < banner.indexOf('creatorLinkRendered && ('), 'o principal vem ANTES do secundário')
+check(!/checkout|api\/stripe|TRIAL_CTA_PRIMARY_TIER/.test(bannerCode), 'nenhum caminho de compra na linha')
 check(!/[$€£]\s?\d/.test(bannerCode), 'nenhum preço literal no código do banner')
 
 // ── [5] Modal: botão principal ──────────────────────────────────────────────
@@ -239,16 +193,12 @@ console.log('\n[M] Mutantes')
 // M1 — a constante em 'basic' muda o que a tela pinta. Os templates são LIDOS
 // do componente: se o rótulo mudar de forma, este bloco fica vermelho junto.
 const render = (tpl, vars) => tpl.replace(/\$\{(\w+)\}/g, (_, k) => String(vars[k]))
-const bannerLabelTpl = (banner.match(/`(Continue on \$\{primaryTierName\} after the trial — \$\{priceLabel\}\/mo)`/) ?? [])[1]
-const fallbackUrlTpl = (banner.match(/`(\/api\/stripe\/checkout\?tier=\$\{TRIAL_CTA_PRIMARY_TIER\}&intro=1)`/) ?? [])[1]
 const modalLabelTpl = (modal.match(/`(Continue on \$\{primaryName\})`/) ?? [])[1]
-check(Boolean(bannerLabelTpl && fallbackUrlTpl && modalLabelTpl), 'os três templates foram lidos do código das telas')
+check(Boolean(modalLabelTpl), 'o template foi lido do código do modal')
 const paint = (mod) => {
   const t = mod.TRIAL_CTA_PRIMARY_TIER
   const name = mod.TRIAL_CTA_TIER_NAME[t]
   return {
-    bannerLabel: render(bannerLabelTpl ?? '', { primaryTierName: name, priceLabel: '<price>' }),
-    fallbackUrl: render(fallbackUrlTpl ?? '', { TRIAL_CTA_PRIMARY_TIER: t }),
     modalLabel: render(modalLabelTpl ?? '', { primaryName: name }),
     // Espelho da trava `TRIAL_CTA_PRIMARY_TIER !== 'basic'` já provada acima.
     creatorLink: t !== 'basic',
@@ -261,21 +211,8 @@ const mutant = loadTierModule(mutantSrc)
 check(mutant.TRIAL_CTA_PRIMARY_TIER === 'basic', 'M1: o módulo mutado devolve basic')
 const before = paint(tier)
 const after = paint(mutant)
-check(before.bannerLabel === 'Continue on Starter after the trial — <price>/mo', 'hoje o banner pinta Starter')
-check(after.bannerLabel === 'Continue on Creator after the trial — <price>/mo', 'M1: com a constante em basic o banner pinta Creator')
-check(before.fallbackUrl.includes('tier=starter') && after.fallbackUrl.includes('tier=basic'), 'M1: o destino do checkout muda com a constante')
 check(before.modalLabel === 'Continue on Starter' && after.modalLabel === 'Continue on Creator', 'M1: a manchete do modal muda com a constante')
 check(before.creatorLink === true && after.creatorLink === false, 'M1: o link secundário de Creator some quando o principal já é Creator')
-
-// M2 — alguém devolve o literal 'basic' ao launch principal do banner.
-{
-  const from = 'checkout.launch(\n            primaryCtaTier,'
-  const to = "checkout.launch(\n            'basic',"
-  const mutated = banner.replace(from, to)
-  check(mutated !== banner && mutated.includes(to), 'M2 aplicou: launch principal do banner com basic literal')
-  const block = semComentarios(slice(mutated, '<button\n        ref={subscriptionCtaRef}', '</button>}') ?? '')
-  check(/launch\(\s*'basic'/.test(block), 'M2: a trava do botão principal do banner detecta o literal')
-}
 
 // M3 — alguém devolve o literal 'basic' ao launch principal do modal.
 {

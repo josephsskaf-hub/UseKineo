@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { trackEvent } from '@/lib/analytics'
+import { useNaLingua } from '@/components/NaLingua'
 import { ANNUAL_WELCOME_DISCOUNT_PERCENT } from '@/lib/checkoutPricing'
 import {
   ANNUAL_WELCOME_API,
@@ -33,6 +34,7 @@ const SHOWN_KEY = 'kineo_annual_bar_shown'
 
 function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placement: 'app' | 'home' }) {
   const pathname = usePathname() ?? '/'
+  const naLingua = useNaLingua()
   const firstMsLeft = initial.endsAtMs - initial.serverNowMs
   const [msLeft, setMsLeft] = useState(firstMsLeft)
   const [gone, setGone] = useState(false)
@@ -78,7 +80,7 @@ function Bar({ initial, placement }: { initial: AnnualWelcomeBarInitial; placeme
   }, [visible, placement, pathname])
 
   if (!visible) return null
-  return (
+  return naLingua(
     <div
       role="region"
       aria-label={MODO === 'monthly' ? 'First month offer' : 'Annual offer'}

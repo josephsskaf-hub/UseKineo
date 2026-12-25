@@ -19,7 +19,7 @@ const F = {
   fluxCss: 'components/fluxoA/fluxoA.css', reviewCss: 'components/create/fluxo-filme.css', questions: 'components/premiere/EsperaPerguntas0511.tsx',
   film: 'app/(dashboard)/generate/GenerateClient.tsx', cartoon: 'components/kidsCartoon/KidsCartoonTemplate.tsx',
   pricing: 'app/pricing/PricingClient.tsx', saving: 'lib/annualSavingCopy.ts', cartoonBack: 'components/kidsCartoon/CartoonCheckoutBack.tsx', stalled: 'lib/growth/checkoutFallbackTruth.ts',
-  filmReady: 'components/home/HomeFilmReturnLink.tsx', pl: 'lib/ui/interface/mais/pl.ts', fr: 'lib/entrega/freeFilmNotice2212.ts',
+  filmReady: 'components/home/HomeFilmReturnLink.tsx', pl: 'lib/ui/interface/mais/pl.ts', account: 'components/auth/useGuestReturn.ts', fr: 'lib/entrega/freeFilmNotice2212.ts',
 }
 const fields = s => (s.match(/\{\w+\}/g) || []).sort()
 const numbers = s => (s.match(/\d+(?:[.,]\d+)?/g) || []).sort()
@@ -101,7 +101,14 @@ async function check(overrides = {}) {
     // plans
     'Compare starting prices', '1 standard film per month · 60 s', '9 standard films per month · 60 s', 'Every paid plan includes', 'Full refund within 7 days on monthly, 14 days on annual', 'Do I need a credit card to start?',
     // plans by the year
-    '/month, $76 billed yearly', 'Charged in BRL: R$ 377,90/yr', 'Charged in BRL: R$ 1.637,90/yr', '100 projects · files stay while your account is active', '500 projects · files stay while your account is active', 'Each count assumes you use all monthly credits on that engine.']
+    '/month, $76 billed yearly', 'Charged in BRL: R$ 377,90/yr', 'Charged in BRL: R$ 1.637,90/yr', '100 projects · files stay while your account is active', '500 projects · files stay while your account is active', 'Each count assumes you use all monthly credits on that engine.',
+    // the first-month offer, with both clocks, and the free film on the plans page
+    'Holiday offer: 30% off the first month ends in 6d 22h', 'Holiday offer: 30% off the first month ends in 2:41:07', 'Your 30% off the first month ends in 2:41:07', 'Your 50% annual offer ends in 2:41:07', 'Your 50% ends in 2:41:07',
+    'first month, then $9/month', 'save $2.70', 'save $6', '30% off your first month', 'Charged in BRL: R$ 34,93 first month, then R$ 49,90/mo', 'Your 30% off the first month has ended — this is the regular price.',
+    'Make your first 15-second film free — no card', 'Type an idea and get a narrated film with voice and captions. Free in supported countries; the free film carries a watermark.', 'Your last idea is already filled in.', 'Make my free film',
+    '289 films made on Kineo by 244 creators in the last 30 days', '289 films made on Kineo in the last 30 days',
+    // the free-film line and the way in from the editor
+    'First film free', 'Make it', 'Dismiss', 'Log in']
   for (const code of MENU.slice(1)) {
     const dict = await loadInterfaceDictionary(code)
     const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
@@ -112,6 +119,18 @@ async function check(overrides = {}) {
       assert.deepEqual(numbers(say(en)), numbers(en), `amounts in ${code}: ${en}`)
       if (!en.includes('{')) assert.ok(renderToStaticMarkup(React.createElement(C.UiLabel, null, en)).replaceAll('&#x27;', "'").includes(say(en).slice(0, 12)), `label in ${code}: ${en}`)
     }
+  }
+
+  // Log in and sign up: six languages live in their own table and the others come from the dictionary, phrase by phrase.
+  const account = load('lib/auth/accountWords'), keys = [...read('lib/auth/accountWords.ts').matchAll(/^  (\w+): \[/gm)].map(m => m[1])
+  assert.ok(keys.length > 60, 'the table of the account screens')
+  for (const code of ['ru', 'he', 'nl', 'pl']) {
+    const dict = await loadInterfaceDictionary(code)
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const { useAccountCopy } = loader({ react: React2, 'next/navigation': { usePathname: () => '/' } }, overrides)(F.account)
+    let seen; renderToStaticMarkup(React.createElement(() => { seen = useAccountCopy(); return null }))
+    for (const k of keys) { const en = account.accountWords('en')(k); assert.notEqual(seen.words(k), en, `account still in English in ${code}: ${en}`); assert.deepEqual(fields(seen.words(k)), fields(en), `fields in ${code}: ${en}`) }
+    assert.equal(seen.language, code === 'he' ? 'en' : code, 'what the account remembers does not change')
   }
 
   // The walker: English stays as it came, only our phrases change and a field, a component or a person's text never do.

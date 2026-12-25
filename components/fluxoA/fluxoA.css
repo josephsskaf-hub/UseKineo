@@ -40,6 +40,7 @@ main.fa.fa::before { content:none; }
 .fa .fa-direita .ct-nav-account { display:flex; align-items:center; gap:14px; margin:0; }
 .fa .fa-planos { display:inline-flex; align-items:center; min-height:44px; color:var(--ink); font-size:16px; font-weight:500; text-decoration:none; }
 .fa .fa-planos:hover { color:var(--luz); }
+.fa .fa-planos[data-fa-login] { margin-inline-start:10px; }
 .fa .fa-direita .appearance-icon { min-width:44px; min-height:44px; display:grid; place-items:center; border:0; background:none; color:var(--ink); opacity:.8; }
 
 /* Filme atrás */

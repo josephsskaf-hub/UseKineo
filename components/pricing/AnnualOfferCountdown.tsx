@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { ANNUAL_WELCOME_API, annualOfferClock, type AnnualOfferKind } from '@/lib/billing/annualWelcomeOffer'
 import { MONTHLY_FIRST_MONTH_OFFER_KIND } from '@/lib/billing/monthlyFirstMonthOffer' // KINEO-MENSAL-3H-0911
+import { useNaLingua } from '@/components/NaLingua'
 
 export type AnnualOfferState = { kind: AnnualOfferKind; deadlineMs: number }
 /** KINEO-MENSAL-3H-0911 — os 30% do 1º mês: o fim no relógio deste navegador (reancorado no tempo do servidor). `ended` = a janela fechou com a página aberta. */
@@ -64,6 +65,7 @@ export function useAnnualOffer(): AnnualOfferState | null {
 
 /** `what` (KINEO-MENSAL-3H-0911): o nome da oferta na frase; sem ele, "Your 50%" como sempre. */
 export function AnnualOfferCountdown({ deadlineMs, percentOff, what, testId = 'annual-welcome-countdown' }: { deadlineMs: number; percentOff: number; what?: string; testId?: string }) {
+  const naLingua = useNaLingua()
   const [msLeft, setMsLeft] = useState(() => deadlineMs - Date.now())
   useEffect(() => {
     const tick = () => setMsLeft(deadlineMs - Date.now())
@@ -72,7 +74,7 @@ export function AnnualOfferCountdown({ deadlineMs, percentOff, what, testId = 'a
     return () => clearInterval(id)
   }, [deadlineMs])
   if (msLeft <= 0) return null
-  return (
+  return naLingua(
     <p data-testid={testId} className="-mt-4 mb-7 text-center text-[12.5px] font-semibold tabular-nums text-[var(--muted2)]">
       {what ?? `Your ${percentOff}%`} ends in {annualOfferClock(msLeft)}
     </p>

@@ -50,13 +50,10 @@ function trialBannerChecks(src) {
   const r = []
   r.push(['TrialActiveBanner importa a régua', src.includes("import { firstFilmDetourAllowed } from '@/lib/growth/primeiroFilmeNaTela'")])
   r.push(['TrialActiveBanner chama usePathname() sozinho (fora do &&)', /\n  const pathname = usePathname\(\)/.test(src) && !/&&[^\n]*usePathname\(/.test(src)])
-  r.push(['o atalho = elegível E fora da tela de geração', src.includes('const firstDeliveryDetourShown = firstDelivery.eligible && firstFilmDetourAllowed(pathname)')])
-  r.push(['o bloco verde do atalho só renderiza com o atalho permitido', /\{firstDeliveryDetourShown && \([^\n]*\n\s*<div\n\s*data-trial-first-delivery=/.test(src)])
-  r.push(['o bloco verde NÃO renderiza só por estar elegível', !/\{firstDelivery\.eligible && \(\n\s*<div\n\s*data-trial-first-delivery=/.test(src)])
-  r.push(['o clique também recusa na tela de geração', /const startFirstPremiumDelivery = \(\) => \{\n\s*if \(!firstDeliveryDetourShown\) return/.test(src)])
-  // (3) comprar não mudou: o CTA de assinatura e a porta seguem sem a régua.
-  r.push(['botão de assinatura (subscriptionCtaRef) não depende da régua', /ref=\{subscriptionCtaRef\}/.test(src) && !/firstDeliveryDetourShown[^\n]*subscriptionCta/.test(src)])
-  r.push(['porta do 1º filme (TrialFirstFilmPayDoor) segue no critério de antes', src.includes('{firstDelivery.eligible && <TrialFirstFilmPayDoor')])
+  // reancorado em 25/12: a faixa virou uma linha só; quem já está criando (Studio ou tela de geração) não a vê, nem o lugar guardado.
+  r.push(['quem está criando = no /studio OU na tela de geração', src.includes("const naTelaDeCriar = (pathname: string | null) => pathname === '/studio' || !firstFilmDetourAllowed(pathname)")])
+  r.push(['a linha inteira some enquanto a pessoa cria, antes de qualquer desenho', src.indexOf('  if (naTelaDeCriar(pathname)) return null\n') > 0 && src.indexOf('  if (naTelaDeCriar(pathname)) return null\n') < src.indexOf('data-trial-banner-reserve')])
+  r.push(['a impressão também não conta na tela de criar', src.includes('const visivel = open && !naTelaDeCriar(pathname)') && src.includes('if (!visivel) return')])
   return r
 }
 function regionBannerChecks(src) {
@@ -91,10 +88,10 @@ for (const [name, mutated] of Object.entries(helperMutants)) {
   ok(morto, `mutante da régua MORRE: ${name}`)
 }
 const trialMutants = {
-  'bloco verde volta a firstDelivery.eligible': TRIAL_SRC.replace('{firstDeliveryDetourShown && ( // KINEO-PRIMEIRO-FILME-3110 — era `firstDelivery.eligible`', '{firstDelivery.eligible && ('),
-  'atalho sem a régua': TRIAL_SRC.replace('firstDelivery.eligible && firstFilmDetourAllowed(pathname)', 'firstDelivery.eligible'),
-  'hook dentro do &&': TRIAL_SRC.replace('  const pathname = usePathname()', '  const pathname = firstDelivery.eligible && usePathname()'),
-  'clique sem a régua': TRIAL_SRC.replace('if (!firstDeliveryDetourShown) return', 'if (!firstDelivery.eligible) return'),
+  'linha aparece na tela de criar': TRIAL_SRC.replace('  if (naTelaDeCriar(pathname)) return null\n', ''),
+  'atalho sem a régua': TRIAL_SRC.replace('|| !firstFilmDetourAllowed(pathname)', ''),
+  'hook dentro do &&': TRIAL_SRC.replace('  const pathname = usePathname()', '  const pathname = reserve && usePathname()'),
+  'impressão contada na tela de criar': TRIAL_SRC.replace('const visivel = open && !naTelaDeCriar(pathname)', 'const visivel = open'),
 }
 for (const [name, mutated] of Object.entries(trialMutants)) {
   ok(mutated !== TRIAL_SRC, `mutante do trial aplicável: ${name}`)

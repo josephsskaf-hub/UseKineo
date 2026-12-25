@@ -10,6 +10,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useNaLingua } from '@/components/NaLingua'
 import { filmeGratisNaCaixa } from '@/lib/growth/filmeGratisNaCaixa'
 import { temCookieDeSessao } from '@/lib/growth/visitanteEscreveAntes'
 import { CONVITE_GRATIS_LIGADO, EVENTOS_SAIDA, deveConvidarAoFilmeGratis, hrefDoConvite, ultimaIdeiaUtil } from '@/lib/growth/checkoutSaida3011'
@@ -42,6 +43,7 @@ const CSS = `
 
 /** `semFilmes`: só o convite, em uma linha. */
 export default function PricingFilmeGratisTopo({ signedIn, paisComGratis, semFilmes = false }: { signedIn: boolean | null; paisComGratis: boolean | null | undefined; semFilmes?: boolean }) {
+  const naLingua = useNaLingua()
   const [estado, setEstado] = useState<Estado>({ tipo: 'decidindo' })
   const [reduzMovimento, setReduzMovimento] = useState(false)
   const visto = useRef(false)
@@ -89,7 +91,7 @@ export default function PricingFilmeGratisTopo({ signedIn, paisComGratis, semFil
   if (estado.tipo === 'sem_gratis') return null
   const convida = estado.tipo === 'visitante' || estado.tipo === 'conta_com_gratis' || estado.tipo === 'decidindo'
   const href = estado.tipo === 'conta_com_gratis' ? estado.href : FAIXA_HREF_VISITANTE
-  return (
+  return naLingua(
     <section className="pfg" data-pricing-free-film-top={estado.tipo} aria-label={convida && estado.tipo !== 'decidindo' ? FAIXA_FILME_GRATIS_TITULO : FAIXA_FILMES_TITULO}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {convida ? (

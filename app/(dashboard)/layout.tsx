@@ -179,9 +179,9 @@ export default async function DashboardLayout({
           propósito: em fluxo normal, no topo do `<main>`, é o único lugar do app
           que toda tela autenticada atravessa e que não cobre nada. `userKey`
           vem do SERVIDOR pelo mesmo motivo do modal abaixo. */}
-      {/* KINEO-STUDIO-CLS-2026-10-13 — `reserve`: o servidor já sabe que o banner abre (as 4 guardas dele sobre este perfil);
-          o lugar fica guardado até o fetch voltar, e a tela não pula. */}
-      {user && REVERSE_TRIAL_ENABLED && <TrialActiveBanner userKey={user.id.slice(0, 8)} reserve={trialBannerReserveExpected(profile as Parameters<typeof trialBannerReserveExpected>[0])} />}
+      {/* KINEO-STUDIO-CLS-2026-10-13 — `reserve`: o servidor já sabe que a linha do filme grátis abre (teste ativo neste perfil e
+          nenhum filme feito); o lugar fica guardado até o fetch voltar, e a tela não pula. */}
+      {user && REVERSE_TRIAL_ENABLED && <TrialActiveBanner userKey={user.id.slice(0, 8)} reserve={videosCount === 0 && trialBannerReserveExpected(profile as Parameters<typeof trialBannerReserveExpected>[0])} />}
       {/* KINEO-AVISO-RENOVACAO-RECUSADA-2026-09-18 — só monta com assinatura Stripe no perfil; o status vem da Stripe viva. */}
       {user && (
         <RenewalDeclinedBanner
