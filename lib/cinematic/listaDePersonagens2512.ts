@@ -20,6 +20,7 @@ const lista = (palavras: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${palavras
 /** O traço que se vê: cabelo, pele, olhos, barba, pelo ou o que veste. */
 const TRACOS = 'hair|haired|[\\p{L}]+-haired|braids?|bald|beard|bearded|moustache|mustache|freckles|skin|[\\p{L}]+-skinned|eyes|fur|feathers|mane|collar|wearing|dressed in|coat|raincoat|jacket|hoodie|sweater|shirt|t-shirt|blouse|dress|skirt|suit|uniform|robe|cloak|cape|armou?r|hat|cap|helmet|mask|scarf|apron|overalls|jeans|pants|trousers|shorts|boots|sneakers|shoes|glasses|cabelos?|tranças|barba|bigode|careca|pele|olhos|vestindo|usando|casaco|jaqueta|camisa|camiseta|vestido|saia|terno|calça|chapéu|boné|máscara|óculos|pelo|pelagem|cabello|trenzas|bigote|piel|ojos|vistiendo|llevando|chaqueta|abrigo|falda|traje|pantalones?|sombrero|gorra|gafas|pelaje'
 const TRACO = lista(TRACOS)
+export const TRACO_2512 = TRACO
 /** Linha de fala ou de narração: quem descreve um personagem não fala com ninguém. Só vale para a frase aproveitada. */
 const FALA = /["“”«»?!]|(?<![\p{L}\p{N}])(?:I|I'm|I’m|I'll|I’ll|you|your|my|me|we|our|us|let's|let’s|eu|você|vocês|meu|minha|nós|yo|tú|usted|mi|nosotros)(?![\p{L}\p{N}])/iu
 /** A frase que conta um acontecimento e não um retrato. */
@@ -40,11 +41,19 @@ export function pedidoParaALista2512(ideiaDaTela: unknown, inteiro?: string | nu
   return (cortado ? texto.slice(0, Math.max(0, texto.lastIndexOf('\n'))) : texto).replace(/\[[^\]\n]{0,400}\]/g, ' ')
 }
 
+/** A linha "NOME (papel): descrição" da lista. */
+const linhaDoNome = (alvo: string): RegExp => new RegExp(`^[^\\S\\n]*(?:[*•·#>\\-–—][*•·#>\\-–— \\t]*)?(?:\\d{1,2}[.)][* \\t]*)?(?:(?:main )?character\\s*[—–:-]\\s*|personagem principal\\s*[—–:-]\\s*|the\\s+)?${escapa(alvo).replace(/ /g, '\\s+')}[* \\t]*(?:\\(([^()\\n]{1,60})\\)[* \\t]*)?(?::|[–—]|-(?=\\s))[* \\t]*(?:\\n[^\\S\\n]*)?(\\S[^\\n]*)$`, 'gimu')
+/** As linhas da lista que começam por este nome, com o papel entre parênteses e o corpo, para quem lê outras formas de retrato. */
+export function linhasDaLista2512(pedido: string, nome: string): Array<{ papel: string; corpo: string }> {
+  const alvo = limpa(String(nome ?? '')).replace(/^the\s+/i, '')
+  return alvo.length < 2 ? [] : [...String(pedido ?? '').matchAll(linhaDoNome(alvo))].map((m) => ({ papel: m[1] ?? '', corpo: limpa(m[2].slice(0, 1200).replace(/\*/g, '')) }))
+}
+
 /** O trecho que descreve `nome` na lista de personagens do pedido, ou null. `outros` = os demais nomes do elenco. */
 export function descricaoNaLista2512(pedido: string, nome: string, outros: ReadonlyArray<string> = [], modo: ModoListaDePersonagens2512 = LISTA_DE_PERSONAGENS_2512): string | null {
   const alvo = limpa(String(nome ?? '')).replace(/^the\s+/i, '') // "the father" na ficha, "Father:" na lista
   if (modo !== 'public' || !pedido || alvo.length < 2) return null
-  const linha = new RegExp(`^[^\\S\\n]*(?:[*•·#>\\-–—][*•·#>\\-–— \\t]*)?(?:\\d{1,2}[.)][* \\t]*)?(?:(?:main )?character\\s*[—–:-]\\s*|personagem principal\\s*[—–:-]\\s*|the\\s+)?${escapa(alvo).replace(/ /g, '\\s+')}[* \\t]*(?:\\(([^()\\n]{1,60})\\)[* \\t]*)?(?::|[–—]|-(?=\\s))[* \\t]*(?:\\n[^\\S\\n]*)?(\\S[^\\n]*)$`, 'gimu')
+  const linha = linhaDoNome(alvo)
   const achadas = new Set<string>()
   for (const m of pedido.matchAll(linha)) {
     const temPapel = PAPEL.test(m[1] ?? ''), corpo = limpa(m[2].slice(0, 1200).replace(/\*/g, ''))
