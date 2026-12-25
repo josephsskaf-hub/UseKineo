@@ -16,6 +16,8 @@ import { useFreeTierOffer } from '@/components/FreeTierOfferProvider'
 import { swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
 // KINEO-PRICING-V6-2026-08-19 — preço e grant desta tela saem da MESMA tabela
 // que a rota da Stripe cobra. Ver PLAN_LIMITS logo abaixo.
+import { monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
 import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { creditCostFor } from '@/lib/credits/engineCost'
 // K17 (pedido do Codex, 04/09 09:58 BRT) — a lista de planos que fica ao lado
@@ -119,6 +121,7 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
 
   const rawTab = searchParams.get('tab')
   const c = useContaCopy()
+  const primeiroMes = usePrimeiroMes()
   const language = useInterfaceLanguage()
   const formatDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(language, { year: 'numeric', month: 'long', day: 'numeric' }) : '—'
   // Legacy aliases — 'members' and 'manage' were folded into Billing.
@@ -402,7 +405,9 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
                 <div className="account-acoes">
                   <Link href="/pricing" className="account-botao" data-forte="true">
                     {/* KINEO-PRICING-V6-2026-08-19 — era "$9.90/mo" literal. */}
-                    {c('Upgrade, from {price} a month', { price: formatCheckoutMoney('usd', TIER_PRICES.starter.usd) })}
+                    {primeiroMes
+                      ? c('Upgrade, from {price} the first month', { price: formatCheckoutMoney('usd', monthlyFirstMonthMinor(TIER_PRICES.starter.usd)) })
+                      : c('Upgrade, from {price} a month', { price: formatCheckoutMoney('usd', TIER_PRICES.starter.usd) })}
                   </Link>
                 </div>
               )}

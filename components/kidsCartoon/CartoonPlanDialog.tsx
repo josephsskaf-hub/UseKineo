@@ -13,6 +13,7 @@ import { cartoonCheckout, cartoonCompareHref, cartoonGoals, cartoonPlans, CARTOO
 import type { KidsCartoonDuration, KidsCharacter } from '@/lib/kidsCartoon/kidsCartoon'
 import { cartoonPlanSample } from '@/lib/kidsCartoon/cartoonPlanSample'
 import { CARTOON_FREE_FILM_HREF } from '@/lib/kidsCartoon/cartoonFreeFilm'
+import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
 import styles from './CartoonPlanDialog.module.css'
 
 type Props = {
@@ -34,6 +35,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
   const t = cartoonPlanCopy(useInterfaceLanguage('avisos'))
   const checkout = useCheckoutLaunch(CARTOON_PLAN_CAMPAIGN)
   const actor = useAccountActor()
+  const firstMonth = usePrimeiroMes()
   const dialog = useRef<HTMLDialogElement>(null)
   const request = useRef<AbortController | null>(null)
   const seen = useRef(false)
@@ -338,7 +340,7 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
                   <strong>{plan.name}</strong>
                   <span>{plan.episodes !== 1 && t.upTo + ' '}{plan.episodes} {plan.episodes === 1 ? t.episode : t.episodes} · {plan.credits} {t.credit}</span>
                 </span>
-                <span className={styles.price}>{currency ? <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
+                <span className={styles.price}>{currency ? firstMonth ? <>{plan.firstMonth}<small>/{t.firstMonth}</small><small className={styles.then}>{t.then} {plan.price}/{t.month}</small></> : <>{plan.price}<small>/{t.month}</small></> : priceState === 'loading' ? '…' : '—'}</span>
               </label>
             ))}
           </fieldset>
@@ -359,8 +361,8 @@ export default function CartoonPlanDialog({ previousChoice, rememberChoice, char
               <button type="button" className={styles.go} aria-live="polite" aria-atomic="true" onClick={() => { setWatching(null); void pay() }} data-cartoon-checkout={tier ?? undefined}
                 disabled={!currency || retryGuard || pending || !current || current.episodes < 1}>
                 {!currency ? t.loadingPrice : pending ? t.busy : current ? t.go + ' ' + current.name : t.title}
-                {!pending && current && currency && <span> · {current.price}/{t.month}</span>}
-                {!pending && current && currency && <span aria-hidden="true"> →</span>}
+                {!pending && current && currency && <span> · {firstMonth ? current.firstMonth + '/' + t.firstMonth : current.price + '/' + t.month}</span>}
+                {!pending && current && currency && !firstMonth && <span aria-hidden="true"> →</span>}
               </button>
             )}
             {sample && unavailable === sample && <p className={styles.warning} role="status">{t.sampleUnavailable}</p>}

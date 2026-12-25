@@ -83,7 +83,7 @@ ok(page.includes("cancelledPrimary === 'checkout' && !cardTrial && !isAutopilotR
 ok(page.includes('data-checkout-downshift-primary="true"'), 'eligible cancelled checkouts render the lower recurring tier as the primary choice')
 // KINEO-ATAQUE-CHECKOUT-3011 — reancorado: a pergunta opcional agora é <PerguntaSaidaCheckout origem="volta"> ("What was missing?").
 ok(page.indexOf('data-checkout-downshift-primary="true"') < page.indexOf('<PerguntaSaidaCheckout origem="volta"') && page.indexOf('<PerguntaSaidaCheckout origem="volta"') > 0, 'the actionable lower tier appears before the optional objection question')
-ok(page.includes('`Start ${cheaperName} — ${monthlyOf(cheaperTier)}/month →`'), 'primary downshift CTA derives its visible price from canonical pricing')
+ok(page.includes('`Start ${cheaperName} — ${cheaperFirst ? `${cheaperFirst} first month` : `${monthlyOf(cheaperTier)}/month`} →`'), 'primary downshift CTA derives its visible price from canonical pricing')
 ok(page.includes('Keep {planName} — {todayPrice}'), 'the originally selected plan remains available as the secondary choice')
 ok(page.includes("trackEvent('checkout_downshift_offer_viewed'"), 'primary downshift exposure is measurable')
 ok(page.includes("trackEvent('checkout_downshift_offer_clicked'"), 'primary downshift selection is measurable')
@@ -139,6 +139,7 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },
     '@/lib/growth/umaSuperficie0912': { marcarStripeAberta0912() {} },
     '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ retry: href => href }) },
+    '@/components/pricing/usePrimeiroMes': { usePrimeiroMes: () => false }, // o 1º mês é provado em test-primeiro-mes-nas-telas-2512
     '@/components/FreeTierOfferProvider': { useFreeTierOffer: () => null },
     '@/components/checkout/SavedPlanActions': { useSavedPlanRelease: () => false, shouldPrioritizeSavedPlan: () => false },
     '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
