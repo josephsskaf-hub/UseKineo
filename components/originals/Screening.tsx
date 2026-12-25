@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Story } from '@/lib/originals/story'
 import { tally, artFile, artwork } from '@/lib/originals/story'
 import { useStoryStills } from '@/components/library/useStoryStills'
+import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import ChapterPrint from './ChapterPrint'
 import './originals.css'
 
@@ -43,6 +44,28 @@ export function Header({onClose,nav}:{onClose?:()=>void; nav?:ReactNode}) {
 
 function time(seconds:number) {
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+
+// The last word carries the accent. An episode can be named in any language.
+function Title({name,dir}:{name:string; dir?:'auto'}) {
+  const split=name.length>30 ? -1 : name.lastIndexOf(' ')
+  return <h2 dir={dir} data-long={name.length>30}>{split<0?name:<>{name.slice(0,split)} <em>{name.slice(split+1)}</em></>}</h2>
+}
+
+// A scene of the home, short and silent. It loops behind the title, so there
+// is no episode to watch: one line says what is happening instead.
+function Scene({name,kind,title,line}:{name:string; kind:Story['kind']; title:string; line?:string}) {
+  return <section className="ko-screen" data-scene={name} aria-label={title}>
+    <FilmeDaCena nome={name} primeira deitada/>
+    <div className="ko-scrim"/>
+    <div className="ko-caption">
+      <div className="ko-heading">
+        <div className="ko-format"><i/>{kind}</div>
+        <Title name={title}/>
+      </div>
+      <p className="ko-logline">{line}</p>
+    </div>
+  </section>
 }
 
 // Use the actual aspect ratio for viewing. A short muted cover can play once
@@ -124,7 +147,6 @@ function Cinema({src,poster,kind,title,watch,change,stillCover}:{
     requestAnimationFrame(()=>back.current?.focus({preventScroll:true}))
   }
   const name=title.trim() || 'Untitled'
-  const split=name.length>30 ? -1 : name.lastIndexOf(' ')
   return <section className="ko-screen" data-playing={watch} data-tall={portrait}
     role={watch?'dialog':undefined} aria-modal={watch || undefined} aria-label="Episode"
     onKeyDown={e=>{if (watch && e.key==='Escape') {e.preventDefault();e.stopPropagation();leave()}}}>
@@ -144,7 +166,7 @@ function Cinema({src,poster,kind,title,watch,change,stillCover}:{
         <div className="ko-caption">
           <div className="ko-heading">
             <div className="ko-format"><i/>{kind}{length && <><span/> {length}</>}</div>
-            <h2 dir="auto" data-long={name.length>30}>{split<0?name:<>{name.slice(0,split)} <em>{name.slice(split+1)}</em></>}</h2>
+            <Title name={name} dir="auto"/>
           </div>
           {failed ? <button type="button" className="ko-retry" onClick={()=>{setFailed(false);setRetry(n=>n+1)}}><Icon name="replay"/> Retry video</button> :
             <button ref={playButton} type="button" className="ko-play" onClick={play} aria-label={viewed?'Replay episode':'Play episode'}>
@@ -156,8 +178,8 @@ function Cinema({src,poster,kind,title,watch,change,stillCover}:{
   </section>
 }
 
-export function RoomLayout({story,title,src,poster,onClose,nav,children}:{
-  story:Story; title:string; src:string; poster?:string; onClose?:()=>void; nav?:ReactNode; children:ReactNode
+export function RoomLayout({story,title,src='',poster,scene,line,onClose,nav,children}:{
+  story:Story; title:string; src?:string; poster?:string; scene?:string; line?:string; onClose?:()=>void; nav?:ReactNode; children:ReactNode
 }) {
   const [watch,setWatch]=useState(false)
   useEffect(()=>{
@@ -166,10 +188,11 @@ export function RoomLayout({story,title,src,poster,onClose,nav,children}:{
     document.body.style.overflow='hidden'
     return ()=>{document.body.style.overflow=overflow}
   },[watch])
-  return <div className="ko-room" data-kind={story.kind} data-host={!!onClose} data-theatre={watch}>
+  return <div className="ko-room" data-kind={story.kind} data-hero={story.hero} data-host={!!onClose} data-theatre={watch}>
     {!watch && <Header onClose={onClose} nav={nav}/>}
     <div className="ko-layout">
-      <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch} stillCover={story.hero==='tico' && !!poster}/>
+      {scene ? <Scene name={scene} kind={story.kind} title={title} line={line}/> :
+        <Cinema src={src} poster={poster} kind={story.kind} title={title} watch={watch} change={setWatch} stillCover={story.hero==='tico' && !!poster}/>}
       <section className="ko-panel" style={watch?{visibility:'hidden'}:undefined}>{children}</section>
     </div>
   </div>
@@ -194,7 +217,7 @@ export function Choices({story,counts,selected,choose,source,compact=false}:{
           {...(choose ? {type:'button' as const,'aria-pressed':active,onClick:()=>{setPeek(-1);choose(i)},
             onMouseEnter:()=>setPeek(i),onMouseLeave:()=>setPeek(-1),onFocus:()=>setPeek(i),onBlur:()=>setPeek(-1)} : {})}>
           <span className="ko-art" aria-hidden="true">
-            {story.hero==='tico' ? <img alt="" src={i===0?'/posters/galeria/raposa-lanterna.webp':'/posters/galeria/dragaozinho.webp'} /> :
+            {p.art ? <img alt="" src={p.art} /> :
               art ? <span style={{backgroundImage:'url('+artFile+')',backgroundPosition:(i*50)+'% '+(art==='sea'?100:0)+'%'}}/> :
               stills[i] ? <img alt="" src={stills[i]} /> : <ChapterPrint title={p.title} index={i}/>}
           </span>

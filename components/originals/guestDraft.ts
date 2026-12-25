@@ -12,9 +12,11 @@ export function guestDraft(story:Story,index:number,actor:string|null|undefined)
     query = saveGuestFilmDraft({ text, duration:TRIAL_FREE_FILM_SECONDS,aspect:'9:16',language:'auto',engine:'seedance',verbatim:false,dialogue:null },sessionStorage)
   } else {
     const id=crypto.randomUUID()
-    if (!saveCartoonReturn(id,actor,{idea:text,ideaId:null,character:story.hero==='tico'?'tico':'lumi',duration:TRIAL_FREE_FILM_SECONDS,language:'en',captions:true,stage:'idle',script:'',caption:''})) throw new Error('Storage unavailable')
+    if (!saveCartoonReturn(id,actor,{idea:text,ideaId:null,character:story.hero ?? 'lumi',duration:TRIAL_FREE_FILM_SECONDS,language:'en',captions:true,stage:'idle',script:'',caption:''})) throw new Error('Storage unavailable')
     query=new URLSearchParams({resume:'1',draft:id})
   }
-  query.set('intent_campaign',story.hero==='tico' ? 'originals_tico_'+(index===0?'lumi':'fynn') : 'originals_'+story.kind)
+  // A choice with its own picture is another character: originals_tico_lumi, originals_otto_fynn.
+  const {art,title} = story.paths[index]
+  query.set('intent_campaign',story.hero && art ? 'originals_'+story.hero+'_'+title.toLowerCase() : 'originals_'+story.kind)
   return '/create/'+story.kind+'?'+query
 }
