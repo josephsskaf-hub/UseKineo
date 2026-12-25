@@ -5,7 +5,8 @@ import { MIN_COVERAGE, WORDS_PER_SECOND } from '@/lib/narrationFit'
 import { minCoverageFor } from '@/lib/narrationFit' // KINEO-K4-NARRACAO-CABE-0111 — a cobertura do portão de 15 s na faixa do Kling 4 grátis
 // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — o escritor dimensiona na régua do motor que VAI falar (a mesma do portão).
 import { minWordsFor, maxWordsFor, writerRateFor } from '@/lib/scriptWriterRate'
-import { openai, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
+import { openai as openaiDoSite, OPENAI_SCRIPT_TIMEOUT_MS } from '@/lib/openai'
+import { candidatoDeJaneiro2512, escritorDeJaneiro2512 } from '@/lib/escritorDeJaneiro2512' // ESCRITOR-DE-JANEIRO-2512
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import { bichoFalaLigado2412, bichoNoFilme2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { pedeUmPersonagem2412 } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-BICHO-FALA-2412
@@ -347,6 +348,7 @@ async function recusar(
 }
 
 export async function POST(req: NextRequest) {
+  let openai = openaiDoSite // ESCRITOR-DE-JANEIRO-2512
   const inicioDaRota = Date.now() // KINEO-FINAL-RESPOSTA-0111 v6 — o juiz do fim e a reescrita que ele pede só saem se couberem no maxDuration de 60 s
   try {
     // Auth check — same pattern as other routes
@@ -570,7 +572,8 @@ export async function POST(req: NextRequest) {
     const faixaPorta0212 = faixaK4PagoHollywood ? null : faixaDaPortaParaOPedido0212({ engine: body.engine, seconds: alvoSegundos, language, colado: colado.pasted, modo: FILME_15S_SEM_H3_0212, casaExata: contaDaCasaExata0212(user.email) }) // KINEO-GEMINI-15S-PUBLICO-0212
     // KINEO-K4-FAIXA-TETO-0511 — o texto colado com mais palavras que o teto normal do filme curto não fica palavra por palavra (o escritor condensa e o corte tira frases): entra na faixa do grátis. O que cabe no teto normal segue fora dela, intacto.
     // KINEO-MEIO-INTEIRO-2512 — só a conta da casa: { gratis, tres_partes } escreve como no primeiro filme grátis e com as 3 partes, para medir no ar antes de abrir. Cliente nunca passa por aqui.
-    const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown }) : null
+    const medir2512 = body.medir_escritor !== null && typeof body.medir_escritor === 'object' && contaDaCasaExata0212(user.email) ? (body.medir_escritor as { gratis?: unknown; tres_partes?: unknown; modelo?: unknown }) : null
+    openai = escritorDeJaneiro2512(openaiDoSite, medir2512?.modelo) // ESCRITOR-DE-JANEIRO-2512 — só a casa troca o modelo; para o cliente é o mesmo objeto
     const faixaK4Gratis0212 = faixaK4PagoHollywood ? null : (filmeCurto && (!colado.pasted || coladoVaiNaFaixaDoKling4(colado, tetoFilmeCurto)) ? await faixaDoKling4ParaOPedido({ // KINEO-K4-PAGO-CABE-0211: faixaK4Pago ?? (…) · KINEO-K4-FAIXA-TETO-0511: + colado condensado · KINEO-GEMINI-15S-PUBLICO-0212: nome
       engine: body.engine, seconds: alvoSegundos, language, topic,
       vertical: typeof body.vertical === 'string' ? body.vertical : null, // KINEO-K4-NARRACAO-CABE-0111 — caminho do servidor: a voz prevista dá o teto
@@ -1059,7 +1062,7 @@ export async function POST(req: NextRequest) {
       ...(shortPlan ? { short_plan: aligned ? 'joined' : 'unchanged' } : {}),
       ...(tresPartes2512 ? { tres_partes: TRES_PARTES_2512_VERSAO } : {}), // KINEO-TRES-PARTES-2512 — para medir
       short_film_parts: palavrasPorSecao(script).filter((s) => s.words > 0).length, // KINEO-MEIO-INTEIRO-2512 — quantas partes chegaram ao filme: 2 = perdeu o meio
-      ...(medir2512 ? { medida_da_casa: true } : {}), // KINEO-MEIO-INTEIRO-2512
+      ...(medir2512 ? { medida_da_casa: true, modelo_da_medida: candidatoDeJaneiro2512(medir2512.modelo) } : {}), // KINEO-MEIO-INTEIRO-2512 · ESCRITOR-DE-JANEIRO-2512
     } : {}
     // KINEO-REGUA-DO-ESCRITOR-2026-09-17 — rastro de medição: quantas palavras nasceram, em que régua, para
     // qual motor/duração. É o denominador de "roteiro nascido curto" (antes: 0 eventos; só a recusa aparecia).
