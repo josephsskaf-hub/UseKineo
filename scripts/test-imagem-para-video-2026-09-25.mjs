@@ -198,7 +198,7 @@ const dict = (file, name) => { const box = { exports: {} }; vm.runInNewContext(t
 const refinements = JSON.parse(read('lib/ui/refinementCopy.json'))
 const es = dict('lib/ui/interfaceLabels.ts', 'INTERFACE_ES')[labelText] ?? refinements.es?.[labelText]
 const hi = dict('lib/ui/interfaceHindi.ts', 'INTERFACE_HI')[labelText] ?? refinements.hi?.[labelText]
-ok(read('components/InterfaceLanguage.tsx').includes("?? refinedCopy('hi', normalized)") && read('components/InterfaceLanguage.tsx').includes("?? refinedCopy('es', normalized)"), 'as traduções atuais são ligadas pelo mesmo fallback de UiLabel')
+ok(read('components/InterfaceLanguage.tsx').includes("?? refinedCopy(reserva, 'hi', normalized)") && read('components/InterfaceLanguage.tsx').includes("?? refinedCopy(reserva, 'es', normalized)"), 'as traduções atuais são ligadas pelo mesmo fallback de UiLabel')
 ok(typeof es === 'string' && es.trim() && !/\d/.test(es) && !/pel[ií]cula/i.test(es), `es: "${es}"`)
 ok(typeof hi === 'string' && hi.trim() && !/\d/.test(hi), `hi: "${hi}"`)
 

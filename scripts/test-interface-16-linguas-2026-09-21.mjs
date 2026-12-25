@@ -76,7 +76,7 @@ console.log('4) o componente')
 // Test the live component. Historical engine substitutions are unrelated to the language selector.
 const comp = readFileSync(join(root, 'components/InterfaceLanguage.tsx'), 'utf8')
 checa('contexto expõe dict e carrega quando a língua muda', comp.includes('const dict = loaded?.language === language ? loaded.dict : null') && comp.includes('if (alive) setLoaded(d ? { language, dict: d } : null)') && comp.includes('const p = loadInterfaceDictionary(language)'))
-checa('tradução: es → INTERFACE_ES, hi → INTERFACE_HI, novas → dict; frase desconhecida devolve undefined (inglês)', comp.includes(": dict?.[normalized]") && comp.includes("language === 'es' ? (INTERFACE_ES[normalized] ?? canonicalCopySpanish(normalized))") && comp.includes('return translated === undefined ? undefined :'))
+checa('tradução: es → INTERFACE_ES, hi → INTERFACE_HI, novas → dict; frase desconhecida devolve undefined (inglês)', comp.includes(": dict?.[normalized]") && comp.includes("language === 'es' ? (reserva?.es[normalized] ?? reserva?.frasesEs(normalized))") && readFileSync(join(root, 'lib/ui/interfaceReserva.ts'), 'utf8').includes('es: INTERFACE_ES,') /* KINEO-IDIOMA-SO-O-SEU-2512 */ && comp.includes('return translated === undefined ? undefined :'))
 checa('UiText marca lang da língua escolhida só quando traduziu; senão lang="en"; ícone preserva o texto', comp.includes("return <span lang={translated === undefined ? 'en' : language} style={{ all: 'unset' }}><KineoBoltText>{translated ?? children}</KineoBoltText></span>"))
 checa('<html dir> segue a língua (rtl para ar/ur)', comp.includes("document.documentElement.dir = !contentLanguage && interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'"))
 checa('seletor usa o catálogo filtrado', comp.includes('{menuLanguages().map((o) => (') && !comp.includes('<option value="es" lang="es">Español</option>'))
@@ -89,7 +89,7 @@ checa('escolha válida vence e idioma removido cai em inglês', L.INTERFACE_LANG
 checa('hebraico só no menu: fora do catálogo que cria endereços e listas de voz', L.preferredInterface('he') === 'he' && L.interfaceLanguageIsRtl('he') && L.parseInterfaceLanguage('he') === 'en' && !L.INTERFACE_LANGUAGE_OPTIONS.some(o => o.code === 'he'))
 checa('sem escolha, inglês em qualquer região', L.preferredInterface(null,['de-DE'],'BR') === 'en' && L.preferredInterface(null,[], 'BR') === 'en' && L.preferredInterface(null) === 'en')
 checa('sem seleção automática na interface', !comp.includes('navigator.language') && !comp.includes('/api/geo'))
-checa('useUiCopy: es continua honrando o texto inline; as novas vão pelo dicionário', comp.includes("if (language === 'es' && es !== undefined) return es") && comp.includes('return translateAuthoredCopy(language, dict, en) ?? en'))
+checa('useUiCopy: es continua honrando o texto inline; as novas vão pelo dicionário', comp.includes("if (language === 'es' && es !== undefined) return es") && comp.includes('return translateAuthoredCopy(language, dict, reserva, en) ?? en'))
 
 checa('medição mínima separa navegador da escolha de interface', JSON.stringify(L.landingLanguages('de-DE', 'en')) === '{"browser_language":"de","ui_language":"en"}' && JSON.stringify(L.landingLanguages('pt-BR', null)) === '{"browser_language":"pt"}' && JSON.stringify(L.landingLanguages('texto inesperado', 'xx')) === '{}')
 

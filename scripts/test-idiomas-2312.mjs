@@ -109,9 +109,10 @@ async function check(overrides = {}) {
     '289 films made on Kineo by 244 creators in the last 30 days', '289 films made on Kineo in the last 30 days',
     // the free-film line and the way in from the editor
     'First film free', 'Make it', 'Dismiss', 'Log in']
+  const { RESERVA: reserva } = load('lib/ui/interfaceReserva') // KINEO-IDIOMA-SO-O-SEU-2512: the tables that arrive once somebody leaves English
   for (const code of MENU.slice(1)) {
     const dict = await loadInterfaceDictionary(code)
-    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva } : v } }
     const C = loader({ react: React2, 'next/navigation': { usePathname: () => '/' } }, overrides)(F.context)
     const say = en => { let t; renderToStaticMarkup(React.createElement(() => { t = C.useUiCopy()(en); return null })); return t }
     for (const en of INTERFACE) {
@@ -126,7 +127,7 @@ async function check(overrides = {}) {
   assert.ok(keys.length > 60, 'the table of the account screens')
   for (const code of ['ru', 'he', 'nl', 'pl']) {
     const dict = await loadInterfaceDictionary(code)
-    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva } : v } }
     const { useAccountCopy } = loader({ react: React2, 'next/navigation': { usePathname: () => '/' } }, overrides)(F.account)
     let seen; renderToStaticMarkup(React.createElement(() => { seen = useAccountCopy(); return null }))
     for (const k of keys) { const en = account.accountWords('en')(k); assert.notEqual(seen.words(k), en, `account still in English in ${code}: ${en}`); assert.deepEqual(fields(seen.words(k)), fields(en), `fields in ${code}: ${en}`) }
@@ -158,7 +159,7 @@ async function check(overrides = {}) {
   assert.deepEqual(Object.keys(flow).sort(), MENU.slice(1).sort(), 'languages of the creation screens')
   const inside = async (code, make, stubs = {}, state) => {
     const dict = code === 'en' ? {} : await loadInterfaceDictionary(code)
-    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v }, ...(state ? { useState: () => [state, () => {}] } : {}) }
+    const React2 = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva } : v }, ...(state ? { useState: () => [state, () => {}] } : {}) }
     const l = loader({ ...stubs, react: React2, 'next/navigation': { usePathname: () => '/' }, 'next/link': Object.assign(p => h('a', { href: p.href }, p.children), { default: p => h('a', { href: p.href }, p.children) }) }, overrides)
     return renderToStaticMarkup(h(make(l)))
   }
@@ -272,7 +273,7 @@ const broken = [
   [F.fr, 'Votre premier film n’est', 'Ton premier film n’est', /familiar French/],
   [F.pl, '{1}–{2} min.', '{1}–{2} minut.', /minutes that break in pl/],
   [F.context, "&& uso !== 'avisos'", '', /written notices know Hebrew/],
-  [F.context, "    ?? pelaForma(normalized, (forma) => language === 'es' ? MAIS_ES[forma] : dict?.[forma])\n", '\n', /still in English in es/],
+  [F.context, "    ?? pelaForma(normalized, (forma) => language === 'es' ? reserva?.maisEs[forma] : dict?.[forma])\n", '\n', /still in English in es/],
   [F.context, 'numeros[Number(i) - 1]', 'numeros[0]', /amounts in es/],
   [F.de, "'What’s included': ", "'What is included?': ", /still in English in de: What’s included/],
   [F.es, "'is live': ", "'is  live': ", /still in English in es: is live/],
@@ -295,7 +296,7 @@ const broken = [
   [F.walker, "if (rtl) novo = viraSetas(novo)", '', /arrow of a translated button/],
   [F.walker, 'fim - i > 1 ? trechoNaLingua(inteira, t, rtl) : inteira', 'inteira', /pieces become one phrase/],
   [F.flow, '(envio === tela ? t(en) : en)', 't(en)', /Hebrew goes to the server/],
-  [F.context, ' ?? seriesDictionary.es?.[normalized]', '', /label in es/],
+  [F.context, ' ?? reserva.series.es?.[normalized]', '', /label in es/],
   [F.fluxCss, '[dir=rtl] .fa .fa-texto:placeholder-shown', '.nada', /side of the empty field/],
   [F.reviewCss, 'unicode-bidi:plaintext;', '', /side of a scene/],
   [F.questions, "textAlign: 'start'", "textAlign: 'left'", /held at the left/],
