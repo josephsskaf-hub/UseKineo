@@ -12,8 +12,11 @@ export const candidatoDeJaneiro2512 = (pedido: unknown): CandidatoDeJaneiro2512 
   typeof pedido === 'string' && Object.prototype.hasOwnProperty.call(CANDIDATOS_DE_JANEIRO_2512, pedido) ? pedido as CandidatoDeJaneiro2512 : null
 
 type Corpo = Record<string, unknown>
-type Resposta = { choices?: unknown[] }
-type Criar = (corpo: Corpo, opcoes?: unknown) => Promise<Resposta>
+type Uso = { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+type Resposta = { choices?: unknown[]; usage?: Uso | null }
+type Opcoes = { timeout?: number; maxRetries?: number } & Record<string, unknown>
+type Criar = (corpo: Corpo, opcoes?: Opcoes) => Promise<Resposta>
+type Cliente = { chat: { completions: { create: Criar } } }
 
 /** O mesmo pedido do escritor para o candidato. Pensando antes de escrever, o pensamento conta no limite: o teto ganha folga. */
 export function pedidoDoCandidato2512(corpo: Corpo, qual: CandidatoDeJaneiro2512): Corpo {
@@ -23,16 +26,32 @@ export function pedidoDoCandidato2512(corpo: Corpo, qual: CandidatoDeJaneiro2512
   return r
 }
 
-/** O cliente que a rota usa. Sem candidato, é o próprio. `n` versões viram `n` chamadas lado a lado: nem todo modelo novo aceita pedi-las numa só, e a comparação não pode depender disso. */
-export function escritorDeJaneiro2512<T extends object>(cliente: T, pedido: unknown): T {
+/** A rota morre aos 60 s. A medida inteira, com a nova tentativa, cabe em 50 s contados do começo dela. */
+export const PRAZO_DA_MEDIDA_MS_2512 = 50_000
+const somar = (usos: ReadonlyArray<Uso | null | undefined>): Uso => {
+  const r = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+  for (const u of usos) { r.prompt_tokens += u?.prompt_tokens ?? 0; r.completion_tokens += u?.completion_tokens ?? 0; r.total_tokens += u?.total_tokens ?? 0 }
+  return r
+}
+
+/**
+ * O cliente que a rota usa. Sem candidato, é o próprio, o mesmo objeto. Com candidato, só o pedido ao escritor muda, e vai DIRETO à OpenAI (`direto`), sem o plano B da fal.
+ * `n` versões viram `n` chamadas lado a lado, porque nem todo modelo novo aceita pedi-las numa só: uma que falhe não derruba as outras, e o uso é a soma de todas.
+ */
+export function escritorDeJaneiro2512<T extends object>(cliente: T, pedido: unknown, medida: { direto: () => object; inicio: number }): T {
   const qual = candidatoDeJaneiro2512(pedido)
   if (!qual) return cliente
+  const doSite = () => (cliente as unknown as Cliente).chat.completions
   const criar: Criar = async (corpo, opcoes) => {
-    const original = (cliente as unknown as { chat: { completions: { create: Criar } } }).chat.completions
-    if (corpo?.model !== 'gpt-4o') return original.create(corpo, opcoes)
+    if (corpo?.model !== 'gpt-4o') return doSite().create(corpo, opcoes)
+    const resta = PRAZO_DA_MEDIDA_MS_2512 - (Date.now() - medida.inicio)
+    if (resta < 2_000) throw new Error('escritor de janeiro: acabou o prazo da medida')
     const { n, ...um } = pedidoDoCandidato2512(corpo, qual), vezes = typeof n === 'number' && n > 1 ? Math.min(n, 5) : 1
-    const respostas = await Promise.all(Array.from({ length: vezes }, () => original.create(um, opcoes)))
-    return vezes === 1 ? respostas[0] : { ...respostas[0], choices: respostas.flatMap((r) => r.choices ?? []) }
+    const op = { ...opcoes, timeout: Math.min(opcoes?.timeout ?? 35_000, resta), maxRetries: 0 }, deles = (medida.direto() as Cliente).chat.completions
+    const voltas = await Promise.allSettled(Array.from({ length: vezes }, () => deles.create(um, op)))
+    const boas = voltas.flatMap((v) => (v.status === 'fulfilled' ? [v.value] : []))
+    if (!boas.length) throw (voltas[0] as PromiseRejectedResult).reason
+    return { ...boas[0], choices: boas.flatMap((r) => r.choices ?? []), usage: somar(boas.map((r) => r.usage)) }
   }
   return new Proxy(cliente, { get: (alvo, p) => p === 'chat' ? { completions: { create: criar } } : Reflect.get(alvo, p, alvo) })
 }
