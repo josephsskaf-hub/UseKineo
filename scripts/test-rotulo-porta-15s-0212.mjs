@@ -86,8 +86,8 @@ async function bateria(over = {}) {
     // (O) a oferta
     const w0 = mundo()
     const conta = await T.studioAccount(w0.ctx, [])
-    ok(conta.ok && conta.data.note === `Credits are per film: the engine and the length decide the price. A 15-second ${esperado} film is the cheapest way to try.`, `(O ${modo}) a oferta: ${conta.data?.note}`)
-    if (modo !== 'public') ok(conta.data?.note === `Credits are per film: the engine and the length decide the price. A 15-second ${S.studioEngineLabel('seedance')} film is the cheapest way to try.`, `(O ${modo}) a oferta é a de antes, byte a byte`)
+    ok(conta.ok && conta.data.note === `Credits are per film: the engine and the length decide the price. A 15-second ${esperado} film costs ${S.estimateCredits('seedance', 15)} credits.`, `(O ${modo}) a oferta: ${conta.data?.note}`) // reancorado KINEO-CONECTOR-TRAVA-2512: a nota diz o custo
+    if (modo !== 'public') ok(conta.data?.note === `Credits are per film: the engine and the length decide the price. A 15-second ${S.studioEngineLabel('seedance')} film costs ${S.estimateCredits('seedance', 15)} credits.`, `(O ${modo}) a oferta leva o rótulo de antes`)
     // (R) o render iniciado
     const w1 = mundo()
     const r = await T.studioCreateVideo(w1.ctx, pedido(), 10, w1.io)

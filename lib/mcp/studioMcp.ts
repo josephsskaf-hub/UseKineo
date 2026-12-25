@@ -55,7 +55,10 @@ export const STUDIO_ENGINE_QUALITY: Readonly<Record<StudioEngine, Quality>> = {
 }
 export const STUDIO_DEFAULT_ENGINE: StudioEngine = 'seedance'
 export const STUDIO_DURATIONS = [15, 30, 35, 60, 90] as const
+/** O tamanho de quem não diz a duração: até aqui, se o saldo cobrir (KINEO-CONECTOR-TRAVA-2512). */
 export const STUDIO_DEFAULT_DURATION = 35
+/** Minutos em que o mesmo pedido, sem chave do cliente, devolve o mesmo filme. */
+export const REPEAT_WINDOW_MINUTES = 10
 export const STUDIO_FORMATS = ['film', 'product_ad', 'ugc_ad', 'kids_cartoon'] as const
 export type StudioFormat = (typeof STUDIO_FORMATS)[number]
 export const STUDIO_ASPECTS = ['9:16', '16:9'] as const
@@ -104,6 +107,19 @@ export function durationsFor(engine: StudioEngine): number[] {
 /** Créditos que o site cobra deste motor nesta duração (conta paga/trial pagam igual). Sem número digitado. */
 export function estimateCredits(engine: StudioEngine, seconds: number): number {
   return creditCostForDuration(STUDIO_ENGINE_QUALITY[engine], true, seconds)
+}
+
+// KINEO-CONECTOR-TRAVA-2512 — o que o site aceita para ESTE pedido: o Standard de 15 s só existe na vertical e, acima de 15 s, só com plano pago ativo.
+export function lengthsFor(engine: StudioEngine, aspect: string, payingPlan?: boolean): number[] {
+  return durationsFor(engine).filter((d) => engine !== 'seedance' || (d === 15 ? aspect === '9:16' : payingPlan !== false))
+}
+export type LengthOption = { engine: StudioEngine; aspect: string; duration: number; credits: number }
+/** O filme mais longo que o saldo cobre (até `max`, quando vier). */
+export function longestAffordable(engine: StudioEngine, aspect: string, bal: Pick<StudioBalance, 'credits' | 'payingPlan'>, max: number = Number.POSITIVE_INFINITY): LengthOption | null {
+  const cabem = lengthsFor(engine, aspect, bal.payingPlan).filter((d) => d <= max && estimateCredits(engine, d) <= bal.credits)
+  if (!cabem.length) return null
+  const duration = Math.max(...cabem)
+  return { engine, aspect, duration, credits: estimateCredits(engine, duration) }
 }
 
 // KINEO-ROTULO-PORTA-15S-0212 [revisão 03/12, achado 2] — a nota da OFERTA (notaDaPorta15s0212) mora em lib/mcp/notaDaPorta15s0212.ts desde 03/12 (KINEO-PLUGIN-MOTOR-HONESTO-0312).
@@ -165,6 +181,10 @@ export type CreateVideoInput = {
   aspect: (typeof STUDIO_ASPECTS)[number]
   idempotencyKey: string | null
   title: string | null
+  /** A pessoa não disse a duração: ela sai do saldo, e a chave do pedido não depende dela. */
+  autoDuration?: boolean
+  /** A pessoa quer mais um filme deste mesmo pedido. */
+  makeAnother?: boolean
 }
 export type CreateValidation = { ok: true; value: CreateVideoInput } | { ok: false; error: string }
 
@@ -189,8 +209,9 @@ export function validateCreateInput(args: Record<string, unknown>, pausedEngines
     const alt = activeStudioEngines(pausedEngines)
     return { ok: false, error: `${studioEngineLabel(engine)} (${engine}) is ${engine === 'kling' ? 'no longer available for new videos' : 'temporarily paused'}. Use ${alt.join(' or ')} instead.` } // KINEO-MOTORES-SAEM-0511
   }
-  const duration = args.duration === undefined ? STUDIO_DEFAULT_DURATION : Number(args.duration)
   const allowed = durationsFor(engine)
+  const autoDuration = args.duration === undefined
+  const duration = autoDuration ? Math.max(...allowed.filter((d) => d <= STUDIO_DEFAULT_DURATION)) : Number(args.duration)
   if (!Number.isInteger(duration) || !allowed.includes(duration)) {
     return { ok: false, error: `duration for ${studioEngineLabel(engine)} must be one of ${allowed.join(', ')} seconds.` }
   }
@@ -211,6 +232,7 @@ export function validateCreateInput(args: Record<string, unknown>, pausedEngines
   if (keyRaw !== undefined && (typeof keyRaw !== 'string' || !/^[A-Za-z0-9_.:-]{8,120}$/.test(keyRaw))) {
     return { ok: false, error: 'idempotency_key must be 8-120 characters (letters, digits, - _ . :).' }
   }
+  if (args.make_another !== undefined && typeof args.make_another !== 'boolean') return { ok: false, error: 'make_another must be true or false.' }
   const titleRaw = args.title
   if (titleRaw !== undefined && (typeof titleRaw !== 'string' || titleRaw.length > 120)) return { ok: false, error: 'title must be at most 120 characters.' }
   return {
@@ -225,6 +247,8 @@ export function validateCreateInput(args: Record<string, unknown>, pausedEngines
       aspect: aspect as (typeof STUDIO_ASPECTS)[number],
       idempotencyKey: typeof keyRaw === 'string' ? keyRaw : null,
       title: typeof titleRaw === 'string' && titleRaw.trim() ? titleRaw.trim() : null,
+      ...(autoDuration ? { autoDuration } : {}),
+      ...(args.make_another === true ? { makeAnother: true } : {}),
     },
   }
 }
@@ -250,6 +274,7 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
   const priceLine = catalog
     .map((c) => `${c.engine} = ${c.label} (${c.durations.map((d) => `${d.seconds}s: ${d.credits} cr`).join(', ')})${c.note ? ` — ${c.note}` : ''}`) // KINEO-ROTULO-PORTA-15S-0212
     .join('; ')
+  const lengths = Array.from(new Set(catalog.flatMap((c) => c.durations.map((d) => d.seconds)))).sort((a, b) => a - b) // só o que algum motor aceita
   const accountTitle = 'Get my Kineo plan, credits and engines'
   const createTitle = 'Create a video in my Kineo account'
   const statusTitle = 'Check a Kineo video job'
@@ -271,9 +296,11 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
         'Starts a REAL video render in the person\'s own Kineo account and spends their credits — the same rules, moderation and price as pressing Generate in Kineo Studio. ' +
         `Credits per engine and length: ${priceLine}. ` +
         'Send idea (a topic; Kineo writes the narration) or script (the exact narration, read verbatim). ' +
-        'The call returns a job_id in under two minutes; the film itself takes several minutes, so tell the person it is rendering and call kineo_video_status with the job_id about once a minute until status is completed. ' +
-        'If the account has no plan or not enough credits, nothing is charged and the response carries a link to the plans page. ' +
-        'Pass the same idempotency_key when retrying the same request so the person is never charged twice. ' +
+        'The call returns a job_id; the film itself takes several minutes, so tell the person it is rendering and call kineo_video_status with the job_id about once a minute until status is completed. ' +
+        `Leave duration out to get the longest film up to ${STUDIO_DEFAULT_DURATION}s that the balance covers. ` +
+        'If the balance does not cover the film, nothing is charged and the response says which length fits, with a link to the plans page. ' +
+        `The same request sent again within ${REPEAT_WINDOW_MINUTES} minutes returns the same job_id and is not charged again (it starts again only if the first one ended without a film); with an idempotency_key that holds every time the key is sent. ` +
+        'Set make_another to true only when the person asks for one more film from the same request: it is charged as a new film. ' +
         `Formats: film renders now; product_ad, ugc_ad and kids_cartoon are not available through the connector yet and return a Kineo Studio link instead of charging.`,
       inputSchema: {
         type: 'object',
@@ -282,23 +309,24 @@ export function buildStudioTools(opts: { pausedEngines: readonly string[] }): St
           script: { type: 'string', maxLength: STUDIO_SCRIPT_MAX_CHARS, description: 'The full narration, read exactly as written. Use idea OR script.' },
           format: { type: 'string', enum: [...STUDIO_FORMATS], default: 'film', description: 'film = narrated short film (available now). Other formats return a Studio link without charging.' },
           engine: { type: 'string', enum: engines, default: STUDIO_DEFAULT_ENGINE, description: `Video engine: ${catalog.map((c) => `${c.engine} = ${c.label}${c.note ? ` (${c.note})` : ''}`).join(', ')}. Use ${STUDIO_DEFAULT_ENGINE} unless the person names another.` },
-          duration: { type: 'integer', enum: [...STUDIO_DURATIONS], default: STUDIO_DEFAULT_DURATION, description: `Film length in seconds. Allowed per engine: ${catalog.map((c) => `${c.engine}: ${c.durations.map((d) => d.seconds).join('/')}`).join('; ')}.` },
+          duration: { type: 'integer', enum: lengths, description: `Film length in seconds. Allowed per engine: ${catalog.map((c) => `${c.engine}: ${c.durations.map((d) => d.seconds).join('/')}`).join('; ')}. Leave it out to get the longest one, up to ${STUDIO_DEFAULT_DURATION}, that the balance covers.` },
           language: { type: 'string', enum: [...NARRATION_LANGUAGE_CODES], default: 'en', description: 'Narration language code.' },
           aspect: { type: 'string', enum: [...STUDIO_ASPECTS], default: '9:16', description: '9:16 vertical for Shorts/TikTok/Reels unless the person asks for widescreen (16:9). Use 9:16 for Kling 4.0.' },
           script_mode: { type: 'string', enum: ['verbatim', 'ai'], description: 'verbatim = narrate the script word for word (default when script is sent); ai = let Kineo structure the text (default for idea).' },
           title: { type: 'string', maxLength: 120, description: 'Optional short title for the person\'s library.' },
-          idempotency_key: { type: 'string', minLength: 8, maxLength: 120, description: 'Client-chosen key for this request. Repeating it returns the same job instead of charging again.' },
+          idempotency_key: { type: 'string', minLength: 8, maxLength: 120, description: 'Client-chosen key for this request. Repeating it returns the same job instead of charging again; a new film needs a new key.' },
+          make_another: { type: 'boolean', description: 'true only when the person asks for one more film from a request already sent. It is charged as a new film. If you send idempotency_key, send a new one with it.' },
         },
         additionalProperties: false,
       },
-      annotations: { title: createTitle, readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { title: createTitle, readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }, // gasta crédito; a repetição do pedido não gasta de novo
     },
     {
       name: TOOL_STATUS,
       title: statusTitle,
       description:
         'Returns the state of a video job started with kineo_create_video: processing (with elapsed minutes), completed (with the video URL and the library link), failed (credits returned) or refunded. ' +
-        'Poll about once a minute; most films finish within 3 to 15 minutes depending on the engine.',
+        'Poll about once a minute; how long a film takes depends on the engine and the length.',
       inputSchema: {
         type: 'object',
         properties: { job_id: { type: 'string', minLength: 8, maxLength: 100, description: 'The job_id returned by kineo_create_video.' } },
@@ -326,7 +354,8 @@ export type StudioToolResult =
   | { ok: true; data: Record<string, unknown>; summary?: string }
   | { ok: false; error: string; details?: Record<string, unknown> }
 
-export type StudioBalance = { credits: number; plan: string; canRender: boolean; reason?: string }
+/** `payingPlan`: plano pago ativo (false = o site só faz o Standard de 15 s para esta conta; ausente = não se sabe). */
+export type StudioBalance = { credits: number; plan: string; canRender: boolean; reason?: string; payingPlan?: boolean }
 
 export type StudioDeps = {
   user: { id: string; email: string | null }
@@ -336,12 +365,14 @@ export type StudioDeps = {
   counts: (tool: string) => Promise<StudioCounts | null>
   balance: () => Promise<StudioBalance | null>
   account: () => Promise<StudioToolResult>
+  /** O mesmo pedido já gravado (null = é um pedido novo). Lido antes dos tetos e do saldo: repetir não é filme novo. */
+  replay?: (input: CreateVideoInput) => Promise<StudioToolResult | null>
   createVideo: (input: CreateVideoInput, estimate: number) => Promise<StudioToolResult>
   videoStatus: (jobId: string) => Promise<StudioToolResult>
   listVideos: (limit: number) => Promise<StudioToolResult>
 }
 
-export type StudioTrace = { method: string | null; tool?: string; ok?: boolean; client?: string; protocol?: string; refused?: string; credits?: number }
+export type StudioTrace = { method: string | null; tool?: string; ok?: boolean; client?: string; protocol?: string; refused?: string; credits?: number; replayed?: boolean }
 
 function toolText(result: Record<string, unknown>, isError: boolean, summary?: string): Record<string, unknown> {
   const json = JSON.stringify(result, null, 1)
@@ -351,12 +382,23 @@ function toolError(message: string, details?: Record<string, unknown>): Record<s
   return toolText({ error: message, ...(details ?? {}) }, true, message)
 }
 
-async function callStudioTool(name: string, args: Record<string, unknown>, deps: StudioDeps): Promise<{ result: Record<string, unknown>; ok: boolean; refused?: string; credits?: number }> {
+/** O saldo não cobre: quanto custa, quanto a pessoa tem, nada cobrado e o filme mais longo que cabe. O link dos planos vem por último. */
+function noBalance(input: CreateVideoInput, estimate: number, bal: StudioBalance, plansUrl: string): Record<string, unknown> {
+  const fit = bal.canRender
+    ? longestAffordable(input.engine, input.aspect, bal) ?? longestAffordable(input.engine, '9:16', bal) ?? longestAffordable(STUDIO_DEFAULT_ENGINE, '9:16', bal)
+    : null
+  const cost = `This ${input.duration}-second film costs ${estimate} credits`
+  const why = !bal.canRender && bal.reason ? `${bal.reason} ${cost}.` : `${cost} and the account has ${bal.credits}.`
+  const send = fit ? [`duration ${fit.duration}`, ...(fit.engine !== input.engine ? [`engine ${fit.engine}`] : []), ...(fit.aspect !== input.aspect ? [`aspect ${fit.aspect}`] : [])].join(', ') : ''
+  const fits = fit ? `The longest film this balance covers is ${fit.duration} seconds for ${fit.credits} credits (send ${send}).` : 'No film length fits this balance.'
+  return toolError(`${why} Nothing was charged. ${fits} Plans with more credits: ${plansUrl}`, { plans_url: plansUrl, credits_needed: estimate, credits_available: bal.credits, plan: bal.plan, longest_that_fits: fit })
+}
+
+async function callStudioTool(name: string, args: Record<string, unknown>, deps: StudioDeps): Promise<{ result: Record<string, unknown>; ok: boolean; refused?: string; credits?: number; replayed?: boolean }> {
   const counts = await deps.counts(name)
-  if (counts) {
-    const limit = limitDecision(name, counts)
-    if (!limit.ok) return { ok: false, refused: limit.reason, result: toolError(limit.message) }
-  } else if (name === TOOL_CREATE) {
+  const limit = counts ? limitDecision(name, counts) : null
+  if (limit && !limit.ok && limit.reason === 'tool_rate') return { ok: false, refused: limit.reason, result: toolError(limit.message) }
+  if (!counts && name === TOOL_CREATE) {
     return { ok: false, refused: 'counts_unavailable', result: toolError('Kineo could not check this account\'s limits right now. Try again in a minute; nothing was charged.') }
   }
 
@@ -382,7 +424,6 @@ async function callStudioTool(name: string, args: Record<string, unknown>, deps:
   const v = validateCreateInput(args, deps.pausedEngines)
   if (!v.ok) return { ok: false, refused: 'invalid_input', result: toolError(v.error) }
   const input = v.value
-  const estimate = estimateCredits(input.engine, input.duration)
   if (input.format !== 'film') {
     const studio = `${deps.plansUrl.replace(/\/pricing.*$/, '')}/studio?utm_source=claude_studio_connector&format=${input.format}`
     return {
@@ -391,23 +432,31 @@ async function callStudioTool(name: string, args: Record<string, unknown>, deps:
       result: toolError(`${input.format} is not available through the connector yet. Nothing was charged. The person can make it in Kineo Studio: ${studio}`, { open_in_studio: studio, format: input.format }),
     }
   }
+  // KINEO-CONECTOR-TRAVA-2512 — a repetição vem antes dos tetos e do saldo: não é filme novo, e o 1º filme já pode ter gasto os créditos.
+  const known = await safe(async () => (deps.replay ? deps.replay(input) : null))
+  if (known && !known.ok) return { ok: false, refused: typeof known.details?.reason === 'string' ? known.details.reason : 'replay_unavailable', result: toolError(known.error, known.details) }
+  if (known) return { ok: true, replayed: true, result: toolText(known.data, false, known.summary) }
+  if (limit && !limit.ok) return { ok: false, refused: limit.reason, result: toolError(limit.message) }
   const bal = await deps.balance()
   if (!bal) return { ok: false, refused: 'balance_unavailable', result: toolError('Kineo could not read this account\'s balance right now. Try again in a minute; nothing was charged.') }
+  if (input.autoDuration) {
+    const best = longestAffordable(input.engine, input.aspect, bal, STUDIO_DEFAULT_DURATION)
+    input.duration = best?.duration ?? Math.min(input.duration, ...lengthsFor(input.engine, input.aspect, bal.payingPlan))
+  }
+  const estimate = estimateCredits(input.engine, input.duration)
   if (!bal.canRender || bal.credits < estimate) {
-    const why = !bal.canRender && bal.reason ? bal.reason : `This film costs ${estimate} credits and the account has ${bal.credits}.`
-    return {
-      ok: false,
-      refused: 'no_balance',
-      result: toolError(`${why} Nothing was charged. Plans with more credits: ${deps.plansUrl}`, { plans_url: deps.plansUrl, credits_needed: estimate, credits_available: bal.credits, plan: bal.plan }),
-    }
+    return { ok: false, refused: 'no_balance', result: noBalance(input, estimate, bal, deps.plansUrl) }
   }
   const r = await safe(() => deps.createVideo(input, estimate))
   if (!r.ok) return { ok: false, refused: typeof r.details?.reason === 'string' ? r.details.reason : 'create_failed', result: toolError(r.error, r.details) }
+  if (r.data.replayed === true) return { ok: true, replayed: true, result: toolText(r.data, false, r.summary) }
+  if (r.data.parked === true) return { ok: true, result: toolText(r.data, false, r.summary) } // na fila: nada cobrado ainda
   const charged = typeof r.data.credits_charged === 'number' ? r.data.credits_charged : estimate
-  return { ok: true, credits: charged, result: toolText(r.data, false, r.summary) }
+  const shorter = input.autoDuration && input.duration < STUDIO_DEFAULT_DURATION ? ` No length was given, so Kineo chose ${input.duration} seconds, the longest up to ${STUDIO_DEFAULT_DURATION} that this engine, account and balance allow.` : ''
+  return { ok: true, credits: charged, result: toolText(r.data, false, r.summary ? `${r.summary}${shorter}` : r.summary) }
 }
 
-async function safe(fn: () => Promise<StudioToolResult>): Promise<StudioToolResult> {
+async function safe<T extends StudioToolResult | null>(fn: () => Promise<T>): Promise<T | StudioToolResult> {
   try {
     return await fn()
   } catch {
@@ -464,8 +513,8 @@ export async function handleStudioMessage(msg: unknown, deps: StudioDeps): Promi
         return { response: jsonRpcError(id, JSONRPC_INVALID_PARAMS, 'Tool arguments must be an object.'), trace: { method, tool: name, ok: false } }
       }
       const args = (params.arguments ?? {}) as Record<string, unknown>
-      const { result, ok, refused, credits } = await callStudioTool(name, args, deps)
-      return { response: { jsonrpc: '2.0', id, result }, trace: { method, tool: name, ok, refused, credits } }
+      const { result, ok, refused, credits, replayed } = await callStudioTool(name, args, deps)
+      return { response: { jsonrpc: '2.0', id, result }, trace: { method, tool: name, ok, refused, credits, ...(replayed ? { replayed } : {}) } }
     }
     case 'resources/list':
       return { response: { jsonrpc: '2.0', id, result: { resources: [] } }, trace: { method } }
