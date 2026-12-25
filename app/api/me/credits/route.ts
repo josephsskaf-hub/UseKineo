@@ -10,6 +10,7 @@ import { estrelaVisible } from '@/lib/engineLaunchAccess' // KINEO-ESTRELA-DO-FI
 import { bichoFalaLigado2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
 import { readKineo1Access } from '@/lib/kineo1Access'
 import { s25LiberadoNaTela } from '@/lib/s25Access' // KINEO-S25-ABRE-2026-10-06
+import { billingSource } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { isActivePartner } from '@/lib/partnerAccess' // KINEO-PARCEIRO-ABRE-TUDO-2026-10-09
 
 // KINEO-CABE-2026-08-21 — saldo do usuário logado, para a tela poder dizer a
@@ -67,5 +68,5 @@ export async function GET() {
   // de leitura = false. `parceiro` vai à tela para o tile "Business ad" do /studio abrir o assistente como para o assinante.
   const parceiro = await isActivePartner(user.id, plan)
   const s25Liberado = s25LiberadoNaTela(user.email, plan, parceiro)
-  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), ...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {}) /* KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo */, estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan })
+  return NextResponse.json({ credits: (data?.video_credits as number) ?? 0, h3max: h3maxVisible(user.email) /* KINEO-H3MAX-2026-10-13: o H3 Max aparece (H3MAX_PUBLIC || casa) */, billing: await billingSource(user.id, plan), avatar: avatarVisible(user.email), seedance15: seedance15sVisible(user.email), curtas: duracoesCurtasVisible(user.email), ...(bichoFalaLigado2412(user.email) ? { cartoonTalk: true } : {}) /* KINEO-BICHO-FALA-2412 — só a conta com a chave recebe o campo */, estrela: estrelaVisible(user.email), parceiro, internal: s25Visible(user.email), s25Liberado, hasPaid, kineo1, plan })
 }

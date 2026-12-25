@@ -13,7 +13,7 @@ import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
 import { formatSettlementMoney, planSettlementAmountMinor, renewalCreditsForInvoice } from '@/lib/settlementCurrency'
-import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance'
+import { RENEWAL_CARRY_VERSION, renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import { houseProductFor, stripeErrorShape } from '@/lib/billing/annualSwitchCore'
 import {
   STARTER_RESCUE_API_PATH,
@@ -331,6 +331,7 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
       cinematic_tokens: 0,
       ...(input.customerId ? { stripe_customer_id: input.customerId } : {}),
       stripe_subscription_id: input.subscriptionId,
+      ...siteRenewalMark(bal.grant),
     })
     .eq('id', input.userId)
     .select('id')
