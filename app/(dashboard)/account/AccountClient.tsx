@@ -128,7 +128,7 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
   const tier: 'free' | 'starter' | 'basic' | 'pro' = planTier ?? (isPro ? 'pro' : 'free')
   // O plano cru de /api/credits, o mesmo do menu: a leitura do servidor acha Business dentro de Studio.
   const [rawPlan, setRawPlan] = useState<string | null>(null)
-  const planLabel = tier === 'free' && trialActive ? 'Creator trial' : accountPlanName(rawPlan) ?? accountPlanName(tier) ?? 'Free'
+  const planLabel = accountPlanName(rawPlan) ?? accountPlanName(tier) ?? 'Free'
   const planLimit = rawPlan === 'business' ? TIER_CREDITS.business : PLAN_LIMITS[tier]
   const [fullName, setFullName] = useState('')
   const [credits, setCredits] = useState<number | null>(null)
@@ -418,7 +418,7 @@ function AccountInner({ email, isPro, hasPaid, createdAt, planTier, trialActive 
               <>
                 <p className="account-grande" data-frase="true">
                   {trialActive
-                    ? c('Your Creator trial is running')
+                    ? c('Your free trial is running')
                     : hasPaid ? c('Your purchased credits stay available') : c(ft(OFFER, 'Up to 3 Fast videos every 24 hours', OFFER.copy.residual))}
                 </p>
                 <p className="account-texto">

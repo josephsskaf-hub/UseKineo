@@ -7,6 +7,7 @@
 //   · PlanFinder — "Which plan fits me?": 3 perguntas → o plano mais barato que cobre, com a conta à vista.
 import { useEffect, useRef, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { useUiCopy } from '@/components/InterfaceLanguage'
 import { formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { pricingTierCardId } from '@/lib/growth/pricingTierHandoff'
 import {
@@ -18,6 +19,7 @@ import { PUBLIC_STATS_ENDPOINT, parsePublicStats } from '@/lib/publicStats'
 
 /** A prova social real perto do botão de pagar; null enquanto carrega, em erro ou abaixo do piso. */
 export function FilmsMadeProof({ surface }: { surface: 'pricing' | 'upgrade' }) {
+  const t = useUiCopy()
   const [line, setLine] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
@@ -36,7 +38,7 @@ export function FilmsMadeProof({ surface }: { surface: 'pricing' | 'upgrade' }) 
   if (!line) return null
   return (
     <p data-valor-no-checkout="films-made" data-surface={surface} style={{ margin: '10px 0', fontSize: 12.5, fontWeight: 600, color: 'var(--muted)', textAlign: 'center' }}>
-      <span aria-hidden="true" style={{ color: 'var(--accent)' }}>● </span>{line}
+      <span aria-hidden="true" style={{ color: 'var(--accent)' }}>● </span>{t(line)}
     </p>
   )
 }

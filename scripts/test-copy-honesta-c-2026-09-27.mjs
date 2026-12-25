@@ -62,22 +62,23 @@ checa("1l. lib/ads/access.ts: if (ADS_SUBSCRIBER_PLANS.includes(plan)) return 's
 checa("1m. lib/ads/serverAccess.ts adsGate: só 'none' vira no_access; ligado, o resto é 'ok'", count(SERVER_ACCESS, "if (reason === 'none') return 'no_access'") === 1 && count(SERVER_ACCESS, "if (!adsPassLive() && reason !== 'internal') return 'closed'") === 1 && count(SERVER_ACCESS, "return 'ok'") === 1)
 checa('1n. lib/ads/offer.ts: ADS_PASS_LIVE_IN_CODE = true (se desligar, esta linha da tabela mente e este guardião fica vermelho de propósito)', count(OFFER, 'export const ADS_PASS_LIVE_IN_CODE = true') === 1)
 
-// ── (b) TrialActiveBanner: "Creator trial" = 0 ────────────────────────────────────────────────────────────────────────
+// ── (b) TrialActiveBanner: "Creator trial" = 0 ──────────────────────────────────────────────────────────────────────
+// reancorado em 25/12: a caixa virou uma linha ("First film free · 15 s" e um botão). A manchete do prazo e o botão de assinar saíram; o nome
+// do teste não pode voltar nem na linha nem na conta.
+const CONTA = rd('app/(dashboard)/account/AccountClient.tsx')
 function provasBanner(src) {
   return {
     creatorZero: count(src, 'Creator trial') === 0,
-    ariaFree: count(src, 'aria-label="Free trial status"') === 1,
-    headlineFree: count(src, "You&apos;re on your free trial — ends {timeLeft}") === 1,
-    ctaStarter: count(src, '`Continue on ${primaryTierName} after the trial`') === 1,
+    frase: count(src, "t('First film free')") === 1 && count(src, 'TRIAL_FREE_FILM_SECONDS} s') === 1,
+    semVenda: !/api\/(stripe|paypal)|checkout|Continue on/.test(src),
   }
 }
 const pb = provasBanner(BANNER)
-checa('2a. "Creator trial" = 0 no banner (literal antigo travado)', pb.creatorZero)
-checa('2b. aria-label="Free trial status" (1x)', pb.ariaFree)
-checa("2c. manchete \"You're on your free trial — ends {timeLeft}\" (1x)", pb.headlineFree)
-checa('2d. o CTA logo abaixo continua "Continue on ${primaryTierName} after the trial" (Starter primeiro, V3)', pb.ctaStarter)
-checa('2e. fato: o trial é grátis — lib/reverseTrial.ts concede TRIAL_CREDIT_CAP no cadastro "SEM tocar em Stripe"', /export const TRIAL_CREDIT_CAP = \d+/.test(REVERSE) && count(REVERSE, 'export const TRIAL_GRANT_CREDITS = TRIAL_CREDIT_CAP') === 1 && count(REVERSE, 'SEM tocar em Stripe') >= 1)
-checa('2f. fato: sem cartão — lib/checkoutPricing.ts CARD_TRIAL_LIVE = false e o próprio banner diz "No card required."', count(CP, 'export const CARD_TRIAL_LIVE = false') === 1 && count(BANNER, 'No card required.') >= 1)
+checa('2a. "Creator trial" = 0 na linha e na conta', pb.creatorZero && count(CONTA, 'Creator trial') === 0)
+checa('2b. a linha diz só o filme grátis, com a duração da constante', pb.frase)
+checa('2c. a linha não vende plano', pb.semVenda)
+checa('2e. fato: o trial é grátis — lib/reverseTrial.ts concede TRIAL_CREDIT_CAP no cadastro "SEM tocar em Stripe"', /export const TRIAL_CREDIT_CAP = \d+/.test(REVERSE) && count(REVERSE, 'export const TRIAL_GRANT_CREDITS = TRIAL_CREDIT_CAP') === 1)
+checa('2f. fato: sem cartão — lib/checkoutPricing.ts CARD_TRIAL_LIVE = false', count(CP, 'export const CARD_TRIAL_LIVE = false') === 1)
 
 // ── (c) /ads porta Starter: gnote condicionado a viewer.signedIn ─────────────────────────────────────────────────────
 const OLD_NOTE = '<p className="gnote">Secure Stripe checkout. You sign in (or create your account) first.</p>'
@@ -104,8 +105,8 @@ checa('3f. a condição da porta do plano saiu junto', count(DOOR, 'planOffer') 
 const m1 = provasPricing(PRICING + "\n<h2>What you get at each tier</h2><table></table>\n")
 checa('M1. a tabela de volta ao /pricing reprova em 1d', !m1.semTabela)
 // M5: banner com "Creator trial" de volta → 2a cai
-const m5 = provasBanner(BANNER.replace("You&apos;re on your free trial — ends {timeLeft}", "You&apos;re on the Creator trial — ends {timeLeft}"))
-checa('M5. banner com "Creator trial" de volta reprova em 2a e 2c', !m5.creatorZero && !m5.headlineFree)
+const m5 = provasBanner(BANNER.replace("t('First film free')", "t('Creator trial')"))
+checa('M5. banner com "Creator trial" de volta reprova em 2a e 2b', BANNER.includes("t('First film free')") && !m5.creatorZero && !m5.frase)
 // M6: a frase do checkout de volta → 3b cai
 const m6 = provasDoor(DOOR.replace('<header className="ads-hero">', OLD_NOTE + '<header className="ads-hero">'))
 checa('M6. a frase do checkout de volta reprova em 3b', !m6.notaFora)

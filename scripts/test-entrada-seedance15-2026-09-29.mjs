@@ -205,7 +205,7 @@ checa('sem a entrada nova, a sobra ainda compra o Kineo 1 (legado intacto)', TB.
   checa('mutante (sem a guarda do M3) → vermelho: a sobra do trial volta a comprar Kineo 1', mut.decideTrialReturnLadder({ trialPhase: 'active', credits: CAP - custo(CURTO), shortFilm: true, kineo1Allowed: false }).engine === 'fast')
 }
 const BANNER = rd('components/TrialActiveBanner.tsx')
-checa('o banner do trial usa a entrada (interruptor público — trial nunca é conta da casa) e sem degrau Kineo 1', temLinha(BANNER, 'const ENTRADA_CURTA = SEEDANCE_15S_PUBLIC') && BANNER.includes('shortFilm: ENTRADA_CURTA, kineo1Allowed: ENTRADA_CURTA ? false : undefined') && BANNER.includes('intentCampaign: firstDelivery.version,'))
+checa('a linha do filme grátis lê a duração da constante e abre o editor (25/12: a caixa com roteiro pronto e degrau de volta saiu)', BANNER.includes('${TRIAL_FREE_FILM_SECONDS} s') && BANNER.includes("const DESTINO = '/create/film'") && !/decideTrialReturnLadder|'fast'/.test(BANNER))
 const RP = carregar('lib/growth/trialRepeatBeforeCheckout.ts')
 const rep = RP.decideTrialRepeatBeforeCheckout({ trialPhase: 'active', credits: 20, bridgeEligible: false, preferredDuration: 35, shortFilm: { seconds: CURTO } })
 checa('"repita antes de pagar" com a entrada nova é o Seedance de 15 s (custo derivado)', rep.action === 'episode' && rep.engine === 'cinematic_ai' && rep.duration === CURTO && rep.cost === custo(CURTO))

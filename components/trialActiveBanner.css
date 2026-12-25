@@ -1,0 +1,23 @@
+/* A linha do filme grátis: uma pílula escura no alto das telas de quem entrou. Vazia, ela só guarda o lugar enquanto o servidor responde. */
+.kfl { --kfl-g:34px; position:relative; z-index:2; display:flex; align-items:center; gap:6px; box-sizing:border-box; width:fit-content; max-width:calc(100% - 2*var(--kfl-g)); min-height:56px; margin:10px var(--kfl-g) 14px; padding:6px; padding-inline-start:20px; border-radius:28px; background:#171d21; color:#eef1f3; font:500 17px/1.3 Manrope,Arial,sans-serif; letter-spacing:-.015em; }
+.kfl[data-trial-banner-reserve] { background:none; }
+.kfl p { display:flex; align-items:center; gap:10px; min-width:0; margin:0; margin-inline-end:14px; color:inherit; font:inherit; }
+.kfl p .kineo-bolt { color:#f3b66a!important; }
+.kfl a { flex:none; display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 22px; border-radius:22px; background:#eef1f3; color:#0a0d0f; font-weight:700; text-decoration:none; transition:background .3s; }
+.kfl a:hover { background:#fff; }
+.kfl button { flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:22px; background:none; color:inherit; opacity:.7; cursor:pointer; transition:opacity .3s; }
+.kfl button:hover { opacity:1; }
+.kfl :is(a,button):focus-visible { outline:2px solid #f3b66a; outline-offset:3px; }
+/* A linha começa sempre embaixo da marca: na conta e na Library a margem do cabeçalho é outra. */
+[data-dashboard-moldura] .kfl { --kfl-g:40px; margin-block-start:16px; }
+[data-dashboard-moldura]:has(.la) .kfl { --kfl-g:clamp(20px,3.6vw,72px); margin-block-start:10px; }
+/* A luz do palco da Library começa no topo da página, por trás da linha. */
+[data-dashboard-moldura]:has(.kfl) .la .la-ambiente { inset-block-start:-156px; }
+@media (max-width:860px) { [data-dashboard-moldura]:has(.kfl) .la .la-ambiente { inset-block-start:-182px; } }
+@media (max-width:767px) {
+  .kfl,[data-dashboard-moldura] .kfl { --kfl-g:16px; width:auto; margin-block:4px 10px; padding-inline-start:16px; font-size:15px; }
+  [data-dashboard-moldura]:has(.la) .kfl { --kfl-g:20px; margin-block-start:4px; }
+  .kfl p { flex:1; gap:8px; margin-inline-end:6px; }
+  .kfl a { padding:0 16px; }
+  .kfl button { width:36px; }
+}

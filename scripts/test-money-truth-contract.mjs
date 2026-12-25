@@ -217,7 +217,7 @@ const requiredReferences = {
   'components/CreditsTopupModal.tsx': ['sliderPriceUsdMinor(amount)', '<CreditMinutesSummary credits={amount} live />'],
   'components/AvatarLandingClient.tsx': ["creditsPerReferenceVideo('avatar')"],
   'components/StructuredData.tsx': ["videosPerMonth('basic', 'cinematic_ai')", "videosPerMonth('basic', 'fast')"],
-  'components/TrialActiveBanner.tsx': ["creditsPerReferenceVideo('cinematic_ai')"],
+  'components/TrialActiveBanner.tsx': ['TRIAL_FREE_FILM_SECONDS', 'filmeGratisNaCaixa(conta)'],
   'components/TrialDowngradeModal.tsx': ["creditsPerReferenceVideo('cinematic_ai')"],
   // K17 replaced the single Creator snapshot constant with per-card calls.
   // Guard the canonical calculator and grant source, not the old symbol name;

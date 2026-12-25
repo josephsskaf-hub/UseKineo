@@ -7,16 +7,16 @@ import './entry.css'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
-import { accountLocale } from '@/lib/auth/accountWords'
+import { accountWords } from '@/lib/auth/accountWords'
 import AuthVitrine from '@/components/auth/AuthVitrine'
 import { ESTILO_X } from '@/components/auth/janela'
 
 export default function AuthQuadro({ inModal, destino, aoSair, children }: { inModal: boolean; destino?: string; aoSair?: () => void; children: ReactNode }) {
   const { words } = useAccountCopy()
   const back = useGuestReturn()
-  // Sem tradução revisada o formulário fica em inglês, da esquerda para a direita, mesmo com a tela em hebraico.
+  // Enquanto o dicionário não chega, o formulário está em inglês, da esquerda para a direita, mesmo com a tela em hebraico.
   const lingua = useInterfaceLanguage('avisos')
-  const emIngles = accountLocale(lingua) !== lingua
+  const emIngles = lingua !== 'en' && words('create') === accountWords('en')('create')
   return (
     <div className={inModal ? 'ap ap-janela' : 'ap'}>
       <AuthVitrine destino={destino} personagem={back?.cast?.id} />
