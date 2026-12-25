@@ -238,7 +238,7 @@ export interface CartoonNaCaixa {
   estreia: ReactNode
 }
 
-type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
+type EditorProps = { visitante?: boolean; episodios?: ReactNode; ideiaInicial?: string; accountId?: string | null; planSeries?: boolean; coraAllowed?: boolean; personagemInicial?: string; /** DESENHO-NUMA-TELA-2512 — quem abre a tela quando ninguém foi escolhido. */ personagemPadrao?: KidsCharacterId; /** KINEO-CARTOON-IGUAL-FILM-0812 — a casca da caixa nova (só /create/cartoon); sem ela, a tela de sempre do /kids-cartoon */ moldura?: (k: CartoonNaCaixa) => ReactNode; /** O fluxo em tela cheia (FLUXO_A_RELEASE): muda só o desenho da espera. */ fluxoA?: boolean }
 export default function KidsCartoonTemplate(props: EditorProps) {
   const actor = useAccountActor()
   const expected = props.accountId ?? null
@@ -246,7 +246,7 @@ export default function KidsCartoonTemplate(props: EditorProps) {
   return <CartoonEditor key={expected ?? 'guest'} {...props} actor={actor} />
 }
 
-function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
+function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '', planSeries = false, coraAllowed = false, personagemInicial, personagemPadrao, moldura, fluxoA = false, actor }: EditorProps & { actor: string | null | undefined }) {
   const ui = useInterfaceLanguage('avisos'), linguaDoPedido = useInterfaceLanguage() // a narração começa na língua de sempre; os avisos usam a do menu
   const translate = useUiCopy()
   const sourceCopy = kidsTemplateCopy(ui)
@@ -254,7 +254,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
   const tela = kidsTelaCopy(ui) // KINEO-CARTOON-TELA-0411
   useProductStage('ads') // KINEO-CARTOON-TELA-0411 — o mesmo fundo e a mesma barra lateral da tela de anúncios
   const ideaLang: 'en' | 'pt' | 'es' = ui === 'pt' || ui === 'es' ? ui : 'en' // KINEO-IDIOMAS-FORMATOS-2410 — idioma editorial da interface separado da narração
-  const [character, setCharacter] = useState<KidsCharacterId>(() => isKidsCharacterId(personagemInicial, coraAllowed) ? personagemInicial : 'leo')
+  const [character, setCharacter] = useState<KidsCharacterId>(() => isKidsCharacterId(personagemInicial, coraAllowed) ? personagemInicial : personagemPadrao ?? 'leo')
   const [idea, setIdea] = useState(ideiaInicial) // WATCH: public seed only; restored visitor draft below retains priority.
   const [series, setSeries] = useState<SeriesPlan | null>(null)
   const [ideaId, setIdeaId] = useState<KidsIdeaId | null>(null)
@@ -414,7 +414,7 @@ function CartoonEditor({ visitante = false, episodios = null, ideiaInicial = '',
         if (previous) {
           if (previous.character !== 'cora' || coraAllowed) applyDraft(previous)
         }
-        else if (coraAllowed && !personagemInicial && !ideiaInicial.trim() && !savedSeries(actor, true).length) setCharacter('cora')
+        else if (coraAllowed && !personagemInicial && !personagemPadrao && !ideiaInicial.trim() && !savedSeries(actor, true).length) setCharacter('cora')
       }
     }
     void restore().catch(() => { if (active) setError('Could not restore your cartoon draft.') })

@@ -47,4 +47,6 @@ const PASTA = '/home-zero/ideias/'
 export const capaDaIdeia = (id: string) => `${PASTA}${id}.webp`
 export const trechoDaIdeia = (id: string) => `${PASTA}${id}.mp4`
 /** O retrato grande de quem ainda tem o retrato antigo, de 540 de largura. */
+/** O rosto de 160 px, para a ferramenta e o painel. Só a personagem privada do dono não tem um: ela usa o próprio retrato. */
+export const rostoPequeno = (personagem: { id: string; portrait: string }) => personagem.id === 'cora' ? personagem.portrait : `/kids-cartoon/rosto/${personagem.id}.webp`
 export const retratoGrande = (personagem: string) => ['lumi', 'fynn', 'tico'].includes(personagem) ? capaDaIdeia(personagem) : undefined
