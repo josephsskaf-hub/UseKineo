@@ -412,7 +412,7 @@ import NextShortsSection from '@/components/video/NextShortsSection'
 // KINEO-TEMPORADA-TELA-2026-09-06 (#30) — a primeira tela do produto a chamar
 // a porta de servidor da temporada (app/api/season, no ar desde as 11h de hoje
 // com `season_shown` = 0).
-import ProximosEpisodios from '@/components/growth/ProximosEpisodios2512'
+import ProximosEpisodios, { type Episodio as EpisodioPronto } from '@/components/growth/ProximosEpisodios2512'
 import SeasonStrip from '@/components/video/SeasonStrip'
 import PlanFitCard, { type PlanFitCheckoutMetadata } from '@/components/growth/PlanFitCard'
 import { withPlanFitCheckoutContext } from '@/lib/growth/planFitCheckout'
@@ -13699,6 +13699,9 @@ export default function GenerateClient({
   // ═══════════════════════════════════════════════════════════════════════
   const episode2Seed = buildSeriesContinuationPrompt(analysis?.title ?? prompt) ? (analysis?.title ?? prompt) : null
   const showFilmNextSteps = LIBRARY_NEXT_STEPS_0412 && Boolean(publicVideoId)
+  // SERIE-NO-PRONTO-2512 — a série deste filme, para as fotos da janela e da página
+  const [serieDoPronto, setSerieDoPronto] = useState<{ videoId: string; episodios: EpisodioPronto[] } | null>(null)
+  const episodiosDoPronto = serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined
   useProximoEpisodioVisto('done_screen_top', phase === 'done' && episode2Seed && publicVideoId ? 1 : 0, publicVideoId) // KINEO-PROXIMO-EPISODIO-0111 — next_episode_shown, 1× por filme
   const proximoEpisodioEmVoo = useProximoEpisodioEmVoo() // KINEO-PROXIMO-EPISODIO-0111 (revisão) — botão desativado + "Writing the next episode…" durante a espera
   const proximoEpisodioEsperando = Boolean(proximoEpisodioEmVoo)
@@ -15648,7 +15651,7 @@ export default function GenerateClient({
       {telaDoFluxo && <TopoDoFilme quadro={telaDoFluxo === 'ready' ? premiereItems.find((i) => i.posterUrl)?.posterUrl : null} passo={telaDoFluxo === 'ready' ? 'Ready' : telaDoFluxo === 'script' ? 'Script' : telaDoFluxo === 'studio' ? 'Idea' : 'Filming'} />}
       {filmReadyReveal.visible && finalVideoUrl && publicVideoId && <FilmReadyNotice
         src={finalVideoUrl} poster={null} videoId={publicVideoId} title={analysis?.title} onClose={filmReadyReveal.close}
-        next={episode2Seed && !showFilmNextSteps ? <FilmDirections videoId={publicVideoId} title={episode2Seed}
+        next={episode2Seed && !showFilmNextSteps ? <FilmDirections episodios={episodiosDoPronto} videoId={publicVideoId} title={episode2Seed}
           source={finalVideoUrl} surface="delivery" duration={duration} language={language}
           engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)}
           onPick={choice => { void trackEvent('film_ready_notice_action', { action: 'next', choice, video_id: publicVideoId }) }} /> : undefined}
@@ -18978,7 +18981,7 @@ export default function GenerateClient({
                 )}
               </>)}
               {/* SERIE-NO-PRONTO-2512 — os episódios que já saíram do fim da página: sobem para baixo da oferta. */}
-              {telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} />}</>}
+              {telaDoFluxo === 'ready' && <ProximosEpisodios key={publicVideoId} videoId={publicVideoId} engine={aiEngine === 'hollywood' ? 'hollywood' : 'seedance'} duration={duration} language={language} aspect={aspectRequested} aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps} />}</>}
               share={<>
                 {publicVideoId && <ImpulsoFilmShareButton key={publicVideoId} videoId={publicVideoId}
                   publicPath={publicPagePublished ? publicSharePath() : null}
@@ -19123,7 +19126,7 @@ export default function GenerateClient({
                 </div>
               )}
                 {publicVideoId && finalVideoUrl && episode2Seed && !showFilmNextSteps && (
-                  <FilmDirections key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
+                  <FilmDirections episodios={episodiosDoPronto} key={publicVideoId} videoId={publicVideoId} title={episode2Seed}
                     source={finalVideoUrl} surface="delivery" duration={duration} language={language}
                     engine={episode2Engine || (falUsedRef.current ? falQualityRef.current : quality)} />
                 )}

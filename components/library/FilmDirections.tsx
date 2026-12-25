@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import type { EpisodeSettings } from '@/lib/growth/episodeGuide'
-import { trackClosedEvent } from '@/lib/analytics'
+import { trackClosedEvent, trackEvent } from '@/lib/analytics'
+import type { Episodio } from '@/components/growth/ProximosEpisodios2512'
 import { filmDirections, directedIdea, type FilmDirection } from '@/lib/growth/filmDirections'
 import { NEXT_STEP_CLICKED, NEXT_STEP_SHOWN, type NextStepSurface } from '@/lib/growth/filmNextSteps'
 import { abrirProximoEpisodio, proximoEpisodioOcupado, useProximoEpisodioEmVoo } from '@/lib/proximoEpisodioCliente'
@@ -37,7 +38,7 @@ function Artwork({ index }: { index: number }) {
 /** `onPick`: shown inside another panel, which measures its own clicks. The page keeps the single "shown" measure. */
 type Props = { onPick?: (choice: number | 'custom') => void; settings?: EpisodeSettings; source?: string; poster?: string | null; videoId: string; title: string; surface: NextStepSurface; engine?: string | null; duration?: number | null; language?: string }
 
-export default function FilmDirections({ onPick, source, poster, videoId, title, surface, engine, duration, language, settings }: Props) {
+export default function FilmDirections({ onPick, source, poster, videoId, title, surface, engine, duration, language, settings, episodios }: Props & { episodios?: readonly Episodio[] }) {
   const t = useUiCopy()
   const root = useRef<HTMLDivElement>(null)
   const options = filmDirections(title)
@@ -50,6 +51,9 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
   const spoken = settings?.language ?? language
   const heading = useId()
   const inside = Boolean(onPick)
+  // SERIE-NO-PRONTO-2512: com a série já escrita, as três fotos levam aos episódios de verdade; sem ela, às três direções de sempre.
+  const prontos = episodios && episodios.length >= 3 ? episodios.slice(0, 3) : null
+  const temSerie = Boolean(prontos)
   const valid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(videoId)
   useEffect(() => {
     const node = root.current
@@ -66,6 +70,17 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
     document.addEventListener('visibilitychange', observe)
     return () => { active = false; observer.disconnect(); document.removeEventListener('visibilitychange', observe) }
   }, [videoId,surface,inside])
+  useEffect(() => {
+    const node = root.current
+    if (!node || !temSerie || typeof IntersectionObserver === 'undefined') return
+    const olho = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      olho.disconnect()
+      void trackEvent('season_shown', { episodes: 3, placement: inside ? 'ready_window' : 'ready_page' })
+    }, { threshold: .35 })
+    olho.observe(node)
+    return () => olho.disconnect()
+  }, [temSerie, inside, videoId])
   if (!valid || !title.trim()) return null
   // Preserve the verified setup even for a new tab, a custom story or a fallback link.
   const setup = { parentVideoId: videoId, engine: motor, duration: duracaoDoStudio(motor, seconds),
@@ -94,8 +109,17 @@ export default function FilmDirections({ onPick, source, poster, videoId, title,
     </p>}
     <div className="kd-options" ref={root}>
       {options.map(({id,label,idea},i) => {
+        const ep = prontos?.[i], hrefEp = ep && linkDoProximoEpisodio({ ...setup, prompt: ep.seed })
+        const foto = art ? <EpisodeArt art={art} index={i}/> : stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>
+        if (ep && hrefEp) return <a key={'ep' + ep.n} href={hrefEp} data-episodio-pronto={ep.n} onClick={() => {
+          onPick?.(i + 1)
+          void trackEvent('season_episode_clicked', { episode: ep.n, placement: inside ? 'ready_window' : 'ready_page' })
+        }}>
+          {foto}
+          <span><strong dir="auto">{ep.title}</strong><small>{ep.rotulo}</small></span>
+        </a>
         return <a key={id} href={choiceHref(idea)} aria-disabled={!!busy} onClick={ev => openChoice(i,ev)}>
-          {art ? <EpisodeArt art={art} index={i}/> : stills[i] || poster ? <img alt="" src={stills[i] || poster || undefined} /> : <Artwork index={i}/>}
+          {foto}
           <span><strong>{t(busy === videoId && id === pick ? 'Opening…' : label)}</strong><small>{t(idea)}</small></span>
         </a>
       })}

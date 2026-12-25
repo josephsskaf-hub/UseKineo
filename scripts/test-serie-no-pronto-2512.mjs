@@ -39,9 +39,14 @@ async function rodar(fontes = {}) {
     checa(nome + ': a parte não aparece e nada quebra', secao(await montar(r)).length === 0)
   checa('sem filme salvo não pede nada', (await montar({ season: { episodes: EPS } }, { videoId: null })).pedidos.length === 0)
 
+  // um bloco só: a série chega às fotos do filme, na janela e na página
+  let chegou = null
+  const busca = await montar({ season: { episodes: EPS } }, { soBusca: true, aoChegar: v => { chegou = v } })
+  checa('com o bloco das fotos na tela, a lista não se repete, e a série é entregue', secao(busca).length === 0 && busca.pedidos.length === 1 && chegou?.videoId === FILME && chegou.episodios.length === 3 && chegou.episodios[1].rotulo === 'Episode 3')
   checa('nenhum erro solto', soltas === 0)
   const g = fontes[GERADOR] ?? ler(GERADOR), j = JSON.parse(fontes[TEXTOS] ?? ler(TEXTOS))
   checa('fica logo abaixo da oferta, só na tela de pronto do fluxo novo', g.indexOf("{telaDoFluxo === 'ready' && <ProximosEpisodios") > g.indexOf('followUp={<>{readyOfferForFilm(') && g.indexOf("{telaDoFluxo === 'ready' && <ProximosEpisodios") < g.indexOf('<div className="done-result-preview">'))
+  checa('a janela e a página recebem a série deste filme', g.split('<FilmDirections episodios={episodiosDoPronto}').length === 3 && g.includes('serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined') && g.includes('aoChegar={setSerieDoPronto} soBusca={Boolean(episode2Seed) && !showFilmNextSteps}'))
   checa('a faixa antiga sai quando a nova aparece', g.includes("finalVideoUrl && telaDoFluxo !== 'ready' && (\n            <SeasonStrip"))
   checa('os três textos existem nas oito línguas', Object.values(j).every(d => ['What happens next?', 'Episode {n}', 'Start with another idea'].every(k => d[k] && d[k] !== k) && d['Episode {n}'].includes('{n}')))
   return erros
@@ -54,6 +59,8 @@ const DEFEITOS = [
   ['cinco de uma vez', troca(PECA, 'EPISODIOS_NA_TELA = 3', 'EPISODIOS_NA_TELA = 5')], ['perde o filme de origem', troca(PECA, 'parentVideoId: videoId, ', '')],
   ['título vazio na tela', troca(PECA, '&& Boolean(e.title.trim()) ', '')], ['a série do filme anterior aparece no novo', troca(PECA, 'lido && lido.videoId === videoId ? lido.episodios', 'lido ? lido.episodios')],
   ['rede fora derruba a tela', troca(PECA, '.catch(() => null).then(r => {', '.then(r => {')], ['sem saída para outra ideia', troca(PECA, 'data-outra-ideia=""', '')],
+  ['a lista se repete embaixo das fotos', troca(PECA, 'if (soBusca || !episodios.length)', 'if (!episodios.length)')], ['a série não chega às fotos', troca(PECA, 'entrega.current?.({ videoId,', 'void ({ videoId,')],
+  ['a série do filme anterior nas fotos', troca(GERADOR, 'serieDoPronto && serieDoPronto.videoId === publicVideoId ? serieDoPronto.episodios : undefined', 'serieDoPronto?.episodios')],
   ['some da tela de pronto', troca(GERADOR, "{telaDoFluxo === 'ready' && <ProximosEpisodios", "{false && <ProximosEpisodios")], ['duas séries na mesma tela', troca(GERADOR, "finalVideoUrl && telaDoFluxo !== 'ready' && (", 'finalVideoUrl && (')],
 ]
 let pegos = 0

@@ -21,8 +21,8 @@ const mocks = {
 }
 const puro = createOfflineLoader()
 /** O componente de verdade, com JSX. As regras puras (.ts) também são as de verdade; só a borda é de mentira. */
-function tela(arquivo) {
-  const exports = {}, js = ts.transpileModule(readFileSync(arquivo, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
+function tela(arquivo, muda = (t) => t) {
+  const exports = {}, js = ts.transpileModule(muda(readFileSync(arquivo, 'utf8').replace(/\r/g, '')), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText
   new Function('exports', 'require', js)(exports, (n) => { if (Object.hasOwn(mocks, n)) return mocks[n]; if (n.startsWith('@/lib/')) return puro(n.slice(2) + '.ts'); throw new Error('import fora do teste: ' + n) })
   return exports
 }
@@ -56,6 +56,21 @@ function monta(props) {
   try { return { arvore: FilmDirections(props), efeitos } } finally { Object.assign(React, real) }
 }
 const links = (no, achados = []) => { if (Array.isArray(no)) no.forEach(n => links(n, achados)); else if (no && typeof no === 'object' && no.props) { if (no.type === 'a') achados.push(no); links(no.props.children, achados) } return achados }
+// SERIE-NO-PRONTO-2512: com a série já escrita, as três fotos levam aos episódios de verdade, na janela e na página.
+const EPS = [2, 3, 4, 5].map(n => ({ n, title: `Title ${n}`, seed: `Episode ${n}: the boat drifts further out to sea at night.`, rotulo: `Episode ${n}` }))
+function provaDaSerie(Peca) {
+  const com = (p = {}) => React.createElement(Peca, { videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', ...p })
+  const h = renderToStaticMarkup(com({ onPick() {}, episodios: EPS })), hrefs = [...h.matchAll(/<a[^>]*href="([^"]*)"[^>]*data-episodio-pronto="(\d)"/g)].map(m => [new URL(m[1].replaceAll('&amp;', '&'), 'https://x.test'), Number(m[2])])
+  assert.deepEqual(hrefs.map(([, n]) => n), [2, 3, 4]); assert(h.includes('<strong dir="auto">Title 2</strong><small>Episode 2</small>')); assert(h.includes('Write my own'))
+  assert.equal(hrefs[0][0].searchParams.get('prompt'), EPS[0].seed); assert.equal(hrefs[0][0].searchParams.get('series_parent'), id)
+  for (const episodios of [undefined, [], EPS.slice(0, 2)]) { const semSerie = renderToStaticMarkup(com({ onPick() {}, episodios })); assert(!semSerie.includes('data-episodio-pronto')); assert.equal(semSerie.split('<strong>').length - 1, 3) }
+}
+await caso('com a série escrita, as fotos levam aos episódios', () => provaDaSerie(FilmDirections))
+await caso('o toque no episódio é contado na janela e na página', () => {
+  for (const [onPick, lugar] of [[(c) => { assert.equal(c, 2) }, 'ready_window'], [undefined, 'ready_page']]) { eventos.length = 0; links(monta({ videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', episodios: EPS, onPick }).arvore)[1].props.onClick({}); assert.deepEqual(eventos, [['season_episode_clicked', { episode: 3, placement: lugar }]]) }
+})
+for (const [nome, de, para] of [['ignora a série', 'if (ep && hrefEp) return', 'if (false && ep && hrefEp) return'], ['perde o filme de origem', '{ ...setup, prompt: ep.seed }', "{ ...setup, parentVideoId: '', prompt: ep.seed }"], ['buraco com série curta', 'episodios.length >= 3', 'episodios.length >= 1']])
+  await caso('contraprova: ' + nome, () => { const ruim = tela('components/library/FilmDirections.tsx', (t) => { assert.equal(t.split(de).length, 2); return t.replace(de, () => para) }).default; assert.throws(() => provaDaSerie(ruim)) })
 await caso('a escolha é medida pela janela e abre o mesmo capítulo da página', () => {
   const escolhas = [], { arvore } = monta({ videoId: id, title: 'The Paper Boat', surface: 'delivery', duration: 15, language: 'en', engine: 'seedance', onPick: (c) => escolhas.push(c) }), as = links(arvore)
   assert.equal(as.length, 4); eventos.length = 0; as[1].props.onClick({ preventDefault() {} }); as[3].props.onClick({ preventDefault() {} })

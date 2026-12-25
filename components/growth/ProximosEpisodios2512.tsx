@@ -8,18 +8,21 @@ import { linkDoProximoEpisodio } from '@/lib/proximoEpisodioLink'
 import './proximosEpisodios.css'
 
 export const EPISODIOS_NA_TELA = 3
-type Episodio = { n: number; title: string; seed: string }
+export type Episodio = { n: number; title: string; seed: string; /** "Episode 2", já na língua da pessoa */ rotulo?: string }
 type Resposta = { season?: { episodes?: unknown } | null; affordableEpisodes?: number | null }
 
 const episodiosDe = (r: Resposta | null): Episodio[] => (Array.isArray(r?.season?.episodes) ? r.season.episodes : [])
   .filter((e): e is Episodio => Boolean(e) && Number.isInteger(e.n) && typeof e.title === 'string' && Boolean(e.title.trim()) && typeof e.seed === 'string' && e.seed.trim().length >= 12)
   .slice(0, EPISODIOS_NA_TELA)
 
-export default function ProximosEpisodios({ videoId, engine, duration, language, aspect }: { videoId: string | null; engine: string; duration: number; language?: string | null; aspect?: string | null }) {
+/** `soBusca`: a tela já tem o bloco com as fotos do filme; aqui só se busca a série e se entrega a ele por `aoChegar`. */
+export default function ProximosEpisodios({ videoId, engine, duration, language, aspect, soBusca = false, aoChegar }: { videoId: string | null; engine: string; duration: number; language?: string | null; aspect?: string | null; soBusca?: boolean; aoChegar?: (v: { videoId: string; episodios: Episodio[] }) => void }) {
   const t = useFluxoCopy()
   const [lido, setLido] = useState<{ videoId: string; episodios: Episodio[] } | null>(null)
   const raiz = useRef<HTMLElement>(null)
-  const pedido = useRef<string | null>(null), visto = useRef<string | null>(null)
+  const pedido = useRef<string | null>(null), visto = useRef<string | null>(null), entrega = useRef(aoChegar), rotulo = useRef((n: number) => String(n))
+  entrega.current = aoChegar
+  rotulo.current = n => t('Episode {n}').replace('{n}', String(n))
   useEffect(() => {
     if (!videoId || pedido.current === videoId) return
     pedido.current = videoId
@@ -30,6 +33,7 @@ export default function ProximosEpisodios({ videoId, engine, duration, language,
         const episodios = episodiosDe(r)
         if (!vivo || !episodios.length) return
         setLido({ videoId, episodios })
+        entrega.current?.({ videoId, episodios: episodios.map(e => ({ ...e, rotulo: rotulo.current(e.n) })) })
         void trackEvent('season_served', { episodes: episodios.length, affordable_episodes: r?.affordableEpisodes ?? null, asked_video_id: videoId, placement: 'ready_offer' })
       })
     return () => { vivo = false }
@@ -48,7 +52,7 @@ export default function ProximosEpisodios({ videoId, engine, duration, language,
     return () => olho.disconnect()
   }, [episodios.length, videoId])
 
-  if (!episodios.length) return null
+  if (soBusca || !episodios.length) return null
   return <section ref={raiz} className="pe-serie" data-proximos-episodios="" aria-labelledby="pe-titulo">
     <h2 id="pe-titulo">{t('What happens next?')}</h2>
     <ol>{episodios.map(e => {
