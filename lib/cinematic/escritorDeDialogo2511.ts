@@ -14,7 +14,7 @@ import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1):
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { NAO_HUMANO_2511, naoHumano2412, bichoComOficio2412, citaNaoHumano2412, filhoteNaIdeia2412, desenhoFamoso2412, soaDeCrianca2412, adjetivosDaIdeia2412, apostoDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
-import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, ehBicho2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, ditoDeQuemFala2512, ehBicho2512, formaDeGente2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { semNomeFamosoInventado2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
@@ -214,7 +214,7 @@ export const pedeUmPersonagem2412 = (ideia: string, estilizado: boolean): boolea
 export function quemFala2511(ideia: string, papel: string, bicho = false): QuemFala2511 {
   const trecho = trechoDoFalante2511(ideia, papel)
   if (trecho === null) return 'sem_adulto'
-  const deBicho2512 = bicho && naoHumano2412(nucleoDoPapel2511(papel)) !== null // KINEO-QUEM-FALA-2512: idade de bicho não é idade de gente
+  const deBicho2512 = bicho && naoHumano2412(nucleoDoPapel2511(papel)) !== null && !formaDeGente2512(nucleoDoPapel2511(papel)) // KINEO-QUEM-FALA-2512: idade de bicho não é idade de gente
   if (!deBicho2512 && (idadeDeMenorNaIdeia2511(trecho) || textoDizMenor2511(trecho) || (bicho && menorNoAposto2512(ideia, papel)))) return 'menor' // idade de 1 a 17 escrita, ou palavra de criança: gente ou bicho
   const semHifen = trecho.replace(/(\p{L})-(?=\p{L})/gu, '$1') // volta 6 (F4): "Iron-Man" não é "man"
   const noSingular = semHifen.replace(/(\p{L}+)$/u, (w) => w.replace(/men$/i, 'man').replace(/ies$/i, 'y').replace(/(?<=[^s])s$/i, '')) // "fishermen", "astronauts"

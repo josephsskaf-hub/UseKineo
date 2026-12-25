@@ -185,8 +185,15 @@ const MENOR_IDADE_2511 = new RegExp(SEM_LETRA_ANTES + MENOS_DE_18 + '(?:[\\s-]*(
 // [VOLTA 2 da revisora 52b12696, V4] as formas de idade que a 2ª trava não lia: "a man of 17", "a woman of seventeen", "Ana, 16, …" (o número sozinho entre
 // vírgulas), "looks about 15", "sweet sixteen", "15 anni / lat / yaşında / saal / jaar", e as palavras de criança em hindi, turco, italiano, polonês e holandês.
 // Falha fechada: "a mother of five" também barra (o filme sai sem referência, como ontem).
+// IDADE-NO-TEXTO-CRU-2512 [CEO 25/12: a limpeza de números apagava "Luna, 12, an elf"] — quantidade não é idade, e quem sabe disso é a própria regra, lendo o texto cru: "only three shells",
+// "just one yummy cookie", "a box of seven cookies" (o número com a COISA contada logo depois). "only twelve and hates bread", "only one today" e "only six months old" continuam idade.
+const NAO_E_COISA_2512 = '(?:and|but|or|so|yet|when|while|who|with|in|at|on|by|to|of|as|if|because|today|tomorrow|now|already|soon|again|this|is|was|has|does|goes|he|she|they|it|his|her|years?|yrs?|months?|weeks?|days?(?=[\\s-]*old)|\\p{L}*ing|loves|hates|likes|wants|needs|works|lives|sings|says|talks|runs|plays|makes|sells|bakes|sleeps|eats|knows|goes|looks|gets|takes)(?!\\p{L})'
+const UM_SO_2512 = '(?!one\\s+(?!' + NAO_E_COISA_2512 + ')\\p{L})' // "just one cookie"
+// Na dúvida é idade: "a cashier of 16 steps outside" e "he is only sixteen steps outside" (o verbo parece plural) não ganham a exceção
+const DE_ALGO_2512 = '(?<!(?:box|boxes|bag|pair|group|pack|bowl|basket|set|team|pile|jar|stack|dozen|one|two|three)\\s)'
+const QUANTIDADE_2512 = UM_SO_2512 + '(?!(?:\\p{L}+|[0-9]{1,2})\\s+(?:(?!' + NAO_E_COISA_2512 + ')\\p{L}+\\s+){0,2}(?!' + NAO_E_COISA_2512 + ')\\p{L}*[^s\\s]s(?!\\p{L}))'
 const MAIS_NOVO_2511 = '(?:1[0-7]|[0-9]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
-const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + 'of\\s+' + MAIS_NOVO_2511 + SEM_LETRA_DEPOIS +
+const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + '(?:' + DE_ALGO_2512 + 'of\\s+|of\\s+' + QUANTIDADE_2512 + ')' + MAIS_NOVO_2511 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + 'looks?\\s+(?:(?:about|around|like|maybe|roughly|barely|only)\\s+)?' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + '(?:sweet\\s+sixteen|quincea[ñn]era)' + SEM_LETRA_DEPOIS +
   '|(?:^|,)\\s*(?:1[0-7]|[0-9])\\s*(?=[,.;]|$)' +
@@ -196,7 +203,7 @@ const MENOR_FORMAS_2511 = new RegExp(SEM_LETRA_ANTES + 'of\\s+' + MAIS_NOVO_2511
 // vírgulas ("Ana, a woman, sixteen"), o número entre travessões ("— 15 —"), e os sinais de escola/criança "school uniform" e "braces".
 const POR_EXTENSO_MENOR_2511 = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'
 const UNIDADE_CURTA_2611 = '(?:months?|mos?|weeks?|wks?|days?)(?![\\p{L}])' // [V7] idade de bebê: meses, semanas, dias
-const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:turned|turning|turns|barely|only|just|almost|nearly|not\\s+yet|still)\\s+(?!one\\s+(?!(?:years?|months?|weeks?|days?)[\\s-]*old)\\p{L})' /* ESCRITOR-TENTATIVAS-2512: "just one cookie" não é um ano de idade */ + MENOS_DE_18 + SEM_LETRA_DEPOIS +
+const MENOR_FORMAS_V5_2511 = new RegExp(SEM_LETRA_ANTES + '(?:(?:turned|turning|turns|not\\s+yet)\\s+|(?<=(?:is|was|am|be|looks|[\'’][sm])\\s+)(?:barely|only|just|almost|nearly|still)\\s+' + UM_SO_2512 + '|(?<!(?:is|was|am|be|looks|[\'’][sm])\\s+)(?:barely|only|just|almost|nearly|still)\\s+' + QUANTIDADE_2512 + ')' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|' + SEM_LETRA_ANTES + 'pass(?:es|ed)?\\s+(?:for|as)\\s+(?:a\\s+)?' + MENOS_DE_18 + SEM_LETRA_DEPOIS +
   '|(?:^|,)\\s*' + POR_EXTENSO_MENOR_2511 + '\\s*(?=[,.;]|$)' +
   '|[—–]\\s*(?:1[0-7]|[0-9]|' + POR_EXTENSO_MENOR_2511 + ')\\s*[—–]' +
