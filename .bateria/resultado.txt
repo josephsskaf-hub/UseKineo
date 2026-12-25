@@ -1,0 +1,20 @@
+execucao 51807324162 · tipos success
+
+## RESUMO
+total 14 · verdes 12 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-sem-porteiro-2026-09-02.mjs
+test-plan-fit.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
