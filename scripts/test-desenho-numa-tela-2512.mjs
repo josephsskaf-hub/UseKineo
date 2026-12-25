@@ -154,7 +154,7 @@ const troca = (f, de, para) => { const t = ler(f); if (!t.includes(de)) throw ne
 const MUTANTES = [
   ['ferramentas fora da caixa', 'caixa', troca(TELA, '{escrita}{UMA_TELA && <Ajustes', '{escrita}{false && <Ajustes')],
   ['volta o Leo como padrão', 'caixa', troca(CAIXA, "? 'lumi' : undefined", '? undefined : undefined')],
-  ['preço fixo', 'caixa', troca(TELA, '&& !k.busy ? k.cost : null', '&& !k.busy ? 21 : null')],
+  ['preço fixo', 'caixa', troca(TELA, '&& !k.busy ? precoDaFala ?? k.cost : precoDaFala', '&& !k.busy ? 21 : null')],
   ['volta a passar pelo elenco', 'caixa', troca(TELA, 'if (UMA_TELA) comecar(); else aoElenco(); return', 'aoElenco(); return')],
   ['dois pedidos em dois cliques', 'duplo', troca(TELA, '    if (k.busy) return\n    setFalta(false)\n', '    setFalta(false)\n')],
   ['nome repetido no pedido', 'elenco', troca(TELA, 'const naCaixa = UMA_TELA && caminho ? `${k.char.name} ${k.idea}` : ideia', 'const naCaixa = ideia')],
