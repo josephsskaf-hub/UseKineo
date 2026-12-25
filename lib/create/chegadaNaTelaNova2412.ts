@@ -66,6 +66,25 @@ export function chegadaNaTelaNova(params: Query, release: InternalRelease = CHEG
   return { limpos, origem }
 }
 
+/** A duração do link do ChatGPT e do Next film é sugestão, não escolha: o filme grátis e o saldo decidem. O episódio mantém a do filme anterior. */
+export const duracaoSugeridaPeloLink = (origem: OrigemDoFilme | undefined, duracao: number | undefined): number | null =>
+  duracao && (origem?.chatgpt || origem?.proximoFilme) && !origem.episodioDe ? duracao : null
+
+/** A origem guardada no rascunho do cadastro só volta se ainda passa pelas mesmas travas do link. */
+export function origemDoRascunho(o: unknown): OrigemDoFilme | undefined {
+  if (!o || typeof o !== 'object') return undefined
+  const v = o as Record<string, unknown>
+  const texto = (k: string) => typeof v[k] === 'string' ? v[k] as string : ''
+  const { origem } = chegadaNaTelaNova({
+    ...(texto('episodioDe') ? { series: '1', continuation_source: NEXT_EPISODE_SOURCE, [SERIES_PARENT_PARAM]: texto('episodioDe') } : {}),
+    ...(texto('serieDe') ? { series: '1', continuation_source: texto('serieDe'), studio_continuation: 'topic-v1', prompt: 'x' } : {}),
+    ...(texto('chatgpt') ? { chatgpt_quickstart: texto('chatgpt') } : {}),
+    ...(texto('objetivo') ? { onboarding_goal: texto('objetivo') } : {}),
+    ...(v.proximoFilme === true ? { focus: 'idea' } : {}),
+  }, 'public')
+  return origem ?? undefined
+}
+
 /** O que segue para o /studio/create junto do pedido: a série e o filme de origem, como o Studio antigo mandava. */
 export function pedidoComOrigem(href: string, origem?: OrigemDoFilme | null): string {
   if (!origem) return href

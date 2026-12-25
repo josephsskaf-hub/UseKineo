@@ -6,7 +6,7 @@ import { duracoesDoMotor } from './motorOpcional'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import type { OrigemDoFilme } from './chegadaNaTelaNova2412'
+import { origemDoRascunho, type OrigemDoFilme } from './chegadaNaTelaNova2412'
 
 export { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
 
@@ -34,6 +34,8 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
 }
 export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string; origem?: OrigemDoFilme }
 export type GuestFilmDraft = {
+  /** TELA-ANTIGA-SAI-2412 — de onde a pessoa veio, e a duração que o link sugeriu e ela não mudou. */
+  origem?: OrigemDoFilme; sugerida?: number
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }
 }
@@ -167,6 +169,9 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
       localStorage.removeItem(key)
       if (home) sessionStorage.removeItem(passwordOriginKey(id))
     }
-    return home ? { ...draft, homeHandoff: true } : draft
+    const { origem: guardada, sugerida, ...resto } = draft
+    const origem = origemDoRascunho(guardada)
+    const limpo: GuestFilmDraft = { ...resto, ...(origem ? { origem } : {}), ...(typeof sugerida === 'number' && [...legacyDurations, 30, 45].includes(sugerida) ? { sugerida } : {}) }
+    return home ? { ...limpo, homeHandoff: true } : limpo
   } catch { return null }
 }

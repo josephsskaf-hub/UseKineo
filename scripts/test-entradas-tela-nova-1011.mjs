@@ -330,6 +330,14 @@ async function pageChecks(o = {}) {
       }
       continue
     }
+    // TELA-ANTIGA-SAI-2412 [dono 24/12: "é uma tela antiga"] — o Next film (?focus=idea) abre na tela nova, para conta e visitante; o /studio manda para ela.
+    if (q.focus === 'idea') {
+      for (const actor of [USER, null]) ok(achar(await paginas(o, actor).create({ params: { tab: 'film' }, searchParams: q }), 'StudioNaMoldura')?.props.entry.origem?.proximoFilme === true, 'Next film abre na tela nova')
+      let destino = null
+      try { await paginas(o, USER).studio({ searchParams: q }) } catch (e) { destino = e.redirect }
+      ok(destino?.startsWith('/create/film?focus=idea'), `/studio?focus=idea → ${destino}`)
+      continue
+    }
     let r = null
     try { await paginas(o, USER).create({ params: { tab: 'film' }, searchParams: q }) } catch (e) { r = e.redirect }
     ok(r === '/studio?' + new URLSearchParams(q), `/create/film${legacy.slice(7)} → ${r}`)
