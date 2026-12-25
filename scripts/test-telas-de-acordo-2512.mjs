@@ -34,7 +34,7 @@ async function check(overrides = {}) {
   for (const { code } of menuLanguages()) {
     if (code === 'en') continue
     const dict = await loadInterfaceDictionary(code)
-    const react = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const react = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva: loader({}, overrides)('lib/ui/interfaceReserva').RESERVA } : v } }
     const { useUiCopy } = loader({ ...plain, react }, overrides)('components/InterfaceLanguage')
     let say; renderToStaticMarkup(h(() => { say = useUiCopy(); return null }))
     const units = s => s.split(' · ').map(x => x.replace(/^[\d,]+ /, '')), line = publicStatsBadgeLine(stats, { t: say })
