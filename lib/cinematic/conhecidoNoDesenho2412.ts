@@ -55,6 +55,7 @@ const VERBOS = 'talk speak say tell ask argue complain shout yell scream whisper
 const IRREGULARES = 'forgot forgotten said told spoke sang thought fought taught met cries tries'
 const conjuga = (v: string): string[] => (/[^aeiou]y$/.test(v) ? [v, v.slice(0, -1) + 'ies', v.slice(0, -1) + 'ied', v + 'ing'] : /e$/.test(v) ? [v, v + 's', v + 'd', v.slice(0, -1) + 'ing'] : [v, v + 's', v + 'es', v + 'ed', v + 'ing', v + v.slice(-1) + 'ing', v + v.slice(-1) + 'ed'])
 const AGIR: ReadonlySet<string> = new Set([...VERBOS.split(' ').flatMap(conjuga), ...IRREGULARES.split(' ')])
+export const acaoDeGente2512 = (w: string): boolean => AGIR.has(w.toLowerCase())
 /** O adjetivo que já faz da coisa um personagem: "an angry Nike sneaker", "talking Coca-Cola cans". */
 const VIVO = /^(?:talking|speaking|singing|dancing|laughing|crying|complaining|arguing|living|angry|furious|mad|grumpy|cranky|grouchy|bitter|jealous|sad|lonely|heartbroken|happy|cheerful|shy|nervous|anxious|scared|worried|paranoid|proud|brave|sarcastic|sassy|smug|lazy|sleepy|bored|wise|evil|wicked|sneaky|arrogant|rude|polite|depressed|selfish)$/iu
 const palavras = (t: string): string[] => t.match(/[\p{L}\p{N}'’&-]+/gu) ?? []
