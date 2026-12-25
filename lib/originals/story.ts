@@ -1,26 +1,77 @@
 import { filmDirections } from '@/lib/growth/filmDirections'
+import { capaZero } from '@/lib/home/homeZeroCenas'
 import { nextCartoonIdeas, type CartoonMemory } from '@/lib/kidsCartoon/cartoonSequel'
 
 export const ORIGINALS_PREVIEW = process.env.NODE_ENV === 'development' &&
   process.env.NEXT_PUBLIC_KINEO_ORIGINALS_PREVIEW === '1'
 
-export type Path = { title: string; hint: string }
-export type Story = { kind: 'film' | 'cartoon'; paths: Path[]; hero?: 'tico' }
+// Only Kineo's own stories have a hero, a picture per choice and a written draft.
+// An invitation carries a title and a hint, never more.
+export type Path = { title: string; hint: string; art?: string; idea?: string }
+export type Story = { kind: 'film' | 'cartoon'; paths: Path[]; hero?: 'lumi' | 'otto' | 'tilly' | 'tico' }
+
+// These four open on a scene of the home. Every draft starts with what the
+// visitor sees on the left, so it stands on its own in the editor.
+// The titles of Lumi and Film are the key of their chapter art in artwork().
+export const lumiStory: Story = {
+  kind: 'cartoon', hero: 'lumi',
+  paths: [
+    { title: 'The oak door', hint: 'The paper bird lands by an old oak. A tiny door lights up.',
+      idea: 'Lumi, a little orange fox, crosses the night sky on a blue paper bird. It lands by an old oak, and a tiny door lights up. Lumi knocks, and fireflies float out to light the way home.' },
+    { title: 'A sky underwater', hint: 'The paper bird skims a lake. Stars shine back from below.',
+      idea: 'Lumi, a little orange fox, crosses the night sky on a blue paper bird. It skims a quiet lake, and stars shine back from below. Lumi dips a paw in, and one small star floats up to say hello.' },
+    { title: 'The answer', hint: 'Lumi calls into the night. Three lights blink back from a hill.',
+      idea: 'Lumi, a little orange fox, crosses the night sky on a blue paper bird and calls into the dark. Three lights blink back from a hill. Three more paper birds rise from the trees, and they all fly home together.' },
+  ],
+}
+export const ottoStory: Story = {
+  kind: 'cartoon', hero: 'otto',
+  paths: [
+    { title: 'Lumi', art: capaZero('raposinha', true), hint: 'Lumi lifts the leaf above the clouds, into the sun.',
+      idea: 'Otto, an old garden robot, holds the last green leaf in a dark greenhouse. Lumi, a little orange fox on a paper bird, lifts it above the clouds. The sun touches the leaf, and a second one opens.' },
+    { title: 'Tilly', art: '/kids-cartoon/originals/tilly.webp', hint: 'Tilly plants the leaf beside the giant of the forest.',
+      idea: 'Otto, an old garden robot, holds the last green leaf in a dark greenhouse. Tilly, a girl in a yellow raincoat, plants it beside the giant of the forest. The giant smiles, and flowers open on his shoulders.' },
+    { title: 'Fynn', art: capaZero('fynn', true), hint: 'Fynn warms the glass garden with one tiny flame.',
+      idea: 'Otto, an old garden robot, holds the last green leaf in a cold greenhouse. Fynn, a little green dragon, warms the air with one tiny flame. New buds open all around them, and Otto claps with joy.' },
+  ],
+}
+export const tillyStory: Story = {
+  kind: 'cartoon', hero: 'tilly',
+  paths: [
+    { title: 'Lumi', art: capaZero('raposinha', true), hint: 'Lumi lands her paper bird on the giant’s shoulder.',
+      idea: "Tilly, a girl in a yellow raincoat, wakes a mossy forest giant with her lantern. Lumi, a little orange fox, lands a paper bird on the giant's shoulder. The giant laughs, and a hundred fireflies light the trees." },
+    { title: 'Otto', art: capaZero('robo', true), hint: 'Otto steps out of the trees with the last green leaf.',
+      idea: 'Tilly, a girl in a yellow raincoat, wakes a mossy forest giant with her lantern. Otto, an old robot, steps out of the trees with the last green leaf. The giant opens one big hand, and they plant it there together.' },
+    { title: 'Fynn', art: capaZero('fynn', true), hint: 'Fynn hides behind the giant, too shy to show his flame.',
+      idea: "Tilly, a girl in a yellow raincoat, wakes a mossy forest giant with her lantern. Fynn, a little green dragon, hides behind the giant, too shy to show his flame. Tilly dims her lantern, and Fynn's tiny flame lights the forest." },
+  ],
+}
+export const shipStory: Story = {
+  kind: 'film',
+  paths: [
+    { title: 'After the storm', hint: 'The storm clears. A ship sails out of it with no one on deck.',
+      idea: "An old fisherman sees a light where no boat should be. The storm clears, and a wooden ship sails out of it with no one on deck. He climbs aboard and finds a warm lamp and an open logbook. The last line is today's date." },
+    { title: 'The signal', hint: 'He flashes his lamp. A green glow answers from the water.',
+      idea: "An old fisherman sees a light where no boat should be. He flashes his lamp, and a green glow answers from the water. He counts the signal twice. It is his own boat's distress call." },
+    { title: 'Below the surface', hint: 'He looks over the side. An old ship hangs in the water below.',
+      idea: 'An old fisherman sees a light where no boat should be. He looks over the side, and an old ship hangs in the water below him with every lantern lit. Then, without a sound, it starts to rise.' },
+  ],
+}
 
 // The public short ends with these two choices, in this order. No private
 // screening, vote or previous creator's prompt is needed to start a new draft.
 export const ticoStory: Story = {
   kind: 'cartoon', hero: 'tico',
   paths: [
-    { title: 'Lumi', hint: 'Lumi leads Tico into the shade of an ice bridge.' },
-    { title: 'Fynn', hint: 'Fynn blows a cloud across the sun to shade Tico.' },
+    { title: 'Lumi', art: '/home-zero/ideias/lumi-35.webp', hint: 'Lumi leads Tico into the shade of an ice bridge.' },
+    { title: 'Fynn', art: '/home-zero/ideias/fynn.webp', hint: 'Fynn blows a cloud across the sun to shade Tico.' },
   ],
 }
 
 export function publicSelection({story, path}: {story?:string; path?:string}) {
-  // Unqualified links are printed in the short. Old numbered links without
-  // a title still belong to Lumi, as do explicit ?story=cartoon links.
-  const kind = story === 'film' ? 'film' : story === 'tico' || (!story && !path) ? 'tico' : 'cartoon'
+  // The page opens on Lumi. So do ?story=cartoon, with or without a number,
+  // old numbered links without a title and any title that doesn't exist.
+  const kind = (['otto','tilly','film','tico'] as const).find(name => name === story) ?? 'cartoon'
   const options = kind === 'tico' ? ['1','2'] : ['1','2','3']
   return { kind, index: options.indexOf(path ?? '') } as const
 }
@@ -86,6 +137,7 @@ const openings:Record<string,string> = {
 export function viewerIdea(story:Story,index:number) {
   const path = story.paths[index]
   if (!path) throw new Error('Missing direction')
+  if (path.idea) return path.idea
   if (story.kind==='cartoon') {
     if (story.hero==='tico') {
       const opening = 'Tico, a little snowman in a red scarf, holds his blue umbrella behind a tree in the hot sun.'
