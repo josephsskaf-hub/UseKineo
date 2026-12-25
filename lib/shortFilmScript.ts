@@ -316,11 +316,16 @@ export function fitShortFilmScript(script: string, args: FitShortFilmArgs): FitS
     else teto -= r.words - maxWords
   }
   // Nada cabe nem no teto duro: o mínimo possível de frases inteiras (com o meio guardado, a primeira frase dele fica).
-  const ficaDoMeio = meios.map((b) => units.find((u) => u.block === b)).filter((u): u is Unit => !!u).sort((a, z) => a.words - z.words || a.order - z.order)[0]?.key // KINEO-MEIO-INTEIRO-2512
+  const ficaDoMeio = meioQueFica(units, meios)?.key // KINEO-MEIO-INTEIRO-2512
   return resultado(new Set(units.map((u) => u.key).filter((k) => k !== ficaDoMeio)), true)
 }
 
 type Faixa = 'dentro' | 'acima' | 'abaixo'
+
+/** KINEO-MEIO-INTEIRO-2512 — a frase do meio que nunca sai: a primeira do bloco do meio (a mais curta, se houver mais de um bloco). */
+function meioQueFica(units: Unit[], meios: readonly number[]): Unit | undefined {
+  return meios.map((b) => units.find((u) => u.block === b)).filter((u): u is Unit => !!u).sort((a, z) => a.words - z.words || a.order - z.order)[0]
+}
 
 /**
  * A melhor combinação de frases a tirar, por estimativa aditiva de palavras (base = total estimado com deslocamento).
@@ -358,7 +363,8 @@ function melhorMascara(units: Unit[], frasesPorBloco: number[], base: number, li
     for (let mask = 0; mask < 1 << n; mask++) considera(avalia(units.map((_, i) => (mask & (1 << i)) !== 0)))
   } else {
     // Muitas frases (> 16 removíveis): guloso — tira do fim da história para o começo (a cauda do PAYOFF por último).
-    const ordemDeTirar = units.map((u, i) => ({ u, i })).sort((a, z) => Number(a.u.payoffTail) - Number(z.u.payoffTail) || z.u.order - a.u.order)
+    const fica = meioQueFica(units, lim.meios ?? []) // KINEO-MEIO-INTEIRO-2512 — sem isto, o meio saía inteiro antes do começo e nenhum passo valia
+    const ordemDeTirar = units.map((u, i) => ({ u, i })).filter(({ u }) => u !== fica).sort((a, z) => Number(a.u.payoffTail) - Number(z.u.payoffTail) || z.u.order - a.u.order)
     const tirar = units.map(() => false)
     considera(avalia([...tirar]))
     for (const { i } of ordemDeTirar) { tirar[i] = true; considera(avalia([...tirar])) }
