@@ -140,7 +140,7 @@ export function elencoDoDialogo2412(secoes: ReadonlyArray<SecaoFalada2412>, text
   }
   if (elenco.length > 1 && elenco.some((f) => f.tipo !== 'humano')) return { motivo: 'muitos' }
   // o filme inteiro (o roteiro e o pedido) é lido também com UMA pessoa: a idade do código nunca pode cobrir uma idade de menor escrita em outro lugar
-  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(bicho ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
+  if (emojiDeCrianca2412(textoDoFilme) || formas.some((f) => textoDizMenor2511(semNumerosDeProducao2412(elenco.every((q) => q.tipo !== 'humano') ? semFilhote2512(f) : f)) || idadePorOutroCaminho2412(f)) /* KINEO-QUEM-FALA-2512: o filhote de bicho fala */) return { motivo: 'menor' }
   if (elenco.length === 2 && (textoDizMenor2511(textoDoFilme) || escritaNaoLatina2511(textoDoFilme))) return { motivo: 'menor' } // a régua das duas pessoas lê o texto cru
   if (elenco.some((f) => pareceMenor2511(f))) return { motivo: 'menor' }
   if (bicho && (bicho.estilizado || elenco.some((f) => f.tipo !== 'humano'))) { // KINEO-BICHO-FALA-2412: as mesmas duas travas do escritor, para o roteiro colado

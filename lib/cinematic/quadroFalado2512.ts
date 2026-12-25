@@ -12,28 +12,65 @@ export const nomeFamoso2512 = (nome: string | null | undefined): boolean => Stri
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const inteiro = (nome: string, flags = 'gu') => new RegExp(`(?<![\\p{L}\\p{N}])${esc(nome)}(?![\\p{L}\\p{N}])`, flags)
+/** Nome que em minúscula é palavra de todo dia ("a peach", "a link"): só conta com maiúscula. Os outros contam de qualquer jeito ("alice", "ALICE"). */
+const PALAVRA_COMUM = new Set('belle bella aurora daisy dory peach link ken ron luna wednesday woody buzz stitch goofy pluto sonic grinch thor bow barbie annie heidi jasmine ariel'.split(' '))
+/** Este nome em qualquer caixa; o que também é palavra comum, só com maiúscula ou todo em maiúsculas. */
+function escritas(nome: string): string {
+  const n = esc(nome)
+  if (!PALAVRA_COMUM.has(nome.toLowerCase())) return [...n].map((c) => (/\p{L}/u.test(c) && c.toLowerCase() !== c.toUpperCase() ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c)).join('')
+  return `(?:${esc(nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase())}|${esc(nome.toUpperCase())})`
+}
+/** O nome inteiro e cada parte dele, do maior para o menor: "Alice Walker", "Alice", "Walker". A parte que não é famosa só com maiúscula. */
+function partesDoNome(nome: string): string[] {
+  const ps = nome.split(/[\s-]+/).filter((p) => p.length >= 3 && !/^(?:the|and|von|van|del|der)$/iu.test(p))
+  const parte = (p: string) => (nomeFamoso2512(p) ? escritas(p) : `(?:${esc(p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())}|${esc(p.toUpperCase())}|${esc(p)})`)
+  return ps.length > 1 ? [nome.split(/[\s-]+/).map((p) => (p.length >= 3 ? parte(p) : esc(p))).join('[\\s-]+'), ...ps.map(parte)] : [parte(nome)]
+}
+const doNome = (nome: string, sufixo = '') => new RegExp(`(?<![\\p{L}\\p{N}])(?:${partesDoNome(nome).join('|')})${sufixo}(?![\\p{L}\\p{N}])`, 'gu')
 const COMUNS = { ela: ['Nora', 'Claire', 'Ruth', 'Diane'], ele: ['Owen', 'Mark', 'Paul', 'Glenn'] } as const
 type Falado = { falantes: string[]; secoes: Array<{ cue: string; falas: Array<{ nome: string; fala: string }> }> }
 /** O nome famoso que o ESCRITOR inventou vira um nome comum, na marca, no rótulo e na fala. O que está na ideia da pessoa não muda. */
 export function semNomeFamosoInventado2512<T extends Falado>(d: T, ideia: string): T {
   const usados = new Set(d.falantes.map((n) => n.toLowerCase())), trocas: Array<[string, string]> = []
   for (const n of d.falantes) {
-    if (!nomeFamoso2512(n) || inteiro(n, 'iu').test(ideia)) continue
+    if (!nomeFamoso2512(n) || n.split(/[\s-]+/).some((p) => nomeFamoso2512(p) && inteiro(p, 'iu').test(ideia))) continue // a pessoa escreveu
     const lista = n.toLowerCase().split(/[\s-]+/).some((w) => ELAS.has(w)) ? COMUNS.ela : COMUNS.ele
     const novo = lista.find((x) => !usados.has(x.toLowerCase()) && !inteiro(x, 'iu').test(ideia))
     if (novo) { usados.add(novo.toLowerCase()); trocas.push([n, novo]) }
   }
   if (!trocas.length) return d
-  const t = (s: string) => trocas.reduce((x, [de, para]) => x.replace(inteiro(de), para), s)
+  const t = (s: string) => trocas.reduce((x, [de, para]) => x.replace(doNome(de), para), s)
   return { ...d, falantes: d.falantes.map(t), secoes: d.secoes.map((s) => ({ ...s, cue: t(s.cue), falas: s.falas.map((f) => ({ ...f, nome: t(f.nome), fala: t(f.fala) })) })) }
 }
 
-/** A roupa que a ficha diz, sem o ponto final nem o acessório contado depois da vírgula. null = a ficha não diz. */
-export function roupaDaFicha2512(canonica: unknown): string | null {
-  const m = /(?<![\p{L}])(?:wears|wearing|(?:is\s+)?dressed\s+in|clad\s+in)\s+([^.;\n]{4,220})/iu.exec(typeof canonica === 'string' ? canonica : '')
-  const r = m?.[1].split(/,\s*(?:complemented|accented|paired|along|with|and\s+(?:has|holds|carries))/iu)[0].replace(/[\s,]+$/u, '').trim() ?? ''
-  return r.length >= 4 && !/[<>"@]/.test(r) ? r : null
+/** Peças de roupa e acessórios: é por elas que a roupa se acha numa ficha que não diz "wears" ("with a gray beard and a navy coat", "in a blue coat and boots"). */
+const PECA = '(?:coat|overcoat|raincoat|jacket|blazer|shirt|t-shirt|tee|blouse|top|sweater|jumper|hoodie|cardigan|vest|waistcoat|tunic|kurta|jersey|dress|gown|skirt|saree|sari|robe|kimono|poncho|cape|cloak|shawl|suit|tuxedo|uniform|overalls|dungarees|jumpsuit|apron|scrubs|armou?r|trousers|pants|jeans|shorts|leggings|tights|dhoti|boots?|shoes?|sneakers?|sandals?|slippers?|socks?|gloves?|mittens?|scarf|tie|bowtie|bow|collar|bandana|belt|sash|hat|cap|beanie|helmet|hood|crown|tiara|headband|turban|hijab|veil|headscarf|glasses|sunglasses|spectacles|goggles|eyepatch|monocle|mask|necklace|locket|pendant|earrings?|bracelet|wristwatch|watch|ring|ribbon|backpack|satchel|badge|costume|outfit|pajamas?|pyjamas?|flight\\s+suit)'
+const DIZ_PECA = new RegExp('(?<![\\p{L}])' + PECA + '(?:s|es)?(?![\\p{L}])', 'iu')
+const VERBO_DE_VESTIR = /(?<![\p{L}])(?:wears|wear|wearing|(?:is\s+|are\s+)?dressed\s+in|clad\s+in|dressed\s+for\s+the\s+role\s*:)\s+/iu
+const limpaPonta = (s: string) => s.replace(/^[\s,:-]*(?:and\s+)?/iu, '').replace(/[\s,]+(?:and)?$/iu, '').trim()
+/** O que o plano repete da ficha: a roupa ("wears a navy coat") ou, em quem não tem roupa, o corpo que a ficha descreve ("has dented blue metal"). null = a ficha não diz nada visível. */
+export function roupaDaFicha2512(canonica: unknown, tipo?: unknown): string | null {
+  // só o que é DELE: sem a nossa frase de estilo, sem "exactly as the author wrote" e sem o que é filmagem
+  const partes = (typeof canonica === 'string' ? canonica : '').split(/[;\n]|\.\s/u).filter((p) => !/^\s*(?:drawn in the film|an? real )/iu.test(p)).map((p) => p.replace(/,?\s*exactly as the author wrote:?/giu, '').replace(/["“”<>@]/gu, ''))
+  for (const p of partes) {
+    const m = VERBO_DE_VESTIR.exec(p)
+    if (!m) continue
+    const r = limpaPonta(p.slice(m.index + m[0].length).split(/,\s*(?:complemented|accented|paired|along|with|exuding|giving|(?:he|she|it|they)|and\s+(?:has|holds|carries))(?![\p{L}])/iu)[0]).slice(0, 220)
+    if (r.length >= 4 && !/^(?:no|nothing)(?![\p{L}])/iu.test(r)) return 'wears ' + r
+  }
+  const itens: string[] = [] // sem o verbo: cada pedaço da descrição que traz uma peça
+  for (const p of partes) {
+    const depois = /appearance anchors?\s*:/iu.test(p) ? p.replace(/^.*?appearance anchors?\s*:/iu, '') : / (?:with|in) ([^]*)$/iu.exec(p)?.[1] ?? ''
+    for (const x of depois.replace(/(?<![\p{L}])(\p{L}+)\s+and\s+(\p{L}+(?:\s+(?:striped|checked|plaid|dotted|patterned))?\s+)(?=\p{L}+(?:[\s,]|$))/giu, (t, a: string, b: string) => (CORES.has(a.toLowerCase()) ? a + ' & ' + b : t)).split(/,\s*|\s+and\s+|\s+(?:with|in)\s+(?=(?:an?|the|his|her|its)\s)/iu)) {
+      const y = limpaPonta(x.split(/\s\p{L}+ly\s/u)[0])
+      if (DIZ_PECA.test(y) && !/(?<![\p{L}])(?:no|without|has)\s/iu.test(y) && !(tipo === 'animal' && /(?<![\p{L}])(?:coat|collar of fur|crown of feathers|hood)$/iu.test(y)) && !/^(?:early|mid|late|her|his|their)\s+\p{L}+ies$/iu.test(y)) itens.push(y.replace(/ & /g, ' and '))
+    }
+  }
+  if (itens.length) return 'wears ' + [...new Set(itens)].slice(0, 5).join(' and ').slice(0, 220)
+  const corpo = limpaPonta(/(?<![\p{L}])with\s+([^,.;\n]{4,160})$/iu.exec((partes[0] ?? '').trim())?.[1] ?? '') // sem vírgula por dentro: é assim que o nosso escritor faz a ficha de bicho e de objeto
+  return tipo !== 'humano' && corpo.length >= 4 && !/anatomy/iu.test(corpo) ? 'has ' + corpo : null
 }
+const CORES = new Set('black white red blue green yellow orange purple pink brown gray grey gold golden silver navy cream beige teal'.split(' '))
 export type FichaNoQuadro2512 = { nome?: unknown; genero?: unknown; tipo?: unknown; canonica?: unknown } | null
 const ORDEM = ['first', 'second'] as const
 /** Como o motor chama a pessoa de nome famoso: pela imagem dela. */
@@ -45,17 +82,17 @@ export function semONome2512(k: 0 | 1, f: FichaNoQuadro2512): string {
 const maiuscula = (s: string) => s.replace(/(^|[.!?:]\s+)(\p{Ll})/gu, (_m, a: string, b: string) => a + b.toUpperCase())
 /** No cabeçalho: "the first reference image shows a woman", e a frase da voz começa com maiúscula. */
 export const cabecaSemNome2512 = (cabeca: string): string => cabeca.replace(/image shows the (\p{L}+) in the (?:first|second) reference image/gu, (_m, s: string) => `image shows ${s === 'animal' ? 'an' : 'a'} ${s}`).replace(/(VOICES: |\. )the(?= \p{L}+ in the (?:first|second) reference image speaks)/gu, '$1The')
-/** O texto do plano sem o nome famoso. "Alice's hand" vira "the hand of the woman in the first reference image". */
+/** O texto do plano sem o nome famoso, em qualquer caixa e em qualquer parte dele. "Alice's blue coat" vira "the first reference woman's blue coat": inglês certo, com tudo o que vem depois. */
 export function trocarNome2512(texto: string, nome: string, por: string): string {
-  const possessivo = new RegExp(`(?<![\\p{L}\\p{N}])${esc(nome)}['’]s\\s+([\\p{L}-]+)`, 'gu')
-  return maiuscula(texto.replace(possessivo, (_m, coisa: string) => `the ${coisa} of ${por}`).replace(inteiro(nome), por))
+  const [, quem, ordem] = /^the (\p{L}+) in the (first|second) reference image$/u.exec(por) ?? [, 'person', 'first']
+  return maiuscula(texto.replace(doNome(nome, "['’][sS]"), `the ${ordem} reference ${quem}'s`).replace(doNome(nome), por))
 }
 /** A câmera do último plano "moves through the scene while the light visibly changes": com gente falando, ela perde alguém no caminho. No falado, fica parada. */
 export const FINAL_FALADO_2512 = 'Final shot: the camera holds steady on the speakers and the action completes on screen.'
 export const semCameraQueAnda2512 = (texto: string): string => texto.split(FRASE_DO_FINAL).join(FINAL_FALADO_2512)
 /** Roupa e quadro de quem aparece neste plano, na ordem das referências. */
 export function quadroDoPlano2512(quem: ReadonlyArray<{ nome: string; roupa: string | null }>): string {
-  const roupas = quem.filter((q) => q.roupa).map((q) => `${maiuscula(q.nome)} wears ${q.roupa}, the same clothes in every shot.`)
+  const roupas = quem.filter((q) => q.roupa).map((q) => `${maiuscula(q.nome)} ${q.roupa}, the same ${/^wears/.test(q.roupa ?? '') ? 'clothes' : 'look'} in every shot.`)
   const quadro = quem.length === 2
     ? `${maiuscula(quem[0].nome)} and ${quem[1].nome} stay in frame together from the first instant to the last instant of this shot, each on the same side.`
     : quem.length === 1 ? `${maiuscula(quem[0].nome)} stays in frame from the first instant to the last instant of this shot.` : ''

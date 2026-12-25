@@ -14,7 +14,7 @@ export const modoDaFolhaFalada2412 = (modo: ModoDesenhoFichaRota0312, a: { falan
 /** A régua que decide a folha DEPOIS da cobrança, lida antes dela sobre a ficha de quem fala, como se a folha tivesse saído. null = passa. Só para UM falante. */
 export function recusaDaFolha2412(elenco: readonly FichaDePersonagem[], textoDoFilme: string, estilizado: boolean): MotivoClienteSemReferencia2411 | null {
   const retrato = { characters: elenco.map((f) => ({ ...f })), characterReferences: elenco.map((f) => ({ nome: f.nome, url: 'https://folha.invalid/prevista.png' })), approvedStills: [] }
-  const r = admitirReferenciaComDesenho0312('public_humano', null, retrato as unknown as Parameters<typeof admitirReferenciaComDesenho0312>[2], { estilizado, textoDoFilme: semFilhote2512(textoDoFilme) })
+  const r = admitirReferenciaComDesenho0312('public_humano', null, retrato as unknown as Parameters<typeof admitirReferenciaComDesenho0312>[2], { estilizado, textoDoFilme: elenco.every((f) => f.tipo !== 'humano') ? semFilhote2512(textoDoFilme) : textoDoFilme /* gente: o texto cru */ })
   return r === null ? 'sem_referencia' : 'motivo' in r ? r.motivo : null
 }
 /** Bicho ou objeto falando em filme que não é desenho: para o cliente a pergunta diz isso, e não "descreva a pessoa". */
