@@ -5,13 +5,13 @@ import HomePricingCheckoutLink, { HomePricingCheckoutGroup } from '@/components/
 import { UiLabel } from '@/components/InterfaceLanguage'
 import LandingPlanPrice from '@/components/LandingPlanPrice'
 import { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
-import { contaDeFilmes } from '@/lib/contaDeFilmes'
+import { TAMANHO_DE_ENTRADA, filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { GRANDES_ZERO, PAREDE_ZERO, PLANOS_ZERO } from '@/lib/home/homeZeroParede'
-import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
 import { useEmCena, useMovimento } from './emCena'
 import { Trecho } from './Parede'
+import SeletorDeTamanho, { CadaFilme } from './TamanhoDoFilme'
 
 const PLANOS = [
   { tier: 'starter', nome: 'Starter', para: 'For your first AI videos.', botao: 'Select Starter', ritmo: 3200 },
@@ -19,13 +19,13 @@ const PLANOS = [
   { tier: 'pro', nome: 'Studio', para: 'For brands, agencies and daily posting.', botao: 'Select Studio', ritmo: 1100 },
 ] as const satisfies readonly { tier: CheckoutTier; nome: string; para: string; botao: string; ritmo: number }[]
 
-/** Um quadro por filme do mês. Eles viram e trocam de filme enquanto a pessoa olha; cada um abre o filme e o conjunto pausa. */
+/** Um quadro por filme do mês, até 9, ou 12 no plano que passa de 15. Eles viram e trocam de filme enquanto a pessoa olha; cada um abre o filme e o conjunto pausa. */
 function Quadros({ quantos, comeco, ritmo, aberto, assiste }: { quantos: number; comeco: number; ritmo: number; aberto: boolean; assiste: (id: string) => void }) {
   const t = useTextoZero()
   const caixa = useRef<HTMLDivElement>(null)
   const naTela = useEmCena(caixa)
   const movimento = useMovimento()
-  const total = Math.min(9, Math.max(1, quantos)), lado = Math.ceil(Math.sqrt(total)), grande = total === 1
+  const total = Math.min(quantos > 15 ? 12 : 9, Math.max(1, quantos)), lado = total === 8 ? 4 : Math.ceil(Math.sqrt(total)), grande = total === 1
   const lista = grande ? GRANDES_ZERO : PLANOS_ZERO
   const [filmes, setFilmes] = useState(() => Array.from({ length: total }, (_, i) => lista[(comeco + i) % lista.length]))
   const vez = useRef({ quadro: 0, filme: comeco + total })
@@ -79,9 +79,11 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
   const t = useTextoZero()
   const [anual, setAnual] = useState(false)
   const [aberto, setAberto] = useState<string | null>(null)
+  const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA)
   return <section id="pricing" className="hz-planos" aria-labelledby="hz-planos-titulo">
     <div className="hz-cab">
       <h2 id="hz-planos-titulo">{t('How many films a month?')}</h2>
+      <SeletorDeTamanho valor={tamanho} muda={setTamanho} onde="home" classe="hz-tamanho" />
       <div className="hz-abas" role="group" aria-label={t('Billing')}>
         <button type="button" aria-pressed={!anual} onClick={() => setAnual(false)}>{t('Monthly')}</button>
         <button type="button" aria-pressed={anual} onClick={() => setAnual(true)}>{t('Annual')}</button>
@@ -89,12 +91,12 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
     </div>
     <HomePricingCheckoutGroup isSignedIn={signedIn}><div className="hz-tres">
       {PLANOS.map(({ tier, nome, para, botao, ritmo }, i) => {
-        const quantos = contaDeFilmes(TIER_CREDITS[tier]).padrao60
+        const quantos = filmesPorTamanho(TIER_CREDITS[tier], tamanho)
         const primeiroMes = WELCOME20_SITE_OFFER_LIVE && tier !== 'starter'
         return <article key={tier} className="hz-plano" data-tier={tier}>
-          <p className="hz-conta"><b>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}
-            <small>{t('or {n} Shorts of {s} s').replace('{n}', String(Math.floor(TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS))).replace('{s}', String(SEEDANCE_SHORT_FILM_SECONDS))}</small></span></p>
-          <Quadros quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
+          <p className="hz-conta" aria-live="polite"><b key={tamanho}>{quantos}</b><span>{t(quantos === 1 ? 'film a month' : 'films a month')}
+            <CadaFilme filmes={quantos} segundos={tamanho} /></span></p>
+          <Quadros key={quantos} quantos={quantos} comeco={[0, 1, 5][i]} ritmo={ritmo} aberto={aberto !== null} assiste={setAberto} />
           <div className="hz-nome"><h3>{nome}</h3><strong>{anual
             ? <>{formatCheckoutMoney('usd', ANNUAL_PRICES[tier].usd)}<span>{t('/year')}</span></>
             : <LandingPlanPrice tier={tier} variant="big" welcomeFirstMonth={primeiroMes} />}</strong></div>
@@ -105,7 +107,7 @@ export default function Planos({ signedIn, links, incluido }: { signedIn: boolea
         </article>
       })}
     </div></HomePricingCheckoutGroup>
-    <p className="hz-fim">{t('Standard 60 s films, using the credits of each month. Cancel anytime.')}<br /><UiLabel>Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails</UiLabel></p>
+    <p className="hz-fim">{t('Standard films, using the credits of each month. Cancel anytime.')}<br /><UiLabel>Secure checkout by Stripe&nbsp;·&nbsp;Cancel in one click&nbsp;·&nbsp;Credits refunded automatically if a render fails</UiLabel></p>
     {aberto && <Cinema id={aberto} fecha={() => setAberto(null)} />}
   </section>
 }

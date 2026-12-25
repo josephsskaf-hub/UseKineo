@@ -10,6 +10,9 @@ import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
+import SeletorDeTamanho from '@/components/homeZero/TamanhoDoFilme'
+import EmTodoPlano from '@/components/pricing/EmTodoPlano'
+import { TAMANHO_DE_ENTRADA, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import AtalhoDosPlanos from '@/components/pricing/AtalhoDosPlanos'
 import '@/components/pricing/planosEmCartas.css'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
@@ -42,7 +45,7 @@ import { confirmAndSwitchBusiness, type PlanSwitchTier } from '@/lib/growth/plan
 import { S25_PUBLIC, AVATAR_PUBLIC } from '@/lib/engineLaunch' // KINEO-AVATAR-FORA-2026-09-28
 import Link from 'next/link'
 import AdvertiserIdentity from '@/components/AdvertiserIdentity' // KINEO-GOOGLE-FAXINA-1011 — quem opera a Kineo (lib/legal/advertiser.ts)
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { trackCheckoutClick } from '@/lib/trackClick'
 import { dodoVendeOPlano0812 } from '@/lib/dodoCatalog' // KINEO-STUDIO39-OMNI16-0812 — o Studio da Dodo ainda cobra US$ 59: sem UPI no Studio até repreçar
 import { rememberSignupCampaign, trackEvent } from '@/lib/analytics'
@@ -650,6 +653,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   // The route resolves monthly campaign handoffs before SSR/hydration. Once
   // displayed, the toggle belongs to the buyer; effects never reset that choice.
   const [billing, setBilling] = useState<PricingPlanChoiceBilling>(initialBilling)
+  const [tamanho, setTamanho] = useState<TamanhoDoFilme>(TAMANHO_DE_ENTRADA) // PLANOS-TAMANHO-2512 — só a conta de filmes da tela; plano, preço e compra não mudam
   // KINEO-PLANOS-ABAS-0411 [fundador 04/11: "planos pessoa física e pessoa jurídica... teams plans e business plans"] — duas portas, com os preços de hoje. /pricing#business e ?for=business abrem a de empresas.
   const [audience, setAudience] = useState<PricingAudience>('individual')
   useEffect(() => {
@@ -1512,7 +1516,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
           // no pé, o que vem incluso. Nenhum número digitado: economia = 12 × getTierPrice − getAnnualPrice, na moeda da tela.
           const valuePlans = buildPricing(resolvedCurrency, resolvedRegion).filter((p) => p.tier === 'starter' || p.tier === 'basic' || p.tier === 'pro')
           if (watchPricing) valuePlans.sort((a, b) => Number(b.tier === 'basic') - Number(a.tier === 'basic'))
-          const Cartao = watchPricing ? PlanValueCard : PlanoEmCartas
+          const Cartao: (props: ComponentProps<typeof PlanoEmCartas>) => ReactNode = watchPricing ? PlanValueCard : PlanoEmCartas
           // A luz âmbar fica em um botão só: o plano pedido no link, o Creator, ou o degrau acima de quem já assina.
           const destaque = planSwitch.subscribed ? (planSwitch.tier === 'starter' ? 'basic' : planSwitch.tier === 'basic' ? 'pro' : null) : requestedTier ?? 'basic'
           const cartoes = valuePlans.map((p) => {
@@ -1548,6 +1552,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
                         onSelect={() => { choosePlan(tier as 'starter' | 'basic' | 'pro'); void trackEvent('pricing_plan_selected', { tier, billing }) }}
                         cardId={pricingTierCardId(p.tier as PricingTierHandoffTier)}
                         credits={TIER_CREDITS[tier]}
+                        segundos={tamanho}
                         // KINEO-CHECKOUT-CLAREZA-1610 — preço CHEIO por mês (mensal do caixa, ou anual ÷ 12): o cartão faz "≈ US$ X per film".
                         monthlyPriceMinor={displayCurrency ? (annual ? annualMinorFor(tier) / 12 : getTierPrice(tier, resolvedCurrency, resolvedRegion)) : null}
                         amount={annual ? annualPrices[tier].perMonth : welcome !== null ? formatCheckoutMoney(resolvedCurrency, welcome) : monthly3h !== null ? formatCheckoutMoney(resolvedCurrency, monthly3h) : p.price}
@@ -2390,6 +2395,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
       <section className="pc-folha">
         <div className="pc-cab">
           <h1>{textoZero('How many films a month?')}</h1>
+          <SeletorDeTamanho valor={tamanho} muda={setTamanho} onde="pricing" classe="pc-tamanho" />
           {seletor}
         </div>
         <div className="pc-avisos">
@@ -2402,6 +2408,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
           {ofertasPessoais}
         </div>
         {gradeDePlanos}
+        <EmTodoPlano />
         {avisosDoCheckout}
         <div id="pricing-cookie-slot" ref={notifyPricingCookieSlot} />
         {signedIn === true && ACCOUNT_MENU_MAY_RENDER && <div className="pc-conta-linha"><PricingAccountCredits signedIn={signedIn} soCompra /></div>}
@@ -2412,7 +2419,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
             {ultimoFilme}
           </div>
           <div className="pc-miudo">
-            <p>{textoZero('Standard 60 s films, using the credits of each month. Cancel anytime.').replace(/\b60 (?=\S)/, '60\u00a0')}</p>
+            <p>{textoZero('Standard films, using the credits of each month. Cancel anytime.')}</p>
             {renovacao}
             <p data-testid="pricing-currency-note" data-moeda={settlementCurrency}>{linhaDeCobranca(settlementCurrency, billing === 'annual' ? 'annual' : 'monthly') /* o real só para o Brasil do servidor; os outros, a linha da cobrança em USD */}</p>
             <Kling4PaidNotice surface="pricing" availability={kling4Availability} />

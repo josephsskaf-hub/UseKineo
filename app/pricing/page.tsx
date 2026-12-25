@@ -34,12 +34,12 @@ const PLANOS_BOTAO_NO_TOPO_0712 = true
 export const metadata: Metadata = {
   title: 'Kineo Pricing — AI YouTube Shorts Generator Plans',
   description:
-    `${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Paid plans start at ${STARTER_MONTH} (USD reference). Customers in Brazil normally pay in BRL; check the checkout for the amount. Paid plans unlock clean, watermark-free MP4 exports.`,
+    `Compare Kineo plans from ${STARTER_MONTH}. Create narrated AI films and cartoons with captions for YouTube Shorts, TikTok and Reels.`,
   alternates: { canonical: '/pricing' },
   openGraph: {
     title: 'Kineo Pricing — AI YouTube Shorts Generator Plans',
     description:
-      `${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Paid plans start at ${STARTER_MONTH} (USD reference). Customers in Brazil normally pay in BRL; check the checkout for the amount. Paid plans unlock clean, watermark-free MP4 exports.`,
+      `Turn your idea into a narrated film or cartoon series with Kineo. Plans start at ${STARTER_MONTH}. See what each plan includes.`,
     url: 'https://www.usekineo.com/pricing',
     siteName: 'Kineo',
     images: [
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Kineo Pricing — AI YouTube Shorts Generator Plans',
     description:
-      `${ft(OFFER, 'Create up to 3 watermarked Fast videos every 24h with no card.', OFFER.copy.headline)} Paid plans start at ${STARTER_MONTH} (USD reference). Customers in Brazil normally pay in BRL; check the checkout for the amount. Paid plans unlock clean, watermark-free MP4 exports.`,
+      `Turn your idea into a narrated film or cartoon series with Kineo. Plans start at ${STARTER_MONTH}. See what each plan includes.`,
     images: ['https://www.usekineo.com/og-image.png'],
   },
 }

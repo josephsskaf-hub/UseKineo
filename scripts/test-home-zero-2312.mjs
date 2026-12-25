@@ -225,7 +225,7 @@ function check(overrides = {}) {
   const tiers = ['starter', 'basic', 'pro']
   const links = Object.fromEntries(tiers.map(t => [t, { mensal: '/m-' + t, anual: '/a-' + t }]))
   const { ANNUAL_PRICES, TIER_CREDITS, formatCheckoutMoney } = load('lib/checkoutPricing')
-  const { contaDeFilmes } = load('lib/contaDeFilmes')
+  const { TAMANHO_DE_ENTRADA, filmesPorTamanho } = load('lib/contaDeFilmes')
   const { creditCostForDuration } = load('lib/credits/engineCost')
   for (const annual of [false, true]) {
     const tab = loader({
@@ -242,9 +242,9 @@ function check(overrides = {}) {
       const card = plans.split(`data-tier="${t}"`)[1].split('</article>')[0]
       assert.ok(card.includes(`href="${annual ? '/a-' : '/m-'}${t}"`), (annual ? 'annual ' : 'monthly ') + t)
       assert.equal(card.includes(formatCheckoutMoney('usd', ANNUAL_PRICES[t].usd)), annual, 'price ' + t)
-      assert.ok(card.includes(`<b>${contaDeFilmes(TIER_CREDITS[t]).padrao60}</b>`), 'films ' + t)
+      assert.ok(card.includes(`<b>${filmesPorTamanho(TIER_CREDITS[t], TAMANHO_DE_ENTRADA)}</b>`), 'films ' + t)
       assert.ok(card.includes(String(TIER_CREDITS[t])), 'credits ' + t)
-      assert.ok(card.includes(`or ${Math.floor(TIER_CREDITS[t] / creditCostForDuration('cinematic_ai', true, 15))} Shorts of 15 s`), 'shorts ' + t)
+      assert.ok(card.includes(`${TAMANHO_DE_ENTRADA}\u00a0seconds, ${creditCostForDuration('cinematic_ai', true, TAMANHO_DE_ENTRADA)}\u00a0credits each`), 'each film ' + t)
     }
   }
 
@@ -292,7 +292,8 @@ const broken = [
   [F.create, 'Turn one character into a series', 'Keep the same character in every episode', /episode promise: create/],
   [F.opening, '!signedIn && daPagina?.gratis', 'daPagina?.gratis', /account sees no visitor line/],
   [F.opening, 'data-home-free="">{t(SHOWCASE_FREE_FILM_LINE)}', 'data-home-free="">{"1st film free"}', /free film by the button/],
-  [F.plans, 'TIER_CREDITS[tier] / SEEDANCE_SHORT_FILM_CREDITS', 'TIER_CREDITS[tier] / 5', /shorts starter/],
+  [F.plans, 'filmesPorTamanho(TIER_CREDITS[tier], tamanho)', 'filmesPorTamanho(TIER_CREDITS[tier], 60)', /films starter/],
+  [F.plans, '<CadaFilme filmes={quantos} segundos={tamanho} />', '<CadaFilme filmes={quantos} segundos={30} />', /each film starter/],
   [F.scenes, "nome: 'menina'", "nome: 'menino'", /missing file/],
   [F.plans, 'anual ? links[tier].anual : links[tier].mensal', 'links[tier].mensal', /annual starter/],
   [F.plans, "String(TIER_CREDITS[tier])", "'150'", /credits/],

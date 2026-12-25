@@ -239,7 +239,7 @@ for (const [file, before, after, reason] of [
   await assert.rejects(verify({ [file]: src.replace(before, after) }), { name: 'AssertionError', message: reason })
 }
 for (const [file, before, after, reason] of [
-  [pricingClient, '        {gradeDePlanos}\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', /real \/pricing page mounts its plan cards/],
+  [pricingClient, '        {gradeDePlanos}\n        <EmTodoPlano />\n        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', '        {avisosDoCheckout}\n        <div id="pricing-cookie-slot"', /real \/pricing page mounts its plan cards/],
   [pricingClient, 'formatCheckoutMoney(resolvedCurrency, monthly3h) : p.price}', "formatCheckoutMoney(resolvedCurrency, monthly3h) : displayCurrency ? p.price : '$1'}", /pending geography shows the catalog price/],
   [pricingClient, "useState<SettlementCurrency>('usd')", "useState<SettlementCurrency>('brl')", /pending card has no settlement amounts/],
   [cardFile, '<p className="pc-per">{props.per}</p>', '<p className="pc-per">/month</p>', /whole annual charge is written/],

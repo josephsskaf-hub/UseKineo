@@ -1,20 +1,20 @@
 'use client'
 
-// O plano da página de preços como um maço de cartas: uma carta por filme do mês, trocando de lugar enquanto a pessoa olha.
+// O plano da página de preços como um maço de cartas: uma carta por filme do mês, até o maço ficar cheio, trocando de lugar enquanto a pessoa olha.
 // Recebe as mesmas props do PlanValueCard: preço, oferta, moeda, rótulo e clique do botão já chegam decididos pela página.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import { Trecho } from '@/components/homeZero/Parede'
+import { CadaFilme } from '@/components/homeZero/TamanhoDoFilme'
 import { useNaLingua } from '@/components/NaLingua'
-import { contaDeFilmes } from '@/lib/contaDeFilmes'
+import { filmesPorTamanho, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { useTextoZero } from '@/lib/home/homeZeroTexto'
-import { SEEDANCE_SHORT_FILM_CREDITS, SEEDANCE_SHORT_FILM_SECONDS } from '@/lib/marketingPrice'
 import { partesDoPreco, PLAN_VALUE_TAGLINES, type PlanValueCardProps, type PlanValueTier } from './PlanValueStage'
 
 const PASTA = '/home-zero/ideias/'
 /** Trechos de 720 de largura ou mais, sem letra e sem marca. O plano de um filme tem uma carta só, que vira e mostra outro. */
 export const CARTAS: Readonly<Record<PlanValueTier, { ritmo: number; filmes: readonly string[] }>> = {
-  starter: { ritmo: 4800, filmes: ['leao', 'lumi', 'cavalo'] },
+  starter: { ritmo: 4800, filmes: ['leao', 'lumi', 'cavalo', 'observatorio'] },
   basic: { ritmo: 3000, filmes: ['raposinha', 'trem', 'manta', 'gigantes', 'carta', 'neve'] },
   pro: { ritmo: 2200, filmes: ['surfe', 'menina', 'farol', 'navio', 'vulcao', 'robo', 'deriva', 'aguia', 'clarao', 'antena', 'penhasco', 'mergulho'] },
 }
@@ -67,11 +67,10 @@ function Maco({ tier, quantos }: { tier: PlanValueTier; quantos: number }) {
   </div>
 }
 
-export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean }) {
+export default function PlanoEmCartas(props: PlanValueCardProps & { /** O tamanho escolhido no topo da página. */ segundos: TamanhoDoFilme; /** Plano que a pessoa já tem. */ atual?: boolean; destaque?: boolean; ocupado?: boolean }) {
   const naLingua = useNaLingua()
   const t = useTextoZero()
-  const filmes = contaDeFilmes(props.credits).padrao60
-  const curtos = Math.floor(props.credits / SEEDANCE_SHORT_FILM_CREDITS)
+  const filmes = filmesPorTamanho(props.credits, props.segundos)
   const preco = partesDoPreco(props.amount)
   // Um botão por plano. Fora da entrada direta, a escolha continua registrada antes da compra.
   const comprar = () => {
@@ -80,8 +79,8 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano qu
   }
   return naLingua(<article className="pc-plano" id={props.cardId} data-tier={props.tier} data-destaque={props.destaque || undefined} data-atual={props.atual || undefined}
     data-requested={props.requested ? 'true' : undefined} aria-labelledby={`${props.cardId}-nome`}>
-    <p className="pc-conta"><b>{filmes}</b><span>{t(filmes === 1 ? 'film a month' : 'films a month')}
-      <small>{t('or {n} Shorts of {s} s').replace('{n}', String(curtos)).replace('{s} ', `${SEEDANCE_SHORT_FILM_SECONDS}\u00a0`)}</small></span></p>
+    <p className="pc-conta" aria-live="polite"><b key={props.segundos}>{filmes}</b><span>{t(filmes === 1 ? 'film a month' : 'films a month')}
+      <CadaFilme filmes={filmes} segundos={props.segundos} /></span></p>
     <Maco tier={props.tier} quantos={filmes} />
     <div className="pc-linha">
       <div className="pc-preco">
@@ -90,10 +89,12 @@ export default function PlanoEmCartas(props: PlanValueCardProps & { /** Plano qu
       </div>
       <div className="pc-quem">
         <h2 id={`${props.cardId}-nome`}>{props.name}</h2>
-        <p>{t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
       </div>
     </div>
-    <p className="pc-per">{props.per}</p>
+    <div className="pc-debaixo">
+      <p className="pc-per">{props.per}</p>
+      <p className="pc-creditos">{t('{n} credits every month.').replace('{n}', String(props.credits))}</p>
+    </div>
     <button type="button" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>
     {props.save ? <p className="pc-economia">{props.save}</p> : null}
     {props.note ? <div className="pc-nota">{props.note}</div> : null}
