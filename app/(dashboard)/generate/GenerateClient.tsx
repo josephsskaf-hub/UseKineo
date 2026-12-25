@@ -9870,7 +9870,12 @@ export default function GenerateClient({
     // KINEO-LOOKS-RIGHT-CRIA-0112 [CEO 01/12, no ar: o link direto sem token abria a tela velha "Pick length and quality"] — o
     // "Looks right — create my film" É a confirmação: duração e motor já vieram do /create/film. Vale 2 min, como o token do um clique.
     confirmouNaRevisaoRef.current = Date.now()
-    if (!filmPlanEdit) { await handleAnalyze(undefined, { skipPreview: true }); return }
+    if (!filmPlanEdit) {
+      // COMECA-SOZINHO-2512 — o clique e o começo automático passam pela mesma trava: um roteiro, um filme.
+      filmPlanSaveLock.current = true
+      try { await handleAnalyze(undefined, { skipPreview: true }) } finally { filmPlanSaveLock.current = false }
+      return
+    }
     if (!filmPlanSource) return
     filmPlanSaveLock.current = true
     setFilmPlanSaving(true)
@@ -14922,11 +14927,11 @@ export default function GenerateClient({
   const planCopy = planoCopy(capacityLocale)
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
   const comecaSozinho = podeComecarSozinho({
-    naRevisao: showScriptPreview,
+    naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
     motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
     segundos: duration,
     filmesEntregues: filmsDelivered,
-    pagante: hasPaid || (planTier !== null && planTier !== 'free'),
+    pagante: hasPaid || isStarter || isCreator || isStudio || (planTier !== null && planTier !== 'free'),
     temFilmeGratis: trialActive === true || freeFilmFrom !== null,
     semCredito: showScriptPreview && outOfCredits(),
     mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null,
