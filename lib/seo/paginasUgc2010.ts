@@ -52,6 +52,9 @@ export const PAGINAS_UGC_PATHS: readonly string[] = [
   ...UGC_NICHE_SLUGS.map(ugcNichePath),
 ]
 
+/** Datas que já passaram: a página continua abrindo, mas fica fora do sitemap até o texto falar da próxima. */
+export const PAGINAS_UGC_FORA_DO_MAPA: readonly string[] = [BF_EN_PATH, BF_PT_PATH, BF_ES_PATH]
+
 /** Páginas que JÁ existiam e ganharam link para as novas (o carimbo do sitemap avança só nelas). */
 export const PAGINAS_UGC_TOUCHED_PATHS: readonly string[] = ['', '/pricing', '/ads']
 

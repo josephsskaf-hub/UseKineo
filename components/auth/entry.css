@@ -1,18 +1,3 @@
-/* Forgot and reset password */
-.k-recovery input{font-size:16px;min-height:46px}.k-recovery button[type=submit]{min-height:48px;font-size:15px}.k-recovery p{font-size:14px;overflow-wrap:anywhere}
-.edition-palette.edition-auth.k-recovery{border-radius:20px!important;box-shadow:0 18px 60px #080d141a!important}
-.edition-auth.k-recovery h1{font-size:clamp(26px,4vw,32px);line-height:1.1;letter-spacing:-.04em;text-wrap:balance;margin-bottom:12px}
-.edition-auth.k-recovery button[type=submit]{border-radius:12px!important}
-.edition-auth.k-recovery section[aria-labelledby]{background:var(--accent-soft)!important;border-color:var(--border2)!important}
-.edition-auth.k-recovery section[aria-labelledby] [style*="color"]{color:var(--text)!important}
-.edition-auth.k-recovery :is(p,label){line-height:1.5}
-@media(max-width:400px){.edition-auth.k-recovery{padding:23px}}
-/* Keep the reset form reachable while the translated cookie notice is open. */
-@media(max-width:900px){
-  .min-h-screen.edition-auth-backdrop{padding-bottom:var(--kineo-fixed-cookie-reserve,1rem)}
-  .min-h-screen.edition-auth-backdrop :is(input,button,a){scroll-margin-bottom:var(--kineo-fixed-cookie-reserve,0px)}
-}
-
 /* The same small hint fits the provider border and the email label. */
 .auth-last-used {
   display:inline-flex; align-items:center; gap:4px; white-space:nowrap; vertical-align:middle;

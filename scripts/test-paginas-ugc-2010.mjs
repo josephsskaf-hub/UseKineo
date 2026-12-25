@@ -199,6 +199,8 @@ async function audit(rep = {}, groups = null) {
       const by = (u) => entries.filter((e) => e.url === u)
       for (const path of P.PAGINAS_UGC_PATHS) {
         const hit = by(BASE + path)
+        // data que já passou: a página abre, mas fica fora do mapa até a próxima
+        if (P.PAGINAS_UGC_FORA_DO_MAPA.includes(path)) { if (hit.length) fail('G4', `${path}: data passada no sitemap`); continue }
         if (hit.length !== 1) fail('G4', `sitemap cita ${path} ${hit.length}×`)
         else if (String(hit[0].lastModified) !== P.PAGINAS_UGC_REVIEWED_ISO) fail('G4', `${path}: lastmod ${hit[0].lastModified}`)
       }
@@ -211,7 +213,7 @@ async function audit(rep = {}, groups = null) {
       const I = load('lib/indexnow.ts')
       const now = Date.parse(`${P.PAGINAS_UGC_REVIEWED_ISO}T13:00:00.000Z`)
       const current = entries.map((e) => ({ loc: e.url, lastmod: e.lastModified instanceof Date ? e.lastModified.toISOString() : String(e.lastModified ?? '') }))
-      const newUrls = new Set(P.PAGINAS_UGC_PATHS.map((x) => BASE + x))
+      const newUrls = new Set(P.PAGINAS_UGC_PATHS.filter((x) => !P.PAGINAS_UGC_FORA_DO_MAPA.includes(x)).map((x) => BASE + x))
       const snapshot = Object.fromEntries(current.filter((e) => !newUrls.has(e.loc)).map((e) => [e.loc, e.lastmod]))
       const changed = new Set(I.changedSinceSnapshot(current, snapshot, now))
       for (const u of newUrls) if (!changed.has(u)) fail('G4', `IndexNow do cron não enviaria ${u}`)
@@ -387,7 +389,8 @@ const MUTANTS = [
   ['G2', F.content, "title: 'AI UGC Ads for Perfume & Fragrance Brands | Kineo',", "title: 'AI UGC Ads for Skincare & Beauty Brands | Kineo',"],
   ['G3', F.comp, '{ld(faqLd(c.faqs))}{ld(howToLd)}', '{ld(faqLd(c.faqs.slice(1)))}{ld(howToLd)}'],
   ['G3', F.comp, '{ld(productLd)}', ''],
-  ['G4', F.sitemap, '...PAGINAS_UGC_PATHS.map((path) => ({', '...PAGINAS_UGC_PATHS.slice(2).map((path) => ({'],
+  ['G4', F.sitemap, '...PAGINAS_UGC_PATHS.filter((path) => !PAGINAS_UGC_FORA_DO_MAPA.includes(path)).map((path) => ({', '...PAGINAS_UGC_PATHS.slice(2).filter((path) => !PAGINAS_UGC_FORA_DO_MAPA.includes(path)).map((path) => ({'],
+  ['G4', F.sitemap, '...PAGINAS_UGC_PATHS.filter((path) => !PAGINAS_UGC_FORA_DO_MAPA.includes(path)).map((path) => ({', '...PAGINAS_UGC_PATHS.map((path) => ({'],
   ['G4', F.sitemap, 'const paths = new Set<string>(PAGINAS_UGC_TOUCHED_PATHS)', 'const paths = new Set<string>([])'],
   ['G5', F.llms, 'STUDIO_ADS_FACT ? paginasUgcLlmsSection(BASE, ugcNicheLabel) :', "STUDIO_ADS_FACT ? '' :"],
   ['G5', F.paths, "{ name: 'AI Product Ads', path: '/ads',", "{ name: 'Product Ads', path: '/ads',"],

@@ -54,6 +54,7 @@ body:has(.edition-palette)::before {
 .edition-palette.edition-shell aside.kineo-gaveta [style*="#2997ff"] {
   color: var(--sp-action)!important;
 }
+.edition-palette.edition-shell aside.kineo-gaveta button:is([style*="background:#2997ff"],[style*="background: #2997ff"],[style*="background: rgb(41, 151, 255)"]),
 .edition-palette.edition-shell aside.kineo-gaveta a[href="/pricing"][style*="linear-gradient"],
 .edition-palette.edition-shell aside.kineo-gaveta a[style*="linear-gradient(135deg, #2997ff"] {
   background: var(--sp-action)!important;

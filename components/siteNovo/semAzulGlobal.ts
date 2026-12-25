@@ -11,6 +11,7 @@ html[data-theme='light']{--kn-amber:#9a5207;--kn-amber-ink:#fff8ee;--kn-amber-so
 [style*="solid rgb(41, 151, 255)"],[style*="solid #2997ff"],[style*="solid #5cb3ff"],[style*="border-color: #2997ff"]{border-color:var(--kn-amber)!important}
 [style*="linear-gradient(135deg, #2997ff"],[style*="linear-gradient(135deg,#2997ff"],[style*="background: #2997ff"],[style*="background:#2997ff"],[style*="background-color: #2997ff"],[style*="background: rgb(41, 151, 255)"],[style*="linear-gradient(135deg, rgb(41, 151, 255)"],[style*="background-color: rgb(41, 151, 255)"]{background:var(--kn-amber)!important;color:var(--kn-amber-ink)!important;box-shadow:none!important;border-color:transparent!important}
 .btn-brand,.btn-neon{background:var(--kn-amber)!important;color:var(--kn-amber-ink)!important;box-shadow:none!important}
+:is([style*="text-fill-color:transparent"],[style*="text-fill-color: transparent"]):is([style*="#2997ff" i],[style*="rgb(41, 151, 255)"]){background:none!important;-webkit-text-fill-color:var(--kn-amber)!important;color:var(--kn-amber)!important}
 .grad-text{background:none!important;-webkit-text-fill-color:var(--kn-amber)!important;color:var(--kn-amber)!important}
 [class*="rounded-2xl"][class*="border"]:hover,[class*="rounded-xl"][class*="border"]:hover,[class*="rounded-lg"][class*="border"]:hover,.neon-card:hover,.glass-card:hover{border-color:var(--kn-amber-line)!important;box-shadow:0 0 0 1px var(--kn-amber-line)!important}
 .text-blue-400,.text-blue-500,.text-blue-600{color:var(--kn-amber)!important}

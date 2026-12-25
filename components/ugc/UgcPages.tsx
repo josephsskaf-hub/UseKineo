@@ -620,7 +620,7 @@ export function ProductPhotoAdsPage() {
         </div>
       </section>
       <Faq heading="Questions" faqs={c.faqs} />
-      <Related heading="Related pages" links={[{ href: UGC_PILLAR_PATH, label: 'AI UGC Ads: the full guide' }, { href: '/ads', label: 'AI Product Ads' }, { href: '/guides/product-photos-to-video', label: 'Guide: product photos to video' }, { href: '/pricing', label: 'Plans and credits' }]} />
+      <Related heading="Related pages" links={[{ href: UGC_PILLAR_PATH, label: 'AI UGC Ads: the full guide' }, { href: '/ads', label: 'AI Product Ads' }, { href: '/guides/ai-product-video-accuracy', label: 'Guide: keep AI product videos accurate' }, { href: '/pricing', label: 'Plans and credits' }]} />
     </Shell>
   )
 }

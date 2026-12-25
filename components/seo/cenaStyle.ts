@@ -224,6 +224,16 @@ html .kpl.kpl.kpl .cena-bloco [data-google-creator-door] a{min-height:44px;paddi
 .kpl .cena-fim>p{max-width:56ch;margin:20px 0 26px!important;font-size:clamp(17px,1.3vw,21px)!important;line-height:1.5!important;color:#dfe4e7!important}
 .kpl .cena-vai{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:62px;padding:0 32px;border:0;border-radius:999px;background:var(--sp-action);color:var(--sp-action-ink)!important;font:inherit;font-size:20px;font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer;transition:transform .25s}
 .kpl .cena-vai:hover{transform:translateY(-2px)}
+.kpl .cena-vidro{display:inline-flex;align-items:center;justify-content:center;min-height:62px;padding:0 30px;border-radius:999px;background:rgba(255,255,255,.14);color:var(--sp-text)!important;font-size:19px;font-weight:600;letter-spacing:-.02em;text-decoration:none;transition:background-color .3s}
+.kpl .cena-vidro:hover{background:rgba(255,255,255,.24)}
+.kpl .cena-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:clamp(24px,4vh,42px)}
+.kpl .cena-acoes+.cena-links{margin-top:18px}
+.kpl .cena-lead:has(+.cena-acoes){text-wrap:balance}
+/* A abertura curta: em página de resposta as perguntas já aparecem na primeira tela. */
+.kpl .cena-abre.cena-curta{min-height:min(66vh,640px);min-height:min(66svh,640px)}
+.kpl .cena-curta+.cena-bloco{padding-top:clamp(30px,5vh,56px)}
+.kpl[data-ajuda] .cena-dobra>div>p+p{margin-top:12px!important}
+.kpl[data-ajuda] .cena-dobra>div a{display:inline-flex;align-items:center;min-height:44px;color:var(--sp-action);font-weight:600;text-decoration:none}
 .kpl .cena-fim{position:relative;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;width:100%;min-height:min(100svh,920px);margin-top:clamp(70px,12vh,150px);padding:0 var(--g) clamp(54px,10vh,110px);text-align:start;overflow:hidden}
 .kpl .cena-fim .cena-filme::after{background:linear-gradient(0deg,#050607 0,rgba(5,6,7,.5) 34%,transparent 60%,#050607 100%),linear-gradient(90deg,rgba(5,6,7,.7),transparent 62%)}
 html .kpl .cena-fim h2{max-width:16ch;font-size:clamp(40px,6vw,104px)!important;line-height:.98!important}
@@ -283,6 +293,7 @@ html .kpl-topo3-0712.kpl.kpl a:is([style*="solid #48484a"],[style*="solid rgb(72
   .kpl :is(.cena-abre,[data-cena=abre]) .cena-filme{bottom:auto;height:min(72svh,700px)}
   .kpl :is(.cena-abre,[data-cena=abre]) .cena-filme::after{background:linear-gradient(0deg,#050607 4%,rgba(5,6,7,.84) 34%,rgba(5,6,7,.3) 58%,transparent 74%)}
   .kpl .cena-vai{width:100%;box-sizing:border-box;padding-block:16px;font-size:19px;line-height:1.2;text-align:center}
+  .kpl .cena-vidro{width:100%;box-sizing:border-box}
   .kpl .cena-trechos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpl .cena-pedido form{grid-template-columns:minmax(0,1fr)}
   .kpl .cena-pedido form button[type=submit]{grid-column:1;grid-row:4;width:100%!important;margin-top:12px!important}

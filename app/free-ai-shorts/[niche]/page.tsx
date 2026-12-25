@@ -30,6 +30,8 @@ import { capaDaIdeia, trechoDaIdeia } from '@/components/fluxoA/ideiasProntas'
 import TrechosDaCasa from '@/components/seo/TrechosDaCasa'
 import { DESENHOS } from '@/lib/home/vitrineKineo'
 import { CREATE_EXAMPLES } from '@/lib/create/tabs'
+import type { CSSProperties } from 'react'
+import { CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED } from '@/lib/publicSurfacePolicy'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
 import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_GRANT_CREDITS_COPY, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
 import { buildPromptedSignupHref } from '@/lib/growth/publicCreationIntent'
@@ -60,6 +62,14 @@ export const dynamic = 'force-static'
 export const dynamicParams = false
 
 type Niche = { label: string; h1: string; intro: string; ideas: string[] }
+
+/** Roteiros prontos para ler só existem onde a estante está publicada (a mesma regra de app/scripts/[vertical]).
+ *  Nos outros assuntos o roteiro nasce no gerador grátis, que abre com uma ideia do tema. */
+function RoteiroPrimeiro({ slug, n, style }: { slug: string; n: Niche; style?: CSSProperties }) {
+  return (CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED as boolean) || slug === 'space'
+    ? <>Want to see finished scripts first?{' '}<Link href={`/scripts/${slug}`} style={style}>Read free {n.label} Shorts scripts →</Link></>
+    : <>Want the script first?{' '}<Link href={`/free-script-generator?topic=${encodeURIComponent(n.ideas[0])}`} style={style}>Write a free {n.label} Shorts script →</Link></>
+}
 
 const NICHES: Record<string, Niche> = {
   money: {
@@ -679,10 +689,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
           <nav className="cena-links" aria-label="More">{NICHE_SLUGS.filter((s) => s !== params.niche).map((s) => <Link key={s} href={`/free-ai-shorts/${s}`}>{NICHES[s].label}</Link>)}</nav>
         </Dobra>
       </div>
-      {SCRIPT_VERTICAL_SLUGS.includes(params.niche) && <p>
-        Want to see finished scripts first?{' '}
-        <Link href={`/scripts/${params.niche}`}>Read free {n.label} Shorts scripts →</Link>
-      </p>}
+      {SCRIPT_VERTICAL_SLUGS.includes(params.niche) && <p><RoteiroPrimeiro slug={params.niche} n={n} /></p>}
     </section>
 
     <div className="cena-bloco cena-duas"><PaginaClaraCards /></div>
@@ -939,10 +946,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         {SCRIPT_VERTICAL_SLUGS.includes(params.niche) && (
           <section style={{ marginTop: 40, textAlign: 'center' }}>
             <p style={{ fontSize: '0.9rem', color: '#2A2F37', margin: 0, lineHeight: 1.6 }}>
-              Want to see finished scripts first?{' '}
-              <Link href={`/scripts/${params.niche}`} style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 800 }}>
-                Read free {n.label} Shorts scripts →
-              </Link>
+              <RoteiroPrimeiro slug={params.niche} n={n} style={{ color: '#0A5CFF', textDecoration: 'none', fontWeight: 800 }} />
             </p>
           </section>
         )}

@@ -170,8 +170,8 @@ export const metadata: Metadata = {
     images: ['https://www.usekineo.com/og-card.png?v=claro-1001b'],
   },
   icons: {
-    icon: '/favicon.svg?v=blue-bolt-20260928',
-    shortcut: '/favicon.svg?v=blue-bolt-20260928',
+    icon: '/favicon.svg?v=bolt-20261225',
+    shortcut: '/favicon.svg?v=bolt-20261225',
     // Push #422 — real PNG for iOS home screen (Safari ignores SVG here
     // and would fall back to a screenshot-gray tile).
     apple: '/pwa/apple-touch.png',

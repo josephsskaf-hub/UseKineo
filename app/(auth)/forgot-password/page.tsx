@@ -1,9 +1,7 @@
 'use client'
 import { useAccountCopy } from '@/components/auth/useGuestReturn'
 import { accountError } from '@/lib/auth/accountWords'
-import '@/components/auth/entry.css'
-import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
-import { AUTH_EDITION_CSS } from '@/components/siteNovo/authAccountStyle'
+import AuthQuadro from '@/components/auth/AuthQuadro'
 
 
 import { KineoBrandIcon } from '@/components/KineoBolt'
@@ -84,29 +82,17 @@ export default function ForgotPasswordPage() {
     : null
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 edition-palette edition-auth-backdrop" style={{ background: 'var(--bg)' }}>
-      <style dangerouslySetInnerHTML={{ __html: STUDIO_PALETTE + AUTH_EDITION_CSS }} />
-      {/* Glow orbs — subtle Kineo blue */}
-      <div className="fixed rounded-full pointer-events-none" style={{ width: 600, height: 600, background: 'var(--indigo)', top: -200, right: -150, opacity: 0.04, filter: 'blur(90px)', zIndex: 0 }} />
-      <div className="fixed rounded-full pointer-events-none" style={{ width: 500, height: 500, background: 'var(--indigo)', bottom: -150, left: 300, opacity: 0.035, filter: 'blur(90px)', zIndex: 0 }} />
-
-      <div className="w-full max-w-md relative z-10">
-        {/* Logo */}
-        <Link href="/" className="flex items-center justify-center gap-3 mb-8" style={{ textDecoration: 'none' }}>
-          <KineoBrandIcon size={32} />
-          <div>
-            <div className="font-black text-sm tracking-tight" style={{ color: 'var(--text)' }}>
-              Kineo
-            </div>
-          </div>
+    <AuthQuadro inModal={false} destino={creationRecoveryContext?.destination}>
+      <div className="w-full flex flex-col">
+        <Link href="/" className="ap-marca flex items-center gap-2 mb-6" style={{ textDecoration: 'none' }}>
+          <KineoBrandIcon size={26} />
+          <span style={{ color: 'var(--text)' }}>Kineo</span>
         </Link>
-
-        <div className="k-recovery edition-palette edition-auth rounded-2xl p-8" style={{ background: 'var(--card)', border: '1px solid var(--border)', boxShadow: '0 0 80px color-mix(in srgb, var(--indigo) 8%, transparent)' }}>
+        <div>
           {sent ? (
-            <div className="text-center py-4">
-              <div className="text-4xl mb-4">📧</div>
-              <h2 className="text-xl font-black mb-2" style={{ color: 'var(--text)' }}>{words('check')}</h2>
-              <p className="text-sm mb-6" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
+            <div role="status">
+              <h1>{words('check')}</h1>
+              <p style={{ color: 'var(--muted)' }}>
                 {words('sent')}{' '}
                 <strong data-clarity-mask="true" style={{ color: 'var(--text2)' }}>{email}</strong>.
 
@@ -116,9 +102,7 @@ export default function ForgotPasswordPage() {
                   <><br />{words('again')}</>
                 ) : null}
               </p>
-              <Link href={loginHref} className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-                ← {words('signin')}
-              </Link>
+              <p className="mt-6"><Link href={loginHref}><span className="ap-seta" aria-hidden="true">←</span>&nbsp;{words('signin')}</Link></p>
             </div>
           ) : (
             <>
@@ -127,10 +111,8 @@ export default function ForgotPasswordPage() {
                   {words('finish')}
                 </div>
               ) : null}
-              <h1 className="text-2xl font-black mb-1 tracking-tight" style={{ color: 'var(--text)' }}>
-                {words('forgot')}
-              </h1>
-              <p className="text-sm mb-7" style={{ color: 'var(--muted)' }}>
+              <h1>{words('forgot')}</h1>
+              <p style={{ color: 'var(--muted)' }}>
                 {checkoutRecoveryContext
                   ? words('resetCheckout')
                   : words('resetHint')}
@@ -190,6 +172,6 @@ export default function ForgotPasswordPage() {
           )}
         </div>
       </div>
-    </div>
+    </AuthQuadro>
   )
 }
