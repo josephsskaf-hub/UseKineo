@@ -333,7 +333,10 @@ for (const niche of ['ocean', 'money', 'localbusiness']) {
     const content = (markup, pattern) => (markup.match(pattern) ?? []).sort()
     assert.match(current, /data-kineo="arrival-fold"/, niche)
     assert.deepEqual(content(current, /<h1\b[^>]*>[^<]*<\/h1>/g), content(previous, /<h1\b[^>]*>[^<]*<\/h1>/g), niche)
-    assert.deepEqual(content(current, /<p\b[^>]*>[\s\S]*?<\/p>/g), content(previous, /<p\b[^>]*>[\s\S]*?<\/p>/g), niche)
+    // The line about the script leads to the free writer unless that topic has a published shelf (test-links-ajuda-e-404-2512); every other paragraph stays.
+    const script = /scripts? first\?/, paragraphs = markup => content(markup, /<p\b[^>]*>[\s\S]*?<\/p>/g)
+    assert.equal(paragraphs(current).filter(p => script.test(p)).length, paragraphs(previous).filter(p => script.test(p)).length, niche)
+    assert.deepEqual(paragraphs(current).filter(p => !script.test(p)), paragraphs(previous).filter(p => !script.test(p)), niche)
     assert.deepEqual(content(current, /<script type="application\/ld\+json">[\s\S]*?<\/script>/g), content(previous, /<script type="application\/ld\+json">[\s\S]*?<\/script>/g), niche)
   }
   assert.deepEqual(candidate.generateMetadata(params(niche)), baseline.generateMetadata(params(niche)), niche)

@@ -248,6 +248,11 @@ const nextConfig = {
       // aqui o desvio leva o destino no cabeçalho, para quem lê sem abrir a página. Sai quando CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED ligar.
       { source: '/scripts/:assunto(money|luxury|mystery|truecrime|history|geography|science|ai|psychology|motivation|health|animals|business|sports|movies|food|facts)', destination: '/free-script-generator', permanent: false },
       { source: '/youtube-short-script-generator', destination: '/free-script-generator', permanent: true },
+      // Rascunhos de tela (home, planos e Recreate) que continuavam abertos para qualquer pessoa: o endereço leva à tela de verdade.
+      { source: '/watch-preview', destination: '/', permanent: false },
+      { source: '/pricing-preview', destination: '/pricing', permanent: false },
+      { source: '/recreate-preview', destination: '/', permanent: false },
+      { source: '/recreate-flow-preview/:resto*', destination: '/', permanent: false },
       // KINEO-AEO-PAIRS-2026-08-03 — /compare/* → /alternatives/*.
       // These two paths already existed as App Router pages calling redirect()
       // (app/compare/heygen-alternative, app/compare/invideo-alternative). They

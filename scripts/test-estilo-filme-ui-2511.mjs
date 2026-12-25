@@ -483,6 +483,6 @@ const anonymous = mutate(ENTRY, 'authError ? null : user?.email', "'" + internal
 assert.throws(() => assert.equal(runEntry(new URLSearchParams('look=anime'), external, null, anonymous), undefined, 'conta externa não recebe enum'), /conta externa não recebe enum/)
 // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: mutante — o redirect novo do /studio que perde a consulta (e o estilo) reprova
 assert.equal((await entryProps(STUDIO, external, { prompt: cartoon, look: 'anime' }, null, {}, { real: true })).__redirect, '/create/film?' + new URLSearchParams({ prompt: cartoon, look: 'anime', intent_campaign: 'studio_simple' }), 'sem mutação, a consulta com estilo chega ao /create/film')
-const semQuery = { [STUDIO]: mutate(STUDIO, 'redirect(rotaDoFilmeNovo(searchParams))', "redirect('/create/film')") }
+const semQuery = { [STUDIO]: mutate(STUDIO, 'redirect(rotaDoFilmeNovo(pedido))', "redirect('/create/film')") }
 await assert.rejects(async () => assert.equal((await entryProps(STUDIO, external, { prompt: cartoon, look: 'anime' }, null, semQuery, { real: true })).__redirect, '/create/film?' + new URLSearchParams({ prompt: cartoon, look: 'anime' }), 'redirect com a consulta'), /redirect com a consulta/)
 console.log('Film style UI: home logada, três molduras, acesso SSR, retomada da prévia, escolha persistente, telemetria, POST interceptado, 18 casos sem toque, OFF byte a byte e cinco mutantes.')

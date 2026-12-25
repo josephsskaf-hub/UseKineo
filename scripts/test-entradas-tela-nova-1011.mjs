@@ -274,9 +274,10 @@ async function pageChecks(o = {}) {
     // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o /studio REAL não monta mais a caixa antiga: manda ao /create/film com a
     // MESMA query (nada reescrito), logado ou visitante; o destino monta a caixa nova com o mesmo motor e a mesma ideia da caixa antiga, e a
     // mesma campanha quando o link trazia uma; sem intent_campaign, a atribuição de sempre da entrada antiga: studio_simple (rotaDoFilmeNovo).
-    // Parâmetro que a aba não aceita (ex.: engine=fast) fica no /studio, na caixa de sempre (sem laço).
-    const q0 = sp(legacy), vai = entry.filmParamsSupported(q0, { arrival: true })
-    const q1 = new URLSearchParams(q0); if (!q1.has('intent_campaign')) q1.set('intent_campaign', 'studio_simple')
+    // Motor que saiu da oferta (ex.: engine=fast) sai do link e a tela nova abre com o motor padrão (25/12). Outro parâmetro que a aba não
+    // aceita fica no /studio, na caixa de sempre (sem laço).
+    const q0 = sp(legacy), pedido = entry.semMotorForaDaOferta(q0), vai = entry.filmParamsSupported(pedido, { arrival: true })
+    const q1 = new URLSearchParams(pedido); if (!q1.has('intent_campaign')) q1.set('intent_campaign', 'studio_simple')
     const alvo = vai ? '/create/film?' + q1 : null
     const caixaAntiga = achar(await P.studioCaixa({ searchParams: q0 }), 'StudioSimples')?.props
     for (const actor of [USER, null]) {
@@ -669,7 +670,7 @@ const changes = [
   ['visitante assumido logado', PAGE, 'filmEntry(searchParams, !loggedIn, trusted', 'filmEntry(searchParams, false, trusted', ['B'], /página Film antes do cadastro/],
   ['grátis para país desconhecido', PAGE, 'trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null', 'true', ['B'], /mercado sem confirmação/],
   // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o redirect novo do /studio leva a query inteira e não some
-  ['/studio redireciona sem a query', STUDIO_PAGE, 'redirect(rotaDoFilmeNovo(publicFilmEditor() ? pedida : searchParams))', "redirect('/create/film')", ['B'], /\/studio.*→ \/create\/film \(esperado/], // KINEO-STUDIO-NOVO-3011: até o /studio seco leva a campanha studio_simple
+  ['/studio redireciona sem a query', STUDIO_PAGE, 'redirect(rotaDoFilmeNovo(pedido))', "redirect('/create/film')", ['B'], /\/studio.*→ \/create\/film \(esperado/], // KINEO-STUDIO-NOVO-3011: até o /studio seco leva a campanha studio_simple
   ['/studio deixa de redirecionar', STUDIO_PAGE, 'filmParamsSupported(paraATelaNova, { arrival: true })) redirect(', 'filmParamsSupported(paraATelaNova, { arrival: true }) && false) redirect(', ['B'], /\/studio.*→ null/],
   ['perde consulta ao regressar', PAGE, 'redirect(\`/studio?\${query}\`)', "redirect('/studio')", ['B'], /create\/film\?/],
   ["aba Cartoon exige login precoce", PAGE, "if (params.tab === 'cartoon') return", "if (loggedIn && params.tab === 'cartoon') return", ['B'], /visitante abre o Cartoon|redirecionou antes/],

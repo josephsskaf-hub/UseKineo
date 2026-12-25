@@ -76,15 +76,22 @@ function Frase() {
   return <span style={{ all: 'unset' }}>{useUiCopy()(KLING4_TRIAL_NOTICE_COPY).replace(/\b15 (?=\S)/, '15\u00a0')}</span>
 }
 
-/** Shared by home, auth (including its modal) and pricing. Never show an unverified or stale engine claim. */
-export default function Kling4TrialNotice({ surface }: { surface: 'home' | 'signup' | 'login' | 'pricing' }) {
+type Surface = 'home' | 'signup' | 'login' | 'pricing'
+
+/** Auth (including its modal) and pricing. The home says it beside its own button: repeated above the plans it was a loose badge. */
+export default function Kling4TrialNotice({ surface }: { surface: Surface }) {
+  return surface === 'home' ? null : <Aviso surface={surface} />
+}
+
+/** Never show an unverified or stale engine claim. */
+function Aviso({ surface }: { surface: Exclude<Surface, 'home'> }) {
   if (!useKling4TrialNoticeVisible()) return null
   return (
     <aside data-kling4-trial-notice={surface} style={{
       display: 'flex', width: 'fit-content', maxWidth: '100%', boxSizing: 'border-box', alignItems: 'center', gap: 8,
       padding: '8px 12px', border: '1px solid var(--line, var(--border2, var(--border)))', borderRadius: 12,
       background: 'var(--card2)', color: 'var(--txt, var(--text))', fontSize: 13, fontWeight: 600,
-      lineHeight: 1.5, overflowWrap: 'anywhere', margin: surface === 'pricing' ? '16px auto 0' : surface === 'home' ? '0 0 16px' : '0 0 20px',
+      lineHeight: 1.5, overflowWrap: 'anywhere', margin: surface === 'pricing' ? '16px auto 0' : '0 0 20px',
     }}>
       <span aria-hidden="true" style={{ flex: '0 0 6px', width: 6, height: 6, borderRadius: '50%', background: 'var(--accent, #0A5CFF)' }} />
       <Frase />

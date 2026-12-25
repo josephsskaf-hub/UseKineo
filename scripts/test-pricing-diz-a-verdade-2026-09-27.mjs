@@ -121,8 +121,8 @@ ok(/a: renderTimeAnswer\(\),/.test(client) && /import \{[^}]*\brenderTimeAnswer\
 ok(conta(client, "label: 'Render time',") === 0 && conta(client, "label: 'Support',") === 0, 'reancorado KINEO-PRECOS-LIMPEZA-1510: linhas Render time e Support saíram com a tabela')
 
 // KINEO-PRECOS-CARTAS-2312: one sentence in the source, painted once by the public page and once by the private preview.
-// Keep the exact sourced claim and reject a missing or repeated painting in either page.
-const socialClaim = '2,100+ creators · 1,500+ films · featured on There&apos;s An AI For That'
+// Os números não moram mais aqui: a contagem é o selo da home (components/LiveStatsBadge.tsx), lido do banco. A frase fixa cita só a loja.
+const socialClaim = 'Featured on There&apos;s An AI For That'
 function socialContract(source) {
   const painel = source.match(/const provas = <>\n([\s\S]*?)\n  <\/>/)?.[1] ?? ''
   const corte = source.indexOf('<div className="pc"')
@@ -130,11 +130,15 @@ function socialContract(source) {
   return corte > 0 && conta(source, socialClaim) === 1 && conta(painel, socialClaim) === 1
     && conta(preview, '{provas}') === 1 && conta(preview, '<div className="pricing-watch-proof">{provas}</div>') === 1
     && conta(publica, '{provas}') === 1
+    && conta(preview, 'const contagem = <p className="pc-contagem"><LiveStatsBadge') === 1 && conta(source, '<LiveStatsBadge') === 1
+    && conta(painel, '{watchPricing && contagem}') === 1 && conta(publica, '{contagem}') === 1
+    && !/\d,\d{3}\+? (?:creators|films|accounts|Shorts)\b/.test(source)
 }
-ok(socialContract(client), "prova social = placar de27/09, uma pintura por modo público/prévia")
-ok(conta(client, 'banco 2026-09-27: 2.156 perfis externos, 1.563 vídeos completed externos') === 1, 'comentário com a origem do placar (banco 2026-09-27)')
+ok(socialContract(client), 'prova social: a loja uma vez, a contagem da home uma vez em cada modo, nenhum número digitado')
 for (const [name, from, to] of [
-  ['placar alterado', socialClaim, '900+ creators · 450+ Shorts rendered'],
+  ['número digitado de volta', socialClaim, '2,100+ creators · ' + socialClaim],
+  ['contagem ausente na página pública', '            {contagem}\n', ''],
+  ['segunda contagem na página', '            {contagem}\n', '            {contagem}\n            <LiveStatsBadge />\n'],
   ['placar ausente na página pública', '            {provas}\n', ''],
   ['placar repetido na página pública', '            {provas}\n', '            {provas}\n            {provas}\n'],
   ['placar ausente na prévia', '<div className="pricing-watch-proof">{provas}</div>', '<div className="pricing-watch-proof"></div>'],

@@ -156,7 +156,7 @@ async function rodar(fontes = {}, so = null) {
 
   // C. As duas páginas usam a mesma leitura.
   const studio = fontes[STUDIO] ?? ler(STUDIO), criar = fontes[CRIAR] ?? ler(CRIAR)
-  checa('/studio decide pela leitura nova', studio.includes('const pedida = assuntoComoIdeia(searchParams)') && studio.includes('chegadaNaTelaNova(pedida).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
+  checa('/studio decide pela leitura nova', studio.includes('const pedido = semMotorForaDaOferta(publicFilmEditor() ? assuntoComoIdeia(searchParams) : searchParams)') && studio.includes('chegadaNaTelaNova(pedido).limpos') && studio.includes('filmParamsSupported(paraATelaNova, { arrival: true })) redirect('))
   checa('/create/film parte da mesma leitura e entrega a origem', criar.includes('{ ...(chegada?.limpos ?? searchParams) }') && criar.includes('entry.origem = chegada.origem'))
   checa('o estilo do filme anterior só é lido do dono', /lookForEpisode\(supabase, user\.id, /.test(criar) && /\.eq\('user_id', userId\)/.test(ler('lib/library/episodeLookServer.ts').split('export async function lookForEpisode')[1].split('\n}')[0]))
   return erros
