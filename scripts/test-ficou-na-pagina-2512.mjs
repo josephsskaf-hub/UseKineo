@@ -51,6 +51,7 @@ function suite(muda = null) {
   // 4. rolagem sozinha da página não é gesto; dedo, roda e clique são; a maior descida fica
   const sozinha = p(); sozinha.gesto('scroll'); sozinha.segundos(5); assert.equal(sozinha.eventos.at(-1).scrolled, false)
   for (const g of ['touchmove', 'wheel']) { const m = p(); m.gesto(g); m.doc.scrollingElement.scrollTop = 1500; m.segundos(3); m.doc.scrollingElement.scrollTop = 0; m.segundos(2); assert.equal(m.eventos.at(-1).scrolled, true); assert.equal(m.eventos.at(-1).depth, 100) }
+  const montando = p(); montando.doc.scrollingElement.scrollHeight = 500; montando.segundos(1); montando.doc.scrollingElement.scrollHeight = 5000; montando.segundos(4); assert.deepEqual(montando.eventos.map((e) => e.depth), [100, 10]) // a página ainda curta não vira "viu tudo"
   const clicou = p(); clicou.gesto('click'); clicou.segundos(1); assert.equal(clicou.eventos[0].clicked, true)
   // 5. uma vez por aba; fora do painel, da biblioteca e do quadro de afiliado; sem armazenamento, nada
   const guardado = {}; const uma = p({ guardado }); uma.segundos(2); uma.desfaz(); assert.equal(uma.ligado(), false); const outra = p({ guardado, path: '/pricing' }); outra.segundos(90); assert.deepEqual(quais(outra), [])
@@ -70,7 +71,8 @@ const MUTANTES = [
   ["window.addEventListener('wheel', onScroll, { passive: true })\n", ''],
   ["      if (step >= VISIT_STAY_SECONDS.length) stop()\n", ''],
   ["        try { sessionStorage.setItem(MARKER, '1') } catch { /* o registro segue */ }\n", ''],
-  ['deepest = Math.max(deepest, depth())', 'deepest = depth()'],
+  ['deepest = Math.max(deepest, (document.scrollingElement?.scrollTop ?? 0) + window.innerHeight)', 'deepest = (document.scrollingElement?.scrollTop ?? 0) + window.innerHeight'],
+  ['depth: depth(deepest) }', 'depth: 100 }'],
   ["      return // sem armazenamento não há como garantir uma vez por aba\n", ''],
   ['[1, 5, 20, 60]', '[1, 5, 20, 60, 120]'],
 ]

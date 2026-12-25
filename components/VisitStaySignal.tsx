@@ -13,11 +13,10 @@ export const VISIT_STAY_EVENT = 'visit_stay'
 export const VISIT_STAY_SECONDS = [1, 5, 20, 60] as const
 const MARKER = 'kineo_visit_stay'
 
-/** Até onde a pessoa desceu, em dezenas (10 a 100). */
-function depth(): number {
-  const el = document.scrollingElement
-  if (!el || el.scrollHeight <= 0) return 0
-  return Math.min(100, Math.round(((el.scrollTop + window.innerHeight) / el.scrollHeight) * 10) * 10)
+/** Até onde a pessoa desceu, em dezenas (10 a 100), pelo tamanho que a página tem AGORA: enquanto ela se monta é curta, e tudo pareceria visto. */
+function depth(bottom: number): number {
+  const height = document.scrollingElement?.scrollHeight ?? 0
+  return height > 0 ? Math.min(100, Math.round((bottom / height) * 10) * 10) : 0
 }
 
 export default function VisitStaySignal() {
@@ -49,10 +48,10 @@ export default function VisitStaySignal() {
         waiting = false
         if (step >= VISIT_STAY_SECONDS.length) return
         seconds += 1
-        deepest = Math.max(deepest, depth())
+        deepest = Math.max(deepest, (document.scrollingElement?.scrollTop ?? 0) + window.innerHeight)
         if (seconds < VISIT_STAY_SECONDS[step]) return
         try { sessionStorage.setItem(MARKER, '1') } catch { /* o registro segue */ }
-        void trackClosedEvent(VISIT_STAY_EVENT, { seconds: VISIT_STAY_SECONDS[step], scrolled, clicked, depth: deepest }, path)
+        void trackClosedEvent(VISIT_STAY_EVENT, { seconds: VISIT_STAY_SECONDS[step], scrolled, clicked, depth: depth(deepest) }, path)
         step += 1
         if (step >= VISIT_STAY_SECONDS.length) stop()
       })
