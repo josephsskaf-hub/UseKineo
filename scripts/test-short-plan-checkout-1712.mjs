@@ -81,9 +81,10 @@ assert.ok(writer.indexOf('if (aligned) script = aligned') < writer.indexOf('name
 assert.ok(writer.includes('short_film_in_band:'))
 assert.ok(client.includes("aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15"))
 assert.ok(client.includes('planMatchesScript(trimmed, cinePlan.scenes)'))
-// Both planner entries now go through the same request builder.
+// Every planner entry goes through the same request builder: the analysis, the scene review, and the late plan of a 15 s film that had skipped it (AI film and Fast Mode).
 const scenePlanning = read('lib/create/scenePlanning.ts')
-assert.equal((client.match(/startScenePlanning\(\{/g) ?? []).length, 2)
+assert.equal((client.match(/startScenePlanning\(\{/g) ?? []).length, 4)
+assert.equal(client.split("startScenePlanning({ script: trimmed, niche: analysis?.niche ?? '', duration, language }, true)").length, 3)
 assert.ok(client.includes('startScenePlanning({ script: source, niche, duration: alvoAnalise, language }, !review)'))
 assert.ok(client.includes('startScenePlanning({ script: prompt, niche: analysis.niche, duration, language }, false)'))
 assert.ok(scenePlanning.includes("body: JSON.stringify({ ...input, tone: 'energetic' })"))
