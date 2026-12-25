@@ -245,7 +245,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const precoStandard = creditCostForDuration('cinematic_ai', true, duracao)
   const hd1080CabeEm = (segundos: number) => hd1080Cabe2412({ standard: motor === 'seedance', segundos, formato, narrador: effectiveVoice !== 'characters', estrela: false })
   const hd1080LigadoEm = (segundos: number) => hd1080Aberto && hd1080Escolhido && hd1080CabeEm(segundos)
-  const hd1080Cabe = hd1080CabeEm(duracao), hd1080Ligado = hd1080LigadoEm(duracao)
+  // A opção aparece mesmo com outro motor escolhido: escolher 1080p volta ao Standard.
+  const hd1080Cabe = hd1080Cabe2412({ standard: true, segundos: duracao, formato, narrador: effectiveVoice !== 'characters', estrela: false }), hd1080Ligado = hd1080LigadoEm(duracao)
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   function selectVoice(next: FilmVoiceMode) {
@@ -670,7 +671,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(origem ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : null } : {}),
       lingua, setLingua: l => { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
-      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto && motor === 'seedance' ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
+      palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
 
   return (
