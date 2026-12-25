@@ -27,6 +27,9 @@ const PEDIDOS: readonly Pedido[] = [
   { nome: 'esquema', corpo: { model: 'gpt-4o-mini', temperature: 0, max_tokens: 80, response_format: { type: 'json_schema', json_schema: { name: 'cor', strict: true, schema: { type: 'object', additionalProperties: false, required: ['cor', 'ok'], properties: { cor: { type: 'string' }, ok: { type: 'boolean', enum: [true] } } } } }, messages: [{ role: 'user', content: DITO }] }, certo: ehJson },
   { nome: 'imagem', corpo: { model: 'gpt-4o-mini', temperature: 0, max_tokens: 80, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: DITO }, { type: 'image_url', image_url: { url: 'https://www.usekineo.com/icon-512.png', detail: 'low' } }] }] }, certo: ehJson },
 ]
+/** O escritor do primeiro filme pede 3 versões numa chamada só. Se o substituto recusar isso, precisamos saber antes do dia. */
+const TRES_VERSOES: Pedido = { nome: 'tres_versoes', corpo: { ...PEDIDOS[0].corpo, n: 3, max_tokens: 60 }, certo: (t) => t.length > 20 }
+const PROVAS: readonly Pedido[] = [...PEDIDOS, TRES_VERSOES]
 const FRASE = 'The keeper climbed the stairs every night for forty years. On the last night, the lamp went out by itself. He lit it again, and far away a ship answered with a single light.'
 
 async function provar(p: Pedido) {
@@ -35,7 +38,7 @@ async function provar(p: Pedido) {
   try {
     const r = await openai.chat.completions.create(corpoDoSubstituto2512(p.corpo, substituto) as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { timeout: 20_000, maxRetries: 0 })
     const texto = r.choices?.[0]?.message?.content ?? ''
-    return { pedido: p.nome, modelo: substituto, ok: p.certo(texto), ms: Date.now() - t0, fim: r.choices?.[0]?.finish_reason ?? null, tokens: r.usage?.completion_tokens ?? null, amostra: texto.slice(0, 160) }
+    return { pedido: p.nome, modelo: substituto, ok: p.certo(texto) && r.choices.length === (p.corpo.n ?? 1), ms: Date.now() - t0, versoes: r.choices?.length ?? 0, fim: r.choices?.[0]?.finish_reason ?? null, tokens: r.usage?.completion_tokens ?? null, amostra: texto.slice(0, 160) }
   } catch (e) {
     return { pedido: p.nome, modelo: substituto, ok: false, ms: Date.now() - t0, status: primaryStatusOf(e), erro: (e instanceof Error ? e.message : String(e)).slice(0, 220) }
   }
@@ -70,7 +73,7 @@ async function admin(): Promise<string | null> {
 
 export async function GET() {
   if (!await admin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  return NextResponse.json({ rede: REDE_DE_JANEIRO_2512, leituras_protegidas: redeNoFetchLigada2512(), prazos: OPENAI_SHUTDOWN_DATES, pedidos: PEDIDOS.map((p) => p.nome) })
+  return NextResponse.json({ rede: REDE_DE_JANEIRO_2512, leituras_protegidas: redeNoFetchLigada2512(), prazos: OPENAI_SHUTDOWN_DATES, pedidos: PROVAS.map((p) => p.nome) })
 }
 
 export async function POST(req: Request) {
@@ -80,7 +83,7 @@ export async function POST(req: Request) {
     const comVoz = ((await req.json().catch(() => null)) as { voz?: unknown } | null)?.voz === true
     const parou = await reservar(quem)
     if (parou) return NextResponse.json({ ok: false, parou }, { status: 429 })
-    const [textos, vozes] = await Promise.all([Promise.all(PEDIDOS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
+    const [textos, vozes] = await Promise.all([Promise.all(PROVAS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
     return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, textos, vozes, conferido_em: new Date().toISOString() })
   } catch (e) {
     console.error('[admin/rede-janeiro]', e instanceof Error ? e.message : String(e))
