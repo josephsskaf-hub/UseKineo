@@ -3919,7 +3919,7 @@ ${prompt}`) } catch { return null } })()
     if (typeof recusaDaFolha2412 === 'function' && bichoDoFilme2412 && !contaDaCasaExata2511(user.email) && elencoFalado2412 && 'elenco' in elencoFalado2412) {
       const recusa2412 = recusaDaFolha2412(elencoFalado2412.elenco, [prompt, pedidoDoCliente ?? ''].join('\n'), desenhado2412)
       if (recusa2412) elencoFalado2412 = { motivo: motivoDaFolha2412(recusa2412) }
-      else if (filhoteNoPedido2412(elencoFalado2412.elenco, pedidoDoCliente ?? prompt)) elencoFalado2412 = { motivo: 'menor' }
+      else if (filhoteNoPedido2412(elencoFalado2412.elenco, [prompt, pedidoDoCliente ?? '']) /* sempre os dois: a ideia E o roteiro */) elencoFalado2412 = { motivo: 'menor' }
     }
     // As falas passam pela moderação (grátis) ainda antes da cobrança; a conferência de antes do envio continua lá.
     let falaBarrada2412: 'blocked' | 'engine' | null = null
