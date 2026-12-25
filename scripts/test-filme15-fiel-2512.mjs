@@ -44,6 +44,9 @@ await caso('o campo não abre nada para quem não é da casa', async () => {
   assert.deepEqual(b.envios, a.envios); assert.deepEqual(b.credito, a.credito)
   const seco = await filme({ perfil: ASSINANTE, corpo: { como_cliente: true, dry_run: true } }); assert.deepEqual([seco.status, seco.json.reason, seco.envios.length], [403, 'dry_run_not_authorized', 0])
 })
+await caso('gravar como cliente sem plano pago na conta da casa: recusa antes de tudo', async () => {
+  const r = await filme({ email: CASA, corpo: { como_cliente: true } }); assert.deepEqual([r.status, r.json.reason, r.json.charged, r.envios.length, r.credito.length], [409, 'rehearsal_needs_paid_plan', false, 0, 0])
+})
 await caso('o ensaio sem custo como cliente: relatório, nada ao motor, crédito de volta', async () => {
   const r = await filme({ email: CASA, perfil: ASSINANTE, corpo: { como_cliente: true, dry_run: true } }); assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
   assert.deepEqual([r.json.dry_run, movimento(r).length, r.saldo], [true, 0, 150])

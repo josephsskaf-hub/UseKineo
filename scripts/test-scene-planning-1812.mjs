@@ -112,7 +112,7 @@ function world(duration=15) {
     isStandaloneHttpUrl:()=>false, DOMException, mode:'creator',authoring:false,
     // KINEO-FILME-15S-SEM-PLANO-2512 — the automatic 15 s film on the standard engine no longer asks for a plan (checked right below).
     // The life of a plan at 15 s keeps being exercised on another engine: begin() switches it, unless the case says otherwise.
-    semPlano:false,
+    semPlano:false,planSkippedRef:ref(false),trimmed:'reviewed draft',
     scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),
     ideiaDoRoteiroRef:ref(null),expandBaseRef:ref(null),setPrompt:v=>{state.prompt=v},cleanScriptPreview:v=>v,
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
@@ -156,8 +156,21 @@ for (const antes of [false,true]) {
   await h.begin(start)
   assert.deepEqual([s.phase,s.loading,s.brollPlan,s.scenePlanningRef.current,r.length,timers.size,cancelado],['options',false,null,null,0,0,antes?1:0])
   assert.ok(!events.some(e=>e[0]==='scene_plan_started'))
+  s.mode=start
   await h.cinematic()
   assert.equal(boundary.length,1); assert.equal(boundary[0],null); assert.equal(r.length,0)
+}
+// Engine, length or clips changed after the analysis: the plan is requested at dispatch and waited for, with the new values.
+for (const troca of [s=>{s.aiEngine='kling'},s=>{s.duration=30},s=>{s.selectedFootageIds=['clip']}]) {
+  const {h,s,requests:r,boundary}=world(15)
+  s.semPlano=true;s.currentUserIdRef.current='a'
+  await h.begin(start); assert.equal(r.length,0)
+  s.mode=start; troca(s)
+  const gate=h.cinematic(); await next()
+  assert.equal(r.length,1,'late plan: '+troca); assert.equal(r[0].url,'/api/generate-broll-plan'); assert.equal(s.loading,true); assert.equal(boundary.length,0)
+  assert.deepEqual([JSON.parse(r[0].options.body).duration,JSON.parse(r[0].options.body).script],[s.duration,'reviewed draft'])
+  r[0].resolve(ok()); await gate
+  assert.equal(s.loading,false); assert.equal(boundary.length,1); assert.ok(boundary[0])
 }
 for (const muda of [s=>{s.selectedFootageIds=['clip']},s=>{s.aiEngine='kling'},s=>{s.alvoAnalise=30},s=>{s.mode='creator'}]) {
   const {h,s,requests:r}=world(15)
@@ -253,7 +266,7 @@ for (const seconds of [15,30,35,45,60]) {
     verify()
   }
 }
-assert.equal(tests,86)
+assert.equal(tests,89)
 console.log('PASS',tests,'bounded scene planning and dispatch guard cases across five durations')
 for(const key of ['stalled','reader','503','error','degraded','malformed','array','badDegraded','active','completed','none','failed']) {
   const {h,s,tick,requests:r,boundary,verify}=world()
