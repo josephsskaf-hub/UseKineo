@@ -14939,6 +14939,7 @@ export default function GenerateClient({
   })
   const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
   comecarSozinhoRef.current = (foraMs) => {
+    if (filmPlanSaveLock.current) return // o clique chegou no mesmo instante: o filme já começou, e o evento não conta duas vezes
     void trackEvent(COMECA_SOZINHO_EVENTO, { engine: aiEngine, mode, duration, away_s: Math.round(foraMs / 1000), returned: document.visibilityState === 'visible' })
     void handleConfirmScript()
   }
