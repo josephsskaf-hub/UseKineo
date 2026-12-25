@@ -6,7 +6,7 @@ import { duracoesDoMotor } from './motorOpcional'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { origemDoRascunho, type OrigemDoFilme } from './chegadaNaTelaNova2412'
+import { duracaoSugeridaPeloLink, origemDoRascunho, type OrigemDoFilme } from './chegadaNaTelaNova2412'
 
 export { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
 
@@ -171,7 +171,7 @@ export function restoreFilm(id: string, authenticated = false, owner?: string | 
     }
     const { origem: guardada, sugerida, ...resto } = draft
     const origem = origemDoRascunho(guardada)
-    const limpo: GuestFilmDraft = { ...resto, ...(origem ? { origem } : {}), ...(typeof sugerida === 'number' && [...legacyDurations, 30, 45].includes(sugerida) ? { sugerida } : {}) }
+    const limpo: GuestFilmDraft = { ...resto, ...(origem ? { origem } : {}), ...(typeof sugerida === 'number' && [...legacyDurations, 30, 45].includes(sugerida) && duracaoSugeridaPeloLink(origem, sugerida) ? { sugerida } : {}) }
     return home ? { ...limpo, homeHandoff: true } : limpo
   } catch { return null }
 }
