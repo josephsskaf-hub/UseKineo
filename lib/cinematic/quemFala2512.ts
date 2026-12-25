@@ -21,7 +21,10 @@ export const recusaDeQuemFala2512 = (x: unknown): 'figura' | 'menor' | null => (
  *  Anda palavra a palavra de "baby" até o bicho. Na dúvida entre bicho e gente, é gente e fica: "teenage", "child", "kid" e "toddler" nunca saem; "a baby horse rider", "a baby
  *  feeding pigeons", "a baby boy fox" e "a baby and a fox" ficam. */
 const NOVO = /(?<![\p{L}])(?:baby|newborn|infant|juvenile)[\s-]+(?=((?:[\p{L}'’-]+\s+){0,4}[\p{L}'’-]+))/giu
-const deBicho = (w: string | undefined): boolean => { const n = w ? naoHumano2412(w) : null; return n !== null && (n.grupo === 'animal' || n.grupo === 'criatura') }
+/** Criatura com forma de gente: a idade escrita é idade de gente ("The mermaid is 13", "a baby elf"). Número nenhum é apagado do texto antes da regra de idade (IDADE-NO-TEXTO-CRU-2512). */
+const FORMA_DE_GENTE = /^(?:el(?:f|ves)|fair(?:y|ies)|mermaids?|vampires?|witch(?:es)?|wizards?|genies?|leprechauns?|gnomes?|zombies?|mumm(?:y|ies)|skeletons?|ghosts?|demons?|centaurs?|cyclops|werewol(?:f|ves)|goblins?|imps?|trolls?|ogres?)$/iu
+export const formaDeGente2512 = (w: string): boolean => FORMA_DE_GENTE.test(w)
+const deBicho = (w: string | undefined): boolean => { const n = w ? naoHumano2412(w) : null; return n !== null && !FORMA_DE_GENTE.test(w ?? '') && (n.grupo === 'animal' || n.grupo === 'criatura') }
 /** A palavra faz do bicho o assunto de uma pessoa? "dog trainer", "horse rider", "cat sitter", "fox girl". */
 const PESSOA_DO_BICHO = /(?:er|or|ist|ian|eur|herd|man|men|woman|women|lady|guy|girl|boy|kid|child|teen|son|daughter|brother|sister|person|people|fan|vet|mom|dad|maid|chef|cook)s?$/iu
 const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|wherever|whether|near|or|for|her|their|other|another|water|river|dinner|winter|summer|corner|flower|paper|floor|door|color|colour|later|better|bigger|smaller|either|per|power|super|silver|copper|amber|ginger|leather|feather|desert|outer|inner|upper|lower)$/iu
@@ -29,6 +32,8 @@ const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|
 const PARA_AQUI = /^(?:and|or|with|a|an|the|of|in|on|to|at|by|for|from|as|who|that|which|has|had|is|was|and|but|while|when|his|her|their|its|my|our)$|^[^-]*ing$|['’]s$|(?:[^su]|[^o]u)s$/iu
 /** "dog trainer", "horse rider", "robot girl": o núcleo do papel é gente. */
 export const nucleoDeGente2512 = (w: string): boolean => PESSOA_DO_BICHO.test(w) && !NAO_E_PESSOA.test(w) && naoHumano2412(w) === null
+/** O papel é bicho ou criatura, também pela palavra do filhote ("cub", "pup", "hatchling"). */
+export const ehBicho2512 = (w: string): boolean => deBicho(w) || /^(?:cubs?|pups?|hatchlings?|whelps?|goslings?|cygnets?|tadpoles?|owlets?|eaglets?)$/iu.test(w)
 export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, frente: string) => {
   const ws = frente.split(/\s+/)
   for (const [i, w] of ws.entries()) {

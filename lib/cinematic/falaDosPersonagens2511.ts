@@ -98,11 +98,12 @@ export function duracoesDaFala2511(falas: ReadonlyArray<ReadonlyArray<LinhaDeFal
   const n = falas.length
   if (!n || n * PISO_DO_PLANO_FALADO_2511 > total) return null
   const w = falas.map((l) => l.reduce((s, x) => s + palavras(x.texto).length, 0))
+  const letras = falas.map((l) => l.reduce((s, x) => s + x.texto.length, 0)) // no empate de palavras, o plano de 3 s fica com a fala mais curta de dizer
   const W = w.reduce((a, b) => a + b, 0), resto = total - n * PISO_DO_PLANO_FALADO_2511
   const quota = w.map((x) => (W ? (resto * x) / W : resto / n))
   const d = quota.map((q) => PISO_DO_PLANO_FALADO_2511 + Math.floor(q))
   let falta = total - d.reduce((a, b) => a + b, 0)
-  const ordem = quota.map((q, i) => [q - Math.floor(q), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+  const ordem = quota.map((q, i) => [q - Math.floor(q), i] as const).sort((a, b) => b[0] - a[0] || Number(b[1] === n - 1) - Number(a[1] === n - 1) || letras[b[1]] - letras[a[1]] || a[1] - b[1]) // FIM-COM-FOLGA-2512: no empate o segundo que sobra vai primeiro ao ÚLTIMO plano (8, 8, 8 e 8 palavras davam 4, 4, 4 e 3: a última fala era cortada no fim do filme)
   for (let k = 0; falta > 0; k = (k + 1) % n, falta--) d[ordem[k][1]]++
   return d
 }
@@ -182,6 +183,8 @@ export function vozDaFicha2511(f: { nome?: unknown; genero?: unknown; tipo?: unk
 }
 
 const REF_RE = /@Image([12])\b/g
+/** FIM-COM-FOLGA-2512 — no último plano com fala, o motor sabe que a voz acaba antes do corte final. */
+export const FIM_COM_FOLGA_2512 = 'This last line is fully spoken half a second before the film ends.'
 /** A cauda que todo plano do Kling 4 grátis leva (lib/cinematic/filmQuality.ts). No modo falado ela sai do texto do GEMINI (o do Kling 4 fica igual). */
 const ORDINAL_DA_REFERENCIA_0112 = ['first', 'second'] as const // KINEO-FILTROS-2-3-0112 (a)
 export const CAUDA_DA_BOCA_2511 = ' Mouth closed, no speaking.'
@@ -242,6 +245,7 @@ export function geminiFaladoDoKling4(input: unknown, nomesNoMotor: ReadonlyArray
     t += d
   }
   if (t !== 15) return { motivo: 'sem_gemini' }
+  if (opcoes.fichas && (falas[falas.length - 1] ?? []).length) linhas[linhas.length - 1] += ` ${FIM_COM_FOLGA_2512}`
   const humano0 = subRef(0) === 'person'
   const referencias = quem.length === 2 // KINEO-FILTROS-2-3-0112 (a) — o cabeçalho diz qual imagem é quem, sem <IMAGE_REF_n>
     ? `The first reference image shows ${quem[0]} and the second reference image shows ${quem[1]}; each keeps the same look and the same voice in every shot where they appear.`
