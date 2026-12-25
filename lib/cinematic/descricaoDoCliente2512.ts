@@ -35,6 +35,7 @@ const POR_EXTENSO: Record<string, number> = Object.fromEntries([
 const N = `\\d{1,3}|${Object.keys(POR_EXTENSO).join('|')}`
 const IDADE = new RegExp(`(?<![\\p{L}\\p{N}])(${N})(?:[- ]?years?[- ]?old|[- ]?yo(?![\\p{L}])|\\s+anos|\\s+años)(?![\\p{L}])|(?<![\\p{L}\\p{N}])aged\\s+(${N})(?![\\p{L}\\p{N}])`, 'iu')
 const numero = (s: string): number => (/^\d+$/.test(s) ? Number(s) : POR_EXTENSO[s.toLowerCase()])
+export const idadeEscrita2512 = (t: string): number | null => idadeDe(t)
 const idadeDe = (t: string): number | null => { const m = IDADE.exec(t); return m ? numero(m[1] ?? m[2]) : null }
 function contradiz(ficha: string, cliente: string): boolean {
   const sexo = (t: string) => (MULHER.test(t) === HOMEM.test(t) ? null : MULHER.test(t))
