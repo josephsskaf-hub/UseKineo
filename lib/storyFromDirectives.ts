@@ -141,8 +141,9 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
     if (SO_MARCADOR_RE.test(l) || TEMPO_NO_COMECO_RE.test(l)) {
       const m = l.match(MARCADOR_DE_CENA_RE)
       if (m && m[0].length > 0) {
-        const lugar = /\(([^)]*)\)/.exec(m[0])?.[1] ?? '' // KINEO-HISTORIA-INTEIRA-2512 — "Scene 1 (the bakery at dawn): …": o que está nos parênteses fica
-        l = (temAssunto(lugar) ? lugar.trim() + '. ' : '') + l.slice(m[0].length); strippedMarkers++
+        const lugar = /\(([^)]*)\)/.exec(m[0])?.[1] ?? '' // KINEO-HISTORIA-INTEIRA-2512 — "Scene 1 (the bakery at dawn): …": o que está nos parênteses fica, numa linha só dele
+        if (temAssunto(lugar)) { out.push(lugar.trim() + '.'); soRotulo = false }
+        l = l.slice(m[0].length); strippedMarkers++
       }
       const fala2 = l.match(ROTULO_FALA_RE) // "Scene 1: Narration: …" é narração como "Narration: …"
       if (fala2) { l = l.slice(fala2[0].length); fala = true }

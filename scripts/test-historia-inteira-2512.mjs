@@ -28,10 +28,12 @@ const CASOS = [
   ['o assunto é um número', 'Create a film about 1914 in 9:16. Keep every shot slow, grey and softly lit.', ['about 1914'], ['Create', '9:16'], 'story_only'],
   ['o assunto é só um número', 'Create a 9:16 video: 1914. Keep every shot slow, grey and softly lit.', ['1914'], ['Create', '9:16'], 'story_only'],
   ['o assunto é uma década', 'Create a video about the 90s in 9:16. Keep every shot slow, grey and softly lit.', ['about the 90s'], ['Create', '9:16'], 'story_only'],
-  ['o lugar entre parênteses no marcador da cena', 'Aspect ratio 9:16\nScene 1 (the bakery at dawn): The baker opens the door.\nScene 2 (0-3s): A wet puppy waits on the step.', ['the bakery at dawn. The baker opens the door.', 'A wet puppy waits on the step.'], ['Scene', '0-3', '9:16'], 'story_only'],
+  ['o lugar entre parênteses no marcador da cena', 'Aspect ratio 9:16\nScene 1 (the bakery at dawn): The baker opens the door.\nScene 2 (0-3s): A wet puppy waits on the step.', ['the bakery at dawn.\nThe baker opens the door.', 'A wet puppy waits on the step.'], ['Scene', '0-3', '9:16'], 'story_only'],
   ['hora na narração depois do marcador da cena', 'Aspect ratio 9:16\nScene 1: Narration: The train leaves at 9:16 and never comes back.', ['The train leaves at 9:16 and never comes back.'], ['Scene', 'Aspect'], 'story_only'],
   ['a mesma narração sem o marcador', 'Aspect ratio 9:16\nNarration: The train leaves at 9:16 and never comes back.', ['The train leaves at 9:16 and never comes back.'], ['Aspect'], 'story_only'],
   ['medida citada na narração marcada pela cena', 'Aspect ratio 9:16\nScene 1: Voiceover: He shot it all in 4K, 9:16, and nobody ever saw it.', ['He shot it all in 4K, 9:16, and nobody ever saw it.'], ['Scene', 'Aspect'], 'story_only'],
+  ['lugar no marcador e narração depois dele: ficam os dois, inteiros', 'Aspect ratio 9:16\nScene 1 (the station at dawn): Narration: He shot it all in 4K, 9:16, and nobody ever saw it.', ['the station at dawn.\nHe shot it all in 4K, 9:16, and nobody ever saw it.'], ['Scene', 'Aspect'], 'story_only'],
+  ['lugar, rótulo de câmera que fica e narração marcada', 'Aspect ratio 9:16\nScene 1 (the station at dawn): Voiceover: The last train leaves at 9:16.\nCamera: slow close-up of the empty ticket window', ['the station at dawn.', 'Narration: The last train leaves at 9:16.', 'Camera: slow close-up of the empty ticket window'], ['Scene', 'Aspect'], 'story_only'],
   ['hora fora da narração', 'Create a 4K video. The train leaves at 9:16 and never comes back to town.', ['The train leaves at 9:16 and never comes back to town.'], ['Create', '4K'], 'story_only'],
   ['direção misturada com história: fica tudo', 'Create a 9:16 film.\nCamera: Wide establishing shot with a slow push in.\nA baker finds a wet puppy by the river.', ['Camera: Wide establishing shot with a slow push in.', 'A baker finds a wet puppy by the river.'], ['Create', '9:16'], 'story_only'],
   ['a história só no rótulo: vai o texto inteiro', 'Create a 9:16 film.\nCamera: slow close-up of a baker who saves a lost puppy from the river.', ['Create a 9:16 film.', 'a baker who saves a lost puppy from the river'], [], 'reframe'],
@@ -62,6 +64,8 @@ const MOLDES = [
   (s) => `Use my uploaded photo as ${s}. ${LUZ}`, (s) => `Use my photo and create a 9:16 video of ${s}. ${LUZ}`, (s) => `${s}. Create a 9:16 video for TikTok. ${LUZ}`, (s) => `SCENE 1 — 00:00–00:03: ${s}\nAspect ratio 9:16\n${LUZ}`, (s) => `Scene 1 (${s}): wide shot\nAspect ratio 9:16\n${LUZ}`,
   (s) => `Style: dark. ${s}.\nNarration: Follow for more stories like this one.`, (s) => `Create a 9:16 video.\nStyle: photoreal, muted palette, heavy grain, ${s}\nNarration: Follow for more stories like this one.`, (s) => `${ORDEM}\n[Create a 9:16 story of ${s} in a video. ${LUZ}]`,
 ]
+const FALAS = ['He shot it all in 4K, 9:16, and nobody ever saw it.', 'The train leaves at 9:16 and never comes back.', 'Create a video, they said, and she did.', 'Style: that was all he had left.']
+const CAPAS_DA_FALA = ['Narration: ', 'Voiceover: ', 'Scene 1: Narration: ', 'SCENE 2 — 00:03–00:06: Voiceover: ', 'Scene 3 (the station at dawn): Narration: ', '- **Narrator:** ', '[0:03-0:06] VO: ', 'Shot 4 (0-3s): Narration: ']
 const HISTORIAS = ['a baker saves a lost puppy from the river', 'old Rada relights the lighthouse', 'the great flood of 1914', 'lost puppies', 'Баба Рада качва стъпалата с фенер', 'a film director loses his only reel', 'the 1950s diner that never closed', '灯台守は夜の海で娘の手紙を見つける']
 const palavras = (t) => new Set(t.toLowerCase().match(/[\p{L}\d]+/gu))
 async function prova(troca) {
@@ -77,6 +81,10 @@ async function prova(troca) {
   for (const molde of MOLDES) for (const s of HISTORIAS) {
     const texto = molde(s), r = resgate(texto), ficou = palavras(r.story), sumiram = [...palavras(s)].filter((p) => !ficou.has(p))
     assert.deepEqual(sumiram, [], `sumiu "${sumiram.join(' ')}" de: ${texto.slice(0, 140)} · ficou (${r.modo}): ${r.story.slice(0, 160)}`)
+  }
+  for (const capa of CAPAS_DA_FALA) for (const f of FALAS) for (const resto of ['', '\nStyle: photoreal, muted palette, heavy grain', '\nCamera: slow']) {
+    const texto = `Create a 9:16 video for TikTok.\n${capa}${f}${resto}`, r = resgate(texto)
+    assert.ok(r.story.includes(f), `a narração perdeu palavra em "${capa}": ${r.story}`); if (capa.includes('station')) assert.ok(r.story.includes('the station at dawn'), 'sumiu o lugar: ' + r.story)
   }
   assert.equal(H.historiaSemDiretivas('Cena 1 (0-3s): Uma menina encontra um gato\n[00:03-00:06] O gato fala com ela\nDuração: 60 segundos\nFormato: 9:16').story, 'Uma menina encontra um gato\nO gato fala com ela')
   // o embrulho que o site escreve HOJE, pelas duas funções que o escrevem: se o texto da ordem mudar, este teste cai
@@ -109,7 +117,8 @@ const contra = [
   [MOD, '(ROTULO_DE_SOM_RE.test(frase) ? 3 : 1)', '99'],
   [MOD, "if (ROTULO_SEM_HISTORIA_RE.test(frase)) return ''\n", ''],
   [MOD, "? assuntoDoPedido(valor) : '' }", "? '' : '' }"],
-  [MOD, "(temAssunto(lugar) ? lugar.trim() + '. ' : '')", "''"],
+  [MOD, "if (temAssunto(lugar)) { out.push(lugar.trim() + '.'); soRotulo = false }", ''],
+  [MOD, "if (temAssunto(lugar)) { out.push(lugar.trim() + '.'); soRotulo = false }\n        l = l.slice(m[0].length)", "l = (temAssunto(lugar) ? lugar.trim() + '. ' : '') + l.slice(m[0].length)"],
   [MOD, "(rotuloFicou && falas.has(i) ? 'Narration: ' + l : l)", 'l'],
   [MOD, 'h.words < HISTORIA_MIN_WORDS || h.soRotulo', 'h.soRotulo'],
   [MOD, 'h.words < HISTORIA_MIN_WORDS || h.soRotulo', 'h.words < HISTORIA_MIN_WORDS'],
