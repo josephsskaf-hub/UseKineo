@@ -1,0 +1,260 @@
+execucao 51753706237 · tipos success
+
+## RESUMO
+total 514 · verdes 298 · novos 1 · vermelhos nos dois 215 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-cartoon-answer-2311.mjs
+
+## NOS_DOIS
+test-frente-0411.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mensagem-da-excecao-2026-09-08.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-quadro-real-2026-09-02.mjs
+test-remix-paginas-3110.mjs
+test-studio-prompt-limit.mjs
+test-trial-best-activation.mjs
+test-vitrine-filmes-2610.mjs
+test-ads-qualidade-2110.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-citacoes-rotina-1711.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-demo-sob-medida-1510.mjs
+test-download-oferta-2810.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-kit-bf-1910.mjs
+test-meta95-personagem-2010.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-lote1-1210.mjs
+test-parede-v1-2026-09-23.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-na-lingua-0411.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-velocidade-3011.mjs
+test-desenho-nota9-2110.mjs
+test-estorno-narracao-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-ads-lista-1510.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-duracao-colada-saldo-0411.mjs
+test-juiz-still-1410.mjs
+test-kling-duracao-2026-09-15.mjs
+test-limit-purchase-fit.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-16-linguas-2026-09-21.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-ugc-2010.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-plan-fit.mjs
+test-recusa-botao-3110.mjs
+test-site-novo-episodio-0712.mjs
+test-trial-repeat-before-checkout.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-marcas-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-84-2026-10-09.mjs
+test-citacoes-paginas-2311.mjs
+test-done-workspace.mjs
+test-fluxo2-0411.mjs
+test-juiz-ficha-2710.mjs
+test-legenda-bengali-2010.mjs
+test-motor-15s-1510.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-paginas-citaveis-1011.mjs
+test-recreate-trava-1011.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-saida-regiao-2026-10-07.mjs
+test-showcase-2026-10-02.mjs
+test-studio-na-moldura-1011.mjs
+test-trial-balance-bridge.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-works-with-claude-2026-09-30.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-first-film-free-offer.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-bing-seo-1510.mjs
+test-citacoes-lastmod-0911.mjs
+test-clip-recreate-juntos-1511.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-mcp-studio-2010.mjs
+test-money-truth-contract.mjs
+test-motores-saem-0511.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-parede-episodio-0712.mjs
+test-pessoa-falando-tela-1211.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-varredura-limites-2026-09-23.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-watch-precos-1311.mjs
+test-filme-rapido-1710.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-banco-prova-2710.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-v2-base-2026-09-28.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-gpt-handoff.mjs
+test-home-welcome-goal-router.mjs
+test-laco-viral-2026-09-17.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-restauracao-2026-09-09.mjs
+test-saida-barata-2026-09-06.mjs
+test-shopify-app-1310.mjs
+test-versao-60s-1310.mjs
+test-vs-rivais-0311.mjs
+test-botao-35s-0411.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-clique-perdido.mjs
+test-atores-ia-1310.mjs
+test-avulso-unico-3110.mjs
+test-ads-servidor-2026-09-25.mjs
+test-close-real-v3-1910.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-espera-retorno-1312.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-motores-d1-2026-09-01.mjs
+test-muro-primeiro-filme-0311.mjs
+test-paid-upgrade-reason.mjs
+test-plano-sem-lugar-2511.mjs
+test-resgate-402-2026-09-01.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-runway-alternative-1011.mjs
+test-script-preflight.mjs
+test-trafego-index-2310.mjs
+test-trial-watermark.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-fim-inteiro-1112.mjs
+test-h3max-motor-2026-10-13.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-lote-1310.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-apresentador-olhos-1910.mjs
+test-citacoes-formatos-2411.mjs
+test-gpt-loja-2026-09-24.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-last-setup-memory.mjs
+test-local-business-ad-brief.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-personagens-falam-tela-2511.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-roteiro-curto-undo-2210.mjs
+test-selo-citacoes-0212.mjs
+test-trending-1310.mjs
+test-watch-home-1311.mjs
+test-estilo-filme-ui-2511.mjs
+test-ficha-sem-nome-2511.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-estreia-3110.mjs
+test-h3-turbo-localized-0811.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-llms-paginas-citadas.mjs
+test-moderacao-1410.mjs
+test-motores-geo-2026-10-06.mjs
+test-oferta-3h-0411.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parceiro-eyebible-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-preco-visivel-2026-09-02.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-refazer-gratis-2810.mjs
+test-romance-adulto-1310.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-ultimo-plano-acontece-1111.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-contador-voz-2026-09-28.mjs
+test-idiomas-15-2026-09-17.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-simples-2810.mjs
+test-b2b-bulk-page.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-c4-0612.mjs
+test-fim-nao-volta-0611.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-dia-2026-09-22.mjs
+test-plugin-motor-honesto-0312.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-refazer-cena-2710.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-s25-abre-2026-10-06.mjs
+test-serie-memoria-2026-09-04.mjs
+test-sonda-motores-2311.mjs
+test-tela-nova-1011.mjs
+test-trafego-undo-2310.mjs
+test-trust-center.mjs
+test-verbatim-intocavel-2010.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-entrada-seedance15-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-cartoon-answer-2311.mjs
+    'https://www.usekineo.com/effects/figurine-3d/fr',
+    'https://www.usekineo.com/effects/figurine-3d/de',
+    'https://www.usekineo.com/effects/snow-globe',
+    'https://www.usekineo.com/effects/snow-globe/pt',
+    'https://www.usekineo.com/effects/snow-globe/es',
+    'https://www.usekineo.com/effects/snow-globe/fr',
+    'https://www.usekineo.com/effects/snow-globe/de',
+    'https://www.usekineo.com/effects/santa-cartoon',
+    'https://www.usekineo.com/effects/santa-cartoon/pt',
+    'https://www.usekineo.com/effects/santa-cartoon/es',
+    'https://www.usekineo.com/effects/santa-cartoon/fr',
+    'https://www.usekineo.com/effects/santa-cartoon/de',
+    'https://www.usekineo.com/effects/giant-product',
+    'https://www.usekineo.com/effects/giant-product/pt',
+    'https://www.usekineo.com/effects/giant-product/es',
+    'https://www.usekineo.com/effects/giant-product/fr',
+    'https://www.usekineo.com/effects/giant-product/de',
+    'https://www.usekineo.com/effects/pet-xmas-angel',
+    ... 457 more items
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
