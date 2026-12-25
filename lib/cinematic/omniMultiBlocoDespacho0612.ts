@@ -1,3 +1,4 @@
+import { blocosEmTodaCena2512, semBlocosEmTodaCena2512 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-BLOCOS-EM-TODA-CENA-2512
 import { custoEm1080_2412, entradaEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
@@ -464,6 +465,10 @@ export async function despacharOmniMultiBloco0612(args: {
     try { auditLines = reviewLines(plano, args.cenas) } catch { /* diagnostic only */ }
   }
   const hd = args.hd1080 === true // KINEO-HD1080-2412
+  const comBlocos2512 = (input: Record<string, unknown>): Record<string, unknown> => { // KINEO-BLOCOS-EM-TODA-CENA-2512
+    const prompt = typeof input.prompt === 'string' ? blocosEmTodaCena2512(input.prompt, args.estiloVisual) : input.prompt
+    return prompt === input.prompt ? input : { ...input, prompt }
+  }
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -477,7 +482,7 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
-        const enviado = entradaEm1080_2412(bloco.input as unknown as Record<string, unknown>, bloco.model, hd)
+        const enviado = entradaEm1080_2412(comBlocos2512(bloco.input as unknown as Record<string, unknown>), bloco.model, hd)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
@@ -488,11 +493,13 @@ export async function despacharOmniMultiBloco0612(args: {
           // do protagonista trocou volta ao pedido ORIGINAL dele (modelo, still inicial do planejador e texto sem a cláusula), nunca a cenasIndices[0]
           const original1112 = originaisDoStill1112[plano.blocos.indexOf(bloco)]
           const alt = original1112 ? { model: original1112.model, input: original1112.input } : fallbackBlocoSemRef0612(bloco, stillFallback)
+          const auditado2512 = alt.input.prompt // KINEO-BLOCOS-EM-TODA-CENA-2512 — a conferência lê o plano sem a marca
+          alt.input = comBlocos2512(alt.input)
           try {
             posts++
             fallbacksSemRef++
             args.onPost?.()
-            const audit = inspectFinalShots(alt.input.prompt, auditLines?.[index], bloco.duration)
+            const audit = inspectFinalShots(auditado2512, auditLines?.[index], bloco.duration)
             const enviado = entradaEm1080_2412(alt.input, alt.model, hd)
             const jobAlt = await args.submit(enviado, alt.model)
             return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: enviado }
@@ -520,7 +527,7 @@ export async function despacharOmniMultiBloco0612(args: {
 
   const aceitos = resultados as Array<Extract<(typeof resultados)[number], { ok: true }>>
   const additional = !args.cartoon?.editor && untimedChecks(plano,args.cenas,auditLines,
-    aceitos.map(r=>r.inputUsado.prompt),args.confirmsSequence)
+    aceitos.map(r=>typeof r.inputUsado.prompt === 'string' ? semBlocosEmTodaCena2512(r.inputUsado.prompt) : r.inputUsado.prompt),args.confirmsSequence)
   return {
     ok: true,
     versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
