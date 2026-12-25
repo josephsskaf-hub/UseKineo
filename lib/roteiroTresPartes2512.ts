@@ -4,7 +4,8 @@
 // Só o que o nosso escritor cria de uma ideia: texto colado pela pessoa, diálogo, lista prometida ("3 fatos") e filme mais longo seguem como estavam. Módulo puro: só troca texto da instrução.
 export type ModoTresPartes2512 = 'off' | 'public'
 /** 'off' = a instrução de 4 partes, byte a byte. */
-export const TRES_PARTES_2512: ModoTresPartes2512 = 'public'
+// 25/12 08:28 — desligado: o corte final do tamanho tira o bloco do meio, e com 3 partes sobravam só começo e fim. Volta quando o corte guardar o meio.
+export const TRES_PARTES_2512: ModoTresPartes2512 = 'off'
 export const TRES_PARTES_2512_VERSAO = 'tres_partes_2512_v1'
 
 const NUMERO = '(?:[3-9]|1\\d|20|three|four|five|six|seven|eight|nine|ten|tr[eêé]s|quatro|cuatro|cinco|seis|sete|siete|oito|ocho|nove|nueve|dez|diez|trois|quatre|cinq|sept|huit|neuf|dix|drei|vier|fünf|sechs|sieben|acht|neun|zehn|три|четыре|пять|семь|десять)'
