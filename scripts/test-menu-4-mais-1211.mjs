@@ -43,7 +43,8 @@ function all(o = {}) {
   ok(topo.split('href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}').length === 2, 'Made with Kineo direto uma única vez')
   ok(topo.includes('href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}'), 'conector direto no topo')
   const navIds = [...topo.matchAll(/data-nav-item=("[^"]+"|\{[A-Z_]+\})/g)].map(m => m[1])
-  ok(JSON.stringify(navIds) === JSON.stringify(['"video"', '"business"', '"more:ugc"', '{MENU_CARTOON_NAV_ITEM}', '{RECREATE_MENU_NAV_ITEM}', '{MADE_WITH_KINEO_NAV_ITEM}', '{MENU_CONNECTOR_NAV_ITEM}', '"pricing"']), 'ordem exata do menu da home, com Pricing após o conector')
+  ok(JSON.stringify(navIds) === JSON.stringify(['"video"', '"business"', '"more:ugc"', '{MENU_CARTOON_NAV_ITEM}', '{RECREATE_MENU_NAV_ITEM}', '"library"', '{MADE_WITH_KINEO_NAV_ITEM}', '{MENU_CONNECTOR_NAV_ITEM}', '"pricing"']), 'ordem exata do menu da home, com Pricing após o conector')
+  ok(topo.includes('{isSignedIn && <Link href="/library" data-nav-item="library"'), 'Library no topo da home só para quem entrou') // LIBRARY-NA-HOME-2512
   ok(topo.split(pricingLink).length === 2 && !direita.includes('data-nav-item="pricing"'), 'Pricing usa o estilo dos links da lista e não aparece à direita')
   // 3) Celular: os mesmos lugares, só os nomes; Pricing e Claude & ChatGPT seguem lá.
   ok(cel.includes('data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel>') && cel.split(pricingLink).length === 2 && cel.indexOf('MENU_CONNECTOR_HREF') < cel.indexOf(pricingLink), 'menu compacto: nomes, Pricing e conector no lugar')
