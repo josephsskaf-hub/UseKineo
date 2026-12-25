@@ -68,7 +68,7 @@ function semDatasDeObjeto(texto: string): string {
 }
 
 /** Only read the author's dates. Measurements, prices, model numbers and pixel dimensions are not time. */
-function dataDoTrecho(texto: string): string {
+export function dataDoTrecho(texto: string): string {
   const t = semDatasDeObjeto(comAnosPorExtenso(texto))
     .replace(/\b\d+\s*(?:[x×]|\bby\b|\bpor\b)\s*\d+\b|[$€£]\s*[\d,.]+|\b\d[\d,.]*\s*(?:px|p\b|fps|hz|km|kg|m|metres?|meters?|metros?|miles?|dollars?|euros?|reais|pesos|people|pessoas|years|anos|units?|copies|unidades|years?\s+old)\b/giu, ' ')
   const seculo = SECULO.exec(t)
