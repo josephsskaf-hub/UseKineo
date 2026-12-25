@@ -405,7 +405,9 @@ export async function GET(req: NextRequest) {
       clips.every((clip) => clip.status === 'done' || clip.status === 'failed')
     const failedCount = clips.filter((clip) => clip.status === 'failed').length
     const paidFallbackIncomplete = Boolean(paidMarker && kling4PaidMarker(durableClaim)?.fallback_finalized && failedCount > 0)
-    if (allDone && !paidMarker && failedCount < clips.length && portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length)) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
+    // KINEO-FALA-LONGA-30-2412 — o filme falado de dois trechos só existe inteiro: um que falhou devolve o crédito, pelo mesmo finalizador
+    const trechoPerdido2412 = failedCount > 0 && Boolean(durableClaim.response?.fala_longa_2412)
+    if (allDone && !paidMarker && failedCount < clips.length && (trechoPerdido2412 || portaComSlotNuloAbaixoDoPiso0212(durableClaim.response, durableClaim.falRequestIds, completed.length))) { // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — 1 de 3 com slots nulos: estorno do finalizador (mutex), como o cron
       const finalized = await finalizeSceneFailure({ db: admin, secret, userId: user.id, generationId, // KINEO-FILME-15S-SEM-H3-0212 etapa 4
         ids: durableClaim.falRequestIds, models: durableClaim.falModels, allFailed: false }) // KINEO-FILME-15S-SEM-H3-0212 etapa 4
       return finalized.closed // KINEO-FILME-15S-SEM-H3-0212 etapa 4
