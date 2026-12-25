@@ -45,6 +45,7 @@ function render({ enabled, signedIn, text = '', publicFilm = true, source = comp
     '@/lib/kidsCartoon/kidsCartoon': {},
     '@/components/siteNovo/SalviaOpening': { default: () => null },
     '@/lib/create/homeFilmIdea': {},
+    '@/lib/create/ideiaDaAba2512': { ideiaDaAba: () => null, guardarIdeiaDaAba: () => {} }, // IDEIA-DA-ABA-2512: sem ideia guardada nesta aba
     '@/lib/analyzeLimits': {},
     '@/lib/growth/homeScriptEntry0312': { ...settings, HOME_SCRIPT_ENTRY_0312: enabled },
     '@/components/InterfaceLanguage': { UiLabel: ({ children }) => children, useInterfaceLanguage: () => 'en' },

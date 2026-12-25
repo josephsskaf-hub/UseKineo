@@ -154,7 +154,9 @@ function homeRenderProblems(html, signedIn, editorOpen = true, referral = false,
   if (more < 0 || more > html.indexOf('class="home-proof"')) p.push('More tools sumiu ou desceu para depois da prova')
   const nav = html.match(/<nav aria-label="Main">[\s\S]*?<\/nav>/)?.[0] ?? ''
   const mobileStart = nav.indexOf('id="mobile-nav-menu"')
-  const expected = signedIn ? navItems : [...navItems, 'login']
+  // LIBRARY-NA-HOME-2512 — quem entrou vê a Library logo depois do Cartoon, no computador e no celular.
+  const comLibrary = navItems.flatMap((item) => item === 'more:cartoon' && !navItems.includes('library') ? [item, 'library'] : [item])
+  const expected = signedIn ? comLibrary : [...navItems, 'login']
   for (const [surface, markup] of [['desktop', nav.slice(0, mobileStart)], ['celular', nav.slice(mobileStart)]]) {
     const items = [...markup.matchAll(/data-nav-item="([^"]+)"/g)].map(m => m[1])
     if (!signedIn) {
