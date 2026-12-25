@@ -34,8 +34,28 @@ export function decidirHd1080_2412(pedido: unknown, aberto: boolean, filme: Film
   return { ok: true, ligado: true }
 }
 
-/** A sobretaxa assinada no pedido do filme. Só vale se for exatamente metade do que foi cobrado; qualquer outra coisa = 0, e a montagem recusa. */
+/**
+ * O que vai assinado no pedido de um filme em 1080p. O débito guarda o preço da duração cobrada; se o roteiro encurtou o filme depois, a
+ * diferença já voltou em créditos e o recibo diz qual filme saiu e quanto ele custa. Encurtado abaixo do mínimo = imagem padrão: a sobretaxa
+ * toda voltou e o recibo não assina 1080p.
+ */
+export function reciboDoHd1080_2412(cobrado: number, segundosCobrados: number, segundosEntregues: number, precoDoFilme: (segundos: number) => number): Record<string, unknown> {
+  return {
+    ...(sobretaxaHd1080_2412(1, segundosEntregues, true) > 0 ? { hd_1080_sobretaxa_cr: sobretaxaHd1080_2412(precoDoFilme(segundosCobrados), segundosCobrados, true) } : {}),
+    ...(segundosEntregues < segundosCobrados ? { filme_encurtado_2412: { cobrado_cr: cobrado, segundos: segundosEntregues, preco_cr: precoDoFilme(segundosEntregues) } } : {}),
+  }
+}
+
+/**
+ * O que foi cobrado além do preço do filme, lido do recibo assinado. Filme encurtado: a conta fecha com a duração que saiu, e a montagem usa
+ * essa duração. Sem encurtar, só vale se for exatamente metade do que foi cobrado; qualquer outra coisa = 0, e a montagem recusa.
+ */
 export function sobretaxaAssinadaDoHd1080_2412(response: Record<string, unknown> | null | undefined, creditCost: number): number {
+  const curto = response?.filme_encurtado_2412 as { cobrado_cr?: unknown; segundos?: unknown; preco_cr?: unknown } | null | undefined
+  if (curto) {
+    const preco = curto.preco_cr
+    return curto.cobrado_cr === creditCost && curto.segundos === response?.duration && typeof preco === 'number' && Number.isInteger(preco) && preco > 0 && preco < creditCost ? creditCost - preco : 0
+  }
   const v = response?.hd_1080_sobretaxa_cr
   return typeof v === 'number' && Number.isInteger(v) && v > 0 && v * 2 === creditCost ? v : 0
 }

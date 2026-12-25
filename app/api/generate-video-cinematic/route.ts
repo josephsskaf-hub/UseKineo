@@ -129,7 +129,7 @@ import { inRepairPilot, repairDirections } from '@/lib/cinematic/sceneRepair'
 import { promptH3EmPe0612 } from '@/lib/cinematic/quadroEmPeH30612' // KINEO-QUADRO-EM-PE-H3-0612
 import { OMNI_MULTIBLOCO_0612, montarEnsaioOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoRota0612' // KINEO-OMNI-MULTIBLOCO-ROTA-0612
 import { custoEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
-import { decidirHd1080_2412, hd1080Aberto2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
+import { decidirHd1080_2412, hd1080Aberto2412, reciboDoHd1080_2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { despacharOmniMultiBloco0612, extrairReferenciasMultiBloco0612, untimedAuditSummary, type DespachoOmniMultiBlocoResultado0612 } from '@/lib/cinematic/omniMultiBlocoDespacho0612' // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
 import { aplicarG2NaPrimeiraLinhaOmni0812, OMNI_HERANCA_SEGUNDO_0812 } from '@/lib/cinematic/motoresGuias0812' // KINEO-MOTORES-GUIAS-0812 · KINEO-LONGO-JA-1112 G7
 import { OMNI_MULTIBLOCO_PAGANTE_35S_0612, OMNI_PAGANTE_35S_EVENTO, OMNI_PAGANTE_35S_MAX_SEGUNDOS, OMNI_PAGANTE_35S_MIN_SEGUNDOS, montarEnsaioOmniPagante35s0612, montarEventoOmniPagante35s0612, resolverDesfechoDespachoMultiBloco0612, resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-OMNI-PAGANTE-35S-0612
@@ -3023,7 +3023,7 @@ ${prompt}`) } catch { return null } })()
       // A MESMA funcao que COBRA, nunca uma tabela local (a licao do
       // "Generate · 20 credits" que debitava 30).
       const custoDe = (m: string, d: number): number =>
-        creditCostForDuration(MOTOR_PARA_QUALIDADE[m] ?? 'cinematic_ai', true, d) + (estrelaAtiva ? estrelaSobretaxa(m, d) : 0) // KINEO-ESTRELA-DO-FILME-2026-09-29: o resgate por saldo precifica com a estrela
+        creditCostForDuration(MOTOR_PARA_QUALIDADE[m] ?? 'cinematic_ai', true, d) + (estrelaAtiva ? estrelaSobretaxa(m, d) : 0) + (m === 'seedance' ? hd1080SobretaxaDe(d) : 0) // KINEO-ESTRELA-DO-FILME-2026-09-29: o resgate por saldo precifica com a estrela · KINEO-HD1080-2412: e com a imagem em 1080p
       // KINEO-SEEDANCE-15S-2026-09-29 (B10) — no Seedance, a recusa por saldo também oferece o 15 s (7 cr), mas só para
       // quem o interruptor SEEDANCE_15S_PUBLIC já mostra o botão (a casa, até o canário). Nos outros motores o 15 s não existe.
       const duracoesDoResgate: readonly number[] = motorPedido === 'seedance' && seedance15sVisible(user.email)
@@ -3835,7 +3835,7 @@ ${prompt}`) } catch { return null } })()
       // [TRAVA 8.2 — Tarefa 0 do pedido de 01/10] KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01 — a sobretaxa que o `cost` somou vai ASSINADA na resposta do claim (hash + assinatura):
       // o /api/compose confere filme + ESTE número, sem recalcular. Sem estrela, nada entra (resposta e hash de sempre). [KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01]
       if (estrelaAtiva) response = { ...response, estrela_sobretaxa_cr: estrelaSobretaxaDe(duracaoCobrada) } // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
-      if (hd1080Decisao.ligado) response = { ...response, hd_1080_sobretaxa_cr: hd1080SobretaxaDe(duracaoCobrada) } // KINEO-HD1080-2412 — a montagem confere o preço com este número assinado
+      if (hd1080Decisao.ligado) response = { ...response, ...reciboDoHd1080_2412(cost, duracaoCobrada, duration, (s) => creditCostForDuration(costQuality, true, s)) } // KINEO-HD1080-2412 — a montagem confere o preço com estes números assinados; filme encurtado fecha a conta na duração que saiu
       cinematicSubmissionCache.set(cacheKey, {
         fingerprint: claimFingerprint,
         creditCost: cost,

@@ -316,7 +316,7 @@ async function suite(S) {
         user: { id: 'test', email: 'p@x.test' }, generationId: 'gen-12345678', isServiceJob: false, costQuality: 'cinematic_ai', cost: 10,
         isPaidUser: false, currentProfile: { has_paid: false }, PAID_PLANS: new Set(['pro']), currentPlan: 'free', isPayingPlan: () => false, planVal: 'free',
         trialActive: true, regionFreeFilmAdmitted: false, freeWeeklyAdmitted: false, KLING4_TRIAL_LIVE: true, KLING4_TRIAL_MAX_SECONDS: 15,
-        kidsPedidoAdmitido: false, desenhoInfantil: { ativo: false }, estrelaAtiva: false, contaDaCasaExata2511: () => false, isDryRunAccount: () => false,
+        kidsPedidoAdmitido: false, desenhoInfantil: { ativo: false }, estrelaAtiva: false, hd1080SobretaxaDe: () => 0, contaDaCasaExata2511: () => false, isDryRunAccount: () => false,
         cinematicAdmin: tabela, billingReference: 'test', motorDoFilmeGratis2511: async () => null, vozPedida2511: () => 'narrador',
         kling4TrialEligible: () => true, kling4GratisPassaNaTrava: async () => true, kling4GratisDentroDoTeto: async () => false,
         retomadaDoGratisSemH3_1012: () => false, kling4TetoEhRobo: () => false, cinematicClaimId: (u, j) => 'claim-' + u + '-' + j,

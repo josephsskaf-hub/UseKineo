@@ -46,7 +46,7 @@ for (const [look,idea] of [['anime',flat[0]],['animated3d','Photorealistic film 
     const url = new URL(pedidoDoStudioSimples({motor:'seedance',texto:entry.text,duracao:entry.duration,formato:'9:16',lingua:'en',palavraPorPalavra:false,campanha:'studio_simple',look:entry.look,publicFilm:true}), 'https://example.invalid')
     const body=payload.runInNewContext({
       trimmed:entry.text,filmLook:url.searchParams.get('look'),publicLookEntry:url.searchParams.get('look_source')==='create_film',
-      duration,language:'en',aiEngine:'seedance',voiceForFilm:()=>'narrator',voiceModeFields:()=>({}),myVoiceUrl:null,
+      duration,language:'en',aiEngine:'seedance',voiceForFilm:()=>'narrator',hd1080NoFilme:()=>false,voiceModeFields:()=>({}),myVoiceUrl:null,
       useClonedVoice:false,searchParams:null,resumedStyle:()=>undefined,cinematicGenerationId:'offline',aspectRequested:'9:16',scriptMode:'ai',
       analysis:null,cineBrollScenes:undefined,cineUsable:false,ideiaDoRoteiroRef:{current:null},estrelaRef:{current:null},kidsCartoonId:null,
     },{timeout:2000})

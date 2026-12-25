@@ -78,7 +78,8 @@
     "1080p picture": "Imagen 1080p",
     "Sharper scenes": "Escenas más nítidas",
     "{n} credits": "{n} créditos",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Para películas narradas de 30 a 60 s, verticales u horizontales."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Para películas narradas de 30 a 60 s, verticales u horizontales.",
+    "Not available with a photo of a person.": "No disponible con la foto de una persona."
   },
   "de": {
     "Idea": "Idee",
@@ -159,7 +160,8 @@
     "1080p picture": "1080p-Bild",
     "Sharper scenes": "Schärfere Szenen",
     "{n} credits": "{n} Credits",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Für erzählte Filme von 30 bis 60 s, im Hoch- oder Querformat."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Für erzählte Filme von 30 bis 60 s, im Hoch- oder Querformat.",
+    "Not available with a photo of a person.": "Nicht verfügbar mit dem Foto einer Person."
   },
   "fr": {
     "Idea": "Idée",
@@ -240,7 +242,8 @@
     "1080p picture": "Image 1080p",
     "Sharper scenes": "Scènes plus nettes",
     "{n} credits": "{n} crédits",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Pour les films narrés de 30 à 60 s, en vertical ou en horizontal."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Pour les films narrés de 30 à 60 s, en vertical ou en horizontal.",
+    "Not available with a photo of a person.": "Indisponible avec la photo d'une personne."
   },
   "it": {
     "Idea": "Idea",
@@ -321,7 +324,8 @@
     "1080p picture": "Immagine 1080p",
     "Sharper scenes": "Scene più nitide",
     "{n} credits": "{n} crediti",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Per film narrati da 30 a 60 s, verticali o orizzontali."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Per film narrati da 30 a 60 s, verticali o orizzontali.",
+    "Not available with a photo of a person.": "Non disponibile con la foto di una persona."
   },
   "ru": {
     "Idea": "Идея",
@@ -402,7 +406,8 @@
     "1080p picture": "Изображение 1080p",
     "Sharper scenes": "Более чёткие сцены",
     "{n} credits": "Кредиты: {n}",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Для фильмов с рассказчиком от 30 до 60 с, вертикальных или горизонтальных."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Для фильмов с рассказчиком от 30 до 60 с, вертикальных или горизонтальных.",
+    "Not available with a photo of a person.": "Недоступно с фотографией человека."
   },
   "he": {
     "Idea": "רעיון",
@@ -483,7 +488,8 @@
     "1080p picture": "תמונת 1080p",
     "Sharper scenes": "סצנות חדות יותר",
     "{n} credits": "{n} קרדיטים",
-    "For narrated films of 30 to 60 s, vertical or wide.": "לסרטים עם קריינות באורך 30 עד 60 שניות, לאורך או לרוחב."
+    "For narrated films of 30 to 60 s, vertical or wide.": "לסרטים עם קריינות באורך 30 עד 60 שניות, לאורך או לרוחב.",
+    "Not available with a photo of a person.": "לא זמין עם תמונה של אדם."
   },
   "nl": {
     "Idea": "Idee",
@@ -564,7 +570,8 @@
     "1080p picture": "1080p-beeld",
     "Sharper scenes": "Scherpere scènes",
     "{n} credits": "{n} credits",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Voor films met verteller van 30 tot 60 s, staand of liggend."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Voor films met verteller van 30 tot 60 s, staand of liggend.",
+    "Not available with a photo of a person.": "Niet beschikbaar met een foto van een persoon."
   },
   "pl": {
     "Idea": "Pomysł",
@@ -645,6 +652,7 @@
     "1080p picture": "Obraz 1080p",
     "Sharper scenes": "Ostrzejsze sceny",
     "{n} credits": "Kredyty: {n}",
-    "For narrated films of 30 to 60 s, vertical or wide.": "Do filmów z narratorem od 30 do 60 s, w pionie lub poziomie."
+    "For narrated films of 30 to 60 s, vertical or wide.": "Do filmów z narratorem od 30 do 60 s, w pionie lub poziomie.",
+    "Not available with a photo of a person.": "Niedostępne ze zdjęciem osoby."
   }
 }

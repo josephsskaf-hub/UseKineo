@@ -65,7 +65,7 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   t('2a estorno confirmado: "your credits are back"', ok30.includes('your credits are back'))
   t('2b estorno NÃO confirmado: nada de "credits are back", e sim "still being confirmed"', !falho30.includes('credits are back') && falho30.includes('Your automatic credit refund is still being confirmed.'))
   const bloco = rota.slice(rota.indexOf('    if (multiBlocoCalibrado0912 && '), rota.indexOf('    const classicWriterOptions = {'))
-  t('2c a rota passa o estorno à mensagem e responde 503 quando ele não confirmou (o padrão da casa)', bloco.includes('creditCostForDuration(costQuality, true, cabe0912.sugestao) : null, refunded)') && bloco.includes('}, { status: refunded ? 422 : 503 }) // o padrão da casa'))
+  t('2c a rota passa o estorno à mensagem e responde 503 quando ele não confirmou (o padrão da casa)', bloco.includes('creditCostForDuration(costQuality, true, cabe0912.sugestao) + hd1080SobretaxaDe(cabe0912.sugestao) : null, refunded)') && bloco.includes('}, { status: refunded ? 422 : 503 }) // o padrão da casa'))
   // ── 3a. o teto depois do escalador
   const chamadas = []
   const fakeEscala = (saida) => async (texto, alvo, teto) => { chamadas.push({ alvo, teto }); if (saida === 'erro') throw new Error('timeout'); return palavras(saida) }

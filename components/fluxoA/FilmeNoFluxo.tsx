@@ -163,7 +163,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     menu: f => <div className="cx-pilha">
       <div className="cx-lista" role="group" aria-label={t('Picture')}>
         <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={!hdLigado} data-studio-hd="0" onClick={() => { hd.escolher(false); f() }}>{t('Standard picture')}<small>{comNumeros(t, hd.preco / 2 + ' credits')}</small></button>
-        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={hdLigado} disabled={!hdCabe} data-studio-hd="1080" onClick={() => { hd.escolher(true); f() }}>{t('1080p picture')}<small>{hdCabe ? t('Sharper scenes') + ' · ' + comNumeros(t, hd.preco + ' credits') : t('For narrated films of 30 to 60 s, vertical or wide.')}</small></button>
+        <button type="button" className="cx-opcao cx-opcao-larga" aria-pressed={hdLigado} disabled={!hdCabe} data-studio-hd="1080" onClick={() => { hd.escolher(true); f() }}>{t('1080p picture')}<small>{hdCabe ? t('Sharper scenes') + ' · ' + comNumeros(t, hd.preco + ' credits') : t(hd.cabe ? 'Not available with a photo of a person.' : 'For narrated films of 30 to 60 s, vertical or wide.')}</small></button>
       </div>
     </div> }] : []
   const ajustes: Ajuste[] = modoGratis ? [...seletorDeVoz, ...seletorDeEstilo] : [

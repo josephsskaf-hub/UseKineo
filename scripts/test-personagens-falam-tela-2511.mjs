@@ -122,7 +122,7 @@ function filmRequests(fields, voiceMode, source = read(film), mode = 'cinematic_
     dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
     quality: 'cinematic_ai', cinematicGenerationId: 'sample-voice-2511', trimmed: idea, duration: 15, language: 'en',
     aspectRequested: '9:16', scriptMode: 'ai', analysis: null, aiEngine: 'seedance', cineBrollScenes: undefined,
-    cineUsable: false, ideiaDoRoteiroRef: { current: null }, estrelaRef: { current: null }, kidsCartoonId: null, cartoonTalk: false,
+    cineUsable: false, ideiaDoRoteiroRef: { current: null }, estrelaRef: { current: null }, kidsCartoonId: null, hd1080NoFilme: () => false, cartoonTalk: false,
     dispatchTimeoutSignal: () => undefined, CINEMATIC_DISPATCH_TIMEOUT_MS: 10000,
     restoredPreview: { prompt: '', style: undefined }, previewStyleCue: live('@/lib/cinematic/characterVoiceAvailable').previewStyleCue,
     characterVoiceAvailable: live('@/lib/cinematic/characterVoiceAvailable').characterVoiceAvailable,

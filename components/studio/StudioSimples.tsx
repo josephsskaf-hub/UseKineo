@@ -228,8 +228,9 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const [hd1080Aberto, setHd1080Aberto] = useState(false)
   const [hd1080Escolhido, setHd1080Escolhido] = useState(false)
   const precoStandard = creditCostForDuration('cinematic_ai', true, duracao)
-  const hd1080Cabe = hd1080Cabe2412({ standard: motor === 'seedance', segundos: duracao, formato, narrador: effectiveVoice !== 'characters', estrela: false })
-  const hd1080Ligado = hd1080Aberto && hd1080Escolhido && hd1080Cabe
+  const hd1080CabeEm = (segundos: number) => hd1080Cabe2412({ standard: motor === 'seedance', segundos, formato, narrador: effectiveVoice !== 'characters', estrela: false })
+  const hd1080LigadoEm = (segundos: number) => hd1080Aberto && hd1080Escolhido && hd1080CabeEm(segundos)
+  const hd1080Cabe = hd1080CabeEm(duracao), hd1080Ligado = hd1080LigadoEm(duracao)
   const nomeMotor = nomeDoMotorEscolhido(motor)
   const opcoesDuracao = moldura ? duracoesDoMotor(motor, kling4AoVivo(kling4)) : motor === 'seedance' ? duracoesDoMotor(motor) : DURACOES.filter((d) => d >= MIN_DURATION_ALL_ENGINES) // KINEO-MOTOR-OPCIONAL-1011: na moldura, a tabela do servidor
   function selectVoice(next: FilmVoiceMode) {
@@ -546,7 +547,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (moldura && !opcoesDuracao.includes(duracao)) return recusar(translateEngine('Select an available length for this engine.'))
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
-      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080Ligado) })
+      const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
       esquecerParte2(actor, idea)
     }

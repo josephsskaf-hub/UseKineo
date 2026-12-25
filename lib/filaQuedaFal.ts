@@ -97,6 +97,8 @@ export type PedidoEstacionado = {
   look_source?: 'create_film'
   voice_mode?: FilmVoiceMode
   allow_shorter_duration?: boolean
+  /** KINEO-HD1080-2412 — a imagem em 1080p. O estacionamento estorna tudo; a retomada pede de novo e cobra o preço com ela. */
+  hd_1080?: true
   formatFlags?: unknown
   format_flags?: unknown
   estrela?: unknown
@@ -125,6 +127,7 @@ export function pedidoEstacionavel(body: unknown): PedidoEstacionado | null {
   const voiceMode = filmVoiceMode(b.voice_mode)
   if (voiceMode) out.voice_mode = voiceMode
   if (b.allow_shorter_duration === true) out.allow_shorter_duration = true
+  if (b.hd_1080 === true) out.hd_1080 = true // KINEO-HD1080-2412
   for (const k of PEDIDO_LIVRE) if (b[k] !== undefined && b[k] !== null) out[k] = b[k]
   try {
     const json = JSON.stringify(out)

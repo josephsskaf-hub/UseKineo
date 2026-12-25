@@ -90,7 +90,7 @@ function interceptPost(filmLook, source = read(DISPATCH), publicLookEntry = fals
   runJS('const cinematicPayload = ' + payload + '\n' + body + postExpression(source), {
     myVoiceUrl: null, useClonedVoice: false, searchParams: null,
     dispatchOwner: 'fixture-owner', leavingPage: false, reconnectAttempt: 0,
-    filmLook, publicLookEntry, resumedStyle: () => undefined, voiceMode: 'narrator', voiceForFilm: () => 'narrator', voiceModeFields: load('@/lib/cinematic/filmVoice2511').voiceModeFields,
+    filmLook, publicLookEntry, resumedStyle: () => undefined, voiceMode: 'narrator', voiceForFilm: () => 'narrator', hd1080NoFilme: () => false, voiceModeFields: load('@/lib/cinematic/filmVoice2511').voiceModeFields,
     cinematicGenerationId: 'synthetic-attempt', trimmed: ordinary, duration: 60, language: 'en', aspectRequested: '9:16',
     scriptMode: 'ai', analysis: null, aiEngine: mode, cineBrollScenes: undefined, cineUsable: false,
     ideiaDoRoteiroRef: { current: null }, estrelaRef: { current: null }, kidsCartoonId: null,

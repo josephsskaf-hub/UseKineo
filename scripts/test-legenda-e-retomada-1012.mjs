@@ -28,6 +28,15 @@ const ts = require(join(RAIZ, 'node_modules', 'typescript'))
 const lf = (s) => String(s).replace(/\r\n/g, '\n')
 const rd = (p) => lf(readFileSync(join(RAIZ, p), 'utf8'))
 const BASE = 'a92049838' // origin/main de onde a obra nasceu
+// KINEO-HD1080-2412 — as cinco linhas de preço que a imagem em 1080p mudou, no par exato (cada trecho tem de existir uma única vez). Qualquer outra mudança segue vermelha.
+const HD1080_NO_PRECO = [
+  ["    const hd1080SobretaxaDe = (segundos: number): number => sobretaxaHd1080_2412(creditCostForDuration(costQuality, true, segundos), segundos, hd1080Decisao.ligado)\n", ''],
+  ["(estrelaAtiva ? estrelaSobretaxa(m, d) : 0) + (m === 'seedance' ? hd1080SobretaxaDe(d) : 0) // KINEO-ESTRELA-DO-FILME-2026-09-29: o resgate por saldo precifica com a estrela · KINEO-HD1080-2412: e com a imagem em 1080p", "(estrelaAtiva ? estrelaSobretaxa(m, d) : 0) // KINEO-ESTRELA-DO-FILME-2026-09-29: o resgate por saldo precifica com a estrela"],
+  ["      if (hd1080Decisao.ligado) response = { ...response, ...reciboDoHd1080_2412(cost, duracaoCobrada, duration, (s) => creditCostForDuration(costQuality, true, s)) } // KINEO-HD1080-2412 — a montagem confere o preço com estes números assinados; filme encurtado fecha a conta na duração que saiu\n", ''],
+  ['estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA', 'estrelaSobretaxaDe(duration) // KINEO-ESTRELA'],
+  ['creditCostForDuration(costQuality, true, cabe0912.sugestao) + hd1080SobretaxaDe(cabe0912.sugestao) : null', 'creditCostForDuration(costQuality, true, cabe0912.sugestao) : null'],
+]
+const semHd1080 = (t) => HD1080_NO_PRECO.reduce((x, [novo, antes]) => (x.split(novo).length === 2 ? x.replace(novo, () => antes) : x), t)
 const daBase = (p) => lf(execFileSync('git', ['show', `${BASE}:${p}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
 
 const PARSER = 'lib/scriptParser.ts'
@@ -204,7 +213,7 @@ async function casos(F) {
   e = await rodaEnvio(rota, { retomada: false, bloquear0712: true }).catch(() => null)
   c('D17 envio: a trava do assinante (0712) segue igual', e?.h3 === 0)
   c('D18 a resposta vazia fica estacionada no robô: 5xx = retry_later/provider_down (lib/filaQuedaFal.ts)', (() => { const fq = rd('lib/filaQuedaFal.ts'); return fq.includes("if (status === 503 && (j.queued === true || j.parked === true)) return 'provider_down'") && fq.includes("if (j.pending === true || status === 429 || status === 0 || status >= 500) return 'retry_later'") })())
-  c('D19 débito e preço intocados: nenhuma linha de custo/débito da rota mudou', (() => { const re = /debitVideoCredits|ensureCinematicDebit|creditCost|const cost\b|let cost\b|cost = |checkoutPricing/; const a = rota.split('\n').filter((l) => re.test(l)).join('\n'); const b = daBase(ROTA).split('\n').filter((l) => re.test(l)).join('\n'); return a.length > 0 && a === b })())
+  c('D19 débito e preço intocados: nenhuma linha de custo/débito da rota mudou', (() => { const re = /debitVideoCredits|ensureCinematicDebit|creditCost|const cost\b|let cost\b|cost = |checkoutPricing/; const a = semHd1080(rota).split('\n').filter((l) => re.test(l)).join('\n'); const b = daBase(ROTA).split('\n').filter((l) => re.test(l)).join('\n'); return a.length > 0 && a === b })())
   return out
 }
 

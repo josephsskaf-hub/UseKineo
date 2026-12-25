@@ -96,7 +96,7 @@ function compile(text = source) {
         qualityFailureResponse: facts => json({ ...facts, qualityCheckFailed: true }, { status: 422 }),
         quality: options.quality ?? 'cinematic_ai', clientRequestedCinematic: true,
         cinematicQualities: new Set(['cinematic_ai']), clipUrls: options.clipUrls ?? [clipUrl],
-        isServiceFinish: false, paidKling4PriceVerified: false, paidKling4PromoVerified: false, duration: options.duration ?? 35, estrelaSobretaxaAssinada: 0, creditCostForDuration: cost,
+        isServiceFinish: false, paidKling4PriceVerified: false, paidKling4PromoVerified: false, duration: options.duration ?? 35, estrelaSobretaxaAssinada: 0, sobretaxaAssinada: 0, creditCostForDuration: cost,
         isFreePlan: options.isFreePlan ?? true, hasPaid: options.hasPaid ?? true, creditBalance: options.balance ?? 0,
         ent: { isTrial: options.trial ?? false }, REVERSE_TRIAL_ENABLED: options.flag ?? false,
         body: { upstream_debited: true, has_paid: true, cinematicUpstreamDebited: true, ...options.body },

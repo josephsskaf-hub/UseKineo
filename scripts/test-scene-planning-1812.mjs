@@ -104,7 +104,7 @@ function world(duration=15) {
     useEffect:fn=>{detach=fn()},currentUserIdRef:ref(null),editorDetachedRef:ref(false),
     isProcessingPhase:()=>false,process:{env:{}},selectedFootageIds:[],footageItems:[],filmLook:null,
     myVoiceUrl:null,useClonedVoice:false,aspectRequested:'9:16',kidsCartoonId:null,searchParams:null,
-    parseUserScript:()=>({hasMarkers:false}),voiceModeFields:()=>({}),voiceForFilm:()=>null,resumedStyle:()=>null,
+    parseUserScript:()=>({hasMarkers:false}),voiceModeFields:()=>({}),voiceForFilm:()=>null,hd1080NoFilme:()=>false,resumedStyle:()=>null,
     CINEMATIC_DISPATCH_TIMEOUT_MS:90000,dispatchTimeoutSignal:ms=>({timeout:ms}),
     primeiroFilmeAtivo:true,primeiroFilmeStartedRef:ref(false),PRIMEIRO_FILME_VERSION:1,
     reconnectOrGiveUp:()=>{throw Error('unexpected reconnect')},
