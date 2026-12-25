@@ -14926,7 +14926,7 @@ export default function GenerateClient({
   const filmPlanLanguage = narrationLanguage(linguaDoPedido) ?? language
   const planCopy = planoCopy(capacityLocale)
   // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
-  const comecaSozinho = podeComecarSozinho({
+  const estadoDoComeco = {
     naRevisao: showScriptPreview && showFilmPlan, // sem o plano na tela, o aviso não aparece: então também não começa
     motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
     segundos: duration,
@@ -14936,7 +14936,9 @@ export default function GenerateClient({
     semCredito: showScriptPreview && outOfCredits(),
     mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null,
     especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
-  })
+  }
+  const comecaSozinho = podeComecarSozinho(estadoDoComeco)
+  const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true }) // enquanto o roteiro é escrito, o alto da tela já não promete o contrário
   const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
   comecarSozinhoRef.current = (foraMs) => {
     if (filmPlanSaveLock.current) return // o clique chegou no mesmo instante: o filme já começou, e o evento não conta duas vezes
@@ -15550,11 +15552,11 @@ export default function GenerateClient({
       <main className="fluxo-filme px-4 sm:px-6 lg:px-10 py-10 mx-auto max-w-5xl" data-um-quadro="" data-fluxo-a-filme={fluxoA ? 'script' : undefined} data-fluxo-filme-etapa={phase === 'options' ? 'comecando' : 'escrevendo'}>
         {fluxoA && <TopoDoFilme passo="Script" />}
         <div className="ff-cortina" role="status" aria-live="polite">
-          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options' }); return (
+          {(() => { const e = cabecalhoDaEtapa({ pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false, escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar }); return (
             <div className="ff-cabeca" style={{ margin: 0 }}>
               <ReguaDoFilme passo={e.passo} />
               <h1 className="ff-titulo">{e.titulo}</h1>
-              <p className="ff-sub">{e.sub}</p>
+              {e.sub && <p className="ff-sub">{e.sub}</p>}
               {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
             </div>
           ) })()}
@@ -15783,11 +15785,11 @@ export default function GenerateClient({
           <div>
             {/* KINEO-STUDIO-NOVO-3011 [dono 30/11] — o cabeçalho de cada etapa no desenho do /create/film. Era "Studio — rendering your film" já na
                 revisão do roteiro (a pessoa achava que já tinha gastado): agora a revisão se chama revisão e diz que nada foi cobrado. */}
-            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title }); if (showGenericFailure && sinalDaFalha?.freeFilmRefused) { const c = freeFilmNoticeCopy(capacityLocale); e.titulo = c.title; e.sub = c.body /* KINEO-AVISO-GRATIS-2212 */ } return (
+            {(() => { const e = cabecalhoDaEtapa({ pronto: phase === 'done', falhou: phase === 'failed', ideia: showStep1, revisao: showScriptPreview, cenas: showBrollPlanning || showVisualDirector, detalhes: showStep2, tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho }); if (showGenericFailure && sinalDaFalha?.freeFilmRefused) { const c = freeFilmNoticeCopy(capacityLocale); e.titulo = c.title; e.sub = c.body /* KINEO-AVISO-GRATIS-2212 */ } return (
               <div className="ff-cabeca" data-fluxo-filme-etapa={e.id}>
                 <ReguaDoFilme passo={e.passo} />
                 <h1 className="ff-titulo">{e.titulo}</h1>
-                <p className="ff-sub">{e.sub}</p>
+                {e.sub && <p className="ff-sub">{e.sub}</p>}
                 {e.semCobranca && <p className="ff-gratis" data-fluxo-filme-sem-cobranca="">✓ {e.semCobranca}</p>}
               </div>
             ) })()}

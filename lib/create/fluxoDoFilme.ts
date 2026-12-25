@@ -63,14 +63,16 @@ export function cabecalhoDaEtapa(s: {
   pronto: boolean; falhou: boolean; ideia: boolean; revisao: boolean; cenas: boolean; detalhes: boolean; escrevendo?: boolean
   /** KINEO-UM-QUADRO-3011 — filmando e pronto: o cabeçalho do cartão é o título do filme (o que a pessoa pediu), não um rótulo. */
   tituloDoFilme?: string | null
+  /** COMECA-SOZINHO-2512 — o filme pode começar sem o clique: o aviso da tela explica, e o alto não promete o contrário. */
+  podeComecarSozinho?: boolean
 }): CabecalhoDaEtapa {
   const filme = (s.tituloDoFilme ?? '').trim().slice(0, 120)
   if (s.pronto) return { id: 'pronto', rotulo: 'Film · Ready', titulo: filme || 'Your film is ready', sub: 'Watch it, download the MP4 or make the next one.', passo: 3, semCobranca: null }
   if (s.falhou) return { id: 'nao_terminou', rotulo: 'Film · Not finished', titulo: "Your film didn't finish", sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }
-  if (s.escrevendo) return { id: 'escrevendo', rotulo: 'Film · Writing', titulo: 'Writing your script', sub: 'Planning every scene of your film. You review the script before anything is made.', passo: 1, semCobranca: SEM_COBRANCA_NA_REVISAO }
+  if (s.escrevendo) return { id: 'escrevendo', rotulo: 'Film · Writing', titulo: 'Writing your script', sub: s.podeComecarSozinho ? '' : 'Planning every scene of your film. You review the script before anything is made.', passo: 1, semCobranca: SEM_COBRANCA_NA_REVISAO }
   if (s.ideia) return { id: 'ideia', rotulo: 'Film · Your idea', titulo: 'Create your film', sub: 'One idea in. A finished film out.', passo: 0, semCobranca: null }
   // a garantia da revisão mora ao lado dos dois botões ("Nothing is charged until you confirm", planoCopy().semCobranca), não no cabeçalho
-  if (s.revisao) return { id: 'revisao', rotulo: 'Film · Script review', titulo: 'Review your script', sub: 'Tap a scene to change it. Nothing is made until you confirm.', passo: 1, semCobranca: null }
+  if (s.revisao) return { id: 'revisao', rotulo: 'Film · Script review', titulo: 'Review your script', sub: s.podeComecarSozinho ? '' : 'Tap a scene to change it. Nothing is made until you confirm.', passo: 1, semCobranca: null }
   if (s.cenas) return { id: 'cenas', rotulo: 'Film · Scenes', titulo: 'Direct your scenes', sub: 'Review every scene before your film is made.', passo: 1, semCobranca: null }
   if (s.detalhes) return { id: 'detalhes', rotulo: 'Film · Details', titulo: 'Pick length and quality', sub: 'Then create your film.', passo: 1, semCobranca: null }
   return { id: 'gerando', rotulo: 'Film · Filming', titulo: filme || 'Making your film', sub: 'If a render fails, the credits for it come back to your account.', passo: 2, semCobranca: null }

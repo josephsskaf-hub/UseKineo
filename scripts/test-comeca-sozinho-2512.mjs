@@ -65,7 +65,7 @@ for (const lingua of Object.keys(PLANO_COPY)) caso(`texto em ${lingua}`, () => {
 
 // 4. a tela liga a regra pelo caminho do clique
 const tela = readFileSync('app/(dashboard)/generate/GenerateClient.tsx', 'utf8').replace(/\r/g, '')
-const bloco = tela.match(/  const comecaSozinho = podeComecarSozinho\(\{[\s\S]*?\n  \}\)\n/)?.[0], acao = tela.match(/  comecarSozinhoRef\.current = \(foraMs\) => \{\n[\s\S]*?\n  \}\n/)?.[0], efeito = tela.match(/  useEffect\(\(\) => \{\n    if \(!comecaSozinho\) return\n[\s\S]*?\n  \}, \[comecaSozinho, filmPlanSource\]\)\n/)?.[0]
+const bloco = tela.match(/  const estadoDoComeco = \{\n[\s\S]*?\n  \}\n  const comecaSozinho = podeComecarSozinho\(estadoDoComeco\)\n/)?.[0], acao = tela.match(/  comecarSozinhoRef\.current = \(foraMs\) => \{\n[\s\S]*?\n  \}\n/)?.[0], efeito = tela.match(/  useEffect\(\(\) => \{\n    if \(!comecaSozinho\) return\n[\s\S]*?\n  \}, \[comecaSozinho, filmPlanSource\]\)\n/)?.[0]
 caso('os três pedaços existem', () => assert(bloco && acao && efeito))
 const js = (t) => ts.transpileModule(t, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
 function naTela(muda = {}, modo = 'on') {
@@ -81,6 +81,19 @@ for (const [nome, muda] of Object.entries({
   'com estrela': { estrelaRef: { current: { paths: ['a'], consent: true } } }, 'desenho': { kidsCartoonId: 'pipa' }, 'sem direito ao grátis': { trialActive: false }, 'outra tela': { showScriptPreview: false }, 'sem o plano na tela, sem o aviso': { showFilmPlan: false }, 'Starter': { isStarter: true }, 'Creator': { isCreator: true }, 'Studio': { isStudio: true },
 })) caso(`na tela, não entra: ${nome}`, () => assert.equal(naTela(muda), false))
 caso('desligada, a tela é a de hoje', () => assert.equal(naTela({}, 'off'), false))
+// 4b. o alto da tela não promete o contrário do aviso: nem na revisão, nem enquanto o roteiro é escrito
+const { cabecalhoDaEtapa } = load('lib/create/fluxoDoFilme.ts')
+const etapa = { pronto: false, falhou: false, ideia: false, revisao: false, cenas: false, detalhes: false }
+for (const [nome, e] of Object.entries({ revisão: { ...etapa, revisao: true }, escrevendo: { ...etapa, escrevendo: true } })) caso(`alto da tela: ${nome}`, () => {
+  assert.match(cabecalhoDaEtapa(e).sub, /before anything is made|until you confirm/)
+  assert.equal(cabecalhoDaEtapa({ ...e, podeComecarSozinho: true }).sub, '')
+})
+caso('as duas telas passam a regra ao alto', () => {
+  assert.equal(tela.split("escrevendo: phase !== 'options', podeComecarSozinho: vaiPoderComecar })").length, 2)
+  assert.equal(tela.split('tituloDoFilme: analysis?.title, podeComecarSozinho: comecaSozinho })').length, 2)
+  assert(tela.includes('const vaiPoderComecar = podeComecarSozinho({ ...estadoDoComeco, naRevisao: true })'))
+  assert.equal(tela.split('<p className="ff-sub">{e.sub}</p>').length, tela.split('{e.sub && <p className="ff-sub">{e.sub}</p>}').length)
+})
 caso('começar = medir e confirmar uma vez', () => {
   const chamadas = [], ref = { current: null }, trava = { current: false }
   const escopo = { comecarSozinhoRef: ref, filmPlanSaveLock: trava, trackEvent: (n, d) => { chamadas.push([n, d]) }, COMECA_SOZINHO_EVENTO: m.COMECA_SOZINHO_EVENTO, aiEngine: 'seedance', mode: 'cinematic_ai', duration: 15, document: { visibilityState: 'hidden' }, handleConfirmScript: async () => { chamadas.push(['confirma']) } }
