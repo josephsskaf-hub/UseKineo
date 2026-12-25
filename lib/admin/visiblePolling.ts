@@ -2,9 +2,10 @@
 export function startVisiblePolling(
   load: (changed?: boolean) => void | Promise<unknown>,
   intervalMs: number,
-  options: { immediate?: boolean; firstFailureRetryMs?: number } = {},
+  options: { immediate?: boolean; firstFailureRetryMs?: number; everyMs?: number } = {},
 ): (() => void) & { refresh: () => void } {
-  const delayMs = Number.isFinite(intervalMs) ? Math.max(60_000, intervalMs) : 60_000
+  // `everyMs` is an explicit opt-in for one light read (who is on the site now). Everything else keeps the floor.
+  const delayMs = options.everyMs ? Math.max(5_000, options.everyMs) : Number.isFinite(intervalMs) ? Math.max(60_000, intervalMs) : 60_000
   let timer: number | null = null
   let stopped = false
   let running = false

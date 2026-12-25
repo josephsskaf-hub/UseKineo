@@ -8,6 +8,7 @@ import {
   ateOndeFoi, diaDe, DIA_MS, estamosCrescendo, fraseDasVendas, maiorPerda, mediaDasNotas, META_NOTA, META_VENDAS_SEMANA, mudou, precisaDeAtencao, quadroDasSemanas, tituloDasVendas,
   type Barra, type Caminho, type Chegada, type Dia, type LinhaDaSemana, type Semana, type SemanaGeral,
 } from '@/lib/admin/painel/contas'
+import Agora, { AGORA_CADA_MS } from './Agora'
 import { GraficoContas, GraficoFilmes, GraficoNota, GraficoPagamento, Rio } from './Graficos'
 import { SESSAO_ENCERRADA, useBloco, type EstadoDoBloco } from './useBloco'
 import './painel.css'
@@ -33,7 +34,7 @@ function Atraso({ bloco }: { bloco: EstadoDoBloco<unknown> }) {
   </p>
 }
 
-const ABAS = [['hoje', 'Hoje'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
+const ABAS = [['hoje', 'Hoje'], ['agora', 'Agora'], ['pessoas', 'Pessoas'], ['filmes', 'Filmes'], ['visitas', 'Visitas'], ['mudancas', 'Mudanças']] as const
 
 function Topo({ lidoEm, atrasado }: { lidoEm: number | null; atrasado: boolean }) {
   const [aba, setAba] = useState('hoje')
@@ -196,6 +197,7 @@ export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
+  const agora = useBloco('agora', AGORA_CADA_MS)
   const [periodo, setPeriodo] = useState(14)
   const [sairam, setSairam] = useState(false)
   const [estreito, setEstreito] = useState(false)
@@ -243,6 +245,13 @@ export default function Painel() {
       </section>
 
       <HojeNoCelular bloco={dias} />
+
+      <section className="pn-bl pn-agora" id="agora" aria-busy={!agora.dados && !agora.falhou}>
+        <h2><i className={agora.falhou ? 'pn-parado' : undefined} aria-hidden="true" />Agora no site</h2>
+        <p className="pn-nota">Sinal nos últimos 5 minutos. Atualiza sozinho a cada 10 segundos.</p>
+        {agora.dados ? <Agora q={agora.dados} /> : !agora.falhou && <div style={{ marginTop: 22 }}><Esqueleto alto={150} /></div>}
+        <Atraso bloco={agora} />
+      </section>
 
       <div className="pn-cresce"><Cartao titulo="Estamos crescendo?" bloco={caminho} esqueleto={210}>{caminho.dados?.semanas && <Crescendo semanas={caminho.dados.semanas} />}</Cartao></div>
 

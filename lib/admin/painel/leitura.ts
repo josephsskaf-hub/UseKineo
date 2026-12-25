@@ -12,12 +12,15 @@ import { emLotes } from '../emLotes'
 import { firstHumanLandings, firstPaidSubscriptions, type Landing } from '../fluxoPaisComprador'
 import { janelasPorDia } from '../fluxoPaisLeitura'
 import { pedeAoBanco } from '../ligacoesNoBanco'
+import { finishedRenders, jobColumns, jobNames, running, type Job } from '../livePeople'
 import { createLiveCache } from '../liveCache'
 import {
   caminhoDaCompra, DIA_MS, diaADia, inicioDaJanela, lerMudancas, limitesDasSemanas, quemChegou, semanasDeCrescimento, semanasGerais, ultimasContas, vendasRecentes, visitasDeQuemCompra, visitaTemPais,
   type Caminho, type Chegada, type Conta, type Dia, type Dinheiro, type Evento, type Filme, type MudancaLida, type Nota, type Pagamento, type Pouso, type SemanaGeral, type Visitas,
 } from './contas'
 import { MUDANCAS } from './mudancas'
+import { montarAgora, RECENTE_MS, type Agora, type AvisoDePagamento, type FilmeAndando, type PerfilAgora, type Sinal } from './agora'
+import { JANELA_EM_VOO_MS } from '@/lib/renders/emVoo0912'
 
 const route = '/api/admin/painel'
 const iso = (quando: number) => new Date(quando).toISOString()
@@ -193,13 +196,46 @@ export async function lerOQueMudou(db: SupabaseClient, agora = Date.now()): Prom
   return { mudancas: lerMudancas(agora, MUDANCAS, notas, eventos, pagos) }
 }
 
+/** Filme sendo feito agora, por conta. Leitura que falha devolve null: a tela mostra um traço, nunca zero. */
+async function filmesAndando(db: SupabaseClient, agora: number): Promise<Map<string, FilmeAndando> | null> {
+  try {
+    const { data } = await readAll<Job>(() => db.from('events').select(jobColumns).in('name', jobNames).not('user_id', 'is', null)
+      .gte('created_at', iso(agora - JANELA_EM_VOO_MS)).lte('created_at', iso(agora)).order('created_at', { ascending: false }) as never, { route, table: 'events' })
+    const pedidos = data ?? [], prontos = await finishedRenders(db, pedidos, iso(agora))
+    return new Map([...new Set(pedidos.map(p => p.user_id))].flatMap(id => {
+      const [filme] = running(pedidos.filter(p => p.user_id === id), prontos)
+      return filme ? [[id, { titulo: filme.title, segundos: filme.seconds, etapa: filme.stage === 'Montagem' ? 'montagem' : 'cenas', desde: filme.at }] as const] : []
+    }))
+  } catch { return null }
+}
+
+/** Quem está no site agora e quem passou na última meia hora. Os e-mails ficam só na resposta: nada disto vai para o navegador guardar. */
+export async function lerAgora(db: SupabaseClient, agora = Date.now()): Promise<Agora> {
+  const de = iso(agora - RECENTE_MS), ate = iso(agora)
+  const [sinais, avisos, filmes] = await Promise.all([
+    readAll<Sinal>(() => db.from('events')
+      .select('id,user_id,session_id,name,path,created_at,doc:metadata->>visit_document,country:metadata->>country,source:metadata->>source,referrer_host:metadata->>referrer_host,utm_source:metadata->>utm_source')
+      .eq('metadata->>is_bot', 'false').gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+    readAll<AvisoDePagamento>(() => db.from('events')
+      .select('id,user_id,session_id,name,created_at,tier:metadata->>tier,film_complete_id:metadata->>film_complete_id,ua_class:metadata->>ua_class,prefetch:metadata->>prefetch')
+      .in('name', ['checkout_started', 'checkout_cancelled', 'payment_success']).gte('created_at', de).lte('created_at', ate), { route, table: 'events' }),
+    filmesAndando(db, agora),
+  ])
+  const ids = [...new Set([...(sinais.data ?? []), ...(avisos.data ?? [])].flatMap(l => (l.user_id ? [l.user_id] : [])).concat([...(filmes?.keys() ?? [])]))]
+  const lidos = await emLotes(emCem(ids), 2, lote => readAll<{ id: string; email: string | null; plan: string | null; created_at: string; signup_country: string | null; last_country: string | null }>(() => db.from('profiles')
+    .select('id,email,plan,created_at,signup_country,last_country').in('id', lote), { route, table: 'profiles' }))
+  const perfis: PerfilAgora[] = lidos.flatMap(l => l.data ?? []).flatMap(p => (p.email && !isInternalEmail(p.email)
+    ? [{ id: p.id, email: p.email, created_at: p.created_at, pais: p.last_country || p.signup_country, assinante: isPayingPlan(p.plan) }] : []))
+  return montarAgora(agora, { sinais: sinais.data ?? [], avisos: avisos.data ?? [], perfis, filmes })
+}
+
 export type Blocos = {
   dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
-  semanas: { gerais: SemanaGeral[] }
+  semanas: { gerais: SemanaGeral[] }; agora: Agora
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
-  semanas: db => lerSemanas(db),
+  semanas: db => lerSemanas(db), agora: db => lerAgora(db),
 }

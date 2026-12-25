@@ -10,16 +10,17 @@ const GUARDA_MS = 3 * 86_400_000
 const chave = (nome: string) => 'kineo:painel:1:' + nome
 export const SESSAO_ENCERRADA = 'kineo:painel-sessao'
 
-// Só somas ficam no navegador. A lista de pessoas não é guardada.
+// Só somas ficam no navegador. Lista de pessoas não é guardada.
+const COM_PESSOAS: NomeDoBloco[] = ['pessoas', 'agora']
 function guardado<T>(nome: NomeDoBloco): Leitura<T> | null {
-  if (nome === 'pessoas') return null
+  if (COM_PESSOAS.includes(nome)) return null
   try {
     const lido = JSON.parse(localStorage.getItem(chave(nome)) ?? 'null') as Leitura<T> | null
     return lido && lido.dados && Number.isFinite(lido.lidoEm) && Date.now() - lido.lidoEm < GUARDA_MS ? lido : null
   } catch { return null }
 }
 function guardar(nome: NomeDoBloco, leitura: unknown) {
-  if (nome === 'pessoas') return
+  if (COM_PESSOAS.includes(nome)) return
   try { localStorage.setItem(chave(nome), JSON.stringify(leitura)) } catch { /* navegador sem espaço: segue sem guardar */ }
 }
 export function esquecerTudo() {
@@ -28,7 +29,7 @@ export function esquecerTudo() {
 
 export type EstadoDoBloco<T> = { dados: T | null; lidoEm: number | null; falhou: boolean; tentar: () => void }
 
-export function useBloco<B extends NomeDoBloco>(nome: B): EstadoDoBloco<Blocos[B]> {
+export function useBloco<B extends NomeDoBloco>(nome: B, cadaMs?: number): EstadoDoBloco<Blocos[B]> {
   const [leitura, setLeitura] = useState<Leitura<Blocos[B]> | null>(null)
   const [falhou, setFalhou] = useState(false)
   // Quem chega no meio de uma leitura espera a mesma: assim a falha dela também conta e a nova tentativa sai em 5 s.
@@ -61,8 +62,8 @@ export function useBloco<B extends NomeDoBloco>(nome: B): EstadoDoBloco<Blocos[B
   }, [umaLeitura])
   useEffect(() => {
     setLeitura(atual => atual ?? guardado<Blocos[B]>(nome))
-    return startVisiblePolling(ler, 60_000, { firstFailureRetryMs: 5_000 })
-  }, [ler, nome])
+    return startVisiblePolling(ler, 60_000, { firstFailureRetryMs: 5_000, everyMs: cadaMs })
+  }, [ler, nome, cadaMs])
   const tentar = useCallback(() => { void ler().catch(() => undefined) }, [ler])
   return { dados: leitura?.dados ?? null, lidoEm: leitura?.lidoEm ?? null, falhou, tentar }
 }

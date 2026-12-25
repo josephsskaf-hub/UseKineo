@@ -1,4 +1,4 @@
-// KINEO-ADMIN-NOVO-2312 — um bloco da tela /admin por pedido: dinheiro, caminho, dias, visitas, pessoas, mudancas ou semanas.
+// KINEO-ADMIN-NOVO-2312 — um bloco da tela /admin por pedido: dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas ou agora.
 // A porta vem antes de qualquer leitura, em todo pedido. Um bloco que falha responde a última leitura boa, com a hora dela.
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -12,7 +12,8 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const guardados = new Map(Object.keys(LEITORES).map(nome => [nome, comUltimoBom<unknown>()]))
+// Quem está no site muda o tempo todo: essa cópia dura 5 segundos. As outras, um minuto.
+const guardados = new Map(Object.keys(LEITORES).map(nome => [nome, comUltimoBom<unknown>(nome === 'agora' ? 5_000 : undefined)]))
 
 export async function GET(_request: Request, { params }: { params: { bloco: string } }) {
   const { data: { user } } = await createClient().auth.getUser()

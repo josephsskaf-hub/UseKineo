@@ -1,0 +1,155 @@
+// KINEO-ADMIN-AGORA-2512 — quem está no site agora: em que tela, fazendo o quê, e quem abriu o pagamento.
+// Pedido do Joseph em 25/12/2026. Módulo puro: recebe linhas, devolve o quadro. Quem lê o banco é leitura.ts.
+// Presença é sinal do navegador (is_bot=false). A página do cartão é da Stripe, fora do site: lá só se sabe que a pessoa
+// abriu o pagamento, e a tela diz isso.
+import { ehPousoFrioCadastro } from '@/lib/pousoFrioCadastro'
+import { visitPage } from '@/lib/visitPage'
+import { ehOferta, ehPagamentoAberto, nomeDoPais } from './contas'
+
+const MIN = 60_000
+export const ONLINE_MS = 5 * MIN
+export const RECENTE_MS = 30 * MIN
+
+export type Sinal = {
+  user_id: string | null; session_id: string | null; name: string; path: string | null; created_at: string
+  doc?: string | null; country?: string | null; source?: string | null; referrer_host?: string | null; utm_source?: string | null
+}
+export type AvisoDePagamento = {
+  id: string; user_id: string | null; session_id: string | null; name: string; created_at: string
+  tier?: string | null; film_complete_id?: string | null; ua_class?: string | null; prefetch?: string | null
+}
+export type PerfilAgora = { id: string; email: string; created_at: string; pais: string | null; assinante: boolean }
+export type FilmeAndando = { titulo: string; segundos: number | null; etapa: 'cenas' | 'montagem'; desde: number }
+export type PagamentoAgora = { estado: 'aberto' | 'voltou' | 'pagou'; em: number; plano: string | null }
+export type PessoaAgora = {
+  id: string; email: string; pais: string; assinante: boolean; nova: boolean
+  online: boolean; oculta: boolean; sinal: number | null; tela: string | null
+  fez: { frase: string; em: number } | null; filme: FilmeAndando | null; pagamento: PagamentoAgora | null
+}
+export type Agora = {
+  em: number; contas: number; visitantes: number; pagando: number; filmes: number | null
+  telas: { nome: string; n: number }[]; pessoas: PessoaAgora[]
+  /** Quem abriu o pagamento sem ter conta. */
+  semConta: (PagamentoAgora & { pais: string })[]
+}
+
+const TELAS: Record<string, string> = {
+  '/': 'Início', '/create': 'Criar', '/create/film': 'Criar filme', '/create/cartoon': 'Criar Cartoon', '/create/image': 'Criar imagem',
+  '/create/clip': 'Criar clipe', '/create/ads': 'Criar anúncio', '/studio': 'Studio', '/studio/create': 'Roteiro e gravação',
+  '/studio/previa': 'Prévia da cena', '/studio/film-ready': 'Filme pronto', '/library': 'Biblioteca', '/history': 'Biblioteca',
+  '/my-videos': 'Biblioteca', '/dashboard': 'Biblioteca', '/pricing': 'Planos', '/account': 'Conta', '/signup': 'Cadastro', '/login': 'Entrada',
+  '/affiliate': 'Afiliados', '/partners': 'Afiliados', '/checkout/cancelled': 'Voltou do pagamento', '/checkout/cancel': 'Voltou do pagamento',
+  '/checkout/success': 'Pagamento feito', '/business': 'Empresas', '/install': 'Instalar o app', '/chatgpt': 'Kineo no ChatGPT', '/kineo-in-claude': 'Kineo no Claude',
+  '/…': 'Outra página',
+}
+/** Nome da tela em português. Página pública que não está na lista entra junto, sem mostrar endereço. */
+export function nomeDaTela(path: string | null | undefined): string {
+  if (!path) return 'Outra página'
+  const limpo = path.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/'
+  if (Object.hasOwn(TELAS, limpo)) return TELAS[limpo]
+  return /^\/(v|watch)\//.test(limpo) ? 'Filme compartilhado' : 'Páginas de busca'
+}
+
+// Só o que a pessoa fez ou viu de verdade. Evento que o site dispara sozinho não vira frase.
+const FEZ: Record<string, string> = {
+  mrr_idea_entered: 'Escreveu a ideia', create_example_clicked: 'Escolheu um exemplo',
+  mrr_generate_clicked: 'Pediu o filme', studio_simple_generate_clicked: 'Pediu o filme', analyze_idea_clicked: 'Pediu o roteiro',
+  film_plan_shown: 'Viu as cenas antes de gravar', film_plan_edit: 'Mudou as cenas', film_plan_confirmed: 'Aprovou as cenas', generate_started: 'Mandou gravar',
+  generation_failed_screen_shown: 'Viu a tela de falha', render_wait_abandoned: 'Saiu durante a espera do filme',
+  video_ready_viewed: 'Viu o filme pronto', film15_free_film_watched: 'Assistiu ao filme', video_downloaded: 'Baixou o filme',
+  next_episode_button_clicked: 'Pediu o próximo episódio', region_paid_only_preview_clicked: 'Pediu a prévia de uma cena', image_result_seen: 'Recebeu uma imagem',
+  pricing_view: 'Olhou os planos', kids_cartoon_plans_viewed: 'Olhou os planos', upgrade_modal_opened: 'Abriu os planos', pricing_plan_selected: 'Escolheu um plano',
+  checkout_cta_clicked: 'Tocou em comprar', kids_cartoon_checkout_clicked: 'Tocou em comprar', affiliate_apply_succeeded: 'Entrou nos afiliados',
+}
+const fraseDe = (nome: string) => (Object.hasOwn(FEZ, nome) ? FEZ[nome] : ehOferta(nome) ? 'Viu uma oferta' : null)
+
+const PLANOS: Record<string, string> = { starter: 'Starter', basic: 'Creator', creator: 'Creator', pro: 'Studio', studio: 'Studio' }
+const planoDe = (a: AvisoDePagamento) => (a.film_complete_id ? 'Filme completo' : PLANOS[a.tier ?? ''] ?? null)
+
+const ESCONDEU = 'visit_tab_hidden'
+const DA_ABA = new Set(['visit_page_seen', 'visit_active_heartbeat', ESCONDEU])
+const FORA = /^\/(?:admin|api|auth|_next)(?:\/|$)/
+const ms = (quando: string) => Date.parse(quando)
+const maisNovo = <T extends { created_at: string }>(a: T, b: T) => ms(b.created_at) - ms(a.created_at)
+
+function porChave<T>(linhas: T[], chave: (l: T) => string | null): Map<string, T[]> {
+  const grupos = new Map<string, T[]>()
+  for (const l of linhas) { const c = chave(l); if (c) grupos.set(c, [...(grupos.get(c) ?? []), l]) }
+  return grupos
+}
+
+/** A tela do sinal mais novo. O sinal de aba esconde o endereço de telas fora da lista ("/…"): aí vale o evento da própria tela. */
+function telaDe(sinais: Sinal[]): string | null {
+  const atual = sinais.find(s => s.name !== ESCONDEU) ?? sinais[0]
+  if (!atual) return null
+  if (atual.path !== '/…') return nomeDaTela(atual.path)
+  return nomeDaTela(sinais.find(s => s.session_id === atual.session_id && s.path !== '/…' && visitPage(s.path) === '/…')?.path ?? '/…')
+}
+
+export function montarAgora(agora: number, dados: {
+  sinais: Sinal[]; avisos: AvisoDePagamento[]; perfis: PerfilAgora[]; filmes: Map<string, FilmeAndando> | null
+}): Agora {
+  const perfis = new Map(dados.perfis.map(p => [p.id, p]))
+  const noPrazo = (l: { created_at: string }) => { const t = ms(l.created_at); return t <= agora && t >= agora - RECENTE_MS }
+  const sinais = dados.sinais.filter(s => s.session_id && s.path && !FORA.test(s.path) && noPrazo(s)).sort(maisNovo)
+  const avisos = dados.avisos.filter(noPrazo).sort(maisNovo)
+  // Conta da casa, ou sem perfil: some junto com a navegação dela sem login.
+  const deFora = new Set([...sinais, ...avisos].flatMap(l => (l.user_id && !perfis.has(l.user_id) && l.session_id ? [l.session_id] : [])))
+  const comConta = new Set(sinais.flatMap(s => (s.user_id ? [s.session_id] : [])))
+  const daConta = porChave(sinais, s => s.user_id), telas = new Map<string, number>()
+  const soma = (nome: string | null) => { if (nome) telas.set(nome, (telas.get(nome) ?? 0) + 1) }
+
+  // ── pagamento: a abertura mais nova de cada pessoa e o que veio depois dela ──
+  const quem = (a: AvisoDePagamento) => a.user_id ?? (a.session_id ? 's:' + a.session_id : 'a:' + a.id)
+  const pagamentos = new Map<string, PagamentoAgora & { sessao: string | null }>()
+  for (const [chave, lista] of porChave(avisos.filter(a => !(a.user_id ? !perfis.has(a.user_id) : deFora.has(a.session_id ?? ''))), quem)) {
+    const abriu = lista.find(ehPagamentoAberto), pagou = lista.find(a => a.name === 'payment_success'), base = abriu ?? pagou
+    if (!base) continue
+    const voltou = lista.find(a => a.name === 'checkout_cancelled' && ms(a.created_at) >= ms(base.created_at))
+    const estado = pagou ? 'pagou' : voltou ? 'voltou' : 'aberto'
+    pagamentos.set(chave, { estado, em: ms((pagou ?? voltou ?? base).created_at), plano: planoDe(base), sessao: base.session_id })
+  }
+
+  const pessoas: PessoaAgora[] = dados.perfis.flatMap(p => {
+    const seus = daConta.get(p.id) ?? [], filme = dados.filmes?.get(p.id) ?? null, aberto = pagamentos.get(p.id)
+    if (!seus.length && !filme && !aberto) return []
+    // O último sinal de cada aba diz se ela está à vista. Basta uma à vista.
+    const abas = new Map<string, string>()
+    for (const s of seus) if (DA_ABA.has(s.name) && s.doc && !abas.has(s.doc)) abas.set(s.doc, s.name)
+    const oculta = abas.size > 0 && [...abas.values()].every(nome => nome === ESCONDEU)
+    const sinal = seus.length ? ms(seus[0].created_at) : null
+    const fez = seus.find(s => fraseDe(s.name))
+    return [{
+      id: p.id, email: p.email, pais: nomeDoPais(p.pais ?? seus.find(s => s.country)?.country), assinante: p.assinante, nova: agora - ms(p.created_at) < 24 * 60 * MIN,
+      online: sinal !== null && !oculta && sinal >= agora - ONLINE_MS, oculta, sinal, tela: telaDe(seus),
+      fez: fez ? { frase: fraseDe(fez.name)!, em: ms(fez.created_at) } : null, filme,
+      pagamento: aberto ? { estado: aberto.estado, em: aberto.em, plano: aberto.plano } : null,
+    }]
+  })
+  const peso = (p: PessoaAgora) => (p.pagamento && p.pagamento.estado !== 'voltou' ? 4 : 0) + (p.filme ? 2 : 0) + (p.online ? 1 : 0)
+  pessoas.sort((a, b) => peso(b) - peso(a) || (b.sinal ?? 0) - (a.sinal ?? 0))
+  for (const p of pessoas) if (p.online) soma(p.tela)
+
+  let visitantes = 0
+  for (const [sessao, seus] of porChave(sinais.filter(s => !s.user_id), s => s.session_id)) {
+    if (comConta.has(sessao) || deFora.has(sessao) || ms(seus[0].created_at) < agora - ONLINE_MS) continue
+    // Robô que cai direto no cadastro sem origem: a mesma regra das visitas do painel.
+    if (seus.some(s => s.name === 'landing_session_started' && ehPousoFrioCadastro(s.path, { source: s.source, referrer_host: s.referrer_host, utm_source: s.utm_source }))) continue
+    visitantes++
+    soma(telaDe(seus))
+  }
+
+  const semConta = [...pagamentos].filter(([chave]) => !perfis.has(chave)).map(([, { sessao, ...p }]) => ({ ...p, pais: nomeDoPais(sinais.find(s => s.session_id === sessao && s.country)?.country) }))
+    .sort((a, b) => b.em - a.em)
+  return {
+    em: agora, contas: pessoas.filter(p => p.online).length, visitantes, semConta, pessoas,
+    pagando: [...pagamentos.values()].filter(p => p.estado === 'aberto').length,
+    filmes: dados.filmes ? pessoas.filter(p => p.filme).length : null,
+    telas: [...telas].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')),
+  }
+}
+
+export function haQuanto(de: number, agora: number): string {
+  const min = Math.floor(Math.max(0, agora - de) / MIN)
+  return min < 1 ? 'agora' : min < 60 ? `há ${min} min` : `há ${Math.floor(min / 60)} h`
+}

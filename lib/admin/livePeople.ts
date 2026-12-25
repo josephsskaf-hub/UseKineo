@@ -14,12 +14,14 @@ const cinematic = 'cinematic_submission_claim'
 const compose = 'compose_submission_claim'
 const opened = 'generation_attempt_opened'
 const failed = 'generation_stage_error'
+export const jobNames = [compose, cinematic, opened, failed]
+export const jobColumns = 'user_id,session_id,created_at,path,name,status:metadata->>status,generation:metadata->>generation_id,render:metadata->>render_id,topic:metadata->>topic,hint:metadata->>topic_hint,duration:metadata->>duration,dry:metadata->>dry_run,rejection:metadata->quality_rejection,retry:metadata->scene_retry,terminal:metadata->>terminal'
 type Signal = {
   user_id: string; session_id: string; name: string; path: string; created_at: string
   is_bot: string; doc: string
 }
 type Profile = { id: string; email: string; signup_country: string | null; last_country: string | null }
-type Job = {
+export type Job = {
   user_id: string; session_id: string; created_at: string; path: string; name: string
   status?: string; render?: string; generation?: string; topic?: string; hint?: string
   duration?: string; dry?: string; rejection?: boolean; retry?: boolean; terminal?: string
@@ -29,7 +31,7 @@ type Video = {
   render_id: string | null; video_url: string | null; final_video_url: string | null; created_at: string
 }
 type Clip = { title: string; seconds: number | null; at: number }
-type Work = Clip & { stage: 'Cenas' | 'Montagem' }
+export type Work = Clip & { stage: 'Cenas' | 'Montagem' }
 type Grade = { score: number; source: 'Gemini' | 'Claude' }
 export type LivePerson = {
   id: string; email: string; country: string | null; page: string; hidden: boolean; signal: number
@@ -72,7 +74,7 @@ function clip(title: unknown, duration: unknown, at: string): Clip {
 
 // Use the same generation identities and lifecycle as /api/renders/in-flight.
 // Never infer that a failure belongs to an attempt just because the user has one.
-function running(jobs: Job[], finished: Set<string>): Work[] {
+export function running(jobs: Job[], finished: Set<string>): Work[] {
   const claims = jobs.filter(j => j.session_id && (!j.generation || j.generation === j.session_id))
   const cuts = claims.filter(j => j.name === compose && j.path === '/api/compose')
   const scenes = claims.filter(j => j.name === cinematic && j.path === '/api/generate-video-cinematic')
@@ -162,6 +164,14 @@ async function reviewed(db: Db, films: Video[]) {
   }))
 }
 
+export async function finishedRenders(db: Db, jobs: Job[], until: string): Promise<Set<string>> {
+  const renders = jobs.flatMap(j => j.name === compose && j.render ? [j.render] : [])
+  const settled = await readFilmBatches(renders, async batch => (await readAll<{ user_id: string; render_id: string }>(() =>
+    db.from('videos').select('user_id,render_id').in('render_id', batch).lte('created_at', until) as never,
+  { route, table: 'videos' })).data ?? [])
+  return new Set(settled.map(v => v.user_id + '/' + v.render_id))
+}
+
 export async function readLivePeople(db: Db, at: number): Promise<LiveSnapshot> {
   const until = new Date(at).toISOString()
   const signals = await readAll<Signal>(() => db.from('events')
@@ -187,17 +197,12 @@ export async function readLivePeople(db: Db, at: number): Promise<LiveSnapshot> 
       }]))
     }).catch(() => { unavailable.videos = true; return null }),
     readFilmBatches(ids, async batch => (await readAll<Job>(() => db.from('events')
-      .select('user_id,session_id,created_at,path,name,status:metadata->>status,generation:metadata->>generation_id,render:metadata->>render_id,topic:metadata->>topic,hint:metadata->>topic_hint,duration:metadata->>duration,dry:metadata->>dry_run,rejection:metadata->quality_rejection,retry:metadata->scene_retry,terminal:metadata->>terminal')
-      .in('name', [compose, cinematic, opened, failed]).in('user_id', batch)
+      .select(jobColumns)
+      .in('name', jobNames).in('user_id', batch)
       .gte('created_at', new Date(at - JANELA_EM_VOO_MS).toISOString()).lte('created_at', until)
       .order('created_at', { ascending: false }) as never, { route, table: 'events' })).data ?? []).then(async jobs => {
       // Delivery of A must not cancel a concurrent B from the same account.
-      const renders = jobs.flatMap(j => j.name === compose && j.render ? [j.render] : [])
-      const settled = await readFilmBatches(renders, async batch => (await readAll<{ user_id: string; render_id: string }>(() =>
-        db.from('videos').select('user_id,render_id').in('render_id', batch).lte('created_at', until) as never,
-      { route, table: 'videos' })).data ?? [])
-      const finished = new Set(settled.map(v => v.user_id + '/' + v.render_id))
-      return { jobs, finished }
+      return { jobs, finished: await finishedRenders(db, jobs, until) }
     }).catch(() => { unavailable.work = true; return null }),
   ])
   const people: LivePerson[] = profiles.map(p => {
