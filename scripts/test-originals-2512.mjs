@@ -179,7 +179,7 @@ async function check(overrides = {}) {
   const { loadInterfaceDictionary } = load('lib/ui/interfaceDictionaries')
   for (const code of LANGUAGES) {
     const dict = await loadInterfaceDictionary(code)
-    const L = loader(stubs({ ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }), overrides)
+    const L = loader(stubs({ ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva: loader({}, overrides)('lib/ui/interfaceReserva').RESERVA } : v } }), overrides)
     for (const [kind] of TABS) for (const path of ['1', '2', '3']) {
       const said = text(page({ story: kind, path }, L))
       for (const en of phrases(page({ story: kind, path }))) assert.ok(!said.includes(en), `still in English in ${code}: ${en}`)

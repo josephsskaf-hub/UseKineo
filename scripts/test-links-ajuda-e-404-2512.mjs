@@ -38,7 +38,7 @@ async function check(overrides = {}) {
   const { loadInterfaceDictionary } = load('lib/ui/interfaceDictionaries'), { menuLanguages } = load('lib/ui/interfaceLanguage')
   const page = async (file, props, code) => {
     const dict = code === 'en' ? null : await loadInterfaceDictionary(code)
-    const react = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict } : v } }
+    const react = { ...React, useContext: c => { const v = React.useContext(c); return v && 'choose' in v ? { ...v, language: code, dict, reserva: loader({}, overrides)('lib/ui/interfaceReserva').RESERVA } : v } }
     return renderToStaticMarkup(h(loader({ ...stubs, react }, overrides)(file).default, props))
   }
   const { MONEY_BACK_GUARANTEE } = load('lib/checkoutPricing')
