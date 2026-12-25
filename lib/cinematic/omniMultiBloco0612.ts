@@ -12,6 +12,7 @@ import { directAfterOpening, directNarratedShots, directReturningAction, holdCon
 import { recurringTraits, blockMemory, memoryForShots, photoContinuity, propMemory, DETAIL_MEMORY_1312, namedCastMemory, namedWardrobe } from './visualMemory'
 import { cameraNotes, matchMovement } from './actionFraming'
 import { crossingScene, reconcileShots } from './omni15Continuity'
+import { comPessoasNoFilme2512, type PessoaSemFicha2512 } from './terceiraPessoa2512' // KINEO-TERCEIRA-PESSOA-2512
 import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epocaPorCena2512' // KINEO-EPOCA-POR-CENA-2512
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
@@ -125,6 +126,8 @@ export interface CenaParaBlocoOmni0612 {
   partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
+  /** KINEO-TERCEIRA-PESSOA-2512 — quem a história tem e ficou sem ficha (a mesma lista em toda cena). */
+  pessoas?: readonly PessoaSemFicha2512[]
 }
 
 export interface ReferenciaOmni0612 {
@@ -1073,6 +1076,7 @@ export function montarBlocosOmni0612(args: {
         }
       }
     }
+    if (cenasOriginais[0]?.pessoas?.length) { const p = comPessoasNoFilme2512(promptBloco, cenasOriginais[0].pessoas); if (p.length <= OMNI_PROMPT_MAX_CHARS) promptBloco = p } // KINEO-TERCEIRA-PESSOA-2512 — no cabeçalho do bloco: nenhum plano muda
     const model = refs.length > 0 ? GEMINI_OMNI_REF_MODEL_0212 : stillInicial ? GEMINI_OMNI_I2V_MODEL : GEMINI_OMNI_T2V_MODEL
     const input: Record<string, unknown> = refs.length > 0
       ? { prompt: promptBloco, image_urls: refs.map((r) => r.url.trim()), aspect_ratio: aspect, resolution: '720p', duration: duracao }
