@@ -4,6 +4,7 @@ import { UNAVAILABLE_ENGINE_KEYS } from '@/lib/engineLaunch' // KINEO-MOTORES-SA
 import { writeServerEvent } from '@/lib/serverEvents'
 import { clientIp, handoffPublicOrigin } from '@/lib/gptHandoffStore'
 import { createConnectorHandoff } from '@/lib/mcp/connectorHandoff'
+import { connectorFacts } from '@/lib/mcp/connectorFacts2512' // CONNECTOR-FACTS-2512
 import {
   JSONRPC_INVALID_REQUEST,
   JSONRPC_PARSE_ERROR,
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
   const viaAnthropic = isAnthropicEgressIp(ip)
   const origin = handoffPublicOrigin(req.nextUrl.origin)
   const deps: McpDeps = {
-    facts: () => getKineoFacts() as unknown as Record<string, unknown>,
+    facts: () => connectorFacts(getKineoFacts() as unknown as Record<string, unknown>, Date.now()), // CONNECTOR-FACTS-2512 — lista fechada, com a data e a oferta de agora
     createHandoff: (args) => createConnectorHandoff(args, { ip, userAgent: req.headers.get('user-agent'), origin }),
     pausedEngines: UNAVAILABLE_ENGINE_KEYS,
   }
