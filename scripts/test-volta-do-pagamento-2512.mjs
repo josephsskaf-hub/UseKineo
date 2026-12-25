@@ -61,17 +61,17 @@ async function suite(troca = {}) {
   // 1. a volta mostra a mesma oferta, do mesmo filme, com o preço do primeiro mês desta conta; o filme grátis segue à mão, sem disputar o botão
   let r = pagina(f, { estado: base })
   assert.equal(r.cartoes.length, 1); assert.deepEqual(r.cartoes[0], { videoId: FILME, actor: DONO, umaOferta: true, freeFilmSeconds: 15.4, depoisDoPagamento: true })
-  assert.match(r.html, /<h1[^>]*>Nothing was charged\. Your story is saved\.<\/h1>/); assert.ok(r.html.indexOf('data-cartao') < r.html.indexOf('Only want this one film?')); assert.ok(r.html.indexOf('Only want this one film?') < r.html.indexOf('Download my free film'))
+  assert.match(r.html, /<h1[^>]*>Your story is saved\.<\/h1>/); assert.ok(r.html.indexOf('data-cartao') < r.html.indexOf('Only want this one film?')); assert.ok(r.html.indexOf('Only want this one film?') < r.html.indexOf('Download my free film'))
   assert.doesNotMatch(r.html, /Your film is saved|<video|Continue with/); assert.match(r.html, /href="\/library"/); assert.match(r.html, /mailto:support@usekineo\.com/)
   assert.match(r.html, /<a href="\/pricing\?from=post_film&amp;intent_campaign=film15_after_payment#plans"[^>]*>View plans<\/a>/) // quem quer comparar antes de decidir acha os planos: é de lá que vem a maior parte de quem paga
-  assert.match(pagina(f, { estado: base, lingua: 'de' }).html, /lang="de" dir="ltr"[\s\S]*Es wurde nichts abgebucht/); assert.match(pagina(f, { estado: base, lingua: 'ar' }).html, /lang="ar" dir="rtl"/)
+  assert.match(pagina(f, { estado: base, lingua: 'de' }).html, /lang="de" dir="ltr"[\s\S]*Deine Geschichte ist gespeichert/); assert.match(pagina(f, { estado: base, lingua: 'ar' }).html, /lang="ar" dir="rtl"/)
   // 2. sem a conta, sem o filme, no teste antigo do Creator ou fora da volta: a tela de antes, inteira
   for (const [estado, busca] of [[{ ...base, actor: undefined }], [{ ...base, sourceVideoId: undefined }], [base, `intent=${PEDIDO}&cancelled=1&offer=${puro('lib/growth/filmComplete.ts').FILM_READY_CREATOR_VERSION}`]]) { r = pagina(f, { estado, busca }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Your film is saved/); assert.match(r.html, /Continue with/) }
-  r = pagina(f, { estado: base, busca: `intent=${PEDIDO}` }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Confirming your payment/); assert.doesNotMatch(r.html, /Nothing was charged/)
-  for (const state of ['processing', 'completed', 'failed', 'starting', 'waiting_entitlement']) { r = pagina(f, { estado: { ...base, state, videoUrl: 'https://x.supabase.co/g.mp4' } }); assert.equal(r.cartoes.length, 0, state); assert.doesNotMatch(r.html, /Nothing was charged/, state) }
+  r = pagina(f, { estado: base, busca: `intent=${PEDIDO}` }); assert.equal(r.cartoes.length, 0); assert.match(r.html, /Confirming your payment/); assert.doesNotMatch(r.html, /data-volta/)
+  for (const state of ['processing', 'completed', 'failed', 'starting', 'waiting_entitlement']) { r = pagina(f, { estado: { ...base, state, videoUrl: 'https://x.supabase.co/g.mp4' } }); assert.equal(r.cartoes.length, 0, state); assert.doesNotMatch(r.html, /data-volta/, state) }
   // 3. o servidor só diz à própria pessoa quem ela é e quanto dura o filme dela, e só antes de pagar
   let s = await estadoDoServidor(f); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME, actor: DONO, sourceSeconds: 15.4 }); assert.deepEqual(s.pedidos, [{ tabela: 'videos', eq: { id: FILME, user_id: DONO }, select: 'duration' }, { tabela: 'profiles', eq: { id: DONO }, select: 'plan, has_paid' }])
-  // quem já paga (ou cuja conta não se leu) nunca vê "nada foi cobrado": a tela de antes
+  // quem já paga (ou cuja conta não se leu) nunca vê o convite a pagar de novo: a tela de antes
   for (const conta of [{ plan: 'starter', has_paid: true }, { plan: 'free', has_paid: true }, { plan: 'pro', has_paid: false }, { plan: null, has_paid: null }, null]) { s = await estadoDoServidor(f, { conta }); assert.deepEqual(s.corpo, { state: 'awaiting_payment', intentId: PEDIDO, sourceVideoId: FILME }, JSON.stringify(conta)) }
   assert.equal((await estadoDoServidor(f, { duration: null })).corpo.sourceSeconds, null); assert.equal((await estadoDoServidor(f, { duration: 0 })).corpo.sourceSeconds, null)
   for (const status of ['processing', 'completed', 'failed']) { s = await estadoDoServidor(f, { status }); assert.deepEqual(s.corpo, { state: status, intentId: PEDIDO, sourceVideoId: FILME }); assert.equal(s.pedidos.length, 0) }
@@ -83,7 +83,7 @@ async function suite(troca = {}) {
   assert.match(f(FAIXA).match(/const HIDDEN_PATHS = \[[\s\S]*?\n\]/)[0], /\n {2}'\/film-complete',\n/); const saida = modulo(f(SAIDA), {}); assert.equal(saida.telaDeRetorno('/film-complete'), false); for (const p of ['/', '/pricing', '/studio/create', '/library']) assert.equal(saida.telaDeRetorno(p), true, p)
   // 6. as 16 línguas têm as três frases, sem preço nem prazo escrito à mão
   const { voltaCopy } = modulo(f(TEXTO), {}), en = voltaCopy('en'), linguas = puro('lib/ui/interfaceLanguage.ts').INTERFACE_LANGUAGES ?? ['en', 'pt', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ru', 'uk', 'ar', 'ur', 'hi', 'id', 'vi']
-  for (const l of linguas.map((x) => (typeof x === 'string' ? x : x.code ?? x.value ?? x.id))) { const t = voltaCopy(l); assert.doesNotMatch(voltaCopy('en').only, /keep|yours/i); for (const k of ['title', 'only', 'download']) { assert.ok(t[k] && t[k].length > 8, l + ' ' + k); if (l !== 'en') assert.notEqual(t[k], en[k], l + ' ' + k); assert.doesNotMatch(t[k], /[$€£]|\d|[—]/, l + ' ' + k) } }
+  for (const l of linguas.map((x) => (typeof x === 'string' ? x : x.code ?? x.value ?? x.id))) { const t = voltaCopy(l); assert.doesNotMatch(voltaCopy('en').only, /keep|yours/i); assert.doesNotMatch(voltaCopy('en').title, /charg|paid|pay/i); for (const k of ['title', 'only', 'download']) { assert.ok(t[k] && t[k].length > 8, l + ' ' + k); if (l !== 'en') assert.notEqual(t[k], en[k], l + ' ' + k); assert.doesNotMatch(t[k], /[$€£]|\d|[—]/, l + ' ' + k) } }
   assert.equal(voltaCopy('xx').title, en.title)
 }
 await suite()
@@ -102,7 +102,7 @@ const MUTANTES = [
   muda(CARTAO, 'continuation: continuacaoAgora.current, ...volta,', 'continuation: continuacaoAgora.current,'),
   muda(CARTAO, 'continuation: continuacao.state, ...volta,', 'continuation: continuacao.state,'),
   muda(FAIXA, "  '/film-complete',\n", ''), muda(SAIDA, ", '/film-complete',", ','),
-  muda(TEXTO, "title: 'Es wurde nichts abgebucht. Deine Geschichte ist gespeichert.'", "title: 'Nothing was charged. Your story is saved.'"),
+  muda(TEXTO, "title: 'Deine Geschichte ist gespeichert.'", "title: 'Your story is saved.'"), muda(TEXTO, "title: 'Your story is saved.'", "title: 'Nothing was charged. Your story is saved.'"),
   muda(TEXTO, 'Take one month, download it', 'Take one month for $6.30, download it'), muda(TEXTO, 'and cancel in your account before it renews.', 'and cancel in your account. You keep the film.'),
 ]
 for (const [i, m] of MUTANTES.entries()) await assert.rejects(() => suite(m), undefined, 'contraprova sobreviveu: ' + (i + 1))
