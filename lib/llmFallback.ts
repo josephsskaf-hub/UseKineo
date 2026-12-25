@@ -399,7 +399,11 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
         if (marcarSaida2512(String(pedido.model))) void writeServerEvent({ name: REDE_DE_JANEIRO_EVENTO_2512, path: route, metadata: { modelo: String(pedido.model), substituto, via: 'texto' } }).catch(() => false)
         return run(pedido, options, { rota: route, simples: false }) // uma volta só: daqui em diante é o substituto
       }
-      if (substituto && trocado && !simples && campoRecusado2512(err)) { marcarSimples2512(substituto); return run(pedido, options, { rota: route, simples: true }) } // o simples passa pela mesma decisão de queda, uma vez
+      if (substituto && trocado && !simples && campoRecusado2512(err)) { // o simples passa pela mesma decisão de queda, uma vez; só fica na memória se deu certo
+        const resposta = await run(pedido, options, { rota: route, simples: true })
+        marcarSimples2512(substituto)
+        return resposta
+      }
       const primaryMs = Date.now() - started
       const falKey = process.env.FAL_KEY
       const hollywoodPlanner = isHollywoodPlannerBody(body)

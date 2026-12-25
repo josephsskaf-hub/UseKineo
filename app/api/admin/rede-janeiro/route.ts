@@ -1,7 +1,8 @@
 // REDE-DE-JANEIRO-2512 — a prova da rede antes do prazo (voz 06/01/2027, texto 14/01/2027). Chama o substituto com os pedidos que o site faz (texto, JSON, esquema e imagem), já
 // traduzidos pela MESMA função da rede, e diz o que ele aceitou. Com {"voz":true}, grava a mesma frase em inglês nas duas vozes da Gemini, em WAV, e diz quanto cada uma durou:
-// é a medida do passo que falta para o inglês. Só conta admin. GET só informa e não gasta; quem gasta é o POST, menos de um centavo de dólar por vez e no máximo 3 por hora,
-// contados no banco. Não lê dado de cliente, não faz filme, não expõe chave.
+// é a medida do passo que falta para o inglês. Só conta admin. GET só informa e não gasta; quem gasta é o POST, menos de um centavo de dólar por vez e no máximo 3 por hora do
+// relógio, com vaga reservada no banco. Não lê dado de cliente, não faz filme, não expõe chave.
+import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type OpenAI from 'openai'
 import { createClient } from '@/lib/supabase/server'
@@ -10,7 +11,6 @@ import { openai } from '@/lib/openai'
 import { primaryStatusOf } from '@/lib/llmFallback'
 import { corpoDoSubstituto2512, REDE_DE_JANEIRO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
 import { OPENAI_SHUTDOWN_DATES } from '@/lib/aiModels'
-import { writeServerEvent } from '@/lib/serverEvents'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -49,14 +49,18 @@ async function falar(vozDaCasa: string) {
 }
 
 const SONDA = 'rede_janeiro_sonda_2512', POR_HORA = 3
-/** null = pode. Sem conseguir contar, não gasta. */
-async function trava(userId: string): Promise<string | null> {
+/** Três vagas por hora do relógio, cada uma com endereço fixo no banco: dois pedidos ao mesmo tempo nunca levam a mesma. null = reservou. Sem conseguir reservar, não gasta. */
+async function reservar(userId: string): Promise<string | null> {
   const db = serviceClient()
   if (!db) return 'sem_banco'
-  const { count, error } = await db.from('events').select('id', { count: 'exact', head: true }).eq('name', SONDA).gte('created_at', new Date(Date.now() - 3_600_000).toISOString())
-  if (error || typeof count !== 'number') return 'sem_contagem'
-  if (count >= POR_HORA) return 'limite_por_hora'
-  return await writeServerEvent({ name: SONDA, userId, path: '/api/admin/rede-janeiro' }) ? null : 'sem_registro'
+  const hora = Math.floor(Date.now() / 3_600_000)
+  for (let vaga = 0; vaga < POR_HORA; vaga++) {
+    const h = createHash('sha256').update(`kineo:${SONDA}:${hora}:${vaga}`).digest('hex'), id = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join('-')
+    const { error } = await db.from('events').insert({ id, name: SONDA, user_id: userId, path: '/api/admin/rede-janeiro', metadata: { hora, vaga } })
+    if (!error) return null
+    if (error.code !== '23505') return 'sem_registro'
+  }
+  return 'limite_por_hora'
 }
 async function admin(): Promise<string | null> {
   const { data: { user } } = await createClient().auth.getUser()
@@ -73,7 +77,7 @@ export async function POST(req: Request) {
     const quem = await admin()
     if (!quem) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const comVoz = ((await req.json().catch(() => null)) as { voz?: unknown } | null)?.voz === true
-    const parou = await trava(quem)
+    const parou = await reservar(quem)
     if (parou) return NextResponse.json({ ok: false, parou }, { status: 429 })
     const [textos, vozes] = await Promise.all([Promise.all(PEDIDOS.map(provar)), comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])])
     return NextResponse.json({ ok: [...textos, ...vozes].every((r) => r.ok), rede: REDE_DE_JANEIRO_2512, textos, vozes, conferido_em: new Date().toISOString() })

@@ -36,8 +36,11 @@ export function modeloSaiu2512(erro: unknown, modelo: unknown, agoraMs = Date.no
   return prazoChegou(modelo, agoraMs) && (e.status === 404 || e.status === 410 || RECUSADO.test(dito))
 }
 
-/** O erro diz que o substituto não aceita um campo do pedido (nunca acontece com o corpo abaixo, mas a rede não pode morrer por isso). */
-export const campoRecusado2512 = (erro: unknown): boolean => (erro as { status?: unknown } | null)?.status === 400 && /unsupported|unrecognized|unknown (?:parameter|name)|not supported/i.test(String((erro as { message?: unknown } | null)?.message ?? ''))
+/** O substituto recusou o ÚNICO campo que a rede acrescenta ao pedido. Imagem ruim, texto longo e esquema inválido são de quem chamou, e o erro volta para lá. */
+export function campoRecusado2512(erro: unknown): boolean {
+  const e = erro as { status?: unknown; message?: unknown; param?: unknown; error?: { message?: unknown; param?: unknown } } | null
+  return e?.status === 400 && [e.message, e.param, e.error?.message, e.error?.param].some((x) => typeof x === 'string' && /\breasoning[_. ]effort\b/i.test(x))
+}
 
 type Corpo = Record<string, unknown>
 /** Os campos que os modelos novos recusam; o que resta (mensagens, imagem, formato JSON, esquema) é o mesmo. */
