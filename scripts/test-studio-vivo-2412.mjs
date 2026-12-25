@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
 const ler = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const CHAVE = 'lib/create/studioVivo2412.ts', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', PECAS = 'components/fluxoA/StudioVivo.tsx', HISTORIAS = 'lib/create/historiasDoStudio2412.ts', FILMES = 'lib/growth/completedFilmRows.ts'
+const CHAVE = 'lib/create/studioVivo2412.ts', TELA = 'components/fluxoA/FilmeNoFluxo.tsx', SIMPLES = 'components/studio/StudioSimples.tsx', PECAS = 'components/fluxoA/StudioVivo.tsx', HISTORIAS = 'lib/create/historiasDoStudio2412.ts', FILMES = 'lib/growth/completedFilmRows.ts'
 const DUAS_ETAPAS = { [CHAVE]: ler(CHAVE).replace("= 'public' as", "= 'off' as") }
 const PAI = 'd6190ff0-4a43-4fd7-9d63-6a27cd1ab457', FRASES = ['A keeper lights the lamp.', 'A ship answers.', 'Nobody is on board.']
 const TEXTO = FRASES.join(' ')
@@ -46,6 +46,39 @@ async function rodar(fontes = {}, so = null) {
     await t.clicar(gerarBotao, 'Generate')
     checa('um clique gera, uma vez, com o texto inteiro', t.log.pushes.length === 1 && sai(t).pathname === '/studio/create' && sai(t).searchParams.get('prompt') === TEXTO)
     checa('a origem do texto sai uma vez por pedido', origens(t).length === 1 && origens(t)[0][1].origin === 'digitado')
+  }
+  if (caso('dois')) {
+    const t = await montar({ ideia: TEXTO }), tecla = { key: 'Enter', ctrlKey: true, preventDefault() {} }
+    const [b, i] = [t.um(gerarBotao, 'Generate').props, t.um(ideia, 'ideia').props]
+    b.onClick({ preventDefault() {}, currentTarget: { focus() {} } }); b.onClick({ preventDefault() {}, currentTarget: { focus() {} } }); i.onKeyDown(tecla); i.onKeyDown(tecla)
+    await t.assentar(); await t.clicar(gerarBotao, 'Generate')
+    checa('cliques e teclas seguidos fazem um pedido só', t.log.pushes.length === 1 && t.log.events.filter(([n]) => n === 'studio_simple_generate_clicked').length === 1)
+    await t.escrever(ideia, TEXTO + ' The end.', 'ideia'); await t.clicar(gerarBotao, 'Generate')
+    checa('texto novo é outro pedido', t.log.pushes.length === 2)
+    const v = await montar({ ideia: TEXTO }, { visitante: true, conta: () => null })
+    await v.clicar(gerarBotao, 'Generate'); await v.clicar(gerarBotao, 'Generate')
+    checa('visitante: dois cliques, um cadastro', v.log.pushes.length === 1)
+  }
+  if (caso('cedo')) {
+    const campo = { value: TEXTO, focus() {}, style: {}, scrollHeight: 60 }
+    const t = await montar({}, { campo })
+    checa('texto digitado antes de a página acordar fica na caixa', t.um(ideia, 'ideia').props.value === TEXTO && campo.value === TEXTO)
+    t.um(ideia, 'ideia').props.onKeyDown({ key: 'Enter', ctrlKey: true, preventDefault() {} }); await t.assentar()
+    checa('e gera pelo teclado', t.log.pushes.length === 1 && sai(t).searchParams.get('prompt') === TEXTO)
+    const vazio = await montar({}); vazio.um(ideia, 'ideia').props.onKeyDown({ key: 'Enter', ctrlKey: true, preventDefault() {} }); await vazio.assentar()
+    checa('teclado com a caixa vazia diz o que falta', vazio.log.pushes.length === 0 && vazio.achar(classe('fa-falta')).length === 1)
+  }
+  if (caso('voz')) {
+    const t = await montar({ ideia: 'A brave fox says goodbye to the moon.', duration: '15', voice_mode: 'characters' }, { visitante: true, conta: () => null })
+    await t.clicar(com('data-cx-chip', 'voz'), 'Voice')
+    const fala = t.achar((p, tipo) => tipo === 'button' && p['aria-pressed'] !== undefined && String(p.children) === 'Characters talk')
+    checa('a escolha de voz está na tela', fala.length === 1)
+    fala[0]?.props.onClick(); await t.assentar()
+    checa('Characters talk vale depois do toque', t.achar(com('data-cx-chip', 'voz')).map(t.texto).join('').includes('Characters talk'))
+    if (erros.length) return erros
+    await t.clicar(com('data-sv-tipo', 'animated3d'), 'Cartoon')
+    const vozNaTela = t.achar(com('data-cx-chip', 'voz')).map(t.texto).join(''), dito = t.achar(com('data-sv-voz')).map(t.texto).join('')
+    checa('voz que muda sozinha é dita na tela: ' + vozNaTela + '|' + dito, vozNaTela.includes('Narrator') && dito.includes('Narrator selected'))
   }
   if (caso('estilo')) {
     const t = await montar({ ideia: TEXTO }), antes = imagens(t), tipo = look => t.um(com('data-sv-tipo', look), look)
@@ -128,7 +161,11 @@ const css = ler('components/fluxoA/studioVivo.css').replace(/\/\*[\s\S]*?\*\//g,
 for (const regra of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) if (!/^\s*@|data-fa-tela=studio|\.sv-|data-formato|>span em/.test(regra[1])) falhas.push('estilo fora da tela única: ' + regra[1].trim())
 
 const MUTANTES = [
-  ['gerar vazio vai em frente', 'vazia', TELA, "else { setFalta(true); c.caixa.current?.focus() }\n  }\n  useEffect", 'else gerar()\n  }\n  useEffect'],
+  ['gerar vazio vai em frente', 'vazia', TELA, "else { setFalta(true); c.caixa.current?.focus() }\n  }\n  /** Texto", 'else gerar()\n  }\n  /** Texto'],
+  ['dois cliques, dois pedidos', 'dois', SIMPLES, 'if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return', ''],
+  ['trava presa ao texto novo', 'dois', SIMPLES, 'enviado.current.texto === t && ', ''],
+  ['texto cedo se perde', 'cedo', TELA, 'if (!c.texto && noCampo.trim()) escrever(noCampo)', ''],
+  ['voz muda em silêncio', 'voz', TELA, "typeof avisoDaVoz === 'string' && avisoDaVoz &&", 'false &&'],
   ['o clique não gera', 'vazia', TELA, 'if (temTexto) gerar()\n', 'if (temTexto) seguir()\n'],
   ['frases não viram legendas', 'vazia', PECAS, '...(frases[i] ? { texto: frases[i], quem }', '...(false ? { texto: frases[i], quem }'],
   ['Cartoon apaga o texto', 'estilo', TELA, 'escolher={trocarEstilo}', "escolher={x => { trocarEstilo(x); c.escrever('') }}"],

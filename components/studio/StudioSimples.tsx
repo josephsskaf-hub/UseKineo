@@ -475,6 +475,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const firstFilmFree = Boolean(entry?.confirmedCountry && (entry.visitor || temFilmeGratis) && duracao === 15 &&
     motor === 'seedance' && !palavraPorPalavra && (!requestedDuration || requestedDuration === 15))
   const verifyingOffer = useRef(false)
+  // Um clique, um pedido: enquanto a página troca, o segundo clique do mesmo texto não envia de novo. Se a troca não acontecer, em 6 s o botão volta a valer.
+  const enviado = useRef({ em: 0, texto: '' })
   const currentOrder = useRef('')
   const order = JSON.stringify([texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, effectiveVoice, camera])
   currentOrder.current = order
@@ -551,12 +553,14 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       return recusar(sexualContentRefusalMessage(sexual.namedPerson))
     }
     if (checkingAccount) return
+    if (enviado.current.texto === t && Date.now() - enviado.current.em < 6_000) return
     if (entry?.visitor) {
       try {
         const { draft, fromHome } = signupFilmDraft()
         const next = filmSignup(draft, fromHome)
         const ref = editorBackRef(next,'film')
         if (ref) tagGuestEditor('film',ref)
+        enviado.current = { em: Date.now(), texto: t }
         router.push(next)
       } catch { recusar('Your browser could not save this draft. Allow session storage and try again.') }
       return
@@ -617,6 +621,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       else sessionStorage.removeItem('kineo:studio:estrela:v1')
     } catch { if (paths.length) return recusar('Your photo selection could not be saved. Please try again.') }
     setAviso(null)
+    enviado.current = { em: Date.now(), texto: t }
     // A língua que o link do episódio trouxe é um palpite: sem escolha da pessoa, vale a língua do texto.
     const linguaDoPedido = origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset
       ? linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua
