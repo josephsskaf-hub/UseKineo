@@ -1,0 +1,21 @@
+execucao 51741861080 · tipos success
+
+## RESUMO
+total 30 · verdes 27 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-citacoes-filme-2411.mjs
+test-scene-repair-media-2012.mjs
+test-watch-precos-1311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
