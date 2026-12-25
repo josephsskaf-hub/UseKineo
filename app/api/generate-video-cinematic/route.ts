@@ -4276,8 +4276,8 @@ ${prompt}`) } catch { return null } })()
     // resgate de alvo fantasma podem ENCURTAR o filme depois do preço: caso axel.dickburt (19/09), Veo pedido a 60 s, filme de
     // 35 s, cobrado 100 em vez de 59 (reembolsado à mão em 23/09). Agora a diferença volta NA HORA, pelo mesmo RPC atômico
     // de crédito, uma vez por geração (evento com a referência de cobrança), sem tocar claim nem débito.
-    // Limite conhecido e aceito: se este render ainda falhar depois e for estornado INTEIRO, a pessoa fica com a diferença
-    // a mais (a favor dela, só no caso raro de filme encurtado + falha).
+    // KINEO-SOBRA-NO-ESTORNO-2412: se este render ainda falhar, o estorno desconta o que já voltou aqui (lib/credits/diferencaDevolvida2412.ts).
+    // Por isso o registro é esperado antes de seguir.
     if (duration < duracaoCobrada) {
       const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
@@ -4289,7 +4289,7 @@ ${prompt}`) } catch { return null } })()
           if (!jaAjustado || jaAjustado.length === 0) {
             const { error: ajusteErr } = await cinematicAdmin.rpc('add_video_credits', { p_user: user.id, p_amount: diferenca })
             if (ajusteErr) throw new Error(ajusteErr.message)
-            void writeServerEvent({ name: 'cinematic_duration_price_adjusted', userId: user.id, path: '/api/generate-video-cinematic', metadata: { billing_reference: billingReference, engine: claimEngine, quality: costQuality, requested_seconds: duracaoCobrada, delivered_seconds: duration, charged: cost, delivered_price: precoEntregue, refunded: diferenca, version: 'v2_preco_da_duracao_entregue_20260923' } })
+            await writeServerEvent({ name: 'cinematic_duration_price_adjusted', userId: user.id, path: '/api/generate-video-cinematic', metadata: { billing_reference: billingReference, engine: claimEngine, quality: costQuality, requested_seconds: duracaoCobrada, delivered_seconds: duration, charged: cost, delivered_price: precoEntregue, refunded: diferenca, version: 'v2_preco_da_duracao_entregue_20260923' } })
             console.log(`[cinematic] V2: filme ${duracaoCobrada}s → ${duration}s; devolvidos ${diferenca} cr (cobrado ${cost}, preço entregue ${precoEntregue})`)
           }
         } catch (e) {

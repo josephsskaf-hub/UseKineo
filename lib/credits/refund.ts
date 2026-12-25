@@ -15,6 +15,7 @@ import { COMPOSE_CLAIM_EVENT } from '@/lib/composeClaim'
 import { CINEMATIC_CLAIM_EVENT, releaseCinematicClaim } from '@/lib/cinematic/claim'
 // KINEO-TRIAL-DOUBLECOUNT-2026-08-07 — ver o bloco do estorno em lib/reverseTrial.ts.
 import { recordReverseTrialRefundForRender } from '@/lib/reverseTrial'
+import { descontarDiferencaDevolvida } from '@/lib/credits/diferencaDevolvida2412'
 import { loadVerifiedAvatarClaimForBillingReference } from '@/lib/avatar/reservation' // KINEO-AVATAR-ESTORNO-2010
 import {
   GENERIC_SWEEP_EXCLUDED_PATTERNS,
@@ -69,6 +70,7 @@ export async function refundRenderCredits(renderId: string): Promise<number> {
       } catch (e) {
         console.error(`[refund] trial cap release non-fatal render=${id}:`, e instanceof Error ? e.message : String(e))
       }
+      return amount - await descontarDiferencaDevolvida(db, id, amount) // KINEO-SOBRA-NO-ESTORNO-2412: sempre > 0, porque o preço entregue é > 0
     }
     return amount
   } catch (e) {
