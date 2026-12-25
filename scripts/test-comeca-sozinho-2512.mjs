@@ -82,10 +82,12 @@ for (const [nome, muda] of Object.entries({
 })) caso(`na tela, não entra: ${nome}`, () => assert.equal(naTela(muda), false))
 caso('desligada, a tela é a de hoje', () => assert.equal(naTela({}, 'off'), false))
 caso('começar = medir e confirmar uma vez', () => {
-  const chamadas = [], ref = { current: null }
-  const escopo = { comecarSozinhoRef: ref, trackEvent: (n, d) => { chamadas.push([n, d]) }, COMECA_SOZINHO_EVENTO: m.COMECA_SOZINHO_EVENTO, aiEngine: 'seedance', mode: 'cinematic_ai', duration: 15, document: { visibilityState: 'hidden' }, handleConfirmScript: async () => { chamadas.push(['confirma']) } }
+  const chamadas = [], ref = { current: null }, trava = { current: false }
+  const escopo = { comecarSozinhoRef: ref, filmPlanSaveLock: trava, trackEvent: (n, d) => { chamadas.push([n, d]) }, COMECA_SOZINHO_EVENTO: m.COMECA_SOZINHO_EVENTO, aiEngine: 'seedance', mode: 'cinematic_ai', duration: 15, document: { visibilityState: 'hidden' }, handleConfirmScript: async () => { chamadas.push(['confirma']) } }
   new Function(...Object.keys(escopo), js(acao))(...Object.values(escopo)); ref.current(91_400)
   assert.deepEqual(chamadas, [['film_plan_autostarted', { engine: 'seedance', mode: 'cinematic_ai', duration: 15, away_s: 91, returned: false }], ['confirma']])
+  trava.current = true; ref.current(95_000)
+  assert.equal(chamadas.length, 2, 'o clique chegou antes: nem conta nem começa de novo')
 })
 const confirmar = tela.match(/  async function handleConfirmScript\(\) \{\n[\s\S]*?\n  \}\n/)?.[0]
 await (async () => {
