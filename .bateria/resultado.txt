@@ -1,0 +1,60 @@
+execucao 51781207107 · tipos success
+
+## RESUMO
+total 132 · verdes 90 · novos 0 · vermelhos nos dois 42 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-veo-marcado-2026-09-29.mjs
+test-ancora-legenda-1410.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-quem-esta-na-cena-1411.mjs
+test-velocidade-3011.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-juiz-still-1410.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-visual-contract-2026-09-11.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-meta95-personagem-2010.mjs
+test-reserva-do-lugar-0412.mjs
+test-veo-planos-2026-09-29.mjs
+test-contrato-classicos-1410.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-juiz-plano-0111.mts
+test-kling25-60s-ancora-2026-09-28.mjs
+test-repeticao-free15-1011.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-juiz-ficha-2710.mjs
+test-k4-sujeito-final-0111.mts
+test-plano-sem-lugar-2511.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-fala-no-ensaio-2611.mjs
+test-h3-palavras-2026-09-15.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-protagonista-seedance-0111.mts
+test-revisor-d-1411.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-desenho-leo-0111.mts
+test-k4-personagem-fixo-1811.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-romance-adulto-1310.mjs
+test-filme15-elenco-2610.mjs
+test-monumento-real-1310.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-folha-pagante-0311.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
