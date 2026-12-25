@@ -6,6 +6,7 @@ import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const delivery = 'lib/growth/filmNextSteps.ts'
 const shelf = 'lib/growth/libraryFilmShelf.ts'
+const finished = 'lib/growth/completedFilmRows.ts'
 const metric = 'lib/admin/secondFilmWindow.ts'
 async function run(mutation) {
   let applied = false
@@ -56,7 +57,7 @@ const mutants=[
   [delivery,'0412 = false','0412 = true','release decision'],
   [delivery,'ideia: relatedFilmIdea(title)','ideia: title','editable text'],
   [shelf,".eq('user_id',owner)",'','owner on each page'],
-  [shelf,".eq('status','completed')",'','completed films'],
+  [finished,".eq('status','completed')",'','completed films'],
   [metric,'second <= end','second < end','72-hour cohort'],
   [metric,'start>=since','true','72-hour cohort'],
   [metric,'e.user_id===owner','true','72-hour cohort'],
