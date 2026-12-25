@@ -104,7 +104,7 @@ async function check(overrides = {}) {
     '/month, $76 billed yearly', 'Charged in BRL: R$ 377,90/yr', 'Charged in BRL: R$ 1.637,90/yr', '100 projects · files stay while your account is active', '500 projects · files stay while your account is active', 'Each count assumes you use all monthly credits on that engine.',
     // the first-month offer, with both clocks, and the free film on the plans page
     'Holiday offer: 30% off the first month ends in 6d 22h', 'Holiday offer: 30% off the first month ends in 2:41:07', 'Your 30% off the first month ends in 2:41:07', 'Your 50% annual offer ends in 2:41:07', 'Your 50% ends in 2:41:07',
-    'first month, then $9/month', 'save $2.70', 'save $6', '30% off your first month', 'Charged in BRL: R$ 34,93 first month, then R$ 49,90/mo', 'Your 30% off the first month has ended — this is the regular price.',
+    'Up to 50%', 'Save 30%', 'first month, then $9/month', 'save $2.70', 'save $6', '30% off your first month', 'Charged in BRL: R$ 34,93 first month, then R$ 49,90/mo', 'Your 30% off the first month has ended — this is the regular price.',
     'Make your first 15-second film free — no card', 'Type an idea and get a narrated film with voice and captions. Free in supported countries; the free film carries a watermark.', 'Your last idea is already filled in.', 'Make my free film',
     '289 films made on Kineo by 244 creators in the last 30 days', '289 films made on Kineo in the last 30 days',
     // the free-film line and the way in from the editor
