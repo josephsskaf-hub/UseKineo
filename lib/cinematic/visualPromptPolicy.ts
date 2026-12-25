@@ -1,5 +1,6 @@
 // One visual contract for the classic clip, its still and its safe fallback.
 // Pure/deterministic: no provider calls, narration rewriting or new model cost.
+import { guardarSemRosto2512, fecharSemRosto2512 } from '@/lib/cinematic/textoSemRosto2512' // KINEO-TEXTO-SEM-ROSTO-2512
 import { aspectSpec } from '../aspect'
 import { applyStyleAnchor, buildStoryScenePrompt, textSafetySuffix, NO_READABLE_TEXT_SUFFIX, type StyleAnchor } from './sceneStyle'
 import { comElencoNaCena, type PapelDoElenco } from './sceneStyle' // KINEO-PARCEIRO-EYEBIBLE-2-1410
@@ -255,7 +256,12 @@ function pessoaSemRosto(grupo: string, pos: number, todo: string): string { // K
 // <<< KINEO-TRILHA-15S
 /** KINEO-SEM-ROSTO-2011 [revisor 20/11] A troca de pessoa por forma sem rosto do modo documentary_faceless, num lugar só: a montagem da cena
  *  (abaixo) e a descrição por seção do Kling 4 grátis (A1/A2), que ia ao motor como o descritor escreveu e devolvia o rosto (98063aa2, 32c93ee3). */
+/** KINEO-TEXTO-SEM-ROSTO-2512 — a troca com a negação e o grupo inteiros, e sem pedir o rosto de quem ficou de costas. */
 export function sujeitoSemRosto(visual: string): string {
+  const guarda = guardarSemRosto2512(visual || '')
+  return fecharSemRosto2512(pessoaSemRostoNoTexto(guarda.texto), guarda, visual || '')
+}
+function pessoaSemRostoNoTexto(visual: string): string {
   return semPessoaSemFragmento((visual || '') // KINEO-ROMANCE-ADULTO-2026-10-13 — o apagão de pessoa não deixa "of and"
     .replace(NAMED_FIGURE_RE, 'a distant silhouetted figure seen from behind')
     .replace(NAMED_TITLE_RE, 'a distant silhouetted figure seen from behind')
