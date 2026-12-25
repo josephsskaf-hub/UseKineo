@@ -2519,6 +2519,8 @@ ${prompt}`) } catch { return null } })()
       'pro', 'pro_trial', 'creator', 'creator_trial', 'studio', 'studio_trial',
     ])
     const isPaidUser = profile?.has_paid === true || PAID_PLANS.has(planVal)
+    // KINEO-TESTE-FIEL-2512 — gravar como cliente só com plano pago na conta da casa: sem ele o e-mail neutro chegaria à trava e ao teto do filme grátis. Antes de reserva e débito.
+    if (typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412 && body.dry_run !== true && !isPaidUser) return NextResponse.json({ error: 'This rehearsal needs a paid plan on the account.', reason: 'rehearsal_needs_paid_plan', retryable: false, charged: false }, { status: 409 })
     // KINEO-FOLHA-PAGANTE-0311 [TRAVA 8.2 — fundador 03/11: "arrumar todos os defeitos conhecidos, universalizar"] — a folha de personagem (a imagem de referência
     // KINEO-FOLHA-PAGANTE-0311 — que gera cada still: o rosto travado) era só de conta interna e do filme grátis de 15 s (PERSONAGEM_PUBLIC=false). O PAGANTE do motor
     // KINEO-FOLHA-PAGANTE-0311 — clássico ficava sem: gapozweb (Rick, anual, 03/11, Seedance 60→90 s, nota 4,5, 3ª vez) teve ~7 Rolands diferentes com o nome e a aparência
@@ -5115,7 +5117,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       }
       for (const f of completas.fallbacks) cenasSemDescricaoDoModelo.add(f.index)
       // KINEO-CENA-COM-FICHA-2512 — filme grátis com personagem: a cena de uma parte só nasce da descrição forte, já pedida e paga, em vez de ela ser descartada
-      if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
+      if (kling4DescritorForte1911 && cenaComFichaVale2512({ fichas: personagem.ativo ? personagemElenco.elenco.length : 0, historia: classicVisualMode === 'character_story', herdada: !!qualidadeHerdada || !!herancaPersonagem0612, estrela: !!estrelaFicha, desenhoDaCasa: desenhoInfantil.ativo })) {
         const fortes2512 = await cenasComDescricaoForte2512({ fortes: descricoesDasSecoesK4, secoes: parsedScript.segments, falas: scenes.map((s) => s.voiceover ?? ''), atuais: scenes.map((s) => s.aiPrompt), recusa: looksLikeModelRefusal })
         if (fortes2512.trocadas.length) {
           scenes = scenes.map((s, i) => (fortes2512.trocadas.includes(i) ? { ...s, aiPrompt: fortes2512.descricoes[i] as string } : s))
