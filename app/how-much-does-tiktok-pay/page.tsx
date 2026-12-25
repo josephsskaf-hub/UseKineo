@@ -1,4 +1,3 @@
-import OrganicFilmBox from '@/components/seo/OrganicFilmBox'
 // SEO / citacoes: /how-much-does-tiktok-pay responde "how much does TikTok pay
 // per 1,000 views in 2026". Irma de /how-much-do-youtube-shorts-pay (mesmo
 // molde: server component, force-static, tema escuro, FAQPage + BreadcrumbList
@@ -26,10 +25,11 @@ import OrganicFilmBox from '@/components/seo/OrganicFilmBox'
 
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
-// O MESMO componente da home e da pagina irma, nunca uma copia.
-import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { TOPO5_TIKTOK_PAY_ENABLED } from '@/lib/seo/topo5ZeroContas0712'
-import { Topo5TiktokPayHero, Topo5TiktokPayNavbar, TOPO_5_MAIN_CLASS, TOPO_5_WRAP_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { Topo5TiktokPayHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5ZeroContasHero0712'
+import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
+import Dobra from '@/components/seo/Dobra'
 
 const STARTER_SOURCE = 'starter_tiktok_pay'
 const PAYOUT_STARTER_ID = 'tiktok-pay-start-a-video'
@@ -342,35 +342,15 @@ export default function HowMuchDoesTikTokPayPage() {
     ],
   }
 
-  const tiktokStarterForm = (
-    <TopicGeneratorForm
-      campaign={STARTER_SOURCE}
-      source={STARTER_SOURCE}
-      formId={PAYOUT_STARTER_ID}
-      examples={[
-        'Why Veterans Day is always on November 11',
-        'The ship that vanished and came back with no crew',
-        'What a $10 bill bought in 1950 versus today',
-      ]}
-      copy={{
-        label: 'What should your video be about?',
-        placeholder: 'Type one topic, for example the strangest law still on the books',
-        submit: 'Turn this topic into a video →',
-        examplesLabel: 'Example topics',
-        note: 'Your topic stays attached through signup. Plans are on the pricing page.',
-      }}
-    />
-  )
-
   return (
     <main
-      className={TOPO5_TIKTOK_PAY_ENABLED ? TOPO_5_MAIN_CLASS : undefined}
+      className={TOPO_5_MAIN_CLASS}
       style={{
         background: PAGE_BG,
         minHeight: '100vh',
         color: '#f5f5f7',
         fontFamily: 'var(--font-sans), Arial, sans-serif',
-        padding: '64px 20px 96px',
+        padding: 0,
       }}
     >
       <script
@@ -385,8 +365,15 @@ export default function HowMuchDoesTikTokPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      {TOPO5_TIKTOK_PAY_ENABLED ? <Topo5TiktokPayNavbar /> : null}
-      <div className={TOPO5_TIKTOK_PAY_ENABLED ? TOPO_5_WRAP_CLASS : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
+      <PaginaClaraTopo conta />
+      <AberturaQuantoPaga
+        titulo={PAGE_TITLE}
+        resposta="TikTok publishes no dollar rate per 1,000 views. One outside site estimates about $0.50 to $2.00 per 1,000 qualified US views."
+        serie="tiktok"
+        campanha={STARTER_SOURCE}
+        ancora={PAYOUT_STARTER_ID}
+      />
+      <div className="cena-bloco cena-corpo">
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: '0.85rem' }}>
             Home
@@ -407,9 +394,6 @@ export default function HowMuchDoesTikTokPayPage() {
         >
           Creator earnings guide · updated {UPDATED}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
-          {PAGE_TITLE}
-        </h1>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           TikTok does not publish a dollar amount per 1,000 views: its Creator Rewards
           Program pays based on qualified views and an RPM (average rewards per 1,000
@@ -426,12 +410,6 @@ export default function HowMuchDoesTikTokPayPage() {
           No figure on this page is a promise of earnings. Every number below carries
           its source and the date it was checked.
         </p>
-
-        {TOPO5_TIKTOK_PAY_ENABLED ? (
-          <Topo5TiktokPayHero>{tiktokStarterForm}</Topo5TiktokPayHero>
-        ) : (
-          <OrganicFilmBox page="/how-much-does-tiktok-pay" />
-        )}
 
         <section
           aria-labelledby="verified-answer"
@@ -914,32 +892,11 @@ export default function HowMuchDoesTikTokPayPage() {
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 40px' }}>
-          {FAQ.map((item) => (
-            <section key={item.q} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#d2d2d7', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {FAQ.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
-        {!TOPO5_TIKTOK_PAY_ENABLED ? (
-          <div style={{ ...CARD, padding: 22, margin: '0 0 32px' }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 8px' }}>
-              Try one topic as a narrated video
-            </h2>
-            <p style={{ color: MUTED, lineHeight: 1.7, fontSize: '0.95rem', margin: '0 0 4px' }}>
-              Type one topic below and Kineo drafts the script, the narration, the
-              visuals and the captions. The first video from this form is a short one,
-              under a minute, so on its own it does not meet the length rule described
-              above; longer videos are made in the Studio. No earnings and no program
-              eligibility are promised: the views and the review are up to TikTok.
-            </p>
-            {tiktokStarterForm}
-          </div>
-        ) : null}
+        {TOPO5_TIKTOK_PAY_ENABLED ? <Topo5TiktokPayHero /> : null}
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>
           Keep going

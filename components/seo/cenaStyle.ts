@@ -128,6 +128,25 @@ html .kpl .klp.cena-home .hz .cena-previa>button{position:absolute;inset-inline-
 .kpl .cena-bloco{box-sizing:border-box;width:100%;padding:clamp(60px,11vh,130px) var(--g) 0;text-align:start}
 .kpl .cena-bloco>p{max-width:62ch;margin:18px 0 0!important;font-size:clamp(17px,1.2vw,20px)!important;line-height:1.6!important;color:var(--kpl-body)!important}
 .kpl .cena-bloco>*+h2{margin-top:clamp(44px,8vh,90px)!important}
+/* Página de texto debaixo da abertura: o artigo inteiro num bloco só, na medida de leitura. */
+.kpl .cena-corpo>:is(p,ul,ol:not([style*="grid"]),section){max-width:74ch}
+.kpl .cena-corpo :is(p,li){font-size:clamp(16px,1.15vw,18px)!important;line-height:1.62!important}
+.kpl .cena-corpo>:is(p,ul){margin:18px 0 0!important}
+.kpl .cena-corpo a{text-decoration:none}
+.kpl .cena-corpo a:hover{text-decoration:underline;text-underline-offset:4px}
+.kpl .cena-corpo>h2+div:not([class]){margin-top:clamp(20px,4vh,40px)!important}
+.kpl .cena-corpo>nav{margin:0 0 6px!important}
+.kpl .cena-corpo .cena-vai{margin-top:14px;text-decoration:none}
+/* Uma linha da tabela de nichos: posição, nicho e faixa em cima; a ideia pronta e o botão embaixo. */
+.kpl .cena-nicho{flex-wrap:wrap;padding:22px 26px!important}
+.kpl .cena-nicho>span:first-child{min-width:34px!important;font-size:18px}
+.kpl .cena-nicho>div>a{font-size:clamp(18px,1.4vw,22px)!important;letter-spacing:-.03em}
+.kpl .cena-nicho>div:nth-child(3)>span:first-child{font-size:clamp(17px,1.3vw,21px)!important;font-variant-numeric:tabular-nums}
+.kpl .cena-nicho-ideia{flex:1 0 100%;display:flex;align-items:center;gap:14px 24px;padding-top:16px;border-top:1px solid var(--sp-rule)}
+.kpl .cena-nicho-ideia p{flex:1;margin:0;color:var(--sp-text)!important}
+.kpl .cena-faz{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--sp-action);color:var(--sp-action-ink)!important;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.kpl .cena-corpo .cena-faz:hover{text-decoration:none;filter:brightness(1.08)}
+@media (max-width:640px){.kpl .cena-nicho{padding:18px!important}.kpl .cena-nicho>div:nth-child(3){min-width:0!important}.kpl .cena-nicho-ideia{flex-direction:column;align-items:stretch}.kpl .cena-faz{min-height:48px}}
 .kpl .cena-lista{border-bottom:1px solid var(--sp-rule);margin-top:clamp(24px,4vh,44px)}
 .kpl .cena-dobra{border-top:1px solid var(--sp-rule)}
 .kpl .cena-dobra>summary{display:flex;align-items:center;gap:24px;min-height:44px;padding:clamp(18px,2.8vh,28px) 0;cursor:pointer;list-style:none}

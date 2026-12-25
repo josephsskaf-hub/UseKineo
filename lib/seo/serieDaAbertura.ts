@@ -4,7 +4,7 @@ import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 /** Um episódio na fita da abertura. `cena` é o fundo da tela. Sem `imagem`, a carta é só texto: não há filme nosso sobre o assunto. */
 export type EpisodioDaAbertura = { frase: string; cena: CenaZero; imagem?: string }
-export type NomeDaSerie = 'raposinha' | 'dinheiro'
+export type NomeDaSerie = 'raposinha' | 'dinheiro' | 'reels' | 'nichos' | 'tiktok' | 'ia' | 'redes'
 
 const cena = (nome: string) => CENAS_ZERO.find(c => c.nome === nome)!
 
@@ -20,6 +20,33 @@ export const SERIES_DA_ABERTURA: Readonly<Record<NomeDaSerie, readonly EpisodioD
     { frase: 'Why cash in a drawer can buy less every year.', cena: cena('capitao') },
     { frase: 'Why minimum payments can keep a card debt alive.', cena: cena('rancho') },
     { frase: 'How interest starts earning interest of its own.', cena: cena('carro') },
+  ],
+  // Quem paga pelo que se assiste de graça.
+  reels: [
+    { frase: 'Who pays when you watch something for free.', cena: cena('cao') },
+    { frase: 'Why one ad seems to follow you from app to app.', cena: cena('carro') },
+    { frase: 'What a brand really buys when it hires a creator.', cena: cena('rancho') },
+  ],
+  // O nicho do topo da tabela; o episódio 1 é a ideia da primeira linha dela.
+  nichos: [
+    { frase: 'The small bank fee most people never notice.', cena: cena('carro') },
+    { frase: 'Why a sale price can make you spend more.', cena: cena('rancho') },
+    { frase: 'How a forgotten subscription keeps charging you.', cena: cena('cao') },
+  ],
+  tiktok: [
+    { frase: 'What people used as money before coins.', cena: cena('rancho') },
+    { frase: 'Why people once refused to trust paper money.', cena: cena('capitao') },
+    { frase: 'Why most money today is only a number on a screen.', cena: cena('carro') },
+  ],
+  ia: [
+    { frase: 'Why AI used to draw hands with too many fingers.', cena: cena('carro') },
+    { frase: 'How a short recording can copy a human voice.', cena: cena('capitao') },
+    { frase: 'Who owns a picture that nobody drew.', cena: cena('rancho') },
+  ],
+  redes: [
+    { frase: 'How an app learns what you like in one evening.', cena: cena('cao') },
+    { frase: 'Why it is so hard to stop scrolling at night.', cena: cena('capitao') },
+    { frase: 'Why one short clip leaves a song stuck in your head.', cena: cena('rancho') },
   ],
 }
 

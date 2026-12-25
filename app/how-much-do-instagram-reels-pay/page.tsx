@@ -3,8 +3,10 @@ import CitationFilmExperiment, { CitationFilmSlot } from '@/components/seo/Citat
 import FirstFilmIdea1012 from '@/components/seo/FirstFilmIdea1012'
 import TextToVideoIntentForm from '@/app/text-to-video-shorts/TextToVideoIntentForm'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
-import Topo3PioresHero0712, { TOPO_3_PIORES_MAIN_CLASS } from '@/components/seo/Topo3PioresHero0712'
-import { TOPO_3_PIORES_SPECS, topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
+import { TOPO_3_PIORES_CSS, TOPO_3_PIORES_MAIN_CLASS, Topo3PioresProof } from '@/components/seo/Topo3PioresHero0712'
+import { AberturaQuantoPaga } from '@/components/seo/AberturasDeBusca'
+import Dobra from '@/components/seo/Dobra'
+import { topo3PioresEnabled } from '@/lib/seo/topo3Piores0712'
 import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 // SEO / citações: /how-much-do-instagram-reels-pay. Irmã de
 // /how-much-do-youtube-shorts-pay (mesmo molde: server component, force-static,
@@ -38,6 +40,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 // O MESMO componente da home e da página irmã, nunca uma cópia.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 
+const H1 = 'How Much Do Instagram Reels Pay Per 1,000 Views? (2026)'
 const STARTER_SOURCE = 'starter_reels_pay'
 const REELS_STARTER_ID = 'reels-start-a-short'
 const REELS_FILM_VARIANT = 'reels_pay_film_after_answer_0312'
@@ -322,7 +325,6 @@ export default function HowMuchDoInstagramReelsPayPage() {
   }
 
   const topoV2 = topo3PioresEnabled('howMuchDoInstagramReelsPay')
-  const topoSpec = TOPO_3_PIORES_SPECS.howMuchDoInstagramReelsPay
   const heroForm = (
     <TextToVideoIntentForm
       formId={REELS_STARTER_ID}
@@ -333,22 +335,18 @@ export default function HowMuchDoInstagramReelsPayPage() {
       preserveHandoffForSignedIn
       topicOptions={{
         source: STARTER_SOURCE,
-        examples: topoV2
-          ? topoSpec.examples
-          : [
-              'Why the Statue of Liberty turned green',
-              'How lighthouses worked before electricity',
-              'Why some US states have no sales tax',
-            ],
-        copy: topoV2
-          ? topoSpec.formCopy
-          : {
-              label: 'Start a Short from one topic',
-              placeholder: 'Type one topic, for example why the US has no national language law',
-              submit: 'Turn this topic into a Short →',
-              examplesLabel: 'Topic starters',
-              note: 'Your topic stays attached through signup.',
-            },
+        examples: [
+          'Why the Statue of Liberty turned green',
+          'How lighthouses worked before electricity',
+          'Why some US states have no sales tax',
+        ],
+        copy: {
+          label: 'Start a Short from one topic',
+          placeholder: 'Type one topic, for example why the US has no national language law',
+          submit: 'Turn this topic into a Short →',
+          examplesLabel: 'Topic starters',
+          note: 'Your topic stays attached through signup.',
+        },
         analyticsVariant: REELS_FILM_VARIANT,
       }}
     />
@@ -362,7 +360,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         minHeight: '100vh',
         color: '#f5f5f7',
         fontFamily: 'var(--font-sans), Arial, sans-serif',
-        padding: '64px 20px 96px',
+        padding: topoV2 ? 0 : '64px 20px 96px',
       }}
     >
       <script
@@ -377,8 +375,16 @@ export default function HowMuchDoInstagramReelsPayPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }}
       />
-      {topoV2 ? <PaginaClaraTopo /> : null}
-      <div className={topoV2 ? 'tp0712-wrap' : undefined} style={{ maxWidth: 820, margin: '0 auto' }}>
+      {topoV2 ? <PaginaClaraTopo conta /> : null}
+      {topoV2 ? <AberturaQuantoPaga
+        titulo={H1}
+        resposta="Instagram publishes no fixed payout per 1,000 Reels views. Without a view-based payout, even 1 million views can earn US$0 from Instagram."
+        serie="reels"
+        campanha={STARTER_SOURCE}
+        ancora={REELS_STARTER_ID}
+        variante={REELS_FILM_VARIANT}
+      /> : null}
+      <div className={topoV2 ? 'cena-bloco cena-corpo' : undefined} style={topoV2 ? undefined : { maxWidth: 820, margin: '0 auto' }}>
         <nav aria-label="Breadcrumb" style={{ margin: '0 0 20px' }}>
           <a href="/" style={{ color: MUTED, textDecoration: 'none', fontSize: '0.85rem' }}>
             Home
@@ -399,9 +405,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
         >
           Creator earnings guide · Updated {UPDATED}
         </p>
-        <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>
-          How Much Do Instagram Reels Pay Per 1,000 Views? (2026)
-        </h1>
+        {topoV2 ? null : <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>{H1}</h1>}
         <section aria-labelledby="reels-view-payout" style={{ lineHeight: 1.6, marginBottom: 20 }}>
           <p id="reels-view-payout" style={{ fontSize: '1.08rem', margin: '0 0 10px' }}>
             <strong>Instagram has no published fixed payout per 1,000 Reels views.</strong>{' '}
@@ -454,7 +458,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
           {SHORT_ANSWER}
         </p>
         {topoV2 && <FirstFilmIdea1012 reel campaign={STARTER_SOURCE} example="Why did the Statue of Liberty turn green? Show the copper turning into a protective green layer." />}
-        <CitationFilmSlot active>{topoV2 ? <Topo3PioresHero0712 pageKey="howMuchDoInstagramReelsPay">{heroForm}</Topo3PioresHero0712> : heroForm}</CitationFilmSlot>
+        {topoV2 ? null : <CitationFilmSlot active>{heroForm}</CitationFilmSlot>}
         <p style={{ color: MUTED, fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 18px' }}>
           No figure on this page is a promise of earnings. Every number below links to
           the page it came from, checked on {CHECKED}.
@@ -868,18 +872,13 @@ export default function HowMuchDoInstagramReelsPayPage() {
           </a>
         </section>
 
+        {topoV2 ? <><style dangerouslySetInnerHTML={{ __html: TOPO_3_PIORES_CSS }} /><Topo3PioresProof pageKey="howMuchDoInstagramReelsPay" /></> : null}
+
         <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: '0 0 16px' }}>
           Frequently asked questions
         </h2>
-        <div style={{ display: 'grid', gap: 10, margin: '0 0 40px' }}>
-          {FAQ.map((item, i) => (
-            <section key={i} style={{ ...CARD, padding: '16px 18px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 8px' }}>{item.q}</h3>
-              <p style={{ color: '#d2d2d7', lineHeight: 1.55, fontSize: '0.95rem', margin: 0 }}>
-                {item.a}
-              </p>
-            </section>
-          ))}
+        <div className="cena-lista">
+          {FAQ.map((item) => <Dobra key={item.q} titulo={<h3>{item.q}</h3>}><p>{item.a}</p></Dobra>)}
         </div>
 
         <div style={{ ...CARD, padding: 22, margin: '0 0 32px' }}>
@@ -892,7 +891,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
             finished narrated vertical Short, so you can test ideas without filming.
             Type a topic to start.
           </p>
-          <CitationFilmSlot active={false}><TopicGeneratorForm
+          {topoV2 ? null : <CitationFilmSlot active={false}><TopicGeneratorForm
             campaign={STARTER_SOURCE}
             source={STARTER_SOURCE}
             formId={REELS_STARTER_ID}
@@ -908,7 +907,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
               examplesLabel: 'Topic starters',
               note: 'Your topic stays attached through signup.',
             }}
-          /></CitationFilmSlot>
+          /></CitationFilmSlot>}
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 12px' }}>
