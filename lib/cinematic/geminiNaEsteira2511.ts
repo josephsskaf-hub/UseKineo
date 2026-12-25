@@ -155,7 +155,8 @@ export function geminiDoGratis0212(modo: ModoTrialOmni0212, kling4Model: unknown
 
 /** O envio recusado de cara (4xx): nada aceito, nada cobrado; a rota manda o Kling 4 na hora, com a mesma entrada. */
 export class GeminiRecusadoNoEnvio extends Error { constructor(readonly http: number) { super('gemini_recusado_no_envio') } }
-type Rede = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void }
+/** `onRecusa` (KINEO-SALDO-GUARDA-FILME-2512): a recusa explícita com o texto do fornecedor, para a rota separar saldo de moderação e de formato. */
+type Rede = { apiKey: string; fetchImpl?: typeof fetch; now?: () => number; onPost?: () => void; onRecusa?: (status: number, corpo: string, model: string) => void }
 /** UM POST, sem repetição. 4xx = recusa explícita; 5xx, prazo ou recibo ilegível = ambíguo (quem chama NÃO reenvia). */
 export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaGeminiSimples, deps: Rede, model: string = GEMINI_OMNI_REF_MODEL): Promise<{ requestId: string; model: string; submittedAt: string }> {
   if (!deps.apiKey) throw new Error('gemini_indisponivel')
@@ -166,7 +167,7 @@ export async function submitGeminiTrialVideo(entrada: EntradaDoGemini | EntradaG
     method: 'POST', headers: { Authorization: `Key ${deps.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(entrada), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
-  if (!r.ok) { if (r.status >= 400 && r.status < 500 && r.status !== 408) throw new GeminiRecusadoNoEnvio(r.status); throw new Error(`gemini_http_${r.status}`) }
+  if (!r.ok) { if (r.status >= 400 && r.status < 500 && r.status !== 408) { deps.onRecusa?.(r.status, await r.text().catch(() => ''), model); throw new GeminiRecusadoNoEnvio(r.status) } throw new Error(`gemini_http_${r.status}`) }
   const recibo = await r.json().catch(() => null) as { request_id?: unknown } | null
   const requestId = typeof recibo?.request_id === 'string' ? recibo.request_id.trim() : ''
   if (!requestId || requestId.length > 512) throw new Error('gemini_sem_recibo')
