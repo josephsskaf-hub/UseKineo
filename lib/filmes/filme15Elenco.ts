@@ -12,6 +12,7 @@
 //      prompt final ganha a ordem "a única pessoa do quadro é o personagem principal").
 // Peças puras (o extrator e o casador de cenas entram por parâmetro): testáveis sem rede. Só roda no filme de 15 s com a folha.
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { dizOSozinho2512, quantaGentePorPlano2512, type TextoDoPlano2512 } from '@/lib/cinematic/maisGente2512' // KINEO-UMA-PESSOA-SO-2512
 
 export const FILME15_ELENCO_MAX = 2
 
@@ -208,27 +209,37 @@ export function protagonistaEmTodaCena(args: {
   mostraPessoa?: (visual: string) => boolean
   /** KINEO-QUEM-APARECE-2511 — a leitura de quem aparece em cada plano; o plano em que ela diz que o protagonista NÃO está fica como foi descrito. Ausente = o de sempre. */
   presenca?: { elenco: readonly string[]; planos: ReadonlyArray<ReadonlyArray<string> | null> } | null
-}): { visuals: string[]; forcadas: number[] } {
+  /** KINEO-UMA-PESSOA-SO-2512 — a fala e a marcação de cada plano. O plano em que o cliente pôs mais gente não recebe "the only person". Ausente = o de sempre. */
+  textos?: ReadonlyArray<TextoDoPlano2512> | null
+}): { visuals: string[]; forcadas: number[]; /** KINEO-UMA-PESSOA-SO-2512 — os planos que levam a ordem neutra no lugar da ordem de uma pessoa só. Ausente = nenhum. */ neutras?: number[] } {
   const mesmaPessoa2511 = (a: string, b: string): boolean => { const x = String(a ?? '').toLowerCase().replace(/^the\s+/, '').trim(); return !!x && x === String(b ?? '').toLowerCase().replace(/^the\s+/, '').trim() }
   const presencaNoPlano2511 = (p: { elenco: readonly string[]; planos: ReadonlyArray<ReadonlyArray<string> | null> } | null | undefined, plano: number, nome: string): boolean | null => { if (!p || !p.elenco.some((n) => mesmaPessoa2511(n, nome))) return null; const d = p.planos[plano]; return d ? d.some((n) => mesmaPessoa2511(n, nome)) : null }
   const protagonista = args.elenco.find((f) => f.protagonista) ?? args.elenco[0]
   const visuals = args.visuals.map((v) => String(v ?? ''))
   if (!protagonista) return { visuals, forcadas: [] }
-  const forcadas: number[] = []
+  const forcadas: number[] = [], neutras: number[] = []
   // KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 15) — elenco semântico com DUAS pessoas: a cena que já mostra gente sem nome ("A baby in a stroller") fica como foi descrita.
   // KINEO-PROTAGONISTA-SEEDANCE-0111 — a ordem "any other person … is replaced" apagava o coadjuvante; a fala dá a ficha (ajustarPromptsDoElenco).
   const mostraGente = args.porNome === true && args.elenco.filter((f) => f.tipo === 'humano').length >= 2 ? args.mostraGente : undefined // KINEO-PROTAGONISTA-SEEDANCE-0111
   // KINEO-PROTAGONISTA-SEEDANCE-0111 (rodada 16) — protagonista bicho/criatura: a cena que mostra uma PESSOA nunca recebe "the only person … is replaced" (o Rex apagava a baby Nora).
   // KINEO-PROTAGONISTA-SEEDANCE-0111 — o bicho entra junto pelo nome (a folha dele entra na cena) e a pessoa fica.
   const mostraPessoa = protagonista.tipo !== 'humano' ? args.mostraPessoa : undefined // KINEO-PROTAGONISTA-SEEDANCE-0111
+  const gente = args.textos ? quantaGentePorPlano2512(args.textos) : []
   const saida = visuals.map((v, i) => {
     if (presencaNoPlano2511(args.presenca, i, protagonista.nome) === false) return v // KINEO-QUEM-APARECE-2511: o roteiro pede o plano sem ele
     if (args.porNome === true && args.elenco.some((f) => cenaCitaPeloNome(v, f))) return v // KINEO-PROTAGONISTA-SEEDANCE-0111
     if (mostraGente && mostraGente(v)) return v // KINEO-PROTAGONISTA-SEEDANCE-0111
     if (cenaCitaElenco(glosaDePessoas(v), args.elenco)) return v
     if (mostraPessoa && mostraPessoa(v)) return `${protagonista.nome}, together with the people in the shot — ${v}` // KINEO-PROTAGONISTA-SEEDANCE-0111
+    // KINEO-UMA-PESSOA-SO-2512 — três respostas. O nome na frente só chama a ficha dele (nunca vai ao desenho): entra quando a fala o diz ali, ou quando o plano não mostra mais ninguém.
+    if (gente[i] === 'mais' || gente[i] === 'duvida') {
+      const fala = args.textos?.[i]?.fala ?? '', dito = dizOSozinho2512(fala) || cenaCitaElenco(glosaDePessoas(fala), args.elenco), vazio = !!args.mostraGente && !args.mostraGente(v)
+      if (gente[i] === 'mais') return dito ? `${protagonista.nome} — ${v}` : vazio ? `people — ${v}` : v // certeza: sem ordem nenhuma, e sem a cláusula "no people"
+      neutras.push(i)
+      return dito || vazio || !args.mostraGente ? `${protagonista.nome} — ${v}` : v
+    }
     forcadas.push(i)
     return `${protagonista.nome}, the only person in the shot — ${v}`
   })
-  return { visuals: saida, forcadas }
+  return { visuals: saida, forcadas, ...(neutras.length ? { neutras } : {}) }
 }
