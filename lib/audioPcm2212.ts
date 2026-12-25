@@ -73,6 +73,15 @@ export function mudarRitmo2212({ amostras, taxa }: Pcm2212, ritmo: number): Pcm2
   return { amostras: r, taxa }
 }
 
+/** REDE-DE-JANEIRO-2512 — o mesmo som em WAV de um canal, 16 bits. */
+export function gravarWav2512({ amostras, taxa }: Pcm2212): Buffer {
+  const b = Buffer.alloc(44 + amostras.length * 2)
+  b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(36 + amostras.length * 2, 4); b.write('WAVEfmt ', 8, 'latin1'); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22)
+  b.writeUInt32LE(taxa, 24); b.writeUInt32LE(taxa * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36, 'latin1'); b.writeUInt32LE(amostras.length * 2, 40)
+  for (let i = 0; i < amostras.length; i++) b.writeInt16LE(amostras[i], 44 + i * 2)
+  return b
+}
+
 export async function gravarMp32212({ amostras, taxa }: Pcm2212): Promise<Buffer> {
   const { Mp3Encoder } = await import('@breezystack/lamejs')
   const lame = new Mp3Encoder(1, taxa, 128), partes: Buffer[] = []

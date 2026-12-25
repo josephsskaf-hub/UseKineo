@@ -1,6 +1,7 @@
 import { narrationTokens, narrationSentences, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 import OpenAI from 'openai'
 import { chatWithLlmFallback } from '@/lib/llmFallback'
+import { audioComRede2512 } from '@/lib/vozSemOpenAI2512' // REDE-DE-JANEIRO-2512
 
 // KINEO-OPENAI-HANG-2026-08-05 — a SLOW OpenAI must fail INSIDE our catch.
 //
@@ -59,6 +60,7 @@ export const openai = new Proxy({} as OpenAI, {
     // A chamada primária é a mesma de sempre; o resto do cliente (audio, images, moderations…) não muda.
     // Regras, interruptor e evento em lib/llmFallback.ts.
     if (prop === 'chat') return chatWithLlmFallback(getClient(), OPENAI_TIMEOUT_MS)
+    if (prop === 'audio') return audioComRede2512(getClient()) // REDE-DE-JANEIRO-2512 — a voz tts-1 e tts-1-hd sai do ar em 06/01/2027
     const client = getClient() as unknown as Record<string | symbol, unknown>
     const value = client[prop]
     return typeof value === 'function' ? (value as Function).bind(client) : value

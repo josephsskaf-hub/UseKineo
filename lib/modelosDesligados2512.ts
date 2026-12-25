@@ -1,0 +1,48 @@
+// REDE-DE-JANEIRO-2512 — a OpenAI desliga a voz dos filmes em inglês em 06/01/2027 e os modelos de texto do site em 14/01/2027 (datas em lib/aiModels.ts, conferidas em 25/12).
+// Esta é a rede, não a troca: enquanto o modelo de sempre responde, nada muda. Quando ele for recusado por NÃO EXISTIR MAIS, a mesma chamada sai pelo substituto, e as
+// próximas deste servidor já vão direto. Falta de crédito, tráfego, chave errada e pedido ruim não são desligamento: seguem o caminho de sempre. Só regras: a rede mora em
+// lib/llmFallback.ts (texto) e lib/vozSemOpenAI2512.ts (voz).
+import { OPENAI_SUBSTITUTES_2512 } from '@/lib/aiModels'
+
+export type ModoRede2512 = 'off' | 'public'
+/** 'off' = o erro do modelo desligado volta a quem chamou, como antes. */
+export const REDE_DE_JANEIRO_2512: ModoRede2512 = 'public'
+export const REDE_DE_JANEIRO_EVENTO_2512 = 'modelo_desligado_2512'
+
+export const substitutoDe2512 = (modelo: unknown, modo: ModoRede2512 = REDE_DE_JANEIRO_2512): string | null =>
+  modo === 'public' && typeof modelo === 'string' && Object.prototype.hasOwnProperty.call(OPENAI_SUBSTITUTES_2512, modelo) ? OPENAI_SUBSTITUTES_2512[modelo as keyof typeof OPENAI_SUBSTITUTES_2512] : null
+
+const SAIU = /model_not_found|model_(?:deprecated|retired|decommissioned)|\binvalid[_ ]model\b|\bmodels?\b[^\n]{0,160}\b(?:does not exist|do(?:es)? not have access|not found|no longer|(?:been|is|was) (?:deprecated|retired|removed|shut ?down|discontinued|decommissioned|turned off))\b|\bno longer (?:available|supported|accepts)\b[^\n]{0,80}\bmodel\b/i
+/** O erro diz que o MODELO saiu do ar? Só com o status de recusa e a frase do modelo; 429, 5xx, 401 e 400 de pedido ruim não são. */
+export function modeloSaiu2512(erro: unknown): boolean {
+  const e = erro as { status?: unknown; code?: unknown; message?: unknown; error?: { code?: unknown; message?: unknown } } | null
+  if (!e || (e.status !== 400 && e.status !== 403 && e.status !== 404 && e.status !== 410)) return false
+  return SAIU.test([e.code, e.error?.code, e.message, e.error?.message].filter((x) => typeof x === 'string').join(' · '))
+}
+
+/** O erro diz que o substituto não aceita um campo do pedido (nunca acontece com o corpo abaixo, mas a rede não pode morrer por isso). */
+export const campoRecusado2512 = (erro: unknown): boolean => (erro as { status?: unknown } | null)?.status === 400 && /unsupported|unrecognized|unknown (?:parameter|name)|not supported/i.test(String((erro as { message?: unknown } | null)?.message ?? ''))
+
+type Corpo = Record<string, unknown>
+/** Os campos que os modelos novos recusam; o que resta (mensagens, imagem, formato JSON, esquema) é o mesmo. */
+const FORA = ['max_tokens', 'temperature', 'top_p', 'presence_penalty', 'frequency_penalty', 'logit_bias', 'logprobs', 'top_logprobs'] as const
+/**
+ * O mesmo pedido para o substituto. Sem raciocínio, para responder no tempo e no tamanho de antes; `simples` tira também esse campo e dá folga ao tamanho, porque aí o
+ * modelo pensa antes de responder e o pensamento conta no limite.
+ */
+export function corpoDoSubstituto2512(corpo: Corpo, substituto: string, simples = false): Corpo {
+  const r: Corpo = { ...corpo, model: substituto }
+  const teto = typeof corpo.max_completion_tokens === 'number' ? corpo.max_completion_tokens : typeof corpo.max_tokens === 'number' ? corpo.max_tokens : null
+  for (const k of FORA) delete r[k]
+  if (simples) delete r.reasoning_effort
+  else r.reasoning_effort = 'none'
+  if (teto !== null) r.max_completion_tokens = simples ? Math.max(teto * 4, 4000) : teto
+  return r
+}
+
+const sairam = new Set<string>()
+export const jaSaiu2512 = (modelo: unknown): boolean => typeof modelo === 'string' && sairam.has(modelo)
+/** Lembra que o modelo saiu. true = é a primeira vez neste servidor (a hora de avisar). */
+export function marcarSaida2512(modelo: string): boolean { if (sairam.has(modelo)) return false; sairam.add(modelo); return true }
+/** Só para os testes. */
+export const esquecerSaidas2512 = (): void => sairam.clear()

@@ -1,7 +1,7 @@
 // VOZ-GEMINI-2212 — a gravação da voz dos filmes fora do inglês. Só servidor. Devolve MP3, como a tts-1-hd, ou null: aí quem chamou usa a voz
 // de antes e o filme sai do mesmo jeito. Mudar o ritmo NÃO grava de novo: a mesma tomada é esticada aqui, sem nova cobrança.
 import { fal } from '@fal-ai/client'
-import { enxugarPausas2212, gravarMp32212, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
+import { enxugarPausas2212, gravarMp32212, gravarWav2512, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
 import { nivelarVoz2412, volumeDaVozLigado2412 } from '@/lib/audioVolume2412' // KINEO-VOLUME-DA-VOZ-2412
 import { estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
@@ -49,6 +49,7 @@ function tomada(id: string, nova: boolean, fazer: () => Promise<Pcm2212>): { aud
 export type PedidoDeVoz2212 = {
   texto: string; vozDaCasa: string; velocidade: number; lingua: unknown
   /** Grava de novo mesmo com tomada guardada: a voz conferida saiu embolada. */ novaTomada?: boolean
+  /** REDE-DE-JANEIRO-2512 — 'wav': o som como a OpenAI o entrega, sem o ajuste de volume, que quem chamou faz depois de juntar os trechos. */ saida?: 'wav'
   /** Quanto quem chama pode esperar. Passou, a voz é a de antes; a gravação em curso segue e serve à próxima chamada. */ prazoMs?: number
 }
 
@@ -62,6 +63,11 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
     const t = tomada(JSON.stringify([voz, estiloGemini2212(p.lingua), texto]), p.novaTomada === true, () => gravar(texto, voz, p.lingua))
     retomada = t.retomada
     const pcm = await (p.prazoMs ? Promise.race([t.audio, new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(new Error('prazo')), p.prazoMs) })]) : t.audio)
+    if (p.saida === 'wav') { // REDE-DE-JANEIRO-2512
+      const passo = ritmoGemini2212(voz, p.velocidade), cru = mudarRitmo2212(pcm, passo)
+      anota('ok', { segundos: Math.round((cru.amostras.length / cru.taxa) * 100) / 100, ritmo: Math.round(passo * 1000) / 1000, saida: 'wav' })
+      return gravarWav2512(cru)
+    }
     const ritmo = ritmoGemini2212(voz, p.velocidade), noRitmo = mudarRitmo2212(pcm, ritmo), pronto = volumeDaVozLigado2412() ? nivelarVoz2412(noRitmo) : noRitmo, mp3 = await gravarMp32212(pronto) // KINEO-VOLUME-DA-VOZ-2412
     if (!mp3.length) throw new Error('mp3_vazio')
     anota('ok', { segundos: Math.round((pronto.amostras.length / pronto.taxa) * 100) / 100, ritmo: Math.round(ritmo * 1000) / 1000 })
