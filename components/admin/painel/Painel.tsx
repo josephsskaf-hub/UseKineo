@@ -194,6 +194,8 @@ function Cartao({ id, titulo, nota, bloco, esqueleto, children }: {
   </section>
 }
 
+const PLANO_DE_QUEM_SAI: Record<string, string> = { starter: 'Starter', basic: 'Creator', pro: 'Studio', business: 'Business' } // SAIDA-MARCADA-2512
+
 export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
   const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas')
@@ -239,6 +241,10 @@ export default function Painel() {
             <div><b>{dias.dados ? n(dias.dados.dias.reduce((t, x) => t + x.contas, 0)) : <Vazio bloco={dias} />}</b><span>contas em 30 dias</span></div>
           </div>
           {Boolean(d?.recusados) && <p className="pn-nota" data-recusados={d!.recusados}>{n(d!.recusados!)} com o cartão recusado na renovação ficam fora da conta: US$ {n(d!.mensalRecusado ?? 0)} por mês.</p>}
+          {Boolean(d?.saindo?.length) && <div className="pn-nota pn-saidas" data-saindo={d!.saindo!.length}>
+            <p>{d!.saindo!.length === 1 ? '1 já marcou a saída' : `${n(d!.saindo!.length)} já marcaram a saída`}: US$ {n(d!.mensalSaindo ?? 0)} por mês.</p>
+            <ul>{d!.saindo!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{PLANO_DE_QUEM_SAI[p.plano] ?? p.plano} · {p.quem.slice(0, 8)}</Link> <span>{p.fim ? `sai em ${new Date(p.fim).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}` : 'sem data'}{p.motivo ? ` · ${p.motivo}` : ''}</span>{p.texto && <q>{p.texto}</q>}</li>)}</ul>
+          </div>}
           <div className="pn-meta">
             <p><span>Vendas nos últimos 7 dias</span><b>{d ? `${n(d.vendas7)} de ${META_VENDAS_SEMANA}` : ''}</b></p>
             <div className="pn-trilho">{d && <i style={{ width: `${Math.min(100, 100 * d.vendas7 / META_VENDAS_SEMANA)}%` }} />}</div>

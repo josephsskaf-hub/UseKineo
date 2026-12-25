@@ -388,6 +388,7 @@ const SERVER_ONLY_EVENTS = new Set([
   // KINEO-STRIPE-ATRASO-2026-09-28 — escritos SÓ pelo webhook da Stripe. `subscription_ended` é o churn (fim de
   // assinatura) e `renewal_ignored_non_access` o pagamento de renovação descartado; forjá-los mentiria no placar.
   'subscription_ended',
+  'subscription_cancel_scheduled', 'subscription_cancel_undone', // SAIDA-MARCADA-2512
   'renewal_ignored_non_access',
   // KINEO-TROCA-ANUAL-2026-10-07 — escrito SÓ por /api/admin/switch-to-annual depois que a Stripe trocou a assinatura
   // para o anual (id determinístico por assinatura = o razão que impede cobrar duas vezes). Forjado pelo navegador,
