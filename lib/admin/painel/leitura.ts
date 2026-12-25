@@ -102,13 +102,13 @@ async function notasDosFilmes(db: SupabaseClient, desde: number): Promise<Nota[]
 
 export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promise<Dinheiro> {
   const [{ data: perfis }, cortesias, pagos, vendas, { data: recusas }, { data: avisos }] = await Promise.all([
-    readAll<{ id: string; email: string | null; plan: string | null; plan_expires_at: string | null }>(() => db.from('profiles')
-      .select('id,email,plan,plan_expires_at').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
+    readAll<{ id: string; email: string | null; plan: string | null; plan_expires_at: string | null; stripe_subscription_id?: string | null }>(() => db.from('profiles')
+      .select('id,email,plan,plan_expires_at,stripe_subscription_id').not('plan', 'is', null).neq('plan', 'free'), { route, table: 'profiles' }),
     loadActiveCourtesyGrants(db, route), lerPagos(db), vendasNovas(db),
     readAll<{ user_id: string | null; created_at: string | null }>(() => db.from('events').select('id,user_id,created_at').eq('name', 'subscription_access_held_during_dunning')
       .gte('created_at', iso(inicioDaJanela(agora, 60))), { route, table: 'events' }),
     // SAIDA-MARCADA-2512 — um plano anual pode marcar a saída com quase um ano de antecedência.
-    readAll<AvisoDeSaida>(() => db.from('events').select('id,name,user_id,created_at,fim:metadata->>ends_at,motivo:metadata->>feedback,texto:metadata->>comment')
+    readAll<AvisoDeSaida>(() => db.from('events').select('id,name,user_id,created_at,ref:metadata->>subscription_ref,stripe_em:metadata->>stripe_at,fim:metadata->>ends_at,motivo:metadata->>feedback,texto:metadata->>comment')
       .in('name', [SAIDA_MARCADA_2512, SAIDA_DESFEITA_2512]).gte('created_at', iso(inicioDaJanela(agora, 400))), { route, table: 'events' }),
   ])
   const pagoPor = paidMonthlyUsdByUser(pagos)
@@ -119,7 +119,7 @@ export async function lerDinheiro(db: SupabaseClient, agora = Date.now()): Promi
   const recusados = comCartaoRecusado(recusas ?? [], pagos)
   const soma = (lista: typeof assinantes) => Math.round(lista.reduce((total, p) => total + subscriberMrr(p.plan, pagoPor.get(p.id)).usd, 0) * 100) / 100
   const emDia = assinantes.filter(p => !recusados.has(p.id)), atrasados = assinantes.filter(p => recusados.has(p.id))
-  const marcaram = deSaida2512(avisos ?? [], agora), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
+  const marcaram = deSaida2512(avisos ?? [], agora, new Map(emDia.map(p => [p.id, p.stripe_subscription_id]))), deSaida = emDia.filter(p => marcaram.has(p.id)) // SAIDA-MARCADA-2512
   const saindo = deSaida.map(p => ({ quem: p.id, plano: normalizePlan(p.plan), mensal: soma([p]), ...marcaram.get(p.id)! })).sort((a, b) => (a.fim ?? '9').localeCompare(b.fim ?? '9'))
   return { mensal: soma(emDia), assinantes: emDia.length, recusados: atrasados.length, mensalRecusado: soma(atrasados), saindo, mensalSaindo: soma(deSaida), ...vendasRecentes(agora, vendas) }
 }
