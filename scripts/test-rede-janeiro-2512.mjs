@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), REGRA = 'lib/modelosDesligados2512.ts', TEXTO = 'lib/llmFallback.ts', VOZ = 'lib/vozSemOpenAI2512.ts', GEMINI = 'lib/vozGeminiServidor2212.ts', CLIENTE = 'lib/openai.ts', MODELOS = 'lib/aiModels.ts', SOM = 'lib/audioPcm2212.ts'
+const lf = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), REGRA = 'lib/modelosDesligados2512.ts', TEXTO = 'lib/llmFallback.ts', VOZ = 'lib/vozSemOpenAI2512.ts', GEMINI = 'lib/vozGeminiServidor2212.ts', CLIENTE = 'lib/openai.ts', MODELOS = 'lib/aiModels.ts', SOM = 'lib/audioPcm2212.ts', SONDA = 'app/api/admin/rede-janeiro/route.ts'
 
 class Falha extends Error { constructor(status, message, code) { super(`${status} ${message}`); this.status = status; this.code = code; this.error = { message, code } } }
 class SemRede extends Error {}
@@ -15,7 +15,7 @@ const RESPOSTA = { choices: [{ finish_reason: 'stop', message: { role: 'assistan
 
 async function suite(f = {}) {
   const eventos = [], fala = [], alarmes = []
-  const mundo = (extra = {}) => createOfflineLoader({ source: (rel, t) => f[rel] ?? t, env: { OPENAI_API_KEY: 'k', ...extra.env }, globals: { Response, setTimeout, clearTimeout, URL, AbortSignal, ...extra.globals }, mocks: {
+  const mundo = (extra = {}) => createOfflineLoader({ source: (rel, t) => f[rel] ?? t, env: { OPENAI_API_KEY: 'k', ...extra.env }, globals: { Response, Request, setTimeout, clearTimeout, URL, AbortSignal, ...extra.globals }, mocks: {
     openai: SDK, '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } }, '@/lib/falAlert': { alertFalExhausted: async () => {}, looksExhausted: () => false }, '@/lib/openaiAlert': { alertOpenAiExhausted: async (c, k) => alarmes.push(k), looksOpenAiQuotaDead: (e) => e?.status === 429, openAiAlertKind: () => 'quota' }, ...extra.mocks } })
   const R = mundo()(REGRA), M = mundo()(MODELOS)
   // 1. só o desligamento é desligamento
@@ -62,6 +62,16 @@ async function suite(f = {}) {
   assert.deepEqual([gravadas[0][0], gravadas[0][1].voice, gravadas[0][1].prompt], ['google/gemini-3.8-flash-tts', 'Charon', 'A lighthouse stands alone by the sea.']); assert.match(gravadas[0][1].style_instructions, /^Native English narrator/)
   { const mp3 = await dizer({ voice: 'nova' }); assert.notEqual(mp3.toString('latin1', 0, 4), 'RIFF'); assert.ok(mp3.length > 0); assert.equal(gravadas.at(-1)[1].voice, 'Kore') }
   await assert.rejects(() => dizer({ response_format: 'opus' }), (e) => e === SAIU[3]); assert.equal(await openai.audio.transcriptions.create({}), 'transcrito', 'a transcrição continua sendo a do cliente'); assert.equal(openai.audio, openai.audio); eventos.length = 0
+  // 8. a sonda: só a conta admin; prova os pedidos do site já traduzidos; a voz só grava quando se pede, e diz o passo
+  const pedidosDaSonda = [], sonda = async (email, url = 'https://x.invalid/api/admin/rede-janeiro') => {
+    SDK.cliente = { audio: { speech: { create() {} } }, chat: { completions: { create: async (b) => { pedidosDaSonda.push(b); if (Array.isArray(b.messages.at(-1).content)) throw new Falha(400, 'image refused', null); return { choices: [{ finish_reason: 'stop', message: { content: b.response_format ? '{"cor":"blue","ok":true}' : 'The keeper held the lamp while the sea rose around him.' } }], usage: { completion_tokens: 9 } } } } } }
+    const antes = gravadas.length, L3 = mundo({ env: { FAL_KEY: 'a:b' }, mocks: { 'next/server': { NextResponse: { json: (body, i) => ({ body, status: i?.status ?? 200 }) } }, '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: email ? { email } : null } }) } }) }, '../_shared/db': { isAdminEmail: (e) => e === 'admin@x.invalid' }, '@fal-ai/client': { fal: { config() {}, subscribe: async (m, o) => { gravadas.push([m, o.input]); return { data: { audio: { url: 'https://fal.teste/a.wav' } } } } } }, '@breezystack/lamejs': {} }, globals: { fetch: async () => new Response(new Uint8Array(S.gravarWav2512({ amostras: onda, taxa }))) } })
+    const r = await L3(SONDA).GET(new Request(url)); return [r, gravadas.length - antes]
+  }
+  for (const quem of [null, 'gente@x.invalid']) { const [r, g] = await sonda(quem, 'https://x.invalid/?voz=1'); assert.equal(r.status, 403); assert.equal(g + pedidosDaSonda.length, 0, 'quem não é admin não gasta nada') }
+  { const [r, g] = await sonda('admin@x.invalid'); assert.deepEqual(JSON.parse(JSON.stringify(r.body.textos.map((x) => [x.pedido, x.ok, x.status ?? null]))), [['texto', true, null], ['json', true, null], ['esquema', true, null], ['imagem', false, 400]]); assert.equal(r.body.ok, false); assert.equal(g, 0); assert.ok(pedidosDaSonda.every((b) => b.model === 'gpt-6-luna' && b.reasoning_effort === 'none' && !('temperature' in b) && !('max_tokens' in b) && b.max_completion_tokens > 0)) }
+  { const [r, g] = await sonda('admin@x.invalid', 'https://x.invalid/?voz=1'); assert.equal(g, 2); assert.deepEqual(JSON.parse(JSON.stringify(r.body.vozes.map((x) => [x.voz, x.ok, x.segundos]))), [['onyx', true, 3.96], ['nova', true, 3.75]]); assert.ok(r.body.vozes[0].palavras_por_segundo > 5) }
+  eventos.length = 0
 }
 await suite()
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
@@ -70,6 +80,7 @@ const MUTANTES = [
   muda(TEXTO, 'if (substituto && !trocado && modeloSaiu2512(err)) {', 'if (false) {'), muda(TEXTO, 'if (substituto && !trocado && modeloSaiu2512(err)) {', 'if (substituto && !trocado) {'), muda(TEXTO, 'if (substituto && trocado && campoRecusado2512(err)) return', 'if (false) return'), muda(TEXTO, '(recusado !== undefined || jaSaiu2512(pedido.model))', 'true'), muda(TEXTO, '(recusado !== undefined || jaSaiu2512(pedido.model))', 'recusado !== undefined'), muda(TEXTO, "        if (marcarSaida2512(String(pedido.model))) void writeServerEvent(", "        marcarSaida2512(String(pedido.model)); void (0 as any ?? writeServerEvent)("),
   muda(VOZ, 'if (!modeloSaiu2512(e)) throw e\n', ''), muda(VOZ, '    if (!erro || !jaSaiu2512(modelo)) {', '    if (true) {'), muda(VOZ, '    if (!pronta) throw erro\n', ''), muda(VOZ, "saida: 'wav' as const } : {}) })", "} : {}) })"), muda(VOZ, "'mp3' && !wav)) return null", "'mp3' && !wav)) { /* segue */ }"), muda(VOZ, 'letras * 0.3', 'letras * 0'), muda(VOZ, "vozDaCasa: String(corpo.voice ?? 'onyx')", "vozDaCasa: 'onyx'"),
   muda(CLIENTE, "    if (prop === 'audio') return audioComRede2512(getClient())", "    if (prop === 'audio2') return audioComRede2512(getClient())"), muda(GEMINI, "    if (p.saida === 'wav') { // REDE-DE-JANEIRO-2512", '    if (false) {'), muda(SOM, 'b.writeUInt32LE(taxa, 24)', 'b.writeUInt32LE(taxa * 2, 24)'), muda(MODELOS, "'gpt-4.1-mini': 'gpt-6-luna' } as const", '} as const'),
+  muda(SONDA, "if (!user || !isAdminEmail(user.email)) return", 'if (!user) return'), muda(SONDA, "comVoz ? Promise.all(['onyx', 'nova'].map(falar)) : Promise.resolve([])", "Promise.all(['onyx', 'nova'].map(falar))"), muda(SONDA, 'corpoDoSubstituto2512(p.corpo, substituto) as unknown', 'p.corpo as unknown'),
 ]
 const vivos = []; for (const [i, m] of MUTANTES.entries()) { let caiu = false; try { await suite(m) } catch { caiu = true } if (!caiu) vivos.push(i + 1) }
 assert.deepEqual(vivos, [], 'contraprovas que sobreviveram')
