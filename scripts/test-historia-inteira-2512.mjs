@@ -29,6 +29,14 @@ const CASOS = [
   ['o assunto é só um número', 'Create a 9:16 video: 1914. Keep every shot slow, grey and softly lit.', ['1914'], ['Create', '9:16'], 'story_only'],
   ['o assunto é uma década', 'Create a video about the 90s in 9:16. Keep every shot slow, grey and softly lit.', ['about the 90s'], ['Create', '9:16'], 'story_only'],
   ['o lugar entre parênteses no marcador da cena', 'Aspect ratio 9:16\nScene 1 (the bakery at dawn): The baker opens the door.\nScene 2 (0-3s): A wet puppy waits on the step.', ['the bakery at dawn. The baker opens the door.', 'A wet puppy waits on the step.'], ['Scene', '0-3', '9:16'], 'story_only'],
+  ['hora na narração depois do marcador da cena', 'Aspect ratio 9:16\nScene 1: Narration: The train leaves at 9:16 and never comes back.', ['The train leaves at 9:16 and never comes back.'], ['Scene', 'Aspect'], 'story_only'],
+  ['a mesma narração sem o marcador', 'Aspect ratio 9:16\nNarration: The train leaves at 9:16 and never comes back.', ['The train leaves at 9:16 and never comes back.'], ['Aspect'], 'story_only'],
+  ['medida citada na narração marcada pela cena', 'Aspect ratio 9:16\nScene 1: Voiceover: He shot it all in 4K, 9:16, and nobody ever saw it.', ['He shot it all in 4K, 9:16, and nobody ever saw it.'], ['Scene', 'Aspect'], 'story_only'],
+  ['hora fora da narração', 'Create a 4K video. The train leaves at 9:16 and never comes back to town.', ['The train leaves at 9:16 and never comes back to town.'], ['Create', '4K'], 'story_only'],
+  ['direção misturada com história: fica tudo', 'Create a 9:16 film.\nCamera: Wide establishing shot with a slow push in.\nA baker finds a wet puppy by the river.', ['Camera: Wide establishing shot with a slow push in.', 'A baker finds a wet puppy by the river.'], ['Create', '9:16'], 'story_only'],
+  ['a história só no rótulo: vai o texto inteiro', 'Create a 9:16 film.\nCamera: slow close-up of a baker who saves a lost puppy from the river.', ['Create a 9:16 film.', 'a baker who saves a lost puppy from the river'], [], 'reframe'],
+  ['só direção, sem história nenhuma: vai o texto inteiro, nunca só a câmera', 'Create a 9:16 film.\nCamera: Wide establishing shot with a slow push in.', ['Create a 9:16 film.\nCamera: Wide establishing shot with a slow push in.'], [], 'reframe'],
+  ['a história depois do rótulo curto, e só rótulos no resto', 'Aspect ratio: 9:16\nStyle: dark. A baker saves a lost puppy from the river.\nCamera: handheld close-up, grainy', ['A baker saves a lost puppy from the river.'], ['Aspect', 'Style', 'dark'], 'story_only'],
   ['o que não se quer nunca vira história', 'Create a 9:16 video about a baker who saves a lost puppy.\nNegative prompt: blurry faces, deformed hands, watermark, extra fingers, bad text', ['a baker who saves a lost puppy'], ['blurry', 'deformed'], 'story_only'],
   ['a foto e o assunto na mesma frase', 'Use my uploaded photo as a baker who saves a lost puppy. Keep every shot warm and softly lit.', ['a baker who saves a lost puppy'], ['uploaded photo'], 'story_only'],
   ['assunto curto depois de "about"', 'Create a video about lost puppies. Keep every shot warm and softly lit.', ['about lost puppies'], ['Create'], 'story_only'],
@@ -103,7 +111,11 @@ const contra = [
   [MOD, "? assuntoDoPedido(valor) : '' }", "? '' : '' }"],
   [MOD, "(temAssunto(lugar) ? lugar.trim() + '. ' : '')", "''"],
   [MOD, "(rotuloFicou && falas.has(i) ? 'Narration: ' + l : l)", 'l'],
-  [MOD, "if (h.words < HISTORIA_MIN_WORDS) return", 'if (false) return'],
+  [MOD, 'h.words < HISTORIA_MIN_WORDS || h.soRotulo', 'h.soRotulo'],
+  [MOD, 'h.words < HISTORIA_MIN_WORDS || h.soRotulo', 'h.words < HISTORIA_MIN_WORDS'],
+  [MOD, 'if (resto.some(temAssunto)) soRotulo = false\n', ''],
+  [MOD, '{ l = l.slice(fala2[0].length); fala = true }', 'l = l.slice(fala2[0].length)'],
+  [MOD, '(?<!(?<![\\p{L}])(?:at|by|until|before|after|since|às|las|um|à)\\s)', ''],
 ]
 for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 80)) }
 console.log(`ok: história inteira (${CASOS.length} casos, grade ${MOLDES.length}x${HISTORIAS.length}, ${contra.length}/${contra.length} contraprovas reprovadas)`)

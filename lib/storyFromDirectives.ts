@@ -71,7 +71,7 @@ const PEDIDO_DE_PRODUCAO_RE = new RegExp(
 // KINEO-HISTORIA-INTEIRA-2512 — a linha que pede a produção costuma trazer a história junto ("Create a 9:16 film where a baker saves a puppy. He…"), e o texto colado numa linha
 // só é TODO ele uma linha dessas. Ela saía inteira: sobrava uma instrução solta, e o escritor inventava outro assunto. A regra: do texto da pessoa só saem o verbo da ordem, as medidas
 // e a frase em que não sobra nenhuma palavra além delas. Palavra que esta lista não conhece FICA, com o rótulo que tiver: uma instrução a mais não estraga o filme; perder o assunto estraga.
-const MEDIDA_RE = /\b(?:aspect\s+ratio|9\s*:\s*16|16\s*:\s*9|1\s*:\s*1|4k|8k|1080p|720p|\d+\s*fps)\b/giu
+const MEDIDA_RE = /(?<!(?<![\p{L}])(?:at|by|until|before|after|since|às|las|um|à)\s)\b(?:aspect\s+ratio|9\s*:\s*16|16\s*:\s*9|1\s*:\s*1|4k|8k|1080p|720p|\d+\s*fps)\b/giu // "at 9:16" é hora, não formato
 /** O verbo da ordem no começo da frase, ou "use my photo". Só ele: o que vem depois é da pessoa. */
 const VERBO_DA_ORDEM_RE = /^[^\p{L}\d]*(?:please\s+|por favor,?\s+)?(?:make|create|generate|produce|render|fa[çc]a|crie|gere|faz|haz|crea|genera|erstelle?|cr[ée]e[rz]?|fais|buat(?:kan)?|use\s+my\s+(?:uploaded\s+)?(?:photo|image|picture|face|selfie)s?)(?![\p{L}])/iu
 /** Número que é medida, não assunto: tempo ("15-second", "90s"; 1950s é década), tamanho ("1080x1920", "3D") e quantidade de cenas. */
@@ -115,6 +115,8 @@ export interface HistoriaDoTexto {
   /** O texto mudou (há o que tentar de novo). */
   changed: boolean
   words: number
+  /** Só sobraram linhas com rótulo ("Camera: wide shot…"): pode ser história ou só direção. */
+  soRotulo: boolean
 }
 
 const contarPalavras = (t: string) => t.split(/\s+/).filter(Boolean).length
@@ -127,12 +129,14 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
   let removedLines = 0
   let strippedMarkers = 0
   let rotuloFicou = false
+  let soRotulo = true
   for (const linha of original.split('\n')) {
     if (!linha.trim()) { out.push(''); continue }
     let l = linha
     // 1) rótulo de fala ("Narration: …") — o texto é a história.
-    const fala = l.match(ROTULO_FALA_RE)
-    if (fala) { l = l.slice(fala[0].length); strippedMarkers++ }
+    const rotuloDeFala = l.match(ROTULO_FALA_RE)
+    let fala = !!rotuloDeFala
+    if (rotuloDeFala) { l = l.slice(rotuloDeFala[0].length); strippedMarkers++ }
     // 2) marcador de cena/tempo no começo ("SCENE 1 — 00:00–00:03:") — sai o marcador, fica o resto.
     if (SO_MARCADOR_RE.test(l) || TEMPO_NO_COMECO_RE.test(l)) {
       const m = l.match(MARCADOR_DE_CENA_RE)
@@ -140,8 +144,8 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
         const lugar = /\(([^)]*)\)/.exec(m[0])?.[1] ?? '' // KINEO-HISTORIA-INTEIRA-2512 — "Scene 1 (the bakery at dawn): …": o que está nos parênteses fica
         l = (temAssunto(lugar) ? lugar.trim() + '. ' : '') + l.slice(m[0].length); strippedMarkers++
       }
-      const fala2 = l.match(ROTULO_FALA_RE)
-      if (fala2) l = l.slice(fala2[0].length)
+      const fala2 = l.match(ROTULO_FALA_RE) // "Scene 1: Narration: …" é narração como "Narration: …"
+      if (fala2) { l = l.slice(fala2[0].length); fala = true }
     }
     // "Shot: the baker lifts the puppy": é cena, não diretiva — sai só o rótulo.
     const cena = l.match(ROTULO_DE_CENA_RE)
@@ -150,6 +154,7 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
     if (!fala && ROTULO_DIRETIVA_RE.test(l)) {
       const [primeira, ...resto] = frasesDaLinha(l), sobra = [sobraDoRotulo(primeira), ...resto].filter(temAssunto).join(' ')
       if (sobra !== frasesDaLinha(l.trim()).join(' ')) removedLines++
+      if (resto.some(temAssunto)) soRotulo = false
       if (sobra) { rotuloFicou = true; out.push(sobra) }
       continue
     }
@@ -162,11 +167,12 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
     const limpa = l.replace(/^[\s\-–—:|.*_]+/, '').trim()
     if (!limpa) { removedLines++; continue }
     if (fala) falas.add(out.length)
+    soRotulo = false
     out.push(limpa)
   }
   // Ficou texto de linha com rótulo: a narração que a pessoa escreveu volta a dizer que é narração, para o escritor não confundir as duas.
   const story = out.map((l, i) => (rotuloFicou && falas.has(i) ? 'Narration: ' + l : l)).join('\n').replace(/\n{3,}/g, '\n\n').trim()
-  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story) }
+  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story), soRotulo: soRotulo && rotuloFicou }
 }
 
 /** Mínimo de palavras de história para valer a nova tentativa (menos que isso não é história, é rótulo). */
@@ -183,7 +189,8 @@ export function decidirNovaTentativaDoRoteiro(texto: string | null | undefined):
   const daPessoa = NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto
   const h = historiaSemDiretivas(daPessoa)
   if (!h.changed || (h.removedLines === 0 && h.strippedMarkers === 0)) return { tentar: false, motivo: 'no_directives', removedLines: h.removedLines, words: h.words }
-  if (h.words < HISTORIA_MIN_WORDS) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
+  // Só linhas com rótulo: tirar o resto não ajuda ninguém. Vai o texto inteiro, reenquadrado (resgateDaRecusa).
+  if (h.words < HISTORIA_MIN_WORDS || h.soRotulo) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
   return { tentar: true, story: h.story, removedLines: h.removedLines, strippedMarkers: h.strippedMarkers, words: h.words }
 }
 
