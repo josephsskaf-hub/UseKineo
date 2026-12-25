@@ -194,7 +194,8 @@ export default async function PublicVideoPage({ params }: { params: { id: string
   const engineLabel = remixEngineLabel(engineUsed)
   const remixFilmHref = buildRemixHref({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null })
   const remixMeta = { engine: remixEngine, duration: remixDuration }
-  const remixEditor = publicCreateCtaHref(buildRemixStudioPath({ title, sourceVideoId: params.id, engineUsed, durationSeconds: v?.durationSeconds ?? null }))
+  // VERSAO-DO-FILME-2512 — a página promete o primeiro filme grátis, e ele sai no motor padrão: o Kling do filme de origem não segue no botão.
+  const remixEditor = publicCreateCtaHref(buildRemixStudioPath({ title, sourceVideoId: params.id, engineUsed: remixEngine === 'hollywood' ? null : engineUsed, durationSeconds: v?.durationSeconds ?? null }))
   const filmCtaHref = ready && remixEditor.startsWith('/create/film?') ? remixEditor : remixFilmHref
   const filmCtaDestination = filmCtaHref.split('?')[0]
 

@@ -56,7 +56,7 @@ export default function TopoZero({ signedIn, atual, cadastro, cadastroCelular = 
           <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>
           <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>
           {signedIn
-            ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', true)}><UiLabel>Dashboard</UiLabel></Link>
+            ? <Link className="btn btn-w" href={createEntryHref('film', '/studio', true)}><RotuloZero>Create</RotuloZero></Link>
             : <><Link href="/login" data-nav-item="login" data-auth-modal="login"><UiLabel>Log in</UiLabel></Link>
               {acao
                 ? <Link className="btn btn-w" href={acao.href}><UiLabel>{acao.label}</UiLabel></Link>

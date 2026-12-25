@@ -96,6 +96,15 @@ async function rodar(fontes = {}, so = null) {
     checa('16:9 deita as cartas, com a imagem deitada', t.um(classe('fa-baralho'), 'baralho').props['data-formato'] === '16:9' && imagens(t).every(i => /-d\.webp$/.test(i)))
     await cartas(t)[2].props.onClick(); await t.assentar()
     checa('tocar numa foto a traz para a frente', cartas(t)[2].props['data-frente'] === true && !cartas(t)[0].props['data-frente'])
+    checa('e o texto da pessoa fica', t.um(ideia, 'ideia').props.value === TEXTO)
+    // FOTO-VIRA-IDEIA-2512 — com a caixa vazia (ou com outra ideia nossa) o toque põe a ideia da foto na caixa, nos dois estilos.
+    for (const q of [{}, { look: 'animated3d' }]) {
+      const v = await montar(q), { cenasDe } = v.m('components/fluxoA/cenas'), lista = cenasDe(q.look ? 'cartoon' : 'film')
+      await cartas(v)[2].props.onClick(); await v.assentar()
+      checa('caixa vazia: a foto tocada vira a ideia e fica na frente, ' + (q.look ?? 'film'), v.um(ideia, 'ideia').props.value === lista[2].frase && cartas(v)[0].props['data-frente'] === true && v.texto(cartas(v)[0]).includes(lista[2].frase) && imagens(v)[0].includes(lista[2].nome))
+      await cartas(v)[1].props.onClick(); await v.assentar()
+      checa('outra foto troca a nossa ideia, ' + (q.look ?? 'film'), v.um(ideia, 'ideia').props.value === lista[0].frase)
+    }
   }
   if (caso('preco')) for (const q of [{}, { duration: '60' }, { duration: '15', look: 'animated3d' }, { duration: '60', aspect: '16:9' }]) {
     const [nova, antiga] = [await montar({ ideia: TEXTO, ...q }), await montar({ ideia: TEXTO, ...q }, { fontes: DUAS_ETAPAS })]
@@ -209,7 +218,9 @@ const MUTANTES = [
   ['frases não viram legendas', 'vazia', PECAS, '...(frases[i] ? { texto: frases[i], quem }', '...(false ? { texto: frases[i], quem }'],
   ['Cartoon apaga o texto', 'estilo', TELA, 'escolher={trocarEstilo}', "escolher={x => { trocarEstilo(x); c.escrever('') }}"],
   ['Cartoon não muda o estilo', 'estilo', PECAS, 'if (look !== x.look) escolher(x.look)', ''],
-  ['desenho com foto de filme', 'estilo', TELA, "const cenas = desenho ? cenasDe('cartoon') :", 'const cenas = false ? [] :'],
+  ['desenho com foto de filme', 'estilo', TELA, "const doEstilo = desenho ? cenasDe('cartoon') : CENAS", 'const doEstilo = CENAS'],
+  ['a foto tocada não faz nada', 'formato', TELA, 'i => { if (cenas[i]) abrirCena(cenas[i].nome) }', '() => {}'],
+  ['a foto troca o texto da pessoa', 'formato', TELA, 'abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined', 'abre ? undefined'],
   ['16:9 em pé', 'formato', TELA, "deitada = c.formato === '16:9'", 'deitada = false'],
   ['preço some do botão', 'preco', TELA, 'aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>\n        </>}>{campo}', 'aria-describedby="fa-confianca">{rotulo}</Vai>\n        </>}>{campo}'],
   ['visitante perde o grátis', 'visitante', TELA, "const rotulo = t(gratis ?", 'const rotulo = t(false ?'],

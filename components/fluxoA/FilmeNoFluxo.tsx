@@ -29,7 +29,8 @@ import { IDEIAS_DE_FILME, capaDaIdeia, trechoDaIdeia } from './ideiasProntas'
 
 const CENAS = cenasDe('film')
 /** A cena da abertura e a ideia pronta que este texto é, se for uma das nossas. */
-const cenaDoTexto = (texto: string) => CENAS.find(x => mesmaIdeia(x.frase, texto))
+const TODAS_AS_CENAS = [...CENAS, ...cenasDe('cartoon')]
+const cenaDoTexto = (texto: string) => TODAS_AS_CENAS.find(x => mesmaIdeia(x.frase, texto))
 const prontaDoTexto = (texto: string) => IDEIAS_DE_FILME.find(x => mesmaIdeia(x.frase, texto))?.id ?? null
 const ESTILOS: Record<string, string> = { photoreal: 'Realistic', animated3d: 'Cartoon', anime: 'Anime' }
 const propDoSeletor = (no: unknown, nome: string): unknown => isValidElement(no) ? (no.props as Record<string, unknown>)[nome] : undefined
@@ -256,14 +257,15 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   if (VIVO) {
     const desenho = estilo === 'animated3d' || estilo === 'anime', deitada = c.formato === '16:9'
     const trocarEstilo = propDoSeletor(c.filmStylePicker, 'onSelect') as ((look: FilmLook) => void) | undefined
-    const cenas = desenho ? cenasDe('cartoon') : [cena, ...CENAS.filter(x => x !== cena)]
+    const doEstilo = desenho ? cenasDe('cartoon') : CENAS, daVez = doEstilo.find(x => x.nome === cenaId) ?? doEstilo[0]
+    const cenas = [daVez, ...doEstilo.filter(x => x !== daVez)]
     // O filme anterior do episódio abre sempre; a ideia pronta e a referência, só quando o estilo é o delas.
     const abre = (episodio && c.anterior) || (!desenho && (pronta || !daCena)) ? primeira : undefined
     const cartas = cartasDoStudio({ frases, cenas, primeira: abre, deitada, vazio: t('Your story starts here.'), quem: t(voz === 'Narrator' ? 'Narrator' : 'Character speaking') })
     return <Palco tela="studio" luz={LUZ_DO_STUDIO} fundo={<Fundo filme={filmeDaCena(cenas[0], celular)} apagado />}
       dados={{ 'data-create-shell': 'film', 'data-caixa-nova-tela': '' }}>
       <Topo produto="film" passo="Idea" visitante={c.visitor} compra={{ ideia: c.texto }} />
-      <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} />
+      <Cartas key={(desenho ? 'desenho' : 'filme') + (abre?.imagem ?? abre?.video ?? cenas[0].nome)} rotulo={t('Scene')} formato={c.formato} cartas={cartas} legenda={t('Example images. Your film gets its own.')} aoTocar={abre || (temTexto && !cenaDoTexto(c.texto) && !prontaDoTexto(c.texto)) ? undefined : i => { if (cenas[i]) abrirCena(cenas[i].nome) }} />
       <section className="fa-coluna" aria-labelledby="fa-titulo">
         {trocarEstilo && <TiposDeFilme look={estilo} escolher={trocarEstilo} />}
         <h1 id="fa-titulo" className="fa-pergunta">{t(titulo)}</h1>

@@ -84,7 +84,8 @@
     "Replace your text?": "¿Reemplazar tu texto?",
     "Quality": "Calidad",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Tu primer dibujo de {n} s es gratis. Con un plan, {name} se ve igual en cada episodio.",
-    "This one comes with a plan.": "Este viene con un plan."
+    "This one comes with a plan.": "Este viene con un plan.",
+    "Cartoon style": "Estilo dibujo"
   },
   "de": {
     "Idea": "Idee",
@@ -171,7 +172,8 @@
     "Replace your text?": "Deinen Text ersetzen?",
     "Quality": "Qualität",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Dein erster Cartoon mit {n} s ist kostenlos. Mit einem Tarif sieht {name} in jeder Folge gleich aus.",
-    "This one comes with a plan.": "Dieser gehört zu einem Tarif."
+    "This one comes with a plan.": "Dieser gehört zu einem Tarif.",
+    "Cartoon style": "Cartoon-Stil"
   },
   "fr": {
     "Idea": "Idée",
@@ -258,7 +260,8 @@
     "Replace your text?": "Remplacer votre texte ?",
     "Quality": "Qualité",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Votre premier dessin animé de {n} s est gratuit. Avec un forfait, {name} garde le même visage à chaque épisode.",
-    "This one comes with a plan.": "Celui-ci fait partie des forfaits."
+    "This one comes with a plan.": "Celui-ci fait partie des forfaits.",
+    "Cartoon style": "Style dessin animé"
   },
   "it": {
     "Idea": "Idea",
@@ -345,7 +348,8 @@
     "Replace your text?": "Sostituire il tuo testo?",
     "Quality": "Qualità",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Il tuo primo cartone di {n} s è gratis. Con un piano, {name} resta uguale in ogni episodio.",
-    "This one comes with a plan.": "Questo è incluso nei piani."
+    "This one comes with a plan.": "Questo è incluso nei piani.",
+    "Cartoon style": "Stile cartone"
   },
   "ru": {
     "Idea": "Идея",
@@ -432,7 +436,8 @@
     "Replace your text?": "Заменить ваш текст?",
     "Quality": "Качество",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Первый мультфильм на {n} с бесплатно. С тарифом {name} выглядит одинаково в каждой серии.",
-    "This one comes with a plan.": "Этот вариант входит в тариф."
+    "This one comes with a plan.": "Этот вариант входит в тариф.",
+    "Cartoon style": "Стиль мультфильма"
   },
   "he": {
     "Idea": "רעיון",
@@ -519,7 +524,8 @@
     "Replace your text?": "להחליף את הטקסט שלכם?",
     "Quality": "איכות",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "הסרטון המצויר הראשון שלכם, {n} שניות, בחינם. עם מסלול, {name} נראה אותו דבר בכל פרק.",
-    "This one comes with a plan.": "האפשרות הזו כלולה במסלול."
+    "This one comes with a plan.": "האפשרות הזו כלולה במסלול.",
+    "Cartoon style": "סגנון מצויר"
   },
   "nl": {
     "Idea": "Idee",
@@ -606,7 +612,8 @@
     "Replace your text?": "Je tekst vervangen?",
     "Quality": "Kwaliteit",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Je eerste cartoon van {n} s is gratis. Met een abonnement ziet {name} er in elke aflevering hetzelfde uit.",
-    "This one comes with a plan.": "Deze hoort bij een abonnement."
+    "This one comes with a plan.": "Deze hoort bij een abonnement.",
+    "Cartoon style": "Cartoonstijl"
   },
   "pl": {
     "Idea": "Pomysł",
@@ -693,6 +700,7 @@
     "Replace your text?": "Zastąpić Twój tekst?",
     "Quality": "Jakość",
     "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Twoja pierwsza kreskówka ({n} s) jest za darmo. Z planem {name} wygląda tak samo w każdym odcinku.",
-    "This one comes with a plan.": "Ta opcja jest w planie."
+    "This one comes with a plan.": "Ta opcja jest w planie.",
+    "Cartoon style": "Styl kreskówki"
   }
 }

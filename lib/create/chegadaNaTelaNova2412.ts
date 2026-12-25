@@ -11,6 +11,7 @@ import { isChatGptQuickstartChoice, type ChatGptQuickstartChoice } from '@/lib/g
 import { isOnboardingGoalId } from '@/lib/growth/onboardingGoals'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { isStandaloneHttpUrl } from '@/lib/scriptInput'
+import { REMIX_CAMPAIGN, remixSourceFromDestination } from '@/lib/remixPaginas3110'
 
 export const CHEGADA_NA_TELA_NOVA_2412 = 'public' as InternalRelease
 
@@ -24,6 +25,8 @@ export type OrigemDoFilme = {
   chatgpt?: ChatGptQuickstartChoice
   /** A pessoa saiu de um filme pronto pelo botão Next film. */
   proximoFilme?: true
+  /** VERSAO-DO-FILME-2512 — a pessoa viu um filme público e quer a versão dela: o filme de onde veio. */
+  versaoDe?: string
   /** O objetivo escolhido na chegada; só atravessa. */
   objetivo?: string
 }
@@ -51,6 +54,8 @@ export function chegadaNaTelaNova(params: Query, release: InternalRelease = CHEG
   const objetivo = um('onboarding_goal')
   if (objetivo && isOnboardingGoalId(objetivo)) { origem.objetivo = objetivo; delete limpos.onboarding_goal }
   if (um('focus') === 'idea') { origem.proximoFilme = true; delete limpos.focus }
+  const versao = remixSourceFromDestination(leitor)
+  if (versao && !origem.episodioDe && !origem.serieDe) origem.versaoDe = versao
   if (!Object.keys(origem).length) return intacta
 
   // Texto que não cabe na caixa nova fica no Studio antigo, que sabe aparar. Nada é cortado em silêncio.
@@ -66,9 +71,9 @@ export function chegadaNaTelaNova(params: Query, release: InternalRelease = CHEG
   return { limpos, origem }
 }
 
-/** A duração do link do ChatGPT e do Next film é sugestão, não escolha: o filme grátis e o saldo decidem. O episódio mantém a do filme anterior. */
+/** A duração do link do ChatGPT, do Next film e da versão de um filme público é sugestão, não escolha: o filme grátis e o saldo decidem. O episódio mantém a do filme anterior. */
 export const duracaoSugeridaPeloLink = (origem: OrigemDoFilme | undefined, duracao: number | undefined): number | null =>
-  duracao && (origem?.chatgpt || origem?.proximoFilme) && !origem.episodioDe ? duracao : null
+  duracao && (origem?.chatgpt || origem?.proximoFilme || origem?.versaoDe) && !origem.episodioDe ? duracao : null
 
 /** A origem guardada no rascunho do cadastro só volta se ainda passa pelas mesmas travas do link. */
 export function origemDoRascunho(o: unknown): OrigemDoFilme | undefined {
@@ -81,6 +86,7 @@ export function origemDoRascunho(o: unknown): OrigemDoFilme | undefined {
     ...(texto('chatgpt') ? { chatgpt_quickstart: texto('chatgpt') } : {}),
     ...(texto('objetivo') ? { onboarding_goal: texto('objetivo') } : {}),
     ...(v.proximoFilme === true ? { focus: 'idea' } : {}),
+    ...(texto('versaoDe') ? { intent_campaign: REMIX_CAMPAIGN, utm_content: texto('versaoDe') } : {}),
   }, 'public')
   return origem ?? undefined
 }

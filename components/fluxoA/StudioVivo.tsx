@@ -11,7 +11,7 @@ import './studioVivo.css'
 
 // STUDIO-VIVO-2412 — as peças que só a tela única tem. O estado e o pedido continuam no FilmeNoFluxo e no StudioSimples.
 export const LUZ_DO_STUDIO = '#f2b98a'
-const TIPOS: readonly { look: FilmLook; nome: string; cena: string }[] = [{ look: 'photoreal', nome: 'Film', cena: 'capitao' }, { look: 'animated3d', nome: 'Cartoon', cena: 'raposinha' }]
+const TIPOS: readonly { look: FilmLook; nome: string; cena: string }[] = [{ look: 'photoreal', nome: 'Film', cena: 'capitao' }, { look: 'animated3d', nome: 'Cartoon style', cena: 'raposinha' }]
 
 /** As duas cartas do topo. São um atalho do seletor de estilo que já existe: não navegam e não tocam no texto. */
 export function TiposDeFilme({ look, escolher }: { look: string; escolher: (look: FilmLook) => void }) {
