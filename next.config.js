@@ -153,7 +153,10 @@ const nextConfig = {
     return { beforeFiles: [{ source: '/dev/home-3d', has: [{ type: 'query', key: 'k' }], destination: '/dev/home-3d/enter' }] }
   },
   async headers() {
-    return [{ source: '/dev/home-3d/:path*', headers: [
+    return [{ // KINEO-HOME-RAPIDA-2512 — a pasta tem a versão no nome: guardada de vez, a letra não é conferida de novo a cada visita
+      source: '/fonts/manrope-v23/:path*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    }, { source: '/dev/home-3d/:path*', headers: [
       { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
       { key: 'Cache-Control', value: 'private, no-store' },
