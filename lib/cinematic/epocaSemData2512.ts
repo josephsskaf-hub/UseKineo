@@ -17,10 +17,15 @@ type Unidade = { marca: string; fala: string }
 
 const B = '(?<![\\p{L}])', F = '(?![\\p{L}])'
 const re = (s: string) => new RegExp(`${B}(?:${s})${F}`, 'iu')
+/** Quem tem ofício antigo está na época dele. Padeiro e taverneiro entram; festa, jogo e fantasia já saem antes, pela régua do faz de conta. */
+const OFICIO_ANTIGO = '(?:blacksmith|forge|smithy|baker|bakery|monk|nun|peasant|farmer|miller|healer|archer|squire|minstrel|merchant|scribe|weaver|carpenter|shepherd|executioner|innkeeper|mill|monastery|abbey|kitchen maid|fishmonger|tanner|cobbler)s?'
+const OFICIO_ANTIGO_PT_ES = '(?:ferreir[oa]|forja|padeir[oa]|monge|freira|camponês|camponesa|moleiro|curandeir[oa]|arqueiro|escudeiro|mercador|escriba|tecelã|carpinteiro|pastora?|taverna|mosteiro|cavaleiro|herrer[oa]|fragua|panader[oa]|monje|monja|campesin[oa]|moliner[oa]|curander[oa]|arquero|escudero|mercader|escribano|tejedora|carpintero|taberna|monasterio|caballero|forgeron|boulanger|moine|paysan|paysanne|chevalier)s?'
+/** "Un herrero medieval escucha golpes": quem tem o ofício faz alguma coisa. */
+const OFICIO_AGE = new RegExp(`(?:^|[.!?]\\s+)(?:um|uma|un|una|o|a|el|la)\\s+${OFICIO_ANTIGO_PT_ES}\\s+medieval\\s+(?!(?:de|do|da|del|em|en|com|con|para|que|e|y)(?!\\p{L}))\\p{Ll}+`, 'iu')
 /** O adjetivo de época só vale colado a gente, lugar ou tempo: "medieval town", nunca "medieval scrolls". */
 const CENARIO = '(?:[\\p{L}-]+\\s+){0,2}(?:towns?|villages?|cit(?:y|ies)|castles?|taverns?|squares?|markets?|streets?|kingdoms?|courts?|halls?|weddings?|dress(?:es)?|gowns?|knights?|kings?|queens?|princes?|princess(?:es)?|battles?|battlefields?|arm(?:y|ies)|warriors?|soldiers?|peasants?|monks?|farmers?|ships?|times?|era|age|period|world|society|life|england|europe|london)'
 const PALAVRAS: ReadonlyArray<readonly [RegExp, EpocaSemData2512]> = [
-  [re(`medieval ${CENARIO}|(?:the )?middle ages|idade média|edad media|moyen[- ]âge|mittelalter|средневековь\\p{L}*|середньовічч\\p{L}*|(?:vila|aldeia|cidade|castelo|reino|pueblo|aldea|ciudad|castillo|village|château|royaume) (?:medieval|médiéval)`), { nome: 'medieval times', rotulo: 'medieval', roupa: 'wool tunics, linen shirts and cloaks' }],
+  [re(`medieval ${CENARIO}|medieval ${OFICIO_ANTIGO}|${OFICIO_ANTIGO_PT_ES} medieval|(?:the )?middle ages|idade média|edad media|moyen[- ]âge|mittelalter|средневековь\\p{L}*|середньовічч\\p{L}*|(?:vila|aldeia|cidade|castelo|reino|pueblo|aldea|ciudad|castillo|village|château|royaume) (?:medieval|médiéval)`), { nome: 'medieval times', rotulo: 'medieval', roupa: 'wool tunics, linen shirts and cloaks' }],
   [re('viking (?:age|era|ships?|longships?|warriors?|villages?|kings?|raids?|raiders?|settlements?|times)'), { nome: 'the Viking Age', rotulo: 'Viking Age', roupa: 'wool tunics, fur-trimmed cloaks and leather boots' }],
   [re(`victorian ${CENARIO}`), { nome: 'the Victorian era', rotulo: 'Victorian', roupa: 'dark wool coats, waistcoats, long dresses and bonnets' }],
   [re(`renaissance ${CENARIO}`), { nome: 'the Renaissance', rotulo: 'Renaissance', roupa: 'linen shirts, doublets and long gowns' }],
@@ -76,7 +81,7 @@ const NARRA = re(`he|she|his|her|him|they|them|ele|ela|él|ella|er|sie|${QUEM}|e
 /** A época é fantasia, jogo, livro ou sonho dentro de um filme de hoje. */
 const FAZ_DE_CONTA = re('dressed (?:up )?(?:as|like)|costumes?|cosplay|halloween|games?|gamers?|players?|novels?|my (?:book|story|film|script)|fantasiad[oa]s?|disfrazad[oa]s?|jogos?|videojuegos?|reenact\\p{L}*|theme park|film set|dream(?:s|ed|t)? (?:of|about)|imagine')
 /** O que só existe hoje, na marcação da cena. */
-const CENA_DE_HOJE = re('sofa|couch|laptop|keyboard|computers?|monitor|headset|desk|office|gym|supermarket|fridge|microwave|bathroom|barista|restaurant|cars?|driving|traffic|bus|subway|airport|airplane|smartphone|phone|selfie|skyscrapers?|neon|mall|classroom|hospital|lab|laboratory|tv|television|jeans|hoodie|party|drone')
+const CENA_DE_HOJE = re('skate(?:board\\p{L}*|park|s)?|bmx|basketball|football|soccer|stadium|scooter|motorcycle|elevator|escalator|sofa|couch|laptop|keyboard|computers?|monitor|headset|desk|office|gym|supermarket|fridge|microwave|bathroom|barista|restaurant|cars?|driving|traffic|bus|subway|airport|airplane|smartphone|phone|selfie|skyscrapers?|neon|mall|classroom|hospital|lab|laboratory|tv|television|jeans|hoodie|party|drone')
 /** Lugar ou multidão onde uma história cabe: um frasco, um prato ou um pôr do sol não dizem época nenhuma. */
 const LUGAR_DE_HISTORIA = re('streets?|squares?|markets?|villages?|towns?|cit(?:y|ies)|castles?|palaces?|temples?|forum|harbou?rs?|ports?|taverns?|towers?|walls?|gates?|halls?|courts?|ruins|roads?|paths?|deserts?|wasteland|forests?|battlefields?|camps?|ships?|farms?|huts?|crowds?|arm(?:y|ies)|soldiers|warriors|weddings?|battles?|royal|rua|praça|vila|aldeia|castelo|floresta|calle|plaza|pueblo|castillo|bosque')
 
@@ -85,7 +90,7 @@ function passaNaEpoca(unidades: readonly Unidade[], diz: (t: string) => boolean)
   const falas = unidades.map((u) => u.fala).join(' ')
   const marcas = unidades.map((u) => u.marca).join('. ')
   if (LUGAR_HOJE.test(falas) || FAZ_DE_CONTA.test(`${marcas}. ${falas}`) || CENA_DE_HOJE.test(marcas)) return false
-  if (unidades.some((u) => diz(u.marca))) return NARRA.test(falas) || visualMostraPessoa(marcas) || /(?<!\p{L})(?:weddings?|battles?|arm(?:y|ies)|crowds?|warriors?|people)(?!\p{L})/iu.test(marcas)
+  if (unidades.some((u) => diz(u.marca))) return OFICIO_AGE.test(falas) || NARRA.test(falas) || visualMostraPessoa(marcas) || /(?<!\p{L})(?:weddings?|battles?|arm(?:y|ies)|crowds?|warriors?|people)(?!\p{L})/iu.test(marcas)
   // só a fala diz a época: uma pessoa age nela, e a cena dessa frase mostra gente ou um lugar onde a história cabe
   return unidades.some((u) => (!u.marca.trim() || visualMostraPessoa(u.marca) || LUGAR_DE_HISTORIA.test(u.marca))
     && u.fala.replace(/\.{2,}|…/gu, ',').split(/[.!?\n]+/u).some((f) => diz(f) && UMA_PESSOA.test(f) && !COSTUME.test(f)))
@@ -107,7 +112,7 @@ function epocasDasUnidades(unidades: readonly Unidade[], seculos: readonly strin
     const r = seculos.map((d) => (/^\d{1,2}(?:st|nd|rd|th) century$/.test(d) ? { nome: `the ${d}`, rotulo: d.replace(' ', '-'), roupa: '' } : null))
     return r.some(Boolean) ? r : null
   }
-  const biblia = SO_CITA.test(tudo) || FALA_COM_VOCE.test(unidades.map((u) => u.fala.replace(/["“«][^"”»]*["”»]/gu, ' ')).join(' ')) || LUGAR_HOJE.test(tudo) || OBRA_DE_ARTE.test(unidades.map((u) => u.fala).join(' ')) || FILME_DE_HOJE.test(tudo) ? null : BIBLIA.find(([a, b]) => re(a).test(tudo) && re(b).test(tudo))?.[2] ?? null
+  const biblia = CENA_DE_HOJE.test(unidades.map((u) => u.marca).join('. ')) || SO_CITA.test(tudo) || FALA_COM_VOCE.test(unidades.map((u) => u.fala.replace(/["“«][^"”»]*["”»]/gu, ' ')).join(' ')) || LUGAR_HOJE.test(tudo) || OBRA_DE_ARTE.test(unidades.map((u) => u.fala).join(' ')) || FILME_DE_HOJE.test(tudo) ? null : BIBLIA.find(([a, b]) => re(a).test(tudo) && re(b).test(tudo))?.[2] ?? null
   const hoje = unidades.map((u) => dataDaCena2512(u.marca, u.fala) === HOJE_2512)
   if (biblia) return hoje.map((h) => (h ? null : biblia))
   if (FILME_DE_HOJE.test(tudo)) return null

@@ -12,6 +12,9 @@ const carrega = (troca) => createOfflineLoader({ source: (r, texto) => {
 const P = (...linhas) => linhas.map(([pexelsQuery, voiceover]) => ({ pexelsQuery, voiceover }))
 const M = 'medieval times', V = 'ancient biblical times', J = 'the first century'
 const COM = {
+  'ofício colado ao adjetivo': [P(['medieval baker at oven', 'A baker finds a coin inside the bread.'], ['village street', 'He runs after the stranger.']), [M, M]],
+  'ofício antes do adjetivo, em português': [P(['forja medieval', 'Um ferreiro medieval ouve batidas na noite.'], ['fogo', 'Ele abre a porta.']), [M, M]],
+  'ofício antes do adjetivo, em espanhol': [P(['medieval blacksmith forge', 'Un herrero medieval escucha golpes en la noche.'], ['forge fire', 'Abre la puerta.']), [M, M]],
   'praça medieval': [P(['medieval town square', 'Everyone here hears what you think.'], ['young woman in tavern', 'Only Lena is silent.']), [M, M]],
   'castelo medieval que hoje é visto': [P(['medieval castle siege', 'The king refused to leave.'], ['castle ruins today', 'Today, grass grows there.']), [M, null]],
   'Davi e Golias em espanhol': [P(['giant warrior statue', 'Todos temían a Goliat.'], ['shepherd with sling', 'Pero David, un pastor, tomó una piedra.']), [V, V]],
@@ -22,8 +25,14 @@ const COM = {
   'Japão feudal': [P(['snowy path', 'In feudal Japan, a messenger ran for nine days.'], ['gate', 'Nobody opened.']), ['feudal Japan', 'feudal Japan']],
 }
 const SEM = {
+  'nomes bíblicos na pista de skate': P(['skateboard park', 'David faced a giant named Goliath on the ramp.'], ['skateboard trick', 'He landed it.']),
+  'nomes bíblicos na quadra': P(['basketball court', 'Samson grew his hair and Delilah cut it before the final.'], ['crowd cheering', 'He missed every shot.']),
+  'receita de padeiro medieval': P(['bakery counter', 'This medieval baker recipe still works today.'], ['bread loaf', 'You only need flour.']),
+  'taverna medieval de hoje': P(['restaurant kitchen', 'The chef opened a medieval tavern in Dallas.'], ['burger plate', 'The line went around the block.']),
+  'ferreiro medieval no museu': P(['museum guide', 'A medieval blacksmith made this lock.'], ['old lock', 'Nobody has opened it since.']),
   'história inventada que só cita a Bíblia': P(['kitchen at night', 'Grandma reads the Bible about David and Goliath.'], ['old book', 'She smiles.']),
   'oração de hoje': P(['city bus', 'He prays to Jesus on the bus, like the disciples did.'], ['street', 'Then his phone rings.']),
+  'nome sozinho no campo': P(['man walking in a field', 'David lost his hat in the rain.'], ['old dog', 'Moses barked twice and found it.']),
   'nome sozinho': P(['skate park', 'David learned to skate in a week.'], ['ramp', 'His friend Moses filmed it.']),
   'Jesus sozinho': P(['sunrise', 'Jesus loves you.'], ['field', 'Never forget it.']),
   'estátua de Davi': P(['marble', 'The statue shows David before he met Goliath.'], ['gallery', 'He looks calm.']),
@@ -134,7 +143,11 @@ function prova(troca) {
 prova()
 const contra = [
   [MOD, "ModoEpocaSemData2512 = 'public'", "ModoEpocaSemData2512 = 'off'"],
-  [MOD, 'const biblia = SO_CITA.test(tudo) || ', 'const biblia = '],
+  [MOD, "= CENA_DE_HOJE.test(unidades.map((u) => u.marca).join('. ')) || SO_CITA", '= SO_CITA'], // CEO: David e Goliath na pista de skate
+  [MOD, 'medieval ${OFICIO_ANTIGO}|', ''],
+  [MOD, '${OFICIO_ANTIGO_PT_ES} medieval|', ''],
+  [MOD, 'return OFICIO_AGE.test(falas) || ', 'return '],
+  [MOD, ' || SO_CITA.test(tudo) || ', ' || '],
   [MOD, 'LUGAR_HOJE.test(falas) || ', ''],
   [MOD, 'FAZ_DE_CONTA.test(`${marcas}. ${falas}`) || ', ''],
   [MOD, ' || CENA_DE_HOJE.test(marcas)', ''],
