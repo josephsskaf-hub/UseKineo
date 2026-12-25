@@ -1,0 +1,21 @@
+execucao 51735118219 · tipos success
+
+## RESUMO
+total 7 · verdes 4 · novos 0 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-restauracao-2026-09-09.mjs
+test-showcase-2026-10-02.mjs
+test-works-with-claude-2026-09-30.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
