@@ -1,0 +1,238 @@
+execucao 51693061327 · tipos success
+
+## RESUMO
+total 379 · verdes 235 · novos 4 · vermelhos nos dois 140 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-new-film-policy-1412.mjs
+test-nova-tentativa-gratis-1412.mjs
+test-filme-15s-sem-h3-0212.mjs
+test-story-protections-1912.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-narracao-degrau.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-veo-marcado-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-fala-para-cliente-2611.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-clipes-2026-09-29.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-assunto-1910.mjs
+test-motores-saem-0511.mjs
+test-plano-sem-lugar-2511.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-script-preflight.mjs
+test-verbatim-scene-plan.mjs
+test-ficha-sem-nome-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-folha-pagante-0311.mjs
+test-idiomas-15-2026-09-17.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-cena-com-acao-1112.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motores-d1-2026-09-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-revisor-d-1411.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trilha-15s-1610.mjs
+test-veo-desligado-1711.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-desenho-som-2110.mjs
+test-gemini-15s-publico-0212.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3max-motor-2026-10-13.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-juiz-ficha-2710.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-parceiro-eyebible-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-fim-inteiro-1112.mjs
+test-ancora-legenda-1410.mjs
+test-botao-35s-0411.mjs
+test-filme15-rosto-2610.mjs
+test-h3-palavras-2026-09-15.mjs
+test-clique-perdido.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-leva-rebase-2610.mjs
+test-meta95-ideia-1910.mjs
+test-personagens-falam-tela-2511.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-recusa-botao-3110.mjs
+test-resgate-402-2026-09-01.mjs
+test-seedance-15s-2026-09-29.mjs
+test-studio-na-moldura-1011.mjs
+test-velocidade-3011.mjs
+test-cena-negacao-1510.mjs
+test-contrato-classicos-1410.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-fim-filmavel-1112.mjs
+test-juiz-estados-3010.mjs
+test-kids-venda-2010.mjs
+test-meta95-personagem-2010.mjs
+test-monumento-real-1310.mjs
+test-multiformato-2026-09-02.mjs
+test-repeticao-free15-1011.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fala-no-ensaio-2611.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-banco-prova-2710.mjs
+test-bebe-que-fala-2010.mjs
+test-decisoes-preco-3110.mjs
+test-gemini-ref-natural-3011.mjs
+test-h3-letreiro-0611.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-moderacao-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-qualidade-camadas-2910.mjs
+test-romance-adulto-1310.mjs
+test-saida-regiao-2026-10-07.mjs
+test-tomada-do-motor-2511.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-planos-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-escritor-monumento-1310.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-juiz-still-1410.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-pausados-2026-09-15.mjs
+test-precos-clipes-kling25-1610.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-enche-silencio-2026-09-13.mjs
+test-filme15-elenco-2610.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-filme15-fiel-2610.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-new-film-policy-1412.mjs
+evalmachine.<anonymous>:57
+    const hd1080_2412 = pede1080Casa2412(body.hd_1080, casaExata0212); // KINEO-HD1080-2412 — só a casa; cliente segue em 720p
+                        ^
+
+ReferenceError: pede1080Casa2412 is not defined
+    at evalmachine.<anonymous>:57:25
+    at evalmachine.<anonymous>:110:3
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:37:25)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:45:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-nova-tentativa-gratis-1412.mjs
+  morto  conta linha de reserva 0  ← B9  E1  E3  E4 
+  morto  aceita débito não estornado  ← B3  D2  E1  E3 
+  morto  aceita estorno de outra conta  ← B5  E1  E3  E4 
+  morto  não lê o aparelho  ← B2  B10 B12 E1 
+  morto  corrida não devolve a reserva  ← C5  C5b C6  C8 
+  morto  corrida passa  ← C5  C5b C6  C7 
+  morto  conta o próprio débito como outro em voo  ← C1  C3  C5  C17
+  morto  em voo conta débito de outra conta  ← C17 E1  E3  E4 
+  morto  em voo conta débito já estornado  ← C1  C3  C5  C17
+  morto  reserva sem conferir a referência  ← C14 E1  E3  E4 
+  morto  ignora a chave reserva  ← C9  E1  E3  E4 
+  morto  robô lê e passa no servidor  ← B13 B14 E1  E3 
+  morto  rota sem exigir a trava  ← E1  E3  E4  E5 
+  morto  rota não volta a ser candidata  ← E1  E3  E4  E5 
+  morto  rota chama para quem está dentro do teto  ← E1  E3  E4  E5 
+  morto  rota com a referência de débito errada  ← E1  E2  E3  E4 
+  morto  despacho sem a referência do débito  ← E1  E3  E4  E5 
+  morto  despacho sem a reserva nova  ← E1  E3  E4  E5 
+  morto  despacho: a porta paga usa a reserva nova  ← E1  E3  E4  E5 
+  morto  despacho: o robô usa a reserva nova  ← E1  E3  E4  E5 
+  morto  evento fora da lista de servidor  ← E1  E3  E4  E5 
+
+mutantes: 34 de 34 mortos
+
+FALHOU
+
+## test-filme-15s-sem-h3-0212.mjs
+evalmachine.<anonymous>:57
+    const hd1080_2412 = pede1080Casa2412(body.hd_1080, casaExata0212); // KINEO-HD1080-2412 — só a casa; cliente segue em 720p
+                        ^
+
+ReferenceError: pede1080Casa2412 is not defined
+    at evalmachine.<anonymous>:57:25
+    at evalmachine.<anonymous>:110:3
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:37:25)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-new-film-policy-1412.mjs:45:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-filme-15s-sem-h3-0212.mjs:36:1)
+
+Node.js v24.24.0
+
+## test-story-protections-1912.mjs
+evalmachine.<anonymous>:8
+    ...(hd1080_2412 && { hd1080: true }), // KINEO-HD1080-2412
+        ^
+
+ReferenceError: hd1080_2412 is not defined
+    at evalmachine.<anonymous>:8:9
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at submitted (file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:133:21)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:163:23
+
+Node.js v24.24.0
