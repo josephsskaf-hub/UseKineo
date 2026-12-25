@@ -181,8 +181,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // cara de código de afiliado (8 caracteres A-Z0-9) redireciona para `/a/CODE`,
   // que faz o trabalho de sempre. Nada mais no `ref` é tocado (Product Hunt manda
   // `?ref=producthunt`, que não casa com o formato).
+  // CONVITE-2512 — o código do convite de um amigo tem o mesmo formato, e este desvio o engolia: o amigo caía noutra página, sem o convite, e o link de
+  // um filme (`/v/ID?…&ref=CODE`) não abria o filme. O filme agora abre sempre; nos outros endereços quem separa afiliado de amigo é `/a/CODE`, que lê
+  // o banco e devolve o amigo à home com `convite=1`, para não dar a volta de novo.
   const ref = request.nextUrl.searchParams.get('ref')
-  if (ref && /^[A-Z0-9]{8}$/.test(ref) && request.method === 'GET' && !request.nextUrl.pathname.startsWith('/a/') && !request.nextUrl.pathname.startsWith('/api/')) {
+  if (ref && /^[A-Z0-9]{8}$/.test(ref) && request.method === 'GET' && !/^\/(?:a|v|api)\//.test(request.nextUrl.pathname) && request.nextUrl.searchParams.get('convite') !== '1') {
     const dest = request.nextUrl.clone()
     dest.pathname = '/a/' + ref
     dest.search = ''

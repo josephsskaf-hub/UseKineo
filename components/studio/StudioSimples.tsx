@@ -659,7 +659,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const livre = k === 'seedance' || (!entry && k === motorDoLink) || (motores ?? []).some((o) => o.key === k && o.estado === 'livre')
       if (!livre) return
       touched.current = true
-      if (k !== 'seedance') switchToNarrator('Narrator selected because dialogue uses the Standard engine.')
+      if (k !== 'seedance') { setHd1080Escolhido(false); switchToNarrator('Narrator selected because dialogue uses the Standard engine.') } // a imagem em 1080p é do Standard: não volta sozinha depois
       setEscolhido(k)
       const opcoes = duracoesDoMotor(k, kling4AoVivo(kling4))
       if (!opcoes.includes(duracao)) setDuracao(durationOnSwitch(duracao, opcoes))

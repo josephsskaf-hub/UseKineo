@@ -1314,6 +1314,7 @@ export default function KineoLanding({
             {/* KINEO-HOME-REMODELA-2010 — 4º principal: os desenhos 3D para crianças; ao lado, o conector (Claude e ChatGPT). O "More tools" saiu: Images, Clips, Spaces e Examples seguem no rodapé e pela URL. */}
             <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 */}
             {RECREATE_VISIVEL && <Link href={RECREATE_MENU_HREF} data-nav-item={RECREATE_MENU_NAV_ITEM}>{RECREATE_MENU_LABEL}</Link>}{/* KINEO-MENU-RECREATE-1211 — topo: 1º nível logo depois de Cartoons, fora do More; leva à grade de todos os modelos que dá para recriar */}
+            {isSignedIn && <Link href="/library" data-nav-item="library" prefetch={false}><UiLabel>Library</UiLabel></Link>}{/* LIBRARY-NA-HOME-2512 — quem volta à home acha os próprios filmes; o celular tem o par */}
             <Link href="/originals" prefetch={false}>Originals</Link>
             <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>
             <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM} className="nav-connector">{MENU_CONNECTOR_LABEL}</Link>{/* KINEO-HOME-REMODELA-2010 */}
@@ -1346,6 +1347,7 @@ export default function KineoLanding({
               <HomeFilmLink enableHandoff={handoffToFilm} href={createEntryHref('film', '/studio', isSignedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></HomeFilmLink>
               {!FOCUSED_PRODUCT_NAV_2511 && ADS_VISIVEL && <Link href={createEntryHref('ads', '/ads/new', isSignedIn)} data-nav-item="business"><UiLabel>{NOMES_DE_PRODUTO.product_ads.curto}</UiLabel></Link>}
               {!FOCUSED_PRODUCT_NAV_2511 && <NavUgcAdsLink data-nav-item="more:ugc" signedIn={isSignedIn} label={NOMES_DE_PRODUTO.ugc_ads.curto} />}{/* KINEO-MENU-UGC-2010 — par do topo no celular */}
+              {isSignedIn && <Link href="/library" data-nav-item="library" prefetch={false}><UiLabel>Library</UiLabel></Link>}{/* LIBRARY-NA-HOME-2512 — par do topo */}
               <Link href="/originals" prefetch={false}>Originals</Link>
               {!FOCUSED_PRODUCT_NAV_2511 && <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM}>{MADE_WITH_KINEO_LABEL}</Link>}{/* KINEO-GALERIA-HOME-2710 — par do topo no celular */}
               <Link href={createEntryForContentHref('cartoon', MENU_CARTOON_HREF, '/kids-cartoon', isSignedIn)} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>{/* KINEO-HOME-REMODELA-2010 — par do topo */}

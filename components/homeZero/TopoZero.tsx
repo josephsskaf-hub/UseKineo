@@ -28,6 +28,7 @@ export default function TopoZero({ signedIn, atual, cadastro, cadastroCelular = 
     <div className="nav-links" data-nav-surface="top" data-nav-area="public">
       <Link href={createEntryHref('film', '/studio?intent_campaign=nav_door', signedIn)} data-nav-item="video" className="nav-primary"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></Link>
       <Link href={desenho} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>
+      {signedIn && <Link href="/library" data-nav-item="library" prefetch={false}><UiLabel>Library</UiLabel></Link>}
       <Link href="/originals" prefetch={false}>Originals</Link>
       <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM} aria-current={aqui(MADE_WITH_KINEO_HREF)}>{MADE_WITH_KINEO_LABEL}</Link>
       <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM} className="nav-connector">{MENU_CONNECTOR_LABEL}</Link>
@@ -50,6 +51,7 @@ export default function TopoZero({ signedIn, atual, cadastro, cadastroCelular = 
           <Link href={createEntryHref('film', '/studio', signedIn)} data-nav-item="video"><UiLabel>{NOMES_DE_PRODUTO.film.curto}</UiLabel></Link>
           <Link href="/originals" prefetch={false}>Originals</Link>
           <Link href={desenho} data-nav-item={MENU_CARTOON_NAV_ITEM}><UiLabel>{NOMES_DE_PRODUTO.cartoon.curto}</UiLabel></Link>
+          {signedIn && <Link href="/library" data-nav-item="library" prefetch={false}><UiLabel>Library</UiLabel></Link>}
           <Link href={MADE_WITH_KINEO_HREF} data-nav-item={MADE_WITH_KINEO_NAV_ITEM} aria-current={aqui(MADE_WITH_KINEO_HREF)}>{MADE_WITH_KINEO_LABEL}</Link>
           <Link href={MENU_CONNECTOR_HREF} data-nav-item={MENU_CONNECTOR_NAV_ITEM}>{MENU_CONNECTOR_LABEL}</Link>
           <Link href="/pricing" data-nav-item="pricing"><UiLabel>Pricing</UiLabel></Link>

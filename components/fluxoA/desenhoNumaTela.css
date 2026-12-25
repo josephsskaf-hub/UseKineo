@@ -16,7 +16,12 @@
 .fa[data-uma-tela][data-fa-tela=idea] .cx-rosto { color:var(--ink); font-size:15px; }
 .fa[data-uma-tela][data-fa-tela=idea] .cx-rosto img { width:68px; height:68px; }
 .fa[data-uma-tela][data-fa-tela=idea] .cx-rosto[aria-pressed=true] img { border-color:var(--luz); }
+.fa[data-uma-tela][data-fa-tela=idea] .fa-vai { gap:.3em; }
+.fa[data-uma-tela][data-fa-tela=idea] .fa-custo { opacity:1; font-weight:700; }
+.fa[data-uma-tela][data-fa-tela=idea] .fa-custo::before { content:'·'; margin-inline-end:.3em; }
 .fa .fa-historia { gap:18px; }
+.fa .fa-suave :is(.fa-link,a) { min-height:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.fa .fa-suave .fa-link:disabled { opacity:.55; cursor:default; }
 /* Quem estrela e não tem cena própria: um cartão aceso ao lado das quatro. Não é botão. */
 .fa .fa-cenas .fa-lead { width:clamp(64px,5.4vw,92px); aspect-ratio:9/16; border-radius:14px; overflow:hidden; box-shadow:0 0 0 2px var(--luz); }
 .fa .fa-cenas .fa-lead img { object-position:50% 40%; }

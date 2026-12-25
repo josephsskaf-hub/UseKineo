@@ -910,6 +910,8 @@ export const DICT: Record<string, string> = {
   'Your {1}% annual offer': 'Je jaaraanbieding van {1}%',
   '{1}% off annual, or {2}% off your first month': '{1}% korting op het jaarabonnement, of {2}% op je eerste maand',
   '{1}% off your first month': '{1}% korting op je eerste maand',
+  'then': 'daarna',
+  '/first month': '/eerste maand',
   '{1} free film left · {2} s': '{1} gratis film over · {2} s',
   'Your first film is free in supported countries': 'Je eerste film is gratis in ondersteunde landen',
   '{1} s, no card': '{1} s, geen kaart nodig',

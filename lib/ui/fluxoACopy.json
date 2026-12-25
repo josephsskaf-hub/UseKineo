@@ -82,7 +82,9 @@
     "Your story starts here.": "Tu historia empieza aquí.",
     "Character speaking": "Habla un personaje",
     "Replace your text?": "¿Reemplazar tu texto?",
-    "Quality": "Calidad"
+    "Quality": "Calidad",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Tu primer dibujo de {n} s es gratis. Con un plan, {name} se ve igual en cada episodio.",
+    "This one comes with a plan.": "Este viene con un plan."
   },
   "de": {
     "Idea": "Idee",
@@ -167,7 +169,9 @@
     "Your story starts here.": "Deine Geschichte beginnt hier.",
     "Character speaking": "Eine Figur spricht",
     "Replace your text?": "Deinen Text ersetzen?",
-    "Quality": "Qualität"
+    "Quality": "Qualität",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Dein erster Cartoon mit {n} s ist kostenlos. Mit einem Tarif sieht {name} in jeder Folge gleich aus.",
+    "This one comes with a plan.": "Dieser gehört zu einem Tarif."
   },
   "fr": {
     "Idea": "Idée",
@@ -252,7 +256,9 @@
     "Your story starts here.": "Votre histoire commence ici.",
     "Character speaking": "Un personnage parle",
     "Replace your text?": "Remplacer votre texte ?",
-    "Quality": "Qualité"
+    "Quality": "Qualité",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Votre premier dessin animé de {n} s est gratuit. Avec un forfait, {name} garde le même visage à chaque épisode.",
+    "This one comes with a plan.": "Celui-ci fait partie des forfaits."
   },
   "it": {
     "Idea": "Idea",
@@ -337,7 +343,9 @@
     "Your story starts here.": "La tua storia inizia qui.",
     "Character speaking": "Parla un personaggio",
     "Replace your text?": "Sostituire il tuo testo?",
-    "Quality": "Qualità"
+    "Quality": "Qualità",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Il tuo primo cartone di {n} s è gratis. Con un piano, {name} resta uguale in ogni episodio.",
+    "This one comes with a plan.": "Questo è incluso nei piani."
   },
   "ru": {
     "Idea": "Идея",
@@ -422,7 +430,9 @@
     "Your story starts here.": "Ваша история начинается здесь.",
     "Character speaking": "Говорит персонаж",
     "Replace your text?": "Заменить ваш текст?",
-    "Quality": "Качество"
+    "Quality": "Качество",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Первый мультфильм на {n} с бесплатно. С тарифом {name} выглядит одинаково в каждой серии.",
+    "This one comes with a plan.": "Этот вариант входит в тариф."
   },
   "he": {
     "Idea": "רעיון",
@@ -507,7 +517,9 @@
     "Your story starts here.": "הסיפור שלכם מתחיל כאן.",
     "Character speaking": "דמות מדברת",
     "Replace your text?": "להחליף את הטקסט שלכם?",
-    "Quality": "איכות"
+    "Quality": "איכות",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "הסרטון המצויר הראשון שלך, {n} שניות, בחינם. עם מסלול, {name} נראה אותו דבר בכל פרק.",
+    "This one comes with a plan.": "האפשרות הזו כלולה במסלול."
   },
   "nl": {
     "Idea": "Idee",
@@ -592,7 +604,9 @@
     "Your story starts here.": "Je verhaal begint hier.",
     "Character speaking": "Een personage spreekt",
     "Replace your text?": "Je tekst vervangen?",
-    "Quality": "Kwaliteit"
+    "Quality": "Kwaliteit",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Je eerste cartoon van {n} s is gratis. Met een abonnement ziet {name} er in elke aflevering hetzelfde uit.",
+    "This one comes with a plan.": "Deze hoort bij een abonnement."
   },
   "pl": {
     "Idea": "Pomysł",
@@ -677,6 +691,8 @@
     "Your story starts here.": "Twoja historia zaczyna się tutaj.",
     "Character speaking": "Mówi postać",
     "Replace your text?": "Zastąpić Twój tekst?",
-    "Quality": "Jakość"
+    "Quality": "Jakość",
+    "Your first {n} s cartoon is free. With a plan, {name} looks the same in every episode.": "Twoja pierwsza kreskówka ({n} s) jest za darmo. Z planem {name} wygląda tak samo w każdym odcinku.",
+    "This one comes with a plan.": "Ta opcja jest w planie."
   }
 }

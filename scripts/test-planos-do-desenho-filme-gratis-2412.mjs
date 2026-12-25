@@ -70,7 +70,7 @@ check('leaving for the free film drops the pending checkout return', () => {
 })
 check('the link outside the panel does the same', () => {
   for (const file of ['components/fluxoA/CartoonNoFluxo.tsx', 'components/create/CaixaNovaDoCartoon.tsx', 'components/kidsCartoon/KidsCartoonTemplate.tsx']) {
-    const line = source(file).split('\n').find(row => row.includes('kids_cartoon_free_film_clicked'))
+    const line = source(file).split('\n').find(row => row.includes('kids_cartoon_free_film_clicked') && row.includes('href='))
     assert.ok(line.includes('href={CARTOON_FREE_FILM_HREF}') && /openFreeFilm\(event\)/.test(line) && !line.includes('"/studio"'), file)
   }
 })

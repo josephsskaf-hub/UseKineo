@@ -134,6 +134,12 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
       .eq('code', code)
       .single()
 
+    // CONVITE-2512 — código que não é de afiliado pode ser o convite de um amigo: volta à home com o código, que o navegador guarda até o cadastro.
+    if (!aff) {
+      const { data: amigo } = await sb.from('profiles').select('id').eq('referral_code', code).maybeSingle()
+      if (amigo) return NextResponse.redirect(new URL('/?' + new URLSearchParams({ ref: code, convite: '1' }), appUrl))
+    }
+
     // Unknown or inactive code → useful tagged destination, but no cookie and no click row.
     if (!aff || aff.status !== 'active') {
       return NextResponse.redirect(destinationUrl)
