@@ -35,9 +35,12 @@ export function useMenuSobreOFilme(raiz: RefObject<HTMLDivElement>) {
       if (Math.abs(agora - antes) > 6) antes = agora
     }
     const pede = () => { if (!pedido) pedido = requestAnimationFrame(mede) }
+    // O menu do celular é uma caixa de marcar: Esc desmarca e devolve o foco ao botão.
+    const fecha = (e: KeyboardEvent) => { const aberto = menu.querySelector<HTMLInputElement>('.nav-toggle-input:checked'); if (e.key === 'Escape' && aberto) { aberto.checked = false; aberto.focus() } }
     mede()
     window.addEventListener('scroll', pede, { passive: true, capture: true })
-    return () => { cancelAnimationFrame(pedido); window.removeEventListener('scroll', pede, true); delete menu.dataset.hz }
+    document.addEventListener('keydown', fecha)
+    return () => { cancelAnimationFrame(pedido); window.removeEventListener('scroll', pede, true); document.removeEventListener('keydown', fecha); delete menu.dataset.hz }
   }, [raiz])
 }
 
