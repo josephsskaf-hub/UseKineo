@@ -4320,23 +4320,18 @@ ${prompt}`) } catch { return null } })()
     // 35 s, cobrado 100 em vez de 59 (reembolsado à mão em 23/09). Agora a diferença volta NA HORA, pelo mesmo RPC atômico
     // de crédito, uma vez por geração (evento com a referência de cobrança), sem tocar claim nem débito.
     // KINEO-SOBRA-NO-ESTORNO-2412: se este render ainda falhar, o estorno desconta o que já voltou aqui (lib/credits/diferencaDevolvida2412.ts).
-    // Por isso o registro é esperado antes de seguir.
     if (duration < duracaoCobrada) {
       const precoEntregue = creditCostForDuration(costQuality, true, duration) + estrelaSobretaxaDe(duration) + hd1080SobretaxaDe(duration) // KINEO-ESTRELA-DO-FILME-2026-09-29: a estrela da duração entregue (a diferença dela volta junto)
       const diferenca = cost - precoEntregue
       if (diferenca > 0) {
         try {
-          const { data: jaAjustado } = await cinematicAdmin
-            .from('events').select('id').eq('user_id', user.id).eq('name', 'cinematic_duration_price_adjusted')
-            .eq('metadata->>billing_reference', billingReference).limit(1)
-          if (!jaAjustado || jaAjustado.length === 0) {
-            const { error: ajusteErr } = await cinematicAdmin.rpc('add_video_credits', { p_user: user.id, p_amount: diferenca })
-            if (ajusteErr) throw new Error(ajusteErr.message)
-            await writeServerEvent({ name: 'cinematic_duration_price_adjusted', userId: user.id, path: '/api/generate-video-cinematic', metadata: { billing_reference: billingReference, engine: claimEngine, quality: costQuality, requested_seconds: duracaoCobrada, delivered_seconds: duration, charged: cost, delivered_price: precoEntregue, refunded: diferenca, version: 'v2_preco_da_duracao_entregue_20260923' } })
-            console.log(`[cinematic] V2: filme ${duracaoCobrada}s → ${duration}s; devolvidos ${diferenca} cr (cobrado ${cost}, preço entregue ${precoEntregue})`)
-          }
+          // AJUSTE-PRECO-JUNTO-2512 — o crédito e o registro dele entram na MESMA transação, uma vez por cobrança (migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql).
+          const { data: devolvido, error: ajusteErr } = await cinematicAdmin.rpc('adjust_cinematic_price_2512', { p_render: billingReference, p_user: user.id, p_delivered: precoEntregue,
+            p_meta: { engine: claimEngine, quality: costQuality, requested_seconds: duracaoCobrada, delivered_seconds: duration, version: 'ajuste_preco_junto_2512' } })
+          if (ajusteErr) throw new Error(ajusteErr.message)
+          if (Number(devolvido) > 0) console.log(`[cinematic] V2: filme ${duracaoCobrada}s → ${duration}s; devolvidos ${devolvido} cr (cobrado ${cost}, preço entregue ${precoEntregue})`)
         } catch (e) {
-          // Nunca derruba o render por causa do ajuste: fica registrado para conserto à mão.
+          // Nunca derruba o render por causa do ajuste: fica registrado para conserto à mão. A resposta pode ter se perdido com o ajuste feito: conferir o registro antes.
           console.error('[cinematic] V2 ajuste de preço falhou:', e instanceof Error ? e.message : String(e))
           void writeServerEvent({ name: 'cinematic_duration_price_adjust_failed', userId: user.id, path: '/api/generate-video-cinematic', metadata: { billing_reference: billingReference, requested_seconds: duracaoCobrada, delivered_seconds: duration, owed: diferenca } })
         }
