@@ -12,6 +12,7 @@ import StudioSimples from '@/components/studio/StudioSimples' // KINEO-CAIXA-UNI
 import { redirect } from 'next/navigation' // KINEO-STUDIO-NOVO-3011
 import { filmParamsSupported } from '@/lib/create/entry' // KINEO-STUDIO-NOVO-3011
 import { rotaDoFilmeNovo } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
+import { chegadaNaTelaNova } from '@/lib/create/chegadaNaTelaNova2412'
 import { ideiaDoLink } from '@/lib/growth/ideiaDaPagina' // KINEO-CAIXA-COM-IDEIA-0611
 import { watchExampleText } from '@/lib/home/watchEntry'
 import { filmesDaPorta0511 } from '@/lib/growth/filmesDaPorta0511' // KINEO-HOME-TOPO-0511
@@ -109,7 +110,9 @@ export default function StudioPage({ searchParams = {} }: { searchParams?: Recor
   // query (ideia/prompt, duração, estilo, voz, motor, intent_campaign, gclid, utm…). Só quando o /create/film aceita todos os parâmetros
   // (filmParamsSupported, a mesma régua que lá devolve para cá o que não entende): assim nunca há laço, e o que só o Studio avançado faz
   // (texto, retomada, episódio, ?avancado=1) continua aqui, já na moldura nova.
-  if (searchParams.avancado === undefined && filmParamsSupported(searchParams, { arrival: true })) redirect(rotaDoFilmeNovo(searchParams))
+  // TELA-ANTIGA-SAI-2412 — o episódio, a série, o texto do ChatGPT e o Next film também são da tela nova.
+  const paraATelaNova = publicFilmEditor() ? chegadaNaTelaNova(searchParams).limpos : searchParams
+  if (searchParams.avancado === undefined && filmParamsSupported(paraATelaNova, { arrival: true })) redirect(rotaDoFilmeNovo(searchParams))
   if (usarCaixaUnica(entryParams)) {
     return filmLookEnabled(true) ? filmStyleEmail().then(email => simpleEntry(filmLookAccount(email))) : simpleEntry(false)
   }

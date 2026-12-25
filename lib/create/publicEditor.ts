@@ -6,6 +6,7 @@ import { duracoesDoMotor } from './motorOpcional'
 import { motorDaCaixa } from '@/lib/growth/studioSimples'
 import { analyzePromptMaxChars } from '@/lib/analyzeLimits'
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
+import type { OrigemDoFilme } from './chegadaNaTelaNova2412'
 
 export { PUBLIC_CREATE_EDITORS } from './publicEditorRelease'
 
@@ -31,7 +32,7 @@ export function filmEntry(query: Query, visitor: boolean, confirmedCountry: bool
     resumed: Boolean(draftId || duration),
   }
 }
-export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string }
+export type FilmEntry = ReturnType<typeof filmEntry> & { homeDraftCallbackOwner?: string; origem?: OrigemDoFilme }
 export type GuestFilmDraft = {
   homeHandoff?: true; camera?: string; text: string; duration: number; language: string; aspect: string; verbatim: boolean; engine: string; look?: FilmLook
   dialogue: null | { duration: number; language: string; aspect: string; engine: string; look?: FilmLook }

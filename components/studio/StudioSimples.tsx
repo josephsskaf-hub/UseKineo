@@ -146,9 +146,18 @@ export interface CaixaNaMoldura {
   signupFilmDraft?: () => { draft: GuestFilmDraft; fromHome: boolean }
   filmStylePicker?: ReactNode
   filmVoicePicker?: ReactNode
+  /** TELA-ANTIGA-SAI-2412 — de onde este filme veio, para a tela dizer. `anterior` só com o filme lido deste navegador. */
+  origem?: OrigemDoFilme
+  anterior?: { titulo: string; video: string; poster: string | null } | null
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
+import { pedidoComOrigem, type OrigemDoFilme } from '@/lib/create/chegadaNaTelaNova2412' // TELA-ANTIGA-SAI-2412
+import { useEpisodeHandoff } from '@/components/siteNovo/EpisodeHandoff'
+import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
+import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
+import { CHATGPT_QUICKSTART_VARIANT } from '@/lib/growth/chatgptQuickstart'
+import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
 export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false }:  { entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
@@ -192,7 +201,12 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const restoredDraft = useRef<string>()
   const homeIdeaActor = useRef<string | null | undefined>(undefined)
   const typedInEditor = useRef(false)
-  const touched = useRef(Boolean(entry?.resumed))
+  // TELA-ANTIGA-SAI-2412 — a duração que o link do ChatGPT sugere não é escolha da pessoa: o filme grátis pode ajustá-la.
+  const origem = entry?.origem
+  const doChatGpt = Boolean(origem?.chatgpt && !entry?.draftId)
+  const touched = useRef(Boolean(entry?.resumed) && !doChatGpt)
+  const linguaTocada = useRef(false)
+  const handoff = useEpisodeHandoff(actor, origem?.episodioDe ?? null, origem?.episodioDe ? ideiaInicial : null)
   const [checkingAccount, setCheckingAccount] = useState(Boolean(entry && !entry.visitor))
   const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.duration ?? (entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && !entry.resumed ? 15 : 60)))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
@@ -271,6 +285,18 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
 
   useEffect(() => { void trackEvent('studio_simple_viewed', { engine: motorDoLink, campaign: campanha }) }, [motorDoLink, campanha]) // KINEO-MOTOR-OPCIONAL-1011: o motor do link (trocar no passo não recarrega nada)
 
+  // TELA-ANTIGA-SAI-2412 — as chegadas que o Studio antigo contava, com os mesmos nomes e dados.
+  const chegadaContada = useRef(false)
+  useEffect(() => {
+    if (chegadaContada.current || !origem) return
+    chegadaContada.current = true
+    if (origem.chatgpt) void trackEvent('chatgpt_quickstart_studio_ready', { variant: CHATGPT_QUICKSTART_VARIANT, input_type: origem.chatgpt, duration: entry?.duration ?? null, engine: 'seedance' })
+    if (origem.proximoFilme) window.requestAnimationFrame(() => {
+      const fino = window.matchMedia?.('(pointer: fine)').matches === true
+      void trackEvent('film_ready_next_film_arrived', { version: 'film_ready_exits_v1', focused: Boolean(caixa.current) && document.activeElement === caixa.current, pointer_fine: fino })
+    })
+  }, [origem, entry?.duration])
+
   // KINEO-CAIXA-GRATIS-VISIVEL-0411 — sem cookie de sessão nem pergunta: visitante não vê a linha e não gera 401.
   useEffect(() => {
     if (entry ? entry.visitor : !temCookieDeSessao(document.cookie)) return
@@ -283,10 +309,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
         if (vivo && d?.hd1080 === true) setHd1080Aberto(true) // KINEO-HD1080-2412
         if (vivo && contaPagaDoSaldo(d)) setContaPaga(true) // KINEO-STUDIO-NA-MOLDURA-ABRE-1011 — mesma resposta, nenhuma chamada a mais
         if (vivo && typeof d?.filmsDelivered === 'number') setFilmsDelivered(d.filmsDelivered) // KINEO-MOTOR-OPCIONAL-1011 — o muro do 1º filme, da mesma resposta
+        // O roteiro do ChatGPT pede 35 ou 60 s: se o saldo não paga, abre na maior duração que ele paga, como sempre abriu.
+        if (vivo && doChatGpt && motorDoLink === 'seedance' && !touched.current) {
+          const cabe = duracaoDaUrlNaEntrada({ durUrl: entry?.duration, balance: d?.credits, autoStart: false, custoSeedance: s => custoDoMotor('seedance', s) })
+          if (cabe !== null) setDuracao(cabe)
+        }
         if (!vivo || !filmeGratisNaCaixa(d)) return
         if (entry && !entry.confirmedCountry) return
         setTemFilmeGratis(true)
-        if (entry && !entry.resumed && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
+        if (entry && (!entry.resumed || doChatGpt) && motorDoLink === 'seedance' && !touched.current) setDuracao(15)
         void trackEvent(EVENTO_DA_LINHA, { engine: motorDoLink, surface: 'studio_simple' })
       })
       .catch(() => { /* leitura que falhou = não mostra */ })
@@ -576,13 +607,20 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       else sessionStorage.removeItem('kineo:studio:estrela:v1')
     } catch { if (paths.length) return recusar('Your photo selection could not be saved. Please try again.') }
     setAviso(null)
+    // A língua que o link do episódio trouxe é um palpite: sem escolha da pessoa, vale a língua do texto.
+    const linguaDoPedido = origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset
+      ? linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua
     registrar('mrr_generate_clicked')
     void trackEvent('studio_simple_generate_clicked', { engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
     if (look) {
       void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: styleChoice?.changed ?? false })
     }
     try { sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: motor, prompt: t, language: lingua === 'auto' ? 'en' : lingua })) } catch {}
-    router.push(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }))
+    if (origem?.episodioDe) {
+      if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
+      void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
+    }
+    router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
   }
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
@@ -615,7 +653,8 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
-      lingua, setLingua: l => { touched.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
+      ...(origem ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : null } : {}),
+      lingua, setLingua: l => { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
       palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto && motor === 'seedance' ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
 
