@@ -12,21 +12,22 @@ export const NOME: Readonly<Record<Assistente, string>> = { claude: 'Claude', ch
 export const ADICIONA_NO_CLAUDE = `${CLAUDE_ADD_CONNECTOR_URL}&connectorName=${encodeURIComponent('Kineo Studio')}&connectorUrl=${encodeURIComponent(CLAUDE_STUDIO_MCP_SERVER_URL)}`
 export const ADICIONA: Readonly<Record<Assistente, string>> = { claude: ADICIONA_NO_CLAUDE, chatgpt: CHATGPT_SCRIPTS_LISTING_URL }
 
-/** Os filmes da abertura: arquivos de public/home-zero, 1920x1080 no computador e em pé no celular. */
+/** Os filmes da abertura: arquivos de public/home-zero, 1920x1080 no computador e em pé no celular. São pedidos de 15 s: é o que cabe
+ *  no crédito de uma conta nova. */
 export const ABERTURA = [
-  { filme: 'estacao', cor: '#ffb768', foco: '60% 50%', focoCelular: '50% 45%', pedido: 'Make a 30-second film about a midnight train that stops for one passenger.' },
-  { filme: 'baleia', cor: '#f3b66a', foco: '50% 38%', focoCelular: '50% 30%', pedido: 'Make a 30-second film about a whale that rises beside a sailor who stopped believing.' },
-  { filme: 'tigre', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pedido: 'Make a 30-second film about a tiger running out of the winter forest.' },
+  { filme: 'estacao', cor: '#ffb768', foco: '60% 50%', focoCelular: '50% 45%', pedido: 'Make a 15-second film about a midnight train that stops for one passenger.' },
+  { filme: 'baleia', cor: '#f3b66a', foco: '50% 38%', focoCelular: '50% 30%', pedido: 'Make a 15-second film about a whale that rises beside a sailor who stopped believing.' },
+  { filme: 'tigre', cor: '#ffb27a', foco: '50% 40%', focoCelular: '50% 30%', pedido: 'Make a 15-second film about a tiger running out of the winter forest.' },
 ] as const
 export type FilmeDaAbertura = (typeof ABERTURA)[number]
 
 /** Os seis da parede: public/home-zero/ideias, 720 de largura ou mais. As durações valem nos dois assistentes. */
 export const PAREDE = [
+  { id: 'leao', segundos: 15, tema: 'a lion that walks out of the tall grass and stops one step away' },
+  { id: 'manta', segundos: 15, tema: 'a diver who looks up and sees something huge blocking the sun' },
   { id: 'navio', segundos: 60, tema: 'how an ocean liner hides a whole city below the waterline' },
-  { id: 'leao', segundos: 35, tema: 'a lion that walks out of the tall grass and stops one step away' },
   { id: 'gigantes', segundos: 35, tema: 'two giant machines that meet in the harbor while the city sleeps' },
   { id: 'vulcao', segundos: 60, tema: 'a lake of lava that wakes up after a hundred years of silence' },
-  { id: 'manta', segundos: 35, tema: 'a diver who looks up and sees something huge blocking the sun' },
   { id: 'farol', segundos: 60, tema: 'a lighthouse keeper who finds a notebook that describes tomorrow' },
 ] as const
 export type PedidoDaParede = (typeof PAREDE)[number]

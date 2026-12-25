@@ -68,6 +68,20 @@ const film = (name: string) => ({ src: `/previews/${name}.mp4`, poster: `/poster
 
 export const ASK_CARDS: readonly AskCard[] = [
   {
+    // CONECTOR-15S-2512: o primeiro cabe no crédito de uma conta nova.
+    id: 'first',
+    format: 'film',
+    kind: 'Narrated film',
+    title: 'Your first film',
+    line: 'Fifteen seconds, one scene that stays with you. The shortest film, and the one that costs the least.',
+    duration: 15,
+    aspect: '9:16',
+    language: 'en',
+    mode: 'idea',
+    clip: { src: '/home-zero/ideias/leao.mp4', poster: '/home-zero/ideias/leao.webp' },
+    prompt: 'Using Kineo Studio, make a 15-second narrated vertical film about a lion that walks out of the tall grass and stops one step away.',
+  },
+  {
     id: 'mystery',
     format: 'film',
     kind: 'Narrated film',
