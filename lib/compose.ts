@@ -666,7 +666,7 @@ export async function generateTTS(
   userTier: 'free' | 'premium' | 'cinematic' = 'free',
   language: NarrationLanguage = 'en', // KINEO-IDIOMAS-15
   genero?: GeneroDoNarrador | null, // KINEO-FILTROS-2-3-0112 (c) — o gênero do narrador pedido (assinado no claim); sem ele, a voz de sempre
-  opcoes?: { novaTomada?: boolean; prazoMs?: number; reserva?: boolean }, // VOZ-GEMINI-2212 — só a voz Gemini usa
+  opcoes?: { novaTomada?: boolean; prazoMs?: number; reserva?: boolean; semVolume?: boolean }, // VOZ-GEMINI-2212 — só a voz Gemini usa · KINEO-VOLUME-DA-VOZ-2412 — semVolume: a gravação como a OpenAI entrega
 ): Promise<Buffer> {
   // Push #236 — last line of defense: strip any residual script markers /
   // directives so the narrator can never speak "[Pexels: ...]" or a "speed:"
@@ -732,6 +732,19 @@ export async function generateTTS(
     }
   }
 
+  // KINEO-VOLUME-DA-VOZ-2412 — a mesma gravação, pelo mesmo preço, pedida em WAV: dá para levar a voz ao volume das redes antes de gravar o MP3.
+  const { juntarNivelada2412, volumeDaVozLigado2412 } = await import('@/lib/audioVolume2412')
+  const comVolume2412 = !opcoes?.semVolume && volumeDaVozLigado2412()
+  const formato2412 = comVolume2412 ? { response_format: 'wav' as const } : {}
+  const prontos2412 = async (trechos: Buffer[]): Promise<Buffer> => {
+    if (!comVolume2412) return Buffer.concat(trechos)
+    const nivelada = await juntarNivelada2412(trechos)
+    if (nivelada) return nivelada
+    // o fornecedor respondeu MP3 mesmo assim: serve como está. WAV que não deu para tratar nunca segue como se fosse MP3: grava como antes.
+    if (trechos.every((t) => t.toString('latin1', 0, 4) !== 'RIFF')) return Buffer.concat(trechos)
+    return generateTTS(script, speed, vertical, userTier, language, genero, { ...opcoes, reserva: true, semVolume: true })
+  }
+
   // ── Phase 1: Narration Engine — persona-driven voice + speed ──────────────
   let resolvedVoice: 'alloy' | 'echo' | 'fable' | 'nova' | 'onyx' | 'shimmer' = vozComGenero('onyx', genero) // KINEO-FILTROS-2-3-0112 (c) — sem vertical: a onyx, ou a nova se o pedido quis narradora
   let baseSpeed = speed
@@ -792,6 +805,7 @@ export async function generateTTS(
               voice: resolvedVoice,
               input,
               speed: safeSection,
+              ...formato2412,
             },
             { timeout: OPENAI_TTS_TIMEOUT_MS, maxRetries: 0 },
           )
@@ -802,7 +816,7 @@ export async function generateTTS(
         // the serverless bundle). What the ellipsis above buys us is that each
         // join now falls in a stretch of near-silence rather than immediately
         // after the last voiced sample, which is what made the seam audible.
-        return Buffer.concat(buffers)
+        return prontos2412(buffers) // KINEO-VOLUME-DA-VOZ-2412 — os trechos se juntam no som, antes do MP3, e sobem juntos
       }
     }
   }
@@ -818,10 +832,11 @@ export async function generateTTS(
       voice: resolvedVoice,
       input,
       speed: safeSpeed,
+      ...formato2412,
     },
     { timeout: OPENAI_TTS_TIMEOUT_MS, maxRetries: 0 },
   )
-  return Buffer.from(await speech.arrayBuffer())
+  return prontos2412([Buffer.from(await speech.arrayBuffer())])
 }
 
 // OpenAI tts-1 emits constant-bitrate MP3 at ~128 kbps — kept as fallback.
@@ -1817,7 +1832,8 @@ export interface CachedVoiceoverEntry {
 // (rota /api/prewarm-voiceover) passando a computar a MESMA chave, a salt
 // precisa de fonte única — duplicar a string criaria o dia em que um bump de
 // versão no compose deixa o prewarm aquecendo chaves mortas em silêncio.
-export const VOICEOVER_ENGINE_VERSION = 'v2-push93-section-ellipsis'
+// KINEO-VOLUME-DA-VOZ-2412 — v3: a voz baixa guardada antes não serve mais ao filme novo (cada roteiro repetido grava uma vez).
+export const VOICEOVER_ENGINE_VERSION = 'v3-volume-2412'
 
 export function computeVoiceoverCacheKey(parts: {
   script: string
