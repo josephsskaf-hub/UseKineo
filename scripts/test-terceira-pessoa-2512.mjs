@@ -1,0 +1,86 @@
+// KINEO-TERCEIRA-PESSOA-2512 — a 3ª e a 4ª pessoa têm aparência fixa no texto do motor, sem tirar uma letra da ação; até duas pessoas, nada muda. Offline, nomes inventados.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const MOD = 'lib/cinematic/terceiraPessoa2512.ts', OMNI = 'lib/cinematic/omniMultiBloco0612.ts'
+const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 60000, source: (r, texto) => {
+  const t = texto.replace(/\r\n/g, '\n')
+  if (!troca || r !== troca[0]) return t
+  assert.equal(t.split(troca[1]).length, 2, 'contraprova sem alvo único: ' + troca[1].slice(0, 80))
+  return t.replace(troca[1], () => troca[2])
+} })
+const h = (name, mais = {}) => ({ name, role: null, role_text: null, kind: 'human', species: 'human', species_text: null, gender: null, age_text: null, ...mais })
+const f = (nome) => ({ nome, nucleo: nome, tipo: 'humano', origem: 'modelo', canonica: `${nome}, a woman with straight black hair, wearing a red coat`, protagonista: true, genero: null })
+const lidos = (...p) => ({ protagonist: p[0], supporting: p.slice(1), places_and_orgs: [] })
+const ROTEIRO = 'Mina finds a key. Rolf hides it. Greta watches from the bridge. Otto laughs.'
+function prova(troca) {
+  const L = carrega(troca), M = L(MOD), menor = L('lib/cinematic/referenciaUnica2411.ts').textoDizMenor2511
+  const le = (p, elenco = [f('Mina'), f('Rolf')], pedido = ROTEIRO, mais = {}) => M.pessoasSemFicha2512({ lidos: lidos(...p), elenco, pedido, roteiro: ROTEIRO, ...mais })
+  const quatro = le([h('Mina'), h('Rolf'), h('Greta', { gender: 'female' }), h('Otto', { gender: 'male' })])
+  assert.deepEqual([...quatro].map((p) => p.nome), ['Greta', 'Otto']); assert.match(quatro[0].frases[0], /^Greta is a woman with .+ hair, wearing .+\.$/); assert.match(quatro[1].frases[0], /^Otto is a man with /)
+  assert.doesNotMatch(quatro[0].frases[0], /straight black hair|red coat/, 'repetiu a cara da protagonista'); assert.equal(JSON.stringify(quatro), JSON.stringify(le([h('Mina'), h('Rolf'), h('Greta', { gender: 'female' }), h('Otto', { gender: 'male' })])), 'não é fixa')
+  const elas = ['Greta', 'Selma', 'Nadia', 'Ilse', 'Brit', 'Tove', 'Runa', 'Odile']; for (const x of elas) for (const y of elas) if (x < y) { const [p, q] = le([h('Mina'), h('Rolf'), h(x, { gender: 'female' }), h(y, { gender: 'female' })]).map((z) => z.frases[0].replace(/^\S+ is a woman with /, '').split(', wearing ')); assert.ok(p[0] !== q[0] && p[1] !== q[1], `${x} e ${y} saíram iguais`) }
+  assert.deepEqual([...le([h('Mina'), h('Rolf'), h('Greta')], [f('Mina')])].map((p) => p.nome), ['Rolf', 'Greta']) // o elenco só levou uma
+  // até duas pessoas, sem leitura, sem elenco: nada
+  for (const x of [le([h('Mina'), h('Rolf')]), le([h('Mina'), h('Rolf')], [f('Mina')]), le([h('Mina')], [f('Mina')]), M.pessoasSemFicha2512({ lidos: null, elenco: [f('Mina'), f('Rolf')], pedido: '', roteiro: ROTEIRO }), le([h('Mina'), h('Rolf'), h('Greta')], [])]) assert.equal(x.length, 0)
+  for (const t of ['Photoreal film. Greta waits.', '']) assert.equal(M.comPessoas2512(t, [], 512), t)
+  // o que o autor escreveu vence; a idade é a dita, e ninguém ganha idade que não foi dita
+  const g = (mais, pedido, extra) => le([h('Mina'), h('Rolf'), h('Greta', mais)], undefined, pedido, extra)[0]
+  assert.equal(g({}, 'GRETA: Teenage girl with brown hair, pink hoodie, and dark pants. Shy.\nMina runs.').frases[0], 'Greta: teenage girl with brown hair, pink hoodie, and dark pants.')
+  assert.doesNotMatch(g({ gender: 'female' }, 'Greta waits in a yellow coat.').frases[0], /wearing/); assert.doesNotMatch(g({ gender: 'female' }, 'Greta has long red braids.').frases[0], /hair/)
+  const crianca = g({ gender: 'female', age_text: 'a 9-year-old' }); assert.match(crianca.frases[0], /^Greta is a 9-year-old girl .*wearing a plain /); for (const x of [...crianca.frases, ...crianca.semRoupa]) { assert.match(x, /9-year-old girl/); assert.ok(menor(x)) }
+  assert.match(g({ gender: 'male', role: 'teenager' }).frases[0], /is a boy .*wearing a plain /); assert.match(g({ age_text: 'an 11-year-old' }).frases[0], /is an 11-year-old child/)
+  for (const p of quatro) for (const x of p.frases) assert.doesNotMatch(x, /\d|years|thirties|twenties|young|old/)
+  const semSexo = g({}); assert.match(semSexo.frases[0], /is a person with /); assert.doesNotMatch(semSexo.frases.join(' '), /dress|skirt|is a person\./)
+  assert.match(g({ gender: 'female' }, ROTEIRO, { roupaDaEpoca: 'period-accurate medieval clothing' }).frases[0], /wearing period-accurate medieval clothing\.$/)
+  assert.equal(g({ kind: 'animal', species: 'goat' }).frases[0], 'Greta is a goat.')
+  // no texto do motor: só no plano que cita, antes da cauda, a ação inteira, e nunca passa do teto
+  const plano = 'Photoreal film. Identity: Mina, a woman. Greta leans in close and whispers to Mina while the rain falls. no readable text, letters, numbers, labels or signage Mouth closed, no speaking.'
+  const acao = 'Greta leans in close and whispers to Mina while the rain falls.'
+  for (const teto of [512, 260, 220, 190, 100]) { const x = M.comPessoas2512(plano, quatro, teto); assert.ok(x.includes(acao), 'a ação perdeu letra'); assert.ok(x.length <= Math.max(teto, plano.length)); assert.match(x, /no readable text, letters, numbers, labels or signage Mouth closed, no speaking\.$/); assert.equal(M.comPessoas2512(x, quatro, teto), x); if (teto === 512) assert.ok(x.includes(quatro[0].frases[0]) && !x.includes('Otto')); if (teto === 100) assert.equal(x, plano) }
+  // sem espaço, quem cede é a repetição do estilo na ficha, nunca a ação; e só no plano que já abre dizendo que é filmagem real
+  const cheio = (meio) => `${meio} Identity: Mina, a woman with straight black hair, wearing a red coat; a real person filmed in photorealistic live action, natural skin texture and real fabric clothing. ${acao} no readable text, letters, numbers, labels or signage Mouth closed, no speaking.`
+  const real = M.comPessoas2512(cheio('Photoreal film.'), quatro, 330); assert.doesNotMatch(real, /a real person filmed/); assert.ok(real.includes('Mina, a woman with straight black hair, wearing a red coat. ' + acao) && real.includes(quatro[0].frases[0]) && real.length <= 330, real)
+  const desenho = cheio('3D animated film.'); assert.equal(M.comPessoas2512(desenho, quatro, 330), desenho); assert.ok(M.comPessoas2512(cheio('Photoreal film.'), quatro, 512).includes('a real person filmed'), 'com espaço, nada sai')
+  assert.equal(M.comPessoas2512('Photoreal film. Mina walks. Mouth closed, no speaking.', quatro, 512), 'Photoreal film. Mina walks. Mouth closed, no speaking.')
+  const vestida = M.comPessoas2512('Photoreal film. Greta, dressed in a silver gown, laughs. No other characters, no animals, no people, no added props. Mouth closed, no speaking.', quatro, 512); assert.doesNotMatch(vestida, /wearing|No other characters/); assert.match(vestida, /Greta is a woman with/)
+  assert.equal(M.citaPessoaSemFicha2512('Greta runs.', quatro), true); assert.equal(M.citaPessoaSemFicha2512('Gretas run.', quatro), false)
+  // no FIM da linha: os blocos do Omni em 35 e 60 s, com a mesma aparência em todo plano que cita a pessoa
+  const falas = ['Mina finds a silver key under the old bridge at dawn. Rolf hides it inside his long grey coat before anyone sees.', 'Greta leans in close and whispers the secret to the whole silent crowd. Otto laughs so loudly that the pigeons fly away.', 'Mina opens the last door with the silver key. Greta waits alone on the other side of the bridge.']
+  const blocos = (pessoas, seg) => L(OMNI).montarBlocosOmni0612({ segundosAlvo: seg, aspecto: '9:16', cenas: falas.map((voiceover) => ({ voiceover, prompt: `Photoreal film. ${voiceover.split('. ')[0]}. Mouth closed, no speaking.`, seconds: seg / 3, ...(pessoas ? { pessoas } : {}) })), narracaoCompleta: falas.join(' '), estiloVisual: 'photorealistic', modo: 'public' }).blocos.map((b) => String(b.input?.prompt ?? b.prompt))
+  for (const seg of [35, 60]) {
+    const com = blocos(quatro, seg), sem = blocos(null, seg); assert.equal(com.length, sem.length); let citados = 0
+    com.forEach((x, i) => {
+      const planos = (y) => y.slice(y.indexOf('\n')), cabeca = x.slice(0, x.indexOf('\n')); assert.equal(planos(x), planos(sem[i]), 'um plano mudou') // a ação inteira, letra por letra
+      for (const p of quatro) { const cita = new RegExp(p.nome).test(planos(x)); assert.equal(cabeca.includes(p.frases[0]), cita, p.nome + ' no bloco ' + i); if (cita) citados++ }
+      if (!/Greta|Otto/.test(planos(x))) assert.equal(x, sem[i])
+    })
+    assert.ok(citados >= 2, 'nenhum bloco cita a terceira pessoa')
+  }
+  const filme = '15-second film, 2 shots.\n0-7 s (shot 1, hard cut): Mina walks.\n7-15 s (shot 2, hard cut): Greta, dressed in a silver gown, laughs.', nele = M.comPessoasNoFilme2512(filme, quatro)
+  assert.ok(nele.endsWith(filme.slice(filme.indexOf('\n')))); assert.match(nele.split('\n')[0], /only in the shots that name them: Greta is a woman with [^.]*\.$/); assert.doesNotMatch(nele.split('\n')[0], /Otto|wearing/); assert.equal(M.comPessoasNoFilme2512(nele, quatro), nele)
+  assert.equal(M.comPessoasNoFilme2512('film\nMina walks.', quatro), 'film\nMina walks.'); assert.equal(M.comPessoasNoFilme2512(filme, []), filme)
+}
+prova()
+const contra = [
+  [MOD, "ModoTerceiraPessoa2512 = 'public'", "ModoTerceiraPessoa2512 = 'off'"],
+  [MOD, 'if (a.elenco.length + fora.length < 3) return []', ''],
+  [MOD, "if (!usados.includes(v)) return v", 'return v'],
+  [MOD, "if (dele && (CABELO.test(dele) || ROUPA.test(dele)))", 'if (false)'],
+  [MOD, "ROUPA.test(dito) ? '' : ", ''],
+  [MOD, "CABELO.test(dito) ? '' : ", ''],
+  [MOD, 'menor ? ROUPAS_COMUNS : ', ''],
+  [MOD, 'formas.find((f) => cps(onde) + cps(f) + 1 <= teto)', 'formas[0]'],
+  [MOD, "ROUPA.test(trecho) ? p.semRoupa : p.frases", 'p.frases'],
+  [MOD, "t.replace(REPETE_O_ESTILO, '')", 't'],
+  [MOD, "/^Photoreal film\\./u.test(t.trim())", 'true'],
+  [MOD, "limpo.replace(SOZINHA, '')", 'limpo'],
+  [OMNI, 'const p = comPessoasNoFilme2512(promptBloco, cenasOriginais[0].pessoas)', 'const p = promptBloco'],
+  [MOD, 'nomeEm(p.nome).test(planos) && !p.frases', '!p.frases'],
+]
+for (const c of contra) { let passou = true; try { prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 80)) }
+const rota = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8').replace(/\r\n/g, '\n')
+const pos = (t, n = 1) => { assert.equal(rota.split(t).length - 1, n, 'rota: ' + t.slice(0, 90)); return rota.indexOf(t) }
+assert.ok(pos('const pessoas2512 = !qualidadeHerdada') < pos('protagonista15.forcadas.splice(k, 1)')); assert.ok(pos('protagonista15.forcadas.splice(k, 1)') < pos('ORDEM_DO_PROTAGONISTA(p15.canonica)'))
+pos('comPessoas2512(t, pessoas2512, 2400)'); pos('pronto.prompts.map((p) => comPessoas2512(p, pessoas2512, 445))'); pos('{ pessoas: pessoas2512 } : {}', 3); pos('comPessoasNoFilme2512(simples0212.entrada.prompt, pessoas2512)'); pos('comPessoasNoFilme2512(g16x9.entrada.prompt, pessoas2512)'); pos('comPessoasNoFilme2512(entrada2511.prompt, pessoas2512)')
+console.log(`ok: terceira pessoa (${contra.length}/${contra.length} contraprovas reprovadas)`)
