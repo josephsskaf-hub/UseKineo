@@ -1,0 +1,136 @@
+// KINEO-EPOCA-POR-CENA-2512 — o filme levava UM ano, o primeiro do texto, carimbado em todas as cenas: num filme de várias histórias a cena de 1518 foi ao motor como
+// "Period setting: 1971" e saiu com roupa dos anos 70; a Times Square de 1907 emprestou o ano à cena de 1942 e à de hoje. Medido em 21 dias: dos 14 filmes com um ano
+// só e certo, nenhum foi marcado com época errada. Por isso a FRASE de época não muda; muda só qual ano cada cena recebe.
+// A data da cena: a da marcação dela; senão a da fala; "modern", "today" ou "now" na marcação (ou "Today…" abrindo a fala) tira a época; sem nada, vale a da cena
+// anterior. Filme sem data, ou com uma data só: null, e tudo segue byte a byte. O ano preso a um objeto ("a coin from 1888") não data a cena (dataDoTrecho).
+import { dataDoTrecho } from './epocaVisual2411'
+
+export type ModoEpocaPorCena2512 = 'off' | 'public'
+/** 'off' = um ano para o filme inteiro, como antes, byte a byte. */
+export const EPOCA_POR_CENA_2512: ModoEpocaPorCena2512 = 'public'
+export const EPOCA_POR_CENA_2512_VERSAO = 'epoca_por_cena_2512_v1'
+export const HOJE_2512 = 'hoje'
+
+const MES = 'january|february|march|april|may|june|july|august|september|october|november|december|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|enero|febrero|marzo|mayo|junio|julio|septiembre|octubre|noviembre|diciembre|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|januar|februar|märz|juni|juli|oktober|dezember|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+const MES_E_ANO = new RegExp(`(?<![\\p{L}])(?:${MES})(?:\\s+\\d{1,2}(?:st|nd|rd|th)?)?,?\\s+(?:de\\s+|of\\s+)?(?=(?:1\\d|20)\\d{2}(?!\\d))`, 'giu')
+/** "1917. The empire falls", "«1917:": o ano sozinho que abre a frase. */
+const ANO_ABRE_A_FRASE = /(?:^|[.!?…:;«“"(\n])\s*((?:1\d|20)\d{2})(?=\s*(?:[.,:;!»”")—–-]|год|г\.|$))/iu
+/** "closed since 1963" diz há quanto tempo, não quando a cena acontece. */
+const DESDE = /(?<![\p{L}])(?:since|desde|depuis|seit)\s+(?:(?:the|o|el|en|em|early|late)\s+)?(?:1\d|20)\d{2}(?!\d)/giu
+const HOJE_NA_MARCA = /(?<![\p{L}])(?:modern(?:[- ]day)?|present[- ]day|contemporary|nowadays|today(?:['’]s)?|now|current[- ]day|hoje|atual|atualmente|moderno|moderna|hoy|actual|aujourd['’]hui|heute)(?![\p{L}])/iu
+const HOJE_NA_FALA = /(?:^|[.!?…]["”']?\s+)(?:today|nowadays|these days|hoje(?: em dia)?|hoy(?: en día)?|aujourd['’]hui|heutzutage)(?![\p{L}'’])/iu
+
+function leData(texto: string): string {
+  const t = String(texto ?? '').replace(DESDE, ' ').replace(MES_E_ANO, 'in ')
+  const d = dataDoTrecho(t) || (ANO_ABRE_A_FRASE.exec(t)?.[1] ?? '')
+  return /^20[1-9]\d/.test(d) ? HOJE_2512 : d
+}
+/** "1907", "44 BC", "1970s", "11th century", HOJE_2512 ou '' (não diz). Ano de 2010 em diante é hoje. */
+export function dataDaCena2512(marca: string, fala: string): string {
+  const daMarca = leData(marca)
+  if (daMarca) return daMarca
+  if (HOJE_NA_MARCA.test(String(marca ?? ''))) return HOJE_2512
+  return leData(fala) || (HOJE_NA_FALA.test(String(fala ?? '')) ? HOJE_2512 : '')
+}
+
+const ITEM = /^(?:(?:number|número|numero|nummer|#|n[ºo°]\.?)\s*)?(?:one|two|three|four|five|six|seven|eight|nine|ten|um|dois|três|quatro|cinco|uno|dos|tres|cuatro|eins|zwei|drei|vier|fünf|un|deux|trois|quatre|cinq|\d{1,2})\s*[.:)]/iu
+const frasesDe = (t: string): string[] => String(t ?? '').trim().split(/(?<=[.!?…]["”'»]?)\s+/u).filter((f) => f.trim())
+const limpa = (t: string) => String(t ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+export interface FraseDatada2512 { texto: string; data: string }
+/** `cenas`, `partes` e cada frase das cenas com a sua data; HOJE_2512 = sem época. */
+export interface EpocasDoFilme2512 { cenas: string[]; partes: string[]; frases: FraseDatada2512[][]; variasDatas: boolean }
+
+/** A data de cada cena, parte e frase do roteiro. null = nada a mudar. `grupos` = as partes que cada cena conta (null quando não se sabe). */
+export function epocasDoFilme2512(a: {
+  partes: ReadonlyArray<{ voiceover: string; pexelsQuery: string }>; falas: readonly string[]; grupos: number[][] | null
+}, modo: ModoEpocaPorCena2512 = EPOCA_POR_CENA_2512): EpocasDoFilme2512 | null {
+  if (modo !== 'public' || a.falas.length === 0) return null
+  const comPartes = Boolean(a.grupos && a.grupos.length === a.falas.length && a.partes.length)
+  const unidades = comPartes ? a.partes.map((p) => ({ marca: p.pexelsQuery, fala: p.voiceover })) : a.falas.map((fala) => ({ marca: '', fala }))
+  const frases = unidades.flatMap((u, k) => {
+    const daMarca = dataDaCena2512(u.marca, '')
+    const f = frasesDe(u.fala)
+    return (f.length ? f : ['']).map((texto) => ({ texto, k, data: daMarca || dataDaCena2512('', texto), item: ITEM.test(texto) }))
+  })
+  const primeira = frases.find((f) => f.data && f.data !== HOJE_2512)?.data
+  if (!primeira) return null
+  if (frases.filter((f) => f.item).length >= 2) {
+    // lista numerada: cada item é outra história. A data dele vale para o item inteiro (o título vem antes dela); item sem data fica sem época, nunca com a do vizinho.
+    let ini = 0
+    for (let i = 1; i <= frases.length; i++) if (i === frases.length || frases[i].item) {
+      const doItem = frases.slice(ini, i)
+      let atual = doItem.find((f) => f.data)?.data ?? HOJE_2512
+      for (const f of doItem) { if (f.data) atual = f.data; f.data = atual }
+      ini = i
+    }
+  } else {
+    let atual = primeira // antes da 1ª data, a do filme, como sempre foi
+    for (const f of frases) { if (f.data) atual = f.data; f.data = atual }
+  }
+  // "19th century" ou "1970s" num filme que diz 1871 ou 1970: vale o ano dito, que é mais preciso e é o que o motor já recebia
+  const anos = [...new Set([...frases.map((f) => f.data), ...unidades.map((u) => leData(u.fala))].filter((d) => /^\d{4}$/.test(d)))]
+  const fina = (d: string): string => {
+    const seculo = /^(\d{1,2})(?:st|nd|rd|th) century$/.exec(d), decada = /^(\d{3})0s$/.exec(d)
+    return (seculo ? anos.find((x) => Math.ceil(Number(x) / 100) === Number(seculo[1])) : decada ? anos.find((x) => x.startsWith(decada[1])) : undefined) ?? d
+  }
+  for (const f of frases) f.data = fina(f.data)
+  const lida = (k: number) => fina(dataDaCena2512(unidades[k].marca, unidades[k].fala))
+  const daUnidade = (k: number) => lida(k) || maisFalada(frases.filter((f) => f.k === k))
+  const partes = a.partes.length && comPartes ? unidades.map((_, k) => daUnidade(k)) : []
+  const grupos = comPartes ? a.grupos! : a.falas.map((_, i) => [i])
+  const cenas = grupos.map((g) => daUnidade(g.find((k) => lida(k)) ?? g[0]))
+  const porCena = grupos.map((g) => frases.filter((f) => g.includes(f.k)).map(({ texto, data }) => ({ texto, data })))
+  return { cenas, partes, frases: porCena, variasDatas: new Set([...cenas, ...partes, ...frases.map((f) => f.data)]).size > 1 }
+}
+
+function maisFalada(frases: readonly FraseDatada2512[]): string {
+  const peso = new Map<string, number>()
+  for (const f of frases) peso.set(f.data, (peso.get(f.data) ?? 0) + Math.max(1, limpa(f.texto).split(' ').length))
+  return [...peso].sort((x, y) => y[1] - x[1])[0]?.[0] ?? ''
+}
+
+/** A data de um plano que mostra só um pedaço da fala da cena. '' = o pedaço não foi achado: fica a da cena. */
+export function dataDoPedaco2512(frases: readonly FraseDatada2512[] | null | undefined, pedaco: string): string {
+  const p = limpa(pedaco)
+  if (!frases?.length || !p) return ''
+  const dita = dataDaCena2512('', pedaco)
+  const dentro = frases.filter((f) => { const t = limpa(f.texto); return t && (p.includes(t) || t.includes(p)) })
+  return dentro.length ? (dita && dentro.some((f) => f.data === dita) ? dita : maisFalada(dentro)) : ''
+}
+
+/** O texto de onde os escritores de época de sempre leem a data desta cena ('' = cena de hoje). */
+export const contextoDaData2512 = (data: string): string => (data && data !== HOJE_2512 ? `in ${data}` : '')
+
+const TRAVA = /,?\s*period piece set strictly in (?:the year )?[^:.,;]+(?::\s*(?:every person, building, street, vehicle and object belongs to that exact time[^.]*?as it really looked then|only the things this shot describes, each exactly as it looked at that time))?;?/giu
+const CARIMBO = /\s*Period setting: [^.]+\./giu
+const ROUPA = /\s*People in the shot wear period-accurate [^.]+\.|\s*Street vehicles in the shot are [^.]+\./giu
+
+const MARCO_DATADO = /(Setting: )([^.]*?),? as it looked in (?:the )?([^,.]+)(?:, with the buildings, signs, street lamps and vehicles of that time)?(?=\.)/iu
+const MARCO_DE_HOJE = /(Setting: )([^.(]*?) \(the real, recognizable landmark, accurately depicted\)(?=\.)/iu
+/** O marco do plano na data do plano: "as it looked in 1907" vira 1942, ou a frase de sempre na cena de hoje. Marco com descrição própria não muda. */
+function trocarMarco2512(p: string, data: string): string {
+  const datado = MARCO_DATADO.exec(p), hoje = datado ? null : MARCO_DE_HOJE.exec(p)
+  if (data === HOJE_2512) return datado ? p.replace(MARCO_DATADO, (_m, s, nome) => `${s}${nome} (the real, recognizable landmark, accurately depicted)`) : p
+  if (datado ? datado[3].trim() === data : !hoje) return p
+  return p.replace(datado ? MARCO_DATADO : MARCO_DE_HOJE, (_m, s, nome) => `${s}${marcoNaData2512(`${nome}${nome.includes(',') ? ',' : ''}`, data)}`)
+}
+
+/** O plano curto já montado (parte juntada numa cena de outra data): troca o carimbo, no mesmo lugar. Sem carimbo e sem data: o mesmo texto. */
+export function trocarCarimbo2512(plano: string, data: string): string {
+  const original = String(plano ?? '')
+  const p = data ? trocarMarco2512(original, data) : original
+  const anos = [...p.matchAll(/(?:period piece set strictly in (?:the year )?|Period setting: )([^:.,;(]+)/giu)].map((m) => m[1].trim())
+  if (!data || (data === HOJE_2512 ? !anos.length : anos.length > 0 && anos.every((a) => a.toLowerCase() === data.toLowerCase()))) return p
+  const novo = data === HOJE_2512 ? '' : `Period setting: ${data}${/^(?:1[89]|20)\d{2}$/.test(data) ? ` (${data.slice(0, 3)}0s)` : ''}.`
+  const noLugar = novo !== '' && /Period setting: [^.]+\./iu.test(p)
+  const limpo = (noLugar ? p.replace(/Period setting: [^.]+\./iu, '\u0001') : p).replace(TRAVA, '').replace(ROUPA, '').replace(CARIMBO, ' ').replace(/([.!?])\s*[.,](?=\s)/g, '$1').replace(/\s{2,}/g, ' ').trim()
+  if (!novo) return limpo
+  if (noLugar) return limpo.replace('\u0001', novo)
+  const meio = /^(?:(?:Photoreal|3D animated|Anime|Illustrated|Black and white noir) film|Film visual medium: .+?)\. /u.exec(limpo)?.[0] ?? ''
+  return `${meio}${novo} ${limpo.slice(meio.length)}`
+}
+
+/** O marco real, como era na data da cena. Cena de hoje ou sem data: a frase de sempre. */
+export const marcoNaData2512 = (nome: string, data: string | null | undefined): string | null =>
+  data && data !== HOJE_2512 ? `${nome} as it looked in ${/century$/.test(data) ? 'the ' : /s$/.test(data) ? 'the ' : ''}${data}, with the buildings, signs, street lamps and vehicles of that time` : null
