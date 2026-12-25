@@ -14,7 +14,7 @@ import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // volta 4 (T1):
 import { PALAVRAS_MIN_NO_FILME_FALADO_CLIENTE_2611, PALAVRAS_MAX_NO_FILME_FALADO_2511 } from '@/lib/cinematic/roteiroFalado2511' // v8c (CEO 26/11): o piso do cliente no portão (29) e o teto (45)
 import { semNumerosDeProducao2412, semEnfeite2412, formasDaIdeia2412, emojiDeCrianca2412, podeSerMenor2412, idadePorOutroCaminho2412, FUNCAO_COM_ENFEITE_2412, naoHumanoFala2412, lerAparencia2412, apostoDeQuemFala2412, cuesComAparencia2412, type Aparencia2412 } from '@/lib/cinematic/dialogoVira2412' // KINEO-DIALOGO-VIRA-FALA-2412
 import { NAO_HUMANO_2511, naoHumano2412, bichoComOficio2412, citaNaoHumano2412, filhoteNaIdeia2412, desenhoFamoso2412, soaDeCrianca2412, adjetivosDaIdeia2412, apostoDoBicho2412 } from '@/lib/cinematic/bichoFala2412' // KINEO-BICHO-FALA-2412
-import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
+import { CAMPO_QUEM_FALA_2512, PERGUNTA_QUEM_FALA_2512, desenhoEmIngles2512, apostoDepois2512, nucleoDeGente2512, recusaDeQuemFala2512, semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512
 import { semNomeFamosoInventado2512 } from '@/lib/cinematic/quadroFalado2512' // KINEO-QUADRO-FALADO-2512
 import { conhecidoNoDesenho2412, marcaNoFalante2412, semAsFalas2412 } from '@/lib/cinematic/conhecidoNoDesenho2412' // KINEO-DESENHO-FALA-PUBLICO-2412
 import { duracoesDaFala2511, PALAVRAS_POR_SEGUNDO_2511 } from '@/lib/cinematic/falaDosPersonagens2511' // v8c: a duração de cada plano pela fala e o teto do leitor (3 por segundo)
@@ -126,7 +126,7 @@ const PEQUENO = /(?<![\p{L}])(?:little|tiny|small|young|younger|youngest|kiddo|w
 /** Ofícios e papéis de adulto que a lista da casa não tem (lista fechada, a direção POSITIVA): o papel diz adulto. */
 const ADULTO_DE_OFICIO = new RegExp('(?<![\\p{L}\\p{N}-])(?:driver|baker|operator|cashier|waiter|waitress|bartender|barista|clerk|guard|janitor|plumber|electrician|builder|tailor|butcher|grocer|shopkeeper|merchant|vendor|librarian|postman|mailman|courier|manager|boss|employee|coworker|colleague|landlord|landlady|veteran|cop|policeman|policewoman|mom|mum|dad|grandad|granddad|granny|stepmother|stepfather|bride|groom|spouse|ranger|hunter|president|minister|general|admiral|ambassador|pastor|rabbi|imam|actor|actress|old|elderly|retired|grown-?up|' +
   // volta 6 (CEO 25/11): passageiro, cliente, comissário, imediato e semelhantes de adulto
-  'passenger|customer|client|patron|attendant|mate|steward|stewardess|deckhand|crewman|receptionist|secretary|paramedic|dentist|pharmacist|accountant|programmer|architect|photographer|editor|director|producer|coach|referee|umpire|trainer|instructor|caretaker|housekeeper|maid|butler|chauffeur|valet|dispatcher|investor|broker|deputy|warden|jailer|bodyguard|bouncer|doorman|porter|nanny|midwife|vet|veterinarian)(?![\\p{L}\\p{N}-])', 'iu')
+  'rider|walker|groomer|tamer|handler|breeder|jockey|passenger|customer|client|patron|attendant|mate|steward|stewardess|deckhand|crewman|receptionist|secretary|paramedic|dentist|pharmacist|accountant|programmer|architect|photographer|editor|director|producer|coach|referee|umpire|trainer|instructor|caretaker|housekeeper|maid|butler|chauffeur|valet|dispatcher|investor|broker|deputy|warden|jailer|bodyguard|bouncer|doorman|porter|nanny|midwife|vet|veterinarian)(?![\\p{L}\\p{N}-])', 'iu')
 /** O falante que não é gente (núcleo do papel no singular): bicho, criatura, máquina, planta, comida, objeto e natureza. Lista fechada. */
 const NAO_HUMANO = NAO_HUMANO_2511 // KINEO-BICHO-FALA-2412: a mesma lista, agora em bichoFala2412 com a espécie de cada um
 const singular = (w: string): string => {
@@ -199,6 +199,8 @@ export function trechoDoFalante2511(ideia: string, papel: string): string | null
   }
   return [...pegou, ideia.slice(a.ini, a.fim)].join(' ')
 }
+/** KINEO-QUEM-FALA-2512 — a idade ou a palavra de criança colada em quem fala, depois do papel: "a dog trainer, 15,", "a baker who is a teenager". */
+const menorNoAposto2512 = (ideia: string, papel: string): boolean => { const t = apostoDepois2512(ideia, papel); return idadeDeMenorNaIdeia2511(t) || textoDizMenor2511(t) }
 export type QuemFala2511 = 'adulto' | 'nao_humano' | 'menor' | 'sem_adulto'
 /** KINEO-BICHO-FALA-2412 — a ideia pede o caminho de UM personagem? Desenho sempre; na foto, só quando cita bicho ou objeto e nenhum adulto (com adulto na ideia, a
  *  fala de gente segue como é). A chave da conta é de quem chama. */
@@ -209,7 +211,7 @@ export function quemFala2511(ideia: string, papel: string, bicho = false): QuemF
   const trecho = trechoDoFalante2511(ideia, papel)
   if (trecho === null) return 'sem_adulto'
   const deBicho2512 = bicho && naoHumano2412(nucleoDoPapel2511(papel)) !== null // KINEO-QUEM-FALA-2512: idade de bicho não é idade de gente
-  if (!deBicho2512 && (idadeDeMenorNaIdeia2511(trecho) || textoDizMenor2511(bicho ? semFilhote2512(trecho) : trecho))) return 'menor' // idade de 1 a 17 escrita, ou palavra de criança: gente ou bicho
+  if (!deBicho2512 && (idadeDeMenorNaIdeia2511(trecho) || textoDizMenor2511(trecho) || (bicho && menorNoAposto2512(ideia, papel)))) return 'menor' // idade de 1 a 17 escrita, ou palavra de criança: gente ou bicho
   const semHifen = trecho.replace(/(\p{L})-(?=\p{L})/gu, '$1') // volta 6 (F4): "Iron-Man" não é "man"
   const noSingular = semHifen.replace(/(\p{L}+)$/u, (w) => w.replace(/men$/i, 'man').replace(/ies$/i, 'y').replace(/(?<=[^s])s$/i, '')) // "fishermen", "astronauts"
   // v8 (CEO 26/11): a régua ÚNICA do trecho de ideia (adultoNoTrechoDaIdeia2511, publicada pelo 3bbf48a0), mais os ofícios do escritor
@@ -217,7 +219,7 @@ export function quemFala2511(ideia: string, papel: string, bicho = false): QuemF
   // volta 6 (CEO 25/11): QUALQUER palavra não humana no papel = não humano ("robot assistant"), a não ser que a última palavra seja papel de gente
   // ("radio operator", "bus driver" são gente); o filhote de bicho e o bicho pequeno FALAM (o dragãozinho e a raposinha são o produto do desenho)
   const ultima = noSingular.split(/\s+/).pop() ?? ''
-  if (bicho && papel.split(/\s+/).some((w) => naoHumano2412(w) !== null) && (naoHumano2412(nucleoDoPapel2511(papel)) !== null || !ehAdulto(ultima) || bichoComOficio2412(papel))) return textoDizMenor2511(semFilhote2512(papel)) ? 'menor' : 'nao_humano' // KINEO-QUEM-FALA-2512: filhote de bicho fala, com voz adulta; "robot girl" não
+  if (bicho && papel.split(/\s+/).some((w) => naoHumano2412(w) !== null) && (naoHumano2412(nucleoDoPapel2511(papel)) !== null || (!ehAdulto(ultima) && !nucleoDeGente2512(ultima)) || bichoComOficio2412(papel))) return textoDizMenor2511(semFilhote2512(papel)) ? 'menor' : 'nao_humano' // KINEO-QUEM-FALA-2512: filhote de bicho fala, com voz adulta; "robot girl" não
   if (papel.split(/\s+/).some((w) => NAO_HUMANO.has(singular(w))) && (NAO_HUMANO.has(singular(papel.split(/\s+/).pop() ?? '')) || !ehAdulto(ultima))) return 'nao_humano'
   if (PEQUENO.test(trecho)) return 'menor' // gente pequena ou jovem: na dúvida, criança
   if ([semHifen, noSingular].some(ehAdulto)) return 'adulto'
@@ -268,6 +270,7 @@ export function falantesDoCliente2511(raw: string, ideia: string, naoHumano = na
     if (nome && (!temNomeExato(ideia, nome) || !/^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2}$/u.test(nome))) return { motivo: 'nome_inventado', falante: nome }
     const quem = quemFala2511(ideia, papel, bicho)
     if (quem === 'menor') return { motivo: quem }
+    if (bicho && quem !== 'nao_humano' && x.quem_fala !== 'original' && menorNaIdeiaDoCliente2412(ideia)) return { motivo: 'menor' } // KINEO-QUEM-FALA-2512: gente, o escritor não garantiu quem é, e a ideia fala de criança = não fala
     if (quem === 'nao_humano' && !naoHumano && !bicho) return { motivo: quem } // KINEO-DIALOGO-VIRA-FALA-2412: a folha de bicho e de objeto ainda não chega ao motor no filme do cliente
     if (quem !== 'nao_humano' && podeSerMenor2412(`${papel} ${trechoDoFalante2511(ideia, papel) ?? ''}`, ideia, papel)) return { motivo: 'sem_adulto', falante: papel } // KINEO-DIALOGO-VIRA-FALA-2412: o código não escreve a idade de quem pode ser menor
     if (quem !== 'nao_humano') { // volta 6: gente (adulto ou não)
@@ -528,7 +531,7 @@ export async function escreverDialogo2511(args: { ideia: string; segundos: numbe
     // volta 6: o rótulo que veio do PAPEL volta à caixa baixa da ideia antes da régua de figura ("Pirate Captain" com maiúscula a régua lê como nome)
     if (figuraNoDialogo2511(args.ideia, papeis.reduce((s, p) => s.split(p).join(p.toLowerCase()), script))) return { motivo: 'figura' } // T1: o nome que ele escolheu ou o que a fala cita
     if (bicho && (desenhoFamoso2412(`${args.ideia}\n${script}`) || conhecidoNoDesenho2412(`${args.ideia}\n${semAsFalas2412(script, c.dialogo.falantes)}`) || marcaNoFalante2412(script, c.dialogo.falantes))) return { motivo: 'figura' } // KINEO-BICHO-FALA-2412: o nome que o modelo deu
-    if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, bicho ? semFilhote2512(script) : script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
+    if (menorNoDialogo2511(regua === 'cliente' ? '' : args.ideia, bicho && !apostos.some((a) => /\d-year-old/.test(a.aposto)) ? semFilhote2512(script) : script)) return { motivo: 'menor' } // T2: o roteiro que saiu diz menor
     return { script, dialogo: c.dialogo, marcas: c.marcas }
   }
   let mensagens: unknown[] = pedido, ultimo: RelatoDoDialogo2511['motivo'] = 'chamada'

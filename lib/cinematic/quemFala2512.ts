@@ -4,6 +4,7 @@
 // "for children" ou um número solto recusava o filme; marca e personagem conhecido eram 5 recusas.
 // Filhote de bicho fala, com voz adulta. Criança humana não fala. Puro: sem rede, sem banco.
 import { naoHumano2412 } from '@/lib/cinematic/bichoFala2412'
+import { acaoDeGente2512 } from '@/lib/cinematic/conhecidoNoDesenho2412'
 
 export const QUEM_FALA_2512 = ['original', 'personagem_conhecido', 'marca', 'crianca', 'nao_sei'] as const
 export type QuemFala2512 = (typeof QUEM_FALA_2512)[number]
@@ -16,10 +17,22 @@ export const PERGUNTA_QUEM_FALA_2512 = `For every speaking character write "quem
 /** O que a resposta recusa. 'original', 'nao_sei' e campo ausente seguem para as outras réguas (o adulto provado no papel continua valendo para gente). */
 export const recusaDeQuemFala2512 = (x: unknown): 'figura' | 'menor' | null => (x === 'personagem_conhecido' || x === 'marca' ? 'figura' : x === 'crianca' ? 'menor' : null)
 
-/** "a baby dragon", "a cute little bunny": o filhote de bicho ou de criatura sai do caminho da trava de criança HUMANA. Só o adjetivo colado no bicho; "a baby and a fox" fica. */
-const NOVO = /(?<![\p{L}])(?:baby|infant|newborn|toddler|juvenile|teenage|teen|young|little|kid|child)[\s-]+(?=([\p{L}-]+)(?:\s+([\p{L}]+))?)/giu
+/** "a baby dragon", "a baby white bunny": o filhote de bicho ou de criatura sai do caminho da trava de criança HUMANA. SÓ se usa quando quem fala não é gente.
+ *  Na dúvida entre bicho e gente, é gente e fica: "teenage", "child", "kid" e "toddler" nunca saem; "a baby horse rider", "a baby feeding pigeons" e "a baby and a fox" ficam. */
+const JEITO_DE_BICHO = '(?:(?:cute|adorable|tiny|little|small|fluffy|chubby|sweet|funny|silly|happy|sad|sleepy|shy|brave|curious|clumsy|friendly|lonely|playful|lost|magical|cartoon|white|black|brown|grey|gray|red|orange|yellow|green|blue|pink|purple|golden|spotted|striped),?\\s+){0,3}'
+const NOVO = new RegExp('(?<![\\p{L}])(?:baby|newborn|infant|juvenile)[\\s-]+(?=' + JEITO_DE_BICHO + "([\\p{L}]+)(?:['’]s)?(?:\\s+([\\p{L}]+))?)", 'giu')
 const deBicho = (w: string | undefined): boolean => { const n = w ? naoHumano2412(w) : null; return n !== null && (n.grupo === 'animal' || n.grupo === 'criatura') }
-export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, a: string, b: string | undefined) => (deBicho(a) || (deBicho(b) && !/s$|^(?:and|or|with|a|an|the|of|in|on|to|who|has|is)$/iu.test(a)) ? por : m))
+/** A palavra logo depois do bicho faz dele o assunto de uma pessoa? "dog trainer", "horse rider", "cat sitter", "fox girl". */
+const PESSOA_DO_BICHO = /(?:er|or|ist|ian|eur|herd|man|men|woman|women|lady|guy|girl|boy|kid|child|teen|son|daughter|brother|sister|person|people|fan|vet|mom|dad|maid|chef|cook)s?$/iu
+const NAO_E_PESSOA = /^(?:under|over|after|never|ever|together|however|whenever|wherever|whether|near|or|for|her|their|other|another|water|dinner|winter|summer|corner|river|flower|paper|floor|door|color|later|better|bigger|smaller|either|per|power|sister's)$/iu
+/** "dog trainer", "horse rider", "robot girl": o núcleo do papel é gente. */
+export const nucleoDeGente2512 = (w: string): boolean => PESSOA_DO_BICHO.test(w) && !NAO_E_PESSOA.test(w) && naoHumano2412(w) === null
+export const semFilhote2512 = (texto: string, por = ''): string => texto.replace(NOVO, (m, bicho: string, depois: string | undefined) => (deBicho(bicho) && !(depois && PESSOA_DO_BICHO.test(depois) && !NAO_E_PESSOA.test(depois)) ? por : m))
+/** O que a ideia diz DELE logo depois do papel ("a dog trainer, 15, ", "a baker who is a teenager"): vale para gente, também quando o escritor respondeu "original". */
+export function apostoDepois2512(ideia: string, papel: string): string {
+  const p = papel.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  return [...ideia.matchAll(new RegExp('(?<![\\p{L}\\p{N}])' + p + "(?:\\s+(?:named|called)\\s+\\p{Lu}[\\p{L}'’-]*)?\\s*((?:[,(—–]\\s*(?!who|that)|(?:,\\s*)?(?:who|that)(?:\\s+(?:is|was|looks)|['’]s)\\s+|(?:is|was)\\s+|aged\\s+)[^,.;:!?)]{0,50})", 'giu'))].map((m) => m[1]).join(' \n ')
+}
 /** A ficha do filhote colado pela pessoa: "a baby otter" vira "a small otter". O desenho sai pequeno e a trava de criança humana, que lê a ficha depois da cobrança, não se confunde. */
 export const fichaDoFilhote2512 = (canonica: string): string => semFilhote2512(canonica, 'small ')
 
@@ -27,11 +40,17 @@ export const fichaDoFilhote2512 = (canonica: string): string => semFilhote2512(c
  *  muda. Texto comprido precisa de 8% delas: "Create a cartoon in Urdu" com o resto em urdu não passa. */
 const FUNCAO = new Set('the a an and of to in on at with for is are was his her their its from about after before who that this by as into over until when while but or they he she it why how every should'.split(' '))
 const DE_FORA = new Set('que de da em um uma com para por los las el la y en una con del der und ein eine ist dem den le les des et est dans pour une il di che per bir ve ile ki hai ka ke mein aur ek jest nie na się'.split(' '))
+/** Palavra de conteúdo que só o inglês escreve assim: o vocabulário de bicho e objeto da casa, o verbo de quem age e o que mais aparece em pedido de desenho. */
+const DO_DESENHO = new Set('cartoon animated animation funny grumpy angry talking lazy happy sad scary cute silly crazy sleepy brave tiny little big old young wise clever evil lonely jealous proud nervous famous dancing singing flying cooking terrible office job jokes baths hugs coffee tea lunch dinner breakfast bread rent school work home house street city forest kitchen garden beach night morning day king queen friend friends boss chef knight wizard teacher doctor pirate story film movie video short style scene about makes loses finds steals eats drinks runs opens sells buys breaks builds cooks bakes drives rides plays hides sleeps wakes guards fixes learns gets goes quits needs has'.split(' '))
+const DE_OUTRA_TAMBEM = new Set('chat animal radio piano robot taxi panda koala puma gorilla llama alpaca hamster video film pizza tractor motor hotel'.split(' ')) // escreve-se igual em outras línguas: não prova nada
 export function desenhoEmIngles2512(ideia: string): boolean {
   const letras = ideia.match(/\p{L}/gu)?.length ?? 0, fora = ideia.match(/(?!\p{Script=Latin})\p{L}/gu)?.length ?? 0
   if (!letras || fora > letras * 0.02) return false
-  const ws = ideia.toLowerCase().match(/[\p{L}]+(?:['’]\p{L}+)?/gu) ?? [], f = ws.filter((w) => FUNCAO.has(w)).length
-  return f > ws.filter((w) => DE_FORA.has(w)).length && (ws.length <= 25 || f / ws.length >= (fora ? 0.1 : 0.08))
+  const ws = ideia.toLowerCase().match(/[\p{L}]+(?:['’]\p{L}+)?/gu) ?? [], f = ws.filter((w) => FUNCAO.has(w)).length, estranhas = ws.filter((w) => DE_FORA.has(w)).length
+  if (ws.length > 25) return f > estranhas && f / ws.length >= (fora ? 0.1 : 0.08)
+  // pedido curto ("Grumpy cartoon owl refuses coffee") pode não ter nenhuma palavra de função: contam as de conteúdo
+  const c = ws.filter((w) => !FUNCAO.has(w) && !DE_OUTRA_TAMBEM.has(w) && (DO_DESENHO.has(w) || acaoDeGente2512(w) || naoHumano2412(w) !== null)).length
+  return f + c > estranhas // uma palavra certa basta, se nada aponta outra língua: recusar um pedido em inglês perde o cliente; aceitar um curto de fora só faz o filme em inglês
 }
 
 /** Só o servidor grava: a impressão (sha256) do roteiro com falas que o escritor entregou a esta conta, já classificado. A rota do filme lê para não julgar o pedido por palavras outra vez. */
