@@ -13,6 +13,14 @@ async function lerErro(r: Response): Promise<{ status: number; code?: unknown; m
   return { status: r.status, code: corpo?.error?.code, message: corpo?.error?.message, param: corpo?.error?.param }
 }
 
+/** O corpo mudou de tamanho: o cabeçalho que dizia o antigo sai, e o próprio fetch escreve o certo. Sem ele, os cabeçalhos seguem os mesmos. */
+function semTamanho(init: NonNullable<Parameters<Fetch>[1]>): NonNullable<Parameters<Fetch>[1]> {
+  const h = new Headers(init.headers)
+  if (!h.has('content-length')) return init
+  h.delete('content-length')
+  return { ...init, headers: h }
+}
+
 export function comRede2512(base: Fetch): Fetch {
   const protegido = async (input: Parameters<Fetch>[0], init?: Parameters<Fetch>[1]): Promise<Response> => {
     if (input !== ENDERECO_2512 || typeof init?.body !== 'string') return base(input, init)
@@ -20,7 +28,7 @@ export function comRede2512(base: Fetch): Fetch {
     try { pedido = JSON.parse(init.body) as Record<string, unknown> } catch { return base(input, init) }
     const modelo = pedido?.model, substituto = substitutoDe2512(modelo)
     if (!pedido || !substituto || pedido.stream === true) return base(input, init)
-    const dito = pedido, mandar = (simples: boolean) => base(input, { ...init, body: JSON.stringify(corpoDoSubstituto2512(dito, substituto, simples)) })
+    const dito = pedido, mandar = (simples: boolean) => base(input, { ...semTamanho(init), body: JSON.stringify(corpoDoSubstituto2512(dito, substituto, simples)) })
     const peloSubstituto = async (): Promise<Response> => {
       const simples = jaPedeSimples2512(substituto), r = await mandar(simples)
       if (simples || r.status !== 400 || !campoRecusado2512(await lerErro(r))) return r
