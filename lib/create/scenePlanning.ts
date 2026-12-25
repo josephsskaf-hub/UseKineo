@@ -1,6 +1,13 @@
 import type { BrollPlan } from '@/lib/broll/types'
 
 export const PLAN_LIMIT_MS = 120_000
+
+// KINEO-FILME-15S-SEM-PLANO-2512 — the automatic 15 s film no longer asks for (or waits for) the stock-footage scene plan: a median of 14 s before every
+// first film. On the server each picture is born from its own part of the script. A plan that does arrive there is one the person reviewed.
+// Scene review, another engine or length, and the person's own clips keep the plan.
+export function automaticFilmSkipsPlan(f: { review: boolean; mode: string; engine: string; seconds: number; clips: number }) {
+  return !f.review && f.mode === 'cinematic_ai' && f.engine === 'seedance' && f.seconds === 15 && f.clips === 0
+}
 // Only an already confirmed Film can use the existing no-plan dispatch.
 // Leave interactive planning and the director's retry budget unchanged.
 const SUBMITTED_PLAN_LIMIT_MS = 35_000

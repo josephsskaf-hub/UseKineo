@@ -25,9 +25,11 @@ export function bichoForaDoDesenho2412(secoes: readonly SecaoFalada2412[], texto
 /** A mesma recusa nas palavras da pergunta de antes da cobrança. */
 export const motivoDaFolha2412 = (m: MotivoClienteSemReferencia2411): MotivoDoFilmeFalado2412 => (m === 'figura_conhecida' ? 'conhecida' : m === 'desenho_menor' ? 'menor' : m === 'mais_de_um' || m === 'mais_de_um_humano' ? 'muitos' : 'sem_descricao')
 
-/** O ensaio da casa visto como CLIENTE: só com dry_run, só na conta do ensaio e só no filme falado de 15 s. O e-mail neutro não está em lista nenhuma. */
+/** O filme da casa visto como CLIENTE: só na conta do ensaio e só no filme de 15 s do motor padrão. Falado, só com dry_run; narrado, também gravando de verdade
+ *  (KINEO-TESTE-FIEL-2512): sem isto o filme de teste liga dezenas de chaves que o cliente não tem, e a nota dele não diz nada. O e-mail neutro não está em lista nenhuma. */
 export const EMAIL_DO_ENSAIO_2412 = 'cliente@ensaio.invalid'
 export function ensaioComoCliente2412(corpo: unknown, contaDoEnsaio: boolean): boolean {
   const b = (corpo ?? {}) as Record<string, unknown>
-  return contaDoEnsaio && b.dry_run === true && b.como_cliente === true && b.engine === 'seedance' && b.duration === 15 && b.voice_mode === 'characters'
+  const narrado = b.voice_mode === undefined || b.voice_mode === 'narrator'
+  return contaDoEnsaio && b.como_cliente === true && b.engine === 'seedance' && b.duration === 15 && (b.dry_run === true ? narrado || b.voice_mode === 'characters' : !b.dry_run && narrado)
 }
