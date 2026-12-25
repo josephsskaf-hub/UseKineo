@@ -30,7 +30,7 @@ import { businessAdsOffer } from '@/lib/businessPlan' // KINEO-BUSINESS-POS-AMOS
 import { adsSampleEntryOf, type AdsSampleEntry } from '@/lib/ads/sampleEntry' // KINEO-HOME-3-CARDS-1910 — a entrada dos cards da home (?entry=product|ugc)
 import { AdsPresenterAllProvider } from '@/components/ads/AdsPresenterPicker' // KINEO-APRESENTADOR-OLHOS-1910 — conta interna vê os 12 apresentadores (os 8 "em teste"); cliente, só os aprovados
 import { ADS_SAMPLE_PROBE_PARAM, adsSampleProbeOn } from '@/lib/ads/sampleEntry' // KINEO-UGC-AJUSTES-2010 — ?sample_probe=1: a conta interna vê (e faz) a amostra grátis de verdade
-import AdsV2Client from './AdsV2Client'
+import AdsV2Client from './AdsV2SobDemanda' // KINEO-CRIAR-LEVE-2512
 import { cenaEnabled } from '@/lib/ads/cena/catalog' // KINEO-ADS-ESCOLHA-2310 — share the existing rollout switch.
 import { ADS_ESCOLHA_SAMPLE_LIVE } from '@/lib/ads/cena/escolhaSamplePolicy'
 import { isEscolhaPersonalOrder } from '@/lib/ads/cena/escolhaPersonalAccess'
