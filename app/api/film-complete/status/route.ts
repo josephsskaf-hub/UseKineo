@@ -14,6 +14,10 @@ export async function GET(req: NextRequest) {
     if (!db) return reply({ state: 'unavailable' }, 503)
     const intent = await loadFilmCompleteIntent(db, user.id, req.nextUrl.searchParams.get('intent') ?? '')
     if (!intent) return reply({ state: 'unavailable' }, 404)
-    return reply(await filmCompleteStatus(db, intent))
+    const status = await filmCompleteStatus(db, intent)
+    if (status.state !== 'awaiting_payment') return reply(status)
+    // Whoever left payment sees the same offer again: it needs this account's own id (first month's price) and the length of their free film.
+    const { data: film } = await db.from('videos').select('duration').eq('id', intent.sourceVideoId).eq('user_id', user.id).maybeSingle()
+    return reply({ ...status, actor: user.id, sourceSeconds: Number(film?.duration) > 0 ? Number(film?.duration) : null })
   } catch { return reply({ state: 'unavailable' }, 503) }
 }

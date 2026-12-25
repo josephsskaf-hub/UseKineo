@@ -93,7 +93,7 @@ export function chaveDaSessaoDeCheckout(parte: { tier?: string | null; billing?:
  *  pergunta dela; a de sucesso nunca pergunta), as não comerciais e as de leitura (/v, /admin, /unsubscribe). */
 const TELAS_SEM_PERGUNTA = [
   '/login', '/signup', '/forgot-password', '/reset-password', '/auth', '/checkout', '/v', '/admin', '/unsubscribe',
-  '/go', '/support', '/contact', '/privacy', '/terms',
+  '/go', '/support', '/contact', '/privacy', '/terms', '/film-complete',
 ]
 export function telaDeRetorno(pathname: string | null | undefined): boolean {
   const p = String(pathname ?? '')

@@ -14,3 +14,8 @@ main [data-kineo=film15-full-version-upsell][data-kineo=film15-full-version-upse
 @keyframes fc-respira { 50% { opacity:.45; } }
 @media (max-width:860px) { [data-kineo=film15-continuation] li { min-height:78px; padding:11px 0; font-size:17px; } }
 @media (prefers-reduced-motion:reduce) { .fc-espera { animation:none; } }
+/* The page people see after leaving payment: the same card, alone on the screen. */
+[data-volta=oferta] [data-kineo=film15-full-version-upsell] a[data-cta-primario] { min-height:54px; font-size:17px; font-weight:750; }
+[data-volta=oferta] [data-kineo=film15-full-version-upsell] [data-kineo=film15-full-version-first-month] { font-size:16px !important; }
+[data-volta=oferta] [data-kineo=film15-full-version-upsell] [data-kineo=film15-full-version-billing],
+[data-volta=oferta] [data-kineo=film15-full-version-upsell] [data-kineo=film15-full-version-guarantee] { font-size:14px !important; }

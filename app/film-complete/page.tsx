@@ -3,16 +3,19 @@
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import { UiLabel, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { FILM_READY_CREATOR_VERSION } from '@/lib/growth/filmComplete'
 import { filmCompleteCopy } from '@/lib/growth/filmCompleteCopy'
 import { WELCOME20_SITE_OFFER_LIVE } from '@/lib/growth/publicPromoTruth'
 import { useWelcome20OfferLive } from '@/lib/growth/useWelcome20Deadline'
 import { interfaceLanguageIsRtl } from '@/lib/ui/interfaceLanguage'
+import FilmReadyFullVersionUpsell from '@/components/FilmReadyFullVersionUpsell'
+import '@/components/growth/continuacao.css'
+import { voltaCopy } from '@/lib/growth/voltaDoPagamento2512'
 import { downloadHref } from '@/lib/downloadNosso' // KINEO-DOWNLOAD-NOSSO-1311 — baixar pelo nosso domínio, nunca o endereço do Supabase
 
 type State = 'awaiting_payment' | 'waiting_entitlement' | 'starting' | 'processing' | 'completed' | 'failed' | 'unavailable'
-type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; videoId?: string; videoUrl?: string }
+type Status = { state: State; intentId: string; sourceVideoId?: string; sourceVideoUrl?: string; videoId?: string; videoUrl?: string; actor?: string; sourceSeconds?: number | null }
 const STATES = new Set<State>(['awaiting_payment', 'waiting_entitlement', 'starting', 'processing', 'completed', 'failed', 'unavailable'])
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
@@ -122,7 +125,7 @@ function FilmCompleteContent() {
           })()
         }
       } catch { if (alive && !terminal(latestState)) setNetworkError(true) }
-      if (alive && !terminal(latestState)) timer = setTimeout(() => { void check() }, 3_000)
+      if (alive && !terminal(latestState)) timer = setTimeout(() => { void check() }, cancelled && latestState === 'awaiting_payment' ? 15_000 : 3_000)
     }
     void check()
     return () => { alive = false; if (timer) clearTimeout(timer); requests.forEach((controller) => controller.abort()) }
@@ -141,8 +144,26 @@ function FilmCompleteContent() {
   const body = needsLogin || unavailable ? copy.unavailableBody : saved ? copy.savedBody
     : state === 'completed' ? copy.completedBody : state === 'failed' ? copy.failedBody
       : creating ? copy.creatingBody : currentStatus ? copy.pendingBody : ''
+  // They tapped "make the longer film", saw the payment page and came back. Keep what made them tap (their next scenes, the first month's
+  // price, one button) instead of saying goodbye with the free film. Without the account or the film, the page reads as before.
+  const oferta = saved && !resumeExperiment && currentStatus?.sourceVideoId && currentStatus.actor ? { videoId: currentStatus.sourceVideoId, actor: currentStatus.actor } : null
+  const volta = voltaCopy(language)
+  const rtl = interfaceLanguageIsRtl(language) ? 'rtl' : 'ltr'
   const buttonStyle = { display: 'block', width: '100%', padding: '13px 16px', borderRadius: 12, lineHeight: 1.45, textAlign: 'center' as const, fontSize: 15, fontWeight: 800, textDecoration: 'none', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', boxSizing: 'border-box' as const }
   const loginReturn = `/film-complete?${new URLSearchParams({ ...(intentId ? { intent: intentId } : {}), ...(cancelled ? { cancelled: '1' } : {}) }).toString()}`
+
+  if (oferta) return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '28px 16px 48px', display: 'flex', justifyContent: 'center' }}>
+    <section lang={language} dir={rtl} data-kineo="film15-full-result" data-volta="oferta" style={{ width: '100%', maxWidth: 560, boxSizing: 'border-box' }}>
+      <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(1.35rem, 5vw, 1.75rem)', lineHeight: 1.25, textWrap: 'balance' }}>{volta.title}</h1>
+      <FilmReadyFullVersionUpsell videoId={oferta.videoId} actor={oferta.actor} umaOferta freeFilmSeconds={currentStatus?.sourceSeconds ?? null} depoisDoPagamento />
+      <p data-kineo="film-volta" style={{ margin: '18px 0 0', fontSize: 15, lineHeight: 1.55, color: 'var(--text)' }}>{volta.only}</p>
+      <nav aria-label={copy.films} style={{ display: 'flex', gap: '12px 22px', flexWrap: 'wrap', marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)', fontSize: 14 }}>
+        <a href={sourceUrl ? downloadHref(sourceUrl, 'kineo-free-film.mp4', 'film_complete') : '/library'} download={sourceUrl ? 'kineo-free-film.mp4' : undefined} style={{ color: 'var(--text)', fontWeight: 650 }}>{sourceUrl ? volta.download : <UiLabel>Library</UiLabel>}</a>
+        {sourceUrl ? <Link href="/library" style={{ color: 'var(--muted2)' }}><UiLabel>Library</UiLabel></Link> : null}
+        <a href="mailto:support@usekineo.com" style={{ color: 'var(--muted2)' }}><UiLabel>Contact support</UiLabel></a>
+      </nav>
+    </section>
+  </main>
 
   return <main style={{ minHeight: '80vh', background: 'var(--bg)', color: 'var(--text)', padding: '36px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
     <section lang={copyLanguage} dir="ltr" data-kineo="film15-full-result"
