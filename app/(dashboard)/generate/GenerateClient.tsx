@@ -96,6 +96,7 @@ import {
   verbatimOpeningLine,
 } from '@/lib/growth/instructionPasteNotice'
 import { pedeVideoMudo, hrefDoClipeComTexto, pedidoMudoCopy, pedidoMudoSemClipe, PEDIDO_MUDO_EVENTOS } from '@/lib/growth/pedidoMudo' // KINEO-PEDIDO-MUDO-3010
+import { COMECA_SOZINHO_EVENTO, podeComecarSozinho, relogioDaPagina, vigiarSaida } from '@/lib/growth/comecaSozinho2512'
 import { cenasDoPlano, montarRoteiroDoPlano, planoCopy, PLANO_EVENTOS, VISUAL_CUE_MAX, visualCueValues, type EdicaoDeCena } from '@/lib/growth/planoDoFilme' // KINEO-PLANO-ANTES-DE-GASTAR-3010
 import '@/components/create/fluxo-filme.css' // KINEO-STUDIO-NOVO-3011 — o fluxo do filme no desenho do /create/film
 import { cabecalhoDaEtapa, fraseDoEstado, linhaDaCobranca, rotaDeMudarIdeia, capasDasCenas, pecasDoPronto } from '@/lib/create/fluxoDoFilme' // KINEO-STUDIO-NOVO-3011
@@ -14919,6 +14920,27 @@ export default function GenerateClient({
   }, [showScriptPreview, filmPlanSource, duration, mode, shortEditReview])
   const filmPlanLanguage = narrationLanguage(linguaDoPedido) ?? language
   const planCopy = planoCopy(capacityLocale)
+  // COMECA-SOZINHO-2512 — o primeiro filme grátis de quem sai desta tela sem mexer no roteiro começa sozinho, pelo mesmo caminho do clique.
+  const comecaSozinho = podeComecarSozinho({
+    naRevisao: showScriptPreview,
+    motorPadrao: mode === 'cinematic_ai' && aiEngine === 'seedance',
+    segundos: duration,
+    filmesEntregues: filmsDelivered,
+    pagante: hasPaid || (planTier !== null && planTier !== 'free'),
+    temFilmeGratis: trialActive === true || freeFilmFrom !== null,
+    semCredito: showScriptPreview && outOfCredits(),
+    mexendo: filmPlanEdit !== null || filmPlanSaving || shortEditReview !== null,
+    especial: avatarImageUrl !== null || estrelaRef.current !== null || kidsCartoonId !== null,
+  })
+  const comecarSozinhoRef = useRef<(foraMs: number) => void>(() => {})
+  comecarSozinhoRef.current = (foraMs) => {
+    void trackEvent(COMECA_SOZINHO_EVENTO, { engine: aiEngine, mode, duration, away_s: Math.round(foraMs / 1000), returned: document.visibilityState === 'visible' })
+    void handleConfirmScript()
+  }
+  useEffect(() => {
+    if (!comecaSozinho) return
+    return vigiarSaida(relogioDaPagina(document), (foraMs) => comecarSozinhoRef.current(foraMs))
+  }, [comecaSozinho, filmPlanSource])
   const localization = filmPlanTranslation?.source === filmPlanSource && filmPlanTranslation.language === filmPlanLanguage ? filmPlanTranslation : null
   const localizingFilmPlan = showFilmPlan && filmPlanLanguage !== 'en' && localization === null
   const displayVisual = (index: number) => filmPlanLanguage === 'en' ? filmPlan[index].visual : localization?.cues?.[index] ?? ''
@@ -17640,7 +17662,7 @@ export default function GenerateClient({
           {showFilmPlan ? (<>{/* KINEO-PLANO-ANTES-DE-GASTAR-3010 — o plano cena a cena, o final em destaque */}
           <div className="mb-4" ref={(el) => { if (el && !planoVistoRef.current) { planoVistoRef.current = true; void trackEvent(PLANO_EVENTOS.shown, { engine: aiEngine, mode, scenes: filmPlan.length, duration }) } }}>
             <div className="font-black text-base" style={{ color: 'var(--text)' }}>🎬 {planoCopy(capacityLocale).title}</div>
-            <div className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{planoCopy(capacityLocale).sub}</div>
+            <div className="text-xs mt-1" style={{ color: 'var(--muted)' }} data-comeca-sozinho={comecaSozinho ? '' : undefined}>{comecaSozinho ? planoCopy(capacityLocale).saiComeca : planoCopy(capacityLocale).sub}</div>
             {shortEditHint && <p role="status" data-short-speech-review="" className="mt-3 rounded-xl px-3 py-2 text-sm leading-relaxed"
               style={{ color: 'var(--text)', background: 'rgba(255,181,73,.1)', border: '1px solid rgba(255,181,73,.35)' }}>
               {!changedShortSpeech && <strong className="block">{shortEditHint.title}</strong>}
@@ -17721,7 +17743,7 @@ export default function GenerateClient({
           {/* KINEO-UM-QUADRO-3011 [dono 30/11: "daí a pessoa vira e fala change my idea, looks right, create my film"] — os dois botões e a
               garantia numa barra que gruda no pé da tela: com 10 cenas no celular eles continuam à vista sem rolar */}
           <div className="flex gap-3 flex-wrap ff-botoes">
-          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
+          {showFilmPlan && <p className="ff-gratis ff-gratis-botoes" data-fluxo-filme-sem-cobranca="" data-filme-gratis={filmeGratisNaRevisao ? '' : undefined}>✓ {comecaSozinho && !filmeGratisNaRevisao ? planoCopy(capacityLocale).teste.replace('{n}', String(selectedCost)) : linhaDaCobranca({ gratis: filmeGratisNaRevisao, creditos: selectedCost, paga: isPaidAccount, saldo: credits, copy: planoCopy(capacityLocale) })}</p>}
             <button
               type="button"
               // KINEO-TSC-2026-07-26 — passar openOutOfCreditsModal direto no

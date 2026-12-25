@@ -1,0 +1,94 @@
+// COMECA-SOZINHO-2512 — a pessoa já apertou "Generate video". O roteiro aparece segundos depois pedindo outro clique, e parte das pessoas já trocou de
+// aba, achando que o filme está sendo feito. Medido de 04 a 24/12 (contas com direito ao filme grátis): 111 viram o roteiro e 6 nunca começaram; as 6
+// saíram da aba em menos de 60 s e voltavam por 2 ou 3 s para ver se o filme estava pronto.
+//
+// Só o PRIMEIRO filme de 15 s, de quem nunca pagou, e só quando a pessoa sai sem ter mexido no roteiro. Começar aqui é o mesmo clique de
+// "Looks right": mesmas travas, mesmo pedido, mesma cobrança. A tela avisa antes de acontecer.
+// 90 s: dos 105 que começaram sozinhos, só 2 ficaram tanto tempo fora antes de confirmar ou mudar o texto; dos 6 que nunca começaram, 4 ficaram.
+//
+// Puro: sem React, sem rede. Guardião: scripts/test-comeca-sozinho-2512.mjs.
+
+export type ComecaSozinhoModo = 'on' | 'off'
+/** 'off' = a tela de hoje, byte a byte: nada começa sem o clique e o texto não muda. */
+export const COMECA_SOZINHO_2512: ComecaSozinhoModo = 'off'
+export const COMECA_SOZINHO_ESPERA_MS = 90_000
+/** Um por começo. Só números: quantos segundos fora, e se a pessoa já tinha voltado. Nunca o texto. */
+export const COMECA_SOZINHO_EVENTO = 'film_plan_autostarted' as const
+
+export interface EstadoDaRevisao {
+  /** a tela do roteiro está aberta */
+  naRevisao: boolean
+  /** filme Standard, 15 s */
+  motorPadrao: boolean
+  segundos: number
+  /** filmes já entregues a esta conta, lidos do servidor; null = ainda não lido */
+  filmesEntregues: number | null
+  /** já pagou alguma vez, ou tem plano pago */
+  pagante: boolean
+  /** o teste grátis está ativo, ou o pedido desceu para o filme grátis */
+  temFilmeGratis: boolean
+  /** saldo não cobre: o clique abriria os planos */
+  semCredito: boolean
+  /** a pessoa abriu a edição, está salvando, ou o roteiro voltou de uma recusa para ela decidir */
+  mexendo: boolean
+  /** foto própria, avatar ou outro pedido fora do comum */
+  especial: boolean
+}
+
+export function podeComecarSozinho(s: EstadoDaRevisao, modo: ComecaSozinhoModo = COMECA_SOZINHO_2512): boolean {
+  return modo === 'on' && s.naRevisao && s.motorPadrao && s.segundos === 15 && s.filmesEntregues === 0 && !s.pagante && s.temFilmeGratis &&
+    !s.semCredito && !s.mexendo && !s.especial
+}
+
+export interface Relogio {
+  escondida: () => boolean
+  /** liga o aviso de troca de aba; devolve o desligar */
+  ouvir: (mudou: () => void) => () => void
+  agora: () => number
+  /** agenda; devolve o cancelar */
+  depois: (f: () => void, ms: number) => () => void
+}
+
+/**
+ * Conta o tempo fora da aba e chama `comecar` UMA vez. Voltou antes da espera = zera. No celular o relógio da aba para enquanto ela está
+ * escondida: por isso a conta é refeita na volta. O roteiro que já nasce com a aba escondida conta desde aí. Devolve o desligar.
+ */
+export function vigiarSaida(r: Relogio, comecar: (foraMs: number) => void, esperaMs: number = COMECA_SOZINHO_ESPERA_MS): () => void {
+  let saiuEm: number | null = null
+  let cancelar: (() => void) | null = null
+  let acabou = false
+  let desligarOuvinte: () => void = () => {}
+  const parar = () => { acabou = true; cancelar?.(); cancelar = null; desligarOuvinte() }
+  const conferir = () => {
+    if (acabou || saiuEm === null) return
+    const fora = r.agora() - saiuEm
+    if (!(fora >= esperaMs)) return
+    parar()
+    comecar(fora)
+  }
+  const mudou = () => {
+    if (acabou) return
+    if (r.escondida()) {
+      if (saiuEm !== null) return
+      saiuEm = r.agora()
+      cancelar = r.depois(conferir, esperaMs)
+      return
+    }
+    conferir()
+    if (acabou) return
+    cancelar?.(); cancelar = null; saiuEm = null
+  }
+  desligarOuvinte = r.ouvir(mudou)
+  mudou()
+  return parar
+}
+
+/** O relógio da página de verdade. */
+export function relogioDaPagina(doc: Document): Relogio {
+  return {
+    escondida: () => doc.visibilityState === 'hidden',
+    ouvir: (mudou) => { doc.addEventListener('visibilitychange', mudou); return () => doc.removeEventListener('visibilitychange', mudou) },
+    agora: () => Date.now(),
+    depois: (f, ms) => { const t = setTimeout(f, ms); return () => clearTimeout(t) },
+  }
+}
