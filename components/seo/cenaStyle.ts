@@ -109,7 +109,6 @@ html .kpl .klp.cena-home .hz .hz-serie button:not(:has(img)){align-items:flex-st
 .kpl .cena-home .hz-serie span{position:relative;z-index:1;font-size:clamp(15px,1.05vw,20px);font-weight:600;line-height:1.28;letter-spacing:-.02em;color:#eef1f3}
 .kpl .cena-home .hz-serie small{display:block;margin-bottom:5px;font-size:14px;font-weight:600;letter-spacing:0;color:var(--luz)}
 .kpl .cena-home .hz-serie i{z-index:1}
-@media (max-width:380px){html .kpl .klp.cena-home .hz .hz-serie button{padding:12px 10px}}
 html .kpl .cena-home .hz .hz-custo{margin:0!important;max-width:none!important;font-size:15px!important;line-height:1.4!important;color:#d3dade!important}
 html .kpl .klp.cena-home .hz .cena-roteiro:hover{opacity:1;text-decoration-color:var(--luz)}
 html .kpl .klp.cena-home .hz .hz-erro :is(a,button){color:inherit;text-decoration:underline;text-underline-offset:4px}
@@ -348,4 +347,6 @@ html .kpl-topo3-0712.kpl.kpl a:is([style*="solid #48484a"],[style*="solid rgb(72
   html .kpl .cena-home .hz .hz-custo{margin-top:4px!important;font-size:13px!important;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){.kpl .cena-vai,.kpl .cena-filme video{transition:none}}
+/* Celular estreito: a carta de quatro linhas não encosta na borda. */
+@media (max-width:380px){html .kpl .klp.cena-home .hz .hz-serie:not(:has(img)){height:118px}}
 `
