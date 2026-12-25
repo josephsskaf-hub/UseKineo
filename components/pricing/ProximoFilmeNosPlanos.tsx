@@ -1,0 +1,28 @@
+'use client'
+
+// SEGUNDO-FILME-2512 — a ideia do próximo filme no topo da página de planos, para quem veio do estúdio sem crédito. Só mostra o que já está guardado nesta aba.
+import { useEffect, useRef, useState } from 'react'
+import { useAccountActor } from '@/components/AccountActorContext'
+import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
+import type { TamanhoDoFilme } from '@/lib/contaDeFilmes'
+import { CARD_ENTRY_DRAFT_KEY } from '@/lib/growth/cardEntryResumeDraft'
+import { lerProximoFilme2512, proximoFilmeCopy, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
+
+export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: TamanhoDoFilme) => void }) {
+  const dono = useAccountActor()
+  const t = proximoFilmeCopy(useInterfaceLanguage('avisos'))
+  const [filme, setFilme] = useState<ProximoFilme | null>(null)
+  const avisa = useRef(aoLer)
+  useEffect(() => {
+    let lido: ProximoFilme | null = null
+    try { lido = lerProximoFilme2512(window.location.search, sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), dono ?? null) } catch { /* sem armazenamento: a página de sempre */ }
+    setFilme(lido)
+    if (lido?.tamanho) avisa.current(lido.tamanho)
+  }, [dono])
+  if (!filme) return null
+  return <aside className="pc-proximo" data-kineo="proximo-filme">
+    <p className="pc-proximo-rotulo">{t.label}</p>
+    <p className="pc-proximo-ideia" dir="auto">{filme.ideia}</p>
+    <p className="pc-proximo-nota">{t.saved} <a href="/create/film" onClick={(e) => { if (window.history.length > 1) { e.preventDefault(); window.history.back() } }}>{t.edit}</a></p>
+  </aside>
+}

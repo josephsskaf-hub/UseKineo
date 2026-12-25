@@ -10,6 +10,7 @@ import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
+import ProximoFilmeNosPlanos from '@/components/pricing/ProximoFilmeNosPlanos' // SEGUNDO-FILME-2512
 import SeletorDeTamanho from '@/components/homeZero/TamanhoDoFilme'
 import EmTodoPlano from '@/components/pricing/EmTodoPlano'
 import { TAMANHO_DE_ENTRADA, type TamanhoDoFilme } from '@/lib/contaDeFilmes'
@@ -2395,6 +2396,7 @@ html[data-theme=dark] .pricing-blue{--pricing-error:#ff9aa5;--pricing-error-soft
       <PublicSiteHeader signedIn={signedIn ?? (contaAberta || undefined)} currentPath="/pricing" comoNaAbertura />
       {convite}
       <section className="pc-folha">
+        <ProximoFilmeNosPlanos aoLer={setTamanho} />
         <div className="pc-cab">
           <h1>{textoZero('How many films a month?')}</h1>
           <SeletorDeTamanho valor={tamanho} muda={setTamanho} onde="pricing" classe="pc-tamanho" />

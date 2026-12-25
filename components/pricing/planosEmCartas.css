@@ -45,6 +45,15 @@ html body .pc .kpn-menu a.kpn-cta { color:#0a0d0f!important; }
 /* O aviso de cookies tem lugar próprio depois dos planos, em qualquer largura (components/ConsentManager.tsx). */
 #pricing-cookie-slot .kineo-consent { margin-top:34px; box-shadow:none!important; }
 
+/* SEGUNDO-FILME-2512 — a ideia do próximo filme, para quem veio do estúdio sem crédito */
+.pc-proximo { max-width:900px; padding:clamp(14px,2.4vh,30px) 0 clamp(4px,1vh,14px); }
+.pc-proximo p { margin:0; }
+.pc-proximo-rotulo { font-size:17px; font-weight:650; letter-spacing:-.02em; color:var(--luz); }
+.pc-proximo-ideia { margin-top:8px!important; font-size:clamp(22px,2vw,34px); font-weight:550; line-height:1.22; letter-spacing:-.03em; text-wrap:balance; overflow-wrap:anywhere; }
+.pc-proximo-nota { margin-top:10px!important; font-size:16px; line-height:1.45; color:var(--pc-suave); }
+.pc-proximo-nota a { margin-inline-start:6px; color:var(--text); text-underline-offset:4px; }
+.pc-proximo + .pc-cab { border-top:1px solid var(--pc-fio); margin-top:clamp(14px,2.2vh,26px); }
+
 /* Pergunta e mensal ou anual */
 .pc-folha { padding:0 var(--pc-g) clamp(56px,9vh,110px); }
 .pc-cab { display:flex; align-items:flex-end; justify-content:space-between; gap:20px 40px; flex-wrap:wrap; padding:clamp(12px,2.4vh,36px) 0 clamp(20px,3.4vh,44px); }
