@@ -123,6 +123,9 @@ async function rodar(fontes = {}, so = null) {
   checa('Next film deslogado: também cai no filme grátis', nf.q.get('duration') === '15')
   const ep = await depois(await ida({ ...EPISODIO, onboarding_goal: 'creator' }), GRATIS)
   checa('episódio de quem estava deslogado: a série, o filme de origem, o objetivo e os 35 s voltam', ep.q.get('series_parent') === PAI && ep.q.get('continuation_source') === 'next_episode_button' && ep.q.get('onboarding_goal') === 'creator' && ep.q.get('duration') === '35')
+  const mexido = await ida(EPISODIO)
+  for (const [k, v] of mexido.local) { try { const d = JSON.parse(v); if (d?.draft) mexido.local.set(k, JSON.stringify({ ...d, draft: { ...d.draft, sugerida: 60 } })) } catch { /* outro registro */ } }
+  checa('episódio com sugestão enxertada no rascunho não encolhe', [...mexido.local.values()].some(v => v.includes('"sugerida":60')) && (await depois(mexido, GRATIS)).q.get('duration') === '35')
   }
   if (caso('proximo')) {
   const g = await montar({ focus: 'idea', engine: 'seedance', duration: '35', ideia: 'A quiet harbor' }, { credito: GRATIS })
@@ -163,6 +166,7 @@ const MUTANTES = [
   ['visitante do ChatGPT não vê o grátis', 'cadastro', TELA, '(!entry.resumed || sugerida !== null) ? 15', '!entry.resumed ? 15'],
   ['o cadastro congela a duração', 'cadastro', TELA, 'touched.current = aberta === null', 'touched.current = true'],
   ['o cadastro perde a origem', 'cadastro', TELA, 'if (saved.origem) setOrigem(saved.origem)', ''],
+  ['sugestão do rascunho sem conferir', 'cadastro', 'lib/create/publicEditor.ts', ' && duracaoSugeridaPeloLink(origem, sugerida) ?', ' ?'],
   ['Next film não desce para 15 s', 'proximo', REGRA, '(origem?.chatgpt || origem?.proximoFilme)', '(origem?.chatgpt)'],
   ['origem do rascunho sem conferir', 'rascunho', REGRA, 'return origem ?? undefined', 'return o as OrigemDoFilme'],
   ['episódio encolhe na conta grátis', 'episodioGratis', REGRA, "duracao && (origem?.chatgpt || origem?.proximoFilme) && !origem.episodioDe ? duracao : null", 'duracao && origem ? duracao : null'],

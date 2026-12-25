@@ -674,7 +674,7 @@ const changes = [
   ['grátis para país desconhecido', PAGE, 'trusted && paisDaListaConfirmado(paisDoRequest(headers())) !== null', 'true', ['B'], /mercado sem confirmação/],
   // KINEO-STUDIO-NOVO-3011 / KINEO-UM-QUADRO-3011 [dono/CEO 30/11]: o redirect novo do /studio leva a query inteira e não some
   ['/studio redireciona sem a query', STUDIO_PAGE, 'redirect(rotaDoFilmeNovo(searchParams))', "redirect('/create/film')", ['B'], /\/studio.*→ \/create\/film \(esperado/], // KINEO-STUDIO-NOVO-3011: até o /studio seco leva a campanha studio_simple
-  ['/studio deixa de redirecionar', STUDIO_PAGE, 'filmParamsSupported(searchParams, { arrival: true })) redirect(', 'filmParamsSupported(searchParams, { arrival: true }) && false) redirect(', ['B'], /\/studio.*→ null/],
+  ['/studio deixa de redirecionar', STUDIO_PAGE, 'filmParamsSupported(paraATelaNova, { arrival: true })) redirect(', 'filmParamsSupported(paraATelaNova, { arrival: true }) && false) redirect(', ['B'], /\/studio.*→ null/],
   ['perde consulta ao regressar', PAGE, 'redirect(\`/studio?\${query}\`)', "redirect('/studio')", ['B'], /create\/film\?/],
   ["aba Cartoon exige login precoce", PAGE, "if (params.tab === 'cartoon') return", "if (loggedIn && params.tab === 'cartoon') return", ['B'], /visitante abre o Cartoon|redirecionou antes/],
   ['Ads perde entry ou UTM', PAGE, 'searchParams={searchParams} moldura', 'searchParams={{}} moldura', ['B'], /Ads na moldura/, null, true],
