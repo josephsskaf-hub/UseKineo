@@ -103,7 +103,7 @@ async function suite(change) {
     assert.ok('entrada' in sem && sem.entrada.prompt === p && !/says: "/.test(sem.entrada.prompt), 'KINEO-FALA-SEM-ASPAS-3011: a fala sem aspas, o resto igual') // reancorado KINEO-FILTROS-2-3-0112: sem aspas sempre, com ou sem a opção
     assert.ok(JSON.stringify(f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { semAspas: false })) === JSON.stringify(fal), 'KINEO-FALA-SEM-ASPAS-3011: sem a opção, o mesmo pedido (já sem aspas)')
     const rota3011 = fs.readFileSync('app/api/generate-video-cinematic/route.ts', 'utf8')
-    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, \{ semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
+    assert.ok(/geminiFaladoDoKling4\(wire\.input, [^\n]*, \{ (?:fichas: fichas2511 [^\n]*?, )?semAspas: typeof falaSemAspas3011 !== 'undefined' && falaSemAspas3011 \}\)/u.test(rota3011) && /const falaSemAspas3011 = falaSemAspasLigada\(FALA_SEM_ASPAS_3011, isDryRunAccount\(user\.email\)\) && direcaoPedida3011/u.test(rota3011), 'KINEO-FALA-SEM-ASPAS-3011: a rota liga pelo interruptor + conta + pedido explícito')
     assert.ok(f.FALA_SEM_ASPAS_3011 === 'all' && !f.falaSemAspasLigada('internal', false) && f.falaSemAspasLigada('all', false), 'KINEO-FALA-SEM-ASPAS-3011: interruptor') } // reancorado KINEO-FILTROS-2-3-0112: 'all' (ordem do dono 01/12 22:47)
   igual(linhas.slice(1).map((l) => l.match(/^(\d+-\d+) s/)[1]), ['0-4', '4-8', '8-12', '12-15'], 'T4 o tempo dos planos no pedido falado vem das palavras (5, 5, 5, 4)')
   { const longo = f.lerFalas2511(['Elias: ' + Array.from({ length: 30 }, (_, i) => 'w' + i).join(' ') + '.', '', '', ''], NOMES, 4)
@@ -167,6 +167,9 @@ async function suite(change) {
   const ini = rota.indexOf('    const gemini2511: {'), fim = rota.indexOf('    if (kling4TrialCandidate && scenes.length === 3', ini)
   assert.ok(ini > 0 && fim > ini, 'B o trecho da tentativa do Gemini')
   const trecho = rota.slice(ini, fim)
+  // KINEO-QUADRO-FALADO-2512: a rota manda as fichas; o pedido ganha só quem está em quadro (e a roupa, quando a ficha a diz)
+  const falQuadro = f.geminiFaladoDoKling4(FIX.kling4_input, ['Elias Ward', 'Mara Quinn'], lidas.falas, VOZES, { fichas: [{ nome: 'Elias Ward', genero: 'man', tipo: 'humano', canonica: 'appearance anchors: 50-60' }, { nome: 'Mara Quinn', genero: 'woman', tipo: 'humano', canonica: 'appearance anchors: 20-30' }] })
+  igual(falQuadro.entrada.prompt.replace(/ [^.]*? stays? in frame (?:together )?from the first instant to the last instant of this shot(?:, each on the same side)?\./g, '').replace('Final shot: the camera holds steady on the speakers and the action completes on screen.', 'Final shot, in continuous motion: the camera moves through the scene while the light visibly changes, and the action completes on screen.'), fal.entrada.prompt, 'o resto do pedido fica igual, letra por letra')
   const rodar = async ({ email = CASA, voz = 'characters', chave = f.FALA_DOS_PERSONAGENS_2511, lingua = 'en', verbatim = true, falas = FALAS, envio = null, fichas = null } = {}) => {
     const envios = []
     const escopo = { motorDoFilmeGratis2511: async () => null, cinematicAdmin: {}, geminiNaEsteiraLigado: g.geminiNaEsteiraLigado, GEMINI_NA_ESTEIRA_2511: 'public', user: { email, id: USER },
@@ -192,15 +195,15 @@ async function suite(change) {
   }
   { const x = await rodar()
     assert.equal(x.envios.length, 1, 'B a casa: UM pedido')
-    igual(x.envios[0], fal.entrada, 'B a casa com voz personagens: o pedido falado')
+    igual(x.envios[0], falQuadro.entrada, 'B a casa com voz personagens: o pedido falado')
     igual(x.gemini2511.kling4, { model: K4R, input: FIX.kling4_input }, 'B a entrada do Kling 4 guardada para a queda = a de hoje (narrada)')
-    igual(x.gemini2511.entrada, fal.entrada, 'B o claim guarda o pedido falado que foi à fal')
+    igual(x.gemini2511.entrada, falQuadro.entrada, 'B o claim guarda o pedido falado que foi à fal')
     igual(x.fala2511.marcador, { versao: 'fala_dos_personagens_2511_v1', pedida: 'characters', modo: 'falado', motivo: null, falas: lidas.falas }, 'B o marcador: falado, com as falas') }
   { const x = await rodar({ falas: ['Elias: The storm is coming tonight.', 'Operator: I hear a boat calling.', '', ''], fichas: [{ nome: 'Elias Ward', genero: 'man', tipo: 'humano', canonica: 'appearance anchors: 50-60' }, { nome: 'Mara Quinn', genero: 'woman', tipo: 'humano', canonica: 'Mara Quinn, a radio operator, appearance anchors: 20-30' }] })
     assert.equal(x.fala2511.marcador.modo, 'falado', 'B rótulo pelo papel: "Operator:" = Mara, a operadora de rádio (falado)')
     assert.ok(x.envios[0].prompt.includes('Mara Quinn says: I hear a boat calling.'), 'B o motor recebe o NOME (o papel só serve à leitura)') } // reancorado KINEO-FILTROS-2-3-0112: fala sem aspas
   { const x = await rodar({ verbatim: false }) // [CEO 25/11] não depende de script_mode: o roteiro do nosso escritor com "Nome: fala" vale igual
-    igual(x.envios, [fal.entrada], 'B fora do verbatim (o escritor): o pedido falado'); assert.equal(x.fala2511.marcador.modo, 'falado', 'B fora do verbatim: falado') }
+    igual(x.envios, [falQuadro.entrada], 'B fora do verbatim (o escritor): o pedido falado'); assert.equal(x.fala2511.marcador.modo, 'falado', 'B fora do verbatim: falado') }
   for (const [nome, opts, motivo] of [['outra língua', { lingua: 'pt' }, 'lingua'], ['roteiro sem falas', { falas: ['', '', '', ''] }, 'roteiro_sem_falas'],
     ['fora do formato', { falas: ['The storm is coming.', 'Mara: Hi.', '', ''] }, 'fala_fora_do_formato'], ['pessoa real na fala', { falas: ['Elias: Obama is here.', '', '', ''] }, 'fala_com_pessoa_real'],
     ['recusa no envio', { envio: () => { throw new g.GeminiRecusadoNoEnvio(422) } }, 'gemini_recusou_no_envio'],
