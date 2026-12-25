@@ -1,0 +1,300 @@
+execucao 51742007017 · tipos success
+
+## RESUMO
+total 500 · verdes 273 · novos 2 · vermelhos nos dois 171 · sararam 0 · sem resultado 54 · instaveis 0
+
+## NOVOS
+test-entradas-tela-nova-1011.mjs
+test-fluxo-home-chatgpt-0312.mjs
+
+## NOS_DOIS
+test-home-welcome-goal-router.mjs
+test-interface-language.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-motores-d1-2026-09-01.mjs
+test-paginas-ia-claras-2110.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-reserva-do-lugar-0412.mjs
+test-studio-prompt-limit.mjs
+test-tela-nova-1011.mjs
+test-trending-1310.mjs
+test-varredura-limites-2026-09-23.mjs
+test-video-editing.mjs
+test-filme-rapido-1710.mjs
+test-botao-35s-0411.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-galeria-home-2710.mjs
+test-estreia-3110.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-clips-first-2026-10-05.mjs
+test-home-remodela-2010.mjs
+test-idiomas-2410.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-plan-fit.mjs
+test-remix-paginas-3110.mjs
+test-desenho-nota9-2110.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-chegada-texto-shorts-1012.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-duas-portas-1310.mjs
+test-examples-gallery.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-menu-ugc-2010.mjs
+test-muro-primeiro-filme-0311.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-plano-sem-lugar-2511.mjs
+test-recusa-botao-3110.mjs
+test-revisor-d-1411.mjs
+test-roteiro-na-lingua-0411.mjs
+test-script-preflight.mjs
+test-studio-na-moldura-1011.mjs
+test-trafego-pages-2310.mjs
+test-ux-mobile-navigation.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-estilo-filme-ui-2511.mjs
+test-bebe-que-fala-2010.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-moldura-1311.cjs
+test-caixa-unica-0411.mjs
+test-clip-na-moldura-1011.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-done-workspace.mjs
+test-gpt-handoff.mjs
+test-home-clipes-novos-2810.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mensagem-da-excecao-2026-09-08.mjs
+test-motor-15s-1510.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-precos-limpeza-1510.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-verbatim-intocavel-2010.mjs
+test-workspace-spanish.mjs
+test-afiliados-40-2026-10-06.mjs
+test-clipes-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-espera-retorno-1312.mjs
+test-login-modal-1410.mjs
+test-mcp-studio-2010.mjs
+test-money-truth-contract.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-parede-episodio-0712.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-saida-regiao-2026-10-07.mjs
+test-studio-cls-painel-1310.mjs
+test-trial-watermark.mjs
+test-veo-planos-2026-09-29.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-consentimento-1610.mjs
+test-afiliado-destino-1610.mjs
+test-cartoon-tela-0411.mjs
+test-credito-vitrine.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-engine-landing-intent.mjs
+test-frente-0411.mjs
+test-k4-personagem-fixo-1811.mjs
+test-language-navigation.mjs
+test-local-business-ad-brief.mjs
+test-modal-credito-continuacao-0612.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeira-tela-home-0912.mjs
+test-quadro-real-2026-09-02.mjs
+test-restauracao-2026-09-09.mjs
+test-temas-iguais-1811.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-desenho-som-2110.mjs
+test-estorno-narracao-1310.mjs
+test-h3max-motor-2026-10-13.mjs
+test-first-film-free-offer.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-agencias-destino-2711.mjs
+test-citacoes-client-boundary-2411.mjs
+test-clips-tela-0511.mjs
+test-duracao-colada-saldo-0411.mjs
+test-home-3-cards-1910.mjs
+test-klp-reset-welcome-2026-09-10.mjs
+test-limit-purchase-fit.mjs
+test-motores-dia-2026-09-22.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-paginas-lote1-1210.mjs
+test-public-video-remix.mjs
+test-refazer-cena-2710.mjs
+test-resgate-402-2026-09-01.mjs
+test-s25-abre-2026-10-06.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-series-review.mjs
+test-trial-balance-bridge.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-home-mosaico-2910.mjs
+test-contador-voz-2026-09-28.mjs
+test-affiliate-payment-chain.mjs
+test-avatar-fora-2026-09-28.mjs
+test-caminho-da-compra-0312.mjs
+test-compra-avulsa-ui-2410.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-laco-viral-2026-09-17.mjs
+test-motores-pausados-2026-09-15.mjs
+test-oferta-3h-0411.mjs
+test-paid-upgrade-reason.mjs
+test-refazer-gratis-2810.mjs
+test-saida-barata-2026-09-06.mjs
+test-seedance-15s-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-trial-best-activation.mjs
+test-vitrine-filmes-2610.mjs
+test-home-limpa-1410.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-clip-recreate-juntos-1511.mjs
+test-download-oferta-2810.mjs
+test-estreia-download-1911.mjs
+test-home-textos-1210.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-library-aba-b-0612.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-multiformato-2026-09-02.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-parede-v1-2026-09-23.mjs
+test-recarga-desenho-1211.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-studio-heroi-2026-09-30.mjs
+test-ux-complete.mjs
+test-versao-60s-1310.mjs
+test-caixa-nova-1511.mjs
+test-checkout-clareza-1610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+test-descritor-forte-1911.mjs
+test-avulso-unico-3110.mjs
+test-active-quality-rejection-2026-09-11.mjs
+test-afiliado-por-post-1610.mjs
+test-apertou-nao-saiu-2026-09-24.mjs
+test-aviso-fora-dos-planos-2312.mjs
+test-bing-seo-1510.mjs
+test-carta-episodio-gatilho-2026-09-06.mjs
+test-cartoon-volta-pagamento-1112.mjs
+test-chatgpt-script-handoff.mjs
+test-clean-export-trial-door.mjs
+test-contrato-duracao-classico-2026-09-02.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-dominio-antigo-2611.mjs
+test-enquadramento-vitrine-0911.mjs
+test-espera-pode-sair-2412.mjs
+test-failure-cause-38.mjs
+test-film-menu-visitante-2611.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-home-caixa-0112.mjs
+test-home-plugin-entrada-1012.mjs
+test-ideia-da-aba-2512.mjs
+test-k4-plano-da-secao-1111.mjs
+test-last-setup-memory.mjs
+test-locale-readiness.mjs
+test-marcador-da-casa.mjs
+test-momentum-motor-gratis.mjs
+test-motores-saem-0511.mjs
+test-next-door-bar.mjs
+test-oferta-apos-download-0312.mjs
+test-pacote-axel-2026-09-19.mjs
+test-parede-botao-sem-motor-1211.mjs
+test-pessoa-falando-tela-1211.mjs
+test-ponte-com-preco-2026-09-07.mjs
+test-porta-modal-filme-rodado-2026-09-09.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-primeiro-filme-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-result-video-value-sampled.mjs
+test-roteiro-curto-undo-2210.mjs
+test-saida-espera-2026-08-31.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-sticky-generate-2026-09-01.mjs
+test-studio50-2026-09-22.mjs
+test-tentativa-perdida-2026-09-06.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-marcado-2026-09-29.mjs
+test-watch-home-1311.mjs
+test-a2-ensaio-volta-1911.mjs
+test-cena-concreta-a2-2611.mjs
+test-fala-no-ensaio-2611.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-hora-da-volta-2026-08-31.mjs
+
+## PIORARAM
+test-login-modal-1410.mjs
+   FAIL R# — o menu só mudou pela ordem do fundador (# itens data-nav-item, base + # do "AI UGC Ads" − # do "More tools" + # de "AI Cartoon Videos"/"Claude & ChatGPT" + # do "Recreate")
+test-home-limpa-1410.mjs
+   FALHA (#)(#)(#) render da home signedIn=true clipsFirst=false: blocos fora, More tools antes da prova, menu igual, login em modal (menu do topo mudou (desktop): ["video","more:cartoon","library","more:made-with-kineo","m
+   FALHA (#)(#)(#) render da home signedIn=true clipsFirst=true: blocos fora, More tools antes da prova, menu igual, login em modal (menu do topo mudou (desktop): ["video","more:cartoon","library","more:made-with-kineo","mo
+
+## AUSENTES
+nenhum
+
+## test-entradas-tela-nova-1011.mjs
+[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer
+[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer
+[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer
+[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer
+[freeTierOffer] useFreeTierOffer() outside FreeTierOfferProvider — falling back to the legacy offer
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+[freeTierOffer] getFreeTierOffer() called in the browser — use useFreeTierOffer() instead
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: alvo de mutação ausente em app/(dashboard)/studio/page.tsx: redirect(rotaDoFilmeNovo(searchParams))
+    at mutation (file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:649:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-entradas-tela-nova-1011.mjs:714:13 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-fluxo-home-chatgpt-0312.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: @/lib/create/ideiaDaAba2512
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-home-chatgpt-0312.mjs:58:61)
+    at evalmachine.<anonymous>:19:26
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at render (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-home-chatgpt-0312.mjs:58:6)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-home-chatgpt-0312.mjs:76:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-fluxo-home-chatgpt-0312.mjs:102:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
