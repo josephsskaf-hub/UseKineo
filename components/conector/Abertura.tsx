@@ -10,7 +10,8 @@ import { ABERTURA } from './pedidos'
 type Fase = 'pede' | 'cenas' | 'filme' | 'sai'
 const LETRA = 24, CENA = 430, TOCA = 6400
 
-export default function Abertura() {
+/** Sem `texto`, é a abertura da página do conector. O guia usa a mesma abertura com o título e a resposta dele, e só o botão do Claude. */
+export default function Abertura({ texto }: { texto?: { titulo: readonly [string, string]; linha: string } }) {
   const { assistente } = useAssistente()
   const raiz = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -69,11 +70,11 @@ export default function Abertura() {
       <p className="cnx-responde"><span>{fase === 'filme' || fase === 'sai' ? 'Your film is ready.' : 'On it. This takes a few minutes.'}</span></p>
     </div>
     <div className="cnx-chamada">
-      <h1 id="cnx-titulo"><span>Ask for a film.</span> <span>Kineo makes it.</span></h1>
-      <p>Tell Claude or ChatGPT what it is about. The film is made in your Kineo account, with your credits.</p>
+      <h1 id="cnx-titulo"><span>{texto ? texto.titulo[0] : 'Ask for a film.'}</span> <span>{texto ? texto.titulo[1] : 'Kineo makes it.'}</span></h1>
+      <p>{texto ? texto.linha : 'Tell Claude or ChatGPT what it is about. The film is made in your Kineo account, with your credits.'}</p>
       <div className="cnx-botoes">
-        <Adiciona a="claude" forte={assistente === 'claude'} lugar="hero" />
-        <Adiciona a="chatgpt" forte={assistente === 'chatgpt'} lugar="hero" />
+        <Adiciona a="claude" forte={Boolean(texto) || assistente === 'claude'} lugar={texto ? 'guide_hero' : 'hero'} />
+        {texto ? <a className="cnx-vidro" href="#steps">See the steps</a> : <Adiciona a="chatgpt" forte={assistente === 'chatgpt'} lugar="hero" />}
       </div>
     </div>
     {movimento && <button type="button" className="cnx-pausa" aria-label={parado ? 'Play the opening' : 'Pause the opening'} onClick={() => setParado(!parado)}>
