@@ -1,3 +1,4 @@
+import { custoEm1080_2412, entradaEm1080_2412 } from '@/lib/cinematic/hd1080Omni2412' // KINEO-HD1080-2412
 import { directRiverFilm } from './continuityPilot1412'
 import { falaSemRubrica1112 } from './rubricaNaoViraFala1112'
 import { independentBeats, repeatedMiddleBeat, visualClaims } from './shotFidelity'
@@ -365,6 +366,8 @@ export async function despacharOmniMultiBloco0612(args: {
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
   privatePair?: string
+  /** KINEO-HD1080-2412 — imagem em 1080p; quem decide é a rota (pede1080Casa2412). Ausente = 720p, como hoje. */
+  hd1080?: boolean
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
@@ -458,6 +461,7 @@ export async function despacharOmniMultiBloco0612(args: {
   if (!pair && !directed && args.manualShots === false) {
     try { auditLines = reviewLines(plano, args.cenas) } catch { /* diagnostic only */ }
   }
+  const hd = args.hd1080 === true // KINEO-HD1080-2412
   const resultados = await Promise.all(
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
@@ -467,12 +471,13 @@ export async function despacharOmniMultiBloco0612(args: {
         args.onPost?.()
         if (pair) {
           const { request, receipt, model } = pair[index]
-          const job = await args.submit(request, model)
-          return { ok: true as const, bloco, job, inputUsado: receipt }
+          const job = await args.submit(entradaEm1080_2412(request, model, hd), model)
+          return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
-        const job = await args.submit(bloco.input as unknown as Record<string, unknown>, bloco.model)
-        return { ok: true as const, bloco, audit, job, inputUsado: bloco.input as unknown as Record<string, unknown> }
+        const enviado = entradaEm1080_2412(bloco.input as unknown as Record<string, unknown>, bloco.model, hd)
+        const job = await args.submit(enviado, bloco.model)
+        return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
         const http4xx = erroHttp4xx(err)
         const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
@@ -486,8 +491,9 @@ export async function despacharOmniMultiBloco0612(args: {
             fallbacksSemRef++
             args.onPost?.()
             const audit = inspectFinalShots(alt.input.prompt, auditLines?.[index], bloco.duration)
-            const jobAlt = await args.submit(alt.input, alt.model)
-            return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: alt.input }
+            const enviado = entradaEm1080_2412(alt.input, alt.model, hd)
+            const jobAlt = await args.submit(enviado, alt.model)
+            return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: enviado }
           } catch (err2) {
             return { ok: false as const, indice: bloco.indice, erro: String(err2 instanceof Error ? err2.message : err2) }
           }
@@ -527,7 +533,7 @@ export async function despacharOmniMultiBloco0612(args: {
     legendas: aceitos.map((r) => r.bloco.narracaoDoBloco.slice(0, 120)),
     narracoes: aceitos.map((r) => r.bloco.narracaoDoBloco),
     blocosQtd: aceitos.length,
-    custoEstUsd: plano.custo.totalUsd,
+    custoEstUsd: custoEm1080_2412(plano.custo.totalUsd, plano.custo.totalSegundos, hd),
     posts,
     fallbacksSemRef,
     falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
