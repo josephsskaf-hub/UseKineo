@@ -21,8 +21,15 @@ const CASOS = [
   ['descrição do personagem na linha do pedido', 'Create a 15-second cinematic 3D cartoon in vertical 9:16 format. A tiny black cat with a red scarf watches the river from a window.\nShe smiles and blows him a kiss.', ['tiny black cat with a red scarf', 'blows him a kiss'], ['9:16', 'Create'], 'story_only'],
   ['português: loja depois do pedido', 'Crie um vídeo profissional e moderno para a padaria Flor do Campo, no centro da vila, formato vertical 9:16.\nO pão sai quente às seis da manhã e a fila dobra a esquina.', ['padaria Flor do Campo', 'fila dobra a esquina'], ['9:16', 'Crie'], 'story_only'],
   ['alemão', 'Erstelle ein Video über den alten Uhrmacher, der eine rückwärts laufende Uhr repariert, 9:16.\nMusik: ruhig', ['alten Uhrmacher', 'rückwärts laufende Uhr'], ['9:16', 'Erstelle', 'ruhig'], 'story_only'],
-  ['muita câmera com rótulo e uma narração curta explícita: vai a narração', `Style: photoreal, muted palette, heavy grain, soft light on every face. Muted palette in the shop too. Never use bright colors anywhere in it.\nCamera: slow push in. Handheld on the stairs. Wide at the end. Keep it steady when she stops walking.\nNarration: A baker finds a lost puppy by the river.`, ['A baker finds a lost puppy by the river.'], ['Muted palette', 'Handheld'], 'story_only'],
+  ['muita câmera com rótulo e uma narração curta explícita: vai tudo, com a narração marcada', `Style: photoreal, muted palette, heavy grain, soft light on every face. Muted palette in the shop too. Never use bright colors anywhere in it.\nCamera: slow push in. Handheld on the stairs. Wide at the end. Keep it steady when she stops walking.\nNarration: A baker finds a lost puppy by the river.`, ['\nNarration: A baker finds a lost puppy by the river.', 'Style: photoreal, muted palette', 'Handheld on the stairs'], [], 'story_only'],
   ['rótulo com a história grudada nele, e uma instrução solta', 'Style: cinematic. A baker saves a lost puppy from the river, carries it home in his coat and gives it the warmest corner of the shop.\nKeep every scene calm and slow please', ['A baker saves a lost puppy', 'Keep every scene calm'], ['Style', 'cinematic'], 'story_only'],
+  ['narração que não é a história: a história da linha com rótulo fica', 'Style: dark. A baker saves a lost puppy from the river.\nNarration: Follow for more stories like this.', ['A baker saves a lost puppy from the river.', 'Narration: Follow for more'], ['Style', 'dark'], 'story_only'],
+  ['o assunto antes da palavra "film"', 'Create a lost puppy rescue film in 9:16. Keep every shot warm and softly lit.', ['lost puppy rescue'], ['Create', '9:16'], 'story_only'],
+  ['o assunto é um número', 'Create a film about 1914 in 9:16. Keep every shot slow, grey and softly lit.', ['about 1914'], ['Create', '9:16'], 'story_only'],
+  ['o assunto é só um número', 'Create a 9:16 video: 1914. Keep every shot slow, grey and softly lit.', ['1914'], ['Create', '9:16'], 'story_only'],
+  ['o assunto é uma década', 'Create a video about the 90s in 9:16. Keep every shot slow, grey and softly lit.', ['about the 90s'], ['Create', '9:16'], 'story_only'],
+  ['o lugar entre parênteses no marcador da cena', 'Aspect ratio 9:16\nScene 1 (the bakery at dawn): The baker opens the door.\nScene 2 (0-3s): A wet puppy waits on the step.', ['the bakery at dawn. The baker opens the door.', 'A wet puppy waits on the step.'], ['Scene', '0-3', '9:16'], 'story_only'],
+  ['o que não se quer nunca vira história', 'Create a 9:16 video about a baker who saves a lost puppy.\nNegative prompt: blurry faces, deformed hands, watermark, extra fingers, bad text', ['a baker who saves a lost puppy'], ['blurry', 'deformed'], 'story_only'],
   ['a foto e o assunto na mesma frase', 'Use my uploaded photo as a baker who saves a lost puppy. Keep every shot warm and softly lit.', ['a baker who saves a lost puppy'], ['uploaded photo'], 'story_only'],
   ['assunto curto depois de "about"', 'Create a video about lost puppies. Keep every shot warm and softly lit.', ['about lost puppies'], ['Create'], 'story_only'],
   ['assunto de uma palavra', 'Create a 9:16 video: puppies. Keep every shot warm and softly lit, please.', ['puppies'], ['Create', '9:16'], 'story_only'],
@@ -37,6 +44,18 @@ const CASOS = [
   ['só a ordem, curta: sai como antes', 'Create a complete 15-second cinematic 3D animated film for YouTube Shorts, 9:16.\nA tiny orange kitten named Milo sees a duckling stuck in a puddle.\nHe jumps in and pulls it out.', ['kitten named Milo', 'pulls it out'], ['Create', 'YouTube Shorts'], 'story_only'],
   ['frase da história que fala em fazer um filme', 'Aspect ratio 9:16\nShe decides to make a film about her father\'s last fishing trip.\nThe old boat starts on the first try.', ['She decides to make a film about her father\'s last fishing trip.', 'old boat starts'], ['9:16'], 'story_only'],
 ]
+// A grade: cada molde de pedido com cada história. Nenhuma palavra da história pode sumir, venha ela onde vier. As instruções são compridas de propósito: não é o tamanho que diz o que é história.
+const LUZ = 'Keep every shot warm, gentle, quiet, soft, golden, peaceful, glowing, misty, calm, dreamy, slow, cozy, bright, clear, crisp and smooth.'
+const MOLDES = [
+  (s) => `Create a 9:16 story of ${s} in a video. ${LUZ}`, (s) => `Make a 4K tale where ${s} in a short film. ${LUZ}`, (s) => `Create a 9:16 portrait of ${s} for this short film. ${LUZ}`, (s) => `Create a ${s} film in 9:16. ${LUZ}`,
+  (s) => `Create a 15-second vertical video, ${s}, 9:16, 4K. ${LUZ}`, (s) => `Please generate a cinematic 3D animated short where ${s}, 9:16.\n${LUZ}`, (s) => `Crie um vídeo vertical 9:16 sobre ${s}. ${LUZ}`, (s) => `Haz un corto en 9:16: ${s}. ${LUZ}`, (s) => `Erstelle ein lustiges Video, ${s}, 9:16. ${LUZ}`,
+  (s) => `Aspect ratio: 9:16\nStyle: ${s}\n${LUZ}`, (s) => `Style: warm watercolor, ${s}\n${LUZ}`, (s) => `Aspect ratio: 9:16\nVisual style: watercolor, ${s}\n${LUZ}`, (s) => `Aspect ratio: 9:16\nCamera: slow close-up of ${s}\n${LUZ}`, (s) => `Aspect ratio: 9:16\nLighting: golden, ${s}\n${LUZ}`, (s) => `Duration: 15 seconds\nMood: tender, ${s}\n${LUZ}`,
+  (s) => `Format: vertical 9:16, ${s}\n${LUZ}`, (s) => `Duration: 15 seconds, ${s}\n${LUZ}`, (s) => `Resolution: 1080x1920, ${s}\n${LUZ}`, (s) => `Style: dark. ${s}.\n${LUZ}`, (s) => `Shot: ${s}\nAspect ratio 9:16\n${LUZ}`,
+  (s) => `Use my uploaded photo as ${s}. ${LUZ}`, (s) => `Use my photo and create a 9:16 video of ${s}. ${LUZ}`, (s) => `${s}. Create a 9:16 video for TikTok. ${LUZ}`, (s) => `SCENE 1 — 00:00–00:03: ${s}\nAspect ratio 9:16\n${LUZ}`, (s) => `Scene 1 (${s}): wide shot\nAspect ratio 9:16\n${LUZ}`,
+  (s) => `Style: dark. ${s}.\nNarration: Follow for more stories like this one.`, (s) => `Create a 9:16 video.\nStyle: photoreal, muted palette, heavy grain, ${s}\nNarration: Follow for more stories like this one.`, (s) => `${ORDEM}\n[Create a 9:16 story of ${s} in a video. ${LUZ}]`,
+]
+const HISTORIAS = ['a baker saves a lost puppy from the river', 'old Rada relights the lighthouse', 'the great flood of 1914', 'lost puppies', 'Баба Рада качва стъпалата с фенер', 'a film director loses his only reel', 'the 1950s diner that never closed', '灯台守は夜の海で娘の手紙を見つける']
+const palavras = (t) => new Set(t.toLowerCase().match(/[\p{L}\d]+/gu))
 async function prova(troca) {
   const carrega = createOfflineLoader({ source: (r, t) => aplica(troca, r, t) })
   const H = carrega(MOD), R = carrega('lib/growth/motor15s.ts')
@@ -46,6 +65,10 @@ async function prova(troca) {
     assert.equal(r.tentar, true, nome); assert.equal(r.modo, modo, nome + ': ' + r.story)
     for (const x of tem) assert.ok(r.story.includes(x), `${nome}: perdeu "${x}" · ficou: ${r.story}`)
     for (const x of naoTem) assert.ok(!r.story.includes(x), `${nome}: sobrou "${x}" · ficou: ${r.story}`)
+  }
+  for (const molde of MOLDES) for (const s of HISTORIAS) {
+    const texto = molde(s), r = resgate(texto), ficou = palavras(r.story), sumiram = [...palavras(s)].filter((p) => !ficou.has(p))
+    assert.deepEqual(sumiram, [], `sumiu "${sumiram.join(' ')}" de: ${texto.slice(0, 140)} · ficou (${r.modo}): ${r.story.slice(0, 160)}`)
   }
   assert.equal(H.historiaSemDiretivas('Cena 1 (0-3s): Uma menina encontra um gato\n[00:03-00:06] O gato fala com ela\nDuração: 60 segundos\nFormato: 9:16').story, 'Uma menina encontra um gato\nO gato fala com ela')
   // o embrulho que o site escreve HOJE, pelas duas funções que o escrevem: se o texto da ordem mudar, este teste cai
@@ -66,16 +89,21 @@ const contra = [
   [MOD, "NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto", 'texto'],
   [MOD, '(PEDIDO_DE_PRODUCAO_RE.test(frase) ? assuntoDoPedido(frase) : frase)', "(PEDIDO_DE_PRODUCAO_RE.test(frase) ? '' : frase)"],
   [MOD, "l = frasesDaLinha(l).map((frase) =>", "l = [l].map((frase) =>"],
-  [MOD, 'return temAssunto(resto) ? resto : \'\'', 'return resto'],
-  [MOD, '[doRotulo, ...resto]', 'resto'],
-  [MOD, '[doRotulo, ...resto]', '[doRotulo]'],
+  [MOD, "return temAssunto(resto) ? resto : ''\n}", 'return resto\n}'],
+  [MOD, '[sobraDoRotulo(primeira), ...resto]', 'resto'],
+  [MOD, '[sobraDoRotulo(primeira), ...resto]', '[sobraDoRotulo(primeira)]'],
   [MOD, 'if (cena) { l = l.slice(cena[0].length); strippedMarkers++ }', ''],
-  [MOD, 'medida ? assuntoDoPedido(primeira.slice(medida[0].length)) : SOBRE_RE', 'SOBRE_RE'],
-  [MOD, ' || (!h.spoken && h.words < 15 && h.duvida >= 4)', ''],
-  [MOD, '(!h.spoken && h.words < 15 && h.duvida >= 4)', '(h.words < 15 && h.duvida >= 4)'],
-  [MOD, ".replace(ORDEM_RE, '')", ''],
-  [MOD, '!spoken || !sobrasDeRotulo.has(i)', 'true'],
-  [MOD, '!spoken || !sobrasDeRotulo.has(i)', '!sobrasDeRotulo.has(i)'],
+  [MOD, ".replace(VERBO_DA_ORDEM_RE, '')", ''],
+  [MOD, "cr[ée]e[rz]?|fais|buat(?:kan)?|use", "cr[ée]e[rz]?|fais|buat(?:kan)?)[^.!?]{0,90}?(?:videos?|films?|(?!)|use"],
+  [MOD, '|\\d+/gu) ?? []).reduce', '/gu) ?? []).reduce'],
+  [MOD, 'SEM_ESPACO_RE.test(p) ? Math.ceil(p.length / 3) : 1', '1'],
+  [MOD, "SEM_ASSUNTO = new Set(('a an the for", "SEM_ASSUNTO = new Set(('a an the about for"],
+  [MOD, '(ROTULO_DE_SOM_RE.test(frase) ? 3 : 1)', '99'],
+  [MOD, "if (ROTULO_SEM_HISTORIA_RE.test(frase)) return ''\n", ''],
+  [MOD, "? assuntoDoPedido(valor) : '' }", "? '' : '' }"],
+  [MOD, "(temAssunto(lugar) ? lugar.trim() + '. ' : '')", "''"],
+  [MOD, "(rotuloFicou && falas.has(i) ? 'Narration: ' + l : l)", 'l'],
+  [MOD, "if (h.words < HISTORIA_MIN_WORDS) return", 'if (false) return'],
 ]
 for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 80)) }
-console.log(`ok: história inteira (${CASOS.length} casos, ${contra.length}/${contra.length} contraprovas reprovadas)`)
+console.log(`ok: história inteira (${CASOS.length} casos, grade ${MOLDES.length}x${HISTORIAS.length}, ${contra.length}/${contra.length} contraprovas reprovadas)`)

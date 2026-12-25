@@ -69,25 +69,40 @@ const PEDIDO_DE_PRODUCAO_RE = new RegExp(
 )
 
 // KINEO-HISTORIA-INTEIRA-2512 — a linha que pede a produção costuma trazer a história junto ("Create a 9:16 film where a baker saves a puppy. He…"), e o texto colado numa linha
-// só é TODO ele uma linha dessas. Ela saía inteira: sobrava uma instrução solta, e o escritor inventava outro assunto. A regra agora: uma frase só sai se, sem a ordem e sem as
-// medidas, não sobrar assunto nenhum. Palavra que esta lista não conhece FICA: levar uma instrução a mais ao escritor não estraga o filme; perder o assunto estraga.
+// só é TODO ele uma linha dessas. Ela saía inteira: sobrava uma instrução solta, e o escritor inventava outro assunto. A regra: do texto da pessoa só saem o verbo da ordem, as medidas
+// e a frase em que não sobra nenhuma palavra além delas. Palavra que esta lista não conhece FICA, com o rótulo que tiver: uma instrução a mais não estraga o filme; perder o assunto estraga.
 const MEDIDA_RE = /\b(?:aspect\s+ratio|9\s*:\s*16|16\s*:\s*9|1\s*:\s*1|4k|8k|1080p|720p|\d+\s*fps)\b/giu
-/** A ordem no começo da frase: do verbo até a palavra do que se pede, ou "use my photo". */
-const ORDEM_RE = /^[^\p{L}]*(?:please\s+|por favor,?\s+)?(?:(?:make|create|generate|produce|render|fa[çc]a|crie|gere|faz|haz|crea|genera|erstelle?|cr[ée]e[rz]?|fais|buat(?:kan)?)(?![\p{L}])[^.!?]{0,90}?(?<![\p{L}])(?:videos?|shorts?|reels?|tiktoks?|clips?|films?|movies?|cartoons?|animations?|v[íi]deos?|filmes?|pel[íi]culas?|cortos?|desenhos?|vid[ée]os?)|use\s+my\s+(?:uploaded\s+)?(?:photo|image|picture|face|selfie)s?)(?![\p{L}])/iu
-/** Palavras que, sozinhas, não são assunto: ligação, medida, plataforma, formato e acabamento. */
-const SEM_ASSUNTO = new Set(('a an the for in on with to of and as is be must it this that my your please main character youtube short shorts tiktok instagram reel reels facebook vertical horizontal portrait landscape ' +
-  'about sobre über format ratio aspect second seconds sec secs s minute minutes min mins long exactly exact total duration quality high full hd ultra cinematic professional complete video film clip animated animation realistic ' +
+/** O verbo da ordem no começo da frase, ou "use my photo". Só ele: o que vem depois é da pessoa. */
+const VERBO_DA_ORDEM_RE = /^[^\p{L}\d]*(?:please\s+|por favor,?\s+)?(?:make|create|generate|produce|render|fa[çc]a|crie|gere|faz|haz|crea|genera|erstelle?|cr[ée]e[rz]?|fais|buat(?:kan)?|use\s+my\s+(?:uploaded\s+)?(?:photo|image|picture|face|selfie)s?)(?![\p{L}])/iu
+/** Número que é medida, não assunto: tempo ("15-second", "90s"; 1950s é década), tamanho ("1080x1920", "3D") e quantidade de cenas. */
+const NUMERO_DE_MEDIDA_RE = /(?<!\d)(?:\d{1,3}(?:[.,:]\d+)?\s*(?:[-–—~]|to|a)\s*)?\d{1,3}(?:[.,:]\d+)?\s*[-–]?\s*(?:s|seg|secs?|seconds?|mins?|minutes?|segundos?|minutos?|sekunden|secondes?|[dkp]|scenes?|shots?|cuts?|parts?|cenas?|escenas?|planos?|partes?)(?![\p{L}])|\d{1,2}:\d{2}(?:\s*[-–—~]\s*\d{1,2}:\d{2})?|\d+\s*[x×]\s*\d+/giu
+/** Palavras que, sozinhas, não são assunto: ligação, medida, plataforma, formato e acabamento. "about" não entra: depois dele até um número é assunto ("about the 90s"). */
+const SEM_ASSUNTO = new Set(('a an the for in on with to of and as is be must it this that my your please main character youtube tiktok tiktoks instagram reel reels facebook vertical horizontal portrait landscape ' +
+  'video videos film films movie movies clip clips short shorts cartoon cartoons animation animations vídeo vídeos filme filmes película películas pelicula peliculas corto cortos desenho desenhos vidéo vidéos ' +
+  'format ratio aspect px pixels second seconds sec secs s minute minutes min mins long exactly exact total duration quality high full hd ultra cinematic professional complete animated realistic ' +
   'photorealistic style only use slow fast smooth zoom pan dolly tracking shot um uma o os as de do da dos das para por em no na com e que el la los las un una en con y al formato duração duracao duración duracion ' +
   'segundo segundos minuto minutos exato exatos qualidade calidad alta cinematográfico cinematográfica profissional profesional ein eine einen für im mit und sekunden une des pour avec et secondes').split(' '))
-const palavrasDeAssunto = (t: string): number => (t.toLowerCase().match(/\p{L}+/gu) ?? []).filter((p) => !SEM_ASSUNTO.has(p)).length
+/** Japonês, chinês e tailandês não separam as palavras: ali uma palavra são umas três letras, senão a história inteira contaria como uma só. */
+const SEM_ESPACO_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+const palavrasDeAssunto = (t: string): number => (t.toLowerCase().replace(NUMERO_DE_MEDIDA_RE, ' ').match(/[\p{L}\p{M}]+|\d+/gu) ?? []).reduce((n, p) => n + (SEM_ASSUNTO.has(p) ? 0 : SEM_ESPACO_RE.test(p) ? Math.ceil(p.length / 3) : 1), 0)
 const temAssunto = (t: string): boolean => palavrasDeAssunto(t) > 0
-/** A frase de produção sem a ordem e sem as medidas; vazia = era só isso. */
+/** A frase de produção sem o verbo da ordem e sem as medidas; vazia = era só isso. */
 function assuntoDoPedido(frase: string): string {
-  const resto = frase.replace(MEDIDA_RE, ' ').replace(/\s+/g, ' ').replace(/(?:\s*,)+/g, ',').replace(ORDEM_RE, '').replace(/^[\s,;:.()\-–—]+/, '').trim()
+  const resto = frase.replace(MEDIDA_RE, ' ').replace(/\s+/g, ' ').replace(/(?:\s*,)+/g, ',').replace(VERBO_DA_ORDEM_RE, '').replace(/^[\s,;:.()\-–—]+/, '').trim()
   return temAssunto(resto) ? resto : ''
 }
-/** "Format: 9:16 video about lost puppies": o rótulo e a diretiva saem, o assunto depois de "about" fica. */
-const SOBRE_RE = /(?<![\p{L}])(?:about|sobre|acerca de|über|à propos de|tentang)(?![\p{L}])\s+\p{L}.*$/iu
+/** Rótulo do que NÃO se quer, ou de etiqueta: nunca é a história. */
+const ROTULO_SEM_HISTORIA_RE = new RegExp(`${PREFIXO}(?:negative prompt|hashtags)\\s*(?:\\*\\*|__)?\\s*[:：\\-–—=]`, 'iu')
+/** Rótulo de som e acabamento: até três palavras é só o tom ("Music: tense strings"). Nos outros, uma ("Style: moody"). Passou disso, pode ser a história. */
+const ROTULO_DE_SOM_RE = new RegExp(`${PREFIXO}(?:voice|voice style|voice type|tone of voice|music|background music|soundtrack|sound|sfx|sound effects|audio|captions|subtitles|language|voz|tipo de voz|música|musica|trilha|trilha sonora|som|sonido|efeitos sonoros|legendas?|subtítulos|subtitulos|suara|musik)\\s*(?:\\*\\*|__)?\\s*[:：\\-–—=]`, 'iu')
+/** O que fica da frase que começa com rótulo de diretiva. Medida: o assunto que sobrar. Nos demais, a frase inteira, com o rótulo, quando ela diz mais que o tom. */
+function sobraDoRotulo(frase: string): string {
+  if (ROTULO_SEM_HISTORIA_RE.test(frase)) return ''
+  const medida = ROTULO_DE_MEDIDA_RE.exec(frase)
+  if (medida) { const valor = frase.slice(medida[0].length); return /\p{L}/u.test(valor) ? assuntoDoPedido(valor) : '' }
+  const valor = frase.replace(ROTULO_DIRETIVA_RE, '')
+  return palavrasDeAssunto(valor) > (ROTULO_DE_SOM_RE.test(frase) ? 3 : 1) ? frase.trim() : ''
+}
 const frasesDaLinha = (linha: string): string[] => linha.split(/(?<=[.!?…])\s+/u)
 
 export interface HistoriaDoTexto {
@@ -100,10 +115,6 @@ export interface HistoriaDoTexto {
   /** O texto mudou (há o que tentar de novo). */
   changed: boolean
   words: number
-  /** Palavras de assunto na maior frase de rótulo que saiu ("Style: watercolor, following a snail…"). */
-  duvida: number
-  /** Havia narração escrita com rótulo ("Narration: …") do tamanho de uma história: ela é a palavra final da pessoa. */
-  spoken: boolean
 }
 
 const contarPalavras = (t: string) => t.split(/\s+/).filter(Boolean).length
@@ -112,35 +123,34 @@ const contarPalavras = (t: string) => t.split(/\s+/).filter(Boolean).length
 export function historiaSemDiretivas(texto: string | null | undefined): HistoriaDoTexto {
   const original = String(texto ?? '').replace(/\r\n?/g, '\n')
   const out: string[] = []
-  const sobrasDeRotulo = new Set<number>()
+  const falas = new Set<number>()
   let removedLines = 0
   let strippedMarkers = 0
-  let spoken = false
-  let duvida = 0
+  let rotuloFicou = false
   for (const linha of original.split('\n')) {
     if (!linha.trim()) { out.push(''); continue }
     let l = linha
     // 1) rótulo de fala ("Narration: …") — o texto é a história.
     const fala = l.match(ROTULO_FALA_RE)
-    if (fala) { l = l.slice(fala[0].length); strippedMarkers++; if (contarPalavras(l) >= HISTORIA_MIN_WORDS) spoken = true }
+    if (fala) { l = l.slice(fala[0].length); strippedMarkers++ }
     // 2) marcador de cena/tempo no começo ("SCENE 1 — 00:00–00:03:") — sai o marcador, fica o resto.
     if (SO_MARCADOR_RE.test(l) || TEMPO_NO_COMECO_RE.test(l)) {
       const m = l.match(MARCADOR_DE_CENA_RE)
-      if (m && m[0].length > 0) { l = l.slice(m[0].length); strippedMarkers++ }
+      if (m && m[0].length > 0) {
+        const lugar = /\(([^)]*)\)/.exec(m[0])?.[1] ?? '' // KINEO-HISTORIA-INTEIRA-2512 — "Scene 1 (the bakery at dawn): …": o que está nos parênteses fica
+        l = (temAssunto(lugar) ? lugar.trim() + '. ' : '') + l.slice(m[0].length); strippedMarkers++
+      }
       const fala2 = l.match(ROTULO_FALA_RE)
       if (fala2) l = l.slice(fala2[0].length)
     }
     // "Shot: the baker lifts the puppy": é cena, não diretiva — sai só o rótulo.
     const cena = l.match(ROTULO_DE_CENA_RE)
     if (cena) { l = l.slice(cena[0].length); strippedMarkers++ }
-    // 3) linha com rótulo de diretiva — sai a frase do rótulo; o que vier depois dela na mesma linha fica (sai no fim, se a pessoa escreveu a narração com rótulo).
-    if (ROTULO_DIRETIVA_RE.test(l)) {
-      const [primeira, ...resto] = frasesDaLinha(l), medida = ROTULO_DE_MEDIDA_RE.exec(primeira)
-      const doRotulo = medida ? assuntoDoPedido(primeira.slice(medida[0].length)) : SOBRE_RE.exec(primeira)?.[0] ?? ''
-      const sobra = [doRotulo, ...resto].filter(temAssunto).join(' ')
-      if (!doRotulo) duvida = Math.max(duvida, palavrasDeAssunto(primeira))
-      removedLines++
-      if (sobra) { sobrasDeRotulo.add(out.length); out.push(sobra) }
+    // 3) linha com rótulo de diretiva — sai a frase do rótulo quando ela é só medida ou tom; o que vier depois dela na mesma linha fica.
+    if (!fala && ROTULO_DIRETIVA_RE.test(l)) {
+      const [primeira, ...resto] = frasesDaLinha(l), sobra = [sobraDoRotulo(primeira), ...resto].filter(temAssunto).join(' ')
+      if (sobra !== frasesDaLinha(l.trim()).join(' ')) removedLines++
+      if (sobra) { rotuloFicou = true; out.push(sobra) }
       continue
     }
     // Linha com pedido de produção — sai a ordem de cada frase, fica o assunto e o resto da linha.
@@ -151,10 +161,12 @@ export function historiaSemDiretivas(texto: string | null | undefined): Historia
     }
     const limpa = l.replace(/^[\s\-–—:|.*_]+/, '').trim()
     if (!limpa) { removedLines++; continue }
+    if (fala) falas.add(out.length)
     out.push(limpa)
   }
-  const story = out.filter((_, i) => !spoken || !sobrasDeRotulo.has(i)).join('\n').replace(/\n{3,}/g, '\n\n').trim()
-  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story), spoken, duvida }
+  // Ficou texto de linha com rótulo: a narração que a pessoa escreveu volta a dizer que é narração, para o escritor não confundir as duas.
+  const story = out.map((l, i) => (rotuloFicou && falas.has(i) ? 'Narration: ' + l : l)).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  return { story, removedLines, strippedMarkers, changed: story !== original.trim(), words: contarPalavras(story) }
 }
 
 /** Mínimo de palavras de história para valer a nova tentativa (menos que isso não é história, é rótulo). */
@@ -171,8 +183,7 @@ export function decidirNovaTentativaDoRoteiro(texto: string | null | undefined):
   const daPessoa = NOSSA_ORDEM_DE_CONDENSAR_2512.exec(String(texto ?? '').trim())?.[1] ?? texto
   const h = historiaSemDiretivas(daPessoa)
   if (!h.changed || (h.removedLines === 0 && h.strippedMarkers === 0)) return { tentar: false, motivo: 'no_directives', removedLines: h.removedLines, words: h.words }
-  // Sobrou pouco, e um rótulo comprido levou o resto: a história pode estar nele. Sem narração escrita, vai o texto inteiro (resgateDaRecusa).
-  if (h.words < HISTORIA_MIN_WORDS || (!h.spoken && h.words < 15 && h.duvida >= 4)) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
+  if (h.words < HISTORIA_MIN_WORDS) return { tentar: false, motivo: 'story_too_short', removedLines: h.removedLines, words: h.words }
   return { tentar: true, story: h.story, removedLines: h.removedLines, strippedMarkers: h.strippedMarkers, words: h.words }
 }
 
