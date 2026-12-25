@@ -2,6 +2,11 @@
 // que a pessoa queria filmar. Agora a volta tem a cara do site: a ideia guardada, o plano escolhido, o preço que a cobrança vai usar e um botão. A cobrança, o preço do
 // primeiro mês e os dois cliques continuam os de app/checkout/cancelled. Módulo puro.
 import type { MenuLanguage } from '@/lib/ui/interfaceLanguage'
+import { affiliateDiscountEligible } from '@/lib/affiliateDiscount'
+import { annualOfferCoversTier, type AnnualOfferKind } from '@/lib/billing/annualWelcomeOffer'
+import { bf2026CoversTier } from '@/lib/billing/blackFriday2026'
+import { monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
+import { ANNUAL_WELCOME_PRICES, getAnnualPrice, getTierPrice, type CheckoutTier, type PriceRegion } from '@/lib/checkoutPricing'
 import { CARD_ENTRY_DRAFT_TTL_MS } from '@/lib/growth/cardEntryResumeDraft'
 import { lerProximoFilme2512, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
 
@@ -9,8 +14,9 @@ export type ModoVoltaDosPlanos2512 = 'off' | 'public'
 /** 'off' = a tela de antes, byte a byte. */
 export const VOLTA_DOS_PLANOS_2512: ModoVoltaDosPlanos2512 = 'public'
 export const VOLTA_DOS_PLANOS_EVENTO = 'plans_return_shown'
-/** Nesta aba, a página de planos mostrou a ideia do próximo filme às (ms). É a prova de que o rascunho é o que a pessoa foi pagar, e não um texto antigo. */
+/** Nesta aba, a página de planos mostrou a ideia do próximo filme às (ms), a esta conta. É a prova de que o rascunho é o que a pessoa foi pagar, e não um texto antigo. */
 export const MARCA_DO_PROXIMO_FILME = 'kineo_next_film_2512'
+export const marcaDoProximoFilme2512 = (agora: number, dono: string) => `${agora}:${dono}`
 
 /** Só a volta comum: plano mensal ou anual da casa, em dólar, sem código, sem episódio, sem trial pago, sem outro caixa. Todo o resto fica na tela de antes. */
 export function voltaSimples2512(q: URLSearchParams, a: { autopilot: boolean; episodio: boolean; planoSobMedida: boolean; primeiroMesAntigo: boolean }, modo: ModoVoltaDosPlanos2512 = VOLTA_DOS_PLANOS_2512): boolean {
@@ -21,9 +27,24 @@ export function voltaSimples2512(q: URLSearchParams, a: { autopilot: boolean; ep
 
 /** A ideia que a pessoa ia filmar: só com a marca da página de planos, desta hora, e com o rascunho da própria conta. */
 export function ideiaDaVolta2512(marca: string | null, guardado: string | null, agora: number, dono: string | null): ProximoFilme | null {
-  const quando = Number(marca)
-  if (!marca || !Number.isFinite(quando) || quando > agora || agora - quando >= CARD_ENTRY_DRAFT_TTL_MS) return null
+  const [quando, deQuem] = [Number(marca?.split(':')[0]), marca?.split(':')[1]]
+  if (!marca || !dono || deQuem !== dono || !Number.isFinite(quando) || quando > agora || agora - quando >= CARD_ENTRY_DRAFT_TTL_MS) return null
   return lerProximoFilme2512('?from=next_film', guardado, agora, dono)
+}
+
+export interface OfertasDaVolta2512 { primeiroMes: boolean; anual: AnnualOfferKind | null; parceiro: boolean; estado: 'lendo' | 'lido' | 'sem_resposta' }
+export interface PrecoDaVolta2512 { hoje: number; depois: number | null; oferta: 'partner' | 'first_month' | 'annual_offer' | 'none' }
+/** O que a cobrança pede hoje, em centavos de dólar, na mesma ordem dela: o parceiro (metade do 1º mês no Creator e no Studio) vence os 30% do 1º mês; o anual com
+ *  oferta tem tabela própria e renova pelo mesmo valor. Guardião: scripts/test-volta-dos-planos-2512.mjs. */
+export function precoDaVolta2512(a: { tier: CheckoutTier; anual: boolean; region: PriceRegion; ofertas: Pick<OfertasDaVolta2512, 'primeiroMes' | 'anual' | 'parceiro'> }): PrecoDaVolta2512 {
+  if (a.anual) {
+    const comOferta = a.ofertas.anual === 'black_friday_2026' ? bf2026CoversTier(a.tier) : a.ofertas.anual === 'welcome_3h' && annualOfferCoversTier(a.tier)
+    return comOferta ? { hoje: ANNUAL_WELCOME_PRICES[a.tier].usd, depois: null, oferta: 'annual_offer' } : { hoje: getAnnualPrice(a.tier, 'usd', a.region), depois: null, oferta: 'none' }
+  }
+  const mes = getTierPrice(a.tier, 'usd', a.region)
+  if (affiliateDiscountEligible({ tier: a.tier, isAnnual: false, affiliatePresent: a.ofertas.parceiro, discountApplied: false })) return { hoje: Math.round(mes / 2), depois: mes, oferta: 'partner' }
+  if (a.ofertas.primeiroMes && monthlyFirstMonthCoversTier(a.tier)) return { hoje: monthlyFirstMonthMinor(mes), depois: mes, oferta: 'first_month' }
+  return { hoje: mes, depois: null, oferta: 'none' }
 }
 
 export interface VoltaDosPlanosCopy {

@@ -144,7 +144,7 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },
     '@/lib/growth/umaSuperficie0912': { marcarStripeAberta0912() {} },
     '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ retry: href => href }) },
-    '@/components/pricing/usePrimeiroMes': { usePrimeiroMes: () => false }, // o 1º mês é provado em test-primeiro-mes-nas-telas-2512
+    '@/components/pricing/usePrimeiroMes': { useOfertasDaVolta: () => ({ primeiroMes: false, anual: null, parceiro: false, estado: 'lido' }) }, // o 1º mês é provado em test-primeiro-mes-nas-telas-2512
     '@/components/FreeTierOfferProvider': { useFreeTierOffer: () => null },
     '@/components/checkout/SavedPlanActions': { useSavedPlanRelease: () => false, shouldPrioritizeSavedPlan: () => false },
     '@/lib/analytics': { trackEvent: (name, data) => events.push([name, data]) },
@@ -172,7 +172,7 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     return nodes
   }
   if (antiga || attempt) ok(render().some(n => n.props.role === 'status'), 'exposes the pending state')
-  else equal(render().find(n => n.type === VOLTA)?.props.gratis, null, 'the plan stays on screen while the trial is checked')
+  else equal(render().find(n => n.type === VOLTA)?.props.esperando, true, 'neither the plan nor the free film shows while the trial is checked')
   assert.deepEqual(reads, [['/api/stripe/checkout/resume', 'GET']])
   return { render, events, timers, launches, refreshed, signal, unmount: () => hooks.forEach(h => h?.cleanup?.()) }
 }
@@ -212,7 +212,7 @@ for (const antiga of [false, true]) for (const stage of ['fetch', 'body', 'unmou
   equal(t.timers.size, 0, 'no timer left behind')
   if (stage === 'unmount') continue
   const nodes = t.render(), volta = nodes.find(n => n.type === VOLTA)
-  ok(volta ? volta.props.gratis === null : !nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
+  ok(volta ? volta.props.gratis === null && volta.props.esperando === false : !nodes.some(n => n.props.href?.startsWith('/studio/create?')), 'late trial cannot replace the saved checkout')
   equal(t.launches.length, 0, 'timeout never launches checkout')
   const retry = volta ? { props: { onClick: volta.props.continuar } } : nodes.find(n => n.props.children === 'Try secure checkout again →')
   equal(Boolean(volta), !antiga, 'only the ordinary return changes screen'); ok(retry, 'manual retry appears after a stalled ' + stage)

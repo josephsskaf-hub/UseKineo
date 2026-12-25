@@ -7,7 +7,7 @@ import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import type { TamanhoDoFilme } from '@/lib/contaDeFilmes'
 import { CARD_ENTRY_DRAFT_KEY } from '@/lib/growth/cardEntryResumeDraft'
 import { lerProximoFilme2512, proximoFilmeCopy, type ProximoFilme } from '@/lib/growth/segundoFilme2512'
-import { MARCA_DO_PROXIMO_FILME } from '@/lib/growth/voltaDosPlanos2512'
+import { MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512 } from '@/lib/growth/voltaDosPlanos2512'
 
 export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: TamanhoDoFilme) => void }) {
   const dono = useAccountActor()
@@ -16,7 +16,7 @@ export default function ProximoFilmeNosPlanos({ aoLer }: { aoLer: (tamanho: Tama
   const avisa = useRef(aoLer)
   useEffect(() => {
     let lido: ProximoFilme | null = null
-    try { lido = lerProximoFilme2512(window.location.search, sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), dono ?? null); if (lido) sessionStorage.setItem(MARCA_DO_PROXIMO_FILME, String(Date.now())) } catch { /* sem armazenamento: a página de sempre */ }
+    try { lido = lerProximoFilme2512(window.location.search, sessionStorage.getItem(CARD_ENTRY_DRAFT_KEY), Date.now(), dono ?? null); if (lido && dono) sessionStorage.setItem(MARCA_DO_PROXIMO_FILME, marcaDoProximoFilme2512(Date.now(), dono)); else sessionStorage.removeItem(MARCA_DO_PROXIMO_FILME) } catch { /* sem armazenamento: a página de sempre */ }
     setFilme(lido)
     if (lido?.tamanho) avisa.current(lido.tamanho)
   }, [dono])

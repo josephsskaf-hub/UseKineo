@@ -22,7 +22,7 @@ function check(overrides = {}) {
     react: answered({ resolved: false, reason: null }, { resolved: true, reason: 'no_trial' }),
     'next/navigation': { useSearchParams: () => new URLSearchParams(query), usePathname: () => '/checkout/cancelled', useRouter: () => ({ push() {}, refresh() {} }) },
     'next/link': { __esModule: true, default: p => h('a', { href: p.href }, p.children) },
-    '@/components/pricing/usePrimeiroMes': { usePrimeiroMes: () => open },
+    '@/components/pricing/usePrimeiroMes': { useOfertasDaVolta: () => ({ primeiroMes: open, anual: null, parceiro: false, estado: 'lido' }) },
     '@/components/Studio50OfferBanner': none, '@/components/Offer290RescueCard': none, '@/components/kidsCartoon/CartoonCheckoutBack': none, '@/components/checkout/PerguntaSaidaCheckout': none, './CheckoutCancelObjectionTelemetry': none, './StarterRetryTerms': none,
     '@/components/checkout/SavedPlanActions': { __esModule: true, default: () => null, shouldPrioritizeSavedPlan: () => false, useSavedPlanRelease: () => false },
     '@/components/studio/useEpisodeReturn': { useEpisodeReturn: () => ({ resolved: true }) }, '@/lib/checkoutTelemetry': { useCheckoutLaunch: () => ({ pending: null, error: null, launch: async () => true }) },
@@ -78,7 +78,7 @@ check()
 const mutants = [
   ['smaller plan at list price', BACK, 'primeiroMesAberto ? primeiroMesDe(cheaperTier) : null', 'null'],
   ['saved plan at list price', BACK, "primeiroMesAberto && billing === 'monthly' && !promo", 'false && !promo'],
-  ['offer without the server', BACK, 'const primeiroMesAberto = usePrimeiroMes()', 'const primeiroMesAberto = true'],
+  ['offer without the server', BACK, 'const primeiroMesAberto = ofertas.primeiroMes', 'const primeiroMesAberto = true'],
   ['two offers at once', BACK, "&& !promo && !intro && !cardTrial && !isAutopilotReturn", ''],
   ['drawing plans keep the full price', DIALOG, 'currency ? firstMonth ? <>{plan.firstMonth}', 'currency ? false ? <>{plan.firstMonth}'],
   ['button says another price', DIALOG, "firstMonth ? current.firstMonth + '/' + t.firstMonth : ", ''],

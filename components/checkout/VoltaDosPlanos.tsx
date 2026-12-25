@@ -20,8 +20,10 @@ import './voltaDosPlanos.css'
 
 export interface VoltaDosPlanosProps {
   tier: string; plano: string; creditos: number; anual: boolean
-  /** O que a cobrança pede hoje e, se houver primeiro mês com desconto, o preço dos meses seguintes. */
-  hoje: string; depois: string | null
+  /** O servidor ainda não disse as ofertas da conta nem se o filme grátis está de pé: nada na tela que possa mudar depois. */
+  esperando: boolean
+  /** O que a cobrança pede hoje (null = o servidor não respondeu: sem número) e, se houver primeiro mês com desconto, o preço dos meses seguintes. */
+  hoje: string | null; depois: string | null; oferta: string
   dono: string | null
   /** A conta ainda tem o filme grátis: ele vem antes do plano. */
   gratis: { href: string; clicou: () => void } | null
@@ -39,14 +41,16 @@ export default function VoltaDosPlanos(p: VoltaDosPlanosProps) {
     setFilme(lido)
   }, [p.dono])
   useEffect(() => {
-    if (avisou.current) return
+    if (p.esperando || avisou.current) return
     avisou.current = true
-    void trackEvent(VOLTA_DOS_PLANOS_EVENTO, { tier: p.tier, billing: p.anual ? 'annual' : 'monthly', free_film: gratis, first_month: p.depois !== null })
-  }, [p.tier, p.anual, p.depois, gratis])
+    void trackEvent(VOLTA_DOS_PLANOS_EVENTO, { tier: p.tier, billing: p.anual ? 'annual' : 'monthly', free_film: gratis, offer: p.oferta, has_idea: filme !== null })
+  }, [p.esperando, p.tier, p.anual, p.oferta, gratis, filme])
   const segundos = filme?.tamanho ?? TAMANHO_DE_ENTRADA, filmes = filmesPorTamanho(p.creditos, segundos)
   const comprar = <button type="button" className={gratis ? 'vp-calmo' : 'vp-botao'} data-kineo="volta-continuar" disabled={p.ocupado} aria-busy={p.ocupado || undefined} onClick={p.continuar}>{p.ocupado ? c.abrindo : c.ir.replace('{p}', p.plano)}</button>
+  const topo = <header className="vp-topo"><Link href="/" aria-label="Kineo"><KineoBrandIcon size={28} />Kineo</Link></header>
+  if (p.esperando) return <main className="pc vp" data-kineo="volta-dos-planos" data-volta="esperando" aria-busy="true">{topo}</main>
   return <main className="pc vp" data-kineo="volta-dos-planos" data-volta={gratis ? 'gratis' : filme ? 'ideia' : 'plano'}>
-    <header className="vp-topo"><Link href="/" aria-label="Kineo"><KineoBrandIcon size={28} />Kineo</Link></header>
+    {topo}
     <div className="vp-meio">
       <section className="vp-historia">
         <h1>{gratis ? c.gratis : filme ? c.proximo : c.plano}</h1>
@@ -55,7 +59,7 @@ export default function VoltaDosPlanos(p: VoltaDosPlanosProps) {
       </section>
       <section className="vp-plano" aria-labelledby="vp-nome">
         <h2 id="vp-nome">{p.plano}</h2>
-        <p className="vp-preco"><strong>{p.hoje}</strong> <span>{p.depois ? c.primeiro.replace('{b}', p.depois) : p.anual ? c.ano : c.mes}</span></p>
+        {p.hoje ? <p className="vp-preco"><strong>{p.hoje}</strong> <span>{p.depois ? c.primeiro.replace('{b}', p.depois) : p.anual ? c.ano : c.mes}</span></p> : null}
         <p className="vp-filmes"><b>{filmes}</b> {t(filmes === 1 ? 'film a month' : 'films a month')} <CadaFilme filmes={filmes} segundos={segundos} /></p>
         {comprar}
         {p.erro ? <p className="vp-erro" role="alert">{p.erro}</p> : null}

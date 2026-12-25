@@ -53,11 +53,11 @@ import {
 } from '@/lib/growth/trialBalanceBridge'
 import { decideCheckoutCancelledPrimary } from '@/lib/growth/checkoutCancelledRecovery'
 import { monthlyFirstMonthCoversTier, monthlyFirstMonthMinor } from '@/lib/billing/monthlyFirstMonthOffer'
-import { usePrimeiroMes } from '@/components/pricing/usePrimeiroMes'
+import { useOfertasDaVolta } from '@/components/pricing/usePrimeiroMes'
 import CheckoutCancelObjectionTelemetry from './CheckoutCancelObjectionTelemetry'
 import PerguntaSaidaCheckout from '@/components/checkout/PerguntaSaidaCheckout' // KINEO-ATAQUE-CHECKOUT-3011
 import VoltaDosPlanos from '@/components/checkout/VoltaDosPlanos' // VOLTA-DOS-PLANOS-2512
-import { voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
+import { precoDaVolta2512, voltaSimples2512 } from '@/lib/growth/voltaDosPlanos2512'
 import SavedPlanActions, { shouldPrioritizeSavedPlan, useSavedPlanRelease } from '@/components/checkout/SavedPlanActions'
 import { CHECKOUT_CANCEL_OBJECTION_TARGET_ID } from '@/lib/growth/checkoutCancelObjectionVisibility'
 import { marcarStripeAberta0912 } from '@/lib/growth/umaSuperficie0912' // KINEO-UMA-SUPERFICIE-0912
@@ -203,7 +203,8 @@ function CheckoutCancelledContent() {
       ? money(getIntroPrice(tier, checkoutCurrency, priceRegion))
       : null
   // O 1º mês com desconto que o pagamento vai cobrar: só com o sim do servidor para esta pessoa, e nunca junto de outra oferta que voltou no link.
-  const primeiroMesAberto = usePrimeiroMes()
+  const ofertas = useOfertasDaVolta()
+  const primeiroMesAberto = ofertas.primeiroMes
   const primeiroMesDe = (t: CheckoutTier): string => money(monthlyFirstMonthMinor(getTierPrice(t, checkoutCurrency, priceRegion)))
   const primeiroMes = primeiroMesAberto && billing === 'monthly' && !promo && !intro && !cardTrial && !isAutopilotReturn && monthlyFirstMonthCoversTier(tier)
     ? primeiroMesDe(tier as CheckoutTier)
@@ -445,9 +446,10 @@ function CheckoutCancelledContent() {
 
   // VOLTA-DOS-PLANOS-2512 — a volta comum de quem escolheu um plano tem a cara do site, a ideia da pessoa e uma oferta só. As outras voltas seguem abaixo, como eram.
   if (voltaSimples2512(new URLSearchParams(searchParams.toString()), { autopilot: isAutopilotReturn, episodio: searchParams.has(attemptParam), planoSobMedida: planFitReturn !== null, primeiroMesAntigo: introPrice !== null })) {
-    const primeiro = primeiroMesAberto && billing === 'monthly' && monthlyFirstMonthCoversTier(tier) ? primeiroMesDe(tier as CheckoutTier) : null
+    const preco = ofertas.estado === 'lido' ? precoDaVolta2512({ tier: tier as CheckoutTier, anual: billing === 'annual', region: priceRegion, ofertas }) : null
     return <VoltaDosPlanos tier={tier} plano={planName} creditos={TIER_CREDITS[tier]} anual={billing === 'annual'} dono={actor ?? null}
-      hoje={primeiro ?? (billing === 'annual' && annualPrice ? annualPrice : monthlyPrice)} depois={primeiro ? monthlyPrice : null}
+      esperando={ofertas.estado === 'lendo' || cancelledPrimary === 'checking'} oferta={preco?.oferta ?? 'unknown'}
+      hoje={preco && money(preco.hoje)} depois={preco?.depois ? money(preco.depois) : null}
       gratis={cancelledPrimary === 'first_delivery' ? { href: firstDeliveryHref, clicou: clicouFilmeGratis } : null}
       menor={downshiftAvailable ? { nome: cheaperName, ir: () => startDownshiftCheckout('alternative') } : null}
       ocupado={checkout.pending !== null} erro={checkout.error} continuar={startSavedCheckout} planos={comparePlans + '#plans'} />
