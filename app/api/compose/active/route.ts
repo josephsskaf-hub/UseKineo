@@ -6,6 +6,7 @@ import { CINEMATIC_CLAIM_EVENT, CINEMATIC_CLAIM_PATH } from '@/lib/cinematic/cla
 import { readVerifiedQualityRejection } from '@/lib/cinematic/qualityRejection'
 import { readVerifiedSceneRetryHold } from '@/lib/cinematic/sceneRetry'
 import { activeRenderDuration } from '@/lib/standardDurations'
+import { estaNascendo } from '@/lib/renders/emVoo0912'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KINEO-RESUME-RENDER-2026-08-04 — READ-ONLY probe: "what is the truth about
@@ -316,7 +317,7 @@ export async function GET() {
           : {}
         // `settled` = provider accepted the submission AND the credits were
         // debited. `released` was refunded/closed; `pending`/`done` are still
-        // inside the birth request and resolve within seconds.
+        // inside the birth request (see `starting_at` below).
         if (metadata.status !== 'settled') return false
         const sessionId = typeof row.session_id === 'string' ? row.session_id : ''
         return !(sessionId && composeSessions.has(sessionId))
@@ -342,8 +343,18 @@ export async function GET() {
       console.warn('[compose/active] cinematic claim lookup failed:', cinematicResult.error.message)
     }
 
+    // PAREDE-NASCENDO-2512 — a claim `pending`/`done` já se resolveu em segundos; hoje o servidor leva 46 s na mediana e até 148 s para confirmar o filme. Nesse
+    // intervalo a resposta era 'none', e quem voltava à tela via os planos no meio do próprio filme. O `state` não muda: quem religa um render ou trava um
+    // segundo pedido decide como antes. Só se acrescenta que há um filme começando; quem lê é a parede de planos e a pílula do filme em andamento.
+    const nascendo = cinematicResult.error || !Array.isArray(cinematicResult.data) ? undefined : cinematicResult.data.find((row) => {
+      const em = Date.parse(String(row.created_at ?? ''))
+      return estaNascendo(row, Date.now()) && (!recentVideo || em > recentVideoAt) && !diedAfter(em)
+    })
+    const comecando = nascendo ? { starting_at: nascendo.created_at } : {}
+
     if (recentVideo && typeof recentVideo.video_url === 'string' && recentVideo.video_url) {
       return NextResponse.json({
+        ...comecando,
         state: 'completed',
         video_id: recentVideo.id != null ? String(recentVideo.id) : null,
         video_url: recentVideo.video_url,
@@ -360,7 +371,7 @@ export async function GET() {
       })
     }
 
-    return NextResponse.json({ state: 'none' })
+    return NextResponse.json({ ...comecando, state: 'none' })
   } catch (error: unknown) {
     console.error('[compose/active] unexpected error:', error instanceof Error ? error.message : String(error))
     // Degrade to 'none' — this probe must never create a new dead end.

@@ -3,13 +3,16 @@
 //   · claim de montagem (compose_submission_claim) cujo render_id ainda não virou linha em `videos`;
 //   · claim do filme de cenas (cinematic_submission_claim) com status 'settled' (fornecedor aceitou e o crédito saiu)
 //     que ainda não chegou à montagem (nenhuma claim de montagem com o mesmo generation id);
+//   · PAREDE-NASCENDO-2512: a mesma claim ainda 'pending'/'done', nos primeiros 3 minutos: o pedido entrou e o servidor prepara o filme;
 //   · fora: claim com rejeição de qualidade ou refação de cena pendente (não é render andando), claim cinematográfica
-//     'pending'/'released'/'done', e qualquer geração com generation_stage_error DEPOIS do nascimento da claim
+//     'released' ou parada sem confirmar além desse prazo, e qualquer geração com generation_stage_error DEPOIS do nascimento da claim
 //     (casada pelo generation_id que o evento de estágio carrega).
 // Janela de 15 min, a mesma da sonda: o p80 da espera é 6,3 min e a cauda do Kling 4 passa de 10.
 
 export const JANELA_EM_VOO_MS = 15 * 60 * 1000
 export const MAX_EM_VOO = 5
+/** PAREDE-NASCENDO-2512 — entre o pedido e o aceite do fornecedor (roteiro, imagens, conferência): 46 s na mediana, até 148 s em 14 dias. Passou disto sem confirmar, não é mais um filme começando. */
+export const JANELA_NASCENDO_MS = 3 * 60 * 1000
 
 export interface ClaimLida {
   metadata?: unknown
@@ -37,12 +40,20 @@ function quando(row: ClaimLida): number {
   return typeof row.created_at === 'string' ? Date.parse(row.created_at) : NaN
 }
 
+/** O pedido do filme já entrou e o servidor ainda o prepara. */
+export function estaNascendo(row: ClaimLida, agoraMs: number): boolean {
+  const status = meta(row).status, idade = agoraMs - quando(row)
+  return (status === 'pending' || status === 'done') && Number.isFinite(idade) && idade < JANELA_NASCENDO_MS
+}
+
 export function filmesEmVooDasClaims(input: {
   compose: readonly ClaimLida[]
   cinematic: readonly ClaimLida[]
   falhas: readonly ClaimLida[]
   renderIdsProntos: readonly string[]
+  agoraMs?: number
 }): FilmeEmVooLido[] {
+  const agoraMs = input.agoraMs ?? Date.now()
   const prontos = new Set(input.renderIdsProntos)
   // a falha mais nova de cada geração
   const falhaDe = new Map<string, number>()
@@ -84,7 +95,7 @@ export function filmesEmVooDasClaims(input: {
     if (!id || comMontagem.has(id) || saida.has(id)) continue
     const m = meta(row)
     const t = quando(row)
-    if (m.status !== 'settled' || !Number.isFinite(t)) continue
+    if ((m.status !== 'settled' && !estaNascendo(row, agoraMs)) || !Number.isFinite(t)) continue
     if (morreu(id, t)) continue
     saida.set(id, { id, started_at: new Date(t).toISOString(), stage: 'scenes' })
   }

@@ -2735,7 +2735,7 @@ export default function GenerateClient({
   const [autoWaitTick, setAutoWaitTick] = useState(0)
   // KINEO-STUDIO-FANTASMA-1510 (2) — o "espera 1,5 s e segue sem a guarda" morreu (Tab 15/10: 1 cr, filme a 9, roteiro escrito
   // KINEO-STUDIO-FANTASMA-1510 (2) — mesmo assim). Sem saldo lido, nada começa: a tela diz que está conferindo ou pede para tentar de novo.
-  const paredePerguntaRef = useRef<{ chave: string; conta: string | null; respondida: boolean; filme: ServerActiveRenderProbe | null; saiu: boolean; agiu: boolean } | null>(null) // PAREDE-2212
+  const paredePerguntaRef = useRef<{ chave: string; conta: string | null; respondida: boolean; filme: { state: string; startedAtMs?: number } | null; saiu: boolean; agiu: boolean } | null>(null) // PAREDE-2212
   const [autoanalyzeSaldo, setAutoanalyzeSaldo] = useState<'checando_saldo' | 'saldo_falhou' | null>(null) // KINEO-STUDIO-FANTASMA-1510
   const autoanalyzeSaldoFalhouLoggedRef = useRef(false) // KINEO-STUDIO-FANTASMA-1510
   // KINEO-STUDIO-FANTASMA-1510 (3) — erro do NAVEGADOR com o filme ainda no forno do servidor: aviso honesto em vez de "falhou".
@@ -8144,7 +8144,10 @@ export default function GenerateClient({
   // probe (/api/compose/active — the SAME sources the compose lock uses).
   // Never throws; a failed probe returns null and changes nothing, so this can
   // never introduce a new dead end.
+  // PAREDE-NASCENDO-2512 — o pedido entrou e o servidor ainda prepara o filme (a sonda responde 'none' + starting_at). Só a parede de planos lê isto.
+  const filmeNascendoRef = useRef<{ state: 'rendering'; startedAtMs: number } | null>(null)
   async function refreshServerActiveRender(): Promise<ServerActiveRenderProbe | null> {
+    filmeNascendoRef.current = null
     try {
       // A silent status endpoint must not pin the editor. Keep the prior
       // resumable job until a complete, authoritative response replaces it.
@@ -8178,6 +8181,8 @@ export default function GenerateClient({
       serverProbeDegradedRef.current = data.degraded === true
       if (serverProbeDegradedRef.current) { serverProbeProvesIdleRef.current = false; return null }
       serverProbeProvesIdleRef.current = data.state !== 'rendering'
+      const comecouEmMs = typeof data.starting_at === 'string' ? Date.parse(data.starting_at) : NaN // PAREDE-NASCENDO-2512
+      filmeNascendoRef.current = Number.isFinite(comecouEmMs) ? { state: 'rendering', startedAtMs: comecouEmMs } : null
       let probe: ServerActiveRenderProbe | null = null
       if (data.state === 'rendering') {
         const startedAtMs = Date.parse(typeof data.started_at === 'string' ? data.started_at : '')
@@ -10163,12 +10168,12 @@ export default function GenerateClient({
       // na caixa do Film, um "voltar" atrás da Library, sem gatilho. Quem tocou ou digitou durante a espera não é tirado da página, e
       // abrir os planos por conta própria encerra a pergunta (openOutOfCreditsModal).
       if (paredePerguntaRef.current?.chave !== key) {
-        const nova = { chave: key, conta: currentUserIdRef.current, respondida: false, filme: null as ServerActiveRenderProbe | null, saiu: false, agiu: false }
+        const nova = { chave: key, conta: currentUserIdRef.current, respondida: false, filme: null as { state: string; startedAtMs?: number } | null, saiu: false, agiu: false }
         paredePerguntaRef.current = nova
         setAutoanalyzeSaldo('checando_saldo')
         const agiu = () => { nova.agiu = true }
         for (const gesto of ['pointerdown', 'keydown']) window.addEventListener(gesto, agiu, true)
-        void refreshServerActiveRender().then((filme) => { nova.filme = filme }, () => {}).then(() => {
+        void refreshServerActiveRender().then((filme) => { nova.filme = filme?.state === 'rendering' ? filme : filmeNascendoRef.current ?? filme /* PAREDE-NASCENDO-2512 */ }, () => {}).then(() => {
           for (const gesto of ['pointerdown', 'keydown']) window.removeEventListener(gesto, agiu, true)
           nova.respondida = true
           if (paredePerguntaRef.current === nova) setAutoWaitTick((t) => t + 1)
