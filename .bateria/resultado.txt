@@ -1,0 +1,88 @@
+execucao 51781529591 · tipos success
+
+## RESUMO
+total 112 · verdes 54 · novos 1 · vermelhos nos dois 57 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-nav-item-clicked-2026-09-25.mjs
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-citacoes-client-boundary-2411.mjs
+test-studio-hierarchy-runtime.mjs
+test-trending-1310.mjs
+test-galeria-home-2710.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-agency-appearance.mjs
+test-citacoes-comprador-2011.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-done-workspace.mjs
+test-locale-readiness.mjs
+test-motores-geo-2026-10-06.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-saida-regiao-2026-10-07.mjs
+test-tela-nova-1011.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-home-limpa-1410.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-app-blue-layout.mjs
+test-citacoes-filme-2411.mjs
+test-duas-portas-1310.mjs
+test-five-improvements.mjs
+test-home-clipes-novos-2810.mjs
+test-login-modal-1410.mjs
+test-oferta-3h-0411.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-palco-voltar-1410.mjs
+test-multiformato-2026-09-02.mjs
+test-pais-sem-gratis-1310.mjs
+test-regiao-filme-199-1011.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-temas-iguais-1811.mjs
+test-watch-home-1311.mjs
+test-ads-nota9-2110.mjs
+test-clipes-tres-2026-10-06.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-cartoon-tela-0411.mjs
+test-chegada-texto-shorts-1012.mjs
+test-credit-minutes-ui.mjs
+test-estreia-3110.mjs
+test-google-brand-1012.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-marca-kineo-2026-10-06.mjs
+test-regiao-paga-1011.mjs
+test-studio-cls-painel-1310.mjs
+test-versao-60s-1310.mjs
+test-watch-precos-1311.mjs
+test-decisoes-preco-3110.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-nav-item-clicked-2026-09-25.mjs
+1) constantes do contrato
+2) payload a partir de atributos
+3) trava de duplicata
+4) ouvinte único no documento
+5) componente, layout e fonte única
+6) o sink aceita o evento do navegador
+7) contrato de atributos com o Codex
+   contrato: 70 atributo(s) literal(is) conferido(s), 37 dinâmico(s) — 0 é o esperado até o lote do menu do Codex
+nav_item_clicked: 65 ok, 1 falha(s)
+
+x 5i. montado logo depois do <SourceCapture />
