@@ -1,0 +1,295 @@
+execucao 51697889884 · tipos success
+
+## RESUMO
+total 402 · verdes 251 · novos 5 · vermelhos nos dois 146 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-regua-multibloco-calibrada-0912.mjs
+test-scene-planning-1812.mjs
+test-film-style-notice-1712.mjs
+test-multibloco-revisor-0912.mjs
+test-nova-tentativa-gratis-1412.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-resgate-402-2026-09-01.mjs
+test-seedance-sai-1111.mjs
+test-tomada-do-motor-2511.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-estilo-filme-ui-2511.mjs
+test-fim-inteiro-1112.mjs
+test-filme15-rosto-2610.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-h3-turbo-abre-0511.mjs
+test-motores-pausados-2026-09-15.mjs
+test-parceiro-eyebible-1410.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-script-preflight.mjs
+test-sujeito-cadeia-2411.mjs
+test-trilha-15s-1610.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-banco-prova-2710.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-h3-letreiro-0611.mjs
+test-juiz-still-2026-10-06.mjs
+test-library-aba-b-0612.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-narracao-degrau.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-abre-2026-10-06.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-botao-35s-0411.mjs
+test-enche-silencio-2026-09-13.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-decisoes-preco-3110.mjs
+test-cena-com-acao-1112.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-motores-d1-2026-09-01.mjs
+test-repeticao-free15-1011.mjs
+test-revisor-d-1411.mjs
+test-studio-na-moldura-1011.mjs
+test-veo-desligado-1711.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-escritor-monumento-1310.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+test-fim-filmavel-1112.mjs
+test-juiz-still-1410.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-meta95-personagem-2010.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-roteiro-na-lingua-0411.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-filme15-elenco-2610.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-idiomas-15-2026-09-17.mjs
+test-juiz-ficha-2710.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-plano-sem-lugar-2511.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-tela-nova-1011.mjs
+test-varredura-limites-2026-09-23.mjs
+test-fala-para-cliente-2611.mjs
+test-contador-voz-2026-09-28.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-caixa-unica-0411.mjs
+test-frente-0411.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-2010.mjs
+test-moderacao-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-romance-adulto-1310.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-veo-planos-2026-09-29.mjs
+test-ficha-sem-nome-2511.mjs
+test-fala-no-ensaio-2611.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-ideia-1910.mjs
+test-monumento-real-1310.mjs
+test-multiformato-2026-09-02.mjs
+test-desenho-som-2110.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-bebe-que-fala-2010.mjs
+test-clipes-2026-09-29.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-juiz-estados-3010.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-motores-saem-0511.mjs
+test-reserva-h3-0611.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-verbatim-scene-plan.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-gemini-15s-publico-0212.mjs
+test-filme-rapido-1710.mjs
+test-ancora-legenda-1410.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-contrato-classicos-1410.mjs
+test-folha-pagante-0311.mjs
+test-clique-perdido.mjs
+test-escrita-em-objeto-1112.mjs
+test-kids-venda-2010.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-modelos-openai-inventario-1410.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-botao-3110.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-turbo-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: hd#NoFilme is not defined
+test-legenda-e-retomada-1012.mjs
+   FAIL D# débito e preço intocados: nenhuma linha de custo/débito da rota mudou
+
+## AUSENTES
+nenhum
+
+## test-regua-multibloco-calibrada-0912.mjs
+  ok  [m] B1 ensaio em blocos REPROVA 93 palavras em 30 s (fim cortado)
+  ok  [m] B1 ensaio em blocos REPROVA 145 palavras em 45 s (fim cortado)
+  ok  [m] B1 ensaio em blocos REPROVA 195 palavras em 60 s (fim cortado)
+  ok  [m] B2 ensaio em blocos aprova do piso (95 % do alvo) ao teto (82 e 83 em 30 s; 123 e 125 em 45 s; 165 e 167 em 60 s) e reprova 81 em 30 s (o alvo antigo, 28,4 s < 28,5 s)
+  ok  [m] B3 ensaio em blocos reprova uma palavra acima do teto (84 / 126 / 168), também no modo IA
+  ok  [m] B4 ensaio em blocos mede contra o alvo calibrado (expected_words = 123 em 45 s) e reporta o teto
+  ok  [m] B5 ensaio em blocos ainda reprova o roteiro curto demais (60 palavras em 45 s)
+  ok  [m] B6 risco do escalador em blocos = passar do teto (126 em 45 s: sim; 125: não), não a faixa +25 %
+  ok  [m] D1 sem teto, 100 palavras para 81 fica como está (faixa +25 % de sempre)
+  ok  [m] D2 com o teto do filme em blocos (83), 100 palavras são condensadas
+  ok  [m] D3 com teto, quem já cabe (83) não é tocado
+  ok  [m] E1 a rota guarda alvo e teto calibrados só quando a régua em blocos vale
+  ok  [m] E2 a recusa do roteiro literal longo vem depois do débito (estorna) e antes do escritor e do despacho à fal
+  ok  [m] E3 a recusa estorna, solta o claim e responde 422 sem tentar de novo
+  FALHA [m] E4 a recusa usa a régua viva e a mensagem/sugestão da régua (com o preço da duração sugerida)
+  ok  [m] E5 o ensaio de US$ 0 não recusa: reprova no relatório (multiBloco no classicReport)
+  ok  [m] E6 o escritor de cena mira a faixa calibrada em blocos, antes do escritor no lugar
+  ok  [m] E7 o tempo dos planos (parte 1) segue na régua REAL, não no alvo
+  ok  [m] E8 a montagem marca o filme em blocos dentro do composeRate
+  ok  [m] E9 a montagem mira o alvo calibrado com os blocos do claim
+  FALHA [m] E10 a montagem passa o teto ao escalador
+  ok  M mutante pego: montagem sem o teto no escalador
+
+81 ok · 1 falhas · mutantes pegos 24/24
+E4 a recusa usa a régua viva e a mensagem/sugestão da régua (com o preço da duração sugerida)
+
+## test-scene-planning-1812.mjs
+PASS 12 previous-job checks with terminal, malformed, unresponsive and active results
+PASS 75 writer, suggestion and scene tests with reset, timeout, late response and success
+PASS 6 duration restore cases including old 90 s projects
+PASS 8 idea analysis waits with one shared deadline, one network retry and cancellation
+PASS 60 main script and optional shortening cases with real network retry logic
+PASS 241 isolated cases with no render transport
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: navigate
+
+0 !== 1
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-scene-planning-1812.mjs:471:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-film-style-notice-1712.mjs
+evalmachine.<anonymous>:36
+    ...(hd1080NoFilme(duration, trimmed) ? { hd_1080: true } : {}), // KINEO-HD1080-2412
+        ^
+
+ReferenceError: hd1080NoFilme is not defined
+    at evalmachine.<anonymous>:36:9
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-film-style-notice-1712.mjs:47:24
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-multibloco-revisor-0912.mjs
+  ok  [m] 1i o piso do escritor em blocos é o alvo calibrado
+  ok  [m] 1j o prompt recebe a faixa e diz [alvo, teto] e o teto duro; sem ela, a conta de sempre
+  ok  [m] 2a estorno confirmado: "your credits are back"
+  ok  [m] 2b estorno NÃO confirmado: nada de "credits are back", e sim "still being confirmed"
+  FALHA [m] 2c a rota passa o estorno à mensagem e responde 503 quando ele não confirmou (o padrão da casa)
+  ok  [m] 3a1 dentro do teto: o escalador não é chamado de novo
+  ok  [m] 3a2 o GPT devolveu 100 para 81 (teto 83): 2ª passada com alvo menor (81 − 17 = 64) e o texto encurta
+  ok  [m] 3a3 a 2ª passada falhou: fica o texto (a voz acelerada decide), com o erro anotado
+  ok  [m] 3a4 a 2ª passada que alonga é descartada
+  ok  [m] 3a5 a montagem confere o teto DEPOIS do escalador (também quando ele falhou e voltou o texto cru), antes da voz
+  ok  [m] 3b roteiro do modo IA, 93 palavras em 30 s (32,6 s de voz): acelera ×1.119 e o fim NÃO é cortado pela montagem
+  ok  [m] 3b roteiro do modo IA, 93 palavras em 30 s (32,6 s de voz): sem a rede, a montagem cortaria (o defeito)
+  ok  [m] 3b GPT 6 % acima: acelera ×1.063 e o fim NÃO é cortado pela montagem
+  ok  [m] 3b GPT 6 % acima: sem a rede, a montagem cortaria (o defeito)
+  ok  [m] 3b 13 % acima (passa do natural ×1,10): acelera ×1.131 e o fim NÃO é cortado pela montagem
+  ok  [m] 3b 13 % acima (passa do natural ×1,10): sem a rede, a montagem cortaria (o defeito)
+  ok  [m] 3b acima de ×1,10 marca acimaDoNatural (evento) e acelera mesmo assim
+  ok  [m] 3b teto de sanidade ×1,25 (cobreTudo=false vai no evento)
+  ok  [m] 3b voz dentro da imagem: nada muda
+  ok  [m] 3b5 a montagem acelera a voz depois do corretivo e antes do upload/Whisper, também no texto literal (sem claimVerbatim na condição)
+  ok  [m] 3b6 re-síntese do MESMO texto a partir da velocidade atual, só quando encurta. Preserva a voz enviada e o avatar, invalida o cache e registra o evento
+  ok  M mutante pego: escritor sem a porta da rota
+
+47 ok · 1 falhas · mutantes pegos 18/18
+2c a rota passa o estorno à mensagem e responde 503 quando ele não confirmou (o padrão da casa)
+
+## test-nova-tentativa-gratis-1412.mjs
+  morto  conta linha de reserva 0  ← B9  E1  E3  E4 
+  morto  aceita débito não estornado  ← B3  D2  E1  E3 
+  morto  aceita estorno de outra conta  ← B5  E1  E3  E4 
+  morto  não lê o aparelho  ← B2  B10 B12 E1 
+  morto  corrida não devolve a reserva  ← C5  C5b C6  C8 
+  morto  corrida passa  ← C5  C5b C6  C7 
+  morto  conta o próprio débito como outro em voo  ← C1  C3  C5  C17
+  morto  em voo conta débito de outra conta  ← C17 E1  E3  E4 
+  morto  em voo conta débito já estornado  ← C1  C3  C5  C17
+  morto  reserva sem conferir a referência  ← C14 E1  E3  E4 
+  morto  ignora a chave reserva  ← C9  E1  E3  E4 
+  morto  robô lê e passa no servidor  ← B13 B14 E1  E3 
+  morto  rota sem exigir a trava  ← E1  E3  E4  E5 
+  morto  rota não volta a ser candidata  ← E1  E3  E4  E5 
+  morto  rota chama para quem está dentro do teto  ← E1  E3  E4  E5 
+  morto  rota com a referência de débito errada  ← E1  E2  E3  E4 
+  morto  despacho sem a referência do débito  ← E1  E3  E4  E5 
+  morto  despacho sem a reserva nova  ← E1  E3  E4  E5 
+  morto  despacho: a porta paga usa a reserva nova  ← E1  E3  E4  E5 
+  morto  despacho: o robô usa a reserva nova  ← E1  E3  E4  E5 
+  morto  evento fora da lista de servidor  ← E1  E3  E4  E5 
+
+mutantes: 34 de 34 mortos
+
+FALHOU
