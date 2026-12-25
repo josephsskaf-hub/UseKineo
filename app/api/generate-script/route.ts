@@ -41,7 +41,7 @@ import { moderateTopic } from '@/lib/safety/topicModeration' // KINEO-MODERACAO-
 // do filme curto da rota do cinematic aceita (lib/durationByEngine.ts), contado na MESMA régua dela (parseUserScript).
 import { parseUserScript } from '@/lib/scriptParser'
 import { newShortPlan, joinWriterBeats } from '@/lib/cinematic/shortScenePlan'
-import { comTresPartes2512, tresPartesVale2512, melhorDosCandidatos2512, CANDIDATOS_2512, TRES_PARTES_2512_VERSAO } from '@/lib/roteiroTresPartes2512' // KINEO-TRES-PARTES-2512 · KINEO-MEIO-INTEIRO-2512
+import { comTresPartes2512, tresPartesVale2512, melhorDosCandidatos2512, fimAberto2512, CANDIDATOS_2512, TRES_PARTES_2512_VERSAO } from '@/lib/roteiroTresPartes2512' // KINEO-TRES-PARTES-2512 · KINEO-MEIO-INTEIRO-2512
 import { maxWordsForShortFilm, isSeedance15 } from '@/lib/durationByEngine'
 import { isClassicShortEngine, maxWordsCurtoDoMotor, faixaAceitaNoFilmeCurtoDoMotor } from '@/lib/durationByEngine' // [TRAVA 8.2 — vai do fundador 29/09 'vai pra todas as 4'] KINEO-DURACOES-CURTAS-2026-09-29 — o 15 s do Kling 2.5 e do Veo 3.1 nasce na régua do 15 s do Seedance
 import { faixaAceitaNoFilmeCurto } from '@/lib/durationByEngine' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-PONTAS-15S-IDIOMA-2026-09-29
@@ -61,7 +61,7 @@ import { condensarAoTetoNoEscritor0912, type RelatoDoTetoNoEscritor0912 } from '
 import { resolverViaMultiBloco0612 } from '@/lib/cinematic/omniPagante35s0612' // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 — a mesma porta do despacho em blocos
 import { regraDaDataReal } from '@/lib/dataRealDoEscritor' // KINEO-ANO-INVENTADO-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — a data real do pedido + a regra do ano: o escritor nunca inventa "2023"
 import { pessoaInventadaNoRoteiro } from '@/lib/pessoaInventadaNoRoteiro' // KINEO-SEM-PERSONAGEM-INVENTADO-1111 — mede o personagem que o roteiro trouxe e o pedido não tem
-import { finalFracoDoRoteiro, problemaDoFinal, finalTemRespostaConcreta, fimSemResposta, orcamentoDoJuizDoFinal, cabeReescritaDoFinal, FINAL_RESPOSTA_VERSAO, type FinalFraco } from '@/lib/cinematic/finalResposta' // KINEO-FINAL-RESPOSTA-0111 — a última frase do PAYOFF é a revelação concreta do gancho (v5: detector estreito — pergunta/eco do HOOK — + juiz semântico curto que só cobra resposta de gancho que a deve; falha segura)
+import { finalFracoDoRoteiro, ultimaFraseDoRoteiro, problemaDoFinal, finalTemRespostaConcreta, fimSemResposta, orcamentoDoJuizDoFinal, cabeReescritaDoFinal, FINAL_RESPOSTA_VERSAO, type FinalFraco } from '@/lib/cinematic/finalResposta' // KINEO-FINAL-RESPOSTA-0111 — a última frase do PAYOFF é a revelação concreta do gancho (v5: detector estreito — pergunta/eco do HOOK — + juiz semântico curto que só cobra resposta de gancho que a deve; falha segura)
 import { ESCRITOR_CONDENSA_EVENT, prazoDaTerceiraTentativa, temaCondensado, tentaCondensar } from '@/lib/escritorCondensa' // KINEO-ESCRITOR-CONDENSA-1311 — a 3ª tentativa "condensar" antes da recusa no filme curto
 
 // KINEO-OPENAI-HANG-2026-08-05 — this route was the ONLY OpenAI-backed route in
@@ -652,7 +652,7 @@ export async function POST(req: NextRequest) {
     // KINEO-MEIO-INTEIRO-2512 — com 3 partes, a versão que já nasce do tamanho certo vence; fora delas, a única resposta, como sempre
     const melhorVersao2512 = (respostas: ReadonlyArray<{ message?: { content?: string | null } | null } | null | undefined>): string => {
       const textos = respostas.map((r) => r?.message?.content?.trim() ?? '')
-      return tresPartes2512 && faixaK4 ? melhorDosCandidatos2512(textos, { faixa: faixaK4, contar: palavrasDoFilmeCurto, partes: palavrasPorSecao, serve: (t) => !looksLikeModelRefusal(t) && !payoffIsEmpty(t) && !finalFracoDoRoteiro(t) }) : textos[0] ?? ''
+      return tresPartes2512 && faixaK4 ? melhorDosCandidatos2512(textos, { faixa: faixaK4, contar: palavrasDoFilmeCurto, partes: palavrasPorSecao, serve: (t) => !looksLikeModelRefusal(t) && !payoffIsEmpty(t) && !finalFracoDoRoteiro(t), fecha: (t) => !fimAberto2512(ultimaFraseDoRoteiro(t)) }) : textos[0] ?? ''
     }
     let script = melhorVersao2512(completion.choices)
     if (!script) {
@@ -762,7 +762,7 @@ export async function POST(req: NextRequest) {
     const notaDoFilmeCurto = (t: string): number[] => {
       const n = palavrasDoFilmeCurto(t)
       const estrutura = faltaNoFilmeCurto(t).length === 0 && !payoffIsEmpty(t) && (colado.pasted || !finalFracoDoRoteiro(t)) ? 1 : 0 // KINEO-FINAL-RESPOSTA-0111 — entre as duas versões do filme curto, a que revela no fim vence (roteiro colado: o fim é da pessoa)
-      return [estrutura, descricaoDeCena && leuADescricaoEmVozAlta(t, topic) ? 0 : 1, oCinematicAceita(t) ? 1 : 0, n <= tetoFilmeCurto ? 1 : 0, n >= pisoFilmeCurto ? 1 : 0, n <= tetoFilmeCurto ? n : -n] // KINEO-NARRADOR-DESCRICAO-0111 — entre as duas versões, a que não lê a descrição vence (fora da descrição: 1 nas duas, nada muda)
+      return [estrutura, tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(t)) ? 0 : 1 /* KINEO-FIM-FECHADO-2512 — com 3 partes, a versão que conta o que aconteceu vence a que deixa no ar */, descricaoDeCena && leuADescricaoEmVozAlta(t, topic) ? 0 : 1, oCinematicAceita(t) ? 1 : 0, n <= tetoFilmeCurto ? 1 : 0, n >= pisoFilmeCurto ? 1 : 0, n <= tetoFilmeCurto ? n : -n] // KINEO-NARRADOR-DESCRICAO-0111 — entre as duas versões, a que não lê a descrição vence (fora da descrição: 1 nas duas, nada muda)
     }
     const segundaEMelhor = (primeira: string, segunda: string): boolean => {
       const a = notaDoFilmeCurto(primeira), b = notaDoFilmeCurto(segunda)
@@ -788,7 +788,7 @@ export async function POST(req: NextRequest) {
     let limiteDoEscrito0212Ms: number | null = null // KINEO-FALA-15S-GRATIS-0212 volta 3 — só quando a reescrita chamou o modelo: até onde o script_written de sempre segura a resposta (null = o de sempre)
     if (!tentativaDaHistoria) { // KINEO-PRIMEIRO-FILME-2026-10-13: depois da tentativa da história, sem 3ª chamada (teto de 60 s da rota); o fecho determinístico do filme curto segue valendo
     const leuADescricao = (t: string) => descricaoDeCena && leuADescricaoEmVozAlta(t, topic) // KINEO-NARRADOR-DESCRICAO-0111
-    let finalFraco: FinalFraco | null = colado.pasted ? null : finalFracoDoRoteiro(script) // KINEO-FINAL-RESPOSTA-0111 — revisor 01/11 (FINAL_FRACO, "o que a NASA nunca anunciou sobre Marte" sem revelar nada): fim em pergunta ou eco do HOOK entra na MESMA nova tentativa; roteiro colado da pessoa: o fim é dela (fidelidade)
+    let finalFraco: FinalFraco | null = colado.pasted ? null : finalFracoDoRoteiro(script) ?? (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(script)) ? 'sem_resposta' : null) /* KINEO-FIM-FECHADO-2512 */ // KINEO-FINAL-RESPOSTA-0111 — revisor 01/11 (FINAL_FRACO, "o que a NASA nunca anunciou sobre Marte" sem revelar nada): fim em pergunta ou eco do HOOK entra na MESMA nova tentativa; roteiro colado da pessoa: o fim é dela (fidelidade)
     // KINEO-FINAL-RESPOSTA-0111 v5 — o juiz semântico ("o gancho deve uma resposta? o fim a entrega?") só roda no roteiro da IA e só quando NENHUM outro motivo já pede a nova tentativa;
     // só deve-e-não-entrega = a MESMA nova tentativa (história, motivacional, infantil e lista não devem resposta); erro/prazo/JSON inválido = nada muda
     const outroMotivoDeRetry = missing.length > 0 || payoffIsEmpty(script) || curtoParaOAlvo(script) || longoParaOFilmeCurto(script) || leuADescricao(script) || !!finalFraco

@@ -22,7 +22,8 @@ export const tresPartesVale2512 = (p: { segundos: number; engine: unknown; naFai
 /** O que cada parte carrega: a história inteira cabe em 3 momentos, com começo, virada e resposta. */
 export const REGRA_DAS_TRES_PARTES_2512 = `THREE MOMENTS, THREE PICTURES (overrides any section list above): this film has exactly three scenes, so write exactly three sections: HOOK, MICRO REWARD 1, PAYOFF. No MICRO REWARD 2.
 - Each section is ONE moment that a single picture can show: one place, one main action. Never put two events, two places or two different facts in the same section.
-- HOOK: who or what this is about and the problem or question. MICRO REWARD 1: the turn, meaning the one event or fact that changes everything, chosen because the ending needs it. PAYOFF: what happens because of it, or the concrete answer.
+- HOOK: who or what this is about and the problem or question. MICRO REWARD 1: the turn, meaning the one event or fact that changes everything, chosen because the ending needs it. PAYOFF: what happens because of it, or the concrete answer, told as a fact.
+- The PAYOFF closes the story: say what the thing turned out to be, what was found, or what the person did. Never end with someone wondering, hoping, dreaming or about to find out, nor with a question, a hint or a mystery that stays open. When something opens, arrives or is discovered, say what it is.
 - Keep the total word count asked for: use the room to make these three moments clear and concrete with what the idea gives, never for a fourth event and never with an invented name or number.
 - When the idea has more events than fit, keep the beginning, the turn and the ending the customer asked for, and carry a skipped step in a few words inside a sentence. Never change the ending.
 - Each footage cue names what is seen in that one moment.`
@@ -34,15 +35,38 @@ export function orcamentoDasTresPartes2512(faixa: { min: number; max: number } |
   return `\n- Word budget, counted word by word without the footage cues: HOOK ${de} to ${ate}, MICRO REWARD 1 ${de} to ${ate}, PAYOFF ${de} to ${ate}, and ${faixa.min} to ${faixa.max} in total. One sentence per section; use two only when both are very short. Count every section before you answer and rewrite the one that is outside its budget.`
 }
 
+/** Fim que não conta o que aconteceu: a pessoa imagina, espera ou sonha, ou o mistério continua. Medido em 25/12 com a conta da casa: 2 de 12 histórias
+ *  do molde de 3 partes acabavam assim ("she wonders what doors it might unlock"). Só frases certas; na dúvida, o fim vale. Texto sem acento. */
+const FIM_ABERTO = new RegExp([
+  // inglês
+  "\\bwonder(?:s|ed|ing)\\b(?! of\\b)",
+  "\\b(?:what|which|where|who|whether|if)\\b[^.!?]{0,50}\\b(?:might|may|could)\\b[^.!?]{0,20}\\b(?:open|unlock|hide|hold|mean|be|bring|lead|reveal|find|happen)\\b",
+  "\\b(?:eager|determined|ready|hoping|hopes?|sets? out|vows?) to (?:solve|find|learn|discover|uncover|know|understand|unravel|see)\\b",
+  "\\bspark(?:s|ed|ing)? (?:(?:his|her|their|its|our|your) )?(?:curiosity|imagination|wonder)\\b",
+  "\\bcuriosity (?:grows|growing|grew)\\b",
+  "\\b(?:mystery|secret|enigma|question|puzzle)\\b[^.!?]{0,25}\\b(?:remains?|deepens?|continues?|lives on|unsolved|unanswered|unfolds?|lingers?)\\b",
+  "\\bremains? (?:a |an )?(?:mystery|unsolved|unknown|unanswered|secret)\\b",
+  "\\bwho knows\\b", "\\bonly time will tell\\b", "\\bdream(?:s|ed|ing) (?:of|about)\\b",
+  // espanhol, francês, alemão, italiano e português
+  "\\bse pregunta\\b", "\\bpreguntandose\\b", "\\bsonando con\\b", "\\bmisterio (?:continua|sigue|permanece|queda)\\b",
+  "\\bse demande(?:nt)?\\b", "\\brevant (?:de|d')", "\\bmystere (?:reste|demeure|continue)\\b",
+  "\\bfragt sich\\b", "\\btraumt von\\b", "\\b(?:geheimnis|ratsel) bleibt\\b",
+  "\\bsi (?:chiede|domanda)\\b", "\\bsognando\\b", "\\bmistero (?:resta|rimane|continua)\\b",
+  "\\bse pergunta\\b", "\\bsonhando com\\b", "\\bmisterio (?:segue)\\b",
+].join('|'), 'i')
+export const fimAberto2512 = (ultimaFrase: string | null): boolean => FIM_ABERTO.test(String(ultimaFrase ?? '').normalize('NFD').replace(/\p{M}+/gu, '').replace(/[’‘]/g, "'"))
+
 /** O escritor manda 3 versões na mesma chamada: a que cabe sem corte vence. */
 export const CANDIDATOS_2512 = 3
-/** A melhor versão: escrita de verdade > serve (não é recusa, tem resposta no fim) > as 3 partes > mais perto da faixa > a primeira. Vazio só se todas vierem vazias. */
-export function melhorDosCandidatos2512(textos: readonly string[], a: { faixa: { min: number; max: number }; contar: (t: string) => number; partes: (t: string) => ReadonlyArray<{ label: string; words: number }>; serve: (t: string) => boolean }): string {
+/** Quantas palavras fora da faixa ainda valem um fim melhor (a rota do filme aceita até 56; acima disso a fala passa do filme). */
+const FOLGA_DO_FIM_2512 = 4
+/** A melhor versão: escrita de verdade > serve (não é recusa, tem resposta no fim) > as 3 partes > fecha a história, se couber com pouca folga > mais perto da faixa > a primeira. Vazio só se todas vierem vazias. */
+export function melhorDosCandidatos2512(textos: readonly string[], a: { faixa: { min: number; max: number }; contar: (t: string) => number; partes: (t: string) => ReadonlyArray<{ label: string; words: number }>; serve: (t: string) => boolean; fecha?: (t: string) => boolean }): string {
   const nota = (t: string, i: number): number[] => {
-    if (!t) return [0, 0, 0, 0, -i]
+    if (!t) return [0, 0, 0, 0, 0, -i]
     const partes = a.partes(t).filter((s) => s.words > 0).map((s) => s.label).join('|')
     const n = a.contar(t), fora = n < a.faixa.min ? a.faixa.min - n : n > a.faixa.max ? n - a.faixa.max : 0
-    return [1, a.serve(t) ? 1 : 0, partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0, -fora, -i]
+    return [1, a.serve(t) ? 1 : 0, partes === 'HOOK|MICRO REWARD 1|PAYOFF' ? 1 : 0, fora <= FOLGA_DO_FIM_2512 && a.fecha?.(t) !== false ? 1 : 0, -fora, -i]
   }
   const vence = (x: number[], y: number[]): boolean => { for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] > y[k]; return false }
   let melhor = '', dele: number[] | null = null

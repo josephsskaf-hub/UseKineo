@@ -17,6 +17,7 @@ const LONGO52 = r('A shy baker in a quiet old town leaves one warm loaf outside 
 const SEM_MEIO = r('A shy baker in an old town leaves one warm loaf outside her door every single night.', '', 'The key opens the empty shop next door, and the letter says it is hers.')
 const TRES31 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'The key opens the empty shop next door, it is hers.')
 const TRES34 = r('A shy baker leaves one warm loaf outside every night.', 'One cold morning the old basket holds only a small brass key.', 'The key opens the empty shop next door, and it is hers.')
+const ABERTO32 = r('A shy baker leaves one warm loaf outside every night.', 'One morning the basket holds only a small brass key.', 'Holding the key, she wonders what door it might open one day.')
 const QUATRO = 'HOOK: [Pexels: baker] A shy baker leaves one warm loaf outside every night.\nMICRO REWARD 1: [Pexels: basket] One morning the basket is empty.\nMICRO REWARD 2: [Pexels: key] It holds only a small brass key.\nPAYOFF: [Pexels: door] The key opens the empty shop next door.'
 const IDEIA = 'A shy baker leaves one loaf outside every night.'
 
@@ -72,6 +73,7 @@ async function suite(muda = null) {
   const melhor = await p({ medir: GRATIS, primeira: [LONGO39, QUATRO, CABE32] })
   assert.equal(melhor.chamadas[0].n, 3); assert.match(melhor.chamadas[0].system, /THREE MOMENTS/); assert.match(melhor.chamadas[0].system, /HOOK 10 to 11, MICRO REWARD 1 10 to 11, PAYOFF 10 to 11, and 31 to 32 in total/)
   assert.deepEqual([melhor.partes, melhor.palavras, melhor.escrito.short_film_parts, melhor.escrito.medida_da_casa], [TRES, 32, 3, true]); assert.equal(melhor.tipos, 'primeira')
+  const perto = await p({ medir: GRATIS, primeira: [TRES34, CABE32, TRES34] }); assert.deepEqual([perto.palavras, perto.tipos], [32, 'primeira']) // as duas fecham a história: vence a que cabe
   // 3. todas longas, duas vezes: a apara encurta o roteiro INTEIRO, com o meio
   const aparado = await p({ medir: GRATIS, primeira: [LONGO39, LONGO39, LONGO39], apara: CABE32 })
   assert.deepEqual([aparado.partes, aparado.palavras], [TRES, 32]); assert.match(aparado.tipos, /^primeira,segunda,apara/); assert.match(aparado.chamadas.at(-1).ultimo, /MICRO REWARD 1: 13 words now/)
@@ -112,9 +114,27 @@ async function suite(muda = null) {
   const nomes = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], muitas = r(nomes.map((x) => x + ' bakers walked home.').join(' '), nomes.slice(1).map((x) => x + ' keys fell down.').join(' '), 'The shop was hers.')
   const rapido = F.fitShortFilmScript(muitas, { countWords: conta, maxWords: 40, minWords: 20, hardMaxWords: 40, guardaMeio: true })
   assert.ok(rapido.words >= 20 && rapido.words <= 40, 'fora da faixa: ' + rapido.words); assert.equal(rapido.overCeiling, false); assert.match(rapido.script, /MICRO REWARD 1: .*keys fell down/)
+
+  // 12. KINEO-FIM-FECHADO-2512: entre as versões inteiras, vence a que conta o que aconteceu, mesmo com duas palavras a mais; se nenhuma conta, pede de novo e a fechada vence
+  const fecha = await p({ medir: GRATIS, primeira: [ABERTO32, TRES34, ABERTO32], apara: CABE32 }); assert.match(fecha.script, /and it is hers/)
+  const deNovo = await p({ medir: GRATIS, primeira: [ABERTO32, ABERTO32, ABERTO32], segunda: [TRES31, TRES31, TRES31] }); assert.match(deNovo.tipos, /^primeira,segunda/); assert.match(deNovo.script, /it is hers/); assert.match(deNovo.chamadas[1].ultimo, /LAST sentence of the PAYOFF must be the concrete answer/)
+  const teimoso = await p({ medir: GRATIS, primeira: [ABERTO32, ABERTO32, ABERTO32] }); assert.equal(teimoso.status, 200); assert.equal(teimoso.partes, TRES)
+  assert.match(melhor.chamadas[0].system, /The PAYOFF closes the story/)
+  const P2 = createOfflineLoader({ source: (rel, src) => (muda && rel === muda[0] ? src.split(muda[1]).join(muda[2]) : src) })('@/' + PARTES)
+  for (const aberto of ['Holding the key, she wonders what doors it might unlock.', 'They jot down the notes, eager to solve the enigma.', 'She wonders.', 'The mystery of the lake remains.', 'Con la mappa in mano, il pescatore sorride, sognando un’avventura.', 'La niña se pregunta quién la escribió.', 'Il se demande où mène la porte.', 'Er fragt sich, wer es war.', 'Das Rätsel bleibt.', 'A velha se pergunta quem era.', 'Who knows.'])
+    assert.equal(P2.fimAberto2512(aberto), true, 'fim aberto passou: ' + aberto)
+  for (const fechado of ['The baker unlocks a door, discovering a secret bakery.', "It's a song from the future, yet unreleased today.", 'The driver learns they share the same dream of a sunny escape.', 'Le ronronnement peut aussi aider à réduire le stress chez les humains.', 'It shows the wonders of the deep.', 'They decide to walk home together.', 'If you listen closely, you could hear the ice crack.', 'Archaeologists found honey in ancient tombs, still safe to eat today.', 'Deshalb fühlt sich die Welt nach dem Schneefall so ruhig an.', '', null])
+    assert.equal(P2.fimAberto2512(fechado), false, 'fim fechado recusado: ' + fechado)
 }
 await suite()
 const MUTANTES = [
+  [PARTES, 'fora <= FOLGA_DO_FIM_2512 && a.fecha?.(t) !== false ? 1 : 0', '1'],
+  [PARTES, 'const FOLGA_DO_FIM_2512 = 4', 'const FOLGA_DO_FIM_2512 = 0'],
+  [PARTES, '"\\\\bwonder(?:s|ed|ing)\\\\b(?! of\\\\b)",', ''],
+  [PARTES, ".normalize('NFD')", ''],
+  [ROTA, " ?? (tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(script)) ? 'sem_resposta' : null)", ''],
+  [ROTA, 'tresPartes2512 && fimAberto2512(ultimaFraseDoRoteiro(t)) ? 0 : 1', '1'],
+  [ROTA, ', fecha: (t) => !fimAberto2512(ultimaFraseDoRoteiro(t)) })', ' })'],
   [CORTE, 'lim.meios.every((b) => tiradas[b] === frasesPorBloco[b])', 'false'],
   [CORTE, '.filter((k) => k !== ficaDoMeio)', ''],
   [PARTES, "TRES_PARTES_2512: ModoTresPartes2512 = 'off'", "TRES_PARTES_2512: ModoTresPartes2512 = 'public'"],
