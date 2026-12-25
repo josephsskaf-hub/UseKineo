@@ -3,7 +3,7 @@
 // planos em que ele aparece, pelo kling/v4/reference-to-video (mesmo preço por segundo), levou a 7,3. Mapa: docs/filme-nota-9/OBRA-REFERENCIA-UNICA.md.
 // Puro: escolhe a referência a partir do snapshot de qualidade já pronto; o pedido é montado em lib/kling4Trial.ts (buildKling4ReferenciaUnicaInput).
 import type { FilmQualitySnapshot } from '@/lib/filmComplete/qualityInheritance'
-import { DISTANCIA_2512, menorSemNumero2512 } from '@/lib/cinematic/idadePresa2512'
+import { DISTANCIA_2512, SEM_DEZENA_2512, menorSemNumero2512 } from '@/lib/cinematic/idadePresa2512'
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import { KLING4_REFERENCE_MODEL, kling4TrialClipTotal, type Kling4ReferenciaUnica } from '@/lib/kling4Trial'
 import { mentionsRealPerson } from '@/lib/hollywood/realPeople' // KINEO-DUAS-PESSOAS-CLIENTE-2511 (volta, V2) — a lista de pessoas reais da casa
@@ -169,7 +169,7 @@ const ADULTO_PALAVRA_2511 = new RegExp(SEM_LETRA_ANTES + '(?:man|men|woman|women
   'cientista|engenheiro|engenheira|advogado|advogada|juiz|juíza|padre|freira|monge|aposentado|aposentada|empresário|empresária|prefeito|prefeita|jornalista|bombeiro|bombeira|mecânico|mineiro)' + SEM_LETRA_DEPOIS, 'iu')
 const IDADE_ADULTA = '(?:1[89]|[2-9][0-9])'
 // ── 5b. o sinal de MENOR (segunda trava; em todo texto lido) ──
-const POUCOS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|uno|dos|cuatro|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete'
+const POUCOS = SEM_DEZENA_2512 /* "thirty-two years old", "treinta y dos años": a dezena antes faz o adulto */ + '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|uno|dos|cuatro|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete' + ')'
 const MENOS_DE_18 = '(?:1[0-7]|[0-9]|' + POUCOS + ')'
 const MENOR_PALAVRA_2511 = new RegExp(SEM_LETRA_ANTES + '(?:child|children|childhood|kid|kids|kiddo|boy|boys|girl|girls|baby|babies|toddler|toddlers|infant|infants|newborn|teen\\p{L}*|adolescent\\p{L}*|minor|minors|' +
   'underage|juvenile|juveniles|youth|youths|youngster|youngsters|schoolboy|schoolgirl|schoolchild|schoolchildren|schoolkid|pupil|pupils|preteen\\p{L}*|pre-teen\\p{L}*|tween|tweens|son|sons|daughter|daughters|' +
