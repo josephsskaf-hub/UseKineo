@@ -14,6 +14,7 @@ import {
   studioCounts,
   studioCreateVideo,
   studioListVideos,
+  studioRepeatedRequest,
   studioVideoStatus,
   type StudioCtx,
 } from '@/lib/mcp/studioTools'
@@ -133,6 +134,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     counts: () => studioCounts(ctx),
     balance: () => studioBalance(ctx),
     account: () => studioAccount(ctx, UNAVAILABLE_ENGINE_KEYS),
+    replay: (input) => studioRepeatedRequest(ctx, input), // KINEO-CONECTOR-TRAVA-2512
     createVideo: (input, estimate) => studioCreateVideo(ctx, input, estimate),
     videoStatus: (jobId) => studioVideoStatus(ctx, jobId),
     listVideos: (limit) => studioListVideos(ctx, limit),
@@ -144,7 +146,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (trace.method === 'initialize') {
       await recordStudioEvent(STUDIO_INIT_EVENT, ctx.userId, { client: trace.client ?? null, protocol: trace.protocol ?? null, via_anthropic: viaAnthropic })
     } else if (trace.method === 'tools/call') {
-      await recordStudioEvent(STUDIO_TOOL_EVENT, ctx.userId, { tool: trace.tool ?? null, ok: trace.ok ?? false, refused: trace.refused ?? null, credits: trace.credits ?? null, charged: typeof trace.credits === 'number', via_anthropic: viaAnthropic })
+      await recordStudioEvent(STUDIO_TOOL_EVENT, ctx.userId, { tool: trace.tool ?? null, ok: trace.ok ?? false, refused: trace.refused ?? null, credits: trace.credits ?? null, charged: typeof trace.credits === 'number', ...(trace.replayed ? { replayed: true } : {}), via_anthropic: viaAnthropic })
     }
     if (!response) return new NextResponse(null, { status: 202, headers: CORS_HEADERS })
     return reply(response)

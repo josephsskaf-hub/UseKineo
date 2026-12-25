@@ -25,13 +25,14 @@ function world(respond) {
       select() { return query }, eq(k, v) { filters.push([k, v]); return query },
       is(k, v) { filters.push([k, v]); return query }, order() { return query }, limit(n) { max = n; return query },
       maybeSingle() { one = true; return query }, insert(v) { op = 'insert'; payload = v; return query },
-      update(v) { op = 'update'; payload = v; return query },
+      update(v) { op = 'update'; payload = v; return query }, delete() { op = 'delete'; return query },
       then(resolve, reject) { return Promise.resolve().then(() => {
         if (errors.has(table)) return { data: null, error: { message: 'offline lookup failure' } }
         const rows = tables[table]; assert.ok(rows, table)
         const matches = row => filters.every(([k, v]) => row[k] === v)
         if (op === 'insert') { const row = { id: 'row-' + rows.length, created_at: new Date(time).toISOString(), ...payload }; rows.push(row); writes.push({ table, op, row }); return { data: null, error: null } }
         if (op === 'update') { for (const row of rows.filter(matches)) Object.assign(row, payload); writes.push({ table, op, payload }); return { data: null, error: null } }
+        if (op === 'delete') { tables[table] = rows.filter(row => !matches(row)); writes.push({ table, op }); return { data: null, error: null } }
         reads.push({ table, filters }); const found = rows.filter(matches).slice(0, max)
         return { data: one ? found[0] ?? null : found, error: null }
       }).then(resolve, reject) },
@@ -65,7 +66,8 @@ async function createPending(w, impl = tool) {
 }
 await check('503 explicit review creates stopped job without replay or invented charge', async () => {
   const w = world(body => answer(503, review(body))); await createPending(w)
-  assert.deepEqual(w.writes.map(w => w.table), ['mcp_studio_jobs'])
+  // KINEO-CONECTOR-TRAVA-2512: the row is reserved before the dispatch and completed with the answer. Nothing else is written.
+  assert.deepEqual(w.writes.map(w => w.op + ' ' + w.table), ['insert mcp_studio_jobs', 'update mcp_studio_jobs'])
 })
 await check('repeated status and same idempotency key never dispatch again', async () => {
   const w = world(body => answer(503, review(body))), job = await createPending(w)
