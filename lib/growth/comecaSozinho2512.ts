@@ -9,8 +9,8 @@
 // Puro: sem React, sem rede. Guardião: scripts/test-comeca-sozinho-2512.mjs.
 
 export type ComecaSozinhoModo = 'on' | 'off'
-/** 'off' = a tela de hoje, byte a byte: nada começa sem o clique e o texto não muda. */
-export const COMECA_SOZINHO_2512: ComecaSozinhoModo = 'off'
+/** Ligado em 25/12/2026 pelo Joseph ("Sim 14 dolares por mes liga"), por 30 dias, com teto perto de 10 filmes por mês. 'off' = a tela de antes, byte a byte. */
+export const COMECA_SOZINHO_2512 = 'on' as ComecaSozinhoModo
 export const COMECA_SOZINHO_ESPERA_MS = 90_000
 /** Um por começo. Só números: quantos segundos fora, e se a pessoa já tinha voltado. Nunca o texto. */
 export const COMECA_SOZINHO_EVENTO = 'film_plan_autostarted' as const
