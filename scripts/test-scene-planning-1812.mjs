@@ -33,7 +33,7 @@ assert.ok(lock.includes('generationInFlightRef.current = true'))
 const code = [
   span('const cancelScenePlanning = useCallback','  // Clear the guard once'),
   ...['returnToScriptAfterPlanTimeout','handleApproveVisualDirector','handleRegenerateAllScenes','refreshServerActiveRender','handleWriteFullScript','handleSceneUpdateInDirector','handleApplySuggestion'].map(real),
-  'async function begin(mode) { cancelScenePlanning(); setBrollPlanLoading(true); setBrollPlan(null);',
+  'async function begin(mode) { if (duration === 15 && !semPlano) aiEngine = "kling"; cancelScenePlanning(); setBrollPlanLoading(true); setBrollPlan(null);',
   span("const review = mode === 'creator' && !opts?.completionApproved",'    } catch (err) {'),'}',
   'async function cinematic() {',
   span('const cinematicGenerationId = generationAttemptRef.current ?? newGenerationAttemptId()','const cineUsable ='),
@@ -110,6 +110,9 @@ function world(duration=15) {
     reconnectOrGiveUp:()=>{throw Error('unexpected reconnect')},
     ...mod,...vars,...createOfflineLoader()('lib/standardDurations.ts'),useCallback:f=>f,editorRevisionRef:ref(0),estrelaRef:ref(false),
     isStandaloneHttpUrl:()=>false, DOMException, mode:'creator',authoring:false,
+    // KINEO-FILME-15S-SEM-PLANO-2512 — the automatic 15 s film on the standard engine no longer asks for a plan (checked right below).
+    // The life of a plan at 15 s keeps being exercised on another engine: begin() switches it, unless the case says otherwise.
+    semPlano:false,
     scriptMode:'ai',aiEngine:'seedance',quality:'cinematic_ai',writerVoiceFields:()=>({}),
     ideiaDoRoteiroRef:ref(null),expandBaseRef:ref(null),setPrompt:v=>{state.prompt=v},cleanScriptPreview:v=>v,
     setAuthoring:v=>{state.authoring=v},setAuthoredStillShort(){},setAuthoredScript:v=>{state.authored=v},
@@ -145,6 +148,24 @@ function world(duration=15) {
     detach,emit:key=>listeners.get(key)?.(),listeners,timers}
 }
 const start='cinematic_ai'
+// KINEO-FILME-15S-SEM-PLANO-2512 — no plan request, nothing to wait for, and the dispatch goes out with no plan.
+for (const antes of [false,true]) {
+  const {h,s,requests:r,boundary,events,timers}=world(15)
+  s.semPlano=true
+  let cancelado=0; if(antes) s.scenePlanningRef.current={cancel:()=>{cancelado++}}
+  await h.begin(start)
+  assert.deepEqual([s.phase,s.loading,s.brollPlan,s.scenePlanningRef.current,r.length,timers.size,cancelado],['options',false,null,null,0,0,antes?1:0])
+  assert.ok(!events.some(e=>e[0]==='scene_plan_started'))
+  await h.cinematic()
+  assert.equal(boundary.length,1); assert.equal(boundary[0],null); assert.equal(r.length,0)
+}
+for (const muda of [s=>{s.selectedFootageIds=['clip']},s=>{s.aiEngine='kling'},s=>{s.alvoAnalise=30},s=>{s.mode='creator'}]) {
+  const {h,s,requests:r}=world(15)
+  s.semPlano=true; muda(s)
+  void h.begin(s.mode==='creator'&&muda.toString().includes('creator')?'creator':start); await next()
+  assert.equal(r.length,1,'the plan is still requested: '+muda)
+  assert.equal(r[0].url,'/api/generate-broll-plan')
+}
 for (const seconds of [15,30,35,45,60]) {
   for(const type of ['stalled','body','retry','late','cancel','changed','approve','OK','near','http','offline','invalid']) {
     const {h,s,requests:r,events,failures,tick,boundary,verify}=world(seconds)
@@ -232,7 +253,7 @@ for (const seconds of [15,30,35,45,60]) {
     verify()
   }
 }
-assert.equal(tests,80)
+assert.equal(tests,86)
 console.log('PASS',tests,'bounded scene planning and dispatch guard cases across five durations')
 for(const key of ['stalled','reader','503','error','degraded','malformed','array','badDegraded','active','completed','none','failed']) {
   const {h,s,tick,requests:r,boundary,verify}=world()

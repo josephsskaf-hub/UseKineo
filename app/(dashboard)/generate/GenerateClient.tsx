@@ -151,7 +151,7 @@ import { downloadVideoFile } from '@/lib/videoDownload'
 import { normalizePngForUpload } from '@/lib/ads/uploadFootage' // KINEO-PNG-CINZA-2026-09-28
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import type { BrollPlan } from '@/lib/broll/types'
-import { startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, canKeepFilmAlive, reserveFilmSubmission, type ScenePlanning } from '@/lib/create/scenePlanning'
+import { automaticFilmSkipsPlan, startScenePlanning, scenePlanExpiredMessage, scriptExpiredMessage, renderCheckMessage, readEditorJson, EditorTimeout, canKeepFilmAlive, reserveFilmSubmission, type ScenePlanning } from '@/lib/create/scenePlanning'
 import { activeRenderDuration } from '@/lib/standardDurations'
 // KINEO-TRIAL-SURFACES-2026-08-07 — import de TIPO apenas (apagado no build,
 // nenhum codigo de servidor viaja), mesmo padrao de components/TrialDowngradeModal.
@@ -9804,6 +9804,13 @@ export default function GenerateClient({
       approvedCompletionRef.current = opts?.completionApproved === true // KINEO-ROTEIRO-CURTO-SEM-FALHA-2026-10-22 — arm only after successful fresh analysis
 
       const review = mode === 'creator' && !opts?.completionApproved
+      if (automaticFilmSkipsPlan({ review, mode, engine: aiEngine, seconds: alvoAnalise, clips: selectedFootageIds.length })) {
+        scenePlanningRef.current?.cancel()
+        scenePlanningRef.current = null
+        setBrollPlanLoading(false)
+        setPhase('options')
+        return
+      }
       const attempt = generationAttemptRef.current
       const planning = startScenePlanning({ script: source, niche, duration: alvoAnalise, language }, !review)
       scenePlanningRef.current = planning
