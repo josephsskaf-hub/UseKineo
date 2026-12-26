@@ -1,0 +1,19 @@
+[
+ [
+  "test-troca-sobe-e-desce-2612.mjs",
+  "test-assinante-sobe-2026-10-06.mjs",
+  "test-recarga-assinante-1111.mjs",
+  "test-business-84-2026-10-09.mjs"
+ ],
+ [
+  "test-troca-de-plano-saldo-2612.mjs",
+  "test-troca-de-plano-2026-09-09.mjs",
+  "test-recarga-pagante-0111.mts",
+  "test-anual-2mes-2026-10-08.mjs"
+ ],
+ [
+  "test-salva-cancelamento-3110.mjs",
+  "test-troca-business-2026-10-10.mjs",
+  "test-comprar-creditos-2412.mjs"
+ ]
+]
