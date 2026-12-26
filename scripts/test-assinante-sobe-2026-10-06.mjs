@@ -109,7 +109,7 @@ function problems(over = {}) {
 
   // a rota credita exatamente esse delta e grava exatamente esse preço (senão a tela promete o que a rota não faz)
   const route = src(ROUTE)
-  if (lineCount(route, "const delta = !trialing && currentTier ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(currentTier, regra)) : 0") !== 1) {
+  if (lineCount(route, "creditsFrom: (from) => (!trialing && from ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(from, regra)) : 0),") !== 1) {
     p.push('a rota de troca não credita mais o delta TIER_CREDITS[alvo] − TIER_CREDITS[atual] (a promessa "+N today" ficaria falsa)')
   }
   if (lineCount(route, 'unit_amount: TIER_PRICES[target].usd,') !== 1) p.push('a rota de troca não grava mais TIER_PRICES[alvo].usd (o preço mostrado ficaria falso)')
