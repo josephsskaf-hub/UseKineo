@@ -22,19 +22,22 @@ const MULHER = String.raw`woman|(?:school|cow|flower|news|show)?girl|tomboy|lady
 const HOMEM = String.raw`man|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|(?:great-)?(?:grand|step|god)?(?:son|father)|(?:half-|step)?brother|husband|widower|king|prince|monk`
 
 /** Só a forma fechada conta: um trecho da ficha que é só artigo, adjetivos e QUEM a pessoa é ("a ten-year-old schoolgirl", "her grandson", "tall young woman with…").
- *  Trecho que começa por gesto ("helping her grandfather…") acaba a frase: dali em diante pode ser de outra pessoa. O resto não é prova. */
+ *  Gesto ("helping her grandfather…") ou outra pessoa citada ("beside her grandfather, an elderly man") acaba a leitura: dali em diante pode ser dela. O resto não é prova. */
 const PREPOSICAO = /(?:^|\s)(?:with|without|of|whose|who|whom|that|which|in|on|at|by|for|to|from|next|beside|near|behind|aged)(?=\s|$)/i
 const QUEM_E = new RegExp(String.raw`^(?:(?:an?|the|his|her|their|my|your|our)\s+)?(?:(?!(?:an?|the|his|her|their|my|your|our|and|or|as|not|like)\s)[\p{L}\d-]+\s+){0,5}?(?:(${MULHER})|(${HOMEM}))$`, 'iu')
 const GESTO = /^(?!(?:young|darling|sibling|viking|king)\b)[\p{L}-]+(?:ing|ed|es|ps|ds|ks|ts)\s/iu
+const OUTRA_PESSOA = new RegExp(String.raw`(?<![\p{L}])(?:${MULHER}|${HOMEM}|his|her|their|people|person|child(?:ren)?|baby|friends?|couple|family|parents?|siblings?|twins?)(?![\p{L}])`, 'iu')
 function quemDizAFicha(ficha: string): { mulher: boolean; homem: boolean } {
   const r = { mulher: false, homem: false }
   for (const frase of String(ficha ?? '').split(/[.;:\n]\s*/)) {
-    for (const trecho of frase.split(/,\s*/)) {
-      if (GESTO.test(trecho)) break
+    for (const [n, trecho] of frase.split(/,\s*/).entries()) {
+      if (/^an? (?:[\p{L}-]+ ){1,3}person$/u.test(trecho.trim())) continue // "origin: an American person" é a própria pessoa, sem gênero
+      if (GESTO.test(trecho)) return r
       const corte = PREPOSICAO.exec(trecho), m = QUEM_E.exec((corte ? trecho.slice(0, corte.index) : trecho).trim())
       if (m?.[1]) r.mulher = true
       if (m?.[2]) r.homem = true
-      if (corte && /^\s*(?:whose|who|whom|that|which)/i.test(trecho.slice(corte.index))) break
+      const resto = corte ? trecho.slice(corte.index) : m ? '' : trecho // o que o trecho diz além de quem a pessoa é
+      if (OUTRA_PESSOA.test(resto) || /(?<![\p{L}])\p{Lu}\p{Ll}/u.test(n === 0 && !corte ? '' : resto)) return r
     }
   }
   return r

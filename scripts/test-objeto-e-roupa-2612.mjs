@@ -34,6 +34,9 @@ function prova(g) {
     ['a small child with braids, holding a photograph of a missing brother', null, D20], ['Maria, holding a photograph of her father, a soldier, a tall man', 'woman', MOCA],
     ['Tom, a schoolboy of eight, whose mother and sister work at the mill', 'man', MOCO], ['Tom, eight, son of a widow', 'man', MOCO], ['a tired widow, mother of three boys', null, MOCA],
     ['Maria, exactly as the author wrote; as the request describes: tall young woman with a loose bun, next to an old man', 'woman', MOCA], ['a fisherman in a wool coat, looking for his daughter', null, MOCO],
+    ['Zed, exactly as the author wrote; origin: an American person; as the request describes: tall young woman with a loose bun', null, MOCA],
+    ['Zed, ten years old, carrying a wounded soldier, a tired man', null, D20],     ['Zed, ten years old, beside her grandfather, an elderly man with a cane', null, D20], ['Zed, ten years old, next to Maria, an old woman', null, D20], ['Zed, ten years old, with two friends, a tall boy', null, D20], ['Zed, his grandfather gone, an elderly woman', null, D20], ['Zed, ten years old, with her parents. A tired man', null, D20],
+    ['Zed, a schoolgirl beside her grandfather, an elderly man with a cane', null, MOCA], ['Zed, with short hair, an old man', null, MOCO], ['a woman, a man', null, D20],
     ['Zed, ten years old, helping her grandfather button his coat', null, D20], ['Zed, ten years old, helps her grandfather', null, D20], ['Zed, ten years old, dressed by her mother, a tired woman', null, D20], ['Zed and his father', null, D20], ['Zed, loved by every girl', null, D20], ['Zed, tall, not a man', null, D20],
     ['Zed, a smiling young woman, holding a baby boy', null, MOCA], ['Zed, tall boy', null, MOCO], ['a woman', null, MOCA],
     ['Zed, her grandson, wearing his father’s coat', null, MOCO], ["Zed, her grandson, wearing his father's coat", null, MOCO], ['Noor, his granddaughter, ten years old', null, MOCA], ['Zed, her stepson, tall', null, MOCO], ['Zed, his godmother, sixty', null, MOCA],
@@ -55,7 +58,7 @@ const off = mundo([MOD, "OBJETO_E_ROUPA_2612: ModoObjetoERoupa2612 = 'public'", 
 assert.ok(off.S.frasesDeSuperficie('She lifts a blue glass bottle.').includes(LISA)); assert.ok(/fedoras/.test(off.T[nomeFn]({ nome: 'Ida', tipo: 'humano', origem: 'autor', canonica: 'Ida, a tall young woman' }, epoca).canonica))
 const MUTANTES = [
   [SUP, ' && recipienteComMaterial2612(p)', ' && false'], [SUP, '    EMBALAGEM_DO_MATERIAL_2612, // KINEO-OBJETO-E-ROUPA-2612\n', ''],
-  [MOD, 'if (GESTO.test(trecho)) break', ''], [MOD, 'mulher === homem ? null :', 'mulher === homem ? generoDoNome :'], [MOD, " || generoDoNome === 'woman'", ''], [MOD, 'if (m?.[1]) r.mulher = true', ''], [MOD, 'if (m?.[2]) r.homem = true', ''], [MOD, '(?:school|cow|flower|news|show)?girl', 'girl'],
+  [MOD, 'person$/u.test(trecho.trim())) continue', 'person$/u.test(trecho.trim())) return r'], [MOD, 'if (GESTO.test(trecho)) return r', ''], [MOD, 'OUTRA_PESSOA.test(resto) || ', ''], [MOD, " || /(?<![\\p{L}])\\p{Lu}\\p{Ll}/u.test(n === 0 && !corte ? '' : resto)", ''], [MOD, 'mulher === homem ? null :', 'mulher === homem ? generoDoNome :'], [MOD, " || generoDoNome === 'woman'", ''], [MOD, 'if (m?.[1]) r.mulher = true', ''], [MOD, 'if (m?.[2]) r.homem = true', ''], [MOD, '(?:school|cow|flower|news|show)?girl', 'girl'],
   [MOD, '(?!(?:an?|the|his|her|their|my|your|our|and|or|as|not|like)\\s)', ''], [MOD, '(?:great-)?(?:grand|step|god)?(?:son|father)', '(?:son|father)'],
   [MOD, "quem === 'woman' ? DELE : DELA", 'DELE'], [MOD, String.raw`\s+(?:[a-z-]+\s+){0,2}${'${RECIPIENTE}'}\b|`, String.raw`[^.]*${'${RECIPIENTE}'}\b|`],
 ]
