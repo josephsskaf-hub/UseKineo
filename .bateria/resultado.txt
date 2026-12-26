@@ -1,0 +1,82 @@
+execucao 52027896251 · tipos success · montagem success
+
+## RESUMO
+total 114 · verdes 84 · novos 2 · vermelhos nos dois 28 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-kineo1-filme-desenhado-2026-09-21.mjs
+test-estilo-3d-2612.mjs
+
+## NOS_DOIS
+test-escrita-em-objeto-1112.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-trilha-15s-1610.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-personagens-falam-tela-2511.mjs
+test-visual-contract-2026-09-11.mjs
+test-meta95-personagem-2010.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-monumento-real-1310.mjs
+test-repeticao-free15-1011.mjs
+test-escritor-monumento-1310.mjs
+test-juiz-ficha-2710.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-reserva-do-lugar-0412.mjs
+test-filme15-elenco-2610.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-romance-adulto-1310.mjs
+test-studio-na-moldura-1011.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-h3-palavras-2026-09-15.mjs
+test-juiz-still-2026-10-06.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-filme15-rosto-2610.mjs
+test-s25-nota95-2026-10-06.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-kineo1-filme-desenhado-2026-09-21.mjs
+== (2) o look desenhado nas 16 línguas — lib/cinematic/sceneStyle ==
+== (1) a língua do texto — lib/textLanguage ==
+== (4) still, clipe e gancho no look pedido ==
+== (3) a rota do Kineo 1: desenho = still em toda cena, clipes gerados sempre, banco fora ==
+== (5) o aviso do Studio diz a verdade nova ==
+== (3b) Pixabay: humor e "animation" nunca são o sujeito ==
+
+32 ok · 1 falhas
+  ✗ mutante é pego: "dessin animé" deixa de ser desenho
+
+## test-estilo-3d-2612.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sem alvo único: (jogadorDentroDoJogo2612(t) || (
+
+1 !== 2
+
+    at muda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-3d-2612.mjs:33:58)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-3d-2612.mjs:37:58
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
