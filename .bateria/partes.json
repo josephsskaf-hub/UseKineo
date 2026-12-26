@@ -1,0 +1,39 @@
+[
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs regra",
+  "node scripts/test-credito-por-segundo-2612.mjs banco",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 1/5",
+  "node scripts/test-virada-publicacao-2612.mjs carimbo",
+  "node scripts/test-virada-publicacao-2612.mjs recuperacao",
+  "test-checkout-handoff-1812.mjs"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs custo",
+  "node scripts/test-credito-por-segundo-2612.mjs chamadores",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 2/5",
+  "node scripts/test-virada-publicacao-2612.mjs juntos",
+  "node scripts/test-virada-publicacao-2612.mjs montagem",
+  "test-temporada-telas-2612.mjs"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs leitura",
+  "node scripts/test-credito-por-segundo-2612.mjs gratis",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 3/5",
+  "node scripts/test-virada-publicacao-2612.mjs envio",
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=1/3"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs trilhos",
+  "node scripts/test-credito-por-segundo-2612.mjs telas",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 4/5",
+  "node scripts/test-virada-publicacao-2612.mjs aba",
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=2/3"
+ ],
+ [
+  "node scripts/test-credito-por-segundo-2612.mjs assinatura",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 0",
+  "node scripts/test-credito-por-segundo-2612.mjs pedido 5/5",
+  "node scripts/test-virada-publicacao-2612.mjs boasvindas",
+  "node scripts/test-compra-sem-login-2026-10-06.mjs --credito-por-segundo-2612 --contraprovas=3/3"
+ ]
+]
