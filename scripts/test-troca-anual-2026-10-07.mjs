@@ -536,7 +536,7 @@ function seed(env, o = {}) {
   const tier = o.tier ?? 'starter'
   const currency = o.currency ?? 'usd'
   env.db.T('profiles').push({
-    id: USER, email: o.email ?? CUSTOMER_EMAIL, plan: o.plan ?? tier, is_pro: true, has_paid: true, video_credits: o.credits ?? CREDITS_NOW,
+    id: USER, email: o.email ?? CUSTOMER_EMAIL, plan: o.plan ?? tier, is_pro: true, has_paid: true, video_credits: o.credits ?? CREDITS_NOW, credit_rule: null, // KINEO-CREDITO-POR-SEGUNDO-2612
     stripe_customer_id: CUS, stripe_subscription_id: SUB, paypal_subscription_id: null, cinematic_tokens: tier === 'pro' ? 1 : 0,
     affiliate_id: null, trial_status: null,
   })
@@ -1155,7 +1155,7 @@ const MUTANTS = [
   ['R5 sem o razão (2ª execução relê a Stripe)', { [CORE]: [replaceOnce('  if (ledger) {\n', '  if (false) {\n', 'sem a checagem do razão')] }, 'duasVezes'],
   ['R5 sem o selo (razão perdido não é completado)', { [CORE]: [replaceOnce("  if (interval === 'year' && hasAnnualSwitchStamp(metadata)) {\n", '  if (false) {\n', 'sem o caminho de completar')] }, 'razaoNaoGravou'],
   ['R5 concede sem razão gravado', { [CORE]: [replaceOnce('sem cobrar outra vez.`)\n    return { ledger_written: false, profile_updated: false, credits_granted: false, ...none, warnings }\n  }\n  const patch = profilePatchFor(input)\n', 'sem cobrar outra vez.`)\n  }\n  const patch = profilePatchFor(input)\n', 'segue para a concessão sem razão')] }, 'razaoNaoGravou'],
-  ['R5 retomada concede em dobro (sem compare-and-set)', { [CORE]: [replaceOnce(".update(patch).eq('id', input.userId).eq('video_credits', before).select('id')", ".update(patch).eq('id', input.userId).select('id')", 'retomada sem CAS')] }, 'marcaCaiDepois'],
+  ['R5 retomada concede em dobro (sem compare-and-set)', { [CORE]: [replaceOnce(".update(patch).eq('id', input.userId).eq('video_credits', before), {", ".update(patch).eq('id', input.userId), {", 'retomada sem CAS')] }, 'marcaCaiDepois'],
   ['R5 perfil caído vira concessão perdida', { [CORE]: [replaceOnce('  const pending = record.credits_granted === false\n', '  const pending = false\n', 'sem retomar a cota pendente')] }, 'bancoCaiDepois'],
   ['R5 sem chave de idempotência', { [CORE]: [replaceOnce('    }, { idempotencyKey: annualSwitchIdempotencyKey(subscriptionId, item!.id, annualMinor, nowMs) })\n', '    })\n', 'update sem idempotencyKey')] }, 'simultaneos'],
   ['R6 não-admin passa', { [ROUTE]: [replaceOnce('  if (!user || !isAdminEmail(user.email)) return', '  if (!user) return', 'portão só de login')] }, 'naoAdmin'],

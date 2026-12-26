@@ -16,7 +16,7 @@ check('a regra do helper é a MESMA do grant (card_trial → CARD_TRIAL, trial �
   wh.includes("return isCardTrial ? CARD_TRIAL_GRANT_CREDITS : isTrial ? TRIAL_GRANT_CREDITS : introApplied ? Math.floor(introCreditsRaw) : planCredits")
   && wh.includes("const creditsToGrant = isCardTrial ? CARD_TRIAL_GRANT_CREDITS : isTrial ? TRIAL_GRANT_CREDITS : firstMonthCredits"))
 check('o intro só vale quando intro=1, intro_credits > 0 e ≤ grant do plano (igual ao bloco do grant)', (wh.match(/introCreditsRaw <= planCredits/g) || []).length === 2)
-check('o evento payment_success carrega credits_granted', /currency: session\.currency \?\? 'usd',\n\s*\/\/[^\n]*\n\s*credits_granted: firstPaymentCreditsFromSession\(session\),/.test(wh))
+check('o evento payment_success carrega credits_granted', /currency: session\.currency \?\? 'usd',\n\s*\/\/[^\n]*\n\s*credits_granted: creditosQueEntram,/.test(wh) && wh.includes('const creditosDaSessao = firstPaymentCreditsFromSession(session)') && wh.includes("? creditosNaRegra(creditosDaSessao, 'filme', contaDepoisDaVirada) : creditosDaSessao")) // KINEO-CREDITO-POR-SEGUNDO-2612 — o mesmo número; só a compra por filme numa conta por segundo entra convertida
 
 const rt = read('app/api/admin/live/route.ts')
 console.log('2) o painel não adivinha mais o grant de compra antiga')

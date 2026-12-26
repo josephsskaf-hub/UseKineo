@@ -49,7 +49,7 @@ const src = (over, rel) => (over[rel] !== undefined ? over[rel] : read(rel))
 // ── banco de mentira (o suficiente do PostgREST que a rota e a concessão usam) ──────────────────────────────────────
 function makeDb(seed = {}, hooks = {}) {
   const tables = {}
-  for (const [name, rows] of Object.entries(seed)) tables[name] = new Map(rows.map((r) => [r.id, clone(r)]))
+  for (const [name, rows] of Object.entries(seed)) tables[name] = new Map(rows.map((r) => [r.id, clone(name === 'profiles' ? { credit_rule: null, ...r } : r)])) // KINEO-CREDITO-POR-SEGUNDO-2612 — a coluna existe no banco, vazia na conta de hoje
   return {
     tables,
     row: (name, id) => tables[name]?.get(id) ?? null,
@@ -77,6 +77,7 @@ function makeDb(seed = {}, hooks = {}) {
         insert(row) { q.op = 'insert'; q.row = row; return b },
         update(patch) { q.op = 'update'; q.patch = patch; return b },
         eq(k, v) { q.filters.push([k, v]); return b },
+        is(k, v) { q.filters.push([k, v]); return b },
         maybeSingle() { q.single = true; return Promise.resolve(run()) },
         then(res, rej) { return Promise.resolve(run()).then(res, rej) },
       }

@@ -178,7 +178,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
 
   const lido = {}
   for (const b of BLOCOS) { const r = await pedir(b); igual([r.status, r.body.atrasado, r.headers['Cache-Control']], [200, false, 'private, no-store'], b); lido[b] = puro(r.body.dados) }
-  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
+  igual(lido.dinheiro, { mensal: 42, assinantes: 4, recusados: 1, mensalRecusado: 19, saindo: [{ quem: deSaida.id, plano: 'starter', mensal: 9, fim: em(-3), motivo: 'qualidade', texto: 'Ficou curto.' }], mensalSaindo: 9, duas: [], ultimaVenda: em(3), vendas7: 1 }, 'dinheiro: só cliente que paga agora; casa, plano vencido e cartão recusado fora; quem marcou a saída aparece à parte')
   const { semanas, ...caminhoLido } = lido.caminho
   igual([semanas.length, semanas.reduce((t, s) => t + s.vendas, 0) > 0], [8, true], 'oito semanas completas saem da mesma leitura do caminho')
   igual(caminhoLido, { agora: { contas: 2, filme: 2, oferta: 1, pagamento: 1, depoisDaOferta: 1, pagou: 1 }, antes: { contas: 1, filme: 0, oferta: 0, pagamento: 0, depoisDaOferta: 0, pagou: 1 } }, 'caminho lido do banco')

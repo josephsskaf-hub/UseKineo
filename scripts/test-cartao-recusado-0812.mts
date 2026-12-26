@@ -93,6 +93,7 @@ function nextServerStub() {
 
 type Row = Record<string, any>
 function supabaseStub(tables: Record<string, Row[]>, log: { writes: Array<[string, string, Row]> }) {
+  for (const p of tables.profiles ?? []) p.credit_rule ??= null // KINEO-CREDITO-POR-SEGUNDO-2612 — a coluna existe no banco, vazia na conta de hoje
   const from = (table: string) => {
     const filters: Array<[string, unknown]> = []
     let op: 'select' | 'update' | 'insert' = 'select'
@@ -120,6 +121,7 @@ function supabaseStub(tables: Record<string, Row[]>, log: { writes: Array<[strin
       update: (p: Row) => { op = 'update'; payload = p; return q },
       insert: (p: Row) => { op = 'insert'; payload = p; return q },
       eq: (k: string, v: unknown) => { filters.push([k, v]); return q },
+      is: (k: string, v: unknown) => { filters.push([k, v]); return q },
       limit: (n: number) => { lim = n; return q },
       maybeSingle: async () => { const r = run(); return { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: r.error } },
       single: async () => { const r = run(); return { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: r.error } },

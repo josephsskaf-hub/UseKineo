@@ -133,13 +133,19 @@ function deletedFailures(t) {
 // A fórmula da renovação, como estava em origin/main (10c59ed9). Nenhuma destas
 // linhas pode mudar: o conserto é sobre QUANDO renovar, nunca sobre QUANTO.
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, por dentro da regra da assinatura: sem o carimbo, cotaDaAssinatura devolve o que recebeu.
-const NA_REGRA = (l) => l.replace('const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)', 'const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))')
+// A cota entra na unidade da conta (creditosNaRegra: numa conta de hoje, a mesma), sobre a conta que acabou de ser lida.
+const NA_REGRA = (l) => [
+  ['const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)', 'const renewalCredits = cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))'],
+  ["plan, video_credits')", "plan, video_credits, credit_rule')"], ['const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)', 'renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)'],
+  ['(${renewalCredits} + ${renovacao.carried} carried', '(${cotaNaConta} + ${renovacao.carried} carried'], ['credits_granted: renewalCredits,', 'credits_granted: cotaNaConta,'],
+].reduce((x, [de, para]) => x.replace(de, () => para), l)
 const FORMULA_PINNED = [
   "if (billingReason === 'subscription_create') break",
   "if (billingReason === 'subscription_update') {",
   'const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)',
   "const renewalCinematicTokens = (renewalTier === 'pro' || renewalTier === 'autopilot') ? 1 : 0",
   'const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)',
+  'cotaNaConta = creditosNaRegra(renewalCredits, regraDaAssinatura, regraNaConta)',
   'video_credits: renovacao.balance, // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25',
   'is_pro: true,',
   'plan: renewalTier,',
@@ -179,7 +185,7 @@ function renewalFailures(t) {
   const inserts = [...block.matchAll(insertRe)]
   const updM = /\.update\(\{\s*\n\s*video_credits: renovacao\.balance/.exec(block)
   const upd = updM ? updM.index : -1
-  const renewThrow = block.search(/if \(renewErr \|\| !renewedProfile\?\.id\) \{\s*\n\s*throw new RetryableEntitlementError\(/)
+  const renewThrow = block.search(/if \(renewedProfile\?\.id\) break\n\s*if \(renewErr \|\| volta >= 5\) \{\s*\n\s*throw new RetryableEntitlementError\(/)
   c('C3.5 uma consulta e uma inserção da chave', lookups.length === 1 && inserts.length === 1)
   c('C3.6 a chave é CONSULTADA antes do update de saldo',
     keyDef !== null && lookups.length === 1 && upd > 0 && keyDef.index < lookups[0].index && lookups[0].index < upd)
@@ -331,8 +337,8 @@ const MUTANTS = [
     mutate: (t) => replaceOnce(t, "              console.error('[stripe webhook] renewal grant marker insert failed (credit already applied):', invoice.id, renewalGrantMarkError.code, renewalGrantMarkError.message)",
       "              throw new RetryableEntitlementError(`renewal grant marker insert failed (${invoice.id})`)") },
   { name: 'M9 fórmula muda (a cota vira saldo, some o carry)', target: 'renewal',
-    mutate: (t) => replaceOnce(t, 'const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)',
-      'const renovacao = renewalBalance(0, renewalCredits)') },
+    mutate: (t) => replaceOnce(t, '            renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)\n',
+      '            renovacao = renewalBalance(0, cotaNaConta)\n') },
   { name: 'M10 ramo ignorado perde o evento renewal_ignored_non_access', target: 'renewal',
     mutate: (t) => replaceOnce(t, "            name: 'renewal_ignored_non_access',", "            name: 'renewal_stale_ignored',") },
   { name: 'M11 fatura já concedida segue para o update (break removido)', target: 'renewal',

@@ -286,7 +286,7 @@ const MUTANTES = {
   'bloco indiano mexe no Starter global': { [F.preco]: (t) => t + '\n;(TIER_PRICES as any).starter.usd = 549\n' },
   'webhook sem o ramo indiano': { [F.webhook]: (t) => t.replace('if (skuIn && subscriptionId) {', 'if (false) {') },
   'webhook dá o grant global ao produto indiano': { [F.india]: (t) => t.replace('return INDIA_CREDITS[DODO_INDIA_SKU_TO_TIER[sku]]', 'return [40, 150, 470][DODO_INDIA_SKUS.indexOf(sku)]') },
-  'renovação soma em vez de zerar': { [F.grant]: (t) => t.replace('const after = input.renewal ? input.credits : before + input.credits', 'const after = before + input.credits') },
+  'renovação soma em vez de zerar': { [F.grant]: (t) => t.replace('const after = input.renewal ? credits : before + credits', 'const after = before + credits') },
   'vazamento ganha crédito': { [F.webhook]: (t) => t.replace("if (productMismatch || (billingCountry !== null && billingCountry !== 'IN')) {", 'if (productMismatch) {') },
   'checkout pula a decisão do cadastro': { [F.checkout]: (t) => t.replace('if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)', '') },
   'checkout pula o portão do interruptor': { [F.checkout]: (t) => t.replace('if (!ready.ok) return refuse(ready.reason, null, null, { missing_env: ready.missingEnv })', '').replace('if (!eligible.ok) return refuse(eligible.reason, user.id, signupCountry)', '') },
