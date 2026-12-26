@@ -99,14 +99,16 @@ export async function rodarSombra2512(f: FilmeDaSombra2512, portas: PortasDaSomb
     const medido = (async (u: Parameters<typeof fetch>[0], i?: RequestInit) => {
       semUso++
       const r = await doFetch(u, i), uso = await r.clone().json().then((j: { usage?: { prompt_tokens?: number; completion_tokens?: number } }) => j?.usage, () => undefined)
-      if (typeof uso?.prompt_tokens === 'number' && typeof uso.completion_tokens === 'number') { semUso--; usd += uso.prompt_tokens * PRECO.entrada + uso.completion_tokens * PRECO.saida } // uso pela metade = o custo máximo
+      const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null), entrada = n(uso?.prompt_tokens), saida = n(uso?.completion_tokens)
+      usd += (entrada ?? 0) * PRECO.entrada + (saida ?? 0) * PRECO.saida // cada campo conhecido entra; faltou um, a reserva inteira segue valendo
+      if (entrada !== null && saida !== null) semUso--
       return r
     }) as typeof fetch
     const opts: OpcoesSemanticas = { ...opcoesDoModelo2512('substituto', medido), timeoutMs: SOMBRA_PRAZO_MS_2512, prazoTotalMs: SOMBRA_PRAZO_MS_2512, tentativasExtras: 0, ...(portas.apiKey ? { apiKey: portas.apiKey } : {}) }
     const filme = { ...f, pessoas, planos: f.planos.map((p) => acaoDoPlano(p)) }, nomes = pessoas.map((p) => p.nome)
     const [a, b] = await Promise.all([lerTrechos2512(filme.pedido, nomes, opts), lerOnde2512(filme.planos, nomes, opts)])
     const r = resumirSombra2512(filme, a.lidos, b.perguntas, b.onde)
-    const gravou = await portas.gravar({ ...base, estado: a.lidos || b.onde ? 'lido' : 'falhou', ...r, erro_trecho: a.erro, erro_onde: b.erro, ms_trecho: a.ms, ms_onde: b.ms, usd: Math.round((usd + semUso * (SOMBRA_RESERVA_USD_2512 / 2)) * 1e6) / 1e6 })
+    const gravou = await portas.gravar({ ...base, estado: a.lidos || b.onde ? 'lido' : 'falhou', ...r, erro_trecho: a.erro, erro_onde: b.erro, ms_trecho: a.ms, ms_onde: b.ms, usd: Math.ceil((semUso ? Math.max(SOMBRA_RESERVA_USD_2512, usd) : usd) * 1e6 - 1e-6) / 1e6 /* faltou o uso de uma chamada: a reserva inteira, e nunca menos que o custo conhecido */ })
     return gravou === true ? 'gravou' : 'sem_registro' // a reserva segue contando inteira
   } catch { return 'erro' }
 }
