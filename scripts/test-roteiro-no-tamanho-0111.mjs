@@ -172,6 +172,8 @@ async function postar({ routeSrc = null, libSrc = null, body, gpt }) {
           return { choices: [{ message: { content } }] }
         } } } },
       },
+      // a régua do tamanho não depende de quem escreve: aqui o cliente é um só. O escritor de 30 a 60 s tem o guardião dele (test-escritor-do-filme-2512.mjs)
+      '@/lib/escritorDoFilme2512': { valeLongo2512: () => false, escritorDoFilme2512: (cliente) => ({ cliente, registro: null }) },
       '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } },
       '@/lib/openaiAlert': { looksOpenAiQuotaDead: () => false, looksOpenAiHanging: () => false, alertOpenAiExhausted: async () => {}, openAiAlertKind: () => 'x', ENGINE_CAPACITY_MESSAGE: 'capacity' },
       '@/lib/safety/contentModeration': { moderateContent: async () => ({ ok: true }) },
