@@ -1,0 +1,17 @@
+execucao 51996882651
+== test-credito-conversao-banco-2612.mjs
+VERMELHO
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:46
+  throw new Error('a conta não parou de mudar')
+        ^
+
+Error: "sorteio": a conta não parou de mudar
+    at aviso (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:46:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:118:82
+    at async Promise.all (index 0)
+    at async sorteio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:118:9)
+    at async tudo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:147:89)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-credito-conversao-banco-2612.mjs:150:1
+
+Node.js v24.24.0
