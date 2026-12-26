@@ -72,6 +72,8 @@ export function planSwitchErrorText(error: string): string {
     case 'payment_needs_support':
     case 'currency_needs_support':
     case 'schedule_needs_support': return 'This subscription needs a hand from support to switch — email support@usekineo.com and we do it the same day.'
+    // TROCA-DE-PLANO-SALDO-2612 — a Stripe trocou e a conta não gravou: o mesmo clique termina, sem nova cobrança (rota /api/stripe/change-plan)
+    case 'account_update_pending': return 'Your subscription was switched, but your account has not updated yet. Press the same button again to finish it. You will not be charged twice.'
     default: return 'Could not switch the plan right now. Nothing was changed — please try again.'
   }
 }
