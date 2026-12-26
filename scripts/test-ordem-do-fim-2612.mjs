@@ -2,6 +2,7 @@
 //   A · os filmes medidos.  B · a conta da voz.  C · voz que não acelera (áudio da pessoa).  D · quem não muda.  R · a rota.  M · contraprovas. Rodar: node scripts/test-ordem-do-fim-2612.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const MOD = 'lib/cinematic/ordemDoFim2612.ts', LENTA = 'lib/cinematic/fimInteiroImagemLenta2412.ts', COMPOSE = 'lib/compose.ts', ROTA = 'app/api/compose/route.ts'
 const lf = (t) => t.replace(/\r\n/g, '\n'), muda = (rel, de, para) => ({ rel, de, para }), puro = (x) => JSON.parse(JSON.stringify(x))
@@ -21,6 +22,32 @@ function inteiro(C, clips, voz, nome) {
   // a emenda dentro do bloco continua do mesmo quadro
   cl.forEach((e, i) => { const p = cl[i - 1]; if (p && p.source === e.source) assert.ok(Math.abs(e.trim_start - (p.trim_start + (e.time - p.time) * v(p))) < 0.01, nome + ': a câmera lenta segue do quadro certo') })
   return { s, cl }
+}
+const ts = createRequire(import.meta.url)('typescript'), REGUA = 'lib/cinematic/reguaMultiBloco0912.ts'
+/** Roda as linhas da própria rota: do corretivo antigo até o fim da aceleração, com uma voz simulada. `rende(v)` = quanto a voz mede na velocidade v. */
+async function rota(m, { voz, blocos, duration, rende, cache = null, verbatim = false }) {
+  let t = lf(fs.readFileSync(ROTA, 'utf8')); if (m && m.rel === ROTA) t = troca(t, m)
+  const a = t.indexOf('    let velocidadeDoAudio0912 = explicitSpeed ?? 1.0'), i = t.indexOf('    let realAudioDuration = cachedVoiceover', a), c = t.indexOf('    const scaledWordCount = scaledScript', i), z = t.indexOf('      // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16]', c); assert.ok(a > 0 && i > a && c > i && z > c, 'a rota mudou de lugar')
+  const corpo = t.slice(a, i) + '    let realAudioDuration = cachedVoiceover ? cachedVoiceover.audioDuration : estimateMp3DurationSeconds(audioBuffer)\n' + t.slice(c, z) + '    }\n    return { voz: realAudioDuration, velocidade: velocidadeDoAudio0912, cache: cachedVoiceover }'
+  const O = carrega(MOD, m), G = carrega(REGUA, m), pedidas = [], eventos = []
+  const escopo = { ...O, imagemUtilDoMultiBloco0912: G.imagemUtilDoMultiBloco0912, blocosDe0912: G.blocosDe0912, aceleracaoDaVozNoMultiBloco0912: G.aceleracaoDaVozNoMultiBloco0912, explicitSpeed: undefined, estimateMp3DurationSeconds: (b) => b.s, scaledScript: 'one two three', composeRate: { family: 'classic', wordsPerSecond: 0 }, predictTtsSecondsFromWords: () => 0, duration, DURATION_TOLERANCE_SECONDS: 4, discardedVoiceCache: false, portuguesePilot: false, avatarMode: false, hasUserVoice: false, claimVerbatim: verbatim, VOZ_PISO_EFETIVO: 0.85, personaDaTts1112: 1, vertical: 'x', narrationTier: 'x', language: 'en', generoDoNarrador: null, multiBlocoNaMontagem0912: true, blocosDoClaim0912: blocos, authenticatedUserId: 'u', generateTTS: async (_s, v2) => { pedidas.push(+v2.toFixed(3)); return { length: 1, s: +rende(v2).toFixed(3) } }, writeServerEvent: async (e) => { eventos.push(e); return true }, console: { log() {}, warn() {} } }
+  const js = ts.transpileModule('async function f(cachedVoiceover: any, audioBuffer: any) {\n' + corpo + '\n}\nreturn f', { compilerOptions: { target: 'es2022' } }).outputText
+  const f = new Function(...Object.keys(escopo), js)(...Object.values(escopo))
+  return { ...(await f(cache ? { audioDuration: voz } : null, { length: 1, s: voz })), pedidas, eventos }
+}
+async function provarRota(m) {
+  const b35 = [12, 12, 11], C = carrega(COMPOSE, m)
+  // 42 s em 35 s de blocos: a imagem a 80 % cobre; nem o corretivo antigo nem a regra nova mexem na voz
+  for (const verbatim of [false, true]) { const r = await rota(m, { voz: 42, blocos: b35, duration: 35, rende: (x) => 42 / x, verbatim }); assert.deepEqual(r.pedidas, [], 'a imagem cede antes da voz'); assert.equal(r.voz, 42); inteiro(C, b35, r.voz, 'rota, 42 s') }
+  // 50 s: pede 1,15, mede 47 (encurtou menos que o pedido) e acelera mais uma vez, sempre sobre a velocidade original
+  { const r = await rota(m, { voz: 50, blocos: b35, duration: 35, rende: (x) => (x < 1.17 ? 47 : 50 / x), cache: true }); assert.equal(r.pedidas.length, 2); assert.equal(r.pedidas[0], 1.15); assert.ok(r.pedidas[1] > 1.15 && r.pedidas[1] <= 1.25); assert.equal(r.velocidade.toFixed(3), r.pedidas[1].toFixed(3)); assert.equal(r.cache, null); assert.equal(r.eventos.length, 1); assert.equal(r.eventos[0].metadata.fator, r.pedidas[1]); assert.equal(r.eventos[0].metadata.voz_depois, r.voz)
+    const { cl } = inteiro(C, b35, r.voz, 'rota, 50 s'); assert.ok(cl.filter((e) => e.speed === '50%').reduce((t, e) => t + e.duration * 0.375, 0) <= 2.75) }
+  // encurtou como se pediu: uma volta só; a segunda pior que a primeira: fica a primeira; no teto: para
+  { const r = await rota(m, { voz: 50, blocos: b35, duration: 35, rende: (x) => 50 / x }); assert.deepEqual(r.pedidas, [1.15]) }
+  { const r = await rota(m, { voz: 50, blocos: b35, duration: 35, rende: (x) => (x < 1.17 ? 47 : 49) }); assert.equal(r.voz, 47); assert.equal(r.velocidade, 1.15); assert.equal(r.eventos[0].metadata.fator, 1.15); inteiro(C, b35, 47, 'a segunda não serviu') }
+  { const r = await rota(m, { voz: 70, blocos: b35, duration: 35, rende: (x) => 70 / x }); assert.deepEqual(r.pedidas, [1.25]); inteiro(C, b35, r.voz, 'no teto da voz') }
+  // voz curta: o corretivo antigo continua valendo
+  { const r = await rota(m, { voz: 28, blocos: b35, duration: 35, rende: (x) => 28 / x }); assert.deepEqual(r.pedidas, [0.85]) }
 }
 function provar(m) {
   const C = carrega(COMPOSE, m), O = carrega(MOD, m), L = carrega(LENTA, m)
@@ -42,15 +69,16 @@ function provar(m) {
   assert.ok(off.buildCreatomateSource(filme([15, 15, 15], 64.08)).duration < 64, 'desligada, corta como antes')
   const s = C.buildCreatomateSource(filme([15, 15, 15], 57.666)); assert.ok(L.segundosEmCameraLenta2612(s) > 3); assert.equal(L.segundosEmCameraLenta2612(C.buildCreatomateSource(filme([15, 15], 27))), 0); assert.equal(L.segundosEmCameraLenta2612(null), 0)
 }
-provar()
+provar(); await provarRota()
 const r = lf(fs.readFileSync(ROTA, 'utf8'))
-for (const t of ['const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 }) })', 'const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({', 'tail_slow_seconds: segundosEmCameraLenta2612(source)']) assert.equal(r.split(t).length, 2, t)
+for (const t of ['const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({', 'tail_slow_seconds: segundosEmCameraLenta2612(source)']) assert.equal(r.split(t).length, 2, t)
 const MUTANTES = [
   muda(MOD, "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'", "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'off'"), muda(MOD, 'VOZ_CONFORTO_2612 = 1.15', 'VOZ_CONFORTO_2612 = 1.25'), muda(MOD, 'IMAGEM_MIN_2612 = 0.8', 'IMAGEM_MIN_2612 = 0.95'), muda(MOD, 'CAUDA_LENTA_MAX_2612 = 2.5', 'CAUDA_LENTA_MAX_2612 = 8'), muda(MOD, 'Math.max(VOZ_CONFORTO_2612, comCauda)', 'so'),
   muda(MOD, 'trimStart: r3(t.trimStart + normal * velocidade)', 'trimStart: r3(t.trimStart + normal)'), muda(MOD, '(t.duration * velocidade - resta) / (velocidade - VELOCIDADE_DA_CAUDA_2612)', '(t.duration * velocidade - resta)'),
   muda(LENTA, 'deUmaVez >= VELOCIDADE_MINIMA_2412 - 0.01 || ', ''), muda(LENTA, ' || alvo - cobre > maximo) {', ') {'), muda(LENTA, 'args.caudaLenta === true && cobre < alvo', 'false'), muda(COMPOSE, "const arquivos2612 = clipSeconds", 'const arquivos2612 = null as number[] | null'),
 ]
 const vivos = []
-MUTANTES.forEach((m, i) => { try { provar(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } })
+MUTANTES.push(muda(ROTA, "!(ORDEM_DO_FIM_2612 === 'public' && multiBlocoNaMontagem0912 && realAudioDuration > duration) &&", ''), muda(ROTA, 'if (ordem2612) fator2612 = maisAceleracao2612(', 'if (false) fator2612 = maisAceleracao2612('), muda(ROTA, 'await generateTTS(scaledScript, velocidadeDeAntes2612 * fator,', 'await generateTTS(scaledScript, velocidadeDoAudio0912 * fator,'), muda(ROTA, 'multiBlocoNaMontagem0912 && realAudioDuration > duration)', 'multiBlocoNaMontagem0912)'), muda(MOD, 'a.vozMedida <= limite + 0.05 ? null : ', ''), muda(ROTA, 'fatorUsado2612 = fator\n', '\n'))
+for (const [i, m] of MUTANTES.entries()) { try { provar(m); await provarRota(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
 console.log(`ok: ordem do fim (${REAIS.length} filmes medidos inteiros, ${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
