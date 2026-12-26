@@ -3,7 +3,7 @@
 import { fal } from '@fal-ai/client'
 import { enxugarPausas2212, gravarMp32212, gravarWav2512, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
 import { nivelarVoz2412, volumeDaVozLigado2412 } from '@/lib/audioVolume2412' // KINEO-VOLUME-DA-VOZ-2412
-import { estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
+import { apertoDasPausas2612, estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
 import { writeServerEvent } from '@/lib/serverEvents'
 
@@ -25,7 +25,7 @@ async function gravar(texto: string, voz: string, lingua: unknown): Promise<Pcm2
   if (!url) throw new Error('sem_audio')
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!res.ok) throw new Error(`download_${res.status}`)
-  const pcm = enxugarPausas2212(lerWav2212(Buffer.from(await res.arrayBuffer())))
+  const pcm = enxugarPausas2212(lerWav2212(Buffer.from(await res.arrayBuffer())), 0.5, apertoDasPausas2612(lingua))
   const segundos = pcm.amostras.length / pcm.taxa, letras = texto.replace(/\s/g, '').length
   // Fala cortada ou modelo que desandou: fora de 3 a 40 letras por segundo não é narração (as amostras ficaram entre 9 e 16; chinês e japonês, perto de 5).
   if (!(segundos > 0.5) || letras / segundos > 40 || (segundos > 6 && letras / segundos < 2)) throw new Error('duracao_estranha')
