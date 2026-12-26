@@ -32,8 +32,10 @@ export function guardarParte2(owner: string | null | undefined, parte1: string, 
 // Se havia uma parte 2 presa a este texto, ela passa a acompanhar a versão que virou filme. false = alguma das duas coisas não foi guardada.
 export function guardarTextoInteiro(owner: string | null | undefined, versao: string, draft: GuestFilmDraft): boolean {
   if (!owner || !versao.trim() || draft.text.trim() === versao.trim()) return false
+  // A versão que ela já tinha aceitado foi recusada na voz e encurtada de novo: o texto dela continua sendo o primeiro, não a versão do meio.
+  const primeiro = ler(owner, chaveInteiro), dela = primeiro && semCamera(primeiro.parte1) === semCamera(draft.text) ? primeiro.draft : draft
   // Primeiro o texto dela. Só com ele guardado a parte 2 muda de dono: falhou aqui, a parte 2 fica como estava, e a caixa do Film ainda a abre.
-  if (!validEditorFilmDraft(draft) || !gravar(chaveInteiro, owner, versao, draft)) return false
+  if (!validEditorFilmDraft(draft) || !gravar(chaveInteiro, owner, versao, dela)) return false
   const segunda = parte2DoTexto(owner, draft.text)
   return !segunda || guardarParte2(owner, versao, segunda)
 }

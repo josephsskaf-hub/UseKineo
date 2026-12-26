@@ -367,6 +367,12 @@ checa('D a caixa vazia do Film abre a parte 2 e, sem ela, o texto inteiro', S.in
   caixa.set('kineo:script-part-2:v1', JSON.stringify({ owner: 'c', parte1: 'Old.', draft: d('Old second.'), at: Date.now() }))
   checa('D quem guardou antes desta versão não perde', P.parte2Guardada('c')?.text === 'Old second.' && P.parte2Guardada('d') === null)
   P.esquecerParte2('c', 'Old second.'); checa('D e esquecer também vale para ela', P.parte2Guardada('c') === null)
+  // a versão aceita é recusada na voz medida e encurtada de novo: A vira B, B vira C (e C vira D). Fechar e reabrir devolve A, e a parte 2 acompanha a última
+  { const A = 'The whole long story that Ana wrote.', cam = '\n\n[camera: ' + mod('lib/create/filmCameraPresets.ts').CAMERA_PRESETS[0].prompt + ']'; for (const [nome, B2] of [['', 'Version B.'], [' com câmera', 'Version B.' + cam]]) { const K = 'k' + nome.length
+    P.guardarParte2(K, A, d('Part two.')); P.guardarTextoInteiro(K, 'Version B.', d(A)); P.guardarTextoInteiro(K, 'Version C.', d(B2))
+    checa('D encurtar de novo guarda o texto dela, não a versão do meio' + nome, P.textoInteiroGuardado(K)?.text === A); checa('D e a parte 2 acompanha a última versão' + nome, P.parte2DoFilme(K, 'Version C.')?.text === 'Part two.' && P.parte2DoFilme(K, 'Version B.') === null)
+    P.guardarTextoInteiro(K, 'Version D.', d('Version C.')); checa('D e outra vez' + nome, P.textoInteiroGuardado(K)?.text === A && P.parte2DoFilme(K, 'Version D.')?.text === 'Part two.')
+    P.guardarTextoInteiro(K, 'Other short.', d('Another story.')); checa('D outro texto continua sendo outro' + nome, P.textoInteiroGuardado(K)?.text === 'Another story.') } }
   checa('D sem conta não guarda', P.guardarTextoInteiro(null, 'Short.', d('Long.')) === false)
   Date.now = relogioReal
 }
