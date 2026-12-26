@@ -22,6 +22,7 @@
 // que foram à fal (juizLeuOMesmoTexto); qualquer diferença = a 2ª leitura de sempre. (2) só é refeito o plano cuja acusação de ficha o juiz
 // VERIFICOU (a citação está no texto: "plano N · ficha contradiz …" em defeitos); acusação descartada por ele não refaz nada.
 import type { JuizPlanoVeredito } from '@/lib/juizDoPlano'
+import { temCenaPropria2612 } from '@/lib/cinematic/assuntoNaCena2612'
 import { semFichaDoPlano, trechosDaFichaDoPlano } from '@/lib/cinematic/fichaReprovada1911' // KINEO-FICHA-POR-PLANO-2011
 
 // ═══ KINEO-FICHA-POR-PLANO-2011 [CEO 20/11, (ii); decisão A da medição do descricao_nao_cabe] ════════════════════════════════════════════════════
@@ -168,7 +169,8 @@ export function refazerPlanoDaFicha(args: { prompts: ReadonlyArray<string>; vere
   for (const n of contradiz) {
     const i = n - 1
     if (i < 0 || i >= prompts.length) continue
-    const r = semFichaReprovada(prompts[i], args.pessoaDaIdeia, args.sujeitoDoPedido ?? null)
+    const semOrdem2612 = prompts.map((p) => p.replace(ORDEM_RE, ' ')), s2612 = args.sujeitoDoPedido && temCenaPropria2612(semOrdem2612, i, args.sujeitoDoPedido.sujeito) ? null : args.sujeitoDoPedido ?? null // KINEO-ASSUNTO-NA-CENA-2612 — o assunto já tem a cena dele, e esta mostra outra coisa
+    const r = semFichaReprovada(prompts[i], args.pessoaDaIdeia, s2612)
     prompts[i] = r.prompt
     // KINEO-FICHA-POR-PLANO-2011 — ligado: o plano apontado perde também a sua ficha (cláusula, Identity:/Visible:, elenco nomeado); a pessoa da ideia fica
     const cortado = args.cortarFicha === true && r.acao !== 'ideia' ? semFichaDoPlano(prompts[i]) : prompts[i]

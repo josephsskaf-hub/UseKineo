@@ -7,6 +7,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca'
 import { ehDaPessoa2612 } from '@/lib/cinematic/retratoFiel2612'
+import { mostraOutraCoisa2612, nomesDoAssunto2612 } from '@/lib/cinematic/assuntoNaCena2612'
 import { DO_PEDIDO_2612 } from '@/lib/cinematic/fichaFielChave2612'
 
 export type ModoElencoDaIdeia2612 = 'off' | 'public'
@@ -129,11 +130,10 @@ export function elencoDaIdeia2612<F extends Pick<FichaDePersonagem, 'nome' | 'nu
 
 // ── 5. o assunto adiantado ──
 const ASSUNTO = /\s*Main subject clearly visible in frame:\s*([^.\n]+)\.(?=\s|$)/u
-const nucleoDoAssunto = (x: string) => limpa(x.split(/\s(?:with|in|on|at|of|that|who|from)\s|[,(]/u)[0]).split(' ').pop()?.toLowerCase().replace(/s$/u, '') ?? ''
 /** "Main subject clearly visible in frame: a giant dragon" numa cena em que o dragão ainda não chegou: sai, se alguma outra cena o mostra. Se nenhuma mostra, fica (é o que garante o assunto no filme). */
 export function semAssuntoAdiantado2612(plano: string, todos: readonly string[], modo: ModoElencoDaIdeia2612 = ELENCO_DA_IDEIA_2612): string {
-  const m = modo === 'public' ? ASSUNTO.exec(plano) : null, n = m ? nucleoDoAssunto(m[1]) : ''
-  if (!m || n.length < 3) return plano
-  const mostra = (t: string) => new RegExp('(?<![\\p{L}])' + escapa(n) + '(?:s|es)?(?![\\p{L}])', 'iu').test(t.replace(new RegExp(ASSUNTO.source, 'gu'), ' ').replace(/(?:Identity|consistent design):[^\n]*?\.(?=\s|$)/gu, ' '))
-  return !mostra(plano) && todos.some(mostra) ? plano.replace(ASSUNTO, '').replace(/^\s+/u, '') : plano
+  const m = modo === 'public' ? ASSUNTO.exec(plano) : null, nomes = m ? nomesDoAssunto2612(m[1]) : []
+  if (!m || nomes.length === 0) return plano
+  const mostra = (t: string) => new RegExp('(?<![\\p{L}])(?:' + nomes.map(escapa).join('|') + ')(?:s|es)?(?![\\p{L}])', 'iu').test(t.replace(new RegExp(ASSUNTO.source, 'gu'), ' ').replace(/(?:Identity|consistent design):[^\n]*?\.(?=\s|$)/gu, ' '))
+  return !mostra(plano) && todos.some(mostra) && mostraOutraCoisa2612(plano, m[1]) ? plano.replace(ASSUNTO, '').replace(/^\s+/u, '') : plano
 }
