@@ -55,7 +55,7 @@ function makeDb(seed = {}, hooks = {}) {
     row: (name, id) => tables[name]?.get(id) ?? null,
     from(name) {
       const t = (tables[name] ??= new Map())
-      const q = { op: 'select', filters: [], patch: null, row: null, single: false }
+      const q = { op: 'select', filters: [], lt: [], patch: null, row: null, single: false }
       const run = () => {
         if (hooks.before) { const r = hooks.before(name, q, tables); if (r) return r }
         const match = (row) => q.filters.every(([k, v]) => row[k] === v)
@@ -67,8 +67,9 @@ function makeDb(seed = {}, hooks = {}) {
         if (q.op === 'update') {
           const hit = [...t.values()].filter(match)
           for (const r of hit) Object.assign(r, clone(q.patch))
-          return { data: hit.map((r) => ({ id: r.id })), error: null }
+          return { data: q.single ? (hit[0] ? { id: hit[0].id } : null) : hit.map((r) => ({ id: r.id })), error: null }
         }
+        if (q.op === 'delete') { for (const [id, r] of t) if (match(r) && q.lt.every(([k, v]) => r[k] < v)) t.delete(id); return { data: null, error: null } }
         const hit = [...t.values()].filter(match)
         return { data: q.single ? (hit[0] ? clone(hit[0]) : null) : hit.map(clone), error: null }
       }
@@ -77,7 +78,9 @@ function makeDb(seed = {}, hooks = {}) {
         insert(row) { q.op = 'insert'; q.row = row; return b },
         update(patch) { q.op = 'update'; q.patch = patch; return b },
         eq(k, v) { q.filters.push([k, v]); return b },
-        is(k, v) { q.filters.push([k, v]); return b },
+        is(k, v) { q.filters.push([k, v]); return b }, // TROCA-DE-PLANO-SALDO-2612 — a reserva da troca entra e sai de stripe_events
+        lt(k, v) { q.lt.push([k, v]); return b },
+        delete() { q.op = 'delete'; return b },
         maybeSingle() { q.single = true; return Promise.resolve(run()) },
         then(res, rej) { return Promise.resolve(run()).then(res, rej) },
       }

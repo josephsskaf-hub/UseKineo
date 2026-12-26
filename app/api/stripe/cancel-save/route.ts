@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 import { TIER_PRICES } from '@/lib/checkoutPricing'
-import { cotaNaConta, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { cotaNaConta, creditosDoPlano, creditosNaRegra, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812
 import {
   CANCEL_SUPPORT_EMAIL,
@@ -75,7 +75,8 @@ export async function GET() {
   })
   // KINEO-STUDIO39-OMNI16-0812 — a cota que a tela mostra é a que a renovação dá: o Studio de US$ 59 segue com 470 (mesmo helper do webhook).
   // KINEO-CREDITO-POR-SEGUNDO-2612 — na unidade da conta, como a renovação entra.
-  const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), lerRegraDoCredito(profile?.credit_rule)) : 0
+  const regraDaAssinatura = lerRegraDoCredito(carimbos?.credit_rule), naConta = lerRegraDoCredito(profile?.credit_rule)
+  const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), naConta) : 0
   const credits = creditsStory(profile?.video_credits ?? 0, planQuota)
 
   let lastFilm: { id: string | null; title: string; createdAt: string | null; href: string } | null = null
@@ -115,7 +116,7 @@ export async function GET() {
     cheapest: {
       tier: CHEAPEST_TIER,
       priceUsdMinor: TIER_PRICES[CHEAPEST_TIER].usd,
-      creditsPerMonth: creditosDoPlano(CHEAPEST_TIER, lerRegraDoCredito(carimbos?.credit_rule)),
+      creditsPerMonth: creditosNaRegra(creditosDoPlano(CHEAPEST_TIER, regraDaAssinatura), regraDaAssinatura, naConta),
     },
     lastFilm,
     supportEmail: CANCEL_SUPPORT_EMAIL,

@@ -109,7 +109,7 @@ function problems(over = {}) {
 
   // a rota credita exatamente esse delta e grava exatamente esse preço (senão a tela promete o que a rota não faz)
   const route = src(ROUTE)
-  if (lineCount(route, "creditsFrom: (from) => (!trialing && from ? Math.max(0, creditosDoPlano(target, regra) - creditosDoPlano(from, regra)) : 0),") !== 1) {
+  if (lineCount(route, "const difference = !trialing && from ? Math.max(0, creditosDoPlano(to, soldBy) - creditosDoPlano(from, soldBy)) : 0") !== 1) {
     p.push('a rota de troca não credita mais o delta TIER_CREDITS[alvo] − TIER_CREDITS[atual] (a promessa "+N today" ficaria falsa)')
   }
   if (lineCount(route, 'unit_amount: TIER_PRICES[target].usd,') !== 1) p.push('a rota de troca não grava mais TIER_PRICES[alvo].usd (o preço mostrado ficaria falso)')
@@ -190,7 +190,7 @@ function problems(over = {}) {
   const C = L.SUBSCRIBER_UPGRADE_COPY ?? {}
   const keys = Object.entries(C).filter(([id]) => id !== 'addCredits').map(([, en]) => en)
   if (keys.length !== 7) p.push(`esperava 7 frases novas no SUBSCRIBER_UPGRADE_COPY, achei ${keys.length}`)
-  const errors = ['annual_needs_support', 'paypal_subscription', 'same_plan', 'no_subscription', 'qualquer_outro'].map((code) => S.planSwitchErrorText(code))
+  const errors = ['annual_needs_support', 'paypal_subscription', 'same_plan', 'no_subscription', 'account_update_pending', 'qualquer_outro'].map((code) => S.planSwitchErrorText(code))
   for (const en of [...keys, ...errors]) {
     for (const lang of langs) {
       const v = copy[lang]?.[en]
