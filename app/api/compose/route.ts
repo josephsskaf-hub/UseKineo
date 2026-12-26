@@ -115,6 +115,7 @@ import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-G
 import { seloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212
 import { gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212
 import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-DOS-PERSONAGENS-2511
+import { emendaDaFalaLonga2412, falaLongaCompleta2412, lerMarcaDaFalaLonga2412, palavrasDoFilme2412, type EmendaDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
@@ -863,7 +864,9 @@ export async function POST(req: NextRequest) {
     // da narração, que não toca: sem custo à toa e sem o 502 do upload. (1) O filme pedido falado que sai NARRADO lê a narração sem os rótulos "Nome:".
     // Sem a fala pedida no claim, nada muda (byte a byte).
     const falaPedida2611 = typeof falaPedidaNoClaim2611 === 'function' && falaPedidaNoClaim2611(cinematicBirthClaim?.response)
-    const faladoPrevisto2611 = falaPedida2611 && typeof montagemFalada2511 === 'function' && montagemFalada2511((cinematicBirthClaim?.response?.kling4_trial ?? null) as Record<string, unknown> | null, cinematicBirthClaim?.falModels?.[0]) && clipUrls.filter((u) => typeof u === 'string' && u.trim()).length === 1
+    // KINEO-FALA-LONGA-30-2412 — o filme falado de dois trechos (só a casa): a marca está no claim assinado. Vai pelo mesmo caminho do falado de 15 s: sem narração.
+    const falaLonga2412 = typeof lerMarcaDaFalaLonga2412 === 'function' ? lerMarcaDaFalaLonga2412(cinematicBirthClaim?.response) : null
+    const faladoPrevisto2611 = !!falaLonga2412 || falaPedida2611 && typeof montagemFalada2511 === 'function' && montagemFalada2511((cinematicBirthClaim?.response?.kling4_trial ?? null) as Record<string, unknown> | null, cinematicBirthClaim?.falModels?.[0]) && clipUrls.filter((u) => typeof u === 'string' && u.trim()).length === 1
     if (falaPedida2611 && !faladoPrevisto2611 && typeof semRotulosDaFala2611 === 'function') voiceoverScript = semRotulosDaFala2611(voiceoverScript) || voiceoverScript
     const trialEngine = kling4TrialEngineFromClaim(cinematicBirthClaim?.response)
     if (trialEngine !== null) {
@@ -3722,13 +3725,27 @@ export async function POST(req: NextRequest) {
     // claim, ou com a queda para o Kling 4 = nada disto roda (o filme narrado de hoje).
     const marcadorDaFala2511 = (cinematicBirthClaim?.response?.kling4_trial ?? null) as Record<string, unknown> | null
     const falaMontada2511 = typeof montagemFalada2511 === 'function' && montagemFalada2511(marcadorDaFala2511, cinematicBirthClaim?.falModels?.[0]) && composeClipUrls.filter((u) => typeof u === 'string' && u.trim()).length === 1
-    if (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !falaMontada2511 && !voiceoverUrl) { // KINEO-FALA-PARA-CLIENTE-2611 (4) sem TTS e sem a fala do motor = nada a tocar
+    if (typeof faladoPrevisto2611 !== 'undefined' && faladoPrevisto2611 && !falaMontada2511 && !(typeof falaLonga2412 !== 'undefined' && falaLonga2412) && !voiceoverUrl) { // KINEO-FALA-PARA-CLIENTE-2611 (4) sem TTS e sem a fala do motor = nada a tocar
       return rejectBeforeProviderSubmission(NextResponse.json(cinematicUpstreamDebited && cinematicBirthClaim?.creditCost === creditCostForDuration(quality, true, duration)
         ? { error: 'Voiceover generation failed. No film was assembled; see the credit details below. Your script is kept.', code: 'cinematic_voice_unavailable' }
         : { error: 'Voiceover generation failed. Please try again.' }, { status: 502 }))
     }
     let palavrasDoMotor2511: WhisperWord[] | null = null
     const falasDoMotor2511 = falaMontada2511 ? ((marcadorDaFala2511?.fala_2511 as { falas?: LinhaDeFala2511[][] } | undefined)?.falas ?? []) : []
+    // KINEO-FALA-LONGA-30-2412 — a legenda e a emenda saem do áudio dos DOIS clipes. Faltou um, ou um veio sem a fala escrita: devolve o crédito, nunca um filme pela metade.
+    let falaLongaPronta2412: { palavras: WhisperWord[]; emenda: EmendaDaFalaLonga2412; texto: string } | null = null
+    if (typeof falaLonga2412 !== 'undefined' && falaLonga2412) {
+      const semFala2412 = () => rejectBeforeProviderSubmission(NextResponse.json({ error: 'The characters could not talk in this film, so it was not assembled; see the credit details below. Your script is kept.', code: 'cinematic_dialogue_unverified' }, { status: 502 }))
+      if (composeClipUrls !== clipUrls || !falaLongaCompleta2412(clipUrls, cinematicBirthClaim?.falModels)) return semFala2412()
+      const ouvir2412 = (u: string) => transcribeClipWithTimestampsAndDuration(u).catch(() => ({ words: [] as WhisperWord[], durationSeconds: null as number | null }))
+      const lidos = await Promise.all(clipUrls.map(async (u) => { const l = await ouvir2412(u); return l.words.length ? l : ouvir2412(u) })) // nada ouvido: escuta mais uma vez antes de dizer que o trecho veio mudo
+      const notas = lidos.map((l, k) => ({ ...conferirFala2511(l.words.map((w) => w.word), falaLonga2412.falas[k]), transcrita: l.words.length > 0 }))
+      void writeServerEvent({ name: 'fala_longa_30_2412_conferida', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId, metadata: { generation_id: generationId, versao: falaLonga2412.versao, trechos: notas } }).catch(() => false)
+      if (notas.some((n) => !n.transcrita || n.nota < 0.5)) return semFala2412()
+      const palavras2412 = [lidos[0].words, lidos[1].words] as const, emenda = emendaDaFalaLonga2412({ palavras: palavras2412, segundos: [lidos[0].durationSeconds, lidos[1].durationSeconds] })
+      const texto2412 = falaLonga2412.falas.flat(2).map((l) => l.texto).join(' ')
+      falaLongaPronta2412 = { emenda, texto: texto2412, palavras: marcarFimDeFraseDoRoteiro(palavrasDoFilme2412(palavras2412, emenda), texto2412) } // o bloco da legenda não junta a fala de um com a do outro
+    }
     if (falaMontada2511) {
       const lido = await transcribeClipWithTimestampsAndDuration(composeClipUrls.find((u) => typeof u === 'string' && u.trim())!).catch(() => ({ words: [] as WhisperWord[], durationSeconds: null as number | null }))
       palavrasDoMotor2511 = lido.words.length ? lido.words : null
@@ -3802,6 +3819,7 @@ export async function POST(req: NextRequest) {
           FORCE_WATERMARK_EMAILS.has((user.email ?? '').toLowerCase()),
       }
       // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme FALADO: a legenda vem do Whisper do som do motor (reserva: o texto das falas), e o builder liga a fala do motor
+      if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) composeInputs = { ...composeInputs, whisperWords: falaLongaPronta2412.palavras, voiceoverScript: falaLongaPronta2412.texto, falaDoMotor: true, falaLonga: falaLongaPronta2412.emenda, clipSeconds: null, clipSpeech: null } // KINEO-FALA-LONGA-30-2412
       if (typeof falaMontada2511 !== 'undefined' && falaMontada2511) composeInputs = { ...composeInputs, whisperWords: palavrasDoMotor2511 ?? undefined, voiceoverScript: falasDoMotor2511.flat().map((l) => l.texto).join(' '), falaDoMotor: true }
       source = buildCreatomateSource(composeInputs)
     } catch (err) {
@@ -3819,6 +3837,7 @@ export async function POST(req: NextRequest) {
     // KINEO-FALA-DOS-PERSONAGENS-2511 [revisora 52b12696, A] o filme FALADO: o F1 refazia a legenda com o Whisper da narração TTS (que não toca) e o F3 punha música
     // e efeitos sonoros por cima da fala do motor. Os dois saem: a legenda fica a do builder, feita com as palavras do motor, no tempo da fala; nada por cima.
     if (typeof falaMontada2511 !== 'undefined' && falaMontada2511) faceless15.fases = faceless15.fases.filter(f => f !== 'f1' && f !== 'f3')
+    if (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412) faceless15.fases = [] // KINEO-FALA-LONGA-30-2412 — idem no falado de dois trechos
     const idiomaDeSentido = faceless15.formato
       ? await idiomaDaLegendaDeSentido(language, contaDaCasaExata(user.email), isServiceFinish ? async () => {
           const { data, error } = await composeAdmin.auth.admin.getUserById(authenticatedUserId)
@@ -3831,6 +3850,7 @@ export async function POST(req: NextRequest) {
     // KINEO-FALA-DOS-PERSONAGENS-2511 — no filme falado a legenda é a da fala do motor: as duas reconstruções pela narração (TTS) abaixo não rodam
     const captionSelection = selectOwnTtsCaptionSource({
       source, compose: composeInputs, evidence: falaMontada2511 ? { ...captionEvidence, status: 'not_applicable' } : captionEvidence, build: buildCreatomateSource,
+      ...(typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412 ? { evidence: { ...captionEvidence, status: 'not_applicable' as const } } : {}), // KINEO-FALA-LONGA-30-2412
       decorate: canonical => {
         const relato = aplicarFaceless15(canonical, faceless15, { idiomaDeSentido, whisperWords: null, captionLanguage: language, clipSeconds: composeInputs.clipSeconds, font: captionFontFor(language) })
         if (relato.f1) faceless15Relato.f1 = relato.f1
