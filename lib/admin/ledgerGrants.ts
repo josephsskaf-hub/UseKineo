@@ -14,6 +14,8 @@
 //   · admin_credit_granted       — concessão antiga (jul/2026, antes do botão): `amount` com `status === 'completed'`.
 //   · admin_credits_revoked      — revogação manual: `credits_revoked` SAI do saldo.
 //   · remix_reward_granted       — KINEO-PUBLICAR-GANHAR-3110, cron /api/cron/remix-reward: `credits` quando `granted === true`.
+//   · credit_rule_changed        — KINEO-CREDITO-POR-SEGUNDO-2612, função set_credit_rule_2612 do banco: `after` − `before` (o saldo que a conta já tinha, convertido na compra).
+//   · credit_rule_refund_converted — KINEO-CREDITO-POR-SEGUNDO-2612, gatilho do estorno: `added` (o que o estorno de um filme de antes da compra devolveu a mais).
 // Fora de propósito: admin_br_trial_recredited (o recrédito grava trial_credits_granted, que a equação já soma como
 // "trial" — somar de novo contaria duas vezes) e admin_credits_granted (já é o termo "bônus").
 
@@ -29,6 +31,7 @@ export const LEDGER_GRANT_EVENTS = [
   'admin_credit_granted',
   'admin_credits_revoked',
   'remix_reward_granted', // KINEO-PUBLICAR-GANHAR-3110
+  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO-CREDITO-POR-SEGUNDO-2612
 ] as const
 
 export type LedgerGrantEvent = { user_id: string | null; name: string; created_at?: string | null; metadata?: Record<string, unknown> | null }
@@ -45,6 +48,7 @@ export const LEDGER_GRANT_LABEL: Record<string, string> = {
   admin_credit_granted: 'Admin grant (old)',
   admin_credits_revoked: 'Revoked',
   remix_reward_granted: 'Remix reward', // KINEO-PUBLICAR-GANHAR-3110
+  credit_rule_changed: 'Old balance converted', credit_rule_refund_converted: 'Old refund converted', // KINEO-CREDITO-POR-SEGUNDO-2612
 }
 
 const num = (v: unknown): number => {
@@ -69,6 +73,10 @@ export function ledgerGrantDelta(name: string, md: Record<string, unknown> | nul
       return m.credits_granted === true ? Math.max(0, num(m.credits_delta)) : 0
     case 'admin_credit_granted':
       return m.status === 'completed' ? Math.max(0, num(m.amount)) : 0
+    case 'credit_rule_changed': // KINEO-CREDITO-POR-SEGUNDO-2612
+      return Math.max(0, num(m.after) - num(m.before))
+    case 'credit_rule_refund_converted': // KINEO-CREDITO-POR-SEGUNDO-2612
+      return Math.max(0, num(m.added))
     case 'admin_courtesy_expired':
       return -Math.max(0, num(m.credits_removed))
     case 'admin_credits_revoked':

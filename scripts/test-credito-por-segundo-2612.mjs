@@ -193,6 +193,7 @@ parte('trilhos', async (m, cena) => {
   }
 }, [
   ['o caixa da Dodo abre sem a regra', DODO_CAIXA, '...(tier ? carimboDaRegra(regraDoCredito) : {}),', '', 'chega'],
+  ['o painel do admin não explica o saldo convertido', 'lib/admin/ledgerGrants.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO", 'chega'],
   ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'semCarimbo'],
   ['a compra pela Dodo segue a conta', DODO_AVISO, ", aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })", ' })', 'chega'],
   ['o carimbo da Dodo vale também antes da virada', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
@@ -311,11 +312,11 @@ const cenasDoBanco = {
     await b.saldo(35); await b.como('service_role', `select public.set_credit_rule_2612('${EU}', 'segundo', '{}')`); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 })
   },
   // o crédito que volta: filme cobrado antes da troca e estornado depois devolve o mesmo valor de uso, uma vez; o que foi cobrado na regra nova volta igual
-  volta: async ({ fonte }) => {
+  volta: async ({ fonte, load }) => {
     const b = await postgres(), RF = 'cinematic-1'; await b.roda(fonte(MIGRACAO))
     // sem o filme no meio, 100 créditos virariam 172. Com um filme de 60 s no meio que falha depois, dá no mesmo
     await b.saldo(100); assert.equal(await b.debita(RF, 35), 65); await b.poe('segundo'); assert.equal((await b.conta()).v, convertido(65)); assert.equal(await b.estorna(RF), 35, 'o estorno diz o que foi cobrado'); assert.equal((await b.conta()).v, convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
-    assert.equal(await b.estorna(RF), 0); assert.equal((await b.conta()).v, convertido(65) + 60, 'uma vez só'); assert.deepEqual(await b.registros('credit_rule_refund_converted'), [{ billing_reference: RF, refunded: 35, added: 25 }])
+    assert.equal(await b.estorna(RF), 0); assert.equal((await b.conta()).v, convertido(65) + 60, 'uma vez só'); assert.deepEqual(await b.registros('credit_rule_refund_converted'), [{ billing_reference: RF, refunded: 35, added: 25 }]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica')
     // cobrado depois da troca: volta o que saiu
     const v = (await b.conta()).v; await b.debita('cinematic-2', 60); assert.equal(await b.estorna('cinematic-2'), 60); assert.equal((await b.conta()).v, v)
     // filme encurtado antes da troca: 60 s cobrados a 35, entregue de 35 s a 21, 14 de volta na hora. Falhou depois da troca: voltam os 21 que faltavam, a 36

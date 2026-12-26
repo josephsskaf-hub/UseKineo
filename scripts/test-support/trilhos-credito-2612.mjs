@@ -83,6 +83,7 @@ export const cenasDosTrilhos = {
       const ref = { dodo: 'sub_d', paypal: 'SUB', apple: 'Production/t1' }[caixa], registro = troca ? [['filme', 'segundo', antes, convertido(antes), caixa, ref]] : []
       assert.deepEqual(m.estado(), [fica, regra], nome); assert.deepEqual(m.trocas(), registro, nome); assert.equal(m.conta().plan, 'starter')
       certos({ status: await r.repete() }); assert.deepEqual(m.estado(), [fica, regra], nome + ' de novo'); assert.deepEqual(m.trocas(), registro)
+      assert.equal(antes + (m.L('lib/admin/ledgerGrants.ts').summarizeLedgerGrants(m.t.events).get(U)?.total ?? 0) + (regra ? 60 : 40), fica, 'o painel do admin explica o saldo inteiro')
       if (caixa === 'paypal') assert.equal(m.concedido(), regra ? 60 : 40, 'o registro da venda diz o que foi concedido')
     }
     // Creator e Studio: mesma cota nas duas regras, e o saldo antigo convertido do mesmo jeito
