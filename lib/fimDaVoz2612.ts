@@ -35,6 +35,8 @@ function lerFim(roteiro: string, ouvido: string): { achadas: number; de: number;
   const a = tokens(roteiro).slice(-ULTIMAS_PALAVRAS_2612), cauda = tokens(ouvido).slice(-(ULTIMAS_PALAVRAS_2612 + 4))
   // onde a palavra foi ouvida pela última vez na cauda; vale também a partida ("night fall") e a colada na vizinha ("nightfall"), nunca a vizinha sozinha
   const onde = (w: string, v?: string): number => {
+    const igual = cauda.lastIndexOf(w)
+    if (igual >= 0) return igual // a palavra certa vale antes da parecida ("çok" e "yok")
     for (let k = cauda.length - 1; k >= 0; k--) {
       if (parecidas(w, cauda[k]) >= 0.6 || (k > 0 && parecidas(w, cauda[k - 1] + cauda[k]) >= 0.6)) return k
       if (v && parecidas(v + w, cauda[k]) >= 0.7 && parecidas(v + w, cauda[k]) > parecidas(v, cauda[k])) return k
@@ -42,8 +44,8 @@ function lerFim(roteiro: string, ouvido: string): { achadas: number; de: number;
     return -1
   }
   const lugar = a.map((w, k) => onde(w, a[k - 1])), n = a.length - 1, numeros = a.filter((w, k) => lugar[k] < 0 && /\p{N}/u.test(w)).length // número que a voz lê por extenso numa língua sem tabela: não conta contra
-  // a última palavra ouvida ANTES da penúltima é de outra frase: a do fim não veio. E uma palavra parecida, sozinha, não prova: das três, duas têm de estar lá
-  return { achadas: lugar.filter((k) => k >= 0).length, de: a.length, ultima: lugar[n] >= 0 && !(n > 0 && lugar[n - 1] > lugar[n]) && lugar.filter((k) => k >= 0).length * 2 > n - numeros }
+  // a última palavra ouvida ANTES da penúltima é de outra frase: a do fim não veio. E uma palavra parecida, sozinha, não prova: das três, duas têm de estar lá, em lugares diferentes ("nunca diga nunca")
+  return { achadas: lugar.filter((k) => k >= 0).length, de: a.length, ultima: lugar[n] >= 0 && !(n > 0 && lugar[n - 1] > lugar[n]) && new Set(lugar.filter((k) => k >= 0)).size * 2 > n - numeros }
 }
 
 /** A voz chegou ao fim do roteiro? Falta = a última palavra não foi ouvida. Sem transcrição, em outra escrita ou texto curto demais: não prova nada, e nada acontece. */
