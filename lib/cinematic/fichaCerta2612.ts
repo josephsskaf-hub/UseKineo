@@ -66,10 +66,27 @@ export const SISTEMA_FICHA_CERTA_2612 = 'You check the cast of a short film. You
 export const ESQUEMA_FICHA_CERTA_2612 = { type: 'object', additionalProperties: false, required: ['characters'], properties: { characters: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'who', 'kind', 'age', 'called', 'proof'], properties: { number: { type: 'integer' }, who: { type: ['string', 'null'] }, kind: { type: 'string', enum: ['human', 'animal', 'other'] }, age: { type: 'string', enum: ['child', 'teen', 'adult', 'older', 'none'] }, called: { type: ['string', 'null'] }, proof: { type: ['string', 'null'] } } } } } } as const
 
 const CRIANCA = /\b(?:baby|toddler|(?:school)?child(?:ren)?|kid|boy|girl|teen(?:ager|age)?|schoolboy|schoolgirl|adolescent|infant|preschooler|pupil|youngster|newborn)s?\b/i
-const NUMERO: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17 }
-const IDADE = new RegExp(`(?<![\\p{L}\\d])(\\d{1,3}|${Object.keys(NUMERO).join('|')})[\\s-]*(?:years?[\\s-]*old|yrs?(?![\\p{L}])|y/?o(?![\\p{L}])|anos|años|ans(?![\\p{L}])|jahre|anni|лет|год)|(?<![\\p{L}])(?:aged?|is|turns|turned)\\s+(\\d{1,3})(?=\\s*(?:$|[.,;!?)]|and|when|now|years))`, 'iu')
+const NUMERO: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 }
+const DEZENA: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
+/** "twenty-five" se lê inteiro: 25, nunca 5. */
+const POR_EXTENSO = `(?:${Object.keys(DEZENA).join('|')})(?:[\\s-]+(?:one|two|three|four|five|six|seven|eight|nine))?|${Object.keys(NUMERO).join('|')}`
+const numero = (x: string): number => { const [a, b] = x.toLowerCase().split(/[\s-]+/); return DEZENA[a] ? DEZENA[a] + (NUMERO[b] ?? 0) : NUMERO[a] ?? Number(a) }
+const IDADE = new RegExp(`(?<![\\p{L}\\d]|(?:${Object.keys(DEZENA).join('|')}|hundred)[\\s-])(\\d{1,3}|${POR_EXTENSO})[\\s-]*(?:years?[\\s-]*old|yrs?(?![\\p{L}])|y/?o(?![\\p{L}])|anos|años|ans(?![\\p{L}])|jahre|anni|лет|год)|(?<![\\p{L}])(?:aged?|is|turns|turned)\\s+(\\d{1,3})(?=\\s*(?:$|[.,;!?)]|and|when|now|years))`, 'iu')
 /** A idade escrita: "a 12-year-old", "twelve years old", "aged 9", "Mia is 42", "tem 12 anos". null = não há número de idade. */
-const idadeDita = (t: string): number | null => { const m = IDADE.exec(t); const n = m ? NUMERO[(m[1] ?? m[2]).toLowerCase()] ?? Number(m[1] ?? m[2]) : NaN; return Number.isFinite(n) ? n : null }
+const idadeDita = (t: string): number | null => { const m = IDADE.exec(t); const n = m ? numero(m[1] ?? m[2]) : NaN; return Number.isFinite(n) ? n : null }
+/** A idade que a frase dá a ESTA pessoa: "Mia is twelve", "Mia, a 12-year-old", "twelve-year-old Mia". Em "Mia's daughter is 12" a idade é da filha, esteja ela no elenco ou não. */
+const LIGA = /^[\s,(]*(?:(?:is|was|turns|turned|only|just|now|still|a|an|tem|tinha|tiene|a une?|ist|est|ha|è)\s+){0,3}$/iu
+function idadeDe(nome: string, frase: string): number | null {
+  if (!nome) return null
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu')
+  for (const m of frase.matchAll(re)) {
+    const depois = frase.slice(m.index + m[0].length), d = IDADE.exec(depois)
+    if (d && LIGA.test(depois.slice(0, d.index))) return idadeDita(d[0])
+    const antes = frase.slice(0, m.index), a = IDADE.exec(antes)
+    if (a && /^\s*(?:(?:girl|boy|child|kid|student|menina|menino|garota|garoto|niña|niño)\s*)?(?:,?\s*(?:named|called|chamad[ao]|llamad[ao])\s*)?$/iu.test(antes.slice(a.index + a[0].length))) return idadeDita(a[0])
+  }
+  return null
+}
 /** Criança pela palavra ou pelo número. */
 const eCrianca = (t: string): boolean => { const n = idadeDita(t); return n !== null ? n < 18 : CRIANCA.test(t) }
 /** A frase fala de outro momento da vida: "Thirty years later, Mia is 42". Não serve de prova para a ficha do filme inteiro. */
@@ -107,7 +124,7 @@ export function fichaCorrigida2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica
   if (f.tipo === 'humano' && !eCrianca(cabeca) && /^an? (?:adult |grown )?(?:man|woman|person|human|adult|male|female)$/.test(quem) && (!sexo || sexo === sexoDe(cabeca))) return nao('igual')
   const tipo = TIPO[String(lido?.kind)], menor = tipo === 'humano' && (lido?.age === 'child' || lido?.age === 'teen' || eCrianca(quem)) && !((idadeDita(quem) ?? 0) >= 18)
   // criança na ficha, ou criança pelo número que a história dá a ela em outra frase: nunca vira adulta
-  const criancaNaHistoria = frasesDe(historia).some((x) => [semArtigo(limpa(f.nome)), limpa(lido?.called)].some((n) => tem(x, n)) && !outros.some((o) => tem(x, semArtigo(o))) && (idadeDita(x) ?? 99) < 18)
+  const criancaNaHistoria = frasesDe(historia).some((x) => [semArtigo(limpa(f.nome)), limpa(lido?.called)].some((n) => (idadeDe(n, x) ?? 99) < 18))
   if ((eCrianca(cabeca) || criancaNaHistoria) && tipo === 'humano' && !menor) return nao('envelhece')
   // as âncoras ("appearance anchors: 25-30, …") foram lidas de uma imagem da pessoa errada: saem; a origem e a roupa ficam
   const semAncora = resto.replace(/;\s*appearance anchors:[^;]*/gi, '')
