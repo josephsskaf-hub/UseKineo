@@ -71,18 +71,19 @@ const DEZENA: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fift
 /** "twenty-five" se lê inteiro: 25, nunca 5. */
 const POR_EXTENSO = `(?:${Object.keys(DEZENA).join('|')})(?:[\\s-]+(?:one|two|three|four|five|six|seven|eight|nine))?|${Object.keys(NUMERO).join('|')}`
 const numero = (x: string): number => { const [a, b] = x.toLowerCase().split(/[\s-]+/); return DEZENA[a] ? DEZENA[a] + (NUMERO[b] ?? 0) : NUMERO[a] ?? Number(a) }
-const IDADE = new RegExp(`(?<![\\p{L}\\d]|(?:${Object.keys(DEZENA).join('|')}|hundred)[\\s-])(\\d{1,3}|${POR_EXTENSO})[\\s-]*(?:years?[\\s-]*old|yrs?(?![\\p{L}])|y/?o(?![\\p{L}])|anos|años|ans(?![\\p{L}])|jahre|anni|лет|год)|(?<![\\p{L}])(?:aged?|is|turns|turned)\\s+(\\d{1,3})(?=\\s*(?:$|[.,;!?)]|and|when|now|years))`, 'iu')
+const IDADE = new RegExp(`(?<![\\p{L}\\d]|(?:${Object.keys(DEZENA).join('|')}|hundred)[\\s-])(\\d{1,3}|${POR_EXTENSO})[\\s-]*(?:years?[\\s-]*old|yrs?(?![\\p{L}])|y/?o(?![\\p{L}])|anos|años|ans(?![\\p{L}])|jahre|anni|лет|год)|(?<![\\p{L}])(?:aged?|is|was|turns|turned|just turned)\\s+(?:(?:only|just|now|still|already)\\s+)?(\\d{1,3}|${POR_EXTENSO})(?=\\s*(?:$|[.,;!?)]|(?:and|when|now|years|today)(?![\\p{L}])))`, 'iu')
 /** A idade escrita: "a 12-year-old", "twelve years old", "aged 9", "Mia is 42", "tem 12 anos". null = não há número de idade. */
 const idadeDita = (t: string): number | null => { const m = IDADE.exec(t); const n = m ? numero(m[1] ?? m[2]) : NaN; return Number.isFinite(n) ? n : null }
 /** A idade que a frase dá a ESTA pessoa: "Mia is twelve", "Mia, a 12-year-old", "twelve-year-old Mia". Em "Mia's daughter is 12" a idade é da filha, esteja ela no elenco ou não. */
-const LIGA = /^[\s,(]*(?:(?:is|was|turns|turned|only|just|now|still|a|an|tem|tinha|tiene|a une?|ist|est|ha|è)\s+){0,3}$/iu
+const LIGA = /^[\s,(]*(?:(?:is|was|turns|turned|only|just|now|still|a|an|tem|tinha|tiene|tenía|a une?|ist|est|ha|è|has|had|have|just|recently|acab(?:a|ou) de|acaba de|vai|va a|faz|fez|completa|completou|completar|fazer|cumple|cumplió|cumplir|fête|vient d['’]avoir|wird|wurde|compie|celebrates?|celebrated)\s+){0,4}$/iu
 function idadeDe(nome: string, frase: string): number | null {
   if (!nome) return null
   const re = new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu')
   for (const m of frase.matchAll(re)) {
-    const depois = frase.slice(m.index + m[0].length), d = IDADE.exec(depois)
-    if (d && LIGA.test(depois.slice(0, d.index))) return idadeDita(d[0])
-    const antes = frase.slice(0, m.index), a = IDADE.exec(antes)
+    const antes = frase.slice(0, m.index), depois = frase.slice(m.index + m[0].length), d = IDADE.exec(depois)
+    // "o filho de Mia completou 12 anos": quem faz anos é o filho
+    if (d && !/(?:^|\s)(?:of|de|do|da|del|di|von)\s+$/iu.test(antes) && LIGA.test(depois.slice(0, d.index))) return idadeDita(d[0])
+    const a = IDADE.exec(antes)
     if (a && /^\s*(?:(?:girl|boy|child|kid|student|menina|menino|garota|garoto|niña|niño)\s*)?(?:,?\s*(?:named|called|chamad[ao]|llamad[ao])\s*)?$/iu.test(antes.slice(a.index + a[0].length))) return idadeDita(a[0])
   }
   return null
