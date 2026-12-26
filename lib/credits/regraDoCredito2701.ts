@@ -58,7 +58,7 @@ export function jaAssina(conta: { is_pro?: unknown }): boolean {
 
 /**
  * A regra que vale se esta conta comprar um plano. Quem chega compra pela regra da hora em que o caixa abriu (`aberta`). Quem já assina fica na da conta: a
- * assinatura que ela já tem não pode mudar de conta no meio. A tela mostra esta regra, e Dodo, PayPal e Apple concedem por ela.
+ * assinatura que ela já tem não pode mudar de conta no meio. A tela mostra esta regra, e Dodo, PayPal e Apple vendem por ela.
  */
 export function regraNaCompra(conta: { regra: RegraDoCredito; assina: boolean }, aberta: RegraDoCredito): RegraDoCredito {
   return conta.assina ? conta.regra : aberta
@@ -74,6 +74,13 @@ export const STARTER_CREDITOS_POR_SEGUNDO_2701 = 60
 export function creditosDoPlano(tier: CheckoutPlanTier, regra: RegraDoCredito): number {
   return regra === 'segundo' && tier === 'starter' ? STARTER_CREDITOS_POR_SEGUNDO_2701 : TIER_CREDITS[tier]
 }
+/**
+ * Créditos vendidos na regra `da`, postos numa conta que está na regra `na`. A conta só anda de 'filme' para 'segundo': aí os créditos viram ceil(× 60 / 35), a mesma conta do banco
+ * (set_credit_rule_2612), e fazem pelo menos os mesmos filmes. É assim que uma compra ou uma renovação vendida por filme entra numa conta que já é por segundo: 40 viram 69.
+ */
+export function creditosNaRegra(creditos: number, da: RegraDoCredito, na: RegraDoCredito): number {
+  return da === 'filme' && na === 'segundo' && creditos > 0 ? Math.ceil((creditos * 60) / 35) : creditos
+}
 /** A tabela inteira por regra, para as telas. */
 export function creditosDosPlanos(regra: RegraDoCredito): Record<keyof typeof TIER_CREDITS, number> {
   return { ...TIER_CREDITS, starter: creditosDoPlano('starter', regra) }
@@ -86,4 +93,8 @@ export function creditosDosPlanos(regra: RegraDoCredito): Record<keyof typeof TI
 export function cotaDaAssinatura(tier: CheckoutPlanTier, metadata: { [chave: string]: unknown } | null | undefined, contaDeHoje: number): number {
   const regra = lerRegraDoCredito(metadata?.credit_rule)
   return regra === 'segundo' ? creditosDoPlano(tier, regra) : contaDeHoje
+}
+/** A mesma cota, na unidade da conta em que ela entra (`conta` = a regra gravada nela). */
+export function cotaNaConta(tier: CheckoutPlanTier, metadata: { [chave: string]: unknown } | null | undefined, contaDeHoje: number, conta: RegraDoCredito): number {
+  return creditosNaRegra(cotaDaAssinatura(tier, metadata, contaDeHoje), lerRegraDoCredito(metadata?.credit_rule), conta)
 }

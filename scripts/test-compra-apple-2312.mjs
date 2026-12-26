@@ -11,6 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { cobrancas } from './test-support/credito-banco-2612.mjs' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 const require = createRequire(import.meta.url)
 const ts = require('typescript')
@@ -28,7 +29,7 @@ const GUARDA = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => 
 const EVENTOS = 'create table if not exists public.events (id uuid primary key default gen_random_uuid(), name text not null, user_id uuid references auth.users(id) on delete set null, path text, session_id text, metadata jsonb, created_at timestamptz default now()); grant all on public.events to service_role;'
 
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito da conta entra no banco antes do site que a lê
-const COBRANCAS = 'create table if not exists public.credit_debits (render_id text primary key, user_id uuid, kind text, amount integer, created_at timestamptz default now(), refunded_at timestamptz);'
+const COBRANCAS = cobrancas()
 const CREDITO = ler(['supabase/migrations', 'migrations_pending'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql')))
 const pedaco = process.argv.find((a) => a.startsWith('--contraprovas='))?.slice(15) ?? 'tudo'
 assert.match(pedaco, /^(tudo|0|[1-9]\/[1-9])$/)
@@ -166,7 +167,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
   let n = 0
   return {
     db, admin, casa, deps, um,
-    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, pedido) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
+    async concede(a, pedido) { const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'; try { return await grantSubscriptionPlan(a, { regra: 'filme', ...pedido }) } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes } },
     async pessoa(patch = {}) {
       const id = uid(1000 + ++n)
       await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `p${n}@example.com`])
@@ -181,7 +182,7 @@ async function mundo({ sql = MIGRACAO, trocas = {} } = {}) {
       const antes = process.env.KINEO_APPLE_PURCHASE; process.env.KINEO_APPLE_PURCHASE = 'enabled'
       try {
         const c = await um('select * from public.profiles where id = $1', [id])
-        if (trilho === 'dodo') return await renewSubscriptionCredits(admin, { userId: id, tier: 'starter', subscriptionId: c.dodo_subscription_id, subscriptionColumn: 'dodo_subscription_id' })
+        if (trilho === 'dodo') return await renewSubscriptionCredits(admin, { userId: id, tier: 'starter', subscriptionId: c.dodo_subscription_id, subscriptionColumn: 'dodo_subscription_id', regra: 'filme' })
         const { renewalBalance, siteRenewalMark } = abrir('lib/credits/renewalBalance.ts'); const r = renewalBalance(lido ?? c.video_credits, C.starter)
         const { error } = await admin.from('profiles').update({ video_credits: r.balance, is_pro: true, plan: 'starter', cinematic_tokens: 0, ...siteRenewalMark(r.grant) }).eq('id', id).select('id').maybeSingle(); assert.equal(error, null)
       } finally { if (antes === undefined) delete process.env.KINEO_APPLE_PURCHASE; else process.env.KINEO_APPLE_PURCHASE = antes }

@@ -1,9 +1,8 @@
-// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito gravada na conta (profiles.credit_rule). Só servidor. Quem grava é a compra de um plano (porContaNaRegra,
-// aqui) e o nascimento da conta grátis (lib/reverseTrial.ts), sempre com a chave de serviço: a pessoa não escreve nesta coluna (migração
-// 2026-12-26_credito_por_segundo_2612.sql, que entra no banco ANTES do site).
-import { cotaDaAssinatura, jaAssina, lerRegraDoCredito, regraDeQuemChega, regraNaCompra, VIRADA_DO_CREDITO_2701_MS, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito gravada na conta (profiles.credit_rule). Só servidor. Quem grava é a compra de um plano (porContaNaRegra, aqui, e
+// grant_purchase_2612, na Stripe) e o nascimento da conta grátis (lib/reverseTrial.ts), sempre com a chave de serviço: a pessoa não escreve nesta coluna (migração
+// 2026-12-26_credito_por_segundo_2612.sql, que entra no banco ANTES do site). A conta só anda de 'filme' para 'segundo'.
+import { jaAssina, lerRegraDoCredito, regraDeQuemChega, regraNoCaixa, VIRADA_DO_CREDITO_2701_MS, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import type { RegrasDoEmail } from '@/lib/credits/filmeNaCompra2612'
-import type { CheckoutPlanTier } from '@/lib/checkoutPricing'
 
 type Banco = { from: (tabela: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
 type BancoComFuncao = Banco & { rpc: (nome: string, args: Record<string, unknown>) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -11,7 +10,7 @@ type BancoComFuncao = Banco & { rpc: (nome: string, args: Record<string, unknown
 export type OrigemDaCompra = { source: 'stripe' | 'paypal' | 'dodo' | 'apple'; reference: string }
 
 /** O que está gravado numa conta que foi lida: vazio = 'filme'. Qualquer outra coisa que não seja uma das duas regras = null, não se sabe. */
-const regraGravada = (valor: unknown): RegraDoCredito | null => (valor === null || valor === 'filme' ? 'filme' : valor === 'segundo' ? 'segundo' : null)
+export const regraGravada = (valor: unknown): RegraDoCredito | null => (valor === null || valor === 'filme' ? 'filme' : valor === 'segundo' ? 'segundo' : null)
 
 /**
  * A regra da conta. Só a coluna vazia de uma conta LIDA vale 'filme'. Conta que não existe, coluna que falta ou qualquer erro = null, não deu para ler:
@@ -57,6 +56,18 @@ export async function contaNaCompra(banco: Banco, userId: string): Promise<{ reg
   }
 }
 
+/**
+ * A regra com que Dodo e PayPal vendem para esta conta. Quem já assina compra pela da conta, que é a que a tela mostrou a ela, seja qual for a marca da página. Os outros, pela marca
+ * (regraNoCaixa). null = não se sabe o que a pessoa viu; 'sem_ler' = a conta não pôde ser lida agora. Nos dois nada é cobrado. Quando a marca dá 'filme' (sempre, antes da virada), a conta nem é lida.
+ */
+export async function regraNoCaixaDaConta(banco: Banco, userId: string, agoraMs: number, marca: string | null | undefined): Promise<RegraDoCredito | null | 'sem_ler'> {
+  const daPagina = regraNoCaixa(agoraMs, marca)
+  if (daPagina === 'filme') return daPagina
+  const conta = await contaNaCompra(banco, userId)
+  if (!conta) return 'sem_ler'
+  return conta !== 'ausente' && conta.assina ? conta.regra : daPagina
+}
+
 /** `semLer` = o que vale quando a conta não pôde ser lida. Sem dizer nada é a regra de quem chega: na regra nova é a mais cara, e o texto nunca promete mais do que cabe. */
 export interface RegraDeCadaConta {
   (conta: string | null | undefined): RegraDoCredito
@@ -86,38 +97,15 @@ export async function regrasDoEmail(banco: Banco, conta: string, assina: boolean
 }
 
 /**
- * Deixa a conta na regra de uma compra, ANTES de alguém ler o saldo para somar a cota. De 'filme' para 'segundo', o saldo que ela já tinha é convertido na
- * mesma gravação (função set_credit_rule_2612 do banco), para continuar fazendo os mesmos filmes. Repetir não muda nada, e a conta que já está na regra só é
- * lida. Sem a confirmação do banco, lança: nada foi somado, e o aviso de pagamento pode vir de novo.
+ * Compra por Dodo, PayPal ou Apple: leva a conta para a regra dela, ANTES de alguém ler o saldo para somar a cota, e devolve a regra em que a conta fica. De 'filme' para 'segundo' o
+ * saldo que ela já tinha é convertido na mesma gravação (função set_credit_rule_2612 do banco). Conta em 'segundo' fica como está, e compra em 'filme' não muda conta nenhuma: nesses
+ * casos só lê. Sem a confirmação do banco, lança: nada foi somado, e o aviso de pagamento pode vir de novo.
  */
-export async function porContaNaRegra(banco: BancoComFuncao, userId: string, regra: RegraDoCredito, origem: OrigemDaCompra): Promise<void> {
+export async function porContaNaRegra(banco: BancoComFuncao, userId: string, daCompra: RegraDoCredito, origem: OrigemDaCompra): Promise<RegraDoCredito> {
   const atual = await regraDaConta(banco, userId)
-  if (atual === regra) return
   if (!atual) throw new Error('credit_rule_unavailable')
-  const { data, error } = await banco.rpc('set_credit_rule_2612', { p_user: userId, p_rule: regra, p_meta: origem })
-  if (error || data?.rule !== regra) throw new Error('credit_rule_unavailable')
-}
-
-/**
- * Renovação e recarga por PayPal, Dodo e Apple, que não guardam a regra na assinatura: a cota segue a regra que a conta já tem. Sem conseguir ler, lança antes
- * de conceder, e o aviso de pagamento é reenviado.
- */
-export async function cotaPelaConta(banco: Banco, userId: string, tier: CheckoutPlanTier, contaDeHoje: number): Promise<number> {
-  const regra = await regraDaConta(banco, userId)
-  if (!regra) throw new Error('credit_rule_unavailable')
-  return cotaDaAssinatura(tier, { credit_rule: regra }, contaDeHoje)
-}
-
-/** A regra de uma compra nova por PayPal, Dodo ou Apple. Só lê. `aberta` = a regra de quem chega na hora em que aquele caixa abriu. Sem conseguir ler, lança. */
-export async function regraDaCompraNova(banco: Banco, userId: string, aberta: RegraDoCredito): Promise<RegraDoCredito> {
-  const conta = await contaNaCompra(banco, userId)
-  if (!conta || conta === 'ausente') throw new Error('credit_rule_unavailable')
-  return regraNaCompra(conta, aberta)
-}
-
-/** Compra nova por PayPal, Dodo ou Apple: deixa a conta na regra dela, com a mesma conversão da Stripe, e devolve a cota do plano nessa regra. */
-export async function cotaDaCompraNova(banco: BancoComFuncao, userId: string, tier: CheckoutPlanTier, contaDeHoje: number, aberta: RegraDoCredito, origem: OrigemDaCompra): Promise<number> {
-  const regra = await regraDaCompraNova(banco, userId, aberta)
-  await porContaNaRegra(banco, userId, regra, origem)
-  return cotaDaAssinatura(tier, { credit_rule: regra }, contaDeHoje)
+  if (atual === 'segundo' || daCompra === 'filme') return atual
+  const { data, error } = await banco.rpc('set_credit_rule_2612', { p_user: userId, p_rule: daCompra, p_meta: origem })
+  if (error || data?.rule !== 'segundo') throw new Error('credit_rule_unavailable')
+  return 'segundo'
 }

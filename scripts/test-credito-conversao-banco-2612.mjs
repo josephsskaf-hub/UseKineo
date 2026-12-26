@@ -1,6 +1,7 @@
-// KINEO-CREDITO-POR-SEGUNDO-2612 — a troca de regra de uma compra num Postgres de verdade, com conexões ao mesmo tempo: dois avisos, compra e débito, compra e estorno,
-// e o desfazer com uma compra no meio. Roda com PG_DUAS_CONEXOES (banco vazio, de teste) e o pacote pg; sem eles avisa e sai. O que cabe numa conexão só está em
-// scripts/test-credito-por-segundo-2612.mjs (parte "banco").
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito num Postgres de verdade, com conexões ao mesmo tempo: a cobrança que espera a troca e a troca que espera a cobrança, o estorno
+// inteiro e o parcial com a troca antes, no meio e depois, duas compras em qualquer ordem, avisos repetidos, a migração e o desfazer com gente no meio, e um sorteio de tudo junto em que
+// ninguém pode terminar com mais nem com menos do que tinha direito. Roda com PG_DUAS_CONEXOES (banco vazio, de teste) e o pacote pg; sem eles avisa e sai. O que cabe numa conexão só
+// está em scripts/test-credito-por-segundo-2612.mjs (parte "banco").
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -12,23 +13,35 @@ if (!endereco) { console.log('PULADO: sem PG_DUAS_CONEXOES; roda no GitHub com u
 assert.match(new URL(endereco).hostname, /^(?:localhost|127\.0\.0\.1)$/, 'só banco de teste local')
 const pg = (await import(process.env.PG_PACOTE ? pathToFileURL(process.env.PG_PACOTE).href : 'pg')).default
 const abre = async () => { const c = new pg.Client({ connectionString: endereco }); await c.connect(); await c.query("set lock_timeout = '9s'"); return c }
-const ler = (a) => fs.readFileSync(a, 'utf8').replace(/\r\n/g, '\n'), x = await abre(), y = await abre(), olho = await abre(), q = async (s, v) => (await olho.query(s, v)).rows
+const ler = (a) => fs.readFileSync(a, 'utf8').replace(/\r\n/g, '\n'), x = await abre(), y = await abre(), z = await abre(), olho = await abre(), q = async (s, v) => (await olho.query(s, v)).rows
 const base = async () => { await olho.query('drop schema if exists public cascade; create schema public; drop schema if exists auth cascade'); for (const s of bancoDoCredito({ papeis: false })) await olho.query(s) }
 const zera = async (sql) => { await base(); await olho.query(numaTransacao(sql)); await olho.query(numaTransacao(sql)) /* aplicar duas vezes não quebra */ }
 
-const conta = async (id = EU) => (await q('select video_credits v, credit_rule r from public.profiles where id = $1', [id]))[0], poe = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2, credit_rule_since = null, stripe_subscription_id = null, plan = $3, is_pro = false where id = $4', [v, r, 'free', id])
-const troca = (c, regra = 'segundo', id = EU) => c.query("select public.set_credit_rule_2612($1, $2, '{\"source\":\"stripe\"}') n", [id, regra]).then((r) => r.rows[0].n), debita = (c, ref, custo) => c.query('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, EU]).then((r) => r.rows[0].n), estorna = (c, ref) => c.query('select public.refund_render_credits($1) n', [ref]).then((r) => r.rows[0].n)
-const registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at', [nome])).map((z) => [z.m.before ?? z.m.refunded, z.m.after ?? z.m.added])
+const conta = async (id = EU) => (await q('select video_credits v, credit_rule r from public.profiles where id = $1', [id]))[0], saldo = async (id = EU) => (await conta(id)).v
+const troca = (c, regra = 'segundo', id = EU) => c.query("select public.set_credit_rule_2612($1, $2, '{\"source\":\"stripe\"}') n", [id, regra]).then((r) => r.rows[0].n), debita = (c, ref, custo, id = EU) => c.query('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, id]).then((r) => r.rows[0].n)
+const estorna = (c, ref) => c.query('select public.refund_render_credits($1) n', [ref]).then((r) => r.rows[0].n), encurta = (c, ref, entregue, id = EU) => c.query('select public.adjust_cinematic_price_2512($1, $2, $3) n', [ref, id, entregue]).then((r) => r.rows[0].n)
+const unidade = async (ref) => (await q('select credit_rule r from public.credit_debits where render_id = $1', [ref]))[0]?.r, registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at', [nome])).map((l) => [l.m.before ?? l.m.refunded, l.m.after ?? l.m.added])
+/** Conta nova para cada caso, com o saldo dito. */
+const nova = async (sql, v) => { await zera(sql); await q('update public.profiles set video_credits = $1 where id = $2', [v, EU]) }
 /** Espera a conexão parar numa trava: só então as duas estão mesmo ao mesmo tempo. */
 const parou = async (c, nome) => { for (let i = 0; i < 150; i++) { if ((await q("select 1 from pg_stat_activity where pid = $1 and wait_event_type = 'Lock'", [c.processID])).length) return; await new Promise((r) => setTimeout(r, 20)) } throw new Error('não esperou a trava: ' + nome) }
 /** Roda `depois` numa conexão enquanto a outra segura a linha com `antes`. */
 const juntos = async (antes, depois, nome, cAntes = x, cDepois = y) => { await cAntes.query('begin'); const a = await antes(cAntes); const p = depois(cDepois).then((v) => ({ v }), (e) => ({ e })); await parou(cDepois, nome); await cAntes.query('commit'); const r = await p; if (r.e) throw r.e; return [a, r.v] }
-/** O que o aviso de compra da Stripe faz no banco (app/api/stripe/webhook/route.ts): troca a regra, lê o saldo e soma a cota sobre o que leu. */
-const aviso = async (c, cota = 60, noMeio = async () => {}) => {
-  await troca(c)
+
+/** As duas compras da Stripe de um teste, e o que o aviso de cada uma faz no banco (app/api/stripe/webhook/route.ts): lê a conta, marca a outra que já entrou, e grava pela soma de sempre ou
+ *  pela função. O webhook de verdade, com as mesmas ordens, está em scripts/test-support/caixa-credito-2612.mjs. */
+const S = { sessao: 'cs_s', assinatura: 'sub_s', regra: 'segundo', plano: 'starter', cota: 60 }, F = { sessao: 'cs_f', assinatura: 'sub_f', regra: 'filme', plano: 'basic', cota: 40 }
+const aviso = async (c, k, { id = EU, noMeio = async () => {}, sufixo = '' } = {}) => {
+  const sessao = k.sessao + sufixo, sub = k.assinatura + sufixo, tem = async (marca) => (await c.query('select 1 from public.stripe_events where id = $1', [marca])).rows.length > 0, marca = (m) => c.query('insert into public.stripe_events (id) values ($1) on conflict do nothing', [m])
+  if (await tem('checkout_fulfilled:' + sessao)) return 'já tinha'
   for (let volta = 1; volta <= 5; volta++) {
-    const { v, s } = (await c.query('select video_credits v, stripe_subscription_id s from public.profiles where id = $1', [EU])).rows[0]; if (s === 'sub') return 'já tinha'
-    await noMeio(volta); const r = await c.query("update public.profiles set video_credits = $1, stripe_subscription_id = 'sub', is_pro = true, plan = 'starter', has_paid = true where id = $2 and video_credits is not distinct from $3 and stripe_subscription_id is not distinct from $4 returning id", [(v ?? 0) + cota, EU, v, s]); if (r.rowCount) return 'somou'
+    const l = (await c.query('select video_credits, stripe_subscription_id, plan, is_pro, credit_rule from public.profiles where id = $1', [id])).rows[0], entrou = (s, plano) => l.stripe_subscription_id === s && l.is_pro && l.plan === plano
+    if (entrou(sub, k.plano) || (await tem('checkout_granted:' + sub))) { await marca('checkout_fulfilled:' + sessao); return 'já tinha' }
+    const outra = [S, F].find((o) => o.assinatura + sufixo === l.stripe_subscription_id); if (outra && outra !== k && entrou(l.stripe_subscription_id, outra.plano)) await marca('checkout_granted:' + l.stripe_subscription_id)
+    const naConta = l.credit_rule ?? 'filme', cota = k.regra === 'filme' && naConta === 'segundo' ? convertido(k.cota) : k.cota; await noMeio(volta)
+    if (naConta !== k.regra) { const n = (await c.query('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, 0) n', [id, JSON.stringify(l), k.regra, sessao, sub, 'cus', k.plano, cota])).rows[0].n; if (n.state === 'changed') continue; assert.ok(['granted', 'already'].includes(n.state), n.state); return n.state === 'granted' ? 'somou' : 'já tinha' }
+    const r = await c.query("update public.profiles set is_pro = true, plan = $1, stripe_customer_id = 'cus', stripe_subscription_id = $2, video_credits = $3, has_paid = true where id = $4 and video_credits is not distinct from $5 and stripe_subscription_id is not distinct from $6 and credit_rule is not distinct from $7 returning id", [k.plano, sub, (l.video_credits ?? 0) + cota, id, l.video_credits, l.stripe_subscription_id, l.credit_rule])
+    if (r.rows.length) { await marca('checkout_fulfilled:' + sessao); return 'somou' }
   }
   throw new Error('a conta não parou de mudar')
 }
@@ -37,44 +50,101 @@ const custo = createOfflineLoader()('lib/credits/engineCost.ts').creditCostForDu
 assert.deepEqual(TAMANHOS, [[15, 10, 15], [30, 18, 30], [35, 21, 35], [45, 27, 45], [60, 35, 60], [90, 53, 90]])
 let n = 0
 
-async function tudo(sql, desfazer) {
-  // qualquer saldo de 0 a 500 faz pelo menos tantos filmes quanto fazia, em cada tamanho; repetir não muda nada
-  await zera(sql); await q(`insert into auth.users (id) select ('00000000-0000-4000-9000-' || lpad(g::text, 12, '0'))::uuid from generate_series(0, 500) g`); await q("update public.profiles set video_credits = right(id::text, 12)::integer where id::text like '%-9000-%'")
-  for (let volta = 1; volta <= 2; volta++) { const r = await q("select right(id::text, 12)::integer s, public.set_credit_rule_2612(id, 'segundo') n from public.profiles where id::text like '%-9000-%' order by 1"); assert.equal(r.length, 501); for (const { s, n: f } of r) { assert.equal(f.changed, volta === 1); assert.equal(f.after, convertido(s), `saldo ${s}`) } }
-  let filmes = 0; for (const { s, v } of await q("select right(id::text, 12)::integer s, video_credits v from public.profiles where id::text like '%-9000-%'")) for (const [seg, hoje, nova] of TAMANHOS) { filmes++; assert.ok(Math.floor(v / nova) >= Math.floor(s / hoje), `${s} créditos, ${seg} s`) } assert.equal(filmes, 501 * 6); assert.equal((await registros()).length, 501); n++
-
-  // dois avisos da mesma compra: o segundo espera a linha, encontra a conta já trocada e não converte; a cota entra uma vez
-  await zera(sql); await poe(100); const [um, dois] = await juntos(troca, troca, 'dois avisos'); assert.deepEqual([um.changed, um.after, dois.changed, dois.after], [true, 172, false, 172]); assert.deepEqual(await registros(), [[100, 172]]); n++
-  await zera(sql); await poe(100); let leram = 0, solta; const osDois = new Promise((r) => { solta = r }), junta = async (volta) => { if (volta > 1) return; if (++leram === 2) solta(); await osDois } // os dois leem antes de qualquer um gravar
-  assert.deepEqual((await Promise.all([aviso(x, 60, junta), aviso(y, 60, junta)])).sort(), ['já tinha', 'somou']); assert.deepEqual(await conta(), { v: 232, r: 'segundo' }); assert.deepEqual(await registros(), [[100, 172]]); assert.equal(await aviso(x), 'já tinha'); assert.equal((await conta()).v, 232); n++
-
-  // compra e débito ao mesmo tempo, nas três ordens: nem o débito, nem a conversão, nem a cota se perdem
-  await zera(sql); await poe(100); await juntos((c) => debita(c, 'cinematic-1', 35), aviso, 'débito antes'); assert.deepEqual(await conta(), { v: convertido(65) + 60, r: 'segundo' }); assert.deepEqual(await registros(), [[65, 112]], 'o registro diz o saldo que foi mesmo convertido')
-  await zera(sql); await poe(100); await juntos(troca, (c) => debita(c, 'cinematic-1', 35), 'conversão antes'); assert.equal((await conta()).v, 172 - 35); await aviso(x); assert.equal((await conta()).v, 172 - 35 + 60)
-  await zera(sql); await poe(100); assert.equal(await aviso(x, 60, async (volta) => { if (volta === 1) await debita(y, 'cinematic-1', 35) }), 'somou'); assert.deepEqual([await conta(), (await q('select amount a from public.credit_debits')).length], [{ v: 172 - 35 + 60, r: 'segundo' }, 1], 'débito entre a leitura e a soma'); n++
-
-  // compra e estorno ao mesmo tempo, de um filme cobrado antes: nas duas ordens a pessoa fica com o que teria se o filme tivesse voltado antes
-  await zera(sql); await poe(100); await debita(x, 'cinematic-1', 35); await juntos((c) => estorna(c, 'cinematic-1'), aviso, 'estorno antes'); assert.equal((await conta()).v, 172 + 60); assert.deepEqual(await registros('credit_rule_refund_converted'), [])
-  await zera(sql); await poe(100); await debita(x, 'cinematic-1', 35); await juntos(troca, (c) => estorna(c, 'cinematic-1'), 'conversão antes do estorno'); assert.equal((await conta()).v, convertido(65) + 60); assert.deepEqual(await registros('credit_rule_refund_converted'), [[35, 25]])
-  const [e1, e2] = await Promise.all([estorna(x, 'cinematic-1'), estorna(y, 'cinematic-1')]); assert.deepEqual([e1, e2, (await conta()).v], [0, 0, convertido(65) + 60], 'dois estornos do mesmo filme'); n++
-  // o débito que a compra esperou é de antes dela, mesmo que a compra tenha começado primeiro
-  await zera(sql); await poe(100); await x.query('begin'); await x.query('select 1'); await new Promise((r) => setTimeout(r, 30)); await y.query('begin'); await debita(y, 'cinematic-1', 35); const espera = troca(x); await parou(x, 'a compra espera o débito'); await y.query('commit'); await espera; await x.query('commit'); await estorna(y, 'cinematic-1'); assert.equal((await conta()).v, convertido(65) + 60); n++
-
-  // quem chama: só o servidor
-  const como = async (papel, s) => { await x.query('begin'); try { await x.query('set local role ' + papel); return (await x.query(s)).rows } finally { await x.query('rollback') } }
-  for (const papel of ['anon', 'authenticated']) for (const s of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, 'select public.credit_rule_refund_2612()']) await rejeita(como(papel, s), /permission denied/, papel + ': ' + s)
-  await rejeita(como('service_role', 'select public.credit_rule_refund_2612()'), /permission denied|trigger functions can only be called as triggers/); assert.equal((await como('service_role', `select public.set_credit_rule_2612('${OUTRA}', 'segundo') n`))[0].n.changed, true); assert.equal((await conta(OUTRA)).r, null, 'a prova não ficou')
-  const f = await q("select prosecdef d, proconfig c, pg_get_userbyid(proowner) = current_user o from pg_proc where proname in ('set_credit_rule_2612', 'credit_rule_refund_2612')"); assert.equal(f.length, 2); for (const z of f) assert.deepEqual([z.d, z.c, z.o], [true, ['search_path=public, pg_temp'], true]); n++
-
-  // a migração com um débito no meio: ela espera a cobrança, e o débito termina. Travar a conta primeiro deixaria um esperando o outro
-  await base(); await q('update public.profiles set video_credits = 100 where id = $1', [EU]); await x.query('begin'); await x.query("insert into public.credit_debits (render_id, user_id, kind, amount) values ('cinematic-1', $1, 'video', 35)", [EU]); const entra = y.query(numaTransacao(sql)).then(() => null, (e) => e); await parou(y, 'a migração espera')
-  const gasto = await x.query('update public.profiles set video_credits = video_credits - 35 where id = $1', [EU]).then(() => null, (e) => e); await x.query(gasto ? 'rollback' : 'commit'); const erroDaMigracao = await entra; if (erroDaMigracao) await y.query('rollback').catch(() => {}); assert.deepEqual([gasto?.message, erroDaMigracao?.message], [undefined, undefined]); assert.deepEqual(await conta(), { v: 65, r: null }); n++
-
-  // desfazer com uma compra no meio: ela termina antes, é vista, e nada é removido
-  const confere = async () => (await q(ler(CONFERIR))).map((z) => z.estado)
-  await zera(sql); await poe(35); await x.query('begin'); await troca(x); const tira = y.query(desfazer).then(() => null, (e) => e); await parou(y, 'o desfazer espera'); await x.query('commit'); const recusa = await tira; await y.query('rollback').catch(() => {}); assert.match(String(recusa?.message), /accounts on the per-second rule/); assert.deepEqual(await conta(), { v: 60, r: 'segundo' }); assert.deepEqual(await confere(), [...Array(8).fill('certo'), '1']); n++
-  // o contrário: a compra que chega com o desfazer em andamento espera, não encontra a função e não soma nada
-  await poe(35); await x.query('begin'); await x.query(desfazer); const chega = aviso(y).then(() => null, (e) => e); await parou(y, 'a compra espera o desfazer'); await x.query('commit'); assert.match(String((await chega)?.message), /set_credit_rule_2612|credit_rule/); assert.deepEqual(await q('select video_credits v, stripe_subscription_id s from public.profiles where id = $1', [EU]), [{ v: 35, s: null }]); assert.deepEqual(await confere(), [...Array(7).fill('falta'), 'certo', '0']); await y.query(desfazer); n++
+async function tudo(sql, desfazer, soUm) {
+  const partes = {
+    // qualquer saldo de 0 a 500 faz pelo menos tantos filmes quanto fazia, em cada tamanho; repetir não muda nada
+    async saldos() {
+      await zera(sql); await q(`insert into auth.users (id) select ('00000000-0000-4000-9000-' || lpad(g::text, 12, '0'))::uuid from generate_series(0, 500) g`); await q("update public.profiles set video_credits = right(id::text, 12)::integer where id::text like '%-9000-%'")
+      for (let volta = 1; volta <= 2; volta++) { const r = await q("select right(id::text, 12)::integer s, public.set_credit_rule_2612(id, 'segundo') n from public.profiles where id::text like '%-9000-%' order by 1"); assert.equal(r.length, 501); for (const { s, n: f } of r) { assert.equal(f.changed, volta === 1); assert.equal(f.after, convertido(s)) } }
+      let filmes = 0; for (const { s, v } of await q("select right(id::text, 12)::integer s, video_credits v from public.profiles where id::text like '%-9000-%'")) for (const [seg, hoje, novo] of TAMANHOS) { filmes++; assert.ok(Math.floor(v / novo) >= Math.floor(s / hoje), `${s} créditos, ${seg} s`) } assert.equal(filmes, 501 * 6)
+    },
+    // a cobrança que espera a troca: começa antes, espera, e sai do saldo já convertido. Guarda a unidade dele e volta igual, nunca multiplicada, qualquer que seja a hora do início dela
+    async cobrancaEspera() {
+      for (const [custoVisto, fica] of [[60, 0], [35, 25], [18, 42]]) { await nova(sql, 35); await y.query('begin'); await y.query('select now()'); await new Promise((r) => setTimeout(r, 30)); await x.query('begin'); await troca(x); const p = debita(y, 'cinematic-1', custoVisto); await parou(y, 'o débito espera a compra'); await x.query('commit'); assert.equal(await p, fica); await y.query('commit'); assert.equal(await unidade('cinematic-1'), 'segundo'); assert.equal(await estorna(x, 'cinematic-1'), custoVisto); assert.deepEqual([await saldo(), await registros('credit_rule_refund_converted')], [60, []], `${custoVisto} de volta`) }
+    },
+    // a troca que espera a cobrança: a cobrança é da unidade de antes, mesmo que a compra tenha começado primeiro, e volta convertida
+    async trocaEspera() {
+      await nova(sql, 100); await x.query('begin'); await x.query('select now()'); await new Promise((r) => setTimeout(r, 30)); await y.query('begin'); await debita(y, 'cinematic-1', 35); await debita(y, 'image-1', 2); const p = troca(x); await parou(x, 'a compra espera o débito'); await y.query('commit'); await p; await x.query('commit'); assert.deepEqual([await unidade('cinematic-1'), await saldo()], [null, convertido(63)]); assert.deepEqual(await registros(), [[63, convertido(63)]], 'o registro diz o saldo que foi mesmo convertido')
+      await estorna(x, 'cinematic-1'); await estorna(y, 'image-1'); assert.equal(await saldo(), convertido(63) + 60 + 4)
+    },
+    // compra e estorno ao mesmo tempo, nas duas ordens; e dois estornos do mesmo filme
+    async estorno() {
+      await nova(sql, 100); await debita(x, 'cinematic-1', 35); await juntos((c) => estorna(c, 'cinematic-1'), (c) => aviso(c, S), 'estorno antes'); assert.equal(await saldo(), 172 + 60); assert.deepEqual(await registros('credit_rule_refund_converted'), [])
+      await nova(sql, 100); await debita(x, 'cinematic-1', 35); await juntos(troca, (c) => estorna(c, 'cinematic-1'), 'troca antes do estorno'); assert.equal(await saldo(), convertido(65) + 60); assert.deepEqual(await registros('credit_rule_refund_converted'), [[35, 25]])
+      await nova(sql, 100); await debita(x, 'cinematic-1', 35); await troca(x); const [a, b] = await juntos((c) => estorna(c, 'cinematic-1'), (c) => estorna(c, 'cinematic-1'), 'dois estornos'); assert.deepEqual([a, b, await saldo()], [35, 0, convertido(65) + 60])
+    },
+    // filme encurtado: a troca antes, no meio (esperando, ou esperada) e depois do parcial. 35 em 17 + 18 dá sempre 60, e o estorno que chega junto espera
+    async parcial() {
+      const comeca = async (v = 35) => { await nova(sql, v); await debita(x, 'cinematic-1', 35) }, fecha = async (nome) => { assert.equal(await encurta(y, 'cinematic-1', 18), 0, nome + ': o parcial de novo'); assert.equal(await estorna(y, 'cinematic-1'), 18, nome); assert.equal(await estorna(y, 'cinematic-1'), 0); assert.deepEqual([await saldo(), (await q('select count(*)::int c from public.credit_debits where refunded_at is null'))[0].c], [60, 0], nome) }
+      await comeca(); await troca(x); assert.equal(await encurta(x, 'cinematic-1', 18), 17); assert.equal(await saldo(), 30); await fecha('troca antes')
+      await comeca(); await juntos(troca, (c) => encurta(c, 'cinematic-1', 18), 'o parcial espera a troca'); assert.equal(await saldo(), 30); await fecha('o parcial espera a troca')
+      await comeca(); await juntos((c) => encurta(c, 'cinematic-1', 18), troca, 'a troca espera o parcial'); assert.equal(await saldo(), 30); assert.deepEqual(await registros(), [[17, 30]]); await fecha('a troca espera o parcial')
+      await comeca(); await encurta(x, 'cinematic-1', 18); await juntos((c) => estorna(c, 'cinematic-1'), troca, 'a troca espera o fim'); assert.deepEqual([await saldo(), await registros()], [60, [[35, 60]]]); 
+      await comeca(); await troca(x); await juntos((c) => encurta(c, 'cinematic-1', 18), (c) => estorna(c, 'cinematic-1'), 'o estorno espera o parcial'); assert.equal(await saldo(), 60)
+      await comeca(); await troca(x); await juntos((c) => estorna(c, 'cinematic-1'), (c) => encurta(c, 'cinematic-1', 18), 'o parcial espera o estorno'); assert.equal(await saldo(), 60, 'o estorno levou tudo, e o parcial não acha o que ajustar')
+      await comeca(); await troca(x); const [a, b] = await juntos((c) => encurta(c, 'cinematic-1', 18), (c) => encurta(c, 'cinematic-1', 18), 'dois parciais'); assert.deepEqual([a, b], [17, 0]); await fecha('dois parciais')
+    },
+    // uma falha no que falta desfaz a volta inteira, com a outra conexão vendo tudo como estava, e pedir de novo termina
+    async falha() {
+      await nova(sql, 35); await debita(x, 'cinematic-1', 35); await troca(x); await q("create function public.quebra() returns trigger language plpgsql as $q$ begin if new.name = 'credit_rule_refund_converted' then raise exception 'sem registro'; end if; return new; end $q$; create trigger quebra before insert on public.events for each row execute function public.quebra()")
+      await rejeita(encurta(x, 'cinematic-1', 18), /sem registro/); await rejeita(estorna(y, 'cinematic-1'), /sem registro/); assert.deepEqual([await saldo(), (await q('select refunded_at r from public.credit_debits'))[0].r, (await q("select count(*)::int c from public.events where name <> 'credit_rule_changed'"))[0].c], [0, null, 0]); await q('drop trigger quebra on public.events'); await encurta(x, 'cinematic-1', 18); await estorna(y, 'cinematic-1'); assert.equal(await saldo(), 60)
+    },
+    // duas compras, uma por regra, e avisos repetidos, em toda ordem e uma no meio da outra: cada uma entra uma vez, a conta termina por segundo, e as ordens só diferem no arredondamento
+    async duasCompras() {
+      const filmeAntes = convertido(43) + 60, segundoAntes = convertido(3) + 60 + 69
+      const ordens = { 'filme, segundo': [filmeAntes, async () => { await aviso(x, F); await aviso(y, S) }], 'segundo, filme': [segundoAntes, async () => { await aviso(x, S); await aviso(y, F) }],
+        'filme no meio': [filmeAntes, () => aviso(x, S, { noMeio: async (v) => { if (v === 1) await aviso(y, F) } })], 'segundo no meio': [segundoAntes, () => aviso(x, F, { noMeio: async (v) => { if (v === 1) await aviso(y, S) } })],
+        'as duas ao mesmo tempo': [null, async () => { let leram = 0, solta; const osDois = new Promise((r) => { solta = r }), junta = async (v) => { if (v > 1) return; if (++leram === 2) solta(); await osDois }; await Promise.all([aviso(x, S, { noMeio: junta }), aviso(y, F, { noMeio: junta })]) }] }
+      for (const [nome, [fica, faz]] of Object.entries(ordens)) { await nova(sql, 3); await faz(); const c = await conta(); assert.equal(c.r, 'segundo', nome); assert.ok(fica === null ? [filmeAntes, segundoAntes].includes(c.v) : c.v === fica, `${nome}: ${c.v}`); for (const k of [S, F, F, S]) assert.equal(await aviso(z, k), 'já tinha', nome); assert.deepEqual([await conta(), (await registros()).length], [c, 1], nome + ': de novo') }
+      // o mesmo aviso em duas conexões ao mesmo tempo, nas duas regras; e a compra que entrou e caiu antes de marcar a sessão, com a outra tomando o lugar dela
+      for (const [k, fica] of [[S, convertido(100) + 60], [F, 140]]) { await nova(sql, 100); let leram = 0, solta; const osDois = new Promise((r) => { solta = r }), junta = async (v) => { if (v > 1) return; if (++leram === 2) solta(); await osDois }; assert.deepEqual((await Promise.all([aviso(x, k, { noMeio: junta }), aviso(y, k, { noMeio: junta })])).sort(), ['já tinha', 'somou']); assert.equal(await saldo(), fica) }
+      await nova(sql, 3); await aviso(x, F); await q("delete from public.stripe_events where id = 'checkout_fulfilled:cs_f'"); await aviso(y, S); assert.equal(await aviso(x, F), 'já tinha'); assert.equal(await saldo(), filmeAntes, 'a de filme caiu, a de segundo entrou, e o aviso da primeira voltou')
+      // dentro da função a linha fica travada: o débito que chega no meio espera e sai do saldo novo, inteiro
+      await nova(sql, 100); await x.query('begin'); await aviso(x, S); const p = debita(y, 'cinematic-1', 60); await parou(y, 'o débito espera a compra'); await x.query('commit'); await p; assert.deepEqual([await saldo(), await unidade('cinematic-1')], [convertido(100), 'segundo'])
+      // um débito entre a leitura e a gravação: a compra lê de novo, e nada se perde
+      for (const k of [S, F]) { await nova(sql, 100); await aviso(x, k, { noMeio: async (v) => { if (v === 1) await debita(y, 'cinematic-1', 35) } }); assert.equal(await saldo(), k === S ? convertido(65) + 60 : 105); await estorna(y, 'cinematic-1'); assert.equal(await saldo(), k === S ? convertido(65) + 120 : 140) }
+    },
+    // a cobrança repetida e o estorno do mesmo filme ao mesmo tempo: a ordem das travas é a de sempre (cobrança, depois conta), e um não prende o outro
+    async semNo() {
+      await nova(sql, 100); await debita(x, 'cinematic-1', 35); await x.query('begin'); await x.query("update public.credit_debits set kind = kind where render_id = 'cinematic-1'"); const p = debita(y, 'cinematic-1', 35).then((v) => ({ v }), (e) => ({ e })); await parou(y, 'a cobrança repetida espera'); const e = await estorna(x, 'cinematic-1').then(() => null, (erro) => erro); await x.query(e ? 'rollback' : 'commit'); const r = await p; assert.deepEqual([e?.message, r.e?.message], [undefined, undefined], 'um esperou o outro para sempre'); assert.equal(await saldo(), 100)
+    },
+    // tudo junto, sorteado, em três conexões: no fim o saldo é o valor exato do que entrou e saiu, arredondado para cima em menos de 1 crédito por conversão, e cada compra entrou uma vez
+    async sorteio() {
+      await zera(sql); let semente = 2612; const dado = (m) => { semente = (semente * 1103515245 + 12345) % 2147483648; return Math.floor(semente / 65536) % m }, CONTAS = soUm ? 40 : 120, k = 60 / 35; let mudaram = 0, voltas = 0, partes = 0
+      for (let i = 0; i < CONTAS; i++) {
+        const id = `00000000-0000-4000-b000-${String(i).padStart(12, '0')}`, sufixo = '_' + i, inicio = 900 + dado(50), compras = [[S], [F], [S, F], [F, S], [S, S, F], []][dado(6)], filas = [[], [], []]; await q('insert into auth.users (id) values ($1)', [id]); await q('update public.profiles set video_credits = $1 where id = $2', [inicio, id])
+        const cobra = 3 + dado(4); for (let j = 0; j < cobra; j++) { const ref = `cinematic-${i}-${j}`, preco = TAMANHOS[dado(6)], fixo = dado(4) === 0, fila = filas[dado(3)], fim = dado(4); fila.push(async (c) => { const regra = (await c.query('select credit_rule r from public.profiles where id = $1', [id])).rows[0].r; if (dado(2)) await new Promise((r) => setTimeout(r, dado(4))); await debita(c, ref, fixo ? 7 : preco[regra === 'segundo' ? 2 : 1], id) }); if (fim === 1 || fim === 3) fila.push((c) => encurta(c, ref, 5, id)); if (fim >= 2) for (let v = 0; v <= dado(2); v++) filas[dado(3)].push((c) => estorna(c, ref)) }
+        for (const compra of compras) for (let v = 0; v <= dado(2); v++) { const fila = filas[dado(3)]; fila.splice(dado(fila.length + 1), 0, (c) => aviso(c, compra, { id, sufixo })) }
+        await Promise.all(filas.map(async (fila, c) => { for (const faz of fila) await faz([x, y, z][c]) }))
+        for (const compra of new Set(compras)) assert.equal(await aviso(z, compra, { id, sufixo }), 'já tinha')
+        const { v, r } = await conta(id), quais = new Set(compras), porFilme = (quais.has(F) ? 40 : 0) + inicio, cobrancas = await q("select d.amount a, d.credit_rule u, d.refunded_at is not null f, (select (e.metadata->>'refunded')::int from public.events e where e.name = 'cinematic_duration_price_adjusted' and e.metadata->>'billing_reference' = d.render_id) p from public.credit_debits d where d.user_id = $1", [id]), gasto = (u) => cobrancas.filter((d) => (d.u === 'segundo') === u).reduce((t, d) => t + (d.f ? 0 : d.a - (d.p ?? 0)), 0)
+        assert.equal(r, quais.has(S) ? 'segundo' : null); assert.equal((await q("select count(*)::int c from public.stripe_events where id like 'checkout_fulfilled:%' || $1", [sufixo]))[0].c, quais.size); partes += cobrancas.filter((d) => d.p).length
+        if (r === null) { assert.equal(v, porFilme - gasto(false), `conta ${i}`); continue }
+        const conversoes = 2 + (await q("select count(distinct metadata->>'billing_reference')::int c from public.events where name = 'credit_rule_refund_converted' and user_id = $1", [id]))[0].c, exato = (porFilme - gasto(false)) * k + 60 - gasto(true); mudaram++; voltas += conversoes - 2; assert.ok(v >= exato - 1e-9 && v < exato + conversoes, `conta ${i}: tem ${v}, valor exato ${exato.toFixed(3)}, ${conversoes} conversões`)
+      }
+      assert.ok(mudaram > CONTAS / 4 && voltas > CONTAS / 8 && partes > CONTAS / 8, `o sorteio passou pouco pelos casos: ${mudaram}, ${voltas}, ${partes}`); assert.deepEqual((await q(ler(CONFERIR))).map((l) => l.estado).slice(12), Array(5).fill('0'), 'a conferência depois do sorteio')
+    },
+    // quem chama: só o servidor
+    async quemChama() {
+      await zera(sql); const como = async (papel, s) => { await x.query('begin'); try { await x.query('set local role ' + papel); return (await x.query(s)).rows } finally { await x.query('rollback') } }, dentro = ['select public.credit_rule_refund_2612()', 'select public.credit_rule_charge_2612()', "select public.credit_rule_back_2612('x', null, null, 0, 1)"]
+      for (const papel of ['anon', 'authenticated']) for (const s of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, 'select public.grant_purchase_2612(null, null, null, null, null, null, null, null, null)', ...dentro]) await rejeita(como(papel, s), /permission denied/, papel + ': ' + s)
+      for (const s of dentro) await rejeita(como('service_role', s), /permission denied|trigger functions can only be called as triggers/, s); assert.equal((await como('service_role', `select public.set_credit_rule_2612('${OUTRA}', 'segundo') n`))[0].n.changed, true); assert.equal((await conta(OUTRA)).r, null, 'a prova não deixa rastro')
+      const f = await q("select prosecdef d, proconfig c, pg_get_userbyid(proowner) = current_user o from pg_proc where proname in ('set_credit_rule_2612', 'grant_purchase_2612', 'credit_rule_charge_2612', 'credit_rule_back_2612', 'credit_rule_refund_2612')"); assert.equal(f.length, 5); for (const l of f) assert.deepEqual([l.d, l.c, l.o], [true, ['search_path=public, pg_temp'], true])
+    },
+    // a migração com um débito no meio: ela espera a cobrança, e o débito termina. Travar a conta primeiro deixaria um esperando o outro
+    async migracaoNoMeio() {
+      await base(); await q('update public.profiles set video_credits = 100 where id = $1', [EU]); await x.query('begin'); await x.query("insert into public.credit_debits (render_id, user_id, kind, amount) values ('cinematic-1', $1, 'video', 35)", [EU]); const entra = y.query(numaTransacao(sql)).then(() => null, (e) => e); await parou(y, 'a migração espera a cobrança')
+      const gasto = await x.query('update public.profiles set video_credits = video_credits - 35 where id = $1', [EU]).then(() => null, (e) => e); await x.query(gasto ? 'rollback' : 'commit'); const erroDaMigracao = await entra; if (erroDaMigracao) await y.query('rollback').catch(() => {}); assert.deepEqual([gasto?.message, erroDaMigracao?.message], [undefined, undefined]); assert.deepEqual([await conta(), await unidade('cinematic-1')], [{ v: 65, r: null }, null])
+      await troca(x); await estorna(x, 'cinematic-1'); assert.equal(await saldo(), convertido(65) + 60, 'a cobrança de antes da migração é por filme')
+    },
+    // desfazer com uma compra no meio: ela termina antes, é vista, e nada é removido. O contrário: a compra que chega espera, não encontra a função e não soma nada
+    async desfazerNoMeio() {
+      const confere = async () => (await q(ler(CONFERIR))).map((l) => l.estado); await nova(sql, 35); await x.query('begin'); await troca(x); const tira = y.query(desfazer).then(() => null, (e) => e); await parou(y, 'o desfazer espera'); await x.query('commit'); const recusa = await tira; await y.query('rollback').catch(() => {}); assert.match(String(recusa?.message), /accounts on the per-second rule/); assert.deepEqual([(await confere()).slice(0, 12), await conta()], [[...Array(11).fill('certo'), '1'], { v: 60, r: 'segundo' }])
+      await nova(sql, 35); await x.query('begin'); await x.query(desfazer); const chega = aviso(y, S).then(() => null, (e) => e); await parou(y, 'a compra espera o desfazer'); await x.query('commit'); assert.match(String((await chega)?.message), /credit_rule|grant_purchase_2612/); assert.deepEqual(await q('select video_credits v, stripe_subscription_id s from public.profiles where id = $1', [EU]), [{ v: 35, s: null }]); assert.equal((await confere())[0], 'falta')
+      await debita(x, 'cinematic-1', 35); assert.equal(await encurta(x, 'cinematic-1', 18), 17); assert.equal(await estorna(x, 'cinematic-1'), 18); assert.equal((await q('select video_credits v from public.profiles where id = $1', [EU]))[0].v, 35, 'o débito e os dois estornos seguem como antes')
+    },
+  }
+  for (const [nome, faz] of Object.entries(partes)) if (!soUm || soUm === nome) { try { await faz() } catch (e) { e.message = `"${nome}": ${e.message}`; throw e } n++ }
 }
 const SQL = ler(MIGRACAO), VOLTA = ler(DESFAZER)
 await tudo(SQL, VOLTA)
@@ -83,24 +153,36 @@ const certas = n
   await zera(SQL); await x.query('begin'); await x.query('update public.profiles set name = name'); const i = Date.now(); await rejeita(y.query(VOLTA), /lock timeout/); assert.ok(Date.now() - i < 8000); await x.query('commit'); assert.equal((await conta()).r, null) }
 
 const muda = (texto, de, para) => { assert.equal(texto.split(de).length, 2, 'contraprova sem alvo único: ' + de); return texto.replace(de, () => para) }
+const TRAVA_DA_COBRANCA = 'select credit_rule into v_regra from public.profiles where id = new.user_id for update;', TRAVA_DA_VOLTA = 'select credit_rule into v_regra from public.profiles where id = p_user for update;'
+// [o que estraga, a parte que tem de acusar, a migração, o desfazer]
 const DEFEITOS = [
-  ['o segundo aviso converte de novo', muda(SQL, " and coalesce(credit_rule, 'filme') <> p_rule\n", '\n'), VOLTA],
-  ['o registro diz um saldo que já não era', muda(SQL, "into v_de, v_antes from public.profiles where id = p_user for update;", 'into v_de, v_antes from public.profiles where id = p_user;'), VOLTA],
-  ['a conversão usa o saldo lido, e não o da linha', muda(SQL, 'then ceil(video_credits::numeric * 60 / 35)::integer', 'then ceil(v_antes::numeric * 60 / 35)::integer').replace('where id = p_user for update;', 'where id = p_user;'), VOLTA],
-  ['o estorno não espera a compra', muda(SQL, 'from public.profiles where id = new.user_id for update;', 'from public.profiles where id = new.user_id;'), VOLTA],
-  ['o débito que a compra esperou conta como de depois', muda(SQL, 'credit_rule_since = clock_timestamp()', 'credit_rule_since = now()'), VOLTA],
-  ['a migração trava a conta antes da cobrança', muda(SQL, 'lock table public.credit_debits in share row exclusive mode;\nlock table public.profiles in access exclusive mode;\n', ''), VOLTA],
-  ['o desfazer confere antes de travar', SQL, muda(VOLTA, '  lock table public.profiles in access exclusive mode;\n', '')],
-  ['qualquer pessoa troca a regra', muda(SQL, 'revoke all on function public.set_credit_rule_2612(uuid, text, jsonb) from public, anon, authenticated;', ''), VOLTA],
-  ['a função procura tabela em qualquer lugar', SQL.replace("language plpgsql\nsecurity definer\nset search_path to 'public', 'pg_temp'\nas $function$\ndeclare\n  v_de text;", 'language plpgsql\nsecurity definer\nas $function$\ndeclare\n  v_de text;'), VOLTA],
+  ['o segundo aviso converte de novo', 'saldos', muda(SQL, "if v_regra = 'segundo' or p_rule = 'filme' then", "if p_rule = 'filme' then"), VOLTA],
+  ['a unidade é lida sem esperar a compra', 'cobrancaEspera', muda(SQL, TRAVA_DA_COBRANCA, TRAVA_DA_COBRANCA.replace(' for update', '')), VOLTA],
+  ['a unidade sai da hora da cobrança', 'cobrancaEspera', muda(SQL, "  if v_regra = 'segundo' then\n    update public.credit_debits", "  if v_regra = 'segundo' and new.created_at >= (select max(created_at) from public.events where user_id = new.user_id and name = 'credit_rule_changed') then\n    update public.credit_debits"), VOLTA],
+  ['o registro diz um saldo que já não era', 'trocaEspera', muda(SQL, "into v_regra, v_antes from public.profiles where id = p_user for update;", 'into v_regra, v_antes from public.profiles where id = p_user;'), VOLTA],
+  ['a conversão usa o saldo lido, e não o da linha', 'trocaEspera', muda(muda(SQL, 'then ceil(video_credits::numeric * 60 / 35)::integer', 'then ceil(v_antes::numeric * 60 / 35)::integer'), "into v_regra, v_antes from public.profiles where id = p_user for update;", 'into v_regra, v_antes from public.profiles where id = p_user;'), VOLTA],
+  ['o estorno não espera a compra', 'estorno', muda(SQL, TRAVA_DA_VOLTA, TRAVA_DA_VOLTA.replace(' for update', '')), VOLTA],
+  ['o parcial volta sem conversão', 'parcial', muda(SQL, '  perform public.credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back);\n', ''), VOLTA],
+  ['cada parte arredonda sozinha', 'parcial', muda(SQL, 'new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou)', 'new.credit_rule, 0, new.amount - v_ja_voltou)'), VOLTA],
+  ['uma falha na volta vira só um aviso', 'falha', muda(SQL, 'new.amount - v_ja_voltou);\n  return null;\n', "new.amount - v_ja_voltou);\n  return null;\nexception when others then\n  raise warning '%', sqlerrm;\n  return null;\n"), VOLTA],
+  ['a compra não confere o que foi lido', 'duasCompras', muda(SQL, "  if not p_seen @> to_jsonb(v_conta) then\n    return jsonb_build_object('state', 'changed');\n  end if;\n", ''), VOLTA],
+  ['a compra confere sem travar', 'duasCompras', muda(SQL, 'credit_rule into v_conta from public.profiles where id = p_user for update;', 'credit_rule into v_conta from public.profiles where id = p_user;'), VOLTA],
+  ['a mesma sessão concede de novo', 'duasCompras', muda(SQL, "  if exists (select 1 from public.stripe_events where id in ('checkout_fulfilled:' || p_session, 'checkout_granted:' || p_subscription)) then\n    return jsonb_build_object('state', 'already', 'before', v_conta.video_credits, 'after', v_conta.video_credits);\n  end if;\n", ''), VOLTA],
+  ['a conta é travada antes da cobrança', 'semNo', muda(SQL, 'create trigger credit_rule_charge_2612 after insert', 'create trigger credit_rule_charge_2612 before insert').replace("    update public.credit_debits set credit_rule = 'segundo' where render_id = new.render_id;\n  end if;\n  return null;", "    new.credit_rule := 'segundo';\n  end if;\n  return new;"), VOLTA],
+  ['o sorteio com a volta arredondada para baixo', 'sorteio', muda(SQL, '(ceil((p_already + p_back)::numeric * 60 / 35) - ceil(p_already::numeric * 60 / 35))::integer - p_back', '(floor((p_already + p_back)::numeric * 60 / 35) - floor(p_already::numeric * 60 / 35))::integer - p_back - 1'), VOLTA],
+  ['o sorteio com toda volta convertida', 'sorteio', muda(SQL, "or p_unit = 'segundo' or", 'or'), VOLTA],
+  ['a migração trava a conta antes da cobrança', 'migracaoNoMeio', muda(SQL, 'lock table public.credit_debits in access exclusive mode;\nlock table public.profiles in access exclusive mode;\n', 'lock table public.profiles in access exclusive mode;\nlock table public.credit_debits in access exclusive mode;\n'), VOLTA],
+  ['o desfazer confere antes de travar', 'desfazerNoMeio', SQL, muda(VOLTA, '  lock table public.profiles in access exclusive mode;\n', '')],
+  ['qualquer pessoa troca a regra', 'quemChama', muda(SQL, 'revoke all on function public.set_credit_rule_2612(uuid, text, jsonb) from public, anon, authenticated;', ''), VOLTA],
+  ['a função procura tabela em qualquer lugar', 'quemChama', muda(SQL, "p_meta jsonb default '{}'::jsonb)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path to 'public', 'pg_temp'\nas", "p_meta jsonb default '{}'::jsonb)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas"), VOLTA],
 ]
 const vivos = []
-for (const [nome, sql, desfazer] of DEFEITOS) {
+for (const [nome, parte, sql, desfazer] of DEFEITOS) {
   assert.ok(sql !== SQL || desfazer !== VOLTA, 'contraprova igual: ' + nome); let acusou = null
-  try { await tudo(sql, desfazer) } catch (e) { acusou = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 160) }
-  for (const c of [x, y]) await c.query('rollback').catch(() => {})
+  try { await tudo(sql, desfazer, parte) } catch (e) { acusou = String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 170) }
+  for (const c of [x, y, z]) await c.query('rollback').catch(() => {})
   console.log(acusou ? `acusada: ${nome} → ${acusou}` : `VIVA: ${nome}`); if (!acusou) vivos.push(nome)
 }
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
-for (const c of [x, y, olho]) await c.end()
-console.log(`ok: a troca de regra no banco, ${certas} conferências, ${DEFEITOS.length}/${DEFEITOS.length} contraprovas`)
+for (const c of [x, y, z, olho]) await c.end()
+console.log(`ok: a regra do crédito no banco, ${certas} partes, ${DEFEITOS.length}/${DEFEITOS.length} contraprovas`)
