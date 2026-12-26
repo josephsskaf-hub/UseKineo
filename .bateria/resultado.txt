@@ -1,0 +1,141 @@
+execucao 51949058642 · tipos success · montagem success
+
+## RESUMO
+total 69 · verdes 50 · novos 4 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-critico-observa-0911.mjs
+test-juiz-refaz-2810.mjs
+test-so-gente-na-ficha-0411.mjs
+test-sem-credito-2512.mjs
+
+## NOS_DOIS
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-visual-contract-2026-09-11.mjs
+test-juiz-still-1410.mjs
+test-meta95-personagem-2010.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-filme15-fiel-2610.mjs
+test-h3-letreiro-0611.mjs
+test-plano-sem-lugar-2511.mjs
+test-leitor-seguro-1411.mjs
+test-juiz-ficha-2710.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-juiz-estados-3010.mjs
+test-modelos-openai-inventario-1410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+test-leitor-seguro-1411.mjs
+   FALHA F# as duas leituras da rota passam a conta exata do ensaio (isDryRunAccount) para o modo internal
+test-juiz-ficha-2710.mjs
+   Error: import inesperado @/lib/leiturasDeJaneiro#
+test-juiz-estados-3010.mjs
+   throw new AssertionError(obj);
+   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+## AUSENTES
+nenhum
+
+## test-critico-observa-0911.mjs
+  ok  B9 origem sem marca no prompt: ignorada
+  ok  B10 época sem marca no prompt: ignorada
+  ok  B11 letreiro embaralhado: FAIL texto
+  ok  B12 tipo de sujeito errado: FAIL sujeito
+  ok  B13 nota cai com mais defeitos (PASS 90 > 1 defeito 30 > 2 defeitos 20)
+  ok  B14 youbykh: pelúcia fotografada num filme fotorreal é FAIL estilo
+  ok  B15 meio escrito fora do enum ("3D animation", "Photograph") é normalizado
+  ok  B16 booleano escrito como texto ("true"/"false") conta
+  ok  B17 FAIL sem "reason" deixa o motivo vazio (nunca vira exigência inventada)
+  ok  B18 pedido cobre jeans/moletom/tênis "fashionable only after" (gustavoq 1950) e o mascote no lugar do personagem (Krishna/Lucifer)
+  ok  B20 época julgada contra o ANO declarado (1997: jeans/tênis/puffer são da época)
+  ok  B21 "photorealistic render/CGI" num filme fotorreal é foto (PASS); "realistic 3D animation" num filme animado passa
+  ok  B19 resposta híbrida (seen + verdict) segue a leitura de sempre
+  ok  C1 resposta no formato antigo continua lida (FAIL texto)
+  ok  C2 JSON ilegível vira null na leitura observadora
+  ok  C3 enforce: foto em 3D num filme fotorreal é refeita e a nova aprovada segue
+  ok  M1 regra de estilo que ignora o pedido é pega (Mara reprovada)
+  ok  M2 observador ligado também com folha é pego (pedido de sempre some)
+  ok  M3 sem a regra "sem gente" a pessoa passaria (mutante vivo seria PASS)
+  FALHA R1 recibo exato: base + esta entrega = arquivo de hoje
+  ok  R2 recibo recusa edição a mais
+
+33 ok, 1 falha(s)
+Falhas:
+  · R1 recibo exato: base + esta entrega = arquivo de hoje
+
+## test-juiz-refaz-2810.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:32
+  vm.runInNewContext(js, { exports: exp, module: { exports: exp }, require: (id) => { if (id in mods) return mods[id]; if (id === '@/lib/hollywood/realPeople') return mods['@/lib/hollywood/router'] ?? roda(rd('lib/hollywood/realPeople.ts')); if (id === '@/lib/cinematic/pessoasDaNarracao') return roda(rd('lib/cinematic/pessoasDaNarracao.ts')); if (id === '@/lib/cinematic/citadoNaoAge') return roda(rd('lib/cinematic/citadoNaoAge.ts')); /* KINEO-CITADO-NAO-AGE-0311 */ if (id === '@/lib/cinematic/estiloBlocos2412') return roda(rd('lib/cinematic/estiloBlocos2412.ts')); /* KINEO-ESTILO-BLOCOS-2412 */ throw new Error(`import inesperado ${id}`) }, console, process: { env: { OPENAI_API_KEY: 'k' } }, Intl, Date, setTimeout, clearTimeout, AbortController, JSON, Math, Promise, Error, Number, String, Array, Object, Set, Map, RegExp, ...escopo }) // KINEO-QUALIDADE-TODOS-MOTORES-2910 — sanitizador puro; asserções e mutantes continuam iguais.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^
+
+Error: import inesperado @/lib/leiturasDeJaneiro2612
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:32:609)
+    at evalmachine.<anonymous>:63:33
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at roda (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:32:6)
+    at biblioteca (file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:42:19)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-juiz-refaz-2810.mjs:45:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+
+Node.js v24.24.0
+
+## test-so-gente-na-ficha-0411.mjs
+  ok  B mutante: quem não retira fica vermelho
+  ok  B mutante: ficha do autor retirada fica vermelho
+  ok  C Lituya: nenhum "Named character" no prompt
+  ok  C Tommy entra, Laughter não
+  ok  D frascos de remédio ganham rótulo liso
+  ok  D farmácia ganha placa lisa
+  ok  D latas de comida também
+  ok  D "can" verbo não dispara
+  ok  D cena sem superfície fica byte a byte
+  ok  D idempotente
+  ok  D quem pede letra fica como pediu: A neon sign that says OPEN
+  ok  D quem pede letra fica como pediu: A bottle with the brand logo
+  ok  D quem pede letra fica como pediu: A poster with "Happy Birthday" written on it
+  ok  D clipe sem pedido de letra recebe a frase
+  ok  D mutante: sem a linha da embalagem fica vermelho
+  FALHA E a leitura roda fora do character_story e na estrada hollywood
+  ok  E a ficha do pedido usa o elenco conferido
+  ok  E hollywood: a camada de época recebe a conferência
+  ok  E clássica: a camada de época recebe a conferência
+  ok  E filme de 15 s: os visuais não devolvem o nome retirado
+  ok  E grava o evento de medição
+  ok  E hollywood descreve a superfície
+  ok  E clipe usa a superfície respeitando o pedido
+
+35 ok, 1 falha(s)
+
+## test-sem-credito-2512.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprovas que sobreviveram
++ actual - expected
+
++ [
++   26
++ ]
+- []
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-sem-credito-2512.mjs:74:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 26 ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
