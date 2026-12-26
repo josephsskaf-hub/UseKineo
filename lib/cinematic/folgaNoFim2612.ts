@@ -20,6 +20,16 @@ export function totalComFolga2612(total: number, vozSegundos: number | null | un
   return Math.max(total, Math.ceil((vozSegundos + FOLGA_2612) * 10 - 1e-6) / 10)
 }
 
+/**
+ * Nos blocos, crescer o filme sem mexer na imagem empurraria a entrada de cada bloco para depois da fala dele (o planejador divide o que falta). `limites` = até quando cada bloco pode entrar.
+ * Um bloco entra na hora quando ele e os seguintes cobrem dali até o fim; a velocidade é a maior em que isso vale para todos. 1 = nada a mudar.
+ */
+export function velocidadeQueGuardaAsEntradas2612(total: number, clipes: readonly number[], limites: readonly number[], trim = 0.1, overlap = 0.06): number {
+  let v = 1
+  for (let i = 0, filmado = clipes.reduce((t, s) => t + s - trim, 0); i < clipes.length; filmado -= clipes[i] - trim, i++) v = Math.min(v, filmado / (total - limites[i] + (clipes.length - i) * (overlap + 0.001)))
+  return Math.max(VELOCIDADE_MINIMA_2612, Math.floor(v * 1000) / 1000)
+}
+
 /** A velocidade em que UM clipe cobre o filme inteiro. null = o clipe já cobre, ou precisaria ir abaixo do mínimo: vale o caminho de antes. Uma casa na porcentagem, sempre para baixo. */
 export function velocidadeDoClipe2612(total: number, clipe: number, modo: ModoFolgaNoFim2612 = FOLGA_NO_FIM_2612): number | null {
   if (modo !== 'public' || !(clipe > 0) || !(total > clipe + 1e-6)) return null

@@ -73,7 +73,7 @@ async function bateria(muts = {}) {
     v.every((x, i) => i === 0 || x.time <= ancorasReais[i] + TOL)
   // sem a fala assinada (clipSpeech) o filme fica na voz, como antes
   const s2 = C.buildCreatomateSource({ ...BASE, clipSpeech: null })
-  r.C10_sem_fala_assinada_fica_na_voz = s2.duration === 31.2
+  r.C10_sem_fala_assinada_fica_na_voz = s2.duration === 31.7 // KINEO-FOLGA-NO-FIM-2612 — a voz mais meio segundo
   return r
 }
 
