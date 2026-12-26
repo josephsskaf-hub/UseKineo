@@ -1,0 +1,205 @@
+execucao 52006833608 · tipos success · montagem success
+
+## RESUMO
+total 458 · verdes 297 · novos 1 · vermelhos nos dois 160 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-pausa-por-cartao-1111.mjs
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-caption-chunker.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-frente-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paypal-canonical-catalog.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-pricing-confianca-3011.mts
+test-restauracao-2026-09-09.mjs
+test-roteiro-na-lingua-0411.mjs
+test-troca-business-2026-10-10.mjs
+test-watch-precos-1311.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-lote-1310.mjs
+test-b2b-bulk-page.mjs
+test-close-real-1910.mjs
+test-home-clips-first-2026-10-05.mjs
+test-remix-paginas-3110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-decisoes-preco-3110.mjs
+test-fala-15s-gratis-0212.mjs
+test-consentimento-1610.mjs
+test-ads-bola-2110.mjs
+test-app-blue-layout.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-business-84-2026-10-09.mjs
+test-compra-sem-seedance-1111.mjs
+test-fluxo-10x-0912-3-library-ep2.mjs
+test-kit-bf-1910.mjs
+test-library-aba-b-0612.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parede-v1-2026-09-23.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-pricing-enxuta-1711.cjs
+test-pricing-monthly-campaign.mjs
+test-regiao-paga-1011.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-trafego-pages-2310.mjs
+test-works-with-claude-2026-09-30.mjs
+test-ads-fiel-1510.mjs
+test-ads-parede-2026-10-06.mjs
+test-afiliado-por-post-1610.mjs
+test-brasil-volta-2026-10-03.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-images-tela-0511.mjs
+test-leitor-seguro-1411.mjs
+test-paginas-que-vendem-1210.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-recreate-fila-revisao-1411.mjs
+test-recusa-botao-3110.mjs
+test-retomada-sem-cobranca-dupla-0111.mts
+test-saida-regiao-2026-10-07.mjs
+test-serie-auto-etapa1-0111.mts
+test-tela-nova-1011.mjs
+test-tomada-do-motor-2511.mjs
+test-caixa-nova-1511.mjs
+test-clipes-tres-2026-10-06.mjs
+test-h3-turbo-abre-0511.mjs
+test-em-alta-2610.mjs
+test-avulso-unico-3110.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ataque-checkout-3011.mts
+test-editores-visitante-2611.mjs
+test-film-ready-reveal-notif-0912.mts
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-kids-venda-2010.mjs
+test-last-setup-memory.mjs
+test-motores-saem-0511.mjs
+test-personagens-falam-tela-2511.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-sem-inicio-automatico-0211.mts
+test-studio-na-moldura-1011.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-servidor-2026-09-25.mjs
+test-affiliate-payment-chain.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-caixa-presente-0511.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-google-landing-0111.mts
+test-next-shorts-placement-2026-09-01.mjs
+test-pais-na-visita-0312.mjs
+test-proximo-episodio-0111.mts
+test-segunda-leitura-da-gente-1911.mjs
+test-vs-rivais-0311.mjs
+test-ficha-sem-nome-2511.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-black-friday-2026.mts
+test-gpt-handoff-verdade.mjs
+test-equipe-business-2026-10-10.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-depois-da-amostra.mjs
+test-caminho-da-compra-0312.mjs
+test-duas-portas-1310.mjs
+test-kit-bf-contract-2810.mjs
+test-motores-d1-2026-09-01.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-planos-botao-no-topo-0712.mjs
+test-temas-iguais-1811.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-cartao-recusado-1510.mjs
+test-emails-regiao-1310.mjs
+test-events-identity-stamp.mjs
+test-fluxo2-0411.mjs
+test-legenda-e-retomada-1012.mjs
+test-plan-fit.mjs
+test-reserva-com-imagem-2011.mjs
+test-retomada-sem-rajada-2511.mts
+test-clipes-2026-09-29.mjs
+test-atores-ia-1310.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-admin-jornada-1510.mjs
+test-ads-demo-universo-1410.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-bf-so-starter-2311.mjs
+test-caixa-unica-0411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-credit-minutes-ui.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-money-truth-contract.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-oferta-3h-0411.mjs
+test-parede-mensal-1111.mjs
+test-pessoa-falando-tela-1211.mjs
+test-precos-limpeza-1510.mjs
+test-regiao-filme-199-1011.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-studio-novo-3011.mts
+test-vitrine-paginas-1011.mjs
+test-welcome20-onde-anuncia.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-moldura-1311.cjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliado-destino-1610.mjs
+test-dunning-grace.mjs
+test-kids-sem-oferta-0411.mjs
+test-llm-fallback-2026-09-28.mjs
+test-pais-sem-gratis-1310.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-recreate-trava-1011.mjs
+test-renovacao-preserva-comprado-2026-09-25.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-versao-60s-1310.mjs
+test-anual-2mes-2026-10-08.mjs
+test-estilo-filme-ui-2511.mjs
+test-afiliados-40-2026-10-06.mjs
+test-checkout-clareza-1610.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-first-film-free-offer.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-pausa-por-cartao-1111.mjs
+ok  A1 só `paused` espera; o resto segue a regra de sempre
+  ok  A2 o porquê da pausa vem do status_details da Stripe
+  ok  A3 a migração das novas nasce 'off'
+  ok  A4 migra só com 'on' e só quem ainda não é flexível
+  ok  A5 a chave do painel é o ÚLTIMO passo, com os nomes exatos da Stripe
+  ok  B1 renovação com assinatura pausada: pede reenvio ANTES do descarte genérico, com a concessão pendente
+  ok  B2 no reenvio, a trava do evento é solta (a Stripe reentrega e a renovação roda)
+  ok  B3 pausa e retomada viram eventos de servidor
+  FAIL B4 criação: migra só pelo interruptor e nunca derruba o webhook
+  ok  C1 `paused` continua sem acesso de plano (regra única de acesso)
+  ok  C2 a volta concede pela renovação de sempre (plano + renewalBalance)
+  ok  D1 migração: /migrate, versão basil, billing_mode[type]=flexible
+  ok  D2 id estranho ou sem chave: nenhuma chamada
+  ok  D3 rede fora: devolve falha, não lança
+  ok  E1 script: ensaio por padrão; só migra com --apply
+  ok  mutante "pausada volta a ser descartada" é pego
+  ok  mutante "espera concede direto" é pego
+  ok  mutante "migração nasce ligada" é pego
+  ok  mutante "migra quem já é flexível" é pego
+  ok  mutante "versão da API errada" é pego
+  ok  mutante "id sem validação" é pego
+  ok  mutante "script aplica sem --apply" é pego
+  ok  mutante "criação lança" é pego
+
+22 ok · 1 falha(s)
