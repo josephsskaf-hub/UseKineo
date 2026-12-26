@@ -213,11 +213,13 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
 
 /** O nome troca quando a pessoa sai do campo: letra por letra, ele mudaria a temporada inteira a cada tecla. Abrir outro painel também sai do campo. */
 function Pessoa({ p, t, ocupado, aoMudar, aoNomear, aoFechar }: { p: Personagem; t: (en: string) => string; ocupado: (nome: string) => boolean; aoMudar: (m: Partial<Personagem>) => void; aoNomear: (nome: string) => void; aoFechar: () => void }) {
-  const [nome, setNome] = useState(p.nome), repetido = ocupado(nome)
+  // null = a pessoa não mexeu: mostra o nome de agora, mesmo que outra aba o tenha trocado, e sair do campo não muda nada.
+  const [escrito, setEscrito] = useState<string | null>(null), nome = escrito ?? p.nome, repetido = escrito !== null && ocupado(nome)
+  const sair = () => { if (escrito === null) return; aoNomear(escrito); setEscrito(null) }
   return <div className="tp-campos tp-pessoa">
-    <label>{t('Name')}<input dir="auto" autoFocus value={nome} maxLength={LIMITES.personagem} aria-invalid={repetido || undefined} onChange={x => setNome(x.target.value)} onBlur={() => aoNomear(nome)} />{repetido && <em role="alert">{t('Someone in the cast already has this name.')}</em>}</label>
+    <label>{t('Name')}<input dir="auto" autoFocus value={nome} maxLength={LIMITES.personagem} aria-invalid={repetido || undefined} onChange={x => setEscrito(x.target.value)} onBlur={sair} />{repetido && <em role="alert">{t('Someone in the cast already has this name.')}</em>}</label>
     <label>{t('Who they are')}<input dir="auto" value={p.papel} maxLength={LIMITES.papel} onChange={x => aoMudar({ papel: x.target.value })} /></label>
     <label className="tp-largo">{t('How they look (in English)')}<textarea dir="ltr" rows={2} value={p.aparencia} maxLength={LIMITES.visual} onChange={x => aoMudar({ aparencia: x.target.value })} /></label>
-    <button type="button" disabled={repetido} onClick={() => { aoNomear(nome); aoFechar() }}>{t('Done')}</button>
+    <button type="button" disabled={repetido} onClick={() => { sair(); aoFechar() }}>{t('Done')}</button>
   </div>
 }
