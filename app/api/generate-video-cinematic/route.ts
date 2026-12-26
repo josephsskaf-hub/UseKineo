@@ -405,6 +405,8 @@ import { planosSemGenteInventada2512, marcasPorCena2512, ABERTURA_SEM_GENTE_2512
 import { gerarStillComFolha } from '@/lib/cinematic/personagemAjusteServer' // KINEO-META95-PERSONAGEM-AJUSTE-2010 — o still com folha: edit + formato conferido + moderação com a reconferência da criatura
 import { elencoLimpo2612, FICHA_LIMPA_2612_VERSAO } from '@/lib/cinematic/fichaLimpa2612' // KINEO-FICHA-LIMPA-2612
 import { comNomesDoLeitor2612, papelDoLeitor2612 } from '@/lib/cinematic/outrosNomes2612' // KINEO-OUTROS-NOMES-2612
+import { nomesDaNarracao2411 } from '@/lib/cinematic/elencoEFigurino2411'
+import { comMesmaDescricao2612, MESMA_DESCRICAO_2612_VERSAO } from '@/lib/cinematic/mesmaDescricao2612' // KINEO-MESMA-DESCRICAO-2612
 import { apelidosDe2612, comUmNomeSo2612, elencoDaIdeia2612, ELENCO_DA_IDEIA_2612, ELENCO_DA_IDEIA_2612_VERSAO, protagonistaDaAbertura2612, semAssuntoAdiantado2612, semFalaNaCena2612, soAHistoria2612 } from '@/lib/cinematic/elencoDaIdeia2612' // KINEO-ELENCO-DA-IDEIA-2612
 import { DO_PEDIDO_2612, FICHA_FIEL_2612 } from '@/lib/cinematic/fichaFielChave2612' // KINEO-FICHA-FIEL-2612
 import { elencoFiel2612, nomeadosDoPedido2612, FICHA_FIEL_2612_VERSAO, FICHAS_POR_FILME_2612 } from '@/lib/cinematic/retratoFiel2612' // KINEO-FICHA-FIEL-2612 — a pessoa como o cliente escreveu
@@ -8257,6 +8259,13 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       }
     }
     // KINEO-SUJEITO-TODOS-0311 [TRAVA 8.2 — fundador 03/11: "vamos pegar todos esses defeitos que já são conhecidos e arrumar todos, universalizar"] — o sujeito central do
+    // KINEO-MESMA-DESCRICAO-2612 — personagem cujo nome não vai ao motor (obra famosa): a descrição que a cena 1 deu acompanha as outras. Plano escrito pela pessoa não se toca.
+    if (typeof comMesmaDescricao2612 === 'function' && !(typeof planScenes !== 'undefined' && planScenes.length > 0)) { try {
+      const lido2612 = typeof pedidoSemantico === 'undefined' ? null : pedidoSemantico?.elenco ?? null, lugares2612 = new Set((lido2612?.places_and_orgs ?? []).map((x) => x.toLowerCase()))
+      const nomes2612 = [lido2612?.protagonist?.name, ...(lido2612?.supporting ?? []).map((x) => x.name), ...([body.language, narrationLanguage.language].some((x) => /^(?:de|ger|alem)/i.test(String(x ?? ''))) ? [] : nomesDaNarracao2411(prompt))].filter((x): x is string => !!x && !lugares2612.has(x.toLowerCase()))
+      const igual2612 = comMesmaDescricao2612(scenes.map((s) => s.aiPrompt || ''), nomes2612)
+      if (igual2612.levou.length) { igual2612.planos.forEach((p, i) => { if (scenes[i].aiPrompt) scenes[i].aiPrompt = p }); console.log(`[cinematic] gen=${generationId} ${MESMA_DESCRICAO_2612_VERSAO}: cenas=${igual2612.levou.map((x) => x.cenas.join('+')).join(' ')}`) }
+    } catch (erro) { console.warn('[cinematic] KINEO-MESMA-DESCRICAO-2612 falhou, planos de antes:', erro instanceof Error ? erro.message : String(erro)) } }
     // KINEO-SUJEITO-TODOS-0311 — PEDIDO (o avião, a criança, a arca) em pelo menos 1 cena também na estrada clássica (Seedance/Veo/Kling 2.5): a decisão calibrada do
     // KINEO-SUJEITO-TODOS-0311 — KINEO-K4-SUJEITO-0111, a frase na frente do plano, sem corte. Corrige, nunca bloqueia; a fala não muda; sem pedido confiável nada sai.
     let sujeitoDoPedido1311: { sujeito: string; tipo: string | null } | null = null // KINEO-FICHA-ANTES-DO-RENDER-1311 (C3) — o sujeito lido do pedido, para o plano que perde a ordem do protagonista
