@@ -24,11 +24,11 @@ const IDADES_DE_FORA: readonly RegExp[] = [
   // coreano: 열두 살, 십이 세, 12살
   '(?<!(?:스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔|열)\\s?)(?:열\\s?(?:한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\\s*살|(?<![일이삼사오육칠팔구십백])(?:십[일이삼사오육칠]?|[일이삼사오육칠팔구])\\s*세' + FIM_L + '|' + DIGITO + '\\s*(?:살|세)',
   // russo e ucraniano, em qualquer caso
-  '(?<!(?:двадцат|двадцят|тридцат|тридцят|сорок|пят[ьи]десят|п[’\']?ятдесят|шест[ьи]десят|шістдесят|сем[ьи]десят|сімдесят|вос[ье]м[ьи]десят|вісімдесят|девяност|сто)\\p{L}{0,3}[\\s-]+)' + INI + '(?:од(?:ин|ного|ному)|дв[аеух]{1,2}|тр[иіёех]{1,2}|четыр\\p{L}{1,2}|чотир\\p{L}{1,2}|(?:пят|п[’\']?ят|шест|шіст|сем|сім|вос[ье]м|вісім|девят|дев[’\']?ят|десят)\\p{L}{0,3}|(?:один|дв[еа]|три|четыр|чотир|пят|п[’\']?ят|шест|шіст|сем|сім)надцят?\\p{L}{0,3}|(?:один|две|три|четыр|пят|шест|сем)надцат\\p{L}{0,3})\\s+(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L + '|' + DIGITO + '\\s*(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L,
+  '(?<!(?:работа\\p{L}*|через|прошло|последние|стаж\\p{L}*|опыт\\p{L}*)\\s+)(?<!(?:двадцат|двадцят|тридцат|тридцят|сорок|пят[ьи]десят|п[’\']?ятдесят|шест[ьи]десят|шістдесят|сем[ьи]десят|сімдесят|вос[ье]м[ьи]десят|вісімдесят|девяност|сто)\\p{L}{0,3}[\\s-]+)' + INI + '(?:од(?:ин|ного|ному)|дв[аеух]{1,2}|тр[иіёех]{1,2}|четыр\\p{L}{1,2}|чотир\\p{L}{1,2}|(?:пят|п[’\']?ят|шест|шіст|сем|сім|вос[ье]м|вісім|девят|дев[’\']?ят|десят)\\p{L}{0,3}|(?:один|дв[еа]|три|четыр|чотир|пят|п[’\']?ят|шест|шіст|сем|сім)надцят?\\p{L}{0,3}|(?:один|две|три|четыр|пят|шест|сем)надцат\\p{L}{0,3})\\s+(?:лет|года?|годик\\p{L}*|рік|рок[иів]{1,2})' + FIM_L + '(?!\\s+(?:назад|тому))|' + INI + '(?:ему|ей|мне|им|йому|їй|\\p{L}{3,}[ую])\\s+(?:(?:всего|только|уже|ещё|еще|почти|лише|вже)\\s+)?(?:(?:один|полтора|півтора)\\s+)?(?:год|года|рік|року)' + FIM_L + '(?!\\s+(?:назад|тому))|' + INI + 'годик\\p{L}*|' + DIGITO + '\\s*(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L,
   // árabe: 12 سنة, عمرها 12, "سنوات" (de 3 a 10), اثنتي عشرة سنة. ثماني عشرة (18) e تسع عشرة (19) não entram
-  DIGITO + '\\s*(?:سنة|سنوات|عام[اًا]*|أعوام)|(?:عمره|عمرها|عمري)\\s*' + DIGITO + '(?![\\p{N}])|(?<!(?:منذ|خلال|بعد|قبل|لمدة)\\s+(?:\\p{L}+\\s+)?)(?:ثلاث|أربع|خمس|ست|سبع|ثماني|ثمان|تسع|عشر)[ةه]?\\s+(?:سنوات|أعوام)|(?:إحدى|أحد|اثن\\p{L}{1,2}|ثلاث[ةه]?|أربع[ةه]?|خمس[ةه]?|ست[ةه]?|سبع[ةه]?)\\s+عشر[ةه]?\\s+(?:سنة|عام[اًا]*)',
+  DIGITO + '\\s*(?:سنة|سنوات|عام[اًا]*|أعوام)|(?:عمره|عمرها|عمري)\\s*' + DIGITO + '(?![\\p{N}])|(?<!(?:منذ|خلال|بعد|قبل|لمدة|خبرة|خبره)\\s+(?:\\p{L}+\\s+)?)(?:ثلاث|أربع|خمس|ست|سبع|ثماني|ثمان|تسع|عشر)[ةه]?\\s+(?:سنوات|أعوام|سنين)|(?:عمره|عمرها|عمري|من\\s+العمر|بعمر|في\\s+عمر)\\s+(?:\\p{L}+\\s+)?(?:سنة|عام|سنتان|سنتين|عامان|عامين)' + FIM_L + '(?<!(?:و\\p{L}+|عشر\\p{L}*|\\p{L}+ون|\\p{L}+ين|مئة|مائة)\\s+(?:سنة|عام))|(?:إحدى|أحد|اثن\\p{L}{1,2}|ثلاث[ةه]?|أربع[ةه]?|خمس[ةه]?|ست[ةه]?|سبع[ةه]?)\\s+عشر[ةه]?\\s+(?:سنة|عام[اًا]*)',
   // hebraico: בת 12, בן שתים עשרה. שמונה עשרה (18) e תשע עשרה (19) não entram
-  INI + '(?:בת|בן|בני|בנות)\\s+(?:' + DIGITO + '(?![\\p{N}])|(?:אחת|אחד|שתים|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה)\\s+עשרה?' + FIM_L + '|(?:שנה|שנתיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)' + FIM_L + '(?!\\s+עשר))',
+  INI + '(?:בת|בן|בני|בנות)\\s+(?:' + DIGITO + '(?![\\p{N}])|(?:אחת|אחד|שתים|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה)[\\s־-]+עשרה?' + FIM_L + '|(?:שנה|שנתיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)' + FIM_L + '(?![\\s־-]+עשר))',
   // hindi: 12 साल, बारह साल
   '(?:' + DIGITO + '|' + INI + '(?:एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|पन्द्रह|सोलह|सत्रह))\\s*(?:साल|वर्ष)',
   INI + SEM_DEZENA_2512 + '(?:cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette)\\s+anni' + FIM_L,
@@ -38,8 +38,32 @@ const IDADES_DE_FORA: readonly RegExp[] = [
   INI + SEM_DEZENA_2512 + '(?:pi[ęe][ćc]|sze[śs][ćc]|siedem|osiem|dziewi[ęe][ćc]|dziesi[ęe][ćc]|jedena[śs]cie|dwana[śs]cie|trzyna[śs]cie|czterna[śs]cie|pi[ęe]tna[śs]cie|szesna[śs]cie|siedemna[śs]cie)\\s+lat' + FIM_L,
   INI + SEM_DEZENA_2512 + '(?:\\d|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\s+years?\\s+young' + FIM_L,
 ].map((r) => new RegExp(r, 'iu'))
+// ── as línguas que flexionam um, dois e poucos [volta do GPT 25/12: "عمرها سنتان"]. Número pequeno também conta TEMPO ("há dois anos", "rok temu"), então aqui só vale com a ligação de idade
+// da língua ("ma dwa lata", "je jí rok", "elle a un an", "zwei Jahre alt"). Lido no texto sem acento.
+// "tem um ano DE IDADE" é idade (a regra própria, mais abaixo); "tem um ano de experiência" é tempo [volta do GPT 25/12]
+const DE_IDADE = '\\s+(?:de|di|d)\\s*[’\']?\\s*(?:idade|edad|eta|age|vida|vie|vita)(?![\\p{L}])'
+const DE_TRABALHO = '(?!\\s+(?:de|di|d|do|da|doswiadczenia|praxe|praxi|temu|zpet|fa|atras|geleden|stazu)(?![\\p{L}]))'
+const TCHECO = '(?:jeden|jedna|dva|dve|tri|ctyri|stvri|styri|pet|pat|sest|sedm|sedem|osm|osem|devet|devat|deset|desat|(?:jede|dva|tri|ctr|str|pat|sest|sedm|sedem)n?a(?:ct|st)|1[0-7]|[1-9])'
+const FLEXAO_SEM_ACENTO: readonly RegExp[] = [
+  INI + '(?:ma|maja|mam|mial|miala|mialo|skonczyla?|ukonczyla?|konczy)\\s+(?:(?:tylko|dopiero|juz|prawie|zaledwie|niecale)\\s+)?(?:(?:jeden|po[lł]tora|dwa|trzy|cztery|[1-4])\\s+)?(?:rok|roku|roczek|lata|latka)' + FIM_L + DE_TRABALHO,
+  INI + '(?:je|jsou|bylo|budou|bude|byly|su|boli)\\s+(?:ji|jej|mu|mi|jim|im|\\p{L}{3,}(?:ovi|u|e|i))\\s+(?:(?:jen|teprve|uz|skoro|asi|iba|len)\\s+)?(?:' + TCHECO + '\\s+)?(?:rok|roky|roku|roka|rokov|let|roc(?:ek|ik))' + FIM_L + DE_TRABALHO,
+  INI + '\\p{L}{3,}(?:ovi|i|e|u)\\s+(?:je|jsou|bylo|su)\\s+(?:(?:jen|teprve|uz|asi|len)\\s+)?' + TCHECO + '\\s+(?:rok|roky|roku|rokov|let)' + FIM_L + DE_TRABALHO,
+  INI + '(?:ma|mal|mala)\\s+(?:(?:len|iba|uz|skoro|jen|teprve)\\s+)?' + TCHECO + '\\s+(?:rok|roky|roku|roka|rokov|let)' + FIM_L + DE_TRABALHO,
+  INI + SEM_DEZENA_2512 + '(?:ein|eineinhalb|anderthalb|zwei|drei|vier|[1-4])\\s+jahre?\\s+alt' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?:een|anderhalf|twee|drie|vier|[1-4])\\s+jaar\\s+oud' + FIM_L,
+  INI + '(?<!y\\s+)(?:a|aura|avait|fete|n[’\']a\\s+qu[’\'])\\s*(?:(?:seulement|a\\s+peine|deja|presque)\\s+)?(?:un|1)\\s+an(?:\\s+et\\s+demi)?' + FIM_L + DE_TRABALHO,
+  INI + '(?:ha|aveva|compie|compira|compiuto)\\s+(?:(?:solo|appena|gia|quasi)\\s+)?(?:un|due|tre|quattro|1[0-7]|[1-9])\\s+ann[oi]' + FIM_L + DE_TRABALHO,
+  INI + '(?:tiene|tenia|cumple|cumplio|cumplira|tem|tinha|fez|completa|completou)\\s+(?:(?:solo|so|apenas|ya|ja|casi|quase)\\s+)?(?:un|um|medio|meio|1)\\s+an[oh]o?' + FIM_L + DE_TRABALHO,
+  // a idade dita com a palavra idade, sem verbo: "um ano de idade", "à l'âge de deux ans", "im Alter von zwei Jahren", "w wieku dwóch lat", "ve věku dvou let"
+  INI + '(?<![\\p{N}.,])' + SEM_DEZENA_2512 + '(?:1[0-7]|[1-9]|un|uno|um|dos|dois|due|deux|tres|tre|trois|cuatro|quatro|quattro|quatre)\\s+(?:an[oh]?s?|anni|anno)' + DE_IDADE,
+  INI + '(?:age|agee|edad|eta|idade)\\s+(?:de|di|d)\\s*[’\']?\\s*' + SEM_DEZENA_2512 + '(?:un|uno|um|dos|dois|due|deux|tres|tre|trois|cuatro|quatro|quattro|quatre|1[0-7]|[1-9])\\s+(?:an[oh]?s?|anni|anno)' + FIM_L,
+  INI + '(?:im\\s+alter\\s+von|op\\s+de\\s+leeftijd\\s+van)\\s+(?:einem|zwei|drei|vier|een|twee|drie|1[0-7]|[1-9])\\s+(?:jahr(?:en)?|jaar)' + FIM_L,
+  INI + 'w\\s+wieku\\s+(?:roku|(?:jednego|dwoch|trzech|czterech|pieciu|szesciu|siedmiu|osmiu|dziewieciu|dziesieciu|jedenastu|dwunastu|trzynastu|czternastu|pietnastu|szesnastu|siedemnastu|1[0-7]|[1-9])\\s+(?:roku|lat))' + FIM_L,
+  INI + 've\\s+veku\\s+(?:roku|(?:jednoho|dvou|tri|ctyr|peti|sesti|sedmi|osmi|deviti|deseti|jedenacti|dvanacti|trinacti|ctrnacti|patnacti|sestnacti|sedmnacti|1[0-7]|[1-9])\\s+(?:roku|let))' + FIM_L,
+].map((r) => new RegExp(r, 'iu'))
+const semAcento2512 = (t: string): string => t.normalize('NFKD').replace(/\p{M}/gu, '')
 /** Idade de 1 a 17 em outra língua ou escrita, pelo VALOR: "Пекарю 45 лет", "三十二岁" e "trente-deux ans" são adultos. */
-export const idadeDeOutraEscrita2512 = (texto: string): boolean => { const t = algarismosComuns2512(texto); return IDADES_DE_FORA.some((r) => r.test(t)) }
+export const idadeDeOutraEscrita2512 = (texto: string): boolean => { const t = algarismosComuns2512(texto), u = semAcento2512(t); return IDADES_DE_FORA.some((r) => r.test(t)) || FLEXAO_SEM_ACENTO.some((r) => r.test(u)) }
 
 /** O pedido é em inglês e tem palavra de outra escrita: a régua não a lê, então barra quando quem fala é gente. */
 export const escritaEstranha2512 = (texto: string): boolean => /(?=\p{L})(?!\p{Script=Latin})/u.test(texto)
