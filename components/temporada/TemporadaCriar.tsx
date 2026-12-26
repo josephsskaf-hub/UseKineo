@@ -8,7 +8,9 @@ import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
 import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
 import { guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
+import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import textos from '@/lib/ui/temporadaCopy.json'
+import Prontas from './Prontas'
 import './temporada.css'
 
 const DICIONARIO: Record<string, Record<string, string>> = textos
@@ -45,6 +47,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const [trocar, setTrocar] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [guardada, setGuardada] = useState(true)
+  const [historias, setHistorias] = useState<Pronta[]>([])
   const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false)
 
   useEffect(() => {
@@ -53,6 +56,11 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
     setPronto(true)
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
     return () => pedido.current?.abort()
+  }, [conta])
+  useEffect(() => {
+    const c = new AbortController()
+    fetch('/api/temporada/historias', { signal: c.signal }).then(r => r.ok ? r.json() : null).then(d => { const l = lerProntas(d); setHistorias(l); if (l.length) void trackEvent('season_stories_shown', { stories: l.length }) }).catch(() => {})
+    return () => c.abort()
   }, [conta])
   // Sem escolha dela, a temporada nasce na língua da tela.
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
@@ -88,11 +96,12 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })
 
-  const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he'
-  return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : 'vazia' }}>
+  const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0
+  return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : vende ? 'estoque' : 'vazia' }}>
     <Topo visitante={conta === null} />
     <section className="tp-lado">
       <h1>{t('One idea. A whole season.')}</h1>
+      {vende && <h2 className="tp-ou">{t('Or write your own')}</h2>}
       <div className="tp-caixa" data-falta={erro === 'Write your idea first.' || undefined}>
         <textarea ref={caixa} value={ideia} maxLength={IDEIA_MAX} rows={3} dir="auto" aria-label={t('What is your story about?')} placeholder={t('A lighthouse keeper finds a door under the sea.')} onChange={x => { setIdeia(x.target.value); setErro(null) }} />
       </div>
@@ -129,7 +138,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t('Writing your season…')}</p>
         <ol className="tp-cartas" role="list" aria-hidden="true">{Array.from({ length: e.episodios }, (_, i) => <li key={i} className="tp-sombra" style={{ animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header></li>)}</ol>
-      </> : <figure className="tp-leque">
+      </> : vende ? <Prontas historias={historias} t={t} /> : <figure className="tp-leque">
         <div aria-hidden="true">{[2, 1, 3].map(n => <img key={n} src={`/home-zero/serie/raposinha-${n}.webp`} alt="" loading="lazy" decoding="async" />)}</div>{/* eslint-disable-line @next/next/no-img-element -- três episódios da mesma raposinha, feitos aqui */}
         <figcaption>{t('The same faces in every episode.')}</figcaption>
       </figure>}

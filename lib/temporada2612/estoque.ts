@@ -1,0 +1,40 @@
+// TEMPORADA-2612 (T2) — as histórias prontas e o pedido. O que sai daqui para a tela é título, linha e piloto: o resto da história é o que está à venda.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Pronta } from './prontas'
+import { TAMANHOS } from './regras'
+import { creditosPorEpisodio, lerPedido, ORDERS, STORIES } from './pedido'
+
+const NO_MAXIMO = 6
+/** As que estão à venda, na ordem do estoque. Vendida sai na hora; pedido cancelado devolve. Sem as tabelas, ou sem leitura, a lista é vazia. */
+export async function historiasProntas(db: SupabaseClient | null): Promise<Pronta[]> {
+  if (!db) return []
+  try {
+    const [h, v] = await Promise.all([
+      db.from(STORIES).select('id, title, line, pilot_url, pilot_poster, episodes:bible->episodios').eq('active', true).order('position', { ascending: true }).range(0, 49),
+      db.from(ORDERS).select('story_id').not('story_id', 'is', null).neq('status', 'cancelled').range(0, 999)])
+    // Sem saber quais foram vendidas, nenhuma aparece: a mesma história não se vende duas vezes.
+    if (h.error || v.error) return []
+    const vendidas = new Set(((v.data ?? []) as { story_id: string }[]).map(x => x.story_id))
+    return ((h.data ?? []) as { id: string; title: string; line: string; pilot_url: string | null; pilot_poster: string | null; episodes: unknown }[]).filter(x => !vendidas.has(x.id) && x.pilot_url?.startsWith('https://') && Array.isArray(x.episodes)).slice(0, NO_MAXIMO)
+      .map(x => ({ id: x.id, titulo: x.title, linha: x.line, episodios: (x.episodes as unknown[]).length, video: x.pilot_url!, capa: x.pilot_poster }))
+  } catch { return [] }
+}
+
+export type PedidoNovo = { ok: true; id: string } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'database' }
+/** Cria o pedido: história pronta (`historia`), ou a que a pessoa escreveu, com ou sem um piloto já gravado dela. Tudo o que vale dinheiro é conferido no banco. */
+export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number }): Promise<PedidoNovo> {
+  const base = { user_id: conta, credits_per_episode: creditosPorEpisodio(), ...(x.abertos ? { episodes_open: x.abertos } : {}) }
+  let p: Record<string, unknown>
+  if (typeof x.historia === 'string' && x.historia) p = { ...base, story_id: x.historia }
+  else {
+    const n = Array.isArray((x.temporada as { episodios?: unknown } | null)?.episodios) ? (x.temporada as { episodios: unknown[] }).episodios.length : 0, lido = lerPedido({ bible: x.temporada, choices: x.escolhas, episodes_total: n })
+    if (!lido || !(TAMANHOS as readonly number[]).includes(n)) return { ok: false, motivo: 'season' }
+    if (lido.escolhas.voz === 'personagens') return { ok: false, motivo: 'voice' }
+    p = { ...base, bible: lido.temporada, choices: lido.escolhas, language: lido.escolhas.lingua, episodes_total: n, ...(typeof x.piloto === 'string' && x.piloto ? { face_video_id: x.piloto } : {}) }
+  }
+  const { data, error } = await db.rpc('season_create_order_2612', { p })
+  if (!error && typeof data === 'string') return { ok: true, id: data }
+  const m = error?.message ?? ''
+  if (error) console.error('[temporada] order:', m)
+  return { ok: false, motivo: /season_story_sold|season_orders_story_unique/.test(m) ? 'story_sold' : /season_story_unavailable|season_pilot_not_ready/.test(m) ? 'story_unavailable' : /season_face_not_yours/.test(m) ? 'face' : /season_orders_bible_size/.test(m) ? 'season' : 'database' }
+}

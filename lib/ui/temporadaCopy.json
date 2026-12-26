@@ -56,7 +56,11 @@
   "Series": "Series",
   "This browser can’t save your season. Keep this page open.": "Este navegador no puede guardar tu temporada. Deja esta página abierta.",
   "Someone in the cast already has this name.": "Alguien del reparto ya se llama así.",
-  "Question at the end": "Pregunta al final"
+  "Question at the end": "Pregunta al final",
+  "Pick a ready story": "Elige una historia lista",
+  "Or write your own": "O escribe la tuya",
+  "Play with sound": "Reproducir con sonido",
+  "Mute": "Silenciar"
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -115,7 +119,11 @@
   "Series": "Serien",
   "This browser can’t save your season. Keep this page open.": "Dieser Browser kann deine Staffel nicht speichern. Lass die Seite offen.",
   "Someone in the cast already has this name.": "So heißt schon jemand in der Besetzung.",
-  "Question at the end": "Frage am Ende"
+  "Question at the end": "Frage am Ende",
+  "Pick a ready story": "Wähle eine fertige Geschichte",
+  "Or write your own": "Oder schreib deine eigene",
+  "Play with sound": "Mit Ton abspielen",
+  "Mute": "Stummschalten"
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -174,7 +182,11 @@
   "Series": "Séries",
   "This browser can’t save your season. Keep this page open.": "Ce navigateur ne peut pas enregistrer votre saison. Gardez cette page ouverte.",
   "Someone in the cast already has this name.": "Un personnage porte déjà ce nom.",
-  "Question at the end": "Question à la fin"
+  "Question at the end": "Question à la fin",
+  "Pick a ready story": "Choisissez une histoire prête",
+  "Or write your own": "Ou écrivez la vôtre",
+  "Play with sound": "Lire avec le son",
+  "Mute": "Couper le son"
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -233,7 +245,11 @@
   "Series": "Serie",
   "This browser can’t save your season. Keep this page open.": "Questo browser non può salvare la stagione. Tieni aperta la pagina.",
   "Someone in the cast already has this name.": "C’è già un personaggio con questo nome.",
-  "Question at the end": "Domanda alla fine"
+  "Question at the end": "Domanda alla fine",
+  "Pick a ready story": "Scegli una storia pronta",
+  "Or write your own": "O scrivi la tua",
+  "Play with sound": "Riproduci con audio",
+  "Mute": "Disattiva audio"
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -292,7 +308,11 @@
   "Series": "Сериалы",
   "This browser can’t save your season. Keep this page open.": "Браузер не может сохранить сезон. Не закрывайте страницу.",
   "Someone in the cast already has this name.": "Так уже зовут другого героя.",
-  "Question at the end": "Вопрос в конце"
+  "Question at the end": "Вопрос в конце",
+  "Pick a ready story": "Выберите готовую историю",
+  "Or write your own": "Или напишите свою",
+  "Play with sound": "Включить со звуком",
+  "Mute": "Выключить звук"
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -351,7 +371,11 @@
   "Series": "סדרות",
   "This browser can’t save your season. Keep this page open.": "הדפדפן לא יכול לשמור את העונה. השאירו את הדף פתוח.",
   "Someone in the cast already has this name.": "כבר יש דמות בשם הזה.",
-  "Question at the end": "השאלה בסוף"
+  "Question at the end": "השאלה בסוף",
+  "Pick a ready story": "בחרו סיפור מוכן",
+  "Or write your own": "או כתבו סיפור משלכם",
+  "Play with sound": "הפעלה עם קול",
+  "Mute": "השתקה"
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -410,7 +434,11 @@
   "Series": "Series",
   "This browser can’t save your season. Keep this page open.": "Deze browser kan je seizoen niet bewaren. Houd de pagina open.",
   "Someone in the cast already has this name.": "Iemand in de cast heet al zo.",
-  "Question at the end": "Vraag aan het eind"
+  "Question at the end": "Vraag aan het eind",
+  "Pick a ready story": "Kies een kant-en-klaar verhaal",
+  "Or write your own": "Of schrijf je eigen verhaal",
+  "Play with sound": "Afspelen met geluid",
+  "Mute": "Geluid uit"
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -469,6 +497,10 @@
   "Series": "Seriale",
   "This browser can’t save your season. Keep this page open.": "Ta przeglądarka nie może zapisać sezonu. Nie zamykaj strony.",
   "Someone in the cast already has this name.": "Ktoś w obsadzie ma już to imię.",
-  "Question at the end": "Pytanie na koniec"
+  "Question at the end": "Pytanie na koniec",
+  "Pick a ready story": "Wybierz gotową historię",
+  "Or write your own": "Albo napisz własną",
+  "Play with sound": "Odtwórz z dźwiękiem",
+  "Mute": "Wycisz"
  }
 }

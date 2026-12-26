@@ -419,6 +419,7 @@ import {
 } from '@/lib/cinematic/claim'
 import { decideEngineGate, engineGateMessage } from '@/lib/enginePlanGate'
 import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
+import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
 import { episodioDaTemporada2612, rostoDoPedido2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
 import { idDaRetomada as idDaRetomada2612 } from '@/lib/filaQuedaFalIds' // TEMPORADA-2612
 import { kidsOrderAdmits } from '@/lib/kidsVenda/server' // KINEO-KIDS-VENDA-2010 [TRAVA 8.2 — vai do fundador 20/10 "três sim"] — a admissão do pedido infantil pago/grátis (run pendente presa a este generationId)
@@ -1395,12 +1396,6 @@ async function submitToFal(prompt: string, model: string = SEEDANCE_MODEL, hd: b
     if (!(err instanceof FalQueueSubmitError) || err.ambiguous) throw err
     return null
   }
-}
-
-/** TEMPORADA-2612 — o banco lido como servidor, antes de a rota abrir o dela. null = sem chave: o episódio é recusado, nunca cobrado do saldo. */
-function bancoDaTemporada2612(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  return url && key ? createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null
 }
 
 // ═══ KINEO-TRIAL-STALL-2026-08-14 ═══════════════════════════════════════════
@@ -2838,10 +2833,12 @@ ${prompt}`) } catch { return null } })()
     // KINEO-KIDS-VENDA-2010 — do POST). Só a amostra grátis precisa disto (conta sem plano); o crédito do filme foi financiado pelo cron logo antes e o saldo
     // KINEO-KIDS-VENDA-2010 — abaixo segue cobrando como sempre. Sem o campo, ou com qualquer coisa fora do lugar: false = a rota de antes, byte a byte.
     // TEMPORADA-2612 — episódio de uma temporada comprada: já está pago, e é cobrado da reserva dele no banco. O corpo diz qual é o pedido; quem confere dono, episódio,
-    // roteiro, motor, duração e preço é o servidor. O que não confere é recusa: nunca passa a cobrar o saldo da pessoa.
+    // roteiro, motor e duração é o servidor. O que não confere é recusa: nunca passa a cobrar o saldo da pessoa. O preço é o que o pedido reservou no dia da compra:
+    // mudança de tabela depois não para uma temporada vendida.
     const episodio2612 = await episodioDaTemporada2612(bancoDaTemporada2612(), user.id, body as Record<string, unknown>, generationId, idDaRetomada2612)
-    if (episodio2612.tipo === 'recusa' || (episodio2612.tipo === 'sim' && episodio2612.creditos !== cost)) return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + (episodio2612.tipo === 'recusa' ? episodio2612.motivo : 'price'), charged: false }, { status: 409 })
+    if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
     const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
+    if (episodioPago2612) cost = episodioPago2612.creditos
     const kidsPedidoAdmitido = await kidsOrderAdmits({ raw: (body as { kids_order?: unknown }).kids_order, userId: user.id, generationId, engine: body.engine, duration }) // KINEO-KIDS-VENDA-2010
     if (kidsPedidoAdmitido) await writeServerEvent({ name: 'kids_order_admitted', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { order_id: String((body as { kids_order?: unknown }).kids_order), seconds: duration, cost, balance } }) // KINEO-KIDS-VENDA-2010
     // FILME-NA-VOLTA-2512 — a aba que volta repete o MESMO pedido. A essa altura o próprio filme já encerrou o teste, ou usou a cota da semana, e o gate de plano

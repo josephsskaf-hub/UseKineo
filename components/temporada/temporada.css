@@ -62,11 +62,24 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-leque img:nth-child(3) { right:2%; transform:rotate(7deg); }
 [data-fa-tela=series] .tp-leque img:nth-child(2) { left:50%; top:0; width:44%; z-index:1; transform:translateX(-50%); }
 [data-fa-tela=series] .tp-leque figcaption { font-size:clamp(20px,1.7vw,27px); font-weight:600; letter-spacing:-.04em; text-align:center; }
-@media (max-width:1080px) { main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,1fr); } main.fa.fa[data-temporada=vazia] .tp-temporada { order:0; } }
+/* As histórias prontas */
+[data-fa-tela=series] :is(.tp-ou,.tp-prontas h2) { font-size:clamp(21px,1.7vw,28px)!important; font-weight:600!important; line-height:1.15; letter-spacing:-.04em; }
+[data-fa-tela=series] .tp-prontas h2 { margin-bottom:16px; }
+[data-fa-tela=series] .tp-prontas ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:26px 16px; }
+[data-fa-tela=series] .tp-prontas li { min-width:0; max-width:340px; }
+[data-fa-tela=series] .tp-prontas button { position:relative; display:block; width:100%; aspect-ratio:9/16; padding:0; border:0; border-radius:24px; overflow:hidden; background:var(--folha); cursor:pointer; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+[data-fa-tela=series] .tp-prontas li[data-fala] button { outline:2.5px solid var(--luz); outline-offset:3px; }
+[data-fa-tela=series] .tp-prontas video { display:block; width:100%; height:100%; object-fit:cover; }
+[data-fa-tela=series] .tp-prontas svg { position:absolute; inset-inline-end:12px; bottom:12px; width:44px; height:44px; padding:11px; border-radius:50%; background:rgba(12,8,6,.62); fill:none; stroke:#fff; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+[data-fa-tela=series] .tp-prontas h3 { margin-top:13px; font-size:20px!important; font-weight:650!important; line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
+[data-fa-tela=series] .tp-prontas p { margin-top:5px; color:var(--soft); font-size:16px; line-height:1.35; }
+@media (max-width:1080px) { main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,1fr); } main.fa.fa[data-temporada=vazia] .tp-temporada { order:0; } main.fa.fa[data-temporada=estoque] .tp-temporada { order:-1; } }
 @media (max-width:700px) {
   main.fa.fa[data-fa-tela=series] { gap:36px; padding-bottom:40px; }
   [data-fa-tela=series] .tp-dois { grid-template-columns:minmax(0,1fr); }
   [data-fa-tela=series] .tp-escolha button { padding:0 14px; font-size:15px; }
+  [data-fa-tela=series] .tp-prontas ul { display:flex; gap:12px; margin-inline:calc(var(--g)*-1); padding:4px var(--g) 8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:var(--g); scrollbar-width:none; }
+  [data-fa-tela=series] .tp-prontas li { flex:0 0 min(64vw,260px); scroll-snap-align:start; }
   [data-fa-tela=series] .tp-cartas { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   [data-fa-tela=series] .tp-cartas li { min-height:200px; padding:8px 12px 14px; }
   [data-fa-tela=series] .tp-dizer h2 { font-size:17px!important; }
