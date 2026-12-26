@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { SERIE_AUTO_GENERATION_PREFIX } from '@/lib/filaQuedaFal'
+import { nomesDoFilme, type NomesDoFilme } from './doFilme'
 import { lerEscolhas, lerTemporada, type Escolhas, type Temporada } from './regras'
 
 export const ORDERS = 'season_orders', RUNS = 'season_runs', STORIES = 'season_stories'
@@ -106,16 +107,18 @@ export async function episodioDaTemporada2612(db: SupabaseClient | null, conta: 
   } catch { return nao('unreadable') }
 }
 
-export type RostoDoPedido = { tipo: 'sim'; video: string; dono: string } | { tipo: 'sem' } | { tipo: 'erro' }
+export type RostoDoPedido = { tipo: 'sim'; video: string; dono: string; /** Como quem veio do filme se chama na temporada. Vazio = os nomes são os do filme. */ nomes?: NomesDoFilme } | { tipo: 'sem' } | { tipo: 'erro' }
 /** De onde sai o rosto deste pedido. 'sem' = ainda não há piloto, e só o episódio 1 pode nascer assim. 'erro' = não deu para saber: o episódio não é filmado com outra cara. */
 export async function rostoDoPedido2612(db: SupabaseClient | null, conta: string, pedido: unknown): Promise<RostoDoPedido> {
   if (!db || typeof pedido !== 'string' || !/^[0-9a-f-]{36}$/i.test(pedido)) return { tipo: 'erro' }
   try {
-    const { data, error } = await db.from(ORDERS).select('user_id, status, face_video_id, face_owner_id').eq('id', pedido).eq('user_id', conta).maybeSingle()
-    const p = data as { user_id: string; status: string; face_video_id: string | null; face_owner_id: string | null } | null
+    const { data, error } = await db.from(ORDERS).select('user_id, status, face_video_id, face_owner_id, bible').eq('id', pedido).eq('user_id', conta).maybeSingle()
+    const p = data as { user_id: string; status: string; face_video_id: string | null; face_owner_id: string | null; bible?: unknown } | null
     if (error || !p || p.user_id !== conta || p.status === 'cancelled') return { tipo: 'erro' }
     if (!p.face_video_id) return { tipo: 'sem' }
-    return p.face_owner_id ? { tipo: 'sim', video: p.face_video_id, dono: p.face_owner_id } : { tipo: 'erro' }
+    if (!p.face_owner_id) return { tipo: 'erro' }
+    const nomes = nomesDoFilme(p.bible)
+    return { tipo: 'sim', video: p.face_video_id, dono: p.face_owner_id, ...(nomes.length ? { nomes } : {}) }
   } catch { return { tipo: 'erro' } }
 }
 /** Dá para filmar este episódio com o que se leu? Herança sem ficha e sem foto é o mesmo que nenhuma. */
