@@ -1,0 +1,189 @@
+execucao 51943449327 · tipos success · montagem success
+
+## RESUMO
+total 210 · verdes 72 · novos 0 · vermelhos nos dois 138 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-sem-enchimento-2026-09-15.mjs
+test-studio-duracao-saldo-1510.mjs
+test-trilha-15s-1610.mjs
+test-verbatim-intocavel-2010.mjs
+test-visual-contract-2026-09-11.mjs
+test-desenho-som-2110.mjs
+test-contrato-classicos-1410.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-render-fix-2310.mjs
+test-avatar-estorno-2010.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-local-business-ad-brief.mjs
+test-menu-ugc-2010.mjs
+test-motor-15s-1510.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-plan-fit.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-regiao-paga-1011.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-trafego-undo-2310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-bebe-que-fala-2010.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-filme15-perfeito-undo-2610.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-caption-chunker.mjs
+test-done-workspace.mjs
+test-home-remodela-2010.mjs
+test-juiz-ficha-2710.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-escrita-2010.mjs
+test-paginas-ia-claras-2110.mjs
+test-planos-botao-no-topo-0712.mjs
+test-pricing-monthly-campaign.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-35-60-90-1410.mjs
+test-roteiro-curto-undo-2210.mjs
+test-veo-planos-2026-09-29.mjs
+test-vigia-palavras-por-cena-2026-09-11.mjs
+test-filmes-f1-virgula-1910.mjs
+test-ancora-legenda-1410.mjs
+test-checkout-clareza-1610.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filmes-f1f4-1910.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-close-real-legenda-1910.mjs
+test-home-cards-botoes-2010.mjs
+test-idiomas-formatos-undo-2410.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-llm-fallback-2026-09-28.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-camadas-2910.mjs
+test-regiao-filme-199-1011.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-veo-marcado-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-ads-nota9-2110.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-home-cards-claros-2010.mjs
+test-gancho-1q-2026-10-03.mjs
+test-em-alta-2610.mjs
+test-consentimento-1610.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-afiliado-por-post-1610.mjs
+test-cartoon-tracao.mjs
+test-close-real-ajuste-1910.mjs
+test-home-3-cards-1910.mjs
+test-kids-venda-2010.mjs
+test-kit-bf-venda-2010.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-narracao-degrau.mjs
+test-parser-voice-1510.mjs
+test-primeiro-filme-1310.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-versao-60s-1310.mjs
+test-ads-qualidade-2110.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-enche-silencio-2026-09-13.mjs
+test-avatar-preso-2010.mjs
+test-idiomas-15-2026-09-17.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-escolha-2310.mjs
+test-afiliado-destino-1610.mjs
+test-cards-giro-undo-2410.mjs
+test-close-real-1910.mjs
+test-close-real-v3-1910.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-gpt-handoff.mjs
+test-juiz-still-1410.mjs
+test-kit-bf-1910.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-integration-2410.mjs
+test-mcp-studio-2010.mjs
+test-meta95-personagem-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sem-legenda-2026-10-06.mjs
+test-ugc-ajustes-2010.mjs
+test-verbatim-scene-plan.mjs
+test-vitrine-filmes-undo-2610.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-contador-voz-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-gpt-handoff-verdade.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-roteiro-no-tamanho-0111.mjs
+   FAIL generate-video-fast/route.ts idêntica à origin/main
+test-plan-fit.mjs
+   FAIL saved-session metadata rebuilds the verified engine
+   FAIL cancel return rebuilds the verified engine label
+   FAIL Plan Fit precedes the referral reward
+   FAIL public calculator exposes the three supported durations
+   FAIL public calculator exposes fast
+   FAIL public calculator exposes cinematic_kling
+   FAIL public calculator exposes cinematic_veo
+   FAIL public calculator keeps cinematic_s# behind the S#_PUBLIC switch (internal only)
+   FAIL public calculator renders Kineo # fallback
+   FAIL public handoff defaults to the lowest-cost engine
+   FAIL valid public handoff round-trips engine duration and cadence
+test-regiao-paga-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-ads-fiel-3-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+test-geo-rodada3-2026-10-08.mjs
+   FAIL R# → R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#a → R#a: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#b → R#b: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#c → R#c: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#d → R#d: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL M# a resposta sai do #º parágrafo (página dos modelos) → vermelho pelo motivo certo (esperado /#º parágrafo depois do H# não é a resposta/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: ex
+   FAIL M# mediana digitada na resposta do InVideo → vermelho pelo motivo certo (esperado /invideo: sem a mediana medida/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidat
+   FAIL M# a resposta do CapCut ganha uma #ª frase → vermelho pelo motivo certo (esperado /capcut: a resposta tem # frases/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candid
+   FAIL M# o FAQPage das alternativas deixa de fazer parse → vermelho pelo motivo certo (esperado /JSON-LD não faz parse/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidat
+   FAIL M# a pergunta do timer some do FAQ → vermelho pelo motivo certo (esperado /timer: FAQPage sem «How many words is a #-second YouTube Short\?»/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #:
+   FAIL M# a faixa de minutos volta à página de motor → vermelho pelo motivo certo (esperado /a faixa de minutos velha voltou à página de motor/; veio: R#a: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: exp
+   FAIL M# a faixa volta à página traduzida (alemão) → vermelho pelo motivo certo (esperado /\/de: a faixa de minutos velha voltou/; veio: R#b: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly
+
+## AUSENTES
+nenhum
