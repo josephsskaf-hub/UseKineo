@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const ler = (arquivo) => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
@@ -191,6 +192,47 @@ parte('assinatura', async ({ load }) => {
   ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule))', 'const credits = businessUpgradeCredits(from)'],
   ['a descida do Business anuncia a cota de hoje', BUSINESS, 'plan_credits: String(creditosDoPlano(target, regra))', "plan_credits: String(creditosDoPlano(target, 'filme'))"],
   ['o resgate concede a cota de hoje', RESGATE, "cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency))", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency)"],
+])
+
+// ── 4. a coluna da conta, num Postgres de verdade em memória ────────────────────────────────────────────────────────────────────
+// O retrato de public.profiles e a tranca de 22/12 são os do banco no ar; a migração nova roda por cima deles. PGlite é obrigatório: esta prova nunca é pulada.
+const MIGRACAO = 'migrations_pending/2026-12-26_credito_por_segundo_2612.sql', DESFAZER = 'migrations_pending/2026-12-26_credito_por_segundo_2612_DESFAZER.sql', TRANCA = 'supabase/migrations/20261222202755_conta_trancada_2212.sql'
+const EU = '00000000-0000-4000-8000-00000000000a', OUTRA = '00000000-0000-4000-8000-00000000000b'
+async function postgres(comTranca = true) {
+  const onde = process.env.KINEO_PGLITE_PATH
+  const { PGlite } = await import(onde ? pathToFileURL(onde + '/dist/index.js').href : '@electric-sql/pglite')
+  const pg = new PGlite()
+  await pg.exec(ler('scripts/test-support/conta-trancada-base-2212.sql')); if (comTranca) await pg.exec('begin;' + ler(TRANCA) + 'commit;')
+  await pg.exec(`insert into auth.users (id, email) values ('${EU}', 'a@exemplo.test'), ('${OUTRA}', 'b@exemplo.test')`)
+  const roda = (sql) => pg.exec('begin;' + sql + '\n;commit;').catch(async (e) => { await pg.exec('rollback'); throw e })
+  /** Um comando com a chave de quem está logado (ou com a do servidor), como o site faz. */
+  const como = async (papel, sql) => { await pg.exec('begin'); try { await pg.exec(`set local role ${papel}; select set_config('request.jwt.claim.sub', '${EU}', true)`); const r = await pg.query(sql); await pg.exec('commit'); return r.rows } catch (e) { await pg.exec('rollback'); throw e } }
+  const regra = async (id = EU) => (await pg.query('select credit_rule r from public.profiles where id = $1', [id])).rows[0].r
+  return { pg, roda, como, regra }
+}
+parte('banco', async ({ fonte }) => {
+  const { pg, roda, como, regra } = await postgres()
+  await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'ninguém muda com a migração'); await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'rodar de novo não muda nada')
+  // a pessoa não escolhe a própria regra: nem sozinha, nem junto de um campo que ela pode mudar, nem depois de o servidor gravar
+  await como('authenticated', `update public.profiles set credit_rule = 'segundo', name = 'Ana' where id = '${EU}'`); assert.equal(await regra(), null); assert.equal((await pg.query('select name from public.profiles where id = $1', [EU])).rows[0].name, 'Ana', 'o campo dela muda')
+  await como('service_role', `update public.profiles set credit_rule = 'segundo' where id = '${EU}'`); assert.equal(await regra(), 'segundo', 'o servidor grava')
+  for (const v of ["'filme'", 'null', "'outra'"]) { await como('authenticated', `update public.profiles set credit_rule = ${v} where id = '${EU}'`); assert.equal(await regra(), 'segundo', v) }
+  await como('authenticated', `update public.profiles set credit_rule = 'segundo' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), null, 'nem a de outra pessoa')
+  await assert.rejects(como('anon', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/); await assert.rejects(como('authenticated', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/)
+  assert.deepEqual(await como('authenticated', 'select id, credit_rule from public.profiles'), [{ id: EU, credit_rule: 'segundo' }], 'ela lê só a própria')
+  // só os dois valores entram, e a conta nova nasce sem regra
+  for (const v of ["'outra'", "''", "'Segundo'"]) await assert.rejects(como('service_role', `update public.profiles set credit_rule = ${v} where id = '${OUTRA}'`), /profiles_credit_rule_2612/, v)
+  await como('service_role', `update public.profiles set credit_rule = 'filme' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), 'filme')
+  // o desfazer recusa com gente na regra nova e, sem ninguém, tira a coluna
+  await assert.rejects(roda(fonte(DESFAZER)), /accounts on the per-second rule/); assert.equal(await regra(), 'segundo')
+  await como('service_role', 'update public.profiles set credit_rule = null'); await roda(fonte(DESFAZER)); await assert.rejects(regra(), /credit_rule/)
+  // sem a tranca de 22/12 a migração não entra pela metade
+  const semTranca = await postgres(false); await assert.rejects(semTranca.roda(fonte(MIGRACAO)), /guard is not in place/); await assert.rejects(semTranca.regra(), /credit_rule/)
+}, [
+  ['qualquer texto entra na coluna', MIGRACAO, "check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'check (true)'],
+  ['a migração entra sem a tranca', MIGRACAO, "raise exception 'credit_rule: the profiles guard is not in place, nothing was changed'", "raise notice 'segue'"],
+  ['a coluna nasce em segundo para todos', MIGRACAO, 'add column if not exists credit_rule text;', "add column if not exists credit_rule text default 'segundo';"],
+  ['o desfazer apaga a regra de quem comprou', DESFAZER, "raise exception 'credit_rule: there are accounts on the per-second rule, nothing was changed'", "raise notice 'segue'"],
 ])
 
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
