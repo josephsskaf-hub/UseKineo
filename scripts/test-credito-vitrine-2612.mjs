@@ -197,6 +197,13 @@ export function sobras(antes, depois) {
   }
   return l
 }
+/** A virada troca número e a frase que depende dele: parágrafo, título, tabela, linha de tabela, item de lista e a palavra "faceless" continuam lá, na mesma quantidade. */
+const peso = (p) => (p.desvio ? p.desvio : ['<p[ >]', '<h[1-4][ >]', '<table[ >]', '<tr[ >]', '<li[ >]', '<details[ >]', 'faceless'].map((r) => ((p.html + p.dados).match(new RegExp(r, 'gi')) ?? []).length).join(' '))
+/** As páginas em que a própria conta tira ou põe uma linha, e por quê. */
+const MUDAM_DE_FORMA = {
+  'app/pricing/page.tsx': 'o Starter ganha a linha do anúncio: 60 créditos pagam um', 'app/pricing-preview/page.tsx': 'idem',
+  'app/ai-ugc-ads/product-photo-ads/page.tsx': 'o Starter cobre os três níveis: sai o aviso de crédito que faltava', 'app/ads/for/[segment]/page.tsx': 'não há mais zero na tabela: sai a nota que explicava o zero',
+}
 const daBase = () => { const e = entrega(); if (!e) return null; const a = arvoreAntiga(e); return { ...e, ...a } }
 parte('paginas', async (_troca, k = 0, n = 1) => {
   const minhas = paginasDoSite.filter((_f, i) => i % n === k), base = daBase()
@@ -210,6 +217,7 @@ parte('paginas', async (_troca, k = 0, n = 1) => {
     console.log(`   ${novas.size} páginas iguais às de ${base.base.slice(0, 9)} em 31/12/2026 23:59:59 (Nova York)`)
   } else console.log(`   comparação com a base: pulada (${base ? base.depois.length + ' arquivos mudaram depois desta entrega' : 'a entrega não está na história'})`)
   assert.deepEqual(sobras(novas, depois), [], 'frase com a conta antiga depois da virada')
+  for (const [nome, p] of depois) { const [a, b] = [novas.get(nome), p].map((x) => peso(x).split(' ')); if (MUDAM_DE_FORMA[nome.split(' {')[0]]) assert.equal(b.at(-1), a.at(-1), nome); else assert.deepEqual(b, a, `${nome}: a virada tirou ou pôs um pedaço da página`) }
   console.log(`   ${[...depois].filter(([nome, p]) => p.html !== novas.get(nome)?.html || p.dados !== novas.get(nome)?.dados).length} de ${depois.size} páginas mudam em 01/01/2027 00:00:00`)
 }, [], 4)
 // a comparação acima enxerga uma palavra trocada e uma virada fora da hora
