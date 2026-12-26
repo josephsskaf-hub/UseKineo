@@ -29,6 +29,19 @@ const VAGAS: Record<Lingua, Set<string>> = {
   nl: new Set(L('de het een van in op aan en of maar met door voor over uit zijn haar hun hij zij ze dat wie wat meer eerste tweede derde volgende laatste nieuw nieuwe oude finale verborgen geheim geheimen mysterie mysterieus waarheid aanwijzing aanwijzingen bericht brief brieven notitie verhaal verleden toekomst lot reis iets iemand alles eindelijk vreemd onbekend belangrijk echt verbinding hoop angst liefde begin einde ontdekking onthulling antwoord antwoorden vraag macht wereld leven droom avontuur schaduwen licht duisternis weg keuze onverwacht')),
   pl: new Set(L('i w we na z ze do od o u po za dla ale lub co kto to jego jej ich on ona oni pierwszy pierwsza pierwszy druga drugi trzeci inny inna nowy nowa ostatni ostatnia final ukryty ukryta sekret sekrety tajemnica tajemnice tajemniczy prawda prawde wskazowka wskazowke wiadomosc list listy notatka historia przeszlosc przyszlosc los podroz cos ktos wszystko wreszcie dziwny nieznany wazny prawdziwy wiez nadzieja strach milosc poczatek koniec odkrycie objawienie odpowiedz odpowiedzi pytanie moc swiat zycie sen przygoda cienie swiatlo ciemnosc droga wybor nieoczekiwany')),
 }
+/** "Everything changes." e "Nothing is the same.": tudo, nada, algo, mudar, acontecer. Também não dizem o que se vê. */
+const OCAS: Record<Lingua, string> = {
+  en: 'everything nothing something anything someone thing things all change changes changed changing happen happens happened begin began same different wrong worse better forever ever again life lives world choice choose must will can cannot could would should did does was were are get gets become becomes make makes made everyone nobody',
+  es: 'todo todos toda nada algo alguien cosa cosas cambia cambian cambio cambiar pasa ocurre sucede igual mismo misma distinto mal peor siempre vida mundo eleccion debe puede vuelve nadie',
+  de: 'alles nichts etwas jemand ding dinge andert verandert sich anders passiert geschieht gleich falsch schlimmer immer leben welt wahl muss kann wird niemand wieder',
+  fr: 'tout tous toute rien quelque quelqu chose choses change changent changer passe arrive meme pareil different mal pire toujours jamais vie monde choix doit peut devient personne',
+  it: 'tutto tutti tutta niente nulla qualcosa qualcuno cosa cose cambia cambiano cambiare succede accade stesso stessa uguale diverso male peggio sempre vita mondo scelta deve puo diventa nessuno',
+  ru: 'все всё ничего ничто нечто кто что-то меняется изменится изменилось происходит произошло случается случилось прежним иначе хуже навсегда жизнь мир выбор должен должна может никто снова',
+  he: 'הכל הכול כלום משהו מישהו דבר דברים משתנה השתנה קורה קרה אותו אחרת לתמיד חיים החיים חייה עולם העולם בחירה חייב חייבת יכול יכולה אף אחד שוב',
+  nl: 'alles niets iets iemand ding dingen verandert veranderen anders gebeurt hetzelfde mis erger altijd leven wereld keuze moet kan wordt niemand weer',
+  pl: 'wszystko wszyscy nic cos ktos rzecz rzeczy zmienia zmieni zmienilo sie dzieje stalo samo takie inaczej gorzej zawsze zycie swiat wybor musi moze nikt znow',
+}
+for (const l of Object.keys(OCAS) as Lingua[]) for (const p of L(OCAS[l])) VAGAS[l].add(p)
 /** Num título, estas dão para ver: "Letters from the Deep" serve, "Hidden Truths" não. */
 const DA_PARA_VER = new Set(L(`letter letters message note light darkness shadow shadows deep carta cartas mensaje nota luz sombras brief briefe nachricht notiz licht schatten lettre lettres message note lumiere ombres
   lettera lettere messaggio nota luce ombre письмо письма записка свет тени מכתב מכתבים הודעה אור צללים brief brieven bericht notitie licht schaduwen list listy wiadomosc notatka swiatlo cienie`))
@@ -44,6 +57,20 @@ export function linhaFraca(linha: string, lingua: Lingua, elenco: readonly strin
   // "The voice on the radio is her own." é das linhas mais fortes que temos.
   const morna = palavras(linha).some(p => comeca(p, VERBOS[lingua])), nomes = elenco.flatMap(palavras)
   return morna ? novas(linha, lingua, new Set([...nomes, ...palavras(ideia)])).length < 2 : novas(linha, lingua, new Set(nomes)).length < 1
+}
+/** Quem pergunta "por que", "quem" ou "onde" ainda não contou nada. */
+const PERGUNTA: Record<Lingua, Set<string>> = {
+  en: new Set(L('who what why where when how which whose whom')), es: new Set(L('quien quienes que por donde adonde cuando como cual cuales')), de: new Set(L('wer was warum wieso weshalb wo wohin woher wann wie wem wen wessen welche welcher welches')),
+  fr: new Set(L('qui que quoi pourquoi ou comment quand quel quelle quels quelles')), it: new Set(L('chi che cosa perche dove quando come quale quali')), ru: new Set(L('кто что почему зачем где куда откуда когда как чей чья чье чьи кого кому какой какая')),
+  he: new Set(L('מי מה למה מדוע איפה איך מתי לאן מאיפה איזה איזו')), nl: new Set(L('wie wat waarom waar waarheen wanneer hoe welke wiens')), pl: new Set(L('kto co dlaczego czemu gdzie dokad skad kiedy jak czyj czyja czyje kogo komu ktory ktora')),
+}
+/** A pergunta do cartão entrega a resposta: não pergunta por quê nem quem, e quase tudo o que ela diz de novo está no segredo ("Is the keeper below Ines grown old?").
+ *  O nome conta: "Could the keeper in the cellar be Ines?" é a resposta. Palavras vagas não contam; duas em comum é coincidência. A linha do episódio pode contar um pedaço: é assim que a história anda. */
+export function contaSegredo(frase: string, segredo: string, lingua: Lingua): boolean {
+  if (palavras(frase).slice(0, 2).some(p => PERGUNTA[lingua].has(p))) return false
+  const f = (t: string) => new Set(palavras(t).filter(p => p.length >= 3 && !vaga(p, lingua)).map(p => p.slice(0, 6)))
+  const x = f(frase), y = f(segredo); let i = 0; for (const p of x) if (y.has(p)) i++
+  return x.size >= 3 && i / x.size >= 0.75
 }
 /** "The Mystery of Connection": nenhuma palavra que dê para ver. */
 export const tituloVago = (titulo: string, lingua: Lingua): boolean => { const p = palavras(titulo).filter(x => x.length >= 3); return p.length > 0 && p.every(x => !DA_PARA_VER.has(x) && (vaga(x, lingua) || comeca(x, VERBOS[lingua]))) }

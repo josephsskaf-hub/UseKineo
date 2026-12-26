@@ -3,7 +3,7 @@
 import type { StyleLook } from '@/lib/cinematic/sceneStyle'
 import { HISTORICAL_FIGURE_RE, semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { conhecidoNoDesenho2412 } from '@/lib/cinematic/conhecidoNoDesenho2412'
-import { linhaFraca, mesmoAcontecimento, tituloVago } from './fraca'
+import { contaSegredo, linhaFraca, mesmoAcontecimento, tituloVago } from './fraca'
 
 /** Só os visuais que o motor sabe fazer (lib/cinematic/sceneStyle). */
 export const VISUAIS = ['photoreal', 'animated3d', 'anime', 'illustration', 'noir'] as const satisfies readonly StyleLook[]
@@ -87,9 +87,12 @@ const semelhanca = (a: string, b: string, nomes: ReadonlySet<string>): number =>
   return i / Math.min(x.size, y.size)
 }
 
-export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'linha_fraca' | 'titulo_vago' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao'; episodio?: number; personagem?: number; detalhe?: string }
+export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'linha_fraca' | 'titulo_vago' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao' | 'segredo_contado'; episodio?: number; personagem?: number; detalhe?: string }
 /** Sem isto resolvido a temporada não sai. O resto vira um aviso na carta, e a pessoa ajusta. */
 export const grave = (p: Problema): boolean => ['quantos', 'vazio', 'famoso', 'fora_do_elenco', 'menor_falando', 'elenco_repetido', 'sem_descricao'].includes(p.codigo)
+
+/** O que vende a temporada. O código tenta arrumar sozinho depois do conserto (garantir, abaixo); o que ainda sobrar é recusa: temporada sem graça não sai. */
+export const semVenda = (p: Problema): boolean => ['linha_fraca', 'titulo_vago', 'repete', 'segredo_contado'].includes(p.codigo)
 
 export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Problema[] {
   const r: Problema[] = [], elenco = t.elenco.map(p => p.nome), nomes = elenco.map(raso), doElenco = new Set(t.elenco.flatMap(p => palavras(p.nome)))
@@ -114,6 +117,8 @@ export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Pro
     if (x.titulo && tituloVago(x.titulo, e.lingua)) r.push({ codigo: 'titulo_vago', episodio: i, detalhe: x.titulo })
     const igual = contado.findIndex((c, k) => k < i && (semelhanca(c, contado[i], doElenco) > 0.6 || mesmoAcontecimento(t.episodios[k].linha, x.linha, e.lingua, elenco)))
     if (igual >= 0) r.push({ codigo: 'repete', episodio: i, detalhe: String(igual + 1) })
+    // O último episódio é o que revela. Antes dele, a pergunta do cartão não traz a resposta.
+    if (i < t.episodios.length - 1 && x.pergunta && t.segredo && contaSegredo(x.pergunta, t.segredo, e.lingua)) r.push({ codigo: 'segredo_contado', episodio: i, detalhe: x.pergunta })
   })
   if (tituloVago(t.nome, e.lingua)) r.push({ codigo: 'titulo_vago', detalhe: t.nome })
   if (temFamoso([t.nome, t.resumo, t.segredo, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join('. '))) r.push({ codigo: 'famoso' })
@@ -128,6 +133,27 @@ export function arrumar(t: Temporada, e: Escolhas): Temporada {
     const quem = [...new Set([...x.quem.map(n => oficial(n)?.nome ?? n), ...citados])]
     return { ...x, quem, pergunta: e.final === 'fechado' ? '' : x.pergunta, fim: e.final === 'fechado' ? x.fim.replace(/…\s*$/, '.') : x.fim }
   }) }
+}
+
+/** Sem outra leitura: a linha fraca ou repetida é trocada por uma frase que o próprio episódio já tem, o título vago pelo objeto ou lugar dele, e a pergunta que entrega a resposta sai do cartão. Só
+ *  troca pelo que passa na mesma conferência. */
+export function garantir(t: Temporada, e: Escolhas, ideia: string): Temporada {
+  const elenco = t.elenco.map(p => p.nome), r: Temporada = { ...t, episodios: t.episodios.map(x => ({ ...x })) }, ruim = (i: number, c: Problema['codigo']) => conferirTemporada(r, e, ideia).some(p => p.episodio === i && p.codigo === c)
+  const problemas = conferirTemporada(t, e, ideia).filter(semVenda)
+  for (const i of [...new Set(problemas.flatMap(p => p.episodio ?? []))]) {
+    const x = r.episodios[i]
+    if (ruim(i, 'segredo_contado')) x.pergunta = ''
+    if (x.linha && (ruim(i, 'linha_fraca') || ruim(i, 'repete'))) {
+      const antes = x.linha, serve = [...x.acontece.split(/(?<=[.!?…])\s+/), x.fim].map(y => y.trim()).filter(y => y && y !== antes && y.length <= LIMITES.linha && !linhaFraca(y, e.lingua, elenco, ideia))
+      x.linha = serve.find(y => { x.linha = y; return !ruim(i, 'repete') }) ?? antes
+    }
+    if (ruim(i, 'titulo_vago')) {
+      const texto = raso([x.linha, x.acontece, x.fim].join(' ')), nomes = [...r.objetos.filter(o => texto.includes(raso(o.nome))), ...r.lugares.filter(l => l.nome === x.lugar)].map(c => c.nome.slice(0, LIMITES.titulo))
+      x.titulo = nomes.find(n => n && !tituloVago(n, e.lingua) && !r.episodios.some((y, k) => k !== i && raso(y.titulo) === raso(n))) ?? x.titulo
+    }
+  }
+  if (tituloVago(r.nome, e.lingua)) r.nome = [...r.objetos, ...r.lugares].map(c => c.nome).find(n => !tituloVago(n, e.lingua) && n.length <= LIMITES.nome) ?? r.nome
+  return r
 }
 
 /** Outro do elenco já se chama assim? Também o primeiro nome: "Ana" e "Ana Prado" se confundem na voz. */
