@@ -16,14 +16,14 @@ const LINK_DELE = 'series_parent=' + ID
 
 async function telas(fontes, so) {
   const erros = [], checa = (n, certo) => { if (!certo) erros.push(n) }, caso = n => !so || so === n
-  const abrirFilm = async (sessao = new Map(), { conta = CONTA, q = {}, proximo = P, prop = true, origem, espera = null, local = new Map(), credito = { credits: 200, balance: 200, plan: 'pro', hasPaid: true, has_paid: true } } = {}) => {
-    const t = abrir({ fontes, sessao, local, conta: () => conta }), pedidos = []
+  const abrirFilm = async (sessao = new Map(), { conta = CONTA, q = {}, proximo = P, prop = true, dono = conta, origem, espera = null, local = new Map(), credito = { credits: 200, balance: 200, plan: 'pro', hasPaid: true, has_paid: true } } = {}) => {
+    const quem = { atual: conta }, t = abrir({ fontes, sessao, local, conta: () => quem.atual }), pedidos = []
     globalThis.window.requestIdleCallback = f => { f(); return 1 }; globalThis.window.cancelIdleCallback = () => {}; globalThis.window.location.assign = u => t.log.pushes.push(u)
-    globalThis.fetch = async url => { pedidos.push(String(url)); if (String(url) === '/api/create/next-episode') { if (espera) await espera; return { ok: true, status: 200, json: async () => ({ proximo }) } } return { ok: String(url) === '/api/credits', status: 200, json: async () => credito } }
+    globalThis.fetch = async url => { pedidos.push(String(url)); if (String(url) === '/api/create/next-episode') { if (espera) await espera; return { ok: true, status: 200, json: async () => ({ proximo, dono }) } } return { ok: String(url) === '/api/credits', status: 200, json: async () => credito } }
     const entry = t.m('lib/create/publicEditor').filmEntry(q, conta === null, true)
     if (origem) entry.origem = origem
     await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default, { showFilmStyle: true, caixaNova: true, fluxoA: true, entry, proximoNaCaixa: prop, motor: 'seedance', campanha: 'create_film', ideiaInicial: entry.text })); await t.assentar()
-    return Object.assign(t, { pedidos, escrito: () => t.um(caixa, 'ideia').props.value, etiqueta: () => t.achar(com('data-proximo')).map(t.texto).join(''), ev: n => t.log.events.filter(e => e[0] === n).map(e => e[1]), tam: () => t.texto(t.um(chip('duracao'), 'duração')), perguntou: () => pedidos.includes('/api/create/next-episode') })
+    return Object.assign(t, { pedidos, quem, escrito: () => t.um(caixa, 'ideia').props.value, etiqueta: () => t.achar(com('data-proximo')).map(t.texto).join(''), ev: n => t.log.events.filter(e => e[0] === n).map(e => e[1]), tam: () => t.texto(t.um(chip('duracao'), 'duração')), perguntou: () => pedidos.includes('/api/create/next-episode') })
   }
   const limpar = t => t.clicar(com('data-proximo-limpar'), 'Clear')
 
@@ -101,6 +101,41 @@ async function telas(fontes, so) {
     const dic = JSON.parse(fontes[DIC] ?? ler(DIC))
     checa('os textos existem nas oito línguas', Object.keys(dic).length === 8 && Object.values(dic).every(d => /\{n\}/.test(d['Episode {n} of {title}']) && /\{title\}/.test(d['Episode {n} of {title}']) && d.Clear && d['See the whole season']))
   }
+  if (caso('conta')) {
+    const guardou = s => JSON.stringify([...s.entries()].filter(([, v]) => String(v).includes('"dono":"outra"')))
+    const s = new Map(), local = new Map(), t = await abrirFilm(s, { local }), antes = t.log.events.length; t.quem.atual = 'outra'; await t.assentar()
+    checa('trocou a conta com a caixa cheia: some tudo', t.escrito() === '' && t.etiqueta() === '' && t.tam().startsWith('60 s'))
+    checa('nada da conta anterior é guardado para a nova', !guardou(s).includes('lighthouse') && !guardou(s).includes(ID) && !guardou(local).includes(ID))
+    checa('nem contado', !t.log.events.slice(antes).some(e => String(e[0]).startsWith('next_episode_box')))
+    await t.escrever(caixa, DELA, 'ideia'); await t.clicar(criar, 'criar')
+    checa('o que a conta nova cria não leva o filme da outra', !String(t.log.pushes[0]).includes('series_parent') && !t.ev('next_episode_box_created').length)
+    let solta; const espera = new Promise(r => { solta = r }), s2 = new Map(), p = await abrirFilm(s2, { espera }); p.quem.atual = 'outra'; await p.assentar(); solta(); await p.assentar()
+    checa('trocou a conta com a resposta a caminho: ela não entra', p.escrito() === '' && !JSON.stringify([...s2]).includes(ID))
+    const o = await abrirFilm(new Map(), { dono: 'outra' })
+    checa('resposta de outra conta não entra', o.escrito() === '' && o.etiqueta() === '')
+    const local2 = new Map(), a = await abrirFilm(new Map(), { local: local2 }); await a.clicar(criar, 'criar')
+    checa('pedido há pouco: outra aba não oferece de novo', (await abrirFilm(new Map(), { local: local2 })).escrito() === '')
+    local2.set('kineo:proximo-pedido', local2.get('kineo:proximo-pedido').replace(/"em":\d+/, '"em":' + (Date.now() - 31 * 60_000)))
+    checa('sem filme depois de meia hora, volta a oferecer', (await abrirFilm(new Map(), { local: local2 })).escrito() === NOSSO)
+  }
+  if (caso('cartoon')) {
+    const s = new Map(), t = await abrirFilm(s), mudado = NOSSO + ' He laughs.'; await t.escrever(caixa, mudado, 'ideia')
+    const passar = async novo => {
+      const c = abrir({ fontes: { 'components/kidsCartoon/CartoonPlanDialog.tsx': 'export default function P() { return null }', ...fontes }, sessao: s, caminho: '/create/cartoon' })
+      Object.assign(globalThis.window, { requestIdleCallback: f => { f(); return 1 }, cancelIdleCallback() {} }); Object.assign(globalThis.document, { body: { style: {}, dataset: {} }, documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, classList: { add() {}, remove() {}, contains: () => false } }, visibilityState: 'visible', hidden: false })
+      globalThis.window.location.pathname = '/create/cartoon'; globalThis.window.location.href = 'https://x.test/create/cartoon'; globalThis.location = globalThis.window.location
+      globalThis.fetch = async url => ({ ok: true, status: 200, json: async () => String(url).startsWith('/api/kids-venda/status') ? { cartoon_plan: true, free_film: false } : { credits: 200 } })
+      await c.montar(React.createElement(c.m('components/create/KidsCartoonNaCaixa').default, { fluxoA: true, showRecreate: false, showClip: false, visitante: false, accountId: CONTA })); await c.assentar()
+      if (novo) await c.escrever(caixa, novo, 'ideia')
+      return c.um(caixa, 'ideia').props.value
+    }
+    checa('o texto mudado chega a Cartoons', await passar() === mudado && JSON.parse(s.get('kineo:ideia-da-aba')).tela === 'cartoon')
+    const v = await abrirFilm(s); await v.clicar(criar, 'criar')
+    checa('voltou de Cartoons: segue ligado ao filme de origem', v.escrito() === mudado && v.etiqueta().startsWith('Episode 2') && v.tam().startsWith('15 s') && String(v.log.pushes[0]).includes(LINK_DELE))
+    await passar(NOSSO + ' She writes another line in Cartoons.')
+    const w = await abrirFilm(s)
+    checa('mudou em Cartoons: é outro texto, sem o vínculo', w.escrito().includes('another line') && w.etiqueta() === '')
+  }
   if (caso('temporada')) {
     const f = { ...fontes, [REGRA]: (fontes[REGRA] ?? ler(REGRA)).replace("TEMPORADA_DA_HISTORIA_2612 = 'off'", "TEMPORADA_DA_HISTORIA_2612 = 'public'") }, local = new Map(), guardada = fontes
     fontes = f; const t = await abrirFilm(new Map(), { local, proximo: { ...P, temporada: true } }); fontes = guardada
@@ -159,27 +194,34 @@ const troca = (f, de, para) => { const t = ler(f); if (t.split(de).length !== 2)
 const MUTANTES = [
   ['não preenche', 'abre', troca(TELA, '      setTexto(p.texto)\n', '')],
   ['sem etiqueta', 'abre', troca(FILME, '        {c.proximo && <EtiquetaDoProximo {...c.proximo} />}\n        {episodio', '        {episodio')],
-  ['abre em 60 s', 'abre', troca(TELA, 'if (a.seconds && !entry.duration) setDuracao', 'if (false && a.seconds && !entry.duration) setDuracao')],
+  ['abre em 60 s', 'abre', troca(TELA, 'if (a.seconds && !entry?.duration) setDuracao', 'if (false && a.seconds) setDuracao')],
   ['o nosso texto vira ideia dela', 'abre', troca(TELA, "texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base", 'texto, base')],
   ['não conta', 'abre', troca(TELA, 'void trackEvent(PROXIMO_EVENTOS.preencheu', 'void (PROXIMO_EVENTOS.preencheu')],
   ['empurra o botão no celular', 'abre', troca(CSS, 'max-height:7em; }', '}')],
   ['perde o filme de origem', 'cria', troca(TELA, '      setOrigem({ episodioDe: p.filme.id })\n', '')],
   ['volta dos planos vazia', 'cria', troca(TELA, "      guardarIdeiaDaAba(actor, { tela: 'film', texto, base: ideiaInicial, ajustes })\n    }\n    if (origem?.episodioDe)", '    }\n    if (origem?.episodioDe)')],
-  ['volta sem etiqueta', 'cria', troca(TELA, '      setProximo(guardado.proximo)\n', '')],
-  ['o episódio pedido volta', 'cria', troca(TELA, '      proximoPedido.current = true\n      guardarProximoDaAba(actor, proximo, true)\n', '      proximoPedido.current = true\n')],
+  ['volta sem etiqueta', 'cria', troca(TELA, '      setSugestao({ dono: actor, p: guardado.proximo })\n', '')],
+  ['o episódio pedido volta', 'cria', troca(TELA, '(mostrado?.encerrado && mostrado.proximo.filme.id === p.filme.id) || proximoPedidoHaPouco(caixaLivre, p.filme.id)', 'false')],
   ['qualquer mudança solta', 'cria', troca(REGRA, 'ficou / nossos.length >= 0.5', 'ficou / nossos.length >= 1.5')],
   ['o texto dela leva o nosso filme', 'limpa', troca(TELA, '    setOrigem(antes?.origem)\n', '')],
   ['o tamanho não volta', 'limpa', troca(TELA, 'setDuracao(antes.duracao); setFormato(antes.formato);', '')],
-  ['recarregar desfaz o limpar', 'limpa', troca(TELA, '    if (actor) guardarProximoDaAba(actor, proximo, true)\n', '')],
+  ['recarregar desfaz o limpar', 'limpa', troca(TELA, "    guardarProximoDaAba(sugestao.dono, proximo, '', true)\n", '')],
   ['a etiqueta fica no texto dela', 'limpa', troca(REGRA, 'ficou / nossos.length >= 0.5', 'ficou / nossos.length >= 0')],
   ['colar soma os dois', 'limpa', troca(FILME, 'Boolean(c.proximo?.intacto || (', 'Boolean((')],
   ['enche por cima do que ela escreve', 'dela', troca(TELA, "if (typedInEditor.current || agora.current.texto.trim() || caixa.current?.value.trim() || agora.current.voiceMode === 'characters') return\n", '\n')],
   ['enche de novo o que ela apagou', 'dela', troca(TELA, 'if (typedInEditor.current || agora.current.texto.trim() ||', 'if (agora.current.texto.trim() ||')],
-  ['muda o tamanho que ela escolheu', 'dela', troca(TELA, '      if (!touched.current) {\n        const a = p.ajustes', '      {\n        const a = p.ajustes')],
-  ['o endereço perde', 'dela', troca(TELA, 'if (a.seconds && !entry.duration) setDuracao', 'if (a.seconds) setDuracao')],
+  ['muda o tamanho que ela escolheu', 'dela', troca(TELA, '    if (touched.current) return\n    const a = p.ajustes', '    const a = p.ajustes')],
+  ['o endereço perde', 'dela', troca(TELA, 'if (a.seconds && !entry?.duration) setDuracao', 'if (a.seconds) setDuracao')],
   ['pergunta sempre', 'outros', troca(TELA, "'public' || !proximoNaCaixa || !entry", "'public' || !entry")],
   ['aceita resposta quebrada', 'outros', troca(REGRA, '|| !texto(p.filme.video) || !texto(p.texto)) return null', ') return p')],
   ['a página liga para visitante', 'outros', troca(PAGINA, 'loggedIn && !entry.text && !entry.draftId', '!entry.text && !entry.draftId')],
+  ['a caixa da outra conta fica', 'conta', troca(TELA, "    voltarAjustes()\n    setTexto('')\n", '    voltarAjustes()\n')],
+  ['guarda para a conta nova', 'conta', troca(TELA, 'const proximo = sugestao && !deOutraConta ? sugestao.p : null', 'const proximo = sugestao ? sugestao.p : null')],
+  ['a resposta não diz de quem é', 'conta', troca(REGRA, 'd?.dono === dono ? conferirProximo', 'd ? conferirProximo')],
+  ['repete em outra aba', 'conta', troca(TELA, '      marcarProximoPedido(actor, proximo.filme.id)\n', '')],
+  ['nunca mais oferece', 'conta', troca(REGRA, ' && Date.now() - v.em <= FAZENDO_MS }', ' }')],
+  ['Cartoons corta o vínculo', 'cartoon', troca(TELA, 'setTexto(daAba.texto); religar(daAba.texto, true); return', 'setTexto(daAba.texto); return')],
+  ['religa por parecido', 'cartoon', troca(TELA, 'guardado.naCaixa !== voltou', '!aindaEhOProximo(voltou, guardado.proximo.texto)')],
   ['a temporada não leva a história', 'temporada', troca(TELA, 'ideia: p.texto.slice(0, IDEIA_MAX)', "ideia: ''")],
   ['a chave não desliga', 'desligada', troca(TELA, "if (PROXIMO_NA_CAIXA_2612 !== 'public' || !proximoNaCaixa", 'if (!proximoNaCaixa')],
   ['os rótulos aparecem', 'servidor', troca(SERVIDOR, 'const texto = stripScriptMarkersForPreview(escrito.script)', 'const texto = escrito.script')],

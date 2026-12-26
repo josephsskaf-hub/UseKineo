@@ -30,10 +30,11 @@ export function conferirProximo(v: unknown): ProximoNaCaixa | null {
 }
 
 /** Sem resposta, a caixa segue vazia. */
-export async function lerProximo(): Promise<ProximoNaCaixa | null> {
+export async function lerProximo(dono: string): Promise<ProximoNaCaixa | null> {
   try {
     const r = await fetch('/api/create/next-episode', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(5000) })
-    return r.ok ? conferirProximo((await r.json())?.proximo) : null
+    const d = r.ok ? await r.json() : null
+    return d?.dono === dono ? conferirProximo(d.proximo) : null
   } catch { return null }
 }
 
@@ -55,13 +56,24 @@ export function aindaEhOProximo(naCaixa: string, nosso: string): boolean {
 }
 
 // O que esta aba já mostrou: recarregar não desfaz o "limpar", e o episódio que já foi pedido não volta para ser pedido de novo.
+// `naCaixa` = o texto que está ligado a ele agora. O vínculo só volta para esse texto exato, passe ele por Cartoons, pelos planos ou pela Library.
 const CHAVE = 'kineo:proximo-na-caixa', PRAZO = 24 * 3600_000
-export function proximoDaAba(dono: string | null | undefined): { proximo: ProximoNaCaixa; encerrado: boolean } | null {
+type DaAba = { proximo: ProximoNaCaixa; encerrado: boolean; naCaixa: string }
+export function proximoDaAba(dono: string | null | undefined): DaAba | null {
   try {
     const v = JSON.parse(sessionStorage.getItem(CHAVE) ?? 'null'), proximo = conferirProximo(v?.proximo)
-    return dono && v?.dono === dono && proximo && Number.isFinite(v.em) && v.em <= Date.now() && Date.now() - v.em <= PRAZO ? { proximo, encerrado: v.encerrado === true } : null
+    return dono && v?.dono === dono && proximo && Number.isFinite(v.em) && v.em <= Date.now() && Date.now() - v.em <= PRAZO ? { proximo, encerrado: v.encerrado === true, naCaixa: typeof v.naCaixa === 'string' ? v.naCaixa : '' } : null
   } catch { return null }
 }
-export function guardarProximoDaAba(dono: string, proximo: ProximoNaCaixa, encerrado = false): void {
-  try { sessionStorage.setItem(CHAVE, JSON.stringify({ dono, em: Date.now(), proximo, encerrado })) } catch { /* sem armazenamento, só esta tela sabe */ }
+export function guardarProximoDaAba(dono: string, proximo: ProximoNaCaixa, naCaixa: string, encerrado = false): void {
+  try { sessionStorage.setItem(CHAVE, JSON.stringify({ dono, em: Date.now(), proximo, encerrado, naCaixa })) } catch { /* sem armazenamento, só esta tela sabe */ }
+}
+
+// O episódio pedido agora há pouco não é oferecido em outra aba enquanto o filme é feito. Depois da entrega, o último filme já é outro.
+const PEDIDO = 'kineo:proximo-pedido', FAZENDO_MS = 30 * 60_000
+export function marcarProximoPedido(dono: string, id: string): void {
+  try { localStorage.setItem(PEDIDO, JSON.stringify({ dono, id, em: Date.now() })) } catch { /* sem armazenamento, só esta aba sabe */ }
+}
+export function proximoPedidoHaPouco(dono: string, id: string): boolean {
+  try { const v = JSON.parse(localStorage.getItem(PEDIDO) ?? 'null'); return v?.dono === dono && v.id === id && Number.isFinite(v.em) && Date.now() - v.em >= 0 && Date.now() - v.em <= FAZENDO_MS } catch { return false }
 }

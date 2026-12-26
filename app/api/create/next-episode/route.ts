@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function GET() {
-  const responder = (proximo: ProximoNaCaixa | null, status = 200) => Response.json({ proximo }, { status, headers: { 'Cache-Control': 'private, no-store' } })
+  // `dono` diz de quem é a resposta: a tela só usa a da conta que está nela.
+  const responder = (proximo: ProximoNaCaixa | null, status = 200, dono: string | null = null) => Response.json({ proximo, dono }, { status, headers: { 'Cache-Control': 'private, no-store' } })
   if (PROXIMO_NA_CAIXA_2612 !== 'public') return responder(null)
   try {
     const db = createClient()
@@ -19,7 +20,7 @@ export async function GET() {
     if (!url || !chave) return responder(null)
     const servico = createServiceClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
     const proximo = await proximoDaPessoa({ db, servico, chave, userId: user.id })
-    return responder(proximo && TEMPORADA_DA_HISTORIA_2612 === 'public' && temporadaVisivel2612(user.email) ? { ...proximo, temporada: true } : proximo)
+    return responder(proximo && TEMPORADA_DA_HISTORIA_2612 === 'public' && temporadaVisivel2612(user.email) ? { ...proximo, temporada: true } : proximo, 200, user.id)
   } catch (e) {
     console.warn('[create/next-episode]', e instanceof Error ? e.message : String(e))
     return responder(null)
