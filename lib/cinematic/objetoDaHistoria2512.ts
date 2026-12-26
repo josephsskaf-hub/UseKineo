@@ -112,14 +112,14 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   if (PEDE_TIPO.test(n)) { const antes = new RegExp(`([\\p{L}-]+)\\s+${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(visual)?.[1] ?? 'a', junto = new RegExp(`(?<![\\p{L}])[\\p{L}-]{2,}${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').test(visual); if (!junto && (SO_ENFEITE.test(antes) || /^(?:an?|one)$/i.test(antes))) return nao('tipo') }
   // a cor que a história dá ao objeto manda: "her silver biplane" não vira avião vermelho
   const dita = new RegExp(`(?<![\\p{L}])(${CORES.join('|')})\\s+(?:[\\p{L}-]+\\s+)?[\\p{L}-]*${escapa(n)}(?![\\p{L}\\p{N}-])`, 'iu').exec(texto)?.[1]
-  const daFicha = CORES.filter((x) => inteira(x).test(visual)).map(mesmaCor), doCorpo = coresDoCorpo(visual, n)
+  const doCorpo = coresDoCorpo(visual, n)
   if (dita && !doCorpo.includes(mesmaCor(dita))) return nao('cor_da_historia')
   // na língua da narração: a palavra que ela usa para o objeto, e a cor presa a essa palavra. "Um lenço azul e a chave vermelha" não aceita chave azul.
   const palavra = limpa(o?.word), achada = /^[\p{L}][\p{L}' -]{1,29}$/u.test(palavra) && inteira(palavra).test(limpa(f.historia)), presas = achada ? coresPresas(limpa(f.historia), palavra) : []
   if (presas.length && !presas.some((x) => doCorpo.includes(x))) return nao('cor_da_historia')
   // sem cor presa: a cor da ficha tem de estar nas cenas ou, traduzida, na narração; com duas cores na narração e nenhuma presa ao objeto, não dá para saber de quem é
   const dasCenas = CORES.filter((x) => inteira(x).test(texto)).map(mesmaCor), traduzidas = achada && palavra.toLowerCase().includes(n) ? [] : [...new Set(CORES_DE_FORA.filter(([re]) => re.test(limpa(f.historia))).map(([, x]) => x))] // narração em inglês não tem cor traduzida: o senhor Rossi não é vermelho
-  if (!presas.length && daFicha.length && traduzidas.length && !daFicha.some((x) => dasCenas.includes(x) || (traduzidas.length === 1 && traduzidas.includes(x)))) return nao('cor_da_historia')
+  if (!presas.length && doCorpo.length && traduzidas.length && !doCorpo.some((x) => dasCenas.includes(x) || (traduzidas.length === 1 && traduzidas.includes(x)))) return nao('cor_da_historia')
   // as outras palavras das cenas para ele: só a que existe nas cenas, e só se toda cena em que ela aparece for uma das que a leitura apontou ("door" do caminhão não vale na porta da padaria)
   const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []), apontadas = new Set(lista(o?.shots)), palavras = [...new Set(lista(o?.names).map((x) => limpa(x).toLowerCase()))].slice(0, 6)
     .filter((p) => p !== n && p !== `${n}s` && p !== `${n}es` && /^[a-z][a-z -]{2,29}$/.test(p) && p.split(' ').length <= 3 && !VIVO.test(nucleo(p)) && !LUGAR.test(nucleo(p)) && planos.some((q) => inteira(p).test(q)) && planos.every((q, i) => !inteira(p).test(q) || apontadas.has(i + 1)))
@@ -147,7 +147,7 @@ export async function lerObjeto2512(f: { historia: string; planos: readonly stri
 const MARCA = 'KEY OBJECT:'
 /** Onde a pessoa fica só entra quando alguém está usando: "the driver sits in the cab" poria um motorista no caminhão parado na porta da igreja. */
 const EM_USO = /\b(?:driv(?:es?|ing)|drove|rid(?:es?|ing)|rode|piloting|fl(?:ies|ew|ying)|row(?:s|ed|ing)|paddl(?:es?|ed|ing)|steer(?:s|ed|ing)|play(?:s|ed|ing)|pedal(?:s|ed|ing)|(?:sits?|sitting|seated) (?:in|on|at|inside|behind)|(?:in|inside) the (?:open )?(?:cockpit|cab)|(?:pulls?|pushes|grips?|works?) the (?:throttle|wheel|oars?)|takes? off|operat(?:es?|ed|ing))\b/i
-const NINGUEM = /\b(?:empty|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b/i
+const NINGUEM = /\b(?:not|never|nor|neither|refuses?|empty|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b|n['’]t\b/i
 const emUso = (cenas: string): boolean => cenas.split('\n').some((l) => EM_USO.test(l) && !NINGUEM.test(l))
 /** A cena mostra o objeto: cita o nome ou a parte dele, não diz que ele falta e não é uma das que a leitura deixou de fora. */
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !o.fora.some((p) => limpa(texto).includes(p))
