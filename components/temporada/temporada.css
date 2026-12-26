@@ -17,6 +17,7 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-escolha button:disabled { opacity:.45; cursor:default; }
 [data-fa-tela=series] .tp-escolha p { margin-top:8px; color:var(--soft); font-size:14px; }
 [data-fa-tela=series] .tp-dois { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 18px; }
+[data-fa-tela=series] .tp-dois > :last-child:nth-child(odd) { grid-column:1 / -1; }
 [data-fa-tela=series] .tp-lingua select { min-height:44px; min-width:180px; padding:0 16px; border:0; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; }
 [data-fa-tela=series] .tp-lingua option { background:var(--folha); color:var(--ink); }
 [data-fa-tela=series] .tp-vai { width:100%; margin-top:4px; }

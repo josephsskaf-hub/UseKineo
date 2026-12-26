@@ -8,7 +8,7 @@ import type { MotivoDaCompra } from '@/lib/temporada2612/compra'
 const NAO_ABRIU = 'The payment page didn’t open. Try again.'
 /** Cada motivo do servidor (lib/temporada2612/compra) numa frase que diz o que fazer. */
 const FRASES: Partial<Record<MotivoDaCompra | 'cancelada', string>> = {
-  closed: 'Buying opens soon.', season: 'Check your episodes: something is missing.', voice: 'Characters can’t talk in a season yet. Pick Narrator and write it again.', face: 'We need a clear face in your first film.',
+  closed: 'Buying opens soon.', season: 'Check your episodes: something is missing.', voice: 'Characters can’t talk in a season yet. Pick Narrator and write it again.', face: 'We can’t film your own photo yet. Write a new season with characters we create.',
   famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'This story has something we can’t film. Change it and try again.', story_sold: 'Someone just bought this story. Pick another one.',
   story_held: 'Someone is paying for this story right now. Try again in a few minutes, or pick another one.', story_unavailable: 'This story isn’t available right now.', cancelada: 'Payment canceled. Your season is still here.', sign_in: 'Sign in to get your season.',
 }

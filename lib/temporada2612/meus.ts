@@ -5,10 +5,10 @@ import type { EpisodioMeu, EstadoDoEpisodio, PedidoMeu } from './andamento'
 import { ORDERS, RUNS, VIVAS, MAX_TENTATIVAS, type Gravacao } from './pedido'
 import { lerEscolhas, lerTemporada, type Historia } from './regras'
 
-type Linha = { id: string; status: PedidoMeu['estado'] | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; created_at: string }
-const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, created_at'
-type Corrida = Pick<Gravacao, 'order_id' | 'episode' | 'take' | 'status' | 'generation_id' | 'video_id' | 'remake_requested_at'> & { title: string | null; caption: string | null; hashtags: unknown }
-const CORRIDAS = 'order_id, episode, take, status, generation_id, video_id, remake_requested_at, title, caption, hashtags'
+type Linha = { id: string; status: PedidoMeu['estado'] | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; losses_max: number; created_at: string }
+const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, losses_max, created_at'
+type Corrida = Pick<Gravacao, 'order_id' | 'episode' | 'take' | 'status' | 'generation_id' | 'video_id' | 'remake_requested_at'> & { reserve: string | null } & { title: string | null; caption: string | null; hashtags: unknown }
+const CORRIDAS = 'order_id, episode, take, status, generation_id, video_id, remake_requested_at, reserve, title, caption, hashtags'
 type Video = { id: string; final_video_url: string | null; video_url: string | null; thumbnail_url: string | null }
 
 const DA_HISTORIA: Record<Historia, string> = { adventure: '#adventure', mystery: '#mystery', history: '#history', drama: '#drama', romance: '#romance', scifi: '#scifi', kids: '#kidsstories', scary: '#scarystories' }
@@ -18,6 +18,8 @@ const https = (u: unknown): string | null => typeof u === 'string' && u.startsWi
 
 export function montarPedido(p: Linha, corridas: readonly Corrida[], videos: ReadonlyMap<string, Video>): PedidoMeu {
   const t = lerTemporada(p.bible, true), escolhas = lerEscolhas(p.choices), restam = Math.max(0, p.remakes_max - p.remakes_used), marcas = [etiqueta(p.title), DA_HISTORIA[escolhas.historia], '#shortfilm', '#series'].filter((x): x is string => Boolean(x))
+  // O mesmo limite do banco (season_request_remake_2612): o que se perdeu depois de cobrado também tem fim.
+  const perdeuDemais = corridas.filter(r => r.status === 'failed' && r.reserve === 'charged').length > p.losses_max
   const episodios = Array.from({ length: p.episodes_total }, (_, i): EpisodioMeu => {
     const n = i + 1, dele = corridas.filter(r => r.episode === n), pronto = dele.find(r => r.status === 'delivered'), viva = dele.some(r => VIVAS.includes(r.status)), v = pronto?.video_id ? videos.get(pronto.video_id) : undefined, texto = t?.episodios[i]
     const estado: EstadoDoEpisodio = pronto ? (pronto.remake_requested_at || viva ? 'remaking' : 'ready') : viva ? 'filming' : p.status === 'paused' ? 'paused' : 'waiting'
@@ -25,7 +27,7 @@ export function montarPedido(p: Linha, corridas: readonly Corrida[], videos: Rea
     return { n, estado, titulo: pronto?.title || texto?.titulo || '', linha: texto?.linha ?? '', video: https(v?.final_video_url) ?? https(v?.video_url), capa: https(v?.thumbnail_url),
       legenda: pronto?.caption || [texto?.linha, texto?.pergunta].filter(Boolean).join(' '), hashtags: guardadas.length ? guardadas : marcas,
       // O piloto da história pronta não se refaz: é dele que sai o rosto. Os limites valem de novo no banco.
-      refaz: estado === 'ready' && Boolean(pronto?.generation_id) && pronto?.take === 1 && restam > 0 && dele.filter(r => r.take === 2 && r.status === 'failed').length < MAX_TENTATIVAS && p.status !== 'cancelled' && p.status !== 'paused' }
+      refaz: estado === 'ready' && Boolean(pronto?.generation_id) && pronto?.take === 1 && restam > 0 && !perdeuDemais && dele.filter(r => r.take === 2 && r.status === 'failed').length < MAX_TENTATIVAS && p.status !== 'cancelled' && p.status !== 'paused' }
   })
   return { id: p.id, estado: p.status === 'cancelled' ? 'paused' : p.status, nome: p.title, lingua: p.language, prontos: episodios.filter(e => e.video && (e.estado === 'ready' || e.estado === 'remaking')).length, total: p.episodes_total, restam, episodios }
 }
@@ -56,7 +58,12 @@ export async function pedirRefeito(db: SupabaseClient, conta: string, pedido: st
   const { data, error } = await db.rpc('season_request_remake_2612', { p_user: conta, p_order: pedido, p_episode: episodio })
   if (!error && typeof data === 'number') return { ok: true, restam: data }
   const m = error?.message ?? ''
-  if (/season_remakes_exhausted/.test(m)) return { ok: false, motivo: 'none_left' }
+  if (/season_remakes_exhausted/.test(m)) {
+    // O banco diz o mesmo para "acabaram" e para "este já está sendo refeito". Pedir de novo o que já foi aceito é a resposta que se perdeu: vale a primeira.
+    const l = await meusPedidos(db, conta, { pedido })
+    if (l === 'erro') return { ok: false, motivo: 'database' }
+    return l[0]?.episodios.find(e => e.n === episodio)?.estado === 'remaking' ? { ok: true, restam: l[0].restam } : { ok: false, motivo: 'none_left' }
+  }
   if (/season_(order_missing|order_not_active|episode_not_remakeable)/.test(m)) return { ok: false, motivo: 'not_this_one' }
   console.error('[temporada] remake:', m)
   return { ok: false, motivo: 'database' }

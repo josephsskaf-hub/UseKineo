@@ -9,8 +9,13 @@ import { useTexto } from './texto'
 import './temporada.css'
 
 const NOME: Record<EstadoDoEpisodio, string> = { waiting: 'Next in line', filming: 'Filming', ready: 'Ready', remaking: 'Filming again', paused: 'On hold' }
-/** O aviso da Stripe costuma chegar em segundos. Passou de dois minutos, a tela diz que o pagamento está seguro e para de girar. */
-const NASCE_MS = 3_000, DESISTE_MS = 120_000, OLHA_MS = 30_000
+/** O aviso da Stripe costuma chegar em segundos. O endereço da volta não prova que houve pagamento: enquanto o pedido não aparece, a tela não afirma nada. */
+const NASCE_MS = 3_000, DESISTE_MS = 120_000, OLHA_MS = 30_000, PRAZO_MS = 15_000
+/** Conexão que não responde conta como falha: sem isto a tela ficaria esperando para sempre. */
+async function comPrazo<T>(pede: (sinal: AbortSignal) => Promise<T>): Promise<T> {
+  const c = new AbortController(); let fim: ReturnType<typeof setTimeout> | undefined
+  try { return await Promise.race([pede(c.signal), new Promise<never>((_, nao) => { fim = setTimeout(() => { c.abort(); nao(new Error('slow')) }, PRAZO_MS) })]) } finally { clearTimeout(fim) }
+}
 
 export default function Andamento({ pedido, sessao }: { pedido: string | null; sessao: string | null }) {
   const t = useTexto()
@@ -22,7 +27,16 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
   const vez = useRef(0)
 
   async function olhar(): Promise<PedidoMeu[] | null> {
-    try { const r = await fetch('/api/temporada/pedidos?' + (sessao ? 'sessao=' + encodeURIComponent(sessao) : 'pedido=' + encodeURIComponent(pedido ?? '')), { cache: 'no-store' }); return r.ok ? lerPedidos(await r.json()) : r.status === 404 ? [] : null } catch { return null }
+    try { return await comPrazo(async signal => { const r = await fetch('/api/temporada/pedidos?' + (sessao ? 'sessao=' + encodeURIComponent(sessao) : 'pedido=' + encodeURIComponent(pedido ?? '')), { cache: 'no-store', signal }); return r.ok ? lerPedidos(await r.json()) : r.status === 404 ? [] : null }) } catch { return null }
+  }
+  /** A resposta do refeito pode se perder, e ele já estar valendo: antes de dizer que falhou, relê o pedido. */
+  async function jaRefazendo(n: number): Promise<boolean> {
+    const l = await olhar()
+    if (!l?.[0]) return false
+    setP(l[0])
+    const sim = l[0].episodios.some(e => e.n === n && e.estado === 'remaking')
+    if (sim) setRodada(x => x + 1)
+    return sim
   }
   useEffect(() => {
     const minha = ++vez.current, comecou = Date.now()
@@ -49,15 +63,15 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': 'andamento' }}>
     <Topo />
     {!p ? <section className="ta-vazio" role="status">
-      <h1>{t(fase === 'procura' ? (sessao ? 'Payment received. Preparing your season…' : 'Opening your season…') : fase === 'demora' ? 'Your payment is safe.' : 'We couldn’t find this season.')}</h1>
-      {fase === 'demora' && <p>{t('This is taking longer than usual. Reload this page in a few minutes.')}</p>}
+      <h1>{t(fase === 'procura' ? (sessao ? 'Checking your order…' : 'Opening your season…') : fase === 'demora' ? 'We can’t see your season yet.' : 'We couldn’t find this season.')}</h1>
+      {fase === 'demora' && <p>{t(sessao ? 'If you just paid, don’t pay again. Reload this page in a few minutes.' : 'Reload this page in a few minutes.')}</p>}
       {fase === 'nada' && <a className="tp-link" href="/create/series">{t('Write another season')}</a>}
     </section> : <>
       <section className="ta-filme">{aberto ? <video key={aberto.video} src={aberto.video!} poster={aberto.capa ?? undefined} controls playsInline preload="metadata" aria-label={aberto.titulo} /> : <div className="ta-espera"><span>{t('Your first episode shows up here.')}</span></div>}</section>
       <section className="ta-lado">
         <p className="tp-olho" role="status">{t('{n} of {total} episodes ready').replace('{n}', String(p.prontos)).replace('{total}', String(p.total))}</p>
         <h1 dir="auto">{p.nome}</h1>
-        {aberto && <Episodio key={aberto.n + (aberto.video ?? '')} pedido={p.id} e={aberto} restam={p.restam} t={t} aoRefazer={restam => { trocar(aberto.n, { estado: 'remaking', refaz: false }, restam); setRodada(x => x + 1) }} />}
+        {aberto && <Episodio key={aberto.n + (aberto.video ?? '')} pedido={p.id} e={aberto} restam={p.restam} t={t} jaRefazendo={() => jaRefazendo(aberto.n)} aoRefazer={restam => { trocar(aberto.n, { estado: 'remaking', refaz: false }, restam); setRodada(x => x + 1) }} />}
         {p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('Up to two episodes at a time. You can leave and come back.')}</p>}
         <ol className="ta-lista" role="list">{p.episodios.map(e => <li key={e.n}><button type="button" disabled={!e.video} aria-pressed={e.n === aberto?.n} data-estado={e.estado} onClick={() => { setQual(e.n); void trackEvent('season_episode_opened', { episode: e.n }) }}>
           <b>{e.n}</b><span dir="auto">{e.titulo}<small>{t(NOME[e.estado])}</small></span></button></li>)}</ol>
@@ -67,18 +81,19 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
   </Palco>
 }
 
-function Episodio({ pedido, e, restam, t, aoRefazer }: { pedido: string; e: EpisodioMeu; restam: number; t: (en: string) => string; aoRefazer: (restam: number) => void }) {
+function Episodio({ pedido, e, restam, t, jaRefazendo, aoRefazer }: { pedido: string; e: EpisodioMeu; restam: number; t: (en: string) => string; jaRefazendo: () => Promise<boolean>; aoRefazer: (restam: number) => void }) {
   const [copiou, setCopiou] = useState<'legenda' | 'tags' | 'titulo' | null>(null), [pergunta, setPergunta] = useState(false), [mandando, setMandando] = useState(false), [erro, setErro] = useState<string | null>(null)
   const copiar = async (o: 'legenda' | 'tags' | 'titulo', texto: string) => { try { await navigator.clipboard.writeText(texto); setCopiou(o) } catch { setCopiou(null) } }
   async function refazer() {
     if (mandando) return
     setMandando(true); setErro(null)
+    let frase: string | null = 'It didn’t work this time. Try again.'
     try {
-      const r = await fetch('/api/temporada/refazer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido, episodio: e.n }) }), d = await r.json().catch(() => null) as { restam?: unknown; reason?: string } | null
-      if (r.ok && Number.isInteger(d?.restam)) { void trackEvent('season_remake_asked', { episode: e.n }); aoRefazer(d!.restam as number); return }
-      setErro(d?.reason === 'none_left' ? 'No free retakes left.' : 'It didn’t work this time. Try again.')
-    } catch { setErro('It didn’t work this time. Try again.') }
-    setMandando(false); setPergunta(false)
+      const [ok, d] = await comPrazo(async signal => { const r = await fetch('/api/temporada/refazer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido, episodio: e.n }), signal }); return [r.ok, await r.json().catch(() => null) as { restam?: unknown; reason?: string } | null] as const })
+      if (ok && Number.isInteger(d?.restam)) { frase = null; void trackEvent('season_remake_asked', { episode: e.n }); aoRefazer(d!.restam as number) } else if (d?.reason === 'none_left') frase = 'No free retakes left.'
+    } catch { /* sem resposta: o pedido diz o que valeu */ }
+    if (frase && await jaRefazendo()) frase = null
+    setErro(frase); setMandando(false); setPergunta(false)
   }
   const linha = (o: 'legenda' | 'tags' | 'titulo', nome: string, texto: string) => texto && <div className="ta-copia"><span>{t(nome)}</span><p dir="auto">{texto}</p><button type="button" aria-label={`${t('Copy')} · ${t(nome)}`} onClick={() => void copiar(o, texto)}>{t(copiou === o ? 'Copied' : 'Copy')}</button></div>
   return <div className="ta-episodio">

@@ -252,7 +252,7 @@ async function tela({ conta = 'conta-a', local = new Map(), resposta = { ok: tru
 }
 {
   const a = await tela()
-  checa('C as opções já vêm marcadas', ['Real film', 'Adventure', '8', 'On a cliffhanger', 'Narrator', 'Create them'].every(x => a.marcado(x) === true) && a.marcado('Noir') === false && a.estado() === 'vazia')
+  checa('C as opções já vêm marcadas', ['Real film', 'Adventure', '8', 'On a cliffhanger', 'Narrator'].every(x => a.marcado(x) === true) && a.marcado('Noir') === false && a.estado() === 'vazia')
   await a.clicar('Show me my season'); checa('C sem ideia, avisa e não pede', a.pedidos.length === 0 && a.tudo().includes('Write your idea first.'))
   await a.escreve(IDEIA); await a.clicar('Noir'); await a.clicar('Mystery'); await a.clicar('Show me my season')
   checa('C o pedido leva a ideia e as escolhas', a.pedidos.length === 1 && a.pedidos[0].ideia === IDEIA && a.pedidos[0].escolhas.visual === 'noir' && a.pedidos[0].escolhas.historia === 'mystery' && a.pedidos[0].escolhas.episodios === 8)

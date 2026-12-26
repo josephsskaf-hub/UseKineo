@@ -21,13 +21,16 @@ export async function historiasProntas(db: SupabaseClient | null): Promise<Pront
 }
 
 /** O que se pede: a história pronta, ou a que a pessoa escreveu. A mesma conferência serve ao ensaio da casa e à compra. */
-export type Conteudo = { ok: true; tipo: 'pronta'; historia: string } | { ok: true; tipo: 'dela'; temporada: Temporada; escolhas: Escolhas; episodios: number; piloto: string | null } | { ok: false; motivo: 'season' | 'voice' }
+export type Conteudo = { ok: true; tipo: 'pronta'; historia: string } | { ok: true; tipo: 'dela'; temporada: Temporada; escolhas: Escolhas; episodios: number; piloto: string | null } | { ok: false; motivo: 'season' | 'voice' | 'face' }
 export function conteudoDoPedido(x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown }): Conteudo {
   if (typeof x.historia === 'string' && x.historia) return { ok: true, tipo: 'pronta', historia: x.historia }
   const n = Array.isArray((x.temporada as { episodios?: unknown } | null)?.episodios) ? (x.temporada as { episodios: unknown[] }).episodios.length : 0, lido = lerPedido({ bible: x.temporada, choices: x.escolhas, episodes_total: n })
   if (!lido || !(TAMANHOS as readonly number[]).includes(n)) return { ok: false, motivo: 'season' }
   if (lido.escolhas.voz === 'personagens') return { ok: false, motivo: 'voice' }
-  return { ok: true, tipo: 'dela', temporada: lido.temporada, escolhas: lido.escolhas, episodios: n, piloto: typeof x.piloto === 'string' && x.piloto ? x.piloto : null }
+  const piloto = typeof x.piloto === 'string' && x.piloto ? x.piloto : null
+  // A história com a foto da pessoa diz "the person in the photo". A fila só sabe tirar rosto de um filme gravado: sem ele, sairia outra pessoa no lugar dela.
+  if (lido.escolhas.elenco === 'minha_foto' && !piloto) return { ok: false, motivo: 'face' }
+  return { ok: true, tipo: 'dela', temporada: lido.temporada, escolhas: lido.escolhas, episodios: n, piloto }
 }
 
 export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila pode gravar agora: o que está no banco, não o que foi pedido. */ abertos: number } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'key' | 'database' }

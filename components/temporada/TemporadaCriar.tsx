@@ -33,6 +33,9 @@ function Escolha<T extends string | number>({ titulo, opcoes, valor, aoEscolher,
   </div>
 }
 
+/** A foto da pessoa ainda não vira personagem: a escolha saiu da tela, e quem a tinha guardada volta para o elenco criado. A história já escrita com ela não muda. */
+const semFoto = (x: Escolhas): Escolhas => x.elenco === 'minha_foto' ? { ...x, elenco: 'criado' } : x
+
 type Lido = { rascunho: string | null; estado?: string; etapa?: string | null; ideia?: string; escolhas?: unknown; reason?: string | null; nascendo?: unknown; temporada?: unknown; avisos?: { episodio: number; detalhe?: string }[] }
 type Aberto = { tipo: 'episodio' | 'pessoa'; i: number } | null
 /** O preço de cada tamanho, já escrito, como o servidor o manda. Sem preço não há botão de comprar. */
@@ -62,7 +65,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
   useEffect(() => {
     const r = rascunhoGuardado(conta), noCampo = caixa.current?.value ?? ''
     vista.current = r
-    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas.episodios) } else if (noCampo) setIdeia(noCampo)
+    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(semFoto(r.escolhas)); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas.episodios) } else if (noCampo) setIdeia(noCampo)
     setPronto(true)
     // A frase da volta aparece uma vez: recarregar a página não a repete.
     if (volta) window.history.replaceState(window.history.state, '', '/create/series')
@@ -73,7 +76,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
       if (vez !== acompanhando.current || !d?.rascunho || (d.estado !== 'writing' && d.estado !== 'ready')) return
       const e2 = lerEscolhas(d.escolhas)
       if (!caixa.current?.value.trim()) setIdeia(d.ideia ?? '')
-      setE(e2); linguaTocada.current = true
+      setE(semFoto(e2)); linguaTocada.current = true
       if (d.estado === 'writing') void acompanhar(d.rascunho, e2.episodios); else receber(d, d.rascunho)
     })()
     // Duas abas da mesma conta mostram a mesma temporada: o que ela muda numa aparece na outra, e nenhuma grava por cima da outra.
@@ -102,7 +105,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
 
   /** Mostra o que a outra aba guardou. O que vem de lá não se grava de volta: senão as duas ficariam se corrigindo para sempre. */
   function adotar(r: Rascunho) {
-    setIdeia(r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true
+    setIdeia(r.ideia); setE(semFoto(r.escolhas)); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true
     if (r.escrevendo && conta && r.escrevendo !== seguindo.current) { vista.current = r; void acompanhar(r.escrevendo, r.escolhas.episodios); return }
     // A outra já recebeu a história que esta ainda esperava.
     if (!r.escrevendo && r.temporada && seguindo.current && r.origem === seguindo.current) { acompanhando.current++; seguindo.current = null; setNumero(null); setPasso('escolha'); setNascendo(null); setErro(null) }
@@ -187,7 +190,6 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
         <Escolha titulo={t('Episodes')} valor={e.episodios} aoEscolher={episodios => mudar({ episodios })} opcoes={TAMANHOS.map(v => ({ v, nome: String(v) }))} />
         <Escolha titulo={t('Each episode ends')} valor={e.final} aoEscolher={final => mudar({ final })} opcoes={[{ v: 'gancho', nome: t('On a cliffhanger') }, { v: 'fechado', nome: t('With an ending') }]} />
         <Escolha titulo={t('Voice')} valor={e.voz} aoEscolher={voz => mudar({ voz })} nota={podeFalar(e.lingua) ? null : t('Characters talk only in English for now.')} opcoes={[{ v: 'narrador', nome: t('Narrator') }, { v: 'personagens', nome: t('Characters talk'), fora: !podeFalar(e.lingua) }]} />
-        <Escolha titulo={t('Cast')} valor={e.elenco} aoEscolher={elenco => mudar({ elenco })} nota={e.elenco === 'minha_foto' ? t('You add the photo before filming.') : null} opcoes={[{ v: 'criado', nome: t('Create them') }, { v: 'minha_foto', nome: t('With my photo') }]} />
       </div>
       <label className="tp-lingua"><span>{t('Language')}</span><select value={e.lingua} onChange={x => { linguaTocada.current = true; mudar({ lingua: x.target.value as Lingua }) }}>{nativas.map(o => <option key={o.code} value={o.code}>{o.native}</option>)}</select></label>
       {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
