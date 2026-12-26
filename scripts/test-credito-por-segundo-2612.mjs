@@ -1,6 +1,6 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — prova da mudança "um crédito, um segundo". Cada parte roda o código de verdade e traz contraprovas: o mesmo exame,
 // com uma linha do código estragada de propósito, tem de acusar. Sem rede, sem banco de fora, sem chave.
-// Uso: node scripts/test-credito-por-segundo-2612.mjs            (tudo)
+// Uso: node scripts/test-credito-por-segundo-2612.mjs            (as cenas de todas as partes, e as contraprovas das leves. As das pesadas rodam pelo nome da parte)
 //      node scripts/test-credito-por-segundo-2612.mjs regra      (só as partes cujo nome começa assim)
 //      node scripts/test-credito-por-segundo-2612.mjs pedido 0   (só o exame), pedido 2/5 (só essa fatia das contraprovas), pedido montagem (só essa cena),
 //      pedido montagem 0 (essa cena sem as contraprovas), pedido montagem 1/2 (só essa fatia das contraprovas dela). VER_CONTRAPROVAS=1 diz por que cada uma foi acusada.
@@ -112,7 +112,7 @@ parte('custo', ({ load }) => {
 
 // ── 3. o caixa ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // A abertura da sessão, a compra (logada e sem login), a renovação e a troca de plano, com as rotas de verdade: scripts/test-support/caixa-credito-2612.mjs.
-parte('caixa', () => { try { execFileSync(process.execPath, ['--max-old-space-size=900', 'scripts/test-compra-sem-login-2026-10-06.mjs', '--credito-por-segundo-2612'], { encoding: 'utf8', stdio: 'pipe' }) } catch (e) { throw new Error(String(e.stdout ?? '') + String(e.stderr ?? e.message)) } }, [])
+parte('caixa', () => { try { execFileSync(process.execPath, ['--max-old-space-size=900', 'scripts/test-compra-sem-login-2026-10-06.mjs', '--credito-por-segundo-2612', ...(!filtro || pedaco === '0' ? ['--contraprovas=0'] : [])], { encoding: 'utf8', stdio: 'pipe' }) } catch (e) { throw new Error(String(e.stdout ?? '') + String(e.stderr ?? e.message)) } }, [])
 
 /** Banco de mentira: tabelas em memória, só com o que estas rotas usam. `falhas` = quantas leituras da regra ainda dão erro; `semColuna` = a migração não rodou. */
 function banco(tabelas, { falhas = 0, semColuna = false } = {}) {
@@ -558,12 +558,14 @@ parte('telas', async (m) => {
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const [, , filtro = '', pedaco = 'tudo', daCena = ''] = process.argv, FATIA = /^([1-9])\/([1-9])$/
 const soCena = pedaco !== 'tudo' && pedaco !== '0' && !FATIA.test(pedaco) ? pedaco : undefined, fatia = FATIA.exec(soCena ? daCena : pedaco)?.slice(1).map(Number)
+/** As contraprovas destas partes levam minutos. Sem argumento, a bateria roda só as cenas delas: caixa, trilhos, banco, pedido 1/4, 2/4, 3/4 e 4/4 vão em linhas próprias. */
+const PESADAS = ['caixa', 'trilhos', 'banco', 'pedido']
 const erros = []
 let provas = 0
 for (const { nome, exame, contraprovas } of partes.filter((p) => p.nome.startsWith(filtro))) {
   if (!fatia) try { await exame(mundo(), soCena) } catch (e) { erros.push(nome); console.log(`FALHOU ${nome}: ${String(e?.stack ?? e).split('\n').slice(0, 6).join(' | ')}`); continue }
   let vivas = 0
-  const provar = pedaco === '0' || daCena === '0' ? [] : contraprovas.filter((t) => !soCena || t[4] === soCena).filter((_, i) => !fatia || i % fatia[1] === fatia[0] - 1)
+  const provar = pedaco === '0' || daCena === '0' || (!filtro && PESADAS.includes(nome)) ? [] : contraprovas.filter((t) => !soCena || t[4] === soCena).filter((_, i) => !fatia || i % fatia[1] === fatia[0] - 1)
   for (const troca of provar) {
     let acusou = null
     try { await exame(mundo(troca), troca[4]) } catch (e) { acusou = String(e?.message ?? e) }
@@ -575,4 +577,4 @@ for (const { nome, exame, contraprovas } of partes.filter((p) => p.nome.startsWi
   if (!vivas) console.log(`ok ${nome} (${provar.length} contraprovas)`)
 }
 if (erros.length) { console.log(`${erros.length} problema(s)`); process.exit(1) }
-console.log(`crédito por segundo: tudo certo, ${provas} contraprovas acusadas`)
+console.log(`crédito por segundo: tudo certo, ${provas} contraprovas acusadas${filtro ? '' : `. As de ${PESADAS.join(', ')} rodam pelo nome da parte`}`)
