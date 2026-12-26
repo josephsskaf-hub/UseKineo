@@ -31,8 +31,9 @@ import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { duracaoUtilFilmagemOmni0612, limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
+import { vale2612, modoPara2612 } from '@/lib/cinematic/chaveCasa2612' // KINEO-FIM-CASA-2612
 import { ORDEM_DO_FIM_2612, escalasDaPeca2612, pecasDoTrecho2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
-import { totalComFolga2612, velocidadeDoClipe2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
+import { FOLGA_NO_FIM_2612, totalComFolga2612, velocidadeDoClipe2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { volumeDoClipeFalado2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
@@ -358,6 +359,8 @@ export interface ComposeInputs {
   seedanceShortFilm?: boolean
   /** KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — claim assinado do despacho Gemini Omni em blocos: termina no fim da filmagem útil ou da voz, sem TIKTOK-61 nem reciclagem do bloco 1. */
   omniMultiBloco?: boolean
+  /** KINEO-FIM-CASA-2612 — o filme é da conta da casa: valem as peças do fim que ainda estão em 'casa'. Só o servidor diz. */
+  fimDaCasa2612?: boolean
   /** Verified first-free-film trial only; never read from request body. */
   kling4TrialEngine?: Kling4TrialEngine | null
   /** KINEO-FALA-DOS-PERSONAGENS-2511 — o clipe do grátis traz a FALA dos personagens no áudio do motor (o Gemini entregou o pedido falado): o clipe com o som,
@@ -2536,6 +2539,7 @@ export function buildCreatomateSource({
   realAudioDuration,
   seedanceShortFilm,
   omniMultiBloco = false, // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
+  fimDaCasa2612 = false, // KINEO-FIM-CASA-2612
   kling4TrialEngine,
   kling4TrialClipSeconds = null, // KINEO-K4-GRATIS-20S-1711
   falaDoMotor = false, // KINEO-FALA-DOS-PERSONAGENS-2511
@@ -2608,8 +2612,9 @@ export function buildCreatomateSource({
   // antes sem prejuízo. Não se aplica ao avatar (lá a narração É o relógio do
   // rosto — esticar deixaria a boca congelada).
   // KINEO-FOLGA-NO-FIM-2612 — o filme acaba 0,5 s depois da voz. Fora daqui: o avatar (o rosto acaba com a voz) e o filme falado (o som é do clipe).
+  const folga2612 = modoPara2612(FOLGA_NO_FIM_2612, fimDaCasa2612), ordem2612 = vale2612(ORDEM_DO_FIM_2612, fimDaCasa2612) // KINEO-FIM-CASA-2612
   const semFolga2612 = totalDuration
-  if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(totalDuration, masterDuration === realAudioDuration ? masterDuration : null)
+  if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(totalDuration, masterDuration === realAudioDuration ? masterDuration : null, folga2612)
   // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — a voz já refeita ainda passa da imagem dos blocos? Os blocos tocam mais devagar (nunca abaixo de 80 %) e o
   // filme acaba depois da última palavra, em vez de no meio da frase. null = nada muda.
   const assinados2612 = !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length
@@ -2620,13 +2625,13 @@ export function buildCreatomateSource({
   if (blocosInteiros2612 && totalDuration > semFolga2612 && Array.isArray(clipSeconds) && clipSpeech?.wordStarts?.length === clipSeconds.length && clipSpeech.narrationWords?.length > 0) {
     // KINEO-FOLGA-NO-FIM-2612 — onde cada bloco entraria sem a folga: com ela, nenhum entra mais tarde
     const falas = clipSpeechAnchors({ narrationWords: clipSpeech.narrationWords, wordStarts: clipSpeech.wordStarts, whisperWords, speechSeconds: Math.min(semFolga2612, masterDuration > 0 ? masterDuration : semFolga2612) })
-    const semFolga = imagemLentaParaOFim2412({ omniMultiBloco: true, vozSegundos: semFolga2612, clipSeconds, ...(ORDEM_DO_FIM_2612 === 'public' ? { caudaLenta: true } : {}) })
+    const semFolga = imagemLentaParaOFim2412({ omniMultiBloco: true, vozSegundos: semFolga2612, clipSeconds, ...(ordem2612 ? { caudaLenta: true } : {}) })
     if (falas && falas.length === clipSeconds.length) {
       const antes = planCappedClipTimeline({ totalDuration: semFolga?.totalDuration ?? semFolga2612, clipSeconds: semFolga?.clipSeconds ?? clipSeconds, anchors: falas, trimStart: 0.1, overlap: 0.06, naoReciclar: true })
       velocidadeMaxima2612 = velocidadeQueGuardaAsEntradas2612(totalDuration, clipSeconds, falas.map((fala, i) => Math.max(i === 0 ? 0 : fala, antes.find((t) => t.clip === i)?.time ?? 0)))
     }
   }
-  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: blocosInteiros2612, velocidadeMaxima: velocidadeMaxima2612, vozSegundos: totalDuration, clipSeconds, ...(totalDuration > semFolga2612 ? { respiro: 0 } : {}) /* KINEO-FOLGA-NO-FIM-2612 — a folga já está no total */, ...(ORDEM_DO_FIM_2612 === 'public' ? { caudaLenta: true } : {}) /* KINEO-ORDEM-DO-FIM-2612 */ })
+  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: blocosInteiros2612, velocidadeMaxima: velocidadeMaxima2612, vozSegundos: totalDuration, clipSeconds, ...(totalDuration > semFolga2612 ? { respiro: 0 } : {}) /* KINEO-FOLGA-NO-FIM-2612 — a folga já está no total */, ...(ordem2612 ? { caudaLenta: true } : {}) /* KINEO-ORDEM-DO-FIM-2612 */ })
   const arquivos2612 = clipSeconds // o tamanho de verdade de cada bloco, antes da imagem lenta
   if (imagemLenta2412) {
     console.log(`[compose] KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: voz ${totalDuration}s passa da imagem → blocos a ${Math.round(imagemLenta2412.velocidade * 1000) / 10}% e filme de ${imagemLenta2412.totalDuration}s${imagemLenta2412.cobreTudo ? '' : ' (ainda falta imagem)'}`)
@@ -2967,7 +2972,7 @@ export function buildCreatomateSource({
     const K4_SEGUNDOS = typeof kling4TrialClipSeconds === 'number' && Number.isInteger(kling4TrialClipSeconds) && kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15 // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-K4-GRATIS-20S-1711 — o clipe pode nascer do tamanho da voz (16–20 s); sem o campo, 15 como sempre
     const K4_CAUDA = 3 // KINEO-K4-FIM-SEM-VOLTA-0111 — dentro da última cena (kling4TrialSceneDurations: piso de 3 s)
     const k4Base = { type: 'video' as const, track: 2, source: cleanClips[0], fit: 'cover' as const, loop: false, x: '50%', y: '50%', width: '100%', height: '100%', volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' } // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-FALA-DOS-PERSONAGENS-2511: o som do motor
-    const k4Lento2612 = falaDoMotorAtiva ? null : velocidadeDoClipe2612(totalDuration, K4_SEGUNDOS) // KINEO-FOLGA-NO-FIM-2612 — o clipe cobre o filme todo numa peça só, sem repetir o fim
+    const k4Lento2612 = falaDoMotorAtiva ? null : velocidadeDoClipe2612(totalDuration, K4_SEGUNDOS, folga2612) // KINEO-FOLGA-NO-FIM-2612 — o clipe cobre o filme todo numa peça só, sem repetir o fim
     const k4Inteiro = k4Lento2612 !== null ? totalDuration : round3(Math.min(totalDuration, K4_SEGUNDOS)) // KINEO-K4-FIM-SEM-VOLTA-0111
     elements.push({ ...k4Base, time: 0, duration: k4Inteiro, trim_start: 0, ...(k4Lento2612 !== null ? { speed: `${Math.round(k4Lento2612 * 1000) / 10}%` } : {}) /* KINEO-FOLGA-NO-FIM-2612 */ }) // KINEO-K4-FIM-SEM-VOLTA-0111
     const k4SobraCurta = totalDuration - k4Inteiro < 1 // KINEO-K4-NARRACAO-CABE-0111 — sobra < 1 s: o empurrão de 6 % da base (o que já rodou em produção), nunca o de 12 %
@@ -3027,7 +3032,7 @@ export function buildCreatomateSource({
     // KINEO-ORDEM-DO-FIM-2612 — o trecho que dura mais que o arquivo vira duas peças: a segunda, no fim, em câmera lenta. Fora disso, a mesma peça de sempre.
     const pecas2612 = trechos.flatMap((trecho, bloco) => {
       const inteiro = { ...trecho, duration: round3(trecho.len + CLIP_GAP_OVERLAP), velocidade: imagemLenta2412?.velocidade ?? 1, bloco, escalas: null as [number, number] | null }
-      return imagemLenta2412 && ORDEM_DO_FIM_2612 === 'public' && arquivos2612 ? pecasDoTrecho2612({ time: trecho.time, duration: inteiro.duration, trimStart: trecho.trimStart }, arquivos2612[trecho.clip], imagemLenta2412.velocidade).map((p, _i, todas) => ({ ...inteiro, ...p, escalas: todas.length > 1 ? escalasDaPeca2612(p, trecho.time, inteiro.duration, bloco % 2 === 0) : null })) : [inteiro]
+      return imagemLenta2412 && ordem2612 && arquivos2612 ? pecasDoTrecho2612({ time: trecho.time, duration: inteiro.duration, trimStart: trecho.trimStart }, arquivos2612[trecho.clip], imagemLenta2412.velocidade).map((p, _i, todas) => ({ ...inteiro, ...p, escalas: todas.length > 1 ? escalasDaPeca2612(p, trecho.time, inteiro.duration, bloco % 2 === 0) : null })) : [inteiro]
     })
     pecas2612.forEach((trecho) => {
       const zoomIn = trecho.bloco % 2 === 0

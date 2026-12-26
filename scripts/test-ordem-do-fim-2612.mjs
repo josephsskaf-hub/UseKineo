@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const MOD = 'lib/cinematic/ordemDoFim2612.ts', LENTA = 'lib/cinematic/fimInteiroImagemLenta2412.ts', COMPOSE = 'lib/compose.ts', ROTA = 'app/api/compose/route.ts'
-const lf = (t) => t.replace(/\r\n/g, '\n'), muda = (rel, de, para) => ({ rel, de, para }), puro = (x) => JSON.parse(JSON.stringify(x))
+const lf = (t) => t.replace(/\r\n/g, '\n').replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'casa'/, "$1'public'") /* aqui se prova a peça ligada; quem prova o modo casa é test-fim-casa-2612 */, muda = (rel, de, para) => ({ rel, de, para }), puro = (x) => JSON.parse(JSON.stringify(x))
 const troca = (t, m) => { assert.equal(t.split(m.de).length, 2, 'alvo único: ' + m.de); return t.replace(m.de, () => m.para) }
 const carrega = (alvo, m) => createOfflineLoader({ source: (rel, texto) => (m && rel === m.rel ? troca(lf(texto), m) : lf(texto)) })(alvo)
 const filme = (clips, voz) => { const n = Math.round(voz * 2.8), w = Array.from({ length: n }, (_, k) => ({ word: `w${k}`, start: +((k * voz) / n).toFixed(3), end: +(((k + 0.9) * voz) / n).toFixed(3) })); return { clipUrls: clips.map((_, i) => `https://cdn.example/b${i}.mp4`), clipSeconds: clips, clipSpeech: { narrationWords: w.map((x) => x.word), wordStarts: clips.map((_, i) => Math.round((i * n) / clips.length)) }, whisperWords: w, voiceoverUrl: 'https://cdn.example/v.mp3', voiceoverScript: 'x', sceneCaptions: clips.map(() => 'x'), duration: clips.reduce((a, b) => a + b, 0), aspect: '9:16', quality: 'cinematic_ai', realAudioDuration: voz, kling4TrialEngine: null, omniMultiBloco: true } }
@@ -84,7 +84,7 @@ function provar(m) {
 }
 provar(); await provarRota()
 const r = lf(fs.readFileSync(ROTA, 'utf8'))
-assert.ok(r.includes("const emBlocos2612 = ORDEM_DO_FIM_2612 === 'public' && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)"), 'quem diz que é em blocos é o registro assinado')
+assert.ok(r.includes("const emBlocos2612 = vale2612(ORDEM_DO_FIM_2612, casa2612) && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)"), 'quem diz que é em blocos é o registro assinado')
 for (const t of ['const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({', 'tail_slow_seconds: segundosEmCameraLenta2612(source)']) assert.equal(r.split(t).length, 2, t)
 const MUTANTES = [
   muda(MOD, "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'", "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'off'"), muda(MOD, 'VOZ_CONFORTO_2612 = 1.15', 'VOZ_CONFORTO_2612 = 1.25'), muda(MOD, 'IMAGEM_MIN_2612 = 0.8', 'IMAGEM_MIN_2612 = 0.95'), muda(MOD, 'CAUDA_LENTA_MAX_2612 = 2.5', 'CAUDA_LENTA_MAX_2612 = 8'), muda(MOD, 'Math.max(VOZ_CONFORTO_2612, comCauda)', 'so'),

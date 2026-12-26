@@ -1,0 +1,60 @@
+// KINEO-REMONTAR-FIM-2612 — só a conta exata da casa: monta de novo um filme pronto, com as peças do fim ligadas, para conferir na tela. Usa os clipes, a voz e a música que o filme já tem.
+//   POST { video_id }                → ensaio: diz o que mudaria (duração, peças, velocidade, legenda do fim). Nada é enviado
+//   POST { video_id, enviar: true }  → manda à montadora e devolve render_id
+//   GET  ?render=<render_id>         → acompanha; pronto, devolve o endereço do arquivo
+// Não chama a fal, não grava voz, não transcreve, não mexe em crédito e não escreve no banco: o filme original e a Library ficam como estão. O custo é a montagem.
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { contaDaCasaExata } from '@/lib/internalAccounts'
+import { lookupCachedVoiceover, pollCreatomateRender, submitCreatomateRender } from '@/lib/compose'
+import { remontar2612 } from '@/lib/remontarFim2612'
+
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
+export const maxDuration = 60
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, TETO_POR_INSTANCIA = 12
+const estado = { ocupada: false, enviadas: 0 }
+const diz = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+const daCasa = async (): Promise<boolean> => { const { data: { user } } = await createClient().auth.getUser(); return !!user && contaDaCasaExata(user.email) }
+
+export async function GET(req: NextRequest) {
+  if (!await daCasa()) return diz({ erro: 'nao_e_da_casa' }, 403)
+  const id = req.nextUrl.searchParams.get('render') ?? ''
+  if (!UUID.test(id)) return diz({ erro: 'render_invalido' }, 400)
+  try { const r = await pollCreatomateRender(id); return diz({ status: r.status, url: r.url ?? null, duracao: r.durationSeconds ?? null, erro: r.error ?? null }) } catch { return diz({ erro: 'montadora_indisponivel' }, 503) }
+}
+
+export async function POST(req: NextRequest) {
+  if (!await daCasa()) return diz({ erro: 'nao_e_da_casa' }, 403)
+  const corpo = (await req.json().catch(() => null)) as { video_id?: unknown; enviar?: unknown } | null, videoId = typeof corpo?.video_id === 'string' ? corpo.video_id.trim() : ''
+  if (!UUID.test(videoId)) return diz({ erro: 'video_invalido' }, 400)
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, chave = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !chave) return diz({ erro: 'servidor_sem_configuracao' }, 503)
+  if (estado.ocupada) return diz({ erro: 'ocupada' }, 409)
+  if (corpo?.enviar === true && estado.enviadas >= TETO_POR_INSTANCIA) return diz({ erro: 'teto' }, 429)
+  estado.ocupada = true
+  try {
+    const db = createAdminClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
+    const { data: filme } = await db.from('videos').select('render_id').eq('id', videoId).maybeSingle(), renderId = typeof filme?.render_id === 'string' ? filme.render_id : ''
+    if (!renderId) return diz({ erro: 'filme_nao_encontrado' }, 404)
+    const evento = async (nome: string, campo: string, valor: string) => (await db.from('events').select('metadata').eq('name', nome).eq(`metadata->>${campo}`, valor).order('created_at', { ascending: false }).limit(1).maybeSingle()).data?.metadata as Record<string, unknown> | undefined
+    const pedido = await evento('compose_submission_claim', 'render_id', renderId), geracao = typeof pedido?.generation_id === 'string' ? pedido.generation_id : ''
+    if (!geracao) return diz({ erro: 'sem_registro_da_montagem' }, 409)
+    const [fonte, nasceu, clique] = await Promise.all([evento('free_redo_film_source', 'render_id', renderId), evento('cinematic_submission_claim', 'generation_id', geracao), evento('audio_no_clique', 'generation_id', geracao)])
+    const vozChave = (clique?.voz as { chave?: unknown } | null | undefined)?.chave, guardada = typeof vozChave === 'string' ? await lookupCachedVoiceover(vozChave) : null
+    const r = remontar2612({ fonte: fonte?.source, nascimento: { response: (nasceu?.response as Record<string, unknown> | undefined) ?? null, clipes: nasceu?.authorized_completed_urls }, lingua: pedido?.language,
+      narracao: String(pedido?.narration ?? ''), voz: guardada ? { url: guardada.voiceoverUrl, segundos: guardada.audioDuration, palavras: guardada.words } : null })
+    if ('recusa' in r) return diz({ erro: r.recusa }, 409)
+    if (corpo?.enviar !== true) return diz({ ensaio: true, video_id: videoId, ...r.resumo })
+    // clipe que já saiu do ar no fornecedor: melhor dizer agora do que gastar uma montagem quebrada
+    const clipes = (nasceu?.authorized_completed_urls as string[]) ?? [], fora = (await Promise.all(clipes.map(async (u) => { try { return (await fetch(u, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok } catch { return true } }))).filter((ok) => !ok).length
+    if (fora) return diz({ erro: 'clipe_fora_do_ar', quantos: fora }, 409)
+    estado.enviadas++
+    return diz({ render_id: await submitCreatomateRender(r.source), video_id: videoId, ...r.resumo }, 202)
+  } catch (e) {
+    console.error('[remontar-fim-2612]', e instanceof Error ? e.message.slice(0, 200) : String(e))
+    return diz({ erro: 'nao_montou' }, 502)
+  } finally { estado.ocupada = false }
+}

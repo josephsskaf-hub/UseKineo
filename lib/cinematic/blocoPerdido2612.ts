@@ -4,16 +4,19 @@
 // 37 s de voz. Decisão da CEO, 26/12: refaz só o bloco que faltou, uma vez, com falha confirmada pelo motor; envio sem resposta nunca ganha outro; filme com bloco faltando não sai, em nenhum caso.
 //
 // Nada aqui move crédito: a devolução é a do finalizador de sempre. Módulo puro.
-export type ModoBlocoPerdido2612 = 'off' | 'public'
+import { vale2612, type ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
+
+export type ModoBlocoPerdido2612 = ModoDaChave2612
 /** 'off' = o de antes: o bloco não é refeito e o filme sai com os que ficaram prontos. */
-export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'public'
+export const BLOCO_PERDIDO_2612: ModoBlocoPerdido2612 = 'casa'
 export const BLOCO_PERDIDO_EVENTO_2612 = 'bloco_perdido_2612'
 /** Quantas vezes o mesmo bloco pode ser refeito. */
 export const REFAZ_BLOCO_MAX_2612 = 1
 
 /** O claim assinado nasceu no despacho em blocos do Gemini? */
 export function filmeEmBlocos2612(response: Record<string, unknown> | null | undefined, modo: ModoBlocoPerdido2612 = BLOCO_PERDIDO_2612): boolean {
-  if (modo !== 'public' || !response || typeof response !== 'object') return false
+  // 'casa': quem diz que o filme é da casa é o registro dele, assinado no nascimento; a consulta, o cron e o finalizador não precisam saber o e-mail
+  if (!response || typeof response !== 'object' || !vale2612(modo, response.casa_2612 === true)) return false
   const marca = response.omni_multibloco_0612, modelo = response.fal_model
   return !!marca && typeof marca === 'object' && typeof modelo === 'string' && modelo.startsWith('google/gemini-omni-flash/')
 }

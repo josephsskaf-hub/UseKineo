@@ -6,9 +6,11 @@
 //   (c) a voz mais rápida, até 1,15 vez;
 //   (d) o fim do último bloco em câmera lenta, a 50 % (o mínimo documentado do Creatomate), por até 2,5 s a mais; só se nem isso bastar a voz vai até 1,25.
 // O que faltar depois disso ainda sai da câmera lenta: a montagem (imagemLentaParaOFim2412) cobre a voz medida, seja ela qual for. Módulo puro.
-export type ModoOrdemDoFim2612 = 'off' | 'public'
+import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
+
+export type ModoOrdemDoFim2612 = ModoDaChave2612
 /** 'off' = a ordem de antes: voz até 1,25, imagem até 80 %, e o filme acaba na última imagem. */
-export const ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'
+export const ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'casa'
 export const ORDEM_DO_FIM_VERSAO_2612 = 'ordem_do_fim_2612'
 export const FOLGA_DA_ORDEM_2612 = 0.5
 export const IMAGEM_MIN_2612 = 0.8
@@ -41,7 +43,7 @@ export function maisAceleracao2612(a: { vozMedida: number; fator: number; blocos
 }
 
 /** Até quanto a voz cabe só com a imagem mais lenta: o teto de uma regravação. null = desligada ou sem os blocos. */
-export const tetoDaVoz2612 = (blocos: ReadonlyArray<number> | null | undefined): number | null => (ORDEM_DO_FIM_2612 === 'public' && Array.isArray(blocos) && blocos.length ? imagemCobre2612(blocos, IMAGEM_MIN_2612) - FOLGA_DA_ORDEM_2612 : null)
+export const tetoDaVoz2612 = (blocos: ReadonlyArray<number> | null | undefined, modo: ModoOrdemDoFim2612 = ORDEM_DO_FIM_2612): number | null => (modo === 'public' && Array.isArray(blocos) && blocos.length ? imagemCobre2612(blocos, IMAGEM_MIN_2612) - FOLGA_DA_ORDEM_2612 : null)
 
 export type Peca2612 = { time: number; duration: number; trimStart: number; velocidade: number }
 /** O trecho de um bloco na tela: uma peça na velocidade do filme, ou duas quando ele dura mais que o arquivo: a segunda, no fim, é a câmera lenta. Nenhuma pede quadro que o arquivo não tem. */

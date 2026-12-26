@@ -37,7 +37,7 @@ const BASE = {
   realAudioDuration: 31.2,
   kling4TrialEngine: null,
   seedanceShortFilm: false,
-  omniMultiBloco: true,
+  fimDaCasa2612: true, omniMultiBloco: true,
 }
 const videos = (src) => (src.elements ?? []).filter((e) => e && e.type === 'video' && e.track === 2)
 
@@ -45,7 +45,7 @@ async function bateria(muts = {}) {
   const M = carrega(MOD, muts)
   const C = carrega(COMPOSE, muts)
   const P = C.planCappedClipTimeline
-  const e = (voz, anchors, clips = CLIPS, extra = {}) => M.esticarAteAImagemOmni1112({ omniMultiBloco: true, totalDuration: voz, clipSeconds: clips, anchors, planejar: P, ...extra })
+  const e = (voz, anchors, clips = CLIPS, extra = {}) => M.esticarAteAImagemOmni1112({ fimDaCasa2612: true, omniMultiBloco: true, totalDuration: voz, clipSeconds: clips, anchors, planejar: P, ...extra })
   const naFala = (r, anchors, clips = CLIPS) => { const d = entradas(P({ totalDuration: r.totalDuration, clipSeconds: clips, anchors, trimStart: 0.1, overlap: 0.06, naoReciclar: true }), clips.length); return d.every((t, i) => i === 0 || (t !== null && t <= anchors[i] + TOL)) }
   const r = {}
   // os três casos que a CEO mediu (16:55)

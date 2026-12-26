@@ -6,12 +6,12 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { fixture } from './test-support/retry-budget-fixture-3010.mjs'
 const I2V = 'google/gemini-omni-flash/v1.2/image-to-video', R2V = 'google/gemini-omni-flash/v1.2/reference-to-video', T2V = 'google/gemini-omni-flash/v1.2/text-to-video'
-const lf = (t) => t.replace(/\r\n/g, '\n'), puro = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
+const lf = (t) => t.replace(/\r\n/g, '\n').replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'casa'/, "$1'public'") /* aqui se prova a peça ligada; quem prova o modo casa é test-fim-casa-2612 */, puro = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
 const troca = (t, m) => { assert.equal(t.split(m.de).length, 2, 'alvo único: ' + m.de); return t.replace(m.de, () => m.para) }
 class NextRequest { constructor(url, init = {}) { this.nextUrl = new URL(url); this.body = init.body; this.headers = new Headers(init.headers) } async json() { return JSON.parse(this.body) } }
 const comLeitura = fs.readFileSync
 /** O carregador lê do disco: a contraprova entra por aqui. */
-function comMutante(m, rodar) { if (!m) return rodar(); fs.readFileSync = (p, ...r) => { const t = comLeitura(p, ...r); return typeof t === 'string' && String(p).replace(/\\/g, '/').endsWith(m.rel) ? troca(lf(t), m) : t }; return Promise.resolve().then(rodar).finally(() => { fs.readFileSync = comLeitura }) }
+function comMutante(m, rodar) { fs.readFileSync = (p, ...r) => { const t = comLeitura(p, ...r), nome = String(p).replace(/\\/g, '/'); if (typeof t !== 'string') return t; return m && nome.endsWith(m.rel) ? troca(lf(t), m) : nome.endsWith('lib/cinematic/blocoPerdido2612.ts') ? lf(t) : t }; return Promise.resolve().then(rodar).finally(() => { fs.readFileSync = comLeitura }) }
 
 const IDS = ['old-request-id', 'bloco-1', 'bloco-2']
 /** `jobs[id]` = 'pronto' | 'fila' | 'falhou' (FAILED mudo) | { erro } (COMPLETED com erro) | { http } (o resultado recusa). */

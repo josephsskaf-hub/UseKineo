@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 const MOD = 'lib/cinematic/folgaNoFim2612.ts', COMPOSE = 'lib/compose.ts', CENA = 'lib/freeRedo/kling4Scene.ts'
-const lf = (t) => t.replace(/\r\n/g, '\n')
+const lf = (t) => t.replace(/\r\n/g, '\n').replace(/((?:FOLGA_NO_FIM|ORDEM_DO_FIM|BLOCO_PERDIDO|FIM_DA_VOZ)_2612: Modo\w+ = )'casa'/, "$1'public'") /* aqui se prova a peça ligada; quem prova o modo casa é test-fim-casa-2612 */
 const muda = (rel, de, para) => ({ rel, de, para })
 const carrega = (alvo, m) => createOfflineLoader({ source: (rel, texto) => { const t = lf(texto); if (!m || rel !== m.rel) return t; assert.equal(t.split(m.de).length, 2, 'alvo único: ' + m.de); return t.replace(m.de, () => m.para) } })(alvo)
 const falas = (voz, n = Math.max(12, Math.round(voz * 2.6))) => Array.from({ length: n }, (_, k) => ({ word: `word${k}${(k + 1) % 9 === 0 ? '.' : ''}`, start: +((k * voz) / n).toFixed(3), end: +(((k + 0.9) * voz) / n).toFixed(3) }))

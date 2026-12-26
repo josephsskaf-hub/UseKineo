@@ -6,9 +6,11 @@
 //
 // A regra: o filme cresce até a voz mais a folga. No filme de um clipe só, o clipe toca um pouco mais devagar (`speed` do vídeo no Creatomate, 50 a 200 %) e cobre
 // tudo de uma vez: sem emenda, sem repetição e sem o efeito no fim. Nos filmes em blocos, a imagem lenta de 24/12 já mira a voz com a folga. Módulo puro.
-export type ModoFolgaNoFim2612 = 'off' | 'public'
-/** 'off' = o fim de antes, byte a byte. */
-export const FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'
+import type { ModoDaChave2612 } from '@/lib/cinematic/chaveCasa2612'
+
+export type ModoFolgaNoFim2612 = ModoDaChave2612
+/** 'off' = o fim de antes, byte a byte; 'casa' = só a conta da casa (quem chama resolve com modoPara2612). */
+export const FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'casa'
 /** Segundos de filme depois do fim da voz. */
 export const FOLGA_2612 = 0.5
 /** A imagem nunca toca abaixo desta velocidade (a mesma régua dos blocos). */
