@@ -1,0 +1,30 @@
+execucao 51893426677 · tipos success · montagem success
+
+## RESUMO
+total 47 · verdes 35 · novos 0 · vermelhos nos dois 12 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-fala-para-cliente-2611.mjs
+test-folha-pagante-0311.mjs
+test-quem-esta-na-cena-1411.mjs
+test-filme15-elenco-2610.mjs
+test-juiz-ficha-2710.mjs
+test-filme15-rosto-2610.mjs
+test-desenho-ficha-rota-0312.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ficha-sem-nome-2511.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-escritor-de-dialogo-2511.mjs
+test-meta95-personagem-2010.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
