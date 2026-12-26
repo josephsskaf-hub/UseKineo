@@ -44,8 +44,8 @@ export async function cotaDaRenovacaoApple(admin: Admin, userId: string, product
   if (!conta) throw new Error('credit_rule_unavailable')
   return cotaNaConta(product.tier, { credit_rule: marca === 'filme' ? 'filme' : conta }, product.credits, conta)
 }
-/** `depois` = o que falta gravar quando o banco confirmar a concessão. */
-async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, t: AppleCreditTransaction): Promise<{ creditos: number; depois?: () => Promise<void> }> {
+/** `depois` = o que falta gravar quando o banco confirmar a concessão. `agora` = ela acaba de entrar; falso = já tinha entrado, e este é um reenvio. */
+async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, t: AppleCreditTransaction): Promise<{ creditos: number; depois?: (agora: boolean) => Promise<void> }> {
   const { data: linha, error } = await admin.from('apple_subscriptions').select('user_id, credit_rule').eq('environment', t.environment).eq('original_transaction_id', t.originalId).maybeSingle()
   if (error) throw new Error('credit_rule_unavailable')
   const conta = await contaNaCompra(admin, userId)
@@ -55,23 +55,27 @@ async function cotaDaApple(admin: Admin, userId: string, product: AppleProduct, 
   // A compra. Ou a renovação de uma assinatura que ainda não temos: o primeiro aviso se perdeu, e ela entra como a compra teria entrado.
   const porFilme = mostrouPorFilme(t), regra: RegraDoCredito = porFilme ? 'filme' : regraNaCompra(conta, 'segundo')
   let naConta = conta.regra
+  let porSegundo = false
   if (regra === 'segundo') {
     // Só muda a conta a transação que apple_apply_transaction ainda vai conceder a ela: no prazo, sem concessão nem bloqueio, e de assinatura que não é de outra conta.
     const { data: feita, error: semLer } = await admin.from('apple_grants').select('key').eq('key', `${t.environment}/${t.transactionId}/0`).maybeSingle()
     if (semLer) throw new Error('credit_rule_unavailable')
     if (!feita && Date.parse(t.expires) > Date.now() && (!linha || linha.user_id === userId)) {
       naConta = await porContaNaRegra(admin, userId, regra, { source: 'apple', reference: `${t.environment}/${t.transactionId}` })
-      if (linha) await marcaDaApple(admin, t, null) // esta assinatura acaba de ser comprada por segundo
+      porSegundo = true
+      if (linha) await marcaDaApple(admin, t, null)
     }
   }
   return {
     creditos: cotaNaConta(product.tier, { credit_rule: regra }, product.credits, naConta),
     ...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),
+    // Comprada por segundo: a marca sai antes, e de novo quando ela entra, porque o aviso de uma compra antiga pode ter chegado no meio. No reenvio não: a conta pode ter mudado de regra depois.
+    ...(porSegundo ? { depois: async (agora: boolean) => { if (agora) await marcaDaApple(admin, t, null) } } : {}),
   }
 }
 
 export function appleDeps(admin: Admin, path: string): AppleDeps {
-  let depois: (() => Promise<void>) | undefined
+  let depois: ((agora: boolean) => Promise<void>) | undefined
   return {
     verifierFor: appleVerifierFor,
     sandboxUsers: sandboxUsers(),
@@ -84,7 +88,7 @@ export function appleDeps(admin: Admin, path: string): AppleDeps {
     async rpc(name, args) {
       const { data, error } = await admin.rpc(name, args)
       if (error) throw new Error(`${name}: ${error.code ?? ''} ${error.message}`)
-      if (name === 'apple_apply_transaction' && (data?.state === 'granted' || data?.state === 'already_granted')) await depois?.() // KINEO-CREDITO-POR-SEGUNDO-2612
+      if (name === 'apple_apply_transaction' && (data?.state === 'granted' || data?.state === 'already_granted')) await depois?.(data.state === 'granted') // KINEO-CREDITO-POR-SEGUNDO-2612
       return (data ?? {}) as Record<string, unknown>
     },
     async noticeSeen(id) {
