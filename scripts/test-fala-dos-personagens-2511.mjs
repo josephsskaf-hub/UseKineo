@@ -232,7 +232,7 @@ async function suite(change) {
   assert.equal(JSON.stringify(fonte({ falaDoMotor: false })), hojeC, 'C falaDoMotor false = o de hoje, byte a byte')
   const s = fonte({ falaDoMotor: true })
   const vids = s.elements.filter((e) => e.type === 'video' && e.track === 2 && e.source === base.clipUrls[0])
-  assert.ok(vids.length === 1 && vids[0].volume === '100%' && vids[0].duration === 15 && vids[0].trim_start === 0, 'C o clipe inteiro, 15 s, com o som do motor')
+  assert.ok(vids.length === 1 && vids[0].volume === '160%' /* KINEO-VOLUME-DA-FALA-2612 */ && vids[0].duration === 15 && vids[0].trim_start === 0, 'C o clipe inteiro, 15 s, com o som do motor')
   assert.ok(!s.elements.some((e) => e.type === 'audio' && (e.source === base.voiceoverUrl || e.source === base.musicUrl)), 'C sem narração e sem música por cima da fala')
   assert.equal(s.duration, 15, 'C o filme dura o clipe')
   { const hojeVids = JSON.parse(hojeC).elements.filter((e) => e.type === 'video' && e.track === 2); assert.ok(hojeVids.every((e) => e.volume === '0%'), 'C hoje: o clipe mudo') }
@@ -378,7 +378,7 @@ const mutantes = [
   [ROUTE, "        if (fm2511 && falado2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })", "        if (fm2511) Object.assign(fm2511, { modo: 'falado', motivo: null, falas: falado2511 })"],
   [ROUTE, "        if (fm2511) fm2511.motivo = 'gemini_recusou_no_envio'", "        if (false) fm2511.motivo = 'gemini_recusou_no_envio'"],
   [ROUTE, ";(response.kling4_trial as Record<string, unknown>).fala_2511 = f2511\n", '\n'],
-  [BUILDER, "volume: falaDoMotorAtiva ? '100%' : '0%' }", "volume: '0%' }"],
+  [BUILDER, "volume: falaDoMotorAtiva ? volumeDoClipe2612 : '0%' }", "volume: '0%' }"],
   [BUILDER, "  if (!falaDoMotorAtiva) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511", "  if (true) elements.push({ // KINEO-FALA-DOS-PERSONAGENS-2511"],
   [BUILDER, "  if (musicUrl && !falaDoMotorAtiva) {", "  if (musicUrl) {"],
   [BUILDER, "  if (falaDoMotorAtiva) totalDuration = 15\n", ''],
