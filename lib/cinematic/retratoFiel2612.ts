@@ -43,8 +43,23 @@ const SO_DE_VESTIR = /^(?:wears?|wore|wearing|(?:is|are|was)\s+wearing|(?:is|was
 const ACESSORIO = pal('glasses|sunglasses|necklaces?|earrings?|rings?|bracelets?|watch|crown|tiara|headphones|backpack|belt|mask|eyepatch|badge|óculos|colar|brincos?|anel|pulseira|relógio|coroa|mochila|cinto|máscara|gafas|collar|aretes|pendientes|anillo|reloj|corona|cinturón|lunettes|collier|bague|montre|couronne|ceinture|masque|brille|kette|ring|gürtel|krone|maske')
 /** Só brinco, óculos, anel: enfeita, não veste. A roupa de verdade continua faltando. */
 export const soAcessorio2612 = (t: string): boolean => ACESSORIO.test(t) && !temRoupa(t)
-const pecasDe = (t: string): string[] => [...t.matchAll(new RegExp(ROUPA.source, 'giu'))].map((m) => m[0].toLowerCase().replace(/(?:es|s)$/u, ''))
-const mesmaPeca = (a: string, b: string): boolean => { const x = pecasDe(a); return pecasDe(b).some((p) => x.includes(p)) }
+/** Onde cada peça fica. O figurino da ficha é o primeiro que o pedido veste: a peça seguinte só entra onde ainda não há nada ("a red coat" + "heavy boots"), nunca por cima ("a school uniform" + "pink pajamas"). */
+const NO_CORPO: ReadonlyArray<readonly [string, RegExp]> = [
+  ['pes', pal('boots?|shoes?|sneakers|sandals|heels|slippers|flip-flops|botas?|sapatos?|tênis|sandálias?|zapatos?|chaussures?|bottes?|schuhe?|stiefel|scarpe|stivali')],
+  ['cabeca', pal('hats?|caps?|beanies?|berets?|helmets?|hoods?|hijabs?|turbans?|veils?|chapéus?|bonés?|gorros?|gorras?|sombreros?|chapeaux?|bonnets?|mützen?|hüte|hut|cappell[oi]')],
+  ['pescoco', pal('scarf|scarves|ties?|bow ties?|cachecol|bufandas?|gravatas?|corbatas?|écharpes?|cravates?|schals?|sciarp[ae]')], ['maos', pal('gloves?|luvas?|guantes|gants?|handschuhe?|guanti')],
+  ['por_cima', pal('jackets?|blazers?|coats?|overcoats?|raincoats?|peacoats?|trench coats?|parkas?|cloaks?|capes?|ponchos?|shawls?|vests?|waistcoats?|cardigans?|aprons?|casacos?|jaquetas?|capas?|avental|chaquetas?|abrigos?|vestes?|manteaux?|blousons?|mäntel|mantel|jacken?|giacc(?:a|he)|cappott[oi]')],
+  ['tronco', pal('shirts?|t-shirts?|tees?|blouses?|tops?|sweaters?|jumpers?|hoodies?|sweatshirts?|camisas?|camisetas?|blusas?|suéter(?:es)?|moletom|chemises?|pulls?|hemd(?:en)?|blusen?|pullover|camici[ae]|maglion[ei]')],
+  ['pernas', pal('skirts?|trousers|pants|jeans|shorts|leggings|saias?|calças?|faldas?|pantalon(?:es)?|vaqueros|jupes?|pantalons?|hosen?|rock|röcke|pantaloni|gonn[ae]')],
+]
+/** Vestido, uniforme, terno, pijama, trapos, "all black": veste o corpo todo. */
+const partesDoCorpo = (peca: string): Set<string> => {
+  if (soAcessorio2612(peca)) return new Set()
+  const s = new Set(NO_CORPO.filter(([, re]) => re.test(peca)).map(([n]) => n)), resto = NO_CORPO.reduce((x, [, re]) => x.replace(new RegExp(re.source, 'giu'), ' '), peca)
+  if (!s.size || temRoupa(resto)) { s.add('tronco'); s.add('pernas') }
+  return s
+}
+const cabeJunto = (ja: readonly string[], nova: string): boolean => { const ocupado = new Set(ja.flatMap((p) => [...partesDoCorpo(p)])); return ![...partesDoCorpo(nova)].some((p) => ocupado.has(p)) }
 /** A roupa que o verbo diz, ou null: o objeto do verbo ambíguo tem de ser de vestir. */
 const roupaDoVerbo = (verbo: string, d: string): string | null => (!d || NAO_SE_VESTE.test(d) || COMECA_NEGANDO.test(d) || (!SO_DE_VESTIR.test(verbo.trim() + ' ') && !temRoupa(d) && !ACESSORIO.test(d)) ? null : 'wearing ' + d)
 
@@ -127,7 +142,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     // a primeira descrição do corpo manda; a segunda só entra se traz o que falta
     for (const c of p.corpo) if (!x.corpo.some((y) => y.toLowerCase().includes(c.toLowerCase()))) x.corpo.push(c)
     // as peças se somam ("earrings" e depois "a red coat"); a mesma peça dita outra vez não repete, e a roupa que ela troca depois ("later she wears…") não entra na ficha
-    for (const r of p.roupa) if (!x.roupa.some((y) => y.toLowerCase().includes(r.toLowerCase()) || mesmaPeca(y, r)) && !(troca && x.roupa.some((y) => !soAcessorio2612(y)))) x.roupa.push(r)
+    for (const r of p.roupa) if (!x.roupa.some((y) => y.toLowerCase().includes(r.toLowerCase()) ) && cabeJunto(x.roupa, r) && !(troca && x.roupa.some((y) => !soAcessorio2612(y)))) x.roupa.push(r)
     x.genero ??= generoEscrito(p.corpo.join(' '))
   }
   const blocos = String(texto ?? '').replace(/\r\n?/g, '\n').split(/[\[\]\n]/u).map((b) => b.replace(/^\s*(?:pexels|visual|scene)\s*:\s*/iu, ''))
@@ -138,7 +153,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
   for (const bloco of blocos) for (const frase0 of emPartes(bloco)) {
     const frase = limpa(frase0).replace(/[.!?;,]+$/u, '').replace(/^(?:his|her|their)(?=\s)/u, (w) => w[0].toUpperCase() + w.slice(1))
     if (!frase) continue
-    troca = /^(?:now|then|later|after|afterwards|finally|eventually|by\s+(?:day|night)|at\s+(?:night|work|home|the)|in\s+the\s+(?:end|morning|evening)|the\s+next|one\s+day|years?\s+later|agora|depois|mais\s+tarde|ahora|después|ensuite|plus\s+tard|später|dann)(?![\p{L}])/iu.test(frase)
+    troca = /^(?:now|then|later|after|afterwards|finally|eventually|by\s+(?:day|night)|at\s+(?:night|work|home|the)|in\s+the\s+(?:end|morning|evening)|the\s+next|one\s+day|years?\s+later|agora|depois|mais\s+tarde|ahora|después|ensuite|plus\s+tard|später|dann)(?![\p{L}])|^(?:at|in|on|during|for|by|after|before|when|once|until)\s[^,]{2,40},/iu.test(frase)
     const citados = lista.filter((n) => pal(escapa(n), 'u').test(frase)).sort((a, b) => frase.indexOf(a) - frase.indexOf(b))
     for (const nome of citados) {
       const N = escapa(nome), outros = lista.filter((n) => n !== nome)
