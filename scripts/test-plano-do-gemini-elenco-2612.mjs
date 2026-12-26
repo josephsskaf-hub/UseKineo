@@ -45,24 +45,26 @@ function monta(g, caso, inteiro) {
   const longo = (a, i) => g.K.promptDaCenaKling4(pleno(a, ficha), g.st, i, false, { gemini: true })
   const texto = (a, i) => (inteiro ? { prompt: longo(a, i), resumo: curto(a, i) } : { prompt: curto(a, i) })
   const cenas = [0, 1, 2, 3].map((i) => ({ ...texto(acoes[2 * i], i), voiceover: partes || caso.duas ? `${falas[2 * i]} ${falas[2 * i + 1]}` : falas[2 * i], seconds: 7.5, stillUrl: `https://example.invalid/s${i}.jpg`, ...(partes ? { partes: [0, 1].map((k) => ({ ...texto(acoes[2 * i + k], i), voiceover: falas[2 * i + k] })) } : {}) }))
-  return g.B.montarBlocosOmni0612({ modo: 'public', casaExata: false, segundosAlvo: 30, aspecto: '9:16', manualShots: manual, guias0812: natural, estiloVisual: g.st.lookPhrase + g.st.suffix, cenas, narracaoCompleta: cenas.map((c) => c.voiceover).join(' '), referencias: refs })
+  return g.B.montarBlocosOmni0612({ modo: 'public', casaExata: !!caso.casa, ...(caso.casa ? { palavrasPorSegundo: caso.casa } : {}), segundosAlvo: 30, aspecto: '9:16', manualShots: manual, guias0812: natural, estiloVisual: g.st.lookPhrase + g.st.suffix, cenas, narracaoCompleta: cenas.map((c) => c.voiceover).join(' '), referencias: refs })
 }
 function* casos() {
   let semente = 7
   const sorteia = (xs) => xs[(semente = (semente * 48271) % 2147483647) % xs.length]
-  for (const [A, B] of PARES) for (const f of FICHAS) for (const manual of [true, false]) for (const natural of [true, false]) for (const partes of manual ? [true, false] : [false]) for (let v = 0; v < 6; v++) {
+  // casa = a régua da fala só da conta da casa: a frase que atravessa o corte do bloco vira continuação
+  for (const casa of [0, 1.7, 2.4]) for (const [A, B] of PARES) for (const f of FICHAS) for (const manual of [true, false]) for (const natural of [true, false]) for (const partes of manual ? [true, false] : [false]) for (let v = 0; v < 6; v++) {
     const nome = (t) => t.replaceAll('%A', A).replaceAll('%B', B)
     const refs = [{ url: 'https://example.invalid/a.jpg', tipo: 'humano', descricao: `${A}, tall young woman` }, { url: 'https://example.invalid/b.jpg', tipo: 'humano', descricao: `${B}, older, grey hair` }].slice(0, v % 3 === 2 ? 1 : 2)
-    yield { acoes: Array.from({ length: 8 }, () => nome(sorteia(ACOES) + (sorteia([0, 1]) ? LONGA : ''))), falas: Array.from({ length: 8 }, () => nome(sorteia(FALAS))), ficha: nome(f), refs, manual, natural, partes, duas: !manual && v % 2 === 1 }
+    yield { acoes: Array.from({ length: 8 }, () => nome(sorteia(ACOES) + (sorteia([0, 1]) ? LONGA : ''))), falas: Array.from({ length: 8 }, () => nome(sorteia(FALAS))), ficha: nome(f), refs, manual, natural, partes, duas: !manual && v % 2 === 1, casa }
   }
 }
 export function grade(novo, velho) {
   n = 0; planos = 0; deSempre = 0
-  let citou = 0, cresceu = 0
+  let citou = 0, cresceu = 0, cruzou = 0
   for (const caso of casos()) {
     const a = monta(novo, caso, true), b = monta(velho, caso, false)
     assert.ok(a && b)
     assert.equal(a.blocos.length, b.blocos.length)
+    if (/Continuation of the same moment/.test(a.blocos.map((x) => x.input.prompt).join(' '))) cruzou++
     a.blocos.forEach((x, i) => {
       const y = b.blocos[i]
       assert.equal(x.model, y.model); assert.equal(x.duration, y.duration); assert.equal(x.narracaoDoBloco, y.narracaoDoBloco)
@@ -77,11 +79,12 @@ export function grade(novo, velho) {
       assert.ok(x.input.prompt.length <= 20_000)
     })
     // o texto da câmera é o da cena: no roteiro marcado, cada ação chega inteira
-    if (caso.manual) { const tudo = limpo(a.blocos.map((x) => x.input.prompt).join('\n')).toLowerCase(); for (const [k, ac] of caso.acoes.entries()) if (caso.partes || k % 2 === 0) assert.ok(tudo.includes(limpo(ac).toLowerCase()), 'a ação chega inteira: ' + ac) }
+    // (parte de fala curta demais pode dividir o plano com a vizinha, como hoje: por isso a conta é por plano)
+    if (caso.manual) for (const l of a.blocos.flatMap((x) => linhasDe(x.input.prompt))) assert.ok(caso.acoes.some((ac) => limpo(l).toLowerCase().includes(limpo(ac).toLowerCase())), 'a ação chega inteira: ' + l)
     n++
   }
-  assert.ok(citou > planos / 4 && cresceu > 0 && deSempre > 100, `a grade exercita o vínculo (${citou} de ${planos}, cresceu ${cresceu})`)
-  return `${n} pedidos, ${planos} planos, ${citou} com alguém chamado, ${deSempre} letra por letra iguais`
+  assert.ok(citou > planos / 4 && cresceu > 0 && deSempre > 100 && cruzou > 50, `a grade (cruzou ${cruzou}) exercita o vínculo (${citou} de ${planos}, cresceu ${cresceu})`)
+  return `${n} pedidos, ${planos} planos, ${citou} com alguém chamado, ${deSempre} letra por letra iguais, ${cruzou} pedidos com fala que cruza o corte`
 }
 // desenho: os companheiros que entram pelo nome são os do plano curto
 const LEO = { lead: { name: 'Leo', sheet: 'Leo, a small orange lion cub with a red scarf', companions: new Map([['Pip', 'a tiny blue bird'], ['Mimi', 'a grey kitten']]) } }
@@ -106,6 +109,7 @@ if (process.env.MAIN_2612) {
 const r = grade(mundo(), mundo(OFF))
 desenho(mundo(), mundo(OFF))
 const MUTANTES = [
+  [BLOCO, 'curto && cena.resumo ? promptDoPlanoFalado0912({ ...cena, prompt: cena.resumo, resumo: null }, plano, refs, natural0812, preparaPlano, confirmedSequence, canDirect).prompt : undefined', 'curto && comoSempre2612(curto, plano.frase, refs, natural0812)'],
   [BLOCO, 'return c ? { ...p, prompt: c } : p })', 'return p })'], [BLOCO, 'return VINCULO_2612.test(hoje) ? pl.prompt : ', 'return true ? pl.prompt : '],
   [BLOCO, 'fichaNoFim: planoDoGeminiLigado2612() && Array.from(p).length > TETO_DE_SEMPRE_2612', 'fichaNoFim: planoDoGeminiLigado2612()'],
   [BLOCO, 'const quem = curto ? limpaEspaco(curto) : base', 'const quem = base'], [BLOCO, 'refs, natural0812, curtoDe(parte.resumo)),', 'refs, natural0812),'], [BLOCO, 'g.cena.voiceover, refs, natural0812, curtoDe(g.cena.resumo))', 'g.cena.voiceover, refs, natural0812)'],

@@ -480,6 +480,8 @@ function promptDoPlanoFalado0912(
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
   let curto: string | undefined
+  // KINEO-PLANO-DO-GEMINI-2612 — o plano de sempre, feito por esta mesma função com o texto curto: a continuação, o corte e o vínculo entram na conta
+  const deSempre = () => (curto && cena.resumo ? promptDoPlanoFalado0912({ ...cena, prompt: cena.resumo, resumo: null }, plano, refs, natural0812, preparaPlano, confirmedSequence, canDirect).prompt : undefined)
   if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
     curto = cena.resumo ? traduz(preparaPlano(cena.resumo)) : undefined // KINEO-PLANO-DO-GEMINI-2612
     corpo = vincularReferenciasNoPlano0612(traduz(naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812, curto)
@@ -489,7 +491,7 @@ function promptDoPlanoFalado0912(
       const held = holdConfirmedResult(corpo, plano.frase)
       if (held) {
         const prompt = `Continuation of the same moment: ${held}`
-        if (Array.from(prompt).length <= tetoDoPlano2612(curto)) return { prompt, held: true, curto: curto && comoSempre2612(curto, plano.frase, refs, natural0812) }
+        if (Array.from(prompt).length <= tetoDoPlano2612(curto)) return { prompt, held: true, curto: deSempre() }
       }
     }
   } else {
@@ -498,7 +500,7 @@ function promptDoPlanoFalado0912(
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
   const texto = plano.continuacao ? `${CONTINUACAO_0912} ${corpo}` : corpo
-  return { prompt: cabePlano1112(texto, tetoDoPlano2612(curto)), curto: curto && comoSempre2612(curto, plano.frase, refs, natural0812) } // KINEO-CENA-COM-ACAO-1112
+  return { prompt: cabePlano1112(texto, tetoDoPlano2612(curto)), curto: deSempre() } // KINEO-CENA-COM-ACAO-1112
 }
 export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
 
