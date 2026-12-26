@@ -2,6 +2,7 @@
 // KINEO-ADMIN-NOVO-2312 — os gráficos da tela /admin em SVG próprio, sem biblioteca.
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { mediaDasNotas, META_NOTA, type Dia } from '@/lib/admin/painel/contas'
+import { taxaDeCadastro, type DiaDoPublico } from '@/lib/admin/painel/publico'
 
 const n = (v: number, casas = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
 const curto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`
@@ -37,8 +38,8 @@ const coluna = (x: number, largura: number, topo: number, base: number) => {
 }
 
 type Regua = { x: (i: number) => number; y: (v: number) => number; barra: number; base: number }
-function Moldura({ dias, altura, marcas: ts, min = 0, rotulo, dica, baixo, children }: {
-  dias: Dia[]; altura: number; marcas: number[]; min?: number; rotulo: string; dica: (d: Dia) => string; baixo?: boolean; children: (r: Regua) => ReactNode
+function Moldura<D extends { dia: string } = Dia>({ dias, altura, marcas: ts, min = 0, rotulo, dica, baixo, children }: {
+  dias: D[]; altura: number; marcas: number[]; min?: number; rotulo: string; dica: (d: D) => string; baixo?: boolean; children: (r: Regua) => ReactNode
 }) {
   const [ref, largura] = useLargura()
   const [cursor, setCursor] = useState<{ i: number; x: number; y: number } | null>(null)
@@ -111,6 +112,21 @@ export function GraficoContas({ dias, altura }: { dias: Dia[]; altura: number })
       </Moldura>
     </Cartao>
   )
+}
+
+/** QUEM-E-2612 — pessoas no site por dia: embaixo quem tem cadastro, em cima quem passou sem ter. */
+export function GraficoPublico({ dias, altura }: { dias: DiaDoPublico[]; altura: number }) {
+  const com = dias.reduce((t, d) => t + d.com, 0), sem = dias.reduce((t, d) => t + d.sem, 0)
+  return <>
+    <div className="pn-leg"><span><i style={{ background: 'var(--serie)' }} />Com cadastro</span><span><i style={{ background: 'var(--resto)' }} />Sem cadastro</span></div>
+    <Moldura baixo dias={dias} altura={altura} marcas={marcas(Math.max(...dias.map(d => d.com + d.sem)))} rotulo={`Pessoas no site em ${dias.length} dias: ${n(com)} com cadastro e ${n(sem)} sem cadastro`}
+      dica={d => { const taxa = taxaDeCadastro([d]); return `${n(d.sem)} sem cadastro\n${n(d.com)} com cadastro, ${quantos(d.criaram, 'criou', 'criaram')} no dia${taxa === null ? '' : `\n${taxa} de cada 100 criaram a conta`}` }}>
+      {({ x, y, barra, base }) => dias.map((d, i) => <g key={d.dia}>
+        <path d={d.sem ? `M${x(i) - barra / 2} ${base}V${y(d.com)}h${barra}V${base}z` : coluna(x(i), barra, y(d.com), base)} fill="var(--serie)" />
+        <path d={coluna(x(i), barra, y(d.com + d.sem), y(d.com) - (d.com ? 2 : 0))} fill="var(--resto)" />
+      </g>)}
+    </Moldura>
+  </>
 }
 
 export function GraficoFilmes({ dias, altura }: { dias: Dia[]; altura: number }) {
