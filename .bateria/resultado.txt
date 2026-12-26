@@ -1,0 +1,23 @@
+execucao 51922163303
+== test-temporada-rascunhos-banco-2612.mjs
+VERMELHO
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 4
+
+    at tudo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-rascunhos-banco-2612.mjs:19:235)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-rascunhos-banco-2612.mjs:22:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 4,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
