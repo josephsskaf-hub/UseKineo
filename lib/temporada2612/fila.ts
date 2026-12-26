@@ -32,7 +32,7 @@ export type Deps = {
 }
 const REAIS: Deps = { callAsUser: a => callReal(a), mintUserSession: mintReal, evento: (name, userId, sessionId, metadata) => writeServerEvent({ name, userId, path: CAMINHO, sessionId: sessionId ?? undefined, metadata }), agora: () => Date.now(), modo: TEMPORADA_2612 }
 
-export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; deadline: number; sessions: Map<string, UserSession | null>; deps?: Partial<Deps> }): Promise<TemporadaPassResumo> {
+export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; deadline: number; sessions: Map<string, UserSession | null>; /** Os pedidos pagos cujo dinheiro a Stripe confirmou nesta passada (devolucao.ts). Pago e fora da lista: espera a próxima hora. */ emDia?: ReadonlySet<string>; deps?: Partial<Deps> }): Promise<TemporadaPassResumo> {
   const d: Deps = { ...REAIS, ...a.deps }, { db } = a, r: TemporadaPassResumo = { ligada: d.modo !== 'off', pronta: true, pausada: false, conferidas: 0, entregues: 0, falhas: 0, guardadas: 0, gravando: 0, paradas: 0 }
   if (!r.ligada) return r
   const iso = (ms = d.agora()) => new Date(ms).toISOString(), ev = (n: string, u: string | undefined, s: string | null | undefined, m: Record<string, unknown>) => d.evento(n, u, s, m).catch(() => false)
@@ -137,7 +137,10 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
       if (feitas >= MAX_POR_PASSADA || d.agora() > a.deadline) break
       const perfil = await db.from('profiles').select('email').eq('id', p.user_id).maybeSingle(), email = (perfil.data as { email?: string | null } | null)?.email
       if (perfil.error || (!pedidoPago2612(p) && !temporadaVisivel2612(email, d.modo))) { await muda(ORDERS, p.id, { next_run_at: iso(d.agora() + 6 * HORA) }); continue }
-      const parar = async (motivo: string) => { r.paradas++; await muda(ORDERS, p.id, { status: 'paused', pause_reason: motivo, next_run_at: null }); await ev('season_order_paused', p.user_id, null, { order_id: p.id, reason: motivo, delivered: p.episodes_delivered }) }
+      // Pago, e a Stripe não confirmou nesta hora que o dinheiro está aqui: não se grava no escuro. Continua na fila, e a próxima passada pergunta de novo.
+      if (pedidoPago2612(p) && a.emDia && !a.emDia.has(p.id)) continue
+      // Só para quem ainda anda: o aviso de que o dinheiro voltou pode ter parado este pedido no meio da passada, e o motivo dele fica.
+      const parar = async (motivo: string) => { r.paradas++; const z = await db.from(ORDERS).update({ status: 'paused', pause_reason: motivo, next_run_at: null, updated_at: iso() }).eq('id', p.id).eq('status', 'active').select('id'); if (z.error) console.error('[temporada] pause:', p.id, z.error.message); else if (!(z.data ?? []).length) return; await ev('season_order_paused', p.user_id, null, { order_id: p.id, reason: motivo, delivered: p.episodes_delivered }) }
       const lido = lerPedido(p)
       if (!lido) { await parar('bible_unreadable'); continue }
       // Personagem falando em 30 s ainda é ensaio da casa, por outro caminho: a fila não entrega narrador a quem pediu personagens.
