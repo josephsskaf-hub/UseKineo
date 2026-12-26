@@ -4,7 +4,7 @@ import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorFo
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { PUBLIC_EXAMPLES } from '@/lib/publicExamples'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -50,7 +50,7 @@ export default function QusoDecisionSections() {
 
       <section aria-labelledby="vidyo-pricing-short-answer" style={{ marginTop: 44, ...CARD, borderRadius: 18, padding: '22px 24px' }}>
         <div style={{ color: '#2997ff', fontSize: 12, fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Short answer · checked July 21, 2026
+          Short answer · checked July 21, 2026{creditosDesde('2026-07-21')}
         </div>
         <h2 id="vidyo-pricing-short-answer" style={{ margin: '8px 0 10px', fontSize: 'clamp(1.3rem, 3vw, 1.7rem)' }}>
           Vidyo.ai is now Quso.ai. Paid monthly plans start at $29.

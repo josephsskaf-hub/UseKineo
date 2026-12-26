@@ -30,6 +30,7 @@ import { Topo5TiktokPayHero, TOPO_5_MAIN_CLASS } from '@/components/seo/Topo5Zer
 import { AberturaComSerie } from '@/components/seo/AberturasDeBusca'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import Dobra from '@/components/seo/Dobra'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 const STARTER_SOURCE = 'starter_tiktok_pay'
 const PAYOUT_STARTER_ID = 'tiktok-pay-start-a-video'
@@ -323,7 +324,7 @@ export default function HowMuchDoesTikTokPayPage() {
     headline: PAGE_TITLE,
     description: metadata.description,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL_URL,
     author: {
       '@type': 'Organization',
@@ -392,7 +393,7 @@ export default function HowMuchDoesTikTokPayPage() {
             margin: '0 0 12px',
           }}
         >
-          Creator earnings guide · updated {UPDATED}
+          Creator earnings guide · updated {UPDATED}{creditosDesde(DATE_MODIFIED)}
         </p>
         <p style={{ color: MUTED, fontSize: '1.08rem', lineHeight: 1.6, margin: '0 0 8px' }}>
           TikTok does not publish a dollar amount per 1,000 views: its Creator Rewards

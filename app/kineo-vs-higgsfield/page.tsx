@@ -12,7 +12,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { TIER_PRICES } from '@/lib/checkoutPricing'
-import { TIER_CREDITS, filmsAndScenes, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_CREDITS, creditosDesde, dataDoPreco, filmsAndScenes, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-SELO-OMNI-POPUP-2026-09-30 — a página dizia "six engines including Omni Flash (#1)" na FAQ e "seven, incl.
 // Omni Flash (#1, Aug 2026)" na tabela: contagem errada (duas vezes, diferente em cada lugar) e um motor pausado
 // desde 15/09 vendido como diferencial. Contagem e lista agora são as derivadas dos interruptores.
@@ -119,7 +119,7 @@ export default function VsHiggsfieldPage() {
   return (
     <main style={{ maxWidth: 820, margin: '0 auto', padding: '48px 20px 64px', color: '#f5f5f7', fontFamily: 'var(--font-sans), Arial, sans-serif', lineHeight: 1.65 }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSONLD) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: `${BASE}/kineo-vs-higgsfield`, name: 'Kineo vs Higgsfield', inLanguage: 'en', datePublished: '2026-08-25', dateModified: VS_RIVAIS_CHECKED_ISO, citation: [HIGGS.url], publisher: { '@type': 'Organization', name: 'Kineo', url: BASE } }).replace(/</g, '\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: `${BASE}/kineo-vs-higgsfield`, name: 'Kineo vs Higgsfield', inLanguage: 'en', datePublished: '2026-08-25', dateModified: dataDoPreco(VS_RIVAIS_CHECKED_ISO), citation: [HIGGS.url], publisher: { '@type': 'Organization', name: 'Kineo', url: BASE } }).replace(/</g, '\u003c') }} />
       <p style={{ color: '#86868b', fontSize: 12, textTransform: 'uppercase', letterSpacing: '.1em', fontWeight: 800 }}>Kineo · Comparison</p>
       <h1 style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.15, margin: '10px 0 14px', letterSpacing: '-0.02em' }}>
         Kineo vs Higgsfield: clips, or a finished film?
@@ -194,7 +194,7 @@ export default function VsHiggsfieldPage() {
       </div>
 
       <p style={{ color: '#5a5a60', fontSize: 11.5, marginTop: 20 }}>
-        {VS_RIVAIS_CHECKED_LABEL}. Competitor pricing and features change; Higgsfield plan prices were read from{' '}
+        {VS_RIVAIS_CHECKED_LABEL}{creditosDesde(VS_RIVAIS_CHECKED_ISO)}. Competitor pricing and features change; Higgsfield plan prices were read from{' '}
         <a href={HIGGS.url} rel="nofollow noopener noreferrer" style={{ color: '#86868b' }}>{HIGGS.label}</a> on {HIGGS.checkedOn}; the other Higgsfield figures come from its help center, October 2026. We link
         to our own renders so you can verify our side yourself. Kineo is not affiliated with Higgsfield.
       </p>

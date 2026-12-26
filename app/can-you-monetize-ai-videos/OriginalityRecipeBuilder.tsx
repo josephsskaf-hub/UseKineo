@@ -208,7 +208,7 @@ export default function OriginalityRecipeBuilder() {
           Create this original Short →
         </button>
         <p style={{ color: '#86868b', fontSize: 12, lineHeight: 1.5, margin: '11px 0 0' }}>
-          Your recipe stays attached through signup. Every new account{FREE_FILM_COUNTRY_CLAUSE} starts free with {TRIAL_CREDITS_SHOWN} credits, no card. Original structure helps, but no tool can guarantee YouTube monetization.
+          Your recipe stays attached through signup. Every new account{FREE_FILM_COUNTRY_CLAUSE}{` starts free with ${TRIAL_CREDITS_SHOWN} credits, no card. Original structure helps, but no tool can guarantee YouTube monetization.`}
         </p>
       </form>
     </section>

@@ -17,7 +17,7 @@ import { publicCreateCtaHref } from '@/lib/create/entry'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { type Quality } from '@/lib/credits/engineCost'
-import { creditCostForDuration, STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditCostForDuration, dataDoPreco, dataPorExtenso, STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // Preço e créditos vêm da MESMA fonte que a Stripe cobra (lib/marketingPrice
 // deriva de checkoutPricing) — um reprice chega aqui sozinho.
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
@@ -79,7 +79,7 @@ export default function ModelsPricingPage() {
       <h1 style={{ fontSize: 34, fontWeight: 800, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
         What each AI video engine costs
       </h1>
-      <p style={{ fontSize: 13, color: '#a9a9b6' }}>Updated <time dateTime="2026-12-22">December 22, 2026</time>.</p>
+      <p style={{ fontSize: 13, color: '#a9a9b6' }}>Updated <time dateTime={dataDoPreco('2026-12-22')}>{dataPorExtenso(dataDoPreco('2026-12-22'))}</time>.</p>
       <p style={{ fontSize: 17, lineHeight: 1.7, color: '#a9a9b6', margin: '0 0 8px', maxWidth: 720 }}>
         Priced per <strong style={{ color: '#e9e9ee' }}>finished film</strong>, not per 5-second clip — voice,
         karaoke captions and score included in every number below.

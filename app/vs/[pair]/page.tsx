@@ -31,7 +31,7 @@
 // If these ever need to become true 3xx redirects, that belongs in
 // next.config.js, which is outside this agent's file surface.
 
-import { CARD_ENTRY_COPY, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { CARD_ENTRY_COPY, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
@@ -154,6 +154,8 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
   const b = TOOLS[pair.b]
   const url = `${BASE}/vs/${canonical}`
   const kineoIsInvolved = pair.a === 'kineo' || pair.b === 'kineo'
+  // KINEO-CREDITO-VITRINE-2612 — com os nossos números novos na página, cada data diz de quem é: VERIFIED_ON é a leitura dos rivais, `desde` é o dia dos nossos.
+  const desde = TOOLS.kineo.inEffectSince, rivais = [a, b].filter((t) => t.id !== 'kineo').map((t) => t.name).join(' and ')
   const kineoAction = pair.kineoAction ?? { href: START_FREE_URL, label: CARD_ENTRY_COPY.ctaLong }
 
   const faqJsonLd = {
@@ -197,7 +199,7 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
     inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Kineo', url: BASE },
     about: [a, b].map((t) => ({ '@type': 'SoftwareApplication', name: t.name, url: t.homepage })),
-    ...(VERIFIED_ON_ISO ? { dateModified: VERIFIED_ON_ISO, datePublished: VERIFIED_ON_ISO } : {}),
+    ...(VERIFIED_ON_ISO ? { dateModified: dataDoPreco(VERIFIED_ON_ISO), datePublished: VERIFIED_ON_ISO } : {}),
     publisher: { '@type': 'Organization', name: 'Kineo', url: BASE },
     citation: [a.source, b.source],
   }
@@ -289,7 +291,7 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
             padding: '6px 12px',
           }}
         >
-          {kineoIsInvolved ? 'Head-to-head' : 'Neutral comparison'} — prices verified {VERIFIED_ON}
+          {kineoIsInvolved ? 'Head-to-head' : 'Neutral comparison'}{desde ? ` — ${rivais} prices verified ` : ' — prices verified '}{VERIFIED_ON}
         </span>
 
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0' }}>
@@ -322,7 +324,8 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
 
         <h2 style={h2}>Side by side</h2>
         <p style={p}>
-          Every figure below was read off each vendor&rsquo;s own pricing page on {VERIFIED_ON}. Where a tier table did not
+          {desde ? `Every ${rivais} figure below was read off the vendor’s own pricing page on ` : 'Every figure below was read off each vendor’s own pricing page on '}
+          {VERIFIED_ON}{desde && kineoIsInvolved ? `; the Kineo column has its own date, ${desde}` : ''}. Where a tier table did not
           resolve to readable prices, the cell says so rather than guessing — a wrong competitor price is worse than no
           price at all.
         </p>
@@ -355,7 +358,7 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
           <a href={a.source} target="_blank" rel="noopener noreferrer" style={link}>{a.name} pricing</a>
           {' · '}
           <a href={b.source} target="_blank" rel="noopener noreferrer" style={link}>{b.name} pricing</a>
-          {' — '}both checked on {VERIFIED_ON}. Vendors change tiers without notice, so confirm on their site before you
+          {' — '}{desde && kineoIsInvolved ? `${rivais} checked on ` : 'both checked on '}{VERIFIED_ON}{desde && kineoIsInvolved ? `, Kineo credit terms in effect since ${desde}` : ''}. Vendors change tiers without notice, so confirm on their site before you
           pay. If you find something here that is out of date, we would rather fix it than keep the click.
         </p>
         {a.note && <p style={small}><strong style={{ color: '#d2d2d7' }}>{a.name}:</strong> {a.note}</p>}
@@ -469,8 +472,9 @@ export default function ComparisonPage({ params }: { params: { pair: string } })
         )}
 
         <p style={{ ...small, marginTop: 32, marginBottom: 0 }}>
-          Prices, free-tier terms and limits on this page were verified on {VERIFIED_ON} by reading each vendor&rsquo;s own
-          published pricing page, linked above. They change. Nothing here is an endorsement by, or affiliation with,
+          {desde ? `${rivais} prices, free-tier terms and limits on this page were verified on ` : 'Prices, free-tier terms and limits on this page were verified on '}
+          {VERIFIED_ON}
+          {` by reading each vendor’s own published pricing page, linked above${desde ? `; Kineo credit terms are in effect since ${desde}` : ''}. They change. Nothing here is an endorsement by, or affiliation with,`}
           {' '}{a.name} or {b.name}, and no comparison on this site is paid for or sponsored. Kineo is a product of the
           same company that publishes this page, which is stated on every comparison whether or not Kineo is one of the
           tools being judged.

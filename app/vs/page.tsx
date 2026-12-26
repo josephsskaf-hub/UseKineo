@@ -24,7 +24,7 @@ import {
   pairsForTool,
 } from '@/lib/comparisons'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-VS-RIVAIS-0311 — as alternativas datadas (fatos relidos em 03/11) entram no hub: sem isso nascem sem link interno.
 import { VS_RIVAIS_CHECKED_LABEL, VS_RIVAL_LINKS } from '@/lib/seo/vsRivais0311'
 import { VS_LOTE_0112_LIGADAS_LINKS } from '@/lib/seo/seoLote0112' // KINEO-SEO-LOTE-0112 — as 6 comparações Kineo vs X ligadas
@@ -65,6 +65,9 @@ export const metadata: Metadata = {
 const NEUTRAL = PAIRS.filter((x) => x.a !== 'kineo' && x.b !== 'kineo')
 const HEAD_TO_HEAD = PAIRS.filter((x) => x.a === 'kineo' || x.b === 'kineo')
 
+/** KINEO-CREDITO-VITRINE-2612 — o dia dos nossos números novos. Com ele na página, VERIFIED_ON passa a dizer que é a leitura dos rivais. */
+const DESDE = TOOLS.kineo.inEffectSince
+
 const HUB_FAQ: readonly { q: string; a: string }[] = [
   {
     q: 'Why do most of these comparisons not include Kineo?',
@@ -72,7 +75,7 @@ const HUB_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: 'How were the prices verified?',
-    a: 'Every figure was read off the vendor’s own live pricing page on ' + VERIFIED_ON + ', and each page links the exact URL it came from. Where a vendor renders its tier table in a way we could not read, we say so and link out instead of publishing a number we are not sure of.',
+    a: (DESDE ? 'Every competitor figure' : 'Every figure') + ' was read off the vendor’s own live pricing page on ' + VERIFIED_ON + ', and each page links the exact URL it came from.' + (DESDE ? ` Kineo credit terms are in effect since ${DESDE}.` : '') + ' Where a vendor renders its tier table in a way we could not read, we say so and link out instead of publishing a number we are not sure of.',
   },
   {
     q: 'Are these affiliate links?',
@@ -127,7 +130,7 @@ export default function ComparisonsHubPage() {
     description: DESCRIPTION,
     inLanguage: 'en',
     isPartOf: { '@type': 'WebSite', name: 'Kineo', url: BASE },
-    ...(VERIFIED_ON_ISO ? { dateModified: VERIFIED_ON_ISO, datePublished: VERIFIED_ON_ISO } : {}),
+    ...(VERIFIED_ON_ISO ? { dateModified: dataDoPreco(VERIFIED_ON_ISO), datePublished: VERIFIED_ON_ISO } : {}),
     publisher: { '@type': 'Organization', name: 'Kineo', url: BASE },
   }
   const faqJsonLd = {
@@ -195,7 +198,7 @@ export default function ComparisonsHubPage() {
             padding: '6px 12px',
           }}
         >
-          {PAIRS.length} comparisons — prices verified {VERIFIED_ON}
+          {PAIRS.length}{DESDE ? ' comparisons — competitor prices verified ' : ' comparisons — prices verified '}{VERIFIED_ON}
         </span>
 
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0' }}>
@@ -208,7 +211,7 @@ export default function ComparisonsHubPage() {
           put Kineo up against a competitor and say so in the URL.
         </p>
         <p style={{ ...small, margin: '14px 0 0', maxWidth: 820 }}>
-          Every price, free-tier detail and export limit was read off the vendor&rsquo;s own live pricing page on{' '}
+          {`Every ${DESDE ? 'competitor ' : ''}price, free-tier detail and export limit was read off the vendor’s own live pricing page on`}{' '}
           {VERIFIED_ON}, and each page links the exact URL. Nothing here is sponsored and there are no affiliate links.
         </p>
 
@@ -275,7 +278,7 @@ export default function ComparisonsHubPage() {
               <section key={tool.id} style={{ ...CARD, padding: '18px 20px' }}>
                 <h3 style={{ fontSize: '1.02rem', fontWeight: 800, margin: '0 0 4px' }}>{tool.name}</h3>
                 <p style={{ color: MUTED, fontSize: '0.82rem', lineHeight: 1.5, margin: '0 0 10px' }}>
-                  {tool.kind} · {list.length} comparison{list.length === 1 ? '' : 's'} · verified {tool.verified}
+                  {tool.kind} · {list.length} comparison{list.length === 1 ? '' : 's'}{tool.inEffectSince ? ' · credit terms in effect since ' : ' · verified '}{tool.inEffectSince ?? tool.verified}
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 18, color: '#d2d2d7', lineHeight: 1.75, fontSize: '0.9rem' }}>
                   {list.map((pair) => {
@@ -306,9 +309,8 @@ export default function ComparisonsHubPage() {
           <section style={{ ...CARD, padding: '18px 20px' }}>
             <h3 style={{ fontSize: '1.02rem', fontWeight: 750, margin: '0 0 8px' }}>Every fact came from the vendor, not from a roundup</h3>
             <p style={{ color: '#d2d2d7', lineHeight: 1.65, fontSize: '0.95rem', margin: 0 }}>
-              Third-party articles about AI video pricing disagree with each other constantly, because they copy each
-              other and nobody re-checks. Each figure on these pages was read off the vendor&rsquo;s own published pricing
-              page on {VERIFIED_ON}, and the page links that URL so you can check us.
+              {`Third-party articles about AI video pricing disagree with each other constantly, because they copy each other and nobody re-checks. Each ${DESDE ? 'competitor ' : ''}figure on these pages was read off the vendor’s own published pricing page on `}
+              {VERIFIED_ON}, and the page links that URL so you can check us.
             </p>
           </section>
           <section style={{ ...CARD, padding: '18px 20px' }}>

@@ -34,7 +34,7 @@ import type { CSSProperties } from 'react'
 import { CUSTOMER_VIDEO_PUBLIC_SURFACE_ENABLED } from '@/lib/publicSurfacePolicy'
 import { SCRIPT_VERTICAL_SLUGS } from '@/lib/scriptLibrary'
 import { swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
-import { getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { buildPromptedSignupHref } from '@/lib/growth/publicCreationIntent'
 import BuyCreatorCta from '@/components/BuyCreatorCta' // KINEO-PAGINAS-QUE-VENDEM-2026-10-12
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
@@ -671,7 +671,7 @@ export default function NicheLandingPage({ params }: { params: { niche: string }
         <table className="cena-tabela">
           <tbody>{lote1.answer.rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
         </table>
-        <p className="cena-nota">Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>.</p>
+        <p className="cena-nota">Reviewed <time dateTime={lote1.answer.reviewedIso}>{lote1.answer.reviewed}</time>{creditosDesde(lote1.answer.reviewedIso)}.</p>
       </div>}
       {isCartoon && <ChatgptCitaAnswer0712 path="/free-ai-shorts/cartoon" align="left" />}
     </section>

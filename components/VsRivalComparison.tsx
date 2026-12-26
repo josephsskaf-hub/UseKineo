@@ -7,7 +7,7 @@ import BuyCreatorCta from '@/components/BuyCreatorCta'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import { CITATION_BASE, CITATION_CTA, CITATION_PLANS, CITATION_REFERENCE_SECONDS, CITATION_TRIAL, CITATION_WATERMARK, type CitationAnswer } from '@/lib/growth/citationAnswers'
 import { KINEO_FREE_FILM_LINE, KINEO_REFERENCE_COSTS, KINEO_ROWS } from '@/lib/growth/vsRivaisAnswers'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import { vsRivalCheckedIso, vsRivalCheckedLabel, VS_RIVALS, VS_RIVAL_PAGES, type VsRivalFact, type VsRivalId } from '@/lib/seo/vsRivais0311'
 
@@ -37,7 +37,7 @@ export function VsRivalHero({ id, answer }: { id: VsRivalId; answer: CitationAns
     isPartOf: { '@type': 'WebSite', name: 'Kineo', url: CITATION_BASE },
     about: [{ '@type': 'SoftwareApplication', name: c.name, url: c.homepage }, { '@type': 'SoftwareApplication', name: 'Kineo', url: CITATION_BASE }],
     datePublished: vsRivalCheckedIso(id),
-    dateModified: vsRivalCheckedIso(id),
+    dateModified: dataDoPreco(vsRivalCheckedIso(id)),
     publisher: { '@type': 'Organization', name: 'Kineo', url: CITATION_BASE },
     citation: factUrls(id),
   }
@@ -70,10 +70,10 @@ export default function VsRivalComparison({ id }: { id: VsRivalId }) {
     { label: 'Free option', them: c.free, kineo: `${CITATION_TRIAL} ${CITATION_WATERMARK}` },
   ]
   return <div data-kineo="vs-rival-comparison" data-vs-rival={id}>
-    <p className="kc-source">{vsRivalCheckedLabel(id)}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
+    <p className="kc-source">{vsRivalCheckedLabel(id)}{creditosDesde(vsRivalCheckedIso(id))}. Prices use monthly billing unless stated. A fact we could not confirm on {c.name}’s own pages is left out, not guessed; vendors change tiers, so confirm before you pay. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo comparison, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>{c.name} and Kineo · sources checked {vsRivalCheckedIso(id)}</caption>
+        <caption>{c.name} and Kineo · sources checked {vsRivalCheckedIso(id)}{creditosDesde(vsRivalCheckedIso(id), 'iso')}</caption>
         <thead><tr><th scope="col">&nbsp;</th><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>
           {rows.map((row) => <tr key={row.label}>
@@ -95,7 +95,7 @@ export function VsRivalPricing({ id }: { id: VsRivalId }) {
     <p>The two tools sell different units, so a lower monthly number is not automatically a cheaper film. Compare what you would actually make in a month.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo pricing, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>Published plans · sources checked {vsRivalCheckedIso(id)}</caption>
+        <caption>Published plans · sources checked {vsRivalCheckedIso(id)}{creditosDesde(vsRivalCheckedIso(id), 'iso')}</caption>
         <thead><tr><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>
           <tr>

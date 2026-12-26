@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 const require = createRequire(import.meta.url)
-const ts = require('typescript'), React = require('react'), jsxReal = require('react/jsx-runtime'), { renderToStaticMarkup } = require('react-dom/server')
+const ts = require('typescript'), React = require('react'), jsxReal = require('react/jsx-runtime'), { renderToString } = require('react-dom/server') // o HTML que sai do servidor, com as marcas que o React põe entre pedaços de texto
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..')
 export const lerDaArvore = (arquivo) => fs.readFileSync(path.join(RAIZ, arquivo), 'utf8').replace(/\r\n/g, '\n')
 
@@ -97,7 +97,7 @@ export function mundo({ quando, trocas = {}, proprios = {} }) {
   }
   const noRelogio = (fn) => comRelogio(quando, fn)
   const desenha = async (elemento) => {
-    for (let i = 0; i < 12; i++) { pendentes = []; const html = renderToStaticMarkup(elemento()); if (!pendentes.length) return html; await Promise.all(pendentes) }
+    for (let i = 0; i < 12; i++) { pendentes = []; const html = renderToString(elemento()); if (!pendentes.length) return html; await Promise.all(pendentes) }
     throw new Error('o desenho não termina')
   }
   return {
@@ -116,7 +116,7 @@ export function mundo({ quando, trocas = {}, proprios = {} }) {
 export { Desvio, React, passa, RAIZ }
 
 // ── o texto que a pessoa (ou o assistente) lê, frase por frase ──
-export const textoDe = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, ' ').replace(/<\/?(?:b|strong|em|i|span|a|small|code|sup)\b[^>]*>/g, '').replace(/<[^>]+>/g, '\n')
+export const textoDe = (html) => html.replace(/<!--.*?-->/g, '').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, ' ').replace(/<\/?(?:b|strong|em|i|span|a|small|code|sup|time)\b[^>]*>/g, '').replace(/<[^>]+>/g, '\n')
   .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 export const frasesDe = (texto) => texto.split(/\n|","|":"|(?<=[.!?])\s+(?=[A-ZÀ-Ý])/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean)
 

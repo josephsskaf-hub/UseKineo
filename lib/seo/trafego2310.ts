@@ -38,8 +38,8 @@ export function trafego2310Sitemap<T extends { url: string; lastModified?: strin
 
 /** A short first answer; amounts are supplied by the modules that actually charge them. */
 // KINEO-PAGINAS-IA-0111 — o llms.txt lista as 20 páginas novas de 01/11 (nichos, casos de uso, alternativas e os 2 artigos de dinheiro).
-export function trafego2310FilmIntro(base: string, film15Credits: number, film60Credits: number, standardFilmName = 'Seedance 1.5', standard15: string | null = null): string {
-  return `Product information reviewed: ${TRAFEGO_2310_REVIEWED}.
+export function trafego2310FilmIntro(base: string, film15Credits: number, film60Credits: number, standardFilmName = 'Seedance 1.5', standard15: string | null = null, creditosDesde = ''): string {
+  return `Product information reviewed: ${TRAFEGO_2310_REVIEWED}${creditosDesde}.
 Pricing authority: ${base}/pricing
 Published plan amounts are reference prices in USD. Customers in Brazil pay in BRL at checkout; confirm the final currency and amount before payment.
 

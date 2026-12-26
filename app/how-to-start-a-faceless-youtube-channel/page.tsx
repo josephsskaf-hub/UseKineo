@@ -25,7 +25,7 @@ import Footer from '@/components/Footer'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-PRICING-V6-2026-08-19 — preço derivado de TIER_PRICES via
 // lib/marketingPrice.ts. Digitado à mão ele já sobreviveu a duas mudanças
 // de tabela publicando um valor que o checkout não cobrava mais.
@@ -274,7 +274,7 @@ export default function HowToStartAFacelessYouTubeChannelPage() {
             padding: '6px 12px',
           }}
         >
-          Beginner plan — updated {UPDATED}
+          Beginner plan — updated {UPDATED}{creditosDesde('2026-07')}
         </span>
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0' }}>
           How to Start a Faceless YouTube Channel

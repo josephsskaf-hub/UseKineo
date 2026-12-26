@@ -23,7 +23,7 @@ import FilmeDaCena from '@/components/seo/FilmeDaCena'
 import { AberturaDeTema } from '@/components/seo/AberturasDeBusca'
 import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'
 import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
-import { getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, dataDoPreco, getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import OrganicCtaLink from '@/components/OrganicCtaLink'
 // KINEO-STARTER-EM-ARTIGO-2026-08-15 — o MESMO componente da home/#70, nunca
 // uma cópia. Ver o bloco de comentário no corpo. Client island; o resto da
@@ -210,7 +210,7 @@ export default function HowMuchDoYouTubeShortsPayPage() {
     headline: 'How Much Do YouTube Shorts Pay? (2026)',
     description: metadata.description,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL_URL,
     author: {
       '@type': 'Organization',
@@ -292,7 +292,7 @@ copy: {
         margin: '0 0 12px',
       }}
     >
-      Creator earnings guide — updated {UPDATED}
+      Creator earnings guide — updated {UPDATED}{creditosDesde(DATE_MODIFIED)}
     </p>
   </>
   const h1 = <>

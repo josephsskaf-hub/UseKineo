@@ -43,7 +43,7 @@ import {
   swapFreeTierCopy as ft,
   FREE_FILM_LABEL,
 } from '@/lib/freeTierOffer'
-import { getFreeTierOffer, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { dataDoPreco, dataPorExtenso, getFreeTierOffer, TRIAL_CREDITS_SHOWN, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   buildEngineLandingDestination,
   buildEngineLandingSignupHref,
@@ -352,7 +352,7 @@ export default async function EnginePage({ params }: { params: { engine: string 
             </table>
           </div>
           <p style={{ fontSize: '0.74rem', color: '#5A5F67', textAlign: 'center', margin: '10px 0 0' }}>
-            {standardH3 ? 'Credit costs read from Kineo’s current pricing source. Other creations share the same balance; review the selected engine and duration in Studio.' : geo ? geo.costsNote : <>Credit costs read from Kineo&rsquo;s single pricing source (August 2026). Engines and costs may change.</>}
+            {standardH3 ? 'Credit costs read from Kineo’s current pricing source. Other creations share the same balance; review the selected engine and duration in Studio.' : geo ? geo.costsNote : `Credit costs read from Kineo’s single pricing source (${dataPorExtenso(dataDoPreco('2026-08-15')).replace(/ \d+,/, '')}). Engines and costs may change.`}
           </p>
         </section>
 

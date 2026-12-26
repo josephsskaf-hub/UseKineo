@@ -3,7 +3,7 @@ import {
   formatCheckoutMoney,
   TIER_PRICES,
 } from '@/lib/checkoutPricing'
-import { TIER_CREDITS, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { DIA_DA_VIRADA, REGRA_DA_VITRINE, TIER_CREDITS, dataPorExtenso, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY, creditsPerReferenceVideo } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 
 /** Rótulo USD do NOSSO preço. Concorrente nunca passa por aqui. */
 const K = (minor: number) => formatCheckoutMoney('usd', minor)
@@ -106,6 +106,8 @@ export type Tool = {
   source: string
   homepage: string
   verified: string
+  /** Só na ficha da Kineo, na regra nova do crédito: o dia em que os números dela passaram a valer. `verified` é a leitura dos rivais e só anda com outra leitura. */
+  inEffectSince?: string
   /** Optional extra verified detail worth surfacing. */
   note?: string
 }
@@ -381,6 +383,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     source: BASE + '/pricing',
     homepage: BASE,
     verified: VERIFIED_ON,
+    ...(REGRA_DA_VITRINE === 'segundo' ? { inEffectSince: dataPorExtenso(DIA_DA_VIRADA) } : {}),
   },
 }
 
@@ -403,7 +406,7 @@ export const SPEC_ROWS: { label: string; get: (t: Tool) => string }[] = [
   // is each tool's OWN `verified` field, so if one vendor is ever re-checked
   // ahead of the others this row stops agreeing with itself — which is exactly
   // the behaviour we want, rather than one global date that quietly lies.
-  { label: 'Verified', get: (t) => `Verified ${t.verified} — read from ${t.source}` },
+  { label: 'Verified', get: (t) => `${t.inEffectSince ? `Credit terms in effect since ${t.inEffectSince}` : `Verified ${t.verified}`} — read from ${t.source}` },
 ]
 
 export type Pair = {
@@ -1302,7 +1305,7 @@ export const PAIRS: Pair[] = [
       },
       {
         q: 'Which is cheaper?',
-        a: `Kineo Starter at ${K(TIER_PRICES.starter.usd)}/month, against OpusClip Starter at $15/month. OpusClip Pro billed annually works out to $14.50/month at $174/year. Both sets of figures from their own pricing pages on July 26, 2026.`,
+        a: `Kineo Starter at ${K(TIER_PRICES.starter.usd)}/month, against OpusClip Starter at $15/month. OpusClip Pro billed annually works out to $14.50/month at $174/year. ${REGRA_DA_VITRINE === 'segundo' ? 'OpusClip figures from its own pricing page' : 'Both sets of figures from their own pricing pages'} on July 26, 2026.`,
       },
       {
         q: 'Could I use both?',

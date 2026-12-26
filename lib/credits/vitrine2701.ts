@@ -22,8 +22,25 @@ export const DIA_DA_VIRADA = new Date(VIRADA_DO_CREDITO_2701_MS).toISOString().s
 /** A data ao lado de um preço nosso no texto: a da última leitura da página (ISO) ou, com os números novos, o dia em que eles passaram a valer, se for depois. */
 export const dataDoPreco = (lidaEm: string, daRegra: RegraDoCredito = regra): string => (daRegra === 'segundo' && lidaEm < DIA_DA_VIRADA ? DIA_DA_VIRADA : lidaEm)
 /** Uma data ISO por extenso: "November 5, 2026" · "5 de novembro de 2026". */
-export const dataPorExtenso = (iso: string, lingua: 'en-US' | 'pt-BR' = 'en-US'): string =>
+export const dataPorExtenso = (iso: string, lingua: 'en-US' | 'pt-BR' | 'es' | 'fr' | 'de' = 'en-US'): string =>
   new Intl.DateTimeFormat(lingua, { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(`${iso}T12:00:00Z`))
+
+const CREDITOS_DESDE = {
+  en: ['Kineo credits since', 'en-US'], pt: ['créditos da Kineo desde', 'pt-BR'], es: ['créditos de Kineo desde el', 'es'], fr: ['crédits Kineo depuis le', 'fr'], de: ['Kineo-Credits seit', 'de'],
+} as const
+/**
+ * O que acompanha uma data de leitura anterior à virada ("Reviewed …", "sources checked …") numa página com os nossos números. A data lida fica como está, porque
+ * ninguém releu o rival nem a página, e os nossos créditos dizem a deles. Vazio na regra de hoje, e some sozinho quando a página é relida depois da virada.
+ */
+export function creditosDesde(lidaEm: string, lingua: keyof typeof CREDITOS_DESDE | 'iso' = 'en'): string {
+  if (dataDoPreco(lidaEm) === lidaEm) return ''
+  const [frase, local] = CREDITOS_DESDE[lingua === 'iso' ? 'en' : lingua]
+  return ` · ${frase} ${lingua === 'iso' ? DIA_DA_VIRADA : dataPorExtenso(DIA_DA_VIRADA, local)}`
+}
+/** O mesmo dentro de uma frase corrida: "; Kineo credit terms in effect since January 1, 2027". */
+export const termosDesde = (lidaEm: string): string => (creditosDesde(lidaEm) ? `; Kineo credit terms in effect since ${dataPorExtenso(DIA_DA_VIRADA)}` : '')
+/** A ressalva que anda junto dos números novos onde um assistente lê (llms.txt, /api/facts e o conector). */
+export const QUEM_JA_ASSINAVA = 'existing subscribers keep the monthly credits and film costs they signed up with'
 
 // ── o preço de um filme (lib/credits/engineCost.ts) ──
 export function creditCostForDuration(quality: Quality, isPaidUser: boolean, seconds: number): number {

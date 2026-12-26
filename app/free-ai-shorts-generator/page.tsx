@@ -13,7 +13,7 @@ import { PAGINA_CLARA_CLASSE, PAGINA_CLARA_FUNDO } from '@/lib/seo/paginasIaClar
 import ExitIntentOffer from '@/components/ExitIntentOffer'
 import { buildBlankStudioSignupHref } from '@/lib/growth/publicCreationIntent'
 import { swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import AffiliateLandingContext from '@/components/AffiliateLandingContext'
 import {
   affiliateLandingContext,
@@ -294,7 +294,7 @@ copy: partnerContext && !partnerFreeFilm ? partnerNoFilmCopy : editorialFormCopy
         {SHORTS_TOP_LIVE && SHOW_TRIAL_FACTS && (
           <section aria-label="First-film trial facts" data-shorts-trial-facts style={{ marginTop: 32 }}>
             <h2 style={{ ...h2, marginTop: 0 }}>First-film trial in supported countries</h2>
-            <p style={p}>For eligible new accounts. Reviewed <time dateTime={SHORTS_TOP_REVIEWED}>{shortsTopReviewDate}</time>.</p>
+            <p style={p}>For eligible new accounts. Reviewed <time dateTime={SHORTS_TOP_REVIEWED}>{shortsTopReviewDate}</time>{creditosDesde(SHORTS_TOP_REVIEWED)}.</p>
             <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', textAlign: 'left', overflowWrap: 'anywhere' }}>
               <thead><tr><th scope="col" style={trialTableCell}>Trial detail</th><th scope="col" style={trialTableCell}>What you get</th></tr></thead>
               <tbody>

@@ -57,7 +57,7 @@ export async function contaNaCompra(banco: Banco, userId: string): Promise<{ reg
   }
 }
 
-/** `semLer` = o que vale quando a conta não pôde ser lida. Sem dizer nada é 'segundo', a mais cara: o texto nunca promete mais do que cabe. */
+/** `semLer` = o que vale quando a conta não pôde ser lida. Sem dizer nada é a regra de quem chega: na regra nova é a mais cara, e o texto nunca promete mais do que cabe. */
 export interface RegraDeCadaConta {
   (conta: string | null | undefined): RegraDoCredito
   <Falta extends RegraDoCredito | null>(conta: string | null | undefined, semLer: Falta): RegraDoCredito | Falta
@@ -73,7 +73,7 @@ export async function regrasParaTexto(banco: Banco, contas: readonly string[], a
       if (!error) for (const linha of (data ?? []) as { id: string; credit_rule?: unknown }[]) lidas.set(linha.id, lerRegraDoCredito(linha.credit_rule))
     } catch { /* fica sem ler */ }
   }
-  return ((conta: string | null | undefined, semLer: RegraDoCredito | null = 'segundo') => (conta ? lidas.get(conta) : undefined) ?? semLer) as RegraDeCadaConta
+  return ((conta: string | null | undefined, semLer: RegraDoCredito | null = regraDeQuemChega(agora)) => (conta ? lidas.get(conta) : undefined) ?? semLer) as RegraDeCadaConta
 }
 
 /** As regras de um e-mail para uma pessoa: a dela, a do plano que ela levaria se assinasse agora (a dela mesma, se já assina) e a do presente por opinião. */

@@ -10,7 +10,7 @@ import {
 } from '@/lib/growth/citationAnswers'
 import { buyCreatorCopy } from '@/lib/growth/buyCreatorOffer'
 import { FREE_FILM_LABEL } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { dayMonthYear } from '@/lib/seo/engineCitation'
 import { VS_ALT_REVIEWED_ISO, VS_COMPETITORS, type VsAlternativeId, type VsSourcedFact } from '@/lib/seo/vsAlternatives1310'
 // KINEO-VS-NOVOS-1610 — Google Flow e Dreamina usam esta MESMA tabela (fatos com fonte e data de 15/10); a CapCut ganha
@@ -67,13 +67,13 @@ export default function VsAlternativeComparison({ id }: { id: VsComparisonId }) 
     ...extra,
   ]
   return <section className="kc-section" aria-labelledby="comparison-heading" data-kineo="vs-alternative-comparison" data-vs-alternative={id}>
-    {reread ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: `${c.name} and Kineo, side by side`, inLanguage: 'en', datePublished: VS_ALT_REVIEWED_ISO, dateModified: VS_RIVAIS_CHECKED_ISO, publisher: { '@type': 'Organization', name: 'Kineo' } }).replace(/</g, '\u003c') }} /> : null}
+    {reread ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: `${c.name} and Kineo, side by side`, inLanguage: 'en', datePublished: VS_ALT_REVIEWED_ISO, dateModified: dataDoPreco(VS_RIVAIS_CHECKED_ISO), publisher: { '@type': 'Organization', name: 'Kineo' } }).replace(/</g, '\u003c') }} /> : null}
     <h2 id="comparison-heading">{c.name} and Kineo, side by side</h2>
     <p>The two tools start from different material. Compare the starting point first, then the price; a tool built for another input is not a cheaper or dearer version of the same job.</p>
     <p className="kc-source">{c.name} facts read on its own pages on {dayMonthYear(reviewed)}{extraDay ? <> and {dayMonthYear(extraDay)}</> : null}{reread ? <> ({VS_RIVAIS_CHECKED_LABEL})</> : null}; prices use monthly billing. A fact we could not confirm is left out, not guessed. Kineo figures come from the <Link href="/llms.txt">public fact sheet</Link> and <Link href="/pricing">current plans</Link>; Brazilian customers pay in reais.</p>
     <div className="kc-table-scroll" role="region" aria-label={`${c.name} and Kineo comparison, scroll horizontally for all columns`} tabIndex={0}>
       <table className="kc-table">
-        <caption>{c.name} and Kineo · sources checked {checked}</caption>
+        <caption>{c.name} and Kineo · sources checked {checked}{creditosDesde(extraDay ?? reviewed, 'iso')}</caption>
         <thead><tr><th scope="col">&nbsp;</th><th scope="col">{c.name}</th><th scope="col">Kineo</th></tr></thead>
         <tbody>
           {rows.map((row) => <tr key={row.label}>

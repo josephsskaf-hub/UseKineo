@@ -162,11 +162,19 @@
  "app/how-much-do-youtube-shorts-pay/page.tsx": [
   [
    "import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'\nimport { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'\nimport OrganicCtaLink from '@/components/OrganicCtaLink'\n",
-   "import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'\nimport { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'\nimport { getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612\nimport OrganicCtaLink from '@/components/OrganicCtaLink'\n"
+   "import GoogleCreatorDoor from '@/components/seo/GoogleCreatorDoor'\nimport { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'\nimport { creditosDesde, dataDoPreco, getFreeTierOffer, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612\nimport OrganicCtaLink from '@/components/OrganicCtaLink'\n"
+  ],
+  [
+   "    datePublished: DATE_PUBLISHED,\n    dateModified: DATE_MODIFIED,\n    mainEntityOfPage: CANONICAL_URL,\n",
+   "    datePublished: DATE_PUBLISHED,\n    dateModified: dataDoPreco(DATE_MODIFIED),\n    mainEntityOfPage: CANONICAL_URL,\n"
   ],
   [
    "              examplesLabel: 'High-RPM topic starters',\n              note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',\n            }}} />\n",
    "              examplesLabel: 'High-RPM topic starters',\n              note: `Your topic stays attached through signup. Free to start: ${TRIAL_CREDITS_SHOWN} credits, no card.`,\n            }}} />\n"
+  ],
+  [
+   "    >\n      Creator earnings guide — updated {UPDATED}\n    </p>\n",
+   "    >\n      Creator earnings guide — updated {UPDATED}{creditosDesde(DATE_MODIFIED)}\n    </p>\n"
   ],
   [
    "        examplesLabel: 'High-RPM topic starters',\n        note: 'Your topic stays attached through signup. Free to start: 10 credits, no card.',\n      }}\n",

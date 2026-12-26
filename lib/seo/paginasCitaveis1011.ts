@@ -180,7 +180,7 @@ export function paginasCitaveis1011LlmsSection(): string {
   const fs = recreateFormatosCitaveis()
   if (fs.length === 0) return ''
   const b = recreateBloco()
-  return `## Put your face in a video: Recreate (updated ${ATUALIZADO_ISO})
+  return `## Put your face in a video: Recreate (updated ${PAGINAS_CITAVEIS_1011_ATUALIZADO})
 
 ${b.answer}
 
