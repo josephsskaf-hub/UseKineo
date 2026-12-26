@@ -8,7 +8,8 @@ import { CITATION_ANSWERS, type CitationAnswer } from '@/lib/growth/citationAnsw
 // mostrava o próprio InVideo. Entra a linha de base do InVideo (invideo.io/pricing, lido em 06/10) e o preço por Short da
 // Kineo por motor (ENGINE_GEO). Não se estima preço por vídeo do InVideo: a página dele não publica crédito por vídeo.
 import { dayMonthYear, money, usd } from '@/lib/seo/engineCitation'
-import { HUB_REVIEWED_DAY, INVIDEO_FACTS, hubEngines, hubPlans } from '@/lib/seo/citableHubPages'
+import { HUB_REVIEWED_ISO, INVIDEO_FACTS, hubEngines, hubPlans } from '@/lib/seo/citableHubPages'
+import { dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // KINEO-VS-RIVAIS-0311 — a página que converteu: invideo.io/pricing relida em 03/11. A tabela de 4 ferramentas abaixo continua com
 // a data dela (COMPARISON_REVIEW_DATE, lida em 11/09): só a linha do InVideo foi relida, e a página diz qual é qual.
 import { VS_RIVAIS_CHECKED_ISO, VS_RIVAIS_CHECKED_LABEL, VS_RIVAIS_REREAD, VS_RIVAL_PAGES } from '@/lib/seo/vsRivais0311'
@@ -55,7 +56,7 @@ function InVideoBaseline() {
         <a href={iv.url} rel="nofollow noopener noreferrer">InVideo pricing</a>
       </p>
       <p>
-        {`Kineo: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month (${p.credits} credits)`).join(', ')}, billed monthly, no seats. A finished 60-second Short costs ${engines.map((e) => `${e.geo.rows.film60.credits} credits on ${e.name} (about ${usd(e.geo.rows.film60.usdCents)})`).join(', ')} — so ${starter.label} covers ${Math.floor(starter.credits / engines[0].geo.rows.film60.credits)} 60-second ${engines[0].name} Short a month. Prices as of ${HUB_REVIEWED_DAY}.`}
+        {`Kineo: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month (${p.credits} credits)`).join(', ')}, billed monthly, no seats. A finished 60-second Short costs ${engines.map((e) => `${e.geo.rows.film60.credits} credits on ${e.name} (about ${usd(e.geo.rows.film60.usdCents)})`).join(', ')} — so ${starter.label} covers ${Math.floor(starter.credits / engines[0].geo.rows.film60.credits)} 60-second ${engines[0].name} Short a month. Prices as of ${dayMonthYear(dataDoPreco(HUB_REVIEWED_ISO))}.`}
       </p>
     </section>
   )

@@ -2,6 +2,7 @@ import NaLingua from '@/components/NaLingua'
 import { CITACOES_ROTINA_DATE } from '@/lib/seo/citacoesRotina1711'
 import { citacaoNaRegra, TRAFFIC_CITATIONS, type TrafficCitationPage } from '@/lib/seo/trafficCitation2310'
 import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
+import { dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { PAGINAS_CITADAS_0511_ATUALIZADO, planosPorFilmeTexto0511 } from '@/lib/seo/paginasCitadas0511' // KINEO-PAGINAS-CITADAS-0511
 
 const STYLE = `
@@ -56,7 +57,7 @@ export function CitationDetails({ page, regra }: { page: TrafficCitationPage; /*
       <tbody>{planos.rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={planos.labels[i]} data-label={planos.labels[i]}>{cell}</td>)}</tr>)}</tbody>
     </table>
     <p style={{ marginTop: 12 }}>{planos.nota}</p>
-    <p className="kc2310-updated">{pt ? 'Atualizado em: ' : 'Updated: '}<time dateTime={page === 'home' ? PAGINAS_CITADAS_0511_ATUALIZADO : CITACOES_ROTINA_DATE}>{planos.atualizadoEm}</time>. <a href="/pricing">{planos.termos}</a>.</p>
+    <p className="kc2310-updated">{pt ? 'Atualizado em: ' : 'Updated: '}<time dateTime={dataDoPreco(page === 'home' ? PAGINAS_CITADAS_0511_ATUALIZADO : CITACOES_ROTINA_DATE, regra)}>{planos.atualizadoEm}</time>. <a href="/pricing">{planos.termos}</a>.</p>
   </>
   const secao = (
     <section className={home ? 'kc2310 kc2310-home' : 'kc2310'} aria-labelledby={`citation-${page}`} data-citation-details={page}>

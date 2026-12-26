@@ -28,12 +28,12 @@ export interface RegraDeCadaConta {
 }
 /** KINEO-CREDITO-VITRINE-2612 — a regra de cada conta para TEXTO (e-mail, aviso), numa leitura só. Antes da virada ninguém está em 'segundo': nada é lido. */
 export async function regrasParaTexto(banco: Banco, contas: readonly string[], agora: number = Date.now()): Promise<RegraDeCadaConta> {
-  if (agora < VIRADA_DO_CREDITO_2701_MS) return () => 'filme'
+  if (agora < VIRADA_DO_CREDITO_2701_MS) return () => 'filme' as const
   const lidas = new Map<string, RegraDoCredito>(), todas = Array.from(new Set(contas.filter(Boolean)))
   for (let i = 0; i < todas.length; i += 150) {
     try {
       const { data, error } = await banco.from('profiles').select('id, credit_rule').in('id', todas.slice(i, i + 150))
-      if (error?.code === '42703' || error?.code === 'PGRST204') return () => 'filme'
+      if (error?.code === '42703' || error?.code === 'PGRST204') return () => 'filme' as const
       if (!error) for (const linha of (data ?? []) as { id: string; credit_rule?: unknown }[]) lidas.set(linha.id, lerRegraDoCredito(linha.credit_rule))
     } catch { /* fica sem ler */ }
   }

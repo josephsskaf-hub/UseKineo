@@ -35,12 +35,13 @@ import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 // Um e-mail é pior que uma landing nesse aspecto: fica na caixa de entrada
 // com data, e a pessoa volta nele DEPOIS de ver a fatura. Todo número aqui
 // passa a sair da tabela que a Stripe cobra.
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { CREATOR_AI_FILMS } from '@/lib/marketingPrice'
+import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, videosPerMonth } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612 — a carta fala do plano que a pessoa levaria agora
 import { PAID_PLANS } from '../_shared/mrr'
 
 const STARTER_PRICE = formatCheckoutMoney('usd', TIER_PRICES.starter.usd)
 const CREATOR_PRICE = formatCheckoutMoney('usd', TIER_PRICES.basic.usd)
+const CREATOR_AI_FILMS = videosPerMonth('basic', 'cinematic_ai') // KINEO-CREDITO-VITRINE-2612
 
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'

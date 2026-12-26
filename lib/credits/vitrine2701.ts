@@ -9,7 +9,7 @@
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostFor as custoFixo, creditCostForDuration as custoPorDuracao, DURATION_REFERENCE_SECONDS, type Quality } from '@/lib/credits/engineCost'
 import { REGRA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612'
-import { creditosDosPlanos } from '@/lib/credits/regraDoCredito2701'
+import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import * as entrada from '@/lib/entryPolicy'
 import * as oferta from '@/lib/freeTierOffer'
 import * as preco from '@/lib/marketingPrice'
@@ -18,7 +18,7 @@ export { REGRA_DA_VITRINE }
 const regra = REGRA_DA_VITRINE
 
 /** A data ao lado de um preço nosso no texto: a da última leitura da página (ISO) ou, com os números novos, o dia em que eles passaram a valer, se for depois. */
-export const dataDoPreco = (lidaEm: string): string => (regra === 'segundo' && lidaEm < '2027-01-01' ? '2027-01-01' : lidaEm)
+export const dataDoPreco = (lidaEm: string, daRegra: RegraDoCredito = regra): string => (daRegra === 'segundo' && lidaEm < '2027-01-01' ? '2027-01-01' : lidaEm)
 
 // ── o preço de um filme (lib/credits/engineCost.ts) ──
 export function creditCostForDuration(quality: Quality, isPaidUser: boolean, seconds: number): number {

@@ -9,7 +9,7 @@
 // TIER_PRICES/TIER_CREDITS, anúncio = adsV2Credits do nível do apresentador (o mesmo que cobra). Nenhuma página nova diz "free".
 // Guardião: scripts/test-paginas-citaveis-1011.mjs.
 import { RECREATE_PRICING, TIER_PRICES, recreateCreditCost } from '@/lib/checkoutPricing'
-import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_CREDITS, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { RECREATE_FORMATS } from '@/lib/recreate/formats'
 import { publicRecreatePath } from '@/lib/recreate/entry'
 import { adsV2Credits } from '@/lib/ads/v2Tiers'
@@ -19,8 +19,10 @@ import { ADS_V2_MAX_PHOTOS, ADS_V2_MIN_PHOTOS } from '@/lib/ads/v2ShotLists'
 export const PAGINAS_CITAVEIS_1011_MARK = 'KINEO-PAGINAS-CITAVEIS-1011'
 export const PAGINAS_CITAVEIS_1011_ATUALIZADO = '2026-11-10'
 export const PAGINAS_CITAVEIS_1011_LASTMOD = `${PAGINAS_CITAVEIS_1011_ATUALIZADO}T12:00:00.000Z`
-const ATUALIZADO_EN = 'November 10, 2026'
-const ATUALIZADO_PT = '10 de novembro de 2026'
+// KINEO-CREDITO-VITRINE-2612 — com os números novos, a data ao lado da tabela é o dia em que eles passam a valer
+const ATUALIZADO_ISO = dataDoPreco(PAGINAS_CITAVEIS_1011_ATUALIZADO), NA_VIRADA = ATUALIZADO_ISO !== PAGINAS_CITAVEIS_1011_ATUALIZADO
+const ATUALIZADO_EN = NA_VIRADA ? 'January 1, 2027' : 'November 10, 2026'
+const ATUALIZADO_PT = NA_VIRADA ? '1 de janeiro de 2027' : '10 de novembro de 2026'
 
 export const BASE = 'https://www.usekineo.com'
 /** Página nova do Recreate. /recreate (o produto) exige login e é noindex: esta é a porta pública. */
@@ -99,7 +101,7 @@ export function recreateBloco(): BlocoCitavel {
     { q: 'Which photo works best?', a: 'A sharp, front-facing photo with the face clearly visible. Side-on, blurry or very small faces may not swap.' },
   ] : []
   return {
-    answer, facts, faq, atualizadoEm: ATUALIZADO_EN, atualizadoIso: PAGINAS_CITAVEIS_1011_ATUALIZADO,
+    answer, facts, faq, atualizadoEm: ATUALIZADO_EN, atualizadoIso: ATUALIZADO_ISO,
     tabela: {
       heading: 'Plans and cost per video',
       caption: 'What one month of credits covers in Recreate. Amounts come from the billing table.',
@@ -139,7 +141,7 @@ export function ugcBloco(pt: boolean): BlocoCitavel {
         rows: ps.map((p) => [p.nome, usdPt(p.precoUsd), String(p.creditos), String(cabem(p, c.s15)), cabem(p, c.s15) > 0 ? `Cerca de ${usdPt(custoUsd(p, c.s15))}` : `Créditos insuficientes para um (precisa de ${c.s15})`]),
         nota: `Um anúncio usa ${c.s15} créditos em 15 s, ${c.s20} em 20 s e ${c.s30} em 30 s. Os valores em US$ são a referência; no Brasil, o checkout cobra em reais.`,
       },
-      faq: [], atualizadoEm: ATUALIZADO_PT, atualizadoIso: PAGINAS_CITAVEIS_1011_ATUALIZADO,
+      faq: [], atualizadoEm: ATUALIZADO_PT, atualizadoIso: ATUALIZADO_ISO,
     }
   }
   return {
@@ -158,7 +160,7 @@ export function ugcBloco(pt: boolean): BlocoCitavel {
       rows: ps.map((p) => [p.nome, usd(p.precoUsd), String(p.creditos), String(cabem(p, c.s15)), cabem(p, c.s15) > 0 ? `About ${usd(custoUsd(p, c.s15))}` : `Not enough credits for one (needs ${c.s15})`]),
       nota: `An ad uses ${c.s15} credits at 15 seconds, ${c.s20} at 20 and ${c.s30} at 30. USD is the reference price; customers in Brazil pay in reais at checkout.`,
     },
-    faq: [], atualizadoEm: ATUALIZADO_EN, atualizadoIso: PAGINAS_CITAVEIS_1011_ATUALIZADO,
+    faq: [], atualizadoEm: ATUALIZADO_EN, atualizadoIso: ATUALIZADO_ISO,
   }
 }
 

@@ -738,7 +738,7 @@ function dueKind(
   videoCounts: Map<string, number> | null,
   ourFailureIds: ReadonlySet<string>,
   lastTopics: Map<string, string> | null,
-  lastFilms: Map<string, { cost: number | null; duration: number | null }> | null,
+  lastFilms: Map<string, { cost: number | null; duration: number | null; quality: string | null }> | null,
   otherCounts: Map<string, OtherDeliveries> | null = null,
 ): Candidate | null {
   const id = typeof row.id === 'string' ? row.id : ''

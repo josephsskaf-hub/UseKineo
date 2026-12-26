@@ -4,6 +4,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
 import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
+import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { buildSeriesContinuationEmailUrl } from '@/lib/seriesContinuation'
 import { pickMomentumTopic, momentumAnchor } from '@/lib/momentumTopic'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
@@ -455,9 +456,10 @@ async function handleMomentumNudge(req: NextRequest) {
   }
 
   if (!confirm) {
+    const pisos = Array.from(new Set([creditCostForDuration('cinematic_ai', true, 15), creditCostForDuration('cinematic_ai', true, 15, regraDeQuemChega(now))])) // KINEO-CREDITO-VITRINE-2612
     return NextResponse.json({
       mode: 'DRY_RUN',
-      cohort: `fez 1-3 vídeos · parado há ${window.minIdleH}-${window.maxIdleH}h · não paga · nunca recebeu este e-mail NESTE degrau (folga ${MOMENTUM_MIN_GAP_DAYS}d entre degraus) · consegue fazer o próximo filme AGORA: tem crédito (≥${minCredits}, o Seedance 1.5 de 15 s) — o ramo da cota semanal não é mais anunciado (KINEO-FILME-GRATIS-15S-2026-09-29)`,
+      cohort: `fez 1-3 vídeos · parado há ${window.minIdleH}-${window.maxIdleH}h · não paga · nunca recebeu este e-mail NESTE degrau (folga ${MOMENTUM_MIN_GAP_DAYS}d entre degraus) · consegue fazer o próximo filme AGORA: tem crédito (≥${pisos.join(' ou ')}, o Seedance 1.5 de 15 s) — o ramo da cota semanal não é mais anunciado (KINEO-FILME-GRATIS-15S-2026-09-29)`,
       window,
       via: viaCron ? 'cron' : 'admin_session',
       // #23: quantos candidatos a escada segurou, por motivo.
