@@ -10,7 +10,7 @@ import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import type { KitBfCheckoutDeps } from '@/lib/stripe/kitBfCheckout'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
 import { carrinhoDaPessoa, guardarSessao, outraTentativa } from '@/lib/temporada2612/carrinho'
-import { assentar, desocupar } from '@/lib/temporada2612/conciliar'
+import { assentar, desocupar, fimDaPagina, lerNaStripe } from '@/lib/temporada2612/conciliar'
 import { ehNumero, PACOTE_DA_TEMPORADA, precoDaTemporada2612, TELA_DA_TEMPORADA, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
 
@@ -46,7 +46,7 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
   if (!lido) return volta('season')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
   let c = lido
-  const ler = (sessao: string) => stripe.checkout.sessions.retrieve(sessao)
+  const ler = lerNaStripe(stripe)
   // Três voltas bastam: a página velha expirou, outra aba andou no mesmo instante, a história estava presa numa página já fechada. A quarta é defeito, e não se tenta para sempre.
   for (let i = 0; i < 4; i++) {
     if (c.order_id && c.stripe_session_id) return pago(c.stripe_session_id)
@@ -54,10 +54,12 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
       try { s = await ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
-      if (s.status === 'open' && s.url) return NextResponse.redirect(s.url)
-      // Paga: o pedido nasce agora se o aviso ainda não chegou. Fechada: fica anotado, e a história volta para a lista antes de a gente tentar de novo.
+      const fim = fimDaPagina(s)
+      if (fim === 'aberta' && s.url) return NextResponse.redirect(s.url)
+      // Paga: o pedido nasce agora, se o aviso ainda não chegou. Morta: fica anotado, e a história volta para a lista antes de tentar de novo.
       await assentar(db, s)
-      if (s.status !== 'expired') return pago(s.id)
+      // Só a página que morreu dá lugar a outra. Pagamento lento a caminho, ou resposta que não se entende, vai para a tela que espera por ele: nunca uma segunda cobrança.
+      if (fim !== 'morta') return pago(s.id)
     }
     if (c.stripe_session_id || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
       let outra = await outraTentativa(db, c, moeda)
@@ -71,8 +73,7 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
     const metadata: Record<string, string> = { pack: PACOTE_DA_TEMPORADA, supabase_user_id: user.id, season_cart: c.id, season_episodes: String(c.episodes) }
     const pedido: Stripe.Checkout.SessionCreateParams = {
       mode: 'payment', client_reference_id: user.id, metadata, payment_intent_data: { metadata },
-      // Só cartão (e as carteiras que passam por ele): o pagamento fecha na hora, e a história pronta não fica presa esperando um boleto.
-      payment_method_types: ['card'],
+      // Os meios de pagamento são os do painel, por país, como em todo checkout da casa. Meio lento: a história fica guardada até o dinheiro chegar ou falhar.
       line_items: [{ quantity: 1, price_data: { currency: c.currency, unit_amount: c.price_minor, product_data: { name: `Kineo season, ${c.episodes} episodes`, description: DESCRICAO(c.episodes) } } }],
       success_url: `${site}${TELA_DA_TEMPORADA}?comprou={CHECKOUT_SESSION_ID}`, cancel_url: `${site}${TELA_DA_TEMPORADA}?compra=cancelada`,
       expires_at: Math.floor(Date.parse(c.opened_at) / 1000) + PAGINA_VALE_S,

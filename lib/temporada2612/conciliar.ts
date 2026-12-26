@@ -5,16 +5,29 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { CARRINHO_COLUNAS, CARTS, lerCarrinho, pagarTemporada2612, soltarTemporada2612, type Carrinho } from './carrinho'
 
 export type LerSessao = (id: string) => Promise<Stripe.Checkout.Session>
-export type Destino = 'paga' | 'fechada' | 'aberta' | 'nao_sei'
+/** A página com o pagamento junto: é ele que diz se um meio lento (boleto, SEPA, Pix) ainda está a caminho ou falhou. */
+export const lerNaStripe = (stripe: Stripe): LerSessao => id => stripe.checkout.sessions.retrieve(id, { expand: ['payment_intent'] })
+/** aberta = ainda dá para pagar · paga · esperando = pagou por um meio lento, e o dinheiro não chegou · morta = expirou, ou o pagamento lento falhou · nao_sei = nada se decide. */
+export type Fim = 'aberta' | 'paga' | 'esperando' | 'morta' | 'nao_sei'
+export function fimDaPagina(s: Pick<Stripe.Checkout.Session, 'status' | 'payment_status' | 'payment_intent'>): Fim {
+  if (s.status === 'open') return 'aberta'
+  if (s.status === 'expired') return 'morta'
+  if (s.status !== 'complete') return 'nao_sei'
+  if (s.payment_status === 'paid') return 'paga'
+  const p = s.payment_intent && typeof s.payment_intent === 'object' ? s.payment_intent.status : null
+  return p === 'requires_payment_method' || p === 'canceled' ? 'morta' : p === null ? 'nao_sei' : 'esperando'
+}
+export type Destino = 'paga' | 'fechada' | 'fica'
 /** O que a Stripe diz desta página, já feito no banco. */
 export async function assentar(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Destino> {
-  if (s.status === 'expired') return await soltarTemporada2612(db, s) ? 'fechada' : 'nao_sei'
-  if (s.status === 'complete' && s.payment_status === 'paid') { const p = await pagarTemporada2612(db, s); if (!p.ok) console.error('[temporada] settle:', p.erro); return p.ok ? 'paga' : 'nao_sei' }
-  return s.status === 'open' ? 'aberta' : 'nao_sei'
+  const f = fimDaPagina(s)
+  if (f === 'morta') return await soltarTemporada2612(db, s) ? 'fechada' : 'fica'
+  if (f === 'paga') { const p = await pagarTemporada2612(db, s); if (!p.ok) console.error('[temporada] settle:', p.erro); return p.ok ? 'paga' : 'fica' }
+  return 'fica'
 }
 async function conciliar(db: SupabaseClient, c: Carrinho, ler: LerSessao): Promise<Destino> {
-  if (!c.stripe_session_id) return 'nao_sei'
-  try { return await assentar(db, await ler(c.stripe_session_id)) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return 'nao_sei' }
+  if (!c.stripe_session_id) return 'fica'
+  try { return await assentar(db, await ler(c.stripe_session_id)) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return 'fica' }
 }
 /** A história está com outra pessoa. Está mesmo, ou a página dela já fechou e o aviso não chegou? true = algo mudou, e vale tentar de novo. */
 export async function desocupar(db: SupabaseClient, historia: string, meu: string | null, ler: LerSessao): Promise<boolean> {

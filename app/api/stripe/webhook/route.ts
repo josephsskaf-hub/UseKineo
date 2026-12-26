@@ -2498,6 +2498,7 @@ export async function POST(req: NextRequest) {
       case 'checkout.session.async_payment_failed': {
         const session = event.data.object as Stripe.Checkout.Session
         await recordAsyncCheckoutState(session, 'failed')
+        await soltarTemporada2612(supabase, session) // TEMPORADA-2612 — o pagamento lento falhou: a história volta para a lista
         break
       }
 
