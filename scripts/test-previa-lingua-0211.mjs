@@ -33,6 +33,7 @@ function load(rel) {
   const mod = { exports: {} }
   cache.set(rel, mod.exports)
   new Function('module', 'exports', 'require', js)(mod, mod.exports, (p) => {
+    if (p.startsWith('./')) p = '@/lib/' + p.slice(2) // KINEO-LINGUA-DA-IDEIA-2612 — o leitor da língua entra por caminho relativo
     if (!p.startsWith('@/lib/')) throw new Error('import inesperado: ' + p)
     const dep = load(p.replace('@/', '') + '.ts')
     if (!dep) throw new Error('import ausente: ' + p)

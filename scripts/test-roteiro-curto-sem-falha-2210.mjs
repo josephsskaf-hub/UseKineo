@@ -40,7 +40,7 @@ function moduleFromDisk(rel) {
 function setup(extra = {}, sf = null) {
   const log = { setters: [], events: [], failures: [], writes: [], analyzes: [], generates: 0, expands: 0, requests: [], focus: 0 }
   const b = {
-    phase: 'script_completion', mode: 'cinematic_ai', aiEngine: 'seedance', quality: 'cinematic_ai', duration: 60, language: 'en', prompt: 'An original idea', scriptMode: 'verbatim', authoring: false, expanding: false,
+    phase: 'script_completion', mode: 'cinematic_ai', aiEngine: 'seedance', quality: 'cinematic_ai', duration: 60, language: 'en', inglesEscolhido2612: {}, prompt: 'An original idea', scriptMode: 'verbatim', authoring: false, expanding: false,
     authoredScript: null, authoredStillShort: null, expandedScript: null, expandedDurationAdjustment: null, expandState: null,
     scriptTooShort: { speechSeconds: 2, targetSeconds: 60, missingWords: 80 }, analysis: { title: 'Fresh analysis' },
     generationInFlightRef: { current: true }, approvedCompletionRef: { current: false }, completionClickRef: { current: false }, activationAutoGenerateRef: { current: true }, onboardingAutoGenerateRef: { current: true },

@@ -20,7 +20,8 @@ function portaDaRota(rota, re) {
 const CASOS_DA_PORTA = [['all', false, false, true], ['all', false, true, true], ['all', true, false, false], ['all', true, true, true], ['internal', false, false, false], ['internal', false, true, false], ['internal', true, false, false], ['internal', true, true, true], ['off', false, true, false], ['off', true, true, false]]
 
 const MOD = 'lib/linguaPelaEscrita3011.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
-const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (troca && rel === MOD ? troca(text) : text) })
+// KINEO-LINGUA-DA-IDEIA-2612 — esta camada é provada sozinha: o leitor novo (que vem antes dela) tem guardião próprio, scripts/test-lingua-da-ideia-2612.mjs
+const carrega = (troca) => createOfflineLoader({ evaluationTimeoutMs: 120000, source: (rel, text) => (rel === 'lib/linguaDoTexto2612.ts' ? text.replace("ModoLinguaDaIdeia2612 = 'public'", "ModoLinguaDaIdeia2612 = 'off'") : troca && rel === MOD ? troca(text) : text) })
 const FILME01 = "[HOOK: Pexels: compass spinning] Pusulan sana yalan söylüyor — kuzey başka yeri gösteriyor. [MICRO REWARD 1: Pexels: old book on table] 1965'te Amerika'da Chan Thomas'ın kitabı yayımlandı. [MICRO REWARD 2: Pexels: cia archive room] Yıllar sonra bu kitap CIA arşivinde bulundu. [PAYOFF: Pexels: northern lights sky] Ve şimdi... manyetik kutuplar gerçekten hareket ediyor. Kuzey kutbu Sibirya'ya kayıyor."
 const CASOS = [
   ['pl', 'Wczoraj w Krakowie spadł śnieg. Ludzie wyszli na ulicę, żeby zobaczyć białe dachy i zamknięte szkoły.'],

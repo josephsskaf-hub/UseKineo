@@ -107,6 +107,7 @@ import { duracaoDoFilmeAssinada } from '@/lib/cinematic/duracaoDoFilme' // KINEO
 import { sobretaxaAssinadaDaEstrela } from '@/lib/estrelaDoFilme' // KINEO-ESTRELA-SOBRETAXA-ASSINADA-2026-10-01
 import { sobretaxaAssinadaDoHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
 import { readVerifiedSceneRetryHold, releaseSceneRetryMutex, type SceneRetryMutex } from '@/lib/cinematic/sceneRetry'
+import { faltaBloco2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { classicSceneRetryHoldResolvable } from '@/lib/classicSceneRetry' // KINEO-CENA-CLASSICA-2026-09-28
 import { alignSignedClipPlan } from '@/lib/cinematic/klingShots' // KINEO-KLING25-PLANOS-5S-2026-09-28
 import { isVeoClaim, veoAlignSignedClipPlan } from '@/lib/cinematic/veoShots' // [TRAVA 8.2] VEO-PLANOS-2026-09-29 — claim do Veo assina 4|6|8
@@ -255,10 +256,13 @@ import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-F
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
-import { velocidadeDaMontagem2412, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
+import { vale2612, modoPara2612 } from '@/lib/cinematic/chaveCasa2612' // KINEO-FIM-CASA-2612
+import { conferirFim2612, fimDaVoz2612, repartirFim2612, FIM_DA_VOZ_2612, FIM_DA_VOZ_EVENTO_2612 } from '@/lib/fimDaVoz2612' // KINEO-FIM-DA-VOZ-2612
+import { aceleracaoNaOrdem2612, maisAceleracao2612, tetoDaVoz2612, VOZ_MAX_2612, ORDEM_DO_FIM_2612, ORDEM_DO_FIM_VERSAO_2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
+import { velocidadeDaMontagem2412, segundosEmCameraLenta2612, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
-import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912, blocosDe0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -923,6 +927,9 @@ export async function POST(req: NextRequest) {
       const trustedQuality = cinematicBirthClaim.quality as Quality
       const authorizedUrls = cinematicBirthClaim.authorizedCompletedUrls
         .filter((url): url is string => typeof url === 'string' && url.length > 0)
+      if (!isAvatarReq && faltaBloco2612(cinematicBirthClaim.response, authorizedUrls.length, cinematicBirthClaim.falRequestIds.length)) { // KINEO-BLOCO-PERDIDO-2612 — última porta: com um bloco a menos nada é montado; a consulta das cenas refaz ou devolve
+        return NextResponse.json({ error: 'Your AI scenes are still being finalized.', pending: true, retry_after_ms: 2500 }, { status: 409 })
+      }
       const inputsMatch =
         authorizedUrls.length === clipUrls.length &&
         authorizedUrls.every((url, index) => url === clipUrls[index])
@@ -3036,6 +3043,9 @@ export async function POST(req: NextRequest) {
         return { ...r, ...(multiBloco0912 != null ? { wordsPerSecond: multiBloco0912 } : {}), personaSpeed: p.defaultSpeed }
       } catch { return { ...speechRateFor({ family, speed: explicitSpeed, language }), personaSpeed: 1 } }
     })()
+    // KINEO-ORDEM-DO-FIM-2612 — o filme é em blocos? Quem diz é o registro assinado, em qualquer língua; multiBlocoNaMontagem0912 só diz que a régua de PALAVRAS (inglês) valeu.
+    const casa2612 = contaDaCasaExata(user.email) || cinematicBirthClaim?.response?.casa_2612 === true // KINEO-FIM-CASA-2612 — a conta exata da casa, ou o filme assinado como dela (o servidor termina sem e-mail)
+    const emBlocos2612 = vale2612(ORDEM_DO_FIM_2612, casa2612) && composeRate.family === 'classic' && claimEhMultiBloco0912(cinematicBirthClaim?.response)
     // KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912 [CEO 09/12] — em blocos o alvo é (imagem útil − 1,2 s) × régua e o teto (imagem útil − 0,5 s) × régua, com os
     // blocos do claim assinado (a mesma conta da rota): segundos × régua passava da imagem e a montagem cortava o fim da narração.
     const blocosDoClaim0912 = (() => { const b = (cinematicBirthClaim?.response?.omni_multibloco_0612 as { blocos_segundos?: unknown } | undefined)?.blocos_segundos; return Array.isArray(b) && b.every((x) => typeof x === 'number') ? (b as number[]) : null })()
@@ -3324,6 +3334,7 @@ export async function POST(req: NextRequest) {
       !hasUserVoice && // KINEO-OWN-VOICE — the user's file IS the narration
       !scriptWellSized && // word count already predicts an on-target length → don't re-synth
       explicitSpeed == null &&
+      !(emBlocos2612 && realAudioDuration > duration) && // KINEO-ORDEM-DO-FIM-2612 — em blocos, voz longa: a imagem cede antes, na regra logo abaixo
       !claimVerbatim && // KINEO-VERBATIM-NAO-REESCREVE — texto literal também não muda de ritmo
       realAudioDuration > 4 &&
       Math.abs(realAudioDuration - duration) > DURATION_TOLERANCE_SECONDS
@@ -3382,9 +3393,12 @@ export async function POST(req: NextRequest) {
     // registra o evento e acelera mesmo assim (até ×1,25) — um pouco mais rápido em vez de cortar. Cache, voz clonada e voz reserva não re-sintetizam (evento).
     let vozAceleradaNoMultiBloco1112 = false // KINEO-FIM-INTEIRO-1112
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
-    if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
+    const velocidadeBase2612 = velocidadeDoAudio0912 // KINEO-ORDEM-DO-FIM-2612 — os limites de 1,15 e 1,25 contam daqui: a velocidade que a pessoa escolheu, ou a normal
+    if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
-      const acel0912 = aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
+      const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
+      const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocos2612, modo: emBlocos2612 ? 'public' : 'off' }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
+      const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
       if (acel0912.precisa) {
         const vozAntes0912 = realAudioDuration
         // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — o cache NÃO impede mais a re-síntese: a voz do cache é a nossa TTS do MESMO
@@ -3393,30 +3407,36 @@ export async function POST(req: NextRequest) {
         const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null
         const doCache0912 = !!cachedVoiceover // KINEO-FIM-INTEIRO-1112
         let vozDepois0912: number | null = null
-        if (!semResintese0912) {
+        const velocidadeDeAntes2612 = velocidadeDoAudio0912
+        let fator2612: number | null = acel0912.fator, fatorUsado2612 = acel0912.fator
+        for (let volta = 1; !semResintese0912 && fator2612 !== null && volta <= (ordem2612 ? 2 : 1); volta++) { // KINEO-ORDEM-DO-FIM-2612 — mede a voz refeita e, se ainda sobra demais, acelera uma vez mais
+          const fator = fator2612
+          fator2612 = null
           try {
-            const buf0912 = await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)
+            const buf0912 = await generateTTS(scaledScript, velocidadeDeAntes2612 * fator, vertical, narrationTier, language, generoDoNarrador)
             const d0912 = buf0912 && buf0912.length > 0 ? estimateMp3DurationSeconds(buf0912) : 0
             if (d0912 > 0.5 && d0912 < realAudioDuration) {
               audioBuffer = buf0912
               realAudioDuration = d0912
-              velocidadeDoAudio0912 = velocidadeDoAudio0912 * acel0912.fator
+              velocidadeDoAudio0912 = velocidadeDeAntes2612 * fator
+              fatorUsado2612 = fator
               vozDepois0912 = d0912
               cachedVoiceover = null // KINEO-FIM-INTEIRO-1112 — a voz do cache foi trocada: legenda (Whisper) e upload saem da voz nova
               vozAceleradaNoMultiBloco1112 = true // KINEO-FIM-INTEIRO-1112 — não grava a voz acelerada na chave da velocidade normal
             }
+            if (ordem2612) fator2612 = maisAceleracao2612({ vozMedida: realAudioDuration, fator, blocos: blocos2612 }) // KINEO-ORDEM-DO-FIM-2612
           } catch (e) {
             console.warn('[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz acelerada falhou — mantendo o original:', e instanceof Error ? e.message : String(e))
           }
         }
         console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
-        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
+        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: ordem2612 ? ORDEM_DO_FIM_VERSAO_2612 : 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: fatorUsado2612, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
       }
       // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16] — o espelho: a voz MEDIDA ficou abaixo de 95% do alvo (a614d9da: 30,67 s para 35) ═══
       // A MESMA fala re-sintetizada mais devagar (piso ×0,92), mirando 97% do alvo e nunca depois de (imagem útil − 0,5 s); o fim v2
       // (KINEO-FIM-ATE-A-IMAGEM-1112) estica o filme até o último bloco. Fica só se a voz nova ficou mais longa e coube. Voz clonada e
       // voz reserva não re-sintetizam (evento). Como na aceleração: o cache sai de cena e a voz lenta não grava na chave da velocidade normal.
-      if (!acel0912.precisa) {
+      if (!acel0912.precisa && multiBlocoNaMontagem0912) {
         const lenta1112 = desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112 /* KINEO-VOZ-PISO-PERSONA-1112 */ }) // KINEO-VOZ-PISO-EFETIVO-1112: + velocidade e persona
         if (lenta1112.motivo === 'piso_efetivo') {
           // KINEO-VOZ-PISO-EFETIVO-1112 — a voz é curta, mas desacelerar a deixaria abaixo de 0,85 efetivo (persona lenta ou corretivo no piso): fica, com evento
@@ -3567,8 +3587,9 @@ export async function POST(req: NextRequest) {
       // e o próximo filme com o mesmo roteiro (já com a OpenAI de volta) herdaria a voz errada.
       const cacheable = !avatarMode && !hasUserVoice && !!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112 // KINEO-FIM-INTEIRO-1112 — a voz acelerada é deste filme, não da chave
       const embolada2212 = !faladoPrevisto2611 && notaDaVoz2212(scaledScript, whisperWords, language).estado === 'embolada' // VOZ-CONFERIDA-2212 — fala embolada não vira a voz guardada do roteiro
-      chaveDaVozBoa2212 = cacheable && embolada2212 ? voiceoverCacheKey : null
-      if (cacheable && !embolada2212 && voiceoverCacheKey && audioBuffer && realAudioDuration > 0 && !rejectVoiceForReuse(whisperWords, realAudioDuration)) {
+      const semFim2612 = vale2612(FIM_DA_VOZ_2612, casa2612) && !faladoPrevisto2611 && fimDaVoz2612(scaledScript, whisperWords, realAudioDuration, language).estado === 'falta' // KINEO-FIM-DA-VOZ-2612 — a voz sem a última palavra não vira a voz guardada do roteiro
+      chaveDaVozBoa2212 = cacheable && (embolada2212 || semFim2612) ? voiceoverCacheKey : null
+      if (cacheable && !embolada2212 && !semFim2612 && voiceoverCacheKey && audioBuffer && realAudioDuration > 0 && !rejectVoiceForReuse(whisperWords, realAudioDuration)) {
         try {
           await storeCachedVoiceover(voiceoverCacheKey, audioBuffer, whisperWords ?? [], realAudioDuration)
         } catch (storeErr) {
@@ -3582,10 +3603,10 @@ export async function POST(req: NextRequest) {
       try {
         const conferida2212 = await conferirVoz2212<Buffer, WhisperWord>({
           roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
-          tetoSegundos: Math.min(duration, duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), multiBlocoNaMontagem0912 ? imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 }) ?? duration : duration),
+          tetoSegundos: (emBlocos2612 ? tetoDaVoz2612(blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 }), 'public') : null) /* KINEO-ORDEM-DO-FIM-2612 */ ?? Math.min(duration, duracaoDoFilmeAssinada({ pedida: duration, quality, claimResponse: cinematicBirthClaim?.response }), multiBlocoNaMontagem0912 ? imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 }) ?? duration : duration),
           gravar: async (_tentativa, ritmo) => {
             ritmoDaVoz2212 = ritmo
-            const audio = await generateTTS(scaledScript, velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador, { novaTomada: ritmo === 1 /* VOZ-GEMINI-2212 */ })
+            const audio = await generateTTS(scaledScript, emBlocos2612 ? Math.min(velocidadeBase2612 * VOZ_MAX_2612, velocidadeDoAudio0912 * ritmo) /* KINEO-ORDEM-DO-FIM-2612 — a regravação conta da mesma base e também não passa de 1,25 dela */ : velocidadeDoAudio0912 * ritmo, vertical, narrationTier, language, generoDoNarrador, { novaTomada: ritmo === 1 /* VOZ-GEMINI-2212 */ })
             return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) }
           },
         })
@@ -3598,11 +3619,32 @@ export async function POST(req: NextRequest) {
           whisperWords = conferida2212.trocar.palavras
           trocou2212 = true
           // Só a chave que ainda não tem voz guardada, na velocidade normal: por cima de uma antiga, a borda serviria 24 h a fala velha com os tempos da nova.
-          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && conferida2212.depois?.estado === 'ok') guardou2212 = !!(await storeCachedVoiceover(chaveDaVozBoa2212, conferida2212.trocar.audio, conferida2212.trocar.palavras, conferida2212.trocar.segundos))
+          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && conferida2212.depois?.estado === 'ok' && !(vale2612(FIM_DA_VOZ_2612, casa2612) && fimDaVoz2612(scaledScript, whisperWords, realAudioDuration, language).estado === 'falta') /* KINEO-FIM-DA-VOZ-2612 — fala certa mas sem a última palavra também não é guardada */) guardou2212 = !!(await storeCachedVoiceover(chaveDaVozBoa2212, conferida2212.trocar.audio, conferida2212.trocar.palavras, conferida2212.trocar.segundos))
         }
         if (conferida2212.antes.estado === 'embolada') void writeServerEvent({ name: VOZ_CONFERIDA_EVENTO_2212, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, antes: conferida2212.antes, depois: conferida2212.depois, tentativas: conferida2212.tentativas, trocou: trocou2212, guardou: guardou2212 } })
       } catch (e) {
         console.warn('[compose] VOZ-CONFERIDA-2212: a regravação falhou, segue a voz original:', e instanceof Error ? e.message : String(e))
+      }
+    }
+
+    // KINEO-FIM-DA-VOZ-2612 — as três últimas palavras do roteiro têm de estar na voz. Faltou a última: grava uma vez de novo; faltou de novo, o filme segue com o áudio inteiro que há. Vale para todas as contas.
+    if (!avatarMode && !hasUserVoice && !voicePilot && !faladoPrevisto2611 && typeof conferirFim2612 === 'function') {
+      try {
+        const fim2612 = await conferirFim2612<Buffer, WhisperWord>({ modo: modoPara2612(FIM_DA_VOZ_2612, casa2612), roteiro: scaledScript, palavras: whisperWords, segundos: realAudioDuration, lingua: language, restanteMs: maxDuration * 1000 - (Date.now() - inicioDaRota2212),
+          gravar: async () => { const audio = await generateTTS(scaledScript, velocidadeDoAudio0912, vertical, narrationTier, language, generoDoNarrador, { novaTomada: true }); return { audio, segundos: estimateMp3DurationSeconds(audio), palavras: await transcreverNoIdiomaDoFilme(audio, scaledScript, language) } } })
+        if (fim2612?.trocar) {
+          voiceoverUrl = await uploadVoiceoverToSupabase(user.id, fim2612.trocar.audio) // endereço novo: o da chave fica 24 h na borda
+          audioBuffer = fim2612.trocar.audio
+          realAudioDuration = fim2612.trocar.segundos
+          whisperWords = fim2612.trocar.palavras
+          if (chaveDaVozBoa2212 && ritmoDaVoz2212 === 1 && velocidadeDoAudio0912 === (explicitSpeed ?? 1)) await storeCachedVoiceover(chaveDaVozBoa2212, fim2612.trocar.audio, fim2612.trocar.palavras, fim2612.trocar.segundos)
+        }
+        // a legenda do fim: o tempo que a transcrição perdeu, ou amassou, volta para as palavras; a voz não é tocada
+        const legenda2612 = fim2612 && whisperWords ? repartirFim2612(scaledScript, whisperWords, realAudioDuration, 'public') : null
+        if (legenda2612?.motivo) whisperWords = legenda2612.palavras
+        if (fim2612) void writeServerEvent({ name: FIM_DA_VOZ_EVENTO_2612, userId: authenticatedUserId, path: '/api/compose', metadata: { generation_id: generationId ?? null, language, duration, voz_segundos: realAudioDuration, antes: fim2612.antes, depois: fim2612.depois, tentou: fim2612.tentou, trocou: !!fim2612.trocar, legenda: legenda2612?.motivo ?? null, legenda_palavras: legenda2612?.quantas ?? 0 } }).catch(() => false)
+      } catch (e) {
+        console.warn('[compose] KINEO-FIM-DA-VOZ-2612: a conferência falhou, segue a voz que há:', e instanceof Error ? e.message : String(e))
       }
     }
 
@@ -3800,6 +3842,7 @@ export async function POST(req: NextRequest) {
         quality,
         realAudioDuration,
         seedanceShortFilm: quality === 'cinematic_ai' && isSeedanceShortClaim(cinematicBirthClaim?.response),
+        fimDaCasa2612: casa2612, // KINEO-FIM-CASA-2612
         omniMultiBloco: ehClaimOmniMultiBloco0612(cinematicBirthClaim?.response), // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612 — termina no fim da filmagem útil ou da voz sem reciclar o bloco 1
         kling4TrialEngine: kling4TrialEngineFromClaim(cinematicBirthClaim?.response),
         kling4TrialClipSeconds: kling4TrialClipSecondsFromClaim(cinematicBirthClaim?.response), // KINEO-K4-GRATIS-20S-1711 — 15 quando o claim não traz o campo (todo filme de hoje)
@@ -3879,7 +3922,7 @@ export async function POST(req: NextRequest) {
     source = captionSelection.source
     { // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — só registra; a montagem já saiu pronta do builder
       const velocidade2412 = velocidadeDaMontagem2412(source)
-      if (velocidade2412 !== null) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
+      if (velocidade2412 !== null && (multiBlocoNaMontagem0912 || emBlocos2612) /* KINEO-FOLGA-NO-FIM-2612 — o filme de um clipe também tem velocidade agora */) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, tail_slow_seconds: segundosEmCameraLenta2612(source) /* KINEO-ORDEM-DO-FIM-2612 */, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
     }
     // KINEO-FILME15-PERFEITO-2610: production caption audit found blind 4-word
     // proportional fallbacks ending on connectors. Group canonical text before

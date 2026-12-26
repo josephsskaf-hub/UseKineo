@@ -1386,6 +1386,7 @@ export default function GenerateClient({
   const initialPrompt = searchParams.get('prompt') ?? searchParams.get('topic') ?? initialViralPrompt
   const requestedLanguage = searchParams.get('language')
   const initialLanguage: NarrationLanguage = narrationLanguage(requestedLanguage) ?? 'en' // KINEO-IDIOMAS-15
+  const inglesEscolhido2612 = searchParams.get('language_chosen') === '1' ? { language_chosen: true } : {} // KINEO-LINGUA-DA-IDEIA-2612 — sem isto, o roteiro nasce na língua da ideia
 
   const [prompt, setPrompt] = useState(initialPrompt)
 
@@ -8697,7 +8698,7 @@ export default function GenerateClient({
         // early-return que devolvia um esqueleto de 3 segundos INTACTO.
         body: JSON.stringify({
           topic: ideia,
-          language,
+          language, ...inglesEscolhido2612,
           targetSeconds: alvo.targetSeconds,
           forceAuthoring: true,
           ...(mode === 'cinematic_ai' ? writerVoiceFields(alvo.targetSeconds, ideia) : {}),
@@ -9472,7 +9473,7 @@ export default function GenerateClient({
           // isso ele dimensionava tudo a 2,3 pal/s e 60 s, e o portão do Kineo 1 recusava o roteiro recém-
           // nascido ("narração curta": 38 pessoas em 7 dias, 10 nunca fizeram filme).
           body: JSON.stringify({
-            topic: rawSource, language, targetSeconds: duracaoPedida,
+            topic: rawSource, language, ...inglesEscolhido2612, targetSeconds: duracaoPedida,
             engine: mode === 'fast' || mode === 'creator' ? 'fast' : quality,
             ...(mode === 'cinematic_ai' && aiEngine === 'seedance' && duracaoPedida === 15 && alvoAnalise === 15 &&
               (opts?.scriptModeOverride ?? scriptMode) === 'ai' && modoDoTextoNoCurto === null &&

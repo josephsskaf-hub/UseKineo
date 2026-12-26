@@ -453,6 +453,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setEscolhido(allowedEngine(saved.engine))
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
     setTexto(saved.text); setFormato(saved.aspect); setDuracao(Math.min(saved.duration, MAX_NEW_FILM_SECONDS)); setLingua(saved.language)
+    linguaTocada.current = saved.linguaEscolhida === true // KINEO-LINGUA-DA-IDEIA-2612 — a escolha volta com o rascunho
     setPalavraPorPalavra(saved.verbatim)
     if (saved.verbatim && !saved.dialogue) {
       const longo = medirRoteiro({ texto: saved.text, motor: allowedEngine(saved.engine), duracao: saved.duration, lingua: saved.language, opcoes: duracoesDoMotor(allowedEngine(saved.engine)) })
@@ -544,7 +545,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       const checkoutId = toPricing ? crypto.randomUUID() : undefined
       const saved = leaveFilmForLibrary(actor, {
         text: texto, camera, look: selectedLook, engine: motor, duration: duracao, aspect: formato,
-        language: lingua, verbatim: palavraPorPalavra,
+        language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
         dialogue: dialoguePreset && beforeDialogue ? {
           look: beforeDialogue.style?.chosen, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
           aspect: beforeDialogue.aspect, language: beforeDialogue.language,
@@ -590,7 +591,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   function signupFilmDraft(): { draft: GuestFilmDraft; fromHome: boolean } {
     const draft: GuestFilmDraft = {
       text: texto, ...(camera ? { camera } : {}), look: styleChoice?.chosen ?? entry?.look, engine: motor,
-      duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra,
+      duration: duracao, aspect: formato, language: lingua, ...(linguaTocada.current ? { linguaEscolhida: true as const } : {}), verbatim: palavraPorPalavra,
       ...(origem ? { origem } : {}), ...(sugerida !== null && !touched.current ? { sugerida } : {}),
       dialogue: dialoguePreset && beforeDialogue ? {
         look: beforeDialogue.style?.chosen ?? entry?.look, engine: beforeDialogue.engine, duration: beforeDialogue.duration,
@@ -599,14 +600,17 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     return { draft, fromHome: homeIdea.current }
   }
-  const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto', texto: t, motor: 'seedance' }).language
+  // KINEO-LINGUA-DA-IDEIA-2612 — inglês que a pessoa não escolheu (veio da página ou do rascunho) é só o padrão: vale a língua do texto. A fala dos personagens segue em inglês.
+  function escolherLingua(l: string) { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) }
+  const inglesPadrao = (l: string) => l === 'en' && !linguaTocada.current && !dialoguePreset && effectiveVoice !== 'characters'
+  const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto' && !inglesPadrao(escolhida), texto: t, motor: 'seedance' }).language
   // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de qualquer espera.
   function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number }): LimiteDoRoteiro | null {
     if (f.motor !== 'seedance' && f.motor !== 'hollywood') return null
     if (f.motor === 'hollywood' && (!moldura || !kling4 || kling4AoVivo(kling4))) return null // Kling 4.0 tem régua própria no servidor
     return limiteDoRoteiro({
       script: f.texto, engine: f.motor, duration: f.duracao, opcoes: f.opcoes, saldo,
-      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
+      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !inglesPadrao(f.lingua) && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
       custo: s => custoDoMotor(f.motor, s, false, regra) + (f.extra?.(s) ?? 0),
     })
   }
@@ -729,7 +733,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setAviso(null)
     enviado.current = { em: Date.now(), texto: t }
     // A língua que o link do episódio trouxe é um palpite: sem escolha da pessoa, vale a língua do texto.
-    const linguaDoPedido = origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset
+    const linguaDoPedido = (origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset) || inglesPadrao(lingua)
       ? linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua
     registrar('mrr_generate_clicked')
     void trackEvent('studio_simple_generate_clicked', { engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
@@ -749,7 +753,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
       void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
     }
-    router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
+    router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
   }
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
@@ -784,7 +788,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),
       ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(actor && lerOferta(proximo.temporada) ? { temporada: { conta: actor, oferta: proximo.temporada! } } : {}) } } : {}),
-      lingua, setLingua: l => { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
+      lingua, setLingua: escolherLingua,
       palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
 
@@ -842,7 +846,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
             <h2>Settings</h2>
             <div><span className="ksx-lab">Length</span><div className="ksx-opts">{opcoesDuracao.map((d) => <button key={d} type="button" className="ksx-opt" aria-pressed={duracao === d} onClick={() => setDuracao(d)}>{d} s</button>)}</div></div>
             <div><span className="ksx-lab">Format</span><div className="ksx-opts">{FORMATOS.map((f) => <button key={f} type="button" className="ksx-opt" aria-pressed={formato === f} onClick={() => setFormato(f)}>{f}</button>)}</div></div>
-            <div><label className="ksx-lab" htmlFor="ksx-lingua">Narration</label><select id="ksx-lingua" className="ksx-sel" value={lingua} onChange={(e) => setLingua(e.target.value)}><option value="auto">Same as my text</option>{NARRATION_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}</select></div>
+            <div><label className="ksx-lab" htmlFor="ksx-lingua">Narration</label><select id="ksx-lingua" className="ksx-sel" value={lingua} onChange={(e) => escolherLingua(e.target.value)}><option value="auto">Same as my text</option>{NARRATION_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}</select></div>
             <label className="ksx-check"><input type="checkbox" checked={palavraPorPalavra} onChange={(e) => setPalavraPorPalavra(e.target.checked)} />Narrate my text word for word</label>
             <div className="ksx-motor"><span>{(motor === 'seedance' && !temFilmeGratis && publicStandardShortFilmLabel(duracao, formato)) || (nomeMotor ? `Engine: ${nomeMotor}` : 'Engine: Auto')}</span><a href={maisOpcoes} data-kineo="studio-simple-more">More options</a></div>
             <button type="button" className="ksx-done" onClick={() => setFolha(false)}>Done</button>

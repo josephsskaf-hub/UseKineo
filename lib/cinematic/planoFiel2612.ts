@@ -17,7 +17,7 @@ const IDENTIDADES = [new RegExp('\\s*(?:Identity|Visible(?:, seen from behind)?)
 const COM_A_FOTO = /\s*Keep the face and outfit of [^.\n]*\./gu
 /** Parte do corpo é gente em cena; sombra, retrato de outro e coisa dela não são. */
 const PARTE_DO_CORPO = /(?<![\p{L}])(?:hands?|fingers?|fingertips?|fingertip|eyes|lips|face|palms?|fists?|arms?|shoulders?|bare feet)(?![\p{L}])/iu
-const NAO_E_GENTE = /(?<![\p{L}])(?:the\s+)?(?:shadows?|outlines?|footprints?|footsteps?|portraits?|statues?|voices?|names?|photos?\s+of\s+(?:an?|two|some)|(?:clock|watch)(?:es)?\s+(?:faces?|(?:with(?:out|\s+no)?\s+)?(?:\p{L}+\s+)?hands?)|hands?\s+of\s+(?:a|the)\s+(?:clock|watch))(?:\s+of\s+[^,.;]+)?/giu
+const NAO_E_GENTE = /(?<![\p{L}])(?:the\s+)?(?:shadows?|outlines?|footprints?|footsteps?|portraits?|statues?|voices?|names?|photos?\s+of\s+(?:an?|two|some)|(?:clock|watch)(?:es)?\s+(?:faces?|(?:with(?:out|\s+no)?\s+)?(?:\p{L}+\s+)?hands?)|hands?\s+of\s+(?:a|the)\s+(?:clock|watch))(?![\p{L}])(?:\s+of\s+[^,.;]+)?/giu // palavra inteira: "named Ali" não é "name"
 const NINGUEM_ALI = /,?\s*(?:with\s+)?(?:nobody|no\s*-?one|no\s+people|no\s+person)(?:\s+(?:is\s+)?(?:there|around|inside|in\s+sight|in\s+(?:the\s+)?(?:room|scene|frame|shot)))?(?=\s*(?:[,.;]|$))/giu
 
 /** O nome inteiro, nunca um pedaço: "Ana" não está em "Diana" nem em "bandana". */

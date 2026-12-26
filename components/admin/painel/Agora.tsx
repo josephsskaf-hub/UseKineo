@@ -31,11 +31,12 @@ function Pessoa({ p, em }: { p: PessoaAgora; em: number }) {
   </li>
 }
 
+const deQuem = (v: Omit<VisitanteAgora, 'sinal'>) => [v.pais, veioDe(v.origem), v.aparelho && `no ${v.aparelho}`].filter(Boolean).join(' · ')
 /** QUEM-E-2612 — quem olha sem ter cadastro: sem nome, só de onde é, de onde veio e a tela. */
 function Visitante({ v, em }: { v: VisitanteAgora; em: number }) {
   return <li className="pn-semcad">
     <i aria-hidden="true" />
-    <div>Visitante sem cadastro<small>{[v.pais, veioDe(v.origem), v.aparelho && `no ${v.aparelho}`].filter(Boolean).join(' · ')}</small></div>
+    <div>Visitante sem cadastro<small>{deQuem(v)}</small></div>
     <div><b>{v.tela ?? 'Outra página'}</b></div>
     <time>{haQuanto(v.sinal, em)}</time>
   </li>
@@ -74,7 +75,7 @@ export default function Agora({ q, publico, altura = 150 }: { q: Quadro; publico
     </div>
     <div>
       {(aqui.length > 0 || q.semConta.length > 0 || semCadastro.length > 0) && <ul className="pn-gente">
-        {q.semConta.map((p, i) => <li key={i} className={p.estado === 'voltou' ? 'pn-saiu' : cor(p)}><i aria-hidden="true" /><div>Visitante sem conta<small>{p.pais}</small></div><div><b>Pagamento</b><small>{pagamento(p, q.em)}</small></div><time /></li>)}
+        {q.semConta.map((p, i) => <li key={i} className={p.estado === 'voltou' ? 'pn-semcad' : cor(p)}><i aria-hidden="true" /><div>Visitante sem cadastro<small>{deQuem(p)}</small></div><div><b>{p.estado === 'voltou' ? p.tela ?? 'Fora do site' : 'Pagamento'}</b><small>{pagamento(p, q.em)}</small></div><time /></li>)}
         {aqui.map(p => <Pessoa key={p.id} p={p} em={q.em} />)}
         {semCadastro.map((v, i) => <Visitante key={'v' + i} v={v} em={q.em} />)}
       </ul>}

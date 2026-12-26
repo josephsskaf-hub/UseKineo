@@ -56,6 +56,7 @@ import { classicSceneRetryHoldRow } from '@/lib/classicSceneRetry' // KINEO-CENA
 import { authorizeCinematicTerminalFailures } from '@/lib/cinematic/claim' // KINEO-RETENTAR-CENA-1410
 import { cenasMortasParaOClaim, type CenaMortaPorIdade } from '@/lib/cinematic/staleSceneDeath' // KINEO-CENA-MORTA-MONTA-0311
 import { type FalhaDeCena } from '@/lib/cinematic/sceneRetryPolicy' // KINEO-RETENTAR-CENA-1410
+import { BLOCO_PERDIDO_EVENTO_2612, faltaBloco2612, saldoNoErro2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { recoverSceneFailures } from '@/lib/cinematic/sceneRecovery' // KINEO-CENA-RETRY-3010 [TRAVA 8.2 — pedido do fundador 30/10]
 import { finalizeSceneFailure } from '@/lib/cinematic/sceneFailureFinalizer'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -254,7 +255,7 @@ async function collectFinishedClips(
         const httpStatus = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : null
         console.warn(`[stranded] scene ${i + 1} result lookup unavailable (http=${httpStatus ?? 'none'})`)
         if (httpStatus === 400 || httpStatus === 422) {
-          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus })
+          rastro.falhas.push({ index: i, requestId: id, model, http: httpStatus, ...(saldoNoErro2612(e) ? { message: saldoNoErro2612(e) } : {}) /* KINEO-BLOCO-PERDIDO-2612 */ })
           dead++
         } else if (staleClaim) { dead++; rastro?.mortasPorIdade?.push({ index: i, requestId: id, model }) } // KINEO-CENA-MORTA-MONTA-0311
         else stillRunning++
@@ -966,13 +967,16 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       collected = { state: 'too_few', done: rastroDaColeta.prontas.length, total: requestIds.length,
         dead: requestIds.length - rastroDaColeta.prontas.length }
     }
+    // KINEO-BLOCO-PERDIDO-2612 — o filme em blocos não é montado com um bloco a menos: refaz uma vez (logo abaixo) ou devolve os créditos. Bloco ainda na fila continua esperando.
+    const blocoPerdido2612 = faltaBloco2612(sourceClaim.claim.response, rastroDaColeta.prontas.length, requestIds.length)
+    if (blocoPerdido2612 && collected.state === 'ready') collected = { state: 'too_few', done: rastroDaColeta.prontas.length, total: requestIds.length, dead: collected.dead }
     // One surviving fallback scene can fill the 15s timeline. Pending jobs still wait, and no fourth POST is allowed.
     if (frozenTrialFallback && !portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: a porta paga não monta 1 de 3 */ && collected.state === 'too_few' && rastroDaColeta.prontas.length > 0) {
       collected = { state: 'ready', clips: rastroDaColeta.prontas, dead: collected.dead }
     }
     if (collected.dead > 0) console.log(`[stranded] gen=${gen8} dead_scenes=${collected.dead} age=${Math.round(claimAgeMin)}min`)
     // KINEO-RETENTAR-CENA-1410 — cena terminada com erro retentável: refaz ANTES de decidir too_few (estorno) ou montar com N-1.
-    if (rastroDaColeta.falhas.length > 0 && (!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) && !paidAdvance) { // KINEO-RETENTAR-CENA-1410
+    if (rastroDaColeta.falhas.length > 0 && !(blocoPerdido2612 && (rastroDaColeta.mortasPorIdade?.length ?? 0) > 0) /* KINEO-BLOCO-PERDIDO-2612 — bloco morto por idade não é falha confirmada: o filme já não sai */ && (!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 2 */) && !paidAdvance) { // KINEO-RETENTAR-CENA-1410
       const retentativa = await retentarCenasDoFilme({ admin, secret, userId, genId, claimCreatedAt: claim.created_at, claimAgeMin, rastro: rastroDaColeta }) // KINEO-RETENTAR-CENA-1410
       if (retentativa.segurar) { results.push({ generation: gen8, outcome: `scene_retry_wait:${retentativa.reenviadas}/${requestIds.length}` }); continue } // KINEO-RETENTAR-CENA-1410
     } // KINEO-RETENTAR-CENA-1410
@@ -990,7 +994,8 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
       if ((!frozenTrialFallback || portaTardia0212 /* KINEO-FILME-15S-SEM-H3-0212 etapa 3: estorno do H3 direto */) && !paidAdvance) {
         const finalized = await finalizeSceneFailure({ db: admin, secret, userId, generationId: genId,
           ids: requestIds, models, allFailed: false, completed: rastroDaColeta.prontas,
-          failed: rastroDaColeta.falhas.map(f => ({ requestId: f.requestId, model: f.model })) })
+          failed: [...rastroDaColeta.falhas, ...(blocoPerdido2612 ? rastroDaColeta.mortasPorIdade ?? [] : []) /* KINEO-BLOCO-PERDIDO-2612 */].map(f => ({ requestId: f.requestId, model: f.model })) })
+        if (blocoPerdido2612 && finalized.closed) await writeServerEvent({ name: BLOCO_PERDIDO_EVENTO_2612, userId, path: '/api/cron/finish-stranded-renders', sessionId: genId, metadata: { generation_id: genId, prontos: collected.done, total: collected.total, devolvido: finalized.refunded } }) // KINEO-BLOCO-PERDIDO-2612
         results.push({ generation: gen8, outcome: finalized.closed ? `too_few_refunded:${collected.done}/${collected.total}` : 'scene_finalization_pending' })
         if (finalized.closed && finalized.refunded > 0) await writeServerEvent({ name: 'credits_refunded', userId,
           path: '/api/cron/finish-stranded-renders', sessionId: genId,
