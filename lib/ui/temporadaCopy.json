@@ -58,12 +58,12 @@
   "Someone in the cast already has this name.": "Alguien del reparto ya se llama así.",
   "Question at the end": "Pregunta al final",
   "Pick a ready story": "Elige una historia lista",
-  "Or write your own": "O escribe la tuya",
   "Play with sound": "Reproducir con sonido",
   "Mute": "Silenciar",
   "Reading it again, episode by episode…": "Releyéndola, episodio por episodio…",
   "This takes up to two minutes. You can leave and come back.": "Tarda hasta dos minutos. Puedes salir y volver.",
-  "You wrote a few in a row. Wait some minutes.": "Has escrito varias seguidas. Espera unos minutos."
+  "You wrote a few in a row. Wait some minutes.": "Has escrito varias seguidas. Espera unos minutos.",
+  "Write your own": "Escribe la tuya"
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -124,12 +124,12 @@
   "Someone in the cast already has this name.": "So heißt schon jemand in der Besetzung.",
   "Question at the end": "Frage am Ende",
   "Pick a ready story": "Wähle eine fertige Geschichte",
-  "Or write your own": "Oder schreib deine eigene",
   "Play with sound": "Mit Ton abspielen",
   "Mute": "Stummschalten",
   "Reading it again, episode by episode…": "Wird noch einmal gelesen, Folge für Folge…",
   "This takes up to two minutes. You can leave and come back.": "Das dauert bis zu zwei Minuten. Du kannst gehen und wiederkommen.",
-  "You wrote a few in a row. Wait some minutes.": "Das waren einige hintereinander. Warte ein paar Minuten."
+  "You wrote a few in a row. Wait some minutes.": "Das waren einige hintereinander. Warte ein paar Minuten.",
+  "Write your own": "Schreib deine eigene"
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -190,12 +190,12 @@
   "Someone in the cast already has this name.": "Un personnage porte déjà ce nom.",
   "Question at the end": "Question à la fin",
   "Pick a ready story": "Choisissez une histoire prête",
-  "Or write your own": "Ou écrivez la vôtre",
   "Play with sound": "Lire avec le son",
   "Mute": "Couper le son",
   "Reading it again, episode by episode…": "Relecture, épisode par épisode…",
   "This takes up to two minutes. You can leave and come back.": "Cela prend jusqu’à deux minutes. Vous pouvez partir et revenir.",
-  "You wrote a few in a row. Wait some minutes.": "Vous en avez écrit plusieurs d’affilée. Attendez quelques minutes."
+  "You wrote a few in a row. Wait some minutes.": "Vous en avez écrit plusieurs d’affilée. Attendez quelques minutes.",
+  "Write your own": "Écrivez la vôtre"
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -256,12 +256,12 @@
   "Someone in the cast already has this name.": "C’è già un personaggio con questo nome.",
   "Question at the end": "Domanda alla fine",
   "Pick a ready story": "Scegli una storia pronta",
-  "Or write your own": "O scrivi la tua",
   "Play with sound": "Riproduci con audio",
   "Mute": "Disattiva audio",
   "Reading it again, episode by episode…": "Rilettura, episodio per episodio…",
   "This takes up to two minutes. You can leave and come back.": "Ci vogliono fino a due minuti. Puoi uscire e tornare.",
-  "You wrote a few in a row. Wait some minutes.": "Ne hai scritte diverse di fila. Aspetta qualche minuto."
+  "You wrote a few in a row. Wait some minutes.": "Ne hai scritte diverse di fila. Aspetta qualche minuto.",
+  "Write your own": "Scrivi la tua"
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -322,12 +322,12 @@
   "Someone in the cast already has this name.": "Так уже зовут другого героя.",
   "Question at the end": "Вопрос в конце",
   "Pick a ready story": "Выберите готовую историю",
-  "Or write your own": "Или напишите свою",
   "Play with sound": "Включить со звуком",
   "Mute": "Выключить звук",
   "Reading it again, episode by episode…": "Перечитываем, серия за серией…",
   "This takes up to two minutes. You can leave and come back.": "Это займёт до двух минут. Можно уйти и вернуться.",
-  "You wrote a few in a row. Wait some minutes.": "Вы написали несколько подряд. Подождите пару минут."
+  "You wrote a few in a row. Wait some minutes.": "Вы написали несколько подряд. Подождите пару минут.",
+  "Write your own": "Напишите свою"
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -388,12 +388,12 @@
   "Someone in the cast already has this name.": "כבר יש דמות בשם הזה.",
   "Question at the end": "השאלה בסוף",
   "Pick a ready story": "בחרו סיפור מוכן",
-  "Or write your own": "או כתבו סיפור משלכם",
   "Play with sound": "הפעלה עם קול",
   "Mute": "השתקה",
   "Reading it again, episode by episode…": "קוראים שוב, פרק אחר פרק…",
   "This takes up to two minutes. You can leave and come back.": "זה לוקח עד שתי דקות. אפשר לצאת ולחזור.",
-  "You wrote a few in a row. Wait some minutes.": "כתבתם כמה ברצף. חכו כמה דקות."
+  "You wrote a few in a row. Wait some minutes.": "כתבתם כמה ברצף. חכו כמה דקות.",
+  "Write your own": "כתבו סיפור משלכם"
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -454,12 +454,12 @@
   "Someone in the cast already has this name.": "Iemand in de cast heet al zo.",
   "Question at the end": "Vraag aan het eind",
   "Pick a ready story": "Kies een kant-en-klaar verhaal",
-  "Or write your own": "Of schrijf je eigen verhaal",
   "Play with sound": "Afspelen met geluid",
   "Mute": "Geluid uit",
   "Reading it again, episode by episode…": "Nog eens lezen, aflevering voor aflevering…",
   "This takes up to two minutes. You can leave and come back.": "Dit duurt tot twee minuten. Je kunt weggaan en terugkomen.",
-  "You wrote a few in a row. Wait some minutes.": "Je schreef er een paar achter elkaar. Wacht een paar minuten."
+  "You wrote a few in a row. Wait some minutes.": "Je schreef er een paar achter elkaar. Wacht een paar minuten.",
+  "Write your own": "Schrijf je eigen verhaal"
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -520,11 +520,11 @@
   "Someone in the cast already has this name.": "Ktoś w obsadzie ma już to imię.",
   "Question at the end": "Pytanie na koniec",
   "Pick a ready story": "Wybierz gotową historię",
-  "Or write your own": "Albo napisz własną",
   "Play with sound": "Odtwórz z dźwiękiem",
   "Mute": "Wycisz",
   "Reading it again, episode by episode…": "Czytamy jeszcze raz, odcinek po odcinku…",
   "This takes up to two minutes. You can leave and come back.": "To potrwa do dwóch minut. Możesz wyjść i wrócić.",
-  "You wrote a few in a row. Wait some minutes.": "To już kilka z rzędu. Poczekaj parę minut."
+  "You wrote a few in a row. Wait some minutes.": "To już kilka z rzędu. Poczekaj parę minut.",
+  "Write your own": "Napisz własną"
  }
 }
