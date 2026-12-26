@@ -3,26 +3,56 @@
 import { validEditorFilmDraft, type GuestFilmDraft } from './publicEditor'
 
 const chave = 'kineo:script-part-2:v1'
+const chaveInteiro = 'kineo:own-full-text:v1'
 const prazo = 7 * 24 * 3600_000
+type Guardado = { parte1: string; draft: GuestFilmDraft }
+/** Uma gaveta por conta: duas contas no mesmo navegador não apagam o texto uma da outra. */
+const gaveta = (onde: string, owner: string) => onde + ':' + owner
+
+function gravar(onde: string, owner: string, parte1: string, draft: GuestFilmDraft): boolean {
+  // A vez diz qual é o mais recente: o relógio empata (dois no mesmo milissegundo) e pode voltar.
+  const vez = 1 + Math.max(0, ...registros(owner, onde).map(r => r.vez)), valor = JSON.stringify({ owner, parte1: parte1.trim(), draft, at: Date.now(), vez })
+  try {
+    localStorage.setItem(gaveta(onde, owner), valor)
+    return true
+  } catch { /* cheio ou fechado: o que já estava guardado continua como estava */ }
+  if (onde !== chaveInteiro) return false
+  // O texto inteiro ainda tenta a memória desta aba: a pessoa volta à caixa do Film e o encontra.
+  try { sessionStorage.setItem(gaveta(onde, owner), valor); return true } catch { return false }
+}
 
 export function guardarParte2(owner: string | null | undefined, parte1: string, draft: GuestFilmDraft): boolean {
   if (!owner || !parte1.trim() || !validEditorFilmDraft(draft)) return false
-  try {
-    localStorage.setItem(chave, JSON.stringify({ owner, parte1: parte1.trim(), draft, at: Date.now() }))
-    return true
-  } catch { return false }
+  return gravar(chave, owner, parte1, draft)
 }
 
-function ler(owner: string | null | undefined): { parte1: string; draft: GuestFilmDraft } | null {
-  if (!owner) return null
-  try {
-    const r = JSON.parse(localStorage.getItem(chave) ?? 'null')
-    if (r?.owner !== owner || typeof r.parte1 !== 'string' || !Number.isFinite(r.at) || r.at > Date.now() || Date.now() - r.at > prazo) return null
-    return validEditorFilmDraft(r.draft) && r.draft.text.trim() ? { parte1: r.parte1, draft: r.draft } : null
-  } catch { return null }
+// VOZ-DE-VERDADE-2512 — a pessoa filmou uma versão curta: o texto inteiro dela fica guardado do mesmo jeito, e a caixa vazia do Film o abre.
+// Se havia uma parte 2 presa a este texto, ela passa a acompanhar a versão que virou filme. false = alguma das duas coisas não foi guardada.
+export function guardarTextoInteiro(owner: string | null | undefined, versao: string, draft: GuestFilmDraft): boolean {
+  if (!owner || !versao.trim() || draft.text.trim() === versao.trim()) return false
+  // Primeiro o texto dela. Só com ele guardado a parte 2 muda de dono: falhou aqui, a parte 2 fica como estava, e a caixa do Film ainda a abre.
+  if (!validEditorFilmDraft(draft) || !gravar(chaveInteiro, owner, versao, draft)) return false
+  const segunda = parte2DoFilme(owner, draft.text)
+  return !segunda || guardarParte2(owner, versao, segunda)
 }
+
+type Registro = Guardado & { at: number; vez: number; apagar: () => void }
+/** Tudo o que esta conta tem guardado: a gaveta dela no navegador, a memória da aba e a gaveta única, de antes. */
+function registros(owner: string | null | undefined, onde: string): Registro[] {
+  if (!owner) return []
+  const achados: Registro[] = []
+  for (const [memoria, k] of [[() => localStorage, gaveta(onde, owner)], [() => sessionStorage, gaveta(onde, owner)], [() => localStorage, onde]] as const) try {
+    const caixa = memoria(), r = JSON.parse(caixa.getItem(k) ?? 'null')
+    if (r?.owner !== owner || typeof r.parte1 !== 'string' || !Number.isFinite(r.at) || r.at > Date.now() || Date.now() - r.at > prazo) continue
+    if (validEditorFilmDraft(r.draft) && r.draft.text.trim()) achados.push({ parte1: r.parte1, draft: r.draft, at: r.at, vez: Number.isFinite(r.vez) ? r.vez : 0, apagar: () => caixa.removeItem(k) })
+  } catch { /* gaveta fechada ou estragada: a próxima */ }
+  return achados
+}
+/** Vale o mais recente, onde quer que esteja. */
+const ler = (owner: string | null | undefined, onde = chave): Guardado | null => registros(owner, onde).sort((a, b) => b.vez - a.vez || b.at - a.at)[0] ?? null
 
 export const parte2Guardada = (owner: string | null | undefined) => ler(owner)?.draft ?? null
+export const textoInteiroGuardado = (owner: string | null | undefined) => ler(owner, chaveInteiro)?.draft ?? null
 
 /** A parte 2 só acompanha o filme que nasceu da parte 1. O pedido pode trazer a câmera depois do texto. */
 export function parte2DoFilme(owner: string | null | undefined, pedido: string | null | undefined): GuestFilmDraft | null {
@@ -30,9 +60,12 @@ export function parte2DoFilme(owner: string | null | undefined, pedido: string |
   return r && (pedido ?? '').trim().startsWith(r.parte1) ? r.draft : null
 }
 
-/** Some quando a pessoa manda gerar (ou apaga da caixa) o próprio texto da parte 2. */
+/** O Film pode acrescentar a câmera no fim do texto: é a única sobra que não faz dele outro texto. */
+const semCamera = (t: string) => t.trim().replace(/\s*\[camera:[^\]]*\]$/i, '').trim()
+
+/** Some quando a pessoa manda gerar (ou apaga da caixa) o próprio texto guardado: a parte 2 ou o texto inteiro. */
 export function esquecerParte2(owner: string | null | undefined, texto: string): void {
-  const r = ler(owner)
-  if (!r || !texto.trim().startsWith(r.draft.text.trim())) return
-  try { localStorage.removeItem(chave) } catch { /* sem armazenamento, nada foi guardado */ }
+  // Só o registro daquele texto: outro texto guardado na mesma conta continua lá, mesmo que um comece igual ao outro.
+  const limpo = semCamera(texto)
+  for (const onde of [chave, chaveInteiro]) for (const r of registros(owner, onde)) if (limpo === semCamera(r.draft.text)) try { r.apagar() } catch { /* sem armazenamento */ }
 }
