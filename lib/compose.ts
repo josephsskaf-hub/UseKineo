@@ -11,6 +11,7 @@ import { chaveDaReserva2212, chaveDaVozGemini2212, usaVozGemini2212, vozGemini22
 import { captionFontFor, DEFAULT_CAPTION_FONT, isRtlLanguage, textDirectionOf, type NarrationLanguage } from '@/lib/textLanguage' // KINEO-IDIOMAS-15-2026-09-17 // KINEO-LEGENDA-RTL-2710
 import { algarismosDaLegendaRtl, numeroPresoAPalavraRtl } from '@/lib/textLanguage' // KINEO-LEGENDA-NUMERO-RTL-0111
 import { planoDaNegacao, linhasDaLegenda, LEGENDA_NEGACAO_LINHAS, LEGENDA_NEGACAO_PALAVRAS } from '@/lib/legendaNegacao' // KINEO-LEGENDA-NEGACAO-0911
+import { semPiscada2512 } from '@/lib/legendaSemPiscada2512' // KINEO-LEGENDA-SEM-PISCADA-2512
 import { toFile } from 'openai'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import { buildCaptionSegments, pickHighlightWord, OPENAI_TTS_TIMEOUT_MS, OPENAI_WHISPER_TIMEOUT_MS, type CaptionSegment } from '@/lib/openai'
@@ -1456,6 +1457,11 @@ export function buildCaptionsFromWhisperWords(
       groups[g - 1] = ant.slice(0, ant.length - desce) // KINEO-LEGENDA-SEM-QUEBRA-1511
     } // KINEO-LEGENDA-SEM-QUEBRA-1511
   } // KINEO-LEGENDA-SEM-QUEBRA-1511
+  if (maxWords > 2) groups.splice(0, groups.length, ...semPiscada2512(groups, { // KINEO-LEGENDA-SEM-PISCADA-2512 — nenhum pedaço fica menos de 0,4 s na tela: junta-se ao vizinho da mesma frase
+    fim: captionWindowEnd, atraso: CAPTION_SYNC_OFFSET, maxPalavras: maxWords, cabe: (p) => pedacoDaNegacaoCabe(p.map((x) => x.word), p[0].start < LEGENDA_GANCHO_ATE_SEGUNDOS),
+    igual: (x, y) => normalizeCaptionWord(x) !== '' && normalizeCaptionWord(x) === normalizeCaptionWord(y), pausa: SENTENCE_GAP_SECONDS,
+    combina: (x, y) => { const t = (p: readonly WhisperWord[]) => joinNarrationTokens(p.map((w) => w.word)), a = t(x), b = t(y), j = t([...x, ...y]); return (j === `${a} ${b}` || j === a + b) && (textDirectionOf(a) ?? ACTIVE_CAPTION_RTL) === (textDirectionOf(b) ?? ACTIVE_CAPTION_RTL) },
+  }))
 
   for (let i = 0; i < groups.length; i++) {
     const chunk = groups[i]
