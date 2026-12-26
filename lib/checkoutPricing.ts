@@ -46,6 +46,8 @@ export function recreateCreditCostMoldePublico(id: string): number | null {
 }
 
 export const ONE_TIME_ITEM_USD_MINOR = { one_time_ad: 900, one_time_film35: 500 } as const // KINEO-COMPRA-AVULSA-2410 — founder-approved single-item prices; monthly plans unchanged.
+/** TEMPORADA-2612 — a temporada inteira, paga uma vez só, por número de episódios de 30 s (dono, 26/12 02:37: "aprovo opçao A"). 15 s e 60 s ainda não têm preço. */
+export const SEASON_PRICES_USD_MINOR = { 4: 2900, 8: 4900, 12: 6900 } as const
 export const ONE_TIME_ITEM_V1_AMOUNTS = { one_time_ad: { usd: 900, brl: 4490 }, one_time_film35: { usd: 500, brl: 2490 } } as const // KINEO-COMPRA-AVULSA-2410 — immutable receipt snapshot; future prices must never reprice a paid V1 session.
 
 export type CheckoutTier = 'starter' | 'basic' | 'pro'
