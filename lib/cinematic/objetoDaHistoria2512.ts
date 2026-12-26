@@ -113,7 +113,7 @@ function pecaContradiz(visual: string, texto: string, n: string): boolean {
     if (!peca || (i && DO_CORPO.test(peca))) return false
     const raiz = (x: string) => x.replace(/(?<=[sxzh])es$|(?<=[^s])s$/, ''), nomes = (PECA_TAMBEM.find((g) => g.includes(raiz(peca))) ?? [raiz(peca)]).map(escapa).join('|')
     const dela = `[\\p{L}-]*(?:${nomes})(?:e?s)?(?![\\p{L}\\p{N}-])(?!\\s+(?:rack|holder|box|shop|store|stand|case|cabinet|drawer|hook|chain|ring|maker|shelf|race|show)(?![\\p{L}]))`
-    const dizem = [...[...texto.matchAll(new RegExp(`((?:[\\p{L}-]+\\s+){1,3})${dela}`, 'giu'))].map((m) => m[1].split(CORTA).pop() ?? ''), ...[...texto.matchAll(new RegExp(`${dela}(?:\\s+of\\s+(?:the|his|her|their|its|an?)\\s+[\\p{L}-]+)?\\s+(?:is|was|are|were)\\s+(?:made\\s+of\\s+)?((?:[\\p{L}-]+\\s*){1,3})`, 'giu'))].map((m) => m[1].split(CORTA)[0])]
+    const dizem = [...[...texto.matchAll(new RegExp(`((?:[\\p{L}-]+\\s+){1,3})${dela}`, 'giu'))].map((m) => m[1].split(CORTA).pop() ?? ''), ...[...texto.matchAll(new RegExp(`${dela}(?:\\s+of\\s+(?:the|his|her|their|its|an?)\\s+[\\p{L}-]+)?\\s+(?:(?:is|was|are|were)\\s+(?:made\\s+(?:of|from|in)\\s+)?|(?:made|cut|sewn|carved|built)\\s+(?:of|from|in|out\\s+of)\\s+|in\\s+)((?:[\\p{L}-]+\\s*){1,3})`, 'giu'))].map((m) => m[1].split(CORTA)[0])]
     const daFicha = cores(p), feito = materiais(p)
     return dizem.some((d) => { const c = cores(d), m = i && SO_A_COR.test(peca) ? [] : materiais(d); return (daFicha.length > 0 && c.length > 0 && !c.some((x) => daFicha.includes(x))) || (feito.length > 0 && m.length > 0 && !m.some((x) => feito.some((y) => mesmoMaterial(x, y)))) })
   })
@@ -181,13 +181,15 @@ const OUTRO_VEICULO = /\b(?:planes?|airplanes?|aircraft|helicopters?|balloons?|a
 function usando(l: string, o: ObjetoDaHistoria2512): boolean {
   const guia = INSTRUMENTO.test(o.nome) ? GUIA + TOCA : GUIA, formas = formasDe(o.nome, o.visual, o.palavras), alvo = formas.map(escapa).join('|'), tem = (re: string, f = 'iu') => new RegExp(re, f).test(l), fim = '(?![\\p{L}\\p{N}-])'
   if (tem(`(?<![\\p{L}])(?:${guia})${AO_LADO}(?:${alvo})${fim}`)) return true
-  if (tem(`(?<![\\p{L}])(?:sits?|sitting|seated|sat|climb(?:s|ed|ing)?|stand(?:s|ing)?|stood)\\s+(?:(?:in|into|on|onto|at|inside|astride)${AO_LADO}(?:${alvo}|${COMANDO})|behind${AO_LADO}(?:${COMANDO}))${fim}`)) return true
-  if (tem(`(?<![\\p{L}])(?:in|inside)\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+)?(?:cockpit|cab)${fim}|(?<![\\p{L}])(?:pulls?|pushes|grips?|works?)\\s+(?:the|his|her|its|both)\\s+(?:[\\p{L}-]+\\s+)?(?:throttle|wheel|oars?|controls|handlebars|reins|pedals)${fim}`)) return true
+  // o comando (cabine, volante) é deste objeto quando a cena não mostra outro veículo, ou quando ela diz de quem ele é
+  const outro = [...l.matchAll(OUTRO_VEICULO)].some((m) => !formas.some((f) => m[0].toLowerCase().replace(/s$/, '').endsWith(f.replace(/s$/, '')))), comando = `(?:${COMANDO})${fim}${outro ? `\\s+of\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+){0,3}?[\\p{L}-]*(?:${alvo})${fim}` : ''}`
+  if (tem(`(?<![\\p{L}])(?:sits?|sitting|seated|sat|climb(?:s|ed|ing)?|stand(?:s|ing)?|stood)\\s+(?:(?:in|into|on|onto|at|inside|astride)${AO_LADO}(?:(?:${alvo})${fim}|${comando})|behind${AO_LADO}${comando})`)) return true
+  if (tem(`(?<![\\p{L}])(?:in|inside)\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+)?(?=cockpit|cab)${comando}|(?<![\\p{L}])(?:pulls?|pushes|grips?|works?)\\s+(?:the|his|her|its|both)\\s+(?:[\\p{L}-]+\\s+)?(?=throttle|wheel|oar|controls|handlebars|reins|pedals)${comando}`)) return true
   if (tem(`(?<![\\p{L}])(?:${alvo})\\s+(?:[\\p{L}]+ly\\s+)?(?:takes?\\s+off|took\\s+off|lifts?\\s+off|fl(?:ies|ew|ying)|climbs|races|racing|speeds|glid(?:es|ing)|sails|driv(?:es|ing))${fim}`)) return true
   // sem dizer o quê ("She flies low over the ice"): vale para uma pessoa, e só se a cena não mostra outro veículo
-  return tem(`(?<![\\p{L}])(?:[Hh]e|[Ss]he|[Tt]hey|[Tt]he (?:pilot|driver|rider|captain|sailor|cyclist)|(?!(?:The|An?|His|Her|Its|Their)(?![\\p{L}]))[A-Z][\\p{L}]+)\\s+(?:[\\p{L}]+ly\\s+)?(?:${guia}|takes?\\s+off|took\\s+off)${fim}`, 'u') && ![...l.matchAll(OUTRO_VEICULO)].some((m) => !formas.some((f) => m[0].toLowerCase().replace(/s$/, '').endsWith(f.replace(/s$/, ''))))
+  return tem(`(?<![\\p{L}])(?:[Hh]e|[Ss]he|[Tt]hey|[Tt]he (?:pilot|driver|rider|captain|sailor|cyclist)|(?!(?:The|An?|His|Her|Its|Their)(?![\\p{L}]))[A-Z][\\p{L}]+)\\s+(?:[\\p{L}]+ly\\s+)?(?:${guia}|takes?\\s+off|took\\s+off)${fim}`, 'u') && !outro
 }
-const NINGUEM = /\b(?:not|never|nor|neither|refuses?|empty|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b|n['’]t\b/i
+const NINGUEM = /\b(?:not|never|nor|neither|refuses?|empty|vacant|unoccupied|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b|n['’]t\b/i
 const emUso = (cenas: string, o: ObjetoDaHistoria2512): boolean => cenas.split('\n').some((l) => !NINGUEM.test(l) && usando(l, o))
 /** A cena mostra o objeto: cita o nome ou a parte dele, não diz que ele falta e não é uma das que a leitura deixou de fora. */
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !o.fora.some((p) => limpa(texto).includes(p))
