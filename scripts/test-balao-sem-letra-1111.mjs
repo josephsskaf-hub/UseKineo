@@ -71,7 +71,7 @@ const MUT = [
   ['M2 o balão que mostra riso fica', { [SUP]: sup.replace('.replace(BALAO_DE_TEXTO_RE, (_m, balao: string) => `${balao} filled with drawn stars, hearts and swirls`)', '') }],
   ['M3 a frase repete no plano que já a tem', { [SUP]: sup.replace('const faltam = todas.filter((f) => !corpo.toLowerCase().includes(f.toLowerCase()))', 'const faltam = todas') }],
   ['M4 sem o teto', { [SUP]: sup.replace('if (Array.from(novo).length <= teto) return novo', 'return novo') }],
-  ['M5 a rota não aplica', { [ROTA]: rota.replace('prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }', 'prompts: r.prompts }') }],
+  ['M5 a rota não aplica', { [ROTA]: rota.replace('prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }', 'prompts: r.prompts }').replace("prompts: r.prompts.map((p) => (typeof embalagem2612 === 'function' ? embalagem2612(comSuperficieNoPlano(p), KLING4_PROMPT_MAX) : comSuperficieNoPlano(p))) }", 'prompts: r.prompts }') }],
 ]
 for (const [nome, over] of MUT) {
   const [k, v] = Object.entries(over)[0]
