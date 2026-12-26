@@ -7,7 +7,7 @@ import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
 import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerEscolhas, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
-import { guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
+import { aoMudarNoutraAba, guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
 import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
 import textos from '@/lib/ui/temporadaCopy.json'
@@ -55,12 +55,13 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const [nascendo, setNascendo] = useState<Nascendo | null>(null)
   const [etapa, setEtapa] = useState<string | null>(null)
   const [numero, setNumero] = useState<string | null>(null)
+  const [origem, setOrigem] = useState<string | null>(null)
   const [quantos, setQuantos] = useState<number>(ESCOLHAS_PADRAO.episodios)
-  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false), acompanhando = useRef(0)
+  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false), acompanhando = useRef(0), seguindo = useRef<string | null>(null)
 
   useEffect(() => {
     const r = rascunhoGuardado(conta), noCampo = caixa.current?.value ?? ''
-    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas) } else if (noCampo) setIdeia(noCampo)
+    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas.episodios) } else if (noCampo) setIdeia(noCampo)
     setPronto(true)
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
     // Outro navegador, ou o rascunho daqui se perdeu: o servidor ainda tem a última.
@@ -70,9 +71,14 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
       const e2 = lerEscolhas(d.escolhas)
       if (!caixa.current?.value.trim()) setIdeia(d.ideia ?? '')
       setE(e2); linguaTocada.current = true
-      if (d.estado === 'writing') void acompanhar(d.rascunho, e2); else receber(d, e2)
+      if (d.estado === 'writing') void acompanhar(d.rascunho, e2.episodios); else receber(d, d.rascunho)
     })()
-    return () => { acompanhando.current++; pedido.current?.abort() }
+    // Duas abas da mesma conta mostram a mesma temporada: o que ela muda numa aparece na outra, e nenhuma grava por cima da outra.
+    const surdo = aoMudarNoutraAba(conta, r2 => {
+      if (r2.escrevendo && conta && r2.escrevendo !== seguindo.current) { void acompanhar(r2.escrevendo, r2.escolhas.episodios); return }
+      if (r2.temporada) { setTemporada(r2.temporada); setFeitaCom(r2.feitaCom); setOrigem(r2.origem ?? null) }
+    })
+    return () => { surdo(); acompanhando.current++; pedido.current?.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a conta muda: acompanhar e receber não dependem do que está na tela
   }, [conta])
   useEffect(() => {
@@ -82,7 +88,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   }, [conta])
   // Sem escolha dela, a temporada nasce na língua da tela.
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
-  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero })) }, [pronto, conta, ideia, e, temporada, feitaCom, numero])
+  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem })) }, [pronto, conta, ideia, e, temporada, feitaCom, numero, origem])
 
   const mudar = (m: Partial<Escolhas>) => setE(x => { const n = { ...x, ...m }; return podeFalar(n.lingua) ? n : { ...n, voz: 'narrador' } })
   async function escrever() {
@@ -101,7 +107,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
     try {
       const res = await fetch('/api/temporada', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia: texto, escolhas: desta }) })
       const d = await res.json().catch(() => null) as { rascunho?: unknown; reason?: string } | null
-      if (res.ok && typeof d?.rascunho === 'string') { if (vez === acompanhando.current) void acompanhar(d.rascunho, desta); return }
+      if (res.ok && typeof d?.rascunho === 'string') { if (vez === acompanhando.current) void acompanhar(d.rascunho, desta.episodios); return }
       falha = ERROS[d?.reason ?? ''] ?? NAO_DEU
     } catch { /* fora do ar ou demorou: a frase de sempre */ } finally { clearTimeout(relogio) }
     if (vez === acompanhando.current) { setPasso('escolha'); setErro(falha) }
@@ -109,28 +115,35 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   async function olhar(id: string | null): Promise<Lido | null> {
     try { const r = await fetch('/api/temporada' + (id ? '?id=' + id : ''), { cache: 'no-store' }); return r.ok ? await r.json() as Lido : r.status === 404 ? { rascunho: null } : null } catch { return null }
   }
-  function receber(d: Lido, desta: Escolhas): boolean {
+  function receber(d: Lido, id: string): boolean {
+    // Outra aba já recebeu esta mesma temporada, e a pessoa pode ter mudado alguma coisa: vale a dela.
+    const daqui = rascunhoGuardado(conta)
+    if (daqui?.temporada && daqui.origem === id) { setTemporada(daqui.temporada); setFeitaCom(daqui.feitaCom); setOrigem(id); return true }
     const nova = lerTemporada(d.temporada)
     if (!nova) return false
-    setTemporada(nova); setFeitaCom(desta); setSoltos(Object.fromEntries((d.avisos ?? []).flatMap(a => a.detalhe ? [[a.episodio, a.detalhe]] : [])))
+    // As escolhas são as do pedido, que o servidor guardou: a pessoa pode ter mexido nos botões enquanto esperava.
+    setTemporada(nova); setFeitaCom(lerEscolhas(d.escolhas)); setOrigem(id); setSoltos(Object.fromEntries((d.avisos ?? []).flatMap(a => a.detalhe ? [[a.episodio, a.detalhe]] : [])))
     return true
   }
   /** Lê o que o servidor já escreveu, até acabar. Uma vez por tela: outro pedido, ou outra conta, encerra este. */
-  async function acompanhar(id: string, desta: Escolhas) {
+  async function acompanhar(id: string, episodios: number) {
     const vez = ++acompanhando.current, comecou = Date.now()
-    setNumero(id); setPasso('escreve'); setQuantos(desta.episodios)
-    let falha: string | null = NAO_DEU
+    seguindo.current = id
+    setNumero(id); setPasso('escreve'); setQuantos(episodios)
+    let falha: string | null = NAO_DEU, feita: Escolhas | null = null
     while (Date.now() - comecou < DESISTE_MS) {
       const d = await olhar(id)
       if (vez !== acompanhando.current) return
       // Sem resposta uma vez não é o fim: a escrita continua no servidor.
-      if (d && d.estado !== 'writing') { falha = d.estado === 'ready' && receber(d, desta) ? null : ERROS[d.reason ?? ''] ?? NAO_DEU; break }
+      if (d?.escolhas) { feita = lerEscolhas(d.escolhas); setQuantos(feita.episodios) }
+      if (d && d.estado !== 'writing') { falha = d.estado === 'ready' && receber(d, id) ? null : ERROS[d.reason ?? ''] ?? NAO_DEU; break }
       if (d) { const n = lerNascendo(d.nascendo); if (n) setNascendo(n); setEtapa(d.etapa ?? null) }
       await new Promise(ok => setTimeout(ok, OLHA_MS))
       if (vez !== acompanhando.current) return
     }
+    seguindo.current = null
     setNumero(null); setPasso('escolha'); setNascendo(null); setErro(falha)
-    void trackEvent('season_written_shown', { ok: falha === null, ms: Date.now() - comecou, episodes: desta.episodios, look: desta.visual, story: desta.historia, language: desta.lingua })
+    void trackEvent('season_written_shown', { ok: falha === null, ms: Date.now() - comecou, episodes: feita?.episodios ?? episodios, look: feita?.visual, story: feita?.historia, language: feita?.lingua })
   }
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })

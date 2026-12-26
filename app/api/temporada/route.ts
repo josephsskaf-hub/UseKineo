@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     db, modelo: modeloDaTemporada(parada.signal), parar: () => parada.abort(),
     passa: async (texto, lingua) => !decideSexualContentRefusal(texto).refuse && await crivo(conta, texto, lingua),
     // Só números e escolhas: o texto da pessoa e a história nunca entram no evento.
-    contar: (r, pode) => writeServerEvent({ name: 'season_bible_written', userId: conta, path: '/api/temporada', metadata: { ok: r.ok && pode, ...escolhas, readings: r.relato.leituras, writer: r.relato.quem, writer_failures: r.relato.falhas, repair: r.relato.conserto, still_episodes: r.relato.parados,
+    contar: (r, pode, guardou) => writeServerEvent({ name: 'season_bible_written', userId: conta, path: '/api/temporada', metadata: { ok: r.ok && pode && guardou, saved: guardou, ...escolhas, readings: r.relato.leituras, writer: r.relato.quem, writer_failures: r.relato.falhas, repair: r.relato.conserto, still_episodes: r.relato.parados,
       rewritten: r.relato.reescritos, measured: medir !== null, first_ms: r.relato.ms_do_primeiro, writer_ms: r.relato.ms_do_escritor, problems_before: r.relato.antes, problems_after: r.relato.depois, cast: r.ok ? r.temporada.elenco.length : null, ms: Date.now() - inicio } }),
   })
   // Fora da Vercel não há "depois da resposta": o servidor local continua vivo, e a escrita corre solta.
