@@ -1,0 +1,3 @@
+execucao 51944483293
+== test-temporada-compra-banco-2612.mjs
+VERMELHO
