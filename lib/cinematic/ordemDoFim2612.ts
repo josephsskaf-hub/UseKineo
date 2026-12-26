@@ -52,3 +52,9 @@ export function pecasDoTrecho2612(t: { time: number; duration: number; trimStart
   if (normal < 0.05) return [{ ...t, velocidade: VELOCIDADE_DA_CAUDA_2612 }]
   return [{ ...t, duration: r3(normal + OVERLAP), velocidade }, { time: r3(t.time + normal), duration: r3(t.duration - normal), trimStart: r3(t.trimStart + normal * velocidade), velocidade: VELOCIDADE_DA_CAUDA_2612 }]
 }
+
+/** O zoom do bloco partido em duas peças é um movimento só: cada peça faz a sua parte do caminho de 100 a 108 % (ou de volta), e a segunda começa onde a primeira está naquele instante. */
+export function escalasDaPeca2612(p: { time: number; duration: number }, inicio: number, duracao: number, aproxima: boolean): [number, number] {
+  const em = (t: number) => { const x = Math.max(0, Math.min(1, (t - inicio) / duracao)) * 8; return Math.round((aproxima ? 100 + x : 108 - x) * 100) / 100 }
+  return [em(p.time), em(p.time + p.duration)]
+}

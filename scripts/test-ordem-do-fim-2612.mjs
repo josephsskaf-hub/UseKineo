@@ -19,6 +19,9 @@ function inteiro(C, clips, voz, nome) {
   assert.ok(fim >= s.duration - 0.001 && cl.every((e, i) => i === 0 || (e.time > cl[i - 1].time && e.time <= cl[i - 1].time + cl[i - 1].duration + 0.001)), nome + ': imagem sem buraco')
   for (const e of cl) { const k = clips[+/b(\d)/.exec(e.source)[1]]; assert.ok(e.trim_start + e.duration * v(e) <= k + 0.05, `${nome}: nenhum quadro além do arquivo (${e.trim_start + e.duration * v(e)} de ${k})`); assert.ok(v(e) >= 0.5, nome) }
   assert.deepEqual([...new Set(cl.map((e) => e.source))], puro(clips.map((_, i) => `https://cdn.example/b${i}.mp4`)), nome + ': cada bloco na ordem, nenhum volta')
+  // o zoom: cada bloco vai num sentido só; na emenda a segunda peça começa na escala em que a primeira está
+  const esc = (e) => { const a2 = e.animations.find((x) => x.type === 'scale'); return [parseFloat(a2.start_scale), parseFloat(a2.end_scale), a2.easing] }
+  clips.forEach((_, b) => { const ps = cl.filter((e) => e.source.endsWith(`b${b}.mp4`)), sobe = b % 2 === 0; assert.equal(esc(ps[0])[0], sobe ? 100 : 108, nome); assert.equal(esc(ps.at(-1))[1], sobe ? 108 : 100, nome); if (ps.length === 2) { const [x, y] = ps.map(esc), na = x[0] + ((x[1] - x[0]) * (ps[1].time - ps[0].time)) / ps[0].duration; assert.ok(Math.abs(y[0] - na) < 0.03, `${nome}: salto de escala na emenda (${na} para ${y[0]})`); assert.ok(sobe ? y[1] > y[0] : y[1] < y[0], nome + ': o zoom não volta'); assert.equal(x[2], 'linear'); assert.equal(y[2], 'linear') } })
   // a emenda dentro do bloco continua do mesmo quadro
   cl.forEach((e, i) => { const p = cl[i - 1]; if (p && p.source === e.source) assert.ok(Math.abs(e.trim_start - (p.trim_start + (e.time - p.time) * v(p))) < 0.01, nome + ': a câmera lenta segue do quadro certo') })
   return { s, cl }
@@ -86,6 +89,7 @@ for (const t of ['const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912(
 const MUTANTES = [
   muda(MOD, "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'", "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'off'"), muda(MOD, 'VOZ_CONFORTO_2612 = 1.15', 'VOZ_CONFORTO_2612 = 1.25'), muda(MOD, 'IMAGEM_MIN_2612 = 0.8', 'IMAGEM_MIN_2612 = 0.95'), muda(MOD, 'CAUDA_LENTA_MAX_2612 = 2.5', 'CAUDA_LENTA_MAX_2612 = 8'), muda(MOD, 'Math.max(VOZ_CONFORTO_2612, comCauda)', 'so'),
   muda(MOD, 'trimStart: r3(t.trimStart + normal * velocidade)', 'trimStart: r3(t.trimStart + normal)'), muda(MOD, '(t.duration * velocidade - resta) / (velocidade - VELOCIDADE_DA_CAUDA_2612)', '(t.duration * velocidade - resta)'),
+  muda(MOD, 'aproxima ? 100 + x : 108 - x', 'aproxima ? 108 - x : 100 + x'), muda(MOD, 'return [em(p.time), em(p.time + p.duration)]', 'return aproxima ? [100, 108] : [108, 100]'), muda(COMPOSE, "easing: trecho.escalas ? 'linear' : 'ease-out'", "easing: 'ease-out'"),
   muda(LENTA, 'deUmaVez >= VELOCIDADE_MINIMA_2412 - 0.01 || ', ''), muda(LENTA, ' || alvo - cobre > maximo) {', ') {'), muda(LENTA, 'args.caudaLenta === true && cobre < alvo', 'false'), muda(COMPOSE, "const arquivos2612 = clipSeconds", 'const arquivos2612 = null as number[] | null'),
 ]
 const vivos = []

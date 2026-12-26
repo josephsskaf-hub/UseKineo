@@ -31,7 +31,7 @@ import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { duracaoUtilFilmagemOmni0612, limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
-import { ORDEM_DO_FIM_2612, pecasDoTrecho2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
+import { ORDEM_DO_FIM_2612, escalasDaPeca2612, pecasDoTrecho2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
 import { totalComFolga2612, velocidadeDoClipe2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
@@ -3025,12 +3025,12 @@ export function buildCreatomateSource({
       naoReciclar: fimOmniMultiBloco0612.naoReciclar, // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
     })
     // KINEO-ORDEM-DO-FIM-2612 — o trecho que dura mais que o arquivo vira duas peças: a segunda, no fim, em câmera lenta. Fora disso, a mesma peça de sempre.
-    const pecas2612 = trechos.flatMap((trecho) => {
-      const inteiro = { ...trecho, duration: round3(trecho.len + CLIP_GAP_OVERLAP), velocidade: imagemLenta2412?.velocidade ?? 1 }
-      return imagemLenta2412 && ORDEM_DO_FIM_2612 === 'public' && arquivos2612 ? pecasDoTrecho2612({ time: trecho.time, duration: inteiro.duration, trimStart: trecho.trimStart }, arquivos2612[trecho.clip], imagemLenta2412.velocidade).map((p) => ({ ...inteiro, ...p })) : [inteiro]
+    const pecas2612 = trechos.flatMap((trecho, bloco) => {
+      const inteiro = { ...trecho, duration: round3(trecho.len + CLIP_GAP_OVERLAP), velocidade: imagemLenta2412?.velocidade ?? 1, bloco, escalas: null as [number, number] | null }
+      return imagemLenta2412 && ORDEM_DO_FIM_2612 === 'public' && arquivos2612 ? pecasDoTrecho2612({ time: trecho.time, duration: inteiro.duration, trimStart: trecho.trimStart }, arquivos2612[trecho.clip], imagemLenta2412.velocidade).map((p, _i, todas) => ({ ...inteiro, ...p, escalas: todas.length > 1 ? escalasDaPeca2612(p, trecho.time, inteiro.duration, bloco % 2 === 0) : null })) : [inteiro]
     })
-    pecas2612.forEach((trecho, k) => {
-      const zoomIn = k % 2 === 0
+    pecas2612.forEach((trecho) => {
+      const zoomIn = trecho.bloco % 2 === 0
       elements.push({
         type: 'video',
         track: 2,
@@ -3050,9 +3050,9 @@ export function buildCreatomateSource({
           {
             type: 'scale',
             fade: false,
-            start_scale: zoomIn ? '100%' : '108%',
-            end_scale: zoomIn ? '108%' : '100%',
-            easing: 'ease-out',
+            start_scale: trecho.escalas ? `${trecho.escalas[0]}%` : zoomIn ? '100%' : '108%',
+            end_scale: trecho.escalas ? `${trecho.escalas[1]}%` : zoomIn ? '108%' : '100%',
+            easing: trecho.escalas ? 'linear' : 'ease-out', // KINEO-ORDEM-DO-FIM-2612 — bloco em duas peças: um movimento só, sem salto nem volta na emenda
           },
         ],
       })
