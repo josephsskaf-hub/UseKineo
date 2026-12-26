@@ -88,7 +88,7 @@ import { AFFILIATE_COMMISSION_PCT } from '@/lib/affiliateCommission'
 import { VIEWS_OFFER_RULE } from '@/lib/affiliateViewsOffer' // KINEO-AFILIADO-VIEWS-0911
 import { AGENCIES_PAGE_PATH, AGENCY_OFFER } from '@/lib/growth/agencyProgram' // KINEO-AGENCIAS-2026-10-13
 import { ENGINE_PAUSE, PAUSED_ON_OFFER_KEYS, KINEO1_PUBLIC } from '@/lib/engineLaunch'
-import { creditCostForDuration, REGRA_DA_VITRINE, TIER_CREDITS, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditCostForDuration, DIA_DA_VIRADA, REGRA_DA_VITRINE, TIER_CREDITS, TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-CREDITO-VITRINE-2612
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
 import { trafego2310FilmIntro, trafego2310CartoonOffer } from '@/lib/seo/trafego2310' // KINEO-TRAFEGO-2310
@@ -131,7 +131,7 @@ const REFERRAL_MAX_REWARDED_FRIENDS = 20 // fonte: app/api/referral/qualify/rout
 const AFFILIATE_FIRST_TOUCH_DAYS = 90 // fonte: app/a/[code]/route.ts:13 (COOKIE_MAX_AGE)
 // KINEO-CREDITO-VITRINE-2612 — a linha do histórico que explica a conta nova do crédito. Só sai quando ela vale; antes disso o arquivo é o de sempre.
 const CREDIT_PER_SECOND_RELEASE = REGRA_DA_VITRINE === 'segundo'
-  ? `- 2027-01-01: for new accounts and new purchases, a Standard film costs one credit per second (15 s = ${creditCostForDuration('cinematic_ai', true, 15)}, 30 s = ${creditCostForDuration('cinematic_ai', true, 30)}, 60 s = ${creditCostForDuration('cinematic_ai', true, 60)}). Starter includes ${TIER_CREDITS.starter} credits a month, and the free trial is ${TRIAL_CREDITS_SHOWN} credits for the same free ${TRIAL_FREE_FILM_SECONDS}-second film. Plan prices did not change; existing subscribers keep the monthly credits and film costs they signed up with.\n`
+  ? `- ${DIA_DA_VIRADA}: for new accounts and new purchases, a Standard film costs one credit per second (15 s = ${creditCostForDuration('cinematic_ai', true, 15)}, 30 s = ${creditCostForDuration('cinematic_ai', true, 30)}, 60 s = ${creditCostForDuration('cinematic_ai', true, 60)}). Starter includes ${TIER_CREDITS.starter} credits a month, and the free trial is ${TRIAL_CREDITS_SHOWN} credits for the same free ${TRIAL_FREE_FILM_SECONDS}-second film. Plan prices did not change; existing subscribers keep the monthly credits and film costs they signed up with.\n`
   : ''
 
 function planLine(plan: (typeof PLAN_FACTS)[number]): string {

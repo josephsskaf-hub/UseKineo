@@ -286,7 +286,7 @@ console.log('== S4: kineoFacts / llms.txt / openapi / models-pricing / pricing =
 const kf = rd('lib/kineoFacts.ts')
 // KINEO-FILME-GRATIS-15S-2026-09-29 — reancorado com motivo: a oferta vigente nasceu em 29/09 (o trial de 10 cr passou a pagar o Seedance de 15 s e a cota
 // semanal deixou de ser anunciada); a data velha de 17/09 e a de 07/08 continuam proibidas.
-checa("OFFER_EFFECTIVE_ISO = '2026-09-29' e HUMAN = 'September 29, 2026' (filme grátis = Seedance 1.5 de 15 s)", kf.includes("const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29')") && kf.includes("const OFFER_EFFECTIVE_HUMAN = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(`${OFFER_EFFECTIVE_ISO}T12:00:00Z`))") && !kf.includes("OFFER_EFFECTIVE_ISO = '2026-08-07'") && !/OFFER_EFFECTIVE_ISO = (dataDoPreco\()?'2026-09-17'/.test(kf)) // KINEO-CREDITO-VITRINE-2612 — a data muda com o crédito do teste em 01/01/2027
+checa("OFFER_EFFECTIVE_ISO = '2026-09-29' e HUMAN = 'September 29, 2026' (filme grátis = Seedance 1.5 de 15 s)", kf.includes("const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29')") && kf.includes('const OFFER_EFFECTIVE_HUMAN = dataPorExtenso(OFFER_EFFECTIVE_ISO)') && !kf.includes("OFFER_EFFECTIVE_ISO = '2026-08-07'") && !/OFFER_EFFECTIVE_ISO = (dataDoPreco\()?'2026-09-17'/.test(kf)) // KINEO-CREDITO-VITRINE-2612 — a data muda com o crédito do teste em 01/01/2027
 checa('a fonte da data nova está no comentário (KINEO-TRIAL-10 e KINEO-COTA-SEMANAL)', /KINEO-TRIAL-10-\s*2026-09-16/.test(kf) && /KINEO-COTA-SEMANAL-2026-09-17/.test(kf))
 const k3Ini = kf.indexOf("name: 'Kling 3',")
 const k3 = kf.slice(k3Ini, kf.indexOf('},', k3Ini))

@@ -9,7 +9,7 @@
 // TIER_PRICES/TIER_CREDITS, anúncio = adsV2Credits do nível do apresentador (o mesmo que cobra). Nenhuma página nova diz "free".
 // Guardião: scripts/test-paginas-citaveis-1011.mjs.
 import { RECREATE_PRICING, TIER_PRICES, recreateCreditCost } from '@/lib/checkoutPricing'
-import { TIER_CREDITS, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_CREDITS, dataDoPreco, dataPorExtenso } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { RECREATE_FORMATS } from '@/lib/recreate/formats'
 import { publicRecreatePath } from '@/lib/recreate/entry'
 import { adsV2Credits } from '@/lib/ads/v2Tiers'
@@ -20,9 +20,9 @@ export const PAGINAS_CITAVEIS_1011_MARK = 'KINEO-PAGINAS-CITAVEIS-1011'
 export const PAGINAS_CITAVEIS_1011_ATUALIZADO = '2026-11-10'
 export const PAGINAS_CITAVEIS_1011_LASTMOD = `${PAGINAS_CITAVEIS_1011_ATUALIZADO}T12:00:00.000Z`
 // KINEO-CREDITO-VITRINE-2612 — com os números novos, a data ao lado da tabela é o dia em que eles passam a valer
-const ATUALIZADO_ISO = dataDoPreco(PAGINAS_CITAVEIS_1011_ATUALIZADO), NA_VIRADA = ATUALIZADO_ISO !== PAGINAS_CITAVEIS_1011_ATUALIZADO
-const ATUALIZADO_EN = NA_VIRADA ? 'January 1, 2027' : 'November 10, 2026'
-const ATUALIZADO_PT = NA_VIRADA ? '1 de janeiro de 2027' : '10 de novembro de 2026'
+const ATUALIZADO_ISO = dataDoPreco(PAGINAS_CITAVEIS_1011_ATUALIZADO)
+const ATUALIZADO_EN = dataPorExtenso(ATUALIZADO_ISO)
+const ATUALIZADO_PT = dataPorExtenso(ATUALIZADO_ISO, 'pt-BR')
 
 export const BASE = 'https://www.usekineo.com'
 /** Página nova do Recreate. /recreate (o produto) exige login e é noindex: esta é a porta pública. */
@@ -180,7 +180,7 @@ export function paginasCitaveis1011LlmsSection(): string {
   const fs = recreateFormatosCitaveis()
   if (fs.length === 0) return ''
   const b = recreateBloco()
-  return `## Put your face in a video: Recreate (updated ${PAGINAS_CITAVEIS_1011_ATUALIZADO})
+  return `## Put your face in a video: Recreate (updated ${ATUALIZADO_ISO})
 
 ${b.answer}
 

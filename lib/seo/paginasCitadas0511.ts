@@ -9,7 +9,7 @@ import { buyerBatch2Review } from './buyerQuestions2111'
 import { buyerReviewDate2011 } from './buyerAnswers2011'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME, CITACOES_ROTINA_DATE, CITACOES_ROTINA_PATHS } from './citacoesRotina1711'
 import { ANNUAL_DISCOUNT_PERCENT, TIER_PRICES } from '@/lib/checkoutPricing'
-import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { REGRA_DA_VITRINE, dataDoPreco, dataPorExtenso } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
@@ -52,13 +52,14 @@ export function planosPorFilmeTexto0511(pt: boolean, reviewed = false, regra: Re
   ])
   const [c15, c35, c60, c90] = [15, 35, 60, 90].map((s) => creditos(s, regra))
   const offer = standardFilm15Offer(15, '9:16', undefined, pt ? 'pt' : 'en')
+  const dia = dataDoPreco(reviewed ? CITACOES_ROTINA_DATE : PAGINAS_CITADAS_0511_ATUALIZADO, regra) // KINEO-CREDITO-VITRINE-2612 — com os números novos, o dia em que eles passam a valer
   return pt ? {
     heading: 'Planos e custo por filme',
     caption: offer ? 'O que os créditos de um mês cobrem em filmes padrão. Os valores vêm da tabela de cobrança.' : `O que os créditos de um mês cobrem no ${STANDARD_FILM_NAME}. Os valores vêm da tabela de cobrança.`,
     labels: ['Plano', 'Preço por mês', 'Créditos por mês', 'Filmes que esses créditos cobrem', 'Quanto sai um filme de 60 s'],
     rows,
     nota: `${offer ? `No plano pago, um filme padrão vertical (9:16) de 15 segundos sem foto de estrela usa ${offer}. O formato horizontal (16:9) de 15 segundos e as durações maiores desta tabela usam ${STANDARD_FILM_NAME}. Um filme padrão usa` : `Um filme ${STANDARD_FILM_NAME} usa`} ${c15} créditos em 15 segundos, ${c35} em 35, ${c60} em 60 e ${c90} em 90. No plano anual, o preço mensal cai ${ANNUAL_DISCOUNT_PERCENT}%. Os valores em US$ são a referência; no Brasil, o checkout cobra em reais. O custo em créditos aparece antes de gerar.`,
-    atualizadoEm: regra === 'segundo' ? '1 de janeiro de 2027' : reviewed ? '17 de novembro de 2026' : '5 de novembro de 2026', // KINEO-CREDITO-VITRINE-2612 — o dia em que estes números passam a valer
+    atualizadoEm: dataPorExtenso(dia, 'pt-BR'),
     termos: 'Preços e condições atuais do teste',
   } : {
     heading: 'Plans and cost per film',
@@ -66,7 +67,7 @@ export function planosPorFilmeTexto0511(pt: boolean, reviewed = false, regra: Re
     labels: ['Plan', 'Price per month', 'Credits per month', 'Films those credits cover', 'What a 60 s film costs'],
     rows,
     nota: `${offer ? `A paid 15-second vertical (9:16) standard film without a star photo uses ${offer}. The 15-second landscape (16:9) format and the longer lengths in this table use ${STANDARD_FILM_NAME}. A standard film uses` : `A ${STANDARD_FILM_NAME} film uses`} ${c15} credits at 15 seconds, ${c35} at 35, ${c60} at 60 and ${c90} at 90. Annual billing takes ${ANNUAL_DISCOUNT_PERCENT}% off the monthly price. USD is the reference price; customers in Brazil pay in reais at checkout. The credit cost is shown before you generate.`,
-    atualizadoEm: regra === 'segundo' ? 'January 1, 2027' : reviewed ? 'November 17, 2026' : 'November 5, 2026', // KINEO-CREDITO-VITRINE-2612
+    atualizadoEm: dataPorExtenso(dia),
     termos: 'Current prices and trial terms',
   }
 }

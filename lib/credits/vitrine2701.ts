@@ -9,7 +9,7 @@
 import type { CheckoutTier } from '@/lib/checkoutPricing'
 import { creditCostFor as custoFixo, creditCostForDuration as custoPorDuracao, DURATION_REFERENCE_SECONDS, type Quality } from '@/lib/credits/engineCost'
 import { REGRA_DA_VITRINE } from '@/lib/credits/regraDaVitrine2612'
-import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+import { creditosDosPlanos, VIRADA_DO_CREDITO_2701_MS, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 import * as entrada from '@/lib/entryPolicy'
 import * as oferta from '@/lib/freeTierOffer'
 import * as preco from '@/lib/marketingPrice'
@@ -17,8 +17,13 @@ import * as preco from '@/lib/marketingPrice'
 export { REGRA_DA_VITRINE }
 const regra = REGRA_DA_VITRINE
 
+/** O dia em que os números novos passam a valer (ISO), lido da própria virada: 2027-01-01. */
+export const DIA_DA_VIRADA = new Date(VIRADA_DO_CREDITO_2701_MS).toISOString().slice(0, 10)
 /** A data ao lado de um preço nosso no texto: a da última leitura da página (ISO) ou, com os números novos, o dia em que eles passaram a valer, se for depois. */
-export const dataDoPreco = (lidaEm: string, daRegra: RegraDoCredito = regra): string => (daRegra === 'segundo' && lidaEm < '2027-01-01' ? '2027-01-01' : lidaEm)
+export const dataDoPreco = (lidaEm: string, daRegra: RegraDoCredito = regra): string => (daRegra === 'segundo' && lidaEm < DIA_DA_VIRADA ? DIA_DA_VIRADA : lidaEm)
+/** Uma data ISO por extenso: "November 5, 2026" · "5 de novembro de 2026". */
+export const dataPorExtenso = (iso: string, lingua: 'en-US' | 'pt-BR' = 'en-US'): string =>
+  new Intl.DateTimeFormat(lingua, { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(`${iso}T12:00:00Z`))
 
 // ── o preço de um filme (lib/credits/engineCost.ts) ──
 export function creditCostForDuration(quality: Quality, isPaidUser: boolean, seconds: number): number {
