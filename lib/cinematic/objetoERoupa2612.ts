@@ -18,28 +18,32 @@ export const recipienteComMaterial2612 = (texto: string, modo: ModoObjetoERoupa2
 
 const DELE = /\b(?:fedoras?(?: hats?)?|bowler hats?|top hats?|flat caps?|boaters?|newsboy caps?|waistcoats|frock coats|suits(?: with skinny ties)?|skinny ties|pleated trousers|sideburns)\b/i
 const DELA = /\b(?:skirts|dresses|bonnets|cloche hats?|victory-roll hair|beehive|bouffant|permed hair)\b/i
-// "her grandson": o possessivo é de outra pessoa, por isso his e her não contam; quem a ficha descreve é o neto
-const MULHER = /\b(?:woman|women|(?:school|cow|flower|news|show)?girl|tomboy|lady|businesswoman|policewoman|fisherwoman|waitress|seamstress|housewife|bride|aunt|grandma|niece|she|herself|(?:great-)?(?:grand|step|god)?(?:daughter|mother)|(?:half-|step)?sister|wife|widow|actress|queen|princess|nun)\b/i
-const HOMEM = /\b(?:man|men|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|he|himself|(?:great-)?(?:grand|step|god)?(?:son|father)|(?:half-|step)?brother|husband|widower|king|prince|monk)\b/i
+const MULHER = String.raw`woman|(?:school|cow|flower|news|show)?girl|tomboy|lady|businesswoman|policewoman|fisherwoman|waitress|seamstress|housewife|bride|aunt|grandma|niece|(?:great-)?(?:grand|step|god)?(?:daughter|mother)|(?:half-|step)?sister|wife|widow|actress|queen|princess|nun`
+const HOMEM = String.raw`man|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|(?:great-)?(?:grand|step|god)?(?:son|father)|(?:half-|step)?brother|husband|widower|king|prince|monk`
 
-/** O que a ficha diz da própria pessoa: o começo de cada trecho, até a preposição ou o gesto. Depois de um gesto ("holding a photograph of…"), o resto da frase é do que ela segura. */
-const CORTE = /(?:^|\s)(?:with|without|holding|carrying|clutching|hugging|wearing|of|whose|who|whom|that|which|in|on|at|by|for|to|from|like|next|beside|near|behind|looking|remembering|searching|missing|mourning|waiting|married|named)(?=\s|$)/i
-function soDaPessoa(ficha: string): string {
-  return String(ficha ?? '').split(/[.;:\n]\s*/).map((frase) => {
-    const ditos: string[] = []
+/** Só a forma fechada conta: um trecho da ficha que é só artigo, adjetivos e QUEM a pessoa é ("a ten-year-old schoolgirl", "her grandson", "tall young woman with…").
+ *  Trecho que começa por gesto ("helping her grandfather…") acaba a frase: dali em diante pode ser de outra pessoa. O resto não é prova. */
+const PREPOSICAO = /(?:^|\s)(?:with|without|of|whose|who|whom|that|which|in|on|at|by|for|to|from|next|beside|near|behind|aged)(?=\s|$)/i
+const QUEM_E = new RegExp(String.raw`^(?:(?:an?|the|his|her|their|my|your|our)\s+)?(?:(?!(?:an?|the|his|her|their|my|your|our|and|or|as|not|like)\s)[\p{L}\d-]+\s+){0,5}?(?:(${MULHER})|(${HOMEM}))$`, 'iu')
+const GESTO = /^(?!(?:young|darling|sibling|viking|king)\b)[\p{L}-]+(?:ing|ed|es|ps|ds|ks|ts)\s/iu
+function quemDizAFicha(ficha: string): { mulher: boolean; homem: boolean } {
+  const r = { mulher: false, homem: false }
+  for (const frase of String(ficha ?? '').split(/[.;:\n]\s*/)) {
     for (const trecho of frase.split(/,\s*/)) {
-      const corte = CORTE.exec(trecho)
-      ditos.push((corte ? trecho.slice(0, corte.index) : trecho).replace(/\b[\p{L}-]+['’]s\b/gu, ' '))
-      if (corte && /^\s*(?:holding|carrying|clutching|hugging|of|whose|who|whom|looking|remembering|searching|missing|mourning|waiting|married|named)/i.test(trecho.slice(corte.index))) break
+      if (GESTO.test(trecho)) break
+      const corte = PREPOSICAO.exec(trecho), m = QUEM_E.exec((corte ? trecho.slice(0, corte.index) : trecho).trim())
+      if (m?.[1]) r.mulher = true
+      if (m?.[2]) r.homem = true
+      if (corte && /^\s*(?:whose|who|whom|that|which)/i.test(trecho.slice(corte.index))) break
     }
-    return ditos.join(', ')
-  }).join('. ')
+  }
+  return r
 }
 
 /** A lista de roupa da década sem as peças do outro. `generoDoNome` = a leitura da casa pelo nome. */
 export function roupaDeQuem2612(lista: string, ficha: string, generoDoNome: 'man' | 'woman' | null, modo: ModoObjetoERoupa2612 = OBJETO_E_ROUPA_2612): string {
   if (modo !== 'public') return lista
-  const t = soDaPessoa(ficha), mulher = MULHER.test(t) || generoDoNome === 'woman', homem = HOMEM.test(t) || generoDoNome === 'man'
+  const dito = quemDizAFicha(ficha), mulher = dito.mulher || generoDoNome === 'woman', homem = dito.homem || generoDoNome === 'man'
   const quem = mulher === homem ? null : mulher ? 'woman' : 'man'
   const i = lista.indexOf(': ')
   if (!quem || i < 0) return lista
