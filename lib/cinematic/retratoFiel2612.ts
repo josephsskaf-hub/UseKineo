@@ -56,7 +56,7 @@ const NO_CORPO: ReadonlyArray<readonly [string, RegExp]> = [
 /** Vestido, uniforme, terno, pijama, trapos, "all black": veste o corpo todo. */
 const partesDoCorpo = (peca: string): Set<string> => {
   if (soAcessorio2612(peca)) return new Set()
-  const s = new Set(NO_CORPO.filter(([, re]) => re.test(peca)).map(([n]) => n)), resto = NO_CORPO.reduce((x, [, re]) => x.replace(new RegExp(re.source, 'giu'), ' '), peca)
+  const s = new Set(NO_CORPO.filter(([, re]) => re.test(peca)).map(([n]) => n)), resto = NO_CORPO.reduce((x, [, re]) => x.replace(new RegExp('(?:(?<![\\p{L}])(?:suit|dress|tuxedo|uniform|pajama|pyjama)\\s+)?' + re.source, 'giu'), ' '), peca) // "a suit jacket", "dress shoes": o nome da frente só diz de que tipo é a peça
   if (!s.size || temRoupa(resto)) { s.add('tronco'); s.add('pernas') }
   return s
 }
@@ -276,13 +276,15 @@ export function fichaFiel2612<F extends Ficha>(f: F, r: Retrato2612 | null, epoc
   const canonica = [f.nome + ', ' + MARCA_PEDIDO + ' ' + [gente, frase].filter(Boolean).join(/^with\s/iu.test(frase) ? ' ' : ', '), ...semRepetir, ...linhaDaEpoca].join('; ')
   return canonica === f.canonica ? f : { ...f, canonica, genero: f.genero ?? generoEscrito(r.corpo ?? '') }
 }
+/** O roteiro repete o acessório do pedido ("round glasses"): entra uma vez só. */
+const semDobrar2612 = (s: string | null, p: string | null): string | null => (s && p && s.toLowerCase().includes(p.toLowerCase()) ? s : [s, p].filter(Boolean).join(', ') || null)
 export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedido: string; roteiro: string; epoca: Epoca | null; estilo?: Pick<StyleAnchor, 'look' | 'lookPhrase'>; modo?: ModoFichaFiel2612 }): { elenco: F[]; mudou: string[] } {
   if ((a.modo ?? FICHA_FIEL_2612) !== 'public') return { elenco: [...elenco], mudou: [] }
   const nomes = elenco.map((f) => f.nome), doPedido = retratosEscritos2612(a.pedido, nomes), doRoteiro = retratosEscritos2612(a.roteiro, nomes), de = (l: readonly Retrato2612[], n: string) => l.find((x) => x.nome === n) ?? null
   const novo = elenco.map((f0) => {
     const p = de(doPedido, f0.nome), s = de(doRoteiro, f0.nome), f = (p || s) && a.estilo && f0.tipo === 'humano' ? travarEstiloDaFicha(f0 as unknown as FichaDePersonagem, a.estilo, a.pedido + '\n' + a.roteiro) as unknown as F : f0
     // o pedido manda; o roteiro só completa o que o pedido não disse
-    return fichaFiel2612(f, p || s ? { nome: f.nome, idade: p?.idade ?? (IDADE.test(p?.corpo ?? '') ? null : s?.idade ?? null), corpo: p?.corpo ?? s?.corpo ?? null, roupa: p?.roupa && !soAcessorio2612(p.roupa) ? p.roupa : temRoupa(p?.corpo ?? '') ? p?.roupa ?? null : [s?.roupa, p?.roupa].filter(Boolean).join(', ') || null } : null, a.epoca, elenco.filter((x) => x.tipo === 'humano').length < 2)
+    return fichaFiel2612(f, p || s ? { nome: f.nome, idade: p?.idade ?? (IDADE.test(p?.corpo ?? '') ? null : s?.idade ?? null), corpo: p?.corpo ?? s?.corpo ?? null, roupa: p?.roupa && !soAcessorio2612(p.roupa) ? p.roupa : temRoupa(p?.corpo ?? '') ? p?.roupa ?? null : semDobrar2612(s?.roupa ?? null, p?.roupa ?? null) } : null, a.epoca, elenco.filter((x) => x.tipo === 'humano').length < 2)
   })
   return { elenco: novo, mudou: novo.flatMap((f, i) => (f === elenco[i] ? [] : [f.nome])) }
 }
