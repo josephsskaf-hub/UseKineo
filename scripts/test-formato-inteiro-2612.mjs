@@ -47,6 +47,12 @@ const NAO_E_PEDIDO = [
 ]
 // pares por língua: quem a cena mostra lendo, jogando, vendo ou desligando × o pedido de verdade; e "estilo realista" escrito em outra frase vence
 const CENA_OU_REAL = [
+  "Um filme animado sobre baleias que vivem no mar gelado é projetado na parede da sala.",
+  "Un film animé sur une fille qui cherche son chat perdu est projeté au mur.",
+  "Krótki film animowany o dziewczynce, która szuka swojego kota, jest wyświetlany na ścianie.",
+  "Una película animada sobre una niña que busca a su gato fue vista por todos.",
+  "Um filme animado sobre baleias passa na TV.",
+  "Uma história animada sobre baleias termina e a turma aplaude.",
   "Estilo visual: realista. Um filme animado sobre baleias é projetado na parede da sala de aula. A professora pausa a projeção.",
   "Um filme animado sobre baleias é projetado na parede da sala de aula.",
   "Estilo visual: realista. Crie um filme animado sobre baleias.",
@@ -96,6 +102,15 @@ const CENA_OU_REAL = [
   "Style: a boy reading a Roblox story."
 ]
 const PEDIDO_DE_VERDADE = [
+  "Um filme animado sobre uma menina que está perdida na floresta.",
+  "Una película animada sobre una niña que está perdida en el bosque.",
+  "Um filme animado sobre uma menina que não está sozinha e é salva por um lobo.",
+  "Krótki film animowany o dziewczynce, która jest zagubiona w lesie.",
+  "Ein kurzer animierter Film über ein Mädchen, das im Wald verloren ist.",
+  "Um filme animado sobre um menino que assiste TV com o avô.",
+  "Una película animada sobre un niño que encuentra un teléfono mágico.",
+  "Um filme animado sobre um menino com uma TV mágica.",
+  "Um filme animado sobre uma menina que está assistindo a chuva.",
   "Crie um filme animado sobre baleias.",
   "Um filme animado sobre baleias.",
   "Una película animada sobre ballenas.",
@@ -148,7 +163,7 @@ const MUTANTES = [
   [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
   [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
   [TELA, "return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'", "return 'photoreal'"],
-  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, ' && !CONTA.test(depois)', ''], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && SEGUE.test(depois)', ''], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
+  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, ' && !oFilmeAcontece(depois)', ''], [MOD, '    if (!daMenina) return true\n', ''], [MOD, 'const r = RELATIVO.exec(depois)', 'const r = null as RegExpExecArray | null'], [MOD, '.length <= 2 //', '.length <= -1 //'], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && SEGUE.test(depois)', ''], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
   [MOD, 'REALISMO.test(f.toda) || ', ''], [MOD, 'EVITA.test(f.antes) || ', ''], [MOD, ' || DE_OUTRA_COISA.test(t.slice(fim))', ''],
   [MOD, "if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'", ''], [MOD, "if (acha(t, ANIME)) return 'anime style'", ''],
   [MOD, 'semEstiloNegado(pedido.slice(0, TETO_2612))', 'pedido.slice(0, 600)'], [MOD, String.raw`  /\bfully\s+animated\b/iu,`, ''],

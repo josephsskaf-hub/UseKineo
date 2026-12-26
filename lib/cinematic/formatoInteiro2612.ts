@@ -10,7 +10,7 @@ import { semEstiloNegado } from './sceneStyle'
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
 export const FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'
-export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v4'
+export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v5'
 const TETO_2612 = 4_000
 
 const FILME = String.raw`(?:films?|movies?|shorts?|series|drama|story|stories|episodes?|cartoons?|tiktok|youtube)`
@@ -65,8 +65,29 @@ const PRODUCAO = String.raw`it|this|me|my|em|in|as|into|to|de|the|la|el|o|videos
 const MEIO = new RegExp(String.raw`^[\s,"“”'()–—-]*(?:(?:${JEITO}|${PRODUCAO})(?![\p{L}\p{N}])[\s,"“”'()–—-]*)*$`, 'iu')
 const SEGUE = /^\s*(?:$|[.,;:!?()\n"”–—-]|(?:story|stories|series|films?|movies?|shorts?|videos?|episodes?|animation|game|about|of|for|in|with|near|by|set|featuring|where|starring|style|vertical|horizontal|sobre|acerca|de|do|da|para|con|com|en|em|donde|onde|estilo|über|von|für|mit|im|in|o|dla|z|w|apie|vaikams|su|pour|avec|sur|di|per|3d|9:16)(?!\p{L}))/iu
 
-/** Frase com verbo de estado depois do formato conta o que acontece ("um filme animado sobre baleias é projetado na parede"): não é pedido. */
-const CONTA = /(?<!\p{L})(?:is|are|was|were|has|had|gets|got|é|são|foi|era|está|estava|es|son|fue|estaba|è|sono|viene|est|sont|était|ist|sind|war|wird|wurde|jest|są|był\p{L}*|został\p{L}*|yra|buvo)(?!\p{L})/iu
+/** O verbo do FILME conta uma cena ("um filme animado sobre baleias é projetado na parede"); o verbo da menina ("sobre uma menina que está perdida") descreve a história pedida. */
+const ESTADO = String.raw`is|are|was|were|has|had|gets|got|é|são|foi|era|está|estava|es|son|fue|estaba|è|sono|viene|est|sont|était|ist|sind|war|wird|wurde|jest|są|był\p{L}*|został\p{L}*|yra|buvo`
+const CORRE = String.raw`passa|pasa|roda|corre|começa|comienza|empieza|termina|acaba|aparece|starts|ends|begins|runs|flickers|beginnt|endet|läuft|zaczyna|kończy|leci|commence|finit|inizia|finisce`
+const DO_FILME = new RegExp(String.raw`(?<!\p{L})(?:${ESTADO}|${CORRE}|${ASSISTE}|(?:on|in|at|en|na|no|em|w|im|auf|sur|à|al|alla)\s+(?:\p{L}+\s+){0,2}(?:${APARELHO}))(?!\p{L})`, 'iu')
+const VERBO = new RegExp(String.raw`(?<!\p{L})(?:${ESTADO}|${ASSISTE})(?!\p{L})`, 'giu')
+const RELATIVO = /(?<!\p{L})(?:que|quem|quien|who|that|which|whose|where|when|while|onde|donde|cuando|quando|enquanto|mientras|qui|dont|où|che|dove|któr\p{L}*|gdzie|kuri\p{L}*)(?!\p{L})|,\s*(?:der|die|das|dem|den|wo)(?!\p{L})/iu
+function oFilmeAcontece(depois: string): boolean {
+  const r = RELATIVO.exec(depois)
+  if (DO_FILME.test(r ? depois.slice(0, r.index) : depois)) return true
+  if (!r) return false
+  const resto = depois.slice(r.index + r[0].length)
+  let fimDoUltimo = -1
+  for (const m of resto.matchAll(VERBO)) {
+    const ini = m.index ?? 0, antes = resto.slice(0, ini), depoisDele = resto.slice(ini + m[0].length)
+    const daMenina = (antes.match(/\p{L}+/gu) ?? []).length <= 2 // "que não está…"
+      || (fimDoUltimo >= 0 && !resto.slice(fimDoUltimo, ini).trim()) // "está assistindo"
+      || /(?<!\p{L})(?:e|y|and|i|und|et|ir|mas|but|pero|ma)\s+(?:\p{L}+\s+)?$/iu.test(antes) // "… e é salva"
+      || /^\s*(?:[,;]|$)/.test(depoisDele) // "die im Wald verloren sind"
+    if (!daMenina) return true
+    fimDoUltimo = ini + m[0].length
+  }
+  return false
+}
 
 /** O formato foi pedido, ou é só o que aparece na cena? */
 function pedido2612(antes: string, casou: string, depois: string): boolean {
@@ -74,7 +95,7 @@ function pedido2612(antes: string, casou: string, depois: string): boolean {
   if (ESTILO_COLADO.test(antes) || /stil$/iu.test(casou)) return true
   const o = ROTULO.exec(antes) ?? ORDEM.exec(antes)
   if (o) return MEIO.test(antes.slice(o.index + o[0].length))
-  return ABRE.test(antes) && SEGUE.test(depois) && !CENA.test(depois) && !CONTA.test(depois)
+  return ABRE.test(antes) && SEGUE.test(depois) && !oFilmeAcontece(depois)
 }
 function realismoForte(t: string): boolean {
   for (const m of t.matchAll(REALISMO_FORTE)) if (!EVITA.test(m[0]) && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)) return true
