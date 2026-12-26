@@ -34,6 +34,7 @@ const FILM_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const SERVER_ONLY_EVENTS = new Set([
   'dialogue_not_possible', // KINEO-DIALOGO-VIRA-FALA-2412
   'cinematic_duration_price_adjusted', // KINEO-SOBRA-NO-ESTORNO-2412: o estorno lê este registro
+  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO-CREDITO-POR-SEGUNDO-2612: só as funções do banco gravam
   'dialogue_proof_2512', // KINEO-QUEM-FALA-2512
   'voz_conferida_2212', // VOZ-CONFERIDA-2212
   'voz_gemini_2212', // VOZ-GEMINI-2212
