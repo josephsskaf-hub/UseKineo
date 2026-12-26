@@ -1,0 +1,36 @@
+execucao 52023279054 · tipos failure · montagem success
+
+## RESUMO
+total 104 · verdes 86 · novos 0 · vermelhos nos dois 18 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-origem-gemini-1012.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-trial-best-activation.mjs
+test-admin-jornada-1510.mjs
+test-citation-engine-source.mjs
+test-images-tela-0511.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-motores-dia-2026-09-22.mjs
+test-recreate-trava-1011.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-admin-leve-undo-2310.mjs
+test-painel-banidos-0712.mjs
+test-studio-cls-painel-1310.mjs
+test-trial-balance-bridge.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
