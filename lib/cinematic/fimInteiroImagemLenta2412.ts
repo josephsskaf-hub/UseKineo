@@ -40,6 +40,8 @@ export function imagemLentaParaOFim2412(args: {
   clipSeconds: readonly number[] | null | undefined
   trimStart?: number
   overlap?: number
+  /** Imagem depois da voz; sem ele, o de sempre. KINEO-FOLGA-NO-FIM-2612 manda 0 quando a folga já está em `vozSegundos`. */
+  respiro?: number
 }): ImagemLenta2412 | null {
   if ((args.modo ?? FIM_INTEIRO_IMAGEM_LENTA_2412) !== 'public' || args.omniMultiBloco !== true) return null
   const clips = args.clipSeconds
@@ -52,7 +54,7 @@ export function imagemLentaParaOFim2412(args: {
   const naTela = (velocidade: number) => clips.map((s) => floor3((s - trim) / velocidade + trim))
   const util = (lista: readonly number[]) => floor3(lista.reduce((soma, s) => soma + Math.max(0.5, floor3(s - trim - overlap)), 0))
   if (voz <= util(clips)) return null // a voz cabe
-  const alvo = voz + RESPIRO_2412
+  const alvo = voz + (args.respiro ?? RESPIRO_2412)
   // milésimo para baixo: o Creatomate recebe a porcentagem com uma casa
   const velocidade = Math.max(VELOCIDADE_MINIMA_2412, Math.floor((filmado / (alvo + clips.length * overlap)) * 1000) / 1000)
   const clipSeconds = naTela(velocidade)

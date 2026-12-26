@@ -3874,7 +3874,7 @@ export async function POST(req: NextRequest) {
     source = captionSelection.source
     { // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — só registra; a montagem já saiu pronta do builder
       const velocidade2412 = velocidadeDaMontagem2412(source)
-      if (velocidade2412 !== null) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
+      if (velocidade2412 !== null && multiBlocoNaMontagem0912 /* KINEO-FOLGA-NO-FIM-2612 — o filme de um clipe também tem velocidade agora */) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
     }
     // KINEO-FILME15-PERFEITO-2610: production caption audit found blind 4-word
     // proportional fallbacks ending on connectors. Group canonical text before

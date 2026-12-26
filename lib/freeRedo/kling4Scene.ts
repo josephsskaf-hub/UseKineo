@@ -29,6 +29,16 @@ function segments(source: unknown): Segment[] {
   return out
 }
 
+/** KINEO-FOLGA-NO-FIM-2612 — the one-clip film may play a little slower ("94.6%"), so a second of film is less than a second of clip. No speed = 1: every number below is the one from before. */
+const speedOf = (item: Obj): number => { const v = typeof item.speed === 'string' && /^\d+(?:\.\d+)?%$/.test(item.speed) ? Number.parseFloat(item.speed) / 100 : 1; return v > 0 && v < 1 ? v : 1 }
+/** Where a planned shot sits in the film. The last one ends with the film. */
+function onFilm(list: Segment[], original: string, start: number, duration: number): { start: number; duration: number } {
+  const slow = list.find(s => s.item.source === original && speedOf(s.item) < 1)
+  if (!slow) return { start, duration }
+  const v = speedOf(slow.item), a = r6(start / v), end = Math.max(...list.map(s => s.end)), until = near(start + duration, 15) ? end : r6((start + duration) / v)
+  return { start: a, duration: r6(until - a) }
+}
+
 function covers(list: Segment[], url: string, start: number, end: number, original: string): boolean {
   const overlap = list.filter(s => s.start < end - EPS && s.end > start + EPS)
   if (!overlap.length || overlap.some(s => s.item.source !== url)) return false
@@ -38,8 +48,9 @@ function covers(list: Segment[], url: string, start: number, end: number, origin
     const a = Math.max(start, s.start), b = Math.min(end, s.end)
     if (!near(a, cursor)) return false
     const trim = num(s.item.trim_start) || 0
-    const actual = trim + a - s.start
-    const expected = url === original ? a : a - start
+    const v = speedOf(s.item)
+    const actual = v < 1 ? r6(trim + (a - s.start) * v) : trim + a - s.start
+    const expected = v < 1 ? r6(a * v) : url === original ? a : a - start
     if (!near(actual % 15, expected)) return false
     cursor = b
   }
@@ -69,15 +80,15 @@ export function cenasKling4ParaRefazer(claim: ClaimParaRefazer, source: unknown,
   if (!near(end, 15)) return []
   const list = segments(source), out: CenaRefazivel[] = []
   for (let i = 0; i < plan.length; i++) {
-    const p = plan[i] as Obj, start = num(p.start_seconds), duration = num(p.duration_seconds)
+    const p = plan[i] as Obj, { start, duration } = onFilm(list, original, num(p.start_seconds), num(p.duration_seconds))
     const candidates = [...new Set(list.filter(s => s.start < start + duration - EPS && s.end > start + EPS).map(s => s.item.source).filter(https))]
     const valid = candidates.filter(url => covers(list, url, start, start + duration, original))
     const clipUrl = valid.length === 1 ? valid[0] : null
     if (!clipUrl || trocadas?.[i] && trocadas[i] !== clipUrl) continue
     const still = https(p.still_url) ? p.still_url : null
     out.push({ index: i, model: still ? H3_TURBO_I2V_MODEL : H3_TURBO_T2V_MODEL, // KINEO-SEEDANCE-SAI-1111
-      seconds: seedanceSecondsForFreeKlingScene(duration), text: String(p.text || p.description || '').slice(0, 280), clipUrl,
-      input: { prompt: p.prompt, duration: seedanceSecondsForFreeKlingScene(duration), resolution: '768P', prompt_expansion_mode: 'disabled', // KINEO-SEEDANCE-SAI-1111 — corpo do H3 Max Turbo
+      seconds: seedanceSecondsForFreeKlingScene(Math.min(9, duration)), text: String(p.text || p.description || '').slice(0, 280), clipUrl,
+      input: { prompt: p.prompt, duration: seedanceSecondsForFreeKlingScene(Math.min(9, duration)), resolution: '768P', prompt_expansion_mode: 'disabled', // KINEO-SEEDANCE-SAI-1111 — corpo do H3 Max Turbo
         ...(still ? { image_url: still } : { aspect_ratio: '9:16' }) },
       interval: { start, duration, originalUrl: original, originalSeconds: 15 }, previewStart: clipUrl === original ? start : 0,
     })
@@ -124,7 +135,7 @@ export function cenasDoTrialParaPortao2212(claim: ClaimParaRefazer, source: unkn
   if (!near(end, 15)) return []
   const list = segments(source), out: CenaRefazivel[] = []
   for (let i = 0; i < plan.length; i++) {
-    const p = plan[i] as Obj, start = num(p.start_seconds), duration = num(p.duration_seconds), until = start + duration
+    const p = plan[i] as Obj, { start, duration } = onFilm(list, original, num(p.start_seconds), num(p.duration_seconds)), until = start + duration
     const room = i === plan.length - 1 ? 10 - duration : 0 // the longest repaired clip has 10 s
     const candidates = [...new Set(list.filter(s => s.start < until - EPS && s.end > start + EPS).map(s => s.item.source).filter(https))]
     // Anything that is not the signed clip has to be a shot repaired before, inside this same interval.
@@ -132,7 +143,7 @@ export function cenasDoTrialParaPortao2212(claim: ClaimParaRefazer, source: unkn
       (url === original || list.every(s => s.item.source !== url || s.start >= start - EPS && s.end <= until + room + EPS)))
     if (valid.length !== 1) continue
     // A film a little over 15 s closes on the last frames of the clip: the repaired last shot has to reach that end too.
-    const over = i === plan.length - 1 ? r6(Math.max(0, ...list.filter(s => s.item.source === valid[0]).map(s => s.end)) - 15) : 0
+    const over = i === plan.length - 1 ? r6(Math.max(0, ...list.filter(s => s.item.source === valid[0]).map(s => s.end)) - (list.some(s => speedOf(s.item) < 1) ? until : 15)) : 0
     if (over > room + EPS) continue // the old closing frames would come back after the repaired shot
     const tail = over > EPS ? over : 0
     const seconds = duration + tail <= 5 ? 5 : 10
@@ -161,8 +172,9 @@ export function emendarCenaKling4(source: Obj, scene: CenaRefazivel, newUrl: str
       if (item.type !== 'video' || Number(item.track) !== 2 || item.source !== scene.clipUrl || !(at < end - EPS && until > start + EPS)) {
         walk(item, at); next.push(item); continue
       }
-      const trim = num(item.trim_start) || 0
+      const trim = num(item.trim_start) || 0, v = speedOf(item)
       const keep = (a: number, b: number) => {
+        if (v < 1) { if (b - a > EPS) next.push({ ...item, time: r6(a - offset), duration: r6(b - a), trim_start: r6(trim + (a - at) * v), loop: false }); return } // KINEO-FOLGA-NO-FIM-2612
         while (b - a > EPS) {
           const media = trim + a - at, isOriginal = item.source === window.originalUrl
           const sourceTime = isOriginal ? ((media % 15) + 15) % 15 : media
@@ -173,7 +185,8 @@ export function emendarCenaKling4(source: Obj, scene: CenaRefazivel, newUrl: str
       }
       keep(at, Math.min(start, until))
       if (!inserted) {
-        next.push({ ...item, time: r6(start - offset), duration: r6(end - start), source: newUrl, trim_start: 0, loop: true, volume: '0%' })
+        const { speed: _speed, ...plain } = item // the repaired shot plays at its own speed
+        next.push({ ...plain, time: r6(start - offset), duration: r6(end - start), source: newUrl, trim_start: 0, loop: true, volume: '0%' })
         inserted = true
       }
       keep(Math.max(end, at), until)
