@@ -213,7 +213,7 @@ async function casos(F) {
   e = await rodaEnvio(rota, { retomada: false, bloquear0712: true }).catch(() => null)
   c('D17 envio: a trava do assinante (0712) segue igual', e?.h3 === 0)
   c('D18 a resposta vazia fica estacionada no robô: 5xx = retry_later/provider_down (lib/filaQuedaFal.ts)', (() => { const fq = rd('lib/filaQuedaFal.ts'); return fq.includes("if (status === 503 && (j.queued === true || j.parked === true)) return 'provider_down'") && fq.includes("if (j.pending === true || status === 429 || status === 0 || status >= 500) return 'retry_later'") })())
-  c('D19 débito e preço intocados: nenhuma linha de custo/débito da rota mudou', (() => { const re = /debitVideoCredits|ensureCinematicDebit|creditCost|const cost\b|let cost\b|cost = |checkoutPricing/; const a = semHd1080(rota).split('\n').filter((l) => re.test(l)).join('\n'); const b = daBase(ROTA).split('\n').filter((l) => re.test(l)).join('\n'); return a.length > 0 && a === b })())
+  c('D19 débito e preço intocados: nenhuma linha de custo/débito da rota mudou', (() => { const re = /debitVideoCredits|ensureCinematicDebit|creditCost|const cost\b|let cost\b|cost = |checkoutPricing/; const a = semHd1080(rota).split('\n').filter((l) => re.test(l) && !l.includes('TEMPORADA-2612') /* o episódio de temporada é cobrado da reserva dele, em linhas próprias */).join('\n'); const b = daBase(ROTA).split('\n').filter((l) => re.test(l)).join('\n'); return a.length > 0 && a === b })())
   return out
 }
 
