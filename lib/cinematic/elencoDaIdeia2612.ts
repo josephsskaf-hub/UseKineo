@@ -1,0 +1,111 @@
+// KINEO-ELENCO-DA-IDEIA-2612 — quem está na história, e só quem está. Numa história nossa ("This knight was the biggest coward… No sword, no armor, not even a horse… pulls out a golden bell"), o
+// elenco saiu com o cavalo que não existe, sem o cavaleiro, e com o sino pendurado no pescoço do dragão antes da cena em que ele aparece. Quatro regras de texto, sem rede e sem banco:
+//   1. o que a história NEGA não é personagem;   2. quem abre a história é o protagonista, com nome próprio ou sem, e o apelido dele é ele;
+//   3. o objeto que a história usa não é enfeite de ficha inventada;   4. no filme narrado, fala entre aspas sai da descrição da cena.
+// O que o cliente escreveu sobre a pessoa nunca sai por aqui. Dúvida = fica como estava.
+import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
+import { DO_PEDIDO_2612 } from '@/lib/cinematic/fichaFielChave2612'
+
+export type ModoElencoDaIdeia2612 = 'off' | 'public'
+/** 'off' = o elenco e as cenas de antes, byte a byte. */
+export const ELENCO_DA_IDEIA_2612: ModoElencoDaIdeia2612 = 'public'
+export const ELENCO_DA_IDEIA_2612_VERSAO = 'elenco_da_ideia_2612_v1'
+
+const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim(), escapa = (s: string) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
+/** A história sem marcas de cena e sem rótulo de seção. */
+export const soAHistoria2612 = (...textos: unknown[]): string => limpa(textos.map((t) => String(t ?? '').replace(/\[[^\]]*\]/g, ' ').replace(/(?:^|\n)\s*[A-Z][A-Z 0-9]{2,}(?:\s*\([^)]*\))?:/g, ' ')).join('\n'))
+
+// ── 1. negado ──
+const NEGA = /(?:^|[^\p{L}])(?:no|not\s+even\s+(?:an?|one|his|her)|not\s+(?:an?|one|a\s+single)|without(?:\s+(?:an?|any|his|her|their|even\s+an?))?|(?:never|didn['’]t|doesn['’]t|did\s+not|does\s+not)\s+(?:had?|have|own|owned|see|saw)\s+(?:an?|any)|neither(?:\s+an?)?|nor(?:\s+an?)?|nem\s+(?:um|uma|mesmo\s+um|mesmo\s+uma)|sem(?:\s+(?:um|uma|nenhum|nenhuma))?|nenhuma?|ni\s+(?:un|una|siquiera\s+un|siquiera\s+una)|sin(?:\s+(?:un|una))?|ning[uú]na?|sans(?:\s+(?:un|une))?|kein(?:e|en|em|er)?|ohne(?:\s+(?:ein|eine|einen))?)\s+(?:\p{L}+\s+){0,2}$/iu
+/** Toda vez que a história fala deste ser, é para dizer que ele não está? */
+export function negadoNaHistoria2612(historia: string, nucleo: string): boolean {
+  const n = limpa(nucleo).replace(/^the\s+/iu, '')
+  if (!n) return false
+  const vezes = [...historia.matchAll(new RegExp('(?<![\\p{L}])' + escapa(n) + '(?:s|es)?(?![\\p{L}])', 'giu'))]
+  return vezes.length > 0 && vezes.every((m) => { const antes = historia.slice(Math.max(0, (m.index ?? 0) - 48), m.index).split(/[.!?;,]/u).pop() ?? ''; return NEGA.test(antes.startsWith(' ') ? antes : ' ' + antes) })
+}
+
+// ── 2. o protagonista e o apelido ──
+const ADJ = '(?:[\\p{Ll}-]+\\s+){0,3}?'
+/** Quem abre a história: "This knight was…", "A young baker finds…", "The boy…". O papel, ou null. */
+export function protagonistaDaAbertura2612(historia: string): string | null {
+  const m = /^\W*(?:(?:once|one\s+\p{L}+|every\s+\p{L}+|meet|imagine|in\s+[^,.]{2,30}),?\s+)?(?:this|the|an?)\s+((?:[\p{L}-]+(?:\s+|(?=[.,;!?]|$))){1,5})/iu.exec(historia)
+  const papel = m?.[1].trim().split(/\s+/).find((w) => ehPalavraDeGente2612(w))
+  return papel && !(/(?:s|men|women|people|children|family|couple|crew|team)$/iu.test(papel) && !/(?:ss|boss)$/iu.test(papel)) ? papel.toLowerCase() : null
+}
+/** Xingamento, elogio e papel solto que só apontam para quem já está em cena. */
+const APELIDOS = 'coward|hero|heroine|fool|idiot|loser|winner|champion|legend|noob|rookie|newbie|genius|liar|thief|traitor|rebel|outcast|loner|dreamer|poor\\s+(?:guy|man|boy|girl|thing)|guy|kid|man|woman|boy|girl|lad|fellow|warrior|player|gamer'
+/** "Her father cries in the front row": a filha é quem já está na história. Cada parente aponta para o par dele. */
+const PARES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
+  [/^(?:father|mother|dad|mom|mum|parents?|stepfather|stepmother|pai|mãe|padre|madre|père|mère|vater|mutter)$/iu, ['daughter', 'son', 'child', 'stepdaughter', 'stepson']], [/^(?:daughter|son|child|children|baby)$/iu, ['father', 'mother', 'dad', 'mom', 'parent']],
+  [/^(?:husband|wife|fiancée?|spouse)$/iu, ['wife', 'husband']], [/^(?:grandfather|grandmother|grandpa|grandma)$/iu, ['granddaughter', 'grandson', 'grandchild']], [/^(?:granddaughter|grandson|grandchild)$/iu, ['grandfather', 'grandmother', 'grandpa', 'grandma']],
+  [/^(?:brother|sister|twin)$/iu, ['brother', 'sister', 'twin']], [/^(?:uncle|aunt)$/iu, ['niece', 'nephew']], [/^(?:niece|nephew)$/iu, ['uncle', 'aunt']],
+]
+/** O que o protagonista é para o parente que a história cita. A palavra que a própria história já usa fica de fora: aí ela pode ser outra pessoa. */
+export function parentescoDe2612(historia: string): string[] {
+  const donos = [...historia.matchAll(/(?<![\p{L}])(?:her|his|their|my)\s+(?:[\p{Ll}-]+\s+){0,2}?([\p{Ll}]+)(?![\p{L}])/giu)].map((m) => m[1]), achados = new Set(donos.flatMap((d) => PARES.filter(([re]) => re.test(d)).flatMap(([, v]) => v)))
+  return [...achados].filter((a) => !new RegExp('(?<![\\p{L}])' + a + '(?:s|ren)?(?![\\p{L}])', 'iu').test(historia))
+}
+/** As palavras que a história usa para o protagonista: o que ela diz que ele É ("was the biggest coward") e o apelido que nunca apresentou outra pessoa. */
+export function apelidosDe2612(historia: string, papel: string): string[] {
+  const p = escapa(papel), achados = new Set<string>()
+  for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])(?:(?:this|the|an?)\\s+' + ADJ + ')?' + p + '\\s+(?:is|was|became|becomes)\\s+(?:an?|the)\\s+(?:[\\p{L}-]+\\s+){0,3}?([\\p{Ll}-]+)(?=\\s+(?:of|in|on|who|that|and|ever|alive|around)(?![\\p{L}])|\\s*[,.;!?]|$)', 'giu'))) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
+  // com outra pessoa apresentada ("A coward runs"), "the hero" pode ser ela: sem prova, não vale
+  const outraPessoa = [...historia.matchAll(/(?<!(?:is|was|became|becomes|such|like|as)\s)(?<![\p{L}])(?:an?|another|two|three|his|her|their)\s+((?:[\p{Ll}-]+\s*){1,3})/giu)].some((m) => m[1].trim().split(/\s+/).some((w) => (ehPalavraDeGente2612(w) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(w)) && w.toLowerCase() !== papel.toLowerCase()))
+  if (!outraPessoa) for (const m of historia.matchAll(new RegExp('(?<![\\p{L}])the\\s+(' + APELIDOS + ')(?![\\p{L}])', 'giu'))) achados.add(m[1].toLowerCase())
+  for (const k of parentescoDe2612(historia)) achados.add(k)
+  // "a", "another", "two" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
+  return [...achados].filter((a) => a !== papel && !new RegExp('(?<!(?:is|was|became|becomes|such|like|as)\\s)(?<![\\p{L}])(?:an?|another|other|one|two|three|some|every|each)\\s+' + ADJ + escapa(a) + 's?(?![\\p{L}])', 'iu').test(historia))
+}
+const PARENTE = /^(?:(?:step|grand)?(?:daughter|son|child|father|mother)|dad|mom|parent|wife|husband|grandpa|grandma|brother|sister|twin|niece|nephew|uncle|aunt)$/iu
+/** A cena com um nome só: "The coward pulls out…" vira "The knight pulls out…". */
+export function comUmNomeSo2612(texto: string, papel: string, apelidos: readonly string[]): string {
+  return apelidos.reduce((t, a) => t.replace(new RegExp('(?<![\\p{L}])(' + (PARENTE.test(a) ? 'the|her|his|their' : 'the') + ')\\s+' + escapa(a) + '(?![\\p{L}-])', 'giu'), (_m, the: string) => (/^\p{Lu}/u.test(papel) ? papel : (/^\p{Lu}/u.test(the) ? 'The ' : 'the ') + papel)), texto)
+}
+
+// ── 3. o objeto da história ──
+const NEUTRA = new Set(('with and the his her its their from hangs hanging around neck belt chest back side waist wearing wears wear distinctive detail small large long short thin round one single over under made that which has have having body face eyes hair skin fur scales tail wings head hands feet arms legs ears nose'
+  + ' red blue green yellow orange purple pink brown black white grey gray golden gold silver dark light pale bright deep soft old young tall big tiny').split(' '))
+const palavras = (t: string) => (t.toLowerCase().match(/[\p{L}-]{3,}/gu) ?? []).map((w) => w.replace(/(?<=\p{L}{3})s$/u, ''))
+/** A ficha que NÓS inventamos, sem o pedaço que fala de uma coisa da história. */
+export function semObjetoDaHistoria2612<F extends Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'canonica' | 'origem'>>(f: F, historia: string): F {
+  if (f.origem === 'autor' || f.canonica.includes(DO_PEDIDO_2612)) return f
+  const daHistoria = new Set(palavras(historia).filter((w) => !NEUTRA.has(w))), dele = new Set(palavras(f.nome + ' ' + f.nucleo)), [descricao, ...resto] = f.canonica.split('; ')
+  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w)))
+  if (ficam.length === pedacos.length) return f
+  return { ...f, canonica: [ficam.join('').replace(/[\s,]+$/u, '').replace(/\s+(?:with|and|wearing)$/iu, ''), ...resto].join('; ') }
+}
+
+// ── 4. a fala entre aspas ──
+const DIZER = '(?:exclaim|say|shout|whisper|yell|cry(?:\\s+out)?|call(?:\\s+out)?|ask|declare|murmur|mutter|scream|announce|repl[yi]|answer|beg|plead|roar|sing|utter|speak|laugh)(?:s|es|ing|ed|d)?|cries(?:\\s+out)?|crying(?:\\s+out)?|cried(?:\\s+out)?|says|said|replies|replied|mouthing|mouths|with\\s+the\\s+words?'
+const ASPAS = '(?:"[^"\\n]{1,200}"|“[^”\\n]{1,200}”|«[^»\\n]{1,200}»|(?<=[\\s,:(])[\'‘](?=\\p{L})[^\\n]{1,160}?[.!?,…][\'’](?![\\p{L}]))'
+const COM_VERBO = new RegExp('(?:,\\s*|\\s+)(?:(?:and|while|as\\s+(?:he|she|it|they))\\s+)?(?:(?:he|she|it|they)\\s+)?(?:\\p{L}+ly\\s+)?(?:' + DIZER + ')\\s*[,:]?\\s*' + ASPAS + '([.!?])?', 'giu'), SO_A_FALA = new RegExp('(?:,\\s*|:\\s*|\\s+)' + ASPAS + '(?=\\s*(?:[.,;!?]|$|\\p{Lu}))([.!?])?', 'gu')
+/** No filme narrado ninguém fala: "exclaiming, 'Master!'" sai, e o gesto fica. Texto escrito em objeto ("a sign that says…") tem regra própria e passa. */
+export function semFalaNaCena2612(cena: string): string {
+  if (!/["“«'‘]/u.test(cena) || /(?<![\p{L}])(?:sign|label|letter|note|poster|banner|book|page|screen|headline|title|plaque|card)s?\s+(?:that\s+)?(?:say|read|show)/iu.test(cena)) return cena
+  // "He whispers 'run' to the boy": sem o verbo a frase fica sem gesto
+  const t = cena.replace(COM_VERBO, (m, p: string | undefined) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? p ?? '.' : ' gestures' + (p ?? ''))).replace(SO_A_FALA, (_m, p: string | undefined) => p ?? '')
+  return t === cena ? cena : t.replace(/\.(?=\s*[,.;])/gu, '').replace(/\s+(?=[.,;!?])/gu, '').replace(/([.!?])(?:\s*[.,])+/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ')
+}
+
+/** O elenco sem quem a história nega e com a ficha inventada sem o objeto dela. */
+export function elencoDaIdeia2612<F extends Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'canonica' | 'origem' | 'tipo'>>(elenco: readonly F[], historia: string, apelidos: readonly string[] = [], modo: ModoElencoDaIdeia2612 = ELENCO_DA_IDEIA_2612): { elenco: F[]; negados: string[]; semObjeto: string[]; fundidos: string[] } {
+  const r = { elenco: [...elenco], negados: [] as string[], semObjeto: [] as string[], fundidos: [] as string[] }
+  if (modo !== 'public') return r
+  const temNome = (f: F) => /^\p{Lu}/u.test(f.nome)
+  r.elenco = elenco.filter((f) => { if (temNome(f) || f.canonica.includes(DO_PEDIDO_2612)) return true; const papel = limpa(f.nucleo || f.nome).toLowerCase().replace(/^the\s+/, ''); if (negadoNaHistoria2612(historia, papel)) { r.negados.push(f.nome); return false } if (f.tipo === 'humano' && apelidos.includes(papel)) { r.fundidos.push(f.nome); return false } return true })
+    .map((f) => { const g = semObjetoDaHistoria2612(f, historia); if (g !== f) r.semObjeto.push(f.nome); return g })
+  return r
+}
+
+// ── 5. o assunto adiantado ──
+const ASSUNTO = /\s*Main subject clearly visible in frame:\s*([^.\n]+)\.(?=\s|$)/u
+const nucleoDoAssunto = (x: string) => limpa(x.split(/\s(?:with|in|on|at|of|that|who|from)\s|[,(]/u)[0]).split(' ').pop()?.toLowerCase().replace(/s$/u, '') ?? ''
+/** "Main subject clearly visible in frame: a giant dragon" numa cena em que o dragão ainda não chegou: sai, se alguma outra cena o mostra. Se nenhuma mostra, fica (é o que garante o assunto no filme). */
+export function semAssuntoAdiantado2612(plano: string, todos: readonly string[], modo: ModoElencoDaIdeia2612 = ELENCO_DA_IDEIA_2612): string {
+  const m = modo === 'public' ? ASSUNTO.exec(plano) : null, n = m ? nucleoDoAssunto(m[1]) : ''
+  if (!m || n.length < 3) return plano
+  const mostra = (t: string) => new RegExp('(?<![\\p{L}])' + escapa(n) + '(?:s|es)?(?![\\p{L}])', 'iu').test(t.replace(new RegExp(ASSUNTO.source, 'gu'), ' ').replace(/(?:Identity|consistent design):[^\n]*?\.(?=\s|$)/gu, ' '))
+  return !mostra(plano) && todos.some(mostra) ? plano.replace(ASSUNTO, '').replace(/^\s+/u, '') : plano
+}

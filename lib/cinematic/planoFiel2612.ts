@@ -46,7 +46,7 @@ export function quemEstaNoPlano2612(acao: string, elenco: readonly FichaDoPlano2
 }
 
 /** Um plano (ou o texto de uma foto) com cada cláusula no lugar certo. */
-export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[], a: { foto: boolean }): string {
+export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[], a: { foto: boolean; /** quem a foto de abertura já mostra: a ficha que nós inventamos não o descreve de novo */ naAbertura?: readonly string[] }): string {
   const acao = acaoDe(texto), conhecidos = elenco.filter((f) => f.canonica.trim())
   const fichas = IDENTIDADES.flatMap((re) => texto.match(re) ?? []), daFicha = (f: FichaDoPlano2612) => fichas.some((x) => temNome(x, f.nome) || x.includes(f.canonica))
   const antes = conhecidos.filter(daFicha).map((f) => f.nome), semNome = fichas.length > 0 && antes.length === 0 && conhecidos.length === 1 ? [conhecidos[0].nome] : antes
@@ -57,7 +57,7 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   for (const re of IDENTIDADES) t = t.replace(re, (m: string, ...g: unknown[]) => { if (!minhas(m)) return quem.alguem ? m : ''; const i = g[g.length - 2] as number; if (lugar < 0) lugar = i; return ' \u0001' })
   // o plano que já traz a pessoa em "Characters in this shot: …" não ganha uma segunda ficha dela
   const noElenco = /Characters? in this shot:\s([^\n]*?)\s—/u.exec(t)?.[1] ?? '', presentes = quem.nomes.filter((n) => !temNome(noElenco, n)).map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
-  const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + f.canonica.replace(/[\s.]+$/u, '') + '.').join('')
+  const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + (a.naAbertura?.includes(f.nome) && !f.canonica.includes(DO_PEDIDO_2612) ? f.nome + ', exactly the same ' + (f.tipo === 'humano' ? 'person' : 'character') + ' as in the opening image' : f.canonica.replace(/[\s.]+$/u, '')) + '.').join('')
   if (t.includes('\u0001')) t = t.replace(' \u0001', () => frase).split(' \u0001').join('')
   else if (frase && !presentes.every((f) => t.includes(f.canonica))) t = a.foto ? t.replace(/(?=\s+(?:9:16|16:9) )|$/u, () => frase) : t.replace(/(?=\s+(?:no readable text|any writing on it|Mouth closed))|$/u, () => frase)
   if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
@@ -66,10 +66,13 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
 
 const LINHA = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
 /** O pedido inteiro de um bloco: cada linha de plano por si; o cabeçalho não muda. Sem linhas de plano, o pedido é de um plano só. */
-export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
+export function blocoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612, /** o filme nasce de UMA foto, o primeiro quadro do plano 1 */ comAbertura = false): string {
   if (modo !== 'public' || !elenco.length || typeof prompt !== 'string') return prompt
-  const linhas = prompt.split('\n')
-  return linhas.some((l) => LINHA.test(l)) ? linhas.map((l) => { const m = LINHA.exec(l); return m ? m[1] + planoFiel2612(m[2], elenco, { foto: false }) : l }).join('\n') : prompt
+  const linhas = prompt.split('\n'), planos = linhas.map((l) => LINHA.exec(l)), primeiro = planos.find(Boolean)
+  if (!primeiro) return prompt
+  // KINEO-ELENCO-DA-IDEIA-2612 (D9) — a foto manda: 40% dos filmes em que a ficha inventada só aparecia da cena 2 em diante trocaram de pessoa; sem ela, 8%
+  const naAbertura = comAbertura ? quemEstaNoPlano2612(acaoDe(primeiro[2]), elenco, []).nomes : []
+  return linhas.map((l, i) => { const m = planos[i]; return m ? m[1] + planoFiel2612(m[2], elenco, { foto: false, naAbertura }) : l }).join('\n')
 }
 /** O texto de uma foto de cena. A folha do personagem (a foto dele sozinho) não passa por aqui. */
 export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
