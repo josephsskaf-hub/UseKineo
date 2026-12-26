@@ -35,7 +35,7 @@ export function EtiquetaDoProximo({ serie, numero, limpar, verTemporada }: { ser
   </div>
 }
 
-type Midia = Pick<Carta, 'imagem' | 'video'>
+type Midia = Pick<Carta, 'imagem' | 'video' | 'legenda'>
 const deitadaDe = (c: CenaZero): Midia => ({ imagem: capaZero(c.nome), video: c.pronto ? videoZero(c.nome) : undefined })
 
 /** Quatro cartas: as frases da pessoa sobre imagens de exemplo. Com a caixa vazia, só a da frente fala. */

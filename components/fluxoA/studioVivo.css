@@ -88,6 +88,8 @@ main.fa.fa[data-fa-tela=studio] { --ch:min(64svh,680px); grid-template-columns:m
   .fa[data-fa-tela=studio] .fa-pe .fa-vai { order:-1; flex:1 1 100%; margin:0; min-height:52px; }
   .fa[data-fa-tela=studio] .fa-pe .fa-mais-ideias { min-height:44px; }
   .fa .sv-historias>div { grid-template-columns:minmax(0,1fr); gap:8px; }
+  /* O nome da história cabe inteiro, em até duas linhas. */
+  .fa .sv-proximo p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin-block:10px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
   /* O nosso texto rola dentro da caixa, para o botão continuar na primeira tela. */
   .fa[data-fa-tela=studio] .fa-caixa .fa-texto[data-proximo-texto] { max-height:7em; }
 }

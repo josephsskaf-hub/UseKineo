@@ -92,7 +92,7 @@ export function Fundo({ filme, apagado = false }: { filme: Filme; apagado?: bool
   </div>
 }
 
-export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string }
+export type Carta = { id: string; texto?: string; imagem?: string; video?: string; selo?: string; borrada?: boolean; /** Quem fala, acima da frase. */ quem?: string; /** O que dizer embaixo com esta carta à frente, no lugar da legenda do baralho. */ legenda?: string }
 
 /** O baralho em profundidade. Tocar numa carta a traz para a frente. */
 export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoTocar }: { /** O que o toque faz além de trazer a carta para a frente. */ aoTocar?: (i: number) => void; cartas: readonly Carta[]; legenda?: ReactNode; filmando?: boolean; rotulo: string; /** O formato do filme: a carta toma a mesma proporção. */ formato?: string }) {
@@ -101,6 +101,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
   const total = cartas.length
   useEffect(() => { setFrente(f => f < total ? f : 0) }, [total])
   if (!total) return null
+  const embaixo = cartas[frente]?.legenda ?? legenda
   return <figure className="fa-baralho" data-filmando={filmando || undefined} data-formato={formato}>
     <div className="fa-cartas" role="group" aria-label={rotulo} style={{ '--n': total } as CSSProperties}>
       {cartas.map((c, i) => {
@@ -115,7 +116,7 @@ export function Cartas({ cartas, legenda, filmando = false, rotulo, formato, aoT
         </button>
       })}
     </div>
-    {legenda && <figcaption>{legenda}</figcaption>}
+    {embaixo && <figcaption>{embaixo}</figcaption>}
   </figure>
 }
 

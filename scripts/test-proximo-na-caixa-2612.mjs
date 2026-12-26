@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { abrir } from './test-support/tela-viva-2312.mjs'
 
 const ler = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-const TELA = 'components/studio/StudioSimples.tsx', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', ETIQUETA = 'components/fluxoA/StudioVivo.tsx', REGRA = 'lib/create/proximoNaCaixa2612.ts', SERVIDOR = 'lib/create/proximoNaCaixaServidor2612.ts', ROTA = 'app/api/create/next-episode/route.ts', PAGINA = 'app/create/[tab]/page.tsx', DIC = 'lib/ui/fluxoACopy.json', CSS = 'components/fluxoA/studioVivo.css'
+const TELA = 'components/studio/StudioSimples.tsx', FILME = 'components/fluxoA/FilmeNoFluxo.tsx', ETIQUETA = 'components/fluxoA/StudioVivo.tsx', REGRA = 'lib/create/proximoNaCaixa2612.ts', SERVIDOR = 'lib/create/proximoNaCaixaServidor2612.ts', ROTA = 'app/api/create/next-episode/route.ts', PAGINA = 'app/create/[tab]/page.tsx', DIC = 'lib/ui/fluxoACopy.json', CSS = 'components/fluxoA/studioVivo.css', PALCO = 'components/fluxoA/Palco.tsx'
 const ID = '11111111-2222-4333-8444-555555555555', CONTA = 'conta-de-teste'
 const NOSSO = 'The lighthouse keeper returns to the empty shore at dawn. A second lamp is burning where no tower stands. He rows toward it and hears his own voice calling from the fog. By nightfall he knows who lit it.'
 const DELA = 'Two owls open a small bakery on the moon and the bread keeps floating away.'
@@ -25,6 +25,7 @@ async function telas(fontes, so) {
     await t.montar(React.createElement(t.m('components/create/StudioNaMoldura').default, { showFilmStyle: true, caixaNova: true, fluxoA: true, entry, proximoNaCaixa: prop, motor: 'seedance', campanha: 'create_film', ideiaInicial: entry.text })); await t.assentar()
     return Object.assign(t, { pedidos, quem, escrito: () => t.um(caixa, 'ideia').props.value, etiqueta: () => t.achar(com('data-proximo')).map(t.texto).join(''), ev: n => t.log.events.filter(e => e[0] === n).map(e => e[1]), tam: () => t.texto(t.um(chip('duracao'), 'duração')), perguntou: () => pedidos.includes('/api/create/next-episode') })
   }
+  const legenda = t => t.achar((p, tipo) => tipo === 'figcaption').map(t.texto).join('')
   const limpar = t => t.clicar(com('data-proximo-limpar'), 'Clear')
 
   if (caso('abre')) {
@@ -33,6 +34,14 @@ async function telas(fontes, so) {
     checa('a etiqueta diz qual episódio de qual história', t.etiqueta().startsWith('Episode 2 of The keeper of the lamp') && t.achar(com('data-episodio')).length === 1)
     checa('com o tamanho e o formato do filme anterior', t.tam().startsWith('15 s') && t.achar(p => p['data-formato'] === '16:9').length > 0)
     checa('o filme anterior na carta da frente', JSON.stringify(t.achar(p => p.src === P.filme.video || p.src === P.filme.poster || p.poster === P.filme.poster).length) !== '0')
+    checa('no celular o nome da história cabe em duas linhas', /@media \(max-width:860px\)[\s\S]+\.fa \.sv-proximo p \{ display:-webkit-box;[^}]+-webkit-line-clamp:2;[^}]+white-space:normal;/.test(fontes[CSS] ?? ler(CSS)))
+    const carta = i => t.achar(p => p.className === 'fa-carta')[i].props, frente = () => t.achar(p => p.className === 'fa-carta').findIndex(c => c.props['data-frente'])
+    checa('a legenda diz de onde é a foto', frente() === 0 && legenda(t) === 'From your last film.')
+    carta(1).onClick(); await t.assentar(); checa('a carta de exemplo diz que é exemplo', frente() === 1 && legenda(t) === 'Example images. Your film gets its own.')
+    carta(0).onClick(); await t.assentar(); checa('voltou à foto dela, volta a legenda', frente() === 0 && legenda(t) === 'From your last film.')
+    carta(2).onClick(); await t.assentar()
+    const depois = await abrirFilm(); depois.achar(p => p.className === 'fa-carta')[1].props.onClick(); await depois.assentar(); await limpar(depois)
+    checa('limpou com outra carta à frente: fotos e legenda de exemplo', legenda(depois) === 'Example images. Your film gets its own.')
     checa('conta uma vez que veio preenchida', t.ev('next_episode_box_filled').length === 1 && t.ev('next_episode_box_filled')[0].video_id === ID)
     checa('o texto dela não vai ao evento', !JSON.stringify(t.log.events).includes('lighthouse'))
     checa('nada é pedido sozinho', !t.log.pushes.length && !t.ev('next_episode_generate_clicked').length)
@@ -58,6 +67,7 @@ async function telas(fontes, so) {
     const s = new Map(), t = await abrirFilm(s); let foco = 0
     t.achar(caixa); await limpar(t)
     checa('um toque limpa a caixa e a etiqueta sai', t.escrito() === '' && t.etiqueta() === '')
+    checa('voltam as fotos de exemplo e a legenda delas', legenda(t) === 'Example images. Your film gets its own.' && !t.achar(p => p.src === P.filme.video || p.src === P.filme.poster || p.poster === P.filme.poster).length)
     checa('os ajustes voltam ao que eram', t.tam().startsWith('60 s') && t.achar(p => p['data-formato'] === '16:9').length === 0)
     checa('conta que limpou no botão', t.ev('next_episode_box_cleared').length === 1 && t.ev('next_episode_box_cleared')[0].how === 'button')
     checa('recarregar não desfaz o limpar', (await abrirFilm(s)).escrito() === '')
@@ -91,7 +101,7 @@ async function telas(fontes, so) {
     const v = await abrirFilm(new Map(), { conta: null })
     checa('visitante: nada muda', v.escrito() === '' && !v.perguntou() && v.etiqueta() === '')
     const n = await abrirFilm(new Map(), { proximo: null }), sem = await abrirFilm(new Map(), { prop: false })
-    checa('sem filme: a tela é a de hoje', n.escrito() === '' && n.etiqueta() === '' && n.tam() === sem.tam() && !n.log.events.some(e => String(e[0]).startsWith('next_episode_box')))
+    checa('sem filme: a tela é a de hoje', n.escrito() === '' && n.etiqueta() === '' && legenda(n) === 'Example images. Your film gets its own.' && n.tam() === sem.tam() && !n.log.events.some(e => String(e[0]).startsWith('next_episode_box')))
     checa('endereço com ideia: a tela nem pergunta', !sem.perguntou())
     checa('resposta quebrada não derruba a tela', (await abrirFilm(new Map(), { proximo: { filme: {}, texto: 3 } })).escrito() === '')
     const s = new Map(); await abrirFilm(s); const o = await abrirFilm(s, { conta: 'outra', proximo: null })
@@ -99,7 +109,7 @@ async function telas(fontes, so) {
     const pag = fontes[PAGINA] ?? ler(PAGINA)
     checa('a página só liga para conta sem ideia, roteiro do ChatGPT ou diálogo', pag.includes("loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'}") && pag.split('proximoNaCaixa').length === 2)
     const dic = JSON.parse(fontes[DIC] ?? ler(DIC))
-    checa('os textos existem nas oito línguas', Object.keys(dic).length === 8 && Object.values(dic).every(d => /\{n\}/.test(d['Episode {n} of {title}']) && /\{title\}/.test(d['Episode {n} of {title}']) && d.Clear && d['See the whole season']))
+    checa('os textos existem nas oito línguas', Object.keys(dic).length === 8 && Object.values(dic).every(d => /\{n\}/.test(d['Episode {n} of {title}']) && /\{title\}/.test(d['Episode {n} of {title}']) && d.Clear && d['See the whole season'] && d['From your last film.']))
   }
   if (caso('conta')) {
     const guardou = s => JSON.stringify([...s.entries()].filter(([, v]) => String(v).includes('"dono":"outra"')))
@@ -207,6 +217,16 @@ async function servidor(fontes, so) {
   checa('filme que já era continuação fica sem número', (await rodar({ pedido: [{ created_at: nasceu }] })).p?.numero === null)
   const m = (await rodar({ f: { ...filme, topic: 'Episode 3 of my series "The Lamp". A lighthouse keeper on the shore' } })).p
   checa('a série que tem número segue a conta', m?.numero === 4 && m.serie === 'The Lamp')
+  const nome = async title => (await rodar({ f: { ...filme, title, topic: 'A lighthouse keeper sees a lamp on the shore' } })).p?.serie
+  for (const [de, para] of [
+    ["A boy pedals his grandfather's bicycle, delivering letters nobody wrote to the shore", "A boy pedals his grandfather's bicycle"],
+    ['The keeper of the lamp: how one night on the shore changed everything he knew', 'The keeper of the lamp'],
+    ['The last lighthouse keeper — a true account of the winter without any ships', 'The last lighthouse keeper'],
+    ['The keeper, the lamp, the shore and every single ship that never once came home', 'The keeper, the lamp'],
+    ['The old lighthouse keeper counts 10,000 waves before the morning light comes back', 'The old lighthouse keeper counts 10,000 waves before the…'],
+    ['Mia, a lighthouse keeper who watches the shore through the longest winter ever', 'Mia, a lighthouse keeper who watches the shore through the…'],
+    ['The keeper of the lamp', 'The keeper of the lamp'],
+  ]) checa('nome: ' + para, await nome(de) === para)
   const rota = fontes[ROTA] ?? ler(ROTA), lib = fontes[SERVIDOR] ?? ler(SERVIDOR)
   checa('nenhum modelo, nenhuma escrita, nenhum pedido pela rede', !/openai|fetch\(|\.insert\(|\.update\(|\.upsert\(|\.rpc\(/i.test(rota + lib) && rota.includes('if (!user) return responder(null, 401)') && rota.includes("'private, no-store'") && rota.includes('userId: user.id'))
   return erros
@@ -256,6 +276,14 @@ const MUTANTES = [
   ['religa por parecido', 'cartoon', troca(TELA, 'guardado.naCaixa !== voltou', '!aindaEhOProximo(voltou, guardado.proximo.texto)')],
   ['a temporada não leva a história', 'temporada', troca(TELA, 'ideia: p.texto.slice(0, IDEIA_MAX)', "ideia: ''")],
   ['a chave não desliga', 'desligada', troca(TELA, "if (PROXIMO_NA_CAIXA_2612 !== 'public' || !proximoNaCaixa", 'if (!proximoNaCaixa')],
+  ['o nome corta a palavra no celular', 'abre', troca(CSS, 'line-height:1.4; white-space:normal;', 'line-height:1.4;')],
+  ['a legenda mente', 'abre', troca(FILME, "c.proximo ? { legenda: t('From your last film.') } : {}", '{}')],
+  ['a legenda não segue a carta', 'abre', troca(PALCO, 'cartas[frente]?.legenda ?? legenda', 'cartas[0]?.legenda ?? legenda')],
+  ['a legenda não volta', 'limpa', troca(PALCO, 'cartas[frente]?.legenda ?? legenda', "'From your last film.'")],
+  ['o nome corta no meio da frase', 'servidor', troca(SERVIDOR, 'return ultima ? t.slice(0, ultima.index).trimEnd() : ', 'return ')],
+  ['sem reticências', 'servidor', troca(SERVIDOR, "cortarNaPalavra(t, max - 1) + '…'", 'cortarNaPalavra(t, max)')],
+  ['número vira pausa', 'servidor', troca(SERVIDOR, '[,;:](?=\\s)', '[,;:]')],
+  ['sobra um nome curto demais', 'servidor', troca(SERVIDOR, 'm.index >= NOME_MIN', 'm.index > 0')],
   ['os rótulos aparecem', 'servidor', troca(SERVIDOR, 'const texto = stripScriptMarkersForPreview(escrito.script)', 'const texto = escrito.script')],
   ['lê evento de qualquer um', 'servidor', troca(SERVIDOR, ".select('metadata,created_at').eq('user_id', userId)", ".select('metadata,created_at')")],
   ['episódio velho', 'servidor', troca(SERVIDOR, 'linha && memoriaAindaVale(linha.created_at as string, agora) ?', 'linha ?')],
