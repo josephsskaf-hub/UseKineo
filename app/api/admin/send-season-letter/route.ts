@@ -51,6 +51,7 @@ import { isRealSendStamp } from '@/lib/lifecycle/skipStamp'
 import { pickMomentumTopic } from '@/lib/momentumTopic'
 import { buildSeriesContinuationEmailUrl } from '@/lib/seriesContinuation'
 import { creditCostForDuration, type Quality } from '@/lib/credits/engineCost'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { getEffectiveEntitlement, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 import { TOTAL_EPISODIOS, type TemporadaEscrita } from '@/lib/temporada'
 import { garantirTemporada } from '@/lib/temporadaServer'
@@ -332,6 +333,7 @@ export async function GET(req: NextRequest) {
 
     const PAGOS = PAID_PLANS // KINEO-ADMIN-FONTE-UNICA-2026-09-08
     const candidatos: Destinatario[] = []
+    const lerRegra = await regrasParaTexto(admin, ids) // KINEO-CREDITO-VITRINE-2612
     for (const raw of (profRes.data ?? []) as unknown as Record<string, unknown>[]) {
       const id = raw.id as string
       const email = (raw.email as string | null) ?? ''
@@ -351,7 +353,7 @@ export async function GET(req: NextRequest) {
       const seg = typeof filme.duration_seconds === 'number' && filme.duration_seconds > 0 ? filme.duration_seconds : 60
       let custo: number | null = null
       try {
-        custo = q ? creditCostForDuration(q, ent.treatAsPaid, seg) : null
+        custo = q ? creditCostForDuration(q, ent.treatAsPaid, seg, lerRegra(id)) : null
       } catch {
         custo = null
       }

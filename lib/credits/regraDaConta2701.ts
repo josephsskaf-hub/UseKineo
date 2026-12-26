@@ -1,7 +1,8 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito gravada na conta (profiles.credit_rule). Só leitura, só servidor. Quem grava é o caixa (webhook da
 // Stripe) e o nascimento da conta grátis (lib/reverseTrial.ts), sempre com a chave de serviço: a pessoa não escreve nesta coluna (migração
 // 2026-12-26_credito_por_segundo_2612.sql).
-import { cotaDaAssinatura, lerRegraDoCredito, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+import { cotaDaAssinatura, lerRegraDoCredito, regraDeQuemChega, VIRADA_DO_CREDITO_2701_MS, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
+import type { RegrasDoEmail } from '@/lib/credits/filmeNaCompra2612'
 import type { CheckoutPlanTier } from '@/lib/checkoutPricing'
 
 type Banco = { from: (tabela: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -18,6 +19,34 @@ export async function regraDaConta(banco: Banco, userId: string): Promise<RegraD
   } catch {
     return null
   }
+}
+
+/** `semLer` = o que vale quando a conta não pôde ser lida. Sem dizer nada é 'segundo', a mais cara: o texto nunca promete mais do que cabe. */
+export interface RegraDeCadaConta {
+  (conta: string | null | undefined): RegraDoCredito
+  <Falta extends RegraDoCredito | null>(conta: string | null | undefined, semLer: Falta): RegraDoCredito | Falta
+}
+/** KINEO-CREDITO-VITRINE-2612 — a regra de cada conta para TEXTO (e-mail, aviso), numa leitura só. Antes da virada ninguém está em 'segundo': nada é lido. */
+export async function regrasParaTexto(banco: Banco, contas: readonly string[], agora: number = Date.now()): Promise<RegraDeCadaConta> {
+  if (agora < VIRADA_DO_CREDITO_2701_MS) return () => 'filme'
+  const lidas = new Map<string, RegraDoCredito>(), todas = Array.from(new Set(contas.filter(Boolean)))
+  for (let i = 0; i < todas.length; i += 150) {
+    try {
+      const { data, error } = await banco.from('profiles').select('id, credit_rule').in('id', todas.slice(i, i + 150))
+      if (error?.code === '42703' || error?.code === 'PGRST204') return () => 'filme'
+      if (!error) for (const linha of (data ?? []) as { id: string; credit_rule?: unknown }[]) lidas.set(linha.id, lerRegraDoCredito(linha.credit_rule))
+    } catch { /* fica sem ler */ }
+  }
+  return ((conta: string | null | undefined, semLer: RegraDoCredito | null = 'segundo') => (conta ? lidas.get(conta) : undefined) ?? semLer) as RegraDeCadaConta
+}
+
+/** As regras de um e-mail para uma pessoa: a dela, a do plano que ela levaria se assinasse agora (a dela mesma, se já assina) e a do presente por opinião. */
+export function regrasDe(ler: RegraDeCadaConta, conta: string, assina: boolean, agora: number = Date.now()): RegrasDoEmail {
+  const dela = ler(conta)
+  return { conta: dela, compra: assina ? dela : regraDeQuemChega(agora), presente: ler(conta, 'filme') } // presente: sem ler, a menor promessa
+}
+export async function regrasDoEmail(banco: Banco, conta: string, assina: boolean, agora: number = Date.now()): Promise<RegrasDoEmail> {
+  return regrasDe(await regrasParaTexto(banco, [conta], agora), conta, assina, agora)
 }
 
 /**

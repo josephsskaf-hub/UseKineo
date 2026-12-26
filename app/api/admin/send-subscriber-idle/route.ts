@@ -22,6 +22,7 @@ import { unsubscribeHeaders } from '@/lib/emailSuppression'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression' // KINEO-ASSINANTE-DIA3-2026-10-13
 import { isInternalEmail } from '@/lib/internalAccounts'
 import { creditCostFor } from '@/lib/credits/engineCost'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import {
   STAMP, IDLE_DAYS, RESEND_DAYS, HOT_HOURS, MAX_BATCH, PAID_PLANS,
   buildEmail, cleanTitle, ideasFor, type IdleTarget,
@@ -101,6 +102,7 @@ export async function GET(req: NextRequest) {
 
     }
     const ids = subs.map((s) => s.id)
+    const lerRegra = await regrasParaTexto(admin, ids, readAt) // KINEO-CREDITO-VITRINE-2612
 
     // 2) ultimo video completo · stamp nos ultimos 30d · atividade nas ultimas 24h
     const lastVideo = new Map<string, { at: number; title: string | null }>()
@@ -127,7 +129,7 @@ export async function GET(req: NextRequest) {
       .map((s) => {
         const lv = lastVideo.get(s.id)
         const daysIdle = lv ? Math.floor((Date.now() - lv.at) / 86400_000) : null
-        return { id: s.id, email: s.email, plan: s.plan, credits: s.credits, daysIdle, lastTitle: lv?.title ?? null }
+        return { id: s.id, email: s.email, plan: s.plan, credits: s.credits, daysIdle, lastTitle: lv?.title ?? null, regra: lerRegra(s.id) }
       })
       .filter((t) => t.daysIdle == null || t.daysIdle >= IDLE_DAYS)
       .sort((a, b) => b.credits - a.credits)

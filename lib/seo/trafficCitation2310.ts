@@ -2,8 +2,10 @@ import { standardFilm15PricingSentence0212 } from '@/lib/seo/standardFilmFaq0212
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME } from './citacoesRotina1711'
 import { FREE_FILM_ENGINE_NAME } from '@/lib/freeFilmEngine' // KINEO-LLMS-K4-2910
+import { creditCostForDuration as custoNaRegra } from '@/lib/credits/engineCost' // KINEO-CREDITO-VITRINE-2612
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { STARTER_USD_AMOUNT } from '@/lib/marketingPrice'
-import { STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { REGRA_DA_VITRINE, STARTER_CREDITS, TRIAL_CREDITS_SHOWN, TRIAL_FREE_FILM_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer'
 
 // KINEO-TRAFEGO-2310 — GEO-2, checked against the current billing sources.
@@ -103,4 +105,13 @@ export const TRAFFIC_CITATIONS: Record<TrafficCitationPage, Citation> = {
       { q: 'A Kineo cobra meu plano em reais?', a: 'Sim. Clientes no Brasil pagam em reais no checkout. Confira o valor final antes de confirmar; os preços em USD são a referência do site.' },
     ],
   },
+}
+
+/** KINEO-CREDITO-VITRINE-2612 — o quadro da home e o dos planos também aparecem para quem tem conta: ali o filme de 60 s e os créditos do Starter são os da regra dela. */
+export function citacaoNaRegra(page: TrafficCitationPage, regra: RegraDoCredito): Citation {
+  const citation = TRAFFIC_CITATIONS[page]
+  if (regra === REGRA_DA_VITRINE) return citation
+  const starter = creditosDoPlano('starter', regra), pagos = `${custoNaRegra('cinematic_ai', true, 60, regra)} per film; ${starter}/month on Starter`
+  const troca = (t: string) => t.replace(paidCredits, pagos).replace(`with ${STARTER_CREDITS} monthly credits`, `with ${starter} monthly credits`)
+  return { ...citation, rows: citation.rows.map((r) => r.map(troca)), faq: citation.faq.map((f) => ({ ...f, a: troca(f.a) })) }
 }

@@ -5,6 +5,8 @@ import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emai
 import { composerUrl } from '@/lib/lifecycle/composerUrl'
 import { maxWordsForShortFilm, MIN_DURATION_ALL_ENGINES } from '@/lib/durationByEngine'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { RECOVERY_PROVIDER_WINDOW_MS, recusaDeFornecedor, ultimaFalhaFoiFornecedor } from '@/lib/filaQuedaFal' // KINEO-FILA-QUEDA-FAL-2810 — fal fora não é "bug consertado"
 import { readBlockedUserIds } from '@/lib/admin/filmNotesRead'
 
@@ -336,10 +338,10 @@ usekineo.com`
 
 // KINEO-PAREDE-15S-EMAIL-2026-10-09 — o roteiro passou do filme curto. Os números dela, a meta em palavras e o conserto;
 // a saída "escolha 35 s" só aparece para quem tem crédito para ela (trial de 10 cr não tem — oferecer seria mais um muro).
-function buildFilmLongEmail(userId: string, credits: number, f: FilmLong) {
+function buildFilmLongEmail(userId: string, credits: number, f: FilmLong, regra: RegraDoCredito = 'filme') { // KINEO-CREDITO-VITRINE-2612 — o preço é o da conta
   const url = composerUrl({ base: APP, campaign: 'failure_recovery_film_long' })
   const words = maxWordsForShortFilm(f.requestedSec)
-  const cost = creditCostForDuration('cinematic_ai', true, f.suggestedSec)
+  const cost = creditCostForDuration('cinematic_ai', true, f.suggestedSec, regra)
   const podeMaior = cost > 0 && credits >= cost
   const reads = f.estSec > 0 ? `your script reads for about ${f.estSec} seconds` : 'your script was longer than the film'
   const text = `Hey,
@@ -727,10 +729,11 @@ export async function GET(req: NextRequest) {
 
   let sent = 0
   const results: Array<{ email: string; outcome: string }> = []
+  const lerRegra = await regrasParaTexto(admin, alvos.slice(0, MAX_PER_RUN).map((a) => a.id)) // KINEO-CREDITO-VITRINE-2612
   for (const a of alvos.slice(0, MAX_PER_RUN)) {
     const { text, html } =
       a.kind === 'film_long' && a.film
-        ? buildFilmLongEmail(a.id, a.credits, a.film)
+        ? buildFilmLongEmail(a.id, a.credits, a.film, lerRegra(a.id))
         : a.kind === 'script_short'
         ? buildScriptShortEmail(a.id, a.credits, a.short)
         : a.kind === 'script_long' && a.long

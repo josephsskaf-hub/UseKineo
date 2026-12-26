@@ -6,8 +6,9 @@ import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 import { LIFECYCLE_SKIP_STAMP } from '@/lib/lifecycle/skipStamp'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { isInternalEmail } from '@/lib/internalAccounts'
-import { TIER_PRICES, INTRO_PRICES, TIER_CREDITS, hasIntroOffer } from '@/lib/checkoutPricing'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { TIER_PRICES, INTRO_PRICES, hasIntroOffer } from '@/lib/checkoutPricing'
+import { TIER_CREDITS, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
 // KINEO-CREDIT-STUCK-2026-08-08 — mesma pausa usada na política de 429.
 import { sleep } from '@/lib/rateLimit'
 

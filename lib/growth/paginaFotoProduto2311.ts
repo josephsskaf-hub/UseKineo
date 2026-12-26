@@ -13,13 +13,13 @@ import { ADS_V2_SCREEN_SECONDS } from '@/lib/ads/v2Screen'
 import { ADS_SAMPLE_LIVE } from '@/lib/ads/sample'
 import { adsPassLive } from '@/lib/ads/offer'
 import { type CheckoutTier } from '@/lib/checkoutPricing'
-import { TIER_CREDITS, planCreditSpendUsd } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TIER_CREDITS, dataDoPreco, planCreditSpendUsd } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { CREATOR_MO, STARTER_MO, STUDIO_MO, formatUsd } from '@/lib/marketingPrice'
 
 export const FOTO_PRODUTO_MARK = 'KINEO-CITACOES-FLUXO-D11'
 export const FOTO_PRODUTO_PATH = '/ai-ugc-ads/product-photo-ads'
 /** Dia em que os números foram conferidos no código ("Reviewed" na página e lastmod do sitemap). */
-export const FOTO_PRODUTO_REVIEWED_ISO = '2026-11-23'
+export const FOTO_PRODUTO_REVIEWED_ISO = dataDoPreco('2026-11-23') // KINEO-CREDITO-VITRINE-2612
 export const FOTO_PRODUTO_CAMPAIGN = 'product_photo_ads'
 
 /** O montador do Studio Ads na entrada "produto" (a mesma do cartão AI Product Ads da home), com a campanha da página. */

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { COMPANY_OFFER_INTENT, COMPANY_OFFER_LEAD_SOURCE } from '@/lib/growth/companyOfferContact'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   B2B_LEAD_INTENT,
   B2B_LEAD_SOURCE,

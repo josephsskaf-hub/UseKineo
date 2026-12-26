@@ -29,6 +29,8 @@ import { ANNUAL_REFUND_DAYS } from '../checkoutPricing'
 // KINEO-CHECKOUT-CLAREZA-1610), que o FAQ, a faixa de confiança, os cartões do /pricing e o modal de upgrade mostram.
 import { MONTHLY_REFUND_DAYS } from '../checkoutPricing'
 import { TRIAL_FREE_FILM_CREDITS, TRIAL_FREE_FILM_SECONDS } from '../freeTierOffer'
+import { creditCostForDuration } from '../credits/engineCost' // KINEO-CREDITO-VITRINE-2612
+import type { RegraDoCredito } from '../credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { FREE_FILM_ENGINE_NAME } from '../freeFilmEngine' // KINEO-LLMS-K4-2910
 import { CARD_ENTRY_ONLY } from '../entryPolicy'
 import { isTrialActive, trialCapFor, trialCreditsUsed } from '../reverseTrial'
@@ -122,13 +124,15 @@ export function conviteDoFilmeGratis(input: {
   perfil: PerfilDoConvite | null | undefined
   ideia: string | null | undefined
   agoraMs: number
+  /** KINEO-CREDITO-VITRINE-2612 — a regra do crédito da conta. Ausente = a de hoje. */
+  regra?: RegraDoCredito
 }): ConviteFilmeGratis | null {
   if (input.temFilme !== false) return null
   const p = input.perfil
   if (!p || p.has_paid !== false) return null
   if (CARD_ENTRY_ONLY) return null
   if (!isTrialActive(p, input.agoraMs)) return null
-  const custo = TRIAL_FREE_FILM_CREDITS
+  const custo = input.regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, input.regra) : TRIAL_FREE_FILM_CREDITS
   if (!(typeof custo === 'number' && Number.isFinite(custo) && custo > 0)) return null
   const saldo = typeof p.video_credits === 'number' && Number.isFinite(p.video_credits) ? p.video_credits : null
   if (saldo === null || saldo < custo) return null
@@ -154,10 +158,11 @@ export function rapidoDaCarta(input: {
   perfil: PerfilDoConvite | null | undefined
   ideia: string | null | undefined
   agoraMs: number
+  regra?: RegraDoCredito
 }): RapidoNaCarta {
   return {
     garantia: garantiaDaSessao(input.sessao),
-    convite: conviteDoFilmeGratis({ temFilme: input.temFilme, perfil: input.perfil, ideia: input.ideia, agoraMs: input.agoraMs }),
+    convite: conviteDoFilmeGratis({ temFilme: input.temFilme, perfil: input.perfil, ideia: input.ideia, agoraMs: input.agoraMs, regra: input.regra }),
   }
 }
 

@@ -1,6 +1,7 @@
 import NaLingua from '@/components/NaLingua'
 import { CITACOES_ROTINA_DATE } from '@/lib/seo/citacoesRotina1711'
-import { TRAFFIC_CITATIONS, type TrafficCitationPage } from '@/lib/seo/trafficCitation2310'
+import { citacaoNaRegra, TRAFFIC_CITATIONS, type TrafficCitationPage } from '@/lib/seo/trafficCitation2310'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { PAGINAS_CITADAS_0511_ATUALIZADO, planosPorFilmeTexto0511 } from '@/lib/seo/paginasCitadas0511' // KINEO-PAGINAS-CITADAS-0511
 
 const STYLE = `
@@ -40,11 +41,11 @@ export function CitationDirectAnswer({ page }: { page: TrafficCitationPage }) {
 }
 
 /** Static HTML: no network, client state or analytics changes. Mounted only on six selected entry pages. */
-export function CitationDetails({ page }: { page: TrafficCitationPage }) {
-  const citation = TRAFFIC_CITATIONS[page]
+export function CitationDetails({ page, regra }: { page: TrafficCitationPage; /** A regra do crédito de quem lê, na home e nos planos. Ausente = a de quem chega agora. */ regra?: RegraDoCredito }) {
+  const citation = regra ? citacaoNaRegra(page, regra) : TRAFFIC_CITATIONS[page]
   const pt = page === 'portuguese'
   const home = page === 'home'
-  const planos = planosPorFilmeTexto0511(pt, !home) // KINEO-PAGINAS-CITADAS-0511 — os 3 planos de 04/11 e o que um mês de créditos cobre
+  const planos = planosPorFilmeTexto0511(pt, !home, regra) // KINEO-PAGINAS-CITADAS-0511 — os 3 planos de 04/11 e o que um mês de créditos cobre
   const labels = pt ? ['O que você recebe', 'Duração do vídeo', 'Tempo de geração', 'Preço', 'Créditos'] : ['What you receive', 'Video duration', 'Generation time', 'Price', 'Credits']
   const captionColor = home ? 'var(--muted)' : '#5A5F67'
   const planContents = <>

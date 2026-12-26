@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { creditCostFor, creditCostForDuration } from '@/lib/credits/engineCost'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { buildSeriesContinuationEmailUrl } from '@/lib/seriesContinuation'
 import { pickMomentumTopic, momentumAnchor } from '@/lib/momentumTopic'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
@@ -417,7 +418,7 @@ async function handleMomentumNudge(req: NextRequest) {
   // a coorte que ja recebia nao muda de carta nem de link.
   // KINEO-FILME-GRATIS-15S-2026-09-29 — o piso passa a ser o filme mais barato que uma conta nova consegue fazer: o
   // Seedance 1.5 de 15 s (creditCostForDuration, a função que cobra). O Kineo 1 saiu do catálogo público.
-  const minCredits = creditCostForDuration('cinematic_ai', true, 15)
+  const lerRegra = await regrasParaTexto(admin, ids, now) // KINEO-CREDITO-VITRINE-2612 — o piso é o do filme de 15 s na regra de cada conta
 
   const blockedUsers = await readBlockedUserIds(admin, ids)
   const targets: Array<{ id: string; email: string; count: number; topic: string | null; nextFilm: NextFilmKind }> = []
@@ -436,6 +437,7 @@ async function handleMomentumNudge(req: NextRequest) {
     const email = (p.email ?? '') as string
     if (!email || p.email_opted_out || isInternalOrJunk(email)) continue
     if (p.stripe_subscription_id) continue // já é cliente
+    const minCredits = creditCostForDuration('cinematic_ai', true, 15, lerRegra(id))
     // KINEO-FILME-GRATIS-15S-2026-09-29 — a cota semanal de Kineo 1 deixou de ser ANUNCIADA: a carta não promete mais
     // "Kineo 1 costs no credits". Sem motor grátis anunciado, o próximo filme custa o piso (o 15 s do Seedance) e quem
     // está abaixo dele cai em too_few_credits (o ramo free_engine fica inalcançável até a E4 decidir o destino dele).

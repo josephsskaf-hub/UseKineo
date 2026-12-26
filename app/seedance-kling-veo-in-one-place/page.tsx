@@ -8,13 +8,14 @@ import CitableHubShell, { HUB_CARD, HUB_LINK, HUB_MUTED, HUB_PRIMARY, HUB_SECOND
 import { BRAND_WITH_DOMAIN, BRAND_DISAMBIGUATION_PATH } from '@/lib/brandIdentity'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_CREDITS_SHOWN, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
-import { dayMonthYear, money, usd } from '@/lib/seo/engineCitation'
+import { dayMonthYear, money, monthYear, usd } from '@/lib/seo/engineCitation'
 import {
   BASE,
   HUB_PAGES,
   HUB_REVIEWED_DAY,
+  HUB_REVIEWED_ISO,
   HUB_REVIEWED_MONTH,
   INVIDEO_FACTS,
   KENERATE_FACTS,
@@ -28,7 +29,8 @@ export const dynamic = 'force-static'
 
 const PAGE = HUB_PAGES.oneplace
 const CAMPAIGN = 'seo_hub_one_place'
-const TITLE = `Seedance, Kling and MiniMax in One Place — Price per Video (${HUB_REVIEWED_MONTH}) | ${BRAND_WITH_DOMAIN}`
+const PRICES_AS_OF = dayMonthYear(dataDoPreco(HUB_REVIEWED_ISO)) // KINEO-CREDITO-VITRINE-2612 — a dos nossos preços; a dos outros sites continua HUB_REVIEWED_DAY
+const TITLE = `Seedance, Kling and MiniMax in One Place — Price per Video (${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}) | ${BRAND_WITH_DOMAIN}`
 const DESCRIPTION = `Use ${STANDARD_FILM_NAME}, Seedance 2.5, Kling 4.0 and MiniMax H3 from one account and one credit balance. Price per finished video for every model, dated.` // KINEO-MOTORES-LIMPOS-0212
 
 export const metadata: Metadata = {
@@ -54,7 +56,7 @@ function content() {
     `${BRAND_WITH_DOMAIN} runs ${engines.length} AI video models in one account with one credit balance: ${listJoin(engines.map((e) => e.name))}. ` +
     `Plans start at ${money(starter.usdCents)}/month (${starter.label}, ${starter.credits} credits). A finished 60-second video with voice, captions and music costs from ` +
     `${cheapest.geo.rows.film60.credits} credits on ${cheapest.name} (about ${usd(cheapest.geo.rows.film60.usdCents)}) to ${maxCredits} credits on ${listJoin(priciest.map((e) => e.name))} ` +
-    `(about ${usd(priciest[0].geo.rows.film60.usdCents)}). Prices as of ${HUB_REVIEWED_DAY}.`
+    `(about ${usd(priciest[0].geo.rows.film60.usdCents)}). Prices as of ${PRICES_AS_OF}.`
 
   const perModel = engines.map((e) => `${e.name} ${e.geo.rows.film60.credits} credits (about ${usd(e.geo.rows.film60.usdCents)})`)
   const faqs = [
@@ -64,7 +66,7 @@ function content() {
     },
     {
       q: 'How much does each model cost per video on Kineo?',
-      a: `A finished 60-second video costs ${listJoin(perModel)}. US$ amounts use the ${reference.label} plan’s credit price (${usd(reference.usdCents)} for ${reference.credits} credits). Prices as of ${HUB_REVIEWED_DAY}.`,
+      a: `A finished 60-second video costs ${listJoin(perModel)}. US$ amounts use the ${reference.label} plan’s credit price (${usd(reference.usdCents)} for ${reference.credits} credits). Prices as of ${PRICES_AS_OF}.`,
     },
     {
       q: 'Is it cheaper than paying for each model separately?',
@@ -97,7 +99,7 @@ export default function SeedanceKlingVeoInOnePlacePage() {
   )
 
   return (
-    <CitableHubShell path={PAGE.path} crumb="Seedance, Kling and MiniMax in one place" badge={`${engines.length} models · one balance · ${HUB_REVIEWED_MONTH}`} h1="Use Seedance, Kling and MiniMax in one place" lead={<p style={{ margin: 0 }}>{lead}</p>} faqs={faqs}>
+    <CitableHubShell path={PAGE.path} crumb="Seedance, Kling and MiniMax in one place" badge={`${engines.length} models · one balance · ${monthYear(dataDoPreco(HUB_REVIEWED_ISO))}`} h1="Use Seedance, Kling and MiniMax in one place" lead={<p style={{ margin: 0 }}>{lead}</p>} faqs={faqs}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
         <OrganicCtaLink href={signupHref} source={CAMPAIGN} placement="hero" style={HUB_PRIMARY}>Make a video →</OrganicCtaLink>
         <OrganicCtaLink href={`/pricing?intent_campaign=${CAMPAIGN}#plans`} source={CAMPAIGN} placement="hero_plans" style={HUB_SECONDARY}>See plans →</OrganicCtaLink>
@@ -134,7 +136,7 @@ export default function SeedanceKlingVeoInOnePlacePage() {
           </tbody>
         </HubTable>
         <HubSmall>
-          {`Kineo prices as of ${HUB_REVIEWED_DAY}, read from the same price functions that bill your account. US$ at the ${reference.label} plan’s credit price (${usd(reference.usdCents)} for ${reference.credits} credits). Plans: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month for ${p.credits} credits`).join(' · ')}. Videos are vertical 9:16 by default; 16:9, 1:1 and 4:5 are generated natively.`}
+          {`Kineo prices as of ${PRICES_AS_OF}, read from the same price functions that bill your account. US$ at the ${reference.label} plan’s credit price (${usd(reference.usdCents)} for ${reference.credits} credits). Plans: ${plans.map((p) => `${p.label} ${money(p.usdCents)}/month for ${p.credits} credits`).join(' · ')}. Videos are vertical 9:16 by default; 16:9, 1:1 and 4:5 are generated natively.`}
         </HubSmall>
       </HubSection>
 

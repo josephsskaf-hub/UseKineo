@@ -30,11 +30,11 @@
 // Módulo PURO (só importa preço): o servidor, o guardião e o gerador de prévias leem as mesmas cartas.
 import {
   MONEY_BACK_GUARANTEE,
-  TIER_CREDITS,
   TIER_PRICES,
   formatCheckoutMoney,
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
+import { TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { BRL_PLAN_PRICES_MINOR, settlementNote } from '@/lib/settlementCurrency'
 
 export const REGUA_1O_FILME_MARCA = 'KINEO-REGUA-1O-FILME-0112'

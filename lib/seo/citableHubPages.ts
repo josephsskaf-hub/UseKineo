@@ -17,6 +17,7 @@ import { dayMonthYear, monthYear, usd, type CitationPlan, type DirectRoute, type
 import { ENGINE_MARKET, marketQuotesFor, quotePlanListsModel, quoteUsdPerSecond } from '@/lib/clips/clipPriceVsMarket'
 import { STANDARD_FILM_NAME } from '@/lib/seo/citacoesRotina1711' // KINEO-MOTORES-LIMPOS-0212
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch' // KINEO-MOTORES-LIMPOS-0212
+import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112' // KINEO-CREDITO-VITRINE-2612
 
 export const HUB_MARK = 'KINEO-VISIBILIDADE-CHATGPT-2026-10-06'
 /** Data real da revisão das 4 páginas (sitemap lastmod e o "Prices as of" visível).
@@ -54,7 +55,8 @@ export interface HubEngine {
   geo: EngineCitation
 }
 
-/** Os motores com página indexável hoje (pausado/oculto fica de fora sozinho), do filme de 60 s mais barato ao mais caro. */
+/** Os motores com página indexável hoje (pausado/oculto fica de fora sozinho), do filme de 60 s mais barato ao mais caro.
+ *  KINEO-CREDITO-VITRINE-2612 — o primeiro é o que a página chama de "a partir de": tem de ser um motor que a pessoa escolhe num filme novo. */
 export function hubEngines(): HubEngine[] {
   const out: HubEngine[] = []
   for (const slug of INDEXABLE_ENGINE_SLUGS) {
@@ -64,7 +66,10 @@ export function hubEngines(): HubEngine[] {
     const param = e.param as EngineLandingParam
     out.push({ slug, path: engineLandingPublicPath(param) || `/ai-video-generator/${slug}`, param, name: slug === 'kling-3' ? 'Kling 4.0' : slug === 'seedance' ? STANDARD_FILM_NAME : geo.name, maker: slug === 'seedance' && H3_TURBO_PUBLIC ? 'MiniMax' : (MAKER[geo.key] ?? ''), geo }) // KINEO-MOTORES-LIMPOS-0212
   }
-  return out.sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits || a.name.localeCompare(b.name))
+  out.sort((a, b) => a.geo.rows.film60.credits - b.geo.rows.film60.credits || a.name.localeCompare(b.name))
+  const primeiro = out.findIndex((e) => isPublicFilmEngine(e.param))
+  if (primeiro > 0) out.unshift(...out.splice(primeiro, 1))
+  return out
 }
 
 export function hubEngine(slug: string): HubEngine | null {

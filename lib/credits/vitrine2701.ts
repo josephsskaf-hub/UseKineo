@@ -17,6 +17,9 @@ import * as preco from '@/lib/marketingPrice'
 export { REGRA_DA_VITRINE }
 const regra = REGRA_DA_VITRINE
 
+/** A data ao lado de um preço nosso no texto: a da última leitura da página (ISO) ou, com os números novos, o dia em que eles passaram a valer, se for depois. */
+export const dataDoPreco = (lidaEm: string): string => (regra === 'segundo' && lidaEm < '2027-01-01' ? '2027-01-01' : lidaEm)
+
 // ── o preço de um filme (lib/credits/engineCost.ts) ──
 export function creditCostForDuration(quality: Quality, isPaidUser: boolean, seconds: number): number {
   return custoPorDuracao(quality, isPaidUser, seconds, regra)

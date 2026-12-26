@@ -492,7 +492,7 @@ import {
   type OnboardingGoalId,
 } from '@/lib/growth/onboardingGoals'
 import { FreeTierCopy, useFreeTierOffer } from '@/components/FreeTierOfferProvider'
-import { swapFreeTierCopy as ft, TRIAL_CREDITS_SHOWN, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-PAYWALL-FILME-PRIMEIRO-1510: + TRIAL_FREE_FILM_SECONDS
+import { creditosDaContaNova, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE, TRIAL_FREE_FILM_SECONDS } from '@/lib/freeTierOffer' // KINEO-PAYWALL-FILME-PRIMEIRO-1510: + TRIAL_FREE_FILM_SECONDS
 // KINEO-AVATAR-PACKS-RETIRED-2026-07-06 — AvatarPaywallModal import removed.
 // That modal only sold the retired avatar_credits packs (?pack=avatar*). Avatar
 // videos now cost 120 universal credits; the avatar 402 already routes to the
@@ -25377,11 +25377,11 @@ function UrgencyModal({
 // de gerar, e a promessa nao bate com o saldo. Fallback para a constante quando
 // nao sabemos (trialUi ainda nao chegou): recem-cadastrado de hoje recebe 50.
 function WelcomeBanner({ onDismiss, trialLive, grantedCredits }: { onDismiss: () => void; trialLive: boolean; grantedCredits?: number | null }) {
-  const OFFER = useFreeTierOffer()
+  const OFFER = useFreeTierOffer(), daContaNova = creditosDaContaNova(useRegraDaConta()) // KINEO-CREDITO-VITRINE-2612
   const grant =
     typeof grantedCredits === 'number' && grantedCredits > 0
       ? grantedCredits
-      : TRIAL_CREDITS_SHOWN
+      : daContaNova
   return (
     <div
       role="status"

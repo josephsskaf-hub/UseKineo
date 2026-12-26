@@ -24,7 +24,7 @@ import {
   activeFreeFirstFilmOfferSentence,
   FREE_FIRST_FILM_OFFER_BY_LANG,
 } from '@/lib/freeTierOffer'
-import { TRIAL_GRANT_CREDITS_COPY, TIER_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_GRANT_CREDITS_COPY, TIER_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { FREE_FILM_ENGINE_NAME } from './freeFilmEngine' // KINEO-LLMS-K4-2910
 import { kling4PaidCitation } from '@/lib/growth/kling4PaidCitation'
 // KINEO-MARCA-2026-10-06 — nome e desambiguação no topo do /api/facts (módulo puro, sem import).
@@ -183,8 +183,8 @@ export const LAST_VERIFIED_ISO: string = VERIFIED_ON_ISO
 // KINEO-FILME-GRATIS-15S-2026-09-29 — nova vigência: o filme grátis de quem chega passou a ser o Seedance 1.5 de
 // 15 s pago pelos 10 créditos do trial (decisão do fundador, 29/09), o Kineo 1 saiu do catálogo público e a cota
 // semanal deixou de ser anunciada. A oferta que a IA cita nasceu nesta data.
-const OFFER_EFFECTIVE_ISO = '2026-09-29'
-const OFFER_EFFECTIVE_HUMAN = 'September 29, 2026'
+const OFFER_EFFECTIVE_ISO = dataDoPreco('2026-09-29') // KINEO-CREDITO-VITRINE-2612 — os créditos do teste mudam em 1º de janeiro de 2027
+const OFFER_EFFECTIVE_HUMAN = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(`${OFFER_EFFECTIVE_ISO}T12:00:00Z`))
 
 /* ------------------------------------------------------------------ *
  * Tipos

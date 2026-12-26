@@ -1160,7 +1160,7 @@ export default function KineoLanding({
         </div>
       </section>
 
-      <div className="wrap"><CitationDetails page="home" /></div>
+      <div className="wrap"><CitationDetails page="home" regra={regra} /></div>
       <section id="faq">
         <div className="wrap">
           <div className="sec-h"><span className="sec-eyebrow">FAQ</span><h2><UiLabel>Common questions</UiLabel></h2></div>

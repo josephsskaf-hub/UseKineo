@@ -46,7 +46,8 @@
 // included" com o mesmo saldo de 25). Aquelas quatro strings são VITRINE
 // PÚBLICA e não foram tocadas aqui de propósito. Ver o diário desta rotação.
 
-import { creditCostFor } from '@/lib/credits/engineCost'
+import { creditCostFor, creditCostForDuration, DURATION_REFERENCE_SECONDS } from '@/lib/credits/engineCost'
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 
 /**
  * O motor que o saldo do trial ALCANÇA — e o nome público dele.
@@ -69,9 +70,10 @@ export const TRIAL_OUT_OF_REACH_ENGINE_NAME = 'Kling 4.0'
  * `creditCostFor` recebe `isPaidUser`; para `cinematic_ai` os dois ramos
  * devolvem o mesmo número, e o guardião prova que continuam iguais — se um dia
  * divergirem, quem manda é o ramo do trial (`treatAsPaid === true`).
+ * KINEO-CREDITO-VITRINE-2612 — `regra` = a da conta. Ausente = a de hoje.
  */
-export function trialFilmsWithinReach(creditsLeft: number): number {
-  const cost = creditCostFor(TRIAL_REACH_QUALITY, true)
+export function trialFilmsWithinReach(creditsLeft: number, regra: RegraDoCredito = 'filme'): number {
+  const cost = regra === 'segundo' ? creditCostForDuration(TRIAL_REACH_QUALITY, true, DURATION_REFERENCE_SECONDS, regra) : creditCostFor(TRIAL_REACH_QUALITY, true)
   if (!Number.isFinite(creditsLeft) || !Number.isFinite(cost) || cost <= 0) return 0
   if (creditsLeft < cost) return 0
   return Math.floor(creditsLeft / cost)
@@ -87,8 +89,8 @@ export function trialFilmsWithinReach(creditsLeft: number): number {
  * dizia "4 films" e o plural era verdade por acidente; com 25 a MESMA frase
  * publicaria "1 films" na primeira linha que um estrangeiro lê do produto).
  */
-export function trialReachClause(creditsLeft: number): string | null {
-  const films = trialFilmsWithinReach(creditsLeft)
+export function trialReachClause(creditsLeft: number, regra: RegraDoCredito = 'filme'): string | null {
+  const films = trialFilmsWithinReach(creditsLeft, regra)
   if (films < 1) return null
   const noun = films === 1 ? 'film' : 'films'
   const counted = films === 1 ? 'one full' : `${films} full`

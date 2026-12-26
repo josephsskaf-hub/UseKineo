@@ -22,7 +22,7 @@ import { isClipEngineKey, offeredSecondsFor, type ClipEngineKey } from '../clips
 import { CLIP_COSTS, clipCreditCost } from '../clips/clipPricing'
 import { MARKET_QUOTES, quotePlanListsModel, type MarketQuote } from '../clips/clipPriceVsMarket'
 import { type Quality } from '../credits/engineCost'
-import { creditCostForDuration } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditCostForDuration, dataDoPreco } from '../credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { supportedDurationsFor } from '../durationByEngine'
 import { clipSecondsForTarget } from '../pricingTwoProducts'
 // KINEO-GEO-RODADA3-2026-10-08 — o tempo de entrega sai do Kineo AI Video Index (espelho TS da edição vigente), por motor.
@@ -375,7 +375,7 @@ export function buildEngineCitation(input: {
     name,
     quality,
     reviewedOn: ENGINE_GEO_REVIEWED_ISO,
-    reviewedLabel: monthYear(ENGINE_GEO_REVIEWED_ISO),
+    reviewedLabel: monthYear(dataDoPreco(ENGINE_GEO_REVIEWED_ISO)), // KINEO-CREDITO-VITRINE-2612
     reference,
     plans,
     rows: { clip: clipeAVenda, film35, film60 },
@@ -390,7 +390,7 @@ export function buildEngineCitation(input: {
     accessNote: access.paidPlansOnly ? `${name} is on paid plans — the free trial does not include it. ${clipFromLine ? `${clipFromLine}. ` : ''}${smallestMonthlySentence}` : `${trialSentence} ${smallestMonthlySentence}`,
     turnaround: turnaroundLine(measured), // KINEO-GEO-RODADA3-2026-10-08 — era a faixa digitada da rodada 1
     howStep3: stepThreeLine(measured), // KINEO-GEO-RODADA3-2026-10-08 — era a faixa digitada da rodada 1
-    costsNote: `Credit costs read from Kineo’s single pricing source (${monthYear(ENGINE_GEO_REVIEWED_ISO)}). Engines and costs may change.`,
+    costsNote: `Credit costs read from Kineo’s single pricing source (${monthYear(dataDoPreco(ENGINE_GEO_REVIEWED_ISO))}). Engines and costs may change.`,
     finalLine: `${ENGINE_GEO_BRAND_LINE} ${ENGINE_GEO_REWARDS_LINE}`,
     ctaLabel: access.paidPlansOnly ? `Make a ${name} video on a paid plan →` : `Make a ${name} video →`,
     faqWhereCost,

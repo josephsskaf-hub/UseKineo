@@ -38,6 +38,8 @@ import { tomarVezDoCron } from '@/lib/cronLease' // KINEO-FILME-RAPIDO-1710 — 
 import { cutucarComSegunda, corpoDaCutucada, velocidadeLigada, CUTUCADA_DUPLA_3011, cutucadaCedo, cabeCutucada, comPrazo, CUTUCADA_PIOR_MS, type FilmeDoCron } from '@/lib/velocidade3011' // KINEO-VELOCIDADE-3011 — a 2ª cutucada na hora (o juiz do grátis guarda o veredito e devolve "pending")
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { videoReadyFooter, type VideoReadyFooter } from '@/lib/lifecycle/videoReadyFooter'
+import { numerosDoRodape } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDoEmail } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 import { film60UpsellEligible } from '@/lib/growth/filmReady60s'
 import { filmCompleteEmail } from '@/lib/growth/filmCompleteCopy'
 import { FILM_COMPLETE_VERSION } from '@/lib/growth/filmComplete'
@@ -356,7 +358,7 @@ const READY_PAID_PLANS = new Set([
 const STATUS_READY_STAMP = 'video_ready_email_sent'
 
 type ReadyProfile = { has_paid?: boolean | null; plan?: string | null; video_credits?: number | null } | null
-type ReadyVideoRow = { title?: string | null; topic?: string | null; credits_used?: number | null; duration?: number | null } | null
+type ReadyVideoRow = { title?: string | null; topic?: string | null; credits_used?: number | null; duration?: number | null; quality_mode?: string | null } | null
 
 function readyIsSubscriber(prof: ReadyProfile): boolean {
   const planName = (prof?.plan ?? 'free').toLowerCase()
@@ -364,7 +366,7 @@ function readyIsSubscriber(prof: ReadyProfile): boolean {
 }
 
 /** Mesmas entradas do #24 (rota de status), lidas do perfil e da linha de `videos`. */
-function readyFooterFor(prof: ReadyProfile, vid: ReadyVideoRow): VideoReadyFooter {
+function readyFooterFor(prof: ReadyProfile, vid: ReadyVideoRow, pelaRegra: ReturnType<typeof numerosDoRodape> = {}): VideoReadyFooter {
   const credits = typeof prof?.video_credits === 'number' && Number.isFinite(prof.video_credits) ? prof.video_credits : null
   const cost = typeof vid?.credits_used === 'number' && Number.isFinite(vid.credits_used) ? vid.credits_used : 0
   const topic = ((vid?.title ?? '') || (vid?.topic ?? '') || '').trim()
@@ -388,7 +390,12 @@ function readyFooterFor(prof: ReadyProfile, vid: ReadyVideoRow): VideoReadyFoote
     // sprint16h-e W (27/09) — plano CRU do MESMO `prof` (ja lido com has_paid/plan/
     // video_credits): a linha do Studio Ads exige plano em ADS_SUBSCRIBER_PLANS.
     plan: typeof prof?.plan === 'string' ? prof.plan.toLowerCase() : null,
+    ...pelaRegra,
   })
+}
+/** KINEO-CREDITO-VITRINE-2612 — os números do rodapé pela regra do crédito desta conta. Vazio antes da virada. */
+async function numerosPelaRegra(admin: SupabaseClient, userId: string, prof: ReadyProfile, vid: ReadyVideoRow): Promise<ReturnType<typeof numerosDoRodape>> {
+  return numerosDoRodape({ custo: vid?.credits_used, qualidade: vid?.quality_mode, segundos: vid?.duration }, await regrasDoEmail(admin, userId, readyIsSubscriber(prof)))
 }
 
 /** A rota de status já mandou o "⚡ Your Short is ready" deste render? Fail-closed
@@ -841,7 +848,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
             results.push({ generation: gen8, outcome: 'ready_notified_by_status' })
             continue
           }
-          const footer = readyFooterFor(prof, vid)
+          const footer = readyFooterFor(prof, vid, await numerosPelaRegra(admin, userId, prof, vid)) // KINEO-CREDITO-VITRINE-2612
           const fullFilm = typeof vid.id === 'string' && film60UpsellEligible({
             plan: prof?.plan, hasPaid: prof?.has_paid, quality: vid.quality_mode, seconds: vid.duration, delivered: true,
           }) ? filmCompleteEmail({ appUrl: APP_URL, videoId: vid.id }) : null
@@ -1234,7 +1241,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
 
       const { data: vid } = await admin
         .from('videos')
-        .select('id, status, video_url, final_video_url, thumbnail_url, title, topic, credits_used, duration')
+        .select('id, status, video_url, final_video_url, thumbnail_url, title, topic, credits_used, duration, quality_mode')
         .eq('user_id', userId)
         .eq('render_id', renderId)
         .maybeSingle()
@@ -1258,7 +1265,7 @@ async function rodadaDoResgate(req: NextRequest, montadosAgora3011: FilmeDoCron[
           results.push({ generation: genId.slice(0, 8), outcome: 'fast_ready_notified_by_status' })
           continue
         }
-        const footer = readyFooterFor(prof, vid)
+        const footer = readyFooterFor(prof, vid, await numerosPelaRegra(admin, userId, prof, vid)) // KINEO-CREDITO-VITRINE-2612
         const link = `${APP_URL}/history?utm_source=stranded_fast_ready`
         const novo2412: Novo2412 = { mail: readyMail2412(email, userId, vid, finalUrl, footer, null) }
         const ok = await sendEmail(email, userId, 'Your video is ready 🎬', readyText(link), readyHtml(link, userId, footer), { db: admin, renderId }, novo2412)

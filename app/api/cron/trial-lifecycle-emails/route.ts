@@ -50,6 +50,9 @@ import {
 } from '@/lib/lifecycle/trialFilmPlans'
 import { trialEntryFeeLabel, trialEntryFullPromise } from '@/lib/lifecycle/trialEntryFee'
 import { trialReachClause, trialFilmsWithinReach } from '@/lib/lifecycle/trialReachLine'
+import { filmeNaCompra, type VendaDoFilme } from '@/lib/credits/filmeNaCompra2612' // KINEO-CREDITO-VITRINE-2612
+import { regrasDe, regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { CARD_TRIAL_DAYS } from '@/lib/checkoutPricing'
 
 // trial-lifecycle-emails — REVERSE TRIAL FASE 2, ITEM 4 (07/08/2026).
@@ -674,6 +677,10 @@ interface Candidate {
    */
   lastCost: number | null
   lastDuration: number | null
+  /** KINEO-CREDITO-VITRINE-2612 — o motor desse filme; a regra do crédito da conta; e o filme no plano à venda. Os dois últimos entram antes do envio. */
+  lastQuality: string | null
+  regra?: RegraDoCredito
+  venda?: VendaDoFilme
   /**
    * sprint-assinaturas #20 — a pessoa gastou o trial INTEIRO ('downgraded',
    * used >= granted) e tem >= 1 video entregue: e o lead mais quente da casa
@@ -803,6 +810,7 @@ function dueKind(
     lastTopic: normalizeSeriesSeed(lastTopics?.get(id) ?? '') || null,
     lastCost: lastFilms?.get(id)?.cost ?? null,
     lastDuration: lastFilms?.get(id)?.duration ?? null,
+    lastQuality: lastFilms?.get(id)?.quality ?? null, // KINEO-CREDITO-VITRINE-2612
     // So vira true no ramo pos-trial, com videosMade real — ver `postBase`.
     burnedWithFilm: false,
     // #11 — falha aberta: sem leitura, zeros (copy de hoje).
@@ -1332,7 +1340,7 @@ function buildEmail(c: Candidate): { subject: string; text: string; html: string
     // trialReachLine.ts. A frase nomeava Kling 3 (150cr) para uma conta com 25.
     // Agora a cláusula nasce da tabela do cobrador; `null` = saldo não cobre um
     // render, e aí a carta sai sem conta nenhuma em vez de prometer errado.
-    const reachClause = trialReachClause(c.creditsLeft)
+    const reachClause = trialReachClause(c.creditsLeft, c.regra)
     // KINEO-VERDADE-TRIAL-2026-10-05 — sem saldo para um render a carta não promete motor nenhum.
     const engineLine = reachClause ? `${reachClause}. ` : ''
     const text = `Hey,
@@ -1733,7 +1741,7 @@ ${fbuLineHtml}  <p style="margin:0 0 14px;">You can still make one on the <stron
       const noun = filmNoun(c.lastDuration)
       const libraryUrl = `${APP_URL}/library?${utm('trial_loss_burned_film_library')}`
       const plansUrl = `${APP_URL}/pricing?${utm('trial_loss_burned_film')}`
-      const rows = filmsPerPlan(c.lastCost)
+      const rows = filmsPerPlan(c.lastCost, c.venda)
       const ep2b = episodeTwoBlock(c.lastTopic, 'trial_loss_burned_film_episode2', 'lifecycle_loss_email', attr)
       // ═══ KINEO-PORTA-NO-MOMENTO-DA-PERDA-2026-09-07 (va-r6) ═══════════════
       // A porta de entrada paga entra AQUI, no minuto da perda — e não só no
@@ -1904,7 +1912,7 @@ ${ep2 ? `${ep2.html}\n` : ''}  ${sig}`)
       const noun = filmNoun(c.lastDuration)
       const libraryUrl = `${APP_URL}/library?${utm('trial_offer_d5_library')}`
       const trialUrl = trialEntryUrl('trial_1usd_d5')
-      const creatorRow = filmsPerPlan(c.lastCost)?.find((r) => r.tier === 'basic') ?? null
+      const creatorRow = filmsPerPlan(c.lastCost, c.venda)?.find((r) => r.tier === 'basic') ?? null
       const ep2 = episodeTwoBlock(c.lastTopic, 'trial_offer_d5_episode2', 'lifecycle_loss_email', attr)
       const madeLine = c.videosMade === 1
         ? `the ${noun} you made is still in your Library`
@@ -2063,7 +2071,7 @@ usekineo.com`
       const noun = filmNoun(c.lastDuration)
       const libraryUrl = `${APP_URL}/library?${utm('trial_offer_d10_library')}`
       const trialUrl = trialEntryUrl('trial_1usd_d10')
-      const creatorRow = filmsPerPlan(c.lastCost)?.find((r) => r.tier === 'basic') ?? null
+      const creatorRow = filmsPerPlan(c.lastCost, c.venda)?.find((r) => r.tier === 'basic') ?? null
       const ep2 = episodeTwoBlock(c.lastTopic, 'trial_offer_d10_episode2', 'lifecycle_loss_email', attr)
       const madeLine = c.videosMade === 1
         ? `the ${noun} you made is still in your Library`
@@ -2310,7 +2318,7 @@ export async function GET(req: NextRequest) {
   const topics = new Map<string, string>()
   // #20 — custo/duracao do video mais recente (mesmo carimbo, mesma regra).
   const lastFilmAt = new Map<string, number>()
-  const films = new Map<string, { cost: number | null; duration: number | null }>()
+  const films = new Map<string, { cost: number | null; duration: number | null; quality: string | null }>()
   let countsUsable = true
   outer: for (const part of chunk(cohortIds, VIDEO_COUNT_USERS_PER_QUERY)) {
     let from = 0
@@ -2352,6 +2360,7 @@ export async function GET(req: NextRequest) {
           films.set(v.user_id, {
             cost: typeof v.credits_used === 'number' && Number.isFinite(v.credits_used) ? v.credits_used : null,
             duration: typeof v.duration === 'number' && Number.isFinite(v.duration) ? v.duration : null,
+            quality: typeof v.quality_mode === 'string' ? v.quality_mode : null, // KINEO-CREDITO-VITRINE-2612
           })
         }
         const rawTopic = typeof v.topic === 'string' ? v.topic : ''
@@ -2385,7 +2394,7 @@ export async function GET(req: NextRequest) {
   const videoCounts: Map<string, number> | null = countsUsable ? counts : null
   // Mesma leitura, mesmo degrade: se a paginacao abortou, nao ha tema confiavel.
   const lastTopics: Map<string, string> | null = countsUsable ? topics : null
-  const lastFilms: Map<string, { cost: number | null; duration: number | null }> | null = countsUsable ? films : null
+  const lastFilms: Map<string, { cost: number | null; duration: number | null; quality: string | null }> | null = countsUsable ? films : null
   if (videoCounts === null) {
     // Observabilidade explícita. Sem esta linha (e sem o campo no JSON de
     // resposta) uma falha PERSISTENTE da contagem silenciaria a coorte
@@ -2605,6 +2614,7 @@ export async function GET(req: NextRequest) {
   // devolvendo trials em volume — vale olhar antes do relatório das 22h.
   let skippedStatusChanged = 0
   let creditsRestored = 0
+  const lerRegra = await regrasParaTexto(admin, batch.map((c) => c.id), now) // KINEO-CREDITO-VITRINE-2612 — nenhuma destas contas assina: o plano à venda é o de quem chega
 
   for (const c of batch) {
     // ── 4a) Extensão: o UPDATE vem ANTES do e-mail ──────────────────────────
@@ -2695,6 +2705,9 @@ export async function GET(req: NextRequest) {
       continue
     }
 
+    const regras = regrasDe(lerRegra, c.id, false, now) // KINEO-CREDITO-VITRINE-2612
+    c.regra = regras.conta
+    c.venda = filmeNaCompra({ custo: c.lastCost, qualidade: c.lastQuality, segundos: c.lastDuration }, regras)
     const body = buildEmail(c)
     try {
       const res = await fetch('https://api.resend.com/emails', {
@@ -2757,7 +2770,7 @@ export async function GET(req: NextRequest) {
             // Vale ZERO explícito quando o saldo não cobre um render: sem isso
             // o denominador vira "as linhas que têm o campo" e quem saiu com a
             // frase sem conta some (memória `sentinela-lido-como-valor-real`).
-            ...(c.kind === 'd0_welcome' ? { reach_films: trialFilmsWithinReach(c.creditsLeft) } : {}),
+            ...(c.kind === 'd0_welcome' ? { reach_films: trialFilmsWithinReach(c.creditsLeft, c.regra) } : {}),
           },
         })
         console.log(`[trial-lifecycle-emails] sent ${c.kind} to ${c.email}`)

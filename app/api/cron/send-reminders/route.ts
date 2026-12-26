@@ -7,7 +7,8 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
-import { getFreeTierOffer, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, ofertaNaRegra, swapFreeTierCopy as ft, TRIAL_FIRST_FILM_PHRASE } from '@/lib/freeTierOffer'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
 // ⚠️ KINEO-PRICING-V6-2026-08-19 — a linha de preço deste lembrete era
 // "Starter $9.90/mo, then $9.90/mo · Creator $9.90 first month, then
 // $24.90/mo". Além dos quatro valores mortos, o "$9.90/mo, then $9.90/mo" do
@@ -261,9 +262,11 @@ export async function GET(req: NextRequest) {
 
   let sent = 0
   let failed = 0
+  const lerRegra = await regrasParaTexto(supabase, targets.map((u) => u.id as string)) // KINEO-CREDITO-VITRINE-2612
 
   for (const user of targets) {
     if (!user.email) continue
+    const OFFER = ofertaNaRegra(getFreeTierOffer(), lerRegra(user.id as string)) // KINEO-CREDITO-VITRINE-2612 — o crédito que esta conta recebeu
 
     const name = user.name?.split(' ')[0] || null
     const greeting = name ? `Hey ${name},` : 'Hey Creator,'

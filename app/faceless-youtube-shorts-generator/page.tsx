@@ -13,16 +13,16 @@ import { BRAND_WITH_DOMAIN } from '@/lib/brandIdentity'
 import { buildEngineLandingSignupHref } from '@/lib/growth/engineLandingIntent'
 import { AFTER_THE_FILM_FACT, NOT_A_FIT } from '@/lib/kineoFacts'
 import { FREE_FILM_LABEL, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer'
-import { TRIAL_CREDITS_SHOWN } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_CREDITS_SHOWN, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { NARRATION_LANGUAGES } from '@/lib/textLanguage'
-import { money, usd } from '@/lib/seo/engineCitation'
+import { dayMonthYear, money, monthYear, usd } from '@/lib/seo/engineCitation'
 import { BASE, HUB_PAGES, hubEngine, hubPlans } from '@/lib/seo/citableHubPages'
 import { FACELESS_DESCRIPTION_1510, FACELESS_TITLE_1510 } from '@/lib/seo/bingSeo1510' // KINEO-BING-SEO-1510
 
 export const dynamic = 'force-static'
 
-const HUB_REVIEWED_DAY = '14 December 2026'
-const HUB_REVIEWED_MONTH = 'December 2026'
+const HUB_REVIEWED_DAY = dayMonthYear(dataDoPreco('2026-12-14')) // '14 December 2026' · KINEO-CREDITO-VITRINE-2612
+const HUB_REVIEWED_MONTH = monthYear(dataDoPreco('2026-12-14'))
 const PAGE = HUB_PAGES.faceless
 const CAMPAIGN = 'seo_hub_faceless_shorts'
 // KINEO-BING-SEO-1510 — o Bing acusou título longo (92) e description longa (167). O mês e o domínio saem do título (o mês

@@ -13,7 +13,8 @@ import { createClient } from '@/lib/supabase/server'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { releaseVisible } from '@/lib/recreate/access'
 import { PREVIA_CENAS_PUBLIC, PREVIA_EVENTS, previaEligible, previaIdentityFields, type PreviaProfile } from '@/lib/scenePreview'
-import { STARTER_CREDITS, STARTER_MO, SEEDANCE_SHORT_FILM_CREDITS } from '@/lib/marketingPrice'
+import { STARTER_MO } from '@/lib/marketingPrice'
+import { STARTER_CREDITS, SEEDANCE_SHORT_FILM_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   REGIAO_PAGA_1011_RELEASE,
   REGIAO_PAGA_CAMPAIGN,

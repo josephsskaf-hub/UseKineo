@@ -5,7 +5,9 @@ import { freshFetch } from '@/lib/lifecycle/freshFetch'
 import { emailFooterHtml, emailFooterText, unsubscribeHeaders } from '@/lib/emailSuppression'
 import { loadLifecycleSuppression } from '@/lib/lifecycle/suppression'
 import { LIFECYCLE_SKIP_STAMP } from '@/lib/lifecycle/skipStamp'
-import { getFreeTierOffer, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { getFreeTierOffer, ofertaNaRegra, swapFreeTierCopy as ft } from '@/lib/freeTierOffer'
+import { regrasParaTexto } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-VITRINE-2612
+import type { RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { getViralNowTopics } from '@/lib/viralTopics'
 import { composerUrl } from '@/lib/lifecycle/composerUrl'
 import { writeServerEvent } from '@/lib/serverEvents'
@@ -148,7 +150,8 @@ function episodiosProntos(): EpisodioPronto[] {
 }
 
 // KINEO-UNSUBSCRIBE-2026-07-26 — recebe userId para o rodapé de descadastro.
-function buildEmail(userId: string, episodios: EpisodioPronto[] = [], ideia: { texto: string; href: string } | null = null) {
+function buildEmail(userId: string, episodios: EpisodioPronto[] = [], ideia: { texto: string; href: string } | null = null, regra: RegraDoCredito = 'filme') {
+  const OFFER = ofertaNaRegra(getFreeTierOffer(), regra) // KINEO-CREDITO-VITRINE-2612 — o crédito que esta conta recebeu
   // KINEO-ACTIVATION-COPY-2026-07-06 — free plan gives 2 free videos, NOT
   // "30 credits" (stale copy that misled every signup). Short, founder-to-user
   // tone, one CTA to the video creator.
@@ -456,7 +459,7 @@ export async function GET(req: NextRequest) {
     // ?dry_run=1: nada sai, nada é carimbado.
     if (dryRun) continue
 
-    const { text, html } = buildEmail(u.id, episodiosDaPessoa, ideiaNaCarta)
+    const { text, html } = buildEmail(u.id, episodiosDaPessoa, ideiaNaCarta, (await regrasParaTexto(admin, [u.id as string]))(u.id as string))
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',

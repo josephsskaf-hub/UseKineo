@@ -9,7 +9,9 @@ import { buyerBatch2Review } from './buyerQuestions2111'
 import { buyerReviewDate2011 } from './buyerAnswers2011'
 import { STANDARD_PLAN_LABEL as STANDARD_FILM_NAME, CITACOES_ROTINA_DATE, CITACOES_ROTINA_PATHS } from './citacoesRotina1711'
 import { ANNUAL_DISCOUNT_PERCENT, TIER_PRICES } from '@/lib/checkoutPricing'
-import { TIER_CREDITS, creditCostForDuration } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditCostForDuration } from '@/lib/credits/engineCost'
+import { creditosDosPlanos, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { H3_TURBO_PUBLIC } from '@/lib/engineLaunch'
 import { H3_TURBO_PAGE_UPDATED } from '@/lib/growth/h3TurboPage'
 import { H3_TURBO_LOCALIZED, H3_TURBO_LOCALIZED_UPDATED } from '@/lib/growth/h3TurboLocalized'
@@ -23,32 +25,32 @@ export const PAGINAS_CITADAS_0511_PATHS: readonly string[] = [
 
 const PLANOS = [['starter', 'Starter'], ['basic', 'Creator'], ['pro', 'Studio']] as const
 const DURACOES = [15, 35, 60] as const
-const creditos = (segundos: number) => creditCostForDuration('cinematic_ai', true, segundos)
+const creditos = (segundos: number, regra: RegraDoCredito = REGRA_DA_VITRINE) => creditCostForDuration('cinematic_ai', true, segundos, regra)
 const inteiroOuCentavos = (valor: number) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(2))
 
 export type PlanoPorFilme = { plano: string; precoUsd: number; creditos: number; filmes: readonly number[]; filme60Usd: number }
 
-/** Uma linha por plano: preço, créditos, quantos filmes cada duração cabe no saldo de um mês, e o custo de um filme de 60 s nesse plano. */
-export function planosPorFilme0511(): PlanoPorFilme[] {
+/** Uma linha por plano: preço, créditos, quantos filmes cada duração cabe no saldo de um mês, e o custo de um filme de 60 s nesse plano. `regra` = a de quem lê (ausente = a de quem chega agora). */
+export function planosPorFilme0511(regra: RegraDoCredito = REGRA_DA_VITRINE): PlanoPorFilme[] {
   return PLANOS.map(([tier, nome]) => {
     const precoUsd = TIER_PRICES[tier].usd / 100
-    const saldo = TIER_CREDITS[tier]
-    return { plano: nome, precoUsd, creditos: saldo, filmes: DURACOES.map((s) => Math.floor(saldo / creditos(s))), filme60Usd: Math.round((creditos(60) * precoUsd / saldo) * 100) / 100 }
+    const saldo = creditosDosPlanos(regra)[tier]
+    return { plano: nome, precoUsd, creditos: saldo, filmes: DURACOES.map((s) => Math.floor(saldo / creditos(s, regra))), filme60Usd: Math.round((creditos(60, regra) * precoUsd / saldo) * 100) / 100 }
   })
 }
 
 export type PlanosPorFilmeTexto = { heading: string; caption: string; labels: readonly string[]; rows: string[][]; nota: string; atualizadoEm: string; termos: string }
 
-export function planosPorFilmeTexto0511(pt: boolean, reviewed = false): PlanosPorFilmeTexto {
+export function planosPorFilmeTexto0511(pt: boolean, reviewed = false, regra: RegraDoCredito = REGRA_DA_VITRINE): PlanosPorFilmeTexto {
   const ou = pt ? 'ou' : 'or'
-  const rows = planosPorFilme0511().map((p) => [
+  const rows = planosPorFilme0511(regra).map((p) => [
     p.plano,
     pt ? `US$ ${inteiroOuCentavos(p.precoUsd).replace('.', ',')}` : `US$${inteiroOuCentavos(p.precoUsd)}`,
     String(p.creditos),
     p.filmes.map((n, i) => `${n} × ${DURACOES[i]} s`).join(`, ${ou} `),
     pt ? `Cerca de US$ ${p.filme60Usd.toFixed(2).replace('.', ',')}` : `About US$${p.filme60Usd.toFixed(2)}`,
   ])
-  const [c15, c35, c60, c90] = [15, 35, 60, 90].map(creditos)
+  const [c15, c35, c60, c90] = [15, 35, 60, 90].map((s) => creditos(s, regra))
   const offer = standardFilm15Offer(15, '9:16', undefined, pt ? 'pt' : 'en')
   return pt ? {
     heading: 'Planos e custo por filme',
