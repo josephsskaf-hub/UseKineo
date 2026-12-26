@@ -1,7 +1,7 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a virada é uma publicação, e a compra carrega a conta de créditos que a página mostrou.
 // Cada exame roda o código de verdade e traz contraprovas: o mesmo exame, com uma linha estragada de propósito, tem de acusar. Sem rede, sem banco, sem chave.
 //   carimbo      a hora da montagem é uma só por publicação e não muda em processo novo (next.config.js)
-//   juntos       página, moldura, llms.txt, fatos, conector e confirmação do caixa trocam na mesma versão, ou não trocam
+//   juntos       página, moldura, llms.txt, fatos, conector, mapa do site e confirmação do caixa trocam na mesma versão, ou não trocam
 //   envio        o botão, o link aberto em outra aba e o caixa: a conta que a página mostra é a que a compra leva
 //   aba          a aba aberta numa versão recarrega inteira quando navega para outra (o Next instalado)
 //   boasvindas   a carta de boas-vindas diz o crédito com que a pessoa nasceu
@@ -62,7 +62,7 @@ parte('carimbo', (troca) => {
 
 // ── tudo troca junto ──────────────────────────────────────────────────────────────────────────────────────────────────
 const PAGINAS = ['app/pricing/page.tsx', 'app/page.tsx', 'app/arena/page.tsx', 'app/facts/page.tsx', 'app/text-to-video-shorts/page.tsx']
-/** O que uma versão do site mostra num instante: moldura, páginas, llms.txt, fatos, conector e a confirmação do caixa. */
+/** O que uma versão do site mostra num instante: moldura, páginas, llms.txt, fatos, conector, mapa e a confirmação do caixa. */
 async function mostra({ quando, montada = null, troca, desligada = false }) {
   let regra = gravada(texto(REGRA, troca), montada); if (desligada) { assert.ok(regra.includes('LIGADO: boolean = true')); regra = regra.replace('LIGADO: boolean = true', 'LIGADO: boolean = false') }
   const m = mundo({ quando, trocas: { ...(troca && troca[1] !== REGRA ? { [troca[1]]: texto(troca[1], troca) } : {}), [REGRA]: regra } }), { NextRequest } = require('next/server'), r = {}
@@ -70,6 +70,7 @@ async function mostra({ quando, montada = null, troca, desligada = false }) {
   for (const f of PAGINAS) { const p = await m.pagina(f); r[f] = p.html + p.dados }
   for (const f of ['app/llms.txt/route.ts', 'app/api/facts/route.ts']) { const rota = m.carrega(f); r[f] = await (await m.noRelogio(() => rota.GET(new NextRequest('https://www.usekineo.com/x')))).text() }
   const fatos = m.carrega('lib/kineoFacts'), con = m.carrega('lib/mcp/connectorFacts2512'); r.conector = JSON.stringify(m.noRelogio(() => con.connectorFacts(fatos.getKineoFacts(), quando)))
+  r.mapa = JSON.stringify(m.noRelogio(() => m.carrega('app/sitemap').default()))
   const pede = (q) => Object.assign(new Request('https://www.usekineo.com/api/stripe/checkout?' + q), { cookies: { get: () => ({ value: 'n'.repeat(43) }) } })
   r.confirmacao = await m.noRelogio(() => m.carrega('lib/growth/checkoutRead1012').checkoutReadResponse(pede('tier=starter&billing=monthly')).text())
   r.caixa = JSON.stringify([null, 'filme', 'segundo'].map((cr) => m.noRelogio(() => m.carrega('lib/credits/regraDoCredito2701').regraNoCaixa(quando, cr))))
