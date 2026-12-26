@@ -1,0 +1,1562 @@
+execucao 51928898019 · tipos success · montagem success
+
+## RESUMO
+total 1567 · verdes 986 · novos 49 · vermelhos nos dois 532 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-checkout-currency-truth.mjs
+test-before-you-go-tema-1111.mjs
+test-precos-cartas-2312.mjs
+test-retorno-oferta-mesmo-filme-0712.mjs
+test-stripe-sem-motor-1211.mjs
+test-botao-rastreio-0812.mjs
+test-moeda-local-2026-09-09.mjs
+test-studio-beneficios-2311.mjs
+test-versao-completa-starter-1111.mjs
+test-faq-schema-so-onde-visivel.mjs
+test-checkout-clareza-atual-2212.mjs
+test-continue-now-2026-09-08.mjs
+test-funil2-0112.mjs
+test-quality-route-integration-2026-09-11.mjs
+test-selo-filme15-0212.mjs
+test-assinante-sobe-2026-10-06.mjs
+test-conector-trava-2512.mjs
+test-home-rapida-2512.mjs
+test-oferta-mesmo-filme-0712.mjs
+test-plan-film-language.mjs
+test-precos-0511.mjs
+test-pricing-plan-entry-2311.mjs
+test-stripe-atraso-2-meses-2026-09-28.mjs
+test-tela-pronta-2212.mjs
+test-versao-completa-creator-2511.mjs
+test-cancelado-sem-motor-1211.mjs
+test-checkout-cancel-deliver-first.mjs
+test-topup-offer-gate.mjs
+test-trial-a-pedido-0411.mjs
+test-fila-queda-fal-2810.mjs
+test-bloqueio-visivel-2026-08-30.mjs
+test-chatgpt-post-video-offer.mjs
+test-credito-em-minutos-2026-09-25.mjs
+test-motor-opcional-1011.mjs
+test-studio-vivo-2412.mjs
+test-preco-para-saldo-cheio-2026-09-07.mjs
+test-segundo-filme-2512.mjs
+test-volta-dos-planos-2512.mjs
+test-home-zero-viva-2312.mjs
+test-impulso-film-share-1112.mjs
+test-mensal-3h-0911.mjs
+test-valor-no-checkout-3110.mjs
+test-capacidade-em-filmes.mjs
+test-home-zero-2312.mjs
+test-ponte-com-preco-2026-09-07.mjs
+test-parede-botao-sem-motor-1211.mjs
+test-pricing-detalhe-0611.mjs
+test-volta-do-pagamento-2512.mjs
+test-grant-copy-single-source.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-consertos-tela-1410.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-moldura-1311.cjs
+test-ads-roteiros-1310.mjs
+test-aeo-business-offer.mjs
+test-agency-appearance.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-avatar-estorno-2010.mjs
+test-b2b-bulk-page.mjs
+test-business-depois-da-amostra.mjs
+test-caixa-unica-0411.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-credito-vitrine.mjs
+test-editores-visitante-2611.mjs
+test-engine-landing-intent.mjs
+test-fluxo2-0411.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-h3-turbo-public-page-0711.mjs
+test-home-remodela-2010.mjs
+test-juiz-ficha-2710.mjs
+test-kineo-partners-2026-10-03.mjs
+test-kling-duracao-2026-09-15.mjs
+test-laco-viral-2026-09-17.mjs
+test-legenda-rtl-2710.mjs
+test-leva-rebase-2610.mjs
+test-library-visual-gallery.mjs
+test-login-modal-1410.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-meta95-refazer-1910.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-motores-saem-0511.mjs
+test-multiformato-2026-09-02.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paid-upgrade-reason.mjs
+test-parceiro-eyebible-1410.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-regua-35-60-90-1410.mjs
+test-resgate-402-2026-09-01.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-roteiro-na-lingua-0411.mjs
+test-s25-clipes-2026-10-06.mjs
+test-seedance-sai-1111.mjs
+test-sem-legenda-2026-10-06.mjs
+test-studio-hierarchy-runtime.mjs
+test-tomada-do-motor-2511.mjs
+test-trending-1310.mjs
+test-trial-repeat-before-checkout.mjs
+test-veo-planos-2026-09-29.mjs
+test-checkout-clareza-1610.mjs
+test-data-cache-no-store.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-ads-ator-2026-10-09.mjs
+test-consentimento-1610.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-escolha-2310.mjs
+test-ads-fiel-liga-1510.mjs
+test-ads-servidor-2026-09-25.mjs
+test-aeo-trial-access.mjs
+test-avatar-fora-2026-09-28.mjs
+test-citacoes-client-boundary-2411.mjs
+test-citacoes-paginas-2311.mjs
+test-close-real-1910.mjs
+test-done-workspace.mjs
+test-editorial-selo-15s-0312.mjs
+test-examples-gallery.mjs
+test-fim-nao-volta-0611.mjs
+test-home-resume-studio.mjs
+test-interface-16-linguas-2026-09-21.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-muro-primeiro-filme-0311.mjs
+test-narracao-degrau.mjs
+test-paginas-citaveis-1011.mjs
+test-painel-banidos-0712.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-recarga-desenho-1211.mjs
+test-romance-adulto-1310.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-s25-foto-clipes-1610.mjs
+test-script-preflight.mjs
+test-sonda-motores-2311.mjs
+test-temas-iguais-1811.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-trial-watermark.mjs
+test-velocidade-3011.mjs
+test-verbatim-intocavel-2010.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-fim-inteiro-1112.mjs
+test-fala-para-cliente-2611.mjs
+test-botao-35s-0411.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-filme15-elenco-2610.mjs
+test-galeria-home-2710.mjs
+test-filme15-perfeito-undo-2610.mjs
+test-ads-fiel-2-1510.mjs
+test-admin-jornada-1510.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-archive-studio-review.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-bing-seo-1510.mjs
+test-business-84-2026-10-09.mjs
+test-cards-giro-2410.mjs
+test-citation-engine-metadata.mjs
+test-dunning-grace.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-clipes-novos-2810.mjs
+test-home-welcome-goal-router.mjs
+test-idiomas-2410.mjs
+test-kineo1-hibrido-2026-09-16.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-local-business-ad-brief.mjs
+test-meta95-assunto-1910.mjs
+test-motores-geo-2026-10-06.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-motor-1610.mjs
+test-parede-mensal-1111.mjs
+test-plano-sem-lugar-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-primeiro-filme-1310.mjs
+test-public-video-remix.mjs
+test-refazer-gratis-2810.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-rotulo-porta-15s-0212.mjs
+test-seedance-15s-2026-09-29.mjs
+test-site-novo-episodio-0712.mjs
+test-studio-prompt-limit.mjs
+test-sucesso-tempo-ads-2026-09-27.mjs
+test-ux-complete.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-verified-checkout-purchase.mjs
+test-video-ready-footer.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-works-with-claude-2026-09-30.mjs
+test-caixa-nova-1511.mjs
+test-home-limpa-1410.mjs
+test-gemini-15s-publico-0212.mjs
+test-ancora-legenda-1410.mjs
+test-ficha-sem-nome-2511.mjs
+test-contador-voz-2026-09-28.mjs
+test-enche-silencio-2026-09-13.mjs
+test-hidratacao-style-1911.mjs
+test-folha-pagante-0311.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-ads-refacao-ator-1410.mjs
+test-atores-ia-1310.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-lote-1310.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-ads-v2-virada-2026-09-29.mjs
+test-avatar-appearance.mjs
+test-caixa-presente-0511.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citation-script-purchase-2026-09-30.mjs
+test-clips-tela-0511.mjs
+test-credit-minutes-ui.mjs
+test-home-3d-retomada-1911.mjs
+test-k4-faixa-teto-0511.mjs
+test-kids-venda-2010.mjs
+test-kit-bf-contract-2810.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-meta95-personagem-2010.mjs
+test-moderacao-1410.mjs
+test-motor-capacidade-35s-2026-09-27.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paid-engine-proof-2026-09-27.mjs
+test-pais-sem-gratis-1310.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-ready-notice-studio-review.mjs
+test-recusa-botao-3110.mjs
+test-regiao-paga-1011.mjs
+test-repeticao-free15-1011.mjs
+test-retentar-cena-1410.mjs
+test-s25-abre-2026-10-06.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-trial-cta-starter-primeiro-2026-09-27.mjs
+test-varredura-limites-2026-09-23.mjs
+test-veo-marcado-2026-09-29.mjs
+test-vitrine-paginas-1011.mjs
+test-watch-precos-1311.mjs
+test-cena-negacao-1510.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cena-recovery-3010.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-clipes-tres-2026-10-06.mjs
+test-bebe-que-fala-2010.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-filme15-fiel-2610.mjs
+test-gpt-handoff-verdade.mjs
+test-clique-perdido.mjs
+test-apresentador-olhos-1910.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-formatos-1410.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-afiliado-por-post-1610.mjs
+test-app-blue-layout.mjs
+test-b2b-margin-calculator.mjs
+test-bf-so-starter-2311.mjs
+test-cartoon-tracao.mjs
+test-chegada-texto-shorts-1012.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-duas-portas-1310.mjs
+test-five-improvements.mjs
+test-funil-volta-1-dolar-2026-09-08.mjs
+test-gpt-handoff.mjs
+test-home-lupa-1012.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-legenda-bengali-2010.mjs
+test-llms-filme-gratis-kling4-2910.mjs
+test-modal-credito-continuacao-0612.mjs
+test-money-truth-contract.mjs
+test-motores-dia-2026-09-22.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-lote1-1210.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-precos-limpeza-1510.mjs
+test-pricing-enxuta-1711.cjs
+test-projeto-1-google-2026-09-17.mjs
+test-refazer-cena-2710.mjs
+test-restauracao-2026-09-09.mjs
+test-roteiro-curto-undo-2210.mjs
+test-selo-editorial-residuos-0312.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-studio-duracao-saldo-1510.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-troca-business-2026-10-10.mjs
+test-upsell-filme15-undo-2610.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-visual-contract-2026-09-11.mjs
+test-vs-rivais-0311.mjs
+test-anual-2mes-2026-10-08.mjs
+test-home-mosaico-2910.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-h3max-motor-2026-10-13.mjs
+test-decisoes-preco-3110.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-clip-recreate-juntos-1511.mjs
+test-escrita-em-objeto-1112.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-quadro-studio-1510.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-agencias-destino-2711.mjs
+test-answer-engine-hook-workbench.mjs
+test-b2b-auth-context.mjs
+test-citacoes-formatos-2411.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-clips-visitante-2026-10-06.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-recibo-motor-1811.mjs
+test-google-brand-1012.mjs
+test-gratis-refaz-cena-0311.mjs
+test-juiz-estados-3010.mjs
+test-k4-gratis-20s-1711.mjs
+test-kit-bf-venda-2010.mjs
+test-klp-reset-welcome-2026-09-10.mjs
+test-legenda-negacao-0911.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-locale-readiness.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-parede-v1-2026-09-23.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-pessoa-falando-tela-1211.mjs
+test-plan-fit.mjs
+test-planos-botao-no-topo-0712.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-portas-16-linguas-2026-09-20.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-quadro-real-2026-09-02.mjs
+test-recreate-fila-revisao-1411.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-showcase-2026-10-02.mjs
+test-studio-heroi-2026-09-30.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-filmes-f1-virgula-1910.mjs
+test-ads-nota9-2110.mjs
+test-estorno-narracao-1310.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-clipes-2026-09-29.mjs
+test-first-film-free-offer.mjs
+test-fala-15s-gratis-0212.mjs
+test-cena-com-acao-1112.mjs
+test-achados-trem2-0712.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-palco-voltar-1410.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-afiliado-destino-1610.mjs
+test-brasil-volta-2026-10-03.mjs
+test-caminho-da-compra-0312.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-compradores-2111.mjs
+test-citacoes-rotina-1711.mjs
+test-clipe360-amostra-1410.mjs
+test-close-real-v3-1910.mjs
+test-download-oferta-2810.mjs
+test-espera-retorno-1312.mjs
+test-frente-0411.mjs
+test-juiz-still-2026-10-06.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-last-setup-memory.mjs
+test-llms-engine-availability.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-menu-ugc-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-oferta-3h-0411.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-paginas-ia-claras-2110.mjs
+test-parede-episodio-0712.mjs
+test-plugin-motor-honesto-0312.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-reserva-do-lugar-0412.mjs
+test-revisor-d-1411.mjs
+test-rotulo-conector-h3-1411.mjs
+test-saida-barata-2026-09-06.mjs
+test-studio-cls-painel-1310.mjs
+test-studio-na-moldura-1011.mjs
+test-verbatim-scene-plan.mjs
+test-visibilidade-chatgpt-2026-10-06.mjs
+test-welcome20-onde-anuncia.mjs
+test-desenho-nota9-2110.mjs
+test-estilo-filme-ui-2511.mjs
+test-contrato-classicos-1410.mjs
+test-acao-ate-o-fim-3011.mjs
+test-filme15-rosto-2610.mjs
+test-filmes-f1f4-1910.mjs
+test-h3-turbo-abre-0511.mjs
+test-ads-reteste-1510.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-ads-cena-1310.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-link-tela-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-black-friday-page-2810.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-chatgpt-paste-page.mjs
+test-citacoes-c4-0612.mjs
+test-citation-entry-truth-2026-09-30.mjs
+test-clip-na-moldura-1011.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-estreia-download-1911.mjs
+test-guardiao-yaml-2026-09-03.mjs
+test-home-3-cards-1910.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-1910.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-motor-15s-1510.mjs
+test-motores-limpos-0212.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-paginas-que-vendem-1210.mjs
+test-pais-na-visita-0312.mjs
+test-paypal-canonical-catalog.mjs
+test-personagens-falam-tela-2511.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-preco-visivel-2026-09-02.mjs
+test-recreate-trava-1011.mjs
+test-regiao-filme-199-1011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-runway-alternative-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-serie-memoria-2026-09-04.mjs
+test-shopify-app-1310.mjs
+test-sujeito-cadeia-2411.mjs
+test-tela-nova-1011.mjs
+test-trafego-pages-2310.mjs
+test-trial-best-activation.mjs
+test-ultimo-plano-acontece-1111.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-vitrine-filmes-undo-2610.mjs
+test-voz-lenta-1112.mjs
+test-watch-media-1311.cjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-filme-rapido-1710.mjs
+test-afiliados-40-2026-10-06.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-h3-palavras-2026-09-15.mjs
+test-h3-turbo-0511.mjs
+test-ads-lista-1510.mjs
+test-ads-marcas-1510.mjs
+test-ads-consertos-1410.mjs
+test-desenho-ficha-rota-0312.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-ads-amostra-anuncio-2410.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-fiel-1510.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-filme-2411.mjs
+test-citation-cost-current-engine-0811.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-compra-sem-seedance-1111.mjs
+test-diretor-kineo-2026-09-23.mjs
+test-duracao-colada-saldo-0411.mjs
+test-emails-regiao-1310.mjs
+test-estreia-3110.mjs
+test-guardiao-2026-08-28.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-marca-kineo-2026-10-06.mjs
+test-mensagem-da-excecao-2026-09-08.mjs
+test-meta95-escrita-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-monumento-real-1310.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-pricing-hero-faceless-0612.mjs
+test-pricing-monthly-campaign.mjs
+test-renovacao-preserva-comprado-2026-09-25.mjs
+test-reserva-h3-0611.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-stranded-ready-footer.mjs
+test-studio-series-review.mjs
+test-trafego-index-2310.mjs
+test-trial-balance-bridge.mjs
+test-ugc-ajustes-2010.mjs
+test-ux-mobile-navigation.mjs
+test-veo-desligado-1711.mjs
+test-versao-60s-1310.mjs
+test-video-ready-nudge.mjs
+test-vitrine-filmes-2610.mjs
+test-watch-home-1311.mjs
+test-workspace-spanish.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-desenho-som-2110.mjs
+test-fala-no-ensaio-2611.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-avatar-preso-2010.mjs
+test-gancho-1q-2026-10-03.mjs
+test-idiomas-15-2026-09-17.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-equipe-business-2026-10-10.mjs
+test-avulso-unico-3110.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-fluxo-1310.mjs
+test-ads-packshot-1410.mjs
+test-ads-simples-2810.mjs
+test-affiliate-payment-chain.mjs
+test-bf-campaign-2810.mjs
+test-cartao-recusado-1510.mjs
+test-citacoes-comprador-2011.mjs
+test-close-real-ajuste-1910.mjs
+test-compra-avulsa-ui-2410.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-demo-sob-medida-1510.mjs
+test-efeitos-novos-1310.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-home-cards-botoes-2010.mjs
+test-home-textos-1210.mjs
+test-interface-language.mjs
+test-juiz-still-1410.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-language-navigation.mjs
+test-library-aba-b-0612.mjs
+test-limit-purchase-fit.mjs
+test-llms-commercial-truth.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-mcp-studio-2010.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-remix-paginas-3110.mjs
+test-reserva-com-imagem-2011.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-topo-3-piores-0712.mjs
+test-trilha-15s-1610.mjs
+test-video-editing.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-escritor-monumento-1310.mjs
+test-banco-prova-2710.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-h3-letreiro-0611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-precos-clipes-kling25-1610.mjs
+   FAIL inflight: compose/status: a liquidação não prioriza o custo gravado no nascimento (intentCost)
+test-ads-fiel-2-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-ads-fiel-3-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-legenda-e-retomada-1012.mjs
+   FAIL D# débito e preço intocados: nenhuma linha de custo/débito da rota mudou
+test-gemini-15s-publico-0212.mjs
+   Error: mutante sem âncora única em app/api/first-film-redo/route.ts: const credits = creditosDoRefazer(video.credits_used, video.quality_mode)
+test-regiao-paga-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-geo-rodada3-2026-10-08.mjs
+   FAIL R# → R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#a → R#a: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#b → R#b: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#c → R#c: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL R#d → R#d: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidate match, found #)
+   FAIL M# a resposta sai do #º parágrafo (página dos modelos) → vermelho pelo motivo certo (esperado /#º parágrafo depois do H# não é a resposta/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: ex
+   FAIL M# mediana digitada na resposta do InVideo → vermelho pelo motivo certo (esperado /invideo: sem a mediana medida/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidat
+   FAIL M# a resposta do CapCut ganha uma #ª frase → vermelho pelo motivo certo (esperado /capcut: a resposta tem # frases/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candid
+   FAIL M# o FAQPage das alternativas deixa de fazer parse → vermelho pelo motivo certo (esperado /JSON-LD não faz parse/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly # candidat
+   FAIL M# a pergunta do timer some do FAQ → vermelho pelo motivo certo (esperado /timer: FAQPage sem «How many words is a #-second YouTube Short\?»/; veio: R#: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #:
+   FAIL M# a faixa de minutos volta à página de motor → vermelho pelo motivo certo (esperado /a faixa de minutos velha voltou à página de motor/; veio: R#a: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: exp
+   FAIL M# a faixa volta à página traduzida (alemão) → vermelho pelo motivo certo (esperado /\/de: a faixa de minutos velha voltou/; veio: R#b: a regra lançou (KINEO-TRAFEGO-#: lib/marketingPrice.ts hunk #: expected exactly
+test-mrr-followthrough-2026-10-01.mjs
+   AssertionError [ERR_ASSERTION]: false == true
+test-dominios-descartaveis-2026-09-27.mjs
+   ✗ e. a marca espelha o ramo de digital: trial_status='blocked' com a guarda .is('trial_status', null)
+   ✗ mutante "marca sem a guarda de trial_status NULL (sobrescreveria trial real)" NÃO APLICOU (âncora sumiu)
+test-planos-botao-no-topo-0712.mjs
+   AssertionError [ERR_ASSERTION]: Expected "actual" to be reference-equal to "expected":
+test-ads-fiel-4-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+test-pricing-monthly-campaign.mjs
+   Error: Objects are not valid as a React child (found: [object Promise]). If you meant to render a collection of children, use an array instead.
+test-precos-dois-produtos-2026-10-05.mjs
+   FAIL o /pricing só monta as tabelas atrás do interruptor, dentro do acordeão "See credits by engine"
+   Error: mutante não aplicou: creditCostForDuration('cinematic_ai', true, seconds)
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+   Error: âncora do mutante ausente/ambígua:   return Math.max(#, FREE_WEEKLY_FILM_CREDITS - b)
+
+## AUSENTES
+nenhum
+
+## test-checkout-currency-truth.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-currency-truth.mjs:61
+    throw new Error(rel + ' imported unexpected module: ' + id)
+          ^
+
+Error: lib/marketingPrice.ts imported unexpected module: @/lib/credits/regraDoCredito2701
+    at localRequire (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-currency-truth.mjs:61:11)
+    at eval (eval at loadTs (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-currency-truth.mjs:63:3), <anonymous>:45:30)
+    at loadTs (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-currency-truth.mjs:63:55)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-currency-truth.mjs:75:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-before-you-go-tema-1111.mjs
+ok  A1 --text legível no cartão escuro (contraste 17.6)
+  ok  A2 --text2 legível (motivos não escolhidos, saldo)
+  ok  A3 --muted legível (rodapés, "credits in your balance")
+  ok  A4 o cartão aplica a própria paleta (não herda a do tema da página)
+  ok  A5 o título lê --text, que dentro do cartão é a paleta clara
+  FAIL B1 barra do assinante: filmes curtos; o resumo por motor só fora do modo recarga
+  ok  B2 o texto da barra não tem nome de motor
+  ok  B3 nenhum nome de motor no trecho da barra do assinante
+  ok  mutante "cartão herda o tema" é pego
+  ok  mutante "texto escuro no cartão" é pego
+  ok  mutante "muted escuro" é pego
+  ok  mutante "barra volta a nomear motor" é pego
+  ok  mutante "barra mostra minutos por motor" é pego
+
+12 ok · 1 falha(s)
+
+## test-precos-cartas-2312.mjs
+    '    </div>\n' +
+    '    <button type="button" className="pc-botao" disabled={props.ctaDisabled || props.atual} aria-busy={props.ocupado || undefined} onClick={comprar}>{props.ctaLabel}</button>\n' +
+    '    {props.save ? <p className="pc-economia">{props.save}</p> : null}\n' +
+    '    {props.note ? <div className="pc-nota">{props.note}</div> : null}\n' +
+    '    {props.extra ? <div className="pc-extra">{props.extra}</div> : null}\n' +
+    '    <p className="pc-para">{PLAN_VALUE_TAGLINES[props.tier]}</p>\n' +
+    '  </article>)\n' +
+    '}\n' +
+    '\n' +
+    '/** O que cada plano traz por escrito. Mora recolhido no fim da página. */\n' +
+    'export function PlanoPorEscrito({ planos }: { planos: ReadonlyArray<{ tier: string; name: string; linhas: string[] }> }) {\n' +
+    '  const naLingua = useNaLingua()\n' +
+    '  return naLingua(<div className="pc-escrito">\n' +
+    '    {planos.map(p => <div key={p.tier}>\n' +
+    '      <h3>{p.name}</h3>\n' +
+    '      <ul>{p.linhas.map(linha => <li key={linha}>{linha}</li>)}</ul>\n' +
+    '    </div>)}\n' +
+    '  </div>)\n' +
+    '}\n',
+  expected: /const filmes = filmesPorTamanho\(props\.credits, props\.segundos\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-retorno-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected import in app/(dashboard)/studio/create/page.tsx: @/lib/credits/regraDaConta2701
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:33:25)
+    at app/(dashboard)/studio/create/page.tsx:85:28
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at module (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:32:6)
+    at studio (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:56:14)
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:110:35)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-retorno-oferta-mesmo-filme-0712.mjs:154:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-stripe-sem-motor-1211.mjs
+FAIL
+  a conta de quantos filmes mudou
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-stripe-sem-motor-1211.mjs:37
+  if (!SRC[rel].includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from.slice(0, 80)}`)
+                                      ^
+
+Error: mutante sem âncora em lib/growth/checkoutValueContext.ts: const outputCount = Math.floor(input.credits / TRIAL_BALANCE_BRIDGE_COST)
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-stripe-sem-motor-1211.mjs:37:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-stripe-sem-motor-1211.mjs:43:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-botao-rastreio-0812.mjs
+<anonymous_script>:11
+      ...carimboDaRegra(regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — sessão de antes da virada nunca responde a um clique de depois
+         ^
+
+ReferenceError: carimboDaRegra is not defined
+    at eval (eval at runSuite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-botao-rastreio-0812.mjs:214:20), <anonymous>:11:10)
+    at read (file:///home/runner/work/UseKineo/UseKineo/scripts/test-botao-rastreio-0812.mjs:215:30)
+    at runSuite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-botao-rastreio-0812.mjs:218:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-botao-rastreio-0812.mjs:247:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-moeda-local-2026-09-09.mjs
+== a lib, executada ==
+== a rota de checkout usa a decisão ==
+== webhook e régua ==
+== telas ==
+
+53 ok · 1 falhas
+  ✗ renovação passa a moeda da fatura pela régua com moeda
+
+## test-studio-beneficios-2311.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: unique mutation target
+
+1 !== 2
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-studio-beneficios-2311.mjs:59:10
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-versao-completa-starter-1111.mjs
+PASS versão completa no Starter pelo interruptor; Starter e Creator aceitos; a conta fecha nas 16 línguas; Creator como 2ª opção; medida com o plano; Kling 4 intocado
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-starter-1111.mjs:112
+  if (!SRC[rel].includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from}`)
+                                      ^
+
+Error: mutante sem âncora em lib/growth/filmCompleteCopy.ts: cost: creditCostForDuration('cinematic_ai', true, FILM_COMPLETE_TARGET_SECONDS),
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-starter-1111.mjs:112:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-starter-1111.mjs:125:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-faq-schema-so-onde-visivel.mjs
+1.UiLabel, { children: "What is the best AI video generator for faceless YouTube channels?" }) }) }), (0, jsx_runtime_1.jsx)("p", { children: (0, jsx_runtime_1.jsx)(InterfaceLanguage_1.UiLabel, { children: `It depends on whether you want stock footage assembled or footage generated. Tools like InVideo and AutoShorts cut stock clips to your script, which is cheaper and fine for talking-point videos. Kineo generates the footage with models such as ${engineLaunch_1.VIDEO_ENGINE_LIST_COPY}, keeps your narration word for word instead of rewriting it, and targets 60 seconds or more so the video qualifies for TikTok Creator Rewards. If your channel lives on visuals nobody else has, generation wins; if it lives on volume, stock is cheaper.` }) })] })] })] }) }));
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ^
+
+ReferenceError: OFFER is not defined
+    at __FaqProbe (app/KineoLanding.tsx:950:879)
+    at renderWithHooks (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5662:16)
+    at renderIndeterminateComponent (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5736:15)
+    at renderElement (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:5961:7)
+    at renderNodeDestructiveImpl (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6119:11)
+    at renderNodeDestructive (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6091:14)
+    at retryTask (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6543:5)
+    at performWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6591:7)
+    at /home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:6915:12
+    at scheduleWork (/home/runner/work/UseKineo/UseKineo/node_modules/react-dom/cjs/react-dom-server-legacy.node.development.js:78:3)
+
+Node.js v24.24.0
+
+## test-checkout-clareza-atual-2212.mjs
+    at header
+    at PublicSiteHeader (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:29:39)
+    at div
+    at SiteNovoProvider (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:47:29)
+    at Fixture (/home/runner/work/UseKineo/UseKineo/docs/revisoes/pricing-enxuta-1711/preview.cjs:32:17)
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618
+  return dispatcher.useContext(Context);
+                    ^
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618:21)
+    at useRegraDaCompra (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:23:61)
+    at PlanoEmCartas (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:69:128)
+    at checkCurrentCheckout (/home/runner/work/UseKineo/UseKineo/scripts/test-checkout-clareza-atual-2212.mjs:63:21)
+    at <anonymous> (/home/runner/work/UseKineo/UseKineo/scripts/test-checkout-clareza-atual-2212.mjs:95:1)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-continue-now-2026-09-08.mjs
+== a rota ==
+== o webhook que concede ==
+== a faixa ==
+== o layout ==
+
+  verificacoes: 20 · falhas: 1
+  ✗ renovação por subscription_cycle concede o grant pela régua (renewalCreditsFor)
+
+## test-funil2-0112.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: false == true
+    at verificar (file:///home/runner/work/UseKineo/UseKineo/scripts/test-funil2-0112.mjs:181:3)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-funil2-0112.mjs:188:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-quality-route-integration-2026-09-11.mjs
+evalmachine.<anonymous>:25
+    response = { ...response, ...carimboDaRegra(regraDoCredito) }; // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra vai ASSINADA na resposta: montagem, estado e repetição leem daqui. Em 'filme' nada entra (resposta e hash de sempre)
+                                 ^
+
+ReferenceError: carimboDaRegra is not defined
+    at Object.publish (evalmachine.<anonymous>:25:34)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-quality-route-integration-2026-09-11.mjs:208:31
+
+Node.js v24.24.0
+
+## test-selo-filme15-0212.mjs
+M1: the mounted Film box suppresses the paid offer for a free entitlement.
+
+<anonymous_script>:3
+return describeSeedanceMix(30, publicStandardShortFilmLabel(15, '9:16') ? 'Standard film' : undefined, regraDaConta)
+                                                                                                       ^
+
+ReferenceError: regraDaConta is not defined
+    at eval (eval at renderInvite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-selo-filme15-0212.mjs:128:10), <anonymous>:3:104)
+    at renderInvite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-selo-filme15-0212.mjs:128:101)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-selo-filme15-0212.mjs:130:54
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-assinante-sobe-2026-10-06.mjs
+TESTE assinante sem crédito sobe de plano na hora — 06/10
+  FAIL (1–6) próximo degrau com números da fonte, não-assinante sem nada, Studio/teste só recarga, troca por POST com confirmação, paredes ligadas só no ramo do assinante, 16 línguas → a rota de troca não credita mais o delta TIER_CREDITS[alvo] − TIER_CREDITS[atual] (a promessa "+N today" ficaria falsa) | peça sem a linha "import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'" (uma vez) | peça sem a linha "credits: TIER_CREDITS," (uma vez)
+  ok  (M1 Starter pula direto para o Studio) → vermelho
+  ok  (M2 "+N today" vira o grant cheio do degrau) → vermelho
+  ok  (M3 não-assinante passa a ver) → vermelho
+  ok  (M4 o topo ganha um degrau inexistente) → vermelho
+  ok  (M5 Studio perde a recarga) → vermelho
+  ok  (M6 teste de 7 dias ganha a troca (que não credita nada hoje)) → vermelho
+  ok  (M7 interruptor desligado) → vermelho
+  ok  (M8 preço digitado na peça) → vermelho
+  FAIL (M9 créditos digitados na peça) âncora do mutante não encontrada — reancore
+  ok  (M10 a peça manda o assinante ao checkout) → vermelho
+  ok  (M11 recarga por outra régua que a do cobrador) → vermelho
+  ok  (M12 pinta sem assinatura confirmada) → vermelho
+  ok  (M13 troca sem confirmação) → vermelho
+  ok  (M14 modal: linhas de plano voltam para o assinante (checkout)) → vermelho
+  ok  (M15 modal: empurrão para todo mundo) → vermelho
+  ok  (M16 clipe: empurrão sem o 402) → vermelho
+  ok  (M17 tradução some em pt) → vermelho
+  ok  (M18 tradução perde o marcador {plan}) → vermelho
+
+  RESULTADO: 17 ok · 2 falha(s)
+
+## test-conector-trava-2512.mjs
+  ok  (C3b) quanto custa, quanto tem, nada cobrado e o maior que cabe
+  ok  (C3) 20 créditos, {"duration":60}: recusa sem cobrar, planos por último
+  ok  (C3c) sem plano pago ativo, só oferece o que o site faz para a conta (15 s)
+  ok  (C3) 20 créditos, {"duration":60}: recusa sem cobrar, planos por último
+  ok  (C3d) com plano pago, o maior que cabe é 30 s
+  ok  (C3) 4 créditos, {}: recusa sem cobrar, planos por último
+  ok  (C3e) nada cabe: diz isso
+  ok  (C3) 10 créditos, {"engine":"hollywood"}: recusa sem cobrar, planos por último
+  ok  (C3f) no motor caro nada cabe: aponta o filme que cabe
+  ok  (C3) 10 créditos, {"aspect":"16:9"}: recusa sem cobrar, planos por último
+  ok  (C3g) na horizontal nada cabe: aponta o de 9:16
+  ok  (D1) criar filme: gasta crédito e não repete
+  ok  (D2) as outras três continuam só leitura
+  ok  (D3) só oferece duração que algum motor aceita, sem padrão que o cliente preencha sozinho
+  ok  (D4) a descrição explica a repetição, o make_another e a duração em branco
+  ok  (D10) a descrição diz até quando o mesmo pedido é o mesmo filme
+  ok  (D7) nenhum texto de ferramenta diz "free"
+  ok  (D8) nenhum texto de ferramenta promete prazo fixo
+  ok  (D9) a resposta de criar também não promete prazo
+  ok  (D5) kineo_account não devolve o e-mail da pessoa
+  ok  (D6) a nota diz o custo
+  FALHA (M) o mutante sobreviveu: a régua do plano não é lida: trecho não achado uma vez em lib/mcp/studioTools.ts
+  FALHA (M) o mutante sobreviveu: a régua do plano não é lida
+
+247 verificações ok, 0 falhas; 84 de 86 mutantes pegos; nenhuma chamada de rede
+
+## test-home-rapida-2512.mjs
+    at div
+    at HomeTwoFormatShowcase (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:149:34)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'lib/credits/regraNaTela2701.ts'
++ ]
+- []
+
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-rapida-2512.mjs:81:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-rapida-2512.mjs:83:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'lib/credits/regraNaTela2701.ts' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-oferta-mesmo-filme-0712.mjs
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected test dependency: @/lib/credits/regraDoCredito2701
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:26:26)
+    at lib/growth/ofertaMesmoFilme0712.ts:8:30
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:25:6)
+    at rules (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:56:16)
+    at exercise (file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:147:11)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-oferta-mesmo-filme-0712.mjs:204:7
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-plan-film-language.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: welcome Creator count comes from canonical engine cost
+    at ok (file:///home/runner/work/UseKineo/UseKineo/scripts/test-plan-film-language.mjs:47:10)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-plan-film-language.mjs:103:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-precos-0511.mjs
+FALHA confere (C1 as contas saem dos créditos por motor | C3 o cartão mostra a conta em cada apresentação)
+  ok   Creator: 4 padrão, ou 1 Kling 4.0 de 60 s, ou 3 de 15 s
+  ok   Studio de US$ 59 (legado): 13 padrão, ou 3 Kling 4.0 de 60 s
+  ok   Studio de US$ 39: 9 padrão, ou 2 Kling 4.0 de 60 s
+  ok   Starter: 1 padrão, sem linha do Kling 4.0
+  ok   mutante "Creator volta a 85" fica vermelho
+  ok   mutante "preço muda" fica vermelho
+  ok   mutante "1º mês esquecido" fica vermelho
+  ok   mutante "Studio volta aos 50%" fica vermelho
+  ok   mutante "Black Friday sem o Studio" fica vermelho
+  ok   mutante "Black Friday sem o Creator" fica vermelho
+  ok   mutante "Black Friday volta a só o Starter" fica vermelho
+  ok   mutante "cartão da BF volta a tirar o Studio" fica vermelho
+  ok   mutante "cartão ignora o plano" fica vermelho
+  ok   mutante "selo promete 50% sempre" fica vermelho
+  FALHA mutante "número digitado" fica vermelho
+  ok   mutante "cartão sem a conta" fica vermelho
+  ok   mutante "cartão legado sem a conta" fica vermelho
+  ok   mutante "barra de volta" fica vermelho
+
+17 ok, 2 falha(s)
+
+## test-pricing-plan-entry-2311.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the resolved route mounts the real pricing client
++ actual - expected
+
++ [Function: RegrasDoCredito]
+- [Function: PricingClient]
+             ^
+
+    at verifyPricingPage (file:///home/runner/work/UseKineo/UseKineo/scripts/test-pricing-plan-entry-2311.mjs:150:10)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-pricing-plan-entry-2311.mjs:223:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Function: RegrasDoCredito],
+  expected: [Function: PricingClient],
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-stripe-atraso-2-meses-2026-09-28.mjs
+
+C3 · renovação
+
+Mutantes em memória (cada um tem de ficar VERMELHO):
+  ok   M1 grantsAccess volta ao literal active/trialing → vermelho (C1.2 grantsAccess = stripeSubscriptionKeepsAccess(existingCustomerSubscription.status))
+  ok   M2 subscription_ended gravado ANTES do update → vermelho (C2.2 subscription_ended é gravado DEPOIS do update e do throw de erro)
+  ok   M3 subscription_ended fora de SERVER_ONLY_EVENTS → vermelho (E.1 subscription_ended é só-servidor)
+  ok   M4 metadata do fim de assinatura ganha e-mail → vermelho (C2.6 metadata sem e-mail)
+  ok   M5 chave inserida ANTES do update (perderia a renovação se o update falhar) → vermelho (C3.7 a chave é INSERIDA depois do update bem-sucedido (depois do throw de falha))
+  ok   M6 chave consultada DEPOIS do update → vermelho (C3.6 a chave é CONSULTADA antes do update de saldo)
+  ok   M7 condição da renovação volta a active/trialing → vermelho (C3.1 a renovação usa !stripeSubscriptionKeepsAccess(subscription.status))
+  ok   M8 falha na inserção da chave derruba o webhook depois de creditar → vermelho (C3.9 falha ao inserir a chave loga e segue (sem throw depois do crédito))
+  ok   M9 fórmula muda (a cota vira saldo, some o carry) → vermelho (C3.11 a fórmula da renovação é a mesma de origin/main (linhas fixas))
+  ok   M10 ramo ignorado perde o evento renewal_ignored_non_access → vermelho (C3.3 o ramo ignorado grava renewal_ignored_non_access {invoice_ref, subscription_ref, status})
+  ok   M11 fatura já concedida segue para o update (break removido) → vermelho (C3.8 fatura já concedida não reaplica saldo (sai antes do update, só passos idempotentes))
+  ok   M12 renewal_ignored_non_access fora de SERVER_ONLY_EVENTS → vermelho (E.2 renewal_ignored_non_access é só-servidor)
+
+17/19 verificações verdes
+
+  FAIL C3 · past_due renova, chave por fatura antes/depois, fórmula intacta
+       ↳ C3.11 a fórmula da renovação é a mesma de origin/main (linhas fixas)
+  FAIL C3 · toda linha de fórmula de 10c59ed9 (12) segue idêntica
+       ↳ mudou: const renewalCredits = renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)
+
+2 FALHA(S)
+
+## test-tela-pronta-2212.mjs
+
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: Unexpected dependency: @/lib/credits/regraNaTela2701
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-pronta-2212.mjs:26:26)
+    at evalmachine.<anonymous>:14:27
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at run (file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-pronta-2212.mjs:25:6)
+    at mount (file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-pronta-2212.mjs:95:37)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-tela-pronta-2212.mjs:113:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-versao-completa-creator-2511.mjs
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618
+  return dispatcher.useContext(Context);
+                    ^
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618:21)
+    at useRegraDaCompra (lib/credits/regraNaTela2701.ts:21:61)
+    at FilmReadyFullVersionUpsell (components/FilmReadyFullVersionUpsell.tsx:39:58)
+    at Object.measurePrimaryOffer (file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-creator-2511.mjs:134:22)
+    at checkMeasurements (file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-creator-2511.mjs:168:31)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-versao-completa-creator-2511.mjs:179:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-cancelado-sem-motor-1211.mjs
+FAIL
+  falta a frase sem motor: Your trial covers this {firstDelivery.duration}s film ({firs
+mutantes: 5/5 mortos
+FAIL
+
+## test-checkout-cancel-deliver-first.mjs
+evalmachine.<anonymous>:109
+    const regraDaCompra = (0, regraNaTela2701_1.useRegraDaCompra)(), TIER_CREDITS = (0, regraNaTela2701_1.useCreditosDosPlanos)(), custoDoFilme = (0, regraNaTela2701_1.useCustoDoFilme)(); // KINEO-CREDITO-POR-SEGUNDO-2612
+                                                                 ^
+
+TypeError: (0 , regraNaTela2701_1.useRegraDaCompra) is not a function
+    at Object.CheckoutCancelledContent [as type] (evalmachine.<anonymous>:109:66)
+    at render (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-cancel-deliver-first.mjs:171:43)
+    at mount (file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-cancel-deliver-first.mjs:175:14)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-checkout-cancel-deliver-first.mjs:181:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-topup-offer-gate.mjs
+22 verificacoes OK, 2 falharam
+
+FALHAS:
+ - o modal repassa o plano ao calculo
+ - a caixa deriva os creditos de TIER_CREDITS
+
+## test-trial-a-pedido-0411.mjs
+  ok  B durante, com o interruptor ligado: aberto
+  ok  B KINEO-TRIAL-A-PEDIDO-ENCERRADO-1211: o dono encerrou em 12/11 — interruptor desligado, sorteio fechado dentro da janela
+  ok  B interruptor desligado fecha
+  ok  C aparece para o lado a pedido
+  ok  C some para quem pagou ou tem plano
+  ok  C some depois de pedir e para os outros estados
+  ok  C a recusa não diz que o país não tem
+  ok  C textos em en
+  ok  C textos em pt
+  ok  C textos em es
+  ok  D a prévia aceita o lado a pedido
+  ok  D a prévia recusa quem está no trial
+  ok  D a cota semanal não admite o lado a pedido
+  ok  D a carta "a um clique" não vai para o lado a pedido
+  ok  E o sorteio vem depois das portas e antes da concessão
+  ok  E conta da casa fica de fora
+  FALHA E a marca nunca sobrescreve trial já decidido
+  ok  E o clique só vale para o lado a pedido e não soma duas vezes
+  ok  E os dois lados gravam o sorteio
+  ok  E a rota recusa com o filme grátis na frase, sem cobrar
+  ok  E a faixa está no painel
+  ok  E o pedido exige login e não lê nada do cliente
+  ok  F fora da janela do teste: execução pulada
+
+27 ok, 1 falha(s)
+
+## test-fila-queda-fal-2810.mjs
+ro; cron não manda o país do clique (x-kineo-service-country)
+  ok   mutante vermelho: modo serviço lê e-mail de profiles — modo serviço sem o contrato Bearer CRON_SECRET + x-kineo-service-user + e-mail do auth; modo serviço leu o e-mail de profiles (editável) em vez do auth; cron não manda o país do clique (x-kineo-service-country)
+  ok   mutante vermelho: alarme horário entra no finalizarDespacho — cron não manda o país do clique (x-kineo-service-country); alarme horário entrou dentro de finalizarDespacho (quebra a fatia real do guardião de 28/09); alarme horário não roda logo depois de finalizarDespacho, guardado por ctx.balanceExhausted
+  ok   mutante vermelho: cron não para na recusa da fal — cron não manda o país do clique (x-kineo-service-country); a passada não PARA na primeira recusa da fal
+  ok   mutante vermelho: cron sem aluguel determinístico — cron não manda o país do clique (x-kineo-service-country); aluguel por tentativa sem id determinístico/23505
+  ok   mutante vermelho: cron fecha sem id determinístico (e-mail duplicado) — cron não manda o país do clique (x-kineo-service-country); fechamento sem id determinístico (e-mail duplicado em rodadas simultâneas)
+  ok   mutante vermelho: cron mais novo primeiro — cron não manda o país do clique (x-kineo-service-country); cron não lê mais velho primeiro
+  ok   mutante vermelho: cron conta a própria retomada como pedido novo — cron não manda o país do clique (x-kineo-service-country); a própria retomada contaria como pedido novo da pessoa (superseded falso)
+  ok   mutante vermelho: cron esquece o país do clique — cron não manda o país do clique (x-kineo-service-country)
+  ok   mutante vermelho: cron importa a rota em processo — cron não manda o país do clique (x-kineo-service-country); cron importa a rota cinematic (proibido: webpack a manda para chunk compartilhado)
+  ok   mutante vermelho: rota ignora o país do clique em modo serviço — cron não manda o país do clique (x-kineo-service-country); a rota não repõe o país do clique em modo serviço (a Vercel reescreve x-vercel-ip-country)
+  ok   mutante vermelho: cron sem teto por passada — cron não manda o país do clique (x-kineo-service-country); sem teto por passada
+  ok   mutante vermelho: e-mails do cron sem ?confirm=SEND — cron não manda o país do clique (x-kineo-service-country); e-mails saem sem ?confirm=SEND
+  ok   mutante vermelho: alarme servidor sem reserva por hora (23505) — cron não manda o país do clique (x-kineo-service-country); reserva determinística por hora ausente (corrida entre lambdas)
+  ok   mutante vermelho: alarme servidor manda pelo webhook também (não só e-mail) — cron não manda o país do clique (x-kineo-service-country); alarme do fundador não sai por notifyFounder só-e-mail (Resend, KINEO_ALERT_EMAIL)
+  ok   mutante vermelho: vercel.json sem o cron — cron não manda o país do clique (x-kineo-service-country); vercel.json sem /api/cron/resume-parked-renders?confirm=SEND
+
+KINEO-FILA-QUEDA-FAL-2810: 38 ok, 1 falha(s)
+
+## test-bloqueio-visivel-2026-08-30.mjs
+═══ BLOQUEIO VISÍVEL — o farmer não é mais recreditado ═══
+
+  ✓ o bloqueio marca trial_status = blocked
+  ✓ a marca é guardada por trial_status NULL (nunca sobrescreve trial real)
+  ✗ a marca fica DENTRO do ramo de bloqueio (só quem foi barrado)
+  ✗ a marca do ramo de descartável também fica DENTRO do ramo, e não há marca fora dos ramos de bloqueio (descartável, digital do teste e, se existir, digital do filme de região)
+  ✓ falha-aberto: erro ao marcar não derruba o bloqueio (só loga)
+  ✓ o contrato silencioso continua (fingerprint_limit, sem copy acusatória)
+  ✓ o evento de auditoria segue sendo escrito
+  ✓ o grant só roda com trial_status NULL (a marca basta para blindar)
+
+═══ 6 passaram, 2 falharam ═══
+
+## test-chatgpt-post-video-offer.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: monthly value uses the delivered engine, requested duration and resolved entitlement
+    at check (file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-post-video-offer.mjs:11:44)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-chatgpt-post-video-offer.mjs:100:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-credito-em-minutos-2026-09-25.mjs
+test-credito-em-minutos-2026-09-25: 13 ok, 1 falha(s)
+
+  ✗ mutante "régua fixa em vez da de cobrança" aplicou
+
+## test-motor-opcional-1011.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199
+  if (Object.entries(o).some(([p, v]) => v === s(p))) throw new Error(`mutante não aplicou: ${name}`)
+                                                            ^
+
+Error: mutante não aplicou: custo do botão não acompanha o motor
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-motor-opcional-1011.mjs:199:61
+
+Node.js v24.24.0
+
+## test-studio-vivo-2412.mjs
+test-studio-vivo-2412: FALHOU · 26/27 defeitos pegos
+  ✗ mutante sem alvo único: preço do motor errado
+
+## test-preco-para-saldo-cheio-2026-09-07.mjs
+  ok   A6 episodio continua disponivel com slot elegivel
+  ok   A7 sem slot ou com ponte/filme marcado o episodio cede
+  ok   B1 o card do episódio existe e é achado pela sua condição de render
+  ok   B2 a ponte vem depois (o recorte tem fim)
+  ok   B3 o degrau do trial dentro do card é amarrado a showTrialRepeatEpisode
+  ok   C1 o clique de assinatura do repeat está DENTRO do degrau
+  ok   C2 o destino é /pricing com a campanha desta peça
+  FALHA C3 o texto visível promete plano e preço, condicionado a STARTER_PLAN_FACTS
+  ok   C4 sem Starter o texto volta ao antigo (link sem número), não some o link
+  ok   C5 o clique não escapou do degrau (toda ocorrência do arquivo está no recorte)
+  ok   D1 nenhum preço em dólar datilografado dentro do card
+  ok   D2 STARTER_PLAN_FACTS deriva de PLAN_LIST (fonte única de lib/pricing)
+  ok   D3 lib/pricing calcula o preço do Starter a partir de TIER_PRICES
+  ok   D4 lib/pricing calcula os créditos do Starter a partir de TIER_CREDITS
+  ok   E1 a impressão do repeat existe no observer
+  ok   E2 a impressão carrega plans_link: Boolean(STARTER_PLAN_FACTS)
+  ok   E3 a impressão carrega bridge_reason da decisão real da ponte
+  ok   E4 o evento irmão trial_repeat_price_viewed só dispara com STARTER_PLAN_FACTS
+  ok   E5 o evento irmão carrega motivo, saldo e o rótulo do preço
+  ok   E6 o evento irmão vive no mesmo ramo do observer que a impressão (antes do disconnect)
+  ok   E7 o clique carrega plans_link e bridge_reason da decisão real
+  ok   E8 o motivo full_seedance_already_fits ainda é um valor possível da ponte
+  ok   F1 a ponte segue com o seu link de preço
+
+26/28 verificações passaram
+
+## test-segundo-filme-2512.mjs
+<anonymous_script>:123
+        freeFilm: firstFilmFreeAvailable || filmsDelivered === 0, cost: selectedCost, balance: credits, films: recentVideos, regra: regraDaCompra,
+                                                                                                                                    ^
+
+ReferenceError: regraDaCompra is not defined
+    at openOutOfCreditsModal (eval at limite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:23:3), <anonymous>:123:133)
+    at eval (eval at limite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:23:3), <anonymous>:173:1)
+    at limite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:23:141)
+    at suite (file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:40:11)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-segundo-filme-2512.mjs:57:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-volta-dos-planos-2512.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:40
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: react
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:40:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:55:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/credits/regraNaTela2701.ts:13:17
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:54:8)
+    at mod (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-dos-planos-2512.mjs:59:276)
+    at eval (eval at componente (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-dos-planos-2512.mjs:60:5), <anonymous>:19:27)
+    at componente (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-dos-planos-2512.mjs:60:91)
+
+Node.js v24.24.0
+
+## test-home-zero-viva-2312.mjs
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://reactjs.org/link/invalid-hook-call for tips about how to debug and fix this problem.
+/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618
+  return dispatcher.useContext(Context);
+                    ^
+
+TypeError: Cannot read properties of null (reading 'useContext')
+    at useContext (/home/runner/work/UseKineo/UseKineo/node_modules/react/cjs/react.development.js:1618:21)
+    at useRegraDaCompra (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:23:61)
+    at Object.Planos [as type] (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:117:58)
+    at paint (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:62:108)
+    at flush (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:71:7)
+    at Object.show (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:90:37)
+    at live (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:123:10)
+    at plans (file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:177:36)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-viva-2312.mjs:258:47
+
+Node.js v24.24.0
+
+## test-impulso-film-share-1112.mjs
+If you want to write it to the DOM, pass a string instead: prefetch="false" or prefetch={value.toString()}.
+
+If you used to conditionally omit it with prefetch={condition && value}, pass prefetch={condition ? value : undefined} instead.
+    at a
+    at Link (file:///home/runner/work/UseKineo/UseKineo/scripts/gpt24h-offline-support.mjs:36:56)
+    at PublicVideoCtaLink (components/PublicVideoCtaLink.tsx:51:31)
+    at div
+    at div
+    at main
+    at PublicStory (components/PublicVideoCtaLink.tsx:16:24)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Campaign link must mount the real Film route
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-impulso-film-share-1112.mjs:100:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-mensal-3h-0911.mjs
+evalmachine.<anonymous>:63
+    const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency));
+                        ^
+
+ReferenceError: cotaDaAssinatura is not defined
+    at Object.grantNoCheckout (evalmachine.<anonymous>:63:25)
+    at problemas (file:///home/runner/work/UseKineo/UseKineo/scripts/test-mensal-3h-0911.mjs:149:96)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-mensal-3h-0911.mjs:248:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-valor-no-checkout-3110.mjs
+
+If you want to write it to the DOM, pass a string instead: prefetch="false" or prefetch={value.toString()}.
+
+If you used to conditionally omit it with prefetch={condition && value}, pass prefetch={condition ? value : undefined} instead.
+    at a
+    at default (/home/runner/work/UseKineo/UseKineo/docs/revisoes/pricing-enxuta-1711/preview.cjs:19:41)
+    at div
+    at nav
+    at header
+    at PublicSiteHeader (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:29:39)
+    at div
+    at SiteNovoProvider (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:47:29)
+    at Fixture (/home/runner/work/UseKineo/UseKineo/docs/revisoes/pricing-enxuta-1711/preview.cjs:32:17)
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-valor-no-checkout-3110.mjs:188
+  if (!s.includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from}`)
+                               ^
+
+Error: mutante sem âncora em lib/valorNoCheckout.ts: films: Math.floor(TIER_CREDITS[tier] / creditsEach) }))
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-valor-no-checkout-3110.mjs:188:32)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-valor-no-checkout-3110.mjs:192:36
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-capacidade-em-filmes.mjs
+K17 — capacidade em filmes antes de creditos
+36 verificacoes OK, 9 falhas
+
+FALHAS:
+  x deriv.1 videosPerMonth e videosForCredits(TIER_CREDITS[tier]) — se isto deixar de valer, "so a ordem mudou" vira mentira
+  x deriv.2 videosForCredits usa o custo do motor, nao literal
+  x gen.2 usa videosPerMonth
+  x acc.1 helper unico para as tres linhas
+  x acc.2 helper deriva de videosPerMonth
+  x acc.4 helper deriva o credito de TIER_CREDITS
+  x acc.5.Starter usa o helper
+  x acc.5.Creator usa o helper
+  x acc.5.Studio usa o helper
+
+## test-home-zero-2312.mjs
+    at section
+    at HomeIdeaBox (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:41:24)
+    at Abertura (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:14:21)
+    at div
+    at HomeZero (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:73:21)
+    at div
+    at HomeTwoFormatShowcase (eval at load (/home/runner/work/UseKineo/UseKineo/docs/recreate-0911/test-recreate.cjs:32:5), <anonymous>:149:34)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: mutation lost its place: filmesPorTamanho(TIER_CREDITS[tier], tamanho)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-home-zero-2312.mjs:315:10
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-ponte-com-preco-2026-09-07.mjs
+═══ PONTE COM PREÇO — tela de filme pronto ═══
+
+  ok   A1 o bloco da ponte existe e é achado pela sua condição de render
+  ok   A2 o degrau seguinte existe (o recorte tem fim, não vai até o fim do arquivo)
+  ok   B1 o clique de assinatura da ponte está DENTRO do bloco da ponte
+  ok   B2 o destino é /pricing com a campanha desta peça
+  ok   B3 o texto visível promete plano e preço
+  ok   B4 o link não escapou do bloco (toda ocorrência do arquivo está no recorte)
+  ok   C1 o preço exibido sai de STARTER_PLAN_FACTS.priceLabel
+  FALHA C2 os créditos exibidos saem de STARTER_PLAN_FACTS.credits
+  ok   C3 nenhum preço em dólar datilografado dentro do bloco
+  ok   D1 STARTER_PLAN_FACTS deriva de PLAN_LIST (fonte única de lib/pricing)
+  ok   D2 lib/pricing calcula o preço do Starter a partir de TIER_PRICES
+  ok   D3 lib/pricing calcula os créditos do Starter a partir de TIER_CREDITS
+  ok   E1 a impressão da ponte carrega o marcador de versão plans_link
+  ok   F1 o degrau irmão (trial_repeat) segue com o caminho para planos
+
+13/14 verificações passaram
+
+## test-parede-botao-sem-motor-1211.mjs
+FAIL
+  o custo do filme mudou
+
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:44
+  if (!SRC[rel].includes(from)) throw new Error(`mutante sem âncora em ${rel}: ${from.slice(0, 80)}`)
+                                      ^
+
+Error: mutante sem âncora em lib/valorNoCheckout.ts: const creditsEach = isKling4Offer && (secs === 15 || secs === 30 || secs === 60)
+    at muta (file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:44:39)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-parede-botao-sem-motor-1211.mjs:53:19
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-pricing-detalhe-0611.mjs
+ok  topo sem cancelar
+  ok  sem cancelar embaixo do botão
+  ok  cancelar continua informado
+  ok  lista aberta antes do que é a um clique
+  ok  lista não fica dentro do clique
+  FALHA ad e desenho vêm do custo real
+  ok  alternativas não somam com os filmes
+  ok  nada de fila prioritária nem ilimitado
+
+1 falha(s)
+
+## test-volta-do-pagamento-2512.mjs
+file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:40
+    if (!fs.existsSync(filename) || !/\.tsx?$/.test(filename)) throw new Error(`Unexpected import: ${specifier}`)
+                                                               ^
+
+Error: Unexpected import: react
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:40:70)
+    at require (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:55:45)
+    at /home/runner/work/UseKineo/UseKineo/lib/credits/regraNaTela2701.ts:13:17
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at Object.runInNewContext (node:vm:311:38)
+    at load (file:///home/runner/work/UseKineo/UseKineo/scripts/test-support/offline-ts-loader.mjs:54:8)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-do-pagamento-2512.mjs:17:141
+    at eval (eval at modulo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-do-pagamento-2512.mjs:17:3), <anonymous>:20:27)
+    at modulo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-volta-do-pagamento-2512.mjs:17:41)
+
+Node.js v24.24.0
+
+## test-grant-copy-single-source.mjs
+· B1 varreu 1478 arquivos de app/ e components/
+
+
+GRANT-COPY-SINGLE-SOURCE: 1 de 12 REPROVARAM
+  ✗ B1 nenhuma superficie renderiza TRIAL_GRANT_CREDITS_COPY fora do swap — 2 render(es) cru(s): app/KineoLanding.tsx:849, components/StructuredData.tsx:18
