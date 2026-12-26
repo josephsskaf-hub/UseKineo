@@ -1,0 +1,30 @@
+execucao 52014056392 · tipos success · montagem success
+
+## RESUMO
+total 30 · verdes 22 · novos 1 · vermelhos nos dois 7 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-tela-antiga-sai-2412.mjs
+
+## NOS_DOIS
+test-frente-0411.mjs
+test-library-aba-b-0612.mjs
+test-studio-na-moldura-1011.mjs
+test-caixa-unica-0411.mjs
+test-caixa-nova-1511.mjs
+test-estilo-filme-ui-2511.mjs
+test-personagens-falam-tela-2511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-personagens-falam-tela-2511.mjs
+   ReferenceError: inglesEscolhido# is not defined
+
+## AUSENTES
+nenhum
+
+## test-tela-antiga-sai-2412.mjs
+test-tela-antiga-sai-2412: FALHOU · 23/24 defeitos pegos
+  ✗ mutante vivo: língua do link vence o texto
