@@ -308,6 +308,8 @@ parte('assinatura', async ({ load, loadCom }) => {
     const B = load()(BUSINESS), meta = B.businessUpgradeMetadata({ tier: 'starter', ...marca }, 'starter', '2027-02-01T00:00:00.000Z')
     assert.deepEqual([meta.business_upgrade_credits, meta.plan_credits, meta.credit_rule], [String(500 - daRegra), '500', marca.credit_rule])
     const decide = B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: meta } }); assert.deepEqual([decide.grant, decide.credits], [true, 500 - daRegra])
+    // sem o número da subida na assinatura, ou com um maior que a diferença, vale a diferença pela regra dela
+    for (const escrito of [undefined, '9999']) assert.equal(B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: { ...meta, business_upgrade_credits: escrito } } }).credits, 500 - daRegra)
     const sobe = (d) => B.applyBusinessUpgradeGrant(d, { userId: U, subscriptionId: 'sub_b', invoiceId: 'in_b', amountPaid: 100, currency: 'usd', decision: decide, path: '/x' }), dB = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 5, credit_rule: null, ...naConta })] }), entra = converte(500 - daRegra); assert.equal((await sobe(dB)).status, 'granted'); assert.equal(dB.tabelas.profiles[0].video_credits, 5 + entra, 'Business ' + nome); assert.equal(dB.tabelas.events[0].metadata.credits_delta, entra); assert.equal((await sobe(dB)).status, 'already_granted'); assert.equal(dB.tabelas.profiles[0].video_credits, 5 + entra)
     assert.equal(B.businessDowngradePhaseMetadata('starter', 'a', 'b', marca.credit_rule ?? 'filme').plan_credits, String(daRegra))
     // resgate para o Starter depois da renovação recusada
@@ -332,7 +334,7 @@ parte('assinatura', async ({ load, loadCom }) => {
   ['a troca para o anual entra sem conversão', ANUAL_GRAVA, 'creditosNaRegra(input.quota, input.soldBy, conta)', 'input.quota'],
   ['a troca para o anual grava por cima de outra regra', ANUAL_GRAVA, ".eq('id', input.userId), { credit_rule: fresh.credit_rule })", ".eq('id', input.userId), {})"],
   ['a troca para o anual termina um razão de outra unidade', ANUAL_GRAVA, '{ credit_rule: input.record.credit_rule ?? null })', '{})'],
-  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, soldBy)', 'const credits = businessUpgradeCredits(from)'],
+  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = Math.min(escrito, businessUpgradeCredits(from, soldBy))', 'const credits = Math.min(escrito, businessUpgradeCredits(from))'],
   ['o Business entra sem conversão', BUSINESS, 'return creditosNaRegra(decision.credits, decision.soldBy, regra)', 'return decision.credits'],
   ['o Business soma por cima de outra regra', BUSINESS, ".eq('video_credits', before), { credit_rule: lida.credit_rule })", ".eq('video_credits', before), {})"],
   ['o Business termina um razão de outra unidade', BUSINESS, '{ credit_rule: record.credit_rule ?? null })', '{})'],

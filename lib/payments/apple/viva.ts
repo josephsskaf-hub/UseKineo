@@ -1,6 +1,6 @@
 // KINEO-COMPRA-APPLE-2312 — a chave da compra pela Apple e a pergunta "esta conta já paga pela Apple?".
 // Chave desligada = nenhuma leitura das tabelas novas.
-import { CREDITO_POR_SEGUNDO_2701_LIGADO } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { CREDITO_POR_SEGUNDO_2701_LIGADO } from '../../credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const APPLE_ALREADY_SUBSCRIBED = 'You already subscribe through Apple. Manage your plan in your iPhone Settings, under Subscriptions.'
 
