@@ -155,10 +155,18 @@ export function semEpocaNaFrente0912(texto: string): string {
  * Com `tirarRoupaComum`, a roupa comum da ficha ("wearing …") sai (a referência de imagem já traz o rosto e o figurino).
  * Sem ficha, devolve o plano só com a época deduplicada.
  */
-export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaComum?: boolean }): string {
+export function acaoAntesDaIdentidade0912(prompt: string, opts?: { tirarRoupaComum?: boolean; fichaNoFim?: boolean }): string {
   let t = limpaEspaco(prompt)
   const tinhaBoca = BOCA_FIM_RE.test(t)
   t = t.replace(BOCA_FIM_RE, '')
+  // KINEO-PLANO-DO-GEMINI-2612 — a ação já está na frente da ficha: nada muda de lugar (a ficha inteira não se parte em "; as the request…")
+  const jaNaOrdem2612 = opts?.fichaNoFim ? /\bIdentity:\s/.exec(t) : null
+  if (jaNaOrdem2612 && semEpocaNaFrente0912(epocaUmaVez0912(t.slice(0, jaNaOrdem2612.index))).split(/\s+/).filter(Boolean).length >= 4) {
+    const fichaInteira = new RegExp(IDENTIDADE_SEM_ORIGEM_RE.source, 'i').exec(t.slice(jaNaOrdem2612.index))?.[0] ?? ''
+    const semRoupa = opts?.tirarRoupaComum ? fichaInteira.replace(ROUPA_COMUM_RE, '') : fichaInteira
+    t = epocaUmaVez0912(`${t.slice(0, jaNaOrdem2612.index)}${semRoupa}${t.slice(jaNaOrdem2612.index + fichaInteira.length)}`)
+    return limpaEspaco(`${/[.!?]$/.test(t) ? t : `${t}.`}${tinhaBoca ? ' Mouth closed, no speaking.' : ''}`)
+  }
   // Até 3 fichas (uma por pessoa do elenco), sempre a que aparece primeiro.
   const fichas: string[] = []
   let resto = t

@@ -1,4 +1,5 @@
 import { repairContact } from './propPlacement'
+import { TETO_DO_PLANO_2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612 — era 512, o teto do Kling 4
 import { alignDoor } from './sceneAnchor'
 import { correctActionInPlace, scenePlace } from './scenePlace'
 import { actors, items, colors, english, fold, vocab, cast, objects, hues, readBeat, definiteBeat, fields, withoutPageDirection, comparisonLines, type Beat } from './shotBeat'
@@ -321,7 +322,7 @@ function isolatedDetail(shots: readonly string[], lines: readonly string[]) {
 // Never infer an absent role from a name or a pronoun.
 export function repeatedMiddleBeat(shots: readonly string[], lines: readonly string[], axis?: (index: number) => string) {
   if (shots.length < 3 || shots.length > 24 || shots.length !== lines.length ||
-      shots.some(s => typeof s !== 'string' || s.length > 512 || guarded.test(s)) ||
+      shots.some(s => typeof s !== 'string' || s.length > TETO_DO_PLANO_2612 || guarded.test(s)) ||
       lines.some(l => typeof l !== 'string' || l.length > 180 || !/[.!]$/.test(l))) return
   const contact = repairContact(shots, lines, axis)
   if (contact) return contact
@@ -399,7 +400,7 @@ export function repeatedMiddleBeat(shots: readonly string[], lines: readonly str
   const original = shots[gap]
   if (original.startsWith('the ', gapOffset)) next = 'the ' + next.slice(4)
   const text = original.slice(0, gapOffset) + next + original.slice(gapOffset + actions[gap].length)
-  if (text.length <= 512) return { index: gap, text }
+  if (text.length <= TETO_DO_PLANO_2612) return { index: gap, text }
 }
 
 // Use after a single, generated opening frame and exact script confirmation.

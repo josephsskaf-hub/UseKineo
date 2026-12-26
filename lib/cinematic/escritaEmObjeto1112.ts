@@ -197,14 +197,15 @@ const CLAUSULAS_1112_RE = /\s*(?:Any writing in this shot stays blurred, never l
 export function escritaEmObjetoNoBloco1112(
   promptBloco: string,
   narracao: string,
-  opts: { modo?: ModoEscritaEmObjeto1112; casaExata?: boolean; tetoDoPlano?: number } = {},
+  opts: { modo?: ModoEscritaEmObjeto1112; casaExata?: boolean; tetoDoPlano?: number | ((plano: number) => number) /* KINEO-PLANO-DO-GEMINI-2612 — o teto de cada plano, pela ordem */ } = {},
 ): { prompt: string; contagem: ContagemEscrita1112 } {
   if (!escritaEmObjetoLigada1112(opts.modo ?? ESCRITA_EM_OBJETO_1112, opts.casaExata === true)) return { prompt: promptBloco, contagem: contagemVazia1112() }
   let total = contagemVazia1112()
+  let plano = 0
   const linhas = promptBloco.split('\n').map((linha, i) => {
     const m = LINHA_DO_PLANO_1112_RE.exec(linha)
     if (m) {
-      const r = escritaEmObjetoNoPlano1112(m[2], narracao, opts.tetoDoPlano ?? 512)
+      const r = escritaEmObjetoNoPlano1112(m[2], narracao, typeof opts.tetoDoPlano === 'function' ? opts.tetoDoPlano(plano++) : opts.tetoDoPlano ?? 512)
       total = somaContagem1112(total, r.contagem)
       return m[1] + r.plano
     }

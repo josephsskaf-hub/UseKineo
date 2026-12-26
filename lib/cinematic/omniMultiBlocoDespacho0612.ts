@@ -380,17 +380,17 @@ export async function despacharOmniMultiBloco0612(args: {
   submit: SubmitBlocoOmni0612
   onPost?: () => void
   /** KINEO-JUIZ-MULTIBLOCO-1112 — confere e conserta UMA vez o pedido de cada bloco antes do 1º POST; null/erro = o plano de antes. */
-  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
+  revisarBlocos1112?: (e: { blocos: Array<{ prompt: string; narracaoDoBloco: string; falasPorPlano?: string[] }>; manualShots?: boolean; estiloVisual: string | null; temReferencia: boolean; planoDoStill?: string | null; paraLer?: { blocos: Array<{ prompt: string; narracaoDoBloco: string }>; planoDoStill: string | null } }) => Promise<{ prompts: string[]; narracoes: string[]; protagonista?: { descricao: string | null; naParte1: boolean; pessoa?: boolean; noStill?: boolean } | null } | null>
 }): Promise<DespachoOmniMultiBlocoResultado0612 | null> {
   const modo = args.modo ?? OMNI_MULTIBLOCO_0612
   if (!omniMultiBlocoLigado(modo, args.casaExata)) return null
   if (!args.ehStandard || args.estrelaAtiva) return null
-  const plano = montarBlocosOmni0612({
+  const montar = (cenas: typeof args.cenas) => montarBlocosOmni0612({
     modo,
     casaExata: args.casaExata,
     segundosAlvo: args.segundosAlvo,
     aspecto: args.aspecto,
-    cenas: args.cenas,
+    cenas,
     narracaoCompleta: args.narracaoCompleta,
     estiloVisual: args.estiloVisual,
     referencias: args.referencias,
@@ -402,6 +402,7 @@ export async function despacharOmniMultiBloco0612(args: {
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
   })
+  const plano = montar(args.cenas)
   if (!plano || plano.blocos.length < 2) return null
   let verified: string[] | undefined
   if (args.manualShots === false && args.confirmsSequence && !args.privatePair && !args.referencias?.length &&
@@ -424,7 +425,13 @@ export async function despacharOmniMultiBloco0612(args: {
       const stillDoBloco1 = typeof plano.blocos[0]?.input?.image_url === 'string' ? String(plano.blocos[0].input.image_url) : ''
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
       const bound = args.manualShots === false ? reviewLines(plano,args.cenas) : undefined
+      // KINEO-PLANO-DO-GEMINI-2612 — o juiz do protagonista lê o plano curto (cabe no espaço dele, com a abertura); o conserto e o motor ficam com o inteiro
+      const curtas = !temReferencia && args.cenas.some((c) => c?.resumo) ? args.cenas.map((c) => (c?.resumo ? { ...c, prompt: c.resumo, resumo: null, ...(c.partes ? { partes: c.partes.map((p) => (p.resumo ? { ...p, prompt: p.resumo, resumo: null } : p)) } : {}) } : c)) : null
+      const lido = curtas ? montar(curtas) : null
+      const paraLer = lido && lido.blocos.length === plano.blocos.length && lido.blocos.every((b, i) => b.narracaoDoBloco === plano.blocos[i].narracaoDoBloco)
+        ? { blocos: lido.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), planoDoStill: cenaDoStill ? String(cenaDoStill.resumo || cenaDoStill.prompt || '') : null } : undefined
       const rev = await args.revisarBlocos1112({
+        ...(paraLer ? { paraLer } : {}),
         blocos: plano.blocos.map((b,i) => ({
           prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco,
           ...(bound ? { falasPorPlano: bound[i] } : {}),
@@ -434,7 +441,7 @@ export async function despacharOmniMultiBloco0612(args: {
       })
       if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
         // KINEO-ESCRITA-EM-OBJETO-1112 — o juiz reescreve o pedido: a regra da escrita passa de novo no texto dele (idempotente), antes do protagonista guardar os originais
-        const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata }))
+        const escritaDoJuiz1112 = rev.prompts.map((p, b) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata, tetoDoPlano: (i) => (plano.blocos[b].planosCurtos[i]?.inteiro ? OMNI_SHOT_MAX_CODEPOINTS : 512) }))
         escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
         plano.blocos.forEach((b, i) => {
           b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt, verified) }

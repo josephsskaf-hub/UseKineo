@@ -16,6 +16,7 @@ import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epo
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
+import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -51,7 +52,8 @@ export const OMNI_BLOCO_MAX_SEGUNDOS = 15
 export const OMNI_MULTIBLOCO_MIN_TOTAL = 16
 export const OMNI_MULTIBLOCO_MAX_TOTAL = 60
 export const OMNI_PROMPT_MAX_CHARS = 20_000
-export const OMNI_SHOT_MAX_CODEPOINTS = 512
+/** KINEO-PLANO-DO-GEMINI-2612 — o teto do plano no Gemini (512 é o do Kling 4). */
+export const OMNI_SHOT_MAX_CODEPOINTS = planoDoGeminiLigado2612() ? TETO_DO_PLANO_2612 : 512
 
 /** Tarifa publicada do Gemini Omni Flash 1.2 a 720p (lib/cinematic/geminiNaEsteira2511.ts:31). */
 export const OMNI_USD_POR_SEGUNDO_720P = 0.0819
@@ -121,8 +123,10 @@ export interface CenaParaBlocoOmni0612 {
   voiceover: string
   seconds?: number
   stillUrl?: string | null
+  /** KINEO-PLANO-DO-GEMINI-2612 — o plano curto de sempre: decide quem é chamado à cena e é o que o juiz do multibloco lê; o motor recebe o texto de `prompt`. */
+  resumo?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; resumo?: string | null }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
 }
@@ -154,6 +158,8 @@ function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): str
 }
 
 export interface PlanoCurtoDoBloco0612 {
+  /** KINEO-PLANO-DO-GEMINI-2612 — leva o texto maior; ausente = o plano de sempre, no teto de 512. */
+  inteiro?: true
   confirmedAction?: true
   confirmedSequenceBeat?: true
   cenaIndice: number
@@ -201,7 +207,7 @@ const limpaEspaco = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const palavras = (s: string) => limpaEspaco(s).split(/\s+/u).filter(Boolean)
 
 /** KINEO-CENA-COM-ACAO-1112 — o teto do plano: a ficha da frente encurta antes do corte pelo fim ('off' = cortaNoTeto puro). */
-const cabePlano1112 = (texto: string): string => (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto) : cortaNoTeto(texto, OMNI_SHOT_MAX_CODEPOINTS))
+const cabePlano1112 = (texto: string, teto = OMNI_SHOT_MAX_CODEPOINTS): string => (cenaComAcaoLigada1112() ? cabeNoPlano1112(texto, teto, cortaNoTeto) : cortaNoTeto(texto, teto))
 
 function cortaNoTeto(texto: string, teto = OMNI_SHOT_MAX_CODEPOINTS): string {
   const limpo = limpaEspaco(texto)
@@ -304,10 +310,13 @@ export function vincularReferenciasNoPlano0612(
   fraseDaCena: string,
   refs: readonly ReferenciaOmni0612[],
   natural0812 = false,
+  curto?: string | null, // KINEO-PLANO-DO-GEMINI-2612 — o plano curto decide quem é chamado; o vínculo entra no plano inteiro
+  teto = tetoDoPlano2612(curto),
 ): string {
   const base = limpaEspaco(promptPlano)
+  const quem = curto ? limpaEspaco(curto) : base
   if (!refs.length || refs[0].identityOnly) return base
-  const alvoTexto = `${fraseDaCena} ${base}`
+  const alvoTexto = `${fraseDaCena} ${quem}`
   const citadas: Array<{ idx: number; nome: string }> = []
   for (let i = 0; i < Math.min(2, refs.length); i++) {
     const info = nomePrincipalDaRef0612(refs[i])
@@ -317,15 +326,15 @@ export function vincularReferenciasNoPlano0612(
   }
   if (citadas.length === 0) return base
   if (!natural0812) {
-    const todasJaMarcadas = citadas.every((c) => base.includes(`<IMAGE_REF_${c.idx}>`))
+    const todasJaMarcadas = citadas.every((c) => quem.includes(`<IMAGE_REF_${c.idx}>`))
     if (todasJaMarcadas && citadas.length < 2) return base
   }
   let clausula = ''
   if (natural0812) {
-    if (/clearly visible (?:together )?in the foreground/i.test(base)) return base
+    if (/clearly visible (?:together )?in the foreground/i.test(quem)) return base
     clausula = clausulaVinculoNaturalOmni0812(citadas, refs)
   } else if (citadas.length >= 2) {
-    if (base.includes('<IMAGE_REF_0>') && base.includes('<IMAGE_REF_1>') && /clearly visible together/i.test(base)) return base
+    if (quem.includes('<IMAGE_REF_0>') && quem.includes('<IMAGE_REF_1>') && /clearly visible together/i.test(quem)) return base
     clausula = `Both ${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) and ${citadas[1].nome} (<IMAGE_REF_${citadas[1].idx}>) clearly visible together in the foreground performing the action.`
   } else {
     clausula = `${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) clearly visible in the foreground.`
@@ -334,11 +343,19 @@ export function vincularReferenciasNoPlano0612(
   const tinhaBoca = semBoca.length !== base.length
   const cauda = tinhaBoca ? ' Mouth closed, no speaking.' : ''
   // KINEO-CENA-COM-ACAO-1112 [CEO 11/12 19:40] — não cabe: 1º a ficha da frente vira nome + 1 traço, 2º o vínculo encurta, nunca a ação
-  if (cenaComAcaoLigada1112()) return encaixaComVinculo1112(semBoca, clausula, cauda, OMNI_SHOT_MAX_CODEPOINTS, cortaNoTeto).texto
-  const espacoCorpo = Math.max(80, OMNI_SHOT_MAX_CODEPOINTS - Array.from(clausula).length - Array.from(cauda).length - 2)
+  if (cenaComAcaoLigada1112()) return encaixaComVinculo1112(semBoca, clausula, cauda, teto, cortaNoTeto).texto
+  const espacoCorpo = Math.max(80, teto - Array.from(clausula).length - Array.from(cauda).length - 2)
   const corpo = cortaNoTeto(semBoca, espacoCorpo).replace(/[.]+$/, '')
   return `${corpo}. ${clausula}${cauda}`
 }
+
+// KINEO-PLANO-DO-GEMINI-2612 — o plano curto exatamente como sai hoje, no teto de 512: é ele que diz quem é chamado
+const TETO_DE_SEMPRE_2612 = 512
+/** Só o plano que tem o curto ao lado cresce. A frase dirigida da narração e o plano reescrito saem no teto de sempre, letra por letra. */
+function tetoDoPlano2612(curto?: string | null): number { return curto ? OMNI_SHOT_MAX_CODEPOINTS : TETO_DE_SEMPRE_2612 }
+const VINCULO_2612 = /[^.]*(?:<IMAGE_REF_\d>|reference image)[^.]*clearly visible[^.]*\./
+const comoSempre2612 = (curto: string, frase: string, refs: readonly ReferenciaOmni0612[], natural0812: boolean): string =>
+  cabePlano1112(vincularReferenciasNoPlano0612(curto, frase, refs, natural0812, null, TETO_DE_SEMPRE_2612), TETO_DE_SEMPRE_2612)
 
 const LUGAR_INTERIOR_RE = /\b(?:inside|workshop|counter|room|cabin|desk|office|hall|lighthouse|library|bedroom|kitchen|corridor|basement|cellar|studio|lab)\b/i
 const LUGAR_EXTERIOR_RE = /\b(?:out on|outside|pier|dock|harbor(?!\s+map)|harbour(?!\s+map)|street(?!\s+map)|alley|deck|cliff|beach|ocean|sea(?!\s+chart)|forest|woods|garden|courtyard|rooftop|bridge|road|plaza)\b/i
@@ -385,9 +402,12 @@ function desdobrarGrupoPorFrase0612(
   natural0812 = false,
   preparaPlano: (prompt: string) => string = (p) => p, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — identidade (padrão) = como antes
   manualShots = false,
-): Array<{ indice: number; peso: number; prompt: string }> {
+): Array<{ indice: number; peso: number; prompt: string; curto?: string }> {
   const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
-  const itens: Array<{ indice: number; peso: number; prompt: string }> = []
+  const itens: Array<{ indice: number; peso: number; prompt: string; curto?: string }> = []
+  // KINEO-PLANO-DO-GEMINI-2612 — o plano curto passa pelo mesmo preparo de sempre
+  const curtoDe = (resumo?: string | null) => (resumo ? (natural0812 ? traduzirRefsNaturaisOmni0812(preparaPlano(resumo), refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(preparaPlano(resumo), refs.length)) : undefined)
+  const deSempre = (resumo: string | null | undefined, frase: string) => { const c = curtoDe(resumo); return c && comoSempre2612(c, frase, refs, natural0812) }
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
     // KINEO-PLANO-POR-PARTE-2412 — o roteiro marcado não é dividido por frase, mas a cena que juntou partes mostra a imagem de cada uma quando ela é dita
@@ -406,7 +426,7 @@ function desdobrarGrupoPorFrase0612(
         const traduzidoParte = natural0812
           ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
           : traduzirRefsNoTexto(promptParte, refs.length)
-        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)) })
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812, curtoDe(parte.resumo)), tetoDoPlano2612(parte.resumo)), curto: deSempre(parte.resumo, parte.voiceover) })
       }
       continue
     }
@@ -417,8 +437,8 @@ function desdobrarGrupoPorFrase0612(
       const traduzido = natural0812
         ? traduzirRefsNaturaisOmni0812(promptCena, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(promptCena, refs.length)
-      const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812)
-      itens.push({ indice: g.indice, peso: g.peso, prompt: cabePlano1112(vinculado) }) // KINEO-CENA-COM-ACAO-1112
+      const vinculado = vincularReferenciasNoPlano0612(traduzido, g.cena.voiceover, refs, natural0812, curtoDe(g.cena.resumo))
+      itens.push({ indice: g.indice, peso: g.peso, prompt: cabePlano1112(vinculado, tetoDoPlano2612(g.cena.resumo)), curto: deSempre(g.cena.resumo, g.cena.voiceover) }) // KINEO-CENA-COM-ACAO-1112
       continue
     }
     const qtdPlanos = Math.min(frases.length, 1 + slotsLivres)
@@ -437,8 +457,9 @@ function desdobrarGrupoPorFrase0612(
       const traduzidoFrase = natural0812
         ? traduzirRefsNaturaisOmni0812(baseFrase, refs, { casaExata: true, modo: 'public' })
         : traduzirRefsNoTexto(baseFrase, refs.length)
-      const vinculado = vincularReferenciasNoPlano0612(traduzidoFrase, frase, refs, natural0812)
-      itens.push({ indice: g.indice, peso: pesoFrase, prompt: cabePlano1112(vinculado) }) // KINEO-CENA-COM-ACAO-1112
+      const curto = !canDirect(g.indice, frase) ? curtoDe(g.cena.resumo) : undefined
+      const vinculado = vincularReferenciasNoPlano0612(traduzidoFrase, frase, refs, natural0812, curto)
+      itens.push({ indice: g.indice, peso: pesoFrase, prompt: cabePlano1112(vinculado, tetoDoPlano2612(curto)), curto: curto && comoSempre2612(curto, frase, refs, natural0812) }) // KINEO-CENA-COM-ACAO-1112
     }
   }
   return itens
@@ -455,18 +476,20 @@ function promptDoPlanoFalado0912(
   preparaPlano: (prompt: string) => string,
   confirmedSequence: boolean,
   canDirect: (index: number, phrase: string) => boolean,
-): { prompt: string; held?: true } {
+): { prompt: string; held?: true; curto?: string } {
   const traduz = (t: string) => (natural0812 ? traduzirRefsNaturaisOmni0812(t, refs, { casaExata: true, modo: 'public' }) : traduzirRefsNoTexto(t, refs.length))
   let corpo: string
+  let curto: string | undefined
   if (plano.frasesNaCena <= 1 || !canDirect(plano.cena, plano.frase)) {
-    corpo = vincularReferenciasNoPlano0612(traduz(naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812)
+    curto = cena.resumo ? traduz(preparaPlano(cena.resumo)) : undefined // KINEO-PLANO-DO-GEMINI-2612
+    corpo = vincularReferenciasNoPlano0612(traduz(naDataDaFrase2512(preparaPlano(cena.prompt), cena, plano.frase)), plano.frase, refs, natural0812, curto)
     // A spoken phrase can straddle a cut. The second half should see the
     // result, without asking the character to repeat a completed gesture.
     if (confirmedSequence && plano.continuacao && plano.frasesNaCena === 1) {
       const held = holdConfirmedResult(corpo, plano.frase)
       if (held) {
         const prompt = `Continuation of the same moment: ${held}`
-        if (Array.from(prompt).length <= OMNI_SHOT_MAX_CODEPOINTS) return { prompt, held: true }
+        if (Array.from(prompt).length <= tetoDoPlano2612(curto)) return { prompt, held: true, curto: curto && comoSempre2612(curto, plano.frase, refs, natural0812) }
       }
     }
   } else {
@@ -475,7 +498,7 @@ function promptDoPlanoFalado0912(
     corpo = vincularReferenciasNoPlano0612(traduz(baseFrase), plano.frase, refs, natural0812)
   }
   const texto = plano.continuacao ? `${CONTINUACAO_0912} ${corpo}` : corpo
-  return { prompt: cabePlano1112(texto) } // KINEO-CENA-COM-ACAO-1112
+  return { prompt: cabePlano1112(texto, tetoDoPlano2612(curto)), curto: curto && comoSempre2612(curto, plano.frase, refs, natural0812) } // KINEO-CENA-COM-ACAO-1112
 }
 export const OMNI_CLAUSULA_TEMPO_DOS_PLANOS_0912 = 'SHOT TIMING: each shot starts exactly at its listed second and holds until the next one, in this order; the timing follows the narration.'
 
@@ -822,7 +845,7 @@ export function montarBlocosOmni0612(args: {
   const continuidade0912 = omniLongoContinuidadeLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — 'internal' = só a casa; cliente byte a byte
   const acaoPrimeiro0912 = omniLongoAcaoPrimeiroLigada0912(args.casaExata === true) // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912
   const preparaPlano0912 = acaoPrimeiro0912
-    ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0 })
+    ? (p: string) => acaoAntesDaIdentidade0912(p, { tirarRoupaComum: refs.length > 0, fichaNoFim: planoDoGeminiLigado2612() && Array.from(p).length > TETO_DE_SEMPRE_2612 }) // KINEO-PLANO-DO-GEMINI-2612 — só o plano maior já nasce com a ficha no fim; o curto passa pelo preparo de sempre
     : (p: string) => p
   const visibleObservation = (index: number, prompt: string) => {
     if (!observations?.has(index) && !afterOpening?.has(index)) return false
@@ -940,7 +963,7 @@ export function montarBlocosOmni0612(args: {
       const edit = fromEditor.get(p.indice)
       if (!edit || !p.prompt.includes(edit.before) || p.prompt.indexOf(edit.before) !== p.prompt.lastIndexOf(edit.before)) continue
       const next = p.prompt.replace(edit.before, edit.after)
-      if (Array.from(next).length > OMNI_SHOT_MAX_CODEPOINTS) continue
+      if (Array.from(next).length > tetoDoPlano2612((p as { curto?: string }).curto)) continue
       p.prompt = next
       editorShots.add(p.indice)
     }
@@ -952,14 +975,16 @@ export function montarBlocosOmni0612(args: {
       const finalObservation = ult.indice === last && ultimaFrase0912 === limpaEspaco(lines[last]) &&
         visibleObservation(ult.indice, ult.prompt)
       if (!heldScenes.has(ult.indice) && !finalObservation && !editorShots.has(ult.indice)) {
-        ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
+        ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, tetoDoPlano2612((ult as { curto?: string }).curto))
+        const c2612 = ult as { curto?: string }
+        if (c2612.curto) c2612.curto = planoFinalComUltimaFrase0912(c2612.curto, ultimaFrase0912, TETO_DE_SEMPRE_2612) // o vínculo da referência e "Mouth closed" ficam; o que não cabe sai do meio
       }
     }
     const tempos = falado0912
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
       : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...((g as { curto?: string }).curto ? { inteiro: true as const } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)
@@ -995,7 +1020,7 @@ export function montarBlocosOmni0612(args: {
       cabecalhoPartes.push(`CONTINUING IMMEDIATELY AFTER: ${continuidade0912 ? semPontoFinal0912(ultimaAcao0912 ?? resumoContextoAnterior(ultimoPromptAnterior)) : resumoContextoAnterior(ultimoPromptAnterior)}${sufixoLugar}`)
     }
     const cast = cartoon ? {
-      identity: cartoonIdentity(cartoon, planosCurtos),
+      identity: cartoonIdentity(cartoon, planosCurtos.map((p, i) => { const c = (planosExpandidos[i] as { curto?: string }).curto; return c ? { ...p, prompt: c } : p })), // KINEO-PLANO-DO-GEMINI-2612 — os companheiros chamados são os do plano curto
       references: '',
       names: refs.map(r => nomePrincipalDaRef0612(r)?.completo ?? ''),
     } : undefined
@@ -1025,9 +1050,16 @@ export function montarBlocosOmni0612(args: {
 
     if (continuidade0912 && duracoes.length > 1 && b === duracoes.length - 1) cabecalhoPartes.push(OMNI_LONGO_CLAUSULA_DESFECHO_0912) // KINEO-OMNI-LONGO-CONTINUIDADE-0912 — desfecho na última Parte
     const cabecalhoFinal = aplicarCabecalhoSemDialogoOmni0812(cabecalhoPartes.join(' '), { casaExata: casa0812, modo: modos0812.g2 }) // KINEO-CONSERTO-LIGA-PARA-TODOS-1112 — G2 fora do 'habilitarGuias0812' (que só a casa recebe)
-    const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${pl.prompt}`)
+    // KINEO-PLANO-DO-GEMINI-2612 — se no plano curto pronto (teto de 512, com a regra da escrita) o vínculo fica de fora, aqui também
+    const semChamar2612 = (pl: PlanoCurtoDoBloco0612, idx: number) => {
+      const c = (planosExpandidos[idx] as { curto?: string }).curto
+      if (!c || !VINCULO_2612.test(pl.prompt)) return pl.prompt
+      const hoje = escritaEmObjetoNoBloco1112(`0-1 s (shot 1, hard cut): ${c}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata }).prompt
+      return VINCULO_2612.test(hoje) ? pl.prompt : limpaEspaco(pl.prompt.replace(VINCULO_2612, ' '))
+    }
+    const linhas = planosCurtos.map((pl, idx) => `${pl.start}-${pl.end} s (shot ${idx + 1}, hard cut): ${semChamar2612(pl, idx)}`)
     // KINEO-ESCRITA-EM-OBJETO-1112 — o texto que o plano manda escrever sai do pedido; objeto de escrita = escrita borrada; texto que a narração pede (até 4 palavras) fica legível
-    const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS })
+    const escritaDoBloco1112 = escritaEmObjetoNoBloco1112(`${cabecalhoFinal}\n${linhas.join('\n')}`, narracaoCompleta, { modo: args.modoEscritaEmObjeto1112 ?? ESCRITA_EM_OBJETO_1112, casaExata: args.casaExata === true, tetoDoPlano: (i) => (planosCurtos[i]?.inteiro ? OMNI_SHOT_MAX_CODEPOINTS : TETO_DE_SEMPRE_2612) })
     escrita1112 = somaContagem1112(escrita1112, escritaDoBloco1112.contagem)
     // Optional hints must never replace a reference, truncate a shot or trigger fallback.
     const cenaDoStill = falado0912 ? cenasValidas[falado0912.planos[0]?.cena ?? -1] : grupo[0]?.cena // KINEO-FALA-X-IMAGEM-BLOCOS-0912

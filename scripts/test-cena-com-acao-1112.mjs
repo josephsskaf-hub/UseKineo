@@ -25,6 +25,7 @@ const carrega = (alvo, muts = {}, base = false) => createOfflineLoader({
   source: (rel, text) => {
     let t = text.replace(/\r\n/g, '\n')
     if (base) { try { t = execSync(`git show ${BASE}:${rel}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/\r\n/g, '\n') } catch { /* arquivo novo */ } }
+    if (rel === 'lib/cinematic/planoDoGemini2612.ts') t = t.replace("PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'", "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'off'") // este guardião prova a regra no teto de 512; o plano maior tem o guardião dele
     return muts[rel] ? muts[rel](t) : t
   },
 })(alvo)

@@ -16,7 +16,8 @@ const MOD_MULTI = 'lib/cinematic/omniMultiBloco0612.ts'
 const carrega = (alvo, muts = {}) =>
   createOfflineLoader({
     source: (rel, text) => {
-      const norm = text.replace(/\r\n/g, '\n')
+      let norm = text.replace(/\r\n/g, '\n')
+      if (rel === 'lib/cinematic/planoDoGemini2612.ts') norm = norm.replace("PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'", "PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'off'") // este guardião prova a regra no teto de 512; o plano maior tem o guardião dele
       return muts[rel] ? muts[rel](norm) : norm
     },
   })(alvo)
@@ -167,7 +168,7 @@ checa('#5 off = base com instrução de fotos, byte a byte (6 combinações)', c
 const mutantes = [
   ['ficha não sai da frente', { [MOD_CONT]: (s) => s.replace('    t = resto\n    ficha = fichas', '    ficha = fichas') }],
   ['roupa comum não sai', { [MOD_CONT]: (s) => s.replace("(opts?.tirarRoupaComum ? f.replace(ROUPA_COMUM_RE, '') : f)", '(f)') }],
-  ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, OMNI_SHOT_MAX_CODEPOINTS)', 'void ult') }],
+  ['plano final não ganha a frase', { [MOD_MULTI]: (s) => s.replace('ult.prompt = planoFinalComUltimaFrase0912(ult.prompt, ultimaFrase0912, tetoDoPlano2612((ult as { curto?: string }).curto))', 'void ult') }],
   ['cabeçalho de figurino antigo', { [MOD_MULTI]: (s) => s.replace('? `REFERENCES: ${listaRefs}. ${OMNI_LONGO_REGRA_FIGURINO_0912}`', "? `REFERENCES: ${listaRefs}. Keep each reference's exact face, age, hair, headwear and outfit identical across every shot where it appears.`") }],
   ['sem cláusula de equipamento', { [MOD_MULTI]: (s) => s.replace('if (equip0912) cabecalhoPartes.push(equip0912)', 'void equip0912') }],
   ['preparaPlano não passa ao desdobramento', { [MOD_MULTI]: (s) => s.replace('desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, preparaPlano0912, args.manualShots)', 'desdobrarGrupoPorFrase0612(grupo, canDirect, duracao, refs, refNatural0812, undefined, args.manualShots)') }],
