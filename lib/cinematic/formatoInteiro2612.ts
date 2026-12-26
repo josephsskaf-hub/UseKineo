@@ -2,14 +2,15 @@
 // (1) A tela lê o texto todo e marca "Cartoon"; o servidor recebia só os 600 primeiros caracteres da ideia, e o filme nascia com gente real.
 // (2) "película animada 3D", "film animowany", "animacinį filmuką", "blocky Roblox-like" não estavam em lista nenhuma.
 // Só entra quando a leitura de sempre não achou nada. Forma forte apenas: nome do filme + animado, 3D + animação, mundo de blocos.
-// Na dúvida fica o de antes: pedido de realismo, medicina ou ciência na mesma frase, lista do que evitar, e "animado" de legenda, mapa ou gráfico.
+// (3) O desenho tem de ser PEDIDO: "Estilo:", "Crie…", ou o formato abrindo a frase. "Anna assiste a um filme animado na TV" é a cena, não o formato.
+// Na dúvida fica o de antes: realismo forte em qualquer frase, pedido de realismo, medicina ou ciência na mesma frase, lista do que evitar, e "animado" de legenda, mapa ou gráfico.
 // Módulo puro.
 import { semEstiloNegado } from './sceneStyle'
 
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
 export const FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'
-export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v1'
+export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v2'
 const TETO_2612 = 4_000
 
 const FILME = String.raw`(?:films?|movies?|shorts?|series|drama|story|stories|episodes?|cartoons?|tiktok|youtube)`
@@ -42,17 +43,52 @@ const REALISMO = /realis|fotoreal|photo-?real|live[- ]action|real footage|medica
 /** Lista do que evitar. */
 const EVITA = /(?<!\p{L})(?:no|not|never|without|avoid|avoiding|generic|instead of|rather than|don'?t|do not|sem|sin|não|nao|evit\p{L}*|nunca|sans|ohne|kein\p{L}*|nicht|keine|bez|nie|be|без|не|senza|non)(?!\p{L})/iu
 
+/** Realismo dito sem dúvida, em qualquer ponto do pedido. */
+const REALISMO_FORTE = /photo-?\s?real\p{L}*|foto-?r{1,2}eal\p{L}*|hyper-?\s?real\p{L}*|hiper-?r{1,2}eal\p{L}*|live[- ]action|(?:real|raw)\s+footage|real\s+(?:people|actors|humans)|(?:personas|gente|actores)\s+real(?:es)?|(?:pessoas|atores)\s+reais|echte[nrs]?\s+(?:menschen|schauspieler)|prawdziw\p{L}+\s+(?:ludzi\p{L}*|aktor\p{L}*)|vraies?\s+(?:personnes|gens)|persone\s+(?:reali|vere)/giu
+/** Quem assiste, joga ou mostra; e o aparelho onde passa. */
+const ASSISTE = String.raw`watch\p{L}*|view(?:s|ing|ed)|sees?|saw|seeing|look(?:s|ing|ed)?\s+at|play(?:s|ed|ing)|show(?:s|n|ed|ing)|display\p{L}*|stream(?:s|ed|ing)|turn(?:s|ed|ing)?\s+(?:on|off)|ven?|vea|viendo|vieron|vio|mir(?:a|an|ando|aron|ó)|assist(?:e|em|ir|indo|iu|iram|ia|iam|imos)|vê|veem|vendo|viu|viram|ogląda\p{L}*|obejrza\p{L}*|schau(?:t|en|te|ten)|sieht|sehen|sah(?:en)?|gucken|guckt|regard(?:e|ent|ait|aient|ant|er)|guarda(?:no|va|vano|re|ndo)?|žiūr\p{L}*|смотр\p{L}*`
+const APARELHO = String.raw`tvs?|tele|televi\p{L}*|telewi\p{L}*|fernseh\p{L}*|télé\p{L}*|(?:the|a|an|his|her|their|my|your|big|cinema|phone|laptop)\s+screens?|pantallas?|telas?|bildschirm\p{L}*|leinwand|ekran\p{L}*|écrans?|schermo|cinemas?|theaters?|theatres?|kinos?|kinie|posters?|laptops?|tablets?|phones?|teléfono|celular|telefon\p{L}*`
+const inteira = (fonte: string) => new RegExp(String.raw`(?<!\p{L})(?:${fonte})(?!\p{L})`, 'iu')
+const CENA = inteira(`${ASSISTE}|${APARELHO}`)
+/** "… na TV" logo depois do formato. */
+const PASSA_EM = new RegExp(String.raw`^(?:(?!(?<!\p{L})(?:where|about|who|donde|onde|sobre|quien|quem|que|wo|gdzie|où)(?!\p{L}))[^.!?\n]){0,25}?(?<!\p{L})(?:${ASSISTE}|(?:on|in|at|en|na|no|em|w|im|auf|sur|à|al|alla)\s+(?:\p{L}+\s+){0,2}(?:${APARELHO}))(?!\p{L})`, 'iu')
+/** "Style:", "ESTILO VISUAL:", "Video instructions:", ou "estilo …" colado no formato. */
+const ROTULO = /(?<!\p{L})(?:styles?|look|formats?|aesthetics?|(?:video|visual|animation)\s+(?:instructions?|format|direction)|estilos?|estética|formatos?|stile?|styl|stilius)(?!\p{L})[^:.\n]{0,24}:/iu
+const ESTILO_COLADO = /(?<!\p{L})(?:styles?|estilos?|stile?|styl\p{L}{0,3})\s+(?:(?:of|de|di|like|como|a|an|una?|uma)\s+){0,2}$/iu
+/** Ordem de fazer, no começo da frase. */
+const ORDEM = /^[\s\-*•"“”'()\d.]*(?:please\s+|por\s+favor,?\s+|bitte\s+|proszę\s+)?(?:make|create|generate|use|build|produce|render|design|turn|convert|i\s+(?:want|need|would\s+like)|we\s+(?:want|need)|crea|crear|cree|genera|generar|haz|hazme|hacer|usa|usar|utiliza|quiero|necesito|crie|criar|cria|gere|gerar|faça|faca|fazer|use|quero|preciso\s+de|stwórz|stworz|zrób|wygeneruj|użyj|chcę|sukurk\p{L}*|noriu|erstell\p{L}*|mach\p{L}?|generier\p{L}*|ich\s+(?:möchte|will|brauche)|crée[rz]?|génère[rz]?|fais|faites|je\s+veux|crea|fai|voglio)(?!\p{L})/iu
+/** Entre a ordem e o formato: outra história começou. */
+const OUTRO_ASSUNTO = /[:;]|(?<!\p{L})(?:about|of|on|at|from|where|who|whose|that|which|while|when|with|sobre|acerca|que|quien|quem|donde|onde|cuando|quando|de\s+una?|de\s+uma?|über|von|der|die|dass|wo|mit|o|który\p{L}*|która|gdzie|apie|sur|qui|où|dont|su|che|dove)(?!\p{L})/iu
+const NOME = /(?<![\p{L}-])(?!(?:YouTube|TikTok|Instagram|Facebook|Reels?|Shorts?|Pixar|Disney|Roblox|Minecraft|Lego|Netflix|English|Spanish)(?!\p{L}))\p{Lu}\p{Ll}+/u
+/** O formato abrindo a frase: só palavra de medida, de artigo indefinido ou de jeito antes, e nada de verbo depois. */
+const ABRE = /^[\s\-*•"“”'()#]*(?:(?:an?|una?|uma?|ein(?:e[nrs]?)?|une?|short|quick|funny|scary|cute|epic|emotional|cinematic|vertical|horizontal|educational|original|new|kids?|children'?s|high-quality|viral|fun|corto|curto|breve|divertid[oa]|cómic[oa]|pequeñ[oa]|pequen[oa]|krótk\p{L}*|zabawn\p{L}*|śmieszn\p{L}*|trump\p{L}*|kurze[rsn]?|lustige[rsn]?|court|petit|\d+(?:[-–]\d+)?[-\s]*(?:s|sec|seconds?|segundos|sekund\p{L}*|min|minutes?|minutos)?|9:16|16:9|youtube|tiktok|reel|short)[\s,]+)*$/iu
+const SEGUE = /^\s*(?:$|[.,;:!?()\n"”–—-]|(?:story|stories|series|films?|movies?|shorts?|videos?|episodes?|animation|game|about|of|for|in|with|near|by|set|featuring|where|starring|style|vertical|horizontal|sobre|acerca|de|do|da|para|con|com|en|em|donde|onde|estilo|über|von|für|mit|im|in|o|dla|z|w|apie|vaikams|su|pour|avec|sur|di|per|3d|9:16)(?!\p{L}))/iu
+
+/** O formato foi pedido, ou é só o que aparece na cena? */
+function pedido2612(antes: string, casou: string, depois: string): boolean {
+  if (CENA.test(antes) || PASSA_EM.test(depois)) return false
+  if (ROTULO.test(antes) || ESTILO_COLADO.test(antes) || /stil$/iu.test(casou)) return true
+  const o = ORDEM.exec(antes)
+  if (o) { const meio = antes.slice(o[0].length); return !OUTRO_ASSUNTO.test(meio) && !NOME.test(meio) }
+  return ABRE.test(antes) && SEGUE.test(depois) && !CENA.test(depois)
+}
+function realismoForte(t: string): boolean {
+  for (const m of t.matchAll(REALISMO_FORTE)) if (!EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)) return true
+  return false
+}
+
 const frase = (t: string, ini: number, fim: number) => {
   const a = Math.max(t.lastIndexOf('.', ini - 1), t.lastIndexOf('\n', ini - 1), t.lastIndexOf('!', ini - 1), t.lastIndexOf('?', ini - 1)) + 1
   const m = /[.!?\n]/.exec(t.slice(fim))
-  return { antes: t.slice(a, ini), toda: t.slice(a, m ? fim + m.index : t.length) }
+  const z = m ? fim + m.index : t.length
+  return { antes: t.slice(a, ini), toda: t.slice(a, z), depois: t.slice(fim, z) }
 }
 function acha(t: string, regras: readonly RegExp[]): boolean {
   for (const re of regras) {
     for (const m of t.matchAll(new RegExp(re.source, 'giu'))) {
       const ini = m.index ?? 0, fim = ini + m[0].length
       const f = frase(t, ini, fim)
-      if (REALISMO.test(f.toda) || EVITA.test(f.antes) || DE_OUTRA_COISA.test(t.slice(fim))) continue
+      if (REALISMO.test(f.toda) || EVITA.test(f.antes) || DE_OUTRA_COISA.test(t.slice(fim)) || !pedido2612(f.antes, m[0], f.depois)) continue
       return true
     }
   }
@@ -63,6 +99,7 @@ function acha(t: string, regras: readonly RegExp[]): boolean {
 export function formatoDoPedidoInteiro2612(pedido: unknown, modo: ModoFormatoInteiro2612 = FORMATO_INTEIRO_2612): string {
   if (modo !== 'public' || typeof pedido !== 'string' || !pedido.trim()) return ''
   const t = semEstiloNegado(pedido.slice(0, TETO_2612))
+  if (realismoForte(t)) return ''
   if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'
   if (acha(t, ANIME)) return 'anime style'
   return acha(t, DESENHO) ? '3D animated film' : ''
