@@ -21,7 +21,7 @@ export const valeLongo2512 = (p: { segundos: number; engine: unknown; colado: bo
   modo === 'public' && p.segundos >= 30 && p.segundos <= 60 && (p.engine === 'cinematic_ai' || p.engine === 'seedance') && !p.colado && !p.dialogo
 
 /** Duas ou mais falas com o nome de quem fala ("ANNA: … BEN: …"), em linhas separadas ou na mesma: é conversa, mesmo que ninguém tenha dito, e fica fora do sorteio. */
-export const falasRotuladas2512 = (texto: string): boolean => (texto ?? '').split(/(?<=[.!?…؟۔।"”»])\s+|(?<=[。！？」])|\n+/u)
+export const falasRotuladas2512 = (texto: string): boolean => (texto ?? '').split(/(?<=[.!?…؟۔।"”»;؛])\s+|(?<=[。！？」])|\n+/u)
   .filter((p) => /^\s*(?!https?:)[^\s:：\p{N}][^:：]{0,38}[:：]\s*\S/iu.test(p) && p.split(/[:：]/u)[0].trim().split(/\s+/).length <= 3).length >= 2
 
 /** A metade da conta: sempre a mesma para a mesma pessoa, sorteada pelo id. */

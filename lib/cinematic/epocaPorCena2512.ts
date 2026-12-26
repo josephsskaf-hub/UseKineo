@@ -53,14 +53,32 @@ function semAspaSimples(t: string, apaga: (s: string) => string): string {
 }
 /** "He shouted: Hold fast! Today we sail!": sem aspa, a fala vai enquanto a frase termina gritando. */
 const GRITO_SEM_ASPA = /((?<!\p{L})(?:shouted|shouts|yelled|yells|cried|cries|screamed|screams|roared|gritou|grita|gritó|cria|crie|rief|ruft|schrie|крикнул|закричал|צעק)\s*:\s*)((?:[^"“„«'‘.!?\n][^.!?\n]*!+\s*)+)/giu
+/** A aspa reta abre fala: antes dela não há letra nem número, e depois não há espaço. */
+const abreReta = (t: string, i: number): boolean => !/[\p{L}\p{N}]$/u.test(t.slice(Math.max(0, i - 2), i)) && /\S/.test(t[i + 1] ?? '')
+/** As aspas que abrem e fecham na mesma linha, da esquerda para a direita. Cada fecho é procurado uma vez só: aspa aberta mil vezes e nunca fechada não recomeça a busca, e a fala longa vai até onde fecha de verdade. */
+export function apagaPares2512(t: string, apaga: (s: string) => string): string {
+  const procura = (fechos: string) => { let p = 0; return (de: number): number => { if (p < de) p = de; while (p < t.length && t[p] !== '\n' && !fechos.includes(t[p])) p++; return p < t.length && t[p] !== '\n' ? p : -1 } }
+  const fecho: Record<string, (de: number) => number> = { '“': procura('”"'), '„': procura('“”"'), '«': procura('»'), '»': procura('«»'), '"': procura('"') }
+  let saida = '', de = 0
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]; if (!(c in fecho) || (c === '"' && !abreReta(t, i))) continue
+    const k = fecho[c](i + 1); if (k < 0 || (c === '»' && t[k] !== '«')) continue
+    saida += t.slice(de, i) + apaga(t.slice(i, k + 1)); de = k + 1; i = k
+  }
+  return saida + t.slice(de)
+}
+/** A aspa que abre e não fecha nesta parte: dela até o fim do texto. */
+function apagaAberta(t: string, apaga: (s: string) => string): string {
+  const z = Math.max(...['”', '»', '"', '\n'].map((c) => t.lastIndexOf(c))), adiante = t.slice(z + 1).search(/[“„«]/u), i = t[z] === '"' && abreReta(t, z) ? z : adiante < 0 ? -1 : z + 1 + adiante
+  return i < 0 ? t : t.slice(0, i) + apaga(t.slice(i))
+}
 /** O texto com o miolo das aspas apagado, no mesmo comprimento: "Hold the line. Today we fight!" é o que o soldado diz em 1942, não a data da cena. Fala toda entre aspas é a própria narração, e fica. */
 export function semAspas2512(texto: string): string {
   const t = String(texto ?? '')
   const apaga = (s: string) => s.replace(/[^\s]/gu, '·')
   if (/^\s*(?:(?:narrator|narration|voice-?over|vo|narração|narrador|locução|locutor|narrateur|erzähler|hook|payoff)\s*:\s*)?["“„«»][^"“”„«»]*["”“»«][.!?…]?\s*$/iu.test(t)) return t.replace(/^\s*(?:[\p{L}-]+\s*:\s*)?["“„«»]/u, (m) => ' '.repeat(m.length))
   // par fechado; depois, a aspa que abre e não fecha nesta parte; depois, a que fecha e abriu na parte anterior
-  return semAspaSimples(t, apaga).replace(GRITO_SEM_ASPA, (_m, a: string, b: string) => a + apaga(b)).replace(/“[^”"\n]*["”]|„[^“”"\n]*[“”"]|«[^»\n]*»|»[^«»\n]*«|(?<![\p{L}\p{N}])"(?=\S)[^"\n]*"/gu, apaga)
-    .replace(/(?:[“„«]|(?<![\p{L}\p{N}])"(?=\S))[^”»"\n]*$/u, apaga)
+  return apagaAberta(apagaPares2512(semAspaSimples(t, apaga).replace(GRITO_SEM_ASPA, (_m, a: string, b: string) => a + apaga(b)), apaga), apaga)
     .replace(/^[^“„«"\n]*(?:[”»]|(?<=[.!?…,])"(?=\s|$))/u, apaga)
 }
 /** Alguma frase abre por "hoje" como data da cena? `texto` já sem o miolo das aspas. */

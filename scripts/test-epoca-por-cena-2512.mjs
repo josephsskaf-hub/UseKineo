@@ -55,6 +55,15 @@ function prova(troca) {
     assert.equal(e.frases[1].some((f) => f.data === H), quer, b.join(' | ')); assert.equal(e.frases[1].map((f) => f.texto).join(' '), b[1])
   }
   assert.equal(M.dataDaCena2512('', 'He shouted: "Hold the line. Today we fight!"'), '')
+  // a mesma conta com metade do prazo, em textos quatro vezes maiores: aspa aberta e nunca fechada
+  for (const x of ['“a '.repeat(4000), '«a '.repeat(4000), '„a '.repeat(4000), '»a '.repeat(4000)]) { const t0 = performance.now(); assert.equal(M.semAspas2512(x).length, x.length); assert.ok(performance.now() - t0 < 400, 'lento: ' + x.slice(0, 6)) }
+  assert.equal(M.dataDaCena2512('', 'He said “hold the “line” today” and left.'), '', 'aspas dentro de aspas')
+  // a carta lida em voz alta pode ter mais de mil letras: o "Today" dela continua sendo da carta
+  for (const n of [1199, 1200, 1201, 3000]) for (const [a, z] of ['“”', '„“', '«»', '»«', '""']) assert.equal(M.dataDaCena2512('', `He said ${a}${'x'.repeat(n)}. Today we fight!${z} and left.`), '', a + n)
+  const V = createOfflineLoader({ source: (rel, x) => { const y = x.replace(/\r\n/g, '\n'); return rel !== 'lib/cinematic/epocaPorCena2512.ts' ? y : y.replace(/return apagaAberta\(apagaPares2512\((semAspaSimples\(t, apaga\)\.replace\(GRITO_SEM_ASPA, .*\)), apaga\), apaga\)\n/, (_m, g) => 'return ' + g + '.replace(/“[^”"\\n]*["”]|„[^“”"\\n]*[“”"]|«[^»\\n]*»|»[^«»\\n]*«|(?<![\\p{L}\\p{N}])"(?=\\S)[^"\\n]*"/gu, apaga).replace(/(?:[“„«]|(?<![\\p{L}\\p{N}])"(?=\\S))[^”»"\\n]*$/u, apaga)\n') } })('lib/cinematic/epocaPorCena2512.ts'); assert.notEqual(String(V.semAspas2512), String(M.semAspas2512), 'a versão de antes foi montada')
+  // a busca de uma passada só apaga exatamente o que a expressão de antes apagava: 6.000 textos sorteados com as mesmas aspas, letras, números, espaços e linhas
+  { const ANTES = /“[^”"\n]*["”]|„[^“”"\n]*[“”"]|«[^»\n]*»|»[^«»\n]*«|(?<![\p{L}\p{N}])"(?=\S)[^"\n]*"/gu, apaga = (s) => s.replace(/[^\s]/gu, '·'), P2 = ['“', '”', '„', '«', '»', '"', '"', 'a', 'é', '7', ' ', ' ', '\n', '.', '🎬', 'hoje ']; let s = 20261225; const sorteia = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return s % n }
+    for (let k = 0; k < 6000; k++) { const x = Array.from({ length: 1 + sorteia(24) }, () => P2[sorteia(P2.length)]).join(''); assert.equal(M.apagaPares2512(x, apaga), x.replace(ANTES, apaga), JSON.stringify(x)); assert.equal(M.semAspas2512(x), V.semAspas2512(x), 'inteira: ' + JSON.stringify(x)) } }
   for (const x of ['"'.repeat(4000), '“a '.repeat(2000), "'a. ".repeat(2000), 'today '.repeat(1500), '« '.repeat(3000)]) { assert.equal(M.semAspas2512(x).length, x.length); const t0 = performance.now(); M.dataDaCena2512(x, x); assert.ok(performance.now() - t0 < 400, 'lento: ' + x.slice(0, 6)) }
   for (const [nome, [partes, datas]] of Object.entries(PEDIDOS)) {
     const falas = partes.map((p) => p.voiceover), e = M.epocasDoFilme2512({ partes, falas, grupos: G.secoesDasCenas(partes, falas) })
