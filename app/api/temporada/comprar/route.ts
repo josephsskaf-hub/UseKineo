@@ -13,6 +13,7 @@ import { abrirCarrinho, rostoDaCompra } from '@/lib/temporada2612/carrinho'
 import { desocupar, portaDaStripe } from '@/lib/temporada2612/conciliar'
 import { paginaDoPagamento, precoDaTemporada2612, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { conteudoDoPedido } from '@/lib/temporada2612/estoque'
+import { comOFilmeDela } from '@/lib/temporada2612/filmeDela'
 import { partesDaTemporada } from '@/lib/temporada2612/nascer'
 import { conferirTemporada, grave } from '@/lib/temporada2612/regras'
 import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
@@ -32,8 +33,13 @@ export async function POST(req: NextRequest) {
   if (!temporadaVisivel2612(user?.email)) return nao('closed')
   if (!user) return nao('sign_in')
   const b = await req.json().catch(() => null) as Record<string, unknown> | null
-  const c = conteudoDoPedido({ historia: b?.historia, temporada: b?.temporada, escolhas: b?.escolhas, piloto: b?.piloto })
-  if (!c.ok) return nao(c.motivo)
+  const lido = conteudoDoPedido({ historia: b?.historia, temporada: b?.temporada, escolhas: b?.escolhas, piloto: b?.piloto })
+  if (!lido.ok) return nao(lido.motivo)
+  const db = bancoDaTemporada2612()
+  if (!db) return nao('database')
+  // Quem é do filme dela volta a ser como o filme o gravou, antes de qualquer conferência: a história que se paga é a que se grava.
+  const c = lido.tipo === 'dela' ? await comOFilmeDela(db, user.id, lido) : lido
+  if (!c) return nao('face')
   if (c.tipo === 'dela') {
     // A foto da pessoa ainda não chega à fila: vender assim seria entregar outro rosto. Piloto já gravado traz o rosto, e serve.
     if (c.escolhas.elenco === 'minha_foto' && !c.piloto) return nao('photo')
@@ -45,8 +51,6 @@ export async function POST(req: NextRequest) {
       if (!(await moderateTopic({ entry: 'generate-script', userId: user.id, text: parte, language: c.escolhas.lingua, meta: { text: undefined, check: 'temporada_compra_2612' } })).ok) return nao('not_allowed')
     }
   }
-  const db = bancoDaTemporada2612()
-  if (!db) return nao('database')
   const rosto = await rostoDaCompra(db, user.id, c.tipo === 'pronta' ? { historia: c.historia, piloto: null } : { historia: null, piloto: c.piloto })
   if (!rosto) return nao(rosto === null ? 'database' : c.tipo === 'pronta' ? 'story_unavailable' : 'face')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency

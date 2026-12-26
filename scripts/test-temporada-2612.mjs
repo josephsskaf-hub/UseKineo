@@ -21,6 +21,7 @@ function monta(muda = {}) {
   const banco = {}; deps['@/lib/openai'] = banco; deps['@/lib/openaiDireto2512'] = {}; deps['@/lib/aiModels'] = { AI_TEXT_MODELS: { writer: 'gpt-4o' } }; deps['@/lib/escritorDeJaneiro2512'] = mod('lib/escritorDeJaneiro2512.ts')
   deps['./fraca'] = carrega('lib/temporada2612/fraca.ts', muda.fraca)
   const R = deps['./regras'] = carrega('lib/temporada2612/regras.ts', muda.regras)
+  deps['./doFilme'] = carrega('lib/temporada2612/doFilme.ts', muda.doFilme)
   const N = deps['./nascendo'] = carrega('lib/temporada2612/nascendo.ts', muda.nascendo), E = deps['./escritor'] = carrega('lib/temporada2612/escritor.ts', muda.escritor)
   return { R, F: deps['./fraca'], N, E, S: carrega('lib/temporada2612/nascer.ts', muda.nascer), M: carrega('lib/temporada2612/modelo.ts', muda.modelo) }
 }
