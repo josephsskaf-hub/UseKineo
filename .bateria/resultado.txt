@@ -1,0 +1,56 @@
+execucao 51948108002 · tipos success · montagem success
+
+## RESUMO
+total 150 · verdes 125 · novos 1 · vermelhos nos dois 24 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-story-protections-1912.mjs
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-fim-filmavel-1112.mjs
+test-precos-clipes-kling25-1610.mjs
+test-clipes-2026-09-29.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-repeticao-free15-1011.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-desenho-leo-0111.mts
+test-abrir-35s-gemini-pagante-0612.mjs
+test-k4-sujeito-final-0111.mts
+test-precos-dois-produtos-2026-10-05.mjs
+test-superficie-fachada-folha-0612.mjs
+test-escrita-em-objeto-1112.mjs
+test-motores-geo-2026-10-06.mjs
+test-n3-lugar-e-acao-primeiro-0312.mjs
+test-n4c-superficie-do-objeto-0412.mjs
+test-h3-palavras-2026-09-15.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-protagonista-seedance-0111.mts
+test-reserva-do-lugar-0412.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-fluxo-leva1-3010.mts
+test-k4-assunto-3010.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-story-protections-1912.mjs
+evalmachine.<anonymous>:11
+    ...(fotosDasCenas2612 && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
+        ^
+
+ReferenceError: fotosDasCenas2612 is not defined
+    at evalmachine.<anonymous>:11:9
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at submitted (file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:133:21)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:163:29
+
+Node.js v24.24.0
