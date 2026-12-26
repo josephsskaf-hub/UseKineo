@@ -1,0 +1,83 @@
+execucao 51937063453 · tipos success · montagem success
+
+## RESUMO
+total 146 · verdes 81 · novos 0 · vermelhos nos dois 65 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-mao-ajuste-3-1610.mjs
+test-filmes-f1f3-publico-2010.mjs
+test-kling-duracao-2026-09-15.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motores-d1-2026-09-01.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-seedance-15s-2026-09-29.mjs
+test-veo-marcado-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-desenho-som-2110.mjs
+test-estorno-narracao-1310.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-avatar-preso-2010.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-ads-mao-juiz-1610.mjs
+test-filmes-f1f3-ajuste-1910.mjs
+test-legenda-bengali-2010.mjs
+test-legenda-rtl-2710.mjs
+test-leva-rebase-2610.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-parceiro-eyebible-1410.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-sem-legenda-2026-10-06.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-filmes-f1-virgula-1910.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-data-cache-no-store.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-filme15-fiel-2610.mjs
+test-first-film-free-offer.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-veo-planos-2026-09-29.mjs
+test-voz-lenta-1112.mjs
+test-fim-inteiro-1112.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+test-gancho-1q-2026-10-03.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-logo-da-marca-2026-10-01.mjs
+test-meta95-escrita-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-narracao-degrau.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trial-watermark.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-fala-para-cliente-2611.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-filmes-f1f4-1910.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
