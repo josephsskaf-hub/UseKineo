@@ -1,0 +1,22 @@
+[
+ [
+  "test-acao-inteira-gemini-2412.mjs",
+  "test-ficha-limpa-2612.mjs",
+  "test-plano-cabe-na-acao-2612.mjs"
+ ],
+ [
+  "test-elenco-da-ideia-2612.mjs",
+  "test-filme15-fiel-2512.mjs",
+  "test-protagonista-1311.mjs"
+ ],
+ [
+  "test-ficha-certa-2612.mjs",
+  "test-juiz-plano-v3-2612.mjs",
+  "test-quem-aparece-2511.mjs"
+ ],
+ [
+  "test-ficha-fiel-2612.mjs",
+  "test-lugar-da-cena-2612.mjs",
+  "test-so-gente-na-ficha-0411.mjs"
+ ]
+]
