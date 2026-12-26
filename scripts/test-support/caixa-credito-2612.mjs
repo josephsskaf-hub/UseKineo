@@ -164,7 +164,7 @@ export async function testCreditoPorSegundo(h) {
       for (const cr of ['filme', 'segundo']) for (const saldo of [0, 3]) { const env = novo(), p = pessoa(env, { video_credits: saldo, credit_rule: cr === 'segundo' ? cr : null }), cota = cr === 'segundo' ? 60 : 40, [A, B] = await paginas(env, p, `tier=starter&billing=monthly&cr=${cr}`, `tier=basic&billing=monthly&cr=${cr}`); env.db.fail('stripe_events', 'insert', { code: '57014', message: 'timeout' }, 1, (x) => x[0].id === 'checkout_fulfilled:' + A.id); const caiu = await completa(env, A); assert.equal(caiu.res.status, 500); await certo(completa(env, B)); await certo(completa(env, A, caiu.eventId)); for (const x of [B, A]) await certo(completa(env, x)); assert.deepEqual(conta(env, p), [saldo + cota + 150, cr === 'segundo' ? cr : null], cr); assert.deepEqual([env.db.profile(p.user.id).plan, noPainel(env), trocas(env)], ['basic', [p.user.id], []]) }
     }),
     // a compra gravou e a entrega caiu ali mesmo, na regra em que a conta já estava, antes e depois da virada. Enquanto a Stripe não reenvia, a pessoa troca de plano, outro caixa põe outro plano na
-    // mesma conta, ou a assinatura acaba. O aviso volta e a cota não entra de novo; o que faltou da compra (aqui, a conversão do teste grátis) é feito
+    // mesma conta, ou a assinatura acaba. O aviso volta e a cota não entra de novo; o que faltou da compra é feito, uma vez: a comissão de quem indicou e a conversão do teste grátis
     caiuDepois: async () => {
       for (const [quando, regra] of [[VIRADA - DIA, null], [VIRADA + HORA, 'segundo']]) await comRelogio(quando, async () => {
         const sobe = (env, p) => requestBrowser.run(p.browser, () => env.world.load(CP).POST({ json: async () => ({ tier: 'pro' }) })), meios = {
@@ -177,6 +177,10 @@ export async function testCreditoPorSegundo(h) {
           env.db.fail('stripe_events', 'insert', { code: '57014', message: 'timeout' }, 1, (x) => x[0].id === 'checkout_fulfilled:' + pago.id); const caiu = await completa(env, pago); assert.equal(caiu.res.status, 500, nome); assert.deepEqual(conta(env, p), [160, regra], nome + ': gravou')
           await faz(env, p, pago); await certo(completa(env, pago, caiu.eventId)); await certo(completa(env, pago)); assert.deepEqual([...conta(env, p), env.db.profile(p.user.id).plan], [saldo, regra, plano], nome); assert.ok(marcas(env).includes('checkout_fulfilled:' + pago.id), nome)
         }
+        // caiu entre a cota e o passo seguinte: o banco não gravou a comissão. A cota já está lá, e o aviso de novo só completa o que faltou
+        const env = novo(), p = pessoa(env, { video_credits: 10, credit_rule: regra, trial_status: 'active', affiliate_id: 'af_1' }), [pago] = await paginas(env, p, 'tier=basic&billing=monthly&cr=' + (regra ?? 'filme')), feito = () => [conta(env, p)[0], env.db.rows('affiliate_commissions').map((c) => [c.affiliate_id, c.external_id, c.type]), env.db.profile(p.user.id).trial_status, env.db.events('trial_converted').length]
+        env.db.rows('affiliates').push({ id: 'af_1', code: 'ABCDEFGH', user_id: 'dono', status: 'active', commission_rate: 0.4, created_at: new Date(VIRADA - 90 * DIA).toISOString() }); env.db.fail('affiliate_commissions', 'insert', { code: '57014', message: 'timeout' }); const caiu = await completa(env, pago)
+        assert.equal(caiu.res.status, 500); assert.deepEqual(feito(), [160, [], 'active', 0]); await certo(completa(env, pago, caiu.eventId)); await certo(completa(env, pago)); assert.deepEqual(feito(), [160, [['af_1', pago.id, 'initial']], 'converted', 1])
       })
     },
     // a assinatura que já está na conta: só vira par se ainda cobra, só fica marcada se a compra dela entrou mesmo, e sem conseguir ler nada é concedido
@@ -392,6 +396,8 @@ export async function testCreditoPorSegundo(h) {
     ['a compra concede a cota de hoje', 'depois', WH, `        const planCredits = ${COTA}`, `        const planCredits = ${COTA_DE_HOJE}`],
     ['o evento da compra registra a cota de hoje', 'depois', WH, `\n  const planCredits = ${COTA}`, `\n  const planCredits = ${COTA_DE_HOJE}`],
     ['a compra não troca a regra da conta', 'depois', WH, '            p_rule: regraDaCompra,\n', "            p_rule: 'filme',\n"],
+    ['o aviso de novo não paga quem indicou', 'caiuDepois', WH, "          entitlementPending = false\n          await recordAffiliateCommission(supabase, { userId, externalId: session.id,", "          entitlementPending = false\n          if (false as boolean) await recordAffiliateCommission(supabase, { userId, externalId: session.id,"],
+    ['o aviso de novo não encerra o teste grátis', 'caiuDepois', WH, "          await markTrialConverted(supabase, userId, { source: 'checkout_subscription_resumed', stripeRef: session.id })\n", ''],
     ['a compra na regra da conta entra sem a marca', 'caiuDepois', WH, "const { data: concessao, error: concessaoErr } = await supabase.rpc('grant_purchase_2612', {", "const { data: concessao, error: concessaoErr } = regraNaConta === regraDaCompra ? await (async () => { const depois = current + creditsToGrant, { error } = await supabase.from('profiles').update({ is_pro: true, plan: expectedPlan, stripe_customer_id: customerId, stripe_subscription_id: subscriptionId, video_credits: depois, has_paid: true }).eq('id', userId); return { data: { state: 'granted', before: current, after: depois } as unknown, error } })() : await supabase.rpc('grant_purchase_2612', {"],
     ['a compra grava sempre segundo', 'naTela', WH, REGRA_DA_COMPRA, "const regraDaCompra = 'segundo' as 'filme' | 'segundo'\n"],
     ['a compra segue a data do pagamento', 'naTela', WH, REGRA_DA_COMPRA, "const regraDaCompra = Date.now() >= Date.parse('2027-01-01T05:00:00Z') ? 'segundo' : 'filme'\n"],
