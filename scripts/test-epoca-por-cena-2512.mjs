@@ -194,5 +194,5 @@ tem('epocas2512?.variasDatas ? eraLockSuffix(contextoDaData2512(epocas2512.cenas
 tem("eraSuffix: typeof eraDaCena2512 === 'function' ? eraDaCena2512(sceneIndex) : eraSuffix", 2)
 tem("lugarDoPedido, typeof epocas2512 !== 'undefined' ? epocas2512?.cenas[i] : null)"); tem('ancoraDoLugar(lugarDoPedido, epocas2512.cenas[n - 1])')
 tem('epocas2512?.variasDatas ? { epocaDaCena:'); tem('epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}', 3)
-tem('trocarCarimbo2512(inteiro, epocas2512.partes[grupo[k]]'); tem("trocarCarimbo2512(p, epocas2512.partes[indices[i]] ?? '')")
+tem('trocarCarimbo2512(texto, epocas2512.partes[grupo[k]]'); tem("trocarCarimbo2512(p, epocas2512.partes[indices[i]] ?? '')")
 console.log(`ok: época por cena (${Object.keys(PEDIDOS).length} pedidos inventados + 1 lista, ${contra.length}/${contra.length} contraprovas reprovadas)`)
