@@ -2,7 +2,9 @@
 // ar (lidas em 26/12; só estrutura, nenhuma linha). A migração desta mudança roda por cima. Serve ao Postgres em memória e ao de verdade.
 import fs from 'node:fs'
 const ler = (a) => fs.readFileSync(a, 'utf8').replace(/\r\n/g, '\n')
-export const MIGRACAO = 'migrations_pending/2026-12-26_credito_por_segundo_2612.sql', DESFAZER = MIGRACAO.replace('.sql', '_DESFAZER.sql'), CONFERIR = MIGRACAO.replace('.sql', '_CONFERIR.sql')
+/** Na fila ou já aplicada (depois de aplicada, a migração muda de pasta e de nome). */
+const acha = (fim) => ['supabase/migrations', 'migrations_pending'].flatMap((d) => fs.readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith(`credito_por_segundo_2612${fim}.sql`))
+export const MIGRACAO = acha(''), DESFAZER = acha('_DESFAZER'), CONFERIR = acha('_CONFERIR')
 const TRANCA = 'supabase/migrations/20261222202755_conta_trancada_2212.sql', AJUSTE = 'migrations_pending/2026-12-25_ajuste_preco_junto_2512.sql', APPLE = 'supabase/migrations/20261223030000_compra_apple_2312.sql'
 export const EU = '00000000-0000-4000-8000-00000000000a', OUTRA = '00000000-0000-4000-8000-00000000000b'
 

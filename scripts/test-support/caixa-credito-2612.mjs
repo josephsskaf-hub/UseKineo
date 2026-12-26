@@ -70,6 +70,16 @@ export async function testCreditoPorSegundo(h) {
       // quem já nasceu na regra nova não converte nada
       const env = novo(), p = pessoa(env, { credit_rule: 'segundo', video_credits: 15 }); await paga(env, await abre(env, p, 'tier=starter&billing=monthly')); assert.deepEqual(conta(env, p), [75, 'segundo']); assert.deepEqual(trocas(env), [])
     }),
+    // o número que a página de planos mostra é o que a Stripe concede, em toda conta que o caixa aceita: grátis antiga, grátis nova e plano de cortesia (plano sem assinatura)
+    tela: async () => {
+      for (const quando of [VIRADA - DIA, VIRADA + DIA]) for (const perfil of [{}, { credit_rule: 'segundo' }, { plan: 'pro' }, { plan: 'creator_trial', credit_rule: 'filme' }]) {
+        if (quando < VIRADA && perfil.credit_rule === 'segundo') continue // ninguém está na regra nova antes da virada
+        await comRelogio(quando, async () => {
+          const env = novo(), p = pessoa(env, { video_credits: 7, ...perfil }), nome = JSON.stringify([quando - VIRADA, perfil]), { compra } = await requestBrowser.run(p.browser, () => env.world.load('lib/credits/regraNaTelaServer2701.ts').regrasNaTela()), mostra = env.world.load(REGRA).creditosDosPlanos(compra).starter
+          await paga(env, await abre(env, p, 'tier=starter&billing=monthly')); assert.equal(concedido(env), mostra, nome); assert.deepEqual(conta(env, p), [(trocas(env).length ? convertido(7) : 7) + mostra, compra === 'segundo' ? 'segundo' : perfil.credit_rule ?? null], nome)
+        })
+      }
+    },
     // no mesmo instante da compra: um filme é cobrado, outro é estornado, o aviso chega em dobro. Nada se perde, nada entra duas vezes
     noMesmoInstante: () => comRelogio(VIRADA + DIA, async () => {
       for (const [nome, delta] of [['um filme cobrado', -35], ['um filme estornado', 21]]) {
@@ -157,6 +167,7 @@ export async function testCreditoPorSegundo(h) {
     ['a compra segue a data do pagamento', 'naTela', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "Date.now() >= Date.parse('2027-01-01T05:00:00Z') ? 'segundo' : 'filme', { source"],
     ['a compra sem login sai sem carimbo', 'semLogin', GC, "...(input.creditRule === 'segundo' ? { credit_rule: 'segundo' } : {}),", ''],
     ['a cota da compra sem login fica na de hoje', 'semLogin', CK, 'const plan = { ...TIERS[ctx.tier], credits: creditosDoPlano(ctx.tier, ctx.regraDoCredito) }', 'const plan = TIERS[ctx.tier]'],
+    ['a tela trata o plano de cortesia como assinatura', 'tela', REGRA, 'return conta.is_pro === true', "return conta.is_pro === true || !['', 'free'].includes(String((conta as { plan?: unknown }).plan ?? ''))"],
     ['quem tem assinatura ativa abre outra', 'ativa', CK, '  if (existingCustomerSubscription) {', '  if (false as boolean && existingCustomerSubscription) {'],
     ['a renovação ignora o carimbo', 'renova', WH, 'cotaDaAssinatura(renewalTier, subscription.metadata, renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency))', 'renewalCreditsForInvoice(renewalTier, invoice.amount_paid, invoice.currency)'],
     ['a renovação segue a data', 'renova', REGRA, 'const regra = lerRegraDoCredito(metadata?.credit_rule)\n', 'const regra = regraDeQuemChega(Date.now())\n'],

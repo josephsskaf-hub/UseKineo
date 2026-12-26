@@ -67,11 +67,10 @@ function loader({ modules = {}, replacements = {}, environment = env, fetcher, l
 
 function fakeDatabase() {
   const tables = {
-    profiles: [{ id: USER, email: EMAIL, video_credits: 7, updated_at: '2026-10-06T00:00:00Z', plan: 'free' }],
+    profiles: [{ id: USER, email: EMAIL, video_credits: 7, plan: 'free', is_pro: false, paypal_subscription_id: null, credit_rule: null }], // KINEO-CREDITO-POR-SEGUNDO-2612 — as colunas que existem no banco: updated_at não é uma delas
     events: [], mp_payments: [], hotmart_payments: [], paypal_events: [], paypal_config: [],
   }
   const state = { accesses: 0, writes: [], failures: [], tables }
-  let profileUpdateSequence = 0
   const primaryKey = table => ({ mp_payments: 'payment_id', hotmart_payments: 'transaction', paypal_config: 'key' })[table] ?? 'id'
   const property = (row, key) => key === 'metadata->>state' ? row.metadata?.state : row[key]
   const db = { from(table) {
@@ -107,12 +106,7 @@ function fakeDatabase() {
         row[key] ??= `synthetic-${table}-${tables[table].length}`
         tables[table].push(row); rows = [row]
       } else if (operation === 'update') {
-        for (const row of rows) {
-          Object.assign(row, clone(payload))
-          // Model the profile updated_at trigger: even a same-balance UPDATE
-          // changes the version used by the production optimistic lock.
-          if (table === 'profiles') row.updated_at = new Date(Date.UTC(2026, 9, 7) + ++profileUpdateSequence).toISOString()
-        }
+        for (const row of rows) Object.assign(row, clone(payload))
       } else if (operation === 'delete') {
         tables[table] = tables[table].filter(row => !rows.includes(row))
       }
@@ -156,7 +150,7 @@ function routeHarness(provider, { replacements = {}, grantFailure, signature = t
     tierFromPlanId: async () => ({ tier: 'basic', billing: 'monthly' }),
     grantPackCredits: fakeGrant, activateSubscription: async () => { await fakeGrant(); state.tables.profiles[0].paypal_subscription_id = 'SUB-1' }, renewSubscriptionCredits: fakeGrant,
     PAYPAL_PACK: { credits: 19, usd: '4.99' }, PAYPAL_PLAN_CREDITS: { basic: 90 },
-    paypalQuotaFor: async () => 90, // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra da conta; aqui, a de sempre
+    paypalQuotaFor: async () => 90, readPaypalCustomId: id => ({ userId: String(id ?? ''), aberta: 'filme' }), // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra da conta; aqui, a de sempre
     PAYPAL_TIER_USD: { basic: { monthly: '15.00', annual: '108.00' } },
   }
   modules['lib/mercadopago.ts'] = {
@@ -430,8 +424,8 @@ for (const returnFirst of [true, false]) {
     paypal.activateSubscription(db, USER, 'basic', 'SUB-1'),
     paypal.activateSubscription(db, USER, 'basic', 'SUB-1'),
   ])
-  eq(sameBalanceRenewals.filter(result => result.status === 'fulfilled').length, 1, 'PayPal: updated_at also serializes concurrent unchanged-balance renewals')
-  eq(sameBalanceRenewals.filter(result => result.status === 'rejected').length, 1, 'PayPal: unchanged-balance stale version retries')
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — the lock is what was read (balance, link, plan). Two identical renewals write the same row, so both may finish.
+  eq(sameBalanceRenewals.filter(result => result.status === 'fulfilled').length, 2, 'PayPal: identical concurrent renewals both settle')
   eq(state.tables.profiles[0].video_credits, 97, 'PayPal: concurrent unchanged-balance renewals preserve balance')
   state.tables.profiles[0].video_credits = 150
   await paypal.activateSubscription(db, USER, 'basic', 'SUB-1')

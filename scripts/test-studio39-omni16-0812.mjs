@@ -89,8 +89,8 @@ async function avalia(trocas = {}) {
   const dodoFalso = (row) => {
     const gravado = {}
     const q = {
-      select() { return q }, eq() { return q },
-      single: async () => ({ data: row, error: null }), maybeSingle: async () => ({ data: { id: 'u' }, error: null }),
+      select() { return q }, eq() { return q }, is() { return q },
+      single: async () => ({ data: row, error: null }), maybeSingle: async () => ({ data: { id: 'u', credit_rule: null }, error: null }), // KINEO-CREDITO-POR-SEGUNDO-2612 — conta sem carimbo
       update(patch) { Object.assign(gravado, patch); return q },
     }
     return { db: { from: () => q }, gravado }
@@ -101,7 +101,7 @@ async function avalia(trocas = {}) {
   checa('Dodo (executado): ativação de US$ 59 soma 470; de US$ 39 soma 320', (await dodoAtiva(5900)) === 477 && (await dodoAtiva(3900)) === 327)
   const dodo = texto(FONTES.dodo)
   checa('Dodo: o webhook passa o valor da assinatura para a ativação e a renovação',
-    /grantSubscriptionPlan\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo) &&
+    /grantSubscriptionPlan\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, aberta: regraDoCaixaDodo\(/.test(dodo) &&
     /renewSubscriptionCredits\(admin, \{ userId: resolved\.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor \}\)/.test(dodo))
 
   // PayPal, EXECUTADO: lib/paypal.ts com o updatePaymentProfile falso (a renovação e a ativação usam o snapshot do perfil).
@@ -123,8 +123,8 @@ async function avalia(trocas = {}) {
   }
   const venda = texto(FONTES.paypalVenda)
   checa('PayPal: a venda passa o valor (USD conferido) à ativação e registra o grant real',
-    /const valorPagoUsdMinor = Math\.round\(Number\(sale\.amount\?\.total\) \* 100\)/.test(venda) && venda.includes('await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)') &&
-    venda.includes('credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor)')) // KINEO-CREDITO-POR-SEGUNDO-2612
+    /const valorPagoUsdMinor = Math\.round\(Number\(sale\.amount\?\.total\) \* 100\)/.test(venda) && venda.includes('await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, aberta)') &&
+    venda.includes('credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, profile.paypal_subscription_id === subId ? undefined : aberta)')) // KINEO-CREDITO-POR-SEGUNDO-2612
 
   // (5) espelho em reais
   checa('espelho do legado em reais = os valores que o Studio de US$ 59 cobrava e o mesmo grant',
@@ -225,10 +225,10 @@ const mutantes = [
   ['Omni 15 s sobe para 16 (o dono não mexe nos vídeos agora)', troca(FONTES.custo, 'export const FILME_PADRAO_15S_CREDITOS_0212 = 10', 'export const FILME_PADRAO_15S_CREDITOS_0212 = 16')],
   ['trial aumentado para 16', troca(FONTES.trial, 'export const TRIAL_CREDIT_CAP = 10', 'export const TRIAL_CREDIT_CAP = 16')],
   ['trilhos alternativos sem o degrau de US$ 59', troca(FONTES.preco, "  if (tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR.includes(valorPagoUsdMinor)) return LEGACY_STUDIO_59_0812_CREDITS\n", '')],
-  ['Dodo ativa e renova pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)) }', 'creditosDoTrilhoAlternativo0812(input.tier, null)) }')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
+  ['Dodo ativa e renova pelo TIER_CREDITS de hoje', troca(FONTES.grant, 'const deHoje = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)', 'const deHoje = creditosDoTrilhoAlternativo0812(input.tier, null)')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
   ['webhook da Dodo não passa o valor', troca(FONTES.dodo, "num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))", "null, str(data, 'created_at'))")],
-  ['PayPal ativa e renova pelo grant de hoje', troca(FONTES.paypal, 'cotaPelaConta(admin, userId, tier, paypalPlanCreditsFor(tier, valorPagoUsdMinor))', 'cotaPelaConta(admin, userId, tier, PAYPAL_PLAN_CREDITS[tier])')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
-  ['a venda do PayPal não passa o valor', troca(FONTES.paypalVenda, 'await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)', 'await activateSubscription(db, userId, mapped.tier, subId)')],
+  ['PayPal ativa e renova pelo grant de hoje', troca(FONTES.paypal, 'const deHoje = paypalPlanCreditsFor(tier, valorPagoUsdMinor)', 'const deHoje = PAYPAL_PLAN_CREDITS[tier]')], // KINEO-CREDITO-POR-SEGUNDO-2612 — um lugar só
+  ['a venda do PayPal não passa o valor', troca(FONTES.paypalVenda, 'await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, aberta)', 'await activateSubscription(db, userId, mapped.tier, subId, null, aberta)')],
   ['débito fora de debitVideoCredits no grant da Dodo', troca(FONTES.grant, "import type { SupabaseClient } from '@supabase/supabase-js'", "import type { SupabaseClient } from '@supabase/supabase-js'\nconst _x = (db: any) => db.rpc('debit_video_credits', {})")],
   ['1ª compra na Stripe de volta ao TIER_CREDITS (grant)', troca(FONTES.stripeWebhook, '        const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))', '        const planCredits = TIER_CREDITS[tier]')],
   ['credits_granted da 1ª compra de volta ao TIER_CREDITS', troca(FONTES.stripeWebhook, '  const planCredits = cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)) // KINEO-CREDITO-POR-SEGUNDO-2612\n  const introCreditsRaw', '  const planCredits = TIER_CREDITS[tier]\n  const introCreditsRaw')],

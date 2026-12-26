@@ -49,7 +49,7 @@ const PP = rd('lib/paypal.ts')
 // Linhas inteiras (não prefixo): renovação = renewalBalance; ativação repetida da MESMA assinatura = renewalBalance;
 // e nenhuma gravação crua da cota do plano por cima do saldo.
 const PPL = PP.split('\n').map((l) => l.trim())
-checa('PayPal: renovação lê o saldo e grava pela regra', PPL.includes('video_credits: renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance,') && PPL.includes('? renewalBalance(profile.video_credits, PAYPAL_PLAN_CREDITS[tier]).balance') && !/video_credits: (credits|PAYPAL_PLAN_CREDITS\[tier\]),/.test(PP))
+checa('PayPal: renovação lê o saldo e grava pela regra', PPL.includes('video_credits: renewalBalance(profile.video_credits, credits).balance,') && PPL.includes('? renewalBalance(profile.video_credits, credits).balance') && PPL.some((l) => l.startsWith('const credits = await paypalQuotaFor(admin, userId, tier, valorPagoUsdMinor)')) && !/video_credits: (credits|PAYPAL_PLAN_CREDITS\[tier\]),/.test(PP))
 checa('os três importam a mesma fonte', [WH, CRON].every((s) => s.includes("from '@/lib/credits/renewalBalance'")) && PPL.some((l) => l.startsWith("import { renewalBalance } from './credits/renewalBalance'")))
 // primeira cobrança / mudança de plano continuam somando (não passam pela regra): nada a provar aqui além de não terem sido tocadas
 checa('a primeira compra continua sendo SOMA (grant.ts intacto)', rd('lib/payments/grant.ts').includes('.update({ video_credits: after, has_paid: true })'))

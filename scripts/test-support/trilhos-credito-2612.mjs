@@ -30,7 +30,7 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
   }
   const rpc = { set_credit_rule_2612: trocaDeRegra(() => t.profiles, () => t.events), apple_apply_transaction: aplicaApple }
   const db = bancoFalso(t, rpc, { id: U, email: 'a@exemplo.test' }), tabela = db.from, semColuna = { data: null, error: { code: '42703', message: 'column does not exist' } }, para = new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => Promise.resolve(semColuna).then(ok) : () => para) })
-  db.from = (tab) => { const q = tabela(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (String(c).split(',').every((x) => COLUNAS.has(x.trim())) ? o.select(c, op) : para) : o[k]) }) }
+  db.from = (tab) => { const q = tabela(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (c === '*' || String(c).split(',').every((x) => COLUNAS.has(x.trim())) ? o.select(c, op) : para) : o[k]) }) }
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
   const rede = async (url, init = {}) => {
     const corpo = init.body && /^\{/.test(String(init.body)) ? JSON.parse(init.body) : null, u = String(url), post = init.method === 'POST'
@@ -49,7 +49,7 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
   const avisaPaypal = (venda, id = 'EVT-' + ++aviso) => L('app/api/paypal/webhook/route.ts').POST(pedido('https://x.test/api/paypal/webhook', JSON.stringify({ id, event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: venda } }), Object.fromEntries(['auth-algo', 'cert-url', 'transmission-id', 'transmission-sig', 'transmission-time'].map((k) => ['paypal-' + k, 'x']))))
   const transacao = (id, tier, extra = {}) => ({ environment: 'Production', productId: `com.usekineo.app.${NOME[tier]}.monthly`, transactionId: id, originalTransactionId: 'orig', purchaseDate: hora.agora, expiresDate: hora.agora + 30 * DIA, signedDate: hora.agora, type: 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', appAccountToken: U, price: PRECO[tier] * 10, currency: 'USD', ...extra })
   const avisaApple = (tx) => { const jws = ['{}', JSON.stringify(tx), 'x'].map((x) => Buffer.from(x).toString('base64url')).join('.'); return L('lib/payments/apple/apply.ts').handleSignedTransaction(jws, U, { ...L('lib/payments/apple/server.ts').appleDeps(db, '/teste'), verifierFor: () => ({ transaction: async () => tx }) }) }
-  const m = { hora, t, db, L, enviados, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
+  const m = { hora, t, db, L, enviados, assinaturas, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
     trocas: () => t.events.filter((e) => e.name === 'credit_rule_changed').map(({ metadata: x }) => [x.from, x.to, x.before, x.after, x.source, x.reference]), concedido: () => t.events.filter((e) => e.name === 'payment_success').at(-1)?.metadata.credits_granted,
     /** As próximas `vezes` leituras da regra (ou confirmações da troca) respondem isto. */
     falha: (resposta, vezes = 1, onde = 'leitura') => { let falta = vezes; if (onde === 'troca') { const r = rpc.set_credit_rule_2612; rpc.set_credit_rule_2612 = (a) => (falta-- > 0 ? resposta : r(a)); return } const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (/credit_rule/.test(c) && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta }) } : o.select(c, op)) : o[k]) }) } },
@@ -97,13 +97,13 @@ export const cenasDosTrilhos = {
       const p = await mundoDosTrilhos(mundo, { agora }).compra.paypal('starter'); assert.equal(p.custom, marca ? U + '|segundo' : U)
     }
   },
-  // o número que a tela mostra para cada forma de pagar é o que ela concede: conta nova, antiga, e quem já assina um plano, nas duas regras
+  // o número que a tela mostra para cada forma de pagar é o que ela concede: conta nova, antiga, de cortesia (plano sem assinatura), e quem já assina um plano, nas duas regras
   tela: async (mundo) => {
     for (const agora of [VIRADA - DIA, VIRADA + DIA + HORA]) for (const perfil of [{}, { credit_rule: 'segundo' }, { plan: 'basic', is_pro: true }, { plan: 'basic', is_pro: true, credit_rule: 'segundo' }, { plan: 'pro', is_pro: false }]) for (const caixa of CAIXAS) for (const tier of ['starter', 'basic', 'pro']) {
       if (agora < VIRADA && perfil.credit_rule) continue // ninguém está na regra nova antes da virada
       const m = mundoDosTrilhos(mundo, { agora, perfil: { video_credits: 7, ...perfil } }), { compra } = await m.L('lib/credits/regraNaTelaServer2701.ts').regrasNaTela(m.db, { id: U }), mostra = m.L('lib/credits/regraDoCredito2701.ts').creditosDosPlanos(compra)[tier]
       certos(await m.compra[caixa](tier)); const [saldo] = m.estado(), convertidos = m.trocas().length ? convertido(7) : 7
-      assert.equal(saldo - convertidos, mostra, `${caixa} ${tier} ${JSON.stringify([agora - VIRADA, perfil])}`); if (perfil.plan) assert.deepEqual([m.estado()[1], m.trocas()], [perfil.credit_rule ?? null, []], 'quem já assina fica na regra dela')
+      assert.equal(saldo - convertidos, mostra, `${caixa} ${tier} ${JSON.stringify([agora - VIRADA, perfil])}`); if (perfil.is_pro) assert.deepEqual([m.estado()[1], m.trocas()], [perfil.credit_rule ?? null, []], 'quem já assina fica na regra dela')
     }
   },
   // renovação: a regra que a conta já tem, nunca a data
@@ -132,6 +132,14 @@ export const cenasDosTrilhos = {
     const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }), r = await m.compra.dodo('starter', {}); m.conta().video_credits = 0; const juntos = await Promise.all([r.repete(), r.repete()]); assert.ok(juntos.flat().every((s) => s === 200)); assert.deepEqual(m.estado(), [0, 'segundo'], 'a compra que já entrou não entra de novo, nem com o saldo gasto')
     const n = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }), data = { subscription_id: 'sub_d', created_at: new Date(VIRADA + DIA).toISOString(), currency: 'USD', recurring_pre_tax_amount: 900, metadata: { supabase_user_id: U, sku: 'starter', credit_rule: 'segundo' } }
     const [a, b] = await Promise.all([n.avisaDodo('subscription.active', data), n.avisaDodo('subscription.renewed', data)]); assert.deepEqual([a.status, b.status], [200, 200]); assert.deepEqual(n.estado(), [120, 'segundo'], 'ativação e 1ª cobrança juntas'); assert.equal(n.trocas().length, 1)
+  },
+  // a assinatura do PayPal continua sendo de quem comprou, com ou sem a regra ao lado da conta: a promoção do Kling 4.0 confere o dono nela
+  donoNoPaypal: async (mundo) => {
+    for (const agora of [VIRADA - DIA, VIRADA + DIA]) {
+      const m = mundoDosTrilhos(mundo, { agora }), r = await m.compra.paypal('basic'), iso = (ms) => new Date(ms).toISOString(); certos(r)
+      Object.assign(m.assinaturas.get('SUB'), { start_time: iso(agora), billing_info: { next_billing_time: iso(agora + 30 * DIA), last_payment: { time: iso(agora), amount: { value: '19.00' } } } })
+      const dono = (id) => m.L('lib/kling4PromoServer.ts').resolveKling4PaidSubscription(m.db, id, agora + HORA); assert.equal((await dono(U))?.provider, 'paypal', r.custom); m.assinaturas.get('SUB').custom_id = r.custom.replace(U, OUTRA); assert.equal(await dono(U), null, 'a de outra conta não vale')
+    }
   },
   // a Dodo deixa o comprador escrever o metadata: a regra não sai dele
   carimboDaDodo: async (mundo) => {

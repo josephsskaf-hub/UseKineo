@@ -62,7 +62,7 @@ function fakeDb(profiles = {}) {
       }
       if (st.op === 'delete') { if (table === 'dodo_events') for (const [, v] of st.filters) db.dodo_events.delete(v); return { error: null } }
       if (table === 'events') return { data: db.events.filter((e) => e.name === st.filters.find(([k]) => k === 'name')?.[1]).filter((e) => !st.contains || Object.entries(st.contains).every(([k, v]) => e.metadata?.[k] === v)), error: null }
-      const rows = Object.entries(db.profiles).map(([id, r]) => ({ id, ...r })).filter(match)
+      const rows = Object.entries(db.profiles).map(([id, r]) => ({ id, credit_rule: null, ...r })) /* KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia */.filter(match)
       if (st.op === 'update') for (const r of rows) Object.assign(db.profiles[r.id], st.patch)
       const out = rows.map((r) => (st.op === 'update' ? { id: r.id } : { ...r, ...(db.profiles[r.id] ?? {}) }))
       if (mode === 'one') return { data: out[0] ?? null, error: out.length || st.maybe ? null : { message: 'no row' } }

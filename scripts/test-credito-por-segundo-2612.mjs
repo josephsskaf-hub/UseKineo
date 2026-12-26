@@ -159,7 +159,7 @@ parte('leitura', async ({ load, fonte }) => {
   // a tela, sem ler, mostra a regra de quem chega
   for (const [quando, regra] of [[VIRADA - 1, 'filme'], [VIRADA, 'segundo']]) { const { regraParaMostrar } = load({ globals: { Date: relogio(quando) } })(CONTA); assert.equal(await regraParaMostrar(responde(naoLeu[0]), U), regra); assert.equal(await regraParaMostrar(responde(linha('filme')), U), 'filme'); assert.equal(await regraParaMostrar(responde(linha('segundo')), U), 'segundo') }
   // já assina: a mesma régua na tela e na compra
-  const { jaAssina, regraNaCompra } = load()(REGRA); for (const [c, sim] of [[{}, false], [{ plan: 'free' }, false], [{ plan: ' Free ' }, false], [{ plan: null, is_pro: false }, false], [{ plan: 'free', is_pro: true }, true], [{ plan: 'starter' }, true], [{ plan: 'basic_trial', is_pro: false }, true]]) assert.equal(jaAssina(c), sim, JSON.stringify(c))
+  const { jaAssina, regraNaCompra } = load()(REGRA); for (const [c, sim] of [[{}, false], [{ plan: 'free' }, false], [{ plan: ' Free ' }, false], [{ plan: null, is_pro: false }, false], [{ plan: 'free', is_pro: true }, true], [{ plan: 'starter', is_pro: true }, true], [{ plan: 'starter' }, false], [{ plan: 'creator_trial', is_pro: false }, false]]) assert.equal(jaAssina(c), sim, JSON.stringify(c))
   for (const conta of ['filme', 'segundo']) for (const aberta of ['filme', 'segundo']) assert.deepEqual([regraNaCompra({ regra: conta, assina: true }, aberta), regraNaCompra({ regra: conta, assina: false }, aberta)], [conta, aberta])
   // nenhum lugar que cobra ou concede troca "não li" por uma regra, e quem só mostra usa a leitura de mostrar
   const todos = [...execFileSync('git', ['ls-files', 'app', 'lib', 'components'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((a) => /\.tsx?$/.test(a) && a !== CONTA)]
@@ -210,6 +210,7 @@ parte('trilhos', async (m, cena) => {
   ['o PayPal trata a compra nova como renovação', PAYPAL, 'const compraNova = aberta && (await requirePaymentProfile(admin, userId)).paypal_subscription_id !== subscriptionId', 'const compraNova = false as boolean', 'chega'],
   ['o PayPal grava por cima do que aconteceu no meio', PAGAMENTO, 'sobreOLido(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', '((q: any, _lido: unknown) => q)(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', 'noMesmoInstante'],
   ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'plan,paypal_subscription_id\')', 'plan,paypal_subscription_id,updated_at\')', 'chega'],
+  ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
   ['a falha do PayPal prende a venda', PAYPAL, "        .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '', 'semLer'],
   ['a compra pela Apple segue a conta', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : regraNaCompra(conta, regraDeQuemChega(Date.parse(t.started)))", 'conta.regra', 'chega'],
   ['a renovação da Apple segue a data', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : ", '', 'renova'],
@@ -490,7 +491,7 @@ parte('telas', async (m) => {
   const conta = (credit_rule, plan = 'free', is_pro = false) => ({ id: U, credit_rule, plan, is_pro })
   for (const [quando, perfil, regras, erro] of [
     [VIRADA - 1, null, TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE], [VIRADA - 1, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA - 1, conta(null), TELA_DE_HOJE, { code: '42703' }],
-    [VIRADA, null, TELA_NOVA], [VIRADA, conta(null), ANTIGA_COMPRANDO], [VIRADA, conta('segundo'), TELA_NOVA], [VIRADA, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA, conta('filme', 'pro'), TELA_DE_HOJE], [VIRADA, conta('segundo', 'starter', true), TELA_NOVA], [VIRADA, conta(null), TELA_NOVA, { code: '57014' }]]) {
+    [VIRADA, null, TELA_NOVA], [VIRADA, conta(null), ANTIGA_COMPRANDO], [VIRADA, conta('segundo'), TELA_NOVA], [VIRADA, conta(null, 'basic', true), TELA_DE_HOJE], [VIRADA, conta('filme', 'pro'), ANTIGA_COMPRANDO] /* plano de cortesia: sem assinatura, compra como quem chega */, [VIRADA, conta('segundo', 'starter', true), TELA_NOVA], [VIRADA, conta(null), TELA_NOVA, { code: '57014' }]]) {
     const db = bancoDaTela(perfil, erro), ler = m.load({ mocks: { '@/lib/supabase/server': { createClient: () => db } }, globals: { Date: relogio(quando) } })(LEITOR).regrasNaTela, nome = JSON.stringify([quando - VIRADA, perfil, erro])
     assert.deepEqual({ ...await ler() }, regras, nome); assert.deepEqual({ ...await ler(db, perfil && { id: U }) }, regras, nome)
   }
