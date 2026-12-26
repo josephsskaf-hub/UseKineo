@@ -421,7 +421,7 @@ import { decideEngineGate, engineGateMessage } from '@/lib/enginePlanGate'
 import { kidsRecusaSemPlano } from '@/lib/kidsVenda/planoDoDesenho' // KINEO-CARTOON-SO-PLANO-0411
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco' // TEMPORADA-2612
 import { debitosDoSaldo2612 } from '@/lib/temporada2612/reserva' // TEMPORADA-2612
-import { episodioDaTemporada2612, rostoDoPedido2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
+import { episodioDaTemporada2612, rostoDoPedido2612, rostoServe2612 } from '@/lib/temporada2612/pedido' // TEMPORADA-2612
 import { idDaRetomada as idDaRetomada2612 } from '@/lib/filaQuedaFalIds' // TEMPORADA-2612
 import { kidsOrderAdmits } from '@/lib/kidsVenda/server' // KINEO-KIDS-VENDA-2010 [TRAVA 8.2 — vai do fundador 20/10 "três sim"] — a admissão do pedido infantil pago/grátis (run pendente presa a este generationId)
 import { KIDS_NARRATION_VERTICAL, kidsClaimField } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o som do desenho infantil (voz contadora, trilha infantil, legenda opcional)
@@ -2841,6 +2841,10 @@ ${prompt}`) } catch { return null } })()
     if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
     const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
     if (episodioPago2612) cost = episodioPago2612.creditos
+    // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
+    const rostoDaTemporada2612 = episodioPago2612 ? await rostoDoPedido2612(bancoDaTemporada2612(), user.id, episodioPago2612.pedido) : null
+    const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })) : null
+    if (episodioPago2612 && !rostoServe2612(rostoDaTemporada2612, herancaDaTemporada2612, episodioPago2612.episodio)) return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_face', charged: false }, { status: 503 })
     const kidsPedidoAdmitido = await kidsOrderAdmits({ raw: (body as { kids_order?: unknown }).kids_order, userId: user.id, generationId, engine: body.engine, duration }) // KINEO-KIDS-VENDA-2010
     if (kidsPedidoAdmitido) await writeServerEvent({ name: 'kids_order_admitted', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { order_id: String((body as { kids_order?: unknown }).kids_order), seconds: duration, cost, balance } }) // KINEO-KIDS-VENDA-2010
     // FILME-NA-VOLTA-2512 — a aba que volta repete o MESMO pedido. A essa altura o próprio filme já encerrou o teste, ou usou a cota da semana, e o gate de plano
@@ -4468,10 +4472,9 @@ ${prompt}`) } catch { return null } })()
     // Text-only continuation. The existing image-reference experiment stays independent and off.
     const castParent = !qualidadeHerdada && !seriesParentVideoId0612 && !desenhoInfantil.ativo && !body.characterId && !estrelaAtiva && !tagFacelessPresente
       ? lerSeriesParentVideoId0612({ series_parent_video_id: (body as {series_text_parent?: unknown}).series_text_parent }) : null
-    // TEMPORADA-2612 — episódio de uma temporada pedida: o rosto sai do piloto do pedido, que o servidor lê; o corpo só diz qual é o pedido, e ele tem de ser desta conta.
-    const rostoDaTemporada2612 = !qualidadeHerdada && !estrelaAtiva && !desenhoInfantil.ativo ? await rostoDoPedido2612(cinematicAdmin, user.id, episodioPago2612?.pedido) : null
-    const herancaPersonagem0612: HerancaDoPersonagem0612 | null = rostoDaTemporada2612
-      ? await carregarHerancaDoFilme1_0612(cinematicAdmin, rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
+    // TEMPORADA-2612 — episódio de uma temporada pedida: o rosto do piloto já foi lido lá em cima, antes da cobrança.
+    const herancaPersonagem0612: HerancaDoPersonagem0612 | null = herancaDaTemporada2612
+      ? herancaDaTemporada2612
       : seriesParentVideoId0612
       ? await carregarHerancaDoFilme1_0612(cinematicAdmin, user.id, seriesParentVideoId0612, (n) => (typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(n, { contexto: n }) : n))
       : castParent ? await import('@/lib/cinematic/episodeCast').then(m => m.readEpisodeCast(

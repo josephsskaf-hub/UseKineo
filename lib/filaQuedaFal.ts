@@ -98,6 +98,8 @@ export type PedidoEstacionado = {
   voice_mode?: FilmVoiceMode
   /** TEMPORADA-2612 — de que pedido é o episódio: a retomada cobra da reserva dele, e o rosto sai do piloto. */
   season_order?: string
+  /** TEMPORADA-2612 — só com season_order: o episódio pode esperar até um dia guardado, e a direção visual (noir, livro ilustrado) mora aqui. */
+  original_idea?: string
   allow_shorter_duration?: boolean
   /** KINEO-HD1080-2412 — a imagem em 1080p. O estacionamento estorna tudo; a retomada pede de novo e cobra o preço com ela. */
   hd_1080?: true
@@ -126,6 +128,7 @@ export function pedidoEstacionavel(body: unknown): PedidoEstacionado | null {
   const out: PedidoEstacionado = { prompt, duration }
   for (const k of PEDIDO_TEXTO) if (typeof b[k] === 'string' && (b[k] as string).length <= 200) out[k] = b[k] as string
   if (out.look && b.look_source === 'create_film') out.look_source = 'create_film'
+  if (out.season_order && typeof b.original_idea === 'string' && b.original_idea.length <= 6_000) out.original_idea = b.original_idea
   const voiceMode = filmVoiceMode(b.voice_mode)
   if (voiceMode) out.voice_mode = voiceMode
   if (b.allow_shorter_duration === true) out.allow_shorter_duration = true

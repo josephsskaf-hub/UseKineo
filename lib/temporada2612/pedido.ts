@@ -82,6 +82,8 @@ export function corpoDoFilme(a: { pedido: string; geracao: string; roteiro: stri
 
 /** Os corpos que a rota aceita com `season_order`: só o que a fila manda. Outro motor, duração ou roteiro não entra na conta da temporada. */
 export type EpisodioAdmitido = { tipo: 'nao_e' } | { tipo: 'recusa'; motivo: string } | { tipo: 'sim'; run: string; pedido: string; episodio: number; creditos: number }
+/** Nada disto a fila manda: outro personagem, outro rosto, outra qualidade ou outro pedido não entra na conta da temporada. */
+const ESTRANHOS = ['estrela', 'characterId', 'kids_cartoon', 'kids_order', 'film_complete_id', 'series_parent_video_id', 'series_text_parent', 'hd_1080'] as const
 /** O corpo diz que é episódio de temporada. É mesmo? Se não for, é recusa: nunca cai no saldo da pessoa. */
 export async function episodioDaTemporada2612(db: SupabaseClient | null, conta: string, corpo: { season_order?: unknown; prompt?: unknown; engine?: unknown; duration?: unknown }, geracao: string, retomada: (g: string, n: number) => string): Promise<EpisodioAdmitido> {
   if (corpo.season_order === undefined || corpo.season_order === null) return { tipo: 'nao_e' }
@@ -94,6 +96,7 @@ export async function episodioDaTemporada2612(db: SupabaseClient | null, conta: 
     const r = ((data ?? []) as Gravacao[]).find(x => x.generation_id && (x.generation_id === geracao || x.resume_generation_id === geracao || (geracao.startsWith('parked-') && Array.from({ length: 400 }, (_, i) => retomada(x.generation_id!, i + 1)).includes(geracao))))
     if (!r) return nao('run')
     if (corpo.engine !== 'seedance' || Number(corpo.duration) !== SEGUNDOS_DO_EPISODIO || typeof corpo.prompt !== 'string' || corpo.prompt.trim() !== (r.script ?? '').trim()) return nao('content')
+    if (ESTRANHOS.some(k => { const v = (corpo as Record<string, unknown>)[k]; return v !== undefined && v !== null && v !== false && v !== '' })) return nao('content')
     if (r.reserve !== 'reserved' && r.reserve !== 'charged') return nao('reserve')
     // A retomada nasce com id próprio: fica anotada antes de o filme ser aberto, para não contar como crédito preso da pessoa até o débito nascer.
     if (r.generation_id !== geracao) { const m = await db.from(RUNS).update({ holding_generation: geracao }).eq('id', r.id).eq('user_id', conta).select('id'); if (m.error || !(m.data ?? []).length) return nao('unreadable') }
@@ -101,12 +104,20 @@ export async function episodioDaTemporada2612(db: SupabaseClient | null, conta: 
   } catch { return nao('unreadable') }
 }
 
-/** De onde sai o rosto deste pedido. null = não é episódio, não é desta conta, ou ainda não há piloto. */
-export async function rostoDoPedido2612(db: SupabaseClient | null, conta: string, pedido: unknown): Promise<{ video: string; dono: string } | null> {
-  if (!db || typeof pedido !== 'string' || !/^[0-9a-f-]{36}$/i.test(pedido)) return null
+export type RostoDoPedido = { tipo: 'sim'; video: string; dono: string } | { tipo: 'sem' } | { tipo: 'erro' }
+/** De onde sai o rosto deste pedido. 'sem' = ainda não há piloto, e só o episódio 1 pode nascer assim. 'erro' = não deu para saber: o episódio não é filmado com outra cara. */
+export async function rostoDoPedido2612(db: SupabaseClient | null, conta: string, pedido: unknown): Promise<RostoDoPedido> {
+  if (!db || typeof pedido !== 'string' || !/^[0-9a-f-]{36}$/i.test(pedido)) return { tipo: 'erro' }
   try {
     const { data, error } = await db.from(ORDERS).select('user_id, status, face_video_id, face_owner_id').eq('id', pedido).eq('user_id', conta).maybeSingle()
     const p = data as { user_id: string; status: string; face_video_id: string | null; face_owner_id: string | null } | null
-    return error || !p || p.user_id !== conta || p.status === 'cancelled' || !p.face_video_id || !p.face_owner_id ? null : { video: p.face_video_id, dono: p.face_owner_id }
-  } catch { return null }
+    if (error || !p || p.user_id !== conta || p.status === 'cancelled') return { tipo: 'erro' }
+    if (!p.face_video_id) return { tipo: 'sem' }
+    return p.face_owner_id ? { tipo: 'sim', video: p.face_video_id, dono: p.face_owner_id } : { tipo: 'erro' }
+  } catch { return { tipo: 'erro' } }
+}
+/** Dá para filmar este episódio com o que se leu? Herança sem ficha e sem foto é o mesmo que nenhuma. */
+export function rostoServe2612(rosto: RostoDoPedido | null, heranca: { fichas: readonly unknown[]; referencias: readonly unknown[] } | null, episodio: number): boolean {
+  if (rosto?.tipo === 'sim') return heranca !== null && heranca.fichas.length + heranca.referencias.length > 0
+  return rosto?.tipo === 'sem' && episodio === 1
 }
