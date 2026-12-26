@@ -426,7 +426,7 @@ export async function despacharOmniMultiBloco0612(args: {
       const cenaDoStill = stillDoBloco1 ? args.cenas.find((c) => typeof c.stillUrl === 'string' && c.stillUrl === stillDoBloco1) : undefined
       const bound = args.manualShots === false ? reviewLines(plano,args.cenas) : undefined
       // KINEO-PLANO-DO-GEMINI-2612 — o juiz do protagonista lê o plano curto (cabe no espaço dele, com a abertura); o conserto e o motor ficam com o inteiro
-      const curtas = !temReferencia && args.cenas.some((c) => c?.resumo) ? args.cenas.map((c) => (c?.resumo ? { ...c, prompt: c.resumo, ...(c.partes ? { partes: c.partes.map((p) => (p.resumo ? { ...p, prompt: p.resumo } : p)) } : {}) } : c)) : null
+      const curtas = !temReferencia && args.cenas.some((c) => c?.resumo) ? args.cenas.map((c) => (c?.resumo ? { ...c, prompt: c.resumo, resumo: null, ...(c.partes ? { partes: c.partes.map((p) => (p.resumo ? { ...p, prompt: p.resumo, resumo: null } : p)) } : {}) } : c)) : null
       const lido = curtas ? montar(curtas) : null
       const paraLer = lido && lido.blocos.length === plano.blocos.length && lido.blocos.every((b, i) => b.narracaoDoBloco === plano.blocos[i].narracaoDoBloco)
         ? { blocos: lido.blocos.map((b) => ({ prompt: String(b.input.prompt ?? ''), narracaoDoBloco: b.narracaoDoBloco })), planoDoStill: cenaDoStill ? String(cenaDoStill.resumo || cenaDoStill.prompt || '') : null } : undefined
@@ -441,7 +441,7 @@ export async function despacharOmniMultiBloco0612(args: {
       })
       if (rev && rev.prompts.length === plano.blocos.length && rev.prompts.every((p) => typeof p === 'string' && p.trim().length > 0)) {
         // KINEO-ESCRITA-EM-OBJETO-1112 — o juiz reescreve o pedido: a regra da escrita passa de novo no texto dele (idempotente), antes do protagonista guardar os originais
-        const escritaDoJuiz1112 = rev.prompts.map((p) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata, tetoDoPlano: OMNI_SHOT_MAX_CODEPOINTS }))
+        const escritaDoJuiz1112 = rev.prompts.map((p, b) => escritaEmObjetoNoBloco1112(p, plano.costura.narracaoCompleta, { casaExata: args.casaExata, tetoDoPlano: (i) => (plano.blocos[b].planosCurtos[i]?.inteiro ? OMNI_SHOT_MAX_CODEPOINTS : 512) }))
         escritaDoJuiz1112.forEach((r) => { escritaAposJuiz1112 = somaContagem1112(escritaAposJuiz1112, r.contagem) })
         plano.blocos.forEach((b, i) => {
           b.input = { ...b.input, prompt: reviewedPrompt(b, escritaDoJuiz1112[i].prompt, verified) }

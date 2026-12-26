@@ -31,9 +31,10 @@ const EPOCA = 'period piece set strictly in the year 1928: every person, buildin
 const pleno = (acao, st, extra = '') => `Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. ${acao}. The same main character appears in this scene, consistent design: ${FICHA}. 9:16 vertical framing, subject framed in the upper two-thirds with the lower third clear for captions, smooth camera motion, no watermark, no logo, no readable text, letters, numbers, labels or signage anywhere in the frame${st.suffix}, characters act naturally within the scene without addressing the viewer, ${EPOCA}, 9:16 vertical framing. Period setting: 1928 (1920s). Every page shows only aged texture and faint decorative lines.${extra}`
 const tem = (texto, acao) => texto.toLowerCase().includes(acao.toLowerCase())
 const plano = (g, acao, i, extra) => g.K.promptDaCenaKling4(pleno(acao, g.st, extra), g.st, i, false, { gemini: true })
-const blocos = (g, fazer) => g.B.montarBlocosOmni0612({
+const curtoDe = g => (a, i) => g.K.promptDaCenaKling4(pleno(a, g.st), g.st, i)
+const blocos = (g, fazer, resumo = () => null) => g.B.montarBlocosOmni0612({
   modo: 'public', casaExata: false, segundosAlvo: 30, aspecto: '9:16', manualShots: true, estiloVisual: g.st.lookPhrase + g.st.suffix,
-  cenas: [0, 1, 2, 3].map(i => ({ prompt: fazer(PARTES[2 * i][0], i), voiceover: `${PARTES[2 * i][1]} ${PARTES[2 * i + 1][1]}`, seconds: 7.5, stillUrl: null, partes: [0, 1].map(k => ({ prompt: fazer(PARTES[2 * i + k][0], i), voiceover: PARTES[2 * i + k][1] })) })),
+  cenas: [0, 1, 2, 3].map(i => ({ prompt: fazer(PARTES[2 * i][0], i), resumo: resumo(PARTES[2 * i][0], i), voiceover: `${PARTES[2 * i][1]} ${PARTES[2 * i + 1][1]}`, seconds: 7.5, stillUrl: null, partes: [0, 1].map(k => ({ prompt: fazer(PARTES[2 * i + k][0], i), resumo: resumo(PARTES[2 * i + k][0], i), voiceover: PARTES[2 * i + k][1] })) })),
   narracaoCompleta: PARTES.map(p => p[1]).join(' '), referencias: [{ url: 'https://example.invalid/ida.jpg', tipo: 'humano', descricao: 'Ida, tall young woman' }],
 }).blocos.map(b => b.input.prompt)
 
@@ -59,7 +60,7 @@ function prova(g) {
   const semRosto = g.K.promptDaCenaKling4('Film visual medium: photorealistic, ultra-detailed. photorealistic, ultra-detailed. A blue tin box rests on wet rails, , rust around it, photorealistic, ultra-detailed, dramatic cinematic lighting, smooth camera motion, no readable text, letters, numbers, labels or signage anywhere in the frame', g.st, 0, false, { gemini: true })
   assert.ok(semRosto.includes('A blue tin box rests on wet rails, rust around it.') && !/dramatic cinematic|camera motion/.test(semRosto), semRosto)
   // no bloco inteiro, com a referência da pessoa
-  const t = blocos(g, (a, i) => plano(g, a, i)), junto = t.join('\n')
+  const t = blocos(g, (a, i) => plano(g, a, i), curtoDe(g)), junto = t.join('\n')
   for (const [a] of PARTES) assert.ok(tem(junto, a), 'no bloco: ' + a)
   assert.ok(!/\. ;|; as the request[^.]*\. [^\n]*Identity:/.test(junto), 'a ficha não se parte')
   assert.equal((junto.match(/Identity: Ida, exactly as the author wrote; origin: an American person, with the natural features of American people; as the request describes/g) ?? []).length, 8)
