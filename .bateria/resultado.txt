@@ -1,0 +1,33 @@
+execucao 51922906340
+== test-temporada-banco-2612.mjs
+VERMELHO
+/home/runner/work/_temp/extra/node_modules/pg/lib/client.js:545
+          Error.captureStackTrace(err)
+                ^
+
+error: duplicate key value violates unique constraint "season_charges_generation"
+    at /home/runner/work/_temp/extra/node_modules/pg/lib/client.js:545:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async tudo (file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-banco-2612.mjs:48:16)
+    at async file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-banco-2612.mjs:121:1 {
+  length: 534,
+  severity: 'ERROR',
+  code: '23505',
+  detail: 'Key (generation_id)=(serie-season-becb40f5-b343-49d1-8359-8f3ecb28b0c4) already exists.',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: 'SQL statement "insert into season_charges (render_id, run_id, order_id, user_id, generation_id) values (p_render, p_run, v_run.order_id, p_user, p_generation)"\n' +
+    'PL/pgSQL function season_charge_run_2612(uuid,uuid,text,integer,text) line 35 at SQL statement',
+  schema: 'public',
+  table: 'season_charges',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'season_charges_generation',
+  file: 'nbtinsert.c',
+  line: '666',
+  routine: '_bt_check_unique'
+}
+
+Node.js v24.24.0
