@@ -79,6 +79,8 @@ export function planejarRetentativas(args: {
   idadeMin: number
   /** Zero pronta só é recuperável quando TODOS os jobs terminaram, sem envio ambíguo. */
   allTerminal?: boolean
+  /** KINEO-BLOCO-PERDIDO-2612 — no filme em blocos, falha confirmada basta (com ou sem motivo) e o bloco é refeito uma vez. Saldo continua fora. */
+  regra?: { maximo: number; confirmadaBasta: true } | null
 }): PlanoDaCena[] {
   const plano: PlanoDaCena[] = []
   const vistas = new Set<number>()
@@ -90,8 +92,8 @@ export function planejarRetentativas(args: {
     const tentativa = usadas + 1
     const classe = classificarFalhaDeCena(falha)
     let decisao: DecisaoDaCena
-    if (classe !== 'retentavel') decisao = 'nao_retentavel'
-    else if (usadas >= RETENTAR_CENA_MAX) decisao = 'esgotada'
+    if (classe !== 'retentavel' && !(args.regra?.confirmadaBasta && classe !== 'saldo')) decisao = 'nao_retentavel'
+    else if (usadas >= (args.regra?.maximo ?? RETENTAR_CENA_MAX)) decisao = 'esgotada'
     else if (args.prontas < 1 && args.allTerminal !== true) decisao = 'sem_cena_pronta'
     else if (!(args.idadeMin < RETENTAR_CENA_IDADE_MAX_MIN)) decisao = 'tarde_demais'
     else {
@@ -141,11 +143,12 @@ export async function executarRetentativas(args: {
   allTerminal?: boolean
   deps: DepsDaRetentativa
   maxPerRound?: number
+  regra?: { maximo: number; confirmadaBasta: true } | null
 }): Promise<{ reenviadas: number; segurar: boolean; plano: PlanoDaCena[]; resultados: Array<{ index: number; desfecho: string }> }> {
   const plano = planejarRetentativas(args)
   const resultados: Array<{ index: number; desfecho: string }> = []
   const base = (p: PlanoDaCena) => ({ scene_index: p.falha.index, old_request_id: p.falha.requestId, model: p.falha.model,
-    provider_http_status: p.falha.http, signal: sinal(p.falha), classe: p.classe, attempt: p.tentativa, max_attempts: RETENTAR_CENA_MAX })
+    provider_http_status: p.falha.http, signal: sinal(p.falha), classe: p.classe, attempt: p.tentativa, max_attempts: args.regra?.maximo ?? RETENTAR_CENA_MAX })
   for (const p of plano) {
     if (p.decisao === 'retentar' || p.decisao === 'esperar') continue
     await args.deps.marcar('decisao', p, { ...base(p), fase: 'decisao', decisao: p.decisao })
