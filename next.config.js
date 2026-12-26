@@ -106,8 +106,14 @@ const VS_SHORT_BUYER_REDIRECTS = [
   { source: '/vs/higgsfield', destination: '/kineo-vs-higgsfield', permanent: true },
 ]
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a hora em que esta versão do site foi montada, em milissegundos. Carimbada uma vez só: os processos que o `next build` abre leem este arquivo
+// de novo e herdam a mesma. `env` grava o valor no código do servidor e no do navegador, então ele não muda em processo novo. É por ela que a conta de créditos nova entra no ar
+// com a publicação feita depois da virada, inteira, e não pelo relógio de cada processo (regraDeQuemChega, em lib/credits/regraDoCredito2701.ts).
+process.env.KINEO_MONTADA_EM_MS ??= String(Date.now())
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { KINEO_MONTADA_EM_MS: process.env.KINEO_MONTADA_EM_MS },
   experimental: {
     // REDE-DE-JANEIRO-2512 — no Next 14 o instrumentation.ts só roda com esta chave. Ele existe desde 03/09 e, sem ela, nunca tinha rodado.
     instrumentationHook: true,
