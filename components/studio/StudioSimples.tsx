@@ -45,7 +45,7 @@ import FilmVoicePicker from './FilmVoicePicker'
 import { characterVoiceAvailable, drawnFilm2412 } from '@/lib/cinematic/characterVoiceAvailable'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
-import { esquecerParte2, guardarParte2, parte2Guardada } from '@/lib/create/parte2DoRoteiro'
+import { esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
@@ -391,15 +391,15 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
-    const segunda = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim()
-      ? parte2Guardada(actor) : null
+    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim()
+    const parte2 = caixaVazia ? parte2Guardada(actor) : null, segunda = parte2 ?? (caixaVazia ? textoInteiroGuardado(actor) : null)
     if (segunda) {
       homeIdeaActor.current = actor
       touched.current = true
       setEscolhido(segunda.engine === 'hollywood' ? 'hollywood' : 'seedance')
       setTexto(segunda.text); setFormato(segunda.aspect); setDuracao(segunda.duration); setLingua(segunda.language); setPalavraPorPalavra(true)
       if (showFilmStyle && segunda.look) setStyleChoice({ initial: segunda.look, chosen: segunda.look, changed: false })
-      setDica(roteiroCopy('pronta'))
+      setDica(roteiroCopy(parte2 ? 'pronta' : 'inteiro'))
       return
     }
     if (!saved) {
@@ -610,7 +610,6 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (palavraPorPalavra && effectiveVoice !== 'characters') {
       const limiteDoTexto = medirRoteiro({ texto: idea, motor, duracao, lingua, opcoes: opcoesDuracao, extra: s => paths.length ? estrelaSobretaxa(motor, s) : sobretaxaHd1080_2412(creditCostForDuration('cinematic_ai', true, s), s, hd1080LigadoEm(s)) })
       if (limiteDoTexto) { setAviso(null); setLongo({ limite: limiteDoTexto, paths, atual: selectionIsCurrent }); return }
-      esquecerParte2(actor, idea)
     }
     if (firstFilmFree) {
       if (verifyingOffer.current) return

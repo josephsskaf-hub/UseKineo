@@ -21,7 +21,7 @@ const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 
 const deps = {
   '@/lib/contadorVoz': mod('lib/contadorVoz.ts'), '@/lib/durationFollowsScript': mod('lib/durationFollowsScript.ts'),
-  '@/lib/narrationFit': mod('lib/narrationFit.ts'),
+  '@/lib/narrationFit': mod('lib/narrationFit.ts'), '@/lib/scriptParser': mod('lib/scriptParser.ts'), '@/lib/create/falaDoFilmeGratis': mod('lib/create/falaDoFilmeGratis.ts'), '@/lib/create/vozDeVerdade2512': mod('lib/create/vozDeVerdade2512.ts'),
 }
 const CV = deps['@/lib/contadorVoz'], DFS = deps['@/lib/durationFollowsScript']
 function carrega(src) {
@@ -119,7 +119,7 @@ checa('B a rota usa a frase nova e só sugere duração que cabe', rota.includes
   const draft = { text: 'The second half. It ends here.', engine: 'seedance', duration: 60, aspect: '9:16', language: 'auto', verbatim: true, dialogue: null }
   checa('C sem conta, não guarda (e a tela não corta o texto)', P.guardarParte2(null, 'Part one.', draft) === false)
   checa('C guarda e devolve à mesma conta', P.guardarParte2('a', 'Part one.', draft) && P.parte2Guardada('a')?.text === draft.text && P.parte2Guardada('b') === null)
-  checa('C só acompanha o filme da parte 1', P.parte2DoFilme('a', 'Part one.\n\n[camera: slow]')?.text === draft.text && P.parte2DoFilme('a', 'Another film.') === null && P.parte2DoFilme('a', undefined) === null)
+  checa('C só acompanha o filme da parte 1', P.parte2DoFilme('a', 'Part one.\n\n[camera: fast FPV drone fly-through shot]')?.text === draft.text && P.parte2DoFilme('a', 'Another film.') === null && P.parte2DoFilme('a', undefined) === null)
   P.esquecerParte2('a', 'Another film.'); checa('C outro texto não apaga', P.parte2Guardada('a') !== null)
   const agora = Date.now; Date.now = () => agora() + 8 * 24 * 3600_000; checa('C vence em 7 dias', P.parte2Guardada('a') === null); Date.now = agora
   P.esquecerParte2('a', draft.text); checa('C gerar a parte 2 a consome', P.parte2Guardada('a') === null)
@@ -186,17 +186,17 @@ checa('D textos nas línguas da tela, com os mesmos números', mod('lib/ui/inter
 checa('D nenhum preço digitado', !/\d+\s*(credits|créditos|Credits|crédits|crediti)/.test(JSON.stringify(textos)))
 
 // E
-const mutante = (n, de, para) => {
-  if (!fonte.includes(de)) return falhas.push('E mutante sem alvo: ' + n)
-  let r; try { r = provas(carrega(fonte.replaceAll(de, para))) } catch { r = [['', false]] }
+const mutante = (n, de, para, de2 = '', para2 = '') => {
+  if (!fonte.includes(de) || !fonte.includes(de2)) return falhas.push('E mutante sem alvo: ' + n)
+  let r; try { r = provas(carrega((de2 ? fonte.replace(de2, () => para2) : fonte).replaceAll(de, para))) } catch { r = [['', false]] }
   checa('E pega: ' + n, r.some(([, v]) => !v))
 }
 mutante('diz que o saldo cobre quando não cobre', "pagas.length && d === pagas[pagas.length - 1] ? 'saldo' : null", "'saldo'")
 mutante('ignora o saldo', 'p.saldo === null || p.custo(d) <= p.saldo', 'true')
 mutante('corta em qualquer lugar', 'return [frases, ', 'return [')
-mutante('perde a parte 2', 'parte2 = texto.slice(i).trimStart()', 'parte2 = texto.slice(i + 9).trimStart()')
+mutante('perde a parte 2', 'resto = texto.slice(i).trimStart()', 'resto = texto.slice(i + 9).trimStart()')
 mutante('ignora a pontuação do árabe e do urdu', '؟۔', '')
-mutante('corta no meio da indicação de cena', '.words !== palavras) return []', '.words < 0) return []')
+mutante('corta no meio da indicação de cena', ' !== falado) return []', ' < 0) return []', '=== falado ? resto :', '=== falado || resto ? resto :')
 mutante('abreviação vira fim de frase', '!ABREVIACAO.test(', '!/zzz/.test(')
 mutante('ignora a medida do servidor', 'doServidor > 0 ? doServidor / estimada : 1', '1')
 
