@@ -1,5 +1,6 @@
 'use client'
 
+import { OfertaBuscada } from '@/components/temporada/Oferta'
 import { useUiCopy, useInterfaceLanguage } from '@/components/InterfaceLanguage'
 
 // KINEO-DUELO-LIBRARY-0912 — Screening Room ("Luz de set") com estratégia do 2º vídeo no topo.
@@ -105,6 +106,7 @@ export default function LibraryCinema0912({
   ownerId,
   fullVersionFor = null,
   loadError = false,
+  temporada = false,
 }: {
   films: CinemaFilm[]
   ownerId?: string
@@ -112,6 +114,8 @@ export default function LibraryCinema0912({
   fullVersionFor?: string | null
   episode2: LibraryEpisode2Draft | null
   loadError?: boolean
+  /** TEMPORADA-2612 — a porta da Library está aberta para esta conta. */
+  temporada?: boolean
 }) {
   const t = useUiCopy()
   const tf = useFluxoCopy()
@@ -691,7 +695,7 @@ export default function LibraryCinema0912({
         </section>
       )}
 
-      {!loadError && !aberta && filmeCompleto}
+      {!loadError && !aberta && (temporada && own && ownerId && films.length > 0 ? <OfertaBuscada conta={ownerId} lugar="library" senao={filmeCompleto} /> : filmeCompleto)}
 
       {!loadError && films.length === 1 && convite}
 

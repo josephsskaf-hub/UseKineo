@@ -12,6 +12,7 @@ import MrrReactivationReturn from '@/components/growth/MrrReactivationReturn'
 import LibraryCinema0912 from '@/components/library/LibraryCinema0912'
 import { libraryCinema0912Ativo } from '@/lib/library/libraryCinema0912'
 import { loadLibraryCinemaData } from '@/lib/library/libraryEpisode2Server'
+import { portaAberta2612 } from '@/lib/temporada2612/portas'
 
 export const metadata = { title: 'Library — Kineo' }
 
@@ -30,6 +31,7 @@ export default async function LibraryPage() {
             episode2={cinema.episode2}
             fullVersionFor={cinema.fullVersionFor}
             loadError={cinema.loadError}
+            temporada={portaAberta2612('library', user.email)}
           />
           <RecreateShelf naLibrary />
         </>

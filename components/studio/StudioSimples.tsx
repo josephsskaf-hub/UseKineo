@@ -48,6 +48,7 @@ import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo
 import { esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
 import { PROXIMO_EVENTOS, PROXIMO_NA_CAIXA_2612, aindaEhOProximo, guardarProximoDaAba, lerProximo, marcarProximoPedido, proximoDaAba, proximoPedidoHaPouco, type ProximoNaCaixa } from '@/lib/create/proximoNaCaixa2612' // EPISODIO-NA-CAIXA-2612
+import { lerOferta, type Oferta } from '@/lib/temporada2612/portas'
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
@@ -152,7 +153,7 @@ export interface CaixaNaMoldura {
   origem?: OrigemDoFilme
   anterior?: { titulo: string; video: string; poster: string | null } | null
   /** EPISODIO-NA-CAIXA-2612 — a caixa abriu com o próximo episódio que já estava escrito. `intacto` = sem mudança da pessoa. */
-  proximo?: { serie: string; numero: number | null; intacto: boolean; limpar: () => void; verTemporada?: () => void }
+  proximo?: { serie: string; numero: number | null; intacto: boolean; limpar: () => void; temporada?: { conta: string; oferta: Oferta } }
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -750,13 +751,6 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
   }
 
-  // TEMPORADA-DA-HISTORIA-2612 (desligada) — a história da caixa vira a ideia da temporada, se a pessoa não tem outra começada.
-  async function verTemporada(conta: string, p: ProximoNaCaixa) {
-    const [{ guardarRascunho, rascunhoGuardado }, { ESCOLHAS_PADRAO, IDEIA_MAX }] = await Promise.all([import('@/lib/temporada2612/rascunho'), import('@/lib/temporada2612/regras')])
-    if (!rascunhoGuardado(conta)) guardarRascunho(conta, { ideia: p.texto.slice(0, IDEIA_MAX), escolhas: ESCOLHAS_PADRAO, temporada: null, feitaCom: null })
-    router.push('/create/series')
-  }
-
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
   if (moldura) {
     const escrever = (v: string) => { if (!v.trim()) esquecerParte2(actor, texto); if (dica !== 'medir') setDica(null); typedInEditor.current = true; setTexto(v); setAviso(entry?.adjustment || null); if (v.trim()) registrar('mrr_idea_entered') } // o mesmo onChange da caixa abaixo
@@ -788,7 +782,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
       ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),
-      ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(proximo.temporada && actor ? { verTemporada: () => void verTemporada(actor, proximo) } : {}) } } : {}),
+      ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(actor && lerOferta(proximo.temporada) ? { temporada: { conta: actor, oferta: proximo.temporada! } } : {}) } } : {}),
       lingua, setLingua: l => { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
       palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
