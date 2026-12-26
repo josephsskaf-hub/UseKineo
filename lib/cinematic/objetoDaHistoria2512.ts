@@ -76,9 +76,10 @@ function mostra(texto: string, re: RegExp): boolean {
   return false
 }
 const inteira = (p: string) => new RegExp(`(?<![\\p{L}\\p{N}-])${escapa(p)}(?![\\p{L}\\p{N}-])`, 'iu')
-/** "a green glass bottle with a clear glass neck": o vidro da coisa já tem cor, e a parte do mesmo vidro não é transparente. Sai só a palavra. "A green metal lantern with clear glass panes" fica: ali o verde é do metal. */
+/** "a green glass bottle with a clear glass neck": o vidro da coisa já tem cor, e a parte do mesmo vidro (gargalo, corpo, base) não é transparente. Sai só a palavra. Peça de outro vidro (tampa, rolha) fica como foi descrita. "A green metal lantern with clear glass panes" fica: ali o verde é do metal. */
 const VIDRO_COM_COR = new RegExp(`^[^,]*?(?<![\\p{L}])(?:${CORES.join('|')}|amber)\\s+glass\\s+[\\p{L} ]*?\\s+with\\s`, 'iu')
-const umVidroSo = (v: string): string => (VIDRO_COM_COR.test(v) ? v.replace(/(?<![\p{L}-])(?:clear|transparent|colou?rless)\s+(?=glass(?![\p{L}-]))/giu, '') : v)
+const PARTE_DO_MESMO_VIDRO = /(?<![\p{L}-])(?:clear|transparent|colou?rless)\s+(?=glass\s+(?:[\p{L}-]+\s+)?(?:neck|body|shoulders?|base|bottom|rim|lip|mouth|collar|walls?|sides?)(?![\p{L}-]))/giu
+const umVidroSo = (v: string): string => (VIDRO_COM_COR.test(v) ? v.replace(PARTE_DO_MESMO_VIDRO, '') : v)
 /** A linha da ficha como vai para o pedido: sem "and no visible marks" (dizer o que não há chama o que não há), sem o estado que muda e com o tipo exato que a leitura deu à parte. */
 function visualPronto(look: unknown, tipo: string, nome: string): string {
   let v = limpa(look).replace(/[.\s]+$/, '').replace(/(?:,|\s+(?:and|with|but))\s+(?:with\s+)?no\s+[a-z][a-z ,-]*$/i, '')
