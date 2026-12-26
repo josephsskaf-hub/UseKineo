@@ -26,6 +26,8 @@ const CASOS = [
   ['en', 'She gave the key to the king and hid the crown from the king.', 'She gave the key to the king and hid the crown from', 'falta'], ['en', 'Nobody knew why the whole village went quiet every fort night.', 'Nobody knew why the whole village went quiet every fortnight', 'inteira'],
   ['en', 'Follow the light. A tired sailor rows past nine silent ships until dawn. Follow the light.', 'Follow the light A tired sailor rows past nine silent ships until dawn', 'falta'],
   ['en', 'Come home before the snow and stay close to your family! ❤️', 'Come home before the snow and stay close to your family', 'inteira'],
+  ['en', 'The captain kept the map and never told us where it is hidden now.', 'The captain kept the map and never told us what they know', 'falta'],
+  ['pl', 'Stary rybak znalazł w sieci skrzynię, a w niej było 100 000 dolarów.', 'Stary rybak znalazł w sieci skrzynię a w niej było sto tysięcy dolarów', 'inteira'],
   ['en', 'A short one here.', 'A short one', 'sem_prova'], ['en', 'The dog waits by the door until the lights go out.', '', 'sem_prova'], ['hi', 'एक छोटी लोमड़ी जमी हुई झील को पार करती है और घर पहुँचती है।', 'ek chhoti lomdi jami hui jheel ko paar karti hai', 'sem_prova'],
 ]
 async function provar(m) {
@@ -55,7 +57,7 @@ async function provar(m) {
 }
 await provar()
 const MUTANTES = [
-  muda(MOD, "FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'public'", "FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'off'"), muda(MOD, 'PEQUENOS[w] ?? w', 'w'), muda(MOD, 'filter((w) => /[\\p{L}\\p{N}]/u.test(w))', 'filter(Boolean)'), muda(MOD, 'ultima: lugar[n] >= 0 &&', 'ultima: lugar.some((k) => k >= 0) &&'), muda(MOD, ' && !(n > 0 && lugar[n - 1] > lugar[n])', ''), muda(MOD, ' && parecidas(v + w, cauda[k]) > parecidas(v, cauda[k])', ''), muda(MOD, 'if (parecidas(w, cauda[k]) >= 0.6', 'if (parecidas(w, cauda[k]) >= 0.95'), muda(MOD, ' || (k > 0 && parecidas(w, cauda[k - 1] + cauda[k]) >= 0.6)', ''), muda(MOD, '.slice(-(ULTIMAS_PALAVRAS_2612 + 4))', ''),
+  muda(MOD, "FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'public'", "FIM_DA_VOZ_2612: ModoFimDaVoz2612 = 'off'"), muda(MOD, 'PEQUENOS[w] ?? w', 'w'), muda(MOD, 'filter((w) => /[\\p{L}\\p{N}]/u.test(w))', 'filter(Boolean)'), muda(MOD, ' && !(n > 0 && lugar[n - 1] > lugar[n])', ''), muda(MOD, ' && lugar.filter((k) => k >= 0).length * 2 > n - numeros', ''), muda(MOD, '* 2 > n - numeros', '* 2 > n'), muda(MOD, ' && parecidas(v + w, cauda[k]) > parecidas(v, cauda[k])', ''), muda(MOD, 'if (parecidas(w, cauda[k]) >= 0.6', 'if (parecidas(w, cauda[k]) >= 0.95'), muda(MOD, ' || (k > 0 && parecidas(w, cauda[k - 1] + cauda[k]) >= 0.6)', ''), muda(MOD, '.slice(-(ULTIMAS_PALAVRAS_2612 + 4))', ''),
   muda(MOD, 't.segundos <= p.segundos * 1.2', 'true'), muda(MOD, "const serve = depois.estado === 'inteira' &&", 'const serve ='), muda(MOD, "t.segundos <= p.segundos * 1.2 && notaDaVoz2212(p.roteiro, t.palavras, p.lingua).estado !== 'embolada'", 't.segundos <= p.segundos * 1.2'), muda(MOD, "if (!(espera > 5_000)) return fica", ''), muda(MOD, " || notaDaVoz2212(p.roteiro, p.palavras, p.lingua).estado === 'embolada') return fica", ') return fica'), muda(MOD, ' || escritaDivergente([...lista], texto)', ''),
   muda(ROTA, '          realAudioDuration = fim2612.trocar.segundos\n', ''), muda(ROTA, '          whisperWords = fim2612.trocar.palavras\n', ''), muda(ROTA, 'generoDoNarrador, { novaTomada: true }); return { audio, segundos', 'generoDoNarrador, {}); return { audio, segundos'),
 ]
