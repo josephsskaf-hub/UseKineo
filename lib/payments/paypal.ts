@@ -1,6 +1,6 @@
 import {
   paypalFetch, grantPackCredits, activateSubscription,
-  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalQuotaFor,
+  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalQuotaFor, readPaypalCustomId,
 } from '../paypal'
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
@@ -73,7 +73,7 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
     }
     throw paymentError('paypal_subscription_not_active')
   }
-  const userId = String(sub.custom_id ?? '')
+  const { userId, aberta } = readPaypalCustomId(sub.custom_id) // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta e a regra com que o caixa abriu
   if (!userId) throw paymentError('paypal_subscription_user_missing')
   const mapped = await tierFromPlanId(db, String(sub.plan_id ?? ''))
   if (!mapped || !(mapped.tier in PAYPAL_PLAN_CREDITS)) throw paymentError('paypal_plan_unmapped')
@@ -82,14 +82,14 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   if (profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
   return fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId,
     metadata: { tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
-      amount_total: valorPagoUsdMinor, credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor), // KINEO-CREDITO-POR-SEGUNDO-2612
+      amount_total: valorPagoUsdMinor, credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, profile.paypal_subscription_id === subId ? undefined : aberta), // KINEO-CREDITO-POR-SEGUNDO-2612
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
     grant: async () => {
       // Cancellation may have arrived while resolving the profile/plan.
       try {
         if (await paymentWasReversed(db, 'paypal', `subscription:${subId}`)) throw paymentError('paypal_subscription_reversed')
       } catch { throw new GrantNotAppliedError('paypal_subscription_pregrant_check_failed') }
-      await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor)
+      await activateSubscription(db, userId, mapped.tier, subId, valorPagoUsdMinor, aberta)
     },
     recordOrder: () => recordAlternativeOrder(db, 'paypal_events', { id: paymentId, type: 'sub_sale' }),
   })

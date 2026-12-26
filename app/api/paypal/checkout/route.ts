@@ -12,7 +12,9 @@ import {
   paypalFetch,
   ensurePlan,
   PAYPAL_PACK,
+  paypalCustomId, // KINEO-CREDITO-POR-SEGUNDO-2612
 } from '@/lib/paypal'
+import { regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import {
   paypalCheckoutLoginPath,
@@ -94,7 +96,7 @@ export async function GET(req: NextRequest) {
       method: 'POST',
       body: JSON.stringify({
         plan_id: planId,
-        custom_id: user.id,
+        custom_id: paypalCustomId(user.id, regraDeQuemChega(Date.now())), // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja na assinatura, como na Stripe
         subscriber: user.email ? { email_address: user.email } : undefined,
         application_context: {
           brand_name: 'Kineo',

@@ -41,9 +41,11 @@ export interface AppleDeps {
   event(name: AppleEventName, userId: string | null, key: string, metadata: Record<string, unknown>): Promise<void>
   /** Contas de teste em que o Sandbox concede. */
   sandboxUsers: ReadonlySet<string>
-  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a cota do plano pela regra que a conta já tem. Lança se não der para ler: a Apple ou o app reenvia. */
-  creditsFor(userId: string, product: AppleProduct): Promise<number>
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a cota do plano para esta transação. Compra nova entra na regra de quem chega, com o saldo da conta convertido antes; renovação
+   *  segue a regra que a conta já tem. Lança se não der para ler: a Apple ou o app reenvia. */
+  creditsFor(userId: string, product: AppleProduct, transaction: AppleCreditTransaction): Promise<number>
 }
+export type AppleCreditTransaction = { environment: AppleEnvironment; transactionId: string; originalId: string; reason: 'PURCHASE' | 'RENEWAL'; started: string; expires: string }
 
 export type AppleReply = { status: number; body: Record<string, unknown> }
 
@@ -153,7 +155,7 @@ async function grant(p: Purchase, deps: AppleDeps): Promise<Outcome> {
   const r = await deps.rpc('apple_apply_transaction', {
     p_user: p.userId, p_environment: p.environment, p_transaction_id: p.transactionId, p_original_id: p.originalId,
     p_product_id: p.product.productId, p_plan: p.product.tier, p_yearly: p.product.yearly, p_reason: p.reason,
-    p_credits: await deps.creditsFor(p.userId, p.product), p_started: p.started, p_expires: p.expires, p_signed: p.signed,
+    p_credits: await deps.creditsFor(p.userId, p.product, p), p_started: p.started, p_expires: p.expires, p_signed: p.signed,
   })
   const state = String(r.state ?? '')
   if (state === 'orphan') {
