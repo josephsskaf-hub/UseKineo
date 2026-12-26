@@ -17,6 +17,8 @@
 // Módulo PURO (sem banco, sem rede): o guardião o executa isolado.
 
 import { duracaoUtilFilmagemOmni0612 } from '@/lib/cinematic/omniMultiBlocoFim0612'
+import { cortesDeMenorErro2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-LONGO-2612
+import { CORTE_NA_FALA_LONGO_2612_VERSAO, instantesDasPalavras2612, type VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 
 export type ModoFalaXImagem0912 = 'off' | 'internal' | 'public'
 /** 'off' = o planejador de antes, byte a byte · 'internal' = só a conta da casa exata · 'public' = todos (decisão da CEO). */
@@ -32,6 +34,8 @@ export const FALA_X_IMAGEM_PAUSA_FRASE_PAL = 1
 /** Mesmos números da montagem (lib/compose CLIP_TRIM_START e CLIP_GAP_OVERLAP; lib/cinematic/omniMultiBlocoFim0612). */
 export const FALA_X_IMAGEM_TRIM_S = 0.1
 export const FALA_X_IMAGEM_OVERLAP_S = 0.06
+/** CORTE-NA-FALA-LONGO-2612 — com a voz medida, a frase que soa pelo menos isto num bloco ganha plano nele: nenhuma imagem fica mais de 1 s longe da voz na virada. */
+export const FALA_X_IMAGEM_ENCOSTA_S_2612 = 1
 
 export function falaXImagemLigada0912(modo: ModoFalaXImagem0912 = FALA_X_IMAGEM_BLOCOS_0912, casaExata = false): boolean {
   return modo === 'public' || (modo === 'internal' && casaExata === true)
@@ -59,6 +63,8 @@ export interface PlanoFalado0912 extends FraseDaCena0912 {
   /** instante estimado (relógio do filme) em que a fala da frase começa e termina — rastro para o guardião e a CEO */
   falaInicio: number
   falaFim: number
+  /** CORTE-NA-FALA-LONGO-2612 — só com a voz medida: qual frase (ou parte) da cena é esta */
+  ordem?: number
 }
 
 export interface BlocoFalado0912 {
@@ -92,12 +98,14 @@ export function planejarFalaPorBloco0912(args: {
   narracaoCompleta: string
   duracoes: readonly number[]
   palavrasPorSegundo: number | null | undefined
-  frasesDaCena: (voiceover: string) => string[]
+  frasesDaCena: (voiceover: string, cena: number) => string[]
   trim?: number
   overlap?: number
+  /** CORTE-NA-FALA-LONGO-2612 — a voz gravada antes do vídeo: os instantes são os dela, e a régua não entra. Ausente = como antes. */
+  voz?: VozMedidaDoLongo2612 | null
 }): PlanoDaFala0912 | null {
-  const pps = args.palavrasPorSegundo
-  if (typeof pps !== 'number' || !Number.isFinite(pps) || pps < 1 || pps > 6) return null
+  const regua = args.palavrasPorSegundo
+  if (!args.voz && (typeof regua !== 'number' || !Number.isFinite(regua) || regua < 1 || regua > 6)) return null
   const duracoes = args.duracoes
   if (!Array.isArray(duracoes) || duracoes.length < 2) return null
   const trim = args.trim ?? FALA_X_IMAGEM_TRIM_S
@@ -107,23 +115,26 @@ export function planejarFalaPorBloco0912(args: {
   if (N === 0) return null
 
   // 1. Frases com o intervalo de palavras [a, b) na narração; as falas das cenas têm de cobrir a narração palavra por palavra.
-  const frases: Array<FraseDaCena0912 & { a: number; b: number }> = []
+  const frases: Array<FraseDaCena0912 & { a: number; b: number; ordem?: number }> = []
   let cursor = 0
   for (let c = 0; c < args.cenas.length; c++) {
     const vo = limpa(args.cenas[c]?.voiceover)
     if (!vo) return null
-    const fs = args.frasesDaCena(vo).map(limpa).filter(Boolean)
+    const fs = args.frasesDaCena(vo, c).map(limpa).filter(Boolean)
     if (fs.length === 0 || fs.join(' ') !== vo) return null
-    for (const f of fs) {
+    for (const [ordem, f] of fs.entries()) {
       const n = palavrasDe(f).length
       if (narr.slice(cursor, cursor + n).join(' ') !== f) return null
-      frases.push({ cena: c, frase: f, frasesNaCena: fs.length, a: cursor, b: cursor + n })
+      frases.push({ cena: c, frase: f, frasesNaCena: fs.length, a: cursor, b: cursor + n, ...(args.voz ? { ordem } : {}) })
       cursor += n
     }
   }
   if (cursor !== N) return null
 
   // 2. Instante de cada palavra: palavras + pausa de fim de frase, no total da régua (N / pps).
+  const medidos = args.voz ? instantesDasPalavras2612(frases.map((f) => f.frase), args.voz, duracoes) : null // CORTE-NA-FALA-LONGO-2612
+  if (args.voz && (!medidos || medidos.palavras.length !== N)) return null // a voz e o texto não batem: quem chamou segue como antes
+  const pps = medidos ? N / medidos.fim : (regua as number)
   const P = FALA_X_IMAGEM_PAUSA_FRASE_PAL
   const unidadesTotais = N + P * (frases.length - 1)
   const falaTotal = N / pps
@@ -132,7 +143,7 @@ export function planejarFalaPorBloco0912(args: {
   const fimDeFraseAntes = new Array<number>(N + 1).fill(0)
   for (const f of frases) if (f.b < N) fimDeFraseAntes[f.b] += 1
   for (let i = 1; i <= N; i++) fimDeFraseAntes[i] += fimDeFraseAntes[i - 1]
-  const T = (i: number) => (i + P * fimDeFraseAntes[Math.min(N, Math.max(0, i))]) * segPorUnidade
+  const T = (i: number) => (medidos ? medidos.palavras[i] ?? medidos.fim : (i + P * fimDeFraseAntes[Math.min(N, Math.max(0, i))]) * segPorUnidade)
 
   // 3. A janela de cada bloco na montagem (o teto de cada clipe: duração − trim − sobreposição).
   const janelas: Array<{ ini: number; fim: number }> = []
@@ -184,8 +195,10 @@ export function planejarFalaPorBloco0912(args: {
       // pedaço curto demais para virar plano: fica com o vizinho (frase cortada no fim do bloco anterior ou começando no fim deste)
       const emCasa = casaDaFrase[k].bloco === b && ov >= FALA_X_IMAGEM_PLANO_MIN_S / 2
       // a continuação de uma frase que já está na tela segue nela no começo do bloco (até 1,5 s de fala já basta)
+      // CORTE-NA-FALA-LONGO-2612 — com a voz medida a frase tem plano no bloco onde mais soa, por curta que seja, e no outro quando soa 1 s ou mais nele
+      if (medidos) { if (ov < FALA_X_IMAGEM_ENCOSTA_S_2612 && casaDaFrase[k].bloco !== b) continue } else
       if (ov < FALA_X_IMAGEM_PLANO_MIN_S && !emCasa && !(continuacao && ov >= 1.5)) continue
-      pecas.push({ k, cena: f.cena, frase: f.frase, frasesNaCena: f.frasesNaCena, continuacao, start: 0, end: 0, falaInicio: r3(fIni), falaFim: r3(fFim), ini: Math.max(0, fIni - jIni) + trim })
+      pecas.push({ k, cena: f.cena, frase: f.frase, frasesNaCena: f.frasesNaCena, continuacao, start: 0, end: 0, falaInicio: r3(fIni), falaFim: r3(fFim), ...(medidos ? { ordem: f.ordem } : {}), ini: Math.max(0, fIni - jIni) + trim })
     }
     if (pecas.length === 0) {
       // janela inteira dentro de uma frase só que não chegou a 2 s em nenhum lado: a frase de maior presença
@@ -199,12 +212,12 @@ export function planejarFalaPorBloco0912(args: {
       }
       if (melhor < 0) return null
       const f = frases[melhor]
-      pecas = [{ k: melhor, cena: f.cena, frase: f.frase, frasesNaCena: f.frasesNaCena, continuacao: T(f.a) < jIni - 1e-6 && mostradasNoAnterior.has(melhor), start: 0, end: 0, falaInicio: r3(T(f.a)), falaFim: r3(melhor + 1 < frases.length ? T(frases[melhor + 1].a) : falaTotal), ini: 0 }]
+      pecas = [{ k: melhor, cena: f.cena, frase: f.frase, frasesNaCena: f.frasesNaCena, continuacao: T(f.a) < jIni - 1e-6 && mostradasNoAnterior.has(melhor), start: 0, end: 0, falaInicio: r3(T(f.a)), falaFim: r3(melhor + 1 < frases.length ? T(frases[melhor + 1].a) : falaTotal), ...(medidos ? { ordem: f.ordem } : {}), ini: 0 }]
     }
     // teto de planos: sai o mais curto (o tempo dele vai para o anterior); o 1º nunca sai
     const duracaoDoBloco = duracoes[b]
     const tamanho = (lista: Peca[], i: number) => (i + 1 < lista.length ? lista[i + 1].ini : duracaoDoBloco) - lista[i].ini
-    while (pecas.length > FALA_X_IMAGEM_MAX_PLANOS) {
+    while (pecas.length > FALA_X_IMAGEM_MAX_PLANOS || (medidos && pecas.length > 1 && pecas.length * FALA_X_IMAGEM_PLANO_MIN_S > duracaoDoBloco)) {
       let menor = 1
       for (let i = 2; i < pecas.length; i++) if (tamanho(pecas, i) < tamanho(pecas, menor)) menor = i
       pecas.splice(menor, 1)
@@ -214,6 +227,9 @@ export function planejarFalaPorBloco0912(args: {
     const cortes = pecas.map((p) => Math.round(p.ini))
     for (let i = 1; i < cortes.length; i++) cortes[i] = Math.max(cortes[i], cortes[i - 1] + FALA_X_IMAGEM_PLANO_MIN_S)
     for (let i = cortes.length - 1; i >= 1; i--) cortes[i] = Math.min(cortes[i], (i + 1 < cortes.length ? cortes[i + 1] : duracaoDoBloco) - FALA_X_IMAGEM_PLANO_MIN_S)
+    // CORTE-NA-FALA-LONGO-2612 — com a voz medida valem os cortes de menor erro: o piso de 2 s em fila empurrava as frases curtas para depois da fala
+    const daVoz = medidos ? cortesDeMenorErro2612(pecas.map((p) => p.ini), duracaoDoBloco, FALA_X_IMAGEM_PLANO_MIN_S) : null
+    if (daVoz) cortes.splice(0, cortes.length, ...daVoz)
     const planos: PlanoFalado0912[] = []
     const mostradasAgora = new Set<number>()
     for (let i = 0; i < pecas.length; i++) {
@@ -233,5 +249,5 @@ export function planejarFalaPorBloco0912(args: {
     }
     blocos.push({ indice: b, duracao: duracaoDoBloco, janelaInicio: jIni, janelaFim: r3(janelas[b].fim), narracao, planos })
   }
-  return { versao: FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos }
+  return { versao: medidos ? CORTE_NA_FALA_LONGO_2612_VERSAO : FALA_X_IMAGEM_BLOCOS_0912_VERSAO, palavrasPorSegundo: medidos ? r3(pps) : pps, falaTotalSegundos: r3(falaTotal), imagemSegundos: r3(g), blocos }
 }

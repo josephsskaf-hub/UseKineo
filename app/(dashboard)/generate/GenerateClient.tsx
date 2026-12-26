@@ -10935,6 +10935,7 @@ export default function GenerateClient({
         const cineBrollScenes = cineUsable ? cinePlan!.scenes.map((s, sceneIdx) => ({ sceneNumber: s.sceneNumber, brollPrompt: s.brollPrompt, shotType: s.shotType, negativePrompt: s.negativePrompt, ...(cineFootage[sceneIdx] ? { userFootageUrl: cineFootage[sceneIdx].url } : {}) })) : undefined
         const cinematicPayload = {
           ...(!myVoiceUrl && useClonedVoice ? { use_cloned_voice: true } : {}),
+          ...(myVoiceUrl ? { own_voiceover: true } : {}), // CORTE-NA-FALA-LONGO-2612 — the uploaded recording narrates this film, so its cuts are never timed to our narrator
           ...(filmLook ? { look: filmLook } : {}),
           ...(filmLook && publicLookEntry ? { look_source: 'create_film' } : {}),
           ...(searchParams && filmeDeOrigemDoLink(searchParams) ? { series_text_parent: filmeDeOrigemDoLink(searchParams) } : {}),

@@ -1,0 +1,256 @@
+// CORTE-NA-FALA-LONGO-2612 — no filme em blocos (17 a 60 s) cada plano começa quando a voz começa a frase dele. Guardião sem rede e sem custo; as histórias são nossas.
+// Trava: (a) o piloto de 26/12: a última cena entrava 2,5 s depois da fala; com a voz medida, nenhum plano passa de 1 s; (b) seis línguas e quatro durações, no filme montado pelas funções reais do lib/compose;
+// (c) sem voz, texto que não casa, tempo quebrado ou chave desligada = os blocos de antes, letra por letra, na casa e no cliente; (d) blocos, segundos, custo e narração iguais, 2 s por plano, 5 por bloco;
+// (e) roteiro marcado fica fora; com a chave dele ligada, os mesmos planos do autor na mesma ordem, só o segundo muda; (f) o plano que continua no bloco seguinte guarda a ação inteira, o vínculo e a boca fechada;
+// (g) a voz: uma gravação só, prazo próprio, nunca lança, só a chave principal, e no inglês já sai no ritmo final; (h) a montagem calcula a mesma chave com o que foi assinado, e não refaz a voz; (i) a rota.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const BLOCO = 'lib/cinematic/omniMultiBloco0612.ts', PLANO = 'lib/cinematic/falaXImagemBlocos0912.ts', LONGO = 'lib/cinematic/corteNaFalaLongo2612.ts', VOZ = 'lib/vozDoFilmeLongo2612.ts', DESP = 'lib/cinematic/omniMultiBlocoDespacho0612.ts', ENSAIO = 'lib/cinematic/omniMultiBlocoRota0612.ts'
+const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTAGEM = 'app/api/compose/route.ts', TELA = 'app/(dashboard)/generate/GenerateClient.tsx'
+const lf = t => t.replace(/\r\n/g, '\n'), le = arq => lf(readFileSync(arq, 'utf8'))
+const mundo = (mocks, mudar) => createOfflineLoader({ mocks: { '@fal-ai/client': { fal: {} }, ...mocks }, globals: { setTimeout, clearTimeout }, source: (rel, t) => (mudar[rel] ? mudar[rel](lf(t)) : t) })
+// a montagem de verdade e tudo o que esta peça só usa: carregado uma vez; cada contraprova recarrega só os seis arquivos da peça
+const real = mundo({}, {}), PECA = [BLOCO, PLANO, LONGO, VOZ, DESP, ENSAIO], prontos = {}
+for (const arq of PECA) for (const [, s] of le(arq).matchAll(/ from '((?:@\/|\.)[^']+)'/g)) { const alvo = (s.startsWith('.') ? path.posix.join(path.posix.dirname(arq), s) : s.slice(2)) + '.ts'; if (!PECA.includes(alvo)) prontos[s] = real(alvo) }
+const carrega = (mudar = {}) => mundo(prontos, mudar)
+const troca = (de, para) => t => { if (t.split(de).length !== 2) throw new Error('mutante sem alvo: ' + de.slice(0, 70)); return t.replace(de, () => para) }
+const LIGA_MARCADO = t => t.replace(/(CORTE_NA_FALA_ROTEIRO_MARCADO_2612: 'off' \| 'public' = )'(?:off|public)'/, "$1'public'") // vale com a chave em qualquer posição
+const limpa = s => String(s ?? '').replace(/\s+/g, ' ').trim(), igual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+// a voz de mentira: cada frase começa num segundo; dentro dela as palavras andam num passo próprio e a pausa fica no fim
+const fala = (frases, inicios, fim) => frases.flatMap((f, k) => { const p = f.split(/\s+/).filter(Boolean), passo = Math.min(0.42, ((inicios[k + 1] ?? fim) - inicios[k]) * 0.8 / p.length); return p.map((word, i) => ({ word, start: +(inicios[k] + i * passo).toFixed(2), end: +(inicios[k] + (i + 0.9) * passo).toFixed(2) })) })
+const vozParada = (palavras, segundos) => ({ segundos, palavras, naImagem: () => segundos })
+const cenaDe = (falas, i) => ({ prompt: `Photoreal film. Scene ${i + 1} of the invented story, seen from the side. Mouth closed, no speaking.`, voiceover: falas.join(' ') })
+const filmeDe = (seg, cenas, extra = {}) => ({ modo: 'public', casaExata: false, guias0812: true, manualShots: false, segundosAlvo: seg, aspecto: '9:16', cenas: cenas.map(cenaDe), narracaoCompleta: cenas.flat().join(' '), ...extra })
+
+// o piloto da casa de 26/12 (Letters from the Deep): os começos são os do filme entregue, 29,09 s de voz; a gravação tinha 26,8 s
+const CARTA = [['1931. Every morning, the sea brings Marin a letter from a captain who died before she was born.'], ['He describes her red scarf, her braid, the window where she sleeps.', 'She hides the bottles in the lighthouse, and lies to her father.'], ['Tonight, the storm throws one more onto the rocks.', 'Marin unrolls the page and touches the first word.', 'The ink is still wet.'], ['She runs to the window.', 'Far out on the black water, a light blinks. It spells her name.']]
+const CARTA_NO_FILME = [0, 7.29, 11.25, 14.9, 17.9, 21.4, 22.95, 24.6], GRAVADA = 26.8, NO_FILME = 29.09
+const CARTA_VOZ = fala(CARTA.flat(), CARTA_NO_FILME.map(t => t * GRAVADA / NO_FILME), GRAVADA)
+
+const HISTORIAS = {
+  portugues: [30, 'pt', [['O faroleiro subiu a escada antes da chuva.', 'Lá em cima a lâmpada estava apagada.'], ['Ele acendeu um fósforo e esperou.', 'Um navio respondeu com três luzes.'], ['Ninguém navegava ali fazia dez anos.', 'A luz chegou mais perto da pedra.'], ['No convés havia um menino com a mesma lanterna.', 'Ele levantou a mão e sorriu.']], [0, 3.1, 7.9, 10.4, 15.6, 18.2, 20.3, 26.4], 28.9],
+  espanhol: [35, 'es', [['La niña encontró una llave dorada bajo el puente.', 'La llave todavía estaba muy tibia.'], ['Caminó hasta la puerta que nadie abría.', 'Adentro alguien tocaba un piano muy despacio.'], ['La música se detuvo cuando ella entró.', 'Sobre la silla quedaba un abrigo mojado.'], ['El reloj marcaba la hora de mañana.', 'Entonces la llave empezó a cantar sola.']], [0, 5.6, 7.6, 13.9, 16.4, 21.2, 23.3, 29.7], 34],
+  arabe: [30, 'ar', [['وجدت الفتاة خريطة قديمة تحت حجر أبيض.'], ['سارت نحو الجبل وحدها قبل شروق الشمس.'], ['هناك كان الباب مفتوحا منذ زمن بعيد جدا.'], ['دخلت ورأت اسمها مكتوبا على الجدار الأخير.']], [0, 6.1, 9.4, 21.8], 29],
+  hindi: [30, 'hi', [['लड़की को पुराने पुल के नीचे एक नक्शा मिला।'], ['वह अकेली पहाड़ की ओर चल पड़ी थी।'], ['वहाँ एक दरवाज़ा सालों से खुला हुआ था।'], ['अंदर दीवार पर उसका अपना नाम लिखा था।']], [0, 9.2, 12.7, 17.6], 28.8],
+  polones: [45, 'pl', [['Zegar na wieży stanął dokładnie o północy.', 'Nikt w mieście nie słyszał kroków na schodach.'], ['Rano ktoś zostawił świeże ślady na śniegu.', 'Prowadziły tylko w jedną stronę do rzeki.'], ['Stary rybak znał te buty bardzo dobrze.', 'Należały do jego brata sprzed trzydziestu lat.'], ['Lód na rzece był gładki i czysty.', 'Pod lodem świeciło małe żółte światło.'], ['Rybak ukląkł i położył dłoń na lodzie.', 'Z drugiej strony ktoś zrobił to samo.']], [0, 3.4, 9.8, 12.6, 19.9, 22.8, 27.1, 30.2, 36.8, 39.9], 43.8],
+  ingles: [60, 'en', [['The last train leaves the station without a driver.', 'Only one passenger sits in the back.'], ['She counts the lights as they go out.', 'At the ninth light the train slows down.'], ['The doors open on a field of snow.', 'A man in a gray hat waits outside.'], ['He holds a ticket with her name.', 'The date on the ticket is tomorrow.'], ['She steps down and the train is gone.', 'The rails end right behind her heels.'], ['The man points at a small warm house.', 'Smoke rises, but there is no chimney.'], ['Inside, a table is set for two people.', 'Her own coat already hangs by the door.']], [0, 5.2, 8.1, 11.4, 19.6, 22.3, 25.2, 28.4, 36.9, 40.1, 42.6, 45.3, 52.2, 55.1], 58.4],
+}
+
+const M = { C: real('lib/compose.ts'), K: real('lib/cinematic/klingShots.ts'), F: real('lib/cinematic/omniMultiBlocoFim0612.ts'), E: real('lib/cinematic/omniFimAteAImagem1112.ts'), L: real('lib/cinematic/fimInteiroImagemLenta2412.ts') }
+const A = real('lib/audioNoCliqueServer.ts'), W = real('lib/vozDoFilmeCurto.ts'), R = real('lib/narration/elevenlabs.ts')
+/** O filme montado, pelas funções do lib/compose: em que segundo cada bloco entra com esta voz. */
+function montado(blocos, narracoes, narracao, palavras, voz) {
+  const nt = limpa(narracao).split(' '), wordStarts = M.K.kling25SceneWordStarts(narracao, narracoes)
+  let total = Math.ceil(voz * 10) / 10, clips = [...blocos], vel = 1
+  const lenta = M.L.imagemLentaParaOFim2412({ omniMultiBloco: true, vozSegundos: total, clipSeconds: clips })
+  if (lenta) { total = lenta.totalDuration; clips = [...lenta.clipSeconds]; vel = lenta.velocidade }
+  total = M.F.limitarFimOmniMultiBloco0612({ omniMultiBloco: true, totalDuration: total, clipSeconds: clips }).totalDuration
+  const anchors = M.C.clipSpeechAnchors({ narrationWords: nt, wordStarts, whisperWords: palavras, speechSeconds: Math.min(total, voz) })
+  const fim = M.E.esticarAteAImagemOmni1112({ omniMultiBloco: true, totalDuration: total, clipSeconds: clips, anchors, planejar: M.C.planCappedClipTimeline })
+  const tr = M.C.planCappedClipTimeline({ totalDuration: fim.esticou ? fim.totalDuration : total, clipSeconds: clips, beatTimes: [], anchors, trimStart: 0.1, overlap: 0.06, naoReciclar: true })
+  return { entra: blocos.map((_, b) => tr.find(t => t.clip === b)?.time ?? NaN), vel }
+}
+/** Quanto cada imagem se afasta da voz (s), plano a plano. `inicios` = o segundo de cada frase na voz que toca no filme. */
+function desvios(plano, frases, inicios, palavras, voz, narracao) {
+  const m = montado(plano.blocos.map(b => b.duration), plano.blocos.map(b => b.narracaoDoBloco), narracao, palavras, voz), porCena = new Map(), saida = []
+  plano.blocos.forEach((b, bi) => b.planosCurtos.forEach(p => { if (/^Continuation of the same moment/.test(p.prompt)) return; const k = porCena.get(p.cenaIndice) ?? 0; porCena.set(p.cenaIndice, k + 1); const i = frases.findIndex((f, n) => f.cena === p.cenaIndice && frases.slice(0, n).filter(x => x.cena === f.cena).length === k); if (i >= 0) saida.push(+((p.start === 0 ? m.entra[bi] : m.entra[bi] + (p.start - 0.1) / m.vel) - inicios[i]).toFixed(2)) }))
+  return saida
+}
+const pior = l => Math.max(...l.map(Math.abs))
+
+const frasesDe = cenas => cenas.flatMap((c, cena) => c.map(texto => ({ cena, texto })))
+const janelas = q => q.blocos.map(b => b.planosCurtos.map(x => x.start).join(' ')).join(' | ')
+const carta = filmeDe(30, CARTA), texto = carta.narracaoCompleta, noFilme = { segundos: GRAVADA, alvoSegundos: 30, lingua: 'en', velocidade: 1, persona: 1 }
+/** Todas as provas; nas contraprovas, `so` = o grupo do arquivo mexido, e para no primeiro erro. */
+async function problemas(mudar = {}, fontes = {}, so = null) {
+  const p = [], abre = carrega(mudar), pronto = {}, mod = arq => (pronto[arq] ??= abre(arq))
+  for (const [nome, faz] of [['blocos', provaDosBlocos], ['voz', provaDaVoz], ['rota', provaDaRota]]) if (!so || so === nome) await faz(p, mod, { mudar, fontes, basta: () => so !== null && p.length > 0 })
+  return p
+}
+
+async function provaDosBlocos(p, mod, { mudar, basta }) {
+  const B = mod(BLOCO), P = mod(PLANO), V = mod(VOZ), L = mod(LONGO)
+  // (a) o piloto: a gravação de 26,8 s vira 29,1 s na montagem, e os cortes são pedidos para essa
+  const vozCarta = { segundos: GRAVADA, palavras: CARTA_VOZ, naImagem: b => V.vozNaImagem2612(noFilme, b) }
+  if (V.ritmoNaMontagem2612(noFilme) !== 0.921 || Math.abs(V.vozNaImagem2612(noFilme, [15, 15]) - NO_FILME) > 0.05) p.push(`(a) ritmo ${V.ritmoNaMontagem2612(noFilme)}`)
+  const antes = B.montarBlocosOmni0612(carta), agora = B.montarBlocosOmni0612({ ...carta, vozMedida: vozCarta }), naVoz = fala(CARTA.flat(), CARTA_NO_FILME, NO_FILME)
+  const med = q => desvios(q, frasesDe(CARTA), CARTA_NO_FILME, naVoz, NO_FILME, carta.narracaoCompleta)
+  if (!agora.corteNaFala2612 || antes.corteNaFala2612 || pior(med(agora)) > 0.75) p.push(`(a) piloto: ${JSON.stringify(med(agora))} em ${janelas(agora)}`)
+  if (janelas(agora) !== '0 7 11 | 0 3 6 8 10') p.push(`(a) cortes do piloto: ${janelas(agora)}`)
+
+  if (basta()) return
+  // (b) + (d)
+  let errava = 0
+  for (const [nome, [seg, lingua, cenas, inicios, fim]] of Object.entries(HISTORIAS)) {
+    const palavras = fala(cenas.flat(), inicios, fim), f = filmeDe(seg, cenas), v = { segundos: fim, palavras, naImagem: b => V.vozNaImagem2612({ segundos: fim, alvoSegundos: seg, lingua, velocidade: 1, persona: 1 }, b) }
+    const hoje = B.montarBlocosOmni0612(f), novo = B.montarBlocosOmni0612({ ...f, vozMedida: v }), dv = desvios(novo, frasesDe(cenas), inicios, palavras, fim, f.narracaoCompleta)
+    if (!novo.corteNaFala2612) { p.push(`(b) ${nome}: a voz não montou os blocos`); continue }
+    if (dv.length !== cenas.flat().length || pior(dv) > 1) p.push(`(b) ${nome}: ${JSON.stringify(dv)} em ${janelas(novo)}`)
+    if (pior(desvios(hoje, frasesDe(cenas), inicios, palavras, fim, f.narracaoCompleta)) > 1.5) errava++
+    if (!igual(novo.blocos.map(b => b.duration), hoje.blocos.map(b => b.duration)) || !igual(novo.custo, hoje.custo) || novo.blocos.map(b => b.narracaoDoBloco).join(' ') !== limpa(f.narracaoCompleta)) p.push(`(d) ${nome}: duração, custo ou narração mudaram`)
+    for (const b of novo.blocos) if (b.planosCurtos.length > 5 || b.planosCurtos[0].start !== 0 || b.planosCurtos.at(-1).end !== b.duration || b.planosCurtos.some((x, i) => !Number.isInteger(x.start) || x.end - x.start < 2 || (i && x.start !== b.planosCurtos[i - 1].end))) p.push(`(d) ${nome}: ${JSON.stringify(b.planosCurtos.map(x => [x.start, x.end]))}`)
+  }
+  if (errava < 5) p.push(`(b) os blocos de antes já acertavam em ${6 - errava} histórias: o exemplo não prova nada`)
+  // voz maior que a imagem fora do inglês: a montagem não refaz a voz, toca a imagem mais devagar, e o corte acompanha
+  { const [seg, , cenas, inicios] = HISTORIAS.portugues, longa = inicios.map(t => t * 1.2), palavras = fala(cenas.flat(), longa, 34.7), f = filmeDe(seg, cenas)
+    const v = { segundos: 34.7, palavras, naImagem: b => V.vozNaImagem2612({ segundos: 34.7, alvoSegundos: 30, lingua: 'pt', velocidade: 1, persona: 1 }, b) }, novo = B.montarBlocosOmni0612({ ...f, vozMedida: v }), dv = desvios(novo, frasesDe(cenas), longa, palavras, 34.7, f.narracaoCompleta)
+    if (V.ritmoNaMontagem2612({ segundos: 34.7, alvoSegundos: 30, lingua: 'pt', velocidade: 1, persona: 1 }) !== 1 || pior(dv) > 1.25) p.push(`(b) voz maior que a imagem: ${JSON.stringify(dv)}`) }
+  // seis frases curtas no mesmo bloco: no máximo cinco planos, e o que sobra continua com 2 s
+  { const curtas = [['One bell rings in the fog.', 'Two boats turn back home.', 'Three gulls land on deck.'], ['Four men look up slowly.', 'Five candles burn very low.', 'Six doors close at once.'], ['Then the whole harbor waits for the tide to come back in again.'], ['And the sea finally answers with one long and very quiet wave.']], ini = [0, 2.4, 4.8, 7.2, 9.6, 12, 15.2, 22], f = filmeDe(30, curtas), novo = B.montarBlocosOmni0612({ ...f, vozMedida: vozParada(fala(curtas.flat(), ini, 29), 29) })
+    if (!novo.corteNaFala2612 || novo.blocos.some(b => b.planosCurtos.length > 5 || b.planosCurtos.some(x => x.end - x.start < 2))) p.push('(d) frases curtas demais no bloco') }
+
+  if (basta()) return
+  // (c) — cliente e casa
+  for (const casa of [false, true]) {
+    const f = { ...carta, casaExata: casa, palavrasPorSegundo: 2.85 }, base = JSON.stringify(B.montarBlocosOmni0612(f))
+    if (casa !== /fala_x_imagem_blocos_0912/.test(base)) p.push('(c) a casa deixou de usar a régua, ou o cliente passou a usar')
+    const ruins = [['nula', null], ['sem palavras', vozParada([], GRAVADA)], ['outro texto', vozParada(fala(['Bread rises slowly in the warm kitchen while the baker hums an old song about the sea.', 'Outside, two children wait for the first loaf with cold hands and empty pockets again.'], [0, 9], 20), 20)], ['voz cortada no meio', vozParada(CARTA_VOZ.slice(0, 30), GRAVADA)], ['tempo quebrado', vozParada(CARTA_VOZ.map((x, i) => (i === 9 ? { ...x, start: NaN } : x)), GRAVADA)], ['duração quebrada', { ...vozCarta, naImagem: () => NaN }], ['ritmo impossível', { ...vozCarta, naImagem: () => GRAVADA * 2.4 }], ['voz que acaba no 1º bloco', vozParada(CARTA_VOZ.map(x => ({ ...x, start: +(x.start / 2.2).toFixed(2) })), GRAVADA / 2.2)]]
+    for (const [nome, v] of ruins) if (JSON.stringify(B.montarBlocosOmni0612({ ...f, vozMedida: v })) !== base) p.push(`(c) ${casa ? 'casa' : 'cliente'}, ${nome}: saiu dos blocos de antes`)
+    if (!B.montarBlocosOmni0612({ ...f, vozMedida: vozCarta }).corteNaFala2612) p.push('(c) a voz boa não vale para todas as contas')
+  }
+  if (P.planejarFalaPorBloco0912({ cenas: carta.cenas, narracaoCompleta: carta.narracaoCompleta, duracoes: [15, 15], palavrasPorSegundo: 2.85, frasesDaCena: B.frasesDeAcaoDaCena0612, voz: vozParada([], GRAVADA) }) !== null) p.push('(c) voz que não casa virou estimativa sem avisar')
+  if (L.CORTE_NA_FALA_LONGO_2612 !== 'public' || L.corteNaFalaLongoVale2612(false, 'off') || !L.corteNaFalaLongoVale2612(false, 'public') || L.corteNaFalaLongoVale2612(true, 'public', 'off')) p.push('(c) as chaves')
+
+  if (basta()) return
+  // (e) o roteiro marcado: fora por ordem; com a chave dele, os mesmos planos na mesma ordem
+  const parte = (texto, i, visual) => ({ prompt: `Photoreal film. ${visual}. Mouth closed, no speaking.`, inteiro: `Photoreal film. ${visual}, with every detail the author wrote down for shot ${i}. Mouth closed, no speaking.`, voiceover: texto })
+  const VISTO = ['Marin kneels on a gray beach', 'Marin reads a yellowed letter', 'Marin hides a bottle', 'Marin steps in from the storm', 'Marin unrolls a small page', 'Marin stares at one fingertip', 'Marin at the tall window', 'A light blinks far out at sea']
+  const marcadas = [[0, 1], [2], [3, 4, 5], [6, 7]].map(g => { const l = g.map(i => parte(CARTA.flat()[i], i, VISTO[i])); return { ...l[0], voiceover: l.map(x => x.voiceover).join(' '), ...(l.length > 1 ? { partes: l } : {}) } })
+  const marcado = { ...carta, manualShots: true, cenas: marcadas }
+  if (!L.corteNaFalaLongoVale2612(true, 'public', 'off') && L.CORTE_NA_FALA_ROTEIRO_MARCADO_2612 === 'off' && !igual(B.montarBlocosOmni0612({ ...marcado, vozMedida: vozCarta }), B.montarBlocosOmni0612(marcado))) p.push('(e) os planos do autor mudaram com a chave desligada')
+  { const X = carrega({ ...mudar, [LONGO]: t => LIGA_MARCADO(mudar[LONGO] ? mudar[LONGO](t) : t) })(BLOCO), de = X.montarBlocosOmni0612(marcado), para = X.montarBlocosOmni0612({ ...marcado, vozMedida: vozCarta }), textos = q => q.blocos.flatMap(b => b.planosCurtos.map(x => x.prompt)).filter(x => !/^Continuation/.test(x))
+    if (!para.corteNaFala2612 || !igual(textos(de), textos(para)) || !igual(textos(para), VISTO.map(v => `Photoreal film. ${v}. Mouth closed, no speaking.`))) p.push(`(e) marcado: ${JSON.stringify(textos(para))}`)
+    if (pior(desvios(para, CARTA.flat().map((texto, i) => ({ cena: [0, 0, 1, 2, 2, 2, 3, 3][i], texto })), CARTA_NO_FILME, naVoz, NO_FILME, carta.narracaoCompleta)) > 0.75) p.push(`(e) marcado fora da voz: ${janelas(para)}`)
+    if (para.blocos.some(b => (b.trocas2612 ?? []).length !== b.planosCurtos.length)) p.push('(e) o plano do autor perdeu o texto inteiro da câmera')
+    // fala escrita antes da primeira marca: fica com a imagem da primeira parte
+    const ouve = 'Listen to this one. ', antesDaMarca = { ...marcado, narracaoCompleta: ouve + texto, cenas: marcadas.map((c, i) => (i ? c : { ...c, voiceover: ouve + c.voiceover })) }
+    const comAntes = X.montarBlocosOmni0612({ ...antesDaMarca, vozMedida: { ...vozCarta, palavras: [...fala([ouve.trim()], [0], 0.3), ...CARTA_VOZ.map(w => ({ ...w, start: w.start + 0.3 }))] } })
+    if (!comAntes.corteNaFala2612 || !igual(textos(comAntes), textos(de))) p.push('(e) a fala antes da primeira marca trocou as imagens') }
+
+  if (basta()) return
+  // (f) a frase que atravessa a virada
+  { const cheia = i => `Photoreal film. period piece set strictly in the year 1931. Ida crosses platform ${i} against the wind, past the empty benches and the brass lamps that swing above every door, lifting a small blue tin box. Snow blows across the rails and gathers on the water tower, the wooden bench and the iron fence behind the platform. The lamps flicker twice and stay on. no readable text, letters or numbers anywhere in the frame. Ida keeps walking. Mouth closed, no speaking.`
+    const falas = ['Ida waits on the platform every Friday before the gulls wake up.', 'She hides each box under the floor and tells nobody at home about it.', 'Tonight Ida runs beside the slow train while the snow covers every window of the station.', 'Ida finds the last box still warm.'], ini = [0, 5.8, 11.9, 23.4]
+    const cenas = falas.map((v, i) => ({ prompt: cheia(i), inteiro: cheia(i).replace('small blue tin box', 'small blue tin box with a paper ticket inside'), voiceover: v }))
+    for (const referencias of [[], [{ url: 'https://example.invalid/ida.jpg', tipo: 'humano', descricao: 'Ida, tall young woman' }]]) {
+      const q = B.montarBlocosOmni0612({ ...filmeDe(30, []), cenas, narracaoCompleta: falas.join(' '), referencias, vozMedida: vozParada(fala(falas, ini, 29), 29) }), c = q.blocos[1].planosCurtos[0].prompt, t = (q.blocos[1].trocas2612 ?? []).find(x => x.plano === 0)?.para ?? ''
+      if (!/^Continuation of the same moment/.test(c) || q.blocos[1].planosCurtos[0].cenaIndice !== 2) p.push(`(f) sem continuação: ${c.slice(0, 60)}`)
+      if ([...c].length > 512 || !c.endsWith('Mouth closed, no speaking.') || !t.endsWith('Mouth closed, no speaking.')) p.push(`(f) a boca fechada caiu no corte: …${c.slice(-60)}`)
+      if (!/^Continuation of the same moment/.test(t) || !t.includes('with a paper ticket inside')) p.push('(f) a câmera não recebe a ação inteira na continuação')
+      if (referencias.length && !(/first reference image/.test(c) && /first reference image/.test(t))) p.push('(f) a continuação perdeu o vínculo com a foto')
+    } }
+}
+
+async function provaDaVoz(p, mod, { basta }) {
+  const V = mod(VOZ)
+  // (g) a voz
+  const VOZ_16 = 'mystery', pedido = extra => ({ ligada: true, verbatim: true, velocidadeDoRoteiro: undefined, vertical: ' Mystery ', lingua: 'en', qualidade: 'cinematic_ai', alvoSegundos: 30, ...extra })
+  const estudio = (dura, extra = {}) => { const feitas = []; return { feitas, deps: { persona: () => 1, aquecivel: a => ({ chave: 'k' + a.speed, produzir: async () => { feitas.push(a); if (extra.erro) throw new Error('rede'); return extra.falha !== true } }), lookup: async k => (extra.soReserva ? null : { audioDuration: dura(Number(k.slice(1))), words: CARTA_VOZ.map(x => ({ ...x, start: x.start * dura(Number(k.slice(1))) / GRAVADA })) }) } } }
+  { const e = estudio(v => GRAVADA / v), a = V.abrirVozDoLongo2612(pedido(), e.deps); a.comecar(texto); a.comecar('  ' + texto.replace(/ /g, '  ')); const v = await a.esperar(texto), s = a.assinada()
+    if (!igual(e.feitas.map(x => x.speed), [1, 0.921]) || e.feitas.some(x => x.vertical !== VOZ_16 || x.script !== texto)) p.push(`(g) gravações: ${JSON.stringify(e.feitas.map(x => [x.speed, x.vertical]))}`)
+    if (!v || Math.abs(v.segundos - 29.1) > 0.02 || Math.abs(v.naImagem([15, 15]) - v.segundos) > 1e-9) p.push('(g) a voz não saiu no ritmo final')
+    if (s?.speed !== 0.921 || s?.narration_voice?.vertical !== VOZ_16 || s?.narration_voice?.speed_factor !== 1) p.push(`(g) assinado: ${JSON.stringify(s)}`)
+    const r = JSON.stringify(a.relato()); if (a.relato().estado !== 'medida' || a.relato().ritmo !== 0.921 || /[Mm]arin|letter/.test(r)) p.push(`(g) relato ${r}`)
+    if (!basta() && !mod(BLOCO).montarBlocosOmni0612({ ...carta, vozMedida: v }).corteNaFala2612) p.push('(g) a voz no ritmo final não serve ao planejador') }
+  { const e = estudio(v => (v === 1 ? 29.74 : 29.74 / v)), a = V.abrirVozDoLongo2612(pedido(), e.deps), v = await a.esperar(texto); if (!igual(e.feitas.map(x => x.speed), [1, 1.02]) || a.assinada()?.speed !== 1.02 || !(v.segundos < 29.18)) p.push(`(g) voz longa: ${JSON.stringify(e.feitas.map(x => x.speed))}`) }
+  { const e = estudio(() => 29), a = V.abrirVozDoLongo2612(pedido(), e.deps); await a.esperar(texto); if (e.feitas.length !== 1 || 'speed' in (a.assinada() ?? {})) p.push('(g) a voz que já cabe foi refeita') }
+  { const e = estudio(v => (v === 1 ? 24 : 24 / v)), a = V.abrirVozDoLongo2612(pedido(), e.deps), v = await a.esperar(texto); if (!v || v.segundos !== 24 || 'speed' in (a.assinada() ?? {}) || Math.abs(v.naImagem([15, 15]) - 24 / 0.92) > 0.01) p.push('(g) voz curta demais: a montagem ainda mexeria nela, e o ritmo não podia ir assinado') }
+  { const e = estudio(() => 36), a = V.abrirVozDoLongo2612(pedido({ lingua: 'pt', vertical: undefined }), e.deps), v = await a.esperar(texto); if (e.feitas.length !== 1 || !v || !(v.naImagem([15, 15]) < 36 * 0.85) || a.assinada()?.narration_voice?.vertical !== null) p.push('(g) fora do inglês a voz fica como foi gravada') }
+  for (const [nome, extra, ped, estado] of [['só a reserva', { soReserva: true }, {}, 'sem_voz'], ['gravação falhou', { falha: true }, {}, 'sem_voz'], ['rede caiu', { erro: true }, {}, 'sem_voz'], ['roteiro que a montagem reescreve', {}, { verbatim: false }, 'sem_voz'], ['desligada', {}, { ligada: false }, 'fora']]) {
+    const e = estudio(() => 29, extra), a = V.abrirVozDoLongo2612(pedido(ped), e.deps); a.comecar(texto); const v = await a.esperar(texto)
+    if (v !== null || a.assinada() !== null || a.relato().estado !== estado || ((ped.ligada === false || ped.verbatim === false) && e.feitas.length)) p.push(`(g) ${nome}: ${JSON.stringify(a.relato())}`)
+  }
+  { const e = estudio(() => 29), a = V.abrirVozDoLongo2612(pedido({ verbatim: false, velocidadeDoRoteiro: 1.1 }), e.deps); if (!(await a.esperar(texto)) || e.feitas[0].speed !== 1.1) p.push('(g) a velocidade escrita no roteiro') }
+  { const lenta = { persona: () => 1, aquecivel: () => ({ chave: 'k1', produzir: () => new Promise(r => setTimeout(() => r(true), 400)) }), lookup: async () => ({ audioDuration: 29, words: CARTA_VOZ }) }, a = V.abrirVozDoLongo2612(pedido(), lenta); a.comecar(texto); const v = await a.esperar(texto, 30); if (v !== null || a.relato().estado !== 'prazo' || a.assinada() !== null) p.push('(g) o prazo não segurou'); if (!(await a.esperar(texto, 2_000)) || a.relato().estado !== 'medida') p.push('(g) a voz que chegou depois se perdeu') }
+  { const e = estudio(() => 29), a = V.abrirVozDoLongo2612(pedido(), e.deps); a.comecar('Another text that was changed later on the way to the film.'); await a.esperar(texto); if (e.feitas.at(-1).script !== texto) p.push('(g) mediu o texto velho') }
+
+  if (basta()) return
+  // (h) a montagem calcula a mesma chave com o que foi assinado, e não refaz a voz
+  { const chaves = []
+    const deps = { persona: () => 1, aquecivel: x => { const g = A.vozClassicaAquecivel(x); chaves.push(g.chave); return { chave: g.chave, produzir: async () => true } }, lookup: async k => ({ audioDuration: chaves.indexOf(k) === 0 ? GRAVADA : 29.1, words: CARTA_VOZ }) }
+    const a = V.abrirVozDoLongo2612(pedido({ genero: 'female' }), deps); await a.esperar(texto)
+    const claim = { ...a.assinada() }, dita = W.vozAssinadaDoClaim(claim), modelo = R.ttsModelForTier('cinematic'), id = M.C.resolveTtsVoiceIdentity(texto, dita?.speed ?? 1, dita?.vertical, 'cinematic', 'en', modelo, 'female')
+    if (chaves.length !== 2 || M.C.computeVoiceoverCacheKey({ script: texto, voice: id.voice, speed: id.speed, model: `${modelo}|engine=${M.C.VOICEOVER_ENGINE_VERSION}` }) !== chaves[1]) p.push('(h) a montagem procuraria outra voz')
+    if (V.ritmoNaMontagem2612({ ...noFilme, segundos: 29.1, velocidade: dita?.speed ?? 1 }, [15, 15]) !== 1) p.push('(h) a montagem refaria a voz assinada')
+  }
+}
+
+async function provaDaRota(p, mod, { fontes }) {
+  // (h) as contas da montagem que ritmoNaMontagem2612 repete
+  { const c = fontes.montagem ?? le(MONTAGEM)
+    for (const trecho of ['if (vozAssinada) { body.vertical = vozAssinada.vertical; body.speed = vozAssinada.speed }', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {', 'aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })', 'desaceleracaoDaVoz1112({ vozSegundos: realAudioDuration, alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual: velocidadeDoAudio0912, personaSpeed: personaDaTts1112'])
+      if (!c.includes(trecho)) p.push(`(h) a montagem mudou a conta da voz; confira ritmoNaMontagem2612: ${trecho.slice(0, 60)}`) }
+
+  // (i) o envio, o ensaio e a rota
+  if (!Object.keys(fontes).length) { const B = mod(BLOCO), D = mod(DESP), N = mod(ENSAIO), vozCarta = vozParada(CARTA_VOZ, GRAVADA), agora = B.montarBlocosOmni0612({ ...carta, vozMedida: vozCarta })
+    const vai = await D.despacharOmniMultiBloco0612({ modo: 'public', casaExata: false, ehStandard: true, estrelaAtiva: false, segundosAlvo: 30, aspecto: '9:16', cenas: carta.cenas, narracaoCompleta: texto, manualShots: false, guias0812: true, vozMedida: vozCarta, submit: async (i, model) => ({ requestId: 'r' + i.duration, model, submittedAt: 'x' }) })
+    const e = N.montarEnsaioOmniMultiBloco0612({ modo: 'internal', casaExata: true, segundosAlvo: 30, aspecto: '9:16', cenas: carta.cenas, narracaoCompleta: texto, manualShots: false, guias0812: true, vozMedida: vozCarta, palavrasPorSegundo: 2.85 }), real = B.montarBlocosOmni0612({ ...carta, casaExata: true, vozMedida: vozCarta, palavrasPorSegundo: 2.85 })
+    const segundos = t => [...String(t).matchAll(/^(\d+)-\d+ s \(shot/gm)].map(x => x[1]).join(' ')
+    if (!vai?.ok || !vai.corteNaFala2612 || vai.falaXImagem0912 || vai.prompts.map(segundos).join(' | ') !== janelas(agora) || !igual(vai.narracoes, agora.blocos.map(b => b.narracaoDoBloco))) p.push('(i) o envio não leva os cortes da voz')
+    if (!e?.corte_na_fala_2612 || !igual(e.blocos.map(b => b.planos_curtos.map(x => [x.start, x.end])), real.blocos.map(b => b.planosCurtos.map(x => [x.start, x.end])))) p.push('(i) o ensaio mostra outros cortes')
+    const semVoz = N.montarEnsaioOmniMultiBloco0612({ modo: 'internal', casaExata: true, segundosAlvo: 30, aspecto: '9:16', cenas: carta.cenas, narracaoCompleta: texto, manualShots: false, guias0812: true, vozMedida: null, palavrasPorSegundo: 2.85 }), casa = B.montarBlocosOmni0612({ ...carta, casaExata: true, palavrasPorSegundo: 2.85 })
+    if (!igual(semVoz.blocos.map(b => b.planos_curtos), casa.blocos.map(b => b.planosCurtos))) p.push('(i) sem a voz, o ensaio da casa mostra outros cortes') }
+  const r = fontes.rota ?? le(ROTA), tela = fontes.tela ?? le(TELA), onde = s => r.indexOf(s), vezes = s => r.split(s).length - 1
+  for (const [v, quando] of [['vozMedida0712', "typeof vozDoLongo2612 !== 'undefined' ?"], ['vozMedida2612', "typeof vozDoLongo2612 !== 'undefined' && vaiEmBlocos2612 ?"]]) if (vezes(`const ${v} = ${quando} await vozDoLongo2612.esperar(narracaoDoFilme2612()) : null`) !== 1 || vezes(`{ vozMedida: ${v} }`) !== 1 || onde(`const ${v} = `) > onde(`{ vozMedida: ${v} }`)) p.push(`(i) um dos envios não espera pela voz: ${v}`)
+  if (!r.includes('vozMedida: casaExata0212 && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null')) p.push('(i) o ensaio não mede a voz')
+  if (!(onde('if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())') > onde('dry_run: true,\n') && onde('if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())') < onde('const STILL_POOL = 3'))) p.push('(i) a voz não começa ao lado das fotos')
+  // quem entra: a condição da rota, executada
+  const ligada = /\n\s+ligada: (.+),\n\s+verbatim,/.exec(r)?.[1]?.replace(/\(body as \{[^}]*\}\)/g, 'body')
+  const entra = ligada && new Function('corteNaFalaLongoVale2612', 'vozPedida2511', 'manualShots', 'faladoPedido2511', 'privatePair', 'body', `return ${ligada}`), vale = mod(LONGO).corteNaFalaLongoVale2612, modoDe = b => (b.voice_mode === 'characters' ? 'personagens' : 'narrador')
+  const quem = [[false, false, null, {}, true], [false, false, null, { own_voiceover: false }, true], [false, false, null, { own_voiceover: true }, false], [false, false, null, { voice_mode: 'characters' }, false], [false, true, null, {}, false], [false, false, { id: 1 }, {}, false], [true, false, null, {}, vale(true)]]
+  if (!entra || quem.some(([manual, falado, dupla, corpo, sim]) => entra(vale, modoDe, manual, falado, dupla, corpo) !== sim) || !tela.includes('...(myVoiceUrl ? { own_voiceover: true } : {}),')) p.push('(i) diálogo, dupla, planos do autor ou voz da pessoa entrariam no corte medido')
+  if (!r.includes('despachoMultiBloco0612.corteNaFala2612) Object.assign(response, vozDoLongo2612.assinada() ?? {})') || !r.includes('voz: vozDoLongo2612.relato() }')) p.push('(i) a voz medida não vai assinada, ou o filme não registra o que houve')
+}
+
+const erros = await problemas()
+if (erros.length) { console.error('FALHOU\n' + erros.join('\n')); process.exit(1) }
+const MUTANTES = [
+  ['chave desligada', { [LONGO]: troca("CORTE_NA_FALA_LONGO_2612: 'off' | 'public' = 'public'", "CORTE_NA_FALA_LONGO_2612: 'off' | 'public' = 'off'") }],
+  ['roteiro marcado entra sem ordem', { [LONGO]: troca("&& (!planosDoAutor || marcado === 'public')", '') }],
+  ['piso de 2 s em fila', { [PLANO]: troca('const daVoz = medidos ? cortesDeMenorErro2612(pecas.map((p) => p.ini), duracaoDoBloco, FALA_X_IMAGEM_PLANO_MIN_S) : null', 'const daVoz = null') }],
+  ['régua no lugar da voz', { [PLANO]: troca('(medidos ? medidos.palavras[i] ?? medidos.fim : (i + P', '((i + P') }],
+  ['texto que não casa cai na régua', { [PLANO]: troca('if (args.voz && (!medidos || medidos.palavras.length !== N)) return null', '') }],
+  ['frase some na virada', { [PLANO]: troca('if (ov < FALA_X_IMAGEM_ENCOSTA_S_2612 && casaDaFrase[k].bloco !== b) continue', 'if (ov < 3) continue') }],
+  ['mais de cinco planos', { [PLANO]: troca('export const FALA_X_IMAGEM_MAX_PLANOS = 5', 'export const FALA_X_IMAGEM_MAX_PLANOS = 6') }],
+  ['sem a escala da montagem', { [LONGO]: troca('escala = fim / voz.segundos', 'escala = 1') }],
+  ['escala quebrada aceita', { [LONGO]: troca('if (!(escala > 0.5 && escala < 2)) return null', '') }],
+  ['só o cliente fica de fora', { [BLOCO]: troca('const medido2612 = args.vozMedida && ', 'const medido2612 = args.casaExata === true && args.vozMedida && ') }],
+  ['continuação cortada no fim', { [BLOCO]: troca("const abre2612 = medido2612 && plano.continuacao ? `${CONTINUACAO_0912} ` : ''", "const abre2612 = ''") }],
+  ['a câmera perde a ação inteira', { [BLOCO]: troca('const inteiro2612 = !medido2612 ? null : parte2612 ? parte2612.inteiro : plano.frasesNaCena <= 1 ? cena.inteiro : null', 'const inteiro2612 = null') }],
+  ['parte errada do roteiro marcado', { [BLOCO]: troca('cena.partes?.[plano.ordem ?? 0]', 'cena.partes?.[0]') }],
+  ['a voz mais lenta fora da conta', { [VOZ]: troca('return lenta.precisa ? lenta.fator : 1', 'return 1') }],
+  ['a voz mais rápida fora da conta', { [VOZ]: troca('if (rapida.precisa) return rapida.fator', 'if (rapida.precisa) return 1') }],
+  ['mexe no ritmo fora do inglês', { [VOZ]: troca('language: a.lingua }) === null) return 1', "language: 'en' }) === null) return 1") }],
+  ['imagem lenta esquecida', { [VOZ]: troca('?.velocidade ?? 1)', '?.versao === null ? 0 : 1)') }],
+  ['a reserva vale como a voz do filme', { [VOZ]: troca('return pronta?.words?.length && pronta.audioDuration > 0.5 ?', 'return !pronta ? { palavras: [{ word: "x", start: 0 }], noFilme: { segundos: 29, alvoSegundos: p.alvoSegundos, lingua: p.lingua, velocidade, persona } } : pronta?.words?.length ?') }],
+  ['assina um ritmo que a montagem refaria', { [VOZ]: troca('noRitmo && ritmoNaMontagem2612(noRitmo.noFilme) === 1 ?', 'noRitmo ?') }],
+  ['roteiro reescrito é medido', { [VOZ]: troca('if (explicita === null && !p.verbatim) return null', '') }],
+  ['grava duas vezes o mesmo texto', { [VOZ]: troca('|| curso?.texto === texto) return', ') return') }],
+  ['sem prazo', { [VOZ]: troca("relogio = setTimeout(() => passou('prazo'), resta)", "relogio = setTimeout(() => passou('prazo'), 5_000)") }],
+  ['lança quando a rede cai', { [VOZ]: troca('return null }) }\n  }\n  const esperar', 'throw e }) }\n  }\n  const esperar') }],
+  ['o ritmo não vai assinado', { [VOZ]: troca('...(relato.ritmo !== null ? { speed: relato.ritmo } : {})', '') }],
+  ['o vertical não vai assinado', { [VOZ]: troca("const vertical = verticalComoOCompose(p.vertical) ?? null\n    const voz", 'const vertical = null\n    const voz') }],
+  ['o envio larga a voz', { [DESP]: troca('vozMedida: args.vozMedida ?? null,', '') }],
+  ['o ensaio larga a voz', { [ENSAIO]: troca('vozMedida: args.vozMedida ?? null,', '') }],
+  ['o ensaio larga a régua', { [ENSAIO]: troca('palavrasPorSegundo: args.palavrasPorSegundo ?? null, vozMedida', 'vozMedida') }],
+]
+const FONTES = [
+  ['rota sem a voz no envio', { rota: t => t.replace('{ vozMedida: vozMedida2612 }', '{ vozMedida: null }') }],
+  ['rota sem a voz na fala longa de 15 s', { rota: t => t.replace('{ vozMedida: vozMedida0712 }', '{ vozMedida: null }') }],
+  ['ensaio sem a voz', { rota: t => t.replace('await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS)', 'null') }],
+  ['rota começa depois das fotos', { rota: t => t.replace('    if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612())', '') }],
+  ['rota não assina a voz', { rota: t => t.replace('Object.assign(response, vozDoLongo2612.assinada() ?? {})', 'void 0') }],
+  ['diálogo entra', { rota: t => t.replace("vozPedida2511(body) === 'narrador' && !faladoPedido2511 && !privatePair", 'true') }],
+  ['a tela não avisa da voz própria', { tela: t => t.replace('...(myVoiceUrl ? { own_voiceover: true } : {}),', '') }],
+  ['a montagem muda a conta', { montagem: t => t.replace('alvoSegundos: duration, imagemUtilSegundos: util0912, velocidadeAtual', 'alvoSegundos: duration - 1, imagemUtilSegundos: util0912, velocidadeAtual') }],
+]
+let vivos = 0
+const morre = async (nome, faz) => { let r; try { r = await faz() } catch (e) { r = ['lançou: ' + e.message]; if (/sem alvo/.test(e.message)) { console.error(nome + ' · ' + e.message); process.exit(1) } } if (!r.length) { vivos++; console.error('contraprova viva:', nome) } }
+for (const [nome, mudar] of MUTANTES) await morre(nome, () => problemas(mudar, {}, mudar[VOZ] ? 'voz' : mudar[DESP] || mudar[ENSAIO] ? 'rota' : 'blocos'))
+const ARQ = { rota: ROTA, tela: TELA, montagem: MONTAGEM }
+for (const [nome, quais] of FONTES) await morre(nome, () => { const f = {}; for (const [k, muda] of Object.entries(quais)) { const de = le(ARQ[k]); f[k] = muda(de); if (f[k] === de) throw new Error('mutante sem alvo: ' + nome) } return problemas({}, f, 'rota') })
+if (vivos) process.exit(1)
+console.log(`OK · corte na fala, filme em blocos: 9 grupos de provas, ${Object.keys(HISTORIAS).length} línguas e ${MUTANTES.length + FONTES.length} contraprovas`)
