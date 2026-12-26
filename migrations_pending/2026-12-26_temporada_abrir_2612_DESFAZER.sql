@@ -1,4 +1,4 @@
--- Desfaz a abertura e deixa a compra como estava (season_orphan_payment_2612 fica com o texto novo, que serve também para a tabela antiga). Não roda com nenhuma sessão pendente, tenha carrinho ou não: se a conta for
+-- Desfaz a abertura e deixa a compra como estava, inclusive a função do pagamento sem conta, que volta letra por letra à da compra. Não roda com nenhuma sessão pendente, tenha carrinho ou não: se a conta for
 -- excluída logo depois, o comprovante é a única lembrança de um pagamento que ainda pode chegar. Antes: conferir cada uma na Stripe.
 do $undo$
 begin
@@ -19,6 +19,22 @@ begin
   alter table public.season_receipts drop constraint if exists season_receipts_outcome_check;
   alter table public.season_receipts add constraint season_receipts_outcome_check check (outcome in ('delivered', 'refund_due', 'refunded'));
   drop index if exists public.season_receipts_pending;
+  execute $back$
+create or replace function public.season_orphan_payment_2612(p_session text, p_cart uuid, p_user uuid, p_amount integer, p_currency text)
+returns text
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  if nullif(p_session, '') is null or p_user is null or exists (select 1 from auth.users where id = p_user) then
+    return 'not_orphan';
+  end if;
+  insert into season_receipts (stripe_session_id, cart_id, amount_minor, currency, outcome) values (p_session, p_cart, p_amount, lower(p_currency), 'refund_due') on conflict (stripe_session_id) do nothing;
+  return (select outcome from season_receipts where stripe_session_id = p_session);
+end
+$function$
+$back$;
   alter table public.season_receipts drop column if exists checked_at;
 end
 $undo$;
