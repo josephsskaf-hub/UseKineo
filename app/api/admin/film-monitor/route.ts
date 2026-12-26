@@ -19,7 +19,7 @@ import {
   type FilmNoteWindow,
   type OrdinalDurationSegment,
 } from '@/lib/admin/filmNotes'
-import { readAutoFilmNotes, readBlockedUserIds, readFilmAccountOrdinals, readFilmBatches, readFilmEngineData, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
+import { readBlockedUserIds, readFilmAccountOrdinals, readFilmBatches, readFilmEngineData, readFilmEngineEvents, readReviewerFilmNotes } from '@/lib/admin/filmNotesRead'
 import { createLiveCache } from '@/lib/admin/liveCache'
 import { MONITOR_LIMIT, filmNoteRevision, filmEngineProfile, reviewerScore, type FilmMonitorSnapshot, type MonitorFilm } from '@/lib/admin/filmMonitor'
 
@@ -139,7 +139,7 @@ export async function GET() {
       const notes = () => db.from('film_review_notes').select(reviewColumns).eq('produto','filme').or('fonte.is.null,fonte.neq.auto').not('nota','is',null)
       const [v,n] = await Promise.all([
         films().order('created_at',{ascending:false}).order('id').limit(MONITOR_LIMIT),
-        notes().order('updated_at',{ascending:false,nullsFirst:false}).order('quando',{ascending:false,nullsFirst:false}).order('link').limit(MONITOR_LIMIT),
+        notes().eq('fonte','gemini').order('updated_at',{ascending:false,nullsFirst:false}).order('quando',{ascending:false,nullsFirst:false}).order('link').limit(MONITOR_LIMIT),
       ])
       if (v.error || n.error) throw Error('read failed')
       const videos: Video[] = v.data ?? [], reviews: Review[] = n.data ?? []
@@ -151,12 +151,12 @@ export async function GET() {
       ])
       if (matchedNotes.error || matchedFilms.error) throw Error('match failed')
       const byVideo = new Map((matchedFilms.data || []).map(f => [f.video_url,f]))
-      const byReview = new Map((matchedNotes.data || []).slice().reverse().map(r => [r.link,r]))
+      // KINEO-ADMIN-NOTA-GEMINI-2612: nota, data e defeitos do filme vêm só do Gemini; a do revisor antigo fica à parte.
+      const byReview = new Map((matchedNotes.data || []).filter(r => r.fonte === 'gemini').reverse().map(r => [r.link,r]))
       const selectedFilms = [...videos, ...(matchedFilms.data ?? [])]
       const ownerIds = selectedFilms.flatMap(film => film.user_id ? [film.user_id] : [])
-      const [engineData, automatic, receipts15, ownerRows, ordinals, blockedUsers] = await Promise.all([
+      const [engineData, receipts15, ownerRows, ordinals, blockedUsers] = await Promise.all([
         readFilmEngineData(db, selectedFilms.flatMap(film => film.render_id ? [film.render_id] : []), route),
-        readAutoFilmNotes(db, selectedFilms.map(film => film.id), route).catch(() => null),
         readFilm15Receipts(db, selectedFilms, route).catch(() => new Map<string, Film15Receipt>()),
         readFilmBatches(ownerIds, async batch => (await readAll<OwnerProfile>(() => db.from('profiles')
           .select('id,email,signup_country,last_country,plan').in('id', batch) as never, { route, table: 'profiles' })).data ?? []),
@@ -170,8 +170,6 @@ export async function GET() {
         return view(film, review, film?.render_id ? engineData.events.get(film.render_id) : undefined, {
           gemini: row?.gemini ?? null,
           claude: row?.claude ?? null,
-          auto: film ? automatic?.get(film.id) ?? null : null,
-          autoUnavailable: automatic === null,
         }, {
           film15: film ? receipts15.get(film.id) : undefined,
           owner: film?.user_id ? owners.get(film.user_id) : undefined,

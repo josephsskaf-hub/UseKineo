@@ -35,23 +35,12 @@ const reviewers = notes.reviewerNotesByLink([
   { link, fonte: 'auto', nota: 9, updated_at: at(1000) },
 ])
 assert.deepEqual(plain(reviewers.get(link)), { gemini: { score: 8, at: at(4000) }, claude: { score: 0, at: at(3500) } })
-const auto = (session_id, age, rest) => ({ session_id, created_at: at(age), versao: notes.FILM_AUTO_NOTE_VERSION, ...rest })
-const automatic = notes.autoNotesByVideoId([
-  auto('film', 6000, { nota: 3 }),
-  auto('film', 5000, { score: 5 }),
-  auto('film', 3000, { nota: 10, versao: 'old' }),
-  auto('unrelated-film', 1000, { nota: 10, video_url: link }),
-  auto('', 1000, { nota: 10, video_url: link }),
-])
-assert.deepEqual(plain(automatic.get('film')), { score: 5, at: at(5000) })
-assert.equal(automatic.has(link), false)
-const merged = { ...reviewers.get(link), auto: automatic.get('film') }
-assert.deepEqual(plain(notes.filmNoteSignals(merged, at(7 * hour), now).divergent), ['gemini', 'claude'])
-const waiting = { gemini: null, claude: null, auto: automatic.get('film') }
-assert.equal(notes.filmNoteSignals(waiting, at(6 * hour), now).overdue, false)
-assert.equal(notes.filmNoteSignals(waiting, at(6 * hour + 1), now).overdue, true)
-assert.equal(notes.filmNoteSignals(waiting, null, now).waitingMs, null)
-assert.equal(notes.filmNoteSignals(merged, at(7 * hour), now).overdue, false)
+const merged = { ...reviewers.get(link) }
+const waiting = { gemini: null, claude: null }
+assert.equal(notes.filmWaitingSignals(waiting, at(hour), now).overdue60m, false)
+assert.equal(notes.filmWaitingSignals(waiting, at(hour + 1), now).overdue60m, true)
+assert.equal(notes.filmWaitingSignals(waiting, null, now).waitingMs, null)
+assert.equal(notes.filmWaitingSignals(merged, at(7 * hour), now).overdue60m, false)
 const film = (id, age, filmNotes) => ({ id, deliveredAt: at(age), engine: 'MiniMax H3 Turbo', notes: filmNotes })
 const [today, week] = notes.reviewerFilmStats([
   film('a', 24 * hour, merged), film('a', 24 * hour, merged),

@@ -1,11 +1,9 @@
-export const FILM_AUTO_NOTE_VERSION = 'nota_auto_v3_regua19'
 export const FILM_NOTE_HOUR_MS = 3_600_000
 export const FILM_WAIT_ALERT_MS = 60 * 60_000
 
 export type TimedFilmNote = { score: number; at: string | null }
-export type FilmNotes = { gemini: TimedFilmNote | null; claude: TimedFilmNote | null; auto: TimedFilmNote | null; autoUnavailable?: boolean }
+export type FilmNotes = { gemini: TimedFilmNote | null; claude: TimedFilmNote | null }
 export type ReviewerFilmNote = { link: string; fonte: string | null; nota: unknown; updated_at: string | null }
-export type AutoFilmNote = { session_id: string; created_at: string; score: unknown; nota?: unknown; versao: string | null }
 
 export type FilmDurationBucket = 'up_to_20' | '21_to_40' | '41_to_65' | 'over_65'
 export type FilmOrdinalBucket = 'first' | 'second' | 'third_plus'
@@ -85,12 +83,11 @@ function summarizeScores(values: readonly number[]): DetailedScoreStats {
   }
 }
 
-export function filmWaitingSignals(notes: Pick<FilmNotes, 'gemini' | 'auto'>, deliveredAt: string | null, now: number) {
+export function filmWaitingSignals(notes: Pick<FilmNotes, 'gemini'>, deliveredAt: string | null, now: number) {
   const elapsed = deliveredAt ? now - Date.parse(deliveredAt) : NaN
   const waitingMs = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null
   const overdue60m = !notes.gemini && waitingMs !== null && waitingMs > FILM_WAIT_ALERT_MS
-  const divergent = Boolean(notes.gemini && notes.auto && Math.abs(notes.gemini.score - notes.auto.score) >= 3)
-  return { waitingMs, overdue60m, divergent }
+  return { waitingMs, overdue60m }
 }
 
 export function activeDeliveredEngineWindows(
@@ -210,29 +207,6 @@ export function reviewerNotesByLink(rows: readonly ReviewerFilmNote[]) {
     notes.set(row.link, current)
   }
   return notes
-}
-
-export function autoNotesByVideoId(rows: readonly AutoFilmNote[]) {
-  const notes = new Map<string, TimedFilmNote>()
-  for (const row of rows) {
-    if (row.versao !== FILM_AUTO_NOTE_VERSION || !row.session_id) continue
-    const score = filmNoteScore(row.nota) ?? filmNoteScore(row.score)
-    if (score === null) continue
-    const note = timedNote(score, row.created_at)
-    if (newerNote(notes.get(row.session_id), note)) notes.set(row.session_id, note)
-  }
-  return notes
-}
-
-export function filmNoteSignals(notes: FilmNotes, deliveredAt: string | null, now: number) {
-  const elapsed = deliveredAt ? now - Date.parse(deliveredAt) : NaN
-  const waitingMs = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null
-  const overdue = !notes.gemini && !notes.claude && waitingMs !== null && waitingMs > 6 * FILM_NOTE_HOUR_MS
-  const divergent = (['gemini', 'claude'] as const).filter(reviewer => {
-    const note = notes[reviewer]
-    return note && notes.auto && Math.abs(note.score - notes.auto.score) >= 3
-  })
-  return { waitingMs, overdue, divergent }
 }
 
 type NoteAggregate = { count: number; mean: number | null; eightPlus: number }

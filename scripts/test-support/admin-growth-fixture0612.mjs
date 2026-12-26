@@ -8,7 +8,7 @@ export async function checkRead(source) {
   const landing = (sid,bot,extra={})=>({created_at:at,user_id:null,session_id:sid,path:'/',country:'US',is_bot:bot,...extra})
   const landings=[landing('real','false',{source:'chatgpt'}),landing('real','false'),landing('house','false',{user_id:'team'}),landing('bot','true',{bot_family:'bingbot'}),landing('anonbot','true')]
   const video=(id,user_id,created_at,url)=>({id,user_id,created_at,status:'completed',quality_mode:'cinematic_ai',video_url:url,final_video_url:null,engine_used:null})
-  const film=(id,score,fonte=null)=>({link:id,nota:score,quando:at,updated_at:at,produto:'filme',fonte})
+  const film=(id,score,fonte='gemini')=>({link:id,nota:score,quando:at,updated_at:at,produto:'filme',fonte})
   const yesterday = new Date(now-86_400_000-2000).toISOString()
   const view=(uid,sid,is_bot)=>({user_id:uid,session_id:sid,name:'page_view',path:'/',is_bot,created_at:yesterday})
   const base = createOfflineLoader()
@@ -19,8 +19,8 @@ export async function checkRead(source) {
   const receipt={id:base('lib/cinematic/filme15sSemH30212Server.ts').idDoSeloDoFilme15s0212(owner,generation),
     name:constants.FILME_15S_MOTOR_EVENTO_0212,user_id:owner,path:'/api/generate-video-cinematic',session_id:generation,
     metadata:{generation_id:generation,versao:constants.FILME_15S_SEM_H3_0212_VERSAO,seconds:15,porta:'pago',cost_basis:'assumed_per_second',engine_used:'kling4',modelo:'kling/v4/pro/image-to-video'}}
-  const notes=[film('urlA',8),film('urlB',6,'gemini'),film('urlTeam',10),film('urlHistorical',8,'revisor'),film('urlNoReceipt',6),
-    {...film('urlA',1,'auto'),updated_at:new Date(now).toISOString()}]
+  const notes=[film('urlA',8),film('urlB',6,'gemini'),film('urlTeam',10),film('urlHistorical',8),film('urlNoReceipt',6),
+    ...['auto','revisor',null].flatMap(fonte=>['urlA','urlB'].map(id=>({...film(id,1,fonte),updated_at:new Date(now).toISOString()})))] // KINEO-ADMIN-NOTA-GEMINI-2612: outra fonte, mesmo mais nova, não entra
   const tables={videos:[{...video('a','new',at,'urlA'),engine_used:'seedance15_fallback',render_id:'renderA'},
     {...video('b',owner,at,'urlB'),render_id:render},video('c','previous',old,'urlOld'),video('d','team',at,'urlTeam'),
     {...video('archive',owner,old,'urlHistorical'),engine_used:'seedance'},video('unknown',owner,old,'urlNoReceipt')],
@@ -75,7 +75,7 @@ export async function checkRead(source) {
   assert.equal(today.visits,4);assert.equal(today.bots,2);assert.equal(today.botFamilies.bingbot,1);assert.equal(today.botFamilies['Sem identificação'],1)
   assert.deepEqual(JSON.parse(JSON.stringify(today.engines)),{
     'MiniMax H3 Turbo':{n:1,sum:8}, 'Kling 4.0':{n:1,sum:6}, 'Seedance 1.5':{n:1,sum:8}, 'Sem recibo':{n:1,sum:6}
-  },'Cada filme deve usar a nota do revisor e o motor comprovado')
+  },'Cada filme deve usar a nota do Gemini e o motor comprovado')
   assert.equal(today.score,7);assert.equal(today.good,2);assert.equal(today.scored,4)
   assert.ok(!columns.some(s=>s.split(',').includes('ordem')),'Leitura sem coluna de ordenação não comprovada')
   assert.equal(days[1].online,1);assert.equal(days[2].online,0)

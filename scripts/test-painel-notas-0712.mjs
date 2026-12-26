@@ -67,7 +67,7 @@ assert.equal(monitorMod.MONITOR_LIMIT, 30)
 // 2. Espera > 60 min (e NÃO 6 h) + texto "Aguardando há X"
 const now = Date.parse('2026-12-07T19:00:00Z')
 assert.equal(notesMod.FILM_WAIT_ALERT_MS, 60 * 60_000)
-const waiting60 = { gemini: null, claude: { score: 8, at: '2026-12-07T18:30:00Z' }, auto: { score: 7, at: '2026-12-07T18:05:00Z' } }
+const waiting60 = { gemini: null, claude: { score: 8, at: '2026-12-07T18:30:00Z' } }
 assert.equal(notesMod.filmWaitingSignals(waiting60, new Date(now - 60 * 60_000).toISOString(), now).overdue60m, false)
 assert.equal(notesMod.filmWaitingSignals(waiting60, new Date(now - 61 * 60_000).toISOString(), now).overdue60m, true)
 
@@ -125,7 +125,6 @@ function renderPanel(cardsSourceTransform) {
     notes: {
       gemini: i === 0 ? null : { score: 8.5, at: new Date(now - 5 * 60_000).toISOString() },
       claude: { score: 9.5, at: new Date(now - 5 * 60_000).toISOString() },
-      auto: { score: 7.5, at: new Date(now - 25 * 60_000).toISOString() },
     },
     score: i === 0 ? null : 8.5,
     defects: [],
@@ -156,8 +155,9 @@ function renderPanel(cardsSourceTransform) {
 const clean = renderPanel()
 assert.doesNotMatch(clean.cardsHtml, /Claude/, 'cartão não deve exibir revisor Claude')
 assert.doesNotMatch(clean.statsHtml, /Claude/, 'tabela não deve exibir coluna Claude')
-assert.match(clean.cardsHtml, /Automática · não validada/)
-assert.match(clean.cardsHtml, /Aguardando há 1 h 15 min/)
+assert.doesNotMatch(clean.cardsHtml, /Automática|Aguardando/) // KINEO-ADMIN-NOTA-GEMINI-2612
+assert.match(clean.cardsHtml, /Sem nota ainda/)
+assert.match(clean.cardsHtml, /Entregue há 1 h 15 min/)
 assert.match(clean.cardsHtml, /Mais de 60 min sem nota do Gemini/)
 assert.match(clean.statsHtml, /MiniMax H3 Turbo/)
 assert.match(clean.statsHtml, /Caiu no motor de reserva/)
@@ -175,7 +175,7 @@ assert.match(clean.matrixHtml, /Mais de 65 s/)
 assert.match(clean.shellHtml, /Nota do Gemini/)
 
 // Mutante 1: reintroduz coluna Claude em FilmNoteCards -> tem de falhar na regra anti-Claude
-const mutantClaude = renderPanel(src => src.replace("['auto', 'Automática · não validada'],", "['claude', 'Claude'], ['auto', 'Automática · não validada'],"))
+const mutantClaude = renderPanel(src => src.replace("['gemini', 'Gemini'],", "['gemini', 'Gemini'], ['claude', 'Claude'],"))
 assert.match(mutantClaude.cardsHtml, /Claude/, 'mutante Claude precisa aparecer para provar que o guardião pegaria')
 
 // Mutante 2: volta alerta de 60 min para 6 h em filmNotes.ts -> overdue60m falso para 75 min

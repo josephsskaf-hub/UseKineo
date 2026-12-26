@@ -144,6 +144,13 @@ export function placarRegua(notas: NotaRegua95[], chave: (n: NotaRegua95) => str
     .sort((a, b) => b.nota.n - a.nota.n || a.rotulo.localeCompare(b.rotulo))
 }
 
+/** KINEO-ADMIN-NOTA-GEMINI-2612 — quando a régua de imagem leu um filme pela última vez (ISO), fora da janela da tela; null = nunca ou falha. */
+export async function ultimaImagemDosFilmes2612(admin: SupabaseClient): Promise<string | null> {
+  const { data, error } = await admin.from('events').select('created_at').eq('name', PIXEL_SCORE_EVENT).eq('metadata->>product', 'filme').order('created_at', { ascending: false }).limit(1)
+  const em = error ? null : (data?.[0] as { created_at?: string } | undefined)?.created_at
+  return em && Number.isFinite(Date.parse(em)) ? em : null
+}
+
 /** Lê o placar no banco (service role). `desde` ISO; `incluirCasa` = contas internas entram. */
 export async function lerRegua95(
   admin: SupabaseClient,

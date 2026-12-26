@@ -51,7 +51,7 @@ export default function TresFiltros({ dados }: { dados: TresFiltrosData | null }
         </Metric>
         <Metric name="Nota do 1º filme" value={s.qualidade.media} display={nota(s.qualidade)}
           target={metas.nota} goal={`meta ≥ ${num1(metas.nota)}`} reference={nota(m.qualidade)}>
-          <h3>Qualidade do 1º filme · nota do revisor</h3>
+          <h3>Qualidade do 1º filme · nota do Gemini</h3>
           <p>{s.qualidade.oitoOuMais}/{s.qualidade.notas} notas ≥ 8 ({s.qualidade.pct === null ? '—' : `${num1(s.qualidade.pct)}%`})</p>
           <p>30 dias: média {nota(m.qualidade)} · {m.qualidade.oitoOuMais}/{m.qualidade.notas} ≥ 8</p>
           {dados.verificacaoPendente ? <p>Notas indisponíveis enquanto verificamos os bloqueios.</p> :
