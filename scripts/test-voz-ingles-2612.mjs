@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// VOZ-INGLES-2612 — em inglês, a voz Gemini para mais do que a da OpenAI. As pausas encurtam; a fala não muda uma amostra. Offline, som sintético.
+// VOZ-INGLES-TEMPO-2612 — em inglês, a voz Gemini dura o que a régua dos filmes espera: cada texto perde só a pausa que sobra; a fala não perde uma amostra. Offline, som sintético.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -9,8 +9,8 @@ process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const SOM = 'lib/audioPcm2212.ts', VOZ = 'lib/vozGemini2212.ts', GRAVA = 'lib/vozGeminiServidor2212.ts', lf = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), TAXA = 24_000, Q = 480
 /** [som?, quadros de 20 ms]. Cada amostra de som é única na ordem: dá para provar que nenhuma sumiu. */
 const onda = (partes) => { const a = []; let k = 0; for (const [som, n] of partes) for (let i = 0; i < n * Q; i++) a.push(som ? (k++ % 2 ? -1 : 1) * (4000 + (k % 20000)) : (i % 3) - 1); return { amostras: Int16Array.from(a), taxa: TAXA } }
-const soSom = (a) => Array.from(a).filter((x) => Math.abs(x) > 1000)
-/** A regra de antes, letra por letra. */
+const soSom = (a) => Array.from(a).filter((x) => Math.abs(x) > 1000), dura = (p) => p.amostras.length / p.taxa, r3 = (x) => Math.round(x * 1000) / 1000
+/** A regra das outras línguas, letra por letra. */
 function ANTES({ amostras, taxa }, pausaMax = 0.5) {
   const q = Math.round(taxa * 0.02), quadros = Math.floor(amostras.length / q), fala = []
   for (let i = 0; i < quadros; i++) { let s = 0; for (let k = i * q; k < (i + 1) * q; k++) s += amostras[k] * amostras[k]; fala.push(Math.sqrt(s / q) > 300) }
@@ -23,19 +23,39 @@ function ANTES({ amostras, taxa }, pausaMax = 0.5) {
 function suite(f = {}) {
   const load = createOfflineLoader({ source: (rel, t) => f[rel] ?? t.replace(/\r\n/g, '\n') }), S = load(SOM), V = load(VOZ)
   let s = 26122026; const sorteia = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return s % n }
-  for (let k = 0; k < 12; k++) { // sem aperto: igual à regra que está no ar
+  for (let k = 0; k < 3; k++) { // sem aperto: igual à regra das outras línguas
     const p = []; for (let i = 0; i < 3 + sorteia(6); i++) p.push([true, 1 + sorteia(6)], [false, 1 + sorteia(45)]); p.push([true, 2])
     const x = onda(p); assert.deepEqual(Array.from(S.enxugarPausas2212(x).amostras), ANTES(x)); assert.deepEqual(soSom(S.enxugarPausas2212(x, 0.5, 0.3).amostras), soSom(x.amostras), 'a fala não perde uma amostra')
+    const inteira = dura(S.enxugarPausas2212(x)), curta = dura(S.enxugarPausas2212(x, 0.5, 0.3))
+    // cabe: fica como a voz disse. Sobra pausa: corta até caber, sem passar. Não cabe nem no mínimo: acelera o resto, até o teto.
+    const larga = S.caberNoTempo2612(x, inteira + 1); assert.deepEqual([Array.from(larga.amostras), larga.passo], [ANTES(x), 1])
+    if (inteira - curta > 0.1) { const alvo = (inteira + curta) / 2, r = S.caberNoTempo2612(x, alvo); assert.ok(dura(r) <= alvo + 1e-9 && alvo - dura(r) < 0.09 + (inteira - curta) * 0.02 && r.passo === 1, `${dura(r)} x ${alvo}`); assert.deepEqual(soSom(r.amostras), soSom(x.amostras)) }
+    const pouco = S.caberNoTempo2612(x, curta / 1.05); assert.equal(r3(dura(pouco)), r3(curta)); assert.ok(Math.abs(pouco.passo - 1.05) < 0.002)
+    assert.equal(S.caberNoTempo2612(x, curta / 2).passo, 1.1, 'nunca acelera além do teto')
   }
-  const fim = 4 * 0 + 0.12 // o respiro do fim
-  const dura = (pausa, aperto) => { const r = S.enxugarPausas2212(onda([[true, 10], [false, pausa], [true, 10]]), 0.5, aperto); return Math.round((r.amostras.length / TAXA - 0.4 - fim) * 1000) / 1000 }
-  assert.deepEqual([[25, 1], [25, 0.3], [21, 0.3], [8, 0.3], [5, 0.3], [100, 0.3], [100, 1]].map(([p, a]) => dura(p, a)), [0.5, 0.26, 0.24, 0.16, 0.1, 0.5, 0.5], 'pausa curta fica, a média encurta, a longa tem o mesmo teto')
-  assert.deepEqual(['en', 'EN', 'pt', 'es', 'ar', 'ja', null, undefined, ''].map((l) => V.apertoDasPausas2612(l)), [0.3, 0.3, 1, 1, 1, 1, 1, 1, 1])
-  assert.equal((f[GRAVA] ?? lf(GRAVA)).split("Buffer.from(await res.arrayBuffer())), 0.5, apertoDasPausas2612(lingua))").length, 2)
+  const pausa = (n, aperto) => r3(dura(S.enxugarPausas2212(onda([[true, 10], [false, n], [true, 10]]), 0.5, aperto)) - 0.52)
+  assert.deepEqual([[25, 1], [25, 0.3], [21, 0.3], [8, 0.3], [5, 0.3], [100, 0.3], [100, 1]].map(([n, x]) => pausa(n, x)), [0.5, 0.26, 0.24, 0.16, 0.1, 0.5, 0.5], "pausa curta fica, a média encurta, a longa tem o mesmo teto")
+  // o alvo: 2,85 palavras por segundo, ano vale três, só em inglês
+  const alvo = (t, l = 'en') => { const a = V.alvoDaFala2612(t, l); return a === null ? null : r3(a * 2.85) }
+  assert.deepEqual([alvo('The ink is still wet.'), alvo("June, it's me. Open the door."), alvo('1962. June records the static.'), alvo('12 keys, 3 doors'), alvo('Hello', 'EN')], [5, 6, 7, 4, 1])
+  for (const l of ['pt', 'es', 'ar', 'ja', null, undefined, '']) assert.equal(V.alvoDaFala2612('The ink is still wet.', l), null)
+  assert.equal(alvo(' … '), null)
+  assert.deepEqual([V.ritmoGemini2212('Charon', 1), V.ritmoGemini2212('Kore', 1), V.ritmoGemini2212('Kore', 1, 1), V.ritmoGemini2212('Kore', 0.92, 1.05)].map(r3), [1.04, 1.1, 1, 0.966])
+  // o inglês liga e desliga por uma chave só; sem língua, a voz de antes
+  assert.deepEqual(['en', 'EN', 'pt', null, undefined, '', 'xx'].map((l) => V.usaVozGemini2212(l)), [true, true, true, false, false, false, false])
+  const g = f[GRAVA] ?? lf(GRAVA)
+  for (const t of ['alvo === null ? enxugarPausas2212(cru) : caberNoTempo2612(cru, alvo)', 'alvo = alvoDaFala2612(texto, lingua)']) assert.equal(g.split(t).length, 2, t)
+  assert.equal(g.split('ritmoGemini2212(voz, p.velocidade, pcm.passo)').length, 3, 'as duas saídas usam o passo da tomada')
 }
 suite()
+{ const off = lf(VOZ).replace('VOZ_GEMINI_INGLES_2612 = true', 'VOZ_GEMINI_INGLES_2612 = false'); const V = createOfflineLoader({ source: (rel, t) => (rel === VOZ ? off : t.replace(/\r\n/g, '\n')) })(VOZ); assert.deepEqual(['en', 'pt'].map((l) => V.usaVozGemini2212(l)), [false, true]) }
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
-const MUTANTES = [muda(SOM, 'Math.round((n - curta) * aperto)', '(n - curta)'), muda(SOM, 'Math.min(max, n > curta', 'Math.min(999, n > curta'), muda(SOM, 'n > curta ? curta +', 'n > 0 ? 0 +'), muda(SOM, 'de = fim - (fica - meia)', 'de = fim'), muda(VOZ, "=== 'en' ? 0.3 : 1", "=== 'en' ? 1 : 1"), muda(VOZ, "=== 'en' ? 0.3 : 1", "!== null ? 0.3 : 1"), muda(GRAVA, ', 0.5, apertoDasPausas2612(lingua))', ')')]
+const MUTANTES = [
+  muda(SOM, 'if (dura(r) > alvo) {', 'if (false) {'), muda(SOM, '> alvo) ate = meio; else de = meio', '> alvo) de = meio; else ate = meio'), muda(SOM, 'r = enxugarPausas2212(x, 0.5, de)', 'r = enxugarPausas2212(x, 0.5, ate)'), muda(SOM, 'let de = minimo, ate = 1', 'let de = 0, ate = 1'),
+  muda(SOM, 'Math.min(passoMax, Math.max(1, dura(r) / alvo))', 'Math.max(1, dura(r) / alvo)'), muda(SOM, 'Math.max(1, dura(r) / alvo)', 'dura(r) / alvo'), muda(SOM, 'k < 7', 'k < 1'), muda(SOM, 'Math.round((n - curta) * aperto)', '(n - curta)'), muda(SOM, 'de = fim - (fica - meia)', 'de = fim'),
+  muda(VOZ, "!== 'en') return null", "=== 'xx') return null"), muda(VOZ, '? 3 : 1), 0)', '? 1 : 1), 0)'), muda(VOZ, "(?:['’][\\p{L}]+)*", ''), muda(VOZ, 'palavras > 0 ?', 'palavras >= 0 ?'), muda(VOZ, 'v)) * passo))', 'v)) * VOZ_GEMINI_PASSO_2212[voz]))'), muda(VOZ, "(codigo !== 'en' || VOZ_GEMINI_INGLES_2612)", "codigo !== 'en'"), muda(VOZ, 'codigo !== null && (', '('),
+  muda(GRAVA, 'alvo === null ? enxugarPausas2212(cru) : caberNoTempo2612(cru, alvo)', 'enxugarPausas2212(cru)'), muda(GRAVA, 'const ritmo = ritmoGemini2212(voz, p.velocidade, pcm.passo)', 'const ritmo = ritmoGemini2212(voz, p.velocidade)'),
+]
 const vivos = []; MUTANTES.forEach((m, i) => { let caiu = false; try { suite(m) } catch { caiu = true } if (!caiu) vivos.push(i) })
 assert.deepEqual(vivos, [], 'contraprova sobreviveu')
-console.log(`ok: voz em inglês (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
+console.log(`ok: voz em inglês no tempo do filme (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)

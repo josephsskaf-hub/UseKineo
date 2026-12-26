@@ -1,20 +1,22 @@
-// VOZ-GEMINI-2212 — a gravação da voz dos filmes fora do inglês. Só servidor. Devolve MP3, como a tts-1-hd, ou null: aí quem chamou usa a voz
+// VOZ-GEMINI-2212 — a gravação da voz dos filmes. Só servidor. Devolve MP3, como a tts-1-hd, ou null: aí quem chamou usa a voz
 // de antes e o filme sai do mesmo jeito. Mudar o ritmo NÃO grava de novo: a mesma tomada é esticada aqui, sem nova cobrança.
 import { fal } from '@fal-ai/client'
-import { enxugarPausas2212, gravarMp32212, gravarWav2512, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
+import { caberNoTempo2612, enxugarPausas2212, gravarMp32212, gravarWav2512, lerWav2212, mudarRitmo2212, type Pcm2212 } from '@/lib/audioPcm2212'
 import { nivelarVoz2412, volumeDaVozLigado2412 } from '@/lib/audioVolume2412' // KINEO-VOLUME-DA-VOZ-2412
-import { apertoDasPausas2612, estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
+import { alvoDaFala2612, estiloGemini2212, ritmoGemini2212, VOZ_GEMINI_EVENTO_2212, VOZ_GEMINI_MODELO_2212, vozGemini2212 } from '@/lib/vozGemini2212'
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
 import { writeServerEvent } from '@/lib/serverEvents'
 
 const TOMADAS_GUARDADAS = 6, FALHA_LEMBRADA_MS = 60_000
-type Tomada = { audio: Promise<Pcm2212>; falhouEm: number | null }
+/** `passo`: a velocidade própria desta tomada (inglês). Sem ele, a de cada voz. */
+type Som = Pcm2212 & { passo?: number }
+type Tomada = { audio: Promise<Som>; falhouEm: number | null }
 const tomadas = new Map<string, Tomada>()
 
 /** Prazo da fal: as amostras voltaram em 5 a 24 s, conforme o tamanho do texto. */
 export const prazoGemini2212 = (letras: number): number => Math.min(75_000, 20_000 + 45 * letras)
 
-async function gravar(texto: string, voz: string, lingua: unknown): Promise<Pcm2212> {
+async function gravar(texto: string, voz: string, lingua: unknown): Promise<Som> {
   const chave = process.env.FAL_KEY
   if (!chave) throw new Error('sem_chave')
   fal.config({ credentials: chave })
@@ -25,7 +27,8 @@ async function gravar(texto: string, voz: string, lingua: unknown): Promise<Pcm2
   if (!url) throw new Error('sem_audio')
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!res.ok) throw new Error(`download_${res.status}`)
-  const pcm = enxugarPausas2212(lerWav2212(Buffer.from(await res.arrayBuffer())), 0.5, apertoDasPausas2612(lingua))
+  const cru = lerWav2212(Buffer.from(await res.arrayBuffer())), alvo = alvoDaFala2612(texto, lingua)
+  const pcm: Som = alvo === null ? enxugarPausas2212(cru) : caberNoTempo2612(cru, alvo)
   const segundos = pcm.amostras.length / pcm.taxa, letras = texto.replace(/\s/g, '').length
   // Fala cortada ou modelo que desandou: fora de 3 a 40 letras por segundo não é narração (as amostras ficaram entre 9 e 16; chinês e japonês, perto de 5).
   if (!(segundos > 0.5) || letras / segundos > 40 || (segundos > 6 && letras / segundos < 2)) throw new Error('duracao_estranha')
@@ -33,7 +36,7 @@ async function gravar(texto: string, voz: string, lingua: unknown): Promise<Pcm2
 }
 
 /** A tomada deste texto nesta voz: a guardada, a que está sendo gravada agora ou uma nova. Falha recente não insiste. */
-function tomada(id: string, nova: boolean, fazer: () => Promise<Pcm2212>): { audio: Promise<Pcm2212>; retomada: boolean } {
+function tomada(id: string, nova: boolean, fazer: () => Promise<Som>): { audio: Promise<Som>; retomada: boolean } {
   const t = tomadas.get(id)
   if (t && (t.falhouEm !== null ? Date.now() - t.falhouEm < FALHA_LEMBRADA_MS : !nova)) { tomadas.delete(id); tomadas.set(id, t); return { audio: t.audio, retomada: true } }
   const feita: Tomada = { audio: fazer(), falhouEm: null }
@@ -64,11 +67,11 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
     retomada = t.retomada
     const pcm = await (p.prazoMs ? Promise.race([t.audio, new Promise<never>((_, nao) => { relogio = setTimeout(() => nao(new Error('prazo')), p.prazoMs) })]) : t.audio)
     if (p.saida === 'wav') { // REDE-DE-JANEIRO-2512
-      const passo = ritmoGemini2212(voz, p.velocidade), cru = mudarRitmo2212(pcm, passo)
+      const passo = ritmoGemini2212(voz, p.velocidade, pcm.passo), cru = mudarRitmo2212(pcm, passo)
       anota('ok', { segundos: Math.round((cru.amostras.length / cru.taxa) * 100) / 100, ritmo: Math.round(passo * 1000) / 1000, saida: 'wav' })
       return gravarWav2512(cru)
     }
-    const ritmo = ritmoGemini2212(voz, p.velocidade), noRitmo = mudarRitmo2212(pcm, ritmo), pronto = volumeDaVozLigado2412() ? nivelarVoz2412(noRitmo) : noRitmo, mp3 = await gravarMp32212(pronto) // KINEO-VOLUME-DA-VOZ-2412
+    const ritmo = ritmoGemini2212(voz, p.velocidade, pcm.passo), noRitmo = mudarRitmo2212(pcm, ritmo), pronto = volumeDaVozLigado2412() ? nivelarVoz2412(noRitmo) : noRitmo, mp3 = await gravarMp32212(pronto) // KINEO-VOLUME-DA-VOZ-2412
     if (!mp3.length) throw new Error('mp3_vazio')
     anota('ok', { segundos: Math.round((pronto.amostras.length / pronto.taxa) * 100) / 100, ritmo: Math.round(ritmo * 1000) / 1000 })
     return mp3
@@ -77,7 +80,7 @@ export async function narrarComGemini2212(p: PedidoDeVoz2212): Promise<Buffer | 
     console.warn('[voz-gemini] segue a voz de antes:', motivo)
     anota('reserva', { motivo })
     try {
-      if (!retomada && looksExhausted(e as Parameters<typeof looksExhausted>[0])) void alertFalExhausted({ source: 'tts_fallback', engine: VOZ_GEMINI_MODELO_2212, userId: null, generationId: null, context: 'a voz dos filmes fora do inglês foi recusada por saldo; os filmes seguem com a voz de antes' }).catch(() => undefined)
+      if (!retomada && looksExhausted(e as Parameters<typeof looksExhausted>[0])) void alertFalExhausted({ source: 'tts_fallback', engine: VOZ_GEMINI_MODELO_2212, userId: null, generationId: null, context: 'a voz dos filmes foi recusada por saldo; os filmes seguem com a voz de antes' }).catch(() => undefined)
     } catch { /* o alarme nunca troca o resultado */ }
     return null
   } finally { if (relogio !== undefined) clearTimeout(relogio) }
