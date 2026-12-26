@@ -1,0 +1,103 @@
+execucao 51877860275 · tipos success · montagem success
+
+## RESUMO
+total 48 · verdes 21 · novos 2 · vermelhos nos dois 25 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-escritor-teto-blocos-0912.mjs
+test-fala-longa-gratis-2212.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-meta95-ideia-1910.mjs
+test-parser-voice-1510.mjs
+test-recusa-e-roteiro-colado-2026-09-18.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-roteiro-15s-frase-inteira-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-k4-faixa-teto-0511.mjs
+test-motor-15s-1510.mjs
+test-personagens-falam-tela-2511.mjs
+test-primeiro-filme-1310.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-idiomas-15-2026-09-17.mjs
+test-escritor-de-dialogo-2511.mjs
+test-modelos-openai-inventario-1410.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-35-60-90-1410.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-k4-faixa-teto-0511.mjs
+   FALHA #ba# Kiwify pt: faixa #-# no rastro
+   FALHA #ba# Kiwify pt: kling#_pasted_condensed
+   FALHA #ba# Kiwify pt: o prompt manda condensar na faixa, sem inventar
+   FALHA #ba# Kiwify pt: na faixa na #ª → uma chamada só (a base sempre gastava #, "curto" contra o piso de # % do colado)
+   FALHA #e#b# Petrov en: faixa #-# no rastro
+   FALHA #e#b# Petrov en: kling#_pasted_condensed
+   FALHA #e#b# Petrov en: o prompt manda condensar na faixa, sem inventar
+   FALHA #e#b# Petrov en: na faixa na #ª → uma chamada só (a base sempre gastava #, "curto" contra o piso de # % do colado)
+   FALHA o colado real que o escritor devolveu com # (#ba#): o corte não apaga o bloco; nova tentativa e apara tentam, e sem elas ficam as # seções (undefined), rumo à reserva
+   FALHA o final da pessoa (a Kiwify) segue no fim
+   FALHA colado condensado abaixo do piso: a nova tentativa cobra o piso da faixa, não "mantenha todas as frases"
+
+## AUSENTES
+nenhum
+
+## test-escritor-teto-blocos-0912.mjs
+  ok   chronology 60 cinematic_ai
+  FALHA chronology 15 seedance
+  ok   chronology 90 cinematic_ai
+  ok   chronology 15 cinematic_veo
+  ok   mutante "a rota não condensa" reprovado
+  ok   mutante "o teto da rota não é o da régua" reprovado
+  ok   mutante "o piso da rota não é o da régua" reprovado
+  ok   mutante "a rota não confere a integridade" reprovado
+  ok   mutante "a rota não confere a revelação" reprovado
+  ok   mutante "a rota não adota a condensada" reprovado
+  ok   mutante "sem rastro no script_written" reprovado
+  ok   mutante "condensa sem passar do teto" reprovado
+  ok   mutante "adota acima do teto" reprovado
+  ok   mutante "ignora o piso" reprovado
+  ok   mutante "o piso conta pelo maior" reprovado
+  ok   mutante "ignora nomes e números novos" reprovado
+  ok   mutante "ignora nomes novos" reprovado
+  ok   mutante "ignora números novos" reprovado
+  ok   mutante "início de frase conta como nome" reprovado
+  ok   mutante "rótulos e deixas contam" reprovado
+  ok   mutante "ignora a integridade" reprovado
+  ok   mutante "ignora o prazo" reprovado
+  ok   mutante "erro derruba a rota" reprovado
+
+51 ok · 2 falhas · mutantes 19/19
+
+## test-fala-longa-gratis-2212.mjs
+VERMELHO no código real:
+ - C5 escritor, caminho normal: grava a prova e o script_written continua um só, sem campo novo
+ - C6 a prova sai junto com o script_written: o escritor não espera uma gravação depois da outra
+ - C5 escritor, forceAuthoring: marca própria, e nenhum script_written a mais
+ - C1 texto longo que o nosso escritor condensou: é roteiro nosso
+ - C1 refazer um roteiro que já era nosso continua nosso
+ - C2 roteiro da pessoa, devolvido com as mesmas palavras: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com uma instrução no meio: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com uma instrução no meio e mais de 45 palavras: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com uma linha de instrução no meio: sem prova, o texto é da pessoa
+ - C2 roteiro com a fala da pessoa inteira, a instrução na mesma linha e um começo e um fim nossos: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com um erro de digitação corrigido: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com uma instrução antes: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com uma instrução depois: sem prova, o texto é da pessoa
+ - C2 roteiro da pessoa, com um título na primeira linha: sem prova, o texto é da pessoa
+ - C6 a prova que não grava não derruba o escritor (normal)
+ - C6 a prova que não grava não derruba o escritor (forceAuthoring)
+ - C1 do escritor (normal) ao filme: aceito com um clique, encurta
+ - EXCECAO Cannot read properties of undefined (reading 'replace')
