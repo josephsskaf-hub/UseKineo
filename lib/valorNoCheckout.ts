@@ -169,9 +169,9 @@ export function filmsMadeLine(input: { films: number | null | undefined; creator
 
 // ─── 4. A linha da Stripe no anual ────────────────────────────────────────────────────────────────────────────────────────
 /** A linha única do anual ("85 credits a month · Billed yearly · Cancel anytime"); null fora dos 3 planos. */
-export function annualLineItemDescription(input: Pick<CheckoutValueContextInput, 'tier' | 'credits' | 'kling4Paid'> & { billing: 'monthly' | 'annual' }): string | null {
+export function annualLineItemDescription(input: Pick<CheckoutValueContextInput, 'tier' | 'credits' | 'kling4Paid' | 'regra'> & { billing: 'monthly' | 'annual' }): string | null {
   if (input.billing !== 'annual') return null
   if (input.tier !== 'starter' && input.tier !== 'basic' && input.tier !== 'pro') return null
-  const monthly = buildCheckoutValueContext({ billing: 'monthly', credits: input.credits, intentCampaign: undefined, tier: input.tier, kling4Paid: input.kling4Paid })
-  return monthly.lineItemDescription ? checkoutPlanLine(input.credits, 'annual') : null // KINEO-CHECKOUT-FINO-0411
+  const monthly = buildCheckoutValueContext({ billing: 'monthly', credits: input.credits, intentCampaign: undefined, tier: input.tier, kling4Paid: input.kling4Paid, regra: input.regra })
+  return monthly.lineItemDescription ? checkoutPlanLine(input.credits, 'annual', input.regra) : null // KINEO-CHECKOUT-FINO-0411
 }

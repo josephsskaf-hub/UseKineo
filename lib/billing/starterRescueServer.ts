@@ -11,7 +11,8 @@ import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe'
 import { writeServerEvent } from '@/lib/serverEvents'
-import { TIER_CREDITS, TIER_PRICES } from '@/lib/checkoutPricing'
+import { TIER_PRICES } from '@/lib/checkoutPricing'
+import { cotaDaAssinatura, creditosDoPlano, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { formatSettlementMoney, planSettlementAmountMinor, renewalCreditsForInvoice } from '@/lib/settlementCurrency'
 import { RENEWAL_CARRY_VERSION, renewalBalance, siteRenewalMark } from '@/lib/credits/renewalBalance'
 import { houseProductFor, stripeErrorShape } from '@/lib/billing/annualSwitchCore'
@@ -95,7 +96,7 @@ export async function evaluateStarterRescue(profile: RescueProfile, userId: stri
     currency,
     starterAmountMinor: starterAmountMinor(currency),
     starterPriceLabel: starterPriceLabel(currency),
-    starterCredits: TIER_CREDITS.starter,
+    starterCredits: creditosDoPlano('starter', lerRegraDoCredito(sub.metadata?.credit_rule)),
   }
 }
 
@@ -171,7 +172,7 @@ export async function runStarterRescue(input: { admin: Admin; userId: string; no
   const fromTier = evaluation.fromTier ?? 'unknown'
   const currency = evaluation.currency
   const amountMinor = evaluation.starterAmountMinor
-  const planCredits = TIER_CREDITS.starter
+  const planCredits = evaluation.starterCredits
   const nowMs = input.nowMs ?? Date.now()
   // KINEO-RESGATE-STARTER-REVISAO-0812: a hora vai na MESMA janela de 10 min da chave de idempotência; senão a 2ª tentativa
   // mudava os parâmetros e a Stripe recusava a chave ("Something went wrong" para quem pôs saldo e tentou de novo).
@@ -302,6 +303,8 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
   amountPaid: number
   currency: string
   billingReason: string | null
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a metadata viva da assinatura: a cota do Starter sai pela regra dela. */
+  metadata: Record<string, string> | null
   path: string
 }): Promise<StarterRescueGrantResult> {
   const { data: profile, error: profileError } = await supabase
@@ -320,7 +323,7 @@ export async function applyStarterRescueGrant(supabase: Admin, input: {
     if (doneError) throw new Error(`starter rescue grant lookup failed (${input.invoiceId}): ${doneError.message}`)
     if (done?.id === grantKey) return { status: 'already_granted' }
   }
-  const credits = renewalCreditsForInvoice('starter', input.amountPaid, input.currency)
+  const credits = cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency)) // KINEO-CREDITO-POR-SEGUNDO-2612
   const bal = renewalBalance(profile.video_credits, credits)
   const { data: updated, error: updateError } = await supabase
     .from('profiles')

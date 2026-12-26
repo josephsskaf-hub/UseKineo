@@ -156,6 +156,7 @@ import { readCheckoutProfileWithRetry } from '@/lib/stripe/checkoutProfileRead'
 import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { checkoutIntentMetadata } from '@/lib/growth/checkoutIntent'
 import { buildCheckoutValueContext } from '@/lib/growth/checkoutValueContext'
+import { carimboDaRegra, creditosDoPlano, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   CHECKOUT_ENTRY_SURFACE_VERSION,
   classifyCheckoutEntrySurface,
@@ -1268,7 +1269,10 @@ async function buildAndRedirect(
   let requestedPromo: string | undefined = /^[A-Za-z0-9_-]{1,64}$/.test(rawPromo) ? rawPromo : undefined
   const privatePackPromo = isPrivatePackPromotion(rawPromo)
   let promisedPublicPromo: PromisedPublicPromoKind | null = promisedPublicPromoKind(requestedPromo, privatePackPromo) // KINEO-CHECKOUT-CLAREZA-1610: let
-  const plan = TIERS[tier]
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce aqui, na hora em que o caixa abre, e viaja na sessão e na assinatura: vale o que a pessoa viu ao
+  // abrir, mesmo que pague depois. Quem tem assinatura ativa é recusado mais abaixo, antes de existir sessão: toda sessão criada é compra nova.
+  const regraDoCredito = regraDeQuemChega(Date.now())
+  const plan = { ...TIERS[tier], credits: creditosDoPlano(tier, regraDoCredito) }
   // #381 — annual vs monthly price + billing interval.
   // KINEO-AUTOPILOT-299-2026-07-26 — Autopilot is monthly-only (see the note on
   // ANNUAL_PRICES). ?billing=annual on autopilot silently degrades to monthly
@@ -1290,6 +1294,7 @@ async function buildAndRedirect(
     // KINEO-VENDER-3-2910 — a promo do Kling 4.0 aparece na página da Stripe onde a pessoa decide (só copy).
     kling4Promo: tier !== 'starter' && kling4PromoPolicyReason(kling4PromoPolicy()) === 'ok' && Date.now() < Date.parse(KLING4_PROMO_SIGNUP_CUTOFF), // KINEO-PROMO-CREATOR-2910: Creator para cima
     kling4Paid: KLING4_PAID_LIVE,
+    regra: regraDoCredito, // KINEO-CREDITO-POR-SEGUNDO-2612
   })
   const returnToWatermark = req.nextUrl.searchParams.get('return') === 'wm'
   const checkoutRecovery = req.nextUrl.searchParams.get('recovery') === '1'
@@ -1398,6 +1403,7 @@ async function buildAndRedirect(
     checkout_payment_guidance: CHECKOUT_PAYMENT_GUIDANCE_VERSION,
     checkout_value_output_count: checkoutValueContext.outputCount,
     checkout_visual_proof: CHECKOUT_VISUAL_PROOF.version,
+    ...carimboDaRegra(regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — nos eventos do funil, para medir as duas regras
     // A public offer is a purchase contract, not a best-effort query hint.
     // Record only the closed category; never copy a raw promo parameter into
     // telemetry. `applied` is written only after Stripe's objects prove the
@@ -1511,6 +1517,7 @@ async function buildAndRedirect(
           browserSessionId,
           checkoutMetadata,
           checkoutValueContext,
+          regraDoCredito, // KINEO-CREDITO-POR-SEGUNDO-2612
           // Só chega aqui com cupom quando a régua liberou a oferta de boas-vindas; sem cupom, null (a compra de sempre).
           // KINEO-CLARITY-WELCOME20-2026-10-12 — sem ?promo= nenhum, o Creator/Studio mensal leva o WELCOME20 automático
           // (auto: true = se a Stripe não confirmar, segue convidado a preço cheio em vez de voltar ao cadastro).
@@ -2063,7 +2070,7 @@ async function buildAndRedirect(
             description: withCheckoutPaymentGuidance(filmProofDescription0912(checkoutFilmProof, // KINEO-FILME-NO-STRIPE-0912 — o filme dela na frente
               planFitContext?.plan_fit_selected_tier_matches === '1'
                 ? `${checkoutValueContext.lineItemDescription ?? plan.description} · Covers your ${planFitContext.plan_fit_monthly_videos} video${planFitContext.plan_fit_monthly_videos === '1' ? '' : 's'}/month plan`
-                : checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing, tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE }) ?? plan.description, // KINEO-VALOR-NO-CHECKOUT-3110
+                : checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing, tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE, regra: regraDoCredito }) ?? plan.description, // KINEO-VALOR-NO-CHECKOUT-3110
             )),
             // Stripe's hosted Checkout shows this beside the line item. KINEO-FILME-NO-STRIPE-0912: when the buyer has a
             // completed film, it is THEIR OWN film's thumbnail, shown only to them, from our public renders bucket (never a
@@ -2156,6 +2163,7 @@ async function buildAndRedirect(
       // engano quando alguém for auditar a receita meses depois.
       price_region: region,
       plan_credits: String(plan.credits),
+      ...carimboDaRegra(regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — o webhook concede e grava na conta por aqui
       // ═══════════════════════════════════════════════════════════════════
       // KINEO-PAIS-DA-PAREDE-2026-08-17 — O PAÍS TEM DE VIAJAR NA METADATA.
       // ═══════════════════════════════════════════════════════════════════
@@ -2223,6 +2231,7 @@ async function buildAndRedirect(
         tier,
         price_region: region,
         plan_credits: String(plan.credits),
+        ...carimboDaRegra(regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — a renovação, a recarga do anual e a troca de plano leem daqui
         checkout_origin: checkoutOrigin,
         checkout_recovery: checkoutRecovery ? '1' : '0',
         checkout_value_context: checkoutValueContext.version,
@@ -3150,6 +3159,7 @@ async function buildAndRedirect(
       billing,
       currency,
       unit_amount: unitAmount,
+      ...carimboDaRegra(regraDoCredito), // KINEO-CREDITO-POR-SEGUNDO-2612 — sessão de antes da virada nunca responde a um clique de depois
       settlement_currency: chargeCurrency,
       charge_amount: chargeAmount,
       interval,
@@ -3366,6 +3376,7 @@ async function buildGuestSubscriptionAndRedirect(
     browserSessionId: string | null
     checkoutMetadata: Record<string, unknown>
     checkoutValueContext: ReturnType<typeof buildCheckoutValueContext>
+    regraDoCredito: RegraDoCredito // KINEO-CREDITO-POR-SEGUNDO-2612
     /** KINEO-CUPOM-CONVIDADO-2026-10-07 — a oferta de boas-vindas liberada pela régua; null = compra sem cupom. */
     affiliateOffer: AffiliateLinkOffer | null
     /** KINEO-OFERTA-3H-0411 — o carimbo da Black Friday (o unitAmount já vem no preço dela); null = compra normal. */
@@ -3431,7 +3442,7 @@ async function buildGuestSubscriptionAndRedirect(
     }
   }
 
-  const plan = TIERS[ctx.tier]
+  const plan = { ...TIERS[ctx.tier], credits: creditosDoPlano(ctx.tier, ctx.regraDoCredito) } // KINEO-CREDITO-POR-SEGUNDO-2612
   const settlement = guestSettlement({
     tier: ctx.tier,
     isAnnual: ctx.isAnnual,
@@ -3467,10 +3478,11 @@ async function buildGuestSubscriptionAndRedirect(
     ipCountry: ctx.country,
     planName: plan.name,
     lineItemDescription: withCheckoutPaymentGuidance(
-      ctx.checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing: ctx.billing, tier: ctx.tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE }) ?? plan.description, // KINEO-VALOR-NO-CHECKOUT-3110
+      ctx.checkoutValueContext.lineItemDescription ?? annualLineItemDescription({ billing: ctx.billing, tier: ctx.tier, credits: plan.credits, kling4Paid: KLING4_PAID_LIVE, regra: ctx.regraDoCredito }) ?? plan.description, // KINEO-VALOR-NO-CHECKOUT-3110
     ),
     imageUrl: CHECKOUT_VISUAL_PROOF.imageUrl,
     planCredits: plan.credits,
+    creditRule: ctx.regraDoCredito, // KINEO-CREDITO-POR-SEGUNDO-2612
     introRequested: ctx.intro,
     mrrCampaign: ctx.mrrCampaign ?? null,
     intentCampaign: ctx.intentCampaign,

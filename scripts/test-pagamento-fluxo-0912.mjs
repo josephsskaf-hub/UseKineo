@@ -248,7 +248,7 @@ const MUTANTS_ALL = [
   ['migration keeps 24 h', mutate('migration', "depois constant text := 'started.created_at<=now()-interval ''1 hour''';", "depois constant text := 'started.created_at<=now()-interval ''24 hours''';")],
   ['cancel sentence back at the end', mutate('value', "    ? `Cancel anytime from Account. Renews ${renewal} at the price shown. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`", "    ? `Renews ${renewal} at the price shown. Cancel anytime from Account. ${CHECKOUT_ANNUAL_REFUND_SENTENCE}`")],
   ['films rounded up', mutate('value', 'Math.floor(credits / cost)', 'Math.ceil(credits / cost)')],
-  ['films from a typed number', mutate('value', "  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212)", '  const cost = 8')],
+  ['films from a typed number', mutate('value', "  const cost = creditCostForDuration('cinematic_ai', true, FILME_PADRAO_15S_SEGUNDOS_0212, regra)", '  const cost = 8')],
   ['credits line without films', mutate('value', '  const head = films >= 1', '  const head = false')],
   ['two exit questions in one visit', mutate('uma', "  if (superficie === 'exit_question_volta') return !estado.perguntaJaVista\n", "  if (superficie === 'exit_question_volta') return true\n")],
 ]

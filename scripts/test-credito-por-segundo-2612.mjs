@@ -4,6 +4,7 @@
 //      node scripts/test-credito-por-segundo-2612.mjs regra      (só as partes cujo nome começa assim)
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 
 const ler = (arquivo) => fs.readFileSync(arquivo, 'utf8').replace(/\r\n/g, '\n')
@@ -90,6 +91,106 @@ parte('custo', ({ load }) => {
   ['arredonda para baixo', CUSTO, "regra === 'segundo') return Math.ceil(clamped)", "regra === 'segundo') return Math.floor(clamped)"],
   ['o filme de 15 s segue a 10', CUSTO, "if (quality === 'cinematic_ai' && regra === 'segundo') return", "if (quality === 'cinematic_ai' && regra === 'segundo' && seconds !== 15) return"],
   ['a conta de segundo vaza para filme', CUSTO, "if (quality === 'cinematic_ai' && regra === 'segundo') return", "if (quality === 'cinematic_ai') return"],
+])
+
+// ── 3. o caixa ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// A abertura da sessão, a compra (logada e sem login), a renovação e a troca de plano, com as rotas de verdade: scripts/test-support/caixa-credito-2612.mjs.
+parte('caixa', () => { try { execFileSync(process.execPath, ['--max-old-space-size=900', 'scripts/test-compra-sem-login-2026-10-06.mjs', '--credito-por-segundo-2612'], { encoding: 'utf8', stdio: 'pipe' }) } catch (e) { throw new Error(String(e.stdout ?? '') + String(e.stderr ?? e.message)) } }, [])
+
+/** Banco de mentira: tabelas em memória, só com o que estas rotas usam. `falhas` = quantas leituras da regra ainda dão erro; `semColuna` = a migração não rodou. */
+function banco(tabelas, { falhas = 0, semColuna = false } = {}) {
+  const escritas = []
+  return { tabelas, escritas, from(t) {
+    const onde = []; let muda = null, cols = ''
+    const roda = () => {
+      if (t === 'profiles' && cols === 'credit_rule') { if (semColuna) return { data: null, error: { code: '42703' } }; if (falhas > 0) { falhas--; return { data: null, error: { code: '57014', message: 'timeout' } } } }
+      const l = (tabelas[t] ??= []).filter((x) => onde.every((f) => f(x)))
+      if (muda && l.length) { l.forEach((x) => Object.assign(x, muda)); escritas.push([t, muda]) }
+      return { data: l.map((x) => ({ ...x })), error: null }
+    }
+    const um = async () => { const r = roda(); return r.error ? r : { data: r.data[0] ?? null, error: null } }
+    const q = { select: (c) => { if (!muda) cols = c; return q }, eq: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), is: (c, v) => (onde.push((x) => (x[c] ?? null) === v), q), in: (c, vs) => (onde.push((x) => vs.includes(x[c])), q),
+      order: () => q, limit: () => q, range: () => q, update: (p) => { muda = p; return q }, insert: async (r) => { (tabelas[t] ??= []).push(r); escritas.push([t, r]); return { data: null, error: null } }, single: um, maybeSingle: um, then: (a, b) => Promise.resolve(roda()).then(a, b) }
+    return q
+  } }
+}
+const pessoa = (marca = {}) => ({ id: '00000000-0000-4000-8000-00000000000a', email: 'a@exemplo.test', plan: 'free', is_pro: false, video_credits: 15, ...marca })
+const U = pessoa().id, CHAVES = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', CRON_SECRET: 'z' }
+
+// ── 3b. PayPal, Dodo e Apple: a cota segue a regra que a conta já tem; a compra por eles não escreve a regra ─────────────────────
+const DODO = 'lib/payments/grant.ts', PAYPAL = 'lib/paypal.ts', APPLE = 'lib/payments/apple/apply.ts', APPLE_SRV = 'lib/payments/apple/server.ts', APPLE_ANO = 'app/api/cron/apple-annual-refill/route.ts', CONTA = 'lib/credits/regraDaConta2701.ts'
+const APPLE_LIB = { '@apple/app-store-server-library': { Environment: {}, SignedDataVerifier: class {}, VerificationException: class extends Error {}, VerificationStatus: {} } }
+parte('trilhos', async ({ load }) => {
+  const L = load({ mocks: APPLE_LIB, env: CHAVES })
+  const dodo = L(DODO), paypal = L(PAYPAL), { handleSignedTransaction } = L(APPLE), { appleDeps } = L(APPLE_SRV), { regraDaConta } = L(CONTA)
+  const compra = {
+    dodo: (db) => dodo.grantSubscriptionPlan(db, { userId: U, tier: 'starter', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: 900 }),
+    paypal: (db) => paypal.activateSubscription(db, U, 'starter', 's', 900),
+    apple: async (db) => {
+      const agora = Date.now(), tx = { environment: 'Production', productId: 'com.usekineo.app.starter.monthly', transactionId: 't', originalTransactionId: 'o', purchaseDate: agora, expiresDate: agora + 30 * 86_400_000, signedDate: agora, type: 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', appAccountToken: U, price: 9000, currency: 'USD' }
+      const jws = ['{}', JSON.stringify(tx), 'x'].map((x) => Buffer.from(x).toString('base64url')).join('.')
+      db.rpc = async (_n, a) => { const c = db.tabelas.profiles[0]; c.video_credits += a.p_credits; return { data: { state: 'granted', after: c.video_credits }, error: null } }
+      const r = await handleSignedTransaction(jws, U, { ...appleDeps(db, '/teste'), verifierFor: () => ({ transaction: async () => tx }) }); if (r.status !== 200) throw new Error('apple ' + r.status)
+    },
+  }
+  for (const [trilho, faz] of Object.entries(compra)) {
+    for (const [marca, cota, opcoes] of [[{ credit_rule: 'segundo' }, 60], [{ credit_rule: null }, 40], [{}, 40, { semColuna: true }]]) {
+      const db = banco({ profiles: [pessoa(marca)] }, opcoes); await faz(db)
+      assert.equal(db.tabelas.profiles[0].video_credits, 15 + cota, `${trilho} ${JSON.stringify(marca)}`); assert.equal(db.tabelas.profiles[0].credit_rule, marca.credit_rule, trilho)
+    }
+    const db = banco({ profiles: [pessoa({ credit_rule: 'segundo' })] }, { falhas: 1 })
+    await assert.rejects(faz(db), (e) => (trilho === 'apple' ? /apple 500/.test(e.message) : trilho === 'paypal' ? e instanceof L('lib/payments/alternative.ts').GrantNotAppliedError : e instanceof dodo.RetryableGrantError), `${trilho} sem leitura`)
+    assert.equal(db.tabelas.profiles[0].video_credits, 15, `${trilho} não concede no escuro`); await faz(db); assert.equal(db.tabelas.profiles[0].video_credits, 75, `${trilho} no reenvio`)
+  }
+  { const db = banco({ profiles: [pessoa({ credit_rule: 'segundo', video_credits: 2 })] }); await dodo.renewSubscriptionCredits(db, { userId: U, tier: 'starter', subscriptionId: 's', subscriptionColumn: 'dodo_subscription_id', valorPagoUsdMinor: 900 }); assert.equal(db.tabelas.profiles[0].video_credits, 60, 'renovação da Dodo') }
+  assert.equal(await regraDaConta(banco({ profiles: [] }), U), 'filme'); assert.equal(await regraDaConta({ from() { throw new Error('fora do ar') } }, U), null)
+  // a recarga mensal do anual da Apple
+  for (const [marca, cota] of [[{ credit_rule: 'segundo' }, 60], [{}, 40]]) {
+    const inicio = new Date(Date.now() - 40 * 86_400_000).toISOString(), fim = new Date(Date.now() + 300 * 86_400_000).toISOString(), pedidos = []
+    const db = Object.assign(banco({ profiles: [pessoa(marca)], apple_subscriptions: [{ environment: 'Production', original_transaction_id: 'o', product_id: 'com.usekineo.app.starter.yearly', yearly: true, status: 'active', period_started_at: inicio, expires_at: fim, grace_until: null, last_transaction_id: 't', user_id: U }] }), { rpc: async (nome, a) => { pedidos.push([nome, a.p_credits]); return { data: { state: 'granted' }, error: null } } })
+    const rota = load({ mocks: { ...APPLE_LIB, 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_APPLE_PURCHASE: 'enabled' } })(APPLE_ANO)
+    const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
+    assert.equal(r.status, 200); assert.equal(JSON.stringify(pedidos), JSON.stringify([['apple_refill_month', cota]]), 'recarga do anual da Apple')
+  }
+}, [
+  ['a Dodo ignora a regra', DODO, 'return await cotaPelaConta(admin, input.userId, input.tier, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor))', 'return creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)'],
+  ['o PayPal ignora a regra', PAYPAL, 'return await cotaPelaConta(admin, userId, tier, paypalPlanCreditsFor(tier, valorPagoUsdMinor))', 'return paypalPlanCreditsFor(tier, valorPagoUsdMinor)'],
+  ['o PayPal fica preso quando a leitura falha', PAYPAL, "throw new GrantNotAppliedError('credit_rule_unavailable')", "throw new Error('credit_rule_unavailable')"],
+  ['a Apple ignora a regra', APPLE, 'p_credits: await deps.creditsFor(p.userId, p.product)', 'p_credits: p.product.credits'],
+  ['o anual da Apple ignora a regra', APPLE_ANO, 'p_credits: credits })', 'p_credits: product.credits })'],
+  ['leitura que falha vira filme', CONTA, "'PGRST204' ? 'filme' : null", "'PGRST204' ? 'filme' : 'filme'"],
+  ['banco sem a coluna derruba a compra', CONTA, "error.code === '42703' || error.code === 'PGRST204' ? 'filme' : null", 'null'],
+])
+
+// ── 3c. a assinatura no resto do ano: recarga mensal do anual, troca para o anual, Business e resgate para o Starter ──────────────
+const RECARGA = 'app/api/cron/annual-credit-refill/route.ts', ANUAL = 'lib/billing/annualSwitch.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', RESGATE = 'lib/billing/starterRescueServer.ts'
+parte('assinatura', async ({ load }) => {
+  const S = { credit_rule: 'segundo' }
+  for (const [marca, cota] of [[{}, 40], [S, 60]]) {
+    const inicio = Math.floor((Date.now() - 40 * 86_400_000) / 1000), db = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 3, stripe_subscription_id: 'sub_a' })] })
+    const sub = { id: 'sub_a', currency: 'usd', current_period_start: inicio, metadata: { tier: 'starter', supabase_user_id: U, ...marca }, items: { data: [{ price: { recurring: { interval: 'year' }, unit_amount: load()('lib/checkoutPricing.ts').ANNUAL_PRICES.starter.usd, currency: 'usd' } }] } }
+    const rota = load({ mocks: { 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/stripe': { stripe: { subscriptions: { list: async function* () { yield sub } } } } }, env: CHAVES })(RECARGA)
+    const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
+    assert.equal(r.status, 200); assert.equal(db.tabelas.profiles[0].video_credits, cota, 'recarga do anual ' + JSON.stringify(marca))
+    // troca do mensal para o anual: os três números são a cota da assinatura
+    const troca = load()(ANUAL).annualSwitchCredits('starter', 900, 7600, 'usd', { tier: 'starter', ...marca }); assert.deepEqual([troca.perMonthToday, troca.perMonthAfter, troca.same], [cota, cota, true], JSON.stringify(marca))
+    // Business: a diferença sai da cota que a pessoa tem (500 − 40 = 460; 500 − 60 = 440), na subida e no aviso da fatura
+    const B = load()(BUSINESS), meta = B.businessUpgradeMetadata({ tier: 'starter', ...marca }, 'starter', '2027-02-01T00:00:00.000Z')
+    assert.deepEqual([meta.business_upgrade_credits, meta.plan_credits, meta.credit_rule], [String(500 - cota), '500', marca.credit_rule])
+    const decide = B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: meta } }); assert.deepEqual([decide.grant, decide.credits], [true, 500 - cota])
+    assert.equal(B.businessDowngradePhaseMetadata('starter', 'a', 'b', marca.credit_rule ?? 'filme').plan_credits, String(cota))
+    // resgate para o Starter depois da renovação recusada
+    const db2 = banco({ profiles: [pessoa({ plan: 'pro', video_credits: 1, stripe_subscription_id: 'sub_c', stripe_customer_id: 'cus_c' })] })
+    const R = load({ mocks: { '@/lib/stripe': { stripe: {} }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })(RESGATE)
+    await R.applyStarterRescueGrant(db2, { userId: U, subscriptionId: 'sub_c', customerId: 'cus_c', invoiceId: 'in_c', amountPaid: 900, currency: 'usd', billingReason: 'subscription_update', metadata: { tier: 'starter', ...marca }, path: '/x' })
+    assert.equal(db2.tabelas.profiles[0].video_credits, cota, 'resgate ' + JSON.stringify(marca))
+  }
+}, [
+  ['a recarga do anual ignora o carimbo', RECARGA, "cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd'))", "annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')"],
+  ['a troca para o anual ignora o carimbo', ANUAL, 'cotaDaAssinatura(tier, metadata, annualRefillCredits(tier, annualMinor, currency))', 'annualRefillCredits(tier, annualMinor, currency)'],
+  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule))', 'const credits = businessUpgradeCredits(from)'],
+  ['a descida do Business anuncia a cota de hoje', BUSINESS, 'plan_credits: String(creditosDoPlano(target, regra))', "plan_credits: String(creditosDoPlano(target, 'filme'))"],
+  ['o resgate concede a cota de hoje', RESGATE, "cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency))", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency)"],
 ])
 
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -15,7 +15,8 @@ import { renewalBalance } from './credits/renewalBalance' // KINEO-RENOVACAO-PRE
 import { siteRenewalMark } from './credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { PAYPAL_TIER_USD, PAYPAL_PLAN_CREDITS, PAYPAL_PACK, paypalPlanConfigKey, paypalPlanRequestId, paypalPlanCreditsFor } from '@/lib/paypalCatalog'
 
-import { grantAlternativePack, updatePaymentProfile, paymentError } from './payments/alternative'
+import { grantAlternativePack, updatePaymentProfile, paymentError, GrantNotAppliedError } from './payments/alternative'
+import { cotaPelaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export type PayPalTier = 'starter' | 'basic' | 'pro'
 export type PayPalBilling = 'monthly' | 'annual'
@@ -232,9 +233,15 @@ export async function grantPackCredits(admin: Admin, userId: string, credits: nu
   await grantAlternativePack(admin, userId, credits)
 }
 
+// KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra que a conta já tem. Só lê: se falhar, nada foi concedido e o aviso pode ser repetido.
+export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null): Promise<number> {
+  try { return await cotaPelaConta(admin, userId, tier, paypalPlanCreditsFor(tier, valorPagoUsdMinor)) }
+  catch { throw new GrantNotAppliedError('credit_rule_unavailable') }
+}
+
 // KINEO-STUDIO39-OMNI16-0812 — valorPagoUsdMinor: a venda do PayPal (centavos de USD). A cobrança do Studio de US$ 59 segue com 470.
 export async function activateSubscription(admin: Admin, userId: string, tier: PayPalTier, subscriptionId: string, valorPagoUsdMinor?: number | null): Promise<void> {
-  const credits = paypalPlanCreditsFor(tier, valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — era PAYPAL_PLAN_CREDITS[tier]
+  const credits = await paypalQuotaFor(admin, userId, tier, valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — era PAYPAL_PLAN_CREDITS[tier]
   await updatePaymentProfile(admin, userId, (profile) => ({
     is_pro: true, plan: tier, paypal_subscription_id: subscriptionId, has_paid: true,
     // Decide first charge versus renewal from the SAME snapshot guarded by
@@ -248,9 +255,10 @@ export async function activateSubscription(admin: Admin, userId: string, tier: P
 }
 
 export async function renewSubscriptionCredits(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null): Promise<void> {
+  const credits = await paypalQuotaFor(admin, userId, tier, valorPagoUsdMinor) // KINEO-STUDIO39-OMNI16-0812 — US$ 59 segue com 470
   await updatePaymentProfile(admin, userId, (profile) => ({
-    video_credits: renewalBalance(profile.video_credits, paypalPlanCreditsFor(tier, valorPagoUsdMinor)).balance, // KINEO-STUDIO39-OMNI16-0812 — US$ 59 segue com 470
+    video_credits: renewalBalance(profile.video_credits, credits).balance,
     cinematic_tokens: tier === 'pro' ? 1 : 0, is_pro: true, plan: tier, has_paid: true,
-    ...siteRenewalMark(paypalPlanCreditsFor(tier, valorPagoUsdMinor)),
+    ...siteRenewalMark(credits),
   }))
 }

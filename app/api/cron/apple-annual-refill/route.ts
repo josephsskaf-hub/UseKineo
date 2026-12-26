@@ -6,6 +6,7 @@ import { annualRefillDueMonths } from '@/lib/billing/annualRefill'
 import { appleProduct } from '@/lib/payments/apple/catalog'
 import { appleAdmin } from '@/lib/payments/apple/server'
 import { applePurchaseEnabled, appleSubAlive } from '@/lib/payments/apple/viva'
+import { cotaPelaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -78,10 +79,13 @@ export async function GET(req: NextRequest) {
     const { data: done, error } = await admin.from('apple_grants').select('key').in('key', keys)
     if (error) { failed.push({ ...ref, code: error.code }); continue }
     const feitas = new Set((done ?? []).map((g: { key: string }) => g.key))
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a recarga do mês segue a regra da conta; sem ler, fica para a próxima rodada.
+    const credits = await cotaPelaConta(admin, row.user_id, product.tier, product.credits).catch(() => null)
+    if (credits === null) { failed.push({ ...ref, code: 'credit_rule_unavailable' }); continue }
     for (const [i, month] of due.entries()) {
       if (feitas.has(keys[i])) continue
-      const r = await call('apple_refill_month', { ...args, p_month: month, p_credits: product.credits })
-      refills.push({ ...ref, month, credits: product.credits, state: r.state })
+      const r = await call('apple_refill_month', { ...args, p_month: month, p_credits: credits })
+      refills.push({ ...ref, month, credits, state: r.state })
     }
   }
 

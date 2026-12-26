@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { AppleDeps } from '@/lib/payments/apple/apply'
 import { appleVerifierFor } from '@/lib/payments/apple/verify'
+import { cotaPelaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any, any, any>
@@ -26,6 +27,7 @@ export function appleDeps(admin: Admin, path: string): AppleDeps {
   return {
     verifierFor: appleVerifierFor,
     sandboxUsers: sandboxUsers(),
+    creditsFor: (userId, product) => cotaPelaConta(admin, userId, product.tier, product.credits), // KINEO-CREDITO-POR-SEGUNDO-2612
     async rpc(name, args) {
       const { data, error } = await admin.rpc(name, args)
       if (error) throw new Error(`${name}: ${error.code ?? ''} ${error.message}`)

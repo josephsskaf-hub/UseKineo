@@ -1,6 +1,6 @@
 import {
   paypalFetch, grantPackCredits, activateSubscription,
-  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalPlanCreditsFor,
+  tierFromPlanId, PAYPAL_PACK, PAYPAL_PLAN_CREDITS, paypalQuotaFor,
 } from '../paypal'
 import {
   type PaymentDb, fulfillAlternativePayment, recordAlternativeOrder, requirePaymentProfile,
@@ -82,7 +82,7 @@ export async function fulfillPaypalSale(db: PaymentDb, saleId: string, eventId: 
   if (profile.paypal_subscription_id === subId && PROTECTED_EMAILS.has(String(profile.email ?? '').toLowerCase())) return 'protected'
   return fulfillAlternativePayment({ db, provider: 'paypal', eventId, paymentId, userId,
     metadata: { tier: mapped.tier, billing: mapped.billing, currency: String(sale.amount?.currency ?? '').toLowerCase(),
-      amount_total: valorPagoUsdMinor, credits_granted: paypalPlanCreditsFor(mapped.tier, valorPagoUsdMinor),
+      amount_total: valorPagoUsdMinor, credits_granted: await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor), // KINEO-CREDITO-POR-SEGUNDO-2612
       paypal_subscription_id: subId, paypal_sale_id: saleId, checkout_mode: 'subscription' },
     grant: async () => {
       // Cancellation may have arrived while resolving the profile/plan.

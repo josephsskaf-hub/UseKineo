@@ -122,7 +122,7 @@ check(!/\$\d/.test(policySource), 'policy contains no copied commercial price')
 check(policySource.includes('TRIAL_BALANCE_BRIDGE_COST'), 'output math imports the canonical per-film cost')
 check(policySource.includes('TRIAL_BALANCE_BRIDGE_DURATION'), 'output label imports the canonical duration')
 check(!policySource.includes("creditCostForDuration('fast'"), 'no standard count is made in Kineo 1 (Fast) any more') // KINEO-PAGINAS-QUE-VENDEM-2026-10-12
-check(policySource.includes("creditCostForDuration('cinematic_ai', true, 60)"), 'standard Seedance count uses the canonical engine-cost function')
+check(policySource.includes("creditCostForDuration('cinematic_ai', true, 60, input.regra)"), 'standard Seedance count uses the canonical engine-cost function')
 check(policySource.includes("creditCostForDuration('cinematic_hollywood', true, 60)"), 'standard Kling count uses the canonical engine-cost function')
 
 const route = read('app/api/stripe/checkout/route.ts')

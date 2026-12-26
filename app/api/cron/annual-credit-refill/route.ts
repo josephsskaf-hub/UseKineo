@@ -23,6 +23,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
+import { cotaDaAssinatura } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { stripe } from '@/lib/stripe'
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest) {
     const periodStart = sub.current_period_start
     const due = annualRefillDueMonths(periodStart, now)
     if (due.length === 0) continue
-    const credits = annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')
+    const credits = cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')) // KINEO-CREDITO-POR-SEGUNDO-2612
 
     for (const month of due) {
       if (grants >= MAX_GRANTS_PER_RUN) { skipped.push({ subscription: sub.id, user: userId, month, why: 'run_cap' }); break }
