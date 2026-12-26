@@ -1744,7 +1744,8 @@ export async function POST(req: NextRequest) {
           const temporada = await pagarTemporada2612(supabase, session)
           if (!temporada.ok) {
             // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada. E fica escrito, para alguém olhar
-            await writeServerEvent({ name: 'season_payment_problem', userId: session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.erro.slice(0, 200) } }).catch(() => false)
+            await writeServerEvent({ name: 'season_payment_problem', userId: temporada.semConta ? null : session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.semConta ? 'account_deleted_refund_needed' : temporada.erro.slice(0, 200) } }).catch(() => false)
+            if (temporada.semConta) { entitlementConfirmed = true; entitlementPending = false; break } // avisar de novo não cria a conta: alguém devolve o dinheiro
             throw new RetryableEntitlementError(temporada.erro)
           }
           entitlementConfirmed = true; entitlementPending = false

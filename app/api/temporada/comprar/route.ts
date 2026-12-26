@@ -50,10 +50,10 @@ export async function POST(req: NextRequest) {
   const rosto = await rostoDaCompra(db, user.id, c.tipo === 'pronta' ? { historia: c.historia, piloto: null } : { historia: null, piloto: c.piloto })
   if (!rosto) return nao(rosto === null ? 'database' : c.tipo === 'pronta' ? 'story_unavailable' : 'face')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
-  let r = await abrirCarrinho(db, user.id, c, moeda, b?.visto)
+  let r = await abrirCarrinho(db, user.id, c, moeda, b?.visto, b?.versao)
   // Outra pessoa está com esta história. Antes de dizer não, pergunta-se à Stripe se a página dela ainda existe.
-  if (!r.ok && r.motivo === 'story_held' && c.tipo === 'pronta' && await desocupar(db, c.historia, null, portaDaStripe(stripe))) r = await abrirCarrinho(db, user.id, c, moeda, b?.visto)
+  if (!r.ok && r.motivo === 'story_held' && c.tipo === 'pronta' && await desocupar(db, c.historia, null, portaDaStripe(stripe))) r = await abrirCarrinho(db, user.id, c, moeda, b?.visto, b?.versao)
   if (!r.ok) return nao(r.motivo)
   await writeServerEvent({ name: 'season_checkout_opened', userId: user.id, path: '/api/temporada/comprar', metadata: { cart: r.carrinho.id, episodes: r.carrinho.episodes, ready_story: r.carrinho.story_id, usd_minor: precoDaTemporada2612(r.carrinho.episodes)?.centavos ?? null, currency: r.carrinho.currency, attempt: r.carrinho.attempt, already_paid: r.carrinho.order_id !== null } }).catch(() => false)
-  return NextResponse.json({ url: paginaDoPagamento(r.carrinho.id) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  return NextResponse.json({ url: paginaDoPagamento(r.carrinho.id, b?.visto as number, r.carrinho.story_version) }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

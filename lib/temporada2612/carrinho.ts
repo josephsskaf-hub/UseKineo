@@ -10,13 +10,13 @@ import type { Conteudo } from './estoque'
 import { creditosPorEpisodio, rostoServe2612, STORIES } from './pedido'
 
 export const CARTS = 'season_carts'
-export type Carrinho = { id: string; user_id: string; story_id: string | null; face_video_id: string | null; episodes: number; price_minor: number; currency: string; attempt: number; opened_at: string; stripe_session_id: string | null; /** Quando se soube que a página não recebe mais pagamento. */ session_closed_at: string | null; order_id: string | null }
-export const CARRINHO_COLUNAS = 'id, user_id, story_id, face_video_id, episodes, price_minor, currency, attempt, opened_at, stripe_session_id, session_closed_at, order_id'
+export type Carrinho = { id: string; user_id: string; story_id: string | null; story_version: string | null; face_video_id: string | null; episodes: number; price_minor: number; currency: string; attempt: number; opened_at: string; stripe_session_id: string | null; /** Quando se soube que a página não recebe mais pagamento. */ session_closed_at: string | null; order_id: string | null }
+export const CARRINHO_COLUNAS = 'id, user_id, story_id, story_version, face_video_id, episodes, price_minor, currency, attempt, opened_at, stripe_session_id, session_closed_at, order_id'
 /** O banco devolve a linha inteira; daqui para fora a história não sai. */
 export const lerCarrinho = (x: unknown): Carrinho | null => {
   const c = (Array.isArray(x) ? x[0] : x) as Carrinho | null | undefined
   return c && ehNumero(c.id) && Number.isInteger(c.episodes) && Number.isInteger(c.price_minor) && c.price_minor > 0 && typeof c.currency === 'string' && Number.isInteger(c.attempt)
-    ? { id: c.id, user_id: c.user_id, story_id: c.story_id ?? null, face_video_id: c.face_video_id ?? null, episodes: c.episodes, price_minor: c.price_minor, currency: c.currency, attempt: c.attempt, opened_at: c.opened_at, stripe_session_id: c.stripe_session_id ?? null, session_closed_at: c.session_closed_at ?? null, order_id: c.order_id ?? null } : null
+    ? { id: c.id, user_id: c.user_id, story_id: c.story_id ?? null, story_version: c.story_version ?? null, face_video_id: c.face_video_id ?? null, episodes: c.episodes, price_minor: c.price_minor, currency: c.currency, attempt: c.attempt, opened_at: c.opened_at, stripe_session_id: c.stripe_session_id ?? null, session_closed_at: c.session_closed_at ?? null, order_id: c.order_id ?? null } : null
 }
 /** Quanto a Stripe cobra, na moeda desta pessoa. Sai da tabela: nada vem do navegador. */
 export function cobrancaDaTemporada(episodios: number, moeda: SettlementCurrency): { valor: number; moeda: SettlementCurrency } | null {
@@ -44,9 +44,9 @@ const respondeu = (data: unknown, error: { message: string } | null, onde: strin
   const carrinho = lerCarrinho(data)
   return carrinho ? { ok: true, carrinho } : { ok: false, motivo: 'database' }
 }
-/** Guarda o que vai ser pago. O mesmo conteúdo da mesma pessoa é o mesmo carrinho. `visto` = o preço de tabela que estava na tela quando ela clicou: se a história mudou de tamanho,
- *  ou a tabela mudou, ela vê de novo antes de ir pagar. O valor cobrado continua saindo só da tabela. */
-export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extract<Conteudo, { ok: true }>, moeda: SettlementCurrency, visto: unknown): Promise<CarrinhoAberto> {
+/** Guarda o que vai ser pago. O mesmo conteúdo da mesma pessoa é o mesmo carrinho. `visto` = o preço de tabela que estava na tela quando ela clicou, e `versao` =
+ *  a da história pronta no cartão: se um dos dois mudou, ela vê de novo antes de ir pagar. O banco confere a versão com a história travada. O valor cobrado sai só da tabela. */
+export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extract<Conteudo, { ok: true }>, moeda: SettlementCurrency, visto: unknown, versao?: unknown): Promise<CarrinhoAberto> {
   let episodios: number
   if (c.tipo === 'pronta') {
     const h = await db.from(STORIES).select('episodes:bible->episodios').eq('id', c.historia).eq('active', true).maybeSingle()
@@ -59,7 +59,7 @@ export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extrac
   if (!q) return { ok: false, motivo: 'season' }
   if (precoDaTemporada2612(episodios)?.centavos !== visto) return { ok: false, motivo: mudou }
   const { data, error } = await db.rpc('season_open_cart_2612', { p: { user_id: conta, episodes: episodios, credits_per_episode: creditosPorEpisodio(), price_minor: q.valor, currency: q.moeda,
-    ...(c.tipo === 'pronta' ? { story_id: c.historia } : { bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, ...(c.piloto ? { face_video_id: c.piloto } : {}) }) } })
+    ...(c.tipo === 'pronta' ? { story_id: c.historia, version: typeof versao === 'string' ? versao : null } : { bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, ...(c.piloto ? { face_video_id: c.piloto } : {}) }) } })
   const r = respondeu(data, error, 'cart')
   // A história mudou de tamanho no instante entre a leitura e a trava: é a mesma resposta de quem viu o preço antigo.
   return !r.ok && r.motivo === 'season' ? { ok: false, motivo: mudou } : r
@@ -84,13 +84,23 @@ export async function guardarSessao(db: SupabaseClient, c: Carrinho, sessao: str
   return !error && data === true
 }
 
-export type Pago = { ok: true; pedido: string } | { ok: false; erro: string }
+/** Quanto foi pago, na moeda em que a página nasceu. A Stripe pode mostrar e cobrar na moeda do comprador; aí o valor e a moeda da sessão são os dele, e os nossos vêm à parte. */
+export const valorDaSessao = (s: Pick<Stripe.Checkout.Session, 'amount_total' | 'currency' | 'currency_conversion'>): { valor: number; moeda: string } => {
+  const c = s.currency_conversion
+  return c && Number.isInteger(c.amount_total) && c.source_currency ? { valor: c.amount_total, moeda: c.source_currency.toLowerCase() } : { valor: s.amount_total ?? 0, moeda: (s.currency ?? '').toLowerCase() }
+}
+
+export type Pago = { ok: true; pedido: string } | { ok: false; erro: string; /** A conta foi excluída com o pagamento a caminho: não há a quem entregar, e alguém devolve o dinheiro. */ semConta?: boolean }
 /** O aviso de pagamento: carrinho, pedido e "já pagou" entram juntos no banco. Repetir devolve o mesmo pedido. Quem chama devolve erro à Stripe quando não deu, e ela avisa de novo. */
 export async function pagarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Pago> {
   const conta = s.metadata?.supabase_user_id, carrinho = s.metadata?.season_cart
   if (!ehCompraDaTemporada(s) || !ehNumero(conta) || !ehNumero(carrinho)) return { ok: false, erro: `season session without owner or cart (${s.id})` }
-  const { data, error } = await db.rpc('season_pay_cart_2612', { p_cart: carrinho, p_user: conta, p_session: s.id, p_amount: s.amount_total ?? 0, p_currency: (s.currency ?? '').toLowerCase() })
-  return error || !ehNumero(data) ? { ok: false, erro: `season order not recorded (${s.id}): ${error?.message ?? 'empty'}` } : { ok: true, pedido: data }
+  const { valor, moeda } = valorDaSessao(s), { data, error } = await db.rpc('season_pay_cart_2612', { p_cart: carrinho, p_user: conta, p_session: s.id, p_amount: valor, p_currency: moeda })
+  if (!error && ehNumero(data)) return { ok: true, pedido: data }
+  const erro = `season order not recorded (${s.id}): ${error?.message ?? 'empty'}`
+  if (!/season_cart_missing/.test(erro)) return { ok: false, erro }
+  const dona = await db.from('profiles').select('id').eq('id', conta).maybeSingle()
+  return { ok: false, erro, semConta: !dona.error && !dona.data }
 }
 /** A página fechou sem pagamento: a história pronta volta para a lista. false = não deu, ou não havia o que soltar. Se isto falhar, a história continua guardada, e a
  *  conferência de hora em hora (lib/temporada2612/conciliar) pergunta de novo à Stripe. */

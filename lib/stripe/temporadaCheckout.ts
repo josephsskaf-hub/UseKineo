@@ -46,20 +46,32 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
   if (!lido) return volta('season')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
   let c = lido
+  const visto = Number(req.nextUrl.searchParams.get('visto')), versao = req.nextUrl.searchParams.get('versao')
   const porta = portaDaStripe(stripe)
   // Três voltas bastam: a página velha expirou, outra aba andou no mesmo instante, a história estava presa numa página já fechada. A quarta é defeito, e não se tenta para sempre.
   for (let i = 0; i < 4; i++) {
     if (c.order_id && c.stripe_session_id) return pago(c.stripe_session_id)
-    if (c.stripe_session_id) {
+    // O link vale para o que ela viu. Outra aba pode ter mudado a compra: a história, ou o tamanho e o preço.
+    if (c.story_id && c.story_version !== versao) return volta('story_changed')
+    if (precoDaTemporada2612(c.episodes)?.centavos !== visto) return volta(c.story_id ? 'story_changed' : 'price_changed')
+    if (c.stripe_session_id && !c.session_closed_at) {
       let s: Stripe.Checkout.Session
       // Sem saber como está a página anterior, não se abre outra: ela pode estar paga.
       try { s = await porta.ler(c.stripe_session_id) } catch (e) { console.error('[temporada] session read:', e instanceof Error ? e.message : String(e)); return volta('payment') }
       const fim = fimDaPagina(s)
       if (fim === 'aberta' && s.url) return NextResponse.redirect(s.url)
-      // Paga: o pedido nasce agora, se o aviso ainda não chegou. Morta: fica anotado, e a história volta para a lista antes de tentar de novo.
-      await assentar(db, s, porta)
-      // Só a página que morreu dá lugar a outra. Pagamento lento a caminho, ou resposta que não se entende, vai para a tela que espera por ele: nunca uma segunda cobrança.
+      // Aberta sem endereço, ou resposta que não se entende: nem outra página, nem "pago".
+      if (fim === 'aberta' || fim === 'nao_sei') return volta('payment')
+      // Paga: o pedido nasce agora, se o aviso ainda não chegou. Morta: fica anotado no banco antes de se tentar de novo.
+      const feito = await assentar(db, s, porta)
+      // Só a página que morreu dá lugar a outra. Pagamento lento a caminho vai para a tela que espera por ele: nunca uma segunda cobrança.
       if (fim !== 'morta') return pago(s.id)
+      const atual = await carrinhoDaPessoa(db, user.id, c.id)
+      if (!atual || atual === 'erro') return volta('database')
+      // Sem o banco confirmar que ela fechou, não se abre outra.
+      if (feito !== 'fechada' && atual.stripe_session_id === s.id && !atual.session_closed_at) return volta('database')
+      c = atual
+      if (c.stripe_session_id !== s.id) continue // outra aba já andou
     }
     if (c.stripe_session_id || agora() - Date.parse(c.opened_at) > PARA_NASCER_MS) {
       let outra = await outraTentativa(db, c, moeda)

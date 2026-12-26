@@ -49,10 +49,22 @@ export async function desocupar(db: SupabaseClient, historia: string, meu: strin
 }
 /** Toda página que já devia ter fim e ninguém contou. A Stripe fecha a página em 40 minutos; passou disso, pergunta-se. */
 export const ESPERA_O_AVISO_MS = 50 * 60_000
-export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number }> {
+const VENDA = 'payment_success'
+const vendaRegistrada = async (db: SupabaseClient, sessao: string): Promise<boolean | null> => { const { data, error } = await db.from('events').select('id').eq('name', VENDA).contains('metadata', { stripe_session_id: sessao }).limit(1); return error ? null : (data ?? []).length > 0 }
+/** O pedido foi entregue. A venda entrou nas contas? O aviso responde 200 mesmo quando só o registro falhou. Se falta, ele passa de novo pela mesma porta: o pedido já existe, e nada se
+ *  entrega em dobro. Sem jeito, fica escrito para alguém olhar, e a conferência volta na próxima rodada. */
+async function conferirRegistro(db: SupabaseClient, c: Carrinho, porta: Porta): Promise<boolean> {
+  const s = c.stripe_session_id!
+  let ha = await vendaRegistrada(db, s)
+  if (ha === false) { await porta.ler(s).then(porta.avisar).catch(e => { console.error('[temporada] sale record:', e instanceof Error ? e.message : String(e)); return false }); ha = await vendaRegistrada(db, s) }
+  if (ha) { const { error } = await db.rpc('season_cart_recorded_2612', { p_cart: c.id, p_session: s }); if (error) console.error('[temporada] sale mark:', error.message); return !error }
+  if (ha === false) await writeServerEvent({ name: 'season_payment_problem', userId: c.user_id, path: 'lib/temporada2612/conciliar', sessionId: s, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: s, season_cart: c.id, order: true, error: 'sale_not_recorded' } }).catch(() => false)
+  return false
+}
+export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number; registradas: number }> {
   // O banco escolhe e anota quem foi perguntado: na próxima hora, a vez é de quem ficou de fora.
-  const r = { vistas: 0, pagas: 0, fechadas: 0 }, { data, error } = await db.rpc('season_due_carts_2612', { p_before: new Date(agora - ESPERA_O_AVISO_MS).toISOString(), p_limit: 20 })
+  const r = { vistas: 0, pagas: 0, fechadas: 0, registradas: 0 }, { data, error } = await db.rpc('season_due_carts_2612', { p_before: new Date(agora - ESPERA_O_AVISO_MS).toISOString(), p_limit: 20 })
   if (error) return r // sem a tabela, ou sem leitura: na próxima hora
-  for (const c of ((data ?? []) as unknown[]).map(lerCarrinho)) if (c) { r.vistas++; const d = await conciliar(db, c, porta); if (d === 'paga') r.pagas++; if (d === 'fechada') r.fechadas++ }
+  for (const c of ((data ?? []) as unknown[]).map(lerCarrinho)) if (c) { r.vistas++; if (c.order_id) { if (c.stripe_session_id && await conferirRegistro(db, c, porta)) r.registradas++; continue } const d = await conciliar(db, c, porta); if (d === 'paga') r.pagas++; if (d === 'fechada') r.fechadas++ }
   return r
 }
