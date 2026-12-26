@@ -358,6 +358,9 @@ export interface ComposeInputs {
   /** KINEO-FALA-DOS-PERSONAGENS-2511 — o clipe do grátis traz a FALA dos personagens no áudio do motor (o Gemini entregou o pedido falado): o clipe com o som,
    *  sem a narração por cima, sem música, o filme com os 15 s do clipe. Só vale no grátis do Kling 4 com UM clipe; ausente/false = o de hoje, byte a byte. */
   falaDoMotor?: boolean
+  /** KINEO-FALA-LONGA-30-2412 — o filme falado em DOIS clipes: o tamanho de cada um e onde o 2º entra (lib/cinematic/falaLonga30_2412, emendaDaFalaLonga2412). Imagem em
+   *  corte seco, o som dos dois cruzado no silêncio. Só com falaDoMotor e exatamente dois clipes; ausente = o de hoje, byte a byte. */
+  falaLonga?: { clipes: [number, number]; cruzamento: number; inicio2: number; total: number } | null
   /** KINEO-K4-GRATIS-20S-1711 — segundos do clipe único do Kling 4 grátis, lidos do claim assinado (kling4TrialClipSecondsFromClaim); ausente = 15. */
   kling4TrialClipSeconds?: number | null
   /**
@@ -2517,6 +2520,7 @@ export function buildCreatomateSource({
   kling4TrialEngine,
   kling4TrialClipSeconds = null, // KINEO-K4-GRATIS-20S-1711
   falaDoMotor = false, // KINEO-FALA-DOS-PERSONAGENS-2511
+  falaLonga = null, // KINEO-FALA-LONGA-30-2412
   whisperTimings,
   whisperWords,
   musicUrl,
@@ -2558,8 +2562,10 @@ export function buildCreatomateSource({
   const kling4TrialFilm = !!kling4TrialEngine && quality === 'cinematic_ai' && duration === 15 && frame.aspect === '9:16' && !hasAvatar
   if (kling4TrialFilm) totalDuration = Math.max(15, totalDuration)
   // KINEO-FALA-DOS-PERSONAGENS-2511 — o filme falado dura o clipe (15 s): a fala é do motor, nenhuma narração a esperar; nada de sobra repetindo o fim com som
-  const falaDoMotorAtiva = falaDoMotor === true && kling4TrialFilm && kling4TrialEngine === 'kling4' && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 1
+  const falaLongaAtiva = falaDoMotor === true && falaLonga && !hasAvatar && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 2 ? falaLonga : null // KINEO-FALA-LONGA-30-2412
+  const falaDoMotorAtiva = falaDoMotor === true && kling4TrialFilm && kling4TrialEngine === 'kling4' && clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0).length === 1 || falaLongaAtiva !== null
   if (falaDoMotorAtiva) totalDuration = 15
+  if (falaLongaAtiva) totalDuration = falaLongaAtiva.total // KINEO-FALA-LONGA-30-2412
   const cleanClips = clipUrls.filter((u) => typeof u === 'string' && u.trim().length > 0)
   // Avatar tail fix (13/06) — in avatar mode the narration IS the master
   // clock: the lip-synced face and the mp3 are the same length, so the
@@ -2901,6 +2907,12 @@ export function buildCreatomateSource({
     console.log(
       `[compose] avatar mode v2 (sequential): ${cutStarts.length} cutaway(s), ${cleanClips.length} clip(s), total ${totalDuration}s`,
     )
+  } else if (falaLongaAtiva) {
+    // KINEO-FALA-LONGA-30-2412 — os dois trechos inteiros, do quadro zero, com o som do motor. O 2º entra por cima do fim do 1º (que já está sem fala): a imagem
+    // corta seco nesse ponto e o som de um desce enquanto o do outro sobe, então o ambiente não some na emenda.
+    const base = { type: 'video' as const, fit: 'cover' as const, loop: false, trim_start: 0, x: '50%', y: '50%', width: '100%', height: '100%', volume: '100%' }
+    elements.push({ ...base, track: 2, time: 0, duration: falaLongaAtiva.clipes[0], source: cleanClips[0], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_out: falaLongaAtiva.cruzamento } : {}) }) // sem silêncio: corte seco
+    elements.push({ ...base, track: 3, time: falaLongaAtiva.inicio2, duration: falaLongaAtiva.clipes[1], source: cleanClips[1], ...(falaLongaAtiva.cruzamento > 0 ? { audio_fade_in: falaLongaAtiva.cruzamento } : {}) })
   } else if (kling4TrialFilm && kling4TrialEngine === 'kling4' && cleanClips.length === 1) {
     // Kling multi_prompt already contains every shot. Preserve its entire 15s sequence,
     // starting at frame zero.
@@ -3290,6 +3302,7 @@ export function buildCreatomateSource({
     // is the safe half of the split-tone. Alpha unchanged (already a whisper).
     blend_mode: 'screen',
   })
+  if (falaLongaAtiva) for (const e of elements) if (e.type === 'shape' && e.track === 3) e.track = 4 // KINEO-FALA-LONGA-30-2412 — o 2º trecho mora na trilha 3: o véu sobe para a 4 (livre, sem narração), acima dos dois clipes e abaixo da legenda
   // (c) PUSH #95 — REMOVED: the left/right "vignette" bars (two
   // rgba(0,0,0,0.40) rectangles, 8%×100%, at x 4% and x 96%). They never had a
   // `path` so they never drew; deleting them is a no-op today. DO NOT RE-ADD
