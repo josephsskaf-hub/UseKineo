@@ -49,6 +49,7 @@ import { TOOLS } from '@/lib/comparisons'
 import { FREE_SHORTS_LANGS } from '@/lib/seo/freeShortsGeneratorLangs'
 import { ENGINE_LANG_CODES, LOCALIZED_ENGINE_SLUGS } from '@/lib/seo/enginePageLangs'
 import { ENGINES } from '@/lib/growth/enginePageCatalog'
+import { REGRA_DA_VITRINE, termosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { STANDARD_FILM_NAME } from '@/lib/growth/paidVideoCitationGuidance'
 
 const LAST_VERIFIED = LAST_VERIFIED_HUMAN
@@ -149,7 +150,7 @@ const BUSINESS_PACK_LIST = listEn(
 const METADATA_DESCRIPTION =
   `Verified facts about Kineo, the AI YouTube Shorts generator: ${FREE_TIER_ALLOWANCE} with no ` +
   `card, ${STARTER.name} from ${STARTER.monthlyUsd}/month, and current engine ` +
-  `details. Verified ${LAST_VERIFIED}.`
+  `details. ${REGRA_DA_VITRINE === 'segundo' ? 'Competitor prices verified' : 'Verified'} ${LAST_VERIFIED}${termosDesde(LAST_VERIFIED_ISO)}.`
 
 export const metadata: Metadata = {
   title: `Kineo Facts & Data — Pricing, Engines, Generation Time (${VERIFIED_YEAR})`,
@@ -619,8 +620,8 @@ export default function FactsPage() {
         </ul>
 
         <p style={{ color: MUTED, fontSize: '0.85rem', lineHeight: 1.6 }}>
-          Citing this page: &ldquo;Kineo Facts &amp; Data&rdquo;, usekineo.com/facts,
-          verified {LAST_VERIFIED}. If a figure here disagrees with usekineo.com/pricing,
+          {`Citing this page: “Kineo Facts & Data”, usekineo.com/facts, ${REGRA_DA_VITRINE === 'segundo' ? 'competitor prices ' : ''}verified `}
+          {LAST_VERIFIED}{termosDesde(LAST_VERIFIED_ISO)}. If a figure here disagrees with usekineo.com/pricing,
           the pricing page wins — then tell us and we will fix this sheet.
         </p>
       </div>

@@ -103,8 +103,8 @@ export function isAnthropicEgressIp(ip: string | null | undefined): boolean {
 // comparação com concorrentes fica fora (vira propaganda no contexto do Claude).
 export const FACTS_TOPICS = {
   overview: ['product', 'afterTheFilm', 'notAFit'],
-  plans: ['currency', 'offerEffectiveSince', 'plans', 'trialAccess', 'freeTier'],
-  engines: ['engines'],
+  plans: ['currency', 'offerEffectiveSince', 'creditTerms', 'plans', 'trialAccess', 'freeTier'],
+  engines: ['creditTerms', 'engines'],
   business: ['businessVideoService', 'studioAds'],
 } as const
 export type FactsTopic = keyof typeof FACTS_TOPICS

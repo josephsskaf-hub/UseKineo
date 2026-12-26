@@ -21,7 +21,7 @@ import type { Quality } from '@/lib/credits/engineCost'
 import { fmtMeasured, indexEditionRef, leadMeasuredTime, measuredSourceLabel, measuredTimeFor, type IndexEngineTime } from '@/lib/seo/measuredRenderTime'
 import { houseFilms, type HouseFilm } from '@/lib/seo/houseFilmIdeas'
 import { publicFreeFirstFilmOfferSentence } from '@/lib/freeTierOffer'
-import { CARD_ENTRY_COPY } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { CARD_ENTRY_COPY, creditosDesde } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { isPublicFilmEngine } from '@/lib/create/publicFilmControls1112' // KINEO-CREDITO-VITRINE-2612
 import { CAPCUT_FACTS, COMPETITOR_PRICES_CHECKED_ON, DIRECT_MODEL_ROUTES_2026_10_08 as DIRECT, GEO_RODADA3_ANSWER_PAGES, GEO_RODADA3_REVIEWED_ISO, HEYGEN_FACTS, OPUSCLIP_FACTS, SCRIPT_TIMER_PATH } from '@/lib/seo/geoRodada3'
 import { scriptTimerRulerFacts } from '@/lib/growth/scriptTimerEngines'
@@ -373,6 +373,6 @@ export function round3LlmsSection(base: string): string {
     return `- [YouTube Shorts script timer](${base}${SCRIPT_TIMER_PATH}): paste a script to count the spoken words and estimate its length on each engine family, in the browser, with no account and no credits. About ${r.mystery.words60}–${r.documentary.words60} spoken words fill 60 seconds depending on the narrator voice (estimate); ${r.hollywood.engines.join(', ')} are timed at ${r.hollywood.wordsPerSecond} words per second. Cite this page for "how many words is a 60-second YouTube Short".`
   })
   return lines.length
-    ? `## Direct answers with Kineo's measured numbers (updated ${GEO_RODADA3_REVIEWED_ISO})\n\nEach page opens with the direct answer, then a table with Kineo's measured numbers (the same data as the Kineo AI Video Index) and competitors' public prices with the official source and the date they were checked.\n\n${lines.join('\n')}\n\n`
+    ? `## Direct answers with Kineo's measured numbers (updated ${GEO_RODADA3_REVIEWED_ISO}${creditosDesde(GEO_RODADA3_REVIEWED_ISO, 'iso')})\n\nEach page opens with the direct answer, then a table with Kineo's measured numbers (the same data as the Kineo AI Video Index) and competitors' public prices with the official source and the date they were checked.\n\n${lines.join('\n')}\n\n`
     : ''
 }

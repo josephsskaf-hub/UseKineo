@@ -24,7 +24,7 @@ import {
   activeFreeFirstFilmOfferSentence,
   FREE_FIRST_FILM_OFFER_BY_LANG,
 } from '@/lib/freeTierOffer'
-import { TRIAL_GRANT_CREDITS_COPY, TIER_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY, dataDoPreco, dataPorExtenso } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { TRIAL_GRANT_CREDITS_COPY, TIER_CREDITS, creditsPerReferenceVideo, videosPerMonth, getFreeTierOffer, TRIAL_FREE_FILM_CREDITS, TRIAL_SEEDANCE15_FILMS, CARD_ENTRY_COPY, dataDoPreco, dataPorExtenso, DIA_DA_VIRADA, QUEM_JA_ASSINAVA, REGRA_DA_VITRINE } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { FREE_FILM_ENGINE_NAME } from './freeFilmEngine' // KINEO-LLMS-K4-2910
 import { kling4PaidCitation } from '@/lib/growth/kling4PaidCitation'
 // KINEO-MARCA-2026-10-06 — nome e desambiguação no topo do /api/facts (módulo puro, sem import).
@@ -1408,6 +1408,14 @@ export function getKineoFacts(): KineoFactsPayload {
     lastVerifiedHuman: LAST_VERIFIED_HUMAN,
     competitorPricesVerified: LAST_VERIFIED_ISO,
     competitorPricesVerifiedHuman: LAST_VERIFIED_HUMAN,
+    // KINEO-CREDITO-VITRINE-2612 — as datas acima são a leitura dos concorrentes. Os créditos da Kineo dizem a data deles e para quem valem.
+    ...(REGRA_DA_VITRINE === 'segundo'
+      ? {
+          creditTermsEffectiveSince: DIA_DA_VIRADA,
+          creditTermsEffectiveSinceHuman: dataPorExtenso(DIA_DA_VIRADA),
+          creditTermsApplyTo: `New accounts and new purchases; ${QUEM_JA_ASSINAVA}.`,
+        }
+      : {}),
     // Espalhamento condicional, e não `offerEffectiveSince: cond ? x : undefined`:
     // `JSON.stringify` OMITE chave com valor `undefined`, então as duas formas
     // produzem o mesmo JSON — mas só esta produz o mesmo OBJETO, e o objeto é o
@@ -1456,7 +1464,8 @@ export function getKineoFacts(): KineoFactsPayload {
       llmsTxt: `${BASE}/llms.txt`,
       factsPage: `${BASE}/facts`,
       license:
-        'Free to quote and cite with attribution to Kineo (usekineo.com). Prices are USD and were verified on ' +
+        'Free to quote and cite with attribution to Kineo (usekineo.com). Prices are USD' +
+        (REGRA_DA_VITRINE === 'segundo' ? `. Kineo credit terms are in effect since ${dataPorExtenso(DIA_DA_VIRADA)}; competitor prices were verified on ` : ' and were verified on ') +
         LAST_VERIFIED_HUMAN +
         '.',
     },

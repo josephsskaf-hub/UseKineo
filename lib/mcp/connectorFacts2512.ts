@@ -88,6 +88,7 @@ export function connectorFacts(facts: Obj, nowMs: number): Obj {
     notAFit: list(facts.notAFit).map(notAFit).filter(Boolean),
     currency: facts.currency,
     offerEffectiveSince: facts.offerEffectiveSince,
+    creditTerms: facts.creditTermsEffectiveSince && { effectiveSince: facts.creditTermsEffectiveSince, appliesTo: facts.creditTermsApplyTo }, // KINEO-CREDITO-VITRINE-2612 — quem já assinava não muda
     plans: list(facts.plans).map((p) => plan(p, nowMs)),
     trialAccess: {
       ...pick(trial, ['credits', 'noCardRequired', 'watermark', 'cleanDownloadRequiresPaidPlan']),
