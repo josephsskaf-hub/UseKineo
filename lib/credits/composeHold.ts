@@ -13,6 +13,7 @@ import {
   validAvatarGenerationId,
   verifyAvatarClaim,
 } from '@/lib/avatar/claim'
+import { geracoesDaTemporada2612 } from '@/lib/temporada2612/reserva'
 import {
   CINEMATIC_CLAIM_EVENT,
   verifyCinematicClaimRow,
@@ -269,6 +270,8 @@ export async function inspectActiveComposeCreditHolds(args: {
     }
   }
 
+  // TEMPORADA-2612 — entre a reserva e o débito, o episódio de uma temporada não prende crédito da pessoa: ele já está pago à parte.
+  for (const g of await geracoesDaTemporada2612(args.db, args.userId, [...costByGeneration.keys()])) costByGeneration.delete(g)
   const totalHeld = [...costByGeneration.values()].reduce((sum, cost) => sum + cost, 0)
   return { ok: true, totalHeld, currentSeen }
 }
