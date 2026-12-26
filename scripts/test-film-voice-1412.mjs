@@ -31,19 +31,20 @@ for(const language of lang.NARRATION_LANGUAGE_CODES){
       const call=calls.at(-1)
       assert.equal(call.model,'tts-1-hd')
       assert.equal(call.input,text)
+      // VOZ-INGLES-TEMPO-2612 — toda língua tenta a Gemini uma vez; sem resposta, a voz da casa grava o mesmo texto
+      const pedido=gemini.at(-1), chave=`gemini38:${gender==='female'?'Kore':'Charon'}:${language}:v1`
+      assert.equal(gemini.length,antes+1)
+      assert.deepEqual([pedido.texto,pedido.lingua,pedido.velocidade],[text,language,1])
       if(language==='en'){
-        assert.equal(gemini.length,antes)
-        assert.equal(call.voice,identity.voice)
-        assert.equal(call.speed,Math.max(0.7,Math.min(1.3,identity.speed)))
-      }else{
-        const pedido=gemini.at(-1)
-        assert.equal(gemini.length,antes+1)
-        assert.deepEqual([pedido.texto,pedido.lingua,pedido.velocidade],[text,language,1])
-        assert.equal(identity.voice,`gemini38:${gender==='female'?'Kore':'Charon'}:${language}:v1`)
-        assert.equal(identity.speed,1)
-        assert.equal(call.voice,pedido.vozDaCasa)
-        assert.ok(call.speed>=0.7&&call.speed<=1.3)
-      }
+        // no inglês a chave guarda também a voz da casa e o passo dela: duas personas nunca dividem o mesmo áudio guardado
+        const [voz,passo]=identity.voice.slice(chave.length+1).split('@')
+        assert.equal(identity.voice,`${chave}:${voz}@${passo}`)
+        assert.equal(voz,call.voice)
+        assert.equal(call.speed,Math.max(0.7,Math.min(1.3,Number(passo))))
+      }else assert.equal(identity.voice,chave)
+      assert.equal(identity.speed,1)
+      assert.equal(call.voice,pedido.vozDaCasa)
+      assert.ok(call.speed>=0.7&&call.speed<=1.3)
     }
     const voice=gender==='female'?'nova':'onyx'
     await synthesizeHostSpeech({text,language,voice,speed:1.05})

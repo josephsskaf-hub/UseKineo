@@ -16,8 +16,8 @@ import type { ReferenciaOmni0612, PlanoOmniMultiBloco0612 } from '@/lib/cinemati
 
 export type ModoHerancaPersonagem0612 = 'off' | 'internal' | 'public'
 
-/** Chave própria da V2. NASCE DESLIGADA ('off') = 046aec7af byte a byte. */
-export const HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'off'
+/** Chave própria da V2. Nasceu desligada; desde 26/12 vale na conta da casa. */
+export const HERANCA_DO_PERSONAGEM_0612: ModoHerancaPersonagem0612 = 'internal' // TEMPORADA-2612: ligada na conta da casa, para medir o rosto do piloto nos episódios
 export const HERANCA_DO_PERSONAGEM_0612_VERSAO = 'heranca_personagem_0612_v1'
 /** Teto do schema oficial fal google/gemini-omni-flash/v1.2/reference-to-video (image_urls.maxItems = 10). */
 export const OMNI_V12_MAX_IMAGE_URLS = 10

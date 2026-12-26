@@ -186,7 +186,8 @@ for(const duration of durations) {
       prompt:promptDaCenaKling4(s,style,i===2?axis:i),voiceover:lines[i],seconds:duration/lines.length,
       stillUrl:mode==='still' && i===0?url:null,
     }))
-    assert.ok(cenas[2].prompt.includes(eixoCurtoKling4(axis)))
+    // The stock direction stays only when it fits the action (KINEO-ENQUADRAMENTO-CABE-2612).
+    assert.equal(cenas[2].prompt.includes(eixoCurtoKling4(axis)),load('lib/cinematic/enquadramento2612.ts').enquadramentoCabe2612(eixoCurtoKling4(axis),classicScenePrompts[2]))
     // A supplied image is deliberately at odds with the narration here.
     // The closing caption must not inject the opposite action a second time.
     if(mode!=='auto') cenas[2].prompt=cenas[2].prompt.replace('opens the red box','closes the red box')

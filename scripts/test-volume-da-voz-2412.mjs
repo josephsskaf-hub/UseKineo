@@ -81,6 +81,7 @@ const COM_PARTES = 'HOOK: [Pexels: tower]\nThe tower rang once before dawn.\nMIC
 async function voz(par, { resposta = () => wav(fala(3, 0.1)), roteiro = 'The tower rang once before dawn, and the bakers ran into the square to listen.', vertical } = {}) {
   const pedidos = []
   const C = carrega(COMPOSE, par, {
+    '@/lib/vozGeminiServidor2212': { narrarComGemini2212: async () => null }, // VOZ-INGLES-TEMPO-2612 — a Gemini não respondeu: a voz da casa grava, no volume de sempre
     '@/lib/openai': { OPENAI_TTS_TIMEOUT_MS: 1, OPENAI_WHISPER_TIMEOUT_MS: 1, buildCaptionSegments: () => [], pickHighlightWord: () => '',
       openai: { audio: { speech: { create: async (b) => { pedidos.push(b); const r = resposta(b, pedidos.length); return { arrayBuffer: async () => r.buffer.slice(r.byteOffset, r.byteOffset + r.length) } } } } } },
   })

@@ -302,7 +302,11 @@ export async function extrairQuadrosNotaAutoFal(
  * (nunca liga o painel por engano).
  */
 export type NotaAutoMode = 'off' | 'sombra' | 'on'
-export function lerModoNotaAuto(env: Record<string, string | undefined> = process.env): NotaAutoMode {
+/** KINEO-AVALIADOR-DESLIGADO-2612 — a nota que vale é a do Gemini, e nenhuma tela lê mais esta: 'off' não julga filme nenhum, diga a variável o que disser.
+ *  Sem ele, a leitura de quadros dos filmes (pixel_score) para junto, porque ela só usa os quadros dele e nunca extrai os próprios. Religar = 'variavel'. */
+export const NOTA_AUTO_CHAVE_2612: 'off' | 'variavel' = 'off'
+export function lerModoNotaAuto(env: Record<string, string | undefined> = process.env, chave: 'off' | 'variavel' = NOTA_AUTO_CHAVE_2612): NotaAutoMode {
+  if (chave === 'off') return 'off'
   const v = String(env.NOTA_AUTO_MODE ?? '').trim().toLowerCase()
   if (v === 'off') return 'off'
   if (v === 'on' || v === 'painel') return 'on'

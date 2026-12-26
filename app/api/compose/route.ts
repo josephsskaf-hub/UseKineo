@@ -51,6 +51,7 @@ import {
   computeVoiceoverCacheKey,
   resolveTtsVoiceIdentity,
   lookupCachedVoiceover,
+  prenderNaReserva2612, // VOZ-INGLES-TEMPO-2612
   storeCachedVoiceover,
   predictTtsSecondsFromWords,
   type CachedVoiceoverEntry,
@@ -121,6 +122,7 @@ import { montagemFalada2511, conferirFala2511, type LinhaDeFala2511 } from '@/li
 import { conferirTrecho2412, emendaDaFalaLonga2412, falaLongaCompleta2412, lerMarcaDaFalaLonga2412, palavrasDoFilme2412, type EmendaDaFalaLonga2412 } from '@/lib/cinematic/falaLonga30_2412' // KINEO-FALA-LONGA-30-2412
 import { semRotulosDaFala2611, falaPedidaNoClaim2611 } from '@/lib/cinematic/falaDosPersonagens2511' // KINEO-FALA-PARA-CLIENTE-2611 (1) e (4)
 import { gravarConferenciaDaFala2511 } from '@/lib/cinematic/claim' // KINEO-FALA-DOS-PERSONAGENS-2511
+import { chaveDaReserva2212 } from '@/lib/vozGemini2212' // VOZ-INGLES-TEMPO-2612
 import { vozAssinadaDoClaim } from '@/lib/vozDoFilmeCurto' // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29
 import { generoDoNarradorNoClaim } from '@/lib/narration/generoDoNarrador0112' // KINEO-FILTROS-2-3-0112 (c)
 import { captionWordsForNarrated15, collectSceneNarrations, verifyObservedSpeech } from '@/lib/cinematic/speechContract'
@@ -1815,6 +1817,8 @@ export async function POST(req: NextRequest) {
     const vozAssinada = vozAssinadaDoClaim(cinematicBirthClaim?.response)
     // KINEO-FILTROS-2-3-0112 (c) [dono 01/12 22:47] — o gênero do narrador que o pedido escreveu ("male narrator", "narradora"), assinado no claim pela rota do
     // filme: a régua, a chave do cache e o TTS falam a voz desse gênero (lib/narration/generoDoNarrador0112). Sem o campo: null, a voz de sempre.
+    // VOZ-INGLES-TEMPO-2612 — a fala deste filme foi medida na voz de antes: é ela que se monta, mesmo que a Gemini chegue depois.
+    const vozDaReserva2612 = (cinematicBirthClaim?.response?.kling4_trial as { narration_fit?: { reserva?: unknown } } | null | undefined)?.narration_fit?.reserva === true
     const generoDoNarrador = generoDoNarradorNoClaim(cinematicBirthClaim?.response)
     if (vozAssinada) { body.vertical = vozAssinada.vertical; body.speed = vozAssinada.speed }
     // Phase 1 Narration Engine — content vertical from analyze-idea (e.g. 'mystery',
@@ -3183,6 +3187,7 @@ export async function POST(req: NextRequest) {
             speed: identity.speed,
             model: `${model}|engine=${VOICEOVER_ENGINE_VERSION}`,
           })
+          if (typeof vozDaReserva2612 !== 'undefined' && vozDaReserva2612) { voiceoverCacheKey = chaveDaReserva2212(voiceoverCacheKey); prenderNaReserva2612() } // VOZ-INGLES-TEMPO-2612 — a guardada e toda regravação deste filme
           cachedVoiceover = await lookupCachedVoiceover(voiceoverCacheKey)
           if (!cachedVoiceover) cachedVoiceover = await audioDoClique.voz(voiceoverCacheKey) // KINEO-FILME-RAPIDO-1710 — a MESMA chave pode estar sendo feita agora pelo clique: espera um pouco por ela
           if (cachedVoiceover && rejectVoiceForReuse(cachedVoiceover.words, cachedVoiceover.audioDuration)) {
@@ -3745,7 +3750,7 @@ export async function POST(req: NextRequest) {
       const semFala2412 = () => rejectBeforeProviderSubmission(NextResponse.json({ error: 'The characters could not talk in this film, so it was not assembled; see the credit details below. Your script is kept.', code: 'cinematic_dialogue_unverified' }, { status: 502 }))
       if (composeClipUrls !== clipUrls || !falaLongaCompleta2412(clipUrls, cinematicBirthClaim?.falModels)) return semFala2412()
       const ouvir2412 = (u: string) => transcribeClipWithTimestampsAndDuration(u).catch(() => ({ words: [] as WhisperWord[], durationSeconds: null as number | null }))
-      const conferir2412 = async (u: string, k: number) => { const lido = await ouvir2412(u); return { lido, nota: conferirTrecho2412(lido.words.map((w) => w.word), falaLonga2412.falas[k], lido.durationSeconds) } }
+      const conferir2412 = async (u: string, k: number) => { const lido = await ouvir2412(u); return { lido, nota: conferirTrecho2412(lido.words.map((w) => w.word), falaLonga2412.falas[k], lido.durationSeconds, falaLonga2412.falas.flat(2)) } }
       const trechos2412 = await Promise.all(clipUrls.map(async (u, k) => { const a = await conferir2412(u, k); return a.nota.ok ? a : conferir2412(u, k) })) // não passou: escuta mais uma vez antes de devolver o crédito
       const lidos = trechos2412.map((t) => t.lido), notas = trechos2412.map((t) => t.nota)
       void writeServerEvent({ name: 'fala_longa_30_2412_conferida', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId, metadata: { generation_id: generationId, versao: falaLonga2412.versao, trechos: notas } }).catch(() => false)

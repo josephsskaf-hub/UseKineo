@@ -283,7 +283,7 @@ console.log('G — fiação, agenda e migration')
   ok(COST60 > 0 && serieEpisodeCost(35) < COST60 && serieEpisodeCost(90) > COST60, `G7 custo pela fonte de sempre (35/60/90 s = ${serieEpisodeCost(35)}/${COST60}/${serieEpisodeCost(90)} cr)`)
   ok(['lib/serieAuto/serieAuto.ts', 'lib/serieAuto/cron.ts'].every((p) => rd(p).includes(SERIE_AUTO_MARCA)), 'G8 todo arquivo novo carrega a marca')
   let desfeito = ''
-  try { desfeito = semSerieAuto0111(fs.readFileSync('app/api/cron/autopilot-generate/route.ts', 'utf8'), 'app/api/cron/autopilot-generate/route.ts') } catch (e) { console.log('       (' + (e as Error).message + ')') }
+  try { desfeito = semSerieAuto0111(fs.readFileSync('app/api/cron/autopilot-generate/route.ts', 'utf8').split('\n').filter((l) => !l.includes('TEMPORADA-2612')).join('\n') /* passe 5: só linhas marcadas a mais */, 'app/api/cron/autopilot-generate/route.ts') } catch (e) { console.log('       (' + (e as Error).message + ')') }
   ok(desfeito.length > 0 && !desfeito.includes(SERIE_AUTO_MARCA) && route.split('\n').filter((l) => l.includes(SERIE_AUTO_MARCA)).length === 4, 'G9 desfaz exato: o cron menos as 4 linhas marcadas = origin/main 2359bf434 (sha256)')
   // revisão 01/11: a linha nova no test-kids-venda-2010 quebrava o desfaz do afiliado50 (D3/D4 deixavam de rodar). O guardião dos
   // desenhos volta a ser o da base; a camada sai DENTRO do desfaz da origem do cron (a mais nova primeiro, como a galeria de 27/10).

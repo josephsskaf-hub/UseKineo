@@ -8,6 +8,8 @@ import { trackEvent } from '@/lib/analytics'
 import { CSS_DO_AVISO, useRoteiroCopy } from '@/components/create/RoteiroLongo'
 import type { FalaLongaDoGratis } from '@/lib/create/falaDoFilmeGratis'
 
+/** `reescrita` = as palavras são nossas, e a folha diz isso antes de filmar. `frases` = são dela, mas ficaram frases de fora: a folha pede que confira o sentido. */
+export type VersaoNaFolha = { texto: string; reescrita: boolean; frases?: boolean }
 type Escolha = 'shorten_for_me' | 'film_short_version' | 'edit' | 'as_written'
 
 export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, aoEditar, recusada = false }: {
@@ -15,7 +17,7 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
   /** null = é o primeiro filme, grátis: nenhum número de créditos no botão. */
   creditos: number | null
   /** Pede a versão curta. null = não deu. */
-  encurtar: () => Promise<string | null>
+  encurtar: () => Promise<VersaoNaFolha | null>
   /** Filma este texto; sem texto, o que a pessoa escreveu. */
   aoFilmar: (versao?: string) => void; aoEditar: () => void
   /** PEDIDO-FECHADO-2412: o servidor mediu a voz e já recusou este texto (os créditos voltaram). "Usar como está" pararia no mesmo lugar: não aparece. Quem chega aqui
@@ -25,7 +27,7 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
   const t = useRoteiroCopy()
   const [pronto, setPronto] = useState(false)
   const [passo, setPasso] = useState<'aviso' | 'espera' | 'versao' | 'falhou'>(recusada ? 'espera' : 'aviso')
-  const [versao, setVersao] = useState('')
+  const [versao, setVersao] = useState<VersaoNaFolha | null>(null)
   const folha = useRef<HTMLDivElement>(null), saiu = useRef(false), editar = useRef(aoEditar)
   editar.current = aoEditar
   const contar = (nome: 'shown' | 'clicked', extra: Record<string, unknown> = {}) => void trackEvent(`script_too_long_offer_${nome}`, {
@@ -33,7 +35,7 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
   const sair = (escolha: Escolha, acao: () => void) => {
     if (saiu.current) return
     saiu.current = true
-    contar('clicked', { choice: escolha })
+    contar('clicked', { choice: escolha, ...(versao ? { rewritten: versao.reescrita } : {}) })
     acao()
   }
   useEffect(() => { setPronto(true); return () => { saiu.current = true } }, [])
@@ -64,10 +66,10 @@ export default function FalaLongaGratis({ fala, creditos, encurtar, aoFilmar, ao
       <style dangerouslySetInnerHTML={{ __html: CSS_DO_AVISO }} />
       <div ref={folha} className="rl-folha" role="dialog" aria-modal="true" aria-labelledby="flg-titulo" tabIndex={-1}>
         <h2 id="flg-titulo">{t('gratisTitulo')}</h2>
-        <p role="status">{t(({ aviso: 'gratisTempo', espera: 'gratisEspera', versao: 'gratisVersao', falhou: 'gratisFalhou' } as const)[passo], n)}</p>
-        {passo === 'versao' && <blockquote dir="auto">{versao}</blockquote>}
+        <p role="status">{t(({ aviso: 'gratisTempo', espera: 'gratisEspera', versao: versao?.reescrita ? 'gratisReescrita' : versao?.frases ? 'gratisFrases' : 'gratisVersao', falhou: 'gratisFalhou' } as const)[passo], n)}</p>
+        {passo === 'versao' && <blockquote dir="auto">{versao?.texto}</blockquote>}
         {passo === 'aviso' && <button type="button" className="rl-ir" onClick={() => void pedir()}>{t('gratisEncurtar')}</button>}
-        {passo === 'versao' && <button type="button" className="rl-ir" onClick={() => sair('film_short_version', () => aoFilmar(versao))}>{t(creditos === null ? 'gratisFilmarLivre' : 'gratisFilmar', n)}</button>}
+        {passo === 'versao' && <button type="button" className="rl-ir" onClick={() => sair('film_short_version', () => aoFilmar(versao?.texto))}>{t(creditos === null ? 'gratisFilmarLivre' : 'gratisFilmar', n)}</button>}
         <button type="button" className={passo === 'falhou' ? 'rl-ir' : 'rl-voltar'} onClick={() => sair('edit', aoEditar)}>{t('gratisEditar')}</button>
         {!recusada && (passo === 'aviso' || passo === 'falhou') && <button type="button" className="rl-voltar" onClick={() => sair('as_written', () => aoFilmar())}>{t('gratisAssim')}</button>}
         <p><small>{t(recusada ? 'falaDevolvido' : 'cobranca')}</small></p>

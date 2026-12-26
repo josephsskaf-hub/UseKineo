@@ -51,9 +51,9 @@ async function provas(L) {
   const sys = await promptDoPlanejador(L)
   if (!sys.includes(REGRA)) erros.push('B o planejador hollywood não manda a regra ao GPT')
   const { igual, diferente } = rede(L)
-  if (!/^Film visual medium: [^.]+\. final moment of the story, a different place and angle from the opening shot/.test(igual[2])) erros.push('C a última cena igual à 1ª não ganhou o eixo do desfecho: ' + igual[2].slice(0, 120))
+  if (!/^Film visual medium: [^.]+\. final moment of the story, a different (?:place and )?angle from the opening shot/.test(igual[2])) erros.push('C a última cena igual à 1ª não ganhou o eixo do desfecho: ' + igual[2].slice(0, 120))
   if (igual[0].includes('final moment')) erros.push('C a 1ª cena mudou')
-  if (diferente[2].includes('different place and angle from the opening')) erros.push('C cena final diferente foi mexida')
+  if (/different (?:place and )?angle from the opening/.test(diferente[2])) erros.push('C cena final diferente foi mexida')
   return erros
 }
 

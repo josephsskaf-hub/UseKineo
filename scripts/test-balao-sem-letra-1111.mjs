@@ -58,7 +58,7 @@ function problems(over) {
   const cheio = 'Photoreal film. ' + 'A boy laughs among comic bubbles in the park, '.repeat(11).slice(0, 460) + ' Mouth closed, no speaking.'
   no(Array.from(cheio).length !== 503 || Array.from(U.comSuperficieNoPlano(cheio)).length > 512, `(e) passou de 512 (${Array.from(U.comSuperficieNoPlano(cheio)).length})`)
   const rota = over[ROTA] ?? read(ROTA)
-  no(!rota.includes('const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }'), '(f) a rota não passa os planos do Kling 4 por comSuperficieNoPlano')
+  no(!rota.includes('const r2 = { ...r, prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }') && !rota.includes("const r2 = { ...r, prompts: r.prompts.map((p) => (typeof embalagem2612 === 'function' ? embalagem2612(comSuperficieNoPlano(p), KLING4_PROMPT_MAX) : comSuperficieNoPlano(p))) }") /* PLANO-CABE-2612: a mesma passagem, com a regra de embalagem do filme por cima */, '(f) a rota não passa os planos do Kling 4 por comSuperficieNoPlano')
   return p
 }
 const atual = problems({})
@@ -71,7 +71,7 @@ const MUT = [
   ['M2 o balão que mostra riso fica', { [SUP]: sup.replace('.replace(BALAO_DE_TEXTO_RE, (_m, balao: string) => `${balao} filled with drawn stars, hearts and swirls`)', '') }],
   ['M3 a frase repete no plano que já a tem', { [SUP]: sup.replace('const faltam = todas.filter((f) => !corpo.toLowerCase().includes(f.toLowerCase()))', 'const faltam = todas') }],
   ['M4 sem o teto', { [SUP]: sup.replace('if (Array.from(novo).length <= teto) return novo', 'return novo') }],
-  ['M5 a rota não aplica', { [ROTA]: rota.replace('prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }', 'prompts: r.prompts }') }],
+  ['M5 a rota não aplica', { [ROTA]: rota.replace('prompts: r.prompts.map((p) => comSuperficieNoPlano(p)) }', 'prompts: r.prompts }').replace("prompts: r.prompts.map((p) => (typeof embalagem2612 === 'function' ? embalagem2612(comSuperficieNoPlano(p), KLING4_PROMPT_MAX) : comSuperficieNoPlano(p))) }", 'prompts: r.prompts }') }],
 ]
 for (const [nome, over] of MUT) {
   const [k, v] = Object.entries(over)[0]

@@ -12,6 +12,9 @@ export const REDE_DE_JANEIRO_EVENTO_2512 = 'modelo_desligado_2512'
 export const substitutoDe2512 = (modelo: unknown, modo: ModoRede2512 = REDE_DE_JANEIRO_2512): string | null =>
   modo === 'public' && typeof modelo === 'string' && Object.prototype.hasOwnProperty.call(OPENAI_SUBSTITUTES_2512, modelo) ? OPENAI_SUBSTITUTES_2512[modelo as keyof typeof OPENAI_SUBSTITUTES_2512] : null
 
+/** Este já é um dos modelos que ficam no lugar dos que saem? */
+export const ehSubstituto2612 = (modelo: unknown): modelo is string => typeof modelo === 'string' && (Object.values(OPENAI_SUBSTITUTES_2512) as string[]).includes(modelo)
+
 /** O dia que a OpenAI marcou para este modelo já chegou? Um dia de folga, pelo fuso. */
 function prazoChegou(modelo: string, agoraMs: number): boolean {
   const dia = (OPENAI_SHUTDOWN_DATES as Readonly<Record<string, string>>)[modelo]

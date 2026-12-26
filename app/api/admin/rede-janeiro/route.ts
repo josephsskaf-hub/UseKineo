@@ -58,7 +58,7 @@ async function amostras(texto: string) {
   const { generateTTS, estimateMp3DurationSeconds } = await import('@/lib/compose'), { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
   const db = serviceClient(), pasta = `amostras/${randomUUID()}`
   const gravar: ReadonlyArray<readonly [string, () => Promise<Buffer | null>]> = [
-    ['hoje-homem', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'male')], ['hoje-mulher', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'female')],
+    ['hoje-homem', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'male', { reserva: true })], ['hoje-mulher', () => generateTTS(texto, 1, undefined, 'cinematic', 'en', 'female', { reserva: true })],
     ['gemini-homem', () => narrarComGemini2212({ texto, vozDaCasa: 'onyx', velocidade: 1, lingua: 'en' })], ['gemini-mulher', () => narrarComGemini2212({ texto, vozDaCasa: 'nova', velocidade: 1, lingua: 'en' })],
   ]
   return Promise.all(gravar.map(async ([nome, fala]) => {

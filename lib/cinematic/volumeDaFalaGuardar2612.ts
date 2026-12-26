@@ -1,9 +1,25 @@
 // KINEO-VOLUME-DA-FALA-2612 — a cópia do som nivelado no nosso bucket: a URL da fal expira, e o filme pode ser remontado depois. Lê a duração nos mesmos bytes: som curto ou ilegível não substitui o do clipe.
 import { footageAdminClient } from '@/lib/userFootage'
-import { estimateMp3DurationSeconds } from '@/lib/compose'
 import type { GuardarAudio2612 } from '@/lib/cinematic/volumeDaFala2612'
 
 const BUCKET = 'renders', MAX_BYTES = 12 * 1024 * 1024
+const TAXA: Readonly<Record<number, readonly [number, number, number]>> = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] }
+const KBPS_V1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], KBPS_V2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
+/** Os segundos de um MP3, só pelos quadros: cada um tem de começar onde o anterior acaba, todos na mesma taxa, e juntos cobrir quase o arquivo todo [GPT e Gemini 26/12: "ID3" seguido de zeros contava como 15 s,
+ *  pela conta do tamanho do arquivo]. null = não é um MP3 que toque. */
+export function segundosDoMp3PorQuadros2612(b: Buffer): number | null {
+  let o = b.length > 10 && b.toString('latin1', 0, 3) === 'ID3' ? 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f)) : 0, segundos = 0, quadros = 0, taxa = 0, cobertos = 0
+  const inicio = o
+  while (o + 4 <= b.length) {
+    if (b[o] !== 0xff || (b[o + 1] & 0xe6) !== 0xe2) break // camada 3
+    const versao = (b[o + 1] >> 3) & 3, kbps = (versao === 3 ? KBPS_V1 : KBPS_V2)[b[o + 2] >> 4], hz = TAXA[versao]?.[(b[o + 2] >> 2) & 3]
+    if (!kbps || !hz || (taxa && hz !== taxa)) break
+    const amostras = versao === 3 ? 1152 : 576, tamanho = Math.floor((amostras / 8 * kbps * 1000) / hz) + ((b[o + 2] >> 1) & 1)
+    if (o + tamanho > b.length) break
+    taxa = hz; segundos += amostras / hz; quadros += 1; cobertos += tamanho; o += tamanho
+  }
+  return quadros >= 10 && cobertos >= (b.length - inicio) * 0.95 ? segundos : null // no fim cabem a etiqueta ID3v1 e um quadro cortado
+}
 /** WAV pelo cabeçalho, MP3 pelos quadros. null = outra coisa (página de erro, MP4, arquivo cortado). */
 export function segundosDoSom2612(b: Buffer): { segundos: number; tipo: 'wav' | 'mp3' } | null {
   if (b.length > 44 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WAVE') {
@@ -16,8 +32,8 @@ export function segundosDoSom2612(b: Buffer): { segundos: number; tipo: 'wav' | 
     }
     return null
   }
-  const mp3 = b.length > 1000 && (b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe6) === 0xe2)) // camada 3
-  return mp3 ? { segundos: estimateMp3DurationSeconds(b), tipo: 'mp3' } : null
+  const segundos = segundosDoMp3PorQuadros2612(b)
+  return segundos === null ? null : { segundos, tipo: 'mp3' }
 }
 export const guardarFalaNivelada2612: GuardarAudio2612 = async ({ userId, nome, origem }) => {
   try {

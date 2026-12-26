@@ -1,4 +1,5 @@
 // Read/transpile real modules. All network, SDK and storage calls fail closed.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
@@ -32,6 +33,7 @@ export function createOfflineLoader({ mocks = {}, env = {}, globals = {}, source
   }
   function load(specifier, parent = root) {
     if (Object.hasOwn(external, specifier)) return external[specifier]
+    if (specifier === 'node:async_hooks') return { AsyncLocalStorage } // VOZ-INGLES-TEMPO-2612 — peça do próprio Node, sem rede nem relógio
     let filename = specifier.startsWith('@/') ? path.join(root, specifier.slice(2))
       : specifier.startsWith('.') ? path.resolve(parent, specifier) : path.resolve(root, specifier)
     if (!filename.startsWith(root + path.sep)) throw new Error(`Module outside test workspace: ${specifier}`)
