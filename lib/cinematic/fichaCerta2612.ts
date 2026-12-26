@@ -27,12 +27,12 @@ const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const norm = (s: string) => limpa(s).toLowerCase()
 
 /** De quem é a ficha que o juiz provou errada: o personagem do elenco que está no plano apontado e que a citação do juiz mostra. */
-export function fichasReprovadas2612<T extends Pick<FichaDePersonagem, 'nome' | 'canonica'>>(v: JuizPlanoVeredito | null, prompts: readonly string[], elenco: readonly T[]): T[] {
+export function fichasReprovadas2612<T extends Pick<FichaDePersonagem, 'nome' | 'canonica' | 'origem'>>(v: JuizPlanoVeredito | null, prompts: readonly string[], elenco: readonly T[]): T[] {
   if (!v || v.status !== 'JUDGED' || !v.falhas.includes('a_ficha') || v.cenas !== prompts.length) return []
   const planos = planosComFichaVerificada(v)
   return elenco.filter((f) => {
     const nome = norm(f.nome), corpo = norm(f.canonica)
-    if (!nome || corpo.length < 8) return false
+    if (!nome || corpo.length < 8 || f.origem === 'autor' || /exactly as the author wrote/i.test(f.canonica)) return false // o que a pessoa escreveu sobre o personagem é dela
     return planos.some((n) => {
       const p = norm(prompts[n - 1] ?? '')
       if (!p.includes(corpo)) return false
