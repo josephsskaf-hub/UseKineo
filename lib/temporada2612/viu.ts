@@ -5,6 +5,15 @@ export type Piloto = 'none' | 'muted' | 'sound'
 export const PILOTOS: readonly Piloto[] = ['none', 'muted', 'sound']
 export const EVENTO_PRECO_VISTO = 'season_price_seen'
 export const maisPiloto = (a: Piloto, b: Piloto): Piloto => PILOTOS.indexOf(a) >= PILOTOS.indexOf(b) ? a : b
+/** Trechos distintos do piloto, em segundos. Ver o mesmo pedaço duas vezes não soma. */
+export type Trechos = readonly (readonly [number, number])[]
+export function cobrir(l: Trechos, a: number, b: number): Trechos {
+  if (!(b > a)) return l
+  const fora = l.filter(([x, y]) => y < a || x > b), toca = l.filter(([x, y]) => !(y < a || x > b))
+  return [...fora, [Math.min(a, ...toca.map(t => t[0])), Math.max(b, ...toca.map(t => t[1]))] as const]
+}
+export const segundosDe = (l: Trechos): number => l.reduce((s, [a, b]) => s + b - a, 0)
+
 /** O botão com o preço precisa ficar este tempo na tela: passar rolando não é ver. */
 export const VER_MS = 1_000
 

@@ -149,3 +149,7 @@ main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,430px) min
 @media (prefers-reduced-motion:reduce) { [data-fa-tela=series] .tp-sombra { animation:none; opacity:.6; } [data-fa-tela=series] .tp-nasce { animation:none; } }
 [data-fa-tela=series] .tp-campos em { color:var(--danger); font-style:normal; }
 [data-fa-tela=series] .tp-pessoa>button:disabled { opacity:.45; cursor:default; }
+/* Muitas temporadas: a fila rola de lado, e nenhuma some. */
+[data-fa-tela=series] .tp-compradas { min-width:0; max-width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-block:4px; }
+[data-fa-tela=series] .tp-compradas a, [data-fa-tela=series] .tp-compradas > span { flex:0 0 auto; }
+[data-fa-tela=series] .tp-compradas a[aria-current] { background:rgba(255,255,255,.2); }

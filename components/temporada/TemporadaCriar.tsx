@@ -194,7 +194,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
   const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0, falta = cartas ? aindaNaoSeFilma(feitaCom ?? e) : null
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : vende ? 'estoque' : 'vazia', 'data-compra': cartas && precos[cartas.episodios.length] && !falta ? '' : undefined }}>
     <Topo visitante={conta === null} />
-    {compradas.length > 0 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{compradas.slice(0, 4).map(p => <a key={p.id} href={'/create/series?season=' + p.id} dir="auto">{p.nome} <small>{p.prontos}/{p.total}</small></a>)}</nav>}
+    {compradas.length > 0 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{compradas.map(p => <a key={p.id} href={'/create/series?season=' + p.id} dir="auto">{p.nome} <small>{p.prontos}/{p.total}</small></a>)}</nav>}
     <section className="tp-lado">
       {volta && <p className="tp-aviso" role="status">{t(fraseDaCompra(volta))}</p>}
       {/* Cada frase inteira na sua linha: "One idea. A" sozinho não diz nada. */}

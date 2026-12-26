@@ -62,7 +62,7 @@ export default function Andamento({ pedido, sessao, fechada = false, outras = []
   const trocar = (n: number, m: Partial<EpisodioMeu>, restam: number) => setP(x => x && { ...x, estado: 'active', restam, episodios: x.episodios.map(e => e.n === n ? { ...e, ...m } : restam > 0 ? e : { ...e, refaz: false }) })
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': 'andamento' }}>
     <Topo />
-    {outras.length > 1 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{outras.slice(0, 8).map(o => <a key={o.id} href={'/create/series?season=' + o.id} aria-current={o.id === p?.id ? 'page' : undefined} dir="auto">{o.nome} <small>{o.prontos}/{o.total}</small></a>)}</nav>}
+    {outras.length > 1 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{outras.map(o => <a key={o.id} href={'/create/series?season=' + o.id} aria-current={o.id === p?.id ? 'page' : undefined} dir="auto">{o.nome} <small>{o.prontos}/{o.total}</small></a>)}</nav>}
     {!p ? <section className="ta-vazio" role="status">
       <h1>{t(fase === 'procura' ? (sessao ? 'Checking your payment…' : 'Opening your season…') : fase === 'demora' ? 'We can’t see your season yet.' : 'We couldn’t find this season.')}</h1>
       {fase === 'demora' && <p>{t(sessao ? 'If you just paid, don’t pay again. Reload this page in a few minutes.' : 'Reload this page in a few minutes.')}</p>}

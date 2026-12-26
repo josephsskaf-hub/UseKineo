@@ -109,7 +109,8 @@
   "If an episode comes out wrong": "Si un episodio sale mal",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Tienes una repetición gratis por cada 4 episodios. Cada episodio se puede repetir una vez.",
   "The first one is already filmed, so it isn’t retaken.": "El primero ya está filmado, así que no se repite.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si la filmación falla, lo intentamos hasta 3 veces. Si sigue fallando, tu temporada queda en pausa y nuestro equipo se encarga."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si falla la filmación de un episodio, lo intentamos hasta 3 veces. Si sigue fallando, tu temporada queda en pausa y nuestro equipo se encarga.",
+  "If a retake fails, you keep the original and get that free retake back.": "Si falla una repetición, conservas el original y recuperas esa repetición gratis."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -221,7 +222,8 @@
   "If an episode comes out wrong": "Wenn eine Folge misslingt",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Pro 4 Folgen bekommst du einen kostenlosen Neudreh. Jede Folge kann einmal neu gedreht werden.",
   "The first one is already filmed, so it isn’t retaken.": "Die erste ist schon gedreht und wird nicht neu gedreht.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Wenn der Dreh scheitert, versuchen wir es bis zu 3 Mal. Klappt es dann nicht, pausiert deine Staffel und unser Team übernimmt."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Wenn der Dreh einer Folge scheitert, versuchen wir es bis zu 3 Mal. Klappt es dann nicht, pausiert deine Staffel und unser Team übernimmt.",
+  "If a retake fails, you keep the original and get that free retake back.": "Wenn ein Neudreh scheitert, behältst du das Original und bekommst den kostenlosen Neudreh zurück."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -333,7 +335,8 @@
   "If an episode comes out wrong": "Si un épisode est raté",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Vous avez une reprise gratuite pour 4 épisodes. Chaque épisode peut être refait une fois.",
   "The first one is already filmed, so it isn’t retaken.": "Le premier est déjà filmé, il n’est donc pas refait.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si le tournage échoue, nous essayons jusqu’à 3 fois. S’il échoue encore, votre saison est mise en pause et notre équipe prend le relais."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si le tournage d’un épisode échoue, nous essayons jusqu’à 3 fois. S’il échoue encore, votre saison est mise en pause et notre équipe prend le relais.",
+  "If a retake fails, you keep the original and get that free retake back.": "Si une reprise échoue, vous gardez l’original et récupérez cette reprise gratuite."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -445,7 +448,8 @@
   "If an episode comes out wrong": "Se un episodio viene male",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Hai un rifacimento gratuito ogni 4 episodi. Ogni episodio si può rifare una volta.",
   "The first one is already filmed, so it isn’t retaken.": "Il primo è già filmato, quindi non si rifà.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Se le riprese falliscono, proviamo fino a 3 volte. Se non va ancora, la stagione resta in pausa e se ne occupa il nostro team."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Se le riprese di un episodio falliscono, proviamo fino a 3 volte. Se non va ancora, la stagione resta in pausa e se ne occupa il nostro team.",
+  "If a retake fails, you keep the original and get that free retake back.": "Se un rifacimento fallisce, tieni l’originale e riavrai quel rifacimento gratuito."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -557,7 +561,8 @@
   "If an episode comes out wrong": "Если серия не удалась",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "На каждые 4 серии — одна бесплатная пересъёмка. Каждую серию можно переснять один раз.",
   "The first one is already filmed, so it isn’t retaken.": "Первая уже снята, её не переснимаем.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Если съёмка не удалась, мы пробуем до 3 раз. Если и тогда не выходит, сезон ставится на паузу, и им занимается наша команда."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Если съёмка серии не удалась, мы пробуем до 3 раз. Если и тогда не выходит, сезон ставится на паузу, и им занимается наша команда.",
+  "If a retake fails, you keep the original and get that free retake back.": "Если пересъёмка не удалась, у вас остаётся исходная серия, а бесплатная пересъёмка возвращается."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -669,7 +674,8 @@
   "If an episode comes out wrong": "אם פרק יוצא לא טוב",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "על כל 4 פרקים מקבלים צילום חוזר אחד בחינם. כל פרק אפשר לצלם מחדש פעם אחת.",
   "The first one is already filmed, so it isn’t retaken.": "הראשון כבר צולם, ולכן לא מצלמים אותו מחדש.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "אם הצילום נכשל, אנחנו מנסים עד 3 פעמים. אם זה עדיין נכשל, העונה מושהית והצוות שלנו מטפל בה."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "אם הצילום של פרק נכשל, אנחנו מנסים עד 3 פעמים. אם זה עדיין נכשל, העונה מושהית והצוות שלנו מטפל בה.",
+  "If a retake fails, you keep the original and get that free retake back.": "אם צילום חוזר נכשל, המקור נשאר אצלכם והצילום החוזר בחינם חוזר אליכם."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -781,7 +787,8 @@
   "If an episode comes out wrong": "Als een aflevering mislukt",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Je krijgt één gratis nieuwe opname per 4 afleveringen. Elke aflevering kan één keer opnieuw.",
   "The first one is already filmed, so it isn’t retaken.": "De eerste is al gefilmd en wordt niet opnieuw gedaan.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Als het filmen mislukt, proberen we het tot 3 keer. Lukt het dan nog niet, dan staat je seizoen op pauze en neemt ons team het over."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Als het filmen van een aflevering mislukt, proberen we het tot 3 keer. Lukt het dan nog niet, dan staat je seizoen op pauze en neemt ons team het over.",
+  "If a retake fails, you keep the original and get that free retake back.": "Als een nieuwe opname mislukt, houd je het origineel en krijg je die gratis opname terug."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -893,6 +900,7 @@
   "If an episode comes out wrong": "Jeśli odcinek się nie uda",
   "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Na każde 4 odcinki masz jedną darmową powtórkę. Każdy odcinek można powtórzyć raz.",
   "The first one is already filmed, so it isn’t retaken.": "Pierwszy jest już nakręcony, więc się go nie powtarza.",
-  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Jeśli nagranie się nie uda, próbujemy do 3 razy. Jeśli nadal się nie uda, sezon zostaje wstrzymany i zajmuje się nim nasz zespół."
+  "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Jeśli nagranie odcinka się nie uda, próbujemy do 3 razy. Jeśli nadal się nie uda, sezon zostaje wstrzymany i zajmuje się nim nasz zespół.",
+  "If a retake fails, you keep the original and get that free retake back.": "Jeśli powtórka się nie uda, zachowujesz oryginał i odzyskujesz tę darmową powtórkę."
  }
 }

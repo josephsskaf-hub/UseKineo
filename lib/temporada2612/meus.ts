@@ -33,23 +33,33 @@ export function montarPedido(p: Linha, corridas: readonly Corrida[], videos: Rea
   return { id: p.id, estado: p.status === 'cancelled' ? 'paused' : p.status, nome: p.title, lingua: p.language, prontos: episodios.filter(e => e.video && (e.estado === 'ready' || e.estado === 'remaking')).length, total: p.episodes_total, restam, episodios }
 }
 
+const PAGINA = 100, partes = <T,>(l: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n))
 /** Os pedidos desta conta: todos, um, ou o da sessão que acabou de ser paga. 'erro' = não deu para ler, e a tela tenta de novo em vez de dizer que não há nada. */
 export async function meusPedidos(db: SupabaseClient, conta: string, qual: { pedido?: string | null; sessao?: string | null; /** Com a venda fechada, só o que foi pago aparece. */ pagos?: boolean } = {}): Promise<PedidoMeu[] | 'erro'> {
-  let q = db.from(ORDERS).select(COLUNAS).eq('user_id', conta).neq('status', 'cancelled')
-  if (qual.pedido) q = q.eq('id', qual.pedido)
-  if (qual.sessao) q = q.eq('stripe_session_id', qual.sessao)
-  // No banco, antes do limite de 20: senão ensaios mais novos empurram a temporada paga para fora da lista.
-  if (qual.pagos) q = q.not('stripe_session_id', 'is', null)
-  const o = await q.order('created_at', { ascending: false }).range(0, 19)
-  if (o.error) return 'erro'
-  const pedidos = ((o.data ?? []) as Linha[]).filter(p => !qual.pagos || pedidoPago2612(p))
+  // Um pedido, ou o de uma sessão, se busca direto. A lista vem inteira, de página em página: nenhuma temporada paga some por ser a vigésima primeira.
+  const pedidos: Linha[] = [], um = Boolean(qual.pedido || qual.sessao)
+  for (let de = 0; ; de += PAGINA) {
+    let q = db.from(ORDERS).select(COLUNAS).eq('user_id', conta).neq('status', 'cancelled')
+    if (qual.pedido) q = q.eq('id', qual.pedido)
+    if (qual.sessao) q = q.eq('stripe_session_id', qual.sessao)
+    if (qual.pagos) q = q.not('stripe_session_id', 'is', null)
+    const o = await q.order('created_at', { ascending: false }).order('id', { ascending: true }).range(de, de + PAGINA - 1)
+    if (o.error) return 'erro'
+    const l = (o.data ?? []) as Linha[]
+    pedidos.push(...l.filter(p => !qual.pagos || pedidoPago2612(p)))
+    if (um || l.length < PAGINA) break
+  }
   if (!pedidos.length) return []
-  const r = await db.from(RUNS).select(CORRIDAS).eq('user_id', conta).in('order_id', pedidos.map(p => p.id)).order('episode', { ascending: true }).range(0, 999)
-  if (r.error) return 'erro'
-  const corridas = (r.data ?? []) as Corrida[], ids = [...new Set(corridas.flatMap(x => x.status === 'delivered' && x.video_id ? [x.video_id] : []))], videos = new Map<string, Video>()
-  if (ids.length) {
-    // O piloto é um filme da casa: chega-se a ele pelo episódio entregue à pessoa, nunca por um id que ela mande.
-    const v = await db.from('videos').select('id, final_video_url, video_url, thumbnail_url').in('id', ids).range(0, 299)
+  // O banco devolve até mil linhas por vez: oito pedidos, com todas as tentativas de cada um, cabem com folga.
+  const corridas: Corrida[] = [], videos = new Map<string, Video>()
+  for (const parte of partes(pedidos.map(p => p.id), 8)) {
+    const r = await db.from(RUNS).select(CORRIDAS).eq('user_id', conta).in('order_id', parte).order('episode', { ascending: true }).range(0, 999)
+    if (r.error) return 'erro'
+    corridas.push(...(r.data ?? []) as Corrida[])
+  }
+  // O piloto é um filme da casa: chega-se a ele pelo episódio entregue à pessoa, nunca por um id que ela mande.
+  for (const parte of partes([...new Set(corridas.flatMap(x => x.status === 'delivered' && x.video_id ? [x.video_id] : []))], 100)) {
+    const v = await db.from('videos').select('id, final_video_url, video_url, thumbnail_url').in('id', parte).range(0, 299)
     if (v.error) return 'erro'
     for (const x of (v.data ?? []) as Video[]) videos.set(x.id, x)
   }
