@@ -490,14 +490,16 @@ async function businessSwitch(input: {
     // O PLANO vira business quando a fatura da troca já está paga (error_if_incomplete garante no cartão). O SALDO nunca
     // muda aqui: os créditos são do webhook, quando a Stripe confirma a fatura paga.
     let profileUpdated = false
+    let otherSubscription = false // TROCA-SOBE-E-DESCE-2612 — a conta passou para outra assinatura enquanto a Stripe respondia: o plano desta não entra nela
     if (invoicePaid) {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL
       const svc = process.env.SUPABASE_SERVICE_ROLE_KEY
       if (url && svc) {
         const admin = createAdminClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } })
-        const { error } = await admin.from('profiles').update({ plan: BUSINESS_TIER, is_pro: true }).eq('id', userId)
+        const { data: gravada, error } = await sobreOLido(admin.from('profiles').update({ plan: BUSINESS_TIER, is_pro: true }).eq('id', userId), { stripe_subscription_id: sub.id }).select('id').maybeSingle()
         if (error) console.error('[change-plan] business plan update failed (webhook repeats it):', error.message)
-        profileUpdated = !error
+        profileUpdated = Boolean(gravada?.id)
+        otherSubscription = !error && !profileUpdated
       }
     }
     const chargedNowMinor = Number(invoice?.amount_paid ?? 0)
@@ -514,7 +516,9 @@ async function businessSwitch(input: {
       credits_pending: creditsPending,
       grant_key: businessUpgradeGrantKey(sub.id, upgradeAt),
       profile_updated: profileUpdated,
+      ...(otherSubscription ? { other_subscription: true } : {}),
     })
+    if (otherSubscription) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })
     return NextResponse.json({
       ok: true, tier: BUSINESS_TIER, direction,
       plan: invoicePaid ? BUSINESS_TIER : input.planBefore,

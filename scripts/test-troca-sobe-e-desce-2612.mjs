@@ -102,6 +102,8 @@ const cenas = {
     const q = mundo({ troca, conta: { plan: 'basic', video_credits: 150 } }); assert.deepEqual((await q.clica('pro', { resume: true })).body, { error: 'confirm_again' }); assert.deepEqual([q.fim(), q.pedidos.length], [['basic', 150, 'basic'], 0])
     // de ou para o Business, a mesma coisa; e a referência não mostra o id
     const w = mundo({ troca, conta: { plan: 'basic', video_credits: 150 } }), W = await ref(w); assert.match(W, /^[0-9a-f]{24}$/); assert.ok(!JSON.stringify(await w.estado()).includes('sub_1')); w.entraOutra(); for (const mais of [{}, { preview: true }]) assert.deepEqual((await w.clica('business', { subscription_ref: W, ...mais })).body, { error: 'subscription_changed' }); assert.equal(w.pedidos.length, 0); assert.equal((await w.clica('business', { subscription_ref: await ref(w) })).status, 200); assert.equal(w.pedidos[0].id, 'sub_2')
+    // e quando a outra entra enquanto a Stripe cobra o Business: o plano dele não vai para a conta que está nela
+    { const y = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: () => { y.entraOutra() } }), r = await y.clica('business', { subscription_ref: await ref(y) }); assert.deepEqual([r.status, r.body], [409, { error: 'subscription_changed' }]); intacta(y); assert.deepEqual([y.eventos.at(-1).metadata.profile_updated, y.eventos.at(-1).metadata.other_subscription], [false, true]) }
     assert.equal((await mundo({ troca, conta: { stripe_subscription_id: null } }).estado()).body.subscription_ref, null)
   },
   // o Business: a subida dá 500 menos a maior cota do mês pago, quando a fatura dela é paga. A descida só vale na renovação, então cada mês de Business é pago inteiro
@@ -213,6 +215,7 @@ const contraprovas = [
   ['a outra assinatura é trocada no clique seguinte', ROTA, "  if (seenRef && seenRef !== referenciaDaAssinatura(profile.stripe_subscription_id)) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })\n", '', 'outraAssinatura'],
   ['a mudança de assinatura promete terminar', ROTA, "return motivo ? (outra ? 'other_subscription' : 'pending')", "return motivo ? 'pending'", 'outraAssinatura'],
   ['apertar de novo vira troca nova', ROTA, '(input.resumeOnly && parada !== target) || ', '', 'outraAssinatura'],
+  ['o Business entra na conta que já está em outra assinatura', ROTA, '{ stripe_subscription_id: sub.id }).select', '{}).select', 'outraAssinatura'],
   ['a referência é a mesma para todas', RESERVA, '.update(`subscription_ref:${assinatura}`)', ".update('subscription_ref')", 'outraAssinatura'],
   ['a referência mostra o id', RESERVA, "createHash('sha256').update(`subscription_ref:${assinatura}`).digest('hex').slice(0, 24)", 'assinatura', 'outraAssinatura'],
   ['o Business dá a diferença entre os planos', ROTA, 'const troca = creditosDaTroca(sub, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER])', 'const troca = creditosDaTroca({}, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER])', 'business'],
