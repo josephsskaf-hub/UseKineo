@@ -1,0 +1,23 @@
+[
+ [
+  "test-atores-ia-1310.mjs",
+  "test-sem-credito-2512.mjs"
+ ],
+ [
+  "test-escritor-de-janeiro-2512.mjs",
+  "test-llm-fallback-2026-09-28.mjs",
+  "test-rede-janeiro-2512.mjs",
+  "test-voice-cache-pilot-1612.mjs"
+ ],
+ [
+  "test-idiomas-2410.mjs",
+  "test-modelos-openai-inventario-1410.mjs",
+  "test-rede-no-fetch-2512.mjs",
+  "test-fila-queda-fal-2810.mjs"
+ ],
+ [
+  "test-kling-duracao-2026-09-15.mjs",
+  "test-qualidade-comprovada-2026-09-15.mjs",
+  "test-ritmo-por-voz-2026-09-15.mjs"
+ ]
+]
