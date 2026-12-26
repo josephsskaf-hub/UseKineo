@@ -23,6 +23,7 @@ import { isTrialActive, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
 // client's ?quality / ?deducted query params. creditCostFor is the single
 // shared price table (was a local copy here).
 import { creditCostFor, normalizeQuality, creditCostForDuration } from '@/lib/credits/engineCost'
+import { lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 // KINEO-REVERSE-TRIAL-P1-2026-08-06 — todo débito passa pelo wrapper único
 // (mesmo RPC; com a flag OFF é byte-idêntico ao rpc direto).
 import { debitVideoCredits } from '@/lib/credits/debit'
@@ -774,7 +775,8 @@ export async function GET(
       // (gravado no nascimento) continua tendo prioridade — o fallback é que
       // precisava escalar junto. `duration` aqui já é a REAL do arquivo quando
       // o render terminou; para o cálculo de custo isso é conservador e certo.
-      const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration)
+      // KINEO-CREDITO-POR-SEGUNDO-2612 — sem o custo gravado, a regra é a assinada no filme; sem ela, 'filme'.
+      const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))
 
       // Push #230 — URL returned to the client. Defaults to the Creatomate
       // output; upgraded to the permanent Supabase URL after the asset
