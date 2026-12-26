@@ -1,0 +1,77 @@
+// TEMPORADA-2612 (T3) — o carrinho da temporada, e o que o aviso da Stripe faz com ele. A história inteira fica guardada aqui antes de a pessoa ir pagar; a sessão da Stripe
+// leva só o número do carrinho. Dono, piloto, história já vendida e pedido em dobro são conferidos no banco (migrations_pending/2026-12-26_temporada_compra_2612.sql).
+import type Stripe from 'stripe'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { settlementAmountMinor, type SettlementCurrency } from '@/lib/settlementCurrency'
+import { ehCompraDaTemporada, ehNumero, precoDaTemporada2612, type MotivoDaCompra } from './compra'
+import type { Conteudo } from './estoque'
+import { creditosPorEpisodio, STORIES } from './pedido'
+
+export const CARTS = 'season_carts'
+export type Carrinho = { id: string; user_id: string; story_id: string | null; episodes: number; price_minor: number; currency: string; attempt: number; opened_at: string; stripe_session_id: string | null; order_id: string | null }
+const COLUNAS = 'id, user_id, story_id, episodes, price_minor, currency, attempt, opened_at, stripe_session_id, order_id'
+/** O banco devolve a linha inteira; daqui para fora a história não sai. */
+const lerCarrinho = (x: unknown): Carrinho | null => {
+  const c = (Array.isArray(x) ? x[0] : x) as Carrinho | null | undefined
+  return c && ehNumero(c.id) && Number.isInteger(c.episodes) && Number.isInteger(c.price_minor) && c.price_minor > 0 && typeof c.currency === 'string' && Number.isInteger(c.attempt)
+    ? { id: c.id, user_id: c.user_id, story_id: c.story_id ?? null, episodes: c.episodes, price_minor: c.price_minor, currency: c.currency, attempt: c.attempt, opened_at: c.opened_at, stripe_session_id: c.stripe_session_id ?? null, order_id: c.order_id ?? null } : null
+}
+/** Quanto a Stripe cobra, na moeda desta pessoa. Sai da tabela: nada vem do navegador. */
+export function cobrancaDaTemporada(episodios: number, moeda: SettlementCurrency): { valor: number; moeda: SettlementCurrency } | null {
+  const p = precoDaTemporada2612(episodios)
+  return p ? { valor: settlementAmountMinor(p.centavos, moeda), moeda } : null
+}
+
+const DO_BANCO: readonly [RegExp, MotivoDaCompra][] = [[/season_story_sold/, 'story_sold'], [/season_story_held/, 'story_held'], [/season_story_unavailable|season_pilot_not_ready/, 'story_unavailable'], [/season_face_not_yours/, 'face'], [/season_cart_episodes|season_carts_content/, 'season']]
+export type CarrinhoAberto = { ok: true; carrinho: Carrinho } | { ok: false; motivo: MotivoDaCompra }
+/** Guarda o que vai ser pago. O mesmo conteúdo da mesma pessoa é o mesmo carrinho. */
+export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extract<Conteudo, { ok: true }>, moeda: SettlementCurrency): Promise<CarrinhoAberto> {
+  let episodios: number
+  if (c.tipo === 'pronta') {
+    const h = await db.from(STORIES).select('episodes:bible->episodios').eq('id', c.historia).eq('active', true).maybeSingle()
+    if (h.error) return { ok: false, motivo: 'database' }
+    const l = (h.data as { episodes?: unknown } | null)?.episodes
+    if (!Array.isArray(l)) return { ok: false, motivo: 'story_unavailable' }
+    episodios = l.length
+  } else episodios = c.episodios
+  const q = cobrancaDaTemporada(episodios, moeda)
+  if (!q) return { ok: false, motivo: 'season' }
+  const { data, error } = await db.rpc('season_open_cart_2612', { p: { user_id: conta, episodes: episodios, credits_per_episode: creditosPorEpisodio(), price_minor: q.valor, currency: q.moeda,
+    ...(c.tipo === 'pronta' ? { story_id: c.historia } : { bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, ...(c.piloto ? { face_video_id: c.piloto } : {}) }) } })
+  if (error) { console.error('[temporada] cart:', error.message); return { ok: false, motivo: DO_BANCO.find(([re]) => re.test(error.message))?.[1] ?? 'database' } }
+  const carrinho = lerCarrinho(data)
+  return carrinho ? { ok: true, carrinho } : { ok: false, motivo: 'database' }
+}
+/** O carrinho desta pessoa. null = não é dela, ou não existe; 'erro' = não deu para ler. */
+export async function carrinhoDaPessoa(db: SupabaseClient, conta: string, id: string): Promise<Carrinho | null | 'erro'> {
+  const { data, error } = await db.from(CARTS).select(COLUNAS).eq('id', id).eq('user_id', conta).maybeSingle()
+  return error ? 'erro' : lerCarrinho(data)
+}
+/** A página anterior expirou, ou nunca existiu: outra tentativa, com o preço de hoje. Se outra aba já andou, volta o carrinho como ela o deixou. */
+export async function outraTentativa(db: SupabaseClient, c: Carrinho, moeda: SettlementCurrency): Promise<Carrinho | null> {
+  const q = cobrancaDaTemporada(c.episodes, moeda)
+  if (!q) return null
+  const { data, error } = await db.rpc('season_retry_cart_2612', { p_cart: c.id, p_user: c.user_id, p_attempt: c.attempt, p_price: q.valor, p_currency: q.moeda, p_credits: creditosPorEpisodio() })
+  if (error) console.error('[temporada] cart retry:', error.message)
+  return error ? null : lerCarrinho(data)
+}
+/** Anota a página de pagamento. false = o carrinho já anda com outra tentativa, e esta página não vale. */
+export async function guardarSessao(db: SupabaseClient, c: Carrinho, sessao: string): Promise<boolean> {
+  const { data, error } = await db.rpc('season_cart_session_2612', { p_cart: c.id, p_user: c.user_id, p_attempt: c.attempt, p_session: sessao })
+  if (error) console.error('[temporada] cart session:', error.message)
+  return !error && data === true
+}
+
+export type Pago = { ok: true; pedido: string } | { ok: false; erro: string }
+/** O aviso de pagamento: carrinho, pedido e "já pagou" entram juntos no banco. Repetir devolve o mesmo pedido. Quem chama devolve erro à Stripe quando não deu, e ela avisa de novo. */
+export async function pagarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Pago> {
+  const conta = s.metadata?.supabase_user_id, carrinho = s.metadata?.season_cart
+  if (!ehCompraDaTemporada(s) || !ehNumero(conta) || !ehNumero(carrinho)) return { ok: false, erro: `season session without owner or cart (${s.id})` }
+  const { data, error } = await db.rpc('season_pay_cart_2612', { p_cart: carrinho, p_user: conta, p_session: s.id, p_amount: s.amount_total ?? 0, p_currency: (s.currency ?? '').toLowerCase() })
+  return error || !ehNumero(data) ? { ok: false, erro: `season order not recorded (${s.id}): ${error?.message ?? 'empty'}` } : { ok: true, pedido: data }
+}
+/** A página expirou sem pagamento: a história pronta volta para a lista. Se isto falhar, a vez cai sozinha em 24 horas. */
+export async function soltarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<void> {
+  if (!ehCompraDaTemporada(s) || !ehNumero(s.metadata?.season_cart)) return
+  try { const { error } = await db.rpc('season_release_cart_2612', { p_cart: s.metadata!.season_cart, p_session: s.id }); if (error) console.error('[temporada] cart release:', error.message) } catch (e) { console.error('[temporada] cart release:', e instanceof Error ? e.message : String(e)) }
+}
