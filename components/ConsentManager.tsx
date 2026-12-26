@@ -84,7 +84,7 @@ const FIXED_NOTICE_POSITION: CSSProperties = {
 }
 
 /** As telas de criar têm lugar próprio para o aviso, dentro da coluna: ele nunca cobre o texto nem o botão. */
-const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/studio/create'
+const noEditor = (pathname: string | null) => pathname === '/create/film' || pathname === '/create/cartoon' || pathname === '/create/series' || pathname === '/studio/create'
 
 export default function ConsentManager({ marketing, clarity }: { marketing: ReactNode; clarity: ReactNode }) {
   const language = useInterfaceLanguage('avisos')
