@@ -268,6 +268,7 @@ function makeDb() {
     contains(c, o) { this.filters.push((r) => containsJson(r[c], o)); return this }
     gte(c, v) { this.filters.push((r) => String(getPath(r, c) ?? '') >= String(v)); return this }
     lte(c, v) { this.filters.push((r) => String(getPath(r, c) ?? '') <= String(v)); return this }
+    lt(c, v) { this.filters.push((r) => getPath(r, c) !== null && String(getPath(r, c)) < String(v)); return this }
     order() { return this }
     limit(n) { this.lim = n; return this }
     single() { this.mode = 'single'; return this }

@@ -9,9 +9,6 @@ const SEM_LOGIN = 'guest_checkout_conflict'
 const ACABOU = 'subscription_ended'
 export const AVISOS_DE_DUAS_2612 = [DUAS_ASSINATURAS_2612, SEM_LOGIN, SEGUNDA_ACABOU_2612, ACABOU] as const
 
-/** A marca de que a compra que abriu esta assinatura já entrou na conta, posta no webhook quando outra compra toma o lugar dela. A função grant_purchase_2612 do banco lê a mesma marca. */
-export const marcaDeConcedida2612 = (assinatura: string): string => `checkout_granted:${assinatura}`
-
 export type AvisoDeDuas = { name: string; user_id: string | null; created_at: string; nova?: string | null; outra?: string | null; sem_login?: string | null }
 /** O que o painel lê de cada aviso: a assinatura dele, a outra do par e a da compra sem login. */
 export const COLUNAS_DE_DUAS_2612 = 'id,name,user_id,created_at,nova:metadata->>subscription_ref,outra:metadata->>other_ref,sem_login:metadata->>stripe_subscription_id'

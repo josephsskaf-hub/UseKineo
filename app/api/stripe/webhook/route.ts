@@ -128,7 +128,7 @@ import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO
 import { cotaDaAssinatura, creditosNaRegra, lerRegraDoCredito, VIRADA_DO_CREDITO_2701_MS } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { porContaNaRegra, regraDaConta, regraGravada } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { sobreOLido } from '@/lib/payments/sobreOLido' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { DUAS_ASSINATURAS_2612, DUAS_ASSINATURAS_VERSAO_2612, SEGUNDA_ACABOU_2612, marcaDeConcedida2612 } from '@/lib/billing/duasAssinaturas2612'
+import { DUAS_ASSINATURAS_2612, DUAS_ASSINATURAS_VERSAO_2612, SEGUNDA_ACABOU_2612 } from '@/lib/billing/duasAssinaturas2612'
 import { RENEWAL_CARRY_VERSION, renewalBalance } from '@/lib/credits/renewalBalance' // KINEO-RENOVACAO-PRESERVA-CREDITO-COMPRADO-2026-09-25
 import { siteRenewalMark } from '@/lib/credits/renewalBalance' // KINEO-COMPRA-APPLE-2312
 import { effectiveAffiliateCommissionRate } from '@/lib/affiliateCommission' // KINEO-AFILIADOS-40-2026-10-06: taxa do programa = piso
@@ -2440,10 +2440,10 @@ export async function POST(req: NextRequest) {
         let next = 0
         let resumedGrant = false
         let outraConferida: string | null = null
-        // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta só anda de 'filme' para 'segundo', e a compra entra inteira ou não entra. Vendida na regra em que a conta já está, é a gravação de sempre,
-        // que só vale sobre o saldo, o vínculo e a regra que foram lidos. Vendida em outra, uma função do banco muda a regra se for o caso, converte o saldo, soma a cota e marca esta sessão
-        // numa transação só. A cota de uma compra por filme numa conta por segundo entra convertida. Um débito, um estorno ou outra compra no meio faz ler tudo de novo: nada é apagado, e
-        // cada compra entra uma vez, em qualquer ordem.
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — toda compra entra inteira ou não entra. A função grant_purchase_2612 do banco trava a conta, muda a regra se for o caso (só de 'filme' para 'segundo', com o
+        // saldo convertido), grava o plano e o vínculo, soma a cota e marca esta sessão, numa transação só. Ela só vale sobre a conta que foi lida aqui: um débito, um estorno ou outra compra no
+        // meio faz ler tudo de novo. Nada é apagado, e cada compra entra uma vez, em qualquer ordem, mesmo que a entrega caia logo depois. Vendida por filme, a cota entra convertida numa conta
+        // que já é por segundo.
         const regraDaCompra = lerRegraDoCredito(session.metadata?.credit_rule)
         for (let volta = 1; ; volta++) {
           const { data: currentProfile, error: currentProfileErr } = await supabase
@@ -2464,34 +2464,18 @@ export async function POST(req: NextRequest) {
           }
 
           current = currentProfile?.video_credits ?? 0
-          // A compra de uma assinatura já entrou quando o vínculo é dela e o plano é o dela (com a Apple por cima, o gatilho do banco segura o plano maior).
-          const jaEntrou = async (assinatura: string, ...planos: (string | undefined)[]): Promise<boolean> =>
-            currentProfile?.stripe_subscription_id === assinatura &&
+          next = current
+          // Esta compra já entrou: o vínculo é dela e o plano é o dela (com a Apple por cima, o gatilho do banco segura o plano maior). Quem entrou por aqui tem também a marca da sessão.
+          resumedGrant =
+            currentProfile?.stripe_subscription_id === subscriptionId &&
             currentProfile?.is_pro === true &&
-            (planos.includes(currentProfile?.plan) ||
+            (currentProfile?.plan === expectedPlan || (isTrial && currentProfile?.plan === tier) ||
               (await applePlanOnTop(supabase, userId, { sameSubscription: true, isPro: true }).catch((error: unknown) => {
                 throw new RetryableEntitlementError(`Failed to read Apple subscription (${userId}): ${error instanceof Error ? error.message : 'unknown'}`)
               })))
-          resumedGrant = await jaEntrou(subscriptionId, expectedPlan, isTrial ? tier : expectedPlan)
-          // DUAS-ASSINATURAS-2612 — outra compra pode ter tomado o lugar desta depois de ela entrar: a marca fica, e um aviso atrasado não concede de novo.
-          if (!resumedGrant) {
-            const { data: concedida, error: concedidaErr } = await supabase
-              .from('stripe_events')
-              .select('id')
-              .eq('id', marcaDeConcedida2612(subscriptionId))
-              .maybeSingle()
-            if (concedidaErr) {
-              throw new RetryableEntitlementError(`Failed to verify an earlier grant (${subscriptionId}): ${concedidaErr.message}`)
-            }
-            resumedGrant = concedida?.id === marcaDeConcedida2612(subscriptionId)
-          }
-          // The first grant is additive so paid pack credits remain in the
-          // account. A retry sees the same subscription id and writes nothing.
-          const cotaDaCompra = creditosNaRegra(creditsToGrant, regraDaCompra, regraDaCompra === 'segundo' ? regraDaCompra : regraNaConta)
-          next = resumedGrant ? current : current + cotaDaCompra
           if (resumedGrant) break
 
-          // DUAS-ASSINATURAS-2612 — esta compra toma o lugar de outra assinatura. Se a compra da outra já entrou, isso fica marcado antes. Se ela ainda cobra, o par vai para o painel.
+          // DUAS-ASSINATURAS-2612 — esta compra toma o lugar de outra assinatura. Se a outra ainda cobra, o par vai para o painel antes.
           const outra: string | null = currentProfile?.stripe_subscription_id ?? null
           if (outra && outra !== subscriptionId && outra !== outraConferida) {
             let ligada: Stripe.Subscription | null = null
@@ -2526,75 +2510,42 @@ export async function POST(req: NextRequest) {
                 throw new RetryableEntitlementError(`Two subscriptions not recorded (${session.id}): ${duasErr.message}`)
               }
             }
-            const planoDaOutra = ligada?.metadata?.tier
-            if (planoDaOutra && (await jaEntrou(outra, planoDaOutra, `${planoDaOutra}_trial`))) {
-              const { error: marcaErr } = await supabase.from('stripe_events').insert({ id: marcaDeConcedida2612(outra) })
-              if (marcaErr && marcaErr.code !== '23505') {
-                throw new RetryableEntitlementError(`Earlier grant not marked (${outra}): ${marcaErr.message}`)
-              }
-            }
             outraConferida = outra
           }
 
-          if (regraNaConta !== regraDaCompra) {
-            const { data: concessao, error: concessaoErr } = await supabase.rpc('grant_purchase_2612', {
-              p_user: userId,
-              p_seen: currentProfile,
-              p_rule: regraDaCompra,
-              p_session: session.id,
-              p_subscription: subscriptionId,
-              p_customer: customerId,
-              p_plan: expectedPlan,
-              p_credits: cotaDaCompra,
-              p_tokens: isTrial ? 0 : cinematicTokensForTier,
-            })
-            const feita = concessao as { state?: string; before?: number | null; after?: number | null } | null
-            if (!concessaoErr && feita?.state === 'changed' && volta < 5) continue
-            if (concessaoErr || (feita?.state !== 'granted' && feita?.state !== 'already')) {
-              throw new RetryableEntitlementError(
-                `Subscription credit grant failed (${userId}): ${concessaoErr?.message ?? feita?.state ?? 'no confirmation'}`
-              )
-            }
-            resumedGrant = feita.state === 'already'
-            current = feita.before ?? 0
-            next = feita.after ?? 0
-            break
-          }
-
-          const grant = supabase
-            .from('profiles')
-            .update({
-              is_pro: true,
-              plan: expectedPlan,
-              stripe_customer_id: customerId,
-              stripe_subscription_id: subscriptionId,
-              video_credits: next,
-              cinematic_tokens: isTrial ? 0 : cinematicTokensForTier,
-              has_paid: true, // KINEO-PACK-NOWM-2026-07-06 — clean output for paid users
-            })
-            .eq('id', userId)
-          const { data: updatedProfile, error: subUpdErr } = await sobreOLido(grant, {
-            video_credits: currentProfile?.video_credits,
-            stripe_subscription_id: currentProfile?.stripe_subscription_id,
-            credit_rule: currentProfile?.credit_rule,
-          }).select('id').maybeSingle()
-
-          if (updatedProfile?.id) break
-          if (subUpdErr || volta >= 5) {
+          // The first grant is additive so paid pack credits remain in the
+          // account. A retry finds the mark of this session and writes nothing.
+          const { data: concessao, error: concessaoErr } = await supabase.rpc('grant_purchase_2612', {
+            p_user: userId,
+            p_seen: currentProfile,
+            p_rule: regraDaCompra,
+            p_session: session.id,
+            p_subscription: subscriptionId,
+            p_customer: customerId,
+            p_plan: expectedPlan,
+            p_credits: creditosNaRegra(creditsToGrant, regraDaCompra, regraDaCompra === 'segundo' ? regraDaCompra : regraNaConta),
+            p_tokens: isTrial ? 0 : cinematicTokensForTier,
+          })
+          const feita = concessao as { state?: string; before?: number | null; after?: number | null } | null
+          if (!concessaoErr && feita?.state === 'changed' && volta < 5) continue
+          if (concessaoErr || (feita?.state !== 'granted' && feita?.state !== 'already')) {
             throw new RetryableEntitlementError(
-              `Subscription credit grant failed (${userId}): ${subUpdErr?.message ?? 'the account kept changing'}`
+              `Subscription credit grant failed (${userId}): ${concessaoErr?.message ?? feita?.state ?? 'no confirmation'}`
             )
           }
+          resumedGrant = feita.state === 'already'
+          current = feita.before ?? 0
+          next = feita.after ?? 0
+          break
         }
 
-        // Commission insert is independently idempotent by external_id. Run it
-        // before publishing fulfillment so a crash cannot leave a permanent
-        // completed marker with the commission missing.
+        // Commission insert is independently idempotent by external_id. A crash
+        // between the grant and here loses nothing: the redelivery of a fulfilled
+        // session (above) records it, with the other idempotent steps.
         await recordAffiliateCommission(supabase, { userId, externalId: session.id, amountGross: session.amount_total ?? 0, currency: session.currency ?? 'usd', type: 'initial', paymentKind: 'subscription', attributionSystem: session.metadata?.affiliate_system, session, plan: session.metadata?.tier })
 
-        // This marker means completed, so publish it only after the idempotent
-        // profile update. If publication fails, Stripe retries; the same
-        // subscription id + absolute balance write is harmless on that retry.
+        // The grant already left this mark in its own transaction. Here it is
+        // born only for a purchase that had entered before the mark existed.
         await publishSubscriptionFulfillment()
 
         entitlementConfirmed = true

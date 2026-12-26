@@ -189,7 +189,7 @@ parte('leitura', async ({ load, fonte }) => {
   const usa = (re) => todos.filter((a) => re.test(ler(a))).sort()
   assert.deepEqual(usa(/\b(?:regraDaConta|regraGravada|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|regraNoCaixaDaConta|paypalQuotaFor|cotaDaRenovacaoApple)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
   // o registro da troca nasce só no banco: a porta pública de eventos recusa os nomes que o servidor lê
-  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted', 'trial_credits_granted', 'two_active_subscriptions', 'second_subscription_ended']) assert.ok(soServidor.includes(`'${nome}'`), nome)
+  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted', 'two_active_subscriptions', 'second_subscription_ended']) assert.ok(soServidor.includes(`'${nome}'`), nome)
   for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|regraGravada|contaNaCompra|regraDoFilmeNovo|regraNoCaixaDaConta)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
 }, [
   ['coluna que falta vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error?.code === '42703' ? 'filme' : error || !data ? null : regraGravada(data.credit_rule)"],
@@ -267,9 +267,12 @@ parte('trilhos', async (m, cena) => {
   ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
   ['a falha do PayPal prende a venda', PAYPAL, "\n    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '\n', 'semLer'],
   ['a compra pela Apple segue a conta', APPLE_SRV, "porFilme ? 'filme' : regraNaCompra(conta, 'segundo')", 'conta.regra', 'chega'],
-  ['a Apple vende pela data, sem a prova da versão no ar', APPLE_SRV, '  return !data?.length\n', '  return false\n', 'trocaDeVersao'],
-  ['a prova da Apple aceita uma conta nascida depois da compra', APPLE_SRV, ".lte('created_at', comprada)", '', 'trocaDeVersao'],
-  ['a prova da Apple aceita uma conta de antes da virada', APPLE_SRV, ".gte('created_at', new Date(VIRADA_DO_CREDITO_2701_MS).toISOString())", '', 'trocaDeVersao'],
+  ['a Apple vende pela data, sem a prova da oferta', APPLE_SRV, "t.soldBy !== 'segundo' || ", '', 'trocaDeVersao'],
+  ['a oferta por segundo vale numa compra de antes da virada', APPLE_SRV, ' || Date.parse(t.started) < VIRADA_DO_CREDITO_2701_MS', '', 'trocaDeVersao'],
+  ['a marca da oferta não é lida', APPLE, "return lido[14] === '8' ?", "return lido[14] === '9' ?", 'trocaDeVersao'],
+  ['a marca da oferta vira outra conta', APPLE, '`${lido.slice(0, 14)}4${lido.slice(15)}`', 'lido', 'trocaDeVersao'],
+  ['a venda da Apple não registra a oferta', APPLE, "  ...(p.soldBy === 'segundo' ? { credit_rule: 'segundo' } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612\n", '', 'trocaDeVersao'],
+  ['a renovação que chega primeiro ignora a oferta', APPLE_SRV, "if (t.reason === 'RENEWAL' && linha) return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha.credit_rule) }", "if (t.reason === 'RENEWAL') return { creditos: await cotaDaRenovacaoApple(admin, userId, product, linha?.credit_rule) }", 'trocaDeVersao'],
   ['a renovação da Apple ignora a marca', APPLE_SRV, "marca === 'filme' ? 'filme' : conta", 'conta', 'renova'],
   ['comprar de novo pela Apple não tira a marca', APPLE_SRV, '      if (linha) await marcaDaApple(admin, t, null) // esta assinatura acaba de ser comprada por segundo\n', '', 'marcaDaApple'],
   ['a compra antiga da Apple que chega tarde fica sem marca', APPLE_SRV, "...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),", '', 'marcaDaApple'],
@@ -435,12 +438,16 @@ const cenasDoBanco = {
     r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); await assert.rejects(b.encurta(r, 18), /sem registro/); assert.equal(await saldo(), 0); assert.equal((await b.q("select count(*)::int n from public.events where metadata->>'billing_reference' = $1", [r]))[0].n, 0, 'o registro do parcial não fica'); await assert.rejects(b.estorna(r), /sem registro/); assert.equal(await saldo(), 0); assert.equal((await b.q('select refunded_at x from public.credit_debits where render_id = $1', [r]))[0].x, null, 'a cobrança não fica marcada')
     await b.pg.exec('drop trigger quebra on public.events'); assert.equal(await b.encurta(r, 18), 17); assert.equal(await b.estorna(r), 18); assert.equal(await saldo(), 60)
   },
-  // a compra da Stripe em outra regra: a função e o dublê dos outros testes dão o mesmo, e a mesma sessão nunca concede duas vezes
+  // a compra da Stripe: a função e o dublê dos outros testes dão o mesmo, na regra da conta ou em outra, e a mesma sessão nunca concede duas vezes
   compra: async ({ fonte }) => {
     const b = await postgres(); await b.roda(fonte(MIGRACAO)); const COLS = 'video_credits, stripe_subscription_id, plan, is_pro, credit_rule', linha = async () => (await b.q(`select ${COLS} from public.profiles where id = $1`, [EU]))[0]
-    const dados = { profiles: [{ id: EU, video_credits: 100, stripe_subscription_id: null, plan: 'free', is_pro: false, credit_rule: null }], events: [], stripe_events: [] }, dublê = compraEmOutraRegra(() => dados.profiles, () => dados.events, () => dados.stripe_events), doDuble = () => Object.fromEntries(COLS.split(', ').map((c) => [c, dados.profiles[0][c] ?? null]))
+    const dados = { profiles: [{ id: EU, video_credits: 100, stripe_subscription_id: null, plan: 'free', is_pro: false, credit_rule: null }], events: [], stripe_events: [] }, dublê = compraEmOutraRegra(() => dados.profiles, () => dados.events, () => dados.stripe_events), doDuble = () => Object.fromEntries(COLS.split(', ').map((c) => [c, dados.profiles[0][c] ?? null])), copiaDe = (x) => JSON.parse(JSON.stringify(x))
     const compra = async (o = {}) => { const a = { p_user: EU, p_seen: await linha(), p_rule: 'segundo', p_session: 's1', p_subscription: 'sub1', p_customer: 'cus', p_plan: 'starter', p_credits: 60, p_tokens: 0, ...o }, n = (await b.q(...chamadaPorNome('grant_purchase_2612', a)))[0].n; assert.deepEqual(n, dublê(a).data, 'a função e o dublê'); assert.deepEqual(await linha(), doDuble()); return n }
     await b.saldo(100); await b.q("update public.profiles set plan = 'free', is_pro = false where id = $1", [EU]); assert.deepEqual(await linha(), doDuble())
+    // a compra na regra em que a conta já está: só soma, sem registro de troca. O aviso de novo não soma, nem com outro plano na conta
+    { const antes = copiaDe(dados); assert.deepEqual(await compra({ p_rule: 'filme', p_session: 's0', p_subscription: 'sub0', p_plan: 'basic', p_credits: 150 }), { state: 'granted', before: 100, after: 250 }); assert.deepEqual(await linha(), { video_credits: 250, stripe_subscription_id: 'sub0', plan: 'basic', is_pro: true, credit_rule: null }); assert.deepEqual(await b.registros(), [])
+      await b.q("update public.profiles set plan = 'pro' where id = $1", [EU]); dados.profiles[0].plan = 'pro'; assert.deepEqual(await compra({ p_rule: 'filme', p_session: 's0', p_subscription: 'sub0', p_plan: 'basic', p_credits: 150 }), { state: 'already', before: 250, after: 250 }); assert.equal((await linha()).plan, 'pro')
+      await b.q('delete from public.stripe_events'); await b.q("update public.profiles set video_credits = 100, plan = 'free', is_pro = false, stripe_subscription_id = null, stripe_customer_id = null, has_paid = false where id = $1", [EU]); Object.assign(dados, antes); assert.deepEqual(await linha(), doDuble()) }
     // a conta mudou desde a leitura, em qualquer das cinco colunas: nada é gravado
     const lida = await linha(); for (const [c, v] of [['video_credits', 99], ['stripe_subscription_id', 'outra'], ['plan', 'pro'], ['is_pro', true], ['credit_rule', 'segundo']]) assert.deepEqual(await compra({ p_seen: { ...lida, [c]: v } }), { state: 'changed' }, c)
     { const { plan: _p, ...faltando } = lida; assert.deepEqual(await compra({ p_seen: faltando }), { state: 'changed' }, 'leitura incompleta') } assert.equal((await b.q('select count(*)::int n from public.stripe_events'))[0].n, 0)
