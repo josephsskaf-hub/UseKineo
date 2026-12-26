@@ -1,0 +1,37 @@
+execucao 51943841797 · tipos success · montagem success
+
+## RESUMO
+total 60 · verdes 41 · novos 0 · vermelhos nos dois 19 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-anuncio-motor-copia-2026-10-07.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-anual-2mes-2026-10-08.mjs
+test-afiliados-40-2026-10-06.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-servidor-2026-09-25.mjs
+test-aeo-business-offer.mjs
+test-affiliate-payment-chain.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-arena-media-contract.mjs
+test-serie-auto-etapa1-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
