@@ -107,7 +107,7 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   t('3b teto de sanidade ×1,25 (cobreTudo=false vai no evento)', a40.fator === 1.25 && a40.cobreTudo === false)
   t('3b voz dentro da imagem: nada muda', r.aceleracaoDaVozNoMultiBloco0912({ vozSegundos: 29.5, imagemUtilSegundos: util30 }).precisa === false)
   const iCorretivo = mont.indexOf("console.warn('[compose] corrective TTS pass failed — keeping original:', msg)")
-  const iVoz = mont.indexOf('if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {')
+  const iVoz = mont.indexOf('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {')
   const iStep2b = mont.indexOf('    // Step 2b + Step 3 — Fix 3 (12/06)')
   const blocoVoz = iVoz > 0 ? mont.slice(iVoz, iStep2b) : ''
   t('3b5 a montagem acelera a voz depois do corretivo e antes do upload/Whisper, também no texto literal (sem claimVerbatim na condição)',
@@ -141,7 +141,7 @@ const MUT_TXT = [
   ['recusa sempre 422', 'rota', troca('}, { status: refunded ? 422 : 503 }) // o padrão da casa', '}, { status: 422 }) // o padrão da casa')],
   ['rota não passa o estorno à mensagem', 'rota', troca('cabe0912.sugestao) : null, refunded)', 'cabe0912.sugestao) : null)')],
   ['montagem sem a rede (a)', 'mont', troca('scaledScript = rede0912.texto', 'void rede0912.texto')],
-  ['montagem: rede (b) pula o texto literal', 'mont', troca('if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
+  ['montagem: rede (b) pula o texto literal', 'mont', troca('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
   ['montagem: rede (b) acelera do 1,0 e não da velocidade do áudio', 'mont', troca('await generateTTS(scaledScript, velocidadeDeAntes2612 * fator,', 'await generateTTS(scaledScript, fator,')],
   ['escritor sem a faixa no piso', 'escr', troca(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,', ': minWordsFor(alvoSegundos,')],
   ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912, shortPlan)', 'idiomaDoRitmo, undefined, shortPlan)')],
