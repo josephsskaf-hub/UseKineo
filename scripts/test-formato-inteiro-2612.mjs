@@ -1,0 +1,78 @@
+// KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612 — guardião offline: o desenho pedido depois da letra 600, ou numa forma fora da lista, decide o estilo; realismo nunca vira desenho.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+
+const MOD = 'lib/cinematic/formatoInteiro2612.ts', TRAVA = 'lib/cinematic/elencoTrava.ts', TELA = 'lib/cinematic/filmLook2511.ts', ROTA = 'app/api/generate-video-cinematic/route.ts'
+const lf = t => t.replace(/\r\n/g, '\n')
+const mundo = (troca = null) => {
+  const L = createOfflineLoader({ source: (rel, t) => {
+    const s = lf(t)
+    if (!troca || rel !== troca[0]) return s
+    assert.equal(s.split(troca[1]).length, 2, 'alvo único: ' + troca[1])
+    return s.replace(troca[1], () => troca[2])
+  } })
+  return { Y: L('lib/cinematic/sceneStyle.ts'), T: L(TRAVA), F: L(TELA), M: L(MOD) }
+}
+const ENCHE = 'The keeper walks to the lamp room and counts the ships that pass before dawn. '.repeat(9)
+const ROTEIRO = 'Mara finds a key. The door opens. She smiles.'
+const estilo = (g, inteiro) => { const a = g.Y.deriveStyleAnchor(g.T.textoDoLook(ROTEIRO, inteiro.slice(0, 600), inteiro)); return /blocky/.test(a.lookPhrase) ? 'blocos' : a.look }
+
+const PEDE = [
+  [ENCHE + 'Make it a 3D animated movie.', 'animated3d'], [ENCHE + 'Use high-quality 3D animation, exciting sound.', 'animated3d'],
+  [ENCHE + 'A fully animated, warm tale.', 'animated3d'], [ENCHE + 'VISUAL STYLE: 3D anime cinematic animation.', 'anime'],
+  [ENCHE + 'ESTILO VISUAL: Animación 3D cinematográfica.', 'animated3d'], [ENCHE + 'Use a fully LEGO-animated world.', 'blocos'],
+  ['Vertical, estilo película animada 3D. Una pera descubre el mar.', 'animated3d'], ['Quero um vídeo animado sobre um farol.', 'animated3d'],
+  ['Stwórz animację 3D o latarni.', 'animated3d'], ['Krótki film animowany o latarni.', 'animated3d'], ['Sukurkite animacinį filmuką vaikams.', 'animated3d'],
+  ['Ein Leuchtturm im gezeichneten 2D-Comic-Animationsstil.', 'animated3d'], ['Style: blocky Roblox-like figures by a lighthouse.', 'blocos'],
+  ['A Roblox survival horror story in a lighthouse.', 'blocos'], ['Funny Minecraft gameplay near a lighthouse.', 'blocos'],
+]
+// igual a antes, sempre
+const FICA = [
+  ENCHE + 'Large animated captions highlight the key words.', ENCHE + 'Subtitles: bold, animated, synchronized.', ENCHE + 'Use 3D animated captions and a 3D animated map.', ENCHE + 'Visuals: animated world map and charts.',
+  ENCHE + 'Avoid generic stock footage, 3D cartoon graphics and logos.', ENCHE + 'No 3D animation, no text.', 'Sem animação 3D, só pessoas.', ENCHE + 'Generic stock montages, 3D cartoon aliens and fake glow are out.', 'Bez animacji 3D, prawdziwi ludzie.', 'Ohne 3D-Animation, echte Menschen.',
+  ENCHE + 'A realistic 3D animation of the heart.', 'Ultra-realistic 3D medical animation of a knee.', ENCHE + 'Scientific 3D animation of a cell.',
+  'Photorealistic, not a 3D animated film.', 'Nora logs out of Roblox and puts her phone down.', 'A 15-second Roblox mystery about a phone.', 'A lighthouse keeper on a cold night.',
+  'Two animals cross the river.', 'Música animada y alegre junto al faro.',
+]
+function prova(g) {
+  for (const [t, quer] of PEDE) assert.equal(estilo(g, t), quer, 'pede: ' + t.slice(-70))
+  for (const t of FICA) { assert.equal(estilo(g, t), 'photoreal', 'fica: ' + t.slice(-70)); assert.equal(g.T.textoDoLook(ROTEIRO, t.slice(0, 600), t), ROTEIRO, 'roteiro byte a byte: ' + t.slice(-70)) }
+  // a tela marca o que o servidor faz
+  assert.equal(g.F.suggestedFilmLook('Vertical, estilo película animada 3D.'), 'animated3d')
+  assert.equal(g.F.suggestedFilmLook('Style: blocky Roblox-like figures.'), 'animated3d')
+  assert.equal(g.F.suggestedFilmLook('Ultra-realistic 3D medical animation of a knee.'), 'animated3d', 'a régua antiga da tela continua mandando no que ela já reconhecia')
+  assert.equal(g.F.suggestedFilmLook('A lighthouse keeper on a cold night.'), 'photoreal')
+  // sem o pedido inteiro, lê a ideia que chegou; com os 600 da tela só, o que vem depois não existe
+  assert.equal(g.T.textoDoLook(ROTEIRO, 'Krótki film animowany.'), ROTEIRO + '\n3D animated film')
+  assert.equal(g.T.textoDoLook(ROTEIRO, PEDE[0][0].slice(0, 600), null), ROTEIRO)
+  assert.equal(g.T.textoDoLook(ROTEIRO, null, undefined), ROTEIRO)
+  // o que já era reconhecido segue pelo caminho antigo
+  assert.equal(g.T.textoDoLook(ROTEIRO, 'A Pixar tale', 'A Pixar tale'), ROTEIRO + '\nPixar')
+  // quem escolheu na tela manda
+  assert.equal(g.Y.deriveStyleAnchor(g.T.textoDoLook(ROTEIRO, PEDE[0][0].slice(0, 600), PEDE[0][0]), undefined, 'photoreal').look, 'photoreal')
+}
+prova(mundo())
+// desligado = o texto de antes
+const off = mundo([MOD, "FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'", "FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'off'"])
+for (const [t] of PEDE) assert.equal(off.T.textoDoLook(ROTEIRO, t.slice(0, 600), t), ROTEIRO, 'desligado')
+// a rota entrega o pedido inteiro nos quatro pontos que decidem o estilo
+const CHAMADA = "textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512)"
+const rota = lf(fs.readFileSync(ROTA, 'utf8'))
+assert.equal(rota.split(CHAMADA).length - 1, 4); assert.equal(rota.split('textoDoLook(').length - 1, 4)
+assert.ok(rota.indexOf('const pedidoTodo2512 =') < rota.indexOf(CHAMADA))
+
+const MUTANTES = [
+  [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
+  [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
+  [TELA, "return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'", "return 'photoreal'"],
+  [MOD, 'REALISMO.test(f.toda) || ', ''], [MOD, 'EVITA.test(f.antes) || ', ''], [MOD, ' || DE_OUTRA_COISA.test(t.slice(fim))', ''],
+  [MOD, "if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'", ''], [MOD, "if (acha(t, ANIME)) return 'anime style'", ''],
+  [MOD, 'semEstiloNegado(pedido.slice(0, TETO_2612))', 'pedido.slice(0, 600)'], [MOD, String.raw`  /\bfully\s+animated\b/iu,`, ''],
+  [MOD, String.raw`/(?<!\p{L})animacj\p{L}{1,3}\s+3d(?!\p{L})|`, '/'], [MOD, String.raw`(?<!\p{L})film\p{L}{0,3}\s+animowan\p{L}{1,4}(?!\p{L})|`, ''],
+  [MOD, String.raw`/(?<!\p{L})animacin\p{L}{1,4}\s+film\p{L}{1,6}(?!\p{L})|`, '/'], [MOD, String.raw`/(?<!\p{L})(?:\p{L}+-)*animationsstil(?!\p{L})|`, '/'],
+  [MOD, String.raw`(?:horror|adventure|story`, String.raw`(?:horror|mystery|adventure|story`],
+]
+let caiu = 0
+for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 70)); caiu++ }
+console.log(`ok: formato do pedido inteiro (${PEDE.length} pedidos, ${FICA.length} que ficam, ${caiu}/${MUTANTES.length} contraprovas reprovadas)`)

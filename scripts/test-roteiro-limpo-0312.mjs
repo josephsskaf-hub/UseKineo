@@ -106,7 +106,7 @@ const pedidoCertoVerde = (muta) => {
 const fio = [
   ['F1 compose passa a voz pelo stripScriptMarkers (voz e legenda)', /let voiceoverScript = stripScriptMarkers\(rawVoiceover\)/.test(compose)],
   ['F2 cleanNarration aplica o rótulo na linha e no texto juntado', /semRotuloDeEstruturaNaLinha\(\(lenient \? unwrapLineDecoration\(linha\) : linha\)\.replace\(INLINE_STAGE_PREFIX, ''\)\)/.test(PARSER) && /const limpo = semRotuloDeEstrutura\(kept/.test(PARSER)],
-  ['F3 a rota decide o look pelo texto do pedido (deriveStyleAnchor(textoDoLook(prompt …)))', /deriveStyleAnchor\(\s*textoDoLook\(prompt, body\.original_idea\)/.test(rota)],
+  ['F3 a rota decide o look pelo texto do pedido (deriveStyleAnchor(textoDoLook(prompt …)))', /deriveStyleAnchor\(\s*textoDoLook\(prompt, body\.original_idea, typeof pedidoTodo2512 === 'undefined' \? null : pedidoTodo2512\)/.test(rota)],
   ['F4 o pedido de desenho da ideia herda a lista da casa (zh entra junto)', /\.\.\.DRAWN_LOOK_PATTERNS\.filter\(/.test(trava)],
   ['F5 o Filme mostra o aviso de pedido sem fala', gen.includes("mode === 'cinematic_ai' && pedeVideoMudo(prompt)")],
   ['F6 o título do vídeo (compose/status persistCompletedVideo) nasce do tituloDoTema', /const derivedTitle = tituloDoTema\(temaDoFilme\)/.test(rd('app/api/compose/status/[renderId]/route.ts')) && /import \{ tituloDoTema \} from '@\/lib\/scriptParser'/.test(rd('app/api/compose/status/[renderId]/route.ts'))],

@@ -148,7 +148,7 @@ checa('a11 âncoras e ficha em toda cena ANTES do 1º still com folha', pos('ler
 checa('a12 estilo travado depois da ficha literal e antes da folha/still', pos('const travaEstiloDaCena =') > pos('if (fichaLiteral15 && fichaLiteral15.trocas.length > 0)') && pos('const travaEstiloDaCena =') < pos('const folhasP = await Promise.all'))
 checa('a13 o relato vai ao claim assinado (elenco_trava) e ao evento (still_fallback)', rota.includes('response = { ...response, elenco_trava: elencoTravaRelato }') && rota.includes('still_fallback: stillFallbackP'))
 checa('a14 hollywood: âncora que falhou ganha 2ª tentativa; envio ambíguo continua subindo', /if \(!anchors && !qualidadeHerdada\) \{ try \{ anchors = await generateHollywoodAnchors\(/.test(rota) && rota.includes("if (e instanceof FalQueueSubmitError && e.ambiguous) throw e; anchors = null }"))
-checa('a15 o look lê a ideia original (body.original_idea)', rota.includes('textoDoLook(prompt, body.original_idea), // KINEO-ELENCO-TRAVA-0311'))
+checa('a15 o look lê a ideia original (body.original_idea)', rota.includes("textoDoLook(prompt, body.original_idea, typeof pedidoTodo2512 === 'undefined' ? null : pedidoTodo2512), // KINEO-ELENCO-TRAVA-0311") /* KINEO-FORMATO-DO-PEDIDO-INTEIRO-2612: + o pedido inteiro */)
 
 console.log('(b) PORTÃO do filme grátis')
 const gate = carrega('lib/free15Gate.ts')
