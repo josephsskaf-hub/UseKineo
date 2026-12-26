@@ -49,7 +49,8 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   // a ficha de quem não está no elenco (figura famosa trocada pelo papel, elenco vazio) não é nossa para mexer
   const minhas = (x: string) => conhecidos.some((f) => x.includes(f.nome) || x.includes(f.canonica)) || (conhecidos.length > 0 && !/\b\p{Lu}\p{Ll}+,/u.test(x.replace(/^\s*(?:Identity|Visible[^:]*|[^:]*consistent design):\s*/u, '')))
   for (const re of IDENTIDADES) t = t.replace(re, (m: string, ...g: unknown[]) => { if (!minhas(m)) return quem.alguem ? m : ''; const i = g[g.length - 2] as number; if (lugar < 0) lugar = i; return ' \u0001' })
-  const presentes = quem.nomes.map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
+  // o plano que já traz a pessoa em "Characters in this shot: …" não ganha uma segunda ficha dela
+  const noElenco = /Characters? in this shot:\s([^\n]*?)\s—/u.exec(t)?.[1] ?? '', presentes = quem.nomes.filter((n) => !noElenco.toLowerCase().includes(n.toLowerCase())).map((n) => conhecidos.find((f) => f.nome === n)).filter((f): f is FichaDoPlano2612 => !!f).slice(0, 2)
   const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + f.canonica.replace(/[\s.]+$/u, '') + '.').join('')
   if (t.includes('\u0001')) t = t.replace(' \u0001', () => frase).split(' \u0001').join('')
   else if (frase && !presentes.every((f) => t.includes(f.canonica))) t = a.foto ? t.replace(/(?=\s+(?:9:16|16:9) )|$/u, () => frase) : t.replace(/(?=\s+(?:no readable text|any writing on it|Mouth closed))|$/u, () => frase)
