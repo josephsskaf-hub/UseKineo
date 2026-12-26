@@ -13,7 +13,7 @@ import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-261
 import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
 import { telasDoCredito } from './test-support/telas-credito-2612.mjs'
 import { cenasDosTrilhos } from './test-support/trilhos-credito-2612.mjs'
-import { compraEmOutraRegra, convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
+import { chamadaPorNome, compraEmOutraRegra, convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
 import { CONFERIR, DESFAZER, EU, MIGRACAO, OUTRA, bancoDoCredito as baseDoCredito, numaTransacao, precos } from './test-support/credito-banco-2612.mjs'
 import ts from 'typescript'
 
@@ -347,7 +347,7 @@ async function postgres(opcoes) {
   const como = async (papel, sql) => { await pg.exec('begin'); try { await pg.exec(`set local role ${papel}; select set_config('request.jwt.claim.sub', '${EU}', true)`); const r = await pg.query(sql); await pg.exec('commit'); return r.rows } catch (e) { await pg.exec('rollback'); throw e } }
   const conta = async (id = EU) => (await q('select credit_rule r, video_credits v from public.profiles where id = $1', [id]))[0], regra = async (id = EU) => (await conta(id)).r
   const saldo = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2 where id = $3', [v, r, id])
-  const poe = async (r = 'segundo', meta = {}, id = EU) => (await q('select public.set_credit_rule_2612($1, $2, $3) n', [id, r, meta]))[0].n
+  const poe = async (r = 'segundo', meta = {}, id = EU) => (await q(...chamadaPorNome('set_credit_rule_2612', { p_user: id, p_rule: r, p_meta: meta })))[0].n
   const debita = (ref, custo, id = EU) => q('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, id]).then((r) => r[0].n), estorna = (ref) => q('select public.refund_render_credits($1) n', [ref]).then((r) => r[0].n)
   const encurta = (ref, entregue, id = EU) => q('select public.adjust_cinematic_price_2512($1, $2, $3) n', [ref, id, entregue]).then((r) => r[0].n), unidade = async (ref) => (await q('select credit_rule r from public.credit_debits where render_id = $1', [ref]))[0]?.r
   const registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at, id', [nome])).map((x) => x.m), confere = async () => (await q(ler(CONFERIR))).map((x) => x.estado)
@@ -439,7 +439,7 @@ const cenasDoBanco = {
   compra: async ({ fonte }) => {
     const b = await postgres(); await b.roda(fonte(MIGRACAO)); const COLS = 'video_credits, stripe_subscription_id, plan, is_pro, credit_rule', linha = async () => (await b.q(`select ${COLS} from public.profiles where id = $1`, [EU]))[0]
     const dados = { profiles: [{ id: EU, video_credits: 100, stripe_subscription_id: null, plan: 'free', is_pro: false, credit_rule: null }], events: [], stripe_events: [] }, dublê = compraEmOutraRegra(() => dados.profiles, () => dados.events, () => dados.stripe_events), doDuble = () => Object.fromEntries(COLS.split(', ').map((c) => [c, dados.profiles[0][c] ?? null]))
-    const compra = async (o = {}) => { const a = { p_user: EU, p_seen: await linha(), p_rule: 'segundo', p_session: 's1', p_subscription: 'sub1', p_customer: 'cus', p_plan: 'starter', p_credits: 60, p_tokens: 0, ...o }, n = (await b.q('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, $9) n', [a.p_user, JSON.stringify(a.p_seen), a.p_rule, a.p_session, a.p_subscription, a.p_customer, a.p_plan, a.p_credits, a.p_tokens]))[0].n; assert.deepEqual(n, dublê(a).data, 'a função e o dublê'); assert.deepEqual(await linha(), doDuble()); return n }
+    const compra = async (o = {}) => { const a = { p_user: EU, p_seen: await linha(), p_rule: 'segundo', p_session: 's1', p_subscription: 'sub1', p_customer: 'cus', p_plan: 'starter', p_credits: 60, p_tokens: 0, ...o }, n = (await b.q(...chamadaPorNome('grant_purchase_2612', a)))[0].n; assert.deepEqual(n, dublê(a).data, 'a função e o dublê'); assert.deepEqual(await linha(), doDuble()); return n }
     await b.saldo(100); await b.q("update public.profiles set plan = 'free', is_pro = false where id = $1", [EU]); assert.deepEqual(await linha(), doDuble())
     // a conta mudou desde a leitura, em qualquer das cinco colunas: nada é gravado
     const lida = await linha(); for (const [c, v] of [['video_credits', 99], ['stripe_subscription_id', 'outra'], ['plan', 'pro'], ['is_pro', true], ['credit_rule', 'segundo']]) assert.deepEqual(await compra({ p_seen: { ...lida, [c]: v } }), { state: 'changed' }, c)

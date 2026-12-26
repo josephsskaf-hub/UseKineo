@@ -383,6 +383,8 @@ export async function testCreditoPorSegundo(h) {
     ['o registro da venda não converte', 'naTela', WH, "creditosNaRegra(creditosDaSessao, 'filme', contaDepoisDaVirada)", 'creditosDaSessao'],
     ['a compra que perdeu o lugar entra de novo', 'duasPaginas', WH, '            resumedGrant = concedida?.id === marcaDeConcedida2612(subscriptionId)\n', ''],
     ['a compra que toma o lugar não marca a outra', 'duasPaginas', WH, 'insert({ id: marcaDeConcedida2612(outra) })', "insert({ id: 'outra:' + outra })"],
+    ['a compra chama a função com outro nome de argumento', 'depois', WH, '              p_tokens: isTrial', '              p_cinematic: isTrial'],
+    ['a compra não diz o que leu', 'depois', WH, '              p_seen: currentProfile,\n', ''],
     ['a compra que já entrou responde erro', 'noMesmoInstante', WH, "(feita?.state !== 'granted' && feita?.state !== 'already')", "feita?.state !== 'granted'"],
     ['o par não vai para o painel', 'duasPaginas', WH, 'if (ligada && stripeSubscriptionKeepsAccess(ligada.status)) {', 'if (false as boolean && ligada) {'],
     ['o fim da que perdeu o lugar não tira o par do painel', 'duasPaginas', WH, '          if (dono && !(await writeServerEvent({', '          if (dono && false && !(await writeServerEvent({'],

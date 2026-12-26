@@ -1,5 +1,21 @@
 // KINEO-CREDITO-POR-SEGUNDO-2612 — o que as funções set_credit_rule_2612 e grant_purchase_2612 do banco fazem, para os bancos de mentira dos testes.
 // scripts/test-credito-por-segundo-2612.mjs (parte "banco") roda as funções de verdade e estes dublês lado a lado, e os dois têm de dar o mesmo resultado.
+import fs from 'node:fs'
+const ARQUIVO = ['supabase/migrations', 'migrations_pending'].flatMap((d) => fs.readdirSync(d).map((f) => `${d}/${f}`)).find((f) => f.endsWith('credito_por_segundo_2612.sql'))
+/** Os nomes dos argumentos de cada função, lidos da própria migração. */
+const ARGUMENTOS = Object.fromEntries(['set_credit_rule_2612', 'grant_purchase_2612'].map((nome) => {
+  const lista = new RegExp(`create or replace function public\\.${nome}\\((.*)\\)\\r?\\nreturns`).exec(fs.readFileSync(ARQUIVO, 'utf8'))?.[1].split(',').map((p) => ({ nome: p.trim().split(' ')[0], padrao: / default /.test(p) }))
+  if (!lista?.length || lista.some((p) => !/^p_[a-z]+$/.test(p.nome))) throw new Error('argumentos de ' + nome + ' na migração')
+  return [nome, lista]
+}))
+/** O Supabase acha a função pelos NOMES dos argumentos: com um trocado, faltando ou a mais, responde que ela não existe. Aqui também. null = pode chamar. */
+export function semEssaFuncao(nome, args) {
+  const lista = ARGUMENTOS[nome], vieram = Object.keys(args ?? {}), certa = lista && vieram.every((k) => lista.some((p) => p.nome === k)) && lista.every((p) => p.padrao || vieram.includes(p.nome))
+  return certa ? null : { data: null, error: { code: 'PGRST202', message: `Could not find the function public.${nome}(${vieram.sort().join(', ')})` } }
+}
+/** A chamada como o Supabase a faz: pelos nomes. Devolve o SQL e os valores. */
+export const chamadaPorNome = (nome, args) => [`select public.${nome}(${Object.keys(args).map((k, i) => `${k} => $${i + 1}`).join(', ')}) n`, Object.values(args).map((v) => (v && typeof v === 'object' ? JSON.stringify(v) : v))]
+
 export const convertido = (saldo) => (saldo > 0 ? Math.ceil((saldo * 60) / 35) : saldo)
 const pronto = (data) => ({ data, error: null })
 
@@ -35,5 +51,5 @@ export function compraEmOutraRegra(perfis, eventos, marcas, apple) {
 /** O rpc de um banco de mentira que só conhece estas duas funções. */
 export const rpcDaRegra = (perfis, eventos, marcas = () => [], apple = () => []) => {
   const funcoes = { set_credit_rule_2612: trocaDeRegra(perfis, eventos, apple), grant_purchase_2612: compraEmOutraRegra(perfis, eventos, marcas, apple) }
-  return async (nome, args) => (funcoes[nome] ? funcoes[nome](JSON.parse(JSON.stringify(args))) : { data: null, error: { code: 'PGRST202', message: 'no function ' + nome } })
+  return async (nome, args) => { const a = JSON.parse(JSON.stringify(args ?? {})); return semEssaFuncao(nome, a) ?? funcoes[nome](a) }
 }

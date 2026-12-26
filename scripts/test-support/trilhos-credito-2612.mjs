@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import fs from 'node:fs'
 import { bancoFalso } from './rota-do-filme-2412.mjs'
-import { convertido, trocaDeRegra } from './regra-no-banco-2612.mjs'
+import { convertido, semEssaFuncao, trocaDeRegra } from './regra-no-banco-2612.mjs'
 
 export const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0)
 const MIN = 60_000, HORA = 60 * MIN, DIA = 24 * HORA, U = '00000000-0000-4000-8000-00000000000a', OUTRA = '00000000-0000-4000-8000-00000000000b', SEGREDO = 'whsec_' + Buffer.from('teste').toString('base64')
@@ -30,7 +30,7 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     c.video_credits = s && a.p_reason === 'RENEWAL' ? Math.max(c.video_credits, a.p_credits) : c.video_credits + a.p_credits; Object.assign(c, { plan: a.p_plan, is_pro: true, has_paid: true }); if (s) s.last_transaction_id = a.p_transaction_id
     t.apple_grants.push({ key: `${a.p_environment}/${a.p_transaction_id}/0`, mode: 'add', credits: a.p_credits }); if (!s) t.apple_subscriptions.push({ environment: a.p_environment, original_transaction_id: a.p_original_id, user_id: a.p_user, status: 'active', expires_at: a.p_expires, grace_until: null }); return diz({ state: 'granted', after: c.video_credits })
   }
-  const rpc = { set_credit_rule_2612: trocaDeRegra(() => t.profiles, () => t.events, () => t.apple_subscriptions), apple_apply_transaction: aplicaApple }
+  const troca = trocaDeRegra(() => t.profiles, () => t.events, () => t.apple_subscriptions), rpc = { set_credit_rule_2612: (a) => semEssaFuncao('set_credit_rule_2612', a) ?? troca(a), apple_apply_transaction: aplicaApple }
   const db = bancoFalso(t, rpc, { id: U, email: 'a@exemplo.test' }), tabela = db.from, semColuna = { data: null, error: { code: '42703', message: 'column does not exist' } }, para = new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => Promise.resolve(semColuna).then(ok) : () => para) })
   db.from = (tab) => { const q = tabela(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (c === '*' || String(c).split(',').every((x) => COLUNAS.has(x.trim())) ? o.select(c, op) : para) : o[k]) }) }
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })

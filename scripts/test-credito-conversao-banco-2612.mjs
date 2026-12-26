@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
 import { CONFERIR, DESFAZER, EU, MIGRACAO, OUTRA, bancoDoCredito, numaTransacao, precos } from './test-support/credito-banco-2612.mjs'
-import { convertido } from './test-support/regra-no-banco-2612.mjs'
+import { chamadaPorNome, convertido } from './test-support/regra-no-banco-2612.mjs'
 const endereco = process.env.PG_DUAS_CONEXOES
 if (!endereco) { console.log('PULADO: sem PG_DUAS_CONEXOES; roda no GitHub com um Postgres de teste'); process.exit(0) }
 assert.match(new URL(endereco).hostname, /^(?:localhost|127\.0\.0\.1)$/, 'só banco de teste local')
@@ -41,7 +41,7 @@ const aviso = async (c, k, { id = EU, noMeio = async () => {}, sufixo = '' } = {
     if (entrou(sub, k.plano) || (await tem('checkout_granted:' + sub))) { await marca('checkout_fulfilled:' + sessao); return 'já tinha' }
     const outra = [S, F].find((o) => o.assinatura + sufixo === l.stripe_subscription_id); if (outra && outra !== k && entrou(l.stripe_subscription_id, outra.plano)) await marca('checkout_granted:' + l.stripe_subscription_id)
     const naConta = l.credit_rule ?? 'filme', cota = k.regra === 'filme' && naConta === 'segundo' ? convertido(k.cota) : k.cota; await noMeio(volta)
-    if (naConta !== k.regra) { const n = (await c.query('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, 0) n', [id, JSON.stringify(l), k.regra, sessao, sub, 'cus', k.plano, cota])).rows[0].n; if (n.state === 'changed') continue; assert.ok(['granted', 'already'].includes(n.state), n.state); return n.state === 'granted' ? 'somou' : 'já tinha' }
+    if (naConta !== k.regra) { const n = (await c.query(...chamadaPorNome('grant_purchase_2612', { p_user: id, p_seen: l, p_rule: k.regra, p_session: sessao, p_subscription: sub, p_customer: 'cus', p_plan: k.plano, p_credits: cota, p_tokens: 0 }))).rows[0].n; if (n.state === 'changed') continue; assert.ok(['granted', 'already'].includes(n.state), n.state); return n.state === 'granted' ? 'somou' : 'já tinha' }
     const r = await c.query("update public.profiles set is_pro = true, plan = $1, stripe_customer_id = 'cus', stripe_subscription_id = $2, video_credits = $3, has_paid = true where id = $4 and video_credits is not distinct from $5 and stripe_subscription_id is not distinct from $6 and credit_rule is not distinct from $7 returning id", [k.plano, sub, (l.video_credits ?? 0) + cota, id, l.video_credits, l.stripe_subscription_id, l.credit_rule])
     if (r.rows.length) { await marca('checkout_fulfilled:' + sessao); return 'somou' }
   }
