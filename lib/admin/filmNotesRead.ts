@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAll } from '@/lib/supabase/readAll'
 import type { FilmEngineEvent } from '@/lib/engineLabel'
-import { autoNotesByVideoId, reviewerNotesByLink, FILM_AUTO_NOTE_VERSION, type AutoFilmNote, type FilmNotes, type ReviewerFilmNote } from './filmNotes'
+import { reviewerNotesByLink, type FilmNotes, type ReviewerFilmNote } from './filmNotes'
 
 type Db = Pick<SupabaseClient, 'from'>
 type AuthUserLookup = {
@@ -77,22 +77,11 @@ export async function readReviewerFilmNotes(db: Db, links: string[], route: stri
   return reviewerNotesByLink(rows)
 }
 
-export async function readAutoFilmNotes(db: Db, ids: string[], route: string) {
-  const rows = await readFilmBatches(ids, async batch => (await readAll<AutoFilmNote>(() => db.from('events')
-    .select('id,session_id,created_at,score:metadata->score,nota:metadata->nota,versao:metadata->>version')
-    .eq('name', 'nota_auto').eq('metadata->>version', FILM_AUTO_NOTE_VERSION).in('session_id', batch) as never,
-  { route, table: 'events' })).data ?? [])
-  return autoNotesByVideoId(rows)
-}
-
 export async function readFilmNotes(db: Db, films: readonly FilmKey[], route: string) {
-  const [reviewers, automatic] = await Promise.all([
-    readReviewerFilmNotes(db, films.flatMap(film => film.video_url ? [film.video_url] : []), route),
-    readAutoFilmNotes(db, films.map(film => film.id), route),
-  ])
+  const reviewers = await readReviewerFilmNotes(db, films.flatMap(film => film.video_url ? [film.video_url] : []), route)
   return new Map(films.map(film => {
     const review = film.video_url ? reviewers.get(film.video_url) : undefined
-    const notes: FilmNotes = { gemini: review?.gemini ?? null, claude: review?.claude ?? null, auto: automatic.get(film.id) ?? null }
+    const notes: FilmNotes = { gemini: review?.gemini ?? null, claude: review?.claude ?? null }
     return [film.id, notes] as const
   }))
 }

@@ -94,8 +94,9 @@ async function pagamentosAbertos(db: SupabaseClient, desde: number): Promise<Eve
   return (data ?? []).filter(e => e.user_id && !casa.has(e.user_id))
 }
 
+// KINEO-ADMIN-NOTA-GEMINI-2612 — uma régua só: a média do painel é a do Gemini (desde 30/11); outra fonte não entra na conta
 async function notasDosFilmes(db: SupabaseClient, desde: number): Promise<Nota[]> {
-  const { data } = await readAll<Nota>(() => db.from('film_review_notes').select('link,quando,nota').eq('produto', 'filme').neq('fonte', 'auto')
+  const { data } = await readAll<Nota>(() => db.from('film_review_notes').select('link,quando,nota').eq('produto', 'filme').eq('fonte', 'gemini')
     .not('nota', 'is', null).gte('quando', iso(desde)), { route, table: 'film_review_notes', key: 'link' })
   return data ?? []
 }
@@ -205,7 +206,7 @@ export async function lerPessoas(db: SupabaseClient, agora = Date.now(), quantas
   const [filmes, eventos, pagos] = await Promise.all([filmesProntos(db, ids), ofertasEPagamentos(db, ids, inicioDaJanela(agora, 30, 1)), vendasNovas(db)])
   const links = filmes.flatMap(f => (f.url ? [f.url] : []))
   const notas = (await emLotes(emCem(links), 1, lote => readAll<Pick<Nota, 'link' | 'nota'>>(() => db.from('film_review_notes').select('link,nota')
-    .in('link', lote).eq('produto', 'filme').neq('fonte', 'auto').not('nota', 'is', null), { route, table: 'film_review_notes', key: 'link' }))).flatMap(p => p.data ?? [])
+    .in('link', lote).eq('produto', 'filme').eq('fonte', 'gemini').not('nota', 'is', null), { route, table: 'film_review_notes', key: 'link' }))).flatMap(p => p.data ?? [])
   return { pessoas: quemChegou(contas, filmes, eventos, pagos, notas) }
 }
 

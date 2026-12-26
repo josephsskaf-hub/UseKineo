@@ -58,7 +58,7 @@ export async function readGrowthDays(db: SupabaseClient, cutoff:number, rows:Cou
     lerPeriodoCheckout(db,readAll,Date.parse(start),cutoff,route),
     readAll<Video>(() => films().gte('created_at',start).lte('created_at',until),{table:'videos',route}),
     readAll<Review>(() => db.from('film_review_notes').select('link,quando,nota,updated_at,fonte')
-      .eq('produto','filme').or('fonte.is.null,fonte.neq.auto').not('nota','is',null).gte('quando',start).lte('quando',until),
+      .eq('produto','filme').eq('fonte','gemini').not('nota','is',null).gte('quando',start).lte('quando',until),
       {table:'film_review_notes',key:['link','fonte','updated_at','nota'],route}),
     readAll<Subscription>(() => db.from('events').select('user_id,name,created_at,metadata')
       .in('name',['subscription_ended','payment_success','subscription_invoice_paid']).gte('created_at',start).lte('created_at',until),{table:'events',route})

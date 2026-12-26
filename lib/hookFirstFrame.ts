@@ -289,6 +289,15 @@ export function hookFirstFrameElement(
   return { element, reason: 'ok', phrase, y }
 }
 
+/** KINEO-VOLUME-DA-FALA-2612 — tira o cartão de um source já montado (filme falado). Devolve quantos saíram. */
+export function semGancho1Q(source: Record<string, unknown>): number {
+  const s = source as { elements?: unknown }
+  if (!Array.isArray(s.elements)) return 0
+  const antes = s.elements.length
+  s.elements = (s.elements as El[]).filter((e) => !(e?.type === 'text' && Number(e.track) === GANCHO_1Q_TRACK))
+  return antes - (s.elements as El[]).length
+}
+
 /** Acrescenta o gancho escrito a um source já montado. Fechado/pulado/sem frase/colisão = source intacto. */
 export function withHookFirstFrame(source: Record<string, unknown>, opts: HookFirstFrameOptions): HookFirstFrameResult {
   if (!ganchoLiberado(opts?.interna === true)) return { applied: false, reason: 'fechado', phrase: null, y: null }

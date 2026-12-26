@@ -1,7 +1,7 @@
 // KINEO-ADMIN-3-FILTROS-0112 [ordem do dono 01/12 23:04, liberada pela CEO] — guardião sem rede do card de 3 colunas acima do MRR
 // na tela inicial do /admin. Confere com dados falsos as 3 definições (lib/admin/tresFiltros0112.ts):
 //   F1 ativação: conta externa → vídeo completed criado até 24 h depois da conta; só contas com as 24 h fechadas; interna fora.
-//   F2 qualidade do 1º filme: 1º vídeo concluído da conta, se for filme, com nota do revisor (produto filme, fonte ≠ auto),
+//   F2 qualidade do 1º filme: 1º vídeo concluído da conta, se for filme, com nota do Gemini (produto filme, fonte gemini),
 //      janela pela hora da nota (updated_at); média e % ≥ 8.
 //   F3 conversão: base = 1º vídeo concluído na janela; conta só quem pagou DEPOIS do 1º filme; quem pagava antes fica fora.
 // E a montagem: o servidor calcula (computeCeoData), a página passa ao monitor DEPOIS da porta do admin, o card fica antes do MRR,
@@ -58,7 +58,7 @@ const videos = [
   v('c4', 60, { url: 'L-c4' }),
   v('c5', 24 * 12, { url: 'L-c5' }),
 ]
-const nota = (link, n, hAtras, o = {}) => ({ link, nota: n, produto: o.produto ?? 'filme', fonte: o.fonte ?? 'revisor', updated_at: antes(hAtras) })
+const nota = (link, n, hAtras, o = {}) => ({ link, nota: n, produto: o.produto ?? 'filme', fonte: o.fonte === undefined ? 'gemini' : o.fonte, updated_at: antes(hAtras) })
 const notas = [
   nota('L-a1', 9, 40),                         // 1º filme, nota na janela de 7 dias
   nota('L-c1', 8, 60, { fonte: 'gemini' }),    // 1º filme, revisor Gemini, nota EXATAMENTE 8 (≥ 8 conta)
@@ -67,6 +67,7 @@ const notas = [
   nota('L-a5', 10, 40),                        // conta interna → fora
   nota('L-c1-b', 10, 20),                      // 2º filme → fora
   nota('L-c2-b', 10, 10),                      // 2º vídeo da conta (o 1º é clipe) → fora
+  nota('https://v/a2-42', 3, 30, { fonte: 'revisor' }), nota('https://v/a2-42', 3, 29, { fonte: null }), // revisor antigo → fora
   nota('L-c4', 2, 50, { fonte: 'auto' }),      // nota automática → fora (e a conta é interna)
   nota('https://v/a2-42', 3, 30, { fonte: 'auto' }), // automática de conta externa → fora
   nota('https://v/a7-196', 8, 24 * 6, { produto: 'clipe' }), // produto clipe → fora
@@ -89,7 +90,7 @@ checa('metas: 40%, nota 8, conversão 6–8%', r.metas.ativacaoPct === 40 && r.m
 checa('7 dias: 1/4 (a1 sim; a2 passou das 24 h; a3 só failed; a4 sem vídeo; a5 interna; a6 sem 24 h fechadas; a7 velha)', s.ativacao.x === 1 && s.ativacao.y === 4 && s.ativacao.pct === 25)
 checa('30 dias: a7 e a8 entram (as duas ativadas); c* com 40 dias fora → 3/6', m.ativacao.x === 3 && m.ativacao.y === 6 && m.ativacao.pct === 50)
 
-console.log('── F2 qualidade do 1º filme (nota do revisor)')
+console.log('── F2 qualidade do 1º filme (nota do Gemini)')
 checa('7 dias: só a1 (9) e c1 (8, Gemini) → 2 notas, média 8,5, 2 ≥ 8 (100%)', s.qualidade.notas === 2 && s.qualidade.media === 8.5 && s.qualidade.oitoOuMais === 2 && s.qualidade.pct === 100)
 checa('30 dias: + c3 (7,5 em texto) → 3 notas, média 8,2, 2 ≥ 8', m.qualidade.notas === 3 && m.qualidade.media === 8.2 && m.qualidade.oitoOuMais === 2)
 checa('sem nota: média nula, não zero', T.calcularTresFiltros({ ...DADOS, notas: [] }, AGORA).janelas[0].qualidade.media === null)
@@ -120,7 +121,7 @@ mut('pagamento por último em vez do 1º', 'if (atual === undefined || t < atual
 mut('ativação sem o limite de 24 h', '.some((t) => t <= c + DIA_MS)', '.some((t) => t >= 0)', (x) => x.janelas[0].ativacao.x !== 1)
 mut('coorte com conta de menos de 24 h', 'const fimCoorte = agora - DIA_MS', 'const fimCoorte = agora', (x) => x.janelas[0].ativacao.y !== 4)
 mut('vídeo failed conta', "v.status !== 'completed'", 'false', (x) => x.janelas[0].ativacao.x !== 1)
-mut('nota automática conta', "n.fonte === 'auto'", 'false', (x) => x.janelas[0].qualidade.notas !== 2)
+mut('nota de outra fonte conta', "n.fonte !== 'gemini'", "n.fonte === 'auto'", (x) => x.janelas[0].qualidade.notas !== 2)
 mut('último vídeo no lugar do 1º', 'if (!atual || t < atual.t) primeiro.set', 'if (!atual || t > atual.t) primeiro.set', (x) => x.janelas[0].qualidade.notas !== 2 || x.janelas[0].qualidade.media !== 8.5)
 mut('clipe vale como filme', '/^cinematic/i.test', '/./.test', (x) => x.janelas[0].qualidade.notas !== 2 || x.janelas[1].qualidade.notas !== 3)
 mut('nota ≥ 8 vira > 8', 'notas.filter((n) => n >= NOTA_BOA)', 'notas.filter((n) => n > NOTA_BOA)', (x) => x.janelas[0].qualidade.oitoOuMais !== 2)
@@ -163,7 +164,7 @@ function carregaTsx(file, mocks) {
 const Card = carregaTsx('components/admin/TresFiltros.tsx', {})
 const html = renderToStaticMarkup(React.createElement(Card, { dados: r })).replace(/<!-- -->/g, '')
 checa('rótulo 1 diz o que mede', html.includes('Ativação · conta → 1º filme em 24 h') && html.includes('1/4 contas novas com filme pronto até 24 h depois do cadastro') && html.includes('sem contas internas'))
-checa('rótulo 2 diz o que mede', html.includes('Qualidade do 1º filme · nota do revisor') && html.includes('2/2 notas ≥ 8 (100%)') && html.includes('<b>8,5</b>') && html.includes('média 8,2'))
+checa('rótulo 2 diz o que mede', html.includes('Qualidade do 1º filme · nota do Gemini') && html.includes('2/2 notas ≥ 8 (100%)') && html.includes('<b>8,5</b>') && html.includes('média 8,2'))
 checa('rótulo 3 diz o que mede', html.includes('Conversão · 1º filme → pagante') && html.includes('1/5 pagaram depois do 1º filme pronto') && html.includes('pagamentos anteriores ou simultâneos excluídos (1)'))
 checa('30 dias embaixo nas 3 colunas', (html.match(/30 dias:/g) || []).length === 3 && html.includes('30 dias: 50% (3/6)') && html.includes('30 dias: 25% (2/8)'))
 checa('metas à vista', html.includes('meta 40%') && html.includes('meta ≥ 8') && html.includes('meta 6–8%'))
