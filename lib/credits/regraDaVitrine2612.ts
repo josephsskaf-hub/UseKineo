@@ -4,8 +4,11 @@
 // vale a marca que o servidor escreveu no <html> (app/layout.tsx), e os dois lados mostram o mesmo número. Na regra de hoje não há marca nenhuma.
 import { lerRegraDoCredito, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701'
 
+// No servidor a moldura e as telas carregam este módulo cada uma na sua hora. A primeira decide e a outra segue: uma página nunca sai com dois números.
+const processo = globalThis as typeof globalThis & { kineoRegraDaVitrine?: RegraDoCredito }
+
 export const REGRA_DA_VITRINE: RegraDoCredito = typeof document === 'undefined'
-  ? regraDeQuemChega(Date.now())
+  ? (processo.kineoRegraDaVitrine ??= regraDeQuemChega(Date.now()))
   : lerRegraDoCredito(document.documentElement?.dataset?.creditRule)
 
 /** O que a moldura do site põe no <html>. Vazio na regra de hoje: a página sai igual, byte a byte. */

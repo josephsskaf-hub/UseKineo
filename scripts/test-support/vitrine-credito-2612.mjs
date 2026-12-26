@@ -62,6 +62,8 @@ function dubles() {
 export function mundo({ quando, trocas = {}, proprios = {} }) {
   const cache = new Map(), feitos = { ...dubles(), ...proprios }, prontos = new Map()
   let pendentes = []
+  // o que um módulo guarda no processo fica neste mundo
+  const guardado = {}, doMundo = new Proxy(globalThis, { get: (o, k) => (Object.hasOwn(guardado, k) ? guardado[k] : Reflect.get(o, k, o)), set: (_o, k, v) => { guardado[k] = v; return true } })
   const chaveDe = (p) => JSON.stringify(p, (_k, v) => (typeof v === 'function' ? 'fn:' + v.name : typeof v === 'bigint' ? String(v) : React.isValidElement(v) ? { t: typeof v.type === 'function' ? v.type.name : String(v.type), p: v.props } : v))
   // componente de servidor que espera alguma coisa: o desenho recomeça com a resposta dele no lugar
   const Espera = ({ tipo, p }) => {
@@ -90,7 +92,7 @@ export function mundo({ quando, trocas = {}, proprios = {} }) {
       if (nome.startsWith('.')) return carrega(path.posix.normalize(path.posix.join(path.posix.dirname(arquivo), nome)))
       return require(require.resolve(nome, { paths: [RAIZ] }))
     }
-    try { new Function('require', 'module', 'exports', compila(arquivo, fonte))(pede, mod, mod.exports) } catch (e) { cache.delete(arquivo); throw e }
+    try { new Function('require', 'module', 'exports', 'globalThis', compila(arquivo, fonte))(pede, mod, mod.exports, doMundo) } catch (e) { cache.delete(arquivo); throw e }
     return mod.exports
   }
   const noRelogio = (fn) => comRelogio(quando, fn)

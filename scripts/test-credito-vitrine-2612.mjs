@@ -130,6 +130,8 @@ parte('nomes', (troca) => {
   assert.deepEqual([V.TRIAL_GRANT_CREDITS_COPY, V.TRIAL_CREDITS_SHOWN, V.FREE_ENTRY_CREDITS, V.TRIAL_FREE_FILM_CREDITS, V.TRIAL_SEEDANCE15_FILMS], [15, 15, 15, 15, 1]) // o mesmo filme grátis
   const falas = JSON.stringify([V.CARD_ENTRY_COPY, V.getFreeTierOffer()]); assert.match(falas, /Start free — 15 credits →/); assert.match(falas, /15 free credits/); assert.doesNotMatch(falas, /\b10[- ](free )?credits?/)
   assert.equal(V.dataDoPreco('2026-10-09'), '2027-01-01'); assert.equal(V.dataDoPreco('2027-03-02'), '2027-03-02')
+  // o servidor carrega a moldura e as telas em horas diferentes: num mesmo processo a primeira leitura vale para as duas
+  { const processo = {}, metade = (quando) => L(quando, { globals: { globalThis: processo } })(REGRA).REGRA_DA_VITRINE; assert.deepEqual([metade(ANTES), metade(DEPOIS)], ['filme', 'filme']); assert.equal(L(DEPOIS, { globals: { globalThis: {} } })(REGRA).REGRA_DA_VITRINE, 'segundo') }
   // no navegador o relógio da pessoa não decide: vale o que o servidor escreveu na página
   const pagina = (marca) => ({ documentElement: { dataset: marca ? { creditRule: marca } : {} } }), noNavegador = (quando, marca) => L(quando, { globals: { document: pagina(marca) } })(VITRINE).REGRA_DA_VITRINE
   assert.deepEqual([noNavegador(DEPOIS, null), noNavegador(DEPOIS + 1e10, null), noNavegador(ANTES, 'segundo'), noNavegador(0, 'segundo'), noNavegador(DEPOIS, 'outra')], ['filme', 'filme', 'segundo', 'segundo', 'filme'])
@@ -142,6 +144,7 @@ parte('nomes', (troca) => {
   ['o botão fica com 10', VITRINE, 'frase.replaceAll(', 'frase.replace(/zzz/, '],
   ['a oferta fica com 10', VITRINE, 'oferta.ofertaNaRegra(oferta.getFreeTierOffer(), regra)', 'oferta.getFreeTierOffer()'],
   ['o relógio da pessoa decide', REGRA, "typeof document === 'undefined'", 'true'],
+  ['cada metade do servidor decide sozinha', REGRA, 'processo.kineoRegraDaVitrine ??= regraDeQuemChega(Date.now())', 'regraDeQuemChega(Date.now())'],
   ['a marca sai antes da virada', REGRA, "REGRA_DA_VITRINE === 'segundo' ? { 'data-credit-rule': 'segundo' } : {}", "{ 'data-credit-rule': 'segundo' }"],
   ['a data do preço fica a antiga', VITRINE, "'2027-01-01' : lidaEm", 'lidaEm : lidaEm'],
 ])
