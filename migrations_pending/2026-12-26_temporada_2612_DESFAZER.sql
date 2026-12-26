@@ -1,4 +1,4 @@
--- Desfaz a TEMPORADA-2612, tudo ou nada. Não roda com pedido, com piloto no estoque, nem com cobrança de temporada que ainda possa ser estornada: sem o registro de
+-- Desfaz a TEMPORADA-2612, tudo ou nada. Não roda com pedido, com história no estoque (com ou sem piloto), nem com cobrança de temporada que ainda possa ser estornada: sem o registro de
 -- onde ela saiu, o estorno cairia no saldo da pessoa.
 do $undo$
 declare
@@ -15,8 +15,8 @@ begin
     if exists (select 1 from public.season_orders) then
       raise exception 'season_orders has rows: archive them first';
     end if;
-    if exists (select 1 from public.season_stories where pilot_video_id is not null) then
-      raise exception 'season_stories has pilots: archive them first';
+    if exists (select 1 from public.season_stories) then
+      raise exception 'season_stories has rows: archive them first';
     end if;
     if exists (select 1 from public.season_charges c join public.credit_debits d on d.render_id = c.render_id where d.refunded_at is null) then
       raise exception 'season_charges can still be refunded: keep the tables';
