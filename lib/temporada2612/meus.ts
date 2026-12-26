@@ -38,6 +38,8 @@ export async function meusPedidos(db: SupabaseClient, conta: string, qual: { ped
   let q = db.from(ORDERS).select(COLUNAS).eq('user_id', conta).neq('status', 'cancelled')
   if (qual.pedido) q = q.eq('id', qual.pedido)
   if (qual.sessao) q = q.eq('stripe_session_id', qual.sessao)
+  // No banco, antes do limite de 20: senão ensaios mais novos empurram a temporada paga para fora da lista.
+  if (qual.pagos) q = q.not('stripe_session_id', 'is', null)
   const o = await q.order('created_at', { ascending: false }).range(0, 19)
   if (o.error) return 'erro'
   const pedidos = ((o.data ?? []) as Linha[]).filter(p => !qual.pagos || pedidoPago2612(p))

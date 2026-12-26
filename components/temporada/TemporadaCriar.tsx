@@ -242,7 +242,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
         <ol className="tp-cartas" role="list">{Array.from({ length: quantos }, (_, i) => { const x = nascendo?.episodios[i]
           return <li key={i} className={x ? 'tp-nasce' : 'tp-sombra'} style={x ? undefined : { animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header>{x && <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}</div>}</li> })}</ol>
         <p className="tp-nota">{t('This takes up to two minutes. You can leave and come back.')}</p>
-      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aviso={saiu && t(fraseDaCompra(saiu))} aoSumir={(id, motivo) => { setSaiu(motivo); setHistorias(l => l.filter(h => h.id !== id)) }} aoMudar={id => void relerHistorias(id)} aoAssistir={p => setPiloto(x => maisPiloto(p, x))} /> : <figure className="tp-leque">
+      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aviso={saiu && t(fraseDaCompra(saiu))} aoSumir={(id, motivo) => { setSaiu(motivo); setHistorias(l => l.filter(h => h.id !== id)) }} aoMudar={id => void relerHistorias(id)} visto={piloto} aoAssistir={p => setPiloto(x => maisPiloto(p, x))} /> : <figure className="tp-leque">
         {saiu && <p className="tp-aviso" role="status">{t(fraseDaCompra(saiu))}</p>}
         <div aria-hidden="true">{[2, 1, 3].map(n => <img key={n} src={`/home-zero/serie/raposinha-${n}.webp`} alt="" loading="lazy" decoding="async" />)}</div>{/* eslint-disable-line @next/next/no-img-element -- três episódios da mesma raposinha, feitos aqui */}
         <figcaption>{t('The same faces in every episode.')}</figcaption>
