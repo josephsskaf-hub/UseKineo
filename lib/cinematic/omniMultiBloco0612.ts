@@ -16,7 +16,7 @@ import { dataDoPedaco2512, trocarCarimbo2512, type FraseDatada2512 } from './epo
 import { contactDirection } from './propContact'
 import { alignLongCartoonBeat, cartoonMedium, catalogGesture } from './cartoonShotContinuity'
 import { eixoCurtoKling4 } from './cenaKling4'
-import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612, citaPeloNome2612, textoDeQuemEstaEmCena2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
+import { planoDoGeminiLigado2612, TETO_DO_PLANO_2612, quemEstaEmCena2612 } from './planoDoGemini2612' // KINEO-PLANO-DO-GEMINI-2612
 import { GEMINI_OMNI_REF_MODEL_0212, GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112, ESCRITA_EM_OBJETO_1112, ESCRITA_EM_OBJETO_1112_VERSAO, type ModoEscritaEmObjeto1112, type ContagemEscrita1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
 import {
@@ -295,7 +295,6 @@ function nomePrincipalDaRef0612(ref: ReferenciaOmni0612): { completo: string; to
 function textoCitaRef0612(texto: string, ref: ReferenciaOmni0612): boolean {
   const info = nomePrincipalDaRef0612(ref)
   if (!info) return false
-  if (planoDoGeminiLigado2612()) return citaPeloNome2612(texto, info.completo, info.tokens) // KINEO-PLANO-DO-GEMINI-2612 — a flor da roupa não é a personagem Rose
   return info.tokens.some((tok) => new RegExp(`\\b${escapaRe(tok)}\\b`, 'i').test(texto))
 }
 
@@ -312,11 +311,13 @@ export function vincularReferenciasNoPlano0612(
 ): string {
   const base = limpaEspaco(promptPlano)
   if (!refs.length || refs[0].identityOnly) return base
-  const alvoTexto = planoDoGeminiLigado2612() ? textoDeQuemEstaEmCena2612(base, fraseDaCena) : `${fraseDaCena} ${base}` // KINEO-PLANO-DO-GEMINI-2612
+  const alvoTexto = `${fraseDaCena} ${base}`
+  // KINEO-PLANO-DO-GEMINI-2612 — quem está em cena; a flor da roupa, a foto e a lembrança não chamam a personagem
+  const emCena2612 = planoDoGeminiLigado2612() ? quemEstaEmCena2612(base, fraseDaCena, refs.slice(0, 2).map(nomePrincipalDaRef0612)) : null
   const citadas: Array<{ idx: number; nome: string }> = []
   for (let i = 0; i < Math.min(2, refs.length); i++) {
     const info = nomePrincipalDaRef0612(refs[i])
-    if (info && textoCitaRef0612(alvoTexto, refs[i])) {
+    if (info && (emCena2612 ? emCena2612.includes(i) : textoCitaRef0612(alvoTexto, refs[i]))) {
       citadas.push({ idx: i, nome: info.completo })
     }
   }

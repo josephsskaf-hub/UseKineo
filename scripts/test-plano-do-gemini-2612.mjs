@@ -88,7 +88,15 @@ function provaElenco(g) {
   }
   assert.ok(!dois.test(liga('Photoreal film. Ida waits alone on the platform. Identity: Ida, tall young woman.', 'Ida still remembers Rose.')), 'sozinha: a fala não chama a outra')
   assert.ok(!dois.test(liga('Photoreal film. Ida picks a rose in the garden. Identity: Ida, tall young woman.')), 'a flor não é a pessoa')
+  // o retrato, a carta e a lembrança na AÇÃO ou na fala; e sozinha é uma pessoa só
+  for (const [acao, fala] of [
+    ['Ida waits alone on the platform, holding a photograph of Rose.'], ['Ida holds a faded photo of her sister Rose near the window.'], ['Ida reads a letter from Rose by the lamp.'], ["Ida folds Rose's letter and closes the drawer."], ["Ida stands at Rose's old grave in the snow."],
+    ['Ida waits for Rose at the station.'], ['Ida sits alone by the door where Rose used to stand.'], ['Ida opens the drawer.', 'Ida still keeps a photograph of Rose.'], ['Ida looks at a painting of Rose Miller and Ana.'], ['Ida writes to Rose at the desk.'],
+  ]) for (const natural of [true, false]) { const p = liga('Photoreal film. ' + acao + ' Identity: Ida, tall young woman.', fala, REFS, natural); assert.ok(!dois.test(p) && /Ida \([^)]*\) clearly visible in the foreground/.test(p), p); assert.ok(p.includes(acao.replace(/\.$/, '')), 'a ação não muda: ' + p) }
   // quem está mesmo em cena continua chamado
+  for (const acao of ['Ida shows a photograph to Rose.', 'Ida and Rose are alone in the empty house.', 'Rose takes the letter from the table while Ida watches.', 'Ida holds a photograph of Rose while Rose sits beside her.', 'Ida waits for the train with Rose.', "Rose's hand closes around the box as Ida lets go."]) assert.ok(dois.test(liga('Photoreal film. ' + acao + ' Identity: Ida, tall young woman.')), acao)
+  assert.ok(!dois.test(liga('Photoreal film. Ida opens the door. Identity: Ida, tall young woman, younger sister of Rose and taller than Rose.')), 'o parente citado na ficha')
+  assert.ok(dois.test(liga('Photoreal film. A photograph of Rose hangs on the wall. Visible: Ida, tall young woman; Rose, older woman. no readable text.')), 'as duas em Visible')
   assert.ok(dois.test(liga('Photoreal film. Ida hands the letter to Rose. Identity: Ida, tall young woman.')))
   assert.ok(dois.test(liga('Photoreal film. They sit on the bench. Visible: Ida, tall young woman, black bun; Rose, older woman, grey hair. no readable text.')))
   assert.ok(dois.test(liga('Photoreal film. Ida opens the door. Identity: Ida, tall young woman.', 'Ida lets Rose come in.')), 'a fala que cita as duas vale como hoje')
@@ -140,7 +148,7 @@ const MUTANTES = [
   [CENA, '&& !planoQueACenaJaTem(gratis ? semEixoDoFilmeGratis(prompt) : prompt, style)', ''], [CENA, 'hoje.includes(`${eixo}. `) && ', ''],
   [CENA, "!hoje.includes('Place: ') && !/Setting as the customer asked:/.test(prompt) ? plano", "false ? plano"], [CENA, " && !/Setting as the customer asked:/.test(prompt) ? plano", " ? plano"],
   [BLOCO, 'planoDoGeminiLigado2612() ? TETO_DO_PLANO_2612 : 512', '512'], [LONGO, "planoDoGeminiLigado2612() ? /\\bIdentity:\\s/.exec(t) : null", 'null'],
-  [BLOCO, 'if (planoDoGeminiLigado2612()) return citaPeloNome2612(texto, info.completo, info.tokens)', ''], [BLOCO, 'planoDoGeminiLigado2612() ? textoDeQuemEstaEmCena2612(base, fraseDaCena) : ', ''], [NUM, 'const cena = soQuemAparece2612(plano)', 'const cena = plano'], [NUM, ' && !PAPEL.test(t)', ''], [NUM, ' && !(t === completo && /\\s/.test(t))', ''],
+  [BLOCO, 'const emCena2612 = planoDoGeminiLigado2612() ?', 'const emCena2612 = false ?'], [NUM, 'semLembranca2612(soQuemAparece2612(plano))', 'semLembranca2612(plano)'], [NUM, 'semLembranca2612(soQuemAparece2612(plano))', 'soQuemAparece2612(plano)'], [NUM, '`${semLembranca2612(fala)} ${cena}`', '`${fala} ${cena}`'], [NUM, 'if (!so || citados.length < 2 ||', 'if (true ||'], [NUM, String.raw`/\b(?:are|were) (?:all )?alone\b|`, '/'], [NUM, ' && !PAPEL.test(t)', ''], [NUM, ' && !(t === completo && /\\s/.test(t))', ''],
   [DESP, '...(paraLer ? { paraLer } : {}),', ''], [JUIZ, 'castConflict(textoDoJuiz + inteiro2612,', 'castConflict(textoDoJuiz,'],
 ]
 let caiu = 0

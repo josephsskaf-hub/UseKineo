@@ -6,7 +6,7 @@
 export type ModoPlanoDoGemini2612 = 'off' | 'public'
 /** 'off' = o plano do Gemini volta a ser o do Kling 4, byte a byte. */
 export const PLANO_DO_GEMINI_2612: ModoPlanoDoGemini2612 = 'public'
-export const PLANO_DO_GEMINI_2612_VERSAO = 'plano_do_gemini_2612_v2'
+export const PLANO_DO_GEMINI_2612_VERSAO = 'plano_do_gemini_2612_v3'
 /** O núcleo do plano (meio, ação, ficha e proteção de texto), sem câmera nem boca. */
 export const NUCLEO_DO_GEMINI_2612 = 1_300
 /** O teto de um plano dentro do bloco. Cinco planos por bloco, no máximo: 8 mil letras de 20 mil. */
@@ -35,10 +35,25 @@ export function soQuemAparece2612(plano: string): string {
     return `${rotulo}: ${pessoas.map((p) => p.split(/[,;:(–—]|\s(?:with|wearing|holding|in|from|beside|near|next)\s/)[0].trim()).join('; ')}.`
   })
 }
-/** O texto em que se procura quem está em cena: a ação, os nomes da ficha e a fala. Plano que mostra a pessoa sozinha não chama ninguém pela fala. */
-export function textoDeQuemEstaEmCena2612(plano: string, fala: string): string {
-  const cena = soQuemAparece2612(plano)
-  return /\b(?:alone|all by (?:her|him|it)self|by (?:her|him)self|no one else|nobody else|only person)\b/i.test(cena) ? cena : `${fala} ${cena}`
+const COISA_DELA = String.raw`(?:photo(?:graph)?s?|pictures?|portraits?|paintings?|drawings?|sketch(?:es)?|posters?|images?|statues?|busts?|dolls?|figurines?|letters?|notes?|postcards?|messages?|telegrams?|diar(?:y|ies)|journals?|books?|names?|graves?|tombs?|gravestones?|headstones?|voices?|memor(?:y|ies)|dreams?|visions?|silhouettes? drawn|initials|signatures?|lockets?|gifts?|belongings)`
+const NOME_COMPLETO = String.raw`(?:the |her |his |their )?(?:(?:late|dear|old|young|little|lost|missing|friend|sister|brother|mother|father|daughter|son|husband|wife|Mr|Mrs|Ms|Dr|Aunt|Uncle)\.? )*\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+){0,2}`
+/** O retrato, a carta e a lembrança de alguém não põem a pessoa em cena: sai o nome, fica a coisa. Vale na ação e na fala. */
+const LEMBRANCA = [
+  new RegExp(`\\b(${COISA_DELA}(?: [a-z]+){0,3}?) (?:of|from|about|showing|addressed to|signed by) ${NOME_COMPLETO}(?:(?:,| and|, and) ${NOME_COMPLETO})*`, 'gu'),
+  new RegExp(`(?<![\\p{L}])\\p{Lu}[\\p{L}-]+(?: \\p{Lu}[\\p{L}-]+)?['’]s? ((?:[a-z]+ ){0,2}${COISA_DELA})\\b`, 'gu'),
+  new RegExp(`\\b(remember(?:s|ed|ing)?|miss(?:es|ed|ing)?|mourn(?:s|ed|ing)?|(?:think|thinks|thinking|thought|dream|dreams|dreaming|dreamed) (?:of|about)|(?:writes?|writing|wrote) to|(?:wait|waits|waiting|waited|look|looks|looking|looked|search|searches|searching|searched|long|longs|longing) for|without) ${NOME_COMPLETO}`, 'gu'),
+]
+export const semLembranca2612 = (texto: string): string => LEMBRANCA.reduce((t, re) => t.replace(re, '$1'), String(texto ?? ''))
+const SOZINHA = /\b(?:alone|all by (?:her|him|it)self|by (?:her|him)self|no one else|nobody else|only person)\b(?! together)/i
+/** Os índices de quem está em cena, na ordem das fichas: a ação e o nome que abre cada ficha; a fala, quando a ação não diz que a pessoa está só. */
+export function quemEstaEmCena2612(plano: string, fala: string, fichas: ReadonlyArray<{ completo: string; tokens: readonly string[] } | null>): number[] {
+  const cena = semLembranca2612(soQuemAparece2612(plano)), so = SOZINHA.test(cena)
+  const texto = so ? cena : `${semLembranca2612(fala)} ${cena}`
+  const citados = fichas.flatMap((f, i) => (f && citaPeloNome2612(texto, f.completo, f.tokens) ? [i] : []))
+  // sozinha é uma pessoa só: a primeira da ação. "Ida and Rose are alone" continua sendo as duas.
+  if (!so || citados.length < 2 || /\b(?:are|were) (?:all )?alone\b|\bVisible(?:, seen from behind)?: [^.]*; /.test(cena)) return citados
+  const onde = (i: number) => Math.min(...fichas[i]!.tokens.map((t) => cena.toLowerCase().indexOf(t.toLowerCase())).filter((n) => n >= 0), Infinity)
+  return [citados.reduce((a, b) => (onde(b) < onde(a) ? b : a))]
 }
 const PAPEL = /^(?:man|woman|boy|girl|baby|child|kid|teen|toddler|mother|mom|father|dad|son|daughter|sister|brother|grandm\p{L}+|grandf\p{L}+|grandpa|aunt|uncle|wife|husband|widow|bride|groom|friend|neighbou?r|stranger|traveler|traveller|diver|pilot|driver|nurse|doctor|surgeon|astronaut|firefighter|soldier|sailor|chef|cook|guard|keeper|fisherman|farmer|teacher|student|scientist|detective|captain|officer|engineer|worker|miner|builder|mechanic|painter|singer|dancer|musician|writer|reporter|photographer|king|queen|prince|princess|knight|warrior|wizard|witch|ghost|monster|robot|alien|dinosaur|dragon|cat|kitten|dog|puppy|rabbit|bunny|bear|fox|wolf|lion|tiger|elephant|monkey|horse|bird|owl|penguin|mouse|squirrel|turtle|frog|fish|shark|whale|octopus)$/iu
 /** O texto cita esta pessoa? "a red rose" não é a Rose: nome próprio pede a maiúscula; papel ("the diver") e nome composto, não. */
