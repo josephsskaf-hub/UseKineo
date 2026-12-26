@@ -6,7 +6,7 @@ const ROTA = 'app/api/stripe/change-plan/route.ts', LIDO = 'lib/payments/sobreOL
 
 /** Um mundo: a conta, a Stripe (que chama `naStripe` enquanto responde) e o banco (que chama `aoLer` e `aoGravar`). */
 function mundo({ conta = {}, trial = false, naStripe = () => {}, aoLer = () => {}, aoGravar = () => {}, troca } = {}) {
-  const perfil = { id: U, plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_1', paypal_subscription_id: null, video_credits: 60, ...conta }, eventos = [], pedidos = []
+  const perfil = { id: U, plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_1', paypal_subscription_id: null, video_credits: 60, credit_rule: null, ...conta }, eventos = [], pedidos = []
   let leituras = 0, gravacoes = 0
   const db = { from: () => { let patch = null; const filtros = [], b = { select: () => b, update: (p) => { patch = p; return b }, eq: (k, v) => { filtros.push([k, v]); return b }, is: (k, v) => { filtros.push([k, v]); return b },
     maybeSingle: async () => {
@@ -59,13 +59,13 @@ const cenas = {
   // a conta mudou de assinatura no meio, não deu para ler ou gravar, ou não para de mudar: nada é somado, e o registro diz que o perfil não mudou
   semGravar: async (troca) => {
     const casos = { 'outra assinatura': { naStripe: (p) => { Object.assign(p, { stripe_subscription_id: 'sub_2', plan: 'pro', video_credits: 320 }) }, fica: ['pro', 320] }, 'sem assinatura': { naStripe: (p) => { Object.assign(p, { stripe_subscription_id: null, plan: 'free', is_pro: false }) }, fica: ['free', 60] },
-      'sem ler': { aoLer: (vez) => (vez > 1 ? { message: 'timeout' } : null), fica: ['starter', 60] }, 'sem gravar': { aoGravar: () => ({ message: 'timeout' }), fica: ['starter', 60] }, 'não para de mudar': { aoGravar: (_v, p) => { p.video_credits += 1 }, fica: ['starter', 65] } }
+      'sem ler': { aoLer: (vez) => (vez > 1 ? { message: 'timeout' } : null), fica: ['starter', 60] }, 'sem gravar': { aoGravar: () => ({ message: 'timeout' }), fica: ['starter', 60] }, 'sem a regra do crédito': { conta: { credit_rule: 'outra' }, fica: ['starter', 60] }, 'não para de mudar': { aoGravar: (_v, p) => { p.video_credits += 1 }, fica: ['starter', 65] } }
     for (const [nome, { fica, ...o }] of Object.entries(casos)) { const m = mundo({ troca, ...o }), r = await m.clica('basic'); assert.deepEqual(m.fim(), fica, nome); assert.deepEqual([registro(m)[5], registro(m)[6]], [0, false], nome); assert.equal(r.body.credits, nome === 'não para de mudar' ? 64 : fica[1], nome) }
   },
 }
 const contraprovas = [
   ['soma ao saldo lido antes da Stripe', ROTA, '    before = Number(agora.video_credits ?? 0)\n', '    before = input.balanceRead\n', 'noMeio'],
-  ['grava sem conferir o saldo', ROTA, '...(delta > 0 ? { video_credits: agora.video_credits } : {}) },', '},', 'noMeio'],
+  ['grava sem conferir o saldo', ROTA, '...(delta > 0 ? { video_credits: agora.video_credits, credit_rule: agora.credit_rule } : {}) },', '},', 'noMeio'],
   ['a gravação não confere nada', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMeio'],
   ['a diferença sai do plano de antes, e o segundo clique soma de novo', ROTA, 'input.creditsFrom(tierOfPlan(agora.plan))', "input.creditsFrom('starter')", 'doisCliques'],
   ['grava sem conferir o plano', ROTA, '{ plan: agora.plan, stripe_subscription_id', '{ stripe_subscription_id', 'doisCliques'],
