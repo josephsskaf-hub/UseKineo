@@ -69,6 +69,7 @@ for (const arq of ARQUIVOS) {
     if (!linha.includes('TRIAL_GRANT_CREDITS_COPY')) return
     if (/^\s*(import|\/\/|\*)/.test(linha) || linha.includes('} from')) return
     if (ABRIGO.test(linha)) return
+    if (/^\s*const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova\(\w+\)/.test(linha)) return // KINEO-CREDITO-POR-SEGUNDO-2612 — não é texto: o mesmo nome, com o crédito pela regra
     crus.push(`${arq}:${i + 1}`)
   })
 }

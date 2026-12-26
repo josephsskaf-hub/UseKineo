@@ -76,8 +76,8 @@ t('B4 o link não escapou do bloco (toda ocorrência do arquivo está no recorte
 // final, não a validação. Aqui o construtor final é o JSX.
 t('C1 o preço exibido sai de STARTER_PLAN_FACTS.priceLabel',
   bloco.includes('STARTER_PLAN_FACTS.priceLabel'))
-t('C2 os créditos exibidos saem de STARTER_PLAN_FACTS.credits',
-  bloco.includes('STARTER_PLAN_FACTS.credits'))
+t('C2 os créditos exibidos saem do plano pela regra da compra (KINEO-CREDITO-POR-SEGUNDO-2612)',
+  bloco.includes('{TIER_CREDITS.starter}') && /const [^\n]*TIER_CREDITS = useCreditosDosPlanos\(\)/.test(gc))
 t('C3 nenhum preço em dólar datilografado dentro do bloco',
   !/\$\s?\d/.test(bloco), 'achei um literal $N no recorte')
 

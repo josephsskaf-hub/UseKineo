@@ -502,7 +502,7 @@ async function main() {
     ['M18 anula sem a nova paga', SERVER, "  if (!newInvoicePaid) {\n", '  if (false) {\n'],
     ['M19 preço do Creator', SERVER, "  return planSettlementAmountMinor('starter', 'monthly', currency === 'brl' ? 'brl' : 'usd', TIER_PRICES.starter.usd)\n", "  return planSettlementAmountMinor('basic', 'monthly', currency === 'brl' ? 'brl' : 'usd', TIER_PRICES.basic.usd)\n"],
     ['M20 rota dá créditos', SERVER, "  const { error: planError } = await admin.from('profiles').update({ plan: STARTER_RESCUE_TARGET_TIER, is_pro: true }).eq('id', userId)\n", "  const { error: planError } = await admin.from('profiles').update({ plan: STARTER_RESCUE_TARGET_TIER, is_pro: true, video_credits: planCredits }).eq('id', userId)\n"],
-    ['M21 concessão com a cota do plano antigo', SERVER, "  const credits = renewalCreditsForInvoice('starter', input.amountPaid, input.currency)\n", "  const credits = renewalCreditsForInvoice('basic', input.amountPaid, input.currency)\n"],
+    ['M21 concessão com a cota do plano antigo', SERVER, "input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency)", "input.metadata, renewalCreditsForInvoice('basic', input.amountPaid, input.currency)"],
     ['M22 concessão sem idempotência', SERVER, "    if (done?.id === grantKey) return { status: 'already_granted' }\n", ''],
     ['M23 troca ignora bloqueios', SERVER, '  if (blockers.length > 0 || !oldInvoice?.id) {\n', '  if (!oldInvoice?.id) {\n'],
     ['M24 webhook sem o ramo da troca', HOOK, '            if (rescueDecision.grant) {\n', '            if (false) {\n'],

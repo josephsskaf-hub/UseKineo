@@ -75,6 +75,7 @@ const checkout = loadTs('lib/checkoutPricing.ts', {
 const marketing = loadTs('lib/marketingPrice.ts', {
   '@/lib/checkoutPricing': checkout,
   '@/lib/credits/engineCost': engine,
+  '@/lib/credits/regraDoCredito2701': loadTs('lib/credits/regraDoCredito2701.ts', { '@/lib/checkoutPricing': checkout }), // KINEO-CREDITO-POR-SEGUNDO-2612
 })
 
 let checks = 0

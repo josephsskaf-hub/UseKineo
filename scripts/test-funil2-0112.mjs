@@ -210,7 +210,7 @@ const MUTANTES = [
   ['M16 Kling 4 pelo custo do navegador (38)', { [F.f2]: troca('    if (input.kling4PaidLive) return s === 15 || s === 30 || s === 60 ? kling4PaidCredits(s) : null\n', '') }],
   ['M17 Kling 4 sem leitura vira número', { [F.f2]: troca('    if (input.kling4PaidLive === null) return null\n', '') }],
   ['M18 Starter que não paga continua com o link', { [F.f2]: troca('if (cost && starter < 1 && creator >= 1)', 'if (false)') }],
-  ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', 'const k = Math.floor(TIER_CREDITS.starter / cap.cost)') }],
+  ['M19 a linha ignora a versão completa', { [F.f2]: troca('const k = Math.floor(sobra / cap.cost)', "const k = Math.floor(creditosDoPlano('starter', regra) / cap.cost)") }],
   ['M20 o título volta a dizer que está baixando', { [F.dl]: troca("    eyebrow: 'This film has no watermark',", "    eyebrow: '✓ Your film is downloading — no watermark',") }],
   ['M15 o clique grava a versão velha', { [F.card]: troca('const metadata = { version: DOWNLOAD_UPSELL_CLEAN_VERSION', 'const metadata = { version: DOWNLOAD_UPSELL_VERSION') }],
   ['M21 o atalho anterior ao download duplica a oferta', { [F.gen]: troca('{showReadyOffer && !sameFilmRequested && !readyPlansBelowPlayer && (', '{showReadyOffer && !sameFilmRequested && (') }],

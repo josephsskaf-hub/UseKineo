@@ -140,6 +140,7 @@ function mount(shortFilm, answer, { actor, attempt, accept = true, tier = 'start
     '@/lib/growth/checkoutCancelledRecovery': policy,
     '@/lib/create/editorAttempt': load('lib/create/editorAttempt.ts'),
     '@/lib/checkoutPricing': load('lib/checkoutPricing.ts'),
+    '@/lib/credits/regraNaTela2701': { useRegraDaCompra: () => 'filme', useCreditosDosPlanos: () => load('lib/checkoutPricing.ts').TIER_CREDITS, useCustoDoFilme: () => load('lib/credits/engineCost.ts').creditCostForDuration }, // KINEO-CREDITO-POR-SEGUNDO-2612
     '@/lib/growth/autopilotCheckoutReturn': load('lib/growth/autopilotCheckoutReturn.ts'),
     '@/lib/growth/planFitCheckout': { readPlanFitCheckoutReturn: () => null },
     '@/lib/growth/umaSuperficie0912': { marcarStripeAberta0912() {} },
