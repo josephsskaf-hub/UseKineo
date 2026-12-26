@@ -31,13 +31,14 @@ import {
   paginasKidsAlternates, paginasKidsRobots,
 } from '@/lib/seo/paginasKidsCartoon2010'
 import { isSiteNovoPublicSeoActive } from '@/lib/siteNovoSeo'
+import { creditosDesde, dataDoPreco, dataPorExtenso } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { SEO_LUZ_STYLE_CSS } from '@/components/siteNovo/seoLuzStyle'
 
 export type KidsLang = 'en' | 'pt'
 type Qa = { q: string; a: string }
 
 // BEGIN KINEO-CARTOON-TRACAO-2210 — P07 atualizado para a venda dedicada, sem prazo de geração inventado.
-export const CARTOON_TRACTION_UPDATED_ISO = '2026-10-22'
+export const CARTOON_TRACTION_UPDATED_ISO = dataDoPreco('2026-10-22')
 const CARTOON_CITATION_CSS = `
 .kug .kk-offer-table{margin:22px 0 0;width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);font-size:14px;line-height:1.55}
 .kug .kk-offer-table caption{text-align:left;font-size:16px;font-weight:750;margin:0 0 12px;color:var(--txt)}
@@ -91,7 +92,7 @@ export function kidsPageCitation(lang: KidsLang) {
     manualNote: pt
       ? 'No gerador manual, você também pode escolher 15, 30, 35, 45 ou 60 segundos. Escrever e editar a história é grátis. Confira o custo do filme antes de confirmar.'
       : 'In the manual generator, you can also choose 15, 30, 35, 45, or 60 seconds. Writing and editing the story uses no credits. You see the cost before you confirm.',
-    updated: pt ? 'Atualizado em: 22 de outubro de 2026' : 'Updated: October 22, 2026',
+    updated: pt ? `Atualizado em: ${dataPorExtenso(CARTOON_TRACTION_UPDATED_ISO, 'pt-BR')}` : `Updated: ${dataPorExtenso(CARTOON_TRACTION_UPDATED_ISO)}`,
     faqs: (pt ? [
       { q: 'Quais idiomas estão disponíveis?', a: 'Português do Brasil, inglês e espanhol, com narração e legendas no idioma escolhido.' },
       { q: 'Quais personagens posso escolher?', a: `${KIDS_CHARACTERS.map(ch => ch.name).join(', ')} — personagens próprios da Kineo.` },
@@ -216,7 +217,7 @@ export function KidsCartoonPage({ lang }: { lang: KidsLang }) {
               {pt ? 'Revise a história antes de usar os créditos do plano.' : 'Review the story before using paid Cartoon credits.'}{' '}
               {KIDS_CARTOON_DURATIONS.map(d => kidsDurationChip(lang, d, creditCostForDuration('cinematic_ai', true, d, regraDeQuemChega(Date.now())))).join(' · ')}
             </p>
-            <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}</p>
+            <p className="kug-reviewed">{c.reviewed} {PAGINAS_KIDS_REVIEWED_ISO}{creditosDesde(PAGINAS_KIDS_REVIEWED_ISO, pt ? 'pt' : 'iso')}</p>
           </div>
           <figure className="kug-media" style={{ margin: 0 }}>
             <span className="k3c-kids-art" aria-hidden="true" />

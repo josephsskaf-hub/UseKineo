@@ -5,12 +5,12 @@ import Footer from '@/components/Footer'
 import { PaginaClaraTopo } from '@/components/seo/PaginaClara'
 import { PAGINA_CLARA_CLASSE } from '@/lib/seo/paginasIaClaras2110'
 import PhotoToVideoHeroCta, { PhotoToVideoActionLink } from './PhotoToVideoHeroCta'
+import { dataDoPreco, dataPorExtenso } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import {
   PHOTO_TO_VIDEO_ANIMATE_ENGINE,
   PHOTO_TO_VIDEO_FIRST_SENTENCE,
   PHOTO_TO_VIDEO_PAGE_LIVE,
   PHOTO_TO_VIDEO_PATH,
-  PHOTO_TO_VIDEO_REVIEWED_HUMAN,
   PHOTO_TO_VIDEO_REVIEWED_ISO,
   PHOTO_TO_VIDEO_STEPS,
   photoToVideoComparisonRows,
@@ -111,7 +111,7 @@ export default function AiPhotoToVideoPage() {
     applicationCategory: 'MultimediaApplication',
     operatingSystem: 'Web',
     url: CANONICAL,
-    dateModified: PHOTO_TO_VIDEO_REVIEWED_ISO,
+    dateModified: dataDoPreco(PHOTO_TO_VIDEO_REVIEWED_ISO),
     description: PHOTO_TO_VIDEO_FIRST_SENTENCE,
   }
 
@@ -136,7 +136,7 @@ export default function AiPhotoToVideoPage() {
             {PHOTO_TO_VIDEO_FIRST_SENTENCE}
           </p>
           <p className="ptv-reviewed">
-            Updated <time dateTime={PHOTO_TO_VIDEO_REVIEWED_ISO}>{PHOTO_TO_VIDEO_REVIEWED_HUMAN}</time> · Powered by{' '}
+            Updated <time dateTime={dataDoPreco(PHOTO_TO_VIDEO_REVIEWED_ISO)}>{dataPorExtenso(dataDoPreco(PHOTO_TO_VIDEO_REVIEWED_ISO))}</time> · Powered by{' '}
             {PHOTO_TO_VIDEO_ANIMATE_ENGINE}
           </p>
           <PhotoToVideoHeroCta summary={summary} />

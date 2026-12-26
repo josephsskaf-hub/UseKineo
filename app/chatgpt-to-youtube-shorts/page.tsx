@@ -32,7 +32,7 @@ import OrganicCtaLink from '@/components/OrganicCtaLink'
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 import { CREATION_HANDOFF_PROMPT_MAX_CHARS } from '@/lib/creationHandoff'
 import { activeFreeFirstFilmOfferSentence, TRIAL_FREE_FILM_SECONDS, swapFreeTierCopy as ft, FREE_FILM_LABEL } from '@/lib/freeTierOffer'
-import { getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditosDesde, dataDoPreco, getFreeTierOffer } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { ASPECTS } from '@/lib/aspect'
 import { DEFAULT_LANGUAGE, DURATIONS, ENGINE_LABELS, HANDOFF_ENGINES, SCRIPT_MAX_CHARS, TOPIC_MAX_CHARS } from '@/lib/gptHandoff'
 import { DURATION_FOLLOWS_SCRIPT_CEILING_SECONDS } from '@/lib/durationFollowsScript'
@@ -344,7 +344,7 @@ export default function ChatGptToYouTubeShortsPage() {
     headline: 'ChatGPT to YouTube Shorts',
     description: metadata.description,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: `${BASE}/chatgpt-to-youtube-shorts`,
     author: {
       '@type': 'Organization',
@@ -412,7 +412,7 @@ export default function ChatGptToYouTubeShortsPage() {
             padding: '6px 12px',
           }}
         >
-          {heroV2 ? `ChatGPT Script → 9:16 Short — updated ${UPDATED}` : `Workflow guide — updated ${UPDATED}`}
+          {heroV2 ? `ChatGPT Script → 9:16 Short — updated ${UPDATED}` : `Workflow guide — updated ${UPDATED}`}{creditosDesde(DATE_MODIFIED)}
         </span>
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.9rem)', fontWeight: 900, lineHeight: 1.1, margin: '18px 0 0' }}>
           ChatGPT to YouTube Shorts

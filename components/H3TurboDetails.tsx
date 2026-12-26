@@ -1,5 +1,5 @@
 import { standardFilm15Offer } from '@/lib/cinematic/standardFilmOffer0212'
-import { creditCostForDuration, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
+import { creditCostForDuration, dataDoPreco, dataPorExtenso, TIER_CREDITS } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
 import { H3_TURBO_PAGE_UPDATED } from '@/lib/growth/h3TurboPage'
 import { H3_TURBO_LOCALIZED_UPDATED } from '@/lib/growth/h3TurboLocalized'
@@ -25,8 +25,8 @@ const TEXT = {
 // KINEO-CITACOES-FLUXO-D02 — tabela citável "custo por filme, plano a plano" (a mesma leitura da página do Kling 4.0), só na página
 // inglesa do motor (/ai-video-generator/seedance, a chamada sem props). Tudo sai do código: TIER_PRICES/TIER_CREDITS (o que cobra) e
 // creditCostForDuration (a régua do motor). Nada digitado. A data é a desta tabela; a da página segue em H3_TURBO_PAGE_UPDATED.
-const PLAN_TABLE_UPDATED_ISO = '2026-11-14'
-const PLAN_TABLE_UPDATED = 'November 14, 2026'
+const PLAN_TABLE_UPDATED_ISO = dataDoPreco('2026-11-14')
+const PLAN_TABLE_UPDATED = dataPorExtenso(PLAN_TABLE_UPDATED_ISO)
 const PLAN_TABLE_SECONDS = [15, 35, 60, 90] as const
 const PLAN_TABLE_PLANS = [['starter', 'Starter'], ['basic', 'Creator'], ['pro', 'Studio']] as const
 const filmCredits = (seconds: number) => creditCostForDuration('cinematic_ai', true, seconds)
@@ -71,7 +71,7 @@ export default function H3TurboDetails({ language = 'en', reviewedOn, heading, d
     de: 'Kostenpflichtiger Standardfilm, 9:16, ohne Starfoto',
   }[language]
   const muted = dark || language !== 'en' ? '#a1a1a6' : '#5A5F67'
-  const updated = reviewedOn ?? (language === 'en' ? H3_TURBO_PAGE_UPDATED : H3_TURBO_LOCALIZED_UPDATED)
+  const updated = dataDoPreco(reviewedOn ?? (language === 'en' ? H3_TURBO_PAGE_UPDATED : H3_TURBO_LOCALIZED_UPDATED))
   const date = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : language, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${updated}T12:00:00Z`))
   const paginaDoMotor = language === 'en' && !reviewedOn && !heading && !dark // KINEO-CITACOES-FLUXO-D02
   return (<>

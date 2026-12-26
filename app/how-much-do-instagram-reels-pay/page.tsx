@@ -37,6 +37,7 @@ import ChatgptCitaAnswer0712 from '@/components/seo/ChatgptCitaAnswer0712'
 
 import type { Metadata } from 'next'
 import OrganicCtaLink from '@/components/OrganicCtaLink'
+import { creditosDesde, dataDoPreco } from '@/lib/credits/vitrine2701' // KINEO-CREDITO-VITRINE-2612
 // O MESMO componente da home e da página irmã, nunca uma cópia.
 import TopicGeneratorForm from '@/app/youtube-shorts-from-topic/TopicGeneratorForm'
 
@@ -296,7 +297,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
     description: metadata.description,
     abstract: SHORT_ANSWER,
     datePublished: DATE_PUBLISHED,
-    dateModified: DATE_MODIFIED,
+    dateModified: dataDoPreco(DATE_MODIFIED),
     mainEntityOfPage: CANONICAL_URL,
     author: {
       '@type': 'Organization',
@@ -403,7 +404,7 @@ export default function HowMuchDoInstagramReelsPayPage() {
             margin: '0 0 12px',
           }}
         >
-          Creator earnings guide · Updated {UPDATED}
+          Creator earnings guide · Updated {UPDATED}{creditosDesde(DATE_MODIFIED)}
         </p>
         {topoV2 ? null : <h1 style={{ fontSize: '2.2rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 16px' }}>{H1}</h1>}
         <section aria-labelledby="reels-view-payout" style={{ lineHeight: 1.6, marginBottom: 20 }}>
