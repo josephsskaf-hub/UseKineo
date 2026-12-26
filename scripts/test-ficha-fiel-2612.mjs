@@ -113,6 +113,7 @@ async function leitura(f = {}) {
     assert.equal(P.fotoFiel2612('Character reference sheet: Vera. No people', [V]), 'Character reference sheet: Vera. No people')
     const l = (x) => P.blocoFiel2612('Film.\n0-5 s (shot 1, hard cut): ' + x, [V]).split('): ')[1]
     assert.equal(l('Vera reads. , No people, no human figures and no faces anywhere in this shot. Identity: Vera, old text; and more. no readable text. Mouth closed, no speaking.'), 'Vera reads. Identity: Vera, as the request describes: a woman with a grey bun. no readable text. Mouth closed, no speaking.')
+    assert.equal(l('Characters in this shot: Vera, a woman in a coat — clearly visible in frame. Vera reads. no readable text.'), 'Characters in this shot: Vera, a woman in a coat — clearly visible in frame. Vera reads. no readable text.', 'uma ficha só')
     assert.equal(l('A steel door, the shadow of two feet outside. Identity: Vera, old text. no readable text. Mouth closed, no speaking.'), 'A steel door, the shadow of two feet outside. no readable text.')
     assert.equal(l('Her hands turn a key. Identity: Vera, old text. no readable text.'), 'Her hands turn a key. Identity: Vera, as the request describes: a woman with a grey bun. no readable text.') }
   // o pedido da foto passou do teto: sai a ficha que ele repete embaixo; a época fica, e o corte nunca cai no meio da palavra
