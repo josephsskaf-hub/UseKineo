@@ -29,6 +29,7 @@
 // da OpenAI (docs/MIGRACAO-MODELOS-OPENAI-2026-10-14.md, gpt-4o-mini sai em 14/01/2027) troca os dois juízes num lugar só.
 // Este módulo só importa a constante do modelo; o resto é puro (o guardião scripts/test-juiz-still-1410.mjs o executa em sandbox).
 import { JUIZ_STILL_MODELO } from '@/lib/hollywood/juizStill'
+import { modeloDaLeitura2612, pedidoDaLeitura2612, PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'
 
 export const MARCA_CRITICO_STILL = 'KINEO-JUIZ-STILL-1410'
 export const STILL_CRITIC_VERSAO = 'still_critic_v1'
@@ -266,12 +267,12 @@ export type ChamadaDoCritico = {
 }
 
 /** Custo: pelo `usage` quando veio; senão estimado (imagens × 2.833 + texto/4 de entrada, ~60 de saída). */
-export function custoDoCriticoUsd(usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | null | undefined, imagens: number, caracteres: number): number {
+export function custoDoCriticoUsd(usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | null | undefined, imagens: number, caracteres: number, preco?: { entrada: number; saida: number }): number {
   const entrada = Number(usage?.prompt_tokens)
   const saida = Number(usage?.completion_tokens)
   const e = Number.isFinite(entrada) && entrada > 0 ? entrada : imagens * STILL_CRITIC_TOKENS_POR_IMAGEM + Math.ceil(caracteres / 4)
   const s = Number.isFinite(saida) && saida > 0 ? saida : 60
-  return arred(e * STILL_CRITIC_USD_POR_TOKEN_ENTRADA + s * STILL_CRITIC_USD_POR_TOKEN_SAIDA)
+  return arred(e * (preco?.entrada ?? STILL_CRITIC_USD_POR_TOKEN_ENTRADA) + s * (preco?.saida ?? STILL_CRITIC_USD_POR_TOKEN_SAIDA))
 }
 
 // ═══ KINEO-CRITICO-OBSERVA-0911 [TRAVA 8.2 — "vai no crítico" do fundador 09/11] — o modelo OBSERVA, o código DECIDE ═══
@@ -378,7 +379,7 @@ export function lerObservacaoDoCritico(raw: string, ctx: ContextoCritico0311): R
 export async function chamarCritico(
   e: EntradaCritico,
   url: string,
-  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number },
+  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number; /** LEITURAS-DE-JANEIRO-2612 — só a sonda da casa */ medir?: unknown },
 ): Promise<ChamadaDoCritico> {
   const agora = opts.agora ?? (() => Date.now())
   const t0 = agora()
@@ -387,7 +388,7 @@ export async function chamarCritico(
   const base: ChamadaDoCritico = { veredito: 'ERRO', problemas: [], motivo: '', nota: null, custoUsd: 0, ms: 0, erro: null }
   const key = opts.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { ...base, erro: 'sem_chave', ms: agora() - t0 }
-  const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs))
+  const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs)), preco2612 = PRECO_DE_JANEIRO_2612[modeloDaLeitura2612('critico', STILL_CRITIC_MODELO, opts.medir)]
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
@@ -396,11 +397,11 @@ export async function chamarCritico(
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120, response_format: { type: 'json_object' }, messages }), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
+      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120, response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120
     })
     if (!res.ok) return { ...base, erro: `http_${res.status}`, ms: agora() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
-    const custoUsd = custoDoCriticoUsd(data.usage, imagens, caracteres)
+    const custoUsd = custoDoCriticoUsd(data.usage, imagens, caracteres, preco2612)
     const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — "identity" só conta com a folha; era: lerRespostaDoCritico(conteúdo)
     if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e))) // KINEO-JUIZ-PERGUNTAS-0311 — "era"/"person"/"style" só contam quando o prompt da cena os pediu
     if (!r) return { ...base, erro: 'resposta_ilegivel', custoUsd, ms: agora() - t0 }
@@ -408,7 +409,7 @@ export async function chamarCritico(
   } catch (err) {
     const nome = err instanceof Error ? err.name : ''
     // abortada pelo teto: a entrada pode ter sido cobrada — conta a estimativa (custo nunca subestimado)
-    if (nome === 'AbortError' || nome === 'TimeoutError' || ctrl.signal.aborted) return { ...base, erro: `timeout_${timeoutMs}ms`, custoUsd: custoDoCriticoUsd(null, imagens, caracteres), ms: agora() - t0 }
+    if (nome === 'AbortError' || nome === 'TimeoutError' || ctrl.signal.aborted) return { ...base, erro: `timeout_${timeoutMs}ms`, custoUsd: custoDoCriticoUsd(null, imagens, caracteres, preco2612), ms: agora() - t0 }
     return { ...base, erro: `fetch_${limpa(err instanceof Error ? err.message : String(err)).slice(0, 80)}`, ms: agora() - t0 }
   } finally {
     clearTimeout(timer)
@@ -674,7 +675,7 @@ export async function criticarStill(e: EntradaCritico, d: DepsCritico): Promise<
     ...decisaoFinalStill('PULADO', null),
     versao: STILL_CRITIC_VERSAO, modo: filme.modo, cena: e.indice + 1, veredito: 'PULADO', problemas: [], motivo: '', nota: null,
     regeraria: false, regerou: false, regeracao_ok: null, instrucao: null, veredito_regerada: null, problemas_regerada: null, nota_regerada: null,
-    escolhida: 'original', custo_usd: 0, ms: 0, chamadas: 0, modelo: STILL_CRITIC_MODELO, erro: null, pulado_por: null,
+    escolhida: 'original', custo_usd: 0, ms: 0, chamadas: 0, modelo: modeloDaLeitura2612('critico', STILL_CRITIC_MODELO), erro: null, pulado_por: null,
     url_original: e.url, url_final: e.url,
     regeracoes: 0, custo_regeracoes_usd: 0, tentativas: [], notas: [], escolhida_tentativa: 0, // KINEO-JUIZ-REFAZ-2810
   }
