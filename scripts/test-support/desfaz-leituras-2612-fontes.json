@@ -1,0 +1,43 @@
+{
+ "file": "lib/cinematic/criticoStill.ts",
+ "beforeSha256": "23fa35b82708892e6f879447daf71526900c32042753e4675add1834305d54db",
+ "afterSha256": "343335b5525f80ed3afee5b154941558ad940561e73393bd9f4c66f3793f9fa7",
+ "hunks": [
+  {
+   "after": "import { modeloDaLeitura2612, pedidoDaLeitura2612, PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'\n",
+   "before": ""
+  },
+  {
+   "after": "export function custoDoCriticoUsd(usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | null | undefined, imagens: number, caracteres: number, preco?: { entrada: number; saida: number }): number {\n",
+   "before": "export function custoDoCriticoUsd(usage: { prompt_tokens?: unknown; completion_tokens?: unknown } | null | undefined, imagens: number, caracteres: number): number {\n"
+  },
+  {
+   "after": "  return arred(e * (preco?.entrada ?? STILL_CRITIC_USD_POR_TOKEN_ENTRADA) + s * (preco?.saida ?? STILL_CRITIC_USD_POR_TOKEN_SAIDA))\n",
+   "before": "  return arred(e * STILL_CRITIC_USD_POR_TOKEN_ENTRADA + s * STILL_CRITIC_USD_POR_TOKEN_SAIDA)\n"
+  },
+  {
+   "after": "  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number; /** LEITURAS-DE-JANEIRO-2612 — só a sonda da casa */ medir?: unknown },\n",
+   "before": "  opts: { timeoutMs: number; fetchImpl?: typeof fetch; apiKey?: string; agora?: () => number },\n"
+  },
+  {
+   "after": "  const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs)), preco2612 = PRECO_DE_JANEIRO_2612[modeloDaLeitura2612('critico', STILL_CRITIC_MODELO, opts.medir)]\n",
+   "before": "  const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs))\n"
+  },
+  {
+   "after": "      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120, response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n",
+   "before": "      body: JSON.stringify({ model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120, response_format: { type: 'json_object' }, messages }), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n"
+  },
+  {
+   "after": "    const custoUsd = custoDoCriticoUsd(data.usage, imagens, caracteres, preco2612)\n",
+   "before": "    const custoUsd = custoDoCriticoUsd(data.usage, imagens, caracteres)\n"
+  },
+  {
+   "after": "    if (nome === 'AbortError' || nome === 'TimeoutError' || ctrl.signal.aborted) return { ...base, erro: `timeout_${timeoutMs}ms`, custoUsd: custoDoCriticoUsd(null, imagens, caracteres, preco2612), ms: agora() - t0 }\n",
+   "before": "    if (nome === 'AbortError' || nome === 'TimeoutError' || ctrl.signal.aborted) return { ...base, erro: `timeout_${timeoutMs}ms`, custoUsd: custoDoCriticoUsd(null, imagens, caracteres), ms: agora() - t0 }\n"
+  },
+  {
+   "after": "    escolhida: 'original', custo_usd: 0, ms: 0, chamadas: 0, modelo: modeloDaLeitura2612('critico', STILL_CRITIC_MODELO), erro: null, pulado_por: null,\n",
+   "before": "    escolhida: 'original', custo_usd: 0, ms: 0, chamadas: 0, modelo: STILL_CRITIC_MODELO, erro: null, pulado_por: null,\n"
+  }
+ ]
+}
