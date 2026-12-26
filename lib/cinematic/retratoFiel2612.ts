@@ -38,6 +38,12 @@ const temRoupa = (t: string) => ROUPA.test(t), temCabelo = (t: string) => CABELO
 /** A frase até onde ela ainda descreve: para no verbo da cena e na oração seguinte, sem deixar ligação solta no fim. */
 const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '')).replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
 const semArtigo = (t: string) => t.replace(new RegExp('^' + ARTIGO + '\\s+', 'iu'), '')
+/** O trecho aberto por "with" ou "wearing", inteiro, se ele fala mesmo de corpo, cabelo ou roupa. null = não fala. */
+export function descricaoInteira2612(trecho: string, modo: ModoFichaFiel2612 = FICHA_FIEL_2612): string | null {
+  if (modo !== 'public') return null
+  const d = soDescricao(trecho)
+  return d.split(' ').length >= 2 && (temRoupa(d) || temCabelo(d) || CORPO.test(d)) ? d : null
+}
 /** Os pedaços entre vírgulas, enquanto ainda descrevem a pessoa. O primeiro que não descreve fecha. */
 function pedacosQueDescrevem(t: string, primeiroSolto: boolean): string[] {
   const saida: string[] = []

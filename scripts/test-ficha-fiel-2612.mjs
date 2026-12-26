@@ -71,6 +71,24 @@ async function historia(h, source) {
   return [...new Set(e)]
 }
 if (process.env.SO_LISTA) { let n = 0; for (const h of HISTORIAS) { const e = await historia(h).catch((x) => [x.message]); n += e.length; console.log(`${e.length ? 'XX' : 'ok'} ${h.id}`); for (const x of e) console.log('    ' + x) } console.log(n, 'contradições'); process.exit(0) }
+// o filme grátis de 15 s: o plano nasce num texto curto (512 letras). A ficha inteira não pode comer a ação, e a foto de abertura e as cenas têm de dizer a MESMA pessoa.
+const CURTAS = [
+  { id: '15 s, só o pedido nomeia', nome: 'Ruth', falas: ['Every night, Ruth leaves a loaf of bread outside her door.', 'One morning, she finds an old iron key inside the empty basket.', 'The key opens a hidden pantry full of rare spices behind the oven.'], ideia: 'A mystery in 1962. Ruth is a tall woman with short silver hair and a small scar on her chin, 58 years old. She wears a mustard raincoat with torn pockets and heavy rubber boots.', escrito: ['a tall woman with short silver hair and a small scar on her chin', '58 years old', 'a mustard raincoat with torn pockets and heavy rubber boots', 'true to 1962'],
+    planos: [['Wide shot. Ruth crouches at her doorstep and sets a loaf into a basket under moonlight.', true], ['Close-up. An old iron key lies in an empty wicker basket at sunrise.', false], ['Medium shot. Ruth turns the key and a hidden pantry full of spice jars opens behind the oven.', true]] },
+  { id: '15 s, o leitor também leu', nome: 'Omar', papel: 'baker', falas: ['Omar, a baker, hears a knock at three in the morning.', 'He opens the door, and the street is covered in fresh flour.', 'One line of footprints leads back to his own oven, still warm.'], ideia: 'Omar is a heavyset man with a black beard and tired green eyes, 41 years old. He wears a striped blue apron with two deep pockets over a gray wool sweater.', escrito: ['a heavyset man with a black beard and tired green eyes', '41 years old', 'a striped blue apron with two deep pockets over a gray wool sweater'],
+    planos: [['Medium shot. Omar lifts his head from a wooden table and looks at the bakery door in the dark.', true], ['Wide shot. Omar stands in the open doorway while white flour covers the whole empty street.', true], ['Low angle. A line of white footprints crosses the floor and stops at a glowing brick oven.', false]] },
+]
+async function curta(h, source) {
+  const e = [], r = await pedirFilme({ email: 'a@example.org', source, script: h.falas.map((f, i) => ['HOOK', 'MICRO REWARD 1', 'PAYOFF'][i] + ': [Pexels: ' + h.planos[i][0].replace(/^[^.]*\. /, '').replace(/\.$/, '').slice(0, 70) + '] ' + f).join('\n\n'), idea: h.ideia, folha: { medium: 'photo_or_realistic_render', characters: 1, traits: [] }, corpo: { duration: 15, voice_mode: 'narrator', dialogue_or_ask: undefined, dialogue_idea: undefined },
+    iaAntes: (t) => (/return its CAST/.test(t) ? JSON.stringify({ protagonist: { name: h.nome, role_text: h.papel ?? null, role_en: h.papel ?? null, kind: 'human', species: h.papel ?? 'human', species_en: h.papel ?? 'human', appearance_from_text: '', appearance_en: '', gender_if_stated: null, age_text: null, on_screen: true }, supporting: [], places_and_orgs: [] }) : /You are a cinematographer/.test(t) ? JSON.stringify({ descriptions: h.planos.map((p) => p[0]) }) : /continuity supervisor/.test(t) ? '{"scenes":[]}' : /inspect ONE still/.test(t) ? JSON.stringify({ seen: 'x', medium: 'photo', people_visible: 1, subject_kind_ok: true }) : null) })
+  assert.equal(r.status, 200, h.id)
+  const video = r.envios.filter((x) => /google\/gemini-omni/.test(x)).map((x) => JSON.parse(x.slice(x.indexOf('{'))).prompt), linhas = video.join('\n').split('\n').filter((l) => /\(shot \d+, hard cut\)/.test(l))
+  assert.equal(linhas.length, 3, h.id + ': três planos')
+  linhas.forEach((l, i) => { const [acao, dentro] = h.planos[i], f = [...l.matchAll(FICHA)].map((m) => m[1]); if (!l.includes(acao.replace(/\.$/, '').replace(/^[^.]*\. /, ''))) e.push(h.id + ' · plano ' + (i + 1) + ' perdeu a ação: ' + l.slice(0, 260)); if (f.length !== (dentro ? 1 : 0)) e.push(h.id + ' · plano ' + (i + 1) + ': ' + f.length + ' ficha(s)'); if (dentro) for (const p of h.escrito) if (!l.includes(p)) e.push(h.id + ' · plano ' + (i + 1) + ': falta "' + p + '"'); if (!dentro && /Mouth closed|Keep the face/.test(l)) e.push(h.id + ' · plano ' + (i + 1) + ' sem gente pede uma pessoa') })
+  for (const x of r.envios.filter((y) => /fal-ai\/(?:flux|nano)/.test(y))) { const f = JSON.parse(x.slice(x.indexOf('{'))).prompt, i = h.planos.findIndex((p) => f.includes(p[0].replace(/\.$/, ''))); if (/reference sheet/i.test(f) || (i >= 0 && h.planos[i][1])) for (const p of h.escrito) if (!f.includes(p)) e.push(h.id + ' · a foto não diz "' + p + '"') }
+  return [...new Set(e)]
+}
+if (process.env.SO_CURTA) { for (const h of CURTAS) console.log(h.id, await curta(h)); process.exit(0) }
 // as frases que o leitor tem de ler inteiras, e as que não são da pessoa
 async function leitura(f = {}) {
   const L = createOfflineLoader({ source: (r, t) => f[r] ?? t }), { retratosEscritos2612: ler, fraseDoRetrato2612: frase, fichaFiel2612: fiel, RETRATO_MAX_LETRAS_2612: teto } = L('@/' + RETRATO), P = L('@/' + PLANO)
@@ -107,20 +125,23 @@ async function leitura(f = {}) {
 }
 await leitura()
 for (const h of HISTORIAS) assert.deepEqual(await historia(h), [], h.id)
+for (const h of CURTAS) assert.deepEqual(await curta(h), [], h.id)
 const muda = (x, de, para) => { const t = lf(x); assert.equal(t.split(de).length, 2, 'contraprova sem alvo único: ' + de.slice(0, 80)); return { [x]: t.replace(de, () => para) } }
 // [defeito, histórias que o pegam] — sem história, é o leitor que pega
 const MUTANTES = [
   [muda(RETRATO, "FICHA_FIEL_2612: ModoFichaFiel2612 = 'public'", "FICHA_FIEL_2612: ModoFichaFiel2612 = 'off'"), ['ano, roupa e cabelo']], [muda(RETRATO, 'if (tem.roupa && tem.cabelo) return', 'if (false) return'), ['ano, roupa e cabelo']],
   [muda(RETRATO, "if (p.startsWith(MARCA_EPOCA)) return []", ''), ['ano, roupa e cabelo']], [muda(RETRATO, "(r.corpo || (f.genero ?? generoEscrito(antes)) === 'woman' || sozinho === false)", 'false'), ['duas pessoas']],
   [muda(RETRATO, 'if (g && gp && g !== gp) continue', ''), null],
-  [muda(PLANO, "t = t.replace(SEM_GENTE, '')", 't = t'), null], [muda(PLANO, "else t = t.replace(BOCA, '')", "else t = t.replace(/@@/u, '')"), ['criança']], [muda(PLANO, "fala.replace(POSSESSIVO, 'the ')", 'fala'), ['criança']],
+  [muda(PLANO, "t = t.replace(SEM_GENTE, '')", 't = t'), null], [muda(PLANO, "t.replace(COM_A_FOTO, '').replace(BOCA, '')", 't'), ['criança']], [muda(PLANO, "fala.replace(POSSESSIVO, 'the ')", 'fala'), ['criança']],
   [muda(ROTA, 'b.prompt_completo = planoNoMotor2612({ prompt: b.prompt_completo }).prompt', 'void 0'), ['criança']], [muda(ROTA, "const limpo2612 = papelVisual2411?.(texto, Infinity) ?? texto, limpo = typeof fotoFiel2612 === 'function' ? fotoFiel2612(limpo2612, elencoDoPlano2612()) : limpo2612", 'const limpo = papelVisual2411?.(texto, Infinity) ?? texto'), ['quarto vazio', 'nada descrito', 'idoso', 'ano e só o cabelo']], [muda('lib/cinematic/folhaDePersonagem.ts', 'const cena = cenaQueCabe2612(limpa(scenePrompt), fichas, PROMPT_MAX - 700)', 'const cena = limpa(scenePrompt).slice(0, PROMPT_MAX - 700)'), null], [muda(PLANO, "if (a.foto) t = t.replace(NINGUEM_ALI, '')", ''), null],
+  [muda(ROTA, 'planoCurtoDaCena2612(comFichaCurta2612(cena, fichasDoPlanoCurto2612.ler()), ...resto)', 'planoCurtoDaCena2612(cena, ...resto)'), ['15 s, só o pedido nomeia', '15 s, o leitor também leu']], [muda(ROTA, 'simples0212.entrada = planoNoMotor2612(simples0212.entrada)', 'void 0'), ['15 s, só o pedido nomeia']],
+  [muda(ROTA, 'entrada2511 = planoNoMotor2612(entrada2511)', 'void 0'), ['15 s, o leitor também leu']], [muda(ROTA, 'soNoTexto2612.push(...elencoFiel2612(', '[].push(...elencoFiel2612('), ['15 s, só o pedido nomeia', 'duas pessoas']],
 ]
 const parte = Number(process.env.PARTE ?? 0), partes = Number(process.env.PARTES ?? 1), vivos = []
 for (const [i, [m, quais]] of MUTANTES.entries()) {
   if (i % partes !== parte) continue
   const source = (r, t) => (m[r] ? m[r] : t.replace(/\r\n/g, '\n')); let caiu = false
-  if (quais) { for (const id of quais) if ((await historia(HISTORIAS.find((h) => h.id === id), source)).length) caiu = true } else try { await leitura(m) } catch (e) { caiu = e.code === 'ERR_ASSERTION' }
+  if (quais) { for (const id of quais) { const c = CURTAS.find((h) => h.id === id); if ((c ? await curta(c, source) : await historia(HISTORIAS.find((h) => h.id === id), source)).length) { caiu = true; break } } } else try { await leitura(m) } catch (e) { caiu = e.code === 'ERR_ASSERTION' }
   if (!caiu) vivos.push(i + 1)
 }
 assert.deepEqual(vivos, [], 'contraprovas que sobreviveram')
