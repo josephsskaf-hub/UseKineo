@@ -18,6 +18,7 @@ import { DIALOGO_CLASSIFICADO_EVENTO_2512 } from '@/lib/cinematic/quemFala2512' 
 import { reguaDoDialogo2511, recusadosParaACasa2511, escreverDialogo2511, lerVoiceMode, prazoDoDialogo2511, DIALOGO_ESCRITO_EVENTO, ROTEIRO_ESCRITO_EVENTO } from '@/lib/cinematic/escritorDeDialogo2511' // KINEO-ESCRITOR-DE-DIALOGO-2511
 import { writeServerEvent } from '@/lib/serverEvents'
 import { encurtarParaCaber, palavrasPedidas } from '@/lib/create/encurtarParaCaber' // FALA-GRATIS-ANTES-2312
+import { letrasDaFala2512 } from '@/lib/create/vozDeVerdade2512'
 import { buildRefusalEvent } from '@/lib/stageRefusal'
 import {
   looksOpenAiQuotaDead,
@@ -54,6 +55,7 @@ import { faixaDoKling4ParaOPedido, instrucaoDoKling4NoEscritor, palavrasNoPortao
 import { coladoVaiNaFaixaDoKling4, instrucaoDoColadoNoKling4, pedidoDeAparaDoKling4, aparaDoKling4Serve } from '@/lib/kling4TrialScript' // KINEO-K4-FAIXA-TETO-0511 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — texto colado que o escritor condensa entra na faixa; acima do teto, uma apara
 import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação
 import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto
+import { resolveNarrationLanguage } from '@/lib/textLanguage' // VOZ-DE-VERDADE-2512
 import { ROTEIRO_NOSSO_EVENTO_2212, impressaoDoRoteiro2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
@@ -416,9 +418,13 @@ export async function POST(req: NextRequest) {
     // FALA-GRATIS-ANTES-2312 — "Shorten it for me": a pessoa pediu a própria fala mais curta e vai ler antes de filmar. Não passa pelo escritor, não cobra.
     const caber2312 = palavrasPedidas(body.shorten_to_words)
     if (caber2312 !== null) {
-      const curta = await encurtarParaCaber({ texto: topic, palavras: caber2312, language })
-      await writeServerEvent({ name: 'free_speech_shortened', userId: user.id, path: '/api/generate-script', metadata: { ok: curta !== null, language, words_asked: caber2312, words_before: scriptWordCount(topic), words_after: curta ? scriptWordCount(curta) : null, ms: Date.now() - inicioDaRota } }).catch(() => false)
-      return curta ? NextResponse.json({ script: curta }) : NextResponse.json({ error: 'We could not shorten this text.', reason: 'could_not_shorten', retryable: false }, { status: 422 })
+      const lingua2512 = resolveNarrationLanguage(language, topic).language // a mesma conta da rota do filme: sem escolha, o texto decide
+      const curta = await encurtarParaCaber({ texto: topic, palavras: caber2312, language: lingua2512 })
+      // Reescrita = palavras nossas: ganha a prova do nosso roteiro, e a rota do filme o ajusta em vez de recusar. As palavras da pessoa nunca ganham.
+      const sha2512 = curta?.como === 'reescrita' ? impressaoDoRoteiro2212(curta.texto) : null
+      if (sha2512) await writeServerEvent({ name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: { sha256: sha2512 } }).catch(() => false)
+      await writeServerEvent({ name: 'free_speech_shortened', userId: user.id, path: '/api/generate-script', metadata: { ok: curta !== null, how: curta?.como ?? null, language: lingua2512, words_asked: caber2312, words_before: scriptWordCount(topic), words_after: curta ? scriptWordCount(curta.texto) : null, letters_before: letrasDaFala2512(topic), letters_after: curta ? letrasDaFala2512(curta.texto) : null, ms: Date.now() - inicioDaRota } }).catch(() => false)
+      return curta ? NextResponse.json({ script: curta.texto, rewritten: curta.como === 'reescrita' }) : NextResponse.json({ error: 'We could not shorten this text.', reason: 'could_not_shorten', retryable: false }, { status: 422 })
     }
     const regua = reguaSemMotorLonga(body.engine, isShortFilmTarget(alvoSegundos), language) ?? writerRateFor(motorDoEscritor(body.engine, isShortFilmTarget(alvoSegundos)), topic, language) // KINEO-REGUA-35-60-90-1410 — sem motor a 35/60/90 s: a voz real do motor padrão (Seedance 1.5, persona mais rápida × 0,95), não a histórica (81/132/197 palavras); com motor ou a 15 s, como antes (o conserto do 15 s de 15/10)
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-RITMO-POR-IDIOMA-15S-2026-09-29 — a língua entra na régua do escritor

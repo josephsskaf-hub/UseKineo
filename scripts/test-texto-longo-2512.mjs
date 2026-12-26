@@ -1,0 +1,236 @@
+// VOZ-DE-VERDADE-2512 — quem traz o próprio texto longo, em qualquer língua, no filme de 15 s.
+//   A. a régua por letras, contra as falas medidas;
+//   B. a grade: línguas × textos (com e sem rótulos): nenhum pedaço oferecido é recusado pela rota, nada do texto se perde;
+//   C. a grade do "Shorten it for me": sempre sai uma versão que a rota aceita, mesmo com o modelo recusando, errando ou fora do ar;
+//   D. a rota, a folha e o texto guardado;
+//   E. contraprovas. Histórias inventadas aqui. Sem rede e sem voz real.
+import React from 'react'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import ts from 'typescript'
+import { abrir } from './test-support/tela-viva-2312.mjs'
+const require = createRequire(import.meta.url), RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..')
+const jiti = require('jiti')(join(RAIZ, 'scripts', 'x.js'), { alias: { '@': RAIZ }, interopDefault: true, cache: false, requireCache: true })
+const ler = p => readFileSync(join(RAIZ, p), 'utf8').replace(/\r\n/g, '\n'), mod = p => jiti(join(RAIZ, p))
+let ok = 0; const falhas = []
+const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
+const CV = mod('lib/contadorVoz.ts'), DFS = mod('lib/durationFollowsScript.ts'), NF = mod('lib/narrationFit.ts'), TL = mod('lib/textLanguage.ts'), MR = mod('lib/modelRefusal.ts')
+const FG = mod('lib/create/falaDoFilmeGratis.ts'), ENC = mod('lib/kling4TrialEncaixe.ts'), CUSTO = mod('lib/credits/engineCost.ts'), VG = mod('lib/vozGemini2212.ts'), SP = mod('lib/scriptParser.ts')
+
+const HISTORIAS = {
+  en: ['The old baker found a small key inside the morning bread.', 'He tried it on every door of the sleeping village.', 'No lock would turn, and the snow kept falling.', 'Then his granddaughter pointed at the clock tower.', 'Behind the clock there was a tiny blue door.', 'Inside, a thousand letters waited for people who had moved away.', 'He read the first one aloud and it was from his wife.', 'Now every morning he bakes one letter into the bread.'],
+  hu: ['Az öreg pék egy apró kulcsot talált a reggeli kenyérben.', 'Kipróbálta az alvó falu összes ajtaján.', 'Egyetlen zár sem engedett, és egyre csak hullott a hó.', 'Aztán az unokája a toronyórára mutatott.', 'Az óra mögött egy parányi kék ajtó rejtőzött.', 'Odabent ezernyi levél várt az elköltözött emberekre.', 'Felolvasta az elsőt, és a feleségétől érkezett.', 'Azóta minden reggel belesüt egy levelet a kenyérbe.'],
+  fi: ['Vanha leipuri löysi pienen avaimen aamun leivästä.', 'Hän kokeili sitä nukkuvan kylän jokaiseen oveen.', 'Yksikään lukko ei auennut, ja lunta satoi lakkaamatta.', 'Silloin lapsenlapsi osoitti kellotornia.', 'Kellon takana oli pikkuruinen sininen ovi.', 'Sisällä tuhannet kirjeet odottivat poismuuttaneita ihmisiä.', 'Hän luki ensimmäisen ääneen, ja se oli hänen vaimoltaan.', 'Nyt hän leipoo joka aamu yhden kirjeen leivän sisään.'],
+  tr: ['Yaşlı fırıncı sabah ekmeğinin içinde küçük bir anahtar buldu.', 'Uyuyan köyün bütün kapılarında onu denedi.', 'Hiçbir kilit dönmedi ve kar yağmaya devam etti.', 'Sonra torunu saat kulesini gösterdi.', 'Saatin arkasında küçücük mavi bir kapı vardı.', 'İçeride binlerce mektup taşınmış insanları bekliyordu.', 'İlkini yüksek sesle okudu ve mektup karısındandı.', 'Artık her sabah ekmeğin içine bir mektup koyuyor.'],
+  pl: ['Stary piekarz znalazł mały klucz w porannym chlebie.', 'Próbował go w każdych drzwiach śpiącej wioski.', 'Żaden zamek nie ustąpił, a śnieg wciąż padał.', 'Wtedy wnuczka wskazała na wieżę zegarową.', 'Za zegarem były maleńkie niebieskie drzwi.', 'W środku tysiące listów czekały na ludzi, którzy wyjechali.', 'Przeczytał pierwszy na głos i był od jego żony.', 'Teraz każdego ranka zapieka jeden list w chlebie.'],
+  de: ['Der alte Bäcker fand einen kleinen Schlüssel im Morgenbrot.', 'Er probierte ihn an jeder Tür des schlafenden Dorfes.', 'Kein Schloss gab nach, und der Schnee fiel unaufhörlich.', 'Dann zeigte seine Enkelin auf den Glockenturm.', 'Hinter der Turmuhr lag eine winzige blaue Tür.', 'Drinnen warteten tausend Briefe auf weggezogene Menschen.', 'Er las den ersten laut vor, und er war von seiner Frau.', 'Jetzt backt er jeden Morgen einen Brief in das Brot.'],
+  el: ['Ο γέρος φούρναρης βρήκε ένα μικρό κλειδί μέσα στο πρωινό ψωμί.', 'Το δοκίμασε σε κάθε πόρτα του κοιμισμένου χωριού.', 'Καμία κλειδαριά δεν άνοιξε και το χιόνι έπεφτε συνέχεια.', 'Τότε η εγγονή του έδειξε τον πύργο του ρολογιού.', 'Πίσω από το ρολόι υπήρχε μια μικροσκοπική γαλάζια πόρτα.', 'Μέσα χίλια γράμματα περίμεναν ανθρώπους που είχαν φύγει.', 'Διάβασε το πρώτο δυνατά και ήταν από τη γυναίκα του.', 'Τώρα κάθε πρωί ψήνει ένα γράμμα μέσα στο ψωμί.'],
+  cs: ['Starý pekař našel v ranním chlebu malý klíč.', 'Zkoušel ho u všech dveří spící vesnice.', 'Žádný zámek nepovolil a sníh stále padal.', 'Pak jeho vnučka ukázala na hodinovou věž.', 'Za hodinami byly maličké modré dveře.', 'Uvnitř čekaly tisíce dopisů na lidi, kteří odešli.', 'První přečetl nahlas a byl od jeho ženy.', 'Teď každé ráno zapeče do chleba jeden dopis.'],
+  ro: ['Bătrânul brutar a găsit o cheie mică în pâinea de dimineață.', 'A încercat-o la fiecare ușă din satul adormit.', 'Nicio încuietoare nu s-a deschis, iar ninsoarea nu se oprea.', 'Atunci nepoata lui a arătat spre turnul cu ceas.', 'În spatele ceasului era o ușă albastră minusculă.', 'Înăuntru, o mie de scrisori îi așteptau pe cei plecați.', 'A citit-o pe prima cu voce tare și era de la soția lui.', 'Acum coace în fiecare dimineață o scrisoare în pâine.'],
+  es: ['El viejo panadero encontró una llave pequeña dentro del pan de la mañana.', 'La probó en todas las puertas del pueblo dormido.', 'Ninguna cerradura giró y la nieve seguía cayendo.', 'Entonces su nieta señaló la torre del reloj.', 'Detrás del reloj había una diminuta puerta azul.', 'Dentro, mil cartas esperaban a la gente que se había marchado.', 'Leyó la primera en voz alta y era de su esposa.', 'Ahora cada mañana hornea una carta dentro del pan.'],
+  pt: ['O velho padeiro achou uma chave pequena dentro do pão da manhã.', 'Ele a testou em todas as portas da aldeia adormecida.', 'Nenhuma fechadura girou e a neve continuava caindo.', 'Então a neta dele apontou para a torre do relógio.', 'Atrás do relógio havia uma minúscula porta azul.', 'Lá dentro, mil cartas esperavam por gente que tinha partido.', 'Ele leu a primeira em voz alta e era da esposa dele.', 'Agora toda manhã ele assa uma carta dentro do pão.'],
+  fr: ['Le vieux boulanger trouva une petite clé dans le pain du matin.', 'Il l’essaya sur toutes les portes du village endormi.', 'Aucune serrure ne tourna et la neige tombait toujours.', 'Alors sa petite-fille montra la tour de l’horloge.', 'Derrière l’horloge se cachait une minuscule porte bleue.', 'À l’intérieur, mille lettres attendaient des gens partis au loin.', 'Il lut la première à voix haute et elle venait de sa femme.', 'Depuis, chaque matin, il cuit une lettre dans le pain.'],
+  it: ['Il vecchio fornaio trovò una piccola chiave nel pane del mattino.', 'La provò su ogni porta del villaggio addormentato.', 'Nessuna serratura girò e la neve continuava a cadere.', 'Poi sua nipote indicò la torre dell’orologio.', 'Dietro l’orologio c’era una minuscola porta azzurra.', 'Dentro, mille lettere aspettavano le persone andate via.', 'Lesse la prima ad alta voce ed era di sua moglie.', 'Ora ogni mattina cuoce una lettera dentro il pane.'],
+  ru: ['Старый пекарь нашёл маленький ключ в утреннем хлебе.', 'Он пробовал его в каждой двери спящей деревни.', 'Ни один замок не поддался, а снег всё падал.', 'Тогда внучка показала на башню с часами.', 'За часами пряталась крошечная синяя дверь.', 'Внутри тысяча писем ждала уехавших людей.', 'Он прочитал первое вслух, и оно было от его жены.', 'Теперь каждое утро он запекает в хлеб одно письмо.'],
+  bg: ['Старият хлебар намери малък ключ в сутрешния хляб.', 'Опита го на всяка врата в заспалото село.', 'Нито една ключалка не поддаде, а снегът валеше.', 'Тогава внучката му посочи часовниковата кула.', 'Зад часовника имаше мъничка синя врата.', 'Вътре хиляда писма чакаха хората, които бяха заминали.', 'Прочете първото на глас и то беше от жена му.', 'Сега всяка сутрин той изпича по едно писмо в хляба.'],
+  sv: ['Den gamle bagaren hittade en liten nyckel i morgonens bröd.', 'Han provade den i varje dörr i den sovande byn.', 'Inget lås gav efter och snön fortsatte att falla.', 'Då pekade hans barnbarn på klocktornet.', 'Bakom klockan fanns en pytteliten blå dörr.', 'Där inne väntade tusen brev på människor som hade flyttat.', 'Han läste det första högt och det var från hans fru.', 'Nu bakar han varje morgon in ett brev i brödet.'],
+  vi: ['Người thợ bánh già tìm thấy một chiếc chìa khóa nhỏ trong ổ bánh buổi sáng.', 'Ông thử nó trên mọi cánh cửa của ngôi làng đang ngủ.', 'Không ổ khóa nào mở và tuyết vẫn cứ rơi.', 'Rồi cô cháu gái chỉ tay lên tháp đồng hồ.', 'Phía sau đồng hồ có một cánh cửa nhỏ màu xanh.', 'Bên trong, hàng nghìn lá thư chờ những người đã đi xa.', 'Ông đọc to lá đầu tiên và đó là thư của vợ ông.', 'Giờ đây mỗi sáng ông nướng một lá thư vào trong bánh.'],
+  ar: ['وجد الخباز العجوز مفتاحا صغيرا داخل خبز الصباح.', 'جربه على كل باب في القرية النائمة.', 'لم يفتح أي قفل وظل الثلج يتساقط.', 'ثم أشارت حفيدته إلى برج الساعة.', 'خلف الساعة كان هناك باب أزرق صغير جدا.', 'في الداخل كانت ألف رسالة تنتظر الناس الذين رحلوا.', 'قرأ الأولى بصوت عال وكانت من زوجته.', 'والآن يخبز كل صباح رسالة داخل الخبز.'],
+  he: ['האופה הזקן מצא מפתח קטן בתוך לחם הבוקר.', 'הוא ניסה אותו בכל דלת בכפר הישן.', 'שום מנעול לא נפתח והשלג המשיך לרדת.', 'ואז נכדתו הצביעה על מגדל השעון.', 'מאחורי השעון הייתה דלת כחולה זעירה.', 'בפנים חיכו אלף מכתבים לאנשים שעזבו.', 'הוא קרא את הראשון בקול והוא היה מאשתו.', 'עכשיו בכל בוקר הוא אופה מכתב אחד בתוך הלחם.'],
+  hi: ['बूढ़े नानबाई को सुबह की रोटी के अंदर एक छोटी चाबी मिली।', 'उसने उसे सोए हुए गाँव के हर दरवाज़े पर आज़माया।', 'कोई ताला नहीं खुला और बर्फ़ गिरती रही।', 'फिर उसकी पोती ने घंटाघर की ओर इशारा किया।', 'घड़ी के पीछे एक छोटा सा नीला दरवाज़ा था।', 'अंदर हज़ारों चिट्ठियाँ उन लोगों का इंतज़ार कर रही थीं जो चले गए थे।', 'उसने पहली चिट्ठी ज़ोर से पढ़ी और वह उसकी पत्नी की थी।', 'अब वह हर सुबह रोटी के अंदर एक चिट्ठी पकाता है।'],
+  ja: ['年老いたパン職人は、朝のパンの中に小さな鍵を見つけました。', '眠っている村のすべての扉で試しました。', 'どの錠も開かず、雪は降り続けました。', 'すると孫娘が時計塔を指さしました。', '時計の裏には小さな青い扉がありました。', '中では千通の手紙が、去っていった人々を待っていました。', '最初の一通を声に出して読むと、それは妻からでした。', '今では毎朝、パンの中に手紙を一通焼き込みます。'],
+  zh: ['老面包师在早晨的面包里发现了一把小钥匙。', '他在沉睡的村庄里试遍了每一扇门。', '没有一把锁打开，雪一直在下。', '这时孙女指向了钟楼。', '大钟后面有一扇小小的蓝色的门。', '里面有一千封信，等着那些已经离开的人。', '他大声读出第一封，那是妻子写来的。', '如今每天早晨，他都把一封信烤进面包里。'],
+  ko: ['늙은 제빵사는 아침 빵 속에서 작은 열쇠를 발견했습니다.', '그는 잠든 마을의 모든 문에 열쇠를 꽂아 보았습니다.', '어떤 자물쇠도 열리지 않았고 눈은 계속 내렸습니다.', '그때 손녀가 시계탑을 가리켰습니다.', '시계 뒤에는 아주 작은 파란 문이 있었습니다.', '안에는 천 통의 편지가 떠난 사람들을 기다리고 있었습니다.', '첫 번째 편지를 소리 내어 읽으니 아내의 편지였습니다.', '이제 그는 매일 아침 빵 속에 편지 한 통을 굽습니다.'],
+  th: ['คนทำขนมปังชราพบกุญแจดอกเล็กในขนมปังยามเช้า', 'เขาลองไขทุกประตูในหมู่บ้านที่หลับใหล', 'ไม่มีแม่กุญแจใดเปิดออกและหิมะยังคงตกลงมา', 'แล้วหลานสาวก็ชี้ไปที่หอนาฬิกา', 'หลังนาฬิกามีประตูสีฟ้าบานเล็ก', 'ข้างในมีจดหมายนับพันฉบับรอผู้คนที่จากไป', 'เขาอ่านฉบับแรกออกเสียงและมันมาจากภรรยาของเขา', 'ตอนนี้ทุกเช้าเขาอบจดหมายหนึ่งฉบับไว้ในขนมปัง'],
+}
+const LINGUAS = Object.keys(HISTORIAS), semEspaco = l => ['ja', 'zh'].includes(l)
+const junta = (l, frases) => frases.map(f => l === 'th' ? f + '.' : f).join(semEspaco(l) ? '' : ' ')
+/** Curto (umas 4 frases), a história inteira, e um texto de minutos. Cada um liso, com rótulos e com indicação de cena. */
+function textos(l) {
+  const h = HISTORIAS[l], longo = [...h, ...h, ...h, ...h], fala = l === 'th' ? h.map(f => f + '.') : h
+  return [
+    ['4 frases', junta(l, h.slice(0, 4))], ['história', junta(l, h)], ['minutos', junta(l, longo)],
+    ['rótulo', 'Narration: ' + junta(l, h)],
+    ['cenas', fala.map((f, i) => `Visual: a wide shot of the village, take ${i + 1}.\nNarration: ${f}`).join('\n')],
+    ['colchetes', fala.map(f => `[camera: slow push in]\n${f}`).join('\n')],
+    ['linhas', fala.join('\n')],
+  ]
+}
+const limpa = t => CV.narracaoDoContador(t).narration.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim()
+const letras = t => limpa(t).replace(/\s/g, '').length
+
+// A voz como foi medida no banco (22 a 25/12), sem usar a conta do código: a fala mais lenta da língua. Sem medida, a mais lenta de todas naquela escrita.
+const MEDIDA = { ar: 12.24, bg: 14.85, de: 16.69, el: 16.48, es: 14.56, fr: 13.74, hi: 11.69, hu: 11.59, pl: 13.94, pt: 13.28, ja: 5, zh: 5, ko: 5, th: 10, he: 11.6 }
+const vozReal = (t, l) => { const v = SP.parseSpeed(t) ?? 1; return l === 'en' ? limpa(t).length / (13.3 * 0.9 * v) : letras(t) / ((MEDIDA[l] ?? 11.59) * VG.VOZ_GEMINI_PASSO_2212.Charon * v) }
+/** O que a rota responde ao texto da própria pessoa no filme grátis de 15 s. */
+function rota(t, l) {
+  const s = vozReal(t, l), piso = 15 * NF.minCoverageFor(15), regua = CV.falaNaReguaDaTela(t, CV.reguaDoServidorNaTela({ engine: 'seedance', script: t, language: l, seconds: 15 }))
+  if (s > ((SP.parseSpeed(t) ?? 1) <= 1 ? 16.74 : 15.5)) return 'narration_over_short_clip'
+  if (regua < piso && !FG.letrasEnchem(limpa(t), piso, l)) return 'too_short'
+  return DFS.recusaPorFalaMaior1112({ speechSeconds: regua, requestedSeconds: 15, duracoes: [15] }) ? 'too_long' : null
+}
+
+function carrega(arquivo, deps, muda = s => s) {
+  const exp = {}, src = muda(ler(arquivo))
+  new Function('exports', 'require', ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }).outputText)(exp, n => { if (!(n in deps)) throw new Error('sem ' + n); return deps[n] })
+  return exp
+}
+function monta(muda = {}) {
+  const V = carrega('lib/create/vozDeVerdade2512.ts', { '@/lib/contadorVoz': CV, '@/lib/scriptParser': SP, '@/lib/vozGemini2212': VG }, muda.voz)
+  const base = { '@/lib/contadorVoz': CV, '@/lib/durationFollowsScript': DFS, '@/lib/narrationFit': NF, '@/lib/create/falaDoFilmeGratis': FG, '@/lib/create/vozDeVerdade2512': V, '@/lib/textLanguage': TL, '@/lib/modelRefusal': MR,
+    '@/lib/kling4TrialEncaixe': ENC, '@/lib/aiModels': { AI_TEXT_MODELS: { writer: 'modelo' } }, '@/lib/cinematic/sujeitoObrigatorio': { perguntaSemantica: async () => ({ ok: false }) } }
+  return { V, L: carrega('lib/create/roteiroLongo.ts', base, muda.longo), E: carrega('lib/create/encurtarParaCaber.ts', base, muda.encurta) }
+}
+const custo = s => CUSTO.creditCostForDuration('cinematic_ai', true, s)
+
+// A — a régua contra as falas medidas: a promessa nunca é menor que a voz, e o alarme nunca é maior.
+function provaA({ V }) {
+  const r = []
+  for (const [l, m] of Object.entries(V.LETRAS_POR_SEGUNDO_MEDIDAS_2512)) for (const lps of m) {
+    const t = junta(l, HISTORIAS[l]), s = letras(t) / (lps * 1.04)
+    r.push([`A ${l}: a promessa cobre a voz de ${lps} letras por segundo`, V.segundosDaVoz2512(t, l, 'devagar') >= s])
+    r.push([`A ${l}: o alarme não passa dela`, V.segundosDaVoz2512(t, l, 'depressa') <= s])
+  }
+  // O caso do defeito: 36 palavras húngaras com o mesmo número de letras. A voz levou 20,6 s; a tela tem de saber antes.
+  const p36 = HISTORIAS.hu.join(' ').split(' ').slice(0, 36).join(' ') + '.'
+  r.push(['A húngaro, 36 palavras de 20,6 s: não promete', V.vozCabeNo15(p36, 'hu') === false])
+  r.push(['A rótulo e indicação de cena não contam como fala', V.letrasDaFala2512('Narration: ' + HISTORIAS.hu[0]) === V.letrasDaFala2512(HISTORIAS.hu[0]) && V.letrasDaFala2512('[camera: slow]\n' + HISTORIAS.hu[0]) === V.letrasDaFala2512(HISTORIAS.hu[0])])
+  r.push(['A língua sem medida nunca vira alarme', V.segundosDaVoz2512(HISTORIAS.fi.join(' '), 'fi', 'depressa') === null])
+  r.push(['A número conta por extenso', V.letrasDaFala2512('In 1987.') > 'In1987.'.length])
+  return r
+}
+
+// B — a grade da divisão
+function provaB({ L }) {
+  const r = []
+  for (const l of LINGUAS) for (const [nome, t] of textos(l)) for (const [plano, opcoes, saldo] of [['grátis', [15], 9999], ['saldo de 15 s', [15, 30, 35, 45, 60], custo(15)], ['pago', [15, 30, 35, 45, 60], 9999]]) {
+    const o = `B ${l} · ${nome} · ${plano}`, lim = L.limiteDoRoteiro({ script: t, engine: 'seedance', language: l, duration: 15, opcoes, saldo, custo })
+    if (!lim) { r.push([o + ': sem aviso só quando a régua da rota também deixa passar', DFS.recusaPorFalaMaior1112({ speechSeconds: CV.falaNaReguaDaTela(t, CV.reguaDoServidorNaTela({ engine: 'seedance', script: t, language: l, seconds: 15 })), requestedSeconds: 15, duracoes: opcoes }) === null]); continue }
+    if (lim.tipo === 'sobe') { r.push([o + ': a duração maior comporta a voz', vozReal(t, l) <= lim.segundos * 1.25]); continue }
+    if (lim.segundos === 15) { const x = rota(lim.parte1, l); r.push([o + ': a rota aceita a parte 1' + (x ? ` (${x}, ${vozReal(lim.parte1, l).toFixed(1)} s)` : ''), x === null]) }
+    else r.push([o + ': a voz da parte 1 cabe', vozReal(lim.parte1, l) <= lim.segundos * 1.25])
+    r.push([o + ': nada do texto se perde', [lim.parte2, lim.parte2.replace(/^Narration: /, '')].some(p => (lim.parte1 + p).replace(/\s/g, '') === t.trim().replace(/\s/g, '')) && letras(lim.parte1) + letras(lim.parte2) === letras(t)])
+    r.push([o + ': o número de palavras é positivo', lim.palavrasQueCabem >= 1])
+  }
+  return r
+}
+/** O filme de 15 s nunca fica sem oferta: sem ela, a tela deixaria seguir para a recusa. */
+function provaB2({ L }) {
+  return LINGUAS.map(l => { const t = junta(l, [...HISTORIAS[l], ...HISTORIAS[l]]); return [`B ${l}: texto longo no grátis sempre tem uma parte 1`, L.limiteDoRoteiro({ script: t, engine: 'seedance', language: l, duration: 15, opcoes: [15], saldo: 9999, custo })?.tipo === 'divide'] })
+}
+
+// C — a grade do encurtador. Cada "modelo" é um jeito de o serviço responder.
+const contada = (l, a) => { // uma reescrita honesta: a primeira frase, um meio do tamanho certo e a última
+  const h = HISTORIAS[l].map(f => l === 'th' ? f + '.' : f), sep = semEspaco(l) ? '' : ' ', fim = semEspaco(l) ? '。' : l === 'hi' ? '।' : '.'
+  const meio = semEspaco(l) || l === 'th' ? Array.from(h.slice(1, 7).join('').replace(/[。.]/g, '')) : h.slice(1, 7).join(' ').replace(/[.।]/g, '').split(' ')
+  for (let n = meio.length; n > 0; n--) { const t = [h[0], meio.slice(0, n).join(semEspaco(l) || l === 'th' ? '' : ' ') + fim, h[7]].join(sep); if (t.replace(/\s/g, '').length <= (a.de + a.ate) / 2) return [t] }
+  return null
+}
+const MODELOS = {
+  'só a reescrita serve': l => ({ encurtar: async () => null, reescrever: async a => contada(l, a) }),
+  'longa, depois certa': l => { let n = 0; return { encurtar: async () => null, reescrever: async a => n++ ? contada(l, a) : [junta(l, HISTORIAS[l].slice(1))] } },
+  'tudo fora do ar': () => ({ encurtar: async () => { throw new Error('rede') }, reescrever: async () => { throw new Error('rede') } }),
+  'outra língua': l => ({ encurtar: async () => null, reescrever: async () => [l === 'en' ? HISTORIAS.fi.slice(0, 3).join(' ') : HISTORIAS.en.slice(0, 4).join(' ')] }),
+  'número inventado': l => ({ encurtar: async () => null, reescrever: async a => ['1987. ' + (contada(l, a)?.[0] ?? '')] }),
+  'recusa': () => ({ encurtar: async () => null, reescrever: async () => ["I'm sorry, but I can't help with that request."] }),
+}
+async function provaC({ E }) {
+  const r = []
+  for (const l of LINGUAS) for (const [nome, t] of textos(l)) {
+    if (vozReal(t, l) <= 16.74 && nome === '4 frases') continue // já cabe: a folha nem abre
+    const fala = FG.falaDaRecusa(t, l) // o pior caso: a recusa chegou sem a medida
+    for (const [m, faz] of Object.entries(MODELOS)) {
+      const v = await E.encurtarParaCaber({ texto: t, palavras: fala?.palavrasQueCabem ?? 30, language: l, ...faz(l) }), o = `C ${l} · ${nome} · ${m}`
+      const x = v ? rota(v.texto, l) : 'sem saída'
+      r.push([`${o}: ${x ?? 'serve'}`, x === null])
+      if (v) r.push([`${o}: diz de quem são as palavras`, m.startsWith('só') || m.startsWith('longa') ? v.como === 'reescrita' : v.como === 'frases' && HISTORIAS[l].filter(f => v.texto.includes(f)).length >= 1])
+      if (v) r.push([`${o}: só a fala, sem rótulo`, !/Narration:|Visual:|\[/.test(v.texto)])
+    }
+  }
+  return r
+}
+async function provaC2({ E }) {
+  const r = [], t = junta('en', HISTORIAS.en), pede = (faz, x = {}) => E.encurtarParaCaber({ texto: t, palavras: 36, language: 'en', ...faz, ...x })
+  const boa = 'The old baker found a small key inside the morning bread. He tried it on every door. Behind the clock there was a tiny blue door. Now every morning he bakes one letter into the bread.'
+  let chamou = 0
+  const v = await pede({ encurtar: async () => [boa], reescrever: async () => { chamou++; return null } })
+  r.push(['C só apagar, quando serve, vem primeiro e são as palavras dela', v?.como === 'encurtada' && v.texto === boa && chamou === 0])
+  let relogio = 0, vezes = 0
+  await pede({ encurtar: async () => { relogio += 10_000; vezes++; return null }, reescrever: async () => { relogio += 12_000; vezes++; return null } }, { agora: () => relogio })
+  r.push(['C as chamadas acabam antes de a tela desistir (45 s)', relogio <= 40_000 && vezes >= 3])
+  const pedidos = []
+  await pede({ encurtar: async () => null, reescrever: async a => { pedidos.push(a); return ['Too short.', HISTORIAS.en.slice(0, 7).join(' ')] } })
+  r.push(['C a segunda tentativa diz o que passou do tamanho', pedidos.length > 1 && pedidos[0].tentativa === null && typeof pedidos[1].tentativa === 'string' && pedidos[0].ate > pedidos[0].de])
+  const grande = Array.from({ length: 260 }, (_, i) => `On night ${i} the keeper wrote one more letter home.`).join(' ') + ' Nobody ever answered him.'
+  let lida = ''
+  await E.encurtarParaCaber({ texto: grande, palavras: 36, language: 'en', encurtar: async () => null, reescrever: async a => { lida = a.historia; return null } })
+  r.push(['C texto enorme: o começo e o fim da história são lidos', lida.startsWith('On night 0 ') && lida.endsWith('Nobody ever answered him.') && lida.length <= 9000])
+  r.push(['C medida do servidor mais apertada manda no tamanho', (await pede({ encurtar: async () => null, reescrever: async a => contada('en', a) }, { palavras: 30 }))?.texto.length < (await pede({ encurtar: async () => null, reescrever: async a => contada('en', a) }, { palavras: 60 }))?.texto.length + 1])
+  // 31 palavras compridas: a conta por palavras diz 12 s, a voz leva 18.
+  const compridas = HISTORIAS.fi.slice(1, 6).join(' ')
+  r.push(['C poucas palavras compridas que passam do tempo não servem', compridas.split(' ').length / 2.5 <= 18.75 && vozReal(compridas, 'fi') > 16.74 && E.serveNoFilme15(compridas, 'fi') === false])
+  r.push(['C sem frase nenhuma e sem serviço, diz que não deu', await E.encurtarParaCaber({ texto: 'word '.repeat(200), palavras: 36, language: 'en', encurtar: async () => null, reescrever: async () => null }) === null])
+  return r
+}
+
+const certo = monta()
+for (const p of [provaA(certo), provaB(certo), provaB2(certo), await provaC(certo), await provaC2(certo)]) for (const [n, v] of p) checa(n, v)
+
+// D — a rota, a folha e o texto guardado
+const W = ler('app/api/generate-script/route.ts'), G = ler('app/(dashboard)/generate/GenerateClient.tsx'), S = ler('components/studio/StudioSimples.tsx')
+const ramo = W.slice(W.indexOf('const caber2312 ='), W.indexOf('const regua = reguaSemMotorLonga('))
+checa('D a rota diz quando reescreveu, e só a reescrita ganha a prova do nosso roteiro', /curta\?\.como === 'reescrita' \? impressaoDoRoteiro2212\(curta\.texto\)/.test(ramo) && ramo.includes("rewritten: curta.como === 'reescrita'") && ramo.includes('ROTEIRO_NOSSO_EVENTO_2212'))
+checa('D o evento não leva texto', !/metadata: \{[^}]*(topic|curta\.texto)\s*[,}]/.test(ramo.replace(/\w+\((topic|curta\.texto)\)/g, 'n')))
+checa('D a rota do filme mede as letras na língua do filme', ler('app/api/generate-video-cinematic/route.ts').includes('letrasEnchem(parsedScript.narration, duration * minCoverageFor(duration), narrationLanguage.language)'))
+checa('D a tela guarda o texto inteiro só quando filma a versão', /if \(versao\) guardarTextoInteiro\(initialUserId, texto, \{ text: falaGratis\.texto/.test(G) && G.includes('reescrita: data.rewritten === true'))
+checa('D a caixa vazia do Film abre a parte 2 e, sem ela, o texto inteiro', S.includes('segunda = parte2 ?? (caixaVazia ? textoInteiroGuardado(actor) : null)') && S.includes("parte2 ? 'pronta' : 'inteiro'"))
+{
+  const folha = async reescrita => {
+    const t = abrir(), feito = []
+    await t.montar(React.createElement(t.m('components/create/FalaLongaGratis').default, { fala: { segundos: 21, palavras: 36, palavrasQueCabem: 26 }, creditos: null, recusada: true, encurtar: async () => ({ texto: 'Az óra mögött.', reescrita }), aoFilmar: v => feito.push(v), aoEditar: () => feito.push('editar') }))
+    await t.assentar()
+    return { t, feito, tudo: () => t.texto(t.um(p => p.role === 'dialog', 'aviso')), clicar: async i => { t.achar((p, x) => x === 'button')[i].props.onClick(); await t.assentar() } }
+  }
+  const nossa = await folha(true), dela = await folha(false)
+  checa('D a folha diz que reescrevemos e pede para ler antes', /We rewrote your story/.test(nossa.tudo()) && /Read it before you film/.test(nossa.tudo()) && nossa.tudo().includes('Az óra mögött.') && nossa.feito.length === 0)
+  checa('D só com as palavras dela, não diz isso', !/rewrote/.test(dela.tudo()) && /shorter version/.test(dela.tudo()))
+  await nossa.clicar(0); checa('D filma a versão lida', nossa.feito.join() === 'Az óra mögött.')
+  await dela.clicar(1); checa('D editar continua lá', dela.feito.join() === 'editar')
+}
+{
+  const caixa = new Map(); globalThis.localStorage = { getItem: k => caixa.get(k) ?? null, setItem: (k, v) => caixa.set(k, String(v)), removeItem: k => caixa.delete(k) }
+  const P = mod('lib/create/parte2DoRoteiro.ts'), d = text => ({ text, engine: 'seedance', duration: 15, aspect: '9:16', language: 'hu', verbatim: true, dialogue: null })
+  P.guardarParte2('a', 'First half.', d('Second half.'))
+  checa('D guarda o texto inteiro na conta certa', P.guardarTextoInteiro('a', 'Short.', d('First half.')) && P.textoInteiroGuardado('a')?.text === 'First half.' && P.textoInteiroGuardado('b') === null)
+  checa('D a parte 2 acompanha a versão que virou filme', P.parte2DoFilme('a', 'Short.')?.text === 'Second half.' && P.parte2Guardada('a')?.text === 'Second half.')
+  checa('D o texto inteiro não aparece como parte 2', P.parte2DoFilme('a', 'First half.') === null)
+  P.esquecerParte2('a', 'First half.'); checa('D gerar ou apagar o texto inteiro o esquece, sem levar a parte 2', P.textoInteiroGuardado('a') === null && P.parte2Guardada('a') !== null)
+  checa('D sem conta não guarda', P.guardarTextoInteiro(null, 'Short.', d('Long.')) === false)
+}
+
+// E — contraprovas
+const pega = async (n, muda, provas) => {
+  for (const [arq, de] of muda.alvo) if (!ler(arq).includes(de)) return falhas.push('E sem alvo: ' + n)
+  let r = []; try { const m = monta(muda); for (const p of provas) r.push(...await p(m)) } catch { r = [['', false]] }
+  checa('E pega: ' + n, r.some(([, v]) => !v))
+}
+const V = 'lib/create/vozDeVerdade2512.ts', L = 'lib/create/roteiroLongo.ts', E = 'lib/create/encurtarParaCaber.ts'
+const troca = (chave, arq, de, para) => ({ alvo: [[arq, de]], [chave]: s => s.replaceAll(de, para) })
+await pega('a régua volta a contar só palavras', troca('longo', L, '&& vozCabe(t, d, fator)', ''), [provaB])
+await pega('a folga some', troca('voz', V, 'media * 0.85', 'media * 1.2'), [provaA])
+await pega('língua sem medida usa a velocidade da mais rápida', troca('voz', V, 'devagar: 9.85', 'devagar: 16.5'), [provaB])
+await pega('japonês sem corte entre palavras perde a oferta ou o texto', troca('longo', L, 'soLetras(parte1) + soLetras(parte2) !== falado', 'narracaoDoContador(parte1).words + narracaoDoContador(parte2).words !== palavras + 1'), [provaB2])
+await pega('corte no meio da linha com rótulo', troca('longo', L, "?.[1] ?? '') + ' ' + resto", "?.[9] ?? '') + ' ' + resto"), [provaB])
+await pega('sem a reescrita', troca('encurta', E, 'volta < 3', 'volta < 0'), [provaC])
+await pega('sem as frases dela', troca('encurta', E, 'frasesQueServem(fala, a.language, ate)', 'null'), [provaC])
+await pega('aceita outra língua', troca('encurta', E, '>= 0.3 &&', '>= 0 &&'), [provaC])
+await pega('aceita número novo', troca('encurta', E, 'some(n => !numeros.has(n))', 'some(() => false)'), [provaC])
+await pega('aceita versão que não cabe', troca('encurta', E, 'letrasDaFala2512(texto) > maximo || !vozCabeNo15(texto, language, PERSONA_COMUM)', 'false'), [provaC2])
+await pega('esquece a conta por palavras da rota', troca('encurta', E, 's <= 15 * RECUSA_FALA_MAIOR_FATOR_1112 && ', ''), [async m => [['', m.E.serveNoFilme15('Er ging um den See und sah am Tor den Hut. '.repeat(4).trim(), 'de') === false]]])
+await pega('chamadas sem limite de tempo', troca('encurta', E, 'agora() - inicio < ULTIMA_CHAMADA_MS', 'true'), [provaC2])
+
+console.log(`test-texto-longo-2512: ${ok} ok, ${falhas.length} falhas`)
+for (const f of falhas.slice(0, 60)) console.log('  ✗ ' + f)
+process.exit(falhas.length ? 1 : 0)

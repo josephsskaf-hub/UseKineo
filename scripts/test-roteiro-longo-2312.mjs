@@ -21,7 +21,7 @@ const checa = (n, c) => { if (c) ok++; else falhas.push(n) }
 
 const deps = {
   '@/lib/contadorVoz': mod('lib/contadorVoz.ts'), '@/lib/durationFollowsScript': mod('lib/durationFollowsScript.ts'),
-  '@/lib/narrationFit': mod('lib/narrationFit.ts'),
+  '@/lib/narrationFit': mod('lib/narrationFit.ts'), '@/lib/create/falaDoFilmeGratis': mod('lib/create/falaDoFilmeGratis.ts'), '@/lib/create/vozDeVerdade2512': mod('lib/create/vozDeVerdade2512.ts'),
 }
 const CV = deps['@/lib/contadorVoz'], DFS = deps['@/lib/durationFollowsScript']
 function carrega(src) {
@@ -186,17 +186,17 @@ checa('D textos nas línguas da tela, com os mesmos números', mod('lib/ui/inter
 checa('D nenhum preço digitado', !/\d+\s*(credits|créditos|Credits|crédits|crediti)/.test(JSON.stringify(textos)))
 
 // E
-const mutante = (n, de, para) => {
-  if (!fonte.includes(de)) return falhas.push('E mutante sem alvo: ' + n)
-  let r; try { r = provas(carrega(fonte.replaceAll(de, para))) } catch { r = [['', false]] }
+const mutante = (n, de, para, de2 = '', para2 = '') => {
+  if (!fonte.includes(de) || !fonte.includes(de2)) return falhas.push('E mutante sem alvo: ' + n)
+  let r; try { r = provas(carrega((de2 ? fonte.replace(de2, () => para2) : fonte).replaceAll(de, para))) } catch { r = [['', false]] }
   checa('E pega: ' + n, r.some(([, v]) => !v))
 }
 mutante('diz que o saldo cobre quando não cobre', "pagas.length && d === pagas[pagas.length - 1] ? 'saldo' : null", "'saldo'")
 mutante('ignora o saldo', 'p.saldo === null || p.custo(d) <= p.saldo', 'true')
 mutante('corta em qualquer lugar', 'return [frases, ', 'return [')
-mutante('perde a parte 2', 'parte2 = texto.slice(i).trimStart()', 'parte2 = texto.slice(i + 9).trimStart()')
+mutante('perde a parte 2', 'resto = texto.slice(i).trimStart()', 'resto = texto.slice(i + 9).trimStart()')
 mutante('ignora a pontuação do árabe e do urdu', '؟۔', '')
-mutante('corta no meio da indicação de cena', '.words !== palavras) return []', '.words < 0) return []')
+mutante('corta no meio da indicação de cena', ' !== falado) return []', ' < 0) return []', '=== falado ? resto :', '=== falado || resto ? resto :')
 mutante('abreviação vira fim de frase', '!ABREVIACAO.test(', '!/zzz/.test(')
 mutante('ignora a medida do servidor', 'doServidor > 0 ? doServidor / estimada : 1', '1')
 
