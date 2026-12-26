@@ -6,13 +6,15 @@ import { cenasDoElenco, visualMostraAlguem, visualTemGenteDePapel } from '@/lib/
 import { semGenteNegada, type FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { FICHA_FIEL_2612 } from '@/lib/cinematic/retratoFiel2612'
 
-const escapa = (s: string) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'), limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
+const limpa = (s: string) => s.replace(/[^\S\n]+/g, ' ').trim()
 const SEM_GENTE = /\s*No people, no human figures and no faces anywhere in this shot\./gu, BOCA = /\s*Mouth closed, no speaking\./gu
 const ATUAM = /,?\s*characters act naturally within the scene without addressing the viewer/giu
 const VESTEM = /\s*(?:People in the shot wear|Any person (?:the shot describes|who appears) wears?) [^.\n]*\./gu
-/** Onde a ficha acaba: a próxima cláusula da casa, ou o fim. O ponto de dentro da ficha ("St. Mary") não a corta. */
-const FIM = '(?=\\s+(?:no readable text|any writing on it|Mouth closed|No people|People in the shot|Identity:|Visible|The same main character|The only person in this shot|9:16|16:9|1:1|Period setting:|Film visual medium|Lighting:|Product:|Place:|The object of the story|Any person|Every )|\\s*\\n|\\s*$)'
-const IDENTIDADES = [new RegExp('\\s*(?:Identity|Visible(?:, seen from behind)?):\\s[^\\n]*?(?:\\.+' + FIM + '|$)', 'gu'), new RegExp('\\s*The same main character appears in this scene, consistent design:\\s[^\\n]*?(?:\\.+' + FIM + '|$)', 'gu'), new RegExp('\\s*The only person in this shot is the same main character \\([^\\n]*?\\)\\.?' + FIM, 'gu')]
+/** Onde a ficha acaba: no primeiro ponto que fecha frase (o de "St. Mary" e o de uma inicial não fecham), ou no fim do texto. A ação pode vir logo depois dela. */
+const FIM = '(?:(?<!(?<![\\p{L}])(?:St|Mr|Mrs|Ms|Dr|Jr|Sr|\\p{Lu}))\\.+(?=\\s|$)|$)'
+const IDENTIDADES = [new RegExp('\\s*(?:Identity|Visible(?:, seen from behind)?):\\s[^\\n]*?' + FIM, 'gu'), new RegExp('\\s*The same main character appears in this scene, consistent design:\\s[^\\n]*?' + FIM, 'gu'), new RegExp('\\s*The only person in this shot is the same main character \\([^\\n]*?\\)' + FIM, 'gu')]
+/** "Keep the face and outfit of the person in the first reference image.": num plano sem ninguém, pede uma pessoa. */
+const COM_A_FOTO = /\s*Keep the face and outfit of [^.\n]*\./gu
 /** Parte do corpo é gente em cena; sombra, retrato de outro e coisa dela não são. */
 const PARTE_DO_CORPO = /(?<![\p{L}])(?:hands?|fingers?|fingertips?|fingertip|eyes|lips|face|palms?|fists?|arms?|shoulders?|bare feet)(?![\p{L}])/iu
 const NAO_E_GENTE = /(?<![\p{L}])(?:the\s+)?(?:shadows?|outlines?|footprints?|footsteps?|portraits?|statues?|voices?|names?|photos?\s+of\s+(?:an?|two|some)|(?:clock|watch)(?:es)?\s+(?:faces?|(?:with(?:out|\s+no)?\s+)?(?:\p{L}+\s+)?hands?)|hands?\s+of\s+(?:a|the)\s+(?:clock|watch))(?:\s+of\s+[^,.;]+)?/giu
@@ -24,7 +26,7 @@ const FALA_NO_PLANO = /(Depict this exact action and setting:\s)([\s\S]*?)(?=\s*
 /** O que o plano mostra, sem as nossas cláusulas. */
 function acaoDe(texto: string): string {
   let t = texto
-  for (const re of [...IDENTIDADES, SEM_GENTE, BOCA, ATUAM, VESTEM]) t = t.replace(re, ' ')
+  for (const re of [...IDENTIDADES, SEM_GENTE, BOCA, ATUAM, VESTEM, COM_A_FOTO, /\s*Any person or hand shown is this same person:[^\n]*?\.+(?=\s|$)/gu, /\s*Same characters where present\. Respect entrances and exits\./gu]) t = t.replace(re, ' ')
   return limpa(t.replace(/\b(?:no readable text|any writing on it|9:16 vertical framing|16:9 [a-z]+ framing)[\s\S]*$/iu, ' ').replace(/(?:Period setting|Lighting|Place|Product):[^.]*\./gu, ' ').replace(/^Film visual medium:[^.]*\./u, ' ').replace(/Every person, statue and figure shown is fully clothed\./gu, ' ').replace(/^Any person who appears is clothed[^.]*\./u, ' '))
 }
 /** Quem está no plano, e se há alguém nele. */
@@ -51,7 +53,7 @@ export function planoFiel2612(texto: string, elenco: readonly FichaDoPlano2612[]
   const frase = presentes.map((f) => (a.foto ? ' The same main character appears in this scene, consistent design: ' : ' Identity: ') + f.canonica.replace(/[\s.]+$/u, '') + '.').join('')
   if (t.includes('\u0001')) t = t.replace(' \u0001', () => frase).split(' \u0001').join('')
   else if (frase && !presentes.every((f) => t.includes(f.canonica))) t = a.foto ? t.replace(/(?=\s+(?:9:16|16:9) )|$/u, () => frase) : t.replace(/(?=\s+(?:no readable text|any writing on it|Mouth closed))|$/u, () => frase)
-  if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
+  if (quem.alguem) { t = t.replace(SEM_GENTE, ''); if (a.foto) t = t.replace(NINGUEM_ALI, '') } else t = t.replace(COM_A_FOTO, '').replace(BOCA, '').replace(ATUAM, '').replace(VESTEM, '')
   return t === texto ? texto : t.replace(/([.!?])(?:\s*[,.;])+(?=\s|$)/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ').replace(/[^\S\n]+(?=[.,;])/gu, '')
 }
 
@@ -68,4 +70,19 @@ export function fotoFiel2612(prompt: string, elenco: readonly FichaDoPlano2612[]
   const [cena, ...resto] = prompt.split('\n')
   return [planoFiel2612(cena, elenco, { foto: true }), ...resto].join('\n')
 }
-void escapa
+
+export const FICHA_CURTA_MAX_2612 = 120
+/** A ficha em poucas peças inteiras: nome, quem é, e a primeira roupa. Nunca corta no meio de uma peça. */
+export function fichaCurta2612(canonica: string): string {
+  const [frase] = canonica.split('; '), m = /^(.+?), as the request describes: (.+)$/u.exec(frase)
+  if (!m) return canonica
+  const [corpo, roupa = ''] = m[2].split(/,?\s*(?=wearing\s)/u), menos = (t: string) => t.replace(/(?:,\s+(?:and\s+)?|\s+and\s+|\s+(?=with\s|over\s))(?:(?!,\s|\sand\s|\swith\s|\sover\s).)+$/iu, '')
+  let c = corpo.replace(/,?\s*(?:\d{1,3}|\p{L}+(?:-\p{L}+)?) years old$/u, ''), v = roupa
+  const junta = () => [m[1], c, v].filter(Boolean).join(', ')
+  while (junta().length > FICHA_CURTA_MAX_2612) { const c2 = menos(c), v2 = menos(v); if (v2 !== v && v.length >= c.length) v = v2; else if (c2 !== c) c = c2; else if (v2 !== v) v = v2; else break }
+  return junta()
+}
+/** O plano antes de encurtar: a ficha completa dá lugar à curta. A que não veio do pedido fica como está. */
+export function comFichaCurta2612(cena: string, elenco: readonly FichaDoPlano2612[], modo: 'off' | 'public' = FICHA_FIEL_2612): string {
+  return modo !== 'public' || typeof cena !== 'string' ? cena : elenco.reduce((t, f) => (f.canonica.includes('as the request describes:') && t.includes(f.canonica) ? t.split(f.canonica).join(fichaCurta2612(f.canonica)) : t), cena)
+}
