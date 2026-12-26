@@ -1,4 +1,4 @@
-// KINEO-TEXTO-SEM-ROSTO-2512 — o filme sem rosto continua sem rosto; o que muda é o texto, que saía quebrado ou se contradizia. Medido em 21 filmes de clientes:
+// KINEO-TEXTO-SEM-ROSTO-2512 — o filme sem rosto continua sem rosto; o que muda é o texto, que saía quebrado ou se contradizia. Três casos:
 //   1. "no people" virava "no people seen from behind as distant silhouettes": a proibição ganhava um complemento e perdia a força;
 //   2. "a group of people" virava "a group of a distant silhouetted figure seen from behind";
 //   3. "a family smiles, their faces lit gold" virava "a family seen from behind … smiles, their faces lit gold": de costas e de frente na mesma frase.
