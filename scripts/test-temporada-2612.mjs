@@ -61,6 +61,10 @@ function provaA({ R }) {
   const novo = R.renomear(com(t, x => { x.elenco[0].nome = 'Ines Prado'; x.episodios.forEach(y => { y.quem = ['Ines Prado'] }) }), 0, 'Clara Dias')
   c('trocar o nome troca em tudo, inclusive o primeiro nome sozinho', !/Ines/.test(JSON.stringify(novo)) && /Clara climbs/.test(novo.episodios[0].acontece) && novo.episodios[0].quem[0] === 'Clara Dias')
   c('nome dentro de outra palavra não troca', R.renomear(com(t, x => { x.episodios[0].linha = 'Inesita waits. Ines waits.' }), 0, 'Clara').episodios[0].linha === 'Inesita waits. Clara waits.')
+  const maria = R.renomear(com(t, x => { x.elenco[0].nome = 'Ana Prado'; x.elenco[1].papel = 'Ana’s brother'; x.episodios.forEach(y => { y.quem = ['Ana Prado']; y.linha = 'Ana Prado waits. Ana smiles.' }) }), 0, 'Maria Ana')
+  c('o nome novo que contém o antigo não é trocado duas vezes', maria.episodios[0].linha === 'Maria Ana waits. Maria smiles.' && maria.elenco[1].papel === 'Maria’s brother')
+  c('nome já ocupado não entra, nem só o primeiro', ['Tomas', 'TOMAS', 'Tomas Reis'].every(n => R.nomeOcupado(R.lerTemporada(t), 0, n) && R.renomear(R.lerTemporada(t), 0, n).elenco[0].nome === 'Ines') && !R.nomeOcupado(R.lerTemporada(t), 0, 'Clara') && !R.nomeOcupado(R.lerTemporada(t), 0, 'Ines'))
+  c('rascunho com campo vazio não se perde; do modelo, sim', R.lerTemporada({ ...t, nome: '' }, true)?.episodios.length === 8 && R.lerTemporada({ ...t, nome: '' }) === null)
   c('nome vazio não apaga ninguém', R.renomear(R.lerTemporada(t), 0, '  ').elenco[0].nome === 'Ines')
   // Leitura do que chega de fora.
   c('lixo não vira temporada', [null, 3, 'x', {}, { nome: 'a', elenco: [], episodios: [] }].every(x => R.lerTemporada(x) === null))
@@ -118,11 +122,18 @@ async function tela({ conta = 'conta-a', local = new Map(), resposta = { ok: tru
   checa('C mudar um episódio, sem gastar', a.tudo().includes('A new title') && a.tudo().includes('A new line.') && !a.tudo().includes('Marta?') && a.pedidos.length === 1)
   await a.clicar('ITomas'.slice(1)).catch(() => {}); const chip = a.t.achar((p, k) => k === 'button').find(b => a.t.texto(b).includes('Ines')); chip.props.onClick(); await a.t.assentar(); await a.campo('Name', 'Clara'); await a.clicar('Done')
   checa('C trocar o nome troca nos episódios guardados', !/Ines/.test(JSON.parse(a.local.get('kineo:season-draft:v1:conta-a')).temporada.episodios.map(x => x.acontece).join()))
+  { const chips = () => a.t.achar((p, k) => k === 'button').filter(b => b.props['aria-expanded'] !== undefined && a.t.texto(b).includes('The ')), abre = async n => { chips().find(b => a.t.texto(b).includes(n)).props.onClick(); await a.t.assentar() }
+    await abre('Clara'); await a.campo('Name', 'Tomas'); checa('C nome repetido: avisa e não deixa concluir', a.tudo().includes('Someone in the cast already has this name.') && a.t.achar((p, k) => k === 'button').some(b => a.t.texto(b) === 'Done' && b.props.disabled))
+    await a.campo('Name', 'Lucia'); a.t.achar((p, k) => k === 'label').find(x => a.t.texto(x).startsWith('Name')).props.children.flat().find(x => x?.props?.onBlur).props.onBlur(); await a.t.assentar(); await abre('Tomas')
+    checa('C abrir outra pessoa não perde o nome escrito', a.tudo().includes('Lucia') && !a.tudo().includes('Clara')); await abre('Tomas') }
+  { const campo = a.t.achar((p, k) => k === 'input' && p.className === 'tp-nome')[0]; campo.props.onChange({ target: { value: '' } }); await a.t.assentar()
+    const c = await tela({ local: a.local }); checa('C apagar o título e recarregar não perde a temporada', c.estado() === 'pronta' && c.tudo().includes('A new title')); a.t.achar((p, k) => k === 'input' && p.className === 'tp-nome')[0].props.onChange({ target: { value: 'Back' } }); await a.t.assentar() }
   await a.clicar('Write another season'); checa('C outra temporada pede o sim antes de apagar esta', a.pedidos.length === 1 && a.tudo().includes('This replaces your season.'))
   await a.clicar('Keep this one'); checa('C ficar com esta', a.pedidos.length === 1 && a.tudo().includes('A new title'))
   const b = await tela({ local: a.local }); checa('C voltar à página traz a temporada', b.estado() === 'pronta' && b.tudo().includes('A new title'))
   const outra = await tela({ local: a.local, conta: 'conta-b' }); checa('C outra conta não a vê', outra.estado() === 'vazia' && !outra.tudo().includes('A new title'))
 }
+{ const a = await tela(); await a.escreve(IDEIA); globalThis.localStorage.setItem = () => { throw new Error('cheio') }; await a.clicar('Show me my season'); checa('C navegador que não guarda: não diz que guardou', a.tudo().includes('can’t save your season') && !a.tudo().includes('is saved here')) }
 for (const [n, resposta, frase] of [['famoso', { ok: false, status: 422, json: async () => ({ reason: 'famous' }) }, 'Use someone you made up'], ['recusa', { ok: false, status: 422, json: async () => ({ reason: 'not_allowed' }) }, 'We can’t write this one'], ['fora do ar', new Error('rede'), 'It didn’t work this time'], ['resposta torta', { ok: true, status: 200, json: async () => ({ temporada: { nome: 'x' } }) }, 'It didn’t work this time']]) {
   const a = await tela({ resposta }); await a.escreve(IDEIA); await a.clicar('Show me my season'); checa(`C ${n}: diz o que houve e deixa tentar`, a.tudo().includes(frase) && a.estado() === 'vazia' && a.tudo().includes('Show me my season'))
 }
@@ -136,9 +147,13 @@ for (const [n, resposta, frase] of [['famoso', { ok: false, status: 422, json: a
 // E — chave, rota, textos
 const REL = mod('lib/temporada2612/release.ts'), ROTA = ler('app/api/temporada/route.ts'), PAG = ler('app/create/series/page.tsx')
 checa('E a chave nasce só para a casa', REL.TEMPORADA_2612 === 'internal' && REL.temporadaVisivel2612('cliente@example.com') === false && REL.temporadaVisivel2612(null) === false && REL.temporadaVisivel2612('test1@example.com') === false && REL.temporadaVisivel2612('x@y.z', 'off') === false && REL.temporadaVisivel2612(null, 'public') === true)
-checa('E a página e a rota perguntam à chave antes de tudo', PAG.includes('if (!temporadaVisivel2612(conta?.email)) notFound()') && ROTA.indexOf('temporadaVisivel2612(user.email)') < ROTA.indexOf('req.json()'))
-checa('E a ideia passa pelos crivos antes do escritor, e a história depois', ROTA.indexOf('temFamoso(ideia)') < ROTA.indexOf('await escreverTemporada(') && ROTA.indexOf("text: ideia") < ROTA.indexOf('await escreverTemporada(') && ROTA.indexOf('text: falado(r.temporada)') > ROTA.indexOf('await escreverTemporada('))
+checa('E a página e a rota perguntam à chave antes de tudo', PAG.includes('if (!temporadaVisivel2612(conta?.email)) notFound()') && ROTA.indexOf('temporadaVisivel2612(user?.email)') < ROTA.indexOf('req.json()'))
+checa('E a ideia passa pelos crivos antes do escritor, e a história depois', ROTA.indexOf('temFamoso(ideia)') < ROTA.indexOf('await escreverTemporada(') && ROTA.indexOf('crivo(user.id, ideia') < ROTA.indexOf('await escreverTemporada(') && ROTA.indexOf('crivo(user.id, falado(r.temporada)') > ROTA.indexOf('await escreverTemporada('))
 const evento = ROTA.slice(ROTA.indexOf("name: 'season_bible_written'"), ROTA.indexOf('}).catch(() => false)'))
+const MOD = ler('lib/safety/topicModeration.ts')
+checa('E o crivo não guarda o texto da temporada', ROTA.split('moderateTopic(').length === 2 && ROTA.includes("meta: { text: undefined, check: 'temporada_2612' }") && ROTA.split('await crivo(').length === 3 && /text: text\.slice\(0, 500\), \.\.\.\(args\.meta/.test(MOD) && !('text' in JSON.parse(JSON.stringify({ text: 'x', ...{ text: undefined } }))))
+checa('E para o visitante, a rota também não existe', ROTA.indexOf('status: 404') < ROTA.indexOf('status: 401'))
+checa('E cada conta tem a sua tela', PAG.includes("key={conta?.id ?? 'visitante'}"))
 checa('E o evento só leva escolhas e números', evento.length > 100 && !/ideia|falado|detalhe|r\.temporada[^.]|temporada\.(?!elenco\.length)/.test(evento) && ler('app/api/events/route.ts').includes("'season_bible_written'"))
 checa('E não filma, não cobra, não guarda', !/fal\b|debit|credits|\.insert\(|\.upsert\(|\.update\(/i.test(ROTA))
 const copy = JSON.parse(ler('lib/ui/temporadaCopy.json')), TELA = ler('components/temporada/TemporadaCriar.tsx'), chaves = Object.keys(copy.de)
@@ -162,6 +177,7 @@ await pega('história repetida passa', 'regras', '> 0.6)', '> 2)', [provaA])
 await pega('final ignora a escolha', 'regras', "e.final === 'gancho' ? !x.pergunta", "e.final === 'gancho' ? false", [provaA])
 await pega('menor fala', 'regras', 'p.idade < 18', 'p.idade < 0', [provaA])
 await pega('fala em qualquer língua', 'regras', "lingua === 'en'\n", 'true\n', [provaA])
+await pega('nome repetido entra', 'regras', ' || nomeOcupado(t, indice, nome)', '', [provaA])
 await pega('conserto sem comparar', 'escritor', 'if (peso(sobra) < peso(problemas))', 'if (true)', [provaB])
 await pega('famoso que ficou sai', 'escritor', 'problemas.some(grave)', 'false', [provaB])
 await pega('sem prazo no primeiro', 'escritor', 'Math.min(PRIMEIRA_MS, resta())', '60_000', [provaB])

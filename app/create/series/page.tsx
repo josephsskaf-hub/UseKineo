@@ -14,5 +14,5 @@ export default async function Page() {
   const { data: { user }, error } = await createClient().auth.getUser()
   const conta = user && !error ? user : null
   if (!temporadaVisivel2612(conta?.email)) notFound()
-  return <SiteNovoProvider active={isSiteNovoExposedForEmail(conta?.email)}><TemporadaCriar conta={conta?.id ?? null} /></SiteNovoProvider>
+  return <SiteNovoProvider active={isSiteNovoExposedForEmail(conta?.email)}><TemporadaCriar key={conta?.id ?? 'visitante'} conta={conta?.id ?? null} /></SiteNovoProvider>
 }

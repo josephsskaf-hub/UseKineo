@@ -40,18 +40,18 @@ const texto = (v: unknown, teto: number): string => {
   return c.slice(0, i > teto * 0.6 ? i : teto).replace(/[\s,;:–—-]+$/, '')
 }
 const lista = (v: unknown): Record<string, unknown>[] => Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []
-/** Limpa o que veio do modelo ou do navegador. null = não é uma temporada. */
-export function lerTemporada(v: unknown): Temporada | null {
+/** Limpa o que veio do modelo ou do navegador. null = não é uma temporada. `rascunho`: a pessoa está mudando, e um campo vazio no meio do caminho não joga a temporada fora. */
+export function lerTemporada(v: unknown, rascunho = false): Temporada | null {
   if (!v || typeof v !== 'object') return null
   const o = v as Record<string, unknown>, coisas = (x: unknown, teto: number): Coisa[] => lista(x).map(c => ({ nome: texto(c.nome, LIMITES.papel), descricao: texto(c.descricao, LIMITES.visual) })).filter(c => c.nome).slice(0, teto)
   const t: Temporada = {
     nome: texto(o.nome, LIMITES.nome), resumo: texto(o.resumo, LIMITES.resumo),
-    elenco: lista(o.elenco).map(p => ({ nome: texto(p.nome, LIMITES.personagem), papel: texto(p.papel, LIMITES.papel), idade: Math.round(Number(p.idade)) || 0, aparencia: texto(p.aparencia, LIMITES.visual), roupa: texto(p.roupa, LIMITES.visual) })).filter(p => p.nome).slice(0, LIMITES.elenco),
+    elenco: lista(o.elenco).map(p => ({ nome: texto(p.nome, LIMITES.personagem), papel: texto(p.papel, LIMITES.papel), idade: Math.round(Number(p.idade)) || 0, aparencia: texto(p.aparencia, LIMITES.visual), roupa: texto(p.roupa, LIMITES.visual) })).filter(p => p.nome || rascunho).slice(0, LIMITES.elenco),
     lugares: coisas(o.lugares, LIMITES.lugares), objetos: coisas(o.objetos, LIMITES.objetos),
     episodios: lista(o.episodios).map(e => ({ titulo: texto(e.titulo, LIMITES.titulo), linha: texto(e.linha, LIMITES.linha), acontece: texto(e.acontece, LIMITES.acontece), abertura: texto(e.abertura, LIMITES.abertura), fim: texto(e.fim, LIMITES.fim), pergunta: texto(e.pergunta, LIMITES.pergunta),
       quem: (Array.isArray(e.quem) ? e.quem : []).map(n => texto(n, LIMITES.personagem)).filter(Boolean).slice(0, LIMITES.elenco), lugar: texto(e.lugar, LIMITES.papel) })).slice(0, 12),
   }
-  return t.nome && t.elenco.length && t.episodios.length ? t : null
+  return (t.nome || rascunho) && t.elenco.length && t.episodios.length ? t : null
 }
 
 const raso = (t: string) => t.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase()
@@ -123,14 +123,17 @@ export function arrumar(t: Temporada, e: Escolhas): Temporada {
   }) }
 }
 
-/** Trocar o nome no elenco troca na temporada inteira. */
+/** Outro do elenco já se chama assim? Também o primeiro nome: "Ana" e "Ana Prado" se confundem na voz. */
+export const nomeOcupado = (t: Temporada, indice: number, novo: string): boolean => { const n = palavras(novo); return n.length > 0 && t.elenco.some((p, i) => i !== indice && (raso(p.nome) === raso(novo.trim()) || palavras(p.nome)[0] === n[0])) }
+/** Trocar o nome no elenco troca na temporada inteira, de uma vez só: o nome novo nunca é trocado outra vez. */
 export function renomear(t: Temporada, indice: number, novo: string): Temporada {
   const antes = t.elenco[indice]?.nome, nome = texto(novo, LIMITES.personagem)
-  if (!antes || !nome || antes === nome) return t
+  if (!antes || !nome || antes === nome || nomeOcupado(t, indice, nome)) return t
   // Também o primeiro nome sozinho, quando nenhum outro do elenco o tem.
-  const primeiro = antes.split(' ')[0], so = t.elenco.filter(p => p.nome.split(' ')[0] === primeiro).length === 1
-  const re = (n: string) => new RegExp('(?<![\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'gu')
-  const muda = (s: string) => { const r = s.replace(re(antes), () => nome); return so && primeiro !== antes && primeiro.length > 1 ? r.replace(re(primeiro), () => nome.split(' ')[0]) : r }
-  return { ...t, nome: muda(t.nome), resumo: muda(t.resumo), elenco: t.elenco.map((p, i) => i === indice ? { ...p, nome } : p),
-    episodios: t.episodios.map(x => ({ ...x, titulo: muda(x.titulo), linha: muda(x.linha), acontece: muda(x.acontece), abertura: muda(x.abertura), fim: muda(x.fim), pergunta: muda(x.pergunta), quem: x.quem.map(n => n === antes ? nome : n) })) }
+  const primeiro = antes.split(' ')[0], so = primeiro !== antes && primeiro.length > 1 && t.elenco.filter(p => p.nome.split(' ')[0] === primeiro).length === 1
+  const fuga = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('(?<![\\p{L}\\p{N}])(?:' + [antes, ...(so ? [primeiro] : [])].map(fuga).join('|') + ')(?![\\p{L}\\p{N}])', 'gu')
+  const muda = (s: string) => s.replace(re, m => m === antes ? nome : nome.split(' ')[0]), coisa = (c: Coisa): Coisa => ({ nome: muda(c.nome), descricao: muda(c.descricao) })
+  return { ...t, nome: muda(t.nome), resumo: muda(t.resumo), lugares: t.lugares.map(coisa), objetos: t.objetos.map(coisa),
+    elenco: t.elenco.map((p, k) => ({ ...p, nome: k === indice ? nome : p.nome, papel: muda(p.papel), aparencia: muda(p.aparencia), roupa: muda(p.roupa) })),
+    episodios: t.episodios.map(x => ({ ...x, titulo: muda(x.titulo), linha: muda(x.linha), acontece: muda(x.acontece), abertura: muda(x.abertura), fim: muda(x.fim), pergunta: muda(x.pergunta), lugar: muda(x.lugar), quem: x.quem.map(n => n === antes ? nome : n) })) }
 }

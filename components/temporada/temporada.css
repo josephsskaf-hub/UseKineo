@@ -72,3 +72,5 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
   [data-fa-tela=series] .tp-lingua select { width:100%; }
 }
 @media (prefers-reduced-motion:reduce) { [data-fa-tela=series] .tp-sombra { animation:none; opacity:.6; } }
+[data-fa-tela=series] .tp-campos em { color:var(--danger); font-style:normal; }
+[data-fa-tela=series] .tp-pessoa>button:disabled { opacity:.45; cursor:default; }

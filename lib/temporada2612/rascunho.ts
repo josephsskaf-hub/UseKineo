@@ -12,7 +12,7 @@ function ler(conta: string | null): Rascunho | null {
   try {
     const r = JSON.parse(localStorage.getItem(gaveta(conta)) ?? 'null')
     if (!r || typeof r.ideia !== 'string' || !Number.isFinite(r.at) || Date.now() - r.at > PRAZO) return null
-    const temporada = lerTemporada(r.temporada)
+    const temporada = lerTemporada(r.temporada, true)
     return { ideia: r.ideia.slice(0, IDEIA_MAX), escolhas: lerEscolhas(r.escolhas), temporada, feitaCom: temporada ? lerEscolhas(r.feitaCom ?? r.escolhas) : null }
   } catch { return null }
 }

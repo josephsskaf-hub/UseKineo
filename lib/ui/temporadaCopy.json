@@ -53,7 +53,9 @@
   "Characters talk only in English for now.": "Por ahora, los personajes solo hablan en inglés.",
   "Check the facts before filming.": "Comprueba los datos antes de filmar.",
   "You add the photo before filming.": "Añades la foto antes de filmar.",
-  "Series": "Series"
+  "Series": "Series",
+  "This browser can’t save your season. Keep this page open.": "Este navegador no puede guardar tu temporada. Deja esta página abierta.",
+  "Someone in the cast already has this name.": "Alguien del reparto ya se llama así."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -109,7 +111,9 @@
   "Characters talk only in English for now.": "Figuren sprechen vorerst nur Englisch.",
   "Check the facts before filming.": "Prüfe die Fakten vor dem Drehen.",
   "You add the photo before filming.": "Das Foto fügst du vor dem Drehen hinzu.",
-  "Series": "Serien"
+  "Series": "Serien",
+  "This browser can’t save your season. Keep this page open.": "Dieser Browser kann deine Staffel nicht speichern. Lass die Seite offen.",
+  "Someone in the cast already has this name.": "So heißt schon jemand in der Besetzung."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -165,7 +169,9 @@
   "Characters talk only in English for now.": "Pour l’instant, les personnages ne parlent qu’anglais.",
   "Check the facts before filming.": "Vérifiez les faits avant de filmer.",
   "You add the photo before filming.": "Vous ajoutez la photo avant de filmer.",
-  "Series": "Séries"
+  "Series": "Séries",
+  "This browser can’t save your season. Keep this page open.": "Ce navigateur ne peut pas enregistrer votre saison. Gardez cette page ouverte.",
+  "Someone in the cast already has this name.": "Un personnage porte déjà ce nom."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -221,7 +227,9 @@
   "Characters talk only in English for now.": "Per ora i personaggi parlano solo in inglese.",
   "Check the facts before filming.": "Controlla i fatti prima di filmare.",
   "You add the photo before filming.": "Aggiungi la foto prima di filmare.",
-  "Series": "Serie"
+  "Series": "Serie",
+  "This browser can’t save your season. Keep this page open.": "Questo browser non può salvare la stagione. Tieni aperta la pagina.",
+  "Someone in the cast already has this name.": "C’è già un personaggio con questo nome."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -277,7 +285,9 @@
   "Characters talk only in English for now.": "Пока герои говорят только по-английски.",
   "Check the facts before filming.": "Проверьте факты перед съёмкой.",
   "You add the photo before filming.": "Фото добавите перед съёмкой.",
-  "Series": "Сериалы"
+  "Series": "Сериалы",
+  "This browser can’t save your season. Keep this page open.": "Браузер не может сохранить сезон. Не закрывайте страницу.",
+  "Someone in the cast already has this name.": "Так уже зовут другого героя."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -333,7 +343,9 @@
   "Characters talk only in English for now.": "כרגע הדמויות מדברות רק באנגלית.",
   "Check the facts before filming.": "בדקו את העובדות לפני הצילום.",
   "You add the photo before filming.": "את התמונה מוסיפים לפני הצילום.",
-  "Series": "סדרות"
+  "Series": "סדרות",
+  "This browser can’t save your season. Keep this page open.": "הדפדפן לא יכול לשמור את העונה. השאירו את הדף פתוח.",
+  "Someone in the cast already has this name.": "כבר יש דמות בשם הזה."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -389,7 +401,9 @@
   "Characters talk only in English for now.": "Personages praten voorlopig alleen Engels.",
   "Check the facts before filming.": "Controleer de feiten voor je filmt.",
   "You add the photo before filming.": "De foto voeg je toe voor het filmen.",
-  "Series": "Series"
+  "Series": "Series",
+  "This browser can’t save your season. Keep this page open.": "Deze browser kan je seizoen niet bewaren. Houd de pagina open.",
+  "Someone in the cast already has this name.": "Iemand in de cast heet al zo."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -445,6 +459,8 @@
   "Characters talk only in English for now.": "Na razie bohaterowie mówią tylko po angielsku.",
   "Check the facts before filming.": "Sprawdź fakty przed nagraniem.",
   "You add the photo before filming.": "Zdjęcie dodasz przed nagraniem.",
-  "Series": "Seriale"
+  "Series": "Seriale",
+  "This browser can’t save your season. Keep this page open.": "Ta przeglądarka nie może zapisać sezonu. Nie zamykaj strony.",
+  "Someone in the cast already has this name.": "Ktoś w obsadzie ma już to imię."
  }
 }

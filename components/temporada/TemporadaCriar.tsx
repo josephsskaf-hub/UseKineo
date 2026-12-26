@@ -6,7 +6,7 @@ import { Palco, Topo } from '@/components/fluxoA/Palco'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
-import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerTemporada, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
+import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
 import { guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
 import textos from '@/lib/ui/temporadaCopy.json'
 import './temporada.css'
@@ -44,6 +44,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const [aberto, setAberto] = useState<Aberto>(null)
   const [trocar, setTrocar] = useState(false)
   const [pronto, setPronto] = useState(false)
+  const [guardada, setGuardada] = useState(true)
   const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false)
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   }, [conta])
   // Sem escolha dela, a temporada nasce na língua da tela.
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
-  useEffect(() => { if (pronto && (ideia.trim() || temporada)) guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom }) }, [pronto, conta, ideia, e, temporada, feitaCom])
+  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom })) }, [pronto, conta, ideia, e, temporada, feitaCom])
 
   const mudar = (m: Partial<Escolhas>) => setE(x => { const n = { ...x, ...m }; return podeFalar(n.lingua) ? n : { ...n, voz: 'narrador' } })
   async function escrever() {
@@ -113,7 +114,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
         <input className="tp-nome" dir="auto" value={cartas.nome} maxLength={LIMITES.nome} aria-label={t('Name')} onChange={x => setTemporada({ ...cartas, nome: x.target.value })} />
         {trocar && <div className="tp-trocar" role="alertdialog" aria-label={t('Write another season')}><p>{t('This replaces your season. Write another?')}</p><button type="button" onClick={() => void escrever()}>{t('Write another season')}</button><button type="button" onClick={() => setTrocar(false)}>{t('Keep this one')}</button></div>}
         <ul className="tp-elenco" role="list">{cartas.elenco.map((p, i) => <li key={i}><button type="button" aria-expanded={aberto?.tipo === 'pessoa' && aberto.i === i} onClick={() => setAberto(a => a?.tipo === 'pessoa' && a.i === i ? null : { tipo: 'pessoa', i })}><i aria-hidden="true">{Array.from(p.nome)[0]}</i><span dir="auto">{p.nome}<small>{p.papel}</small></span></button></li>)}</ul>
-        {aberto?.tipo === 'pessoa' && cartas.elenco[aberto.i] && <Pessoa key={aberto.i} p={cartas.elenco[aberto.i]} t={t} aoMudar={m => mudarPessoa(aberto.i, m)} aoFechar={nome => { setTemporada(x => x && renomear(x, aberto.i, nome)); setAberto(null) }} />}
+        {aberto?.tipo === 'pessoa' && cartas.elenco[aberto.i] && <Pessoa key={aberto.i} p={cartas.elenco[aberto.i]} t={t} aoMudar={m => mudarPessoa(aberto.i, m)} ocupado={nome => nomeOcupado(cartas, aberto.i, nome)} aoNomear={nome => setTemporada(x => x && renomear(x, aberto.i, nome))} aoFechar={() => setAberto(null)} />}
         <ol className="tp-cartas" role="list" dir={rtl ? 'rtl' : undefined}>{cartas.episodios.map((x, i) => { const edita = aberto?.tipo === 'episodio' && aberto.i === i
           return <li key={i} data-edita={edita || undefined} data-solto={soltos[i] || undefined}>
             <header><b>{t('Episode')} {i + 1}</b><button type="button" aria-expanded={edita} aria-label={`${t(edita ? 'Done' : 'Change')} · ${t('Episode')} ${i + 1}`} onClick={() => setAberto(edita ? null : { tipo: 'episodio', i })}>{t(edita ? 'Done' : 'Change')}</button></header>
@@ -123,7 +124,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
               <label>{t('What happens')}<textarea dir="auto" rows={5} value={x.acontece} maxLength={LIMITES.acontece} onChange={y => mudarEpisodio(i, { acontece: y.target.value })} /></label>
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
-        <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t('Filming opens soon. Your season is saved here.')}</p>
+        <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(guardada ? 'Filming opens soon. Your season is saved here.' : 'This browser can’t save your season. Keep this page open.')}</p>
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t('Writing your season…')}</p>
         <ol className="tp-cartas" role="list" aria-hidden="true">{Array.from({ length: e.episodios }, (_, i) => <li key={i} className="tp-sombra" style={{ animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header></li>)}</ol>
@@ -135,13 +136,13 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   </Palco>
 }
 
-/** O nome só troca ao fechar: letra por letra, ele mudaria a temporada inteira a cada tecla. */
-function Pessoa({ p, t, aoMudar, aoFechar }: { p: Personagem; t: (en: string) => string; aoMudar: (m: Partial<Personagem>) => void; aoFechar: (nome: string) => void }) {
-  const [nome, setNome] = useState(p.nome)
+/** O nome troca quando a pessoa sai do campo: letra por letra, ele mudaria a temporada inteira a cada tecla. Abrir outro painel também sai do campo. */
+function Pessoa({ p, t, ocupado, aoMudar, aoNomear, aoFechar }: { p: Personagem; t: (en: string) => string; ocupado: (nome: string) => boolean; aoMudar: (m: Partial<Personagem>) => void; aoNomear: (nome: string) => void; aoFechar: () => void }) {
+  const [nome, setNome] = useState(p.nome), repetido = ocupado(nome)
   return <div className="tp-campos tp-pessoa">
-    <label>{t('Name')}<input dir="auto" autoFocus value={nome} maxLength={LIMITES.personagem} onChange={x => setNome(x.target.value)} /></label>
+    <label>{t('Name')}<input dir="auto" autoFocus value={nome} maxLength={LIMITES.personagem} aria-invalid={repetido || undefined} onChange={x => setNome(x.target.value)} onBlur={() => aoNomear(nome)} />{repetido && <em role="alert">{t('Someone in the cast already has this name.')}</em>}</label>
     <label>{t('Who they are')}<input dir="auto" value={p.papel} maxLength={LIMITES.papel} onChange={x => aoMudar({ papel: x.target.value })} /></label>
     <label className="tp-largo">{t('How they look (in English)')}<textarea dir="ltr" rows={2} value={p.aparencia} maxLength={LIMITES.visual} onChange={x => aoMudar({ aparencia: x.target.value })} /></label>
-    <button type="button" onClick={() => aoFechar(nome)}>{t('Done')}</button>
+    <button type="button" disabled={repetido} onClick={() => { aoNomear(nome); aoFechar() }}>{t('Done')}</button>
   </div>
 }
