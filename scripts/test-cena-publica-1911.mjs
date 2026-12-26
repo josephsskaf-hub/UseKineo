@@ -46,6 +46,8 @@ async function prova(over = {}) {
     try { await t.corrida(pendura(), 10_000) } catch (e) { e2 = e }
     const ms2 = Date.now() - t1
     no(!e2 || !t.estourou || ms2 < 70 || ms2 > 450, `P2 o teto SOMADO manda sobre o prazo de cada uma (${ms2} ms)`)
+    // O timer às vezes acorda com 1 ms ainda sobrando no Date.now(): o teto só está gasto quando o relógio também diz.
+    while (t.resta() > 0) await new Promise((r) => setTimeout(r, 1))
     let e3 = null; try { await t.corrida(Promise.resolve(1), 10_000) } catch (e) { e3 = e }
     no(!e3, 'P3 com o teto gasto, a próxima espera nem começa (o caminho de hoje)')
     const v = L.prazoDoA1A2(1_000); const ok = await v.corrida(new Promise((r) => setTimeout(() => r('descrições'), 20)), 500)
