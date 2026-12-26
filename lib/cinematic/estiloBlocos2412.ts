@@ -42,6 +42,35 @@ export const PEDE_3D_2612: readonly RegExp[] = [
   inteira2612(String.raw`${BONECOS}\s+(?:${SEM_NEGAR}[\p{L}'’-]+\s+){0,2}(?:${EM_3D}|${TRES_D})`),
   inteira2612(String.raw`3-?d\s+(?:style|look|cgi)|(?:estilo|style|stile|stil|styl|стил\p{L}*)\s+3-?d`),
 ]
+// ESTILO-ANIMADO-2612 — "Crea un cortometraje infantil animado en 3D", "video animado", "film animé", "animierter Kurzfilm", "animację 3D", "filmu animowanego": a lista de desenho (sceneStyle)
+// conhece "animación" e "dibujos animados", mas não o adjetivo. O filme saía "photorealistic live action" com o pedido de desenho escrito na primeira linha.
+// O adjetivo só vale junto da OBRA ("cortometraje… animado"), com o gênero dela: "historia con un tono animado", "música animada" e "video animado y alegre" falam de clima.
+/** Até três palavras de descrição entre a obra e o adjetivo. Artigo, "sobre", "com" e o que costuma ser "animado" sem ser desenho cortam a ligação: "un video sobre un barrio animado" fala do bairro. */
+const ENTRE = String.raw`(?:\s+(?!(?:sobre|acerca|en|em|no|na|nos|nas|dans|sur|su|über|un|una|unos|unas|um|uma|uns|umas|el|la|los|las|lo|o|a|os|as|le|les|une|des|du|il|gli|i|del|della|do|da|dos|das|este|esta|ese|esa|mi|tu|meu|minha|nosso|nossa|mon|ma|notre|que|donde|onde|où|che|y|e|et|com|con|sem|sin|avec|sans|mit|ohne|met|zonder|z|bez|with|m[uú]sica|musique|musica|voz|voix|voce|ritmo|rythme|ton[oe]?|clima|ambiente|ambiance|trilha|narra\p{L}*|legendas?|subt[ií]tulos?|sous-titres|sottotitoli|letras?|textos?|t[ií]tulos?|gr[aá]ficos?|transi\p{L}*|efe(?:ct|it)os?|conversa\p{L}*|debate|muy|muito|très|molto|tão|tan)(?![\p{L}]))[\p{L}\p{N}'’-]+){0,3}?\s+`
+const CLIMA = String.raw`(?!\s*(?:,|y|e|et)\s*(?:muy\s+|muito\s+)?(?:alegr|divertid|din[aâá]mic|en[eé]rgic|energ|feli[zc]|empolgante|content|vibrante|motivador|joyeu|allegr|gioios))`
+const OBRA_M = String.raw`(?:corto(?:metrajes?|s)?|largometrajes?|curtas?(?:[- ]metrage(?:m|ns))?|longas?[- ]metrage(?:m|ns)|films?|filmes?|v[ií]deos?|clip(?:e?s)?|clipe|shorts?|reels?|cuentos?|contos?|cap[ií]tulos?|epis[oó]dios?|tr[aá]iler(?:e?s)?|an[uú]ncios?|comercia(?:l|les|is)|personajes?|personage(?:m|ns))`
+const OBRA_F = String.raw`(?:pel[ií]culas?|hist[oó]ri(?:a|as|nha|nhas)|historietas?|f[aá]bulas?|s[eé]ries?|aventuras?|web[- ]?s[eé]ries?|personagens?)`
+const OBRA_FR_M = String.raw`(?:(?:courts?|moyens?|longs?)[- ]m[eé]trages?|films?|clips?|contes?|[eé]pisodes?|dessins?|personnages?|shorts?)`
+const OBRA_FR_F = String.raw`(?:vid[eé]os?|histoires?|s[eé]ries?|fables?|aventures?)`
+const OBRA_IT = String.raw`(?:cortometragg(?:io|i)|cort[oi]|films?|video|raccont[oi]|episodi?o?|clip|personaggi?o?|shorts?|stori[ae]|fiab[ae]|favol[ae]|serie|puntat[ae])`
+const OBRA_DE = String.raw`(?:[\p{L}-]*(?:film|video|clip|serie|geschichte|märchen|folge|figur|charakter|short|spot|abenteuer)\p{L}*)`
+const OBRA_NL = String.raw`(?:[\p{L}-]*(?:film|video|clip|verhaal|verhalen|serie|short|aflevering|personage|figur)\p{L}*)`
+const OBRA_PL = String.raw`(?:film\p{L}*|krótkometraż\p{L}*|bajk\p{L}*|bajec\p{L}*|wideo|klip\p{L}*|histori\p{L}*|serial\p{L}*|seri[aęi]|opowieś\p{L}*|short\p{L}*|spot\p{L}*|postaci\p{L}*)`
+/** A obra é animada, em qualquer das línguas da casa e nas dos países que compram. */
+export const PEDE_ANIMADO_2612: readonly RegExp[] = [
+  inteira2612(String.raw`${OBRA_M}${ENTRE}animados?${CLIMA}|${OBRA_F}${ENTRE}animadas?${CLIMA}|animad[oa]s?\s+(?:en\s+|em\s+)?(?:3-?d|2-?d|tres\s+dimensiones|três\s+dimensões)|[23]-?d\s+animad[oa]s?`), // es · pt
+  inteira2612(String.raw`(?:${OBRA_FR_M}${ENTRE}animés?|${OBRA_FR_F}${ENTRE}animées?)(?!\s+(?:par|d['’]))|anim[eé]e?s?\s+en\s+[23]-?d`), // fr
+  inteira2612(String.raw`${OBRA_IT}${ENTRE}animat[oaie](?!\s+d[ai])|animat[oaie]\s+in\s+[23]-?d`), // it
+  inteira2612(String.raw`animiert(?:e[rsnm]?)?(?:\s+[\p{L}-]+){0,3}?\s+${OBRA_DE}|animiert(?:e[rsnm]?)?\s+(?:in|im)\s+[23]-?d|zeichentrick\p{L}*|trickfilm\p{L}*|animations(?:video|stil|serie|kurzfilm|clip|look)\p{L}*`), // de
+  inteira2612(String.raw`geanimeerde?(?:\s+[\p{L}-]+){0,3}?\s+${OBRA_NL}|${OBRA_NL}\s+geanimeerd|animatie(?:film|video|serie|stijl)\p{L}*|tekenfilm\p{L}*`), // nl
+  inteira2612(String.raw`${OBRA_PL}(?:\s+[\p{L}-]+){0,3}?\s+animowan\p{L}*|animowan\p{L}*(?:\s+[\p{L}-]+){0,3}?\s+${OBRA_PL}|animacj[aęiąeo]\p{L}*(?!\s+(?:tekst|napis|liter|przejś)\p{L}*)|kresk[oó]wk\p{L}*`), // pl
+  inteira2612(String.raw`(?<!(?:без|не|нет)\s)(?:анимационн\p{L}+|анимированн\p{L}+(?!\s+(?:титр|субтитр|текст|надпис|график)\p{L}*)|анимаци[яюией]\p{L}*|мульт(?:ик|фильм|сериал)\p{L}*)`), // ru
+  inteira2612(String.raw`(?<!(?:без|не|немає)\s)(?:анімаційн\p{L}+|анімован\p{L}+(?!\s+(?:титр|субтитр|текст|напис|графік)\p{L}*)|анімаці[яюєії]\p{L}*|мульт(?:ик|фільм|серіал)\p{L}*)`), // uk
+  inteira2612(String.raw`animasyon\p{L}*|çizgi\s+film\p{L}*`), // tr
+  inteira2612(String.raw`anime(?:rad|ret|rt)\p{L}*(?:\s+[\p{L}-]+){0,2}?\s+\p{L}*(?:film|video|historia|historie|saga|serie|eventyr)\p{L}*|tecknad\p{L}*\s+\p{L}*film\p{L}*|tegnefilm\p{L}*|animoitu\p{L}*|animaatio\p{L}*|piirrett\p{L}*|piirroselokuv\p{L}*`), // sv · da · no · fi
+  inteira2612(String.raw`anim(?:ovan|iran)\p{L}*(?:\s+[\p{L}-]+){0,2}?\s+(?:film|video|příběh|příbeh|pohádk|rozprávk|seriál|prič|pric|serij)\p{L}*|animacij\p{L}*|animuot\p{L}*|animēt\p{L}*|animációs\p{L}*|rajzfilm\p{L}*|desen\p{L}*\s+animat\p{L}*|film\p{L}*(?:\s+[\p{L}-]+){0,2}?\s+de\s+animație`), // cs · sk · hr · sl · sr · lt · lv · hu · ro
+  inteira2612(String.raw`אנימציה|מונפש\p{L}*|מצויר(?:ת|ים|ות)?|(?:فيلم|فيديو|قصة|مسلسل)(?:\s+\p{L}+){0,3}?\s+متحرك\p{L}*|[أا]نيميشن|اینی\s?میٹڈ|अ?ऐनिमेशन|एनीमेटेड`), // he · ar · ur · hi
+]
 /** Gravação real pedida, ou alguém que faz, imprime ou assiste 3D: o "3D" é assunto, não estilo. */
 const ASSUNTO_2612 = inteira2612([
   String.raw`live[- ]action|documentar(?:y|ies)|docuseries|(?:real|actual)\s+(?:footage|people|actors?|life|video)|(?:photo|hyper)?-?r[eé]alis(?:m\p{L}*|t\p{L}*)|реалистичн\p{L}*|photographs?|print\p{L}*|glasses|headsets?|holograms?|artists?|sculpt\p{L}*|designers?|animators?|modell?ers?|developers?|software|computers?|laptops?|tablets?|screens?|monitors?|museums?|models?|maps?|tv|movies?|cinema|scan\p{L}*`,
@@ -73,7 +102,7 @@ export const jogadorDentroDoJogo2612 = (texto: string | null | undefined): boole
 /** O pedido inteiro é de filme com bonecos 3D (ou de blocos, pelo jogador do jogo). */
 export function pedeBoneco3d2612(texto: string | null | undefined): boolean {
   const t = String(texto ?? '')
-  return ESTILO_3D_2612 === 'public' && (jogadorDentroDoJogo2612(t) || (!ASSUNTO_2612.test(t) && PEDE_3D_2612.some((re) => re.test(t))))
+  return ESTILO_3D_2612 === 'public' && (jogadorDentroDoJogo2612(t) || PEDE_ANIMADO_2612.some((re) => re.test(t)) || (!ASSUNTO_2612.test(t) && PEDE_3D_2612.some((re) => re.test(t))))
 }
 
 export function pedeBlocos2412(texto: string | null | undefined, modo: ModoEstiloBlocos2412 = ESTILO_BLOCOS_2412): boolean {
