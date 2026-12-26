@@ -18,7 +18,7 @@ function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pro
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5z" />{fala ? <path d="M15.4 8.6a5 5 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" /> : <path d="m16 9.6 4.8 4.8m0-4.8L16 14.4" />}</svg>
     </button>
     <h3 dir="auto">{h.titulo}</h3><p dir="auto">{h.linha}</p>
-    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id }} aoSumir={aoSumir} aoMudar={aoMudar} />
+    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id, versao: h.versao }} aoSumir={aoSumir} aoMudar={aoMudar} />
   </li>
 }
 
