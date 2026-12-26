@@ -3,6 +3,7 @@
 // TEMPORADA-2612 (T2) — um botão só, com o preço da tabela única. O servidor reconhece a mesma história da mesma pessoa: clicar de novo cai na mesma compra.
 import { useEffect, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import { submitCheckout1012 } from '@/lib/growth/checkoutSubmit1012'
 import type { MotivoDaCompra } from '@/lib/temporada2612/compra'
 import type { Preco } from '@/lib/temporada2612/precos'
 import { contarPreco, VER_MS, type Vista } from '@/lib/temporada2612/viu'
@@ -41,7 +42,7 @@ export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoMuda
     let frase = NAO_ABRIU
     try {
       const r = await fetch('/api/temporada/comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...compra, visto: preco!.centavos }) }), d = await r.json().catch(() => null) as { url?: unknown; reason?: string; episodio?: unknown; personagem?: unknown } | null, url = r.ok ? destino(d?.url) : null
-      if (url) { window.location.assign(url); return }
+      if (url) { if (!submitCheckout1012(url)) window.location.assign(url); return } // o mesmo envio dos planos: direto à Stripe, sem a página de confirmação no meio
       if (d?.reason === 'sign_in') { window.location.assign('/login?redirect=' + encodeURIComponent('/create/series')); return }
       frase = fraseDaCompra(d?.reason)
       const n = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 ? v as number : undefined, onde2 = { episodio: n(d?.episodio), personagem: n(d?.personagem) }
