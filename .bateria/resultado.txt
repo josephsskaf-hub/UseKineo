@@ -1,0 +1,44 @@
+execucao 51923048520 · tipos success · montagem success
+
+## RESUMO
+total 66 · verdes 40 · novos 0 · vermelhos nos dois 26 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-compra-avulsa-ui-2410.mjs
+test-download-oferta-2810.mjs
+test-kids-venda-2010.mjs
+test-leva-rebase-2610.mjs
+test-mcp-studio-2010.mjs
+test-motor-que-cabe-2026-08-31.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-studio-series-review.mjs
+test-trial-balance-bridge.mjs
+test-veo-planos-2026-09-29.mjs
+test-caixa-nova-1511.mjs
+test-caixa-unica-0411.mjs
+test-modal-credito-continuacao-0612.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-plan-fit.mjs
+test-refazer-gratis-2810.mjs
+test-seedance-15s-2026-09-29.mjs
+test-varredura-limites-2026-09-23.mjs
+test-vitrine-em-alta-2026-08-31.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-bebe-que-fala-2010.mjs
+test-h3-letreiro-0611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
