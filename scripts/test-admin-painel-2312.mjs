@@ -62,7 +62,7 @@ function mundo() {
   const id = p => `${p}-${String(++n).padStart(5, '0')}`
   const t = { profiles: [], videos: [], events: [], film_review_notes: [], courtesy_grants: [] }
   const conta = (dias, pais, extra = {}) => { const c = { id: id('c'), email: `${n}@exemplo.test`, created_at: em(dias, '08:00'), signup_country: pais, plan: 'free', plan_expires_at: null, ...extra }; t.profiles.push(c); return c }
-  const filme = (c, dias, nota, extra = {}) => { const v = { id: id('v'), user_id: c.id, created_at: em(dias, '10:00'), status: 'completed', video_url: `https://exemplo.test/${n}.mp4`, ...extra }; t.videos.push(v); if (nota != null) t.film_review_notes.push({ link: v.video_url, quando: v.created_at, nota, produto: 'filme', fonte: 'revisor' }); return v }
+  const filme = (c, dias, nota, extra = {}) => { const v = { id: id('v'), user_id: c.id, created_at: em(dias, '10:00'), status: 'completed', video_url: `https://exemplo.test/${n}.mp4`, ...extra }; t.videos.push(v); if (nota != null) t.film_review_notes.push({ link: v.video_url, quando: v.created_at, nota, produto: 'filme', fonte: 'gemini' }); return v }
   const evento = (c, name, dias, hora = '11:00', metadata = {}, extra = {}) => t.events.push({ id: id('e'), user_id: c?.id ?? null, session_id: null, path: '/', name, created_at: em(dias, hora), metadata, ...extra })
   const pagar = (c, dias, valor = 1500, plano = 'basic') => { c.plan = plano; evento(c, 'payment_success', dias, '12:00', { source: 'stripe_webhook', stripe_livemode: true, checkout_mode: 'subscription', stripe_payment_status: 'paid', stripe_session_id: 'cs_' + c.id, stripe_subscription_id: 'sub_' + c.id, amount_total: valor, currency: 'usd', billing: 'monthly' }) }
   return { t, conta, filme, evento, pagar, id }
@@ -144,7 +144,7 @@ const carregar = (mocks = {}, globals = {}) => createOfflineLoader({
   const deSaida = m.conta(80, 'BR', { plan: 'starter' }), ficou = m.conta(81, 'BR', { plan: 'starter' }); for (const [c, d] of [[deSaida, 61], [ficou, 62]]) { m.pagar(c, d, 900, 'starter'); c.stripe_subscription_id = 'sub_' + c.id; m.evento(c, 'subscription_cancel_scheduled', 8, '09:00', { subscription_ref: 'sub_' + c.id, ends_at: em(-3), feedback: 'low_quality', comment: 'Ficou curto.' }) }
   m.evento(ficou, 'subscription_cancel_undone', 7, '09:00', { subscription_ref: 'sub_' + ficou.id })
   const casa = m.conta(2, 'US', { email: CASA }); m.pagar(casa, 2, 9900, 'pro'); m.filme(casa, 1, 2)
-  m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' })
+  m.t.film_review_notes.push({ link: 'auto', quando: em(1), nota: 1, produto: 'filme', fonte: 'auto' }, { link: 'antigo', quando: em(1), nota: 1, produto: 'filme', fonte: 'revisor' }, { link: 'sem-fonte', quando: em(1), nota: 1, produto: 'filme', fonte: null })
   for (let i = 0; i < 2300; i++) m.conta(i % 25, i % 2 ? 'IN' : 'BR') // passa de duas páginas de mil
   const pouso = (sessao, pais, extra = {}) => m.evento(null, 'landing_session_started', 1, '09:00', { is_bot: 'false', country: pais, source: 'chatgpt.com', ...extra }, { session_id: sessao })
   pouso('s1', 'US'); pouso('s1', 'US'); pouso('s2', 'US', { source: 'direct' }); pouso('s3', 'US', { is_bot: 'true' }); pouso('s4', 'IN'); pouso('casa', 'US')
