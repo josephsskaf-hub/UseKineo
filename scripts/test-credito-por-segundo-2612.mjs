@@ -525,6 +525,9 @@ parte('telas', async (m) => {
   // as telas de verdade
   const trocas = Object.fromEntries([...TELAS, 'components/pricing/TwoProductsPricing.tsx', 'lib/marketingPrice.ts', 'lib/contaDeFilmes.ts', 'lib/create/filmNaMoldura.ts', 'lib/credits/regraNaTela2701.ts', LEITOR, PAGINA_DE_PLANOS, 'app/page.tsx', LAYOUT, CRIAR, 'app/checkout/cancelled/layout.tsx', 'app/film-complete/layout.tsx'].map((a) => [a, m.fonte(a)]))
   process.env.KINEO_REVERSE_TRIAL_ENABLED = 'true'
+  // tela sem página em volta usa a regra do que é público (lib/credits/regraDaVitrine2612.ts). Aqui ela é escolhida, para o exame valer em qualquer dia: primeiro a de quem chega depois
+  globalThis.kineoRegraDaVitrine = 'segundo'; { const d = telasDoCredito(trocas); for (const tela of ['planos', 'home', 'studio', 'desenho']) assert.equal(d[tela](null), d[tela](TELA_NOVA), `${tela}: sem página em volta, a regra de quem chega`) }
+  globalThis.kineoRegraDaVitrine = 'filme'
   const t = telasDoCredito(trocas), uso = telasDoCredito(trocas, 'tab=usage')
   const cartoes = { filme: ['4 films a month 15 seconds, 10 credits each', '15 films a month 15 seconds, 10 credits each', '32 films a month 15 seconds, 10 credits each', '40 credits every month'], segundo: ['4 films a month 15 seconds, 15 credits each', '10 films a month 15 seconds, 15 credits each', '21 films a month 15 seconds, 15 credits each', '60 credits every month'] }
   const mostra = (texto, frases, nome) => frases.forEach((f) => assert.ok(texto.includes(f), `${nome}: falta "${f}"`))
