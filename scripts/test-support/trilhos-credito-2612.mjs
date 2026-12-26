@@ -12,11 +12,13 @@ const APPLE_LIB = { '@apple/app-store-server-library': { Environment: {}, Signed
 const ENV = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', DODO_MODE: 'live', DODO_API_KEY: 'k', DODO_WEBHOOK_SECRET: SEGREDO, DODO_PRODUCT_STARTER: 'pdt_starter', DODO_PRODUCT_CREATOR: 'pdt_creator', DODO_PRODUCT_STUDIO: 'pdt_studio', PAYPAL_CLIENT_ID: 'c', PAYPAL_CLIENT_SECRET: 's', PAYPAL_WEBHOOK_ID: 'w', KINEO_APPLE_PURCHASE: 'enabled' }
 const PRECO = { starter: 900, basic: 1900, pro: 3900 }, NOME = { starter: 'starter', basic: 'creator', pro: 'studio' }
 
+/** A conta de créditos que a página mostra nesta hora, e que o botão dela põe no endereço (lib/growth/checkoutSubmit1012.ts). */
+const daPagina = (quando) => (quando >= VIRADA ? 'segundo' : 'filme'), noEndereco = (cr) => (cr === null ? '' : '&cr=' + cr)
 /** As colunas de profiles no banco no ar (o retrato de 22/12, mais a da Apple e as desta mudança). Pedir outra dá erro, como lá. */
 const COLUNAS = new Set([...fs.readFileSync('scripts/test-support/conta-trancada-base-2212.sql', 'utf8').split('create table public.profiles (')[1].split('\n);')[0].matchAll(/(?:^|,)\s*([a-z_0-9]+) (?:uuid|text|integer|boolean|timestamptz|jsonb)/g)].map((x) => x[1]).concat('apple_site_quota', 'credit_rule', 'credit_rule_since'))
 assert.ok(COLUNAS.has('video_credits') && COLUNAS.has('dodo_subscription_id') && COLUNAS.size > 60, 'colunas de profiles: ' + COLUNAS.size)
 /** Uma conta, um relógio que anda, e os três fornecedores. `m` é o mundo do teste (o código do site, com a contraprova da vez). */
-export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false }) {
+export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false, montada }) {
   const hora = { agora }, enviados = [], assinaturas = new Map()
   class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(hora.agora) } static now() { return hora.agora } }
   const t = { profiles: semConta ? [] : [{ id: U, email: 'a@exemplo.test', plan: 'free', is_pro: false, has_paid: false, video_credits: 35, credit_rule: null, stripe_subscription_id: null, paypal_subscription_id: null, dodo_subscription_id: null, ...perfil }],
@@ -42,14 +44,14 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     throw new Error('rede não prevista ' + u)
   }
   const NextResponse = { json: (body, i) => ({ body, status: i?.status ?? 200 }), redirect: (url, i) => ({ url: String(url), status: typeof i === 'number' ? i : i?.status ?? 307 }) }
-  const L = load({ env: ENV, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
+  const L = load({ env: montada ? { ...ENV, KINEO_MONTADA_EM_MS: String(montada) } : ENV, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
   const pedido = (url, corpo = '', cabecalhos = {}) => ({ url, nextUrl: new URL(url), headers: new Headers({ 'x-vercel-ip-country': 'US', ...cabecalhos }), cookies: { get: () => undefined }, text: async () => corpo, json: async () => JSON.parse(corpo) })
   let aviso = 0
   const avisaDodo = (type, data, id = 'wh_' + ++aviso) => { const corpo = JSON.stringify({ type, data }), ts = String(Math.floor(hora.agora / 1000)), sig = createHmac('sha256', Buffer.from(SEGREDO.slice(6), 'base64')).update(`${id}.${ts}.${corpo}`).digest('base64'); return L('app/api/dodo/webhook/route.ts').POST(pedido('https://x.test/api/dodo/webhook', corpo, { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': 'v1,' + sig })) }
   const avisaPaypal = (venda, id = 'EVT-' + ++aviso) => L('app/api/paypal/webhook/route.ts').POST(pedido('https://x.test/api/paypal/webhook', JSON.stringify({ id, event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: venda } }), Object.fromEntries(['auth-algo', 'cert-url', 'transmission-id', 'transmission-sig', 'transmission-time'].map((k) => ['paypal-' + k, 'x']))))
   const transacao = (id, tier, extra = {}) => ({ environment: 'Production', productId: `com.usekineo.app.${NOME[tier]}.monthly`, transactionId: id, originalTransactionId: 'orig', purchaseDate: hora.agora, expiresDate: hora.agora + 30 * DIA, signedDate: hora.agora, type: 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', appAccountToken: U, price: PRECO[tier] * 10, currency: 'USD', ...extra })
   const avisaApple = (tx) => { const jws = ['{}', JSON.stringify(tx), 'x'].map((x) => Buffer.from(x).toString('base64url')).join('.'); return L('lib/payments/apple/apply.ts').handleSignedTransaction(jws, U, { ...L('lib/payments/apple/server.ts').appleDeps(db, '/teste'), verifierFor: () => ({ transaction: async () => tx }) }) }
-  const m = { hora, t, db, L, enviados, assinaturas, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
+  const m = { hora, t, db, L, enviados, abre: (caixa, resto) => L(`app/api/${caixa}/checkout/route.ts`).GET(pedido(`https://x.test/api/${caixa}/checkout?${resto}`)), assinaturas, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
     trocas: () => t.events.filter((e) => e.name === 'credit_rule_changed').map(({ metadata: x }) => [x.from, x.to, x.before, x.after, x.source, x.reference]), concedido: () => t.events.filter((e) => e.name === 'payment_success').at(-1)?.metadata.credits_granted,
     /** As próximas `vezes` leituras da regra (ou confirmações da troca) respondem isto. */
     falha: (resposta, vezes = 1, onde = 'leitura') => { let falta = vezes; if (onde === 'troca') { const r = rpc.set_credit_rule_2612; rpc.set_credit_rule_2612 = (a) => (falta-- > 0 ? resposta : r(a)); return } const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (/credit_rule/.test(c) && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta }) } : o.select(c, op)) : o[k]) }) } },
@@ -57,14 +59,14 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     noMeio: (mexe) => { let vez = 1; const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => { const r = o.select(c, op); if (!/video_credits/.test(c) || !/plan/.test(c) || vez-- <= 0) return r; return new Proxy(r, { get: (p, z) => (z === 'eq' ? (...a) => { const e = p.eq(...a); const um = (f) => () => e[f]().then((x) => { mexe(t.profiles[0]); return x }); return { single: um('single'), maybeSingle: um('maybeSingle') } } : p[z]) }) } : o[k]) }) } } }
   /** A compra inteira em cada caixa: abre em `abre`, paga em `paga`. Devolve o que repete o mesmo aviso. */
   m.compra = {
-    dodo: async (tier, { abre = hora.agora, paga = abre + MIN } = {}) => {
-      hora.agora = abre; const n = enviados.length, r = await L('app/api/dodo/checkout/route.ts').GET(pedido(`https://x.test/api/dodo/checkout?tier=${tier}`)); assert.equal(enviados.length, n + 1, 'a Dodo abriu: ' + JSON.stringify(r)); const md = enviados.at(-1).metadata
+    dodo: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre) } = {}) => {
+      hora.agora = abre; const n = enviados.length, r = await L('app/api/dodo/checkout/route.ts').GET(pedido(`https://x.test/api/dodo/checkout?tier=${tier}${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'a Dodo abriu: ' + JSON.stringify(r)); const md = enviados.at(-1).metadata
       hora.agora = paga; const data = { subscription_id: 'sub_d', product_id: 'pdt_' + NOME[tier], created_at: new Date(paga).toISOString(), currency: 'USD', recurring_pre_tax_amount: PRECO[tier], metadata: md }
       const faz = async () => { const a = await avisaDodo('subscription.active', data); hora.agora = paga + 5 * MIN; const b = await avisaDodo('payment.succeeded', { payment_id: 'pay', subscription_id: 'sub_d', metadata: md, total_amount: PRECO[tier], currency: 'USD' }), c = await avisaDodo('subscription.renewed', data); hora.agora = paga; return [a.status, b.status, c.status] }
       const s = await faz(); return { status: s, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaDodo('subscription.renewed', data)).status }, md }
     },
-    paypal: async (tier, { abre = hora.agora, paga = abre + MIN } = {}) => {
-      hora.agora = abre; const n = enviados.length, r = await L('app/api/paypal/checkout/route.ts').GET(pedido(`https://x.test/api/paypal/checkout?tier=${tier}&billing=monthly`)); assert.equal(enviados.length, n + 1, 'o PayPal abriu: ' + JSON.stringify(r)); const s = enviados.at(-1)
+    paypal: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre) } = {}) => {
+      hora.agora = abre; const n = enviados.length, r = await L('app/api/paypal/checkout/route.ts').GET(pedido(`https://x.test/api/paypal/checkout?tier=${tier}&billing=monthly${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'o PayPal abriu: ' + JSON.stringify(r)); const s = enviados.at(-1)
       hora.agora = paga; assinaturas.set('SUB', { id: 'SUB', status: 'ACTIVE', custom_id: s.custom_id, plan_id: s.plan_id }); const venda = (id) => { assinaturas.set(id, { id, state: 'completed', billing_agreement_id: 'SUB', amount: { total: (PRECO[tier] / 100).toFixed(2), currency: 'USD' } }); return id }
       const faz = async () => [(await avisaPaypal(venda('SALE1'))).status], st = await faz(); return { status: st, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaPaypal(venda('SALE2'))).status }, custom: s.custom_id }
     },
@@ -91,6 +93,25 @@ export const cenasDosTrilhos = {
   },
   // vale o que estava na tela: caixa aberto antes da virada e pago depois é compra de hoje
   naTela: async (mundo) => { for (const caixa of ['dodo', 'paypal']) { const m = mundoDosTrilhos(mundo, { agora: VIRADA - MIN }); certos(await m.compra[caixa]('starter', { abre: VIRADA - MIN, paga: VIRADA + 3 * HORA })); assert.deepEqual(m.estado(), [75, null], caixa); assert.deepEqual(m.trocas(), []) } },
+  // sem a prova da conta que a página mostrou, nada é aberto: a pessoa volta aos planos, que mostram a de hoje. A aba de antes compra pela de antes por 48 horas, e a versão do
+  // site montada antes da virada vende como sempre, com qualquer marca
+  prova: async (mundo) => {
+    for (const caixa of ['dodo', 'paypal']) {
+      for (const [depois, cr] of [[0, null], [10 * MIN, null], [10 * MIN, ''], [10 * MIN, 'outra'], [48 * HORA, 'filme'], [49 * HORA, 'filme'], [60 * DIA, 'filme'], [60 * DIA, null]]) {
+        const m = mundoDosTrilhos(mundo, { agora: VIRADA + depois }), nome = `${caixa} ${JSON.stringify([depois / HORA, cr])}`, r = await m.abre(caixa, 'tier=starter&billing=monthly' + noEndereco(cr)); assert.deepEqual([m.enviados, m.t.events, m.estado()], [[], [], [35, null]], nome + ': nada foi aberto')
+        const volta = new URL(r.url); assert.equal(volta.pathname, '/pricing', nome); assert.match(volta.searchParams.get('checkout_error'), /^Plan credits changed on January 1, 2027\. See what each plan gives now, then choose yours\.$/, nome)
+      }
+      for (const [abre, cr, paga, regra] of [[47 * HORA, 'filme', 70 * HORA, null], [48 * HORA - 1, 'filme', 71 * HORA, null], [10 * MIN, 'filme', HORA, null], [49 * HORA, 'segundo', 50 * HORA, 'segundo'], [90 * DIA, 'segundo', 91 * DIA, 'segundo']]) {
+        const m = mundoDosTrilhos(mundo, { agora: VIRADA + abre }); certos(await m.compra[caixa]('starter', { abre: VIRADA + abre, paga: VIRADA + paga, cr })); assert.deepEqual(m.estado(), regra ? [120, 'segundo'] : [75, null], `${caixa} ${JSON.stringify([abre / HORA, cr])}`)
+      }
+      for (const agora of [VIRADA - DIA, VIRADA + MIN, VIRADA + 10 * DIA]) for (const cr of [null, 'filme', 'segundo', 'outra']) { const m = mundoDosTrilhos(mundo, { agora, montada: VIRADA - 2 * DIA }); certos(await m.compra[caixa]('starter', { cr })); assert.deepEqual(m.estado(), [75, null], `${caixa}, versão de antes ${JSON.stringify([agora - VIRADA, cr])}`) }
+      const nova = mundoDosTrilhos(mundo, { agora: VIRADA + MIN, montada: VIRADA + 1 }); certos(await nova.compra[caixa]('starter')); assert.deepEqual(nova.estado(), [120, 'segundo'], caixa)
+    }
+    // o login do PayPal no meio do caminho leva a mesma conta, e só ela
+    const intencao = mundoDosTrilhos(mundo, { agora: VIRADA }).L('lib/paypalCheckoutIntent.ts').resolvePaypalCheckoutIntent; for (const [cr, leva] of [['segundo', 'segundo'], ['filme', 'filme'], ['outra', null], [null, null]]) assert.equal(new URL(intencao(new URLSearchParams('tier=basic&billing=annual' + noEndereco(cr))).resumePath, 'https://x.test').searchParams.get('cr'), leva)
+    // a Apple não tem endereço: vale a versão no ar na hora da compra
+    for (const [montada, fica] of [[VIRADA - DIA, [75, null]], [VIRADA, [120, 'segundo']]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + HORA, montada }); certos(await m.compra.apple('starter')); assert.deepEqual(m.estado(), fica) }
+  },
   // antes da virada, o que vai para o fornecedor é igual ao de hoje
   semCarimbo: async (mundo) => {
     for (const [agora, marca] of [[VIRADA - 1, undefined], [VIRADA, 'segundo']]) {
@@ -145,8 +166,8 @@ export const cenasDosTrilhos = {
   // o metadata da Dodo não decide sozinho: fora do dia da virada, vale a data da assinatura
   carimboDaDodo: async (mundo) => {
     const { regraDoCaixaDodo: regra, dodoRenovou } = mundoDosTrilhos(mundo, { agora: VIRADA + 90 * DIA }).L('lib/dodoCatalog.ts'), iso = (ms) => new Date(ms).toISOString()
-    for (const [carimbo, criada, certa] of [[null, VIRADA - 1, 'filme'], ['segundo', VIRADA - 1, 'filme'], [null, VIRADA, 'filme'], ['segundo', VIRADA, 'segundo'], [null, VIRADA + DIA - 1, 'filme'], [null, VIRADA + DIA, 'segundo'], ['filme', VIRADA + 30 * DIA, 'segundo'], ['outra', VIRADA + 30 * DIA, 'segundo'], ['segundo', VIRADA + 30 * DIA, 'segundo']]) assert.equal(regra(carimbo, iso(criada)), certa, JSON.stringify([carimbo, criada - VIRADA]))
-    for (const ilegivel of [null, undefined, '', 'x']) { assert.equal(regra(null, ilegivel, VIRADA - 1), 'filme'); assert.equal(regra(null, ilegivel, VIRADA + 2 * DIA), 'segundo') }
+    for (const [carimbo, criada, certa] of [[null, VIRADA - 1, 'filme'], ['segundo', VIRADA - 1, 'filme'], [null, VIRADA, 'filme'], ['segundo', VIRADA, 'segundo'], [null, VIRADA + 3 * DIA - 1, 'filme'], [null, VIRADA + 3 * DIA, 'segundo'], ['filme', VIRADA + 30 * DIA, 'segundo'], ['outra', VIRADA + 30 * DIA, 'segundo'], ['segundo', VIRADA + 30 * DIA, 'segundo']]) assert.equal(regra(carimbo, iso(criada)), certa, JSON.stringify([carimbo, criada - VIRADA]))
+    for (const ilegivel of [null, undefined, '', 'x']) { assert.equal(regra(null, ilegivel, VIRADA - 1), 'filme'); assert.equal(regra(null, ilegivel, VIRADA + 4 * DIA), 'segundo') }
     // com a chave desligada, ninguém mais entra na regra nova; quem abriu o caixa nela recebe o que viu
     const semChave = mundo.loadCom((a, texto) => (a === 'lib/credits/regraDoCredito2701.ts' ? texto.replace('CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = true', 'CREDITO_POR_SEGUNDO_2701_LIGADO: boolean = false') : texto))('lib/dodoCatalog.ts').regraDoCaixaDodo
     assert.equal(semChave(null, iso(VIRADA + 3 * DIA)), 'filme'); assert.equal(semChave('segundo', iso(VIRADA + 3 * DIA)), 'segundo')

@@ -46,6 +46,16 @@ parte('regra', ({ load }) => {
   assert.equal(R.regraDeQuemChega(VIRADA + 1, false), 'filme')
   assert.equal(R.lerRegraDoCredito('segundo'), 'segundo')
   for (const x of [null, undefined, '', 'filme', 'Segundo', 'segundo ', 'SEGUNDO', true, 1, {}, ['segundo'], { credit_rule: 'segundo' }]) assert.equal(R.lerRegraDoCredito(x), 'filme', JSON.stringify(x))
+  // a virada é uma publicação: pede a data e uma versão do site montada depois dela. Sem a hora da montagem (teste, script solto) vale só a data
+  const montada = (hora) => load({ env: { KINEO_MONTADA_EM_MS: String(hora) } })(REGRA), ANO = 365 * 86_400_000
+  for (const [hora, agora, certa] of [[VIRADA - ANO, VIRADA - 1, 'filme'], [VIRADA - 1, VIRADA - 1, 'filme'], [VIRADA - 1, VIRADA, 'filme'], [VIRADA - 1, VIRADA + ANO, 'filme'], [VIRADA, VIRADA - 1, 'filme'], [VIRADA, VIRADA, 'segundo'], [VIRADA + ANO, VIRADA + ANO, 'segundo']]) { assert.equal(montada(hora).regraDeQuemChega(agora), certa, JSON.stringify([hora - VIRADA, agora - VIRADA])); assert.equal(montada(hora).regraDeQuemChega(agora, false), 'filme') }
+  for (const torta of ['', 'x', '0', '1798779600', VIRADA + '.5', ' ' + (VIRADA - 1)]) { assert.equal(montada(torta).regraDeQuemChega(VIRADA), 'segundo', torta); assert.equal(montada(torta).regraDeQuemChega(VIRADA - 1), 'filme', torta) }
+  // o caixa: a conta que a página mostrou. Sem essa prova, null: nada é cobrado antes de mostrar a de hoje
+  const DOIS_DIAS = 48 * 3_600_000; assert.equal(R.ABA_ANTIGA_VALE_MS, DOIS_DIAS)
+  for (const marca of ['segundo', 'filme', null, undefined, '', 'Segundo', 'filme,segundo']) {
+    assert.equal(R.regraNoCaixa(VIRADA - 1, marca), 'filme'); for (const agora of [VIRADA - 1, VIRADA, VIRADA + ANO]) assert.equal(montada(VIRADA - 1).regraNoCaixa(agora, marca), 'filme')
+    for (const agora of [VIRADA, VIRADA + DOIS_DIAS - 1, VIRADA + DOIS_DIAS, VIRADA + ANO]) for (const r of [R, montada(VIRADA)]) assert.equal(r.regraNoCaixa(agora, marca), marca === 'segundo' ? 'segundo' : marca === 'filme' && agora < VIRADA + DOIS_DIAS ? 'filme' : null, JSON.stringify([agora - VIRADA, marca]))
+  }
   // o carimbo: em 'filme' não vai nada, e é isso que deixa tudo o que sai antes da virada igual ao de hoje
   assert.equal(JSON.stringify(R.carimboDaRegra('filme')), '{}'); assert.equal(JSON.stringify(R.carimboDaRegra('segundo')), '{"credit_rule":"segundo"}')
   // a cota: só o Starter muda
@@ -60,6 +70,10 @@ parte('regra', ({ load }) => {
   ['a virada na meia-noite de Londres', REGRA, '2027-01-01T05:00:00Z', '2027-01-01T00:00:00Z'],
   ['a virada só vale um instante depois', REGRA, 'quandoMs >= VIRADA', 'quandoMs > VIRADA'],
   ['a chave desligada não desliga', REGRA, 'return ligado && quandoMs', 'return quandoMs'],
+  ['a versão de antes vira com o relógio', REGRA, ' && !montadaAntesDaVirada()', ''],
+  ['a versão montada no instante da virada fica na de antes', REGRA, 'Number(montadaEm) < VIRADA', 'Number(montadaEm) <= VIRADA'],
+  ['hora torta vale como versão de antes', REGRA, '/^\\d{13}$/.test(montadaEm) && ', ''],
+  ['a aba de antes vale um instante a mais', REGRA, 'agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS', 'agoraMs <= VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS'],
   ['qualquer texto vira segundo', REGRA, "return valor === 'segundo' ? 'segundo' : 'filme'", "return valor ? 'segundo' : 'filme'"],
   ['o carimbo sai também em filme', REGRA, "? { credit_rule: 'segundo' } : {}", "? { credit_rule: 'segundo' } : { credit_rule: 'filme' as never }"],
   ['o Starter fica com 40', REGRA, 'STARTER_CREDITOS_POR_SEGUNDO_2701 = 60', 'STARTER_CREDITOS_POR_SEGUNDO_2701 = 40'],
@@ -200,14 +214,18 @@ parte('trilhos', async (m, cena) => {
   ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'semCarimbo'],
   ['a compra pela Dodo segue a conta', DODO_AVISO, ", aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })", ' })', 'chega'],
   ['o carimbo da Dodo vale também antes da virada', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
-  ['sem carimbo, a Dodo vende sempre na conta de hoje', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", "'filme'", 'carimboDaDodo'],
-  ['o caixa da Dodo aberto antes da virada vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'naTela'],
+  ['sem carimbo, a Dodo vende sempre na conta de hoje', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", "'filme'", 'carimboDaDodo'],
+  ['o caixa da Dodo aberto antes da virada vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'naTela'],
+  ['a Dodo esquece a aba de antes da virada', DODO_CAT, ' + ABA_ANTIGA_VALE_MS + DIA_MS', ' + DIA_MS', 'prova'],
+  ['o caixa da Dodo abre sem a prova', DODO_CAIXA, '  if (!regraDoCredito) {', '  if (false as boolean) {', 'prova'],
+  ['o caixa do PayPal abre sem a prova', PAYPAL_CAIXA, '  if (!regraDoCredito) return redirectError(CREDITOS_DE_HOJE_PRIMEIRO)\n', '', 'prova'],
+  ['o login do PayPal perde a prova', 'lib/paypalCheckoutIntent.ts', '&billing=${billing}${conta}&resumed=1`', '&billing=${billing}&resumed=1`', 'prova'],
   ['a 1ª cobrança da Dodo conta como mês novo', DODO_CAT, " && !(agoraMs - Date.parse(criadaEm ?? '') < 20 * DIA_MS)", '', 'chega'],
   ['a renovação da Dodo conta como compra', DODO_CAT, '< 20 * DIA_MS)', '< 40 * DIA_MS)', 'renova'],
   ['a Dodo ignora a regra da compra', DODO, 'return aberta\n      ?', 'return aberta && (false as boolean)\n      ?', 'chega'],
   ['a Dodo ignora a regra da conta na renovação', DODO, ': await cotaPelaConta(admin, input.userId, input.tier, deHoje)', ': deHoje', 'renova'],
   ['a Dodo apaga o que aconteceu no meio', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMesmoInstante'],
-  ['o caixa do PayPal abre sem a regra', PAYPAL_CAIXA, 'paypalCustomId(user.id, regraDeQuemChega(Date.now()))', 'user.id', 'chega'],
+  ['o caixa do PayPal abre sem a regra', PAYPAL_CAIXA, 'paypalCustomId(user.id, regraDoCredito)', 'user.id', 'chega'],
   ['o PayPal carimba também a conta de hoje', PAYPAL, "return regra === 'segundo' ? `${userId}|segundo` : userId", 'return `${userId}|${regra}`', 'semCarimbo'],
   ['a venda do PayPal segue a conta', PAYPAL_VENDA, 'valorPagoUsdMinor, aberta)\n    },', 'valorPagoUsdMinor)\n    },', 'chega'],
   ['o registro da venda do PayPal diz a cota da conta', PAYPAL_VENDA, 'profile.paypal_subscription_id === subId ? undefined : aberta', 'undefined', 'chega'],

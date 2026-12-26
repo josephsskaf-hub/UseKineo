@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { convertido } from './regra-no-banco-2612.mjs'
 
-const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0), DIA = 86_400_000
+const VIRADA = Date.UTC(2027, 0, 1, 5, 0, 0), DIA = 86_400_000, HORA = 3_600_000, MIN = 60_000
 const DateReal = globalThis.Date
 /** Roda f com o relógio parado em `quando`. */
 async function comRelogio(quando, f) {
@@ -15,13 +15,17 @@ async function comRelogio(quando, f) {
   }
   try { return await f() } finally { globalThis.Date = DateReal }
 }
+/** Roda f com o relógio em `quando` e a versão do site montada em `montada`. Trocar a versão no meio da cena = publicar, ou voltar para uma de antes. */
+const naVersao = async (montada, quando, f) => { globalThis.montadaDoTeste = String(montada); try { return await comRelogio(quando, f) } finally { delete globalThis.montadaDoTeste } }
 
-const CK = 'app/api/stripe/checkout/route.ts', WH = 'app/api/stripe/webhook/route.ts', GC = 'lib/stripe/guestCheckout.ts', CV = 'lib/growth/checkoutValueContext.ts', CP = 'app/api/stripe/change-plan/route.ts', REGRA = 'lib/credits/regraDoCredito2701.ts', CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts'
+const CK = 'app/api/stripe/checkout/route.ts', WH = 'app/api/stripe/webhook/route.ts', GC = 'lib/stripe/guestCheckout.ts', CV = 'lib/growth/checkoutValueContext.ts', CP = 'app/api/stripe/change-plan/route.ts', REGRA = 'lib/credits/regraDoCredito2701.ts', CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts', CONFIRMA = 'lib/growth/checkoutConta2612.ts', PORTAO = 'lib/growth/checkoutRobotGate.ts'
 
 export async function testCreditoPorSegundo(h) {
-  const { makeEnv, checkoutGet, sessionIdFromLocation, deliver, lastCreate, creates, guestPurchase, newBrowser, requestBrowser } = h
+  const { makeEnv, checkoutGet, sessionIdFromLocation, deliver, lastCreate, creates, guestPurchase, newBrowser, requestBrowser, fakeReq, ORIGIN } = h
   let serie = 0, transforms = {}
-  const novo = () => { const env = makeEnv({ transforms }); env.stripe.products = { search: async () => ({ data: [{ id: 'prod_casa' }] }), create: async () => ({ id: 'prod_casa' }) }; return env }
+  // o que o `next build` faz com a hora da montagem, trocado por um valor que a cena muda (naVersao). Sem versão = como nos testes de sempre: vale só o instante
+  const GRAVADA = { label: 'a hora da montagem', apply: (s) => s.replace('process.env.KINEO_MONTADA_EM_MS', '(globalThis as any).montadaDoTeste') }
+  const novo = ({ mais = {}, ...opcoes } = {}) => { const env = makeEnv({ ...opcoes, transforms: { ...transforms, ...mais, [REGRA]: [GRAVADA, ...(transforms[REGRA] ?? [])] } }); env.stripe.products = { search: async () => ({ data: [{ id: 'prod_casa' }] }), create: async () => ({ id: 'prod_casa' }) }; return env }
   const pessoa = (env, profile = {}) => { const user = env.db.seedUser({ email: `pessoa${++serie}@exemplo.test`, createdAt: new DateReal(VIRADA - 90 * DIA).toISOString(), profile }); const browser = newBrowser(); browser.userId = user.id; return { user, browser } }
   const assinante = (env, marca, stripe = {}) => {
     const p = pessoa(env, { plan: 'starter', is_pro: true, has_paid: true, video_credits: 7, stripe_customer_id: 'cus_v', stripe_subscription_id: 'sub_v', ...marca })
@@ -29,7 +33,18 @@ export async function testCreditoPorSegundo(h) {
     env.stripe.subscriptionStore.set('sub_v', { id: 'sub_v', object: 'subscription', customer: 'cus_v', status: 'active', items: { data: [{ id: 'si_v', price: { id: 'price_v', currency: 'usd', unit_amount: 900, recurring: { interval: 'month' } } }] }, ...stripe, metadata: { tier: 'starter', supabase_user_id: p.user.id, plan_credits: '40', ...marca } })
     return p
   }
-  const abre = async (env, p, query) => sessionIdFromLocation(await checkoutGet(env, p.browser, query))
+  /** O endereço como o botão da página o monta nesta hora (lib/growth/checkoutSubmit1012.ts): sempre com a conta de créditos que ela mostra. */
+  const doBotao = (query) => `${query}&cr=${Date.now() >= VIRADA ? 'segundo' : 'filme'}`
+  const abre = async (env, p, query) => sessionIdFromLocation(await checkoutGet(env, p.browser, doBotao(query)))
+  /** A página de confirmação, quando o caixa não cobra: o texto dela e o endereço com que o botão segue. */
+  const confirmacao = async (r) => { assert.equal(r.status, 200); const html = await r.text(); return { html, segue: /<form id="kineo-checkout-form" method="post"(?: action="([^"]*)")?>/.exec(html)[1]?.replace(/&amp;/g, '&') } }
+  const LINHAS = { starter: 'Starter gives you 60 credits every month: 4 standard films of 15 seconds, or 1 of 1 minute.', basic: 'Creator gives you 150 credits every month: 10 standard films of 15 seconds, or 2 of 1 minute.', pro: 'Studio gives you 320 credits every month: 21 standard films of 15 seconds, or 5 of 1 minute.', business: 'Business gives you 500 credits every month: 33 standard films of 15 seconds, or 8 of 1 minute.' }
+  const NOVA = ['segundo', '60', 'segundo', '60'], DE_ANTES = [undefined, '40', undefined, '40']
+  /** O pedido como o navegador o faz pela porta de verdade: GET para ver, POST para abrir, com o cookie que a confirmação entrega. */
+  const naPorta = (env) => async (b, metodo, q) => {
+    const u = ORIGIN + '/api/stripe/checkout?' + q, req = Object.assign(new Request(u, { method: metodo, headers: { origin: ORIGIN, referer: ORIGIN + '/pricing', 'content-type': 'application/x-www-form-urlencoded', 'x-vercel-ip-country': 'US' }, body: metodo === 'POST' ? 'checkout_confirm=1' : undefined }), { nextUrl: new URL(u), cookies: fakeReq(u, { cookies: b.cookies }).cookies })
+    const r = await requestBrowser.run(b, () => env.checkout[metodo === 'POST' ? 'POST' : 'GET'](req)), nonce = /kineo_guest_checkout=([^;]+)/.exec(r.headers.get('set-cookie') ?? ''); if (nonce) b.cookies.kineo_guest_checkout = nonce[1]; return r
+  }
   const paga = (env, sessao) => deliver(env, 'checkout.session.completed', env.stripe.pay(sessao, { email: 'x@exemplo.test' }))
   const linha = (env) => lastCreate(env).params.line_items[0].price_data.product_data.description
   const doisCarimbos = (env) => { const p = lastCreate(env).params; return [p.metadata.credit_rule, p.metadata.plan_credits, p.subscription_data.metadata.credit_rule, p.subscription_data.metadata.plan_credits] }
@@ -98,7 +113,7 @@ export async function testCreditoPorSegundo(h) {
     }),
     // compra sem login: a conta nasce da compra, já na regra dela
     semLogin: () => comRelogio(VIRADA + DIA, async () => {
-      const env = novo(); await guestPurchase(env, { query: 'tier=starter&billing=monthly', email: 'convidado@exemplo.test' })
+      const env = novo(); await guestPurchase(env, { query: doBotao('tier=starter&billing=monthly'), email: 'convidado@exemplo.test' })
       assert.deepEqual(doisCarimbos(env), ['segundo', '60', 'segundo', '60']); const dona = env.db.rows('profiles').find((l) => l.email === 'convidado@exemplo.test'); assert.deepEqual([dona.video_credits, dona.credit_rule], [60, 'segundo'])
     }),
     // vale o que estava na tela: caixa aberto antes da virada e pago depois é compra de hoje, também para quem já estava em 'segundo'
@@ -107,6 +122,113 @@ export async function testCreditoPorSegundo(h) {
       const [s, s2] = await comRelogio(VIRADA - 60_000, async () => [await abre(env, p, 'tier=starter&billing=monthly'), await abre(env, novaConta, 'tier=starter&billing=monthly')])
       await comRelogio(VIRADA + 60_000, async () => { await paga(env, s); await paga(env, s2) })
       assert.deepEqual(conta(env, p), [40, null]); assert.deepEqual(conta(env, novaConta), [55, 'filme']); assert.deepEqual(trocas(env).map((t) => t.slice(0, 4)), [['segundo', 'filme', 15, 15]], 'de volta à conta de hoje, o crédito vale mais: nada é convertido')
+    },
+    // a compra carrega a conta de créditos que a página mostrou. Sem essa prova nada é cobrado: a confirmação mostra o que o plano dá hoje, e o botão dela segue
+    prova: async () => {
+      const casos = [[0, 'segundo', NOVA], [10 * MIN, 'segundo', NOVA], [49 * HORA, 'segundo', NOVA], [90 * DIA, 'segundo', NOVA], [0, 'filme', DE_ANTES], [10 * MIN, 'filme', DE_ANTES], [47 * HORA, 'filme', DE_ANTES], [48 * HORA - 1, 'filme', DE_ANTES],
+        [48 * HORA, 'filme', null], [49 * HORA, 'filme', null], [90 * DIA, 'filme', null], ...[0, 10 * MIN, 47 * HORA, 49 * HORA].flatMap((d) => [undefined, '', 'SEGUNDO', 'filme ', 'outra'].map((cr) => [d, cr, null]))]
+      for (const [depois, cr, carimbos] of casos) for (const comConta of [true, false]) await naVersao(VIRADA, VIRADA + depois, async () => {
+        const env = novo(), b = comConta ? pessoa(env, { video_credits: 5 }).browser : newBrowser(), nome = JSON.stringify([depois / HORA, cr, comConta]), q = 'tier=starter&billing=monthly' + (cr === undefined ? '' : '&cr=' + encodeURIComponent(cr)), r = await checkoutGet(env, b, q)
+        if (carimbos) { assert.ok(sessionIdFromLocation(r), nome); assert.deepEqual(doisCarimbos(env), carimbos, nome); return }
+        const { html, segue } = await confirmacao(r); assert.equal(creates(env).length, 0, nome + ': nada foi aberto na Stripe'); assert.equal(env.db.events('checkout_attempted').length + env.db.events('checkout_started').length, 0, nome)
+        assert.ok(html.includes(`<p>${LINHAS.starter}</p>`), nome); assert.equal(segue, '?tier=starter&billing=monthly&cr=segundo', nome)
+        assert.ok(sessionIdFromLocation(await checkoutGet(env, b, segue.slice(1))), nome); assert.deepEqual(doisCarimbos(env), NOVA, nome)
+      })
+      // cada plano diz o dele, e o resto do endereço segue junto
+      for (const tier of Object.keys(LINHAS)) await naVersao(VIRADA, VIRADA + DIA, async () => {
+        const env = novo(), { html, segue } = await confirmacao(await checkoutGet(env, pessoa(env).browser, `tier=${tier}&billing=annual&intent_campaign=a%26b%22&promo=X`)); assert.ok(html.includes(`<p>${LINHAS[tier]}</p>`), tier); assert.equal(segue, `?tier=${tier}&billing=annual&intent_campaign=a%26b%22&promo=X&cr=segundo`)
+      })
+    },
+    // a virada é uma publicação: na versão montada antes dela o caixa é o de sempre, com qualquer marca, mesmo com o relógio já em janeiro
+    versao: async () => {
+      for (const montada of [VIRADA - 3 * DIA, VIRADA - 1]) for (const agora of [VIRADA - 1, VIRADA, VIRADA + 10 * MIN, VIRADA + 3 * DIA]) await naVersao(montada, agora, async () => {
+        const env = novo(), p = pessoa(env), nome = JSON.stringify([montada - VIRADA, agora - VIRADA]), sessoes = []
+        for (const cr of ['', '&cr=filme', '&cr=segundo', '&cr=outra']) sessoes.push(sessionIdFromLocation(await checkoutGet(env, p.browser, 'tier=starter&billing=monthly' + cr)))
+        assert.ok(sessoes[0], nome); assert.deepEqual(new Set(sessoes).size, 1, nome + ': o mesmo pedido, a mesma sessão'); assert.equal(new Set(creates(env).map((c) => JSON.stringify([c.params, c.idempotencyKey]))).size, 1, nome); assert.deepEqual(doisCarimbos(env), DE_ANTES, nome)
+        const visitante = newBrowser(), convidado = []; for (const cr of ['', '&cr=segundo']) { assert.ok(sessionIdFromLocation(await checkoutGet(env, visitante, 'tier=starter&billing=monthly' + cr)), nome); convidado.push(JSON.stringify(lastCreate(env).params.metadata)) } assert.equal(convidado[0], convidado[1], nome)
+      })
+      for (const agora of [VIRADA - 1, VIRADA]) await naVersao(VIRADA, agora, async () => { const env = novo(); assert.ok(await abre(env, pessoa(env), 'tier=starter&billing=monthly')); assert.deepEqual(doisCarimbos(env), agora < VIRADA ? DE_ANTES : NOVA); const semMarca = await checkoutGet(env, pessoa(env).browser, 'tier=starter&billing=monthly'); assert.equal(sessionIdFromLocation(semMarca) !== null, agora < VIRADA, 'até o último milissegundo, o caixa de sempre') })
+      // publicada com atraso: nada muda até a troca, e a aba que ficou aberta compra pelo que mostrou; depois disso, quem não mostra a conta lê a de hoje
+      const env = novo(), a = pessoa(env), b = pessoa(env), c = pessoa(env), T0 = VIRADA + 5 * HORA
+      await naVersao(VIRADA - DIA, T0 - MIN, async () => { assert.ok(sessionIdFromLocation(await checkoutGet(env, a.browser, 'tier=starter&billing=monthly' + '&cr=filme'))); assert.deepEqual(doisCarimbos(env), DE_ANTES) })
+      await naVersao(T0, T0 + MIN, async () => { assert.ok(sessionIdFromLocation(await checkoutGet(env, b.browser, 'tier=starter&billing=monthly' + '&cr=filme'))); assert.deepEqual(doisCarimbos(env), DE_ANTES); assert.ok(sessionIdFromLocation(await checkoutGet(env, c.browser, 'tier=starter&billing=monthly' + '&cr=segundo'))); assert.deepEqual(doisCarimbos(env), NOVA) })
+    },
+    // voltar para uma versão de antes da virada: quem chega compra pela conta de antes, e quem já comprou na nova fica com a sua, na compra em aberto e na renovação
+    volta: async () => {
+      const env = novo(), p = pessoa(env, { video_credits: 35 }), q = pessoa(env, { video_credits: 5 }), antes = VIRADA - DIA; let aberta
+      await naVersao(VIRADA + MIN, VIRADA + HORA, async () => { await paga(env, await abre(env, p, 'tier=starter&billing=monthly')); aberta = await abre(env, q, 'tier=starter&billing=monthly') }); assert.deepEqual(conta(env, p), [120, 'segundo'])
+      await naVersao(antes, VIRADA + 2 * HORA, async () => {
+        await paga(env, aberta); assert.deepEqual(conta(env, q), [convertido(5) + 60, 'segundo'], 'a página já aberta vale o que mostrou')
+        const chega = pessoa(env); assert.ok(sessionIdFromLocation(await checkoutGet(env, chega.browser, 'tier=starter&billing=monthly' + '&cr=segundo'))); assert.deepEqual(doisCarimbos(env), DE_ANTES)
+      })
+      const outro = novo(), s = assinante(outro, { credit_rule: 'segundo' }); await naVersao(antes, VIRADA + 31 * DIA, () => deliver(outro, 'invoice.payment_succeeded', { id: 'in_volta', object: 'invoice', billing_reason: 'subscription_cycle', subscription: 'sub_v', amount_paid: 900, currency: 'usd', created: Math.floor(Date.now() / 1000) })); assert.deepEqual(conta(outro, s), [60, 'segundo'])
+      const { creditCostForDuration, conta: regraDaConta } = { ...outro.world.load('lib/credits/engineCost.ts'), conta: outro.world.load(CONTA).regraDaConta }; await naVersao(antes, VIRADA + 31 * DIA, async () => assert.equal(creditCostForDuration('cinematic_ai', true, 60, await regraDaConta(outro.db, s.user.id)), 60))
+    },
+    // a sessão já criada mantém a conta com que nasceu. Pedir de novo com a outra conta abre outra, e pedir igual devolve a mesma
+    outraConta: async () => {
+      for (const comConta of [true, false]) await naVersao(VIRADA, VIRADA + 10 * MIN, async () => {
+        const env = novo(), b = comConta ? pessoa(env).browser : newBrowser({ kineo_guest_checkout: 'n'.repeat(43) }), pede = async (cr) => { const s = sessionIdFromLocation(await checkoutGet(env, b, `${'tier=starter&billing=monthly'}&cr=${cr}`)); return [s, env.stripe.sessionStore.get(s).metadata.credit_rule] }
+        const antiga = await pede('filme'), nova = await pede('segundo'), antiga2 = await pede('filme'), nova2 = await pede('segundo')
+        assert.deepEqual([antiga[1], nova[1]], [undefined, 'segundo']); assert.notEqual(antiga[0], nova[0]); assert.deepEqual([antiga2, nova2], [antiga, nova])
+      })
+    },
+    // aberta antes da troca, ou por uma aba antiga, e retomada dias depois, já na versão nova: é a mesma página da Stripe, com a conta que ela mostrava
+    retomada: async () => {
+      for (const [montada, quando] of [[VIRADA - DIA, VIRADA - 10 * MIN], [VIRADA, VIRADA + 47 * HORA]]) {
+        const env = novo(), p = pessoa(env, { video_credits: 5 }); let s; await naVersao(montada, quando, async () => { s = sessionIdFromLocation(await checkoutGet(env, p.browser, 'tier=starter&billing=monthly' + '&cr=filme')); assert.ok(s) })
+        const guardada = env.stripe.sessionStore.get(s), fim = Math.floor(quando / 1000) + 86_400; Object.assign(guardada, { amount_subtotal: guardada.amount_total, created: Math.floor(quando / 1000), expires_at: fim, success_url: guardada._params.success_url, cancel_url: guardada._params.cancel_url })
+        p.browser.cookies.kineo_checkout_session = s; env.db.rows('events').forEach((e) => { e.created_at ??= new DateReal(quando).toISOString() })
+        const retoma = async () => { const R = env.world.load('app/api/stripe/checkout/resume/route.ts'), vai = (u) => requestBrowser.run(p.browser, () => R.GET(fakeReq(ORIGIN + u, { cookies: p.browser.cookies }))), ficha = await (await vai('/api/stripe/checkout/resume')).json(); assert.equal(ficha.available, true, JSON.stringify(ficha)); return (await vai(ficha.resumeUrl)).headers.get('location') }
+        await naVersao(VIRADA, Math.max(quando, VIRADA) + 20 * HORA, async () => assert.equal(await retoma(), guardada.url, 'ainda aberta: a mesma página'))
+        // três dias depois ela expirou: a Stripe reabre uma cópia dela
+        Object.assign(guardada, { status: 'expired', url: null, after_expiration: { recovery: { enabled: true, url: 'https://buy.stripe.com/r/copia', expires_at: fim + 30 * 86_400 } } })
+        await naVersao(VIRADA, quando + 3 * DIA, async () => {
+          assert.equal(await retoma(), 'https://buy.stripe.com/r/copia'); const copia = { ...guardada, id: 'cs_test_00000copia', status: 'open', url: 'https://checkout.stripe.com/c/pay/cs_test_00000copia', recovered_from: s }; env.stripe.sessionStore.set(copia.id, copia)
+          await paga(env, copia.id); assert.deepEqual(conta(env, p), [45, null]); assert.equal(concedido(env), 40); assert.deepEqual(trocas(env), []); assert.equal(creates(env).length, 1)
+        })
+      }
+    },
+    // a porta de verdade: ver o link só mostra a confirmação, e quem abre a Stripe é o envio dela. Link de e-mail, navegador sem JavaScript, aba de antes e botão de agora
+    porta: async () => {
+      const env = novo({ checkoutPostMode: 'release' }), G = env.world.load(PORTAO), plano = env.world.load('lib/growth/checkoutGatePlan0312.ts').checkoutGatePlan, pede = naPorta(env)
+      const deSempre = (q) => G.checkoutGateHtml('confirmation', plano(new URLSearchParams(q))), CARRINHO = 'pack=season_2612&cart=1&visto=2900&versao=1'
+      // antes da virada, a página de confirmação é a de sempre, byte a byte, com ou sem marca
+      await naVersao(VIRADA - DIA, VIRADA + HORA, async () => { for (const q of ['tier=starter&billing=monthly', 'tier=starter&billing=monthly' + '&cr=filme', 'tier=starter&billing=monthly' + '&cr=segundo', 'tier=basic', CARRINHO]) assert.equal(await (await pede(newBrowser(), 'GET', q)).text(), deSempre(q), q); assert.equal((await pede(newBrowser({ kineo_guest_checkout: 'n'.repeat(43) }), 'POST', 'tier=starter&billing=monthly')).status, 303) })
+      const porta = (depois, f) => naVersao(VIRADA, VIRADA + depois, f), abriu = (r, carimbos, nome) => { assert.equal(r.status, 303, nome); assert.ok(sessionIdFromLocation(r), nome); assert.deepEqual(doisCarimbos(env), carimbos, nome) }
+      for (const [nome, q] of [['link de e-mail', 'tier=starter&billing=monthly&utm_medium=email'], ['sem JavaScript', 'tier=starter&billing=monthly']]) for (const depois of [10 * MIN, 47 * HORA, 49 * HORA, 90 * DIA]) await porta(depois, async () => {
+        const b = newBrowser(), n = creates(env).length, { html, segue } = await confirmacao(await pede(b, 'GET', q)); assert.ok(html.includes(LINHAS.starter), nome); assert.equal(segue, `?${q}&cr=segundo`); assert.equal(creates(env).length, n); abriu(await pede(b, 'POST', segue.slice(1)), NOVA, nome)
+      })
+      // o envio de uma aba de antes desta entrega não traz marca: vê a conta de hoje, e só então segue. O de uma aba de antes da virada traz a dela, por 48 horas
+      const aba = (cr) => [newBrowser({ kineo_guest_checkout: 'v'.repeat(43) }), 'tier=starter&billing=monthly' + cr]
+      for (const [depois, cr, carimbos] of [[10 * MIN, '&cr=filme', DE_ANTES], [47 * HORA, '&cr=filme', DE_ANTES], [49 * HORA, '&cr=filme', null], [10 * MIN, '', null], [49 * HORA, '', null], [10 * MIN, '&cr=segundo', NOVA]]) await porta(depois, async () => {
+        const [b, q] = aba(cr), nome = JSON.stringify([depois / HORA, cr]), n = creates(env).length, r = await pede(b, 'POST', q); if (carimbos) return abriu(r, carimbos, nome)
+        const { html, segue } = await confirmacao(r); assert.ok(html.includes(LINHAS.starter), nome); assert.equal(creates(env).length, n, nome); abriu(await pede(b, 'POST', segue.slice(1)), NOVA, nome)
+      })
+      // a página de quem ainda está no prazo mostra a conta da aba, e segue com ela
+      await porta(HORA, async () => { const { html, segue } = await confirmacao(await pede(newBrowser(), 'GET', 'tier=starter&billing=monthly' + '&cr=filme')); assert.ok(html.includes('Starter gives you 40 credits every month: 4 standard films of 15 seconds, or 1 of 1 minute.')); assert.equal(segue, '?tier=starter&billing=monthly&cr=filme') })
+      // a temporada não depende da conta: a mesma página, e o mesmo endereço no envio
+      await porta(HORA, async () => { const html = await (await pede(newBrowser(), 'GET', CARRINHO)).text(); assert.equal(html, deSempre(CARRINHO)); assert.ok(!/ action=/.test(html)) })
+    },
+    // o link direto de cada carta e o do llms.txt, tirados do código que os escreve: chegam sem a marca, leem a conta de hoje, e o botão leva à Stripe. Uma confirmação só
+    links: async () => {
+      const abre2 = (arquivo, nomes) => ({ [arquivo]: [{ label: 'a função que monta o link', apply: (s) => `${s}\nexport const paraOTeste = { ${nomes} }\n` }] }), CARTAO = 'app/api/admin/send-card-declined/route.ts', AVULSO = 'app/api/cron/send-oneoff-unlock/route.ts'
+      const env = novo({ checkoutPostMode: 'release', mais: { ...abre2(CARTAO, 'tentarDeNovoUrl, packUrl'), ...abre2(AVULSO, 'buildEmail'),
+        'lib/kineoFacts.ts': [{ label: 'a oferta do 1º mês ligada: é com ela que o llms.txt escreve o link direto', apply: (s) => s.replace('  if (!WELCOME20_SITE_OFFER_LIVE) return null\n', '') }] } }), pede = naPorta(env), acha = (texto) => /https:\/\/www\.usekineo\.com\/api\/stripe\/checkout\?([^\s"<)]+)/.exec(texto.replace(/&amp;/g, '&'))[1]
+      await naVersao(VIRADA, VIRADA + DIA, async () => {
+        const cartao = env.world.load(CARTAO).paraOTeste, d1 = env.world.load('app/api/admin/send-card-entry-d1/route.ts').buildCardEntryD1Email({ userId: 'u', email: 'a@exemplo.test', hitPaywall: true }), quente = env.world.load('app/api/admin/send-checkout-hot-nudge/route.ts').linkBoasVindas('pro'), llms = await (await env.world.load('app/llms.txt/route.ts').GET()).text()
+        const dePlano = { 'send-card-declined': [acha(cartao.tentarDeNovoUrl('starter')), 'starter'], 'send-card-entry-d1': [acha(d1.html), 'basic'], 'send-checkout-hot-nudge': [acha(quente), 'pro'], 'llms.txt': [acha(llms), 'basic'] }
+        for (const [nome, [q, tier]] of Object.entries(dePlano)) for (const comConta of [true, false]) {
+          assert.equal(new URLSearchParams(q).get('cr'), null, nome); assert.equal(new URLSearchParams(q).get('tier'), tier, nome); const b = comConta ? pessoa(env).browser : newBrowser(), n = creates(env).length
+          const { html, segue } = await confirmacao(await pede(b, 'GET', q)); assert.ok(html.includes(`<p>${LINHAS[tier]}</p>`), nome); assert.deepEqual(new URLSearchParams(segue), new URLSearchParams(q + '&cr=segundo'), nome); assert.equal(creates(env).length, n, nome)
+          const r = await pede(b, 'POST', segue.slice(1)), para = r.headers.get('location'); assert.equal(r.status, 303, nome)
+          if (/^https:\/\/checkout\.stripe\.com\//.test(para)) { assert.equal(lastCreate(env).params.metadata.credit_rule, 'segundo', nome); continue }
+          // oferta que pede conta: vai ao cadastro, e a volta traz a prova. A mesma confirmação, e daí a Stripe
+          const volta = new URL(new URL(para).searchParams.get('redirect'), ORIGIN); assert.ok(!comConta && new URL(para).pathname === '/signup', `${nome}: ${para}`); assert.equal(volta.pathname, '/api/stripe/checkout'); assert.equal(volta.searchParams.get('cr'), 'segundo', nome)
+          b.userId = pessoa(env).user.id; const denovo = await confirmacao(await pede(b, 'GET', volta.search.slice(1))); assert.ok(denovo.html.includes(`<p>${LINHAS[tier]}</p>`), nome); const fim = await pede(b, 'POST', denovo.segue.slice(1)); assert.equal(fim.status, 303, nome); assert.match(fim.headers.get('location'), /^https:\/\/checkout\.stripe\.com\//, nome); assert.equal(lastCreate(env).params.metadata.credit_rule, 'segundo', nome)
+        }
+        // o link de pacote avulso não é de plano: a confirmação de sempre, sem linha nem marca, e o fim é a página de planos
+        for (const q of [acha(cartao.packUrl()), acha(env.world.load(AVULSO).paraOTeste.buildEmail('u', 40, 1).html)]) { assert.equal(new URLSearchParams(q).get('pack'), 'starter'); const b = pessoa(env).browser, { html, segue } = await confirmacao(await pede(b, 'GET', q)); assert.equal(segue, undefined); assert.ok(!/credits every month/.test(html)); const r = await pede(b, 'POST', q); assert.equal(r.status, 303); assert.equal(new URL(r.headers.get('location')).pathname, '/pricing') }
+      })
     },
     // quem tem assinatura ativa não abre outra: nenhuma sessão nasce e a conta fica como está
     ativa: () => comRelogio(VIRADA + DIA, async () => {
@@ -153,8 +275,23 @@ export async function testCreditoPorSegundo(h) {
   const COTA = 'cotaDaAssinatura(tier, session.metadata, creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency))', COTA_DE_HOJE = 'creditosPeloValorDoPlano0812(tier, session.amount_subtotal ?? session.amount_total, session.currency)'
   // [o que estraga, a cena que tem de acusar, arquivo, texto certo, texto estragado]
   const contraprovas = [
-    ['a virada chega cedo no caixa', 'antes', CK, 'regraDeQuemChega(Date.now())', 'regraDeQuemChega(Date.now() + 1)'],
-    ['a regra não nasce no caixa', 'depois', CK, 'const regraDoCredito = regraDeQuemChega(Date.now())', "const regraDoCredito = 'filme' as const"],
+    ['a virada chega cedo no caixa', 'versao', REGRA, 'quandoMs >= VIRADA_DO_CREDITO_2701_MS && !', 'quandoMs + 1 >= VIRADA_DO_CREDITO_2701_MS && !'],
+    ['a versão de antes já vende pela conta nova', 'versao', REGRA, ' && !montadaAntesDaVirada()', ''],
+    ['a versão de antes pede a prova', 'versao', REGRA, "  if (regraDeQuemChega(agoraMs) === 'filme') return 'filme'\n", ''],
+    ['a regra não nasce no caixa', 'depois', CK, 'tier, true, regraDoCredito, billing', "tier, true, 'filme', billing"],
+    ['sem a prova, o caixa cobra', 'prova', CK, '    if (!regraDoCredito) return checkoutReadResponse(req)\n    return await buildAndRedirect(req, tier, true, regraDoCredito,', "    return await buildAndRedirect(req, tier, true, regraDoCredito ?? 'segundo',"],
+    ['a aba de antes compra pela conta nova', 'prova', REGRA, "  return marca === 'filme' && agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS ? 'filme' : null", "  return marca === 'filme' ? 'segundo' : null"],
+    ['a aba de antes vale para sempre', 'prova', REGRA, "marca === 'filme' && agoraMs < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS ?", "marca === 'filme' ?"],
+    ['qualquer marca serve de prova', 'prova', REGRA, "  if (marca === 'segundo') return 'segundo'", "  if (marca && marca !== 'filme') return 'segundo'"],
+    ['a confirmação não diz o que o plano dá', 'prova', PORTAO, "${conta ? `<p>${conta.linha}</p>\n` : ''}", ''],
+    ['o botão da confirmação perde a prova', 'prova', CONFIRMA, "  destino.set('cr', regra)\n", ''],
+    ['a confirmação mostra a conta de antes', 'prova', CONFIRMA, "?? 'segundo'", "?? 'filme'"],
+    ['a página de antes da virada ganha a linha', 'porta', CONFIRMA, " || regraDeQuemChega(agoraMs) === 'filme'", ''],
+    ['a temporada também pede a prova', 'porta', CONFIRMA, "query.get('pack') || ", ''],
+    ['a volta de versão tira a conta de quem comprou', 'volta', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "'filme', { source"],
+    ['a volta do cadastro perde a prova', 'links', CK, '/signup?reason=checkout&redirect=${encodeURIComponent(resume)}', "/signup?reason=checkout&redirect=${encodeURIComponent(resume.replace(/&cr=[a-z]+/, ''))}"],
+    ['a carta promete a conta de antes na confirmação', 'links', CONFIRMA, 'regraNoCaixa(agoraMs, query.get(\'cr\')) ??', "'filme' ??"],
+    ['a retomada passa para a conta nova', 'retomada', WH, 'lerRegraDoCredito(session.metadata?.credit_rule), { source', "'segundo', { source"],
     ['a cota da sessão logada fica na de hoje', 'depois', CK, 'const plan = { ...TIERS[tier], credits: creditosDoPlano(tier, regraDoCredito) }', 'const plan = TIERS[tier]'],
     ['a sessão logada sai sem carimbo', 'depois', CK, '      plan_credits: String(plan.credits),\n      ...carimboDaRegra(regraDoCredito),', '      plan_credits: String(plan.credits),'],
     ['a assinatura logada sai sem carimbo', 'depois', CK, '        plan_credits: String(plan.credits),\n        ...carimboDaRegra(regraDoCredito),', '        plan_credits: String(plan.credits),'],

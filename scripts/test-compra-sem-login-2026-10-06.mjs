@@ -162,6 +162,7 @@ function makeWorld({ stubs, transforms = {}, globals }) {
   function load(rel) {
     const hit = cache.get(rel)
     if (hit) return hit.exports
+    if (rel.endsWith('.json')) return JSON.parse(read(rel))
     let src = read(rel)
     for (const t of transforms[rel] ?? []) {
       const before = src
@@ -776,7 +777,7 @@ function makeEnv({ live = true, welcomeLive = false, checkoutPostMode = 'off', t
       },
       paidAmountLabel: (amount, currency) => `${(Number(amount) / 100).toFixed(2)} ${String(currency).toUpperCase()}`,
     },
-    '@/lib/reverseTrial': { REVERSE_TRIAL_ENABLED: true, TRIAL_GRANT_CREDITS: 25, maybeActivateReverseTrial: async () => ({ activated: false }) },
+    '@/lib/reverseTrial': { REVERSE_TRIAL_ENABLED: true, TRIAL_GRANT_CREDITS: 25, maybeActivateReverseTrial: async () => ({ activated: false }), trialUiState: () => ({ phase: null, creditsUsedForDisplay: 0 }) },
     '@/lib/email/quota': { recordEmailSend: async () => {}, recordResendResponse: async () => {} },
     // Só a /auth/callback usa estes (cookies do pedido, impressão digital do trial, afiliado do cadastro).
     'next/headers': {
@@ -927,7 +928,7 @@ if (process.argv.includes('--episodio-1212')) {
 }
 if (process.argv.includes('--credito-por-segundo-2612')) {
   const { testCreditoPorSegundo } = await import('./test-support/caixa-credito-2612.mjs')
-  await testCreditoPorSegundo({ makeEnv, newBrowser, creates, lastCreate, deliver, checkoutGet, sessionIdFromLocation, guestPurchase, requestBrowser })
+  await testCreditoPorSegundo({ makeEnv, newBrowser, creates, lastCreate, deliver, checkoutGet, sessionIdFromLocation, guestPurchase, requestBrowser, fakeReq, ORIGIN })
   process.exit(0)
 }
 if (process.argv.includes('--portao-igual-1012')) {
