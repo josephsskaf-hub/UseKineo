@@ -1,0 +1,40 @@
+# Testes que pedem um Postgres de verdade. Sem segredo nenhum.
+name: Bateria
+on:
+  push:
+    branches: ['testes/**', '!testes/resultado-**']
+permissions:
+  contents: write
+concurrency:
+  group: bateria-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  banco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: teste }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --prefix "$RUNNER_TEMP/extra" --ignore-scripts --no-audit --no-fund pg@8.16.3 @electric-sql/pglite@0.5.11 typescript@5.5.4
+      - name: Testes
+        run: |
+          git checkout -q --detach HEAD~1
+          export PG_DUAS_CONEXOES=postgres://postgres:teste@127.0.0.1:5432/teste PG_PACOTE="$RUNNER_TEMP/extra/node_modules/pg/lib/index.js" KINEO_PGLITE_PATH="$RUNNER_TEMP/extra/node_modules/@electric-sql/pglite" NODE_PATH="$RUNNER_TEMP/extra/node_modules"
+          mkdir -p "$RUNNER_TEMP/fora"; ln -sfn "$RUNNER_TEMP/extra/node_modules" node_modules
+          for t in test-temporada-compra-banco-2612.mjs; do echo "== $t" >> "$RUNNER_TEMP/r.txt"; if timeout 420 node "scripts/$t" > "$RUNNER_TEMP/fora/s.txt" 2>&1; then echo VERDE >> "$RUNNER_TEMP/r.txt"; else echo VERMELHO >> "$RUNNER_TEMP/r.txt"; fi; tail -n 30 "$RUNNER_TEMP/fora/s.txt" | cut -c1-600 >> "$RUNNER_TEMP/r.txt"; done
+          rm -f node_modules; git checkout -q -f -; cat "$RUNNER_TEMP/r.txt"
+      - name: Guarda o resultado num ramo
+        if: always()
+        run: |
+          git checkout -q -f "$GITHUB_SHA"; mkdir -p .bateria; (echo "execucao ${{ github.run_id }}"; cat "$RUNNER_TEMP/r.txt" 2>/dev/null || echo 'SEM RESULTADO') > .bateria/resultado.txt
+          git config user.name bateria; git config user.email bateria@users.noreply.github.com
+          git add -f .bateria/resultado.txt; git commit -qm 'Resultado da bateria (nao publicar)'
+          git push -f origin "HEAD:refs/heads/testes/resultado-${GITHUB_REF_NAME#testes/}"
