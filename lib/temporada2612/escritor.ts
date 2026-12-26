@@ -1,7 +1,7 @@
 // TEMPORADA-2612 — uma frase vira a temporada escrita: uma leitura, a conferência do código (regras.ts) e, se preciso, um conserto só do que falhou.
 // Prazo contado do começo da rota: a pessoa vê a temporada em menos de 40 s. Nada é filmado nem cobrado aqui.
 import { LANGUAGE_NAMES } from '@/lib/textLanguage'
-import { arrumar, conferirTemporada, grave, lerTemporada, LIMITES, type Escolhas, type Problema, type Temporada } from './regras'
+import { arrumar, conferirTemporada, garantir, grave, lerTemporada, semVenda, LIMITES, type Escolhas, type Problema, type Temporada } from './regras'
 
 export type Pedido = { system: string; user: string; nome: string; schema: Record<string, unknown>; tokens: number }
 /** `novo` pensa antes de escrever; `rapido` é o mesmo sem pensar; `atual` é o gpt-4o. */
@@ -55,6 +55,7 @@ const FALTA: Record<Problema['codigo'], (p: Problema) => string> = {
   fora_do_elenco: p => `lists "${p.detalhe}", who is not in elenco`, nome_solto: p => `names "${p.detalhe}", who is not in elenco: use a description instead`, repete: p => `tells the same thing as episode ${p.detalhe}: make something new happen`,
   linha_fraca: p => `has a linha with no fact ("${p.detalhe}"): say the concrete, surprising thing we see`, titulo_vago: p => `the title "${p.detalhe}" is vague: name something we can see or hear`,
   famoso: () => 'mentions a real person, a known character or a brand: replace it with something invented', final: () => 'has the wrong kind of ending (see pergunta and fim)', elenco_repetido: p => `the name "${p.detalhe}" is used twice`,
+  segredo_contado: p => `has a pergunta that already gives the answer ("${p.detalhe}"): ask without telling`,
   menor_falando: p => `"${p.detalhe}" speaks and must be an adult`, sem_descricao: p => `"${p.detalhe}" has an empty field`,
 }
 export function pedidoDoConserto(t: Temporada, e: Escolhas, problemas: readonly Problema[]): Pedido {
@@ -71,12 +72,12 @@ export function juntarConserto(t: Temporada, v: unknown): Temporada {
 }
 
 export type Escrita = { ok: true; temporada: Temporada; avisos: Problema[]; relato: Relato } | { ok: false; relato: Relato }
-export type Relato = { leituras: number; quem: Quem | null; antes: string[]; depois: string[]; ms_do_escritor: number | null; ms: number }
-const peso = (p: readonly Problema[]) => p.reduce((n, x) => n + (grave(x) ? 100 : x.codigo === 'linha_fraca' || x.codigo === 'repete' ? 5 : 1), 0)
+export type Relato = { leituras: number; quem: Quem | null; /** Quem fez o conserto que valeu; null = nenhum. */ conserto: Quem | null; antes: string[]; depois: string[]; ms_do_escritor: number | null; ms: number }
+const peso = (p: readonly Problema[]) => p.reduce((n, x) => n + (grave(x) ? 100 : semVenda(x) ? 5 : 1), 0)
 const espera = (ms: number) => new Promise<null>(ok => setTimeout(() => ok(null), Math.max(0, ms)))
 export async function escreverTemporada(a: { ideia: string; escolhas: Escolhas; modelo: Modelo; inicio?: number; /** Só a casa: um escritor sozinho, para comparar. */ medir?: Quem | null; agora?: () => number; dormir?: (ms: number) => Promise<null> }): Promise<Escrita> {
   const agora = a.agora ?? Date.now, dormir = a.dormir ?? espera, inicio = a.inicio ?? agora(), prazo = a.medir ? MEDIDA_MS : PRAZO_MS, resta = () => prazo - (agora() - inicio), e = a.escolhas
-  const relato: Relato = { leituras: 0, quem: null, antes: [], depois: [], ms_do_escritor: null, ms: 0 }
+  const relato: Relato = { leituras: 0, quem: null, conserto: null, antes: [], depois: [], ms_do_escritor: null, ms: 0 }
   const pergunta = async (p: Pedido, ms: number, quem: Quem) => { relato.leituras++; try { return await a.modelo(p, ms, quem) } catch { return null } }
   type Lida = { quem: Quem; t: Temporada; problemas: Problema[]; ms: number }
   const pedido = pedidoDaTemporada(a.ideia, e)
@@ -103,12 +104,15 @@ export async function escreverTemporada(a: { ideia: string; escolhas: Escolhas; 
   if (!lida) return { ok: false, relato: { ...relato, ms: agora() - inicio } }
   let { t, problemas } = lida
   relato.quem = lida.quem; relato.ms_do_escritor = lida.ms; relato.antes = [...new Set(problemas.map(p => p.codigo))]
+  // Na medida, quem escreve também conserta: senão a nota seria de dois.
+  const consertador: Quem = a.medir ?? 'rapido'
   for (let volta = 0; volta < 2 && problemas.length && resta() >= CONSERTO_MIN_MS; volta++) {
-    const nova = arrumar(juntarConserto(t, await pergunta(pedidoDoConserto(t, e, problemas), resta(), a.medir === 'atual' ? 'atual' : 'rapido')), e), sobra = conferirTemporada(nova, e, a.ideia)
+    const nova = arrumar(juntarConserto(t, await pergunta(pedidoDoConserto(t, e, problemas), resta(), consertador)), e), sobra = conferirTemporada(nova, e, a.ideia)
     // O conserto só vale se melhorou.
     if (peso(sobra) >= peso(problemas)) break
-    t = nova; problemas = sobra
+    t = nova; problemas = sobra; relato.conserto = consertador
   }
+  if (problemas.some(semVenda)) { t = garantir(t, e, a.ideia); problemas = conferirTemporada(t, e, a.ideia) }
   relato.depois = [...new Set(problemas.map(p => p.codigo))]; relato.ms = agora() - inicio
-  return problemas.some(grave) ? { ok: false, relato } : { ok: true, temporada: t, avisos: problemas, relato }
+  return problemas.some(p => grave(p) || semVenda(p)) ? { ok: false, relato } : { ok: true, temporada: t, avisos: problemas, relato }
 }

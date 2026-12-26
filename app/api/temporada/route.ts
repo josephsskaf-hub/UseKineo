@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   const r = await escreverTemporada({ ideia, escolhas, modelo, inicio, medir })
   const pode = r.ok && !decideSexualContentRefusal(falado(r.temporada)).refuse && (await crivo(user.id, falado(r.temporada), escolhas.lingua)).ok
   // Só números e escolhas: o texto da pessoa e a história nunca entram no evento.
-  await Promise.race([writeServerEvent({ name: 'season_bible_written', userId: user.id, path: '/api/temporada', metadata: { ok: r.ok && pode, ...escolhas, readings: r.relato.leituras, writer: r.relato.quem, measured: medir !== null, writer_ms: r.relato.ms_do_escritor, problems_before: r.relato.antes, problems_after: r.relato.depois,
+  await Promise.race([writeServerEvent({ name: 'season_bible_written', userId: user.id, path: '/api/temporada', metadata: { ok: r.ok && pode, ...escolhas, readings: r.relato.leituras, writer: r.relato.quem, repair: r.relato.conserto, measured: medir !== null, writer_ms: r.relato.ms_do_escritor, problems_before: r.relato.antes, problems_after: r.relato.depois,
     cast: r.ok ? r.temporada.elenco.length : null, ms: Date.now() - inicio } }).catch(() => false), new Promise(f => setTimeout(f, 1_500))])
   if (!r.ok) return NextResponse.json({ error: 'We could not write this season. Try again.', reason: 'writer' }, { status: 503 })
   if (!pode) return recusa('not_allowed')
