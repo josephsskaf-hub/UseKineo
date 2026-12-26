@@ -1,0 +1,74 @@
+/* TEMPORADA-2612 — a tela da temporada, na roupa da home nova. Tudo mora em [data-fa-tela=series]. */
+main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0,1fr); grid-template-rows:auto; align-items:start; gap:clamp(32px,4vw,72px); padding:calc(var(--topo) + 22px) var(--g) 64px;
+  background:radial-gradient(900px 640px at calc(50% + 36%*var(--lado)) 6%,rgba(107,61,26,.5),transparent 70%),radial-gradient(760px 520px at calc(50% - 46%*var(--lado)) 60%,rgba(58,28,18,.34),transparent 70%),var(--fundo); }
+[data-fa-tela=series] .tp-lado { display:grid; gap:20px; min-width:0; }
+[data-fa-tela=series] h1 { font-size:clamp(36px,3.5vw,58px)!important; font-weight:600!important; line-height:1.03; letter-spacing:-.055em; text-wrap:balance; }
+[data-fa-tela=series] .tp-caixa { border-radius:22px; background:rgba(255,255,255,.065); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12); padding:16px 20px; }
+[data-fa-tela=series] .tp-caixa:focus-within { box-shadow:inset 0 0 0 2px var(--luz); }
+[data-fa-tela=series] .tp-caixa[data-falta] { box-shadow:inset 0 0 0 2px var(--danger); }
+[data-fa-tela=series] .tp-caixa textarea { display:block; width:100%; min-height:84px; margin:0; padding:0!important; border:0!important; outline:0!important; resize:vertical; background:none!important; box-shadow:none!important; color:var(--ink); font-size:19px!important; line-height:1.4; letter-spacing:-.02em; }
+[data-fa-tela=series] .tp-caixa textarea::placeholder { color:var(--ink); opacity:.5; }
+[data-fa-tela=series] :is(.tp-escolha>span,.tp-lingua>span) { display:block; margin-bottom:8px; color:var(--soft); font-size:14px; font-weight:600; }
+[data-fa-tela=series] .tp-escolha>div { display:flex; flex-wrap:wrap; gap:8px; }
+[data-fa-tela=series] .tp-escolha button { min-height:44px; padding:0 17px; border:0; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; letter-spacing:-.015em; cursor:pointer; transition:background .2s; }
+[data-fa-tela=series] .tp-escolha button:not(:disabled):hover { background:rgba(255,255,255,.15); }
+[data-fa-tela=series] .tp-escolha button[aria-pressed=true] { background:var(--luz); color:#15100a; }
+[data-fa-tela=series] .tp-escolha button:disabled { opacity:.45; cursor:default; }
+[data-fa-tela=series] .tp-escolha p { margin-top:8px; color:var(--soft); font-size:14px; }
+[data-fa-tela=series] .tp-dois { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 18px; }
+[data-fa-tela=series] .tp-lingua select { min-height:44px; min-width:180px; padding:0 16px; border:0; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; }
+[data-fa-tela=series] .tp-lingua option { background:var(--folha); color:var(--ink); }
+[data-fa-tela=series] .tp-vai { width:100%; margin-top:4px; }
+[data-fa-tela=series] .tp-erro { color:var(--danger); font-size:16px; font-weight:600; }
+/* A temporada */
+[data-fa-tela=series] .tp-temporada { min-width:0; scroll-margin-top:90px; }
+[data-fa-tela=series] .tp-olho { color:#f6c98f; font-weight:600; font-size:16px; }
+[data-fa-tela=series] .tp-nome { width:100%; min-height:56px; margin:0 0 14px; padding:0!important; border:0!important; border-bottom:1.5px solid transparent!important; border-radius:0; background:none!important; color:var(--ink); font-size:clamp(30px,2.9vw,46px)!important; font-weight:600; letter-spacing:-.05em; }
+[data-fa-tela=series] .tp-nome:is(:hover,:focus) { border-bottom-color:var(--luz)!important; outline:0!important; }
+[data-fa-tela=series] .tp-elenco { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+[data-fa-tela=series] .tp-elenco button { display:flex; align-items:center; gap:11px; min-height:56px; padding:6px 20px 6px 6px; padding-inline:6px 20px; border:0; border-radius:99px; background:rgba(255,255,255,.065); color:var(--ink); font-size:15px; font-weight:600; text-align:start; cursor:pointer; }
+[data-fa-tela=series] .tp-elenco button:is(:hover,[aria-expanded=true]) { background:rgba(255,255,255,.13); }
+[data-fa-tela=series] .tp-elenco i { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:linear-gradient(150deg,#6b3d1a,#2a1710); color:#ffe0b5; font-style:normal; font-size:18px; }
+[data-fa-tela=series] .tp-elenco small { display:block; color:var(--soft); font-size:13px; font-weight:500; }
+[data-fa-tela=series] .tp-cartas { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+[data-fa-tela=series] .tp-cartas li { display:flex; flex-direction:column; justify-content:space-between; gap:14px; min-height:216px; padding:12px 14px 16px; border-radius:18px; background:linear-gradient(165deg,rgba(246,184,107,.17),rgba(255,255,255,.045) 46%,rgba(255,255,255,.03)); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }
+[data-fa-tela=series] .tp-cartas li[data-edita] { grid-column:span 2; box-shadow:inset 0 0 0 2px var(--luz); }
+[data-fa-tela=series] .tp-cartas header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; }
+[data-fa-tela=series] .tp-cartas header b { color:#ffe0b5; font-size:14px; font-weight:650; }
+[data-fa-tela=series] .tp-cartas header button { min-height:44px; padding:0 4px; border:0; background:none; color:var(--soft); font-size:14px; font-weight:600; cursor:pointer; }
+[data-fa-tela=series] .tp-cartas header button:hover { color:var(--ink); }
+[data-fa-tela=series] .tp-dizer h2 { font-size:19px!important; font-weight:650!important; line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
+[data-fa-tela=series] .tp-dizer p { margin-top:6px; color:var(--soft); font-size:14px; line-height:1.35; }
+[data-fa-tela=series] .tp-dizer em { display:inline-block; margin-top:8px; padding:3px 10px; border-radius:99px; background:rgba(246,184,107,.2); color:#ffe0b5; font-style:normal; font-size:13px; font-weight:600; }
+[data-fa-tela=series] .tp-campos { display:grid; gap:12px; }
+[data-fa-tela=series] .tp-campos label { display:grid; gap:5px; color:var(--soft); font-size:13px; font-weight:600; }
+[data-fa-tela=series] .tp-campos :is(input,textarea) { width:100%; min-height:44px; padding:10px 13px!important; border:0!important; border-radius:12px; background:rgba(255,255,255,.09)!important; color:var(--ink); font-size:16px!important; line-height:1.35; resize:vertical; }
+[data-fa-tela=series] .tp-pessoa { grid-template-columns:1fr 1fr; margin-bottom:16px; padding:16px; border-radius:18px; box-shadow:inset 0 0 0 2px var(--luz); background:rgba(255,255,255,.045); }
+[data-fa-tela=series] .tp-pessoa .tp-largo { grid-column:1/-1; }
+[data-fa-tela=series] :is(.tp-pessoa>button,.tp-trocar button) { min-height:44px; padding:0 20px; border:0; border-radius:99px; background:rgba(255,255,255,.12); color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; justify-self:start; }
+[data-fa-tela=series] .tp-trocar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px; padding:14px 18px; border-radius:18px; background:rgba(246,184,107,.14); }
+[data-fa-tela=series] .tp-trocar p { flex:1 1 220px; font-weight:600; }
+[data-fa-tela=series] .tp-trocar button:first-of-type { background:var(--luz); color:#15100a; }
+[data-fa-tela=series] .tp-nota { margin-top:18px; color:var(--soft); font-size:15px; }
+[data-fa-tela=series] .tp-sombra { animation:tp-pulsa 1.7s ease-in-out infinite; }
+@keyframes tp-pulsa { 50% { opacity:.42; } }
+/* Antes da primeira temporada: três episódios da mesma raposinha */
+[data-fa-tela=series] .tp-leque { display:grid; gap:26px; justify-items:center; padding-top:26px; }
+[data-fa-tela=series] .tp-leque>div { position:relative; width:min(560px,100%); height:clamp(330px,33vw,500px); }
+[data-fa-tela=series] .tp-leque img { position:absolute; top:12%; width:38%; aspect-ratio:9/15; object-fit:cover; border-radius:24px; box-shadow:0 24px 70px rgba(0,0,0,.66); }
+[data-fa-tela=series] .tp-leque img:nth-child(1) { left:2%; transform:rotate(-7deg); }
+[data-fa-tela=series] .tp-leque img:nth-child(3) { right:2%; transform:rotate(7deg); }
+[data-fa-tela=series] .tp-leque img:nth-child(2) { left:50%; top:0; width:44%; z-index:1; transform:translateX(-50%); }
+[data-fa-tela=series] .tp-leque figcaption { font-size:clamp(20px,1.7vw,27px); font-weight:600; letter-spacing:-.04em; text-align:center; }
+@media (max-width:1080px) { main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,1fr); } main.fa.fa[data-temporada=vazia] .tp-temporada { order:0; } }
+@media (max-width:700px) {
+  main.fa.fa[data-fa-tela=series] { gap:36px; padding-bottom:40px; }
+  [data-fa-tela=series] .tp-dois { grid-template-columns:minmax(0,1fr); }
+  [data-fa-tela=series] .tp-escolha button { padding:0 14px; font-size:15px; }
+  [data-fa-tela=series] .tp-cartas { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  [data-fa-tela=series] .tp-cartas li { min-height:200px; padding:8px 12px 14px; }
+  [data-fa-tela=series] .tp-dizer h2 { font-size:17px!important; }
+  [data-fa-tela=series] .tp-pessoa { grid-template-columns:minmax(0,1fr); }
+  [data-fa-tela=series] .tp-lingua select { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) { [data-fa-tela=series] .tp-sombra { animation:none; opacity:.6; } }

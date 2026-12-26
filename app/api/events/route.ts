@@ -335,6 +335,7 @@ const SERVER_ONLY_EVENTS = new Set([
   'script_proof_2212',
   'free_film_speech_2212',
   'free_speech_shortened', // FALA-GRATIS-ANTES-2312 — só o servidor grava
+  'season_bible_written', // TEMPORADA-2612 — só o servidor grava
   'film_complete_stuck', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   'film_complete_writer_rejected', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   // KINEO-E4-SAIDA-B-2026-09-29 — escritos SÓ pelo servidor: a recusa do Kineo 1 grátis (lib/kineo1Gate.ts, na
