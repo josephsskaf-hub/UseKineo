@@ -18,10 +18,16 @@ export function quemPelaAbertura2612(ficha: string, nome: string): Quem {
   return !m ? null : m[1] ? 'woman' : 'man'
 }
 
+const FALA_DELA = /\b(?:wom[ae]n|girls?|schoolgirl|lady|she|her|hers|mother|daughter|sister|wife|widow)\b/i
+const FALA_DELE = /\b(?:m[ae]n|boys?|schoolboy|gentleman|he|him|his|father|son|brother|husband|widower)\b/i
+
 /** A lista de roupa da década sem as peças do outro. */
 export function roupaDeQuem2612(lista: string, pessoa: { ficha: string; nome: string; genero: Quem; generoDoNome: Quem }, modo: ModoRoupaDaDecada2612 = ROUPA_DA_DECADA_2612): string {
   if (modo !== 'public') return lista
-  const ditos = new Set([pessoa.genero, pessoa.generoDoNome, quemPelaAbertura2612(pessoa.ficha, pessoa.nome)].filter((x) => x))
+  const abertura = quemPelaAbertura2612(pessoa.ficha, pessoa.nome)
+  const ditos = new Set([pessoa.genero, pessoa.generoDoNome, abertura].filter((x) => x))
+  // só o nome diz, e a ficha fala do outro em algum lugar ("Max, a smiling young woman…"): na dúvida, a lista inteira
+  if (!pessoa.genero && !abertura && (pessoa.generoDoNome === 'man' ? FALA_DELA : FALA_DELE).test(pessoa.ficha)) return lista
   const i = lista.indexOf(': ')
   if (ditos.size !== 1 || i < 0) return lista
   const fora = ditos.has('woman') ? DELE : DELA
