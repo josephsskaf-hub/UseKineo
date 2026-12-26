@@ -32,7 +32,11 @@ export function lerFilmePiloto(h: HerancaDoPersonagem0612 | null, contado: strin
 }
 
 const semMarca = ({ doFilme: _, ...p }: Personagem): Personagem => p
+/** `quem` com os nomes escritos como no elenco: "Jose" é o José. A gravação procura pela grafia exata, e o que não acha fica fora da cena. */
+const comNomesDoElenco = (t: Temporada, sempre: string | null = null): Temporada => ({ ...t, episodios: t.episodios.map(e => { const quem = [...new Set([...(sempre ? [sempre] : []), ...e.quem.map(n => t.elenco.find(p => p.nome === n)?.nome ?? t.elenco.find(p => raso(p.nome) === raso(n))?.nome ?? n)])]; return quem.join('|') === e.quem.join('|') || (sempre && e.quem.includes(sempre) && quem.length === e.quem.length && e.quem.every(n => quem.includes(n))) ? e : { ...e, quem } }) })
 export const semFilme = (t: Temporada): Temporada => t.elenco.some(p => p.doFilme !== undefined) ? { ...t, elenco: t.elenco.map(semMarca) } : t
+/** Antes de cobrar, para a história sem filme. */
+export const nomesConferidos = (t: Temporada): Temporada => comNomesDoElenco(t)
 const veste = (p: Personagem, g: DoFilme): Personagem => ({ ...semMarca(p), aparencia: g.aparencia, roupa: g.roupa, doFilme: g.ficha })
 /** Depois de cada escrita: os do filme são os primeiros do elenco, com o nome que já tinham e a aparência da ficha. O escritor só escolhe o nome de quem não tinha. */
 export function fixarElenco(t: Temporada, f: FilmePiloto): Temporada {
@@ -48,7 +52,8 @@ export function fixarElenco(t: Temporada, f: FilmePiloto): Temporada {
   })
   return r
 }
-/** Antes de cobrar: a história chegou do navegador. Quem é do filme volta a ser como a ficha diz. null = o principal do filme não está mais no elenco. */
+/** Antes de cobrar: a história chegou do navegador. Quem é do filme volta a ser como a ficha diz, e o principal está em todo episódio, porque a foto dele vai em todos. null = ele
+ *  não está mais no elenco. */
 export function imporElenco(t: Temporada, f: FilmePiloto): Temporada | null {
   const dono = new Map<number, DoFilme>()
   for (const g of f.gente) {
@@ -56,7 +61,8 @@ export function imporElenco(t: Temporada, f: FilmePiloto): Temporada | null {
     if (k < 0) k = t.elenco.findIndex((p, n) => !dono.has(n) && p.doFilme === undefined && raso(p.nome) === raso(g.ficha))
     if (k >= 0) dono.set(k, g); else if (g === f.gente[0]) return null
   }
-  return { ...t, elenco: t.elenco.map((p, n) => { const g = dono.get(n); return g ? veste(p, g) : semMarca(p) }) }
+  const principal = t.elenco[[...dono].find(([, g]) => g === f.gente[0])![0]].nome
+  return comNomesDoElenco({ ...t, elenco: t.elenco.map((p, n) => { const g = dono.get(n); return g ? veste(p, g) : semMarca(p) }) }, principal)
 }
 
 /** Como cada um do filme se chama agora: [na ficha, na temporada]. */
