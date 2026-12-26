@@ -157,6 +157,7 @@ export function descricoesCompletas(d: ReadonlyArray<string | null> | null | und
 // plano (lib/juizDoPlano.ts, o mesmo do ensaio) lê os planos que iriam à fal; plano reprovado por sujeito ausente, criatura no lugar do
 // protagonista ou final que não entrega tem SÓ a sua seção reescrita, uma vez, com a nota do juiz. Juiz em prazo, erro ou sem veredito = segue.
 // As cenas (stills, crítico, reserva H3) não mudam. 'off' = nada daqui roda.
+import { PRECO_DE_JANEIRO_2612 } from '@/lib/leiturasDeJaneiro2612'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
 import { promptDaSecao, secoesDasCenas, secoesPorPalavras, type SecaoDoRoteiro, type RelatoDaMetade } from '@/lib/kling4QuatroPlanos'
 export const KLING4_DESCRITOR_FORTE_1911: ModoPlanoDaFala = 'sem_ficha' // CEO 20/11 07:2x (dono: "liga tudo que já está certo"): 'sem_ficha' = o cliente segue o caminho novo só quando nenhuma cena tem ficha; a casa como em 'internal'. Desligar = 'internal'; 'public' só com revisor independente + prova paga + sim do dono
@@ -342,7 +343,7 @@ export function custoDoUso(usos: ReadonlyArray<{ model: string; usage: unknown }
   let usd = 0, entrada = 0, saida = 0, sem = 0
   for (const u of usos) {
     const us = u.usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | null
-    const p = PRECO_POR_TOKEN_1911[u.model]
+    const p = PRECO_POR_TOKEN_1911[u.model] ?? PRECO_DE_JANEIRO_2612[u.model]
     if (!us || typeof us.prompt_tokens !== 'number' || typeof us.completion_tokens !== 'number' || !p) { sem++; continue }
     entrada += us.prompt_tokens; saida += us.completion_tokens; usd += us.prompt_tokens * p.entrada + us.completion_tokens * p.saida
   }

@@ -303,6 +303,8 @@ import { deveResgatar, deveAterrissar } from '@/lib/durationGhost'
 import { decideDurationFollowsScript, DURATION_FOLLOWED_SCRIPT_EVENT, CAPACIDADE_NATURAL_DA_VOZ_1112, recusaPorFalaMaior1112, mensagemDaRecusaPorFalaMaior1112 } from '@/lib/durationFollowsScript' // KINEO-DURACAO-SEGUE-O-ROTEIRO-2026-09-19 · KINEO-FIM-INTEIRO-1112
 import { fitCinematicPlanFloor, planSilenceReport, SILENCE_SCENE_MAX_SECONDS, SILENCE_TOTAL_MAX_SECONDS } from '@/lib/cinematic/timelineContract'
 import { openai } from '@/lib/openai'
+import { modeloDaLeitura2612, pedidoDaLeitura2612 } from '@/lib/leiturasDeJaneiro2612' // LEITURAS-DE-JANEIRO-2612 — quem escreve as cenas depois de 14/01/2027; chave desligada
+import { abrirMedidor2612, type Medidor2612 } from '@/lib/medidor2612' // LEITURAS-DE-JANEIRO-2612 — só o ensaio da casa
 // KINEO-HOLLYWOOD-2026-07-09 — Hollywood Mode 2.0: per-scene engine routing
 // with native audio. KINEO-HOLLYWOOD-22-2026-07-10: Kling3 dialogue+support /
 // Veo3.1 cinematic (1-2 epic shots max) — Seedance is OUT (visual coherence).
@@ -1198,6 +1200,8 @@ const PISTA_DE_CLIMA_2511 = new WeakSet<object>()
 const CAMERA_NO_DESLOCAMENTO_POLITICAS_2511 = new WeakSet<object>()
 /** KINEO-CAMERA-POR-SECAO-2511 — quantas chamadas POR SEÇÃO ao descritor foram com a regra da câmera, por política do pedido (o carimbo do ensaio lê). */
 const CAMERA_POR_SECAO_ENVIADA_2511 = new WeakMap<object, number>()
+/** LEITURAS-DE-JANEIRO-2612 — o medidor do ensaio da casa neste pedido, por política visual (uma por pedido). */
+const CENA_MEDIDA_2612 = new WeakMap<object, Medidor2612>()
 async function generateCinematicDescriptions(
   scenes: { voiceover: string; stockSearchQuery?: string; description: string }[],
   topic: string,
@@ -1259,8 +1263,11 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
     // KINEO-CAMERA-POR-SECAO-2511 — a chamada por seção com a chave da câmera leva a regra do plano da fala COM a câmera, e o pedido conta a chamada (carimbo)
     const camPorSecao2511 = porSecao === true && typeof cameraNoDeslocamento2511 !== 'undefined' && cameraNoDeslocamento2511 === true && typeof REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 === 'string'
     if (camPorSecao2511 && typeof CAMERA_POR_SECAO_ENVIADA_2511 !== 'undefined') CAMERA_POR_SECAO_ENVIADA_2511.set(visualPolicy, (CAMERA_POR_SECAO_ENVIADA_2511.get(visualPolicy) ?? 0) + 1)
-    const completion = await openai.chat.completions.create(
-      {
+    const medidorDaCena2612 = typeof CENA_MEDIDA_2612 !== 'undefined' ? CENA_MEDIDA_2612.get(visualPolicy) ?? null : null, medirCena2612 = medidorDaCena2612?.quem ?? null
+    const quemEscreve2612 = medidorDaCena2612 ? { chat: { completions: { create: medidorDaCena2612.criar as unknown as typeof openai.chat.completions.create } } } : { chat: openai.chat } // medida: direto na OpenAI, sem rede e sem fal
+    const paraQuemEscreve2612 = <T extends object>(corpo: T): T => typeof pedidoDaLeitura2612 === 'function' ? pedidoDaLeitura2612('cena', corpo, medirCena2612) : corpo // LEITURAS-DE-JANEIRO-2612 — sem a chave, o próprio objeto
+    const completion = await quemEscreve2612.chat.completions.create(
+      paraQuemEscreve2612({
         model: modelo ?? 'gpt-4o-mini', // KINEO-DESCRITOR-FORTE-1911 (A2): ausente = o de sempre
         messages: [
           { role: 'system', content: porSecao ? sistemaPorSecao(system) + (camPorSecao2511 ? REGRA_DO_PLANO_DA_FALA_COM_CAMERA_2511 : REGRA_DO_PLANO_DA_FALA) : system }, // KINEO-CAMERA-POR-SECAO-2511 (camPorSecao2511: só com a chave) // KINEO-PLANO-DA-FALA-1911 (A1): só na chamada por seção · [ensaio A2 19/11] sem as linhas de câmera ("aerial" abria 34 de 47)
@@ -1268,14 +1275,14 @@ ${REGRAS_DO_ESCRITOR_DE_CENAS}
         ],
         temperature: 0.6,
         max_tokens: Math.max(1000, 90 * scenes.length + 200), // [TRAVA 8.2] KLING25-DESCRICOES: espelho de descriptionTokenBudget (lib/cinematic/sceneDescriptions) — era 1000 fixo
-        response_format: { type: 'json_object' },
-      },
+        response_format: { type: 'json_object' as const },
+      }),
       // KINEO-DESC-RETRY-2026-07-24 — one retry so a single transient failure
       // (429/5xx/timeout) doesn't collapse the verbatim path to raw keyword-soup
       // queries. The caller's try/catch keeps the keyword fallback as last resort.
       { timeout: 15000, maxRetries: 1 },
     )
-    try { aoUsar?.({ model: modelo ?? 'gpt-4o-mini', usage: (completion as { usage?: unknown }).usage ?? null, ms: Date.now() - t0Descritor1911 }) } catch { /* medir nunca derruba */ } // KINEO-DESCRITOR-FORTE-1911 (A2)
+    try { aoUsar?.({ model: typeof modeloDaLeitura2612 === 'function' ? modeloDaLeitura2612('cena', modelo ?? 'gpt-4o-mini', medirCena2612) : modelo ?? 'gpt-4o-mini', usage: (completion as { usage?: unknown }).usage ?? null, ms: Date.now() - t0Descritor1911 }) } catch { /* medir nunca derruba */ } // KINEO-DESCRITOR-FORTE-1911 (A2)
 
     const raw = completion.choices[0]?.message?.content?.trim() ?? ''
     if (!raw) continue
@@ -1801,6 +1808,8 @@ async function manipularPost(req: NextRequest) {
     // KINEO-DESENHO-FALA-PUBLICO-2412 — `como_cliente` no dry_run da casa: o pedido anda com o e-mail neutro (nenhuma chave da casa) até o relatório do ensaio, que não gasta.
     const contaDaCasaNoEnsaio2412 = ensaioComoCliente2412(body, isDryRunAccount(user.email)) ? user.email ?? null : null
     if (contaDaCasaNoEnsaio2412) user.email = EMAIL_DO_ENSAIO_2412
+    // LEITURAS-DE-JANEIRO-2612 — `medir_leituras` no ensaio sem gasto de vídeo da casa: só este pedido lê o elenco e escreve as cenas com o modelo medido.
+    const medidor2612 = body.dry_run === true && (contaDaCasaNoEnsaio2412 !== null || contaDaCasaExata2511(user.email)) ? abrirMedidor2612((body as { medir_leituras?: unknown }).medir_leituras) : null
     const ensaioPersonagemFixo = fixedCharacterEnabled(user.email, body.k4_personagem_fixo)
     if (body.k4_personagem_fixo === true && body.dry_run === true) {
       if (!ensaioPersonagemFixo) return NextResponse.json({ error: 'Rehearsal disabled.' }, { status: 403 })
@@ -4636,7 +4645,7 @@ ${prompt}`) } catch { return null } })()
     // semântico e sujeito obrigatório). lib/cinematic/protagonista1311.ts · 'off' = como antes.
     const textoSujeito1311 = textoParaOSujeito(pedidoDoCliente, prompt) // KINEO-PROTAGONISTA-1311
     const sinais1311 = protagonistaLigado() && !qualidadeHerdada && !tagFacelessPresente && !desenhoInfantil.ativo && formatoVisual.modo !== 'presenter' && formatoVisual.modo !== 'character_story' && !isStylizedLook(styleAnchor) && classifyEngineFit(prompt).verdict !== 'stock_cannot_tell' // KINEO-PROTAGONISTA-1311
-      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email) }), sujeito: (t) => lerSujeitoDoPedido(t) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
+      ? await lerSinaisDoProtagonista(prompt, textoSujeito1311, { elenco: (t) => pedirElencoSemantico(t, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) }), sujeito: (t) => lerSujeitoDoPedido(t) }) : null // KINEO-PROTAGONISTA-1311 — nunca lança
     const protagonista1311 = sinais1311 ? temProtagonista(sinais1311) : null // KINEO-PROTAGONISTA-1311
     if (protagonista1311?.sim) formatoVisual.modo = 'character_story' // KINEO-PROTAGONISTA-1311
     const leituraPronta1311 = () => (sinais1311?.leituraBruta ? { leituraPronta: { texto: textoSujeito1311, resultado: sinais1311.leituraBruta as Awaited<ReturnType<typeof lerSujeitoDoPedido>> } } : {}) // KINEO-PROTAGONISTA-1311 (item 4) — uma leitura do sujeito por filme
@@ -4649,6 +4658,7 @@ ${prompt}`) } catch { return null } })()
     const classicVisualPolicy: VisualPromptPolicy = {
       mode: classicVisualMode, style: styleAnchor, character: storyCharacter, aspect: aspectRequested,
     }
+    if (typeof medidor2612 !== 'undefined' && medidor2612 !== null) CENA_MEDIDA_2612.set(classicVisualPolicy, medidor2612) // LEITURAS-DE-JANEIRO-2612
     if (typeof planoSemLugar2511 !== 'undefined' && planoSemLugar2511) PISTA_DE_CLIMA_2511.add(classicVisualPolicy) // KINEO-PLANO-SEM-LUGAR-2511 (A) — o descritor deste pedido lê a regra da pista de entorno
     if (typeof cameraNoDeslocamento2511 !== 'undefined' && cameraNoDeslocamento2511) CAMERA_NO_DESLOCAMENTO_POLITICAS_2511.add(classicVisualPolicy) // KINEO-CAMERA-NO-DESLOCAMENTO-2511 — o descritor deste pedido lê a regra da câmera
     const semRosto1911 = (): boolean => classicVisualPolicy.mode === 'documentary_faceless' // KINEO-SEM-ROSTO-2011 — o modo sem rosto do filme (o mesmo que a cena usa)
@@ -4673,7 +4683,7 @@ ${prompt}`) } catch { return null } })()
     const usarElencoSemantico = !qualidadeHerdada && personagem.ativo && !hollywoodPath && !estrelaFicha && !desenhoInfantil.ativo && classicVisualMode === 'character_story' // KINEO-PROTAGONISTA-SEEDANCE-0111
     // KINEO-SO-GENTE-NA-FICHA-0411 [TRAVA 8.2 — fundador 04/11: "Concerta tudo, melhora todos os proximos videos"] — a mesma leitura (1 chamada) também confere o elenco nas duas estradas e nos modos sem ficha semântica: nome que ela não leu como personagem sai. "Building" e "Bay" (Lituya, 04/11) viraram gente de suéter.
     const conferirElenco = !qualidadeHerdada && !estrelaFicha && !desenhoInfantil.ativo && !tagFacelessPresente && classicVisualMode !== 'presenter' && escritaLatina(prompt) // KINEO-SO-GENTE-NA-FICHA-0411
-    const pedidoSemantico = usarElencoSemantico || conferirElenco ? ((sinais1311?.elencoBruto as Awaited<ReturnType<typeof pedirElencoSemantico>> | null | undefined) ?? await pedirElencoSemantico(prompt, { contaDaCasa: isDryRunAccount(user.email) })) : null // KINEO-PROTAGONISTA-SEEDANCE-0111 — nunca lança // KINEO-SO-GENTE-NA-FICHA-0411
+    const pedidoSemantico = usarElencoSemantico || conferirElenco ? ((sinais1311?.elencoBruto as Awaited<ReturnType<typeof pedirElencoSemantico>> | null | undefined) ?? await pedirElencoSemantico(prompt, { contaDaCasa: isDryRunAccount(user.email), ...(medidor2612 ? { medir: medidor2612.quem, fetchImpl: medidor2612.fetch } : {}) })) : null // KINEO-PROTAGONISTA-SEEDANCE-0111 — nunca lança // KINEO-SO-GENTE-NA-FICHA-0411
     // KINEO-SEGUNDA-LEITURA-DA-GENTE-1911 — B1(c) [CEO 19/11]: o leitor disse 'human' para um personagem NOMEADO → uma 2ª leitura curta com o pedido, as falas que o nomeiam e as
     // pistas visuais dessas seções (o leitor lê sem as pistas). Só troca com a citação conferida no pedido ou nas pistas; discordância sem citação = nada muda. Nunca lança.
     const segundaLeitura1911 = usarElencoSemantico && pedidoSemantico?.elenco && segundaLeituraLigada(SEGUNDA_LEITURA_DA_GENTE_1911, isDryRunAccount(user.email)) ? await segundaLeituraDaGente({ elenco: pedidoSemantico.elenco, pedido: typeof body.original_idea === 'string' ? body.original_idea : null, secoes: parsedScript.segments, texto: prompt }) : null // KINEO-SEGUNDA-LEITURA-DA-GENTE-1911
@@ -8915,6 +8925,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         ...(ensaioCartoonDuasPortas0612 ? { cartoon_duas_portas_0612: ensaioCartoonDuasPortas0612 } : {}), // KINEO-CARTOON-DUAS-PORTAS-0612
         ...(relato3011.cenas ? { ficha_so_onde_cita_3011: relato3011.cenas } : {}), // KINEO-FICHA-SO-ONDE-CITA-3011 — quais cenas perderam a ficha e por quê (só a casa)
         ...(fala2611 ? { fala_2511: fala2611 } : {}), // KINEO-FALA-NO-ENSAIO-2611 — veredito PRÓPRIO do falado (o `verdict` abaixo continua sendo a régua do narrado)
+        ...(medidor2612 ? { medida_2612: medidor2612.relato() } : {}), // LEITURAS-DE-JANEIRO-2612 — quem respondeu ao elenco e às cenas; comparacao_vale false = este ensaio não entra na conta
         ...(a2Ensaio1911 ? { a2_ensaio: a2Ensaio1911 } : {}),
         // KINEO-CAMERA-POR-SECAO-2511 [CEO 25/11] o carimbo do ensaio: a chave da câmera, se a política do pedido foi marcada e quantas chamadas por seção ao descritor
         // levaram a regra (0 com a chave ligada = a regra NÃO foi lida). Só no ensaio do filme grátis (k4_gratis_ensaio), só a conta do dry_run.
