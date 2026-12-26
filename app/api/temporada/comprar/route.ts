@@ -9,8 +9,8 @@ import { writeServerEvent } from '@/lib/serverEvents'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
 import { stripe } from '@/lib/stripe'
-import { abrirCarrinho } from '@/lib/temporada2612/carrinho'
-import { desocupar, lerNaStripe } from '@/lib/temporada2612/conciliar'
+import { abrirCarrinho, rostoDaCompra } from '@/lib/temporada2612/carrinho'
+import { desocupar, portaDaStripe } from '@/lib/temporada2612/conciliar'
 import { paginaDoPagamento, precoDaTemporada2612, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { conteudoDoPedido } from '@/lib/temporada2612/estoque'
 import { partesDaTemporada } from '@/lib/temporada2612/nascer'
@@ -20,7 +20,7 @@ import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const STATUS: Partial<Record<MotivoDaCompra, number>> = { sign_in: 401, closed: 404, database: 503, story_sold: 409, story_held: 409, story_unavailable: 409 }
+const STATUS: Partial<Record<MotivoDaCompra, number>> = { sign_in: 401, closed: 404, database: 503, story_sold: 409, story_held: 409, story_changed: 409, story_unavailable: 409 }
 
 export async function POST(req: NextRequest) {
   const { data: { user } } = await createClient().auth.getUser()
@@ -47,10 +47,12 @@ export async function POST(req: NextRequest) {
   }
   const db = bancoDaTemporada2612()
   if (!db) return nao('database')
+  const rosto = await rostoDaCompra(db, user.id, c.tipo === 'pronta' ? { historia: c.historia, piloto: null } : { historia: null, piloto: c.piloto })
+  if (!rosto) return nao(rosto === null ? 'database' : c.tipo === 'pronta' ? 'story_unavailable' : 'face')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
   let r = await abrirCarrinho(db, user.id, c, moeda)
   // Outra pessoa está com esta história. Antes de dizer não, pergunta-se à Stripe se a página dela ainda existe.
-  if (!r.ok && r.motivo === 'story_held' && c.tipo === 'pronta' && await desocupar(db, c.historia, null, lerNaStripe(stripe))) r = await abrirCarrinho(db, user.id, c, moeda)
+  if (!r.ok && r.motivo === 'story_held' && c.tipo === 'pronta' && await desocupar(db, c.historia, null, portaDaStripe(stripe))) r = await abrirCarrinho(db, user.id, c, moeda)
   if (!r.ok) return nao(r.motivo)
   await writeServerEvent({ name: 'season_checkout_opened', userId: user.id, path: '/api/temporada/comprar', metadata: { cart: r.carrinho.id, episodes: r.carrinho.episodes, ready_story: r.carrinho.story_id, usd_minor: precoDaTemporada2612(r.carrinho.episodes)?.centavos ?? null, currency: r.carrinho.currency, attempt: r.carrinho.attempt, already_paid: r.carrinho.order_id !== null } }).catch(() => false)
   return NextResponse.json({ url: paginaDoPagamento(r.carrinho.id) }, { headers: { 'Cache-Control': 'private, no-store' } })
