@@ -41,12 +41,14 @@ checa('laço de 2 tentativas em generateCinematicDescriptions', /let best: strin
 checa('segunda chamada pede EXACTLY N, em ordem', /Return EXACTLY \$\{scenes\.length\} descriptions, one per scene, in order\./.test(rt))
 checa('primeira chamada usa a mensagem original; a segunda acrescenta a cobrança', /content: tentativa === 0 \? userMsg : `\$\{userMsg\}\\n\\nYour previous answer had \$\{best\.length\} descriptions\./.test(rt))
 checa('guarda a MELHOR resposta (mais descrições não vazias), nunca a última', /if \(got\.filter\(Boolean\)\.length > best\.filter\(Boolean\)\.length\) best = got/.test(rt))
-checa('para quando cobre todas as cenas; devolve best', /if \(best\.filter\(Boolean\)\.length >= scenes\.length\) break/.test(rt) && /\n  return best\n\}/.test(rt))
+// KINEO-SOM-NA-CENA-2612 — o laço devolve a melhor resposta; no filme narrado, a mesma lista, na mesma ordem, sem o que só se ouve
+const DEVOLVE_BEST = /\n  return (?:typeof semSomNaCena2612 === 'function' && !COM_VOZ_NA_CENA_2612\.has\(visualPolicy\) \? best\.map\(\(d\) => semSomNaCena2612\(d\)\) : )?best\n\}/
+checa('para quando cobre todas as cenas; devolve best', /if \(best\.filter\(Boolean\)\.length >= scenes\.length\) break/.test(rt) && DEVOLVE_BEST.test(rt))
 checa('a conversão do laço ainda é executável (o corpo transpila e fecha)', (() => {
   const i = rt.indexOf('async function generateCinematicDescriptions(')
   const j = rt.indexOf('\n}\n', i)
   const src = rt.slice(i, j + 3)
-  try { ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }); return /return best\n\}/.test(src) } catch { return false }
+  try { ts.transpileModule(src, { compilerOptions: { module: 1, target: 9 } }); return DEVOLVE_BEST.test(src) } catch { return false }
 })())
 
 console.log('== 2. o descritor não inventa lugar, época nem marca ==')
