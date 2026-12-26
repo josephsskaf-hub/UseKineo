@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks' // VOZ-INGLES-TEMPO-2612
 import { narrationWordCount, narrationTokens, joinNarrationTokens } from '@/lib/textLanguage' // KINEO-IDIOMAS-FORMATOS-2410
 // NOTE: do NOT statically `import { openai } from '@/lib/openai'` here.
 // The compose-status route only needs the Creatomate helpers and we don't
@@ -660,6 +661,10 @@ export function velocidadeDaPersonaNaTts1112(
   try { const v = selectPersonaForScript(cleaned, vertical, userTier, language, genero).defaultSpeed; return Number.isFinite(v) && v > 0 ? v : 1 } catch { return 1 }
 }
 
+/** VOZ-INGLES-TEMPO-2612 — a fala deste pedido foi medida na voz de antes: toda gravação dele sai nela, mesmo que a Gemini volte. A montagem regrava em vários pontos, e nenhum pode trocar de voz no meio.
+ *  Vale só para o pedido em curso (AsyncLocalStorage): outro filme, com o mesmo texto, não sabe disto. */
+const pedidoNaReserva2612 = new AsyncLocalStorage<true>()
+export const prenderNaReserva2612 = (): void => pedidoNaReserva2612.enterWith(true)
 /** VOZ-GEMINI-2212 — os áudios que saíram na voz de antes no lugar da Gemini: nunca são guardados com o nome dela. */
 const vozesDaReserva2212 = new WeakSet<Buffer>()
 
@@ -691,7 +696,7 @@ export async function generateTTS(
   if (usaVozGemini2212(language) && !opcoes?.reserva) {
     const { narrarComGemini2212 } = await import('@/lib/vozGeminiServidor2212')
     const vozDaCasa = vertical ? selectPersonaForScript(cleaned, vertical, userTier, language, genero).voice : vozComGenero('onyx', genero)
-    const gemini = await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
+    const gemini = pedidoNaReserva2612.getStore() ? null : await narrarComGemini2212({ texto: falado.slice(0, 3800), vozDaCasa, velocidade: speed, lingua: language, ...opcoes })
     if (gemini) return gemini
     const deAntes = await generateTTS(script, speed, vertical, userTier, language, genero, { reserva: true })
     vozesDaReserva2212.add(deAntes)
