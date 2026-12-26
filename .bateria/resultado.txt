@@ -1,0 +1,127 @@
+execucao 51925360156 · tipos success · montagem success
+
+## RESUMO
+total 260 · verdes 177 · novos 1 · vermelhos nos dois 82 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-admin-painel-2312.mjs
+
+## NOS_DOIS
+test-ads-mao-juiz-1610.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-estilos-2026-10-09.mjs
+test-bf-so-starter-2311.mjs
+test-cartoon-tracao.mjs
+test-clips-visitante-2026-10-06.mjs
+test-credito-vitrine.mjs
+test-guardiao-2026-08-28.mjs
+test-kineo-partners-2026-10-03.mjs
+test-meta95-escrita-2010.mjs
+test-meta95-refazer-1910.mjs
+test-recreate-trava-1011.mjs
+test-regua-35-60-90-1410.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-ads-reteste-1510.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-escolha-2310.mjs
+test-b2b-bulk-page.mjs
+test-business-depois-da-amostra.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-efeitos-novos-1310.mjs
+test-emails-regiao-1310.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-dia-2026-09-22.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-roteiro-curto-undo-2210.mjs
+test-s25-nota95-2026-10-06.mjs
+test-anual-2mes-2026-10-08.mjs
+test-ficha-sem-nome-2511.mjs
+test-admin-jornada-1510.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-avatar-fora-2026-09-28.mjs
+test-business-84-2026-10-09.mjs
+test-cartao-recusado-1510.mjs
+test-demo-sob-medida-1510.mjs
+test-dunning-grace.mjs
+test-juiz-still-2026-10-06.mjs
+test-kineo1-juiz-honesto-2026-09-21.mjs
+test-leva-integration-2410.mjs
+test-meta95-personagem-2010.mjs
+test-money-truth-contract.mjs
+test-painel-banidos-0712.mjs
+test-plan-fit.mjs
+test-public-video-remix.mjs
+test-regua-do-escritor-2026-09-17.mjs
+test-s25-clipes-2026-10-06.mjs
+test-sonda-motores-2311.mjs
+test-studio-na-moldura-1011.mjs
+test-trial-balance-bridge.mjs
+test-desenho-nota9-2110.mjs
+test-ads-nota9-2110.mjs
+test-data-cache-no-store.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-b2b-margin-calculator.mjs
+test-brasil-volta-2026-10-03.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-filme-recibo-motor-1811.mjs
+test-juiz-grade-1610.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llm-fallback-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-n3-regua-do-verbo-e-lugar-0412.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-abre-2026-10-06.mjs
+test-sem-legenda-2026-10-06.mjs
+test-studio-cls-painel-1310.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-trust-center.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-admin-painel-2312.mjs
++   0,
++   0,
+-   3,
+    1,
+    1,
+-   1
+  ]
+
+    at igual (file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-painel-2312.mjs:11:40)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-admin-painel-2312.mjs:186:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    30, 2302, 2, 2,
+     0,    0, 1, 1
+  ],
+  expected: [
+    30, 2302, 2, 2,
+     3,    1, 1, 1
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
