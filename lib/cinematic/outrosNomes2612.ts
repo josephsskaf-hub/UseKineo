@@ -10,12 +10,13 @@ export const REGRA_OUTROS_NOMES_2612 = '13. protagonist_other_names: the OTHER w
 export const FORMA_OUTROS_NOMES_2612 = ',"protagonist_other_names":[{"text":string,"english":string,"proof":string,"who":string}]'
 
 export interface OutroNome2612 { texto: string; ingles: string; prova: string }
-export type RecusaDoNome2612 = 'formato' | 'fora_do_texto' | 'prova_fora_do_texto' | 'prova_sem_o_nome' | 'outro_dono' | 'negado' | 'serve_para_qualquer_um' | 'e_de_outro' | 'ja_e_o_papel'
+export type RecusaDoNome2612 = 'formato' | 'fora_do_texto' | 'prova_fora_do_texto' | 'prova_sem_o_nome' | 'outro_dono' | 'negado' | 'so_na_mesma_frase' | 'serve_para_qualquer_um' | 'e_de_outro' | 'ja_e_o_papel'
 type Pessoa = { name: string | null; role: string | null; role_text: string | null; species?: string | null; species_text?: string | null }
 
 const norm = (s: unknown) => String(s ?? '').normalize('NFC').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[“”„«»"「」『』]/g, '"').replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
 /** Artigos e "este": palavras fechadas, só para comparar "este cavaleiro" com "cavaleiro". Uma língua que falta aqui não une ninguém. */
 const DETERMINANTE = /^(?:the|this|that|an?|der|die|das|den|dem|des|dieser|diese|dieses|diesen|diesem|ein|eine|einen|einem|el|la|los|las|este|esta|ese|esa|un|una|o|a|os|as|esse|essa|aquele|aquela|um|uma|le|les|ce|cet|cette|une|il|lo|gli|questo|questa|uno|этот|эта|тот|та|bu|şu|o|ten|ta|to|هذا|هذه|ذلك|تلك|זה|הזה|यह|यह|वह|এই)\s+/u
+const escapa = (s: string) => s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
 const semDeterminante = (s: string) => { let t = norm(s).replace(/^["']+|["'.,!?;:。、！？]+$/gu, ''); for (let i = 0; i < 2; i++) t = t.replace(DETERMINANTE, ''); return t.replace(/^(?:l'|d')/u, '').replace(/^(?:この|その|あの|ある)/u, '').replace(/^ال(?=\p{L}{2,}$)/u, '').trim() }
 /** "Quem" é o protagonista, inteiro: o nome, uma parte do nome, ou o papel. Nada a mais: "padre del niño" não é "niño". */
 function eODono(quem: string, p: Pessoa, outros: readonly Pessoa[]): boolean {
@@ -29,6 +30,13 @@ function eODono(quem: string, p: Pessoa, outros: readonly Pessoa[]): boolean {
 function soComoDono(prova: string, quem: string): boolean {
   const i = prova.indexOf(quem), antes = prova.slice(0, i), depois = prova.slice(i + quem.length)
   return /^(?:'s?(?![\p{L}])|s'|の)/u.test(depois) || /(?<![\p{L}])(?:of|del|de|do|da|dos|das|des|du|von|vom|di|della|dello|van)\s+(?:(?:the|this|la|el|le|a|o|dem|der)\s+)?$/u.test(antes)
+}
+/** Estar na mesma frase não prova nada ("The boy met the champion"): a frase tem de dizer que ele É aquilo. Palavras fechadas de cada língua, como os artigos; língua que falta não une ninguém. */
+const E_AQUILO = "(?:is|was|became|becomes|ist|war|wurde|wird|es|era|fue|é|foi|virou|est|était|fut|devient|è|fu|был|была|стал|стала|является|jest|był|była|هو|هي|كان|كانت|أصبح|[—–-])", ENTRE = "(?:(?!(?:when|who|that|which|where|while|with|near|like|than|against|behind|beside|after|before|by|from|to|and|but|als|wenn|wie|bei|mit|neben|gegen|que|quando|cuando|com|con|como|perto|contra|avec|comme|près|quand|когда|который|с|со|как|рядом|против|مع|مثل|عندما|الذي)\\s)[\\p{L}\\p{N}'’-]+\\s+){0,5}?"
+function dizQueEle(prova: string, quem: string, nome: string): boolean {
+  const n = semDeterminante(nome), u = n.split(' ').pop() ?? '', q = escapa(quem), alvo = '[^\\s.,;:!?]{0,2}' + escapa(u.length >= 5 ? u.slice(0, u.length - 1) : u)
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/u.test(prova)) return new RegExp(q + '(?:は|が)[^。、！？]{0,20}?' + escapa(n) + '(?:だった|だ|です|でした|である|であった|になった)(?=$|[。、！？\\s])', 'u').test(prova + '。') // 騎士は史上最大の臆病者だった
+  return new RegExp('(?<![\\p{L}])' + q + '\\s+(?:' + E_AQUILO + ')\\s+' + ENTRE + alvo, 'u').test(prova) || new RegExp('(?<![\\p{L}])(?:كان|كانت|أصبح|ليس|هو|هي)\\s+(?:(?:هذا|هذه|ذلك|تلك)\\s+)?' + q + '\\s+' + ENTRE + alvo, 'u').test(prova)
 }
 const NEGACAO = /(?<![\p{L}])(?:not|never|no|isn't|wasn't|nicht|nie|niemals|kein|keine|keinen|nem|não|nunca|jamais|jamás|ni|pas|non|mai|не|никогда|nigdy|nie|değil|hiç|ليس|ليست|لم|לא|नहीं)(?![\p{L}])|ではな|じゃな|ませんでした|なかった|不是|从未/iu
 const QUALQUER_UM = /^(?:girl|boy|man|woman|kid|child|guy|lady|gentleman|lad|fellow|person|teenager|teen|baby|toddler|someone|somebody|people|human|being|one|friend|brother|sister|father|mother|son|daughter|husband|wife|parent|character|protagonist)$/u
@@ -49,6 +57,7 @@ export function lerOutrosNomes2612(bruto: unknown, protagonista: Pessoa | null, 
     if (!naProva(prova, nome)) { recusa('prova_sem_o_nome'); continue }
     if (!prova.includes(quem) || !eODono(quem, protagonista, coadjuvantes) || soComoDono(prova, quem)) { recusa('outro_dono'); continue }
     if (NEGACAO.test(prova) || /[?？؟]/u.test(prova)) { recusa('negado'); continue }
+    if (!dizQueEle(prova, quem, nome)) { recusa('so_na_mesma_frase'); continue }
     if (QUALQUER_UM.test(ingles) || QUALQUER_UM.test(ingles.split(' ').pop() ?? '')) { recusa('serve_para_qualquer_um'); continue }
     const nu = semDeterminante(nome)
     if (coadjuvantes.some((c) => [c.role_text, c.species_text, c.name].some((y) => !!y && (semDeterminante(y) === nu || semDeterminante(y).endsWith(' ' + nu))) || [c.role, c.species].some((y) => !!y && (norm(y) === ingles || norm(y).endsWith(' ' + ingles))))) { recusa('e_de_outro'); continue }
