@@ -8,7 +8,9 @@ import { moderateTopic } from '@/lib/safety/topicModeration'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { resolveSettlementCurrency } from '@/lib/settlementCurrency'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
+import { stripe } from '@/lib/stripe'
 import { abrirCarrinho } from '@/lib/temporada2612/carrinho'
+import { desocupar, lerNaStripe } from '@/lib/temporada2612/conciliar'
 import { paginaDoPagamento, precoDaTemporada2612, type MotivoDaCompra } from '@/lib/temporada2612/compra'
 import { conteudoDoPedido } from '@/lib/temporada2612/estoque'
 import { partesDaTemporada } from '@/lib/temporada2612/nascer'
@@ -33,6 +35,8 @@ export async function POST(req: NextRequest) {
   const c = conteudoDoPedido({ historia: b?.historia, temporada: b?.temporada, escolhas: b?.escolhas, piloto: b?.piloto })
   if (!c.ok) return nao(c.motivo)
   if (c.tipo === 'dela') {
+    // A foto da pessoa ainda não chega à fila: vender assim seria entregar outro rosto. Piloto já gravado traz o rosto, e serve.
+    if (c.escolhas.elenco === 'minha_foto' && !c.piloto) return nao('photo')
     // O que impede de filmar para aqui, e a tela sabe em que cartão. O que só enfraquece a história não impede ninguém de comprar.
     const p = conferirTemporada(c.temporada, c.escolhas, c.temporada.resumo).find(grave)
     if (p) return nao(p.codigo === 'famoso' ? 'famous' : 'season', { problema: p.codigo, ...(p.episodio === undefined ? {} : { episodio: p.episodio }), ...(p.personagem === undefined ? {} : { personagem: p.personagem }) })
@@ -44,7 +48,9 @@ export async function POST(req: NextRequest) {
   const db = bancoDaTemporada2612()
   if (!db) return nao('database')
   const moeda = resolveSettlementCurrency({ ipCountry: req.headers.get('x-vercel-ip-country'), acceptLanguage: req.headers.get('accept-language') }).currency
-  const r = await abrirCarrinho(db, user.id, c, moeda)
+  let r = await abrirCarrinho(db, user.id, c, moeda)
+  // Outra pessoa está com esta história. Antes de dizer não, pergunta-se à Stripe se a página dela ainda existe.
+  if (!r.ok && r.motivo === 'story_held' && c.tipo === 'pronta' && await desocupar(db, c.historia, null, lerNaStripe(stripe))) r = await abrirCarrinho(db, user.id, c, moeda)
   if (!r.ok) return nao(r.motivo)
   await writeServerEvent({ name: 'season_checkout_opened', userId: user.id, path: '/api/temporada/comprar', metadata: { cart: r.carrinho.id, episodes: r.carrinho.episodes, ready_story: r.carrinho.story_id, usd_minor: precoDaTemporada2612(r.carrinho.episodes)?.centavos ?? null, currency: r.carrinho.currency, attempt: r.carrinho.attempt, already_paid: r.carrinho.order_id !== null } }).catch(() => false)
   return NextResponse.json({ url: paginaDoPagamento(r.carrinho.id) }, { headers: { 'Cache-Control': 'private, no-store' } })

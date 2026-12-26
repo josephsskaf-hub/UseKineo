@@ -63,6 +63,7 @@ import { isInternalEmail } from '@/lib/internalAccounts'
 import { cronSelfOrigin } from '@/lib/cronSelfOrigin' // KINEO-CRON-ORIGEM-2610
 import { kidsPass, type KidsPassSummary } from '@/lib/kidsVenda/cron' // KINEO-KIDS-VENDA-2010 — passe 3: os desenhos infantis vendidos (piloto/pack/amostra) no MESMO cron horário (nenhuma entrada nova de cron; mesma sessão-como-a-pessoa)
 import { temporadaPass, type TemporadaPassResumo } from '@/lib/temporada2612/fila' // TEMPORADA-2612 — passe 5: os episódios das temporadas pedidas, no mesmo cron
+import { conciliarPendentes, lerNaStripe } from '@/lib/temporada2612/conciliar' // TEMPORADA-2612 — página de pagamento cujo fim ninguém contou
 import { seriePass, type SeriePassSummary } from '@/lib/serieAuto/cron' // KINEO-SERIE-AUTO-ETAPA1-0111 — passe 4: a série automática semanal (interruptor SERIE_AUTO_ENABLED=false; só contas da casa; nenhuma entrada nova de cron)
 
 export const dynamic = 'force-dynamic'
@@ -600,6 +601,7 @@ export async function GET(req: NextRequest) {
   try { kids = await kidsPass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] kids pass threw:', e instanceof Error ? e.message : String(e)) } // KINEO-KIDS-VENDA-2010 — depois dos dois passes do Autopilot (o que já está pago entrega primeiro); nunca derruba o resumo
   let serie: SeriePassSummary | null = null // KINEO-SERIE-AUTO-ETAPA1-0111
   try { serie = await seriePass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] serie pass threw:', e instanceof Error ? e.message : String(e)) } // KINEO-SERIE-AUTO-ETAPA1-0111 — depois dos desenhos; desligado = volta sem abrir o banco
+  try { const n = await conciliarPendentes(db, async id => lerNaStripe((await import('@/lib/stripe')).stripe)(id)); if (n.vistas) console.log('[autopilot] temporada carts:', JSON.stringify(n)) } catch (e) { console.error('[autopilot] temporada carts threw:', e instanceof Error ? e.message : String(e)) } // TEMPORADA-2612 — antes de gravar: o que foi pago e não avisado entra nesta mesma passada
   let temporada: TemporadaPassResumo | null = null // TEMPORADA-2612
   try { temporada = await temporadaPass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] temporada pass threw:', e instanceof Error ? e.message : String(e)) } // TEMPORADA-2612
   const summary = {
