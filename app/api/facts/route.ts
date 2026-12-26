@@ -28,9 +28,8 @@ export const fetchCache = 'force-no-store'
 // Prerenderizado uma vez por deploy e servido da CDN.
 export const dynamic = 'force-static'
 
-// KINEO-CREDITO-VITRINE-2612 — a rota é estática: a borda da Vercel guarda a resposta por versão do site, com qualquer cabeçalho, e a versão nova traz a dela.
-// O s-maxage e o stale-while-revalidate que havia aqui saíam para fora e deixavam uma cópia de terceiro (proxy, cache de assistente) valer por até 25 horas
-// depois da troca da versão, e a resposta errada aqui vira preço errado numa resposta de LLM.
+// KINEO-CREDITO-VITRINE-2612 — a rota é estática e a borda da Vercel guarda a resposta por versão do site, com qualquer cabeçalho. Para fora ela sai sem prazo de
+// validade: quem guarda uma cópia confere antes de usar, e o preço que um assistente lê troca junto com a versão.
 const CACHE_CONTROL = 'public, max-age=0, must-revalidate'
 
 // Sem handler OPTIONS de propósito. Exportar OPTIONS faz o Next tratar a rota
