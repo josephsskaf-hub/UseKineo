@@ -14,7 +14,7 @@ const PRECO = { starter: 900, basic: 1900, pro: 3900 }, NOME = { starter: 'start
 
 /** A conta de créditos que a página mostra nesta hora a quem chega, e que o botão dela põe no endereço de todo mundo (lib/growth/checkoutSubmit1012.ts). */
 /** A compra pela Apple como ela vai estar quando for ligada. Hoje ela não liga num site que vende por segundo (cena appleDesligada). */
-export const applePronta = (a, texto) => { if (a !== 'lib/payments/apple/viva.ts') return texto; const de = 'APPLE_COM_SEGUNDO_PRONTA: boolean = '; assert.ok(texto.includes(de), 'a trava da Apple existe'); return texto.replace(de + 'false', de + 'true') }
+export const applePronta = (a, texto) => { if (a !== 'lib/payments/apple/chave.ts') return texto; const de = 'APPLE_COM_SEGUNDO_PRONTA: boolean = '; assert.ok(texto.includes(de), 'a trava da Apple existe'); return texto.replace(de + 'false', de + 'true') }
 /** O id da conta como o app o manda à Apple: inteiro na oferta por filme, e com 8 no dígito da versão quando a tela de planos mostrou os créditos por segundo. */
 const tokenDaOferta = (id, oferta) => (oferta === 'segundo' ? id.slice(0, 14) + '8' + id.slice(15) : id)
 const daPagina = (quando) => (quando >= VIRADA ? 'segundo' : 'filme'), noEndereco = (cr) => (cr === null ? '' : '&cr=' + cr)

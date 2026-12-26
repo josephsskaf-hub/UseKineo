@@ -14,7 +14,7 @@ let ok = 0; const falhas = []
 const checa = (nome, cond) => { if (cond) { ok += 1; return } falhas.push(nome); console.error('  ✗ ' + nome) }
 function roda(src) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
-  const m = { exports: {} }; new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n === '../payments/apple/viva') return { applePurchaseEnabled: () => false }; throw new Error('import inesperado ' + n) }); return m.exports
+  const m = { exports: {} }; new Function('module', 'exports', 'require', js)(m, m.exports, (n) => { if (n === '../payments/apple/chave') return { applePurchaseEnabled: () => false }; throw new Error('import inesperado ' + n) }); return m.exports
 }
 const SRC = rd('lib/credits/renewalBalance.ts')
 function provas(L) {

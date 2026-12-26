@@ -55,7 +55,8 @@ function carregador({ falsos = {}, trocas = {} } = {}) {
     cache.set(arquivo, modulo)
     new Function('require', 'module', 'exports', js)((id) => {
       if (id in falsos) return falsos[id]
-      if (id.startsWith('@/')) return abrir(['.ts', '.tsx', '/index.ts'].map((x) => id.slice(2) + x).find((x) => existsSync(x)))
+      const interno = id.startsWith('@/') ? id.slice(2) : id.startsWith('.') ? new URL(id, 'file:///' + arquivo).pathname.slice(1) : null
+      if (interno) return abrir(['.ts', '.tsx', '/index.ts'].map((x) => interno + x).find((x) => existsSync(x)))
       return require(id)
     }, modulo, modulo.exports)
     return modulo.exports
