@@ -71,6 +71,14 @@ export const cenasDoPedido = {
     // sem saldo para a regra dela, a recusa diz o preço dela e nada é cobrado
     const r = await pede(source, tabelasDe('segundo', 12)); assert.equal(r.status, 402); assert.deepEqual([r.json.needed, r.credito.length], [15, 0])
   },
+  // a conta grátis nova, com o crédito com que nasce, faz o filme grátis de 15 s e fica em zero; um segundo filme já não cabe
+  filmeGratis: async ({ source }) => {
+    for (const [marca, credito] of [[undefined, 10], ['segundo', 15]]) {
+      const t = tabelasDe(marca, credito); Object.assign(t.profiles[0], { plan: 'free', has_paid: false, is_pro: false, trial_status: 'active', trial_ends_at: new Date(Date.now() + 5 * DIA).toISOString(), trial_credits_granted: credito })
+      const r = await pede(source, t); assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300)); assert.deepEqual(r.credito, [-credito]); assert.equal(t.profiles[0].video_credits, 0)
+      const outro = await pede(source, t, {}, { jobId: '66666666-6666-4666-8666-666666666666' }); assert.equal(outro.status, 402); assert.deepEqual(outro.credito, [])
+    }
+  },
   // a regra não pôde ser lida: ninguém é cobrado e nada vai ao motor
   semLer: async ({ source }) => {
     const cego = (f, t) => { const x = source ? source(f, t) : t; return f === 'lib/credits/regraDaConta2701.ts' ? x.replace('return lerRegraDoCredito(data?.credit_rule)', 'return null') : x }

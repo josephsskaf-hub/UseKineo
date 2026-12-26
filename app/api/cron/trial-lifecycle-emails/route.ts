@@ -11,10 +11,10 @@ import { recordResendResponse } from '@/lib/email/quota'
 import { getFreeTierOffer } from '@/lib/freeTierOffer'
 import {
   REVERSE_TRIAL_ENABLED,
-  TRIAL_CREDIT_CAP,
   TRIAL_VARIANT_DAYS,
   isPayingProfile,
   isTrialActive,
+  trialCapFor, // KINEO-CREDITO-POR-SEGUNDO-2612 — era TRIAL_CREDIT_CAP
   trialCreditsUsed,
   type TrialProfileFields,
   type TrialVariant,
@@ -754,7 +754,7 @@ function dueKind(
   const rawBalanceNow = row.video_credits
   const balanceNow =
     typeof rawBalanceNow === 'number' && Number.isFinite(rawBalanceNow) ? Math.max(0, rawBalanceNow) : null
-  const capLeft = Math.max(0, TRIAL_CREDIT_CAP - used)
+  const capLeft = Math.max(0, trialCapFor(row) - used) // KINEO-CREDITO-POR-SEGUNDO-2612 — era TRIAL_CREDIT_CAP: a conta nova pode ter recebido 15
   const creditsLeft = balanceNow === null ? capLeft : Math.min(capLeft, balanceNow)
 
   // KINEO-TRIAL-DOWNGRADE-SILENCE-2026-08-10 — `granted` era calculado DENTRO

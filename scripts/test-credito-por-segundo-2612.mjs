@@ -125,6 +125,14 @@ function banco(tabelas, { falhas = 0, semColuna = false } = {}) {
     return q
   } }
 }
+/** Os filtros que só o filme da semana usa (datas, contagem, metadata->>), por cima do banco de mentira. */
+const comFiltros = (db) => (t) => {
+  const q = db.from(t), campo = (x, c) => (c.includes('->>') ? x.metadata?.[c.split('->>')[1]] : x[c]), onde = []; let conta = false, limite = Infinity, muda = null
+  const linhas = () => (db.tabelas[t] ?? []).filter((x) => onde.every((f) => f(x))).slice(0, limite)
+  const p = { select: (_c, o) => { conta ||= Boolean(o?.count); return p }, update: (v) => { muda = v; return p }, eq: (c, v) => (onde.push((x) => campo(x, c) === v), p), neq: (c, v) => (onde.push((x) => campo(x, c) !== v), p), in: (c, vs) => (onde.push((x) => vs.includes(campo(x, c))), p), gte: (c, v) => (onde.push((x) => campo(x, c) >= v), p), lt: (c, v) => (onde.push((x) => campo(x, c) < v), p), lte: (c, v) => (onde.push((x) => campo(x, c) <= v), p), not: () => p, order: () => p, range: () => p, limit: (n) => { limite = n; return p },
+    maybeSingle: async () => ({ data: linhas()[0] ?? null, error: null }), insert: (r) => q.insert(r), then: (a, b) => { const l = linhas(); if (muda) l.forEach((x) => Object.assign(x, muda)); return Promise.resolve({ data: l, error: null, count: conta ? l.length : null }).then(a, b) } }
+  return p
+}
 const pessoa = (marca = {}) => ({ id: '00000000-0000-4000-8000-00000000000a', email: 'a@exemplo.test', plan: 'free', is_pro: false, video_credits: 15, ...marca })
 const U = pessoa().id, CHAVES = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', CRON_SECRET: 'z' }
 
@@ -249,6 +257,7 @@ parte('banco', async ({ fonte }) => {
 const ROTA = 'app/api/generate-video-cinematic/route.ts', MONTA = 'app/api/compose/route.ts', FILA = 'app/api/cron/resume-parked-renders/route.ts', COMPLETA = 'lib/filmComplete/server.ts'
 parte('pedido', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoPedido)) if (!cena || cena === nome) { try { await f({ ...m, credito: bancoDoCredito }) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
   ['a rota cobra pela tabela de hoje', ROTA, 'custoPorDuracao(quality, pago, segundos, regraDoCredito)', 'custoPorDuracao(quality, pago, segundos)', 'preco'],
+  ['o filme grátis da conta nova sai pela tabela de hoje', ROTA, 'custoPorDuracao(quality, pago, segundos, regraDoCredito)', 'custoPorDuracao(quality, pago, segundos)', 'filmeGratis'],
   ['a resposta assinada sai sem a regra', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response }', 'preco'],
   ['a resposta de hoje ganha um campo novo', ROTA, 'response = { ...response, ...carimboDaRegra(regraDoCredito) }', 'response = { ...response, credit_rule: regraDoCredito }', 'preco'],
   ['sem ler a regra, cobra no escuro', ROTA, 'if (!regraLida2612) return', 'if (false as boolean) return', 'semLer'],
@@ -297,6 +306,47 @@ parte('chamadores', async ({ load, fonte }) => {
   ['a conta no conector mostra o preço de hoje', FERRAMENTAS, 'engineCatalog(pausedEngines, undefined, regra)', 'engineCatalog(pausedEngines)'],
   ['o pedido infantil financia pela tabela de hoje', INFANTIL, "creditCostForDuration('cinematic_ai', true, order.duration, regra)", "creditCostForDuration('cinematic_ai', true, order.duration)"],
   ['o estado calcula sem a regra', ESTADO, ', lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))', ')'],
+])
+
+// ── 6. a conta grátis: criada depois da virada nasce na regra nova, com o preço do filme grátis de 15 s ─────────────────────────
+const TESTE = 'lib/reverseTrial.ts', OFERTA = 'lib/freeTierOffer.ts', SEMANA = 'lib/freeWeeklyFilmGrant.ts', REFAZER = 'lib/growth/refazerPrimeiroFilme.ts'
+parte('gratis', async ({ load }) => {
+  const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
+  const mundoGratis = (quando, conta, opcoes) => { const db = banco({ profiles: [conta], events: [] }, opcoes); return { db, L: load({ mocks: { '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_REVERSE_TRIAL_ENABLED: 'true' }, globals: { Date: relogio(quando), Response, crypto: globalThis.crypto } }) } }
+  const nova = (marca = {}) => ({ ...pessoa({ video_credits: 0, trial_status: null, has_paid: false, trial_credits_used: 0, trial_credits_granted: 0 }), ...marca })
+  for (const [criada, cota, regra] of [[VIRADA - 1, 10, undefined], [VIRADA, 15, 'segundo'], [VIRADA + 40 * 86_400_000, 15, 'segundo']]) {
+    const custo15 = load()(CUSTO).creditCostForDuration('cinematic_ai', true, 15, regra ?? 'filme'), quando = criada + 60_000, iso = new Date(criada).toISOString()
+    // cadastro que dá o filme na hora, ou que o deixa a um clique: nos dois, a conta recebe o preço exato do filme grátis dela
+    const { db, L } = mundoGratis(quando, nova()), T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: iso, country: 'US' })
+    if (r.reason === 'on_request') { assert.equal(db.tabelas.profiles[0].credit_rule, regra); assert.equal((await T.claimOnRequestTrial(U)).claimed, true) } else assert.equal(r.activated, true, r.reason)
+    const c = db.tabelas.profiles[0]; assert.deepEqual([c.trial_status, c.video_credits, c.trial_credits_granted, c.credit_rule], ['active', cota, cota, regra], iso); assert.equal(c.video_credits - custo15, 0, 'o filme grátis zera a conta')
+    assert.equal(db.tabelas.events.find((e) => e.name === 'trial_credits_granted').metadata.credits, cota); assert.equal(T.isTrialActive({ ...c, trial_credits_used: cota }), false, 'e encerra o teste')
+    // o clique para pedir o filme, na conta que nasceu sem ele; sem conseguir ler a regra, nada é dado
+    const p = mundoGratis(quando, nova({ trial_status: 'on_request', credit_rule: regra })); assert.equal((await p.L(TESTE).claimOnRequestTrial(U)).claimed, true); assert.deepEqual([p.db.tabelas.profiles[0].video_credits, p.db.tabelas.profiles[0].trial_credits_granted], [cota, cota])
+    const cego = mundoGratis(quando, nova({ trial_status: 'on_request', credit_rule: regra }), { falhas: 1 }); assert.deepEqual([(await cego.L(TESTE).claimOnRequestTrial(U)).reason, cego.db.tabelas.profiles[0].video_credits], ['read_error', 0])
+    // quem não ganha filme grátis também nasce marcado, para a tela dizer o preço certo
+    for (const [email, pais, status] of [['a@mailinator.com', 'US', 'blocked'], ['a@example.org', 'NG', 'region_paid_only']]) { const s = mundoGratis(quando, nova()); await s.L(TESTE).maybeActivateReverseTrial({ userId: U, email, userCreatedAt: iso, country: pais }); assert.deepEqual([s.db.tabelas.profiles[0].trial_status, s.db.tabelas.profiles[0].credit_rule], [status, regra], status) }
+    // o filme grátis da semana completa até o preço dele, sem acumular
+    const antiga = nova({ trial_status: 'expired', credit_rule: regra, video_credits: 3, created_at: new Date(criada - 40 * 86_400_000).toISOString() })
+    const s = mundoGratis(quando, antiga); s.db.tabelas.events.push({ id: 'e0', user_id: U, name: 'free_weekly_film_granted', created_at: new Date(quando - 9 * 86_400_000).toISOString(), metadata: { country: 'US' } })
+    assert.equal(s.L('lib/freeWeeklyFilm.ts').freeWeeklyTopUp(3, regra), cota - 3); assert.equal(s.L('lib/freeWeeklyFilm.ts').freeWeeklyTopUp(cota, regra), 0)
+    const semana = await s.L(SEMANA).grantFreeWeeklyFilm(Object.assign(Object.create(s.db), { from: comFiltros(s.db) }), async () => true, { userId: U, country: 'US', now: quando }); assert.deepEqual([semana.reason, semana.granted, s.db.tabelas.profiles[0].video_credits], ['granted', cota - 3, cota])
+  }
+  // conta de antes da virada que só entra depois dela continua na regra de hoje
+  { const { db, L } = mundoGratis(VIRADA + 3_600_000, nova()); const T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: new Date(VIRADA - 3_600_000).toISOString(), country: 'US' }); if (r.reason === 'on_request') await T.claimOnRequestTrial(U); assert.deepEqual([db.tabelas.profiles[0].video_credits, db.tabelas.profiles[0].credit_rule], [10, undefined]) }
+  // refazer o 1º filme devolve o que ele custa na regra da conta, até o mês do Starter dela
+  const { creditosDoRefazer: volta } = load()(REFAZER)
+  assert.deepEqual([volta(0), volta(9, 'cinematic_ai'), volta(10, 'cinematic_ai'), volta(35, 'cinematic_ai'), volta(150, 'cinematic_hollywood')], [10, 10, 10, 35, 40])
+  assert.deepEqual([volta(0, null, 'segundo'), volta(10, 'cinematic_ai', 'segundo'), volta(15, 'cinematic_ai', 'segundo'), volta(60, 'cinematic_ai', 'segundo'), volta(150, 'cinematic_hollywood', 'segundo'), volta(5, 'clip', 'segundo')], [15, 15, 15, 60, 60, 5])
+}, [
+  ['a conta nova nasce sem a marca', TESTE, '          ...marcaDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612 — na MESMA escrita do crédito\n', ''],
+  ['a conta nova recebe 10', OFERTA, "return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY", 'return TRIAL_GRANT_CREDITS_COPY'],
+  ['a regra da conta sai da hora do login', TESTE, 'regraDeQuemChega(createdAt)', 'regraDeQuemChega(Date.now())'],
+  ['a conta barrada nasce sem a marca', TESTE, "          .from('profiles')\n          .update({ trial_status: 'blocked', ...marcaDaRegra })", "          .from('profiles')\n          .update({ trial_status: 'blocked' })"],
+  ['a conta de país pago nasce sem a marca', TESTE, '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS, ...marcaDaRegra }', '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS }'],
+  ['o pedido do filme ignora a regra da conta', TESTE, 'const creditoInicial = creditosDaContaNova(regraDoCredito)\n    for', "const creditoInicial = creditosDaContaNova('filme')\n    for"],
+  ['o filme da semana completa pela tabela de hoje', SEMANA, 'freeWeeklyTopUp(balance, regra)', 'freeWeeklyTopUp(balance)'],
+  ['refazer devolve 10 na regra nova', REFAZER, "if (regra === 'segundo') {", "if (regra === 'segundo' && (false as boolean)) {"],
 ])
 
 // ── quem roda ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────

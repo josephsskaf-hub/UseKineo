@@ -72,7 +72,9 @@ import {
 // KINEO-TRIAL-BLOCKERS-2026-08-07 — o entitlement efetivo precisa saber qual é
 // o free tier vigente (clamp de duração) para responder o que um NÃO-pago
 // recebe. lib/freeTierOffer.ts importa apenas engineCost (puro) — sem ciclo.
-import { getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
+import { creditosDaContaNova, getFreeTierOffer, TRIAL_GRANT_CREDITS_COPY } from '@/lib/freeTierOffer'
+import { carimboDaRegra, regraDeQuemChega } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { CARD_ENTRY_ONLY, CARD_ENTRY_REQUIRED_EVENT, CARD_ENTRY_TRIAL_STATUS } from './entryPolicy'
 import { filmeGratisPermitido, REGION_PAID_ONLY_TRIAL_STATUS, TRIAL_REGION_EXCLUDED_EVENT, REGION_FREE_CLIP_PUBLIC, REGION_FREE_CLIP_CREDITS, REGION_FREE_CLIP_GRANTED_EVENT } from './freeFilmPolicy'
 import { isInternalEmail } from './internalAccounts' // KINEO-TRIAL-A-PEDIDO-0411
@@ -838,6 +840,11 @@ export async function maybeActivateReverseTrial(args: {
     if (!Number.isFinite(createdAt) || Date.now() - createdAt > 24 * 60 * 60 * 1000) {
       return { activated: false, reason: 'not_new_signup' }
     }
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce com a conta, pela hora em que ela foi criada. Depois da virada, a marca entra em toda saída abaixo (com ou
+    // sem filme grátis) e o crédito é o preço do filme grátis nela. Conta criada antes nasce como hoje: nenhuma marca e o crédito de sempre.
+    const regraDoCredito = regraDeQuemChega(createdAt)
+    const marcaDaRegra = carimboDaRegra(regraDoCredito)
+    const creditoInicial = creditosDaContaNova(regraDoCredito)
     if (isDisposableEmail(args.email)) {
       console.warn(`[reverse-trial] disposable email blocked user=${args.userId.slice(0, 8)}`)
       // KINEO-DESCARTAVEIS-2026-09-27 — o bloqueio passa a DEIXAR RASTRO, espelhando o
@@ -852,7 +859,7 @@ export async function maybeActivateReverseTrial(args: {
       if (dbDescartavel) {
         const { data: marcadas, error: marcaDescErr } = await dbDescartavel
           .from('profiles')
-          .update({ trial_status: 'blocked' })
+          .update({ trial_status: 'blocked', ...marcaDaRegra })
           .eq('id', args.userId)
           .is('trial_status', null)
           .select('id')
@@ -899,7 +906,7 @@ export async function maybeActivateReverseTrial(args: {
     if (CARD_ENTRY_ONLY) {
       const { error: portaErr } = await db
         .from('profiles')
-        .update({ trial_status: CARD_ENTRY_TRIAL_STATUS })
+        .update({ trial_status: CARD_ENTRY_TRIAL_STATUS, ...marcaDaRegra })
         .eq('id', args.userId)
         .is('trial_status', null)
       if (portaErr) {
@@ -928,7 +935,7 @@ export async function maybeActivateReverseTrial(args: {
       }
       const { data: marcadasPais, error: paisErr } = await db
         .from('profiles')
-        .update({ trial_status: REGION_PAID_ONLY_TRIAL_STATUS })
+        .update({ trial_status: REGION_PAID_ONLY_TRIAL_STATUS, ...marcaDaRegra })
         .eq('id', args.userId)
         .is('trial_status', null)
         .select('id')
@@ -1047,7 +1054,7 @@ export async function maybeActivateReverseTrial(args: {
       // trial continua valendo — só perdemos a etiqueta.
       const { error: marcaErr } = await db
         .from('profiles')
-        .update({ trial_status: 'blocked' })
+        .update({ trial_status: 'blocked', ...marcaDaRegra })
         .eq('id', args.userId)
         .is('trial_status', null)
       if (marcaErr) {
@@ -1073,7 +1080,7 @@ export async function maybeActivateReverseTrial(args: {
     if (ladoTeste === 'a_pedido') {
       const { data: marcadas, error: marcaPedidoErr } = await db
         .from('profiles')
-        .update({ trial_status: TRIAL_PEDIDO_STATUS })
+        .update({ trial_status: TRIAL_PEDIDO_STATUS, ...marcaDaRegra })
         .eq('id', args.userId)
         .is('trial_status', null)
         .select('id')
@@ -1147,7 +1154,8 @@ export async function maybeActivateReverseTrial(args: {
           trial_status: 'active',
           trial_ends_at: endsAt,
           trial_variant: variant,
-          video_credits: (balance ?? 0) + TRIAL_GRANT_CREDITS,
+          video_credits: (balance ?? 0) + creditoInicial,
+          ...marcaDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612 — na MESMA escrita do crédito
           // REGISTRO POR LINHA do que ESTA conta recebeu (fase 2, item 2).
           // O cron de downgrade revoga o saldo remanescente do grant, e a conta
           // "quanto sobrou" precisa do que foi CONCEDIDO. Ler a constante na
@@ -1156,7 +1164,7 @@ export async function maybeActivateReverseTrial(args: {
           // passaria a ter 60 revogados. Número de dinheiro que envelhece mora
           // na LINHA, não na constante. (Vai na MESMA UPDATE do grant — nenhum
           // round-trip novo, nenhuma janela em que o crédito exista sem rastro.)
-          trial_credits_granted: TRIAL_GRANT_CREDITS,
+          trial_credits_granted: creditoInicial,
         })
         .eq('id', args.userId)
         .is('trial_status', null)
@@ -1188,7 +1196,7 @@ export async function maybeActivateReverseTrial(args: {
       return { activated: false, reason: 'lost_race' }
     }
 
-    console.log(`[reverse-trial] ACTIVATED user=${args.userId.slice(0, 8)} variant=${variant} ends=${endsAt} +${TRIAL_GRANT_CREDITS}cr`)
+    console.log(`[reverse-trial] ACTIVATED user=${args.userId.slice(0, 8)} variant=${variant} ends=${endsAt} +${creditoInicial}cr`)
     // KINEO-TRIAL-ABUSE-PMP-2026-08-07 — o slot só é QUEIMADO depois que o
     // trial existe de verdade. Gravar antes (na expectativa) faria toda
     // ativação abortada — CAS perdido, instância congelada — deixar um slot
@@ -1213,8 +1221,9 @@ export async function maybeActivateReverseTrial(args: {
       name: 'trial_credits_granted',
       userId: args.userId,
       metadata: {
-        credits: TRIAL_GRANT_CREDITS,
-        cap: TRIAL_CREDIT_CAP,
+        credits: creditoInicial,
+        cap: creditoInicial, // KINEO-CREDITO-POR-SEGUNDO-2612 — o teto da conta é o que ela recebeu (trialCapFor)
+        ...marcaDaRegra,
         variant,
         trial_ends_at: endsAt,
       },
@@ -1235,6 +1244,10 @@ export async function claimOnRequestTrial(userId: string): Promise<{ claimed: bo
   try {
     const db = adminClient()
     if (!db) return { claimed: false, reason: 'no_admin_client' }
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — o filme grátis pedido depois sai pela regra com que a conta nasceu. Sem conseguir ler, nada é dado e a pessoa tenta de novo.
+    const regraDoCredito = await regraDaConta(db, userId)
+    if (!regraDoCredito) return { claimed: false, reason: 'read_error' }
+    const creditoInicial = creditosDaContaNova(regraDoCredito)
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       const { data: row, error: readErr } = await db.from('profiles').select('video_credits, trial_status, has_paid, plan').eq('id', userId).maybeSingle()
       if (readErr || !row) return { claimed: false, reason: 'read_error' }
@@ -1244,12 +1257,12 @@ export async function claimOnRequestTrial(userId: string): Promise<{ claimed: bo
       const balance = typeof row.video_credits === 'number' ? row.video_credits : null
       const variant = trialVariantFor(userId)
       const endsAt = new Date(Date.now() + TRIAL_VARIANT_DAYS[variant] * 24 * 60 * 60 * 1000).toISOString()
-      const write = db.from('profiles').update({ trial_status: 'active', trial_ends_at: endsAt, trial_variant: variant, video_credits: (balance ?? 0) + TRIAL_GRANT_CREDITS, trial_credits_granted: TRIAL_GRANT_CREDITS }).eq('id', userId).eq('trial_status', TRIAL_PEDIDO_STATUS)
+      const write = db.from('profiles').update({ trial_status: 'active', trial_ends_at: endsAt, trial_variant: variant, video_credits: (balance ?? 0) + creditoInicial, trial_credits_granted: creditoInicial }).eq('id', userId).eq('trial_status', TRIAL_PEDIDO_STATUS)
       const { data: updated, error: updateErr } = await (balance === null ? write.is('video_credits', null) : write.eq('video_credits', balance)).select('id')
       if (updateErr) return { claimed: false, reason: 'update_error' }
       if (updated && updated.length > 0) {
-        await writeServerEvent({ name: 'trial_credits_granted', userId, metadata: { credits: TRIAL_GRANT_CREDITS, cap: TRIAL_CREDIT_CAP, variant, trial_ends_at: endsAt, source: TRIAL_PEDIDO_STATUS } })
-        await writeServerEvent({ name: TRIAL_PEDIDO_LIBERADO_EVENT, userId, metadata: { test: TRIAL_PEDIDO_TESTE, credits: TRIAL_GRANT_CREDITS } })
+        await writeServerEvent({ name: 'trial_credits_granted', userId, metadata: { credits: creditoInicial, cap: creditoInicial, variant, trial_ends_at: endsAt, source: TRIAL_PEDIDO_STATUS } })
+        await writeServerEvent({ name: TRIAL_PEDIDO_LIBERADO_EVENT, userId, metadata: { test: TRIAL_PEDIDO_TESTE, credits: creditoInicial } })
         return { claimed: true, reason: 'granted' }
       }
     }
