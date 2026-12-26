@@ -1,0 +1,93 @@
+'use client'
+
+// TEMPORADA-2612 (T2) — a temporada comprada: o episódio tocando, o que copiar para publicar, e em que pé estão os outros. Sem hora marcada: a tela diz o que já é verdade.
+import { useEffect, useRef, useState } from 'react'
+import { LugarDoAviso, Palco, Topo } from '@/components/fluxoA/Palco'
+import { trackEvent } from '@/lib/analytics'
+import { andando, lerPedidos, type EpisodioMeu, type EstadoDoEpisodio, type PedidoMeu } from '@/lib/temporada2612/andamento'
+import { useTexto } from './texto'
+import './temporada.css'
+
+const NOME: Record<EstadoDoEpisodio, string> = { waiting: 'Next in line', filming: 'Filming', ready: 'Ready', remaking: 'Filming again', paused: 'On hold' }
+/** O aviso da Stripe costuma chegar em segundos. Passou de dois minutos, a tela diz que o pagamento está seguro e para de girar. */
+const NASCE_MS = 3_000, DESISTE_MS = 120_000, OLHA_MS = 30_000
+
+export default function Andamento({ pedido, sessao }: { pedido: string | null; sessao: string | null }) {
+  const t = useTexto()
+  const [p, setP] = useState<PedidoMeu | null>(null)
+  const [fase, setFase] = useState<'procura' | 'achou' | 'demora' | 'nada'>('procura')
+  const [qual, setQual] = useState<number | null>(null)
+  // Temporada pronta não se pergunta de novo; pedir um refeito recomeça a acompanhar.
+  const [rodada, setRodada] = useState(0)
+  const vez = useRef(0)
+
+  async function olhar(): Promise<PedidoMeu[] | null> {
+    try { const r = await fetch('/api/temporada/pedidos?' + (sessao ? 'sessao=' + encodeURIComponent(sessao) : 'pedido=' + encodeURIComponent(pedido ?? '')), { cache: 'no-store' }); return r.ok ? lerPedidos(await r.json()) : r.status === 404 ? [] : null } catch { return null }
+  }
+  useEffect(() => {
+    const minha = ++vez.current, comecou = Date.now()
+    void (async () => {
+      let achado: PedidoMeu | null = null
+      for (;;) {
+        const l = await olhar()
+        if (minha !== vez.current) return
+        if (l?.[0]) { achado = l[0]; setP(achado); setFase('achou'); if (!andando(achado)) return } else if (!achado) {
+          // Pagou e o pedido ainda não nasceu: espera. Pedido que não existe: diz. Sem resposta: tenta de novo.
+          if (!sessao && l) { setFase('nada'); return }
+          if (Date.now() - comecou >= DESISTE_MS) { setFase('demora'); return }
+        }
+        await new Promise(ok => setTimeout(ok, achado ? OLHA_MS : NASCE_MS))
+        if (minha !== vez.current) return
+      }
+    })()
+    return () => { vez.current++ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- olhar só depende do pedido e da sessão
+  }, [pedido, sessao, rodada])
+
+  const prontos = p?.episodios.filter(e => e.video) ?? [], aberto = p?.episodios.find(e => e.n === qual && e.video) ?? prontos[0] ?? null
+  const trocar = (n: number, m: Partial<EpisodioMeu>, restam: number) => setP(x => x && { ...x, estado: 'active', restam, episodios: x.episodios.map(e => e.n === n ? { ...e, ...m } : restam > 0 ? e : { ...e, refaz: false }) })
+  return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': 'andamento' }}>
+    <Topo />
+    {!p ? <section className="ta-vazio" role="status">
+      <h1>{t(fase === 'procura' ? (sessao ? 'Payment received. Preparing your season…' : 'Opening your season…') : fase === 'demora' ? 'Your payment is safe.' : 'We couldn’t find this season.')}</h1>
+      {fase === 'demora' && <p>{t('This is taking longer than usual. Reload this page in a few minutes.')}</p>}
+      {fase === 'nada' && <a className="tp-link" href="/create/series">{t('Write another season')}</a>}
+    </section> : <>
+      <section className="ta-filme">{aberto ? <video key={aberto.video} src={aberto.video!} poster={aberto.capa ?? undefined} controls playsInline preload="metadata" aria-label={aberto.titulo} /> : <div className="ta-espera"><span>{t('Your first episode shows up here.')}</span></div>}</section>
+      <section className="ta-lado">
+        <p className="tp-olho" role="status">{t('{n} of {total} episodes ready').replace('{n}', String(p.prontos)).replace('{total}', String(p.total))}</p>
+        <h1 dir="auto">{p.nome}</h1>
+        {aberto && <Episodio key={aberto.n + (aberto.video ?? '')} pedido={p.id} e={aberto} restam={p.restam} t={t} aoRefazer={restam => { trocar(aberto.n, { estado: 'remaking', refaz: false }, restam); setRodada(x => x + 1) }} />}
+        {p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('We film the next episodes one after another. You can leave and come back.')}</p>}
+        <ol className="ta-lista" role="list">{p.episodios.map(e => <li key={e.n}><button type="button" disabled={!e.video} aria-pressed={e.n === aberto?.n} data-estado={e.estado} onClick={() => { setQual(e.n); void trackEvent('season_episode_opened', { episode: e.n }) }}>
+          <b>{e.n}</b><span dir="auto">{e.titulo}<small>{t(NOME[e.estado])}</small></span></button></li>)}</ol>
+        <LugarDoAviso />
+      </section>
+    </>}
+  </Palco>
+}
+
+function Episodio({ pedido, e, restam, t, aoRefazer }: { pedido: string; e: EpisodioMeu; restam: number; t: (en: string) => string; aoRefazer: (restam: number) => void }) {
+  const [copiou, setCopiou] = useState<'legenda' | 'tags' | 'titulo' | null>(null), [pergunta, setPergunta] = useState(false), [mandando, setMandando] = useState(false), [erro, setErro] = useState<string | null>(null)
+  const copiar = async (o: 'legenda' | 'tags' | 'titulo', texto: string) => { try { await navigator.clipboard.writeText(texto); setCopiou(o) } catch { setCopiou(null) } }
+  async function refazer() {
+    if (mandando) return
+    setMandando(true); setErro(null)
+    try {
+      const r = await fetch('/api/temporada/refazer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido, episodio: e.n }) }), d = await r.json().catch(() => null) as { restam?: unknown; reason?: string } | null
+      if (r.ok && Number.isInteger(d?.restam)) { void trackEvent('season_remake_asked', { episode: e.n }); aoRefazer(d!.restam as number); return }
+      setErro(d?.reason === 'none_left' ? 'No free retakes left.' : 'It didn’t work this time. Try again.')
+    } catch { setErro('It didn’t work this time. Try again.') }
+    setMandando(false); setPergunta(false)
+  }
+  const linha = (o: 'legenda' | 'tags' | 'titulo', nome: string, texto: string) => texto && <div className="ta-copia"><span>{t(nome)}</span><p dir="auto">{texto}</p><button type="button" aria-label={`${t('Copy')} · ${t(nome)}`} onClick={() => void copiar(o, texto)}>{t(copiou === o ? 'Copied' : 'Copy')}</button></div>
+  return <div className="ta-episodio">
+    {linha('titulo', 'Title', e.titulo)}{linha('legenda', 'Caption', e.legenda)}{linha('tags', 'Hashtags', e.hashtags.join(' '))}
+    <div className="ta-acoes"><a className="tp-link" href={e.video!} download target="_blank" rel="noreferrer">{t('Open the video')}</a>
+      {e.estado === 'remaking' ? <p role="status">{t('We’re filming this one again. This version stays until the new one is ready.')}</p>
+        : e.refaz && !pergunta && <button type="button" className="tp-link" onClick={() => setPergunta(true)}>{t('This episode came out wrong')}</button>}</div>
+    {pergunta && e.refaz && <div className="tp-trocar" role="alertdialog" aria-label={t('Film it again')}><p>{t('We film it again for free. You keep this one until the new one is ready.')} <small>{t('Free retakes left: {n}').replace('{n}', String(restam))}</small></p>
+      <button type="button" disabled={mandando} onClick={() => void refazer()}>{t('Film it again')}</button><button type="button" onClick={() => setPergunta(false)}>{t('Keep this one')}</button></div>}
+    {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
+  </div>
+}
