@@ -328,12 +328,12 @@ export function vincularReferenciasNoPlano0612(
   let clausula = ''
   if (natural0812) {
     if (/clearly visible (?:together )?in the foreground/i.test(base)) return base
-    clausula = clausulaDoVinculo2612(citadas, refs, true)
+    clausula = clausulaVinculoNaturalOmni0812(citadas, refs)
   } else if (citadas.length >= 2) {
     if (base.includes('<IMAGE_REF_0>') && base.includes('<IMAGE_REF_1>') && /clearly visible together/i.test(base)) return base
-    clausula = clausulaDoVinculo2612(citadas, refs, false)
+    clausula = `Both ${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) and ${citadas[1].nome} (<IMAGE_REF_${citadas[1].idx}>) clearly visible together in the foreground performing the action.`
   } else {
-    clausula = clausulaDoVinculo2612(citadas, refs, false)
+    clausula = `${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) clearly visible in the foreground.`
   }
   const semBoca = base.replace(/\s*Mouth closed, no speaking\.$/i, '').trim()
   const tinhaBoca = semBoca.length !== base.length
@@ -345,14 +345,6 @@ export function vincularReferenciasNoPlano0612(
   return `${corpo}. ${clausula}${cauda}`
 }
 
-/** A cláusula do vínculo, num lugar só (KINEO-PLANO-DO-GEMINI-2612): quem monta a linha e quem a reconhece usam o mesmo texto. */
-function clausulaDoVinculo2612(citadas: ReadonlyArray<{ idx: number; nome: string }>, refs: readonly ReferenciaOmni0612[], natural0812: boolean): string {
-  if (natural0812) return clausulaVinculoNaturalOmni0812(citadas, refs)
-  return citadas.length >= 2
-    ? `Both ${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) and ${citadas[1].nome} (<IMAGE_REF_${citadas[1].idx}>) clearly visible together in the foreground performing the action.`
-    : `${citadas[0].nome} (<IMAGE_REF_${citadas[0].idx}>) clearly visible in the foreground.`
-}
-
 // KINEO-PLANO-DO-GEMINI-2612 — a linha maior: o texto inteiro com o MESMO vínculo da linha pronta (ou nenhum, se ela não tem)
 const LINHA_DO_PLANO_2612 = /^(\d+(?:\.\d+)?-\d+(?:\.\d+)?\s+s\s+\(shot\s+\d+,\s+hard\s+cut\):\s)(.*)$/u
 /** O vínculo que a linha tem, achado pela cláusula exata que o montador gera (inteira ou encurtada), nunca por recorte de frase: "Dr. Rose" tem ponto.
@@ -361,7 +353,8 @@ function vinculoDaLinha2612(linha: string, refs: readonly ReferenciaOmni0612[], 
   const nomes = refs.slice(0, 2).map((r, idx) => ({ idx, nome: nomePrincipalDaRef0612(r)?.completo ?? '' }))
   for (const citadas of [nomes, nomes.slice(0, 1), nomes.slice(1)]) {
     if (!citadas.length || citadas.some((c) => !c.nome)) continue
-    const inteira = clausulaDoVinculo2612(citadas, refs, natural0812)
+    const inteira = vincularReferenciasNoPlano0612('X', citadas.map((c) => c.nome).join(' '), refs, natural0812).replace(/^X\.?\s*/, '') // a cláusula que o próprio montador escreve para estas pessoas
+    if (!inteira) continue
     for (const v of [inteira, vinculoCurto1112(inteira)]) if (linha.includes(v)) return v
   }
   return /(?:<IMAGE_REF_\d>|reference image)[\s\S]*clearly visible/.test(linha) ? null : ''
