@@ -80,6 +80,7 @@ export function criticoNaFamiliaHollywood(family: string | null | undefined): bo
 export type ProblemaStill = 'anatomia' | 'texto' | 'sujeito' | 'artefato' | 'identidade' // KINEO-META95-PERSONAGEM-2010 — 'identidade' só existe quando o pedido levou a folha (referencia)
   | 'epoca' | 'pessoa' | 'estilo' // KINEO-JUIZ-PERGUNTAS-0311 — só existem quando o PROMPT da cena traz a época, o "sem gente" ou o estilo travado
   | 'origem' // KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o PROMPT da cena traz UMA origem
+  | 'quantidade' // KINEO-CONTA-O-OBJETO-2612 — só existe quando a entrada traz `umSo`
 // KINEO-CRITICO-ORIENTACAO-NUDEZ-0612 [Missão 10x · 06/12: 0512-1846/0512-1029 quadro girado 90° + 0612-0559 busto/figura sem roupa]:
 // Faz o crítico do still (modos observador e veredito) reprovar explicitamente como "artifact" (artefato):
 // (a) quadro inteiro girado 90° de lado ou de ponta-cabeça (horizonte vertical); (b) pessoa ou estátua/escultura nua ou sem roupa.
@@ -114,6 +115,8 @@ export type EntradaCritico = {
   seed: number
   /** KINEO-META95-PERSONAGEM-2010 — a folha de personagem (imagem de referência + descrição canônica): com ela o crítico recebe 2 imagens e o critério IDENTITY. Ausente = o pedido de sempre. */
   referencia?: { url: string; descricao: string } // KINEO-META95-PERSONAGEM-2010
+  /** KINEO-CONTA-O-OBJETO-2612 — "loaf": a cena mostra o objeto da história e a história diz que é um só (umSoNaCena2612). Ausente = o pedido de sempre. */
+  umSo?: string | null
 }
 
 // ── 1. O PEDIDO ──
@@ -154,7 +157,7 @@ export const STILL_CRITIC_IDENTIDADE = CRITICO_ORIENTACAO_NUDEZ_0612
 // só fica gravado; em 'enforce' pede foto nova dentro dos MESMOS tetos (2 por cena, 6 por filme, prazo da cena).
 // Leitura irmã (mesmas regras) em lib/regua95/perguntasHonestas.ts — este módulo não importa nada novo (o guardião do juiz proíbe).
 export const MARCA_JUIZ_PERGUNTAS_0311 = 'KINEO-JUIZ-PERGUNTAS-0311'
-export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */ }
+export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */; umSo?: string /* KINEO-CONTA-O-OBJETO-2612 — "loaf": a história diz que é um só */ }
 /** Época, "sem gente" e estilo pedidos pelo prompt da cena. */
 export function contextoDoCritico0311(prompt: string | null | undefined): ContextoCritico0311 {
   const p = String(prompt ?? '')
@@ -170,6 +173,8 @@ export function contextoDoCritico0311(prompt: string | null | undefined): Contex
   const origens0311 = [...new Set([...p.matchAll(/natural features of ([^.;,]+?) people/g)].map((m) => m[1]))] // KINEO-ORIGEM-DO-ELENCO-0311 — a marca de lib/cinematic/origemDoElenco; duas origens na cena = sem pergunta (o juiz não adivinha quem é quem)
   return { epoca, semGente: p.includes('No people, no human figures and no faces anywhere in this shot'), estilo, ...(origens0311.length === 1 ? { origem: origens0311[0] } : {}) }
 }
+/** KINEO-CONTA-O-OBJETO-2612 — o contexto da entrada inteira: o do prompt mais o objeto que a história diz ser um só. No filme de teste a fala dizia "um pão", a cesta tinha seis, e o crítico deu 95. */
+const contextoDaEntrada2612 = (e: Pick<EntradaCritico, 'prompt' | 'umSo'>): ContextoCritico0311 => { const c = contextoDoCritico0311(e.prompt), umSo = /^[a-z][a-z -]{1,29}$/.test(e.umSo ?? '') ? e.umSo : null; return umSo ? { ...c, umSo } : c }
 /** Os critérios extras (anexados ao texto do pedido). '' = nenhum: o pedido de sempre. */
 export function criteriosDoCritico0311(c: ContextoCritico0311, comReferencia: boolean): string {
   const partes: string[] = []
@@ -178,15 +183,16 @@ export function criteriosDoCritico0311(c: ContextoCritico0311, comReferencia: bo
   if (c.epoca) partes.push(`(7) ERA — the story is set in ${c.epoca}: FAIL when something clearly visible was invented or became fashionable only after ${c.epoca}: jeans or denim, hoodies, sneakers, puffer jackets, modern streetwear or haircuts, a smartwatch or modern wristwatch, a smartphone, earbuds, a present-day car, LED screens or lights (period-accurate items are fine; when unsure, it is fine); use the issue name "era".`)
   if (c.semGente) partes.push('(8) PERSON — this shot must contain NO people: FAIL when a person, human figure or face is clearly visible (a tiny distant silhouette is fine); use the issue name "person".')
   if (c.origem) partes.push(`(9) ORIGIN — the story's person here is ${c.origem}: FAIL only when the main person is clearly visible and clearly looks like someone from a different part of the world, not ${c.origem} (people of any origin vary widely; when the face is small, turned away, or you are unsure, it is fine; never judge beauty or stereotypes); use the issue name "origin".`) // KINEO-ORIGEM-DO-ELENCO-0311
+  if (c.umSo) partes.push(`(10) COUNT — the story has exactly one ${c.umSo}: FAIL when two or more separate ones are clearly visible (its reflection, or the same one partly hidden, is fine; when unsure, it is fine); use the issue name "count".`) // KINEO-CONTA-O-OBJETO-2612
   if (partes.length === 0) return ''
   if (comReferencia && c.estilo) partes.push('For (5) IDENTITY, a different rendering style from the reference (a real animal or person vs a cartoon, 3D-animated figure, plush toy or doll) is also a different character.')
   return `ALSO FAIL the image for these checks of this shot: ${partes.join(' ')}`
 }
-const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */ }
+const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */, count: 'quantidade' /* KINEO-CONTA-O-OBJETO-2612 */ }
 /** Relê a resposta com os critérios extras: FAIL com "era"/"person"/"style" (permitidos pelo prompt) vira FAIL de verdade — a leitura
  *  de sempre trocaria o FAIL sem critério conhecido por PASS. Sem critério extra pedido, devolve a mesma resposta. */
 export function aplicarPerguntas0311(r: RespostaDoCritico, raw: string, c: ContextoCritico0311): RespostaDoCritico {
-  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */])
+  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */, ...(c.umSo ? ['count'] : []) /* KINEO-CONTA-O-OBJETO-2612 */])
   if (permitidos.size === 0) return r
   let j: Record<string, unknown>
   try { const x = JSON.parse(raw) as unknown; if (!x || typeof x !== 'object' || Array.isArray(x)) return r; j = x as Record<string, unknown> } catch { return r }
@@ -215,7 +221,7 @@ export function montarPedidoAoCritico(e: EntradaCritico, url: string): { message
   const sistema = e.referencia ? STILL_CRITIC_SISTEMA + STILL_CRITIC_IDENTIDADE : STILL_CRITIC_SISTEMA // KINEO-META95-PERSONAGEM-2010 — sem folha, o sistema de sempre
   const textoReferencia = e.referencia ? `CHARACTER REFERENCE (design sheet of the character who must appear in this shot, NOT the shot itself): ${limpa(e.referencia.descricao).slice(0, 400)}` : '' // KINEO-META95-PERSONAGEM-2010
   if (e.referencia) parts.splice(1, 0, { type: 'text', text: textoReferencia }, { type: 'image_url', image_url: { url: e.referencia.url, detail: 'low' } }, { type: 'text', text: `STILL TO CHECK (shot ${e.indice + 1}):` }) // KINEO-META95-PERSONAGEM-2010 — a folha vem ANTES do still, cada uma rotulada
-  const extra0311 = criteriosDoCritico0311(contextoDoCritico0311(e.prompt), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena
+  const extra0311 = criteriosDoCritico0311(contextoDaEntrada2612(e), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena
   if (extra0311) parts[0] = { type: 'text', text: `${texto}\n${extra0311}` } // KINEO-JUIZ-PERGUNTAS-0311 — sem marca no prompt: o pedido de sempre, byte a byte
   return { messages: [{ role: 'system', content: sistema }, { role: 'user', content: parts }], imagens: e.referencia ? 2 : 1, caracteres: sistema.length + texto.length + textoReferencia.length } // KINEO-META95-PERSONAGEM-2010 — era: sistema fixo, 1 imagem (sem folha, os mesmos números)
 }
@@ -308,7 +314,7 @@ export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
   : STILL_CRITIC_SISTEMA_OBSERVA_BASE_0612
 /** O pedido observador: o que a cena deve mostrar + elenco + fala + época/origem declaradas. Uma imagem, detail 'low'. */
 export function montarPedidoObservado(e: EntradaCritico, url: string): { messages: MensagemDoCritico[]; imagens: number; caracteres: number } {
-  const ctx = contextoDoCritico0311(e.prompt)
+  const ctx = contextoDaEntrada2612(e)
   const elenco = elencoNoPrompt(e.prompt)
   const texto = [
     `SHOT ${e.indice + 1}`,
@@ -317,6 +323,7 @@ export function montarPedidoObservado(e: EntradaCritico, url: string): { message
     `Narration heard during the shot: "${limpa(e.fala).slice(0, 300)}"`,
     ...(ctx.epoca ? [`Stated period: ${ctx.epoca}`] : []),
     ...(ctx.origem ? [`Stated origin of the main person: ${ctx.origem}`] : []),
+    ...(ctx.umSo ? [`Count this object: ${ctx.umSo}. Also report "key_object_count":<integer: how many separate ones are clearly visible; a reflection does not count>`] : []), // KINEO-CONTA-O-OBJETO-2612
   ].join('\n')
   return {
     messages: [{ role: 'system', content: STILL_CRITIC_SISTEMA_OBSERVA }, { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url, detail: 'low' } }] }],
@@ -361,6 +368,7 @@ export function lerObservacaoDoCritico(raw: string, ctx: ContextoCritico0311): R
   if (nao(j.subject_kind_ok)) problemas.push('sujeito')
   if (ctx.epoca && sim(j.era_violation)) problemas.push('epoca')
   if (ctx.origem && sim(j.origin_mismatch)) problemas.push('origem')
+  if (ctx.umSo && Number(j.key_object_count) > 1) problemas.push('quantidade') // KINEO-CONTA-O-OBJETO-2612
   if (problemas.length === 0) return { veredito: 'PASS', problemas: [], motivo: '', nota: 90 }
   const motivo = limpa(typeof j.reason === 'string' ? j.reason : '').slice(0, 160) // sem "reason" o motivo fica vazio: nunca vira exigência inventada na foto nova
   return { veredito: 'FAIL', problemas, motivo, nota: Math.max(10, 30 - 10 * (problemas.length - 1)) } // escala: PASS 90; FAIL 30, 20, 10 (perto das notas FAIL de sempre, 20-30)
@@ -393,8 +401,8 @@ export async function chamarCritico(
     if (!res.ok) return { ...base, erro: `http_${res.status}`, ms: agora() - t0 }
     const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } }
     const custoUsd = custoDoCriticoUsd(data.usage, imagens, caracteres)
-    const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDoCritico0311(e.prompt)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — "identity" só conta com a folha; era: lerRespostaDoCritico(conteúdo)
-    if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDoCritico0311(e.prompt))) // KINEO-JUIZ-PERGUNTAS-0311 — "era"/"person"/"style" só contam quando o prompt da cena os pediu
+    const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — "identity" só conta com a folha; era: lerRespostaDoCritico(conteúdo)
+    if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e))) // KINEO-JUIZ-PERGUNTAS-0311 — "era"/"person"/"style" só contam quando o prompt da cena os pediu
     if (!r) return { ...base, erro: 'resposta_ilegivel', custoUsd, ms: agora() - t0 }
     return { ...base, veredito: r.veredito, problemas: r.problemas, motivo: r.motivo, nota: r.nota, custoUsd, ms: agora() - t0 }
   } catch (err) {
@@ -418,8 +426,9 @@ const INSTRUCAO: Record<ProblemaStill, string> = {
   pessoa: 'An empty, unoccupied scene: only the place and the objects described.', // KINEO-JUIZ-PERGUNTAS-0311
   epoca: 'Every garment, vehicle and object strictly period-accurate for the period setting described.', // KINEO-JUIZ-PERGUNTAS-0311
   origem: 'The person shown with the origin and natural features stated in the shot description.', // KINEO-ORIGEM-DO-ELENCO-0311
+  quantidade: 'The key object appears once in the whole picture, a single one, with clear empty space around it.', // KINEO-CONTA-O-OBJETO-2612
 }
-const ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311
+const ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem', 'quantidade'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311
 const ORDEM: ProblemaStill[] = ['identidade', 'sujeito', 'anatomia', 'texto', 'artefato'] // KINEO-META95-PERSONAGEM-2010 — identidade primeiro (só existe com a folha); era: ['sujeito', 'anatomia', 'texto', 'artefato']
 
 /** A instrução da foto nova: uma frase por problema, na ordem sujeito → anatomia → texto → artefato. '' = nada a refazer. */

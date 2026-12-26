@@ -168,6 +168,9 @@ export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | nul
   return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}${o.uso && emUso(texto) ? ` ${maiuscula(o.uso)}.` : ''}`
 }
 
+/** KINEO-CONTA-O-OBJETO-2612 — o que o crítico da foto conta: só na cena que mostra o objeto, e só se a história diz que é um só. */
+export const umSoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): { umSo?: string } => (o?.um && estaNaCena(texto, o) ? { umSo: nucleo(o.nome) } : {})
+
 /** O pedido da sonda da casa: { tipo: 'objeto', historia, planos }. */
 export function lerPedidoDoObjeto2512(b: unknown): { historia: string; planos: string[] } | null {
   const o = b && typeof b === 'object' ? (b as Record<string, unknown>) : null

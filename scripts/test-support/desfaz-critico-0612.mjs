@@ -2,6 +2,7 @@
 // Só para guardiões históricos (test-critico-observa-0911 e cadeia desfaz-critico-observa-0911); nunca usar em lib/app.
 // Edição desconhecida, parcial ou a mais continua reprovando com "fonte divergente".
 import { createHash } from 'node:crypto'
+import { semContaObjeto2612 } from './desfaz-conta-objeto-2612.mjs' // KINEO-CONTA-O-OBJETO-2612 — a camada mais nova sai primeiro, com recibo exato
 
 const FILE = 'lib/cinematic/criticoStill.ts'
 const MARCA = 'KINEO-CRITICO-ORIENTACAO-NUDEZ-0612'
@@ -96,7 +97,7 @@ export const STILL_CRITIC_SISTEMA_OBSERVA = CRITICO_ORIENTACAO_NUDEZ_0612
 
 export function semCritico0612(source, file) {
   if (typeof source !== 'string' || rel(file) !== FILE) return source
-  const text = lf(source), hash = sha(text)
+  const text = lf(semContaObjeto2612(source, file)), hash = sha(text)
   if (hash === BEFORE_SHA || !text.includes(MARCA)) return source
   if (hash !== AFTER_SHA) throw Error('desfaz-critico-0612: fonte divergente ' + FILE)
   let result = text

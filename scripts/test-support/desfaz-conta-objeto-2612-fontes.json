@@ -1,0 +1,59 @@
+{
+ "file": "lib/cinematic/criticoStill.ts",
+ "beforeSha256": "fd449044000858f04f66c337bca0d639e4045fc05fb531b047575b66be267ad6",
+ "afterSha256": "23fa35b82708892e6f879447daf71526900c32042753e4675add1834305d54db",
+ "hunks": [
+  {
+   "after": "  | 'quantidade' // KINEO-CONTA-O-OBJETO-2612 — só existe quando a entrada traz `umSo`\n",
+   "before": ""
+  },
+  {
+   "after": "  /** KINEO-CONTA-O-OBJETO-2612 — \"loaf\": a cena mostra o objeto da história e a história diz que é um só (umSoNaCena2612). Ausente = o pedido de sempre. */\n  umSo?: string | null\n",
+   "before": ""
+  },
+  {
+   "after": "export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */; umSo?: string /* KINEO-CONTA-O-OBJETO-2612 — \"loaf\": a história diz que é um só */ }\n",
+   "before": "export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */ }\n"
+  },
+  {
+   "after": "/** KINEO-CONTA-O-OBJETO-2612 — o contexto da entrada inteira: o do prompt mais o objeto que a história diz ser um só. No filme de teste a fala dizia \"um pão\", a cesta tinha seis, e o crítico deu 95. */\nconst contextoDaEntrada2612 = (e: Pick<EntradaCritico, 'prompt' | 'umSo'>): ContextoCritico0311 => { const c = contextoDoCritico0311(e.prompt), umSo = /^[a-z][a-z -]{1,29}$/.test(e.umSo ?? '') ? e.umSo : null; return umSo ? { ...c, umSo } : c }\n",
+   "before": ""
+  },
+  {
+   "after": "  if (c.umSo) partes.push(`(10) COUNT — the story has exactly one ${c.umSo}: FAIL when two or more separate ones are clearly visible (its reflection, or the same one partly hidden, is fine; when unsure, it is fine); use the issue name \"count\".`) // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */, count: 'quantidade' /* KINEO-CONTA-O-OBJETO-2612 */ }\n",
+   "before": "const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */ }\n"
+  },
+  {
+   "after": "  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */, ...(c.umSo ? ['count'] : []) /* KINEO-CONTA-O-OBJETO-2612 */])\n",
+   "before": "  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */])\n"
+  },
+  {
+   "after": "  const extra0311 = criteriosDoCritico0311(contextoDaEntrada2612(e), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena\n",
+   "before": "  const extra0311 = criteriosDoCritico0311(contextoDoCritico0311(e.prompt), Boolean(e.referencia)) // KINEO-JUIZ-PERGUNTAS-0311 — época / sem gente / estilo, lidos do prompt da cena\n"
+  },
+  {
+   "after": "  const ctx = contextoDaEntrada2612(e)\n",
+   "before": "  const ctx = contextoDoCritico0311(e.prompt)\n"
+  },
+  {
+   "after": "    ...(ctx.umSo ? [`Count this object: ${ctx.umSo}. Also report \"key_object_count\":<integer: how many separate ones are clearly visible; a reflection does not count>`] : []), // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "  if (ctx.umSo && Number(j.key_object_count) > 1) problemas.push('quantidade') // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "    const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — \"identity\" só conta com a folha; era: lerRespostaDoCritico(conteúdo)\n    if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDaEntrada2612(e))) // KINEO-JUIZ-PERGUNTAS-0311 — \"era\"/\"person\"/\"style\" só contam quando o prompt da cena os pediu\n",
+   "before": "    const r = (observa ? lerObservacaoDoCritico(data.choices?.[0]?.message?.content ?? '', contextoDoCritico0311(e.prompt)) : null) ?? lerRespostaDoCritico(data.choices?.[0]?.message?.content ?? '', Boolean(e.referencia)) // KINEO-CRITICO-OBSERVA-0911 — observação lida primeiro; resposta no formato antigo (verdict) cai na leitura de sempre // KINEO-META95-PERSONAGEM-2010 — \"identity\" só conta com a folha; era: lerRespostaDoCritico(conteúdo)\n    if (r) Object.assign(r, aplicarPerguntas0311(r, data.choices?.[0]?.message?.content ?? '', contextoDoCritico0311(e.prompt))) // KINEO-JUIZ-PERGUNTAS-0311 — \"era\"/\"person\"/\"style\" só contam quando o prompt da cena os pediu\n"
+  },
+  {
+   "after": "  quantidade: 'The key object appears once in the whole picture, a single one, with clear empty space around it.', // KINEO-CONTA-O-OBJETO-2612\n}\nconst ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem', 'quantidade'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311\n",
+   "before": "}\nconst ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311\n"
+  }
+ ]
+}
