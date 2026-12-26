@@ -4,7 +4,7 @@ import { SEASON_PRICES_USD_MINOR } from '@/lib/checkoutPricing'
 /** Vai em metadata.pack. O aviso da Stripe reconhece a compra por aqui, nunca pelo valor: US$ 49 também é o preço de outro pacote. */
 export const PACOTE_DA_TEMPORADA = 'season_2612'
 export const TELA_DA_TEMPORADA = '/create/series'
-export type MotivoDaCompra = 'sign_in' | 'closed' | 'season' | 'voice' | 'photo' | 'face' | 'not_allowed' | 'famous' | 'story_sold' | 'story_held' | 'story_unavailable' | 'payment' | 'database'
+export type MotivoDaCompra = 'sign_in' | 'closed' | 'season' | 'voice' | 'photo' | 'face' | 'not_allowed' | 'famous' | 'story_sold' | 'story_held' | 'story_changed' | 'story_unavailable' | 'payment' | 'database'
 
 /** O preço em dólar para a tela. null = esse tamanho não está à venda. */
 export function precoDaTemporada2612(episodios: number): { centavos: number; texto: string } | null {

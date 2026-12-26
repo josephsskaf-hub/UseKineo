@@ -14,8 +14,12 @@ begin
   end if;
   drop trigger if exists season_order_respects_cart on public.season_orders;
   drop trigger if exists season_story_stays on public.season_stories;
+  drop trigger if exists season_keep_pilot on public.videos;
+  drop index if exists public.season_orders_face;
   drop function if exists public.season_open_cart_2612(jsonb);
-  drop function if exists public.season_retry_cart_2612(uuid, uuid, integer, text, integer, text, integer);
+  drop function if exists public.season_retry_cart_2612(uuid, uuid, integer, text, integer, integer, text, integer);
+  drop function if exists public.season_due_carts_2612(timestamptz, integer);
+  drop function if exists public.season_keep_pilot_2612();
   drop function if exists public.season_cart_session_2612(uuid, uuid, integer, text);
   drop function if exists public.season_pay_cart_2612(uuid, uuid, text, integer, text);
   drop function if exists public.season_release_cart_2612(uuid, text);
