@@ -30,6 +30,8 @@ const CASOS = [
   ['He told his brother to stay.', 'Two boys by a gate.', 'A frightened boy by a gate saying "wait" to his brother.', true],
   ['She screamed until morning.', 'A woman on a roof.', 'A woman on a roof screaming "HELP" into the storm.', true],
   ['The baker opens at four.', 'A dark bakery.', 'A baker lights the oven in a dark bakery, no on-screen text, no logos.', true],
+  ['Ela assinou os dois contratos.', 'She sits at a desk.', 'She signs both contracts at the desk.', true],
+  ['He gave away everything he owned.', 'A man at a table.', 'A man signs two papers and pushes them across the table.', true],
   ['She signals him to stop.', 'A woman on a platform.', 'A woman on a platform signals a man to stop.', true],
   // escrita sem a palavra "sign"
   ['Nobody uses this alley.', 'An empty brick alley.', 'An empty brick alley covered in sprayed graffiti warning keep out.', false],
@@ -38,6 +40,7 @@ const CASOS = [
   ['The path ended there.', 'A wooden door in the woods.', 'A wooden door in the woods with painted words no entry on the wood.', false],
   ['The path ended there.', 'An old gate in the woods.', 'An old gate with a wooden board and "NO ENTRY" painted in red.', false],
   ['The bar never closed.', 'A street at night.', 'A street at night under a glowing neon "OPEN" light.', false],
+  ['Then the phone lit up.', 'A phone on a table.', 'A phone screen displaying "Come home" on a dark table.', false],
   ['It was her favorite story.', 'A child in bed.', 'A child in bed holding a book titled "The End of the Sea".', false],
   ['The lift was broken again.', 'A lift door.', 'A lift door with a yellow warning notice taped across it.', false],
   ['The driver waited for the signal.', 'A car at a crossing.', 'A car waits beside a STOP sign at the crossing.', false],

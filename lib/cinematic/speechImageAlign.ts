@@ -111,7 +111,7 @@ export type GrupoEscrito2612 = 'placa' | 'jornal' | 'mapa' | 'grafico' | 'logo' 
 
 const DE_PALAVRA = '(?<![\\p{L}\\p{N}])', ATE_PALAVRA = '(?![\\p{L}\\p{N}])', palavra2612 = (corpo: string) => new RegExp(`${DE_PALAVRA}(?:${corpo})${ATE_PALAVRA}`, 'iu')
 /** "signs the treaty", "maps the stars": ali a palavra é verbo */
-const VERBO = '(?!\\s+(?:the|an?|his|her|their|its|it|this|that|papers?|documents?|contracts?|autographs?|off|up|out)(?![\\p{L}]))'
+const VERBO = '(?!\\s+(?:the|an?|his|her|their|its|it|this|that|these|those|both|each|every|all|another|one|two|three|papers?|documents?|contracts?|treat(?:y|ies)|autographs?|off|up|out)(?![\\p{L}]))'
 const COR = '(?:bold|glowing|neon|painted|carved|engraved|printed|floating|scrawled|written|handwritten|illuminated|giant|large|huge|red|white|black|gold(?:en)?|cryptic|strange)'
 
 const NA_CENA: Record<GrupoEscrito2612, RegExp> = {
@@ -149,7 +149,7 @@ const SEM_ESPACO: Record<GrupoEscrito2612, RegExp> = {
 const GRUPOS = Object.keys(NA_CENA) as GrupoEscrito2612[]
 
 const DIZ = /(?:say(?:s|ing)?|said|shout(?:s|ing)?|whisper(?:s|ing)?|ask(?:s|ing)?|call(?:s|ing)?|yell(?:s|ing)?|cr(?:y|ies|ying)|scream(?:s|ing)?|mouth(?:s|ing)?|repl(?:y|ies|ying)|answer(?:s|ing)?)\s*[,:]?\s*$/iu
-const ESCRITO_ANTES = /(?:read(?:s|ing)?|words?|titled?|labell?ed|spell(?:s|ing)?|written|painted|carved|engraved|inscribed|marked|text|sign|banner|board)\s*:?\s*(?:as\s+|with\s+)?$/iu
+const ESCRITO_ANTES = /(?:read(?:s|ing)?|display(?:s|ing)?|show(?:s|ing)?|flash(?:es|ing)?|words?|titled?|labell?ed|spell(?:s|ing)?|written|painted|carved|engraved|inscribed|marked|text|sign|banner|board)\s*:?\s*(?:as\s+|with\s+)?$/iu
 const ESCRITO_DEPOIS = /^\s*(?:painted|written|carved|engraved|printed|sign\b|neon|light|in\s+(?:red|white|bold|neon|gold|black|large)\b)/iu
 /** Palavras entre aspas que estão pintadas, escritas ou acesas na cena; a fala de alguém não é isso. */
 function temLetreiro(texto: string): boolean {
