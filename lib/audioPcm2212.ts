@@ -23,18 +23,20 @@ export function lerWav2212(b: Buffer): Pcm2212 {
 }
 
 const SILENCIO = 300 // de 32767: o fundo das amostras fica abaixo de 100 e a fala, acima de 1000
-/** Tira a espera do começo e deixa cada pausa em até `pausaMax` s. Nunca corta som: só tira do meio do silêncio. Áudio mudo volta vazio. */
-export function enxugarPausas2212({ amostras, taxa }: Pcm2212, pausaMax = 0.5): Pcm2212 {
+/** Tira a espera do começo e deixa cada pausa em até `pausaMax` s. Nunca corta som: só tira do meio do silêncio. Áudio mudo volta vazio.
+ *  `aperto` < 1 encurta também as pausas menores: o que passa de 0,16 s fica com essa fração (VOZ-INGLES-2612). */
+export function enxugarPausas2212({ amostras, taxa }: Pcm2212, pausaMax = 0.5, aperto = 1): Pcm2212 {
   const q = Math.round(taxa * 0.02), quadros = Math.floor(amostras.length / q), fala: boolean[] = []
   for (let i = 0; i < quadros; i++) { let s = 0; for (let k = i * q; k < (i + 1) * q; k++) s += amostras[k] * amostras[k]; fala.push(Math.sqrt(s / q) > SILENCIO) }
   const primeira = fala.indexOf(true), ultima = fala.lastIndexOf(true)
   if (primeira < 0) return { amostras: new Int16Array(0), taxa }
-  const max = Math.round(pausaMax / 0.02), partes: Int16Array[] = []
+  const max = Math.round(pausaMax / 0.02), curta = 8 /* quadros de 20 ms */, partes: Int16Array[] = []
   let de = Math.max(0, primeira - 5) // 100 ms: a consoante soprada do começo fica abaixo do limite de som
   for (let i = primeira; i <= ultima; i++) {
     if (fala[i]) continue
     let fim = i; while (!fala[fim]) fim++
-    if (fim - i > max) { const meia = max >> 1; partes.push(amostras.subarray(de * q, (i + meia) * q)); de = fim - (max - meia) }
+    const n = fim - i, fica = Math.min(max, n > curta ? curta + Math.round((n - curta) * aperto) : n)
+    if (n > fica) { const meia = fica >> 1; partes.push(amostras.subarray(de * q, (i + meia) * q)); de = fim - (fica - meia) }
     i = fim
   }
   partes.push(amostras.subarray(de * q, Math.min(amostras.length, (ultima + 4) * q)))

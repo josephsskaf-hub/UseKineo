@@ -30,6 +30,10 @@ export function ritmoGemini2212(voz: VozGemini2212, velocidade: number): number 
   return Math.max(0.75, Math.min(1.35, Math.max(0.7, Math.min(1.3, v)) * VOZ_GEMINI_PASSO_2212[voz]))
 }
 
+/** VOZ-INGLES-2612 — em inglês as duas vozes falam tão rápido quanto as da OpenAI (57 palavras em 15 s de fala), mas param mais: 16 pausas e 5,1 s de silêncio contra 10 pausas e 2,5 s, no mesmo texto. Encurtar as
+ *  pausas devolve o tempo sem acelerar a fala. As outras línguas ficam como Joseph ouviu e aprovou em 22/12. */
+export const apertoDasPausas2612 = (lingua: unknown): number => (narrationLanguage(lingua) === 'en' ? 0.3 : 1)
+
 /** A identidade na chave da voz guardada: nunca se mistura com a da tts-1-hd nem entre línguas. */
 export const chaveDaVozGemini2212 = (voz: VozGemini2212, lingua: unknown): string => `gemini38:${voz}:${narrationLanguage(lingua) ?? '?'}:v1`
 
