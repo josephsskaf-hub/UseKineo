@@ -1,0 +1,20 @@
+execucao 51925593123 · tipos success · montagem success
+
+## RESUMO
+total 16 · verdes 13 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+test-temporada-fila-2612.mjs
+test-temporada-estoque-2612.mjs
