@@ -373,6 +373,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current) {
       homeIdeaActor.current = undefined
       homeIdea.current = false
+      textoSaindo.current = texto; teveTexto.current = false
       setTexto('')
     }
     if (!entry) return
@@ -517,7 +518,10 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [texto, sugestao, deOutraConta])
 
   const teveTexto = useRef(false)
+  const textoSaindo = useRef<string | null>(null) // trocou a conta: o texto da anterior ainda está neste desenho e não é da nova
   useEffect(() => {
+    if (texto && textoSaindo.current === texto) return
+    textoSaindo.current = null
     if (texto.trim()) teveTexto.current = true
     if (!entry || actor === undefined || !teveTexto.current || deOutraConta) return
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = signupFilmDraft().draft

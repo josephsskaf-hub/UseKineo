@@ -109,6 +109,13 @@ async function telas(fontes, so) {
     checa('nem contado', !t.log.events.slice(antes).some(e => String(e[0]).startsWith('next_episode_box')))
     await t.escrever(caixa, DELA, 'ideia'); await t.clicar(criar, 'criar')
     checa('o que a conta nova cria não leva o filme da outra', !String(t.log.pushes[0]).includes('series_parent') && !t.ev('next_episode_box_created').length)
+    for (const [nome, texto, ligado] of [['uma frase a mais', NOSSO + ' He laughs.', true], ['o texto próprio', DELA, false]]) {
+      const aba = new Map(), a1 = await abrirFilm(aba); await a1.escrever(caixa, texto, 'ideia'); a1.quem.atual = 'outra'; await a1.assentar()
+      checa(nome + ': a conta nova não vê nem guarda', a1.escrito() === '' && !guardou(aba).includes(texto.slice(0, 20)))
+      checa(nome + ': quem entrou recarrega e não vê', (await abrirFilm(aba, { conta: 'outra', proximo: null })).escrito() === '')
+      const de = await abrirFilm(aba); await de.clicar(criar, 'criar')
+      checa(nome + ': a primeira conta volta e acha a edição', de.escrito() === texto && de.etiqueta().startsWith('Episode 2') === ligado && String(de.log.pushes[0]).includes(LINK_DELE) === ligado)
+    }
     let solta; const espera = new Promise(r => { solta = r }), s2 = new Map(), p = await abrirFilm(s2, { espera }); p.quem.atual = 'outra'; await p.assentar(); solta(); await p.assentar()
     checa('trocou a conta com a resposta a caminho: ela não entra', p.escrito() === '' && !JSON.stringify([...s2]).includes(ID))
     const o = await abrirFilm(new Map(), { dono: 'outra' })
@@ -217,6 +224,8 @@ const MUTANTES = [
   ['a página liga para visitante', 'outros', troca(PAGINA, 'loggedIn && !entry.text && !entry.draftId', '!entry.text && !entry.draftId')],
   ['a caixa da outra conta fica', 'conta', troca(TELA, "    voltarAjustes()\n    setTexto('')\n", '    voltarAjustes()\n')],
   ['guarda para a conta nova', 'conta', troca(TELA, 'const proximo = sugestao && !deOutraConta ? sugestao.p : null', 'const proximo = sugestao ? sugestao.p : null')],
+  ['a caixa vazia apaga o rascunho de outra conta', 'conta', troca('lib/create/ideiaDaAba2512.ts', 'if (minha(dono)) sessionStorage', 'sessionStorage'), troca(TELA, 'textoSaindo.current = texto; teveTexto.current = false', 'textoSaindo.current = texto')],
+  ['o texto que sai é guardado para quem entra', 'conta', troca(TELA, '    if (texto && textoSaindo.current === texto) return\n', '')],
   ['a resposta não diz de quem é', 'conta', troca(REGRA, 'd?.dono === dono ? conferirProximo', 'd ? conferirProximo')],
   ['repete em outra aba', 'conta', troca(TELA, '      marcarProximoPedido(actor, proximo.filme.id)\n', '')],
   ['nunca mais oferece', 'conta', troca(REGRA, ' && Date.now() - v.em <= FAZENDO_MS }', ' }')],
@@ -234,6 +243,6 @@ const MUTANTES = [
   ['a conta da série se perde', 'servidor', troca(SERVIDOR, 'naMoldura > 2 ? naMoldura : ', '')],
 ]
 let pegos = 0
-for (const [nome, caso, fontes] of MUTANTES) { const e = await rodar(fontes, caso).catch(x => ['quebrou: ' + x.message]); if (e.length) pegos++; else console.error('NÃO PEGO: ' + nome) }
+for (const [nome, caso, ...f] of MUTANTES) { const e = await rodar(Object.assign({}, ...f), caso).catch(x => ['quebrou: ' + x.message]); if (e.length) pegos++; else console.error('NÃO PEGO: ' + nome) }
 console.log(`EPISODIO-NA-CAIXA-2612: certo · ${pegos}/${MUTANTES.length} defeitos pegos`)
 if (pegos !== MUTANTES.length) process.exit(1)
