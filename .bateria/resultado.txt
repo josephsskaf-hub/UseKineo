@@ -1,0 +1,237 @@
+execucao 51943300611 · tipos success · montagem success
+
+## RESUMO
+total 517 · verdes 319 · novos 1 · vermelhos nos dois 197 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-affiliate-ledger.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-caminho-da-compra-0312.mjs
+test-citacoes-comprador-2011.mjs
+test-compra-avulsa-undo-2410.mjs
+test-credit-minutes-ui.mjs
+test-efeitos-novos-1310.mjs
+test-events-identity-stamp.mjs
+test-frente-0411.mjs
+test-guardiao-yaml-2026-09-03.mjs
+test-home-textos-1210.mjs
+test-kit-bf-1910.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motores-geo-2026-10-06.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-paginas-ugc-2010.mjs
+test-pais-sem-gratis-1310.mjs
+test-ph-kit-2026-09-09.mjs
+test-planos-botao-no-topo-0712.mjs
+test-precos-limpeza-1510.mjs
+test-quadro-real-2026-09-02.mjs
+test-retentar-cena-1410.mjs
+test-s25-clipes-2026-10-06.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-vitrine-paginas-1011.mjs
+test-vs-rivais-0311.mjs
+test-anual-2mes-2026-10-08.mjs
+test-afiliados-40-2026-10-06.mjs
+test-checkout-clareza-1610.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-galeria-home-2710.mjs
+test-afiliado-destino-1610.mjs
+test-b2b-auth-context.mjs
+test-bing-seo-1510.mjs
+test-business-84-2026-10-09.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-gpt-loja-2026-09-24.mjs
+test-home-clips-first-2026-10-05.mjs
+test-last-setup-memory.mjs
+test-modal-credito-continuacao-0612.mjs
+test-paginas-que-vendem-1210.mjs
+test-pais-na-visita-0312.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-preco-visivel-2026-09-02.mjs
+test-regiao-paga-1011.mjs
+test-reserva-com-imagem-2011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-s25-abre-2026-10-06.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-site-novo-episodio-0712.mjs
+test-troca-business-2026-10-10.mjs
+test-versao-60s-1310.mjs
+test-vitrine-filmes-undo-2610.mjs
+test-workspace-spanish.mjs
+test-filme-rapido-1710.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-home-cards-claros-2010.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-lote-1310.mjs
+test-aeo-business-offer.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-business-depois-da-amostra.mjs
+test-citacoes-paginas-2311.mjs
+test-close-real-1910.mjs
+test-compra-sem-seedance-1111.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-done-workspace.mjs
+test-emails-regiao-1310.mjs
+test-exit-intent-diz-a-verdade-2026-09-27.mjs
+test-h3-turbo-public-page-0711.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-leva-integration-2410.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-lote1-1210.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-paypal-canonical-catalog.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-primeira-tela-home-0912.mjs
+test-recreate-trava-1011.mjs
+test-saida-regiao-2026-10-07.mjs
+test-stranded-ready-footer.mjs
+test-studio-hierarchy-runtime.mjs
+test-trafego-pages-2310.mjs
+test-trial-cta-starter-primeiro-2026-09-27.mjs
+test-video-ready-nudge.mjs
+test-welcome20-onde-anuncia.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-decisoes-preco-3110.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-avulso-unico-3110.mjs
+test-admin-leve-undo-2310.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-afiliado-por-post-1610.mjs
+test-b2b-bulk-page.mjs
+test-business-ads-navigation-2026-09-24.mjs
+test-cartoon-tela-0411.mjs
+test-citacoes-compradores-2111.mjs
+test-clipe360-amostra-1410.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-kit-bf-contract-2810.mjs
+test-llms-commercial-truth.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-paginas-citaveis-1011.mjs
+test-paid-engine-proof-2026-09-27.mjs
+test-parede-episodio-0712.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-remix-paginas-3110.mjs
+test-resgate-402-2026-09-01.mjs
+test-tela-nova-1011.mjs
+test-trafego-index-2310.mjs
+test-video-ready-footer.mjs
+test-watch-precos-1311.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-bebe-que-fala-2010.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-em-alta-2610.mjs
+test-abandono-rapido-1610.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-parede-2026-10-06.mjs
+test-arena-media-contract.mjs
+test-caixa-presente-0511.mjs
+test-cartao-recusado-1510.mjs
+test-citation-engine-metadata.mjs
+test-dunning-grace.mjs
+test-fluxo2-0411.mjs
+test-gpt-handoff.mjs
+test-idiomas-formatos-undo-2410.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-limit-purchase-fit.mjs
+test-motor-capacidade-35s-2026-09-27.mjs
+test-pagamentos-alternativos-2026-10.mjs
+test-plan-fit.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-recreate-fila-revisao-1411.mjs
+test-regiao-filme-199-1011.mjs
+test-restauracao-2026-09-09.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-veo-hero-plans-2026-09-30.mjs
+test-works-with-claude-2026-09-30.mjs
+test-cena-recovery-3010.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-atores-ia-1310.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-equipe-business-2026-10-10.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-servidor-2026-09-25.mjs
+test-affiliate-payment-chain.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-anuncio-motor-copia-2026-10-07.mjs
+test-b2b-margin-calculator.mjs
+test-bf-so-starter-2311.mjs
+test-brasil-volta-2026-10-03.mjs
+test-citacoes-rotina-1711.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-download-oferta-2810.mjs
+test-kids-venda-2010.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-money-truth-contract.mjs
+test-mrr-followthrough-2026-10-01.mjs
+test-oferta-3h-0411.mjs
+test-origem-gemini-1012.mjs
+test-paginas-motor-1610.mjs
+test-paid-upgrade-reason.mjs
+test-parede-mensal-1111.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-precos-clipes-kling25-1610.mjs
+test-renovacao-preserva-comprado-2026-09-25.mjs
+test-roteiro-curto-undo-2210.mjs
+test-selo-omni-pausado-2026-09-30.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-trafego-undo-2310.mjs
+test-veo-card-honesto-2026-09-29.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-ads-nota9-2110.mjs
+test-clipes-tres-2026-10-06.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-tres-jogadas-servidor-2026-09-23.mjs
+   FAIL P# resposta #: do case até o ramo Empresas não há laço nem throw (o `break` do ramo sai do switch) e o payment_success anterior roda em try/catch
+
+## AUSENTES
+nenhum
+
+## test-affiliate-ledger.mjs
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: legacy pack and atomic one-time item each classify their commission
+
+3 !== 2
+
+    at equal (file:///home/runner/work/UseKineo/UseKineo/scripts/test-affiliate-ledger.mjs:34:55)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-affiliate-ledger.mjs:239:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
