@@ -158,7 +158,7 @@ import { readCheckoutProfileWithRetry } from '@/lib/stripe/checkoutProfileRead'
 import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import { checkoutIntentMetadata } from '@/lib/growth/checkoutIntent'
 import { buildCheckoutValueContext } from '@/lib/growth/checkoutValueContext'
-import { carimboDaRegra, creditosDoPlano, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { carimboDaRegra, creditosDoPlano, regraNoCaixa, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import {
   CHECKOUT_ENTRY_SURFACE_VERSION,
   classifyCheckoutEntrySurface,
@@ -1168,6 +1168,7 @@ async function buildAndRedirect(
   // subscription like any other here, it just has no annual SKU and no intro.
   tier: PlanTier,
   isGet: boolean,
+  regraDoCredito: RegraDoCredito, // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta de créditos que a página mostrou a quem comprou
   billing: Billing = 'monthly',
   promo?: string,
   // KINEO-INTRO-MONTH-2026-07-13 — ?intro=1 pede o desconto de 1º mês
@@ -1274,8 +1275,8 @@ async function buildAndRedirect(
   const privatePackPromo = isPrivatePackPromotion(rawPromo)
   let promisedPublicPromo: PromisedPublicPromoKind | null = promisedPublicPromoKind(requestedPromo, privatePackPromo) // KINEO-CHECKOUT-CLAREZA-1610: let
   // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce aqui, na hora em que o caixa abre, e viaja na sessão e na assinatura: vale o que a pessoa viu ao
-  // abrir, mesmo que pague depois. Quem tem assinatura ativa é recusado mais abaixo, antes de existir sessão: toda sessão criada é compra nova.
-  const regraDoCredito = regraDeQuemChega(Date.now())
+  // abrir, mesmo que pague depois (regraNoCaixa, em startCheckout). Quem tem assinatura ativa é recusado mais abaixo, antes de existir sessão: toda sessão criada é
+  // compra nova.
   const plan = { ...TIERS[tier], credits: creditosDoPlano(tier, regraDoCredito) }
   // #381 — annual vs monthly price + billing interval.
   // KINEO-AUTOPILOT-299-2026-07-26 — Autopilot is monthly-only (see the note on
@@ -4989,7 +4990,11 @@ async function startCheckout(req: NextRequest) {
     const promo = req.nextUrl.searchParams.get('promo') ?? undefined
     // KINEO-INTRO-MONTH-2026-07-13 — ?intro=1 → 1º mês com desconto.
     const intro = req.nextUrl.searchParams.get('intro') === '1'
-    return await buildAndRedirect(req, tier, true, billing, promo, intro)
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — `cr` = a conta de créditos que a página mostrou. Sem essa prova nada é cobrado: a página de confirmação de sempre mostra o que o
+    // plano dá hoje, e o botão dela segue com a conta que ela mostrou.
+    const regraDoCredito = regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr'))
+    if (!regraDoCredito) return checkoutReadResponse(req)
+    return await buildAndRedirect(req, tier, true, regraDoCredito, billing, promo, intro)
   } catch {
     // KINEO-CHECKOUT-SETUP-FAILURE-RETURN-V1-2026-09-01 — this terminal path
     // happens before a Stripe Session exists, so the existing redirect

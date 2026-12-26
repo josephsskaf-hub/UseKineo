@@ -18,7 +18,7 @@ import {
   TIER_PRICES,
   type CheckoutTier,
 } from '@/lib/checkoutPricing'
-import { VIRADA_DO_CREDITO_2701_MS, creditosDoPlano, lerRegraDoCredito, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
+import { ABA_ANTIGA_VALE_MS, VIRADA_DO_CREDITO_2701_MS, creditosDoPlano, lerRegraDoCredito, regraDeQuemChega, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import type { DodoSku } from '@/lib/dodo'
 
 export type DodoSubscriptionSku = Exclude<DodoSku, 'first_pack'>
@@ -42,15 +42,15 @@ export function dodoSkuCredits(sku: DodoSku, regra: RegraDoCredito = 'filme'): n
 // ═══ KINEO-CREDITO-POR-SEGUNDO-2612 — a compra nova e a renovação pela Dodo ═══
 const DIA_MS = 24 * 60 * 60 * 1000
 /**
- * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O carimbo só decide enquanto pode haver sessão aberta antes da virada (uma sessão vive
- * 24 h); fora disso vale a data da assinatura, que vem da própria Dodo. Data que não se lê = agora.
+ * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O carimbo só decide enquanto pode haver página da Dodo aberta pela conta de antes: uma aba
+ * antiga abre o caixa por 48 h, e a página vive 24 h. Fora disso vale a data da assinatura, que vem da própria Dodo. Data que não se lê = agora.
  */
 export function regraDoCaixaDodo(carimbo: string | null | undefined, criadaEm: string | null | undefined, agoraMs: number = Date.now()): RegraDoCredito {
   const lida = Date.parse(criadaEm ?? '')
   const criada = Number.isFinite(lida) ? lida : agoraMs
   if (criada < VIRADA_DO_CREDITO_2701_MS) return 'filme'
   if (lerRegraDoCredito(carimbo) === 'segundo') return 'segundo'
-  return criada < VIRADA_DO_CREDITO_2701_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)
+  return criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)
 }
 /**
  * Este aviso é de um mês novo? A Dodo manda `subscription.renewed` também na 1ª cobrança, minutos depois do `subscription.active` (docs.dodopayments.com, guia de

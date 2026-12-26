@@ -41,12 +41,13 @@ export function resolvePaypalCheckoutIntent(
 
   const tier = rawTier as PayPalTier
   const billing: PayPalBilling = params.get('billing') === 'annual' ? 'annual' : 'monthly'
+  const mostrada = params.get('cr'), conta = mostrada === 'segundo' || mostrada === 'filme' ? `&cr=${mostrada}` : '' // KINEO-CREDITO-POR-SEGUNDO-2612 — a conta de créditos que a página mostrou atravessa o login
   return {
     kind: 'subscription',
     tier,
     billing,
     resumed,
-    resumePath: `/api/paypal/checkout?tier=${tier}&billing=${billing}&resumed=1`,
+    resumePath: `/api/paypal/checkout?tier=${tier}&billing=${billing}${conta}&resumed=1`,
   }
 }
 
