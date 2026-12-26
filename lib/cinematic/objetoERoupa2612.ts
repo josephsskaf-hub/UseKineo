@@ -18,8 +18,9 @@ export const recipienteComMaterial2612 = (texto: string, modo: ModoObjetoERoupa2
 
 const DELE = /\b(?:fedoras?(?: hats?)?|bowler hats?|top hats?|flat caps?|boaters?|newsboy caps?|waistcoats|frock coats|suits(?: with skinny ties)?|skinny ties|pleated trousers|sideburns)\b/i
 const DELA = /\b(?:skirts|dresses|bonnets|cloche hats?|victory-roll hair|beehive|bouffant|permed hair)\b/i
-const MULHER = /\b(?:woman|women|(?:school|cow|flower|news|show)?girl|tomboy|lady|businesswoman|policewoman|fisherwoman|waitress|seamstress|housewife|bride|aunt|grandma|niece|she|her|daughter|mother|grandmother|sister|wife|widow|actress|queen|princess|nun)\b/i
-const HOMEM = /\b(?:man|men|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|he|his|son|father|grandfather|brother|husband|widower|king|prince|monk)\b/i
+// "her grandson": o possessivo é de outra pessoa, por isso his e her não contam; quem a ficha descreve é o neto
+const MULHER = /\b(?:woman|women|(?:school|cow|flower|news|show)?girl|tomboy|lady|businesswoman|policewoman|fisherwoman|waitress|seamstress|housewife|bride|aunt|grandma|niece|she|herself|(?:great-)?(?:grand|step|god)?(?:daughter|mother)|(?:half-|step)?sister|wife|widow|actress|queen|princess|nun)\b/i
+const HOMEM = /\b(?:man|men|(?:school|cow|news|stable|bell|paper)?boy|gentleman|businessman|policeman|fisherman|fireman|craftsman|watchman|waiter|groom|uncle|grandpa|nephew|he|himself|(?:great-)?(?:grand|step|god)?(?:son|father)|(?:half-|step)?brother|husband|widower|king|prince|monk)\b/i
 
 /** O que a ficha diz da própria pessoa: o começo de cada trecho, até a preposição ou o gesto. Depois de um gesto ("holding a photograph of…"), o resto da frase é do que ela segura. */
 const CORTE = /(?:^|\s)(?:with|without|holding|carrying|clutching|hugging|wearing|of|whose|who|whom|that|which|in|on|at|by|for|to|from|like|next|beside|near|behind|looking|remembering|searching|missing|mourning|waiting|married|named)(?=\s|$)/i

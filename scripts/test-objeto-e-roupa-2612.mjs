@@ -34,6 +34,8 @@ function prova(g) {
     ['a small child with braids, holding a photograph of a missing brother', null, D20], ['Maria, holding a photograph of her father, a soldier, a tall man', 'woman', MOCA],
     ['Tom, a schoolboy of eight, whose mother and sister work at the mill', 'man', MOCO], ['Tom, eight, son of a widow', 'man', MOCO], ['a tired widow, mother of three boys', null, MOCA],
     ['Maria, exactly as the author wrote; as the request describes: tall young woman with a loose bun, next to an old man', 'woman', MOCA], ['a fisherman in a wool coat, looking for his daughter', null, MOCO],
+    ['Zed, her grandson, wearing his father’s coat', null, MOCO], ["Zed, her grandson, wearing his father's coat", null, MOCO], ['Noor, his granddaughter, ten years old', null, MOCA], ['Zed, her stepson, tall', null, MOCO], ['Zed, his godmother, sixty', null, MOCA],
+    ['Zed, ten years old, her coat too big', null, D20], ['Zed, short hair, his boots muddy', null, D20], ['Zed, her great-grandson and her granddaughter', null, D20],
     ['Maria, an old man with a grey beard', 'woman', D20], ['a man dressed as a woman', null, D20],
   ]) assert.equal(L(D20, f, n), quer, f)
   assert.equal(L('1960s dress: slim suits with skinny ties, shift dresses, beehive and bouffant hair, horn-rimmed glasses', 'a boy with freckles'), '1960s dress: slim suits with skinny ties, horn-rimmed glasses')
@@ -51,7 +53,7 @@ const off = mundo([MOD, "OBJETO_E_ROUPA_2612: ModoObjetoERoupa2612 = 'public'", 
 assert.ok(off.S.frasesDeSuperficie('She lifts a blue glass bottle.').includes(LISA)); assert.ok(/fedoras/.test(off.T[nomeFn]({ nome: 'Ida', tipo: 'humano', origem: 'autor', canonica: 'Ida, a tall young woman' }, epoca).canonica))
 const MUTANTES = [
   [SUP, ' && recipienteComMaterial2612(p)', ' && false'], [SUP, '    EMBALAGEM_DO_MATERIAL_2612, // KINEO-OBJETO-E-ROUPA-2612\n', ''],
-  [MOD, 'const t = soDaPessoa(ficha),', "const t = String(ficha ?? ''),"], [MOD, 'mulher === homem ? null :', 'mulher === homem ? generoDoNome :'], [MOD, " || generoDoNome === 'woman'", ''], [MOD, 'MULHER.test(t) || ', ''], [MOD, '(?:school|cow|flower|news|show)?girl', 'girl'],
+  [MOD, 'const t = soDaPessoa(ficha),', "const t = String(ficha ?? ''),"], [MOD, 'mulher === homem ? null :', 'mulher === homem ? generoDoNome :'], [MOD, " || generoDoNome === 'woman'", ''], [MOD, '|she|herself|', '|she|her|herself|'], [MOD, '|he|himself|', '|he|his|himself|'], [MOD, '(?:great-)?(?:grand|step|god)?(?:son|father)', '(?:son|father)'], [MOD, 'MULHER.test(t) || ', ''], [MOD, '(?:school|cow|flower|news|show)?girl', 'girl'],
   [MOD, "/i.test(trecho.slice(corte.index))) break", '/i.test(trecho.slice(corte.index))) continue'],
   [MOD, "quem === 'woman' ? DELE : DELA", 'DELE'], [MOD, String.raw`\s+(?:[a-z-]+\s+){0,2}${'${RECIPIENTE}'}\b|`, String.raw`[^.]*${'${RECIPIENTE}'}\b|`],
 ]
