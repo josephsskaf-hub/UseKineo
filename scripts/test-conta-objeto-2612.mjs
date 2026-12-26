@@ -30,7 +30,7 @@ async function suite(f = {}) {
   // a foto nova pede o certo, sem dizer o que não quer
   assert.equal(K.instrucaoDoCritico(['quantidade']), 'The key object appears once in the whole picture, a single one, with clear empty space around it.'); assert.match(K.instrucaoDoCritico(['quantidade', 'anatomia']), /^Natural anatomy.*The key object appears once/); assert.ok(!/\bno\b|\bnot\b/.test(K.instrucaoDoCritico(['quantidade'])))
   // a rota leva o campo nos dois caminhos: a foto de texto e a foto com a folha do personagem
-  const r = f[ROTA] ?? lf(ROTA), campo = (x) => `...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' ? umSoNaCena2612(classicScenePrompts[${x}], objeto2512) : {})`
+  const r = f[ROTA] ?? lf(ROTA), campo = (x) => `...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined'${x === 'idx' ? '' : ' && !(kling4TrialCandidate && !porta0212) /* o filme grátis não refaz por contagem a foto com personagem, US$ 0,15 cada */'} ? umSoNaCena2612(classicScenePrompts[${x}], objeto2512) : {})`
   for (const [x, dentro] of [['idx', 'julgarStillDoFilme({ indice: idx'], ['c.indice', 'criticarStill({ indice: c.indice']]) { const linha = r.split('\n').filter((l) => l.includes(dentro) && l.includes('classicScenePrompts[')) /* o caminho Hollywood não tem ficha de objeto */; assert.equal(linha.length, 1, dentro); assert.ok(linha[0].includes(campo(x)), 'o caminho perdeu a contagem: ' + dentro) }
 }
 await suite()
