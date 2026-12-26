@@ -58,7 +58,7 @@ import { coladoVaiNaFaixaDoKling4, instrucaoDoColadoNoKling4, pedidoDeAparaDoKli
 import { palavrasPorSecao, aparaGuardaARevelacao } from '@/lib/shortFilmScript' // KINEO-K4-FAIXA-TETO-0511 — a apara não pode perder seção · 0511B: nem a revelação
 import { FALA_15S_GRATIS_0212, FALA_15S_GRATIS_EVENTO_0212, FALA_15S_CANDIDATOS_POR_CHAMADA, reescritaSeAplica0212, reescritaPodeSeAplicar0212, admissaoComPrazo0212, leitorasDaAdmissao0212, prazoDaReescrita0212, gravarComTeto0212, tetoDoEvento0212, limiteDoEscrito0212, aguardarComLimite0212, reescreverFala0212 } from '@/lib/cinematic/fala15sGratis0212' // KINEO-FALA-15S-GRATIS-0212 [dono 02/12] — roteiro nosso do grátis de 15 s acima do que cabe: reescrito inteiro, mais curto · volta 2: admissão real, revelação fiel, orçamento até o retorno · volta 3: a admissão da rota do filme e um prazo absoluto
 import { resolveNarrationLanguage } from '@/lib/textLanguage' // VOZ-DE-VERDADE-2512
-import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro' // KINEO-LINGUA-DA-IDEIA-2612
+import { linguaDoEscritor2612 } from '@/lib/linguaNaDuvida2612' // KINEO-LINGUA-DA-IDEIA-2612
 import { ROTEIRO_NOSSO_EVENTO_2212, impressaoDoRoteiro2212, provaDoRoteiro2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212
 import { faixaDoKling4PagoParaOPedido } from '@/lib/kling4TrialScript' // KINEO-K4-PAGO-CABE-0211 [TRAVA 8.2 — aval permanente do fundador 01/11 (laço do revisor)] — e o do Kling 4 PAGO de 15 s também
 import { faixaDaPortaParaOPedido0212 } from '@/lib/cinematic/escritor15sPorta0212' // KINEO-GEMINI-15S-PUBLICO-0212
@@ -375,7 +375,7 @@ export async function POST(req: NextRequest) {
     // KINEO-LINGUA-DA-IDEIA-2612 — 'en' é o padrão da tela, não uma escolha: sem a escolha da pessoa (language_chosen), o roteiro nasce na língua da ideia,
     // com o número de palavras dessa língua. A fala dos personagens segue só em inglês.
     const pedida2612 = narrationLanguage(body.language) ?? 'en' // KINEO-IDIOMAS-15
-    const language: Language = pedida2612 === 'en' && body.language_chosen !== true && lerVoiceMode(body.voice_mode) !== 'characters' ? linguaDoRoteiro({ hint: 'en', texto: topic, motor: body.engine }).language : pedida2612
+    const language: Language = pedida2612 === 'en' && body.language_chosen !== true && lerVoiceMode(body.voice_mode) !== 'characters' ? await linguaDoEscritor2612({ texto: topic, motor: body.engine, pedir: (corpo, opcoes) => openaiDoSite.chat.completions.create(corpo, opcoes) }) : pedida2612
 
     // ═══ KINEO-351 — DURAÇÃO PEDIDA E AUTORIA FORÇADA ═══════════════════════
     // `targetSeconds` só é aceito se for uma duração REAL do seletor. Qualquer

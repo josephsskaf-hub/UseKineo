@@ -1,5 +1,6 @@
 // KINEO-CAIXA-UNICA-0411 [fundador 04/11: "1a"] — as regras puras da caixa única: quem a vê, qual motor e o pedido que ela monta.
 import { linguaDoRoteiro } from '@/lib/linguaDoRoteiro' // KINEO-ROTEIRO-NA-LINGUA-0411
+import { lerLingua2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
 
 import { voiceModeFields, type FilmVoiceMode } from '@/lib/cinematic/filmVoice2511'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
@@ -36,7 +37,7 @@ export function pedidoDoStudioSimples(p: { motor: string; texto: string; duracao
   if (p.formato !== '9:16') q.set('aspect', p.formato)
   const lingua = p.lingua === 'auto' ? linguaDoRoteiro({ hint: 'en', texto: p.texto, motor: p.motor }).language : p.lingua // KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, a língua do texto
   if (lingua !== 'en' || (p.voiceMode === 'characters' && p.look && p.lingua === 'en')) q.set('language', lingua)
-  if (p.inglesEscolhido && p.lingua === 'en' && linguaDoRoteiro({ hint: 'en', texto: p.texto, motor: p.motor }).language !== 'en') q.set('language_chosen', '1') // KINEO-LINGUA-DA-IDEIA-2612 — texto noutra língua, filme em inglês porque a pessoa quis
+  if (p.inglesEscolhido && p.lingua === 'en' && !lerLingua2612(p.texto).ingles) q.set('language_chosen', '1') // KINEO-LINGUA-DA-IDEIA-2612 — texto noutra língua (ou em dúvida), filme em inglês porque a pessoa quis
   if (p.look) q.set('look', p.look)
   if (p.look && p.publicFilm) q.set('look_source', 'create_film')
   const { voice_mode } = voiceModeFields(p.voiceMode)

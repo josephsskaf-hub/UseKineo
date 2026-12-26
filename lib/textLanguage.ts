@@ -8,7 +8,7 @@
 // clara; caso contrário devolve null e o chamador mantém o que a pessoa
 // escolheu. Só as três línguas que a casa narra (en · pt · es).
 
-import { linguaDoTexto2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
+import { lerLingua2612, LINGUA_DA_IDEIA_2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
 
 // KINEO-IDIOMAS-FORMATOS-2410 — catálogo único de fala, separado do idioma da interface.
 // Schema fal consultado 24/10/2026: 37 idiomas explícitos; Urdu/Bengali seguem legados, sem alegação de suporte MiniMax.
@@ -171,8 +171,10 @@ export function resolveNarrationLanguage(requested: unknown, text: string): { la
   const asked: NarrationLanguage = narrationLanguage(requested) ?? 'en' // KINEO-IDIOMAS-15: qualquer código do catálogo
   const guess = detectNarrationLanguage(text)
   if (asked !== 'en') return { language: asked, detected: guess.language, switched: false, confidence: guess.confidence }
-  const lida2612 = linguaDoTexto2612(text) // KINEO-LINGUA-DA-IDEIA-2612 — todas as línguas do catálogo, e frase curta em espanhol ou italiano; sem certeza = a regra de sempre
-  if (lida2612) return { language: lida2612, detected: guess.language, switched: true, confidence: 1 }
+  if (LINGUA_DA_IDEIA_2612 === 'public') { // KINEO-LINGUA-DA-IDEIA-2612 — o leitor de todas as línguas decide sozinho. O de seis lia polonês como português e africâner como alemão; em 873 ideias reais o novo acertou tudo o que ele acertava
+    const lida2612 = lerLingua2612(text).lingua
+    return { language: lida2612 ?? 'en', detected: guess.language, switched: lida2612 !== null, confidence: lida2612 ? 1 : guess.confidence }
+  }
   if (guess.language && guess.language !== 'en') return { language: guess.language, detected: guess.language, switched: true, confidence: guess.confidence }
   return { language: 'en', detected: guess.language, switched: false, confidence: guess.confidence }
 }

@@ -51,13 +51,15 @@ const PECA = 'v[ií]deo|video|film\\w*|pel[ií]cula|short|reel|clip\\w*|narra\\w
 const NOME_DEPOIS_DA_PECA = new RegExp(`(?<![\\p{L}])(?:${PECA})(?![\\p{L}])[^.\\n!?]{0,60}?(?<![\\p{L}])(?:in|em|en)\\s+(${TODOS})(?![\\p{L}])`, 'iu')
 const NOME_ANTES_DA_FALA = new RegExp(`(?<![\\p{L}])(${TODOS})\\s+(?:narration|voice-?over|voice|audio|narrator)(?![\\p{L}])`, 'iu')
 
+const ADJETIVO_DE_2612 = /^\s+(?:\p{L}+\s+)?(?:class(?:es|rooms?)?|lessons?|courses?|schools?|teachers?|students?|restaurants?|villages?|towns?|cit(?:y|ies)|castles?|countryside|waters|history|culture|literature|music|guitars?|cuisine|food|cooking|kitchens?|football|soccer|leagues?|politics|society|territor(?:y|ies)|colon(?:y|ies|ial)|empire|navy|army|uniforms?|armou?r|dress(?:es)?|clothes|clothing|costumes?|styles?|fashion|art|architecture|mythology|folklore|cinema|hands|prisons?|hospitals?|airports?|flags?|houses?|homes?|streets?|mountains?|islands?|ports?|markets?|paintings?|legends?|fairy|tales?)(?!\p{L})/iu
 /** A língua que o próprio pedido nomeia para o filme, ou null. "in French Guiana" é lugar: nome seguido de palavra em maiúscula não conta. */
 export function linguaPedidaNoTexto(texto: unknown): NarrationLanguage | null {
   const t = String(texto ?? '')
   const depois = NOME_DEPOIS_DA_PECA.exec(t)
   if (depois) {
     const resto = t.slice(depois.index + depois[0].length)
-    if (!/^\s+\p{Lu}\p{Ll}/u.test(resto)) return CODIGO_DO_NOME(depois[1])
+    // KINEO-LINGUA-DA-IDEIA-2612 — "two friends in Spanish class": ali o nome é adjetivo de outra coisa, não a língua do filme
+    if (!/^\s+\p{Lu}\p{Ll}/u.test(resto) && !(/(?<!\p{L})in\s+\p{L}+$/iu.test(depois[0]) && ADJETIVO_DE_2612.test(resto))) return CODIGO_DO_NOME(depois[1])
   }
   const antes = NOME_ANTES_DA_FALA.exec(t)
   if (antes) return CODIGO_DO_NOME(antes[1])
@@ -65,6 +67,9 @@ export function linguaPedidaNoTexto(texto: unknown): NarrationLanguage | null {
 }
 
 const MOTORES_DE_VOZ_PROPRIA = new Set(['hollywood', 'kling4', 'h3', 'h3max', 'omni', 's25'])
+
+/** Motor de voz própria só fala en, pt e es; os da casa falam todas. */
+export const motorFalaALingua = (motor: unknown, lingua: NarrationLanguage): boolean => !(typeof motor === 'string' && MOTORES_DE_VOZ_PROPRIA.has(motor)) || isHollywoodLanguage(lingua)
 
 export type OrigemDaLingua = 'escolhida' | 'nomeada_no_pedido' | 'texto' | 'padrao' | 'motor_segurou'
 

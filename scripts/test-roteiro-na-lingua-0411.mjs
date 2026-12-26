@@ -45,7 +45,7 @@ checa('Studio completo resolve a língua do pedido', studio.includes('linguaDoRo
 checa('Studio completo: a escolha da pessoa fica registrada', studio.includes('linguaTocadaRef.current = true'))
 checa('a troca fica medida', studio.includes("trackEvent('script_language_resolved'"))
 const caixa = lf(fs.readFileSync('components/studio/StudioSimples.tsx', 'utf8'))
-checa('caixa: padrão é a língua do texto', caixa.includes("useState<string>('auto')") && caixa.includes('Same as my text'))
+checa('caixa: padrão é a língua do texto', caixa.includes("useState<string>(entry?.language ?? 'auto')") && caixa.includes('Same as my text'))
 const lib = createOfflineLoader({})('lib/growth/studioSimples.ts')
 const url = (lingua, texto, motor = 'seedance') => new URL(lib.pedidoDoStudioSimples({ motor, texto, duracao: 60, formato: '9:16', lingua, palavraPorPalavra: false, campanha: 'c' }), 'https://x.test').searchParams.get('language')
 checa('caixa: texto em português vai com pt', url('auto', PT) === 'pt')
