@@ -11,9 +11,14 @@ export type IdeiaDaAba = {
   ajustes?: unknown
 }
 
+/** Caixa vazia só apaga o que é da própria conta: quem entrou depois na mesma aba não leva embora o rascunho de quem saiu. */
+function minha(dono: string | null): boolean {
+  try { return JSON.parse(sessionStorage.getItem(CHAVE) ?? 'null')?.dono === dono } catch { return true }
+}
+
 export function guardarIdeiaDaAba(dono: string | null, ideia: IdeiaDaAba): void {
   try {
-    if (!ideia.texto.trim()) { sessionStorage.removeItem(CHAVE); return }
+    if (!ideia.texto.trim()) { if (minha(dono)) sessionStorage.removeItem(CHAVE); return }
     sessionStorage.setItem(CHAVE, JSON.stringify({ ...ideia, dono, em: Date.now() }))
   } catch { /* sem armazenamento, a caixa segue como antes */ }
 }
