@@ -15,7 +15,7 @@ let ok = 0; const falhas = [], checa = (n, c) => { if (c) ok++; else falhas.push
 const { cinematicClaimId } = mod('lib/cinematic/claim.ts'), PS = mod('lib/pastedScript.ts'), IDS = mod('lib/filaQuedaFalIds.ts'), KV = mod('lib/kidsVenda/kidsVenda.ts'), FQ = mod('lib/filaQuedaFal.ts')
 function monta(muda = {}) {
   const deps = {}, carrega = (arq, m) => { const e = {}; new Function('exports', 'require', ts.transpileModule((m ?? (s => s))(ler(arq)), { compilerOptions: { module: 1, target: 9 } }).outputText)(e, n => deps[n] ?? mod(n.replace('@/', '') + '.ts')); return e }
-  deps['./regras'] = mod('lib/temporada2612/regras.ts'); deps['./release'] = mod('lib/temporada2612/release.ts'); deps['@/lib/autopilot/session'] = {}; deps['@/lib/serverEvents'] = { writeServerEvent: async () => true }
+  deps['./regras'] = mod('lib/temporada2612/regras.ts'); deps['./doFilme'] = mod('lib/temporada2612/doFilme.ts'); deps['./release'] = mod('lib/temporada2612/release.ts'); deps['@/lib/autopilot/session'] = {}; deps['@/lib/serverEvents'] = { writeServerEvent: async () => true }
   const P = deps['./pedido'] = carrega('lib/temporada2612/pedido.ts', muda.pedido); return { P, F: carrega('lib/temporada2612/fila.ts', muda.fila) }
 }
 const EU = '00000000-0000-4000-8000-00000000000a', CASA = '00000000-0000-4000-8000-0000000000ca', PILOTO = '00000000-0000-4000-8000-00000000f001', EMAIL = mod('lib/internalAccounts.ts').INTERNAL_EXACT_EMAILS[0]
