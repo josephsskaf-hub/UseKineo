@@ -16,8 +16,11 @@ export type AvisoDeDuas = { name: string; user_id: string | null; created_at: st
 /** O que o painel lê de cada aviso: a assinatura dele, a outra do par e a da compra sem login. */
 export const COLUNAS_DE_DUAS_2612 = 'id,name,user_id,created_at,nova:metadata->>subscription_ref,outra:metadata->>other_ref,sem_login:metadata->>stripe_subscription_id'
 
-/** As contas com duas assinaturas cobrando agora, da mais nova para a mais antiga. Sai da lista quando uma das duas acaba, ou quando a da compra sem login passa a ser a da conta. */
-export function comDuasAssinaturas2612(avisos: readonly AvisoDeDuas[], assinaturaDe: ReadonlyMap<string, string | null | undefined>): { quem: string; desde: string }[] {
+/**
+ * As contas com duas assinaturas cobrando agora, da mais nova para a mais antiga. Sai da lista quando uma das duas acaba, ou quando a da compra sem login passa a ser a da conta.
+ * `vale` = a que está ligada na conta: cancelar essa tira o acesso da pessoa.
+ */
+export function comDuasAssinaturas2612(avisos: readonly AvisoDeDuas[], assinaturaDe: ReadonlyMap<string, string | null | undefined>): { quem: string; desde: string; vale: string | null }[] {
   const acabaram = new Set(avisos.flatMap(a => ((a.name === SEGUNDA_ACABOU_2612 || a.name === ACABOU) && a.nova ? [a.nova] : [])))
   const abertas = new Map<string, string>()
   for (const a of avisos) {
@@ -26,5 +29,5 @@ export function comDuasAssinaturas2612(avisos: readonly AvisoDeDuas[], assinatur
     const antes = abertas.get(a.user_id)
     if (!antes || Date.parse(a.created_at) > Date.parse(antes)) abertas.set(a.user_id, a.created_at)
   }
-  return [...abertas].map(([quem, desde]) => ({ quem, desde })).sort((a, b) => Date.parse(b.desde) - Date.parse(a.desde))
+  return [...abertas].map(([quem, desde]) => ({ quem, desde, vale: assinaturaDe.get(quem) ?? null })).sort((a, b) => Date.parse(b.desde) - Date.parse(a.desde))
 }

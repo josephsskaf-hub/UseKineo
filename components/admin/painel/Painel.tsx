@@ -242,8 +242,8 @@ export default function Painel() {
           </div>
           {Boolean(d?.recusados) && <p className="pn-nota" data-recusados={d!.recusados}>{n(d!.recusados!)} com o cartão recusado na renovação ficam fora da conta: US$ {n(d!.mensalRecusado ?? 0)} por mês.</p>}
           {Boolean(d?.duas?.length) && <div className="pn-nota pn-saidas" data-duas={d!.duas!.length}>
-            <p>{d!.duas!.length === 1 ? '1 conta com duas assinaturas cobrando' : `${n(d!.duas!.length)} contas com duas assinaturas cobrando`}. Só uma vale: escolha qual fica e cancele a outra na Stripe.</p>
-            <ul>{d!.duas!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{p.quem.slice(0, 8)}</Link> <span>desde {new Date(p.desde).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}</span></li>)}</ul>
+            <p>{d!.duas!.length === 1 ? '1 conta com duas assinaturas cobrando' : `${n(d!.duas!.length)} contas com duas assinaturas cobrando`}. Na conta só vale a indicada: cancele a outra na Stripe.</p>
+            <ul>{d!.duas!.map(p => <li key={p.quem}><Link className="pn-pessoa" href={`/admin/people/${p.quem}`} prefetch={false}>{p.quem.slice(0, 8)}</Link> <span>desde {new Date(p.desde).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })} · {p.vale ? `vale ${p.vale}` : 'nenhuma ligada na conta'}</span></li>)}</ul>
           </div>}
           {Boolean(d?.saindo?.length) && <div className="pn-nota pn-saidas" data-saindo={d!.saindo!.length}>
             <p>{d!.saindo!.length === 1 ? '1 já marcou a saída' : `${n(d!.saindo!.length)} já marcaram a saída`}: US$ {n(d!.mensalSaindo ?? 0)} por mês.</p>

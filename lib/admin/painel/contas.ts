@@ -193,7 +193,7 @@ export function maiorPerda(p: Periodo): string | null {
 export type DeSaida = { quem: string; plano: string; mensal: number; fim: string | null; motivo: string | null; texto: string | null }
 /** `assinantes` e `mensal` são de quem está em dia. `recusados`: tem plano, mas a última renovação foi recusada pelo cartão. `saindo` está dentro dos em dia.
  *  DUAS-ASSINATURAS-2612 — `duas`: contas com duas assinaturas cobrando ao mesmo tempo, desde quando. Só uma vale na conta. */
-export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string }[]; ultimaVenda: string | null; vendas7: number }
+export type Dinheiro = { mensal: number; assinantes: number; recusados?: number; mensalRecusado?: number; saindo?: DeSaida[]; mensalSaindo?: number; duas?: { quem: string; desde: string; vale: string | null }[]; ultimaVenda: string | null; vendas7: number }
 
 /** CARTAO-RECUSADO-2512 — a recusa vale enquanto não vier um pagamento depois dela. */
 export function comCartaoRecusado(recusas: readonly { user_id: string | null; created_at?: string | null }[], pagos: readonly { user_id: string | null; created_at?: string | null }[]): Set<string> {
