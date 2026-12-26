@@ -33,6 +33,13 @@ export function aceleracaoNaOrdem2612(a: { vozSegundos: number; blocos: Readonly
   return { precisa: true, fator, acimaDoNatural: fator > VOZ_CONFORTO_2612, cobreTudo: comCauda <= VOZ_MAX_2612 }
 }
 
+/** A voz refeita nem sempre encurta o que se pediu. Mede de novo: se a câmera lenta ainda passaria de 2,5 s e há voz para acelerar, o próximo fator (sobre a voz original). null = já está bom. */
+export function maisAceleracao2612(a: { vozMedida: number; fator: number; blocos: ReadonlyArray<number> | null | undefined }): number | null {
+  if (!Array.isArray(a.blocos) || !a.blocos.length || !(a.vozMedida > 0) || !(a.fator < VOZ_MAX_2612)) return null
+  const limite = imagemCobre2612(a.blocos, IMAGEM_MIN_2612) - FOLGA_DA_ORDEM_2612 + CAUDA_LENTA_MAX_2612
+  return a.vozMedida <= limite + 0.05 ? null : Math.min(VOZ_MAX_2612, Math.ceil(a.fator * (a.vozMedida / limite) * 1000) / 1000)
+}
+
 export type Peca2612 = { time: number; duration: number; trimStart: number; velocidade: number }
 /** O trecho de um bloco na tela: uma peça na velocidade do filme, ou duas quando ele dura mais que o arquivo: a segunda, no fim, é a câmera lenta. Nenhuma pede quadro que o arquivo não tem. */
 export function pecasDoTrecho2612(t: { time: number; duration: number; trimStart: number }, arquivo: number, velocidade: number): Peca2612[] {

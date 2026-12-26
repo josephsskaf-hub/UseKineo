@@ -254,7 +254,7 @@ import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-F
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
-import { aceleracaoNaOrdem2612, ORDEM_DO_FIM_VERSAO_2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
+import { aceleracaoNaOrdem2612, maisAceleracao2612, ORDEM_DO_FIM_2612, ORDEM_DO_FIM_VERSAO_2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
 import { velocidadeDaMontagem2412, segundosEmCameraLenta2612, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
@@ -3320,6 +3320,7 @@ export async function POST(req: NextRequest) {
       !hasUserVoice && // KINEO-OWN-VOICE — the user's file IS the narration
       !scriptWellSized && // word count already predicts an on-target length → don't re-synth
       explicitSpeed == null &&
+      !(ORDEM_DO_FIM_2612 === 'public' && multiBlocoNaMontagem0912 && realAudioDuration > duration) && // KINEO-ORDEM-DO-FIM-2612 — em blocos, voz longa: a imagem cede antes, na regra logo abaixo
       !claimVerbatim && // KINEO-VERBATIM-NAO-REESCREVE — texto literal também não muda de ritmo
       realAudioDuration > 4 &&
       Math.abs(realAudioDuration - duration) > DURATION_TOLERANCE_SECONDS
@@ -3380,7 +3381,8 @@ export async function POST(req: NextRequest) {
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
-      const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 }) }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
+      const blocos2612 = blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 })
+      const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocos2612 }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
       const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
       if (acel0912.precisa) {
         const vozAntes0912 = realAudioDuration
@@ -3390,24 +3392,30 @@ export async function POST(req: NextRequest) {
         const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null
         const doCache0912 = !!cachedVoiceover // KINEO-FIM-INTEIRO-1112
         let vozDepois0912: number | null = null
-        if (!semResintese0912) {
+        const velocidadeDeAntes2612 = velocidadeDoAudio0912
+        let fator2612: number | null = acel0912.fator, fatorUsado2612 = acel0912.fator
+        for (let volta = 1; !semResintese0912 && fator2612 !== null && volta <= (ordem2612 ? 2 : 1); volta++) { // KINEO-ORDEM-DO-FIM-2612 — mede a voz refeita e, se ainda sobra demais, acelera uma vez mais
+          const fator = fator2612
+          fator2612 = null
           try {
-            const buf0912 = await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)
+            const buf0912 = await generateTTS(scaledScript, velocidadeDeAntes2612 * fator, vertical, narrationTier, language, generoDoNarrador)
             const d0912 = buf0912 && buf0912.length > 0 ? estimateMp3DurationSeconds(buf0912) : 0
             if (d0912 > 0.5 && d0912 < realAudioDuration) {
               audioBuffer = buf0912
               realAudioDuration = d0912
-              velocidadeDoAudio0912 = velocidadeDoAudio0912 * acel0912.fator
+              velocidadeDoAudio0912 = velocidadeDeAntes2612 * fator
+              fatorUsado2612 = fator
               vozDepois0912 = d0912
               cachedVoiceover = null // KINEO-FIM-INTEIRO-1112 — a voz do cache foi trocada: legenda (Whisper) e upload saem da voz nova
               vozAceleradaNoMultiBloco1112 = true // KINEO-FIM-INTEIRO-1112 — não grava a voz acelerada na chave da velocidade normal
             }
+            if (ordem2612) fator2612 = maisAceleracao2612({ vozMedida: realAudioDuration, fator, blocos: blocos2612 }) // KINEO-ORDEM-DO-FIM-2612
           } catch (e) {
             console.warn('[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz acelerada falhou — mantendo o original:', e instanceof Error ? e.message : String(e))
           }
         }
         console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
-        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: ordem2612 ? ORDEM_DO_FIM_VERSAO_2612 : 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
+        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: ordem2612 ? ORDEM_DO_FIM_VERSAO_2612 : 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: fatorUsado2612, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
       }
       // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16] — o espelho: a voz MEDIDA ficou abaixo de 95% do alvo (a614d9da: 30,67 s para 35) ═══
       // A MESMA fala re-sintetizada mais devagar (piso ×0,92), mirando 97% do alvo e nunca depois de (imagem útil − 0,5 s); o fim v2
