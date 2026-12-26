@@ -198,7 +198,7 @@ const PLANO_DE_QUEM_SAI: Record<string, string> = { starter: 'Starter', basic: '
 
 export default function Painel() {
   const dinheiro = useBloco('dinheiro'), caminho = useBloco('caminho'), dias = useBloco('dias')
-  const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas')
+  const visitas = useBloco('visitas'), pessoas = useBloco('pessoas'), mudancas = useBloco('mudancas'), semanas = useBloco('semanas'), temporadas = useBloco('temporadas')
   const todos: EstadoDoBloco<unknown>[] = [dinheiro, caminho, dias, visitas, pessoas, mudancas, semanas]
   const agora = useBloco('agora', AGORA_CADA_MS), ultimas = useBloco('ultimas', ULTIMAS_CADA_MS)
   const [periodo, setPeriodo] = useState(14)
@@ -218,8 +218,8 @@ export default function Painel() {
   const lidos = todos.flatMap(b => (b.lidoEm ? [b.lidoEm] : []))
   const janela: Dia[] = dias.dados?.dias.slice(-periodo) ?? []
   const altura = estreito ? 180 : 210
-  const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, visitas: visitas.dados })
-  const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas]
+  const avisos = precisaDeAtencao({ caminho: caminho.dados, dias: dias.dados?.dias, visitas: visitas.dados, temporadas: temporadas.dados?.paradas })
+  const fontes: EstadoDoBloco<unknown>[] = [caminho, dias, visitas, temporadas]
   const leuTudo = fontes.every(b => b.dados), lendoAvisos = !avisos.length && fontes.some(b => !b.dados && !b.falhou)
   const d = dinheiro.dados
 
