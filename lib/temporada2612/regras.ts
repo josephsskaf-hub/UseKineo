@@ -3,7 +3,7 @@
 import type { StyleLook } from '@/lib/cinematic/sceneStyle'
 import { HISTORICAL_FIGURE_RE, semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { conhecidoNoDesenho2412 } from '@/lib/cinematic/conhecidoNoDesenho2412'
-import { contaSegredo, linhaFraca, mesmoAcontecimento, tituloVago } from './fraca'
+import { contaSegredo, copiaExemplo, copiaTitulo, linhaFraca, naoENome, mesmoAcontecimento, tituloVago } from './fraca'
 
 /** Só os visuais que o motor sabe fazer (lib/cinematic/sceneStyle). */
 export const VISUAIS = ['photoreal', 'animated3d', 'anime', 'illustration', 'noir'] as const satisfies readonly StyleLook[]
@@ -73,8 +73,10 @@ const COMUNS = new Set(palavras(`I Monday Tuesday Wednesday Thursday Friday Satu
 export function nomesSoltos(t: string, permitidos: ReadonlySet<string>, lingua: Lingua): string[] {
   if (lingua === 'de' || lingua === 'he') return []
   const fora = new Set<string>()
-  for (const m of t.matchAll(/(?<=[\p{L}\p{N},;][ ]+["'“‘«(]?)\p{Lu}[\p{L}\p{M}'’-]+/gu)) {
+  // Só no meio da frase. Depois de ponto, dois-pontos, pergunta ou aspas a maiúscula é de começo de frase: "Could it be her?" virou uma pessoa chamada Could.
+  for (const m of t.matchAll(/(?<=[\p{L}\p{N},][ ]+[(]?)\p{Lu}[\p{L}\p{M}'’-]+/gu)) {
     const n = m[0].replace(/['’]s$|['’]$/u, ''), p = palavras(n)
+    if (naoENome(n, lingua)) continue
     // Nas línguas que declinam, "Ameliom" é a Amelia: basta o começo do nome.
     if (p.length && !p.every(x => COMUNS.has(x) || [...permitidos].some(q => q === x || (q.length >= 4 && x.length >= 4 && q.slice(0, Math.max(3, q.length - 2)) === x.slice(0, Math.max(3, q.length - 2)))))) fora.add(n)
   }
@@ -87,12 +89,12 @@ const semelhanca = (a: string, b: string, nomes: ReadonlySet<string>): number =>
   return i / Math.min(x.size, y.size)
 }
 
-export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'linha_fraca' | 'titulo_vago' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao' | 'segredo_contado'; episodio?: number; personagem?: number; detalhe?: string }
+export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'linha_fraca' | 'titulo_vago' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao' | 'segredo_contado' | 'copiada'; episodio?: number; personagem?: number; detalhe?: string }
 /** Sem isto resolvido a temporada não sai. O resto vira um aviso na carta, e a pessoa ajusta. */
 export const grave = (p: Problema): boolean => ['quantos', 'vazio', 'famoso', 'fora_do_elenco', 'menor_falando', 'elenco_repetido', 'sem_descricao'].includes(p.codigo)
 
 /** O que vende a temporada. O código tenta arrumar sozinho depois do conserto (garantir, abaixo); o que ainda sobrar é recusa: temporada sem graça não sai. */
-export const semVenda = (p: Problema): boolean => ['linha_fraca', 'titulo_vago', 'repete', 'segredo_contado'].includes(p.codigo)
+export const semVenda = (p: Problema): boolean => ['linha_fraca', 'titulo_vago', 'repete', 'segredo_contado', 'copiada'].includes(p.codigo)
 
 export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Problema[] {
   const r: Problema[] = [], elenco = t.elenco.map(p => p.nome), nomes = elenco.map(raso), doElenco = new Set(t.elenco.flatMap(p => palavras(p.nome)))
@@ -114,6 +116,7 @@ export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Pro
     if (temFamoso(tudo)) r.push({ codigo: 'famoso', episodio: i })
     if (e.final === 'gancho' ? !x.pergunta : Boolean(x.pergunta) || /[?؟…]\s*$/.test(x.fim)) r.push({ codigo: 'final', episodio: i })
     if (x.linha && linhaFraca(x.linha, e.lingua, elenco, ideia)) r.push({ codigo: 'linha_fraca', episodio: i, detalhe: x.linha })
+    if (copiaExemplo(x.linha) || copiaTitulo(x.titulo)) r.push({ codigo: 'copiada', episodio: i, detalhe: copiaExemplo(x.linha) ? x.linha : x.titulo })
     if (x.titulo && tituloVago(x.titulo, e.lingua)) r.push({ codigo: 'titulo_vago', episodio: i, detalhe: x.titulo })
     const igual = contado.findIndex((c, k) => k < i && (semelhanca(c, contado[i], doElenco) > 0.6 || mesmoAcontecimento(t.episodios[k].linha, x.linha, e.lingua, elenco)))
     if (igual >= 0) r.push({ codigo: 'repete', episodio: i, detalhe: String(igual + 1) })
@@ -143,11 +146,11 @@ export function garantir(t: Temporada, e: Escolhas, ideia: string): Temporada {
   for (const i of [...new Set(problemas.flatMap(p => p.episodio ?? []))]) {
     const x = r.episodios[i]
     if (ruim(i, 'segredo_contado')) x.pergunta = ''
-    if (x.linha && (ruim(i, 'linha_fraca') || ruim(i, 'repete'))) {
-      const antes = x.linha, serve = [...x.acontece.split(/(?<=[.!?…])\s+/), x.fim].map(y => y.trim()).filter(y => y && y !== antes && y.length <= LIMITES.linha && !linhaFraca(y, e.lingua, elenco, ideia))
+    if (x.linha && (ruim(i, 'linha_fraca') || ruim(i, 'repete') || copiaExemplo(x.linha))) {
+      const antes = x.linha, serve = [...x.acontece.split(/(?<=[.!?…])\s+/), x.fim].map(y => y.trim()).filter(y => y && y !== antes && y.length <= LIMITES.linha && !linhaFraca(y, e.lingua, elenco, ideia) && !copiaExemplo(y))
       x.linha = serve.find(y => { x.linha = y; return !ruim(i, 'repete') }) ?? antes
     }
-    if (ruim(i, 'titulo_vago')) {
+    if (ruim(i, 'titulo_vago') || copiaTitulo(x.titulo)) {
       const texto = raso([x.linha, x.acontece, x.fim].join(' ')), nomes = [...r.objetos.filter(o => texto.includes(raso(o.nome))), ...r.lugares.filter(l => l.nome === x.lugar)].map(c => c.nome.slice(0, LIMITES.titulo))
       x.titulo = nomes.find(n => n && !tituloVago(n, e.lingua) && !r.episodios.some((y, k) => k !== i && raso(y.titulo) === raso(n))) ?? x.titulo
     }

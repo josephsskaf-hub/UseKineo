@@ -6,8 +6,9 @@ import { Palco, Topo } from '@/components/fluxoA/Palco'
 import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
-import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
+import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerEscolhas, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
 import { guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
+import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
 import textos from '@/lib/ui/temporadaCopy.json'
 import './temporada.css'
 
@@ -18,8 +19,10 @@ function useTexto() {
 }
 const NOME_DO_VISUAL = { photoreal: 'Real film', animated3d: '3D cartoon', anime: 'Anime', illustration: 'Storybook', noir: 'Noir' } as const
 const NOME_DA_HISTORIA = { adventure: 'Adventure', mystery: 'Mystery', history: 'Real history', drama: 'Drama', romance: 'Romance', scifi: 'Sci-fi', kids: 'For kids', scary: 'Scary' } as const
-const ERROS: Record<string, string> = { short_idea: 'Write your idea first.', famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'We can’t write this one. Try another idea.' }
+const ERROS: Record<string, string> = { short_idea: 'Write your idea first.', famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'We can’t write this one. Try another idea.', too_many: 'You wrote a few in a row. Wait some minutes.' }
 const NAO_DEU = 'It didn’t work this time. Try again.'
+/** O servidor escreve por até dois minutos; passou disto, ninguém está escrevendo. */
+const OLHA_MS = 1_500, DESISTE_MS = 180_000
 const nativas = menuLanguages().filter(o => (LINGUAS as readonly string[]).includes(o.code))
 
 function Escolha<T extends string | number>({ titulo, opcoes, valor, aoEscolher, nota, extra }: { titulo: string; opcoes: readonly { v: T; nome: string; fora?: boolean }[]; valor: T; aoEscolher: (v: T) => void; nota?: string | null; extra?: ReactNode }) {
@@ -31,6 +34,7 @@ function Escolha<T extends string | number>({ titulo, opcoes, valor, aoEscolher,
   </div>
 }
 
+type Lido = { rascunho: string | null; estado?: string; etapa?: string | null; ideia?: string; escolhas?: unknown; reason?: string | null; nascendo?: unknown; temporada?: unknown; avisos?: { episodio: number; detalhe?: string }[] }
 type Aberto = { tipo: 'episodio' | 'pessoa'; i: number } | null
 export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const t = useTexto(), telaEm = useInterfaceLanguage('avisos')
@@ -45,18 +49,32 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const [trocar, setTrocar] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [guardada, setGuardada] = useState(true)
-  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false)
+  const [nascendo, setNascendo] = useState<Nascendo | null>(null)
+  const [etapa, setEtapa] = useState<string | null>(null)
+  const [numero, setNumero] = useState<string | null>(null)
+  const [quantos, setQuantos] = useState<number>(ESCOLHAS_PADRAO.episodios)
+  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false), acompanhando = useRef(0)
 
   useEffect(() => {
     const r = rascunhoGuardado(conta), noCampo = caixa.current?.value ?? ''
-    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); linguaTocada.current = true } else if (noCampo) setIdeia(noCampo)
+    if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas) } else if (noCampo) setIdeia(noCampo)
     setPronto(true)
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
-    return () => pedido.current?.abort()
+    // Outro navegador, ou o rascunho daqui se perdeu: o servidor ainda tem a última.
+    if (conta && !r?.temporada && !r?.escrevendo) void (async () => {
+      const vez = acompanhando.current, d = await olhar(null)
+      if (vez !== acompanhando.current || !d?.rascunho || (d.estado !== 'writing' && d.estado !== 'ready')) return
+      const e2 = lerEscolhas(d.escolhas)
+      if (!caixa.current?.value.trim()) setIdeia(d.ideia ?? '')
+      setE(e2); linguaTocada.current = true
+      if (d.estado === 'writing') void acompanhar(d.rascunho, e2); else receber(d, e2)
+    })()
+    return () => { acompanhando.current++; pedido.current?.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a conta muda: acompanhar e receber não dependem do que está na tela
   }, [conta])
   // Sem escolha dela, a temporada nasce na língua da tela.
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
-  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom })) }, [pronto, conta, ideia, e, temporada, feitaCom])
+  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero })) }, [pronto, conta, ideia, e, temporada, feitaCom, numero])
 
   const mudar = (m: Partial<Escolhas>) => setE(x => { const n = { ...x, ...m }; return podeFalar(n.lingua) ? n : { ...n, voz: 'narrador' } })
   async function escrever() {
@@ -67,23 +85,44 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
     if (temporada && !trocar) { setTrocar(true); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); return }
     setTrocar(false); setErro(null); setAberto(null)
     if (!conta) { guardarRascunho(null, { ideia: texto, escolhas: e, temporada: null, feitaCom: null }); window.location.assign('/signup?redirect=' + encodeURIComponent('/create/series')); return }
-    setPasso('escreve')
+    setPasso('escreve'); setNascendo(null); setEtapa(null); setQuantos(e.episodios)
     window.requestAnimationFrame(() => resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }))
-    const c = new AbortController(), relogio = setTimeout(() => c.abort(), 55_000), comecou = Date.now(), desta = e
+    const c = new AbortController(), relogio = setTimeout(() => c.abort(), 30_000), desta = e, vez = ++acompanhando.current
     pedido.current = c
     let falha = NAO_DEU
     try {
       const res = await fetch('/api/temporada', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ideia: texto, escolhas: desta }) })
-      const d = await res.json().catch(() => null) as { temporada?: unknown; avisos?: { episodio: number; detalhe?: string }[]; reason?: string } | null, nova = res.ok ? lerTemporada(d?.temporada) : null
-      if (nova) {
-        setTemporada(nova); setFeitaCom(desta); falha = ''
-        setSoltos(Object.fromEntries((d?.avisos ?? []).flatMap(a => a.detalhe ? [[a.episodio, a.detalhe]] : [])))
-      } else falha = ERROS[d?.reason ?? ''] ?? NAO_DEU
+      const d = await res.json().catch(() => null) as { rascunho?: unknown; reason?: string } | null
+      if (res.ok && typeof d?.rascunho === 'string') { if (vez === acompanhando.current) void acompanhar(d.rascunho, desta); return }
+      falha = ERROS[d?.reason ?? ''] ?? NAO_DEU
     } catch { /* fora do ar ou demorou: a frase de sempre */ } finally { clearTimeout(relogio) }
-    if (pedido.current !== c) return
-    pedido.current = null
-    setPasso('escolha'); setErro(falha || null)
-    void trackEvent('season_written_shown', { ok: !falha, ms: Date.now() - comecou, episodes: desta.episodios, look: desta.visual, story: desta.historia, language: desta.lingua })
+    if (vez === acompanhando.current) { setPasso('escolha'); setErro(falha) }
+  }
+  async function olhar(id: string | null): Promise<Lido | null> {
+    try { const r = await fetch('/api/temporada' + (id ? '?id=' + id : ''), { cache: 'no-store' }); return r.ok ? await r.json() as Lido : r.status === 404 ? { rascunho: null } : null } catch { return null }
+  }
+  function receber(d: Lido, desta: Escolhas): boolean {
+    const nova = lerTemporada(d.temporada)
+    if (!nova) return false
+    setTemporada(nova); setFeitaCom(desta); setSoltos(Object.fromEntries((d.avisos ?? []).flatMap(a => a.detalhe ? [[a.episodio, a.detalhe]] : [])))
+    return true
+  }
+  /** Lê o que o servidor já escreveu, até acabar. Uma vez por tela: outro pedido, ou outra conta, encerra este. */
+  async function acompanhar(id: string, desta: Escolhas) {
+    const vez = ++acompanhando.current, comecou = Date.now()
+    setNumero(id); setPasso('escreve'); setQuantos(desta.episodios)
+    let falha: string | null = NAO_DEU
+    while (Date.now() - comecou < DESISTE_MS) {
+      const d = await olhar(id)
+      if (vez !== acompanhando.current) return
+      // Sem resposta uma vez não é o fim: a escrita continua no servidor.
+      if (d && d.estado !== 'writing') { falha = d.estado === 'ready' && receber(d, desta) ? null : ERROS[d.reason ?? ''] ?? NAO_DEU; break }
+      if (d) { const n = lerNascendo(d.nascendo); if (n) setNascendo(n); setEtapa(d.etapa ?? null) }
+      await new Promise(ok => setTimeout(ok, OLHA_MS))
+      if (vez !== acompanhando.current) return
+    }
+    setNumero(null); setPasso('escolha'); setNascendo(null); setErro(falha)
+    void trackEvent('season_written_shown', { ok: falha === null, ms: Date.now() - comecou, episodes: desta.episodios, look: desta.visual, story: desta.historia, language: desta.lingua })
   }
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })
@@ -108,7 +147,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
       {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
       <button type="button" className="fa-vai tp-vai" disabled={escrevendo} data-temporada-escrever="" onClick={() => void escrever()}>{t(escrevendo ? 'Writing your season…' : cartas ? 'Write another season' : 'Show me my season')}</button>
     </section>
-    <section className="tp-temporada" ref={resultado} aria-live="polite" aria-busy={escrevendo}>
+    <section className="tp-temporada" ref={resultado} aria-busy={escrevendo}>
       {cartas ? <>
         <p className="tp-olho">{t('Your season · nothing filmed yet')}</p>
         <input className="tp-nome" dir="auto" value={cartas.nome} maxLength={LIMITES.nome} aria-label={t('Name')} onChange={x => setTemporada({ ...cartas, nome: x.target.value })} />
@@ -127,8 +166,12 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(guardada ? 'Filming opens soon. Your season is saved here.' : 'This browser can’t save your season. Keep this page open.')}</p>
       </> : escrevendo ? <>
-        <p className="tp-olho" role="status">{t('Writing your season…')}</p>
-        <ol className="tp-cartas" role="list" aria-hidden="true">{Array.from({ length: e.episodios }, (_, i) => <li key={i} className="tp-sombra" style={{ animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header></li>)}</ol>
+        <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>
+        {nascendo?.nome ? <h2 className="tp-nome tp-nasce" dir="auto">{nascendo.nome}</h2> : <p className="tp-nome">&nbsp;</p>}
+        {nascendo && nascendo.elenco.length > 0 && <ul className="tp-elenco" role="list">{nascendo.elenco.map((p, i) => <li key={i} className="tp-nasce"><div><i aria-hidden="true">{Array.from(p.nome)[0]}</i><span dir="auto">{p.nome}<small>{p.papel}</small></span></div></li>)}</ul>}
+        <ol className="tp-cartas" role="list">{Array.from({ length: quantos }, (_, i) => { const x = nascendo?.episodios[i]
+          return <li key={i} className={x ? 'tp-nasce' : 'tp-sombra'} style={x ? undefined : { animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header>{x && <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}</div>}</li> })}</ol>
+        <p className="tp-nota">{t('This takes up to two minutes. You can leave and come back.')}</p>
       </> : <figure className="tp-leque">
         <div aria-hidden="true">{[2, 1, 3].map(n => <img key={n} src={`/home-zero/serie/raposinha-${n}.webp`} alt="" loading="lazy" decoding="async" />)}</div>{/* eslint-disable-line @next/next/no-img-element -- três episódios da mesma raposinha, feitos aqui */}
         <figcaption>{t('The same faces in every episode.')}</figcaption>
