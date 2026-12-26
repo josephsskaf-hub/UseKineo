@@ -1,0 +1,22 @@
+execucao 52025583868 · tipos success · montagem success
+
+## RESUMO
+total 11 · verdes 7 · novos 0 · vermelhos nos dois 4 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-business-84-2026-10-09.mjs
+test-recarga-pagante-0111.mts
+test-anual-2mes-2026-10-08.mjs
+test-troca-business-2026-10-10.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
