@@ -44,8 +44,9 @@ const respondeu = (data: unknown, error: { message: string } | null, onde: strin
   const carrinho = lerCarrinho(data)
   return carrinho ? { ok: true, carrinho } : { ok: false, motivo: 'database' }
 }
-/** Guarda o que vai ser pago. O mesmo conteúdo da mesma pessoa é o mesmo carrinho. */
-export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extract<Conteudo, { ok: true }>, moeda: SettlementCurrency): Promise<CarrinhoAberto> {
+/** Guarda o que vai ser pago. O mesmo conteúdo da mesma pessoa é o mesmo carrinho. `visto` = o preço de tabela que estava na tela quando ela clicou: se a história mudou de tamanho,
+ *  ou a tabela mudou, ela vê de novo antes de ir pagar. O valor cobrado continua saindo só da tabela. */
+export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extract<Conteudo, { ok: true }>, moeda: SettlementCurrency, visto: unknown): Promise<CarrinhoAberto> {
   let episodios: number
   if (c.tipo === 'pronta') {
     const h = await db.from(STORIES).select('episodes:bible->episodios').eq('id', c.historia).eq('active', true).maybeSingle()
@@ -54,11 +55,14 @@ export async function abrirCarrinho(db: SupabaseClient, conta: string, c: Extrac
     if (!Array.isArray(l)) return { ok: false, motivo: 'story_unavailable' }
     episodios = l.length
   } else episodios = c.episodios
-  const q = cobrancaDaTemporada(episodios, moeda)
+  const q = cobrancaDaTemporada(episodios, moeda), mudou = c.tipo === 'pronta' ? 'story_changed' as const : 'price_changed' as const
   if (!q) return { ok: false, motivo: 'season' }
+  if (precoDaTemporada2612(episodios)?.centavos !== visto) return { ok: false, motivo: mudou }
   const { data, error } = await db.rpc('season_open_cart_2612', { p: { user_id: conta, episodes: episodios, credits_per_episode: creditosPorEpisodio(), price_minor: q.valor, currency: q.moeda,
     ...(c.tipo === 'pronta' ? { story_id: c.historia } : { bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, ...(c.piloto ? { face_video_id: c.piloto } : {}) }) } })
-  return respondeu(data, error, 'cart')
+  const r = respondeu(data, error, 'cart')
+  // A história mudou de tamanho no instante entre a leitura e a trava: é a mesma resposta de quem viu o preço antigo.
+  return !r.ok && r.motivo === 'season' ? { ok: false, motivo: mudou } : r
 }
 /** O carrinho desta pessoa. null = não é dela, ou não existe; 'erro' = não deu para ler. */
 export async function carrinhoDaPessoa(db: SupabaseClient, conta: string, id: string): Promise<Carrinho | null | 'erro'> {
