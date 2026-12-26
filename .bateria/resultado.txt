@@ -1,0 +1,47 @@
+execucao 51981006421 · tipos success · montagem success
+
+## RESUMO
+total 9 · verdes 0 · novos 0 · vermelhos nos dois 9 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-ads-fiel-2-1510.mjs
+test-ads-fiel-3-1510.mjs
+test-vs-rivais-0311.mjs
+test-regiao-filme-199-1011.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-ads-fiel-4-1510.mjs
+test-plan-fit.mjs
+test-regiao-paga-1011.mjs
+test-cena-negacao-1510.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-ads-fiel-3-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+test-roteiro-no-tamanho-0111.mjs
+   FAIL generate-video-fast/route.ts idêntica à origin/main
+test-plan-fit.mjs
+   FAIL saved-session metadata rebuilds the verified engine
+   FAIL cancel return rebuilds the verified engine label
+   FAIL Plan Fit precedes the referral reward
+   FAIL public calculator exposes the three supported durations
+   FAIL public calculator exposes fast
+   FAIL public calculator exposes cinematic_kling
+   FAIL public calculator exposes cinematic_veo
+   FAIL public calculator keeps cinematic_s# behind the S#_PUBLIC switch (internal only)
+   FAIL public calculator renders Kineo # fallback
+   FAIL public handoff defaults to the lowest-cost engine
+   FAIL valid public handoff round-trips engine duration and cadence
+test-regiao-paga-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+
+## AUSENTES
+nenhum
