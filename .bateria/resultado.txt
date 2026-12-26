@@ -1,0 +1,45 @@
+execucao 51989105009 · tipos success · montagem success
+
+## RESUMO
+total 8 · verdes 4 · novos 1 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-assinante-sobe-2026-10-06.mjs
+
+## NOS_DOIS
+test-recarga-pagante-0111.mts
+test-troca-business-2026-10-10.mjs
+test-black-friday-2026.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-assinante-sobe-2026-10-06.mjs
+TESTE assinante sem crédito sobe de plano na hora — 06/10
+  FAIL (1–6) próximo degrau com números da fonte, não-assinante sem nada, Studio/teste só recarga, troca por POST com confirmação, paredes ligadas só no ramo do assinante, 16 línguas → a rota de troca não credita mais o delta TIER_CREDITS[alvo] − TIER_CREDITS[atual] (a promessa "+N today" ficaria falsa)
+  ok  (M1 Starter pula direto para o Studio) → vermelho
+  ok  (M2 "+N today" vira o grant cheio do degrau) → vermelho
+  ok  (M3 não-assinante passa a ver) → vermelho
+  ok  (M4 o topo ganha um degrau inexistente) → vermelho
+  ok  (M5 Studio perde a recarga) → vermelho
+  ok  (M6 teste de 7 dias ganha a troca (que não credita nada hoje)) → vermelho
+  ok  (M7 interruptor desligado) → vermelho
+  ok  (M8 preço digitado na peça) → vermelho
+  ok  (M9 créditos digitados na peça) → vermelho
+  ok  (M10 a peça manda o assinante ao checkout) → vermelho
+  ok  (M11 recarga por outra régua que a do cobrador) → vermelho
+  ok  (M12 pinta sem assinatura confirmada) → vermelho
+  ok  (M13 troca sem confirmação) → vermelho
+  ok  (M14 modal: linhas de plano voltam para o assinante (checkout)) → vermelho
+  ok  (M15 modal: empurrão para todo mundo) → vermelho
+  ok  (M16 clipe: empurrão sem o 402) → vermelho
+  ok  (M17 tradução some em pt) → vermelho
+  ok  (M18 tradução perde o marcador {plan}) → vermelho
+
+  RESULTADO: 18 ok · 1 falha(s)
