@@ -1,0 +1,59 @@
+// KINEO-FOLGA-NO-FIM-2612 — guardião offline: todo filme narrado acaba 0,5 s depois da voz, com a imagem inteira e sem repetir o fim. Usa o montador real (lib/compose.ts). Zero rede.
+//   A · filme de um clipe.  B · filme em blocos.  C · os outros caminhos e quem não muda.  M · contraprovas. Rodar: node scripts/test-folga-no-fim-2612.mjs
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const MOD = 'lib/cinematic/folgaNoFim2612.ts', COMPOSE = 'lib/compose.ts'
+const lf = (t) => t.replace(/\r\n/g, '\n')
+const muda = (rel, de, para) => ({ rel, de, para })
+const carrega = (alvo, m) => createOfflineLoader({ source: (rel, texto) => { const t = lf(texto); if (!m || rel !== m.rel) return t; assert.equal(t.split(m.de).length, 2, 'alvo único: ' + m.de); return t.replace(m.de, () => m.para) } })(alvo)
+const falas = (voz, n = Math.max(12, Math.round(voz * 2.6))) => Array.from({ length: n }, (_, k) => ({ word: `word${k}${(k + 1) % 9 === 0 ? '.' : ''}`, start: +((k * voz) / n).toFixed(3), end: +(((k + 0.9) * voz) / n).toFixed(3) }))
+const filme = (voz, extra = {}) => ({ clipUrls: ['https://cdn.example/a.mp4'], voiceoverUrl: 'https://cdn.example/voz.mp3', voiceoverScript: falas(voz).map((w) => w.word).join(' '), sceneCaptions: ['A'], duration: 15, aspect: '9:16', quality: 'cinematic_ai', realAudioDuration: voz, whisperWords: falas(voz), kling4TrialEngine: 'kling4', seedanceShortFilm: false, musicUrl: 'https://cdn.example/m.mp3', ...extra })
+const blocos = (clips, voz) => { const w = falas(voz); return filme(voz, { clipUrls: clips.map((_, i) => `https://cdn.example/b${i}.mp4`), clipSeconds: clips, clipSpeech: { narrationWords: w.map((x) => x.word), wordStarts: clips.map((_, i) => Math.round((i * w.length) / clips.length)) }, sceneCaptions: clips.map((_, i) => `B${i}`), duration: clips.reduce((a, b) => a + b, 0), kling4TrialEngine: null, omniMultiBloco: true }) }
+const video = (s) => s.elements.filter((e) => e.type === 'video' && e.track === 2), voz4 = (s) => s.elements.filter((e) => e.type === 'audio' && e.track === 4)
+const v = (e) => (e.speed ? Number.parseFloat(e.speed) / 100 : 1), puro = (x) => JSON.parse(JSON.stringify(x))
+
+function provar(m) {
+  const C = carrega(COMPOSE, m), monta = (e) => C.buildCreatomateSource(e), F9 = carrega('lib/filmes/faceless15.ts', m)
+  // A — as vozes medidas em filmes reais: 15,312 e 15,336 acabavam em 15,4 com o fim do clipe tocado de novo aos 15 s
+  for (const voz of [14.55, 14.664, 15, 15.04, 15.312, 15.336, 15.5]) {
+    const s = monta(filme(voz)), cl = video(s)
+    assert.ok(s.duration >= voz + 0.5 - 1e-6 && s.duration <= voz + 0.65, `voz ${voz}: ${s.duration}`)
+    assert.equal(cl.length, 1, `voz ${voz}: uma peça só`); assert.equal(cl[0].time, 0); assert.ok(cl[0].duration >= s.duration - 0.001, 'a imagem cobre o filme')
+    assert.ok(v(cl[0]) * cl[0].duration <= 15.0001 && v(cl[0]) * cl[0].duration > 14.95, `voz ${voz}: usa o clipe todo, nunca um quadro além (${v(cl[0]) * cl[0].duration})`)
+    assert.equal(voz4(s).length, 1); assert.equal(voz4(s)[0].duration, voz, 'a voz toca inteira'); assert.equal(voz4(s)[0].speed, undefined, 'e na velocidade dela')
+    assert.deepEqual(puro(F9.cortesDaTrilha2(s.elements)), [], 'sem corte no fim: o efeito de transição não cai na última palavra')
+    const musica = s.elements.find((e) => e.type === 'audio' && e.track === 8); if (musica) assert.ok(musica.duration >= s.duration - 0.001, 'a trilha vai até o fim')
+  }
+  // clipe que nasceu maior (16 a 20 s) e voz que passa dele; voz muito maior: o caminho de antes, sem sumir imagem
+  { const s = monta(filme(17.8, { kling4TrialClipSeconds: 18 })), cl = video(s); assert.ok(s.duration >= 18.3 && cl.length === 1 && v(cl[0]) * cl[0].duration <= 18.0001) }
+  { const s = monta(filme(19.5)), cl = video(s); assert.ok(s.duration >= 20 && cl.length > 1 && cl.every((e) => !e.speed), 'abaixo de 80 %: a sobra de antes'); assert.ok(cl.at(-1).time + cl.at(-1).duration >= s.duration - 0.06) }
+  // B — em blocos: voz que cabia raspando ganha a folga; a que passava também; cada bloco uma vez, sem quadro além do arquivo
+  for (const [clips, voz] of [[[15, 15], 29.5], [[15, 15], 29.68], [[15, 15, 15], 49.224], [[15, 15, 15], 53.424], [[15, 15, 15, 15], 59.2]]) {
+    const s = monta(blocos(clips, voz)), cl = video(s)
+    assert.ok(s.duration >= voz + 0.5 - 0.002 && s.duration <= voz + 0.7, `blocos ${voz}: ${s.duration}`); assert.equal(cl.length, clips.length)
+    assert.ok(cl.every((e, i) => e.trim_start + e.duration * v(e) <= clips[i] + 0.002) && cl.at(-1).time + cl.at(-1).duration >= s.duration - 0.001)
+  }
+  // C — três clipes curtos (o caminho clássico) também ganham a folga
+  { const s = monta(filme(15.2, { clipUrls: ['a', 'b', 'c'].map((x) => `https://cdn.example/${x}.mp4`), kling4TrialEngine: null, seedanceShortFilm: true })); assert.ok(s.duration >= 15.7, String(s.duration)); assert.equal(new Set(video(s).map((e) => e.source)).size, video(s).length, 'nenhum clipe volta') }
+  // quem não muda: voz que já deixa folga, voz não medida, avatar, filme falado
+  const off = carrega(COMPOSE, muda(MOD, "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'", "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'off'"))
+  const igual = (nome, e) => assert.deepEqual(puro(monta(e)), puro(off.buildCreatomateSource(e)), nome)
+  igual('voz de 14,4', filme(14.4)); igual('voz de 10,4', filme(10.416)); igual('blocos com folga', blocos([15, 15], 27)); igual('voz sem medida', filme(15.3, { realAudioDuration: 0 }))
+  igual('filme falado', filme(15.3, { falaDoMotor: true })); igual('avatar', filme(15.3, { avatarUrl: 'https://cdn.example/rosto.mp4', kling4TrialEngine: null }))
+  // desligada: o de antes
+  { const s = off.buildCreatomateSource(filme(15.312)); assert.equal(s.duration, 15.4); assert.equal(video(s).length, 2) }
+  const F = carrega(MOD, m); assert.equal(F.totalComFolga2612(15, null), 15); assert.equal(F.totalComFolga2612(15, NaN), 15); assert.equal(F.totalComFolga2612(15, 14.5), 15); assert.equal(F.velocidadeDoClipe2612(15, 15), null); assert.equal(F.velocidadeDoClipe2612(18.8, 15), null)
+}
+provar()
+// a rota: só o filme em blocos escreve o evento da imagem lenta
+assert.ok(lf(fs.readFileSync('app/api/compose/route.ts', 'utf8')).includes('if (velocidade2412 !== null && multiBlocoNaMontagem0912'))
+const MUTANTES = [
+  muda(MOD, "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'public'", "FOLGA_NO_FIM_2612: ModoFolgaNoFim2612 = 'off'"), muda(MOD, 'FOLGA_2612 = 0.5', 'FOLGA_2612 = 0.2'), muda(MOD, 'Math.floor((clipe / total) * 1000)', 'Math.ceil((clipe / total) * 1000)'), muda(MOD, 'v >= VELOCIDADE_MINIMA_2612 ? v : null', 'v'),
+  muda(COMPOSE, 'if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(', 'if (!falaDoMotorAtiva) totalDuration = totalComFolga2612('), muda(COMPOSE, 'if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(', 'if (!hasAvatar) totalDuration = totalComFolga2612('),
+  muda(COMPOSE, 'masterDuration === realAudioDuration ? masterDuration : null', 'masterDuration'), muda(COMPOSE, '...(totalDuration > semFolga2612 ? { respiro: 0 } : {})', ''), muda(COMPOSE, "...(k4Lento2612 !== null ? { speed: `${Math.round(k4Lento2612 * 1000) / 10}%` } : {})", ''), muda(COMPOSE, 'const k4Inteiro = k4Lento2612 !== null ? totalDuration : ', 'const k4Inteiro = '),
+]
+const vivos = []
+MUTANTES.forEach((m, i) => { try { provar(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } })
+assert.deepEqual(vivos, [], 'contraprova sobreviveu')
+console.log(`ok: folga no fim (${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
