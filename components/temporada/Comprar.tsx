@@ -30,8 +30,8 @@ export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoMuda
   // Voltar da página de pagamento pelo botão do navegador devolve esta tela como estava: o botão tem de funcionar outra vez.
   useEffect(() => { const solta = () => setAbrindo(false); window.addEventListener('pageshow', solta); return () => window.removeEventListener('pageshow', solta) }, [])
   // O que se olha é o preço escrito, inteiro. O resto do cartão na tela não é ver o preço.
-  const [escrito, setEscrito] = useState<HTMLElement | null>(null), naTela = useNaTela(escrito, PRECO_INTEIRO), { episodios, historia = null, piloto = 'none' } = vista ?? {}, valor = preco?.centavos ?? 0
-  useEffect(() => { if (!naTela || !valor || !episodios) return; const x = setTimeout(() => contarPreco(conta, { onde, episodios, historia, piloto }), VER_MS); return () => clearTimeout(x) }, [naTela, valor, conta, onde, episodios, historia, piloto])
+  const [escrito, setEscrito] = useState<HTMLElement | null>(null), naTela = useNaTela(escrito, PRECO_INTEIRO), { episodios, historia = null, piloto = 'none', filme = false } = vista ?? {}, valor = preco?.centavos ?? 0
+  useEffect(() => { if (!naTela || !valor || !episodios) return; const x = setTimeout(() => contarPreco(conta, { onde, episodios, historia, piloto, ...(filme ? { filme } : {}) }), VER_MS); return () => clearTimeout(x) }, [naTela, valor, conta, onde, episodios, historia, piloto, filme])
   if (!preco) return null
   async function comprar() {
     if (abrindo) return

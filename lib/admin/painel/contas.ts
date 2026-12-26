@@ -362,9 +362,12 @@ export function lerMudancas(agora: number, mudancas: readonly Mudanca[], notas: 
 export type Aviso = { grave: boolean; titulo: string; detalhe: string }
 
 /** Cada aviso nasce de uma conta sobre os dados lidos e some quando a conta deixa de valer. Bloco não lido não gera aviso. */
-export function precisaDeAtencao({ caminho, dias, visitas }: { caminho?: Caminho | null; dias?: Dia[] | null; visitas?: Visitas | null }): Aviso[] {
+export function precisaDeAtencao({ caminho, dias, visitas, temporadas }: { caminho?: Caminho | null; dias?: Dia[] | null; visitas?: Visitas | null; /** Temporadas pagas que pararam e esperam gente. */ temporadas?: { conta: string; pedido: string; motivo: string; prontos: number; total: number }[] | null }): Aviso[] {
   const avisos: Aviso[] = []
   const n = (v: number) => v.toLocaleString('pt-BR')
+  // Alguém pagou e está esperando: vem antes de qualquer média.
+  for (const p of temporadas ?? [])
+    avisos.push({ grave: true, titulo: `Temporada paga ${p.pedido} ${p.motivo === 'disputed' ? 'contestada no banco' : 'parada'}`, detalhe: `Conta ${p.conta}, ${n(p.prontos)} de ${n(p.total)} episódios prontos${p.motivo && p.motivo !== 'disputed' ? `. Motivo: ${p.motivo}` : ''}` })
   if (caminho) {
     const p = caminho.agora
     if (p.oferta >= 20 && p.depoisDaOferta < p.oferta * 0.25)

@@ -2,11 +2,14 @@
 // servidor (nascer.ts); aqui fica só o número dela. Quem chega sem conta leva a ideia para dentro dela.
 import { lerEscolhas, lerTemporada, renomear, IDEIA_MAX, type Escolhas, type Temporada } from './regras'
 
-export type Rascunho = { ideia: string; escolhas: Escolhas; temporada: Temporada | null; /** As escolhas de que a temporada nasceu: mexer nas opções depois não muda a que já está escrita. */ feitaCom: Escolhas | null; /** O número da temporada que o servidor está escrevendo agora. */ escrevendo?: string | null; /** De que escrita do servidor veio a temporada que está aqui, talvez já mudada pela pessoa. */ origem?: string | null }
+export type Rascunho = { ideia: string; escolhas: Escolhas; temporada: Temporada | null; /** As escolhas de que a temporada nasceu: mexer nas opções depois não muda a que já está escrita. */ feitaCom: Escolhas | null; /** O número da temporada que o servidor está escrevendo agora. */ escrevendo?: string | null; /** De que escrita do servidor veio a temporada que está aqui, talvez já mudada pela pessoa. */ origem?: string | null; /** A ideia que chegou de uma das portas (portas.ts), com as escolhas que vieram junto. A temporada antiga da conta não toma o lugar dela; e outra porta só a troca se a pessoa não mudou nada, nem o texto nem uma opção. */ daPorta?: DaPorta }
+export type DaPorta = { ideia: string; escolhas: Escolhas }
+/** O que a porta deixou continua como ela deixou? */
+export const intactoDaPorta = (r: Pick<Rascunho, 'ideia' | 'escolhas' | 'daPorta'>): boolean => r.daPorta !== undefined && r.ideia === r.daPorta.ideia && JSON.stringify(lerEscolhas(r.escolhas)) === JSON.stringify(lerEscolhas(r.daPorta.escolhas))
 const CHAVE = 'kineo:season-draft:v1', PRAZO = 30 * 24 * 3600_000, VISITANTE = 'visitor'
 const gaveta = (conta: string | null) => CHAVE + ':' + (conta ?? VISITANTE)
 
-const CAMPOS = ['ideia', 'escolhas', 'temporada', 'feitaCom', 'escrevendo', 'origem'] as const
+const CAMPOS = ['ideia', 'escolhas', 'temporada', 'feitaCom', 'escrevendo', 'origem', 'daPorta'] as const
 const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const mesmo = (a: Rascunho, b: Rascunho): boolean => CAMPOS.every(c => igual(a[c], b[c]))
 const objeto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
@@ -52,7 +55,7 @@ function ler(conta: string | null): Rascunho | null {
     const r = JSON.parse(localStorage.getItem(gaveta(conta)) ?? 'null')
     if (!r || typeof r.ideia !== 'string' || !Number.isFinite(r.at) || Date.now() - r.at > PRAZO) return null
     const temporada = lerTemporada(r.temporada, true)
-    return { ideia: r.ideia.slice(0, IDEIA_MAX), escolhas: lerEscolhas(r.escolhas), temporada, feitaCom: temporada ? lerEscolhas(r.feitaCom ?? r.escolhas) : null, escrevendo: numero(r.escrevendo), origem: temporada ? numero(r.origem) : null }
+    return { ideia: r.ideia.slice(0, IDEIA_MAX), escolhas: lerEscolhas(r.escolhas), temporada, feitaCom: temporada ? lerEscolhas(r.feitaCom ?? r.escolhas) : null, escrevendo: numero(r.escrevendo), origem: temporada ? numero(r.origem) : null, ...(typeof r.daPorta?.ideia === 'string' && !temporada ? { daPorta: { ideia: r.daPorta.ideia.slice(0, IDEIA_MAX), escolhas: lerEscolhas(r.daPorta.escolhas) } } : {}) }
   } catch { return null }
 }
 /** Outra aba mudou o rascunho desta conta. Devolve como parar de ouvir. */

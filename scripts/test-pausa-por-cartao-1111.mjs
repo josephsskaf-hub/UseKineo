@@ -59,7 +59,7 @@ async function suite(S) {
   t(/if \(shouldRetryWebhook && dedupeRowAcquired && checkoutGuardReleased\)/.test(W) && /\.eq\('id', event\.id\)/.test(W), 'B2 no reenvio, a trava do evento é solta (a Stripe reentrega e a renovação roda)')
   const iP = W.indexOf("case 'customer.subscription.paused':")
   const iC = W.indexOf("case 'customer.subscription.created': {")
-  const iD = W.indexOf('      default:', iC)
+  const iD = W.slice(iC + 1).search(/\n      (?:case '|\/\/ [^\n]*\n      case '|default:)/) + iC + 1 // o bloco acaba no aviso seguinte
   const bloco = W.slice(iP, iD)
   t(iP > 0 && /case 'customer\.subscription\.resumed':/.test(bloco) && /PAUSA_POR_CARTAO_EVENTS\.paused : PAUSA_POR_CARTAO_EVENTS\.resumed/.test(bloco), 'B3 pausa e retomada viram eventos de servidor')
   const criado = W.slice(iC, iD)

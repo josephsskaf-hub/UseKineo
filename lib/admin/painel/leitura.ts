@@ -1,5 +1,6 @@
 // KINEO-ADMIN-NOVO-2312 — as leituras da tela /admin, uma por bloco. Só leitura; contas da casa fora de tudo.
 // Dinheiro e assinante saem da régua única (_shared/mrr). Toda lista passa por readAll, que não corta em mil linhas.
+import { temporadasParadas, type TemporadaParada } from '@/lib/temporada2612/atencao'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isPayingPlan, MRR_PAID_EVENT_NAMES, normalizePlan, paidMonthlyUsdByUser, subscriberMrr, type PaidAmountEvent } from '@/app/api/admin/_shared/mrr'
 import { SALE_EVENT_NAMES, salesFromEvents, type SaleEvent } from '@/app/api/admin/_shared/sales'
@@ -278,10 +279,12 @@ export async function lerUltimas(db: SupabaseClient, agora = Date.now()): Promis
 export type Blocos = {
   dinheiro: Dinheiro; caminho: Caminho; dias: { dias: Dia[]; contasNoTotal?: number | null }; visitas: Visitas; pessoas: { pessoas: Chegada[] }; mudancas: { mudancas: MudancaLida[] }
   semanas: { gerais: SemanaGeral[] }; agora: Agora; ultimas: Ultimas
+  temporadas: { paradas: TemporadaParada[] }
 }
 export type NomeDoBloco = keyof Blocos
 export const LEITORES: { [B in NomeDoBloco]: (db: SupabaseClient) => Promise<Blocos[B]> } = {
   dinheiro: db => lerDinheiro(db), caminho: db => lerCaminho(db), dias: db => lerDias(db),
   visitas: db => lerVisitas(db), pessoas: db => lerPessoas(db), mudancas: db => lerOQueMudou(db),
   semanas: db => lerSemanas(db), agora: db => lerAgora(db), ultimas: db => lerUltimas(db),
+  temporadas: async db => ({ paradas: await temporadasParadas(db) }),
 }

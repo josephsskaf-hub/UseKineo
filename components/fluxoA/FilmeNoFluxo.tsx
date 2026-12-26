@@ -1,5 +1,6 @@
 'use client'
 
+import OfertaDaTemporada from '@/components/temporada/Oferta'
 import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
@@ -289,6 +290,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
           <button type="button" className="fa-mais-ideias" aria-haspopup="dialog" aria-expanded={ideias} onClick={() => setIdeias(true)}>{t('More ideas')}</button>
           <Vai data-testid="studio-simple-generate" onClick={gerarOuDizer} disabled={advanced.blocked || c.checkingAccount} aria-describedby="fa-confianca" custo={custo}>{rotulo}</Vai>
         </>}>{campo}{opcoes}</CaixaDaIdeia>
+        {/* Embaixo da caixa: em cima, empurrava o botão de gerar para fora da primeira tela do celular. */}
+        {c.proximo?.temporada && <OfertaDaTemporada lugar="box" {...c.proximo.temporada} />}
         {avisos}
         {typeof avisoDaVoz === 'string' && avisoDaVoz && <p className="fa-suave" role="status" data-sv-voz="">{t(avisoDaVoz)}</p>}
         {mudou}
