@@ -1,0 +1,25 @@
+execucao 51997910431
+== test-credito-conversao-banco-2612.mjs
+VERDE
+sorteio: 120 contas, 82 mudaram de regra, 21 estornos convertidos sozinhos e 12 continuados do saldo, 264 parciais
+acusada: o segundo aviso converte de novo → "saldos": Expected values to be strictly equal: true !== false 
+acusada: a unidade é lida sem esperar a compra → "cobrancaEspera": Expected values to be strictly equal: null !== 'segundo' 
+acusada: a unidade sai da hora da cobrança → "cobrancaEspera": Expected values to be strictly equal: null !== 'segundo' 
+acusada: o registro diz um saldo que já não era → "trocaEspera": o registro diz o saldo que foi mesmo convertido + actual - expected [ [ + 100, - 63, 108 ] ] 
+acusada: a conversão usa o saldo lido, e não o da linha → "trocaEspera": Expected values to be strictly deep-equal: + actual - expected [ null, + 172 - 108 ] 
+acusada: o estorno não espera a compra → "estorno": Expected values to be strictly equal: 147 !== 172 
+acusada: o parcial volta sem conversão → "parcial": adjust_cinematic_price_2512 changed since this migration was written: 0348c0b9c383a38d647053bcd2960d18
+acusada: cada parte arredonda sozinha → "parcial": current transaction is aborted, commands ignored until end of transaction block
+acusada: uma falha na volta vira só um aviso → "falha": current transaction is aborted, commands ignored until end of transaction block
+acusada: a compra não confere o que foi lido → "duasCompras": current transaction is aborted, commands ignored until end of transaction block
+acusada: a compra confere sem travar → "duasCompras": current transaction is aborted, commands ignored until end of transaction block
+acusada: a mesma sessão concede de novo → "duasCompras": current transaction is aborted, commands ignored until end of transaction block
+acusada: a conta é travada antes da cobrança → "semNo": current transaction is aborted, commands ignored until end of transaction block
+acusada: o sorteio com a volta arredondada para baixo → "sorteio": current transaction is aborted, commands ignored until end of transaction block
+acusada: o sorteio com o começo da troca esquecido → "sorteio": current transaction is aborted, commands ignored until end of transaction block
+acusada: o sorteio com toda volta convertida → "sorteio": current transaction is aborted, commands ignored until end of transaction block
+acusada: a migração trava a conta antes da cobrança → "migracaoNoMeio": current transaction is aborted, commands ignored until end of transaction block
+acusada: o desfazer confere antes de travar → "desfazerNoMeio": current transaction is aborted, commands ignored until end of transaction block
+acusada: qualquer pessoa troca a regra → "quemChama": current transaction is aborted, commands ignored until end of transaction block
+acusada: a função procura tabela em qualquer lugar → "quemChama": current transaction is aborted, commands ignored until end of transaction block
+ok: a regra do crédito no banco, 12 partes, 20/20 contraprovas
