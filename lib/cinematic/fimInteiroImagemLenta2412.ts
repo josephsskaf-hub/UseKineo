@@ -42,6 +42,8 @@ export function imagemLentaParaOFim2412(args: {
   overlap?: number
   /** Imagem depois da voz; sem ele, o de sempre. KINEO-FOLGA-NO-FIM-2612 manda 0 quando a folga já está em `vozSegundos`. */
   respiro?: number
+  /** KINEO-FOLGA-NO-FIM-2612 — a imagem não toca acima disto, mesmo que a voz já caiba: é o que mantém cada bloco entrando na fala dele. */
+  velocidadeMaxima?: number
 }): ImagemLenta2412 | null {
   if ((args.modo ?? FIM_INTEIRO_IMAGEM_LENTA_2412) !== 'public' || args.omniMultiBloco !== true) return null
   const clips = args.clipSeconds
@@ -53,10 +55,11 @@ export function imagemLentaParaOFim2412(args: {
   const filmado = clips.reduce((soma, s) => soma + (s - trim), 0)
   const naTela = (velocidade: number) => clips.map((s) => floor3((s - trim) / velocidade + trim))
   const util = (lista: readonly number[]) => floor3(lista.reduce((soma, s) => soma + Math.max(0.5, floor3(s - trim - overlap)), 0))
-  if (voz <= util(clips)) return null // a voz cabe
+  const maxima = args.velocidadeMaxima ?? 1
+  if (voz <= util(clips) && !(maxima < 1)) return null // a voz cabe
   const alvo = voz + (args.respiro ?? RESPIRO_2412)
   // milésimo para baixo: o Creatomate recebe a porcentagem com uma casa
-  const velocidade = Math.max(VELOCIDADE_MINIMA_2412, Math.floor((filmado / (alvo + clips.length * overlap)) * 1000) / 1000)
+  const velocidade = Math.max(VELOCIDADE_MINIMA_2412, Math.min(maxima, Math.floor((filmado / (alvo + clips.length * overlap)) * 1000) / 1000))
   const clipSeconds = naTela(velocidade)
   const cobre = util(clipSeconds)
   return {

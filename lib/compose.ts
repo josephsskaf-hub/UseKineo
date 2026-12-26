@@ -31,7 +31,7 @@ import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
-import { totalComFolga2612, velocidadeDoClipe2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
+import { totalComFolga2612, velocidadeDoClipe2612, velocidadeQueGuardaAsEntradas2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { volumeDoClipeFalado2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
@@ -2611,7 +2611,18 @@ export function buildCreatomateSource({
   if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(totalDuration, masterDuration === realAudioDuration ? masterDuration : null)
   // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — a voz já refeita ainda passa da imagem dos blocos? Os blocos tocam mais devagar (nunca abaixo de 80 %) e o
   // filme acaba depois da última palavra, em vez de no meio da frase. null = nada muda.
-  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length, vozSegundos: totalDuration, clipSeconds, ...(totalDuration > semFolga2612 ? { respiro: 0 } : {}) /* KINEO-FOLGA-NO-FIM-2612 — a folga já está no total */ })
+  const blocosInteiros2612 = omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length
+  let velocidadeMaxima2612 = 1
+  if (blocosInteiros2612 && totalDuration > semFolga2612 && Array.isArray(clipSeconds) && clipSpeech?.wordStarts?.length === clipSeconds.length && clipSpeech.narrationWords?.length > 0) {
+    // KINEO-FOLGA-NO-FIM-2612 — onde cada bloco entraria sem a folga: com ela, nenhum entra mais tarde
+    const falas = clipSpeechAnchors({ narrationWords: clipSpeech.narrationWords, wordStarts: clipSpeech.wordStarts, whisperWords, speechSeconds: Math.min(semFolga2612, masterDuration > 0 ? masterDuration : semFolga2612) })
+    const semFolga = imagemLentaParaOFim2412({ omniMultiBloco: true, vozSegundos: semFolga2612, clipSeconds })
+    if (falas && falas.length === clipSeconds.length) {
+      const antes = planCappedClipTimeline({ totalDuration: semFolga?.totalDuration ?? semFolga2612, clipSeconds: semFolga?.clipSeconds ?? clipSeconds, anchors: falas, trimStart: 0.1, overlap: 0.06, naoReciclar: true })
+      velocidadeMaxima2612 = velocidadeQueGuardaAsEntradas2612(totalDuration, clipSeconds, falas.map((fala, i) => Math.max(i === 0 ? 0 : fala, antes.find((t) => t.clip === i)?.time ?? 0)))
+    }
+  }
+  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: blocosInteiros2612, velocidadeMaxima: velocidadeMaxima2612, vozSegundos: totalDuration, clipSeconds, ...(totalDuration > semFolga2612 ? { respiro: 0 } : {}) /* KINEO-FOLGA-NO-FIM-2612 — a folga já está no total */ })
   if (imagemLenta2412) {
     console.log(`[compose] KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: voz ${totalDuration}s passa da imagem → blocos a ${Math.round(imagemLenta2412.velocidade * 1000) / 10}% e filme de ${imagemLenta2412.totalDuration}s${imagemLenta2412.cobreTudo ? '' : ' (ainda falta imagem)'}`)
     totalDuration = imagemLenta2412.totalDuration
