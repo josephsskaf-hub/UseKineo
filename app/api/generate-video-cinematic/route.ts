@@ -344,7 +344,8 @@ import { CINEMATIC_ANCHOR_ENABLED } from '@/lib/flags'
 // isTrialActive() é sempre
 // false e debitVideoCredits é byte-idêntico ao rpc direto.
 import { isTrialActive, trialUiState, TRIAL_ENTITLEMENT_COLUMNS } from '@/lib/reverseTrial'
-import { debitarDaTemporada2612, debitVideoCredits } from '@/lib/credits/debit'
+import { debitVideoCredits } from '@/lib/credits/debit'
+import { debitarDaTemporada2612 } from '@/lib/credits/debit' // TEMPORADA-2612
 // KINEO-HOLLYWOOD-HOST-2026-07-13 — HOLLYWOOD HOST MODE v3.5: anchored
 // dialogue scenes get ONE voice. The scene's line is synthesized with OUR TTS
 // (same persona the compose narration resolves — see lib/hollywood/hostVoice)
@@ -2840,7 +2841,7 @@ ${prompt}`) } catch { return null } })()
     const episodio2612 = await episodioDaTemporada2612(bancoDaTemporada2612(), user.id, body as Record<string, unknown>, generationId, idDaRetomada2612)
     if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
     const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
-    if (episodioPago2612) cost = episodioPago2612.creditos
+    if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
     // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
     const rostoDaTemporada2612 = episodioPago2612 ? await rostoDoPedido2612(bancoDaTemporada2612(), user.id, episodioPago2612.pedido) : null
     const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })) : null
@@ -3411,7 +3412,12 @@ ${prompt}`) } catch { return null } })()
         const authorized = await verifyKling4PromoReservation(cinematicAdmin, { userId: user.id, jobId: generationId, kind: 'film', seconds: duration })
         return { ok: authorized, balance, insufficient: false, error: authorized ? '' : 'promotion reservation unavailable' }
       }
-      const { data, error } = episodioPago2612 ? await debitarDaTemporada2612({ runId: episodioPago2612.run, userId: user.id, renderId: billingReference, cost: creditCost, generationId }) : await debitVideoCredits(supabase, {
+      // TEMPORADA-2612 — o episódio é cobrado da reserva dele, no banco; o débito de sempre, logo abaixo, não muda.
+      if (episodioPago2612) {
+        const t = await debitarDaTemporada2612({ runId: episodioPago2612.run, userId: user.id, renderId: billingReference, cost: creditCost, generationId }) // TEMPORADA-2612
+        return t.error || typeof t.data !== 'number' ? { ok: false, balance: 0, insufficient: false, error: t.error?.message ?? 'no balance returned' } : { ok: true, balance: t.data, insufficient: false, error: '' }
+      }
+      const { data, error } = await debitVideoCredits(supabase, {
         userId: user.id,
         renderId: billingReference,
         cost: creditCost,
