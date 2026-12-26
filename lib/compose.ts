@@ -31,6 +31,7 @@ import type { Kling4TrialEngine } from '@/lib/kling4TrialClaim'
 import { limitarFimOmniMultiBloco0612 } from '@/lib/cinematic/omniMultiBlocoFim0612' // KINEO-OMNI-MULTIBLOCO-FIM-SEM-RECICLAR-0612
 import { esticarAteAImagemOmni1112 } from '@/lib/cinematic/omniFimAteAImagem1112' // KINEO-FIM-ATE-A-IMAGEM-1112
 import { imagemLentaParaOFim2412 } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
+import { totalComFolga2612, velocidadeDoClipe2612 } from '@/lib/cinematic/folgaNoFim2612' // KINEO-FOLGA-NO-FIM-2612
 import { RECUSA_NO_ESCALADOR_1112, recusaNoEscaladorLigada1112, type ModoRecusaNoEscalador1112 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-RECUSA-NO-ESCALADOR-1112
 import { CORTE_FRASE_VOZ_1012, corteFraseVozLigado1012, cortarVozEmFraseInteira1012, primeiraFraseInteira1012, cortarVozNoTeto1012, frasesInteirasQueCabem1012, type ModoCorteFraseVoz1012 } from '@/lib/cinematic/corteFraseVoz1012' // KINEO-CORTE-FRASE-VOZ-1012
 import { volumeDoClipeFalado2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
@@ -2605,9 +2606,12 @@ export function buildCreatomateSource({
   // trilha cobre o rabo (fade-out já existe); a narração pode terminar 1-2s
   // antes sem prejuízo. Não se aplica ao avatar (lá a narração É o relógio do
   // rosto — esticar deixaria a boca congelada).
+  // KINEO-FOLGA-NO-FIM-2612 — o filme acaba 0,5 s depois da voz. Fora daqui: o avatar (o rosto acaba com a voz) e o filme falado (o som é do clipe).
+  const semFolga2612 = totalDuration
+  if (!hasAvatar && !falaDoMotorAtiva) totalDuration = totalComFolga2612(totalDuration, masterDuration === realAudioDuration ? masterDuration : null)
   // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — a voz já refeita ainda passa da imagem dos blocos? Os blocos tocam mais devagar (nunca abaixo de 80 %) e o
   // filme acaba depois da última palavra, em vez de no meio da frase. null = nada muda.
-  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length, vozSegundos: totalDuration, clipSeconds })
+  const imagemLenta2412 = imagemLentaParaOFim2412({ omniMultiBloco: omniMultiBloco === true && !hasAvatar && clipSeconds?.length === clipUrls.length && cleanClips.length === clipUrls.length, vozSegundos: totalDuration, clipSeconds, ...(totalDuration > semFolga2612 ? { respiro: 0 } : {}) /* KINEO-FOLGA-NO-FIM-2612 — a folga já está no total */ })
   if (imagemLenta2412) {
     console.log(`[compose] KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: voz ${totalDuration}s passa da imagem → blocos a ${Math.round(imagemLenta2412.velocidade * 1000) / 10}% e filme de ${imagemLenta2412.totalDuration}s${imagemLenta2412.cobreTudo ? '' : ' (ainda falta imagem)'}`)
     totalDuration = imagemLenta2412.totalDuration
@@ -2947,8 +2951,9 @@ export function buildCreatomateSource({
     const K4_SEGUNDOS = typeof kling4TrialClipSeconds === 'number' && Number.isInteger(kling4TrialClipSeconds) && kling4TrialClipSeconds > 15 && kling4TrialClipSeconds <= 30 ? kling4TrialClipSeconds : 15 // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-K4-GRATIS-20S-1711 — o clipe pode nascer do tamanho da voz (16–20 s); sem o campo, 15 como sempre
     const K4_CAUDA = 3 // KINEO-K4-FIM-SEM-VOLTA-0111 — dentro da última cena (kling4TrialSceneDurations: piso de 3 s)
     const k4Base = { type: 'video' as const, track: 2, source: cleanClips[0], fit: 'cover' as const, loop: false, x: '50%', y: '50%', width: '100%', height: '100%', volume: falaDoMotorAtiva ? volumeDoClipe2612(0) : '0%' } // KINEO-K4-FIM-SEM-VOLTA-0111 · KINEO-FALA-DOS-PERSONAGENS-2511: o som do motor
-    const k4Inteiro = round3(Math.min(totalDuration, K4_SEGUNDOS)) // KINEO-K4-FIM-SEM-VOLTA-0111
-    elements.push({ ...k4Base, time: 0, duration: k4Inteiro, trim_start: 0 }) // KINEO-K4-FIM-SEM-VOLTA-0111
+    const k4Lento2612 = falaDoMotorAtiva ? null : velocidadeDoClipe2612(totalDuration, K4_SEGUNDOS) // KINEO-FOLGA-NO-FIM-2612 — o clipe cobre o filme todo numa peça só, sem repetir o fim
+    const k4Inteiro = k4Lento2612 !== null ? totalDuration : round3(Math.min(totalDuration, K4_SEGUNDOS)) // KINEO-K4-FIM-SEM-VOLTA-0111
+    elements.push({ ...k4Base, time: 0, duration: k4Inteiro, trim_start: 0, ...(k4Lento2612 !== null ? { speed: `${Math.round(k4Lento2612 * 1000) / 10}%` } : {}) /* KINEO-FOLGA-NO-FIM-2612 */ }) // KINEO-K4-FIM-SEM-VOLTA-0111
     const k4SobraCurta = totalDuration - k4Inteiro < 1 // KINEO-K4-NARRACAO-CABE-0111 — sobra < 1 s: o empurrão de 6 % da base (o que já rodou em produção), nunca o de 12 %
     for (let t = k4Inteiro, k = 0; totalDuration - t > 0.05; k++) { // KINEO-K4-FIM-SEM-VOLTA-0111
       const len = round3(Math.min(K4_CAUDA, totalDuration - t)) // KINEO-K4-FIM-SEM-VOLTA-0111
