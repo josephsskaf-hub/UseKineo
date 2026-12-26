@@ -22,9 +22,9 @@ import { LIBRARY_NEXT_STEPS_0412 } from '@/lib/growth/filmNextSteps'
 import FilmNextSteps from '@/components/library/FilmNextSteps'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
-import { esquecerParte2, guardarParte2, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
+import { esquecerParte2, guardarParte2, guardarTextoInteiro, parte2DoFilme } from '@/lib/create/parte2DoRoteiro'
 import { leaveFilmForLibrary } from '@/lib/create/libraryFilmDraft'
-import FalaLongaGratis from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
+import FalaLongaGratis, { type VersaoNaFolha } from '@/components/create/FalaLongaGratis' // FALA-GRATIS-ANTES-2312
 import DialogoNaoDeu from '@/components/create/DialogoNaoDeu' // KINEO-DIALOGO-VIRA-FALA-2412
 import { marcarSemFalaEscolhido } from '@/lib/library/filmeSemFala2412'
 import { lerRazaoDaTela2412, type EstornoDaFala2412, type RazaoDaTela2412 } from '@/lib/create/dialogoIndisponivel' // KINEO-DIALOGO-VIRA-FALA-2412
@@ -8945,17 +8945,29 @@ export default function GenerateClient({
     pararNaCaixa(texto)
     setFalaGratis({ fala, texto, segundos: SEEDANCE_SHORT_SECONDS as Duration, recusada: true })
   }
-  async function encurtarFalaDoGratis(): Promise<string | null> {
+  async function encurtarFalaDoGratis(): Promise<VersaoNaFolha | null> {
     if (!falaGratis) return null
     const { res, data } = await readEditorJson(signal => fetchResilienteSemDinheiro('/api/generate-script', {
       method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic: falaGratis.texto, language, targetSeconds: falaGratis.segundos, engine: quality, shorten_to_words: falaGratis.fala.palavrasQueCabem }),
     }), 45_000)
-    return res.ok && typeof data?.script === 'string' && data.script.trim() ? data.script.trim() : null
+    return res.ok && typeof data?.script === 'string' && data.script.trim() ? { texto: data.script.trim(), reescrita: data.rewritten === true, frases: data.omitted === true } : null
   }
+  const semGuardaAvisadoRef = useRef(false)
   function filmarFalaDoGratis(versao?: string) {
     if (!falaGratis) return
     const texto = (versao ?? falaGratis.texto).trim()
+    // VOZ-DE-VERDADE-2512 — a versão curta vira filme; o texto inteiro dela continua guardado na caixa do Film.
+    if (versao && !guardarTextoInteiro(initialUserId, texto, { text: falaGratis.texto, engine: aiEngine, duration: falaGratis.segundos, aspect: aspectRequested, language, verbatim: true, dialogue: null, ...(filmLook ? { look: filmLook } : {}) }) && !semGuardaAvisadoRef.current) {
+      // Este navegador não guarda nada: o texto inteiro continua na caixa e a pessoa é avisada uma vez, para copiá-lo. No clique seguinte, filma.
+      semGuardaAvisadoRef.current = true
+      const { texto: inteiro } = falaGratis
+      setFalaGratis(null)
+      pararNaCaixa(inteiro)
+      setCaixaDoRoteiro(true)
+      setError(roteiroCopy('semInteiro'))
+      return
+    }
     falaConferidaRef.current = texto
     setFalaGratis(null)
     filmarTextoEscolhido(texto, falaGratis.segundos)

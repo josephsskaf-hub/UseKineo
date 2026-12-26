@@ -437,7 +437,7 @@ const M = [
   ['caminho normal sem prova', ESCRITOR, 'const prova2212 = provarRoteiro2212(script, coladoInteiro2212)', 'const prova2212 = null', /^C5/],
   ['a prova espera o script_written terminar', ESCRITOR, 'const prova2212 = provarRoteiro2212(script, coladoInteiro2212)', 'const prova2212: any = { then: (ok: any, ko: any) => provarRoteiro2212(script, coladoInteiro2212).then(ok, ko) }', /^C6/],
   ['o escritor responde sem esperar a prova', ESCRITOR, '    await prova2212 //', '    //', /^C5/],
-  ['prova gravada como script_written', ESCRITOR, 'name: ROTEIRO_NOSSO_EVENTO_2212', "name: 'script_written'", /^C5/],
+  ['prova gravada como script_written', ESCRITOR, "name: ROTEIRO_NOSSO_EVENTO_2212, userId: user.id, path: '/api/generate-script', metadata: prova ", "name: 'script_written', userId: user.id, path: '/api/generate-script', metadata: prova ", /^C5/],
   ['prova leva o texto', ESCRITOR, 'metadata: prova })', 'metadata: { ...prova, roteiro } })', /^C5/],
   ['navegador manda a prova', EVENTOS, "  'script_proof_2212',\n", '', /^C5/],
   ['erro do banco ignorado', LIB, '!error && Array', 'Array', /^C6/],
