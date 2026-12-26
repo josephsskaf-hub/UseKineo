@@ -17,7 +17,8 @@
 //     topup_requires_creator_plus e joga a pessoa no /pricing com erro;
 //   · nada aqui muda preco, credito, trial ou SKU — so mostra o que existe.
 import { ANIMATE_COST } from '@/lib/animate/cost'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney, type CheckoutTier } from '@/lib/checkoutPricing'
+import { creditosDoPlano, type RegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-VITRINE-2612
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
 
 export type AnimatePaywallReason = 'insufficient_402' | 'balance_after_clip' | 'balance_on_load'
@@ -50,8 +51,9 @@ export function animatePaywallReason(input: {
   return 'balance_on_load'
 }
 
-export function animateClipsPerMonth(tier: CheckoutTier): number {
-  return Math.floor(TIER_CREDITS[tier] / ANIMATE_COST)
+/** `regra` = a que vale na compra. Ausente = a de hoje. */
+export function animateClipsPerMonth(tier: CheckoutTier, regra: RegraDoCredito = 'filme'): number {
+  return Math.floor(creditosDoPlano(tier, regra) / ANIMATE_COST)
 }
 
 export type AnimatePlanRow = {
@@ -67,12 +69,12 @@ const TIER_NAMES: Record<CheckoutTier, string> = { starter: 'Starter', basic: 'C
 
 /** As 3 linhas da parede, em ordem de preco. Creator e o destacado: e o
  *  primeiro plano que tambem compra recarga e o que mais gente escolhe. */
-export function animatePlanRows(): AnimatePlanRow[] {
+export function animatePlanRows(regra: RegraDoCredito = 'filme'): AnimatePlanRow[] {
   return (['starter', 'basic', 'pro'] as CheckoutTier[]).map((tier) => ({
     tier,
     name: TIER_NAMES[tier],
-    credits: TIER_CREDITS[tier],
-    clips: animateClipsPerMonth(tier),
+    credits: creditosDoPlano(tier, regra),
+    clips: animateClipsPerMonth(tier, regra),
     price: formatCheckoutMoney('usd', TIER_PRICES[tier].usd),
     highlighted: tier === 'basic',
   }))

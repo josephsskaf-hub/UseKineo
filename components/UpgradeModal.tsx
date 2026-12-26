@@ -4,8 +4,9 @@ import KineoBolt, { KineoBoltText } from '@/components/KineoBolt'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { TIER_CREDITS, TIER_PRICES, formatCheckoutMoney, getTierPrice, coercePriceRegion, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
+import { TIER_PRICES, formatCheckoutMoney, getTierPrice, coercePriceRegion, type CheckoutCurrency, type PriceRegion } from '@/lib/checkoutPricing'
 import { videosPerMonth } from '@/lib/marketingPrice'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 
 // KINEO-CHECKOUT-TRIAGE-2026-07-25 — this modal advertised a hardcoded
 // "$11.90/mo" that no plan has charged for two pricing generations. Derived
@@ -22,6 +23,7 @@ interface UpgradeModalProps {
 }
 
 export default function UpgradeModal({ onClose }: UpgradeModalProps) {
+  const regra = useRegraDaCompra() // KINEO-CREDITO-VITRINE-2612
   const router = useRouter()
   const [fromPrice, setFromPrice] = useState(STARTER_FROM_PRICE)
   useEffect(() => {
@@ -127,7 +129,7 @@ export default function UpgradeModal({ onClose }: UpgradeModalProps) {
             // para conta paga, então a faixa é literalmente o menor e o maior
             // grant do catálogo — e agora ela sai deles.
             // KINEO-FILME-GRATIS-15S-2026-09-29 — faixa em Seedance 1.5 (o motor de stock saiu do catálogo público).
-            `🎬 ${videosPerMonth('starter', 'cinematic_ai')}–${videosPerMonth('pro', 'cinematic_ai')} Standard films / month`,
+            `🎬 ${videosPerMonth('starter', 'cinematic_ai', regra)}–${videosPerMonth('pro', 'cinematic_ai', regra)} Standard films / month`,
             '🎬 AI script + voiceover pipeline',
             '🔤 Auto-captions engine',
             '📥 Watermark-free MP4 output',

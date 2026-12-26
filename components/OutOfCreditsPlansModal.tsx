@@ -21,6 +21,7 @@ import {
   planRowsForUnit,
   type OutOfCreditsProduct,
 } from '@/lib/credits/outOfCreditsPlans'
+import { useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-VITRINE-2612
 
 export default function OutOfCreditsPlansModal({
   product,
@@ -37,7 +38,7 @@ export default function OutOfCreditsPlansModal({
   madeThisSession: number
   onClose: () => void
 }) {
-  const rows = planRowsForUnit(unitCost)
+  const rows = planRowsForUnit(unitCost, useRegraDaCompra()) // KINEO-CREDITO-VITRINE-2612
   const href = outOfCreditsPricingHref(product)
   const trackedRef = useRef(false)
 
