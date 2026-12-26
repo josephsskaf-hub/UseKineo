@@ -35,8 +35,9 @@ async function provar(trocas = {}) {
   c = uma([s('ana', 'checkout_cta_clicked', '/pricing', 9)], { avisos: [aviso('checkout_started', 8), aviso('checkout_started', 7, { ua_class: 'bot' }), aviso('checkout_cancelled', 6), aviso('checkout_started', 5), aviso('payment_success', 4)] })
   igual([frases(c), c.passos.map(p => p.tom)], [['Tocou em comprar', 'Abriu o pagamento, Creator', 'Voltou do pagamento sem pagar', 'Abriu o pagamento, Creator', 'Pagou, Creator'], ['luz', 'luz', 'ruim', 'luz', 'bom']], 'o pagamento entra nos passos, sem robô')
   igual(frases(uma([s('ana', 'visit_page_seen', '/library', 5)], { avisos: [aviso('checkout_started', 300)] })), ['Biblioteca'], 'pagamento de outra visita não entra nos passos desta')
-  c = uma(['mrr_idea_entered', 'mrr_generate_clicked', 'film_plan_shown', 'film_plan_confirmed', 'generate_started', 'premiere_shown', 'video_downloaded', 'pricing_view'].map((nome, i) => s('ana', nome, '/create/film', 20 - i)))
-  igual([c.passos.length, c.passosAntes, frases(c).at(-1), frases(c)[3], c.passos[4].tom], [6, 2, 'Olhou os planos', 'Viu o filme pronto', 'bom'], 'mostra os seis últimos e diz quantos vieram antes')
+  c = uma(['mrr_idea_entered', 'mrr_generate_clicked', 'film_plan_shown', 'film_plan_confirmed', 'generate_started', 'premiere_shown', 'video_ready_viewed', 'video_downloaded', 'pricing_view'].map((nome, i) => s('ana', nome, '/create/film', 20 - i)))
+  igual([c.passos.length, c.passosAntes, frases(c).at(-1), frases(c)[3], c.passos[4].tom], [6, 3, 'Olhou os planos', 'Viu o filme pronto', 'bom'], 'mostra os seis últimos e diz quantos vieram antes')
+  igual(frases(c)[2], 'Ficou na tela de espera', 'a tela da espera não é filme pronto')
 
   // ── quem é ──
   c = uma([s('ana', 'landing_session_started', '/', 3, { device: 'mobile' })], { perfis: [perfil('ana', { assinante: true, plano: 'Studio', creditos: 87, pais: 'SE' })] })
@@ -54,6 +55,8 @@ async function provar(trocas = {}) {
   const v = (sessao, name, path, min, extra = {}) => ({ ...s(null, name, path, min, extra), session_id: sessao })
   const quadro = montarAgora(AGORA, { sinais: [v('v1', 'landing_session_started', '/', 3, { country: 'DE', source: 'google', device: 'desktop' }), v('v1', 'visit_stay', '/pricing', 1), v('v2', 'homepage_view', '/', 2, { country: 'US' }), v('v3', 'homepage_view', '/', 1, { country: 'CN' }), v('v4', 'homepage_view', '/', 9, { country: 'US' })], avisos: [], perfis: [], filmes: null })
   igual([quadro.visitantes, quadro.semCadastro], [2, [{ pais: 'Alemanha', origem: 'Google', aparelho: 'computador', tela: 'Planos', sinal: AGORA - MIN }, { pais: 'Estados Unidos', origem: null, aparelho: null, tela: 'Início', sinal: AGORA - 2 * MIN }]], 'visitante sem cadastro: país, origem, aparelho e tela; visita automática e quem já saiu ficam fora')
+  const pagando = montarAgora(AGORA, { sinais: [v('v1', 'landing_session_started', '/', 6, { country: 'CO', source: 'google', device: 'desktop' }), v('v1', 'pricing_view', '/pricing', 1)], avisos: [{ ...aviso('checkout_started', 4), user_id: null, session_id: 'v1' }, { ...aviso('checkout_cancelled', 3), user_id: null, session_id: 'v1' }], perfis: [], filmes: null })
+  igual([pagando.visitantes, pagando.semCadastro, pagando.semConta], [1, [], [{ estado: 'voltou', em: AGORA - 3 * MIN, plano: 'Creator', pais: 'Colômbia', origem: 'Google', aparelho: 'computador', tela: 'Planos' }]], 'visitante que abriu o pagamento aparece uma vez só, com a origem e a tela')
   igual([haQuanto(AGORA - 47 * 60 * MIN, AGORA), haQuanto(AGORA - 12 * DIA, AGORA), veioDe('Direto'), veioDe('ChatGPT'), veioDe(null)], ['há 47 h', 'há 12 dias', 'entrou direto', 'veio de ChatGPT', null], 'tempo e origem em palavras')
 
   // ── com e sem cadastro no dia ──
@@ -109,7 +112,7 @@ const DEFEITOS = [
   ['mostra os primeiros passos', troca(ULT, 'passos.slice(-PASSOS_NA_LINHA) :', 'passos.slice(0, PASSOS_NA_LINHA) :')], ['ex-assinante como assinante', troca(ULT, 'plano: p.assinante ? p.plano ?? null : null', 'plano: p.plano ?? null')],
   ['crédito zero inventado', troca(ULT, 'creditos: p.creditos ?? null', 'creditos: p.creditos ?? 0')], ['casa no resumo', troca(ULT, 'contas.filter(c => !c.nossa)', 'contas')],
   ['resumo só da lista', troca(ULT, 'const clientes = contas.filter', 'const clientes = contas.slice(0, quantas).filter')], ['falha sem marca', troca(ULT, "generate_failed: 'ruim'", 'generate_failed: null')],
-  ['filme pronto sem frase', troca(AGO, " premiere_shown: 'Viu o filme pronto',", '')], ['visita automática vira gente', troca(AGO, 'if (visitaSuspeita(pais)) continue', '')],
+  ['espera contada como filme pronto', troca(AGO, "premiere_shown: 'Ficou na tela de espera'", "premiere_shown: 'Viu o filme pronto'")], ['visitante do pagamento repetido', troca(AGO, 'if (!noPagamento.has(sessao)) semCadastro', 'semCadastro')], ['visita automática vira gente', troca(AGO, 'if (visitaSuspeita(seus.find(s => s.country)?.country)) continue', '')],
   ['pessoa contada por aba', troca(PUB, "sem.add(p.ip || 's:' + sessao)", "sem.add('s:' + sessao)")], ['quem tem conta vira visitante', troca(PUB, ' || (p.ip && redes.has(p.ip))', '')],
   ['casa com cadastro', troca(PUB, 'if (!dados.casa.has(v.user_id)) contas.add', 'contas.add')], ['conta nova esquecida', troca(PUB, 'new Set(dados.novas)', 'new Set<string>()')],
   ['taxa sobre todo mundo que saiu', troca(PUB, 'chegaram = criaram + dias', 'chegaram = dias')], ['filme antigo como último', troca(LEI, "?? '') > Date.parse(f.created_at)", "?? '') < Date.parse(f.created_at)")],

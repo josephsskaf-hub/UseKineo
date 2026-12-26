@@ -34,8 +34,8 @@ export type Agora = {
   em: number; contas: number; visitantes: number; pagando: number; filmes: number | null
   telas: { nome: string; n: number }[]; pessoas: PessoaAgora[]
   /** Quem abriu o pagamento sem ter conta. */
-  semConta: (PagamentoAgora & { pais: string })[]
-  /** QUEM-E-2612 — os visitantes sem cadastro, do sinal mais novo ao mais antigo. */
+  semConta: (PagamentoAgora & Omit<VisitanteAgora, 'sinal'>)[]
+  /** QUEM-E-2612 — os visitantes sem cadastro, do sinal mais novo ao mais antigo. Quem abriu o pagamento está em `semConta`, uma vez só. */
   semCadastro: VisitanteAgora[]
 }
 const APARELHOS: Record<string, string> = { mobile: 'celular', tablet: 'tablet', desktop: 'computador' }
@@ -66,7 +66,7 @@ const FEZ: Record<string, string> = {
   mrr_generate_clicked: 'Pediu o filme', studio_simple_generate_clicked: 'Pediu o filme', analyze_idea_clicked: 'Pediu o roteiro',
   film_plan_shown: 'Viu as cenas antes de gravar', film_plan_edit: 'Mudou as cenas', film_plan_confirmed: 'Aprovou as cenas', generate_started: 'Mandou gravar',
   generation_failed_screen_shown: 'O filme falhou', generate_failed: 'O filme falhou', video_generation_failed: 'O filme falhou', render_wait_abandoned: 'Saiu durante a espera do filme',
-  video_ready_viewed: 'Viu o filme pronto', premiere_shown: 'Viu o filme pronto', film15_free_film_watched: 'Assistiu ao filme', video_downloaded: 'Baixou o filme',
+  video_ready_viewed: 'Viu o filme pronto', premiere_ready_seen: 'Viu o resultado pronto', premiere_shown: 'Ficou na tela de espera', film15_free_film_watched: 'Assistiu ao filme', video_downloaded: 'Baixou o filme',
   next_episode_button_clicked: 'Pediu o próximo episódio', region_paid_only_preview_clicked: 'Pediu a prévia de uma cena', image_result_seen: 'Recebeu uma imagem',
   region_paid_only_notice_shown: 'Viu o aviso: sem filme grátis no país', scene_preview_shown: 'Viu a prévia da cena',
   script_too_long_offer_shown: 'Viu o aviso: texto maior que o filme', wall_before_script: 'Os créditos não bastaram', film_voice_selected: 'Escolheu a voz',
@@ -152,22 +152,33 @@ export function montarAgora(agora: number, dados: {
   pessoas.sort((a, b) => peso(b) - peso(a) || (b.sinal ?? 0) - (a.sinal ?? 0))
   for (const p of pessoas) if (p.online) soma(p.tela)
 
+  // De onde é, de onde veio e com que aparelho: o que se sabe de quem não tem cadastro.
+  const quemE = (seus: Sinal[]) => {
+    const pouso = seus.find(s => s.name === 'landing_session_started')
+    return { pais: nomeDoPais(seus.find(s => s.country)?.country), origem: pouso ? nomeDaOrigem(landingSessionSourceClass(pouso, pouso.path)) : null, aparelho: aparelhoDe(seus) }
+  }
+  const noPagamento = new Set([...pagamentos].flatMap(([chave, p]) => (perfis.has(chave) || !p.sessao ? [] : [p.sessao])))
+  let visitantes = 0
   const semCadastro: VisitanteAgora[] = []
   for (const [sessao, seus] of porChave(sinais.filter(s => !s.user_id), s => s.session_id)) {
     if (comConta.has(sessao) || deFora.has(sessao) || ms(seus[0].created_at) < agora - ONLINE_MS) continue
     // Robô que cai direto no cadastro sem origem: a mesma regra das visitas do painel.
     if (seus.some(s => s.name === 'landing_session_started' && ehPousoFrioCadastro(s.path, { source: s.source, referrer_host: s.referrer_host, utm_source: s.utm_source }))) continue
-    const tela = telaDe(seus), pouso = seus.find(s => s.name === 'landing_session_started'), pais = seus.find(s => s.country)?.country
-    if (visitaSuspeita(pais)) continue // visita automática: a mesma regra das visitas do painel
-    semCadastro.push({ pais: nomeDoPais(pais), origem: pouso ? nomeDaOrigem(landingSessionSourceClass(pouso, pouso.path)) : null, aparelho: aparelhoDe(seus), tela, sinal: ms(seus[0].created_at) })
+    if (visitaSuspeita(seus.find(s => s.country)?.country)) continue // visita automática: a mesma regra das visitas do painel
+    const tela = telaDe(seus)
+    visitantes++
+    if (!noPagamento.has(sessao)) semCadastro.push({ ...quemE(seus), tela, sinal: ms(seus[0].created_at) })
     soma(tela)
   }
   semCadastro.sort((a, b) => b.sinal - a.sinal)
 
-  const semConta = [...pagamentos].filter(([chave]) => !perfis.has(chave)).map(([, { sessao, ...p }]) => ({ ...p, pais: nomeDoPais(sinais.find(s => s.session_id === sessao && s.country)?.country) }))
+  const semConta = [...pagamentos].filter(([chave]) => !perfis.has(chave)).map(([, { sessao, ...p }]) => {
+    const seus = sessao ? sinais.filter(s => s.session_id === sessao) : []
+    return { ...p, ...quemE(seus), tela: telaDe(seus) }
+  })
     .sort((a, b) => b.em - a.em)
   return {
-    em: agora, contas: pessoas.filter(p => p.online).length, visitantes: semCadastro.length, semConta, semCadastro: semCadastro.slice(0, 8), pessoas,
+    em: agora, contas: pessoas.filter(p => p.online).length, visitantes, semConta, semCadastro: semCadastro.slice(0, 8), pessoas,
     pagando: [...pagamentos.values()].filter(p => p.estado === 'aberto').length,
     filmes: dados.filmes ? pessoas.filter(p => p.filme).length : null,
     telas: [...telas].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')),

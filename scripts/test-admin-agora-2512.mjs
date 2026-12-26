@@ -76,7 +76,7 @@ function provar(fonte) {
   igual(noCaixa([a('casa', 'sc', 'checkout_started', 4), a(null, 'sc', 'checkout_started', 3)], [s('casa', 'sc', 'x', '/', 5)]).pagando, 0, 'teste da casa não é cliente no pagamento')
   igual(noCaixa([a('casa', 'sc', 'checkout_started', 4)], [s(null, 'sc', 'pricing_view', '/pricing', 3)]).visitantes, 0, 'casa que só deixou o pagamento registrado também não vira visitante')
   q = noCaixa([a(null, 'v1', 'checkout_started', 3, { film_complete_id: 'f' })], [s(null, 'v1', 'pricing_view', '/pricing', 3, { country: 'DE' })])
-  igual([q.pagando, q.semConta], [1, [{ estado: 'aberto', em: AGORA - 3 * MIN, plano: 'Filme completo', pais: 'Alemanha' }]], 'quem paga sem conta aparece com o país')
+  igual([q.pagando, q.semConta], [1, [{ estado: 'aberto', em: AGORA - 3 * MIN, plano: 'Filme completo', pais: 'Alemanha', origem: null, aparelho: null, tela: 'Planos' }]], 'quem paga sem conta aparece com o país')
   igual(noCaixa([a('ana', 'sa', 'checkout_started', 31)]).pagando, 0, 'pagamento aberto há mais de meia hora sai')
 
   // ── filme e ordem ──
