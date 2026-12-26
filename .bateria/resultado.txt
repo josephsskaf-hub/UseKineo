@@ -1,0 +1,46 @@
+execucao 51935985445 · tipos success · montagem success
+
+## RESUMO
+total 85 · verdes 57 · novos 0 · vermelhos nos dois 28 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-juiz-plano-0111.mts
+test-video-ready-studio-ads-2026-09-27.mjs
+test-h3max-motor-2026-10-13.mjs
+test-billing-drift.mjs
+test-gratis-refaz-cena-0311.mjs
+test-desenho-nota9-2110.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-filme-recibo-motor-1811.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-kids-venda-2010.mjs
+test-precos-clipes-kling25-1610.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-s25-abre-2026-10-06.mjs
+test-velocidade-3011.mjs
+test-caixa-nova-1511.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-plan-fit.mjs
+test-render-morto.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-avatar-preso-2010.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-reserva-h3-0611.mjs
+test-video-ready-footer.mjs
+test-data-cache-no-store.mjs
+test-h3-turbo-abre-0511.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
