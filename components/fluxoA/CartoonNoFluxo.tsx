@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
+import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
 import { KIDS_TEMPLATE_CSS, type CartoonNaCaixa } from '@/components/kidsCartoon/KidsCartoonTemplate'
 import { ShortSpeechHint } from '@/components/kidsCartoon/ShortSpeechHint'
 import BuyCreditsLink from '@/components/billing/BuyCreditsEntry'
@@ -104,6 +105,14 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
     daqui.current = texto
     k.setIdea(texto)
     k.setIdeaId(null)
+  }
+  /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa sugestão, e não atrás dela. */
+  function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    const nossa = !revisando && !k.sequel && ((UMA_TELA && Boolean(caminho)) || CENAS.some(x => mesmaIdeia(x.frase, k.idea)))
+    const v = colarPorCima2512(nossa, e.clipboardData?.getData('text/plain'))
+    if (v === null) return
+    e.preventDefault()
+    escrever(v)
   }
   function abrirCena(nome: string) {
     const nova = cenaPorId(nome)
@@ -223,7 +232,7 @@ export default function CartoonNoFluxo({ k }: { k: CartoonNaCaixa; showRecreate:
   const escrita = <textarea id="cx-ideia" ref={campo} className="fa-texto" data-testid="caixa-nova-idea" rows={caixa ? 3 : 1} dir="auto" data-kids-story={revisando ? '1' : undefined}
     data-tam={caixa ? undefined : semTexto ? 'g' : tamanhoDoTexto(revisando ? k.script : ideia)} value={revisando ? k.script : naCaixa} disabled={!revisando && k.busy}
     aria-label={t(revisando ? 'Your script' : 'Your idea')} placeholder={revisando ? k.t.storyHint : t(CAIXA_NOVA_CARTOON_PLACEHOLDER)}
-    onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
+    onPaste={colar} onChange={e => revisando ? k.setScript(e.target.value.slice(0, KIDS_HANDOFF_PROMPT_MAX_CHARS)) : escrever(e.target.value)}
     onKeyDown={e => { if (!revisando && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !semTexto && !k.busy) { e.preventDefault(); if (k.sequel) botao.ir(); else pedir(e.currentTarget.value) } }} />
 
   return <Palco tela={tela} luz={luzDaCena(CENAS.find(c => c.personagem === k.character)?.nome ?? cena.nome)}

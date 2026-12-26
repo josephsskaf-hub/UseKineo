@@ -1,6 +1,6 @@
 'use client'
 
-import { isValidElement, useEffect, useRef, useState } from 'react'
+import { isValidElement, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { comNumeros, mesmaIdeia, useFluxoCopy, useIdeiaDoExemplo } from './useFluxoCopy'
 import type { CaixaNaMoldura } from '@/components/studio/StudioSimples'
 import { useFilmReadyPermission } from '@/components/video/FilmReadyNotice1112'
@@ -18,6 +18,7 @@ import { engineDisplayName } from '@/lib/enginePlanGate'
 import { KLING4_PAID_COPY } from '@/lib/kling4PaidPresentation'
 import { STUDIO_VIVO_2412 } from '@/lib/create/studioVivo2412'
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+import { colarPorCima2512 } from '@/lib/create/colarPorCima2512'
 import { capaZero, miniZero } from '@/lib/home/homeZeroCenas'
 import { Ajustes, CaixaDaIdeia, Cartas, Fundo, LugarDoAviso, Palco, Topo, Vai, frasesDoTexto, tamanhoDoTexto, useAlturaDoCampo, type Ajuste } from './Palco'
 import { cartasDoTexto, cenaNaCarta, cenaPorId, cenasDe, filmeDaCena, luzDaCena } from './cenas'
@@ -105,6 +106,15 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
     setFalta(false)
     if (!v.trim()) { setPronta(null); setDaCena(false) }
     c.escrever(v)
+  }
+  /** COLAR-POR-CIMA-2512 — o texto colado entra no lugar da nossa ideia, e a cena dela sai da frente. */
+  function colar(e: ClipboardEvent<HTMLTextAreaElement>) {
+    const v = colarPorCima2512(Boolean(cenaDoTexto(c.texto) ?? prontaDoTexto(c.texto)), e.clipboardData?.getData('text/plain'))
+    if (v === null) return
+    e.preventDefault()
+    origem.current = null; ultimoTexto.current = c.texto
+    setPronta(null); setDaCena(false)
+    escrever(v)
   }
   function preencher(texto: string, de: OrigemDoTexto) {
     const v = texto.slice(0, FILM_IDEA_MAX_CHARS)
@@ -233,7 +243,7 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
 
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
-    onChange={e => escrever(e.target.value)}
+    onChange={e => escrever(e.target.value)} onPaste={colar}
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { if (VIVO) { e.preventDefault(); gerarOuDizer() } else if (temTexto && !c.checkingAccount) { e.preventDefault(); if (roteiro) gerar(); else seguir() } } }} />
 
   const avisos = <>
