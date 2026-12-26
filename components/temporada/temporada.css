@@ -84,10 +84,14 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-comprar small { color:var(--soft); font-size:14px; }
 [data-fa-tela=series] .tp-comprar .tp-erro { flex-basis:100%; }
 [data-fa-tela=series] .tp-prontas button.fa-vai { aspect-ratio:auto; width:100%; border-radius:99px; min-height:50px; padding:0 14px; font-size:16px; background:var(--luz); color:#15100a; box-shadow:none; overflow:visible; }
-[data-fa-tela=series] .tp-prontas .tp-comprar { margin-top:12px; gap:6px; }
+[data-fa-tela=series] .tp-prontas li { display:flex; flex-direction:column; }
+[data-fa-tela=series] .tp-prontas li>p { flex:1; }
+[data-fa-tela=series] .tp-prontas .tp-comprar { margin-top:14px; gap:6px; justify-content:center; }
+/* Com a temporada pronta para comprar, o botão que manda é o de comprar. */
+[data-fa-tela=series][data-compra] .tp-vai { background:rgba(255,255,255,.1); color:var(--ink); box-shadow:none; }
 [data-fa-tela=series] .tp-aviso { padding:12px 18px; border-radius:16px; background:rgba(246,184,107,.14); font-weight:600; }
 [data-fa-tela=series] .tp-prontas>.tp-aviso { margin-bottom:16px; color:var(--ink); }
-[data-fa-tela=series] .tp-compradas { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+[data-fa-tela=series] .tp-compradas { grid-column:1/-1; margin-bottom:-14px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 [data-fa-tela=series] .tp-compradas>span { color:var(--soft); font-size:14px; font-weight:600; margin-inline-end:4px; }
 [data-fa-tela=series] .tp-compradas a { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:99px; background:rgba(255,255,255,.075); color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; }
 [data-fa-tela=series] .tp-compradas a:hover { background:rgba(255,255,255,.15); }
@@ -98,8 +102,8 @@ main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,430px) min
 [data-temporada=andamento] .ta-vazio { grid-column:1/-1; display:grid; gap:16px; justify-items:center; align-content:center; min-height:56vh; text-align:center; }
 [data-temporada=andamento] .ta-vazio h1 { font-size:clamp(28px,2.7vw,42px)!important; }
 [data-temporada=andamento] .ta-vazio p { color:var(--soft); font-size:17px; }
-[data-temporada=andamento] :is(.ta-filme video,.ta-espera) { display:block; width:100%; aspect-ratio:9/16; max-height:calc(100vh - var(--topo) - 60px); object-fit:contain; border-radius:26px; background:#050304; box-shadow:0 30px 80px rgba(0,0,0,.55); }
-[data-temporada=andamento] .ta-espera { display:grid; place-items:center; padding:30px; text-align:center; background:linear-gradient(165deg,rgba(246,184,107,.2),rgba(255,255,255,.04) 55%); font-size:20px; font-weight:600; letter-spacing:-.03em; animation:tp-pulsa 2.4s ease-in-out infinite; }
+[data-temporada=andamento] .ta-filme :is(video,div) { display:block; width:100%; aspect-ratio:9/16; max-height:calc(100vh - var(--topo) - 60px); object-fit:contain; border-radius:26px; background:#050304; box-shadow:0 30px 80px rgba(0,0,0,.55); }
+[data-temporada=andamento] .ta-filme div.ta-espera { display:grid; place-items:center; padding:30px; text-align:center; background:linear-gradient(165deg,rgba(246,184,107,.2),rgba(255,255,255,.04) 55%); font-size:20px; font-weight:600; letter-spacing:-.03em; animation:tp-pulsa 2.4s ease-in-out infinite; }
 [data-temporada=andamento] .ta-lado { display:grid; gap:18px; min-width:0; align-content:start; }
 [data-temporada=andamento] .ta-lado h1 { margin:0; }
 [data-temporada=andamento] .ta-episodio { display:grid; gap:10px; }
@@ -111,7 +115,7 @@ main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,430px) min
 [data-temporada=andamento] .ta-acoes { display:flex; flex-wrap:wrap; align-items:center; gap:4px 26px; }
 [data-temporada=andamento] .ta-acoes p { color:#f6c98f; font-size:15px; font-weight:600; }
 [data-temporada=andamento] .tp-trocar small { display:block; margin-top:4px; color:var(--soft); font-weight:600; font-size:14px; }
-[data-temporada=andamento] .ta-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(228px,1fr)); gap:10px; }
+[data-temporada=andamento] .ta-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:10px; }
 [data-temporada=andamento] .ta-lista button { display:flex; align-items:center; gap:13px; width:100%; min-height:68px; padding:10px 14px; border:0; border-radius:18px; background:rgba(255,255,255,.065); color:var(--ink); text-align:start; font-size:16px; font-weight:650; letter-spacing:-.02em; cursor:pointer; }
 [data-temporada=andamento] .ta-lista button:not(:disabled):hover { background:rgba(255,255,255,.12); }
 [data-temporada=andamento] .ta-lista button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--luz); }
@@ -120,7 +124,8 @@ main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,430px) min
 [data-temporada=andamento] .ta-lista button:is([data-estado=ready],[data-estado=remaking]) b { background:var(--luz); color:#15100a; }
 [data-temporada=andamento] .ta-lista button:is([data-estado=filming],[data-estado=remaking]) small { color:#f6c98f; }
 [data-temporada=andamento] .ta-lista small { display:block; margin-top:2px; color:var(--soft); font-size:14px; font-weight:500; letter-spacing:-.01em; }
-@media (max-width:900px) { main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,1fr); } [data-temporada=andamento] :is(.ta-filme video,.ta-espera) { max-height:70vh; } }
+@media (max-width:900px) { main.fa.fa[data-temporada=andamento] { grid-template-columns:minmax(0,1fr); } [data-temporada=andamento] .ta-filme :is(video,div) { max-height:70vh; } }
+@media (max-width:1080px) { [data-fa-tela=series] .tp-compradas { order:-2; } }
 @media (max-width:700px) { [data-fa-tela=series] .tp-comprar .fa-vai { width:100%; } [data-temporada=andamento] .ta-lista { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:1080px) { main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,1fr); } main.fa.fa[data-temporada=vazia] .tp-temporada { order:0; } main.fa.fa:is([data-temporada=escreve],[data-temporada=pronta],[data-temporada=estoque]) .tp-temporada { order:-1; } }
 @media (max-width:700px) {

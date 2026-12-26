@@ -43,7 +43,7 @@ export default function Comprar({ conta, preco, compra, onde, t, aoSumir }: { co
     setAbrindo(false); setErro(frase)
   }
   return <div className="tp-comprar">
-    <button type="button" className="fa-vai" disabled={abrindo} data-temporada-comprar={onde} onClick={() => void comprar()}>{abrindo ? t('Opening the payment page…') : <>{t('Get this season')} · <b>{preco}</b></>}</button>
+    <button type="button" className="fa-vai" disabled={abrindo} data-temporada-comprar={onde} onClick={() => void comprar()}>{abrindo ? t('Opening the payment page…') : <span>{t('Get this season')} · <b>{preco}</b></span>}</button>
     <small>{t('one payment')}</small>
     {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
   </div>
