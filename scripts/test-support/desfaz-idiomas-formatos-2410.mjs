@@ -40,7 +40,11 @@ function verifiedBefore(known, integrated, rel) {
   if (typeof text !== 'string' || typeof expected !== 'string' || sourceHash(text) !== expected) throw new Error('desfaz-idiomas-formatos-2410: manifesto divergente ' + rel)
   return text
 }
+/** KINEO-CREDITO-POR-SEGUNDO-2612 — camada mais nova (26/12) sai primeiro: a sugestão de motor passou a dizer o preço pela regra do crédito da conta. */
+const semCreditoPorSegundo2612 = (text, file) => (typeof text !== 'string' || String(file ?? '').replace(/\\/g, '/') !== 'app/api/generate-video-fast/route.ts' ? text
+  : text.replace(/import \{ regraDaConta \} from '@\/lib\/credits\/regraDaConta2701'[^\n]*\n/, '').replace("requestedForFit, (await regraDaConta(supabase, user.id)) ?? 'filme')", 'requestedForFit)'))
 export function semIdiomasFormatos2410(text, file) {
+  text = semCreditoPorSegundo2612(text, file)
   text = semRotulosFalados0812(text, file) // KINEO-ROTULOS-FALADOS-0812
   text = semK4Sempre0511(text, file)
   text = semK4FaixaTeto0511(text, file) // KINEO-K4-FAIXA-TETO-0511
