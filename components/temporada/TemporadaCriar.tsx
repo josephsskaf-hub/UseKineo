@@ -170,6 +170,8 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })
 
+  /** Sem resposta, fica a lista que já estava: melhor a de antes do que nenhuma. */
+  async function relerHistorias() { try { const r = await fetch('/api/temporada/historias', { cache: 'no-store' }); if (r.ok) setHistorias(lerProntas(await r.json())) } catch { /* fica a de antes */ } }
   const mostrarOnde = (o: Impede) => { setAberto(o.personagem !== undefined ? { tipo: 'pessoa', i: o.personagem } : { tipo: 'episodio', i: o.episodio! }); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
 
   const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0
@@ -222,7 +224,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
         <ol className="tp-cartas" role="list">{Array.from({ length: quantos }, (_, i) => { const x = nascendo?.episodios[i]
           return <li key={i} className={x ? 'tp-nasce' : 'tp-sombra'} style={x ? undefined : { animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header>{x && <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}</div>}</li> })}</ol>
         <p className="tp-nota">{t('This takes up to two minutes. You can leave and come back.')}</p>
-      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aoSumir={id => setHistorias(l => l.filter(h => h.id !== id))} /> : <figure className="tp-leque">
+      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aoSumir={id => setHistorias(l => l.filter(h => h.id !== id))} aoMudar={() => void relerHistorias()} /> : <figure className="tp-leque">
         <div aria-hidden="true">{[2, 1, 3].map(n => <img key={n} src={`/home-zero/serie/raposinha-${n}.webp`} alt="" loading="lazy" decoding="async" />)}</div>{/* eslint-disable-line @next/next/no-img-element -- três episódios da mesma raposinha, feitos aqui */}
         <figcaption>{t('The same faces in every episode.')}</figcaption>
       </figure>}
