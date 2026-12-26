@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Pronta } from './prontas'
 import { TAMANHOS, type Escolhas, type Temporada } from './regras'
+import { comOFilmeDela } from './filmeDela'
 import { creditosPorEpisodio, lerPedido, ORDERS, STORIES } from './pedido'
 
 const NO_MAXIMO = 6
@@ -27,7 +28,7 @@ export function conteudoDoPedido(x: { historia?: unknown; temporada?: unknown; e
   const n = Array.isArray((x.temporada as { episodios?: unknown } | null)?.episodios) ? (x.temporada as { episodios: unknown[] }).episodios.length : 0, lido = lerPedido({ bible: x.temporada, choices: x.escolhas, episodes_total: n })
   if (!lido || !(TAMANHOS as readonly number[]).includes(n)) return { ok: false, motivo: 'season' }
   if (lido.escolhas.voz === 'personagens') return { ok: false, motivo: 'voice' }
-  return { ok: true, tipo: 'dela', temporada: lido.temporada, escolhas: lido.escolhas, episodios: n, piloto: typeof x.piloto === 'string' && x.piloto ? x.piloto : null }
+  return { ok: true, tipo: 'dela', temporada: lido.temporada, escolhas: lido.escolhas, episodios: n, piloto: typeof x.piloto === 'string' && x.piloto ? x.piloto : lido.escolhas.filme ?? null }
 }
 
 export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila pode gravar agora: o que está no banco, não o que foi pedido. */ abertos: number } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'photo' | 'season' | 'voice' | 'key' | 'database' }
@@ -35,8 +36,10 @@ export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila p
 export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number; /** A mesma chave devolve o mesmo pedido: a resposta pode se perder, os filmes não podem dobrar. */ chave: unknown }): Promise<PedidoNovo> {
   if (typeof x.chave !== 'string' || !/^[\w-]{8,100}$/.test(x.chave)) return { ok: false, motivo: 'key' }
   const base = { user_id: conta, request_key: x.chave, credits_per_episode: creditosPorEpisodio(), ...(x.abertos ? { episodes_open: x.abertos } : {}) }
-  const c = conteudoDoPedido(x)
-  if (!c.ok) return c
+  const lido = conteudoDoPedido(x)
+  if (!lido.ok) return lido
+  const c = lido.tipo === 'dela' ? await comOFilmeDela(db, conta, lido) : lido
+  if (!c) return { ok: false, motivo: 'face' }
   // A mesma recusa da compra (app/api/temporada/comprar): a fila só sabe tirar rosto de um filme gravado. Sem ele, sairia outra pessoa no lugar dela.
   if (c.tipo === 'dela' && c.escolhas.elenco === 'minha_foto' && !c.piloto) return { ok: false, motivo: 'photo' }
   const p = c.tipo === 'pronta' ? { ...base, story_id: c.historia } : { ...base, bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, episodes_total: c.episodios, ...(c.piloto ? { face_video_id: c.piloto } : {}) }

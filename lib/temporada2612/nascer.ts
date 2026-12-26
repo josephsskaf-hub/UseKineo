@@ -1,6 +1,7 @@
 // TEMPORADA-2612 — a escrita no servidor. O pedido abre e devolve um número; a história nasce aqui, por até dois minutos, e cada pedaço pronto vai para o rascunho, de onde
 // a tela lê. Fechou a aba e voltou, continua lá. Nada aparece antes de passar pelos crivos. Não filma, não cobra.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { FilmePiloto } from './doFilme'
 import { escreverTemporada, type Escrita, type Modelo, type Quem } from './escritor'
 import { textoDoNascendo, type Nascendo } from './nascendo'
 import { temFamoso, type Escolhas, type Temporada } from './regras'
@@ -36,7 +37,7 @@ export async function lerRascunho(db: SupabaseClient, conta: string, id: string 
   return r && r.status === 'writing' && agora - Date.parse(r.created_at) > PERDIDO_MS ? { ...r, status: 'failed', reason: 'lost' } : r
 }
 
-export type Dono = { id: string; conta: string; ideia: string; escolhas: Escolhas; medir: Quem | null; inicio: number }
+export type Dono = { id: string; conta: string; ideia: string; escolhas: Escolhas; filme?: FilmePiloto | null; medir: Quem | null; inicio: number }
 export type Porta = {
   db: SupabaseClient; modelo: Modelo
   /** true = pode aparecer. Vale para cada pedaço que nasce e para a história inteira. */
@@ -95,7 +96,7 @@ export async function escreverNoServidor(d: Dono, p: Porta): Promise<void> {
   }
   const aoNascer = (n: Nascendo, etapa: 'escreve' | 'confere') => { ultimo = { n, etapa }; andando ??= publica().catch(e => { console.error('[temporada] publish:', e instanceof Error ? e.message : String(e)) }).finally(() => { andando = null; if (ultimo && !parou) aoNascer(ultimo.n, ultimo.etapa as 'escreve' | 'confere') }) }
   let r: Escrita | null = null
-  try { r = await escreverTemporada({ ideia: d.ideia, escolhas: d.escolhas, modelo: p.modelo, medir: d.medir, inicio: d.inicio, agora, aoNascer }) } catch (e) { console.error('[temporada] writer:', e instanceof Error ? e.message : String(e)) }
+  try { r = await escreverTemporada({ ideia: d.ideia, escolhas: d.escolhas, filme: d.filme, modelo: p.modelo, medir: d.medir, inicio: d.inicio, agora, aoNascer }) } catch (e) { console.error('[temporada] writer:', e instanceof Error ? e.message : String(e)) }
   // O que ainda ia para a tela termina antes do fim: a última gravação é sempre a do resultado.
   ultimo = null; await andando
   const barrou = parou as null | 'not_allowed' | 'replaced'

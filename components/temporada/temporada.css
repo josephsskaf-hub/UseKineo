@@ -15,6 +15,8 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-escolha button:not(:disabled):hover { background:rgba(255,255,255,.15); }
 [data-fa-tela=series] .tp-escolha button[aria-pressed=true] { background:var(--luz); color:#15100a; }
 [data-fa-tela=series] .tp-escolha button:disabled { opacity:.45; cursor:default; }
+[data-fa-tela=series] .tp-dofilme { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; color:var(--ink); font-size:16px; font-weight:600; }
+[data-fa-tela=series] .tp-dofilme button { min-height:44px; padding:0; border:0; background:none; color:var(--soft); font-size:15px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 [data-fa-tela=series] .tp-escolha p { margin-top:8px; color:var(--soft); font-size:14px; }
 [data-fa-tela=series] .tp-dois { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 18px; }
 [data-fa-tela=series] .tp-dois > :last-child:nth-child(odd) { grid-column:1 / -1; }
