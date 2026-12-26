@@ -227,19 +227,61 @@ export type EmendaDaFalaLonga2412 = { clipes: [number, number]; cruzamento: numb
 export const duracaoDoTrecho2412 = (s: number | null | undefined): number | null => (typeof s === 'number' && Number.isFinite(s) && s >= SEGUNDOS_DO_TRECHO_2412 - 1 && s <= SEGUNDOS_DO_TRECHO_2412 + 1 ? tres(s) : null)
 
 const NUMEROS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
+const DEZENAS = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' '), ORDINAIS = ' first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(' ')
+/** O algarismo como se fala, até 9999; 1100 a 1999 e 2010 a 2099 como ano ("nineteen ninety nine"). [volta do GPT 26/12, e a sonda: a transcrição escreve "45", "$20", "1999", e o fim da fala não batia] */
+function porExtenso(d: string): string[] {
+  const n = Number(d)
+  if (/^0+$/.test(d) && d.length > 1) return [] // "7:00"
+  if (!Number.isInteger(n) || d.length > 4) return [d]
+  if (n <= 20) return [NUMEROS[n]]
+  if (n < 100) return [DEZENAS[Math.floor(n / 10)], ...(n % 10 ? [NUMEROS[n % 10]] : [])]
+  const resto = (r: number): string[] => (r ? porExtenso(String(r)) : [])
+  if (n < 1000) return [NUMEROS[Math.floor(n / 100)], 'hundred', ...resto(n % 100)]
+  if ((n >= 1100 && n < 2000) || (n >= 2010 && n < 2100)) return [...porExtenso(String(Math.floor(n / 100))), ...(n % 100 === 0 ? ['hundred'] : n % 100 < 10 ? ['oh', NUMEROS[n % 100]] : porExtenso(String(n % 100)))]
+  return [...porExtenso(String(Math.floor(n / 1000))), 'thousand', ...resto(n % 1000)]
+}
+/** Formas escritas da mesma fala. À esquerda a que a transcrição usa; à direita a que se compara. */
+const MESMA_FALA: ReadonlyArray<readonly [RegExp, string]> = [[/(?<=\d),(?=\d{3}(?!\d))/gu, ''], [/[$](\d+(?:\.\d+)?)/gu, '$1 dollars'], [/£(\d+)/gu, '$1 pounds'], [/€(\d+)/gu, '$1 euros'], [/(\d)\s*%/gu, '$1 percent'], [/\bper cent\b/gu, 'percent'], [/\bmr\b\.?/gu, 'mister'], [/\bdr\b\.?/gu, 'doctor'], [/\bmrs\b\.?/gu, 'missus'],
+  [/\bgonna\b/gu, 'going to'], [/\bwanna\b/gu, 'want to'], [/\bgotta\b/gu, 'got to'], [/\bgimme\b/gu, 'give me'], [/\blemme\b/gu, 'let me'], [/'cause\b|\bcuz\b/gu, 'because'], [/\beveryday\b/gu, 'every day'], [/\ba(?:l|ll)right\b/gu, 'all right'], [/\bgoodnight\b/gu, 'good night'], [/\bgood-bye\b|\bgood bye\b/gu, 'goodbye'], [/\banymore\b/gu, 'any more'], [/\bsomeday\b/gu, 'some day'], [/\ba (?=hundred\b|thousand\b)/gu, 'one '], [/(?<=\bhundred|\bthousand) and\b/gu, '']]
+/** Inglês britânico e americano: "cancelled" / "canceled", "theatre" / "theater", "analyse" / "analyze", "defence" / "defense". */
+const BRITANICO: ReadonlyArray<readonly [RegExp, string]> = [[/^((?:un)?(?:cancel|travel|model|label|signal|fuel|duel|counsel|quarrel|level|marvel|panel|pedal|shovel|tunnel|channel|total|rival|equal|dial|initial|jewel|bevel|chisel|funnel|grovel|libel|snivel|swivel|towel|unravel|ravel))l(?=(?:ed|ing|er|ers|or|ors|ery)$)/u, '$1'], [/(?<=\p{L}{2})our(?=s$|$|ed$|ing$|ite$|ites$|ful$|less$|able$|hood$)/u, 'or'], [/is(?=(?:e|es|ed|ing|er|ers|ation|ations)$)/u, 'iz'], [/lys(?=(?:e|es|ed|ing)$)/u, 'lyz'],
+  [/^(cent|theat|met|lit|fib|meag|somb|spect|lust|calib|sab)re(?=s?$)/u, '$1er'], [/^(defen|offen|licen|preten)c(?=es?$)/u, '$1s'], [/^(catalog|dialog|analog|monolog|epilog|prolog)ue(?=s?$)/u, '$1'], [/^(program)me(?=s?$)/u, '$1'], [/^(enrol|fulfil|instil|distil)(?=s?$)/u, '$1l'], [/^(skil|wil)ful/u, '$1lful'], [/^(m)ou(ld|lt)/u, '$1o$2'], [/^plough/u, 'plow'], [/^cheque/u, 'check'], [/^tyre/u, 'tire'], [/^kerb/u, 'curb'], [/^aeroplane/u, 'airplane'], [/^moustache/u, 'mustache'], [/^pyjama/u, 'pajama'], [/^storey/u, 'story'], [/^sceptic/u, 'skeptic'], [/^judgement/u, 'judgment'], [/^acknowledgement/u, 'acknowledgment'], [/^ageing$/u, 'aging'], [/^whiskey/u, 'whisky'], [/^cosy/u, 'cozy'], [/^(learn|burn|spoil|dream|lean|spell?|smell?|leap)t$/u, '$1ed'], [/^woollen/u, 'woolen'], [/^draught/u, 'draft'], [/^sulph/u, 'sulf'], [/^manoeuvre/u, 'maneuver'], [/^grey/u, 'gray']]
+const umaEscrita = (w: string): string => { const x = MESMO_SOM.get(w) ?? BRITANICO.reduce((p, [de, para]) => p.replace(de, para), w); return MESMO_SOM.get(x) ?? x }
+/** Palavras de som igual ou de grafia dupla: a transcrição escolhe uma, e as duas são a mesma fala [volta do Gemini 26/12: "grey" / "gray", "here" / "hear"]. "no" e "know" ficam de fora: negação não se troca. */
+const MESMO_SOM = new Map('here hear|there their theyre|to too two|your youre|its itis|by buy bye|sea see|son sun|one won|for four|ate eight|new knew|night knight|whole hole|wait weight|week weak|piece peace|meet meat|right write|grey gray|theater theatre|center centre|okay ok|mom mum|toward towards|hour our|wood would|road rode|threw through|wear where ware|flower flour|tale tail|made maid|blue blew'.split('|').flatMap((g) => { const p = g.split(' '); return p.slice(1).map((w): [string, string] => [w, p[0]]) }))
+/** Ênfase que a escuta come ou acrescenta sem mudar o que foi dito. Lista curta de propósito [volta do GPT 26/12]: "not just", "not really", "not quite" e "not well" mudam o sentido, então ali a palavra conta. */
+const ENFASE = /^(?:really|even|actually|oh|ah|uh|um)$/
+const contaNoSentido = (w: string, anterior: string | undefined): boolean => !ENFASE.test(w) || (w === 'really' && NEGACAO.test(anterior ?? ''))
+const semEnfase = (l: ReadonlyArray<string>): string[] => l.filter((w, n) => contaNoSentido(w, l[n - 1]))
 /** As palavras como se ouvem: "don't" = "do not", "I'm" = "i am", "12" = "twelve". A transcrição escolhe uma das formas; a conferência não pode depender disso. */
-export const ouvidas2412 = (t: string): string[] => String(t ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[’‘]/gu, "'")
-  .replace(/\bwon't\b/gu, 'will not').replace(/\bcan't\b|\bcannot\b/gu, 'can not').replace(/\bshan't\b/gu, 'shall not').replace(/n't\b/gu, ' not').replace(/\bi'm\b/gu, 'i am').replace(/'re\b/gu, ' are').replace(/'ll\b/gu, ' will').replace(/'ve\b/gu, ' have')
-  .split(/[^\p{L}\p{N}']+/u).map((w) => w.replace(/'/gu, '')).filter(Boolean).map((w) => (/^\d{1,2}$/.test(w) ? NUMEROS[Number(w)] ?? w : w))
+export const ouvidas2412 = (t: string): string[] => MESMA_FALA.reduce((p, [de, para]) => p.replace(de, para), String(t ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[’‘]/gu, "'"))
+  .replace(/\bwon't\b/gu, 'will not').replace(/\bcan't\b|\bcannot\b/gu, 'can not').replace(/\bshan't\b/gu, 'shall not').replace(/n't\b/gu, ' not').replace(/\blet's\b/gu, 'let us').replace(/\b(it|he|she|that|there|what|who|here|where|how|this)'s\b/gu, '$1 is').replace(/\bi'm\b/gu, 'i am').replace(/'re\b/gu, ' are').replace(/'ll\b/gu, ' will').replace(/'ve\b/gu, ' have')
+  .split(/[^\p{L}\p{N}']+/u).map((w) => w.replace(/'/gu, '')).filter(Boolean).flatMap((w) => (/^\d+$/.test(w) ? porExtenso(w) : /^\d{1,2}(?:st|nd|rd|th)$/.test(w) ? [...(Number.parseInt(w) > 20 && Number.parseInt(w) % 10 ? [DEZENAS[Math.floor(Number.parseInt(w) / 10)], ORDINAIS[Number.parseInt(w) % 10]] : [ORDINAIS[Number.parseInt(w)] ?? w])] : [w])).map(umaEscrita)
+/** Palavra solta com maiúscula que não é nome: "Listen!", "Wait." */
+const CHAMADO = /^(?:listen|wait|stop|look|please|help|hurry|careful|quiet|never|always|maybe|really|what|where|when|hello|goodbye|sorry|thanks|silence|enough|open|close|leave|stay|come|good|great|right|fine|okay|then|this|that|there|here)$/iu
 const NEGACAO = /^(?:not|no|never|nobody|nothing|none|nor|neither|nowhere|without)$/
-/** A mesma palavra, com um erro pequeno de escuta ("Elias" / "Elyas")? As negações são contadas à parte. */
-function quaseIgual(a: string, b: string): boolean {
-  if (a === b) return true
-  const curta = Math.min(a.length, b.length), teto = curta >= 6 ? 2 : curta >= 4 ? 1 : 0
-  if (!teto || Math.abs(a.length - b.length) > teto) return false
-  let antes = Array.from({ length: b.length + 1 }, (_, k) => k)
-  for (let k = 1; k <= a.length; k++) { const agora = [k]; for (let m = 1; m <= b.length; m++) agora[m] = Math.min(antes[m] + 1, agora[m - 1] + 1, antes[m - 1] + (a[k - 1] === b[m - 1] ? 0 : 1)); antes = agora }
-  return antes[b.length] <= teto
+/** A mesma palavra? Igual, ou a mesma com terminação de tempo ou plural ("open" / "opens"). Nome próprio também aceita um erro pequeno de escuta ("Elias" / "Elyas"). Letra parecida não basta:
+ *  "locked" e "unlocked" têm duas letras de diferença e dizem o contrário [volta do GPT 25/12]. */
+function mesmaPalavra(e: string, d: string, nomes: ReadonlySet<string>): boolean {
+  if (e === d) return true
+  const [c, l] = e.length <= d.length ? [e, d] : [d, e]
+  if (c.length >= 3 && l.startsWith(c) && /^(?:s|es|d|ed|ing)$/.test(l.slice(c.length))) return true
+  const som = (w: string): string => w.replace(/^ph/, 'f').replace(/^[ckq]/, 'k').replace(/^[sz]/, 's').replace(/^[gj]/, 'j')[0] ?? ''
+  if (!nomes.has(e) || c.length < 3 || som(e) !== som(d) || l.length - c.length > 2) return false
+  let antes = Array.from({ length: d.length + 1 }, (_, k) => k)
+  for (let k = 1; k <= e.length; k++) { const agora = [k]; for (let m = 1; m <= d.length; m++) agora[m] = Math.min(antes[m] + 1, agora[m - 1] + 1, antes[m - 1] + (e[k - 1] === d[m - 1] ? 0 : 1)); antes = agora }
+  return antes[d.length] <= (c.length >= 5 ? 2 : 1)
+}
+const OPOSTOS = 'open close|opened closed|on off|in out|up down|alive dead|true false|always never|everybody nobody|everyone nobody|before after|left right|win lose|won lost|love hate|safe dangerous|yes no|friend enemy|first last|more less|with without|stay leave|start stop|come go|buy sell|bought sold|here there|live die|lived died|lives dies|remember forget|remembered forgot|accept refuse|trust doubt|right wrong|good bad|better worse|best worst|give take|gave took|full empty|light dark|hot cold|strong weak|old new|old young|big small|early late|above below|inside outside|push pull|day night|find lose|found lost|save kill|saved killed|help hurt|truth lie|guilty innocent|rich poor|many few|everything nothing|everywhere nowhere|now later|today tomorrow|today yesterday'.split('|').map((p) => p.split(' ').map(umaEscrita)) // na mesma grafia em que a fala é lida: "buy" vira "by"
+/** Uma palavra diz o contrário da outra? Prefixo de negação ("unlocked", "impossible", "disagree"), "-ful" e "-less", ou um par da lista. */
+const contrario = (a: string, b: string): boolean => {
+  const [c, l] = a.length <= b.length ? [a, b] : [b, a]
+  return (c.length >= 3 && l.endsWith(c) && /^(?:un|in|im|il|ir|dis|non|mis)$/.test(l.slice(0, l.length - c.length))) || (/(?:ful|less)$/.test(a) && /(?:ful|less)$/.test(b) && a !== b && a.replace(/(?:ful|less)$/, '') === b.replace(/(?:ful|less)$/, '')) || OPOSTOS.some(([x, y]) => (a === x && b === y) || (a === y && b === x))
+}
+/** Alguma palavra escrita sumiu e a contrária dela apareceu no lugar? */
+function sentidoVirou(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>): boolean {
+  const conta = (l: ReadonlyArray<string>, w: string): number => l.filter((x) => x === w).length
+  return [...new Set(escritas)].some((e) => conta(ditas, e) < conta(escritas, e) && [...new Set(ditas)].some((d) => conta(ditas, d) > conta(escritas, d) && contrario(e, d)))
 }
 /** Troca de escuta defensável em palavra curta: a mesma 1ª letra, e uma letra de diferença ("run" / "ran") ou uma dentro da outra ("go" / "glow"). */
 function soaParecido(a: string, b: string): boolean {
@@ -249,30 +291,64 @@ function soaParecido(a: string, b: string): boolean {
   return k === c.length || (a.length === b.length && [...a].filter((x, n) => x !== b[n]).length === 1)
 }
 /** Quantas palavras escritas foram achadas NA ORDEM, uma por vez, para cada começo do texto: [0 palavras, a 1ª, as 2 primeiras, …]. */
-function achadasNaOrdem(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>): number[] {
+function achadasNaOrdem(escritas: ReadonlyArray<string>, ditas: ReadonlyArray<string>, nomes: ReadonlySet<string>): number[] {
   let antes = new Array<number>(ditas.length + 1).fill(0)
   const por = [0]
   for (const e of escritas) {
     const agora = [0]
-    for (let k = 1; k <= ditas.length; k++) agora[k] = quaseIgual(e, ditas[k - 1]) ? Math.max(antes[k - 1] + 1, antes[k], agora[k - 1]) : Math.max(antes[k], agora[k - 1])
+    for (let k = 1; k <= ditas.length; k++) agora[k] = mesmaPalavra(e, ditas[k - 1], nomes) ? Math.max(antes[k - 1] + 1, antes[k], agora[k - 1]) : Math.max(antes[k], agora[k - 1])
     antes = agora; por.push(antes[ditas.length])
   }
   return por
 }
+/** Quantas palavras separam o escrito do ouvido (a mais, a menos ou trocadas)? */
+function distanciaDaFala(escrito: ReadonlyArray<string>, ouvido: ReadonlyArray<string>, nomes: ReadonlySet<string>): number {
+  let antes = Array.from({ length: ouvido.length + 1 }, (_, k) => k)
+  for (let k = 1; k <= escrito.length; k++) { const agora = [k]; for (let m = 1; m <= ouvido.length; m++) agora[m] = Math.min(antes[m] + 1, agora[m - 1] + 1, antes[m - 1] + (mesmaPalavra(escrito[k - 1], ouvido[m - 1], nomes) || soaParecido(escrito[k - 1], ouvido[m - 1]) ? 0 : 1)); antes = agora }
+  return antes[ouvido.length]
+}
+/** Com negação no texto, o trecho inteiro é alinhado: cada frase com negação ouvida INTEIRA, palavra por palavra, e o que há ANTES, ENTRE e DEPOIS delas ouvido no mesmo lugar, com uma palavra de folga a cada três.
+ *  [voltas do GPT 26/12: o "not" que muda de verbo; "I will not save him. I will save her." trocado; "I will not go back there. I will go back there." em ordem invertida] E nenhuma negação a mais. */
+function negacaoNoLugar(frases: ReadonlyArray<ReadonlyArray<string>>, noAudio: ReadonlyArray<string>, nomes: ReadonlySet<string>): boolean {
+  const quantas = (l: ReadonlyArray<string>): number => l.filter((w) => NEGACAO.test(w)).length, total = frases.reduce((n, f) => n + quantas(f), 0)
+  if (total !== quantas(noAudio)) return false
+  if (!total) return true
+  const ditas = semEnfase(noAudio), bate = (e: ReadonlyArray<string>, de: number, ate: number): boolean => distanciaDaFala(e, ditas.slice(de, ate), nomes) <= Math.floor(e.length / 3)
+  // a palavra anterior é a do trecho inteiro, também no começo da frase: o áudio não tem ponto [volta do GPT 26/12: "…he said no. Really?" ouvido igual voltava]
+  let de = 0, entre: string[] = [], anterior: string | undefined
+  for (const crua of frases) {
+    const f: string[] = []; for (const w of crua) { if (contaNoSentido(w, anterior)) f.push(w); anterior = w }
+    if (!quantas(f)) { entre.push(...f); continue }
+    let k = de
+    while (k + f.length <= ditas.length && !(bate(entre, de, k) && f.every((w, n) => mesmaPalavra(w, ditas[k + n], nomes) || (n === f.length - 1 && w.length <= 3 && soaParecido(w, ditas[k + n]))))) k++
+    if (k + f.length > ditas.length) return false
+    de = k + f.length; entre = []
+  }
+  return bate(entre, de, ditas.length)
+}
+/** Os números ditos, na ordem. "two", "four", "eight" e "one" soam como "to", "for", "ate" e "won": só contam antes de unidade ou de outro número ("to dollars" é "two dollars"). */
+const NUMERO_CLARO = new Set([...NUMEROS, ...DEZENAS, ...ORDINAIS, 'million', 'billion', 'dozen', 'half', 'double', 'twice'].filter((w) => w && !['one', 'two', 'four', 'eight', 'second'].includes(w)).map(umaEscrita)), NUMERO_DUVIDOSO = new Set(['one', 'two', 'four', 'eight'].map(umaEscrita))
+const UNIDADE = new Set('hundred thousand million billion dollar dollars euro euros pound pounds cent cents percent second seconds minute minutes hour hours day days week weeks month months year years mile miles meter meters foot feet people men women child children time times oclock'.split(' ').map(umaEscrita))
+const numerosDitos = (l: ReadonlyArray<string>): string => l.filter((w, n) => NUMERO_CLARO.has(w) || w === 'hundred' || w === 'thousand' || /^\d+$/.test(w) || (NUMERO_DUVIDOSO.has(w) && (UNIDADE.has(l[n + 1] ?? '') || NUMERO_CLARO.has(l[n + 1] ?? '')))).join(' ')
 export type ConferenciaDoTrecho2412 = { nota: number; escritas: number; faltando: number; por_plano: number[]; fim: boolean; negacao: boolean; segundos: number | null; ok: boolean; motivo: 'mudo' | 'duracao' | 'incompleta' | 'plano_sem_fala' | 'sem_fim' | 'negacao' | null }
 /** O trecho veio INTEIRO? Três quartos das palavras; cada plano dito ao menos pela metade; a ÚLTIMA FRASE achada em ordem depois de tudo o que vem antes, com a última palavra dela; e as mesmas negações, nem uma
  *  a menos nem a mais. [voltas do GPT 25/12: 6 de 12 palavras passavam; e "I told you to run. Do not run!" cortado no 1º "run" passava dizendo o contrário] */
 export function conferirTrecho2412(ditasNoAudio: ReadonlyArray<string>, falas: ReadonlyArray<ReadonlyArray<LinhaDeFala2511>>, segundos: number | null | undefined): ConferenciaDoTrecho2412 {
   const ditas = ouvidas2412(ditasNoAudio.join(' ')), planos = falas.map((p) => ouvidas2412(p.map((l) => l.texto).join(' '))), escritas = planos.flat()
-  const por = achadasNaOrdem(escritas, ditas), achou = por[escritas.length], nota = escritas.length ? Math.round((achou / escritas.length) * 1000) / 1000 : 0
+  // nome próprio: quem fala, e a palavra com maiúscula no meio da frase
+  const textos = falas.flat(), nomes = new Set(textos.flatMap((l) => [...ouvidas2412(l.nome), ...[...l.texto.matchAll(/(?<![.!?…]["'”’)]*\s*)(?<=\S\s+)\p{Lu}\p{L}+|\p{Lu}\p{L}+(?=,)|(?<![^.!?…\s]\s*)\p{Lu}\p{L}{3,}(?=[.!?])/gu)].map((m) => m[0]).filter((x) => !CHAMADO.test(x)).flatMap((x) => ouvidas2412(x))]))
+  const por = achadasNaOrdem(escritas, ditas, nomes), achou = por[escritas.length], nota = escritas.length ? Math.round((achou / escritas.length) * 1000) / 1000 : 0
   // quanto cada plano ACRESCENTA ao que foi ouvido: a palavra repetida que já contou por outro plano não conta de novo
   let em = 0; const por_plano = planos.map((p) => { const de = em; em += p.length; return p.length ? Math.round(((por[em] - por[de]) / p.length) * 100) / 100 : 1 })
-  const frases = falas.flat().map((l) => l.texto).join(' ').trim().split(/(?<=[.!?…]["'”’)]*)\s+/u), final = ouvidas2412(frases[frases.length - 1] ?? ''), n = escritas.length
-  const ultima = final[final.length - 1] ?? '', daFinal = por[n] - por[n - final.length]
-  // palavra final de até 3 letras ("go") a escuta troca fácil ("glow"): vale se TODO o resto da frase foi achado em ordem e a palavra no lugar dela SOA parecido. "Do not run" ouvido "Do not stop" não
-  const curtaTrocada = final.length >= 3 && ultima.length <= 3 && soaParecido(ultima, ditas[ditas.length - 1] ?? '') && por[n] === por[n - 1] && daFinal === final.length - 1
-  const fim = final.length > 0 && (curtaTrocada || por[n] - por[n - 1] === 1 && daFinal >= final.length - (final.length >= 5 ? 1 : 0) && ditas.slice(-3).some((w) => quaseIgual(w, ultima)))
-  const quantas = (l: ReadonlyArray<string>): string => l.filter((w) => NEGACAO.test(w)).sort().join(' '), negacao = quantas(escritas) === quantas(ditas), d = duracaoDoTrecho2412(segundos)
+  const frases = textos.map((l) => l.texto).join(' ').trim().split(/(?<=[.!?…]["'”’)]*)\s+/u), final = ouvidas2412(frases[frases.length - 1] ?? ''), n = escritas.length
+  // O FIM bate até a última palavra OUVIDA: as últimas palavras escritas contra as últimas ouvidas, e tirar a última ouvida tem de fazer falta. "Do not run! Run!" e "Do not run! Okay." não passam
+  const cauda = escritas.slice(-Math.max(final.length, 6)), ouvida = ditas.slice(-(cauda.length + 1)), ultima = final[final.length - 1] ?? ''
+  const daCauda = achadasNaOrdem(cauda, ouvida, nomes), naCauda = (d: ReadonlyArray<string>): number => achadasNaOrdem(cauda, d, nomes)[cauda.length], comTudo = daCauda[cauda.length], semUltima = naCauda(ouvida.slice(0, -1)), daFinal = por[n] - por[n - final.length]
+  const folga = (l: number): number => (l >= 5 ? 1 : 0)
+  // palavra final de até 3 letras ("go") a escuta troca fácil ("glow"): vale se TODO o resto foi achado em ordem e a palavra no lugar dela SOA parecido. "Do not run" ouvido "Do not stop" não
+  const curtaTrocada = final.length >= 3 && ultima.length <= 3 && soaParecido(ultima, ditas[ditas.length - 1] ?? '') && comTudo === semUltima && semUltima === cauda.length - 1 && daFinal === final.length - 1
+  const fim = final.length > 0 && (curtaTrocada || comTudo === semUltima + 1 && comTudo === daCauda[cauda.length - 1] + 1 && comTudo >= cauda.length - folga(cauda.length) && daFinal >= final.length - folga(final.length))
+  const negacao = negacaoNoLugar(frases.map(ouvidas2412), ditas, nomes) && !sentidoVirou(escritas, ditas) && numerosDitos(escritas) === numerosDitos(ditas) /* "$20" ouvido "$90": um valor trocado não tem folga [volta do GPT 26/12] */, d = duracaoDoTrecho2412(segundos)
   const motivo = !ditas.length ? 'mudo' as const : d === null ? 'duracao' as const : nota < 0.75 ? 'incompleta' as const : por_plano.some((x) => x < 0.5) ? 'plano_sem_fala' as const : !fim ? 'sem_fim' as const : !negacao ? 'negacao' as const : null
   return { nota, escritas: n, faltando: n - achou, por_plano, fim, negacao, segundos: d, ok: motivo === null, motivo }
 }
