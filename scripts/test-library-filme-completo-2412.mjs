@@ -110,7 +110,7 @@ await confere(base)
 const troca = (p, a, b) => { assert.ok(base[p].includes(a), 'contraprova sem alvo: ' + a.slice(0, 60)); return { ...base, [p]: base[p].replace(a, () => b) } }
 const quebras = {
   'conta a mesma vista de novo': troca(OFERTA, '      ofertaVista.add(videoId)\n', ''),
-  'dois cartões com o filme aberto': troca(TELA, '{!loadError && !aberta && filmeCompleto}', '{!loadError && filmeCompleto}'),
+  'dois cartões com o filme aberto': troca(TELA, '{!loadError && !aberta && (temporada', '{!loadError && (temporada'),
   'mostra a assinante': troca(DADOS, 'hasPaid: account?.has_paid', 'hasPaid: false'),
   'ignora o plano': troca(DADOS, 'plan: account?.plan', "plan: 'free'"),
   'não lê o pagamento': troca(DADOS, 'plan, has_paid, ', 'plan, '),
@@ -118,8 +118,8 @@ const quebras = {
   'sai da página': troca(PAGINA, 'fullVersionFor={cinema.fullVersionFor}', ''),
   'qualquer conta': troca(TELA, 'const filmeCompleto = own && ownerId', 'const filmeCompleto = ownerId'),
   'qualquer filme': troca(TELA, '&& activeFilm.id === fullVersionFor', '&& fullVersionFor'),
-  'some da Library fechada': troca(TELA, '{!loadError && !aberta && filmeCompleto}', ''),
-  'aparece com erro': troca(TELA, '{!loadError && !aberta && filmeCompleto}', '{!aberta && filmeCompleto}'),
+  'some da Library fechada': troca(TELA, ' senao={filmeCompleto} /> : filmeCompleto)}', ' senao={filmeCompleto} /> : null)}'),
+  'aparece com erro': troca(TELA, '{!loadError && !aberta && (temporada', '{!aberta && (temporada'),
   'some da sala': troca(TELA, "            {filmeCompleto}\n", ''),
   'antes do vídeo': (() => { const f = troca(TELA, "            {filmeCompleto}\n", ''); const alvo = '            <CinemaHero playRef'; assert.ok(f[TELA].includes(alvo)); return { ...f, [TELA]: f[TELA].replace(alvo, () => '            {filmeCompleto}\n' + alvo) } })(),
   'brilho por cima': troca(CSS, 'position:relative; z-index:1; max-width:620px', 'max-width:620px'),

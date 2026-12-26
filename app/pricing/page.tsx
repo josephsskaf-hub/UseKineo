@@ -20,6 +20,7 @@ import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGI
 import type { PricingCharacterLimits } from './PricingClient'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
+import { portaAberta2612 } from '@/lib/temporada2612/portasAbertas'
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
 const OFFER = getFreeTierOffer()
@@ -98,7 +99,7 @@ async function ViewerPlanEntry({ entry, usual: pagina }: {
   try {
     const db = createClient()
     const { data, error } = await db.auth.getUser()
-    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true })
+    if (!error && data.user?.id) usual = cloneElement(pagina, { contaAberta: true, ...(portaAberta2612('plans', data.user.email) ? { temporadaPara: data.user.id } : {}) })
     siteNovoActive = !error && isSiteNovoExposedForEmail(data.user?.email)
     const usualWithSiteNovo = siteNovoActive ? <PricingClient {...usual.props} key={usual.key ?? undefined} siteNovoActive /> : usual
     if (CAMINHO_DA_COMPRA_0312 === 'on' && entry && confirmedVisitor(data.user, error)) {

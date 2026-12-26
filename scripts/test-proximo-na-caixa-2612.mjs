@@ -109,7 +109,7 @@ async function telas(fontes, so) {
     const pag = fontes[PAGINA] ?? ler(PAGINA)
     checa('a página só liga para conta sem ideia, roteiro do ChatGPT ou diálogo', pag.includes("loggedIn && !entry.text && !entry.draftId && searchParams.ideia === undefined && searchParams.prompt === undefined && !entry.origem?.chatgpt && voiceModeFields(searchParams.voice_mode).voice_mode !== 'characters'}") && pag.split('proximoNaCaixa').length === 2)
     const dic = JSON.parse(fontes[DIC] ?? ler(DIC))
-    checa('os textos existem nas oito línguas', Object.keys(dic).length === 8 && Object.values(dic).every(d => /\{n\}/.test(d['Episode {n} of {title}']) && /\{title\}/.test(d['Episode {n} of {title}']) && d.Clear && d['See the whole season'] && d['From your last film.']))
+    checa('os textos existem nas oito línguas', Object.keys(dic).length === 8 && Object.values(dic).every(d => /\{n\}/.test(d['Episode {n} of {title}']) && /\{title\}/.test(d['Episode {n} of {title}']) && d.Clear && d['From your last film.']))
   }
   if (caso('conta')) {
     const guardou = s => JSON.stringify([...s.entries()].filter(([, v]) => String(v).includes('"dono":"outra"')))
@@ -173,10 +173,12 @@ async function telas(fontes, so) {
     checa('mudou em Cartoons: é outro texto, sem o vínculo', w.escrito().includes('another line') && w.etiqueta() === '')
   }
   if (caso('temporada')) {
-    const f = { ...fontes, [REGRA]: (fontes[REGRA] ?? ler(REGRA)).replace("TEMPORADA_DA_HISTORIA_2612 = 'off'", "TEMPORADA_DA_HISTORIA_2612 = 'public'") }, local = new Map(), guardada = fontes
-    fontes = f; const t = await abrirFilm(new Map(), { local, proximo: { ...P, temporada: true } }); fontes = guardada
-    await t.clicar(com('data-proximo-temporada'), 'temporada'); await t.assentar()
-    checa('com a chave, leva a história para a temporada', t.log.pushes.join() === '/create/series' && [...local.values()].some(v => v.includes('lighthouse')))
+    // A oferta por dentro tem guardião próprio (test-temporada-portas-2612): aqui, que ela só aparece quando o servidor a manda, e leva a história.
+    const local = new Map(), oferta = { episodios: 8, preco: { texto: '$49', centavos: 4900 }, historia: { ideia: P.texto, lingua: 'en', visual: 'animated3d', filme: null, mesmo: false } }, faz = p => p['data-temporada-porta'] === 'box'
+    checa('sem oferta do servidor, a caixa é a de antes', (await abrirFilm(new Map(), { local: new Map() })).achar(faz).length === 0)
+    const t = await abrirFilm(new Map(), { local, proximo: { ...P, temporada: oferta } }), porta = t.um(faz, 'porta'); await t.assentar()
+    await porta.props.children[0].props.onClick(); await t.assentar()
+    checa('com ela, leva a história para a temporada', t.log.pushes.join() === '/create/series' && (d => d?.ideia === P.texto && d.escolhas.visual === 'animated3d')(JSON.parse(local.get('kineo:season-draft:v1:' + CONTA) ?? 'null')))
   }
   if (caso('desligada')) {
     const f = { ...fontes, [REGRA]: (fontes[REGRA] ?? ler(REGRA)).replace("PROXIMO_NA_CAIXA_2612 = 'public'", "PROXIMO_NA_CAIXA_2612 = 'off'") }, guardada = fontes
@@ -274,7 +276,7 @@ const MUTANTES = [
   ['nunca mais oferece', 'conta', troca(REGRA, ' && Date.now() - v.em <= FAZENDO_MS }', ' }')],
   ['Cartoons corta o vínculo', 'cartoon', troca(TELA, 'setTexto(daAba.texto); religar(daAba.texto, true); return', 'setTexto(daAba.texto); return')],
   ['religa por parecido', 'cartoon', troca(TELA, 'guardado.naCaixa !== voltou', '!aindaEhOProximo(voltou, guardado.proximo.texto)')],
-  ['a temporada não leva a história', 'temporada', troca(TELA, 'ideia: p.texto.slice(0, IDEIA_MAX)', "ideia: ''")],
+  ['a temporada não leva a história', 'temporada', troca('components/temporada/Oferta.tsx', 'ideia: historia.ideia,', "ideia: '',")],
   ['a chave não desliga', 'desligada', troca(TELA, "if (PROXIMO_NA_CAIXA_2612 !== 'public' || !proximoNaCaixa", 'if (!proximoNaCaixa')],
   ['o nome corta a palavra no celular', 'abre', troca(CSS, 'line-height:1.4; white-space:normal;', 'line-height:1.4;')],
   ['a legenda mente', 'abre', troca(FILME, "c.proximo ? { legenda: t('From your last film.') } : {}", '{}')],

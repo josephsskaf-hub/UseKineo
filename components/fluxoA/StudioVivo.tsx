@@ -25,13 +25,12 @@ export function TiposDeFilme({ look, escolher }: { look: string; escolher: (look
 }
 
 /** EPISODIO-NA-CAIXA-2612 — o que é o texto da caixa, e o toque que a esvazia. */
-export function EtiquetaDoProximo({ serie, numero, limpar, verTemporada }: { serie: string; numero: number | null; limpar: () => void; verTemporada?: () => void }) {
+export function EtiquetaDoProximo({ serie, numero, limpar }: { serie: string; numero: number | null; limpar: () => void }) {
   const t = useFluxoCopy()
   const [antes, depois = ''] = (numero === null ? t('Next episode') + ' · {title}' : t('Episode {n} of {title}').replace('{n}', String(numero))).split('{title}')
   return <div className="fa-suave sv-proximo" data-episodio="" data-proximo="">
     <p role="status">{serie ? <>{antes}<bdi>{serie}</bdi>{depois}</> : t('Next episode')}</p>
     <button type="button" className="fa-link" data-proximo-limpar="" onClick={limpar}>{t('Clear')}</button>
-    {verTemporada && <button type="button" className="fa-link" data-proximo-temporada="" onClick={verTemporada}>{t('See the whole season')}</button>}
   </div>
 }
 

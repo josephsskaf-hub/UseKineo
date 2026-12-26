@@ -115,7 +115,19 @@
   "Continues your film": "Continúa tu película",
   "Start without it": "Empezar sin ella",
   "From your film": "De tu película",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Esta vez no pudimos traer a tu personaje. Inténtalo de nuevo o empieza sin tu película."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Esta vez no pudimos traer a tu personaje. Inténtalo de nuevo o empieza sin tu película.",
+  "Make it a season": "Hacerla temporada",
+  "{n} new episodes · {price}, one payment": "{n} episodios nuevos · {price}, un solo pago",
+  "{n} new episodes with the same character · {price}, one payment": "{n} episodios nuevos con el mismo personaje · {price}, un solo pago",
+  "Just one story?": "¿Solo una historia?",
+  "A season of {n} episodes is {price}, one payment.": "Una temporada de {n} episodios cuesta {price}, un solo pago.",
+  "See seasons": "Ver temporadas",
+  "Your story can be a season": "Tu historia puede ser una temporada",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} episodios nuevos de 30 segundos, con el mismo elenco de principio a fin.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} episodios nuevos de 30 segundos, con el mismo personaje de tu película.",
+  "Write my season": "Escribir mi temporada",
+  "Free to read. {price} to film all {n}, one payment.": "Leerla es gratis. {price} por filmar los {n}, un solo pago.",
+  "Not now": "Ahora no"
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -233,7 +245,19 @@
   "Continues your film": "Setzt deinen Film fort",
   "Start without it": "Ohne ihn anfangen",
   "From your film": "Aus deinem Film",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Deine Figur konnten wir diesmal nicht übernehmen. Versuch es noch einmal oder fang ohne deinen Film an."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Deine Figur konnten wir diesmal nicht übernehmen. Versuch es noch einmal oder fang ohne deinen Film an.",
+  "Make it a season": "Mach eine Staffel daraus",
+  "{n} new episodes · {price}, one payment": "{n} neue Folgen · {price}, einmalig",
+  "{n} new episodes with the same character · {price}, one payment": "{n} neue Folgen mit derselben Figur · {price}, einmalig",
+  "Just one story?": "Nur eine Geschichte?",
+  "A season of {n} episodes is {price}, one payment.": "Eine Staffel mit {n} Folgen kostet {price}, einmalig.",
+  "See seasons": "Staffeln ansehen",
+  "Your story can be a season": "Deine Geschichte kann eine Staffel werden",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} neue Folgen mit je 30 Sekunden, von Anfang bis Ende mit derselben Besetzung.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} neue Folgen mit je 30 Sekunden, mit derselben Figur wie in deinem Film.",
+  "Write my season": "Meine Staffel schreiben",
+  "Free to read. {price} to film all {n}, one payment.": "Lesen ist kostenlos. {price}, um alle {n} zu filmen, einmalig.",
+  "Not now": "Jetzt nicht"
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -351,7 +375,19 @@
   "Continues your film": "La suite de ton film",
   "Start without it": "Commencer sans lui",
   "From your film": "De ton film",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Nous n’avons pas pu reprendre ton personnage cette fois. Réessaie, ou commence sans ton film."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Nous n’avons pas pu reprendre ton personnage cette fois. Réessaie, ou commence sans ton film.",
+  "Make it a season": "En faire une saison",
+  "{n} new episodes · {price}, one payment": "{n} nouveaux épisodes · {price}, en une fois",
+  "{n} new episodes with the same character · {price}, one payment": "{n} nouveaux épisodes avec le même personnage · {price}, en une fois",
+  "Just one story?": "Juste une histoire ?",
+  "A season of {n} episodes is {price}, one payment.": "Une saison de {n} épisodes coûte {price}, en une fois.",
+  "See seasons": "Voir les saisons",
+  "Your story can be a season": "Ton histoire peut devenir une saison",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} nouveaux épisodes de 30 secondes, avec la même distribution du début à la fin.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nouveaux épisodes de 30 secondes, avec le même personnage que dans ton film.",
+  "Write my season": "Écrire ma saison",
+  "Free to read. {price} to film all {n}, one payment.": "La lire est gratuit. {price} pour filmer les {n}, en une fois.",
+  "Not now": "Pas maintenant"
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -469,7 +505,19 @@
   "Continues your film": "Continua il tuo film",
   "Start without it": "Inizia senza",
   "From your film": "Dal tuo film",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Questa volta non siamo riusciti a riportare il tuo personaggio. Riprova, o inizia senza il tuo film."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Questa volta non siamo riusciti a riportare il tuo personaggio. Riprova, o inizia senza il tuo film.",
+  "Make it a season": "Fanne una stagione",
+  "{n} new episodes · {price}, one payment": "{n} nuovi episodi · {price}, un solo pagamento",
+  "{n} new episodes with the same character · {price}, one payment": "{n} nuovi episodi con lo stesso personaggio · {price}, un solo pagamento",
+  "Just one story?": "Solo una storia?",
+  "A season of {n} episodes is {price}, one payment.": "Una stagione di {n} episodi costa {price}, un solo pagamento.",
+  "See seasons": "Vedi le stagioni",
+  "Your story can be a season": "La tua storia può diventare una stagione",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} nuovi episodi da 30 secondi, con lo stesso cast dall’inizio alla fine.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nuovi episodi da 30 secondi, con lo stesso personaggio del tuo film.",
+  "Write my season": "Scrivi la mia stagione",
+  "Free to read. {price} to film all {n}, one payment.": "Leggerla è gratis. {price} per girarli tutti e {n}, un solo pagamento.",
+  "Not now": "Non ora"
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -587,7 +635,19 @@
   "Continues your film": "Продолжение твоего фильма",
   "Start without it": "Начать без него",
   "From your film": "Из твоего фильма",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "На этот раз не удалось перенести твоего персонажа. Попробуй ещё раз или начни без своего фильма."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "На этот раз не удалось перенести твоего персонажа. Попробуй ещё раз или начни без своего фильма.",
+  "Make it a season": "Сделать сезон",
+  "{n} new episodes · {price}, one payment": "Новых серий: {n} · {price}, один платёж",
+  "{n} new episodes with the same character · {price}, one payment": "Новых серий с тем же персонажем: {n} · {price}, один платёж",
+  "Just one story?": "Нужна одна история?",
+  "A season of {n} episodes is {price}, one payment.": "Сезон, серий: {n}, стоит {price}, один платёж.",
+  "See seasons": "Посмотреть сезоны",
+  "Your story can be a season": "Из твоей истории получится сезон",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "Новых серий: {n}, по 30 секунд, с одними героями от начала до конца.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "Новых серий: {n}, по 30 секунд, с тем же персонажем, что в твоём фильме.",
+  "Write my season": "Написать мой сезон",
+  "Free to read. {price} to film all {n}, one payment.": "Читать бесплатно. {price} за съёмку всех серий ({n}), один платёж.",
+  "Not now": "Не сейчас"
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -705,7 +765,19 @@
   "Continues your film": "ממשיך את הסרט שלך",
   "Start without it": "להתחיל בלעדיו",
   "From your film": "מהסרט שלך",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "הפעם לא הצלחנו להביא את הדמות שלך. אפשר לנסות שוב, או להתחיל בלי הסרט שלך."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "הפעם לא הצלחנו להביא את הדמות שלך. אפשר לנסות שוב, או להתחיל בלי הסרט שלך.",
+  "Make it a season": "להפוך לעונה",
+  "{n} new episodes · {price}, one payment": "{n} פרקים חדשים · {price}, תשלום אחד",
+  "{n} new episodes with the same character · {price}, one payment": "{n} פרקים חדשים עם אותה דמות · {price}, תשלום אחד",
+  "Just one story?": "רק סיפור אחד?",
+  "A season of {n} episodes is {price}, one payment.": "עונה של {n} פרקים עולה {price}, תשלום אחד.",
+  "See seasons": "לצפייה בעונות",
+  "Your story can be a season": "הסיפור שלך יכול להיות עונה",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} פרקים חדשים של 30 שניות, עם אותן דמויות מההתחלה ועד הסוף.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} פרקים חדשים של 30 שניות, עם אותה דמות מהסרט שלך.",
+  "Write my season": "לכתוב את העונה שלי",
+  "Free to read. {price} to film all {n}, one payment.": "הקריאה בחינם. {price} לצילום כל {n} הפרקים, תשלום אחד.",
+  "Not now": "לא עכשיו"
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -823,7 +895,19 @@
   "Continues your film": "Gaat verder op je film",
   "Start without it": "Zonder je film beginnen",
   "From your film": "Uit je film",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Het lukte dit keer niet om je personage mee te nemen. Probeer het opnieuw, of begin zonder je film."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Het lukte dit keer niet om je personage mee te nemen. Probeer het opnieuw, of begin zonder je film.",
+  "Make it a season": "Maak er een seizoen van",
+  "{n} new episodes · {price}, one payment": "{n} nieuwe afleveringen · {price}, één betaling",
+  "{n} new episodes with the same character · {price}, one payment": "{n} nieuwe afleveringen met hetzelfde personage · {price}, één betaling",
+  "Just one story?": "Maar één verhaal?",
+  "A season of {n} episodes is {price}, one payment.": "Een seizoen van {n} afleveringen kost {price}, één betaling.",
+  "See seasons": "Bekijk seizoenen",
+  "Your story can be a season": "Je verhaal kan een seizoen worden",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "{n} nieuwe afleveringen van 30 seconden, van begin tot eind met dezelfde cast.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "{n} nieuwe afleveringen van 30 seconden, met hetzelfde personage als in je film.",
+  "Write my season": "Schrijf mijn seizoen",
+  "Free to read. {price} to film all {n}, one payment.": "Lezen is gratis. {price} om alle {n} te filmen, één betaling.",
+  "Not now": "Niet nu"
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -941,6 +1025,18 @@
   "Continues your film": "Dalszy ciąg twojego filmu",
   "Start without it": "Zacznij bez niego",
   "From your film": "Z twojego filmu",
-  "We couldn’t bring your character this time. Try again, or start without your film.": "Tym razem nie udało się przenieść twojej postaci. Spróbuj ponownie albo zacznij bez swojego filmu."
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Tym razem nie udało się przenieść twojej postaci. Spróbuj ponownie albo zacznij bez swojego filmu.",
+  "Make it a season": "Zrób z tego sezon",
+  "{n} new episodes · {price}, one payment": "Nowe odcinki: {n} · {price}, jedna płatność",
+  "{n} new episodes with the same character · {price}, one payment": "Nowe odcinki z tą samą postacią: {n} · {price}, jedna płatność",
+  "Just one story?": "Tylko jedna historia?",
+  "A season of {n} episodes is {price}, one payment.": "Sezon (odcinki: {n}) kosztuje {price}, jedna płatność.",
+  "See seasons": "Zobacz sezony",
+  "Your story can be a season": "Twoja historia może być sezonem",
+  "{n} new episodes, 30 seconds each, with one cast from start to end.": "Nowe odcinki: {n}, po 30 sekund, z tą samą obsadą od początku do końca.",
+  "{n} new episodes, 30 seconds each, with the same character as your film.": "Nowe odcinki: {n}, po 30 sekund, z tą samą postacią co w twoim filmie.",
+  "Write my season": "Napisz mój sezon",
+  "Free to read. {price} to film all {n}, one payment.": "Czytanie jest darmowe. {price} za nakręcenie wszystkich ({n}), jedna płatność.",
+  "Not now": "Nie teraz"
  }
 }

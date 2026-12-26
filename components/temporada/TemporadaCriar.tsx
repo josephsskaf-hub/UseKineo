@@ -78,7 +78,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
     if (volta) window.history.replaceState(window.history.state, '', '/create/series')
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
     // Outro navegador, ou o rascunho daqui se perdeu: o servidor ainda tem a última.
-    if (conta && !r?.temporada && !r?.escrevendo) void (async () => {
+    if (conta && !r?.temporada && !r?.escrevendo && !r?.daPorta) void (async () => {
       const vez = acompanhando.current, d = await olhar(null)
       if (vez !== acompanhando.current || !d?.rascunho || (d.estado !== 'writing' && d.estado !== 'ready')) return
       const e2 = lerEscolhas(d.escolhas)
@@ -101,7 +101,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
   useEffect(() => {
     if (!pronto || !(ideia.trim() || temporada)) return
-    const g = guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem }, vista.current)
+    const g = guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem, ...(!temporada && vista.current?.daPorta ? { daPorta: vista.current.daPorta } : {}) }, vista.current)
     setGuardada(g.guardou)
     if (!g.guardou || g.ficou === vista.current) return
     // A outra aba mudou outra parte ao mesmo tempo: esta passa a mostrar as duas mudanças.
@@ -235,7 +235,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(!guardada ? 'This browser can’t save your season. Keep this page open.' : precos[cartas.episodios.length] ? 'Your season is saved here.' : 'Filming opens soon. Your season is saved here.')}</p>
-        {!falta ? <><Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} aoPreco={() => void relerHistorias(null)} vista={{ episodios: cartas.episodios.length, historia: null, piloto }} />{precos[cartas.episodios.length] && <SeSairErrado t={t} />}</>
+        {!falta ? <><Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} aoPreco={() => void relerHistorias(null)} vista={{ episodios: cartas.episodios.length, historia: null, piloto, filme: Boolean((feitaCom ?? e).filme) }} />{precos[cartas.episodios.length] && <SeSairErrado t={t} />}</>
           : precos[cartas.episodios.length] && !trocar && <div className="tp-trocar tp-falta" role="status"><p>{t(fraseDaCompra(falta))}</p><button type="button" onClick={recomecar}>{t('Write another season')}</button></div>}
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>
