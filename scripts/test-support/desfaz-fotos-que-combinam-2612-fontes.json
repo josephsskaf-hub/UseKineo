@@ -1,0 +1,47 @@
+{
+ "file": "lib/cinematic/criticoStill.ts",
+ "beforeSha256": "343335b5525f80ed3afee5b154941558ad940561e73393bd9f4c66f3793f9fa7",
+ "afterSha256": "f04066679e7257697cbcdfa9df83cc40de0c8b3aa18f1c58c2b4f94ed6996e22",
+ "hunks": [
+  {
+   "after": "  /** KINEO-FOTOS-QUE-COMBINAM-2612 — o crítico também diz para que lado a foto está em pé e, com `objeto` (\"tape recorder\"), se ele aparece nela. Ausente = o pedido de sempre, byte a byte. */\n  olhar?: { objeto?: string | null } | null\n",
+   "before": ""
+  },
+  {
+   "after": "// ═══ KINEO-FOTOS-QUE-COMBINAM-2612 — a foto que nasceu deitada ═══\n// No piloto de 26/12 uma foto de cena saiu girada 90 graus, com a mesa na vertical e a cabeça para o lado, e o crítico deu 95: o critério \"girada = artefato\" já estava no pedido (0612), mas o modelo pulou por\n// cima. Vale o que a casa mediu em 09/11: o modelo enxerga certo quando descreve, e erra quando tem de reprovar. Aqui ele responde três perguntas concretas e o CÓDIGO decide. Só reprova quando a cena INTEIRA está\n// de lado: o chão ou a mesa fora do lugar E a cabeça (ou o giro) no mesmo sentido. Alguém deitado numa cama tem a cabeça de lado e o chão embaixo: passa. O defeito é o \"artefato\" de sempre: a refação, a instrução e\n// os tetos são os que já existem, e a foto reprovada sem substituta aprovada não vai ao gerador de vídeo (approvedKling4TrialStills).\nconst PERGUNTA_DO_OLHAR_2612 = (objeto: string | null): string => 'FIRST look at how the still stands, and start the JSON with these fields: \"ground_side\":\"bottom\"|\"left\"|\"right\"|\"top\"|\"unclear\" (along which edge of the picture the floor, the ground or the surface of the tables is; \"unclear\" when none is in view or the camera looks straight down), '\n  + '\"head_from_body\":\"above\"|\"left\"|\"right\"|\"below\"|\"none\" (where the head of the main person is, seen from their own chest; \"none\" without a person), \"turn_needed\":0|90|180 (by how many degrees the WHOLE picture must be turned for the room to stand upright; 0 when only a person is lying down)'\n  + (objeto ? `, \"object_in_view\":true|false (is any ${objeto} visible anywhere in the still, even small, partly hidden or in the background?)` : '') + '.'\nconst objetoDoOlhar2612 = (e: Pick<EntradaCritico, 'olhar'>): string | null => (/^[a-z][a-z -]{1,29}$/.test(e.olhar?.objeto ?? '') ? (e.olhar?.objeto as string) : null)\n/** O que o crítico viu, além do veredito. `objeto` null = não foi perguntado, ou não respondeu. */\nexport type OlharDoCritico2612 = { deitada: boolean; objeto: boolean | null }\nexport function lerOlhar2612(raw: string): OlharDoCritico2612 | null {\n  let j: Record<string, unknown>\n  try { const x = JSON.parse(raw) as unknown; if (!x || typeof x !== 'object' || Array.isArray(x)) return null; j = x as Record<string, unknown> } catch { return null }\n  const lado = (v: unknown) => String(v ?? '').trim().toLowerCase(), chao = lado(j.ground_side), cabeca = lado(j.head_from_body), giro = Number(/\\d+/.exec(lado(j.turn_needed))?.[0] ?? 0)\n  const provas = [/^(?:left|right|top)$/.test(chao), /^(?:left|right|below)$/.test(cabeca), giro === 90 || giro === 180 || giro === 270].filter(Boolean).length\n  return { deitada: chao !== 'bottom' && cabeca !== 'above' && provas >= 2, objeto: typeof j.object_in_view === 'boolean' ? j.object_in_view : /^(?:true|yes)$/.test(lado(j.object_in_view)) ? true : /^(?:false|no)$/.test(lado(j.object_in_view)) ? false : null }\n}\n/** A cena inteira deitada vira FAIL de artefato, diga o modelo o que disser. */\nconst comOlhar2612 = (r: RespostaDoCritico, o: OlharDoCritico2612 | null): RespostaDoCritico => (!o?.deitada ? r : { veredito: 'FAIL', problemas: Array.from(new Set<ProblemaStill>([...(r.veredito === 'FAIL' ? r.problemas : []), 'artefato'])), motivo: [r.veredito === 'FAIL' ? r.motivo : '', 'the whole scene is turned on its side'].filter(Boolean).join('; ').slice(0, 160), nota: Math.min(r.nota, 20) })\n",
+   "before": ""
+  },
+  {
+   "after": "  if (e.olhar) parts.push({ type: 'text', text: PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e)) }) // KINEO-FOTOS-QUE-COMBINAM-2612 — depois das imagens: a pergunta é sobre a última\n",
+   "before": ""
+  },
+  {
+   "after": "  /** KINEO-FOTOS-QUE-COMBINAM-2612 — só quando perguntado. */\n  olhar?: OlharDoCritico2612\n",
+   "before": ""
+  },
+  {
+   "after": "    ...(e.olhar ? [PERGUNTA_DO_OLHAR_2612(objetoDoOlhar2612(e))] : []), // KINEO-FOTOS-QUE-COMBINAM-2612\n",
+   "before": ""
+  },
+  {
+   "after": "      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: (observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120) + (e.olhar ? 40 : 0), response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n",
+   "before": "      body: JSON.stringify(pedidoDaLeitura2612('critico', { model: STILL_CRITIC_MODELO, temperature: 0, max_tokens: observa ? STILL_CRITIC_OBSERVA_MAX_TOKENS : 120, response_format: { type: 'json_object' }, messages }, opts.medir)), // KINEO-CRITICO-OBSERVA-0911 — a observação é mais longa que o veredito; era: max_tokens: 120\n"
+  },
+  {
+   "after": "    const olhar = e.olhar ? lerOlhar2612(data.choices?.[0]?.message?.content ?? '') : null // KINEO-FOTOS-QUE-COMBINAM-2612\n    Object.assign(r, comOlhar2612(r, olhar))\n    return { ...base, veredito: r.veredito, problemas: r.problemas, motivo: r.motivo, nota: r.nota, custoUsd, ms: agora() - t0, ...(olhar ? { olhar } : {}) }\n",
+   "before": "    return { ...base, veredito: r.veredito, problemas: r.problemas, motivo: r.motivo, nota: r.nota, custoUsd, ms: agora() - t0 }\n"
+  },
+  {
+   "after": "  olhar?: OlharDoCritico2612 // KINEO-FOTOS-QUE-COMBINAM-2612 — o que o crítico viu NESTA foto; só quando perguntado\n",
+   "before": ""
+  },
+  {
+   "after": "    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null, ...(v1.olhar ? { olhar: v1.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n",
+   "before": "    r.tentativas.push({ n: 0, origem: 'original', url: e.url, veredito: v1.veredito, problemas: v1.problemas, motivo: v1.motivo, nota: v1.nota, instrucao: null }) // KINEO-JUIZ-REFAZ-2810\n"
+  },
+  {
+   "after": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240), ...(vN.olhar ? { olhar: vN.olhar } : {}) }) // KINEO-JUIZ-REFAZ-2810\n",
+   "before": "      r.tentativas.push({ n, origem: 'regerada', url: urlNova, veredito: vN.veredito, problemas: vN.problemas, motivo: vN.motivo, nota: vN.nota, instrucao: instrucaoN.slice(0, 240) }) // KINEO-JUIZ-REFAZ-2810\n"
+  }
+ ]
+}

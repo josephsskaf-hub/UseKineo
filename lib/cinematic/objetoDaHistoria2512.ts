@@ -207,7 +207,23 @@ const inteiroNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => { con
 /** "Macro shot of the gears. No watch in frame.": a cena diz que o objeto não está. Vale para a cena toda: na dúvida, o filme de hoje. */
 const negado = (texto: string, o: ObjetoDaHistoria2512): boolean => citacoes(texto, o).some((c) => AUSENTE_ANTES.test(c.antes) || AUSENTE_DEPOIS.test(c.depois))
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !negado(texto, o) && !o.fora.some((p) => limpa(texto).includes(p))
-const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${o.nome} in frame.` : ''}`
+const umSoNoQuadro = (o: ObjetoDaHistoria2512): string => (o.um ? ` Never more than one ${o.nome} in frame.` : '')
+const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${umSoNoQuadro(o)}`
+/** KINEO-FOTOS-QUE-COMBINAM-2612 — a mesma ficha quando a folha do objeto vai junto: ela diz qual imagem é ele, e a imagem manda na marca, na forma, nas peças e nas cores. */
+const fichaComFolha2612 = (o: ObjetoDaHistoria2512, ref: number): string => ` ${MARCA} wherever the ${o.nome} is seen it is the one in <IMAGE_REF_${ref}>, ${o.visual}. Same make, shape, parts, colours and materials as that image in every shot; only its place in the frame, its size and the light change.${umSoNoQuadro(o)}`
+/** As imagens de referência que o gerador de vídeo aceita num pedido. */
+const IMAGENS_DO_MOTOR = 10
+/** O pedido de um bloco com a folha do objeto: a imagem entra depois das pessoas (e antes das fotos das cenas, que vêm depois daqui), e a ficha passa a apontar para ela. Bloco sem pessoa de referência, sem a
+ *  ficha do objeto, sem endereço https ou sem espaço = o mesmo pedido, letra por letra. */
+export function comFolhaDoObjeto2612(input: Record<string, unknown>, o: ObjetoDaHistoria2512 | null | undefined, folha: string | null | undefined, teto = 20_000): Record<string, unknown> {
+  const ja = Array.isArray(input.image_urls) ? (input.image_urls as unknown[]) : [], prompt = input.prompt, url = String(folha ?? '').trim()
+  if (!o || !ja.length || ja.length >= IMAGENS_DO_MOTOR || ja.includes(url) || !/^https:\/\/\S+$/.test(url) || typeof prompt !== 'string') return input
+  const ficha = fichaDoPedido(o), nova = fichaComFolha2612(o, ja.length)
+  if (!prompt.includes(ficha) || prompt.length - ficha.length + nova.length > teto) return input
+  return { ...input, prompt: prompt.replace(ficha, () => nova), image_urls: [...ja, url] }
+}
+/** A cena mostra o objeto, pela régua da ficha (a mesma de quem escreve a frase na foto e no pedido). */
+export const objetoNaCena2612 = (texto: string, o: ObjetoDaHistoria2512 | null | undefined): boolean => !!o && typeof texto === 'string' && estaNaCena(texto, o)
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
   if (!o || typeof pedido !== 'string') return pedido
@@ -218,7 +234,10 @@ export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | u
   return pedido.length + ficha.length > teto ? pedido : pedido.slice(0, i) + ficha + cenas
 }
 /** O pedido sem a ficha, para as conferências que leem o plano. Sai só a linha que nós escrevemos: um "KEY OBJECT:" do texto da pessoa fica. */
-export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => (o ? pedido.replace(fichaDoPedido(o), () => '') : pedido)
+export const semObjeto2512 = (inteiro: string, o: ObjetoDaHistoria2512 | null | undefined): string => {
+  const pedido = o ? Array.from({ length: IMAGENS_DO_MOTOR }, (_, n) => fichaComFolha2612(o, n)).reduce((p, f) => p.replace(f, () => ''), inteiro) : inteiro // KINEO-FOTOS-QUE-COMBINAM-2612 — a ficha que aponta para a folha sai também
+  return (o ? pedido.replace(fichaDoPedido(o), () => '') : pedido)
+}
 /** O começo do pedido da folha do rosto (promptDaFolha, lib/cinematic/folhaDePersonagem.ts): ela mostra a pessoa, e o objeto na mão dela iria parar em toda cena. */
 const FOLHA = 'Character reference sheet, exactly one character'
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. A cena que cita só uma peça ("tiny gears") ou outro nome dele não ganha ordem de presença nem de quantidade. */

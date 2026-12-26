@@ -1,6 +1,6 @@
 // KINEO-SONDA-DA-FOLHA-2511 — a sonda da folha (lib/cinematic/sondaDaFolha2511.ts): só a lista exata da casa, uma por vez, sem repetir o mesmo pedido.
 //   POST { nome, tipo, genero?, canonica, look_phrase, filme_fotorreal, sem_nome, seed } → { prompt, url, descricao, especie, leitura, veredito, custo_usd, erro }
-//   POST { modo: 'ler', url, nome, tipo, canonica, filme_fotorreal } → { url, descricao, especie, leitura, veredito, custo_usd, erro }   [volta 3: só ler, ≈ US$ 0,0006]
+//   POST { modo: 'ler', url, nome, tipo, canonica, filme_fotorreal, aparencia? } → { url, descricao, especie, leitura, veredito, custo_usd, erro }   [volta 3: só ler, ≈ US$ 0,0006]
 // Não grava no banco, não cobra crédito, não gera filme. A folha vai ao nosso bucket (a URL da fal expira); o modo "só ler" só aceita URL do nosso bucket.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const corpo = await req.json().catch(() => null)
   if (!user) return NextResponse.json({ erro: 'nao_e_da_casa' }, { status: 403 })
-  const ler = (descricao: string, url: string) => lerAFolha(descricao, url, { forma: formaNaSonda() }) // a sonda pergunta a forma; o filme não
+  const ler = (descricao: string, url: string, aparencia = false /* KINEO-FOTOS-QUE-COMBINAM-2612 */) => aparencia ? lerAFolha(descricao, url, { forma: formaNaSonda(), aparencia: true }) : lerAFolha(descricao, url, { forma: formaNaSonda() }) // a sonda pergunta a forma; o filme não
   if (corpo && typeof corpo === 'object' && (corpo as { modo?: unknown }).modo === 'ler') {
     const leitura = lerPedidoDeLeitura(corpo, process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
     if (!leitura) return NextResponse.json({ erro: 'pedido_invalido' }, { status: 400 })

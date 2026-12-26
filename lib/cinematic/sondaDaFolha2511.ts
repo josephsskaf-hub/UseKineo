@@ -21,7 +21,7 @@ const URL_MAX = 600
 const CANONICA_MAX = 1200, NOME_MAX = 80, LOOK_MAX = 400
 
 export type PedidoDaSonda = { nome: string; tipo: FichaDePersonagem['tipo']; genero: FichaDePersonagem['genero']; canonica: string; lookPhrase: string; filmeFotorreal: boolean; semNome: boolean; seed: number }
-export type PedidoDeLeitura = { url: string; nome: string; tipo: FichaDePersonagem['tipo']; canonica: string; filmeFotorreal: boolean }
+export type PedidoDeLeitura = { url: string; nome: string; tipo: FichaDePersonagem['tipo']; canonica: string; filmeFotorreal: boolean; aparencia?: true /* KINEO-FOTOS-QUE-COMBINAM-2612 — mede também o cabelo e a idade, como o filme em blocos */ }
 export type EstadoDaSonda = { ocupada: boolean; feitas: Set<string>; chamadas: number; leituras: number }
 export type AdmissaoDaSonda = 'ok' | 'nao_e_da_casa' | 'ocupada' | 'repetida' | 'teto'
 export type ResultadoDaSonda = {
@@ -51,10 +51,10 @@ export function lerPedidoDeLeitura(body: unknown, baseDoBucket: string): PedidoD
   const prefixo = `${base}/storage/v1/object/public/broll/`
   if (!/^https:\/\/[^/]+$/.test(base) || !url || !url.startsWith(prefixo) || /\.\.|[\s?#]/.test(url.slice(prefixo.length)) || url.length === prefixo.length) return null
   if (!nome || !canonica || !tipo || typeof b.filme_fotorreal !== 'boolean') return null
-  return { url, nome, tipo, canonica, filmeFotorreal: b.filme_fotorreal }
+  return { url, nome, tipo, canonica, filmeFotorreal: b.filme_fotorreal, ...(b.aparencia === true ? { aparencia: true as const } : {}) }
 }
 export const chaveDaSonda = (p: PedidoDaSonda) => JSON.stringify([p.nome, p.tipo, p.genero, p.canonica, p.lookPhrase, p.semNome, p.seed])
-export const chaveDaLeitura = (p: PedidoDeLeitura) => JSON.stringify(['ler', p.url, p.nome, p.tipo, p.canonica, p.filmeFotorreal])
+export const chaveDaLeitura = (p: PedidoDeLeitura) => JSON.stringify(['ler', p.url, p.nome, p.tipo, p.canonica, p.filmeFotorreal, ...(p.aparencia ? ['aparencia'] : [])])
 export const novoEstadoDaSonda = (): EstadoDaSonda => ({ ocupada: false, feitas: new Set(), chamadas: 0, leituras: 0 })
 /** A trava, antes de qualquer chamada paga. 'ok' reserva a vez (ocupada, chamada contada, pedido marcado); o chamador libera com liberarSonda. */
 export function admitirSonda(estado: EstadoDaSonda, email: string | null | undefined, chave: string, tipo: 'folha' | 'ler' = 'folha'): AdmissaoDaSonda {
@@ -91,10 +91,10 @@ export async function rodarSondaDaFolha(p: PedidoDaSonda, deps: {
 
 export type ResultadoDaLeitura = Omit<ResultadoDaSonda, 'prompt'>
 /** O modo "só ler": UMA leitura do conferente (com a pergunta de forma da sonda) sobre a folha que já está no bucket. Nenhuma imagem gerada. */
-export async function rodarLeituraDaSonda(p: PedidoDeLeitura, deps: { ler: (descricao: string, url: string) => Promise<ChamadaDaFolha> }): Promise<ResultadoDaLeitura> {
+export async function rodarLeituraDaSonda(p: PedidoDeLeitura, deps: { ler: (descricao: string, url: string, aparencia?: boolean) => Promise<ChamadaDaFolha> }): Promise<ResultadoDaLeitura> {
   const ficha = { nome: p.nome, canonica: p.canonica }
   const modoForma = formaNaSonda(), descricao = descricaoParaOJuiz(ficha), especie = especieDaDescricao(descricao, modoForma)
-  const r = await deps.ler(descricao, p.url)
+  const r = await (p.aparencia ? deps.ler(descricao, p.url, true) : deps.ler(descricao, p.url))
   const custo = Math.round(r.custoUsd * 1e6) / 1e6
   if (!r.leitura) return { url: p.url, descricao, especie, leitura: null, veredito: null, custo_usd: custo, erro: r.erro ?? 'sem_leitura' }
   return { url: p.url, descricao, especie, leitura: r.leitura, veredito: decidirDaFolha(r.leitura, p.filmeFotorreal, descricao, modoForma, p.tipo), custo_usd: custo, erro: null }
