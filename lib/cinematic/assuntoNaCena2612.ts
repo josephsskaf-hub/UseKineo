@@ -1,6 +1,8 @@
 // KINEO-ASSUNTO-NA-CENA-2612 — "5 strange animals": a cena do segundo bicho perdia a ficha do primeiro (o juiz viu que não era dela) e ganhava no lugar o assunto do pedido, que era o primeiro bicho:
 // "Main subject clearly visible in frame: a hoatzin bird standing in a swamp. A pangolin rolls into a ball." A conferência do fim (elencoDaIdeia2612) não pegava, porque procurava "standing" nas cenas.
 // A regra: se outra cena já mostra o assunto e esta já mostra outra coisa concreta, a frase não entra aqui. Se nenhuma cena mostra o assunto, ela entra como sempre: é o que garante o assunto no filme.
+import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
+
 export type ModoAssuntoNaCena2612 = 'off' | 'public'
 export const ASSUNTO_NA_CENA_2612: ModoAssuntoNaCena2612 = 'public'
 
@@ -26,9 +28,21 @@ const soAAcao = (plano: string): string => limpa(plano).replace(/Main subject cl
 /** Outra cena já mostra o assunto, e esta já mostra outra coisa concreta: a frase do assunto não cabe aqui. */
 export const temCenaPropria2612 = (planos: readonly string[], i: number, frase: string, modo: ModoAssuntoNaCena2612 = ASSUNTO_NA_CENA_2612): boolean => { const nomes = nomesDoAssunto2612(frase), cita = (p: string) => nomes.some((n) => tem(soAAcao(p), n)); return modo === 'public' && nomes.length > 0 && !cita(planos[i] ?? '') && planos.some((p, j) => j !== i && cita(p)) && mostraOutraCoisa2612(planos[i] ?? '', frase) }
 
-/** Um nome com artigo que não é o assunto, nem câmera, nem luz, nem parte do corpo: "an axolotl rests on the lake bed". "It spreads its wings" não mostra outra coisa. */
+const DE_CAMERA = /^(?:close-?up|closeup|wide|medium|macro|tracking|low-angle|high-angle|overhead|aerial|slow|push-in|pull-back|pan|tilt|zoom|handheld|static|establishing|extreme|full|over-the-shoulder|photoreal|photorealistic|animated|anime|opening|final|shot|film|main|period|setting|place)$/iu
+const NAO_E_SUJEITO = /^(?:it|its|he|his|she|her|hers|they|their|them|this|that|these|those|we|you|i|there|here|then|now|and|but|or|so|as|while|when|where|in|on|at|of|with|from|to|into|over|under|near|by|for|through|across|behind|inside|outside|against|between|around|up|down|no|not|only|all|both|each|every|one|two|three|still|again|the|an?|\p{L}+ly|\p{L}{2,}ing)$/iu
+/** O sujeito dito sem artigo no começo da frase: "Pangolins curl…", "Nina walks…", "Wild horses run…". Pronome sozinho ("It opens…") não conta. */
+const sujeitoSemArtigo = (frase: string, doAssunto: ReadonlySet<string>): boolean => {
+  if (/^\W*(?:his|her|their|its)\s/iu.test(frase)) return ehPalavraDeGente2612(frase.split(/\s+/).slice(1, 3).join(' ').replace(/\s\p{L}+s$/u, '')) // "Her brother waves" é outra pessoa; "Its red eyes blink", não
+  const ws = frase.replace(/^[^.]*?\b(?:close-?up|shot|view)\s+of\s+/iu, '').replace(/^[^\p{L}]+/u, '').split(/\s+/).map((w) => w.replace(/[^\p{L}-]/gu, '')).filter(Boolean); let i = 0
+  while (i < ws.length - 1 && QUALIDADE.test(ws[i]) && !DE_CAMERA.test(ws[i])) i++ // "Wild horses": a qualidade passa, o nome fica
+  const n = ws[i] ?? ''
+  return n.length >= 2 && ws.length > 1 && !NAO_E_SUJEITO.test(ws[0]) && !NAO_E_SUJEITO.test(n) && !DE_CAMERA.test(n) && !NAO_E_COISA.test(n) && ![...doAssunto].some((w) => tem(n, w))
+}
+
+/** Outra coisa concreta que não é o assunto, nem câmera, nem luz, nem parte do corpo: "an axolotl rests on the lake bed", "Pangolins curl up". "It spreads its wings" não mostra outra coisa. */
 export function mostraOutraCoisa2612(plano: string, frase: string): boolean {
   const acao = soAAcao(plano), doAssunto = new Set((frase.toLowerCase().match(/[\p{L}-]{3,}/gu) ?? []))
+  if (acao.split(/(?<=[.!?])\s+/u).some((f) => sujeitoSemArtigo(f, doAssunto))) return true
   return [...acao.matchAll(/(?<![\p{L}])(?:an?|the|two|three|several|some)\s+(?=((?:[\p{L}-]+(?:\s+|(?=[.,;:!?]|$))){1,4}))/giu)].some((m) => {
     const ws = m[1].trim().toLowerCase().split(/\s+/), corte = ws.findIndex((w, i) => i > 0 && /^(?:in|on|at|of|with|and|over|under|near|from|to|into|by|as|is|are|its|his|her|the|an?|\p{L}{3,}s|\p{L}+ing)$/iu.test(w)), np = corte > 0 ? ws.slice(0, corte) : ws, n = np[np.length - 1]
     return n.length >= 3 && !np.some((w) => NAO_E_COISA.test(w)) && !QUALIDADE.test(n) && !doAssunto.has(n)
