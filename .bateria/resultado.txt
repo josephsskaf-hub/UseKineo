@@ -1,0 +1,13 @@
+execucao 51984097274
+== test-credito-conversao-banco-2612.mjs
+VERDE
+acusada: o segundo aviso converte de novo → Expected values to be strictly equal: true !== false 
+acusada: o registro diz um saldo que já não era → Expected values to be strictly deep-equal: + actual - expected [ true, 172, false, + 100 - 172 ] 
+acusada: a conversão usa o saldo lido, e não o da linha → Expected values to be strictly deep-equal: + actual - expected [ true, 172, false, + 100 - 172 ] 
+acusada: o estorno não espera a compra → Expected values to be strictly equal: 147 !== 172 
+acusada: o débito que a compra esperou conta como de depois → Expected values to be strictly equal: 147 !== 172 
+acusada: a migração trava a conta antes da cobrança → Expected values to be strictly deep-equal: + actual - expected [ undefined, + 'deadlock detected' - undefined ] 
+acusada: o desfazer confere antes de travar → The input did not match the regular expression /accounts on the per-second rule/. Input: 'undefined' 
+acusada: qualquer pessoa troca a regra → Missing expected rejection: anon: select public.set_credit_rule_2612('00000000-0000-4000-8000-00000000000a', 'segundo')
+acusada: a função procura tabela em qualquer lugar → Expected values to be strictly deep-equal: + actual - expected [ true, + null, - [ - 'search_path=public, pg_temp' - ], true ] 
+ok: a troca de regra no banco, 10 conferências, 9/9 contraprovas
