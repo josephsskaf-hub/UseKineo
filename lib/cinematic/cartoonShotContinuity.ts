@@ -3,6 +3,7 @@ import { FRASE_DO_FINAL } from '../kling4PlanoFinal'
 import { KLING4_ORCAMENTO_DA_CAMADA, PLANOS_DO_FILME_GRATIS } from './cenaKling4'
 import { scriptVisualMarkers } from '../scriptParser'
 import { correctActionInPlace, scenePlace } from './scenePlace'
+import { enquadramentoCabe2612 } from './enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 import { independentBeats, unconfirmedClaim, visualClaims } from './shotFidelity'
 import { sameVisualSequence } from './shotBeat'
 
@@ -430,8 +431,9 @@ export function catalogGesture(visual: string, speech: string, lead: { name?: st
   const role = designRole(lead.sheet)
   // promptDaCenaKling4 drops the optional axis for a long catalog card.
   const camera = axis + '. '
-  const omit = Array.from(visual + camera).length > KLING4_ORCAMENTO_DA_CAMADA &&
-    visual.startsWith('3D animated film. Lead character: ')
+  // KINEO-ENQUADRAMENTO-CABE-2612: it also drops an axis that does not fit the action.
+  const omit = visual.startsWith('3D animated film. Lead character: ') &&
+    (Array.from(visual + camera).length > KLING4_ORCAMENTO_DA_CAMADA || !enquadramentoCabe2612(axis, visual.slice('3D animated film. '.length)))
   const header = '3D animated film. ' + (omit ? '' : camera) + 'Lead character: ' + lead.sheet + '. '
   if (!role || !visual.startsWith(header)) return
   const before = visual.slice(header.length).split(/\. (?:Story continuity in every scene: |9:16 vertical framing, gentle child-friendly scene, )|, no readable text, /,1)[0]

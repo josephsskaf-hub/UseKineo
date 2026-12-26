@@ -27,11 +27,13 @@ import {
   kling25WordsFit,
   kling25SceneWordStarts,
   kling25ApplyShotAxis,
+  kling25ShotAxis, // KINEO-ENQUADRAMENTO-CABE-2612
   kling25StripShotAxis,
   KLING25_SHORT_FIT_SLACK_SECONDS,
   kling25FootageNeeded, // [TRAVA 8.2] VEO-MODO-IA-2026-09-29
   KLING25_PLAN_WPS, // [TRAVA 8.2] VEO-MODO-IA-2026-09-29
 } from './klingShots'
+import { enquadramentoCabe2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 
 /** Os únicos valores que o schema da fal do Veo 3.1 Fast aceita (t2v e i2v). Ordem crescente. */
 export const VEO_SHOT_STEPS: ReadonlyArray<number> = [4, 6, 8]
@@ -255,7 +257,11 @@ export const VEO_PROMPT_MAX_CHARS = 2500
 
 /** Eixo de variedade prefixado ao prompt do plano `index` (a rotação de 12 eixos do Kling; vizinhos nunca repetem). */
 export function veoApplyShotAxis(prompt: string, index: number): string {
-  return kling25ApplyShotAxis(prompt, index, VEO_PROMPT_MAX_CHARS)
+  // KINEO-ENQUADRAMENTO-CABE-2612 — acima do teto, o corte é o de sempre e o enquadramento que não cabe sai depois dele
+  const cabe = enquadramentoCabe2612(kling25ShotAxis(index), prompt)
+  if (!cabe && prompt.length <= VEO_PROMPT_MAX_CHARS) return prompt
+  const pronto = kling25ApplyShotAxis(prompt, index, VEO_PROMPT_MAX_CHARS)
+  return cabe ? pronto : kling25StripShotAxis(pronto)
 }
 
 /** O inverso exato para quem LÊ o prompt (juiz de coerência): o prompt sem o eixo. */

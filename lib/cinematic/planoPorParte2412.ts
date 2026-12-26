@@ -8,6 +8,7 @@
 //      e a segunda parte era dita sobre a imagem da primeira.
 // Aqui, só código, sem chamada nova: (1) a descrição que é a imagem de OUTRA parte volta para a imagem escrita na parte da cena; (2) a cena que
 // juntou partes leva um plano por parte. Cortes entre blocos, segundos, voz, stills e preço não mudam. Sem prova (falas que não batem) = como antes.
+import { semFecho2612 } from '@/lib/cinematic/enquadramento2612' // KINEO-ENQUADRAMENTO-CABE-2612
 export type ModoPlanoPorParte2412 = 'off' | 'internal' | 'public'
 /** Nasce ligado para todas as contas. 'off' = o filme de antes, byte a byte. */
 export const PLANO_POR_PARTE_2412: ModoPlanoPorParte2412 = 'public'
@@ -89,7 +90,7 @@ export function planosDasPartes2412(e: {
   const pronto = limpa(e.planoPronto)
   const onde = pronto.indexOf(visual)
   if (onde < 0 || pronto.indexOf(visual, onde + 1) >= 0) return null
-  const planos = e.grupo.map((k) => {
+  const planos = e.grupo.map((k, n) => {
     const fala = limpa(e.partes[k].voiceover)
     const marca = limpa(e.partes[k].pexelsQuery)
     // marca escrita como plano = o plano do autor; termo de busca = só o entorno do que a fala diz; pergunta ou sem marca = a imagem da cena
@@ -97,7 +98,8 @@ export function planosDasPartes2412(e: {
       : /[?？]\s*["”’']?$/u.test(fala) ? visual
       : `Depict this exact action and setting: ${fala}${marca ? ` Surroundings: ${marca}` : ''}`
     const imagem = (bruto === visual || !e.limpar ? bruto : limpa(e.limpar(bruto))).replace(/[.\s]+$/u, '')
-    return { prompt: pronto.slice(0, onde) + imagem + (/[.]$/.test(visual) ? '.' : '') + pronto.slice(onde + visual.length), voiceover: fala }
+    const antes = pronto.slice(0, onde)
+    return { prompt: (n < e.grupo.length - 1 ? semFecho2612(antes) : antes) + imagem + (/[.]$/.test(visual) ? '.' : '') + pronto.slice(onde + visual.length), voiceover: fala }
   })
   return planos.some((p) => !p.prompt.trim()) || new Set(planos.map((p) => p.prompt)).size < 2 ? null : planos
 }
