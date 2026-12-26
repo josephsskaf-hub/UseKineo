@@ -1,0 +1,19 @@
+execucao 51984088337 · tipos success · montagem success
+
+## RESUMO
+total 292 · verdes 291 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-segunda-leitura-da-gente-1911.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
