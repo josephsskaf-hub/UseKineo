@@ -11,24 +11,24 @@ import './film-note-cards.css'
 
 const noteTime = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+// KINEO-ADMIN-NOTA-GEMINI-2612: a nota que vale é a do Gemini; o avaliador automático saiu da tela.
 const reviewers = [
   ['gemini', 'Gemini'],
-  ['auto', 'Automática · não validada'],
 ] as const
 
 function waitingLabel(ms: number | null) {
-  if (ms === null) return 'Aguardando · sem horário'
+  if (ms === null) return 'Entrega sem horário'
   const minutes = Math.floor(ms / 60_000)
-  if (minutes < 1) return 'Aguardando há menos de 1 min'
-  if (ms < FILM_NOTE_HOUR_MS) return `Aguardando há ${minutes} min`
+  if (minutes < 1) return 'Entregue há menos de 1 min'
+  if (ms < FILM_NOTE_HOUR_MS) return `Entregue há ${minutes} min`
   const hours = Math.floor(ms / FILM_NOTE_HOUR_MS)
   const remMinutes = Math.floor((ms % FILM_NOTE_HOUR_MS) / 60_000)
-  return remMinutes > 0 ? `Aguardando há ${hours} h ${remMinutes} min` : `Aguardando há ${hours} h`
+  return remMinutes > 0 ? `Entregue há ${hours} h ${remMinutes} min` : `Entregue há ${hours} h`
 }
 
 export default function FilmNoteCards({ notes, deliveredAt, now }: { notes?: FilmNotes; deliveredAt: string | null; now: number }) {
   if (!notes) return <span className="an-missing">Notas indisponíveis</span>
-  const { waitingMs, overdue60m, divergent } = filmWaitingSignals(notes, deliveredAt, now)
+  const { waitingMs, overdue60m } = filmWaitingSignals(notes, deliveredAt, now)
   return (
     <span className="an-wrap" data-nota-atrasada={overdue60m || undefined}>
       <span className="an-cards">
@@ -37,9 +37,8 @@ export default function FilmNoteCards({ notes, deliveredAt, now }: { notes?: Fil
           return (
             <span className="an-score" key={key} data-reviewer={key}>
               <span>{title}</span>
-              <strong>{note ? number.format(note.score) : key === 'auto' && notes.autoUnavailable ? 'Indisponível' : 'Aguardando'}</strong>
-              <small>{note ? note.at ? <time dateTime={note.at}>{noteTime.format(new Date(note.at))} BRT</time> : 'Hora sem registro' : key === 'auto' && notes.autoUnavailable ? 'Falha na leitura' : waitingLabel(waitingMs)}</small>
-              {key === 'gemini' && divergent && <small className="an-warning">Diferença ≥ 3 da automática</small>}
+              <strong>{note ? number.format(note.score) : 'Sem nota ainda'}</strong>
+              <small>{note ? note.at ? <time dateTime={note.at}>{noteTime.format(new Date(note.at))} BRT</time> : 'Hora sem registro' : waitingLabel(waitingMs)}</small>
             </span>
           )
         })}
