@@ -41,9 +41,9 @@ function lerFim(roteiro: string, ouvido: string): { achadas: number; de: number;
     }
     return -1
   }
-  const lugar = a.map((w, k) => onde(w, a[k - 1])), n = a.length - 1
-  // a última palavra ouvida ANTES da penúltima é de outra frase: a do fim não veio
-  return { achadas: lugar.filter((k) => k >= 0).length, de: a.length, ultima: lugar[n] >= 0 && !(n > 0 && lugar[n - 1] > lugar[n]) }
+  const lugar = a.map((w, k) => onde(w, a[k - 1])), n = a.length - 1, numeros = a.filter((w, k) => lugar[k] < 0 && /\p{N}/u.test(w)).length // número que a voz lê por extenso numa língua sem tabela: não conta contra
+  // a última palavra ouvida ANTES da penúltima é de outra frase: a do fim não veio. E uma palavra parecida, sozinha, não prova: das três, duas têm de estar lá
+  return { achadas: lugar.filter((k) => k >= 0).length, de: a.length, ultima: lugar[n] >= 0 && !(n > 0 && lugar[n - 1] > lugar[n]) && lugar.filter((k) => k >= 0).length * 2 > n - numeros }
 }
 
 /** A voz chegou ao fim do roteiro? Falta = a última palavra não foi ouvida. Sem transcrição, em outra escrita ou texto curto demais: não prova nada, e nada acontece. */
