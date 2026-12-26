@@ -859,7 +859,7 @@ export async function maybeActivateReverseTrial(args: {
       if (dbDescartavel) {
         const { data: marcadas, error: marcaDescErr } = await dbDescartavel
           .from('profiles')
-          .update({ trial_status: 'blocked', ...marcaDaRegra })
+          .update({ trial_status: 'blocked' })
           .eq('id', args.userId)
           .is('trial_status', null)
           .select('id')
@@ -867,6 +867,8 @@ export async function maybeActivateReverseTrial(args: {
           console.warn(`[reverse-trial] could not mark disposable profile user=${args.userId.slice(0, 8)}:`, marcaDescErr.message)
         }
         const marked = !marcaDescErr && Array.isArray(marcadas) && marcadas.length > 0
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — este caminho ainda não leu se a conta já comprou: a marca só entra em conta grátis. Quem comprou fica com a regra da compra.
+        if (marked && regraDoCredito === 'segundo') await dbDescartavel.from('profiles').update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')
         if (marked || marcaDescErr) {
           await writeServerEvent({
             name: 'trial_blocked_disposable_email',

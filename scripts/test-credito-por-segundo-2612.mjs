@@ -328,6 +328,8 @@ parte('gratis', async ({ load }) => {
     const cego = mundoGratis(quando, nova({ trial_status: 'on_request', credit_rule: regra }), { falhas: 1 }); assert.deepEqual([(await cego.L(TESTE).claimOnRequestTrial(U)).reason, cego.db.tabelas.profiles[0].video_credits], ['read_error', 0])
     // quem não ganha filme grátis também nasce marcado, para a tela dizer o preço certo
     for (const [email, pais, status] of [['a@mailinator.com', 'US', 'blocked'], ['a@example.org', 'NG', 'region_paid_only']]) { const s = mundoGratis(quando, nova()); await s.L(TESTE).maybeActivateReverseTrial({ userId: U, email, userCreatedAt: iso, country: pais }); assert.deepEqual([s.db.tabelas.profiles[0].trial_status, s.db.tabelas.profiles[0].credit_rule], [status, regra], status) }
+    // quem comprou sem conta, numa sessão aberta antes da virada, e só entra depois dela, fica com a regra da compra
+    for (const email of ['a@mailinator.com', 'a@example.org']) { const s = mundoGratis(quando, { ...nova(), plan: 'starter', has_paid: true, is_pro: true, video_credits: 40 }); await s.L(TESTE).maybeActivateReverseTrial({ userId: U, email, userCreatedAt: iso, country: 'US' }); assert.deepEqual([s.db.tabelas.profiles[0].credit_rule, s.db.tabelas.profiles[0].video_credits], [undefined, 40], email) }
     // o filme grátis da semana completa até o preço dele, sem acumular
     const antiga = nova({ trial_status: 'expired', credit_rule: regra, video_credits: 3, created_at: new Date(criada - 40 * 86_400_000).toISOString() })
     const s = mundoGratis(quando, antiga); s.db.tabelas.events.push({ id: 'e0', user_id: U, name: 'free_weekly_film_granted', created_at: new Date(quando - 9 * 86_400_000).toISOString(), metadata: { country: 'US' } })
@@ -344,7 +346,8 @@ parte('gratis', async ({ load }) => {
   ['a conta nova nasce sem a marca', TESTE, '          ...marcaDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612 — na MESMA escrita do crédito\n', ''],
   ['a conta nova recebe 10', OFERTA, "return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY", 'return TRIAL_GRANT_CREDITS_COPY'],
   ['a regra da conta sai da hora do login', TESTE, 'regraDeQuemChega(createdAt)', 'regraDeQuemChega(Date.now())'],
-  ['a conta barrada nasce sem a marca', TESTE, "          .from('profiles')\n          .update({ trial_status: 'blocked', ...marcaDaRegra })", "          .from('profiles')\n          .update({ trial_status: 'blocked' })"],
+  ['a conta barrada nasce sem a marca', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update({}).eq('id', args.userId).eq('plan', 'free')"],
+  ['o primeiro acesso troca a regra de quem já comprou', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update(marcaDaRegra).eq('id', args.userId)"],
   ['a conta de país pago nasce sem a marca', TESTE, '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS, ...marcaDaRegra }', '{ trial_status: REGION_PAID_ONLY_TRIAL_STATUS }'],
   ['o pedido do filme ignora a regra da conta', TESTE, 'const creditoInicial = creditosDaContaNova(regraDoCredito)\n    for', "const creditoInicial = creditosDaContaNova('filme')\n    for"],
   ['o filme da semana completa pela tabela de hoje', SEMANA, 'freeWeeklyTopUp(balance, regra)', 'freeWeeklyTopUp(balance)'],
