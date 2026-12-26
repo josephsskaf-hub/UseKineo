@@ -27,6 +27,8 @@ const limpa = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const norm = (s: string) => limpa(s).toLowerCase()
 /** O que a pessoa escreveu sobre o personagem é dela: nunca se troca. */
 const escritaPelaPessoa = (f: Pick<FichaDePersonagem, 'canonica' | 'origem'>): boolean => f.origem === 'autor' || /exactly as the author wrote|as the request describes:/i.test(f.canonica)
+/** Dois personagens com o mesmo nome (o Alex jovem e o velho): não dá para saber de qual é a prova, e nenhum dos dois é tocado. */
+const unico = (lista: ReadonlyArray<Pick<FichaDePersonagem, 'nome'>>, nome: string): boolean => lista.filter((x) => norm(x.nome) === norm(nome)).length === 1
 
 /** De quem é a ficha que o juiz provou errada: o personagem do elenco que está no plano apontado e que a citação do juiz mostra. */
 export function fichasReprovadas2612<T extends Pick<FichaDePersonagem, 'nome' | 'canonica' | 'origem'>>(v: JuizPlanoVeredito | null, prompts: readonly string[], elenco: readonly T[]): T[] {
@@ -34,7 +36,7 @@ export function fichasReprovadas2612<T extends Pick<FichaDePersonagem, 'nome' | 
   const planos = planosComFichaVerificada(v)
   return elenco.filter((f) => {
     const nome = norm(f.nome), corpo = norm(f.canonica)
-    if (!nome || corpo.length < 8 || escritaPelaPessoa(f)) return false
+    if (!nome || corpo.length < 8 || escritaPelaPessoa(f) || !unico(elenco, f.nome)) return false
     return planos.some((n) => {
       const p = norm(prompts[n - 1] ?? '')
       if (!p.includes(corpo)) return false
@@ -99,6 +101,14 @@ export function fichaCorrigida2612(f: Pick<FichaDePersonagem, 'nome' | 'canonica
 }
 
 export type CorrecaoDaFicha2612 = { nome: string; de: string; para: string; tipo: FichaDePersonagem['tipo'] }
+
+const DELA = /\b(?:(?:police|business|noble|chair|sales|horse|crafts)?wom[ae]n|(?:school)?girls?|lad(?:y|ies)|(?:grand)?mother|(?:grand)?daughter|sister|aunt|niece|wife|widow|bride|queen|princess|nun|female|she|her)\b/i
+const DELE = /\b(?:(?:police|fisher|business|crafts|work|noble|chair|sales|fire|post|watch|gentle|horse|clergy|states|woods|sea|handy)?m[ae]n|(?:school|cow)?boys?|(?:grand)?father|(?:grand)?son|brother|uncle|nephew|husband|widower|groom|king|prince|monk|male|he|his)\b/i
+/** O sexo guardado ao lado da ficha: a folha do rosto diz "this male character" e o pronome da cena é lido por ele. A ficha nova diz = vale o dela; não diz ("a schoolchild") = o de antes; bicho e boneco = nenhum. */
+const generoNovo = (quem: string, tipo: FichaDePersonagem['tipo'], antes: FichaDePersonagem['genero']): FichaDePersonagem['genero'] => tipo !== 'humano' ? null : DELA.test(quem) === DELE.test(quem) ? antes : DELA.test(quem) ? 'woman' : 'man'
+/** Quem é, o tipo e o sexo mudam juntos. */
+const comCorrecao = <T extends FichaDePersonagem>(f: T, c: CorrecaoDaFicha2612): T => ({ ...f, canonica: c.para, tipo: c.tipo, genero: generoNovo(cabecaDaFicha2612(c.para, c.nome).cabeca, c.tipo, f.genero) })
+
 /** Pergunta uma vez quem são os reprovados. Nunca lança; prazo, erro, formato torto ou sem prova = nenhuma correção. */
 export async function lerFichasCertas2612(a: { fichas: ReadonlyArray<Pick<FichaDePersonagem, 'nome' | 'canonica' | 'tipo'>>; pedido: string; falas: readonly string[]; elenco?: readonly string[] }, opts: OpcoesSemanticas = {}): Promise<{ correcoes: CorrecaoDaFicha2612[]; recusas: RecusaFichaCerta2612[]; ms: number; erro: string | null }> {
   const fichas = a.fichas.slice(0, 4), pedido = limpa(a.pedido).slice(0, 3000), fala = limpa(a.falas.join(' ')).slice(0, 3000), historia = `${pedido} ${fala}`
@@ -141,12 +151,12 @@ export async function agirNaFicha2612<T extends FichaDePersonagem>(a: {
   relato.planos_depois = depois?.status === 'JUDGED' ? contradizem(depois) : null
   relato.ficha_depois = depois?.status === 'JUDGED' ? depois.falhas.includes('a_ficha') : null
   if (!ficaACorrecao2612(a.veredito, depois)) return { ...igual, relato: { ...relato, acao: 'desfez' } }
-  const elenco = a.elenco.map((f) => { const c = lido.correcoes.find((x) => x.de === f.canonica); return c ? { ...f, canonica: c.para, tipo: c.tipo } : f })
+  const elenco = a.elenco.map((f) => { const c = lido.correcoes.find((x) => x.de === f.canonica); return c ? comCorrecao(f, c) : f })
   return { prompts, elenco, trocas: lido.correcoes, veredito: depois, relato: { ...relato, acao: 'corrigiu' } }
 }
 /** A mesma correção em outra lista do mesmo filme. O de 15 s trabalha com uma CÓPIA do elenco, e quem confere a foto, quem reescreve a cena e a série leem a lista original: julgariam a foto certa pela ficha velha. */
 export function comAsTrocas2612<T extends FichaDePersonagem>(lista: readonly T[], trocas: readonly CorrecaoDaFicha2612[]): T[] {
-  return lista.map((f) => { const t = escritaPelaPessoa(f) ? undefined : trocas.find((x) => norm(x.nome) === norm(f.nome)); return t ? { ...f, canonica: t.para, tipo: t.tipo } : f })
+  return lista.map((f) => { const t = escritaPelaPessoa(f) || !unico(lista, f.nome) ? undefined : trocas.find((x) => norm(x.nome) === norm(f.nome)); return t ? comCorrecao(f, t) : f })
 }
 
 /** O pedido da sonda da casa: { tipo: 'ficha', pedido, falas, fichas: [{ nome, canonica }] }. Mede a pergunta com histórias nossas, sem filme e sem fal. */
