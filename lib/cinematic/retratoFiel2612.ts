@@ -63,8 +63,9 @@ const partesDoCorpo = (peca: string): Set<string> => {
 const cabeJunto = (ja: readonly string[], nova: string): boolean => { const ocupado = new Set(ja.flatMap((p) => [...partesDoCorpo(p)])); return ![...partesDoCorpo(nova)].some((p) => ocupado.has(p)) }
 /** De outra frase, só as peças que cabem: "a wool hat and pink pajamas" sobre o uniforme deixa o chapéu. O pedaço sem peça ("and silver buttons") segue com a peça dele. */
 function pecasQueCabem(ja: readonly string[], nova: string): string | null {
-  const soltas: string[] = []
-  for (const p of nova.split(/,\s+(?:and\s+)?|\s+(?:and|e|y|et|und)\s+/iu)) if (soltas.length && !temRoupa(p) && !ACESSORIO.test(p)) soltas[soltas.length - 1] += ' and ' + p; else soltas.push(p)
+  // "a black and white scarf": o pedaço sem peça, antes ou depois, é da peça vizinha
+  const soltas: string[] = [], dePeca = (p: string) => temRoupa(p) || ACESSORIO.test(p)
+  for (const p of nova.split(/,\s+(?:and\s+)?|\s+(?:and|e|y|et|und)\s+/iu)) if (soltas.length && (!dePeca(p) || !dePeca(soltas[soltas.length - 1]))) soltas[soltas.length - 1] += ' and ' + p; else soltas.push(p)
   const ficam = soltas.filter((p) => cabeJunto(ja, p))
   return ficam.length === soltas.length ? nova : ficam.join(' and ') || null
 }
