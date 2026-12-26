@@ -84,12 +84,18 @@ export async function guardarSessao(db: SupabaseClient, c: Carrinho, sessao: str
   return !error && data === true
 }
 
+/** Quanto foi pago, na moeda em que a página nasceu. A Stripe pode mostrar e cobrar na moeda do comprador; aí o valor e a moeda da sessão são os dele, e os nossos vêm à parte. */
+export const valorDaSessao = (s: Pick<Stripe.Checkout.Session, 'amount_total' | 'currency' | 'currency_conversion'>): { valor: number; moeda: string } => {
+  const c = s.currency_conversion
+  return c && Number.isInteger(c.amount_total) && c.source_currency ? { valor: c.amount_total, moeda: c.source_currency.toLowerCase() } : { valor: s.amount_total ?? 0, moeda: (s.currency ?? '').toLowerCase() }
+}
+
 export type Pago = { ok: true; pedido: string } | { ok: false; erro: string }
 /** O aviso de pagamento: carrinho, pedido e "já pagou" entram juntos no banco. Repetir devolve o mesmo pedido. Quem chama devolve erro à Stripe quando não deu, e ela avisa de novo. */
 export async function pagarTemporada2612(db: SupabaseClient, s: Stripe.Checkout.Session): Promise<Pago> {
   const conta = s.metadata?.supabase_user_id, carrinho = s.metadata?.season_cart
   if (!ehCompraDaTemporada(s) || !ehNumero(conta) || !ehNumero(carrinho)) return { ok: false, erro: `season session without owner or cart (${s.id})` }
-  const { data, error } = await db.rpc('season_pay_cart_2612', { p_cart: carrinho, p_user: conta, p_session: s.id, p_amount: s.amount_total ?? 0, p_currency: (s.currency ?? '').toLowerCase() })
+  const { valor, moeda } = valorDaSessao(s), { data, error } = await db.rpc('season_pay_cart_2612', { p_cart: carrinho, p_user: conta, p_session: s.id, p_amount: valor, p_currency: moeda })
   return error || !ehNumero(data) ? { ok: false, erro: `season order not recorded (${s.id}): ${error?.message ?? 'empty'}` } : { ok: true, pedido: data }
 }
 /** A página fechou sem pagamento: a história pronta volta para a lista. false = não deu, ou não havia o que soltar. Se isto falhar, a história continua guardada, e a

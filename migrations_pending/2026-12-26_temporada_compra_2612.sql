@@ -133,7 +133,7 @@ $function$;
 drop trigger if exists season_story_stays on public.season_stories;
 create trigger season_story_stays before update or delete on public.season_stories for each row execute function public.season_story_stays_2612();
 
--- O filme de onde sai o rosto não se apaga enquanto a temporada que depende dele não acabou. A conta excluída leva tudo junto.
+-- O filme de onde sai o rosto não se apaga enquanto alguém depende dele: temporada em gravação ou parada, história à venda, ou compra em andamento. A conta excluída leva tudo.
 create or replace function public.season_keep_pilot_2612()
 returns trigger
 language plpgsql
@@ -141,13 +141,17 @@ security definer
 set search_path to 'public', 'pg_temp'
 as $function$
 begin
-  if exists (select 1 from season_orders where face_video_id = old.id and status in ('active', 'paused')) and exists (select 1 from auth.users where id = old.user_id) then
+  if (exists (select 1 from season_orders where face_video_id = old.id and status in ('active', 'paused'))
+      or exists (select 1 from season_stories where pilot_video_id = old.id and active)
+      or exists (select 1 from season_carts where face_video_id = old.id and order_id is null and ((stripe_session_id is not null and session_closed_at is null) or opened_at > now() - interval '15 minutes')))
+    and exists (select 1 from auth.users where id = old.user_id) then
     raise exception 'season_pilot_in_use: %', old.id;
   end if;
   return old;
 end
 $function$;
 create index if not exists season_orders_face on public.season_orders (face_video_id) where status in ('active', 'paused');
+create index if not exists season_carts_face on public.season_carts (face_video_id) where face_video_id is not null and order_id is null;
 drop trigger if exists season_keep_pilot on public.videos;
 create trigger season_keep_pilot before delete on public.videos for each row execute function public.season_keep_pilot_2612();
 
@@ -206,15 +210,13 @@ begin
     select * into v_cart from season_carts where user_id = v_user and content_hash = v_hash for update;
     return v_cart;
   end if;
-  if v_cart.order_id is not null then
-    -- pago e depois cancelado: esta é uma compra nova
-    update season_carts set order_id = null, paid_at = null, stripe_session_id = null, session_closed_at = null, checked_at = null, attempt = attempt + 1, opened_at = now() where id = v_cart.id;
-  end if;
-  if v_cart.episodes <> v_total or v_cart.story_version is distinct from v_version then
-    -- a história pronta mudou enquanto ninguém pagava (com página aberta ela não muda): esta é a compra da história de agora, no tamanho e no preço de agora. A tentativa anda, e
-    -- a aba que ficou com o carrinho antigo não abre página com o preço de antes
+  if v_cart.order_id is not null or v_cart.stripe_session_id is not null and v_cart.session_closed_at is not null
+    or v_cart.stripe_session_id is null and (v_cart.episodes, v_cart.story_version, v_cart.price_minor, v_cart.currency, v_cart.credits_per_episode)
+         is distinct from (v_total, v_version, (p->>'price_minor')::integer, p->>'currency', (p->>'credits_per_episode')::smallint) then
+    -- não há página viva: compra cancelada, página que fechou, ou carrinho que ainda não tinha página e mudou. Esta é a compra de agora, com a história, o tamanho, o preço, a
+    -- moeda e os créditos de agora. A tentativa anda, e nem a chave da Stripe nem a aba que ficou com o carrinho antigo reaproveitam o preço de antes
     update season_carts set episodes = v_total, story_version = v_version, price_minor = (p->>'price_minor')::integer, currency = p->>'currency', credits_per_episode = (p->>'credits_per_episode')::smallint,
-      stripe_session_id = null, session_closed_at = null, checked_at = null, attempt = attempt + 1, opened_at = now() where id = v_cart.id;
+      order_id = null, paid_at = null, stripe_session_id = null, session_closed_at = null, checked_at = null, attempt = attempt + 1, opened_at = now() where id = v_cart.id;
   end if;
   update season_carts set hold_until = case when v_story is not null then now() + interval '15 minutes' end, updated_at = now() where id = v_cart.id returning * into v_cart;
   return v_cart;
@@ -222,7 +224,7 @@ end
 $function$;
 
 -- 3. A PÁGINA DE PAGAMENTO ------------------------------------------------------------------------------------------------------------------------------
--- Outra tentativa: a página que quem chamou viu (p_seen) expirou, ou não havia nenhuma. Só anda se o carrinho ainda está como ele leu, tentativa E página: a página que outra
+-- Outra tentativa: a página que quem chamou viu (p_seen) fechou, e isso já está anotado, ou não havia nenhuma. Só anda se o carrinho ainda está como ele leu, tentativa E página: a página que outra
 -- aba acabou de abrir não se perde, nem o tamanho de que saiu o preço (p_episodes). História pronta é conferida e guardada de novo, porque entre uma página e outra ela pode ter
 -- sido vendida; e se mudou, a pessoa vê de novo antes de pagar.
 create or replace function public.season_retry_cart_2612(p_cart uuid, p_user uuid, p_attempt integer, p_seen text, p_episodes integer, p_price integer, p_currency text, p_credits integer)
@@ -244,7 +246,8 @@ begin
     perform 1 from season_stories where id = v_story for update;
   end if;
   select * into v_cart from season_carts where id = p_cart and user_id = p_user for update;
-  if v_cart.order_id is not null or v_cart.attempt <> p_attempt or v_cart.stripe_session_id is distinct from p_seen or v_cart.episodes is distinct from p_episodes then
+  if v_cart.order_id is not null or v_cart.attempt <> p_attempt or v_cart.stripe_session_id is distinct from p_seen or v_cart.episodes is distinct from p_episodes
+    or v_cart.stripe_session_id is not null and v_cart.session_closed_at is null then
     return v_cart;
   end if;
   if v_story is not null then
