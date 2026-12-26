@@ -2,6 +2,8 @@
 // O endereço traz só o número do carrinho. Valor, moeda e conteúdo já estão guardados no banco, conferidos; nada disso é lido do navegador.
 // Um carrinho tem uma página aberta por vez: voltar, clicar de novo ou abrir outra aba cai na mesma página. Pago: vai para a tela que mostra os episódios.
 // Link antigo não fura fila: cada página nova passa pelo banco, que confere de novo se a história ainda pode ser vendida.
+// Os registros têm nome próprio (season_checkout_*), como o atacado e o anúncio: os painéis, as telas e as cartas que leem checkout_started falam de plano mensal, e quem parou no
+// pagamento de uma temporada não recebe carta de plano, nem conta como quem abriu um.
 import { NextRequest, NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
@@ -19,21 +21,23 @@ import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
 export const PAGINA_VALE_S = 40 * 60, PARA_NASCER_MS = 8 * 60_000
 export const DESCRICAO = (n: number): string => `${n} vertical episodes, 30 seconds each, with the same characters. One payment, no subscription.`
 
-export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfCheckoutDeps, agora: () => number = Date.now): Promise<NextResponse> {
+type RegistroDaTemporada = 'season_checkout_attempted' | 'season_checkout_auth_required' | 'season_checkout_started' | 'season_checkout_failed'
+export type DepsDaTemporada = Pick<KitBfCheckoutDeps, 'browserSessionIdFrom'> & { recordCheckoutEvent: (nome: RegistroDaTemporada, conta: string | null, metadata: Record<string, unknown>, aba?: string) => Promise<void> }
+export async function abrirPagamentoDaTemporada(req: NextRequest, deps: DepsDaTemporada, agora: () => number = Date.now): Promise<NextResponse> {
   const site = req.nextUrl.origin, aba = deps.browserSessionIdFrom(req), id = req.nextUrl.searchParams.get('cart')
   const contexto: Record<string, unknown> = { sku: PACOTE_DA_TEMPORADA, mode: 'payment' }
   let conta: string | null = null
   const volta = async (motivo: MotivoDaCompra) => {
-    await deps.recordCheckoutEvent('checkout_failed', conta, { ...contexto, stage: 'redirect', reason: 'season_' + motivo }, aba)
+    await deps.recordCheckoutEvent('season_checkout_failed', conta, { ...contexto, stage: 'redirect', reason: 'season_' + motivo }, aba)
     return NextResponse.redirect(`${site}${TELA_DA_TEMPORADA}?compra=${motivo}`)
   }
   const pago = (sessao: string) => NextResponse.redirect(`${site}${TELA_DA_TEMPORADA}?comprou=${encodeURIComponent(sessao)}`)
   if (!process.env.STRIPE_SECRET_KEY) return volta('payment')
   const { data: { user }, error: semLogin } = await createClient().auth.getUser()
   conta = user?.id ?? null
-  await deps.recordCheckoutEvent('checkout_attempted', conta, contexto, aba)
+  await deps.recordCheckoutEvent('season_checkout_attempted', conta, contexto, aba)
   if (semLogin || !user) {
-    await deps.recordCheckoutEvent('checkout_auth_required', null, contexto, aba)
+    await deps.recordCheckoutEvent('season_checkout_auth_required', null, contexto, aba)
     if (req.nextUrl.searchParams.get('resumed') === '1') return volta('sign_in')
     return NextResponse.redirect(`${site}/login?reason=checkout&redirect=${encodeURIComponent(`${req.nextUrl.pathname}${req.nextUrl.search}&resumed=1`)}`)
   }
@@ -121,7 +125,7 @@ export async function abrirPagamentoDaTemporada(req: NextRequest, deps: KitBfChe
       c = atual
       continue
     }
-    await deps.recordCheckoutEvent('checkout_started', user.id, { ...contexto, stripe_session_id: s.id }, aba)
+    await deps.recordCheckoutEvent('season_checkout_started', user.id, { ...contexto, stripe_session_id: s.id }, aba)
     return s.url ? NextResponse.redirect(s.url) : volta('payment')
   }
   return volta('payment')

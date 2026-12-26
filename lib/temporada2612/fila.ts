@@ -4,7 +4,8 @@
 //   A. CONFERIR o que está em curso: filme pronto = entregue; estornado = falhou, solta a reserva e tenta de novo; guardado pela rota (fal sem saldo) = espera, nunca grava
 //      outro; débito que não deu para ler = não decide nada; cobrado e sem filme = parado por um dia, depois tenta de novo.
 //   B. GRAVAR: até dois por pedido, com teto por passada. Três falhas no mesmo episódio param o pedido e avisam a CEO.
-// Sem as tabelas, sem pedido ou com a chave desligada, o passe volta sem fazer nada. Pedido de quem não vê a temporada não anda.
+// Sem as tabelas, sem pedido ou com a chave desligada, o passe volta sem fazer nada. Pedido de ensaio de quem não vê a temporada não anda; pedido
+// pago anda sempre, também com a venda fechada ('internal'). Só 'off', a parada de emergência, para todos.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { callAsUser as callReal, mintUserSession as mintReal, type ApiCallResult, type UserSession } from '@/lib/autopilot/session'
 import { cinematicClaimId } from '@/lib/cinematic/claim'
@@ -14,7 +15,7 @@ import { idDaRetomada } from '@/lib/filaQuedaFalIds'
 import { kidsFalPaused, KIDS_FAL_BALANCE_EVENT } from '@/lib/kidsVenda/kidsVenda'
 import { serieRespostaEstacionada } from '@/lib/serieAuto/serieAuto'
 import { TEMPORADA_2612, temporadaVisivel2612, type ModoTemporada2612 } from './release'
-import { corpoDoFilme, falaDoRoteiro, GRAVACAO_COLUNAS, lerPedido, ORDERS, PEDIDO_COLUNAS, pedidoDoEpisodio, proximosPassos, RUNS, SEGUNDOS_DO_EPISODIO, VIVAS, type Gravacao, type Pedido } from './pedido'
+import { corpoDoFilme, falaDoRoteiro, GRAVACAO_COLUNAS, lerPedido, ORDERS, PEDIDO_COLUNAS, pedidoDoEpisodio, pedidoPago2612, proximosPassos, RUNS, SEGUNDOS_DO_EPISODIO, VIVAS, type Gravacao, type Pedido } from './pedido'
 
 const CAMINHO = '/api/cron/autopilot-generate', MIN = 60_000, HORA = 60 * MIN
 export const PENDENTE_VELHA_MS = 30 * MIN, SEM_FILME_MS = 6 * HORA, PARADA_FECHA_MS = 24 * HORA, GUARDADA_PERDIDA_MS = PARKED_TTL_MS + 6 * HORA, DE_NOVO_MS = HORA, MAX_POR_PASSADA = 4
@@ -135,7 +136,7 @@ export async function temporadaPass(a: { db: SupabaseClient; baseUrl: string; de
     for (const p of pedidos) {
       if (feitas >= MAX_POR_PASSADA || d.agora() > a.deadline) break
       const perfil = await db.from('profiles').select('email').eq('id', p.user_id).maybeSingle(), email = (perfil.data as { email?: string | null } | null)?.email
-      if (perfil.error || !temporadaVisivel2612(email, d.modo)) { await muda(ORDERS, p.id, { next_run_at: iso(d.agora() + 6 * HORA) }); continue }
+      if (perfil.error || (!pedidoPago2612(p) && !temporadaVisivel2612(email, d.modo))) { await muda(ORDERS, p.id, { next_run_at: iso(d.agora() + 6 * HORA) }); continue }
       const parar = async (motivo: string) => { r.paradas++; await muda(ORDERS, p.id, { status: 'paused', pause_reason: motivo, next_run_at: null }); await ev('season_order_paused', p.user_id, null, { order_id: p.id, reason: motivo, delivered: p.episodes_delivered }) }
       const lido = lerPedido(p)
       if (!lido) { await parar('bible_unreadable'); continue }

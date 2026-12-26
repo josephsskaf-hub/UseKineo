@@ -418,6 +418,8 @@ async function recordCheckoutEvent(
     | 'guest_checkout_fallback'
     // KINEO-BLACK-FRIDAY-2026 — a sessão da Stripe com o preço da Black Friday existe (SERVER_ONLY em app/api/events).
     | 'bf2026_checkout_started'
+    // TEMPORADA-2612 — o pagamento da temporada, com nome próprio: fora do funil e das cartas dos planos (SERVER_ONLY)
+    | 'season_checkout_attempted' | 'season_checkout_auth_required' | 'season_checkout_started' | 'season_checkout_failed'
     // KINEO-OFERTA-3H-0411 — a sessão da Stripe com o anual de boas-vindas existe (SERVER_ONLY em app/api/events).
     | 'annual_welcome_offer_applied',
   userId: string | null,
@@ -4934,7 +4936,7 @@ async function startCheckout(req: NextRequest) {
       if (packParam === DFY_FILMS3_PACK_ID) {
         return await buildDfyFilms3AndRedirect(req)
       }
-      if (packParam === PACOTE_DA_TEMPORADA) return await abrirPagamentoDaTemporada(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // TEMPORADA-2612 — a temporada inteira, paga uma vez; ANTES do fallback buildPackAndRedirect
+      if (packParam === PACOTE_DA_TEMPORADA) return await abrirPagamentoDaTemporada(req, { recordCheckoutEvent, browserSessionIdFrom }) // TEMPORADA-2612 — a temporada inteira, paga uma vez; ANTES do fallback buildPackAndRedirect
       if (packParam === KIT_BF_PACK_ID) return await buildKitBfAndRedirect(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // KINEO-KIT-BF-VENDA-2010 — ANTES do fallback buildPackAndRedirect (que venderia um Starter Pack no lugar)
       if (packParam === KIDS_PACK_ID || packParam === KIDS_AUTOPILOT_ID) return await buildKidsVendaAndRedirect(req, { recordCheckoutEvent, browserSessionIdFrom, checkoutFailureReason, oneTimeIdempotencyKey }) // KINEO-KIDS-VENDA-2010 — ANTES do fallback buildPackAndRedirect (que venderia um Starter Pack no lugar); KIDS_SALES_LIVE=false recusa quem não é da casa
       if (isBulkPackId(packParam)) {

@@ -11,8 +11,10 @@ export const creditosPorEpisodio = (): number => creditCostForDuration('cinemati
 export const DOIS_POR_VEZ = 2, MAX_TENTATIVAS = 3
 
 export type Pedido = { id: string; user_id: string; status: 'active' | 'paused' | 'completed' | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; duration: number; episodes_total: number; episodes_open: number; episodes_delivered: number
-  face_video_id: string | null; face_owner_id: string | null; next_run_at: string | null }
-export const PEDIDO_COLUNAS = 'id, user_id, status, title, bible, choices, language, duration, episodes_total, episodes_open, episodes_delivered, face_video_id, face_owner_id, next_run_at'
+  face_video_id: string | null; face_owner_id: string | null; next_run_at: string | null; /** A sessão da Stripe que pagou. Nulo = ensaio da casa. */ stripe_session_id?: string | null }
+/** Pedido pago vai até o fim, com a venda aberta ou fechada: quem fecha a venda fecha para quem ainda não comprou. O ensaio da casa não tem sessão da Stripe. */
+export const pedidoPago2612 = (p: { stripe_session_id?: string | null }): boolean => typeof p.stripe_session_id === 'string' && p.stripe_session_id.length > 0
+export const PEDIDO_COLUNAS = 'id, user_id, status, title, bible, choices, language, duration, episodes_total, episodes_open, episodes_delivered, face_video_id, face_owner_id, next_run_at, stripe_session_id'
 export type EstadoDaGravacao = 'pending' | 'dispatched' | 'parked' | 'stuck' | 'delivered' | 'failed' | 'replaced'
 export type Gravacao = { id: string; order_id: string; user_id: string; episode: number; take: number; attempt: number; status: EstadoDaGravacao; generation_id: string | null; resume_generation_id: string | null; reserve: 'none' | 'reserved' | 'charged' | 'released'; credits: number
   script: string | null; render_id: string | null; video_id: string | null; /** A pessoa pediu de novo: este continua valendo até o novo chegar. */ remake_requested_at: string | null; error: string | null; started_at: string; dispatched_at: string | null; parked_at: string | null }
