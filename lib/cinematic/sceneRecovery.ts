@@ -84,8 +84,10 @@ export async function recoverSceneFailures(a: {
     if (!finished && now - Date.parse(marker.created_at) < 120_000) recentDuplicate = true
     return false
   })
+  // KINEO-BLOCO-PERDIDO-2612 — um bloco cuja nova tentativa já acabou sem bloco novo (envio sem recibo ou recusado) também encerra o filme: nada mais é comprado
+  const regra = regraDoBloco2612(claim.response, a.completed.length), encerrado = regra !== null && candidates.length < failures.length
   const result = await executarRetentativas({
-    falhas: candidates, anteriores: previous, prontas: a.completed.length, regra: regraDoBloco2612(claim.response, a.completed.length),
+    falhas: encerrado ? [] : candidates, anteriores: previous, prontas: a.completed.length, regra,
     agora: now, inicioMs: started, idadeMin: age,
     maxPerRound: a.completed.length === 0 ? 1 : 4,
     allTerminal: claim.response?.submission_uncertain === false && originalIds.every((id, i) => !!id &&

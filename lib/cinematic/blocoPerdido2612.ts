@@ -21,6 +21,14 @@ export function filmeEmBlocos2612(response: Record<string, unknown> | null | und
 /** Falta algum bloco? Só o filme em blocos responde sim. */
 export const faltaBloco2612 = (response: Record<string, unknown> | null | undefined, prontos: number, total: number): boolean => filmeEmBlocos2612(response) && prontos < total
 
-/** A regra de refazer deste filme. null = a de sempre. Com nenhum bloco pronto vale a de sempre: ali o filme inteiro falhou, e refazer tudo não é refazer "o que faltou". */
-export const regraDoBloco2612 = (response: Record<string, unknown> | null | undefined, prontos: number): { maximo: number; confirmadaBasta: true } | null =>
-  filmeEmBlocos2612(response) && prontos > 0 ? { maximo: REFAZ_BLOCO_MAX_2612, confirmadaBasta: true } : null
+export type RegraDoBloco2612 = { maximo: number; confirmadaBasta: boolean; todosOuNenhum: true }
+/** A regra de refazer deste filme. null = a de sempre. O limite de uma vez vale sempre; a falha sem motivo só basta quando algum bloco ficou pronto: com nenhum, o filme inteiro falhou, e comprar tudo de
+ *  novo não é refazer "o que faltou". Todos ou nenhum: se um dos blocos que faltam não pode ser refeito, o filme já não sai, e refazer os outros seria gasto à toa. */
+export const regraDoBloco2612 = (response: Record<string, unknown> | null | undefined, prontos: number): RegraDoBloco2612 | null =>
+  filmeEmBlocos2612(response) ? { maximo: REFAZ_BLOCO_MAX_2612, confirmadaBasta: prontos > 0, todosOuNenhum: true } : null
+
+/** O motivo de saldo escondido no corpo de um erro HTTP. Sem ele um 422 de "saldo esgotado" parecia recusa comum e ganhava outro envio. */
+export function saldoNoErro2612(error: unknown): string {
+  const corpo = (error as { body?: { detail?: unknown; message?: unknown; error?: unknown } } | null)?.body, texto = [corpo?.detail, corpo?.message, corpo?.error, (error as { message?: unknown } | null)?.message].filter((v): v is string => typeof v === 'string').map((v) => v.slice(0, 2000)).join(' ')
+  return /exhausted balance|insufficient (?:funds|balance|credits)|user is locked|billing|payment required/i.test(texto) ? 'exhausted balance' : ''
+}
