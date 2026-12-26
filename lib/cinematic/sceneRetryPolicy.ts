@@ -80,7 +80,7 @@ export function planejarRetentativas(args: {
   /** Zero pronta só é recuperável quando TODOS os jobs terminaram, sem envio ambíguo. */
   allTerminal?: boolean
   /** KINEO-BLOCO-PERDIDO-2612 — no filme em blocos, falha confirmada basta (com ou sem motivo) e o bloco é refeito uma vez. Saldo continua fora. */
-  regra?: { maximo: number; confirmadaBasta: true } | null
+  regra?: { maximo: number; confirmadaBasta: boolean; todosOuNenhum?: boolean } | null
 }): PlanoDaCena[] {
   const plano: PlanoDaCena[] = []
   const vistas = new Set<number>()
@@ -103,6 +103,8 @@ export function planejarRetentativas(args: {
     }
     plano.push({ falha, classe, decisao, tentativa })
   }
+  // KINEO-BLOCO-PERDIDO-2612 — um bloco que não volta já impede o filme: os outros não são comprados de novo
+  if (args.regra?.todosOuNenhum && plano.some((p) => p.decisao !== 'retentar' && p.decisao !== 'esperar')) for (const p of plano) if (p.decisao === 'retentar' || p.decisao === 'esperar') p.decisao = 'nao_retentavel'
   return plano
 }
 
@@ -143,7 +145,7 @@ export async function executarRetentativas(args: {
   allTerminal?: boolean
   deps: DepsDaRetentativa
   maxPerRound?: number
-  regra?: { maximo: number; confirmadaBasta: true } | null
+  regra?: { maximo: number; confirmadaBasta: boolean; todosOuNenhum?: boolean } | null
 }): Promise<{ reenviadas: number; segurar: boolean; plano: PlanoDaCena[]; resultados: Array<{ index: number; desfecho: string }> }> {
   const plano = planejarRetentativas(args)
   const resultados: Array<{ index: number; desfecho: string }> = []
