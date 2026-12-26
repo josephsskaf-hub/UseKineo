@@ -1,0 +1,22 @@
+execucao 51919853440
+== test-temporada-banco-2612.mjs
+VERMELHO
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sobreviveu: conta não se exclui
+
+false !== true
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-banco-2612.mjs:117:177
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
