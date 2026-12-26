@@ -236,12 +236,15 @@ equal((paymentPath.match(/paymentKind:\s*'one_time'/g) ?? []).length, 1, 'paymen
 // KINEO-CARTAO-RECUSADO-0812 (55e453af6, 08/12) — re-ancorado 11/12: +1 chamador de assinatura, a fatura paga do resgate para o Starter
 // depois da renovação recusada; só com rescueGrant diferente de 'mismatch' e idempotente por fatura (checado logo abaixo).
 equal((webhookSource.match(/paymentKind:\s*'subscription'/g) ?? []).length, 9, 'all nine subscription commission callers classify payment explicitly')
-equal((webhookSource.match(/paymentKind:\s*'one_time'/g) ?? []).length, 2, 'legacy pack and atomic one-time item each classify their commission')
+// TEMPORADA-2612 — +1 chamador de pagamento único: a temporada comprada inteira, depois de o pedido existir (checado logo abaixo).
+equal((webhookSource.match(/paymentKind:\s*'one_time'/g) ?? []).length, 3, 'legacy pack, atomic one-time item and season each classify their commission')
+const seasonPath = webhookSource.slice(webhookSource.indexOf('if (ehCompraDaTemporada(session)) { // TEMPORADA-2612 — antes de qualquer leitura por valor'), webhookSource.indexOf('// ── Path A: Legacy one-time credit-pack purchase'))
+ok(seasonPath.length > 200 && seasonPath.indexOf('await pagarTemporada2612(supabase, session)') >= 0 && seasonPath.indexOf('await recordAffiliateCommission(supabase') > seasonPath.indexOf('throw new RetryableEntitlementError(temporada.erro)'), 'the season commission comes only after the season order exists')
 const oneTimeItemPath = webhookSource.slice(webhookSource.indexOf('if (isOneTimeItemSession(session))'), webhookSource.indexOf('// ── Path A: Legacy one-time credit-pack purchase'))
 ok(oneTimeItemPath.indexOf('await fulfillOneTimeItem(supabase, session)') >= 0 && oneTimeItemPath.indexOf('await recordAffiliateCommission(supabase') > oneTimeItemPath.indexOf('await fulfillOneTimeItem(supabase, session)'), 'atomic one-time delivery precedes its idempotent affiliate commission')
 // KINEO-TROCA-BUSINESS-2026-10-10 — re-ancorado: 8 → 9 (o mesmo chamador novo da subida para o Business).
 // KINEO-CARTAO-RECUSADO-0812 — re-ancorado 11/12: 10 → 11 (o resgate para o Starter).
-equal((webhookSource.match(/await recordAffiliateCommission\(supabase/g) ?? []).length, 11, 'all nine subscription and both one-time commission callers remain present')
+equal((webhookSource.match(/await recordAffiliateCommission\(supabase/g) ?? []).length, 12, 'all nine subscription and the three one-time commission callers remain present')
 ok(/if \(rescueGrant\.status !== 'mismatch'\) await recordAffiliateCommission\(supabase, \{ userId: rescueUserId, externalId: invoice\.id \?\? rescueSubscriptionId,[^\n]*paymentKind: 'subscription'/.test(webhookSource), 'Starter rescue commission is gated on a matching grant, keyed by invoice and classified as subscription')
 ok(/paymentKind:\s*AffiliatePaymentKind/.test(webhookSource), 'recordAffiliateCommission requires explicit payment kind')
 // Retry now also includes the checkout-analytics sink. Assert each cause and
