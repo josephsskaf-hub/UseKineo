@@ -8,7 +8,7 @@
 // clara; caso contrário devolve null e o chamador mantém o que a pessoa
 // escolheu. Só as três línguas que a casa narra (en · pt · es).
 
-import { lerLingua2612, LINGUA_DA_IDEIA_2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
+import { lerLingua2612, LINGUA_DA_IDEIA_2612 } from './linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612 (relativo: um guardião compila este arquivo sem o atalho @/)
 
 // KINEO-IDIOMAS-FORMATOS-2410 — catálogo único de fala, separado do idioma da interface.
 // Schema fal consultado 24/10/2026: 37 idiomas explícitos; Urdu/Bengali seguem legados, sem alegação de suporte MiniMax.
