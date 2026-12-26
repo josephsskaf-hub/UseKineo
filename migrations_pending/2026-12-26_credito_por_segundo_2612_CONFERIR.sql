@@ -1,5 +1,7 @@
 -- Conferência de KINEO-CREDITO-POR-SEGUNDO-2612. Só leitura: rode antes e depois da migração, e de vez em quando depois da virada. Nenhum dado de cliente aparece.
 -- Antes: 'falta' de 01 a 08, 10 e 11, e 'certo' no 09. Depois: 'certo' de 01 a 11. As outras linhas contam: 12 é zero até 01/01/2027 05:00 UTC; de 13 a 17 é zero sempre.
+-- Depois desta migração, a conferência da temporada (2026-12-26_temporada_2612_CONFERIR) mostra 'outra versão d99815df51b0893289da73e897bde435' em adjust_cinematic_price_2512: é a
+-- desta, que faz o mesmo e converte o que volta. Para desfazer a temporada, desfaça esta antes.
 with f as (
   select p.oid, p.proname, p.prosecdef, p.prosrc, coalesce(p.proconfig::text, '') ~ 'search_path' as caminho,
     not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute') as fechada, has_function_privilege('service_role', p.oid, 'execute') as servidor
