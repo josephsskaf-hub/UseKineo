@@ -76,11 +76,15 @@ function mostra(texto: string, re: RegExp): boolean {
   return false
 }
 const inteira = (p: string) => new RegExp(`(?<![\\p{L}\\p{N}-])${escapa(p)}(?![\\p{L}\\p{N}-])`, 'iu')
+/** "a green glass bottle with a clear glass neck": o vidro da coisa já tem cor, e a parte do mesmo vidro não é transparente. Sai só a palavra. "A green metal lantern with clear glass panes" fica: ali o verde é do metal. */
+const VIDRO_COM_COR = new RegExp(`^[^,]*?(?<![\\p{L}])(?:${CORES.join('|')}|amber)\\s+glass\\s+[\\p{L} ]*?\\s+with\\s`, 'iu')
+const umVidroSo = (v: string): string => (VIDRO_COM_COR.test(v) ? v.replace(/(?<![\p{L}-])(?:clear|transparent|colou?rless)\s+(?=glass(?![\p{L}-]))/giu, '') : v)
 /** A linha da ficha como vai para o pedido: sem "and no visible marks" (dizer o que não há chama o que não há), sem o estado que muda e com o tipo exato que a leitura deu à parte. */
 function visualPronto(look: unknown, tipo: string, nome: string): string {
   let v = limpa(look).replace(/[.\s]+$/, '').replace(/(?:,|\s+(?:and|with|but))\s+(?:with\s+)?no\s+[a-z][a-z ,-]*$/i, '')
   const semEstado = v.replace(new RegExp(`${ESTADO.source},?\\s+(?=[a-z])`, 'gi'), '')
   if (semEstado !== v) v = semEstado.replace(/^an? (?=[a-z])/i, (m, i: number, s: string) => (/^(?:[aeio](?!ne\b)|u(?!ni|se)|hour)/i.test(s.slice(i + m.length)) ? 'an ' : 'a '))
+  v = umVidroSo(v)
   const n = nucleo(nome), faltam = tipo.split(' ').filter((w) => w !== n && !inteira(w).test(v))
   const completa = !tipo || !faltam.length || !tipo.endsWith(n) ? v : tipo.split(' ').pop() === n ? v.replace(inteira(n), `${faltam.join(' ')} ${n}`) : v.replace(inteira(n), faltam.join(' '))
   return completa.replace(/^an (?=[b-df-gj-np-tv-z])/i, 'a ').replace(/^a (?=(?:[aei]|o(?!ne\b)))/i, 'an ')
