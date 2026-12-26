@@ -7,7 +7,7 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 import { ehPalavraDeGente2612 } from '@/lib/cinematic/fichaLimpa2612'
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca'
 import { ehDaPessoa2612 } from '@/lib/cinematic/retratoFiel2612'
-import { mostraOutraCoisa2612, nomesDoAssunto2612 } from '@/lib/cinematic/assuntoNaCena2612'
+import { listaNaoCabe2612, mostraOutraCoisa2612, nomesDoAssunto2612 } from '@/lib/cinematic/assuntoNaCena2612'
 import { DO_PEDIDO_2612 } from '@/lib/cinematic/fichaFielChave2612'
 
 export type ModoElencoDaIdeia2612 = 'off' | 'public'
@@ -135,5 +135,6 @@ export function semAssuntoAdiantado2612(plano: string, todos: readonly string[],
   const m = modo === 'public' ? ASSUNTO.exec(plano) : null, nomes = m ? nomesDoAssunto2612(m[1]) : []
   if (!m || nomes.length === 0) return plano
   const mostra = (t: string) => new RegExp('(?<![\\p{L}])(?:' + nomes.map(escapa).join('|') + ')(?:s|es)?(?![\\p{L}])', 'iu').test(t.replace(new RegExp(ASSUNTO.source, 'gu'), ' ').replace(/(?:Identity|consistent design):[^\n]*?\.(?=\s|$)/gu, ' '))
+  if (listaNaoCabe2612(plano, m[1])) return plano.replace(ASSUNTO, '').replace(/^\s+/u, '') // "five unusual animals" na cena que já mostra um deles
   return !mostra(plano) && todos.some(mostra) && mostraOutraCoisa2612(plano, m[1]) ? plano.replace(ASSUNTO, '').replace(/^\s+/u, '') : plano
 }

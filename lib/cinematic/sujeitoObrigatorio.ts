@@ -49,6 +49,7 @@
 //      é tirada. A fala nunca é tocada ("Use my script as is" continua literal).
 //   4. O relato (leitura semântica crua, sujeito, motivo de descarte, fonte do pedido, já presente, corrigido, cena, imagem tirada) vai
 //      no claim, em kling4_trial.sujeito_obrigatorio.
+import { listaNaoCabe2612 } from '@/lib/cinematic/assuntoNaCena2612' // KINEO-ASSUNTO-NA-CENA-2612
 import { KLING4_ORCAMENTO_DA_CAMADA, eixoCurtoKling4 } from '@/lib/cinematic/cenaKling4'
 import { temaDiscordaDaFala } from '@/lib/pedidoCerto'
 import { AI_TEXT_MODELS } from '@/lib/aiModels'
@@ -745,7 +746,7 @@ export function exigirSujeitoNoKling4(args: {
     if (args.todosOsPlanos && !prompts.some((q) => FICHA_NO_PLANO_RE.test(q))) {
       if (!TIPOS_EM_TODO_PLANO_1311.has(s.tipo)) return { prompts, stills, relato } // revisão da CEO 13/11 — só sujeito vivo (ver a constante)
       const marcados: number[] = []
-      prompts.forEach((q, i) => { if (q.includes(s.frase)) return; prompts[i] = comSujeitoEmTodoPlano(q, s.frase, i); marcados.push(i + 1) }) // KINEO-SUJEITO-TODO-PLANO-CORTE-1311 — estilo sai antes do eixo
+      prompts.forEach((q, i) => { if (q.includes(s.frase) || listaNaoCabe2612(q, s.frase)) return; prompts[i] = comSujeitoEmTodoPlano(q, s.frase, i); marcados.push(i + 1) }) // KINEO-SUJEITO-TODO-PLANO-CORTE-1311 — estilo sai antes do eixo
       if (marcados.length) { relato.corrigido = true; relato.cena = marcados[0]; relato.planos_com_sujeito = marcados }
     }
     return { prompts, stills, relato }
@@ -754,7 +755,9 @@ export function exigirSujeitoNoKling4(args: {
   const pelaFala = prompts.map((_, i) => i).filter((i) => falaCita(args.falas[i] ?? '', s))
   const ordem = [...pelaFala, n - 1, ...prompts.map((_, i) => i)].filter((i, k, a) => a.indexOf(i) === k)
   // A imagem de abertura nunca sai (sem ela o filme todo muda de motor): a cena 1 com imagem só é escolhida se não houver outra.
-  const alvo = ordem.find((i) => !(i === 0 && stills[0])) ?? ordem[0]
+  const cabem2612 = ordem.filter((i) => !listaNaoCabe2612(prompts[i], s.frase)) // KINEO-ASSUNTO-NA-CENA-2612 — "five unusual animals" não entra na cena que já mostra um deles
+  if (cabem2612.length === 0) return { prompts, stills, relato }
+  const alvo = cabem2612.find((i) => !(i === 0 && stills[0])) ?? cabem2612[0]
   prompts[alvo] = comSujeitoNaCena(prompts[alvo], s.frase, alvo)
   if (alvo > 0 && stills[alvo]) { stills[alvo] = null; relato.keyframe_removido = true }
   relato.corrigido = true

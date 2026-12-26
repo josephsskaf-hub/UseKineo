@@ -21,6 +21,12 @@ export function nucleoDoAssunto2612(frase: string): string {
 /** Os nomes que provam o assunto na cena: a espécie e o próprio nome ("hoatzin", "bird"). */
 export const nomesDoAssunto2612 = (frase: string): string[] => { const nome = limpa(frase).split(/\s(?:with|in|on|at|of|that|who|from|over|under|near|through|inside)\s|[,(]/u)[0].toLowerCase().split(' '), n = nucleoDoAssunto2612(frase); return [n, ...nome.filter((w) => GENERO.test(w))].filter((w, i, l) => w.length >= 3 && l.indexOf(w) === i) }
 
+/** "five unusual real animals": o assunto é a lista inteira, e nenhuma cena mostra os cinco. Três irmãos ou cinco lobos não: ali o grupo é quem aparece. */
+const LISTA_DE = /^(?:the\s+)?(?:three|four|five|six|seven|eight|nine|ten|[3-9]|1\d|20)\s+(?:[\p{L}-]+\s+){0,4}?(?:animals|creatures|birds|fish(?:es)?|insects|reptiles|mammals|species|beasts|places|locations|countries|cities|islands|things|objects|items|facts|foods|inventions|mysteries|plants|flowers|trees|buildings|machines|vehicles)(?![\p{L}])/iu
+export const assuntoELista2612 = (frase: string, modo: ModoAssuntoNaCena2612 = ASSUNTO_NA_CENA_2612): boolean => modo === 'public' && LISTA_DE.test(limpa(frase))
+/** A lista não entra em cena que já mostra um dos itens (ou qualquer outra coisa concreta). */
+export const listaNaoCabe2612 = (plano: string, frase: string): boolean => assuntoELista2612(frase) && mostraOutraCoisa2612(plano, frase)
+
 // ── a cena já mostra outra coisa? ──
 const NAO_E_COISA = /^(?:camera|shot|frame|scene|view|angle|lens|background|foreground|light|lighting|sunlight|moonlight|shadows?|air|moment|end|start|story|detail|details|action|movement|motion|silence|sound|morning|evening|night|day|dawn|dusk|distance|center|middle|side|top|bottom|edge|way|time|look|style|film|animation|subject|viewer|wings?|head|eyes?|face|body|tail|legs?|feet|foot|beak|mouth|teeth|claws?|skin|fur|feathers|hands?|arms?)$/iu
 /** O que a cena mostra, sem a frase do assunto, as fichas, o meio e o enquadramento. */
@@ -37,6 +43,7 @@ const sujeitoSemArtigo = (frase: string, doAssunto: ReadonlySet<string>): boolea
   const ws = frase.replace(/^[^.]*?\b(?:close-?up|shot|view)\s+of\s+/iu, '').replace(/^[^\p{L}]+/u, '').split(/\s+/).map((w) => w.replace(/[^\p{L}-]/gu, '')).filter(Boolean); let i = 0
   while (i < ws.length - 1 && QUALIDADE.test(ws[i]) && !DE_CAMERA.test(ws[i])) i++ // "Wild horses": a qualidade passa, o nome fica
   const n = ws[i] ?? ''
+  if (/^\p{Lu}\p{L}+ly$/u.test(ws[0] ?? '') && /^\p{Ll}+s$/u.test(ws[1] ?? '')) return true // "Emily walks alone"; "Slowly, it turns" e "Slowly the bird turns" não têm verbo logo depois
   return n.length >= 2 && ws.length > 1 && !NAO_E_SUJEITO.test(ws[0]) && !NAO_E_SUJEITO.test(n) && !DE_CAMERA.test(n) && !NAO_E_COISA.test(n) && ![...doAssunto].some((w) => tem(n, w))
 }
 
