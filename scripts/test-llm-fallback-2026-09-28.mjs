@@ -437,14 +437,14 @@ const retido = (m) => m.logs.some((l) => /SEM plano B na (estrada hollywood|rota
   const r = await tenta(rotaCine.POST(() => ajudante.ajuda(() => hw.planHollywoodScenes(ARGS_PLANO))))
   checa('rota cinematográfica → ajudante (await) → planejador real sob 429: erro original, fal 0, o log nomeia a rota', r.erro?.status === 429 && m.chamadas.fal.length === 0 && retido(m) && m.logs.some((l) => /estrada hollywood \(\/api\/generate-video-cinematic, planejador hollywood\)/.test(l)))
 }
-console.log('== (d1) a rota cinematográfica inteira fica como na origin/main (trava pela pilha, sem a marca) ==')
+console.log('== (d1) SEM-CREDITO-2512: a rota cinematográfica tem plano B no texto dos clássicos; só a marca do planejador hollywood segura ==')
 {
   const m = mundo({ primaria: () => semCredito() })
   const r = await tenta(rotaCine.POST(() => ajudante.ajuda(() => m.openai.chat.completions.create({ ...CORPO_SCRIPT }, { maxRetries: 0 }))))
-  checa('outra chamada de texto da rota cinematográfica (ex.: as descrições de cena) sob 429: erro original, fal 0 — rota lida nos quadros assíncronos', r.erro?.status === 429 && m.chamadas.fal.length === 0 && m.eventos.length === 0 && retido(m))
+  checa('as descrições de cena da rota cinematográfica sob 429: a fal responde, com o evento dizendo a rota — lida nos quadros assíncronos', !r.erro && m.chamadas.fal.length === 1 && m.eventos[0]?.metadata?.route === '/api/generate-video-cinematic' && !retido(m))
   const fundo = mundo({ primaria: () => semCredito() })
   const r2 = await tenta(rotaCine.POST(() => ajudante.fundo(14, () => fundo.openai.chat.completions.create({ ...CORPO_SCRIPT }, { maxRetries: 0 }))))
-  checa('o quadro da rota 17 quadros abaixo (a Node guarda só 10 por padrão): ainda achado — erro original, fal 0', r2.erro?.status === 429 && fundo.chamadas.fal.length === 0 && retido(fundo))
+  checa('o quadro da rota 17 quadros abaixo (a Node guarda só 10 por padrão): ainda achado no evento', !r2.erro && fundo.chamadas.fal.length === 1 && fundo.eventos[0]?.metadata?.route === '/api/generate-video-cinematic')
 }
 console.log('== (d1) controle: o Kineo 1 e o generate-script SEGUEM com o plano B ==')
 {
@@ -463,10 +463,10 @@ console.log('== (d1) peças puras e as premissas das duas travas ==')
   const { lf } = mundo({ primaria: () => semCredito() })
   const base = { err: erroApi(429, 'You have no credits remaining'), elapsedMs: 100, enabled: true, hasFalKey: true, streaming: false, model: 'gpt-4o', route: null, hollywoodPlanner: false }
   const d = (x) => lf.decideLlmFallback({ ...base, ...x })
-  checa("decideLlmFallback: rota cinematográfica → 'hollywood_road'; planejador sem rota → 'hollywood_road'; fast/script/null → usa", d({ route: '/api/generate-video-cinematic' }).why === 'hollywood_road' && d({ hollywoodPlanner: true }).why === 'hollywood_road' && d({ route: '/api/generate-video-fast' }).use === true && d({ route: '/api/generate-script' }).use === true && d({}).use === true)
+  checa("decideLlmFallback: planejador hollywood → 'hollywood_road', com ou sem a rota; cinematográfica/fast/script/null → usa", d({ route: '/api/generate-video-cinematic' }).use === true && d({ route: '/api/generate-video-cinematic', hollywoodPlanner: true }).why === 'hollywood_road' && d({ hollywoodPlanner: true }).why === 'hollywood_road' && d({ route: '/api/generate-video-fast' }).use === true && d({ route: '/api/generate-script' }).use === true && d({}).use === true)
   checa("decideLlmFallback: 'hollywood_road' só quando o plano B entraria (400 na rota cinematográfica = not_outage; sem FAL_KEY = no_fal_key)", d({ route: '/api/generate-video-cinematic', err: erroApi(400, 'x') }).why === 'not_outage' && d({ hollywoodPlanner: true, hasFalKey: false }).why === 'no_fal_key')
   checa('isHollywoodPlannerBody: marca no system (string ou partes) sim; corpo sem marca, sem messages ou nulo não', typeof lf.isHollywoodPlannerBody === 'function' && lf.isHollywoodPlannerBody({ messages: [{ role: 'system', content: `x ${MARCA} y` }] }) && lf.isHollywoodPlannerBody({ messages: [{ role: 'user', content: [{ type: 'text', text: MARCA }] }] }) && !lf.isHollywoodPlannerBody(CORPO_SCRIPT) && !lf.isHollywoodPlannerBody({}) && !lf.isHollywoodPlannerBody(null))
-  checa("LLM_FALLBACK_BLOCKED_ROUTES = ['/api/generate-video-cinematic'] e HOLLYWOOD_PLANNER_MARKER = a marca do prompt", JSON.stringify(lf.LLM_FALLBACK_BLOCKED_ROUTES) === '["/api/generate-video-cinematic"]' && lf.HOLLYWOOD_PLANNER_MARKER === MARCA)
+  checa('LLM_FALLBACK_BLOCKED_ROUTES vazia e HOLLYWOOD_PLANNER_MARKER = a marca do prompt', JSON.stringify(lf.LLM_FALLBACK_BLOCKED_ROUTES) === '[]' && lf.HOLLYWOOD_PLANNER_MARKER === MARCA)
   const varre = (dir, casa, achados) => {
     for (const e of readdirSync(join(RAIZ, dir), { withFileTypes: true })) {
       const p = `${dir}/${e.name}`
@@ -674,7 +674,7 @@ console.log('== (e4) o texto que o fundador lê: e-mail do plano B e log da trav
   const rotaCine2 = carregar('exports.POST = async (fn) => { await Promise.resolve(); return await fn() }', { filename: ROTA_CINE })
   const mRota = mundo({ primaria: () => semCredito() })
   await tenta(rotaCine2.POST(() => mRota.openai.chat.completions.create({ ...CORPO_SCRIPT }, { maxRetries: 0 })))
-  checa('trava pela ROTA (sem a marca): o log diz "rota cinematográfica" e nomeia os clássicos — não conta como filme hollywood', mRota.logs.some((l) => /SEM plano B na rota cinematográfica \(\/api\/generate-video-cinematic\): texto de um clássico \(Seedance 1\.5\/Veo\/Kling 2\.5\)/.test(l)) && !mRota.logs.some((l) => /SEM plano B na estrada hollywood/.test(l)))
+  checa('pela ROTA (sem a marca): o plano B entra e nada é retido', mRota.chamadas.fal.length === 1 && !mRota.logs.some((l) => /SEM plano B/.test(l)))
   const mMarca = mundo({ primaria: () => semCredito() })
   await tenta(mMarca.openai.chat.completions.create({ ...CORPO_SCRIPT, messages: [{ role: 'system', content: `x ${MARCA}` }, { role: 'user', content: 'y' }] }, { maxRetries: 0 }))
   checa('trava pela MARCA: o log segue dizendo "estrada hollywood (…, planejador hollywood)"', mMarca.logs.some((l) => /SEM plano B na estrada hollywood \(rota \?, planejador hollywood\)/.test(l)))
