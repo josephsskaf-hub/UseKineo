@@ -96,6 +96,8 @@ export type PedidoEstacionado = {
   look?: string
   look_source?: 'create_film'
   voice_mode?: FilmVoiceMode
+  /** TEMPORADA-2612 — de que pedido é o episódio: a retomada cobra da reserva dele, e o rosto sai do piloto. */
+  season_order?: string
   allow_shorter_duration?: boolean
   /** KINEO-HD1080-2412 — a imagem em 1080p. O estacionamento estorna tudo; a retomada pede de novo e cobra o preço com ela. */
   hd_1080?: true
@@ -105,7 +107,7 @@ export type PedidoEstacionado = {
   brollScenes?: unknown
   globalStyle?: unknown
 }
-const PEDIDO_TEXTO = ['engine', 'language', 'aspect', 'script_mode', 'vertical', 'characterId', 'kids_cartoon', 'look'] as const
+const PEDIDO_TEXTO = ['engine', 'language', 'aspect', 'script_mode', 'vertical', 'characterId', 'kids_cartoon', 'look', 'season_order'] as const
 const PEDIDO_LIVRE = ['formatFlags', 'format_flags', 'estrela', 'brollScenes', 'globalStyle'] as const
 /** Teto do JSON guardado em `events.metadata` (o pedido inteiro com cenas de b-roll cabe folgado). */
 export const PARKED_REQUEST_MAX_JSON = 64 * 1024

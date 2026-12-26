@@ -85,3 +85,12 @@ export async function debitVideoCredits(
 
   return { data: balance, error: error ?? null }
 }
+
+/** TEMPORADA-2612 — o episódio de uma temporada comprada é cobrado da reserva dele, nunca do saldo. Mesmo registro em credit_debits, mesma forma de resposta; o
+ *  saldo devolvido é o da pessoa, que não mudou. O teste grátis não entra na conta: nada saiu dele. */
+export async function debitarDaTemporada2612(args: { runId: string; userId: string; renderId: string; cost: number }): Promise<DebitResult> {
+  const db = serviceDebitClient()
+  if (!db) return { data: null, error: { message: 'debit service unavailable' } }
+  const { data, error } = await db.rpc('season_charge_run_2612', { p_run: args.runId, p_user: args.userId, p_render: args.renderId, p_cost: args.cost })
+  return { data: typeof data === 'number' ? data : null, error: error ?? null }
+}
