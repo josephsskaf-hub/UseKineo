@@ -377,6 +377,7 @@ const cenasDoBanco = {
     await como('service_role', `update public.profiles set credit_rule = 'filme' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), 'filme')
     // sem a tranca de 22/12 a migração não entra pela metade; e se o ajuste de preço do banco já for outro, também não
     const semTranca = await postgres({ tranca: false }); await assert.rejects(semTranca.roda(fonte(MIGRACAO)), /guard is not in place/); await assert.rejects(semTranca.regra(), /credit_rule/)
+    const semApple = await postgres(); await semApple.pg.exec('drop function public.apple_settle(uuid)'); await assert.rejects(semApple.roda(fonte(MIGRACAO)), /Apple purchase tables are not in place/); await assert.rejects(semApple.regra(), /credit_rule/)
     const outroAjuste = await postgres(); await outroAjuste.pg.exec("create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb) returns integer language sql as 'select 1'"); await assert.rejects(outroAjuste.roda(fonte(MIGRACAO)), /adjust_cinematic_price_2512 changed/); await assert.rejects(outroAjuste.regra(), /credit_rule/); assert.equal(await outroAjuste.encurta('x', 1), 1)
   },
   // a troca de regra, num sentido só: o saldo que a conta já tinha vale pelo menos os mesmos filmes, em qualquer tamanho; repetir não muda nada, e ninguém volta
@@ -541,6 +542,7 @@ parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenas
   ['qualquer texto entra na regra da conta', MIGRACAO, "add constraint profiles_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint profiles_credit_rule_2612 check (true)', 'coluna'],
   ['qualquer texto entra na unidade da cobrança', MIGRACAO, "add constraint credit_debits_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint credit_debits_credit_rule_2612 check (true)', 'coluna'],
   ['a migração entra sem a tranca', MIGRACAO, "raise exception 'credit_rule: the profiles guard is not in place, nothing was changed'", "raise notice 'segue'", 'coluna'],
+  ['a migração entra sem as compras da Apple', MIGRACAO, "if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null then", 'if false then', 'coluna'],
   ['a migração apaga outro ajuste de preço', MIGRACAO, "    raise exception 'adjust_cinematic_price_2512 changed since this migration was written: %', v_adjust;\n", '    null;\n', 'coluna'],
   ['a regra nasce em segundo para todos', MIGRACAO, 'alter table public.profiles add column if not exists credit_rule text;', "alter table public.profiles add column if not exists credit_rule text default 'segundo';", 'coluna'],
   ['o saldo antigo não é convertido', MIGRACAO, SALDO_NOVO, 'video_credits', 'troca'],

@@ -10,7 +10,8 @@
 -- Quem escreve é só o servidor: a compra de um plano e o nascimento da conta grátis. A pessoa só lê a própria conta.
 set local lock_timeout = '5s';
 
--- 1) As colunas só entram com a tranca de 22/12 de pé (conta_trancada_2212): é ela que deixa a regra só para o servidor. Faltou qualquer parte, nada disto fica.
+-- 1) As colunas só entram com a tranca de 22/12 de pé (conta_trancada_2212): é ela que deixa a regra só para o servidor. E a troca de regra usa as compras da Apple (compra_apple_2312).
+-- Faltou qualquer parte, nada disto fica.
 do $confere$
 begin
   if not exists (select 1 from pg_trigger where tgrelid = 'public.profiles'::regclass and tgname = 'enforce_profile_client_guard' and tgenabled in ('O', 'A'))
@@ -18,6 +19,9 @@ begin
      or pg_get_functiondef('public.enforce_profile_client_guard()'::regprocedure) ~ 'credit_rule'
      or has_table_privilege('authenticated', 'public.profiles', 'insert') or has_table_privilege('anon', 'public.profiles', 'insert') then
     raise exception 'credit_rule: the profiles guard is not in place, nothing was changed';
+  end if;
+  if to_regclass('public.apple_grants') is null or to_regprocedure('public.apple_settle(uuid)') is null then
+    raise exception 'credit_rule: the Apple purchase tables are not in place, nothing was changed';
   end if;
 end
 $confere$;
