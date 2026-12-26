@@ -238,7 +238,7 @@ export default function ArenaPage() {
       <div style={{ padding: '22px 24px', borderRadius: 16, background: 'rgba(41,151,255,.08)', border: '1px solid rgba(41,151,255,.3)', textAlign: 'center' }}>
         <p style={{ fontSize: 18, fontWeight: 900, margin: '0 0 6px' }}>One subscription. All {ARENA_COUNT}.</p>
         <p style={{ color: '#a1a1a8', fontSize: 14, margin: '0 0 14px' }}>
-          You don&apos;t pick an engine when you subscribe — you pick it per video, from the same text box. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE} starts free with {TRIAL_CREDITS_SHOWN} credits, no card.
+          You don&apos;t pick an engine when you subscribe — you pick it per video, from the same text box. Plans from {STARTER_PRICE_LABEL}/month; every new account{GRANT_COUNTRY_CLAUSE}{` starts free with ${TRIAL_CREDITS_SHOWN} credits, no card.`}
         </p>
         <Link
           href={publicCreateCtaHref("/studio?intent_campaign=arena&utm_source=seo&utm_medium=arena&utm_campaign=engine_arena")}
