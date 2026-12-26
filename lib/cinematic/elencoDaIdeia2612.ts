@@ -42,7 +42,7 @@ const APELIDOS = 'coward|hero|heroine|fool|idiot|loser|winner|champion|legend|no
 const PARES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^(?:father|mother|dad|mom|mum|parents?|stepfather|stepmother|pai|mãe|padre|madre|père|mère|vater|mutter)$/iu, ['daughter', 'son', 'child', 'stepdaughter', 'stepson']], [/^(?:daughter|son|child|children|baby)$/iu, ['father', 'mother', 'dad', 'mom', 'parent']],
   [/^(?:husband|wife|fiancée?|spouse)$/iu, ['wife', 'husband']], [/^(?:grandfather|grandmother|grandpa|grandma)$/iu, ['granddaughter', 'grandson', 'grandchild']], [/^(?:granddaughter|grandson|grandchild)$/iu, ['grandfather', 'grandmother', 'grandpa', 'grandma']],
-  [/^(?:brother|sister|twin)$/iu, ['brother', 'sister', 'twin']], [/^(?:uncle|aunt)$/iu, ['niece', 'nephew']], [/^(?:niece|nephew)$/iu, ['uncle', 'aunt']],
+  [/^(?:brother|sister)$/iu, ['brother', 'sister']], [/^(?:uncle|aunt)$/iu, ['niece', 'nephew']], [/^(?:niece|nephew)$/iu, ['uncle', 'aunt']],
 ]
 /** A história cita outra pessoa além do protagonista (e dos parentes "her father")? Aí "her" pode ser dela. Nome próprio no meio da frase também conta. */
 function temOutraPessoa(historia: string, papel: string, iguais: readonly string[]): boolean {
@@ -57,6 +57,8 @@ export function parentescoDe2612(historia: string, papel: string, iguais: readon
   const donos = [...historia.matchAll(/(?<![\p{L}])(her|his|their|my)\s+(?:[\p{Ll}-]+\s+){0,2}?([\p{Ll}]+)(?![\p{L}])/giu)], achados = new Set(donos.flatMap(([, de, d]) => PARES.filter(([re]) => re.test(d)).flatMap(([, v]) => v.filter((x) => !(/^her$/iu.test(de) ? HOMEM : /^his$/iu.test(de) ? MULHER : /^$/u).test(x)))))
   return [...achados].filter((a) => !new RegExp('(?<![\\p{L}])' + a + '(?:s|ren)?(?![\\p{L}])', 'iu').test(historia))
 }
+/** "The girl next door", "the kid from the future": o complemento diz que é outra pessoa. */
+const COM_COMPLEMENTO = '\\s+(?:next|from|across|who|whom|whose|that|with|without|behind|beside|near|named|called|upstairs|downstairs|he|she|they)(?![\\p{L}])'
 const naFrase = (s: string, w: string) => new RegExp('(?<![\\p{L}])' + escapa(w) + '(?![\\p{L}-])', 'iu').test(s)
 /** As palavras que a história usa para o protagonista: só o que ela DIZ que ele é ("This knight was the biggest coward"). "The girl", "the champion" soltos podem ser outra pessoa, e juntar dois papéis
  *  estraga a cena ("the knight rescues the knight"): sem a frase que diz, ficam os dois. */
@@ -65,16 +67,15 @@ export function apelidosDe2612(historia: string, papel: string): string[] {
   for (const m of historia.matchAll(DIZ_QUE_E)) if (ehPalavraDeGente2612(m[1]) || new RegExp('^(?:' + APELIDOS + ')$', 'iu').test(m[1])) achados.add(m[1].toLowerCase())
   // os dois na mesma frase, fora da que diz que são um só ("The knight fights the coward"): são dois
   const frases = historia.split(/[.!?\n]+/u).map((s) => s.replace(DIZ_QUE_E, ' '))
-  for (const a of [...achados]) if (frases.some((s) => naFrase(s, papel) && naFrase(s, a))) achados.delete(a)
-  for (const k of parentescoDe2612(historia, papel, [...achados])) achados.add(k)
-  // "a", "another", "two" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
-  return [...achados].filter((a) => a !== papel && !new RegExp('(?<!(?:is|was|became|becomes|such|like|as)\\s)(?<![\\p{L}])(?:an?|another|other|one|two|three|some|every|each)\\s+' + ADJ + escapa(a) + 's?(?![\\p{L}])', 'iu').test(historia))
+  for (const a of [...achados]) if (frases.some((s) => (naFrase(s, papel) && naFrase(s, a)) || new RegExp('(?<![\\p{L}])the\\s+' + escapa(a) + COM_COMPLEMENTO, 'iu').test(s))) achados.delete(a)
+  for (const k of parentescoDe2612(historia, papel, [...achados])) for (const x of [k, 'her ' + k, 'his ' + k, 'their ' + k]) achados.add(x) // "his daughter" é ela; mas "Nina is a new mom. Her mom visits" são duas mães
+  // "a", "another", "two", "her" na frente apresentam OUTRA pessoa: aí a palavra não é apelido
+  return [...achados].filter((a) => a !== papel && !new RegExp('(?<!(?:is|was|became|becomes|such|like|as)\\s)(?<![\\p{L}])(?:an?|another|other|one|two|three|some|every|each|her|his|their|my|our|your)\\s+' + ADJ + escapa(a) + 's?(?![\\p{L}])', 'iu').test(historia))
 }
-const PARENTE = /^(?:(?:step|grand)?(?:daughter|son|child|father|mother)|dad|mom|parent|wife|husband|grandpa|grandma|brother|sister|twin|niece|nephew|uncle|aunt)$/iu
 /** A cena com um nome só: "The coward pulls out…" vira "The knight pulls out…". A frase que já cita o protagonista fica como está: trocar daria "the knight chases the knight". */
 export function comUmNomeSo2612(texto: string, papel: string, apelidos: readonly string[]): string {
   if (!apelidos.length) return texto
-  return texto.split(/(?<=[.!?\n])/u).map((frase) => (naFrase(frase, papel) ? frase : apelidos.reduce((t, a) => t.replace(new RegExp('(?<![\\p{L}])(' + (PARENTE.test(a) ? 'the|her|his|their' : 'the') + ')\\s+' + escapa(a) + '(?![\\p{L}-])', 'giu'), (_m, the: string) => (/^\p{Lu}/u.test(papel) ? papel : (/^\p{Lu}/u.test(the) ? 'The ' : 'the ') + papel)), frase))).join('')
+  return texto.split(/(?<=[.!?\n])/u).map((frase) => (naFrase(frase, papel) ? frase : apelidos.reduce((t, a) => t.replace(new RegExp('(?<![\\p{L}])(' + (/^(?:her|his|their)\s/u.test(a) ? a.split(' ')[0] : 'the') + ')\\s+' + escapa(a.replace(/^(?:her|his|their)\s/u, '')) + '(?![\\p{L}-])(?!' + COM_COMPLEMENTO + ')', 'giu'), (_m, the: string) => (/^\p{Lu}/u.test(papel) ? papel : (/^\p{Lu}/u.test(the) ? 'The ' : 'the ') + papel)), frase))).join('')
 }
 
 // ── 3. o objeto da história ──
@@ -83,15 +84,17 @@ const NEUTRA = new Set(('with and the his her its their from hangs hanging aroun
 const palavras = (t: string) => (t.toLowerCase().match(/[\p{L}-]{3,}/gu) ?? []).map((w) => w.replace(/(?<=\p{L}{3})s$/u, ''))
 /** Neste pedaço a palavra é a coisa em si ("a golden bell hangs from its neck"), e não o tipo de outra ("wavy chestnut hair" numa história com "a wavy river"). Roupa, cabelo e corpo são da pessoa: nunca saem. */
 const ehACoisa = (pedaco: string, w: string): boolean => !ehDaPessoa2612(w) && new RegExp('(?<![\\p{L}])' + escapa(w) + 's?(?=\\s*(?:$|[,.;])|\\s+(?:hang|dangl|rest|tuck|slung|pinned|strapp|clipp|attach|tied|around|on|in|at|from|of|with|and|over|under|by|that|which)\\p{L}*)', 'iu').test(pedaco)
+/** Cada coisa num pedaço: "a silver whistle and black trousers" são duas, "a red and silver whistle" é uma (o começo só tem cor). */
+const emPedacos = (descricao: string): string[] => descricao.split(/(?=,\s)|(?=\s(?:with|and|wearing|holding|carrying)\s)/u).reduce<string[]>((l, p) => { const ultimo = l[l.length - 1]; if (l.length > 1 && /^\sand\s/u.test(p) && !ehDaPessoa2612(ultimo) && palavras(ultimo).every((w) => NEUTRA.has(w))) l[l.length - 1] += p; else l.push(p); return l }, [])
 /** A ficha que NÓS inventamos, sem o pedaço que fala de uma coisa da história. */
 export function semObjetoDaHistoria2612<F extends Pick<FichaDePersonagem, 'nome' | 'nucleo' | 'canonica' | 'origem'>>(f: F, historia: string): F {
   if (f.origem === 'autor' || f.canonica.includes(DO_PEDIDO_2612)) return f
   // só COISA da história conta: palavra que ela usa com artigo ou dono ("a golden bell"). "late again" não tira "in their late sixties"
   const coisas = [...historia.matchAll(/(?<![\p{L}])(?:an?|the|his|her|their|its|my|your|this|that|one|two|no|um|uma|o|a|os|as|un|una|el|la|seu|sua|su)\s+((?:[\p{L}-]+\s*){1,3})/giu)].flatMap((m) => palavras(m[1])), daHistoria = new Set(coisas.filter((w) => !NEUTRA.has(w))), dele = new Set(palavras(f.nome + ' ' + f.nucleo)), [descricao, ...resto] = f.canonica.split('; ')
-  const pedacos = descricao.split(/(?=,\s)|(?=\s(?:with|and\s+an?|wearing|holding|carrying)\s)/u), ficam = pedacos.filter((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || ehPalavraDeGente2612(p) || /(?<![\p{L}])(?:years?\s+old|teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)(?![\p{L}])/iu.test(p) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w) && ehACoisa(p, w)))
-  if (ficam.length === pedacos.length) return f
+  const pedacos = emPedacos(descricao), fica = pedacos.map((p, i) => i === 0 || palavras(p).some((w) => dele.has(w)) || ehPalavraDeGente2612(p) || /(?<![\p{L}])(?:years?\s+old|teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)(?![\p{L}])/iu.test(p) || !palavras(p).some((w) => daHistoria.has(w) && !dele.has(w) && !ehPalavraDeGente2612(w) && ehACoisa(p, w)))
+  if (fica.every(Boolean)) return f
   // "with a satchel and a red scarf" sem a bolsa: "with a red scarf"
-  const comLigacao = ficam.map((p) => { const antes = pedacos[pedacos.indexOf(p) - 1], liga = antes !== undefined && !ficam.includes(antes) ? /^\s(with|wearing|holding|carrying)\s/iu.exec(antes)?.[1] : null; return liga ? p.replace(/^\sand\s/iu, ' ' + liga + ' ') : p })
+  const comLigacao = pedacos.flatMap((p, i) => { if (!fica[i]) return []; let k = i - 1, liga: string | undefined; while (k >= 0 && !fica[k]) { liga = /^\s(with|wearing|holding|carrying)\s/iu.exec(pedacos[k])?.[1] ?? liga; k-- } return [liga ? p.replace(/^\sand\s/iu, ' ' + liga + ' ') : p] })
   return { ...f, canonica: [comLigacao.join('').replace(/[\s,]+$/u, '').replace(/\s+(?:with|and|wearing)$/iu, ''), ...resto].join('; ') }
 }
 
@@ -104,7 +107,7 @@ export function semFalaNaCena2612(cena: string): string {
   if (!/["“«'‘]/u.test(cena) || /(?<![\p{L}])(?:sign|label|letter|note|poster|banner|book|page|screen|headline|title|plaque|card)s?\s+(?:that\s+)?(?:say|read|show)/iu.test(cena)) return cena
   // "He whispers 'run' to the boy": sem o verbo a frase fica sem gesto. A frase só ganha ponto quando acaba ali: "whispers "Wait!" and grabs his hand" continua
   const fecho = (p: string | undefined, antes: string, resto: string) => p ?? (/^\s*(?:$|\p{Lu})/u.test(resto) && antes.trim() && !/[.!?]\s*$/u.test(antes) ? '.' : '')
-  const t = cena.replace(COM_VERBO, (m: string, p: string | undefined, i: number, toda: string) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? '' : ' gestures') + fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(SO_A_FALA, (m: string, p: string | undefined, i: number, toda: string) => fecho(p, toda.slice(0, i), toda.slice(i + m.length)))
+  const t = cena.replace(COM_VERBO, (m: string, p: string | undefined, i: number, toda: string) => (/^\s*[,]|^\s*(?:and|while|as)\s|ing\b/iu.test(m.split(/["“«'‘]/u)[0]) ? (/^\s*,.*ing\b/iu.test(m.split(/["“«'‘]/u)[0]) && /^\s*,/u.test(toda.slice(i + m.length)) ? '\u0001' : '') : ' gestures') + fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(SO_A_FALA, (m: string, p: string | undefined, i: number, toda: string) => fecho(p, toda.slice(0, i), toda.slice(i + m.length))).replace(/\u0001\s*,/gu, '') // "The crowd, screaming "Help!", runs": as duas vírgulas saem
   return t === cena ? cena : t.replace(/\.(?=\s*[,.;])/gu, '').replace(/\s+(?=[.,;!?])/gu, '').replace(/([.!?])(?:\s*[.,])+/gu, '$1').replace(/[^\S\n]{2,}/gu, ' ')
 }
 
