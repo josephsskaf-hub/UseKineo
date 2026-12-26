@@ -176,10 +176,10 @@ const RELE_2612: Partial<Record<RecusaDoObjeto2512, string>> = {
 /** Só nestas a resposta certa pode ser OUTRO objeto. Nas demais o objeto estava certo e a descrição não: a segunda conserta aquele, e uma troca não vale. */
 const OUTRO_OBJETO_2612: ReadonlySet<RecusaDoObjeto2512> = new Set(['escrita', 'uma_cena_so', 'nao_aparece'])
 const PRAZO_DO_OBJETO_MS = 5_000, SEGUNDA_LEITURA_ATE_MS = 3_000
-/** As duas respostas falam da mesma coisa? O núcleo do nome tem de ser o mesmo: "ring box" é a caixa, não o anel. Só o nome que nem era nome ("the old watch of his grandfather") aceita o núcleo em qualquer parte. */
-function mesmoObjeto2612(dita: string, novo: string, nomeTorto: boolean): boolean {
-  const base = (x: string) => nucleo(x.toLowerCase().replace(/^(?:the|an?|his|her|their)\s+/, '').trim()).replace(/(?:es|s)$/, ''), n = base(novo)
-  return base(dita) === n || (nomeTorto && new RegExp(`(?<![\\p{L}])${escapa(n)}(?:e?s)?(?![\\p{L}])`, 'iu').test(dita))
+/** As duas respostas falam da mesma coisa? O núcleo do primeiro grupo do nome tem de ser o mesmo: "small velvet ring box" é a caixa, não o anel; "the old watch of his grandfather" é o relógio. */
+function mesmoObjeto2612(dita: string, novo: string): boolean {
+  const base = (x: string) => nucleo(x.toLowerCase().split(/\s+(?:of|from|with|in|on|at|for|to|by|that|which|who|inside|under|made|and)\s+|[,;(:]/)[0].replace(/^(?:the|an?|his|her|their)\s+/, '').trim()).replace(/(?:es|s)$/, '')
+  return !!base(novo) && base(dita) === base(novo)
 }
 
 /** Uma leitura por filme, e uma segunda só quando a conferência recusou por um detalhe. Nunca lança: sem chave, prazo, formato torto ou dúvida = null, e o filme é o de sempre. */
@@ -194,7 +194,7 @@ export async function lerObjeto2512(f: { historia: string; planos: readonly stri
   // as duas cabem no prazo de sempre: quem espera é a foto da primeira cena. A segunda que falha não apaga o que a primeira disse
   const outro = !!primeira && OUTRO_OBJETO_2612.has(primeira)
   const s = await pergunta(`YOUR PREVIOUS ANSWER was "${dita}" (look: "${lido.look}") AND IT WAS REFUSED: ${motivo}. Read the narration and the shots again. ${outro ? 'If another physical object carries the story, answer that one; if none fits, the object is null.' : 'Correct the answer for that same object. Do not change to a different object; if it cannot be corrected, the object is null.'}`, Math.max(1, total - r.ms))
-  const novo = s.ok ? s.valor.objeto : null, trocou = novo !== null && !outro && !mesmoObjeto2612(dita, novo.nome, primeira === 'nome')
+  const novo = s.ok ? s.valor.objeto : null, trocou = novo !== null && !outro && !mesmoObjeto2612(dita, novo.nome)
   return { objeto: trocou ? null : novo, recusa: s.ok && !trocou ? lido.recusa : primeira, ms: r.ms + s.ms, erro: null, leituras: 2 }
 }
 
