@@ -14,7 +14,7 @@ import { shouldFetchCreditsForBrowser } from '@/lib/growth/visitorCreditsGuard'
 import { rememberEpisodeChoice } from '@/lib/offers/continuationEpisodeChoice'
 import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from '@/components/create/RoteiroLongo' // ROTEIRO-LONGO-2312
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
-import { esquecerParte2, guardarParte2 } from '@/lib/create/parte2DoRoteiro'
+import { guardarParte2 } from '@/lib/create/parte2DoRoteiro'
 import { useSiteNovoActive } from '@/lib/siteNovoContext'
 import { STUDIO_PALETTE } from '@/components/siteNovo/palette'
 import { FILM_EDITION_CSS } from '@/components/siteNovo/filmEditionStyle'
@@ -1160,7 +1160,6 @@ export default function StudioClient({ engineHeroes = {}, bestFilms = [], initia
     }
     const limiteDoTexto = medirRoteiro()
     if (limiteDoTexto) { setParte2SemGuarda(false); setRoteiroLongo(limiteDoTexto); return }
-    esquecerParte2(episodeActor, prompt)
     try {
       sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine, prompt: finalPrompt, language }))
     } catch {}
