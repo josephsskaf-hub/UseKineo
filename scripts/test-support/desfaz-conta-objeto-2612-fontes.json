@@ -1,0 +1,43 @@
+{
+ "file": "lib/cinematic/criticoStill.ts",
+ "beforeSha256": "fd449044000858f04f66c337bca0d639e4045fc05fb531b047575b66be267ad6",
+ "afterSha256": "646775e63bc05e442aa14e08a8a63d13eff680173399daba58eeb48b20396bae",
+ "hunks": [
+  {
+   "after": "  | 'quantidade' // KINEO-CONTA-O-OBJETO-2612 — só existe quando o PROMPT da cena diz \"Show exactly one loaf.\" (lib/cinematic/objetoDaHistoria2512.ts)\n",
+   "before": ""
+  },
+  {
+   "after": "export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */; umSo?: string /* KINEO-CONTA-O-OBJETO-2612 — \"loaf\": a história diz que é um só */ }\n",
+   "before": "export type ContextoCritico0311 = { epoca: string | null; semGente: boolean; estilo: 'foto' | 'desenho' | null; origem?: string /* KINEO-ORIGEM-DO-ELENCO-0311 — só existe quando o prompt da cena traz UMA origem */ }\n"
+  },
+  {
+   "after": "  const umSo = /(?:^|[.\\s])Show exactly one ([a-z][a-z -]{1,29})\\./.exec(p)?.[1] // KINEO-CONTA-O-OBJETO-2612 — no filme de teste a fala dizia \"um pão\", a cesta tinha seis, e o crítico deu 95\n  return { ...(umSo ? { umSo } : {}), epoca, semGente: p.includes('No people, no human figures and no faces anywhere in this shot'), estilo, ...(origens0311.length === 1 ? { origem: origens0311[0] } : {}) }\n",
+   "before": "  return { epoca, semGente: p.includes('No people, no human figures and no faces anywhere in this shot'), estilo, ...(origens0311.length === 1 ? { origem: origens0311[0] } : {}) }\n"
+  },
+  {
+   "after": "  if (c.umSo) partes.push(`(10) COUNT — the story has exactly one ${c.umSo}: FAIL when two or more separate ones are clearly visible (its reflection, or the same one partly hidden, is fine; when unsure, it is fine); use the issue name \"count\".`) // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */, count: 'quantidade' /* KINEO-CONTA-O-OBJETO-2612 */ }\n",
+   "before": "const PROBLEMA_0311: Record<string, ProblemaStill> = { style: 'estilo', era: 'epoca', person: 'pessoa', origin: 'origem' /* KINEO-ORIGEM-DO-ELENCO-0311 */ }\n"
+  },
+  {
+   "after": "  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */, ...(c.umSo ? ['count'] : []) /* KINEO-CONTA-O-OBJETO-2612 */])\n",
+   "before": "  const permitidos = new Set<string>([...(c.estilo ? ['style'] : []), ...(c.epoca ? ['era'] : []), ...(c.semGente ? ['person'] : []), ...(c.origem ? ['origin'] : []) /* KINEO-ORIGEM-DO-ELENCO-0311 */])\n"
+  },
+  {
+   "after": "    ...(ctx.umSo ? [`Count this object: ${ctx.umSo}. Also report \"key_object_count\":<integer: how many separate ones are clearly visible; a reflection does not count>`] : []), // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "  if (ctx.umSo && Number(j.key_object_count) > 1) problemas.push('quantidade') // KINEO-CONTA-O-OBJETO-2612\n",
+   "before": ""
+  },
+  {
+   "after": "  quantidade: 'The key object appears once in the whole picture, a single one, with clear empty space around it.', // KINEO-CONTA-O-OBJETO-2612\n}\nconst ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem', 'quantidade'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311\n",
+   "before": "}\nconst ORDEM_0311: ProblemaStill[] = ['estilo', 'pessoa', 'epoca', 'origem'] // KINEO-JUIZ-PERGUNTAS-0311 — depois dos 5 de sempre // KINEO-ORIGEM-DO-ELENCO-0311\n"
+  }
+ ]
+}
