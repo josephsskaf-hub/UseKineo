@@ -1,0 +1,19 @@
+execucao 51965688090 · tipos success · montagem success
+
+## RESUMO
+total 19 · verdes 18 · novos 0 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+node scripts/test-support/com-relogio-2701.mjs test-serie-auto-etapa1-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
