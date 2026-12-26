@@ -40,6 +40,9 @@ export function maisAceleracao2612(a: { vozMedida: number; fator: number; blocos
   return a.vozMedida <= limite + 0.05 ? null : Math.min(VOZ_MAX_2612, Math.ceil(a.fator * (a.vozMedida / limite) * 1000) / 1000)
 }
 
+/** Até quanto a voz cabe só com a imagem mais lenta: o teto de uma regravação. null = desligada ou sem os blocos. */
+export const tetoDaVoz2612 = (blocos: ReadonlyArray<number> | null | undefined): number | null => (ORDEM_DO_FIM_2612 === 'public' && Array.isArray(blocos) && blocos.length ? imagemCobre2612(blocos, IMAGEM_MIN_2612) - FOLGA_DA_ORDEM_2612 : null)
+
 export type Peca2612 = { time: number; duration: number; trimStart: number; velocidade: number }
 /** O trecho de um bloco na tela: uma peça na velocidade do filme, ou duas quando ele dura mais que o arquivo: a segunda, no fim, é a câmera lenta. Nenhuma pede quadro que o arquivo não tem. */
 export function pecasDoTrecho2612(t: { time: number; duration: number; trimStart: number }, arquivo: number, velocidade: number): Peca2612[] {
