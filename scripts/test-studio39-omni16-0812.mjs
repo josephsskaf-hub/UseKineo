@@ -194,7 +194,7 @@ async function avalia(trocas = {}) {
   // item 4: a tela de cancelamento mostra a cota real (470 no legado), pelo mesmo helper do webhook.
   const cs = texto(FONTES.cancelSave)
   checa('cancel-save: a cota vem de creditosPeloValorDoPlano0812 com o preço e a moeda da assinatura',
-    cs.includes('const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), lerRegraDoCredito(profile?.credit_rule)) : 0') &&
+    cs.includes('const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), naConta) : 0') &&
     cs.includes("valorDoPlanoMinor = typeof unit === 'number' ? unit : null") && cs.includes('const unit = sub.items?.data?.[0]?.price?.unit_amount') &&
     cs.includes('moedaDoPlano = sub.items?.data?.[0]?.price?.currency ?? sub.currency ?? null'))
 
@@ -242,7 +242,7 @@ const mutantes = [
   ['Dodo sem valor em USD derruba o Studio a 320', troca(FONTES.dodoCat, '  if (!DODO_STUDIO_REPRECADO || DODO_STUDIO_REPRECADO_EM === null) return legado', '  if (!DODO_STUDIO_REPRECADO || DODO_STUDIO_REPRECADO_EM === null) return null')],
   ['Dodo depois da troca: data ao contrário', troca(FONTES.dodoCat, 'criada < Date.parse(DODO_STUDIO_REPRECADO_EM)', 'criada > Date.parse(DODO_STUDIO_REPRECADO_EM)')],
   ['webhook da Dodo volta à leitura só em USD', troca(FONTES.dodo, "valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))", "((str(data, 'currency') ?? 'USD').toUpperCase() === 'USD' ? num(data, 'recurring_pre_tax_amount') : null)")],
-  ['cancel-save mostra o TIER_CREDITS', troca(FONTES.cancelSave, 'const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), lerRegraDoCredito(profile?.credit_rule)) : 0', 'const planQuota = tier ? TIER_CREDITS[tier] : 0')],
+  ['cancel-save mostra o TIER_CREDITS', troca(FONTES.cancelSave, 'const planQuota = tier ? cotaNaConta(tier, carimbos, creditosPeloValorDoPlano0812(tier, valorDoPlanoMinor, moedaDoPlano), naConta) : 0', 'const planQuota = tier ? TIER_CREDITS[tier] : 0')],
   ['cancel-save não lê o preço da assinatura', troca(FONTES.cancelSave, "valorDoPlanoMinor = typeof unit === 'number' ? unit : null", 'valorDoPlanoMinor = null')],
   ['comentário colado de volta na lista do Studio Ads', troca(FONTES.ads, '35400, 49600,\n  3900,', '35400, 49600, // comentário colado\n  3900,')],
 ]
