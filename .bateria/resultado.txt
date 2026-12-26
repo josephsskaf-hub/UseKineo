@@ -1,0 +1,7 @@
+execucao 52002008941
+== test-temporada-devolucao-banco-2612.mjs
+VERDE
+ok: devolução no banco, 18 conferências
+== test-temporada-banco-2612.mjs
+VERDE
+ok: banco da temporada, 31 conferências, 38/38 contraprovas
