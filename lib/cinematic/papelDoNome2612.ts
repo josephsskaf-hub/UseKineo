@@ -21,9 +21,11 @@ export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco:
   const nomes = elenco.filter(temNomeProprio2612).flatMap((f) => grafias(f.nome))
   if (modo !== 'public' || !nomes.length || !nucleo.trim()) return texto
   const N = '(?:' + nomes.map(escapa).join('|') + ')(?![\\p{L}\\p{N}])', K = '(?<![\\p{L}\\p{N}])' + escapa(nucleo) + '(?![\\p{L}\\p{N}])', tira = (m: string) => m.replace(new RegExp(K, 'giu'), '—')
+  // só UMA palavra é dele: a mais perto do nome. "A man in black approaches a young man named Ali": o de preto fica
+  const tiraPrimeira = (m: string) => { const x = new RegExp(K, 'iu').exec(m); return x ? m.slice(0, x.index) + '—' + m.slice(x.index + x[0].length) : m }
   let t = texto
   // "a young man named Ali", "a man in a white tunic called Ali"
-  t = t.replace(new RegExp(K + '(?:\\s+(?:in|with|wearing|de|com|con|mit|en|avec)\\s+[^.,;:!?]{1,50}?)?,?\\s+' + CHAMADO + '\\s+' + N, 'giu'), (m) => (new RegExp(CHAMADO + '\\s+' + N, 'u').test(m) ? tira(m) : m))
+  t = t.replace(new RegExp(K + '(?:\\s+(?:in|with|wearing|de|com|con|mit|en|avec)\\s+(?:(?!' + K + ')[^.,;:!?]){1,50}?)?,?\\s+' + CHAMADO + '\\s+' + N, 'giu'), (m) => (new RegExp(CHAMADO + '\\s+' + N, 'u').test(m) ? tira(m) : m))
   // "the young man Ali", "King Ali"
   t = t.replace(new RegExp(K + '\\s+' + N, 'giu'), (m) => (new RegExp('\\s' + N, 'u').test(m) ? tira(m) : m))
   // a nossa própria ficha: `Ali, exactly as the author wrote: "young man in white"`, "Ali, as the request describes: a young man, …"
@@ -37,7 +39,7 @@ export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco:
     if (fecha === ',' && /^\s*(?:and|or|e|y|und|et)\s/iu.test(segue)) return m // "Ali, the man, and a dog": uma lista
     // "Ali, a man in black waves": sem vírgula de fechamento e com verbo dentro, pode ser outro; fica como estava
     if (fecha !== ',' && fecha !== ')' && /(?:^|\s)(?!(?:his|its|clothes|jeans|shoes|boots|trousers|pants|glasses|shorts|gloves|robes|eyes|curls|braids|years|dress)(?:\s|$))\p{Ll}{2,}s(?=\s|$)/u.test(depois)) return m
-    return tira(m)
+    return tiraPrimeira(m)
   })
   return t
 }
