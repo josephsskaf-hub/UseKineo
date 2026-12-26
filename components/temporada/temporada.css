@@ -53,6 +53,7 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] :is(.tp-pessoa>button,.tp-trocar button) { min-height:44px; padding:0 20px; border:0; border-radius:99px; background:rgba(255,255,255,.12); color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; justify-self:start; }
 [data-fa-tela=series] .tp-trocar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px; padding:14px 18px; border-radius:18px; background:rgba(246,184,107,.14); }
 [data-fa-tela=series] .tp-trocar p { flex:1 1 220px; font-weight:600; }
+[data-fa-tela=series] .tp-falta { margin:16px 0 0; }
 [data-fa-tela=series] .tp-trocar button:first-of-type { background:var(--luz); color:#15100a; }
 [data-fa-tela=series] .tp-nota { margin-top:18px; color:var(--soft); font-size:15px; }
 [data-fa-tela=series] .tp-sombra { animation:tp-pulsa 1.7s ease-in-out infinite; }

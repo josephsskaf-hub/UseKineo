@@ -6,7 +6,7 @@ import { LugarDoAviso, Palco, Topo } from '@/components/fluxoA/Palco'
 import { useInterfaceLanguage } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
-import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerEscolhas, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
+import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, aindaNaoSeFilma, lerEscolhas, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
 import { aoMudarNoutraAba, guardarRascunho, rascunhoGuardado, type Rascunho } from '@/lib/temporada2612/rascunho'
 import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
@@ -170,12 +170,14 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })
 
+  /** Começar outra que se possa filmar: só marca o narrador e pergunta. A história que está na tela só sai quando a pessoa confirmar. */
+  const recomecar = () => { mudar({ voz: 'narrador' }); setTrocar(true); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
   /** Sem resposta, fica a lista que já estava: melhor a de antes do que nenhuma. */
   async function relerHistorias() { try { const r = await fetch('/api/temporada/historias', { cache: 'no-store' }); if (r.ok) setHistorias(lerProntas(await r.json())) } catch { /* fica a de antes */ } }
   const mostrarOnde = (o: Impede) => { setAberto(o.personagem !== undefined ? { tipo: 'pessoa', i: o.personagem } : { tipo: 'episodio', i: o.episodio! }); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
 
-  const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0
-  return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : vende ? 'estoque' : 'vazia', 'data-compra': cartas && precos[cartas.episodios.length] ? '' : undefined }}>
+  const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0, falta = cartas ? aindaNaoSeFilma(feitaCom ?? e) : null
+  return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : vende ? 'estoque' : 'vazia', 'data-compra': cartas && precos[cartas.episodios.length] && !falta ? '' : undefined }}>
     <Topo visitante={conta === null} />
     {compradas.length > 0 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{compradas.slice(0, 4).map(p => <a key={p.id} href={'/create/series?season=' + p.id} dir="auto">{p.nome} <small>{p.prontos}/{p.total}</small></a>)}</nav>}
     <section className="tp-lado">
@@ -191,7 +193,7 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
       <div className="tp-dois">
         <Escolha titulo={t('Episodes')} valor={e.episodios} aoEscolher={episodios => mudar({ episodios })} opcoes={TAMANHOS.map(v => ({ v, nome: String(v) }))} />
         <Escolha titulo={t('Each episode ends')} valor={e.final} aoEscolher={final => mudar({ final })} opcoes={[{ v: 'gancho', nome: t('On a cliffhanger') }, { v: 'fechado', nome: t('With an ending') }]} />
-        <Escolha titulo={t('Voice')} valor={e.voz} aoEscolher={voz => mudar({ voz })} nota={podeFalar(e.lingua) ? null : t('Characters talk only in English for now.')} opcoes={[{ v: 'narrador', nome: t('Narrator') }, { v: 'personagens', nome: t('Characters talk'), fora: !podeFalar(e.lingua) }]} />
+        <Escolha titulo={t('Voice')} valor={e.voz} aoEscolher={voz => mudar({ voz })} nota={!podeFalar(e.lingua) ? t('Characters talk only in English for now.') : e.voz === 'personagens' ? t('You can write it, but we can’t film talking seasons yet.') : null} opcoes={[{ v: 'narrador', nome: t('Narrator') }, { v: 'personagens', nome: t('Characters talk'), fora: !podeFalar(e.lingua) }]} />
       </div>
       <label className="tp-lingua"><span>{t('Language')}</span><select value={e.lingua} onChange={x => { linguaTocada.current = true; mudar({ lingua: x.target.value as Lingua }) }}>{nativas.map(o => <option key={o.code} value={o.code}>{o.native}</option>)}</select></label>
       {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}
@@ -216,7 +218,8 @@ export default function TemporadaCriar({ conta, precos = {}, volta = null }: { c
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(!guardada ? 'This browser can’t save your season. Keep this page open.' : precos[cartas.episodios.length] ? 'Your season is saved here.' : 'Filming opens soon. Your season is saved here.')}</p>
-        <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} />
+        {!falta ? <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} />
+          : precos[cartas.episodios.length] && !trocar && <div className="tp-trocar tp-falta" role="status"><p>{t(fraseDaCompra(falta))}</p><button type="button" onClick={recomecar}>{t('Write another season')}</button></div>}
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>
         {nascendo?.nome ? <h2 className="tp-nome tp-nasce" dir="auto">{nascendo.nome}</h2> : <p className="tp-nome">&nbsp;</p>}
