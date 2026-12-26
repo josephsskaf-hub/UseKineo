@@ -24,9 +24,10 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-temporada { min-width:0; scroll-margin-top:90px; }
 [data-fa-tela=series] .tp-olho { color:#f6c98f; font-weight:600; font-size:16px; }
 [data-fa-tela=series] .tp-nome { width:100%; min-height:56px; margin:0 0 14px; padding:0!important; border:0!important; border-bottom:1.5px solid transparent!important; border-radius:0; background:none!important; color:var(--ink); font-size:clamp(30px,2.9vw,46px)!important; font-weight:600; letter-spacing:-.05em; }
+[data-fa-tela=series] h2.tp-nome { font-weight:600!important; line-height:1.15; letter-spacing:-.045em; border-bottom-color:transparent!important; }
 [data-fa-tela=series] .tp-nome:is(:hover,:focus) { border-bottom-color:var(--luz)!important; outline:0!important; }
 [data-fa-tela=series] .tp-elenco { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
-[data-fa-tela=series] .tp-elenco button { display:flex; align-items:center; gap:11px; min-height:56px; padding:6px 20px 6px 6px; padding-inline:6px 20px; border:0; border-radius:99px; background:rgba(255,255,255,.065); color:var(--ink); font-size:15px; font-weight:600; text-align:start; cursor:pointer; }
+[data-fa-tela=series] :is(.tp-elenco button,.tp-elenco li>div) { display:flex; align-items:center; gap:11px; min-height:56px; padding:6px 20px 6px 6px; padding-inline:6px 20px; border:0; border-radius:99px; background:rgba(255,255,255,.065); color:var(--ink); font-size:15px; font-weight:600; text-align:start; cursor:pointer; }
 [data-fa-tela=series] .tp-elenco button:is(:hover,[aria-expanded=true]) { background:rgba(255,255,255,.13); }
 [data-fa-tela=series] .tp-elenco i { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:linear-gradient(150deg,#6b3d1a,#2a1710); color:#ffe0b5; font-style:normal; font-size:18px; }
 [data-fa-tela=series] .tp-elenco small { display:block; color:var(--soft); font-size:13px; font-weight:500; }
@@ -53,6 +54,8 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
 [data-fa-tela=series] .tp-trocar button:first-of-type { background:var(--luz); color:#15100a; }
 [data-fa-tela=series] .tp-nota { margin-top:18px; color:var(--soft); font-size:15px; }
 [data-fa-tela=series] .tp-sombra { animation:tp-pulsa 1.7s ease-in-out infinite; }
+[data-fa-tela=series] .tp-nasce { animation:tp-nasce .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes tp-nasce { from { opacity:0; transform:translateY(14px); } }
 @keyframes tp-pulsa { 50% { opacity:.42; } }
 /* Antes da primeira temporada: três episódios da mesma raposinha */
 [data-fa-tela=series] .tp-leque { display:grid; gap:26px; justify-items:center; padding-top:26px; }
@@ -73,6 +76,6 @@ main.fa.fa[data-fa-tela=series] { grid-template-columns:minmax(0,560px) minmax(0
   [data-fa-tela=series] .tp-pessoa { grid-template-columns:minmax(0,1fr); }
   [data-fa-tela=series] .tp-lingua select { width:100%; }
 }
-@media (prefers-reduced-motion:reduce) { [data-fa-tela=series] .tp-sombra { animation:none; opacity:.6; } }
+@media (prefers-reduced-motion:reduce) { [data-fa-tela=series] .tp-sombra { animation:none; opacity:.6; } [data-fa-tela=series] .tp-nasce { animation:none; } }
 [data-fa-tela=series] .tp-campos em { color:var(--danger); font-style:normal; }
 [data-fa-tela=series] .tp-pessoa>button:disabled { opacity:.45; cursor:default; }

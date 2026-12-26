@@ -56,7 +56,10 @@
   "Series": "Series",
   "This browser can’t save your season. Keep this page open.": "Este navegador no puede guardar tu temporada. Deja esta página abierta.",
   "Someone in the cast already has this name.": "Alguien del reparto ya se llama así.",
-  "Question at the end": "Pregunta al final"
+  "Question at the end": "Pregunta al final",
+  "Reading it again, episode by episode…": "Releyéndola, episodio por episodio…",
+  "This takes up to two minutes. You can leave and come back.": "Tarda hasta dos minutos. Puedes salir y volver.",
+  "You wrote a few in a row. Wait some minutes.": "Has escrito varias seguidas. Espera unos minutos."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -115,7 +118,10 @@
   "Series": "Serien",
   "This browser can’t save your season. Keep this page open.": "Dieser Browser kann deine Staffel nicht speichern. Lass die Seite offen.",
   "Someone in the cast already has this name.": "So heißt schon jemand in der Besetzung.",
-  "Question at the end": "Frage am Ende"
+  "Question at the end": "Frage am Ende",
+  "Reading it again, episode by episode…": "Wird noch einmal gelesen, Folge für Folge…",
+  "This takes up to two minutes. You can leave and come back.": "Das dauert bis zu zwei Minuten. Du kannst gehen und wiederkommen.",
+  "You wrote a few in a row. Wait some minutes.": "Das waren einige hintereinander. Warte ein paar Minuten."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -174,7 +180,10 @@
   "Series": "Séries",
   "This browser can’t save your season. Keep this page open.": "Ce navigateur ne peut pas enregistrer votre saison. Gardez cette page ouverte.",
   "Someone in the cast already has this name.": "Un personnage porte déjà ce nom.",
-  "Question at the end": "Question à la fin"
+  "Question at the end": "Question à la fin",
+  "Reading it again, episode by episode…": "Relecture, épisode par épisode…",
+  "This takes up to two minutes. You can leave and come back.": "Cela prend jusqu’à deux minutes. Vous pouvez partir et revenir.",
+  "You wrote a few in a row. Wait some minutes.": "Vous en avez écrit plusieurs d’affilée. Attendez quelques minutes."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -233,7 +242,10 @@
   "Series": "Serie",
   "This browser can’t save your season. Keep this page open.": "Questo browser non può salvare la stagione. Tieni aperta la pagina.",
   "Someone in the cast already has this name.": "C’è già un personaggio con questo nome.",
-  "Question at the end": "Domanda alla fine"
+  "Question at the end": "Domanda alla fine",
+  "Reading it again, episode by episode…": "Rilettura, episodio per episodio…",
+  "This takes up to two minutes. You can leave and come back.": "Ci vogliono fino a due minuti. Puoi uscire e tornare.",
+  "You wrote a few in a row. Wait some minutes.": "Ne hai scritte diverse di fila. Aspetta qualche minuto."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -292,7 +304,10 @@
   "Series": "Сериалы",
   "This browser can’t save your season. Keep this page open.": "Браузер не может сохранить сезон. Не закрывайте страницу.",
   "Someone in the cast already has this name.": "Так уже зовут другого героя.",
-  "Question at the end": "Вопрос в конце"
+  "Question at the end": "Вопрос в конце",
+  "Reading it again, episode by episode…": "Перечитываем, серия за серией…",
+  "This takes up to two minutes. You can leave and come back.": "Это займёт до двух минут. Можно уйти и вернуться.",
+  "You wrote a few in a row. Wait some minutes.": "Вы написали несколько подряд. Подождите пару минут."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -351,7 +366,10 @@
   "Series": "סדרות",
   "This browser can’t save your season. Keep this page open.": "הדפדפן לא יכול לשמור את העונה. השאירו את הדף פתוח.",
   "Someone in the cast already has this name.": "כבר יש דמות בשם הזה.",
-  "Question at the end": "השאלה בסוף"
+  "Question at the end": "השאלה בסוף",
+  "Reading it again, episode by episode…": "קוראים שוב, פרק אחר פרק…",
+  "This takes up to two minutes. You can leave and come back.": "זה לוקח עד שתי דקות. אפשר לצאת ולחזור.",
+  "You wrote a few in a row. Wait some minutes.": "כתבתם כמה ברצף. חכו כמה דקות."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -410,7 +428,10 @@
   "Series": "Series",
   "This browser can’t save your season. Keep this page open.": "Deze browser kan je seizoen niet bewaren. Houd de pagina open.",
   "Someone in the cast already has this name.": "Iemand in de cast heet al zo.",
-  "Question at the end": "Vraag aan het eind"
+  "Question at the end": "Vraag aan het eind",
+  "Reading it again, episode by episode…": "Nog eens lezen, aflevering voor aflevering…",
+  "This takes up to two minutes. You can leave and come back.": "Dit duurt tot twee minuten. Je kunt weggaan en terugkomen.",
+  "You wrote a few in a row. Wait some minutes.": "Je schreef er een paar achter elkaar. Wacht een paar minuten."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -469,6 +490,9 @@
   "Series": "Seriale",
   "This browser can’t save your season. Keep this page open.": "Ta przeglądarka nie może zapisać sezonu. Nie zamykaj strony.",
   "Someone in the cast already has this name.": "Ktoś w obsadzie ma już to imię.",
-  "Question at the end": "Pytanie na koniec"
+  "Question at the end": "Pytanie na koniec",
+  "Reading it again, episode by episode…": "Czytamy jeszcze raz, odcinek po odcinku…",
+  "This takes up to two minutes. You can leave and come back.": "To potrwa do dwóch minut. Możesz wyjść i wrócić.",
+  "You wrote a few in a row. Wait some minutes.": "To już kilka z rzędu. Poczekaj parę minut."
  }
 }

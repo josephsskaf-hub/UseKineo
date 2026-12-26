@@ -74,6 +74,17 @@ export function contaSegredo(frase: string, segredo: string, lingua: Lingua): bo
 }
 /** "The Mystery of Connection": nenhuma palavra que dê para ver. */
 export const tituloVago = (titulo: string, lingua: Lingua): boolean => { const p = palavras(titulo).filter(x => x.length >= 3); return p.length > 0 && p.every(x => !DA_PARA_VER.has(x) && (vaga(x, lingua) || comeca(x, VERBOS[lingua]))) }
+/** As linhas e os títulos que o pedido mostra como exemplo. Na temporada das 05:15 de 26/12 dois exemplos voltaram copiados: por isso são de histórias que não se parecem
+ *  entre si, e linha igual ou quase igual a um deles é recusada. */
+export const EXEMPLOS = {
+  linhas: ['The map shows a river that runs uphill.', "Her mother's ring turns up on a stranger's hand.", 'The elevator opens on a floor the building never had.', 'The snowman is warm.', 'Every mirror in the house faces the wall.', 'The wedding invitation has her name on it, and the wrong groom.'],
+  titulos: ['The ninth floor', 'Warm snow'],
+} as const
+const miolo = (t: string) => new Set(palavras(t).filter(p => p.length >= 3 && !vaga(p, 'en')).map(p => p.slice(0, 6)))
+export const copiaExemplo = (linha: string): boolean => { const x = miolo(linha); return EXEMPLOS.linhas.some(m => { const y = miolo(m); let i = 0; for (const p of x) if (y.has(p)) i++; return i >= 2 && i / Math.min(x.size, y.size) >= 0.75 }) }
+export const copiaTitulo = (titulo: string): boolean => EXEMPLOS.titulos.some(m => raso(m) === palavras(titulo).join(' '))
+/** Palavra que nunca é nome de gente, mesmo com maiúscula: "Could", "What", "Then". */
+export const naoENome = (palavra: string, lingua: Lingua): boolean => palavras(palavra).every(p => vaga(p, lingua) || PERGUNTA[lingua].has(p))
 /** Duas linhas contam o mesmo acontecimento: tirando nomes e palavras vagas, uma cabe na outra. */
 export function mesmoAcontecimento(a: string, b: string, lingua: Lingua, elenco: readonly string[]): boolean {
   const nomes = new Set(elenco.flatMap(palavras)), f = (t: string) => new Set(palavras(t).filter(p => p.length >= 3 && !nomes.has(p) && !vaga(p, lingua)).map(p => p.slice(0, 6)))
