@@ -17,6 +17,7 @@
 // LIB PURA (sem banco, sem rede).
 import { isHollywoodLanguage, narrationLanguage, type NarrationLanguage } from '@/lib/textLanguage'
 import { previaNarrationLanguage } from '@/lib/scenePreviewLanguage'
+import { pedeIngles2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
 
 export const LINGUA_DO_ROTEIRO_VERSAO = 'roteiro_na_lingua_0411_v1' as const
 
@@ -59,7 +60,8 @@ export function linguaPedidaNoTexto(texto: unknown): NarrationLanguage | null {
     if (!/^\s+\p{Lu}\p{Ll}/u.test(resto)) return CODIGO_DO_NOME(depois[1])
   }
   const antes = NOME_ANTES_DA_FALA.exec(t)
-  return antes ? CODIGO_DO_NOME(antes[1]) : null
+  if (antes) return CODIGO_DO_NOME(antes[1])
+  return pedeIngles2612(t) ? 'en' : null // KINEO-LINGUA-DA-IDEIA-2612 — "Erzähler auf Englisch"
 }
 
 const MOTORES_DE_VOZ_PROPRIA = new Set(['hollywood', 'kling4', 'h3', 'h3max', 'omni', 's25'])

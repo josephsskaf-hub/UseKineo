@@ -597,14 +597,16 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     return { draft, fromHome: homeIdea.current }
   }
-  const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto', texto: t, motor: 'seedance' }).language
+  // KINEO-LINGUA-DA-IDEIA-2612 — inglês que a pessoa não escolheu (veio da página ou do rascunho) é só o padrão: vale a língua do texto. A fala dos personagens segue em inglês.
+  const inglesPadrao = (l: string) => l === 'en' && !linguaTocada.current && !dialoguePreset && effectiveVoice !== 'characters'
+  const linguaDaFala = (t: string, escolhida: string) => linguaDoRoteiro({ hint: escolhida === 'auto' ? 'en' : escolhida, explicita: escolhida !== 'auto' && !inglesPadrao(escolhida), texto: t, motor: 'seedance' }).language
   // ROTEIRO-LONGO-2312 — o roteiro próprio que não cabe para aqui, com o preço e a saída, antes de qualquer espera.
   function medirRoteiro(f: { texto: string; motor: string; duracao: number; lingua: string; opcoes: readonly number[]; extra?: (s: number) => number }): LimiteDoRoteiro | null {
     if (f.motor !== 'seedance' && f.motor !== 'hollywood') return null
     if (f.motor === 'hollywood' && (!moldura || !kling4 || kling4AoVivo(kling4))) return null // Kling 4.0 tem régua própria no servidor
     return limiteDoRoteiro({
       script: f.texto, engine: f.motor, duration: f.duracao, opcoes: f.opcoes, saldo,
-      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
+      language: linguaDoRoteiro({ hint: f.lingua === 'auto' ? 'en' : f.lingua, explicita: f.lingua !== 'auto' && !inglesPadrao(f.lingua) && !(origem && !linguaTocada.current), texto: f.texto, motor: f.motor }).language,
       custo: s => custoDoMotor(f.motor, s) + (f.extra?.(s) ?? 0),
     })
   }
@@ -727,7 +729,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     setAviso(null)
     enviado.current = { em: Date.now(), texto: t }
     // A língua que o link do episódio trouxe é um palpite: sem escolha da pessoa, vale a língua do texto.
-    const linguaDoPedido = origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset
+    const linguaDoPedido = (origem && lingua !== 'auto' && !linguaTocada.current && !dialoguePreset) || inglesPadrao(lingua)
       ? linguaDoRoteiro({ hint: lingua, explicita: false, texto: t, motor }).language : lingua
     registrar('mrr_generate_clicked')
     void trackEvent('studio_simple_generate_clicked', { engine: motor, duration: duracao, aspect: formato, language: lingua, verbatim: palavraPorPalavra, chars: t.length, page_idea_kept: ideiaInicial !== '' && t === ideiaInicial.trim() })
@@ -747,7 +749,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
       void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
     }
-    router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
+    router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, inglesEscolhido: linguaTocada.current, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
   }
 
   // TEMPORADA-DA-HISTORIA-2612 (desligada) — a história da caixa vira a ideia da temporada, se a pessoa não tem outra começada.

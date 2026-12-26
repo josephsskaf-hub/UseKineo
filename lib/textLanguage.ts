@@ -8,6 +8,8 @@
 // clara; caso contrário devolve null e o chamador mantém o que a pessoa
 // escolheu. Só as três línguas que a casa narra (en · pt · es).
 
+import { linguaDoTexto2612 } from '@/lib/linguaDoTexto2612' // KINEO-LINGUA-DA-IDEIA-2612
+
 // KINEO-IDIOMAS-FORMATOS-2410 — catálogo único de fala, separado do idioma da interface.
 // Schema fal consultado 24/10/2026: 37 idiomas explícitos; Urdu/Bengali seguem legados, sem alegação de suporte MiniMax.
 // Os 3 motores de voz própria preservam o gate en/pt/es; este catálogo serve a narração TTS.
@@ -169,6 +171,8 @@ export function resolveNarrationLanguage(requested: unknown, text: string): { la
   const asked: NarrationLanguage = narrationLanguage(requested) ?? 'en' // KINEO-IDIOMAS-15: qualquer código do catálogo
   const guess = detectNarrationLanguage(text)
   if (asked !== 'en') return { language: asked, detected: guess.language, switched: false, confidence: guess.confidence }
+  const lida2612 = linguaDoTexto2612(text) // KINEO-LINGUA-DA-IDEIA-2612 — todas as línguas do catálogo, e frase curta em espanhol ou italiano; sem certeza = a regra de sempre
+  if (lida2612) return { language: lida2612, detected: guess.language, switched: true, confidence: 1 }
   if (guess.language && guess.language !== 'en') return { language: guess.language, detected: guess.language, switched: true, confidence: guess.confidence }
   return { language: 'en', detected: guess.language, switched: false, confidence: guess.confidence }
 }
