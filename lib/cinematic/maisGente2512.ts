@@ -1,5 +1,5 @@
 // KINEO-UMA-PESSOA-SO-2512 — a ordem "the only person in this shot is the same main character; any other person … is replaced" segura o rosto no plano de uma pessoa, e apaga a segunda
-// no plano de duas: "Two strangers huddle under an umbrella" ia ao desenho pedindo uma pessoa só. Em 30 dias ela foi em 40 de 301 filmes de cliente.
+// no plano de duas: "Two strangers huddle under an umbrella" ia ao desenho pedindo uma pessoa só.
 // Quem conta gente é a FALA e a marcação daquele plano, nunca a ficha nem o visual que nós escrevemos. São três respostas, para o erro sair barato dos dois lados: nada mostra
 // outra pessoa em cena, ainda que alguém seja citado (a carta que a mãe escreveu, a foto, o espelho) = a ordem de sempre; certeza de mais gente = sem ordem; sinal de outra pessoa sem certeza = a ordem neutra, verdadeira nos dois casos. Módulo puro.
 import { generoDoNome } from '@/lib/cinematic/elencoEpoca'
@@ -45,7 +45,7 @@ const PRIMEIRA = re(`${UM}|he|she|they`), SEGUNDA = new RegExp(`${L}(an?|another
 const E_A_MESMA = /(?:[,;:—–(]|(?<![\p{L}])(?:it|he|she|that|who|this)['’]s|(?<![\p{L}])(?:is|was|are|were|be|been|being|becomes?|became|become|remains?|remained|as|like|named|called|into|than|or|nor|once|still|now|just|only|not|than))\s*$/iu
 const ANAFORA = /(?<![\p{L}])(?:they|them|themselves|each other|one another|eles|elas|um ao outro|uma à outra|ellos|ellas|el uno al otro|ils|elles|l['’]un l['’]autre|einander|todos|todas|tous|toutes|alle|все|כולם|они|их|друг друга|הם|הן|זה את זה)(?![\p{L}])/iu
 /** "his mother's house", "family photo", "police car", "couple of days": o que aparece é a coisa. */
-const E_COISA = /^(?:['’]s?(?![\p{L}])|\s+(?:home|house|photos?|photographs?|albums?|recipes?|farm|secret|business|name|car|tree|heirloom|portrait|history|treasure|ring|tradition|room|crest|curse|fortune|base|bus|camp|jersey|uniform|truck|dog|line|number|meeting)(?![\p{L}])|\s+(?:of\s+(?!(?:the\s+)?(?:friends|strangers|people|men|women|children|kids|soldiers|villagers|students))|(?:say|think|believe|know|don['’]t|do not|never|assume|forget|ask|wonder|call it|call this)(?![\p{L}])))/iu
+const E_COISA = /^(?:['’]s?(?![\p{L}])|\s+(?:home|house|menu|carrier|stroller|clothes|toys?|photos?|photographs?|albums?|recipes?|farm|secret|business|name|car|tree|heirloom|portrait|history|treasure|ring|tradition|room|crest|curse|fortune|base|bus|camp|jersey|uniform|truck|dog|line|number|meeting)(?![\p{L}])|\s+(?:of\s+(?!(?:the\s+)?(?:friends|strangers|people|men|women|children|kids|soldiers|villagers|students))|(?:say|think|believe|know|don['’]t|do not|never|assume|forget|ask|wonder|call it|call this)(?![\p{L}])))/iu
 /** "She kisses his forehead", "a woman appears, beckoning him", "they embrace": o pronome já diz que são dois. */
 const CORPO = '(?:forehead|hands?|face|shoulders?|cheeks?|hair|eyes|arms?|back|lips|head|chest|neck|glance|gaze)'
 const DOIS_PELO_PRONOME: readonly RegExp[] = [
@@ -56,7 +56,7 @@ const DOIS_PELO_PRONOME: readonly RegExp[] = [
 ].map((s) => re(s))
 const ABRACAM = re('they\\s+(?:\\p{L}+ly\\s+)?(?:embrace|hug|kiss|argue|shake hands|hold hands|fall in love|marry|reunite)|(?:eles|elas)\\s+se\\s+\\p{L}+|(?:ellos|ellas)\\s+se\\s+\\p{L}+|(?:ils|elles)\\s+s[e’\']\\s*\\p{L}+|sie\\s+(?:umarmen|küssen|streiten)\\s+sich|они\\s+(?:обнимаются|целуются|спорят)|הם\\s+(?:מתחבקים|מתנשקים|רבים)')
 const NOMES_JUNTOS = /(?<![\p{L}])\p{Lu}\p{Ll}+\s+(?:and|e|y|et|und|и)\s+\p{Lu}\p{Ll}+(?![\p{L}])/u
-const DELE = /(?<![\p{L}])(?:he|him|his|himself)(?![\p{L}])/iu, DELA = /(?<![\p{L}])(?:she|her|hers|herself)(?![\p{L}])/iu
+const DELE = /(?<![\p{L}])(?:he|him|himself)(?![\p{L}])/iu, DELA = /(?<![\p{L}])(?:she|herself|her(?=\s*(?:[.,;:!?…]|$)|\s+(?:to|the|a|an|how|and|in|at|on|with|by|from|away|back|up|down|home|while|as)(?![\p{L}])))(?![\p{L}])/iu
 const UMA_MULHER = re(`an?\\s+${ADJ}(?:woman|girl|lady|mother|grandmother|nurse|waitress|queen|princess|witch|nun|bride|widow|daughter|sister)`), UM_HOMEM = re(`an?\\s+${ADJ}(?:man|boy|guy|gentleman|father|grandfather|waiter|king|prince|wizard|monk|groom|widower|son|brother|policeman|fisherman)`)
 /** Na marcação, que é curta e sem artigo, dois papéis diferentes são duas pessoas: "man enters room, woman changes dress". */
 const GRUPO_NA_MARCA = new RegExp(`(?:^|,)\\s*(?:[\\p{L}-]+\\s+){0,2}?(?:${GRUPO})(?=\\s*(?:,|$)|\\s+(?:[\\p{L}-]+ing|together|gathered|at|in|on|around|under)${R})`, 'iu')
@@ -109,8 +109,11 @@ const DE_FORA = /(?<![\p{L}])(?:without|about|for|of|from|like|than|sem|sobre|pa
 const DOIS_GENEROS: ReadonlyArray<readonly [RegExp, RegExp]> = [['he|him|himself', 'she|herself|her(?=\\s*(?:[.,;:!?…]|$)|\\s+(?:home|back|away|up|down|in|out|to|at|on|by|with|through|across|along|inside|onto|over|off|under|around|close|tight|and|while|as|from|into)(?![\\p{L}]))'], ['ele', 'ela'], ['él', 'ella'], ['il', 'elle'], ['er|ihn', 'sie'], ['он', 'она'], ['הוא|אותו', 'היא|אותה']].map(([a, b]) => [re(a, 'iu'), re(b, 'iu')] as const)
 const AGE = '(?:walk|run|sit|stand|dance|meet|hug|kiss|laugh|climb|sail|swim|ride|escape|hide|travel|cross|march|hold hands)'
 /** Alguém mais, sem dizer quem: "Two of them sit by the fire", "They sit together", "We walk along the pier". */
-const SEM_DIZER_QUEM = re(`(?:two|three|four|five|both|all|some|many|several)\\s+of\\s+(?:them|us)|they\\s+(?:\\p{L}+\\s+){0,3}?together|(?:both|each other|one another)|we\\s+(?:all\\s+|both\\s+)?${AGE}|(?:os|as) dois|(?:os|as) duas|los dos|las dos|tous les deux|toutes les deux|alle beide|оба|обе|שניהם|שתיהן`, 'giu')
-const ALGUEM = re('someone|somebody|anyone|another|alguém|outra pessoa|alguien|otra persona|quelqu[’\']un|jemand\\p{L}*|кто-то|кого-то|кому-то|מישהו|מישהי', 'iu')
+/** O que só gente faz: "both", "all of them" e "they … together" também servem a portas, olhos e estrelas. */
+const FAZ = '(?:walk|run|sit|stand|dance|meet|hug|kiss|laugh|smile|cry|climb|swim|ride|escape|hide|travel|march|look|stare|talk|whisper|argue|fight|agree|share|eat|drink|sleep|kneel|wave|nod|embrace|hold hands)'
+const SEM_DIZER_QUEM = re(`(?:two|three|four|five|both|all|some|many|several)\\s+of\\s+(?:them|us)\\s+(?:\\p{L}+ly\\s+)?${FAZ}|they\\s+both\\s+${FAZ}|(?:they|we)\\s+(?:\\p{L}+ly\\s+)?${FAZ}\\s+(?:(?:at|to|with|beside)\\s+)?(?:each other|one another|together)|we\\s+(?:all\\s+|both\\s+)?${AGE}|(?:os dois|as duas)\\s+(?:se\\s+)?\\p{L}+[ae]m|(?:los|las) dos\\s+(?:se\\s+)?\\p{L}+[ae]n|(?:tous|toutes) les deux|alle beide|(?:оба|обе)\\s+\\p{L}+(?:ют|ят|ут|ат|ются|ятся|ли|лись)|שניהם|שתיהן`, 'giu')
+const ALGUEM = re('someone|somebody|anyone|alguém|outra pessoa|alguien|otra persona|quelqu[’\']un|jemand\\p{L}*|кто-то|кого-то|кому-то|מישהו|מישהי', 'iu')
+const OUTRA_PESSOA = re(`another\\s+(?:${ADJ})(?:${UM})`)
 /** "He turns. A stranger blocks the door": depois de falar dele, a frase nova abre com outra pessoa que age. */
 const CHEGA_OUTRO = new RegExp(`(?<![\\p{L}])(?:he|she|him|her|his)(?![\\p{L}])[^]*?[.!?…]\\s+(?:an?|another)\\s+(?:${ADJ})(?:${UM})\\s+(?!(?:in|with|of|who|at|on|from|and|or|by|without|lost)(?![\\p{L}]))\\p{L}`, 'iu')
 const PESSOA = re(UM, 'iu')
@@ -118,6 +121,20 @@ const PESSOA = re(UM, 'iu')
 const eDono = (antes: string): boolean => { const m = DONO_DO_OBJETO.exec(antes); return !!m && !PESSOA.test(m[0]) }
 /** "Tom chases Lily": dois nomes próprios conhecidos, um abrindo a frase e o outro em cena. */
 const NOME_PROPRIO = /(?<![\p{L}])\p{Lu}\p{Ll}+(?![\p{L}'’])/gu
+/** O verbo que toca, encara ou acompanha outra pessoa: "He hugs his daughter", "A detective questions a nervous waiter". Fora da lista ("He joins the army", "She plays a widow") = a ordem de hoje. */
+const TOCA = '(?:hug|kiss|embrac|meet|met|help|follow|carr|sav|rescu|teach|taught|scold|question|fight|fought|fac|lift|hold|held|push|pull|drag|chas|greet|feed|fed|examin|attack|arrest|surround|catch|caught|grab|slap|hit|punch|protect|comfort|lead|led|join hands with|marr|confront|betray|warn|wak|dress|bath|rock|tickl|interview|serv|treat|heal|bring|brought|hand|give|gave|pass|show|offer|throw|threw|steal|stole|see|saw|watch|spot|notic|find|found|leav|scar|visit|welcom|introduc|reunit|cheer|mock|laugh|bump|trip|challeng|defeat|beat)(?:s|es|ies|ied|ed|e|ing|y|t|ts|ting|ning|ging|ping)?'
+/** O verbo que só alcança o outro pela preposição: "yells at the barista", "dances with his wife"; sozinho não ("She plays a widow"). */
+const FALA_COM = '(?:spill|yell|shout|smil|wav|wink|star|point|bow|kneel|argu|danc|play|talk|speak|spoke|run|ran|walk|look|nod|sing|sang)(?:s|es|ed|e|ing|ning)?'
+const ADJS = '(?:(?!(?:to|for|of|about|like|as|than|without|that|who|which|because|if|with|and)\\s)[\\p{L}-]+\\s+){0,2}?'
+const DETS = '(?:(?:the|an?|his|her|their|my|our|another|two|three|some)\\s+)?'
+/** Logo antes da pessoa: o verbo que a toca; o verbo, a coisa e a preposição ("hands a loaf to a hungry child"); ou quem está junto ("dances with his wife", "stands behind him"). */
+const INTERAGE = new RegExp(`(?<![\\p{L}])(?:${TOCA}\\s+${DETS}${ADJS}|(?:${TOCA}|${FALA_COM})\\s+[^.!?;:]{0,40}?(?:to|at|on|onto|from|with|against|of|before|into the arms of)\\s+${DETS}${ADJS}|(?:entrega|dá|mostra|oferece|da|muestra|ofrece|donne|tend|montre|gibt|zeigt|reicht|даёт|отдаёт|נותן|נותנת)\\s+[^.!?]{0,30}?(?:(?:à|ao|a|al|para|dem|der)\\s+)?(?:(?:sua|seu|su|son|sa|seinem|seiner|ihrem|ihrer)\\s+)?|(?:beside|next to|behind|in front of|surrounded by|among|alongside|together with|along with|followed by|joined by|carried by|helped by|com|con|avec|mit|с|עם)\\s+(?:(?:os?|as?|seus?|suas?|un|una?|la|el|los|las|le|les|sa|son|ses|der|die|das|dem|den|sein\\p{L}*|ihr\\p{L}*|его|её)\\s+)?${DETS}${ADJS})$`, 'iu')
+/** A pessoa abre a oração e age: logo depois vem o que ela faz, não uma vírgula nem um nome composto ("the kids menu falls"). */
+const AGE_DEPOIS = /^(?:\s+(?!(?:and|or|that|to|for|e|ou|y|o|et|und|oder|и|или)(?![\p{L}]))[\p{L}])/u
+/** "another baby stroller", "a baby bottle", "her boss fight": depois da pessoa no singular vem outro nome, e o que aparece é a coisa. Só vale o fim da frase, um verbo ou uma preposição. */
+const TERMINA_EM_PESSOA = new RegExp(`(?:^|\\s)(?:${UM}|${GRUPO})$`, 'iu')
+const SEGUE_PESSOA = /^\s*(?:$|[.,!?;:…—–"”)]|\s*(?:\p{Ll}+(?:s|ed|ing)|ran|fell|came|stood|sat|went|held|took|gave|met|saw|led|fought|knelt|wept|slept|woke|spoke|rode|hid|flew|drew|threw|caught|left|lay|leave|walk|run|fall|die|cry|laugh|sleep|dance|go|come|enter|smile|sing|disappear|vanish|her|his|their|a|an|the|in|on|at|from|with|by|to|into|onto|for|and|or|but|while|as|who|that|through|across|behind|beside|near|under|over|up|down|away|back|out|off|home|inside|outside|against|around|along|toward|towards|before|after|until|when|where|is|was|has|had|can|will|must|never|always|still|just|then|again|too|alone|asleep|gently|slowly|quietly|quickly|suddenly)(?![\p{L}]))/u
+const nomeComposto = (m: string, depois: string, antes = ''): boolean => !/(?<![\p{L}])and\s+(?:the\s+|an?\s+)?$/iu.test(antes) /* "Leo and his mom bake" */ && TERMINA_EM_PESSOA.test(m) && !SEGUE_PESSOA.test(depois)
 /** Há SINAL de outra pessoa em cena, sem certeza? Quem só é citado (a carta que ela escreveu, a foto, a lembrança, o que a própria pessoa é, "a couple more apples") não conta: na dúvida
  *  entre uma e duas fica a ordem de hoje, porque repetir o protagonista é o defeito que o cliente mais vê (CEO, 25/12). */
 function sinalDeOutra(t: string, marca: string, fala: string, falaInteira: string): boolean {
@@ -125,7 +142,8 @@ function sinalDeOutra(t: string, marca: string, fala: string, falaInteira: strin
   if (EM_IMAGEM.test(t)) return false
   const predicado = (antes: string) => E_O_QUE_ELA_E.test(antes)
   const ausente = (m: RegExpMatchArray) => AUSENTE.test(t.slice(0, m.index)) || predicado(t.slice(0, m.index))
-  const emCena = (m: RegExpMatchArray) => { const antes = t.slice(0, m.index), depois = t.slice((m.index ?? 0) + m[0].length); return !AUSENTE.test(antes) && !E_COISA.test(depois) && !eDono(antes) && !EXPLICA_OBJETO.test(antes) && !predicado(antes) && !contaCoisa(m[0]) }
+  const naCena = (antes: string, depois: string): boolean => { const a = antes.replace(/(?<![\p{L}])(?:(?:two|three|four|five|dozens|hundreds|some|many|several|all|one|dois|duas|dos|deux|zwei)\s+(?:of|de|von)\s+)?(?:(?:the|an?|his|her|their|my|our|os?|as?|uma?|seus?|suas?|el|la|los|las|una?|sus?|les?|une|son|sa|ses|der|die|das|ein|eine|sein\p{L}*|ihr\p{L}*)\s+)?$/iu, ''); return (ABRE_A_ORACAO.test(a) && AGE_DEPOIS.test(depois)) || INTERAGE.test(antes) }
+  const emCena = (m: RegExpMatchArray) => { const antes = t.slice(0, m.index), depois = t.slice((m.index ?? 0) + m[0].length); return !AUSENTE.test(antes) && !E_COISA.test(depois) && !eDono(antes) && !EXPLICA_OBJETO.test(antes) && !predicado(antes) && !contaCoisa(m[0]) && !nomeComposto(m[0], depois, antes) && naCena(antes, depois) }
   if (todas([CONTADOS, CONTADOS_FORA, COM_ARTIGO, PLURAL, PLURAL_FORA, COLETIVO, DE_ALGUEM, DE_ALGUEM_FORA], t).some((m) => emCena(m) && !/(?:couple|casal|pareja|paar|זוג|пара)$/iu.test(m[0])) || todas([CASAL], t).some((m) => emCena(m) && casalDeGente(t, m)) || todas([E_OUTRO, E_OUTRO_FORA], t).some((m) => !ausente(m) && SAO_DOIS(m[0]))) return true
   if (todas([COM_OUTRO_FORA, ABRACAM, ...DOIS_PELO_PRONOME, ...NOVO_E_PRONOME], t).some((m) => !/(?:without|about|for|of|from|like|than)\s+(?:him|her)$/iu.test(m[0])) || GRUPO_NA_MARCA.test(marca)) return true
   if ([...t.matchAll(NOMES)].some((m) => emCena(m) && [m[1], m[2]].every((n) => !NOME_PALAVRA.test(n)) && ([m[1], m[2]].some((n) => generoDoNome(n) !== null) || /^\s+(?:run|walk|laugh|sit|stand|meet|hug|kiss|argue|fight|dance|share|hide|escape|play|talk|whisper|climb|wait|smile|cry|race|travel)(?![\p{L}])/u.test(t.slice(m.index + m[0].length))))) return true
@@ -134,11 +152,11 @@ function sinalDeOutra(t: string, marca: string, fala: string, falaInteira: strin
   // "man enters room, woman changes dress": dois papéis em pedaços diferentes; "lonely woman, tired baker" pode ser um só
   if (HOMEM.test(marca) && MULHER.test(marca)) return true
   if (new Set([...falaInteira.matchAll(ROTULO)].map((m) => m[1].toLowerCase()).filter((n) => !NARRADOR.test(n))).size > 1) return true
-  if ((DELE.test(t) && todas([UMA_MULHER], t).some((m) => !ausente(m))) || (DELA.test(t) && todas([UM_HOMEM], t).some((m) => !ausente(m)))) return true
+  if ((DELE.test(t) && todas([UMA_MULHER], t).some(emCena)) || (DELA.test(t) && todas([UM_HOMEM], t).some(emCena))) return true
   const presentes = fala.replace(DE_FORA, ' ')
-  if (DOIS_GENEROS.some(([a, b]) => a.test(presentes) && b.test(presentes)) || todas([SEM_DIZER_QUEM], t).some(emCena) || (ALGUEM.test(t) && dizOSozinho2512(fala)) || CHEGA_OUTRO.test(t)) return true
+  if (DOIS_GENEROS.some(([a, b]) => a.test(presentes) && b.test(presentes)) || todas([SEM_DIZER_QUEM], t).some((m) => ABRE_A_ORACAO.test(t.slice(0, m.index))) || todas([OUTRA_PESSOA], t).some((m) => { const depois = t.slice((m.index ?? 0) + m[0].length); return !ausente(m) && !E_COISA.test(depois) && !nomeComposto(m[0], depois) }) || (ALGUEM.test(t) && dizOSozinho2512(fala)) || CHEGA_OUTRO.test(t)) return true
   // "sees the familiar face of a passenger", "a stranger blocks the door": outro papel na mesma frase, sem ser o aposto ("a fisherman, waits") nem o verbo ser
-  return t.split(/(?<=[.!?…])\s+/u).some((f) => [...f.matchAll(SEGUNDA)].some((m) => { const antes = f.slice(0, m.index), p = [...antes.matchAll(PRIMEIRA)].at(-1)?.[0].toLowerCase(); return !!p && p !== m[3].toLowerCase() && !/^['’]s?(?![\p{L}])/u.test(f.slice((m.index ?? 0) + m[0].length)) && !E_A_MESMA.test(antes) && !predicado(antes.replace(/(?:an?|the)\s+(?:[\p{L}-]+\s+){0,2}?[\p{L}-]+\s+and\s+$/iu, '')) && (!AUSENTE.test(antes) || /face\s+of\s*$/iu.test(antes)) }))
+  return t.split(/(?<=[.!?…])\s+/u).some((f) => [...f.matchAll(SEGUNDA)].some((m) => { const antes = f.slice(0, m.index), p = [...antes.matchAll(PRIMEIRA)].at(-1)?.[0].toLowerCase(); return !!p && p !== m[3].toLowerCase() && !/^['’]s?(?![\p{L}])/u.test(f.slice((m.index ?? 0) + m[0].length)) && !E_A_MESMA.test(antes) && !predicado(antes.replace(/(?:an?|the)\s+(?:[\p{L}-]+\s+){0,2}?[\p{L}-]+\s+and\s+$/iu, '')) && (/face\s+of\s*$/iu.test(antes) || (!AUSENTE.test(antes) && !E_COISA.test(f.slice((m.index ?? 0) + m[0].length)) && !nomeComposto(m[0], f.slice((m.index ?? 0) + m[0].length)) && naCena(antes, f.slice((m.index ?? 0) + m[0].length)))) }))
 }
 
 /** 'uma' = nada mostra outra pessoa em cena, mesmo que alguém seja citado: a ordem de sempre. 'mais' = certeza de mais gente em cena: sem ordem. 'duvida' = há sinal de outra pessoa em cena, sem certeza: a ordem neutra. */
