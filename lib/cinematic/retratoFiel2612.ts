@@ -48,7 +48,8 @@ const NO_CORPO: ReadonlyArray<readonly [string, RegExp]> = [
   ['pes', pal('boots?|shoes?|sneakers|sandals|heels|slippers|flip-flops|botas?|sapatos?|tênis|sandálias?|zapatos?|chaussures?|bottes?|schuhe?|stiefel|scarpe|stivali')],
   ['cabeca', pal('hats?|caps?|beanies?|berets?|helmets?|hoods?|hijabs?|turbans?|veils?|chapéus?|bonés?|gorros?|gorras?|sombreros?|chapeaux?|bonnets?|mützen?|hüte|hut|cappell[oi]')],
   ['pescoco', pal('scarf|scarves|ties?|bow ties?|cachecol|bufandas?|gravatas?|corbatas?|écharpes?|cravates?|schals?|sciarp[ae]')], ['maos', pal('gloves?|luvas?|guantes|gants?|handschuhe?|guanti')],
-  ['por_cima', pal('jackets?|blazers?|coats?|overcoats?|raincoats?|peacoats?|trench coats?|parkas?|cloaks?|capes?|ponchos?|shawls?|vests?|waistcoats?|cardigans?|aprons?|casacos?|jaquetas?|capas?|avental|chaquetas?|abrigos?|vestes?|manteaux?|blousons?|mäntel|mantel|jacken?|giacc(?:a|he)|cappott[oi]')],
+  ['por_cima', pal('jackets?|blazers?|coats?|overcoats?|raincoats?|peacoats?|trench coats?|parkas?|cloaks?|capes?|ponchos?|shawls?|vests?|waistcoats?|cardigans?|casacos?|jaquetas?|capas?|chaquetas?|abrigos?|vestes?|manteaux?|blousons?|mäntel|mantel|jacken?|giacc(?:a|he)|cappott[oi]')],
+  ['avental', pal('aprons?|avental|aventais|delantal|tablier|schürze')],
   ['tronco', pal('shirts?|t-shirts?|tees?|blouses?|tops?|sweaters?|jumpers?|hoodies?|sweatshirts?|camisas?|camisetas?|blusas?|suéter(?:es)?|moletom|chemises?|pulls?|hemd(?:en)?|blusen?|pullover|camici[ae]|maglion[ei]')],
   ['pernas', pal('skirts?|trousers|pants|jeans|shorts|leggings|saias?|calças?|faldas?|pantalon(?:es)?|vaqueros|jupes?|pantalons?|hosen?|rock|röcke|pantaloni|gonn[ae]')],
 ]
@@ -60,6 +61,13 @@ const partesDoCorpo = (peca: string): Set<string> => {
   return s
 }
 const cabeJunto = (ja: readonly string[], nova: string): boolean => { const ocupado = new Set(ja.flatMap((p) => [...partesDoCorpo(p)])); return ![...partesDoCorpo(nova)].some((p) => ocupado.has(p)) }
+/** De outra frase, só as peças que cabem: "a wool hat and pink pajamas" sobre o uniforme deixa o chapéu. O pedaço sem peça ("and silver buttons") segue com a peça dele. */
+function pecasQueCabem(ja: readonly string[], nova: string): string | null {
+  const soltas: string[] = []
+  for (const p of nova.split(/,\s+(?:and\s+)?|\s+(?:and|e|y|et|und)\s+/iu)) if (soltas.length && !temRoupa(p) && !ACESSORIO.test(p)) soltas[soltas.length - 1] += ' and ' + p; else soltas.push(p)
+  const ficam = soltas.filter((p) => cabeJunto(ja, p))
+  return ficam.length === soltas.length ? nova : ficam.join(' and ') || null
+}
 /** A roupa que o verbo diz, ou null: o objeto do verbo ambíguo tem de ser de vestir. */
 const roupaDoVerbo = (verbo: string, d: string): string | null => (!d || NAO_SE_VESTE.test(d) || COMECA_NEGANDO.test(d) || (!SO_DE_VESTIR.test(verbo.trim() + ' ') && !temRoupa(d) && !ACESSORIO.test(d)) ? null : 'wearing ' + d)
 
@@ -134,7 +142,8 @@ function soODono(frase: string, nome: string, ehDele: boolean): Pronomes2612 {
 export function retratosEscritos2612(texto: string, nomes: readonly string[]): Retrato2612[] {
   const lista = nomes.map(limpa).filter((n) => /^\p{Lu}/u.test(n))
   const junto = new Map(lista.map((n) => [n, { idade: null as string | null, corpo: [] as string[], roupa: [] as string[], genero: generoDoNome(n) }]))
-  let troca = false
+  let troca = false, vestidoAntes = new Map<string, readonly string[]>()
+  const antesDaFrase = (x: { roupa: string[] }): readonly string[] => { for (const [n, y] of junto) if (y === x) return vestidoAntes.get(n) ?? []; return [] }
   const poe = (nome: string, pedacos: readonly string[]) => {
     const x = junto.get(nome), p = partes(pedacos)
     if (!x) return
@@ -142,7 +151,11 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     // a primeira descrição do corpo manda; a segunda só entra se traz o que falta
     for (const c of p.corpo) if (!x.corpo.some((y) => y.toLowerCase().includes(c.toLowerCase()))) x.corpo.push(c)
     // as peças se somam ("earrings" e depois "a red coat"); a mesma peça dita outra vez não repete, e a roupa que ela troca depois ("later she wears…") não entra na ficha
-    for (const r of p.roupa) if (!x.roupa.some((y) => y.toLowerCase().includes(r.toLowerCase()) ) && cabeJunto(x.roupa, r) && !(troca && x.roupa.some((y) => !soAcessorio2612(y)))) x.roupa.push(r)
+    for (const r of p.roupa) if (!x.roupa.some((y) => y.toLowerCase().includes(r.toLowerCase()) )) {
+      // a mesma frase descreve um figurino só; o conflito é com o que OUTRA frase já vestiu
+      const cabe = troca && antesDaFrase(x).some((y) => !soAcessorio2612(y)) ? null : pecasQueCabem(antesDaFrase(x), r)
+      if (cabe) x.roupa.push(cabe)
+    }
     x.genero ??= generoEscrito(p.corpo.join(' '))
   }
   const blocos = String(texto ?? '').replace(/\r\n?/g, '\n').split(/[\[\]\n]/u).map((b) => b.replace(/^\s*(?:pexels|visual|scene)\s*:\s*/iu, ''))
@@ -153,6 +166,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
   for (const bloco of blocos) for (const frase0 of emPartes(bloco)) {
     const frase = limpa(frase0).replace(/[.!?;,]+$/u, '').replace(/^(?:his|her|their)(?=\s)/u, (w) => w[0].toUpperCase() + w.slice(1))
     if (!frase) continue
+    vestidoAntes = new Map([...junto].map(([n, y]) => [n, [...y.corpo.filter(temRoupa), ...y.roupa]]))
     troca = /^(?:now|then|later|after|afterwards|finally|eventually|by\s+(?:day|night)|at\s+(?:night|work|home|the)|in\s+the\s+(?:end|morning|evening)|the\s+next|one\s+day|years?\s+later|agora|depois|mais\s+tarde|ahora|después|ensuite|plus\s+tard|später|dann)(?![\p{L}])|^(?:at|in|on|during|for|by|after|before|when|once|until)\s[^,]{2,40},/iu.test(frase)
     const citados = lista.filter((n) => pal(escapa(n), 'u').test(frase)).sort((a, b) => frase.indexOf(a) - frase.indexOf(b))
     for (const nome of citados) {
