@@ -17,15 +17,17 @@ const resposta = (corpo, onde, uso = { prompt_tokens: 1000, completion_tokens: 2
   return new Response(JSON.stringify({ usage: uso, choices: [{ message: { content: JSON.stringify(c) } }] }), { status: 200 }) }
 async function prova(troca) {
   const M = carrega(troca)(MOD)
-  const roda = async (filme, { gasto = 0, fetchImpl, modo, falhaAoGravar } = {}) => {
+  // um banco de mentira: guarda o que foi gravado e devolve ao somar, como a tabela de eventos
+  const roda = async (filme, { gasto = 0, banco = [], fetchImpl, modo, falhaAoGravar, naoGrava = () => false, semLista = false, id = 'f1' } = {}) => {
     const idas = [], gravados = [], desde = []
+    if (gasto) banco.push({ filme: 'antes', estado: 'lido', usd: gasto })
     const f = fetchImpl ?? (async (u, i) => { idas.push(JSON.parse(i.body)); return resposta(i, ['in_person', 'only_mentioned']) })
-    const saiu = await M.rodarSombra2512(filme, { gastoDesde: async (d) => { desde.push(d); return gasto }, gravar: async (m) => { if (falhaAoGravar) throw new Error('banco'); gravados.push(m) }, fetchImpl: f, apiKey: 'teste', agora: Date.UTC(2026, 11, 26, 1) }, ...(modo ? [modo] : []))
-    return { saiu, idas, gravados: JSON.parse(JSON.stringify(gravados)), desde }
+    const saiu = await M.rodarSombra2512(filme, { linhasDesde: async (d) => { desde.push(d); return semLista ? null : [...banco] }, gravar: async (m) => { if (falhaAoGravar) throw new Error('banco'); if (naoGrava(m)) return false; if (m.estado === 'reserva') assert.equal(idas.length, 0, 'reserva antes de chamar'); banco.push({ filme: id, estado: m.estado, usd: m.usd }); gravados.push(m); return true }, fetchImpl: f, apiKey: 'teste', agora: Date.UTC(2026, 11, 26, 1) }, ...(modo ? [modo] : []))
+    const tudo = JSON.parse(JSON.stringify(gravados)); return { saiu, idas, tudo, gravados: tudo.filter((m) => m.estado !== 'reserva'), desde, banco }
   }
   const a = await roda(FILME)
   assert.equal(a.saiu, 'gravou'); assert.equal(a.idas.length, 2); assert.equal(a.gravados.length, 1)
-  assert.ok(a.idas.every((x) => x.model === 'gpt-6-luna'), 'o modelo que fica depois de 14/01'); assert.deepEqual(a.desde, ['2026-12-25T03:00:00.000Z'], 'o dia de Brasília')
+  assert.ok(a.idas.every((x) => x.model === 'gpt-6-luna'), 'o modelo que fica depois de 14/01'); assert.deepEqual([...new Set(a.desde)], ['2026-12-25T03:00:00.000Z'], 'o dia de Brasília'); assert.deepEqual(a.tudo.map((m) => m.estado), ['reserva', 'lido'])
   const g = a.gravados[0]
   assert.equal(g.estado, 'lido'); assert.equal(g.previu, true); assert.deepEqual(g.motivos.sort(), ['aparencia_nao_chegou', 'em_cena_sem_ficha', 'ficha_em_quem_nao_esta'])
   assert.deepEqual(g.pessoas.map((p) => [p.nome, p.tem_ficha, p.trecho]), [['Leo', true, false], ['Mara', false, true]], 'a mesma pessoa duas vezes conta uma')
@@ -38,22 +40,28 @@ async function prova(troca) {
   // ninguém para ler: um registro, nenhuma chamada
   const s = await roda({ ...FILME, pessoas: [{ nome: '  ', ficha: null }] }); assert.equal(s.saiu, 'sem_nomes'); assert.equal(s.idas.length, 0); assert.equal(s.gravados[0].usd, 0)
   // teto e desligado: nem chamada nem registro
-  for (const x of [{ gasto: 0.198 }, { gasto: 0.2 }, { gasto: null }, { gasto: NaN }]) { const r = await roda(FILME, x); assert.equal(r.saiu, 'teto', JSON.stringify(x)); assert.equal(r.idas.length + r.gravados.length, 0) }
+  for (const x of [{ gasto: 0.198 }, { gasto: 0.2 }, { semLista: true }]) { const r = await roda(FILME, x); assert.equal(r.saiu, 'teto', JSON.stringify(x)); assert.equal(r.idas.length + r.tudo.length, 0) }
   assert.equal((await roda(FILME, { gasto: 0.19 })).saiu, 'gravou'); { const r = await roda(FILME, { modo: 'off' }); assert.equal(r.saiu, 'off'); assert.equal(r.idas.length + r.gravados.length, 0) }
+  // o caso do GPT: US$ 0,197 contados e a gravação falha. A reserva que não grava = nenhuma chamada; o resultado que não grava = a reserva segura o próximo filme
+  { const r = await roda(FILME, { gasto: 0.197, naoGrava: () => true }); assert.equal(r.saiu, 'sem_reserva'); assert.equal(r.idas.length, 0) }
+  { const banco = [], r = await roda(FILME, { gasto: 0.197, banco, naoGrava: (m) => m.estado !== 'reserva' }); assert.equal(r.saiu, 'sem_registro'); assert.equal(r.idas.length, 2); const s = await roda(FILME, { banco, id: 'f2' }); assert.equal(s.saiu, 'teto'); assert.equal(s.idas.length, 0) }
+  // dez filmes no mesmo segundo, com espaço para dois: nunca passa do teto
+  { const banco = [{ filme: 'antes', estado: 'lido', usd: 0.194 }], rs = await Promise.all(Array.from({ length: 10 }, (_, i) => roda(FILME, { banco, id: 'j' + i }))); assert.ok(rs.filter((r) => r.idas.length > 0).length <= 2, 'passou do teto'); assert.ok(M.somaDoDia2512(banco) <= 0.2 + 1e-9) }
+  assert.equal(M.somaDoDia2512([{ filme: 'a', estado: 'reserva', usd: 0.003 }, { filme: 'a', estado: 'lido', usd: 0.0004 }, { filme: 'b', estado: 'reserva', usd: 0.003 }, { filme: 'c', estado: 'teto', usd: 0 }]).toFixed(4), '0.0034'); assert.equal(M.somaDoDia2512([{ filme: 'a', estado: 'lido', usd: 'x' }]), 0.003, 'custo ilegível conta o máximo')
   // falhas: uma tentativa por leitura, custo contado pelo máximo, e nunca lança
   let n = 0; const cai = await roda(FILME, { fetchImpl: async () => { n++; throw new Error('rede') } }); assert.equal(cai.saiu, 'gravou'); assert.equal(n, 2, 'sem segunda tentativa'); assert.equal(cai.gravados[0].estado, 'falhou'); assert.equal(cai.gravados[0].previu, false); assert.equal(cai.gravados[0].usd, M.SOMBRA_RESERVA_USD_2512)
   assert.equal((await roda(FILME, { falhaAoGravar: true })).saiu, 'erro'); assert.equal(M.SOMBRA_PRAZO_MS_2512 <= 6000, true); assert.equal(M.SOMBRA_TETO_DIA_USD_2512, 0.2)
 }
 await prova()
 const contra = [
-  [MOD, "if (modo !== 'public') return 'off'", ''], [MOD, "if (gasto === null || !(gasto + SOMBRA_RESERVA_USD_2512 <= SOMBRA_TETO_DIA_USD_2512)) return 'teto'", ''], [MOD, 'gasto === null || !(gasto + SOMBRA_RESERVA_USD_2512 <= SOMBRA_TETO_DIA_USD_2512)', '(gasto ?? 0) + SOMBRA_RESERVA_USD_2512 > SOMBRA_TETO_DIA_USD_2512'],
+  [MOD, "if (modo !== 'public') return 'off'", ''], [MOD, "if (!(await cabe(SOMBRA_RESERVA_USD_2512))) return 'teto'", ''], [MOD, 'l !== null && somaDoDia2512(l)', 'somaDoDia2512(l ?? [])'], [MOD, 'if (!(await cabe(0)))', 'if (false)'], [MOD, "!== true) return 'sem_reserva'", "=== 'nunca') return 'sem_reserva'"], [MOD, "gravou === true ? 'gravou' : 'sem_registro'", "'gravou'"], [MOD, 'Math.max(0, f.reservas - f.fechados) * SOMBRA_RESERVA_USD_2512', '0'],
   [MOD, "opcoesDoModelo2512('substituto', medido)", "opcoesDoModelo2512('atual'), fetchImpl: medido"], [MOD, 'tentativasExtras: 0', 'tentativasExtras: 1, prazoTotalMs: 60000'], [MOD, 'recusa: l.recusa,', 'recusa: l.trecho,'], [MOD, '!vistos.has(k) &&', ''],
   [MOD, "if (p.onde !== 'in_person' && p.ficha_no_plano)", 'if (false)'], [MOD, 'c !== null && c < 0.5', 'false'], [MOD, 'l.trecho && ingles', 'l.trecho'], [MOD, 'usd + semUso * (SOMBRA_RESERVA_USD_2512 / 2)', 'usd'], [MOD, 'agora - 3 * 3600_000', 'agora'], [MOD, "} catch { return 'erro' }", "} catch (e) { throw e }"],
 ]
 for (const c of contra) { let passou = true; try { await prova(c) } catch (e) { if (/sem alvo/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova sobreviveu: ' + c[1].slice(0, 90)) }
 // a rota: por waitUntil, nunca com await, e o resultado não volta para o filme
 const rota = fs.readFileSync(ROTA, 'utf8').replace(/\r\n/g, '\n'), i = rota.indexOf('// KINEO-SOMBRA-DO-ELENCO-2512 — as duas leituras'), j = rota.indexOf('return publishCinematicResponse(response, falRequestIds, usedModels)')
-assert.ok(i > 0 && j > i && j - i < 3000, 'a sombra fica logo antes da publicação'); const bloco = rota.slice(i, j)
+assert.ok(i > 0 && j > i && j - i < 3400, 'a sombra fica logo antes da publicação'); const bloco = rota.slice(i, j)
 assert.ok(bloco.includes("depoisDaResposta('sombra do elenco', () => rodarSombra2512(") && !/await (?:depoisDaResposta|rodarSombra2512)/.test(bloco), 'nunca espera'); assert.ok(!/\b(?:response|classicScenePrompts|scenes|elencoDoAjuste)(?:\.\w+|\[[^\]]*\])?\s*=[^=>]/.test(bloco) && bloco.includes('finais: [...classicScenePrompts]'), 'não escreve em nada do filme')
-assert.ok(bloco.includes('body.dry_run !== true') && bloco.includes('try {') && bloco.includes('catch')); assert.equal(rota.split('rodarSombra2512(').length, 2, 'um lugar só')
+assert.ok(bloco.includes("{ count: 'exact' }") && bloco.includes('r.count > r.data.length ? null'), 'lista cortada = não lê'); assert.ok(bloco.includes('body.dry_run !== true') && bloco.includes('try {') && bloco.includes('catch')); assert.equal(rota.split('rodarSombra2512(').length, 2, 'um lugar só')
 console.log(`ok: sombra do elenco (${contra.length}/${contra.length} contraprovas reprovadas)`)

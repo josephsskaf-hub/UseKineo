@@ -9,7 +9,7 @@ import { lerOnde2512, lerTrechos2512, opcoesDoModelo2512, LEITOR_DO_ELENCO_2512_
 export type ModoSombra2512 = 'off' | 'public'
 /** 'off' = nenhuma leitura e nenhum registro. */
 export const SOMBRA_DO_ELENCO_2512: ModoSombra2512 = 'public'
-export const SOMBRA_DO_ELENCO_2512_VERSAO = 'sombra_do_elenco_2512_v1'
+export const SOMBRA_DO_ELENCO_2512_VERSAO = 'sombra_do_elenco_2512_v2'
 export const SOMBRA_DO_ELENCO_EVENTO_2512 = 'elenco_sombra_2512'
 /** US$ por dia, no relógio de Brasília. Chegou perto: não lê mais até o dia virar. */
 export const SOMBRA_TETO_DIA_USD_2512 = 0.2
@@ -55,24 +55,41 @@ export function resumirSombra2512(f: FilmeDaSombra2512, lidos: readonly TrechoLi
   return { previu: motivos.size > 0, motivos: [...motivos], pessoas, planos }
 }
 
-/** O banco que a sombra usa: quanto já gastou desde `desde` (null = não deu para saber) e o registro. */
+export interface LinhaDaSombra2512 { filme: unknown; estado: unknown; usd: unknown }
+/** Os estados que contam no gasto do dia ('sem_nomes' não custa e fica fora da lista). */
+export const ESTADOS_COM_CUSTO_2512 = ['reserva', 'lido', 'falhou', 'teto'] as const
+/** O gasto do dia: o resultado de cada filme; a reserva que ainda não tem resultado (lendo, ou o registro final falhou) conta inteira. */
+export function somaDoDia2512(linhas: readonly LinhaDaSombra2512[]): number {
+  const filmes = new Map<string, { reservas: number; fechados: number; usd: number }>()
+  for (const l of linhas) {
+    const k = String(l.filme ?? ''), f = filmes.get(k) ?? { reservas: 0, fechados: 0, usd: 0 }, usd = Number(l.usd)
+    if (l.estado === 'reserva') f.reservas++
+    else { f.fechados++; f.usd += Number.isFinite(usd) && usd >= 0 ? usd : SOMBRA_RESERVA_USD_2512 }
+    filmes.set(k, f)
+  }
+  return [...filmes.values()].reduce((s, f) => s + f.usd + Math.max(0, f.reservas - f.fechados) * SOMBRA_RESERVA_USD_2512, 0)
+}
+/** O banco que a sombra usa: as linhas com custo desde `desde` (null = não deu para saber, ou a lista veio cortada) e o registro, que devolve true só quando gravou. */
 export interface PortasDaSombra2512 {
-  gastoDesde: (desde: string) => Promise<number | null>
-  gravar: (metadata: Record<string, unknown>) => Promise<unknown>
+  linhasDesde: (desde: string) => Promise<readonly LinhaDaSombra2512[] | null>
+  gravar: (metadata: Record<string, unknown>) => Promise<boolean>
   fetchImpl?: typeof fetch; apiKey?: string; agora?: number
 }
 /** 00:00 de hoje em Brasília, em ISO. */
 export const inicioDoDia2512 = (agora = Date.now()): string => { const d = new Date(agora - 3 * 3600_000); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 3)).toISOString() }
 
 /** Lê e grava. Nunca lança; devolve o que fez, para o teste. */
-export async function rodarSombra2512(f: FilmeDaSombra2512, portas: PortasDaSombra2512, modo: ModoSombra2512 = SOMBRA_DO_ELENCO_2512): Promise<'off' | 'sem_nomes' | 'teto' | 'gravou' | 'erro'> {
+export async function rodarSombra2512(f: FilmeDaSombra2512, portas: PortasDaSombra2512, modo: ModoSombra2512 = SOMBRA_DO_ELENCO_2512): Promise<'off' | 'sem_nomes' | 'teto' | 'sem_reserva' | 'gravou' | 'sem_registro' | 'erro'> {
   try {
     if (modo !== 'public') return 'off'
     const base = { versao: SOMBRA_DO_ELENCO_2512_VERSAO, leitor: LEITOR_DO_ELENCO_2512_VERSAO }
     const vistos = new Set<string>(), pessoas = f.pessoas.map((p) => ({ ...p, nome: p.nome.replace(/\s+/g, ' ').trim() })).filter((p) => { const k = p.nome.toLowerCase(); return !!k && k.length <= 80 && !vistos.has(k) && !!vistos.add(k) }).slice(0, 8)
     if (!pessoas.length) { await portas.gravar({ ...base, estado: 'sem_nomes', usd: 0 }); return 'sem_nomes' }
-    const gasto = await portas.gastoDesde(inicioDoDia2512(portas.agora))
-    if (gasto === null || !(gasto + SOMBRA_RESERVA_USD_2512 <= SOMBRA_TETO_DIA_USD_2512)) return 'teto' // sem saber o gasto, não gasta
+    // reserva ANTES de chamar e confere DEPOIS de reservar: filmes no mesmo segundo se enxergam, e o teto não passa. Sem saber o gasto, não gasta.
+    const desde = inicioDoDia2512(portas.agora), cabe = async (falta: number) => { const l = await portas.linhasDesde(desde); return l !== null && somaDoDia2512(l) + falta <= SOMBRA_TETO_DIA_USD_2512 + 1e-9 }
+    if (!(await cabe(SOMBRA_RESERVA_USD_2512))) return 'teto'
+    if ((await portas.gravar({ ...base, estado: 'reserva', usd: SOMBRA_RESERVA_USD_2512 })) !== true) return 'sem_reserva'
+    if (!(await cabe(0))) { await portas.gravar({ ...base, estado: 'teto', usd: 0 }); return 'teto' }
     let usd = 0, semUso = 0
     const doFetch = portas.fetchImpl ?? fetch
     const medido = (async (u: Parameters<typeof fetch>[0], i?: RequestInit) => {
@@ -85,7 +102,7 @@ export async function rodarSombra2512(f: FilmeDaSombra2512, portas: PortasDaSomb
     const filme = { ...f, pessoas, planos: f.planos.map((p) => acaoDoPlano(p)) }, nomes = pessoas.map((p) => p.nome)
     const [a, b] = await Promise.all([lerTrechos2512(filme.pedido, nomes, opts), lerOnde2512(filme.planos, nomes, opts)])
     const r = resumirSombra2512(filme, a.lidos, b.perguntas, b.onde)
-    await portas.gravar({ ...base, estado: a.lidos || b.onde ? 'lido' : 'falhou', ...r, erro_trecho: a.erro, erro_onde: b.erro, ms_trecho: a.ms, ms_onde: b.ms, usd: Math.round((usd + semUso * (SOMBRA_RESERVA_USD_2512 / 2)) * 1e6) / 1e6 })
-    return 'gravou'
+    const gravou = await portas.gravar({ ...base, estado: a.lidos || b.onde ? 'lido' : 'falhou', ...r, erro_trecho: a.erro, erro_onde: b.erro, ms_trecho: a.ms, ms_onde: b.ms, usd: Math.round((usd + semUso * (SOMBRA_RESERVA_USD_2512 / 2)) * 1e6) / 1e6 })
+    return gravou === true ? 'gravou' : 'sem_registro' // a reserva segue contando inteira
   } catch { return 'erro' }
 }
