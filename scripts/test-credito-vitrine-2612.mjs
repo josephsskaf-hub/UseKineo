@@ -459,8 +459,8 @@ function bancoDoPresente({ regra, modo = 'ok', saldo = 3, usados = 0, jaEste = f
 }
 parte('presente', async (troca) => {
   const video = '11111111-2222-4333-8444-555555555555'
-  const pede = async (quando, conf, metodo = 'POST') => {
-    const { cliente, gravou } = bancoDoPresente(conf), L = carregador({ quando, troca, mocks: { ...semNada, '@/app/api/admin/_shared/db': { serviceClient: () => cliente } } }), rota = L('app/api/film-feedback/route.ts'), link = new URL(L('lib/filmFeedback.ts').feedbackHref(video, 'down', 'https://www.usekineo.com', 'x')), t = link.searchParams.get('t')
+  const pede = async (quando, conf, metodo = 'POST', antiga) => {
+    const { cliente, gravou } = bancoDoPresente(conf), L = carregador({ quando, troca, antiga, mocks: { ...semNada, '@/app/api/admin/_shared/db': { serviceClient: () => cliente } } }), rota = L('app/api/film-feedback/route.ts'), link = new URL(L('lib/filmFeedback.ts').feedbackHref(video, 'down', 'https://www.usekineo.com', 'x')), t = link.searchParams.get('t')
     const corpo = new FormData(); for (const [k, v] of Object.entries({ v: video, t, r: 'down', comment: 'The voice did not match the story I wrote.' })) corpo.set(k, v)
     const res = metodo === 'GET' ? await rota.GET({ url: String(link) }) : await rota.POST({ formData: async () => corpo }); return { texto: await res.text(), ...gravou, credito: gravou.eventos.find((e) => e.name === 'film_feedback_credit')?.metadata, rastro: gravou.eventos.find((e) => e.name === 'admin_credits_granted')?.metadata }
   }
@@ -469,6 +469,8 @@ parte('presente', async (troca) => {
     assert.match((await pede(quando, conf, 'GET')).texto, new RegExp(`we add ${vale} credits to your account`)) // o que o convite promete é o que entra
   }
   { const r = await pede(DEPOIS, { regra: 'segundo', modo: '08006' }); assert.deepEqual(r.perfil, []); assert.equal(r.credito, undefined); assert.ok(r.eventos.some((e) => e.name === 'film_feedback')); assert.match(r.texto, /Your note is saved/); assert.match((await pede(DEPOIS, { regra: 'segundo', modo: '08006' }, 'GET')).texto, /we add 10 credits/) }
+  // antes da virada, a página e o que fica gravado são os de antes desta entrega
+  const base = !troca && daBase(); if (base && !base.depois.length) for (const metodo of ['GET', 'POST']) for (const conf of [{ regra: null }, { regra: null, jaEste: true }, { regra: null, usados: 3 }]) assert.equal(JSON.stringify(await pede(ANTES, conf, metodo)), JSON.stringify(await pede(ANTES, conf, metodo, base.trocas)), metodo)
   assert.deepEqual((await pede(DEPOIS, { regra: 'segundo', jaEste: true })).perfil, []); assert.deepEqual((await pede(DEPOIS, { regra: 'segundo', usados: 3 })).perfil, []) // uma vez por filme, três por conta
 }, [
   ['o presente fica com 10', 'lib/filmFeedback.ts', "(regra === 'segundo' ?", '(false ?'],
@@ -478,7 +480,37 @@ parte('presente', async (troca) => {
   ['o rastro diz outro número', 'app/api/film-feedback/route.ts', 'metadata: { video_id: videoId, credits: presente,', 'metadata: { video_id: videoId, credits: 10,'],
 ])
 
-// ── 10. a camada que os guardiões antigos usam: tirar esta entrega devolve o arquivo de antes, inteiro ─────────────────
+// ── 10. duas rotas inteiras, do banco ao envio: o lembrete do dia seguinte e as boas-vindas ───────────────────────────
+/** Roda a rota com banco e correio de mentira e devolve o que sairia: { endereço: carta }. */
+async function correio(rota, pedido, { quando, troca, antiga, perfis = [], pessoa }) {
+  const enviados = {}, manda = async (url, op) => { if (String(url).includes('resend.com')) { const c = JSON.parse(op.body); enviados[[c.to].flat()[0]] = JSON.stringify(c) } return new Response('{"id":"x"}') }
+  const cliente = { from: () => ({ select: () => ({ in: async (_c, ids) => ({ data: perfis.filter((p) => ids.includes(p.id) && !p.sumiu).map((p) => ({ id: p.id, credit_rule: p.credit_rule ?? null })), error: null }) }), update: () => ({ eq: async () => ({ error: null }) }) }), auth: { getUser: async () => ({ data: { user: pessoa } }) } }
+  const L = carregador({ quando, troca, antiga, globals: { fetch: manda }, env: { CRON_SECRET: 'x', RESEND_API_KEY: 'x', KINEO_LIFECYCLE_EMAILS_ENABLED: 'true', NEXT_PUBLIC_SUPABASE_URL: 'https://exemplo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'x' }, mocks: { ...semNada, '@supabase/supabase-js': { createClient: () => cliente }, '@/lib/supabase/server': { createClient: () => cliente },
+    '@/lib/supabase/readAll': { readAll: async (_f, { table }) => ({ data: table === 'profiles' ? perfis.map((p) => ({ id: p.id, email: p.id + '@exemplo.test', name: 'Ana Lima', plan: 'free', reminder_sent_at: null })) : [], error: null }) }, '@/lib/lifecycle/suppression': { loadLifecycleSuppression: async () => ({ isSuppressed: () => false, suppressedCount: 0, degraded: false }) } } })
+  const r = await pedido(L(rota)); assert.equal(r.status, 200, rota); return enviados
+}
+parte('rotas', async (troca) => {
+  const base = !troca && daBase(), antiga = base && !base.depois.length ? base.trocas : null
+  const LEMBRETE = 'app/api/cron/send-reminders/route.ts', perfis = [{ id: 'nova', credit_rule: 'segundo' }, { id: 'antiga' }, { id: 'sumiu', sumiu: true }], chama = (m) => m.GET({ headers: { get: (n) => (n === 'authorization' ? 'Bearer x' : null) }, nextUrl: new URL('https://www.usekineo.com/x') })
+  const antes = await correio(LEMBRETE, chama, { quando: ANTES, troca, perfis }), depois = await correio(LEMBRETE, chama, { quando: DEPOIS, troca, perfis }), diz = (c) => [...c.matchAll(/\b(\d+) free credits/g)].map((m) => Number(m[1]))
+  assert.deepEqual(Object.keys(depois).sort(), ['antiga@exemplo.test', 'nova@exemplo.test', 'sumiu@exemplo.test'])
+  for (const [quem, carta] of Object.entries(antes)) { const n = diz(carta); assert.ok(n.length > 0 && n.every((x) => x === 10), quem) }
+  for (const [quem, vale] of [['nova', 15], ['antiga', 10], ['sumiu', 10]]) { const n = diz(depois[quem + '@exemplo.test']); assert.ok(n.length > 0 && n.every((x) => x === vale), `${quem}: ${n}`) }
+  if (antiga) assert.deepEqual(antes, await correio(LEMBRETE, chama, { quando: ANTES, antiga, perfis }))
+  // boas-vindas: o crédito com que a conta nasceu, em toda língua da carta
+  const VINDAS = 'app/api/send-welcome/route.ts', oi = async (nasceu, language, mais = {}) => Object.values(await correio(VINDAS, (m) => m.POST({ json: async () => ({ email: 'a@exemplo.test', language }) }), { quando: nasceu + 6e4, troca, pessoa: { id: 'a', email: 'a@exemplo.test', created_at: new DataReal(nasceu).toISOString(), user_metadata: {} }, ...mais }))[0]
+  for (const lingua of ['en', 'pt', 'es', 'de', 'fr', 'it']) {
+    const velha = await oi(ANTES, lingua), nova = await oi(DEPOIS, lingua); assert.match(velha, /\b10 /, lingua); assert.match(nova, /\b15 (free|créditos|kostenlose|crédits|crediti)/, lingua); assert.equal(nova.replace(/\b15 (?=free cr|cr[ée]d|kostenlose|crediti)/g, '10 '), velha, lingua + ': só o número muda')
+    if (antiga) assert.equal(velha, await oi(ANTES, lingua, { antiga }), lingua)
+  }
+}, [
+  ['o lembrete esquece a conta', 'app/api/cron/send-reminders/route.ts', "ofertaNaRegra(getFreeTierOffer(), lerRegra(user.id as string, 'filme'))", 'getFreeTierOffer()'],
+  ['o lembrete promete 15 a todos', 'app/api/cron/send-reminders/route.ts', "lerRegra(user.id as string, 'filme')", "'segundo'"],
+  ['as boas-vindas ficam com 10', 'app/api/send-welcome/route.ts', "nascida === 'segundo' ?", 'false ?'],
+  ['as boas-vindas dizem 15 a quem nasceu antes', 'app/api/send-welcome/route.ts', 'regraDeQuemChega(Date.parse(String(user.created_at)))', "'segundo' as const"],
+])
+
+// ── 11. a camada que os guardiões antigos usam: tirar esta entrega devolve o arquivo de antes, inteiro ─────────────────
 parte('volta', async () => {
   const base = daBase(); if (!base) return console.log('   a entrega não está na história: pulado')
   const { semCreditoVitrine2612, CREDITO_VITRINE_2612_ARQUIVOS } = await import('./test-support/desfaz-credito-vitrine-2612.mjs')
