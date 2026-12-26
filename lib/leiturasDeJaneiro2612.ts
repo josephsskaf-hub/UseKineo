@@ -13,9 +13,9 @@ export const LEITURAS_DE_JANEIRO_2612: Readonly<Record<LeituraDeJaneiro2612, 'of
   elenco: 'off',
 }
 
-/** Quem responde esta leitura: a medida da casa, a chave, ou null = o modelo de hoje. */
+/** Quem responde esta leitura: a medida da casa ('hoje' = o de hoje, mesmo com a chave ligada), a chave, ou null = o modelo de hoje. */
 export const quemLe2612 = (qual: LeituraDeJaneiro2612, medir: unknown = null, chaves = LEITURAS_DE_JANEIRO_2612): CandidatoDeJaneiro2512 | null =>
-  candidatoDeJaneiro2512(medir) ?? (chaves[qual] === 'off' ? null : candidatoDeJaneiro2512(chaves[qual]))
+  medir === 'hoje' ? null : candidatoDeJaneiro2512(medir) ?? (chaves[qual] === 'off' ? null : candidatoDeJaneiro2512(chaves[qual]))
 /** O mesmo pedido (mensagens, imagem e formato da resposta) para quem responde. Sem troca, devolve o próprio objeto. */
 export function pedidoDaLeitura2612<T extends object>(qual: LeituraDeJaneiro2612, corpo: T, medir: unknown = null, chaves = LEITURAS_DE_JANEIRO_2612): T {
   const quem = quemLe2612(qual, medir, chaves)

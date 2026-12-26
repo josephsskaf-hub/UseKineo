@@ -5,7 +5,7 @@ import { campoRecusado2512, corpoDoSubstituto2512, ehSubstituto2612, jaPedeSimpl
 import { cabeDesvio2512, leituraPelaFal2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 export const ENDERECO_2512 = 'https://api.openai.com/v1/chat/completions'
-const MARCA = Symbol.for('kineo.rede-janeiro-2512')
+const MARCA = Symbol.for('kineo.rede-janeiro-2512'), DE_BAIXO = Symbol.for('kineo.rede-janeiro-2512.de-baixo')
 type Fetch = typeof fetch
 
 /** O erro da resposta no formato que as regras leem. A resposta original continua inteira para quem chamou. */
@@ -48,7 +48,8 @@ export function comRede2512(base: Fetch): Fetch {
       const pelaFal = r.ok ? null : await semSaldo(r, await lerErro(r), corpoDoSubstituto2512(dito, substituto, simples))
       if (pelaFal) return pelaFal
       if (simples || r.status !== 400 || !campoRecusado2512(await lerErro(r))) return r
-      const segunda = await mandar(true)
+      const segunda = await mandar(true), segundaPelaFal = segunda.ok ? null : await semSaldo(segunda, await lerErro(segunda), corpoDoSubstituto2512(dito, substituto, true))
+      if (segundaPelaFal) return segundaPelaFal
       if (segunda.ok) marcarSimples2512(substituto) // só fica na memória o que deu certo
       return segunda
     }
@@ -69,8 +70,11 @@ export function comRede2512(base: Fetch): Fetch {
 export function ligarRedeNoFetch2512(alvo: typeof globalThis = globalThis): boolean {
   const g = alvo as unknown as Record<symbol, unknown>
   if (g[MARCA] || typeof alvo.fetch !== 'function') return false
+  g[DE_BAIXO] = alvo.fetch
   alvo.fetch = comRede2512(alvo.fetch)
   g[MARCA] = true
   return true
 }
+/** O `fetch` de antes da rede: sem substituto e sem fal. Só para medir um modelo (lib/medidor2612.ts); filme nunca sai por aqui. */
+export const fetchSemRede2612 = (alvo: typeof globalThis = globalThis): Fetch => ((alvo as unknown as Record<symbol, unknown>)[DE_BAIXO] as Fetch | undefined) ?? alvo.fetch
 export const redeNoFetchLigada2512 = (alvo: typeof globalThis = globalThis): boolean => (alvo as unknown as Record<symbol, unknown>)[MARCA] === true
