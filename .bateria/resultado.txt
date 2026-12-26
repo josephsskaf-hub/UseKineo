@@ -1,0 +1,34 @@
+execucao 52024005959 · tipos success · montagem success
+
+## RESUMO
+total 48 · verdes 32 · novos 0 · vermelhos nos dois 16 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-juiz-still-1410.mjs
+test-studio-na-moldura-1011.mjs
+test-gemini-15s-publico-0212.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-gemini-ref-natural-3011.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-narracao-degrau.mjs
+test-romance-adulto-1310.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-velocidade-3011.mjs
+test-contrato-classicos-1410.mjs
+test-folha-pagante-0311.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-h3-palavras-2026-09-15.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
