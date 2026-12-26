@@ -4,7 +4,7 @@ import { alertOpenAiExhausted, looksOpenAiQuotaDead, openAiAlertKind } from '@/l
 // FIX-REVISAO-2 (KINEO-PLANO-B-OPENAI-2026-09-28): o plano B gasta a carteira da fal; a recusa dela por saldo toca o alarme único.
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
 import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
-import { semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
+import { cabeDesvio2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 // ═══ KINEO-PLANO-B-OPENAI-2026-09-28 — quando a OpenAI cai, o texto sai pela fal ═══════════════════
 //
@@ -435,6 +435,10 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
       }
       if (!falKey) throw err
       const model = String(body.model)
+      // SEM-CREDITO-2512 — a exceção da rota cinematográfica divide o teto por hora com as leituras do mesmo filme; as outras rotas seguem como sempre foram.
+      const daExcecao = route !== null && LLM_FALLBACK_BLOCKED_ROUTES.includes(route)
+      if (daExcecao && !cabeDesvio2512('leitura')) throw err
+      const falhouNaExcecao = (ms: number): void => { if (daExcecao) void writeServerEvent(rastroDoDesvio2512('leitura', model, ms, false)).catch(() => false) }
       const fallbackModel = fallbackModelFor(model) as string
       const fallbackOptions: { timeout: number; maxRetries: number; signal?: AbortSignal } = {
         timeout: typeof options?.timeout === 'number' ? options.timeout : cfg.defaultTimeoutMs,
@@ -454,6 +458,7 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
           `[llm-fallback] plano B também falhou (${model} → ${fallbackModel}, fal ${String(primaryStatusOf(fallbackErr))}: ` +
             `${semSegredo(detail, falKey)}) — relançando o erro ORIGINAL da OpenAI (${String(primaryStatusOf(err))})`,
         )
+        falhouNaExcecao(Date.now() - t1)
         await avisaSaldoDaFal(fallbackErr, { model, fallbackModel, route }) // FIX-REVISAO-2 — saldo da fal: alarme único
         throw err
       }
@@ -464,6 +469,7 @@ export function withLlmFallback<F extends (...args: never[]) => unknown>(primary
             `— relançando o erro ORIGINAL da OpenAI (${String(primaryStatusOf(err))})`,
         )
         const noCorpo = erroNoCorpo(result)
+        falhouNaExcecao(Date.now() - t1)
         if (noCorpo) await avisaSaldoDaFal(noCorpo, { model, fallbackModel, route })
         throw err
       }

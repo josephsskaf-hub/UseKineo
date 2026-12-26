@@ -43,8 +43,8 @@ export function comVozReserva2512(criar: Criar, modo: ModoRede2512 = REDE_DE_JAN
         if (semCredito2512(e)) {
           if (!cabeDesvio2512('voz')) throw e
           const comecou = Date.now(), som = await pelaGemini(corpo, opcoes)
+          void writeServerEvent(rastroDoDesvio2512('voz', modelo, Date.now() - comecou, som !== null)).catch(() => false)
           if (!som) throw e
-          void writeServerEvent(rastroDoDesvio2512('voz', modelo, Date.now() - comecou)).catch(() => false)
           return som
         }
         if (!modeloSaiu2512(e, modelo)) throw e
