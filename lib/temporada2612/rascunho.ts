@@ -6,15 +6,18 @@ export type Rascunho = { ideia: string; escolhas: Escolhas; temporada: Temporada
 const CHAVE = 'kineo:season-draft:v1', PRAZO = 30 * 24 * 3600_000, VISITANTE = 'visitor'
 const gaveta = (conta: string | null) => CHAVE + ':' + (conta ?? VISITANTE)
 
-export function guardarRascunho(conta: string | null, r: Rascunho): boolean {
+const CAMPOS = ['ideia', 'escolhas', 'temporada', 'feitaCom', 'escrevendo', 'origem'] as const
+const igual = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+const mesmo = (a: Rascunho, b: Rascunho): boolean => CAMPOS.every(c => igual(a[c], b[c]))
+/** `vista`: o rascunho como esta tela o viu por último, dela mesma ou da outra aba. Só vai para a gaveta o que a pessoa mudou NESTA tela desde então; o resto fica como está
+ *  guardado, porque pode ser mudança da outra aba. Nada mudou aqui = nada se grava, e a outra aba não acorda. Devolve como ficou. */
+export function guardarRascunho(conta: string | null, r: Rascunho, vista: Rascunho | null = null): { guardou: boolean; ficou: Rascunho } {
   try {
-    const k = gaveta(conta), { at: _, ...antes } = JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, unknown>
-    // Esta aba ainda espera; a outra já recebeu a mesma temporada, e a pessoa pode ter mudado alguma coisa nela: fica.
-    if (!r.temporada && r.escrevendo && antes.temporada && antes.origem === r.escrevendo) r = { ...r, temporada: antes.temporada as Temporada, feitaCom: antes.feitaCom as Escolhas | null, origem: r.escrevendo }
-    // O que já está guardado não se grava de novo: cada gravação acorda as outras abas.
-    if (JSON.stringify(antes) !== JSON.stringify(r)) localStorage.setItem(k, JSON.stringify({ ...r, at: Date.now() }))
-    return true
-  } catch { return false }
+    if (vista && mesmo(r, vista)) return { guardou: true, ficou: vista }
+    const la = ler(conta), ficou = la && vista ? Object.fromEntries(CAMPOS.map(c => [c, (igual(r[c], vista[c]) ? la[c] : r[c]) ?? null])) as unknown as Rascunho : r
+    if (!la || !mesmo(ficou, la)) localStorage.setItem(gaveta(conta), JSON.stringify({ ...ficou, at: Date.now() }))
+    return { guardou: true, ficou }
+  } catch { return { guardou: false, ficou: r } }
 }
 const numero = (v: unknown): string | null => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null
 function ler(conta: string | null): Rascunho | null {
