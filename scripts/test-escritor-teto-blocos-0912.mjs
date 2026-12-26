@@ -50,6 +50,14 @@ async function postar({ body, primeiro, condensada = null, email = CASA, routeSr
       then: (ok_) => ok_({ count: 0, data: [], error: null }) }
     return q
   }
+  const escritorDeMentira = { chat: { completions: { create: async (req) => {
+    const system = req.messages.find((m) => m.role === 'system')?.content ?? ''
+    if (!ehEscritor(system)) return { choices: [{ message: { content: '{"hook_promises_answer":false,"ends_with_concrete_answer":true}' } }] } // o juiz do fim
+    const ultimo = req.messages[req.messages.length - 1]?.content ?? ''
+    chamadas.push({ system, ultimo })
+    const content = ehCondensacao(ultimo) ? (condensada ?? primeiro) : primeiro
+    return { choices: [{ message: { content } }] }
+  } } } }
   const load = createOfflineLoader({
     evaluationTimeoutMs: 20000,
     mocks: {
@@ -58,15 +66,9 @@ async function postar({ body, primeiro, condensada = null, email = CASA, routeSr
       '@/app/api/admin/_shared/mrr': { isPayingPlan: () => false },
       '@/lib/openai': {
         OPENAI_SCRIPT_TIMEOUT_MS: 35000,
-        openai: { chat: { completions: { create: async (req) => {
-          const system = req.messages.find((m) => m.role === 'system')?.content ?? ''
-          if (!ehEscritor(system)) return { choices: [{ message: { content: '{"hook_promises_answer":false,"ends_with_concrete_answer":true}' } }] } // o juiz do fim
-          const ultimo = req.messages[req.messages.length - 1]?.content ?? ''
-          chamadas.push({ system, ultimo })
-          const content = ehCondensacao(ultimo) ? (condensada ?? primeiro) : primeiro
-          return { choices: [{ message: { content } }] }
-        } } } },
+        openai: escritorDeMentira,
       },
+      '@/lib/openaiDireto2512': { openaiDireto2512: () => escritorDeMentira }, // KINEO-ESCRITOR-DO-FILME-2512: de 30 a 60 s o escritor novo escreve, por este cliente
       '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(e); return true } },
       '@/lib/openaiAlert': { looksOpenAiQuotaDead: () => false, looksOpenAiHanging: () => false, alertOpenAiExhausted: async () => {}, openAiAlertKind: () => 'x', ENGINE_CAPACITY_MESSAGE: 'capacity' },
       '@/lib/safety/contentModeration': { moderateContent: async () => ({ ok: true }) },
