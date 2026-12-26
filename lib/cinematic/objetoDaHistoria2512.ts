@@ -11,7 +11,7 @@ import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v12'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
-export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
+export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'public'
 export const objetoLigado2512 = (casa: boolean, pedido: unknown, modo: ModoObjeto2512 = OBJETO_DA_HISTORIA_2512): boolean => modo === 'public' || (modo === 'casa' && casa && pedido === true)
 
 export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[]; /** cenas que citam o nome e em que a leitura disse que ele NÃO está: "an empty drawer with no key" */ fora: string[] }
