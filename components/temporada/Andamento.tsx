@@ -17,7 +17,7 @@ async function comPrazo<T>(pede: (sinal: AbortSignal) => Promise<T>): Promise<T>
   try { return await Promise.race([pede(c.signal), new Promise<never>((_, nao) => { fim = setTimeout(() => { c.abort(); nao(new Error('slow')) }, PRAZO_MS) })]) } finally { clearTimeout(fim) }
 }
 
-export default function Andamento({ pedido, sessao }: { pedido: string | null; sessao: string | null }) {
+export default function Andamento({ pedido, sessao, fechada = false, outras = [] }: { pedido: string | null; sessao: string | null; /** A venda está fechada: nada aqui convida a escrever outra. */ fechada?: boolean; /** As temporadas pagas da pessoa, quando esta é a única tela que ela tem. */ outras?: readonly { id: string; nome: string; prontos: number; total: number }[] }) {
   const t = useTexto()
   const [p, setP] = useState<PedidoMeu | null>(null)
   const [fase, setFase] = useState<'procura' | 'achou' | 'demora' | 'nada'>('procura')
@@ -62,10 +62,11 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
   const trocar = (n: number, m: Partial<EpisodioMeu>, restam: number) => setP(x => x && { ...x, estado: 'active', restam, episodios: x.episodios.map(e => e.n === n ? { ...e, ...m } : restam > 0 ? e : { ...e, refaz: false }) })
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': 'andamento' }}>
     <Topo />
+    {outras.length > 1 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{outras.slice(0, 8).map(o => <a key={o.id} href={'/create/series?season=' + o.id} aria-current={o.id === p?.id ? 'page' : undefined} dir="auto">{o.nome} <small>{o.prontos}/{o.total}</small></a>)}</nav>}
     {!p ? <section className="ta-vazio" role="status">
       <h1>{t(fase === 'procura' ? (sessao ? 'Checking your payment…' : 'Opening your season…') : fase === 'demora' ? 'We can’t see your season yet.' : 'We couldn’t find this season.')}</h1>
       {fase === 'demora' && <p>{t(sessao ? 'If you just paid, don’t pay again. Reload this page in a few minutes.' : 'Reload this page in a few minutes.')}</p>}
-      {fase === 'nada' && <a className="tp-link" href="/create/series">{t('Write another season')}</a>}
+      {fase === 'nada' && <a className="tp-link" href="/create/series">{t(fechada ? 'Your seasons' : 'Write another season')}</a>}
     </section> : <>
       <section className="ta-filme">{aberto ? <video key={aberto.video} src={aberto.video!} poster={aberto.capa ?? undefined} controls playsInline preload="metadata" aria-label={aberto.titulo} /> : <div className="ta-espera"><span>{t('Your first episode shows up here.')}</span></div>}</section>
       <section className="ta-lado">

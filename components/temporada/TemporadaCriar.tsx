@@ -12,6 +12,8 @@ import { lerPrecos, type Precos } from '@/lib/temporada2612/precos'
 import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
 import { lerPedidos, type PedidoMeu } from '@/lib/temporada2612/andamento'
+import SeSairErrado from './SeSairErrado'
+import { maisPiloto, type Piloto } from '@/lib/temporada2612/viu'
 import Comprar, { fraseDaCompra, type Impede } from './Comprar'
 import Prontas from './Prontas'
 import { useTexto } from './texto'
@@ -55,6 +57,8 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
   const [guardada, setGuardada] = useState(true)
   const [historias, setHistorias] = useState<Pronta[]>([])
   const [precos, setPrecos] = useState<Precos>(daPagina)
+  // O maior trecho de piloto que a pessoa viu nesta visita: conta também para o preço da temporada dela.
+  const [piloto, setPiloto] = useState<Piloto>('none')
   // Fica aqui, e não na lista: quando sai a última história, a lista some, e o motivo não pode sumir com ela.
   const [saiu, setSaiu] = useState<string | null>(null)
   const [compradas, setCompradas] = useState<PedidoMeu[]>([])
@@ -229,7 +233,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(!guardada ? 'This browser can’t save your season. Keep this page open.' : precos[cartas.episodios.length] ? 'Your season is saved here.' : 'Filming opens soon. Your season is saved here.')}</p>
-        {!falta ? <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} aoPreco={() => void relerHistorias(null)} />
+        {!falta ? <><Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} aoPreco={() => void relerHistorias(null)} vista={{ episodios: cartas.episodios.length, historia: null, piloto }} />{precos[cartas.episodios.length] && <SeSairErrado t={t} />}</>
           : precos[cartas.episodios.length] && !trocar && <div className="tp-trocar tp-falta" role="status"><p>{t(fraseDaCompra(falta))}</p><button type="button" onClick={recomecar}>{t('Write another season')}</button></div>}
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>
@@ -238,7 +242,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
         <ol className="tp-cartas" role="list">{Array.from({ length: quantos }, (_, i) => { const x = nascendo?.episodios[i]
           return <li key={i} className={x ? 'tp-nasce' : 'tp-sombra'} style={x ? undefined : { animationDelay: `${i * 120}ms` }}><header><b>{t('Episode')} {i + 1}</b></header>{x && <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}</div>}</li> })}</ol>
         <p className="tp-nota">{t('This takes up to two minutes. You can leave and come back.')}</p>
-      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aviso={saiu && t(fraseDaCompra(saiu))} aoSumir={(id, motivo) => { setSaiu(motivo); setHistorias(l => l.filter(h => h.id !== id)) }} aoMudar={id => void relerHistorias(id)} /> : <figure className="tp-leque">
+      </> : vende ? <Prontas historias={historias} t={t} conta={conta} precos={precos} aviso={saiu && t(fraseDaCompra(saiu))} aoSumir={(id, motivo) => { setSaiu(motivo); setHistorias(l => l.filter(h => h.id !== id)) }} aoMudar={id => void relerHistorias(id)} aoAssistir={p => setPiloto(x => maisPiloto(p, x))} /> : <figure className="tp-leque">
         {saiu && <p className="tp-aviso" role="status">{t(fraseDaCompra(saiu))}</p>}
         <div aria-hidden="true">{[2, 1, 3].map(n => <img key={n} src={`/home-zero/serie/raposinha-${n}.webp`} alt="" loading="lazy" decoding="async" />)}</div>{/* eslint-disable-line @next/next/no-img-element -- três episódios da mesma raposinha, feitos aqui */}
         <figcaption>{t('The same faces in every episode.')}</figcaption>

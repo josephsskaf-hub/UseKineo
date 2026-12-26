@@ -9,9 +9,11 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const { data: { user } } = await createClient().auth.getUser()
-  if (!user || !temporadaVisivel2612(user.email)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const pedido = req.nextUrl.searchParams.get('pedido'), sessao = req.nextUrl.searchParams.get('sessao')
   if ((pedido !== null && !/^[0-9a-f-]{36}$/i.test(pedido)) || (sessao !== null && !/^cs_\w{8,200}$/.test(sessao))) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  const db = bancoDaTemporada2612(), r = db ? await meusPedidos(db, user.id, { pedido, sessao }) : 'erro'
+  // Fechar a venda fecha para quem ainda não comprou. Quem pagou continua vendo os episódios; para os outros, isto não existe.
+  const aberta = temporadaVisivel2612(user.email), db = bancoDaTemporada2612(), r = db ? await meusPedidos(db, user.id, { pedido, sessao, pagos: !aberta }) : 'erro'
+  if (!aberta && r !== 'erro' && !r.length) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return r === 'erro' ? NextResponse.json({ error: 'Try again.', reason: 'database' }, { status: 503 }) : NextResponse.json({ pedidos: r }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

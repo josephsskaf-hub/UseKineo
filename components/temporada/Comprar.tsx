@@ -1,10 +1,12 @@
 'use client'
 
 // TEMPORADA-2612 (T2) — um botão só, com o preço da tabela única. O servidor reconhece a mesma história da mesma pessoa: clicar de novo cai na mesma compra.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useEmCena } from '@/components/homeZero/emCena'
 import { trackEvent } from '@/lib/analytics'
 import type { MotivoDaCompra } from '@/lib/temporada2612/compra'
 import type { Preco } from '@/lib/temporada2612/precos'
+import { contarPreco, VER_MS, type Vista } from '@/lib/temporada2612/viu'
 
 const NAO_ABRIU = 'The payment page didn’t open. Try again.'
 /** Cada motivo do servidor (lib/temporada2612/compra) numa frase que diz o que fazer. */
@@ -22,10 +24,12 @@ const destino = (u: unknown): string | null => {
 /** Onde está o que impede a compra: o cartão do episódio ou da pessoa, contando do zero. */
 export type Impede = { episodio?: number; personagem?: number }
 
-export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoMudar, aoImpedir, aoPreco }: { conta: string | null; preco: Preco | null | undefined; compra: Record<string, unknown>; onde: 'story' | 'season'; t: (en: string) => string; /** A história não está mais à venda, e por quê. */ aoSumir?: (motivo: string) => void; /** A história mudou depois que a lista foi lida: a lista se lê de novo. */ aoMudar?: () => void; /** Abre o cartão que precisa de conserto. */ aoImpedir?: (onde: Impede) => void; /** A tabela mudou depois que a página abriu. */ aoPreco?: () => void }) {
+export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoMudar, aoImpedir, aoPreco, vista }: { conta: string | null; preco: Preco | null | undefined; compra: Record<string, unknown>; onde: 'story' | 'season'; t: (en: string) => string; /** A história não está mais à venda, e por quê. */ aoSumir?: (motivo: string) => void; /** A história mudou depois que a lista foi lida: a lista se lê de novo. */ aoMudar?: () => void; /** Abre o cartão que precisa de conserto. */ aoImpedir?: (onde: Impede) => void; /** A tabela mudou depois que a página abriu. */ aoPreco?: () => void; /** O que se conta quando o preço fica na tela. */ vista?: Omit<Vista, 'onde'> }) {
   const [abrindo, setAbrindo] = useState(false), [erro, setErro] = useState<string | null>(null)
   // Voltar da página de pagamento pelo botão do navegador devolve esta tela como estava: o botão tem de funcionar outra vez.
   useEffect(() => { const solta = () => setAbrindo(false); window.addEventListener('pageshow', solta); return () => window.removeEventListener('pageshow', solta) }, [])
+  const caixa = useRef<HTMLDivElement>(null), naTela = useEmCena(caixa), { episodios, historia = null, piloto = 'none' } = vista ?? {}, temPreco = Boolean(preco)
+  useEffect(() => { if (!naTela || !temPreco || !episodios) return; const x = setTimeout(() => contarPreco(conta, { onde, episodios, historia, piloto }), VER_MS); return () => clearTimeout(x) }, [naTela, temPreco, conta, onde, episodios, historia, piloto])
   if (!preco) return null
   async function comprar() {
     if (abrindo) return
@@ -47,7 +51,7 @@ export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoMuda
     } catch { /* fora do ar: a frase de sempre */ }
     setAbrindo(false); setErro(frase)
   }
-  return <div className="tp-comprar">
+  return <div className="tp-comprar" ref={caixa}>
     <button type="button" className="fa-vai" disabled={abrindo} data-temporada-comprar={onde} onClick={() => void comprar()}>{abrindo ? t('Opening the payment page…') : <span>{t('Get this season')} · <b>{preco.texto}</b></span>}</button>
     <small>{t('one payment')}</small>
     {erro && <p className="tp-erro" role="alert">{t(erro)}</p>}

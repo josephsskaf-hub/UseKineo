@@ -105,7 +105,11 @@
   "This film has no character to bring into the episodes. Start without it.": "Esta película no tiene un personaje para llevar a los episodios. Empieza sin ella.",
   "This story was just updated. Take another look before you pay.": "Esta historia se acaba de actualizar. Mírala otra vez antes de pagar.",
   "You can write it, but we can’t film talking seasons yet.": "Puedes escribirla, pero todavía no podemos filmar temporadas habladas.",
-  "The price just changed. Look at it again before you pay.": "El precio acaba de cambiar. Míralo otra vez antes de pagar."
+  "The price just changed. Look at it again before you pay.": "El precio acaba de cambiar. Míralo otra vez antes de pagar.",
+  "If an episode comes out wrong": "Si un episodio sale mal",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Tienes una repetición gratis por cada 4 episodios. Cada episodio se puede repetir una vez.",
+  "The first one is already filmed, so it isn’t retaken.": "El primero ya está filmado, así que no se repite.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si la filmación falla, lo intentamos hasta 3 veces. Si sigue fallando, tu temporada queda en pausa y nuestro equipo se encarga."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -213,7 +217,11 @@
   "This film has no character to bring into the episodes. Start without it.": "In diesem Film gibt es keine Figur für die Folgen. Starte ohne ihn.",
   "This story was just updated. Take another look before you pay.": "Diese Geschichte wurde gerade geändert. Sieh sie dir vor dem Bezahlen noch einmal an.",
   "You can write it, but we can’t film talking seasons yet.": "Du kannst sie schreiben, aber Staffeln mit sprechenden Figuren können wir noch nicht drehen.",
-  "The price just changed. Look at it again before you pay.": "Der Preis hat sich gerade geändert. Sieh ihn dir vor dem Bezahlen noch einmal an."
+  "The price just changed. Look at it again before you pay.": "Der Preis hat sich gerade geändert. Sieh ihn dir vor dem Bezahlen noch einmal an.",
+  "If an episode comes out wrong": "Wenn eine Folge misslingt",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Pro 4 Folgen bekommst du einen kostenlosen Neudreh. Jede Folge kann einmal neu gedreht werden.",
+  "The first one is already filmed, so it isn’t retaken.": "Die erste ist schon gedreht und wird nicht neu gedreht.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Wenn der Dreh scheitert, versuchen wir es bis zu 3 Mal. Klappt es dann nicht, pausiert deine Staffel und unser Team übernimmt."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -321,7 +329,11 @@
   "This film has no character to bring into the episodes. Start without it.": "Ce film n’a pas de personnage à reprendre dans les épisodes. Commencez sans lui.",
   "This story was just updated. Take another look before you pay.": "Cette histoire vient d’être mise à jour. Regardez-la encore une fois avant de payer.",
   "You can write it, but we can’t film talking seasons yet.": "Vous pouvez l’écrire, mais nous ne pouvons pas encore filmer des saisons parlées.",
-  "The price just changed. Look at it again before you pay.": "Le prix vient de changer. Regardez-le encore une fois avant de payer."
+  "The price just changed. Look at it again before you pay.": "Le prix vient de changer. Regardez-le encore une fois avant de payer.",
+  "If an episode comes out wrong": "Si un épisode est raté",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Vous avez une reprise gratuite pour 4 épisodes. Chaque épisode peut être refait une fois.",
+  "The first one is already filmed, so it isn’t retaken.": "Le premier est déjà filmé, il n’est donc pas refait.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si le tournage échoue, nous essayons jusqu’à 3 fois. S’il échoue encore, votre saison est mise en pause et notre équipe prend le relais."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -429,7 +441,11 @@
   "This film has no character to bring into the episodes. Start without it.": "Questo film non ha un personaggio da portare negli episodi. Inizia senza.",
   "This story was just updated. Take another look before you pay.": "Questa storia è appena stata aggiornata. Guardala di nuovo prima di pagare.",
   "You can write it, but we can’t film talking seasons yet.": "Puoi scriverla, ma non possiamo ancora filmare stagioni parlate.",
-  "The price just changed. Look at it again before you pay.": "Il prezzo è appena cambiato. Guardalo di nuovo prima di pagare."
+  "The price just changed. Look at it again before you pay.": "Il prezzo è appena cambiato. Guardalo di nuovo prima di pagare.",
+  "If an episode comes out wrong": "Se un episodio viene male",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Hai un rifacimento gratuito ogni 4 episodi. Ogni episodio si può rifare una volta.",
+  "The first one is already filmed, so it isn’t retaken.": "Il primo è già filmato, quindi non si rifà.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Se le riprese falliscono, proviamo fino a 3 volte. Se non va ancora, la stagione resta in pausa e se ne occupa il nostro team."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -537,7 +553,11 @@
   "This film has no character to bring into the episodes. Start without it.": "В этом фильме нет персонажа, которого можно перенести в серии. Начните без него.",
   "This story was just updated. Take another look before you pay.": "Эту историю только что обновили. Посмотрите её ещё раз перед оплатой.",
   "You can write it, but we can’t film talking seasons yet.": "Написать можно, но снимать сезоны, где персонажи говорят, мы пока не умеем.",
-  "The price just changed. Look at it again before you pay.": "Цена только что изменилась. Посмотрите её ещё раз перед оплатой."
+  "The price just changed. Look at it again before you pay.": "Цена только что изменилась. Посмотрите её ещё раз перед оплатой.",
+  "If an episode comes out wrong": "Если серия не удалась",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "На каждые 4 серии — одна бесплатная пересъёмка. Каждую серию можно переснять один раз.",
+  "The first one is already filmed, so it isn’t retaken.": "Первая уже снята, её не переснимаем.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Если съёмка не удалась, мы пробуем до 3 раз. Если и тогда не выходит, сезон ставится на паузу, и им занимается наша команда."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -645,7 +665,11 @@
   "This film has no character to bring into the episodes. Start without it.": "בסרט הזה אין דמות שאפשר להעביר לפרקים. התחילו בלעדיו.",
   "This story was just updated. Take another look before you pay.": "הסיפור הזה עודכן עכשיו. הסתכלו עליו שוב לפני התשלום.",
   "You can write it, but we can’t film talking seasons yet.": "אפשר לכתוב אותה, אבל אנחנו עדיין לא יכולים לצלם עונות מדוברות.",
-  "The price just changed. Look at it again before you pay.": "המחיר השתנה עכשיו. בדקו אותו שוב לפני התשלום."
+  "The price just changed. Look at it again before you pay.": "המחיר השתנה עכשיו. בדקו אותו שוב לפני התשלום.",
+  "If an episode comes out wrong": "אם פרק יוצא לא טוב",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "על כל 4 פרקים מקבלים צילום חוזר אחד בחינם. כל פרק אפשר לצלם מחדש פעם אחת.",
+  "The first one is already filmed, so it isn’t retaken.": "הראשון כבר צולם, ולכן לא מצלמים אותו מחדש.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "אם הצילום נכשל, אנחנו מנסים עד 3 פעמים. אם זה עדיין נכשל, העונה מושהית והצוות שלנו מטפל בה."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -753,7 +777,11 @@
   "This film has no character to bring into the episodes. Start without it.": "Deze film heeft geen personage om mee te nemen naar de afleveringen. Begin zonder deze film.",
   "This story was just updated. Take another look before you pay.": "Dit verhaal is net bijgewerkt. Bekijk het nog een keer voordat je betaalt.",
   "You can write it, but we can’t film talking seasons yet.": "Je kunt het schrijven, maar seizoenen met pratende personages kunnen we nog niet filmen.",
-  "The price just changed. Look at it again before you pay.": "De prijs is net veranderd. Bekijk hem nog een keer voordat je betaalt."
+  "The price just changed. Look at it again before you pay.": "De prijs is net veranderd. Bekijk hem nog een keer voordat je betaalt.",
+  "If an episode comes out wrong": "Als een aflevering mislukt",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Je krijgt één gratis nieuwe opname per 4 afleveringen. Elke aflevering kan één keer opnieuw.",
+  "The first one is already filmed, so it isn’t retaken.": "De eerste is al gefilmd en wordt niet opnieuw gedaan.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Als het filmen mislukt, proberen we het tot 3 keer. Lukt het dan nog niet, dan staat je seizoen op pauze en neemt ons team het over."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -861,6 +889,10 @@
   "This film has no character to bring into the episodes. Start without it.": "W tym filmie nie ma postaci, którą można przenieść do odcinków. Zacznij bez niego.",
   "This story was just updated. Take another look before you pay.": "Ta historia została właśnie zmieniona. Obejrzyj ją jeszcze raz przed zapłatą.",
   "You can write it, but we can’t film talking seasons yet.": "Możesz go napisać, ale nie możemy jeszcze kręcić sezonów z mówiącymi postaciami.",
-  "The price just changed. Look at it again before you pay.": "Cena właśnie się zmieniła. Sprawdź ją jeszcze raz przed zapłatą."
+  "The price just changed. Look at it again before you pay.": "Cena właśnie się zmieniła. Sprawdź ją jeszcze raz przed zapłatą.",
+  "If an episode comes out wrong": "Jeśli odcinek się nie uda",
+  "You get one free retake for every 4 episodes. Each episode can be retaken once.": "Na każde 4 odcinki masz jedną darmową powtórkę. Każdy odcinek można powtórzyć raz.",
+  "The first one is already filmed, so it isn’t retaken.": "Pierwszy jest już nakręcony, więc się go nie powtarza.",
+  "If filming fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Jeśli nagranie się nie uda, próbujemy do 3 razy. Jeśli nadal się nie uda, sezon zostaje wstrzymany i zajmuje się nim nasz zespół."
  }
 }

@@ -2,11 +2,12 @@
 // acontecer não saem daqui. Nada é filmado nem cobrado; pedir de novo é outra função, com os limites no banco.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { EpisodioMeu, EstadoDoEpisodio, PedidoMeu } from './andamento'
-import { ORDERS, RUNS, VIVAS, MAX_TENTATIVAS, type Gravacao } from './pedido'
+import { CARTS } from './carrinho'
+import { ORDERS, RUNS, VIVAS, MAX_TENTATIVAS, pedidoPago2612, type Gravacao } from './pedido'
 import { lerEscolhas, lerTemporada, type Historia } from './regras'
 
-type Linha = { id: string; status: PedidoMeu['estado'] | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; losses_max: number; created_at: string }
-const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, losses_max, created_at'
+type Linha = { id: string; status: PedidoMeu['estado'] | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; losses_max: number; created_at: string; stripe_session_id: string | null }
+const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, losses_max, created_at, stripe_session_id'
 type Corrida = Pick<Gravacao, 'order_id' | 'episode' | 'take' | 'status' | 'generation_id' | 'video_id' | 'remake_requested_at'> & { reserve: string | null } & { title: string | null; caption: string | null; hashtags: unknown }
 const CORRIDAS = 'order_id, episode, take, status, generation_id, video_id, remake_requested_at, reserve, title, caption, hashtags'
 type Video = { id: string; final_video_url: string | null; video_url: string | null; thumbnail_url: string | null }
@@ -33,13 +34,13 @@ export function montarPedido(p: Linha, corridas: readonly Corrida[], videos: Rea
 }
 
 /** Os pedidos desta conta: todos, um, ou o da sessão que acabou de ser paga. 'erro' = não deu para ler, e a tela tenta de novo em vez de dizer que não há nada. */
-export async function meusPedidos(db: SupabaseClient, conta: string, qual: { pedido?: string | null; sessao?: string | null } = {}): Promise<PedidoMeu[] | 'erro'> {
+export async function meusPedidos(db: SupabaseClient, conta: string, qual: { pedido?: string | null; sessao?: string | null; /** Com a venda fechada, só o que foi pago aparece. */ pagos?: boolean } = {}): Promise<PedidoMeu[] | 'erro'> {
   let q = db.from(ORDERS).select(COLUNAS).eq('user_id', conta).neq('status', 'cancelled')
   if (qual.pedido) q = q.eq('id', qual.pedido)
   if (qual.sessao) q = q.eq('stripe_session_id', qual.sessao)
   const o = await q.order('created_at', { ascending: false }).range(0, 19)
   if (o.error) return 'erro'
-  const pedidos = (o.data ?? []) as Linha[]
+  const pedidos = ((o.data ?? []) as Linha[]).filter(p => !qual.pagos || pedidoPago2612(p))
   if (!pedidos.length) return []
   const r = await db.from(RUNS).select(CORRIDAS).eq('user_id', conta).in('order_id', pedidos.map(p => p.id)).order('episode', { ascending: true }).range(0, 999)
   if (r.error) return 'erro'
@@ -51,6 +52,12 @@ export async function meusPedidos(db: SupabaseClient, conta: string, qual: { ped
     for (const x of (v.data ?? []) as Video[]) videos.set(x.id, x)
   }
   return pedidos.map(p => montarPedido(p, corridas.filter(x => x.order_id === p.id), videos))
+}
+
+/** Esta sessão da Stripe é de um carrinho desta pessoa? Acabou de pagar, a venda fechou no meio, e o pedido ainda não nasceu: ela espera na tela, não encontra uma porta fechada. */
+export async function carrinhoDaSessao(db: SupabaseClient, conta: string, sessao: string): Promise<boolean | 'erro'> {
+  const { data, error } = await db.from(CARTS).select('id').eq('user_id', conta).eq('stripe_session_id', sessao).range(0, 0)
+  return error ? 'erro' : (data ?? []).length > 0
 }
 
 export type Refeito = { ok: true; restam: number } | { ok: false; motivo: 'none_left' | 'not_this_one' | 'database' }
