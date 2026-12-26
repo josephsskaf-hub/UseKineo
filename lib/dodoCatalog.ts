@@ -42,8 +42,8 @@ export function dodoSkuCredits(sku: DodoSku, regra: RegraDoCredito = 'filme'): n
 // ═══ KINEO-CREDITO-POR-SEGUNDO-2612 — a compra nova e a renovação pela Dodo ═══
 const DIA_MS = 24 * 60 * 60 * 1000
 /**
- * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O link direto da Dodo deixa o comprador escrever o metadata, então o carimbo só decide
- * enquanto pode haver sessão aberta antes da virada (uma sessão vive 24 h); fora disso vale a data da assinatura, que é da Dodo. Data que não se lê = agora.
+ * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O carimbo só decide enquanto pode haver sessão aberta antes da virada (uma sessão vive
+ * 24 h); fora disso vale a data da assinatura, que vem da própria Dodo. Data que não se lê = agora.
  */
 export function regraDoCaixaDodo(carimbo: string | null | undefined, criadaEm: string | null | undefined, agoraMs: number = Date.now()): RegraDoCredito {
   const lida = Date.parse(criadaEm ?? '')

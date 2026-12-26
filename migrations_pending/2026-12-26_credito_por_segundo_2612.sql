@@ -4,7 +4,7 @@
 -- Quem escreve é só o servidor: a compra de um plano (set_credit_rule_2612) e o nascimento da conta grátis. A pessoa só lê a própria conta.
 set local lock_timeout = '5s';
 
--- 1) A coluna só entra com a tranca de 22/12 de pé (conta_trancada_2212): sem ela a pessoa escolheria a própria regra. Faltou qualquer parte, nada disto fica.
+-- 1) A coluna só entra com a tranca de 22/12 de pé (conta_trancada_2212): é ela que deixa a coluna só para o servidor. Faltou qualquer parte, nada disto fica.
 do $confere$
 begin
   if not exists (select 1 from pg_trigger where tgrelid = 'public.profiles'::regclass and tgname = 'enforce_profile_client_guard' and tgenabled in ('O', 'A'))

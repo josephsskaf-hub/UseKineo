@@ -195,7 +195,7 @@ parte('trilhos', async (m, cena) => {
   ['o caixa da Dodo abre sem a regra', DODO_CAIXA, '...(tier ? carimboDaRegra(regraDoCredito) : {}),', '', 'chega'],
   ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'semCarimbo'],
   ['a compra pela Dodo segue a conta', DODO_AVISO, ", aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })", ' })', 'chega'],
-  ['o carimbo do comprador da Dodo manda', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
+  ['o carimbo da Dodo vale também antes da virada', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
   ['sem carimbo, a Dodo vende sempre na conta de hoje', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", "'filme'", 'carimboDaDodo'],
   ['o caixa da Dodo aberto antes da virada vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'naTela'],
   ['a 1ª cobrança da Dodo conta como mês novo', DODO_CAT, " && !(agoraMs - Date.parse(criadaEm ?? '') < 20 * DIA_MS)", '', 'chega'],

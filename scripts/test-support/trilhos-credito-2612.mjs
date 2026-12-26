@@ -141,7 +141,7 @@ export const cenasDosTrilhos = {
       const dono = (id) => m.L('lib/kling4PromoServer.ts').resolveKling4PaidSubscription(m.db, id, agora + HORA); assert.equal((await dono(U))?.provider, 'paypal', r.custom); m.assinaturas.get('SUB').custom_id = r.custom.replace(U, OUTRA); assert.equal(await dono(U), null, 'a de outra conta não vale')
     }
   },
-  // a Dodo deixa o comprador escrever o metadata: a regra não sai dele
+  // o metadata da Dodo não decide sozinho: fora do dia da virada, vale a data da assinatura
   carimboDaDodo: async (mundo) => {
     const { regraDoCaixaDodo: regra, dodoRenovou } = mundoDosTrilhos(mundo, { agora: VIRADA + 90 * DIA }).L('lib/dodoCatalog.ts'), iso = (ms) => new Date(ms).toISOString()
     for (const [carimbo, criada, certa] of [[null, VIRADA - 1, 'filme'], ['segundo', VIRADA - 1, 'filme'], [null, VIRADA, 'filme'], ['segundo', VIRADA, 'segundo'], [null, VIRADA + DIA - 1, 'filme'], [null, VIRADA + DIA, 'segundo'], ['filme', VIRADA + 30 * DIA, 'segundo'], ['outra', VIRADA + 30 * DIA, 'segundo'], ['segundo', VIRADA + 30 * DIA, 'segundo']]) assert.equal(regra(carimbo, iso(criada)), certa, JSON.stringify([carimbo, criada - VIRADA]))
