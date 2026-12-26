@@ -484,6 +484,7 @@ export async function despacharOmniMultiBloco0612(args: {
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
+      const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd)
       try {
         posts++
         args.onPost?.()
@@ -493,11 +494,27 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
-        const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd), bloco)
+        const enviado = comFotos2512(deHoje2512(), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
-        const http4xx = erroHttp4xx(err)
+        let http4xx = erroHttp4xx(err)
+        // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
+        if (!pair && args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422)) {
+          const semFotos = deHoje2512()
+          if (comFotos2512(semFotos, bloco) !== semFotos) {
+            try {
+              posts++
+              args.onPost?.()
+              const audit = inspectFinalShots(bloco.input.prompt, auditLines?.[index], bloco.duration)
+              const job = await args.submit(semFotos, bloco.model)
+              return { ok: true as const, bloco, audit, job, inputUsado: semFotos }
+            } catch (err1) {
+              err = err1
+              http4xx = erroHttp4xx(err1)
+            }
+          }
+        }
         const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
         if (http4xx !== null && temRef && !directed) {
           // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08: o 3º bloco caiu na scene-3 e o despacho sem troca usava a scene-4] — bloco que o still
