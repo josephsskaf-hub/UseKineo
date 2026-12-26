@@ -63,7 +63,7 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': 'andamento' }}>
     <Topo />
     {!p ? <section className="ta-vazio" role="status">
-      <h1>{t(fase === 'procura' ? (sessao ? 'Checking your order…' : 'Opening your season…') : fase === 'demora' ? 'We can’t see your season yet.' : 'We couldn’t find this season.')}</h1>
+      <h1>{t(fase === 'procura' ? (sessao ? 'Checking your payment…' : 'Opening your season…') : fase === 'demora' ? 'We can’t see your season yet.' : 'We couldn’t find this season.')}</h1>
       {fase === 'demora' && <p>{t(sessao ? 'If you just paid, don’t pay again. Reload this page in a few minutes.' : 'Reload this page in a few minutes.')}</p>}
       {fase === 'nada' && <a className="tp-link" href="/create/series">{t('Write another season')}</a>}
     </section> : <>
