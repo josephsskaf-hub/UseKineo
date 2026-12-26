@@ -1,0 +1,23 @@
+execucao 51935034344 · tipos success · montagem success
+
+## RESUMO
+total 17 · verdes 15 · novos 1 · vermelhos nos dois 1 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-temporada-estoque-2612.mjs
+
+## NOS_DOIS
+test-consentimento-1610.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-temporada-estoque-2612.mjs
+test-temporada-estoque-2612: 39 ok, 1 falhas
+  ✗ sem história à venda fica a raposinha
