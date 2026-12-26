@@ -31,7 +31,7 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
       for (;;) {
         const l = await olhar()
         if (minha !== vez.current) return
-        if (l?.[0]) { achado = l[0]; setP(achado); setFase('achou'); if (!andando(achado)) return } else if (!achado) {
+        if (l?.[0]) { achado = l[0]; setP(achado); setFase('achou'); if (sessao) window.history.replaceState(window.history.state, '', '/create/series?season=' + achado.id); if (!andando(achado)) return } else if (!achado) {
           // Pagou e o pedido ainda não nasceu: espera. Pedido que não existe: diz. Sem resposta: tenta de novo.
           if (!sessao && l) { setFase('nada'); return }
           if (Date.now() - comecou >= DESISTE_MS) { setFase('demora'); return }
@@ -58,7 +58,7 @@ export default function Andamento({ pedido, sessao }: { pedido: string | null; s
         <p className="tp-olho" role="status">{t('{n} of {total} episodes ready').replace('{n}', String(p.prontos)).replace('{total}', String(p.total))}</p>
         <h1 dir="auto">{p.nome}</h1>
         {aberto && <Episodio key={aberto.n + (aberto.video ?? '')} pedido={p.id} e={aberto} restam={p.restam} t={t} aoRefazer={restam => { trocar(aberto.n, { estado: 'remaking', refaz: false }, restam); setRodada(x => x + 1) }} />}
-        {p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('We film the next episodes one after another. You can leave and come back.')}</p>}
+        {p.estado === 'paused' ? <p className="tp-nota">{t('This season is on hold while we check it. Your episodes stay here.')}</p> : andando(p) && <p className="tp-nota">{t('Up to two episodes at a time. You can leave and come back.')}</p>}
         <ol className="ta-lista" role="list">{p.episodios.map(e => <li key={e.n}><button type="button" disabled={!e.video} aria-pressed={e.n === aberto?.n} data-estado={e.estado} onClick={() => { setQual(e.n); void trackEvent('season_episode_opened', { episode: e.n }) }}>
           <b>{e.n}</b><span dir="auto">{e.titulo}<small>{t(NOME[e.estado])}</small></span></button></li>)}</ol>
         <LugarDoAviso />

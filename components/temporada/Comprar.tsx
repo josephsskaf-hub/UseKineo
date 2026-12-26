@@ -1,26 +1,27 @@
 'use client'
 
-// TEMPORADA-2612 (T2) — um botão só, com o preço que o servidor mandou. A chave é a mesma enquanto a história for a mesma: clicar de novo não abre outra compra.
+// TEMPORADA-2612 (T2) — um botão só, com o preço da tabela única. O servidor reconhece a mesma história da mesma pessoa: clicar de novo cai na mesma compra.
 import { useEffect, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
+import type { MotivoDaCompra } from '@/lib/temporada2612/compra'
 
-const FRASES: Record<string, string> = {
-  closed: 'Buying opens soon.', season: 'Check your episodes: something is missing.', voice: 'Characters can’t talk in a season yet. Pick Narrator and write it again.', face: 'We need a clear face in your first film.', story_sold: 'Someone just bought this story. Pick another one.',
-  story_unavailable: 'This story isn’t available right now.', app: 'Open usekineo.com in your browser to buy.',
-}
 const NAO_ABRIU = 'The payment page didn’t open. Try again.'
-const GAVETA = 'kineo:season-buy:v1:'
-/** Impressão curta do que está sendo comprado: muda uma letra da história, muda a chave. */
-const impressao = (s: string) => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c } return (a >>> 0).toString(36) + (b >>> 0).toString(36) }
-function chaveDaCompra(conta: string, corpo: string): string {
-  const nova = 'temporada-' + impressao(corpo) + '-' + Math.random().toString(36).slice(2, 12), k = GAVETA + conta, marca = 'temporada-' + impressao(corpo) + '-'
-  try { const antes = localStorage.getItem(k); if (antes?.startsWith(marca)) return antes; localStorage.setItem(k, nova) } catch { /* sem armazenamento: a chave vale por este clique */ }
-  return nova
+/** Cada motivo do servidor (lib/temporada2612/compra) numa frase que diz o que fazer. */
+const FRASES: Partial<Record<MotivoDaCompra | 'cancelada', string>> = {
+  closed: 'Buying opens soon.', season: 'Check your episodes: something is missing.', voice: 'Characters can’t talk in a season yet. Pick Narrator and write it again.', face: 'We need a clear face in your first film.',
+  famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'This story has something we can’t film. Change it and try again.', story_sold: 'Someone just bought this story. Pick another one.',
+  story_held: 'Someone is paying for this story right now. Try again in a few minutes, or pick another one.', story_unavailable: 'This story isn’t available right now.', cancelada: 'Payment canceled. Your season is still here.', sign_in: 'Sign in to get your season.',
 }
-/** Só a página de pagamento da Stripe: endereço de outro lugar não leva a pessoa a lugar nenhum. */
-const daStripe = (u: unknown): string | null => { try { const x = new URL(String(u)); return x.protocol === 'https:' && (x.hostname === 'stripe.com' || x.hostname.endsWith('.stripe.com')) ? x.href : null } catch { return null } }
+export const fraseDaCompra = (motivo: string | null | undefined): string => FRASES[motivo as MotivoDaCompra] ?? NAO_ABRIU
+/** O pagamento abre pelo nosso próprio endereço, que leva à Stripe ou, para quem já pagou, aos episódios. Endereço de outro lugar não leva a pessoa a lugar nenhum. */
+const destino = (u: unknown): string | null => {
+  if (typeof u !== 'string' || !u) return null
+  try { const x = new URL(u, window.location.origin); return (x.origin === window.location.origin && u.startsWith('/')) || (x.protocol === 'https:' && (x.hostname === 'stripe.com' || x.hostname.endsWith('.stripe.com'))) ? x.href : null } catch { return null }
+}
+/** Onde está o que impede a compra: o cartão do episódio ou da pessoa, contando do zero. */
+export type Impede = { episodio?: number; personagem?: number }
 
-export default function Comprar({ conta, preco, compra, onde, t, aoSumir }: { conta: string | null; preco: string | null | undefined; compra: Record<string, unknown>; onde: 'story' | 'season'; t: (en: string) => string; /** A história não está mais à venda. */ aoSumir?: () => void }) {
+export default function Comprar({ conta, preco, compra, onde, t, aoSumir, aoImpedir }: { conta: string | null; preco: string | null | undefined; compra: Record<string, unknown>; onde: 'story' | 'season'; t: (en: string) => string; /** A história não está mais à venda. */ aoSumir?: () => void; /** Abre o cartão que precisa de conserto. */ aoImpedir?: (onde: Impede) => void }) {
   const [abrindo, setAbrindo] = useState(false), [erro, setErro] = useState<string | null>(null)
   // Voltar da página de pagamento pelo botão do navegador devolve esta tela como estava: o botão tem de funcionar outra vez.
   useEffect(() => { const solta = () => setAbrindo(false); window.addEventListener('pageshow', solta); return () => window.removeEventListener('pageshow', solta) }, [])
@@ -31,13 +32,14 @@ export default function Comprar({ conta, preco, compra, onde, t, aoSumir }: { co
     if (!conta) { window.location.assign('/signup?redirect=' + encodeURIComponent('/create/series')); return }
     setAbrindo(true)
     void trackEvent('season_buy_clicked', { from: onde })
-    const corpo = JSON.stringify(compra)
     let frase = NAO_ABRIU
     try {
-      const r = await fetch('/api/temporada/comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...compra, chave: chaveDaCompra(conta, corpo) }) }), d = await r.json().catch(() => null) as { url?: unknown; reason?: string } | null, url = r.ok ? daStripe(d?.url) : null
+      const r = await fetch('/api/temporada/comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(compra) }), d = await r.json().catch(() => null) as { url?: unknown; reason?: string; episodio?: unknown; personagem?: unknown } | null, url = r.ok ? destino(d?.url) : null
       if (url) { window.location.assign(url); return }
       if (d?.reason === 'sign_in') { window.location.assign('/login?redirect=' + encodeURIComponent('/create/series')); return }
-      frase = FRASES[d?.reason ?? ''] ?? NAO_ABRIU
+      frase = fraseDaCompra(d?.reason)
+      const n = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 ? v as number : undefined, onde2 = { episodio: n(d?.episodio), personagem: n(d?.personagem) }
+      if (onde2.episodio !== undefined || onde2.personagem !== undefined) aoImpedir?.(onde2)
       if (d?.reason === 'story_sold' || d?.reason === 'story_unavailable') aoSumir?.()
     } catch { /* fora do ar: a frase de sempre */ }
     setAbrindo(false); setErro(frase)

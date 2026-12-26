@@ -73,7 +73,6 @@
   "We need a clear face in your first film.": "Necesitamos una cara clara en tu primera película.",
   "Someone just bought this story. Pick another one.": "Alguien acaba de comprar esta historia. Elige otra.",
   "This story isn’t available right now.": "Esta historia no está disponible ahora.",
-  "Open usekineo.com in your browser to buy.": "Abre usekineo.com en tu navegador para comprar.",
   "The payment page didn’t open. Try again.": "La página de pago no se abrió. Inténtalo de nuevo.",
   "Payment canceled. Your season is still here.": "Pago cancelado. Tu temporada sigue aquí.",
   "Your season is saved here.": "Tu temporada queda guardada aquí.",
@@ -91,7 +90,6 @@
   "Filming again": "Filmando de nuevo",
   "On hold": "En pausa",
   "This season is on hold while we check it. Your episodes stay here.": "Esta temporada está en pausa mientras la revisamos. Tus episodios siguen aquí.",
-  "We film the next episodes one after another. You can leave and come back.": "Filmamos los episodios uno tras otro. Puedes salir y volver.",
   "Caption": "Texto",
   "Hashtags": "Hashtags",
   "Copy": "Copiar",
@@ -102,7 +100,11 @@
   "Film it again": "Filmarlo de nuevo",
   "We film it again for free. You keep this one until the new one is ready.": "Lo filmamos de nuevo gratis. Conservas este hasta que el nuevo esté listo.",
   "Free retakes left: {n}": "Repeticiones gratis: {n}",
-  "No free retakes left.": "No quedan repeticiones gratis."
+  "No free retakes left.": "No quedan repeticiones gratis.",
+  "This story has something we can’t film. Change it and try again.": "Esta historia tiene algo que no podemos filmar. Cámbialo e inténtalo de nuevo.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Alguien está pagando esta historia ahora. Inténtalo en unos minutos o elige otra.",
+  "Sign in to get your season.": "Inicia sesión para obtener tu temporada.",
+  "Up to two episodes at a time. You can leave and come back.": "Hasta dos episodios a la vez. Puedes salir y volver."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -178,7 +180,6 @@
   "We need a clear face in your first film.": "Wir brauchen ein klares Gesicht in deinem ersten Film.",
   "Someone just bought this story. Pick another one.": "Jemand hat diese Geschichte gerade gekauft. Wähle eine andere.",
   "This story isn’t available right now.": "Diese Geschichte ist gerade nicht verfügbar.",
-  "Open usekineo.com in your browser to buy.": "Öffne usekineo.com im Browser, um zu kaufen.",
   "The payment page didn’t open. Try again.": "Die Zahlungsseite hat sich nicht geöffnet. Versuch es noch einmal.",
   "Payment canceled. Your season is still here.": "Zahlung abgebrochen. Deine Staffel ist noch da.",
   "Your season is saved here.": "Deine Staffel ist hier gespeichert.",
@@ -196,7 +197,6 @@
   "Filming again": "Wird neu gedreht",
   "On hold": "Pausiert",
   "This season is on hold while we check it. Your episodes stay here.": "Diese Staffel pausiert, während wir sie prüfen. Deine Folgen bleiben hier.",
-  "We film the next episodes one after another. You can leave and come back.": "Wir drehen die Folgen nacheinander. Du kannst gehen und wiederkommen.",
   "Caption": "Text",
   "Hashtags": "Hashtags",
   "Copy": "Kopieren",
@@ -207,7 +207,11 @@
   "Film it again": "Neu drehen",
   "We film it again for free. You keep this one until the new one is ready.": "Wir drehen sie kostenlos neu. Du behältst diese, bis die neue fertig ist.",
   "Free retakes left: {n}": "Kostenlose Neudrehs: {n}",
-  "No free retakes left.": "Keine kostenlosen Neudrehs mehr."
+  "No free retakes left.": "Keine kostenlosen Neudrehs mehr.",
+  "This story has something we can’t film. Change it and try again.": "In dieser Geschichte ist etwas, das wir nicht drehen können. Ändere es und versuch es noch einmal.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Jemand bezahlt diese Geschichte gerade. Versuch es in ein paar Minuten noch einmal oder wähle eine andere.",
+  "Sign in to get your season.": "Melde dich an, um deine Staffel zu holen.",
+  "Up to two episodes at a time. You can leave and come back.": "Bis zu zwei Folgen gleichzeitig. Du kannst gehen und wiederkommen."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -283,7 +287,6 @@
   "We need a clear face in your first film.": "Il nous faut un visage net dans votre premier film.",
   "Someone just bought this story. Pick another one.": "Quelqu’un vient d’acheter cette histoire. Choisissez-en une autre.",
   "This story isn’t available right now.": "Cette histoire n’est pas disponible pour le moment.",
-  "Open usekineo.com in your browser to buy.": "Ouvrez usekineo.com dans votre navigateur pour acheter.",
   "The payment page didn’t open. Try again.": "La page de paiement ne s’est pas ouverte. Réessayez.",
   "Payment canceled. Your season is still here.": "Paiement annulé. Votre saison est toujours là.",
   "Your season is saved here.": "Votre saison est enregistrée ici.",
@@ -301,7 +304,6 @@
   "Filming again": "Nouveau tournage",
   "On hold": "En pause",
   "This season is on hold while we check it. Your episodes stay here.": "Cette saison est en pause pendant que nous la vérifions. Vos épisodes restent ici.",
-  "We film the next episodes one after another. You can leave and come back.": "Nous tournons les épisodes l’un après l’autre. Vous pouvez partir et revenir.",
   "Caption": "Légende",
   "Hashtags": "Hashtags",
   "Copy": "Copier",
@@ -312,7 +314,11 @@
   "Film it again": "Le retourner",
   "We film it again for free. You keep this one until the new one is ready.": "Nous le tournons à nouveau gratuitement. Vous gardez celui-ci jusqu’au nouveau.",
   "Free retakes left: {n}": "Reprises gratuites restantes : {n}",
-  "No free retakes left.": "Plus de reprises gratuites."
+  "No free retakes left.": "Plus de reprises gratuites.",
+  "This story has something we can’t film. Change it and try again.": "Cette histoire contient quelque chose que nous ne pouvons pas filmer. Modifiez-la et réessayez.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Quelqu’un est en train de payer cette histoire. Réessayez dans quelques minutes ou choisissez-en une autre.",
+  "Sign in to get your season.": "Connectez-vous pour obtenir votre saison.",
+  "Up to two episodes at a time. You can leave and come back.": "Jusqu’à deux épisodes à la fois. Vous pouvez partir et revenir."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -388,7 +394,6 @@
   "We need a clear face in your first film.": "Ci serve un volto chiaro nel tuo primo film.",
   "Someone just bought this story. Pick another one.": "Qualcuno ha appena comprato questa storia. Scegline un’altra.",
   "This story isn’t available right now.": "Questa storia non è disponibile ora.",
-  "Open usekineo.com in your browser to buy.": "Apri usekineo.com nel browser per acquistare.",
   "The payment page didn’t open. Try again.": "La pagina di pagamento non si è aperta. Riprova.",
   "Payment canceled. Your season is still here.": "Pagamento annullato. La tua stagione è ancora qui.",
   "Your season is saved here.": "La tua stagione è salvata qui.",
@@ -406,7 +411,6 @@
   "Filming again": "Di nuovo in ripresa",
   "On hold": "In pausa",
   "This season is on hold while we check it. Your episodes stay here.": "Questa stagione è in pausa mentre la controlliamo. I tuoi episodi restano qui.",
-  "We film the next episodes one after another. You can leave and come back.": "Giriamo gli episodi uno dopo l’altro. Puoi uscire e tornare.",
   "Caption": "Didascalia",
   "Hashtags": "Hashtag",
   "Copy": "Copia",
@@ -417,7 +421,11 @@
   "Film it again": "Giralo di nuovo",
   "We film it again for free. You keep this one until the new one is ready.": "Lo giriamo di nuovo gratis. Tieni questo finché il nuovo non è pronto.",
   "Free retakes left: {n}": "Rifacimenti gratis rimasti: {n}",
-  "No free retakes left.": "Nessun rifacimento gratis rimasto."
+  "No free retakes left.": "Nessun rifacimento gratis rimasto.",
+  "This story has something we can’t film. Change it and try again.": "In questa storia c’è qualcosa che non possiamo filmare. Modificala e riprova.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Qualcuno sta pagando questa storia adesso. Riprova tra qualche minuto o scegline un’altra.",
+  "Sign in to get your season.": "Accedi per avere la tua stagione.",
+  "Up to two episodes at a time. You can leave and come back.": "Fino a due episodi alla volta. Puoi uscire e tornare."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -493,7 +501,6 @@
   "We need a clear face in your first film.": "Нам нужно чёткое лицо в вашем первом фильме.",
   "Someone just bought this story. Pick another one.": "Эту историю только что купили. Выберите другую.",
   "This story isn’t available right now.": "Эта история сейчас недоступна.",
-  "Open usekineo.com in your browser to buy.": "Откройте usekineo.com в браузере, чтобы купить.",
   "The payment page didn’t open. Try again.": "Страница оплаты не открылась. Попробуйте ещё раз.",
   "Payment canceled. Your season is still here.": "Оплата отменена. Ваш сезон на месте.",
   "Your season is saved here.": "Ваш сезон сохранён здесь.",
@@ -511,7 +518,6 @@
   "Filming again": "Снимаем заново",
   "On hold": "На паузе",
   "This season is on hold while we check it. Your episodes stay here.": "Сезон на паузе, пока мы его проверяем. Ваши серии остаются здесь.",
-  "We film the next episodes one after another. You can leave and come back.": "Мы снимаем серии одну за другой. Можно уйти и вернуться.",
   "Caption": "Подпись",
   "Hashtags": "Хештеги",
   "Copy": "Копировать",
@@ -522,7 +528,11 @@
   "Film it again": "Снять заново",
   "We film it again for free. You keep this one until the new one is ready.": "Снимем заново бесплатно. Эта серия останется у вас, пока не готова новая.",
   "Free retakes left: {n}": "Бесплатных пересъёмок осталось: {n}",
-  "No free retakes left.": "Бесплатных пересъёмок не осталось."
+  "No free retakes left.": "Бесплатных пересъёмок не осталось.",
+  "This story has something we can’t film. Change it and try again.": "В этой истории есть то, что мы не можем снять. Измените её и попробуйте снова.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Эту историю сейчас оплачивают. Попробуйте через несколько минут или выберите другую.",
+  "Sign in to get your season.": "Войдите, чтобы получить свой сезон.",
+  "Up to two episodes at a time. You can leave and come back.": "До двух серий одновременно. Можно уйти и вернуться."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -598,7 +608,6 @@
   "We need a clear face in your first film.": "אנחנו צריכים פנים ברורות בסרט הראשון שלכם.",
   "Someone just bought this story. Pick another one.": "מישהו קנה עכשיו את הסיפור הזה. בחרו אחר.",
   "This story isn’t available right now.": "הסיפור הזה לא זמין כרגע.",
-  "Open usekineo.com in your browser to buy.": "פתחו את usekineo.com בדפדפן כדי לקנות.",
   "The payment page didn’t open. Try again.": "דף התשלום לא נפתח. נסו שוב.",
   "Payment canceled. Your season is still here.": "התשלום בוטל. העונה שלכם עדיין כאן.",
   "Your season is saved here.": "העונה שלכם שמורה כאן.",
@@ -616,7 +625,6 @@
   "Filming again": "מצולם שוב",
   "On hold": "בהמתנה",
   "This season is on hold while we check it. Your episodes stay here.": "העונה בהמתנה בזמן שאנחנו בודקים אותה. הפרקים שלכם נשארים כאן.",
-  "We film the next episodes one after another. You can leave and come back.": "אנחנו מצלמים את הפרקים בזה אחר זה. אפשר לצאת ולחזור.",
   "Caption": "כיתוב",
   "Hashtags": "האשטגים",
   "Copy": "העתקה",
@@ -627,7 +635,11 @@
   "Film it again": "לצלם שוב",
   "We film it again for free. You keep this one until the new one is ready.": "נצלם אותו שוב בחינם. הפרק הזה נשאר אצלכם עד שהחדש יהיה מוכן.",
   "Free retakes left: {n}": "צילומים חוזרים בחינם שנותרו: {n}",
-  "No free retakes left.": "לא נותרו צילומים חוזרים בחינם."
+  "No free retakes left.": "לא נותרו צילומים חוזרים בחינם.",
+  "This story has something we can’t film. Change it and try again.": "יש בסיפור הזה משהו שאנחנו לא יכולים לצלם. שנו אותו ונסו שוב.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "מישהו משלם עכשיו על הסיפור הזה. נסו שוב בעוד כמה דקות או בחרו אחר.",
+  "Sign in to get your season.": "התחברו כדי לקבל את העונה שלכם.",
+  "Up to two episodes at a time. You can leave and come back.": "עד שני פרקים בכל פעם. אפשר לצאת ולחזור."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -703,7 +715,6 @@
   "We need a clear face in your first film.": "We hebben een duidelijk gezicht nodig in je eerste film.",
   "Someone just bought this story. Pick another one.": "Iemand kocht dit verhaal net. Kies een ander.",
   "This story isn’t available right now.": "Dit verhaal is nu niet beschikbaar.",
-  "Open usekineo.com in your browser to buy.": "Open usekineo.com in je browser om te kopen.",
   "The payment page didn’t open. Try again.": "De betaalpagina ging niet open. Probeer het opnieuw.",
   "Payment canceled. Your season is still here.": "Betaling geannuleerd. Je seizoen staat er nog.",
   "Your season is saved here.": "Je seizoen is hier opgeslagen.",
@@ -721,7 +732,6 @@
   "Filming again": "Wordt opnieuw gefilmd",
   "On hold": "Gepauzeerd",
   "This season is on hold while we check it. Your episodes stay here.": "Dit seizoen staat op pauze terwijl we het controleren. Je afleveringen blijven hier.",
-  "We film the next episodes one after another. You can leave and come back.": "We filmen de afleveringen na elkaar. Je kunt weggaan en terugkomen.",
   "Caption": "Bijschrift",
   "Hashtags": "Hashtags",
   "Copy": "Kopiëren",
@@ -732,7 +742,11 @@
   "Film it again": "Opnieuw filmen",
   "We film it again for free. You keep this one until the new one is ready.": "We filmen hem gratis opnieuw. Je houdt deze tot de nieuwe klaar is.",
   "Free retakes left: {n}": "Gratis nieuwe opnames over: {n}",
-  "No free retakes left.": "Geen gratis nieuwe opnames meer."
+  "No free retakes left.": "Geen gratis nieuwe opnames meer.",
+  "This story has something we can’t film. Change it and try again.": "Er zit iets in dit verhaal dat we niet kunnen filmen. Pas het aan en probeer het opnieuw.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Iemand rekent dit verhaal nu af. Probeer het over een paar minuten opnieuw of kies een ander.",
+  "Sign in to get your season.": "Log in om je seizoen te krijgen.",
+  "Up to two episodes at a time. You can leave and come back.": "Tot twee afleveringen tegelijk. Je kunt weggaan en terugkomen."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -808,7 +822,6 @@
   "We need a clear face in your first film.": "Potrzebujemy wyraźnej twarzy w twoim pierwszym filmie.",
   "Someone just bought this story. Pick another one.": "Ktoś właśnie kupił tę historię. Wybierz inną.",
   "This story isn’t available right now.": "Ta historia jest teraz niedostępna.",
-  "Open usekineo.com in your browser to buy.": "Otwórz usekineo.com w przeglądarce, żeby kupić.",
   "The payment page didn’t open. Try again.": "Strona płatności się nie otworzyła. Spróbuj ponownie.",
   "Payment canceled. Your season is still here.": "Płatność anulowana. Twój sezon nadal tu jest.",
   "Your season is saved here.": "Twój sezon jest tu zapisany.",
@@ -826,7 +839,6 @@
   "Filming again": "Kręcimy ponownie",
   "On hold": "Wstrzymane",
   "This season is on hold while we check it. Your episodes stay here.": "Ten sezon jest wstrzymany, bo go sprawdzamy. Twoje odcinki zostają tutaj.",
-  "We film the next episodes one after another. You can leave and come back.": "Kręcimy odcinki jeden po drugim. Możesz wyjść i wrócić.",
   "Caption": "Podpis",
   "Hashtags": "Hashtagi",
   "Copy": "Kopiuj",
@@ -837,6 +849,10 @@
   "Film it again": "Nakręć ponownie",
   "We film it again for free. You keep this one until the new one is ready.": "Nakręcimy go ponownie za darmo. Ten zostaje u ciebie, aż nowy będzie gotowy.",
   "Free retakes left: {n}": "Darmowe powtórki: {n}",
-  "No free retakes left.": "Nie ma już darmowych powtórek."
+  "No free retakes left.": "Nie ma już darmowych powtórek.",
+  "This story has something we can’t film. Change it and try again.": "W tej historii jest coś, czego nie możemy nakręcić. Zmień to i spróbuj ponownie.",
+  "Someone is paying for this story right now. Try again in a few minutes, or pick another one.": "Ktoś właśnie płaci za tę historię. Spróbuj za kilka minut albo wybierz inną.",
+  "Sign in to get your season.": "Zaloguj się, żeby odebrać swój sezon.",
+  "Up to two episodes at a time. You can leave and come back.": "Do dwóch odcinków naraz. Możesz wyjść i wrócić."
  }
 }

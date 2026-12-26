@@ -11,7 +11,7 @@ import { aoMudarNoutraAba, guardarRascunho, rascunhoGuardado, type Rascunho } fr
 import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
 import { lerPedidos, type PedidoMeu } from '@/lib/temporada2612/andamento'
-import Comprar from './Comprar'
+import Comprar, { fraseDaCompra, type Impede } from './Comprar'
 import Prontas from './Prontas'
 import { useTexto } from './texto'
 import './temporada.css'
@@ -37,7 +37,7 @@ type Lido = { rascunho: string | null; estado?: string; etapa?: string | null; i
 type Aberto = { tipo: 'episodio' | 'pessoa'; i: number } | null
 /** O preço de cada tamanho, já escrito, como o servidor o manda. Sem preço não há botão de comprar. */
 export type Precos = Partial<Record<number, string>>
-export default function TemporadaCriar({ conta, precos = {}, cancelou = false }: { conta: string | null; precos?: Precos; cancelou?: boolean }) {
+export default function TemporadaCriar({ conta, precos = {}, volta = null }: { conta: string | null; precos?: Precos; /** Por que a pessoa voltou do pagamento sem comprar. */ volta?: string | null }) {
   const t = useTexto(), telaEm = useInterfaceLanguage('avisos')
   const [ideia, setIdeia] = useState('')
   const [e, setE] = useState<Escolhas>(ESCOLHAS_PADRAO)
@@ -64,6 +64,8 @@ export default function TemporadaCriar({ conta, precos = {}, cancelou = false }:
     vista.current = r
     if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas.episodios) } else if (noCampo) setIdeia(noCampo)
     setPronto(true)
+    // A frase da volta aparece uma vez: recarregar a página não a repete.
+    if (volta) window.history.replaceState(window.history.state, '', '/create/series')
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
     // Outro navegador, ou o rascunho daqui se perdeu: o servidor ainda tem a última.
     if (conta && !r?.temporada && !r?.escrevendo) void (async () => {
@@ -165,12 +167,14 @@ export default function TemporadaCriar({ conta, precos = {}, cancelou = false }:
   const mudarEpisodio = (i: number, m: Partial<Episodio>) => { setSoltos(({ [i]: _, ...resto }) => resto); setTemporada(x => x && { ...x, episodios: x.episodios.map((y, k) => k === i ? { ...y, ...m } : y) }) }
   const mudarPessoa = (i: number, m: Partial<Personagem>) => setTemporada(x => x && { ...x, elenco: x.elenco.map((y, k) => k === i ? { ...y, ...m } : y) })
 
+  const mostrarOnde = (o: Impede) => { setAberto(o.personagem !== undefined ? { tipo: 'pessoa', i: o.personagem } : { tipo: 'episodio', i: o.episodio! }); resultado.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }
+
   const escrevendo = passo === 'escreve', cartas = escrevendo || !temporada ? null : temporada, rtl = feitaCom?.lingua === 'he', vende = !cartas && !escrevendo && historias.length > 0
   return <Palco tela="series" luz="#f6b86b" dados={{ 'data-temporada': escrevendo ? 'escreve' : cartas ? 'pronta' : vende ? 'estoque' : 'vazia', 'data-compra': cartas && precos[cartas.episodios.length] ? '' : undefined }}>
     <Topo visitante={conta === null} />
     {compradas.length > 0 && <nav className="tp-compradas" aria-label={t('Your seasons')}><span>{t('Your seasons')}</span>{compradas.slice(0, 4).map(p => <a key={p.id} href={'/create/series?season=' + p.id} dir="auto">{p.nome} <small>{p.prontos}/{p.total}</small></a>)}</nav>}
     <section className="tp-lado">
-      {cancelou && <p className="tp-aviso" role="status">{t('Payment canceled. Your season is still here.')}</p>}
+      {volta && <p className="tp-aviso" role="status">{t(fraseDaCompra(volta))}</p>}
       {/* Cada frase inteira na sua linha: "One idea. A" sozinho não diz nada. */}
       <h1>{t('One idea. A whole season.').split(/(?<=[.!?])\s+/).map(f => <span key={f}>{f} </span>)}</h1>
       {vende && <h2 className="tp-ou">{t('Write your own')}</h2>}
@@ -208,7 +212,7 @@ export default function TemporadaCriar({ conta, precos = {}, cancelou = false }:
             </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(!guardada ? 'This browser can’t save your season. Keep this page open.' : precos[cartas.episodios.length] ? 'Your season is saved here.' : 'Filming opens soon. Your season is saved here.')}</p>
-        <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} />
+        <Comprar conta={conta} preco={precos[cartas.episodios.length]} onde="season" t={t} compra={{ temporada: cartas, escolhas: feitaCom ?? e }} aoImpedir={mostrarOnde} />
       </> : escrevendo ? <>
         <p className="tp-olho" role="status">{t(etapa === 'confere' ? 'Reading it again, episode by episode…' : 'Writing your season…')}</p>
         {nascendo?.nome ? <h2 className="tp-nome tp-nasce" dir="auto">{nascendo.nome}</h2> : <p className="tp-nome">&nbsp;</p>}
