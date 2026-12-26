@@ -25,9 +25,12 @@ export function regraDeQuemChega(quandoMs: number, ligado: boolean = CREDITO_POR
   return ligado && quandoMs >= VIRADA_DO_CREDITO_2701_MS ? 'segundo' : 'filme'
 }
 
-/** Já assina um plano? Uma régua só, para a tela e para a compra. */
-export function jaAssina(conta: { plan?: unknown; is_pro?: unknown }): boolean {
-  return conta.is_pro === true || !['', 'free'].includes(String(conta.plan ?? '').trim().toLowerCase())
+/**
+ * Já assina um plano? Todo caixa liga is_pro ao conceder e desliga quando a assinatura acaba. Plano de cortesia (plan sem is_pro) não é assinatura: compra como quem
+ * chega, que é como a Stripe abre o caixa dele. Uma régua só, para a tela e para a compra.
+ */
+export function jaAssina(conta: { is_pro?: unknown }): boolean {
+  return conta.is_pro === true
 }
 
 /**

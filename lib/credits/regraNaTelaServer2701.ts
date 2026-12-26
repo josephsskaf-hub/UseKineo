@@ -16,7 +16,7 @@ export async function regrasNaTela(banco?: Banco, pessoa?: { id: string } | null
     const sessao = banco ? null : createClient()
     const quem = sessao ? (await sessao.auth.getUser()).data.user : pessoa
     if (quem) {
-      const { data, error } = await (banco ?? sessao!).from('profiles').select('credit_rule, plan, is_pro').eq('id', quem.id).maybeSingle()
+      const { data, error } = await (banco ?? sessao!).from('profiles').select('credit_rule, is_pro').eq('id', quem.id).maybeSingle()
       if (data && !error) {
         const conta = lerRegraDoCredito(data.credit_rule)
         return { conta, compra: regraNaCompra({ regra: conta, assina: jaAssina(data) }, deQuemChega) }

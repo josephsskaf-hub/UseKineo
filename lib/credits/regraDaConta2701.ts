@@ -33,7 +33,7 @@ export async function regraParaMostrar(banco: Banco, userId: string): Promise<Re
 /** A conta para uma compra: a regra dela e se já assina. 'ausente' = não existe; null = não deu para ler. */
 export async function contaNaCompra(banco: Banco, userId: string): Promise<{ regra: RegraDoCredito; assina: boolean } | 'ausente' | null> {
   try {
-    const { data, error } = await banco.from('profiles').select('credit_rule, plan, is_pro').eq('id', userId).maybeSingle()
+    const { data, error } = await banco.from('profiles').select('credit_rule, is_pro').eq('id', userId).maybeSingle()
     if (error) return null
     if (!data) return 'ausente'
     const regra = regraGravada(data.credit_rule)
