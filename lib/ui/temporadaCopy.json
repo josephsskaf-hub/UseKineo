@@ -111,7 +111,11 @@
   "The first one is already filmed, so it isn’t retaken.": "El primero ya está filmado, así que no se repite.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si falla la filmación de un episodio, lo intentamos hasta 3 veces. Si sigue fallando, tu temporada queda en pausa y nuestro equipo se encarga.",
   "If a retake fails, you keep the original and get that free retake back.": "Si falla una repetición, conservas el original y recuperas esa repetición gratis.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Las repeticiones gratis se acaban si 3 películas de una temporada se hacen y nunca llegan."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Las repeticiones gratis se acaban si 3 películas de una temporada se hacen y nunca llegan.",
+  "Continues your film": "Continúa tu película",
+  "Start without it": "Empezar sin ella",
+  "From your film": "De tu película",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Esta vez no pudimos traer a tu personaje. Inténtalo de nuevo o empieza sin tu película."
  },
  "de": {
   "One idea. A whole season.": "Eine Idee. Eine ganze Staffel.",
@@ -225,7 +229,11 @@
   "The first one is already filmed, so it isn’t retaken.": "Die erste ist schon gedreht und wird nicht neu gedreht.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Wenn der Dreh einer Folge scheitert, versuchen wir es bis zu 3 Mal. Klappt es dann nicht, pausiert deine Staffel und unser Team übernimmt.",
   "If a retake fails, you keep the original and get that free retake back.": "Wenn ein Neudreh scheitert, behältst du das Original und bekommst den kostenlosen Neudreh zurück.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Kostenlose Neudrehs enden, wenn 3 Filme einer Staffel gemacht werden, aber nie ankommen."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Kostenlose Neudrehs enden, wenn 3 Filme einer Staffel gemacht werden, aber nie ankommen.",
+  "Continues your film": "Setzt deinen Film fort",
+  "Start without it": "Ohne ihn anfangen",
+  "From your film": "Aus deinem Film",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Deine Figur konnten wir diesmal nicht übernehmen. Versuch es noch einmal oder fang ohne deinen Film an."
  },
  "fr": {
   "One idea. A whole season.": "Une idée. Toute une saison.",
@@ -339,7 +347,11 @@
   "The first one is already filmed, so it isn’t retaken.": "Le premier est déjà filmé, il n’est donc pas refait.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Si le tournage d’un épisode échoue, nous essayons jusqu’à 3 fois. S’il échoue encore, votre saison est mise en pause et notre équipe prend le relais.",
   "If a retake fails, you keep the original and get that free retake back.": "Si une reprise échoue, vous gardez l’original et récupérez cette reprise gratuite.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Les reprises gratuites s’arrêtent si 3 films d’une même saison sont faits mais n’arrivent jamais."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Les reprises gratuites s’arrêtent si 3 films d’une même saison sont faits mais n’arrivent jamais.",
+  "Continues your film": "La suite de ton film",
+  "Start without it": "Commencer sans lui",
+  "From your film": "De ton film",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Nous n’avons pas pu reprendre ton personnage cette fois. Réessaie, ou commence sans ton film."
  },
  "it": {
   "One idea. A whole season.": "Un’idea. Un’intera stagione.",
@@ -453,7 +465,11 @@
   "The first one is already filmed, so it isn’t retaken.": "Il primo è già filmato, quindi non si rifà.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Se le riprese di un episodio falliscono, proviamo fino a 3 volte. Se non va ancora, la stagione resta in pausa e se ne occupa il nostro team.",
   "If a retake fails, you keep the original and get that free retake back.": "Se un rifacimento fallisce, tieni l’originale e riavrai quel rifacimento gratuito.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "I rifacimenti gratuiti finiscono se 3 film di una stagione vengono fatti ma non arrivano mai."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "I rifacimenti gratuiti finiscono se 3 film di una stagione vengono fatti ma non arrivano mai.",
+  "Continues your film": "Continua il tuo film",
+  "Start without it": "Inizia senza",
+  "From your film": "Dal tuo film",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Questa volta non siamo riusciti a riportare il tuo personaggio. Riprova, o inizia senza il tuo film."
  },
  "ru": {
   "One idea. A whole season.": "Одна идея. Целый сезон.",
@@ -567,7 +583,11 @@
   "The first one is already filmed, so it isn’t retaken.": "Первая уже снята, её не переснимаем.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Если съёмка серии не удалась, мы пробуем до 3 раз. Если и тогда не выходит, сезон ставится на паузу, и им занимается наша команда.",
   "If a retake fails, you keep the original and get that free retake back.": "Если пересъёмка не удалась, у вас остаётся исходная серия, а бесплатная пересъёмка возвращается.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Бесплатные пересъёмки заканчиваются, если 3 фильма одного сезона сняты, но так и не пришли."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Бесплатные пересъёмки заканчиваются, если 3 фильма одного сезона сняты, но так и не пришли.",
+  "Continues your film": "Продолжение твоего фильма",
+  "Start without it": "Начать без него",
+  "From your film": "Из твоего фильма",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "На этот раз не удалось перенести твоего персонажа. Попробуй ещё раз или начни без своего фильма."
  },
  "he": {
   "One idea. A whole season.": "רעיון אחד. עונה שלמה.",
@@ -681,7 +701,11 @@
   "The first one is already filmed, so it isn’t retaken.": "הראשון כבר צולם, ולכן לא מצלמים אותו מחדש.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "אם הצילום של פרק נכשל, אנחנו מנסים עד 3 פעמים. אם זה עדיין נכשל, העונה מושהית והצוות שלנו מטפל בה.",
   "If a retake fails, you keep the original and get that free retake back.": "אם צילום חוזר נכשל, המקור נשאר אצלכם והצילום החוזר בחינם חוזר אליכם.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "הצילומים החוזרים בחינם נגמרים אם 3 סרטים באותה עונה נוצרו אבל לא הגיעו."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "הצילומים החוזרים בחינם נגמרים אם 3 סרטים באותה עונה נוצרו אבל לא הגיעו.",
+  "Continues your film": "ממשיך את הסרט שלך",
+  "Start without it": "להתחיל בלעדיו",
+  "From your film": "מהסרט שלך",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "הפעם לא הצלחנו להביא את הדמות שלך. אפשר לנסות שוב, או להתחיל בלי הסרט שלך."
  },
  "nl": {
   "One idea. A whole season.": "Eén idee. Een heel seizoen.",
@@ -795,7 +819,11 @@
   "The first one is already filmed, so it isn’t retaken.": "De eerste is al gefilmd en wordt niet opnieuw gedaan.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Als het filmen van een aflevering mislukt, proberen we het tot 3 keer. Lukt het dan nog niet, dan staat je seizoen op pauze en neemt ons team het over.",
   "If a retake fails, you keep the original and get that free retake back.": "Als een nieuwe opname mislukt, houd je het origineel en krijg je die gratis opname terug.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Gratis nieuwe opnames stoppen als 3 films van één seizoen gemaakt zijn maar nooit aankomen."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Gratis nieuwe opnames stoppen als 3 films van één seizoen gemaakt zijn maar nooit aankomen.",
+  "Continues your film": "Gaat verder op je film",
+  "Start without it": "Zonder je film beginnen",
+  "From your film": "Uit je film",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Het lukte dit keer niet om je personage mee te nemen. Probeer het opnieuw, of begin zonder je film."
  },
  "pl": {
   "One idea. A whole season.": "Jeden pomysł. Cały sezon.",
@@ -909,6 +937,10 @@
   "The first one is already filmed, so it isn’t retaken.": "Pierwszy jest już nakręcony, więc się go nie powtarza.",
   "If filming an episode fails, we try up to 3 times. If it still fails, your season goes on hold and our team takes over.": "Jeśli nagranie odcinka się nie uda, próbujemy do 3 razy. Jeśli nadal się nie uda, sezon zostaje wstrzymany i zajmuje się nim nasz zespół.",
   "If a retake fails, you keep the original and get that free retake back.": "Jeśli powtórka się nie uda, zachowujesz oryginał i odzyskujesz tę darmową powtórkę.",
-  "Free retakes stop if 3 films in one season are made but never arrive.": "Darmowe powtórki kończą się, jeśli 3 filmy z jednego sezonu powstaną, ale nigdy nie dotrą."
+  "Free retakes stop if 3 films in one season are made but never arrive.": "Darmowe powtórki kończą się, jeśli 3 filmy z jednego sezonu powstaną, ale nigdy nie dotrą.",
+  "Continues your film": "Dalszy ciąg twojego filmu",
+  "Start without it": "Zacznij bez niego",
+  "From your film": "Z twojego filmu",
+  "We couldn’t bring your character this time. Try again, or start without your film.": "Tym razem nie udało się przenieść twojej postaci. Spróbuj ponownie albo zacznij bez swojego filmu."
  }
 }

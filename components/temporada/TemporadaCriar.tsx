@@ -21,7 +21,7 @@ import './temporada.css'
 
 const NOME_DO_VISUAL = { photoreal: 'Real film', animated3d: '3D cartoon', anime: 'Anime', illustration: 'Storybook', noir: 'Noir' } as const
 const NOME_DA_HISTORIA = { adventure: 'Adventure', mystery: 'Mystery', history: 'Real history', drama: 'Drama', romance: 'Romance', scifi: 'Sci-fi', kids: 'For kids', scary: 'Scary' } as const
-const ERROS: Record<string, string> = { short_idea: 'Write your idea first.', famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'We can’t write this one. Try another idea.', too_many: 'You wrote a few in a row. Wait some minutes.' }
+const ERROS: Record<string, string> = { short_idea: 'Write your idea first.', famous: 'Use someone you made up, not a famous person, character or brand.', not_allowed: 'We can’t write this one. Try another idea.', too_many: 'You wrote a few in a row. Wait some minutes.', film: 'We couldn’t bring your character this time. Try again, or start without your film.' }
 const NAO_DEU = 'It didn’t work this time. Try again.'
 /** O servidor escreve por até dois minutos; passou disto, ninguém está escrevendo. */
 const OLHA_MS = 1_500, DESISTE_MS = 180_000
@@ -203,7 +203,9 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
       <div className="tp-caixa" data-falta={erro === 'Write your idea first.' || undefined}>
         <textarea ref={caixa} value={ideia} maxLength={IDEIA_MAX} rows={3} dir="auto" aria-label={t('What is your story about?')} placeholder={t('A lighthouse keeper finds a door under the sea.')} onChange={x => { setIdeia(x.target.value); setErro(null) }} />
       </div>
-      <Escolha titulo={t('Look')} valor={e.visual} aoEscolher={visual => mudar({ visual })} opcoes={VISUAIS.map(v => ({ v, nome: t(NOME_DO_VISUAL[v]) }))} />
+      {/* O visual é o do filme: outro visual seria outro personagem. */}
+      {e.filme ? <p className="tp-dofilme" data-temporada-filme=""><span>{t('Continues your film')}</span><button type="button" disabled={escrevendo} onClick={() => { mudar({ filme: undefined }); setErro(null) }}>{t('Start without it')}</button></p>
+        : <Escolha titulo={t('Look')} valor={e.visual} aoEscolher={visual => mudar({ visual })} opcoes={VISUAIS.map(v => ({ v, nome: t(NOME_DO_VISUAL[v]) }))} />}
       <Escolha titulo={t('Story')} valor={e.historia} aoEscolher={historia => mudar({ historia })} opcoes={HISTORIAS.map(v => ({ v, nome: t(NOME_DA_HISTORIA[v]) }))} />
       <div className="tp-dois">
         <Escolha titulo={t('Episodes')} valor={e.episodios} aoEscolher={episodios => mudar({ episodios })} opcoes={TAMANHOS.map(v => ({ v, nome: String(v) }))} />
@@ -220,7 +222,7 @@ export default function TemporadaCriar({ conta, precos: daPagina = {}, volta = n
         <p className="tp-olho">{t('Your season · nothing filmed yet')}</p>
         <input className="tp-nome" dir="auto" value={cartas.nome} maxLength={LIMITES.nome} aria-label={t('Name')} onChange={x => setTemporada({ ...cartas, nome: x.target.value })} />
         {trocar && <div className="tp-trocar" role="alertdialog" aria-label={t('Write another season')}><p>{t('This replaces your season. Write another?')}</p><button type="button" onClick={() => void escrever()}>{t('Write another season')}</button><button type="button" onClick={() => setTrocar(false)}>{t('Keep this one')}</button></div>}
-        <ul className="tp-elenco" role="list">{cartas.elenco.map((p, i) => <li key={i}><button type="button" aria-expanded={aberto?.tipo === 'pessoa' && aberto.i === i} onClick={() => setAberto(a => a?.tipo === 'pessoa' && a.i === i ? null : { tipo: 'pessoa', i })}><i aria-hidden="true">{Array.from(p.nome)[0]}</i><span dir="auto">{p.nome}<small>{p.papel}</small></span></button></li>)}</ul>
+        <ul className="tp-elenco" role="list">{cartas.elenco.map((p, i) => <li key={i}><button type="button" aria-expanded={aberto?.tipo === 'pessoa' && aberto.i === i} onClick={() => setAberto(a => a?.tipo === 'pessoa' && a.i === i ? null : { tipo: 'pessoa', i })}><i aria-hidden="true">{Array.from(p.nome)[0]}</i><span dir="auto">{p.nome}<small>{p.doFilme ? t('From your film') : p.papel}</small></span></button></li>)}</ul>
         {aberto?.tipo === 'pessoa' && cartas.elenco[aberto.i] && <Pessoa key={aberto.i} p={cartas.elenco[aberto.i]} t={t} aoMudar={m => mudarPessoa(aberto.i, m)} ocupado={nome => nomeOcupado(cartas, aberto.i, nome)} aoNomear={nome => setTemporada(x => x && renomear(x, aberto.i, nome))} aoFechar={() => setAberto(null)} />}
         <ol className="tp-cartas" role="list" dir={rtl ? 'rtl' : undefined}>{cartas.episodios.map((x, i) => { const edita = aberto?.tipo === 'episodio' && aberto.i === i
           return <li key={i} data-edita={edita || undefined} data-solto={soltos[i] || undefined}>
@@ -259,7 +261,7 @@ function Pessoa({ p, t, ocupado, aoMudar, aoNomear, aoFechar }: { p: Personagem;
   return <div className="tp-campos tp-pessoa">
     <label>{t('Name')}<input dir="auto" autoFocus value={nome} maxLength={LIMITES.personagem} aria-invalid={repetido || undefined} onChange={x => setEscrito(x.target.value)} onBlur={sair} />{repetido && <em role="alert">{t('Someone in the cast already has this name.')}</em>}</label>
     <label>{t('Who they are')}<input dir="auto" value={p.papel} maxLength={LIMITES.papel} onChange={x => aoMudar({ papel: x.target.value })} /></label>
-    <label className="tp-largo">{t('How they look (in English)')}<textarea dir="ltr" rows={2} value={p.aparencia} maxLength={LIMITES.visual} onChange={x => aoMudar({ aparencia: x.target.value })} /></label>
+    {!p.doFilme && <label className="tp-largo">{t('How they look (in English)')}<textarea dir="ltr" rows={2} value={p.aparencia} maxLength={LIMITES.visual} onChange={x => aoMudar({ aparencia: x.target.value })} /></label>}
     <button type="button" disabled={repetido} onClick={() => { sair(); aoFechar() }}>{t('Done')}</button>
   </div>
 }
