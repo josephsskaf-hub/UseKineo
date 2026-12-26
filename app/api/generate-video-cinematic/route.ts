@@ -2886,6 +2886,7 @@ ${prompt}`) } catch { return null } })()
     if (episodio2612.tipo === 'recusa') return NextResponse.json({ error: 'This season episode could not be started. Nothing was charged.', reason: 'season_' + episodio2612.motivo, charged: false }, { status: 409 })
     const episodioPago2612 = episodio2612.tipo === 'sim' ? episodio2612 : null
     if (episodioPago2612) cost = episodioPago2612.creditos // TEMPORADA-2612 — o preço reservado na compra
+    if (episodioPago2612) regraDoCredito = 'filme' // KINEO-CREDITO-POR-SEGUNDO-2612 — a temporada é vendida e reservada pela tabela por filme, seja qual for a regra da conta: o episódio sai assinado por ela, senão a montagem confere 18 por 30 e recusa
     // O rosto vem antes da cobrança: sem conseguir ler o piloto, ou com um piloto sem personagem, o episódio não é filmado. Só o primeiro de quem não trouxe piloto nasce sem ele.
     const rostoDaTemporada2612 = episodioPago2612 ? await rostoDoPedido2612(bancoDaTemporada2612(), user.id, episodioPago2612.pedido) : null
     const herancaDaTemporada2612 = rostoDaTemporada2612?.tipo === 'sim' ? await carregarHerancaDoFilme1_0612(bancoDaTemporada2612(), rostoDaTemporada2612.dono, rostoDaTemporada2612.video, (n) => semFamosoNoTextoDoMotor2511(n, { contexto: n })) : null

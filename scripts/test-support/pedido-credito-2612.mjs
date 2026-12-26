@@ -57,11 +57,11 @@ const pronto = (ids, segundos, fontes = []) => async (url, init) => {
   return null
 }
 /** Do filme aceito até a montagem, na mesma conta. Entre um e outro roda `noMeio` (a pessoa compra um plano, por exemplo). */
-async function atéMontar(source, tabelas, noMeio = () => {}) {
-  const ids = [], r = await pede(source, tabelas, {}, { redeAntes: pronto(ids, 15) }); assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
+async function atéMontar(source, tabelas, noMeio = () => {}, corpo = {}, o = {}) {
+  const ids = [], seg = corpo.duration ?? 15, r = await pede(source, tabelas, corpo, { redeAntes: pronto(ids, 15), ...o }); assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 300))
   ids.push(...r.json.fal_request_ids); const X = r.mundo; noMeio(r)
   const st = await X.load('@/app/api/cinematic-clip-status/route.ts').GET(new X.NextRequest(`https://www.usekineo.com/api/cinematic-clip-status?generationId=${r.json.generationId}&ids=${encodeURIComponent(JSON.stringify(ids))}`)), clipes = (await st.json()).clips
-  const cp = await X.load('@/app/api/compose/route.ts').POST(new X.NextRequest('https://www.usekineo.com/api/compose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ generationId: r.json.generationId, clip_urls: clipes.map((c) => c.url), voiceover_script: r.json.voiceover_script, duration: 15, quality: 'cinematic_ai', aspect: '9:16', language: 'en', title: 'x', scene_captions: [''] }) }))
+  const cp = await X.load('@/app/api/compose/route.ts').POST(new X.NextRequest('https://www.usekineo.com/api/compose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ generationId: r.json.generationId, clip_urls: clipes.map((c) => c.url), voiceover_script: r.json.voiceover_script, duration: seg, quality: 'cinematic_ai', aspect: '9:16', language: 'en', title: 'x', scene_captions: [''] }) }))
   return { r, montagem: cp.status, texto: (await cp.text()).slice(0, 300), custoDaMontagem: tabelas.events.find((e) => e.name === 'compose_submission_claim')?.metadata?.cost }
 }
 
@@ -133,6 +133,19 @@ export const cenasDoPedido = {
     for (const [antes, depois, preco] of [[undefined, 'segundo', 10], ['segundo', 'filme', 15], ['segundo', 'segundo', 15]]) {
       const t = tabelasDe(antes), { r, montagem, texto, custoDaMontagem } = await atéMontar(source, t, () => { t.profiles[0].credit_rule = depois })
       assert.equal(montagem, 200, `${antes} → ${depois}: ${texto}`); assert.equal(custoDaMontagem, preco); assert.deepEqual(r.credito, [-preco]); assert.equal(t.credit_debits.length, 1)
+    }
+  },
+  // o episódio de uma temporada comprada: a reserva foi feita pela tabela por filme (30 s = 18), seja qual for a regra da conta. O filme sai assinado por essa tabela, senão a
+  // montagem conferiria 18 por 30 e recusaria o episódio já pago. O saldo da pessoa não é tocado
+  temporada: async ({ source }) => {
+    for (const marca of [undefined, 'segundo']) {
+      const P = '10000000-0000-4000-8000-000000000001', G = 'serie-season-20000000-0000-4000-8000-000000000001', t = tabelasDe(marca), agora = new Date().toISOString(), nome = `temporada, conta ${marca ?? 'filme'}`
+      t.season_orders = [{ id: P, user_id: UID, status: 'recording', face_video_id: null, face_owner_id: null, created_at: agora }]
+      t.season_runs = [{ id: 'r1', order_id: P, user_id: UID, episode: 1, take: 1, attempt: 1, status: 'pending', generation_id: G, resume_generation_id: null, holding_generation: null, reserve: 'reserved', credits: 18, script: roteiro(F82), created_at: agora }]
+      const cobrado = [], daTemporada = ({ tabelas }) => ({ season_charge_run_2612: (a) => { cobrado.push(a.p_cost); tabelas.credit_debits.push({ render_id: a.p_render, kind: 'video', amount: a.p_cost, cost: a.p_cost, user_id: a.p_user, created_at: agora, refunded_at: null }); return { data: 0, error: null } } })
+      const { r, montagem, texto, custoDaMontagem } = await atéMontar(source, t, () => {}, { duration: 30, season_order: P, generationId: G, engine: 'seedance' }, { bancoDoCredito: daTemporada, segundosDaVoz: 28.5 })
+      assert.equal(montagem, 200, `${nome}: ${texto}`); assert.deepEqual(cobrado, [18], nome); assert.deepEqual(r.credito, [], nome + ': o saldo da pessoa não anda'); assert.equal(t.profiles[0].video_credits, 150, nome)
+      const c = claimDe(r); assert.equal(c.credit_cost, 18, nome); assert.equal('credit_rule' in c.response, false, nome + ': assinado pela tabela da reserva'); assert.equal(custoDaMontagem, 18, nome)
     }
   },
   // o filme guardado na fila leva a regra dele; a retomada cobra por ela, com a conta em qualquer regra, e só o robô escreve esse cabeçalho

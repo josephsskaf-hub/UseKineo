@@ -408,6 +408,7 @@ parte('pedido', async (m, cena) => { for (const [nome, f] of Object.entries(cena
   ['o cabeçalho vale para qualquer um', ROTA, "isServiceJob ? req.headers.get('x-kineo-service-credit-rule') : null", "req.headers.get('x-kineo-service-credit-rule')", 'cabecalho'],
   ['a montagem confere pela tabela de hoje', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'filme')", 'montagem'],
   ['a montagem confere sempre por segundo', MONTA, 'lerRegraDoCredito(cinematicBirthClaim?.response?.credit_rule))', "'segundo')", 'montagem'],
+  ['o episódio da temporada sai assinado pela regra da conta', ROTA, "if (episodioPago2612) regraDoCredito = 'filme'", 'if (false as boolean) regraDoCredito = \'filme\'', 'temporada'],
   ['a versão completa reserva pela tabela de hoje', COMPLETA, 'cost: filmCompleteReserveCredits(intent) })', 'cost: FILM_COMPLETE_RESERVE_CREDITS })', 'completa'],
   ['a versão completa pega a regra da conta', ROTA, 'await regraDoFilmeNovo(supabase, user.id, generationId, (body as unknown as Record<string, unknown>).film_complete_id)', 'await regraDoFilmeNovo(supabase, user.id, generationId, undefined)', 'completaMudou'],
   ['o pedido pago vale para qualquer filme', COMPLETA, 'intent.generationId === generationId && text(intent.metadata.paid_session_id)) return lerRegraDoCredito', 'text(intent.metadata.paid_session_id)) return lerRegraDoCredito', 'completaMudou'],
