@@ -456,12 +456,14 @@ parte('chamadores', async ({ load, fonte }) => {
 const TESTE = 'lib/reverseTrial.ts', OFERTA = 'lib/freeTierOffer.ts', SEMANA = 'lib/freeWeeklyFilmGrant.ts', REFAZER = 'lib/growth/refazerPrimeiroFilme.ts'
 parte('gratis', async ({ load }) => {
   const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
-  const mundoGratis = (quando, conta, opcoes) => { const db = banco({ profiles: [conta], events: [] }, opcoes); return { db, L: load({ mocks: { '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_REVERSE_TRIAL_ENABLED: 'true' }, globals: { Date: relogio(quando), Response, crypto: globalThis.crypto } }) } }
+  const naVersao = (montada) => (quando, conta, opcoes) => { const db = banco({ profiles: [conta], events: [] }, opcoes); return { db, L: load({ mocks: { '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_REVERSE_TRIAL_ENABLED: 'true', ...(montada ? { KINEO_MONTADA_EM_MS: String(montada) } : {}) }, globals: { Date: relogio(quando), Response, crypto: globalThis.crypto } }) } }
   const nova = (marca = {}) => ({ ...pessoa({ video_credits: 0, trial_status: null, has_paid: false, trial_credits_used: 0, trial_credits_granted: 0 }), ...marca })
-  for (const [criada, cota, regra] of [[VIRADA - 1, 10, undefined], [VIRADA, 15, 'segundo'], [VIRADA + 40 * 86_400_000, 15, 'segundo']]) {
-    const custo15 = load()(CUSTO).creditCostForDuration('cinematic_ai', true, 15, regra ?? 'filme'), quando = criada + 60_000, iso = new Date(criada).toISOString()
+  // o último número é a hora em que a versão do site foi montada: na de antes da virada, a conta nasce como hoje, mesmo com o relógio já em janeiro
+  for (const [criada, cota, regra, montada] of [[VIRADA - 1, 10, undefined], [VIRADA, 15, 'segundo'], [VIRADA + 40 * 86_400_000, 15, 'segundo'], [VIRADA + 120_000, 10, undefined, VIRADA - 1], [VIRADA + 40 * 86_400_000, 10, undefined, VIRADA - 86_400_000], [VIRADA + 600_000, 15, 'segundo', VIRADA]]) {
+    const mundoGratis = naVersao(montada), custo15 = load()(CUSTO).creditCostForDuration('cinematic_ai', true, 15, regra ?? 'filme'), quando = criada + 60_000, iso = new Date(criada).toISOString()
     // cadastro que dá o filme na hora, ou que o deixa a um clique: nos dois, a conta recebe o preço exato do filme grátis dela
-    const { db, L } = mundoGratis(quando, nova()), T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: iso, country: 'US' })
+    const { db, L } = mundoGratis(quando, nova()), T = L(TESTE), daCarta = () => L(CONTA).regraDoNascimento(db, U, L(REGRA).regraDeQuemChega(criada)); assert.equal(await daCarta(), regra ?? 'filme', 'a carta que sai antes do crédito já diz o que vai entrar')
+    const r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: iso, country: 'US' }); assert.equal(await daCarta(), regra ?? 'filme', 'e a que sai depois, o que entrou')
     if (r.reason === 'on_request') { assert.equal(db.tabelas.profiles[0].credit_rule, regra); assert.equal((await T.claimOnRequestTrial(U)).claimed, true) } else assert.equal(r.activated, true, r.reason)
     const c = db.tabelas.profiles[0]; assert.deepEqual([c.trial_status, c.video_credits, c.trial_credits_granted, c.credit_rule], ['active', cota, cota, regra], iso); assert.equal(c.video_credits - custo15, 0, 'o filme grátis zera a conta')
     assert.equal(db.tabelas.events.find((e) => e.name === 'trial_credits_granted').metadata.credits, cota); assert.equal(T.isTrialActive({ ...c, trial_credits_used: cota }), false, 'e encerra o teste')
@@ -481,7 +483,7 @@ parte('gratis', async ({ load }) => {
       const nada = await c.L(SEMANA).grantFreeWeeklyFilm(Object.assign(Object.create(c.db), { from: (t) => { const q = de(t), select = q.select; q.select = (cols, o) => (cols === 'credit_rule' ? (achou++, { eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: '42703' } }) }) }) : select(cols, o)); return q } }), async () => true, { userId: U, country: 'US', now: quando }); assert.deepEqual([nada.reason, nada.granted, c.db.tabelas.profiles[0].video_credits, achou], ['rule_read_failed', 0, 3, 1], 'sem ler a regra, o filme da semana não recarrega') }
   }
   // conta de antes da virada que só entra depois dela continua na regra de hoje
-  { const { db, L } = mundoGratis(VIRADA + 3_600_000, nova()); const T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: new Date(VIRADA - 3_600_000).toISOString(), country: 'US' }); if (r.reason === 'on_request') await T.claimOnRequestTrial(U); assert.deepEqual([db.tabelas.profiles[0].video_credits, db.tabelas.profiles[0].credit_rule], [10, undefined]) }
+  { const { db, L } = naVersao()(VIRADA + 3_600_000, nova()); const T = L(TESTE), r = await T.maybeActivateReverseTrial({ userId: U, email: 'a@example.org', userCreatedAt: new Date(VIRADA - 3_600_000).toISOString(), country: 'US' }); if (r.reason === 'on_request') await T.claimOnRequestTrial(U); assert.deepEqual([db.tabelas.profiles[0].video_credits, db.tabelas.profiles[0].credit_rule], [10, undefined]) }
   // refazer o 1º filme devolve o que ele custa na regra da conta, até o mês do Starter dela
   const { creditosDoRefazer: volta } = load()(REFAZER)
   assert.deepEqual([volta(0), volta(9, 'cinematic_ai'), volta(10, 'cinematic_ai'), volta(35, 'cinematic_ai'), volta(150, 'cinematic_hollywood')], [10, 10, 10, 35, 40])
@@ -489,6 +491,7 @@ parte('gratis', async ({ load }) => {
 }, [
   ['a conta nova nasce sem a marca', TESTE, '          ...marcaDaRegra, // KINEO-CREDITO-POR-SEGUNDO-2612 — na MESMA escrita do crédito\n', ''],
   ['a conta nova recebe 10', OFERTA, "return regra === 'segundo' ? creditCostForDuration('cinematic_ai', true, TRIAL_FREE_FILM_SECONDS, regra) : TRIAL_GRANT_CREDITS_COPY", 'return TRIAL_GRANT_CREDITS_COPY'],
+  ['a conta nova nasce pelo relógio, e não pela versão do site', REGRA, ' && !montadaAntesDaVirada()', ''],
   ['a regra da conta sai da hora do login', TESTE, 'regraDeQuemChega(createdAt)', 'regraDeQuemChega(Date.now())'],
   ['a conta barrada nasce sem a marca', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update({}).eq('id', args.userId).eq('plan', 'free')"],
   ['o primeiro acesso troca a regra de quem já comprou', TESTE, "update(marcaDaRegra).eq('id', args.userId).eq('plan', 'free')", "update(marcaDaRegra).eq('id', args.userId)"],
