@@ -55,6 +55,21 @@ create unique index if not exists season_carts_session_unique on public.season_c
 create index if not exists season_carts_story on public.season_carts (story_id) where story_id is not null and order_id is null;
 create index if not exists season_carts_waiting on public.season_carts (checked_at nulls first, opened_at) where (stripe_session_id is not null and session_closed_at is null) or (paid_at is not null and recorded_at is null);
 
+-- O comprovante mínimo de cada pagamento, sem dono: a conta pode ser excluída, e o carrinho e o pedido vão junto, mas o que aconteceu com o dinheiro não se perde.
+--   delivered = o pedido nasceu · refund_due = pagou, e a conta já não existia: alguém devolve · refunded = devolvido, marcado por gente
+create table if not exists public.season_receipts (
+  stripe_session_id text primary key,
+  cart_id uuid not null,
+  amount_minor integer not null,
+  currency text not null,
+  outcome text not null check (outcome in ('delivered', 'refund_due', 'refunded')),
+  created_at timestamptz not null default now()
+);
+create index if not exists season_receipts_due on public.season_receipts (created_at) where outcome = 'refund_due';
+alter table public.season_receipts enable row level security;
+revoke all on table public.season_receipts from anon, authenticated, public, service_role;
+grant select on table public.season_receipts to service_role;
+
 alter table public.season_carts enable row level security;
 revoke all on table public.season_carts from anon, authenticated, public, service_role;
 grant select on table public.season_carts to service_role;
@@ -257,6 +272,9 @@ begin
     perform 1 from season_stories where id = v_story for update;
   end if;
   select * into v_cart from season_carts where id = p_cart and user_id = p_user for update;
+  if not found then
+    raise exception 'season_cart_missing: %', p_cart;
+  end if;
   if v_cart.order_id is not null or v_cart.attempt <> p_attempt or v_cart.stripe_session_id is distinct from p_seen or v_cart.episodes is distinct from p_episodes
     or v_cart.stripe_session_id is not null and v_cart.session_closed_at is null then
     return v_cart;
@@ -265,6 +283,12 @@ begin
     v_version := season_take_story_2612(v_story, v_cart.episodes, p_cart);
     if v_version is distinct from v_cart.story_version then
       raise exception 'season_story_changed: %', v_story;
+    end if;
+  elsif v_cart.face_video_id is not null then
+    -- o piloto da própria pessoa, travado antes de renovar: quem está apagando espera e encontra a compra, ou já apagou e a compra não anda
+    perform 1 from videos where id = v_cart.face_video_id and user_id = p_user and status = 'completed' for share;
+    if not found then
+      raise exception 'season_face_not_yours: %', v_cart.face_video_id;
     end if;
   end if;
   update season_carts set attempt = attempt + 1, opened_at = now(), stripe_session_id = null, session_closed_at = null, checked_at = null, hold_until = case when v_story is not null then now() + interval '15 minutes' end,
@@ -319,6 +343,10 @@ begin
     perform 1 from season_stories where id = v_story for update;
   end if;
   select * into v_cart from season_carts where id = p_cart and user_id = p_user for update;
+  -- a conta estava sendo excluída neste instante, e o carrinho foi junto
+  if not found then
+    raise exception 'season_cart_missing: %', p_cart;
+  end if;
   if v_cart.order_id is not null then
     -- dois avisos juntos: o segundo esperou e acha o pedido pronto
     select id into v_order from season_orders where id = v_cart.order_id and stripe_session_id = p_session;
@@ -339,7 +367,25 @@ begin
   perform set_config('kineo.season_cart', '', true);
   update season_carts set order_id = v_order, paid_at = now(), session_closed_at = now(), hold_until = null, updated_at = now() where id = p_cart;
   update profiles set has_paid = true where id = p_user;
+  insert into season_receipts (stripe_session_id, cart_id, amount_minor, currency, outcome) values (p_session, p_cart, p_amount, v_cart.currency, 'delivered') on conflict (stripe_session_id) do nothing;
   return v_order;
+end
+$function$;
+
+-- Pagou, e não há a quem entregar: o dinheiro de um meio lento chegou depois de a conta ser excluída. O comprovante fica guardado antes de se responder à Stripe. Se a venda já tinha
+-- sido entregue antes da exclusão, o aviso repetido acha o comprovante dela, e não há o que devolver. Conta que existe não entra aqui: o erro é outro, e a Stripe avisa de novo.
+create or replace function public.season_orphan_payment_2612(p_session text, p_cart uuid, p_user uuid, p_amount integer, p_currency text)
+returns text
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  if nullif(p_session, '') is null or p_user is null or exists (select 1 from auth.users where id = p_user) then
+    return 'not_orphan';
+  end if;
+  insert into season_receipts (stripe_session_id, cart_id, amount_minor, currency, outcome) values (p_session, p_cart, p_amount, lower(p_currency), 'refund_due') on conflict (stripe_session_id) do nothing;
+  return (select outcome from season_receipts where stripe_session_id = p_session);
 end
 $function$;
 
@@ -386,8 +432,8 @@ $function$;
 
 revoke all on function public.season_story_busy_2612(text, uuid), public.season_take_story_2612(text, integer, uuid), public.season_order_respects_cart_2612(), public.season_story_stays_2612(), public.season_keep_pilot_2612(), public.season_open_cart_2612(jsonb),
   public.season_due_carts_2612(timestamptz, integer), public.season_cart_recorded_2612(uuid, text), public.season_retry_cart_2612(uuid, uuid, integer, text, integer, integer, text, integer), public.season_cart_session_2612(uuid, uuid, integer, text), public.season_pay_cart_2612(uuid, uuid, text, integer, text),
-  public.season_release_cart_2612(uuid, text) from public, anon, authenticated;
+  public.season_release_cart_2612(uuid, text), public.season_orphan_payment_2612(text, uuid, uuid, integer, text) from public, anon, authenticated;
 -- estas só o próprio banco chama
 revoke all on function public.season_story_busy_2612(text, uuid), public.season_take_story_2612(text, integer, uuid), public.season_order_respects_cart_2612(), public.season_story_stays_2612(), public.season_keep_pilot_2612() from service_role;
 grant execute on function public.season_open_cart_2612(jsonb), public.season_due_carts_2612(timestamptz, integer), public.season_cart_recorded_2612(uuid, text), public.season_retry_cart_2612(uuid, uuid, integer, text, integer, integer, text, integer), public.season_cart_session_2612(uuid, uuid, integer, text),
-  public.season_pay_cart_2612(uuid, uuid, text, integer, text), public.season_release_cart_2612(uuid, text) to service_role;
+  public.season_pay_cart_2612(uuid, uuid, text, integer, text), public.season_release_cart_2612(uuid, text), public.season_orphan_payment_2612(text, uuid, uuid, integer, text) to service_role;

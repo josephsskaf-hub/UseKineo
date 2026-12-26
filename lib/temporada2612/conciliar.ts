@@ -58,7 +58,7 @@ async function conferirRegistro(db: SupabaseClient, c: Carrinho, porta: Porta): 
   let ha = await vendaRegistrada(db, s)
   if (ha === false) { await porta.ler(s).then(porta.avisar).catch(e => { console.error('[temporada] sale record:', e instanceof Error ? e.message : String(e)); return false }); ha = await vendaRegistrada(db, s) }
   if (ha) { const { error } = await db.rpc('season_cart_recorded_2612', { p_cart: c.id, p_session: s }); if (error) console.error('[temporada] sale mark:', error.message); return !error }
-  if (ha === false) await writeServerEvent({ name: 'season_payment_problem', userId: c.user_id, path: 'lib/temporada2612/conciliar', sessionId: s, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: s, season_cart: c.id, order: true, error: 'sale_not_recorded' } }).catch(() => false)
+  if (ha === false) await writeServerEvent({ name: 'season_sale_unrecorded', userId: c.user_id, path: 'lib/temporada2612/conciliar', sessionId: s, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: s, season_cart: c.id } }).catch(() => false)
   return false
 }
 export async function conciliarPendentes(db: SupabaseClient, porta: Porta, agora = Date.now()): Promise<{ vistas: number; pagas: number; fechadas: number; registradas: number }> {

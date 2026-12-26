@@ -884,6 +884,12 @@ async function recordPaymentSuccess(
       browserSessionId = recoveredSessionId
     }
   }
+  if (ehCompraDaTemporada(session)) { // TEMPORADA-2612 — o começo do pagamento dela tem nome próprio: a leitura de cima não acha nada, e a origem vem desta
+    const { data: inicio } = await supabase.from('events').select('session_id, metadata').eq('name', 'season_checkout_started').contains('metadata', { stripe_session_id: session.id }).limit(1)
+    paidClickMetadata = paidClickMetadataFromEvent(inicio?.[0]?.metadata)
+    const aba = inicio?.[0]?.session_id
+    if (!browserSessionId && typeof aba === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(aba)) browserSessionId = aba
+  }
   const eventHex = createHash('sha256').update(`payment_success:${session.id}`).digest('hex').slice(0, 32)
   const row = {
     id: `${eventHex.slice(0, 8)}-${eventHex.slice(8, 12)}-${eventHex.slice(12, 16)}-${eventHex.slice(16, 20)}-${eventHex.slice(20)}`,
@@ -1743,9 +1749,13 @@ export async function POST(req: NextRequest) {
           entitlementPending = true
           const temporada = await pagarTemporada2612(supabase, session)
           if (!temporada.ok) {
+            if (temporada.semConta) { // a conta foi excluída e o comprovante já está guardado: avisar de novo não a traz de volta. Entregue antes da exclusão = nada a fazer; senão, alguém devolve o dinheiro
+              if (temporada.semConta === 'refund_due') await writeServerEvent({ name: 'season_refund_due', userId: null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null } }).catch(() => false)
+              entitlementConfirmed = true; entitlementPending = false
+              break
+            }
             // sem pedido gravado, a Stripe avisa de novo: ninguém paga e fica sem temporada. E fica escrito, para alguém olhar
-            await writeServerEvent({ name: 'season_payment_problem', userId: temporada.semConta ? null : session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.semConta ? 'account_deleted_refund_needed' : temporada.erro.slice(0, 200) } }).catch(() => false)
-            if (temporada.semConta) { entitlementConfirmed = true; entitlementPending = false; break } // avisar de novo não cria a conta: alguém devolve o dinheiro
+            await writeServerEvent({ name: 'season_payment_problem', userId: session.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: session.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: session.id, season_cart: session.metadata?.season_cart ?? null, order: false, error: temporada.erro.slice(0, 200) } }).catch(() => false)
             throw new RetryableEntitlementError(temporada.erro)
           }
           entitlementConfirmed = true; entitlementPending = false
@@ -2518,6 +2528,10 @@ export async function POST(req: NextRequest) {
         //   );
         const expiredSession = event.data.object as Stripe.Checkout.Session
         await soltarTemporada2612(supabase, expiredSession) // TEMPORADA-2612 — a história pronta volta para a lista; outra compra não faz nada aqui
+        if (ehCompraDaTemporada(expiredSession)) { // TEMPORADA-2612 — e para aqui: checkout_abandoned e checkout_session_expired são o livro de quem largou um PLANO, e é deles que saem as cartas de plano
+          await writeServerEvent({ name: 'season_checkout_expired', userId: expiredSession.metadata?.supabase_user_id ?? null, path: '/api/stripe/webhook', sessionId: expiredSession.id, dedupeMinutes: 24 * 60, metadata: { stripe_session_id: expiredSession.id, season_cart: expiredSession.metadata?.season_cart ?? null, episodes: Number(expiredSession.metadata?.season_episodes) || null } }).catch(() => false)
+          break
+        }
         const abandonedUserId = expiredSession.metadata?.supabase_user_id ?? null
         const abandonedTier = expiredSession.metadata?.tier ?? null
 

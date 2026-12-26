@@ -339,7 +339,8 @@ const SERVER_ONLY_EVENTS = new Set([
   'stranded_composed', 'stranded_recovery_composed',
   // E os três da retomada: o aluguel prova que a geração nova é do mesmo episódio.
   'render_parked', 'render_parked_taken', 'render_parked_closed',
-  'season_checkout_opened', 'season_checkout_refused', 'season_payment_problem', // TEMPORADA-2612 — a compra da temporada
+  'season_checkout_attempted', 'season_checkout_auth_required', 'season_checkout_started', 'season_checkout_failed', 'season_checkout_expired', // TEMPORADA-2612 — o pagamento, fora do funil dos planos
+  'season_checkout_opened', 'season_checkout_refused', 'season_payment_problem', 'season_sale_unrecorded', 'season_refund_due', // TEMPORADA-2612 — a compra da temporada
   'season_bible_written', 'season_run_dispatched', 'season_run_parked', 'season_run_delivered', 'season_run_failed', 'season_run_stuck', 'season_remake_failed', 'season_order_paused', 'season_order_completed', 'season_pass_paused',
   'film_complete_stuck', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
   'film_complete_writer_rejected', // KINEO-VERSAO-COMPLETA-NUNCA-MUDA-1111
