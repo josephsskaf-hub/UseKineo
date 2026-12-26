@@ -14,6 +14,8 @@ export type PlanSwitchState = {
   subscribed: boolean
   tier: PlanSwitchTier | null
   status: 'trialing' | 'active' | null
+  /** TROCA-SOBE-E-DESCE-2612 — a assinatura que esta tela mostra. O pedido de troca volta com ela: se a conta já está em outra, nada é feito e a tela pede nova confirmação. */
+  ref?: string | null
 }
 
 export const PLAN_SWITCH_EMPTY: PlanSwitchState = { subscribed: false, tier: null, status: null }
@@ -22,9 +24,9 @@ export async function fetchPlanSwitchState(): Promise<PlanSwitchState> {
   try {
     const res = await fetch('/api/stripe/change-plan', { cache: 'no-store' })
     if (!res.ok) return PLAN_SWITCH_EMPTY
-    const data = (await res.json()) as Partial<PlanSwitchState>
+    const data = (await res.json()) as Partial<PlanSwitchState> & { subscription_ref?: string | null }
     if (!data.subscribed || !data.tier) return PLAN_SWITCH_EMPTY
-    return { subscribed: true, tier: data.tier, status: data.status === 'trialing' ? 'trialing' : 'active' }
+    return { subscribed: true, tier: data.tier, status: data.status === 'trialing' ? 'trialing' : 'active', ref: data.subscription_ref ?? null }
   } catch {
     return PLAN_SWITCH_EMPTY
   }
@@ -36,23 +38,41 @@ export function planSwitchLabel(state: PlanSwitchState, tier: PlanSwitchTier, pl
   return `Switch to ${planName}`
 }
 
-export function planSwitchConfirmText(state: PlanSwitchState, planName: string, monthlyUsd: string): string {
-  const when = state.status === 'trialing'
-    ? `Your $1 trial continues; from day 8 you pay ${monthlyUsd}/month for ${planName}.`
-    : `Takes effect now. The price difference is prorated on your next invoice; if you upgrade, the extra credits are added right away.`
-  return `Switch to ${planName} (${monthlyUsd}/month)? ${when}`
+// TROCA-SOBE-E-DESCE-2612 — a confirmação diz os créditos que o servidor vai dar, nunca uma conta da tela: o que já entrou neste mês pago não entra de novo. As frases estão nas línguas do catálogo
+// (lib/ui/refinementCopy.json e lib/ui/interface/he.ts); `upgrade` é a mesma do aviso de sem crédito (SUBSCRIBER_UPGRADE_COPY.confirm).
+export const PLAN_SWITCH_COPY = {
+  upgrade: 'Switch to {plan} for {price}/month? It takes effect now: +{credits} credits today, and the price difference is prorated on your next invoice.',
+  plain: 'Switch to {plan} for {price}/month? It takes effect now, and the price difference is prorated on your next invoice.',
+  alreadyGiven: 'Your plan credits for this month were already added. New ones come at your next renewal.',
+  keep: 'You keep the credits you have.',
+} as const
+
+export type PlanSwitchCredits = { direction: 'upgrade' | 'downgrade'; creditsToday: number }
+
+/** `credits` = a prévia do servidor (previewPlanSwitch). No teste a troca não dá crédito, e a frase não fala deles. */
+export function planSwitchConfirmText(state: PlanSwitchState, planName: string, monthlyUsd: string, credits: PlanSwitchCredits | null = null, ui: (text: string) => string = (text) => text): string {
+  if (state.status === 'trialing') return `Switch to ${planName} (${monthlyUsd}/month)? Your $1 trial continues; from day 8 you pay ${monthlyUsd}/month for ${planName}.`
+  const upgrade = credits?.direction === 'upgrade'
+  const template = upgrade && credits.creditsToday > 0 ? PLAN_SWITCH_COPY.upgrade : PLAN_SWITCH_COPY.plain
+  const text = ui(template).split('{plan}').join(planName).split('{price}').join(monthlyUsd).split('{credits}').join(String(credits?.creditsToday ?? 0))
+  if (!credits || template === PLAN_SWITCH_COPY.upgrade) return text
+  return `${text} ${ui(upgrade ? PLAN_SWITCH_COPY.alreadyGiven : PLAN_SWITCH_COPY.keep)}`
 }
 
-export async function switchPlan(tier: SwitchableTier): Promise<{ ok: true; tier: SwitchableTier; credits: number } | { ok: false; error: string }> {
+/** O que a pessoa confirmou: a assinatura e os créditos que a tela mostrou. `resume` = só terminar uma troca que a Stripe já fez, sem pedir nada novo a ela. */
+export async function switchPlan(
+  tier: SwitchableTier,
+  confirmed: { ref?: string | null; credits?: number | null; resume?: boolean } = {},
+): Promise<{ ok: true; tier: SwitchableTier; credits: number } | { ok: false; error: string; tier?: SwitchableTier }> {
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier }),
+      body: JSON.stringify({ tier, subscription_ref: confirmed.ref ?? undefined, credits: confirmed.credits ?? undefined, resume: confirmed.resume || undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: SwitchableTier; credits?: number }
     if (res.ok && data.ok && data.tier) return { ok: true, tier: data.tier, credits: Number(data.credits ?? 0) }
-    return { ok: false, error: data.error ?? `http_${res.status}` }
+    return { ok: false, error: data.error ?? `http_${res.status}`, tier: data.tier }
   } catch {
     return { ok: false, error: 'network' }
   }
@@ -74,8 +94,49 @@ export function planSwitchErrorText(error: string): string {
     case 'schedule_needs_support': return 'This subscription needs a hand from support to switch — email support@usekineo.com and we do it the same day.'
     // TROCA-DE-PLANO-SALDO-2612 — a Stripe trocou e a conta não gravou: o mesmo clique termina, sem nova cobrança (rota /api/stripe/change-plan)
     case 'account_update_pending': return 'Your subscription was switched, but your account has not updated yet. Press the same button again to finish it. You will not be charged twice.'
+    // TROCA-SOBE-E-DESCE-2612 — a conta já não é a que a tela mostrava: nada para repetir. A tela lê de novo (planSwitchNeedsRefresh) e a próxima troca é outra confirmação
+    case 'subscription_changed': return 'The subscription on your account changed, so this switch was not applied to it. Check your plan before you switch again. If you see two subscriptions, email support@usekineo.com.'
+    case 'confirm_again': return 'Your plan changed after this page was opened, so nothing was done now. Check the plan and confirm again.'
     default: return 'Could not switch the plan right now. Nothing was changed — please try again.'
   }
+}
+
+/** Depois destes erros a tela está velha: ela lê o estado de novo antes de oferecer outra troca. */
+export const planSwitchNeedsRefresh = (error: string): boolean => error === 'subscription_changed' || error === 'confirm_again' || error === 'same_plan'
+
+/**
+ * TROCA-SOBE-E-DESCE-2612 — a troca entre Starter, Creator e Studio inteira para a tela: prévia do servidor → confirmação com os números → troca.
+ * `unfinished` = o plano de uma tentativa que trocou a assinatura e não gravou a conta. Apertar o mesmo botão só termina aquela: sem nova pergunta, e sem pedir nada novo à Stripe.
+ */
+export async function confirmAndSwitchPlan(input: {
+  state: PlanSwitchState
+  tier: SwitchableTier
+  planName: string
+  monthlyUsd: string
+  unfinished: SwitchableTier | null
+  ui: (text: string) => string
+  confirm: (text: string) => boolean
+  onConfirmed?: () => void
+}): Promise<{ status: 'cancelled' } | { status: 'done'; tier: SwitchableTier; credits: number } | { status: 'error'; error: string; unfinished: SwitchableTier | null }> {
+  const { state, tier } = input
+  const resume = input.unfinished === tier
+  let credits: number | null = null
+  if (!resume) {
+    const preview = state.status === 'trialing' ? null : await previewPlanSwitch(tier, state.ref)
+    if (preview && !preview.ok) return { status: 'error', error: preview.error, unfinished: null }
+    if (!input.confirm(planSwitchConfirmText(state, input.planName, input.monthlyUsd, preview, input.ui))) return { status: 'cancelled' }
+    credits = preview ? preview.creditsToday : null
+    input.onConfirmed?.()
+  }
+  const result = await switchPlan(tier, { ref: state.ref, credits, resume })
+  if (result.ok) return { status: 'done', tier: result.tier, credits: result.credits }
+  return { status: 'error', error: result.error, unfinished: unfinishedAfter(result, resume ? tier : null) }
+}
+
+/** O plano que ficou por terminar depois de um erro da troca. Um erro passageiro não apaga o que já estava por terminar. */
+export function unfinishedAfter(result: { error: string; tier?: SwitchableTier }, before: SwitchableTier | null): SwitchableTier | null {
+  if (result.error === 'account_update_pending') return result.tier ?? before
+  return planSwitchNeedsRefresh(result.error) ? null : before
 }
 
 // ═══ KINEO-TROCA-BUSINESS-2026-10-10 — a troca de/para o Business, com a prévia do que muda no dinheiro ══════════════
@@ -107,32 +168,49 @@ function switchDateLabel(iso: string | null): string {
   return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** POST { tier, preview: true }: o que a troca faria (só a do Business), sem trocar nada. */
-export async function previewBusinessSwitch(tier: PlanSwitchTier): Promise<{ ok: true; preview: BusinessSwitchPreview } | { ok: false; error: string }> {
+/** POST { tier, preview: true }: o que a troca faria, sem trocar nada. */
+async function askPreview(tier: PlanSwitchTier, ref: string | null | undefined): Promise<{ ok: true; direction: 'upgrade' | 'downgrade'; data: Record<string, unknown> } | { ok: false; error: string }> {
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier, preview: true }),
+      body: JSON.stringify({ tier, preview: true, subscription_ref: ref ?? undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (!res.ok || data.ok !== true || (data.direction !== 'upgrade' && data.direction !== 'downgrade')) {
       return { ok: false, error: typeof data.error === 'string' ? data.error : `http_${res.status}` }
     }
-    return {
-      ok: true,
-      preview: {
-        direction: data.direction,
-        currency: typeof data.currency === 'string' ? data.currency : 'usd',
-        chargedNowMinor: Number(data.charged_now_minor ?? 0),
-        monthlyMinor: Number(data.monthly_minor ?? 0),
-        creditsAfterPayment: Number(data.credits_after_payment ?? 0),
-        creditsPerMonth: Number(data.credits_per_month ?? 0),
-        effectiveAt: typeof data.effective_at === 'string' ? data.effective_at : null,
-      },
-    }
+    return { ok: true, direction: data.direction, data }
   } catch {
     return { ok: false, error: 'network' }
+  }
+}
+
+/** TROCA-SOBE-E-DESCE-2612 — os créditos que a troca entre Starter, Creator e Studio dá hoje, contados pelo servidor. */
+export async function previewPlanSwitch(tier: SwitchableTier, ref?: string | null): Promise<({ ok: true } & PlanSwitchCredits) | { ok: false; error: string }> {
+  const asked = await askPreview(tier, ref)
+  if (!asked.ok) return asked
+  const creditsToday = asked.data.credits_today
+  if (typeof creditsToday !== 'number' || !Number.isFinite(creditsToday)) return { ok: false, error: 'preview_failed' }
+  return { ok: true, direction: asked.direction, creditsToday: Math.max(0, Math.floor(creditsToday)) }
+}
+
+/** A prévia da troca de ou para o Business. */
+export async function previewBusinessSwitch(tier: PlanSwitchTier, ref?: string | null): Promise<{ ok: true; preview: BusinessSwitchPreview } | { ok: false; error: string }> {
+  const asked = await askPreview(tier, ref)
+  if (!asked.ok) return asked
+  const { data, direction } = asked
+  return {
+    ok: true,
+    preview: {
+      direction,
+      currency: typeof data.currency === 'string' ? data.currency : 'usd',
+      chargedNowMinor: Number(data.charged_now_minor ?? 0),
+      monthlyMinor: Number(data.monthly_minor ?? 0),
+      creditsAfterPayment: Number(data.credits_after_payment ?? 0),
+      creditsPerMonth: Number(data.credits_per_month ?? 0),
+      effectiveAt: typeof data.effective_at === 'string' ? data.effective_at : null,
+    },
   }
 }
 
@@ -140,13 +218,13 @@ export async function previewBusinessSwitch(tier: PlanSwitchTier): Promise<{ ok:
 export function businessSwitchConfirmText(preview: BusinessSwitchPreview, planName: string): string {
   const monthly = switchMoneyLabel(preview.currency, preview.monthlyMinor)
   if (preview.direction === 'upgrade') {
-    return `Switch to ${planName} (${monthly}/month)? You pay ${switchMoneyLabel(preview.currency, preview.chargedNowMinor)} now — the price difference for the rest of this billing period — and +${preview.creditsAfterPayment} credits are added as soon as the payment goes through. Then ${monthly}/month.`
+    return `Switch to ${planName} (${monthly}/month)? You pay ${switchMoneyLabel(preview.currency, preview.chargedNowMinor)} now — the price difference for the rest of this billing period${preview.creditsAfterPayment > 0 ? ` — and +${preview.creditsAfterPayment} credits are added as soon as the payment goes through.` : `. ${PLAN_SWITCH_COPY.alreadyGiven}`} Then ${monthly}/month.`
   }
   return `Switch to ${planName} (${monthly}/month)? Nothing is charged today. You keep Business and your credits until ${switchDateLabel(preview.effectiveAt)}; from then on you pay ${monthly}/month and get ${preview.creditsPerMonth} credits a month.`
 }
 
 export function businessSwitchDoneText(preview: BusinessSwitchPreview, planName: string): string {
-  if (preview.direction === 'upgrade') return `Done — you are now on ${planName}. +${preview.creditsAfterPayment} credits arrive as soon as the payment confirms (usually a few seconds).`
+  if (preview.direction === 'upgrade') return `Done — you are now on ${planName}. ${preview.creditsAfterPayment > 0 ? `+${preview.creditsAfterPayment} credits arrive as soon as the payment confirms (usually a few seconds).` : PLAN_SWITCH_COPY.alreadyGiven}`
   return `Done — you move to ${planName} on ${switchDateLabel(preview.effectiveAt)}. Until then you keep Business.`
 }
 
@@ -154,21 +232,24 @@ export function businessSwitchDoneText(preview: BusinessSwitchPreview, planName:
 export async function confirmAndSwitchBusiness(input: {
   tier: PlanSwitchTier
   planName: string
+  /** A assinatura que a tela mostra (PlanSwitchState.ref). */
+  ref?: string | null
   confirm: (text: string) => boolean
-}): Promise<{ status: 'cancelled' } | { status: 'done'; tier: PlanSwitchTier; notice: string } | { status: 'error'; notice: string }> {
-  const pv = await previewBusinessSwitch(input.tier)
-  if (!pv.ok) return { status: 'error', notice: planSwitchErrorText(pv.error) }
+}): Promise<{ status: 'cancelled' } | { status: 'done'; tier: PlanSwitchTier; notice: string } | { status: 'error'; error: string; notice: string }> {
+  const failed = (error: string) => ({ status: 'error' as const, error, notice: planSwitchErrorText(error) })
+  const pv = await previewBusinessSwitch(input.tier, input.ref)
+  if (!pv.ok) return failed(pv.error)
   if (!input.confirm(businessSwitchConfirmText(pv.preview, input.planName))) return { status: 'cancelled' }
   try {
     const res = await fetch('/api/stripe/change-plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier: input.tier }),
+      body: JSON.stringify({ tier: input.tier, subscription_ref: input.ref ?? undefined }),
     })
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; tier?: PlanSwitchTier }
     if (res.ok && data.ok && data.tier) return { status: 'done', tier: data.tier, notice: businessSwitchDoneText(pv.preview, input.planName) }
-    return { status: 'error', notice: planSwitchErrorText(data.error ?? `http_${res.status}`) }
+    return failed(data.error ?? `http_${res.status}`)
   } catch {
-    return { status: 'error', notice: planSwitchErrorText('network') }
+    return failed('network')
   }
 }

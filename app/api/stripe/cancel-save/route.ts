@@ -10,6 +10,7 @@ import { stripe } from '@/lib/stripe'
 import { TIER_PRICES } from '@/lib/checkoutPricing'
 import { cotaNaConta, creditosDoPlano, creditosNaRegra, lerRegraDoCredito } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612 — era TIER_CREDITS direto
 import { creditosPeloValorDoPlano0812 } from '@/lib/settlementCurrency' // KINEO-STUDIO39-OMNI16-0812
+import { referenciaDaAssinatura } from '@/lib/billing/reservaDaTroca2612' // TROCA-SOBE-E-DESCE-2612
 import {
   CANCEL_SUPPORT_EMAIL,
   CHEAPEST_TIER,
@@ -104,6 +105,7 @@ export async function GET() {
     ok: true,
     version: SALVA_CANCELAMENTO_VERSION,
     subscribed: Boolean(subscriptionId) && tier !== null,
+    subscriptionRef: subscriptionId ? referenciaDaAssinatura(subscriptionId) : null, // TROCA-SOBE-E-DESCE-2612 — a assinatura desta tela, para a troca valer só para ela
     paypal: Boolean(profile?.paypal_subscription_id) && !subscriptionId,
     tier,
     inTrial,

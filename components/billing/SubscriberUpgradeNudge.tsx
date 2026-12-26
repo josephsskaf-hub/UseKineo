@@ -7,7 +7,8 @@
 // fontes e se pinta:
 //   · quem é assinante quem diz é o SERVIDOR (GET /api/stripe/change-plan: perfil com assinatura Stripe e plano
 //     starter/basic/pro). Não assinante, PayPal, autopilot, leitura que falhou ou ainda lendo → nada é pintado;
-//   · números só das fontes: TIER_CREDITS / TIER_PRICES (lib/checkoutPricing) e PLANS[t].name (lib/pricing);
+//   · números só das fontes: os créditos da troca pela prévia do servidor (TROCA-SOBE-E-DESCE-2612), TIER_PRICES (lib/checkoutPricing) e
+//     PLANS[t].name (lib/pricing);
 //   · confirmação antes de trocar (o mesmo padrão do /pricing), com preço, créditos e o rateio por extenso;
 //   · textos pelo useUiCopy (16 línguas em lib/ui/refinementCopy.json).
 // Telemetria: subscriber_upgrade_shown (1x por montagem, só quando pinta) · subscriber_upgrade_clicked (switch, topup,
@@ -19,12 +20,10 @@ import CreditsTopupModal from '@/components/CreditsTopupModal'
 import { useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { TIER_PRICES, formatCheckoutMoney } from '@/lib/checkoutPricing'
-import { creditosDosPlanos } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { useRegraDaConta } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { RECARGA_ASSINANTE_1111 } from '@/lib/credits/creditSlider' // KINEO-RECARGA-ASSINANTE-1111 — o botão e a barra: uma fonte
 import { PLANS } from '@/lib/pricing'
 import { canPurchaseCreditTopup } from '@/lib/growth/topupEligibility'
-import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, switchPlan, type PlanSwitchState } from '@/lib/growth/planSwitch'
+import { PLAN_SWITCH_COPY, PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, planSwitchNeedsRefresh, previewPlanSwitch, switchPlan, unfinishedAfter, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
 import {
   SUBSCRIBER_UPGRADE_CLICKED_EVENT,
   SUBSCRIBER_UPGRADE_COPY as COPY,
@@ -32,6 +31,7 @@ import {
   SUBSCRIBER_UPGRADE_SHOWN_EVENT,
   SUBSCRIBER_UPGRADE_VERSION,
   fillCopy,
+  nextTierUp,
   planFromSwitchState,
   subscriberUpgradeOffer,
 } from '@/lib/billing/subscriberUpgrade'
@@ -73,7 +73,7 @@ export default function SubscriberUpgradeNudge({
   onDone?: ((balance: number | null) => void) | null
   /** KINEO-RECARGA-PAGANTE-0111 — avisa quem montou que o empurrão PINTOU (1x por montagem): a parede mede a própria
    *  impressão (subscriber_out_of_credits_offer_shown) sem adivinhar se o assinante tinha degrau ou recarga. */
-  onShown?: ((info: { kind: 'switch' | 'topup_only' | 'recarga'; from: string | null; to: string | null; topup: boolean }) => void) | null
+  onShown?: ((info: { kind: 'switch' | 'topup_only' | 'recarga' | 'already_given'; from: string | null; to: string | null; topup: boolean }) => void) | null
   /** KINEO-RECARGA-PAGANTE-0111 — avisa quem montou o clique (switch | topup | plans | recarga), antes da confirmação. */
   onChoice?: ((choice: 'switch' | 'topup' | 'plans' | 'recarga' | 'recarga_more') => void) | null
   plansHref?: string
@@ -82,6 +82,10 @@ export default function SubscriberUpgradeNudge({
 }) {
   const ui = useUiCopy()
   const [state, setState] = useState<PlanSwitchState | null>(null)
+  // TROCA-SOBE-E-DESCE-2612 — o que a troca para o próximo degrau dá hoje, dito pelo servidor; a troca que ficou por terminar; e a releitura da tela quando ela ficou velha
+  const [creditsToday, setCreditsToday] = useState<number | null>(null)
+  const [unfinished, setUnfinished] = useState<SwitchableTier | null>(null)
+  const [reads, setReads] = useState(0)
   const [phase, setPhase] = useState<'idle' | 'switching' | 'done'>('idle')
   const [balance, setBalance] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -94,9 +98,15 @@ export default function SubscriberUpgradeNudge({
 
   useEffect(() => {
     let alive = true
-    void fetchPlanSwitchState().then((s) => { if (alive) setState(s) })
+    void fetchPlanSwitchState().then(async (s) => {
+      const next = s.subscribed && s.status === 'active' ? nextTierUp(s.tier as SwitchableTier) : null
+      const preview = next && alive ? await previewPlanSwitch(next, s.ref) : null
+      if (!alive) return
+      setCreditsToday(preview?.ok ? preview.creditsToday : null)
+      setState(s)
+    })
     return () => { alive = false }
-  }, [])
+  }, [reads])
 
   // KINEO-RECARGA-ASSINANTE-1111 — interruptor 'off' = nenhuma leitura a mais (o comportamento da main).
   useEffect(() => {
@@ -150,20 +160,19 @@ export default function SubscriberUpgradeNudge({
   }, [])
 
   const current = state ?? PLAN_SWITCH_EMPTY
-  const regra = useRegraDaConta()
   const plan = planFromSwitchState(current)
   const offer = subscriberUpgradeOffer({
     state: current,
-    credits: creditosDosPlanos(regra), // KINEO-CREDITO-POR-SEGUNDO-2612 — a troca de plano fica na regra da assinatura
+    creditsToday,
     pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd },
     topupAllowed: canPurchaseCreditTopup(plan),
   })
-  const visible = offer.kind === 'switch' || (offer.kind === 'topup_only' && topup)
+  const visible = offer.kind === 'switch' || offer.kind === 'already_given' || (offer.kind === 'topup_only' && topup)
   const mostrar = visible || recarga !== null || recargaPaid !== null // KINEO-RECARGA-ASSINANTE-1111 — o Studio (topo da escada) passa a ver a recarga
-  const topupHere = recarga === null && topup && (offer.kind === 'topup_only' || (offer.kind === 'switch' && offer.topup)) // KINEO-RECARGA-ASSINANTE-1111 — com a recarga nova, o botão da antiga some
-  const shownKind: 'switch' | 'topup_only' | 'recarga' = recarga !== null ? 'recarga' : offer.kind === 'switch' ? 'switch' : 'topup_only' // KINEO-RECARGA-ASSINANTE-1111
+  const topupHere = recarga === null && topup && (offer.kind === 'topup_only' || ((offer.kind === 'switch' || offer.kind === 'already_given') && offer.topup)) // KINEO-RECARGA-ASSINANTE-1111 — com a recarga nova, o botão da antiga some
+  const shownKind: 'switch' | 'topup_only' | 'recarga' | 'already_given' = recarga !== null ? 'recarga' : offer.kind === 'switch' || offer.kind === 'already_given' ? offer.kind : 'topup_only' // KINEO-RECARGA-ASSINANTE-1111
   const fromTier = offer.kind === 'none' ? null : offer.from
-  const toTier = offer.kind === 'switch' ? offer.to : null
+  const toTier = offer.kind === 'switch' || offer.kind === 'already_given' ? offer.to : null
   const offerKey = `${offer.kind}:${fromTier ?? ''}>${toTier ?? ''}:${recarga ? 'recarga' : ''}`
 
   useEffect(() => {
@@ -201,16 +210,19 @@ export default function SubscriberUpgradeNudge({
 
   async function onSwitch() {
     if (offer.kind !== 'switch' || phase !== 'idle') return
-    track('switch')
-    const name = PLANS[offer.to].name
-    const price = formatCheckoutMoney('usd', offer.priceMinor)
-    if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return
+    const resume = unfinished === offer.to // apertar de novo só termina a troca que já foi feita: sem nova pergunta
+    if (!resume) {
+      track('switch')
+      const name = PLANS[offer.to].name
+      const price = formatCheckoutMoney('usd', offer.priceMinor)
+      if (typeof window !== 'undefined' && !window.confirm(fillCopy(ui(COPY.confirm), { plan: name, price, credits: offer.creditsToday }))) return
+      try {
+        void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })
+      } catch { /* ignore */ }
+    }
     setPhase('switching')
     setError(null)
-    try {
-      void trackEvent('plan_switch_clicked', { from: offer.from, to: offer.to, status: current.status, surface: `subscriber_upgrade_${surface}`, version: SUBSCRIBER_UPGRADE_VERSION })
-    } catch { /* ignore */ }
-    const result = await switchPlan(offer.to)
+    const result = await switchPlan(offer.to, { ref: current.ref, credits: resume ? null : offer.creditsToday, resume })
     if (result.ok) {
       setBalance(result.credits)
       setPhase('done')
@@ -219,6 +231,8 @@ export default function SubscriberUpgradeNudge({
     }
     setPhase('idle')
     setError(planSwitchErrorText(result.error))
+    setUnfinished(unfinishedAfter(result, resume ? offer.to : null))
+    if (planSwitchNeedsRefresh(result.error)) setReads((n) => n + 1)
   }
 
   // KINEO-RECARGA-ASSINANTE-1111 — o clique é um LINK para a rota da oferta, que re-decide no servidor e leva ao checkout (ou,
@@ -300,17 +314,22 @@ export default function SubscriberUpgradeNudge({
               </span>
             </>
           )}
+          {offer.kind === 'already_given' && (
+            <p data-kineo="subscriber-upgrade-already-given" style={{ margin: recarga ? '10px 0 0' : 0, color: c.text, fontSize: '0.84rem', fontWeight: 600, lineHeight: 1.45 }}>
+              {ui(PLAN_SWITCH_COPY.alreadyGiven)}
+            </p>
+          )}
           {topupHere && (
             <button
               type="button"
               data-kineo="subscriber-upgrade-topup"
               onClick={() => { track('topup'); setTopupOpen(true) }}
-              style={offer.kind === 'switch' ? secondary : { ...primary, textAlign: 'center' }}
+              style={offer.kind === 'switch' ? secondary : { ...primary, marginTop: offer.kind === 'already_given' ? 10 : 0, textAlign: 'center' }}
             >
               {ui(COPY.addCredits)}
             </button>
           )}
-          {offer.kind === 'switch' && (
+          {(offer.kind === 'switch' || offer.kind === 'already_given') && (
             <a
               href={plansHref}
               data-kineo="subscriber-upgrade-plans"

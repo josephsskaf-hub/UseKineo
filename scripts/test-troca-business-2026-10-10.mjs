@@ -318,7 +318,7 @@ async function runChecks(over = {}, verbose = false) {
   const oldUpd = callsOf(old.calls, 'subscriptions.update')[0]?.params
   check(old.res.status === 200 && oldUpd?.proration_behavior === 'create_prorations' && old.profile.video_credits === 60 + (TC.pro - TC.starter), '(3) troca comum (Starter → Studio) segue a regra de antes')
   const notSupported = await runRoute(over, { plan: 'starter', credits: 60, body: { tier: 'pro', preview: true } })
-  check(notSupported.res.status === 400 && callsOf(notSupported.calls, 'subscriptions.update').length === 0, '(1) prévia nunca troca uma troca comum (400 preview_unsupported)')
+  check(notSupported.res.status === 200 && notSupported.res.body.preview === true && notSupported.res.body.credits_today === TC.pro - TC.starter && callsOf(notSupported.calls, 'subscriptions.update').length === 0 && notSupported.profile.plan === 'starter' && notSupported.profile.video_credits === 60, '(1) prévia de uma troca comum: diz os créditos de hoje e não troca nada') // TROCA-SOBE-E-DESCE-2612
   const get = await runRoute(over, { method: 'GET', plan: 'business', credits: 10 })
   check(get.res.body.subscribed === true && get.res.body.tier === 'business' && get.calls.length === 0, '(6) GET: assinante do Business aparece (sem chamar a Stripe)')
 

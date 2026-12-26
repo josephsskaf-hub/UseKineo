@@ -3,37 +3,9 @@
 // que parou entre a Stripe e a conta termina no clique seguinte, sem nova cobrança. Sem rede. Cada contraprova estraga uma linha e tem de acusar.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
-const ROTA = 'app/api/stripe/change-plan/route.ts', LIDO = 'lib/payments/sobreOLido.ts', RESERVA = 'lib/billing/reservaDaTroca2612.ts', TEXTOS = 'lib/growth/planSwitch.ts', CANCELAR = 'app/api/stripe/cancel-save/route.ts', U = 'u1', copia = (x) => JSON.parse(JSON.stringify(x)), MIN = 60_000
+import { LIDO, MIN, RESERVA, ROTA, TEXTOS, U, copia, mundo, porta, registro, respira } from './test-support/mundo-da-troca-2612.mjs'
 
-/** Um mundo: a conta, a Stripe (que aplica o pedido e chama `naStripe` antes de responder) e o banco (que chama `aoLer` e `aoGravar`). `hora` = o relógio, em ms, que só anda quando a cena manda. */
-function mundo({ conta = {}, trial = false, naStripe = () => {}, aoLer = () => {}, aoGravar = () => {}, aoReservar = () => null, aoSoltar = () => null, assinatura = {}, troca } = {}) {
-  const perfil = { id: U, plan: 'starter', is_pro: true, stripe_subscription_id: 'sub_1', paypal_subscription_id: null, video_credits: 60, credit_rule: null, ...conta }, eventos = [], pedidos = [], reservas = [], caminho = []
-  let leituras = 0, gravacoes = 0; const hora = { agora: Date.parse('2026-12-26T21:00:00Z') }
-  class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(hora.agora) } static now() { return hora.agora } }
-  const tabelaDeReservas = () => { let op = null, linha = null; const filtros = [], b = { insert: (l) => { op = 'insert'; linha = copia(l); return b }, delete: () => { op = 'delete'; return b }, eq: (k, v) => { filtros.push((l) => l[k] === v); return b }, lt: (k, v) => { filtros.push((l) => l[k] < v); return b },
-    then: (ok, ruim) => Promise.resolve().then(() => {
-      if (op === 'insert') { const erro = aoReservar(); if (erro) return { error: erro }; if (reservas.some((l) => l.id === linha.id)) return { error: { code: '23505', message: 'duplicate key' } }; reservas.push(linha); caminho.push('reserva'); return { error: null } }
-      const erro = aoSoltar(); if (erro) return { error: erro }; for (let i = reservas.length - 1; i >= 0; i--) if (filtros.every((f) => f(reservas[i]))) { reservas.splice(i, 1); caminho.push('solta') } return { error: null }
-    }).then(ok, ruim) }; return b }
-  const db = { from: (t) => { if (t === 'stripe_events') return tabelaDeReservas(); assert.equal(t, 'profiles'); let patch = null; const filtros = [], b = { select: () => b, update: (p) => { patch = p; return b }, eq: (k, v) => { filtros.push([k, v]); return b }, is: (k, v) => { filtros.push([k, v]); return b },
-    maybeSingle: async () => {
-      if (!patch) { const erro = aoLer(++leituras, perfil); return erro ? { data: null, error: erro } : { data: copia(perfil), error: null } }
-      const erro = aoGravar(++gravacoes, perfil, patch); if (erro) return { data: null, error: erro }
-      if (!filtros.every(([k, v]) => (perfil[k] ?? null) === (v ?? null))) return { data: null, error: null }
-      Object.assign(perfil, copia(patch)); caminho.push('conta ' + patch.plan); return { data: { id: U }, error: null }
-    } }; return b } }
-  const sub = { id: 'sub_1', status: trial ? 'trialing' : 'active', schedule: null, metadata: { supabase_user_id: U, tier: String(perfil.plan).replace(/_trial$/, ''), outra: 'fica' }, items: { data: [{ id: 'si_1', price: { recurring: { interval: 'month' } } }] }, ...assinatura }
-  const stripe = { subscriptions: { retrieve: async () => { caminho.push('lê a Stripe'); return copia(sub) }, update: async (id, p) => { pedidos.push(copia({ id, ...p })); sub.metadata = copia(p.metadata); caminho.push('Stripe ' + p.metadata.tier); await naStripe(perfil, pedidos.length, p.metadata.tier) } }, products: { search: async () => ({ data: [{ id: 'prod' }] }) }, subscriptionSchedules: {}, invoices: { createPreview: async () => ({ amount_due: 100 }) } }
-  const source = (a, t) => { if (!troca || troca[1] !== a) return t; assert.equal(t.split(troca[2]).length, 2, `contraprova "${troca[0]}" sem âncora única`); return t.replace(troca[2], () => troca[3]) }
-  const L = createOfflineLoader({ source, globals: { Date: Relogio, setTimeout: (f) => setTimeout(f, 0) }, env: { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y' }, mocks: { 'next/server': { NextResponse: { json: (body, i) => ({ status: i?.status ?? 200, body }) } }, '@supabase/supabase-js': { createClient: () => db },
-    '@/lib/supabase/server': { createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: U } } }) }, from: db.from }) }, '@/lib/stripe': { stripe }, '@/lib/serverEvents': { writeServerEvent: async (e) => { eventos.push(copia(e)) } } } })
-  const R = L(ROTA); return { perfil, eventos, pedidos, reservas, caminho, sub, hora, R, L, C: L('lib/checkoutPricing.ts').TIER_CREDITS, clica: async (tier, mais = {}) => copia(await R.POST({ json: async () => ({ tier, ...mais }) })), fim: () => [perfil.plan, perfil.video_credits, sub.metadata.tier] }
-}
-const registro = (m) => { const e = m.eventos.at(-1); return [e.name, e.metadata.ok, e.metadata.from, e.metadata.to, e.metadata.credits_before, e.metadata.credits_delta, e.metadata.profile_updated] }
-/** Uma porta que abre quando a cena manda. */
-const porta = () => { let abre; const p = new Promise((r) => { abre = r }); return { p, abre } }, respira = () => new Promise((r) => setTimeout(r, 5))
-
+const COTA = 'lib/billing/cotaDoPeriodo2612.ts', CANCELAR = 'app/api/stripe/cancel-save/route.ts'
 const cenas = {
   // sem ninguém no meio: o pedido à Stripe, o saldo, a resposta e o registro de sempre, e a ordem de tudo
   sempre: async (troca) => {
@@ -71,7 +43,7 @@ const cenas = {
       const primeira = m.clica(a); await respira(); const segunda = await m.clica(b); assert.deepEqual([segunda.status, segunda.body, m.pedidos.length], [409, { error: 'switch_in_progress' }, 1], nome); volta.abre(); assert.equal((await primeira).status, 200)
       assert.deepEqual([m.fim(), m.reservas], [[a, 150 + ganhou, a], []], nome); assert.deepEqual(m.eventos.map((e) => [e.metadata.to, e.metadata.credits_delta]), [[a, ganhou]])
       // e depois dela a segunda aba pode: parte do plano em que a conta está
-      const depois = await m.clica(b); if (a === b) assert.equal(depois.body.error, 'same_plan'); else assert.deepEqual([depois.status, m.fim()], [200, [b, 150 + ganhou + Math.max(0, m.C[b] - m.C[a]), b]], nome + ', depois')
+      const depois = await m.clica(b); if (a === b) assert.equal(depois.body.error, 'same_plan'); else assert.deepEqual([depois.status, m.fim()], [200, [b, 150 + Math.max(0, Math.max(m.C[a], m.C[b]) - m.C.basic), b]], nome + ', depois')
     }
     // a segunda aba leu a conta antes, e a primeira terminou inteira entre a leitura e a reserva: o perfil é lido de novo
     const m = mundo({ troca, conta: { plan: 'basic', video_credits: 150 } }); let entrou = false; const antes = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, aoReservar: () => { if (!entrou) { entrou = true; Object.assign(antes.perfil, { plan: 'pro', video_credits: 320 }); antes.sub.metadata = { ...antes.sub.metadata, tier: 'pro', plan_changed_from: 'basic' } } return null } })
@@ -90,7 +62,7 @@ const cenas = {
       const s = await m.clica('pro'); assert.deepEqual([s.status, s.body, m.pedidos.length], [200, { ok: true, tier: 'pro', plan: 'pro', credits: saldo + 170, trialing: false }, 1], nome); assert.deepEqual(m.fim(), ['pro', saldo + 170, 'pro']); assert.deepEqual([...registro(m), m.eventos.at(-1).metadata.resumed], ['plan_changed', true, 'basic', 'pro', saldo, 170, true, true]); assert.equal((await m.clica('pro')).body.error, 'same_plan')
     }
     // a outra tela que troca de plano usa o mesmo texto, que está em todas as línguas do menu
-    { const texto = mundo({ troca }).L(TEXTOS).planSwitchErrorText('account_update_pending'), linguas = JSON.parse(fs.readFileSync('lib/ui/refinementCopy.json', 'utf8')); assert.match(fs.readFileSync('components/billing/CancelSaveFlow.tsx', 'utf8'), /data\?\.error === 'account_update_pending'\s+\? planSwitchErrorText\(data\.error\)/); for (const [l, frases] of Object.entries(linguas)) assert.ok(frases[texto] && (l === 'en' || frases[texto] !== texto), l); assert.ok(fs.readFileSync('lib/ui/interface/he.ts', 'utf8').includes(`'${texto}': '`)) }
+    { const texto = mundo({ troca }).L(TEXTOS).planSwitchErrorText('account_update_pending'), linguas = JSON.parse(fs.readFileSync('lib/ui/refinementCopy.json', 'utf8')); assert.match(fs.readFileSync('components/billing/CancelSaveFlow.tsx', 'utf8'), /data\?\.error === 'account_update_pending' \|\| stale\s+\? planSwitchErrorText\(data\?\.error \?\? ''\)/); for (const [l, frases] of Object.entries(linguas)) assert.ok(frases[texto] && (l === 'en' || frases[texto] !== texto), l); assert.ok(fs.readFileSync('lib/ui/interface/he.ts', 'utf8').includes(`'${texto}': '`)) }
     // o clique seguinte é em outro plano: a conta primeiro alcança a Stripe, com a diferença que foi paga, e só então troca
     const m = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, aoGravar: tentos(5) }); await m.clica('pro'); const r = await m.clica('starter'); assert.deepEqual([r.status, m.fim(), m.pedidos.map((p) => [p.metadata.plan_changed_from, p.metadata.tier])], [200, ['starter', 320, 'starter'], [['basic', 'pro'], ['pro', 'starter']]]); assert.deepEqual(m.eventos.map((e) => [e.metadata.ok, e.metadata.to, e.metadata.credits_delta]), [[false, 'pro', 0], [true, 'pro', 170], [true, 'starter', 0]])
     // uma troca para baixo que parou também termina, sem crédito; no teste, também
@@ -118,11 +90,11 @@ const cenas = {
     // cada assinatura tem a sua
     let ids = []; const o = mundo({ troca, naStripe: () => { ids = o.reservas.map((l) => l.id) } }); o.reservas.push({ id: 'plan_switch:sub_2', received_at: new Date(o.hora.agora).toISOString() }); assert.equal((await o.clica('basic')).status, 200); assert.deepEqual([ids, o.reservas.map((l) => l.id)], [['plan_switch:sub_2', 'plan_switch:sub_1'], ['plan_switch:sub_2']])
   },
-  // a conta mudou de assinatura no meio: nada é somado, a resposta não é de sucesso, e o registro diz que o perfil não mudou
+  // a conta mudou de assinatura ou de plano no meio: nada é somado, a resposta não é de sucesso, e o registro diz que o perfil não mudou. Só promete terminar no clique seguinte se a assinatura é a mesma
   outraAssinatura: async (troca) => {
-    const casos = { 'outra assinatura': [{ stripe_subscription_id: 'sub_2', plan: 'pro', video_credits: 320 }, ['pro', 320]], 'outra, com o mesmo plano': [{ stripe_subscription_id: 'sub_2' }, ['starter', 60]], 'sem assinatura': [{ stripe_subscription_id: null, plan: 'free', is_pro: false }, ['free', 60]] }
-    for (const [nome, [muda, fica]] of Object.entries(casos)) { const m = mundo({ troca, naStripe: (p) => { Object.assign(p, muda) } }), r = await m.clica('basic'); assert.deepEqual([r.status, r.body.error], [503, 'account_update_pending'], nome); assert.deepEqual(m.fim().slice(0, 2), fica, nome); assert.deepEqual([registro(m)[1], registro(m)[5], registro(m)[6]], [false, 0, false], nome) }
-    const a = mundo({ troca, aoLer: (vez, p) => { if (vez === 2) p.stripe_subscription_id = 'sub_2' } }); assert.deepEqual([(await a.clica('basic')).body, a.pedidos.length, a.reservas], [{ error: 'switch_in_progress' }, 0, []], 'mudou antes de a troca começar')
+    const casos = { 'outro plano, na mesma assinatura': [{ plan: 'pro', video_credits: 320 }, ['pro', 320], [503, 'account_update_pending']], 'outra assinatura': [{ stripe_subscription_id: 'sub_2', plan: 'pro', video_credits: 320 }, ['pro', 320]], 'outra, com o mesmo plano': [{ stripe_subscription_id: 'sub_2' }, ['starter', 60]], 'sem assinatura': [{ stripe_subscription_id: null, plan: 'free', is_pro: false }, ['free', 60]] }
+    for (const [nome, [muda, fica, diz = [409, 'subscription_changed']]] of Object.entries(casos)) { const m = mundo({ troca, naStripe: (p) => { Object.assign(p, muda) } }), r = await m.clica('basic'); assert.deepEqual([r.status, r.body.error], diz, nome); assert.deepEqual(m.fim().slice(0, 2), fica, nome); assert.deepEqual([registro(m)[1], registro(m)[5], registro(m)[6]], [false, 0, false], nome) }
+    const a = mundo({ troca, aoLer: (vez, p) => { if (vez === 2) p.stripe_subscription_id = 'sub_2' } }); assert.deepEqual([(await a.clica('basic')).body, a.pedidos.length, a.reservas], [{ error: 'subscription_changed' }, 0, []], 'mudou antes de a troca começar')
   },
   // KINEO-CREDITO-POR-SEGUNDO-2612 — a diferença é a da regra com que a assinatura foi vendida, na unidade da conta: também com duas abas, com a troca parada e com a conta mudando de regra no meio.
   // [a assinatura, a conta, basic → pro, starter → basic, starter → business, a cota do Starter]
@@ -139,8 +111,15 @@ const cenas = {
     }
     // outra compra muda a conta para 'segundo' enquanto a Stripe responde, ou bem na hora de gravar: a diferença entra na unidade nova
     for (const quando of ['naStripe', 'aoGravar']) { let vez = 0; const m = mundo({ troca, conta: { plan: 'basic', video_credits: 0 }, [quando]: (a, b) => { if (vez++ === 0) Object.assign(quando === 'naStripe' ? a : b, S) } }); assert.equal((await m.clica('pro')).status, 200, quando); assert.deepEqual(m.fim(), ['pro', 292, 'pro'], quando) }
-    // sem ler a regra da conta nada entra e a resposta não é de sucesso; quando ela se lê, o clique seguinte termina
-    const m = mundo({ troca, conta: { plan: 'basic', video_credits: 150, credit_rule: 'outra' } }); assert.equal((await m.clica('pro')).body.error, 'account_update_pending'); assert.deepEqual(m.fim(), ['basic', 150, 'pro']); m.perfil.credit_rule = null; assert.equal((await m.clica('pro')).status, 200); assert.deepEqual([m.fim(), m.pedidos.length], [['pro', 320, 'pro'], 1])
+    // sem ler a regra da conta nada é prometido nem pedido à Stripe; se ela deixa de ser lida no meio, a resposta não é de sucesso, e o clique seguinte termina
+    const m = mundo({ troca, conta: { plan: 'basic', video_credits: 150, credit_rule: 'outra' } }); for (const mais of [{}, { preview: true }]) assert.deepEqual(await m.clica('pro', mais), { status: 503, body: { error: 'try_again' } }); assert.deepEqual([m.fim(), m.pedidos.length, m.reservas], [['basic', 150, 'basic'], 0, []])
+    const n = mundo({ troca, conta: { plan: 'basic', video_credits: 150 }, naStripe: (p) => { p.credit_rule = 'outra' } }); assert.equal((await n.clica('pro')).body.error, 'account_update_pending'); assert.deepEqual(n.fim(), ['basic', 150, 'pro']); n.perfil.credit_rule = null; assert.equal((await n.clica('pro')).status, 200); assert.deepEqual([n.fim(), n.pedidos.length], [['pro', 320, 'pro'], 1])
+    // subir e descer no mesmo mês, na unidade da conta: a prévia diz o que entra, por etapas o arredondamento passa no máximo de 1 a cada conversão, e na volta não entra nada
+    for (const [marca, conta, direto, porEtapas] of [[{}, {}, 280, [110, 170]], [S, S, 260, [90, 170]], [{}, S, 480, [189, 292]]]) for (const [passos, somas] of [[['pro', 'starter', 'pro', 'starter', 'pro'], [direto, 0, 0, 0, 0]], [['basic', 'pro', 'starter', 'pro'], [...porEtapas, 0, 0]]]) {
+      const s = mundo({ troca, conta: { plan: 'starter', video_credits: 0, ...conta }, assinatura: assinada(marca, 'starter') }), nome = JSON.stringify([marca, conta, passos]); for (const [k, p] of passos.entries()) { const dito = (await s.previa(p)).body.credits_today; assert.equal(dito, somas[k], nome + k); assert.equal((await s.clica(p, { credits: dito })).status, 200); assert.equal(registro(s)[5], somas[k], nome + k) }
+    }
+    // a troca parada e a pedida, cada uma convertida como entra
+    { let k = 0; const s = mundo({ troca, conta: { plan: 'starter', video_credits: 0, ...S }, assinatura: assinada({}, 'starter'), aoGravar: () => (k++ < 5 ? { message: 'timeout' } : null) }); await s.clica('basic'); const dito = (await s.previa('pro')).body.credits_today; assert.equal(dito, 189 + 292); assert.equal((await s.clica('pro', { credits: dito })).status, 200); assert.equal(s.perfil.video_credits, dito) }
   },
 }
 const contraprovas = [
@@ -149,33 +128,36 @@ const contraprovas = [
   ['a gravação não confere nada', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMeio'],
   ['duas trocas ao mesmo tempo', ROTA, "  if (reserva === 'ocupada') return NextResponse.json({ error: 'switch_in_progress' }, { status: 409 })\n", "  if (reserva === 'ocupada') return runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin })\n", 'duasAbas'],
   ['a reserva é da conta de todo mundo', RESERVA, '`plan_switch:${assinatura}`', "'plan_switch'", 'reserva'],
-  ['com a reserva na mão o perfil não é lido de novo', ROTA, 'return refusedByProfile(agora, pedido) ?? (await runSwitch({ ...pedido, subscriptionId, profile: agora, admin }))', 'return await runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin })', 'duasAbas'],
+  ['com a reserva na mão o perfil não é lido de novo', ROTA, 'return refusedByProfile(agora, pedido) ?? (await runSwitch({ ...pedido, subscriptionId, profile: agora, admin, writeUntil: reserva.gravaAte }))', 'return await runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin, writeUntil: reserva.gravaAte })', 'duasAbas'],
   ['a reserva não sai no fim', ROTA, '    await reserva.solta()\n', '', 'sempre'],
   ['a reserva nunca vence', RESERVA, "    if (vez === 1) {", '    if (false as boolean) {', 'reserva'],
   ['a reserva vence na hora', RESERVA, '.lt(\'received_at\', vencida)', ".lt('received_at', '9999')", 'duasAbas'],
   ['solta a reserva de outra troca', RESERVA, ".eq('id', id).eq('received_at', feita)", ".eq('id', id)", 'reserva'],
   ['sem conseguir reservar, troca assim mesmo', ROTA, "  if (reserva === 'falhou') return NextResponse.json({ error: 'try_again' }, { status: 503 })\n", "  if (reserva === 'falhou') return runSwitch({ ...pedido, subscriptionId, profile: profile as SwitchProfile, admin })\n", 'reserva'],
   ['a prévia reserva', ROTA, '  if (wantsPreview) return runSwitch(', '  if (false as boolean) return runSwitch(', 'duasAbas'],
-  ['a troca parada fica parada', ROTA, 'const parada = admin ? stoppedSwitch(sub, currentTier) : null', 'const parada = null as CheckoutTier | null', 'parou'],
+  ['a troca parada fica parada', ROTA, 'const parada = stoppedSwitch(sub, currentTier)', 'const parada = null as CheckoutTier | null', 'parou'],
   ['qualquer plano diferente vale como troca parada', ROTA, ' && sub.metadata?.plan_changed_from === currentTier ? naStripe', ' ? naStripe', 'parou'],
-  ['responde sucesso sem a conta gravada', ROTA, "  if (!conta) return NextResponse.json({ error: 'account_update_pending', tier: target }, { status: 503 })\n", "  if (!conta) return NextResponse.json({ ok: true, tier: target, plan: target, credits: 0, trialing })\n", 'parou'],
-  ['a que continua parada segue adiante', ROTA, "    if (!conta) return NextResponse.json({ error: 'account_update_pending', tier: parada }, { status: 503 })\n", '    if (!conta) return NextResponse.json({ ok: true })\n', 'parou'],
+  ['responde sucesso sem a conta gravada', ROTA, "  if (typeof conta === 'string') return notWritten(conta, target)\n", "  if (typeof conta === 'string') return NextResponse.json({ ok: true, tier: target, plan: target, credits: 0, trialing })\n", 'parou'],
+  ['a que continua parada segue adiante', ROTA, "    if (typeof conta === 'string') return notWritten(conta, parada)\n", '    if (typeof conta === "string") return NextResponse.json({ ok: true })\n', 'parou'],
   ['a mesma troca vai duas vezes à Stripe', ROTA, "    if (parada === target) return NextResponse.json({ ok: true, tier: target, plan: conta.plan, credits: conta.credits, trialing: sub.status === 'trialing' })\n", '', 'parou'],
   ['a resposta perdida do banco vira erro', ROTA, 'if (tentou && agora.plan === plan', 'if (false && agora.plan === plan', 'parou'],
   ['o banco fora não é tentado de novo', ROTA, 'volta <= 5 && motivo; volta++', 'volta <= 9 && motivo; volta++', 'parou'],
   ['a mensagem diz que nada mudou', TEXTOS, "    case 'account_update_pending': return ", "    case 'outra_coisa': return ", 'parou'],
-  ['grava por cima do plano que mudou', ROTA, "if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) {", 'if (agora.stripe_subscription_id !== input.subscriptionId) {', 'reserva'],
+  ['grava por cima do plano que mudou', ROTA, "if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) {", 'if (agora.stripe_subscription_id !== input.subscriptionId) {', 'outraAssinatura'],
   ['grava por cima de outra assinatura', ROTA, "if (agora.plan !== profile.plan || agora.stripe_subscription_id !== input.subscriptionId) {", 'if (agora.plan !== profile.plan) {', 'outraAssinatura'],
-  ['começa a troca na assinatura de antes', ROTA, "    if (agora.stripe_subscription_id && agora.stripe_subscription_id !== subscriptionId) return NextResponse.json({ error: 'switch_in_progress' }, { status: 409 })\n", '', 'outraAssinatura'],
-  ['descer tira crédito', ROTA, 'Math.max(0, creditosDoPlano(to, soldBy) - creditosDoPlano(from, soldBy))', 'creditosDoPlano(to, soldBy) - creditosDoPlano(from, soldBy)', 'sempre'],
-  ['o teste ganha a diferença', ROTA, 'const difference = !trialing && from ?', 'const difference = from ?', 'sempre'],
+  ['começa a troca na assinatura de antes', ROTA, "    if (agora.stripe_subscription_id && agora.stripe_subscription_id !== subscriptionId) return NextResponse.json({ error: 'subscription_changed' }, { status: 409 })\n", '', 'outraAssinatura'],
+  ['descer tira crédito', COTA, 'const creditos = Math.max(0, cotaNova - jaDada)', 'const creditos = cotaNova - jaDada', 'sempre'],
+  ['o teste ganha a diferença', COTA, "  if (sub.status === 'trialing') return { creditos: 0, marca: { [DA_TROCA]: '0' } }\n", '', 'sempre'],
   // KINEO-CREDITO-POR-SEGUNDO-2612
-  ['a diferença entra sem conversão', ROTA, 'delta = creditosNaRegra(difference, soldBy, naConta)', 'delta = difference', 'naUnidadeDaConta'],
-  ['a diferença sai da tabela de hoje', ROTA, 'const regra = lerRegraDoCredito(sub.metadata?.credit_rule) // KINEO-CREDITO-POR-SEGUNDO-2612 — trocar', "const regra = 'filme' as RegraDoCredito // trocar", 'naUnidadeDaConta'],
+  ['a diferença entra sem conversão', ROTA, 'delta = creditosNaRegra(input.credits, soldBy, naConta)', 'delta = input.credits', 'naUnidadeDaConta'],
+  ['as cotas saem da tabela de hoje', ROTA, 'const regra = lerRegraDoCredito(sub.metadata?.credit_rule), naConta', "const regra = 'filme' as RegraDoCredito, naConta", 'naUnidadeDaConta'],
   ['grava por cima de outra regra', ROTA, 'video_credits: agora.video_credits, credit_rule: agora.credit_rule }', 'video_credits: agora.video_credits }', 'naUnidadeDaConta'],
-  ['grava sem saber a regra da conta', ROTA, "    if (!naConta) { motivo = 'the credit rule of the account could not be read'; continue }\n    delta = creditosNaRegra(difference, soldBy, naConta)", "    delta = creditosNaRegra(difference, soldBy, naConta ?? 'filme')", 'naUnidadeDaConta'],
-  ['a prévia da subida promete a conta da assinatura', ROTA, 'creditosNaRegra(businessUpgradeCredits(from, regra), regra, input.naConta)', 'businessUpgradeCredits(from, regra)', 'naUnidadeDaConta'],
-  ['a prévia da descida promete a conta da assinatura', ROTA, 'credits_per_month: creditosNaRegra(creditosDoPlano(target, regra), regra, input.naConta)', 'credits_per_month: creditosDoPlano(target, regra)', 'naUnidadeDaConta'],
+  ['grava sem saber a regra da conta', ROTA, "    if (!naConta) { motivo = 'the credit rule of the account could not be read'; continue }\n    delta = creditosNaRegra(input.credits, soldBy, naConta)", "    delta = creditosNaRegra(input.credits, soldBy, naConta ?? 'filme')", 'naUnidadeDaConta'],
+  ['pede à Stripe sem saber a regra da conta', ROTA, "  if (!naConta) return NextResponse.json({ error: 'try_again' }, { status: 503 })\n", '', 'naUnidadeDaConta'],
+  ['a prévia promete na conta da assinatura', ROTA, 'const prometidos = creditosNaRegra(porDar, regra, naConta) + creditosNaRegra(creditos, regra, naConta)', 'const prometidos = porDar + creditos', 'naUnidadeDaConta'],
+  ['a prévia converte as duas trocas de uma vez', ROTA, 'const prometidos = creditosNaRegra(porDar, regra, naConta) + creditosNaRegra(creditos, regra, naConta)', 'const prometidos = creditosNaRegra(porDar + creditos, regra, naConta)', 'naUnidadeDaConta'],
+  ['a prévia da subida para o Business promete a conta da assinatura', ROTA, 'creditosNaRegra(troca.creditos, regra, input.naConta)', 'troca.creditos', 'naUnidadeDaConta'],
+  ['a prévia da descida do Business promete a conta da assinatura', ROTA, 'credits_per_month: creditosNaRegra(creditosDoPlano(target, regra), regra, input.naConta)', 'credits_per_month: creditosDoPlano(target, regra)', 'naUnidadeDaConta'],
   ['a tela de cancelar promete a conta da assinatura', CANCELAR, 'creditosNaRegra(creditosDoPlano(CHEAPEST_TIER, regraDaAssinatura), regraDaAssinatura, naConta)', 'creditosDoPlano(CHEAPEST_TIER, regraDaAssinatura)', 'naUnidadeDaConta'],
   ['o registro diz que gravou sem ter gravado', ROTA, 'profile_updated: !motivo', 'profile_updated: true', 'outraAssinatura'],
 ]

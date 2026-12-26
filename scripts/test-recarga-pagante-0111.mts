@@ -31,10 +31,10 @@ ok(subscriberOutOfCreditsVisible({ paid: true, balance: 0, cost: 10, mode: 'clip
 
 console.log('— decisão do empurrão para um Creator ativo')
 const state = { subscribed: true, tier: 'basic', status: 'active' } as any
-const offer = subscriberUpgradeOffer({ state, credits: TIER_CREDITS, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('basic'), enabled: true })
+const offer = subscriberUpgradeOffer({ state, creditsToday: TIER_CREDITS.pro - TIER_CREDITS.basic, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('basic'), enabled: true })
 ok(offer.kind === 'switch' && offer.to === 'pro' && offer.creditsToday === TIER_CREDITS.pro - TIER_CREDITS.basic, `Creator → Studio, +${TIER_CREDITS.pro - TIER_CREDITS.basic} créditos hoje (só a diferença)`)
 ok(offer.kind === 'switch' && offer.topup === true, 'Creator também vê a recarga avulsa')
-const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, credits: TIER_CREDITS, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('pro'), enabled: true })
+const studioOffer = subscriberUpgradeOffer({ state: { subscribed: true, tier: 'pro', status: 'active' } as any, creditsToday: null, pricesMinor: { starter: TIER_PRICES.starter.usd, basic: TIER_PRICES.basic.usd, pro: TIER_PRICES.pro.usd }, topupAllowed: canPurchaseCreditTopup('pro'), enabled: true })
 ok(studioOffer.kind === 'topup_only', 'Studio (topo) → só recarga')
 
 console.log('— fiação no /studio')

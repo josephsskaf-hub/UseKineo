@@ -11,14 +11,17 @@
 //
 // Este módulo é a decisão PURA — o guardião scripts/test-assinante-sobe-2026-10-06.mjs o executa cru.
 // Nenhum import de valor (só `import type`, apagado na compilação). Os números ENTRAM por argumento e o
-// componente passa as fontes: TIER_CREDITS / TIER_PRICES de lib/checkoutPricing (as MESMAS tabelas com que
-// /api/stripe/change-plan calcula o delta e grava o preço) e canPurchaseCreditTopup de
-// lib/growth/topupEligibility (a régua com que o /api/stripe/checkout aceita a recarga).
+// componente passa as fontes: os créditos de hoje vêm da prévia do servidor (TROCA-SOBE-E-DESCE-2612: só ele sabe
+// o que já entrou neste mês pago), o preço de TIER_PRICES em lib/checkoutPricing (a MESMA tabela que
+// /api/stripe/change-plan grava) e canPurchaseCreditTopup de lib/growth/topupEligibility (a régua com que o
+// /api/stripe/checkout aceita a recarga).
 //
 // Regras:
 //   · não assinante, ou assinatura que a troca não alcança (PayPal, autopilot, leitura que falhou) → nada;
-//   · assinante ativo com degrau acima → "Switch to <próximo> now — +N credits today", onde N = grant do
-//     degrau de cima − grant do atual (o delta que a rota credita) e o preço = TIER_PRICES do degrau de cima;
+//   · assinante ativo com degrau acima → "Switch to <próximo> now — +N credits today", onde N = o que a rota
+//     credita (a prévia dela) e o preço = TIER_PRICES do degrau de cima;
+//   · N = 0 (os créditos deste mês já entraram: subiu, desceu e quer subir de novo) → sem o botão da troca, que não
+//     pagaria filme nenhum hoje, e uma frase dizendo por quê; sem conseguir ler N, a troca não é oferecida;
 //   · Studio (topo) → só a recarga; teste de 7 dias (trialing) → só a recarga, porque a troca no teste não
 //     credita nada hoje (o grant novo vem na 1ª fatura) e a parede de "sem crédito" só vende o que paga hoje;
 //   · a recarga só aparece onde o cobrador a aceita (desde 16/09 o Starter também compra recarga).
@@ -44,12 +47,14 @@ export function nextTierUp(tier: SwitchableTier | null | undefined): SwitchableT
 export type SubscriberUpgradeOffer =
   | { kind: 'none' }
   | { kind: 'topup_only'; from: SwitchableTier }
+  /** TROCA-SOBE-E-DESCE-2612 — há degrau acima, e os créditos dele para este mês já entraram: a frase, e não o botão. */
+  | { kind: 'already_given'; from: SwitchableTier; to: SwitchableTier; topup: boolean }
   | { kind: 'switch'; from: SwitchableTier; to: SwitchableTier; creditsToday: number; priceMinor: number; topup: boolean }
 
 export function subscriberUpgradeOffer(input: {
   state: PlanSwitchState
-  /** TIER_CREDITS (lib/checkoutPricing) — o mapa com que a rota de troca credita a diferença. */
-  credits: Readonly<Record<SwitchableTier, number>>
+  /** O que a troca para o degrau de cima credita hoje, dito pelo servidor (previewPlanSwitch em lib/growth/planSwitch). null = não se sabe. */
+  creditsToday: number | null
   /** TIER_PRICES[t].usd (lib/checkoutPricing) — o preço, em centavos, que a troca grava na assinatura. */
   pricesMinor: Readonly<Record<SwitchableTier, number>>
   /** canPurchaseCreditTopup(plano) — a régua do /api/stripe/checkout para a recarga. */
@@ -64,9 +69,10 @@ export function subscriberUpgradeOffer(input: {
   const topupOnly: SubscriberUpgradeOffer = input.topupAllowed ? { kind: 'topup_only', from } : { kind: 'none' }
   const to = nextTierUp(from)
   if (!to || state.status !== 'active') return topupOnly
-  const creditsToday = Math.floor(input.credits[to]) - Math.floor(input.credits[from])
+  const { creditsToday } = input
   const priceMinor = Math.round(input.pricesMinor[to])
-  if (!Number.isFinite(creditsToday) || creditsToday <= 0 || !Number.isFinite(priceMinor) || priceMinor <= 0) return topupOnly
+  if (creditsToday === null || !Number.isFinite(creditsToday) || !Number.isFinite(priceMinor) || priceMinor <= 0) return topupOnly
+  if (creditsToday <= 0) return { kind: 'already_given', from, to, topup: input.topupAllowed }
   return { kind: 'switch', from, to, creditsToday, priceMinor, topup: input.topupAllowed }
 }
 

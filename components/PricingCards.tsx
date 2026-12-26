@@ -12,8 +12,9 @@
 // It is rendered for signed-in users, so a 401 means the session expired and
 // the flow falls back to /login.
 
-import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchConfirmText, planSwitchErrorText, planSwitchLabel, switchPlan, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
-import { confirmAndSwitchBusiness, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import { PLAN_SWITCH_EMPTY, fetchPlanSwitchState, planSwitchErrorText, planSwitchLabel, type PlanSwitchState, type SwitchableTier } from '@/lib/growth/planSwitch'
+import { confirmAndSwitchBusiness, confirmAndSwitchPlan, planSwitchNeedsRefresh, type PlanSwitchTier } from '@/lib/growth/planSwitch' // KINEO-TROCA-BUSINESS-2026-10-10
+import { useUiCopy } from '@/components/InterfaceLanguage' // TROCA-SOBE-E-DESCE-2612
 import { useEffect, useRef, useState } from 'react'
 import { PLANS } from '@/lib/pricing'
 import {
@@ -156,6 +157,8 @@ export default function PricingCards({
   const [planSwitch, setPlanSwitch] = useState<PlanSwitchState>(PLAN_SWITCH_EMPTY)
   const [switching, setSwitching] = useState<PlanSwitchTier | null>(null)
   const [switchNotice, setSwitchNotice] = useState<string | null>(null)
+  const [unfinishedSwitch, setUnfinishedSwitch] = useState<SwitchableTier | null>(null) // TROCA-SOBE-E-DESCE-2612
+  const ui = useUiCopy()
   useEffect(() => {
     let alive = true
     void fetchPlanSwitchState().then((s) => { if (alive) setPlanSwitch(s) })
@@ -169,25 +172,32 @@ export default function PricingCards({
       setSwitching(tier)
       setSwitchNotice(null)
       void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' })
-      const result = await confirmAndSwitchBusiness({ tier, planName: name, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
+      const result = await confirmAndSwitchBusiness({ tier, planName: name, ref: planSwitch.ref, confirm: (text) => typeof window === 'undefined' || window.confirm(text) })
       setSwitching(null)
       if (result.status === 'cancelled') return
-      if (result.status === 'done') setPlanSwitch({ subscribed: true, tier: result.tier, status: planSwitch.status })
+      if (result.status === 'done') setPlanSwitch({ ...planSwitch, tier: result.tier })
+      if (result.status === 'error' && planSwitchNeedsRefresh(result.error)) setPlanSwitch(await fetchPlanSwitchState())
       setSwitchNotice(result.notice)
       return
     }
-    if (typeof window !== 'undefined' && !window.confirm(planSwitchConfirmText(planSwitch, name, priceFor(tier)))) return
     setSwitching(tier)
     setSwitchNotice(null)
-    void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' })
-    const result = await switchPlan(tier)
+    // TROCA-SOBE-E-DESCE-2612 — a confirmação mostra os créditos que o servidor vai dar, e a troca vale só para a assinatura desta tela
+    const result = await confirmAndSwitchPlan({
+      state: planSwitch, tier, planName: name, monthlyUsd: priceFor(tier), unfinished: unfinishedSwitch, ui: ui,
+      confirm: (text) => typeof window === 'undefined' || window.confirm(text),
+      onConfirmed: () => { void trackEvent('plan_switch_clicked', { from: planSwitch.tier, to: tier, status: planSwitch.status, surface: 'generate_step_1' }) },
+    })
     setSwitching(null)
-    if (result.ok) {
-      setPlanSwitch({ subscribed: true, tier: result.tier, status: planSwitch.status })
+    if (result.status === 'cancelled') return
+    setUnfinishedSwitch(result.status === 'error' ? result.unfinished : null)
+    if (result.status === 'done') {
+      setPlanSwitch({ ...planSwitch, tier: result.tier })
       setSwitchNotice(`Done — you are now on ${name}. Credits: ${result.credits}.`)
-    } else {
-      setSwitchNotice(planSwitchErrorText(result.error))
+      return
     }
+    setSwitchNotice(ui(planSwitchErrorText(result.error)))
+    if (planSwitchNeedsRefresh(result.error)) setPlanSwitch(await fetchPlanSwitchState())
   }
   // Push #077 — pricing card selected state. Card click selects (does NOT
   // trigger Stripe); CTA button click navigates to Stripe.
