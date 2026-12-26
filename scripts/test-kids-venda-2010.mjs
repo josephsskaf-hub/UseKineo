@@ -260,11 +260,13 @@ async function provas(over = {}) {
 
 // ── D — desfaz exato, novos, marca, encadeamento ──────────────────────────────────────────────────────────────────────────
 console.log('D — desfaz / novos / marca')
+// TEMPORADA-2612 — o passe 5 do mesmo cron: quatro linhas marcadas, só acrescentadas. Sai a camada; o resto do arquivo continua na comparação.
+const semTemporada2612 = (s, p) => p !== 'app/api/cron/autopilot-generate/route.ts' ? s : lf(s).split('\n').filter(l => !l.includes('TEMPORADA-2612')).join('\n')
 for (const p of KIDS_VENDA_2010_ARQUIVOS) {
   // KINEO-ADS-CENA-95-2110 — retira a camada posterior95 e depois a venda; tela clara, som e folha continuam na comparação.
   const b = base(p)
   let des = null
-  try { des = semKidsVenda2010(lf(semCronOrigem2610(disco(p), p)), p) } catch (e) { console.log('       (' + e.message + ')') }
+  try { des = semKidsVenda2010(lf(semCronOrigem2610(semTemporada2612(disco(p), p), p)), p) } catch (e) { console.log('       (' + e.message + ')') }
   ok(b !== null && des === b, `D1 desfaz exato = origin/main ${KIDS_VENDA_2010_BASE} (sem páginas claras, sem95 e sem venda): ${p}`) // KINEO-ADS-CENA-95-2110 // KINEO-PAGINAS-IA-CLARAS-2110 [TRAVA 8.2 — vai do fundador 21/10 "a preta está muito longe do que é o site"]
 
 }
