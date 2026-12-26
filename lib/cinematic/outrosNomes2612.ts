@@ -28,11 +28,15 @@ function eODono(quem: string, p: Pessoa, outros: readonly Pessoa[]): boolean {
 }
 /** "der Vater des Jungen", "少年の父", "the boy's father": o protagonista está ali só como dono de outra pessoa. */
 function soComoDono(prova: string, quem: string): boolean {
-  const i = prova.indexOf(quem), antes = prova.slice(0, i), depois = prova.slice(i + quem.length)
-  return /^(?:'s?(?![\p{L}])|s'|の)/u.test(depois) || /(?<![\p{L}])(?:of|del|de|do|da|dos|das|des|du|von|vom|di|della|dello|van)\s+(?:(?:the|this|la|el|le|a|o|dem|der)\s+)?$/u.test(antes)
+  // em QUALQUER menção: "Ana era forte e o pai de Ana virou o campeão" também é do pai
+  for (let i = prova.indexOf(quem); i >= 0; i = prova.indexOf(quem, i + quem.length)) {
+    const antes = prova.slice(0, i), depois = prova.slice(i + quem.length)
+    if (/^(?:['’]s?(?![\p{L}])|s['’]|の)/u.test(depois) || /(?<![\p{L}])(?:of|del|de|do|da|dos|das|des|du|von|vom|di|della|dello|van)\s+(?:(?:the|this|la|el|le|a|o|dem|der)\s+)?$/u.test(antes)) return true
+  }
+  return false
 }
 /** Estar na mesma frase não prova nada ("The boy met the champion"): a frase tem de dizer que ele É aquilo. Palavras fechadas de cada língua, como os artigos; língua que falta não une ninguém. */
-const E_AQUILO = "(?:is|was|became|becomes|ist|war|wurde|wird|es|era|fue|é|foi|virou|est|était|fut|devient|è|fu|был|была|стал|стала|является|jest|był|była|هو|هي|كان|كانت|أصبح|[—–-])", ENTRE = "(?:(?!(?:when|who|that|which|where|while|with|near|like|than|against|behind|beside|after|before|by|from|to|and|but|als|wenn|wie|bei|mit|neben|gegen|que|quando|cuando|com|con|como|perto|contra|avec|comme|près|quand|когда|который|с|со|как|рядом|против|مع|مثل|عندما|الذي)\\s)[\\p{L}\\p{N}'’-]+\\s+){0,5}?"
+const E_AQUILO = "(?:is|was|became|becomes|ist|war|wurde|wird|es|era|fue|é|foi|virou|est|était|fut|devient|è|fu|был|была|стал|стала|является|jest|był|była|هو|هي|كان|كانت|أصبح|[—–-])", ENTRE = "(?:(?!(?:because|since|so|if|though|although|until|e|y|et|und|i|и|و|weil|dass|ob|porque|pois|se|si|parce|puisque|perché|потому|если|لأن|when|who|that|which|where|while|with|near|like|than|against|behind|beside|after|before|by|from|to|and|but|als|wenn|wie|bei|mit|neben|gegen|que|quando|cuando|com|con|como|perto|contra|avec|comme|près|quand|когда|который|с|со|как|рядом|против|مع|مثل|عندما|الذي)\\s)[\\p{L}\\p{N}'’-]+\\s+){0,5}?"
 function dizQueEle(prova: string, quem: string, nome: string): boolean {
   const n = semDeterminante(nome), u = n.split(' ').pop() ?? '', q = escapa(quem), alvo = '[^\\s.,;:!?]{0,2}' + escapa(u.length >= 5 ? u.slice(0, u.length - 1) : u)
   if (/[\u3040-\u30ff\u4e00-\u9fff]/u.test(prova)) return new RegExp(q + '(?:は|が)[^。、！？]{0,20}?' + escapa(n) + '(?:だった|だ|です|でした|である|であった|になった)(?=$|[。、！？\\s])', 'u').test(prova + '。') // 騎士は史上最大の臆病者だった
