@@ -8,7 +8,7 @@
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v8'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v9'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
@@ -24,7 +24,7 @@ export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Re
   + 'People, animals, body parts, places, buildings, weather, light, food eaten in passing and crowds of things are not key objects. '
   + '"object": the plain English noun for it, one to three words, as the shots call it ("watch"). null when there is no such object, when several objects matter equally, or when the story turns it into something else on purpose. '
   + '"kind": the exact kind, two to four words ending with that noun, as a collector would name it: "pocket watch" or "wristwatch", never just "watch"; "wooden rowing boat", never just "boat"; "passenger jet plane", never just "plane". Follow the story. Where it is silent, choose the one kind that fits every shot, the period and the place. '
-  + '"look": one line for the camera in English, 8 to 24 words, starting with "a", "an" or "one" and containing the kind, then the material and colour of EVERY main part the camera will see: for a wristwatch the case, the dial and the strap; for a plane the body, the wings, the propeller and the wheels or skis; for a bicycle the frame, the saddle and the handlebars. A part you leave out will change from shot to shot. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
+  + '"look": one line for the camera in English, 8 to 24 words, starting with "a", "an" or "one" and containing the kind, then the material and colour of EVERY main part the camera will see: for a wristwatch the case, the dial and the strap; for a plane the body, the wings, the propeller and the wheels or skis; for a bicycle the frame, the saddle and the handlebars. A part you leave out will change from shot to shot. Leave out a part that the story loses, removes or breaks off. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
   + 'Never describe a state that changes in the story (broken, lit, full, dusty, wet). Nothing painted or written on it: no name, no brand, no words, no numbers. '
   + '"one": true only when the story itself says there is exactly one ("one loaf", "the only key"), otherwise false. '
   + '"shots": the numbers of all the shots where the camera sees this same object, also when the shot gives it another name or shows only a part of it. '
@@ -171,7 +171,10 @@ export async function lerObjeto2512(f: { historia: string; planos: readonly stri
 
 const MARCA = 'KEY OBJECT:'
 /** A cena mostra o objeto: cita o nome ou a parte dele, não diz que ele falta e não é uma das que a leitura deixou de fora. */
-const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !o.fora.some((p) => limpa(texto).includes(p))
+const inteiroNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual))
+/** "Macro shot of the gears. No watch in frame.": a peça está, e a cena diz que o objeto não. Vale o que ela diz. */
+const negado = (texto: string, o: ObjetoDaHistoria2512): boolean => cita(o.nome, o.visual).test(texto) && !inteiroNaCena(texto, o)
+const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !negado(texto, o) && !o.fora.some((p) => limpa(texto).includes(p))
 const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${nucleo(o.nome)} in frame.` : ''}`
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
@@ -184,10 +187,10 @@ export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | u
 export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => (o ? pedido.replace(fichaDoPedido(o), () => '') : pedido)
 /** O começo do pedido da folha do rosto (promptDaFolha, lib/cinematic/folhaDePersonagem.ts): ela mostra a pessoa, e o objeto na mão dela iria parar em toda cena. */
 const FOLHA = 'Character reference sheet, exactly one character'
-/** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. */
+/** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. A cena que cita só uma peça ("tiny gears") ou outro nome dele não ganha ordem de presença nem de quantidade. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
   if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
-  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}`
+  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} ${inteiroNaCena(texto, o) ? `The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}` : `If the ${o.nome} is in view, it is ${o.visual}.`}`
 }
 
 /** KINEO-CONTA-O-OBJETO-2612 — o que o crítico da foto conta: só na cena que mostra o objeto, e só se a história diz que é um só. */
