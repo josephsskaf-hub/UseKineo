@@ -399,6 +399,9 @@ parte('telas', async (m) => {
   assert.deepEqual({ ...achaNela(await paginas.carrega('app/create/[tab]/page').default({ params: { tab: 'film' }, searchParams: {} })) }, semLer, 'criar'); { const p = paginas.carrega('app/pricing/page').default({ searchParams: {} }); assert.deepEqual({ ...achaNela(await p.type(p.props)) }, semLer, 'planos') }
   for (const l of ['app/checkout/cancelled/layout', 'app/film-complete/layout']) assert.deepEqual({ ...achaNela(await paginas.carrega(l).default({ children: null })) }, semLer, l)
   void acha
+  // página pública não usa a peça do painel logado: o Next guarda uma lista de arquivos por peça, e a página baixaria o painel inteiro (app/CascaDaHome.tsx)
+  for (const [tela, fachada] of [['app/page.tsx', 'CascaDaHome'], [PAGINA_DE_PLANOS, 'RegrasDosPlanos'], ['app/checkout/cancelled/layout.tsx', 'RegrasDoCancelado'], ['app/film-complete/layout.tsx', 'RegrasDaVersaoCompleta']])
+    assert.ok(m.fonte(tela).includes(`import { RegrasDoCredito } from './${fachada}'`), `${tela}: a peça do painel`)
   // e nenhuma conta de tela ficou sem a regra
   for (const arquivo of TELAS) {
     const fonte = ts.createSourceFile(arquivo, m.fonte(arquivo), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TSX), gancho = /useCustoDoFilme\(\)/.test(fonte.text), faltas = []
@@ -426,6 +429,7 @@ parte('telas', async (m) => {
   ['a página de planos não entrega a regra', PAGINA_DE_PLANOS, 'const plans = <PlanosNaRegra>{pagina}</PlanosNaRegra>', 'const plans = <>{pagina}</>'],
   ['a tela de criar não entrega a regra', CRIAR, '<RegrasDoCredito valor={await regrasNaTela()}>', '<RegrasDoCredito valor={{ conta: "filme", compra: "filme" }}>'],
   ['as telas de dentro não entregam a regra', LAYOUT, 'valor={await regrasNaTela(supabase, user)}', "valor={{ conta: 'filme', compra: 'filme' }}"],
+  ['a página de planos usa a peça do painel logado', PAGINA_DE_PLANOS, "from './RegrasDosPlanos'", "from '@/lib/credits/regraNaTela2701'"],
   ['o aviso de saldo baixo usa o preço de hoje', 'lib/billing/loadCreditBalanceNotice.ts', 'creditCostForDuration(quality, true, film.duration, regra)', 'creditCostForDuration(quality, true, film.duration)'],
   ['uma conta do filme pronto fica sem a regra', 'app/(dashboard)/generate/GenerateClient.tsx', 'kineo1Allowed: kineo1Shown, regra: regraDaCompra })', 'kineo1Allowed: kineo1Shown })'],
 ])

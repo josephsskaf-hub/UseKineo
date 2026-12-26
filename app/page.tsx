@@ -24,7 +24,7 @@ import { HOME_PREVIEW_PARAM } from '@/lib/growth/homeClipsFirst'
 import { HOME_DESCRIPTION_1510, HOME_TITLE_1510 } from '@/lib/seo/bingSeo1510' // KINEO-BING-SEO-1510
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { CascaDaHome } from './CascaDaHome' // KINEO-HOME-SEM-PAINEL-2512
-import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { RegrasDoCredito } from './CascaDaHome' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const metadata: Metadata = {

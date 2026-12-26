@@ -20,7 +20,7 @@ import { regiaoPagaStripMount } from '@/lib/growth/regiaoPaga1011' // KINEO-REGI
 import type { PricingCharacterLimits } from './PricingClient'
 import { isSiteNovoExposedForEmail } from '@/lib/siteNovoServer'
 import { SITE_NOVO_SPLIT_MODE } from '@/lib/siteNovoSplit0812'
-import { RegrasDoCredito } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { RegrasDoCredito } from './RegrasDosPlanos' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { regrasNaTela } from '@/lib/credits/regraNaTelaServer2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 // [KINEO-TRIAL-SWAP-2026-08-07] — oferta do free tier (flag OFF = copy atual).
