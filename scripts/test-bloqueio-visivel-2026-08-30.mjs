@@ -21,6 +21,7 @@ console.log('\n═══ BLOQUEIO VISÍVEL — o farmer não é mais recreditado
 
 const rt = ler('lib/reverseTrial.ts')
 const cod = rt.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+  .replaceAll("{ trial_status: 'blocked', ...marcaDaRegra }", "{ trial_status: 'blocked' }") // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma marca, com a regra do crédito junto
 
 chk('o bloqueio marca trial_status = blocked',
   cod.includes("update({ trial_status: 'blocked' })"),

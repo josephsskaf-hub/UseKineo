@@ -158,7 +158,7 @@ function checa(over = {}) {
   if (!fn.includes("released: c.claimAction === 'released' && c.refundConfirmed === true")) e.push('estaciona sem exigir claim liberado + estorno confirmado')
   if (!fn.includes('name: PARKED_EVENT') || !fn.includes('session_id: generationId') || !fn.includes('request: pedidoEstacionado') || !fn.includes('refunded: true')) e.push('render_parked sem pedido/generationId/refunded')
   if (!fn.includes('country: paisDoRequest(req.headers)')) e.push('render_parked sem o país do clique (a cota grátis por país decidiria diferente na retomada)')
-  if (!cron.includes("'x-kineo-service-country': country") || !cron.includes("serviceHeaders(userId, typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null)")) e.push('cron não manda o país do clique (x-kineo-service-country)')
+  if (!cron.includes("'x-kineo-service-country': country") || !cron.includes("serviceHeaders(userId, typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null, lerRegraDoCredito(")) e.push('cron não manda o país do clique (x-kineo-service-country)')
   if (!fn.includes("if (parkErr) { console.error('[cinematic] KINEO-FILA-QUEDA-FAL-2810: render_parked não gravado (resposta de sempre):', parkErr.message); return null }")) e.push('linha não gravada precisa cair na resposta de sempre')
   if (!fn.includes('queued: true, parked: true, error: PARKED_MESSAGE') || !/status: 503/.test(fn)) e.push('resposta do estacionado ≠ 503 queued+parked com PARKED_MESSAGE')
   const chamadas = rota.split('await estacionarSePossibleOuNada').length // placeholder nunca presente: só para manter a contagem abaixo honesta
