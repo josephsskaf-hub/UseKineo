@@ -4,6 +4,9 @@
 import { falaNaReguaDaTela, narracaoDoContador, reguaDoServidorNaTela } from '@/lib/contadorVoz'
 import { CAPACIDADE_NATURAL_DA_VOZ_1112, RECUSA_FALA_MAIOR_FATOR_1112, recusaPorFalaMaior1112 } from '@/lib/durationFollowsScript'
 import { minCoverageFor } from '@/lib/narrationFit'
+import { parseSpeed } from '@/lib/scriptParser'
+import { letrasEnchem } from '@/lib/create/falaDoFilmeGratis'
+import { falaLimpa2512, segundosDaVoz2512, vozCabeNo15, CABE_NO_15_S, RITMO_DO_15 } from '@/lib/create/vozDeVerdade2512'
 import type { NarrationLanguage } from '@/lib/textLanguage'
 
 export type PedidoDoRoteiro = {
@@ -29,7 +32,13 @@ export type LimiteDoRoteiro =
 
 const ABREVIACAO = /(?:^|[\s(«“"'])(?:\p{Lu}|(?:\p{L}\.)+\p{L}|mrs?|ms|dr|drs|sra?|dra|st|jr|sr|prof|vs|no|nr|bzw|z\.\s?b|mt|gen|col|lt)\.$/iu
 const FIM_DE_FRASE = /[.!?…؟۔]+["'”’»)\]]*(?=\s)|[。！？।]+["'”’»)\]]*/gu
-const PAUSA = /[,;:،؛—–]+(?=\s)/gu
+const PAUSA = /[,;:،؛—–]+(?=\s)|[、，；：]+/gu
+const SEM_ESPACO = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
+/** Entre palavras, nas escritas que não usam espaço. */
+function entrePalavras(texto: string): number[] {
+  if (!SEM_ESPACO.test(texto) || typeof Intl.Segmenter !== 'function') return []
+  return [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(texto)].filter(s => s.isWordLike && s.index > 0).map(s => s.index)
+}
 
 /** Os lugares onde o texto pode ser cortado, do melhor (fim de frase) ao último recurso (entre palavras). */
 function niveisDeCorte(texto: string): number[][] {
@@ -37,7 +46,7 @@ function niveisDeCorte(texto: string): number[][] {
   for (const m of texto.matchAll(/\[[^\]]*\]/g)) dentro.fill(1, m.index! + 1, m.index! + m[0].length)
   const pontos = (re: RegExp) => [...texto.matchAll(re)].map(m => m.index! + m[0].length).filter(i => !dentro[i] && i < texto.length)
   const frases = pontos(FIM_DE_FRASE).filter(i => !ABREVIACAO.test(texto.slice(Math.max(0, i - 14), i)))
-  return [frases, pontos(/\n+/g), pontos(PAUSA), pontos(/\s+/g)]
+  return [frases, pontos(/\n+/g), pontos(PAUSA), [...new Set([...pontos(/\s+/g), ...entrePalavras(texto).filter(i => !dentro[i])])].sort((a, b) => a - b)]
 }
 
 export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
@@ -46,6 +55,10 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   if (!texto || !opcoes.length) return null
   const medir = (t: string, segundos: number) => falaNaReguaDaTela(t, reguaDoServidorNaTela({
     engine: p.engine, script: t, language: p.language, vertical: p.vertical ?? null, seconds: segundos }))
+  // VOZ-DE-VERDADE-2512 — a régua acima conta palavras e é a do servidor; a voz conta letras. O que a tela oferece tem de passar nas duas.
+  const persona = (t: string, segundos: number) => p.vertical ? reguaDoServidorNaTela({ engine: p.engine, script: t, language: p.language, vertical: p.vertical, seconds: segundos }).persona?.defaultSpeed ?? null : null
+  const vozCabe = (t: string, d: number, fator: number) => d === 15 && p.engine === 'seedance' ? vozCabeNo15(t, p.language, persona(t, d))
+    : p.language === 'en' || (segundosDaVoz2512(t, p.language, 'devagar') ?? 0) <= d * fator
   const estimada = medir(texto, p.duration)
   if (!(estimada > 0)) return null
   const doServidor = Number(p.falaDoServidor)
@@ -54,39 +67,47 @@ export function limiteDoRoteiro(p: PedidoDoRoteiro): LimiteDoRoteiro | null {
   const fala = estimada * correcao
   if (!recusaPorFalaMaior1112({ speechSeconds: fala, requestedSeconds: p.duration, duracoes: opcoes })) return null
 
-  const enche = (s: number, d: number) => s >= d * minCoverageFor(d)
-  const cabe = (s: number, d: number, fator: number) => s <= d * fator
+  const enche = (s: number, d: number, t: string) => s >= d * minCoverageFor(d) || (d === 15 && p.engine === 'seedance' && letrasEnchem(narracaoDoContador(t).narration, d * minCoverageFor(d) * Math.min(1, parseSpeed(t) ?? 1), p.language))
+  const cabe = (s: number, d: number, fator: number, t: string) => s <= d * fator && vozCabe(t, d, fator)
   const paga = (d: number) => p.saldo === null || p.custo(d) <= p.saldo
   const palavras = narracaoDoContador(texto).words
-  const palavrasEm = (d: number) => Math.max(1, Math.floor(palavras * d * CAPACIDADE_NATURAL_DA_VOZ_1112 / falaEm(texto, d) / 5) * 5)
+  // As palavras que cabem saem da conta mais apertada das duas.
+  const naVoz = (d: number) => p.language === 'en' && !(d === 15 && p.engine === 'seedance') ? 0 : (segundosDaVoz2512(texto, p.language, 'devagar', persona(texto, d)) ?? 0) * (d === 15 ? d * CAPACIDADE_NATURAL_DA_VOZ_1112 / (CABE_NO_15_S * RITMO_DO_15) : 1)
+  const palavrasEm = (d: number) => { const n = palavras * d * CAPACIDADE_NATURAL_DA_VOZ_1112 / Math.max(falaEm(texto, d), naVoz(d)); return Math.max(1, Math.floor(n < 40 ? n : Math.floor(n / 5) * 5)) }
   const comum = (d: number, cabemEm: number): Comum => ({ falaSegundos: Math.round(fala), pedida: p.duration, segundos: d, creditos: p.custo(d), palavrasQueCabem: palavrasEm(cabemEm), cabemEm })
 
-  const maiores = opcoes.filter(d => d > p.duration && paga(d) && cabe(falaEm(texto, d), d, RECUSA_FALA_MAIOR_FATOR_1112))
-  const sobe = maiores.find(d => enche(falaEm(texto, d), d) && cabe(falaEm(texto, d), d, CAPACIDADE_NATURAL_DA_VOZ_1112)) ??
-    maiores.find(d => enche(falaEm(texto, d), d)) ?? maiores[0]
+  const maiores = opcoes.filter(d => d > p.duration && paga(d) && cabe(falaEm(texto, d), d, RECUSA_FALA_MAIOR_FATOR_1112, texto))
+  const sobe = maiores.find(d => enche(falaEm(texto, d), d, texto) && cabe(falaEm(texto, d), d, CAPACIDADE_NATURAL_DA_VOZ_1112, texto)) ??
+    maiores.find(d => enche(falaEm(texto, d), d, texto)) ?? maiores[0]
   if (sobe !== undefined) return { tipo: 'sobe', ...comum(sobe, p.duration) }
 
   const pagas = opcoes.filter(paga)
   const alvos = pagas.length ? [...pagas].reverse() : [opcoes.includes(p.duration) ? p.duration : opcoes[0]]
   const menorFilme = Math.min(...opcoes.map(d => d * minCoverageFor(d)))
-  const niveis = niveisDeCorte(texto)
+  const niveis = niveisDeCorte(texto), ritmo = parseSpeed(texto)
+  // Letra por letra, sem espaço: a mesma conta serve ao japonês, que não separa as palavras.
+  const soLetras = (t: string) => falaLimpa2512(t).replace(/\s/g, '').length, falado = soLetras(texto)
   for (const d of alvos) {
     const proporcao = d / falaEm(texto, d)
     for (const nivel of niveis) {
       const cortes = nivel.filter(i => i / texto.length < proporcao * 2).reverse().flatMap(i => {
-        const parte1 = texto.slice(0, i).trimEnd(), parte2 = texto.slice(i).trimStart()
+        const parte1 = texto.slice(0, i).trimEnd(), resto = texto.slice(i).trimStart()
+        // Corte no meio de uma linha com rótulo ("Narration: …"): sem repetir o rótulo, a parte 2 deixaria de falar o resto da linha.
+        const daFala = soLetras(parte1) + soLetras(resto) === falado ? resto : (/(?:^|\n)[ \t]*(\p{L}[\p{L} ]{1,24}:)[^\n]*$/u.exec(parte1)?.[1] ?? '') + ' ' + resto
+        // O ritmo que a pessoa escreveu vale para o texto inteiro: a parte 2 é medida e reaberta com ele.
+        const parte2 = ritmo !== null && parseSpeed(daFala) === null ? `Speed: ${ritmo}\n${daFala}` : daFala
         if (!parte1 || !parte2) return []
         const s = falaEm(parte1, d)
-        if (!enche(s, d) || !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112)) return []
+        if (!enche(s, d, parte1) || !cabe(s, d, RECUSA_FALA_MAIOR_FATOR_1112, parte1)) return []
         // Um corte no meio de uma indicação de cena mudaria o que a voz lê. As duas partes têm de falar as mesmas palavras do todo.
-        if (narracaoDoContador(parte1).words + narracaoDoContador(parte2).words !== palavras) return []
-        return [{ parte1, parte2, natural: cabe(s, d, CAPACIDADE_NATURAL_DA_VOZ_1112), inteira: falaEm(parte2, opcoes[0]) >= menorFilme }]
+        if (soLetras(parte1) + soLetras(parte2) !== falado) return []
+        return [{ parte1, parte2, natural: cabe(s, d, CAPACIDADE_NATURAL_DA_VOZ_1112, parte1), inteira: falaEm(parte2, opcoes[0]) >= menorFilme }]
       })
       const corte = cortes.find(c => c.natural && c.inteira) ?? cortes.find(c => c.inteira) ?? cortes.find(c => c.natural) ?? cortes[0]
       if (!corte) continue
       const fala2 = (x: number) => falaEm(corte.parte2, x)
-      const segundosDaParte2 = opcoes.find(x => enche(fala2(x), x) && cabe(fala2(x), x, CAPACIDADE_NATURAL_DA_VOZ_1112)) ??
-        opcoes.find(x => cabe(fala2(x), x, RECUSA_FALA_MAIOR_FATOR_1112)) ?? opcoes[opcoes.length - 1]
+      const segundosDaParte2 = opcoes.find(x => enche(fala2(x), x, corte.parte2) && cabe(fala2(x), x, CAPACIDADE_NATURAL_DA_VOZ_1112, corte.parte2)) ??
+        opcoes.find(x => cabe(fala2(x), x, RECUSA_FALA_MAIOR_FATOR_1112, corte.parte2)) ?? opcoes[opcoes.length - 1]
       return { tipo: 'divide', parte1: corte.parte1, parte2: corte.parte2, falaDaParte2: Math.round(fala2(segundosDaParte2)), segundosDaParte2,
         motivo: d === opcoes[opcoes.length - 1] ? 'maximo' : pagas.length && d === pagas[pagas.length - 1] ? 'saldo' : null, ...comum(d, d) }
     }
