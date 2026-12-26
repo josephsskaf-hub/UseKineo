@@ -2,7 +2,7 @@
 // lib/llmFallback.ts não os alcança. Aqui a mesma regra entra no `fetch` do servidor, ligada uma vez por processo em instrumentation.ts. Só olha UM endereço: qualquer outra
 // chamada passa direto, com os mesmos argumentos. Enquanto o modelo responde, a resposta volta intocada.
 import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, substitutoDe2512 } from '@/lib/modelosDesligados2512'
-import { leituraPelaFal2512, primeiroAviso2512, semCredito2512, SEM_CREDITO_EVENTO_2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
+import { cabeDesvio2512, leituraPelaFal2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 export const ENDERECO_2512 = 'https://api.openai.com/v1/chat/completions'
 const MARCA = Symbol.for('kineo.rede-janeiro-2512')
@@ -43,12 +43,12 @@ export function comRede2512(base: Fetch): Fetch {
     const erro = await lerErro(r)
     // SEM-CREDITO-2512 — a conta da OpenAI zerou: a mesma leitura, no mesmo modelo, pela fal. Não deu: a resposta original.
     if (semCredito2512(erro)) {
-      const daFal = await leituraPelaFal2512(base, dito, init.signal)
-      if (daFal && primeiroAviso2512()) {
-        console.error('[sem-credito] a conta da OpenAI ficou sem crédito: as leituras auxiliares saem pela fal')
-        void import('@/lib/serverEvents').then(({ writeServerEvent }) => writeServerEvent({ name: SEM_CREDITO_EVENTO_2512, path: '/lib/redeNoFetch2512', metadata: { modelo: String(modelo), via: 'leitura' } })).catch(() => false)
-      }
-      return daFal ?? r
+      if (!cabeDesvio2512('leitura')) return r
+      const comecou = Date.now(), daFal = await leituraPelaFal2512(base, dito, init.signal)
+      if (!daFal) return r
+      const rastro = rastroDoDesvio2512('leitura', String(modelo), Date.now() - comecou)
+      void import('@/lib/serverEvents').then(({ writeServerEvent }) => writeServerEvent(rastro)).catch(() => false)
+      return daFal
     }
     if (!modeloSaiu2512(erro, modelo)) return r
     if (marcarSaida2512(String(modelo))) console.error(`[rede-de-janeiro] a OpenAI recusou ${String(modelo)} numa leitura auxiliar: a chamada sai por ${substituto}`)

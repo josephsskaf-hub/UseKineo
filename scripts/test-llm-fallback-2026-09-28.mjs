@@ -463,10 +463,11 @@ console.log('== (d1) peças puras e as premissas das duas travas ==')
   const { lf } = mundo({ primaria: () => semCredito() })
   const base = { err: erroApi(429, 'You have no credits remaining'), elapsedMs: 100, enabled: true, hasFalKey: true, streaming: false, model: 'gpt-4o', route: null, hollywoodPlanner: false }
   const d = (x) => lf.decideLlmFallback({ ...base, ...x })
-  checa("decideLlmFallback: planejador hollywood → 'hollywood_road', com ou sem a rota; cinematográfica/fast/script/null → usa", d({ route: '/api/generate-video-cinematic' }).use === true && d({ route: '/api/generate-video-cinematic', hollywoodPlanner: true }).why === 'hollywood_road' && d({ hollywoodPlanner: true }).why === 'hollywood_road' && d({ route: '/api/generate-video-fast' }).use === true && d({ route: '/api/generate-script' }).use === true && d({}).use === true)
+  checa("decideLlmFallback: sem crédito, a rota cinematográfica usa; o planejador hollywood não, com ou sem a rota; fast/script/null → usa", d({ route: '/api/generate-video-cinematic' }).use === true && d({ route: '/api/generate-video-cinematic', hollywoodPlanner: true }).why === 'hollywood_road' && d({ hollywoodPlanner: true }).why === 'hollywood_road' && d({ route: '/api/generate-video-fast' }).use === true && d({ route: '/api/generate-script' }).use === true && d({}).use === true)
   checa("decideLlmFallback: 'hollywood_road' só quando o plano B entraria (400 na rota cinematográfica = not_outage; sem FAL_KEY = no_fal_key)", d({ route: '/api/generate-video-cinematic', err: erroApi(400, 'x') }).why === 'not_outage' && d({ hollywoodPlanner: true, hasFalKey: false }).why === 'no_fal_key')
   checa('isHollywoodPlannerBody: marca no system (string ou partes) sim; corpo sem marca, sem messages ou nulo não', typeof lf.isHollywoodPlannerBody === 'function' && lf.isHollywoodPlannerBody({ messages: [{ role: 'system', content: `x ${MARCA} y` }] }) && lf.isHollywoodPlannerBody({ messages: [{ role: 'user', content: [{ type: 'text', text: MARCA }] }] }) && !lf.isHollywoodPlannerBody(CORPO_SCRIPT) && !lf.isHollywoodPlannerBody({}) && !lf.isHollywoodPlannerBody(null))
-  checa('LLM_FALLBACK_BLOCKED_ROUTES vazia e HOLLYWOOD_PLANNER_MARKER = a marca do prompt', JSON.stringify(lf.LLM_FALLBACK_BLOCKED_ROUTES) === '[]' && lf.HOLLYWOOD_PLANNER_MARKER === MARCA)
+  checa('decideLlmFallback: tráfego, 5xx e conexão caída seguem travados na rota cinematográfica, e só nela', [erroApi(429, 'Rate limit reached for gpt-4o-mini'), erroApi(429, 'x'), erroApi(503, 'overloaded'), new OpenAI.APIConnectionError({ message: 'fetch failed' })].every((err) => d({ route: '/api/generate-video-cinematic', err }).why === 'hollywood_road' && d({ route: '/api/generate-script', err }).use === true))
+  checa("LLM_FALLBACK_BLOCKED_ROUTES = ['/api/generate-video-cinematic'] e HOLLYWOOD_PLANNER_MARKER = a marca do prompt", JSON.stringify(lf.LLM_FALLBACK_BLOCKED_ROUTES) === '["/api/generate-video-cinematic"]' && lf.HOLLYWOOD_PLANNER_MARKER === MARCA)
   const varre = (dir, casa, achados) => {
     for (const e of readdirSync(join(RAIZ, dir), { withFileTypes: true })) {
       const p = `${dir}/${e.name}`
@@ -674,7 +675,10 @@ console.log('== (e4) o texto que o fundador lê: e-mail do plano B e log da trav
   const rotaCine2 = carregar('exports.POST = async (fn) => { await Promise.resolve(); return await fn() }', { filename: ROTA_CINE })
   const mRota = mundo({ primaria: () => semCredito() })
   await tenta(rotaCine2.POST(() => mRota.openai.chat.completions.create({ ...CORPO_SCRIPT }, { maxRetries: 0 })))
-  checa('pela ROTA (sem a marca): o plano B entra e nada é retido', mRota.chamadas.fal.length === 1 && !mRota.logs.some((l) => /SEM plano B/.test(l)))
+  checa('pela ROTA (sem a marca), sem crédito: o plano B entra e nada é retido', mRota.chamadas.fal.length === 1 && !mRota.logs.some((l) => /SEM plano B/.test(l)))
+  const mTrafego = mundo({ primaria: () => jsonRes(429, { error: { message: 'Rate limit reached for gpt-4o-mini', code: 'rate_limit_exceeded' } }, { 'retry-after-ms': '1' }) })
+  await tenta(rotaCine2.POST(() => mTrafego.openai.chat.completions.create({ ...CORPO_SCRIPT }, { maxRetries: 0 })))
+  checa('pela ROTA, só tráfego: fal 0, e o log diz "rota cinematográfica" e nomeia os clássicos', mTrafego.chamadas.fal.length === 0 && mTrafego.logs.some((l) => /SEM plano B na rota cinematográfica \(\/api\/generate-video-cinematic\): texto de um clássico \(Seedance 1\.5\/Veo\/Kling 2\.5\)/.test(l)) && !mTrafego.logs.some((l) => /SEM plano B na estrada hollywood/.test(l)))
   const mMarca = mundo({ primaria: () => semCredito() })
   await tenta(mMarca.openai.chat.completions.create({ ...CORPO_SCRIPT, messages: [{ role: 'system', content: `x ${MARCA}` }, { role: 'user', content: 'y' }] }, { maxRetries: 0 }))
   checa('trava pela MARCA: o log segue dizendo "estrada hollywood (…, planejador hollywood)"', mMarca.logs.some((l) => /SEM plano B na estrada hollywood \(rota \?, planejador hollywood\)/.test(l)))
