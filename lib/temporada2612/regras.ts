@@ -3,6 +3,7 @@
 import type { StyleLook } from '@/lib/cinematic/sceneStyle'
 import { HISTORICAL_FIGURE_RE, semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople'
 import { conhecidoNoDesenho2412 } from '@/lib/cinematic/conhecidoNoDesenho2412'
+import { linhaFraca, mesmoAcontecimento, tituloVago } from './fraca'
 
 /** Só os visuais que o motor sabe fazer (lib/cinematic/sceneStyle). */
 export const VISUAIS = ['photoreal', 'animated3d', 'anime', 'illustration', 'noir'] as const satisfies readonly StyleLook[]
@@ -28,12 +29,12 @@ export function lerEscolhas(v: unknown): Escolhas {
 
 export type Personagem = { nome: string; papel: string; idade: number; aparencia: string; roupa: string }
 export type Coisa = { nome: string; descricao: string }
-export type Episodio = { titulo: string; linha: string; acontece: string; abertura: string; fim: string; pergunta: string; quem: string[]; lugar: string }
+export type Episodio = { titulo: string; linha: string; acontece: string; fim: string; pergunta: string; quem: string[]; lugar: string }
 /** A bíblia da temporada. `aparencia`, `roupa` e as descrições vão ao motor de imagem, em inglês; o resto está na língua da pessoa. */
 export type Temporada = { nome: string; resumo: string; elenco: Personagem[]; lugares: Coisa[]; objetos: Coisa[]; episodios: Episodio[] }
-export const LIMITES = { nome: 48, resumo: 160, personagem: 28, papel: 32, titulo: 40, linha: 72, acontece: 420, abertura: 140, fim: 160, pergunta: 120, visual: 260, elenco: 4, lugares: 5, objetos: 4 } as const
+export const LIMITES = { nome: 48, resumo: 160, personagem: 28, papel: 32, titulo: 40, linha: 72, acontece: 420, fim: 160, pergunta: 90, visual: 260, elenco: 4, lugares: 5, objetos: 4 } as const
 
-const texto = (v: unknown, teto: number): string => {
+const limpo = (v: unknown, teto: number): string => {
   const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().replace(/^["“”«»„]+|["“”«»]+$/g, '').trim() : ''
   if (t.length <= teto) return t
   const c = t.slice(0, teto + 1), i = c.lastIndexOf(' ')
@@ -43,12 +44,14 @@ const lista = (v: unknown): Record<string, unknown>[] => Array.isArray(v) ? v.fi
 /** Limpa o que veio do modelo ou do navegador. null = não é uma temporada. `rascunho`: a pessoa está mudando, e um campo vazio no meio do caminho não joga a temporada fora. */
 export function lerTemporada(v: unknown, rascunho = false): Temporada | null {
   if (!v || typeof v !== 'object') return null
+  // O que a pessoa já tem não é cortado ao recarregar: um nome mais comprido no elenco pode passar do tamanho da carta.
+  const texto = (x: unknown, teto: number) => limpo(x, rascunho ? teto * 4 : teto)
   const o = v as Record<string, unknown>, coisas = (x: unknown, teto: number): Coisa[] => lista(x).map(c => ({ nome: texto(c.nome, LIMITES.papel), descricao: texto(c.descricao, LIMITES.visual) })).filter(c => c.nome).slice(0, teto)
   const t: Temporada = {
     nome: texto(o.nome, LIMITES.nome), resumo: texto(o.resumo, LIMITES.resumo),
     elenco: lista(o.elenco).map(p => ({ nome: texto(p.nome, LIMITES.personagem), papel: texto(p.papel, LIMITES.papel), idade: Math.round(Number(p.idade)) || 0, aparencia: texto(p.aparencia, LIMITES.visual), roupa: texto(p.roupa, LIMITES.visual) })).filter(p => p.nome || rascunho).slice(0, LIMITES.elenco),
     lugares: coisas(o.lugares, LIMITES.lugares), objetos: coisas(o.objetos, LIMITES.objetos),
-    episodios: lista(o.episodios).map(e => ({ titulo: texto(e.titulo, LIMITES.titulo), linha: texto(e.linha, LIMITES.linha), acontece: texto(e.acontece, LIMITES.acontece), abertura: texto(e.abertura, LIMITES.abertura), fim: texto(e.fim, LIMITES.fim), pergunta: texto(e.pergunta, LIMITES.pergunta),
+    episodios: lista(o.episodios).map(e => ({ titulo: texto(e.titulo, LIMITES.titulo), linha: texto(e.linha, LIMITES.linha), acontece: texto(e.acontece, LIMITES.acontece), fim: texto(e.fim, LIMITES.fim), pergunta: texto(e.pergunta, LIMITES.pergunta),
       quem: (Array.isArray(e.quem) ? e.quem : []).map(n => texto(n, LIMITES.personagem)).filter(Boolean).slice(0, LIMITES.elenco), lugar: texto(e.lugar, LIMITES.papel) })).slice(0, 12),
   }
   return (t.nome || rascunho) && t.elenco.length && t.episodios.length ? t : null
@@ -83,12 +86,12 @@ const semelhanca = (a: string, b: string, nomes: ReadonlySet<string>): number =>
   return i / Math.min(x.size, y.size)
 }
 
-export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao'; episodio?: number; personagem?: number; detalhe?: string }
+export type Problema = { codigo: 'quantos' | 'vazio' | 'titulo_repetido' | 'fora_do_elenco' | 'nome_solto' | 'repete' | 'linha_fraca' | 'titulo_vago' | 'famoso' | 'final' | 'elenco_repetido' | 'menor_falando' | 'sem_descricao'; episodio?: number; personagem?: number; detalhe?: string }
 /** Sem isto resolvido a temporada não sai. O resto vira um aviso na carta, e a pessoa ajusta. */
 export const grave = (p: Problema): boolean => ['quantos', 'vazio', 'famoso', 'fora_do_elenco', 'menor_falando', 'elenco_repetido', 'sem_descricao'].includes(p.codigo)
 
 export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Problema[] {
-  const r: Problema[] = [], nomes = t.elenco.map(p => raso(p.nome)), doElenco = new Set(t.elenco.flatMap(p => palavras(p.nome)))
+  const r: Problema[] = [], elenco = t.elenco.map(p => p.nome), nomes = elenco.map(raso), doElenco = new Set(t.elenco.flatMap(p => palavras(p.nome)))
   const permitidos = new Set([...doElenco, ...palavras([ideia, t.nome, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join(' '))])
   if (t.episodios.length !== e.episodios) r.push({ codigo: 'quantos', detalhe: String(t.episodios.length) })
   t.elenco.forEach((p, i) => {
@@ -99,16 +102,19 @@ export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Pro
   })
   const titulos = t.episodios.map(x => palavras(x.titulo).join(' ')), contado = t.episodios.map(x => [x.linha, x.acontece].join('. '))
   t.episodios.forEach((x, i) => {
-    const tudo = [x.titulo, x.linha, x.acontece, x.abertura, x.fim, x.pergunta].join('. ')
+    const tudo = [x.titulo, x.linha, x.acontece, x.fim, x.pergunta].join('. ')
     if (!x.titulo || !x.linha || !x.acontece || !x.fim || !x.quem.length) r.push({ codigo: 'vazio', episodio: i })
     if (titulos[i] && titulos.indexOf(titulos[i]) !== i) r.push({ codigo: 'titulo_repetido', episodio: i, detalhe: x.titulo })
     for (const n of x.quem) if (!nomes.includes(raso(n))) r.push({ codigo: 'fora_do_elenco', episodio: i, detalhe: n })
-    for (const n of nomesSoltos([x.linha, x.acontece, x.abertura, x.fim, x.pergunta].join('. '), permitidos, e.lingua)) r.push({ codigo: 'nome_solto', episodio: i, detalhe: n })
+    for (const n of nomesSoltos([x.linha, x.acontece, x.fim, x.pergunta].join('. '), permitidos, e.lingua)) r.push({ codigo: 'nome_solto', episodio: i, detalhe: n })
     if (temFamoso(tudo)) r.push({ codigo: 'famoso', episodio: i })
     if (e.final === 'gancho' ? !x.pergunta : Boolean(x.pergunta) || /[?؟…]\s*$/.test(x.fim)) r.push({ codigo: 'final', episodio: i })
-    const igual = contado.findIndex((c, k) => k < i && semelhanca(c, contado[i], doElenco) > 0.6)
+    if (x.linha && linhaFraca(x.linha, e.lingua, elenco, ideia)) r.push({ codigo: 'linha_fraca', episodio: i, detalhe: x.linha })
+    if (x.titulo && tituloVago(x.titulo, e.lingua)) r.push({ codigo: 'titulo_vago', episodio: i, detalhe: x.titulo })
+    const igual = contado.findIndex((c, k) => k < i && (semelhanca(c, contado[i], doElenco) > 0.6 || mesmoAcontecimento(t.episodios[k].linha, x.linha, e.lingua, elenco)))
     if (igual >= 0) r.push({ codigo: 'repete', episodio: i, detalhe: String(igual + 1) })
   })
+  if (tituloVago(t.nome, e.lingua)) r.push({ codigo: 'titulo_vago', detalhe: t.nome })
   if (temFamoso([t.nome, t.resumo, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join('. '))) r.push({ codigo: 'famoso' })
   return r
 }
@@ -127,7 +133,7 @@ export function arrumar(t: Temporada, e: Escolhas): Temporada {
 export const nomeOcupado = (t: Temporada, indice: number, novo: string): boolean => { const n = palavras(novo); return n.length > 0 && t.elenco.some((p, i) => i !== indice && (raso(p.nome) === raso(novo.trim()) || palavras(p.nome)[0] === n[0])) }
 /** Trocar o nome no elenco troca na temporada inteira, de uma vez só: o nome novo nunca é trocado outra vez. */
 export function renomear(t: Temporada, indice: number, novo: string): Temporada {
-  const antes = t.elenco[indice]?.nome, nome = texto(novo, LIMITES.personagem)
+  const antes = t.elenco[indice]?.nome, nome = limpo(novo, LIMITES.personagem)
   if (!antes || !nome || antes === nome || nomeOcupado(t, indice, nome)) return t
   // Também o primeiro nome sozinho, quando nenhum outro do elenco o tem.
   const primeiro = antes.split(' ')[0], so = primeiro !== antes && primeiro.length > 1 && t.elenco.filter(p => p.nome.split(' ')[0] === primeiro).length === 1
@@ -135,5 +141,5 @@ export function renomear(t: Temporada, indice: number, novo: string): Temporada 
   const muda = (s: string) => s.replace(re, m => m === antes ? nome : nome.split(' ')[0]), coisa = (c: Coisa): Coisa => ({ nome: muda(c.nome), descricao: muda(c.descricao) })
   return { ...t, nome: muda(t.nome), resumo: muda(t.resumo), lugares: t.lugares.map(coisa), objetos: t.objetos.map(coisa),
     elenco: t.elenco.map((p, k) => ({ ...p, nome: k === indice ? nome : p.nome, papel: muda(p.papel), aparencia: muda(p.aparencia), roupa: muda(p.roupa) })),
-    episodios: t.episodios.map(x => ({ ...x, titulo: muda(x.titulo), linha: muda(x.linha), acontece: muda(x.acontece), abertura: muda(x.abertura), fim: muda(x.fim), pergunta: muda(x.pergunta), lugar: muda(x.lugar), quem: x.quem.map(n => n === antes ? nome : n) })) }
+    episodios: t.episodios.map(x => ({ ...x, titulo: muda(x.titulo), linha: muda(x.linha), acontece: muda(x.acontece), fim: muda(x.fim), pergunta: muda(x.pergunta), lugar: muda(x.lugar), quem: x.quem.map(n => n === antes ? nome : n) })) }
 }

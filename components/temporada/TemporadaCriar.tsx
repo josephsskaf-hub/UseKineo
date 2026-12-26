@@ -121,8 +121,9 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
             {edita ? <div className="tp-campos">
               <label>{t('Title')}<input dir="auto" autoFocus value={x.titulo} maxLength={LIMITES.titulo} onChange={y => mudarEpisodio(i, { titulo: y.target.value })} /></label>
               <label>{t('On the card')}<input dir="auto" value={x.linha} maxLength={LIMITES.linha} onChange={y => mudarEpisodio(i, { linha: y.target.value })} /></label>
+              {feitaCom?.final !== 'fechado' && <label>{t('Question at the end')}<input dir="auto" value={x.pergunta} maxLength={LIMITES.pergunta} onChange={y => mudarEpisodio(i, { pergunta: y.target.value })} /></label>}
               <label>{t('What happens')}<textarea dir="auto" rows={5} value={x.acontece} maxLength={LIMITES.acontece} onChange={y => mudarEpisodio(i, { acontece: y.target.value })} /></label>
-            </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{soltos[i] && <em>{soltos[i]}?</em>}</div>}
+            </div> : <div className="tp-dizer" dir="auto"><h2>{x.titulo}</h2><p>{x.linha}</p>{(x.pergunta || x.fim) && <q>{x.pergunta || x.fim}</q>}{soltos[i] && <em>{soltos[i]}?</em>}</div>}
           </li> })}</ol>
         <p className="tp-nota">{feitaCom?.historia === 'history' && <b>{t('Check the facts before filming.')} </b>}{t(guardada ? 'Filming opens soon. Your season is saved here.' : 'This browser can’t save your season. Keep this page open.')}</p>
       </> : escrevendo ? <>
