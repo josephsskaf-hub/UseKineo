@@ -106,6 +106,7 @@ import { canonicaDeterministica, PERSONAGEM_CASTING_MODELO, PERSONAGEM_MAX_PERSO
 import { descricaoDoSerPersonificado } from '@/lib/cinematic/seresFieis'
 import { elencoComFichaLiteral, literalDaCanonica, type ElencoLiteral } from '@/lib/cinematic/juizFicha'
 import { mesmoPersonagem } from '@/lib/cinematic/elencoEpoca'
+import { pedidoDaLeitura2612 } from '@/lib/leiturasDeJaneiro2612'
 
 export const MARCA_ELENCO_SEMANTICO = 'KINEO-PROTAGONISTA-SEEDANCE-0111'
 export const ELENCO_SEMANTICO_VERSAO = 'elenco_semantico_v12' // rodada 16: bicho/criatura com espécie de gente ("boys", "bebê") é recusado; protagonista bicho não apaga a pessoa da cena. rodada 15: a ficha do trecho do autor nasce com origem 'autor' (o casting do 15 s e o juiz não a reescrevem; a junção autor+juiz saiu). rodada 14: a ficha do trecho aceito é só o trecho do autor (sem faixa/pessoa/aparência nossa); gênero só de palavra escrita. rodada 12: age_text/role_text = trecho LITERAL copiado pelo modelo, aceito só se existe no texto a até ~12 palavras do nome; sem regex de idade. rodadas 10/11: idade por regex (removida). rodada 9: sem troca de protagonista por contagem; papel do nomeado + gênero lido. rodada 8: o código só usava quem, o kind e a species
@@ -368,7 +369,7 @@ export type MotivoDaFalha = 'prazo' | 'rede' | 'http' | '429' | 'json'
 /** Quem venceu, sem cruzar: a 1ª chamada, o pedido de segurança, a repetição (falha rápida ou 429) ou a tentativa a mais do JSON inválido (opção B). */
 export type TipoDaChamada = 'principal' | 'seguranca' | 'repeticao' | 'B'
 type Chamada = { ok: true; elenco: ElencoSemantico; raw: string } | { ok: false; motivo: MotivoDaFalha; raw: string | null }
-async function umaChamada(texto: string, key: string, doFetch: typeof fetch, timeoutMs: number, ctrl: AbortController): Promise<Chamada> {
+async function umaChamada(texto: string, key: string, doFetch: typeof fetch, timeoutMs: number, ctrl: AbortController, medir?: unknown): Promise<Chamada> {
   let timer: ReturnType<typeof setTimeout> | null = null
   // [revisor 19/11] o prazo da chamada não depende do fetch obedecer ao abort: a corrida com o timer solta mesmo assim
   const prazo = new Promise<never>((_, rej) => { timer = setTimeout(() => { ctrl.abort(); rej(new Error('prazo')) }, Math.max(1, timeoutMs)) })
@@ -378,7 +379,7 @@ async function umaChamada(texto: string, key: string, doFetch: typeof fetch, tim
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }),
+      body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }, medir)),
     }), prazo])
     if (res.status === 429) return { ok: false, motivo: '429', raw: null }
     if (!res.ok) return { ok: false, motivo: 'http', raw: null }
@@ -393,7 +394,7 @@ async function umaChamada(texto: string, key: string, doFetch: typeof fetch, tim
   }
 }
 /** A leitura com pedido de segurança. Nunca lança; a chamada que perde nunca muda o resultado depois de decidido. */
-async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: typeof fetch, o: { prazoMs: number; orcamentoMs: number; hedgeMs: number; respiroMs: number; rapidas: number }): Promise<ResultadoDoLeitor> {
+async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: typeof fetch, o: { prazoMs: number; orcamentoMs: number; hedgeMs: number; respiroMs: number; rapidas: number; medir?: unknown }): Promise<ResultadoDoLeitor> {
   const t0 = Date.now()
   const restante = () => o.orcamentoMs - (Date.now() - t0)
   return await new Promise<ResultadoDoLeitor>((resolve) => {
@@ -422,7 +423,7 @@ async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: t
       const id = disparadas
       tipos.push(tipo)
       const ctrl = new AbortController(); controles.push(ctrl)
-      void umaChamada(texto, key, doFetch, tempo, ctrl).then((r) => {
+      void umaChamada(texto, key, doFetch, tempo, ctrl, o.medir).then((r) => {
         ativas--
         if (feito) return // a perdedora: ignorada em silêncio
         if (r.ok) { raw = r.raw; fim(r.elenco, 'ok', id); return }
@@ -445,13 +446,13 @@ async function pedirElencoSemanticoSeguro(texto: string, key: string, doFetch: t
 }
 // ═══ fim KINEO-LEITOR-SEGURO-1411 (bloco) ═══
 
-export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: number; orcamentoMs?: number; tentativas?: number; fetchImpl?: typeof fetch; apiKey?: string; hedgeMs?: number; respiroMs?: number; /** [revisor 19/11] a conta exata do ensaio (isDryRunAccount), para o modo internal */ contaDaCasa?: boolean }): Promise<ResultadoDoLeitor> {
+export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: number; orcamentoMs?: number; tentativas?: number; fetchImpl?: typeof fetch; apiKey?: string; hedgeMs?: number; respiroMs?: number; /** [revisor 19/11] a conta exata do ensaio (isDryRunAccount), para o modo internal */ contaDaCasa?: boolean; /** LEITURAS-DE-JANEIRO-2612 — só da casa */ medir?: unknown }): Promise<ResultadoDoLeitor> {
   const t0 = Date.now()
   if (!semTags(texto)) return { elenco: null, status: 'vazio', tentativas: 0, ms: 0, raw: null }
   const key = opts?.apiKey ?? (typeof process !== 'undefined' ? process.env.OPENAI_API_KEY : undefined)
   if (!key) return { elenco: null, status: 'sem_chave', tentativas: 0, ms: 0, raw: null }
   const doFetch = opts?.fetchImpl ?? fetch
-  if (leitorSeguroLigado(LEITOR_SEGURO_1411, opts?.contaDaCasa === true)) return await pedirElencoSemanticoSeguro(texto, key, doFetch, { prazoMs: opts?.timeoutMs ?? LEITOR_SEGURO_PRAZO_MS, orcamentoMs: opts?.orcamentoMs ?? Math.max(LEITOR_SEGURO_ORCAMENTO_MS, opts?.timeoutMs ?? 0), hedgeMs: opts?.hedgeMs ?? LEITOR_SEGURO_HEDGE_MS, respiroMs: opts?.respiroMs ?? LEITOR_SEGURO_RESPIRO_MS, rapidas: opts?.tentativas !== undefined ? Math.max(0, Math.min(3, opts.tentativas) - 1) : LEITOR_SEGURO_REPETICOES_RAPIDAS }) // KINEO-LEITOR-SEGURO-1411
+  if (leitorSeguroLigado(LEITOR_SEGURO_1411, opts?.contaDaCasa === true)) return await pedirElencoSemanticoSeguro(texto, key, doFetch, { medir: opts?.medir, prazoMs: opts?.timeoutMs ?? LEITOR_SEGURO_PRAZO_MS, orcamentoMs: opts?.orcamentoMs ?? Math.max(LEITOR_SEGURO_ORCAMENTO_MS, opts?.timeoutMs ?? 0), hedgeMs: opts?.hedgeMs ?? LEITOR_SEGURO_HEDGE_MS, respiroMs: opts?.respiroMs ?? LEITOR_SEGURO_RESPIRO_MS, rapidas: opts?.tentativas !== undefined ? Math.max(0, Math.min(3, opts.tentativas) - 1) : LEITOR_SEGURO_REPETICOES_RAPIDAS }) // KINEO-LEITOR-SEGURO-1411
   const max = Math.max(1, Math.min(3, opts?.tentativas ?? ELENCO_SEMANTICO_TENTATIVAS))
   let status: StatusElencoSemantico = 'falhou'
   let raw: string | null = null
@@ -468,7 +469,7 @@ export async function pedirElencoSemantico(texto: string, opts?: { timeoutMs?: n
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }),
+        body: JSON.stringify(pedidoDaLeitura2612('elenco', { model: ELENCO_SEMANTICO_MODELO, temperature: 0, max_tokens: 700, response_format: { type: 'json_object' }, messages: mensagensDoElencoSemantico(texto) }, opts?.medir)),
       })
       if (!res.ok) { status = 'falhou'; continue }
       const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
