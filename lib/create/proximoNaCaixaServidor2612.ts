@@ -15,7 +15,15 @@ import type { ProximoNaCaixa } from './proximoNaCaixa2612'
 
 const COLUNAS = 'id,title,topic,script,duration,thumbnail_url,video_url,enhanced_url,render_id,created_at'
 type Linha = { id: string; title: string | null; topic: string | null; script: string | null; duration: number | null; thumbnail_url: string | null; video_url: string | null; enhanced_url: string | null; render_id: string | null; created_at: string }
-const SERIE_MAX = 60, JANELA_DO_PEDIDO_MS = 6 * 3600_000
+const SERIE_MAX = 60, NOME_MIN = 12, JANELA_DO_PEDIDO_MS = 6 * 3600_000
+/** O nome da história em uma linha. Comprido: para na última pausa da frase; sem pausa, termina em reticências. Nunca no meio dela como se fosse o fim. */
+export function nomeCurto(nome: string, max = SERIE_MAX): string {
+  const t = nome.replace(/\s+/g, ' ').trim()
+  if (t.length <= max) return t
+  // Vírgula e dois-pontos só valem seguidos de espaço ("10,000" e "3:15" não são pausa). As da escrita chinesa e japonesa não levam espaço.
+  const pausas = [...t.slice(0, max + 1).matchAll(/[,;:](?=\s)|\s[–—-](?=\s)|[—，、；：]/gu)].filter(m => m.index >= NOME_MIN), ultima = pausas[pausas.length - 1]
+  return ultima ? t.slice(0, ultima.index).trimEnd() : cortarNaPalavra(t, max - 1) + '…'
+}
 const linguaDe = (t: string) => linguaPelaEscrita(t) ?? detectNarrationLanguage(t).language
 
 /** As fichas que a leitura do filme deixou guardadas junto do episódio. */
@@ -48,7 +56,7 @@ export async function proximoDaPessoa({ db, servico, chave, userId, agora = Date
   if (doFilme && doTexto && doFilme !== doTexto) return null
   const titulo = filme.title?.trim() || filme.topic?.split('\n')[0]?.trim() || ''
   if (!titulo) return null
-  const serie = cortarNaPalavra(nomeDaSerie(filme.title, filme.topic).replace(/["“”]/g, ''), SERIE_MAX)
+  const serie = nomeCurto(nomeDaSerie(filme.title, filme.topic).replace(/["“”]/g, ''))
   const naMoldura = numeroDoProximo(filme.topic), engine = recibo?.engine
   const segundos = Number(duracaoDoStudio(engine ?? 'seedance', recibo?.seconds ?? filme.duration))
   return {

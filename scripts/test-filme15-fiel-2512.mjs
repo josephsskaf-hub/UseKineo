@@ -27,7 +27,8 @@ await caso('automático, sem personagem: imagem inicial e movimento do mesmo tex
 })
 await caso('chave da abertura desligada: a imagem volta à descrição fraca (o defeito)', async () => {
   const r = await filme({ source: (f, t) => (f === 'lib/cinematic/cenaComFicha2512.ts' ? t.replace("ABERTURA_DO_MOVIMENTO_2512: ModoCenaComFicha2512 = 'public'", "ABERTURA_DO_MOVIMENTO_2512: ModoCenaComFicha2512 = 'off'") : t) })
-  assert.deepEqual([tem(imagens(r), 'sets a loaf into a basket'), tem(imagens(r), 'nobody around')], [false, true])
+  // a marca da descrição fraca é o pão: 'nobody around' sai da foto que mostra o padeiro (KINEO-ELENCO-DA-IDEIA-2612)
+  assert.deepEqual([tem(imagens(r), 'sets a loaf into a basket'), tem(imagens(r), 'A round loaf resting in a wicker basket on a stone doorstep')], [false, true])
 })
 await caso('plano aprovado pela pessoa: manda na imagem', async () => {
   const r = await filme({ corpo: { brollScenes: PLANO.map((brollPrompt, i) => ({ sceneNumber: i + 1, brollPrompt })) } }); assert.equal(r.status, 200)

@@ -242,7 +242,8 @@ export default function FilmeNoFluxo({ c, preco, reference }: { c: CaixaNaMoldur
   // TELA-ANTIGA-SAI-2412 — o episódio abre com o filme anterior na carta da frente.
   const episodio = Boolean(c.origem?.episodioDe || c.origem?.serieDe) && !c.proximo
   const continua = episodio || Boolean(c.proximo)
-  const primeira = continua && c.anterior ? { video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
+  // Com a sugestão aberta, a primeira carta é o último filme da pessoa, e ela diz isso. As de trás seguem sendo exemplos.
+  const primeira = continua && c.anterior ? { ...(c.proximo ? { legenda: t('From your last film.') } : {}), video: c.anterior.video, ...(c.anterior.poster ? { imagem: c.anterior.poster } : {}) } : pronta ? { imagem: capaDaIdeia(pronta), video: trechoDaIdeia(pronta) } : daCena && temTexto ? cenaNaCarta(cena) : reference && temTexto ? { imagem: reference.poster, video: reference.src } : undefined
 
   const campo = <textarea id="cx-ideia" ref={c.caixa} className="fa-texto" data-testid="caixa-nova-idea" data-tam={roteiro ? tamanhoDoTexto(c.texto) : undefined} data-proximo-texto={c.proximo?.intacto ? '' : undefined} rows={roteiro ? 1 : 3} dir="auto"
     value={c.texto} aria-label={t('Your idea')} placeholder={t(CAIXA_NOVA_PLACEHOLDER)}
