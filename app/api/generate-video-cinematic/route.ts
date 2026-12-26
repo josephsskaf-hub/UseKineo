@@ -9477,7 +9477,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       const fluxAntesP = sceneStills.slice() // KINEO-JUIZ-FICHA-2710 — o FLUX original de cada cena (a reserva se a folha for descartada)
       await Promise.all(cenasP.filter((c) => stillsP[c.indice]).map(async (c) => { // KINEO-META95-PERSONAGEM-2010
         const fichas = fichasDaCena(c) // KINEO-META95-PERSONAGEM-2010
-        const julgado = await criticarStill({ indice: c.indice, url: stillsP[c.indice] as string, mostra: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '', prompt: promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), seed: generationSeed, referencia: { url: folhasDaCena(c)[0], descricao: fichas.map((f) => f.canonica).join('; ') }, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' ? umSoNaCena2612(classicScenePrompts[c.indice], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */ }, { // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova parte do MESMO prompt do still (formato + sem painel); era: promptDoStillComFolha(classicScenePrompts[c.indice], fichas)
+        const julgado = await criticarStill({ indice: c.indice, url: stillsP[c.indice] as string, mostra: visuaisP[c.indice], fala: scenes[c.indice].voiceover ?? '', prompt: promptDoStillComFolhaAjuste(classicScenePrompts[c.indice], fichas, aspectRequested), seed: generationSeed, referencia: { url: folhasDaCena(c)[0], descricao: fichas.map((f) => f.canonica).join('; ') }, ...(typeof umSoNaCena2612 === 'function' && typeof objeto2512 !== 'undefined' && !(kling4TrialCandidate && !porta0212) /* o filme grátis não refaz por contagem a foto com personagem, US$ 0,15 cada */ ? umSoNaCena2612(classicScenePrompts[c.indice], objeto2512) : {}) /* KINEO-CONTA-O-OBJETO-2612 */ }, { // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova parte do MESMO prompt do still (formato + sem painel); era: promptDoStillComFolha(classicScenePrompts[c.indice], fichas)
           filme: criticoP, tetoCenaMs: PERSONAGEM_CRITICO_TETO_CENA_MS, janelaRegeracaoMs: PERSONAGEM_REGERACAO_JANELA_MS, minRegeracaoMs: PERSONAGEM_REGERACAO_MIN_MS, relatarMotivo: true, // KINEO-META95-PERSONAGEM-AJUSTE-2010 — CAUSA da refação que não saía (regeracao_ok=false): o crítico esperava a foto nova 9 s (janela do FLUX) e o edit leva 15-40 s → provider_timeout; era: filme: criticoP,
           gerarStill: async (promptNovo, _seed, pollWindowMs) => { const r = await gerarStillComFolha({ prompt: visualParaImagemOuReserva(promptNovo), imageUrls: folhasDaCena(c), aspect: aspectRequested, userId: user.id, engine: `personagem:${personagemMotor}`, pollWindowMs, fichas }); return { url: r.url, motivo: r.motivo } }, // KINEO-META95-PERSONAGEM-AJUSTE-2010 — a foto nova também sai do edit com a folha, com formato e moderação conferidos, e o MOTIVO vai ao relato; era: (await gerarStillDaEstrela({ … })).url
         }) // KINEO-META95-PERSONAGEM-2010
@@ -10173,6 +10173,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     let kling4TentadoAssinante0712 = envio0212.fase === 'kling4'
     let falhaParcialOmniAssinante0712 = false
     const motivoAntesBloqueio0712 = kling4Trial && !kling4Trial.job ? kling4Trial.reason ?? null : null
+    // KINEO-FOTOS-DAS-CENAS-2512 — os dois envios em blocos perguntam no mesmo lugar. Desenho fica fora, como na ficha do objeto: nenhum filme de prova foi desenho
+    const fotosDasCenas2612 = typeof fotosDasCenasLigadas2512 === 'function' && !desenhoInfantil.ativo && fotosDasCenasLigadas2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), (body as { fotos_2512?: unknown }).fotos_2512)
     const ehStandardAssinante0712 = !wantsKling && !wantsVeo && !wantsSora && costQuality === 'cinematic_ai'
     const planoFalaLonga0712 = porta0212 && kling4Trial && !kling4Trial.job
       ? planoFalaLongaAssinante0712({
@@ -10199,6 +10201,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           guias0812: guiasOmniMultiBloco1112, // KINEO-LONGO-JA-1112 G7 — este despacho não passava o campo
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string) => planoNoMotor2612({ prompt: p }).prompt }), // KINEO-FICHA-FIEL-2612
+          ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512 — a fala longa do assinante de 15 s vai em blocos por aqui
+          ...(typeof fotosDasCenas2612 !== 'undefined' && fotosDasCenas2612 && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
           ehStandard: ehStandardAssinante0712,
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
@@ -10214,11 +10218,11 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
               return typeof semFamosoNoTextoDoMotor2511 === 'function' ? semFamosoNoTextoDoMotor2511(p, { contexto: p }) : p
             },
           }),
-          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, model),
+          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 30_000 /* KINEO-ENVIO-INCERTO-2612: esperar o recibo antes de dar o envio por incerto */, onPost: () => { ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, model),
         })
         if (despachoFalaLongaAssinante0712?.ok) {
           kling4Trial = null // entregue em Gemini Omni Multi-Bloco
-        } else if (despachoFalaLongaAssinante0712 && despachoFalaLongaAssinante0712.idsAceitos.length > 0) {
+        } else if (despachoFalaLongaAssinante0712 && (despachoFalaLongaAssinante0712.idsAceitos.length > 0 || despachoFalaLongaAssinante0712.incerto === true /* KINEO-ENVIO-INCERTO-2612: sem recibo e sem recusa = pode ter sido aceito */)) {
           falhaParcialOmniAssinante0712 = true // falha parcial: estorna 100%, nunca mistura Omni + Kling 4 ou H3
           kling4Trial = null
         }
@@ -10252,7 +10256,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
     const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = despachoFalaLongaAssinante0712?.ok
       ? despachoFalaLongaAssinante0712
-      : (despachoFalaLongaAssinante0712 && !despachoFalaLongaAssinante0712.ok && despachoFalaLongaAssinante0712.idsAceitos.length > 0)
+      : (despachoFalaLongaAssinante0712 && !despachoFalaLongaAssinante0712.ok && (despachoFalaLongaAssinante0712.idsAceitos.length > 0 || despachoFalaLongaAssinante0712.incerto === true /* KINEO-ENVIO-INCERTO-2612: sem recibo e sem recusa = pode ter sido aceito */))
         ? despachoFalaLongaAssinante0712
         : !kling4Trial?.job && viaMultiBloco0612.ativa
       ? await despacharOmniMultiBloco0612({
@@ -10268,7 +10272,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           revisarBlocos1112, // KINEO-JUIZ-MULTIBLOCO-1112
           ...(typeof planoNoMotor2612 === 'function' && { conferirPlanos: (p: string) => planoNoMotor2612({ prompt: p }).prompt }), // KINEO-FICHA-FIEL-2612
           ...(typeof objeto2512 !== 'undefined' && objeto2512 && { objetoDaHistoria: objeto2512 }), // KINEO-OBJETO-DA-HISTORIA-2512
-          ...(typeof fotosDasCenasLigadas2512 === 'function' && fotosDasCenasLigadas2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), (body as { fotos_2512?: unknown }).fotos_2512) && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
+          ...(typeof fotosDasCenas2612 !== 'undefined' && fotosDasCenas2612 && { fotosDasCenas: true }), // KINEO-FOTOS-DAS-CENAS-2512
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,
@@ -10302,7 +10306,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
                   },
                 }),
               ),
-          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, model),
+          submit: (entrada, model) => submitGeminiTrialVideo(entrada as unknown as EntradaGeminiSimples, { apiKey: process.env.FAL_KEY ?? '', prazoDoReciboMs: 30_000 /* KINEO-ENVIO-INCERTO-2612: esperar o recibo antes de dar o envio por incerto */, onPost: () => { ctxDespacho().totalPosts++ }, ...(typeof anotarRecusa2512 === 'function' ? { onRecusa: anotarRecusa2512 } : {}) }, model),
         })
       : null // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612 · KINEO-OMNI-PAGANTE-35S-0612
     const desfechoMultiBloco0612 = resolverDesfechoDespachoMultiBloco0612({ via: viaMultiBloco0612, despacho: despachoMultiBloco0612 }) // KINEO-OMNI-PAGANTE-35S-0612
@@ -10315,7 +10319,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       estrelaAtiva,
       temJobKling4OuGemini: Boolean(kling4Trial?.job),
       temOmniMultiBlocoAceito: Boolean(despachoMultiBloco0612?.ok),
-      falhaParcialOmni: falhaParcialOmniAssinante0712 || (despachoMultiBloco0612 !== null && !despachoMultiBloco0612.ok && despachoMultiBloco0612.idsAceitos.length > 0),
+      falhaParcialOmni: falhaParcialOmniAssinante0712 || (despachoMultiBloco0612 !== null && !despachoMultiBloco0612.ok && (despachoMultiBloco0612.idsAceitos.length > 0 || despachoMultiBloco0612.incerto === true)),
       geminiTentado: geminiTentadoAssinante0712 || despachoMultiBloco0612 !== null,
       kling4Tentado: kling4TentadoAssinante0712,
       tetoKling4Estourou: teto0212.estourou,
@@ -10392,7 +10396,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       c.planned = despachoMultiBloco0612.ids.length
       c.outcomes = despachoMultiBloco0612.models.map((m, idx) => acceptedScene(idx, m))
       c.attempts = despachoMultiBloco0612.models.map((m) => [{ model: m, status: 200, ambiguous: false, accepted: true }])
-    } else if (despachoMultiBloco0612 && !despachoMultiBloco0612.ok && despachoMultiBloco0612.idsAceitos.length > 0) {
+    } else if (despachoMultiBloco0612 && !despachoMultiBloco0612.ok && (despachoMultiBloco0612.idsAceitos.length > 0 || despachoMultiBloco0612.incerto === true)) {
       providerSubmissionMayExist = true
     }
     if (kling4Trial?.job) {

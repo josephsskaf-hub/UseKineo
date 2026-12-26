@@ -113,6 +113,8 @@ export type DespachoOmniMultiBlocoResultado0612 =
       posts: number
       idsAceitos: string[]
       blocosFalhos: number[]
+      /** KINEO-ENVIO-INCERTO-2612 — algum bloco ficou sem recibo e sem recusa: o motor pode ter recebido. Quem chama não reenvia e não troca de motor. */
+      incerto?: true
     }
 
 function erroHttp4xx(err: unknown): number | null {
@@ -121,6 +123,9 @@ function erroHttp4xx(err: unknown): number | null {
   if (typeof h === 'number' && h >= 400 && h < 500 && h !== 408) return h
   return null
 }
+
+/** KINEO-ENVIO-INCERTO-2612 — sem recusa explícita (4xx) e com o POST feito, o motor pode ter recebido o bloco. O que parou antes do POST é certeza de que não. */
+const semRecusa2612 = (err: unknown): boolean => erroHttp4xx(err) === null && !/^gemini_(?:indisponivel|modelo_fora_da_lista)$/.test(String((err as { message?: unknown } | null)?.message ?? ''))
 
 type PlannedBlock = PlanoOmniMultiBloco0612['blocos'][number]
 
@@ -487,6 +492,7 @@ export async function despacharOmniMultiBloco0612(args: {
     plano.blocos.map(async (bloco, index) => {
       const primeiraCena = cenasDoPlano1112[bloco.cenasIndices[0]]
       const stillFallback = typeof primeiraCena?.stillUrl === 'string' ? primeiraCena.stillUrl : null
+      const deHoje2512 = () => entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd)
       try {
         posts++
         args.onPost?.()
@@ -496,11 +502,27 @@ export async function despacharOmniMultiBloco0612(args: {
           return { ok: true as const, bloco, job, inputUsado: entradaEm1080_2412(receipt, model, hd) }
         }
         const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt /* KINEO-FICHA-FIEL-2612: a conferência lê o plano com a ação já restaurada, o mesmo que vai */, auditLines?.[index], bloco.duration)
-        const enviado = comFotos2512(entradaEm1080_2412(comBlocos2512(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco)), bloco.model, hd), bloco)
+        const enviado = comFotos2512(deHoje2512(), bloco)
         const job = await args.submit(enviado, bloco.model)
         return { ok: true as const, bloco, audit, job, inputUsado: enviado }
       } catch (err) {
-        const http4xx = erroHttp4xx(err)
+        let http4xx = erroHttp4xx(err)
+        // KINEO-FOTOS-DAS-CENAS-2512 — recusado com as fotos das cenas: o mesmo bloco vai de novo sem elas, com o rosto de sempre. Só a recusa do conteúdo (400 e 422); saldo, chave e limite seguem como antes
+        if (!pair && args.fotosDasCenas === true && (http4xx === 400 || http4xx === 422)) {
+          const semFotos = deHoje2512()
+          if (comFotos2512(semFotos, bloco) !== semFotos) {
+            try {
+              posts++
+              args.onPost?.()
+              const audit = inspectFinalShots(naCamera2612(bloco.input as unknown as Record<string, unknown>, bloco).prompt, auditLines?.[index], bloco.duration)
+              const job = await args.submit(semFotos, bloco.model)
+              return { ok: true as const, bloco, audit, job, inputUsado: semFotos }
+            } catch (err1) {
+              err = err1
+              http4xx = erroHttp4xx(err1)
+            }
+          }
+        }
         const temRef = !pair && Array.isArray((bloco.input as { image_urls?: unknown }).image_urls)
         if (http4xx !== null && temRef && !directed) {
           // KINEO-PROTAGONISTA-VOLTA-1112 (c) [kineo 3d 17:08: o 3º bloco caiu na scene-3 e o despacho sem troca usava a scene-4] — bloco que o still
@@ -519,10 +541,10 @@ export async function despacharOmniMultiBloco0612(args: {
             const jobAlt = await args.submit(enviado, alt.model)
             return { ok: true as const, bloco, audit, job: jobAlt, inputUsado: enviado }
           } catch (err2) {
-            return { ok: false as const, indice: bloco.indice, erro: String(err2 instanceof Error ? err2.message : err2) }
+            return { ok: false as const, indice: bloco.indice, erro: String(err2 instanceof Error ? err2.message : err2), incerto: semRecusa2612(err2) }
           }
         }
-        return { ok: false as const, indice: bloco.indice, erro: String(err instanceof Error ? err.message : err) }
+        return { ok: false as const, indice: bloco.indice, erro: String(err instanceof Error ? err.message : err), incerto: semRecusa2612(err) }
       }
     }),
   )
@@ -533,7 +555,8 @@ export async function despacharOmniMultiBloco0612(args: {
     return {
       ok: false,
       versao: OMNI_MULTIBLOCO_DESPACHO_VERSAO,
-      motivo: `omni_multibloco_bloco_falhou:${falhos.map((f) => f.indice).join(',')}`,
+      motivo: `${falhos.some((f) => f.incerto) ? 'omni_multibloco_envio_incerto' : 'omni_multibloco_bloco_falhou'}:${falhos.map((f) => f.indice).join(',')}`,
+      ...(falhos.some((f) => f.incerto) ? { incerto: true as const } : {}), // KINEO-ENVIO-INCERTO-2612
       posts,
       idsAceitos,
       blocosFalhos: falhos.map((f) => f.indice),
