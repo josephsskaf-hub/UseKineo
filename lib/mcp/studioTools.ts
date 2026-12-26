@@ -140,7 +140,8 @@ export async function studioAccount(ctx: StudioCtx, pausedEngines: readonly stri
     engines,
     plans_url: `${ctx.publicOrigin}/pricing?utm_source=claude_studio_connector`,
     library_url: `${ctx.publicOrigin}/library`,
-    note: `Credits are per film: the engine and the length decide the price. A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film costs ${estimateCredits('seedance', 15, regra)} credits.`, // KINEO-ROTULO-PORTA-15S-0212 — com a porta 'public', a ordem real dos motores; senão, o rótulo de sempre // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a frase é a da conta de quem pergunta.
+    note: `${regra === 'segundo' ? 'A Standard film costs one credit per second; every other engine has a set price for each length.' : 'Credits are per film: the engine and the length decide the price.'} A 15-second ${studioEngineLabelDoPedido({ engine: 'seedance', seconds: 15, aspect: '9:16', format: 'film' })} film costs ${estimateCredits('seedance', 15, regra)} credits.`, // KINEO-ROTULO-PORTA-15S-0212 — com a porta 'public', a ordem real dos motores; senão, o rótulo de sempre // KINEO-ROTULO-CONECTOR-H3-1411 — era: Seedance 1.5 (o motor real é o do rótulo)
   }
   return { ok: true, data, summary: `Plan ${data.plan} · ${credits} credits` }
 }

@@ -110,6 +110,7 @@ export async function POST(req: NextRequest) {
     const generationsUsed = profile?.generations_used ?? 0
 
     // ── 5. Check free tier limit ─────────────────────────────────────────────
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — só quem não assina chega a esta recusa (isPro), e quem não assina compra pela conta de quem chega agora: a de TIER_CREDITS da vitrine.
     if (!isTopicMode && !isPro && generationsUsed >= FREE_LIMIT) {
       return NextResponse.json(
         {

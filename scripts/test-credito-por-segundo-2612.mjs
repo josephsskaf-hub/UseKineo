@@ -13,7 +13,7 @@ import { bancoDoCredito, cenasDoPedido } from './test-support/pedido-credito-261
 import { ENV_FALSO, bancoFalso } from './test-support/rota-do-filme-2412.mjs'
 import { telasDoCredito } from './test-support/telas-credito-2612.mjs'
 import { cenasDosTrilhos } from './test-support/trilhos-credito-2612.mjs'
-import { convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
+import { compraEmOutraRegra, convertido, rpcDaRegra, trocaDeRegra } from './test-support/regra-no-banco-2612.mjs'
 import { CONFERIR, DESFAZER, EU, MIGRACAO, OUTRA, bancoDoCredito as baseDoCredito, numaTransacao, precos } from './test-support/credito-banco-2612.mjs'
 import ts from 'typescript'
 
@@ -160,16 +160,25 @@ const U = pessoa().id, CHAVES = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVIC
 // ── 3a. ler a regra: só a coluna vazia de uma conta lida é a conta de hoje ───────────────────────────────────────────────────────
 const CONTA = 'lib/credits/regraDaConta2701.ts', LIDO = 'lib/payments/sobreOLido.ts'
 /** Quem cobra, concede ou reserva: para e tenta de novo sem conseguir ler. E quem só mostra: a regra de quem chega. */
-const QUEM_COBRA = ['app/api/generate-video-cinematic/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/first-film-redo/route.ts', 'app/api/cron/apple-annual-refill/route.ts', 'lib/payments/grant.ts', 'lib/payments/paypal.ts', 'lib/paypal.ts', 'lib/payments/apple/server.ts', 'lib/filmComplete/server.ts', 'lib/reverseTrial.ts', 'lib/freeWeeklyFilmGrant.ts', 'lib/kidsVenda/cron.ts', 'lib/serieAuto/cron.ts', 'lib/mcp/studioTools.ts']
+const QUEM_COBRA = ['app/api/generate-video-cinematic/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/stripe/change-plan/route.ts', 'app/api/cron/annual-credit-refill/route.ts', 'app/api/dodo/checkout/route.ts', 'app/api/paypal/checkout/route.ts', 'lib/billing/annualSwitchCore.ts', 'lib/billing/starterRescueServer.ts', 'lib/billing/trocaBusiness.ts', 'app/api/first-film-redo/route.ts', 'app/api/cron/apple-annual-refill/route.ts', 'lib/payments/grant.ts', 'lib/payments/paypal.ts', 'lib/paypal.ts', 'lib/payments/apple/server.ts', 'lib/filmComplete/server.ts', 'lib/reverseTrial.ts', 'lib/freeWeeklyFilmGrant.ts', 'lib/kidsVenda/cron.ts', 'lib/serieAuto/cron.ts', 'lib/mcp/studioTools.ts']
 const QUEM_MOSTRA = ['app/(dashboard)/studio/create/page.tsx', 'app/api/generate-video-fast/route.ts', 'app/api/gpt/handoff/go/route.ts', 'app/api/mcp/studio/route.ts', 'app/api/next-action/route.ts', 'app/api/season/route.ts', 'lib/billing/loadCreditBalanceNotice.ts', 'lib/library/libraryEpisode2Server.ts']
 parte('leitura', async ({ load, fonte }) => {
   const responde = (r) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { if (r instanceof Error) throw r; return r } }) }) }) }), linha = (credit_rule) => ({ data: { credit_rule, plan: 'free', is_pro: false }, error: null })
   const relogio = (quando) => class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }
-  const { regraDaConta, contaNaCompra, porContaNaRegra, cotaPelaConta, regraDaCompraNova } = load()(CONTA)
+  const { regraDaConta, contaNaCompra, porContaNaRegra, regraNoCaixaDaConta } = load()(CONTA), DEPOIS = VIRADA + 90 * 86_400_000
   for (const [r, regra] of [[linha(null), 'filme'], [linha('filme'), 'filme'], [linha('segundo'), 'segundo']]) { assert.equal(await regraDaConta(responde(r), U), regra); assert.deepEqual({ ...await contaNaCompra(responde(r), U) }, { regra, assina: false }) }
   const naoLeu = [{ data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }, { data: null, error: { code: '57014' } }, { data: linha('segundo').data, error: { code: 'x' } }, { data: {}, error: null }, linha('outra'), linha(''), linha(true), new Error('fora do ar')]
-  for (const r of naoLeu) { const b = responde(r), nome = JSON.stringify(r); assert.equal(await regraDaConta(b, U), null, nome); assert.equal(await contaNaCompra(b, U), null, nome); await assert.rejects(cotaPelaConta(b, U, 'starter', 40), /credit_rule_unavailable/); await assert.rejects(regraDaCompraNova(b, U, 'segundo'), /credit_rule_unavailable/); await assert.rejects(porContaNaRegra(b, U, 'filme', {}), /credit_rule_unavailable/, nome) }
-  const semConta = responde({ data: null, error: null }); assert.equal(await regraDaConta(semConta, U), null, 'conta que não existe'); assert.equal(await contaNaCompra(semConta, U), 'ausente'); await assert.rejects(cotaPelaConta(semConta, U, 'starter', 40), /credit_rule_unavailable/); await assert.rejects(regraDaCompraNova(semConta, U, 'segundo'), /credit_rule_unavailable/)
+  for (const r of naoLeu) { const b = responde(r), nome = JSON.stringify(r); assert.equal(await regraDaConta(b, U), null, nome); assert.equal(await contaNaCompra(b, U), null, nome); for (const compra of ['filme', 'segundo']) await assert.rejects(porContaNaRegra(b, U, compra, {}), /credit_rule_unavailable/, nome); for (const marca of ['segundo', null]) assert.equal(await regraNoCaixaDaConta(b, U, DEPOIS, marca), 'sem_ler', nome); assert.equal(await regraNoCaixaDaConta(b, U, VIRADA - 1, null), 'filme', 'antes da virada a conta nem é lida') }
+  const semConta = responde({ data: null, error: null }); assert.equal(await regraDaConta(semConta, U), null, 'conta que não existe'); assert.equal(await contaNaCompra(semConta, U), 'ausente'); await assert.rejects(porContaNaRegra(semConta, U, 'segundo', {}), /credit_rule_unavailable/); assert.equal(await regraNoCaixaDaConta(semConta, U, DEPOIS, 'segundo'), 'segundo')
+  // o caixa da Dodo e do PayPal: quem já assina, pela conta; quem chega, pela marca da página; a aba de antes, por filme
+  const assina = (credit_rule, is_pro) => responde({ data: { credit_rule, is_pro }, error: null }); for (const [conta, marca, vale] of [[assina(null, true), 'segundo', 'filme'], [assina(null, true), null, 'filme'], [assina('segundo', true), 'outra', 'segundo'], [assina(null, false), 'segundo', 'segundo'], [assina(null, false), 'filme', null], [assina('segundo', false), null, null]]) assert.equal(await regraNoCaixaDaConta(conta, U, DEPOIS, marca), vale)
+  assert.equal(await regraNoCaixaDaConta(assina('segundo', true), U, VIRADA + 3_600_000, 'filme'), 'filme')
+  // a conta só anda para a frente: compra por filme, ou conta que já está em 'segundo', só lê
+  const naoChama = (b) => ({ ...b, rpc: async () => { throw new Error('chamou o banco') } }); assert.equal(await porContaNaRegra(naoChama(assina('segundo')), U, 'filme', {}), 'segundo'); assert.equal(await porContaNaRegra(naoChama(assina('segundo')), U, 'segundo', {}), 'segundo'); assert.equal(await porContaNaRegra(naoChama(assina(null)), U, 'filme', {}), 'filme')
+  for (const [r, certo] of [[{ data: { rule: 'segundo' }, error: null }, true], [{ data: { rule: 'filme' }, error: null }, false], [{ data: null, error: null }, false], [{ data: { rule: 'segundo' }, error: { code: 'x' } }, false]]) { const p = porContaNaRegra({ ...assina(null), rpc: async () => r }, U, 'segundo', {}); if (certo) assert.equal(await p, 'segundo'); else await assert.rejects(p, /credit_rule_unavailable/) }
+  // vendida por filme numa conta por segundo entra convertida; em qualquer outro par, como foi vendida
+  const { creditosNaRegra, cotaNaConta } = load()(REGRA); assert.deepEqual([40, 150, 320, 470, 500, 0].map((c) => creditosNaRegra(c, 'filme', 'segundo')), [69, 258, 549, 806, 858, 0]); for (const [da, na] of [['filme', 'filme'], ['segundo', 'segundo'], ['segundo', 'filme']]) assert.equal(creditosNaRegra(40, da, na), 40)
+  assert.deepEqual([cotaNaConta('starter', {}, 40, 'segundo'), cotaNaConta('starter', { credit_rule: 'segundo' }, 40, 'segundo'), cotaNaConta('starter', null, 40, 'filme'), cotaNaConta('pro', {}, 470, 'segundo')], [69, 60, 40, 806])
   // a tela, sem ler, mostra a regra de quem chega
   for (const [quando, regra] of [[VIRADA - 1, 'filme'], [VIRADA, 'segundo']]) { const { regraParaMostrar } = load({ globals: { Date: relogio(quando) } })(CONTA); assert.equal(await regraParaMostrar(responde(naoLeu[0]), U), regra); assert.equal(await regraParaMostrar(responde(linha('filme')), U), 'filme'); assert.equal(await regraParaMostrar(responde(linha('segundo')), U), 'segundo') }
   // já assina: a mesma régua na tela e na compra
@@ -178,10 +187,10 @@ parte('leitura', async ({ load, fonte }) => {
   // nenhum lugar que cobra ou concede troca "não li" por uma regra, e quem só mostra usa a leitura de mostrar
   const todos = [...execFileSync('git', ['ls-files', 'app', 'lib', 'components'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((a) => /\.tsx?$/.test(a) && a !== CONTA)]
   const usa = (re) => todos.filter((a) => re.test(ler(a))).sort()
-  assert.deepEqual(usa(/\b(?:regraDaConta|cotaPelaConta|cotaDaCompraNova|regraDaCompraNova|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|paypalQuotaFor)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
-  // o registro da troca nasce só no banco: a porta pública de eventos recusa os dois nomes
-  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted']) assert.ok(soServidor.includes(`'${nome}'`), nome)
-  for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|cotaPelaConta|contaNaCompra|regraDoFilmeNovo)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
+  assert.deepEqual(usa(/\b(?:regraDaConta|regraGravada|contaNaCompra|porContaNaRegra|regraDoFilmeNovo|regraNoCaixaDaConta|paypalQuotaFor|cotaDaRenovacaoApple)\(/), [...QUEM_COBRA].sort(), 'lugar novo que lê a regra: diga aqui se ele cobra ou só mostra'); assert.deepEqual(usa(/\bregraParaMostrar\(/), [...QUEM_MOSTRA].sort())
+  // o registro da troca nasce só no banco: a porta pública de eventos recusa os nomes que o servidor lê
+  const soServidor = /const SERVER_ONLY_EVENTS = new Set\(\[([\s\S]*?)\n\]\)/.exec(fonte('app/api/events/route.ts'))?.[1] ?? ''; for (const nome of ['credit_rule_changed', 'credit_rule_refund_converted', 'trial_credits_granted', 'two_active_subscriptions', 'second_subscription_ended']) assert.ok(soServidor.includes(`'${nome}'`), nome)
+  for (const a of [...QUEM_COBRA, ...QUEM_MOSTRA]) assert.ok(!/(?:regraDaConta|regraGravada|contaNaCompra|regraDoFilmeNovo|regraNoCaixaDaConta)\([^\n]*\)\)?\s*(?:\?\?|\|\|)/.test(fonte(a)), a + ': leitura que falhou virou uma regra')
 }, [
   ['coluna que falta vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error?.code === '42703' ? 'filme' : error || !data ? null : regraGravada(data.credit_rule)"],
   ['conta que não existe vira a conta de hoje', CONTA, "return error || !data ? null : regraGravada(data.credit_rule)", "return error ? null : regraGravada(data?.credit_rule ?? null)"],
@@ -192,127 +201,178 @@ parte('leitura', async ({ load, fonte }) => {
   ['o filme volta a escolher uma regra no escuro', 'lib/filmComplete/server.ts', '  return regraDaConta(conta, userId)\n', "  return (await regraDaConta(conta, userId)) ?? 'filme'\n"],
   ['o navegador pode criar o registro da troca', 'app/api/events/route.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO"],
   ['quem já assina muda de regra comprando de novo', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta'],
+  ['a compra por filme leva a conta de volta', CONTA, "if (atual === 'segundo' || daCompra === 'filme') return atual", 'if (atual === daCompra) return atual'],
+  ['a compra segue sem o banco confirmar a troca', CONTA, "if (error || data?.rule !== 'segundo') throw", 'if (error) throw'],
+  ['o caixa não olha quem já assina', CONTA, "return conta !== 'ausente' && conta.assina ? conta.regra : daPagina", 'return daPagina'],
+  ['o caixa abre sem ler a conta', CONTA, "  if (!conta) return 'sem_ler'\n", '  if (!conta) return daPagina\n'],
+  ['a cota por filme entra sem conversão', REGRA, "return da === 'filme' && na === 'segundo' && creditos > 0 ? Math.ceil((creditos * 60) / 35) : creditos", 'return creditos'],
 ])
 
 // ── 3b. comprar e renovar por PayPal, Dodo e Apple: scripts/test-support/trilhos-credito-2612.mjs ─────────────────────────────────
-const DODO = 'lib/payments/grant.ts', DODO_CAT = 'lib/dodoCatalog.ts', DODO_CAIXA = 'app/api/dodo/checkout/route.ts', DODO_AVISO = 'app/api/dodo/webhook/route.ts', PAYPAL = 'lib/paypal.ts', PAYPAL_CAIXA = 'app/api/paypal/checkout/route.ts', PAYPAL_VENDA = 'lib/payments/paypal.ts', PAGAMENTO = 'lib/payments/alternative.ts', APPLE = 'lib/payments/apple/apply.ts', APPLE_SRV = 'lib/payments/apple/server.ts', APPLE_ANO = 'app/api/cron/apple-annual-refill/route.ts'
+const DODO = 'lib/payments/grant.ts', DODO_CAT = 'lib/dodoCatalog.ts', DODO_CAIXA = 'app/api/dodo/checkout/route.ts', DODO_AVISO = 'app/api/dodo/webhook/route.ts', PAYPAL = 'lib/paypal.ts', PAYPAL_CAIXA = 'app/api/paypal/checkout/route.ts', PAYPAL_VENDA = 'lib/payments/paypal.ts', PAGAMENTO = 'lib/payments/alternative.ts', APPLE = 'lib/payments/apple/apply.ts', APPLE_SRV = 'lib/payments/apple/server.ts', APPLE_ANO = 'app/api/cron/apple-annual-refill/route.ts', DODO_SELO = 'lib/payments/dodoRegra2612.ts'
 const APPLE_LIB = { '@apple/app-store-server-library': { Environment: {}, SignedDataVerifier: class {}, VerificationException: class extends Error {}, VerificationStatus: {} } }
 parte('trilhos', async (m, cena) => {
   for (const [nome, f] of Object.entries(cenasDosTrilhos)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } }
   if (cena && cena !== 'anoDaApple') return
-  // a recarga mensal do anual da Apple segue a regra da conta; sem ler, fica para a próxima rodada
-  for (const [marca, cota, opcoes] of [[{ credit_rule: 'segundo' }, 60], [{}, 40], [{}, null, { semColuna: true }]]) {
+  // a recarga mensal do anual da Apple: a cota da regra com que a assinatura foi vendida, na unidade da conta; sem ler, fica para a próxima rodada
+  for (const [marca, cota, opcoes, vendida] of [[{ credit_rule: 'segundo' }, 60], [{ credit_rule: 'segundo' }, 69, {}, 'filme'], [{}, 40], [{}, null, { semColuna: true }]]) {
     const inicio = new Date(Date.now() - 40 * 86_400_000).toISOString(), fim = new Date(Date.now() + 300 * 86_400_000).toISOString(), pedidos = []
-    const db = Object.assign(banco({ profiles: [pessoa(marca)], apple_subscriptions: [{ environment: 'Production', original_transaction_id: 'o', product_id: 'com.usekineo.app.starter.yearly', yearly: true, status: 'active', period_started_at: inicio, expires_at: fim, grace_until: null, last_transaction_id: 't', user_id: U }] }, opcoes), { rpc: async (nome, a) => { pedidos.push([nome, a.p_credits]); return { data: { state: 'granted' }, error: null } } })
+    const db = Object.assign(banco({ profiles: [pessoa(marca)], apple_subscriptions: [{ environment: 'Production', original_transaction_id: 'o', product_id: 'com.usekineo.app.starter.yearly', yearly: true, status: 'active', period_started_at: inicio, expires_at: fim, grace_until: null, last_transaction_id: 't', user_id: U, credit_rule: vendida ?? null }] }, opcoes), { rpc: async (nome, a) => { pedidos.push([nome, a.p_credits]); return { data: { state: 'granted' }, error: null } } })
     const rota = m.load({ mocks: { ...APPLE_LIB, 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db } }, env: { ...CHAVES, KINEO_APPLE_PURCHASE: 'enabled' } })(APPLE_ANO)
     const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
     assert.equal(r.status, cota ? 200 : r.status); assert.equal(JSON.stringify(pedidos), JSON.stringify(cota ? [['apple_refill_month', cota]] : []), 'recarga do anual da Apple'); if (!cota) assert.match(JSON.stringify(r.body), /credit_rule_unavailable/)
   }
 }, [
-  ['o caixa da Dodo abre sem a regra', DODO_CAIXA, '...(tier ? carimboDaRegra(regraDoCredito) : {}),', '', 'chega'],
+  ['o caixa da Dodo abre sem a regra', DODO_CAIXA, '...(tier ? regraNoMetadataDodo(user.id, sku, regraDoCredito) : {}),', '', 'porEscrito'],
+  ['o caixa da Dodo não escreve a regra de hoje', DODO_CAIXA, '...(tier ? regraNoMetadataDodo(user.id, sku, regraDoCredito) : {}),', "...(tier && regraDoCredito === 'segundo' ? regraNoMetadataDodo(user.id, sku, regraDoCredito) : {}),", 'trocaDeVersao'],
+  ['o começo da compra não diz a regra', DODO_CAIXA, '        ...(tier ? { credit_rule: regraDoCredito } : {}), // KINEO', '        // KINEO', 'porEscrito'],
+  ['a Dodo não olha quem já assina', DODO_CAIXA, "await regraNoCaixaDaConta(supabase, user.id, Date.now(), req.nextUrl.searchParams.get('cr'))", "regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr'))", 'assinante'],
+  ['o PayPal não olha quem já assina', PAYPAL_CAIXA, "await regraNoCaixaDaConta(supabase, user.id, Date.now(), req.nextUrl.searchParams.get('cr'))", "regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr'))", 'assinante'],
+  ['o selo da Dodo não confere', DODO_SELO, 'if (segredo && veio.length === certo.length && timingSafeEqual(veio, certo) && noPrazo)', 'if (noPrazo)', 'seloDaDodo'],
+  ['o selo da Dodo vale para sempre', DODO_SELO, ' && timingSafeEqual(veio, certo) && noPrazo)', ' && timingSafeEqual(veio, certo))', 'seloDaDodo'],
+  ['o selo da Dodo não prende a conta', DODO_SELO, '${conta}:${sku}:${regra}:${abertaEm}', '${sku}:${regra}:${abertaEm}', 'seloDaDodo'],
+  ['o selo da Dodo não prende a regra', DODO_SELO, '${conta}:${sku}:${regra}:${abertaEm}', '${conta}:${sku}:${abertaEm}', 'seloDaDodo'],
+  ['sem segredo no servidor qualquer selo vale', DODO_SELO, 'if (segredo && veio', 'if (veio', 'seloDaDodo'],
   ['o painel do admin não explica o saldo convertido', 'lib/admin/ledgerGrants.ts', "  'credit_rule_changed', 'credit_rule_refund_converted', // KINEO", "  'credit_rule_refund_converted', // KINEO", 'chega'],
-  ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'semCarimbo'],
-  ['a compra pela Dodo segue a conta', DODO_AVISO, ", aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })", ' })', 'chega'],
+  ['o caixa da Dodo anuncia a cota de hoje', DODO_CAIXA, 'dodoSkuCredits(sku, regraDoCredito)', 'dodoSkuCredits(sku)', 'porEscrito'],
+  ['o aviso da Dodo só olha a data', DODO_AVISO, "regraDaAssinaturaDodo((campo) => dodoMetadataString(data, campo), str(data, 'created_at'))", "regraDaAssinaturaDodo(() => null, str(data, 'created_at'))", 'trocaDeVersao'],
   ['o carimbo da Dodo vale também antes da virada', DODO_CAT, '  if (criada < VIRADA_DO_CREDITO_2701_MS) return \'filme\'\n', '', 'carimboDaDodo'],
   ['sem carimbo, a Dodo vende sempre na conta de hoje', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", "'filme'", 'carimboDaDodo'],
-  ['o caixa da Dodo aberto antes da virada vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'naTela'],
-  ['a Dodo esquece a aba de antes da virada', DODO_CAT, ' + ABA_ANTIGA_VALE_MS + DIA_MS', ' + DIA_MS', 'prova'],
-  ['o caixa da Dodo abre sem a prova', DODO_CAIXA, '  if (!regraDoCredito) {', '  if (false as boolean) {', 'prova'],
-  ['o caixa do PayPal abre sem a prova', PAYPAL_CAIXA, '  if (!regraDoCredito) return redirectError(CREDITOS_DE_HOJE_PRIMEIRO)\n', '', 'prova'],
+  ['a página da Dodo aberta por uma versão de antes vende na regra nova', DODO_CAT, "criada < VIRADA_DO_CREDITO_2701_MS + ABA_ANTIGA_VALE_MS + DIA_MS ? 'filme' : regraDeQuemChega(criada)", 'regraDeQuemChega(criada)', 'carimboDaDodo'],
+  ['a Dodo esquece a aba de antes da virada', DODO_CAT, ' + ABA_ANTIGA_VALE_MS + DIA_MS', ' + DIA_MS', 'carimboDaDodo'],
+  ['o caixa da Dodo abre sem a prova', DODO_CAIXA, "  if (!regraDoCredito || regraDoCredito === 'sem_ler') {", "  if (regraDoCredito === 'sem_ler') {", 'prova'],
+  ['o caixa da Dodo abre sem ler a conta', DODO_CAIXA, "  if (!regraDoCredito || regraDoCredito === 'sem_ler') {", '  if (!regraDoCredito) {', 'assinante'],
+  ['o caixa do PayPal abre sem a prova', PAYPAL_CAIXA, "  if (!regraDoCredito || regraDoCredito === 'sem_ler') return", "  if (regraDoCredito === 'sem_ler') return", 'prova'],
+  ['o caixa do PayPal abre sem ler a conta', PAYPAL_CAIXA, "  if (!regraDoCredito || regraDoCredito === 'sem_ler') return", '  if (!regraDoCredito) return', 'assinante'],
   ['o login do PayPal perde a prova', 'lib/paypalCheckoutIntent.ts', '&billing=${billing}${conta}&resumed=1`', '&billing=${billing}&resumed=1`', 'prova'],
   ['a 1ª cobrança da Dodo conta como mês novo', DODO_CAT, " && !(agoraMs - Date.parse(criadaEm ?? '') < 20 * DIA_MS)", '', 'chega'],
   ['a renovação da Dodo conta como compra', DODO_CAT, '< 20 * DIA_MS)', '< 40 * DIA_MS)', 'renova'],
-  ['a Dodo ignora a regra da compra', DODO, 'return aberta\n      ?', 'return aberta && (false as boolean)\n      ?', 'chega'],
-  ['a Dodo ignora a regra da conta na renovação', DODO, ': await cotaPelaConta(admin, input.userId, input.tier, deHoje)', ': deHoje', 'renova'],
+  ['a Dodo ignora a regra da compra', DODO, '{ credit_rule: input.regra }', '{}', 'chega'],
+  ['a Dodo ignora a unidade da conta', DODO, 'creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), conta)', "creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), 'filme')", 'renova'],
+  ['a Dodo soma por cima de outra regra', DODO, '      credit_rule: row.credit_rule,\n    }).select', '    }).select', 'regraNoMeio'],
+  ['a renovação da Dodo grava por cima de outra regra', DODO, ".eq('id', input.userId), { credit_rule: current?.credit_rule })", ".eq('id', input.userId), {})", 'noMesmoInstante'],
+  ['a renovação da Dodo não leva a conta para a regra dela', DODO, "): Promise<GrantResult> {\n  await levaParaARegra(admin, input) // KINEO-CREDITO-POR-SEGUNDO-2612\n  const { data: current, error: readErr } = await admin\n    .from('profiles')\n    .select('video_credits, credit_rule')", "): Promise<GrantResult> {\n  const { data: current, error: readErr } = await admin\n    .from('profiles')\n    .select('video_credits, credit_rule')", 'renova'],
+  ['o plano indiano entra sem conversão', DODO, "creditosNaRegra(input.credits, 'filme', regraDaLinha(row, input.userId))", 'input.credits', 'porFilmeNaConta'],
   ['a Dodo apaga o que aconteceu no meio', LIDO, 'return Object.entries(lido).reduce(', 'return Object.entries({}).reduce(', 'noMesmoInstante'],
   ['o caixa do PayPal abre sem a regra', PAYPAL_CAIXA, 'paypalCustomId(user.id, regraDoCredito)', 'user.id', 'chega'],
-  ['o PayPal carimba também a conta de hoje', PAYPAL, "return regra === 'segundo' ? `${userId}|segundo` : userId", 'return `${userId}|${regra}`', 'semCarimbo'],
-  ['a venda do PayPal segue a conta', PAYPAL_VENDA, 'valorPagoUsdMinor, aberta)\n    },', 'valorPagoUsdMinor)\n    },', 'chega'],
-  ['o registro da venda do PayPal diz a cota da conta', PAYPAL_VENDA, 'profile.paypal_subscription_id === subId ? undefined : aberta', 'undefined', 'chega'],
-  ['o PayPal trata a compra nova como renovação', PAYPAL, 'const compraNova = aberta && (await requirePaymentProfile(admin, userId)).paypal_subscription_id !== subscriptionId', 'const compraNova = false as boolean', 'chega'],
+  ['o PayPal carimba também a conta de hoje', PAYPAL, "return regra === 'segundo' ? `${userId}|segundo` : userId", 'return `${userId}|${regra}`', 'porEscrito'],
+  ['a venda do PayPal ignora a regra da compra', PAYPAL_VENDA, 'valorPagoUsdMinor, regra)\n    },', 'valorPagoUsdMinor)\n    },', 'chega'],
+  ['o registro da venda do PayPal diz outra cota', PAYPAL_VENDA, 'await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor, regra),', 'await paypalQuotaFor(db, userId, mapped.tier, valorPagoUsdMinor),', 'chega'],
+  ['o registro da venda do PayPal não converte', PAYPAL, "const conta = regra === 'segundo' ? regra : await regraDaConta(admin, userId)", 'const conta = regra', 'porFilmeNaConta'],
+  ['o PayPal não leva a conta para a regra da compra', PAYPAL, "  await porContaNaRegra(admin, userId, regra, { source: 'paypal', reference: subscriptionId })\n    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '', 'chega'],
+  ['o PayPal ignora a unidade da conta', PAYPAL, 'cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))\n    return {\n      is_pro', 'cotaDoPaypal(tier, valorPagoUsdMinor, regra, regra)\n    return {\n      is_pro', 'renova'],
   ['o PayPal grava por cima do que aconteceu no meio', PAGAMENTO, 'sobreOLido(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', '((q: any, _lido: unknown) => q)(db.from(\'profiles\').update(build(profile)).eq(\'id\', userId), {', 'noMesmoInstante'],
-  ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'plan,paypal_subscription_id\')', 'plan,paypal_subscription_id,updated_at\')', 'chega'],
+  ['o PayPal soma por cima de outra regra', PAGAMENTO, ', credit_rule: profile.credit_rule,', ',', 'regraNoMeio'],
+  ['o PayPal pede uma coluna que a conta não tem', PAGAMENTO, 'paypal_subscription_id,credit_rule\')', 'paypal_subscription_id,credit_rule,updated_at\')', 'chega'],
   ['a promoção não reconhece quem comprou na regra nova', 'lib/kling4PromoServer.ts', 'readPaypalCustomId(sub.custom_id).userId !== userId', 'sub.custom_id !== userId', 'donoNoPaypal'],
-  ['a falha do PayPal prende a venda', PAYPAL, "        .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '', 'semLer'],
-  ['a compra pela Apple segue a conta', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : regraNaCompra(conta, regraDeQuemChega(Date.parse(t.started)))", 'conta.regra', 'chega'],
-  ['a renovação da Apple segue a data', APPLE_SRV, "t.reason === 'RENEWAL' ? conta.regra : ", '', 'renova'],
-  ['a Apple troca a regra de quem não vai receber', APPLE_SRV, 'if (regra !== conta.regra && (await aindaVaiConceder(admin, userId, t)))', 'if (regra !== conta.regra)', 'appleQueNaoConcede'],
-  ['a conta apagada prende o aviso da Apple', APPLE_SRV, "  if (conta === 'ausente') return product.credits // a função do banco responde 'orphan' e nada é concedido\n", "  if (conta === 'ausente') throw new Error('credit_rule_unavailable')\n", 'appleQueNaoConcede'],
+  ['a falha do PayPal prende a venda', PAYPAL, "\n    .catch(() => { throw new GrantNotAppliedError('payment_profile_unavailable') })\n", '\n', 'semLer'],
+  ['a compra pela Apple segue a conta', APPLE_SRV, "porFilme ? 'filme' : regraNaCompra(conta, 'segundo')", 'conta.regra', 'chega'],
+  ['a Apple vende pela data, sem a prova da versão no ar', APPLE_SRV, '  return !data?.length\n', '  return false\n', 'trocaDeVersao'],
+  ['a prova da Apple aceita uma conta nascida depois da compra', APPLE_SRV, ".lte('created_at', comprada)", '', 'trocaDeVersao'],
+  ['a prova da Apple aceita uma conta de antes da virada', APPLE_SRV, ".gte('created_at', new Date(VIRADA_DO_CREDITO_2701_MS).toISOString())", '', 'trocaDeVersao'],
+  ['a renovação da Apple ignora a marca', APPLE_SRV, "marca === 'filme' ? 'filme' : conta", 'conta', 'renova'],
+  ['comprar de novo pela Apple não tira a marca', APPLE_SRV, '      if (linha) await marcaDaApple(admin, t, null) // esta assinatura acaba de ser comprada por segundo\n', '', 'marcaDaApple'],
+  ['a compra antiga da Apple que chega tarde fica sem marca', APPLE_SRV, "...(porFilme && naConta === 'segundo' ? { depois: () => marcaDaApple(admin, t, 'filme') } : {}),", '', 'marcaDaApple'],
+  ['a marca da Apple que não gravou passa em branco', APPLE_SRV, "eq('original_transaction_id', a.originalId)\n  if (error) throw new Error('credit_rule_unavailable')", "eq('original_transaction_id', a.originalId)\n  void error", 'marcaDaApple'],
+  ['a Apple troca a regra de quem não vai receber', APPLE_SRV, 'if (!feita && Date.parse(t.expires) > Date.now() && (!linha || linha.user_id === userId))', 'if (true as boolean)', 'appleQueNaoConcede'],
+  ['a conta apagada prende o aviso da Apple', APPLE_SRV, "  if (conta === 'ausente') return { creditos: product.credits } // a função do banco responde 'orphan' e nada é concedido\n", "  if (conta === 'ausente') throw new Error('credit_rule_unavailable')\n", 'appleQueNaoConcede'],
   ['a Apple ignora a cota da regra', APPLE, 'p_credits: await deps.creditsFor(p.userId, p.product, p)', 'p_credits: p.product.credits', 'chega'],
   ['o anual da Apple ignora a regra', APPLE_ANO, 'p_credits: credits })', 'p_credits: product.credits })', 'anoDaApple'],
+  ['o anual da Apple ignora a marca da assinatura', APPLE_ANO, 'cotaDaRenovacaoApple(admin, row.user_id, product, row.credit_rule)', 'cotaDaRenovacaoApple(admin, row.user_id, product, null)', 'anoDaApple'],
   ['a tela mostra a conta, e não a compra', 'lib/credits/regraNaTelaServer2701.ts', 'compra: regraNaCompra({ regra: conta, assina: jaAssina(data) }, deQuemChega)', 'compra: conta', 'tela'],
   ['quem já assina muda de regra comprando em outro caixa', REGRA, 'return conta.assina ? conta.regra : aberta', 'return aberta', 'tela'],
 ])
 
 // ── 3c. a assinatura no resto do ano: recarga mensal do anual, troca para o anual, Business e resgate para o Starter ──────────────
-const RECARGA = 'app/api/cron/annual-credit-refill/route.ts', ANUAL = 'lib/billing/annualSwitch.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', RESGATE = 'lib/billing/starterRescueServer.ts'
-parte('assinatura', async ({ load }) => {
-  const S = { credit_rule: 'segundo' }
-  for (const [marca, cota] of [[{}, 40], [S, 60]]) {
-    const inicio = Math.floor((Date.now() - 40 * 86_400_000) / 1000), db = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 3, stripe_subscription_id: 'sub_a' })] })
-    const sub = { id: 'sub_a', currency: 'usd', current_period_start: inicio, metadata: { tier: 'starter', supabase_user_id: U, ...marca }, items: { data: [{ price: { recurring: { interval: 'year' }, unit_amount: load()('lib/checkoutPricing.ts').ANNUAL_PRICES.starter.usd, currency: 'usd' } }] } }
-    const rota = load({ mocks: { 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/stripe': { stripe: { subscriptions: { list: async function* () { yield sub } } } } }, env: CHAVES })(RECARGA)
-    const r = await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })
-    assert.equal(r.status, 200); assert.equal(db.tabelas.profiles[0].video_credits, cota, 'recarga do anual ' + JSON.stringify(marca))
-    // troca do mensal para o anual: os três números são a cota da assinatura
-    const troca = load()(ANUAL).annualSwitchCredits('starter', 900, 7600, 'usd', { tier: 'starter', ...marca }); assert.deepEqual([troca.perMonthToday, troca.perMonthAfter, troca.same], [cota, cota, true], JSON.stringify(marca))
+// A cota é a da regra com que a assinatura foi vendida, e entra na unidade da conta. [a assinatura, a conta, a cota do Starter]: vendida por filme numa conta que passou para 'segundo', 40 viram 69
+const RECARGA = 'app/api/cron/annual-credit-refill/route.ts', ANUAL = 'lib/billing/annualSwitch.ts', ANUAL_GRAVA = 'lib/billing/annualSwitchCore.ts', BUSINESS = 'lib/billing/trocaBusiness.ts', RESGATE = 'lib/billing/starterRescueServer.ts'
+parte('assinatura', async ({ load, loadCom }) => {
+  const S = { credit_rule: 'segundo' }, meia = (db, faz) => { const from = db.from; let vez = 1; db.from = (t) => { const q = from(t); if (t !== 'profiles') return q; const update = q.update; q.update = (p) => { if (vez-- > 0) faz(db.tabelas.profiles[0]); return update(p) }; return q } }
+  for (const [marca, naConta, cota] of [[{}, {}, 40], [S, S, 60], [{}, S, 69]]) {
+    const nome = JSON.stringify([marca, naConta]), converte = (n) => (marca === S || naConta !== S ? n : Math.ceil(n * 60 / 35)), daRegra = marca === S ? 60 : 40
+    const inicio = Math.floor((Date.now() - 40 * 86_400_000) / 1000), sub = { id: 'sub_a', currency: 'usd', current_period_start: inicio, metadata: { tier: 'starter', supabase_user_id: U, ...marca }, items: { data: [{ price: { recurring: { interval: 'year' }, unit_amount: load()('lib/checkoutPricing.ts').ANNUAL_PRICES.starter.usd, currency: 'usd' } }] } }
+    const recarga = async (db) => { const rota = load({ mocks: { 'next/server': { NextResponse: { json: (b, k) => ({ body: b, status: k?.status ?? 200 }) } }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/stripe': { stripe: { subscriptions: { list: async function* () { yield sub } } } } }, env: CHAVES })(RECARGA); return (await rota.GET({ headers: { get: () => 'Bearer z' }, nextUrl: new URL('https://x.test/?confirm=SEND') })).body }
+    const db = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 3, stripe_subscription_id: 'sub_a', credit_rule: null, ...naConta })] }), r = await recarga(db); assert.equal(db.tabelas.profiles[0].video_credits, cota, 'recarga do anual ' + nome); assert.deepEqual([...r.granted.map((g) => g.credits), db.tabelas.events[0].metadata.credits], [cota, cota], nome)
+    // troca do mensal para o anual: os três números da oferta são a cota da assinatura, e o que entra na conta é na unidade dela
+    const troca = load()(ANUAL).annualSwitchCredits('starter', 900, 7600, 'usd', { tier: 'starter', ...marca }); assert.deepEqual([troca.perMonthToday, troca.perMonthAfter, troca.same], [daRegra, daRegra, true], nome)
+    const A = loadCom((a, x) => (a === ANUAL_GRAVA ? x + '\nexport const paraOTeste = { recordSwitch, finishPendingGrant }\n' : x), { mocks: { '@/lib/stripe': { stripe: {} } } })(ANUAL_GRAVA).paraOTeste, pedido = (admin) => ({ admin, userId: U, ledgerId: 'razao', tier: 'starter', customerId: 'cus', subscriptionId: 'sub_a', path: '/x', quota: daRegra, soldBy: marca.credit_rule ?? 'filme', eventMetadata: {} })
+    { const d = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 3, credit_rule: null, ...naConta })] }), feito = await A.recordSwitch(pedido(d)); assert.deepEqual([feito.credits_granted, feito.credits_after, d.tabelas.profiles[0].video_credits], [true, cota, cota], nome); const m = d.tabelas.events[0].metadata; assert.deepEqual([m.credits_quota, m.credit_rule], [cota, naConta.credit_rule], nome) }
     // Business: a diferença sai da cota que a pessoa tem (500 − 40 = 460; 500 − 60 = 440), na subida e no aviso da fatura
     const B = load()(BUSINESS), meta = B.businessUpgradeMetadata({ tier: 'starter', ...marca }, 'starter', '2027-02-01T00:00:00.000Z')
-    assert.deepEqual([meta.business_upgrade_credits, meta.plan_credits, meta.credit_rule], [String(500 - cota), '500', marca.credit_rule])
-    const decide = B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: meta } }); assert.deepEqual([decide.grant, decide.credits], [true, 500 - cota])
-    assert.equal(B.businessDowngradePhaseMetadata('starter', 'a', 'b', marca.credit_rule ?? 'filme').plan_credits, String(cota))
+    assert.deepEqual([meta.business_upgrade_credits, meta.plan_credits, meta.credit_rule], [String(500 - daRegra), '500', marca.credit_rule])
+    const decide = B.businessUpgradeGrantDecision({ billingReason: 'subscription_update', invoice: { total: 100, created: Date.parse('2027-02-01T00:01:00Z') / 1000 }, subscription: { id: 'sub_b', metadata: meta } }); assert.deepEqual([decide.grant, decide.credits], [true, 500 - daRegra])
+    const sobe = (d) => B.applyBusinessUpgradeGrant(d, { userId: U, subscriptionId: 'sub_b', invoiceId: 'in_b', amountPaid: 100, currency: 'usd', decision: decide, path: '/x' }), dB = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 5, credit_rule: null, ...naConta })] }), entra = converte(500 - daRegra); assert.equal((await sobe(dB)).status, 'granted'); assert.equal(dB.tabelas.profiles[0].video_credits, 5 + entra, 'Business ' + nome); assert.equal(dB.tabelas.events[0].metadata.credits_delta, entra); assert.equal((await sobe(dB)).status, 'already_granted'); assert.equal(dB.tabelas.profiles[0].video_credits, 5 + entra)
+    assert.equal(B.businessDowngradePhaseMetadata('starter', 'a', 'b', marca.credit_rule ?? 'filme').plan_credits, String(daRegra))
     // resgate para o Starter depois da renovação recusada
-    const db2 = banco({ profiles: [pessoa({ plan: 'pro', video_credits: 1, stripe_subscription_id: 'sub_c', stripe_customer_id: 'cus_c' })] })
-    const R = load({ mocks: { '@/lib/stripe': { stripe: {} }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })(RESGATE)
-    await R.applyStarterRescueGrant(db2, { userId: U, subscriptionId: 'sub_c', customerId: 'cus_c', invoiceId: 'in_c', amountPaid: 900, currency: 'usd', billingReason: 'subscription_update', metadata: { tier: 'starter', ...marca }, path: '/x' })
-    assert.equal(db2.tabelas.profiles[0].video_credits, cota, 'resgate ' + JSON.stringify(marca))
+    const R = load({ mocks: { '@/lib/stripe': { stripe: {} }, '@/lib/serverEvents': { writeServerEvent: async () => true } } })(RESGATE), resgata = (d) => R.applyStarterRescueGrant(d, { userId: U, subscriptionId: 'sub_c', customerId: 'cus_c', invoiceId: 'in_c', amountPaid: 900, currency: 'usd', billingReason: 'subscription_update', metadata: { tier: 'starter', ...marca }, path: '/x' })
+    const db2 = banco({ profiles: [pessoa({ plan: 'pro', video_credits: 1, stripe_subscription_id: 'sub_c', stripe_customer_id: 'cus_c', credit_rule: null, ...naConta })] }); await resgata(db2); assert.equal(db2.tabelas.profiles[0].video_credits, cota, 'resgate ' + nome)
+    // outra compra muda a conta entre a leitura e a gravação, com o saldo em zero: nada entra na unidade errada. Quem pode tenta de novo, e o resto fica para o reenvio
+    if (naConta === S) continue
+    const vira = (l) => { l.credit_rule = 'segundo' }, zerada = (mais) => { const d = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 0, credit_rule: null, ...mais })] }); meia(d, vira); return d }, saldo = (d) => d.tabelas.profiles[0].video_credits
+    { const d = zerada({ stripe_subscription_id: 'sub_a' }), a = await recarga(d); assert.deepEqual([saldo(d), a.granted.length, a.skipped[0].why], [0, 0, 'account_changed']); await recarga(d); assert.equal(saldo(d), 69, 'a rodada seguinte da recarga') }
+    { const d = zerada({}), a = await A.recordSwitch(pedido(d)); assert.deepEqual([saldo(d), a.credits_granted, a.profile_updated], [0, false, false]); const b = await A.finishPendingGrant({ admin: d, userId: U, ledgerId: 'razao', record: d.tabelas.events[0].metadata, customerId: 'cus', subscriptionId: 'sub_a' }); assert.deepEqual([saldo(d), b.credits_granted], [0, false], 'o razão pendente é da unidade antiga') }
+    { const d = zerada({}); assert.equal((await sobe(d)).status, 'granted'); assert.equal(saldo(d), 789, 'o Business lê de novo') }
+    { const d = zerada({ plan: 'pro', stripe_subscription_id: 'sub_c', stripe_customer_id: 'cus_c' }); await assert.rejects(resgata(d), /starter rescue grant failed/); assert.equal(saldo(d), 0); await resgata(d); assert.equal(saldo(d), 69, 'o reenvio do resgate') }
+    { const d = banco({ profiles: [pessoa({ plan: 'starter', video_credits: 0, credit_rule: 'segundo' })], events: [{ id: decide.ledgerId, name: 'x', metadata: { credits_before: 0, credits_after: 460, credits_granted: false } }] }), a = await sobe(d); assert.deepEqual([a.status, saldo(d)], ['ambiguous', 0], 'o razão pendente do Business é da unidade antiga') }
   }
+  // a conta cuja regra não se lê não recebe nada
+  for (const estranha of ['outra', undefined]) { const d = banco({ profiles: [{ ...pessoa({ plan: 'starter', video_credits: 5 }), credit_rule: estranha ?? 'x' }] }); await assert.rejects(load()(BUSINESS).applyBusinessUpgradeGrant(d, { userId: U, subscriptionId: 's', invoiceId: 'i', amountPaid: 1, currency: 'usd', decision: { grant: true, from: 'starter', credits: 460, soldBy: 'filme', upgradeAt: 'x', key: 'k', ledgerId: 'l' }, path: '/x' }), /credit rule unknown/); assert.equal(d.tabelas.profiles[0].video_credits, 5) }
 }, [
   ['a recarga do anual ignora o carimbo', RECARGA, "cotaDaAssinatura(tier, sub.metadata, annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd'))", "annualRefillCredits(tier, yearly.price?.unit_amount ?? null, yearly.price?.currency ?? sub.currency ?? 'usd')"],
+  ['a recarga do anual entra sem conversão', RECARGA, 'creditosNaRegra(cota, lerRegraDoCredito(sub.metadata?.credit_rule), conta)', 'cota'],
+  ['a recarga do anual grava por cima de outra regra', RECARGA, ".eq('id', userId), { credit_rule: profile.credit_rule })", ".eq('id', userId), {})"],
   ['a troca para o anual ignora o carimbo', ANUAL, 'cotaDaAssinatura(tier, metadata, annualRefillCredits(tier, annualMinor, currency))', 'annualRefillCredits(tier, annualMinor, currency)'],
-  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, lerRegraDoCredito(meta.credit_rule))', 'const credits = businessUpgradeCredits(from)'],
+  ['a troca para o anual entra sem conversão', ANUAL_GRAVA, 'creditosNaRegra(input.quota, input.soldBy, conta)', 'input.quota'],
+  ['a troca para o anual grava por cima de outra regra', ANUAL_GRAVA, ".eq('id', input.userId), { credit_rule: fresh.credit_rule })", ".eq('id', input.userId), {})"],
+  ['a troca para o anual termina um razão de outra unidade', ANUAL_GRAVA, '{ credit_rule: input.record.credit_rule ?? null })', '{})'],
+  ['o Business soma pela conta de hoje', BUSINESS, 'const credits = businessUpgradeCredits(from, soldBy)', 'const credits = businessUpgradeCredits(from)'],
+  ['o Business entra sem conversão', BUSINESS, 'return creditosNaRegra(decision.credits, decision.soldBy, regra)', 'return decision.credits'],
+  ['o Business soma por cima de outra regra', BUSINESS, ".eq('video_credits', before), { credit_rule: lida.credit_rule })", ".eq('video_credits', before), {})"],
+  ['o Business termina um razão de outra unidade', BUSINESS, '{ credit_rule: record.credit_rule ?? null })', '{})'],
   ['a descida do Business anuncia a cota de hoje', BUSINESS, 'plan_credits: String(creditosDoPlano(target, regra))', "plan_credits: String(creditosDoPlano(target, 'filme'))"],
-  ['o resgate concede a cota de hoje', RESGATE, "cotaDaAssinatura('starter', input.metadata, renewalCreditsForInvoice('starter', input.amountPaid, input.currency))", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency)"],
+  ['o resgate concede a cota de hoje', RESGATE, "cotaNaConta('starter', input.metadata, ", "cotaNaConta('starter', {}, "],
+  ['o resgate entra sem conversão', RESGATE, "renewalCreditsForInvoice('starter', input.amountPaid, input.currency), conta)", "renewalCreditsForInvoice('starter', input.amountPaid, input.currency), 'filme')"],
+  ['o resgate grava por cima de outra regra', RESGATE, ".eq('id', input.userId), { credit_rule: profile.credit_rule })", ".eq('id', input.userId), {})"],
 ])
 
-// ── 4. o banco: a coluna, a troca de regra e o crédito que volta, num Postgres em memória ────────────────────────────────────────
-// A conta, a tranca de 22/12 e as funções de débito e estorno são as do banco no ar; a migração roda por cima. PGlite é obrigatório: esta prova nunca é pulada. O que pede
-// duas conexões ao mesmo tempo está em scripts/test-credito-conversao-banco-2612.mjs.
+// ── 4. o banco: as colunas, a troca de regra, a unidade da cobrança, o crédito que volta e a compra em outra regra, num Postgres em memória ───────────────
+// A conta, a tranca de 22/12, a compra da Apple e as funções de débito e estorno são as do banco no ar; a migração roda por cima. PGlite é obrigatório: esta prova nunca é pulada. O que
+// pede duas conexões ao mesmo tempo está em scripts/test-credito-conversao-banco-2612.mjs.
 async function postgres(opcoes) {
   const onde = process.env.KINEO_PGLITE_PATH
   const { PGlite } = await import(onde ? pathToFileURL(onde + '/dist/index.js').href : '@electric-sql/pglite')
-  const pg = new PGlite(), avisos = []; for (const sql of baseDoCredito(opcoes)) await pg.exec(sql)
-  const q = async (sql, v) => (await pg.query(sql, v, { onNotice: (n) => avisos.push(n.message) })).rows, roda = (sql) => pg.exec(numaTransacao(sql)).catch(async (e) => { await pg.exec('rollback'); throw e })
+  const pg = new PGlite(); for (const sql of baseDoCredito(opcoes)) await pg.exec(sql)
+  const q = async (sql, v) => (await pg.query(sql, v)).rows, roda = (sql) => pg.exec(numaTransacao(sql)).catch(async (e) => { await pg.exec('rollback'); throw e })
   /** Um comando com a chave de quem está logado (ou com a do servidor), como o site faz. */
   const como = async (papel, sql) => { await pg.exec('begin'); try { await pg.exec(`set local role ${papel}; select set_config('request.jwt.claim.sub', '${EU}', true)`); const r = await pg.query(sql); await pg.exec('commit'); return r.rows } catch (e) { await pg.exec('rollback'); throw e } }
   const conta = async (id = EU) => (await q('select credit_rule r, video_credits v from public.profiles where id = $1', [id]))[0], regra = async (id = EU) => (await conta(id)).r
-  const saldo = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2, credit_rule_since = null where id = $3', [v, r, id])
-  const poe = async (r, meta = {}, id = EU) => (await q('select public.set_credit_rule_2612($1, $2, $3) n', [id, r, meta]))[0].n
+  const saldo = (v, r = null, id = EU) => q('update public.profiles set video_credits = $1, credit_rule = $2 where id = $3', [v, r, id])
+  const poe = async (r = 'segundo', meta = {}, id = EU) => (await q('select public.set_credit_rule_2612($1, $2, $3) n', [id, r, meta]))[0].n
   const debita = (ref, custo, id = EU) => q('select public.debit_video_credits_service($1, $2, $3) n', [ref, custo, id]).then((r) => r[0].n), estorna = (ref) => q('select public.refund_render_credits($1) n', [ref]).then((r) => r[0].n)
-  /** Um filme cobrado um minuto atrás. O relógio deste Postgres anda de milissegundo em milissegundo: sem isto, a cobrança e a troca logo a seguir podem cair no mesmo. */
-  const debitou = async (ref, custo) => { const n = await debita(ref, custo); await q("update public.credit_debits set created_at = created_at - interval '1 minute' where render_id = $1", [ref]); return n }
+  const encurta = (ref, entregue, id = EU) => q('select public.adjust_cinematic_price_2512($1, $2, $3) n', [ref, id, entregue]).then((r) => r[0].n), unidade = async (ref) => (await q('select credit_rule r from public.credit_debits where render_id = $1', [ref]))[0]?.r
   const registros = async (nome = 'credit_rule_changed') => (await q('select metadata m from public.events where name = $1 order by created_at, id', [nome])).map((x) => x.m), confere = async () => (await q(ler(CONFERIR))).map((x) => x.estado)
-  return { pg, q, roda, como, conta, regra, saldo, poe, debita, debitou, estorna, registros, confere, avisos }
+  return { pg, q, roda, como, conta, regra, saldo, poe, debita, estorna, encurta, unidade, registros, confere }
 }
+const ANTES = [...Array(8).fill('falta'), 'certo', 'falta', 'falta', ...Array(6).fill('0')], DEPOIS = [...Array(11).fill('certo'), ...Array(6).fill('0')], comSegundo = (n) => [...DEPOIS.slice(0, 11), String(n), ...DEPOIS.slice(12)]
 const cenasDoBanco = {
-  // a coluna: ninguém muda com a migração, a pessoa não escolhe a própria regra, e só os dois valores entram
+  // as colunas: ninguém muda com a migração, a pessoa não escolhe a própria regra, e só os valores certos entram
   coluna: async ({ fonte }) => {
-    const b = await postgres(), { pg, roda, como, regra } = b; assert.deepEqual(await b.confere(), [...Array(7).fill('falta'), 'certo', '0'], 'antes da migração')
-    await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'ninguém muda com a migração'); await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'rodar de novo não muda nada'); assert.deepEqual(await b.confere(), [...Array(8).fill('certo'), '0'], 'depois da migração'); assert.deepEqual(await b.registros(), [])
+    const b = await postgres(), { roda, como, regra } = b; assert.deepEqual(await b.confere(), ANTES, 'antes da migração'); await b.debita('cinematic-velho', 5)
+    await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'ninguém muda com a migração'); await roda(fonte(MIGRACAO)); assert.equal(await regra(), null, 'rodar de novo não muda nada'); assert.deepEqual(await b.confere(), DEPOIS, 'depois da migração'); assert.deepEqual(await b.registros(), []); assert.equal(await b.unidade('cinematic-velho'), null)
     // a pessoa não escolhe a própria regra: nem sozinha, nem junto de um campo que ela pode mudar, nem depois de o servidor gravar
-    await como('authenticated', `update public.profiles set credit_rule = 'segundo', credit_rule_since = now(), name = 'Ana' where id = '${EU}'`); assert.equal(await regra(), null); assert.deepEqual(await b.q('select name, credit_rule_since s from public.profiles where id = $1', [EU]), [{ name: 'Ana', s: null }], 'só o campo dela muda')
+    await como('authenticated', `update public.profiles set credit_rule = 'segundo', name = 'Ana' where id = '${EU}'`); assert.deepEqual(await b.q('select name, credit_rule r from public.profiles where id = $1', [EU]), [{ name: 'Ana', r: null }], 'só o campo dela muda')
     await como('service_role', `update public.profiles set credit_rule = 'segundo' where id = '${EU}'`); assert.equal(await regra(), 'segundo', 'o servidor grava')
     for (const v of ["'filme'", 'null', "'outra'"]) { await como('authenticated', `update public.profiles set credit_rule = ${v} where id = '${EU}'`); assert.equal(await regra(), 'segundo', v) }
     await como('authenticated', `update public.profiles set credit_rule = 'segundo' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), null, 'nem a de outra pessoa')
     await assert.rejects(como('anon', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/); await assert.rejects(como('authenticated', `insert into public.profiles (id, credit_rule) values ('${EU}', 'filme')`), /permission denied/)
     assert.deepEqual(await como('authenticated', 'select id, credit_rule from public.profiles'), [{ id: EU, credit_rule: 'segundo' }], 'ela lê só a própria')
-    // só os dois valores entram, e a conta nova nasce sem regra
-    for (const v of ["'outra'", "''", "'Segundo'"]) await assert.rejects(como('service_role', `update public.profiles set credit_rule = ${v} where id = '${OUTRA}'`), /profiles_credit_rule_2612/, v)
+    for (const v of ["'outra'", "''", "'Segundo'"]) { await assert.rejects(como('service_role', `update public.profiles set credit_rule = ${v} where id = '${OUTRA}'`), /profiles_credit_rule_2612/, v); await assert.rejects(como('service_role', `update public.credit_debits set credit_rule = ${v}`), /credit_debits_credit_rule_2612/, v) }
     await como('service_role', `update public.profiles set credit_rule = 'filme' where id = '${OUTRA}'`); assert.equal(await regra(OUTRA), 'filme')
-    // sem a tranca de 22/12 a migração não entra pela metade
-    const semTranca = await postgres({ tranca: false }); await assert.rejects(semTranca.roda(fonte(MIGRACAO)), /guard is not in place/); await assert.rejects(semTranca.regra(), /credit_rule/); void pg
+    // sem a tranca de 22/12 a migração não entra pela metade; e se o ajuste de preço do banco já for outro, também não
+    const semTranca = await postgres({ tranca: false }); await assert.rejects(semTranca.roda(fonte(MIGRACAO)), /guard is not in place/); await assert.rejects(semTranca.regra(), /credit_rule/)
+    const outroAjuste = await postgres(); await outroAjuste.pg.exec("create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb) returns integer language sql as 'select 1'"); await assert.rejects(outroAjuste.roda(fonte(MIGRACAO)), /adjust_cinematic_price_2512 changed/); await assert.rejects(outroAjuste.regra(), /credit_rule/); assert.equal(await outroAjuste.encurta('x', 1), 1)
   },
-  // a troca de regra: o saldo que a conta já tinha vale pelo menos os mesmos filmes, em qualquer tamanho; repetir não muda nada; só o servidor chama
+  // a troca de regra, num sentido só: o saldo que a conta já tinha vale pelo menos os mesmos filmes, em qualquer tamanho; repetir não muda nada, e ninguém volta
   troca: async ({ fonte, load }) => {
     const b = await postgres(); await b.roda(fonte(MIGRACAO)); const { creditCostForDuration: custo } = load()(CUSTO), tabela = precos(custo, [10, 15, 16, 20, 30, 35, 45, 60, 75, 90, 120, 180]), dados = { profiles: [], events: [] }
     assert.deepEqual(precos(custo), [[15, 10, 15], [30, 18, 30], [35, 21, 35], [45, 27, 45], [60, 35, 60], [90, 53, 90]])
@@ -320,75 +380,149 @@ const cenasDoBanco = {
     for (const v of [null, -3, 501, 1306, 99_999, 100_000_000]) dados.profiles.push({ id: `00000000-0000-4000-a000-${String(dados.profiles.length).padStart(12, '0')}`, video_credits: v })
     await b.pg.exec(`insert into auth.users (id) values ${dados.profiles.map((p) => `('${p.id}')`).join()}; update public.profiles p set video_credits = v.c from (values ${dados.profiles.map((p) => `('${p.id}'::uuid, ${p.video_credits ?? 'null'}::integer)`).join()}) as v (id, c) where p.id = v.id`)
     const antes = dados.profiles.map((p) => p.video_credits), dublê = trocaDeRegra(() => dados.profiles, () => dados.events)
-    for (let volta = 1; volta <= 2; volta++) {
-      const daFuncao = await b.q("select id, public.set_credit_rule_2612(id, 'segundo', '{\"source\":\"stripe\"}') n from public.profiles where id::text ~ '-[9a]000-' order by id"), doDuble = dados.profiles.map((p) => dublê({ p_user: p.id, p_rule: 'segundo', p_meta: { source: 'stripe' } }).data)
-      assert.equal(daFuncao.length, antes.length); daFuncao.forEach((x, i) => assert.deepEqual(x.n, doDuble[i], `volta ${volta}, saldo ${antes[i]}: a função e o dublê`))
+    // compra por filme não muda ninguém; por segundo muda uma vez; repetir, ou comprar por filme depois, não muda de novo
+    for (const [volta, compra] of ['filme', 'segundo', 'segundo', 'filme', 'segundo'].entries()) {
+      const daFuncao = await b.q(`select id, public.set_credit_rule_2612(id, '${compra}', '{"source":"stripe"}') n from public.profiles where id::text ~ '-[9a]000-' order by id`), doDuble = dados.profiles.map((p) => dublê({ p_user: p.id, p_rule: compra, p_meta: { source: 'stripe' } }).data)
+      assert.equal(daFuncao.length, antes.length); daFuncao.forEach((x, k) => { assert.deepEqual(x.n, doDuble[k], `volta ${volta}, saldo ${antes[k]}: a função e o dublê`); assert.equal(x.n.changed, volta === 1); assert.equal(x.n.rule, volta === 0 ? 'filme' : 'segundo') })
     }
     const depois = await b.q("select id, video_credits v, credit_rule r from public.profiles where id::text ~ '-[9a]000-' order by id"); let provas = 0
-    depois.forEach((x, i) => { const a = Math.max(0, antes[i] ?? 0), d = Math.max(0, x.v ?? 0); assert.equal(x.r, 'segundo'); if (!(antes[i] > 0)) assert.equal(x.v, antes[i], 'saldo vazio ou devedor fica como está'); for (const [s, hoje, nova] of tabela) { provas++; assert.ok(Math.floor(d / nova) >= Math.floor(a / hoje), `${a} créditos faziam ${Math.floor(a / hoje)} filmes de ${s} s; ${d} fazem ${Math.floor(d / nova)}`) } assert.ok(d < a * 60 / 35 + 1, 'nem um crédito a mais do que o arredondamento') })
-    assert.ok(provas > 6000); const reg = await b.registros(); assert.equal(reg.length, antes.length, 'um registro por conta, na segunda vez nenhum'); assert.deepEqual(reg.find((m) => m.before === 35), { source: 'stripe', from: 'filme', to: 'segundo', before: 35, after: 60 })
-    // para trás (compra aberta antes da virada numa conta que já estava na regra nova): o saldo fica, porque ali o crédito vale mais
-    await b.saldo(15, 'segundo'); assert.deepEqual(await b.poe('filme'), { changed: true, rule: 'filme', before: 15, after: 15 }); assert.deepEqual(await b.poe('filme'), { changed: false, rule: 'filme', before: 15, after: 15 })
+    depois.forEach((x, k) => { const a = Math.max(0, antes[k] ?? 0), d = Math.max(0, x.v ?? 0); assert.equal(x.r, 'segundo'); if (!(antes[k] > 0)) assert.equal(x.v, antes[k], 'saldo vazio ou devedor fica como está'); else assert.equal(x.v, Math.ceil(a * 60 / 35)); for (const [s, hoje, nova] of tabela) { provas++; assert.ok(Math.floor(d / nova) >= Math.floor(a / hoje), `${a} créditos faziam ${Math.floor(a / hoje)} filmes de ${s} s; ${d} fazem ${Math.floor(d / nova)}`) } })
+    assert.ok(provas > 6000); const reg = await b.registros(); assert.equal(reg.length, antes.length, 'um registro por conta'); assert.deepEqual(reg.find((m) => m.before === 35), { source: 'stripe', from: 'filme', to: 'segundo', before: 35, after: 60 })
     assert.deepEqual(await b.poe('segundo', {}, '00000000-0000-4000-8000-0000000000ff'), { changed: false, rule: null }, 'conta que não existe'); for (const [u, r] of [[null, 'segundo'], [EU, null], [EU, 'outra']]) await assert.rejects(b.q('select public.set_credit_rule_2612($1, $2)', [u, r]), /invalid input/)
     // quem chama
-    for (const papel of ['anon', 'authenticated']) for (const f of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, 'select public.credit_rule_refund_2612()']) await assert.rejects(b.como(papel, f), /permission denied/, papel)
-    await b.saldo(35); await b.como('service_role', `select public.set_credit_rule_2612('${EU}', 'segundo', '{}')`); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 })
+    for (const papel of ['anon', 'authenticated']) for (const f of [`select public.set_credit_rule_2612('${EU}', 'segundo')`, "select public.grant_purchase_2612(null, null, null, null, null, null, null, null, null)", 'select public.credit_rule_refund_2612()', 'select public.credit_rule_charge_2612()', "select public.credit_rule_back_2612('x', null, null, 0, 1)"]) await assert.rejects(b.como(papel, f), /permission denied/, papel + f)
+    for (const f of ['select public.credit_rule_refund_2612()', 'select public.credit_rule_charge_2612()', "select public.credit_rule_back_2612('x', null, null, 0, 1)"]) await assert.rejects(b.como('service_role', f), /permission denied/, f)
+    await b.saldo(35); await b.como('service_role', `select public.set_credit_rule_2612('${EU}', 'segundo', '{}')`); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 }); assert.deepEqual(await b.confere(), comSegundo(antes.length + 1))
   },
-  // o crédito que volta: filme cobrado antes da troca e estornado depois devolve o mesmo valor de uso, uma vez; o que foi cobrado na regra nova volta igual
+  // cada cobrança guarda a unidade do saldo no instante do débito, e o estorno compara com ela
+  unidade: async ({ fonte }) => {
+    const b = await postgres(), saldo = async () => (await b.conta()).v; await b.roda(fonte(MIGRACAO))
+    // vale para tudo que debita: a pessoa tinha 35, gastou 2 numa imagem, o saldo virou 57, e os 2 voltam convertidos
+    await b.saldo(35); await b.debita('image-1', 2); assert.equal(await b.unidade('image-1'), null, 'vazia = por filme'); await b.poe(); assert.equal(await saldo(), 57); assert.equal(await b.estorna('image-1'), 2, 'o estorno diz o que foi cobrado'); assert.equal(await saldo(), 57 + 4)
+    // cobrada depois da troca: volta o que saiu, mesmo que a hora dela pareça de antes
+    await b.saldo(35); await b.poe(); await b.debita('cinematic-1', 60); assert.equal(await b.unidade('cinematic-1'), 'segundo'); await b.q("update public.credit_debits set created_at = created_at - interval '1 day' where render_id = 'cinematic-1'"); assert.equal(await b.estorna('cinematic-1'), 60); assert.equal(await saldo(), 60, 'nunca 103')
+    // vale o preço que a pessoa viu: 30 s por 18, e a conta muda antes do débito: debita 18, uma vez, e devolve 18
+    await b.saldo(35); await b.poe(); assert.equal(await b.debita('cinematic-2', 18), 42); assert.equal(await b.debita('cinematic-2', 18), 42, 'uma vez só'); assert.equal(await b.unidade('cinematic-2'), 'segundo'); assert.equal(await b.estorna('cinematic-2'), 18); assert.equal(await saldo(), 60)
+    // quem não mudou, quem nasceu na regra nova e o crédito de avatar: o de sempre
+    for (const r of [null, 'filme', 'segundo']) { await b.saldo(50, r); await b.debita('clip-' + r, 20); assert.equal(await b.unidade('clip-' + r), r === 'segundo' ? r : null); await b.estorna('clip-' + r); assert.equal(await saldo(), 50, String(r)) }
+    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount) values ('avatar-9', $1, 'avatar', 1)", [EU]); await b.poe(); const s = await saldo(); await b.estorna('avatar-9'); assert.equal(await saldo(), s); assert.equal((await b.q('select avatar_credits a from public.profiles where id = $1', [EU]))[0].a, 1)
+    // episódio de temporada sai da reserva da temporada e volta para ela
+    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount) values ('cinematic-t', $1, 'video', 18)", [EU]); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.poe(); const st = await saldo(); assert.equal(await b.estorna('cinematic-t'), 18); assert.equal(await saldo(), st); assert.equal(await b.encurta('cinematic-t', 10), 0)
+  },
+  // o crédito que volta: o mesmo valor de uso, uma vez, inteiro ou em partes, com a troca antes, no meio ou depois; e uma falha desfaz a volta inteira
   volta: async ({ fonte, load }) => {
-    const b = await postgres(), RF = 'cinematic-1'; await b.roda(fonte(MIGRACAO))
+    const b = await postgres(), saldo = async () => (await b.conta()).v, extras = async (ref) => (await b.registros('credit_rule_refund_converted')).filter((m) => m.billing_reference === ref).map((m) => [m.already, m.refunded, m.added]); await b.roda(fonte(MIGRACAO)); let f = 0; const nova = () => 'cinematic-v' + ++f
     // sem o filme no meio, 100 créditos virariam 172. Com um filme de 60 s no meio que falha depois, dá no mesmo
-    await b.saldo(100); assert.equal(await b.debitou(RF, 35), 65); await b.poe('segundo'); assert.equal((await b.conta()).v, convertido(65)); assert.equal(await b.estorna(RF), 35, 'o estorno diz o que foi cobrado'); assert.equal((await b.conta()).v, convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
-    assert.equal(await b.estorna(RF), 0); assert.equal((await b.conta()).v, convertido(65) + 60, 'uma vez só'); assert.deepEqual(await b.registros('credit_rule_refund_converted'), [{ billing_reference: RF, refunded: 35, added: 25 }]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica')
-    // cobrado depois da troca: volta o que saiu
-    const v = (await b.conta()).v; await b.debita('cinematic-2', 60); assert.equal(await b.estorna('cinematic-2'), 60); assert.equal((await b.conta()).v, v)
-    // filme encurtado antes da troca: 60 s cobrados a 35, entregue de 35 s a 21, 14 de volta na hora. Falhou depois da troca: voltam os 21 que faltavam, a 36
-    await b.saldo(100); await b.debitou('cinematic-3', 35); assert.equal((await b.q("select public.adjust_cinematic_price_2512('cinematic-3', $1, 21) n", [EU]))[0].n, 14); assert.equal((await b.conta()).v, 79); await b.poe('segundo'); assert.equal(await b.estorna('cinematic-3'), 21); assert.equal((await b.conta()).v, convertido(79) + 36)
-    // quem não trocou de regra, e quem já nasceu na nova: o estorno de sempre
-    for (const r of [null, 'filme', 'segundo']) { await b.saldo(50, r); await b.debita('clip-' + r, 20); await b.estorna('clip-' + r); assert.equal((await b.conta()).v, 50, String(r)) }
-    // de volta à conta de hoje: nada a mais
-    await b.saldo(50); await b.debitou('cinematic-4', 35); await b.poe('segundo'); await b.poe('filme'); const s4 = (await b.conta()).v; await b.estorna('cinematic-4'); assert.equal((await b.conta()).v, s4 + 35)
-    // crédito de avatar e episódio de temporada não são saldo de filme
-    await b.saldo(50); await b.q("insert into public.credit_debits (render_id, user_id, kind, amount, created_at) values ('avatar-9', $1, 'avatar', 1, now() - interval '1 minute'), ('cinematic-t', $1, 'video', 18, now() - interval '1 minute')", [EU]); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.poe('segundo'); const s5 = (await b.conta()).v; await b.estorna('avatar-9'); await b.estorna('cinematic-t'); assert.equal((await b.conta()).v, s5)
-    // se a conta da diferença der erro, a cobrança é marcada como estornada assim mesmo, sem a diferença
-    await b.saldo(50); await b.debitou('cinematic-5', 35); await b.poe('segundo'); const s6 = (await b.conta()).v; await b.pg.exec('drop table public.season_charges cascade; create view public.season_charges as select 1 as render_id')
-    assert.deepEqual(await b.q("update public.credit_debits set refunded_at = now() where render_id = 'cinematic-5' returning refunded_at is not null n"), [{ n: true }]); assert.equal((await b.conta()).v, s6)
+    let r = nova(); await b.saldo(100); assert.equal(await b.debita(r, 35), 65); await b.poe(); assert.equal(await saldo(), convertido(65)); assert.equal(await b.estorna(r), 35); assert.equal(await saldo(), convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
+    assert.equal(await b.estorna(r), 0); assert.equal(await saldo(), convertido(65) + 60, 'uma vez só'); assert.deepEqual(await extras(r), [[0, 35, 25]]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica o saldo')
+    // filme encurtado. 35 em 17 + 18 devolve 60, nunca 61, com a troca antes do parcial; o pedido repetido não devolve de novo
+    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); assert.equal(await b.encurta(r, 18), 17); assert.equal(await saldo(), 30); assert.equal(await b.encurta(r, 18), 0); assert.equal(await b.estorna(r), 18); assert.equal(await saldo(), 60); assert.equal(await b.estorna(r), 0); assert.equal(await b.encurta(r, 18), 0); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [[0, 17, 13], [17, 18, 12]])
+    // 60 s para 35 s: 14 de volta depois da troca, e o resto na falha do fim: 24 + 36 = 60
+    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); assert.equal(await b.encurta(r, 21), 14); assert.equal(await saldo(), 24); await b.estorna(r); assert.equal(await saldo(), 60)
+    // a troca no meio: o parcial entrou no saldo antes dela e foi convertido com ele; o resto fecha a conta do total
+    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.encurta(r, 18); assert.equal(await saldo(), 17); await b.poe(); assert.equal(await saldo(), 30); await b.estorna(r); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [[17, 18, 12]])
+    // a troca depois de tudo: nada a completar
+    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.encurta(r, 21); await b.estorna(r); assert.equal(await saldo(), 35); await b.poe(); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [])
+    // toda cobrança e toda divisão: a soma das voltas é a conversão do total, e nunca faltam filmes
+    for (const cobrado of [10, 18, 21, 27, 35, 53, 70]) for (const entregue of [1, 7, Math.floor(cobrado / 2), cobrado - 1]) { r = nova(); await b.saldo(cobrado); await b.debita(r, cobrado); await b.poe(); await b.encurta(r, entregue); await b.estorna(r); assert.equal(await saldo(), Math.ceil(cobrado * 60 / 35), `${cobrado} em ${cobrado - entregue} + ${entregue}`) }
+    // cobrado na regra nova e encurtado: volta igual. Quem nunca mudou, também
+    for (const regra of ['segundo', null]) { r = nova(); await b.saldo(60, regra); await b.debita(r, 60); assert.equal(await b.encurta(r, 35), 25); await b.estorna(r); assert.equal(await saldo(), 60, String(regra)); assert.deepEqual(await extras(r), []) }
+    // uma falha na conta do que falta desfaz a volta inteira, e pedir de novo termina: no estorno inteiro e no parcial
+    await b.pg.exec("create function public.quebra() returns trigger language plpgsql as $q$ begin if new.name = 'credit_rule_refund_converted' then raise exception 'sem registro'; end if; return new; end $q$; create trigger quebra before insert on public.events for each row execute function public.quebra()")
+    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); await assert.rejects(b.encurta(r, 18), /sem registro/); assert.equal(await saldo(), 0); assert.equal((await b.q("select count(*)::int n from public.events where metadata->>'billing_reference' = $1", [r]))[0].n, 0, 'o registro do parcial não fica'); await assert.rejects(b.estorna(r), /sem registro/); assert.equal(await saldo(), 0); assert.equal((await b.q('select refunded_at x from public.credit_debits where render_id = $1', [r]))[0].x, null, 'a cobrança não fica marcada')
+    await b.pg.exec('drop trigger quebra on public.events'); assert.equal(await b.encurta(r, 18), 17); assert.equal(await b.estorna(r), 18); assert.equal(await saldo(), 60)
   },
-  // com a compra pela Apple no banco: a conversão passa pelos gatilhos dela e não mexe na conta dela
+  // a compra da Stripe em outra regra: a função e o dublê dos outros testes dão o mesmo, e a mesma sessão nunca concede duas vezes
+  compra: async ({ fonte }) => {
+    const b = await postgres(); await b.roda(fonte(MIGRACAO)); const COLS = 'video_credits, stripe_subscription_id, plan, is_pro, credit_rule', linha = async () => (await b.q(`select ${COLS} from public.profiles where id = $1`, [EU]))[0]
+    const dados = { profiles: [{ id: EU, video_credits: 100, stripe_subscription_id: null, plan: 'free', is_pro: false, credit_rule: null }], events: [], stripe_events: [] }, dublê = compraEmOutraRegra(() => dados.profiles, () => dados.events, () => dados.stripe_events), doDuble = () => Object.fromEntries(COLS.split(', ').map((c) => [c, dados.profiles[0][c] ?? null]))
+    const compra = async (o = {}) => { const a = { p_user: EU, p_seen: await linha(), p_rule: 'segundo', p_session: 's1', p_subscription: 'sub1', p_customer: 'cus', p_plan: 'starter', p_credits: 60, p_tokens: 0, ...o }, n = (await b.q('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, $9) n', [a.p_user, JSON.stringify(a.p_seen), a.p_rule, a.p_session, a.p_subscription, a.p_customer, a.p_plan, a.p_credits, a.p_tokens]))[0].n; assert.deepEqual(n, dublê(a).data, 'a função e o dublê'); assert.deepEqual(await linha(), doDuble()); return n }
+    await b.saldo(100); await b.q("update public.profiles set plan = 'free', is_pro = false where id = $1", [EU]); assert.deepEqual(await linha(), doDuble())
+    // a conta mudou desde a leitura, em qualquer das cinco colunas: nada é gravado
+    const lida = await linha(); for (const [c, v] of [['video_credits', 99], ['stripe_subscription_id', 'outra'], ['plan', 'pro'], ['is_pro', true], ['credit_rule', 'segundo']]) assert.deepEqual(await compra({ p_seen: { ...lida, [c]: v } }), { state: 'changed' }, c)
+    { const { plan: _p, ...faltando } = lida; assert.deepEqual(await compra({ p_seen: faltando }), { state: 'changed' }, 'leitura incompleta') } assert.equal((await b.q('select count(*)::int n from public.stripe_events'))[0].n, 0)
+    // a compra por segundo: 100 viram 172, mais 60, tudo junto, com a marca da sessão
+    assert.deepEqual(await compra(), { state: 'granted', before: 100, after: 232 }); assert.deepEqual(await b.registros(), [{ source: 'stripe', reference: 's1', from: 'filme', to: 'segundo', before: 100, after: 172 }]); assert.deepEqual((await b.q('select id from public.stripe_events')).map((x) => x.id), ['checkout_fulfilled:s1']); assert.deepEqual((await b.q('select stripe_customer_id c, has_paid h, cinematic_tokens t from public.profiles where id = $1', [EU]))[0], { c: 'cus', h: true, t: 0 })
+    for (let k = 0; k < 2; k++) assert.deepEqual(await compra(), { state: 'already', before: 232, after: 232 }, 'o mesmo aviso de novo')
+    // a compra por filme numa conta por segundo: a cota já vem convertida, e a conta não volta
+    assert.deepEqual(await compra({ p_rule: 'filme', p_session: 's2', p_subscription: 'sub2', p_plan: 'basic', p_credits: 258, p_tokens: 1 }), { state: 'granted', before: 232, after: 490 }); assert.equal((await linha()).credit_rule, 'segundo'); assert.equal((await b.registros()).length, 1)
+    // outra sessão da mesma assinatura já marcada como concedida
+    await b.q("insert into public.stripe_events (id) values ('checkout_granted:sub3')"); dados.stripe_events.push({ id: 'checkout_granted:sub3' }); assert.deepEqual(await compra({ p_session: 's3', p_subscription: 'sub3' }), { state: 'already', before: 490, after: 490 })
+    assert.deepEqual(await compra({ p_user: '00000000-0000-4000-8000-0000000000ff', p_session: 's4' }), { state: 'missing' }); for (const o of [{ p_user: null }, { p_rule: 'outra' }, { p_session: '' }, { p_subscription: null }, { p_customer: '' }, { p_plan: null }, { p_credits: -1 }, { p_credits: null }, { p_tokens: null }]) { const a = { p_user: EU, p_seen: lida, p_rule: 'segundo', p_session: 's9', p_subscription: 'sub9', p_customer: 'cus', p_plan: 'starter', p_credits: 60, p_tokens: 0, ...o }; await assert.rejects(b.q('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, $9)', [a.p_user, JSON.stringify(a.p_seen), a.p_rule, a.p_session, a.p_subscription, a.p_customer, a.p_plan, a.p_credits, a.p_tokens]), /invalid input/, JSON.stringify(o)) }
+    // se a marca da sessão não grava, nada da compra fica: nem a regra, nem o saldo, nem o vínculo
+    await b.saldo(50); await b.pg.exec("create function public.quebra() returns trigger language plpgsql as $q$ begin raise exception 'sem marca'; end $q$; create trigger quebra before insert on public.stripe_events for each row execute function public.quebra()"); const antes = await linha(), n = (await b.registros()).length
+    await assert.rejects(b.q('select public.grant_purchase_2612($1, $2, $3, $4, $5, $6, $7, $8, $9)', [EU, JSON.stringify(antes), 'segundo', 's5', 'sub5', 'cus', 'starter', 60, 0]), /sem marca/); assert.deepEqual(await linha(), antes); assert.equal((await b.registros()).length, n)
+  },
+  // com a compra pela Apple no banco: a conversão passa pelos gatilhos dela, e as assinaturas que a conta já tinha ficam marcadas como vendidas por filme
   comApple: async ({ fonte }) => {
-    const b = await postgres({ apple: true }); await b.roda(fonte(MIGRACAO)); await b.saldo(40)
-    await b.q("insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after, remaining) values ('Production/t/0', 'Production', 't', 'o', $1, 'starter', 'add', 40, 0, 40, 30)", [EU]); await b.poe('segundo'); assert.deepEqual(await b.conta(), { r: 'segundo', v: convertido(40) }); assert.equal((await b.q('select remaining n from public.apple_grants'))[0].n, 30)
-    const { n } = (await b.q("select public.apple_apply_transaction($1, 'Production', 't2', 'o2', 'p', 'starter', false, 'PURCHASE', 60, now() - interval '1 minute', now() + interval '30 days', now()) n", [EU]))[0]; assert.deepEqual([n.state, n.after], ['granted', convertido(40) + 60])
+    const b = await postgres(); await b.roda(fonte(MIGRACAO)); await b.saldo(40); const marcas = async () => (await b.q('select original_transaction_id o, credit_rule r from public.apple_subscriptions order by 1')).map((x) => [x.o, x.r]), aplica = (t, o, tier, motivo, c, u = EU) => b.q("select public.apple_apply_transaction($1, 'Production', $2, $3, 'p', $4, false, $5, $6, now() - interval '1 minute', now() + interval '30 days', now()) n", [u, t, o, tier, motivo, c]).then((x) => x[0].n)
+    await b.q("insert into public.apple_grants (key, environment, transaction_id, original_transaction_id, user_id, plan, mode, credits, balance_before, balance_after, remaining) values ('Production/t/0', 'Production', 't', 'o', $1, 'starter', 'add', 40, 0, 40, 30)", [EU]); await b.poe(); assert.deepEqual(await b.conta(), { r: 'segundo', v: convertido(40) }); assert.equal((await b.q('select remaining n from public.apple_grants'))[0].n, 30)
+    const n = await aplica('t2', 'o2', 'starter', 'PURCHASE', 60); assert.deepEqual([n.state, n.after], ['granted', convertido(40) + 60]); assert.deepEqual(await marcas(), [['o2', null]], 'comprada depois da troca: a regra da conta')
+    await b.saldo(10, null, OUTRA); await aplica('t3', 'o3', 'starter', 'PURCHASE', 40, OUTRA); await b.poe('filme', {}, OUTRA); assert.deepEqual(await marcas(), [['o2', null], ['o3', null]]); await b.poe('segundo', {}, OUTRA); assert.deepEqual(await marcas(), [['o2', null], ['o3', 'filme']], 'a que ela já tinha, e só a dela')
+    await assert.rejects(b.q("update public.apple_subscriptions set credit_rule = 'segundo'"), /apple_subscriptions_credit_rule_2612/)
   },
-  // desfazer: recusa com gente na regra nova e, sem ninguém, tira tudo; pode rodar de novo, e a conta e o estorno seguem como antes
+  // a conferência: com o uso normal as linhas de contagem ficam em zero, e cada uma acusa o estado que ela vigia
+  conferencia: async ({ fonte }) => {
+    const b = await postgres(), linhas = async () => (await b.confere()).slice(11).join(' '); await b.roda(fonte(MIGRACAO))
+    await b.saldo(100); await b.debita('cinematic-1', 35); await b.debita('cinematic-2', 35); await b.debita('image-1', 2); await b.debita('cinematic-t', 18); await b.q("insert into public.season_charges values ('cinematic-t')"); await b.encurta('cinematic-1', 18); await b.poe('segundo', { source: 'stripe' }); await b.encurta('cinematic-2', 18)
+    for (const r of ['cinematic-1', 'cinematic-2', 'image-1', 'cinematic-t']) await b.estorna(r); await b.debita('cinematic-3', 60); await b.estorna('cinematic-3'); await b.saldo(9, null, OUTRA); await b.debita('clip-1', 7, OUTRA); await b.estorna('clip-1'); assert.equal(await linhas(), '1 0 0 0 0 0')
+    const comErro = async (sql, espera) => { await b.pg.exec('begin'); await b.pg.exec(sql); const l = await linhas(); await b.pg.exec('rollback'); assert.equal(l, espera, sql) }
+    await comErro(`insert into public.events (user_id, name) values ('${EU}', 'credit_rule_changed')`, '1 1 0 0 0 0'); await comErro(`insert into public.events (user_id, name) values ('${OUTRA}', 'credit_rule_changed')`, '1 0 1 0 0 0')
+    await comErro("update public.credit_debits set credit_rule = 'segundo' where render_id = 'clip-1'", '1 0 0 1 0 0'); await comErro("update public.events set metadata = metadata || '{\"added\": 99}' where name = 'credit_rule_refund_converted' and metadata->>'billing_reference' = 'image-1'", '1 0 0 0 1 0')
+    await comErro("delete from public.events where name = 'credit_rule_refund_converted' and metadata->>'billing_reference' = 'image-1'", '1 0 0 0 0 1')
+    await comErro('drop trigger credit_rule_charge_2612 on public.credit_debits; alter table public.credit_debits disable trigger credit_rule_refund_2612', '1 0 0 0 0 0'); await b.pg.exec('alter table public.credit_debits disable trigger credit_rule_charge_2612'); assert.equal((await b.confere())[5], 'falta', 'gatilho desligado')
+  },
+  // desfazer: recusa com gente na regra nova e, sem ninguém, tira tudo e devolve o ajuste de preço de antes; pode rodar de novo, e a conta e o estorno seguem como antes
   desfazer: async ({ fonte }) => {
-    const b = await postgres(); await b.roda(fonte(MIGRACAO)); await b.saldo(35); await b.poe('segundo'); await assert.rejects(b.roda(fonte(DESFAZER)), /accounts on the per-second rule/); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 }); assert.deepEqual(await b.confere(), [...Array(8).fill('certo'), '1'], 'recusou inteiro')
+    const corpo = async (b) => (await b.q("select md5(replace(prosrc, E'\\r', '')) m from pg_proc where proname in ('adjust_cinematic_price_2512', 'refund_render_credits', 'debit_video_credits_service', 'add_video_credits') order by proname")).map((x) => x.m)
+    const b = await postgres(), noAr = await corpo(b); await b.roda(fonte(MIGRACAO)); assert.notDeepEqual(await corpo(b), noAr); await b.saldo(35); await b.poe(); await assert.rejects(b.roda(fonte(DESFAZER)), /accounts on the per-second rule/); assert.deepEqual(await b.conta(), { r: 'segundo', v: 60 }); assert.deepEqual(await b.confere(), comSegundo(1), 'recusou inteiro')
     // fora de uma transação, comando a comando, também é tudo ou nada
-    await assert.rejects(b.pg.exec(fonte(DESFAZER)), /accounts on the per-second rule/); assert.equal(await b.regra(), 'segundo')
-    await b.saldo(60, null); await b.debita('cinematic-1', 35); await b.pg.exec(fonte(DESFAZER)); await assert.rejects(b.regra(), /credit_rule/); assert.deepEqual(await b.confere(), [...Array(7).fill('falta'), 'certo', '0']); await b.roda(fonte(DESFAZER))
-    assert.equal(await b.estorna('cinematic-1'), 35); assert.equal((await b.q('select video_credits v from public.profiles where id = $1', [EU]))[0].v, 60); await b.roda(fonte(MIGRACAO)); assert.equal(await b.regra(), null, 'e a migração entra outra vez')
+    await assert.rejects(b.pg.exec(fonte(DESFAZER)), /accounts on the per-second rule/); assert.equal(await b.regra(), 'segundo'); await b.q("delete from public.events where name = 'credit_rule_changed'")
+    await b.saldo(60, null); await b.debita('cinematic-1', 35); await b.debita('cinematic-2', 10); await b.pg.exec(fonte(DESFAZER)); await assert.rejects(b.regra(), /credit_rule/); assert.deepEqual(await b.confere(), ANTES); assert.deepEqual(await corpo(b), noAr, 'as funções de crédito são as do ar'); await b.roda(fonte(DESFAZER)); assert.deepEqual(await corpo(b), noAr)
+    assert.equal(await b.encurta('cinematic-1', 21), 14); assert.equal(await b.estorna('cinematic-1'), 21); assert.equal((await b.q('select video_credits v from public.profiles where id = $1', [EU]))[0].v, 50); await b.roda(fonte(MIGRACAO)); assert.equal(await b.regra(), null, 'e a migração entra outra vez'); assert.equal(await b.estorna('cinematic-2'), 10); assert.deepEqual(await b.confere(), DEPOIS)
+    // se alguém mudou o ajuste de preço depois, o desfazer não apaga a mudança
+    await b.pg.exec("create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb) returns integer language sql as 'select 1'"); await assert.rejects(b.pg.exec(fonte(DESFAZER)), /adjust_cinematic_price_2512 changed/); assert.equal(await b.regra(), null)
   },
 }
-const SOMA = 'case when p_rule = \'segundo\' and video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end'
+const SALDO_NOVO = 'case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end', A_MAIS = '(ceil((p_already + p_back)::numeric * 60 / 35) - ceil(p_already::numeric * 60 / 35))::integer - p_back'
 parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoBanco)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
-  ['qualquer texto entra na coluna', MIGRACAO, "check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'check (true)', 'coluna'],
+  ['qualquer texto entra na regra da conta', MIGRACAO, "add constraint profiles_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint profiles_credit_rule_2612 check (true)', 'coluna'],
+  ['qualquer texto entra na unidade da cobrança', MIGRACAO, "add constraint credit_debits_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint credit_debits_credit_rule_2612 check (true)', 'coluna'],
   ['a migração entra sem a tranca', MIGRACAO, "raise exception 'credit_rule: the profiles guard is not in place, nothing was changed'", "raise notice 'segue'", 'coluna'],
-  ['a coluna nasce em segundo para todos', MIGRACAO, 'add column if not exists credit_rule text;', "add column if not exists credit_rule text default 'segundo';", 'coluna'],
-  ['o saldo antigo não é convertido', MIGRACAO, SOMA, 'video_credits', 'troca'],
-  ['a conversão arredonda para baixo', MIGRACAO, 'ceil(video_credits::numeric * 60 / 35)', 'floor(video_credits::numeric * 60 / 35)', 'troca'],
-  ['a conversão usa o filme de 15 s', MIGRACAO, 'ceil(video_credits::numeric * 60 / 35)', 'ceil(video_credits::numeric * 15 / 10)', 'troca'],
-  ['chamar de novo converte de novo', MIGRACAO, " and coalesce(credit_rule, 'filme') <> p_rule\n", '\n', 'troca'],
-  ['voltar para a conta de hoje também multiplica', MIGRACAO, "case when p_rule = 'segundo' and video_credits > 0", 'case when video_credits > 0', 'troca'],
-  ['a troca não deixa registro', MIGRACAO, "  insert into public.events (user_id, name, path, metadata)\n  values (p_user, 'credit_rule_changed', '/credits/rule', coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('from', v_de, 'to', p_rule, 'before', coalesce(v_antes, 0), 'after', coalesce(v_depois, 0)));\n", '', 'troca'],
+  ['a migração apaga outro ajuste de preço', MIGRACAO, "    raise exception 'adjust_cinematic_price_2512 changed since this migration was written: %', v_adjust;\n", '    null;\n', 'coluna'],
+  ['a regra nasce em segundo para todos', MIGRACAO, 'alter table public.profiles add column if not exists credit_rule text;', "alter table public.profiles add column if not exists credit_rule text default 'segundo';", 'coluna'],
+  ['o saldo antigo não é convertido', MIGRACAO, SALDO_NOVO, 'video_credits', 'troca'],
+  ['a conversão arredonda para baixo', MIGRACAO, 'then ceil(video_credits::numeric * 60 / 35)', 'then floor(video_credits::numeric * 60 / 35)', 'troca'],
+  ['a conversão usa o filme de 15 s', MIGRACAO, 'then ceil(video_credits::numeric * 60 / 35)', 'then ceil(video_credits::numeric * 15 / 10)', 'troca'],
+  ['chamar de novo converte de novo', MIGRACAO, "if v_regra = 'segundo' or p_rule = 'filme' then", "if p_rule = 'filme' then", 'troca'],
+  ['compra por filme também converte', MIGRACAO, "if v_regra = 'segundo' or p_rule = 'filme' then", "if v_regra = 'segundo' then", 'troca'],
+  ['a troca não deixa registro', MIGRACAO, "values (p_user, 'credit_rule_changed',", "values (p_user, 'outro_nome',", 'troca'],
   ['qualquer pessoa troca a regra', MIGRACAO, 'revoke all on function public.set_credit_rule_2612(uuid, text, jsonb) from public, anon, authenticated;', '', 'troca'],
-  ['o crédito antigo volta valendo menos', MIGRACAO, 'if v_a_mais > 0 then', 'if false then', 'volta'],
-  ['todo estorno volta multiplicado', MIGRACAO, ' or new.created_at >= v_desde then', ' then', 'volta'],
-  ['quem nunca trocou de regra ganha no estorno', MIGRACAO, "v_regra is distinct from 'segundo' or v_desde is null or new.created_at >= v_desde", 'new.created_at >= v_desde', 'volta'],
-  ['a diferença do filme encurtado volta duas vezes', MIGRACAO, 'v_volta := new.amount - v_ja_voltou;', 'v_volta := new.amount;', 'volta'],
-  ['o episódio de temporada vira saldo', MIGRACAO, '    if v_da_temporada then\n      return null;\n    end if;\n', '', 'volta'],
-  ['um erro na conta do extra derruba o estorno', MIGRACAO, "exception when others then\n  raise warning 'credit_rule_refund_2612 %: % (%)', new.render_id, sqlerrm, sqlstate;\n  return null;\n", '', 'volta'],
+  ['qualquer pessoa concede uma compra', MIGRACAO, 'revoke all on function public.grant_purchase_2612(uuid, jsonb, text, text, text, text, text, integer, integer) from public, anon, authenticated;', '', 'troca'],
+  ['qualquer pessoa chama a conta da volta', MIGRACAO, 'revoke all on function public.credit_rule_back_2612(text, uuid, text, integer, integer) from public, anon, authenticated, service_role;', '', 'troca'],
+  ['a cobrança não guarda a unidade', MIGRACAO, "  if v_regra = 'segundo' then\n    update public.credit_debits", '  if false then\n    update public.credit_debits', 'unidade'],
+  ['toda cobrança fica por segundo', MIGRACAO, "  if v_regra = 'segundo' then\n    update public.credit_debits", '  if true then\n    update public.credit_debits', 'unidade'],
+  ['só o filme volta convertido', MIGRACAO, "when (old.refunded_at is null and new.refunded_at is not null and new.kind = 'video' and new.amount > 0)", "when (old.refunded_at is null and new.refunded_at is not null and new.render_id like 'cinematic-%' and new.amount > 0)", 'unidade'],
+  ['o crédito de avatar vira saldo de filme', MIGRACAO, "when (old.refunded_at is null and new.refunded_at is not null and new.kind = 'video' and new.amount > 0)", 'when (old.refunded_at is null and new.refunded_at is not null and new.amount > 0)', 'unidade'],
+  ['o episódio de temporada vira saldo', MIGRACAO, '  if exists (select 1 from public.season_charges where render_id = p_render) then\n    return 0;\n  end if;\n  v_a_mais', '  v_a_mais', 'unidade'],
+  ['quem nunca mudou de regra ganha no estorno', MIGRACAO, "if v_regra is distinct from 'segundo' or p_unit = 'segundo'", "if p_unit = 'segundo'", 'unidade'],
+  ['o crédito antigo volta valendo menos', MIGRACAO, A_MAIS, '0', 'volta'],
+  ['todo estorno volta multiplicado', MIGRACAO, "if v_regra is distinct from 'segundo' or p_unit = 'segundo'", "if v_regra is distinct from 'segundo'", 'volta'],
+  ['cada parte arredonda sozinha', MIGRACAO, A_MAIS, 'ceil(p_back::numeric * 60 / 35)::integer - p_back', 'volta'],
+  ['o parcial volta sem conversão', MIGRACAO, '  perform public.credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back);\n', '', 'volta'],
+  ['o parcial não olha a unidade da cobrança', MIGRACAO, 'credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back)', "credit_rule_back_2612(p_render, p_user, null, 0, v_back)", 'volta'],
+  ['a diferença do filme encurtado volta duas vezes', MIGRACAO, 'new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou)', 'new.credit_rule, 0, new.amount)', 'volta'],
+  ['uma falha na conta da volta vira só um aviso', MIGRACAO, "  perform public.credit_rule_back_2612(new.render_id, new.user_id, new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou);\n  return null;\n", "  perform public.credit_rule_back_2612(new.render_id, new.user_id, new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou);\n  return null;\nexception when others then\n  raise warning '%', sqlerrm;\n  return null;\n", 'volta'],
+  ['a compra grava por cima do que mudou', MIGRACAO, "  if not p_seen @> to_jsonb(v_conta) then\n    return jsonb_build_object('state', 'changed');\n  end if;\n", '', 'compra'],
+  ['a mesma sessão concede de novo', MIGRACAO, "where id in ('checkout_fulfilled:' || p_session, 'checkout_granted:' || p_subscription)", "where id = 'checkout_granted:' || p_subscription", 'compra'],
+  ['a assinatura já concedida concede de novo', MIGRACAO, "where id in ('checkout_fulfilled:' || p_session, 'checkout_granted:' || p_subscription)", "where id = 'checkout_fulfilled:' || p_session", 'compra'],
+  ['a compra não muda a regra da conta', MIGRACAO, "  perform public.set_credit_rule_2612(p_user, p_rule, jsonb_build_object('source', 'stripe', 'reference', p_session));\n", '', 'compra'],
+  ['a compra não marca a sessão', MIGRACAO, "  insert into public.stripe_events (id) values ('checkout_fulfilled:' || p_session);\n", '', 'compra'],
+  ['a assinatura da Apple que já existia fica sem marca', MIGRACAO, "  update public.apple_subscriptions set credit_rule = 'filme' where user_id = p_user and credit_rule is null;\n", '', 'comApple'],
+  ['a troca marca a assinatura da Apple de outra pessoa', MIGRACAO, "set credit_rule = 'filme' where user_id = p_user and credit_rule is null;", "set credit_rule = 'filme' where credit_rule is null;", 'comApple'],
   ['o desfazer apaga a regra de quem comprou', DESFAZER, "raise exception 'credit_rule: there are accounts on the per-second rule, nothing was changed'", "raise notice 'segue'", 'desfazer'],
-  ['o desfazer deixa o gatilho para trás', DESFAZER, '  drop trigger if exists credit_rule_refund_2612 on public.credit_debits;\n  drop function if exists public.credit_rule_refund_2612();\n', '', 'desfazer'],
+  ['o desfazer deixa os gatilhos para trás', DESFAZER, '  drop trigger if exists credit_rule_charge_2612 on public.credit_debits;\n  drop trigger if exists credit_rule_refund_2612 on public.credit_debits;\n  drop function if exists public.credit_rule_charge_2612();\n  drop function if exists public.credit_rule_refund_2612();\n', '', 'desfazer'],
+  ['o desfazer apaga um ajuste de preço mais novo', DESFAZER, "    raise exception 'adjust_cinematic_price_2512 changed since this file was written, nothing was changed: %', v_adjust;\n", '    null;\n', 'desfazer'],
 ])
 
 // ── 5. a regra anda presa ao pedido: as rotas inteiras ───────────────────────────────────────────────────────────────────────────
@@ -426,7 +560,7 @@ parte('chamadores', async ({ load, fonte }) => {
     const L = load({ ...soltos, mocks: { '@/lib/mcp/studioSession': { mintUserSession: async () => ({ ok: false, error: 'x' }) }, '@/lib/plan': { fetchUserPlan: async () => ({ tier: 'creator' }) }, '@/app/api/admin/_shared/mrr': { isPayingPlan: () => true } } })
     const T = L(FERRAMENTAS), M = L(CONECTOR), ctx = (saldo) => ({ db: conta(saldo), userId: U, email: 'a@exemplo.test', origin: 'https://x.test', publicOrigin: 'https://x.test' })
     // o que a pessoa lê: a conta e a lista de ferramentas
-    const lida = await T.studioAccount(ctx(100), []); assert.equal(lida.data.engines.find((e) => e.engine === 'seedance').durations.find((d) => d.seconds === 15).credits, de15); assert.match(lida.data.note, new RegExp(`film costs ${de15} credits`))
+    const lida = await T.studioAccount(ctx(100), []); assert.equal(lida.data.engines.find((e) => e.engine === 'seedance').durations.find((d) => d.seconds === 15).credits, de15); assert.match(lida.data.note, new RegExp(`film costs ${de15} credits`)); assert.match(lida.data.note, marca ? /^A Standard film costs one credit per second; every other engine has a set price for each length\. A 15-second / : /^Credits are per film: the engine and the length decide the price\. A 15-second /); assert.equal(/per film:/.test(lida.data.note), !marca, 'a frase é a da conta de quem pergunta')
     const pedidos = [], fala = (saldo, args, nome = 'kineo_create_video') => M.handleStudioMessage(nome === 'lista' ? { jsonrpc: '2.0', id: 1, method: 'tools/list' } : { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: nome, arguments: args } }, { user: { id: U, email: 'a' }, pausedEngines: [], plansUrl: 'https://x.test/pricing', counts: async () => ({ toolCallsLastHour: 0, createsLastHour: 0, activeJobs: 0 }), balance: () => T.studioBalance(ctx(saldo)), creditRule: async () => marca ?? 'filme', account: async () => lida, createVideo: async (i, custo) => { pedidos.push([i.duration, custo]); return { ok: true, data: {} } }, videoStatus: async () => lida, listVideos: async () => lida })
     assert.match(JSON.stringify((await fala(0, {}, 'lista')).response), new RegExp(`15s: ${de15} cr, 30s: ${de30} cr`))
     // o que ela pode pedir: 12 créditos pagam 15 s só na regra de hoje; sem dizer o tamanho, sai o maior que cabe pela regra dela
@@ -442,6 +576,12 @@ parte('chamadores', async ({ load, fonte }) => {
     // sem ler a regra da conta, o pedido infantil espera a próxima passada: nada é financiado
     { const semRegra = { [KIDS_ORDERS_TABLE]: [structuredClone(pedido)], [KIDS_RUNS_TABLE]: [], events: [], videos: [], credit_debits: [], profiles: [{ id: U, email: 'a@exemplo.test', video_credits: 0 }] }, x = await K(INFANTIL).kidsPass({ db: bancoFalso(semRegra, {}, { id: U }), baseUrl: 'https://x.test', deadline: Date.now() + 600_000, sessions: new Map() }); assert.deepEqual([x.dispatch.started, x.dispatch.skipped, semRegra[KIDS_RUNS_TABLE].length, semRegra.profiles[0].video_credits], [0, 1, 0, 0]) }
   }
+  // a rota de roteiro: a recusa que anuncia os planos só chega a quem não assina, com os créditos de quem chega agora, dos dois lados da virada. Quem assina passa, nas duas regras
+  for (const [quando, texto] of [[VIRADA - 1, /Starter \(\$9(?:\.00)?\/mo, 40 credits\)/], [VIRADA, /Starter \(\$9(?:\.00)?\/mo, 60 credits\)/]]) for (const [perfil, recusa] of [[{ is_pro: false, credit_rule: null }, true], [{ is_pro: null, credit_rule: 'segundo' }, true], [{ is_pro: true, credit_rule: null }, false], [{ is_pro: true, credit_rule: 'segundo' }, false]]) {
+    const passou = [], relogio = class extends Date { constructor(...a) { if (a.length) super(...a); else super(quando) } static now() { return quando } }, db = bancoFalso({ profiles: [{ id: U, generations_used: 3, ...perfil }] }, {}, { id: U, email: 'a@exemplo.test' })
+    const rota = load({ globals: { Date: relogio }, env: { OPENAI_API_KEY: 'x' }, mocks: { 'next/server': { NextResponse: { json: (b, i) => ({ body: b, status: i?.status ?? 200 }) } }, '@/lib/supabase/server': { createClient: () => db }, '@/lib/openai': { openai: { chat: { completions: { create: async () => { passou.push(1); throw new Error('quota') } } } }, buildGenerationPrompt: () => 'x', buildSingleVideoPrompt: () => 'x' } } })('app/api/generate/route.ts')
+    const r = await rota.POST({ json: async () => ({ niche: 'history' }) }), nome = JSON.stringify([quando - VIRADA, perfil]); assert.equal(r.status, recusa ? 402 : 503, nome); assert.equal(passou.length, recusa ? 0 : 1, nome); if (recusa) assert.match(r.body.error, texto, nome); else assert.doesNotMatch(r.body.error, /credits/, nome)
+  }
   // o estado só calcula preço quando o pedido não tem o custo gravado; aí a regra é a assinada no filme
   assert.ok(fonte(ESTADO).includes('const cost = intentCost ?? creditCostForDuration(quality, fastIsPaidUser, duration, lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))'))
 }, [
@@ -449,6 +589,9 @@ parte('chamadores', async ({ load, fonte }) => {
   ['o conector escolhe o tamanho pela tabela de hoje', CONECTOR, 'estimateCredits(engine, d, bal.regra) <= bal.credits', 'estimateCredits(engine, d) <= bal.credits'],
   ['a lista de ferramentas mostra o preço de hoje', CONECTOR, 'regra: await deps.creditRule?.()', 'regra: undefined'],
   ['a conta no conector mostra o preço de hoje', FERRAMENTAS, 'engineCatalog(pausedEngines, undefined, regra)', 'engineCatalog(pausedEngines)'],
+  ['a conta no conector diz a frase da outra regra', FERRAMENTAS, "regra === 'segundo' ? 'A Standard film costs", "false ? 'A Standard film costs"],
+  ['a recusa do roteiro aparece para quem assina', 'app/api/generate/route.ts', 'if (!isTopicMode && !isPro && generationsUsed >= FREE_LIMIT)', 'if (!isTopicMode && generationsUsed >= FREE_LIMIT)'],
+  ['a recusa do roteiro anuncia sempre a conta de antes', 'app/api/generate/route.ts', "import { TIER_CREDITS } from '@/lib/credits/vitrine2701'", "import { TIER_CREDITS } from '@/lib/checkoutPricing'"],
   ['o pedido infantil financia pela tabela de hoje', INFANTIL, "creditCostForDuration('cinematic_ai', true, order.duration, regra)", "creditCostForDuration('cinematic_ai', true, order.duration)"],
   ['o estado calcula sem a regra', ESTADO, ', lerRegraDoCredito(prepaidCinematicClaim?.response?.credit_rule))', ')'],
 ])
