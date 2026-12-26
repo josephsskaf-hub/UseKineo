@@ -22,6 +22,7 @@
 import { stripScriptMarkers, salvageScriptNarration, parseUserScript } from '@/lib/scriptParser'
 import { campoDaVozAssinada, vozAssinadaDoClaim, type VozDoFilmeCurto } from '@/lib/vozDoFilmeCurto'
 import { narrationWordCount, type NarrationLanguage } from '@/lib/textLanguage'
+import type { PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-2612
 import { K4_MARGEM_DO_PORTAO, shortNarrationGuide } from '@/lib/shortNarrationGuide'
 import { FATIA_16S_RITMO_AJUSTE } from '@/lib/cinematic/fatia16sSemH30612'
 export { K4_MARGEM_DO_PORTAO, K4_FALA_MINIMA_SEGUNDOS, K4_PASSO_REAL_MAIS_RAPIDO, pisoDoPortaoNaVoz } from '@/lib/shortNarrationGuide'
@@ -45,7 +46,7 @@ export const K4_PRAZO_GEMINI_2212 = { medicao: 28_000, voz: 18_000 } as const
 
 export type MotivoDaFalaK4 = 'fits' | 'narration_over_kling4_15s' | 'narration_unmeasured_kling4' | 'narration_measure_timeout_kling4' | 'narration_short_unscaled_kling4' // KINEO-RESERVA-GRATIS-1911 (a): o último só nasce em lib/kling4TrialReserva1911.ts
 /** `reserva`: a voz medida foi a de antes, porque a Gemini não veio a tempo. A medida viaja no pedido assinado (narration_fit), e a montagem usa essa mesma voz. */
-export interface FalaK4 { seconds: number | null; maxSeconds: number; cabe: boolean; reason: MotivoDaFalaK4; reserva?: true } // VOZ-INGLES-TEMPO-2612
+export interface FalaK4 { seconds: number | null; maxSeconds: number; cabe: boolean; reason: MotivoDaFalaK4; reserva?: true; /** CORTE-NA-FALA-2612 — o tempo de cada palavra, fora do JSON: não vai ao pedido assinado nem aos eventos */ readonly palavras?: readonly PalavraDaVoz2612[] } // VOZ-INGLES-TEMPO-2612
 
 /** A decisão, só sobre a duração medida: ≤ 15,5 s cabe; acima ou sem medida, não. KINEO-K4-GRATIS-20S-1711 — `teto` (padrão 15,5) vem de
  *  kling4TrialTetoDaFala; o motivo acima do teto continua 'narration_over_kling4_15s' (o selo da tela lê esse nome). */
@@ -58,7 +59,7 @@ export function kling4TrialFalaCabe(seconds: number | null, teto: number = K4_TE
 /** O que a medição usa (injetável no teste): a voz clássica aquecível e a leitura do cache de voz — as do compose. */
 export interface DepsDaFalaK4 {
   aquecivel: (a: { script: string; speed: number; vertical: string | undefined; language: NarrationLanguage; quality: string; log?: string; prazoMs?: number; reserva?: boolean; genero?: 'male' | 'female' | null }) => { chave: string; produzir: () => Promise<boolean> } | null
-  lookup: (chave: string) => Promise<{ audioDuration: number } | null>
+  lookup: (chave: string) => Promise<{ audioDuration: number; words?: readonly PalavraDaVoz2612[] } | null>
 }
 
 async function depsDeProducao(): Promise<DepsDaFalaK4> {
@@ -102,7 +103,8 @@ async function medirSemPrazo(a: ArgsDaFalaK4, deps?: DepsDaFalaK4): Promise<Fala
     if (!voz) return kling4TrialFalaCabe(null, teto)
     if (!(await voz.produzir())) return kling4TrialFalaCabe(null, teto)
     const principal = await d.lookup(voz.chave), pronta = principal ?? (usaVozGemini2212(a.language) ? await d.lookup(chaveDaReserva2212(voz.chave)) : null) // VOZ-GEMINI-2212 — a Gemini falhou: a medida é a da voz de antes
-    return { ...kling4TrialFalaCabe(pronta?.audioDuration ?? null, teto), ...(pronta && (a.reserva || !principal) ? { reserva: true as const } : {}) }
+    const fala = { ...kling4TrialFalaCabe(pronta?.audioDuration ?? null, teto), ...(pronta && (a.reserva || !principal) ? { reserva: true as const } : {}) }
+    return pronta?.words?.length ? Object.defineProperty(fala, 'palavras', { value: pronta.words, enumerable: false }) : fala // CORTE-NA-FALA-2612
   } catch (e) {
     console.warn('[kling4-trial] KINEO-K4-NARRACAO-CABE-0111 medição da fala falhou (→ Seedance):', e instanceof Error ? e.message : String(e))
     return kling4TrialFalaCabe(null, teto)
