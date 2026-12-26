@@ -15,9 +15,9 @@ import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
 
 export type ModoFichaCerta2612 = 'off' | 'public'
 /** 'off' = o filme de antes, byte a byte. */
-export const FICHA_CERTA_2612: ModoFichaCerta2612 = 'off'
+export const FICHA_CERTA_2612: ModoFichaCerta2612 = 'public'
 /** O filme em blocos (assinante, 16 a 60 s): 'off' = ninguém lê o plano dele, como antes. */
-export const FICHA_CERTA_NOS_BLOCOS_2612: ModoFichaCerta2612 = 'off'
+export const FICHA_CERTA_NOS_BLOCOS_2612: ModoFichaCerta2612 = 'public'
 export const FICHA_CERTA_2612_VERSAO = 'ficha_certa_2612_v1'
 export const FICHA_CERTA_EVENTO_2612 = 'ficha_certa_2612'
 /** A pergunta (5 s) mais a releitura do juiz (12 s, o mesmo teto da revisão de 19/11). Só corre em filme com a ficha reprovada: cerca de 1 em 10. */
