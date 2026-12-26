@@ -26,7 +26,7 @@ export const ESTILO_CIRILICO_1311 = /(пиксар|піксар|дисне[йя�
 const MARCA_DE_ESTILO_1311_RE = /^(?:pixar|disney|dreamworks|ghibli|illumination|aardman|пиксар\p{L}*|піксар\p{L}*|дисне\p{L}*|дісне\p{L}*)$/iu
 /** A palavra é nome de estúdio de estilo ("Pixar", "Пиксар", "Disney")? Nesse caso ela fala do LOOK, nunca de quem aparece no plano. */
 export const marcaDeEstilo = (palavra: string): boolean => MARCA_DE_ESTILO_1311_RE.test(String(palavra ?? '').trim())
-import { ESTILO_BLOCOS_2412, PEDE_BLOCOS_2412, pedeBlocos2412, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
+import { ESTILO_BLOCOS_2412, PADROES_3D_2612, PEDE_BLOCOS_2412, pedeBlocos2412, semListaNegada2412, LOOK_BLOCOS_2412, LOOK_BLOCOS_ESCURO_2412 } from '@/lib/cinematic/estiloBlocos2412' // KINEO-ESTILO-BLOCOS-2412
 export type StyleLook = 'photoreal' | 'animated3d' | 'anime' | 'illustration' | 'noir'
 
 export interface StyleAnchor {
@@ -95,6 +95,7 @@ export const DRAWN_LOOK_PATTERNS: ReadonlyArray<RegExp> = [
   // KINEO-APARENCIA-DO-PEDIDO-1311 — "стиль пиксар" (leonardodevenshi59, 13/11): o filme saiu fotorreal e o gato virou desenho só no fim. Com 'off': fora.
   ...(regrasDeLinguaLigadas() ? [ESTILO_CIRILICO_1311] : []),
   ...(ESTILO_BLOCOS_2412 === 'public' ? PEDE_BLOCOS_2412 : []), // KINEO-ESTILO-BLOCOS-2412 — "a Roblox character", "blocky town", "personajes de bloque"
+  ...PADROES_3D_2612, // ESTILO-3D-2612 — "cute 3D Viking characters", "personajes 3D", o jogador de dentro do jogo
 ]
 // ═══ KINEO-ROMANCE-ADULTO-2026-10-13 — menção NEGADA não pede o look ═══
 // d.hein.0 (13/10, Seedance 1.5, romance de adultos): "no logo animation" casou `animation` e o filme inteiro saiu [KINEO-ROMANCE-ADULTO-2026-10-13]

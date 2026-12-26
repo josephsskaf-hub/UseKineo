@@ -23,8 +23,32 @@ export const PEDE_BLOCOS_2412: readonly RegExp[] = [
   /\b(?:roblox|minecraft|lego)[- ]style\b|\bvoxel\b/i,
 ]
 
+// ESTILO-3D-2612 — o pedido de boneco que não diz "animação": "cute 3D Viking characters", "personajes 3D", "3D-Figuren", e o jogador que vive dentro do jogo de blocos
+// ("Dieser Roblox-Spieler war der größte Noob… nicht einmal einen Skin"). Sem isto o filme nascia "Photoreal film." em cada cena, brigando com a própria descrição.
+// Fica de fora quem só cita a palavra: figura impressa em 3D, óculos 3D, e a criança de verdade que joga (mãe, escola, quarto, cartão).
+export type ModoEstilo3d2612 = 'off' | 'public'
+/** 'off' = a leitura de antes. */
+export const ESTILO_3D_2612: ModoEstilo3d2612 = 'public'
+const NAO_E_3D = String.raw`(?!(?:print|scan|glasses|model|map|tv|movie|cinema|film|effect|technolog|headset|games\b|video|image|picture|of\b|for\b|with\b|that\b|which\b|the\b|to\b|in\b|on\b|and\b|or\b))`
+const JOGADOR = String.raw`(?:players?|spieler(?:in|innen|n)?|jugador(?:a|es|as)?|jogador(?:a|es|as)?|joueu(?:r|se)s?|giocator[ei]|giocatric[ei]|spelers?|gracz(?:e|y|a)?|игрок\p{L}*|oyuncu\p{L}*)`
+/** O filme tem bonecos em 3D. */
+export const PEDE_3D_2612: readonly RegExp[] = [
+  new RegExp(String.raw`(?<![\p{L}\p{N}])3-?d\s+(?:${NAO_E_3D}[\p{L}'’-]+\s+){0,3}(?:characters?|figures?|creatures?|animals?|heroes|heroines?|hero|avatars?|mascots?|people|kids)(?!\p{L})`, 'iu'),
+  /(?<![\p{L}\p{N}])3-?d\s+(?:style|look|cgi)(?!\p{L})/iu,
+  /(?<!\p{L})(?:estilo|style|stile|stil|styl)\s+3-?d(?![\p{L}\p{N}])/iu,
+  /(?<!\p{L})(?:personajes?|personagens|personagem|personnages?|personaggi[o]?|muñecos?|bonec[oa]s?|postaci[ea]?|персонаж\p{L}*)\s+(?:(?:en|em|in|w|в)\s+)?3-?d(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])3-?d[- ](?:figuren?|charakter(?:e|en)?|personages?|karakters?|karakter\p{L}*|персонаж\p{L}*)(?!\p{L})/iu,
+]
+/** O personagem é o boneco de dentro do jogo: jogador de Roblox ou Minecraft, com sinal do jogo e sem sinal de vida real. Vale para o texto inteiro. */
+export const JOGADOR_DENTRO_DO_JOGO_2612: RegExp = new RegExp(
+  String.raw`^(?=[\s\S]*(?<!\p{L})(?:(?:roblox|minecraft)[- ]${JOGADOR}|${JOGADOR}\s+(?:(?:de|do|di|van|von|w|в)\s+)?(?:roblox|minecraft))(?!\p{L}))`
+  + String.raw`(?=[\s\S]*(?<!\p{L})(?:noobs?|bacon[- ]hair|skins?|obby|respawn\p{L}*|spawn\p{L}*|npcs?|lobby)(?!\p{L}))`
+  + String.raw`(?![\s\S]*(?<!\p{L})(?:mom|mum|mother|dad|father|parents|son|daughter|school|classroom|bedroom|laptop|keyboard|webcam|credit card|police|mutter|vater|eltern|sohn|tochter|schule|madre|padre|padres|hijo|hija|escuela|mãe|pai|pais|filho|filha|escola|mère|père|parents|fils|fille|école|scuola|figlio|figlia|szkoła|мама|папа|школ\p{L}*)(?!\p{L}))`, 'iu')
+/** Os padrões novos na lista do desenho (vazia com a chave desligada). */
+export const PADROES_3D_2612: readonly RegExp[] = ESTILO_3D_2612 === 'public' ? [...PEDE_3D_2612, JOGADOR_DENTRO_DO_JOGO_2612] : []
+
 export function pedeBlocos2412(texto: string | null | undefined, modo: ModoEstiloBlocos2412 = ESTILO_BLOCOS_2412): boolean {
-  return modo === 'public' && PEDE_BLOCOS_2412.some((re) => re.test(String(texto ?? '')))
+  return modo === 'public' && (PEDE_BLOCOS_2412.some((re) => re.test(String(texto ?? ''))) || (ESTILO_3D_2612 === 'public' && JOGADOR_DENTRO_DO_JOGO_2612.test(String(texto ?? ''))))
 }
 
 /** Entra no lugar da frase do 3D da casa. Até 160 letras: é o teto do despacho (dispatchScenes). */
