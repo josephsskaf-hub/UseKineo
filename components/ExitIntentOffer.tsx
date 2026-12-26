@@ -46,7 +46,7 @@ import { trackEvent as trackAnalyticsEvent } from '@/lib/analytics'
 import { useCheckoutLaunch } from '@/lib/checkoutTelemetry'
 import { AVULSO_UNICO_VERSION, FILM_PASS_SKU, filmPassCheckoutHref, filmPassOffer } from '@/lib/offers/avulsoUnico3110' // KINEO-AVULSO-UNICO-3110 [TRAVA 8.2 — vai do fundador 31/10 "2A"] — era o one_time_film35 (KINEO-DECISOES-PRECO-3110)
 import { FreeTierCopy } from '@/components/FreeTierOfferProvider'
-import { creditosDaContaNova, FREE_FILM_LABEL, TRIAL_CREDITS_SHOWN as CREDITOS_DA_ENTRADA, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
+import { creditosDaContaNova, creditosMostrados, FREE_FILM_LABEL, TRIAL_FREE_FILM_SECONDS, TRIAL_SEEDANCE15_FILMS, GRANT_COUNTRY_CLAUSE } from '@/lib/freeTierOffer' // KINEO-FILME-GRATIS-15S-2026-09-29
 import { CARD_ENTRY_ONLY } from '@/lib/entryPolicy'
 import { videosPerMonth } from '@/lib/marketingPrice'
 import { useCreditosDosPlanos, useRegraDaCompra } from '@/lib/credits/regraNaTela2701' // KINEO-CREDITO-POR-SEGUNDO-2612
@@ -131,7 +131,7 @@ const EXIT_FREE_HEADLINE = 'You haven’t tried it yet — and trying it is free
 export default function ExitIntentOffer({ variant = 'deal', allowed = true }: { variant?: 'deal' | 'free'; allowed?: boolean } = {}) {
   const regra = useRegraDaCompra(), TIER_CREDITS = useCreditosDosPlanos() // KINEO-CREDITO-POR-SEGUNDO-2612
   const TRIAL_GRANT_CREDITS_COPY = creditosDaContaNova(regra) // KINEO-CREDITO-VITRINE-2612
-  const TRIAL_CREDITS_SHOWN = CARD_ENTRY_ONLY ? CREDITOS_DA_ENTRADA : TRIAL_GRANT_CREDITS_COPY
+  const TRIAL_CREDITS_SHOWN = creditosMostrados(regra)
   const allowedRef = useRef(allowed) // KINEO-FILTROS-2-3-0112
   allowedRef.current = allowed
   const [open, setOpen] = useState(false)
