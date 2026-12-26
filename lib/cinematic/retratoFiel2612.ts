@@ -29,12 +29,14 @@ const VESTE = '(?:wears?|wore|(?:is|are)\\s+wearing|was\\s+wearing|is\\s+dressed
 const TEM = '(?:has|have|had|tem|tinha|tiene|tenía|hat|hatte)'
 const ELA = '(?:she|ela|ella|elle|sie|lei)', ELE = '(?:he|ele|él|il|er|lui)', ELES = '(?:they)'
 /** Depois daqui não é mais a pessoa: outra oração. */
-const OUTRA_ORACAO = /\s+(?:who|that|which|when|while|because|but|so|as|until|before|after|where|since|if|to|quando|enquanto|porque|mas|que|cuando|mientras|pero|qui|quand|mais|der|die|das|weil|aber|als|used|once)\s.*$/iu
+const OUTRA_ORACAO = /\s+(?:who|that|which|when|while|because|but|so|until|before|after|where|since|if|quando|enquanto|porque|mas|que|cuando|mientras|pero|qui|quand|mais|weil|aber|als|used|once|as\s+(?:she|he|they|it|the|an?|her|his|if|though)|to(?!\s+(?:her|his|their|its|the|an?|mid|knee|ankle|floor|waist)(?![\p{L}])))\s.*$|,\s*(?:der|die|das)\s.*$/iu
+/** "in a blue coat standing in a dark room": o que ela FAZ não é o que ela veste. Cicatriz que desce e trança que cai continuam sendo ela. */
+const FAZENDO = /\s+(?:standing|sitting|walking|waiting|looking|staring|gazing|holding|carrying|reading|writing|working|living|kneeling|lying|sleeping|driving|riding|crying|smiling|laughing|leaning|searching|playing|talking|speaking|watching|fighting|hiding|hunting|trying|cooking|baking|singing|dancing|travell?ing|returning|entering|leaving|arriving|exploring|chasing|fleeing|flying|swimming|climbing|crossing|opening|closing|running(?!\s+(?:down|across|along|over|through|from)\s+(?:his|her|their|the|one)\s+(?:\p{L}+\s+)?(?:cheek|face|arm|neck|eye|eyebrow|jaw|forehead|nose|chest|back|leg|hand|chin|lip|temple)s?)|em\s+pé|de\s+pie|parad[oa]|sentad[oa]|andando|correndo|corriendo|olhando|mirando|segurando|sosteniendo|caminhando|caminando|esperando|debout|assise?)(?![\p{L}]).*$/iu
 
 export interface Retrato2612 { nome: string; idade: string | null; corpo: string | null; roupa: string | null }
 const temRoupa = (t: string) => ROUPA.test(t), temCabelo = (t: string) => CABELO.test(t)
 /** A frase até onde ela ainda descreve: para no verbo da cena e na oração seguinte, sem deixar ligação solta no fim. */
-const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '')).replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
+const soDescricao = (t: string): string => ateACena2612(limpa(t).replace(/\s+who\s+(?:wears|is\s+wearing)\s+/iu, ', wearing ').replace(OUTRA_ORACAO, '').replace(FAZENDO, '')).replace(/[\s,;:.–—-]+$/u, '').replace(/\s+(?:and|or|with|in|of|a|an|the|her|his|wearing|e|y|et|und|com|con)$/iu, '').trim()
 const semArtigo = (t: string) => t.replace(new RegExp('^' + ARTIGO + '\\s+', 'iu'), '')
 /** O trecho aberto por "with" ou "wearing", inteiro, se ele fala mesmo de corpo, cabelo ou roupa. null = não fala. */
 export function descricaoInteira2612(trecho: string, modo: ModoFichaFiel2612 = FICHA_FIEL_2612): string | null {
@@ -153,7 +155,7 @@ export function retratosEscritos2612(texto: string, nomes: readonly string[]): R
     const corpo = [cabeca ?? '', ...resto.map((c, i) => (i === 0 && cabeca && !/\bwith\b/iu.test(cabeca) && !/^with\b/iu.test(c) ? 'with ' + c : cabeca && /\bwith\b/iu.test(cabeca) ? c.replace(/^with\s+/iu, '') : c))].filter(Boolean)
     const roupa = x.roupa.map((r) => r.replace(/^(?:wearing|with)\s+/iu, '')).filter(Boolean)
     const idade = x.idade && !IDADE.test(corpo.join(', ')) ? x.idade : null
-    if (!idade && !roupa.length && !corpo.some(descreve)) return []
+    if (!idade && !roupa.length && !corpo.some((c) => descreve(c) || temRoupa(c))) return []
     return [{ nome, idade, corpo: corpo.join(', ').replace(/, with /gu, ' with ') || null, roupa: roupa.join(', ') || null }]
   })
 }
@@ -223,6 +225,6 @@ export function elencoFiel2612<F extends Ficha>(elenco: readonly F[], a: { pedid
 export function nomeadosDoPedido2612(pedido: string, roteiro: string, max: number, ja: readonly FichaDePersonagem[], modo: ModoFichaFiel2612 = FICHA_FIEL_2612): FichaDePersonagem[] {
   if (modo !== 'public' || ja.length >= max) return []
   const tem = (n: string) => ja.some((f) => new RegExp('(?<![\\p{L}])' + escapa(n) + '(?![\\p{L}])', 'iu').test(f.nome + ' ' + f.canonica.split(';')[0]))
-  const citados = [...new Set([...String(pedido).matchAll(/(?<![\p{L}\p{N}'’-])\p{Lu}\p{Ll}{2,}(?=\s+(?:is|was)\s+(?:an?|the)?\s*[\p{L}\d]|,\s+(?:an?\s|\d))/gu)].map((m) => m[0]))].filter((n) => !tem(n) && !figuraConhecida(n) && (String(roteiro).match(pal(escapa(n), 'gu')) ?? []).length >= 2)
+  const citados = [...new Set([...String(pedido).matchAll(new RegExp("(?<![\\p{L}\\p{N}'’-])\\p{Lu}\\p{Ll}{2,}(?=\\s+" + E + "\\s+[\\p{L}\\d]|,\\s+(?:" + ARTIGO + "\\s|\\d))", 'gu'))].map((m) => m[0]))].filter((n) => !tem(n) && !figuraConhecida(n) && (String(roteiro).match(pal(escapa(n), 'gu')) ?? []).length >= 2)
   return retratosEscritos2612(pedido, citados).filter((r) => r.corpo && ehPalavraDeGente2612(r.corpo)).slice(0, max - ja.length).map((r, i) => ({ nome: r.nome, nucleo: r.nome, tipo: 'humano', canonica: r.nome + ', a person', origem: 'autor', protagonista: i === 0 && ja.length === 0, genero: generoEscrito(r.corpo ?? '') ?? generoDoNome(r.nome) }))
 }
