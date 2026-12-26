@@ -254,10 +254,11 @@ import { restaurarNumerosNaLegenda } from '@/lib/falaNumeros' // KINEO-NUMEROS-F
 import { sondarDuracaoDosClipes } from '@/lib/mp4Duration' // KINEO-FRENTE-A-SEM-LOOP-0311 [TRAVA 8.2 — fundador 03/11 "universalizar"]: a duração REAL de cada clipe de b-roll do hollywood (cabeçalho mvhd), para a montagem nunca voltar ao quadro zero
 import { cartoonSeriesReceipt } from '@/lib/library/cartoonSeriesServer'
 import { desenhoDoClaim, kidsMusicQuieter } from '@/lib/kidsCartoon/kidsCartoon' // KINEO-DESENHO-SOM-2110 [TRAVA 8.2 — vai do fundador 21/10 "experiência no mínimo 9"] — o desenho infantil assinado no claim: legenda opcional e trilha mais baixa
-import { velocidadeDaMontagem2412, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
+import { aceleracaoNaOrdem2612, ORDEM_DO_FIM_VERSAO_2612 } from '@/lib/cinematic/ordemDoFim2612' // KINEO-ORDEM-DO-FIM-2612
+import { velocidadeDaMontagem2412, segundosEmCameraLenta2612, EVENTO_FIM_INTEIRO_2412, FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO } from '@/lib/cinematic/fimInteiroImagemLenta2412' // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412
 import { desaceleracaoDaVoz1112, aceitaVozLenta1112, VOZ_LENTA_VERSAO_1112, VOZ_LENTA_EVENTO_1112 } from '@/lib/cinematic/vozLentaMultiBloco1112' // KINEO-VOZ-LENTA-1112
 import { VOZ_PISO_EFETIVO } from '@/lib/vozPisoEfetivo' // KINEO-VOZ-PISO-EFETIVO-1112
-import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
+import { reguaDoMultiBloco0912, claimEhMultiBloco0912, palavrasAlvoDoMultiBloco0912, maxPalavrasDoMultiBloco0912, garantirTetoNoEscalador0912, aceleracaoDaVozNoMultiBloco0912, imagemUtilDoMultiBloco0912, blocosDe0912 } from '@/lib/cinematic/reguaMultiBloco0912' // KINEO-REGUA-MULTIBLOCO-0912 · KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912
 
 // FREE_FAST_PREVIEW_LIMIT e FREE_FAST_WINDOW_MS moraram aqui até 06/08/2026.
 // Agora vêm de lib/freeFastQuota.ts, junto da contagem que os usa — o cron
@@ -3379,7 +3380,8 @@ export async function POST(req: NextRequest) {
     let chaveDaVozBoa2212: string | null = null, ritmoDaVoz2212 = 1 // VOZ-CONFERIDA-2212
     if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {
       const util0912 = imagemUtilDoMultiBloco0912({ segundos: duration, blocos: blocosDoClaim0912 })
-      const acel0912 = aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
+      const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 }) }) // KINEO-ORDEM-DO-FIM-2612 — primeiro a imagem mais lenta, depois a voz
+      const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({ vozSegundos: realAudioDuration, imagemUtilSegundos: util0912 })
       if (acel0912.precisa) {
         const vozAntes0912 = realAudioDuration
         // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — o cache NÃO impede mais a re-síntese: a voz do cache é a nossa TTS do MESMO
@@ -3405,7 +3407,7 @@ export async function POST(req: NextRequest) {
           }
         }
         console.log(`[compose] KINEO-REGUA-MULTIBLOCO-CALIBRADA-0912: voz ${vozAntes0912.toFixed(1)}s > imagem útil ${util0912}s → ×${acel0912.fator}${acel0912.acimaDoNatural ? ' (acima do natural ×1,10)' : ''} = ${vozDepois0912 != null ? vozDepois0912.toFixed(1) + 's' : 'sem re-síntese (' + (semResintese0912 ?? 'não encurtou') + ')'}`)
-        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
+        void writeServerEvent({ name: 'multibloco_voz_acelerada', userId: authenticatedUserId, path: '/api/compose', metadata: { do_cache: doCache0912 /* KINEO-FIM-INTEIRO-1112 */, version: ordem2612 ? ORDEM_DO_FIM_VERSAO_2612 : 'regua_multibloco_calibrada_0912', voz_antes: vozAntes0912, voz_depois: vozDepois0912, imagem_util: util0912, fator: acel0912.fator, acima_do_natural: acel0912.acimaDoNatural, cobre_tudo: acel0912.cobreTudo, sem_resintese: semResintese0912 } }).catch(() => false)
       }
       // ═══ KINEO-VOZ-LENTA-1112 [CEO 11/12 17:16] — o espelho: a voz MEDIDA ficou abaixo de 95% do alvo (a614d9da: 30,67 s para 35) ═══
       // A MESMA fala re-sintetizada mais devagar (piso ×0,92), mirando 97% do alvo e nunca depois de (imagem útil − 0,5 s); o fim v2
@@ -3874,7 +3876,7 @@ export async function POST(req: NextRequest) {
     source = captionSelection.source
     { // KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412 — só registra; a montagem já saiu pronta do builder
       const velocidade2412 = velocidadeDaMontagem2412(source)
-      if (velocidade2412 !== null && multiBlocoNaMontagem0912 /* KINEO-FOLGA-NO-FIM-2612 — o filme de um clipe também tem velocidade agora */) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
+      if (velocidade2412 !== null && multiBlocoNaMontagem0912 /* KINEO-FOLGA-NO-FIM-2612 — o filme de um clipe também tem velocidade agora */) void writeServerEvent({ name: EVENTO_FIM_INTEIRO_2412, userId: authenticatedUserId, path: '/api/compose', metadata: { version: FIM_INTEIRO_IMAGEM_LENTA_2412_VERSAO, generation_id: generationId ?? null, speed: velocidade2412, tail_slow_seconds: segundosEmCameraLenta2612(source) /* KINEO-ORDEM-DO-FIM-2612 */, voice_seconds: realAudioDuration, film_seconds: typeof source.duration === 'number' ? source.duration : null, requested_seconds: duration } }).catch(() => false)
     }
     // KINEO-FILME15-PERFEITO-2610: production caption audit found blind 4-word
     // proportional fallbacks ending on connectors. Group canonical text before

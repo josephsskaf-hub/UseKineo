@@ -81,7 +81,7 @@ function fatorDaPersona0912(persona: number | null | undefined): number {
 }
 
 /** Os blocos do filme: os do claim assinado quando válidos (a montagem), senão os da duração pedida. */
-function blocosDe0912(a: { segundos?: number | null; blocos?: ReadonlyArray<number> | null }): number[] | null {
+export function blocosDe0912(a: { segundos?: number | null; blocos?: ReadonlyArray<number> | null }): number[] | null {
   if (Array.isArray(a.blocos) && a.blocos.length > 0 && a.blocos.every((d) => typeof d === 'number' && Number.isFinite(d) && d > MULTIBLOCO_PERDA_POR_BLOCO_S_0912)) return [...a.blocos]
   return typeof a.segundos === 'number' ? duracoesDosBlocosOmni0612(a.segundos) : null
 }

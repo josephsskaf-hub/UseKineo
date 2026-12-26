@@ -1,0 +1,56 @@
+// KINEO-ORDEM-DO-FIM-2612 — guardião offline: em blocos, a voz maior que a imagem nunca é cortada; cede a imagem, depois a voz, depois o fim em câmera lenta. Montador real (lib/compose.ts). Zero rede.
+//   A · os filmes medidos.  B · a conta da voz.  C · voz que não acelera (áudio da pessoa).  D · quem não muda.  R · a rota.  M · contraprovas. Rodar: node scripts/test-ordem-do-fim-2612.mjs
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createOfflineLoader } from './test-support/offline-ts-loader.mjs'
+const MOD = 'lib/cinematic/ordemDoFim2612.ts', LENTA = 'lib/cinematic/fimInteiroImagemLenta2412.ts', COMPOSE = 'lib/compose.ts', ROTA = 'app/api/compose/route.ts'
+const lf = (t) => t.replace(/\r\n/g, '\n'), muda = (rel, de, para) => ({ rel, de, para }), puro = (x) => JSON.parse(JSON.stringify(x))
+const troca = (t, m) => { assert.equal(t.split(m.de).length, 2, 'alvo único: ' + m.de); return t.replace(m.de, () => m.para) }
+const carrega = (alvo, m) => createOfflineLoader({ source: (rel, texto) => (m && rel === m.rel ? troca(lf(texto), m) : lf(texto)) })(alvo)
+const filme = (clips, voz) => { const n = Math.round(voz * 2.8), w = Array.from({ length: n }, (_, k) => ({ word: `w${k}`, start: +((k * voz) / n).toFixed(3), end: +(((k + 0.9) * voz) / n).toFixed(3) })); return { clipUrls: clips.map((_, i) => `https://cdn.example/b${i}.mp4`), clipSeconds: clips, clipSpeech: { narrationWords: w.map((x) => x.word), wordStarts: clips.map((_, i) => Math.round((i * n) / clips.length)) }, whisperWords: w, voiceoverUrl: 'https://cdn.example/v.mp3', voiceoverScript: 'x', sceneCaptions: clips.map(() => 'x'), duration: clips.reduce((a, b) => a + b, 0), aspect: '9:16', quality: 'cinematic_ai', realAudioDuration: voz, kling4TrialEngine: null, omniMultiBloco: true } }
+const video = (s) => s.elements.filter((e) => e.type === 'video' && e.track === 2), v = (e) => (e.speed ? Number.parseFloat(e.speed) / 100 : 1)
+// [blocos, voz que chegou] — medidas de filmes de clientes, 10 a 23/12; oito acabavam no meio da fala
+const REAIS = [[[12, 12, 11], 37.104], [[12, 12, 11], 36.72], [[12, 12, 11], 50.952], [[15, 15, 15], 66.72], [[15, 15, 15], 64.08], [[15, 15, 15, 15], 73.656], [[15, 15, 15, 15], 79.512], [[15, 15], 39.36], [[15, 15, 15], 61.632], [[15, 15], 30.264]]
+
+function inteiro(C, clips, voz, nome) {
+  const s = C.buildCreatomateSource(filme(clips, voz)), cl = video(s), fim = Math.max(...cl.map((e) => e.time + e.duration)), a = s.elements.find((e) => e.type === 'audio' && e.track === 4)
+  assert.ok(s.duration >= voz + 0.5 - 0.002, `${nome}: a voz inteira e meio segundo (${s.duration} para ${voz})`); assert.ok(s.duration <= voz + 0.75, nome + ': sem rabo'); assert.equal(a.duration, voz); assert.equal(a.speed, undefined)
+  assert.ok(fim >= s.duration - 0.001 && cl.every((e, i) => i === 0 || (e.time > cl[i - 1].time && e.time <= cl[i - 1].time + cl[i - 1].duration + 0.001)), nome + ': imagem sem buraco')
+  for (const e of cl) { const k = clips[+/b(\d)/.exec(e.source)[1]]; assert.ok(e.trim_start + e.duration * v(e) <= k + 0.05, `${nome}: nenhum quadro além do arquivo (${e.trim_start + e.duration * v(e)} de ${k})`); assert.ok(v(e) >= 0.5, nome) }
+  assert.deepEqual([...new Set(cl.map((e) => e.source))], puro(clips.map((_, i) => `https://cdn.example/b${i}.mp4`)), nome + ': cada bloco na ordem, nenhum volta')
+  // a emenda dentro do bloco continua do mesmo quadro
+  cl.forEach((e, i) => { const p = cl[i - 1]; if (p && p.source === e.source) assert.ok(Math.abs(e.trim_start - (p.trim_start + (e.time - p.time) * v(p))) < 0.01, nome + ': a câmera lenta segue do quadro certo') })
+  return { s, cl }
+}
+function provar(m) {
+  const C = carrega(COMPOSE, m), O = carrega(MOD, m), L = carrega(LENTA, m)
+  for (const [clips, voz] of REAIS) {
+    const a = O.aceleracaoNaOrdem2612({ vozSegundos: voz, blocos: clips }), nova = +(voz / a.fator).toFixed(3); assert.ok(a.fator <= 1.25 && a.precisa === a.fator > 1)
+    const { cl } = inteiro(C, clips, nova, `${clips.length} blocos, ${voz}`), lenta = cl.filter((e) => e.speed === '50%').reduce((t, e) => t + e.duration * 0.375, 0) // o que a câmera lenta ganha sobre 80 %
+    assert.ok(cl.filter((e) => e.speed !== '50%').every((e) => v(e) >= 0.79), 'imagem até 80 %'); assert.ok(lenta <= 2.75 || a.fator === 1.25, `câmera lenta até 2,5 s (${lenta})`); assert.ok(cl.every((e) => e.duration > 0.5), 'nenhuma migalha')
+    if (a.fator > 1.15) assert.ok(lenta > 2, 'acima de 1,15 só quando a câmera lenta já foi toda usada')
+  }
+  // B — a imagem cede antes da voz
+  const f = (voz, blocos = [15, 15, 15]) => O.aceleracaoNaOrdem2612({ vozSegundos: voz, blocos }).fator
+  assert.equal(f(44), 1); assert.equal(f(53.4), 1, 'a 80 % cabe: a voz não muda'); assert.ok(f(58) > 1 && f(58) < 1.1); assert.equal(f(64.08), 1.15); assert.ok(f(68) > 1.15 && f(68) < 1.25); assert.equal(f(90), 1.25); assert.equal(O.aceleracaoNaOrdem2612({ vozSegundos: 90, blocos: [15, 15, 15] }).cobreTudo, false)
+  for (const b of [null, [], [15, NaN], [0]]) assert.equal(O.aceleracaoNaOrdem2612({ vozSegundos: 60, blocos: b }), null); assert.equal(O.aceleracaoNaOrdem2612({ vozSegundos: 0, blocos: [15] }), null)
+  // C — a voz que não pode acelerar ainda sai inteira, até o dobro da imagem
+  inteiro(C, [15, 15], 45, 'áudio da pessoa'); inteiro(C, [15, 15, 15], 60, 'sem acelerar'); inteiro(C, [15, 15], 58, 'perto do dobro')
+  // D — quem cabe não muda; desligada, o de antes
+  const off = carrega(COMPOSE, muda(MOD, "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'", "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'off'"))
+  for (const [clips, voz] of [[[15, 15], 27], [[12, 12, 11], 34], [[12, 12, 11], 36.72], [[15, 15, 15], 53.424]]) assert.deepEqual(puro(C.buildCreatomateSource(filme(clips, voz))), puro(off.buildCreatomateSource(filme(clips, voz))), 'cabe em 80 %: igual')
+  assert.ok(off.buildCreatomateSource(filme([15, 15, 15], 64.08)).duration < 64, 'desligada, corta como antes')
+  const s = C.buildCreatomateSource(filme([15, 15, 15], 57.666)); assert.ok(L.segundosEmCameraLenta2612(s) > 3); assert.equal(L.segundosEmCameraLenta2612(C.buildCreatomateSource(filme([15, 15], 27))), 0); assert.equal(L.segundosEmCameraLenta2612(null), 0)
+}
+provar()
+const r = lf(fs.readFileSync(ROTA, 'utf8'))
+for (const t of ['const ordem2612 = aceleracaoNaOrdem2612({ vozSegundos: realAudioDuration, blocos: blocosDe0912({ segundos: duration, blocos: blocosDoClaim0912 }) })', 'const acel0912 = ordem2612 ?? aceleracaoDaVozNoMultiBloco0912({', 'tail_slow_seconds: segundosEmCameraLenta2612(source)']) assert.equal(r.split(t).length, 2, t)
+const MUTANTES = [
+  muda(MOD, "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'public'", "ORDEM_DO_FIM_2612: ModoOrdemDoFim2612 = 'off'"), muda(MOD, 'VOZ_CONFORTO_2612 = 1.15', 'VOZ_CONFORTO_2612 = 1.25'), muda(MOD, 'IMAGEM_MIN_2612 = 0.8', 'IMAGEM_MIN_2612 = 0.95'), muda(MOD, 'CAUDA_LENTA_MAX_2612 = 2.5', 'CAUDA_LENTA_MAX_2612 = 8'), muda(MOD, 'Math.max(VOZ_CONFORTO_2612, comCauda)', 'so'),
+  muda(MOD, 'trimStart: r3(t.trimStart + normal * velocidade)', 'trimStart: r3(t.trimStart + normal)'), muda(MOD, '(t.duration * velocidade - resta) / (velocidade - VELOCIDADE_DA_CAUDA_2612)', '(t.duration * velocidade - resta)'),
+  muda(LENTA, 'deUmaVez >= VELOCIDADE_MINIMA_2412 - 0.01 || ', ''), muda(LENTA, ' || alvo - cobre > maximo) {', ') {'), muda(LENTA, 'args.caudaLenta === true && cobre < alvo', 'false'), muda(COMPOSE, "const arquivos2612 = clipSeconds", 'const arquivos2612 = null as number[] | null'),
+]
+const vivos = []
+MUTANTES.forEach((m, i) => { try { provar(m); vivos.push(i) } catch (e) { if (/alvo único/.test(String(e?.message))) throw e } })
+assert.deepEqual(vivos, [], 'contraprova sobreviveu')
+console.log(`ok: ordem do fim (${REAIS.length} filmes medidos inteiros, ${MUTANTES.length}/${MUTANTES.length} contraprovas reprovadas)`)
