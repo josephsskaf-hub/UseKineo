@@ -1,0 +1,27 @@
+execucao 51888355220 · tipos success · montagem success
+
+## RESUMO
+total 19 · verdes 11 · novos 0 · vermelhos nos dois 8 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-meta95-personagem-2010.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-h3-letreiro-0611.mjs
+test-juiz-estados-3010.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-juiz-ficha-2710.mjs
+test-juiz-still-1410.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-juiz-still-1410.mjs
+   Error: desfaz-repeticao-free#-#: trecho ausente ou repetido em app/api/generate-video-cinematic/route.ts
+
+## AUSENTES
+nenhum
