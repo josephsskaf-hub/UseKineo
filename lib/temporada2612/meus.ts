@@ -3,11 +3,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { EpisodioMeu, EstadoDoEpisodio, PedidoMeu } from './andamento'
 import { CARTS } from './carrinho'
+import { foiDevolvido } from './devolucao'
 import { ORDERS, RUNS, VIVAS, MAX_TENTATIVAS, pedidoPago2612, type Gravacao } from './pedido'
 import { lerEscolhas, lerTemporada, type Historia } from './regras'
 
-type Linha = { id: string; status: PedidoMeu['estado'] | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; losses_max: number; created_at: string; stripe_session_id: string | null }
-const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, losses_max, created_at, stripe_session_id'
+type Linha = { id: string; status: 'active' | 'paused' | 'completed' | 'cancelled'; title: string; bible: unknown; choices: unknown; language: string; episodes_total: number; remakes_used: number; remakes_max: number; losses_max: number; created_at: string; stripe_session_id: string | null; pause_reason?: string | null }
+const COLUNAS = 'id, status, title, bible, choices, language, episodes_total, remakes_used, remakes_max, losses_max, created_at, stripe_session_id, pause_reason'
 type Corrida = Pick<Gravacao, 'order_id' | 'episode' | 'take' | 'status' | 'generation_id' | 'video_id' | 'remake_requested_at'> & { reserve: string | null } & { title: string | null; caption: string | null; hashtags: unknown }
 const CORRIDAS = 'order_id, episode, take, status, generation_id, video_id, remake_requested_at, reserve, title, caption, hashtags'
 type Video = { id: string; final_video_url: string | null; video_url: string | null; thumbnail_url: string | null }
@@ -18,19 +19,21 @@ export const etiqueta = (nome: string): string | null => { const t = (nome.match
 const https = (u: unknown): string | null => typeof u === 'string' && u.startsWith('https://') ? u : null
 
 export function montarPedido(p: Linha, corridas: readonly Corrida[], videos: ReadonlyMap<string, Video>): PedidoMeu {
+  // O dinheiro voltou: o que está pronto fica, e nada mais será gravado, nem o refeito que estava na fila.
+  const encerrou = p.status === 'paused' && foiDevolvido(p.pause_reason), semRefeito = foiDevolvido(p.pause_reason)
   const t = lerTemporada(p.bible, true), escolhas = lerEscolhas(p.choices),
     // O mesmo limite do banco (season_request_remake_2612): filmes demais cobrados e perdidos, e nenhum episódio aceita refeito. A conta pode ter voltado; a vez, não.
-    perdeuDemais = corridas.filter(r => r.status === 'failed' && r.reserve === 'charged').length > p.losses_max, restam = perdeuDemais ? 0 : Math.max(0, p.remakes_max - p.remakes_used), marcas = [etiqueta(p.title), DA_HISTORIA[escolhas.historia], '#shortfilm', '#series'].filter((x): x is string => Boolean(x))
+    perdeuDemais = corridas.filter(r => r.status === 'failed' && r.reserve === 'charged').length > p.losses_max, restam = perdeuDemais || semRefeito ? 0 : Math.max(0, p.remakes_max - p.remakes_used), marcas = [etiqueta(p.title), DA_HISTORIA[escolhas.historia], '#shortfilm', '#series'].filter((x): x is string => Boolean(x))
   const episodios = Array.from({ length: p.episodes_total }, (_, i): EpisodioMeu => {
     const n = i + 1, dele = corridas.filter(r => r.episode === n), pronto = dele.find(r => r.status === 'delivered'), viva = dele.some(r => VIVAS.includes(r.status)), v = pronto?.video_id ? videos.get(pronto.video_id) : undefined, texto = t?.episodios[i]
-    const estado: EstadoDoEpisodio = pronto ? (pronto.remake_requested_at || viva ? 'remaking' : 'ready') : viva ? 'filming' : p.status === 'paused' ? 'paused' : 'waiting'
+    const estado: EstadoDoEpisodio = pronto ? (viva || (pronto.remake_requested_at && !encerrou) ? 'remaking' : 'ready') : viva ? 'filming' : encerrou ? 'stopped' : p.status === 'paused' ? 'paused' : 'waiting'
     const guardadas = Array.isArray(pronto?.hashtags) ? pronto.hashtags.filter((x): x is string => typeof x === 'string' && x.startsWith('#')) : []
     return { n, estado, titulo: pronto?.title || texto?.titulo || '', linha: texto?.linha ?? '', video: https(v?.final_video_url) ?? https(v?.video_url), capa: https(v?.thumbnail_url),
       legenda: pronto?.caption || [texto?.linha, texto?.pergunta].filter(Boolean).join(' '), hashtags: guardadas.length ? guardadas : marcas,
       // O piloto da história pronta não se refaz: é dele que sai o rosto. Os limites valem de novo no banco.
       refaz: estado === 'ready' && Boolean(pronto?.generation_id) && pronto?.take === 1 && restam > 0 && dele.filter(r => r.take === 2 && r.status === 'failed').length < MAX_TENTATIVAS && p.status !== 'cancelled' && p.status !== 'paused' }
   })
-  return { id: p.id, estado: p.status === 'cancelled' ? 'paused' : p.status, nome: p.title, lingua: p.language, prontos: episodios.filter(e => e.video && (e.estado === 'ready' || e.estado === 'remaking')).length, total: p.episodes_total, restam, episodios }
+  return { id: p.id, estado: encerrou ? 'stopped' : p.status === 'cancelled' ? 'paused' : p.status, nome: p.title, lingua: p.language, prontos: episodios.filter(e => e.video && (e.estado === 'ready' || e.estado === 'remaking')).length, total: p.episodes_total, restam, episodios }
 }
 
 const PAGINA = 100, partes = <T,>(l: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n))

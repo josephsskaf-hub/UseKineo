@@ -10,6 +10,7 @@ import { EDITION_PRICING_CSS } from '@/components/siteNovo/pricingStyle'
 import PublicSiteHeader from '@/components/PublicSiteHeader'
 import CreateMolduraTopo from '@/components/create/CreateMolduraTopo'
 import PlanoEmCartas, { PlanoPorEscrito } from '@/components/pricing/PlanoEmCartas'
+import { OfertaBuscada } from '@/components/temporada/Oferta'
 import ProximoFilmeNosPlanos from '@/components/pricing/ProximoFilmeNosPlanos' // SEGUNDO-FILME-2512
 import SeletorDeTamanho from '@/components/homeZero/TamanhoDoFilme'
 import EmTodoPlano from '@/components/pricing/EmTodoPlano'
@@ -433,7 +434,7 @@ function notifyPricingCookieSlot() {
   queueMicrotask(() => window.dispatchEvent(new Event('pricing-cookie-slot-ready')))
 }
 
-export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false }: {
+export default function PricingClient({ initialBilling = 'annual', watchPreview = false, characterLimits, purchaseEntry: requestedEntry, siteNovoActive: initialSiteNovoActive = false, contaAberta = false, temporadaPara }: {
   purchaseEntry?: 'starter' | 'basic'
   initialBilling?: PricingPlanChoiceBilling
   watchPreview?: boolean
@@ -442,6 +443,8 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
   siteNovoActive?: boolean
   /** O servidor já leu a sessão: o menu de cima nasce certo, sem piscar de visitante para conta. */
   contaAberta?: boolean
+  /** TEMPORADA-2612 — a porta dos planos está aberta para esta conta. */
+  temporadaPara?: string
 } = {}) {
   const purchaseEntry = CAMINHO_DA_COMPRA_0312 === 'on' ? requestedEntry : undefined
   const watchPricing = WATCH_PRICING_PUBLIC || watchPreview
@@ -1613,6 +1616,7 @@ export default function PricingClient({ initialBilling = 'annual', watchPreview 
               <div id="plans" className="pc-tres" role="group" aria-label="Plans">{cartoes}</div>
               {/* Os mesmos números do cartão: o atalho lê as props dele. */}
               <AtalhoDosPlanos billing={billing} planos={cartoes.map(({ props: c }) => ({ id: c.cardId, tier: c.tier, name: c.name, amount: c.amount, was: c.was }))} />
+              {temporadaPara && signedIn !== false && <OfertaBuscada conta={temporadaPara} lugar="plans" />}
             </div>
           )
           return (

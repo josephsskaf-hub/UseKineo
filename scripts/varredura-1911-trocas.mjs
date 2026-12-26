@@ -82,8 +82,10 @@ const PRICING_NATAL_2312 = {
 }
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
 
+const PRICING_TEMPORADA_2612 = { base: '1faaede94c34b8ecd70c8176e02ac5861e53cad1de011403efd043267a93de8d', revisada: '8e67f0fb8be3c3918db749161b9f4c02af427564a84684188907ab16045b686d' }
 export function pricingPreservado1911(base, atual) {
   if (base === null) return false
+  if (sha256(base) === PRICING_TEMPORADA_2612.base && sha256(atual) === PRICING_TEMPORADA_2612.revisada) return true // a porta da temporada: um import, uma prop e uma linha abaixo dos cartões
   if (sha256(base) === PRICING_NATAL_2312.base && sha256(atual) === PRICING_NATAL_2312.revisada) return true
   if (sha256(base) === PRICING_LIMPO_2312.base && sha256(atual) === PRICING_LIMPO_2312.revisada) return true
   if (sha256(base) === PRICING_CONFIANCA_3011.base && sha256(atual) === PRICING_CONFIANCA_3011.revisada) return true // KINEO-PRICING-CONFIANCA-3011

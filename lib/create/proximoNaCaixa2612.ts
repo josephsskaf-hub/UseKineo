@@ -2,10 +2,9 @@
 // Só preenche a caixa vazia: o que a pessoa digitou, o rascunho dela e a ideia do endereço sempre ganham. Nada é gerado nem cobrado aqui.
 // VOLTA: PROXIMO_NA_CAIXA_2612 = 'off' devolve a caixa vazia.
 import type { FilmLook } from '@/lib/cinematic/filmLook2511'
+import type { Oferta } from '@/lib/temporada2612/portas'
 
 export const PROXIMO_NA_CAIXA_2612 = 'public' as 'off' | 'public'
-/** "A temporada da sua história", na mesma linha da etiqueta. Só liga junto com a venda da temporada. */
-export const TEMPORADA_DA_HISTORIA_2612 = 'off' as 'off' | 'public'
 
 /** Veio preenchida · a pessoa tirou o nosso texto (botão, apagou ou trocou) · criou (com o nosso, com o nosso mudado ou com o dela). */
 export const PROXIMO_EVENTOS = { preencheu: 'next_episode_box_filled', limpou: 'next_episode_box_cleared', criou: 'next_episode_box_created' } as const
@@ -18,7 +17,8 @@ export type ProximoNaCaixa = {
   numero: number | null
   texto: string
   ajustes: { engine?: string; seconds?: number; language?: string; aspect?: string; look?: FilmLook }
-  temporada?: true
+  /** "Make it a season", embaixo da etiqueta. Só vem com a porta da caixa aberta (lib/temporada2612/portas). */
+  temporada?: Oferta
 }
 
 const texto = (v: unknown): v is string => typeof v === 'string' && Boolean(v.trim())

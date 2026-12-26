@@ -48,6 +48,7 @@ import { AUTOPILOT_PILOT_PLAN, autopilotPilotExpiresAt } from '@/lib/autopilot/c
 import { REVERSE_TRIAL_ENABLED } from '@/lib/reverseTrial'
 import { writeServerEvent } from '@/lib/serverEvents'
 import { pagarTemporada2612, soltarTemporada2612 } from '@/lib/temporada2612/carrinho' // TEMPORADA-2612 — a temporada comprada: carrinho, pedido e "já pagou" numa transação; nenhum crédito vai para o saldo
+import { avisoDeVolta2612 } from '@/lib/temporada2612/devolucao' // TEMPORADA-2612
 import { ehCompraDaTemporada } from '@/lib/temporada2612/compra' // TEMPORADA-2612 — reconhecida só pela metadata, nunca pelo valor
 import { isKidsAutopilotSession, isKidsPackSession, isKidsSubscription } from '@/lib/kidsVenda/kidsVenda' // KINEO-KIDS-VENDA-2010 — reconhecimento SÓ pela metadata (nunca pelo valor: 4900 é também o Kit BF e o bulk30)
 import { fulfillKidsAutopilot, fulfillKidsPack, kidsInvoicePaid, kidsSubscriptionDeleted, kidsSubscriptionUpdated } from '@/lib/kidsVenda/webhook' // KINEO-KIDS-VENDA-2010 — pedido do piloto/pack (nenhum crédito concedido; o cron financia filme a filme), ciclo novo, pausa, cancela
@@ -3709,6 +3710,15 @@ export async function POST(req: NextRequest) {
           path: '/api/stripe/webhook',
           metadata: { subscription_ref: sub.id, ...(migracao.ok ? {} : { http_status: migracao.status, code: migracao.code }), version: PAUSA_POR_CARTAO_VERSION },
         })
+        break
+      }
+
+      // TEMPORADA-2612 — o dinheiro voltou, ou o cliente contestou no banco: a fila daquele pedido para. De outro produto, nada muda.
+      case 'charge.refunded':
+      case 'charge.dispute.created': {
+        const volta = await avisoDeVolta2612(supabase, stripe, event.data.object as { payment_intent?: unknown }).catch(e => { console.error('[stripe webhook] season money back:', e instanceof Error ? e.message : String(e)); return 'falhou' as const })
+        if (volta === 'falhou') { entitlementPending = true; throw new RetryableEntitlementError('season money back not applied') } // a Stripe avisa de novo; e o cron pergunta antes de gravar
+        if (volta !== 'nao_e') console.log('[stripe webhook] season money back:', volta)
         break
       }
 
