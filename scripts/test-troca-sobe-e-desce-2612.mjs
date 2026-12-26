@@ -120,6 +120,35 @@ const cenas = {
     const meta = { tier: 'business', business_upgrade_from: 'starter', business_upgrade_at: new Date(m.hora.agora).toISOString() }
     for (const [escrito, da] of [[undefined, 460], ['180', 180], ['9999', 460], ['x', 460], ['-1', 460], ['0', null]]) { const d = decide({ ...meta, ...(escrito === undefined ? {} : { business_upgrade_credits: escrito }) }); assert.deepEqual([d.grant, d.credits ?? null], [da !== null, da], String(escrito)) }
   },
+  // sorteio: duas abas com telas velhas, o banco e a Stripe falhando, o mês virando, outra assinatura entrando e respostas que chegam tarde demais, tudo misturado. Em qualquer mistura: a Stripe só troca
+  // a assinatura que a pessoa confirmou, repetir nunca pede nada a ela, sucesso = conta e Stripe no mesmo plano, entra o que a tela disse, e num mês pago entra exatamente até a maior cota por onde passou
+  sorteio: async (troca) => {
+    let s = 11, cliques = 0; const sorte = (n) => ((s = (s * 48271) % 2147483647) % n), COTA = mundo({ troca }).C, PRECO = mundo({ troca }).L('lib/checkoutPricing.ts').TIER_PRICES, PLANOS = ['starter', 'basic', 'pro'], foi = {}
+    for (let caso = 0; caso < 150; caso++) {
+      let quedas = 0, perde = false, espera = null, outra = false; const inicio = PLANOS[sorte(3)], historia = [inicio], visto = {}
+      const m = mundo({ troca, conta: { plan: inicio, video_credits: COTA[inicio] }, aoGravar: () => (quedas > 0 ? (quedas--, fora) : null), naStripe: () => { if (espera) return espera.p; if (perde) { perde = false; throw new Error('resposta perdida') } } }), dela = () => m.subs[m.perfil.stripe_subscription_id], porCobrar = () => dela().latest_invoice.billing_reason === 'subscription_cycle' && dela().latest_invoice.status !== 'paid'
+      const mes = (plano) => { const c = m.perfil.stripe_subscription_id + '/' + (porCobrar() ? dela().current_period_start : dela().current_period_end), v = (visto[c] ??= { base: COTA[m.perfil.plan], topo: COTA[m.perfil.plan], dado: 0 }); if (plano) v.topo = Math.max(v.topo, COTA[plano]); return v }
+      const abre = async (a) => { const e = (await m.estado()).body; Object.assign(a, { ref: e.subscription_ref, tier: e.tier, pendente: null, numero: {} }); for (const p of PLANOS) if (p !== a.tier) a.numero[p] = (await m.previa(p)).body.credits_today }, abas = [{}, {}], conta = (v, ganhou) => { v.dado += ganhou; assert.ok(ganhou >= 0 && v.dado <= v.topo - v.base, JSON.stringify([caso, v, historia])) }; for (const a of abas) await abre(a)
+      for (let k = 0; k < 14; k++) {
+        const op = sorte(20), a = abas[sorte(2)], alvo = PLANOS.filter((p) => p !== a.tier)[sorte(2)]
+        if (op < 11) {
+          const repete = a.pendente === alvo, n = m.pedidos.length, vale = (await m.estado()).body.subscription_ref, antes = m.perfil.video_credits, v = mes(); if (sorte(5) === 0) quedas = 5; if (sorte(9) === 0) perde = true
+          const r = await m.clica(alvo, { subscription_ref: a.ref, ...(repete ? { resume: true } : { credits: a.numero[alvo] }) }), ganhou = m.perfil.video_credits - antes; quedas = 0; perde = false; cliques++; historia.push([alvo, repete, r.status, r.body.error, ganhou].join(' ')); const erro = r.body.error ?? 'certo'; foi[erro] = (foi[erro] ?? 0) + 1
+          for (const p of m.pedidos.slice(n)) { assert.equal(repete, false, 'repetir não chama a Stripe'); assert.equal(a.ref, vale, 'só a assinatura confirmada'); mes(p.metadata.tier) } conta(v, ganhou)
+          if (r.status === 200) { assert.deepEqual([m.perfil.plan, dela().metadata.tier], [alvo, alvo]); assert.ok(v.dado >= COTA[alvo] - v.base, 'nunca menos do que o plano pede: ' + JSON.stringify([caso, v, historia])); if (!repete) assert.equal(ganhou, a.numero[alvo], 'entrou o que a tela disse'); await abre(a) } else if (erro === 'account_update_pending') a.pendente = r.body.tier; else if (/changed|again|same/.test(erro)) await abre(a)
+          assert.deepEqual(m.reservas, [])
+        } else if (op < 13) await abre(a)
+        else if (op < 15) { if (!outra && !porCobrar()) { mes(); m.vira(); historia.push('virou') } } else if (op < 17) { if (!outra && porCobrar()) { m.cobra(PRECO[m.sub.metadata.tier].usd); mes(); historia.push('cobrou') } }
+        else if (op === 17) { if (!outra && sorte(3) === 0) { outra = true; m.entraOutra('sub_2', { plan: PLANOS[sorte(3)], video_credits: m.perfil.video_credits + 40 }); mes(); historia.push('outra ' + m.perfil.plan) } } else if (op === 18) m.perfil.video_credits = Math.max(0, m.perfil.video_credits - sorte(80))
+        else { // responde tarde demais, com outra aba no meio
+          const v = mes(), antes = m.perfil.video_credits, n = m.pedidos.length; espera = porta(); const lenta = m.clica(alvo, { subscription_ref: a.ref }); await respira(); const p = espera; espera = null
+          if (m.pedidos.length > n) { mes(alvo); m.hora.agora += 10 * MIN; const b = abas.find((x) => x !== a); for (let j = 0; j <= sorte(3); j++) { await abre(b); const t2 = PLANOS.filter((q) => q !== b.tier)[sorte(2)]; if ((await m.clica(t2, { subscription_ref: b.ref, credits: b.numero[t2] })).status === 200) mes(t2) } const fica = copia([m.perfil, m.pedidos.length]); p.abre(); assert.notEqual((await lenta).status, 200); assert.deepEqual([m.perfil, m.pedidos.length], fica, 'quem chega tarde não grava') } else { p.abre(); await lenta }
+          conta(v, m.perfil.video_credits - antes); for (const x of abas) await abre(x); historia.push('tarde')
+        }
+      }
+    }
+    if (!troca) { assert.ok(cliques > 1000); for (const e of ['certo', 'account_update_pending', 'subscription_changed', 'confirm_again', 'stripe_update_failed']) assert.ok(foi[e] > 20, e + ' quase não aconteceu: ' + foi[e]) }
+  },
   // as frases: o número do servidor, a frase curta quando é zero, e tudo nas línguas do catálogo
   frases: async (troca) => {
     const T = mundo({ troca }).L(TEXTOS), D = mundo({ troca }).L(DEGRAU), ativo = { subscribed: true, tier: 'starter', status: 'active' }, dito = [], ui = (t) => { dito.push(t); return t }, diz = (c, s = ativo) => T.planSwitchConfirmText(s, 'Studio', '$39', c, ui)
@@ -218,6 +247,8 @@ const contraprovas = [
   ['o Business entra na conta que já está em outra assinatura', ROTA, '{ stripe_subscription_id: sub.id }).select', '{}).select', 'outraAssinatura'],
   ['a referência é a mesma para todas', RESERVA, '.update(`subscription_ref:${assinatura}`)', ".update('subscription_ref')", 'outraAssinatura'],
   ['a referência mostra o id', RESERVA, "createHash('sha256').update(`subscription_ref:${assinatura}`).digest('hex').slice(0, 24)", 'assinatura', 'outraAssinatura'],
+  ['no sorteio, a marca vale para sempre', CONTA, 'ate !== null && sub.metadata?.[PAGO_ATE] === String(ate) ?', 'ate !== null ?', 'sorteio'],
+  ['no sorteio, repetir vira troca nova', ROTA, '(input.resumeOnly && parada !== target) || ', '', 'sorteio'],
   ['o Business dá a diferença entre os planos', ROTA, 'const troca = creditosDaTroca(sub, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER])', 'const troca = creditosDaTroca({}, TIER_CREDITS[from], TIER_CREDITS[BUSINESS_TIER])', 'business'],
   ['a assinatura do Business guarda outro número', BUSINESS, 'String(troca?.creditos ?? businessUpgradeCredits(from))', 'String(businessUpgradeCredits(from))', 'business'],
   ['o webhook ignora o número da subida', BUSINESS, 'const credits = Math.min(escrito, businessUpgradeCredits(from))', 'const credits = businessUpgradeCredits(from)', 'business'],
