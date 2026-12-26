@@ -1,0 +1,29 @@
+execucao 52025569400 · tipos success · montagem success
+
+## RESUMO
+total 108 · verdes 104 · novos 1 · vermelhos nos dois 3 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+node scripts/test-credito-por-segundo-2612.mjs assinatura
+
+## NOS_DOIS
+test-compra-sem-login-2026-10-06.mjs
+test-temporada-telas-2612.mjs
+test-pagamentos-alternativos-2026-10.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-pagamentos-alternativos-2026-10.mjs
+   Error: Unapproved import: @/lib/payments/apple/viva
+
+## AUSENTES
+nenhum
+
+## node scripts/test-credito-por-segundo-2612.mjs assinatura
+CONTRAPROVA SEM ALVO assinatura: contraprova "o Business soma pela conta de hoje" sem âncora única em lib/billing/trocaBusiness.ts
+
+1 !== 2
+
+1 problema(s)
