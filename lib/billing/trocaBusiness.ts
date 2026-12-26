@@ -8,8 +8,8 @@
 //
 //   · SUBIDA para o Business (assinatura mensal ATIVA em Starter/Creator/Studio):
 //       a Stripe cobra AGORA (proration 'always_invoice' + payment_behavior 'error_if_incomplete': cartão recusado ou
-//       3DS pendente = nada muda, 402). A rota NÃO mexe no saldo. Os créditos (TIER_CREDITS.business − TIER_CREDITS
-//       do plano de antes) só entram quando a FATURA DA TROCA está paga: o webhook (invoice.payment_succeeded,
+//       3DS pendente = nada muda, 402). A rota NÃO mexe no saldo. Os créditos (TIER_CREDITS.business − a maior cota já
+//       dada no mesmo período pago: lib/billing/cotaDoPeriodo2612.ts) só entram quando a FATURA DA TROCA está paga: o webhook (invoice.payment_succeeded,
 //       billing_reason 'subscription_update') chama applyBusinessUpgradeGrant, idempotente por troca
 //       (troca_business_granted:<assinatura>:<business_upgrade_at>).
 //   · DESCIDA do Business (para Studio/Creator/Starter): NUNCA imediata. A troca vira um Subscription Schedule que
@@ -24,6 +24,7 @@
 // importa este arquivo: os textos da tela moram em lib/growth/planSwitch.ts.
 import { createHash } from 'node:crypto'
 import { TIER_CREDITS, type CheckoutTier } from '@/lib/checkoutPricing'
+import type { CreditosDaTroca } from '@/lib/billing/cotaDoPeriodo2612' // TROCA-SOBE-E-DESCE-2612
 
 export const TROCA_BUSINESS_TAG = 'KINEO-TROCA-BUSINESS-2026-10-10'
 export const TROCA_BUSINESS_VERSION = 'troca_business_v1'
@@ -83,7 +84,7 @@ export function businessSwitchDirection(from: unknown, to: unknown): BusinessSwi
   return null
 }
 
-/** Créditos que a subida concede DEPOIS da fatura paga: a diferença de cota (nunca negativa). */
+/** A diferença de cota para o Business (nunca negativa): o máximo que uma subida concede depois da fatura paga. */
 export function businessUpgradeCredits(from: CheckoutTier): number {
   const delta = Math.floor(TIER_CREDITS[BUSINESS_TIER]) - Math.floor(TIER_CREDITS[from])
   return Number.isFinite(delta) && delta > 0 ? delta : 0
@@ -107,7 +108,7 @@ export function businessDowngradeIdempotencyKey(subscriptionId: string, target: 
  * A metadata da assinatura na subida: a de sempre (tier/plan_credits — é dela que a renovação lê) + o carimbo da troca
  * que o webhook usa para conceder UMA vez (business_upgrade_from / business_upgrade_at / business_upgrade_credits).
  */
-export function businessUpgradeMetadata(existing: Record<string, string> | null | undefined, from: CheckoutTier, upgradeAtIso: string): Record<string, string> {
+export function businessUpgradeMetadata(existing: Record<string, string> | null | undefined, from: CheckoutTier, upgradeAtIso: string, troca?: CreditosDaTroca): Record<string, string> {
   return {
     ...(existing ?? {}),
     tier: BUSINESS_TIER,
@@ -116,8 +117,9 @@ export function businessUpgradeMetadata(existing: Record<string, string> | null 
     plan_changed_at: upgradeAtIso,
     business_upgrade_from: from,
     business_upgrade_at: upgradeAtIso,
-    business_upgrade_credits: String(businessUpgradeCredits(from)),
+    business_upgrade_credits: String(troca?.creditos ?? businessUpgradeCredits(from)),
     business_upgrade_version: TROCA_BUSINESS_VERSION,
+    ...troca?.marca, // TROCA-SOBE-E-DESCE-2612
   }
 }
 
@@ -204,7 +206,9 @@ export function businessUpgradeGrantDecision(input: {
   if (!(total > 0)) return { grant: false, reason: 'no_charge' }
   const createdMs = typeof input.invoice.created === 'number' ? input.invoice.created * 1000 : NaN
   if (!Number.isFinite(createdMs) || createdMs < upgradeAtMs - BUSINESS_UPGRADE_SKEW_MS) return { grant: false, reason: 'invoice_before_upgrade' }
-  const credits = businessUpgradeCredits(from)
+  // TROCA-SOBE-E-DESCE-2612 — o número que a subida escreveu na assinatura, já sem o que entrou antes neste período. Sem ele, a diferença entre os planos, que é também o teto.
+  const escrito = /^\d{1,6}$/.test(meta.business_upgrade_credits ?? '') ? Number(meta.business_upgrade_credits) : Infinity
+  const credits = Math.min(escrito, businessUpgradeCredits(from))
   if (credits <= 0) return { grant: false, reason: 'no_credits' }
   const key = businessUpgradeGrantKey(input.subscription.id, upgradeAt as string)
   return { grant: true, from, credits, upgradeAt: upgradeAt as string, key, ledgerId: businessLedgerId(key) }
