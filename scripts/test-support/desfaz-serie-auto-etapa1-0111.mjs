@@ -17,7 +17,7 @@ export function semSerieAuto0111(text, rel) {
   const esperado = SERIE_AUTO_0111_BASE_SHA256[key]
   if (!esperado || !text.includes(MARCA)) return text
   const crlf = text.includes('\r\n')
-  const s = text.replace(/\r\n/g, '\n').split('\n').filter((l) => !l.includes(MARCA)).join('\n')
+  const s = text.replace(/\r\n/g, '\n').split('\n').filter((l) => !l.includes(MARCA) && !l.includes('TEMPORADA-2612') /* passe 5 (26/12): linhas próprias, com a sua marca */).join('\n')
   if (createHash('sha256').update(s).digest('hex') !== esperado) throw new Error('semSerieAuto0111: ' + key + ' mudou fora da camada')
   return crlf ? s.replace(/\n/g, '\r\n') : s
 }

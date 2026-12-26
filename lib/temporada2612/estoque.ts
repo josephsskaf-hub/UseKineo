@@ -30,13 +30,15 @@ export function conteudoDoPedido(x: { historia?: unknown; temporada?: unknown; e
   return { ok: true, tipo: 'dela', temporada: lido.temporada, escolhas: lido.escolhas, episodios: n, piloto: typeof x.piloto === 'string' && x.piloto ? x.piloto : null }
 }
 
-export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila pode gravar agora: o que está no banco, não o que foi pedido. */ abertos: number } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'season' | 'voice' | 'key' | 'database' }
+export type PedidoNovo = { ok: true; id: string; /** Quantos episódios a fila pode gravar agora: o que está no banco, não o que foi pedido. */ abertos: number } | { ok: false; motivo: 'story_sold' | 'story_unavailable' | 'face' | 'photo' | 'season' | 'voice' | 'key' | 'database' }
 /** Cria o pedido: história pronta (`historia`), ou a que a pessoa escreveu, com ou sem um piloto já gravado dela. Tudo o que vale dinheiro é conferido no banco. */
 export async function criarPedido(db: SupabaseClient, conta: string, x: { historia?: unknown; temporada?: unknown; escolhas?: unknown; piloto?: unknown; abertos?: number; /** A mesma chave devolve o mesmo pedido: a resposta pode se perder, os filmes não podem dobrar. */ chave: unknown }): Promise<PedidoNovo> {
   if (typeof x.chave !== 'string' || !/^[\w-]{8,100}$/.test(x.chave)) return { ok: false, motivo: 'key' }
   const base = { user_id: conta, request_key: x.chave, credits_per_episode: creditosPorEpisodio(), ...(x.abertos ? { episodes_open: x.abertos } : {}) }
   const c = conteudoDoPedido(x)
   if (!c.ok) return c
+  // A mesma recusa da compra (app/api/temporada/comprar): a fila só sabe tirar rosto de um filme gravado. Sem ele, sairia outra pessoa no lugar dela.
+  if (c.tipo === 'dela' && c.escolhas.elenco === 'minha_foto' && !c.piloto) return { ok: false, motivo: 'photo' }
   const p = c.tipo === 'pronta' ? { ...base, story_id: c.historia } : { ...base, bible: c.temporada, choices: c.escolhas, language: c.escolhas.lingua, episodes_total: c.episodios, ...(c.piloto ? { face_video_id: c.piloto } : {}) }
   const { data, error } = await db.rpc('season_create_order_2612', { p })
   if (!error && typeof data === 'string') {

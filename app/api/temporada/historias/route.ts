@@ -4,11 +4,12 @@ import { createClient } from '@/lib/supabase/server'
 import { bancoDaTemporada2612 } from '@/lib/temporada2612/banco'
 import { temporadaVisivel2612 } from '@/lib/temporada2612/release'
 import { historiasProntas } from '@/lib/temporada2612/estoque'
+import { precosDeAgora } from '@/lib/temporada2612/precos'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const { data: { user } } = await createClient().auth.getUser()
   if (!temporadaVisivel2612(user?.email)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  return NextResponse.json({ historias: await historiasProntas(bancoDaTemporada2612()) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  return NextResponse.json({ historias: await historiasProntas(bancoDaTemporada2612()), precos: precosDeAgora() }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
