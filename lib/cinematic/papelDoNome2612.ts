@@ -17,6 +17,7 @@ const ARTIGO = 'an?|the|his|her|their|its|my|your|our|um|uma|uns|umas|o|os|as|un
 const FECHADA = ARTIGO + '|this|that|these|those|another|other|every|each|some|any|no|one|two|three|someone|somebody|anyone|nobody|he|she|it|they|him|them|who|whom|whose|which|what|where|when|while|as|if|then|than|and|or|but|nor|so|yet|because|not|is|was|are|were|be|been|has|had|have|do|did|can|could|will|would|may|might|must|to|of|in|on|at|by|for|from|with|without|into|onto|over|under|behind|beside|near|before|after|against|toward|towards|around|through|across|past|between|like|named|called|known|que|quem|quien|qui|wer|e|y|et|und|ou|oder|mas|pero|aber|mais|outro|outra|otro|otra|autre|de|do|da|del|du|des|em|en|no|na|im|com|con|mit|avec|para|por|pour|auf|zu|é|es|ist|est|era|war|était'
 /** Uma palavra de descrição: fora da lista acima e sem o -s de verbo ("meets", "helps"); "famous" e "homeless" passam. */
 const LIVRE = '(?!(?:' + FECHADA + ")(?![\\p{L}'’-]))(?![\\p{L}-]*(?<!ou|s)s(?![\\p{L}'’-]))[\\p{L}-]+(?!['’])"
+const LIVRE_OU_S = '(?!(?:' + FECHADA + ")(?![\\p{L}'’-]))[\\p{L}-]+(?!['’])" // a coisa depois do artigo pode ser plural
 const ADJ = '(?:' + LIVRE + ',?\\s+){0,6}?', CHAMADO = '(?:named|called|known\\s+as|nicknamed|by\\s+the\\s+name\\s+of|whose\\s+name\\s+is|chamad[oa]|de\\s+nome|llamad[oa]|de\\s+nombre|namens|genannt|nommée?|appelée?|di\\s+nome|chiamat[oa])'
 /** Antes do nome, isto diz que ele é só o ponto de referência: "Next to Ali, a man in a black cloak waits" são dois. */
 const REFERENCIA = /(?:^|[^\p{L}])(?:(?:front|ahead|left|right|side|back|top|instead)\s+of|to|beside|behind|near|with|facing|toward|towards|before|after|from|at|by|past|against|around|over|above|opposite|like|unlike|without|and|or|ao|do|da|de|com|perto|junto|atrás|para|e|al|del|con|cerca|detrás|hacia|y|neben|hinter|mit|vor|zu|bei|und|avec|près|derrière|vers|et)\s+(?:the\s+)?$/iu
@@ -31,6 +32,16 @@ const abreOracao = (antes: string): boolean => /(?:^|[.,;:!?("“”)]|(?:^|[^\p
 /** "As he passes Ali, a man…": a oração é de outro, e o nome é só por onde ele passa. */
 const oracaoDeOutro = (antes: string): boolean => /(?:^|[.,;:!?]\s*)(?:as|while|when|after|before|once|until|since|if)\s+[^.,;:!?]*\p{L}\s+$/iu.test(antes) && !/(?:^|[.,;:!?]\s*)(?:as|while|when|after|before|once|until|since|if)\s+$/iu.test(antes)
 
+/** "The young man Ali walks through the market with his dog": depois do nome vem UM verbo, o dele, com objeto, lugar ou modo, e a frase acaba. "The man Ali met yesterday returns", "The man Ali is looking for appears",
+ *  "The man Ali knows drank tea" falam de outro homem: sobrou palavra fora dessa forma, ficam os dois. */
+const COISA = '(?:the|an?|his|her|their|its|my|your|our)\\s+' + LIVRE_OU_S + '(?:\\s+' + LIVRE + '){0,2}'
+const MODO = '(?:\\p{Ll}+ly|away|back|home|down|up|out|off|inside|outside|around|along|alone|again|forward|ahead|there|here|still|together|now|today|tonight|(?:at|in|on|to|by|from|before|until)\\s+(?:home|night|dusk|dawn|noon|midnight|sunset|sunrise|work|school|silence|white|black|red|foot))(?![\\p{L}])'
+const LUGAR = '(?:in|on|at|to|into|onto|over|under|behind|beside|near|before|after|against|toward|towards|around|through|across|past|along|down|up|by|with|without|for|from|of|inside|outside|between)\\s+' + COISA
+const SO_ELE = new RegExp("^(?:\\s*['’)]|(?:\\s+(?:(?:is|was)(?:\\s+(?:not\\s+)?" + LIVRE + ')?|\\p{Ll}+(?:s|ing))(?![\\p{L}])(?:\\s+' + COISA + ')?|\\s+and\\s+' + COISA + ')?(?:\\s+(?:' + LUGAR + '|' + MODO + '))*\\s*$)', 'u')
+/** Passado irregular que caberia no fim de "his brother ___" ou "the market ___": aí é o verbo de outro. */
+const PASSADO = /(?<![\p{L}])(?:arose|awoke|ate|bade|bore|beat|dealt|forbade|forgave|leant|overtook|sought|shed|shrank|slew|slung|slunk|sped|stank|strode|strove|trod|undid|upset|withdrew|withstood|became|began|bent|bit|bled|blew|bought|bound|bred|broke|brought|built|burst|came|cast|caught|chose|clung|crept|cut|did|died|dug|drank|drew|drove|fed|fell|felt|fled|flew|flung|forgot|fought|found|froze|gave|got|grew|had|heard|held|hid|hit|hung|kept|knelt|knew|laid|lay|leapt|led|left|let|lit|lost|made|meant|met|paid|put|quit|ran|rang|read|rode|rose|said|sang|sank|sat|saw|sent|set|sewed|shone|shook|shot|shut|slept|slid|sold|spat|spent|split|spoke|spread|sprang|spun|stole|stood|struck|stuck|stung|swam|swept|swore|swung|taught|threw|told|took|tore|understood|went|wept|woke|won|wore|wound|wove|wrote|\p{Ll}{2,}ed)(?![\p{L}])/u
+const soUmVerbo = (segue: string): boolean => SO_ELE.test(segue) && !PASSADO.test(segue.replace(/(?<![\p{L}])(?:the|an?|his|her|their|its|my|your|our)\s+[\p{L}-]+/gu, ' ').replace(/^\s+(?:is|was)\s+(?:not\s+)?\p{Ll}+ed(?![\p{L}])/u, ' '))
+
 /** O texto sem as palavras que só dizem o que alguém com nome é. `nucleo` = a palavra do personagem sem nome ("man"). */
 export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco: readonly Pessoa[], modo: ModoPapelDoNome2612 = PAPEL_DO_NOME_2612): string {
   const nomes = elenco.filter(temNomeProprio2612).flatMap((f) => grafias(f.nome))
@@ -40,10 +51,7 @@ export function semPapelDeQuemTemNome2612(texto: string, nucleo: string, elenco:
   // "a young man named Ali", "a man in a white tunic called Ali"; em "A man in black meets a boy named Ali" o de preto é outro
   t = t.replace(new RegExp(K + '(?:\\s+' + TRACO + '){0,2},?\\s+' + CHAMADO + '\\s+' + N, 'giu'), (m) => (new RegExp(CHAMADO + '\\s+' + N, 'u').test(m) ? tira(m) : m))
   // "the young man Ali", "King Ali"
-  t = t.replace(new RegExp(K + '\\s+' + N, 'giu'), (m: string, i: number, toda: string) => { // o nome é quem age logo depois, e a oração só tem esse verbo; "The man Ali met yesterday returns", "The man Ali follows is old" falam de outro homem
-    const segue = /^[^.,;:!?]*/u.exec(toda.slice(i + m.length))?.[0] ?? '', resto = /^\s+\p{Ll}+s(?![\p{L}])(.*)$/su.exec(segue)?.[1]
-    const dele = /^\s*(?:['’)]|$|and\s|(?:is|was)\s|\p{Ll}+ing\s)/u.test(segue) || (resto !== undefined && !/(?<![\p{L}])(?:is|was|are|were|had|did|ran|left|came|went|took|made|sat|stood|fell|got|\p{Ll}{2,}(?:(?<!ou|s)s|ed))(?![\p{L}])/u.test(resto))
-    return new RegExp('\\s' + N, 'u').test(m) && dele ? tira(m) : m })
+  t = t.replace(new RegExp(K + '\\s+' + N, 'giu'), (m: string, i: number, toda: string) => (new RegExp('\\s' + N, 'u').test(m) && soUmVerbo(/^[^.,;:!?]*/u.exec(toda.slice(i + m.length))?.[0] ?? '') ? tira(m) : m))
   // a nossa própria ficha: `Ali, exactly as the author wrote: "young man in white"`, "Ali, as the request describes: a young man, …"
   t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + N + ',\\s+(?:exactly\\s+as\\s+the\\s+author\\s+wrote|as\\s+the\\s+request\\s+describes)[^:.]{0,20}:\\s*(?:"[^"\\n]{1,200}"|[^.;\\n]{1,200})', 'gu'), tira)
   // "Ali is a young man", "Ali the merchant"
