@@ -17,7 +17,7 @@ with f as (
   select d.render_id, d.user_id, d.refunded_at, to_jsonb(d)->>'credit_rule' as unidade from public.credit_debits d
    where d.kind = 'video' and d.amount > 0 and not exists (select 1 from public.season_charges s where s.render_id = d.render_id)
 ), volta as (
-  select user_id, metadata->>'billing_reference' as filme, (metadata->>'already')::numeric as ja, (metadata->>'refunded')::numeric as agora, (metadata->>'added')::numeric as a_mais
+  select user_id, metadata->>'billing_reference' as filme, (metadata->>'start')::numeric as ja, (metadata->>'refunded')::numeric as agora, (metadata->>'added')::numeric as a_mais
     from public.events where name = 'credit_rule_refund_converted'
 )
 select item, case when ok then 'certo' else 'falta' end as estado from (values

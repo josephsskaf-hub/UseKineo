@@ -106,7 +106,8 @@ create trigger credit_rule_charge_2612 after insert on public.credit_debits for 
   execute function public.credit_rule_charge_2612();
 
 -- 6) O crédito que volta: uma conta só, para o estorno inteiro e para o parcial. Quem chama já devolveu p_back na unidade da cobrança. Se ela saiu em 'filme' e a conta está em 'segundo',
--- entra o que falta para o total que ESTA cobrança já devolveu (p_already + p_back) valer a conversão do total. Corre na transação de quem chama: se falhar, a volta inteira se desfaz.
+-- entra o que falta para o total devolvido valer a conversão do total: teto((início + p_back) × 60 / 35) − teto(início × 60 / 35). O início é o que ESTA cobrança já tinha devolvido
+-- (p_already). Se aquela parte voltou antes da troca, ela foi convertida junto com o saldo, e a conta continua de lá. Corre na transação de quem chama: se falhar, a volta inteira se desfaz.
 create or replace function public.credit_rule_back_2612(p_render text, p_user uuid, p_unit text, p_already integer, p_back integer)
 returns integer
 language plpgsql
@@ -115,6 +116,8 @@ set search_path to 'public', 'pg_temp'
 as $function$
 declare
   v_regra text;
+  v_inicio integer := p_already;
+  v_com_o_saldo boolean := false;
   v_a_mais integer;
 begin
   -- Com a linha da conta travada: uma compra que está trocando a regra agora termina antes, e o crédito volta já pela regra dela.
@@ -126,10 +129,18 @@ begin
   if exists (select 1 from public.season_charges where render_id = p_render) then
     return 0;
   end if;
-  v_a_mais := (ceil((p_already + p_back)::numeric * 60 / 35) - ceil(p_already::numeric * 60 / 35))::integer - p_back;
+  -- Parte desta cobrança voltou e não foi por aqui: voltou antes da troca, dentro do saldo que ela converteu. O início passa a ser aquele saldo, mais os restos que já continuaram dele.
+  if p_already > 0 and not exists (select 1 from public.events where user_id = p_user and name = 'credit_rule_refund_converted' and metadata->>'billing_reference' = p_render) then
+    v_com_o_saldo := true;
+    v_inicio := coalesce(
+      (select max((metadata->>'start')::integer + (metadata->>'refunded')::integer) from public.events where user_id = p_user and name = 'credit_rule_refund_converted' and metadata->>'with_balance' = 'true'),
+      (select greatest((metadata->>'before')::integer, 0) from public.events where user_id = p_user and name = 'credit_rule_changed' order by created_at limit 1),
+      p_already);
+  end if;
+  v_a_mais := (ceil((v_inicio + p_back)::numeric * 60 / 35) - ceil(v_inicio::numeric * 60 / 35))::integer - p_back;
   update public.profiles set video_credits = coalesce(video_credits, 0) + v_a_mais where id = p_user;
   insert into public.events (user_id, name, path, metadata)
-  values (p_user, 'credit_rule_refund_converted', '/credits/rule', jsonb_build_object('billing_reference', p_render, 'already', p_already, 'refunded', p_back, 'added', v_a_mais));
+  values (p_user, 'credit_rule_refund_converted', '/credits/rule', jsonb_build_object('billing_reference', p_render, 'start', v_inicio, 'with_balance', v_com_o_saldo, 'refunded', p_back, 'added', v_a_mais));
   return v_a_mais;
 end
 $function$;

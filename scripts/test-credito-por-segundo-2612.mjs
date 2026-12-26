@@ -411,7 +411,7 @@ const cenasDoBanco = {
   },
   // o crédito que volta: o mesmo valor de uso, uma vez, inteiro ou em partes, com a troca antes, no meio ou depois; e uma falha desfaz a volta inteira
   volta: async ({ fonte, load }) => {
-    const b = await postgres(), saldo = async () => (await b.conta()).v, extras = async (ref) => (await b.registros('credit_rule_refund_converted')).filter((m) => m.billing_reference === ref).map((m) => [m.already, m.refunded, m.added]); await b.roda(fonte(MIGRACAO)); let f = 0; const nova = () => 'cinematic-v' + ++f
+    const b = await postgres(), saldo = async () => (await b.conta()).v, extras = async (ref) => (await b.registros('credit_rule_refund_converted')).filter((m) => m.billing_reference === ref).map((m) => [m.start, m.refunded, m.added, ...(m.with_balance ? ['com o saldo'] : [])]); await b.roda(fonte(MIGRACAO)); let f = 0; const nova = () => 'cinematic-v' + ++f
     // sem o filme no meio, 100 créditos virariam 172. Com um filme de 60 s no meio que falha depois, dá no mesmo
     let r = nova(); await b.saldo(100); assert.equal(await b.debita(r, 35), 65); await b.poe(); assert.equal(await saldo(), convertido(65)); assert.equal(await b.estorna(r), 35); assert.equal(await saldo(), convertido(65) + 60); assert.ok(convertido(65) + 60 >= convertido(100))
     assert.equal(await b.estorna(r), 0); assert.equal(await saldo(), convertido(65) + 60, 'uma vez só'); assert.deepEqual(await extras(r), [[0, 35, 25]]); assert.equal(load()('lib/admin/ledgerGrants.ts').ledgerGrantDelta('credit_rule_refund_converted', (await b.registros('credit_rule_refund_converted'))[0]), 25, 'e o painel do admin explica o saldo')
@@ -419,8 +419,11 @@ const cenasDoBanco = {
     r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); assert.equal(await b.encurta(r, 18), 17); assert.equal(await saldo(), 30); assert.equal(await b.encurta(r, 18), 0); assert.equal(await b.estorna(r), 18); assert.equal(await saldo(), 60); assert.equal(await b.estorna(r), 0); assert.equal(await b.encurta(r, 18), 0); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [[0, 17, 13], [17, 18, 12]])
     // 60 s para 35 s: 14 de volta depois da troca, e o resto na falha do fim: 24 + 36 = 60
     r = nova(); await b.saldo(35); await b.debita(r, 35); await b.poe(); assert.equal(await b.encurta(r, 21), 14); assert.equal(await saldo(), 24); await b.estorna(r); assert.equal(await saldo(), 60)
-    // a troca no meio: o parcial entrou no saldo antes dela e foi convertido com ele; o resto fecha a conta do total
-    r = nova(); await b.saldo(35); await b.debita(r, 35); await b.encurta(r, 18); assert.equal(await saldo(), 17); await b.poe(); assert.equal(await saldo(), 30); await b.estorna(r); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [[17, 18, 12]])
+    // a troca no meio: o parcial entrou no saldo antes dela e foi convertido com ele; o resto continua dali, e fecha a conta do total
+    const contaNova = async (v) => { const id = `00000000-0000-4000-c000-${String(++f).padStart(12, '0')}`; await b.q('insert into auth.users (id) values ($1)', [id]); await b.saldo(v, null, id); return id }, de = async (id) => (await b.conta(id)).v
+    { const id = await contaNova(35); r = nova(); await b.debita(r, 35, id); await b.encurta(r, 18, id); assert.equal(await de(id), 17); await b.poe('segundo', {}, id); assert.equal(await de(id), 30); await b.estorna(r); assert.equal(await de(id), 60); assert.deepEqual(await extras(r), [[17, 18, 12, 'com o saldo']]) }
+    // com outro saldo na conta, e com vários filmes assim: dá sempre o que daria se tudo tivesse voltado antes da troca, sem perder nem ganhar no arredondamento
+    for (let tinha = 0; tinha < 35; tinha++) { const conta = await contaNova(tinha + 106), refs = [nova(), nova(), nova()], filmes = [[35, 18], [18, 5], [53, 27]]; for (const [k, ref] of refs.entries()) { await b.debita(ref, filmes[k][0], conta); await b.encurta(ref, filmes[k][1], conta) } await b.poe('segundo', {}, conta); for (const ref of refs) await b.estorna(ref); assert.equal((await b.conta(conta)).v, Math.ceil((tinha + 106) * 60 / 35), 'três filmes com a troca no meio, sobre ' + tinha) }
     // a troca depois de tudo: nada a completar
     r = nova(); await b.saldo(35); await b.debita(r, 35); await b.encurta(r, 21); await b.estorna(r); assert.equal(await saldo(), 35); await b.poe(); assert.equal(await saldo(), 60); assert.deepEqual(await extras(r), [])
     // toda cobrança e toda divisão: a soma das voltas é a conversão do total, e nunca faltam filmes
@@ -484,7 +487,7 @@ const cenasDoBanco = {
     await b.pg.exec("create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb) returns integer language sql as 'select 1'"); await assert.rejects(b.pg.exec(fonte(DESFAZER)), /adjust_cinematic_price_2512 changed/); assert.equal(await b.regra(), null)
   },
 }
-const SALDO_NOVO = 'case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end', A_MAIS = '(ceil((p_already + p_back)::numeric * 60 / 35) - ceil(p_already::numeric * 60 / 35))::integer - p_back'
+const SALDO_NOVO = 'case when video_credits > 0 then ceil(video_credits::numeric * 60 / 35)::integer else video_credits end', A_MAIS = '(ceil((v_inicio + p_back)::numeric * 60 / 35) - ceil(v_inicio::numeric * 60 / 35))::integer - p_back'
 parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenasDoBanco)) if (!cena || cena === nome) { try { await f(m) } catch (e) { e.message = `cena "${nome}": ${e.message}`; throw e } } }, [
   ['qualquer texto entra na regra da conta', MIGRACAO, "add constraint profiles_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint profiles_credit_rule_2612 check (true)', 'coluna'],
   ['qualquer texto entra na unidade da cobrança', MIGRACAO, "add constraint credit_debits_credit_rule_2612 check (credit_rule is null or credit_rule in ('filme', 'segundo'))", 'add constraint credit_debits_credit_rule_2612 check (true)', 'coluna'],
@@ -504,13 +507,15 @@ parte('banco', async (m, cena) => { for (const [nome, f] of Object.entries(cenas
   ['toda cobrança fica por segundo', MIGRACAO, "  if v_regra = 'segundo' then\n    update public.credit_debits", '  if true then\n    update public.credit_debits', 'unidade'],
   ['só o filme volta convertido', MIGRACAO, "when (old.refunded_at is null and new.refunded_at is not null and new.kind = 'video' and new.amount > 0)", "when (old.refunded_at is null and new.refunded_at is not null and new.render_id like 'cinematic-%' and new.amount > 0)", 'unidade'],
   ['o crédito de avatar vira saldo de filme', MIGRACAO, "when (old.refunded_at is null and new.refunded_at is not null and new.kind = 'video' and new.amount > 0)", 'when (old.refunded_at is null and new.refunded_at is not null and new.amount > 0)', 'unidade'],
-  ['o episódio de temporada vira saldo', MIGRACAO, '  if exists (select 1 from public.season_charges where render_id = p_render) then\n    return 0;\n  end if;\n  v_a_mais', '  v_a_mais', 'unidade'],
+  ['o episódio de temporada vira saldo', MIGRACAO, '  if exists (select 1 from public.season_charges where render_id = p_render) then\n    return 0;\n  end if;\n', '', 'unidade'],
   ['quem nunca mudou de regra ganha no estorno', MIGRACAO, "if v_regra is distinct from 'segundo' or p_unit = 'segundo'", "if p_unit = 'segundo'", 'unidade'],
   ['o crédito antigo volta valendo menos', MIGRACAO, A_MAIS, '0', 'volta'],
   ['todo estorno volta multiplicado', MIGRACAO, "if v_regra is distinct from 'segundo' or p_unit = 'segundo'", "if v_regra is distinct from 'segundo'", 'volta'],
   ['cada parte arredonda sozinha', MIGRACAO, A_MAIS, 'ceil(p_back::numeric * 60 / 35)::integer - p_back', 'volta'],
   ['o parcial volta sem conversão', MIGRACAO, '  perform public.credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back);\n', '', 'volta'],
   ['o parcial não olha a unidade da cobrança', MIGRACAO, 'credit_rule_back_2612(p_render, p_user, v_unidade, 0, v_back)', "credit_rule_back_2612(p_render, p_user, null, 0, v_back)", 'volta'],
+  ['o que voltou antes da troca não conta com o saldo', MIGRACAO, '    v_com_o_saldo := true;\n    v_inicio := coalesce(', '    v_com_o_saldo := true;\n    v_inicio := coalesce(p_already,', 'volta'],
+  ['cada filme recomeça do saldo da troca', MIGRACAO, "metadata->>'with_balance' = 'true'),", "metadata->>'with_balance' = 'nunca'),", 'volta'],
   ['a diferença do filme encurtado volta duas vezes', MIGRACAO, 'new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou)', 'new.credit_rule, 0, new.amount)', 'volta'],
   ['uma falha na conta da volta vira só um aviso', MIGRACAO, "  perform public.credit_rule_back_2612(new.render_id, new.user_id, new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou);\n  return null;\n", "  perform public.credit_rule_back_2612(new.render_id, new.user_id, new.credit_rule, v_ja_voltou, new.amount - v_ja_voltou);\n  return null;\nexception when others then\n  raise warning '%', sqlerrm;\n  return null;\n", 'volta'],
   ['a compra grava por cima do que mudou', MIGRACAO, "  if not p_seen @> to_jsonb(v_conta) then\n    return jsonb_build_object('state', 'changed');\n  end if;\n", '', 'compra'],
