@@ -1,0 +1,4 @@
+execucao 51921194106
+== test-temporada-banco-2612.mjs
+VERDE
+ok: banco da temporada, 28 conferências, 30/30 contraprovas
