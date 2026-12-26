@@ -1,0 +1,260 @@
+execucao 51880628257 · tipos success · montagem success
+
+## RESUMO
+total 375 · verdes 229 · novos 5 · vermelhos nos dois 141 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+test-estilo-explicito-rota-2511.mjs
+test-story-protections-1912.mjs
+test-imagens-reserva-sem-marca-2511.mjs
+test-cartoon-editor-1512.mjs
+test-leitor-do-elenco-2512.mjs
+
+## NOS_DOIS
+test-fala-15s-gratis-0212.mjs
+test-revisao-e2b-entrada-2026-09-29.mjs
+test-s25-nota95-2026-10-06.mjs
+test-trilha-15s-1610.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-gemini-15s-publico-0212.mjs
+test-contador-voz-2026-09-28.mjs
+test-h3-palavras-2026-09-15.mjs
+test-estrela-do-filme-2026-09-29.mjs
+test-meta95-personagem-2010.mjs
+test-motores-d1-2026-09-01.mjs
+test-narracao-degrau.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-seedance-sai-1111.mjs
+test-vigia-ledger-hollywood-2026-09-11.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-fala-no-ensaio-2611.mjs
+test-bebe-que-fala-2010.mjs
+test-clipes-2026-09-29.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-cena-com-acao-1112.mjs
+test-kids-venda-2010.mjs
+test-kling4-plano-por-secao-1111.mjs
+test-mcp-studio-2010.mjs
+test-qualidade-camadas-2910.mjs
+test-recusa-botao-3110.mjs
+test-ritmo-por-idioma-15s-2026-09-29.mjs
+test-saida-regiao-2026-10-07.mjs
+test-seedance-15s-2026-09-29.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-verbatim-scene-plan.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-banco-prova-2710.mjs
+test-h3-verbatim-corte-2026-09-23.mjs
+test-clique-perdido.mjs
+test-estorno-explicado-2026-09-02.mjs
+test-desenho-ficha-rota-0312.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-moderacao-1410.mjs
+test-motores-saem-0511.mjs
+test-personagens-falam-tela-2511.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-repeticao-free15-1011.mjs
+test-revisor-d-1411.mjs
+test-script-preflight.mjs
+test-silencio-na-cena-2026-09-11.mjs
+test-sujeito-cadeia-2411.mjs
+test-veo-planos-2026-09-29.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-contrato-classicos-1410.mjs
+test-botao-35s-0411.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-filme15-fiel-2610.mjs
+test-despacho-vazio-2026-09-04.mjs
+test-juiz-still-1410.mjs
+test-kling25-variedade-2026-09-28.mjs
+test-leva-rebase-2610.mjs
+test-motores-pausados-2026-09-15.mjs
+test-plano-sem-lugar-2511.mjs
+test-resgate-402-2026-09-01.mjs
+test-s25-abre-2026-10-06.mjs
+test-veo-desligado-1711.mjs
+test-voz-15s-mesma-da-montagem-2026-09-29.mjs
+test-cena-negacao-1510.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-filme15-rosto-2610.mjs
+test-alvo-fantasma-2026-08-31.mjs
+test-h3-turbo-abre-0511.mjs
+test-juiz-still-2026-10-06.mjs
+test-modelos-openai-inventario-1410.mjs
+test-motores-r2-r6-2026-09-09.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-studio-na-moldura-1011.mjs
+test-veo-marcado-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-contagem-fala-15s-2026-09-29.mjs
+test-coerencia-historia-2026-09-02.mjs
+test-filme15-elenco-2610.mjs
+test-h3-letreiro-0611.mjs
+test-kling25-planos-5s-2026-09-28.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-meta95-personagem-ajuste-2010.mjs
+test-veo-ancora-916-2026-09-29.mjs
+test-visual-contract-2026-09-11.mjs
+test-fala-para-cliente-2611.mjs
+test-cobertura-15s-2026-09-30.mjs
+test-abrir-35s-gemini-pagante-0612.mjs
+test-juiz-estados-3010.mjs
+test-k4-gratis-20s-1711.mjs
+test-kling25-60s-teto-2026-09-28.mjs
+test-meta95-assunto-1910.mjs
+test-monumento-real-1310.mjs
+test-qualidade-comprovada-2026-09-15.mjs
+test-romance-adulto-1310.mjs
+test-seedance-blocos-e-voz-2026-09-29.mjs
+test-desenho-nota9-2110.mjs
+test-ancora-legenda-1410.mjs
+test-acao-ate-o-fim-3011.mjs
+test-enche-silencio-2026-09-13.mjs
+test-duracoes-curtas-todos-motores-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-duracao-que-nao-existe-2026-08-31.mjs
+test-escrita-em-objeto-1112.mjs
+test-juiz-ficha-2710.mjs
+test-k4-personagem-fixo-1811.mjs
+test-kling25-descricoes-2026-09-28.mjs
+test-meta95-ideia-1910.mjs
+test-parceiro-eyebible-1410.mjs
+test-reserva-h3-0611.mjs
+test-tomada-do-motor-2511.mjs
+test-velocidade-3011.mjs
+test-vigia-descritor-e-era-2026-09-11.mjs
+test-caixa-nova-1511.mjs
+test-desenho-som-2110.mjs
+test-escritor-monumento-1310.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-h3max-motor-2026-10-13.mjs
+test-h3-turbo-0511.mjs
+test-kling25-60s-ancora-2026-09-28.mjs
+test-legenda-e-retomada-1012.mjs
+test-llm-fallback-2026-09-28.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-multiformato-2026-09-02.mjs
+test-precos-clipes-kling25-1610.mjs
+test-qualidade-classicos-2026-09-12.mjs
+test-ritmo-por-voz-2026-09-15.mjs
+test-seedance-15s-3x6-2026-09-29.mjs
+test-varredura-limites-2026-09-23.mjs
+test-zero-cenas-fallback-2026-09-04.mjs
+test-fim-inteiro-1112.mjs
+test-ficha-sem-nome-2511.mjs
+test-cinematic-speech-2026-09-11.mjs
+test-folha-pagante-0311.mjs
+test-decisoes-preco-3110.mjs
+test-idiomas-15-2026-09-17.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
+
+## test-estilo-explicito-rota-2511.mjs
+evalmachine.<anonymous>:24
+const leituraDoObjeto2512 = objetoLigado2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body.objeto_2512) && !qualidadeHerdada && !desenhoInfantil.ativo && !filmCompleteId
+                            ^
+
+ReferenceError: objetoLigado2512 is not defined
+    at evalmachine.<anonymous>:24:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at exec (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-explicito-rota-2511.mjs:75:28)
+    at alcatrazPrompts (file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-explicito-rota-2511.mjs:105:20)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-estilo-explicito-rota-2511.mjs:116:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-story-protections-1912.mjs
+evalmachine.<anonymous>:14
+const leituraDoObjeto2512 = objetoLigado2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body.objeto_2512) && !qualidadeHerdada && !desenhoInfantil.ativo && !filmCompleteId
+                            ^
+
+ReferenceError: objetoLigado2512 is not defined
+    at evalmachine.<anonymous>:14:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at prepare (file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:60:22)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-story-protections-1912.mjs:79:11
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-imagens-reserva-sem-marca-2511.mjs
+evalmachine.<anonymous>:1
+((texto) => comObjetoNaFoto2512(papelVisual2411?.(texto, Infinity) ?? texto, objeto2512));
+            ^
+
+ReferenceError: comObjetoNaFoto2512 is not defined
+    at evalmachine.<anonymous>:1:13
+    at evalmachine.<anonymous>:1:2
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at runInNewContext (node:vm:311:38)
+    at run (file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:34:26)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:74:45
+    at Array.map (<anonymous>)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-imagens-reserva-sem-marca-2511.mjs:69:31
+    at Array.map (<anonymous>)
+
+Node.js v24.24.0
+
+## test-cartoon-editor-1512.mjs
+evalmachine.<anonymous>:14
+const leituraDoObjeto2512 = objetoLigado2512(!!contaDaCasaNoEnsaio2412 || contaDaCasaExata2511(user.email), body.objeto_2512) && !qualidadeHerdada && !desenhoInfantil.ativo && !filmCompleteId
+                            ^
+
+ReferenceError: objetoLigado2512 is not defined
+    at evalmachine.<anonymous>:14:29
+    at Script.runInContext (node:vm:150:12)
+    at Script.runInNewContext (node:vm:155:17)
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-cartoon-editor-1512.mjs:171:26
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+
+## test-leitor-do-elenco-2512.mjs
+ ordemDaPorta0212, kling4DaPortaCabe0212, type PortaDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212\n" +
+    "import { reservarKling4DaPorta0212, kling4DaPortaHoje0212, gravarSeloDoFilme15s0212 } from '@/lib/cinematic/filme15sSemH30212Server' // KINEO-FILME-15S-SEM-H3-0212\n" +
+    "import { cobrancaDoNascimento0212, seloDoNascimentoH3_0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 2\n" +
+    "import { FATIA_16S_SEM_H3_0612, portaFatia16s0612, tentarRitmoFatia16s0612, adaptarEntradaGemini16x9_0612, relatoEnsaioFatia16s0612, type PortaFatia16s0612, type EntradaGemini16x9_0612 } from '@/lib/cinematic/fatia16sSemH30612' // KINEO-FATIA-16S-SEM-H3-0612\n" +
+    "import { ASSINANTE_SEM_H3_0712_EVENTO, assinanteSemH3Ligado0712, decidirRitmoAssinante15s0712, insistirNoEncaixeAssinante0712, planoFalaLongaAssinante0712, decidirBloqueioH3Assinante0712, relatoEnsaioAssinanteSemH3_0712 } from '@/lib/cinematic/assinanteSemH3_0712' // KINEO-ASSINANTE-SEM-H3-0712\n" +
+    "import { KLING4_16X9_RESERVA_0612, kling4Reserva16x9Ligada0612, validarReservaKling4_16x9_0612 } from '@/lib/cinematic/kling4Reserva16x9_0612' // KINEO-KLING4-16X9-SEM-H3-0612\n" +
+    "import { gravarSeloDoFilmeGratis2511 } from '@/lib/kling4TrialBudget' // KINEO-GEMINI-NA-ESTEIRA-2511 [revisora 25/11, conserto 1]\n" +
+    "import { approvedShortPace } from '@/lib/kling4TrialScript'\n" +
+    "import { MAX_NEW_FILM_SECONDS } from '@/lib/create/publicFilmControls1112' // ROTEIRO-LONGO-2312\n" +
+    "import { letrasEnchem, palavrasNoRitmo } from '@/lib/create/falaDoFilmeGratis' // FALA-GRATIS-ANTES-2312\n" +
+    `import { medirFalaDoKling4Trial as medirFalaK4Crua } from '@/lib/kling4TrialScript' // KINEO-K4-SEMPRE-0511 [TRAVA 8.2 — fundador 05/11 "vai"]\n` +
+    "import { K4_REGUA_DO_FECHO_1911, reguaDoFechoLigada } from '@/lib/kling4TrialEncaixe' // KINEO-REGUA-DO-FECHO-1911\n" +
+    "import { semFilhote2512 } from '@/lib/cinematic/quemFala2512' // KINEO-QUEM-FALA-2512\n" +
+    "import { dialogoClassificado2512 } from '@/lib/cinematic/quemFala2512Servidor' // KINEO-QUEM-FALA-2512\n" +
+    "import { FALA_GRATIS_EVENTO_2212, acelerarNoGratis2212, desfechoDaFala2212, falaDoGratis2212, ritmoDoGratis2212, roteiroEscritoPorNos2212 } from '@/lib/cinematic/falaLongaGratis2212' // KINEO-FALA-LONGA-GRATIS-2212\n" +
+    "import { encaixarFalaNoKling4, ENCAIXE_FALHOU_EVENTO, type EncaixeK4 } from '@/lib/kling4TrialEncaixe' // KINEO-K4-SEMPRE-0511 · KINEO-K4-ENCAIXE-MOTIVO-1111: ENCAIXE_FALHOU_EVENTO\n" +
+    "import { kling4TrialEngineFromClaim } from '@/lib/kling4TrialClaim'\n" +
+    "import { kling4GratisPassaNaTrava } from '@/lib/kling4GratisTravaServer' // KINEO-TRAVA-K4-GRATIS-1111\n" +
+    "import { kling4GratisDentroDoTeto } from '@/lib/kling4GratisTetoServer' // KINEO-TETO-K4-GR"... 1011023 more characters,
+  expected: /leitorDoElenco2512|pessoaEmCena2512/,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
