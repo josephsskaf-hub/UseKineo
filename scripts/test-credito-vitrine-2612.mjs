@@ -276,6 +276,7 @@ parte('assistentes', async (troca) => {
   if (!troca) { const base = daBase(); if (base && !base.depois.length) assert.deepEqual(antes, await leituras({ quando: ANTES, trocas: base.trocas })) }
   const llms = depois['app/llms.txt/route.ts'], fatos = JSON.parse(depois['app/api/facts/route.ts']), c = JSON.parse(depois.conector)
   assert.match(llms, /\*\*Starter\*\* — \$9\/month[^\n]* 60 credits per billing month/); assert.match(llms, /Around 2 Standard films of 60 seconds a month/); assert.match(llms, /Or 5 Standard films of the same length/); assert.match(llms, /15 free credits on signup/)
+  assert.match(llms, /\n- 2027-01-01: for new accounts and new purchases, a Standard film costs one credit per second \(15 s = 15, 30 s = 30, 60 s = 60\)\. Starter includes 60 credits a month, and the free trial is 15 credits for the same free 15-second film\. /); assert.doesNotMatch(antes['app/llms.txt/route.ts'], /2027-01-01/)
   assert.deepEqual(c.plans.map((p) => p.creditsPerMonth).slice(0, 3), [60, 150, 320]); assert.equal(c.trialAccess.credits, 15); assert.equal(c.trialAccess.freeFilm.creditsPerFilm, 15); assert.equal(c.offerEffectiveSince, '2027-01-01')
   const padrao = c.engines.find((e) => /Standard/.test(e.name)).creditsByLength; assert.deepEqual([padrao['15s'], padrao['30s'], padrao['60s']], [15, 30, 60])
   assert.ok(JSON.stringify(fatos).includes('"creditsPerMonth":60')); assert.ok(!JSON.stringify(fatos).includes('"creditsPerMonth":40'))
@@ -286,6 +287,7 @@ parte('assistentes', async (troca) => {
 }, [
   ['o conector perde a regra', 'lib/mcp/connectorFacts2512.ts', "creditCostForDuration('cinematic_ai', true, s)", "({ 15: 10, 30: 18, 45: 27, 60: 35 })[s]"],
   ['o plano do llms.txt fica com 40', 'lib/kineoFacts.ts', 'creditsPerMonth: TIER_CREDITS[id],', 'creditsPerMonth: plan.credits,'],
+  ['o histórico não diz a conta nova', 'app/llms.txt/route.ts', '${CREDIT_PER_SECOND_RELEASE}', ''],
   ['a vigência fica a de setembro', 'lib/kineoFacts.ts', "dataDoPreco('2026-09-29')", "'2026-09-29'"],
 ])
 
@@ -304,6 +306,7 @@ parte('modulos', () => {
     vistos++
     if (!base.depois.includes(f)) for (const k of Object.keys(b)) assert.equal(a[k], b[k], `${f} ${k}: antes da virada saiu diferente`)
     if (JSON.stringify(a) !== JSON.stringify(c)) mudam++
+    if (Object.keys(DA_TABELA).some((d) => f === d + '.ts')) continue // a própria tabela guarda a conta de hoje; quem fala dela para fora é a vitrine
     const pag = (o) => new Map([['x', { html: '', dados: JSON.stringify(o).replace(/\\"/g, '"') }]])
     assert.deepEqual(sobras(pag(a), pag(c)), [], f)
   }

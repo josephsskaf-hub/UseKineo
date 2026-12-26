@@ -131,7 +131,8 @@ let lida
 export function arvoreAntiga({ base, fim }) {
   if (lida) return lida
   const lista = (...a) => git(...a).split('\n').filter(Boolean)
-  const mudados = lista('diff', '--name-only', base, fim, '--', 'app', 'components', 'lib'), deAgora = new Set(lista('diff', '--name-only', fim, '--', 'app', 'components', 'lib')), trocas = {}
+  // --numstat lê o conteúdo: num clone parcial (GitHub) o git busca de uma vez tudo o que falta, em vez de um arquivo por vez
+  const mudados = lista('diff', '--numstat', '--no-renames', base, fim, '--', 'app', 'components', 'lib').map((l) => l.split('\t')[2]), deAgora = new Set(lista('diff', '--name-only', fim, '--', 'app', 'components', 'lib')), trocas = {}
   const saida = execFileSync('git', ['cat-file', '--batch'], { cwd: RAIZ, input: mudados.map((f) => base + ':' + f).join('\n') + '\n', maxBuffer: 1 << 28 })
   for (let i = 0, n = 0; n < mudados.length; n++) {
     const fimDaLinha = saida.indexOf(10, i), cabeca = saida.toString('utf8', i, fimDaLinha), tamanho = / blob (\d+)$/.exec(cabeca); i = fimDaLinha + 1
