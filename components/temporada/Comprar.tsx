@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { trackEvent } from '@/lib/analytics'
 import type { MotivoDaCompra } from '@/lib/temporada2612/compra'
-import type { Preco } from './TemporadaCriar'
+import type { Preco } from '@/lib/temporada2612/precos'
 
 const NAO_ABRIU = 'The payment page didn’t open. Try again.'
 /** Cada motivo do servidor (lib/temporada2612/compra) numa frase que diz o que fazer. */

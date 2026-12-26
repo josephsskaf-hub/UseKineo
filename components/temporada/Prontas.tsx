@@ -3,9 +3,9 @@
 // TEMPORADA-2612 (T2) — as histórias prontas: o piloto tocando, o título e uma linha. O toque liga o som e volta ao começo; só um fala por vez.
 import { useEffect, useRef, useState } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
+import type { Preco, Precos } from '@/lib/temporada2612/precos'
 import type { Pronta } from '@/lib/temporada2612/prontas'
 import Comprar from './Comprar'
-import type { Preco, Precos } from './TemporadaCriar'
 
 function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pronta; t: (en: string) => string; fala: boolean; conta: string | null; preco?: Preco; aoTocar: () => void; aoSumir: (motivo: string) => void; aoMudar: () => void }) {
   const caixa = useRef<HTMLLIElement>(null), video = useRef<HTMLVideoElement>(null), perto = useEmCena(caixa), move = useMovimento()
