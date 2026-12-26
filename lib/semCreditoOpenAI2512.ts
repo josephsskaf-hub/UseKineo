@@ -7,7 +7,7 @@ import { REDE_DE_JANEIRO_2512, type ModoRede2512 } from '@/lib/modelosDesligados
 export const SEM_CREDITO_EVENTO_2512 = 'openai_sem_credito_2512'
 export const ROTEADOR_DA_FAL_2512 = 'https://fal.run/openrouter/router/openai/v1/chat/completions'
 /** O que a OpenAI diz quando o saldo acaba. */
-const ACABOU = /insufficient_quota|no credits remaining|exceeded your current quota/i
+const ACABOU = /credit_balance_exhausted|insufficient_quota|no credits remaining|exceeded your current quota/i
 
 export function semCredito2512(erro: unknown): boolean {
   const e = erro as { status?: unknown; code?: unknown; message?: unknown; error?: { code?: unknown; message?: unknown } } | null
@@ -30,6 +30,18 @@ export async function leituraPelaFal2512(base: Fetch, pedido: Record<string, unk
   } catch { return null }
 }
 
-let avisou = false
-/** Uma vez por servidor: é o rastro de que a conta acabou, com a hora. */
-export function primeiroAviso2512(): boolean { const primeiro = !avisou; avisou = true; return primeiro }
+/** Teto de desvios por servidor e por hora: a conta parada não pode esvaziar a carteira da fal. Um filme faz de 10 a 15 leituras e uma ou duas falas. */
+export const TETO_POR_HORA_2512 = { leitura: 300, voz: 40 } as const
+export type ViaDoDesvio2512 = keyof typeof TETO_POR_HORA_2512
+const desvios: Record<ViaDoDesvio2512, number[]> = { leitura: [], voz: [] }
+/** Cabe mais um desvio nesta hora? Se cabe, ele já conta, dê certo ou não. */
+export function cabeDesvio2512(via: ViaDoDesvio2512, agora = Date.now()): boolean {
+  const d = desvios[via]
+  while (d.length && agora - d[0] >= 3_600_000) d.shift()
+  if (d.length >= TETO_POR_HORA_2512[via]) return false
+  d.push(agora)
+  return true
+}
+/** O rastro de um desvio que deu certo: o modelo, por onde, em quanto tempo e quantos houve nesta hora neste servidor. */
+export const rastroDoDesvio2512 = (via: ViaDoDesvio2512, modelo: string, ms: number) =>
+  ({ name: SEM_CREDITO_EVENTO_2512, path: '/lib/semCreditoOpenAI2512', metadata: { via, modelo, ms, nesta_hora: desvios[via].length } })

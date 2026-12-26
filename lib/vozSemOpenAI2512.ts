@@ -4,7 +4,7 @@ import type OpenAI from 'openai'
 import { OPENAI_SPEECH_RETIRING_2512 } from '@/lib/aiModels'
 import { jaSaiu2512, marcarSaida2512, modeloSaiu2512, REDE_DE_JANEIRO_2512, REDE_DE_JANEIRO_EVENTO_2512, type ModoRede2512 } from '@/lib/modelosDesligados2512'
 import { detectNarrationLanguage } from '@/lib/textLanguage'
-import { primeiroAviso2512, semCredito2512, SEM_CREDITO_EVENTO_2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
+import { cabeDesvio2512, rastroDoDesvio2512, semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 import { writeServerEvent } from '@/lib/serverEvents'
 
 type Fala = { model?: unknown; voice?: unknown; input?: unknown; speed?: unknown; response_format?: unknown }
@@ -41,9 +41,10 @@ export function comVozReserva2512(criar: Criar, modo: ModoRede2512 = REDE_DE_JAN
       try { return await criar(corpo, opcoes) } catch (e) {
         // SEM-CREDITO-2512 — a conta da OpenAI zerou: a mesma fala pela Gemini, só desta vez. Ela também falhou: o erro original segue para a voz reserva de sempre.
         if (semCredito2512(e)) {
-          const som = await pelaGemini(corpo, opcoes)
+          if (!cabeDesvio2512('voz')) throw e
+          const comecou = Date.now(), som = await pelaGemini(corpo, opcoes)
           if (!som) throw e
-          if (primeiroAviso2512()) void writeServerEvent({ name: SEM_CREDITO_EVENTO_2512, path: '/lib/vozSemOpenAI2512', metadata: { modelo, via: 'voz' } }).catch(() => false)
+          void writeServerEvent(rastroDoDesvio2512('voz', modelo, Date.now() - comecou)).catch(() => false)
           return som
         }
         if (!modeloSaiu2512(e, modelo)) throw e

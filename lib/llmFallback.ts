@@ -4,6 +4,7 @@ import { alertOpenAiExhausted, looksOpenAiQuotaDead, openAiAlertKind } from '@/l
 // FIX-REVISAO-2 (KINEO-PLANO-B-OPENAI-2026-09-28): o plano B gasta a carteira da fal; a recusa dela por saldo toca o alarme único.
 import { alertFalExhausted, looksExhausted } from '@/lib/falAlert'
 import { campoRecusado2512, corpoDoSubstituto2512, jaPedeSimples2512, jaSaiu2512, marcarSaida2512, marcarSimples2512, modeloSaiu2512, REDE_DE_JANEIRO_EVENTO_2512, substitutoDe2512 } from '@/lib/modelosDesligados2512' // REDE-DE-JANEIRO-2512
+import { semCredito2512 } from '@/lib/semCreditoOpenAI2512' // SEM-CREDITO-2512
 
 // ═══ KINEO-PLANO-B-OPENAI-2026-09-28 — quando a OpenAI cai, o texto sai pela fal ═══════════════════
 //
@@ -74,10 +75,10 @@ export const FALLBACK_SIDE_EFFECTS_MS = 2_500
 //       cinematográfica;
 //   (2) a marca do system do planejador hollywood (HOLLYWOOD_PLANNER_MARKER, que só existe no prompt de
 //       lib/hollywood/router.ts) — não depende do bundle nem da pilha.
-// SEM-CREDITO-2512 (25/12) — a condição acima foi cumprida: com a conta da OpenAI sem crédito, toda fala do site (inclusive synthesizeHostSpeech) sai pela Gemini
-// (lib/vozSemOpenAI2512.ts), e a narração dos clássicos ainda tem a de lib/ttsFallback. A trava pela ROTA saiu: a descrição das cenas volta a ter plano B. A da MARCA
-// fica: o planejador hollywood segue recusando antes do primeiro clipe pago.
-export const LLM_FALLBACK_BLOCKED_ROUTES: readonly string[] = []
+// SEM-CREDITO-2512 (25/12) — com a conta da OpenAI SEM CRÉDITO a condição acima está cumprida: nesse caso toda fala do site (inclusive synthesizeHostSpeech) sai pela Gemini
+// (lib/vozSemOpenAI2512.ts), e a narração dos clássicos ainda tem a de lib/ttsFallback. Só aí a trava pela ROTA abre, para a descrição das cenas. Tráfego, 5xx e conexão caída
+// seguem travados, e a da MARCA não abre nunca: o planejador hollywood recusa antes do primeiro clipe pago.
+export const LLM_FALLBACK_BLOCKED_ROUTES: readonly string[] = ['/api/generate-video-cinematic']
 export const HOLLYWOOD_PLANNER_MARKER = 'THE FOUR KEYS TO REALISM'
 
 // ═══ FIX-REVISAO-2 KINEO-PLANO-B-OPENAI-2026-09-28 — o que a 2ª revisão achou no plano B de texto ═══════════════════════
@@ -161,7 +162,7 @@ export function decideLlmFallback(args: {
   if (!args.hasFalKey) return { use: false, why: 'no_fal_key' }
   if (!fallbackModelFor(args.model)) return { use: false, why: 'no_model' }
   // Por último: 'hollywood_road' só aparece quando o plano B entraria — o log dele diz que foi retido de propósito.
-  if (args.hollywoodPlanner || (args.route !== null && LLM_FALLBACK_BLOCKED_ROUTES.includes(args.route))) {
+  if (args.hollywoodPlanner || (args.route !== null && LLM_FALLBACK_BLOCKED_ROUTES.includes(args.route) && !semCredito2512(args.err))) {
     return { use: false, why: 'hollywood_road' }
   }
   return { use: true }
