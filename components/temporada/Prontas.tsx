@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useEmCena, useMovimento } from '@/components/homeZero/emCena'
 import type { Pronta } from '@/lib/temporada2612/prontas'
-import Comprar, { fraseDaCompra } from './Comprar'
+import Comprar from './Comprar'
 import type { Precos } from './TemporadaCriar'
 
 function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pronta; t: (en: string) => string; fala: boolean; conta: string | null; preco?: string; aoTocar: () => void; aoSumir: (motivo: string) => void; aoMudar: () => void }) {
@@ -18,14 +18,12 @@ function Carta({ h, t, fala, conta, preco, aoTocar, aoSumir, aoMudar }: { h: Pro
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5z" />{fala ? <path d="M15.4 8.6a5 5 0 0 1 0 6.8M18 6a8.6 8.6 0 0 1 0 12" /> : <path d="m16 9.6 4.8 4.8m0-4.8L16 14.4" />}</svg>
     </button>
     <h3 dir="auto">{h.titulo}</h3><p dir="auto">{h.linha}</p>
-    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id }} aoSumir={aoSumir} aoMudar={aoMudar} />
+    <Comprar conta={conta} preco={preco} onde="story" t={t} compra={{ historia: h.id, episodios: h.episodios }} aoSumir={aoSumir} aoMudar={aoMudar} />
   </li>
 }
 
-export default function Prontas({ historias, t, conta, precos, aoSumir, aoMudar }: { historias: readonly Pronta[]; t: (en: string) => string; conta: string | null; precos: Precos; aoSumir: (id: string) => void; aoMudar: () => void }) {
-  const [fala, setFala] = useState<string | null>(null), [saiu, setSaiu] = useState<string | null>(null)
-  // A história que não dá mais para comprar sai da tela com o motivo, em vez de sumir com o aviso dela.
-  const some = (id: string, motivo: string) => { setSaiu(motivo); aoSumir(id) }
-  return <div className="tp-prontas"><h2>{t('Pick a ready story')}</h2>{saiu && <p className="tp-aviso" role="status">{t(fraseDaCompra(saiu))}</p>}
-    <ul role="list">{historias.map(h => <Carta key={h.id} h={h} t={t} fala={fala === h.id} conta={conta} preco={precos[h.episodios]} aoSumir={motivo => some(h.id, motivo)} aoMudar={aoMudar} aoTocar={() => setFala(x => x === h.id ? null : h.id)} />)}</ul></div>
+export default function Prontas({ historias, t, conta, precos, aviso, aoSumir, aoMudar }: { historias: readonly Pronta[]; t: (en: string) => string; conta: string | null; precos: Precos; /** Por que uma história saiu da lista. */ aviso: string | null; aoSumir: (id: string, motivo: string) => void; aoMudar: (id: string) => void }) {
+  const [fala, setFala] = useState<string | null>(null)
+  return <div className="tp-prontas"><h2>{t('Pick a ready story')}</h2>{aviso && <p className="tp-aviso" role="status">{aviso}</p>}
+    <ul role="list">{historias.map(h => <Carta key={h.id} h={h} t={t} fala={fala === h.id} conta={conta} preco={precos[h.episodios]} aoSumir={motivo => aoSumir(h.id, motivo)} aoMudar={() => aoMudar(h.id)} aoTocar={() => setFala(x => x === h.id ? null : h.id)} />)}</ul></div>
 }
