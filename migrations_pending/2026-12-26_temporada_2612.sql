@@ -97,6 +97,8 @@ create table if not exists public.season_runs (
   hashtags jsonb,
   render_id text,
   video_id uuid,
+  -- a pessoa pediu este episódio de novo: ele continua valendo até o novo chegar
+  remake_requested_at timestamptz,
   error text,
   started_at timestamptz not null default now(),
   dispatched_at timestamptz,
@@ -108,16 +110,55 @@ create table if not exists public.season_runs (
 );
 create unique index if not exists season_runs_charge_unique on public.season_runs (charge_ref) where charge_ref is not null;
 create unique index if not exists season_runs_generation_unique on public.season_runs (generation_id) where generation_id is not null;
--- a trava contra dois filmes do mesmo episódio: só uma gravação viva ou entregue por vez
-create unique index if not exists season_runs_one_live on public.season_runs (order_id, episode) where status in ('pending', 'dispatched', 'parked', 'stuck', 'delivered');
+-- a trava contra dois filmes do mesmo episódio: uma gravação viva e um entregue, no máximo. Os dois juntos só existem no refeito.
+create unique index if not exists season_runs_one_live on public.season_runs (order_id, episode) where status in ('pending', 'dispatched', 'parked', 'stuck');
+create unique index if not exists season_runs_one_delivered on public.season_runs (order_id, episode) where status = 'delivered';
+-- um filme vale por um episódio só
+create unique index if not exists season_runs_video_unique on public.season_runs (order_id, video_id) where video_id is not null;
 create index if not exists season_runs_open on public.season_runs (started_at) where status in ('pending', 'dispatched', 'parked', 'stuck');
 
+-- De onde saiu cada cobrança. Não depende do pedido: é por aqui que o estorno e o acerto de preço sabem que o crédito não é da pessoa, mesmo anos depois.
+create table if not exists public.season_charges (
+  render_id text primary key references public.credit_debits (render_id) on delete cascade,
+  run_id uuid not null,
+  order_id uuid not null,
+  user_id uuid not null,
+  generation_id text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists season_charges_order on public.season_charges (order_id);
+
+-- Pedido ou episódio com filme cobrado não se apaga: o que se faz é cancelar. A exceção é a conta que foi excluída, que leva tudo junto.
+create or replace function public.season_keep_charged_2612()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  if exists (select 1 from auth.users where id = old.user_id) and exists (
+    select 1 from season_charges c join credit_debits d on d.render_id = c.render_id
+     where d.refunded_at is null and ((tg_table_name = 'season_orders' and c.order_id = old.id) or (tg_table_name = 'season_runs' and c.run_id = old.id))) then
+    raise exception 'season_has_charge: cancel % instead of deleting', old.id;
+  end if;
+  return old;
+end
+$function$;
+revoke all on function public.season_keep_charged_2612() from public, anon, authenticated;
+drop trigger if exists season_orders_keep_charged on public.season_orders;
+create trigger season_orders_keep_charged before delete on public.season_orders for each row execute function public.season_keep_charged_2612();
+drop trigger if exists season_runs_keep_charged on public.season_runs;
+create trigger season_runs_keep_charged before delete on public.season_runs for each row execute function public.season_keep_charged_2612();
+
+alter table public.season_charges enable row level security;
 alter table public.season_stories enable row level security;
 alter table public.season_orders enable row level security;
 alter table public.season_runs enable row level security;
-revoke all on table public.season_stories, public.season_orders, public.season_runs from anon, authenticated, public;
+revoke all on table public.season_stories, public.season_orders, public.season_runs, public.season_charges from anon, authenticated, public, service_role;
 grant select on table public.season_orders, public.season_runs to authenticated;
-grant all on table public.season_stories, public.season_orders, public.season_runs to service_role;
+grant select, insert, update, delete on table public.season_stories, public.season_orders, public.season_runs to service_role;
+-- só as funções abaixo escrevem aqui
+grant select on table public.season_charges to service_role;
 drop policy if exists season_orders_select_own on public.season_orders;
 create policy season_orders_select_own on public.season_orders for select to authenticated using (user_id = auth.uid());
 drop policy if exists season_runs_select_own on public.season_runs;
@@ -148,11 +189,11 @@ begin
   if p_episode is null or p_episode < 1 or p_episode > v_order.episodes_open then
     raise exception 'season_episode_out_of_order: % of %', p_episode, v_order.episodes_open;
   end if;
-  if exists (select 1 from season_runs where order_id = p_order and episode = p_episode and status in ('pending', 'dispatched', 'parked', 'stuck', 'delivered')) then
+  -- Episódio entregue só se grava de novo com o refeito pedido (season_request_remake_2612), e o original fica valendo até o novo chegar.
+  select case when count(*) = 0 then 1 when bool_and(take = 1 and remake_requested_at is not null) then 2 end into v_take from season_runs where order_id = p_order and episode = p_episode and status = 'delivered';
+  if v_take is null or exists (select 1 from season_runs where order_id = p_order and episode = p_episode and status in ('pending', 'dispatched', 'parked', 'stuck')) then
     raise exception 'season_episode_busy: %', p_episode;
   end if;
-  -- só season_request_remake_2612 troca um entregue por 'replaced', e é ela que conta o refeito
-  select 1 + count(*) into v_take from season_runs where order_id = p_order and episode = p_episode and status = 'replaced';
   if (select count(*) from season_runs where order_id = p_order and episode = p_episode and take = v_take and status = 'failed') >= 3 then
     raise exception 'season_attempts_exhausted: %', p_episode;
   end if;
@@ -170,7 +211,7 @@ $function$;
 
 -- O filme é cobrado da reserva do episódio, uma vez. Grava o débito de sempre em credit_debits e não toca no saldo; devolve o saldo da pessoa, que não mudou.
 -- Repetir a mesma cobrança não cobra outra. Outra cobrança com a primeira viva é erro: seriam dois filmes.
-create or replace function public.season_charge_run_2612(p_run uuid, p_user uuid, p_render text, p_cost integer)
+create or replace function public.season_charge_run_2612(p_run uuid, p_user uuid, p_render text, p_cost integer, p_generation text)
 returns integer
 language plpgsql
 security definer
@@ -180,7 +221,7 @@ declare
   v_order season_orders%rowtype;
   v_run season_runs%rowtype;
 begin
-  if p_render is null or p_render not like 'cinematic-%' then
+  if p_render is null or p_render not like 'cinematic-%' or coalesce(p_generation, '') = '' then
     raise exception 'season_charge_reference';
   end if;
   select o.* into v_order from season_orders o join season_runs r on r.order_id = o.id where r.id = p_run for share of o;
@@ -202,6 +243,7 @@ begin
   end if;
   -- referência já usada (cobrada e estornada antes, ou de outro filme) quebra na chave de credit_debits, e nada muda
   insert into credit_debits (render_id, user_id, kind, amount) values (p_render, p_user, 'video', v_run.credits);
+  insert into season_charges (render_id, run_id, order_id, user_id, generation_id) values (p_render, p_run, v_run.order_id, p_user, p_generation);
   update season_runs set reserve = 'charged', charge_ref = p_render where id = p_run;
   return (select coalesce(video_credits, 0) from profiles where id = p_user);
 end
@@ -227,12 +269,23 @@ begin
     return false;
   end if;
   update season_runs set status = 'failed', error = left(p_error, 300), finished_at = now(), reserve = case when reserve = 'reserved' then 'released' else reserve end where id = p_run;
+  -- O refeito falhou três vezes: o original continua sendo o episódio, a pessoa recebe o pedido de refeito de volta e a temporada segue inteira.
+  if v_run.take = 2 and (select count(*) from season_runs where order_id = v_run.order_id and episode = v_run.episode and take = 2 and status = 'failed') >= 3 then
+    update season_runs set remake_requested_at = null where order_id = v_run.order_id and episode = v_run.episode and status = 'delivered' and remake_requested_at is not null;
+    if found then
+      update season_orders o set remakes_used = greatest(remakes_used - 1, 0), updated_at = now(),
+        status = case when status = 'active' and episodes_delivered >= episodes_total and not exists (select 1 from season_runs r where r.order_id = o.id and r.status = 'delivered' and r.remake_requested_at is not null) then 'completed' else status end
+      where id = v_run.order_id;
+      update season_orders set completed_at = now(), next_run_at = null where id = v_run.order_id and status = 'completed';
+    end if;
+  end if;
   return true;
 end
 $function$;
 
--- O filme chegou: episódio, contagem, rosto e fim da temporada juntos. O primeiro episódio de quem não trouxe piloto vira o pai do rosto dos outros.
--- Devolve quantos estão prontos; repetir devolve a mesma conta.
+-- O filme chegou: episódio, contagem, rosto e fim da temporada juntos. Só vale o filme que a casa montou PARA a geração cobrada nesta tentativa, com a cobrança
+-- de pé: filme de outra geração, de outro episódio ou já estornado não entra. O primeiro episódio de quem não trouxe piloto vira o pai do rosto dos outros. O
+-- refeito toma o lugar do original aqui, e só aqui. Devolve quantos estão prontos; repetir a mesma entrega devolve a mesma conta.
 create or replace function public.season_deliver_run_2612(p_run uuid, p_video uuid)
 returns integer
 language plpgsql
@@ -242,7 +295,9 @@ as $function$
 declare
   v_order season_orders%rowtype;
   v_run season_runs%rowtype;
+  v_generation text;
   v_done integer;
+  v_end boolean;
 begin
   select o.* into v_order from season_orders o join season_runs r on r.order_id = o.id where r.id = p_run for update of o;
   if not found then
@@ -250,28 +305,37 @@ begin
   end if;
   select * into v_run from season_runs where id = p_run for update;
   if v_run.status in ('pending', 'dispatched', 'parked', 'stuck') then
-    perform 1 from videos where id = p_video and user_id = v_run.user_id and status = 'completed';
+    select c.generation_id into v_generation from season_charges c join credit_debits d on d.render_id = c.render_id
+     where c.render_id = v_run.charge_ref and c.run_id = p_run and d.user_id = v_run.user_id and d.refunded_at is null;
+    if v_run.reserve <> 'charged' or v_generation is null then
+      raise exception 'season_run_not_charged: %', p_run;
+    end if;
+    perform 1 from videos v where v.id = p_video and v.user_id = v_run.user_id and v.status = 'completed' and exists (
+      select 1 from events e where e.session_id = v_generation and e.name in ('stranded_composed', 'stranded_recovery_composed') and e.metadata->>'render_id' = v.render_id);
     if not found then
-      raise exception 'season_video_not_ready: %', p_video;
+      raise exception 'season_video_not_from_run: %', p_video;
+    end if;
+    if v_run.take = 2 then
+      update season_runs set status = 'replaced', remake_requested_at = null where order_id = v_order.id and episode = v_run.episode and take = 1 and status = 'delivered';
     end if;
     update season_runs set status = 'delivered', video_id = p_video, error = null, finished_at = now() where id = p_run;
   elsif v_run.status <> 'delivered' or v_run.video_id is distinct from p_video then
     raise exception 'season_run_not_deliverable: %', v_run.status;
   end if;
-  select count(*) into v_done from season_runs where order_id = v_order.id and status = 'delivered';
+  select count(*), count(*) >= v_order.episodes_total and count(*) filter (where remake_requested_at is not null) = 0 into v_done, v_end from season_runs where order_id = v_order.id and status = 'delivered';
   update season_orders set episodes_delivered = v_done,
     face_video_id = case when face_video_id is null and v_run.episode = 1 then p_video else face_video_id end,
     face_owner_id = case when face_video_id is null and v_run.episode = 1 then v_run.user_id else face_owner_id end,
-    status = case when v_done >= episodes_total and status in ('active', 'paused') then 'completed' else status end,
-    completed_at = case when v_done >= episodes_total then coalesce(completed_at, now()) else completed_at end,
-    next_run_at = case when v_done >= episodes_total then null else now() end, updated_at = now()
+    status = case when v_end and status in ('active', 'paused') then 'completed' else status end,
+    completed_at = case when v_end then coalesce(completed_at, now()) else completed_at end,
+    next_run_at = case when v_end then null else now() end, updated_at = now()
   where id = v_order.id;
   return v_done;
 end
 $function$;
 
--- A pessoa pede um episódio de novo: o entregue vira 'replaced' e a fila grava outro. Um por episódio, até o limite do pedido. O piloto da história pronta não
--- é refeito: é dele que sai o rosto.
+-- A pessoa pede um episódio de novo: a fila grava outro, e o que ela tem continua valendo até ele chegar. Um por episódio, até o limite do pedido. O piloto da
+-- história pronta não é refeito: é dele que sai o rosto.
 create or replace function public.season_request_remake_2612(p_user uuid, p_order uuid, p_episode integer)
 returns integer
 language plpgsql
@@ -293,11 +357,12 @@ begin
   if not found or v_run.generation_id is null then
     raise exception 'season_episode_not_remakeable: %', p_episode;
   end if;
-  if v_run.take > 1 or v_order.remakes_used >= v_order.remakes_max then
+  if v_run.take > 1 or v_run.remake_requested_at is not null or v_order.remakes_used >= v_order.remakes_max
+     or (select count(*) from season_runs where order_id = p_order and episode = p_episode and take = 2 and status = 'failed') >= 3 then
     raise exception 'season_remakes_exhausted: %', p_order;
   end if;
-  update season_runs set status = 'replaced' where id = v_run.id;
-  update season_orders set remakes_used = remakes_used + 1, episodes_delivered = greatest(episodes_delivered - 1, 0), status = 'active', completed_at = null, next_run_at = now(), updated_at = now() where id = p_order;
+  update season_runs set remake_requested_at = now() where id = v_run.id;
+  update season_orders set remakes_used = remakes_used + 1, status = 'active', completed_at = null, next_run_at = now(), updated_at = now() where id = p_order;
   return v_order.remakes_max - v_order.remakes_used - 1;
 end
 $function$;
@@ -378,20 +443,24 @@ begin
 end
 $function$;
 
-revoke all on function public.season_open_run_2612(uuid, integer), public.season_charge_run_2612(uuid, uuid, text, integer), public.season_close_run_2612(uuid, text, boolean), public.season_deliver_run_2612(uuid, uuid),
+revoke all on function public.season_open_run_2612(uuid, integer), public.season_charge_run_2612(uuid, uuid, text, integer, text), public.season_close_run_2612(uuid, text, boolean), public.season_deliver_run_2612(uuid, uuid),
   public.season_request_remake_2612(uuid, uuid, integer), public.season_create_order_2612(jsonb) from public, anon, authenticated;
-grant execute on function public.season_open_run_2612(uuid, integer), public.season_charge_run_2612(uuid, uuid, text, integer), public.season_close_run_2612(uuid, text, boolean), public.season_deliver_run_2612(uuid, uuid),
+grant execute on function public.season_open_run_2612(uuid, integer), public.season_charge_run_2612(uuid, uuid, text, integer, text), public.season_close_run_2612(uuid, text, boolean), public.season_deliver_run_2612(uuid, uuid),
   public.season_request_remake_2612(uuid, uuid, integer), public.season_create_order_2612(jsonb) to service_role;
 
--- 6. O ESTORNO -------------------------------------------------------------------------------------------------------------------------------------------
--- A função que está no ar (2026-12-25_ajuste_preco_junto_2512, md5 do corpo 5542b0dc0f780a082350c4874c22df56) mais um bloco: filme de temporada volta para a reserva
--- do episódio. Para qualquer outro filme nada muda. Se a do ar já for outra, esta parte para tudo, em vez de apagar a mudança de alguém.
+-- 6. O ESTORNO E O ACERTO DE PREÇO ------------------------------------------------------------------------------------------------------------------------
+-- As duas funções que estão no ar (2026-12-25_ajuste_preco_junto_2512), cada uma com um bloco a mais: filme de temporada não credita o saldo da pessoa. Para
+-- qualquer outro filme nada muda. Se alguma do ar já for outra, esta parte para tudo, em vez de apagar a mudança de alguém.
 do $guard$
 declare
-  v_md5 text := (select md5(prosrc) from pg_proc where oid = to_regprocedure('public.refund_render_credits(text)'));
+  v_refund text := (select md5(prosrc) from pg_proc where oid = to_regprocedure('public.refund_render_credits(text)'));
+  v_adjust text := (select md5(prosrc) from pg_proc where oid = to_regprocedure('public.adjust_cinematic_price_2512(text, uuid, integer, jsonb)'));
 begin
-  if v_md5 is distinct from '5542b0dc0f780a082350c4874c22df56' and v_md5 is distinct from '33eab3edd134aa211ef5fc33a4fe4793' then
-    raise exception 'refund_render_credits changed since this migration was written: %', v_md5;
+  if coalesce(v_refund, '') not in ('5542b0dc0f780a082350c4874c22df56', '21c2728d26330955a156cde1e1dcd068') then
+    raise exception 'refund_render_credits changed since this migration was written: %', v_refund;
+  end if;
+  if coalesce(v_adjust, '') not in ('e42f7eec15ddfe3d74aa719faf66522f', 'f9a8160e121eb2f8a89d1984f2d22b9e') then
+    raise exception 'adjust_cinematic_price_2512 changed since this migration was written: %', v_adjust;
   end if;
 end
 $guard$;
@@ -422,14 +491,12 @@ begin
     return 0; -- no debit for this render, or already refunded
   end if;
 
-  -- TEMPORADA-2612: a season episode is charged from its own reserve, never from the person's balance. The refund goes back to that reserve, in this same transaction.
-  -- An episode that already ended keeps nothing reserved.
-  if v_kind = 'video' then
+  -- TEMPORADA-2612: a season episode is charged from its own reserve, never from the person's balance (season_charges remembers it, even without the order).
+  -- The refund goes back to that reserve, in this same transaction. An episode that already ended keeps nothing reserved.
+  if exists (select 1 from season_charges where render_id = p_render) then
     update season_runs set reserve = case when status in ('pending', 'dispatched', 'parked', 'stuck') then 'reserved' else 'released' end
      where charge_ref = p_render and reserve = 'charged';
-    if found then
-      return v_amount;
-    end if;
+    return v_amount;
   end if;
 
   -- Film shortened after the debit: its price difference already went back (adjust_cinematic_price_2512). Only the rest is refunded, in this same
@@ -457,3 +524,62 @@ end $function$;
 
 revoke all on function public.refund_render_credits(text) from public, anon, authenticated;
 grant execute on function public.refund_render_credits(text) to service_role;
+
+create or replace function public.adjust_cinematic_price_2512(p_render text, p_user uuid, p_delivered integer, p_meta jsonb default '{}'::jsonb)
+returns integer
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  v_charged integer;
+  v_back integer;
+  v_registros integer;
+  v_provada integer;
+begin
+  if p_render is null or p_render not like 'cinematic-%' or p_user is null or p_delivered is null or p_delivered <= 0 then
+    return 0;
+  end if;
+  -- A linha do débito fica travada até o fim: um estorno ao mesmo tempo espera, ou já passou e não há o que ajustar.
+  select amount into v_charged from credit_debits
+   where render_id = p_render and user_id = p_user and kind = 'video' and refunded_at is null
+   for update;
+  if not found then
+    return 0;
+  end if;
+  -- TEMPORADA-2612: o episódio foi comprado inteiro e não saiu do saldo da pessoa: não há diferença a devolver.
+  if exists (select 1 from season_charges where render_id = p_render) then
+    return 0;
+  end if;
+  v_back := v_charged - p_delivered;
+  if v_back <= 0 then
+    return 0;
+  end if;
+  -- O registro anterior a esta função não tem o id calculado, e vale igual: se algum prova a diferença deste débito, ela já voltou.
+  select count(*), coalesce(max(public.film_price_difference_2512(metadata, v_charged)), 0) into v_registros, v_provada from events
+   where user_id = p_user and name = 'cinematic_duration_price_adjusted' and metadata->>'billing_reference' = p_render;
+  -- Repetir o mesmo pedido não faz nada. Pedido com OUTRO preço também não credita, mas avisa, para alguém conferir.
+  if v_provada > 0 then
+    if v_provada <> v_back then
+      raise exception 'film_price_conflict: % already had % back, now asked for %', p_render, v_provada, v_back;
+    end if;
+    return 0;
+  end if;
+  -- Há registro e nenhum fecha a conta: nada é creditado, e quem chamou fica sabendo, para o acerto à mão. Devolver 0 aqui diria que está tudo certo.
+  if v_registros > 0 then
+    raise exception 'film_price_conflict: % record(s) for % do not add up to the debit', v_registros, p_render;
+  end if;
+  insert into events (id, user_id, name, path, metadata)
+  values (md5('cinematic_duration_price_adjusted:' || p_render)::uuid, p_user, 'cinematic_duration_price_adjusted', '/api/generate-video-cinematic',
+    coalesce(p_meta, '{}'::jsonb) || jsonb_build_object('billing_reference', p_render, 'charged', v_charged, 'delivered_price', p_delivered, 'refunded', v_back))
+  on conflict (id) do nothing;
+  if not found then
+    raise exception 'film_price_conflict: the record id of % is already taken', p_render;
+  end if;
+  perform public.add_video_credits(p_user, v_back);
+  return v_back;
+end
+$function$;
+
+revoke all on function public.adjust_cinematic_price_2512(text, uuid, integer, jsonb) from public, anon, authenticated;
+grant execute on function public.adjust_cinematic_price_2512(text, uuid, integer, jsonb) to service_role;
