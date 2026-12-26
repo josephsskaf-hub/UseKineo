@@ -1,0 +1,29 @@
+execucao 52023848876
+== test-credito-conversao-banco-2612.mjs
+VERDE
+sorteio: 120 contas, 82 mudaram de regra, 19 estornos convertidos sozinhos e 10 continuados do saldo, 266 parciais
+acusada: o segundo aviso converte de novo → "saldos": Expected values to be strictly equal: true !== false 
+acusada: a unidade é lida sem esperar a compra → "cobrancaEspera": Expected values to be strictly equal: null !== 'segundo' 
+acusada: a unidade sai da hora da cobrança → "cobrancaEspera": Expected values to be strictly equal: null !== 'segundo' 
+acusada: o registro diz um saldo que já não era → "trocaEspera": o registro diz o saldo que foi mesmo convertido + actual - expected [ [ + 100, - 63, 108 ] ] 
+acusada: a conversão usa o saldo lido, e não o da linha → "trocaEspera": Expected values to be strictly deep-equal: + actual - expected [ null, + 172 - 108 ] 
+acusada: o estorno não espera a compra → "estorno": Expected values to be strictly equal: 147 !== 172 
+acusada: o parcial volta sem conversão → "parcial": Expected values to be strictly equal: 17 !== 30 
+acusada: cada parte arredonda sozinha → "parcial": troca antes + actual - expected [ + 61, - 60, 0 ] 
+acusada: uma falha na volta vira só um aviso → "falha": Missing expected rejection.
+acusada: a compra não confere o que foi lido → "duasCompras": segundo no meio: 106
+acusada: a compra confere sem travar → "duasCompras": duplicate key value violates unique constraint "stripe_events_pkey"
+acusada: a mesma sessão concede de novo → "duasCompras": duplicate key value violates unique constraint "stripe_events_pkey"
+acusada: a conta é travada antes da cobrança → "semNo": um esperou o outro para sempre + actual - expected [ undefined, + 'deadlock detected' - undefined ] 
+acusada: o estorno do episódio trava a conta → "semNo": o estorno do episódio esperou a conta + actual - expected + 'canceling statement due to lock timeout' - 18 
+acusada: o sorteio com a volta arredondada para baixo → "sorteio": conta 3: tem 1679, valor exato 1680.286, 3 conversões
+acusada: o parcial de antes da troca recomeça do zero → "parcial": o parcial antes da troca, sobre 36 61 !== 62 
+acusada: o sorteio com toda volta convertida → "sorteio": conta 1: tem 1728, valor exato 1696.286, 6 conversões
+acusada: a migração trava a conta antes da cobrança → "migracaoNoMeio": Expected values to be strictly deep-equal: + actual - expected [ undefined, + 'deadlock detected' - undefined ] 
+acusada: o desfazer confere antes de travar → "desfazerNoMeio": a conta que nasce por segundo
+acusada: o que é da Apple fica na unidade de antes → "apple": Expected values to be strictly equal: 40 !== 68 
+acusada: o que a Apple pode devolver fica na unidade de antes → "apple": Expected values to be strictly deep-equal: + actual - expected [ 18, [ [ 0, + 40 - 69 ] ] ] 
+acusada: a troca espera a trava da Apple com a conta na mão → "apple": Expected values to be strictly deep-equal: + actual - expected [ undefined, + 'deadlock detected', undefined, + 86 - 68, - 18 ] 
+acusada: qualquer pessoa troca a regra → "quemChama": Missing expected rejection: anon: select public.set_credit_rule_2612('00000000-0000-4000-8000-00000000000a', 'segundo')
+acusada: a função procura tabela em qualquer lugar → "quemChama": Expected values to be strictly deep-equal: + actual - expected [ true, + null, - [ - 'search_path=public, pg_temp' - ], true ] 
+ok: a regra do crédito no banco, 13 partes, 24/24 contraprovas
