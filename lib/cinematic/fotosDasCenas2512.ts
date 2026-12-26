@@ -8,7 +8,7 @@
 export const FOTOS_DAS_CENAS_2512_VERSAO = 'fotos_das_cenas_2512_v1'
 /** 'off' = nada muda. 'casa' = só pedido da conta da casa com fotos_2512: true, até um filme de prova. 'public' = todos. */
 export type ModoFotosDasCenas2512 = 'off' | 'casa' | 'public'
-export const FOTOS_DAS_CENAS_2512: ModoFotosDasCenas2512 = 'casa'
+export const FOTOS_DAS_CENAS_2512: ModoFotosDasCenas2512 = 'public'
 export const fotosDasCenasLigadas2512 = (casa: boolean, pedido: unknown, modo: ModoFotosDasCenas2512 = FOTOS_DAS_CENAS_2512): boolean => modo === 'public' || (modo === 'casa' && casa && pedido === true)
 
 const IMAGENS_MAX = 10, PEDIDO_MAX = 20_000, ABRE = ' SCENE PHOTOS: ', FECHA = ' Each photo is a moment to bring to life, never a picture shown on screen.'
