@@ -1,0 +1,33 @@
+execucao 51871209838 · tipos success · montagem success
+
+## RESUMO
+total 57 · verdes 42 · novos 0 · vermelhos nos dois 15 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-clip-recreate-juntos-1511.mjs
+test-caixa-nova-1511.mjs
+test-pessoa-falando-tela-1211.mjs
+test-studio-na-moldura-1011.mjs
+test-ux-mobile-navigation.mjs
+test-estilo-filme-ui-2511.mjs
+test-fala-para-cliente-2611.mjs
+test-clip-na-moldura-1011.mjs
+test-escritor-de-dialogo-2511.mjs
+test-personagens-falam-tela-2511.mjs
+test-temas-iguais-1811.mjs
+test-desenho-ficha-rota-0312.mjs
+test-tela-nova-1011.mjs
+test-ads-moldura-1311.cjs
+test-fala-no-ensaio-2611.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
