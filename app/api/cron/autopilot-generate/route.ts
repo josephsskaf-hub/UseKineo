@@ -601,7 +601,7 @@ export async function GET(req: NextRequest) {
   let serie: SeriePassSummary | null = null // KINEO-SERIE-AUTO-ETAPA1-0111
   try { serie = await seriePass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] serie pass threw:', e instanceof Error ? e.message : String(e)) } // KINEO-SERIE-AUTO-ETAPA1-0111 — depois dos desenhos; desligado = volta sem abrir o banco
   let temporada: TemporadaPassResumo | null = null // TEMPORADA-2612
-  try { temporada = await temporadaPass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] temporada pass threw:', e instanceof Error ? e.message : String(e)) }
+  try { temporada = await temporadaPass({ db, baseUrl, deadline, sessions }) } catch (e) { console.error('[autopilot] temporada pass threw:', e instanceof Error ? e.message : String(e)) } // TEMPORADA-2612
   const summary = {
     ok: true,
     due: generate.due,
