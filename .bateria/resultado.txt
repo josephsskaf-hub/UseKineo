@@ -1,0 +1,4 @@
+execucao 51924434843
+== test-temporada-rascunhos-banco-2612.mjs
+VERDE
+ok: rascunhos da temporada, 4 conferências, 4/4 contraprovas
