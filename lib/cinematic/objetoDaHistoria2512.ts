@@ -3,18 +3,18 @@
 // O defeito (filme de teste de 35 s, 25/12/2026): o relojoeiro segura um relógio de bolso, aos 21 s ele vira relógio de pulso, e depois volta. As quatro fotos das cenas mostravam o relógio certo, mas no filme em
 // blocos cada bloco recebe só a foto do personagem, e o texto dizia apenas "watch". No vídeo do avião de 1936, pela mesma razão, o motor aberto era o de um carro e a piloto decolou sentada em cima dele.
 //
-// Como um aderecista faria: UMA leitura do roteiro diz qual é o objeto, como ele é, e (só em veículo, máquina ou instrumento) onde a pessoa fica. O código confere e escreve a MESMA frase na foto de cada cena em
+// Como um aderecista faria: UMA leitura do roteiro diz qual é o objeto e como ele é (onde a pessoa fica é da cena, nunca da ficha). O código confere e escreve a MESMA frase na foto de cada cena em
 // que ele aparece e no cabeçalho de cada pedido ao gerador de vídeo. O que a leitura não sabe, ou o código não confirma, não entra: null = o filme de sempre, byte a byte.
 import { perguntaSemantica, type OpcoesSemanticas } from '@/lib/cinematic/sujeitoObrigatorio'
 import { opcoesDoModelo2512 } from '@/lib/cinematic/leitorDoElenco2512'
 
-export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v7'
+export const OBJETO_DA_HISTORIA_2512_VERSAO = 'objeto_da_historia_2512_v8'
 /** 'off' = nada roda. 'casa' = só pedido da conta da casa com objeto_2512: true, para medir antes de abrir. 'public' = todos os filmes. */
 export type ModoObjeto2512 = 'off' | 'casa' | 'public'
 export const OBJETO_DA_HISTORIA_2512: ModoObjeto2512 = 'casa'
 export const objetoLigado2512 = (casa: boolean, pedido: unknown, modo: ModoObjeto2512 = OBJETO_DA_HISTORIA_2512): boolean => modo === 'public' || (modo === 'casa' && casa && pedido === true)
 
-export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** "the pilot sits in the open cockpit" */ uso: string | null; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[]; /** cenas que citam o nome e em que a leitura disse que ele NÃO está: "an empty drawer with no key" */ fora: string[] }
+export interface ObjetoDaHistoria2512 { /** "watch" */ nome: string; /** "an antique gold pocket watch with a white dial" */ visual: string; /** a história diz que é um só */ um: boolean; /** as outras palavras das cenas para ele ou para a parte dele: "biplane", "gears" */ palavras: string[]; /** cenas que citam o nome e em que a leitura disse que ele NÃO está: "an empty drawer with no key" */ fora: string[] }
 
 const HISTORIA_MAX = 4000, PLANOS_MAX = 24, PLANO_MAX = 500
 const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -27,11 +27,10 @@ export const SISTEMA_OBJETO_2512 = 'You are the props master of a short film. Re
   + '"look": one line for the camera in English, 8 to 24 words, starting with "a", "an" or "one" and containing the kind, then the material and colour of EVERY main part the camera will see: for a wristwatch the case, the dial and the strap; for a plane the body, the wings, the propeller and the wheels or skis; for a bicycle the frame, the saddle and the handlebars. A part you leave out will change from shot to shot. Keep every detail the story gives. Where the story is silent, choose the most ordinary version. '
   + 'Never describe a state that changes in the story (broken, lit, full, dusty, wet). Nothing painted or written on it: no name, no brand, no words, no numbers. '
   + '"one": true only when the story itself says there is exactly one ("one loaf", "the only key"), otherwise false. '
-  + '"use": only for a vehicle, a machine or a musical instrument, and only when a shot shows someone riding, driving, piloting or playing it: at most 20 words saying only where that person sits or stands and where the part that matters is, never what the hands do ("the pilot sits in the open cockpit between the wings, and the round engine is at the nose behind the propeller"). Otherwise null. '
   + '"shots": the numbers of all the shots where the camera sees this same object, also when the shot gives it another name or shows only a part of it. '
   + '"names": the other words those shots use for it or for its part, copied exactly ("biplane", "propeller"; "gears"), never the word for another thing near it. Empty when there are none. '
   + '"word": the word the narration itself uses for it, copied exactly in the language of the narration ("llave", "Leiter"), or null when the narration never names it.'
-export const ESQUEMA_OBJETO_2512 = { type: 'object', additionalProperties: false, required: ['object', 'kind', 'look', 'one', 'use', 'shots', 'names', 'word'], properties: { object: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, look: { type: ['string', 'null'] }, one: { type: 'boolean' }, use: { type: ['string', 'null'] }, shots: { type: 'array', items: { type: 'integer' } }, names: { type: 'array', items: { type: 'string' } }, word: { type: ['string', 'null'] } } } as const
+export const ESQUEMA_OBJETO_2512 = { type: 'object', additionalProperties: false, required: ['object', 'kind', 'look', 'one', 'shots', 'names', 'word'], properties: { object: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, look: { type: ['string', 'null'] }, one: { type: 'boolean' }, shots: { type: 'array', items: { type: 'integer' } }, names: { type: 'array', items: { type: 'string' } }, word: { type: ['string', 'null'] } } } as const
 
 export type RecusaDoObjeto2512 = 'sem_objeto' | 'nome' | 'ser_vivo' | 'nao_aparece' | 'visual' | 'estado' | 'escrita' | 'cor_da_historia' | 'tipo' | 'uma_cena_so'
 const VIVO = /^(?:monkey|donkey|turkey|man|woman|men|women|boy|girl|child|children|kid|baby|person|people|crowd|family|friend|mother|father|king|queen|soldier|pilot|baker|teacher|driver|animal|dog|puppy|cat|kitten|horse|bird|fish|whale|lion|tiger|bear|wolf|fox|rabbit|mouse|elephant|dragon|robot|snake|spider|bee|cow|sheep|duck|owl|monkey|hand|hands|face|eye|eyes|heart|body|hair)$/
@@ -59,7 +58,6 @@ function coresPresas(historia: string, palavra: string): string[] {
   const antes = new RegExp(`(?<![\\p{L}])(${cor})\\s+${meio}${p}(?![\\p{L}])`, 'giu'), depois = new RegExp(`(?<![\\p{L}])${p}\\s+(?:(?:${LIGA})\\s+)?${meio}(${cor})(?![\\p{L}])`, 'giu')
   return [...historia.matchAll(antes), ...historia.matchAll(depois)].map((m) => corDe(m[1]))
 }
-const VEICULO = /\b[\w-]*(?:plane|aircraft|helicopter|balloon|airship|glider|rocket|spaceship|car|truck|van|bus|taxi|cab|train|locomotive|tram|bicycle|bike|motorcycle|scooter|tractor|carriage|wagon|cart|sled|sleigh|boat|ship|canoe|kayak|raft|submarine|ferry|sailboat|crane|loom|press|machine|engine|telescope|piano|organ|guitar|violin|cello|harp|drum|accordion|trumpet)s?\b/i
 const nucleo = (nome: string) => nome.split(' ').pop() as string
 /** O objeto citado no singular: a palavra dele, ou o composto que a própria ficha usa ("biplane" para "plane"; "monkey" não é chave). Plural não: "clocks on the wall" não é o relógio da história.
  *  Nome que também é verbo só conta como nome: "they watch the sun" e "to ring him" não citam o relógio nem o anel. */
@@ -119,10 +117,6 @@ function pecaContradiz(visual: string, texto: string, n: string): boolean {
   })
 }
 
-/** Do uso fica só o lugar: "the rower sits in the middle holding both oars" vira "the rower sits in the middle". As mãos são da cena: o pescador sentado no mesmo barco segura a vara. Sem dizer onde a pessoa fica, não há uso. */
-const MAOS = /(?:,\s*|\s+)(?:(?:and|while|with)\s+)?(?:(?:is|are)\s+)?(?:(?:holding|holds?|gripping|grips?|grasping|grasps?|pulling|pulls?|pushing|pushes|turning|turns?|pressing|presses|steering|steers?|rowing|rows?|playing|plays?|pedal(?:s|ing|ling)|(?:both |his |her |their |one )?(?:hands?|arms?|feet|fingers?))(?![\p{L}]))[^,;]*/giu, ONDE = /\b(?:sits?|sitting|seated|stands?|standing|rides?|kneels?|is|are) (?:[a-z]+ly )?(?:in|on|at|inside|behind|between|astride|under|near|next to|facing)\b/i
-const soOLugar = (uso: string): string => { const u = uso.replace(MAOS, '').replace(/\s+/g, ' ').replace(/(?:,|\s+(?:and|with|while))\s*$/i, '').trim(); return ONDE.test(u) ? u : '' }
-
 /** O código confere a leitura contra o que o filme tem. Qualquer dúvida = null, com o motivo. */
 export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos: readonly string[] }): { objeto: ObjetoDaHistoria2512 | null; recusa: RecusaDoObjeto2512 | null } {
   const o = bruto && typeof bruto === 'object' ? (bruto as Record<string, unknown>) : null, nao = (recusa: RecusaDoObjeto2512) => ({ objeto: null, recusa })
@@ -159,9 +153,7 @@ export function conferirObjeto2512(bruto: unknown, f: { historia: string; planos
   // uma cena só não troca de objeto no meio do filme
   const cenasDele = planos.map((p, i) => ({ p, mostra: mostra(p, cita(nome, visual, palavras)), apontada: apontadas.has(i + 1) })).filter((x) => x.mostra), dentro = cenasDele.filter((x) => x.apontada)
   if (dentro.length < 2) return nao('uma_cena_so')
-  const uso = soOLugar(limpa(o?.use).replace(/[.\s]+$/, ''))
-  const usoServe = !!uso && uso.split(' ').length <= 26 && /^[a-z][a-z ,'’-]{8,199}$/i.test(uso) && (VEICULO.test(nome) || VEICULO.test(visual)) && !ESCRITA.test(uso)
-  return { objeto: { nome, visual, uso: usoServe ? uso : null, um: o?.one === true, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
+  return { objeto: { nome, visual, um: o?.one === true, palavras, fora: cenasDele.filter((x) => !x.apontada).map((x) => x.p) }, recusa: null }
 }
 
 /** O modelo que fica depois de 14/01/2027, uma tentativa, 5 s: quem espera é a foto da primeira cena. */
@@ -178,45 +170,24 @@ export async function lerObjeto2512(f: { historia: string; planos: readonly stri
 }
 
 const MARCA = 'KEY OBJECT:'
-/** Onde a pessoa fica só entra quando a cena diz que alguém está usando ESTE objeto: "the driver sits in the cab" poria um motorista no caminhão parado na porta da igreja, e "a mechanic sits on a wooden crate beside the biplane" não é uma piloto. */
-const GUIA = 'driv(?:es?|ing)|drove|rid(?:es?|ing)|rode|pilot(?:s|ed|ing)|fl(?:ies|ew|ying)|row(?:s|ed|ing)|paddl(?:es?|ed|ing)|steer(?:s|ed|ing)|sail(?:s|ed|ing)|pedal(?:s|ed|ing)|operat(?:es?|ed|ing)', TOCA = '|play(?:s|ed|ing)', INSTRUMENTO = /(?:piano|organ|guitar|violin|cello|harp|drum|accordion|trumpet)s?$/i, COMANDO = 'cockpit|cab|saddle|controls|helm|wheel|throttle|oars?|handlebars|reins|keys|keyboard|pedals|tiller'
-const AO_LADO = "(?:\\s+(?!(?:over|above|past|around|towards?|to|from|beside|near|next|behind|under|beneath|below|across|through|along|into|onto|by|away|off|of|out|with|after|before|and|or|but|while|as|in|on|at)(?![\\p{L}]))[\\p{L}'’-]+){0,3}?\\s+[\\p{L}-]*"
-/** A ficha de uso diz onde a pessoa se SENTA: quem está em pé, de joelhos ou deitado na cena não recebe essa ordem ("he stands in the boat and casts his net"). */
-const EM_PE = /\b(?:stand(?:s|ing)?|stood|kneel(?:s|ing)?|knelt|crouch(?:es|ing|ed)?|leans? (?:over|out)|leaning (?:over|out)|lies|lying|lay|sleep(?:s|ing)|slept|walks?|walking|dances?|dancing)\b/i
-const OUTRO_VEICULO = /\b(?:planes?|airplanes?|aircraft|helicopters?|balloons?|airships?|gliders?|rockets?|cars?|trucks?|vans?|bus(?:es)?|taxis?|trains?|trams?|bicycles?|bikes?|motorcycles?|scooters?|tractors?|carriages?|wagons?|carts?|sleds?|sleighs?|boats?|ships?|canoes?|kayaks?|rafts?|submarines?|ferry|ferries|horses?|donkeys?|camels?|sailboats?)\b/gi
-function usando(l: string, o: ObjetoDaHistoria2512): boolean {
-  if (EM_PE.test(l)) return false
-  const guia = INSTRUMENTO.test(o.nome) ? GUIA + TOCA : GUIA, formas = formasDe(o.nome, o.visual, o.palavras), alvo = formas.map(escapa).join('|'), tem = (re: string, f = 'iu') => new RegExp(re, f).test(l), fim = '(?![\\p{L}\\p{N}-])'
-  if (tem(`(?<![\\p{L}])(?:${guia})${AO_LADO}(?:${alvo})${fim}`)) return true
-  // o comando (cabine, volante) é deste objeto quando a cena não mostra outro veículo, ou quando ela diz de quem ele é
-  const outro = [...l.matchAll(OUTRO_VEICULO)].some((m) => !formas.some((f) => m[0].toLowerCase().replace(/s$/, '').endsWith(f.replace(/s$/, '')))), comando = `(?:${COMANDO})${fim}${outro ? `\\s+of\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+){0,3}?[\\p{L}-]*(?:${alvo})${fim}` : ''}`
-  if (tem(`(?<![\\p{L}])(?:sits?|sitting|seated|sat|climb(?:s|ed|ing)?)\\s+(?:(?:in|into|on|onto|at|inside|astride)${AO_LADO}(?:(?:${alvo})${fim}|${comando})|behind${AO_LADO}${comando})`)) return true
-  if (tem(`(?<![\\p{L}])(?:in|inside)\\s+(?:the|an?|his|her|its|their)\\s+(?:[\\p{L}-]+\\s+)?(?=cockpit|cab)${comando}|(?<![\\p{L}])(?:pulls?|pushes|grips?|works?)\\s+(?:the|his|her|its|both)\\s+(?:[\\p{L}-]+\\s+)?(?=throttle|wheel|oar|controls|handlebars|reins|pedals)${comando}`)) return true
-  if (tem(`(?<![\\p{L}])(?:${alvo})\\s+(?:[\\p{L}]+ly\\s+)?(?:takes?\\s+off|took\\s+off|lifts?\\s+off|fl(?:ies|ew|ying)|climbs|races|racing|speeds|glid(?:es|ing)|sails|driv(?:es|ing))${fim}`)) return true
-  // sem dizer o quê ("She flies low over the ice"): vale para uma pessoa, e só se a cena não mostra outro veículo
-  return tem(`(?<![\\p{L}])(?:[Hh]e|[Ss]he|[Tt]hey|[Tt]he (?:pilot|driver|rider|captain|sailor|cyclist)|(?!(?:The|An?|His|Her|Its|Their)(?![\\p{L}]))[A-Z][\\p{L}]+)\\s+(?:[\\p{L}]+ly\\s+)?(?:${guia}${fim}|(?:takes?|took)\\s+off(?=\\s*(?:$|[.,;!?])|\\s+(?:from|into|over|across|towards?|at|in|on|again|and|as|for|with)(?![\\p{L}])))`, 'u') && !outro
-}
-const NINGUEM = /\b(?:not|never|nor|neither|refuses?|empty|vacant|unoccupied|unmanned|abandoned|deserted|parked|nobody|no[ -]one|no (?:pilot|driver|rider|player|captain|crew|person|people)|without (?:a |an |its |the |any )?(?:pilot|driver|rider|player|captain|crew|person|people|anyone))\b|n['’]t\b/i
-const emUso = (cenas: string, o: ObjetoDaHistoria2512): boolean => cenas.split('\n').some((l) => !NINGUEM.test(l) && usando(l, o))
 /** A cena mostra o objeto: cita o nome ou a parte dele, não diz que ele falta e não é uma das que a leitura deixou de fora. */
 const estaNaCena = (texto: string, o: ObjetoDaHistoria2512): boolean => mostra(texto, cita(o.nome, o.visual, o.palavras)) && !o.fora.some((p) => limpa(texto).includes(p))
-const maiuscula = (s: string) => s[0].toUpperCase() + s.slice(1)
-const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${nucleo(o.nome)} in frame.` : ''}`, usoDoPedido = (o: ObjetoDaHistoria2512): string => (o.uso ? ` When someone is using it, ${o.uso}.` : '')
+const fichaDoPedido = (o: ObjetoDaHistoria2512): string => ` ${MARCA} wherever the ${o.nome} is seen it is the same one, ${o.visual}. Same kind, shape and colours in every shot.${o.um ? ` Never more than one ${nucleo(o.nome)} in frame.` : ''}`
 /** O pedido ao gerador de vídeo: a primeira linha é o cabeçalho, as outras são as cenas. A ficha entra no fim do cabeçalho, e só quando alguma cena deste pedido cita o objeto. */
 export function comObjeto2512(pedido: string, o: ObjetoDaHistoria2512 | null | undefined, teto = 20_000): string {
   if (!o || typeof pedido !== 'string') return pedido
-  const i = pedido.indexOf('\n'), cenas = i < 0 ? '' : pedido.slice(i), ficha = fichaDoPedido(o) + (o.uso && emUso(cenas, o) ? usoDoPedido(o) : '')
-  if (pedido.includes(fichaDoPedido(o)) || !cenas.split('\n').some((l) => estaNaCena(l, o))) return pedido
+  const i = pedido.indexOf('\n'), cenas = i < 0 ? '' : pedido.slice(i), ficha = fichaDoPedido(o)
+  if (pedido.includes(ficha) || !cenas.split('\n').some((l) => estaNaCena(l, o))) return pedido
   return pedido.length + ficha.length > teto ? pedido : pedido.slice(0, i) + ficha + cenas
 }
 /** O pedido sem a ficha, para as conferências que leem o plano. Sai só a linha que nós escrevemos: um "KEY OBJECT:" do texto da pessoa fica. */
-export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => { if (!o) return pedido; const nossa = fichaDoPedido(o); return pedido.includes(nossa + usoDoPedido(o)) ? pedido.replace(nossa + usoDoPedido(o), () => '') : pedido.replace(nossa, () => '') }
+export const semObjeto2512 = (pedido: string, o: ObjetoDaHistoria2512 | null | undefined): string => (o ? pedido.replace(fichaDoPedido(o), () => '') : pedido)
 /** O começo do pedido da folha do rosto (promptDaFolha, lib/cinematic/folhaDePersonagem.ts): ela mostra a pessoa, e o objeto na mão dela iria parar em toda cena. */
 const FOLHA = 'Character reference sheet, exactly one character'
 /** A foto de partida de uma cena: a mesma ficha, em uma frase, só na cena que cita o objeto. */
 export function comObjetoNaFoto2512(texto: string, o: ObjetoDaHistoria2512 | null | undefined): string {
   if (!o || typeof texto !== 'string' || texto.includes(FOLHA) || !estaNaCena(texto, o) || texto.includes(o.visual)) return texto
-  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}${o.uso && emUso(texto, o) ? ` ${maiuscula(o.uso)}.` : ''}`
+  return `${texto.replace(/\s+$/, '')}${/[.!?]\s*$/.test(texto) ? '' : '.'} The ${o.nome} is ${o.visual}.${o.um ? ` Show exactly one ${nucleo(o.nome)}.` : ''}`
 }
 
 /** KINEO-CONTA-O-OBJETO-2612 — o que o crítico da foto conta: só na cena que mostra o objeto, e só se a história diz que é um só. */
