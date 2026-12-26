@@ -47,7 +47,7 @@ function sinalAte(ms: number, antes: AbortSignal | undefined): { signal: AbortSi
   return { signal: c.signal, solta: () => { clearTimeout(t); antes?.removeEventListener('abort', corta) } }
 }
 
-/** O cliente que a rota usa para escrever. `vale`: o filme de 15 s em três momentos, com sorteio. `longo`: o de 30 a 60 s, todas as contas. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
+/** O cliente que a rota usa para escrever. `vale`: o filme de 15 s que nós escrevemos, com sorteio: a partir de uma ideia, em três momentos, ou da história longa que a pessoa trouxe, condensada (25/12: em nove textos em inglês, três juízes às cegas deram 7,5 ao novo e 5,3 ao de sempre). `longo`: o de 30 a 60 s, todas as contas. Só o pedido ao gpt-4o muda; moderação, juízes e voz passam intactos. */
 export function escritorDoFilme2512<T extends object>(
   cliente: T, p: { userId: string; vale: boolean; longo?: boolean; direto: () => object; inicio: number; recusa: (texto: string) => boolean }, modo: ModoDoEscritor2512 = ESCRITOR_DO_FILME_2512,
 ): { cliente: T; registro: ((roteiro: string) => RegistroDoEscritor2512) | null } {
