@@ -1,0 +1,20 @@
+execucao 51948295748 · tipos success · montagem success
+
+## RESUMO
+total 29 · verdes 27 · novos 0 · vermelhos nos dois 2 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-cena-com-acao-1112.mjs
+test-protagonista-seedance-0111.mts
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+nenhum
+
+## AUSENTES
+nenhum
