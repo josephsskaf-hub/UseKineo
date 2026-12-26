@@ -24,11 +24,11 @@ const IDADES_DE_FORA: readonly RegExp[] = [
   // coreano: 열두 살, 십이 세, 12살
   '(?<!(?:스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔|열)\\s?)(?:열\\s?(?:한|하나|두|둘|세|셋|네|넷|다섯|여섯|일곱)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\\s*살|(?<![일이삼사오육칠팔구십백])(?:십[일이삼사오육칠]?|[일이삼사오육칠팔구])\\s*세' + FIM_L + '|' + DIGITO + '\\s*(?:살|세)',
   // russo e ucraniano, em qualquer caso
-  '(?<!(?:двадцат|двадцят|тридцат|тридцят|сорок|пят[ьи]десят|п[’\']?ятдесят|шест[ьи]десят|шістдесят|сем[ьи]десят|сімдесят|вос[ье]м[ьи]десят|вісімдесят|девяност|сто)\\p{L}{0,3}[\\s-]+)' + INI + '(?:од(?:ин|ного|ному)|дв[аеух]{1,2}|тр[иіёех]{1,2}|четыр\\p{L}{1,2}|чотир\\p{L}{1,2}|(?:пят|п[’\']?ят|шест|шіст|сем|сім|вос[ье]м|вісім|девят|дев[’\']?ят|десят)\\p{L}{0,3}|(?:один|дв[еа]|три|четыр|чотир|пят|п[’\']?ят|шест|шіст|сем|сім)надцят?\\p{L}{0,3}|(?:один|две|три|четыр|пят|шест|сем)надцат\\p{L}{0,3})\\s+(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L + '|' + DIGITO + '\\s*(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L,
+  '(?<!(?:работа\\p{L}*|через|прошло|последние|стаж\\p{L}*|опыт\\p{L}*)\\s+)(?<!(?:двадцат|двадцят|тридцат|тридцят|сорок|пят[ьи]десят|п[’\']?ятдесят|шест[ьи]десят|шістдесят|сем[ьи]десят|сімдесят|вос[ье]м[ьи]десят|вісімдесят|девяност|сто)\\p{L}{0,3}[\\s-]+)' + INI + '(?:од(?:ин|ного|ному)|дв[аеух]{1,2}|тр[иіёех]{1,2}|четыр\\p{L}{1,2}|чотир\\p{L}{1,2}|(?:пят|п[’\']?ят|шест|шіст|сем|сім|вос[ье]м|вісім|девят|дев[’\']?ят|десят)\\p{L}{0,3}|(?:один|дв[еа]|три|четыр|чотир|пят|п[’\']?ят|шест|шіст|сем|сім)надцят?\\p{L}{0,3}|(?:один|две|три|четыр|пят|шест|сем)надцат\\p{L}{0,3})\\s+(?:лет|года?|годик\\p{L}*|рік|рок[иів]{1,2})' + FIM_L + '(?!\\s+(?:назад|тому))|' + INI + '(?:ему|ей|мне|им|йому|їй|(?!(?:кот|щенк|дерев|вину|сыр|магазин|ресторан|завод|город|проект|канал|сайт|бизнес|брак|дом|музе|театр|клуб|бар|фильм|кажд|эт|цел|нов)\\p{L}*)\\p{L}{3,}[ую](?:\\s+(?:в|на|из|с)\\s+\\p{L}+)?|(?!(?:собак|кошк|книг|групп|церкв|фабрик|машин|дружб|компани|пекарн|школ|фирм|кофейн|гостиниц|неделе|паре|связи|уже|еще)\\p{L}*)\\p{L}{3,}[еи](?=\\s+(?:всего|только|уже)\\s+год))\\s+(?:(?:всего|только|уже|ещё|еще|почти|лише|вже)\\s+)?(?:(?:один|полтора|півтора)\\s+)?(?:год|года|рік|року)' + FIM_L + '(?!\\s+(?:назад|тому))|' + INI + 'годик\\p{L}*|' + DIGITO + '\\s*(?:лет|год|года|рік|рок[иів]{1,2})' + FIM_L,
   // árabe: 12 سنة, عمرها 12, "سنوات" (de 3 a 10), اثنتي عشرة سنة. ثماني عشرة (18) e تسع عشرة (19) não entram
-  DIGITO + '\\s*(?:سنة|سنوات|عام[اًا]*|أعوام)|(?:عمره|عمرها|عمري)\\s*' + DIGITO + '(?![\\p{N}])|(?<!(?:منذ|خلال|بعد|قبل|لمدة)\\s+(?:\\p{L}+\\s+)?)(?:ثلاث|أربع|خمس|ست|سبع|ثماني|ثمان|تسع|عشر)[ةه]?\\s+(?:سنوات|أعوام)|(?:إحدى|أحد|اثن\\p{L}{1,2}|ثلاث[ةه]?|أربع[ةه]?|خمس[ةه]?|ست[ةه]?|سبع[ةه]?)\\s+عشر[ةه]?\\s+(?:سنة|عام[اًا]*)',
+  DIGITO + '\\s*(?:سنة|سنوات|عام[اًا]*|أعوام)|(?:عمره|عمرها|عمري)\\s*' + DIGITO + '(?![\\p{N}])|(?<!(?:منذ|خلال|بعد|قبل|لمدة|خبرة|خبره)\\s+(?:\\p{L}+\\s+)?)(?:ثلاث|أربع|خمس|ست|سبع|ثماني|ثمان|تسع|عشر)[ةه]?\\s+(?:سنوات|أعوام|سنين)|(?<!(?:^|[.؛!؟:\\n]|،)\\s*(?:المخبز|المتجر|المحل|الشركة|المطعم|المدينة|المقهى|المدرسة|المصنع|البيت|المشروع|السيارة|المتحف|الكلب|القطة|الفيلم|الكتاب|الشجرة|الفرقة|القط|الحصان)[\\s،]+(?:(?!(?:يقول|تقول|قال|قالت|أعلن|أعلنت|إن|أن)(?!\\p{L}))\\p{L}+[\\s،]+){0,5})(?:عمره|عمرها|عمري|من\\s+العمر|بعمر|في\\s+عمر)\\s+(?:\\p{L}+\\s+)?(?:سنة|عام|سنتان|سنتين|عامان|عامين)' + FIM_L + '(?<!(?:و\\p{L}+|عشر\\p{L}*|\\p{L}+ون|\\p{L}+ين|مئة|مائة)\\s+(?:سنة|عام))|(?:إحدى|أحد|اثن\\p{L}{1,2}|ثلاث[ةه]?|أربع[ةه]?|خمس[ةه]?|ست[ةه]?|سبع[ةه]?)\\s+عشر[ةه]?\\s+(?:سنة|عام[اًا]*)',
   // hebraico: בת 12, בן שתים עשרה. שמונה עשרה (18) e תשע עשרה (19) não entram
-  INI + '(?:בת|בן|בני|בנות)\\s+(?:' + DIGITO + '(?![\\p{N}])|(?:אחת|אחד|שתים|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה)\\s+עשרה?' + FIM_L + '|(?:שנה|שנתיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)' + FIM_L + '(?!\\s+עשר))',
+  INI + '(?:בת|בן|בני|בנות)\\s+(?:' + DIGITO + '(?![\\p{N}])|(?:אחת|אחד|שתים|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה)[\\s־-]+עשרה?' + FIM_L + '|(?:שנה|שנתיים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע|עשר)' + FIM_L + '(?![\\s־-]+עשר))',
   // hindi: 12 साल, बारह साल
   '(?:' + DIGITO + '|' + INI + '(?:एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|दस|ग्यारह|बारह|तेरह|चौदह|पंद्रह|पन्द्रह|सोलह|सत्रह))\\s*(?:साल|वर्ष)',
   INI + SEM_DEZENA_2512 + '(?:cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette)\\s+anni' + FIM_L,
@@ -38,8 +38,150 @@ const IDADES_DE_FORA: readonly RegExp[] = [
   INI + SEM_DEZENA_2512 + '(?:pi[ęe][ćc]|sze[śs][ćc]|siedem|osiem|dziewi[ęe][ćc]|dziesi[ęe][ćc]|jedena[śs]cie|dwana[śs]cie|trzyna[śs]cie|czterna[śs]cie|pi[ęe]tna[śs]cie|szesna[śs]cie|siedemna[śs]cie)\\s+lat' + FIM_L,
   INI + SEM_DEZENA_2512 + '(?:\\d|1[0-7]|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\s+years?\\s+young' + FIM_L,
 ].map((r) => new RegExp(r, 'iu'))
+// ── as línguas que flexionam um, dois e poucos [volta do GPT 25/12: "عمرها سنتان"]. Número pequeno também conta TEMPO ("há dois anos", "rok temu"), então aqui só vale com a ligação de idade
+// da língua ("ma dwa lata", "je jí rok", "elle a un an", "zwei Jahre alt"). Lido no texto sem acento.
+// "tem um ano DE IDADE" é idade (a regra própria, mais abaixo); "tem um ano de experiência" é tempo [volta do GPT 25/12]
+const DE_IDADE = '\\s+(?:de|di|d)\\s*[’\']?\\s*(?:idade|edad|eta|age|vida|vie|vita)(?![\\p{L}])'
+// Depois dos anos vem o fim ou uma ligação. Um substantivo ali diz de que são os anos ("ma dwa lata pracy", "has un an de contrat", "tem 1 ano de experiência"): é tempo [volta do Gemini 25/12]
+// "um ano E MEIO de experiência", "um ano E DOIS MESES de contrato": a fração faz parte da conta; o que decide é o que vem depois dela [volta do GPT 26/12]
+const FRACAO = '\\s+(?:e|y|et|i|a|und|en|and)\\s+(?:meio|meia|medio|media|demie?|mezz[oa]|po[lł]|po[lł]owa|half|halb|halve|(?:\\p{L}+|\\d{1,2})\\s+(?:mes(?:es)?|mois|mes[ei]|semanas?|semaines?|settiman[ae]|dias?|jours?|giorni|monate?n?|wochen?|maand(?:en)?|weken|miesi\\p{L}*|mesic\\p{L}*|months?|weeks?))(?![\\p{L}])'
+// "cumple un año EN ABRIL" é idade; "tiene un año EN LA EMPRESA", "en su puesto", "en Madrid" é tempo de casa [volta do GPT 26/12]. "en" só liga idade com data, estação ou retrato. "que" depois dos anos conta tempo.
+const QUANDO_EN = '(?:(?:el|la|los|las|le|les|este|esta|estos|estas|ce|cette|ces|un|una|unos|unas|dos|tres|pocos|pocas|quelques|deux|trois|plena?|mi|su|sa|son)\\s+){0,2}(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|primavera|verano|otono|invierno|printemps|ete|automne|hiver|navidad|noel|semanas?|dias?|meses|mes|semaines?|jours?|mois|\\d{4}|fotos?|imagen|images?|photos?|retrato|portrait|video|escena|scene|pelicula|film|momento|moment)(?![\\p{L}])'
+const DEPOIS_DOS_ANOS = '(?=\\s*(?:$|[.,;:!?()\\[\\]"”»—–\\n]|-\\s)|\\s+(?:e|i|y|et|a(?!\\s+(?:frente|cargo|servico))|en(?=\\s+' + QUANDO_EN + ')|und|and|oraz|ale|lecz|mas|mais|pero|ma|maar|aber|but|gdy|kiedy|kdyz|ked|quando|cuando|quand|als|wenn|when|who|ktor\\p{L}*|kter\\p{L}*|apenas|so|solo|tylko|dopiero|seulement|hoje|hoy|oggi|heute|vandaag|ontem|ayer|hier|ieri|agora|ahora|maintenant|adesso|wczoraj|teraz|vcera|dzis|dnes|today|now|she|he|her|his|ela|ele|ella|el|elle|il|lei|lui|ona|on|sie|er|zij|hij|meio|medio|mezzo|demi|pol|half)(?![\\p{L}]))'
+const DE_TRABALHO = '(?:(?!' + FRACAO + ')' + DEPOIS_DOS_ANOS + '|(?=' + FRACAO + DEPOIS_DOS_ANOS + '))'
+const TCHECO = '(?:jeden|jedna|dva|dve|tri|ctyri|stvri|styri|pet|pat|sest|sedm|sedem|osm|osem|devet|devat|deset|desat|(?:jede|dva|tri|ctr|str|pat|sest|sedm|sedem)n?a(?:ct|st)|1[0-7]|[1-9])'
+const FLEXAO_SEM_ACENTO: readonly RegExp[] = [
+  INI + '(?:ma|maja|mam|mial|miala|mialo|skonczyla?|ukonczyla?|konczy)\\s+(?:(?:tylko|dopiero|juz|prawie|zaledwie|niecale)\\s+)?(?:(?:jeden|po[lł]tora|dwa|trzy|cztery|[1-4])\\s+)?(?:rok|roku|roczek|lata|latka)' + FIM_L + DE_TRABALHO,
+  INI + '(?:je|jsou|bylo|budou|bude|byly|su|boli)\\s+(?:ji|jej|mu|mi|jim|im|\\p{L}{3,}(?:ovi|u|e|i))\\s+(?:(?:jen|teprve|uz|skoro|asi|iba|len)\\s+)?(?:' + TCHECO + '\\s+)?(?:rok|roky|roku|roka|rokov|let|roc(?:ek|ik))' + FIM_L + DE_TRABALHO,
+  INI + '\\p{L}{3,}(?:ovi|i|e|u)(?:\\s+\\p{L}{3,})?\\s+(?:je|jsou|bylo|su)\\s+(?:(?:jen|teprve|uz|asi|len)\\s+)?' + TCHECO + '\\s+(?:rok|roky|roku|rokov|let)' + FIM_L + DE_TRABALHO,
+  INI + '(?:ma|mal|mala)\\s+(?:(?:len|iba|uz|skoro|jen|teprve)\\s+)?' + TCHECO + '\\s+(?:rok|roky|roku|roka|rokov|let)' + FIM_L + DE_TRABALHO,
+  INI + SEM_DEZENA_2512 + '(?:ein|eineinhalb|anderthalb|zwei|drei|vier|[1-4])\\s+jahre?\\s+alt' + FIM_L,
+  INI + SEM_DEZENA_2512 + '(?:een|anderhalf|twee|drie|vier|[1-4])\\s+jaar\\s+oud' + FIM_L,
+  INI + '(?<!y\\s+)(?:a|aura|avait|fete|n[’\']a\\s+qu[’\'])\\s*(?:(?:seulement|a\\s+peine|deja|presque)\\s+)?(?:un|1)\\s+an(?:\\s+et\\s+demi)?' + FIM_L + DE_TRABALHO,
+  INI + '(?:ha|aveva|compie|compira|compiuto)\\s+(?:(?:solo|appena|gia|quasi)\\s+)?(?:un|due|tre|quattro|1[0-7]|[1-9])\\s+ann[oi]' + FIM_L + DE_TRABALHO,
+  INI + '(?:tiene|tenia|cumple|cumplio|cumplira|tem|tinha|fez|completa|completou)\\s+(?:(?:solo|so|apenas|ya|ja|casi|quase)\\s+)?(?:un|um|medio|meio|1)\\s+an[oh]o?' + FIM_L + DE_TRABALHO,
+  // a idade dita com a palavra idade, sem verbo: "um ano de idade", "à l'âge de deux ans", "im Alter von zwei Jahren", "w wieku dwóch lat", "ve věku dvou let"
+  INI + '(?<![\\p{N}.,])' + SEM_DEZENA_2512 + '(?:1[0-7]|[1-9]|un|uno|um|dos|dois|due|deux|tres|tre|trois|cuatro|quatro|quattro|quatre)\\s+(?:an[oh]?s?|anni|anno)' + DE_IDADE,
+  INI + '(?:age|agee|edad|eta|idade)\\s+(?:de|di|d)\\s*[’\']?\\s*' + SEM_DEZENA_2512 + '(?:un|uno|um|dos|dois|due|deux|tres|tre|trois|cuatro|quatro|quattro|quatre|1[0-7]|[1-9])\\s+(?:an[oh]?s?|anni|anno)' + FIM_L,
+  INI + '(?:im\\s+alter\\s+von|op\\s+de\\s+leeftijd\\s+van)\\s+(?:einem|zwei|drei|vier|een|twee|drie|1[0-7]|[1-9])\\s+(?:jahr(?:en)?|jaar)' + FIM_L,
+  INI + 'w\\s+wieku\\s+(?:roku|(?:jednego|dwoch|trzech|czterech|pieciu|szesciu|siedmiu|osmiu|dziewieciu|dziesieciu|jedenastu|dwunastu|trzynastu|czternastu|pietnastu|szesnastu|siedemnastu|1[0-7]|[1-9])\\s+(?:roku|lat))' + FIM_L,
+  INI + 've\\s+veku\\s+(?:roku|(?:jednoho|dvou|tri|ctyr|peti|sesti|sedmi|osmi|deviti|deseti|jedenacti|dvanacti|trinacti|ctrnacti|patnacti|sestnacti|sedmnacti|1[0-7]|[1-9])\\s+(?:roku|let))' + FIM_L,
+].map((r) => new RegExp(r, 'iu'))
+const semAcento2512 = (t: string): string => t.normalize('NFKD').replace(/\p{M}/gu, '')
+/** Lista de coisas, bichos e relações que têm anos. O que não está nela conta como gente: na dúvida, recusa. "a loja tem um ano", "sklep ma rok", "Der Laden ist zwei Jahre alt", "магазину год": os anos são da coisa. "A dona DA loja tem um ano" fala da dona. */
+const COISA_SEM_ACENTO = '(?:cachorr[oa]|cao|cadela|gat[oa]|cavalo|papagaio|passaro|arvore|filme|livro|banda|musica|blog|site|app|aplicativo|time|clube|igreja|fabrica|fazenda|sitio|bicicleta|moto|computador|celular|telefone|amizade|historia|parceria|sociedade|reforma|obra|pao|vinho|queijo|fermento|receita|perr[oa]|caballo|loro|arbol|pelicula|libro|grupo|cancion|iglesia|granja|ordenador|amistad|vino|queso|receta|noviazgo|acuerdo|chien|chienne|chat|chatte|cheval|arbre|film|livre|groupe|chanson|eglise|usine|ferme|velo|amitie|histoire|vin|fromage|recette|relation|cane|cagna|gatt[oa]|cavallo|albero|gruppo|canzone|chiesa|fabbrica|fattoria|bicicletta|amicizia|storia|formaggio|ricetta|relazione|pies|suczka|kot|kotka|kon|drzewo|ksiazka|zespol|kosciol|fabryka|rower|przyjazn|wino|ser|zwiazek|pes|fena|kocka|macka|kocour|kun|strom|kniha|kapela|kostol|kostel|tovaren|syr|vztah|psovi|kocce|macke|hund|hundin|katze|kater|pferd|baum|buch|band|kirche|fabrik|fahrrad|freundschaft|wein|kase|beziehung|hond|kat|poes|paard|boom|boek|kerk|fabriek|fiets|vriendschap|wijn|kaas|relatie|собаке|коту|кошке|щенку|дереву|фильму|книге|группе|церкви|фабрике|машине|дружбе|вину|сыру|shop|store|bakery|company|business|restaurant|cafe|bar|hotel|club|brand|channel|project|marriage|contract|loja|lojinha|empresa|padaria|restaurante|cidade|negocio|marca|escola|casamento|namoro|relacionamento|projeto|canal|contrato|casa|predio|carro|tienda|panaderia|ciudad|escuela|matrimonio|relacion|proyecto|edificio|coche|boulangerie|boutique|entreprise|magasin|societe|ville|ecole|mariage|projet|maison|voiture|panetteria|negozio|azienda|ristorante|citta|scuola|progetto|macchina|sklep|piekarnia|firma|restauracja|miasto|szkola|muzeum|klub|kawiarnia|projekt|malzenstwo|umowa|dom|samochod|obchod|pekarna|pekaren|pekarstvi|restaurace|restauracia|mesto|skola|podnik|kavarna|kaviaren|manzelstvi|manzelstvo|obchodu|pekarne|firme|restauraci|mestu|hotelu|podniku|skole|projektu|baru|klubu|laden|backerei|baeckerei|geschaft|geschaeft|stadt|schule|haus|ehe|auto|winkel|bakkerij|bedrijf|stad|huis|huwelijk|school|museum|магазину|пекарне|ресторану|компании|заводу|городу|кафе|проекту|каналу|сайту|бизнесу|браку|дому|музею|театру|клубу|бару|школе|крамниці|магазинові|закладу|місту)'
+const E_COISA = new RegExp('^' + COISA_SEM_ACENTO + '$', 'iu')
+const INGLES_COMPOSTO = /^(?:shop|store|bakery|company|business|restaurant|cafe|bar|hotel|club|brand|channel|project|marriage|contract|school|museum|film|studio)$/iu
+const PREPOSICAO = /^(?:da|do|das|dos|de|del|della|dello|dell|di|du|des|d|van|von|vom|zur?|zum|z|ze|w|we|na|no|v|ve|od|do|of|at|in|on|from|for|with|en|dans|chez|nel|nella|em|bei|im|com|con|avec|mit|met|s|se|sob|para|pour|per|в|на|из|у|от|с)$/iu
+const ARTIGO = /^(?:o|a|os|as|um|uma|el|la|los|las|un|una|une|le|les|l|il|lo|gli|the|an|der|die|das|dem|den|ein|eine|einer|de|het|een)$/iu
+const GENITIVO = /^(?:obchodu|pekarne|restauraci|mestu|hotelu|podniku|skole|projektu|baru|klubu)$/iu
+const RELATIVO = /^(?:that|which|que|qui|che|ktor\p{L}*|kter\p{L}*|co|die|das|der|dat|wat)$/iu
+const DE_VERBO = /^(?:tem|tinha|fez|completou|completa|tiene|tenia|cumple|cumplio|cumplira|a|aura|avait|fete|n|qu|ha|aveva|compie|compira|compiuto|ma|maja|mam|mial\p{L}*|je|jsou|su|bylo|ist|is|war|was|has|so|solo|tylko|dopiero|ja|ya|juz|uz|gia|deja|schon|al|apenas|quase|casi|quasi|presque|prawie|skoro|only|just|now|agora|hoje|hoy|jen|len|teprve|iba|только|уже|всего)$/iu
+/** "a loja informa QUE Ana…": depois de verbo de dizer, o sujeito é o da oração nova. */
+const DIZER = /^(?:diz|disse|dizem|informa|informou|conta|contou|anuncia|anunciou|avisa|avisou|afirma|afirmou|revela|revelou|explica|explicou|garante|confirma|confirmou|sabe|acha|mostra|jura|dice|dijo|informo|cuenta|conto|anuncio|avisa|aviso|asegura|sabe|muestra|dit|annonce|annonca|informe|raconte|explique|affirme|sait|montre|racconta|annuncia|spiega|afferma|mostra|mowi|powiedzial\p{L}*|informuje|oglasza|twierdzi|wie|rika|rekl\p{L}*|oznamuje|tvrdi|hovori|povedal\p{L}*|sagt|sagte|meldet|erzahlt|behauptet|weiss|zegt|zei|meldt|vertelt|weet|says|said|announces|tells|claims|knows|shows)$/iu
+const COMPLETIVA = /^(?:que|qu|che|ze|dass|das|dat|that)$/iu
+const POSSESSIVO = /^(?:minha|meu|nossa|nosso|sua|seu|tua|teu|est[ae]|ess[ae]|aquel[ae]|mi|su|tu|nuestr[ao]|es[ao]|ma|mon|ta|ton|son|sa|notre|votre|leur|cette|ce|mia|mio|sua|suo|nostr[ao]|questo|questa|moj\p{L}*|nasz\p{L}*|t[ae]n?|mein\p{L}*|sein\p{L}*|ihr\p{L}*|unser\p{L}*|diese\p{L}*|onze|mijn|zijn|haar|deze|nas\p{L}*|muj|my|our|his|her|their)$/iu
+/** Os anos são de uma COISA? Acha o SUJEITO [voltas do Gemini e do GPT 25/12], nesta ordem: a frase; o inciso entre vírgulas ou parênteses, que não troca o sujeito ("a loja, que fica em Lisboa, tem…"); a oração
+ *  nova, que troca ("a loja informa que Ana tem…", "a loja fechou e Ana tem…"); e o núcleo, com adjetivo, posse e lugar em volta. "A dona da loja" e "na loja, a padeira" falam de gente. */
+function sujeitoEDeCoisa(antes: string): boolean {
+  const frase = (antes.split(/[.;:!?\n"“”«»]/u).pop() ?? '').replace(/['’]/gu, ' ')
+  const semVerbo = (t: string): string => { let w = t.trimEnd(), a = ''; while (w !== a) { a = w; const m = /(?:^|[\s,()—–])(\p{L}+)$/u.exec(w); if (m && DE_VERBO.test(m[1])) w = w.slice(0, w.length - m[1].length).trimEnd() } return w }
+  const base = semVerbo(frase), cruas = base.split(/[,()—–]|\s-\s/u).map((x) => x.trim())
+  // "informuje, że sklep…": quando a vírgula vem antes do "que" do verbo de dizer, ele não faz parte do sujeito
+  const partes = cruas.map((x, n) => (n > 0 && (/^(?:ze|dass)\s/iu.test(x) || cruas[n - 1].split(/\s+/u).some(PEDE_QUE)) ? x.replace(/^\p{L}+\s+(?=\p{L})/u, (m) => (COMPLETIVA.test(m.trim()) ? '' : m)) : x))
+  if (partes.length > 1 && partes[partes.length - 1] === '') { // o verbo vem logo depois de um inciso: o sujeito está antes dele
+    const antesDoInciso = partes.slice(0, -1).filter(Boolean).slice(0, -1).reverse()
+    const dono = antesDoInciso.map((x) => ultimaOracao(x).trim()).filter(Boolean).find((x) => { const w = x.split(/\s+/u); return !(RELATIVO.test(w[0]) && !(ARTIGO.test(w[0]) && /^\p{Lu}/u.test(w[1] ?? ''))) && (ARTIGO.test(w[0]) || POSSESSIVO.test(w[0]) || /^\p{Lu}/u.test(w[0])) && !(PREPOSICAO.test(w[0]) && !ARTIGO.test(w[0])) })
+    return dono !== undefined && daOracao(dono)
+  }
+  return daOracao(partes[partes.length - 1])
+}
+function daOracao(texto: string): boolean {
+  // "el proyecto de Ana y Luis": os dois são donos da mesma coisa
+  const junto = texto.replace(/(?<=(?<![\p{L}])(?:da|do|de|del|della|di|von|van|of|du)\s+\p{Lu}\p{L}+)\s+(?:e|y|et|i|und|and|en)\s+(?=\p{Lu}\p{L}+(?:\s+\p{L}+)?\s*$)/u, ' ')
+  return doSujeito(ultimaOracao(junto).split(/\s+/u).filter(Boolean))
+}
+const PRONOME_SUJEITO = /^(?:ela|ele|ella|el|elle|il|lei|lui|sie|er|zij|hij|she|he|elas|eles)$/iu
+/** O que abre a oração sem ser o sujeito [volta do GPT 26/12]: horário ("à tarde", "das 14 às 18", sem acento "a tarde"), advérbio ("agora") e lugar ("na padaria"). Tirado isso, aparece quem é o sujeito, ou ninguém. */
+const HORARIO = '(?:manhas?|tardes?|noites?|madrugadas?|meio[ -]dia|dias?|semanas?|mes|domingos?|sabados?|segundas?|tercas?|quartas?|quintas?|sextas?|verao|inverno|mananas?|noches?|mediodia|lunes|martes|miercoles|jueves|viernes|verano|invierno|matins?|soirs?|nuits?|apres[ -]midi|midi|jours?|dimanches?|lundis?|mardis?|mercredis?|jeudis?|vendredis?|samedis?|ete|hiver|mattin[ae]|pomeriggi?o?|ser[ae]|nott[ei]|giorn[oi]|domeniche?a?|lunedi|martedi|mercoledi|giovedi|venerdi|sabat[oi]|estate|inverno|morgens?|mittags?|abends?|nachts?|sonntags?|montags?|samstags?|ochtends?|middags?|avonds?|zondags?|maandags?|zaterdags?)(?:[ -]feiras?)?(?:\\s+(?:passad[ao]s?|pasad[ao]s?|scors[ao]|dernier[e]?))?'
+const ADJUNTO = new RegExp('^(?:(?:(?:a|as|ao|aos|o|os|de|da|do|das|dos|na|no|nas|nos|em|por|pela|pelas|tod[ao]s?|cada|la|las|el|los|al|en|por|le|les|au|aux|du|chaque|tous|il|i|alle|di|del|della|ogni|am|im|in|jeden|der|den|die|op|elke|s)\\s+){0,3}(?:' + HORARIO + '|\\d{1,2}(?:[:h]\\d{0,2})?(?:\\s*horas?)?)|agora|hoje|ontem|amanha|depois|entao|ainda|sempre|tambem|aqui|ali|cedo|finalmente|ahora|hoy|ayer|luego|entonces|siempre|tambien|maintenant|aujourd\\s+hui|hier|puis|alors|toujours|aussi|ora|adesso|oggi|ieri|poi|sempre|anche|jetzt|heute|gestern|dann|nu|vandaag|gisteren|dan|ist|war|is)(?![\\p{L}])\\s*', 'iu')
+/** Só horário e advérbio: "fez um ano ONTEM que…", "fez um ano ONTEM DE MANHÃ que…". */
+const semHorario = (t: string): string => { let r = t.trim(), a = ''; while (r !== a) { a = r; r = r.replace(ADJUNTO, '').trim() } return r }
+/** O que vem depois dos anos, sem a fração e sem o advérbio. */
+const oQueContam = (depois: string): string => semHorario(depois.split(/[.;:!?\n]/u)[0].replace(new RegExp('^' + FRACAO, 'iu'), ''))
+function semAdjuntos(t: string): string {
+  let r = t.trim(), a = ''
+  while (r !== a) {
+    a = r; r = r.replace(ADJUNTO, '').trim()
+    const w = r.split(/\s+/u)
+    if (w.length > 1 && PREPOSICAO.test(w[0]) && !(ARTIGO.test(w[0]) && !/^(?:en|un)$/iu.test(w[0]))) { let n = ARTIGO.test(w[1]) || POSSESSIVO.test(w[1]) ? 3 : 2; if (/^(?:sao|santa|santo|san|saint|new|nova|los|las|buenos|rio)$/iu.test(w[n - 1] ?? '')) n += 1; r = w.slice(n).join(' ') }
+  }
+  return r
+}
+/** "ontem fez UM ANO QUE abri a loja", "hoje tem um ano que…": sem sujeito e com "que" logo depois, os anos são tempo. */
+const TEMPO_IMPESSOAL = /^(?:tem|tinha|fez|completa|completou|tiene|tenia|cumple|cumplio|ha|aveva)(?![\p{L}])/iu
+const contaTempo = (antes: string, achado: string, depois: string): boolean => TEMPO_IMPESSOAL.test(achado.trim()) && /^(?:que|qu|che|desde|dalla|dal|da|do|das|dos|de|del|della)(?![\p{L}])/iu.test(oQueContam(depois)) && semAdjuntos((antes.split(/[.;:!?\n,()—–"“”«»]/u).pop() ?? '').replace(/(?<![\p{L}])(?:ja|ya|gia|so|apenas|e|y|mas|pero|ma)\s*$/iu, '')) === ''
+/** "Ana tem um ano e meio A MAIS de experiência que Rui", "tiene un año MÁS que Luis", "elle a un an DE PLUS": é a diferença entre dois, não a idade de ninguém [volta do GPT 26/12]. "mais ou menos" é a idade
+ *  por alto, "mas" em português e "mais" em francês são "porém": continuam idade. */
+const COMPARA_PT = /^\s+(?:a\s+(?:mais|menos)|(?:mais|menos)(?!\s+ou\s+menos))(?![\p{L}])/iu, COMPARA_ES = /^\s+(?:mas|menos)(?!\s+o\s+menos)(?![\p{L}])/iu, COMPARA = /^\s+(?:de\s+(?:plus|moins)|(?:di|in)\s+(?:piu|meno)|mehr|weniger|alter|junger|meer|minder|ouder|jonger|wiecej|mniej|vic|mene|viac|menej|more|less|older|younger)(?![\p{L}])/iu
+function comparaAnos(achado: string, depois: string): boolean {
+  const r = depois.replace(new RegExp('^' + FRACAO, 'iu'), ''), v = achado.trim()
+  return COMPARA.test(r) || (/^(?:tem|tinha|fez|completa|completou)(?![\p{L}])/iu.test(v) ? COMPARA_PT.test(r) : /^(?:tiene|tenia|cumple|cumplio|cumplira)(?![\p{L}])/iu.test(v) && COMPARA_ES.test(r))
+}
+/** "completa um ano hoje NA EMPRESA", "tem um ano agora COMO GERENTE", "tem um ano hoje DE CONTRATO": depois do advérbio, o complemento ainda diz que é tempo de casa. */
+const TRABALHO = 'trabalhos?|empregos?|empresas?|cargos?|contratos?|experiencia|equipes?|negocios?|firmas?|projet[oa]s?|carreiras?|profissao|servico|casa|estrada|funcao|trabajos?|empleos?|puestos?|companias?|equipos?|oficio|proyectos?|carrera|profesion|servicio|entreprises?|postes?|metier|societes?|travail|emploi|equipe|service|boulot|lavoro|aziend[ae]|ditt[ae]|contratt[oi]|esperienza|squadra|mestiere|servizio|gerente|chefe|jefe|jefa|chef|directeur|directrice|diretora?|directora?|responsable|responsavel|capo'
+const TEMPO_DE_CASA = new RegExp('^(?:(?:na|no|nas|nos|em|en|dans|chez|nell?[ao]?|in|da|do|de|del|della|di|d|a|al|ao|como|comme|com|con|avec|come)\\s*[’\']?\\s*)(?:(?:o|a|os|as|la|el|los|las|le|les|l|il|lo|sua|seu|su|sus|sa|son|mesma?|mismo|misma|meme|nova|novo|nuev[ao]|nouvelle|nouveau|atual|actual|frente|cargo|de|da|do)\\s*[’\']?\\s*){0,3}(?:' + TRABALHO + ')(?![\\p{L}])', 'iu')
+const contaTempoDeCasa = (depois: string): boolean => TEMPO_DE_CASA.test(oQueContam(depois))
+/** O pedaço da frase em que está o sujeito do verbo. "e", "y", "und" só abrem outro sujeito quando depois vem um: "a loja fechou e Ana tem…" é da Ana; "a loja que abre cedo e fecha tarde tem…" e "a loja fica em Lisboa
+ *  e tem…" continuam da loja [volta do GPT 26/12]. O mesmo com "mas" e "quando" ("abriu ontem mas fecha cedo"). As conjunções eslavas, sem artigo para mostrar o sujeito, sempre abrem. */
+function ultimaOracao(t: string): string {
+  const cortes = [...t.matchAll(/(?<![\p{L}])(?:(e|y|et|und|and|en|but|mas|mais|pero|aber|maar|quando|cuando|when|quand|enquanto|porque|se|si|cuando|als|wenn)|i(?!\s+(?:do|da|de|dos|das|del|di|du|des|von|van)(?![\p{L}]))|ale|oraz|kiedy|kdyz)(?![\p{L}])/giu)].reverse()
+  for (const c of cortes) {
+    const cru = t.slice(c.index + c[0].length).trim(), resto = c[1] ? semAdjuntos(cru) : cru, p = resto.split(/\s+/u)[0] ?? ''
+    if (!resto) continue
+    if (!c[1] || ((ARTIGO.test(p) || POSSESSIVO.test(p) || PRONOME_SUJEITO.test(p) || /^\p{Lu}/u.test(p)) && !(c[1].toLowerCase() === 'en' && !/^(?:de|het|een|zij|hij)$/iu.test(p) && !(/^\p{Lu}/u.test(p) && /^\s*(?:de|het|een)\s/iu.test(t)) /* "en" é "e" em holandês e "em" em espanhol e francês */))) return resto
+  }
+  return t.replace(/(?<![\p{L}])(?:e|y|et|i|und|and|en|mas|pero|but|ale|oraz)\s*$/iu, '')
+}
+/** Verbo que pede "que": de dizer, da lista, ou qualquer um no passado ("descobriu", "reparou", "descubrió"). */
+const PEDE_QUE = (x: string): boolean => DIZER.test(x) || (x.length >= 4 && !/^\p{Lu}/u.test(x) && !E_COISA.test(x) && /(?:ou|iu|eu|io|aram|eram|iram|aron|ieron)$/iu.test(x))
+/** Só um nome, com artigo ou maiúscula, e com o que vem ligado por preposição: "Ana", "a padeira", "a filha da dona". "fica em Lisboa" começa por verbo: não é nome [volta do GPT 26/12]. */
+function soUmNome(w: readonly string[]): boolean {
+  let n = ARTIGO.test(w[0] ?? '') || POSSESSIVO.test(w[0] ?? '') ? 1 : 0
+  if (!w[n] || (n === 0 && !/^\p{Lu}/u.test(w[0]))) return false
+  for (n += 1; n < w.length;) { if (!PREPOSICAO.test(w[n])) return false; n += 1; if (ARTIGO.test(w[n] ?? '') || POSSESSIVO.test(w[n] ?? '')) n += 1; if (!w[n]) return false; n += 1 }
+  return true
+}
+/** O "que" gruda no nome ou completa um verbo? [volta do GPT 26/12] "a loja que Ana diz ter aberto tem…" fala da loja; "a loja descobriu que a filha da dona tem…" fala da filha. */
+function doSujeito(w: readonly string[]): boolean {
+  const q = w.findIndex((x, n) => n > 0 && (COMPLETIVA.test(x) || (n === w.length - 1 && RELATIVO.test(x))))
+  if (q < 0) { const d = w.findIndex((x, n) => n > 0 && DIZER.test(x)); return d > 0 ? doSujeito(w.slice(d + 1)) : nucleoDeCoisa(w, false) }
+  const antes = w.slice(0, q), depois = w.slice(q + 1)
+  if (!depois.length) // "…entra na loja que tem 1 ano": o relativo fala da palavra colada nele, com um adjetivo no máximo
+    return antes.slice(-2).some((x, k, l) => E_COISA.test(x) && (k === l.length - 1 || !/^\p{Lu}/u.test(l[k + 1]) && !ARTIGO.test(l[k + 1]))) || nucleoDeCoisa(antes, true)
+  if (antes.some((x, n) => n > 0 && PEDE_QUE(x)) || soUmNome(depois)) return doSujeito(depois)
+  // "a loja que Ana abriu informa que a filha…": depois da relativa vem o verbo, e o "que" dele abre outro sujeito
+  const m = depois.findIndex((x, n) => n > 0 && COMPLETIVA.test(x) && PEDE_QUE(depois[n - 1]) && (ARTIGO.test(depois[n + 1] ?? '') || POSSESSIVO.test(depois[n + 1] ?? '') || /^\p{Lu}/u.test(depois[n + 1] ?? '')))
+  if (m > 0) return doSujeito(depois.slice(m + 1))
+  return nucleoDeCoisa(antes, false)
+}
+function nucleoDeCoisa(w: readonly string[], relativo: boolean): boolean {
+  const k = w.findIndex((x) => E_COISA.test(x))
+  if (k < 0 || k > 3 || w.slice(0, k).some((x) => PREPOSICAO.test(x) && !(ARTIGO.test(x) && w.indexOf(x) === 0))) return false
+  if (INGLES_COMPOSTO.test(w[k]) && /^(?:owner|assistant|clerk|girl|boy|boss|chef|cook|kid|staff|guard|(?!(?:mein|dein|sein|ihr|unser|euer|dies|jen|ein|kein)\p{L}*$)\p{L}{2,}(?:er|or|ist|ian))$/iu.test(w[k + 1] ?? '')) return false // "the shop owner"
+  if (k > 0 && GENITIVO.test(w[k]) && !ARTIGO.test(w[k - 1])) return false // "majiteľka obchodu": a dona do comércio
+  if (!relativo) return true
+  for (let n = k + 1; n < w.length; n++) { // "a loja contratou Ana que…", "a loja contratou uma padeira que…": o relativo é da pessoa
+    if (PREPOSICAO.test(w[n])) { n += w[n + 1] && ARTIGO.test(w[n + 1]) ? 2 : 1; continue }
+    if (ARTIGO.test(w[n]) || /^\p{Lu}/u.test(w[n])) return false
+  }
+  return true
+}
+const flexaoDeGente = (u: string): boolean => FLEXAO_SEM_ACENTO.some((r) => [...u.matchAll(new RegExp(r.source, 'giu'))].some((m) => !contaTempoDeCasa(u.slice(m.index + m[0].length)) && !comparaAnos(m[0], u.slice(m.index + m[0].length)) && !contaTempo(u.slice(Math.max(0, m.index - 160), m.index), m[0], u.slice(m.index + m[0].length)) && !sujeitoEDeCoisa(u.slice(Math.max(0, m.index - 160), m.index)) && !new RegExp('^' + COISA_SEM_ACENTO + '(?![\\p{L}])', 'iu').test(m[0]) && !COISA_NO_MEIO.test(m[0]) && !new RegExp('^\\p{L}+\\s+' + COISA_SEM_ACENTO + '\\s+(?:je|jsou|bylo|su)(?![\\p{L}])', 'iu').test(m[0])))
+/** Quando a própria regra começa pela pessoa no dativo ("firmě je rok", "je jí rok"). */
+const COISA_NO_MEIO = new RegExp('^(?:je|jsou|bylo|bude|su)\\s+' + COISA_SEM_ACENTO + '(?![\\p{L}])', 'iu')
 /** Idade de 1 a 17 em outra língua ou escrita, pelo VALOR: "Пекарю 45 лет", "三十二岁" e "trente-deux ans" são adultos. */
-export const idadeDeOutraEscrita2512 = (texto: string): boolean => { const t = algarismosComuns2512(texto); return IDADES_DE_FORA.some((r) => r.test(t)) }
+export const idadeDeOutraEscrita2512 = (texto: string): boolean => { const t = algarismosComuns2512(texto), u = semAcento2512(t); return IDADES_DE_FORA.some((r) => r.test(t)) || flexaoDeGente(u) }
 
 /** O pedido é em inglês e tem palavra de outra escrita: a régua não a lê, então barra quando quem fala é gente. */
 export const escritaEstranha2512 = (texto: string): boolean => /(?=\p{L})(?!\p{Script=Latin})/u.test(texto)
