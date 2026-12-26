@@ -103,12 +103,13 @@ export function comAcaoAteOFim(planos: readonly string[], segundos: readonly num
 // lib/kling4Trial.ts é preso pelo recibo do test-k4-despacho-0211 (igual à main): a frase entra nos planos ANTES do montador, com os mesmos segundos que ele
 // vai calcular (a régua pela voz quando a rota a mediu; senão a régua pelas palavras), e o montador segue byte a byte.
 import { kling4TrialClipTotal, kling4TrialSceneDurations, kling4TrialSceneDurationsPelaVoz } from '@/lib/kling4Trial'
+import type { PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612'
 /** Os planos que vão ao montador do Kling 4, com a frase no último plano longo. `timing` = o mesmo que o montador recebe. */
-export function planosComAcaoAteOFim(planos: readonly string[], timing: { voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: unknown } | undefined, opcoes?: OpcoesAcaoAteOFimV8): string[] {
+export function planosComAcaoAteOFim(planos: readonly string[], timing: { voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number; palavras?: readonly PalavraDaVoz2612[] } | null; clipSeconds?: unknown } | undefined, opcoes?: OpcoesAcaoAteOFimV8): string[] {
   if (!timing || timing.voiceovers.length !== planos.length || !planos.length) return [...planos]
   try {
     const total = kling4TrialClipTotal(timing.clipSeconds)
-    const segundos = (timing.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total) : null) ?? kling4TrialSceneDurations(timing.voiceovers, timing.wordsPerSecond, total)
+    const segundos = (timing.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total, timing.pelaVoz.palavras) : null) ?? kling4TrialSceneDurations(timing.voiceovers, timing.wordsPerSecond, total)
     if (opcoes) return comAcaoAteOFim(planos, segundos, opcoes)
     return comAcaoAteOFim(planos, segundos)
   } catch { return [...planos] }

@@ -2,6 +2,7 @@ import { alignVisualFacts } from '@/lib/cinematic/shotFidelity'
 // Trial only. Submit once and return the queue receipt; status polls rendering, never birth.
 import { KLING4_TRIAL_COST_USD } from '@/lib/kling4TrialBudget'
 import { narrationWordCount } from '@/lib/textLanguage'
+import { corteNaFalaLigado2612, segundosPelaFala2612, type PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-2612
 import { visualMostraAlguem } from '@/lib/cinematic/personagemAjuste' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — o detector de alguém na cena que a rota já usa no visual do plano
 import { semFamosoNoTextoDoMotor2511 } from '@/lib/hollywood/realPeople' // KINEO-FAMOSO-FORA-DO-TEXTO-2511
 import { planoNegaGente } from '@/lib/cinematic/folhaDePersonagem' // KINEO-REFERENCIA-UNICA-PUBLIC-2411 — a ausência que a rota já marca ("No people, no human figures…", gente negada)
@@ -208,7 +209,7 @@ export function buildKling4ReferenciaUnicaInput(shots: readonly { prompt: string
 // kettlebell; o HIIT só aparece depois de a fala acabar). `pelaVoz` (só quando o despacho mede a voz e o interruptor está ligado):
 // cada fronteira de plano cai onde a fala da seção termina, na escala da voz MEDIDA; o silêncio depois da fala vai inteiro para o
 // último plano; piso de 2 s por plano (o schema da fal aceita 1–30). Sem `pelaVoz` = a régua de sempre, byte a byte.
-export type Kling4TrialTiming = { manualShots?: boolean; papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
+export type Kling4TrialTiming = { manualShots?: boolean; papelVisual2411?: (plano: string) => string; fixedCharacter?: Kling4CharacterReference; referenciaUnica?: Kling4ReferenciaUnica /* KINEO-REFERENCIA-UNICA-2411 */; voiceovers: readonly string[]; wordsPerSecond: number; pelaVoz?: { segundosDaVoz: number; palavras?: readonly PalavraDaVoz2612[] /* CORTE-NA-FALA-2612 */ } | null; clipSeconds?: number; aspectRatio?: Kling4AspectRatio /* KINEO-KLING4-16X9-SEM-H3-0612 */; casaExata0812?: boolean /* KINEO-MOTORES-GUIAS-0812 */; modosGuias0812?: ModosGuias0812 /* KINEO-MOTORES-GUIAS-0812 */ } // KINEO-K4-GRATIS-20S-1711: + clipSeconds (o clipe nasce do tamanho da voz; ausente = 15)
 export const KLING4_PISO_PELA_VOZ = 2
 /** Interruptor. 'all' desde 13/11 05:11: o dono viu o antes e depois com som (prova paga no pedido salvo do 9e902872: cortes 2,08/4,08/7,13 s
  *  contra a fala 4,0/7,0 s) e escolheu "A", ligar para todos. Reverter: 'off' devolve a régua antiga, byte a byte, a todo mundo;
@@ -219,17 +220,20 @@ export function duracaoPelaVozLigada(modo: 'off' | 'internal' | 'all', interno: 
 }
 
 /** KINEO-K4-DURACAO-PELA-VOZ-1311 — durações inteiras cujas fronteiras seguem o fim da fala de cada seção (voz medida). */
-export function kling4TrialSceneDurationsPelaVoz(voiceovers: readonly string[], segundosDaVoz: number, total = 15): number[] | null { // KINEO-K4-GRATIS-20S-1711: + total (padrão 15 = hoje)
+export function kling4TrialSceneDurationsPelaVoz(voiceovers: readonly string[], segundosDaVoz: number, total = 15, palavras?: readonly PalavraDaVoz2612[] | null): number[] | null { // KINEO-K4-GRATIS-20S-1711: + total (padrão 15 = hoje)
   const n = voiceovers.length
   if (!n || n > 5 || !Number.isFinite(segundosDaVoz) || segundosDaVoz <= 0 || segundosDaVoz > 15.5 + (total - 15)) return null
-  const palavras = voiceovers.map((t) => narrationWordCount(t))
-  const palavrasTotal = palavras.reduce((s, w) => s + w, 0)
-  if (palavrasTotal <= 0 || palavras.some((w) => w <= 0)) return null
+  const contadas = voiceovers.map((t) => narrationWordCount(t))
+  const palavrasTotal = contadas.reduce((s, w) => s + w, 0)
+  if (palavrasTotal <= 0 || contadas.some((w) => w <= 0)) return null
   const piso = KLING4_PISO_PELA_VOZ
+  // CORTE-NA-FALA-2612 — com o tempo de cada palavra, o corte cai onde a fala da cena começa; sem ele, ou se o texto não casa com a voz, a divisão pela contagem de palavras
+  const medidos = corteNaFalaLigado2612() ? segundosPelaFala2612(voiceovers, palavras, total, piso) : null
+  if (medidos) return medidos
   const fronteiras: number[] = []
   let acumulado = 0
   for (let i = 0; i < n - 1; i++) {
-    acumulado += palavras[i]
+    acumulado += contadas[i]
     const fim = Math.round((acumulado / palavrasTotal) * Math.min(segundosDaVoz, total))
     const anterior = i === 0 ? 0 : fronteiras[i - 1]
     fronteiras.push(Math.min(Math.max(fim, anterior + piso), total - piso * (n - 1 - i)))
@@ -367,7 +371,7 @@ function montarKling4TrialInput(prompts: readonly string[], approvedStills: read
   if (timing && timing.voiceovers.length !== shots.length) throw new Kling4TrialPreflightError('kling4_mismatched_timing')
   // Empty narration is the only balanced fallback. Birth always supplies its final scene voiceovers and resolved voice pace.
   const total = kling4TrialClipTotal(timing?.clipSeconds) // KINEO-K4-GRATIS-20S-1711 — 15 sem clipSeconds (hoje)
-  const pelaVoz = timing?.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total) : null // KINEO-K4-DURACAO-PELA-VOZ-1311
+  const pelaVoz = timing?.pelaVoz ? kling4TrialSceneDurationsPelaVoz(timing.voiceovers, timing.pelaVoz.segundosDaVoz, total, timing.pelaVoz.palavras) : null // KINEO-K4-DURACAO-PELA-VOZ-1311
   const seconds = pelaVoz ?? kling4TrialSceneDurations(timing?.voiceovers ?? shots.map(() => ''), timing?.wordsPerSecond ?? 1, total)
   const aspectRatio: Kling4AspectRatio = timing?.aspectRatio === '16:9' ? '16:9' : '9:16' // KINEO-KLING4-16X9-SEM-H3-0612 — sem aspectRatio = '9:16' byte a byte
   if (timing?.fixedCharacter) return buildKling4ReferenceInput(shots.map((prompt, i) => ({ prompt, duration: seconds[i] })), timing.fixedCharacter, aspectRatio)
