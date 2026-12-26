@@ -119,6 +119,17 @@ async function telas(fontes, so) {
       const de = await abrirFilm(aba); await de.clicar(criar, 'criar')
       checa(nome + ': a primeira conta volta e acha a edição', de.escrito() === texto && de.etiqueta().startsWith('Episode 2') === ligado && String(de.log.pushes[0]).includes(LINK_DELE) === ligado)
     }
+    // As duas contas têm sugestão própria: a de quem entra não apaga o vínculo de quem saiu, com e sem recarregar.
+    const ID2 = '99999999-2222-4333-8444-555555555555', P2 = { ...P, filme: { ...P.filme, id: ID2 }, serie: 'The night bakery', texto: 'The night bakery opens again at midnight and the oven is already warm. Nobody has touched the door. The baker counts the loaves and finds one with a name on it.' }
+    for (const recarrega of [true, false]) {
+      const aba = new Map(), mudado = NOSSO + ' He laughs.', x = await abrirFilm(aba); await x.escrever(caixa, mudado, 'ideia')
+      const y = recarrega ? await abrirFilm(aba, { conta: 'outra', proximo: P2 }) : x
+      if (!recarrega) { const antes = globalThis.fetch; globalThis.fetch = async u => String(u) === '/api/create/next-episode' ? { ok: true, status: 200, json: async () => ({ proximo: P2, dono: 'outra' }) } : antes(u); x.quem.atual = 'outra'; await x.assentar(); await x.assentar() }
+      checa('a segunda conta recebe a própria sugestão (' + recarrega + ')', y.escrito() === P2.texto && y.etiqueta().startsWith('Episode 2 of The night bakery'))
+      if (!recarrega) { x.quem.atual = CONTA; await x.assentar() }
+      const z = recarrega ? await abrirFilm(aba) : x; const achou = z.escrito() === mudado && z.etiqueta().startsWith('Episode 2 of The keeper'); await z.clicar(criar, 'criar')
+      checa('a primeira volta com a edição, a etiqueta e o filme dela (' + recarrega + ')', achou && String(z.log.pushes[0]).includes(LINK_DELE) && !String(z.log.pushes[0]).includes(ID2))
+    }
     const vis = await abrirFilm(new Map(), { conta: null }); await vis.escrever(caixa, DELA, 'ideia'); vis.quem.atual = CONTA; await vis.assentar()
     checa('visitante que entra leva o texto dele', vis.escrito() === DELA)
     const tr = await abrirFilm(new Map(), { proximo: null }); await tr.escrever(caixa, DELA, 'ideia'); const viu = []; const el = tr.achar; tr.quem.atual = 'outra'
@@ -130,7 +141,7 @@ async function telas(fontes, so) {
     checa('resposta de outra conta não entra', o.escrito() === '' && o.etiqueta() === '')
     const local2 = new Map(), a = await abrirFilm(new Map(), { local: local2 }); await a.clicar(criar, 'criar')
     checa('pedido há pouco: outra aba não oferece de novo', (await abrirFilm(new Map(), { local: local2 })).escrito() === '')
-    local2.set('kineo:proximo-pedido', local2.get('kineo:proximo-pedido').replace(/"em":\d+/, '"em":' + (Date.now() - 31 * 60_000)))
+    local2.set('kineo:proximo-pedido:' + CONTA, local2.get('kineo:proximo-pedido:' + CONTA).replace(/"em":\d+/, '"em":' + (Date.now() - 31 * 60_000)))
     checa('sem filme depois de meia hora, volta a oferecer', (await abrirFilm(new Map(), { local: local2 })).escrito() === NOSSO)
   }
   if (caso('cartoon')) {
@@ -237,6 +248,7 @@ const MUTANTES = [
   ['o texto digitado não tem dono', 'conta', troca(TELA, "    if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor", '    ')],
   ['visitante perde o texto ao entrar', 'conta', troca(TELA, 'if (actor && texto.trim() && texto !== ideiaInicial', 'if (texto.trim() && texto !== ideiaInicial')],
   ['voltou e a edição não aparece', 'conta', troca(TELA, 'teveTexto.current = false; typedInEditor.current = false', 'teveTexto.current = false')],
+  ['uma gaveta só para todas as contas', 'conta', troca(REGRA, "'kineo:proximo-na-caixa:' + dono", "'kineo:proximo-na-caixa'")],
   ['a resposta não diz de quem é', 'conta', troca(REGRA, 'd?.dono === dono ? conferirProximo', 'd ? conferirProximo')],
   ['repete em outra aba', 'conta', troca(TELA, '      marcarProximoPedido(actor, proximo.filme.id)\n', '')],
   ['nunca mais oferece', 'conta', troca(REGRA, ' && Date.now() - v.em <= FAZENDO_MS }', ' }')],
