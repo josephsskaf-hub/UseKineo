@@ -47,6 +47,7 @@ import RoteiroLongo, { motivoSemParte2, useDicaDoRoteiro, useRoteiroCopy } from 
 import { limiteDoRoteiro, type LimiteDoRoteiro } from '@/lib/create/roteiroLongo'
 import { esquecerParte2, guardarParte2, parte2Guardada, textoInteiroGuardado } from '@/lib/create/parte2DoRoteiro'
 import { guardarIdeiaDaAba, ideiaDaAba } from '@/lib/create/ideiaDaAba2512'
+import { PROXIMO_EVENTOS, PROXIMO_NA_CAIXA_2612, aindaEhOProximo, guardarProximoDaAba, lerProximo, marcarProximoPedido, proximoDaAba, proximoPedidoHaPouco, type ProximoNaCaixa } from '@/lib/create/proximoNaCaixa2612' // EPISODIO-NA-CAIXA-2612
 import { estrelaSobretaxa } from '@/lib/estrelaDoFilme'
 import { creditCostForDuration } from '@/lib/credits/engineCost'
 import { hd1080Cabe2412, sobretaxaHd1080_2412 } from '@/lib/create/hd1080Filme2412' // KINEO-HD1080-2412
@@ -150,6 +151,8 @@ export interface CaixaNaMoldura {
   /** TELA-ANTIGA-SAI-2412 — de onde este filme veio, para a tela dizer. `anterior` só com o filme lido deste navegador. */
   origem?: OrigemDoFilme
   anterior?: { titulo: string; video: string; poster: string | null } | null
+  /** EPISODIO-NA-CAIXA-2612 — a caixa abriu com o próximo episódio que já estava escrito. `intacto` = sem mudança da pessoa. */
+  proximo?: { serie: string; numero: number | null; intacto: boolean; limpar: () => void; verTemporada?: () => void }
 }
 
 import { useUiCopy } from '@/components/InterfaceLanguage'
@@ -160,7 +163,7 @@ import { NEXT_EPISODE_GENERATE_EVENT } from '@/lib/proximoEpisodioLink'
 import { CHATGPT_QUICKSTART_VARIANT } from '@/lib/growth/chatgptQuickstart'
 import { duracaoDaUrlNaEntrada } from '@/lib/growth/entradaSeedance15'
 
-export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false }:  { entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
+export default function StudioSimples({ entry, filmes, motor: motorDoLink, campanha, ideiaInicial = '', moldura, showFilmStyle = false, initialFilmLook, initialVoiceMode, publicLookEntry = false, proximoNaCaixa = false }:  { /** EPISODIO-NA-CAIXA-2612 — conta que chegou a Film sem ideia no endereço */ proximoNaCaixa?: boolean; entry?: FilmEntry; publicLookEntry?: boolean; filmes: ReadonlyArray<FilmeDaCaixa>; motor: string; campanha: string; ideiaInicial?: string; moldura?: (c: CaixaNaMoldura) => ReactNode; showFilmStyle?: boolean; initialFilmLook?: FilmLook; initialVoiceMode?: FilmVoiceMode }) {
   const router = useRouter()
   const registrar = useMrrStudioFunnel()
   const caixa = useRef<HTMLTextAreaElement>(null)
@@ -210,6 +213,14 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const linguaTocada = useRef(false)
   const handoff = useEpisodeHandoff(actor, origem?.episodioDe ?? null, origem?.episodioDe ? ideiaInicial || null : null)
   const [checkingAccount, setCheckingAccount] = useState(Boolean(entry && !entry.visitor))
+  // EPISODIO-NA-CAIXA-2612 — o nosso texto na caixa, enquanto ele ainda é o nosso.
+  // É sempre de uma conta: trocou a conta, ele some antes de aparecer, ser guardado ou contado.
+  const [sugestao, setSugestao] = useState<{ dono: string; p: ProximoNaCaixa } | null>(null)
+  const deOutraConta = actor !== undefined && (Boolean(sugestao && sugestao.dono !== actor) || (homeIdeaActor.current !== undefined && homeIdeaActor.current !== actor))
+  const proximo = sugestao && !deOutraConta ? sugestao.p : null
+  const [caixaLivre, setCaixaLivre] = useState<string | null>(null) // a conta cuja caixa abriu sem nada para voltar
+  const antesDoProximo = useRef<{ duracao: number; formato: string; lingua: string; motor: string; estilo: typeof styleChoice; origem: typeof origem } | null>(null)
+  const proximoVisto = useRef<{ dono: string; id: string } | null>(null), proximoPedido = useRef(false), limpou = useRef(false)
   const [duracao, setDuracao] = useState<number>(Math.min(MAX_NEW_FILM_SECONDS, entry?.visitor && motorDoLink === 'seedance' && entry.confirmedCountry && (!entry.resumed || sugerida !== null) ? 15 : entry?.duration ?? 60))
   const [formato, setFormato] = useState<string>(entry?.aspect ?? '9:16')
   const [lingua, setLingua] = useState<string>(entry?.language ?? 'auto') /* KINEO-ROTEIRO-NA-LINGUA-0411 — sem escolha, o filme fala a língua do texto */
@@ -359,11 +370,21 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   }, [siteNovoActive, actor, entry, ideiaInicial])
 
   useEffect(() => {
-    if (homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current) {
+    const trocou = homeIdeaActor.current !== undefined && actor !== undefined && actor !== homeIdeaActor.current
+    if (trocou) {
+      // Trocou a conta: nada do que estava na caixa passa para a nova. O rascunho de quem saiu fica guardado no nome dela.
       homeIdeaActor.current = undefined
       homeIdea.current = false
+      teveTexto.current = false; typedInEditor.current = false
       setTexto('')
+      setCaixaLivre(null)
+      if (sugestao) {
+        agora.current = { ...agora.current, ajustes: antesDoProximo.current ?? agora.current.ajustes }
+        voltarAjustes()
+      }
+      proximoVisto.current = null; proximoPedido.current = false; limpou.current = false
     }
+    const naCaixa = trocou ? '' : caixa.current?.value.trim() ?? ''
     if (!entry) return
     // Back may reuse the original document from before replaceState.
     // For guests only, read the opaque return id from the restored address.
@@ -382,16 +403,26 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     if (checkoutId && libraryReturn && editorCheckoutHref() === '/create/film?checkout_return=' + checkoutId) clearEditorCheckout()
     if (!libraryReturn && draftId && draftId === restoredDraft.current) return
     // IDEIA-DA-ABA-2512 — nada mais novo chegou: volta o que a pessoa tinha na caixa, com os ajustes dela. Texto vindo da home ou de Cartoons entra sozinho.
-    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim().replace(ideiaInicial.trim(), '')
+    const daAba = !libraryReturn && !draftId && actor !== undefined && !homeIdea.current && !typedInEditor.current && !naCaixa.replace(ideiaInicial.trim(), '')
       ? ideiaDaAba(actor, ideiaInicial) : null
     const comAjustes = daAba?.tela === 'film' && validEditorFilmDraft(daAba.ajustes as GuestFilmDraft) && (daAba.ajustes as GuestFilmDraft).text === daAba.texto ? daAba.ajustes as GuestFilmDraft : null
     if (daAba) homeIdeaActor.current = actor
-    if (daAba && !comAjustes) { setTexto(daAba.texto); return }
+    const guardado = actor ? proximoDaAba(actor) : null
+    if (guardado && actor) proximoVisto.current = { dono: actor, id: guardado.proximo.filme.id }
+    // O texto que volta é exatamente o que estava ligado ao episódio: a etiqueta e o filme de origem voltam com ele.
+    const religar = (voltou: string, comOsAjustes: boolean) => {
+      if (!guardado || !actor || !proximoNaCaixa || guardado.naCaixa !== voltou) return
+      proximoPedido.current = guardado.encerrado
+      if (comOsAjustes) { antesDoProximo.current = agora.current.ajustes; ajustarAoFilme(guardado.proximo) }
+      setSugestao({ dono: actor, p: guardado.proximo })
+      setOrigem({ episodioDe: guardado.proximo.filme.id })
+    }
+    if (daAba && !comAjustes) { setTexto(daAba.texto); religar(daAba.texto, true); return }
     const saved = libraryReturn ?? comAjustes ?? (draftId
       ? restoreFilm(draftId, !entry.visitor, ideiaInicial ? undefined : actor, entry.homeDraftCallbackOwner) ?? (entry.visitor && actor === null ? pendingHomeFilm(draftId) : null)
       : null)
     // ROTEIRO-LONGO-2312 — sem outro texto chegando, a caixa vazia abre a parte 2 do roteiro que a pessoa dividiu.
-    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !caixa.current?.value.trim()
+    const caixaVazia = !saved && !draftId && !entry.visitor && !ideiaInicial.trim() && !homeIdea.current && !typedInEditor.current && !naCaixa
     const parte2 = caixaVazia ? parte2Guardada(actor) : null, segunda = parte2 ?? (caixaVazia ? textoInteiroGuardado(actor) : null)
     if (segunda) {
       homeIdeaActor.current = actor
@@ -404,6 +435,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
     if (!saved) {
       if (draftId && !ideiaInicial?.trim() && !homeIdea.current) setAviso('This draft has expired or is unavailable in this tab.')
+      if (caixaVazia && actor && !checkoutId) setCaixaLivre(actor)
       return
     }
     restoredDraft.current = draftId
@@ -414,6 +446,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     touched.current = aberta === null
     if (aberta !== null) setSugerida(aberta)
     if (saved.origem) setOrigem(saved.origem)
+    else religar(saved.text, false)
     const allowedEngine = (key: string) => motoresCandidatos().includes(key) ? key : 'seedance'
     setEscolhido(allowedEngine(saved.engine))
     setCamera(CAMERA_PRESETS.find(item => item.key === saved.camera)?.key ?? '')
@@ -434,13 +467,68 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
     }
   }, [entry?.draftId, actor])
 
+  const agora = useRef({ texto, voiceMode, ajustes: { duracao, formato, lingua, motor: escolhido, estilo: styleChoice, origem } })
+  agora.current = { texto, voiceMode, ajustes: { duracao, formato, lingua, motor: escolhido, estilo: styleChoice, origem } }
+  /** Os ajustes do filme anterior, como o botão Next episode. O que o endereço pediu e o que a pessoa já mudou ficam. */
+  function ajustarAoFilme(p: ProximoNaCaixa) {
+    if (touched.current) return
+    const a = p.ajustes, motorDele = motorDoLink === 'seedance' && a.engine && motoresCandidatos().includes(a.engine) ? a.engine : motorDoLink
+    setEscolhido(motorDele)
+    if (a.seconds && !entry?.duration) setDuracao(Math.min(durationOnSwitch(a.seconds, duracoesDoMotor(motorDele, motorDele === 'hollywood')), MAX_NEW_FILM_SECONDS))
+    if (a.aspect && entry?.aspect === '9:16') setFormato(a.aspect)
+    if (a.language && entry?.language === 'auto') setLingua(a.language)
+    if (showFilmStyle && a.look && !entry?.look) setStyleChoice(s => s?.changed ? s : { initial: a.look!, chosen: a.look!, changed: false })
+  }
+  function voltarAjustes() {
+    const antes = antesDoProximo.current
+    antesDoProximo.current = null
+    setSugestao(null)
+    setOrigem(antes?.origem)
+    if (antes && !touched.current) {
+      setDuracao(antes.duracao); setFormato(antes.formato); setLingua(antes.lingua); setEscolhido(antes.motor)
+      setStyleChoice(s => s?.changed ? s : antes.estilo)
+    }
+  }
+  useEffect(() => {
+    if (PROXIMO_NA_CAIXA_2612 !== 'public' || !proximoNaCaixa || !entry || !caixaLivre || caixaLivre !== actor) return
+    let vale = true
+    void lerProximo(caixaLivre).then(p => {
+      const mostrado = proximoDaAba(caixaLivre)
+      if (!vale || !p || (mostrado?.encerrado && mostrado.proximo.filme.id === p.filme.id) || proximoPedidoHaPouco(caixaLivre, p.filme.id)) return
+      // Enquanto a resposta vinha, a pessoa começou a escrever ou escolheu outra coisa: vale o dela.
+      if (typedInEditor.current || agora.current.texto.trim() || caixa.current?.value.trim() || agora.current.voiceMode === 'characters') return
+      antesDoProximo.current = agora.current.ajustes
+      homeIdeaActor.current = caixaLivre
+      proximoVisto.current = { dono: caixaLivre, id: p.filme.id }
+      proximoPedido.current = false
+      ajustarAoFilme(p)
+      setOrigem({ episodioDe: p.filme.id })
+      setSugestao({ dono: caixaLivre, p })
+      setTexto(p.texto)
+      void trackEvent(PROXIMO_EVENTOS.preencheu, { video_id: p.filme.id, episode_number: p.numero, chars: p.texto.length })
+    })
+    return () => { vale = false }
+  }, [caixaLivre, actor, proximoNaCaixa])
+  // O texto deixou de ser o nosso (limpou, apagou, colou ou escolheu outra ideia): a etiqueta sai e os ajustes voltam ao que eram.
+  useEffect(() => {
+    if (!sugestao || !proximo) return
+    if (aindaEhOProximo(texto, proximo.texto)) { guardarProximoDaAba(sugestao.dono, proximo, texto, proximoPedido.current); return }
+    voltarAjustes()
+    guardarProximoDaAba(sugestao.dono, proximo, '', true)
+    void trackEvent(PROXIMO_EVENTOS.limpou, { video_id: proximo.filme.id, how: limpou.current ? 'button' : texto.trim() ? 'replaced' : 'erased' })
+    limpou.current = false
+  }, [texto, sugestao, deOutraConta])
+
   const teveTexto = useRef(false)
   useEffect(() => {
+    if (deOutraConta) return // o texto que está saindo não é da conta nova
+    if (actor && texto.trim() && texto !== ideiaInicial && homeIdeaActor.current === undefined) homeIdeaActor.current = actor // o texto é de quem o escreveu
     if (texto.trim()) teveTexto.current = true
     if (!entry || actor === undefined || !teveTexto.current) return
     const { origem: _origem, sugerida: _sugerida, ...ajustes } = signupFilmDraft().draft
-    guardarIdeiaDaAba(actor, { tela: 'film', texto, base: ideiaInicial, ajustes })
-  }, [entry, actor, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue])
+    // O nosso texto sem mudança não vira ideia dela: não aparece em Cartoons nem na home. Depois de pedido, sim, para voltar dos planos com ele.
+    guardarIdeiaDaAba(actor, { tela: 'film', texto: texto === proximo?.texto && !proximoPedido.current ? '' : texto, base: ideiaInicial, ajustes })
+  }, [entry, actor, proximo, texto, motor, duracao, formato, lingua, palavraPorPalavra, selectedLook, camera, beforeDialogue])
 
   useEffect(() => {
     if (!entry || entry.visitor || !actor) return
@@ -555,6 +643,7 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
   const avisoDoRoteiro = longo ? <RoteiroLongo limite={longo.limite} superficie="film" conta={actor} aoSeguir={seguirComRoteiro} aoEncurtar={encurtarRoteiro} /> : null
   function gerar() { return gerarComReferencias([], () => true) }
   async function gerarComReferencias(paths: string[], selectionIsCurrent: () => boolean) {
+    if (deOutraConta) return // a caixa da conta anterior está saindo
     const idea = entry && palavraPorPalavra ? texto : texto.trim()
     const direction = !palavraPorPalavra && CAMERA_PRESETS.find(p => p.key === camera)
     const t = direction ? idea + '\n\n[camera: ' + direction.prompt + ']' : idea
@@ -646,11 +735,26 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('studio_film_style_submitted', { initial_look: styleChoice?.initial ?? look, chosen_look: selectedLook ?? null, changed: styleChoice?.changed ?? false })
     }
     try { sessionStorage.setItem('kineo:studio:go:v1', JSON.stringify({ t: Date.now(), engine: motor, prompt: t, language: lingua === 'auto' ? 'en' : lingua })) } catch {}
+    if (proximoVisto.current && proximoVisto.current.dono === actor) void trackEvent(PROXIMO_EVENTOS.criou, { video_id: proximoVisto.current.id, text: !proximo ? 'own' : idea.trim() === proximo.texto.trim() ? 'ours' : 'ours_edited', engine: motor, duration: duracao })
+    if (proximo && actor) {
+      proximoPedido.current = true
+      guardarProximoDaAba(actor, proximo, texto, true)
+      marcarProximoPedido(actor, proximo.filme.id)
+      const { origem: _o, sugerida: _s, ...ajustes } = signupFilmDraft().draft
+      guardarIdeiaDaAba(actor, { tela: 'film', texto, base: ideiaInicial, ajustes })
+    }
     if (origem?.episodioDe) {
       if (handoff && handoff.editorText !== t) rememberEpisodeChoice(handoff.film, { ...handoff.episode, script: t }, t)
       void trackEvent(NEXT_EPISODE_GENERATE_EVENT, { series_parent_video_id: origem.episodioDe, engine: motor, duration: duracao, language: linguaDoPedido })
     }
     router.push(pedidoComOrigem(pedidoDoStudioSimples({ motor, texto: t, duracao, formato, lingua: linguaDoPedido, palavraPorPalavra, campanha, publicFilm: Boolean(entry) || publicLookEntry, hd1080: hd1080Ligado && !paths.length, ...(selectedLook ? { look: selectedLook } : {}), ...(filmVoiceEnabled() ? { voiceMode: effectiveVoice } : {}) }), origem))
+  }
+
+  // TEMPORADA-DA-HISTORIA-2612 (desligada) — a história da caixa vira a ideia da temporada, se a pessoa não tem outra começada.
+  async function verTemporada(conta: string, p: ProximoNaCaixa) {
+    const [{ guardarRascunho, rascunhoGuardado }, { ESCOLHAS_PADRAO, IDEIA_MAX }] = await Promise.all([import('@/lib/temporada2612/rascunho'), import('@/lib/temporada2612/regras')])
+    if (!rascunhoGuardado(conta)) guardarRascunho(conta, { ideia: p.texto.slice(0, IDEIA_MAX), escolhas: ESCOLHAS_PADRAO, temporada: null, feitaCom: null })
+    router.push('/create/series')
   }
 
   // KINEO-STUDIO-NA-MOLDURA-1011 — com a moldura (só /create/film, interruptor CREATE_FILM_INPLACE), troca SÓ o desenho; sem ela, nada muda.
@@ -680,10 +784,11 @@ export default function StudioSimples({ entry, filmes, motor: motorDoLink, campa
       void trackEvent('create_engine_chosen', { engine: k, from: motor })
     }
 
-    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
+    return <>{avisoDoRoteiro}{moldura({ camera, setCamera, gerarComReferencias, ...(entry ? { visitor: entry.visitor, firstFilmFree, checkingAccount, signupFilmDraft } : {}), motor, texto: deOutraConta ? '' : texto, escrever, caixa, aviso, dica: dicaNaTela, limiteMax: limite.max, duracao, opcoesDuracao,
       setDuracao: d => { touched.current = true; if (d !== 15) switchToNarrator('Narrator selected because dialogue needs 15 s.'); setDuracao(d) },
       formato, formatos: FORMATOS, setFormato: f => { touched.current = true; if (f !== '9:16') switchToNarrator('Narrator selected because dialogue needs vertical video.'); setFormato(f) },
-      ...(origem ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : null } : {}),
+      ...(origem && !deOutraConta ? { origem, anterior: handoff ? { titulo: handoff.film.title, video: handoff.film.video, poster: handoff.film.poster } : proximo ? proximo.filme : null } : {}),
+      ...(proximo ? { proximo: { serie: proximo.serie, numero: proximo.numero, intacto: texto.trim() === proximo.texto.trim(), limpar: () => { limpou.current = true; escrever(''); caixa.current?.focus() }, ...(proximo.temporada && actor ? { verTemporada: () => void verTemporada(actor, proximo) } : {}) } } : {}),
       lingua, setLingua: l => { touched.current = true; linguaTocada.current = true; if (l !== 'en') switchToNarrator('Narrator selected because dialogue needs English.'); setLingua(l) },
       palavraPorPalavra, setPalavraPorPalavra: v => { touched.current = true; setPalavraPorPalavra(v) }, maisOpcoes, temFilmeGratis: entry ? false : temFilmeGratis, gerar, contaPaga, ...(hd1080Aberto ? { hd1080: { ligado: hd1080Ligado, cabe: hd1080Cabe, preco: precoStandard * 2, escolher: setHd1080Escolhido } } : {}), motores, motoresEstado, abrirMotores, escolherMotor, kling4, filmStylePicker, ...(filmVoicePicker ? { filmVoicePicker } : {}) })}</>
   }
