@@ -10702,6 +10702,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
     // persona ficam de rastro); o /api/compose os põe no corpo antes de escolher a voz, em vez do `vertical` do navegador (que
     // o resgate do cron nem manda). Todo outro filme: resposta intacta.
+    if (contaDaCasaExata2511(user.email)) response.casa_2612 = true // KINEO-FIM-CASA-2612 — assinado: a consulta, o cron e o finalizador sabem que o filme é da casa. Filme de cliente: a mesma resposta de antes
     if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)
     if (generoPedido0112) response.narration_gender = generoPedido0112 // KINEO-FILTROS-2-3-0112 (c) — assinado: o compose (aba, retomada e cron) fala a voz do gênero pedido
     if (desenhoInfantil.ativo) response.kids_cartoon = kidsClaimField({ character: desenhoInfantil.personagem.id, captions: (body as { kids_captions?: unknown }).kids_captions !== false }) // KINEO-DESENHO-SOM-2110 — assinado: a montagem (e o resgate do cron) sabe que é desenho e se a legenda vai

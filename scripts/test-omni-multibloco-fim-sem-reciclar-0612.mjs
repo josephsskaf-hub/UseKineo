@@ -107,10 +107,10 @@ function runSuite(overrides = {}) {
   assert('util_invalido_null', fim.duracaoUtilFilmagemOmni0612([]) === null && fim.duracaoUtilFilmagemOmni0612(null) === null)
 
   // 2. OFF (ativo:false) = 2527cb72b byte a byte; ON retorna bloqueiaTikTok61 + naoReciclar
-  const rOff = fim.limitarFimOmniMultiBloco0612({ ativo: false, omniMultiBloco: true, totalDuration: 61.5, clipSeconds: [15, 15, 15, 15] })
+  const rOff = fim.limitarFimOmniMultiBloco0612({ ativo: false, fimDaCasa2612: true, omniMultiBloco: true, totalDuration: 61.5, clipSeconds: [15, 15, 15, 15] })
   assert('off_preserva_comportamento_antigo', rOff.totalDuration === 61.5 && rOff.bloqueiaTikTok61 === false && rOff.naoReciclar === false)
-  const rOnCurto = fim.limitarFimOmniMultiBloco0612({ omniMultiBloco: true, totalDuration: 55.5, clipSeconds: [15, 15, 15, 15] })
-  const rOnLongo = fim.limitarFimOmniMultiBloco0612({ omniMultiBloco: true, totalDuration: 61.5, clipSeconds: [15, 15, 15, 15] })
+  const rOnCurto = fim.limitarFimOmniMultiBloco0612({ fimDaCasa2612: true, omniMultiBloco: true, totalDuration: 55.5, clipSeconds: [15, 15, 15, 15] })
+  const rOnLongo = fim.limitarFimOmniMultiBloco0612({ fimDaCasa2612: true, omniMultiBloco: true, totalDuration: 61.5, clipSeconds: [15, 15, 15, 15] })
   assert('on_retorna_naoReciclar_e_corte_correto', rOnCurto.naoReciclar === true && rOnCurto.totalDuration === 55.5 && rOnCurto.cortouNaFilmagem === false && rOnLongo.naoReciclar === true && rOnLongo.totalDuration === 59.36 && rOnLongo.cortouNaFilmagem === true)
 
   // 3. Reprodução do bug 4e1bd0b0 sem a flag omniMultiBloco (ex.: H3/Seedance legado): TIKTOK-61 continua 61,5 s!
@@ -119,16 +119,16 @@ function runSuite(overrides = {}) {
 
   // 4. CONSERTO 1 (4e1bd0b0 real: 60 s, 4 blocos [15,15,15,15], voz 55,5 s < 59,36 s útil):
   //    termina no fim da voz (55,5 s), 4 clipes em ordem [b1,b2,b3,b4], ZERO reciclagem do Bloco 1!
-  const omni60VozCurta = compose.buildCreatomateSource({ ...BASE_60S, omniMultiBloco: true, realAudioDuration: 55.5 })
+  const omni60VozCurta = compose.buildCreatomateSource({ ...BASE_60S, fimDaCasa2612: true, omniMultiBloco: true, realAudioDuration: 55.5 })
   const v60Curta = videosTrack2(omni60VozCurta)
-  assert('omni_60s_voz_55_5_termina_em_55_5', omni60VozCurta.duration === 55.5, `duration=${omni60VozCurta.duration}`)
+  assert('omni_60s_voz_55_5_termina_meio_segundo_depois', omni60VozCurta.duration === 56 /* KINEO-FOLGA-NO-FIM-2612 */, `duration=${omni60VozCurta.duration}`)
   assert('omni_60s_voz_55_5_zero_reciclagem', v60Curta.length === 4 && JSON.stringify(v60Curta.map((v) => v.source)) === JSON.stringify(CLIPS_4), `sources=${JSON.stringify(v60Curta.map((v) => v.source))}`)
 
   // 5. CONSERTO 2 (60 s, 4 blocos [15,15,15,15], voz 60,5 s > 59,36 s útil):
   //    KINEO-FIM-INTEIRO-IMAGEM-LENTA-2412: a imagem toca um pouco mais devagar e o filme acaba DEPOIS da última palavra, 4 clipes em ordem, ZERO reciclagem do Bloco 1!
-  const omni60VozLonga = compose.buildCreatomateSource({ ...BASE_60S, omniMultiBloco: true, realAudioDuration: 60.5 })
+  const omni60VozLonga = compose.buildCreatomateSource({ ...BASE_60S, fimDaCasa2612: true, omniMultiBloco: true, realAudioDuration: 60.5 })
   const v60Longa = videosTrack2(omni60VozLonga)
-  assert('omni_60s_voz_60_5_inteira_com_respiro', omni60VozLonga.duration === 60.8 && v60Longa.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100), `duration=${omni60VozLonga.duration}`)
+  assert('omni_60s_voz_60_5_inteira_com_respiro', omni60VozLonga.duration === 61 /* KINEO-FOLGA-NO-FIM-2612 */ && v60Longa.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100), `duration=${omni60VozLonga.duration}`)
   assert('omni_60s_voz_60_5_zero_reciclagem', v60Longa.length === 4 && JSON.stringify(v60Longa.map((v) => v.source)) === JSON.stringify(CLIPS_4), `sources=${JSON.stringify(v60Longa.map((v) => v.source))}`)
 
   // 6. CONSERTO 3 (35 s, 3 blocos [12,12,11], voz 34,7 s > 34,52 s útil):
@@ -140,10 +140,10 @@ function runSuite(overrides = {}) {
     sceneCaptions: ['B1', 'B2', 'B3'],
     duration: 35,
     realAudioDuration: 34.7,
-    omniMultiBloco: true,
+    fimDaCasa2612: true, omniMultiBloco: true,
   })
   const v35 = videosTrack2(omni35)
-  assert('omni_35s_voz_inteira_zero_flash', omni35.duration === 35 && v35.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100) && v35.length === 3 && JSON.stringify(v35.map((v) => v.source)) === JSON.stringify(CLIPS_3), `dur=${omni35.duration} n=${v35.length}`)
+  assert('omni_35s_voz_inteira_zero_flash', omni35.duration === 35.2 /* KINEO-FOLGA-NO-FIM-2612 */ && v35.every((v) => Number.parseFloat(v.speed) >= 80 && Number.parseFloat(v.speed) < 100) && v35.length === 3 && JSON.stringify(v35.map((v) => v.source)) === JSON.stringify(CLIPS_3), `dur=${omni35.duration} n=${v35.length}`)
 
   // 7. Cinturão de segurança: planCappedClipTimeline com naoReciclar:true NUNCA recicla clip 0 mesmo se total > soma(caps)
   const slotsSemReciclar = compose.planCappedClipTimeline({

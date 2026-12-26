@@ -107,7 +107,7 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   t('3b teto de sanidade ×1,25 (cobreTudo=false vai no evento)', a40.fator === 1.25 && a40.cobreTudo === false)
   t('3b voz dentro da imagem: nada muda', r.aceleracaoDaVozNoMultiBloco0912({ vozSegundos: 29.5, imagemUtilSegundos: util30 }).precisa === false)
   const iCorretivo = mont.indexOf("console.warn('[compose] corrective TTS pass failed — keeping original:', msg)")
-  const iVoz = mont.indexOf('if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {')
+  const iVoz = mont.indexOf('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {')
   const iStep2b = mont.indexOf('    // Step 2b + Step 3 — Fix 3 (12/06)')
   const blocoVoz = iVoz > 0 ? mont.slice(iVoz, iStep2b) : ''
   t('3b5 a montagem acelera a voz depois do corretivo e antes do upload/Whisper, também no texto literal (sem claimVerbatim na condição)',
@@ -115,8 +115,8 @@ async function bateria({ r, fim }, rota, mont, escr, rotulo = '') {
   // KINEO-FIM-INTEIRO-1112 [CEO 11/12, f40a5486 e b6513e02] — regra nova: o CACHE re-sintetiza (é a nossa TTS do mesmo texto); clonada/reserva não.
   // Ao trocar, o cache sai de cena (Whisper e upload da voz nova) e a voz acelerada não é gravada na chave da velocidade normal.
   t('3b6 re-síntese do MESMO texto a partir da velocidade atual, só quando encurta. Preserva a voz enviada e o avatar, invalida o cache e registra o evento',
-    blocoVoz.includes('await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator, vertical, narrationTier, language, generoDoNarrador)')
-    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null") && blocoVoz.includes('if (!semResintese0912) {') && blocoVoz.includes('cachedVoiceover = null') && blocoVoz.includes('do_cache: doCache0912')
+    blocoVoz.includes('const velocidadeDeAntes2612 = velocidadeDoAudio0912') && blocoVoz.includes('await generateTTS(scaledScript, velocidadeDeAntes2612 * fator, vertical, narrationTier, language, generoDoNarrador)') /* reancorado KINEO-ORDEM-DO-FIM-2612 */
+    && blocoVoz.includes('if (d0912 > 0.5 && d0912 < realAudioDuration) {') && blocoVoz.includes("const semResintese0912 = hasUserVoice || avatarMode ? 'voz_externa' : null") && blocoVoz.includes('for (let volta = 1; !semResintese0912 && ') && blocoVoz.includes('cachedVoiceover = null') && blocoVoz.includes('do_cache: doCache0912')
     && mont.includes('!!voiceoverCacheKey && !vozAceleradaNoMultiBloco1112')
     && blocoVoz.includes("name: 'multibloco_voz_acelerada'") && mont.includes('velocidadeDoAudio0912 = correctiveSpeed'))
 }
@@ -141,8 +141,8 @@ const MUT_TXT = [
   ['recusa sempre 422', 'rota', troca('}, { status: refunded ? 422 : 503 }) // o padrão da casa', '}, { status: 422 }) // o padrão da casa')],
   ['rota não passa o estorno à mensagem', 'rota', troca('cabe0912.sugestao) : null, refunded)', 'cabe0912.sugestao) : null)')],
   ['montagem sem a rede (a)', 'mont', troca('scaledScript = rede0912.texto', 'void rede0912.texto')],
-  ['montagem: rede (b) pula o texto literal', 'mont', troca('if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
-  ['montagem: rede (b) acelera do 1,0 e não da velocidade do áudio', 'mont', troca('await generateTTS(scaledScript, velocidadeDoAudio0912 * acel0912.fator,', 'await generateTTS(scaledScript, acel0912.fator,')],
+  ['montagem: rede (b) pula o texto literal', 'mont', troca('if ((multiBlocoNaMontagem0912 || emBlocos2612) && !avatarMode && !hasUserVoice) {', 'if (multiBlocoNaMontagem0912 && !avatarMode && !hasUserVoice && !claimVerbatim) {')],
+  ['montagem: rede (b) acelera do 1,0 e não da velocidade do áudio', 'mont', troca('await generateTTS(scaledScript, velocidadeDeAntes2612 * fator,', 'await generateTTS(scaledScript, fator,')],
   ['escritor sem a faixa no piso', 'escr', troca(': faixaEmBlocos0912 ? faixaEmBlocos0912.min : minWordsFor(alvoSegundos,', ': minWordsFor(alvoSegundos,')],
   ['escritor sem a faixa no prompt', 'escr', troca('idiomaDoRitmo, faixaEmBlocos0912, shortPlan)', 'idiomaDoRitmo, undefined, shortPlan)')],
   ['montagem tenta refazer voz externa', 'mont', troca("hasUserVoice || avatarMode ? 'voz_externa' : null", 'null')],

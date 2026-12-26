@@ -11,7 +11,9 @@ const compile = source => ts.transpileModule(source, { compilerOptions: { module
 function collector(src) {
   const code = src.slice(src.indexOf('async function collectFinishedClips('), src.indexOf('\n}',src.indexOf('async function collectFinishedClips('))+2)
   const body = compile(src.match(/^const STALE_SCENE_MINUTES = .+$/m)[0] + '\n' + code)
-  return new Function('fal','process','console', body+';return collectFinishedClips')
+  const chave = {}; new Function('exports', compile(read('lib/cinematic/chaveCasa2612.ts')))(chave)
+  const bloco = { exports: {} }; new Function('exports', 'require', compile(read('lib/cinematic/blocoPerdido2612.ts')))(bloco.exports, () => chave) // KINEO-BLOCO-PERDIDO-2612: o módulo real, puro
+  return (...a) => new Function('fal','process','console','saldoNoErro2612', body+';return collectFinishedClips')(...a.slice(0, 3), bloco.exports.saldoNoErro2612)
 }
 const old = collector(base(path)), current = collector(read(path))
 const sleep = ms => new Promise(ok=>setTimeout(ok,ms))

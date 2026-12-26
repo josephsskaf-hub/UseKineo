@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { composeClaimId, signComposeClaim, COMPOSE_CLAIM_EVENT, COMPOSE_CLAIM_PATH } from '@/lib/composeClaim'
 import { refundRenderCredits } from '@/lib/credits/refund'
 import { authorizeCinematicCompletedUrls, authorizeCinematicTerminalFailures, cinematicJobsAreTerminal, loadVerifiedCinematicClaim, releaseCinematicClaim } from './claim'
+import { filmeEmBlocos2612 } from '@/lib/cinematic/blocoPerdido2612' // KINEO-BLOCO-PERDIDO-2612
 import { slotsDoPisoDaPorta0212 } from '@/lib/cinematic/filme15sSemH30212' // KINEO-FILME-15S-SEM-H3-0212 etapa 4
 
 // Both callers stop by 300s; reclaim only after that invocation must have ended, using authority CAS.
@@ -67,7 +68,7 @@ export async function finalizeSceneFailure(a: {
   }
   const done = claim.authorizedCompletedUrls.filter(Boolean).length
   const submitted = slotsDoPisoDaPorta0212(claim.response, a.ids, a.ids.filter((id, i) => !!id && !!a.models[i]).length) // KINEO-FILME-15S-SEM-H3-0212 etapa 4 — na porta tardia o piso conta os slots nulos (o par do cron)
-  if (!cinematicJobsAreTerminal(claim) || (a.allFailed ? done > 0 : done >= Math.ceil(submitted * 0.6))) {
+  if (!cinematicJobsAreTerminal(claim) || (a.allFailed ? done > 0 : done >= (filmeEmBlocos2612(claim.response) ? a.ids.length /* KINEO-BLOCO-PERDIDO-2612 — um bloco a menos já devolve */ : Math.ceil(submitted * 0.6)))) {
     await unlock(); return pending
   }
   let refunded: number
