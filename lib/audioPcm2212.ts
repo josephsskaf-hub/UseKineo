@@ -42,6 +42,17 @@ export function enxugarPausas2212({ amostras, taxa }: Pcm2212, pausaMax = 0.5, a
   partes.push(amostras.subarray(de * q, Math.min(amostras.length, (ultima + 4) * q)))
   return { amostras: juntar(partes, Math.round(taxa * 0.12)), taxa } // um respiro no fim: a última sílaba nunca encosta no corte
 }
+/** VOZ-INGLES-TEMPO-2612 — a fala cabe em `alvo` segundos: as pausas encurtam só o que for preciso, até `minimo`. Ainda passou: `passo` acelera o resto, até `passoMax`. Quem já cabe fica como a voz disse. */
+export function caberNoTempo2612(x: Pcm2212, alvo: number, minimo = 0.3, passoMax = 1.1): Pcm2212 & { passo: number } {
+  const dura = (p: Pcm2212) => p.amostras.length / p.taxa
+  let r = enxugarPausas2212(x)
+  if (dura(r) > alvo) {
+    let de = minimo, ate = 1
+    for (let k = 0; k < 7; k++) { const meio = (de + ate) / 2; if (dura(enxugarPausas2212(x, 0.5, meio)) > alvo) ate = meio; else de = meio }
+    r = enxugarPausas2212(x, 0.5, de)
+  }
+  return { ...r, passo: Math.min(passoMax, Math.max(1, dura(r) / alvo)) }
+}
 function juntar(partes: readonly Int16Array[], sobra = 0): Int16Array {
   const r = new Int16Array(partes.reduce((n, p) => n + p.length, sobra)); let o = 0
   for (const p of partes) { r.set(p, o); o += p.length }
