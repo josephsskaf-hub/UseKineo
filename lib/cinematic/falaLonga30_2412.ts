@@ -9,6 +9,7 @@
 // Puro: sem rede e sem banco. Quem chama o motor e o estorno é a rota.
 import { contaDaCasaExata } from '@/lib/internalAccounts'
 import type { FichaDePersonagem } from '@/lib/cinematic/folhaDePersonagem'
+import { textoDoCenario2612, type Cenario2612 } from '@/lib/cinematic/cenarioDoFalado2612' // KINEO-CENARIO-DO-FALADO-2612
 import { elencoDoDialogo2412, type MotivoDoFilmeFalado2412, type SecaoFalada2412 } from '@/lib/cinematic/dialogoVira2412'
 import { CAUDA_DA_BOCA_2511, PALAVRAS_POR_SEGUNDO_2511, PISO_DO_PLANO_FALADO_2511, FIM_COM_FOLGA_2512, geminiFaladoDoKling4, lerFalas2511, nomesDaFala2511, vozDaFicha2511,
   type EntradaFaladaDoGemini, type LinhaDeFala2511 } from '@/lib/cinematic/falaDosPersonagens2511'
@@ -143,10 +144,11 @@ const CONTINUIDADE = 'Both halves share the same place, the same light, the same
   'No subtitles, no captions and no text on the image.'
 
 /** Os dois pedidos ao motor, prontos para o envio. `fotos[k]` = a imagem de `elenco[k]`. */
-export function pedidosDaFalaLonga2412(a: { plano: PlanoDaFalaLonga2412; elenco: ReadonlyArray<FichaDePersonagem>; fotos: ReadonlyArray<string>; look: string; estilizado: boolean }): { pedidos: [EntradaFaladaDoGemini, EntradaFaladaDoGemini] } | { motivo: string } {
+export function pedidosDaFalaLonga2412(a: { plano: PlanoDaFalaLonga2412; elenco: ReadonlyArray<FichaDePersonagem>; fotos: ReadonlyArray<string>; look: string; estilizado: boolean; /** KINEO-CENARIO-DO-FALADO-2612 — o lugar e os objetos, iguais nas duas metades, e a foto do lugar vazio */ cenario?: Cenario2612 | null; fotoDoLugar?: string | null }): { pedidos: [EntradaFaladaDoGemini, EntradaFaladaDoGemini] } | { motivo: string } {
   const vozes = vozesDaFalaLonga2412(a.elenco, a.estilizado), nomes = a.elenco.map((f) => f.nome)
   const cita = (cue: string, nome: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}])${nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(cue)
   const lugar = a.plano.trechos[0].planos[0].cue, look = a.look.replace(/\s+/g, ' ').trim()
+  const fotoDoLugar = a.cenario?.lugar && a.fotoDoLugar ? a.fotoDoLugar : null, cenario = textoDoCenario2612(a.cenario, fotoDoLugar ? a.fotos.length : null) // KINEO-CENARIO-DO-FALADO-2612
   const prontos: EntradaFaladaDoGemini[] = []
   for (let k = 0; k < 2; k++) {
     const t = a.plano.trechos[k]
@@ -157,7 +159,7 @@ export function pedidosDaFalaLonga2412(a: { plano: PlanoDaFalaLonga2412; elenco:
     const g = geminiFaladoDoKling4({ duration: SEGUNDOS_DO_TRECHO_2412, resolution: '720p', aspect_ratio: '9:16', image_urls: [...a.fotos], multi_prompt }, nomes, t.planos.map((p) => p.falas), vozes,
       { fichas: a.elenco /* roupa e quadro em todo plano, como no filme de 15 s: as duas metades mostram a mesma pessoa */, tipos: a.elenco.map((f) => f.tipo), tempos: t.planos.map((p) => p.segundos) })
     if ('motivo' in g) return g
-    prontos.push({ ...g.entrada, prompt: [g.entrada.prompt.replace(` ${FIM_COM_FOLGA_2512}`, '') /* o fecho abaixo já diz quando a fala acaba, nas duas metades */, `STYLE: ${look}.`, `${METADE[k]} The scene opened with: ${lugar}. ${CONTINUIDADE}`].join('\n') })
+    prontos.push({ ...g.entrada, ...(fotoDoLugar ? { image_urls: [...g.entrada.image_urls, fotoDoLugar] } : {}), prompt: [g.entrada.prompt.replace(` ${FIM_COM_FOLGA_2512}`, '') /* o fecho abaixo já diz quando a fala acaba, nas duas metades */, `STYLE: ${look}.`, ...(cenario ? [cenario] : []), `${METADE[k]} The scene opened with: ${lugar}. ${CONTINUIDADE}`].join('\n') })
   }
   return { pedidos: prontos as [EntradaFaladaDoGemini, EntradaFaladaDoGemini] }
 }
@@ -174,15 +176,16 @@ export function custoDaFalaLonga2412(falantes: number): { gemini_dois_trechos: {
 }
 
 /** O ensaio sem gasto: o texto de cada trecho, o pedido exato (com o lugar das imagens marcado), o custo previsto e o que NÃO está garantido. */
-export function ensaioDaFalaLonga2412(plano: PlanoDaFalaLonga2412, elenco: ReadonlyArray<FichaDePersonagem>, look: string, estilizado: boolean): Record<string, unknown> {
+export function ensaioDaFalaLonga2412(plano: PlanoDaFalaLonga2412, elenco: ReadonlyArray<FichaDePersonagem>, look: string, estilizado: boolean, cenario: Cenario2612 | null = null): Record<string, unknown> {
   const fotos = elenco.map((_, k) => `https://imagem.invalid/quem-fala-${k + 1}`)
-  const p = pedidosDaFalaLonga2412({ plano, elenco, fotos, look, estilizado })
+  const p = pedidosDaFalaLonga2412({ plano, elenco, fotos, look, estilizado, cenario, fotoDoLugar: cenario?.lugar ? 'https://imagem.invalid/lugar-vazio' : null })
   return {
     versao: FALA_LONGA_30_2412_VERSAO, veredito: 'motivo' in p ? 'FAIL' : 'PASS', ...('motivo' in p ? { motivo: p.motivo } : {}),
     quem_fala: elenco.map((f) => ({ nome: f.nome, ficha: f.canonica, tipo: f.tipo })), vozes: vozesDaFalaLonga2412(elenco, estilizado),
+    cenario: cenario ?? 'não lido: os dois pedidos levam só a frase que abre a história', // KINEO-CENARIO-DO-FALADO-2612
     trechos: plano.trechos.map((t, k) => ({ trecho: k + 1, segundos: SEGUNDOS_DO_TRECHO_2412, palavras: t.palavras,
       planos: t.planos.map((x) => ({ segundos: x.segundos, imagem: x.cue, falas: x.falas.map((l) => `${l.nome}: ${l.texto}`) })), ...('pedidos' in p ? { pedido: p.pedidos[k].prompt } : {}) })),
-    motor: GEMINI_OMNI_REF_MODEL, custo_previsto: custoDaFalaLonga2412(elenco.length),
+    motor: GEMINI_OMNI_REF_MODEL, custo_previsto: custoDaFalaLonga2412(elenco.length + (cenario?.lugar ? 1 : 0) /* a foto do lugar custa o mesmo que um retrato */),
     mesma_voz: { garantida: false, porque: 'o motor não tem campo de voz e ignora áudio de referência; os dois pedidos levam a mesma imagem e a mesma frase de voz', garantiria: 'um clipe único de 30 s no Kling 4.0 (um só pedido, sem emenda) ou o voice_ids dele' },
     recusa: 'um trecho recusado devolve o crédito inteiro; não há narrador nem outro motor de reserva',
   }

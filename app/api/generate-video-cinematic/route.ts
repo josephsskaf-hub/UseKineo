@@ -180,6 +180,7 @@ import { fichaAntesDoRenderLigada, refazerPlanoDaFicha, juizLeuOMesmoTexto, FICH
 import { FICHA_POR_PLANO_2011, fichaPorPlanoLigada, novaFichaCortada, guardarFichaCortada, elencoSemFichaCortada } from '@/lib/cinematic/fichaAntesDoRender1311' // KINEO-FICHA-POR-PLANO-2011 · [rv21] o corte não volta pela trava nem pela folha
 import { depoisDaResposta } from '@/lib/posResposta' // KINEO-SOMBRA-DO-ELENCO-2512
 import { ESTADOS_COM_CUSTO_2512, rodarSombra2512, SOMBRA_DO_ELENCO_2512, SOMBRA_DO_ELENCO_EVENTO_2512, type LinhaDaSombra2512 } from '@/lib/cinematic/sombraDoElenco2512' // KINEO-SOMBRA-DO-ELENCO-2512
+import { lerCenario2612, promptDoLugarVazio2612, rostoDaIdade2612 } from '@/lib/cinematic/cenarioDoFalado2612' // KINEO-CENARIO-DO-FALADO-2612
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, objetoLigado2512, opcoesDoObjeto2512, umSoNaCena2612, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
 import { fotosDasCenasLigadas2512 } from '@/lib/cinematic/fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import { waitUntilDaRequisicao } from '@/lib/posResposta' // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
@@ -4781,7 +4782,9 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       // as fichas do filme (com o rosto do episódio anterior, se houver) na ordem de quem fala; se alguém sumiu no caminho, as do próprio roteiro
       const noFilme2412 = falaLonga2412.elenco.map((f) => personagemElenco.elenco.find((x) => x.nome.toLowerCase() === f.nome.toLowerCase()))
       const quemFala2412 = noFilme2412.every((f, i) => f && f.tipo === falaLonga2412.elenco[i].tipo) ? (noFilme2412 as FichaDePersonagem[]) : falaLonga2412.elenco
-      const estilizado2412 = isStylizedLook(styleAnchor), ensaio2412 = ensaioDaFalaLonga2412(falaLonga2412, quemFala2412, styleAnchor.lookPhrase, estilizado2412)
+      const estilizado2412 = isStylizedLook(styleAnchor), planosDoFilme2612 = falaLonga2412.trechos.flatMap((t) => t.planos)
+      const cenario2612 = await lerCenario2612({ historia: planosDoFilme2612.map((p) => p.falas.map((l) => `${l.nome}: ${l.texto}`).join(' ')).join('\n'), planos: planosDoFilme2612.map((p) => p.cue) }) // KINEO-CENARIO-DO-FALADO-2612
+      const ensaio2412 = ensaioDaFalaLonga2412(falaLonga2412, quemFala2412, styleAnchor.lookPhrase, estilizado2412, cenario2612)
       if (body.dry_run === true) {
         const devolvido2412 = await releaseBirthClaim('dry_run_no_charge')
         return NextResponse.json({ dry_run: true, verdict: ensaio2412.veredito, generationId, duration, credits: cost, refunded: devolvido2412, fala_longa_2412: ensaio2412 })
@@ -4791,10 +4794,12 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       if (mentionsRealPerson(falasEscritas2412.join(' '))) return pararSemFalaAgora2412('fala_com_pessoa_real')
       if (!(await moderateContent({ surface: 'script', stage: 'input', userId: user.id, text: falasEscritas2412.join('\n'), meta: { route: 'generate-video-cinematic', check: 'fala_longa_30_2412', generation_id: generationId } }).catch(() => ({ ok: false }))).ok) return pararSemFalaAgora2412('fala_moderada')
       const semente2412 = deterministicSeed(billingReference)
+      // KINEO-CENARIO-DO-FALADO-2612 — a foto do lugar vazio nasce junto dos retratos; não veio = só a ficha escrita
+      const fotoDoLugar2612 = cenario2612?.lugar ? generateCinematicSceneStill({ scenePrompt: promptDoLugarVazio2612(cenario2612.lugar, styleAnchor.lookPhrase), styleSuffix: '', seed: (semente2412 + 7_919 * 197) % 2_147_483_647, pollWindowMs: 15_000, aspect: '9:16' }).catch(() => null) : Promise.resolve(null)
       const fotos2412 = await Promise.all(quemFala2412.map(async (f, i) => {
         const pronta = qualitySnapshot?.characterReferences?.find((r) => r.nome.toLowerCase() === f.nome.toLowerCase())?.url
         if (pronta) return pronta
-        const retrato2412 = promptDaFolha(f, styleAnchor)
+        const retrato2412 = promptDaFolha(f, styleAnchor) + rostoDaIdade2612(f) // KINEO-CENARIO-DO-FALADO-2612
         const folha2412 = (pedidoExtra2412: string, k: number) => generateCinematicSceneStill({ scenePrompt: retrato2412 + pedidoExtra2412, styleSuffix: '', seed: (semente2412 + 7_919 * (101 + i + 20 * k)) % 2_147_483_647, pollWindowMs: 15_000, aspect: '9:16' })
         const url = await folha2412('', 0).catch(() => null)
         if (!url) return null
@@ -4802,7 +4807,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
         return (await julgarAFolha({ ficha: f, url, filmeFotorreal: !estilizado2412, lookPhrase: styleAnchor.lookPhrase, forma }, { ler: (descricao, u) => lerAFolha(descricao, u, { forma }), gerar: (instrucao) => folha2412(instrucao, 1) }).catch(() => null))?.url ?? null
       }))
       if (fotos2412.some((u) => !u)) return pararSemFalaAgora2412('sem_referencia')
-      const pedidos2412 = pedidosDaFalaLonga2412({ plano: falaLonga2412, elenco: quemFala2412, fotos: fotos2412 as string[], look: styleAnchor.lookPhrase, estilizado: estilizado2412 })
+      const pedidos2412 = pedidosDaFalaLonga2412({ plano: falaLonga2412, elenco: quemFala2412, fotos: fotos2412 as string[], look: styleAnchor.lookPhrase, estilizado: estilizado2412, cenario: cenario2612, fotoDoLugar: await fotoDoLugar2612 })
       if ('motivo' in pedidos2412) return pararSemFalaAgora2412(pedidos2412.motivo)
       const envio2412 = await enviarFalaLonga2412(pedidos2412.pedidos, {
         enviar: (entrada) => submitGeminiTrialVideo(entrada, { apiKey: process.env.FAL_KEY ?? '', onPost: () => { ctxDespacho().totalPosts++ } }),
@@ -4811,7 +4816,7 @@ ${prompt}`, narracao: null, style: styleAnchor, semContradicao: estrelaFicha ? n
       })
       if ('motivo' in envio2412) return pararSemFalaAgora2412(envio2412.motivo, null, envio2412.ambiguo)
       if (qualitySnapshot) qualitySnapshot.characterReferences = quemFala2412.map((f, i) => ({ nome: f.nome, url: fotos2412[i] as string }))
-      void writeServerEvent({ name: 'fala_longa_30_2412', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: FALA_LONGA_30_2412_VERSAO, falantes: quemFala2412.length, palavras: falaLonga2412.trechos.map((t) => t.palavras), custo_previsto_usd: custoDaFalaLonga2412(quemFala2412.length).gemini_dois_trechos.total_usd } }).catch(() => false)
+      void writeServerEvent({ name: 'fala_longa_30_2412', userId: user.id, path: '/api/generate-video-cinematic', sessionId: generationId, metadata: { generation_id: generationId, versao: FALA_LONGA_30_2412_VERSAO, falantes: quemFala2412.length, palavras: falaLonga2412.trechos.map((t) => t.palavras), cenario: cenario2612 ? { lugar: cenario2612.lugar !== null, foto: (await fotoDoLugar2612) !== null, objetos: cenario2612.objetos.length } : null, custo_previsto_usd: custoDaFalaLonga2412(quemFala2412.length + (cenario2612?.lugar ? 1 : 0)).gemini_dois_trechos.total_usd } }).catch(() => false)
       return publishCinematicResponse({
         mode: 'cinematic_ai', freeTrial: false, generationId, prompt, duration, requested_duration: requestedDuration, aspect: aspectRequested,
         scenes: falaLonga2412.trechos.map((t) => t.planos.map((p) => p.cue).join('. ')), scene_captions: falaLonga2412.trechos.map(() => ''), voiceover_script: falasEscritas2412.join(' '),
