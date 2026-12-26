@@ -1,0 +1,4 @@
+execucao 51945582258
+== test-temporada-compra-banco-2612.mjs
+VERDE
+ok: banco da compra da temporada, 30 conferências, 63/63 contraprovas
