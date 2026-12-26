@@ -10,7 +10,7 @@ import { semEstiloNegado } from './sceneStyle'
 export type ModoFormatoInteiro2612 = 'off' | 'public'
 /** 'off' = o estilo de antes, byte a byte. */
 export const FORMATO_INTEIRO_2612: ModoFormatoInteiro2612 = 'public'
-export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v5'
+export const FORMATO_INTEIRO_2612_VERSAO = 'formato_inteiro_2612_v6'
 const TETO_2612 = 4_000
 
 const FILME = String.raw`(?:films?|movies?|shorts?|series|drama|story|stories|episodes?|cartoons?|tiktok|youtube)`
@@ -61,33 +61,8 @@ const ORDEM = /^[\s\-*•"“”'()\d.]*(?:please\s+|por\s+favor,?\s+|bitte\s+|p
 /** O formato abrindo a frase: só palavra de medida, de artigo indefinido ou de jeito antes, e nada de verbo depois. */
 const JEITO = String.raw`an?|una?|uma?|ein(?:e[nrs]?)?|une?|short|quick|funny|scary|cute|epic|emotional|cinematic|vertical|horizontal|educational|original|new|kids?|children'?s|high-quality|viral|fun|corto|curto|breve|divertid[oa]|cómic[oa]|pequeñ[oa]|pequen[oa]|krótk\p{L}*|zabawn\p{L}*|śmieszn\p{L}*|trump\p{L}*|kurze[rsn]?|lustige[rsn]?|court|petit|\d+(?:[-–]\d+)?[-\s]*(?:s|sec|seconds?|segundos|sekund\p{L}*|min|minutes?|minutos)?|9:16|16:9|youtube|tiktok|instagram|reels?`
 const ABRE = new RegExp(String.raw`^[\s\-*•"“”'()#]*(?:(?:${JEITO})[\s,]+)*$`, 'iu')
-const PRODUCAO = String.raw`it|this|me|my|em|in|as|into|to|de|the|la|el|o|videos?|vídeos?|wideo|clips?|shorts?|films?|filmes?|película|movies?|stor(?:y|ies)|historia|história|storia|histoire|histori\p{L}{1,2}|geschichte|series?|séries?|episodes?|animated|animation|authentic|fully|full|complete|professional|high|quality|hd|4k|2d|3-?d|style|beautiful|colou?rful|cheerful|bright|soft|smooth|polished|dramatic|engaging|exciting|warm|magical|adorable|premium|modern|simple|profesional(?:es)?|profissional|profesjonal\p{L}*|professionell\p{L}*|professionnel\p{L}*|professionale|spannend\p{L}*|auténtic[oa]|autêntic[oa]|engraçad[oa]s?|emocionante|bonit[oa]|lind[oa]|infantil|colorid[oa]|completo|pełn\p{L}*|kolorow\p{L}*|ładn\p{L}*|sekundži\p{L}*|trukmės|gražų|linksm\p{L}*|bunte[nrs]?|schöne[nrs]?|einem|petite|drôle|bel|bell[oa]|is|kahani|k[aeio]|se|minute`
+const PRODUCAO = String.raw`tales?|cuento|conto|conte|racconto|bajk\p{L}|märchen|it|this|me|my|em|in|as|into|to|de|the|la|el|o|videos?|vídeos?|wideo|clips?|shorts?|films?|filmes?|película|movies?|stor(?:y|ies)|historia|história|storia|histoire|histori\p{L}{1,2}|geschichte|series?|séries?|episodes?|animated|animation|authentic|fully|full|complete|professional|high|quality|hd|4k|2d|3-?d|style|beautiful|colou?rful|cheerful|bright|soft|smooth|polished|dramatic|engaging|exciting|warm|magical|adorable|premium|modern|simple|profesional(?:es)?|profissional|profesjonal\p{L}*|professionell\p{L}*|professionnel\p{L}*|professionale|spannend\p{L}*|auténtic[oa]|autêntic[oa]|engraçad[oa]s?|emocionante|bonit[oa]|lind[oa]|infantil|colorid[oa]|completo|pełn\p{L}*|kolorow\p{L}*|ładn\p{L}*|sekundži\p{L}*|trukmės|gražų|linksm\p{L}*|bunte[nrs]?|schöne[nrs]?|einem|petite|drôle|bel|bell[oa]|is|kahani|k[aeio]|se|minute`
 const MEIO = new RegExp(String.raw`^[\s,"“”'()–—-]*(?:(?:${JEITO}|${PRODUCAO})(?![\p{L}\p{N}])[\s,"“”'()–—-]*)*$`, 'iu')
-const SEGUE = /^\s*(?:$|[.,;:!?()\n"”–—-]|(?:story|stories|series|films?|movies?|shorts?|videos?|episodes?|animation|game|about|of|for|in|with|near|by|set|featuring|where|starring|style|vertical|horizontal|sobre|acerca|de|do|da|para|con|com|en|em|donde|onde|estilo|über|von|für|mit|im|in|o|dla|z|w|apie|vaikams|su|pour|avec|sur|di|per|3d|9:16)(?!\p{L}))/iu
-
-/** O verbo do FILME conta uma cena ("um filme animado sobre baleias é projetado na parede"); o verbo da menina ("sobre uma menina que está perdida") descreve a história pedida. */
-const ESTADO = String.raw`is|are|was|were|has|had|gets|got|é|são|foi|era|está|estava|es|son|fue|estaba|è|sono|viene|est|sont|était|ist|sind|war|wird|wurde|jest|są|był\p{L}*|został\p{L}*|yra|buvo`
-const CORRE = String.raw`passa|pasa|roda|corre|começa|comienza|empieza|termina|acaba|aparece|starts|ends|begins|runs|flickers|beginnt|endet|läuft|zaczyna|kończy|leci|commence|finit|inizia|finisce`
-const DO_FILME = new RegExp(String.raw`(?<!\p{L})(?:${ESTADO}|${CORRE}|${ASSISTE}|(?:on|in|at|en|na|no|em|w|im|auf|sur|à|al|alla)\s+(?:\p{L}+\s+){0,2}(?:${APARELHO}))(?!\p{L})`, 'iu')
-const VERBO = new RegExp(String.raw`(?<!\p{L})(?:${ESTADO}|${ASSISTE})(?!\p{L})`, 'giu')
-const RELATIVO = /(?<!\p{L})(?:que|quem|quien|who|that|which|whose|where|when|while|onde|donde|cuando|quando|enquanto|mientras|qui|dont|où|che|dove|któr\p{L}*|gdzie|kuri\p{L}*)(?!\p{L})|,\s*(?:der|die|das|dem|den|wo)(?!\p{L})/iu
-function oFilmeAcontece(depois: string): boolean {
-  const r = RELATIVO.exec(depois)
-  if (DO_FILME.test(r ? depois.slice(0, r.index) : depois)) return true
-  if (!r) return false
-  const resto = depois.slice(r.index + r[0].length)
-  let fimDoUltimo = -1
-  for (const m of resto.matchAll(VERBO)) {
-    const ini = m.index ?? 0, antes = resto.slice(0, ini), depoisDele = resto.slice(ini + m[0].length)
-    const daMenina = (antes.match(/\p{L}+/gu) ?? []).length <= 2 // "que não está…"
-      || (fimDoUltimo >= 0 && !resto.slice(fimDoUltimo, ini).trim()) // "está assistindo"
-      || /(?<!\p{L})(?:e|y|and|i|und|et|ir|mas|but|pero|ma)\s+(?:\p{L}+\s+)?$/iu.test(antes) // "… e é salva"
-      || /^\s*(?:[,;]|$)/.test(depoisDele) // "die im Wald verloren sind"
-    if (!daMenina) return true
-    fimDoUltimo = ini + m[0].length
-  }
-  return false
-}
 
 /** O formato foi pedido, ou é só o que aparece na cena? */
 function pedido2612(antes: string, casou: string, depois: string): boolean {
@@ -95,7 +70,8 @@ function pedido2612(antes: string, casou: string, depois: string): boolean {
   if (ESTILO_COLADO.test(antes) || /stil$/iu.test(casou)) return true
   const o = ROTULO.exec(antes) ?? ORDEM.exec(antes)
   if (o) return MEIO.test(antes.slice(o.index + o[0].length))
-  return ABRE.test(antes) && SEGUE.test(depois) && !oFilmeAcontece(depois)
+  // sem ordem e sem rótulo, só a frase que é SÓ o formato ("Vídeo animado vertical."). Com assunto ou verbo depois não dá para saber se é pedido ou cena: fica como hoje
+  return ABRE.test(antes) && MEIO.test(depois.replace(/[:;]\s*$/, ''))
 }
 function realismoForte(t: string): boolean {
   for (const m of t.matchAll(REALISMO_FORTE)) if (!EVITA.test(m[0]) && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)) return true
