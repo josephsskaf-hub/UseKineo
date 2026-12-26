@@ -1,0 +1,566 @@
+execucao 51996981308 · tipos success · montagem success
+
+## RESUMO
+total 1085 · verdes 704 · novos 7 · vermelhos nos dois 374 · sararam 0 · sem resultado 0 · instaveis 1
+
+## NOVOS
+test-cartao-recusado-0812.mts
+test-razao-assinante-2026-09-17.mjs
+test-india-b-0912.mjs
+test-troca-anual-2026-10-07.mjs
+test-stripe-atraso-2-meses-2026-09-28.mjs
+test-admin-painel-2312.mjs
+test-pausa-por-cartao-1111.mjs
+
+## NOS_DOIS
+test-ads-pos-entrega-1510.mjs
+test-ads-bola-2110.mjs
+test-ads-cena-retomada-2110.mjs
+test-ads-fiel-1510.mjs
+test-ads-v2-servidor-2026-09-28.mjs
+test-agencias-destino-2711.mjs
+test-apresentador-v2-libera-1910.mjs
+test-b2b-bulk-page.mjs
+test-citacoes-c5-shorts-0612.mjs
+test-citacoes-formatos-2411.mjs
+test-compra-avulsa-ui-2410.mjs
+test-duracao-rewards-2026-10-06.mjs
+test-frente-0411.mjs
+test-gratis-refaz-imagem-0311.mjs
+test-home-3d-retomada-1911.mjs
+test-legenda-e-retomada-1012.mjs
+test-leva-confiabilidade-2026-08-28.mjs
+test-llms-engine-availability.mjs
+test-modal-credito-continuacao-0612.mjs
+test-omni-fora-da-oferta-1210.mjs
+test-pacote2-precos-2026-10-05.mjs
+test-paginas-motor-1610.mjs
+test-primeira-tela-home-0912.mjs
+test-roteiro-no-tamanho-0111.mjs
+test-spaces-visitante-2026-10-08.mjs
+test-studio-na-moldura-1011.mjs
+test-sujeito-fala-seguinte-1711.mjs
+test-tela-nova-1011.mjs
+test-trial-watermark.mjs
+test-ux-complete.mjs
+test-versao-60s-1310.mjs
+test-video-ready-studio-ads-2026-09-27.mjs
+test-watch-home-1311.mjs
+test-recarga-pagante-0111.mts
+test-botao-35s-0411.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-galeria-home-2710.mjs
+test-em-alta-2610.mjs
+test-ads-ator-2026-10-09.mjs
+test-ads-amostra-data-2410.mjs
+test-ads-cena-respaldo-2110.mjs
+test-ads-formatos-1410.mjs
+test-ads-parede-2026-10-06.mjs
+test-ads-ux-marca-2026-10-10.mjs
+test-apresentador-v2-ajuste-3-1710.mjs
+test-b2b-auth-context.mjs
+test-cartao-recusado-1510.mjs
+test-citacoes-c4-0612.mjs
+test-clip-efeitos-2026-10-05.mjs
+test-clips-visitante-2026-10-06.mjs
+test-demo-sob-medida-1510.mjs
+test-duracao-colada-saldo-0411.mjs
+test-examples-gallery.mjs
+test-fim-nao-volta-0611.mjs
+test-gratis-refaz-cena-0311.mjs
+test-home-3-cards-1910.mjs
+test-llm-fallback-2026-09-28.mjs
+test-motor-15s-1510.mjs
+test-next-shorts-placement-2026-09-01.mjs
+test-paginas-lote1-1210.mjs
+test-paywall-filme-primeiro-1510.mjs
+test-planos-botao-no-topo-0712.mjs
+test-projeto-1-google-2026-09-17.mjs
+test-quadro-real-2026-09-02.mjs
+test-reserva-com-imagem-2011.mjs
+test-saida-barata-2026-09-06.mjs
+test-selo-editorial-residuos-0312.mjs
+test-serie-memoria-2026-09-04.mjs
+test-sujeito-cadeia-2411.mjs
+test-topo-3-piores-0712.mjs
+test-verified-checkout-purchase.mjs
+test-video-ready-nudge.mjs
+test-e4-saida-b-cota-seedance-2026-09-29.mjs
+test-filme-rapido-1710.mjs
+test-ano-inventado-0211.mts
+test-decisoes-preco-3110.mjs
+test-ads-fiel-2-1510.mjs
+test-ads-amostra-anuncio-2410.mjs
+test-ads-estilos-2026-10-09.mjs
+test-ads-palco-voltar-1410.mjs
+test-ads-simples-acabamento-2026-09-29.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-clips-proporcao-servidor-1811.mjs
+test-credit-minutes-ui.mjs
+test-dunning-grace.mjs
+test-juiz-still-2026-10-06.mjs
+test-kineo1-fora-vitrine-2026-09-29.mjs
+test-last-setup-memory.mjs
+test-money-truth-contract.mjs
+test-next-shorts-affordance-2026-08-31.mjs
+test-paginas-ia-claras-2110.mjs
+test-pessoa-falando-tela-1211.mjs
+test-porta-episodio2-2026-09-04.mjs
+test-precos-dois-produtos-2026-10-05.mjs
+test-ready-notice-studio-review.mjs
+test-recusa-com-nome-2026-08-31.mjs
+test-regua-35-60-90-1410.mjs
+test-s25-nota95-2026-10-06.mjs
+test-selo-citacoes-0212.mjs
+test-showcase-2026-10-02.mjs
+test-sonda-motores-2311.mjs
+test-tomada-do-motor-2511.mjs
+test-tres-jogadas-servidor-2026-09-23.mjs
+test-video-ready-footer.mjs
+test-vs-rivais-0311.mjs
+test-home-limpa-1410.mjs
+test-h3max-motor-2026-10-13.mjs
+test-gpt-handoff-verdade.mjs
+test-ads-refacao-ator-1410.mjs
+test-avulso-unico-3110.mjs
+test-ads-amostra-2026-10-09.mjs
+test-ads-cena-ajuste-2110.mjs
+test-ads-escolha-publico-2410.mjs
+test-ads-fluxo-1310.mjs
+test-ads-packshot-1410.mjs
+test-ads-simples-2810.mjs
+test-afiliados-atribuicao-2026-10-03.mjs
+test-apresentador-v2-1710.mjs
+test-black-friday-page-2810.mjs
+test-duas-portas-1310.mjs
+test-emails-regiao-1310.mjs
+test-events-identity-stamp.mjs
+test-fluxo2-0411.mjs
+test-gpt-handoff.mjs
+test-language-navigation.mjs
+test-paypal-canonical-catalog.mjs
+test-personagens-falam-tela-2511.mjs
+test-regiao-paga-1011.mjs
+test-retentar-cena-1410.mjs
+test-s25-foto-clipes-1610.mjs
+test-shopify-app-1310.mjs
+test-sucesso-tempo-ads-2026-09-27.mjs
+test-trending-1310.mjs
+test-veo-modo-ia-2026-09-29.mjs
+test-video-ready-cron-ads-2026-09-27.mjs
+test-works-with-claude-2026-09-30.mjs
+test-home-mosaico-2910.mjs
+test-contador-voz-2026-09-28.mjs
+test-bebe-que-fala-2010.mjs
+test-h3-turbo-0511.mjs
+test-first-film-free-offer.mjs
+test-clip-recreate-juntos-1511.mjs
+test-ads-3-variacoes-2026-09-30.mjs
+test-ads-cena-95-runtime-2110.mjs
+test-ads-escolha-2310.mjs
+test-ads-fiel-liga-1510.mjs
+test-ads-servidor-2026-09-25.mjs
+test-amostra-anuncio-k4-2910.mjs
+test-app-blue-layout.mjs
+test-bing-seo-1510.mjs
+test-business-depois-da-amostra.mjs
+test-cartoon-tracao.mjs
+test-chegada-texto-shorts-1012.mjs
+test-citacoes-filme-2411.mjs
+test-home-lupa-1012.mjs
+test-kineo-partners-2026-10-03.mjs
+test-leitor-seguro-1411.mjs
+test-mcp-studio-ajuste-2010.mjs
+test-mrr-1-3-2026-09-16.mjs
+test-paginas-citaveis-1011.mjs
+test-parede-episodio-0712.mjs
+test-preco-v8-A-2026-09-28.mjs
+test-public-video-remix.mjs
+test-recreate-fila-revisao-1411.mjs
+test-recreate-trava-1011.mjs
+test-regiao-filme-199-1011.mjs
+test-resume-1dolar-fiel-2026-09-09.mjs
+test-s25-clipes-2026-10-06.mjs
+test-studio-cls-painel-1310.mjs
+test-sucesso-studio-ads-2026-09-27.mjs
+test-ugc-ajustes-2010.mjs
+test-veo-marcado-2026-09-29.mjs
+test-welcome20-onde-anuncia.mjs
+test-estrela-sobretaxa-assinada-2026-10-01.mjs
+test-data-cache-no-store.mjs
+test-home-cards-claros-2010.mjs
+test-black-friday-2026.mts
+test-despacho-vazio-2026-09-04.mjs
+test-fala-15s-gratis-0212.mjs
+test-ads-consertos-1410.mjs
+test-admin-jornada-1510.mjs
+test-achados-trem2-0712.mjs
+test-ads-cena-2110.mjs
+test-ads-cena-texto-2310.mjs
+test-ads-fiel-4-1510.mjs
+test-ads-link-tela-1510.mjs
+test-ads-produto-na-mao-1610.mjs
+test-ads-v2-virada-2026-09-29.mjs
+test-affiliate-payment-chain.mjs
+test-anual-recarga-mensal-2026-09-24.mjs
+test-archive-studio-review.mjs
+test-clipe-gratis-regiao-2026-10-05.mjs
+test-close-real-ajuste-1910.mjs
+test-filme-gratis-por-pais-2026-09-29.mjs
+test-home-clips-first-2026-10-05.mjs
+test-k4-teto-filme-longo-1711.mjs
+test-kit-bf-contract-2810.mjs
+test-legenda-grafia-do-roteiro-2026-09-28.mjs
+test-library-aba-b-0612.mjs
+test-limit-purchase-fit.mjs
+test-locale-readiness.mjs
+test-marca-kineo-2026-10-06.mjs
+test-moderacao-1410.mjs
+test-paginas-que-vendem-1210.mjs
+test-pais-na-visita-0312.mjs
+test-regua-unica-e-entrega-medida-2026-09-14.mjs
+test-saida-regiao-2026-10-07.mjs
+test-sem-legenda-2026-10-06.mjs
+test-site-novo-episodio-0712.mjs
+test-stranded-ready-footer.mjs
+test-trial-balance-bridge.mjs
+test-watch-precos-1311.mjs
+test-ads-qualidade-2110.mjs
+test-geo-rodada3-2026-10-08.mjs
+test-cena-recovery-3010.mjs
+test-ficha-sem-nome-2511.mjs
+test-acao-ate-o-fim-3011.mjs
+test-hidratacao-style-1911.mjs
+test-gancho-1q-2026-10-03.mjs
+test-ads-cena-95-pacing-2110.mjs
+test-ads-fiel-6-1610.mjs
+test-ads-modo-simples-2026-09-29.mjs
+test-ads-produto-na-mao-ajuste-1610.mjs
+test-ads-video-do-cliente-2026-09-29.mjs
+test-afiliado-destino-1610.mjs
+test-anuncio-consertos-1210.mjs
+test-avatar-estorno-2010.mjs
+test-bf-so-starter-2311.mjs
+test-citacoes-client-boundary-2411.mjs
+test-close-real-v3-1910.mjs
+test-compra-sem-seedance-1111.mjs
+test-copy-filme-gratis-15s-2026-09-29.mjs
+test-creditos-restantes-e-resgate-2026-09-28.mjs
+test-dominios-descartaveis-2026-09-27.mjs
+test-efeitos-novos-1310.mjs
+test-kids-sem-oferta-0411.mjs
+test-kit-bf-venda-2010.mjs
+test-legenda-negacao-0911.mjs
+test-motores-limpos-0212.mjs
+test-paginas-ugc-2010.mjs
+test-pais-sem-gratis-1310.mjs
+test-plugin-motor-honesto-0312.mjs
+test-refazer-cena-2710.mjs
+test-rodape-saldo-desconhecido-2026-09-05.mjs
+test-rotulo-porta-15s-0212.mjs
+test-seedance-hero-plans-2026-09-28.mjs
+test-trial-cta-starter-primeiro-2026-09-27.mjs
+test-troca-business-2026-10-10.mjs
+test-voz-nativa-hollywood-0211.mjs
+test-anual-2mes-2026-10-08.mjs
+test-banco-prova-2710.mjs
+test-clipes-2026-09-29.mjs
+test-gemini-ref-natural-3011.mjs
+test-ads-marcas-1510.mjs
+test-atores-ia-1310.mjs
+test-indice-video-ia-2026-10-06.mjs
+test-ads-cena-95-2110.mjs
+test-ads-cena-voz-2110.mjs
+test-ads-fiel-5-1510.mjs
+test-ads-lote-1310.mjs
+test-ads-roteiros-1310.mjs
+test-afiliado-por-post-1610.mjs
+test-avatar-fora-2026-09-28.mjs
+test-b2b-margin-calculator.mjs
+test-business-84-2026-10-09.mjs
+test-cards-giro-2410.mjs
+test-citacoes-compradores-2111.mjs
+test-citation-engine-metadata.mjs
+test-clipe360-amostra-1410.mjs
+test-coerencia-kineo1-2026-09-16.mjs
+test-home-welcome-goal-router.mjs
+test-images-tela-0511.mjs
+test-juiz-grade-1610.mjs
+test-kids-venda-2010.mjs
+test-mcp-pagina-2026-09-30.mjs
+test-meta95-personagem-2010.mjs
+test-motores-pausados-2026-09-15.mjs
+test-paid-seedance-bridge-2026-09-28.mjs
+test-passe-b-90-creditos-2026-09-28.mjs
+test-placar-trial-1-dolar-2026-09-08.mjs
+test-pricing-enxuta-1711.cjs
+test-primeiro-filme-video-2026-09-17.mjs
+test-refazer-gratis-2810.mjs
+test-remix-paginas-3110.mjs
+test-rodape-segmentos-2026-09-27.mjs
+test-runway-alternative-1011.mjs
+test-seedance-sai-1111.mjs
+test-sem-porteiro-2026-09-02.mjs
+test-trafego-index-2310.mjs
+test-velocidade-3011.mjs
+test-vitrine-filmes-2610.mjs
+test-fal-saldo-alerta-2026-09-28.mjs
+test-estilo-filme-ui-2511.mjs
+test-checkout-clareza-1610.mjs
+test-clipes-tres-2026-10-06.mjs
+test-entrada-seedance15-2026-09-29.mjs
+test-clique-perdido.mjs
+test-ads-mao-juiz-1610.mjs
+test-compra-sem-login-2026-10-06.mjs
+test-equipe-business-2026-10-10.mjs
+test-abandono-rapido-1610.mjs
+test-ads-cena-1310.mjs
+test-ads-cena-segue-2110.mjs
+test-ads-fiel-3-1510.mjs
+test-ads-fundacao-2026-09-25.mjs
+test-ads-v2-tela-2026-09-28.mjs
+test-answer-engine-hook-workbench.mjs
+test-autopilot-lite-2026-09-16.mjs
+test-bf-campaign-2810.mjs
+test-brasil-volta-2026-10-03.mjs
+test-caixa-presente-0511.mjs
+test-cartoes-antes-da-conta-1411.mjs
+test-citacoes-paginas-2311.mjs
+test-clip-na-moldura-1011.mjs
+test-close-real-1910.mjs
+test-convite-na-hora-certa-2026-08-31.mjs
+test-diretrizes-coladas-2026-09-04.mjs
+test-five-improvements.mjs
+test-home-resume-studio.mjs
+test-idiomas-2410.mjs
+test-k4-faixa-teto-0511.mjs
+test-kit-bf-1910.mjs
+test-llms-paginas-citadas.mjs
+test-motores-geo-2026-10-06.mjs
+test-muro-primeiro-filme-0311.mjs
+test-parser-voice-1510.mjs
+test-reconexao-mesmo-filme-2026-10-13.mjs
+test-rotulo-conector-h3-1411.mjs
+test-sistema-de-compra-2026-09-08.mjs
+test-trilha-15s-1610.mjs
+test-ux-mobile-navigation.mjs
+test-watch-media-1311.cjs
+test-sem-inicio-automatico-0211.mts
+test-afiliados-40-2026-10-06.mjs
+test-cena-classica-retentativa-2026-09-28.mjs
+test-dryrun-classico-2026-09-12.mjs
+test-geo-rodada2-2026-10-08.mjs
+test-espiral-recusa-2026-09-01.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-ads-lista-1510.mjs
+test-ads-reteste-1510.mjs
+test-desenho-ficha-rota-0312.mjs
+test-ads-1foto-link-2026-10-10.mjs
+test-ads-cena-95-plan-failed-2110.mjs
+test-ads-fiel-7-1610.mjs
+test-ads-moldura-1311.cjs
+test-billing-drift.mjs
+test-cartoon-tela-0411.mjs
+test-chatgpt-paste-page.mjs
+test-checkout-reminder-two-connections-3011.mjs
+test-citacoes-ferramentas-tarde-2411.mjs
+test-clipes-nos-2-lugares-0411.mjs
+test-filme-recibo-motor-1811.mjs
+test-guardiao-2026-08-28.mjs
+test-laco-viral-2026-09-17.mjs
+test-mcp-studio-2010.mjs
+test-meta95-refazer-1910.mjs
+test-motores-saem-0511.mjs
+test-oferta-3h-0411.mjs
+test-paginas-citadas-ponte-2026-09-23.mjs
+test-painel-banidos-0712.mjs
+test-parceiro-eyebible-2-1410.mjs
+test-plan-fit.mjs
+test-pontas-15s-idioma-2026-09-29.mjs
+test-pricing-monthly-campaign.mjs
+test-render-morto.mjs
+test-restauracao-2026-09-09.mjs
+test-romance-adulto-1310.mjs
+test-s25-abre-2026-10-06.mjs
+test-veo-desligado-1711.mjs
+test-vitrine-paginas-1011.mjs
+test-ads-nota9-2110.mjs
+test-cinematic-timeline-2026-09-11.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-apresentador-v2-libera-1910.mjs
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+test-roteiro-no-tamanho-0111.mjs
+   FAIL generate-video-fast/route.ts idêntica à origin/main
+test-ads-fiel-2-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-regiao-paga-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+   Error: VARREDURA-# sem alvo único:         {PRECOS_DOIS_PRODUTOS_PUBLIC ? <details className="pricing-compare mx-auto mt-# m
+test-regiao-filme-199-1011.mjs
+   FAIL lib/credits/engineCost.ts idêntico à main
+test-ads-fiel-4-1510.mjs
+   Error: desfaz KINEO-VOZ-NATIVA-#: resultado diverge da base em lib/textLanguage.ts
+test-troca-business-2026-10-10.mjs
+   Error: profile read failed: credit rule unknown
+test-anual-2mes-2026-10-08.mjs
+   ✗ cenário precoVigente: razão/perfil do pro vigente: {"saldo":#}
+   ✗ cenário troca: resultado: {"annualUsd":#,"annualMinor":#,"chargedNowMinor":#,"creditsAfter":null,"creditsGranted":false,"refundUntil":"#-#-#T#:#:#Z","firstRefillAt":"#-#-#T#:#:#Z"} · razão: [] · razão sem offer/source/
+   ✗ cenário trocaBordas: clique duplo gravou mais de um razão · clique duplo: saldo #
+   ✗ cenário propria: superfície fora da lista no razão: undefined
+test-placar-trial-1-dolar-2026-09-08.mjs
+   ✗ o evento carrega valor, moeda e créditos concedidos
+   ✗ o plano anterior é lido do perfil (select com plan)
+test-plan-fit.mjs
+   FAIL saved-session metadata rebuilds the verified engine
+   FAIL cancel return rebuilds the verified engine label
+   FAIL Plan Fit precedes the referral reward
+   FAIL public calculator exposes the three supported durations
+   FAIL public calculator exposes fast
+   FAIL public calculator exposes cinematic_kling
+   FAIL public calculator exposes cinematic_veo
+   FAIL public calculator keeps cinematic_s# behind the S#_PUBLIC switch (internal only)
+   FAIL public calculator renders Kineo # fallback
+   FAIL public handoff defaults to the lowest-cost engine
+   FAIL valid public handoff round-trips engine duration and cadence
+
+## AUSENTES
+nenhum
+
+## test-cartao-recusado-0812.mts
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+[billing/renewal-pay] invoice unavailable, sending to the portal route: No such invoice
+[starter-rescue] switched without a paid invoice — check by hand: sub_X in_NEW1 open
+
+## test-razao-assinante-2026-09-17.mjs
+1) o webhook grava no payment_success quanto o pagamento concedeu
+2) o painel não adivinha mais o grant de compra antiga
+3) o painel mostra a nota em cinza, não em vermelho
+
+═══ 14 passaram, 1 falharam ═══
+
+  ✗ o evento payment_success carrega credits_granted
+
+## test-india-b-0912.mjs
+original: VERDE
+  ✗ mutante "renovação soma em vez de zerar" não achou o trecho em lib/payments/grant.ts
+  ✗ mutante sobreviveu: renovação soma em vez de zerar
+mutantes mortos: 22/23
+
+## test-troca-anual-2026-10-07.mjs
+:"sub_TROCA01","user":"3f6c2a1e-9b4d-4c7a-8e21-5a0b7c9d1e2f","tier":"starter","month":1,"credits":60,"due_at":"2026-11-08T13:00:00.000Z","why":"credit_rule_unknown"}]}
+  ✗ cenário duasVezes: 1º SEND não concedeu a cota: 2 · 2º SEND: 200 {"ok":true,"mode":"SEND","already_switched":true,"source":"stripe","completed_record":true,"nothing_charged_now":true,"ledger_written":false,"profile_updated":false,"credits_granted":false,"credits_before":null,"credits_after":null,"credits_carried":null,"warnings":["saldo não lido (regra do crédito desconhecida); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez."]} · 2º SEND chamou a Stripe: subscriptions.retrieve, invoices.retrieve
+  ✗ cenário razaoNaoGravou: 2º SEND não completou: 200 {"ok":true,"mode":"SEND","already_switched":true,"source":"stripe","completed_record":true,"nothing_charged_now":true,"ledger_written":false,"profile_updated":false,"credits_granted":false,"credits_before":null,"credits_after":null,"credits_carried":null,"warnings":["saldo não lido (regra do crédito desconhecida); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez."]} · 2º SEND não concedeu a cota uma vez: 2 · razão completado errado: [] · 3º SEND concedeu de novo: 30
+  ✗ cenário bancoCaiDepois: perfil caído: a resposta não avisou (200 {"perfil":false,"razao":false,"concedido":false}) · a cota não ficou pendente no razão: [] · 2º SEND não terminou a cota pendente: 200 {"ok":true,"mode":"SEND","already_switched":true,"source":"stripe","completed_record":true,"nothing_charged_now":true,"ledger_written":false,"profile_updated":false,"credits_granted":false,"credits_before":null,"credits_after":null,"credits_carried":null,"warnings":["saldo não lido (regra do crédito desconhecida); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez."]} · perfil depois de terminar: {"id":"3f6c2a1e-9b4d-4c7a-8e21-5a0b7c9d1e2f","email":"cliente.anual@example.com","plan":"creator","is_pro":true,"has_paid":true,"video_credits":2,"stripe_customer_id":"cus_TROCA01","stripe_subscription_id":"sub_TROCA01","paypal_subscription_id":null,"cinematic_tokens":0,"affiliate_id":null,"trial_status":null}
+  ✗ cenário marcaCaiDepois: marca caída: 200 {"concedido":false,"avisos":["saldo não lido (regra do crédito desconhecida); a Stripe JÁ trocou. Rode o SEND de novo: ele só completa o registro, sem cobrar outra vez."]} · a cota não foi concedida: 2 · a marca deveria ter ficado pendente (falha injetada) · 2º SEND com saldo intacto: 200 2
+  ✗ cenário simultaneos: dois cliques: 0 razões · dois cliques: saldo 2, esperava a cota uma vez (60)
+  ✗ cenário webhookERecarga: a troca não concedeu a cota do mês: 2 · recarga do mês 1: [] · saldo depois da recarga do mês 1: 41, esperava 60 · o cron não soltou os meses 1..11 uma vez cada dentro do ano pago: 1
+  ✗ mutante "R5 retomada concede em dobro (sem compare-and-set)": aplicado e carregado (prova por âncora única)
+
+## test-stripe-atraso-2-meses-2026-09-28.mjs
+  ok   M1 grantsAccess volta ao literal active/trialing → vermelho (C1.2 grantsAccess = stripeSubscriptionKeepsAccess(existingCustomerSubscription.status))
+  ok   M2 subscription_ended gravado ANTES do update → vermelho (C2.2 subscription_ended é gravado DEPOIS do update e do throw de erro)
+  ok   M3 subscription_ended fora de SERVER_ONLY_EVENTS → vermelho (E.1 subscription_ended é só-servidor)
+  ok   M4 metadata do fim de assinatura ganha e-mail → vermelho (C2.6 metadata sem e-mail)
+  ok   M5 chave inserida ANTES do update (perderia a renovação se o update falhar) → vermelho (C3.7 a chave é INSERIDA depois do update bem-sucedido (depois do throw de falha))
+  ok   M6 chave consultada DEPOIS do update → vermelho (C3.6 a chave é CONSULTADA antes do update de saldo)
+  ok   M7 condição da renovação volta a active/trialing → vermelho (C3.1 a renovação usa !stripeSubscriptionKeepsAccess(subscription.status))
+  ok   M8 falha na inserção da chave derruba o webhook depois de creditar → vermelho (C3.7 a chave é INSERIDA depois do update bem-sucedido (depois do throw de falha))
+  ok   M10 ramo ignorado perde o evento renewal_ignored_non_access → vermelho (C3.3 o ramo ignorado grava renewal_ignored_non_access {invoice_ref, subscription_ref, status})
+  ok   M11 fatura já concedida segue para o update (break removido) → vermelho (C3.7 a chave é INSERIDA depois do update bem-sucedido (depois do throw de falha))
+  ok   M12 renewal_ignored_non_access fora de SERVER_ONLY_EVENTS → vermelho (E.2 renewal_ignored_non_access é só-servidor)
+
+16/19 verificações verdes
+
+  FAIL C3 · past_due renova, chave por fatura antes/depois, fórmula intacta
+       ↳ C3.7 a chave é INSERIDA depois do update bem-sucedido (depois do throw de falha)
+       ↳ C3.11 a fórmula da renovação é a mesma de origin/main (linhas fixas)
+  FAIL C3 · toda linha de fórmula de 10c59ed9 (12) segue idêntica
+       ↳ mudou: .select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits')
+       ↳ mudou: const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)
+       ↳ mudou: console.log(`[stripe webhook] renewal: ${renewalTier} (${renewalCredits} + ${renovacao.carried} carried = ${renovacao.balance}, cin=${renewalCinematicTokens}) → user ${renewalUserId}`)
+       ↳ mudou: credits_granted: renewalCredits,
+  FAIL M9 fórmula muda (a cota vira saldo, some o carry) → NÃO APLICOU
+
+3 FALHA(S)
+
+## test-admin-painel-2312.mjs
+  },
+  expected: {
+    mensal: 42,
+    assinantes: 4,
+    recusados: 1,
+    mensalRecusado: 19,
+    saindo: [
+      {
+        quem: 'c-00017',
+        plano: 'starter',
+        mensal: 9,
+        fim: '2027-01-02T15:00:00.000Z',
+        motivo: 'qualidade',
+        texto: 'Ficou curto.'
+      }
+    ],
+    mensalSaindo: 9,
+    ultimaVenda: '2026-12-27T15:00:00.000Z',
+    vendas7: 1
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
+
+## test-pausa-por-cartao-1111.mjs
+ok  A1 só `paused` espera; o resto segue a regra de sempre
+  ok  A2 o porquê da pausa vem do status_details da Stripe
+  ok  A3 a migração das novas nasce 'off'
+  ok  A4 migra só com 'on' e só quem ainda não é flexível
+  ok  A5 a chave do painel é o ÚLTIMO passo, com os nomes exatos da Stripe
+  ok  B1 renovação com assinatura pausada: pede reenvio ANTES do descarte genérico, com a concessão pendente
+  ok  B2 no reenvio, a trava do evento é solta (a Stripe reentrega e a renovação roda)
+  ok  B3 pausa e retomada viram eventos de servidor
+  ok  B4 criação: migra só pelo interruptor e nunca derruba o webhook
+  ok  C1 `paused` continua sem acesso de plano (regra única de acesso)
+  FAIL C2 a volta concede pela renovação de sempre (plano + renewalBalance)
+  ok  D1 migração: /migrate, versão basil, billing_mode[type]=flexible
+  ok  D2 id estranho ou sem chave: nenhuma chamada
+  ok  D3 rede fora: devolve falha, não lança
+  ok  E1 script: ensaio por padrão; só migra com --apply
+  ok  mutante "pausada volta a ser descartada" é pego
+  ok  mutante "espera concede direto" é pego
+  ok  mutante "migração nasce ligada" é pego
+  ok  mutante "migra quem já é flexível" é pego
+  ok  mutante "versão da API errada" é pego
+  ok  mutante "id sem validação" é pego
+  ok  mutante "script aplica sem --apply" é pego
+  ok  mutante "criação lança" é pego
+
+22 ok · 1 falha(s)
