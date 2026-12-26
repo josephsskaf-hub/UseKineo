@@ -15,12 +15,12 @@ const IMAGENS_MAX = 10, PEDIDO_MAX = 20_000, ABRE = ' SCENE PHOTOS: ', FECHA = '
 const lista = (n: readonly number[]) => (n.length === 1 ? `shot ${n[0]} looks` : `shots ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]} look`)
 
 /** O pedido de um bloco com as fotos das cenas dele. `planos` = os planos do bloco, na ordem; `cenas` = as cenas do filme, com a foto aprovada de cada uma. */
-export function comFotosDasCenas2512(input: Record<string, unknown>, planos: ReadonlyArray<{ cenaIndice: number }>, cenas: ReadonlyArray<{ stillUrl?: string | null } | null | undefined>): Record<string, unknown> {
+export function comFotosDasCenas2512(input: Record<string, unknown>, planos: ReadonlyArray<{ cenaIndice: number; foto?: string | null }>, cenas: ReadonlyArray<{ stillUrl?: string | null } | null | undefined>): Record<string, unknown> {
   const ja = Array.isArray(input.image_urls) ? (input.image_urls as unknown[]) : [], prompt = input.prompt
   if (!ja.length || typeof prompt !== 'string') return input
   const i = prompt.indexOf('\n'); if (i < 0) return input
   const porFoto = new Map<string, number[]>()
-  planos.forEach((p, k) => { const url = cenas[p.cenaIndice]?.stillUrl?.trim() ?? ''; if (/^https:\/\/\S+$/.test(url) && !ja.includes(url)) porFoto.set(url, [...(porFoto.get(url) ?? []), k + 1]) })
+  planos.forEach((p, k) => { const url = (p.foto !== undefined ? p.foto : cenas[p.cenaIndice]?.stillUrl)?.trim() ?? ''; /* KINEO-FOTO-POR-PARTE-2612 */ if (/^https:\/\/\S+$/.test(url) && !ja.includes(url)) porFoto.set(url, [...(porFoto.get(url) ?? []), k + 1]) })
   const fotos = [...porFoto].slice(0, Math.max(0, IMAGENS_MAX - ja.length))
   if (!fotos.length) return input
   const frase = `${ABRE}${fotos.map(([, n], k) => `<IMAGE_REF_${ja.length + k}> is how ${lista(n)}`).join('; ')}. In each of those shots match its photo for the place, the objects, the clothes and the light, and let the action written below move it. Faces come only from the references above.${FECHA}`

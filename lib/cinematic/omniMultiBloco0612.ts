@@ -124,7 +124,7 @@ export interface CenaParaBlocoOmni0612 {
   seconds?: number
   stillUrl?: string | null
   /** KINEO-PLANO-POR-PARTE-2412 — a cena juntou 2+ partes marcadas do roteiro: um plano por parte, na ordem da fala. */
-  partes?: ReadonlyArray<{ prompt: string; voiceover: string }>
+  partes?: ReadonlyArray<{ prompt: string; voiceover: string; stillUrl?: string | null /* KINEO-FOTO-POR-PARTE-2612 */ }>
   /** KINEO-EPOCA-POR-CENA-2512 — a data de cada frase da cena: o plano de uma frase leva a data dela. Ausente = a da cena em todos. */
   epocaDasFrases?: readonly FraseDatada2512[]
 }
@@ -156,6 +156,8 @@ function cartoonIdentity(cast: CartoonCast, shots: PlanoCurtoDoBloco0612[]): str
 }
 
 export interface PlanoCurtoDoBloco0612 {
+  /** KINEO-FOTO-POR-PARTE-2612 — a foto desta parte; null = a parte segue pelo texto; ausente = a foto da cena. */
+  foto?: string | null
   confirmedAction?: true
   confirmedSequenceBeat?: true
   cenaIndice: number
@@ -387,9 +389,9 @@ function desdobrarGrupoPorFrase0612(
   natural0812 = false,
   preparaPlano: (prompt: string) => string = (p) => p, // KINEO-OMNI-LONGO-ACAO-PRIMEIRO-0912 — identidade (padrão) = como antes
   manualShots = false,
-): Array<{ indice: number; peso: number; prompt: string }> {
+): Array<{ indice: number; peso: number; prompt: string; foto?: string | null }> {
   const maxPlanosNoBloco = Math.max(grupo.length, Math.floor(duracaoBloco / 3))
-  const itens: Array<{ indice: number; peso: number; prompt: string }> = []
+  const itens: Array<{ indice: number; peso: number; prompt: string; foto?: string | null }> = []
   let slotsLivres = Math.max(0, maxPlanosNoBloco - grupo.length)
   for (const g of grupo) {
     // KINEO-PLANO-POR-PARTE-2412 — o roteiro marcado não é dividido por frase, mas a cena que juntou partes mostra a imagem de cada uma quando ela é dita
@@ -408,7 +410,7 @@ function desdobrarGrupoPorFrase0612(
         const traduzidoParte = natural0812
           ? traduzirRefsNaturaisOmni0812(promptParte, refs, { casaExata: true, modo: 'public' })
           : traduzirRefsNoTexto(promptParte, refs.length)
-        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)) })
+        itens.push({ indice: g.indice, peso: g.peso * (daVez.reduce((a, b) => a + b, 0) / soma), prompt: cabePlano1112(vincularReferenciasNoPlano0612(traduzidoParte, parte.voiceover, refs, natural0812)), ...(parte.stillUrl !== undefined ? { foto: parte.stillUrl } : {}) })
       }
       continue
     }
@@ -961,7 +963,7 @@ export function montarBlocosOmni0612(args: {
       ? falado0912.planos.map((pl) => ({ start: pl.start, end: pl.end })) // KINEO-FALA-X-IMAGEM-BLOCOS-0912 — o segundo em que a frase começa a ser dita
       : timestampsInternos(planosExpandidos.map((g) => g.peso), duracao, sincroniaAtiva ? 3 : 1)
     const planosCurtos: PlanoCurtoDoBloco0612[] = planosExpandidos.map((g, idx) => {
-      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt }
+      const shot = { cenaIndice: g.indice, start: tempos[idx].start, end: tempos[idx].end, prompt: g.prompt, ...('foto' in g && g.foto !== undefined ? { foto: g.foto as string | null } : {}) }
       // Keep review from reintroducing a gesture on the corrected shot.
       if (editorShots.has(g.indice) || visibleObservation(g.indice, g.prompt)) return { ...shot, confirmedAction: true as const }
       const gesture = gestures.get(g.indice)

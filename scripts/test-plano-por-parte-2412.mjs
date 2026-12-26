@@ -108,7 +108,7 @@ blocos(carrega(BLOCOS))
 
 // a rota usa as duas metades, no 1º e no 2º despacho, e nunca sem marca
 const rota = fs.readFileSync(new URL('../app/api/generate-video-cinematic/route.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-assert.equal(rota.split('{ partes: partesDaCena2412(i)! }').length, 3)
+assert.equal(rota.split('{ partes: partesDaCena2412(i)! }').length, 2); assert.equal(rota.split('?? partesDaCena2412(i)! }').length, 2) // KINEO-FOTO-POR-PARTE-2612: o 2º despacho leva as partes com a foto de cada uma, ou as mesmas de sempre
 assert.match(rota, /parsedScript\.hasMarkers && planoPorParteLigado2412\([^\n]+partesPorCena2412\(/)
 assert.match(rota, /aiPrompt: certas2412\.descricoes\[i\]/)
 // o ensaio seco usa o mesmo cálculo do envio, e o texto dele traz a imagem de cada parte juntada
