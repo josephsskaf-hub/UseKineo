@@ -23,17 +23,17 @@ const PEDE = [
   [ENCHE + 'A fully animated, warm tale.', 'animated3d'], [ENCHE + 'VISUAL STYLE: 3D anime cinematic animation.', 'anime'],
   [ENCHE + 'ESTILO VISUAL: Animación 3D cinematográfica.', 'animated3d'], [ENCHE + 'Use a fully LEGO-animated world.', 'blocos'],
   ['Vertical, estilo película animada 3D. Una pera descubre el mar.', 'animated3d'], ['Quero um vídeo animado sobre um farol.', 'animated3d'],
-  ['Stwórz animację 3D o latarni.', 'animated3d'], ['Krótki film animowany o latarni.', 'animated3d'], ['Sukurkite animacinį filmuką vaikams.', 'animated3d'],
+  ['Stwórz animację 3D o latarni.', 'animated3d'], ['Sukurkite animacinį filmuką vaikams.', 'animated3d'],
   ['Ein Leuchtturm im gezeichneten 2D-Comic-Animationsstil.', 'animated3d'], ['Style: blocky Roblox-like figures by a lighthouse.', 'blocos'],
-  ['A Roblox survival horror story in a lighthouse.', 'blocos'], ['Los niños miran el mar. Quiero un vídeo animado.', 'animated3d'], ['Anna ogląda morze. Styl: film animowany.', 'animated3d'],
-  ['Funny Minecraft gameplay near a lighthouse.', 'blocos'],
+  ['Los niños miran el mar. Quiero un vídeo animado.', 'animated3d'], ['Anna ogląda morze. Styl: film animowany.', 'animated3d'],
+ 
 ]
 // igual a antes, sempre
 const FICA = [
   ENCHE + 'Large animated captions highlight the key words.', ENCHE + 'Subtitles: bold, animated, synchronized.', ENCHE + 'Use 3D animated captions and a 3D animated map.', ENCHE + 'Visuals: animated world map and charts.',
   ENCHE + 'Shot by hand, rather than in the style of a fully animated movie.', ENCHE + 'Style: real life, generic stock montages and 3D cartoon aliens never appear, rather than generic stock 3D cartoon graphics.', ENCHE + 'Avoid generic stock footage, 3D cartoon graphics and logos.', ENCHE + 'No 3D animation, no text.', 'Sem animação 3D, só pessoas.', ENCHE + 'Generic stock montages, 3D cartoon aliens and fake glow are out.', 'Bez animacji 3D, prawdziwi ludzie.', 'Ohne 3D-Animation, echte Menschen.',
   ENCHE + 'A realistic 3D animation of the heart.', ENCHE + 'Use realistic 3D animation of the heart.', ENCHE + 'Use high-quality 3D animation of a medical procedure.', 'Ultra-realistic 3D medical animation of a knee.', ENCHE + 'Scientific 3D animation of a cell.',
-  'Photorealistic, not a 3D animated film.', 'Nora logs out of Roblox and puts her phone down.', 'A 15-second Roblox mystery about a phone.', 'A 15-second Roblox mystery about a door.', 'A lighthouse keeper on a cold night.',
+  'Photorealistic, not a 3D animated film.', 'Nora logs out of Roblox and puts her phone down.', 'A 15-second Roblox mystery about a phone.', 'A 15-second Roblox mystery about a door.', 'A 15-second Roblox mystery.', 'A lighthouse keeper on a cold night.',
   // o desenho é o que a pessoa vê na cena, ou o assunto; ou o realismo foi pedido em outra frase
   'Estilo fotorrealista. Dos hermanos ven una película animada en la televisión.', 'Dos hermanos ven una película animada.', 'Anna ogląda film animowany w telewizji.', 'Live action. A mother turns off a screen showing Minecraft gameplay.', 'A mother turns off a screen showing Minecraft gameplay.',
   'Dois irmãos assistem a um filme animado.', 'Kinder schauen einen animierten Film.', 'Una película animada cambió su vida.', 'Create a story about a boy who loves animated movies.',
@@ -101,7 +101,8 @@ const CENA_OU_REAL = [
   "Estilo: uma menina lendo uma história animada.",
   "Style: a boy reading a Roblox story."
 ]
-const PEDIDO_DE_VERDADE = [
+// sem ordem nem rótulo e com assunto depois, não dá para saber se é pedido ou cena: fica como hoje, dos dois lados
+const NA_DUVIDA_COMO_HOJE = [
   "Um filme animado sobre uma menina que está perdida na floresta.",
   "Una película animada sobre una niña que está perdida en el bosque.",
   "Um filme animado sobre uma menina que não está sozinha e é salva por um lobo.",
@@ -111,28 +112,44 @@ const PEDIDO_DE_VERDADE = [
   "Una película animada sobre un niño que encuentra un teléfono mágico.",
   "Um filme animado sobre um menino com uma TV mágica.",
   "Um filme animado sobre uma menina que está assistindo a chuva.",
-  "Crie um filme animado sobre baleias.",
   "Um filme animado sobre baleias.",
   "Una película animada sobre ballenas.",
+  "Animazione 3D di un orso.",
+  "Krótki film animowany o niedźwiedziu.",
+  "Animierter Film über Bären.",
+  "Krótki film animowany o latarni.",
+  "A Roblox survival horror story in a lighthouse.",
+  "Funny Minecraft gameplay near a lighthouse.",
+  "Um filme animado sobre baleias que cantam é projetado na parede.",
+  "Um filme animado sobre baleias que cantam passa na TV.",
+  "Um filme animado sobre baleias brilha na parede.",
+  "Um filme animado, a professora chora."
+]
+const PEDIDO_DE_VERDADE = [
+  "Filme animado.",
+  "Vídeo animado vertical, 15 segundos.",
+  "Crie um filme animado sobre uma menina que está perdida na floresta.",
+  "Quero uma história animada sobre um menino que assiste TV com o avô.",
+  "Estilo: filme animado. Uma menina está perdida na floresta.",
+  "Stwórz film animowany o dziewczynce, która jest zagubiona w lesie.",
+  "Crie um filme animado sobre baleias.",
   "Estilo: não realista. Crie um filme animado sobre baleias.",
   "Quiero un vídeo animado sobre un faro.",
   "Crie um filme animado sobre um farol.",
-  "Animazione 3D di un orso.",
   "Crea una animazione 3D di un orso.",
-  "Krótki film animowany o niedźwiedziu.",
   "Stwórz film animowany o chłopcu, który ogląda telewizję.",
   "Sukurk animacinį filmuką apie meškiuką.",
   "Erstelle einen animierten Film über einen Bären.",
-  "Animierter Film über Bären.",
   "Crie um filme animado sobre um menino que joga Minecraft.",
   "Quiero una película animada sobre una niña que lee.",
-  "Crée une Roblox story sur un ours."
+  "Crée une Roblox story sur un ours.",
 ]
 function prova(g) {
   for (const t of CENA_OU_REAL) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'cena ou realismo: ' + t)
+  for (const t of NA_DUVIDA_COMO_HOJE) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'na dúvida como hoje: ' + t)
   for (const t of PEDIDO_DE_VERDADE) assert.notEqual(g.M.formatoDoPedidoInteiro2612(t), '', 'pedido de verdade: ' + t)
   for (const t of NAO_E_PEDIDO) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '', 'não é pedido: ' + t)
-  for (const t of ['Create a 3D animated film where Leo watches TV.', 'Not photorealistic. A short animated film about a pear.']) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'é pedido: ' + t)
+  for (const t of ['Create a 3D animated film where Leo watches TV.', 'Not photorealistic. Make a short animated film about a pear.']) assert.equal(g.M.formatoDoPedidoInteiro2612(t), '3D animated film', 'é pedido: ' + t)
   for (const [t, quer] of PEDE) assert.equal(estilo(g, t), quer, 'pede: ' + t.slice(-70))
   for (const t of FICA) { assert.equal(estilo(g, t), 'photoreal', 'fica: ' + t.slice(-70)); assert.equal(g.T.textoDoLook(ROTEIRO, t.slice(0, 600), t), ROTEIRO, 'roteiro byte a byte: ' + t.slice(-70)) }
   // a tela marca o que o servidor faz
@@ -163,7 +180,7 @@ const MUTANTES = [
   [TRAVA, "typeof pedidoInteiro === 'string' && pedidoInteiro.trim() ? pedidoInteiro : ideiaOriginal", 'ideiaOriginal'],
   [TRAVA, 'return inteiro ? `${prompt}\\n${inteiro}` : prompt', 'return prompt'],
   [TELA, "return !inteiro ? 'photoreal' : inteiro === 'anime style' ? 'anime' : 'animated3d'", "return 'photoreal'"],
-  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, ' && !oFilmeAcontece(depois)', ''], [MOD, '    if (!daMenina) return true\n', ''], [MOD, 'const r = RELATIVO.exec(depois)', 'const r = null as RegExpExecArray | null'], [MOD, '.length <= 2 //', '.length <= -1 //'], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && SEGUE.test(depois)', ''], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
+  [MOD, ' || !pedido2612(f.antes, m[0], f.depois)', ''], [MOD, "  if (realismoForte(t)) return ''\n", ''], [MOD, 'if (CENA.test(antes) || PASSA_EM.test(depois)) return false', ''], [MOD, String.raw` && MEIO.test(depois.replace(/[:;]\s*$/, ''))`, ''], [MOD, 'return ABRE.test(antes) && ', 'return '], [MOD, '!EVITA.test(m[0]) && ', ''], [MOD, 'if (o) return MEIO.test(antes.slice(o.index + o[0].length))', 'if (o) return true'], [MOD, String.raw`|(?<!\p{L})r[eé]alis\p{L}*[\s,]+(?:[\p{L}-]+[\s,]+)?(?:styles?|look|estilo|stil|styl)(?!\p{L})`, ''], [MOD, String.raw`(?:[\s:,;–—-]+[\p{L}]+){0,3}?[\s:,;–—-]+r[eé]alis\p{L}*`, 'nunca'], [MOD, ' && !EVITA.test(frase(t, m.index ?? 0, (m.index ?? 0) + m[0].length).antes)', ''],
   [MOD, 'REALISMO.test(f.toda) || ', ''], [MOD, 'EVITA.test(f.antes) || ', ''], [MOD, ' || DE_OUTRA_COISA.test(t.slice(fim))', ''],
   [MOD, "if (acha(t, BLOCOS)) return 'Roblox-style 3D animated film'", ''], [MOD, "if (acha(t, ANIME)) return 'anime style'", ''],
   [MOD, 'semEstiloNegado(pedido.slice(0, TETO_2612))', 'pedido.slice(0, 600)'], [MOD, String.raw`  /\bfully\s+animated\b/iu,`, ''],
@@ -173,4 +190,4 @@ const MUTANTES = [
 ]
 let caiu = 0
 for (const m of MUTANTES) { let passou = true; try { prova(mundo(m)) } catch (e) { if (/alvo único/.test(e.message)) throw e; passou = false } assert.equal(passou, false, 'contraprova passou: ' + m[1].slice(0, 70)); caiu++ }
-console.log(`ok: formato do pedido inteiro (${PEDE.length + PEDIDO_DE_VERDADE.length} pedidos, ${FICA.length + NAO_E_PEDIDO.length + CENA_OU_REAL.length} que ficam, ${caiu}/${MUTANTES.length} contraprovas reprovadas)`)
+console.log(`ok: formato do pedido inteiro (${PEDE.length + PEDIDO_DE_VERDADE.length} pedidos, ${FICA.length + NAO_E_PEDIDO.length + CENA_OU_REAL.length + NA_DUVIDA_COMO_HOJE.length} que ficam, ${caiu}/${MUTANTES.length} contraprovas reprovadas)`)
