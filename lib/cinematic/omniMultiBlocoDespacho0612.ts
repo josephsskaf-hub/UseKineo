@@ -39,6 +39,7 @@ import {
 import { GEMINI_OMNI_I2V_MODEL, GEMINI_OMNI_T2V_MODEL } from '@/lib/cinematic/trialOmni0212'
 import { blocosComStillDoProtagonista1112 } from '@/lib/cinematic/protagonistaPorStill1112' // KINEO-PROTAGONISTA-POR-STILL-1112
 import { escritaEmObjetoNoBloco1112, contagemVazia1112, somaContagem1112 } from '@/lib/cinematic/escritaEmObjeto1112' // KINEO-ESCRITA-EM-OBJETO-1112
+import type { VozMedidaDoLongo2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
 
 export const OMNI_MULTIBLOCO_DESPACHO_VERSAO = 'omni_multibloco_despacho_0612_v1'
 
@@ -105,6 +106,8 @@ export type DespachoOmniMultiBlocoResultado0612 =
       /** KINEO-HD1080-2412 — só quando os blocos foram pedidos em 1080p. */
       resolucao?: '1080p'
       falaXImagem0912?: { versao: string; palavrasPorSegundo: number; falaTotalSegundos: number; imagemSegundos: number } | null
+      /** CORTE-NA-FALA-LONGO-2612 — só quando a voz medida montou os blocos. */
+      corteNaFala2612?: PlanoOmniMultiBloco0612['corteNaFala2612']
     }
   | {
       ok: false
@@ -376,6 +379,8 @@ export async function despacharOmniMultiBloco0612(args: {
   guias0812?: boolean
   /** KINEO-FALA-X-IMAGEM-BLOCOS-0912 — a régua da voz do filme (pal/s); só a casa usa (chave 'internal') */
   palavrasPorSegundo?: number | null
+  /** CORTE-NA-FALA-LONGO-2612 — a voz do filme, medida antes do vídeo: cada plano começa quando ela começa a frase dele. Ausente = os blocos de antes. */
+  vozMedida?: VozMedidaDoLongo2612 | null
   privatePair?: string
   /** KINEO-HD1080-2412 — imagem em 1080p; quem decide é a rota (lib/create/hd1080Filme2412.ts). Ausente = 720p, como hoje. */
   hd1080?: boolean
@@ -409,6 +414,7 @@ export async function despacharOmniMultiBloco0612(args: {
     openingStillOnly: args.openingStillOnly,
     guias0812: args.guias0812 === true,
     palavrasPorSegundo: args.palavrasPorSegundo ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    vozMedida: args.vozMedida ?? null, // CORTE-NA-FALA-LONGO-2612
   })
   if (!plano || plano.blocos.length < 2) return null
   let verified: string[] | undefined
@@ -585,6 +591,7 @@ export async function despacharOmniMultiBloco0612(args: {
     posts,
     fallbacksSemRef,
     falaXImagem0912: plano.falaXImagem0912 ?? null, // KINEO-FALA-X-IMAGEM-BLOCOS-0912
+    ...(plano.corteNaFala2612 ? { corteNaFala2612: plano.corteNaFala2612 } : {}), // CORTE-NA-FALA-LONGO-2612
     stillComoReferencia1112, // KINEO-PROTAGONISTA-POR-STILL-1112
     escritaEmObjeto1112: somaContagem1112(plano.escritaEmObjeto1112 ?? contagemVazia1112(), escritaAposJuiz1112), // KINEO-ESCRITA-EM-OBJETO-1112
   }

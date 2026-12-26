@@ -189,6 +189,8 @@ import { CENARIO_DO_ENSAIO_2612, lerCenario2612, promptDoLugarVazio2612, rostoDa
 import { comObjeto2512, comObjetoNaFoto2512, lerObjeto2512, objetoLigado2512, opcoesDoObjeto2512, umSoNaCena2612, OBJETO_DA_HISTORIA_2512_VERSAO } from '@/lib/cinematic/objetoDaHistoria2512' // KINEO-OBJETO-DA-HISTORIA-2512
 import { fotosDasCenasLigadas2512 } from '@/lib/cinematic/fotosDasCenas2512' // KINEO-FOTOS-DAS-CENAS-2512
 import type { PalavraDaVoz2612 } from '@/lib/cinematic/corteNaFala2612' // CORTE-NA-FALA-2612
+import { corteNaFalaLongoVale2612 } from '@/lib/cinematic/corteNaFalaLongo2612' // CORTE-NA-FALA-LONGO-2612
+import { abrirVozDoLongo2612, PRAZO_DA_VOZ_LONGA_2612_MS } from '@/lib/vozDoFilmeLongo2612' // CORTE-NA-FALA-LONGO-2612
 import { waitUntilDaRequisicao } from '@/lib/posResposta' // KINEO-FICHA-ANTES-DO-RENDER-1311 (C1)
 import { atributosLigados, atributosEmTodoPlano, ATRIBUTOS_EVENTO } from '@/lib/cinematic/atributosDoPedido1311' // KINEO-ATRIBUTOS-DO-PEDIDO-1311
 import { estadoNegadoLigado, estadoNegadoNoFilme, ESTADO_NEGADO_EVENTO } from '@/lib/cinematic/estadoNegado1311' // KINEO-ESTADO-NEGADO-1311
@@ -8800,6 +8802,15 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         return { descricoes: c2, pedidas, motivo: null }
       } catch (e) { return { descricoes: null, pedidas, motivo: e instanceof Error && e.message === 'prazo' ? 'prazo_dos_pedidos_de_novo' : 'erro' } }
     }
+    // CORTE-NA-FALA-LONGO-2612 — a voz do filme em blocos é gravada e medida ANTES do vídeo, e cada plano começa quando ela começa a frase dele. É a mesma voz, no mesmo cache, que a montagem usa.
+    // Fora (nada é gravado, nada muda): fala dos personagens, voz enviada pela pessoa, piloto da dupla e planos do autor (corteNaFalaLongoVale2612).
+    const narracaoDoFilme2612 = () => (verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '))
+    const vozDoLongo2612 = abrirVozDoLongo2612({
+      ligada: corteNaFalaLongoVale2612(manualShots) && vozPedida2511(body) === 'narrador' && !faladoPedido2511 && !privatePair && (body as { own_voiceover?: unknown }).own_voiceover !== true,
+      verbatim, velocidadeDoRoteiro: parsedScript.speed, vertical: body.vertical, voz: vozCurta, lingua: narrationLanguage.language, qualidade: String(claimQuality), genero: generoPedido0112,
+      alvoSegundos: duration, log: `gen=${generationId.slice(0, 8)} blocos`,
+    })
+    const vaiEmBlocos2612 = vaiEmBlocos0912({ viaAtiva: viaMultiBloco0612.ativa, hollywoodPath, ehStandard: ehStandardMultiBloco0612, estrelaAtiva, segundos: duration, aspecto: aspectRequested, kling4Candidato: kling4TrialCandidate })
     if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) user.email = contaDaCasaNoEnsaio2412 // KINEO-DESENHO-FALA-PUBLICO-2412 — tudo já foi decidido como cliente; o relatório abaixo devolve sem gastar
     if (body.dry_run === true && isDryRunAccount(user.email)) {
       const classicReport = classicDryRunReport({
@@ -8990,6 +9001,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
         cenas: scenes.map((s, i) => { const partes = partesDoEnsaio2512(i); const inteiro = textoDaCamera2612(classicScenePrompts[i], i, false); return { prompt: classicScenePrompts[i], ...(inteiro ? { inteiro } : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, ...(partes ? { partes } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) } }),
         narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
         estiloVisual: styleAnchor.lookPhrase + styleAnchor.suffix,
+        palavrasPorSegundo: narrationRate.wordsPerSecond,
+        vozMedida: casaExata0212 && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612(), PRAZO_DA_VOZ_LONGA_2612_MS) : null, // CORTE-NA-FALA-LONGO-2612 — o ensaio mede a voz e mostra os mesmos cortes do envio
         cartoon: longCartoon,
         ...(refsCartoonEnsaio0612?.length
           ? { referencias: refsCartoonEnsaio0612 }
@@ -9085,6 +9098,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     }
 
     if (body.dry_run === true && typeof contaDaCasaNoEnsaio2412 !== 'undefined' && contaDaCasaNoEnsaio2412) throw new Error('ensaio_como_cliente_sem_relatorio') // KINEO-DESENHO-FALA-PUBLICO-2412 — cinto: o ensaio como cliente nunca chega ao pedido pago (o estorno de sempre corre)
+    if (vaiEmBlocos2612) vozDoLongo2612.comecar(narracaoDoFilme2612()) // CORTE-NA-FALA-LONGO-2612 — grava ao lado das fotos das cenas; o planejador dos blocos espera por ela lá embaixo, com prazo
 
     // ── KINEO-CINEMATIC-ANCHOR-2026-07-24 — cross-scene consistency (CLASSIC) ─
     // Flag-gated (OFF by default → this whole block is skipped and the path
@@ -10184,6 +10198,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       if (planoFalaLonga0712.tentarOmniMultiBloco) {
         geminiTentadoAssinante0712 = true
         const papel0712 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411
+        const vozMedida0712 = typeof vozDoLongo2612 !== 'undefined' ? await vozDoLongo2612.esperar(narracaoDoFilme2612()) : null // CORTE-NA-FALA-LONGO-2612 — a fala do assinante de 15 s já foi medida: aqui só se lê o cache
         despachoFalaLongaAssinante0712 = await despacharOmniMultiBloco0612({
           manualShots,
           confirmsSequence: plannerShots ? plannerShots.confirmsSequence : undefined,
@@ -10199,6 +10214,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ehStandard: ehStandardAssinante0712,
           estrelaAtiva,
           segundosAlvo: planoFalaLonga0712.segundosNecessarios,
+          ...(typeof vozMedida0712 !== 'undefined' && { vozMedida: vozMedida0712 }), // CORTE-NA-FALA-LONGO-2612
           aspecto: aspectRequested,
           cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
@@ -10247,6 +10263,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // No job means no third provider and no fictitious cost event.
     if (porta0212 && !kling4Trial?.job) kling4Trial = null
     const papelMultiBloco0612 = (kling4Timing as { papelVisual2411?: (plano: string) => string }).papelVisual2411 // KINEO-OMNI-MULTIBLOCO-DESPACHO-0612
+    const vozMedida2612 = typeof vozDoLongo2612 !== 'undefined' && vaiEmBlocos2612 ? await vozDoLongo2612.esperar(narracaoDoFilme2612()) : null // CORTE-NA-FALA-LONGO-2612 — começou a ser gravada ao lado das fotos das cenas
     const despachoMultiBloco0612: DespachoOmniMultiBlocoResultado0612 | null = despachoFalaLongaAssinante0712?.ok
       ? despachoFalaLongaAssinante0712
       : (despachoFalaLongaAssinante0712 && !despachoFalaLongaAssinante0712.ok && (despachoFalaLongaAssinante0712.idsAceitos.length > 0 || despachoFalaLongaAssinante0712.incerto === true /* KINEO-ENVIO-INCERTO-2612: sem recibo e sem recusa = pode ter sido aceito */))
@@ -10269,6 +10286,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
           ehStandard: ehStandardMultiBloco0612,
           estrelaAtiva,
           segundosAlvo: duration,
+          ...(typeof vozMedida2612 !== 'undefined' && { vozMedida: vozMedida2612 }), // CORTE-NA-FALA-LONGO-2612
           aspecto: aspectRequested,
           cenas: scenes.map((s, i) => ({ prompt: kling4Prompts[i] ?? classicScenePrompts[i], ...(typeof cameraDaCena2612 === 'function' ? cameraDaCena2612(i) : {}), voiceover: s.voiceover ?? '', seconds: s.clipSeconds, stillUrl: kling4ApprovedStills[i] ?? null, ...(typeof partesDaCena2412 === 'function' && partesDaCena2412(i) ? { partes: partesDaCena2412(i)! } : {}), ...(typeof epocas2512 !== 'undefined' && epocas2512?.variasDatas ? { epocaDasFrases: epocas2512.frases[i] } : {}) /* KINEO-EPOCA-POR-CENA-2512 */ })),
           narracaoCompleta: verbatim && parsedScript.narration ? parsedScript.narration : scenes.map((s) => s.voiceover).filter(Boolean).join(' '),
@@ -10696,7 +10714,7 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
       response.scene_fal_inputs = despachoMultiBloco0612.inputs
       response.clip_seconds = despachoMultiBloco0612.clipSeconds
       response.clip_word_starts = kling25SceneWordStarts(voiceoverScript, despachoMultiBloco0612.narracoes)
-      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, ...(despachoMultiBloco0612.shotAudit ? { acao_final: despachoMultiBloco0612.shotAudit } : {}), ...untimedAuditSummary(despachoMultiBloco0612.untimedSceneChecks), blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, ...(despachoMultiBloco0612.resolucao ? { resolucao: despachoMultiBloco0612.resolucao } : {}) /* KINEO-HD1080-2412 — a que foi à fal */, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null /* KINEO-ESCRITA-EM-OBJETO-1112: planos com objeto, textos tirados, pedidos legíveis, pedido longo */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
+      response.omni_multibloco_0612 = { versao: despachoMultiBloco0612.versao, ...(despachoMultiBloco0612.shotAudit ? { acao_final: despachoMultiBloco0612.shotAudit } : {}), ...untimedAuditSummary(despachoMultiBloco0612.untimedSceneChecks), blocos_qtd: despachoMultiBloco0612.blocosQtd, blocos_segundos: despachoMultiBloco0612.clipSeconds, custo_est_usd: despachoMultiBloco0612.custoEstUsd, ...(despachoMultiBloco0612.resolucao ? { resolucao: despachoMultiBloco0612.resolucao } : {}) /* KINEO-HD1080-2412 — a que foi à fal */, fallbacks_sem_ref: despachoMultiBloco0612.fallbacksSemRef, still_como_referencia_1112: despachoMultiBloco0612.stillComoReferencia1112 ?? 0 /* KINEO-PROTAGONISTA-POR-STILL-1112 */, escrita_em_objeto_1112: despachoMultiBloco0612.escritaEmObjeto1112 ?? null /* KINEO-ESCRITA-EM-OBJETO-1112: planos com objeto, textos tirados, pedidos legíveis, pedido longo */, ...(despachoMultiBloco0612.falaXImagem0912 ? { fala_x_imagem_0912: despachoMultiBloco0612.falaXImagem0912 } : {}) /* KINEO-FALA-X-IMAGEM-BLOCOS-0912 */, ...(typeof vozDoLongo2612 !== 'undefined' ? { corte_na_fala_2612: { ...(despachoMultiBloco0612.corteNaFala2612 ?? { versao: null }), voz: vozDoLongo2612.relato() } } : {}) /* CORTE-NA-FALA-LONGO-2612: versao null = blocos planejados como antes; o motivo está em voz.estado ('medida' aqui = o texto não casou com a voz) */, motor: 'omni', via: viaMultiBloco0612.via ?? (despachoFalaLongaAssinante0712?.ok ? 'assinante_15s_fala_longa_0712' : null) }
     }
     // [TRAVA 8.2 — "vai conserta" do fundador, 29/09] KINEO-VOZ-15S-MESMA-DA-MONTAGEM-2026-09-29 — só no filme de 15 s do
     // Seedance 1.5: vão assinados no claim o `vertical` e o fator de velocidade da voz que o portão mediu (voz, velocidade e
@@ -10704,6 +10722,8 @@ ${prompt}`, elencoDoAjuste, { estrela: estrelaAtiva || !!estrelaFicha }) } catch
     // o resgate do cron nem manda). Todo outro filme: resposta intacta.
     if (contaDaCasaExata2511(user.email)) response.casa_2612 = true // KINEO-FIM-CASA-2612 — assinado: a consulta, o cron e o finalizador sabem que o filme é da casa. Filme de cliente: a mesma resposta de antes
     if (seedanceShortFilm && vozCurta) response.narration_voice = campoDaVozAssinada(vozCurta)
+    // CORTE-NA-FALA-LONGO-2612 — os cortes foram feitos para ESTA voz, neste ritmo: ela vai assinada, como no filme de 15 s, e a montagem a acha pronta no cache. Sem isto o servidor, que não recebe o `vertical`, gravava outra
+    else if (typeof vozDoLongo2612 !== 'undefined' && despachoMultiBloco0612?.ok && despachoMultiBloco0612.corteNaFala2612) Object.assign(response, vozDoLongo2612.assinada() ?? {})
     if (generoPedido0112) response.narration_gender = generoPedido0112 // KINEO-FILTROS-2-3-0112 (c) — assinado: o compose (aba, retomada e cron) fala a voz do gênero pedido
     if (desenhoInfantil.ativo) response.kids_cartoon = kidsClaimField({ character: desenhoInfantil.personagem.id, captions: (body as { kids_captions?: unknown }).kids_captions !== false }) // KINEO-DESENHO-SOM-2110 — assinado: a montagem (e o resgate do cron) sabe que é desenho e se a legenda vai
     if (desenhoInfantil.ativo && !response.narration_voice) { const vozInfantil = vozQueOComposeEscolhe({ narration: parsedScript.narration || prompt, vertical: KIDS_NARRATION_VERTICAL, tier: 'cinematic', language: narrationLanguage.language }); response.narration_voice = { vertical: KIDS_NARRATION_VERTICAL, speed_factor: 1, voice: vozInfantil.voice, speed: vozInfantil.defaultSpeed, persona_id: vozInfantil.id } } // KINEO-DESENHO-SOM-2110 — o 35 s também leva a voz assinada (fator 1: a velocidade do roteiro não muda)
