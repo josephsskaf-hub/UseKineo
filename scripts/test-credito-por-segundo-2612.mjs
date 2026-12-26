@@ -176,7 +176,7 @@ parte('trilhos', async ({ load }) => {
 }, [
   ['a Dodo ignora a regra', DODO, 'return await cotaPelaConta(admin, input.userId, input.tier, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor))', 'return creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)'],
   ['o PayPal ignora a regra', PAYPAL, 'return await cotaPelaConta(admin, userId, tier, paypalPlanCreditsFor(tier, valorPagoUsdMinor))', 'return paypalPlanCreditsFor(tier, valorPagoUsdMinor)'],
-  ['o PayPal fica preso quando a leitura falha', PAYPAL, "throw new GrantNotAppliedError('credit_rule_unavailable')", "throw new Error('credit_rule_unavailable')"],
+  ['o PayPal fica preso quando a leitura falha', PAYPAL, "throw new GrantNotAppliedError('payment_profile_unavailable')", "throw new Error('credit_rule_unavailable')"],
   ['a Apple ignora a regra', APPLE, 'p_credits: await deps.creditsFor(p.userId, p.product)', 'p_credits: p.product.credits'],
   ['o anual da Apple ignora a regra', APPLE_ANO, 'p_credits: credits })', 'p_credits: product.credits })'],
   ['leitura que falha vira filme', CONTA, "'PGRST204' ? 'filme' : null", "'PGRST204' ? 'filme' : 'filme'"],

@@ -236,7 +236,7 @@ export async function grantPackCredits(admin: Admin, userId: string, credits: nu
 // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra que a conta já tem. Só lê: se falhar, nada foi concedido e o aviso pode ser repetido.
 export async function paypalQuotaFor(admin: Admin, userId: string, tier: PayPalTier, valorPagoUsdMinor?: number | null): Promise<number> {
   try { return await cotaPelaConta(admin, userId, tier, paypalPlanCreditsFor(tier, valorPagoUsdMinor)) }
-  catch { throw new GrantNotAppliedError('credit_rule_unavailable') }
+  catch { throw new GrantNotAppliedError('payment_profile_unavailable') }
 }
 
 // KINEO-STUDIO39-OMNI16-0812 — valorPagoUsdMinor: a venda do PayPal (centavos de USD). A cobrança do Studio de US$ 59 segue com 470.

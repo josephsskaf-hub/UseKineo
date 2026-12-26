@@ -51,6 +51,7 @@ function loader({ modules = {}, replacements = {}, environment = env, fetcher, l
         if (Object.hasOwn(builtins, id)) return builtins[id]
         if (id === '@/lib/paypalCatalog') return load('lib/paypalCatalog.ts')
         if (id === '@/lib/checkoutPricing') return load('lib/checkoutPricing.ts')
+        if (/^@\/lib\/credits\/regra(DaConta|DoCredito)2701$/.test(id)) return load(id.slice(2) + '.ts') // KINEO-CREDITO-POR-SEGUNDO-2612
         if (id.startsWith('.')) return load(resolve(dirname(absolute), /\.[cm]?[jt]sx?$/.test(id) ? id : id + '.ts'))
         throw new Error('Unapproved import: ' + id)
       },
@@ -155,6 +156,7 @@ function routeHarness(provider, { replacements = {}, grantFailure, signature = t
     tierFromPlanId: async () => ({ tier: 'basic', billing: 'monthly' }),
     grantPackCredits: fakeGrant, activateSubscription: async () => { await fakeGrant(); state.tables.profiles[0].paypal_subscription_id = 'SUB-1' }, renewSubscriptionCredits: fakeGrant,
     PAYPAL_PACK: { credits: 19, usd: '4.99' }, PAYPAL_PLAN_CREDITS: { basic: 90 },
+    paypalQuotaFor: async () => 90, // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra da conta; aqui, a de sempre
     PAYPAL_TIER_USD: { basic: { monthly: '15.00', annual: '108.00' } },
   }
   modules['lib/mercadopago.ts'] = {
@@ -386,6 +388,7 @@ for (const returnFirst of [true, false]) {
     TIER_PRICES: { starter: { usd: 700 }, basic: { usd: 1500 }, pro: { usd: 2900 } },
     ANNUAL_PRICES: { starter: { usd: 5040 }, basic: { usd: 10800 }, pro: { usd: 20880 } },
     TIER_CREDITS: { starter: 40, basic: 90, pro: 180 }, PACK_CREDITS: { starter: 19 }, PACK_PRICE_MINOR: { usd: 499 },
+    creditosDoTrilhoAlternativo0812: tier => ({ starter: 40, basic: 90, pro: 180 })[tier], // lib/paypal.ts conta por ela desde 08/12
   }
   const modules = { 'lib/checkoutPricing.ts': pricing, '@supabase/supabase-js': { createClient() { throw new Error('Signature must never open a DB client') } } }
   const paypal = loader({ modules, fetcher: async (url, options) => {
