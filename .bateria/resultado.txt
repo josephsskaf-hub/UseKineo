@@ -1,0 +1,22 @@
+execucao 51942656559
+== test-temporada-compra-banco-2612.mjs
+VERMELHO
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: contraprova sobreviveu: perde a página da outra aba
+
+false !== true
+
+    at file:///home/runner/work/UseKineo/UseKineo/scripts/test-temporada-compra-banco-2612.mjs:118:177
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
