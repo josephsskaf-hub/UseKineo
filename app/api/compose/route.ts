@@ -19,7 +19,9 @@ import {
 // KINEO-MULTIFORMATO-2026-09-02 — enquadramento do master (9:16 · 16:9 · 1:1 · 4:5).
 import { normalizeAspect } from '@/lib/aspect'
 import { findBrandLogoUrl, withBrandLogo } from '@/lib/brandLogo' // KINEO-LOGO-DA-MARCA-2026-10-01
-import { withHookFirstFrame, hookNarration } from '@/lib/hookFirstFrame' // KINEO-GANCHO-1Q-2026-10-03
+import { falaNiveladaLigada2612, nivelarFala2612 } from '@/lib/cinematic/volumeDaFala2612' // KINEO-VOLUME-DA-FALA-2612
+import { guardarFalaNivelada2612 } from '@/lib/cinematic/volumeDaFalaGuardar2612' // KINEO-VOLUME-DA-FALA-2612
+import { withHookFirstFrame, hookNarration, semGancho1Q } from '@/lib/hookFirstFrame' // KINEO-GANCHO-1Q-2026-10-03
 import { contaDaCasaExata, isConfirmedFounder, isInternalEmail } from '@/lib/internalAccounts' // KINEO-GANCHO-1Q-2026-10-03
 import { idiomaDaLegendaDeSentido } from '@/lib/filmes/legendaSentido'
 import { resolverFaceless15, aplicarFaceless15, aplicarGanchoFaceless15 } from '@/lib/filmes/faceless15' // KINEO-FILMES-F1-F4-1910 [TRAVA 8.2 — vai do fundador 19/10 "vai, sim pra tudo"] — a receita "Faceless 15 s" (F1 legenda · F2 gancho · F3 som · F4 5 planos), fase a fase, atrás de interruptores
@@ -3755,6 +3757,10 @@ export async function POST(req: NextRequest) {
       try { await gravarConferenciaDaFala2511({ db: composeAdmin, secret: serviceRoleKey, userId: authenticatedUserId, generationId, conferencia }) } catch { /* gravar nunca derruba o filme */ }
       void writeServerEvent({ name: 'fala_dos_personagens_2511_conferida', userId: authenticatedUserId, path: '/api/compose', sessionId: generationId, metadata: { generation_id: generationId, ...conferencia } }).catch(() => false)
     }
+    // KINEO-VOLUME-DA-FALA-2612 — o som da fala a -14 LUFS, medido clipe a clipe; não deu, o clipe toca a 160% (lib/compose)
+    const filmeFalado2612 = Boolean((typeof falaMontada2511 !== 'undefined' && falaMontada2511) || (typeof falaLongaPronta2412 !== 'undefined' && falaLongaPronta2412))
+    const falaNivelada2612 = filmeFalado2612 && generationId && falaNiveladaLigada2612(contaDaCasaExata(user.email))
+      ? (await nivelarFala2612(composeClipUrls.filter((u): u is string => typeof u === 'string' && u.trim().length > 0), { userId: authenticatedUserId, nome: `${generationId}-fala`, guardar: guardarFalaNivelada2612 }))?.map((f) => f.url) ?? null : null
     // KINEO-TRIAL-WATERMARK-2026-09-07 — a decisão de marca d'água mora AQUI,
     // uma única vez, lida pelo builder logo abaixo E pela resposta lá no fim.
     // `FORCE_WATERMARK_EMAILS` (#434) segue como último termo: as contas de
@@ -3769,6 +3775,7 @@ export async function POST(req: NextRequest) {
     try {
       setActiveCaptionFont(language) // KINEO-IDIOMAS-15
       composeInputs = {
+        falaNivelada: typeof falaNivelada2612 !== 'undefined' ? falaNivelada2612 : null, // KINEO-VOLUME-DA-FALA-2612 — o builder só lê no filme falado
         captionLanguage: language,
         clipUrls: composeClipUrls, // KINEO1-PRIMEIRO-FILME-VIDEO — com os clipes Seedance encaixados (ou o original)
         clipSeconds: composeClipUrls === clipUrls ? signedClipPlan?.seconds ?? null : null, // KINEO-KLING25-PLANOS-5S-2026-09-28 — plano de 5 s nunca ocupa mais de 5 s
@@ -3880,6 +3887,7 @@ export async function POST(req: NextRequest) {
     // KINEO-GANCHO-1Q-2026-10-03 — idem no caminho clássico, com o texto que o TTS leu (scaledScript); avatar (rosto no quadro) e Studio Ads (narration_source 'tts' no modo serviço) ficam de fora.
     { const g = withHookFirstFrame(source, { interna: isInternalEmail(user.email), narration: scaledScript, font: captionFontFor(language), skip: avatarMode || (isServiceFinish && body.narration_source === 'tts') }); if (g.applied) console.log(`[compose] KINEO-GANCHO-1Q-2026-10-03: "${g.phrase}" y=${g.y}`) } // KINEO-GANCHO-1Q-2026-10-03
     { const g2 = aplicarGanchoFaceless15(source, faceless15, { narration: scaledScript, font: captionFontFor(language) }); if (faceless15.ativo) console.log(`[compose] KINEO-FILMES-F1-F4-1910 F2 ${g2.motivo}${g2.frase ? ` "${g2.frase}" y=${g2.y}` : ''}`) } // KINEO-FILMES-F1-F4-1910 — F2: no formato o gancho escrito segue a fase (ligada = entra também para quem não é interno; desligada = sai mesmo da conta interna, uma variável por vez); fora do formato, nada muda
+    if (composeInputs.falaDoMotor === true) semGancho1Q(source) // KINEO-VOLUME-DA-FALA-2612 — no filme falado o rosto mora no alto do quadro (o cartão cobria a testa e os olhos) e a legenda já diz a mesma frase
     if (faceless15.ativo) void writeServerEvent({ name: 'faceless15_fases', userId: authenticatedUserId, sessionId: generationId ?? null, path: '/api/compose', metadata: { fases: faceless15.fases, pedidas: faceless15.pedidas, ignoradas: faceless15.ignoradas, relato: faceless15Relato } }) // KINEO-FILMES-F1-F4-1910 — rastro por filme (medir % ≥95 antes × depois, fase a fase); nunca bloqueia a entrega
 
     // KINEO-ADS-SEM-LEGENDA-2026-09-26 — fundador: "tem que ter opção de sem legenda". As legendas saem do montador
