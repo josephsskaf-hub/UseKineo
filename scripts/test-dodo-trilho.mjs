@@ -239,14 +239,14 @@ ok('nenhum número de preço/crédito digitado em dodoCatalog, grant, checkout o
 // TIER_CREDITS[tier] para tudo, menos a fatura Studio de US$ 59 legada (470). O helper é conferido aqui também.
 const libPricingDodo = ler('lib/checkoutPricing.ts')
 ok('lib/payments/grant.ts concede plano com TIER_CREDITS[tier] (via creditosDoTrilhoAlternativo0812, legado US$ 59 = 470)',
-  // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, agora por dentro de cotaDodo: compra nova pela regra com que o caixa abriu, renovação pela regra da conta
-  libGrant.includes('const credits = await cotaDodo(admin, input, input.aberta)') && libGrant.includes('const credits = await cotaDodo(admin, input) ') && libGrant.includes('const deHoje = creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor)') &&
-  libGrant.includes(': await cotaPelaConta(admin, input.userId, input.tier, deHoje)') && libGrant.includes('? await cotaDaCompraNova(admin, input.userId, input.tier, deHoje, aberta,') &&
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a mesma conta, agora por dentro de cotaDodo: na compra e na renovação, a cota da regra com que a assinatura foi vendida, na unidade da conta
+  libGrant.includes('cotaNaConta(input.tier, { credit_rule: input.regra }, creditosDoTrilhoAlternativo0812(input.tier, input.valorPagoUsdMinor), conta)') &&
+  libGrant.includes('const after = before + cotaDodo(input, regraDaLinha(row, input.userId))') && libGrant.includes('const credits = cotaDodo(input, regraDaLinha(current ?? {}, input.userId))') &&
   /export function creditosDoTrilhoAlternativo0812\([^)]*\): number \{\n\s*if \(tier === 'pro' && typeof valorPagoUsdMinor === 'number' && LEGACY_STUDIO_59_0812_USD_MINOR\.includes\(valorPagoUsdMinor\)\) return LEGACY_STUDIO_59_0812_CREDITS\n\s*return TIER_CREDITS\[tier\]\n\}/.test(libPricingDodo))
 ok('grant.ts falha ALTO (RetryableGrantError), nunca engole', (libGrant.match(/throw new RetryableGrantError\(/g) || []).length >= 6 && !/catch\s*\(/.test(libGrant))
 ok('grant de pacote escreve video_credits somado + has_paid:true (espelho da Stripe)', /\.update\(\{ video_credits: after, has_paid: true \}\)/.test(libGrant))
 ok('grant de assinatura escreve is_pro/plan/video_credits/cinematic_tokens/has_paid (espelho da Stripe)', /is_pro: true,\n\s*plan: input\.tier,\n\s*video_credits: after,\n\s*cinematic_tokens: cinematicTokens,\n\s*has_paid: true,/.test(libGrant))
-ok('grant de assinatura é idempotente por subscription id (resumed)', /row\[input\.subscriptionColumn\] === input\.subscriptionId/.test(libGrant) && /const after = resumed \? before : before \+ credits/.test(libGrant))
+ok('grant de assinatura é idempotente por subscription id (resumed)', /row\[input\.subscriptionColumn\] === input\.subscriptionId/.test(libGrant) && /if \(resumed\) return \{ userId: input\.userId, before, after: before, resumed: true \}/.test(libGrant))
 
 // ── BLOCO G — sink público não cunha os eventos do trilho ───────────────────
 console.log('\nG. eventos do trilho são server-only')

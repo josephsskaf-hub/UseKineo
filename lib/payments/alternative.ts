@@ -75,7 +75,7 @@ export async function reportPaymentFailure(provider: AlternativeProvider, eventI
 export async function requirePaymentProfile(db: PaymentDb, userId: string) {
   try {
     const { data, error } = await db.from('profiles')
-      .select('id,email,video_credits,is_pro,plan,paypal_subscription_id') // KINEO-CREDITO-POR-SEGUNDO-2612 - only columns that profiles has in the database
+      .select('id,email,video_credits,is_pro,plan,paypal_subscription_id,credit_rule') // KINEO-CREDITO-POR-SEGUNDO-2612 - only columns that profiles has in the database
       .eq('id', userId).maybeSingle()
     if (error || !data) throw paymentError('payment_profile_unavailable', error)
     return data
@@ -88,9 +88,9 @@ export async function requirePaymentProfile(db: PaymentDb, userId: string) {
 export async function updatePaymentProfile(db: PaymentDb, userId: string,
   build: (profile: Record<string, any>) => Record<string, unknown>) {
   const profile = await requirePaymentProfile(db, userId)
-  // KINEO-CREDITO-POR-SEGUNDO-2612 - the snapshot is the lock: balance, link and plan. Anything that changed in between makes the provider retry.
+  // KINEO-CREDITO-POR-SEGUNDO-2612 - the snapshot is the lock: balance, link, plan and credit rule. Anything that changed in between makes the provider retry.
   const { data, error } = await sobreOLido(db.from('profiles').update(build(profile)).eq('id', userId), {
-    video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro,
+    video_credits: profile.video_credits, paypal_subscription_id: profile.paypal_subscription_id, plan: profile.plan, is_pro: profile.is_pro, credit_rule: profile.credit_rule,
   }).select('id').maybeSingle()
   if (error) {
     // SQLSTATE class 22/23/42 is a rejected statement, not a transport timeout.

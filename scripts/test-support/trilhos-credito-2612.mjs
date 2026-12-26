@@ -12,7 +12,7 @@ const APPLE_LIB = { '@apple/app-store-server-library': { Environment: {}, Signed
 const ENV = { NEXT_PUBLIC_SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'y', DODO_MODE: 'live', DODO_API_KEY: 'k', DODO_WEBHOOK_SECRET: SEGREDO, DODO_PRODUCT_STARTER: 'pdt_starter', DODO_PRODUCT_CREATOR: 'pdt_creator', DODO_PRODUCT_STUDIO: 'pdt_studio', PAYPAL_CLIENT_ID: 'c', PAYPAL_CLIENT_SECRET: 's', PAYPAL_WEBHOOK_ID: 'w', KINEO_APPLE_PURCHASE: 'enabled' }
 const PRECO = { starter: 900, basic: 1900, pro: 3900 }, NOME = { starter: 'starter', basic: 'creator', pro: 'studio' }
 
-/** A conta de créditos que a página mostra nesta hora, e que o botão dela põe no endereço (lib/growth/checkoutSubmit1012.ts). */
+/** A conta de créditos que a página mostra nesta hora a quem chega, e que o botão dela põe no endereço de todo mundo (lib/growth/checkoutSubmit1012.ts). */
 const daPagina = (quando) => (quando >= VIRADA ? 'segundo' : 'filme'), noEndereco = (cr) => (cr === null ? '' : '&cr=' + cr)
 /** As colunas de profiles no banco no ar (o retrato de 22/12, mais a da Apple e as desta mudança). Pedir outra dá erro, como lá. */
 const COLUNAS = new Set([...fs.readFileSync('scripts/test-support/conta-trancada-base-2212.sql', 'utf8').split('create table public.profiles (')[1].split('\n);')[0].matchAll(/(?:^|,)\s*([a-z_0-9]+) (?:uuid|text|integer|boolean|timestamptz|jsonb)/g)].map((x) => x[1]).concat('apple_site_quota', 'credit_rule', 'credit_rule_since'))
@@ -27,10 +27,10 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
   const aplicaApple = (a) => {
     const c = t.profiles.find((p) => p.id === a.p_user), s = t.apple_subscriptions.find((x) => x.original_transaction_id === a.p_original_id), g = t.apple_grants.find((x) => x.key === `${a.p_environment}/${a.p_transaction_id}/0`), diz = (data) => ({ data, error: null })
     if (!c) return diz({ state: 'orphan' }); if (s && s.user_id !== a.p_user) return diz({ state: 'other_account' }); if (g) return diz(g.mode === 'blocked' ? { state: 'recorded', reason: 'refunded' } : { state: 'already_granted', after: c.video_credits }); if (Date.parse(a.p_expires) <= hora.agora) return diz({ state: 'recorded', reason: 'late' })
-    c.video_credits = s && a.p_reason === 'RENEWAL' ? Math.max(c.video_credits, a.p_credits) : c.video_credits + a.p_credits; Object.assign(c, { plan: a.p_plan, is_pro: true, has_paid: true })
+    c.video_credits = s && a.p_reason === 'RENEWAL' ? Math.max(c.video_credits, a.p_credits) : c.video_credits + a.p_credits; Object.assign(c, { plan: a.p_plan, is_pro: true, has_paid: true }); if (s) s.last_transaction_id = a.p_transaction_id
     t.apple_grants.push({ key: `${a.p_environment}/${a.p_transaction_id}/0`, mode: 'add', credits: a.p_credits }); if (!s) t.apple_subscriptions.push({ environment: a.p_environment, original_transaction_id: a.p_original_id, user_id: a.p_user, status: 'active', expires_at: a.p_expires, grace_until: null }); return diz({ state: 'granted', after: c.video_credits })
   }
-  const rpc = { set_credit_rule_2612: trocaDeRegra(() => t.profiles, () => t.events), apple_apply_transaction: aplicaApple }
+  const rpc = { set_credit_rule_2612: trocaDeRegra(() => t.profiles, () => t.events, () => t.apple_subscriptions), apple_apply_transaction: aplicaApple }
   const db = bancoFalso(t, rpc, { id: U, email: 'a@exemplo.test' }), tabela = db.from, semColuna = { data: null, error: { code: '42703', message: 'column does not exist' } }, para = new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => Promise.resolve(semColuna).then(ok) : () => para) })
   db.from = (tab) => { const q = tabela(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (c === '*' || String(c).split(',').every((x) => COLUNAS.has(x.trim())) ? o.select(c, op) : para) : o[k]) }) }
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
@@ -44,14 +44,21 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     throw new Error('rede não prevista ' + u)
   }
   const NextResponse = { json: (body, i) => ({ body, status: i?.status ?? 200 }), redirect: (url, i) => ({ url: String(url), status: typeof i === 'number' ? i : i?.status ?? 307 }) }
-  const L = load({ env: montada ? { ...ENV, KINEO_MONTADA_EM_MS: String(montada) } : ENV, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
+  const carrega = (quando) => load({ env: quando ? { ...ENV, KINEO_MONTADA_EM_MS: String(quando) } : ENV, globals: { Date: Relogio, Response, Headers, AbortSignal, fetch: rede }, mocks: { ...APPLE_LIB, 'next/server': { NextResponse }, '@supabase/supabase-js': { createClient: () => db }, '@/lib/supabase/server': { createClient: () => db } } })
+  let L = carrega(montada)
   const pedido = (url, corpo = '', cabecalhos = {}) => ({ url, nextUrl: new URL(url), headers: new Headers({ 'x-vercel-ip-country': 'US', ...cabecalhos }), cookies: { get: () => undefined }, text: async () => corpo, json: async () => JSON.parse(corpo) })
   let aviso = 0
   const avisaDodo = (type, data, id = 'wh_' + ++aviso) => { const corpo = JSON.stringify({ type, data }), ts = String(Math.floor(hora.agora / 1000)), sig = createHmac('sha256', Buffer.from(SEGREDO.slice(6), 'base64')).update(`${id}.${ts}.${corpo}`).digest('base64'); return L('app/api/dodo/webhook/route.ts').POST(pedido('https://x.test/api/dodo/webhook', corpo, { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': 'v1,' + sig })) }
   const avisaPaypal = (venda, id = 'EVT-' + ++aviso) => L('app/api/paypal/webhook/route.ts').POST(pedido('https://x.test/api/paypal/webhook', JSON.stringify({ id, event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: venda } }), Object.fromEntries(['auth-algo', 'cert-url', 'transmission-id', 'transmission-sig', 'transmission-time'].map((k) => ['paypal-' + k, 'x']))))
   const transacao = (id, tier, extra = {}) => ({ environment: 'Production', productId: `com.usekineo.app.${NOME[tier]}.monthly`, transactionId: id, originalTransactionId: 'orig', purchaseDate: hora.agora, expiresDate: hora.agora + 30 * DIA, signedDate: hora.agora, type: 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', appAccountToken: U, price: PRECO[tier] * 10, currency: 'USD', ...extra })
   const avisaApple = (tx) => { const jws = ['{}', JSON.stringify(tx), 'x'].map((x) => Buffer.from(x).toString('base64url')).join('.'); return L('lib/payments/apple/apply.ts').handleSignedTransaction(jws, U, { ...L('lib/payments/apple/server.ts').appleDeps(db, '/teste'), verifierFor: () => ({ transaction: async () => tx }) }) }
-  const m = { hora, t, db, L, enviados, abre: (caixa, resto) => L(`app/api/${caixa}/checkout/route.ts`).GET(pedido(`https://x.test/api/${caixa}/checkout?${resto}`)), assinaturas, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
+  const m = { hora, t, db, L, enviados, pedido,
+    /** A versão nova do site entra no ar: daqui em diante quem responde é ela. */
+    publica: (quando) => { L = m.L = carrega(quando) },
+    /** Outra compra, em outro caixa, leva a conta para a regra nova. */
+    outraCompra: () => rpc.set_credit_rule_2612({ p_user: U, p_rule: 'segundo', p_meta: { source: 'stripe', reference: 'cs' } }),
+    /** A primeira conta grátis nascida em 'segundo': a prova, para a Apple, de que a versão nova já estava no ar. */
+    nasceu: (quando) => t.events.push({ id: 'nasceu' + quando, name: 'trial_credits_granted', user_id: OUTRA, created_at: new Date(quando).toISOString(), metadata: { credits: 15, credit_rule: 'segundo' } }), abre: (caixa, resto) => L(`app/api/${caixa}/checkout/route.ts`).GET(pedido(`https://x.test/api/${caixa}/checkout?${resto}`)), assinaturas, avisaDodo, avisaPaypal, avisaApple, transacao, conta: () => t.profiles[0], estado: () => [t.profiles[0].video_credits, t.profiles[0].credit_rule],
     trocas: () => t.events.filter((e) => e.name === 'credit_rule_changed').map(({ metadata: x }) => [x.from, x.to, x.before, x.after, x.source, x.reference]), concedido: () => t.events.filter((e) => e.name === 'payment_success').at(-1)?.metadata.credits_granted,
     /** As próximas `vezes` leituras da regra (ou confirmações da troca) respondem isto. */
     falha: (resposta, vezes = 1, onde = 'leitura') => { let falta = vezes; if (onde === 'troca') { const r = rpc.set_credit_rule_2612; rpc.set_credit_rule_2612 = (a) => (falta-- > 0 ? resposta : r(a)); return } const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => (/credit_rule/.test(c) && falta-- > 0 ? { eq: () => ({ maybeSingle: async () => resposta }) } : o.select(c, op)) : o[k]) }) } },
@@ -59,18 +66,18 @@ export function mundoDosTrilhos({ load }, { agora, perfil = {}, semConta = false
     noMeio: (mexe) => { let vez = 1; const from = db.from; db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'select' ? (c, op) => { const r = o.select(c, op); if (!/video_credits/.test(c) || !/plan/.test(c) || vez-- <= 0) return r; return new Proxy(r, { get: (p, z) => (z === 'eq' ? (...a) => { const e = p.eq(...a); const um = (f) => () => e[f]().then((x) => { mexe(t.profiles[0]); return x }); return { single: um('single'), maybeSingle: um('maybeSingle') } } : p[z]) }) } : o[k]) }) } } }
   /** A compra inteira em cada caixa: abre em `abre`, paga em `paga`. Devolve o que repete o mesmo aviso. */
   m.compra = {
-    dodo: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre) } = {}) => {
+    dodo: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre), entre = async () => {} } = {}) => {
       hora.agora = abre; const n = enviados.length, r = await L('app/api/dodo/checkout/route.ts').GET(pedido(`https://x.test/api/dodo/checkout?tier=${tier}${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'a Dodo abriu: ' + JSON.stringify(r)); const md = enviados.at(-1).metadata
-      hora.agora = paga; const data = { subscription_id: 'sub_d', product_id: 'pdt_' + NOME[tier], created_at: new Date(paga).toISOString(), currency: 'USD', recurring_pre_tax_amount: PRECO[tier], metadata: md }
+      await entre(); hora.agora = paga; const data = { subscription_id: 'sub_d', product_id: 'pdt_' + NOME[tier], created_at: new Date(paga).toISOString(), currency: 'USD', recurring_pre_tax_amount: PRECO[tier], metadata: md }
       const faz = async () => { const a = await avisaDodo('subscription.active', data); hora.agora = paga + 5 * MIN; const b = await avisaDodo('payment.succeeded', { payment_id: 'pay', subscription_id: 'sub_d', metadata: md, total_amount: PRECO[tier], currency: 'USD' }), c = await avisaDodo('subscription.renewed', data); hora.agora = paga; return [a.status, b.status, c.status] }
       const s = await faz(); return { status: s, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaDodo('subscription.renewed', data)).status }, md }
     },
-    paypal: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre) } = {}) => {
+    paypal: async (tier, { abre = hora.agora, paga = abre + MIN, cr = daPagina(abre), entre = async () => {} } = {}) => {
       hora.agora = abre; const n = enviados.length, r = await L('app/api/paypal/checkout/route.ts').GET(pedido(`https://x.test/api/paypal/checkout?tier=${tier}&billing=monthly${noEndereco(cr)}`)); assert.equal(enviados.length, n + 1, 'o PayPal abriu: ' + JSON.stringify(r)); const s = enviados.at(-1)
-      hora.agora = paga; assinaturas.set('SUB', { id: 'SUB', status: 'ACTIVE', custom_id: s.custom_id, plan_id: s.plan_id }); const venda = (id) => { assinaturas.set(id, { id, state: 'completed', billing_agreement_id: 'SUB', amount: { total: (PRECO[tier] / 100).toFixed(2), currency: 'USD' } }); return id }
+      await entre(); hora.agora = paga; assinaturas.set('SUB', { id: 'SUB', status: 'ACTIVE', custom_id: s.custom_id, plan_id: s.plan_id }); const venda = (id) => { assinaturas.set(id, { id, state: 'completed', billing_agreement_id: 'SUB', amount: { total: (PRECO[tier] / 100).toFixed(2), currency: 'USD' } }); return id }
       const faz = async () => [(await avisaPaypal(venda('SALE1'))).status], st = await faz(); return { status: st, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaPaypal(venda('SALE2'))).status }, custom: s.custom_id }
     },
-    apple: async (tier, { abre = hora.agora, paga = abre + MIN } = {}) => { hora.agora = paga; const tx = transacao('t1', tier), faz = async () => [(await avisaApple(tx)).status]; const st = await faz(); return { status: st, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaApple(transacao('t2', tier, { transactionReason: 'RENEWAL' }))).status } } },
+    apple: async (tier, { abre = hora.agora, paga = abre + MIN, prova = abre >= VIRADA } = {}) => { hora.agora = paga; if (prova) m.nasceu(VIRADA); const tx = transacao('t1', tier), faz = async () => [(await avisaApple(tx)).status]; const st = await faz(); return { status: st, repete: faz, renova: async (quando) => { hora.agora = quando; return (await avisaApple(transacao('t2', tier, { transactionReason: 'RENEWAL' }))).status } } },
   }
   return m
 }
@@ -112,11 +119,41 @@ export const cenasDosTrilhos = {
     // a Apple não tem endereço: vale a versão no ar na hora da compra
     for (const [montada, fica] of [[VIRADA - DIA, [75, null]], [VIRADA, [120, 'segundo']]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + HORA, montada }); certos(await m.compra.apple('starter')); assert.deepEqual(m.estado(), fica) }
   },
-  // antes da virada, o que vai para o fornecedor é igual ao de hoje
-  semCarimbo: async (mundo) => {
-    for (const [agora, marca] of [[VIRADA - 1, undefined], [VIRADA, 'segundo']]) {
-      const m = mundoDosTrilhos(mundo, { agora }), d = await m.compra.dodo('starter'); assert.equal(d.md.credit_rule, marca); assert.equal(d.md.pack_credits, marca ? '60' : '40'); assert.equal(m.t.events.find((e) => e.name === 'dodo_checkout_started').metadata.credits, marca ? 60 : 40); if (!marca) assert.ok(!('credit_rule' in d.md))
-      const p = await mundoDosTrilhos(mundo, { agora }).compra.paypal('starter'); assert.equal(p.custom, marca ? U + '|segundo' : U)
+  // o que vai para o fornecedor: a Dodo leva a regra por escrito nas duas, com selo, e o resto do pedido é o de hoje; o PayPal, antes da virada, é igual ao de hoje
+  porEscrito: async (mundo) => {
+    for (const [agora, regra] of [[VIRADA - 1, 'filme'], [VIRADA, 'segundo']]) {
+      const m = mundoDosTrilhos(mundo, { agora }), { md: { credit_rule, credit_rule_at, credit_rule_seal, ...resto } } = await m.compra.dodo('starter'), inicio = m.t.events.find((e) => e.name === 'dodo_checkout_started').metadata, cota = regra === 'segundo' ? 60 : 40
+      assert.deepEqual([credit_rule, credit_rule_at], [regra, String(agora)]); assert.match(credit_rule_seal, /^[\w-]{32}$/); assert.deepEqual(resto, { supabase_user_id: U, sku: 'starter', tier: 'starter', pack: '', pack_credits: String(cota), ip_country: 'US', mode: 'live', browser_session_id: '' }); assert.deepEqual([inicio.credits, inicio.credit_rule], [cota, regra])
+      const p = await mundoDosTrilhos(mundo, { agora }).compra.paypal('starter'); assert.equal(p.custom, regra === 'segundo' ? U + '|segundo' : U)
+    }
+  },
+  // quem já assina compra pela conta que a tela mostrou a ela, com qualquer marca da página, e o que fica escrito é o que entra. Sem ler a conta, nada é aberto
+  assinante: async (mundo) => {
+    const agora = VIRADA + 20 * DIA, velho = { plan: 'basic', is_pro: true, video_credits: 7 }, novo = { ...velho, credit_rule: 'segundo' }
+    for (const caixa of ['dodo', 'paypal']) for (const cr of ['segundo', 'filme', 'outra', null]) for (const [perfil, regra, cota] of [[velho, 'filme', 40], [novo, 'segundo', 60]]) {
+      const m = mundoDosTrilhos(mundo, { agora, perfil }), r = await m.compra[caixa]('starter', { cr }), nome = caixa + JSON.stringify([cr, regra]); certos(r); assert.deepEqual([m.estado(), m.trocas()], [[7 + cota, perfil.credit_rule ?? null], []], nome)
+      if (caixa === 'dodo') assert.deepEqual([r.md.credit_rule, r.md.pack_credits, m.t.events.find((e) => e.name === 'dodo_checkout_started').metadata.credits], [regra, String(cota), cota], nome); else assert.deepEqual([r.custom, m.concedido()], [regra === 'segundo' ? U + '|segundo' : U, cota], nome)
+    }
+    for (const caixa of ['dodo', 'paypal']) { const m = mundoDosTrilhos(mundo, { agora, perfil: velho }); m.falha({ data: null, error: { code: '57014' } }, 9); const r = await m.abre(caixa, 'tier=starter&billing=monthly&cr=segundo'); assert.deepEqual([m.enviados, m.t.events], [[], []], caixa); assert.equal(new URL(r.url).searchParams.get('checkout_error'), 'We could not read your account just now. Nothing was charged. Please try again.') }
+    const m = mundoDosTrilhos(mundo, { agora }), post = (cr) => m.L('app/api/dodo/checkout/route.ts').POST(m.pedido('https://x.test/api/dodo/checkout?x=1' + noEndereco(cr), '{"tier":"starter"}')); assert.equal((await post(null)).status, 409); assert.equal((await post('segundo')).status, 200); m.falha({ data: null, error: { code: '57014' } }, 9); assert.equal((await post('segundo')).status, 503)
+  },
+  // vendida por filme (aba de antes, até 48 h) numa conta que já é por segundo: a cota entra convertida, na compra e na renovação, e a conta não volta
+  porFilmeNaConta: async (mundo) => {
+    for (const caixa of ['dodo', 'paypal']) for (const [tier, cota] of [['starter', 69], ['basic', 258], ['pro', 549]]) {
+      const m = mundoDosTrilhos(mundo, { agora: VIRADA + 3 * HORA, perfil: { credit_rule: 'segundo', video_credits: 15 } }), r = await m.compra[caixa](tier, { cr: 'filme' }), nome = caixa + tier; certos(r); assert.deepEqual([m.estado(), m.trocas()], [[15 + cota, 'segundo'], []], nome); if (caixa === 'paypal') assert.equal(m.concedido(), cota)
+      certos({ status: await r.repete() }); assert.deepEqual(m.estado(), [15 + cota, 'segundo'], nome + ' de novo'); m.conta().video_credits = 3; assert.equal(await r.renova(VIRADA + 32 * DIA), 200); assert.deepEqual([m.estado(), m.trocas()], [[cota, 'segundo'], []], nome + ' renovação')
+    }
+    // o plano indiano só foi vendido por filme
+    for (const [credit_rule, cota] of [[null, 40], ['segundo', 69]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA, perfil: { credit_rule, video_credits: 5 } }), G = m.L('lib/payments/grant.ts'), pede = (renewal) => G.grantIndiaPlan0912(m.db, { userId: U, tier: 'starter', credits: 40, subscriptionId: 'in', subscriptionColumn: 'dodo_subscription_id', renewal }); await pede(false); assert.equal(m.conta().video_credits, 5 + cota); await pede(false); assert.equal(m.conta().video_credits, 5 + cota); await pede(true); assert.equal(m.conta().video_credits, cota) }
+  },
+  // duas páginas abertas antes de assinar, uma por regra, e as duas pagas: em qualquer ordem a conta fica igual, com até 1 crédito de arredondamento
+  duasPaginas: async (mundo) => {
+    const mundoNovo = () => mundoDosTrilhos(mundo, { agora: VIRADA + HORA, perfil: { video_credits: 3 } }), fim = {}
+    for (const [porSegundo, porFilme] of [['dodo', 'paypal'], ['paypal', 'dodo']]) {
+      const a = mundoNovo(); let r2; const r1 = await a.compra[porSegundo]('starter', { cr: 'segundo', entre: async () => { certos(r2 = await a.compra[porFilme]('starter', { cr: 'filme' })) } }); certos(r1); fim.filmeAntes = a.estado()
+      const b = mundoNovo(); let r4; const r3 = await b.compra[porFilme]('starter', { cr: 'filme', entre: async () => { certos(r4 = await b.compra[porSegundo]('starter', { cr: 'segundo' })) } }); certos(r3); fim.segundoAntes = b.estado()
+      assert.deepEqual(fim, { filmeAntes: [convertido(43) + 60, 'segundo'], segundoAntes: [convertido(3) + 60 + 69, 'segundo'] }, porSegundo); assert.ok(Math.abs(fim.filmeAntes[0] - fim.segundoAntes[0]) <= 1); assert.deepEqual([a.trocas().length, b.trocas().length], [1, 1])
+      for (const [m, rs] of [[a, [r1, r2]], [b, [r3, r4]]]) { const antes = m.estado(); for (const r of rs) certos({ status: await r.repete() }); assert.deepEqual(m.estado(), antes, 'os avisos de novo') }
     }
   },
   // o número que a tela mostra para cada forma de pagar é o que ela concede: conta nova, antiga, de cortesia (plano sem assinatura), e quem já assina um plano, nas duas regras
@@ -128,8 +165,12 @@ export const cenasDosTrilhos = {
       assert.equal(saldo - convertidos, mostra, `${caixa} ${tier} ${JSON.stringify([agora - VIRADA, perfil])}`); if (perfil.is_pro) assert.deepEqual([m.estado()[1], m.trocas()], [perfil.credit_rule ?? null, []], 'quem já assina fica na regra dela')
     }
   },
-  // renovação: a regra que a conta já tem, nunca a data
+  // renovação: a cota da regra com que a assinatura foi vendida, na unidade da conta, nunca a data
   renova: async (mundo) => {
+    // vendida por filme, e a conta passa para a regra nova por outra compra: a renovação vale o que foi pago
+    for (const caixa of CAIXAS) for (const [tier, cota, convertida] of [['starter', 40, 69], ['basic', 150, 258]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA - 10 * DIA, perfil: { video_credits: 0 } }), r = await m.compra[caixa](tier); assert.deepEqual(m.estado(), [cota, null]); m.outraCompra(); assert.deepEqual(m.estado(), [convertida, 'segundo'], caixa); m.conta().video_credits = 3; assert.equal(await r.renova(VIRADA + 20 * DIA), 200); assert.deepEqual([m.estado(), m.trocas().length], [[convertida, 'segundo'], 1], `${caixa} ${tier}: renovação depois da troca`) }
+    // o aviso da compra por segundo se perdeu e só a renovação chegou: a conta muda antes de receber
+    for (const caixa of ['dodo', 'paypal']) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA, perfil: { video_credits: 10 } }), r = await m.compra[caixa]('starter'); Object.assign(m.conta(), { credit_rule: null, video_credits: 10 }); m.t.events.length = 0; assert.equal(await r.renova(VIRADA + 31 * DIA), 200); assert.deepEqual([m.estado(), m.trocas()[0].slice(0, 4)], [[60, 'segundo'], ['filme', 'segundo', 10, 18]], caixa) }
     for (const caixa of CAIXAS) for (const [compraEm, cota] of [[VIRADA - 10 * DIA, 40], [VIRADA + 2 * DIA, 60]]) { const m = mundoDosTrilhos(mundo, { agora: compraEm, perfil: { video_credits: 0 } }), r = await m.compra[caixa]('starter'); m.conta().video_credits = 3; assert.equal(await r.renova(compraEm + 30 * DIA), 200); assert.deepEqual(m.estado(), [cota, cota === 60 ? 'segundo' : null], `${caixa} ${cota}`); assert.equal(m.trocas().length, cota === 60 ? 1 : 0) }
     // assinante antigo da Apple com a renovação atrasada: o plano caiu e a Apple cobrou dias depois. É renovação, e a conta não muda de regra
     const m = mundoDosTrilhos(mundo, { agora: VIRADA - 20 * DIA, perfil: { video_credits: 0 } }), r = await m.compra.apple('starter'); Object.assign(m.conta(), { plan: 'free', is_pro: false, video_credits: 2 }); assert.equal(await r.renova(VIRADA + 15 * DIA), 200); assert.deepEqual(m.estado(), [40, null])
@@ -138,7 +179,7 @@ export const cenasDosTrilhos = {
   semLer: async (mundo) => {
     const erros = [{ data: null, error: { code: '57014' } }, { data: null, error: { code: '42703' } }, { data: null, error: { code: 'PGRST204' } }, { data: {}, error: null }]
     for (const caixa of CAIXAS) for (const [agora, fica, regra] of [[VIRADA + DIA, 120, 'segundo'], [VIRADA - DIA, 75, null]]) for (const erro of erros) {
-      const m = mundoDosTrilhos(mundo, { agora }), nome = caixa + JSON.stringify([agora - VIRADA, erro]); m.falha(erro, 1); const r = await m.compra[caixa]('starter'); assert.equal(r.status[0], 500, nome)
+      const m = mundoDosTrilhos(mundo, { agora }), nome = caixa + JSON.stringify([agora - VIRADA, erro]); const arma = async () => m.falha(erro, caixa === 'paypal' && erro.data ? 2 : 1) /* a 1ª leitura do PayPal é a do dono; a regra sai da seguinte */; if (caixa === 'apple') await arma(); const r = await m.compra[caixa]('starter', { entre: arma }); assert.equal(r.status[0], 500, nome)
       if (caixa !== 'dodo') assert.deepEqual(m.estado(), [35, null], nome) // na Dodo, o aviso seguinte da mesma compra já entrega
       certos({ status: await r.repete() }); assert.deepEqual(m.estado(), [fica, regra], nome)
     }
@@ -151,9 +192,16 @@ export const cenasDosTrilhos = {
     for (const delta of [-30, 21]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }); m.noMeio((c) => { c.video_credits += delta }); certos(await m.compra.dodo('starter')); assert.deepEqual(m.estado(), [120 + delta, 'segundo'], `Dodo ${delta}`) }
     for (const delta of [-30, 21]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }); let vez = 0; const from = m.db.from; m.db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'update' ? (v) => { if (vez++ === 0) m.conta().video_credits += delta; return o.update(v) } : o[k]) }) }
       const r = await m.compra.paypal('starter'); assert.equal(r.status[0], 500, 'o PayPal reenvia'); assert.deepEqual(m.estado(), [60 + delta, 'segundo']); certos({ status: await r.repete() }); assert.deepEqual(m.estado(), [120 + delta, 'segundo'], `PayPal ${delta}`) }
+    // outra compra muda a regra da conta entre a leitura e a gravação de uma renovação por filme: nada é gravado, e no reenvio a cota entra convertida
+    { const m = mundoDosTrilhos(mundo, { agora: VIRADA + HORA, perfil: { video_credits: 0 } }), r = await m.compra.dodo('starter', { cr: 'filme' }), from = m.db.from; let vez = 0; m.db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'update' ? (v) => { if (vez++ === 0) m.outraCompra(); return o.update(v) } : o[k]) }) }; assert.equal(await r.renova(VIRADA + 31 * DIA), 500, 'a renovação da Dodo espera o reenvio'); assert.deepEqual(m.estado(), [69, 'segundo']); assert.equal(await r.renova(VIRADA + 31 * DIA), 200); assert.deepEqual(m.estado(), [69, 'segundo']) }
     const m = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }), r = await m.compra.dodo('starter', {}); m.conta().video_credits = 0; const juntos = await Promise.all([r.repete(), r.repete()]); assert.ok(juntos.flat().every((s) => s === 200)); assert.deepEqual(m.estado(), [0, 'segundo'], 'a compra que já entrou não entra de novo, nem com o saldo gasto')
     const n = mundoDosTrilhos(mundo, { agora: VIRADA + DIA }), data = { subscription_id: 'sub_d', created_at: new Date(VIRADA + DIA).toISOString(), currency: 'USD', recurring_pre_tax_amount: 900, metadata: { supabase_user_id: U, sku: 'starter', credit_rule: 'segundo' } }
     const [a, b] = await Promise.all([n.avisaDodo('subscription.active', data), n.avisaDodo('subscription.renewed', data)]); assert.deepEqual([a.status, b.status], [200, 200]); assert.deepEqual(n.estado(), [120, 'segundo'], 'ativação e 1ª cobrança juntas'); assert.equal(n.trocas().length, 1)
+  },
+  // outra compra muda a regra da conta entre a leitura e a soma de uma cota por filme: lê de novo, e a cota entra convertida, mesmo com o saldo em zero, que a conversão não muda
+  regraNoMeio: async (mundo) => {
+    for (const [saldo, fica] of [[35, 60 + 69], [0, 69]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + HORA, perfil: { video_credits: saldo } }); m.noMeio(() => m.outraCompra()); certos(await m.compra.dodo('starter', { cr: 'filme' })); assert.deepEqual(m.estado(), [fica, 'segundo'], 'Dodo ' + saldo) }
+    for (const [saldo, fica] of [[35, 60 + 69], [0, 69]]) { const m = mundoDosTrilhos(mundo, { agora: VIRADA + HORA, perfil: { video_credits: saldo } }), from = m.db.from; let vez = 0; m.db.from = (tab) => { const q = from(tab); return tab !== 'profiles' ? q : new Proxy(q, { get: (o, k) => (k === 'update' ? (v) => { if (vez++ === 0) m.outraCompra(); return o.update(v) } : o[k]) }) }; const r = await m.compra.paypal('starter', { cr: 'filme' }); assert.equal(r.status[0], 500, 'o PayPal reenvia'); certos({ status: await r.repete() }); assert.deepEqual(m.estado(), [fica, 'segundo'], 'PayPal ' + saldo) }
   },
   // a assinatura do PayPal continua sendo de quem comprou, com ou sem a regra ao lado da conta: a promoção do Kling 4.0 confere o dono nela
   donoNoPaypal: async (mundo) => {
@@ -163,7 +211,33 @@ export const cenasDosTrilhos = {
       const dono = (id) => m.L('lib/kling4PromoServer.ts').resolveKling4PaidSubscription(m.db, id, agora + HORA); assert.equal((await dono(U))?.provider, 'paypal', r.custom); m.assinaturas.get('SUB').custom_id = r.custom.replace(U, OUTRA); assert.equal(await dono(U), null, 'a de outra conta não vale')
     }
   },
-  // o metadata da Dodo não decide sozinho: fora do dia da virada, vale a data da assinatura
+  // a página mostrou uma conta, e a versão nova entrou no ar antes de o aviso chegar, dias depois da virada: vale a que a página mostrou
+  trocaDeVersao: async (mundo) => {
+    const abre = VIRADA + 80 * HORA, nova = abre + 30 * MIN
+    for (const caixa of ['dodo', 'paypal']) for (const cr of [null, 'filme']) { const m = mundoDosTrilhos(mundo, { agora: abre, montada: VIRADA - 2 * DIA }), r = await m.compra[caixa]('starter', { cr, paga: abre + HORA, entre: async () => m.publica(nova) }); certos(r); assert.deepEqual([m.estado(), m.trocas()], [[75, null], []], caixa); m.conta().video_credits = 2; assert.equal(await r.renova(abre + 31 * DIA), 200); assert.deepEqual(m.estado(), [40, null], caixa + ': e a renovação também') }
+    // a Apple não leva a regra: a compra feita antes de a versão nova estar no ar é a de antes, e quem prova é a primeira conta grátis nascida nela
+    for (const [nasceu, comprada, fica] of [[null, abre, [75, null]], [abre + 2 * HORA, abre, [75, null]], [abre - HORA, abre, [120, 'segundo']], [VIRADA - HORA, abre, [75, null]], [abre, abre, [120, 'segundo']]]) { const m = mundoDosTrilhos(mundo, { agora: abre + 3 * HORA, montada: nova }); if (nasceu) m.nasceu(nasceu); assert.equal((await m.avisaApple(m.transacao('t1', 'starter', { purchaseDate: comprada }))).status, 200); assert.deepEqual(m.estado(), fica, 'Apple ' + JSON.stringify([nasceu && nasceu - abre])) }
+  },
+  // a assinatura da Apple que a conta já tinha fica marcada como vendida por filme quando outra compra muda a conta; comprar de novo por ela tira a marca; e a compra antiga que chega tarde a põe
+  marcaDaApple: async (mundo) => {
+    const marca = (m) => m.t.apple_subscriptions[0]?.credit_rule ?? null, m = mundoDosTrilhos(mundo, { agora: VIRADA - 5 * DIA, perfil: { video_credits: 0 } }), dia = (n) => VIRADA + n * DIA, renova = async (w, id) => { w.conta().video_credits = 1; assert.equal((await w.avisaApple(w.transacao(id, 'starter', { transactionReason: 'RENEWAL' }))).status, 200); return w.estado()[0] }
+    certos(await m.compra.apple('starter')); m.nasceu(VIRADA); m.outraCompra(); assert.equal(marca(m), 'filme'); m.hora.agora = dia(25); assert.equal(await renova(m, 't2'), 69)
+    m.hora.agora = dia(30); m.conta().video_credits = 0; assert.equal((await m.avisaApple(m.transacao('t3', 'starter'))).status, 200); assert.deepEqual([m.estado(), marca(m)], [[60, 'segundo'], null], 'comprou de novo por segundo'); m.hora.agora = dia(60); assert.equal(await renova(m, 't4'), 60)
+    // comprada por filme e entregue depois que a conta mudou: a cota entra convertida, e as renovações também. Se a marca não gravar, a Apple reenvia
+    const n = mundoDosTrilhos(mundo, { agora: dia(2), perfil: { video_credits: 0, credit_rule: 'segundo', is_pro: true, plan: 'starter' } }); n.nasceu(VIRADA); const tarde = n.transacao('t1', 'starter', { purchaseDate: VIRADA - HORA }), from = n.db.from; let falta = 1; n.db.from = (tab) => { const q = from(tab); return tab !== 'apple_subscriptions' ? q : new Proxy(q, { get: (o, k) => (k === 'update' && falta-- > 0 ? () => { const nao = new Proxy({}, { get: (_o, z) => (z === 'then' ? (ok) => ok({ data: null, error: { code: '57014' } }) : () => nao) }); return nao } : o[k]) }) }
+    assert.equal((await n.avisaApple(tarde)).status, 500); assert.equal((await n.avisaApple(tarde)).status, 200); assert.deepEqual([n.estado(), marca(n)], [[69, 'segundo'], 'filme']); n.hora.agora = dia(31); assert.equal(await renova(n, 't2'), 69)
+    // quem já assina por filme e compra pela Apple depois da virada segue por filme; quando a conta mudar, a marca entra
+    const v = mundoDosTrilhos(mundo, { agora: dia(9), perfil: { video_credits: 0, is_pro: true, plan: 'basic' } }); certos(await v.compra.apple('starter')); assert.deepEqual([v.estado(), marca(v)], [[40, null], null]); v.outraCompra(); certos({ status: [(await v.avisaApple(v.transacao('t1', 'starter', { purchaseDate: dia(9) + MIN }))).status] }); assert.deepEqual([v.estado(), marca(v)], [[69, 'segundo'], 'filme'], 'o mesmo aviso depois da troca não tira a marca')
+  },
+  // o selo: o que o caixa escreveu vale, a qualquer hora; metadata sem selo, mexido ou de outra pessoa não decide, e vale a data da assinatura, que é da Dodo
+  seloDaDodo: async (mundo) => {
+    const D = mundoDosTrilhos(mundo, { agora: VIRADA + 90 * DIA }).L('lib/payments/dodoRegra2612.ts'), abre = VIRADA + 40 * DIA, iso = (ms) => new Date(ms).toISOString(), certo = { supabase_user_id: U, sku: 'starter', ...D.regraNoMetadataDodo(U, 'starter', 'filme', abre, 'chave') }
+    const le = (md, criada = iso(abre + HORA), agora = VIRADA + 400 * DIA, chave = 'chave') => D.regraDaAssinaturaDodo((c) => md[c] ?? null, criada, agora, chave); assert.equal(le(certo), 'filme', 'quem já assinava, meses depois da virada'); assert.equal(le(certo, null), 'filme', 'sem a data')
+    for (const [nome, md] of Object.entries({ semSelo: { ...certo, credit_rule_seal: undefined }, seloCurto: { ...certo, credit_rule_seal: certo.credit_rule_seal.slice(1) }, outraConta: { ...certo, supabase_user_id: OUTRA }, outroPlano: { ...certo, sku: 'creator' }, outraHora: { ...certo, credit_rule_at: String(abre + 1) }, inventado: { supabase_user_id: U, sku: 'starter', credit_rule: 'filme' } })) assert.equal(le(md), 'segundo', nome)
+    assert.equal(le(certo, undefined, undefined, 'outra chave'), 'segundo'); assert.ok(!('credit_rule_seal' in D.regraNoMetadataDodo(U, 'starter', 'filme', abre, ''))); assert.equal(le({ ...certo, credit_rule_seal: createHmac('sha256', '').update(`kineo-dodo-credit-rule:v1:${U}:starter:filme:${abre}`).digest('base64url').slice(0, 32) }, undefined, undefined, ''), 'segundo', 'sem segredo no servidor, nem o selo da chave vazia vale'); for (const criada of [abre + 49 * HORA, abre - 2 * HORA]) assert.equal(le(certo, iso(criada)), 'segundo', 'o selo de uma página não vale para outra')
+    const seg = { supabase_user_id: U, sku: 'starter', ...D.regraNoMetadataDodo(U, 'starter', 'segundo', abre, 'chave') }; assert.equal(le(seg), 'segundo'); assert.equal(le({ ...seg, credit_rule: 'filme' }), 'segundo', 'a regra trocada no metadata')
+  },
+  // sem selo, o metadata da Dodo não decide sozinho: fora do dia da virada, vale a data da assinatura
   carimboDaDodo: async (mundo) => {
     const { regraDoCaixaDodo: regra, dodoRenovou } = mundoDosTrilhos(mundo, { agora: VIRADA + 90 * DIA }).L('lib/dodoCatalog.ts'), iso = (ms) => new Date(ms).toISOString()
     for (const [carimbo, criada, certa] of [[null, VIRADA - 1, 'filme'], ['segundo', VIRADA - 1, 'filme'], [null, VIRADA, 'filme'], ['segundo', VIRADA, 'segundo'], [null, VIRADA + 3 * DIA - 1, 'filme'], [null, VIRADA + 3 * DIA, 'segundo'], ['filme', VIRADA + 30 * DIA, 'segundo'], ['outra', VIRADA + 30 * DIA, 'segundo'], ['segundo', VIRADA + 30 * DIA, 'segundo']]) assert.equal(regra(carimbo, iso(criada)), certa, JSON.stringify([carimbo, criada - VIRADA]))
@@ -176,7 +250,7 @@ export const cenasDosTrilhos = {
   // a Apple só troca a regra da conta que vai receber: assinatura de outra pessoa, transação reembolsada, vencida ou já concedida não mexem em nada; conta apagada segue o caminho dela
   appleQueNaoConcede: async (mundo) => {
     const agora = VIRADA + 45 * DIA, casos = { outraConta: [(m) => m.t.apple_subscriptions.push({ environment: 'Production', original_transaction_id: 'orig', user_id: OUTRA }), {}, 403], reembolsada: [(m) => m.t.apple_grants.push({ key: 'Production/t1/0', mode: 'blocked' }), {}, 200], vencida: [() => {}, { purchaseDate: agora - 31 * DIA, expiresDate: agora - 1 }, 200] }
-    for (const [nome, [arma, extra, status]] of Object.entries(casos)) { const m = mundoDosTrilhos(mundo, { agora, perfil: { video_credits: 100 } }); arma(m); const r = await m.avisaApple(m.transacao('t1', 'starter', extra)); assert.equal(r.status, status, nome); assert.deepEqual([m.estado(), m.trocas()], [[100, null], []], nome) }
+    for (const [nome, [arma, extra, status]] of Object.entries(casos)) { const m = mundoDosTrilhos(mundo, { agora, perfil: { video_credits: 100 } }); m.nasceu(VIRADA); arma(m); const r = await m.avisaApple(m.transacao('t1', 'starter', extra)); assert.equal(r.status, status, nome); assert.deepEqual([m.estado(), m.trocas()], [[100, null], []], nome) }
     const m = mundoDosTrilhos(mundo, { agora, semConta: true }), r = await m.avisaApple(m.transacao('t1', 'starter')); assert.equal(r.status, 400); assert.equal(r.body.error, 'account_not_found')
   },
 }

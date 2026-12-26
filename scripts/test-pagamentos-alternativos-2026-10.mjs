@@ -150,7 +150,7 @@ function routeHarness(provider, { replacements = {}, grantFailure, signature = t
     tierFromPlanId: async () => ({ tier: 'basic', billing: 'monthly' }),
     grantPackCredits: fakeGrant, activateSubscription: async () => { await fakeGrant(); state.tables.profiles[0].paypal_subscription_id = 'SUB-1' }, renewSubscriptionCredits: fakeGrant,
     PAYPAL_PACK: { credits: 19, usd: '4.99' }, PAYPAL_PLAN_CREDITS: { basic: 90 },
-    paypalQuotaFor: async () => 90, readPaypalCustomId: id => ({ userId: String(id ?? ''), aberta: 'filme' }), // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra da conta; aqui, a de sempre
+    paypalQuotaFor: async () => 90, readPaypalCustomId: id => ({ userId: String(id ?? ''), regra: 'filme' }), // KINEO-CREDITO-POR-SEGUNDO-2612 — a cota sai pela regra da conta; aqui, a de sempre
     PAYPAL_TIER_USD: { basic: { monthly: '15.00', annual: '108.00' } },
   }
   modules['lib/mercadopago.ts'] = {

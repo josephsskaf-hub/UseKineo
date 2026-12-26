@@ -44,8 +44,9 @@ import {
   isDodoSubscriptionSku,
 } from '@/lib/dodoCatalog'
 import { isInternalEmail } from '@/lib/internalAccounts'
-import { carimboDaRegra, regraNoCaixa } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { CREDITOS_DE_HOJE_PRIMEIRO } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraNoCaixaDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraNoMetadataDodo } from '@/lib/payments/dodoRegra2612' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { CONTA_SEM_LEITURA, CREDITOS_DE_HOJE_PRIMEIRO } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { INDIA_PRICE_TEST_CAMPAIGN } from '@/lib/checkoutPricing' // KINEO-INDIA-B-0912
 import {
   DODO_INDIA_SKU_TO_TIER,
@@ -218,13 +219,14 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
       ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(APPLE_ALREADY_SUBSCRIBED)}`)
       : NextResponse.json({ error: APPLE_ALREADY_SUBSCRIBED }, { status: 409 })
   }
-  // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja no metadata; o webhook concede por ela (regraDoCaixaDodo). Quem já assina segue a da conta.
-  // `cr` = a conta de créditos que a página mostrou. Sem essa prova nada é cobrado. O pacote avulso não muda com a conta.
-  const regraDoCredito = tier ? regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr')) : 'filme'
-  if (!regraDoCredito) {
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — a regra do crédito nasce quando o caixa abre e viaja no metadata, por escrito; o webhook concede por ela. Quem já assina compra pela da conta, que
+  // é a que a tela mostrou; os outros, por `cr`, a conta que a página mostrou. Sem essa prova, ou sem ler a conta, nada é cobrado. O pacote avulso não muda com a conta.
+  const regraDoCredito = tier ? await regraNoCaixaDaConta(supabase, user.id, Date.now(), req.nextUrl.searchParams.get('cr')) : 'filme'
+  if (!regraDoCredito || regraDoCredito === 'sem_ler') {
+    const aviso = regraDoCredito ? CONTA_SEM_LEITURA : CREDITOS_DE_HOJE_PRIMEIRO
     return isGet
-      ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(CREDITOS_DE_HOJE_PRIMEIRO)}`)
-      : NextResponse.json({ error: CREDITOS_DE_HOJE_PRIMEIRO }, { status: 409 })
+      ? NextResponse.redirect(`${appUrl}/pricing?checkout_error=${encodeURIComponent(aviso)}`)
+      : NextResponse.json({ error: aviso }, { status: regraDoCredito ? 503 : 409 })
   }
   const credits = dodoSkuCredits(sku, regraDoCredito)
   const priceMinor = dodoSkuPriceMinorUsd(sku)
@@ -247,7 +249,7 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
         ip_country: country,
         mode,
         browser_session_id: browserSessionId ?? '',
-        ...(tier ? carimboDaRegra(regraDoCredito) : {}), // KINEO-CREDITO-POR-SEGUNDO-2612
+        ...(tier ? regraNoMetadataDodo(user.id, sku, regraDoCredito) : {}), // KINEO-CREDITO-POR-SEGUNDO-2612 — as duas regras por escrito, com selo
       },
     })
 
@@ -266,6 +268,7 @@ async function handle(req: NextRequest, isGet: boolean): Promise<NextResponse> {
         amount_total: priceMinor,
         currency: 'usd',
         credits,
+        ...(tier ? { credit_rule: regraDoCredito } : {}), // KINEO-CREDITO-POR-SEGUNDO-2612
       },
       browserSessionId,
     )

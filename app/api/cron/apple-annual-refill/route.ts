@@ -4,9 +4,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { annualRefillDueMonths } from '@/lib/billing/annualRefill'
 import { appleProduct } from '@/lib/payments/apple/catalog'
-import { appleAdmin } from '@/lib/payments/apple/server'
+import { appleAdmin, cotaDaRenovacaoApple } from '@/lib/payments/apple/server'
 import { applePurchaseEnabled, appleSubAlive } from '@/lib/payments/apple/viva'
-import { cotaPelaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,7 +17,7 @@ const MAX_WRITES = 200
 
 type Row = {
   environment: string; original_transaction_id: string; product_id: string; yearly: boolean; status: string
-  period_started_at: string; expires_at: string; grace_until: string | null; last_transaction_id: string; user_id: string | null
+  period_started_at: string; expires_at: string; grace_until: string | null; last_transaction_id: string; user_id: string | null; credit_rule?: string | null
 }
 
 export async function GET(req: NextRequest) {
@@ -53,7 +52,7 @@ export async function GET(req: NextRequest) {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await admin
       .from('apple_subscriptions')
-      .select('environment, original_transaction_id, product_id, yearly, status, period_started_at, expires_at, grace_until, last_transaction_id, user_id')
+      .select('environment, original_transaction_id, product_id, yearly, status, period_started_at, expires_at, grace_until, last_transaction_id, user_id, credit_rule')
       .in('status', ['active', 'grace', 'retry'])
       .order('environment')
       .order('original_transaction_id')
@@ -79,8 +78,8 @@ export async function GET(req: NextRequest) {
     const { data: done, error } = await admin.from('apple_grants').select('key').in('key', keys)
     if (error) { failed.push({ ...ref, code: error.code }); continue }
     const feitas = new Set((done ?? []).map((g: { key: string }) => g.key))
-    // KINEO-CREDITO-POR-SEGUNDO-2612 — a recarga do mês segue a regra da conta; sem ler, fica para a próxima rodada.
-    const credits = await cotaPelaConta(admin, row.user_id, product.tier, product.credits).catch(() => null)
+    // KINEO-CREDITO-POR-SEGUNDO-2612 — a recarga do mês dá a cota da regra com que a assinatura foi vendida, na unidade da conta; sem ler, fica para a próxima rodada.
+    const credits = await cotaDaRenovacaoApple(admin, row.user_id, product, row.credit_rule).catch(() => null)
     if (credits === null) { failed.push({ ...ref, code: 'credit_rule_unavailable' }); continue }
     for (const [i, month] of due.entries()) {
       if (feitas.has(keys[i])) continue

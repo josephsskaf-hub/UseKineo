@@ -38,18 +38,18 @@ for (const [n, c] of provas(roda(SRC))) checa(n, c)
 
 // (2) os três pontos de renovação
 const WH = rd('app/api/stripe/webhook/route.ts')
-checa('webhook: lê o saldo atual do perfil na renovação', WH.includes(".select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits')"))
-checa('webhook: calcula pela regra e grava o saldo da regra, não a cota crua', WH.includes('const renovacao = renewalBalance(renewalProfile.video_credits, renewalCredits)') && WH.includes('video_credits: renovacao.balance,') && !/video_credits: renewalCredits,/.test(WH))
+checa('webhook: lê o saldo atual do perfil na renovação', WH.includes(".select('id, stripe_customer_id, stripe_subscription_id, plan, video_credits, credit_rule')"))
+checa('webhook: calcula pela regra e grava o saldo da regra, não a cota crua', WH.includes('renovacao = renewalBalance(contaLida.video_credits, cotaNaConta)') && WH.includes('video_credits: renovacao.balance,') && !/video_credits: renewalCredits,/.test(WH))
 checa('webhook: o evento subscription_invoice_paid registra o que sobreviveu', WH.includes('credits_carried: renovacao.carried,') && WH.includes('balance_after: renovacao.balance,') && WH.includes('carry_version: RENEWAL_CARRY_VERSION,'))
 const CRON = rd('app/api/cron/annual-credit-refill/route.ts')
-checa('recarga anual: lê o saldo e grava pela regra', CRON.includes(".select('id, email, plan, stripe_subscription_id, video_credits')") && CRON.includes('const renovacao = renewalBalance(profile.video_credits, credits)') && CRON.includes('.update({ video_credits: renovacao.balance, is_pro: true, plan: tier') && !/update\(\{ video_credits: credits, is_pro: true/.test(CRON))
+checa('recarga anual: lê o saldo e grava pela regra', CRON.includes(".select('id, email, plan, stripe_subscription_id, video_credits, credit_rule')") && CRON.includes('const renovacao = renewalBalance(profile.video_credits, credits)') && CRON.includes('.update({ video_credits: renovacao.balance, is_pro: true, plan: tier') && !/update\(\{ video_credits: credits, is_pro: true/.test(CRON))
 const PP = rd('lib/paypal.ts')
 // Reancorado 07/10 (Codex 2, pagamentos alternativos): a renovação do PayPal virou UM update conferido
 // (updatePaymentProfile) que lê o saldo do MESMO snapshot que grava. A regra é a mesma; muda a escrita.
 // Linhas inteiras (não prefixo): renovação = renewalBalance; ativação repetida da MESMA assinatura = renewalBalance;
 // e nenhuma gravação crua da cota do plano por cima do saldo.
 const PPL = PP.split('\n').map((l) => l.trim())
-checa('PayPal: renovação lê o saldo e grava pela regra', PPL.includes('video_credits: renewalBalance(profile.video_credits, credits).balance,') && PPL.includes('? renewalBalance(profile.video_credits, credits).balance') && PPL.some((l) => l.startsWith('const credits = await paypalQuotaFor(admin, userId, tier, valorPagoUsdMinor)')) && !/video_credits: (credits|PAYPAL_PLAN_CREDITS\[tier\]),/.test(PP))
+checa('PayPal: renovação lê o saldo e grava pela regra', PPL.includes('video_credits: renewalBalance(profile.video_credits, credits).balance,') && PPL.includes('? renewalBalance(profile.video_credits, credits).balance') && PPL.filter((l) => l === 'const credits = cotaDoPaypal(tier, valorPagoUsdMinor, regra, regraDaLinha(profile))').length === 2 && !/video_credits: (credits|PAYPAL_PLAN_CREDITS\[tier\]),/.test(PP))
 checa('os três importam a mesma fonte', [WH, CRON].every((s) => s.includes("from '@/lib/credits/renewalBalance'")) && PPL.some((l) => l.startsWith("import { renewalBalance } from './credits/renewalBalance'")))
 // primeira cobrança / mudança de plano continuam somando (não passam pela regra): nada a provar aqui além de não terem sido tocadas
 checa('a primeira compra continua sendo SOMA (grant.ts intacto)', rd('lib/payments/grant.ts').includes('.update({ video_credits: after, has_paid: true })'))

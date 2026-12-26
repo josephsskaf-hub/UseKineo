@@ -30,7 +30,8 @@ import {
   verifyDodoWebhook,
   type DodoWebhookEnvelope,
 } from '@/lib/dodo'
-import { DODO_SKU_TO_TIER, dodoRenovou, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku, regraDoCaixaDodo, valorUsdDaAssinaturaDodo0812 } from '@/lib/dodoCatalog' // KINEO-CREDITO-POR-SEGUNDO-2612: + dodoRenovou, regraDoCaixaDodo
+import { regraDaAssinaturaDodo } from '@/lib/payments/dodoRegra2612' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { DODO_SKU_TO_TIER, dodoRenovou, dodoSkuCheckoutMode, dodoSkuCredits, isDodoSubscriptionSku, valorUsdDaAssinaturaDodo0812 } from '@/lib/dodoCatalog' // KINEO-CREDITO-POR-SEGUNDO-2612: + dodoRenovou, regraDoCaixaDodo
 import {
   RetryableGrantError,
   grantOneTimePackCredits,
@@ -340,10 +341,11 @@ export async function POST(req: NextRequest) {
         // KINEO-STUDIO39-OMNI16-0812 — o valor da assinatura (centavos de USD, billing_currency da casa): a cobrança do Studio de US$ 59 segue com 470.
         // Studio sem valor em USD (moeda local): o produto da Dodo ainda é o de US$ 59, ou a assinatura nasceu antes da troca → 470 (valorUsdDaAssinaturaDodo0812).
         const valorPagoUsdMinor = valorUsdDaAssinaturaDodo0812(tier, str(data, 'currency'), num(data, 'recurring_pre_tax_amount'), str(data, 'created_at'))
-        // KINEO-CREDITO-POR-SEGUNDO-2612 — compra nova concede pela regra com que o caixa abriu; renovação, pela regra que a conta já tem.
+        // KINEO-CREDITO-POR-SEGUNDO-2612 — compra e renovação dão a cota da regra com que ESTA assinatura foi vendida, na unidade da conta em que ela entra.
+        const regra = regraDaAssinaturaDodo((campo) => dodoMetadataString(data, campo), str(data, 'created_at'))
         const result = !renovou
-          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, aberta: regraDoCaixaDodo(dodoMetadataString(data, 'credit_rule'), str(data, 'created_at')) })
-          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor })
+          ? await grantSubscriptionPlan(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra })
+          : await renewSubscriptionCredits(admin, { userId: resolved.userId, tier, subscriptionId, subscriptionColumn: SUBSCRIPTION_COLUMN, valorPagoUsdMinor, regra })
         return NextResponse.json({ received: true, tier, resumed: result.resumed })
       }
 

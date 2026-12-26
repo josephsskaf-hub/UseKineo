@@ -41,8 +41,8 @@ export interface AppleDeps {
   event(name: AppleEventName, userId: string | null, key: string, metadata: Record<string, unknown>): Promise<void>
   /** Contas de teste em que o Sandbox concede. */
   sandboxUsers: ReadonlySet<string>
-  /** KINEO-CREDITO-POR-SEGUNDO-2612 — a cota do plano para esta transação. Compra nova entra na regra de quem chega, com o saldo da conta convertido antes; renovação
-   *  segue a regra que a conta já tem. Lança se não der para ler: a Apple ou o app reenvia. */
+  /** KINEO-CREDITO-POR-SEGUNDO-2612 — os créditos desta transação, na unidade da conta: a cota da regra com que a assinatura foi vendida. Compra por segundo leva a conta para essa regra
+   *  antes, com o saldo convertido. Lança se não der para ler: a Apple ou o app reenvia. */
   creditsFor(userId: string, product: AppleProduct, transaction: AppleCreditTransaction): Promise<number>
 }
 export type AppleCreditTransaction = { environment: AppleEnvironment; transactionId: string; originalId: string; reason: 'PURCHASE' | 'RENEWAL'; started: string; expires: string }

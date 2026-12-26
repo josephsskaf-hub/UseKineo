@@ -42,8 +42,9 @@ export function dodoSkuCredits(sku: DodoSku, regra: RegraDoCredito = 'filme'): n
 // ═══ KINEO-CREDITO-POR-SEGUNDO-2612 — a compra nova e a renovação pela Dodo ═══
 const DIA_MS = 24 * 60 * 60 * 1000
 /**
- * A regra com que o caixa da Dodo abriu. A rota do caixa a carimba no metadata. O carimbo só decide enquanto pode haver página da Dodo aberta pela conta de antes: uma aba
- * antiga abre o caixa por 48 h, e a página vive 24 h. Fora disso vale a data da assinatura, que vem da própria Dodo. Data que não se lê = agora.
+ * A regra de uma assinatura da Dodo cujo carimbo não tem selo (lib/payments/dodoRegra2612.ts): caixa aberto por uma versão de antes, ou metadata escrito pelo comprador. O carimbo só decide
+ * enquanto pode haver página da Dodo aberta pela conta de antes: uma aba antiga abre o caixa por 48 h, e a página vive 24 h. Fora disso vale a data da assinatura, que vem da própria Dodo.
+ * Data que não se lê = agora.
  */
 export function regraDoCaixaDodo(carimbo: string | null | undefined, criadaEm: string | null | undefined, agoraMs: number = Date.now()): RegraDoCredito {
   const lida = Date.parse(criadaEm ?? '')

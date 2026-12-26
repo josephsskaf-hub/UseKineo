@@ -14,8 +14,8 @@ import {
   PAYPAL_PACK,
   paypalCustomId, // KINEO-CREDITO-POR-SEGUNDO-2612
 } from '@/lib/paypal'
-import { regraNoCaixa } from '@/lib/credits/regraDoCredito2701' // KINEO-CREDITO-POR-SEGUNDO-2612
-import { CREDITOS_DE_HOJE_PRIMEIRO } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { regraNoCaixaDaConta } from '@/lib/credits/regraDaConta2701' // KINEO-CREDITO-POR-SEGUNDO-2612
+import { CONTA_SEM_LEITURA, CREDITOS_DE_HOJE_PRIMEIRO } from '@/lib/growth/checkoutConta2612' // KINEO-CREDITO-POR-SEGUNDO-2612
 import { APPLE_ALREADY_SUBSCRIBED, hasLiveAppleSubscription } from '@/lib/payments/apple/viva' // KINEO-COMPRA-APPLE-2312
 import {
   paypalCheckoutLoginPath,
@@ -57,9 +57,10 @@ export async function GET(req: NextRequest) {
 
   // KINEO-COMPRA-APPLE-2312 — quem já assina pela Apple não abre uma segunda assinatura; o pacote avulso segue livre.
   if (intent.kind !== 'pack' && (await hasLiveAppleSubscription(user.id))) return redirectError(APPLE_ALREADY_SUBSCRIBED)
-  // KINEO-CREDITO-POR-SEGUNDO-2612 — `cr` = a conta de créditos que a página mostrou. Sem essa prova nada é cobrado. O pacote avulso não muda com a conta.
-  const regraDoCredito = intent.kind === 'pack' ? 'filme' : regraNoCaixa(Date.now(), req.nextUrl.searchParams.get('cr'))
-  if (!regraDoCredito) return redirectError(CREDITOS_DE_HOJE_PRIMEIRO)
+  // KINEO-CREDITO-POR-SEGUNDO-2612 — quem já assina compra pela regra da conta, que é a que a tela mostrou; os outros, por `cr`, a conta que a página mostrou. Sem essa prova, ou sem ler
+  // a conta, nada é cobrado. O pacote avulso não muda com a conta.
+  const regraDoCredito = intent.kind === 'pack' ? 'filme' : await regraNoCaixaDaConta(supabase, user.id, Date.now(), req.nextUrl.searchParams.get('cr'))
+  if (!regraDoCredito || regraDoCredito === 'sem_ler') return redirectError(regraDoCredito ? CONTA_SEM_LEITURA : CREDITOS_DE_HOJE_PRIMEIRO)
 
   try {
     // ── One-time Starter Pack ────────────────────────────────────────────────
