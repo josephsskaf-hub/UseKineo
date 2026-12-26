@@ -1,0 +1,58 @@
+execucao 52012982397 · tipos success · montagem success
+
+## RESUMO
+total 68 · verdes 30 · novos 0 · vermelhos nos dois 38 · sararam 0 · sem resultado 0 · instaveis 0
+
+## NOVOS
+nenhum
+
+## NOS_DOIS
+test-apresentador-olhos-1910.mjs
+test-ads-mao-ajuste-3-1610.mjs
+test-precos-limpeza-1510.mjs
+test-ugc-ajustes-2010.mjs
+test-ads-mao-juiz-1610.mjs
+test-precos-cartao-valor-2026-10-09.mjs
+test-s25-nota95-2026-10-06.mjs
+test-ads-reteste-1510.mjs
+test-paginas-ugc-2010.mjs
+test-restauracao-2026-09-09.mjs
+test-troca-business-2026-10-10.mjs
+test-clipes-2026-09-29.mjs
+test-h3-turbo-abre-0511.mjs
+test-bf-so-starter-2311.mjs
+test-close-real-ajuste-1910.mjs
+test-fluxo2-0411.mjs
+test-s25-abre-2026-10-06.mjs
+test-black-friday-2026.mts
+test-ads-demo-universo-1410.mjs
+test-apresentador-v2-libera-1910.mjs
+test-caixa-presente-0511.mjs
+test-duas-portas-1310.mjs
+test-kit-bf-1910.mjs
+test-menu-ugc-2010.mjs
+test-ads-parede-2026-10-06.mjs
+test-credit-minutes-ui.mjs
+test-efeitos-novos-1310.mjs
+test-home-3-cards-1910.mjs
+test-oferta-3h-0411.mjs
+test-recarga-pagante-0111.mts
+test-trending-1310.mjs
+test-anual-2mes-2026-10-08.mjs
+test-apresentador-v2-ajuste-1710.mjs
+test-home-remodela-2010.mjs
+test-library-aba-b-0612.mjs
+test-checkout-clareza-1610.mjs
+test-imagem-para-video-2026-09-25.mjs
+test-estrela-do-filme-2026-09-29.mjs
+
+## SEM_RESULTADO
+nenhum
+
+## PIORARAM
+test-apresentador-v2-libera-1910.mjs
+   (lançou: KINEO-ROTEIRO-CURTO-SEM-FALHA-#-#-#: scripts/test-filme-rapido-#.mjs hunk # @@ -#,# +#,# @@: expected exactly # candidate match, found #)
+   FAIL D# cada arquivo tocado, desfeito (scripts/test-support/desfaz-apresentador-v#-libera-#.mjs), é EXATAMENTE a origin/main #f#f#b#; a ida devolve o vivo; os novos existem e não existiam
+
+## AUSENTES
+nenhum
