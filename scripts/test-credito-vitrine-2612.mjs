@@ -252,10 +252,10 @@ const AMOSTRA = {
   'app/best-ai-shorts-generators/page.tsx': [{}], 'app/alternatives/[competitor]/page.tsx': [{ competitor: 'invideo' }, { competitor: 'runwayml' }], 'app/seedance-vs-veo-vs-kling/page.tsx': [{}], 'app/how-much-does-tiktok-pay/page.tsx': [{}], 'app/tools/page.tsx': [{}],
 }
 const DIZEM = [
-  ['/vs/heygen-vs-kineo', [/Head-to-head — HeyGen prices verified July 26, 2026/, /Credit terms in effect since January 1, 2027 — read from https:\/\/www\.usekineo\.com\/pricing/, /Verified July 26, 2026 — read from https:\/\/www\.heygen\.com\/pricing/, /Every HeyGen figure below was read off the vendor’s own pricing page on July 26, 2026; the Kineo column has its own date, January 1, 2027\./, /HeyGen checked on July 26, 2026, Kineo credit terms in effect since January 1, 2027/, /"dateModified":"2027-01-01","datePublished":"2026-07-26"/]],
+  ['/vs/heygen-vs-kineo', [/Head-to-head — HeyGen prices verified July 26, 2026/, /Credit terms in effect since January 1, 2027 — read from https:\/\/www\.usekineo\.com\/pricing/, /Verified July 26, 2026 — read from https:\/\/www\.heygen\.com\/pricing/, /Every HeyGen figure below was read off the vendor’s own pricing page on July 26, 2026; the Kineo column has its own date, January 1, 2027\./, /HeyGen checked on July 26, 2026, Kineo credit terms in effect since January 1, 2027/, /"dateModified":"2027-01-01","datePublished":"2026-07-26"/, /typed topic\. Verified pricing on both, and an honest account/]],
   ['/vs/kineo-vs-opus-clip', [/OpusClip figures from its own pricing page on July 26, 2026/]],
   ['/vs', [/46 comparisons — competitor prices verified July 26, 2026/, /From-scratch generator · 9 comparisons · credit terms in effect since January 1, 2027/, /AI avatar platform · 9 comparisons · verified July 26, 2026/]],
-  ['/facts', [/usekineo\.com\/facts, competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/, /Competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/]],
+  ['/facts', [/Kineo Facts & Data — Pricing, Engines, Generation Time \(2027\)/, /usekineo\.com\/facts, competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/, /Competitor prices verified July 26, 2026; Kineo credit terms in effect since January 1, 2027/]],
   ['/vs/kineo-vs-heygen-faceless-shorts', [/HeyGen and Kineo · sources checked 2026-12-01 · Kineo credits since 2027-01-01/, /HeyGen read on its official page on 1 December 2026/, /Reviewed 2026-12-01 · Kineo credits since 2027-01-01/]],
   ['/vs/invideo-alternatives-faceless-shorts', [/Public fact sheet \(2027-01-01\)/, /InVideo pricing sources checked 2026-11-03/]],
   ['/guides/elevenlabs-alternatives-narrated-video', [/Public prices checked October 16, 2026, in USD · Kineo credits since January 1, 2027/]],
@@ -269,11 +269,13 @@ parte('datas', async (troca) => {
   confereDatas(antes, depois, doMapa(DEPOIS, trocas))
   const textos = new Map([...depois].map(([nome, p]) => [enderecoDe(nome), (textoDe(p.html) + ' ' + p.dados).replace(/\s+/g, ' ')]))
   for (const [onde, tem] of DIZEM) if (textos.has(onde)) for (const r of tem) assert.match(textos.get(onde), r, onde)
+  for (const [onde, x] of textos) if (/^\/vs\/.*kineo|^\/facts$/.test(onde)) assert.doesNotMatch(x, /Verified 2026|Generation Time \(2026\)/, onde + ': o ano da leitura dos rivais fala pelos nossos números')
   // antes da virada nenhuma nota aparece: a página não fala de 2027
   for (const [nome, p] of antes) assert.doesNotMatch(textoDe(p.html) + p.dados, /Kineo credit(?:s since| terms (?:are )?in effect since) (?:January 1, 2027|2027)/, nome)
 }, [
   ['a leitura do rival anda com a virada', 'lib/comparisons.ts', "    source: 'https://www.heygen.com/pricing',\n    homepage: 'https://www.heygen.com/',\n    verified: VERIFIED_ON,", "    source: 'https://www.heygen.com/pricing',\n    homepage: 'https://www.heygen.com/',\n    verified: REGRA_DA_VITRINE === 'segundo' ? 'January 1, 2027' : VERIFIED_ON,", ['app/vs/[pair]/page.tsx']],
   ['a nossa ficha fica com a data dos rivais', 'lib/comparisons.ts', "...(REGRA_DA_VITRINE === 'segundo' ? { inEffectSince: dataPorExtenso(DIA_DA_VIRADA) } : {}),", '', ['app/vs/[pair]/page.tsx']],
+  ['a descrição do par volta a datar os dois em 2026', 'lib/comparisons.ts', "p.description.replace('Verified 2026 pricing', 'Verified pricing')", 'p.description', ['app/vs/[pair]/page.tsx']],
   ['"both" volta a falar por nós', 'app/vs/[pair]/page.tsx', "desde && kineoIsInvolved ? `${rivais} checked on ` : 'both checked on '", "'both checked on '", ['app/vs/[pair]/page.tsx']],
   ['a tabela do rival perde a nossa data', 'components/VsLote0112.tsx', "<caption>{c.name} and Kineo · sources checked {iso}{creditosDesde(iso, 'iso')}</caption>", '<caption>{c.name} and Kineo · sources checked {iso}</caption>', ['app/vs/kineo-vs-heygen-faceless-shorts/page.tsx']],
   ['a descrição diz que leu cada página oficial', 'lib/growth/vsLote0112Answers.ts', '(creditosDesde(SEO_LOTE_0112_CHECKED_ISO) ? `${rival} read on its official page on 1 December 2026` :', '(false ? `${rival}` :', ['app/vs/kineo-vs-heygen-faceless-shorts/page.tsx']],

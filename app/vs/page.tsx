@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AI Video Tool Comparisons | Kineo',
-    description: 'Verified 2026 pricing and a plain verdict on each pair. Most of these do not involve us at all.',
+    description: `Verified${TOOLS.kineo.inEffectSince ? '' : ' 2026'} pricing and a plain verdict on each pair. Most of these do not involve us at all.`,
   },
 }
 

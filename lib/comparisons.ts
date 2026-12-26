@@ -4455,6 +4455,9 @@ export const PAIRS: Pair[] = [
 /** Canonical slugs, in the order the hub renders them. */
 export const CANONICAL_SLUGS: string[] = PAIRS.map((p) => p.slug)
 
+// KINEO-CREDITO-VITRINE-2612 — "Verified 2026 pricing" datava as duas fichas no mesmo ano. Nos pares com a Kineo a descrição fica sem o ano: a tabela diz a data de cada uma.
+if (REGRA_DA_VITRINE === 'segundo') for (const p of PAIRS) if (p.a === 'kineo' || p.b === 'kineo') p.description = p.description.replace('Verified 2026 pricing', 'Verified pricing')
+
 /**
  * The reverse of a canonical pair slug: "opus-clip-vs-submagic" ->
  * "submagic-vs-opus-clip". Safe to split on the literal "-vs-" because no tool
