@@ -7,7 +7,7 @@ import { useInterfaceLanguage, useUiCopy } from '@/components/InterfaceLanguage'
 import { trackEvent } from '@/lib/analytics'
 import { menuLanguages } from '@/lib/ui/interfaceLanguage'
 import { ESCOLHAS_PADRAO, HISTORIAS, IDEIA_MAX, IDEIA_MIN, LIMITES, LINGUAS, TAMANHOS, VISUAIS, lerEscolhas, lerTemporada, nomeOcupado, podeFalar, renomear, type Episodio, type Escolhas, type Lingua, type Personagem, type Temporada } from '@/lib/temporada2612/regras'
-import { aoMudarNoutraAba, guardarRascunho, rascunhoGuardado } from '@/lib/temporada2612/rascunho'
+import { aoMudarNoutraAba, guardarRascunho, rascunhoGuardado, type Rascunho } from '@/lib/temporada2612/rascunho'
 import { lerProntas, type Pronta } from '@/lib/temporada2612/prontas'
 import { lerNascendo, type Nascendo } from '@/lib/temporada2612/nascendo'
 import textos from '@/lib/ui/temporadaCopy.json'
@@ -57,10 +57,11 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   const [numero, setNumero] = useState<string | null>(null)
   const [origem, setOrigem] = useState<string | null>(null)
   const [quantos, setQuantos] = useState<number>(ESCOLHAS_PADRAO.episodios)
-  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false), acompanhando = useRef(0), seguindo = useRef<string | null>(null)
+  const caixa = useRef<HTMLTextAreaElement>(null), resultado = useRef<HTMLElement>(null), pedido = useRef<AbortController | null>(null), linguaTocada = useRef(false), acompanhando = useRef(0), seguindo = useRef<string | null>(null), vista = useRef<Rascunho | null>(null)
 
   useEffect(() => {
     const r = rascunhoGuardado(conta), noCampo = caixa.current?.value ?? ''
+    vista.current = r
     if (r) { setIdeia(noCampo.trim() ? noCampo : r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true; if (r.escrevendo && conta) void acompanhar(r.escrevendo, r.escolhas.episodios) } else if (noCampo) setIdeia(noCampo)
     setPronto(true)
     void trackEvent('season_page_viewed', { signed_in: conta !== null, restored: Boolean(r?.temporada) })
@@ -74,10 +75,7 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
       if (d.estado === 'writing') void acompanhar(d.rascunho, e2.episodios); else receber(d, d.rascunho)
     })()
     // Duas abas da mesma conta mostram a mesma temporada: o que ela muda numa aparece na outra, e nenhuma grava por cima da outra.
-    const surdo = aoMudarNoutraAba(conta, r2 => {
-      if (r2.escrevendo && conta && r2.escrevendo !== seguindo.current) { void acompanhar(r2.escrevendo, r2.escolhas.episodios); return }
-      if (r2.temporada) { setTemporada(r2.temporada); setFeitaCom(r2.feitaCom); setOrigem(r2.origem ?? null) }
-    })
+    const surdo = aoMudarNoutraAba(conta, adotar)
     return () => { surdo(); acompanhando.current++; pedido.current?.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a conta muda: acompanhar e receber não dependem do que está na tela
   }, [conta])
@@ -88,7 +86,25 @@ export default function TemporadaCriar({ conta }: { conta: string | null }) {
   }, [conta])
   // Sem escolha dela, a temporada nasce na língua da tela.
   useEffect(() => { if (pronto && !linguaTocada.current && (LINGUAS as readonly string[]).includes(telaEm)) setE(x => ({ ...x, lingua: telaEm as Lingua, voz: podeFalar(telaEm as Lingua) ? x.voz : 'narrador' })) }, [telaEm, pronto])
-  useEffect(() => { if (pronto && (ideia.trim() || temporada)) setGuardada(guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem })) }, [pronto, conta, ideia, e, temporada, feitaCom, numero, origem])
+  useEffect(() => {
+    if (!pronto || !(ideia.trim() || temporada)) return
+    const g = guardarRascunho(conta, { ideia, escolhas: e, temporada, feitaCom, escrevendo: numero, origem }, vista.current)
+    setGuardada(g.guardou)
+    if (!g.guardou || g.ficou === vista.current) return
+    // A outra aba mudou outra parte ao mesmo tempo: esta passa a mostrar as duas mudanças.
+    const misturou = JSON.stringify([g.ficou.ideia, g.ficou.escolhas, g.ficou.temporada]) !== JSON.stringify([ideia, e, temporada])
+    if (misturou) adotar(g.ficou); else vista.current = g.ficou
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adotar só usa referências e gravadores de estado
+  }, [pronto, conta, ideia, e, temporada, feitaCom, numero, origem])
+
+  /** Mostra o que a outra aba guardou. O que vem de lá não se grava de volta: senão as duas ficariam se corrigindo para sempre. */
+  function adotar(r: Rascunho) {
+    setIdeia(r.ideia); setE(r.escolhas); setTemporada(r.temporada); setFeitaCom(r.feitaCom); setOrigem(r.origem ?? null); linguaTocada.current = true
+    if (r.escrevendo && conta && r.escrevendo !== seguindo.current) { vista.current = r; void acompanhar(r.escrevendo, r.escolhas.episodios); return }
+    // A outra já recebeu a história que esta ainda esperava.
+    if (!r.escrevendo && r.temporada && seguindo.current && r.origem === seguindo.current) { acompanhando.current++; seguindo.current = null; setNumero(null); setPasso('escolha'); setNascendo(null); setErro(null) }
+    vista.current = { ...r, escrevendo: seguindo.current }
+  }
 
   const mudar = (m: Partial<Escolhas>) => setE(x => { const n = { ...x, ...m }; return podeFalar(n.lingua) ? n : { ...n, voz: 'narrador' } })
   async function escrever() {

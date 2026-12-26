@@ -124,7 +124,7 @@ export function conferirTemporada(t: Temporada, e: Escolhas, ideia: string): Pro
     if (i < t.episodios.length - 1 && x.pergunta && t.segredo && contaSegredo(x.pergunta, t.segredo, e.lingua)) r.push({ codigo: 'segredo_contado', episodio: i, detalhe: x.pergunta })
   })
   if (tituloVago(t.nome, e.lingua)) r.push({ codigo: 'titulo_vago', detalhe: t.nome })
-  if (temFamoso([t.nome, t.resumo, t.segredo, ...t.lugares.map(x => x.nome), ...t.objetos.map(x => x.nome)].join('. '))) r.push({ codigo: 'famoso' })
+  if (temFamoso([t.nome, t.resumo, t.segredo, ...[...t.lugares, ...t.objetos].flatMap(x => [x.nome, x.descricao]), ...t.episodios.map(x => x.lugar)].join('. '))) r.push({ codigo: 'famoso' })
   return r
 }
 
@@ -142,6 +142,10 @@ export function arrumar(t: Temporada, e: Escolhas): Temporada {
  *  troca pelo que passa na mesma conferência. */
 export function garantir(t: Temporada, e: Escolhas, ideia: string): Temporada {
   const elenco = t.elenco.map(p => p.nome), r: Temporada = { ...t, episodios: t.episodios.map(x => ({ ...x })) }, ruim = (i: number, c: Problema['codigo']) => conferirTemporada(r, e, ideia).some(p => p.episodio === i && p.codigo === c)
+  // O conserto do escritor não mexe em lugares e objetos. "A poster of a famous singer": sai a descrição, ou sai a coisa, e a cena fica com o resto.
+  r.objetos = r.objetos.filter(o => !temFamoso(o.nome + '. ' + o.descricao))
+  r.lugares = r.lugares.filter(l => !temFamoso(l.nome)).map(l => temFamoso(l.descricao) ? { ...l, descricao: '' } : l)
+  for (const x of r.episodios) if (temFamoso(x.lugar)) x.lugar = ''
   const problemas = conferirTemporada(t, e, ideia).filter(semVenda)
   for (const i of [...new Set(problemas.flatMap(p => p.episodio ?? []))]) {
     const x = r.episodios[i]
