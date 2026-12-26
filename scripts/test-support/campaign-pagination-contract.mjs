@@ -192,6 +192,7 @@ function prepare(kind, { routeSource = desfazLembreteCheckout2611(routes[kind], 
     '@/lib/freeFastQuota': load(read('lib/freeFastQuota.ts')),
     '@/lib/freeTierOffer': { getFreeTierOffer: () => ({ limit: 1, windowMs: 30 * 86400_000 }) },
     '@/lib/credits/engineCost': { creditCostFor: () => 5, creditCostForDuration: () => 5 },
+    '@/lib/credits/regraDaConta2701': { regrasParaTexto: async () => () => 'filme' }, '@/lib/credits/regraDoCredito2701': { regraDeQuemChega: () => 'filme' }, // KINEO-CREDITO-VITRINE-2612
     '@/lib/composeClaim': { COMPOSE_CLAIM_EVENT: 'compose_claim', COMPOSE_CLAIM_PATH: '/api/compose' },
   })
   const api = load(routeSource, dependencies, {

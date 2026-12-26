@@ -6,8 +6,8 @@ const read=p=>readFileSync(p,'utf8').replace(/\r\n/g,'\n')
 const source=read(file)
 function load(text=source,credits=100,price=1290) {
   return createOfflineLoader({source:(p,raw)=>p===file?text:raw,mocks:{
-    '@/lib/checkoutPricing':{TIER_CREDITS:{starter:credits},getTierPrice:()=>price},
-    '@/lib/credits/engineCost':{creditCostForDuration:(engine,paid,seconds)=>{
+    '@/lib/checkoutPricing':{getTierPrice:()=>price},
+    '@/lib/credits/vitrine2701':{TIER_CREDITS:{starter:credits},creditCostForDuration:(engine,paid,seconds)=>{
       assert.equal(engine,'cinematic_ai');assert.equal(paid,true);return {15:7,35:15,60:30}[seconds]
     }},
   }})(file)
