@@ -45,6 +45,8 @@ const aviso = async (c, k, { id = EU, noMeio = async () => {}, sufixo = '' } = {
   }
   throw new Error('a conta não parou de mudar')
 }
+/** O aviso com o reenvio da Stripe: quem desiste porque a conta não parava de mudar vem de novo. */
+const entrega = async (...a) => { for (;;) { try { return await aviso(...a) } catch (e) { if (!/não parou de mudar/.test(e.message)) throw e } } }
 const rejeita = (p, re, nome) => assert.rejects(p, (e) => re.test(e.message), nome)
 const custo = createOfflineLoader()('lib/credits/engineCost.ts').creditCostForDuration, TAMANHOS = precos(custo)
 assert.deepEqual(TAMANHOS, [[15, 10, 15], [30, 18, 30], [35, 21, 35], [45, 27, 45], [60, 35, 60], [90, 53, 90]])
@@ -114,7 +116,7 @@ async function tudo(sql, desfazer, soUm) {
       for (let i = 0; i < CONTAS; i++) {
         const id = `00000000-0000-4000-b000-${String(i).padStart(12, '0')}`, sufixo = '_' + i, inicio = 900 + dado(50), compras = [[S], [F], [S, F], [F, S], [S, S, F], []][dado(6)], filas = [[], [], []]; await q('insert into auth.users (id) values ($1)', [id]); await q('update public.profiles set video_credits = $1 where id = $2', [inicio, id])
         const cobra = 3 + dado(4); for (let j = 0; j < cobra; j++) { const ref = `cinematic-${i}-${j}`, preco = TAMANHOS[dado(6)], fixo = dado(4) === 0, fila = filas[dado(3)], fim = dado(4); fila.push(async (c) => { const regra = (await c.query('select credit_rule r from public.profiles where id = $1', [id])).rows[0].r; if (dado(2)) await new Promise((r) => setTimeout(r, dado(4))); await debita(c, ref, fixo ? 7 : preco[regra === 'segundo' ? 2 : 1], id) }); if (fim === 1 || fim === 3) fila.push((c) => encurta(c, ref, 5, id)); if (fim >= 2) for (let v = 0; v <= dado(2); v++) filas[dado(3)].push((c) => estorna(c, ref)) }
-        for (const compra of compras) for (let v = 0; v <= dado(2); v++) { const fila = filas[dado(3)]; fila.splice(dado(fila.length + 1), 0, (c) => aviso(c, compra, { id, sufixo })) }
+        for (const compra of compras) for (let v = 0; v <= dado(2); v++) { const fila = filas[dado(3)]; fila.splice(dado(fila.length + 1), 0, (c) => entrega(c, compra, { id, sufixo })) }
         await Promise.all(filas.map(async (fila, c) => { for (const faz of fila) await faz([x, y, z][c]) }))
         for (const compra of new Set(compras)) assert.equal(await aviso(z, compra, { id, sufixo }), 'já tinha')
         const { v, r } = await conta(id), quais = new Set(compras), porFilme = (quais.has(F) ? 40 : 0) + inicio, cobrancas = await q("select d.amount a, d.credit_rule u, d.refunded_at is not null f, (select (e.metadata->>'refunded')::int from public.events e where e.name = 'cinematic_duration_price_adjusted' and e.metadata->>'billing_reference' = d.render_id) p from public.credit_debits d where d.user_id = $1", [id]), gasto = (u) => cobrancas.filter((d) => (d.u === 'segundo') === u).reduce((t, d) => t + (d.f ? 0 : d.a - (d.p ?? 0)), 0)
