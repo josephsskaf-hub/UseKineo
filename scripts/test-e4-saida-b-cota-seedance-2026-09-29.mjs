@@ -126,7 +126,7 @@ function bancoFalso({ perfil = null, eventos = [], entregas = [], comprovantes =
             Object.assign(estado.perfil, st.patch)
             return { data: [{ id: estado.perfil.id }], error: null }
           }
-          return { data: estado.perfil ? { ...estado.perfil } : null, error: null }
+          return { data: estado.perfil ? { credit_rule: null, ...estado.perfil } : null, error: null } // KINEO-CREDITO-POR-SEGUNDO-2612: a coluna existe e nasce vazia
         }
         if (st.tabela === 'events') {
           if (falhaEventos) return { data: null, error: { message: 'falha simulada' } }
