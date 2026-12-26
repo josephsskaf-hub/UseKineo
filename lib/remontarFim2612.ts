@@ -17,7 +17,7 @@ export type Remontagem2612 = {
   resumo: { antes: { duracao: number | null; pecas: PecaDaTela2612[]; legenda_do_fim: Array<[string, number, number]> }; agora: { duracao: number | null; pecas: PecaDaTela2612[]; legenda_do_fim: Array<[string, number, number]> }
     voz_segundos: number; voz_antes_segundos: number | null; sobra_depois_da_voz: number | null; ultima_palavra_acaba_em: number | null; voz_aceleraria: number; fim_da_voz: FimDaVoz2612; legenda: { motivo: string | null; palavras: number } }
 }
-export type RecusaDaRemontagem2612 = { recusa: 'sem_montagem_guardada' | 'sem_clipes' | 'sem_voz' | 'filme_falado_ou_avatar' }
+export type RecusaDaRemontagem2612 = { recusa: 'sem_montagem_guardada' | 'sem_clipes' | 'sem_voz' | 'filme_falado_ou_avatar' | 'fingir_so_em_um_clipe' }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null), https = (v: unknown): v is string => typeof v === 'string' && /^https:\/\//.test(v)
 const elementos = (s: unknown): Obj[] => { const e = (s as { elements?: unknown } | null)?.elements; return Array.isArray(e) ? (e as Obj[]) : [] }
@@ -28,14 +28,17 @@ const legenda = (s: unknown): Array<[string, number, number]> => elementos(s).fi
   .map((e) => [String(e.text ?? '').replace(/\[[^\]]*\]/g, '').slice(0, 60), num(e.time) ?? 0, num(e.duration) ?? 0])
 
 /** `fonte` = a montagem guardada do filme; `nascimento` = o registro assinado (response) e os clipes prontos; `voz` = a voz guardada do roteiro, na velocidade normal. Sem ela, a da montagem, sem palavras. */
-export function remontar2612(a: { fonte: unknown; nascimento: { response: Obj | null; clipes: unknown }; voz: { url: string; segundos: number; palavras: Palavra[] } | null; narracao: string; lingua: unknown }): Remontagem2612 | RecusaDaRemontagem2612 {
+export function remontar2612(a: { fonte: unknown; nascimento: { response: Obj | null; clipes: unknown }; voz: { url: string; segundos: number; palavras: Palavra[] } | null; narracao: string; lingua: unknown; /** só no filme de um clipe: monta como se a voz durasse isto, para ver a imagem mais lenta */ fingirVoz?: number | null }): Remontagem2612 | RecusaDaRemontagem2612 {
   const response = a.nascimento.response, vozAntes = audio(a.fonte, 4)
   if (!elementos(a.fonte).length || !response) return { recusa: 'sem_montagem_guardada' }
   if (!vozAntes) return { recusa: 'filme_falado_ou_avatar' }
   const clipUrls = Array.isArray(a.nascimento.clipes) ? a.nascimento.clipes.filter(https) : []
   if (!clipUrls.length || clipUrls.length !== (a.nascimento.clipes as unknown[]).length) return { recusa: 'sem_clipes' }
-  const voz = a.voz ?? (num(vozAntes.duration) ? { url: String(vozAntes.source), segundos: num(vozAntes.duration)!, palavras: [] } : null)
-  if (!voz || !(voz.segundos > 3)) return { recusa: 'sem_voz' }
+  const fingir = a.fingirVoz ?? null
+  if (fingir !== null && !(clipUrls.length === 1 && fingir >= 14.5 && fingir <= 18)) return { recusa: 'fingir_so_em_um_clipe' }
+  const daVoz = a.voz ?? (num(vozAntes.duration) ? { url: String(vozAntes.source), segundos: num(vozAntes.duration)!, palavras: [] } : null)
+  if (!daVoz || !(daVoz.segundos > 3)) return { recusa: 'sem_voz' }
+  const voz = fingir !== null && fingir > daVoz.segundos ? { ...daVoz, segundos: fingir } : daVoz
   const lingua = (narrationLanguage(a.lingua) ?? 'en') as NarrationLanguage, emBlocos = claimEhMultiBloco0912(response)
   const segundosDosClipes = Array.isArray(response.clip_seconds) && response.clip_seconds.length === clipUrls.length && response.clip_seconds.every((x) => typeof x === 'number') ? (response.clip_seconds as number[]) : null
   const inicios = Array.isArray(response.clip_word_starts) && response.clip_word_starts.length === clipUrls.length ? (response.clip_word_starts as number[]) : null
